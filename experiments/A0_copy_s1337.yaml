@@ -1,6 +1,0 @@
-id: A0_copy_s1337
-config: configs/A0_s1337.yaml
-slot: light
-status: done
-owner: legacy-primary
-host: h100

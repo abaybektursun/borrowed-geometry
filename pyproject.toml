@@ -1,7 +1,7 @@
 [project]
-name = "ntm-frozen-gemma"
+name = "borrowed-geometry"
 version = "0.0.1"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 dependencies = [
     "torch>=2.5",
     "transformers>=5.5",

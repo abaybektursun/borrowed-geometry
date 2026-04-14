@@ -1,6 +1,0 @@
-id: A5_repeat_copy_s42
-config: configs/A5_repeat_copy.yaml
-slot: heavy
-status: done
-owner: legacy-primary
-host: h100

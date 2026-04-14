@@ -1,6 +1,0 @@
-id: A0_assoc_recall_s42
-config: configs/A0_assoc_recall.yaml
-slot: light
-status: done
-owner: legacy-primary
-host: h100

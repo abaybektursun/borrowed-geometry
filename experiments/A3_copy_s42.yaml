@@ -1,6 +1,0 @@
-id: A3_copy_s42
-config: configs/A3.yaml
-slot: heavy
-status: done
-owner: legacy-primary
-host: h100

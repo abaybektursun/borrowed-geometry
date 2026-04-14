@@ -1,6 +1,0 @@
-id: A3_copy_s1337
-config: configs/A3_s1337.yaml
-slot: heavy
-status: running
-owner: legacy-primary
-host: h100

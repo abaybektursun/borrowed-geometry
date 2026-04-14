@@ -1,6 +1,0 @@
-id: A0_repeat_copy_s42
-config: configs/A0_repeat_copy.yaml
-slot: light
-status: done
-owner: legacy-primary
-host: h100
