@@ -8,7 +8,7 @@ N=2 agents with prose-based ownership already wasted compute (fork's A3/42 kille
 
 ## New model
 
-1. **Single source of truth**: this git repo. Remote: (set during P0.6).
+1. **Single source of truth**: this git repo. Remote: `git@github.com:abaybektursun/borrowed-geometry.git` (private).
 2. **One YAML per experiment** in `experiments/<id>.yaml`. See `experiments/schema.md`.
 3. **Atomic claim**: `python orch.py claim --host H --slot S`. First writer wins via `git push` rejection.
 4. **Launcher loop** (`launcher.sh`) on each compute box. N loops under tmux = N concurrent slots.
@@ -19,9 +19,9 @@ N=2 agents with prose-based ownership already wasted compute (fork's A3/42 kille
 Your workspace at `/Users/abaybektursun/projects/ntm-frozen-gemma-fork` is deprecated.
 
 1. Read `experiments/notes/fork/` — your prior docs archived here.
-2. `git clone <remote>` the canonical repo to a new local path.
+2. `git clone git@github.com:abaybektursun/borrowed-geometry.git` to a new local path.
 3. Any further edits happen in the canonical repo only. **No more writes to the fork directory.**
-4. On GH200: `git clone <remote> ~/ntm-frozen-gemma-new`, scp `~/ntm-frozen-gemma/data/gemma_stats_*.pt` into it (see P0 ssh steps below), then start launchers.
+4. On GH200: `git clone git@github.com:abaybektursun/borrowed-geometry.git ~/borrowed-geometry`, scp `~/ntm-frozen-gemma/data/gemma_stats_*.pt` into `~/borrowed-geometry/data/`, commit + push, then start launchers.
 5. Start GH200 launchers (4× heavy suggested, 480 GB VRAM):
    ```bash
    for i in 1 2 3 4; do
