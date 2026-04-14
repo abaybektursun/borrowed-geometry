@@ -1,0 +1,14 @@
+[project]
+name = "ntm-frozen-gemma"
+version = "0.0.1"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.5",
+    "transformers>=5.5",
+    "safetensors",
+    "huggingface_hub",
+    "pyyaml",
+]
+
+[tool.uv]
+package = false

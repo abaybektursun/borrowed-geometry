@@ -1,0 +1,6 @@
+id: A5_copy_s99
+config: configs/A5_s99.yaml
+slot: heavy
+status: running
+owner: legacy-primary
+host: h100

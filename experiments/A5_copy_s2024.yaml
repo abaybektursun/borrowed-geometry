@@ -1,0 +1,6 @@
+id: A5_copy_s2024
+config: configs/A5_s2024.yaml
+slot: heavy
+status: queued
+owner: null
+host: null

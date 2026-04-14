@@ -1,0 +1,6 @@
+id: A5_assoc_recall_s42
+config: configs/A5_assoc_recall.yaml
+slot: heavy
+status: done
+owner: legacy-primary
+host: h100

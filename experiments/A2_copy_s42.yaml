@@ -1,0 +1,6 @@
+id: A2_copy_s42
+config: configs/A2.yaml
+slot: heavy
+status: done
+owner: legacy-primary
+host: h100

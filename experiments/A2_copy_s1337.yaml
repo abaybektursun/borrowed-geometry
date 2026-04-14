@@ -1,0 +1,6 @@
+id: A2_copy_s1337
+config: configs/A2_s1337.yaml
+slot: heavy
+status: done
+owner: legacy-primary
+host: h100

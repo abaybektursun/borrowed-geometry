@@ -1,0 +1,313 @@
+"""Training entry point.
+
+CLI: python -m src.train --config configs/A0.yaml [--dry-run] [--device cpu|cuda]
+
+Writes {out_dir}/metrics.json and {out_dir}/checkpoint.pt.
+Logs train loss every `log_every`, runs per-length eval every `eval_every`.
+"""
+import argparse
+import json
+import random
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+import yaml
+from torch import Tensor
+
+from .adapter import FiLMAdapter
+from .backbone import (
+    GemmaSlice,
+    IdentityBackbone,
+    InputStatsMatcher,
+    LSTMBackbone,
+    RandomSlice,
+)
+from .model import Model
+from .task import AssociativeRecallTask, CopyTask, RepeatCopyTask
+
+TASKS: dict[str, type] = {
+    "copy": CopyTask,
+    "repeat_copy": RepeatCopyTask,
+    "assoc_recall": AssociativeRecallTask,
+}
+
+
+def build_task(cfg: dict):
+    name = cfg.get("task", {}).get("name", "copy")
+    if name not in TASKS:
+        raise NotImplementedError(f"task {name!r}")
+    return TASKS[name]()
+
+
+def build_model(cfg: dict) -> Model:
+    task = build_task(cfg)
+    bb_cfg = cfg["backbone"]
+    bb_type = bb_cfg["type"]
+    if bb_type == "lstm":
+        backbone = LSTMBackbone(hidden_dim=bb_cfg["hidden_dim"])
+        hidden_dim = bb_cfg["hidden_dim"]
+    elif bb_type == "identity":
+        hidden_dim = bb_cfg["hidden_dim"]
+        backbone = IdentityBackbone(hidden_dim=hidden_dim)
+    elif bb_type == "gemma":
+        backbone = GemmaSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        hidden_dim = backbone.hidden_dim
+    elif bb_type == "random_gemma":
+        backbone = RandomSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        hidden_dim = backbone.hidden_dim
+    else:
+        raise NotImplementedError(f"backbone type {bb_type!r}")
+
+    stats_matcher = None
+    if cfg["stats_matcher"]["use"]:
+        stats = torch.load(cfg["stats_matcher"]["path"], weights_only=False)
+        stats_matcher = InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
+
+    adapter = None
+    if cfg["adapter"]["use"]:
+        adapter = FiLMAdapter(
+            dim=hidden_dim,
+            bottleneck=cfg["adapter"]["bottleneck"],
+            cond_dim=cfg["adapter"]["cond_dim"],
+        )
+
+    return Model(
+        backbone=backbone,
+        hidden_dim=hidden_dim,
+        ntm_N=cfg["ntm"]["N"],
+        ntm_M=cfg["ntm"]["M"],
+        task_input_dim=task.input_dim,
+        task_output_dim=task.output_dim,
+        stats_matcher=stats_matcher,
+        adapter=adapter,
+    )
+
+
+def lr_at(step: int, base: float, warmup: int) -> float:
+    if warmup <= 0:
+        return base
+    return base * min(1.0, (step + 1) / warmup)
+
+
+@torch.no_grad()
+def evaluate(
+    model: Model, task: CopyTask, lengths: list[int],
+    batch_size: int, samples_per_length: int, device: str, seed_base: int,
+) -> tuple[dict[int, float], dict[int, dict[str, float]]]:
+    """Returns (per-length mean bit_err, per-length stats dict).
+
+    The mean dict is unchanged for backward compatibility with metrics.json
+    consumers (analyze.py etc). The stats dict adds {mean, std, p10, p50,
+    p90, n_batches} per length so we can distinguish "consistent 15% bit
+    err" from "50% perfect + 50% random" (audit recommendation #5)."""
+    model.eval()
+    out: dict[int, float] = {}
+    stats: dict[int, dict[str, float]] = {}
+    for L in lengths:
+        n_batches = max(1, samples_per_length // batch_size)
+        per_batch: list[float] = []
+        for b in range(n_batches):
+            batch = task.sample(
+                batch_size=batch_size, length=L,
+                seed=seed_base * 100003 + L * 1009 + b,
+            )
+            batch = _to_device(batch, device)
+            _, m = model(batch)
+            per_batch.append(float(m["bit_err"]))
+        per_batch_t = torch.tensor(per_batch)
+        out[L] = float(per_batch_t.mean().item())
+        stats[L] = {
+            "mean": out[L],
+            "std": float(per_batch_t.std(unbiased=False).item()),
+            "min": float(per_batch_t.min().item()),
+            "max": float(per_batch_t.max().item()),
+            "p10": float(per_batch_t.quantile(0.1).item()),
+            "p50": float(per_batch_t.quantile(0.5).item()),
+            "p90": float(per_batch_t.quantile(0.9).item()),
+            "n_batches": int(n_batches),
+        }
+    model.train()
+    return out, stats
+
+
+def _to_device(batch, device: str):
+    from .task import TaskBatch
+    return TaskBatch(
+        inputs=batch.inputs.to(device),
+        targets=batch.targets.to(device),
+        mask=batch.mask.to(device),
+        length=batch.length,
+    )
+
+
+def train(cfg: dict, dry_run: bool, device: str) -> None:
+    seed = cfg["seed"]
+    torch.manual_seed(seed)
+    random.seed(seed)
+
+    out_dir = Path(cfg["out_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    model = build_model(cfg).to(device)
+    n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    print(f"[{cfg['ablation']}/{seed}] trainable params: {n_params:,}  device={device}")
+
+    train_cfg = cfg["train"]
+    total_steps = 50 if dry_run else train_cfg["total_steps"]
+    eval_every = 25 if dry_run else train_cfg["eval_every"]
+    log_every = 10 if dry_run else train_cfg["log_every"]
+    eval_lengths = [5] if dry_run else train_cfg["eval_lengths"]
+    eval_samples = 64 if dry_run else train_cfg["eval_samples_per_length"]
+    eval_bs = 32 if dry_run else train_cfg["eval_batch_size"]
+    batch_size = 4 if dry_run else train_cfg["batch_size"]
+    Lmin = train_cfg["train_length_min"]
+    Lmax = 5 if dry_run else train_cfg["train_length_max"]
+
+    opt = torch.optim.AdamW(
+        model.parameters(),
+        lr=train_cfg["lr"],
+        weight_decay=train_cfg["weight_decay"],
+    )
+
+    task = build_task(cfg)
+    metrics: dict = {"config": cfg, "train": [], "eval": []}
+    metrics_path = out_dir / "metrics.json"
+
+    # Optional instrumentation — gated on cfg["instrument"]["enabled"].
+    # Default off: existing runs unaffected.
+    inst = None
+    if cfg.get("instrument", {}).get("enabled", False):
+        from .instrument import Instrumenter
+        inst = Instrumenter(model, out_dir, cfg, device, task)
+        print(f"[{cfg['ablation']}/{seed}] instrumentation enabled → {out_dir}/instr.jsonl")
+
+    rng = random.Random(seed)
+    t_start = time.time()
+
+    for step in range(total_steps):
+        # lr warmup
+        lr = lr_at(step, train_cfg["lr"], train_cfg["warmup_steps"])
+        for g in opt.param_groups:
+            g["lr"] = lr
+
+        L = rng.randint(Lmin, Lmax)
+        batch = task.sample(batch_size=batch_size, length=L, seed=seed * 1000003 + step)
+        batch = _to_device(batch, device)
+
+        loss, m = model(batch)
+        if not torch.isfinite(loss).all():
+            raise RuntimeError(
+                f"non-finite loss at step {step}: {m['loss']}. "
+                f"A5/A2 NaN'd here before gamma clamp was added."
+            )
+        opt.zero_grad()
+        loss.backward()
+        if inst is not None:
+            # Note: instrument.on_backward computes a *pre-clip* gnorm (sum
+            # of per-module norms²). The clip_grad_norm_ call below returns
+            # the same (unclipped) total norm but is what gets stored in
+            # metrics.json train rows. The two values agree on non-spike
+            # steps and diverge at spike events — instr.jsonl carries the
+            # pre-clip number, metrics.json carries the (also pre-clip but
+            # clipped-applied) value.
+            if inst.on_backward(model, batch, step, m["loss"], opt):
+                # non-finite gradient — skip this optimiser step entirely
+                continue
+        gnorm = torch.nn.utils.clip_grad_norm_(
+            model.parameters(), train_cfg["grad_clip"]
+        ).item()
+        opt.step()
+        if inst is not None:
+            inst.on_step(step)
+
+        if step % log_every == 0:
+            dt = time.time() - t_start
+            print(
+                f"step {step:6d}  L={L:3d}  loss={m['loss']:.4f}  "
+                f"bit_err={m['bit_err']:.4f}  gnorm={gnorm:.2f}  "
+                f"lr={lr:.2e}  {dt:.1f}s"
+            )
+            metrics["train"].append({
+                "step": step, "length": L, "loss": m["loss"],
+                "bit_err": m["bit_err"], "gnorm": gnorm, "lr": lr,
+            })
+
+        if step > 0 and (step % eval_every == 0 or step == total_steps - 1):
+            eval_out, eval_stats = evaluate(
+                model, task, eval_lengths,
+                batch_size=eval_bs, samples_per_length=eval_samples,
+                device=device, seed_base=seed,
+            )
+            print(f"  eval step {step}: " + "  ".join(
+                f"L{L}={e:.4f}" for L, e in eval_out.items()
+            ))
+            metrics["eval"].append({
+                "step": step,
+                "per_length_err": eval_out,
+                "per_length_stats": eval_stats,
+            })
+            with open(metrics_path, "w") as f:
+                json.dump(metrics, f, indent=2)
+            if inst is not None:
+                inst.on_eval(model, step, eval_out)
+            # Periodic checkpoint — save trainable state only (frozen backbone
+            # is reloaded from its source). Cheap insurance against crashes.
+            if not dry_run:
+                ckpt = {
+                    "trainable": {
+                        n: p.detach().cpu()
+                        for n, p in model.named_parameters() if p.requires_grad
+                    },
+                    "step": step,
+                }
+                torch.save(ckpt, out_dir / "last.pt")
+
+    # final metrics + checkpoint
+    with open(metrics_path, "w") as f:
+        json.dump(metrics, f, indent=2)
+
+    if inst is not None:
+        inst.on_end()
+
+    if not dry_run:
+        ckpt_path = out_dir / "checkpoint.pt"
+        # Save trainable params only — frozen backbone is reloaded from its
+        # source on demand. Keeps per-A5 checkpoint at ~24MB instead of ~5.8GB.
+        torch.save({
+            "trainable": {
+                n: p.detach().cpu()
+                for n, p in model.named_parameters() if p.requires_grad
+            },
+            "config": cfg,
+            "step": total_steps,
+        }, ckpt_path)
+        print(f"wrote {ckpt_path}")
+
+    print(f"wrote {metrics_path}  ({len(metrics['train'])} train, {len(metrics['eval'])} eval)")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--device", default="cpu")
+    args = ap.parse_args()
+
+    with open(args.config) as f:
+        cfg = yaml.safe_load(f)
+    train(cfg, dry_run=args.dry_run, device=args.device)
+
+
+if __name__ == "__main__":
+    main()

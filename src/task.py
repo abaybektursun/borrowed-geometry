@@ -1,0 +1,210 @@
+"""T1 Copy task (Graves 2014).
+
+Sequence layout for length L:
+  t=0           : start delimiter  (input[8]=1, everything else 0)
+  t=1..L        : payload bits     (input[:8] = random binary, input[8:]=0)
+  t=L+1         : end delimiter    (input[9]=1)
+  t=L+2..2L+1   : blanks           (all zeros)
+Target:
+  t=L+2..2L+1   : the payload bits, in order
+Loss mask is 1 only at the recall phase (t=L+2..2L+1).
+
+Total sequence length T = 2*L + 2.
+"""
+from dataclasses import dataclass
+
+import torch
+from torch import Tensor
+
+
+@dataclass
+class TaskBatch:
+    inputs: Tensor    # [B, T, input_dim]
+    targets: Tensor   # [B, T, output_dim]
+    mask: Tensor      # [B, T]  (1.0 at recall timesteps)
+    length: int       # payload length L
+
+
+class CopyTask:
+    input_dim = 10    # 8 payload + start + end
+    output_dim = 8
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        gen = torch.Generator().manual_seed(seed)
+        payload = (
+            torch.rand(batch_size, length, self.output_dim, generator=gen) > 0.5
+        ).float()
+
+        T = 2 * length + 2
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, 8] = 1.0                           # start delim
+        x[:, 1 : 1 + length, : self.output_dim] = payload
+        x[:, 1 + length, 9] = 1.0                  # end delim
+        # recall phase: blank input, target = payload
+        y[:, 2 + length : 2 + 2 * length] = payload
+        mask[:, 2 + length : 2 + 2 * length] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
+class RepeatCopyTask:
+    """Graves 2014 repeat-copy. Same payload as CopyTask but with a trailing
+    scalar count channel: the controller must reproduce the L-bit payload
+    ``N`` times. ``length`` parametrises the payload length; ``repeats``
+    parametrises ``N``.
+
+    Layout for payload length L, N repeats:
+      t=0           : start delim (bit 8)
+      t=1..L        : payload (bits 0..7)
+      t=L+1         : end delim + count channel (bit 9; channel 10 = N/max_N)
+      t=L+2..L+1+N*L: blank inputs (recall phase)
+    """
+    input_dim = 11    # 8 payload + start + end + count-channel
+    output_dim = 8
+
+    def sample(
+        self, batch_size: int, length: int, seed: int, repeats: int = 2
+    ) -> TaskBatch:
+        assert repeats >= 1
+        gen = torch.Generator().manual_seed(seed)
+        payload = (
+            torch.rand(batch_size, length, self.output_dim, generator=gen) > 0.5
+        ).float()
+
+        T = 2 + length + repeats * length
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, 8] = 1.0                                 # start delim
+        x[:, 1 : 1 + length, : self.output_dim] = payload
+        x[:, 1 + length, 9] = 1.0                        # end delim
+        x[:, 1 + length, 10] = float(repeats)            # count channel
+        for r in range(repeats):
+            lo = 2 + length + r * length
+            hi = lo + length
+            y[:, lo:hi] = payload
+            mask[:, lo:hi] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
+class AssociativeRecallTask:
+    """Graves 2014 associative recall. Sequence of ``num_items`` key-value
+    bundles (each bundle = ``item_size`` 8-bit vectors), then a query key,
+    then the model must output the value bundle paired with that key.
+
+    For simplicity here every bundle is a single 8-bit vector (item_size=1),
+    with keys and values drawn from the same 8-bit distribution. A bundle
+    is a (key, value) pair: key first, then value.
+
+    Layout for ``num_items`` pairs:
+      t=0                            : start delim (bit 8)
+      t=1..2*num_items               : alternating key, value payloads
+      t=2*num_items+1                : pairs-end delim (bit 9)
+      t=2*num_items+2                : query key payload
+      t=2*num_items+3                : query delim (bit 10)
+      t=2*num_items+4                : blank (target = value for query key)
+
+    ``length`` in sample() = ``num_items`` (for API consistency with train.py).
+    """
+    input_dim = 11    # 8 payload + start + pairs-end + query-delim
+    output_dim = 8
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        num_items = length
+        assert num_items >= 2, "need at least 2 pairs to make recall non-trivial"
+        gen = torch.Generator().manual_seed(seed)
+
+        # keys, values: [B, num_items, 8]
+        keys = (
+            torch.rand(batch_size, num_items, self.output_dim, generator=gen) > 0.5
+        ).float()
+        values = (
+            torch.rand(batch_size, num_items, self.output_dim, generator=gen) > 0.5
+        ).float()
+
+        # Pick a query index per batch element
+        query_idx = torch.randint(0, num_items, (batch_size,), generator=gen)
+
+        T = 2 * num_items + 5   # start + 2N items + pairs-end + query + qdelim + answer
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, 8] = 1.0                          # start delim
+        for i in range(num_items):
+            x[:, 1 + 2 * i, : self.output_dim] = keys[:, i]
+            x[:, 2 + 2 * i, : self.output_dim] = values[:, i]
+        x[:, 2 * num_items + 1, 9] = 1.0          # pairs-end delim
+        # Query key at position 2N+2
+        for b in range(batch_size):
+            x[b, 2 * num_items + 2, : self.output_dim] = keys[b, query_idx[b]]
+        x[:, 2 * num_items + 3, 10] = 1.0         # query delim
+        # Answer at position 2N+4 — target = value for selected key
+        for b in range(batch_size):
+            y[b, 2 * num_items + 4] = values[b, query_idx[b]]
+        mask[:, 2 * num_items + 4] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=num_items)
+
+
+if __name__ == "__main__":
+    task = CopyTask()
+
+    # determinism check
+    a = task.sample(batch_size=4, length=5, seed=42)
+    b = task.sample(batch_size=4, length=5, seed=42)
+    c = task.sample(batch_size=4, length=5, seed=43)
+    assert torch.equal(a.inputs, b.inputs), "same seed → different inputs"
+    assert not torch.equal(a.inputs, c.inputs), "different seed → same inputs"
+    print("determinism: OK (seed 42==42, 42!=43)")
+
+    # shape check
+    L = 5
+    batch = task.sample(batch_size=3, length=L, seed=0)
+    T = 2 * L + 2
+    assert batch.inputs.shape == (3, T, 10), batch.inputs.shape
+    assert batch.targets.shape == (3, T, 8), batch.targets.shape
+    assert batch.mask.shape == (3, T), batch.mask.shape
+    print(f"shapes: OK  (B=3, T={T}, in=10, out=8)")
+
+    # mask consistency: mask==1 exactly during recall
+    recall_slice = batch.mask[:, 2 + L : 2 + 2 * L]
+    assert (recall_slice == 1.0).all()
+    assert batch.mask.sum() == 3 * L                            # B * L recall steps
+    print(f"mask: OK (sum={int(batch.mask.sum())} == B*L)")
+
+    # delimiter channels
+    assert (batch.inputs[:, 0, 8] == 1.0).all()
+    assert (batch.inputs[:, L + 1, 9] == 1.0).all()
+    # payload must be zero on delim channels
+    assert (batch.inputs[:, 1 : L + 1, 8:] == 0.0).all()
+    print("delimiters: OK")
+
+    # target at recall == payload at input phase
+    assert torch.equal(
+        batch.targets[:, 2 + L : 2 + 2 * L],
+        batch.inputs[:, 1 : L + 1, :8],
+    )
+    print("target==payload: OK")
+
+    # varied length (T∈[1,20] training, [10,120] eval)
+    for L in (1, 20, 120):
+        b = task.sample(batch_size=2, length=L, seed=0)
+        assert b.inputs.shape == (2, 2 * L + 2, 10)
+    print("length range 1/20/120: OK")
+
+    # print one sample
+    print("\nsample (B=1, L=3, seed=7):")
+    s = task.sample(batch_size=1, length=3, seed=7)
+    print("  inputs:")
+    for t, row in enumerate(s.inputs[0]):
+        print(f"    t={t}  {row.tolist()}")
+    print("  targets (recall only):")
+    for t in range(2 + 3, 2 + 6):
+        print(f"    t={t}  {s.targets[0, t].tolist()}")
+    print("  mask:", s.mask[0].tolist())

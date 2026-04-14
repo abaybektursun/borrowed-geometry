@@ -1,0 +1,37 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Model weights (stats files whitelisted below)
+*.pt
+!data/*.pt
+
+# Training artifacts (never commit, stay on compute box)
+results/**/checkpoint.pt
+results/**/best_*.pt
+results/**/last.pt
+results/**/metrics.json.live
+results/**/spikes/
+
+# Claude Code session state
+.claude/
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Env
+.env
+.envrc
+venv/
+.venv/
+env/
+
+# Build
+*.egg-info/
+build/
+dist/
