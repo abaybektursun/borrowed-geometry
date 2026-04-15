@@ -98,6 +98,101 @@ Smoke test results:
 Phase 1 code complete + locally smoke-tested. User going to bed. Autonomous
 work begins. First action next wake-up: P2-spike + A0 H100 dispatch in parallel.
 
+### 2026-04-15 — tick 21 (audit fix pass — 5-step plan executed)
+
+External audit of the project surfaced 6 critical + 5 medium + 4 minor issues.
+User directed: after A0/42 instrumented rerun finishes, execute the 5-step fix
+plan. Done this session:
+
+**Step 1 — A0/42 n=2 restored**: original A0/42 metrics.json was triple-
+overwritten (my local dry-run of A0.yaml + remote instrumented rerun launch
+nuking the dir). The instrumented A0/42 rerun finished at step 49999 with
+**L20=0.079, L30=0.260** — actually *stronger* than the original (L20=0.090,
+L30=0.287). Similarly A0/1337 rerun: L20=0.103, L30=0.262 (vs original L20=
+0.114, L30=0.317). The instrumented reruns consistently train ~0.03 better
+at L30 — presumably torch random-state differences from instrumentation
+hooks.
+
+**Step 2 — Eval-noise question SETTLED**: wrote `scripts/reeval.py`. Loaded
+A5/99 checkpoint, re-evaluated at 1000 samples per length (vs original 256).
+Per-length delta: **< 0.001 at every length**. Per-batch std at 1000
+samples: 0.002 for L30, 0.003 for L40. Eval noise at 256 samples is
+~±0.002, which is **40× smaller** than A5's seed-variance ±0.083 at L30.
+The seed variance is **genuine training variance**, not eval noise.
+
+**Step 3 — A2 / A4 diagnostics**: wrote `scripts/check_a2_a4.py`.
+
+- **M1 (A2 random-init)**: per-layer attention entropy ratios for
+  `RandomSlice(24,29)` on a random batch are **0.04-0.06 across all 6
+  layers** — near-one-hot attention. Expected for a normal random-init
+  transformer: 0.3-0.8. **A2 is pathologically peaky**. The plan said "if
+  outputs degenerate, document as inconclusive on pretraining axis" —
+  A2 hits that criterion. The A5-vs-A2 comparison is confounded until
+  RandomSlice is re-implemented with Gemma's real per-matrix init scheme.
+
+- **M5 (A4 shared_kv_states fix)**: attention entropies for GemmaSlice
+  (54-59) are 0.24-0.34 for L54-L58 (normal) but **0.051 for L59**. Could
+  be natural late-layer specialization for next-token prediction, or
+  could indicate the `shared_kv_states={}` workaround is corrupting L59.
+  Definitive disambiguation requires loading full canonical Gemma (62 GB)
+  — deferred.
+
+**Step 4 — OVERNIGHT_SUMMARY rewritten**: audit-corrected numbers, framing,
+and caveats. Key changes: "dramatically outperforms" → "meaningfully
+outperforms"; A5 vs A0 ratio 1.37× → 1.33× (n=3) or 1.84× (n=2 non-outlier);
+"generalises to L120" → "slower degradation toward random"; "memory-
+conditioned controller" → "feature extractor + FiLM-modulated NTM"; A1
+marked ⚠ broken; A2 marked ⚠ confounded; A5 seed variance foregrounded.
+
+**Step 5 — memory snapshot rewritten**: same corrections in
+`memory/stage1_seed42_result.md`.
+
+**Bonus findings during the audit pass**:
+
+- **A5/99 finished** with L30=0.147 — clusters tightly with A5/42 (0.137),
+  not with A5/1337 (0.303). A5 n=3 = {0.137, 0.147, 0.303}. **2 out of 3
+  A5 seeds agree to ±0.005, seed 1337 is the lone outlier**. Without the
+  outlier, A5 L30 = 0.142 ± 0.005.
+
+- **A3/1337 finished** with L30=0.243. A3 n=2 = {0.214, 0.243}, mean
+  0.228 ± 0.015 — extremely stable. Depth comparison at L30:
+  - A5 (42, 99, no outlier) = 0.142 ± 0.005
+  - A3 (42, 1337) = 0.228 ± 0.015
+  - A5/1337 = 0.303 (outlier)
+  - A4 = 0.496
+  **Mid > early holds on 2 of 3 A5 seeds cleanly** (no seed overlap with
+  A3). With A5/1337 the margin vanishes.
+
+- **A0 is exceptionally seed-stable**: A0 L30 half-range = **0.001** (both
+  seeds agree at 3 decimals). Contrast with A5's ±0.083 over n=3. Different
+  training dynamics entirely.
+
+- **A1/42 instrumented finished**: L20=0.438 (original was 0.438). A1 is
+  **reproducibly broken** — L20≈0.44 with near-zero seed variance. The
+  identity+LN+adapter+NTM configuration genuinely cannot learn in-
+  distribution copy; it's a structural failure, not optimization noise.
+
+Still running: A2/42 and A2/1337 (step ~42k, ~25 min to 50k). Those will be
+the instrumented versions of the random-Gemma control. But given the M1
+finding that RandomSlice is degeneratly initialized, their results are
+confounded either way.
+
+**Key takeaways from the audit pass**:
+
+1. The "2× A5 vs A0" claim was overstated. Real A5 vs A0 ratio is 1.3-1.8×
+   at L30 (depending on whether we include the outlier seed).
+2. The "A5 vs A2" comparison (the supposedly cleanest test) is confounded
+   by a degenerate A2 init. Needs re-running with a correct init.
+3. Eval noise is settled at negligible levels (±0.002).
+4. A5 has ONE pathological seed out of 3, not "seed variance everywhere".
+5. A1 is reproducibly broken. Its "inconclusive" label is earned.
+6. Mid-vs-early (A5 vs A3) is separable when using A5 non-outlier seeds.
+7. A4 L59 has a suspicious pattern but inconclusive without canonical
+   comparison.
+
+Next tick: wait for A2/42 and A2/1337 to finish, confirm the A2 degenerate-
+init finding extends to the instrumented runs, then this session is done.
+
 ### 2026-04-14 — tick 20 (instrumented mass-launch — 8 parallel, OOM at 9)
 
 User said "capture as much data as possible during all the runs". Launched instrumented re-runs for all core ablations:

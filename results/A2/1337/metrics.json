@@ -12,6 +12,9 @@
       "start": 24,
       "type": "random_gemma"
     },
+    "instrument": {
+      "enabled": true
+    },
     "ntm": {
       "M": 20,
       "N": 128
