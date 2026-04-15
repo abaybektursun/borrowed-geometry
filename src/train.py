@@ -94,10 +94,36 @@ def build_model(cfg: dict) -> Model:
     )
 
 
-def lr_at(step: int, base: float, warmup: int) -> float:
-    if warmup <= 0:
+def lr_at(
+    step: int,
+    base: float,
+    warmup: int,
+    total_steps: int = 0,
+    decay_start: int = 0,
+    lr_min: float = 0.0,
+    schedule: str = "flat",
+) -> float:
+    """Linear warmup then optional cosine decay.
+
+    warmup: steps for linear ramp 0 → base
+    schedule: "flat" (default, back-compat) or "cosine_decay"
+    decay_start: step at which cosine decay begins (after warmup)
+    lr_min: floor for cosine decay
+    total_steps: needed for cosine decay to know end of schedule
+    """
+    # 1) Warmup phase
+    if warmup > 0 and step + 1 < warmup:
+        return base * (step + 1) / warmup
+
+    # 2) Plateau phase
+    if schedule == "flat" or total_steps <= 0 or step < decay_start:
         return base
-    return base * min(1.0, (step + 1) / warmup)
+
+    # 3) Cosine decay from decay_start to total_steps: base → lr_min
+    import math as _math
+    progress = (step - decay_start) / max(1, total_steps - decay_start)
+    progress = min(1.0, max(0.0, progress))
+    return lr_min + 0.5 * (base - lr_min) * (1.0 + _math.cos(_math.pi * progress))
 
 
 @torch.no_grad()
@@ -195,9 +221,21 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
     rng = random.Random(seed)
     t_start = time.time()
 
+    lr_schedule = train_cfg.get("lr_schedule", "flat")
+    lr_decay_start = int(train_cfg.get("lr_decay_start_step", 0))
+    lr_min = float(train_cfg.get("lr_min", 0.0))
+
     for step in range(total_steps):
-        # lr warmup
-        lr = lr_at(step, train_cfg["lr"], train_cfg["warmup_steps"])
+        # lr warmup + optional cosine decay in the final tail
+        lr = lr_at(
+            step,
+            train_cfg["lr"],
+            train_cfg["warmup_steps"],
+            total_steps=total_steps,
+            decay_start=lr_decay_start,
+            lr_min=lr_min,
+            schedule=lr_schedule,
+        )
         for g in opt.param_groups:
             g["lr"] = lr
 
