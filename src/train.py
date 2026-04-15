@@ -7,6 +7,7 @@ Logs train loss every `log_every`, runs per-length eval every `eval_every`.
 """
 import argparse
 import json
+import math
 import random
 import time
 from dataclasses import asdict
@@ -107,9 +108,10 @@ def lr_at(
 
     warmup: steps for linear ramp 0 → base
     schedule: "flat" (default, back-compat) or "cosine_decay"
-    decay_start: step at which cosine decay begins (after warmup)
-    lr_min: floor for cosine decay
-    total_steps: needed for cosine decay to know end of schedule
+    decay_start: step at which cosine decay begins (must be >= warmup)
+    lr_min: floor the cosine decays to, reached exactly at step total_steps-1
+    total_steps: total number of training steps; last iterated step is
+        total_steps-1 (train loop is ``for step in range(total_steps)``)
     """
     # 1) Warmup phase
     if warmup > 0 and step + 1 < warmup:
@@ -119,11 +121,14 @@ def lr_at(
     if schedule == "flat" or total_steps <= 0 or step < decay_start:
         return base
 
-    # 3) Cosine decay from decay_start to total_steps: base → lr_min
-    import math as _math
-    progress = (step - decay_start) / max(1, total_steps - decay_start)
-    progress = min(1.0, max(0.0, progress))
-    return lr_min + 0.5 * (base - lr_min) * (1.0 + _math.cos(_math.pi * progress))
+    # 3) Cosine decay: progress=0 at decay_start, progress=1 at total_steps-1.
+    # The denominator must be (total_steps - 1 - decay_start) — not
+    # (total_steps - decay_start) — because the train loop's last step is
+    # total_steps-1, so otherwise progress never reaches 1 and lr never
+    # reaches lr_min on the final step.
+    denom = max(1, (total_steps - 1) - decay_start)
+    progress = min(1.0, max(0.0, (step - decay_start) / denom))
+    return lr_min + 0.5 * (base - lr_min) * (1.0 + math.cos(math.pi * progress))
 
 
 @torch.no_grad()
@@ -222,6 +227,11 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
     t_start = time.time()
 
     lr_schedule = train_cfg.get("lr_schedule", "flat")
+    if lr_schedule not in {"flat", "cosine_decay"}:
+        raise ValueError(
+            f"unknown lr_schedule {lr_schedule!r}; "
+            f"expected 'flat' or 'cosine_decay'"
+        )
     lr_decay_start = int(train_cfg.get("lr_decay_start_step", 0))
     lr_min = float(train_cfg.get("lr_min", 0.0))
 
