@@ -192,20 +192,40 @@ corrected:
 
 ## Open questions / known weaknesses
 
-- **A2 random-init is DEGENERATE** (verified 2026-04-15 via
-  `scripts.check_a2_a4 --part m1`). Per-layer attention entropy ratios
-  for L24-29 are 0.04-0.06, which is **near-one-hot attention** rather
-  than the 0.3-0.8 range of a normally random-init transformer.
-  Interpretation: `normal(0, 0.02)` applied uniformly produces Q@K
-  logits of order sqrt(head_dim) × matrix-std-products, large enough
-  to saturate softmax after the head_dim scaling. The plan explicitly
-  said "if outputs degenerate, document as inconclusive on pretraining
-  axis" — **A2 hits that criterion**. The A5-vs-A2 comparison is
-  **confounded**: A2's failure to length-generalize may be due to
-  pretraining specifically (the hypothesis) OR due to pathological
-  one-hot attention from a bad init. Cannot disambiguate with current
-  A2. Needs a re-implementation of RandomSlice with Gemma's real per-
-  matrix init scheme before the A2 control is valid.
+- **A2 random-init is DEGENERATE — and the cause is INHERENT to
+  Gemma4's attention design, not a bad init choice** (verified
+  2026-04-15 via `scripts.check_a2_a4 --part m1` plus inspection of
+  `Gemma4TextAttention.__init__`). Per-layer attention entropy ratios
+  for `RandomSlice(24,29)` are 0.04-0.06 (near-one-hot) vs real
+  pretrained `GemmaSlice(24,29)` at 0.32-0.47 (normal soft attention).
+
+  **Root cause**: `Gemma4TextAttention.__init__` sets
+  `self.scaling = 1.0`. Gemma4 does NOT divide attention logits by
+  `sqrt(head_dim)`. The pretrained Q, K weights have *learned*
+  magnitudes that produce reasonable dot products. With random init
+  (any std), Q@K dot products over `head_dim=256` have std ~16 even
+  after q_norm + k_norm normalisation. Softmax over 16 keys with
+  logit std ~16 is essentially one-hot → entropy ratio ~ 0.04.
+
+  **Implication**: there is no init scheme that makes a "random
+  Gemma4" work as a valid "same-architecture without pretraining"
+  control. The A2 ablation is **structurally confounded** for the
+  Gemma4 architecture. The plan said "if outputs degenerate, document
+  as inconclusive on pretraining axis" — and now we know A2 cannot be
+  fixed by re-initialisation.
+
+  **What we'd need instead**: a transformer with standard
+  `1/sqrt(head_dim)` scaling that matches Gemma4's other architectural
+  features (multi-query / sliding+global attention pattern, RMSNorm,
+  GeGLU MLPs, layer count, hidden dim). That would be a meaningful
+  random-init control. None exists yet.
+
+  **Interim**: the A5-vs-A2 quantitative claim must be retired or
+  rephrased as "frozen Gemma 4 31B mid-depth ≫ same architecture with
+  random weights, where the random-weight version is definitionally
+  pathological for this architecture and so the comparison reduces to
+  'the architecture requires its pretrained values'". A weaker but
+  honest statement.
 
 - **Eval sample count was NOT the source of A5 seed variance** (settled
   2026-04-15 via `scripts.reeval A5/99 --samples 1000`). A5/99 at 256
