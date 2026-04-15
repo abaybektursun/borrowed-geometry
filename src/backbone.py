@@ -91,6 +91,195 @@ class IdentityBackbone(nn.Module):
 
 
 # ---------------------------------------------------------------------------
+# Small random-init transformer backbones for capacity-vs-pretraining
+# ablations. Two variants:
+#   MiniTransformerBackbone    — random init, trainable
+#   FrozenRandomTransformer    — random init (GPT-style), frozen after init
+# Both use torch.nn.TransformerEncoder with causal attention, which in
+# PyTorch's scaled_dot_product_attention uses the standard 1/sqrt(d_k)
+# softmax scaling. That avoids the Gemma4-style scaling=1.0 degeneration
+# that collapses random-init attention to near-one-hot (see
+# memory/gemma4_attention_no_scaling.md).
+
+
+def _causal_mask(T: int, device: torch.device) -> Tensor:
+    """Upper-triangular boolean mask for causal attention in ``nn.TransformerEncoder``."""
+    return torch.triu(torch.ones(T, T, device=device, dtype=torch.bool), diagonal=1)
+
+
+class MiniTransformerBackbone(nn.Module):
+    """Trainable small random-init transformer encoder with causal attention.
+
+    Purpose: matched-capacity "random-init, fully trainable" baseline against
+    frozen pretrained-LLM backbones (e.g. :class:`GemmaSlice`). Distinguishes
+    "pretraining helps" from "more trainable capacity helps".
+
+    Architecture: ``num_layers`` stacked :class:`torch.nn.TransformerEncoderLayer`
+    with ``norm_first=True`` (pre-LN), GELU activation, zero dropout, causal
+    mask at forward time. Relies on PyTorch's default init (Xavier uniform for
+    linear weights, zero biases, LN γ=1 β=0). All parameters are trainable.
+
+    Args:
+        hidden_dim: Model width (``d_model``). Must be divisible by ``nhead``.
+        num_layers: Number of stacked encoder layers.
+        nhead: Number of attention heads per layer.
+        dim_feedforward: Inner width of each layer's FFN.
+
+    Shape:
+        forward input:  ``[B, T, hidden_dim]``
+        forward output: ``[B, T, hidden_dim]``
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int = 512,
+        num_layers: int = 2,
+        nhead: int = 8,
+        dim_feedforward: int = 2048,
+    ):
+        super().__init__()
+        assert hidden_dim % nhead == 0, (
+            f"hidden_dim {hidden_dim} must be divisible by nhead {nhead}"
+        )
+        self.hidden_dim = hidden_dim
+        self.num_layers = num_layers
+        layer = nn.TransformerEncoderLayer(
+            d_model=hidden_dim,
+            nhead=nhead,
+            dim_feedforward=dim_feedforward,
+            dropout=0.0,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        # enable_nested_tensor=False silences a torch warning about norm_first
+        # incompatibility with nested-tensor fast-path; irrelevant here since
+        # all inputs are dense.
+        self.encoder = nn.TransformerEncoder(
+            layer, num_layers=num_layers, enable_nested_tensor=False
+        )
+
+    def forward(self, x: Tensor) -> Tensor:
+        assert x.shape[-1] == self.hidden_dim, (
+            f"input hidden {x.shape[-1]} != backbone hidden {self.hidden_dim}"
+        )
+        T = x.shape[1]
+        return self.encoder(x, mask=_causal_mask(T, x.device))
+
+
+class FrozenRandomTransformer(nn.Module):
+    """Random-init transformer encoder with GPT-style init, frozen after init.
+
+    Purpose: controlled capacity test for "pretrained substrate" claims. The
+    same frozen-backbone protocol as :class:`GemmaSlice`, but the backbone is
+    a small transformer initialised from a Gaussian prior. Sweeping
+    ``num_layers`` and ``hidden_dim`` at fixed init recipe separates "the
+    backbone has many parameters" from "the backbone's parameters are the
+    result of language-modelling pretraining".
+
+    Init recipe (GPT-2 style):
+        - All linear weights ``~ N(0, init_std)``. Defaults match GPT-2 (std=0.02).
+        - All biases set to zero.
+        - LayerNorm ``γ=1``, ``β=0``.
+        - Self-attention ``out_proj.weight`` and FFN ``linear2.weight``
+          (the two residual-projection points) scaled by ``1/sqrt(2·num_layers)``.
+          This controls residual-stream variance so pre-LN transformers do not
+          blow up with depth.
+
+    The init uses an explicit :class:`torch.Generator` seeded from ``init_seed``,
+    so different ``init_seed`` values produce independent backbone realisations
+    without contaminating the global torch RNG used by training.
+
+    After init, all parameters have ``requires_grad=False``.
+
+    Attention uses :func:`torch.nn.functional.scaled_dot_product_attention`
+    under the hood (via :class:`torch.nn.TransformerEncoderLayer`), which
+    applies the standard ``1/sqrt(d_k)`` softmax scaling. This avoids the
+    Gemma4-style ``scaling=1.0`` degeneration that drives random-init
+    attention toward near-one-hot weights (see
+    ``memory/gemma4_attention_no_scaling.md``).
+
+    Args:
+        hidden_dim: Model width (``d_model``). Must be divisible by ``nhead``.
+        num_layers: Number of stacked encoder layers.
+        nhead: Number of attention heads per layer.
+        dim_feedforward: Inner width of each layer's FFN.
+        init_std: Stdev of Gaussian weight prior. Default 0.02 (GPT-2).
+        init_seed: Seed for the dedicated init RNG.
+
+    Shape:
+        forward input:  ``[B, T, hidden_dim]``
+        forward output: ``[B, T, hidden_dim]``
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int,
+        num_layers: int,
+        nhead: int,
+        dim_feedforward: int,
+        init_std: float = 0.02,
+        init_seed: int = 0,
+    ):
+        super().__init__()
+        assert hidden_dim % nhead == 0, (
+            f"hidden_dim {hidden_dim} must be divisible by nhead {nhead}"
+        )
+        assert num_layers >= 1, f"num_layers must be >= 1, got {num_layers}"
+        assert init_std > 0, f"init_std must be positive, got {init_std}"
+
+        self.hidden_dim = hidden_dim
+        self.num_layers = num_layers
+
+        layer = nn.TransformerEncoderLayer(
+            d_model=hidden_dim,
+            nhead=nhead,
+            dim_feedforward=dim_feedforward,
+            dropout=0.0,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(
+            layer, num_layers=num_layers, enable_nested_tensor=False
+        )
+
+        generator = torch.Generator().manual_seed(init_seed)
+        self._gpt_init(std=init_std, generator=generator)
+
+        for p in self.parameters():
+            p.requires_grad_(False)
+
+    def _gpt_init(self, std: float, generator: torch.Generator) -> None:
+        """Apply GPT-style init in-place, deterministic from ``generator``."""
+        with torch.no_grad():
+            for p in self.encoder.parameters():
+                if p.dim() >= 2:
+                    p.normal_(0.0, std, generator=generator)
+                else:
+                    p.zero_()
+            # Residual-projection scaling (output of each sub-block). Applied
+            # after the blanket N(0, std) init.
+            residual_scale = (2 * self.num_layers) ** -0.5
+            for i in range(self.num_layers):
+                layer = self.encoder.layers[i]
+                layer.self_attn.out_proj.weight.mul_(residual_scale)
+                layer.linear2.weight.mul_(residual_scale)
+                # LayerNorm γ=1 β=0 overrides the blanket init.
+                layer.norm1.weight.fill_(1.0)
+                layer.norm1.bias.zero_()
+                layer.norm2.weight.fill_(1.0)
+                layer.norm2.bias.zero_()
+
+    def forward(self, x: Tensor) -> Tensor:
+        assert x.shape[-1] == self.hidden_dim, (
+            f"input hidden {x.shape[-1]} != backbone hidden {self.hidden_dim}"
+        )
+        T = x.shape[1]
+        return self.encoder(x, mask=_causal_mask(T, x.device))
+
+
+# ---------------------------------------------------------------------------
 # GemmaSlice — frozen contiguous Gemma 4 31B layers, batched full-sequence
 # forward. Recipe verified in memory/gemma4_layer_loading.md.
 
