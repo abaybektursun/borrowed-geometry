@@ -580,17 +580,19 @@ class MixedLayerBackbone(nn.Module):
         # Load pretrained weights for each layer
         self._load_weights(model_dir)
 
-        # Freeze the Gemma layers + rotary + stats_matchers.
-        # Stats matchers are frozen at their calibration values (γ=1, β=0)
-        # to prevent drift-induced NaN. For layer selection, only α needs
-        # to train — the stats matchers just provide calibrated inputs.
+        # Keep frozen layers in fp32 (NOT bf16). Individual frozen layers
+        # receiving raw stats-matched input (no intermediate RMSNorms unlike
+        # sequential GemmaSlice) are fragile in bf16 — attention logits
+        # overflow. fp32 costs ~12GB (vs ~6GB bf16) but eliminates NaN.
+        # v1 NaN'd at step 814, v2 at 7442, v3 at 2897 — all bf16 issues.
         for layer in self.layers:
-            layer.to(dtype=dtype)
+            layer.to(dtype=torch.float32)
             for p in layer.parameters():
                 p.requires_grad_(False)
-        self.rotary.to(dtype=dtype)
+        self.rotary.to(dtype=torch.float32)
         for p in self.rotary.parameters():
             p.requires_grad_(False)
+        # Stats matchers frozen at calibration values (γ=1, β=0).
         for sm in self.stats_matchers:
             for p in sm.parameters():
                 p.requires_grad_(False)
@@ -644,14 +646,13 @@ class MixedLayerBackbone(nn.Module):
 
         weights = torch.softmax(self.alpha, dim=0)  # [N_layers]
 
-        # Precompute position embeddings + causal mask (shared across layers)
-        dummy_h = x.to(self.target_dtype)
+        # Precompute position embeddings + causal mask (shared, fp32)
         position_ids = torch.arange(T, device=x.device).unsqueeze(0).expand(B, -1)
         pos_emb_by_type: dict[str, tuple[Tensor, Tensor]] = {
-            lt: self.rotary(dummy_h, position_ids, lt)
+            lt: self.rotary(x, position_ids, lt)
             for lt in self.unique_layer_types
         }
-        mask = torch.zeros(B, 1, T, T, device=x.device, dtype=self.target_dtype)
+        mask = torch.zeros(B, 1, T, T, device=x.device, dtype=torch.float32)
         mask.masked_fill_(
             torch.triu(
                 torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1
@@ -667,10 +668,9 @@ class MixedLayerBackbone(nn.Module):
             zip(self.layers, self.stats_matchers, self.output_norms, self.layer_types)
         ):
             # Stats-match input for this specific layer's expected distribution
-            h = stats_matcher(x)
-            h = h.to(self.target_dtype)
+            h = stats_matcher(x)  # fp32 throughout
 
-            # Forward through frozen layer
+            # Forward through frozen layer (fp32)
             h = layer(
                 hidden_states=h,
                 position_embeddings=pos_emb_by_type[lt],
