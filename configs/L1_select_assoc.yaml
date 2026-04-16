@@ -1,0 +1,47 @@
+ablation: L1_select_assoc
+adapter:
+  bottleneck: 512
+  cond_dim: 20
+  use: true
+backbone:
+  type: mixed_layer
+  layer_indices: [5, 17, 29, 35, 47, 59]
+  stats_paths:
+    - data/gemma_stats_L5.pt
+    - data/gemma_stats_L17.pt
+    - data/gemma_stats_L29.pt
+    - data/gemma_stats_L35.pt
+    - data/gemma_stats_L47.pt
+    - data/gemma_stats_L59.pt
+  model_dir: /home/ubuntu/models/gemma-4-31B
+instrument:
+  enabled: false
+ntm:
+  M: 20
+  N: 128
+out_dir: results/L1_select_assoc/42
+seed: 42
+stats_matcher:
+  use: false
+task:
+  name: assoc_recall
+train:
+  batch_size: 32
+  eval_batch_size: 64
+  eval_every: 500
+  eval_lengths:
+    - 4
+    - 8
+    - 12
+    - 16
+    - 20
+    - 30
+  eval_samples_per_length: 256
+  grad_clip: 10.0
+  log_every: 100
+  lr: 0.0003
+  total_steps: 5000
+  train_length_max: 8
+  train_length_min: 2
+  warmup_steps: 500
+  weight_decay: 0.01

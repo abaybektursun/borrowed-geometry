@@ -502,6 +502,208 @@ class RandomSlice(GemmaSlice):
                     p.fill_(1.0)
 
 
+# ---------------------------------------------------------------------------
+# MixedLayerBackbone — differentiable layer selection across non-contiguous
+# frozen Gemma 4 31B layers. Learns which depth(s) provide useful geometry.
+
+class MixedLayerBackbone(nn.Module):
+    """Frozen non-contiguous Gemma 4 31B layers with learned mixture weights.
+
+    Loads N individual layers (e.g. all 10 global-attention layers), forwards
+    the same input through each independently, and returns a softmax-weighted
+    sum of their outputs. The mixture logits ``alpha`` are the only trainable
+    parameters in this module.
+
+    Each layer gets its own ``InputStatsMatcher`` to map the input encoder
+    output onto that layer's expected input distribution (calibrated offline).
+
+    Args:
+        layer_indices: which Gemma layers to load (e.g. [5, 17, 29, 35, 47, 59])
+        stats_paths: per-layer calibration file paths, same order as layer_indices
+        model_dir: local Gemma 4 31B checkpoint path
+        dtype: frozen layer dtype (bf16)
+    """
+
+    def __init__(
+        self,
+        layer_indices: list[int],
+        stats_paths: list[str],
+        model_dir: str = "/home/ubuntu/models/gemma-4-31B",
+        dtype: torch.dtype = torch.bfloat16,
+    ):
+        super().__init__()
+        assert len(layer_indices) == len(stats_paths)
+
+        from transformers import Gemma4TextConfig
+        from transformers.models.gemma4.modeling_gemma4 import (
+            Gemma4TextDecoderLayer,
+            Gemma4TextRotaryEmbedding,
+        )
+
+        cfg = Gemma4TextConfig.from_pretrained(model_dir)
+        cfg._attn_implementation = "sdpa"
+        self.cfg = cfg
+        self.hidden_dim = cfg.hidden_size
+        self.layer_indices = list(layer_indices)
+        self.n_layers = len(layer_indices)
+        self.layer_types = [cfg.layer_types[i] for i in layer_indices]
+        self.unique_layer_types = sorted(set(self.layer_types))
+        self.target_dtype = dtype
+
+        # Frozen Gemma layers
+        self.layers = nn.ModuleList(
+            Gemma4TextDecoderLayer(cfg, layer_idx=i) for i in layer_indices
+        )
+
+        # Per-layer stats matchers (trainable γ, β)
+        self.stats_matchers = nn.ModuleList()
+        for path in stats_paths:
+            stats = torch.load(path, weights_only=False)
+            self.stats_matchers.append(
+                InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
+            )
+
+        # Per-layer output LayerNorm — normalizes scale across layers so the
+        # weighted sum mixes information content, not magnitude.  Without this,
+        # layers with wildly different output scales (L17 absmax~280 vs L59~5)
+        # cause gradient explosion through the high-scale path.
+        self.output_norms = nn.ModuleList(
+            nn.LayerNorm(cfg.hidden_size) for _ in layer_indices
+        )
+
+        # Learnable mixture logits — init uniform (all zeros → softmax = 1/N)
+        self.alpha = nn.Parameter(torch.zeros(self.n_layers))
+
+        # Shared rotary embedding
+        self.rotary = Gemma4TextRotaryEmbedding(cfg)
+
+        # Load pretrained weights for each layer
+        self._load_weights(model_dir)
+
+        # Keep frozen layers in fp32 (NOT bf16). Individual frozen layers
+        # receiving raw stats-matched input (no intermediate RMSNorms unlike
+        # sequential GemmaSlice) are fragile in bf16 — attention logits
+        # overflow. fp32 costs ~12GB (vs ~6GB bf16) but eliminates NaN.
+        # v1 NaN'd at step 814, v2 at 7442, v3 at 2897 — all bf16 issues.
+        for layer in self.layers:
+            layer.to(dtype=torch.float32)
+            for p in layer.parameters():
+                p.requires_grad_(False)
+        self.rotary.to(dtype=torch.float32)
+        for p in self.rotary.parameters():
+            p.requires_grad_(False)
+        # Stats matchers frozen at calibration values (γ=1, β=0).
+        for sm in self.stats_matchers:
+            for p in sm.parameters():
+                p.requires_grad_(False)
+
+    def _load_weights(self, model_dir: str) -> None:
+        """Shard-selective weight loading for non-contiguous layers."""
+        from safetensors.torch import load_file
+
+        idx_path = Path(model_dir) / "model.safetensors.index.json"
+        wmap: dict[str, str] = json.loads(idx_path.read_text())["weight_map"]
+
+        per_layer_keys: dict[int, list[tuple[str, str]]] = {
+            i: [] for i in self.layer_indices
+        }
+        shards_needed: set[str] = set()
+        for full_key, shard in wmap.items():
+            for i in self.layer_indices:
+                prefix = f"model.language_model.layers.{i}."
+                if full_key.startswith(prefix):
+                    per_layer_keys[i].append((full_key, full_key[len(prefix):]))
+                    shards_needed.add(shard)
+                    break
+
+        per_layer_state: dict[int, dict[str, Tensor]] = {
+            i: {} for i in self.layer_indices
+        }
+        for shard in sorted(shards_needed):
+            full = load_file(str(Path(model_dir) / shard))
+            for i in self.layer_indices:
+                for full_key, local in per_layer_keys[i]:
+                    if full_key in full:
+                        per_layer_state[i][local] = full[full_key]
+            del full
+
+        for pos, i in enumerate(self.layer_indices):
+            missing, unexpected = self.layers[pos].load_state_dict(
+                per_layer_state[i], strict=False
+            )
+            assert not missing and not unexpected, (
+                f"L{i}: missing={missing} unexpected={unexpected}"
+            )
+
+    def forward(self, x: Tensor) -> Tensor:
+        """Forward input through each frozen layer independently, return weighted sum.
+
+        x: [B, T, hidden_dim] in fp32 from input encoder.
+        Returns: [B, T, hidden_dim] in target_dtype (bf16).
+        """
+        B, T, H = x.shape
+        assert H == self.hidden_dim, f"got {H}, expected {self.hidden_dim}"
+
+        weights = torch.softmax(self.alpha, dim=0)  # [N_layers]
+
+        # Precompute position embeddings + causal mask (shared, fp32)
+        position_ids = torch.arange(T, device=x.device).unsqueeze(0).expand(B, -1)
+        pos_emb_by_type: dict[str, tuple[Tensor, Tensor]] = {
+            lt: self.rotary(x, position_ids, lt)
+            for lt in self.unique_layer_types
+        }
+        mask = torch.zeros(B, 1, T, T, device=x.device, dtype=torch.float32)
+        mask.masked_fill_(
+            torch.triu(
+                torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1
+            ),
+            float("-inf"),
+        )
+
+        # Accumulate in fp32 to avoid bf16 precision loss in the weighted sum.
+        mixed = torch.zeros(B, T, H, device=x.device, dtype=torch.float32)
+        shared_kv_states: dict = {}
+
+        for i, (layer, stats_matcher, output_norm, lt) in enumerate(
+            zip(self.layers, self.stats_matchers, self.output_norms, self.layer_types)
+        ):
+            # Stats-match input for this specific layer's expected distribution
+            h = stats_matcher(x)  # fp32 throughout
+
+            # Forward through frozen layer (fp32)
+            h = layer(
+                hidden_states=h,
+                position_embeddings=pos_emb_by_type[lt],
+                attention_mask=mask,
+                position_ids=position_ids,
+                past_key_values=None,
+                shared_kv_states=shared_kv_states,
+            )
+            # Normalize output scale before mixing (fp32 for LayerNorm stability)
+            h = output_norm(h.float())
+            mixed = mixed + weights[i] * h
+
+        return mixed
+
+    def get_alpha_info(self) -> dict:
+        """Return alpha weights + entropy for logging."""
+        with torch.no_grad():
+            w = torch.softmax(self.alpha, dim=0)
+            entropy = -(w * torch.log(w + 1e-10)).sum().item()
+            return {
+                "alpha_weights": {
+                    f"L{idx}": w[i].item()
+                    for i, idx in enumerate(self.layer_indices)
+                },
+                "alpha_entropy": entropy,
+                "alpha_max_entropy": float(torch.log(torch.tensor(float(self.n_layers))).item()),
+                "alpha_raw_logits": {
+                    f"L{idx}": self.alpha[i].item()
+                    for i, idx in enumerate(self.layer_indices)
+                },
+            }
+
+
 if __name__ == "__main__":
     import sys
 
