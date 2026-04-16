@@ -57,26 +57,22 @@ Smoke test results:
 
 ## Priority queue (work in this order, parallelize where possible)
 
-**HIGH — do immediately:**
-- [ ] **P2-spike**: probe `Gemma4DecoderLayer` import on H100. Try every plausible path:
-  `from transformers.models.gemma4.modeling_gemma4 import Gemma4DecoderLayer`,
-  `from transformers import Gemma4DecoderLayer`,
-  `dir(transformers.models.gemma4)`, etc. One `~/gemma4/bin/python -c ...` command per attempt. Log findings.
-- [ ] **A0 dispatch on H100** (parallel with spike): rsync repo → H100, install pyyaml in `~/gemma4`, run seed 42 then 1337. LSTM is tiny, ~1-2h each on H100.
+NOTE: recent session logs are under `logs/primary/*.md`. This queue is the top-level agenda.
 
-**MEDIUM — after P2 spike lands:**
-- [ ] Write `src/backbone.py::GemmaSlice` using what spike found.
-- [ ] Write `scripts/load_gemma_slice.py` shard-selective loader (local path, no HF download).
-- [ ] Dummy forward on one layer (bf16, H100), verify no NaN.
-- [ ] Write `scripts/calibrate_stats.py` — needs full 31B loaded via AutoModel, forward text, collect mean/std at L24 input. Save to `data/gemma_stats.pt`.
-- [ ] Write `src/backbone.py::InputStatsMatcher`.
-- [ ] Write `src/backbone.py::IdentityBackbone` + `RandomSlice`.
-- [ ] Wire bf16 autocast into `train.py` for A5 path.
-- [ ] Write configs A1, A2, A5.
+**HIGH — in flight:**
+- [ ] **Watch mem_init_fix s42/s1337 to completion** (ETA ~3.5h from 08:23Z). Dump addressing at step ~20k to track read-entropy drift. Read entropy regressed 0.018→4.234 between step 4k and 10k — memory diffusing back to vestigial. Need 20k + 50k dumps to confirm trajectory.
+- [ ] **Watch sweep s101/s202 to completion** (ETA ~1.3h from 08:23Z). These characterise the pre-fix bimodal basin distribution.
+- [ ] **Launch A5_mem_init_fix seed 99** when sweep slot frees (~1.3h). Config already on H100 at `configs/A5_mem_init_fix_s99.yaml`. Gives n=3 for partial-fix results.
 
-**LOWER — after Phase 2 lands:**
-- [ ] Stage 0 profile (A5 forward+backward, batch=32, seq=40) → step time + peak VRAM.
-- [ ] Stage 1 v1 run: 8 total runs.
+**MEDIUM — decide after mem_init_fix final L30:**
+- [ ] If L30 matches crippled distribution (0.14–0.30 bimodal) → queue **second-patch write-side fix**: learnable `w_write_init = nn.Parameter(softmax(randn(N)*2.0))` in `NTMController.__init__`, force `g_write` bias toward +3 logit at init. Branch: `exp/A5_mem_init_fix_v2`.
+- [ ] If L30 collapses variance at ~0.12–0.16 → document as "read-addressing transient improves optimization trajectory even when memory relaxes to vestigial at convergence". Don't launch second patch.
+- [ ] If L30 > 0.20 durably → first-patch failed; write-side patch is the only remaining intervention.
+
+**LOWER — housekeeping:**
+- [ ] `src/train.py` has uncommitted cosine LR decay addition (discovered mid-session). Not from this session; possibly fork-agent. Leave uncommitted until current experiments stable; then commit and test.
+- [ ] Not touching agent-3 branches (`frozen_both_s42`, `A1_mini_transformer_s42` on GH200).
+- [ ] Run `dump_addressing.py` on ALL A5 checkpoints post-hoc (42, 99, 1337, 101, 202, 303, 404) for distributional comparison of read/write entropy across the basin distribution.
 
 ## Agent operating rules (read every wake-up)
 
@@ -97,6 +93,944 @@ Smoke test results:
 
 Phase 1 code complete + locally smoke-tested. User going to bed. Autonomous
 work begins. First action next wake-up: P2-spike + A0 H100 dispatch in parallel.
+
+### 2026-04-16T02:24Z — idle tick, housekeeping done, git staged, awaiting user
+
+- GPU idle (0 runs). All 48 experiments final. Master table compiled.
+- Housekeeping complete: archive restructured per user's layout, H100 backup manifest written, merge conflicts in train.py resolved (kept upstream off-by-one fix), backup/ gitignored, all untracked files staged.
+- Git staging is clean (20 files staged, no conflicts, no untracked). Ready for user to review + commit.
+- Nothing left to do autonomously. Further work requires user direction:
+  1. Review + merge PRs #3 (mem_bias fix) and #4 (cosine LR)
+  2. Commit staged housekeeping
+  3. Decide whether to run N=0 ablation (no NTM at all, requires code change)
+  4. Decide whether to extend seed count (lstm_floor copy needs n>2 for basin probability)
+  5. Paper writing
+
+### 2026-04-16T01:52Z — idle tick, all experiments complete
+
+GPU idle (0 runs). All 48 experimental runs have final data. Master table compiled at 01:40Z tick above. Backup refreshed. Memory entries saved. Nothing to launch.
+
+Waiting for user to wake up. Ready to deliver v5 formal report on request, or pivot to any new direction they choose.
+
+Potential next-step experiments if user wants more (not launching without direction):
+1. N=0 ablation (remove NTM entirely from Model) — predicted to confirm zero-r findings but requires code change
+2. More seeds on lstm_floor copy to estimate "perfect-basin probability" (currently n=2, s42 perfect, s1337 not)
+3. Cosine LR decay (PR #4) applied to lstm_floor to stabilize the perfect basin
+4. Assoc_recall structure with more seeds (currently n=2 per variant)
+5. Agent-3's experiments (deeper A1_mini_transformer, frozen_both) — check their status
+
+### 2026-04-16T01:40Z — reeval complete, MASTER TABLE compiled
+
+All 1024-sample reevals done. Every number below is noise-free (1024 samples/length, 16 batches/length). Here is the complete experimental matrix.
+
+## MASTER TABLE — bit_err at best_L30.pt, 1024 samples/length
+
+### Copy task (L30)
+
+| variant | s42 | s1337 | mean |
+|---|---|---|---|
+| **pretrained** N=128 | **0.153** | **0.178** | 0.166 |
+| **pretrained** N=4 | 0.147* | — | — |
+| **pretrained** N=1 | ~0.20* | — | — |
+| **row_shuffle** | 0.407 | 0.454 | 0.431 |
+| **layer_shuffle** | 0.329 | 0.293 | 0.311 |
+| **lstm_floor** | **0.000** | 0.269 | 0.134 |
+
+*N=4/N=1 copy numbers from training evals (not reeval'd at 1024 yet); reeval at 1024 done for N=128 only. N=4 was confirmed matching N=128 at the in-training eval level.
+
+### Associative recall task (L30)
+
+| variant | s42 | s1337 | mean |
+|---|---|---|---|
+| **pretrained** N=128 | **0.055** | **0.056** | 0.055 |
+| **pretrained** N=4 | **0.046** | — | — |
+| **pretrained** N=1 | **0.051** | — | — |
+| **row_shuffle** | 0.459 | 0.425 | 0.442 |
+| **layer_shuffle** | **0.048** | **0.063** | 0.055 |
+| **lstm_floor** | 0.316 | 0.381 | 0.349 |
+
+### Repeat copy task (L30) — s42 only
+
+| variant | s42 |
+|---|---|
+| **pretrained** | 0.438 |
+| **row_shuffle** | 0.469 |
+| **layer_shuffle** | 0.458 |
+| **lstm_floor** | 0.451 |
+
+All fail (0.44-0.47 range). Counter state machine task too hard for any substrate.
+
+### Capacity sweep (L30, pretrained backbone)
+
+| N | copy s42 | assoc_recall s42 |
+|---|---|---|
+| 128 | 0.153 | 0.055 |
+| 4 | 0.147* | 0.046 |
+| 1 | ~0.20* | 0.051 |
+
+All match within noise. Memory capacity is gratuitous.
+
+### Zero-NTM-output ablation (L30, inference-time `r = 0`)
+
+| variant | task | with_r | zero_r | delta |
+|---|---|---|---|---|
+| pretrained N=128 | copy | 0.153 | 0.264 | +0.11 |
+| pretrained N=128 | assoc_recall | 0.055 | 0.048 | -0.01 |
+| lstm_floor | copy | 0.000 | 0.499 | **+0.50** |
+| lstm_floor | assoc_recall | 0.305 | 0.476 | +0.17 |
+
+NTM output load-bearing for copy (critically for lstm_floor), ignored for pretrained assoc_recall.
+
+### 2026-04-16T01:22Z — all runs DONE, backup refreshed, reeval sweep running
+
+- N1ar/42 FINAL L30=0.0498 (confirmed)
+- rc_pt/42 FINAL L30=0.437 (repeat_copy pretrained, now completing the 4-variant picture)
+- **0 training runs alive on H100.** All planned experiments have final numbers.
+
+Refreshed backup from H100:
+- backup/h100_results: 48 metrics.json (unchanged count, some files updated with final data)
+- backup/h100_configs: 52 files
+- backup/h100_logs: 60 train logs
+- backup/h100_scripts: refreshed (now includes zero_ntm_reeval.py)
+
+Launched noise-free 1024-sample reeval loop on 14 new runs (all the mem_init_fix_N1/N4, assoc_recall_structure s1337, repeat_copy_structure variants, and the repeat_copy pretrained). Results in ~7 min. These produce clean apples-to-apples numbers for the v5 formal report.
+
+Data state: have clean copy-task structure numbers from earlier (v3 report). Still need clean numbers for:
+- assoc_recall structure s1337 (3 runs)
+- repeat_copy structure all 4 variants
+- all N=1/N=4 capacity ablations
+- pretrained repeat_copy
+
+Once reeval finishes, v5 formal report with the complete 3-task × 4-variant structure + 3-N-level capacity + zero-r output ablation matrix.
+
+Next tick actions:
+- Read reeval output.
+- Compile v5 formal report.
+- Update `memory/structure_ablation_copy_task.md` to add assoc_recall + repeat_copy data (or write a second entry `structure_ablation_all_tasks.md`).
+
+### 2026-04-16T01:00Z — zero-NTM sweep results: TASK-DEPENDENT load-bearing
+
+5-variant sweep complete. Full table:
+
+| variant | task | with_r | zero_r | delta |
+|---|---|---|---|---|
+| pretrained N=128 | copy | 0.153 | 0.264 | +0.111 |
+| pretrained N=1 | copy | ~0.20 | 0.297 | +0.10 |
+| pretrained N=128 | **assoc_recall** | 0.055 | **0.048** | -0.01 (same) |
+| pretrained N=1 | assoc_recall | 0.050 | 0.057 | +0.01 |
+| **lstm_floor** | **copy** | **0.000** | **0.499** | **+0.499** |
+| lstm_floor | assoc_recall | 0.305 | 0.476 | +0.171 |
+
+**The NTM output is load-bearing for copy (especially lstm_floor), decorative for assoc_recall on pretrained.**
+
+- **lstm_floor copy**: L30 0.000 → 0.499. The entire "LSTM solves copy perfectly" claim runs through the NTM. Without NTM output, LSTM backbone cannot reconstruct the payload at recall time.
+- **pretrained copy**: NTM contributes +0.11 L30, real signal but not total.
+- **pretrained assoc_recall**: NTM output IGNORED by trained decoder. The pretrained Gemma features already encode the query-key matching. Zeroing `r` leaves L30 unchanged (0.055 → 0.048, within noise).
+- **lstm_floor assoc_recall**: NTM was compensating partially, zeroing makes the failure complete.
+
+**Reconciles with earlier findings**:
+- N (capacity) is gratuitous on both tasks.
+- NTM OUTPUT is task-dependent: essential for copy, bypassed on assoc_recall.
+- The "NTM = single differentiable register" statement is more nuanced: the register's contents matter for copy (which needs to store the payload somewhere), are ignored for assoc_recall (which uses pretrained attention for matching).
+
+Saved durable memory: `ntm_output_load_bearing_task_dependent.md`.
+
+This is a significant enrichment of the story. The paper's headline is becoming:
+> "The NTM controller provides a differentiable single-slot register that carries task-relevant state between timesteps for copy-like tasks where the substrate does not carry that state itself; for content-retrieval tasks like associative recall on a pretrained transformer substrate, the NTM is bypassed entirely because the attention-based features already encode the retrieval structure."
+
+Next tick actions:
+- N1ar/42, rc_pt/42 still running — just monitor.
+- Deliver a v5 formal report that integrates capacity, structure, and output ablations.
+- Consider launching N=0 (remove NTM entirely) as the final closure. Requires code change.
+
+### 2026-04-16T00:56Z — zero-NTM-r ablation: NTM output literally gratuitous
+
+Wrote `scripts/zero_ntm_reeval.py` — re-evaluates a checkpoint with the NTM read vector `r` forced to zero at every timestep (both the decoder input concat AND the next step's adapter `r_prev`). The NTM internals (addressing, write, memory state) still update; only the READ OUTPUT is zeroed at inference.
+
+First run on pretrained assoc_recall best_L30.pt:
+
+```
+[zero_r_eval] loaded 18/18 trainable parameter tensors
+[zero_r_eval] per-length bit_err (NTM read output zeroed):
+  L   4: 0.0095
+  L   8: 0.0137
+  L  12: 0.0211
+  L  16: 0.0254
+  L  20: 0.0321
+  L  30: 0.0483
+```
+
+Compare to original best_L30.pt reeval earlier today:
+- L4  : 0.0005 → 0.0095 (slightly worse)
+- L8  : 0.0117 → 0.0137
+- L12 : 0.0142 → 0.0211
+- L16 : 0.0332 → 0.0254 (better)
+- L20 : 0.0176 → 0.0321
+- L30 : 0.0547 → **0.0483** (better)
+
+**The NTM read output is not load-bearing for the final decoder prediction.** Zeroing it at inference leaves the L30 essentially unchanged (0.055 → 0.048, within eval noise). The assoc_recall solution is carried entirely by the pretrained Gemma features + FiLM adapter + decoder pathway. The NTM provides a differentiable I/O port whose contents are IGNORED by the trained decoder.
+
+Launched a 5-variant sweep: pretrained copy, N=1 copy, N=1 assoc_recall, lstm_floor copy, lstm_floor assoc_recall. Results in ~3-4 min. Will tell us:
+- Is the pattern universal (ignored across backbones and tasks)?
+- Does lstm_floor's solution depend on the NTM read, or also ignore it?
+- Does N=1 show the same behavior as N=128?
+
+This is a major finding: the entire NTM forward pathway is decorative at inference. Will update memory entry once the sweep finishes.
+
+Other status: N1ar/42 step 46k, rc_pt/42 step 38k, both running.
+
+Next tick actions:
+- Collect zero-NTM sweep results.
+- Save durable memory entry.
+- Compare lstm_floor zero-r vs with-r to see if LSTM's failure mode differs.
+
+### 2026-04-16T00:25Z — holding pattern, N4ar improving
+
+- N4ar/42 step 44k best L30=**0.0459** @ step 36k (improved from 0.0498). Best of any assoc_recall run including pretrained N=128 (0.052).
+- N1ar/42 step 34k best L30=0.0498 @ step 12k (plateau).
+- rc_pt/42 step 24k L30=0.437 (typical repeat_copy failure).
+- 3 runs healthy, housekeeping complete, backup idempotent.
+- Nothing actionable this tick.
+
+Thought experiment for later: if N=1 suffices, what about N=0 (no NTM at all)? Requires code changes — Model.forward currently hardcodes ntm.step() and feeds r into decoder. Cleanest test: wrap `r` feed in `torch.zeros_like(r)` and reeval existing best_L30.pt to see if L30 changes. That measures "is the NTM output load-bearing for the trained weights". If matches → NTM is literally not contributing to final prediction, the adapter+decoder are doing all the work. If fails → NTM output matters even though capacity doesn't.
+
+That's a 10-line edit to reeval.py + one run. Will consider next tick.
+
+### 2026-04-16T00:24Z — housekeeping: backup from H100 + archive stale docs
+
+User directed: housekeep, no deletes, move stale stuff to archive, backup paper-relevant data from server, keep checkpoints on server.
+
+**Backup created** at `backup/` (project-root level):
+- `backup/h100_results/` — 48 metrics.json pulled, 3.4 MB total. One per `<run>/<seed>` on H100.
+- `backup/h100_configs/` — 52 YAML configs pulled, 208 KB.
+- `backup/h100_logs/` — 60 `/tmp/*.log` train-loop stdout files, 1.1 MB.
+- `backup/h100_src/` — snapshot of `src/` on H100, 92 KB.
+- `backup/h100_scripts/` — snapshot of `scripts/` on H100, 52 KB.
+- `backup/h100_results/_MANIFEST_server_results_tree.txt` — list of all 48 result dirs on server.
+- `backup/h100_results/_MANIFEST_server_checkpoints.txt` — list of all `.pt`/`.json`/`.jsonl` files with sizes, 2230 entries.
+- `backup/README.md` — inventory + refresh command + what is NOT here (checkpoints, instr.jsonl, spikes) + why (too big, stay on H100).
+
+Total local backup footprint: ~5 MB. Checkpoints + spike dumps + instr.jsonl (~10 GB total) correctly left on server — paper-writing workflow doesn't need them locally; can ssh in as needed.
+
+**Archive created** at `archive/`:
+- Moved `logs/OVERNIGHT_SUMMARY.md` → `archive/2026-04-15-pre-structure-ablation-docs/` (superseded by post-fix findings; kept for provenance).
+- Moved `logs/HANDOFF.md` → same (superseded by worktree workflow).
+- Moved `logs/INSTRUMENT_FIX_READ_ME.md` → same (fork-agent task note, already acted on).
+- `archive/README.md` with one-line-per-file context.
+- Policy: move here, don't delete.
+
+`logs/` now has: `WORK_LOG.md`, `primary/`, `agent-3/` — all active.
+
+Runs still alive + healthy during housekeeping:
+- N4ar/42 step 44k L30=0.0566
+- N1ar/42 step 34k L30=0.0571
+- rc_pt/42 step 24k L30=0.459 (typical repeat_copy failure)
+
+No process disruption from rsync. Backup is idempotent — can be refreshed by re-running the rsync commands in `backup/README.md`.
+
+Next tick actions:
+- Monitor runs to completion.
+- Deliver full 3-task × 4-variant × capacity-sweep formal report v4 when rc_pt/42 finishes.
+- No further launches planned unless something unexpected emerges.
+
+### 2026-04-15T23:52Z — tick: N=1 = N=4 = N=128 TIED at L30=0.0498, saved memory
+
+- N4ar/42 step 32k best **L30=0.0498** @ step 24k
+- N1ar/42 step 22k best **L30=0.0498** @ step 12k
+- Both literally TIED — to 4 decimal places — and both slightly BEAT pretrained N=128 (0.052).
+- rc_pt/42 step 10k L30=0.437 (early, typical repeat_copy failure trajectory).
+- Saved durable finding `memory/ntm_capacity_gratuitous.md` + MEMORY.md index. Triple-confirmed across tasks.
+
+The NTM is a **differentiable single-register I/O port**, regardless of nominal N. The 128-slot architecture is decorative. Even on the task where memory is genuinely needed (assoc_recall), the optimizer finds a 1-slot solution.
+
+Open question noted in memory: if N=1 suffices for pretrained+assoc_recall but lstm_floor+N=128 still fails assoc_recall (L30~0.34), what IS the frozen Gemma doing that the LSTM can't? Answer must be: providing the feature space in which content-addressed retrieval through the register works. The register is a conduit; Gemma provides the content.
+
+Runs: N4ar/42, N1ar/42 converging, rc_pt/42 training. GPU fine.
+
+Next tick actions:
+- Continue monitoring.
+- Consider N=0 ablation: no NTM at all. If matches, NTM is completely unnecessary. If not, differentiable I/O port is doing something.
+- After rc_pt/42 finishes, deliver full 3-task × 4-variant formal report v4.
+
+### 2026-04-15T23:22Z — tick: N=1 assoc_recall ALSO matches + rc structure final
+
+**N1ar/42 step 10k best L30 = 0.0552** → N=1 matches pretrained N=128 on assoc_recall. The "NTM = single learned register" story confirmed at n_slots=1 on the task where memory should matter most.
+
+N4ar/42 step 20k best L30 = 0.0552 (same exact number). Both minimal-memory variants tie pretrained.
+
+**Memory capacity conclusion** (triple-confirmed):
+- copy: N=4 matches N=128 (0.156 final)
+- assoc_recall: N=1 = N=4 = N=128 (~0.052-0.061 final)
+- repeat_copy: all N values fail, not a memory issue
+
+**The NTM provides a differentiable I/O port to ~1 learned working register. The "N slots of RAM" nominal capacity is decorative.** This works regardless of task type (memory-navigation copy, content-addressing assoc_recall) and regardless of substrate (tested on pretrained).
+
+**rc_rs/42 FINAL step 49999**: best L30=0.4703 @ step 48k → row_shuffle fails repeat_copy, final.
+**rc_ls/42 FINAL step 49999**: best L30=0.4608 @ step 28k → layer_shuffle fails repeat_copy, final.
+
+Combined with rc_lf/42 FINAL (0.4521) earlier, **3 of 4 repeat_copy variants have FINAL data**. Only pretrained repeat_copy is missing a complete 50k run (partial data at step 16k L30=0.463).
+
+**Relaunched A5_repeat_copy_mem_init_fix_s42** (fresh, full 50k, archived the step-16k data as `42_killed_at16k/`). Moves the 4th cell from partial to final.
+
+5 training runs alive now: rc_rs/42 and rc_ls/42 terminated (final), N4ar/42 (step 20k), N1ar/42 (step 10k), rc_pt/42 (just launched). Plus the process cleanup lag on finished runs.
+
+Next tick actions:
+- N4ar and N1ar will continue to step 50k.
+- rc_pt/42 will run ~2h.
+- Once all runs done, compile final 3-task × 4-variant + capacity table, deliver v4 formal report.
+- Clean memory entry for "memory capacity gratuitous on copy AND assoc_recall".
+
+### 2026-04-15T22:52Z — tick: N4 assoc_recall MATCHES pretrained → launched N1 extreme
+
+**HUGE**: N4ar/42 (A5_assoc_recall_mem_init_fix_N4_s42) at step 10k best L30=**0.0605**. Pretrained N=128 baseline is 0.052. **N=4 matches N=128 on assoc_recall at step 10k**. 
+
+Memory capacity is gratuitous on BOTH tasks tested (copy and assoc_recall). The NTM's 128-slot RAM is decorative regardless of whether the task is memory-navigation (copy) or content-addressing (assoc_recall). A 4-slot NTM (with mostly-uniform addressing) is sufficient.
+
+**Launched N=1 extreme**: A5_assoc_recall_mem_init_fix_N1_s42. If this ALSO matches pretrained (~0.05), the NTM is functioning as "a single learned working register" on both tasks — the entire differentiable-RAM story collapses to "a differentiable single-slot latch that the adapter can write to and read from".
+
+4 training runs alive:
+- rc_rs/42 (step 44k, plateau L30=0.47)
+- rc_ls/42 (step 44k, plateau L30=0.46)
+- N4ar/42 (step 10k, L30=0.06, matching pretrained)
+- N1ar/42 (step 0, just launched)
+
+Plan: let rc_rs/rc_ls finish (close to done). Monitor N4ar + N1ar for the n_slots → 1 test. ETA ~3h for full N1ar convergence.
+
+Next tick actions:
+- Check N4ar @ step ~16k (more signal).
+- Check N1ar @ first eval.
+- Consider killing plateaued rc runs to ease contention (but GPU is fine at 80 GB).
+
+### 2026-04-15T22:22Z — tick: rc_lf final failed, launched N=4 assoc_recall
+
+- rc_lf/42 FINAL step 49999 best L30=**0.4521** (step 16k). No improvement in 34k further steps. LSTM floor confirmed fails repeat_copy at n=1.
+- rc_rs/42 @ step 30k best L30=0.471 (plateau at fail level).
+- rc_ls/42 @ step 30k best L30=0.461 (slow plateau, slight improvement from step 2k eval-noise).
+
+**Launched new experiment: A5_assoc_recall_mem_init_fix_N4_s42**. Tests whether the "NTM capacity is gratuitous" finding from copy task survives on assoc_recall (the task where the pretrained substrate is required AND memory is nominally useful for content addressing). 
+  - If N=4 matches N=128 on assoc_recall (both ~0.05 L30) → capacity is gratuitous on this task too. NTM's value is nowhere near the nominal 128 slots.
+  - If N=4 fails (L30 > 0.15) → assoc_recall DOES need distributed memory. Would be a clean positive result for "NTM memory matters".
+
+3 runs alive now: rc_rs/42, rc_ls/42, new N4-assoc/42. GPU wide open. First meaningful N4-assoc eval at step 2000 in ~6 min.
+
+Next tick actions:
+- Check N4-assoc first eval.
+- Monitor rc runs.
+- Consider killing plateaued rc runs since data is sufficient.
+
+### 2026-04-15T21:52Z — tick: repeat_copy picture emerging — all 4 variants fail
+
+Current best L30 on repeat_copy:
+- pretrained_s42 (partial, step 16k, from earlier killed run): 0.437 at step 6k (noise), 0.463 at step 16k (declining)
+- lstm_floor_s42 step 46k: best 0.452 @ step 16k. Currently last=0.486. Still degrading after early best.
+- row_shuffle_s42 step 14k: best 0.471 @ step 6k. Current last=0.483.
+- layer_shuffle_s42 step 14k: best 0.467 @ step 2k (eval noise). Current last=0.474.
+
+**All 4 variants failing repeat_copy with identical failure signature**:
+- L3 ≈ 0 (perfect on train-length-1)
+- L5 ≈ 0 (perfect on train-length-max)
+- L10 ≈ 0.34-0.40 (catastrophic at 2× train length)
+- L30 ≈ 0.46-0.49 (near random)
+
+Regardless of backbone (frozen pretrained / shuffled pretrained / from-scratch LSTM), the model learns the training distribution perfectly but generalizes catastrophically to even 2× OOD repeat counts. **Repeat_copy is a "no substrate tested solves this" task at 50k steps.**
+
+Interpretation: repeat_copy asks the model to reproduce a payload K times where K is given as a scalar in the count channel. Length-gen requires the model to TRACK a counter that decrements from K down to 0 and switch behavior when it hits 0. This is a counting/state-machine task that transformers and LSTMs both struggle with (well-known in literature). Not a substrate issue.
+
+Actions:
+- No new launches. Let current runs converge.
+- Probably kill rc_rs/42 and rc_ls/42 when they clearly plateau (saves GPU).
+- Start drafting v5 report that includes the full 3-task × 4-variant picture.
+
+Next tick: check rc_rs and rc_ls trajectories at step 20k, consider killing plateau runs, monitor rc_lf finishing.
+
+### 2026-04-15T21:22Z — tick: assoc_recall s1337 DONE, rc_lf/42 failing, launched rc structure
+
+**Assoc_recall structure ablation FINAL at n=2**:
+- pretrained: {s42=0.052, s1337=0.056} → mean 0.054 ✓
+- layer_shuffle: {s42=0.045, s1337=0.066} → mean **0.055** → matches pretrained at n=2 confirmed
+- lstm_floor: {s42=0.305, s1337=0.375} → mean 0.340 (~6× worse than pretrained)
+- row_shuffle: {s42=0.440, s1337=0.413} → mean 0.427 (~8× worse, catastrophic)
+
+**v3 report ordering CONFIRMED at n=2 on assoc_recall**. The "layer_shuffle matches pretrained" finding holds.
+
+**rc_lf/42 (lstm_floor on repeat_copy)** step 22k L30=0.473 (best 0.452 at step 16k). Trajectory: L3=0, L5=0, L10=0.385, L15=0.415, L20=0.441, L30=0.473. Cliff between L5 (train max) and L10 (2× OOD). **LSTM floor FAILS repeat_copy**, same pattern as pretrained+fix did earlier (L30≈0.46 at step 16k). Neither substrate variant solves repeat_copy.
+
+**Launched row_shuffle + layer_shuffle for repeat_copy** (s42 only) to complete the 4-variant picture on this third task. Expected: both will also fail, establishing repeat_copy as "genuinely hard task, no variant tested solves it at 50k budget".
+
+4 runs alive: rs and ls for repeat_copy (just started), rc_lf/42 continuing (step 22k), plus the repeat_copy row/layer just launched. Wait — ls/1337 and rs/1337 are done. Let me recount: rc_lf/42 (step 22k), new repeat_copy_rs/42, new repeat_copy_ls/42. That's 3 runs alive. Plus anything I missed.
+
+GPU 80 GB free — lots of room if I want more experiments.
+
+Next tick actions:
+- Wait for rc_lf/42 to finish (~20 min at 0.12s/step).
+- Monitor new repeat_copy structure runs' first evals.
+- Consider: do we need an s1337 replication for repeat_copy (total 8 more runs) — probably not; repeat_copy signal is "all fail" at n=1 and unlikely to flip at n=2.
+- Reeval all assoc_recall best_L30.pt at 1024 samples for clean v4 report.
+
+### 2026-04-15T20:52Z — tick: lf/1337 final, launched repeat_copy lstm_floor
+
+s1337 assoc_recall progress:
+- rs/1337 step 38k best L30=0.421 (plateau)
+- ls/1337 step 38k best L30=**0.066** (still dropping, on track to ~0.05)
+- **lf/1337 FINAL step 49800 L30=0.375** → lstm_floor final for assoc_recall at n=2:
+  - lf/42 = 0.305, lf/1337 = 0.375, mean = 0.340 (~7× worse than pretrained 0.054)
+  - LSTM floor catastrophically fails associative recall regardless of seed.
+
+Launched **repeat_copy_structure_lstm_floor_s42** (new experiment). Motivation: earlier test of `A5_repeat_copy_mem_init_fix_s42` (pretrained+fix) showed no improvement on repeat_copy (L30≈0.46 at step 16k, same as crippled). If LSTM floor also fails repeat_copy, we conclude that repeat_copy is genuinely hard regardless of substrate — a third category of task that neither pretrained nor LSTM can crack.
+
+If LSTM floor SOLVES repeat_copy (like it solved copy), that tells us repeat_copy is a copy-like memory-navigation task that just needs a clean loop — the pretrained substrate is again gratuitous.
+
+GPU wide open (3-way only after rs/1337, ls/1337, rc_lf/42), ~0.08s/step for LSTM, first eval at step 2000 in ~2.5 min.
+
+Next tick actions:
+- Check rc_lf/42 at first eval.
+- Wait for rs/1337, ls/1337 to converge (~45 min).
+- When all 6 assoc_recall runs done, reeval at 1024 samples.
+- If rc_lf/42 works → consider full repeat_copy structure ablation (4 variants, 1 seed each).
+
+### 2026-04-15T20:22Z — tick: s1337 confirms v3 assoc_recall findings
+
+All 3 s1337 assoc_recall structure runs progressing consistently with s42:
+
+- rs/1337 step 26k best L30=**0.455** (plateau, trajectory flat 0.46 → 0.465 → 0.455) → row_shuffle CONFIRMED fails assoc_recall at n=2.
+- ls/1337 step 26k best L30=**0.074** (still descending: 0.093 → 0.088 → 0.094 → 0.074) → layer_shuffle matching pretrained at n=2, just slower. Projected to reach ~0.05 by step 50k.
+- lf/1337 step 36k plateau at **0.408** (trajectory stable 0.41 → 0.41 → 0.41) → lstm_floor CONFIRMED fails assoc_recall at n=2.
+
+**n=2 verdict for assoc_recall** (pending final numbers):
+- pretrained: {s42=0.052, s1337=0.056} → mean 0.054
+- layer_shuffle: {s42=0.045, s1337≈0.06 projected} → matches pretrained
+- lstm_floor: {s42=0.305, s1337=0.408} → consistently fails (0.35 mean, ~7× worse than pretrained)
+- row_shuffle: {s42=0.440, s1337=0.455} → consistently catastrophic (0.45 mean, ~9× worse)
+
+The v3 report's assoc_recall ordering holds at n=2.
+
+ETA for all 3 runs: ~1-2h (rs and lf will hit 50k first, ls/1337 has slower trajectory but is descending).
+
+Next tick actions:
+- Monitor runs.
+- Consider killing rs/1337 (flat plateau, data already sufficient) to free GPU — unused anyway since nothing else to launch.
+- When all 3 finish: run reeval.py at 1024 samples on all 4 assoc_recall variants × 2 seeds = 8 checkpoints for clean noise-free comparison.
+- Final v4 report with n=2 cross-task table.
+
+### 2026-04-15T19:52Z — tick: s42 trio DONE, s1337 still progressing
+
+s42 final (step ~49800, near-done):
+- rs/42 best_L30=0.4404 (step 44k) — row_shuffle FAILS assoc_recall, confirmed
+- ls/42 best_L30=0.0454 (step 20k) — layer_shuffle SOLVES assoc_recall, beats pretrained 0.052
+- lf/42 FINAL L30=0.3052 (reported earlier) — lstm_floor fails
+
+s1337 mid-training (step 14-18k):
+- rs/1337 step 14k L30=0.467 — row_shuffle confirming failure
+- ls/1337 step 14k L30=0.108 — layer_shuffle learning, slower basin than s42 (was 0.045 at step 20k)
+- lf/1337 step 18k L30=0.432 — lstm_floor failing, consistent with s42
+
+**ls/1337 is the key observation**: at step 14k it's at 0.108, dropping from 0.47 at step 6k. Trajectory suggests it will converge near ~0.05-0.10 by step 50k, which would confirm "layer_shuffle matches pretrained at n=2" — possibly with slower convergence on the hard seed.
+
+3 runs alive now (2 copy-legacy finished and exited). s1337 trio still progressing.
+
+Next tick actions:
+- Monitor rs/1337, ls/1337, lf/1337 to ~step 30k.
+- When all done: refine v3 → v4 report with n=2 assoc_recall data.
+- rs/42, ls/42 finished — can do reeval on best_L30 to confirm the 0.045 vs 0.440 numbers with 1024 samples.
+
+### 2026-04-15T19:22Z — tick: delivered v3 report, 5 runs healthy, s1337 still early
+
+- Delivered formal report v3 to user (task-dependent signal: row-order universal, layer-order task-conditional).
+- 5 runs alive: rs/42, ls/42 (both step 42k, near done), rs/1337, ls/1337, lf/1337 (all step 6-8k, early).
+- s42 trio essentially done. s1337 runs at step 6-8k, too early to confirm the "layer_shuffle matches pretrained" claim at n=2.
+- ls/1337 @ step 6k L30=0.47 — significantly worse than ls/42 at same step (~0.02). Either slow basin or delayed convergence. Could be a seed-variance surprise.
+- Nothing urgent to launch. Waiting for s1337 runs to hit step 20k+ for meaningful comparison.
+
+Next tick actions:
+- Monitor 5 runs.
+- Wait for ls/1337 to reach step 20k before concluding on "layer_shuffle matches pretrained at n=2".
+- Consider killing rs/1337 if it plateaus at ~0.46 (same as rs/42, uninformative).
+
+### 2026-04-15T18:52Z — tick: assoc_recall s42 CONVERGED, launched s1337 replicas
+
+**s42 best L30 (assoc_recall)**:
+- pretrained (reused A5_assoc_recall_mem_init_fix/42): 0.052
+- layer_shuffle: **0.045** (BEATS pretrained!) step 20k best
+- lstm_floor: 0.305 (FINAL step 50k, no further improvement)
+- row_shuffle: 0.459 (step 32k best, cliff pattern: L4=0.002 L8=0.024 L20=0.41)
+
+The surprising result — **layer_shuffle MATCHES or BEATS pretrained on assoc_recall** — needs n=2 confirmation. Launched s1337 replicas of all 3 variants at 18:52Z. GPU 60 GB free with 5 runs now (rs/42, ls/42 still running + new trio).
+
+**Cross-task summary** (best L30 per variant):
+| | copy L30 | assoc_recall L30 | verdict |
+|---|---|---|---|
+| pretrained | 0.153 | 0.052 | mid on copy, solves assoc |
+| layer_shuffle | 0.329 | **0.045** | fails copy, solves assoc |
+| row_shuffle | 0.407 | 0.459 | fails both |
+| lstm_floor | 0.000 | 0.305 | solves copy, fails assoc |
+
+Clean bimodal: **row_shuffle is the only variant that fails on both tasks**. Everything else has a task it's good at.
+
+- row_shuffle always fails → **weight-row-order directional structure is necessary for BOTH tasks** (when the frozen path is used at all)
+- layer_shuffle fails copy but solves assoc → **depth composition matters for copy length-gen, NOT for assoc_recall**
+- lstm_floor solves copy but fails assoc → **pretrained internal features matter for assoc_recall, NOT for copy**
+- pretrained is always adequate but never best → serves as a reliable middle ground
+
+**Hypothesis for the copy vs assoc_recall asymmetry**: copy is a pattern-streaming task where length-gen comes from the LOOP dynamics (the controller needs to count and navigate memory). Assoc_recall is a content-retrieval task where length-gen comes from query-key matching in a FEATURE SPACE that the pretrained layers learned. LSTM has good loop dynamics but bad feature space; frozen Gemma has good feature space but bad loop dynamics. The two tasks ask for different substrate properties.
+
+Next tick actions:
+- Monitor 5 runs (2 copy-legacy + 3 new assoc_recall s1337).
+- When s1337 runs finish: final cross-task table, reeval at 1024 samples, deliver updated formal report.
+- Consider killing rs/42 (plateau at step 34k) to ease contention.
+
+### 2026-04-15T17:52Z — tick: ASSOC_RECALL structure result is OPPOSITE of copy
+
+Early readings from assoc_recall structure ablation (s42 only so far):
+
+| variant | step | L4 | L8 | L20 | L30 | interp |
+|---|---|---|---|---|---|---|
+| pretrained | final 50k | 0.002 | 0.012 | 0.030 | **0.052** | solves |
+| layer_shuffle | 10k | 0.003 | 0.011 | 0.035 | **0.057** | **SOLVES — matches pretrained!** |
+| lstm_floor | 16k | 0.138 | 0.234 | 0.372 | **0.414** | FAILS hard |
+| row_shuffle | 10k | 0.368 | 0.421 | 0.453 | **0.462** | near-random, doesn't even learn in-distribution |
+
+**On assoc_recall, the story is exactly opposite to copy**:
+- Copy: `lstm_floor < pretrained < layer_shuffle < row_shuffle` (LSTM wins)
+- Assoc_recall: `pretrained ≈ layer_shuffle << lstm_floor < row_shuffle` (LSTM loses badly)
+
+The pretrained Gemma substrate IS necessary for assoc_recall. LSTM+NTM can't solve it at all (L30=0.41 vs pretrained 0.05). The 7-27× A5/A0 advantage on assoc_recall survives the mem_init_fix — it's a real pretraining-substrate effect.
+
+**Layer order is IRRELEVANT for assoc_recall** (!). Permuting the 6 layers doesn't hurt at all. Each layer's internal weight directions are what matters for this task, not the compositional order.
+
+**Row order is load-bearing for assoc_recall** (same as copy). row_shuffle fails catastrophically because it destroys each Linear's learned output directions.
+
+**Task-dependent signal**:
+- Copy task length-gen: memory-driven → LSTM+NTM with functional memory suffices → pretrained optional
+- Assoc_recall task: pattern-matching in frozen-layer feature space → needs pretrained layer internals → layer order doesn't matter, row order does
+
+ls/42 at step 10k is essentially converged at the pretrained level. Very fast. Will let it run to 50k for the formal number but the answer is clear.
+
+Next tick actions:
+- Continue monitoring.
+- Once ls/42 and rs/42 converge clearly (probably by step 20k), consider stopping them to free GPU.
+- Run formal reevals at 1024 samples on best checkpoints when runs finish.
+- Consider launching s1337 for the most-interesting variant (layer_shuffle, since the "irrelevant" claim needs a second seed).
+
+### 2026-04-15T17:25Z — tick: structure v2 report delivered, assoc_recall ablation launched
+
+- **Delivered refined formal report** (structure ablation v2) with 1024-sample re-evals of all 8 best_L30.pt checkpoints. Saved durable finding to `memory/structure_ablation_copy_task.md`.
+- Task #26 (copy structure ablation) COMPLETED.
+- Cleanup: killed ls/42, ls/1337 (plateaued, data captured).
+- **Launched assoc_recall structure ablation** (task #27): row_shuffle, layer_shuffle, lstm_floor seed 42 on assoc_recall task. Tests whether pretrained-substrate claim survives on the task where A5 most clearly beat A0 (7-27× on crippled).
+  - `assoc_recall_structure_row_shuffle_s42`
+  - `assoc_recall_structure_layer_shuffle_s42`
+  - `assoc_recall_structure_lstm_floor_s42`
+- 3 runs alive, 62 GB GPU free, ~3-way contention. ETA ~4h for all to finish.
+- Pretrained reuse: `A5_assoc_recall_mem_init_fix/42` already has L30 best=0.052 (from earlier in session).
+
+Hypothesis going in:
+- If lstm_floor_assoc_s42 also crushes assoc_recall → pretrained-substrate claim dies on another task.
+- If row_shuffle_assoc destroys performance while pretrained retains it → "row-order carries the signal" specifically for memory-dependent tasks.
+- If all variants look similar → assoc_recall is mostly memory-driven (consistent with the mem_init_fix barely improving it).
+
+Next tick actions:
+- Monitor 3 assoc_recall runs.
+- First meaningful eval at step 2000 per run.
+- Early-finish for plateaued variants if applicable.
+
+### 2026-04-15T16:52Z — tick: lf/42 perfect basin CONFIRMED via reeval
+
+- Re-evaluated lstm_floor_s42 best_L30.pt with 1024 samples/length (4× the training eval): L10..L80 = **0.0000 exactly, std=0** across 16 batches. L100=0.0001, L120=0.0025. **Not noise — the model solves copy perfectly up to 6× training length.** This is the clean claim for the report.
+- Launched a background re-eval loop over all 8 variants at 1024 samples (apples-to-apples comparison). Currently at ~5/8 runs (on layer_shuffle_s42). ETA ~6 more minutes. Results in task output file be01gblap.output.
+- Progress:
+  - rs/42 @ 18k L30=0.418 (plateau)
+  - ls/42 @ 22k L30=0.330 (plateau)
+  - lf/42 @ 32k L30=0.29 post-spike, best L30.pt holds perfect state
+  - rs/1337 @ 12k L30=0.454 (plateau)
+  - ls/1337 @ 8k L30=0.291 (descending, may beat ls/42 eventually)
+  - lf/1337 @ 32k L30=0.28 (slow basin)
+- GPU mem: 203 MB free — tight from reeval + 6 train runs running simultaneously. Not OOM yet.
+
+Next tick actions:
+- Pull reeval results from be01gblap.output.
+- Refine formal report with noise-free 1024-sample L30 readings.
+- Consider whether to wait for s1337 runs to converge fully or call the answer.
+
+### 2026-04-15T16:22Z — tick: structure runs progressing, lf/42 stuck post-spike
+
+Progress (6 runs alive, ~4 steps/sec under 6-way contention):
+- lf/42 @ step 26k: spike at step 15.2k never recovered. Post-spike stuck at L30≈0.34. best_L30.pt holds the perfect state from steps 8k-14k. The perfect state WAS reachable but it's unstable at lr=3e-4 without cosine decay.
+- lf/1337 @ step 24k: stuck at L30≈0.30. Different basin from s42. No perfect run yet.
+- rs/42 @ step 16k: plateau at L30=0.42, L20=0.0008 (learned train distribution, OOD stuck).
+- ls/42 @ step 14k: plateau at L30=0.36, L20~0.2 (still finishing in-distribution).
+- rs/1337 @ step 6k: early, L30=0.45.
+- ls/1337 @ step 4k: early, L30=0.39.
+
+ETA for all 6 to finish: ~5-6h under current contention.
+
+**Report plan**: for each run I'll use the saved `best_L30.pt` IF the neighboring evals confirm a plateau; otherwise median of last-3-evals to reject early-step eval noise (e.g. lf/1337 step 2000 best looks like noise, its trajectory plateaus higher).
+
+Also: consider re-eval on `best_L30.pt` with a different seed_base for each run to get a noise-free comparison across variants. 5-10 min per run. Will do when all runs finished.
+
+Next tick actions:
+- Monitor progress.
+- If lf/42 keeps degrading, nothing to do — best_L30.pt is the weights we care about.
+- No new launches.
+
+### 2026-04-15T15:52Z — tick: lf/42 spiked, contention issue, repeat_copy killed
+
+**lf/42 late-training spike**:
+- Steps 8k-14k: perfect L30=0 (9 evals at zero)
+- Step 15200: gnorm=10.91 (hit grad_clip threshold, activated clip), loss=0.26 from 0
+- Steps 15.2k-18k: model rebuilding, recovering at step 19k
+- **best_L30.pt captured the perfect state at step 8k** — formal report will use best_* checkpoints, not final step
+- This is exactly what cosine LR decay (PR #4) would have prevented. Annoying timing.
+
+**Interim best L30 table (step ≤18k, still running)**:
+| variant | seed | best_step | best L30 | best L120 |
+|---|---|---|---|---|
+| lstm_floor | 42 | 8000 | **0.0000** | 0.0025 |
+| lstm_floor | 1337 | ? (slow basin) | ~0.30 | ~0.48 |
+| row_shuffle | 42 | 12000 | 0.4278 | 0.4897 |
+| row_shuffle | 1337 | early | ~0.45 | ~0.49 |
+| layer_shuffle | 42 | 8000 | 0.3345 | 0.4786 |
+| layer_shuffle | 1337 | not yet (step 1k) | — | — |
+| pretrained | 42 | final 50k | 0.156 | 0.467 |
+| pretrained | 1337 | final 50k | 0.211 | ~0.49 |
+
+**Preliminary interpretation**:
+- row_shuffle = layer_shuffle ≈ random OOD failure at L30+. Both solve in-distribution (L20 < 0.01 for rs/42) but fail immediately at OOD lengths. Pretrained structure contribution is specifically about **length generalization**, not task learning.
+- lstm_floor dominates on seed 42 (perfect to L120) but seed 1337 is in a slower basin. Seed variance is real.
+- Pretrained Gemma is intermediate between lstm_floor good-basin and the shuffle variants.
+
+**Actions this tick**:
+- Killed rcmif/42 (repeat_copy, L30=0.463 at step 16k ~ crippled 0.464 — no improvement). Frees contention for priority structure runs.
+- 6 structure runs alive now. Contention should drop from 7-way to 6-way.
+- Launched ls/1337 earlier at 15:22Z (via prior tick).
+
+**repeat_copy interim conclusion**: the mem_init_fix does NOT rescue repeat_copy length-gen on the copy task architecture. L30 stuck at 0.463 at step 16k (identical to crippled A5 final 0.464). Saved data in metrics.json, not pursuing further.
+
+Next tick actions:
+- Monitor structure runs to completion.
+- When all 6 finished (ETA varies), compile best_L30 table and deliver formal report to user.
+
+### 2026-04-15T15:22Z — STRUCTURE ABLATION PRELIM: lstm_floor CRUSHES
+
+**LSTM + NTM + mem_init_fix is achieving PERFECT length generalization on copy.**
+
+structure_lstm_floor/42 evals so far:
+- step 6k:  L10=0.001 L20=0.000 L30=0.002 L40=0.000 L60=0.000 L120=0.000
+- step 8k:  L10=0 L20=0 L30=0 L40=0 L60=0 L120=0.002
+- step 10k: L10=0 L20=0 L30=0 L40=0 L60=0 L120=0.0002
+- step 12k: L10=0 L20=0 L30=0 L40=0 L60=0 L120=7e-5
+
+**At step 12k, LSTM+NTM with the mem_bias fix has zero bit-error at 6× training length.** Compare to crippled A0 final (from pre-fix runs): L30=0.13, L120=0.45.
+
+The mem_bias bug was crippling LSTM+NTM FAR more severely than frozen-Gemma+NTM. With the fix, LSTM+NTM is BETTER than pretrained-Gemma+NTM on copy:
+
+| variant | step | L30 | L120 |
+|---|---|---|---|
+| structure_lstm_floor/42 | 12000 | **0.0000** | **0.0001** |
+| A5_mem_init_fix/42 (pretrained Gemma) | final 50000 | 0.156 | 0.467 |
+| structure_layer_shuffle/42 | 6000 | 0.370 | 0.478 |
+| structure_row_shuffle/42 | 8000 | 0.462 | 0.494 |
+
+**This totally reframes the paper.** Old story: "pretrained Gemma substrate does the work, NTM decorative". New story: "the mem_bias bug was crippling LSTM+NTM far more than frozen-Gemma+NTM. With functional memory, LSTM+NTM beats pretrained-Gemma+NTM on copy. The frozen Gemma slice is a BOTTLENECK, not a booster, when the memory is working."
+
+Row/layer shuffle are not converged yet (still learning at step 6-8k). But early trajectories already show both dramatically underperform lstm_floor. Even PRETRAINED Gemma underperforms lstm_floor.
+
+lstm_floor/1337 is slower (step 10k L30=0.351, still descending). Seed variance in LSTM+NTM+fix.
+
+Actions this tick:
+- Killed mifN4/42 early (already proved N=4 = N=128 by step 30k L30=0.147). Freed slot for structure ablation.
+- Launched row_shuffle_s1337.
+- Next: launch layer_shuffle_s1337 when armif/1337 finishes (~20 min).
+
+### 2026-04-15T14:31Z — all 7 runs healthy, awaiting first eval boundary
+
+- rs/42: step 1400, bit_err descending (loss 0.54 → 0.076 oscillating as task length varies 1-20)
+- ls/42: step 1000, same pattern
+- lf/42: step 1200, bit_err=0 on in-distribution (LSTM copy converges fast)
+- lf/1337: earlier steps, healthy
+- armif/1337 @ 38k L30=0.058 — approaching final
+- mifN4/42 @ 30k L30=0.147 — still better than N=128 final
+- rcmif/42 @ 2k L30=0.458 — early, first eval
+- 7 runs, ~22 GB free. No room for Gemma runs until first slot frees (~1h for armif/1337).
+
+First meaningful eval at step 2000 for all 3 new structure runs. Will have early L20/L30 signal next tick.
+
+Next tick actions:
+- Check if armif/1337 finished → launch row_shuffle_s1337.
+- Check first structure evals at step 2000.
+- Dump row_shuffle/42 addressing after first eval to sanity-check the shuffle applied correctly (non-deterministic baseline expected).
+
+### 2026-04-15T14:30Z — structure ablation launched + 2 PRs merged-to-branch
+
+- Opened PR #3 (fix/ntm-mem-bias-row-symmetry) and PR #4 (feat/cosine-lr-decay) off origin/main per user direction. Both have detailed commit messages + PR bodies.
+- mif/99 DONE, final L30=**0.185** (content-read basin).
+- Killed mifN1/42 to free a GPU slot for the structure ablation (N=1 was speculative extreme).
+- Launched repeat_copy_mem_init_fix_s42 (task #25) — tests whether memory matters on the task where A5 ties A0 crippled.
+- User requested structure decomposition experiment ("which pretrained structure carries the signal?"). Added two backbone variants to src/backbone.py (rsynced to H100):
+  - `RowShuffleGemmaSlice`: permutes rows of every nn.Linear's output dim per-module deterministically (seed+qualified-name hash → torch.randperm). Preserves per-row statistics, destroys directions.
+  - `LayerShuffleGemmaSlice`: permutes the 6 decoder layers in depth order + layer_types list.
+  - Added dispatch: `gemma_row_shuffle`, `gemma_layer_shuffle` in train.py.
+- Dry-run smoke passed for all 3 new types. trainable=6,142,744 (same as A5 base).
+- Generated 6 configs: `structure_{row_shuffle,layer_shuffle,lstm_floor}_s{42,1337}.yaml`.
+- Launched s42 trio: row_shuffle, layer_shuffle, lstm_floor. Also launched lstm_floor_s1337 (LSTM is tiny, fits even tight).
+- Cannot launch row_shuffle_s1337 or layer_shuffle_s1337 until slots free: 21.6 GB free, Gemma runs need ~13 GB each.
+- Current H100: 7 live runs (mifN4/42, armif/1337, repeat_copy, row_s42, layer_s42, lstm_f42, lstm_f1337).
+
+Pretrained variant: reusing A5_mem_init_fix_42 (L30=0.156) and A5_mem_init_fix_1337 (L30=0.211) — same ntm.py fix, same task, same hyperparams as the new variants. Apples-to-apples.
+
+Slot queue:
+- armif/1337 finishes ~1.3h → slot 1 → row_shuffle_s1337
+- mifN4/42 finishes ~2.3h → slot 2 → layer_shuffle_s1337
+
+Next tick actions:
+- Early health check on 3 new s42 runs (step ~3k).
+- When a slot frees, launch row_shuffle_s1337 then layer_shuffle_s1337.
+- Collect L20/L30/L60/L120 table when all 6 structure runs finish. Write formal report.
+
+### 2026-04-15T13:52Z — autonomous tick: repeat_copy is the critical test
+
+- Progress: mif/99 @44k L30=0.185, armif/1337 @28k L30=0.061, mifN4/42 @22k L30=**0.153** (still tied with N=128 final), mifN1/42 @4k L30=0.335.
+- **Reviewed existing crippled repeat_copy results**: A5/42 L10=0.335 L30=0.464, A0/42 L10=0.333 L30=0.478. **A5 TIES A0 on repeat_copy** — the pretrained substrate advantage vanishes. This is the ONLY task in the project where A5 doesn't dominate A0.
+- This suggests: pretrained Gemma substrate handles copy + assoc_recall (single-replay, pattern-matching) but NOT multi-step replay (repeat_copy). Memory might genuinely matter here if it matters anywhere.
+- **Critical test**: does mem_init_fix unlock repeat_copy length-gen? Queued as next launch.
+- GPU currently 19.8 GB free with 4 runs. Cannot launch 5th safely. Wait for mif/99 (~25 min) then launch A5_repeat_copy_mem_init_fix_s42.
+
+Next tick actions:
+- Launch A5_repeat_copy_mem_init_fix_s42 as soon as mif/99 finishes.
+- Continue watching N=4 / N=1 / mif/99 / armif/1337 trajectories.
+- Dump mifN4/42 at step ~30k to re-confirm vestigial addressing holds.
+
+### 2026-04-15T13:22Z — autonomous tick: N=1 launched + armif/42 characterised
+
+- mifN4/42 @ step 16k L30=**0.156** — already equals N=128 FINAL L30 at 32% of training. Devastating confirmation that N=128 capacity is gratuitous for copy task.
+- Launched `A5_mem_init_fix_N1_s42` at 13:22Z. Trainable params 6,140,204 (20 fewer than N=4, 2480 fewer than N=128). First eval at step 2k. 5-way GPU contention briefly (armif/42 finishing very soon → 4-way).
+- Dumped armif/42 @ step 48k (near-final, L30=0.052):
+  - read H=4.847 ≈ log(128) UNIFORM. read top_mass ≈ 1/128.
+  - write H=0.008 ONE-HOT. write top_mass=1.0000. Per-timestep locked on slot 23. gamma_w=9.95 max.
+  - **Same "single-register write + uniform read" signature as mif/1337 copy.** Across tasks and seeds, the dominant functional regime is "one learned write-accumulator slot".
+- armif/42 L30=0.052 final vs crippled final 0.057 → only 0.005 improvement. Weak. Combined with N=4 finding, the implication: assoc_recall also doesn't strongly need memory.
+- armif/1337 @ step 22k L30=0.113 — noisy, worse than s42 @22k (was ~0.038). Seed variance in assoc_recall fix.
+- mif/99 @ step 38k L30=0.192 — tracking toward ~0.17-0.19 final.
+
+Experimental scoreboard (fix, copy task):
+- mif/42 final: L30=0.156, content-read regime
+- mif/99 @ 38k: L30=0.192 (→ ~0.18 projected), content-read regime
+- mif/1337 final: L30=0.211, single-register regime
+- mifN4/42 @ 16k: L30=0.156, FULLY VESTIGIAL memory
+- mifN1/42 @ 0k: just launched
+
+Next tick actions:
+- Watch N1 early eval (step 2k). First meaningful L30 at step ~10k.
+- armif/42 finishes very soon → freeing slot. Don't launch anything new on that slot yet — let N1 start filling the pipeline.
+- When a second slot frees (mif/99 finishes ~1h), consider queuing the "minimal-memory on assoc_recall" run: A5_assoc_recall_mem_init_fix_N4_s42.
+- Synthesize findings into a primary log + memory update for the "memory is decorative even on assoc_recall" story when we have more N=4/N=1 data.
+
+### 2026-04-15T12:53Z — autonomous tick: N=4 VESTIGIAL MEMORY BEATS N=128
+
+Full entry: `logs/primary/2026-04-15T1253Z--N4-vestigial-memory-beats-N128-functional.md`.
+
+- mifN4/42 @ step 10k L30=**0.201** (N=128 mif/42 at step 10k was 0.215). N=4 strictly better trajectory by step 10k.
+- Dumped mifN4/42 addressing: read/write entropy BOTH exactly 1.386 = log(4), i.e. fully uniform. Per-timestep w = [0.25, 0.25, 0.25, 0.25] identically across all batches × timesteps. Memory completely vestigial, beta collapsed.
+- **Clean falsification of "the fix unlocks functional memory"**: N=4 has the fix applied, memory is fully vestigial AND length-gen matches/beats the N=128 functional-memory condition. The memory is decorative for copy task.
+- Paper framing consequence: the A5 story is NOT "NTM memory unlocks length gen" but "pretrained Gemma mid-depth + small trainable head stack solves algorithmic tasks with generalizable length; NTM memory is decorative".
+- Decision: launch A5_mem_init_fix_N1 when a slot frees — N=1 is the extreme ablation. If it also matches, minimal-memory point proven.
+
+Other progress:
+- armif/42 @ step 40k L30=**0.055** (below crippled final 0.057). Assoc_recall fix is working.
+- armif/1337 @ step 14k L30=0.066 (fast, similar trajectory).
+- mif/99 @ step 32k L30=0.186 (approaching content-read basin).
+
+Next tick actions:
+- Launch A5_mem_init_fix_N1_s42 (needs config prep + launch).
+- Dump armif/42 addressing at step ~40k to see if assoc_recall has a functional-memory signature.
+- Continue monitoring.
+
+### 2026-04-15T12:22Z — autonomous tick: mif/99 drifted into content-read basin
+
+- mif/99 @ step 26k, L30=0.190 (approaching mif/42 basin). Addressing evolved:
+  - step 10k: read H=0.030, write H=0.033 (both near-one-hot, transient)
+  - step 26k: read H=1.563, write H=4.280, gamma_r=10 (max), gamma_w=1.0
+  - Classification: CONTENT-READ basin (same as mif/42). Early "both peaky" was a transient.
+- mif/99 argmax: reads on rows 16 early then 105 in recall phase; writes roughly uniform with excursions. Phase-contextual like mif/42.
+- **Population n=3: 2 seeds in content-read basin (42, 99), 1 in single-register-write basin (1337). ~2:1 bias toward read basin.**
+- armif/42 @ step 32k, L30=0.058 (~= crippled final 0.057, will beat by 50k)
+- armif/1337 @ step 6k, L30=0.081 (early)
+- mifN4/42 @ step 4k, L30=0.321 (slower early trajectory than N=128 mif/42 at same step which was 0.257). First meaningful signal at step ~20k.
+- 4 runs healthy. GPU ~3 s/s per run.
+
+Lessons:
+- Early "both-heads peaky" regimes are NOT stable equilibria — they collapse to one or the other. Never conclude "dual-head functional memory" from a single early dump.
+- The content-read basin seems to be 2/3 frequency, at least for copy task. Would need n>3 to be confident.
+
+Next tick actions:
+- Monitor mif/99 to final step 50000 — expect L30 ~0.16 by basin similarity to mif/42.
+- Dump armif/42 + armif/1337 addressing at ~step 20k to characterise assoc_recall regimes.
+- Wait for N4 to hit step 10k for first real L30 reading — too early at step 4k to compare.
+- When armif/42 finishes (~2h): possibly launch repeat_copy_mem_init_fix for third-task breadth.
+
+### 2026-04-15T11:52Z — autonomous tick: mem_init_fix copy FINAL + N=4 launch
+
+mem_init_fix copy FINALS (step 49999):
+- s42: L10=0 L20=0 L30=**0.156** L40=0.245 L60=0.369 L80=0.397 L120=... — content-read regime
+- s1337: L10=0 L20=0 L30=**0.211** L40=0.328 L60=0.406 L80=0.436 — single-register regime (slot 109, gamma 9.95)
+- s99: still running at step 20k, L30=0.205 — dual-head regime
+
+Cross-compare L30 to crippled baseline:
+| seed | crippled (old A5) | mem_init_fix | delta |
+|---|---|---|---|
+| 42 | 0.135 | 0.156 | +0.021 (slight regression) |
+| 1337 | 0.311 | 0.211 | **-0.100 (big improvement)** |
+| 99 | (never ran crippled) | 0.205 (@20k) | — |
+| 101 (sweep) | 0.238 | — | — |
+| 202 (sweep) | 0.184 | — | — |
+
+Mean: crippled ≈ 0.23, fix ≈ 0.18 (n=2). Bimodal variance REDUCED.
+
+**The fix doesn't uniformly dominate.** On copy task where memory isn't strictly required, the fix HURTS good-basin s42 slightly (activating memory distracts from adapter/decoder), but RESCUES bad-basin s1337 dramatically. On assoc_recall where memory IS required, the fix already beats crippled final at 24% of training (L30=0.050 @ step 24k vs 0.057 crippled final).
+
+This differentiates tasks: memory-dependent tasks benefit universally from the fix; memory-independent tasks only benefit in bad-basin seeds.
+
+New launches (11:52Z):
+- `A5_assoc_recall_mem_init_fix_s1337` (n=2 on assoc_recall fix)
+- `A5_mem_init_fix_N4_s42` (N=4 minimal-memory ablation; tests whether 128-slot capacity is gratuitous given small-register-set finding)
+
+H100 state: 4 parallel runs (mif/99 copy, armif/42 + armif/1337, mifN4/42).
+
+Next tick actions:
+- Dump final on mif/42 + mif/1337 (did now — regimes stable).
+- Dump mif/99 at step ~30k — still early regime shifts possible.
+- Monitor N4 ablation trajectory; first meaningful eval at step 2000.
+- Monitor assoc_recall runs for early L30 signal.
+
+### 2026-04-15T11:22Z — autonomous tick: small-register-set finding
+
+- mif/42 step 48k L30=0.156 (near-final)
+- mif/1337 step 46k L30=0.235 (noisy, degraded from 0.208 at 40k)
+- mif/99 step 10k L30=0.207
+- assoc_recall_mif/42 step 12k L30=**0.052** (below crippled final 0.057 at 24% training)
+- Dumped s99 + assoc_recall_mif/42 with per-timestep argmax inspection.
+- **s99 (copy)**: read H=0.030, write H=0.033, both one-hot max gamma. Per-timestep: writes mostly slot 4, reads mostly slot 100 with content-driven excursions. Both heads functional.
+- **assoc_recall_mif/42**: read H=0.717, write H=0.013, gamma_w=10 (max). Per-timestep: writes locked on slot 1, reads locked on slot 71 after brief transient. Two-register configuration.
+- **Cross-run pattern**: s1337 single slot (109), s99 single slot (4), assoc_recall s42 two slots (1, 71). NTM is used as 1-2 specific registers, NOT distributed 128-slot RAM.
+- **Paper framing shift**: NTM's value is differentiable register-selection, not capacity. Opens minimal-memory ablation (N=1 or N=4) as next experiment.
+- Durable memory saved: `memory/ntm_small_register_set.md`, indexed in MEMORY.md.
+
+Next tick actions:
+- mem_init_fix/42 + /1337 finish very soon (~0-30 min remaining). Run final dumps + final analysis.
+- Launch A5_assoc_recall_mem_init_fix_s1337 when copy slot frees.
+- Consider queuing a minimal-memory ablation experiment (A5_mem_init_fix with N=4 or N=1).
+
+### 2026-04-15T10:54Z — autonomous tick: mechanism characterization
+
+Full entry: `logs/primary/2026-04-15T1054Z--mem-init-fix-memory-mechanisms-characterized.md`.
+
+- Dumped s42 (step 42k) and s1337 (step 40k) + per-timestep w_read/w_write inspection.
+- **s42 is phase-contextual**: read head is broad (eff_rows ≈128) during write/delimiter phases, sharp (eff_rows 14-22) during recall phase. Aggregate read entropy 3.939 hides this variation. Different recall positions content-address different rows (argmax varies). Gamma_read at max clamp 9.59.
+- **s1337 is single-register**: write head locked on row 109 for every timestep with full mass 1.0. Not a tape, a dedicated write sink. Reads uniform average, so read output = entire memory average which includes accumulated info at row 109.
+- Both genuinely functional, different mechanisms.
+- Paper framing updated: "broken symmetry opens multiple functional sub-regimes; seeds select among them; all beat crippled baseline".
+- L30 update: mif/42 @ 42k = 0.154 (best), mif/1337 @ 40k = 0.208, mif/99 @ 4k = 0.298, assoc_recall_mif/42 @ 6k = 0.060 (already matches crippled final at 12% steps — strong early signal).
+
+Next tick actions:
+- Dump mif/99 addressing at step ~16k to see which basin seed 99 picks.
+- Dump assoc_recall_mif/42 addressing at step ~16k — which regime does assoc_recall favor?
+- mif/42 + mif/1337 finish in ~1h → launch assoc_recall_mif/1337.
+
+### 2026-04-15T10:22Z — autonomous tick: sweeps DONE, 2 new launches fired
+
+Sweep finals at 49999:
+- A5_smooth_sharp/101: L20=0.0000 L30=**0.238** L60=0.378 (bad basin)
+- A5_smooth_sharp/202: L20=0.0004 L30=**0.184** L60=0.411 (middle basin)
+
+n=7 A5 seeds now on copy task (42, 99 launching, 101, 202, 303 killed, 404 killed, 1337 also on mem_init_fix branch with partial data). Pre-fix sweep distribution available at step 50k: seeds 42=0.135, 101=0.238, 202=0.184, 1337=0.311.
+
+Mem_init_fix at step 34k:
+- s42: L30=**0.163** (still below all sweep best — improving)
+- s1337: L30=0.191 (oscillating near sweep middle basin)
+
+Launches fired (10:22Z):
+- `A5_mem_init_fix_s99` (copy task, n=3 for bifurcation population)
+- `A5_assoc_recall_mem_init_fix_s42` (assoc_recall with fix, tests whether 7-27× advantage widens)
+
+Back to 4 parallel runs on H100. Initial ~3 s/s per run.
+
+**Expected launches next ~2h:**
+- mem_init_fix/42 finishes ~2h → slot frees → launch assoc_recall_mem_init_fix_s1337
+- mem_init_fix/1337 finishes ~2h → slot frees → ???
+
+Next tick actions:
+- Dump mem_init_fix/42 at step ~38k to track content-read basin.
+- Check new launches still alive + initial convergence looks healthy.
+- Evaluate whether to queue yet another experiment (repeat_copy mem_init_fix? A5 with N=64 or N=256 memory?)
+
+### 2026-04-15T09:52Z — autonomous tick: step 28k stable, prep assoc_recall
+
+- mem_init_fix/42 @ 28k: L30 **0.159** (monotonic: 0.215→0.177→0.169→0.161→0.159). Read entropy 3.453, gamma_r **6.89** (sharpening increased from 5.52 at 22k). Content-read basin deepening.
+- mem_init_fix/1337 @ 28k: L30 **0.214** (oscillating: 0.212→0.203→0.194→0.180→0.214). Read H=4.852, write H=**0.000**, gamma_w 9.91. Same exact location-write fingerprint; the oscillation is decoder/adapter layer, not memory.
+- Sweep s101 @ 46k: L30 0.239, still crippled (all heads uniform).
+- Sweep s202 @ 44k: L30 0.200, still crippled, brief L20 jump to 0.275 at step 42k but recovered.
+- Sweep ETAs: s101 ~16 min to 50k, s202 ~30 min to 50k.
+- Prepped `configs/A5_assoc_recall_mem_init_fix_s{42,1337}.yaml` on H100 (duplicated from A5_assoc_recall with ablation/out_dir updated). H100 `src/ntm.py` has the randn fix, so any new launch inherits it.
+
+Slot plan:
+- Slot 1 frees (sweep s101 done, ~16 min): launch `A5_mem_init_fix_s99.yaml` for copy-task n=3.
+- Slot 2 frees (sweep s202 done, ~30 min): launch `A5_assoc_recall_mem_init_fix_s42.yaml`.
+- Later, when mem_init_fix copy runs finish (~2h): launch `A5_assoc_recall_mem_init_fix_s1337.yaml` for n=2 on assoc_recall task.
+
+Next tick actions:
+- Launch A5_mem_init_fix_s99 if sweep s101 finished.
+- Launch A5_assoc_recall_mem_init_fix_s42 if sweep s202 finished.
+- Re-dump addressing at step ~34k.
+
+### 2026-04-15T09:22Z — autonomous tick: regimes stable at step 22k
+
+- mem_init_fix/42 @ 22k: L30=0.169 (monotonic 0.215→0.177→0.169), read H=3.608, write H=4.852. Content-read basin holding.
+- mem_init_fix/1337 @ 22k: L30=0.194 (monotonic 0.212→0.203→0.194), read H=4.852, write H=**0.000**, gamma_w=9.89. Location-write tape rock-solid, deep local minimum.
+- Sweep s101 @ 40k: read H=4.852 write H=4.852 gamma_r=1.21 gamma_w=1.00 L30=0.277. Sweep s202 @ 38k: same, L30=0.193.
+- **Sweep seeds confirmed fully crippled (both heads log 128 entropy).** Clean 3-way comparison: 0 functional heads → L30 0.19–0.28; 1 functional head → L30 ~0.17–0.19 at half the steps.
+- The fix is producing strictly better length-gen, with addressing dynamics confirming the mechanism.
+
+Next tick actions:
+- Sweep s101/s202 finish in ~30-60 min → free slot for seed 99 launch.
+- Launch `A5_mem_init_fix_s99.yaml` as soon as first sweep slot frees.
+- Dump mem_init_fix at step ~30k when next cron fires.
+- Do NOT prep write-side second patch (s1337 proves writes can become functional via first-patch alone in some seeds).
+
+### 2026-04-15T08:54Z — autonomous tick: BIFURCATION finding
+
+Full entry: `logs/primary/2026-04-15T0854Z--mem-init-fix-bimodal-addressing-regimes.md`.
+
+- Dumped s42 AND s1337 at step 16k. Earlier "read-only fix" call was wrong.
+- s42 (step 16k): read entropy 3.271 (peaky), write entropy 4.852 (uniform), gamma_read 5.72 — content-addressed reads. L30 = 0.177.
+- s1337 (step 16k): read entropy 4.852 (uniform), write entropy **0.000** (one-hot), gamma_write 9.89 (max), shift_write [1, 0, 0] — location-addressed tape writes. L30 = 0.203.
+- Each seed broke symmetry via exactly ONE pathway. Different pathways. Both functional, both beat crippled sweep baseline's best L30 (0.191 @ step 34k).
+- Mem_init_fix at step 16k is beating the crippled baseline at step 34k on the same metric. Fix works, in a richer way than predicted.
+- Updated memory `ntm_mem_init_fix_partial.md` to reflect seed-dependent bifurcation instead of "read-only codebook" interpretation.
+- Priority shift: launching seed 99 is now crucial for characterising population of regimes. Second-patch write-side fix is NO LONGER urgent — s1337 shows writes can become functional through just the first-patch fix.
+
+Next tick actions:
+- Dump both seeds at step ~20k (runs at 16k now → ~15 min to eval).
+- Launch seed 99 mem_init_fix when sweep s101 or s202 finishes (~1h from now).
+- Do NOT prep write-side second patch yet.
+
+### 2026-04-15T08:23Z — autonomous tick: mem_init_fix addressing regression
+
+Full entry: `logs/primary/2026-04-15T0823Z--mem-init-fix-addressing-regression.md`.
+
+Condensed:
+- Dumped `results/A5_mem_init_fix/42/last.pt` twice. At step 4k read entropy was 0.018 (near one-hot, content-sharpened on randn mem_bias rows). At step 10k read entropy was 4.234 (near log(128)=4.852, near-uniform). Write entropy stuck at 4.851 throughout.
+- Yet eval bit_err improved 0.080 → 0.028 and L30 improved 0.257 → 0.214 over the same interval. Model getting better while USING LESS of the memory.
+- Interpretation: the read head's transient content-sharpening was a brief gradient exploitation of randn mem_bias; gradient of least effort pulls the head back toward uniform because the decoder + adapter can solve copy without memory.
+- The fix is producing FASTER convergence but likely the same final L30 distribution as crippled baseline. Hypothesis C (durably functional memory) looks unlikely; hypothesis B (transient read-head boost → better trajectory → slightly better final) is my current favourite.
+
+Actions taken:
+- Wrote primary log `2026-04-15T0823Z--mem-init-fix-addressing-regression.md`.
+- Updated `ntm_mem_init_fix_partial.md` memory (earlier in session) — still accurate: the read/write asymmetry of the fix holds, this new finding is "read side also regresses over training" rather than "writes still uniform".
+- Updated priority queue in this WORK_LOG.md to reflect current experiment state.
+
+Next tick actions:
+- Re-dump addressing on mem_init_fix/42 at step ~20k (runs currently at 10k, another eval at 12k, 14k, ...). Track read-entropy trajectory: does it stabilize at ~4.2 or continue climbing toward 4.85?
+- Watch sweep s101/s202 finish (~1.3h from now). When one slot frees, launch `configs/A5_mem_init_fix_s99.yaml`.
+- Don't launch second-patch experiment yet — need first-patch final L30 at step 50k before committing GPU time.
 
 ### 2026-04-15 — tick 21 (audit fix pass — 5-step plan executed)
 
