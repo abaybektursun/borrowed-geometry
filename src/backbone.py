@@ -563,6 +563,14 @@ class MixedLayerBackbone(nn.Module):
                 InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
             )
 
+        # Per-layer output LayerNorm — normalizes scale across layers so the
+        # weighted sum mixes information content, not magnitude.  Without this,
+        # layers with wildly different output scales (L17 absmax~280 vs L59~5)
+        # cause gradient explosion through the high-scale path.
+        self.output_norms = nn.ModuleList(
+            nn.LayerNorm(cfg.hidden_size) for _ in layer_indices
+        )
+
         # Learnable mixture logits — init uniform (all zeros → softmax = 1/N)
         self.alpha = nn.Parameter(torch.zeros(self.n_layers))
 
@@ -645,11 +653,12 @@ class MixedLayerBackbone(nn.Module):
             float("-inf"),
         )
 
-        mixed = torch.zeros(B, T, H, device=x.device, dtype=self.target_dtype)
+        # Accumulate in fp32 to avoid bf16 precision loss in the weighted sum.
+        mixed = torch.zeros(B, T, H, device=x.device, dtype=torch.float32)
         shared_kv_states: dict = {}
 
-        for i, (layer, stats_matcher, lt) in enumerate(
-            zip(self.layers, self.stats_matchers, self.layer_types)
+        for i, (layer, stats_matcher, output_norm, lt) in enumerate(
+            zip(self.layers, self.stats_matchers, self.output_norms, self.layer_types)
         ):
             # Stats-match input for this specific layer's expected distribution
             h = stats_matcher(x)
@@ -664,6 +673,8 @@ class MixedLayerBackbone(nn.Module):
                 past_key_values=None,
                 shared_kv_states=shared_kv_states,
             )
+            # Normalize output scale before mixing (fp32 for LayerNorm stability)
+            h = output_norm(h.float())
             mixed = mixed + weights[i] * h
 
         return mixed
