@@ -24,6 +24,7 @@ from .backbone import (
     IdentityBackbone,
     InputStatsMatcher,
     LSTMBackbone,
+    MixedLayerBackbone,
     RandomSlice,
 )
 from .model import Model
@@ -87,6 +88,13 @@ def build_model(cfg: dict) -> Model:
             init_std=bb_cfg.get("init_std", 0.02),
             init_seed=bb_cfg.get("init_seed", cfg["seed"]),
         )
+    elif bb_type == "mixed_layer":
+        backbone = MixedLayerBackbone(
+            layer_indices=bb_cfg["layer_indices"],
+            stats_paths=bb_cfg["stats_paths"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -322,11 +330,20 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
             print(f"  eval step {step}: " + "  ".join(
                 f"L{L}={e:.4f}" for L, e in eval_out.items()
             ))
-            metrics["eval"].append({
+            eval_entry: dict = {
                 "step": step,
                 "per_length_err": eval_out,
                 "per_length_stats": eval_stats,
-            })
+            }
+            # Log α weights if using MixedLayerBackbone
+            if hasattr(model.backbone, "get_alpha_info"):
+                alpha_info = model.backbone.get_alpha_info()
+                eval_entry["alpha"] = alpha_info
+                w_str = "  ".join(
+                    f"{k}={v:.3f}" for k, v in alpha_info["alpha_weights"].items()
+                )
+                print(f"  alpha: {w_str}  H={alpha_info['alpha_entropy']:.3f}")
+            metrics["eval"].append(eval_entry)
             with open(metrics_path, "w") as f:
                 json.dump(metrics, f, indent=2)
             if inst is not None:

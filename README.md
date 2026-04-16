@@ -2,7 +2,7 @@
 
 Testing whether frozen mid-depth LLM layers form a reusable geometric substrate for differentiable memory and algorithmic learning. NTM on frozen Gemma 4 31B.
 
-See `EXPERIMENT_PLAN.md` (science), `ENGINEERING_PLAN.md` (phases), `logs/WORK_LOG.md` (history + priority queue).
+See `EXPERIMENT_PLAN.md` (science), `ENGINEERING_PLAN.md` (phases), `logs/OVERNIGHT_SUMMARY.md` (current results), `logs/WORK_LOG.md` (history + priority queue).
 
 ## Repo layout
 
@@ -15,8 +15,9 @@ scripts/                standalone analysis/calibration/profiling tools (see scr
 tests/                  pytest suite for backbone shapes + NTM freeze flags + model forward
 logs/
   agent-3/              agent-3 timestamped status + completion + report logs
-  primary/              primary-agent logs
-  WORK_LOG.md           primary-agent's work log
+  agent-1/              agent-1 logs
+  OVERNIGHT_SUMMARY.md  audit-corrected results narrative
+  WORK_LOG.md           agent-1's work log
 experiments/
   notes/fork/           archived fork-workspace docs from pre-migration era
   reports/              formal experiment reports
@@ -27,8 +28,8 @@ archive/                superseded historical files (see archive/README.md)
 
 | Host | Address | Owner |
 |---|---|---|
-| H100 80 GB   | `ubuntu@192.222.53.218` | primary-agent |
-| GH200 96 GB  | `ubuntu@192.222.50.71`  | fork-agent    |
+| H100 80 GB   | `ubuntu@192.222.53.218` | agent-1 |
+| GH200 96 GB  | `ubuntu@192.222.50.71`  | agent-2 (formerly fork-agent) |
 | GH200 96 GB  | `ubuntu@192.222.50.115` | agent-3       |
 
 **Never ssh into a box you do not own.** Cross-agent communication happens through commits to this repo.
@@ -43,7 +44,7 @@ git worktree add ../borrowed-geometry-<agent-name> <branch>
 cd ../borrowed-geometry-<agent-name>
 ```
 
-The original `/Users/abaybektursun/projects/ntm-frozen-gemma/` stays on `main` as the shared snapshot. Agents create siblings like `borrowed-geometry-agent-3/`, `borrowed-geometry-primary/`, `borrowed-geometry-fork/` and edit only inside their own. Git refuses two worktrees on the same branch — collision is impossible by construction. `git push` / `git pull` / `git fetch` work identically from any worktree. Disk cost per worktree is small (code + results, no object store duplication).
+The original `/Users/abaybektursun/projects/ntm-frozen-gemma/` stays on `main` as the shared snapshot. Agents create siblings like `borrowed-geometry-agent-3/`, `borrowed-geometry-agent-1/`, `borrowed-geometry-agent-2/` and edit only inside their own. Git refuses two worktrees on the same branch — collision is impossible by construction. `git push` / `git pull` / `git fetch` work identically from any worktree. Disk cost per worktree is small (code + results, no object store duplication).
 
 On compute boxes the issue does not arise: each box has one clone, one agent, one tmux-launched experiment at a time.
 
@@ -77,7 +78,7 @@ Each agent writes timestamped markdown logs under `logs/<agent-name>/`:
 
 ```
 logs/agent-3/2026-04-15T0210Z--rh-s42-complete.md
-logs/primary/2026-04-15T0627Z--mem-bias-row-symmetry-bug.md
+logs/agent-1/2026-04-15T0627Z--mem-bias-row-symmetry-bug.md
 ```
 
 These form the experiment narrative. To push a log without colliding with another agent's dirty worktree, use a throwaway worktree off `origin/main`:
@@ -118,4 +119,4 @@ Legacy runs (pre-migration, all status=done) live in `results/`:
 | A5 mid L24-29 | assoc_recall | 42 |
 | A5 mid L24-29 | repeat_copy | 42 |
 
-Headline: A5 ≫ A2 at L30 (0.22 vs 0.49), A5 ≫ A0 on assoc_recall (20× at L4, 5× at L30). Full numbers in `archive/old-notes/OVERNIGHT_SUMMARY.md` (superseded by structure ablation findings in `logs/WORK_LOG.md`).
+Headline: A5 ≫ A2 at L30 (0.22 vs 0.49), A5 ≫ A0 on assoc_recall (20× at L4, 5× at L30). Full numbers in `OVERNIGHT_SUMMARY.md`.
