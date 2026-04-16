@@ -225,6 +225,54 @@ class CellularAutomatonTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
 
 
+class BinaryAdditionTask:
+    """Binary addition with carry propagation, LSB-first.
+
+    Two N-bit binary numbers presented simultaneously (2-bit input per step).
+    Output is (N+1)-bit sum including carry-out, LSB-first.
+
+    Layout for N-bit operands:
+      t=0           : start delimiter  (input[2]=1)
+      t=1..N        : operand bits     (input[0]=A_i, input[1]=B_i)
+      t=N+1         : end delimiter    (input[3]=1)
+      t=N+2..2N+2   : blanks           (target = S_0..S_N sum bits)
+
+    Total sequence length T = 2N + 3.
+    """
+    input_dim = 4     # bit_a, bit_b, start_delim, end_delim
+    output_dim = 1    # sum bit
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        N = length
+        gen = torch.Generator().manual_seed(seed)
+
+        A = (torch.rand(batch_size, N, generator=gen) > 0.5).long()
+        B = (torch.rand(batch_size, N, generator=gen) > 0.5).long()
+
+        # Compute sum with carry, LSB-first
+        S = torch.zeros(batch_size, N + 1, dtype=torch.float32)
+        carry = torch.zeros(batch_size, dtype=torch.long)
+        for i in range(N):
+            total = A[:, i] + B[:, i] + carry
+            S[:, i] = (total % 2).float()
+            carry = total // 2
+        S[:, N] = carry.float()
+
+        T = 2 * N + 3
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, 2] = 1.0                              # start delim
+        x[:, 1:1+N, 0] = A.float()                    # A bits
+        x[:, 1:1+N, 1] = B.float()                    # B bits
+        x[:, 1+N, 3] = 1.0                            # end delim
+        y[:, N+2:2*N+3, 0] = S                        # sum bits (N+1 outputs)
+        mask[:, N+2:2*N+3] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=N)
+
+
 if __name__ == "__main__":
     task = CopyTask()
 

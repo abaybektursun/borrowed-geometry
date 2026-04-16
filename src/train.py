@@ -28,13 +28,14 @@ from .backbone import (
     RandomSlice,
 )
 from .model import Model
-from .task import AssociativeRecallTask, CellularAutomatonTask, CopyTask, RepeatCopyTask
+from .task import AssociativeRecallTask, BinaryAdditionTask, CellularAutomatonTask, CopyTask, RepeatCopyTask
 
 TASKS: dict[str, type] = {
     "copy": CopyTask,
     "repeat_copy": RepeatCopyTask,
     "assoc_recall": AssociativeRecallTask,
     "ca_rule90": CellularAutomatonTask,
+    "addition": BinaryAdditionTask,
 }
 
 
