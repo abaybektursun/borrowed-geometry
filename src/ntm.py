@@ -37,8 +37,11 @@ def _address(
     returns w: [B, N]
     """
     # content: cosine similarity key against every row
-    mem_norm = memory / (memory.norm(dim=-1, keepdim=True) + 1e-8)
-    key_norm = k / (k.norm(dim=-1, keepdim=True) + 1e-8)
+    # Stable normalization (issue #1 Tier 1): F.normalize has a
+    # numerically stable backward for near-zero magnitudes; the previous
+    # `/ (norm + 1e-8)` blew up when norm itself was ~1e-8.
+    mem_norm = F.normalize(memory, dim=-1, eps=1e-6)
+    key_norm = F.normalize(k, dim=-1, eps=1e-6)
     sim = (mem_norm * key_norm.unsqueeze(1)).sum(-1)            # [B, N]
     w_c = F.softmax(beta * sim, dim=-1)
 
@@ -75,10 +78,13 @@ class ReadHead(nn.Module):
     ):
         o = self.proj(h)
         k = o[:, : self.M]
-        beta = F.softplus(o[:, self.M : self.M + 1]).clamp(max=50.0)
+        # Smooth reparameterization (issue #1 Tier 1): use sigmoid squash
+        # instead of clamp() so the gradient at the boundary is non-zero.
+        # γ ∈ [1, 10], β ∈ [0, 50], smooth everywhere.
+        beta = 50.0 * torch.sigmoid(o[:, self.M : self.M + 1])
         g = torch.sigmoid(o[:, self.M + 1 : self.M + 2])
         s = F.softmax(o[:, self.M + 2 : self.M + 2 + SHIFT_RANGE], dim=-1)
-        gamma = (1.0 + F.softplus(o[:, self.M + 2 + SHIFT_RANGE :])).clamp(max=10.0)
+        gamma = 1.0 + 9.0 * torch.sigmoid(o[:, self.M + 2 + SHIFT_RANGE :])
         w = _address(k, beta, g, s, gamma, w_prev, memory)
         r = (w.unsqueeze(-1) * memory).sum(dim=1)               # [B, M]
         if return_internals:
@@ -105,10 +111,11 @@ class WriteHead(nn.Module):
         o = self.proj(h)
         i = 0
         k = o[:, i : i + self.M]; i += self.M
-        beta = F.softplus(o[:, i : i + 1]).clamp(max=50.0); i += 1
+        # Smooth reparam (issue #1 Tier 1) — sigmoid squash, not clamp.
+        beta = 50.0 * torch.sigmoid(o[:, i : i + 1]); i += 1
         g = torch.sigmoid(o[:, i : i + 1]); i += 1
         s = F.softmax(o[:, i : i + SHIFT_RANGE], dim=-1); i += SHIFT_RANGE
-        gamma = (1.0 + F.softplus(o[:, i : i + 1])).clamp(max=10.0); i += 1
+        gamma = 1.0 + 9.0 * torch.sigmoid(o[:, i : i + 1]); i += 1
         e = torch.sigmoid(o[:, i : i + self.M]); i += self.M
         a = o[:, i : i + self.M]
         w = _address(k, beta, g, s, gamma, w_prev, memory)      # [B, N]
