@@ -143,8 +143,26 @@ class NTMController(nn.Module):
         self.hidden_dim = hidden_dim
         self.read_head = ReadHead(hidden_dim, M)
         self.write_head = WriteHead(hidden_dim, M)
-        # learnable memory bias + initial read — soft init, γ≈1 implicit
-        self.mem_bias = nn.Parameter(torch.full((N, M), 1e-3))
+        # Learnable memory bias (initial memory state).
+        #
+        # MUST be per-row random. A constant-across-rows init (e.g. the old
+        # torch.full((N, M), 1e-3)) is a mathematical fixed point for
+        # softmax-based content addressing: if every row of M is identical,
+        # then for any read/write key k, cosine similarity with every row is
+        # the same, so w_c = softmax(beta * sim) = uniform, interpolation
+        # with w_prev (uniform) = uniform, shift (of uniform) = uniform,
+        # sharpen (of uniform) = uniform, and the subsequent write applies
+        # the same delta to every row -- keeping rows identical. The memory
+        # never escapes the row-symmetric fixed point across training, and
+        # w_read = w_write = 1/N exactly on every step of every batch.
+        #
+        # Empirically observed via scripts/dump_addressing.py on multiple A5
+        # checkpoints: w_read.min == w_read.max == 1/128 with zero deviation.
+        # Randomising the rows at init breaks the symmetry so content
+        # addressing can produce non-uniform weights and the optimizer has a
+        # useful gradient signal through the memory. See
+        # `memory/ntm_mem_bias_row_symmetry_bug.md` for the full analysis.
+        self.mem_bias = nn.Parameter(torch.randn(N, M) * 0.05)
         self.r_init = nn.Parameter(torch.zeros(M))
 
     def init_state(self, batch_size: int, device, dtype=torch.float32) -> NTMState:
