@@ -2,7 +2,7 @@
 
 Testing whether frozen mid-depth LLM layers form a reusable geometric substrate for differentiable memory and algorithmic learning. NTM on frozen Gemma 4 31B.
 
-See `EXPERIMENT_PLAN.md` (science), `ENGINEERING_PLAN.md` (phases), `logs/OVERNIGHT_SUMMARY.md` (current results), `logs/WORK_LOG.md` (history + priority queue).
+See `EXPERIMENT_PLAN.md` (science), `ENGINEERING_PLAN.md` (phases), `logs/WORK_LOG.md` (history + priority queue).
 
 ## Repo layout
 
@@ -16,7 +16,6 @@ tests/                  pytest suite for backbone shapes + NTM freeze flags + mo
 logs/
   agent-3/              agent-3 timestamped status + completion + report logs
   primary/              primary-agent logs
-  OVERNIGHT_SUMMARY.md  audit-corrected results narrative
   WORK_LOG.md           primary-agent's work log
 experiments/
   notes/fork/           archived fork-workspace docs from pre-migration era
@@ -119,4 +118,4 @@ Legacy runs (pre-migration, all status=done) live in `results/`:
 | A5 mid L24-29 | assoc_recall | 42 |
 | A5 mid L24-29 | repeat_copy | 42 |
 
-Headline: A5 ≫ A2 at L30 (0.22 vs 0.49), A5 ≫ A0 on assoc_recall (20× at L4, 5× at L30). Full numbers in `OVERNIGHT_SUMMARY.md`.
+Headline: A5 ≫ A2 at L30 (0.22 vs 0.49), A5 ≫ A0 on assoc_recall (20× at L4, 5× at L30). Full numbers in `archive/old-notes/OVERNIGHT_SUMMARY.md` (superseded by structure ablation findings in `logs/WORK_LOG.md`).

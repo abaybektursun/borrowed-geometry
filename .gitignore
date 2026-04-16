@@ -31,6 +31,10 @@ venv/
 .venv/
 env/
 
+# Local compute-box backup (metrics.json + logs + scripts snapshots)
+# Too large for git; use archive/compute-box-backup/MANIFEST*.md as pointer
+backup/
+
 # Build
 *.egg-info/
 build/
