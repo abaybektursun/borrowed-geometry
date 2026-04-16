@@ -2,7 +2,27 @@
 
 Testing whether frozen mid-depth LLM layers form a reusable geometric substrate for differentiable memory and algorithmic learning. NTM on frozen Gemma 4 31B.
 
-See `EXPERIMENT_PLAN.md` (science), `ENGINEERING_PLAN.md` (phases), `OVERNIGHT_SUMMARY.md` (current results), `WORK_LOG.md` (history + priority queue).
+See `EXPERIMENT_PLAN.md` (science), `ENGINEERING_PLAN.md` (phases), `logs/OVERNIGHT_SUMMARY.md` (current results), `logs/WORK_LOG.md` (history + priority queue).
+
+## Repo layout
+
+```
+src/                    one file per concern (~1200 LOC total)
+configs/                one YAML per training run
+data/                   calibration artifacts (gemma_stats.pt)
+results/                baseline legacy runs on main; experiment runs on exp/* branches
+scripts/                standalone analysis/calibration/profiling tools (see scripts/README.md)
+tests/                  pytest suite for backbone shapes + NTM freeze flags + model forward
+logs/
+  agent-3/              agent-3 timestamped status + completion + report logs
+  primary/              primary-agent logs
+  OVERNIGHT_SUMMARY.md  audit-corrected results narrative
+  WORK_LOG.md           primary-agent's work log
+experiments/
+  notes/fork/           archived fork-workspace docs from pre-migration era
+  reports/              formal experiment reports
+archive/                superseded historical files (see archive/README.md)
+```
 
 ## Compute ownership
 
@@ -40,6 +60,35 @@ On compute boxes the issue does not arise: each box has one clone, one agent, on
 8. Abandoned branches (no commits for >1 h): any agent may delete them after a quick check.
 
 That is the whole coordination protocol. No manifest, no daemon, no CLI.
+
+Earlier iterations tried a YAML manifest + `orch.py` + `launcher.sh` orchestrator, then an `EXPERIMENTS.md` kanban file. Both were abandoned in favour of the branch-per-experiment model above, which requires no tooling beyond git. The abandoned files were removed (see git history, commits `05029be`..`cd889e9`).
+
+## Branch naming
+
+| prefix | purpose | merge to main? |
+|---|---|---|
+| `exp/<id>` | One experiment (code + config + results). Atomic claim via `git push`. | No — results stay on branch. Shared code changes land via `feat/*` PRs. |
+| `feat/<name>` | Shared-code additions (new backbone types, freeze flags, etc.). | Yes, via PR. |
+| `housekeeping/<name>` | Repo organisation, archive moves, docs. | Yes, via PR. |
+| `stability/<name>` | Stability/reparameterisation experiments (primary). | Via PR when validated. |
+
+## Agent status logs
+
+Each agent writes timestamped markdown logs under `logs/<agent-name>/`:
+
+```
+logs/agent-3/2026-04-15T0210Z--rh-s42-complete.md
+logs/primary/2026-04-15T0627Z--mem-bias-row-symmetry-bug.md
+```
+
+These form the experiment narrative. To push a log without colliding with another agent's dirty worktree, use a throwaway worktree off `origin/main`:
+
+```bash
+git worktree add -b <temp-branch> /tmp/bg-log origin/main
+# write file under /tmp/bg-log/logs/<agent>/
+cd /tmp/bg-log && git add ... && git commit && git push origin HEAD:main
+cd - && git worktree remove /tmp/bg-log && git branch -D <temp-branch>
+```
 
 ## Backlog
 
