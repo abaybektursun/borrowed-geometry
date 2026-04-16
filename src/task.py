@@ -152,6 +152,79 @@ class AssociativeRecallTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=num_items)
 
 
+class CellularAutomatonTask:
+    """1D Cellular Automaton prediction.
+
+    Each of the 8 output bits runs an INDEPENDENT CA instance. Same I/O
+    format as CopyTask (input_dim=10, output_dim=8). ``length`` = width W
+    of the automaton. Width generalization IS length generalization.
+
+    Layout (identical to CopyTask):
+      t=0           : start delimiter  (input[8]=1)
+      t=1..W        : initial state    (input[:8] = 8 independent binary cells)
+      t=W+1         : end delimiter    (input[9]=1)
+      t=W+2..2W+1   : blanks           (target = evolved state after K steps)
+
+    Fixed boundary conditions: cells outside [0, W-1] are 0.
+
+    Supported rules:
+      - Rule 90:  cell_next[i] = cell[i-1] XOR cell[i+1]  (linear, Sierpinski)
+      - Rule 110: Turing-complete, nonlinear
+      - Any Wolfram rule 0-255 via lookup table
+
+    ``steps`` (K): how many times to apply the rule before producing output.
+    K=1 by default (single evolution step). K>1 tests multi-step composition.
+    """
+    input_dim = 10    # 8 payload + start + end
+    output_dim = 8
+
+    def __init__(self, rule: int = 90, steps: int = 1):
+        assert 0 <= rule <= 255
+        assert steps >= 1
+        self.rule = rule
+        self.steps = steps
+        # Precompute lookup table: index by (left*4 + center*2 + right) → next
+        self._rule_lut = torch.tensor(
+            [(rule >> i) & 1 for i in range(8)], dtype=torch.float32
+        )
+
+    def _evolve(self, state: Tensor) -> Tensor:
+        """Apply rule ``self.steps`` times. state: [B, W, 8]. Returns [B, W, 8]."""
+        for _ in range(self.steps):
+            B, W, C = state.shape
+            # Pad with zeros at boundaries
+            padded = torch.zeros(B, W + 2, C, dtype=state.dtype)
+            padded[:, 1:-1, :] = state
+            left = padded[:, :-2, :]     # [B, W, C]
+            center = padded[:, 1:-1, :]  # [B, W, C]
+            right = padded[:, 2:, :]     # [B, W, C]
+            # 3-bit index → lookup
+            idx = (left * 4 + center * 2 + right).long()  # values 0-7
+            state = self._rule_lut[idx]  # [B, W, C]
+        return state
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        gen = torch.Generator().manual_seed(seed)
+        # Initial state: random binary [B, W, 8]
+        payload = (
+            torch.rand(batch_size, length, self.output_dim, generator=gen) > 0.5
+        ).float()
+        evolved = self._evolve(payload)
+
+        T = 2 * length + 2
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, 8] = 1.0                               # start delim
+        x[:, 1 : 1 + length, : self.output_dim] = payload
+        x[:, 1 + length, 9] = 1.0                      # end delim
+        y[:, 2 + length : 2 + 2 * length] = evolved    # target = evolved state
+        mask[:, 2 + length : 2 + 2 * length] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
 if __name__ == "__main__":
     task = CopyTask()
 

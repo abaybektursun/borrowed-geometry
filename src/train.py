@@ -27,17 +27,23 @@ from .backbone import (
     RandomSlice,
 )
 from .model import Model
-from .task import AssociativeRecallTask, CopyTask, RepeatCopyTask
+from .task import AssociativeRecallTask, CellularAutomatonTask, CopyTask, RepeatCopyTask
 
 TASKS: dict[str, type] = {
     "copy": CopyTask,
     "repeat_copy": RepeatCopyTask,
     "assoc_recall": AssociativeRecallTask,
+    "ca_rule90": CellularAutomatonTask,
 }
 
 
 def build_task(cfg: dict):
-    name = cfg.get("task", {}).get("name", "copy")
+    task_cfg = cfg.get("task", {})
+    name = task_cfg.get("name", "copy")
+    if name.startswith("ca_rule"):
+        rule = task_cfg.get("rule", 90)
+        steps = task_cfg.get("steps", 1)
+        return CellularAutomatonTask(rule=rule, steps=steps)
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
