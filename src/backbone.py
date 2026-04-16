@@ -580,7 +580,10 @@ class MixedLayerBackbone(nn.Module):
         # Load pretrained weights for each layer
         self._load_weights(model_dir)
 
-        # Freeze the Gemma layers + rotary (but NOT alpha, NOT stats_matchers)
+        # Freeze the Gemma layers + rotary + stats_matchers.
+        # Stats matchers are frozen at their calibration values (γ=1, β=0)
+        # to prevent drift-induced NaN. For layer selection, only α needs
+        # to train — the stats matchers just provide calibrated inputs.
         for layer in self.layers:
             layer.to(dtype=dtype)
             for p in layer.parameters():
@@ -588,6 +591,9 @@ class MixedLayerBackbone(nn.Module):
         self.rotary.to(dtype=dtype)
         for p in self.rotary.parameters():
             p.requires_grad_(False)
+        for sm in self.stats_matchers:
+            for p in sm.parameters():
+                p.requires_grad_(False)
 
     def _load_weights(self, model_dir: str) -> None:
         """Shard-selective weight loading for non-contiguous layers."""
