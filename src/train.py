@@ -95,25 +95,34 @@ def build_model(cfg: dict) -> Model:
         stats = torch.load(cfg["stats_matcher"]["path"], weights_only=False)
         stats_matcher = InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
 
+    use_ntm = cfg.get("ntm", {}).get("use", True)
+
     adapter = None
-    if cfg["adapter"]["use"]:
+    if use_ntm and cfg["adapter"]["use"]:
         adapter = FiLMAdapter(
             dim=hidden_dim,
             bottleneck=cfg["adapter"]["bottleneck"],
             cond_dim=cfg["adapter"]["cond_dim"],
         )
 
+    ntm_cfg = cfg.get("ntm", {})
+    gru_cfg = cfg.get("gru_decoder", {})
+    decoder_cfg = cfg.get("decoder", {})
+
     return Model(
         backbone=backbone,
         hidden_dim=hidden_dim,
-        ntm_N=cfg["ntm"]["N"],
-        ntm_M=cfg["ntm"]["M"],
+        ntm_N=ntm_cfg.get("N", 128),
+        ntm_M=ntm_cfg.get("M", 20),
         task_input_dim=task.input_dim,
         task_output_dim=task.output_dim,
         stats_matcher=stats_matcher,
         adapter=adapter,
-        freeze_read_head=cfg["ntm"].get("freeze_read_head", False),
-        freeze_write_head=cfg["ntm"].get("freeze_write_head", False),
+        freeze_read_head=ntm_cfg.get("freeze_read_head", False),
+        freeze_write_head=ntm_cfg.get("freeze_write_head", False),
+        use_ntm=use_ntm,
+        gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
+        decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
     )
 
 
