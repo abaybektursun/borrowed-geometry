@@ -16,6 +16,13 @@ through frozen Gemma in a single call.
 Adapter and stats_matcher are optional — None for A0 baseline (pure LSTM+NTM).
 Backbone, adapter, stats_matcher are injected as instances — construction
 lives in train.py so Model stays ablation-agnostic.
+
+When ``use_ntm=False`` the NTM, adapter and stepwise loop are skipped
+entirely.  The forward path becomes fully parallel:
+    input_enc → [stats_matcher] → backbone → [GRU] → decoder
+Optional GRU (``gru_hidden_dim > 0``) adds minimal recurrence without
+memory addressing (A8 experiment).  Optional MLP decoder
+(``decoder_hidden_dim > 0``) adds downstream capacity (A7-MLP experiment).
 """
 from typing import Any
 
@@ -41,24 +48,56 @@ class Model(nn.Module):
         adapter: nn.Module | None = None,
         freeze_read_head: bool = False,
         freeze_write_head: bool = False,
+        use_ntm: bool = True,
+        gru_hidden_dim: int = 0,
+        decoder_hidden_dim: int = 0,
     ):
         super().__init__()
         self.backbone = backbone
         self.stats_matcher = stats_matcher
-        self.adapter = adapter
         self.hidden_dim = hidden_dim
-        self.ntm_M = ntm_M
+        self.use_ntm = use_ntm
 
-        # input encoder: x_t (10) → hidden_dim. No r_{t-1} concat (see module docstring).
         self.input_enc = nn.Linear(task_input_dim, hidden_dim)
-        self.ntm = NTMController(
-            hidden_dim,
-            N=ntm_N,
-            M=ntm_M,
-            freeze_read_head=freeze_read_head,
-            freeze_write_head=freeze_write_head,
-        )
-        self.decoder = nn.Linear(hidden_dim + ntm_M, task_output_dim)
+
+        # --- NTM path (default, all existing ablations) ---
+        if use_ntm:
+            self.adapter = adapter
+            self.ntm_M = ntm_M
+            self.ntm = NTMController(
+                hidden_dim,
+                N=ntm_N,
+                M=ntm_M,
+                freeze_read_head=freeze_read_head,
+                freeze_write_head=freeze_write_head,
+            )
+            decoder_in = hidden_dim + ntm_M
+        else:
+            # No NTM, no adapter (adapter needs r_{t-1} which doesn't exist)
+            self.adapter = None
+            self.ntm = None
+            self.ntm_M = 0
+            decoder_in = hidden_dim
+
+        # --- Optional GRU between backbone and decoder (A8) ---
+        self.gru = None
+        if gru_hidden_dim > 0 and not use_ntm:
+            self.gru = nn.GRU(
+                input_size=hidden_dim,
+                hidden_size=gru_hidden_dim,
+                batch_first=True,
+            )
+            decoder_in = gru_hidden_dim
+
+        # --- Decoder: linear (default) or 2-layer MLP (A7-MLP) ---
+        if decoder_hidden_dim > 0:
+            self.decoder = nn.Sequential(
+                nn.Linear(decoder_in, decoder_hidden_dim),
+                nn.GELU(),
+                nn.Linear(decoder_hidden_dim, task_output_dim),
+            )
+        else:
+            self.decoder = nn.Linear(decoder_in, task_output_dim)
 
     def forward(
         self,
@@ -81,30 +120,35 @@ class Model(nn.Module):
         # 3) bf16 → fp32 boundary (plan: frozen bf16 / trainable fp32)
         h_seq = h_seq.float()
 
-        # 4) Stepwise NTM + adapter + decoder (cheap; r_{t-1} recurrence lives here)
-        ntm_state = self.ntm.init_state(B, device)
-        logits_list = []
-        if collect_traces:
-            trace_lists: dict[str, list[Tensor]] = {
-                "w_read": [], "w_write": [],
-                "shift_read": [], "shift_write": [],
-                "gamma_read": [], "gamma_write": [],
-            }
-        for t in range(T):
-            h = h_seq[:, t]
-            if self.adapter is not None:
-                h = self.adapter(h, ntm_state.r_prev)
+        if self.use_ntm:
+            # 4a) Stepwise NTM + adapter + decoder (r_{t-1} recurrence)
+            ntm_state = self.ntm.init_state(B, device)
+            logits_list = []
             if collect_traces:
-                r, ntm_state, internals = self.ntm.step(
-                    h, ntm_state, return_internals=True
-                )
-                for key in trace_lists:
-                    trace_lists[key].append(internals[key])
-            else:
-                r, ntm_state = self.ntm.step(h, ntm_state)
-            logits_list.append(self.decoder(torch.cat([h, r], dim=-1)))
-
-        logits = torch.stack(logits_list, dim=1)      # [B, T, out_dim]
+                trace_lists: dict[str, list[Tensor]] = {
+                    "w_read": [], "w_write": [],
+                    "shift_read": [], "shift_write": [],
+                    "gamma_read": [], "gamma_write": [],
+                }
+            for t in range(T):
+                h = h_seq[:, t]
+                if self.adapter is not None:
+                    h = self.adapter(h, ntm_state.r_prev)
+                if collect_traces:
+                    r, ntm_state, internals = self.ntm.step(
+                        h, ntm_state, return_internals=True
+                    )
+                    for key in trace_lists:
+                        trace_lists[key].append(internals[key])
+                else:
+                    r, ntm_state = self.ntm.step(h, ntm_state)
+                logits_list.append(self.decoder(torch.cat([h, r], dim=-1)))
+            logits = torch.stack(logits_list, dim=1)  # [B, T, out_dim]
+        else:
+            # 4b) Parallel path — no NTM, no adapter, no stepwise loop
+            if self.gru is not None:
+                h_seq, _ = self.gru(h_seq)
+            logits = self.decoder(h_seq)              # [B, T, out_dim]
 
         loss_per = F.binary_cross_entropy_with_logits(
             logits, y, reduction="none"
@@ -121,7 +165,7 @@ class Model(nn.Module):
         metrics: dict[str, Any] = {
             "loss": loss.item(), "bit_err": bit_err.item(),
         }
-        if collect_traces:
+        if collect_traces and self.use_ntm:
             from .instrument import NTMTrace
             metrics["ntm_trace"] = NTMTrace(
                 w_read=torch.stack(trace_lists["w_read"], dim=1),
