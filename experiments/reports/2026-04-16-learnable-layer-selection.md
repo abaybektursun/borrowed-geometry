@@ -148,9 +148,63 @@ Root cause: individual frozen Gemma layers receiving raw stats-matched input (no
 
 ---
 
-## 7. Raw data
+## 7. Phase 2 — Cross-task analysis (assoc_recall)
 
-- `results/L1_select/42/metrics.json` — 10 eval snapshots with full α, per-length bit-error
-- `results/L1_select/42/last.pt` — step 4999 checkpoint
-- `configs/L1_select_short.yaml` — experiment config
+Same MixedLayerBackbone on associative recall task. 5000 steps, seed 42.
+
+### 7.1 Assoc_recall α trajectory (10 points)
+
+| Step | L5 | L17 | L29 | **L35** | L47 | L59 | H |
+|---|---|---|---|---|---|---|---|
+| 500 | .163 | .163 | .172 | **.173** | .166 | .163 | 1.791 |
+| 1000 | .156 | .157 | **.186** | .183 | .158 | .161 | 1.789 |
+| 2000 | .153 | .156 | .192 | **.187** | .146 | .166 | 1.786 |
+| 3000 | .148 | .153 | .193 | **.197** | .137 | .172 | 1.783 |
+| 4000 | .146 | .153 | .196 | **.199** | .132 | .174 | 1.780 |
+| **4999** | **.145** | **.152** | **.198** | **.203** | **.127** | **.176** | **1.778** |
+
+**Final: L35=0.203 > L29=0.198 > L59=0.176 > L17=0.152 > L5=0.145 > L47=0.127**
+
+L35 (post-valley, depth 58%) overtakes L29 at step ~2300. Gap widens to -0.005 by step 4999.
+
+### 7.2 Cross-task comparison at step 4999
+
+| Layer | Depth | Copy α | Assoc_recall α | Task-specificity |
+|---|---|---|---|---|
+| L5 | 8% | .152 | .145 | neutral, fading on both |
+| L17 | 28% | .157 | .152 | neutral on both |
+| **L29** | **48%** | **.196** | **.198** | **universal winner — top 2 on both** |
+| **L35** | **58%** | .151 | **.203** | **assoc_recall-specific** (Δ=+.052!) |
+| L47 | 78% | .142 | .127 | universal loser |
+| **L59** | **98%** | **.201** | .176 | **copy-specific** (Δ=-.025) |
+
+### 7.3 Cross-task findings
+
+**1. Layer selection is task-specific.** The optimizer picks different layers for different tasks. No single layer is the universal optimum.
+
+**2. L29 (valley) is the universal starter and near-universal winner.** Top 2 on both tasks. The only layer that's consistently useful regardless of task. The "compression valley" IS useful — just not uniquely so.
+
+**3. L35 is the most task-sensitive layer** (Δ=+0.052 between tasks). Good for assoc_recall (structured recall of key-value pairs), bad for copy (raw sequence reproduction). This suggests L35 (post-valley, depth 58%) encodes relationship/structure features useful for associative tasks.
+
+**4. L59 is copy-specific** (Δ=-0.025). The terminal layer provides features useful for sequence reproduction but not for structured recall. Terminal layers may encode output-format features (next-token prediction) that help copy but not association.
+
+**5. L47 is universally the worst.** Both tasks assign it the lowest weight. Depth 78% is a dead zone — past the useful mid-late features but before the terminal output features.
+
+**6. The crossover pattern is symmetric.** Both tasks start with L29 leading, then a task-specific layer overtakes:
+- Copy: L59 overtakes L29 at step ~2800
+- Assoc_recall: L35 overtakes L29 at step ~2300
+
+### 7.4 Implications for meta-learning
+
+The optimal cross-task α would weight L29 highest (universal utility), with task-specific capacity split between L35 (for recall tasks) and L59 (for reproduction tasks). This motivates the MAML formulation: train a shared α across task distributions, let the inner loop specialize per task.
+
+---
+
+## 8. Raw data
+
+- `results/L1_select/42/metrics.json` — copy task, 10 eval snapshots
+- `results/L1_select_assoc/42/metrics.json` — assoc_recall task, 10 eval snapshots
+- `results/L1_select/42/last.pt` — copy step 4999 checkpoint
+- `configs/L1_select_short.yaml` — copy experiment config
+- `configs/L1_select_assoc.yaml` — assoc_recall experiment config
 - `configs/L1_select.yaml` — original 50k config (NaN'd in all versions)
