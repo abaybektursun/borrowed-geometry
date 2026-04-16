@@ -225,11 +225,45 @@ class CellularAutomatonTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
 
 
+def _d2xy(n: int, d: int) -> tuple[int, int]:
+    """Convert Hilbert curve index d to (x, y) for n×n grid (n power of 2)."""
+    x = y = 0
+    s = 1
+    while s < n:
+        rx = 1 if (d & 2) else 0
+        ry = 1 if ((d & 1) ^ rx) else 0
+        if ry == 0:
+            if rx == 1:
+                x = s - 1 - x
+                y = s - 1 - y
+            x, y = y, x
+        x += s * rx
+        y += s * ry
+        d >>= 2
+        s <<= 1
+    return x, y
+
+
+def _hilbert_order(S: int) -> list[int]:
+    """Return flatten indices for Hilbert-curve traversal of SxS grid.
+    For non-power-of-2 S, use nearest power-of-2 curve and filter."""
+    p = 1
+    while p < S:
+        p *= 2
+    order = []
+    for d in range(p * p):
+        x, y = _d2xy(p, d)
+        if x < S and y < S:
+            order.append(x * S + y)
+    return order
+
+
 class GameOfLifeTask:
     """2D Game of Life next-state prediction.
 
-    Flattens SxS grid to S² tokens via raster scan. Uses copy-task format:
-    present full grid, then predict next-state grid in recall phase.
+    Flattens SxS grid to S² tokens. Encoding controls flatten order:
+    - ``"raster"``: row-major scan (default). Vertical neighbor at distance S.
+    - ``"hilbert"``: Hilbert space-filling curve. Preserves 2D locality.
 
     ``length`` = grid edge size S. Actual sequence T = 2·S² + 2.
     ``density`` = probability each cell starts alive (default 0.5).
@@ -241,11 +275,14 @@ class GameOfLifeTask:
     input_dim = 3
     output_dim = 1
 
-    def __init__(self, density: float = 0.5, steps: int = 1):
+    def __init__(self, density: float = 0.5, steps: int = 1, encoding: str = "raster"):
         assert 0.0 < density < 1.0
         assert steps >= 1
+        assert encoding in ("raster", "hilbert")
         self.density = density
         self.steps = steps
+        self.encoding = encoding
+        self._hilbert_cache: dict[int, list[int]] = {}
 
     def _step(self, grid: Tensor) -> Tensor:
         """One GoL step. grid: [B, S, S] binary float. Returns [B, S, S]."""
@@ -275,8 +312,15 @@ class GameOfLifeTask:
         ).float()
         next_grid = self._evolve(grid)
 
-        flat_in = grid.reshape(batch_size, S * S)
-        flat_out = next_grid.reshape(batch_size, S * S)
+        if self.encoding == "hilbert":
+            if S not in self._hilbert_cache:
+                self._hilbert_cache[S] = _hilbert_order(S)
+            order = self._hilbert_cache[S]
+            flat_in = grid.reshape(batch_size, S * S)[:, order]
+            flat_out = next_grid.reshape(batch_size, S * S)[:, order]
+        else:
+            flat_in = grid.reshape(batch_size, S * S)
+            flat_out = next_grid.reshape(batch_size, S * S)
 
         N = S * S  # number of cells
         T = 2 * N + 2

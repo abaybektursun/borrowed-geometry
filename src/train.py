@@ -49,7 +49,8 @@ def build_task(cfg: dict):
     if name == "game_of_life":
         density = task_cfg.get("density", 0.5)
         steps = task_cfg.get("steps", 1)
-        return GameOfLifeTask(density=density, steps=steps)
+        encoding = task_cfg.get("encoding", "raster")
+        return GameOfLifeTask(density=density, steps=steps, encoding=encoding)
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
