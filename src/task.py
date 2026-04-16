@@ -225,6 +225,74 @@ class CellularAutomatonTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
 
 
+class GameOfLifeTask:
+    """2D Game of Life next-state prediction.
+
+    Flattens SxS grid to S² tokens via raster scan. Uses copy-task format:
+    present full grid, then predict next-state grid in recall phase.
+
+    ``length`` = grid edge size S. Actual sequence T = 2·S² + 2.
+    ``density`` = probability each cell starts alive (default 0.5).
+    ``steps`` = GoL evolution steps before target (default 1).
+
+    input_dim = 3  (1 cell state, 1 start delim, 1 end delim)
+    output_dim = 1 (1 cell next-state)
+    """
+    input_dim = 3
+    output_dim = 1
+
+    def __init__(self, density: float = 0.5, steps: int = 1):
+        assert 0.0 < density < 1.0
+        assert steps >= 1
+        self.density = density
+        self.steps = steps
+
+    def _step(self, grid: Tensor) -> Tensor:
+        """One GoL step. grid: [B, S, S] binary float. Returns [B, S, S]."""
+        import torch.nn.functional as F
+        kernel = torch.tensor(
+            [[1, 1, 1], [1, 0, 1], [1, 1, 1]],
+            dtype=grid.dtype, device=grid.device,
+        ).reshape(1, 1, 3, 3)
+        neighbors = F.conv2d(
+            grid.unsqueeze(1), kernel, padding=1
+        ).squeeze(1)  # [B, S, S]
+        born = (neighbors == 3) & (grid == 0)
+        survive = ((neighbors == 2) | (neighbors == 3)) & (grid == 1)
+        return (born | survive).float()
+
+    def _evolve(self, grid: Tensor) -> Tensor:
+        """Apply GoL ``self.steps`` times."""
+        for _ in range(self.steps):
+            grid = self._step(grid)
+        return grid
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        S = length  # grid edge size
+        gen = torch.Generator().manual_seed(seed)
+        grid = (
+            torch.rand(batch_size, S, S, generator=gen) < self.density
+        ).float()
+        next_grid = self._evolve(grid)
+
+        flat_in = grid.reshape(batch_size, S * S)
+        flat_out = next_grid.reshape(batch_size, S * S)
+
+        N = S * S  # number of cells
+        T = 2 * N + 2
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        x[:, 0, 1] = 1.0                          # start delim
+        x[:, 1 : 1 + N, 0] = flat_in              # cell states
+        x[:, 1 + N, 2] = 1.0                      # end delim
+        y[:, 2 + N : 2 + 2 * N, 0] = flat_out     # target next-states
+        mask[:, 2 + N : 2 + 2 * N] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
 class BinaryAdditionTask:
     """Binary addition with carry propagation, LSB-first.
 

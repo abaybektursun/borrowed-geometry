@@ -28,7 +28,7 @@ from .backbone import (
     RandomSlice,
 )
 from .model import Model
-from .task import AssociativeRecallTask, BinaryAdditionTask, CellularAutomatonTask, CopyTask, RepeatCopyTask
+from .task import AssociativeRecallTask, BinaryAdditionTask, CellularAutomatonTask, CopyTask, GameOfLifeTask, RepeatCopyTask
 
 TASKS: dict[str, type] = {
     "copy": CopyTask,
@@ -46,6 +46,10 @@ def build_task(cfg: dict):
         rule = task_cfg.get("rule", 90)
         steps = task_cfg.get("steps", 1)
         return CellularAutomatonTask(rule=rule, steps=steps)
+    if name == "game_of_life":
+        density = task_cfg.get("density", 0.5)
+        steps = task_cfg.get("steps", 1)
+        return GameOfLifeTask(density=density, steps=steps)
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
