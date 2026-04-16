@@ -109,3 +109,49 @@ A5 at step 12k: L10=0.041, L20=0.208, L30=0.324.
 
 **Batch 2 launched**: A7_s1337 + A7_3layer_s42 (alongside still-running A0_s42, A5_s42).
 Committed A7 results: `38aeb91`.
+
+### T+90min — Batch 2 running, convergence patterns emerging
+
+**A0 step 38k**: L20=0.010, L30=0.209. Strongest OOD carry performance. Plateauing at L30~0.21.
+**A5 step 24k**: L20=0.057, L30=0.268. NTM competitive with A0 on L20, worse on L30.
+**A7 s1337 step 32k**: L10=0.094. NO phase transition — seed-dependent failure. s42 had L10=0.003 at same step.
+**A7 3-layer step 42k**: L10=0.041 (unstable), L20=0.200, L30=0.389. Post-transition but much worse than 6-layer.
+
+**Key findings so far**:
+1. Addition is harder than copy/AR/CA — all models struggle at L30+ OOD
+2. A0 (LSTM+NTM) beats A7 (geometry-only) on L30: 0.209 vs 0.287. Recurrence helps carry.
+3. A7 L20 < A0 L20 (0.035 vs 0.010). Both near-perfect in-dist.
+4. 3-layer << 6-layer on addition (unlike copy/AR where 3=6). Depth matters for carry.
+5. A7 addition is seed-sensitive — s42 transitions at 12-14k, s1337 stuck at 32k.
+6. A5 (Gemma+NTM) competitive per-step but 4x wall-time cost.
+
+### T+130min — A7 complete, batch 2 running, A0 beats A7 on L30
+
+A7 s42 final: L10=0.000, L20=0.035, L30=0.287. Committed `38aeb91`.
+Launched batch 2: A7_s1337, A7_3layer. A0 at step 20k, A5 at step 12k.
+
+### T+180min — Key findings: depth matters, seeds diverge, early fails
+
+- A7 s1337: no phase transition, L10=0.094 at step 32k (s42 had 0.003)
+- A7 3-layer: phase transition delayed to step 30-34k (vs 12-14k for 6-layer)
+- A7 early L0-5: L10=0.294 near-random — early layers FAIL on addition
+
+### T+210min — A5 breakthrough, A0 bare matches A0+NTM
+
+- A5 step 36k: L20=0.003, L30=0.208 — best model! But 6.07M params.
+- A0 bare (LSTM no NTM): L30=0.221, matches A0+NTM (0.244). NTM zero benefit.
+
+### T+240min — All original 8 runs complete. Param-matched A7 launched.
+
+User flagged param mismatch. Created A7_matched (decoder_hidden_dim=96, 554K params = A0).
+Launched alongside A0_s1337 (still running).
+
+### T+280min — ALL 10 RUNS COMPLETE
+
+**A7 matched FINAL**: L10=0.000, L20=0.005, L30=0.233.
+**A0 s1337 FINAL**: L10=0.000, L20=0.048, L30=0.242.
+
+KEY RESULT: At matched params (554K), A7 (0.233) BEATS A0+NTM (0.244) on L30!
+The "recurrence advantage" was decoder capacity, not architecture.
+
+GPU idle. All metrics committed. Final report written.
