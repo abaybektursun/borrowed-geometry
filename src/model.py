@@ -39,6 +39,8 @@ class Model(nn.Module):
         task_output_dim: int = 8,
         stats_matcher: nn.Module | None = None,
         adapter: nn.Module | None = None,
+        freeze_read_head: bool = False,
+        freeze_write_head: bool = False,
     ):
         super().__init__()
         self.backbone = backbone
@@ -49,7 +51,13 @@ class Model(nn.Module):
 
         # input encoder: x_t (10) → hidden_dim. No r_{t-1} concat (see module docstring).
         self.input_enc = nn.Linear(task_input_dim, hidden_dim)
-        self.ntm = NTMController(hidden_dim, N=ntm_N, M=ntm_M)
+        self.ntm = NTMController(
+            hidden_dim,
+            N=ntm_N,
+            M=ntm_M,
+            freeze_read_head=freeze_read_head,
+            freeze_write_head=freeze_write_head,
+        )
         self.decoder = nn.Linear(hidden_dim + ntm_M, task_output_dim)
 
     def forward(

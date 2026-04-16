@@ -133,10 +133,26 @@ class WriteHead(nn.Module):
 
 class NTMController(nn.Module):
     """Owns read/write heads + memory init. Stateless beyond the heads.
-    `h_t` is assumed to come from the backbone (LSTM or frozen Gemma slice).
+
+    ``h_t`` is assumed to come from the backbone (LSTM or frozen Gemma slice).
+
+    The ``freeze_read_head`` / ``freeze_write_head`` flags are ablation hooks:
+    when set, the corresponding head's ``nn.Linear`` projection stays at its
+    random initialisation throughout training (``requires_grad=False``). The
+    head still runs on every step — its random-init outputs shape addressing
+    — it just never updates from gradients. Use for isolating whether a head
+    learns task-relevant content addressing or whether its random-init
+    projection is already sufficient downstream.
     """
 
-    def __init__(self, hidden_dim: int, N: int = 128, M: int = 20):
+    def __init__(
+        self,
+        hidden_dim: int,
+        N: int = 128,
+        M: int = 20,
+        freeze_read_head: bool = False,
+        freeze_write_head: bool = False,
+    ):
         super().__init__()
         self.N = N
         self.M = M
@@ -164,6 +180,13 @@ class NTMController(nn.Module):
         # `memory/ntm_mem_bias_row_symmetry_bug.md` for the full analysis.
         self.mem_bias = nn.Parameter(torch.randn(N, M) * 0.05)
         self.r_init = nn.Parameter(torch.zeros(M))
+
+        if freeze_read_head:
+            for p in self.read_head.parameters():
+                p.requires_grad_(False)
+        if freeze_write_head:
+            for p in self.write_head.parameters():
+                p.requires_grad_(False)
 
     def init_state(self, batch_size: int, device, dtype=torch.float32) -> NTMState:
         # uniform initial addresses — addressing is content-driven from step 1

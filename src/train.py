@@ -67,6 +67,26 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "mini_transformer":
+        from .backbone import MiniTransformerBackbone
+        hidden_dim = bb_cfg["hidden_dim"]
+        backbone = MiniTransformerBackbone(
+            hidden_dim=hidden_dim,
+            num_layers=bb_cfg.get("num_layers", 2),
+            nhead=bb_cfg.get("nhead", 8),
+            dim_feedforward=bb_cfg.get("dim_feedforward", 2048),
+        )
+    elif bb_type == "frozen_random_transformer":
+        from .backbone import FrozenRandomTransformer
+        hidden_dim = bb_cfg["hidden_dim"]
+        backbone = FrozenRandomTransformer(
+            hidden_dim=hidden_dim,
+            num_layers=bb_cfg["num_layers"],
+            nhead=bb_cfg["nhead"],
+            dim_feedforward=bb_cfg["dim_feedforward"],
+            init_std=bb_cfg.get("init_std", 0.02),
+            init_seed=bb_cfg.get("init_seed", cfg["seed"]),
+        )
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -92,6 +112,8 @@ def build_model(cfg: dict) -> Model:
         task_output_dim=task.output_dim,
         stats_matcher=stats_matcher,
         adapter=adapter,
+        freeze_read_head=cfg["ntm"].get("freeze_read_head", False),
+        freeze_write_head=cfg["ntm"].get("freeze_write_head", False),
     )
 
 
