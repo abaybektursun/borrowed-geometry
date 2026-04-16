@@ -4,7 +4,7 @@
 **Date**: 2026-04-16
 **Branch**: `exp/CA_cross_domain`
 **Compute**: GH200 480GB at `ubuntu@192.222.50.71`
-**Status**: in progress — seed 42 pair ~50%/75% done, seed 1337 pair ~35%/50% done
+**Status**: R90 n=2 complete (4/4 runs). R110 A0 complete, A5 in progress (~36k/50k). A6 R90 in progress (~35k/50k).
 
 ---
 
