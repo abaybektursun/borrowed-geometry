@@ -19,12 +19,12 @@ def main() -> None:
         raise SystemExit(f"no such dir: {root}")
 
     runs = []  # (ablation, seed, metrics dict)
-    for metrics_path in sorted(root.glob("*/*/metrics.json")):
-        parts = metrics_path.parts
-        ablation = parts[-3]
-        seed = parts[-2]
+    for metrics_path in sorted(root.glob("**/metrics.json")):
         with open(metrics_path) as f:
             m = json.load(f)
+        cfg = m.get("config", {})
+        ablation = cfg.get("ablation", metrics_path.parts[-3])
+        seed = str(cfg.get("seed", metrics_path.parts[-2]))
         runs.append((ablation, seed, m))
     if not runs:
         raise SystemExit(f"no metrics.json under {root}")

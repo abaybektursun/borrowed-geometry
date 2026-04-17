@@ -1,0 +1,2 @@
+# Union merge for catalog — keeps all lines from both sides on conflict
+results/catalog.jsonl merge=union
