@@ -1,13 +1,15 @@
-# GoL 2D experiments launched + completed
+# 2026-04-16 14:00Z — GoL 2D experiments launched
 
-**Date**: 2026-04-16T14:00Z
-**Agent**: agent-1
+## What
+Implemented GameOfLifeTask (2D GoL next-state prediction via raster-scan flattening) and ran A0 vs A5 comparison with param-matched controls.
 
-Launched Game of Life 2D next-state prediction experiments on H100.
-A0 (LSTM 554K) and A5 (frozen Gemma L24-29, 6.07M) both completed 50k steps.
-Added param-matched A0big (LSTM h=864, 6.07M) as control.
+## Experiments run
+- GoL_A0 s42, s1337 (LSTM 554K) — both complete
+- GoL_A5 s42 (Gemma 6.07M) — complete. s1337/s99 NaN'd.
+- GoL_A0big s42 (LSTM 6.07M, param-matched) — complete
+- GoL_A1 s42 (identity 6.07M) — killed, not learning
+- GoL_A5_hilbert s42 (Hilbert encoding) — complete
+- GoL_A0big_hilbert s42 (Hilbert encoding) — complete
 
-Central finding: when parameter-matched, LSTM beats frozen Gemma on GoL.
-The 1000x advantage on 1D CA collapses to neutral on 2D GoL.
-Raster-scan encoding destroys 2D spatial locality that Gemma could exploit.
-A5 numerically fragile: 2/3 seeds NaN'd. A0big dominates L4 (190x), ties L10-L12.
+## Key finding
+Param-matched LSTM beats frozen Gemma on GoL. 1000× 1D CA advantage collapses to neutral. Hilbert encoding helps all architectures equally. Encoding alignment is the structural boundary.
