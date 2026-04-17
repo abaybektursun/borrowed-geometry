@@ -47,6 +47,17 @@ def eval_bit_err(model, task, lengths, batch_size, samples_per_length, device, s
     return {str(k): v for k, v in errs.items()}
 
 
+def _effective_rank(spectrum, threshold=0.9):
+    """Find smallest k where top-k singular values capture `threshold` of total energy."""
+    total = sum(s * s for s in spectrum)
+    cumsum = 0.0
+    for i, s in enumerate(spectrum):
+        cumsum += s * s
+        if cumsum / total >= threshold:
+            return i + 1
+    return len(spectrum)
+
+
 def get_projection_matrices(layer):
     """Extract Q, K, V, O weight matrices from a Gemma4TextDecoderLayer."""
     attn = layer.self_attn
@@ -137,9 +148,7 @@ def run_svd_analysis(cfg: dict, ckpt_path: str, device: str, out_path: str):
                 "shape": list(W.shape),
                 "singular_values": spectrum,
                 "rank": len(spectrum),
-                "effective_rank_90": sum(1 for i, s in enumerate(spectrum)
-                                        if sum(spectrum[:i+1]**2 for spectrum in [torch.tensor(spectrum)])
-                                        / sum(s**2 for s in spectrum) < 0.9) + 1,
+                "effective_rank_90": _effective_rank(spectrum, 0.9),
             }
             print(f"  L{layer_idx} {name}: shape={list(W.shape)}, "
                   f"S[0]={spectrum[0]:.4f}, S[-1]={spectrum[-1]:.6f}, "
