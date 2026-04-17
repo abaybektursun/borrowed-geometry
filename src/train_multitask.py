@@ -235,14 +235,31 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
     metrics: dict = {"config": cfg, "train": [], "eval": []}
     metrics_path = out_dir / "metrics.json"
 
-    rng = random.Random(seed)
+    # Resume from checkpoint if available
+    start_step = 0
+    last_pt = out_dir / "last.pt"
+    if not dry_run and last_pt.exists():
+        ckpt = torch.load(last_pt, weights_only=False, map_location=device)
+        for n, p in model.named_parameters():
+            if p.requires_grad and n in ckpt["trainable"]:
+                p.data.copy_(ckpt["trainable"][n].to(device))
+        if "task_emb.weight" in ckpt["trainable"]:
+            task_emb.weight.data.copy_(ckpt["trainable"]["task_emb.weight"].to(device))
+        start_step = ckpt["step"] + 1
+        # Load existing metrics
+        if metrics_path.exists():
+            with open(metrics_path) as f:
+                metrics = json.load(f)
+        print(f"[MT_A5/{seed}] resumed from step {ckpt['step']}")
+
+    rng = random.Random(seed + start_step)
     t_start = time.time()
 
     lr_schedule = train_cfg.get("lr_schedule", "flat")
     lr_decay_start = int(train_cfg.get("lr_decay_start_step", 0))
     lr_min = float(train_cfg.get("lr_min", 0.0))
 
-    for step in range(total_steps):
+    for step in range(start_step, total_steps):
         lr = lr_at(
             step, train_cfg["lr"], train_cfg["warmup_steps"],
             total_steps=total_steps, decay_start=lr_decay_start,
@@ -270,10 +287,23 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
 
         loss, m = model(batch, output_mask=out_mask)
         if not torch.isfinite(loss):
-            raise RuntimeError(f"non-finite loss at step {step}: {m['loss']}")
+            print(f"WARNING: non-finite loss at step {step} (task={spec['name']}, L={L}), skipping")
+            opt.zero_grad()
+            continue
 
         opt.zero_grad()
         loss.backward()
+
+        # Skip step if gradients are non-finite
+        grad_ok = all(
+            torch.isfinite(p.grad).all()
+            for p in all_params if p.requires_grad and p.grad is not None
+        )
+        if not grad_ok:
+            print(f"WARNING: non-finite grad at step {step} (task={spec['name']}, L={L}), skipping")
+            opt.zero_grad()
+            continue
+
         gnorm = torch.nn.utils.clip_grad_norm_(
             [p for p in all_params if p.requires_grad],
             train_cfg["grad_clip"],
