@@ -704,6 +704,83 @@ class MixedLayerBackbone(nn.Module):
             }
 
 
+# ---------------------------------------------------------------------------
+# DINOv2Slice — frozen contiguous DINOv2-base ViT layers, causal-masked
+# forward. Cross-modality control for the "borrowed geometry" hypothesis.
+
+class DINOv2Slice(nn.Module):
+    """Frozen contiguous slice of DINOv2-base ViT encoder layers.
+
+    Loads ``end - start + 1`` ``Dinov2Layer`` modules from
+    ``facebook/dinov2-base``, freezes, casts to bf16. Forward takes
+    ``[B, T, 768]`` and returns ``[B, T, 768]`` with causal masking
+    (matching GemmaSlice's interface despite DINOv2 being bidirectional).
+
+    DINOv2-base: 12 layers, hidden_size=768, 12 heads, intermediate=3072.
+    """
+
+    def __init__(
+        self,
+        start: int = 4,
+        end: int = 9,
+        model_name: str = "facebook/dinov2-base",
+        dtype: torch.dtype = torch.bfloat16,
+        causal: bool = True,
+    ):
+        super().__init__()
+        from transformers import Dinov2Config
+        from transformers.models.dinov2.modeling_dinov2 import Dinov2Layer
+
+        cfg = Dinov2Config.from_pretrained(model_name)
+        cfg._attn_implementation = "sdpa"
+        self.hidden_dim = cfg.hidden_size  # 768
+        self.start = start
+        self.end = end
+        self.layer_idxs = list(range(start, end + 1))
+        self.target_dtype = dtype
+        self.causal = causal
+
+        self.layers = nn.ModuleList(
+            Dinov2Layer(cfg) for _ in self.layer_idxs
+        )
+        self._load_weights(model_name)
+
+        # Set causal flag on each attention module (SDPA handles the mask)
+        if causal:
+            for layer in self.layers:
+                layer.attention.attention.is_causal = True
+
+        self.to(dtype=dtype)
+        for p in self.parameters():
+            p.requires_grad_(False)
+
+    def _load_weights(self, model_name: str) -> None:
+        from transformers import Dinov2Model
+        full_model = Dinov2Model.from_pretrained(model_name)
+        for pos, i in enumerate(self.layer_idxs):
+            src = full_model.encoder.layer[i].state_dict()
+            missing, unexpected = self.layers[pos].load_state_dict(src, strict=False)
+            assert not missing, f"DINOv2 L{i}: missing={missing}"
+        del full_model
+
+    def forward(self, x: Tensor) -> Tensor:
+        B, T, H = x.shape
+        assert H == self.hidden_dim, f"got {H}, expected {self.hidden_dim}"
+        h = x.to(self.target_dtype)
+        for layer in self.layers:
+            out = layer(h)
+            h = out[0] if isinstance(out, tuple) else out
+        return h
+
+
+class RandomDINOv2Slice(DINOv2Slice):
+    """Same architecture as DINOv2Slice but with random weights.
+    Controls for architecture vs pretraining."""
+
+    def _load_weights(self, model_name: str) -> None:
+        pass  # skip loading — keep random init
+
+
 if __name__ == "__main__":
     import sys
 
