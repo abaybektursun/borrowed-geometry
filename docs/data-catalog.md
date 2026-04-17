@@ -68,12 +68,78 @@ cat results/catalog.jsonl | jq -s 'group_by(.task) | .[] | {task: .[0].task, cou
 | `train_loss_final` | float | Final training loss |
 | `status` | str | `"complete"`, `"partial"`, `"empty"` |
 
-## Adding a New Run
+## Running a New Experiment
 
-1. Train: `python -m src.train --config configs/NEW.yaml`
-2. Commit `metrics.json` to your branch, merge to main
-3. Rebuild: `python -m scripts.build_catalog`
-4. Commit updated `catalog.jsonl`
+### 1. Create a config
+
+Copy an existing config from `configs/` and modify it. Naming convention:
+
+```
+configs/{TASK}_{ABLATION}_s{SEED}.yaml     # e.g. CA_A5_r90_s42.yaml
+configs/{ABLATION}_s{SEED}.yaml            # e.g. A0_s1337.yaml (copy task, implicit)
+configs/{ABLATION}_{TASK}.yaml             # e.g. A5_assoc_recall.yaml
+```
+
+Set `out_dir` to match the results directory structure:
+
+```yaml
+out_dir: results/{TASK}_{ABLATION}/{SEED}   # e.g. results/CA_A5_r90/42
+```
+
+For the default copy task, omit the task prefix:
+
+```yaml
+out_dir: results/{ABLATION}/{SEED}          # e.g. results/A5/42
+```
+
+### 2. Deploy and run on compute box
+
+```bash
+# Sync code to compute box
+rsync -avz --exclude='.git' --exclude='results' --exclude='__pycache__' \
+  /path/to/ntm-frozen-gemma/ ubuntu@HOST:~/ntm/repo/
+
+# Run on GPU
+ssh ubuntu@HOST "cd ~/ntm/repo && nohup python3 -m src.train \
+  --config configs/YOUR_CONFIG.yaml --device cuda > /tmp/YOUR_RUN.log 2>&1 &"
+```
+
+### 3. Collect results
+
+```bash
+# rsync metrics.json back to local
+rsync -avz ubuntu@HOST:~/ntm/repo/results/YOUR_RUN/SEED/metrics.json \
+  results/YOUR_RUN/SEED/
+
+# Optional: rsync instr.jsonl (stays gitignored, local-only backup)
+rsync -avz ubuntu@HOST:~/ntm/repo/results/YOUR_RUN/SEED/instr.jsonl \
+  results/YOUR_RUN/SEED/
+```
+
+### 4. Commit and update catalog
+
+```bash
+git add results/YOUR_RUN/SEED/metrics.json configs/YOUR_CONFIG.yaml
+git commit -m "data: YOUR_RUN complete — brief description of result"
+
+python -m scripts.build_catalog
+git add results/catalog.jsonl
+git commit -m "catalog: add YOUR_RUN"
+```
+
+### 5. Log your work
+
+Write a log entry in `logs/agent-{N}/` with timestamp and findings:
+
+```
+logs/agent-2/2026-04-16T1430Z--short-description.md
+```
+
+For significant experiments, write a report in `experiments/reports/`:
+
+```
+experiments/reports/2026-04-16-experiment-name.md
+```
 
 ## Merge Safety
 
