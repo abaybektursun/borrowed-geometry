@@ -34,6 +34,7 @@ from .task import (
     CellularAutomatonTask,
     CopyTask,
     DyckCompletionTask,
+    GameOfLifeTask,
     RepeatCopyTask,
 )
 
@@ -54,6 +55,11 @@ def build_task(cfg: dict):
         return CellularAutomatonTask(rule=rule, steps=steps)
     if name == "addition":
         return BinaryAdditionTask()
+    if name == "game_of_life":
+        density = task_cfg.get("density", 0.5)
+        steps = task_cfg.get("steps", 1)
+        encoding = task_cfg.get("encoding", "raster")
+        return GameOfLifeTask(density=density, steps=steps, encoding=encoding)
     if name == "dyck":
         k = task_cfg.get("k", 2)
         p_close = task_cfg.get("p_close", 0.3)
