@@ -30,6 +30,7 @@ from .backbone import (
 from .model import Model
 from .task import (
     AssociativeRecallTask,
+    BinaryAdditionTask,
     CellularAutomatonTask,
     CopyTask,
     DyckCompletionTask,
@@ -51,6 +52,8 @@ def build_task(cfg: dict):
         rule = task_cfg.get("rule", 90)
         steps = task_cfg.get("steps", 1)
         return CellularAutomatonTask(rule=rule, steps=steps)
+    if name == "addition":
+        return BinaryAdditionTask()
     if name == "dyck":
         k = task_cfg.get("k", 2)
         p_close = task_cfg.get("p_close", 0.3)
