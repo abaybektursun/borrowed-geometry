@@ -51,6 +51,7 @@ class Model(nn.Module):
         use_ntm: bool = True,
         gru_hidden_dim: int = 0,
         decoder_hidden_dim: int = 0,
+        post_adapter: nn.Module | None = None,
     ):
         super().__init__()
         self.backbone = backbone
@@ -78,6 +79,11 @@ class Model(nn.Module):
             self.ntm = None
             self.ntm_M = 0
             decoder_in = hidden_dim
+
+        # --- Optional post-backbone adapter (Scale Interface experiment) ---
+        self.post_adapter = post_adapter
+        if post_adapter is not None and not use_ntm:
+            decoder_in = post_adapter.output_dim
 
         # --- Optional GRU between backbone and decoder (A8) ---
         self.gru = None
@@ -146,6 +152,8 @@ class Model(nn.Module):
             logits = torch.stack(logits_list, dim=1)  # [B, T, out_dim]
         else:
             # 4b) Parallel path — no NTM, no adapter, no stepwise loop
+            if self.post_adapter is not None:
+                h_seq = self.post_adapter(h_seq)
             if self.gru is not None:
                 h_seq, _ = self.gru(h_seq)
             logits = self.decoder(h_seq)              # [B, T, out_dim]

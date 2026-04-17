@@ -43,6 +43,54 @@ class FiLMAdapter(nn.Module):
         return x + out
 
 
+def _causal_mask(T: int, device: torch.device) -> Tensor:
+    """Upper-triangular boolean mask for causal attention."""
+    return torch.triu(torch.ones(T, T, device=device, dtype=torch.bool), diagonal=1)
+
+
+class TransformerAdapter(nn.Module):
+    """Trainable transformer encoder on top of frozen backbone output.
+
+    Projects ``input_dim`` → ``adapter_dim``, runs a causal
+    ``TransformerEncoder``, outputs ``[B, T, adapter_dim]``.
+
+    Replaces FiLM + NTM with a fully parallel, higher-capacity interface
+    that can re-mix and re-weight the frozen feature stream via
+    self-attention.
+    """
+
+    def __init__(
+        self,
+        input_dim: int,
+        adapter_dim: int = 768,
+        num_layers: int = 8,
+        nhead: int = 12,
+        dim_feedforward: int = 3072,
+    ):
+        super().__init__()
+        assert adapter_dim % nhead == 0
+        self.input_dim = input_dim
+        self.output_dim = adapter_dim
+        self.proj_down = nn.Linear(input_dim, adapter_dim)
+        layer = nn.TransformerEncoderLayer(
+            d_model=adapter_dim,
+            nhead=nhead,
+            dim_feedforward=dim_feedforward,
+            dropout=0.0,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(
+            layer, num_layers=num_layers, enable_nested_tensor=False,
+        )
+
+    def forward(self, x: Tensor) -> Tensor:
+        h = self.proj_down(x)
+        T = h.shape[1]
+        return self.encoder(h, mask=_causal_mask(T, h.device))
+
+
 if __name__ == "__main__":
     torch.manual_seed(0)
     DIM, BOT, COND, B = 5376, 512, 20, 4
