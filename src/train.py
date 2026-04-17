@@ -20,6 +20,7 @@ from torch import Tensor
 
 from .adapter import FiLMAdapter
 from .backbone import (
+    ESNBackbone,
     GemmaSlice,
     IdentityBackbone,
     InputStatsMatcher,
@@ -35,6 +36,9 @@ from .task import (
     CopyTask,
     DyckCompletionTask,
     GameOfLifeTask,
+    LorenzTask,
+    MackeyGlassTask,
+    NARMA10Task,
     RepeatCopyTask,
 )
 
@@ -64,6 +68,13 @@ def build_task(cfg: dict):
         k = task_cfg.get("k", 2)
         p_close = task_cfg.get("p_close", 0.3)
         return DyckCompletionTask(k=k, p_close=p_close)
+    if name == "narma10":
+        return NARMA10Task()
+    if name == "mackey_glass":
+        tau = task_cfg.get("tau", 17)
+        return MackeyGlassTask(tau=tau)
+    if name == "lorenz":
+        return LorenzTask()
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
@@ -138,6 +149,15 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "esn":
+        backbone = ESNBackbone(
+            hidden_dim=bb_cfg.get("hidden_dim", 5376),
+            spectral_radius=bb_cfg.get("spectral_radius", 0.95),
+            input_scale=bb_cfg.get("input_scale", 0.1),
+            sparsity=bb_cfg.get("sparsity", 0.95),
+            seed=cfg["seed"],
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -174,6 +194,7 @@ def build_model(cfg: dict) -> Model:
         use_ntm=use_ntm,
         gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
         decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
+        loss_type=cfg.get("loss_type", "bce"),
     )
 
 
@@ -286,6 +307,8 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
     batch_size = 4 if dry_run else train_cfg["batch_size"]
     Lmin = train_cfg["train_length_min"]
     Lmax = 5 if dry_run else train_cfg["train_length_max"]
+    if dry_run:
+        Lmin = min(Lmin, Lmax)
 
     opt = torch.optim.AdamW(
         model.parameters(),

@@ -51,10 +51,12 @@ class Model(nn.Module):
         use_ntm: bool = True,
         gru_hidden_dim: int = 0,
         decoder_hidden_dim: int = 0,
+        loss_type: str = "bce",
     ):
         super().__init__()
         self.backbone = backbone
         self.stats_matcher = stats_matcher
+        self.loss_type = loss_type
         self.hidden_dim = hidden_dim
         self.use_ntm = use_ntm
 
@@ -150,17 +152,25 @@ class Model(nn.Module):
                 h_seq, _ = self.gru(h_seq)
             logits = self.decoder(h_seq)              # [B, T, out_dim]
 
-        loss_per = F.binary_cross_entropy_with_logits(
-            logits, y, reduction="none"
-        ).mean(-1)                                    # [B, T]
         n = mask.sum().clamp_min(1.0)
-        loss = (loss_per * mask).sum() / n
 
-        with torch.no_grad():
-            pred = (torch.sigmoid(logits) > 0.5).float()
-            bit_err = (
-                (pred != y).float() * mask.unsqueeze(-1)
-            ).sum() / (n * y.shape[-1])
+        if self.loss_type == "mse":
+            loss_per = F.mse_loss(logits, y, reduction="none").mean(-1)
+            loss = (loss_per * mask).sum() / n
+            with torch.no_grad():
+                mse = (loss_per * mask).sum() / n
+                target_std = y[mask.bool()].std().clamp_min(1e-8)
+                bit_err = (mse.sqrt() / target_std)  # NRMSE
+        else:
+            loss_per = F.binary_cross_entropy_with_logits(
+                logits, y, reduction="none"
+            ).mean(-1)
+            loss = (loss_per * mask).sum() / n
+            with torch.no_grad():
+                pred = (torch.sigmoid(logits) > 0.5).float()
+                bit_err = (
+                    (pred != y).float() * mask.unsqueeze(-1)
+                ).sum() / (n * y.shape[-1])
 
         metrics: dict[str, Any] = {
             "loss": loss.item(), "bit_err": bit_err.item(),

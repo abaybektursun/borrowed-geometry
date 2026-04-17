@@ -460,6 +460,146 @@ class BinaryAdditionTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=N)
 
 
+class NARMA10Task:
+    """NARMA-10: nonlinear autoregressive moving average with 10-step memory.
+
+    Standard reservoir computing benchmark. Input u(t) ~ Uniform(0, 0.5).
+    Output y(t+1) = 0.3*y(t) + 0.05*y(t)*sum(y(t-i), i=0..9)
+                    + 1.5*u(t-9)*u(t) + 0.1
+
+    Layout: input u(t) at each step, target y(t) at each step.
+    No delimiters — continuous prediction at every timestep.
+    ``length`` = number of output timesteps (after 10-step warmup).
+    """
+    input_dim = 1
+    output_dim = 1
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        order = 10
+        total = length + order
+        gen = torch.Generator().manual_seed(seed)
+        u = torch.rand(batch_size, total, generator=gen) * 0.5
+
+        y = torch.zeros(batch_size, total)
+        for t in range(order, total):
+            y_hist_sum = y[:, t - order:t].sum(dim=-1)
+            y[:, t] = (0.3 * y[:, t - 1]
+                       + 0.05 * y[:, t - 1] * y_hist_sum
+                       + 1.5 * u[:, t - order] * u[:, t]
+                       + 0.1)
+            y[:, t] = y[:, t].clamp(-10, 10)  # numerical stability
+
+        # Trim warmup
+        u_out = u[:, order:].unsqueeze(-1)       # [B, length, 1]
+        y_out = y[:, order:].unsqueeze(-1)       # [B, length, 1]
+        mask = torch.ones(batch_size, length)
+
+        return TaskBatch(inputs=u_out, targets=y_out, mask=mask, length=length)
+
+
+class MackeyGlassTask:
+    """Mackey-Glass τ=17: chaotic delay differential equation.
+
+    dx/dt = β*x(t-τ)/(1+x(t-τ)^n) - γ*x(t)
+    Standard params: β=0.2, τ=17, n=10, γ=0.1.
+
+    Task: input x(t), predict x(t+1). One-step-ahead prediction.
+    ``length`` = sequence length. Each seed gives different initial conditions.
+    """
+    input_dim = 1
+    output_dim = 1
+
+    def __init__(self, tau: int = 17, dt: float = 1.0):
+        self.tau = tau
+        self.dt = dt
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        """Batched Mackey-Glass generation — all trajectories integrated in parallel."""
+        tau = self.tau
+        warmup = 500
+        total = warmup + length + 1
+        gen = torch.Generator().manual_seed(seed)
+
+        x = torch.zeros(batch_size, total)
+        x[:, :tau + 1] = 0.9 + torch.rand(batch_size, tau + 1, generator=gen) * 0.2
+
+        beta, gamma, n = 0.2, 0.1, 10.0
+        for t in range(tau, total - 1):
+            x_tau = x[:, t - tau]
+            dx = beta * x_tau / (1 + x_tau ** n) - gamma * x[:, t]
+            x[:, t + 1] = x[:, t] + self.dt * dx
+
+        traj = x[:, warmup:]  # [B, length + 1]
+        x_in = traj[:, :-1].unsqueeze(-1)
+        x_out = traj[:, 1:].unsqueeze(-1)
+        mask = torch.ones(batch_size, length)
+        return TaskBatch(inputs=x_in, targets=x_out, mask=mask, length=length)
+
+
+class LorenzTask:
+    """Lorenz system z-coordinate prediction.
+
+    dx/dt = σ(y-x), dy/dt = x(ρ-z)-y, dz/dt = xy - βz
+    Standard params: σ=10, ρ=28, β=8/3.
+
+    Task: input z(t), predict z(t+1). One-step-ahead prediction.
+    ``length`` = sequence length. Integrated with RK4, dt=0.01, subsample=10.
+    """
+    input_dim = 1
+    output_dim = 1
+
+    def __init__(self, dt: float = 0.01, subsample: int = 10):
+        self.dt = dt
+        self.subsample = subsample
+
+    def _lorenz_rhs(self, state: Tensor) -> Tensor:
+        """Batched Lorenz RHS. state: [B, 3]."""
+        x, y, z = state[:, 0], state[:, 1], state[:, 2]
+        sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
+        return torch.stack([
+            sigma * (y - x),
+            x * (rho - z) - y,
+            x * y - beta * z,
+        ], dim=-1)  # [B, 3]
+
+    def _rk4_step(self, state: Tensor, dt: float) -> Tensor:
+        k1 = self._lorenz_rhs(state)
+        k2 = self._lorenz_rhs(state + dt / 2 * k1)
+        k3 = self._lorenz_rhs(state + dt / 2 * k2)
+        k4 = self._lorenz_rhs(state + dt * k3)
+        return state + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        """Batched Lorenz generation — all trajectories integrated in parallel."""
+        gen = torch.Generator().manual_seed(seed)
+        warmup_steps = 5000
+        total_output = length + 1
+        total_steps = warmup_steps + total_output * self.subsample
+
+        # Random initial conditions near the attractor [B, 3]
+        state = 1.0 + torch.rand(batch_size, 3, generator=gen) * 0.1
+
+        z_vals = []
+        for s in range(total_steps):
+            state = self._rk4_step(state, self.dt)
+            if s >= warmup_steps and (s - warmup_steps) % self.subsample == 0:
+                z_vals.append(state[:, 2].clone())
+            if len(z_vals) >= total_output:
+                break
+
+        traj = torch.stack(z_vals, dim=1)  # [B, length + 1]
+
+        # Normalize per-batch
+        z_mean = traj.mean(dim=1, keepdim=True)
+        z_std = traj.std(dim=1, keepdim=True).clamp_min(1e-8)
+        traj = (traj - z_mean) / z_std
+
+        z_in = traj[:, :-1].unsqueeze(-1)
+        z_out = traj[:, 1:].unsqueeze(-1)
+        mask = torch.ones(batch_size, length)
+        return TaskBatch(inputs=z_in, targets=z_out, mask=mask, length=length)
+
+
 if __name__ == "__main__":
     task = CopyTask()
 
