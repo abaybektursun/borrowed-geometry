@@ -28,14 +28,21 @@ from .backbone import (
     RandomSlice,
 )
 from .model import Model
-from .task import AssociativeRecallTask, BinaryAdditionTask, CellularAutomatonTask, CopyTask, GameOfLifeTask, RepeatCopyTask
+from .task import (
+    AssociativeRecallTask,
+    BinaryAdditionTask,
+    CellularAutomatonTask,
+    CopyTask,
+    DyckCompletionTask,
+    GameOfLifeTask,
+    RepeatCopyTask,
+)
 
 TASKS: dict[str, type] = {
     "copy": CopyTask,
     "repeat_copy": RepeatCopyTask,
     "assoc_recall": AssociativeRecallTask,
     "ca_rule90": CellularAutomatonTask,
-    "addition": BinaryAdditionTask,
 }
 
 
@@ -46,11 +53,17 @@ def build_task(cfg: dict):
         rule = task_cfg.get("rule", 90)
         steps = task_cfg.get("steps", 1)
         return CellularAutomatonTask(rule=rule, steps=steps)
+    if name == "addition":
+        return BinaryAdditionTask()
     if name == "game_of_life":
         density = task_cfg.get("density", 0.5)
         steps = task_cfg.get("steps", 1)
         encoding = task_cfg.get("encoding", "raster")
         return GameOfLifeTask(density=density, steps=steps, encoding=encoding)
+    if name == "dyck":
+        k = task_cfg.get("k", 2)
+        p_close = task_cfg.get("p_close", 0.3)
+        return DyckCompletionTask(k=k, p_close=p_close)
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
@@ -100,6 +113,24 @@ def build_model(cfg: dict) -> Model:
             init_std=bb_cfg.get("init_std", 0.02),
             init_seed=bb_cfg.get("init_seed", cfg["seed"]),
         )
+    elif bb_type == "dinov2":
+        from .backbone import DINOv2Slice
+        backbone = DINOv2Slice(
+            start=bb_cfg.get("start", 4),
+            end=bb_cfg.get("end", 9),
+            model_name=bb_cfg.get("model_name", "facebook/dinov2-base"),
+            causal=bb_cfg.get("causal", True),
+        )
+        hidden_dim = backbone.hidden_dim
+    elif bb_type == "random_dinov2":
+        from .backbone import RandomDINOv2Slice
+        backbone = RandomDINOv2Slice(
+            start=bb_cfg.get("start", 4),
+            end=bb_cfg.get("end", 9),
+            model_name=bb_cfg.get("model_name", "facebook/dinov2-base"),
+            causal=bb_cfg.get("causal", True),
+        )
+        hidden_dim = backbone.hidden_dim
     elif bb_type == "mixed_layer":
         backbone = MixedLayerBackbone(
             layer_indices=bb_cfg["layer_indices"],

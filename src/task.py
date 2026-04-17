@@ -225,6 +225,99 @@ class CellularAutomatonTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
 
 
+class DyckCompletionTask:
+    """Dyck-k bracket completion: hierarchical stack-tracking task.
+
+    Input: a valid Dyck-k prefix of length L (interleaved opens and closes).
+    Output: the closing sequence that completes the word (LIFO stack pop),
+    padded with zeros to length L.
+
+    Encoding (k=2, 4 bracket symbols):
+      Channel 0: open type 0  "("
+      Channel 1: open type 1  "["
+      Channel 2: close type 0 ")"
+      Channel 3: close type 1 "]"
+      Channels 4-7: zero
+
+    Layout (matches CopyTask):
+      t=0           : start delimiter (input[8]=1)
+      t=1..L        : Dyck prefix symbols
+      t=L+1         : end delimiter (input[9]=1)
+      t=L+2..2L+1   : output phase (d closings + (L-d) zeros)
+
+    Total sequence length T = 2*L + 2 (same as CopyTask).
+    Loss mask is 1 only at the output phase.
+
+    ``length`` in sample() = number of symbols in the prefix.
+    ``k`` = number of bracket types (default 2).
+    ``p_close`` = probability of generating a close (vs open) at each step
+    when the stack is non-empty. Controls average final depth.
+    """
+    input_dim = 10    # 8 payload + start + end
+    output_dim = 8
+
+    def __init__(self, k: int = 2, p_close: float = 0.3):
+        assert 1 <= k <= 4, f"k must be 1-4, got {k}"
+        assert 0.0 < p_close < 1.0
+        self.k = k
+        self.p_close = p_close
+
+    def _generate_prefix(
+        self, length: int, rng: torch.Generator,
+    ) -> tuple[list[tuple[int, int]], list[int]]:
+        """Generate one valid Dyck-k prefix and its closing sequence.
+
+        Returns:
+            symbols: list of (action, bracket_type) where action=0 (open) or 1 (close)
+            stack: remaining stack contents (bottom-to-top), to be popped LIFO
+        """
+        stack: list[int] = []
+        symbols: list[tuple[int, int]] = []
+
+        for _ in range(length):
+            # Decide: open or close?
+            if stack and torch.rand(1, generator=rng).item() < self.p_close:
+                # Close the top of stack
+                bracket_type = stack.pop()
+                symbols.append((1, bracket_type))
+            else:
+                # Open a random bracket type
+                bracket_type = int(torch.randint(self.k, (1,), generator=rng).item())
+                stack.append(bracket_type)
+                symbols.append((0, bracket_type))
+
+        return symbols, stack
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        gen = torch.Generator().manual_seed(seed)
+
+        T = 2 * length + 2
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+
+        for b in range(batch_size):
+            symbols, stack = self._generate_prefix(length, gen)
+
+            # Encode input prefix
+            x[b, 0, 8] = 1.0  # start delimiter
+            for t, (action, btype) in enumerate(symbols):
+                channel = btype if action == 0 else (self.k + btype)
+                x[b, 1 + t, channel] = 1.0
+            x[b, 1 + length, 9] = 1.0  # end delimiter
+
+            # Encode output: pop stack LIFO
+            d = len(stack)
+            for i in range(d):
+                btype = stack[d - 1 - i]  # pop from top
+                y[b, 2 + length + i, self.k + btype] = 1.0  # close bracket
+            # Remaining (L - d) output positions stay zeros
+
+        mask[:, 2 + length: 2 + 2 * length] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
 def _d2xy(n: int, d: int) -> tuple[int, int]:
     """Convert Hilbert curve index d to (x, y) for n×n grid (n power of 2)."""
     x = y = 0
@@ -338,30 +431,15 @@ class GameOfLifeTask:
 
 
 class BinaryAdditionTask:
-    """Binary addition with carry propagation, LSB-first.
-
-    Two N-bit binary numbers presented simultaneously (2-bit input per step).
-    Output is (N+1)-bit sum including carry-out, LSB-first.
-
-    Layout for N-bit operands:
-      t=0           : start delimiter  (input[2]=1)
-      t=1..N        : operand bits     (input[0]=A_i, input[1]=B_i)
-      t=N+1         : end delimiter    (input[3]=1)
-      t=N+2..2N+2   : blanks           (target = S_0..S_N sum bits)
-
-    Total sequence length T = 2N + 3.
-    """
-    input_dim = 4     # bit_a, bit_b, start_delim, end_delim
-    output_dim = 1    # sum bit
+    """Binary addition with carry propagation, LSB-first."""
+    input_dim = 4
+    output_dim = 1
 
     def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
         N = length
         gen = torch.Generator().manual_seed(seed)
-
         A = (torch.rand(batch_size, N, generator=gen) > 0.5).long()
         B = (torch.rand(batch_size, N, generator=gen) > 0.5).long()
-
-        # Compute sum with carry, LSB-first
         S = torch.zeros(batch_size, N + 1, dtype=torch.float32)
         carry = torch.zeros(batch_size, dtype=torch.long)
         for i in range(N):
@@ -369,19 +447,16 @@ class BinaryAdditionTask:
             S[:, i] = (total % 2).float()
             carry = total // 2
         S[:, N] = carry.float()
-
         T = 2 * N + 3
         x = torch.zeros(batch_size, T, self.input_dim)
         y = torch.zeros(batch_size, T, self.output_dim)
         mask = torch.zeros(batch_size, T)
-
-        x[:, 0, 2] = 1.0                              # start delim
-        x[:, 1:1+N, 0] = A.float()                    # A bits
-        x[:, 1:1+N, 1] = B.float()                    # B bits
-        x[:, 1+N, 3] = 1.0                            # end delim
-        y[:, N+2:2*N+3, 0] = S                        # sum bits (N+1 outputs)
+        x[:, 0, 2] = 1.0
+        x[:, 1:1+N, 0] = A.float()
+        x[:, 1:1+N, 1] = B.float()
+        x[:, 1+N, 3] = 1.0
+        y[:, N+2:2*N+3, 0] = S
         mask[:, N+2:2*N+3] = 1.0
-
         return TaskBatch(inputs=x, targets=y, mask=mask, length=N)
 
 
@@ -441,3 +516,57 @@ if __name__ == "__main__":
     for t in range(2 + 3, 2 + 6):
         print(f"    t={t}  {s.targets[0, t].tolist()}")
     print("  mask:", s.mask[0].tolist())
+
+    # --- DyckCompletionTask tests ---
+    print("\n=== DyckCompletionTask (k=2) ===")
+    dyck = DyckCompletionTask(k=2, p_close=0.3)
+
+    # determinism
+    a = dyck.sample(batch_size=4, length=8, seed=42)
+    b = dyck.sample(batch_size=4, length=8, seed=42)
+    c = dyck.sample(batch_size=4, length=8, seed=43)
+    assert torch.equal(a.inputs, b.inputs), "dyck: same seed → different inputs"
+    assert not torch.equal(a.inputs, c.inputs), "dyck: different seed → same inputs"
+    print("dyck determinism: OK")
+
+    # shapes
+    L = 8
+    batch = dyck.sample(batch_size=4, length=L, seed=0)
+    T = 2 * L + 2
+    assert batch.inputs.shape == (4, T, 10), batch.inputs.shape
+    assert batch.targets.shape == (4, T, 8), batch.targets.shape
+    assert batch.mask.shape == (4, T), batch.mask.shape
+    print(f"dyck shapes: OK  (B=4, T={T}, in=10, out=8)")
+
+    # mask
+    assert batch.mask[:, 2 + L: 2 + 2 * L].sum() == 4 * L
+    print(f"dyck mask: OK (sum={int(batch.mask.sum())} == B*L)")
+
+    # input validity: each prefix timestep has exactly one channel hot (0-3)
+    prefix = batch.inputs[:, 1:1+L, :4]  # [B, L, 4]
+    assert (prefix.sum(dim=-1) == 1.0).all(), "each prefix position should have exactly one bracket"
+    assert (batch.inputs[:, 1:1+L, 4:8] == 0).all(), "channels 4-7 should be zero"
+    print("dyck input encoding: OK (one-hot channels 0-3)")
+
+    # output validity: each output timestep has at most one channel hot (2-3) for closes
+    output = batch.targets[:, 2+L:2+2*L, :]  # [B, L, 8]
+    assert (output[:, :, :2] == 0).all(), "output channels 0-1 (opens) should be zero"
+    assert (output[:, :, 4:] == 0).all(), "output channels 4-7 should be zero"
+    per_step_sum = output[:, :, 2:4].sum(dim=-1)  # 0 or 1
+    assert ((per_step_sum == 0) | (per_step_sum == 1)).all(), "each output step: 0 or 1 close bracket"
+    print("dyck output encoding: OK (at most one close bracket per step)")
+
+    # print one sample for visual verification
+    bracket_names = {0: "(", 1: "[", 2: ")", 3: "]"}
+    print("\ndyck sample (B=0, L=8, seed=0):")
+    for t in range(1, 1 + L):
+        ch = batch.inputs[0, t, :4].argmax().item()
+        print(f"  t={t}  {bracket_names[ch]}")
+    print("  output:")
+    for t in range(2 + L, 2 + 2 * L):
+        row = batch.targets[0, t, 2:4]
+        if row.sum() == 0:
+            print(f"  t={t}  (padding)")
+        else:
+            ch = row.argmax().item() + 2
+            print(f"  t={t}  {bracket_names[ch]}")
