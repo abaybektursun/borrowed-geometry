@@ -13,6 +13,7 @@ results/**/best_*.pt
 results/**/last.pt
 results/**/metrics.json.live
 results/**/spikes/
+results/**/instr.jsonl
 
 # Claude Code session state
 .claude/
