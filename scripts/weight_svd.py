@@ -59,14 +59,17 @@ def _effective_rank(spectrum, threshold=0.9):
 
 
 def get_projection_matrices(layer):
-    """Extract Q, K, V, O weight matrices from a Gemma4TextDecoderLayer."""
+    """Extract Q, K, V, O weight matrices from a Gemma4TextDecoderLayer.
+    Gemma4 full_attention layers have v_proj=None (k_eq_v), so skip V."""
     attn = layer.self_attn
-    return {
-        "q_proj": attn.q_proj.weight.data.float(),  # [out, in]
+    matrices = {
+        "q_proj": attn.q_proj.weight.data.float(),
         "k_proj": attn.k_proj.weight.data.float(),
-        "v_proj": attn.v_proj.weight.data.float(),
         "o_proj": attn.o_proj.weight.data.float(),
     }
+    if attn.v_proj is not None:
+        matrices["v_proj"] = attn.v_proj.weight.data.float()
+    return matrices
 
 
 def svd_spectrum(W):
