@@ -146,7 +146,7 @@ Across all 141 critical (task, head) entries:
 
 | Language function | Count as #1 | % | Description |
 |------------------|-------------|---|-------------|
-| TxtCopy | 57 | 40% | Token-matching attention |
+| TxtCopy | 58 | 41% | Token-matching attention |
 | Induction | 36 | 26% | Pattern completion |
 | PrevToken | 33 | 23% | Local sequential attention |
 | ContentSim | 7 | 5% | Semantic similarity |
@@ -172,7 +172,7 @@ The original L26.28 finding was a single data point. This extension shows:
   — the substrate's token-matching capability is the primary resource
   being "borrowed"
 - **Three attention primitives** (matching, completion, sequential)
-  account for 89% of critical head classifications
+  account for 90% of critical head classifications
 - **The remaining ~50% of critical heads** operate as general-purpose
   attention without a dominant single pattern — they contribute through
   their learned weight geometry rather than a recognizable attention type
@@ -226,7 +226,7 @@ appropriate head for each task.
 > frozen attention heads whose language function (token matching) maps
 > directly to the algorithmic primitive (position-aware content matching).
 > Three attention primitives — content matching, pattern completion, and
-> local position tracking — account for 89% of critical head classifications
+> local position tracking — account for 90% of critical head classifications
 > across 141 (task, head) pairs.
 
 This is the categorical upgrade: from one named head to a systematic

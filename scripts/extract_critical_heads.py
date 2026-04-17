@@ -54,7 +54,7 @@ def main():
     # Key lengths for each task
     key_lengths = {
         "copy": "30",
-        "assoc_recall": "12",  # AR uses shorter sequences
+        "assoc_recall": "30",  # use L30 for consistency across tasks
         "addition": "30",
         "ca_r90": "20",  # CA key result at L20
     }

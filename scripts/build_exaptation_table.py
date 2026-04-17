@@ -25,7 +25,7 @@ FEATURE_NAMES = {
 # Task-specific key lengths for impact ranking
 KEY_LENGTHS = {
     "copy": "30",
-    "assoc_recall": "12",
+    "assoc_recall": "30",
     "addition": "30",
     "ca_r90": "20",
 }
