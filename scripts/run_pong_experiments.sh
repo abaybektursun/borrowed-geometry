@@ -4,7 +4,7 @@
 set -euo pipefail
 
 source ~/gemma4/bin/activate
-cd ~/ntm/repo
+cd ~/ntm/pong_repo
 
 echo "=== Step 1: Collect Pong data ==="
 if [ ! -f data/pong_data.pt ]; then

@@ -27,7 +27,9 @@ def heuristic_action(ram: np.ndarray) -> int:
 
 
 def collect(n_episodes: int, epsilon: float, seed: int) -> dict:
-    env = gym.make("ALE/Pong-ram-v5")
+    import ale_py
+    gym.register_envs(ale_py)
+    env = gym.make("ALE/Pong-v5", obs_type="ram")
     rng = np.random.RandomState(seed)
 
     all_obs, all_actions, all_rewards = [], [], []

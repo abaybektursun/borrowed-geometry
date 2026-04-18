@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evaluate BC model via actual Pong environment rollouts.
 
-Loads a trained model, runs 100 episodes in ALE/Pong-ram-v5,
+Loads a trained model, runs 100 episodes in ALE/Pong-v5,
 reports average game score.
 
 Usage:
@@ -25,7 +25,9 @@ from src.train import build_model
 
 @torch.no_grad()
 def rollout(model, n_episodes: int, target_return: float, device: str):
-    env = gym.make("ALE/Pong-ram-v5")
+    import ale_py
+    gym.register_envs(ale_py)
+    env = gym.make("ALE/Pong-v5", obs_type="ram")
     K = 30  # context window
     rtg_scale = 21.0
     scores = []
