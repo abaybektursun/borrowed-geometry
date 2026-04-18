@@ -61,6 +61,7 @@ class Model(nn.Module):
         self.loss_type = loss_type
         self.hidden_dim = hidden_dim
         self.use_ntm = use_ntm
+        self.loss_type = loss_type
 
         # backbone_out_dim: when backbone output differs from input dim
         # (e.g. multi-layer tap). Defaults to hidden_dim.
@@ -118,9 +119,10 @@ class Model(nn.Module):
         *,
         collect_traces: bool = False,
         output_mask: Tensor | None = None,
+        return_logits: bool = False,
     ) -> tuple[Tensor, dict[str, Any]]:
         x = batch.inputs            # [B, T, in_dim]
-        y = batch.targets           # [B, T, out_dim]
+        y = batch.targets           # [B, T, out_dim] or [B, T] for CE
         mask = batch.mask           # [B, T]
         B, T, _ = x.shape
         device = x.device
@@ -210,6 +212,8 @@ class Model(nn.Module):
         metrics: dict[str, Any] = {
             "loss": loss.item(), "bit_err": bit_err.item(),
         }
+        if return_logits:
+            metrics["logits"] = logits.detach()
         if collect_traces and self.use_ntm:
             from .instrument import NTMTrace
             metrics["ntm_trace"] = NTMTrace(

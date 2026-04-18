@@ -419,7 +419,9 @@ class GemmaSlice(nn.Module):
                 f"L{i}: missing={missing} unexpected={unexpected}"
             )
 
-    def forward(self, x: Tensor) -> Tensor:
+    def forward(
+        self, x: Tensor, return_intermediates: bool = False,
+    ) -> Tensor | list[Tensor]:
         # x: [B, T, hidden_dim] in fp32. Internally upcast to bf16.
         B, T, H = x.shape
         assert H == self.hidden_dim, f"got {H}, expected {self.hidden_dim}"
@@ -444,6 +446,7 @@ class GemmaSlice(nn.Module):
         # ``shared_kv_states``. If we pass None the attention forward raises
         # TypeError. An empty dict is harmless (entries are never read back
         # inside a pure-slice forward).
+        intermediates = [] if return_intermediates else None
         shared_kv_states: dict = {}
         for layer, lt in zip(self.layers, self.layer_types):
             h = layer(
@@ -454,6 +457,10 @@ class GemmaSlice(nn.Module):
                 past_key_values=None,  # batched path, no cache
                 shared_kv_states=shared_kv_states,
             )
+            if return_intermediates:
+                intermediates.append(h)
+        if return_intermediates:
+            return intermediates
         return h
 
     def forward_multitap(self, x: Tensor, tap_positions: list[int]) -> Tensor:
@@ -883,6 +890,55 @@ class RandomDINOv2Slice(DINOv2Slice):
 
     def _load_weights(self, model_name: str) -> None:
         pass  # skip loading — keep random init
+
+
+# ---------------------------------------------------------------------------
+# GemmaMultiTap — frozen GemmaSlice with learnable per-layer output mixing.
+# Tests multi-layer extraction (architectural exploitation idea #2).
+
+class GemmaMultiTap(nn.Module):
+    """GemmaSlice L24-29 with learnable per-layer output mixing.
+
+    Runs the same serial slice but learns softmax weights over intermediate
+    outputs at each layer.  Tests whether different depths carry different
+    task-relevant features — addressing the "single-tap extraction confound".
+
+    Only the 6 alpha logits are trainable; the frozen Gemma layers are
+    shared with the underlying GemmaSlice.
+    """
+
+    def __init__(
+        self,
+        start: int = 24,
+        end: int = 29,
+        model_dir: str = "/home/ubuntu/models/gemma-4-31B",
+        dtype: torch.dtype = torch.bfloat16,
+    ):
+        super().__init__()
+        self.slice = GemmaSlice(start, end, model_dir, dtype)
+        self.hidden_dim = self.slice.hidden_dim
+        n_layers = len(self.slice.layer_idxs)
+        # Init uniform (all zeros → softmax = 1/N)
+        self.alpha = nn.Parameter(torch.zeros(n_layers))
+
+    def forward(self, x: Tensor) -> Tensor:
+        intermediates = self.slice(x, return_intermediates=True)
+        weights = torch.softmax(self.alpha, dim=0)
+        stacked = torch.stack(intermediates, dim=0)   # [N, B, T, H]
+        w = weights.view(-1, 1, 1, 1)                 # [N, 1, 1, 1]
+        return (w * stacked).sum(dim=0)                # [B, T, H]
+
+    def get_alpha_info(self) -> dict:
+        with torch.no_grad():
+            w = torch.softmax(self.alpha, dim=0)
+            entropy = -(w * torch.log(w + 1e-10)).sum().item()
+            return {
+                "alpha_weights": {
+                    f"L{idx}": w[i].item()
+                    for i, idx in enumerate(self.slice.layer_idxs)
+                },
+                "alpha_entropy": entropy,
+            }
 
 
 if __name__ == "__main__":
