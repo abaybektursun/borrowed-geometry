@@ -35,6 +35,7 @@ from .task import (
     CopyTask,
     DyckCompletionTask,
     GameOfLifeTask,
+    MiniGridBCTask,
     RepeatCopyTask,
 )
 
@@ -64,6 +65,10 @@ def build_task(cfg: dict):
         k = task_cfg.get("k", 2)
         p_close = task_cfg.get("p_close", 0.3)
         return DyckCompletionTask(k=k, p_close=p_close)
+    if name == "minigrid":
+        data_path = task_cfg.get("data_path", "data/minigrid_demos.pt")
+        split = task_cfg.get("split", "train")
+        return MiniGridBCTask(data_path=data_path, split=split)
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
