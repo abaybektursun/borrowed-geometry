@@ -460,125 +460,144 @@ class BinaryAdditionTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=N)
 
 
-class SokobanBCTask:
-    """Sokoban behavior cloning from optimal trajectories.
+class NARMA10Task:
+    """NARMA-10: nonlinear autoregressive moving average with 10-step memory.
 
-    Loads pre-solved Boxoban levels. Each training example is a trajectory:
-    sequence of (state, action) pairs from an optimal BFS solution.
+    Standard reservoir computing benchmark. Input u(t) ~ Uniform(0, 0.5).
+    Output y(t+1) = 0.3*y(t) + 0.05*y(t)*sum(y(t-i), i=0..9)
+                    + 1.5*u(t-9)*u(t) + 0.1
 
-    Input at step t: flattened 10x10 grid (100 cells, 5 types → 5 one-hot
-    channels = 500-dim) + 4-dim previous action one-hot = 504-dim.
-    Output at step t: 4-dim action logits (up/right/down/left).
-
-    ``length`` = trajectory length (number of actions). Trajectories shorter
-    than length are padded; longer are truncated. Mask is 1 only at valid
-    action steps.
-
-    Cell encoding: wall=0, floor=1, player=2, box=3, target=4.
-    Action encoding: 0=up, 1=right, 2=down, 3=left.
+    Layout: input u(t) at each step, target y(t) at each step.
+    No delimiters — continuous prediction at every timestep.
+    ``length`` = number of output timesteps (after 10-step warmup).
     """
-    input_dim = 504  # 100 cells × 5 one-hot + 4 prev action one-hot
-    output_dim = 4   # 4 action classes
-
-    CELL_CHARS = {'#': 0, ' ': 1, '@': 2, '$': 3, '.': 4, '+': 2, '*': 3}
-    ACTIONS = [(-1, 0), (0, 1), (1, 0), (0, -1)]  # up, right, down, left
-
-    def __init__(self, solutions_path: str = "data/boxoban/solutions_train.pt"):
-        self.solutions = torch.load(solutions_path, weights_only=False)
-
-    def _encode_grid(self, grid_str: str) -> Tensor:
-        """Encode 10x10 grid as [100, 5] one-hot, then flatten to [500]."""
-        lines = grid_str.split('\n')
-        cells = []
-        for line in lines:
-            for ch in line[:10]:
-                cells.append(self.CELL_CHARS.get(ch, 1))
-        while len(cells) < 100:
-            cells.append(0)  # pad with walls
-        t = torch.zeros(100, 5)
-        for i, c in enumerate(cells):
-            t[i, c] = 1.0
-        return t.reshape(-1)  # [500]
-
-    def _apply_action(self, grid_str: str, action: int) -> str:
-        """Apply action to grid, return new grid string."""
-        lines = [list(row.ljust(10)[:10]) for row in grid_str.split('\n')]
-        # Find player
-        pr, pc = None, None
-        targets = set()
-        for r in range(10):
-            for c in range(10):
-                if lines[r][c] in ('@', '+'):
-                    pr, pc = r, c
-                if lines[r][c] in ('.', '+', '*'):
-                    targets.add((r, c))
-
-        if pr is None:
-            return grid_str
-
-        dr, dc = self.ACTIONS[action]
-        nr, nc = pr + dr, pc + dc
-
-        # Check bounds
-        if nr < 0 or nr >= 10 or nc < 0 or nc >= 10:
-            return grid_str
-        if lines[nr][nc] == '#':
-            return grid_str
-
-        if lines[nr][nc] in ('$', '*'):
-            # Push box
-            br, bc = nr + dr, nc + dc
-            if br < 0 or br >= 10 or bc < 0 or bc >= 10:
-                return grid_str
-            if lines[br][bc] in ('#', '$', '*'):
-                return grid_str
-            # Move box
-            lines[br][bc] = '*' if (br, bc) in targets else '$'
-            lines[nr][nc] = '+' if (nr, nc) in targets else '@'
-        else:
-            # Simple move
-            lines[nr][nc] = '+' if (nr, nc) in targets else '@'
-
-        # Clear old player position
-        lines[pr][pc] = '.' if (pr, pc) in targets else ' '
-
-        return '\n'.join(''.join(row) for row in lines)
+    input_dim = 1
+    output_dim = 1
 
     def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        order = 10
+        total = length + order
         gen = torch.Generator().manual_seed(seed)
-        n_sols = len(self.solutions)
+        u = torch.rand(batch_size, total, generator=gen) * 0.5
 
-        x = torch.zeros(batch_size, length, self.input_dim)
-        y = torch.zeros(batch_size, length, self.output_dim)
-        mask = torch.zeros(batch_size, length)
+        y = torch.zeros(batch_size, total)
+        for t in range(order, total):
+            y_hist_sum = y[:, t - order:t].sum(dim=-1)
+            y[:, t] = (0.3 * y[:, t - 1]
+                       + 0.05 * y[:, t - 1] * y_hist_sum
+                       + 1.5 * u[:, t - order] * u[:, t]
+                       + 0.1)
+            y[:, t] = y[:, t].clamp(-10, 10)  # numerical stability
 
-        for b in range(batch_size):
-            idx = int(torch.randint(n_sols, (1,), generator=gen).item())
-            sol = self.solutions[idx]
-            grid = sol['grid']
-            actions = sol['solution']
+        # Trim warmup
+        u_out = u[:, order:].unsqueeze(-1)       # [B, length, 1]
+        y_out = y[:, order:].unsqueeze(-1)       # [B, length, 1]
+        mask = torch.ones(batch_size, length)
 
-            traj_len = min(len(actions), length)
-            current_grid = grid
-            prev_action = torch.zeros(4)
+        return TaskBatch(inputs=u_out, targets=y_out, mask=mask, length=length)
 
-            for t in range(traj_len):
-                # Encode current state + previous action
-                grid_enc = self._encode_grid(current_grid)
-                x[b, t, :500] = grid_enc
-                x[b, t, 500:] = prev_action
 
-                # Target: current action (one-hot)
-                act = actions[t]
-                y[b, t, act] = 1.0
-                mask[b, t] = 1.0
+class MackeyGlassTask:
+    """Mackey-Glass τ=17: chaotic delay differential equation.
 
-                # Apply action to get next state
-                current_grid = self._apply_action(current_grid, act)
-                prev_action = torch.zeros(4)
-                prev_action[act] = 1.0
+    dx/dt = β*x(t-τ)/(1+x(t-τ)^n) - γ*x(t)
+    Standard params: β=0.2, τ=17, n=10, γ=0.1.
 
-        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+    Task: input x(t), predict x(t+1). One-step-ahead prediction.
+    ``length`` = sequence length. Each seed gives different initial conditions.
+    """
+    input_dim = 1
+    output_dim = 1
+
+    def __init__(self, tau: int = 17, dt: float = 1.0):
+        self.tau = tau
+        self.dt = dt
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        """Batched Mackey-Glass generation — all trajectories integrated in parallel."""
+        tau = self.tau
+        warmup = 500
+        total = warmup + length + 1
+        gen = torch.Generator().manual_seed(seed)
+
+        x = torch.zeros(batch_size, total)
+        x[:, :tau + 1] = 0.9 + torch.rand(batch_size, tau + 1, generator=gen) * 0.2
+
+        beta, gamma, n = 0.2, 0.1, 10.0
+        for t in range(tau, total - 1):
+            x_tau = x[:, t - tau]
+            dx = beta * x_tau / (1 + x_tau ** n) - gamma * x[:, t]
+            x[:, t + 1] = x[:, t] + self.dt * dx
+
+        traj = x[:, warmup:]  # [B, length + 1]
+        x_in = traj[:, :-1].unsqueeze(-1)
+        x_out = traj[:, 1:].unsqueeze(-1)
+        mask = torch.ones(batch_size, length)
+        return TaskBatch(inputs=x_in, targets=x_out, mask=mask, length=length)
+
+
+class LorenzTask:
+    """Lorenz system z-coordinate prediction.
+
+    dx/dt = σ(y-x), dy/dt = x(ρ-z)-y, dz/dt = xy - βz
+    Standard params: σ=10, ρ=28, β=8/3.
+
+    Task: input z(t), predict z(t+1). One-step-ahead prediction.
+    ``length`` = sequence length. Integrated with RK4, dt=0.01, subsample=10.
+    """
+    input_dim = 1
+    output_dim = 1
+
+    def __init__(self, dt: float = 0.01, subsample: int = 10):
+        self.dt = dt
+        self.subsample = subsample
+
+    def _lorenz_rhs(self, state: Tensor) -> Tensor:
+        """Batched Lorenz RHS. state: [B, 3]."""
+        x, y, z = state[:, 0], state[:, 1], state[:, 2]
+        sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
+        return torch.stack([
+            sigma * (y - x),
+            x * (rho - z) - y,
+            x * y - beta * z,
+        ], dim=-1)  # [B, 3]
+
+    def _rk4_step(self, state: Tensor, dt: float) -> Tensor:
+        k1 = self._lorenz_rhs(state)
+        k2 = self._lorenz_rhs(state + dt / 2 * k1)
+        k3 = self._lorenz_rhs(state + dt / 2 * k2)
+        k4 = self._lorenz_rhs(state + dt * k3)
+        return state + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        """Batched Lorenz generation — all trajectories integrated in parallel."""
+        gen = torch.Generator().manual_seed(seed)
+        warmup_steps = 5000
+        total_output = length + 1
+        total_steps = warmup_steps + total_output * self.subsample
+
+        # Random initial conditions near the attractor [B, 3]
+        state = 1.0 + torch.rand(batch_size, 3, generator=gen) * 0.1
+
+        z_vals = []
+        for s in range(total_steps):
+            state = self._rk4_step(state, self.dt)
+            if s >= warmup_steps and (s - warmup_steps) % self.subsample == 0:
+                z_vals.append(state[:, 2].clone())
+            if len(z_vals) >= total_output:
+                break
+
+        traj = torch.stack(z_vals, dim=1)  # [B, length + 1]
+
+        # Normalize per-batch
+        z_mean = traj.mean(dim=1, keepdim=True)
+        z_std = traj.std(dim=1, keepdim=True).clamp_min(1e-8)
+        traj = (traj - z_mean) / z_std
+
+        z_in = traj[:, :-1].unsqueeze(-1)
+        z_out = traj[:, 1:].unsqueeze(-1)
+        mask = torch.ones(batch_size, length)
+        return TaskBatch(inputs=z_in, targets=z_out, mask=mask, length=length)
 
 
 if __name__ == "__main__":

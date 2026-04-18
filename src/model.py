@@ -53,11 +53,11 @@ class Model(nn.Module):
         decoder_hidden_dim: int = 0,
         post_adapter: nn.Module | None = None,
         loss_type: str = "bce",
-        backbone_out_dim: int = 0,
     ):
         super().__init__()
         self.backbone = backbone
         self.stats_matcher = stats_matcher
+        self.loss_type = loss_type
         self.hidden_dim = hidden_dim
         self.use_ntm = use_ntm
         self.loss_type = loss_type
@@ -168,38 +168,23 @@ class Model(nn.Module):
 
         n = mask.sum().clamp_min(1.0)
 
-        if self.loss_type == "ce":
-            # Cross-entropy for classification (Sokoban actions)
-            # logits: [B, T, C], y: [B, T, C] one-hot → argmax for target
-            target_class = y.argmax(dim=-1)  # [B, T]
-            loss_per = F.cross_entropy(
-                logits.reshape(-1, logits.shape[-1]),
-                target_class.reshape(-1),
-                reduction="none",
-            ).reshape(logits.shape[0], logits.shape[1])  # [B, T]
-            loss = (loss_per * mask).sum() / n
-            with torch.no_grad():
-                pred_class = logits.argmax(dim=-1)
-                correct = (pred_class == target_class).float()
-                accuracy = (correct * mask).sum() / n
-                bit_err = 1.0 - accuracy  # error rate
-        elif self.loss_type == "mse":
+        if self.loss_type == "mse":
             loss_per = F.mse_loss(logits, y, reduction="none").mean(-1)
             loss = (loss_per * mask).sum() / n
             with torch.no_grad():
                 mse = (loss_per * mask).sum() / n
                 target_std = y[mask.bool()].std().clamp_min(1e-8)
-                bit_err = (mse.sqrt() / target_std)
+                bit_err = (mse.sqrt() / target_std)  # NRMSE
         else:
             loss_unreduced = F.binary_cross_entropy_with_logits(
                 logits, y, reduction="none"
-            )
+            )                                             # [B, T, out_dim]
             if output_mask is not None:
                 n_ch = output_mask.sum().clamp_min(1.0)
                 loss_per = (loss_unreduced * output_mask).sum(-1) / n_ch
             else:
                 n_ch = float(y.shape[-1])
-                loss_per = loss_unreduced.mean(-1)
+                loss_per = loss_unreduced.mean(-1)        # [B, T]
             loss = (loss_per * mask).sum() / n
             with torch.no_grad():
                 pred = (torch.sigmoid(logits) > 0.5).float()
