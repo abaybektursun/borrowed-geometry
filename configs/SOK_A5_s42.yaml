@@ -1,8 +1,6 @@
 ablation: SOK_A5
 adapter:
-  bottleneck: 512
-  cond_dim: 20
-  use: true
+  use: false
 backbone:
   end: 29
   model_dir: /home/ubuntu/models/gemma-4-31B
