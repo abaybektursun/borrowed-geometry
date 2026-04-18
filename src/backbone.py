@@ -66,6 +66,59 @@ class LSTMBackbone(nn.Module):
         return out
 
 
+class ESNBackbone(nn.Module):
+    """Echo State Network with fixed random reservoir.
+
+    Standard reservoir computing baseline. Reservoir matrix W_res has
+    controlled spectral radius. Input matrix W_in is random. Both frozen.
+    Processes sequence step-by-step: h(t) = tanh(W_in @ x(t) + W_res @ h(t-1)).
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int = 5376,
+        spectral_radius: float = 0.95,
+        input_scale: float = 0.1,
+        sparsity: float = 0.95,
+        seed: int = 42,
+    ):
+        super().__init__()
+        self.hidden_dim = hidden_dim
+
+        gen = torch.Generator().manual_seed(seed)
+
+        # Sparse random reservoir matrix
+        W = torch.randn(hidden_dim, hidden_dim, generator=gen)
+        # Apply sparsity mask
+        mask = torch.rand(hidden_dim, hidden_dim, generator=gen) > sparsity
+        W = W * mask.float()
+
+        # Scale to desired spectral radius via power iteration
+        v = torch.randn(hidden_dim, generator=gen)
+        v = v / v.norm()
+        for _ in range(200):
+            v = W @ v
+            v = v / v.norm().clamp_min(1e-10)
+        sr = (W @ v).norm().item()
+        if sr > 1e-10:
+            W = W * (spectral_radius / sr)
+
+        self.register_buffer("W_res", W)
+
+        # Random input projection (frozen)
+        W_in = torch.randn(hidden_dim, hidden_dim, generator=gen) * input_scale
+        self.register_buffer("W_in", W_in)
+
+    def forward(self, x: Tensor) -> Tensor:
+        B, T, H = x.shape
+        h = torch.zeros(B, H, device=x.device, dtype=x.dtype)
+        outputs = []
+        for t in range(T):
+            h = torch.tanh(x[:, t] @ self.W_in.T + h @ self.W_res.T)
+            outputs.append(h)
+        return torch.stack(outputs, dim=1)
+
+
 class IdentityBackbone(nn.Module):
     """A1 control: (optional) pre-LayerNorm + identity.
 
