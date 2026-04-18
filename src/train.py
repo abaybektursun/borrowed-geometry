@@ -64,6 +64,9 @@ def build_task(cfg: dict):
         k = task_cfg.get("k", 2)
         p_close = task_cfg.get("p_close", 0.3)
         return DyckCompletionTask(k=k, p_close=p_close)
+    if name == "pong_bc":
+        from .pong_task import PongBCTask
+        return PongBCTask(data_path=task_cfg["data_path"])
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
@@ -138,6 +141,14 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "gemma_multitap":
+        from .backbone import GemmaMultiTap
+        backbone = GemmaMultiTap(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -187,6 +198,7 @@ def build_model(cfg: dict) -> Model:
         gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
         decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
         post_adapter=post_adapter,
+        loss_type=cfg.get("loss_type", "bce"),
     )
 
 

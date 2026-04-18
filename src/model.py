@@ -52,12 +52,14 @@ class Model(nn.Module):
         gru_hidden_dim: int = 0,
         decoder_hidden_dim: int = 0,
         post_adapter: nn.Module | None = None,
+        loss_type: str = "bce",
     ):
         super().__init__()
         self.backbone = backbone
         self.stats_matcher = stats_matcher
         self.hidden_dim = hidden_dim
         self.use_ntm = use_ntm
+        self.loss_type = loss_type
 
         self.input_enc = nn.Linear(task_input_dim, hidden_dim)
 
@@ -111,9 +113,10 @@ class Model(nn.Module):
         *,
         collect_traces: bool = False,
         output_mask: Tensor | None = None,
+        return_logits: bool = False,
     ) -> tuple[Tensor, dict[str, Any]]:
         x = batch.inputs            # [B, T, in_dim]
-        y = batch.targets           # [B, T, out_dim]
+        y = batch.targets           # [B, T, out_dim] or [B, T] for CE
         mask = batch.mask           # [B, T]
         B, T, _ = x.shape
         device = x.device
@@ -159,28 +162,48 @@ class Model(nn.Module):
                 h_seq, _ = self.gru(h_seq)
             logits = self.decoder(h_seq)              # [B, T, out_dim]
 
-        loss_unreduced = F.binary_cross_entropy_with_logits(
-            logits, y, reduction="none"
-        )                                             # [B, T, out_dim]
-        if output_mask is not None:
-            n_ch = output_mask.sum().clamp_min(1.0)
-            loss_per = (loss_unreduced * output_mask).sum(-1) / n_ch
-        else:
-            n_ch = float(y.shape[-1])
-            loss_per = loss_unreduced.mean(-1)        # [B, T]
         n = mask.sum().clamp_min(1.0)
-        loss = (loss_per * mask).sum() / n
 
-        with torch.no_grad():
-            pred = (torch.sigmoid(logits) > 0.5).float()
-            err = (pred != y).float()
+        if self.loss_type == "ce":
+            # Cross-entropy for discrete action prediction (Pong BC)
+            # y: [B, T] class indices (long)
+            y_cls = y.long()
+            loss_per = F.cross_entropy(
+                logits.reshape(-1, logits.shape[-1]),
+                y_cls.reshape(-1),
+                reduction="none",
+            ).reshape(B, T)
+            loss = (loss_per * mask).sum() / n
+
+            with torch.no_grad():
+                pred = logits.argmax(-1)
+                correct = (pred == y_cls).float()
+                bit_err = 1.0 - (correct * mask).sum() / n
+        else:
+            # Binary cross-entropy (default, all existing tasks)
+            loss_unreduced = F.binary_cross_entropy_with_logits(
+                logits, y, reduction="none"
+            )                                             # [B, T, out_dim]
             if output_mask is not None:
-                err = err * output_mask
-            bit_err = (err * mask.unsqueeze(-1)).sum() / (n * n_ch)
+                n_ch = output_mask.sum().clamp_min(1.0)
+                loss_per = (loss_unreduced * output_mask).sum(-1) / n_ch
+            else:
+                n_ch = float(y.shape[-1])
+                loss_per = loss_unreduced.mean(-1)        # [B, T]
+            loss = (loss_per * mask).sum() / n
+
+            with torch.no_grad():
+                pred = (torch.sigmoid(logits) > 0.5).float()
+                err = (pred != y).float()
+                if output_mask is not None:
+                    err = err * output_mask
+                bit_err = (err * mask.unsqueeze(-1)).sum() / (n * n_ch)
 
         metrics: dict[str, Any] = {
             "loss": loss.item(), "bit_err": bit_err.item(),
         }
+        if return_logits:
+            metrics["logits"] = logits.detach()
         if collect_traces and self.use_ntm:
             from .instrument import NTMTrace
             metrics["ntm_trace"] = NTMTrace(
