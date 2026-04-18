@@ -51,6 +51,7 @@ class Model(nn.Module):
         use_ntm: bool = True,
         gru_hidden_dim: int = 0,
         decoder_hidden_dim: int = 0,
+        post_adapter: nn.Module | None = None,
         loss_type: str = "bce",
     ):
         super().__init__()
@@ -81,6 +82,11 @@ class Model(nn.Module):
             self.ntm_M = 0
             decoder_in = hidden_dim
 
+        # --- Optional post-backbone adapter (Scale Interface experiment) ---
+        self.post_adapter = post_adapter
+        if post_adapter is not None and not use_ntm:
+            decoder_in = post_adapter.output_dim
+
         # --- Optional GRU between backbone and decoder (A8) ---
         self.gru = None
         if gru_hidden_dim > 0 and not use_ntm:
@@ -106,6 +112,7 @@ class Model(nn.Module):
         batch: TaskBatch,
         *,
         collect_traces: bool = False,
+        output_mask: Tensor | None = None,
     ) -> tuple[Tensor, dict[str, Any]]:
         x = batch.inputs            # [B, T, in_dim]
         y = batch.targets           # [B, T, out_dim]
@@ -148,6 +155,8 @@ class Model(nn.Module):
             logits = torch.stack(logits_list, dim=1)  # [B, T, out_dim]
         else:
             # 4b) Parallel path — no NTM, no adapter, no stepwise loop
+            if self.post_adapter is not None:
+                h_seq = self.post_adapter(h_seq)
             if self.gru is not None:
                 h_seq, _ = self.gru(h_seq)
             logits = self.decoder(h_seq)              # [B, T, out_dim]
@@ -162,15 +171,22 @@ class Model(nn.Module):
                 target_std = y[mask.bool()].std().clamp_min(1e-8)
                 bit_err = (mse.sqrt() / target_std)  # NRMSE
         else:
-            loss_per = F.binary_cross_entropy_with_logits(
+            loss_unreduced = F.binary_cross_entropy_with_logits(
                 logits, y, reduction="none"
-            ).mean(-1)
+            )                                             # [B, T, out_dim]
+            if output_mask is not None:
+                n_ch = output_mask.sum().clamp_min(1.0)
+                loss_per = (loss_unreduced * output_mask).sum(-1) / n_ch
+            else:
+                n_ch = float(y.shape[-1])
+                loss_per = loss_unreduced.mean(-1)        # [B, T]
             loss = (loss_per * mask).sum() / n
             with torch.no_grad():
                 pred = (torch.sigmoid(logits) > 0.5).float()
-                bit_err = (
-                    (pred != y).float() * mask.unsqueeze(-1)
-                ).sum() / (n * y.shape[-1])
+                err = (pred != y).float()
+                if output_mask is not None:
+                    err = err * output_mask
+                bit_err = (err * mask.unsqueeze(-1)).sum() / (n * n_ch)
 
         metrics: dict[str, Any] = {
             "loss": loss.item(), "bit_err": bit_err.item(),

@@ -180,6 +180,18 @@ def build_model(cfg: dict) -> Model:
     gru_cfg = cfg.get("gru_decoder", {})
     decoder_cfg = cfg.get("decoder", {})
 
+    post_adapter = None
+    pa_cfg = cfg.get("post_adapter", {})
+    if pa_cfg.get("use", False):
+        from .adapter import TransformerAdapter
+        post_adapter = TransformerAdapter(
+            input_dim=hidden_dim,
+            adapter_dim=pa_cfg["adapter_dim"],
+            num_layers=pa_cfg["num_layers"],
+            nhead=pa_cfg["nhead"],
+            dim_feedforward=pa_cfg.get("dim_feedforward", 4 * pa_cfg["adapter_dim"]),
+        )
+
     return Model(
         backbone=backbone,
         hidden_dim=hidden_dim,
@@ -195,6 +207,7 @@ def build_model(cfg: dict) -> Model:
         gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
         decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
         loss_type=cfg.get("loss_type", "bce"),
+        post_adapter=post_adapter,
     )
 
 
