@@ -1,67 +1,134 @@
-"""Generate expert demonstrations for MiniGrid-MultiRoom-N4-S5 via BFS.
+"""Generate expert demonstrations for MiniGrid-MultiRoom-N4-S5 via grid BFS.
 
 Usage: python -m scripts.generate_minigrid_demos [--out data/minigrid_demos.pt]
        [--train-envs 200] [--test-envs 50] [--episodes-per-env 25]
 
-Solver uses full grid state (cheating) to find shortest path via BFS on
-(position, direction) state space. Agent observations are the partial
-7x7 egocentric view — the BC model sees only these.
-
-Output: {
-    "train": {"obs": [N, T, 147], "act": [N, T], "lengths": [N]},
-    "test":  {"obs": [N, T, 147], "act": [N, T], "lengths": [N]},
-    "meta": {"env_id": ..., "train_seeds": [...], "test_seeds": [...]}
-}
+Solver reads the full grid state, does BFS on (x, y, dir, door_states),
+then converts the path to MiniGrid actions. Agent observations are the
+partial 7x7 egocentric view.
 """
 import argparse
 from collections import deque
-from copy import deepcopy
 from pathlib import Path
 
-import torch
 import numpy as np
+import torch
 
 
 def make_env(seed):
-    """Create MiniGrid-MultiRoom-N4-S5 with given seed."""
     import gymnasium as gym
-    import minigrid  # noqa: F401 — registers envs
+    import minigrid  # noqa: F401
     env = gym.make("MiniGrid-MultiRoom-N4-S5-v0", render_mode=None)
     env.reset(seed=seed)
     return env
 
 
-def bfs_solve(env):
-    """BFS on (pos, dir) to find shortest action sequence to goal.
+def find_goal(env):
+    """Find goal position in the grid."""
+    from minigrid.core.world_object import Goal
+    for x in range(env.unwrapped.grid.width):
+        for y in range(env.unwrapped.grid.height):
+            cell = env.unwrapped.grid.get(x, y)
+            if isinstance(cell, Goal):
+                return (x, y)
+    return None
 
-    Uses deepcopy to simulate steps — slow but correct for any MiniGrid env.
-    Returns list of actions or None if unsolvable.
-    """
-    initial = deepcopy(env.unwrapped)
-    start_key = (tuple(initial.agent_pos), initial.agent_dir)
+
+def find_doors(env):
+    """Find all door positions and their initial states."""
+    from minigrid.core.world_object import Door
+    doors = {}
+    for x in range(env.unwrapped.grid.width):
+        for y in range(env.unwrapped.grid.height):
+            cell = env.unwrapped.grid.get(x, y)
+            if isinstance(cell, Door):
+                doors[(x, y)] = cell.is_open
+    return doors
+
+
+def grid_bfs_solve(env):
+    """BFS on (x, y, dir, frozenset_of_open_doors) to find action sequence."""
+    from minigrid.core.constants import DIR_TO_VEC
+
+    agent_pos = tuple(env.unwrapped.agent_pos)
+    agent_dir = env.unwrapped.agent_dir
+    goal_pos = find_goal(env)
+    if goal_pos is None:
+        return None
+
+    doors = find_doors(env)
+    door_positions = set(doors.keys())
+
+    grid = env.unwrapped.grid
+    W, H = grid.width, grid.height
+
+    def is_passable(x, y, open_doors):
+        if x < 0 or x >= W or y < 0 or y >= H:
+            return False
+        cell = grid.get(x, y)
+        if cell is None:
+            return True  # empty
+        if cell.type == "goal":
+            return True
+        if cell.type == "door":
+            return (x, y) in open_doors
+        if cell.type == "floor":
+            return True
+        return False  # wall, etc.
+
+    dir_vecs = {
+        0: (1, 0),   # right
+        1: (0, 1),   # down
+        2: (-1, 0),  # left
+        3: (0, -1),  # up
+    }
+
+    # State: (x, y, dir, frozenset of open door positions)
+    init_open = frozenset(pos for pos, is_open in doors.items() if is_open)
+    start = (agent_pos[0], agent_pos[1], agent_dir, init_open)
 
     queue = deque()
-    queue.append((initial, []))
-    visited = {start_key}
+    queue.append((start, []))
+    visited = {start}
 
     while queue:
-        e, actions = queue.popleft()
+        (x, y, d, open_doors), actions = queue.popleft()
 
-        # Try actions: left(0), right(1), forward(2), toggle(5)
-        for a in [2, 0, 1, 5]:  # forward first for BFS efficiency
-            e_copy = deepcopy(e)
-            obs, reward, terminated, truncated, info = e_copy.step(a)
+        if (x, y) == goal_pos:
+            return actions
 
-            if terminated and reward > 0:
-                return actions + [a]
+        # Action 0: turn left
+        new_d = (d - 1) % 4
+        state = (x, y, new_d, open_doors)
+        if state not in visited:
+            visited.add(state)
+            queue.append((state, actions + [0]))
 
-            if terminated or truncated:
-                continue
+        # Action 1: turn right
+        new_d = (d + 1) % 4
+        state = (x, y, new_d, open_doors)
+        if state not in visited:
+            visited.add(state)
+            queue.append((state, actions + [1]))
 
-            key = (tuple(e_copy.agent_pos), e_copy.agent_dir)
-            if key not in visited:
-                visited.add(key)
-                queue.append((e_copy, actions + [a]))
+        # Action 2: move forward
+        dx, dy = dir_vecs[d]
+        nx, ny = x + dx, y + dy
+        if is_passable(nx, ny, open_doors):
+            state = (nx, ny, d, open_doors)
+            if state not in visited:
+                visited.add(state)
+                queue.append((state, actions + [2]))
+
+        # Action 5: toggle (open door in front)
+        dx, dy = dir_vecs[d]
+        fx, fy = x + dx, y + dy
+        if (fx, fy) in door_positions and (fx, fy) not in open_doors:
+            new_open = open_doors | {(fx, fy)}
+            state = (x, y, d, new_open)
+            if state not in visited:
+                visited.add(state)
+                queue.append((state, actions + [5]))
 
     return None
 
@@ -71,72 +138,69 @@ def collect_trajectory(env_seed, actions):
     env = make_env(env_seed)
     obs, _ = env.reset(seed=env_seed)
 
-    obs_list = [obs["image"].flatten().astype(np.float32)]
+    obs_list = [obs["image"].reshape(-1).astype(np.float32)]
     act_list = []
 
     for a in actions:
         act_list.append(a)
         obs, _, terminated, _, _ = env.step(a)
         if not terminated:
-            obs_list.append(obs["image"].flatten().astype(np.float32))
+            obs_list.append(obs["image"].reshape(-1).astype(np.float32))
 
     env.close()
     return obs_list, act_list
 
 
 def normalize_obs(obs_array):
-    """Normalize observation channels to [0, 1].
-
-    MiniGrid image: 7x7x3 flattened to 147.
-    Channel layout repeats (obj, color, state) for each cell.
-    obj: 0-10 → /10, color: 0-5 → /5, state: 0-3 → /3.
-    """
+    """Normalize MiniGrid obs channels to [0, 1]."""
     obs = obs_array.copy()
     for cell in range(49):
         base = cell * 3
-        obs[..., base] /= 10.0      # object type
-        obs[..., base + 1] /= 5.0   # color
-        obs[..., base + 2] /= 3.0   # state
+        obs[..., base] /= 10.0      # object type (0-10)
+        obs[..., base + 1] /= 5.0   # color (0-5)
+        obs[..., base + 2] /= 3.0   # state (0-3)
     return obs
 
 
 def generate_demos(seeds, episodes_per_env, label="train"):
-    """Generate demos for a set of environment seeds."""
     all_obs = []
     all_act = []
     all_lengths = []
-    failed_seeds = []
+    solved = 0
+    failed = 0
 
     for i, seed in enumerate(seeds):
         env = make_env(seed)
-        solution = bfs_solve(env)
+        solution = grid_bfs_solve(env)
         env.close()
 
         if solution is None:
-            failed_seeds.append(seed)
+            failed += 1
             continue
 
-        # Collect multiple episodes from same env (same layout, same solution)
+        solved += 1
         for ep in range(episodes_per_env):
             obs_list, act_list = collect_trajectory(seed, solution)
-            # obs_list has len(solution)+1 entries, act_list has len(solution)
-            # We pair obs[t] with act[t]: predict action given observation
             T = len(act_list)
-            obs_arr = np.stack(obs_list[:T])  # [T, 147]
+            if T == 0:
+                continue
+            obs_arr = np.stack(obs_list[:T])
             obs_arr = normalize_obs(obs_arr)
 
             all_obs.append(torch.from_numpy(obs_arr))
             all_act.append(torch.tensor(act_list, dtype=torch.long))
             all_lengths.append(T)
 
-        if (i + 1) % 10 == 0:
-            print(f"  {label}: {i+1}/{len(seeds)} envs done, "
-                  f"{len(all_obs)} episodes, {len(failed_seeds)} failed")
+        if (i + 1) % 20 == 0:
+            print(f"  {label}: {i+1}/{len(seeds)} envs ({solved} solved, {failed} failed), "
+                  f"{len(all_obs)} episodes")
 
-    if failed_seeds:
-        print(f"  {label}: {len(failed_seeds)} unsolvable seeds skipped: {failed_seeds[:10]}...")
+    print(f"  {label} final: {solved}/{len(seeds)} solved, {failed} failed, "
+          f"{len(all_obs)} episodes")
 
-    # Pad to max length
+    if not all_lengths:
+        raise RuntimeError(f"No demos generated for {label}!")
+
     max_T = max(all_lengths)
     N = len(all_obs)
     obs_tensor = torch.zeros(N, max_T, 147)
@@ -148,11 +212,7 @@ def generate_demos(seeds, episodes_per_env, label="train"):
         obs_tensor[i, :T] = all_obs[i]
         act_tensor[i, :T] = all_act[i]
 
-    return {
-        "obs": obs_tensor,
-        "act": act_tensor,
-        "lengths": len_tensor,
-    }
+    return {"obs": obs_tensor, "act": act_tensor, "lengths": len_tensor}
 
 
 def main():
@@ -166,15 +226,13 @@ def main():
     train_seeds = list(range(args.train_envs))
     test_seeds = list(range(10000, 10000 + args.test_envs))
 
-    print(f"Generating {args.train_envs} train envs × {args.episodes_per_env} episodes...")
+    print(f"Generating {args.train_envs} train envs x {args.episodes_per_env} episodes...")
     train_data = generate_demos(train_seeds, args.episodes_per_env, "train")
-    print(f"  train: {train_data['obs'].shape[0]} episodes, "
-          f"max_T={train_data['obs'].shape[1]}")
+    print(f"  train: {train_data['obs'].shape[0]} episodes, max_T={train_data['obs'].shape[1]}")
 
-    print(f"Generating {args.test_envs} test envs × {args.episodes_per_env} episodes...")
+    print(f"\nGenerating {args.test_envs} test envs x {args.episodes_per_env} episodes...")
     test_data = generate_demos(test_seeds, args.episodes_per_env, "test")
-    print(f"  test: {test_data['obs'].shape[0]} episodes, "
-          f"max_T={test_data['obs'].shape[1]}")
+    print(f"  test: {test_data['obs'].shape[0]} episodes, max_T={test_data['obs'].shape[1]}")
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +246,7 @@ def main():
             "episodes_per_env": args.episodes_per_env,
         },
     }, out_path)
-    print(f"Saved to {out_path}")
+    print(f"\nSaved to {out_path}")
 
 
 if __name__ == "__main__":
