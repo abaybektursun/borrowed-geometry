@@ -217,7 +217,6 @@ def build_model(cfg: dict) -> Model:
         use_ntm=use_ntm,
         gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
         decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
-        loss_type=cfg.get("loss_type", "bce"),
         post_adapter=post_adapter,
         loss_type=cfg.get("loss_type", "bce"),
         backbone_out_dim=backbone_out_dim,
