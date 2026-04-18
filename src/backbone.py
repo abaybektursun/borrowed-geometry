@@ -66,6 +66,59 @@ class LSTMBackbone(nn.Module):
         return out
 
 
+class ESNBackbone(nn.Module):
+    """Echo State Network with fixed random reservoir.
+
+    Standard reservoir computing baseline. Reservoir matrix W_res has
+    controlled spectral radius. Input matrix W_in is random. Both frozen.
+    Processes sequence step-by-step: h(t) = tanh(W_in @ x(t) + W_res @ h(t-1)).
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int = 5376,
+        spectral_radius: float = 0.95,
+        input_scale: float = 0.1,
+        sparsity: float = 0.95,
+        seed: int = 42,
+    ):
+        super().__init__()
+        self.hidden_dim = hidden_dim
+
+        gen = torch.Generator().manual_seed(seed)
+
+        # Sparse random reservoir matrix
+        W = torch.randn(hidden_dim, hidden_dim, generator=gen)
+        # Apply sparsity mask
+        mask = torch.rand(hidden_dim, hidden_dim, generator=gen) > sparsity
+        W = W * mask.float()
+
+        # Scale to desired spectral radius via power iteration
+        v = torch.randn(hidden_dim, generator=gen)
+        v = v / v.norm()
+        for _ in range(200):
+            v = W @ v
+            v = v / v.norm().clamp_min(1e-10)
+        sr = (W @ v).norm().item()
+        if sr > 1e-10:
+            W = W * (spectral_radius / sr)
+
+        self.register_buffer("W_res", W)
+
+        # Random input projection (frozen)
+        W_in = torch.randn(hidden_dim, hidden_dim, generator=gen) * input_scale
+        self.register_buffer("W_in", W_in)
+
+    def forward(self, x: Tensor) -> Tensor:
+        B, T, H = x.shape
+        h = torch.zeros(B, H, device=x.device, dtype=x.dtype)
+        outputs = []
+        for t in range(T):
+            h = torch.tanh(x[:, t] @ self.W_in.T + h @ self.W_res.T)
+            outputs.append(h)
+        return torch.stack(outputs, dim=1)
+
+
 class IdentityBackbone(nn.Module):
     """A1 control: (optional) pre-LayerNorm + identity.
 
@@ -410,6 +463,39 @@ class GemmaSlice(nn.Module):
             return intermediates
         return h
 
+    def forward_multitap(self, x: Tensor, tap_positions: list[int]) -> Tensor:
+        """Forward with multi-layer tap. Returns concatenated hidden states
+        from specified layer positions (0-indexed within slice).
+
+        E.g., tap_positions=[1, 3, 5] on a 6-layer slice (L24-29)
+        returns cat(h_L25, h_L27, h_L29) → [B, T, hidden_dim * 3].
+        """
+        B, T, H = x.shape
+        h = x.to(self.target_dtype)
+        position_ids = torch.arange(T, device=x.device).unsqueeze(0).expand(B, -1)
+        pos_emb_by_type = {
+            lt: self.rotary(h, position_ids, lt) for lt in self.unique_layer_types
+        }
+        mask = torch.zeros(B, 1, T, T, device=x.device, dtype=self.target_dtype)
+        mask.masked_fill_(
+            torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1),
+            float("-inf"),
+        )
+        shared_kv_states: dict = {}
+        tapped = []
+        for i, (layer, lt) in enumerate(zip(self.layers, self.layer_types)):
+            h = layer(
+                hidden_states=h,
+                position_embeddings=pos_emb_by_type[lt],
+                attention_mask=mask,
+                position_ids=position_ids,
+                past_key_values=None,
+                shared_kv_states=shared_kv_states,
+            )
+            if i in tap_positions:
+                tapped.append(h.clone())
+        return torch.cat(tapped, dim=-1)  # [B, T, hidden_dim * len(tap_positions)]
+
     def forward_with_attention(self, x: Tensor) -> dict[int, Tensor]:
         """Instrumentation-only path: forward through the slice with
         **eager** attention so the [B, heads, T, T] attention weight
@@ -479,6 +565,24 @@ class GemmaSlice(nn.Module):
                 layer.self_attn.config._attn_implementation = saved
 
         return captured
+
+
+class MultiTapGemmaSlice(nn.Module):
+    """Wrapper that reads multiple layers' outputs from a GemmaSlice.
+
+    hidden_dim = base_hidden_dim * len(tap_positions).
+    Tap positions are 0-indexed within the slice.
+    E.g., tap_positions=[1,3,5] on L24-29 reads L25, L27, L29.
+    """
+
+    def __init__(self, gemma_slice: "GemmaSlice", tap_positions: list[int]):
+        super().__init__()
+        self.gemma = gemma_slice
+        self.tap_positions = tap_positions
+        self.hidden_dim = gemma_slice.hidden_dim * len(tap_positions)
+
+    def forward(self, x: Tensor) -> Tensor:
+        return self.gemma.forward_multitap(x, self.tap_positions)
 
 
 class RandomSlice(GemmaSlice):

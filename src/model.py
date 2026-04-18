@@ -53,13 +53,19 @@ class Model(nn.Module):
         decoder_hidden_dim: int = 0,
         post_adapter: nn.Module | None = None,
         loss_type: str = "bce",
+        backbone_out_dim: int = 0,
     ):
         super().__init__()
         self.backbone = backbone
         self.stats_matcher = stats_matcher
+        self.loss_type = loss_type
         self.hidden_dim = hidden_dim
         self.use_ntm = use_ntm
         self.loss_type = loss_type
+
+        # backbone_out_dim: when backbone output differs from input dim
+        # (e.g. multi-layer tap). Defaults to hidden_dim.
+        bb_out = backbone_out_dim or hidden_dim
 
         self.input_enc = nn.Linear(task_input_dim, hidden_dim)
 
@@ -68,19 +74,19 @@ class Model(nn.Module):
             self.adapter = adapter
             self.ntm_M = ntm_M
             self.ntm = NTMController(
-                hidden_dim,
+                bb_out,
                 N=ntm_N,
                 M=ntm_M,
                 freeze_read_head=freeze_read_head,
                 freeze_write_head=freeze_write_head,
             )
-            decoder_in = hidden_dim + ntm_M
+            decoder_in = bb_out + ntm_M
         else:
             # No NTM, no adapter (adapter needs r_{t-1} which doesn't exist)
             self.adapter = None
             self.ntm = None
             self.ntm_M = 0
-            decoder_in = hidden_dim
+            decoder_in = bb_out
 
         # --- Optional post-backbone adapter (Scale Interface experiment) ---
         self.post_adapter = post_adapter
@@ -165,22 +171,27 @@ class Model(nn.Module):
         n = mask.sum().clamp_min(1.0)
 
         if self.loss_type == "ce":
-            # Cross-entropy for discrete action prediction (Pong BC)
-            # y: [B, T] class indices (long)
-            y_cls = y.long()
+            # Cross-entropy for classification (Sokoban/Pong actions)
+            target_class = y.argmax(dim=-1)  # [B, T]
             loss_per = F.cross_entropy(
                 logits.reshape(-1, logits.shape[-1]),
-                y_cls.reshape(-1),
+                target_class.reshape(-1),
                 reduction="none",
-            ).reshape(B, T)
+            ).reshape(logits.shape[0], logits.shape[1])  # [B, T]
             loss = (loss_per * mask).sum() / n
-
             with torch.no_grad():
-                pred = logits.argmax(-1)
-                correct = (pred == y_cls).float()
-                bit_err = 1.0 - (correct * mask).sum() / n
+                pred_class = logits.argmax(dim=-1)
+                correct = (pred_class == target_class).float()
+                accuracy = (correct * mask).sum() / n
+                bit_err = 1.0 - accuracy  # error rate
+        elif self.loss_type == "mse":
+            loss_per = F.mse_loss(logits, y, reduction="none").mean(-1)
+            loss = (loss_per * mask).sum() / n
+            with torch.no_grad():
+                mse = (loss_per * mask).sum() / n
+                target_std = y[mask.bool()].std().clamp_min(1e-8)
+                bit_err = (mse.sqrt() / target_std)  # NRMSE
         else:
-            # Binary cross-entropy (default, all existing tasks)
             loss_unreduced = F.binary_cross_entropy_with_logits(
                 logits, y, reduction="none"
             )                                             # [B, T, out_dim]
@@ -191,7 +202,6 @@ class Model(nn.Module):
                 n_ch = float(y.shape[-1])
                 loss_per = loss_unreduced.mean(-1)        # [B, T]
             loss = (loss_per * mask).sum() / n
-
             with torch.no_grad():
                 pred = (torch.sigmoid(logits) > 0.5).float()
                 err = (pred != y).float()
