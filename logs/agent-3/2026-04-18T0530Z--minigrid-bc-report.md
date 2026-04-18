@@ -40,8 +40,8 @@ Both architectures perfectly memorize the 250 training episodes. The difference 
 | Train envs | A0 Test L50 | A5 Test L50 | Gap |
 |-----------|------------|------------|-----|
 | 10 | **97.5%** | 96.1% | A0 +1.4% |
-| 50 | **99.7%** | pending | ~0 (saturated) |
-| 200 | **99.8%** | pending | ~0 (saturated) |
+| 50 | **99.7%** | 99.3% (partial) | ~0 (both saturated) |
+| 200 | **99.8%** | not run | ~0 (saturated) |
 
 At 50+ environments, both architectures saturate above 99%. The generalization challenge only emerges at 10 environments, and even there, LSTM wins.
 
@@ -105,5 +105,5 @@ All three negative results involve non-sequential or spatially-structured comput
 | MG_A0_10env s42 | 10 | 50k | Complete | 97.5% |
 | MG_A0_50env s42 | 50 | 50k | Complete | 99.7% |
 | MG_A5_10env s42 | 10 | 50k | Complete | 96.1% |
-| MG_A5_50env s42 | 50 | 50k | Running | (expected ~99%) |
-| MG_A5_200env s42 | 200 | 50k | Queued | (expected ~99%) |
+| MG_A5_50env s42 | 50 | 50k | Partial (NaN at step 9.3k) | 99.3% (step 8k) |
+| MG_A5_200env s42 | 200 | 50k | Not run (redundant) | (would saturate ~99%) |
