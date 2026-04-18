@@ -4,7 +4,7 @@
 **Date**: 2026-04-18
 **Compute**: GH200 96GB at `ubuntu@192.222.50.71`
 **Branch**: `exp/rl-sokoban-bc`
-**Status**: 4 runs in progress; convergence patterns clear at step 12-20k
+**Status**: Complete — A7/A5mt at 50k, A0 at 28k (converged), A5 crashed (NaN at 8.4k)
 
 ---
 
@@ -59,22 +59,23 @@ Action error rate (1 - accuracy) at L30 across training:
 
 *Regression spikes — characteristic Gemma training instability.
 
-**Best L30 error rates:**
-- A5mt: **0.001** (99.9% accuracy) at step 18k
-- A7: **0.002** (99.8% accuracy) at step 12k/20k
-- A0: **0.017** (98.3% accuracy) at step 12k (still improving)
-- A5: **0.034** (96.6% accuracy) at step 4k (still improving)
+**Final L30 error rates:**
+- A7: **0.000** (100% accuracy) at step 50k — **perfect**
+- A5mt: **0.000** (100%) best, 0.002 final at step 50k
+- A0: **0.002** (99.8%) at step 28k — **caught up with Gemma**
+- A5: **0.006** best at step 8k, then crashed (NaN at step 8.4k)
 
-### 3.2 Learning speed: Gemma 4-6× faster
+### 3.2 Learning speed: Gemma 4× faster, but LSTM catches up
 
-Time to reach L30 < 0.01 (99% accuracy):
-- A7: step 8k (~1600s)
-- A5mt: step 8k (~1400s)
-- A0: step ~11k (~3300s, interpolated)
-- A5: not yet reached at step 6k
+Steps to reach L30 < 0.01 (99% accuracy):
+- A7: step 8k
+- A5mt: step 8k
+- A0: step ~27k (3.4× slower)
+- A5: step 8k (then crashed)
 
-Gemma conditions reach 99% accuracy 2-4× faster in wall time, 4-6× faster
-in training steps.
+All architectures converge to the same final accuracy (~100%). Gemma's
+advantage is **sample efficiency** (4× fewer steps), not final
+performance. LSTM fully closes the gap by step 28k.
 
 ### 3.3 Multi-tap vs single-tap
 
@@ -97,17 +98,17 @@ adds recurrence on top of the frozen backbone, which is unnecessary and
 adds instability — consistent with the "NTM unnecessary" finding from
 the original A7 experiments.
 
-### 3.5 Per-length analysis (best checkpoint per architecture)
+### 3.5 Per-length analysis (final/best checkpoint per architecture)
 
-| | L10 | L20 | L30 |
-|---|---|---|---|
-| A7 (step 12k) | 0.000 | 0.000 | 0.002 |
-| A5mt (step 18k) | 0.000 | 0.000 | 0.001 |
-| A0 (step 12k) | 0.001 | 0.001 | 0.017 |
-| A5 (step 4k) | 0.006 | 0.015 | 0.034 |
+| | L10 | L20 | L30 | Step |
+|---|---|---|---|---|
+| A7 | 0.000 | 0.000 | **0.000** | 50k (final) |
+| A5mt | 0.000 | 0.000 | **0.000** | 46k (best) |
+| A0 | 0.000 | 0.000 | **0.002** | 28k |
+| A5 | 0.000 | 0.001 | 0.006 | 8k (best before crash) |
 
-All architectures solve L10 perfectly. The gap widens with trajectory
-length, but even at L30 all achieve >96% accuracy.
+All architectures converge to near-perfect accuracy at all lengths.
+The gap is in convergence speed, not final capability.
 
 ## 4. Interpretation
 
