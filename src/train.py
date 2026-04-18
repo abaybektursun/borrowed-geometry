@@ -77,6 +77,12 @@ def build_task(cfg: dict):
         return MackeyGlassTask(tau=tau)
     if name == "lorenz":
         return LorenzTask()
+    if name == "minigrid_bc":
+        from .task import MiniGridBCTask
+        return MiniGridBCTask(
+            data_path=task_cfg.get("data_path", "data/minigrid_demos.pt"),
+            split=task_cfg.get("split", "train"),
+        )
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()

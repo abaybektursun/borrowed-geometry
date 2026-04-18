@@ -712,6 +712,43 @@ class SokobanBCTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
 
 
+class MiniGridBCTask:
+    """Behavioral cloning on MiniGrid expert demonstrations."""
+    input_dim = 147   # 7×7×3 normalized
+    output_dim = 7    # one-hot action
+
+    def __init__(self, data_path: str = "data/minigrid_demos.pt", split: str = "train"):
+        data = torch.load(data_path, weights_only=False)
+        self.obs = data[split]["obs"]
+        self.act = data[split]["act"]
+        self.lengths = data[split]["lengths"]
+        self.n_episodes = len(self.lengths)
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        gen = torch.Generator().manual_seed(seed)
+        T = length
+        x = torch.zeros(batch_size, T, self.input_dim)
+        y = torch.zeros(batch_size, T, self.output_dim)
+        mask = torch.zeros(batch_size, T)
+        ep_indices = torch.randint(self.n_episodes, (batch_size,), generator=gen)
+        for b in range(batch_size):
+            ep = ep_indices[b].item()
+            ep_len = self.lengths[ep].item()
+            if ep_len <= 0:
+                continue
+            actual = min(T, ep_len)
+            max_start = max(0, ep_len - actual)
+            start = torch.randint(max_start + 1, (1,), generator=gen).item()
+            end = start + actual
+            x[b, :actual] = self.obs[ep, start:end]
+            for t in range(actual):
+                a = self.act[ep, start + t].item()
+                if 0 <= a < self.output_dim:
+                    y[b, t, a] = 1.0
+            mask[b, :actual] = 1.0
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
 if __name__ == "__main__":
     task = CopyTask()
 
