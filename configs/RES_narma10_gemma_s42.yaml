@@ -20,7 +20,7 @@ task:
   name: narma10
 train:
   batch_size: 32
-  eval_batch_size: 64
+  eval_batch_size: 4
   eval_every: 2000
   eval_lengths:
   - 200
