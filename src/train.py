@@ -175,6 +175,14 @@ def build_model(cfg: dict) -> Model:
             seed=cfg["seed"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "per_head_router":
+        from .per_head_extractor import PerHeadRouter
+        backbone = PerHeadRouter(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -449,6 +457,15 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
                     f"{k}={v:.3f}" for k, v in alpha_info["alpha_weights"].items()
                 )
                 print(f"  alpha: {w_str}  H={alpha_info['alpha_entropy']:.3f}")
+            # Log per-head gate weights if using PerHeadRouter
+            if hasattr(model.backbone, "get_gate_info"):
+                gate_info = model.backbone.get_gate_info()
+                eval_entry["gate"] = gate_info
+                top_str = "  ".join(
+                    f"{h['head']}={h['weight']:.4f}"
+                    for h in gate_info["top_10_heads"][:5]
+                )
+                print(f"  gates top-5: {top_str}  H={gate_info['gate_entropy']:.3f}")
             metrics["eval"].append(eval_entry)
             with open(metrics_path, "w") as f:
                 json.dump(metrics, f, indent=2)
