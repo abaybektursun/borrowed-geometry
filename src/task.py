@@ -460,6 +460,127 @@ class BinaryAdditionTask:
         return TaskBatch(inputs=x, targets=y, mask=mask, length=N)
 
 
+class SokobanBCTask:
+    """Sokoban behavior cloning from optimal trajectories.
+
+    Loads pre-solved Boxoban levels. Each training example is a trajectory:
+    sequence of (state, action) pairs from an optimal BFS solution.
+
+    Input at step t: flattened 10x10 grid (100 cells, 5 types → 5 one-hot
+    channels = 500-dim) + 4-dim previous action one-hot = 504-dim.
+    Output at step t: 4-dim action logits (up/right/down/left).
+
+    ``length`` = trajectory length (number of actions). Trajectories shorter
+    than length are padded; longer are truncated. Mask is 1 only at valid
+    action steps.
+
+    Cell encoding: wall=0, floor=1, player=2, box=3, target=4.
+    Action encoding: 0=up, 1=right, 2=down, 3=left.
+    """
+    input_dim = 504  # 100 cells × 5 one-hot + 4 prev action one-hot
+    output_dim = 4   # 4 action classes
+
+    CELL_CHARS = {'#': 0, ' ': 1, '@': 2, '$': 3, '.': 4, '+': 2, '*': 3}
+    ACTIONS = [(-1, 0), (0, 1), (1, 0), (0, -1)]  # up, right, down, left
+
+    def __init__(self, solutions_path: str = "data/boxoban/solutions_train.pt"):
+        self.solutions = torch.load(solutions_path, weights_only=False)
+
+    def _encode_grid(self, grid_str: str) -> Tensor:
+        """Encode 10x10 grid as [100, 5] one-hot, then flatten to [500]."""
+        lines = grid_str.split('\n')
+        cells = []
+        for line in lines:
+            for ch in line[:10]:
+                cells.append(self.CELL_CHARS.get(ch, 1))
+        while len(cells) < 100:
+            cells.append(0)  # pad with walls
+        t = torch.zeros(100, 5)
+        for i, c in enumerate(cells):
+            t[i, c] = 1.0
+        return t.reshape(-1)  # [500]
+
+    def _apply_action(self, grid_str: str, action: int) -> str:
+        """Apply action to grid, return new grid string."""
+        lines = [list(row.ljust(10)[:10]) for row in grid_str.split('\n')]
+        # Find player
+        pr, pc = None, None
+        targets = set()
+        for r in range(10):
+            for c in range(10):
+                if lines[r][c] in ('@', '+'):
+                    pr, pc = r, c
+                if lines[r][c] in ('.', '+', '*'):
+                    targets.add((r, c))
+
+        if pr is None:
+            return grid_str
+
+        dr, dc = self.ACTIONS[action]
+        nr, nc = pr + dr, pc + dc
+
+        # Check bounds
+        if nr < 0 or nr >= 10 or nc < 0 or nc >= 10:
+            return grid_str
+        if lines[nr][nc] == '#':
+            return grid_str
+
+        if lines[nr][nc] in ('$', '*'):
+            # Push box
+            br, bc = nr + dr, nc + dc
+            if br < 0 or br >= 10 or bc < 0 or bc >= 10:
+                return grid_str
+            if lines[br][bc] in ('#', '$', '*'):
+                return grid_str
+            # Move box
+            lines[br][bc] = '*' if (br, bc) in targets else '$'
+            lines[nr][nc] = '+' if (nr, nc) in targets else '@'
+        else:
+            # Simple move
+            lines[nr][nc] = '+' if (nr, nc) in targets else '@'
+
+        # Clear old player position
+        lines[pr][pc] = '.' if (pr, pc) in targets else ' '
+
+        return '\n'.join(''.join(row) for row in lines)
+
+    def sample(self, batch_size: int, length: int, seed: int) -> TaskBatch:
+        gen = torch.Generator().manual_seed(seed)
+        n_sols = len(self.solutions)
+
+        x = torch.zeros(batch_size, length, self.input_dim)
+        y = torch.zeros(batch_size, length, self.output_dim)
+        mask = torch.zeros(batch_size, length)
+
+        for b in range(batch_size):
+            idx = int(torch.randint(n_sols, (1,), generator=gen).item())
+            sol = self.solutions[idx]
+            grid = sol['grid']
+            actions = sol['solution']
+
+            traj_len = min(len(actions), length)
+            current_grid = grid
+            prev_action = torch.zeros(4)
+
+            for t in range(traj_len):
+                # Encode current state + previous action
+                grid_enc = self._encode_grid(current_grid)
+                x[b, t, :500] = grid_enc
+                x[b, t, 500:] = prev_action
+
+                # Target: current action (one-hot)
+                act = actions[t]
+                y[b, t, act] = 1.0
+                mask[b, t] = 1.0
+
+                # Apply action to get next state
+                current_grid = self._apply_action(current_grid, act)
+                prev_action = torch.zeros(4)
+                prev_action[act] = 1.0
+
+        return TaskBatch(inputs=x, targets=y, mask=mask, length=length)
+
+
 if __name__ == "__main__":
     task = CopyTask()
 
