@@ -20,11 +20,13 @@ from torch import Tensor
 
 from .adapter import FiLMAdapter
 from .backbone import (
+    ESNBackbone,
     GemmaSlice,
     IdentityBackbone,
     InputStatsMatcher,
     LSTMBackbone,
     MixedLayerBackbone,
+    MultiTapGemmaSlice,
     RandomSlice,
 )
 from .model import Model
@@ -35,8 +37,11 @@ from .task import (
     CopyTask,
     DyckCompletionTask,
     GameOfLifeTask,
-    MiniGridBCTask,
+    LorenzTask,
+    MackeyGlassTask,
+    NARMA10Task,
     RepeatCopyTask,
+    SokobanBCTask,
 )
 
 TASKS: dict[str, type] = {
@@ -65,10 +70,19 @@ def build_task(cfg: dict):
         k = task_cfg.get("k", 2)
         p_close = task_cfg.get("p_close", 0.3)
         return DyckCompletionTask(k=k, p_close=p_close)
-    if name == "minigrid":
-        data_path = task_cfg.get("data_path", "data/minigrid_demos.pt")
-        split = task_cfg.get("split", "train")
-        return MiniGridBCTask(data_path=data_path, split=split)
+    if name == "narma10":
+        return NARMA10Task()
+    if name == "mackey_glass":
+        tau = task_cfg.get("tau", 17)
+        return MackeyGlassTask(tau=tau)
+    if name == "lorenz":
+        return LorenzTask()
+    if name == "minigrid_bc":
+        from .task import MiniGridBCTask
+        return MiniGridBCTask(
+            data_path=task_cfg.get("data_path", "data/minigrid_demos.pt"),
+            split=task_cfg.get("split", "train"),
+        )
     if name not in TASKS:
         raise NotImplementedError(f"task {name!r}")
     return TASKS[name]()
@@ -78,6 +92,7 @@ def build_model(cfg: dict) -> Model:
     task = build_task(cfg)
     bb_cfg = cfg["backbone"]
     bb_type = bb_cfg["type"]
+    backbone_out_dim = 0  # 0 = same as hidden_dim (default)
     if bb_type == "lstm":
         backbone = LSTMBackbone(hidden_dim=bb_cfg["hidden_dim"])
         hidden_dim = bb_cfg["hidden_dim"]
@@ -85,12 +100,20 @@ def build_model(cfg: dict) -> Model:
         hidden_dim = bb_cfg["hidden_dim"]
         backbone = IdentityBackbone(hidden_dim=hidden_dim)
     elif bb_type == "gemma":
-        backbone = GemmaSlice(
+        gemma = GemmaSlice(
             start=bb_cfg["start"],
             end=bb_cfg["end"],
             model_dir=bb_cfg["model_dir"],
         )
-        hidden_dim = backbone.hidden_dim
+        tap_positions = bb_cfg.get("tap_positions", None)
+        if tap_positions:
+            backbone = MultiTapGemmaSlice(gemma, tap_positions)
+            hidden_dim = gemma.hidden_dim          # input dim for input_enc/stats
+            backbone_out_dim = backbone.hidden_dim  # output dim for decoder
+        else:
+            backbone = gemma
+            hidden_dim = backbone.hidden_dim
+            backbone_out_dim = 0
     elif bb_type == "random_gemma":
         backbone = RandomSlice(
             start=bb_cfg["start"],
@@ -143,6 +166,15 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "esn":
+        backbone = ESNBackbone(
+            hidden_dim=bb_cfg.get("hidden_dim", 5376),
+            spectral_radius=bb_cfg.get("spectral_radius", 0.95),
+            input_scale=bb_cfg.get("input_scale", 0.1),
+            sparsity=bb_cfg.get("sparsity", 0.95),
+            seed=cfg["seed"],
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -192,6 +224,8 @@ def build_model(cfg: dict) -> Model:
         gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
         decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
         post_adapter=post_adapter,
+        loss_type=cfg.get("loss_type", "bce"),
+        backbone_out_dim=backbone_out_dim,
     )
 
 
@@ -304,6 +338,8 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
     batch_size = 4 if dry_run else train_cfg["batch_size"]
     Lmin = train_cfg["train_length_min"]
     Lmax = 5 if dry_run else train_cfg["train_length_max"]
+    if dry_run:
+        Lmin = min(Lmin, Lmax)
 
     opt = torch.optim.AdamW(
         model.parameters(),
