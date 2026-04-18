@@ -161,7 +161,8 @@ class AuxLossHead(nn.Module):
             P = torch.randn(
                 teacher_dim, student_dim, generator=g
             ) * (student_dim ** -0.5)
-            self.register_buffer("P_rand", P)  # [student_dim, teacher_dim] rowwise
+            # P_rand: [teacher_dim, student_dim]. Use as t @ P_rand → [N, student_dim].
+            self.register_buffer("P_rand", P)
         elif condition == "BS":
             pass
         else:
@@ -175,11 +176,11 @@ class AuxLossHead(nn.Module):
             return mse_projection(s, t, self.proj)
         if self.condition == "DS-CKA":
             # Project teacher down to student dim via fixed random Gaussian.
-            t_proj = t @ self.P_rand.T  # [B, T, student_dim]
+            t_proj = t @ self.P_rand  # [B, T, student_dim]
             t_proj = layer_norm_rows(t_proj)
             return cka_loss(s, t_proj, unbiased=True)
         if self.condition == "DS-PROC":
-            t_proj = t @ self.P_rand.T
+            t_proj = t @ self.P_rand
             t_proj = layer_norm_rows(t_proj)
             return procrustes_residual(s, t_proj)
         raise RuntimeError(f"aux not defined for {self.condition}")
