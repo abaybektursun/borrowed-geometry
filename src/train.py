@@ -26,6 +26,7 @@ from .backbone import (
     InputStatsMatcher,
     LSTMBackbone,
     MixedLayerBackbone,
+    MultiTapGemmaSlice,
     RandomSlice,
 )
 from .model import Model
@@ -40,6 +41,7 @@ from .task import (
     MackeyGlassTask,
     NARMA10Task,
     RepeatCopyTask,
+    SokobanBCTask,
 )
 
 TASKS: dict[str, type] = {
@@ -84,6 +86,7 @@ def build_model(cfg: dict) -> Model:
     task = build_task(cfg)
     bb_cfg = cfg["backbone"]
     bb_type = bb_cfg["type"]
+    backbone_out_dim = 0  # 0 = same as hidden_dim (default)
     if bb_type == "lstm":
         backbone = LSTMBackbone(hidden_dim=bb_cfg["hidden_dim"])
         hidden_dim = bb_cfg["hidden_dim"]
@@ -91,12 +94,20 @@ def build_model(cfg: dict) -> Model:
         hidden_dim = bb_cfg["hidden_dim"]
         backbone = IdentityBackbone(hidden_dim=hidden_dim)
     elif bb_type == "gemma":
-        backbone = GemmaSlice(
+        gemma = GemmaSlice(
             start=bb_cfg["start"],
             end=bb_cfg["end"],
             model_dir=bb_cfg["model_dir"],
         )
-        hidden_dim = backbone.hidden_dim
+        tap_positions = bb_cfg.get("tap_positions", None)
+        if tap_positions:
+            backbone = MultiTapGemmaSlice(gemma, tap_positions)
+            hidden_dim = gemma.hidden_dim          # input dim for input_enc/stats
+            backbone_out_dim = backbone.hidden_dim  # output dim for decoder
+        else:
+            backbone = gemma
+            hidden_dim = backbone.hidden_dim
+            backbone_out_dim = 0
     elif bb_type == "random_gemma":
         backbone = RandomSlice(
             start=bb_cfg["start"],
@@ -206,8 +217,9 @@ def build_model(cfg: dict) -> Model:
         use_ntm=use_ntm,
         gru_hidden_dim=gru_cfg.get("hidden_dim", 0),
         decoder_hidden_dim=decoder_cfg.get("hidden_dim", 0),
-        loss_type=cfg.get("loss_type", "bce"),
         post_adapter=post_adapter,
+        loss_type=cfg.get("loss_type", "bce"),
+        backbone_out_dim=backbone_out_dim,
     )
 
 
