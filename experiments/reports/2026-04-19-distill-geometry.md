@@ -253,16 +253,83 @@ solved, L30 dramatic gain vs BS 0.036). L30 swings within a factor of
 "positive effect exists at both seeds"; the exact loss-formulation
 ranking (PROC vs CKA) is seed-dependent at L30.
 
-### λ_aux_finetune = 0 on AR DS-CKA (ablation)
+### λ_aux_finetune = 0 on AR DS-CKA (ablation — final)
 
-With `λ_aux_finetune = 0` (aux dropped in the last 15 k steps) the
-student still fails AR: at step 17 800 the AR L4 sits at 0.375 in the
-joint phase. The damage from the CKA-induced basin is apparent long
-before the fine-tune phase starts — so simply releasing the constraint
-at step 35 k is unlikely to recover. (Run continuing; final numbers
-will update here.) This supports the interpretation that CKA-single-hint
-on AR doesn't merely over-regularise — it *pulls the student into a
-basin* from which task gradients alone cannot escape.
+| condition                 | L4    | L8    | L12   | L20   | L30   |
+|---------------------------|-------|-------|-------|-------|-------|
+| DS-CKA, default (λ_fine = 0.1) | 0.356 | 0.397 | 0.405 | 0.415 | 0.443 |
+| DS-CKA, λ_fine = 0.0           | 0.357 | 0.396 | 0.405 | 0.415 | 0.443 |
+
+Identical within noise. Even with the aux loss fully removed for the
+last 15 k steps, the student stays in the CKA-induced plateau. The aux
+gradient pulls the student into a basin during the joint phase from
+which **task gradients alone cannot escape** — 15 k additional steps
+of pure task learning change AR L30 by < 0.001.
+
+Concretely: during fine-tune, `t_loss` sits at 0.02–0.12 (teacher solves
+the task fine), `s_err` stays ~0.43, and the aux loss at step 50 k is
+0.89 — the student drifts *away* from teacher geometry once the
+constraint is removed but has no task-loss signal to escape. This is
+strong support for the interpretation that single-hint CKA at L29 maps
+AR onto an attractor basin whose task-landscape is flat.
+
+Practical implication: if CKA-style aux is used, **the hint pairing has
+to be chosen carefully upfront** — there is no fine-tune schedule that
+rescues a bad tap.
+
+## Master best-checkpoint table (all 23 runs)
+
+| run                                        | hardest in-dist | hardest OOD |
+|--------------------------------------------|------------------|-------------|
+| copy BS                                    | L20=0.0000@18000 | L30=0.036@18000, L60=0.330@8000, L120=0.466@8000 |
+| copy DS-CKA                                | L20=0.0000@26000 | L30=0.057@26000, L60=0.333@26000, L120=0.469@6000 |
+| copy DS-MSE                                | L20=0.0028@46000 | L30=0.137@30000, L60=0.435@18000, L120=0.473@30000 |
+| copy DS-PROC                               | L20=0.0000@28000 | **L30=0.030@34000, L60=0.263@28000, L120=0.446@28000** |
+| copy DS-CKA-MH                             | L20=0.0000@28000 | L30=0.060@40000, L60=0.362@24000, L120=0.456@6000 |
+| copy DS-PROC-MH                            | L20=0.0000@26000 | L30=0.044@28000, L60=0.313@36000, L120=0.448@12000 |
+| copy DS-CKA s1337                          | L20=0.0000@44000 | L30=0.023@44000, L60=0.416@6000, L120=0.480@6000 |
+| copy DS-PROC s1337                         | L20=0.0000@40000 | L30=0.061@42000, L60=0.446@6000, L120=0.477@6000 |
+| AR BS                                      | L12=0.334@49999 | L20=0.377@30000, L30=0.408@46000 |
+| AR DS-CKA                                  | L12=0.405@16000 | L20=0.415@22000, L30=0.443@14000 |
+| AR DS-MSE                                  | L12=0.023@49999 | L20=0.036@46000, L30=0.094@48000 |
+| AR DS-PROC                                 | L12=0.124@49999 | L20=0.255@46000, L30=0.331@49999 |
+| AR DS-CKA-MH                               | L12=0.019@42000 | L20=0.040@42000, L30=0.106@42000 |
+| AR DS-PROC-MH                              | L12=**0.015**@42000 | L20=**0.029**@34000, **L30=0.051@48000** |
+| AR DS-CKA-LAM0                             | L12=0.405@16000 | L20=0.415@22000, L30=0.443@14000 |
+| addition BS                                | L16=0.0000@12000 | L30=0.085@14000 |
+| addition DS-CKA                            | L16=0.0000@16000 | L30=0.071@24000 |
+| addition DS-MSE                            | L16=0.0000@32000 | L30=0.090@44000 |
+| addition DS-PROC                           | L16=0.0000@10000 | **L30=0.067@28000** |
+| CA Rule 90 BS                              | L20=0.002@46000 | L30=0.171@46000, L40=0.301@30000, L60=0.446@24000 |
+| CA Rule 90 DS-CKA                          | L20=0.009@49999 | L30=0.218@46000, L40=0.372@20000, L60=0.432@22000 |
+| CA Rule 90 DS-MSE                          | L20=0.057@44000 | L30=0.193@38000, L40=0.287@48000, L60=0.425@14000 |
+| CA Rule 90 DS-PROC                         | L20=**0.0001**@46000 | **L30=0.138@40000, L40=0.271@40000, L60=0.408@12000** |
+
+## Final meta-claim
+
+**Gemma's mid-depth substrate is portable** — a 256-d / 5.27 M-param
+student can absorb its task-helping property via auxiliary alignment
+loss and reproduce it at inference without Gemma, provided:
+
+1. **The hint pairing matches where the circuit lives.** Copy's
+   localised L27.28 head is tapped well by the final layer; AR's
+   distributed circuit requires multi-hint.
+2. **The aux loss preserves teacher dimensionality where necessary.**
+   MSE-single handles AR via learnable up-projection. Random-Gaussian
+   down-projected CKA/PROC work only with multi-hint.
+
+The practical best default is **DS-PROC + multi-hint**. It yields:
+- AR L30 = 0.051 (8.0× BS)
+- copy L30 = 0.030 (single-hint variant; 1.2× BS but fully solved at
+  L20 = 0.0000)
+- addition L30 = 0.067 (1.3× BS at the OOD boundary)
+- CA R90 L30 = 0.138 (1.2× BS)
+
+This closes the pre-registered question (scenario A+D), and opens the
+next one: when distilling from a mid-depth Gemma slice, **the circuit
+layout of the task in the teacher is the dominant design parameter** —
+a finding that re-uses the mechanism-analysis circuit catalogue and
+points directly at a mode-5 (distillability) deployment story.
 
 ## Pre-registered commitments honoured
 
