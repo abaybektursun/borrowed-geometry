@@ -139,10 +139,15 @@ def procrustes_residual(student_h: Tensor, teacher_h: Tensor) -> Tensor:
         f"Procrustes needs matching dim, got {S.shape} vs {T.shape}"
     )
 
-    # M = T^T S  -> SVD -> U, Σ, V^T -> R = V U^T  (orthogonal alignment)
+    # M = T^T S  -> SVD -> U, Σ, V^T -> R = V U^T  (orthogonal alignment).
+    # Run the SVD in fp64 because well-trained students drive M close to a
+    # rank-deficient matrix (s_err=0 ⇒ S ~ T up to an orthogonal rotation),
+    # and cusolver's default driver fails to converge on such inputs at fp32.
+    # Cast back to the original dtype for the rest of the computation.
     M = T.T @ S  # [D, D]
-    U, _, Vh = torch.linalg.svd(M, full_matrices=False)
-    R = Vh.T @ U.T  # optimal orthogonal matrix, [D, D]
+    M_hp = M.to(torch.float64)
+    U_hp, _, Vh_hp = torch.linalg.svd(M_hp, full_matrices=False)
+    R = (Vh_hp.T @ U_hp.T).to(M.dtype)
 
     aligned = S @ R
     residual = (aligned - T).pow(2).mean()
