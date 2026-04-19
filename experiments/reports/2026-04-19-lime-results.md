@@ -38,19 +38,26 @@ weights), cross-attends with trainable queries. Linear decoder on output.
 
 ### Dyck-2 ceiling comparison (PRIMARY result)
 
+Baselines from `docs/BASELINES.md` @ `ee638ca` (best-checkpoint).
+
 | Method | Best L30 | Params | Notes |
 |--------|----------|--------|-------|
-| A7 (residual stream) | 0.031 | 113K | Known ceiling |
-| HR per-head routing (PR #29) | 0.029 | 113K | Marginal |
-| **LIMe s42** | **0.034** | 2.9M | Worse than A7 |
-| **LIMe s1337** | **0.030** | 2.9M | Matches A7 |
-| LIMe mean | **0.032** | 2.9M | = A7 ceiling |
-| Scale Interface (PR #21) | ~0.031 | 60M | No improvement |
-| Depth scaling 18L (PR #18) | ~0.031 | 113K | No improvement |
+| A0 LSTM (mean) | **0.004** | ~6M | LSTM wins by 6-8× |
+| A7 best seed (s1337) | 0.025 | 113K | Best frozen-substrate |
+| A7 mean (n=2) | **0.027** | 113K | Canonical baseline |
+| A5 (Gemma+NTM) | 0.024 | ~6.8M | Slightly better than A7 |
+| HR per-head routing (PR #29) | 0.029 | 113K | Ties A7 s42 |
+| **LIMe s42** | **0.034** | 2.9M | 26% worse than A7 mean |
+| **LIMe s1337** | **0.030** | 2.9M | 11% worse than A7 mean |
+| LIMe mean | **0.032** | 2.9M | 19% worse than A7 mean |
+| Scale Interface (PR #21) | 0.027 | 60M | = A7 |
+| Depth scaling 18L (PR #18) | 0.036 | 113K | Slightly worse |
 
-**Verdict: Dyck-2 ceiling is SUBSTRATE, not extraction.** LIMe with
-K/V cross-attention, 2.9M params, and explicit layer routing cannot
-break the 0.031 barrier. Mean across 2 seeds = 0.032.
+**Verdict: Dyck-2 ceiling is SUBSTRATE, not extraction.** All frozen-
+substrate approaches plateau at 0.025-0.035 L30. LIMe with K/V cross-
+attention and 2.9M params is 19% WORSE than the simple A7 residual
+stream (0.032 vs 0.027). LSTM beats all frozen approaches by 6-8×.
+The "extraction artifact" hypothesis is ruled out.
 
 ### GoL Hilbert comparison
 
@@ -65,15 +72,17 @@ GoL remains outside the boundary. Both alternative extraction methods
 
 ### Comparison with A7 and HR on working tasks
 
-| Task | LIMe L30 | HR L30 | A7 L30 | Winner |
-|------|----------|--------|--------|--------|
-| copy | 0.217 | 0.230 | ~0.000 | A7 |
-| addition | 0.289 | 0.367 | ~0.37 | LIMe |
-| CA R90 | 0.385 | 0.378 | ~0.01 | A7 |
+Baselines from `docs/BASELINES.md` @ `ee638ca`.
 
-LIMe slightly better than HR on addition (0.289 vs 0.367) but both
-much worse than A7 on copy and CA. The residual stream extraction
-(A7) remains the best approach for working tasks.
+| Task | LIMe L30 | HR L30 | A7 best-ckpt L30 | Winner |
+|------|----------|--------|------------------|--------|
+| copy | 0.217 | 0.230 | 0.193 (mean) | A7 |
+| addition | 0.289 | 0.367 | 0.321 (mean) | LIMe |
+| CA R90 | 0.385 | 0.378 | 0.257 (A5 mean) | A5 |
+
+LIMe better than HR on addition (0.289 vs 0.367) and slightly better
+than A7 mean (0.289 vs 0.321). Copy: LIMe 12% worse than A7 (0.217
+vs 0.193). A7 residual stream remains the most reliable approach.
 
 ## Learned router weights
 
@@ -130,39 +139,50 @@ to L28, HR routes to L26.
 | # | Prediction | Result |
 |---|-----------|--------|
 | A | LIMe breaks Dyck-2 to <0.015 | **Wrong** — 0.032 mean |
-| B | LIMe ≈ A7 on Dyck-2 (~0.031) | **Correct** — 0.032 ≈ 0.031 |
+| B | LIMe ≈ A7 on Dyck-2 (~0.031) | **Partially correct** — 0.032 within plateau, but 19% worse than A7 best-ckpt 0.027 |
 | C | LIMe gives 1.5-2x improvement | **Wrong** — no improvement |
 
 **Outcome: Scenario B confirmed with 70% confidence bet.** The Dyck-2
-ceiling is a genuine substrate limitation, not an extraction artifact.
+ceiling is a genuine substrate limitation. LIMe is 19% worse than A7
+best-checkpoint (0.032 vs 0.027), but all frozen-substrate methods fall
+in the 0.025-0.035 plateau. LSTM at 0.004 beats all by 6-8×.
 
 ## Interpretation
 
 1. **The Dyck-2 ceiling is substrate-genuine.** Five independent approaches
-   now converge on the same ~0.031 L30 ceiling:
-   - A7 residual stream (0.031)
-   - Depth scaling 6L/12L/18L (all ~0.031)
-   - Scale Interface 60M adapter (0.031)
-   - HR per-head routing (0.029)
-   - LIMe K/V cross-attention (0.032 mean)
+   all plateau at 0.025-0.035 L30, while LSTM achieves 0.004:
+   - A7 residual stream: 0.027 mean (best-ckpt, `docs/BASELINES.md @ ee638ca`)
+   - Depth scaling 6L/12L/18L: 0.029-0.036
+   - Scale Interface 60M adapter: 0.027
+   - HR per-head routing: 0.029
+   - LIMe K/V cross-attention: 0.032 mean
    The "extraction artifact" hypothesis (from Gemini deep research) is
    ruled out. Frozen Gemma L24-29 does not compute bracket-depth state
    in any accessible form.
 
 2. **K/V projections are less useful than residual stream.** LIMe is
-   worse than A7 on copy (0.217 vs 0.000) and CA (0.385 vs ~0.01).
+   worse than A7 on copy (0.217 vs 0.193) and Dyck-2 (0.032 vs 0.027).
    The K/V projections capture input-side features before attention
    computation; the residual stream captures post-attention output.
    The attention computation itself is where task-relevant features
    emerge, and that's what A7 reads.
 
-3. **L28 is the most generally useful layer for K/V.** It dominates
+3. **Dyck-2 uniquely routes to L29 (global attention) — mechanistically
+   significant.** Both seeds show L29 as the top layer (19.1%, 19.3%).
+   Dyck-2 is the ONLY task where the global-attention layer dominates
+   K/V routing. Consistent: hierarchical grammar needs global (full-
+   context) attention, not local sliding-window attention. This explains
+   WHY the ceiling exists — Gemma's single global-attention layer (L29)
+   in this slice cannot implement an unbounded stack. The computation
+   requires multiple layers of global attention, not one.
+
+4. **L28 is the most generally useful layer for K/V.** It dominates
    across 6/7 tasks. This contrasts with the mechanism analysis (PR #19)
    which highlighted L27 as the task-routing layer. Different extraction
    points (K/V vs head output vs ablation) reveal different aspects of
    the same computation.
 
-4. **Router entropy is weak.** With only 6 layers to route across,
+5. **Router entropy is weak.** With only 6 layers to route across,
    the router can't achieve the sharp sparsity that HR's 192-head gate
    showed (CA entropy 2.35). The limited routing resolution may explain
    why LIMe can't differentiate tasks as well.
