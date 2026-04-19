@@ -166,6 +166,18 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "recurrent_depth":
+        from .models.recurrent_depth import RecurrentDepthGemmaSlice
+        gemma = GemmaSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        backbone = RecurrentDepthGemmaSlice(
+            gemma_slice=gemma,
+            num_cycles=bb_cfg["num_cycles"],
+        )
+        hidden_dim = backbone.hidden_dim
     elif bb_type == "esn":
         backbone = ESNBackbone(
             hidden_dim=bb_cfg.get("hidden_dim", 5376),
