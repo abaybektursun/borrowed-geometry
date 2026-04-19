@@ -34,20 +34,21 @@ structural — it is not a depth bottleneck that more compute can overcome.
 K=2 best (0.027) matches K=1 mean (0.027). K=4 and K=8 are marginally worse,
 suggesting distribution drift accumulates without unlocking new capability.
 
-### Copy (control — should remain near zero)
+### Copy (control — monotonic degradation)
 
-Baseline from `docs/BASELINES.md`: A7_no_ntm copy L30 mean = 0.1931 (n=2),
-best-seed = 0.1879 (best-checkpoint metric; final-step L30 is near 0).
+Baseline from `docs/BASELINES.md`: A7_no_ntm copy best-ckpt L30 mean = 0.193
+(n=2), best-seed = 0.188. Final-step L30 mean ≈ 0.218, L120 mean ≈ 0.481.
 
 | K | L10 | L20 | L30 best | L30 final | L120 |
 |---|-----|-----|----------|-----------|------|
-| 1 | 0.000 | 0.000 | ~0.000 | ~0.000 | ~0.000 |
+| 1 | 0.000 | 0.000 | 0.193 | 0.218 | 0.481 |
 | 2 | 0.000 | 0.001 | 0.228 | 0.236 | 0.498 |
 | 4 | 0.118 | 0.270 | 0.400 | 0.400 | 0.496 |
 | 8 | 0.197 | 0.325 | 0.434 | 0.440 | 0.497 |
 
-Monotonic degradation with K. K=2 destroys L30+ (0.236 vs ~0). K=8 approaches
-random (0.5) at all lengths beyond L10. Even L10 degrades at K=4+ (0.118, 0.197).
+Monotonic degradation with K. K=2 mild degradation (L30: 0.228 vs baseline
+0.193, +18%); K=4-8 severe, approaching random (0.5). Even L10 degrades at
+K=4+ (0.118, 0.197).
 
 ### GoL Hilbert (secondary — known ceiling)
 
@@ -113,9 +114,10 @@ accumulate more drift per token, overwhelming the decoder.
 
 ### Monotonic K-degradation on copy
 
-Copy shows the clearest monotonic pattern: L30 = 0.000 → 0.228 → 0.400 → 0.434
-as K increases from 1 to 8. Each additional cycle through frozen attention adds
-more distribution drift, progressively destroying the signal.
+Copy shows the clearest monotonic pattern: L30 = 0.193 → 0.228 → 0.400 → 0.434
+as K increases from 1 to 8. K=2 adds mild degradation (+18%); K=4-8 collapse
+toward random. Each additional cycle through frozen attention adds more
+distribution drift, progressively destroying the signal.
 
 ## Pre-Registration Outcome
 
