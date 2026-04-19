@@ -1,0 +1,40 @@
+ablation: SOK_FRT
+backbone:
+  dim_feedforward: 2048
+  hidden_dim: 512
+  init_seed: 42
+  init_std: 0.02
+  nhead: 8
+  num_layers: 6
+  type: frozen_random_transformer
+instrument:
+  enabled: false
+loss_type: ce
+ntm:
+  use: false
+adapter:
+  use: false
+out_dir: results/SOK_FRT/42
+seed: 42
+stats_matcher:
+  use: false
+task:
+  name: sokoban_bc
+  solutions_path: data/boxoban/solutions_train.pt
+train:
+  batch_size: 32
+  eval_batch_size: 64
+  eval_every: 2000
+  eval_lengths:
+  - 10
+  - 20
+  - 30
+  eval_samples_per_length: 256
+  grad_clip: 10.0
+  log_every: 200
+  lr: 0.0003
+  total_steps: 50000
+  train_length_max: 30
+  train_length_min: 5
+  warmup_steps: 500
+  weight_decay: 0.01

@@ -1,0 +1,28 @@
+ablation: Distill_ca_r90_BS_s42
+seed: 42
+condition: BS
+out_dir: results/Distill_ca_r90_BS_s42/42
+task:
+  name: ca_rule90
+  rule: 90
+  steps: 1
+student:
+  hidden_dim: 256
+  n_layers: 4
+  n_heads: 4
+  mlp_dim: 2048
+  decoder_hidden_dim: 0
+train:
+  batch_size: 32
+  lr: 0.0003
+  warmup_steps: 500
+  weight_decay: 0.01
+  grad_clip: 10.0
+  total_steps: 50000
+  eval_every: 2000
+  eval_lengths: [10, 20, 30, 40, 60]
+  eval_samples_per_length: 256
+  eval_batch_size: 64
+  log_every: 200
+  train_length_min: 3
+  train_length_max: 20

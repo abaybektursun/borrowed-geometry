@@ -166,6 +166,18 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "recurrent_depth":
+        from .models.recurrent_depth import RecurrentDepthGemmaSlice
+        gemma = GemmaSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        backbone = RecurrentDepthGemmaSlice(
+            gemma_slice=gemma,
+            num_cycles=bb_cfg["num_cycles"],
+        )
+        hidden_dim = backbone.hidden_dim
     elif bb_type == "esn":
         backbone = ESNBackbone(
             hidden_dim=bb_cfg.get("hidden_dim", 5376),
@@ -173,6 +185,14 @@ def build_model(cfg: dict) -> Model:
             input_scale=bb_cfg.get("input_scale", 0.1),
             sparsity=bb_cfg.get("sparsity", 0.95),
             seed=cfg["seed"],
+        )
+        hidden_dim = backbone.hidden_dim
+    elif bb_type == "per_head_router":
+        from .per_head_extractor import PerHeadRouter
+        backbone = PerHeadRouter(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
     elif bb_type == "kvcache":
@@ -193,6 +213,7 @@ def build_model(cfg: dict) -> Model:
             task_output_dim=task.output_dim,
             stats_matcher=stats_matcher,
             variant=bb_cfg.get("variant", "v1"),
+            loss_type=cfg.get("loss_type", "bce"),
         )
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
@@ -468,6 +489,15 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
                     f"{k}={v:.3f}" for k, v in alpha_info["alpha_weights"].items()
                 )
                 print(f"  alpha: {w_str}  H={alpha_info['alpha_entropy']:.3f}")
+            # Log per-head gate weights if using PerHeadRouter
+            if hasattr(model.backbone, "get_gate_info"):
+                gate_info = model.backbone.get_gate_info()
+                eval_entry["gate"] = gate_info
+                top_str = "  ".join(
+                    f"{h['head']}={h['weight']:.4f}"
+                    for h in gate_info["top_10_heads"][:5]
+                )
+                print(f"  gates top-5: {top_str}  H={gate_info['gate_entropy']:.3f}")
             metrics["eval"].append(eval_entry)
             with open(metrics_path, "w") as f:
                 json.dump(metrics, f, indent=2)
