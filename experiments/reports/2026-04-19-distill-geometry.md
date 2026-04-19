@@ -65,8 +65,9 @@ steps. Step is noted in the last column where shown.
 All A7/A5/A0 reference numbers in this report were computed by running
 `scripts/best_checkpoint_table.py` against the metrics.json files under
 `results/`, and cross-verified against the canonical
-`docs/BASELINES.md` (PR #32, commit `ee638ca`, best-checkpoint minimum
-across eval steps). Specifically:
+`docs/BASELINES.md` regenerated on this branch at commit `ade3ee8`
+(best-checkpoint minimum across eval steps; covers 142 runs across
+119 groups including all 23 Distill_* runs). Specifically:
 
 - `A7_no_ntm/copy/42` L30 = 0.1983, L60 = 0.3918, L120 = 0.4722
 - `A7_3layer/assoc_recall/42` L4 = 0.0015, L30 = 0.0415
