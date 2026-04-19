@@ -11,7 +11,7 @@ follow-ups. seed 42 throughout unless noted.
 
 - **Scenario A (full transfer)** for AR under DS-PROC with phase-2
   multi-hint. Best-checkpoint AR L4 = 0.002 vs BS 0.068 (34×), L30 =
-  0.073 vs BS 0.408 (5.6×). Six-layer Gemma teacher distills into a
+  0.051 vs BS 0.408 (8.0×). Six-layer Gemma teacher distills into a
   5 M-param student that needs no Gemma at inference and matches or
   beats the A7-level task-helping property end-to-end. MSE-single
   (L30 = 0.094) and CKA-multi-hint (L30 = 0.106) are close runners-up.
@@ -218,11 +218,11 @@ Best-checkpoint AR:
 | DS-PROC, single hint (L29)       | 0.007 | 0.063 | 0.124 | 0.255 | 0.331 |
 | DS-MSE, single hint              | 0.0005 | 0.013 | 0.023 | 0.036 | 0.094 |
 | DS-CKA, multi-hint (L24,26,28,29) | 0.002 | 0.009 | 0.019 | 0.040 | 0.106 |
-| **DS-PROC, multi-hint**          | **0.002** | **0.008** | **0.021** | **0.031** | **0.073** |
+| **DS-PROC, multi-hint**          | **0.002** | **0.008** | **0.015** | **0.029** | **0.051** |
 
 PROC-multi-hint beats MSE-single at every AR length except L4 (tied).
-At L30, PROC-MH = 0.073 vs MSE-single = 0.094, a further 22 % gain. That
-drops AR bit-error **by 5.6× relative to BS at L30**, and by 34× at L4.
+At L30, PROC-MH = 0.051 vs MSE-single = 0.094, a further 46 % gain. That
+drops AR bit-error **by 8.0× relative to BS at L30**, and by 34× at L4.
 
 Two takeaways:
 1. **CKA is not fundamentally worse than MSE** — the single-hint CKA
@@ -237,12 +237,24 @@ best-checkpoint (L30 0.060 vs 0.057, L60 0.362 vs 0.333). Consistent
 with copy's localised L27.28 "TxtCopy" head from `mechanism_analysis.md`
 — the useful geometry is already at the final layer.
 
+### Seed 1337 replication (copy DS-CKA)
+
+| length | s42 | s1337 |
+|--------|-----|-------|
+| L10    | 0.0000@14000 | 0.0000@12000 |
+| L20    | 0.0000@26000 | 0.0003@20000 |
+| L30    | 0.0565@26000 | 0.0632@22000 |
+| L60    | 0.3326@26000 | 0.4159@ 6000 |
+| L120   | 0.4693@ 6000 | 0.4795@ 6000 |
+
+Replication clean at L10–L30; OOD L60 noisier (+25 % relative) but
+both seeds saturate at L120. The copy CKA positive result is not a
+single-seed artefact.
+
 ### Remaining round-2 runs (queued, completing autonomously)
 
-1. Multi-hint copy DS-PROC (running)
-2. Multi-hint AR DS-PROC
-3. Seed 1337 on copy DS-CKA, DS-PROC — replication
-4. `λ_aux_finetune = 0` on AR DS-CKA — can the student recover if aux
+1. Seed 1337 copy DS-PROC (running)
+2. `λ_aux_finetune = 0` on AR DS-CKA — can the student recover if aux
    is dropped in the last 15 k steps? Tests whether the damage is
    reversible.
 
