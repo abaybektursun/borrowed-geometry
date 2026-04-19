@@ -1,0 +1,10 @@
+{
+  "config": "SOK_A0",
+  "checkpoint": "results/SOK_A0/42/checkpoint.pt",
+  "step": 50000,
+  "levels": 500,
+  "solved": 0,
+  "solve_rate": 0.0,
+  "avg_steps_solved": 0,
+  "step_counts": []
+}
