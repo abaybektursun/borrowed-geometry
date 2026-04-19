@@ -5,6 +5,14 @@
 **Compute**: GH200 480GB at `ubuntu@192.222.50.71`
 **Status**: 6/7 runs complete (A5 secondary run still in progress)
 
+> ⚠️ **Baseline caveat (added 2026-04-19):** Numbers in this report are
+> FINAL-STEP metrics (value at step 50000), not best-checkpoint. Best-
+> checkpoint A7 Dyck-2 L30 mean is **0.0271** (0.0250 best seed), not the
+> `0.0306` reported here. The difference (~0.004) was large enough to cause
+> PRs #28, #29, #31 to inflate their plateau-break claims when quoting from
+> this report. For canonical best-checkpoint baselines, see `docs/BASELINES.md`
+> (regenerate via `python scripts/compute_baselines.py`).
+
 ---
 
 ## 1. Question
