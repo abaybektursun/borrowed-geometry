@@ -175,6 +175,16 @@ def build_model(cfg: dict) -> Model:
             seed=cfg["seed"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "lime":
+        from .lime_router import LIMeRouter
+        backbone = LIMeRouter(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+            n_query_heads=bb_cfg.get("n_query_heads", 8),
+            d_model=bb_cfg.get("d_model", 256),
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
@@ -449,6 +459,14 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
                     f"{k}={v:.3f}" for k, v in alpha_info["alpha_weights"].items()
                 )
                 print(f"  alpha: {w_str}  H={alpha_info['alpha_entropy']:.3f}")
+            # Log LIMe router weights
+            if hasattr(model.backbone, "get_router_info"):
+                router_info = model.backbone.get_router_info()
+                eval_entry["router"] = router_info
+                avg_str = "  ".join(
+                    f"{k}={v:.3f}" for k, v in router_info["avg_layer_weights"].items()
+                )
+                print(f"  router avg: {avg_str}  H={router_info['avg_router_entropy']:.3f}")
             metrics["eval"].append(eval_entry)
             with open(metrics_path, "w") as f:
                 json.dump(metrics, f, indent=2)
