@@ -66,14 +66,30 @@ def test_infonce_no_negatives():
 
 def test_contrastive_collate(tmp_path):
     torch.manual_seed(0)
-    queries = [torch.randint(0, 100, (5,)) for _ in range(6)]
-    positives = [torch.randint(0, 100, (10,)) for _ in range(6)]
-    hard_negs = [torch.randint(0, 100, (6, 12)) for _ in range(6)]
+    N, K = 6, 6
+    q_parts = [torch.full((5,), i + 1, dtype=torch.int32) for i in range(N)]
+    p_parts = [torch.full((10,), i + 1, dtype=torch.int32) for i in range(N)]
+    n_parts = [torch.full((12,), (i * K + j + 1), dtype=torch.int32) for i in range(N) for j in range(K)]
+
+    def mk_flat_off(parts):
+        import torch as T
+        lens = [p.shape[0] for p in parts]
+        flat = T.cat(parts)
+        off = T.tensor([0] + list(T.cumsum(T.tensor(lens), dim=0)), dtype=T.int64)
+        return flat, off
+
+    q_flat, q_off = mk_flat_off(q_parts)
+    p_flat, p_off = mk_flat_off(p_parts)
+    n_flat, n_off = mk_flat_off(n_parts)
+    blob = {"q_flat": q_flat, "q_off": q_off,
+            "p_flat": p_flat, "p_off": p_off,
+            "n_flat": n_flat, "n_off": n_off,
+            "K": K, "N": N}
     blob_path = tmp_path / "test.pt"
-    torch.save({"queries": queries, "positives": positives, "hard_negs": hard_negs}, blob_path)
+    torch.save(blob, blob_path)
 
     ds = EmbedDataset(str(blob_path), hard_negs_per_query=4)
-    assert len(ds) == 6
+    assert len(ds) == N
     items = [ds[i] for i in range(3)]
     for it in items:
         assert it["n"].shape[0] == 4
