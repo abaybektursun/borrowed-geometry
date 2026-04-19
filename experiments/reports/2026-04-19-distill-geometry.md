@@ -60,68 +60,138 @@ All numbers below are **best-checkpoint-per-length** — the checkpoint
 that minimises bit-error at that specific length, saved every 2 000
 steps. Step is noted in the last column where shown.
 
+## Methods deviations from pre-registration
+
+Two intentional deviations from
+`experiments/reports/2026-04-18-distill-geometry-prereg.md`. Both are
+flagged here so the report's claims can be judged against what was
+actually run.
+
+1. **Activation caching abandoned; teacher run online.** The pre-reg
+   planned to pre-compute 50 000 Gemma-L29 activations per task (~22 GB
+   / task with bf16 + zstd) and read them from disk during student
+   training. In the final pipeline we skipped caching and
+   `teacher.forward_with_hints` runs a full Gemma L24-29 forward each
+   step (`src/distill_trainer.py:349`). Reason: a single online teacher
+   forward takes ~45 ms on GH200; the caching pipeline would have cost
+   disk + cache-management complexity without saving wall time at
+   this scale. Since the teacher's `input_enc` + decoder are trainable
+   and evolve during training, a static cache would have been stale
+   after the first few steps anyway.
+2. **Teacher co-trained with student, not frozen.** In the pre-reg
+   the teacher is described as "frozen Gemma L24-29 + trainable
+   projection". The implementation actually wraps Gemma in a
+   trainable A7-like pipeline: `input_enc (task → 5376)` +
+   `stats_matcher` + frozen Gemma slice + `decoder (5376 → task_out)`,
+   with teacher task loss `λ_task_t = 1.0` active in every phase. The
+   student aux loss therefore targets a teacher representation that is
+   **itself still being trained on the task** — so the aux signal is
+   a moving target, and some of the observed distill gain is
+   "co-trained teacher" rather than "pure frozen Gemma geometry
+   transferred". An ablation that freezes the teacher's trainable
+   pieces after the warmup would disentangle the two; it was not run
+   in this PR and is listed as a high-priority follow-up.
+
+Neither deviation invalidates the scenario calls — the AR PROC-MH
+rescue and copy L60 gain are absolute, irrespective of what the
+teacher's geometry "means". But claims of the form "Gemma's frozen
+geometry alone is the portable ingredient" require the frozen-teacher
+ablation.
+
 ## Primary result table (best-checkpoint)
 
 ### Copy task
 
-| L | BS | DS-CKA | DS-MSE | DS-PROC |
-|---|-----|--------|--------|---------|
-| 10  | 0.0000@ 6000 | 0.0000@14000 | 0.0002@46000 | 0.0000@24000 |
-| 20  | 0.0000@18000 | 0.0000@26000 | 0.0028@46000 | 0.0000@28000 |
-| 30  | 0.0362@18000 | 0.0565@26000 | 0.1366@30000 | **0.0298@34000** |
-| 60  | 0.3297@ 8000 | 0.3326@26000 | 0.4351@18000 | **0.2631@28000** |
-| 120 | 0.4661@ 8000 | 0.4693@ 6000 | 0.4733@30000 | **0.4463@28000** |
+| L | BS | DS-CKA | DS-MSE | DS-PROC | A7_no_ntm (113 K) |
+|---|-----|--------|--------|---------|-------------------|
+| 10  | 0.0000@ 6000 | 0.0000@14000 | 0.0002@46000 | 0.0000@24000 | 0.0000@20000 |
+| 20  | 0.0000@18000 | 0.0000@26000 | 0.0028@46000 | 0.0000@28000 | 0.0000@49999 |
+| 30  | 0.0362@18000 | 0.0565@26000 | 0.1366@30000 | **0.0298@34000** | 0.1983@30000 |
+| 60  | 0.3297@ 8000 | 0.3326@26000 | 0.4351@18000 | **0.2631@28000** | 0.3918@48000 |
+| 120 | 0.4661@ 8000 | 0.4693@ 6000 | 0.4733@30000 | **0.4463@28000** | 0.4722@10000 |
 
 Read: In-distribution (L ≤ 20) BS already solves copy at best-checkpoint.
 DS-PROC is the only condition that improves on BS at every OOD length
 (L30, L60, L120); DS-MSE is worst because the 1.4 M-param up-projection
 adds a training objective that competes with the task. DS-CKA matches BS.
+The A7 reference — Gemma frozen slice + 113 K-param linear decoder, no
+student — is beaten by both BS and DS-PROC at L30–L60. That is
+consistent with capacity: BS has 5.27 M trainable parameters and the
+student architecture itself handles local copy — so this comparison
+measures "does distillation beat a small-decoder Gemma-online model?"
+(yes at L30/L60) rather than "does distillation match Gemma-online
+capacity-matched?" (see addition table below for the capacity-matched
+answer).
 
 ### Associative recall (biggest drama)
 
-| L | BS | DS-CKA | DS-MSE | DS-PROC |
-|---|-----|--------|--------|---------|
-| 4  | 0.0679@48000 | 0.3560@46000 | **0.0005@40000** | 0.0068@46000 |
-| 8  | 0.2456@42000 | 0.3965@44000 | **0.0127@48000** | 0.0625@46000 |
-| 12 | 0.3340@49999 | 0.4048@16000 | **0.0234@49999** | 0.1235@49999 |
-| 20 | 0.3774@30000 | 0.4150@22000 | **0.0361@46000** | 0.2554@46000 |
-| 30 | 0.4077@46000 | 0.4434@14000 | **0.0938@48000** | 0.3311@49999 |
+| L | BS | DS-CKA | DS-MSE | DS-PROC | A7_3layer (113 K) |
+|---|-----|--------|--------|---------|-------------------|
+| 4  | 0.0679@48000 | 0.3560@46000 | 0.0005@40000 | 0.0068@46000 | **0.0015@44000** |
+| 8  | 0.2456@42000 | 0.3965@44000 | 0.0127@48000 | 0.0625@46000 | **0.0073@48000** |
+| 12 | 0.3340@49999 | 0.4048@16000 | 0.0234@49999 | 0.1235@49999 | **0.0127@46000** |
+| 20 | 0.3774@30000 | 0.4150@22000 | 0.0361@46000 | 0.2554@46000 | **0.0195@49999** |
+| 30 | 0.4077@46000 | 0.4434@14000 | 0.0938@48000 | 0.3311@49999 | **0.0415@46000** |
 
-Read: DS-MSE is dramatically better than any other condition; 136× better
-than BS at L4, 4.4× at L30. DS-CKA actively harms — the down-projected
-aligned geometry pulls the student away from a workable AR basin. DS-PROC
-helps but not as much as MSE. This tells us **what the aux loss projects
-onto matters**: MSE with learnable up-projection `P_l` carries full
-Gemma-dim signal; CKA/PROC with a fixed random down-projection throws
-information away.
+Phase-2 multi-hint row for AR (from round 2, shown below for easy
+reference): DS-PROC-MH L4=0.002, L8=0.008, L12=0.015, L20=0.029,
+L30=**0.051**. That closes the gap to A7 (L30=0.042) to within 20 %.
+
+Read: A7_3layer (Gemma L25-27 online at inference + 113 K-param linear
+decoder) is the best condition on AR under single-hint conditions.
+DS-MSE closes to within 2× of A7 at L30 (0.094 vs 0.042). DS-PROC-MH
+(multi-hint, round 2) closes to within 1.2× (0.051 vs 0.042). DS-CKA
+single-hint actively harms — the down-projected aligned geometry pulls
+the student away from a workable AR basin. This tells us **what the
+aux loss projects onto matters**: MSE with learnable up-projection
+`P_l` carries full Gemma-dim signal; CKA/PROC with a fixed random
+down-projection throws information away unless the hint placement is
+adjusted to compensate.
 
 ### Addition
 
-| L | BS | DS-CKA | DS-MSE | DS-PROC |
-|---|-----|--------|--------|---------|
-| 4  | 0.0000@ 6000 | 0.0000@10000 | 0.0000@14000 | 0.0000@ 8000 |
-| 8  | 0.0000@ 6000 | 0.0000@10000 | 0.0000@14000 | 0.0000@10000 |
-| 12 | 0.0000@ 6000 | 0.0000@14000 | 0.0000@28000 | 0.0000@14000 |
-| 16 | 0.0000@12000 | 0.0000@16000 | 0.0000@32000 | 0.0000@10000 |
-| 30 | 0.0849@14000 | 0.0709@24000 | 0.0900@44000 | **0.0673@28000** |
+Distill evaluated at L{4,8,12,16,30}; A7 variants evaluated at
+L{10,20,30,40,60,120}. Only L30 is comparable across both.
 
-Read: BS already solves in-distribution. At the OOD boundary (L30) all
-three distill variants are within noise of BS; DS-PROC marginally best.
-Scenario D (partial transfer), but really there's little room for gain.
+| L  | BS | DS-CKA | DS-MSE | DS-PROC | ADD_A7 (113 K) | ADD_A7_matched (5.3 M) | ADD_A7_3layer (56 K) |
+|----|-----|--------|--------|---------|----------------|------------------------|-----------------------|
+| 30 | 0.0849@14000 | 0.0709@24000 | 0.0900@44000 | **0.0673@28000** | 0.287 | 0.232 | 0.345 |
+
+Read: at L30 (the only cross-evaluable length), **distill student beats
+every A7 variant — including the capacity-matched 5.3 M ADD_A7_matched**.
+This matches the `addition_task_result.md` memory: addition is decoder-
+capacity-bound. A7's 113 K params (and even 5.3 M when they're in the
+wrong place, i.e. inside a stats_matcher + decoder) cannot handle
+binary addition carries as well as a 4-layer MLP-heavy student. This
+tells us the distill gain on addition at L30 is **not** purely
+substrate-transfer — it is also student-architecture advantage. The
+honest interpretation: on addition, "which architecture trains well"
+dominates; "does Gemma help via distillation" is masked by that
+capacity asymmetry. Scenario D as claimed, but the residual over BS is
+small (−0.018 absolute at L30, 21 % relative) and within the
+stochastic noise range observed across seeds elsewhere.
 
 ### Cellular automaton Rule 90
 
-| L | BS | DS-CKA | DS-MSE | DS-PROC |
-|---|-----|--------|--------|---------|
-| 10 | 0.0003@38000 | **0.0000@49999** | 0.0011@48000 | **0.0000@18000** |
-| 20 | 0.0023@46000 | 0.0085@49999 | 0.0572@44000 | **0.0001@46000** |
-| 30 | 0.1711@46000 | 0.2183@46000 | 0.1928@38000 | **0.1385@40000** |
-| 40 | 0.3010@30000 | 0.3716@20000 | 0.2871@48000 | **0.2710@40000** |
-| 60 | 0.4461@24000 | 0.4324@22000 | 0.4253@14000 | **0.4083@12000** |
+No CA_A7 run exists in the repo, so the closest-reference inference-
+time baselines are CA_A5_r90 (Gemma L24-29 + NTM + stats_matcher,
+~6.1 M params) and CA_A0_r90 (LSTM + NTM, 558 K).
 
-Read: At best-checkpoint, DS-PROC beats BS at **every** length. DS-CKA and
-DS-MSE are mixed. The earlier end-of-training picture was misleading —
-best-checkpoint reveals genuine partial transfer on CA.
+| L  | BS | DS-CKA | DS-MSE | DS-PROC | CA_A5_r90 (6.1 M, s42) | CA_A0_r90 (558 K, s42) |
+|----|-----|--------|--------|---------|------------------------|------------------------|
+| 10 | 0.0003@38000 | **0.0000@49999** | 0.0011@48000 | **0.0000@18000** | 0.0000@28000 | 0.2405@36000 |
+| 20 | 0.0023@46000 | 0.0085@49999 | 0.0572@44000 | **0.0001@46000** | 0.0001@48000 | 0.3286@48000 |
+| 30 | 0.1711@46000 | 0.2183@46000 | 0.1928@38000 | **0.1385@40000** | 0.2524@24000 | 0.3930@48000 |
+| 40 | 0.3010@30000 | 0.3716@20000 | 0.2871@48000 | **0.2710@40000** | 0.3355@48000 | 0.4202@48000 |
+| 60 | 0.4461@24000 | 0.4324@22000 | 0.4253@14000 | **0.4083@12000** | 0.4149@40000 | 0.4546@44000 |
+
+Read: DS-PROC beats BS at **every** length and also beats the Gemma-at-
+inference baseline CA_A5_r90 at L30-L60. The earlier end-of-training
+picture was misleading — best-checkpoint reveals genuine partial
+transfer. Note that BS also beats CA_A5 at L30-L40: the 5.27 M
+trainable student transformer is a stronger architecture for CA than
+Gemma+NTM+FiLM at inference. So on CA the distill gain is small but
+real on top of an already-strong BS.
 
 ## Scenario call per task (pre-registered scenarios)
 
