@@ -37,20 +37,20 @@ Only 192 extra trainable parameters beyond A7.
 
 ### Comparison with A7 baselines
 
-| Task | HR best L30 | A7 L30 | Delta | Verdict |
-|------|-------------|--------|-------|---------|
-| copy | 0.230 | ~0.000 | **worse** | HR hurts copy length gen |
-| AR | 0.043 | ~0.05* | comparable | similar |
-| addition | 0.367 | ~0.37* | comparable | similar |
-| CA R90 | 0.378 | ~0.01* | **much worse** | HR hurts CA length gen |
-| Dyck-2 | 0.029 | 0.031 | -0.002 | **marginal improvement** |
-| GoL Hilbert | L8=0.303 | L8=0.129 | **much worse** | HR hurts GoL |
+Baselines from `docs/BASELINES.md` @ `ee638ca` (best-checkpoint, not final-step).
 
-*A7 baselines approximate from prior runs; exact numbers on exp branches.
+| Task | HR best L30 | A7 best-ckpt L30 | Delta | Verdict |
+|------|-------------|------------------|-------|---------|
+| copy | 0.230 | 0.193 (mean) | +19% | HR ~20% worse |
+| AR | 0.043 | 0.049 (mean) | -12% | HR comparable |
+| addition | 0.367 | 0.321 (mean) | +14% | HR ~15% worse |
+| CA R90 | 0.378 | 0.257 (A5 mean) | +47% | HR much worse |
+| Dyck-2 | 0.029 | 0.027 (mean) | +7% | HR tied (n=1 vs n=2) |
+| GoL Hilbert | L8=0.303 | L8=0.129 (A7) | **much worse** | HR hurts GoL |
 
 **Key finding:** Per-head routing does NOT improve over A7 on any task.
-On several tasks (copy, CA, GoL) it is significantly worse at length
-generalization. The Dyck-2 ceiling (0.029 vs 0.031) is within noise.
+On copy, addition, and CA, HR is 15-47% worse at length generalization.
+Dyck-2 (0.029 vs 0.027) is within seed variance — tied, not improved.
 
 ### Learned gate weights — task-specific head routing
 
@@ -109,9 +109,10 @@ sufficiency (which heads provide the best signal for the task).
 **Outcome: Scenario C confirmed.** The residual stream already provides
 sufficient access to head outputs. Per-head routing adds complexity
 without benefit. On tasks with strong signals (copy, CA), routing
-actually *hurts* length generalization — likely because the gate
-concentrates on a few heads and loses the balanced residual-stream
-representation that A7 benefits from.
+is 15-47% worse at length generalization — the gate concentrates on
+a few heads and loses the balanced residual-stream representation
+that A7 benefits from. Dyck-2 ties A7 within seed variance (0.029
+vs 0.027 mean, n=1 vs n=2).
 
 ## Interpretation
 
