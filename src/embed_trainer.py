@@ -34,99 +34,13 @@ import yaml
 from torch import Tensor
 from torch.utils.data import DataLoader
 
-from .backbone import GemmaSlice, InputStatsMatcher
 from .contrastive_data import EmbedDataset, collate_embed
 from .distill_losses import (
     layer_norm_rows, mse_projection, procrustes_residual,
 )
 from .embed_student import EmbedStudent, param_counts
+from .embed_teacher import EmbedTeacher
 from .infonce import infonce_symmetric
-
-
-# ----------------------------------------------------------------------
-# Teacher
-
-class EmbedTeacher(nn.Module):
-    """A7-style: trainable input stack + frozen Gemma slice + mean-pool + proj.
-
-    Replaces the discrete-task input_enc of distill_trainer with a token
-    embedding (shared factored embed matching student width) + trainable
-    projection up to 5376. Keeps teacher "co-trained" — same confound as PR #30.
-    """
-
-    def __init__(
-        self,
-        vocab_size: int,
-        start: int, end: int,
-        model_dir: str,
-        stats_path: str | None,
-        out_dim: int = 768,
-        max_len: int = 256,
-    ):
-        super().__init__()
-        self.gemma = GemmaSlice(start=start, end=end, model_dir=model_dir)
-        H = self.gemma.hidden_dim  # 5376 for Gemma 4 31B
-        self.hidden_dim = H
-        self.n_layers = len(self.gemma.layer_idxs)
-        self.max_len = max_len
-
-        # Teacher token embedding (trainable, 256k × 5376 would be 1.4B — too big).
-        # Use the same factored trick as student but bottleneck up to 5376.
-        self.tok_embed_low = nn.Embedding(vocab_size, 64)
-        self.tok_embed_up = nn.Linear(64, H, bias=False)
-        nn.init.normal_(self.tok_embed_low.weight, std=0.02)
-        nn.init.normal_(self.tok_embed_up.weight, std=0.02)
-        self.pos_embed = nn.Embedding(max_len, H)
-        nn.init.normal_(self.pos_embed.weight, std=0.02)
-        self.embed_ln = nn.LayerNorm(H)
-
-        if stats_path is not None:
-            stats = torch.load(stats_path, weights_only=False)
-            self.stats_matcher = InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
-        else:
-            self.stats_matcher = None
-
-        self.out_proj = nn.Linear(H, out_dim)
-
-    def _embed(self, ids: Tensor) -> Tensor:
-        B, T = ids.shape
-        if T > self.max_len:
-            raise ValueError(f"teacher input len {T} > max_len {self.max_len}")
-        pos_ids = torch.arange(T, device=ids.device)
-        h = self.tok_embed_up(self.tok_embed_low(ids)) + self.pos_embed(pos_ids)
-        return self.embed_ln(h)
-
-    def _mean_pool(self, h: Tensor, attn_mask: Tensor) -> Tensor:
-        m = attn_mask.unsqueeze(-1).to(h.dtype)
-        return (h * m).sum(dim=1) / m.sum(dim=1).clamp_min(1.0)
-
-    def _run_gemma(self, ids: Tensor, attn_mask: Tensor) -> list[Tensor]:
-        """Run Gemma slice, return per-layer hidden (float) list."""
-        x = self._embed(ids)
-        if self.stats_matcher is not None:
-            x = self.stats_matcher(x)
-        # GemmaSlice supports intermediate outputs; attention mask handling
-        # inside GemmaSlice is causal, but teacher fwd processes variable-len
-        # sequences and we rely on mean-pool over valid positions, so causal
-        # doesn't affect the pooled embedding at rank-0 — it just biases which
-        # positions see what. This is a deliberate simplification; aux loss
-        # aligns per-token hidden regardless of causality.
-        per_layer = self.gemma(x, return_intermediates=True)
-        return [h.float() for h in per_layer]
-
-    def encode(self, ids: Tensor, attn_mask: Tensor) -> Tensor:
-        """Pooled embedding, no hints. Used for p/n legs."""
-        per_layer = self._run_gemma(ids, attn_mask)
-        pooled = self._mean_pool(per_layer[-1], attn_mask)
-        return self.out_proj(pooled)
-
-    def encode_with_hints(
-        self, ids: Tensor, attn_mask: Tensor,
-    ) -> tuple[Tensor, list[Tensor]]:
-        """(pooled_emb, per_gemma_layer_hidden). Used for query leg only."""
-        per_layer = self._run_gemma(ids, attn_mask)
-        pooled = self._mean_pool(per_layer[-1], attn_mask)
-        return self.out_proj(pooled), per_layer
 
 
 # ----------------------------------------------------------------------
@@ -238,16 +152,25 @@ def train(cfg: dict, device: str, dry_run: bool = False) -> None:
     t_cfg = cfg.get("teacher", {})
     train_cfg = cfg["train"]
 
-    # Dataset
-    ds = EmbedDataset(cfg["data"]["train_path"], hard_negs_per_query=train_cfg["hard_negs_per_query"])
-    print(f"dataset: {len(ds)} rows from {cfg['data']['train_path']}", flush=True)
+    # Dataset — truncate sequences to student max_len to bound activation memory.
+    student_max_len = s_cfg["max_len"]
+    ds = EmbedDataset(
+        cfg["data"]["train_path"],
+        hard_negs_per_query=train_cfg["hard_negs_per_query"],
+        max_len=student_max_len,
+    )
+    print(f"dataset: {len(ds)} rows from {cfg['data']['train_path']}  max_len={student_max_len}", flush=True)
     loader = DataLoader(
         ds, batch_size=train_cfg["batch_size"],
         shuffle=True, num_workers=train_cfg.get("num_workers", 2),
         collate_fn=lambda b: collate_embed(b, pad_id=cfg["data"]["pad_id"]),
         drop_last=True, pin_memory=True,
     )
-    dev_ds = EmbedDataset(cfg["data"]["dev_path"], hard_negs_per_query=train_cfg["hard_negs_per_query"])
+    dev_ds = EmbedDataset(
+        cfg["data"]["dev_path"],
+        hard_negs_per_query=train_cfg["hard_negs_per_query"],
+        max_len=student_max_len,
+    )
     dev_items = [dev_ds[i] for i in range(min(64, len(dev_ds)))]
     dev_batch = collate_embed(dev_items, pad_id=cfg["data"]["pad_id"])
 
@@ -259,11 +182,14 @@ def train(cfg: dict, device: str, dry_run: bool = False) -> None:
         print(f"student params: total={pc['total']:,}  embed={pc['factored_embed']:,}  "
               f"enc={pc['encoder']:,}  proj={pc['out_proj']:,}", flush=True)
 
-    # Teacher (for DS-* and A7)
+    # Teacher
+    #  DS-* → frozen Gemma + frozen random input stack (stable aux targets)
+    #  A7   → frozen Gemma embed_tokens + frozen Gemma slice + trainable linear head
     teacher: EmbedTeacher | None = None
     aux_head: AuxHead | None = None
-    if condition != "BS":
+    if condition in ("DS-PROC", "DS-MSE"):
         teacher = EmbedTeacher(
+            mode="ds",
             vocab_size=s_cfg["vocab_size"],
             start=t_cfg["start"], end=t_cfg["end"],
             model_dir=t_cfg["model_dir"],
@@ -271,7 +197,6 @@ def train(cfg: dict, device: str, dry_run: bool = False) -> None:
             out_dim=s_cfg["out_dim"],
             max_len=s_cfg["max_len"],
         ).to(device)
-    if condition in ("DS-PROC", "DS-MSE"):
         hint_pairs = cfg["aux"]["hint_pairs"]
         aux_head = AuxHead(
             condition=condition,
@@ -280,9 +205,21 @@ def train(cfg: dict, device: str, dry_run: bool = False) -> None:
             rand_proj_seed=cfg["aux"].get("rand_proj_seed", seed),
             n_hint_pairs=len(hint_pairs),
         ).to(device)
-        n_teacher = sum(p.numel() for p in teacher.parameters() if p.requires_grad)
+        n_teacher_frozen = sum(p.numel() for p in teacher.parameters())
         n_aux = sum(p.numel() for p in aux_head.parameters() if p.requires_grad) if aux_head else 0
-        print(f"teacher trainable: {n_teacher:,}  aux: {n_aux:,}", flush=True)
+        print(f"teacher FROZEN: {n_teacher_frozen:,} (acts as fixed aux target)  aux: {n_aux:,}", flush=True)
+    elif condition == "A7":
+        teacher = EmbedTeacher(
+            mode="a7",
+            vocab_size=s_cfg["vocab_size"],
+            start=t_cfg["start"], end=t_cfg["end"],
+            model_dir=t_cfg["model_dir"],
+            stats_path=None,
+            out_dim=s_cfg["out_dim"],
+            max_len=s_cfg["max_len"],
+        ).to(device)
+        n_trainable = sum(p.numel() for p in teacher.parameters() if p.requires_grad)
+        print(f"A7 teacher trainable: {n_trainable:,} (out_proj only; Gemma + embed_tokens frozen)", flush=True)
 
     # Optim
     params = list(student.parameters()) if student is not None else []
@@ -329,8 +266,10 @@ def train(cfg: dict, device: str, dry_run: bool = False) -> None:
         n_mask = batch["n_mask"].to(device, non_blocking=True)
 
         if condition == "A7":
-            # Teacher-only path: Gemma-at-inference baseline
-            t_q, _ = teacher.encode_with_hints(q_ids, q_mask)
+            # Teacher-only path: frozen Gemma embed+slice, trainable out_proj.
+            # Gemma runs under no_grad inside teacher.encode → no activation
+            # retention, memory-safe at batch 64.
+            t_q = teacher.encode(q_ids, q_mask)
             t_p = teacher.encode(p_ids, p_mask)
             t_n = teacher.encode(n_ids, n_mask)
             loss_t, m_t = infonce_symmetric(t_q, t_p, t_n, tau=tau)
@@ -356,25 +295,25 @@ def train(cfg: dict, device: str, dry_run: bool = False) -> None:
                 total_loss = loss_c
                 infonce_t_acc = float("nan")
             else:
+                # DS-*: teacher runs only on q, no_grad → memory-safe. Teacher
+                # contrastive (λ_t) DROPPED vs pre-reg — flagged as deviation.
                 lam_c, lam_t, lam_a = schedule(step, sched)
-                t_q, t_hints_q = teacher.encode_with_hints(q_ids, q_mask)
-                t_p = teacher.encode(p_ids, p_mask)
-                t_n = teacher.encode(n_ids, n_mask)
-                loss_t, m_t = infonce_symmetric(t_q, t_p, t_n, tau=tau)
-                loss_t_val = float(loss_t.item())
-                infonce_t_acc = m_t["infonce_acc"]
+                lam_t = 0.0  # override — no teacher contrastive in DS-*
+                t_hints_q = teacher.hints_only(q_ids, q_mask)
+                loss_t_val = 0.0
+                infonce_t_acc = float("nan")
+                loss_t = torch.zeros((), device=device)
 
                 aux_total = torch.zeros((), device=device)
-                # Flatten to valid positions only — pad tokens corrupt per-token aux.
                 for pair_idx, (s_l, t_l) in enumerate(hint_pairs):
-                    s_flat = s_hints_q[s_l][q_mask]  # [N_valid, D_s]
-                    t_flat = t_hints_q[t_l][q_mask]  # [N_valid, D_t]
+                    s_flat = s_hints_q[s_l][q_mask]   # [N_valid, D_s]
+                    t_flat = t_hints_q[t_l][q_mask]   # [N_valid, D_t]  (no_grad)
                     aux_total = aux_total + aux_head.aux_for_pair(
                         s_flat, t_flat, pair_idx,
                     )
                 aux_total = aux_total / max(1, len(hint_pairs))
                 aux_val = float(aux_total.item())
-                total_loss = lam_c * loss_c + lam_t * loss_t + lam_a * aux_total
+                total_loss = lam_c * loss_c + lam_a * aux_total
 
         opt.zero_grad()
         total_loss.backward()

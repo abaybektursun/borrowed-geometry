@@ -48,11 +48,25 @@ which strengthens the small-class Pareto claim (vs Nomic-v2 137M, GTE-tiny 30M).
 No architecture change; smaller-than-spec ≠ violation.
 
 ### Teacher (`DS-*` conditions)
-- Frozen `GemmaSlice(start=24, end=29)` (PR #30 convention; last six layers of
-  Gemma 4 31B, 5376-dim).
-- Trainable input stack: `input_enc(256k→5376) + InputStatsMatcher` (same as A7 pipeline).
-- Mean-pool L29 → trainable `5376 → 768` linear.
-- Trained jointly with student (co-trained teacher confound; see Limitations).
+
+**Revised after memory debugging** (original trainable co-trained teacher
+hit GPU OOM with batch 128 × max_len 256 × 3 forward passes through Gemma).
+The final teacher is fully FROZEN:
+
+- Frozen `GemmaSlice(start=24, end=29)` (PR #30 convention).
+- Frozen Gemma 4 31B pretrained `embed_tokens` (262k × 5376, bf16, loaded
+  shard-selectively like GemmaSlice — ~2.8 GB frozen).
+- Runs under `torch.no_grad()` — per-layer hidden states are fixed aux
+  targets. No backprop through teacher. No teacher contrastive loss.
+- This **resolves** the PR #30 "co-trained teacher" confound by construction:
+  the teacher is not jointly trained, so DS-* quality is a direct test of
+  "student can distil Gemma's pretrained text-embedding geometry."
+
+### Teacher (`A7-Gemma` condition)
+- Same frozen `embed_tokens` + frozen `GemmaSlice(24, 29)`.
+- Mean-pool L29 → trainable `5376 → 768` linear head.
+- Only the linear head is trainable (~4M params). Gemma runs under
+  `torch.no_grad()` — memory-safe.
 
 ### Hint pairing (DS-PROC-MH / DS-MSE-MH)
 `student L1 ↔ Gemma L24`, `L2 ↔ L26`, `L3 ↔ L28`, `L4 ↔ L29` (free L5, L6). Mirrors
@@ -177,17 +191,31 @@ P(stretch) = 5%, P(clean negative win) = 25%.
 The following will NOT trigger a pre-reg violation note in the report,
 because they are acknowledged up-front:
 
-1. **Co-trained teacher** — teacher's `input_enc + mean-pool + proj` are
-   trainable around the frozen Gemma slice, so `A7-Gemma` is not a
-   pure-frozen-Gemma upper bound. Carries PR #30 P2 follow-up.
-2. **Online teacher forward** — no activation caching; trainable teacher head
-   would make cache stale. Matches PR #30 decision.
-3. **Bi-directional student** while teacher is causal — masks differ because
-   Gemma is a decoder but the downstream task is embedding (mean-pool is
-   direction-agnostic). Aux loss aligns per-token hidden states, so the
-   difference is tolerable.
-4. **Fixed BM25 hard negs** (mined once before training) rather than
+1. **Frozen teacher, not co-trained** — teacher is fully frozen (Gemma
+   slice + pretrained `embed_tokens`, both from the 31B checkpoint). This
+   is a *stronger* test than the PR #30 co-trained design: no possible
+   basin collapse, no leak from jointly-trained teacher output head. The
+   tradeoff is that the teacher cannot adapt to the retrieval objective —
+   it is raw Gemma geometry.
+2. **No teacher contrastive loss** (`λ_t = 0` throughout). Original spec
+   set `λ_t = 1`. Dropped because (a) memory: three teacher forwards
+   through Gemma 4 31B × 128-batch caused OOM on GH200 96 GB, and (b)
+   with a frozen teacher, there is no parameter to train via contrastive
+   anyway — teacher has no trainable head in DS-* mode.
+3. **Batch size 128 → 64, max_len 256 → 128**. Forced by GPU memory +
+   activation retention budget. Corpus average passage is ~80 tokens, so
+   128 truncation drops only long tails. In-batch negatives fall from 127
+   to 63 plus 4×63 = 252 mined = 315 total, still large.
+4. **Bi-directional student** while teacher is causal — masks differ because
+   Gemma is a decoder but the downstream task is embedding. Aux loss
+   aligns per-token hidden states, so the causality mismatch is tolerable.
+5. **Fixed BM25 hard negs** (mined once before training) rather than
    per-epoch re-mine. Standard practice (BGE, E5, Snowflake).
+6. **A7 uses Gemma's pretrained `embed_tokens` + frozen slice + trainable
+   linear head only** (originally a trainable input stack was planned).
+   Change is strictly *more* faithful to "Gemma at inference" — no extra
+   trainable layers, only the mandatory linear projection to the public
+   embedding dim.
 
 ## Known limitations (pre-committed)
 

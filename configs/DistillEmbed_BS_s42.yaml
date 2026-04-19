@@ -14,7 +14,7 @@ student:
   n_heads: 6
   mlp_dim: 1536
   out_dim: 768
-  max_len: 256
+  max_len: 128
 aux:
   hint_pairs: []
 schedule:
@@ -24,7 +24,7 @@ schedule:
   lambda_aux_joint: 0.0
   lambda_aux_finetune: 0.0
 train:
-  batch_size: 128
+  batch_size: 64
   hard_negs_per_query: 4
   lr: 0.0003
   warmup_steps: 500

@@ -21,7 +21,15 @@ from torch.utils.data import Dataset
 
 
 class EmbedDataset(Dataset):
-    def __init__(self, path: str, hard_negs_per_query: int = 4):
+    def __init__(
+        self, path: str, hard_negs_per_query: int = 4, max_len: int | None = None,
+    ):
+        """Load flat-concat blob.
+
+        If ``max_len`` is given, each sequence is truncated to that length at
+        fetch-time. Use this when the trainer's student max_len is smaller
+        than the tokenisation-time max_len.
+        """
         blob = torch.load(path, weights_only=False)
         self.q_flat: Tensor = blob["q_flat"]
         self.q_off: Tensor = blob["q_off"]
@@ -32,6 +40,7 @@ class EmbedDataset(Dataset):
         self.K_stored = int(blob["K"])
         self.N = int(blob["N"])
         self.K = hard_negs_per_query
+        self.max_len = max_len
         assert self.K <= self.K_stored, f"asked {self.K} but stored {self.K_stored}"
 
     def __len__(self) -> int:
@@ -39,6 +48,8 @@ class EmbedDataset(Dataset):
 
     def _slice(self, flat: Tensor, off: Tensor, idx: int) -> Tensor:
         lo = int(off[idx]); hi = int(off[idx + 1])
+        if self.max_len is not None and hi - lo > self.max_len:
+            hi = lo + self.max_len
         return flat[lo:hi].to(torch.long)
 
     def __getitem__(self, idx: int) -> dict:
