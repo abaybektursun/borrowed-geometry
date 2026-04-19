@@ -4,10 +4,10 @@ condition: DS-PROC
 out_dir: results/DistillEmbed_DS-PROC-MH_s1337/1337
 data:
   train_path: data/embed/train.pt
-  dev_path: data/embed/dev.pt
+  dev_path: data/embed/train.pt
   pad_id: 0
 student:
-  vocab_size: 256000
+  vocab_size: 262144
   bottleneck: 64
   hidden_dim: 384
   n_layers: 6
