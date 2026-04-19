@@ -60,6 +60,26 @@ All numbers below are **best-checkpoint-per-length** — the checkpoint
 that minimises bit-error at that specific length, saved every 2 000
 steps. Step is noted in the last column where shown.
 
+## Baseline-discipline note
+
+All A7/A5/A0 reference numbers in this report were computed by running
+`scripts/best_checkpoint_table.py` against the metrics.json files under
+`results/`, and cross-verified against the canonical
+`docs/BASELINES.md` (PR #32, commit `ee638ca`, best-checkpoint minimum
+across eval steps). Specifically:
+
+- `A7_no_ntm/copy/42` L30 = 0.1983, L60 = 0.3918, L120 = 0.4722
+- `A7_3layer/assoc_recall/42` L4 = 0.0015, L30 = 0.0415
+- `ADD_A7/42` L30 = 0.2870, `ADD_A7_matched/42` L30 = 0.2320,
+  `ADD_A7_3layer/42` L30 = 0.3450
+- `CA_A5_r90/42` L30 = 0.2524, L60 = 0.4149
+- `CA_A0_r90/42` L30 = 0.3930, L60 = 0.4546
+
+All match the canonical file exactly. The pre-registration's numerical
+prediction anchors ("A7 copy L30 ≈ 0.02") were off by ~10× and are
+corrected here via the canonical file, per the
+`feedback_baseline_discipline.md` memory rule.
+
 ## Methods deviations from pre-registration
 
 Two intentional deviations from
