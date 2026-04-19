@@ -195,6 +195,26 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "kvcache":
+        from .models.kvcache_memory import KVCacheMemoryModel
+        gemma = GemmaSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        stats_matcher = None
+        if cfg["stats_matcher"]["use"]:
+            stats = torch.load(cfg["stats_matcher"]["path"], weights_only=False)
+            stats_matcher = InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
+        return KVCacheMemoryModel(
+            backbone=gemma,
+            hidden_dim=gemma.hidden_dim,
+            task_input_dim=task.input_dim,
+            task_output_dim=task.output_dim,
+            stats_matcher=stats_matcher,
+            variant=bb_cfg.get("variant", "v1"),
+            loss_type=cfg.get("loss_type", "bce"),
+        )
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
