@@ -9,12 +9,15 @@ follow-ups. seed 42 throughout unless noted.
 
 ## TL;DR
 
-- **Scenario A (full transfer)** for AR under DS-PROC with phase-2
-  multi-hint. Best-checkpoint AR L4 = 0.002 vs BS 0.068 (34×), L30 =
-  0.051 vs BS 0.408 (8.0×). Six-layer Gemma teacher distills into a
-  5 M-param student that needs no Gemma at inference and matches or
-  beats the A7-level task-helping property end-to-end. MSE-single
-  (L30 = 0.094) and CKA-multi-hint (L30 = 0.106) are close runners-up.
+- **Scenario A (full transfer) at short lengths** for AR under DS-PROC
+  with phase-2 multi-hint; n=2 seeds (42, 1337). Both seeds reach
+  L4 ≈ 0.002 (vs BS 0.068, ~34×). OOD is **seed-sensitive**: L30 =
+  0.051 at s42 (8.0× BS) but 0.144 at s1337 (2.8× BS); mean 0.098
+  (~matches MSE-single L30 = 0.094). The basin-bifurcation is
+  mechanistically traceable to when the `λ_aux` finetune-drop allows
+  the student to escape the intermediate plateau — s42 escapes during
+  joint phase, s1337 needs the finetune transition. See "AR section"
+  for full trace.
 - **Scenario A** for copy under DS-PROC at mid-OOD length: L30 = 0.030 vs
   BS 0.036, L60 = 0.263 vs BS 0.330. Both in-distribution and moderate OOD
   transfer. L120 flat across all conditions — a separate length-
@@ -309,11 +312,36 @@ Best-checkpoint AR:
 | DS-PROC, single hint (L29)       | 0.007 | 0.063 | 0.124 | 0.255 | 0.331 |
 | DS-MSE, single hint              | 0.0005 | 0.013 | 0.023 | 0.036 | 0.094 |
 | DS-CKA, multi-hint (L24,26,28,29) | 0.002 | 0.009 | 0.019 | 0.040 | 0.106 |
-| **DS-PROC, multi-hint**          | **0.002** | **0.008** | **0.015** | **0.029** | **0.051** |
+| **DS-PROC, multi-hint** (s42)    | **0.002** | **0.008** | **0.015** | **0.029** | **0.051** |
+| DS-PROC, multi-hint (s1337)      | 0.002 | 0.009 | 0.037 | 0.079 | 0.144 |
+| DS-PROC, multi-hint (mean of 2 seeds) | 0.002 | 0.009 | 0.026 | 0.054 | 0.098 |
 
-PROC-multi-hint beats MSE-single at every AR length except L4 (tied).
-At L30, PROC-MH = 0.051 vs MSE-single = 0.094, a further 46 % gain. That
-drops AR bit-error **by 8.0× relative to BS at L30**, and by 34× at L4.
+PROC-multi-hint at s42 beats MSE-single at every AR length except L4
+(tied). Seed 1337 replication reveals **substantial seed sensitivity**:
+the short-length result is robust (L4=0.002 at both seeds, L8=0.008–0.009)
+but at L12 onwards s1337 is 2–3× worse than s42. Final best-checkpoint
+comparison:
+
+- s42: L30=0.051 (8.0× BS, 22 % better than MSE-single)
+- s1337: L30=0.144 (2.8× BS, 53 % worse than MSE-single)
+- mean(s42, s1337): L30=0.098 (4.2× BS, ~matches MSE-single)
+
+**Mechanism of s1337 failure**: the first 34 k steps s1337 plateau at
+the CKA-single failure-mode regime (L4 ~0.35, s_err flat at 0.45).
+When the schedule drops `λ_aux` from 1.0 to 0.1 at step 35 k, the
+plateau breaks — within 1 k steps L4 falls to ~0.03, and by step 44 k
+student reaches L4=0.002. So s1337 does find the same good basin
+eventually; it just needs the aux constraint relaxed first. The s42
+run found the good basin during the joint phase without needing the
+relaxation — this is the basin-bifurcation phenomenon documented in
+`ntm_mem_init_fix_partial.md` memory, now manifesting in distill
+rather than NTM-memory.
+
+**Honest revised claim**: DS-PROC + multi-hint reliably distills
+**short-length** AR perfectly (L4-L8 mean 0.002-0.009 across seeds)
+but **OOD (L30) is seed-sensitive**, with ~3× variance between the
+two tested seeds. Scenario A at L4; Scenario A/D hybrid at L30 with
+seed-averaging at the mean-MSE level.
 
 Two takeaways:
 1. **CKA is not fundamentally worse than MSE** — the single-hint CKA
