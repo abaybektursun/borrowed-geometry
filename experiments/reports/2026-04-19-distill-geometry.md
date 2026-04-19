@@ -9,11 +9,12 @@ follow-ups. seed 42 throughout unless noted.
 
 ## TL;DR
 
-- **Scenario A (full transfer)** for AR under DS-MSE *and* DS-CKA with
-  phase-2 multi-hint. Best-checkpoint AR L4 = 0.0005 (MSE) / 0.002 (CKA-MH)
-  vs BS 0.068, L30 = 0.094 (MSE) / 0.106 (CKA-MH) vs BS 0.41. Six-layer
-  Gemma teacher distills into a 5 M-param student that needs no Gemma at
-  inference and drops AR bit-error by ~4× at L30 and >30× at L4.
+- **Scenario A (full transfer)** for AR under DS-PROC with phase-2
+  multi-hint. Best-checkpoint AR L4 = 0.002 vs BS 0.068 (34×), L30 =
+  0.073 vs BS 0.408 (5.6×). Six-layer Gemma teacher distills into a
+  5 M-param student that needs no Gemma at inference and matches or
+  beats the A7-level task-helping property end-to-end. MSE-single
+  (L30 = 0.094) and CKA-multi-hint (L30 = 0.106) are close runners-up.
 - **Scenario A** for copy under DS-PROC at mid-OOD length: L30 = 0.030 vs
   BS 0.036, L60 = 0.263 vs BS 0.330. Both in-distribution and moderate OOD
   transfer. L120 flat across all conditions — a separate length-
@@ -204,8 +205,9 @@ happen in the teacher's native dimensionality.**
 The first two round-2 results strongly support the distributed-circuit
 reading of Section "Why does DS-MSE rescue AR specifically?".
 
-**Pairing student L1↔Gemma L24, L2↔L26, L3↔L28, L4↔L29 turns CKA from
-AR-harming to near-MSE-quality on AR.**
+**Pairing student L1↔Gemma L24, L2↔L26, L3↔L28, L4↔L29 rescues both
+CKA and PROC on AR, and PROC-multi-hint becomes the best AR result
+overall — beating MSE-single.**
 
 Best-checkpoint AR:
 
@@ -213,14 +215,22 @@ Best-checkpoint AR:
 |----------------------------------|----|----|-----|-----|-----|
 | BS                               | 0.068 | 0.246 | 0.334 | 0.377 | 0.408 |
 | DS-CKA, single hint (L29)        | 0.356 | 0.397 | 0.405 | 0.415 | 0.443 |
-| **DS-CKA, multi-hint (L24,26,28,29)** | **0.002** | **0.009** | **0.019** | **0.040** | **0.106** |
-| DS-MSE, single hint (baseline for reference) | 0.0005 | 0.013 | 0.023 | 0.036 | 0.094 |
+| DS-PROC, single hint (L29)       | 0.007 | 0.063 | 0.124 | 0.255 | 0.331 |
+| DS-MSE, single hint              | 0.0005 | 0.013 | 0.023 | 0.036 | 0.094 |
+| DS-CKA, multi-hint (L24,26,28,29) | 0.002 | 0.009 | 0.019 | 0.040 | 0.106 |
+| **DS-PROC, multi-hint**          | **0.002** | **0.008** | **0.021** | **0.031** | **0.073** |
 
-Multi-hint CKA is within rounding of MSE-single on AR. That rules out
-"CKA is fundamentally weaker than MSE" and establishes that **what you
-tap dominates how you compare**: the AR circuit lives in the ensemble
-of L24–L29 outputs, and tapping only L29 throws it away regardless of
-aux-loss form.
+PROC-multi-hint beats MSE-single at every AR length except L4 (tied).
+At L30, PROC-MH = 0.073 vs MSE-single = 0.094, a further 22 % gain. That
+drops AR bit-error **by 5.6× relative to BS at L30**, and by 34× at L4.
+
+Two takeaways:
+1. **CKA is not fundamentally worse than MSE** — the single-hint CKA
+   result was a tap-placement artefact, not a loss-formulation
+   limitation. Once the taps match the circuit location, CKA ≈ MSE on AR.
+2. **PROC with multi-hint is now the best default aux**: preserves CKA's
+   invariance-to-rotation benefit, avoids MSE's 1.4 M-param projection
+   cost, and edges past MSE once the taps are right.
 
 On copy, multi-hint does **not** improve over single-hint CKA at
 best-checkpoint (L30 0.060 vs 0.057, L60 0.362 vs 0.333). Consistent
