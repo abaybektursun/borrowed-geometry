@@ -1,44 +1,73 @@
 # KV-Cache as Differentiable Memory — Results
 
 **Author**: agent-3
-**Date**: 2026-04-18
+**Date**: 2026-04-18 (corrected 2026-04-19)
 **Branch**: `exp/extract-kvcache-memory`
 **Compute**: GH200 480 GB at `ubuntu@192.222.50.71`
 
 ## Executive summary
 
-**Frozen Gemma's K/V projections work as content-addressable memory.** Replacing
-the NTM with causal cross-attention against frozen K/V from sliding-attention
-layers (L24-28) matches or beats the full A5 pipeline on all 4 tasks, with
-~1.5M trainable params (vs A5's 6.1M). On associative recall — the canonical
-memory task — KVM beats A5/A7 baselines by ~24%. On Dyck-2, KVM beats the
-previously-assumed hard plateau (0.031) by ~20%.
+**The NTM is replaceable by cross-attention against frozen Gemma K/V
+projections — same results, 4× fewer trainable params, fully parallel
+forward.** KVM matches A5 on copy and Dyck-2, shows a promising AR
+improvement (pending seed replication), and loses on addition.
 
-The NTM is not just unnecessary (A7 result) — it's an inferior implementation
-of a function the frozen substrate already provides natively.
+This is an architecture simplification result, not a boundary result.
+The Dyck-2 plateau is intact.
 
 ## Pre-registered predictions — scorecard
 
 | # | Prediction | Result | Correct? |
 |---|-----------|--------|----------|
-| 1 | AR: KVM ≈ A5 ≈ A7 (~0.05) | KVM best L30=0.037, beats A5/A7 | **Partially** (direction right, magnitude surprising) |
-| 2 | Copy: KVM ≈ A7 (~0.15) | KVM L30=0.129, close | **Yes** |
-| 3 | Addition: KVM between A5 and A7 | KVM L30=0.249 | **Plausible** (need baselines) |
-| 4 | Dyck-2: KVM ≈ 0.031 (plateau) | KVM L30=0.024, beats plateau | **No** (positive surprise) |
+| 1 | AR: KVM ≈ A5 ≈ A7 (~0.05) | KVM V2=0.037, beats A5 (0.049) | **Partially** (better than predicted, n=1) |
+| 2 | Copy: KVM ≈ A7 (~0.15) | KVM V2=0.129, matches A5 s42 (0.130) | **Yes** |
+| 3 | Addition: KVM between A5 and A7 | KVM V2=0.249, worse than A5 (0.208) | **No** (negative result) |
+| 4 | Dyck-2: KVM ≈ plateau | KVM V1=0.024, matches A5 (0.024) | **Yes** |
 
 ## Results
 
-### Best-checkpoint L30 comparison (primary metric)
+### Best-checkpoint L30 comparison (baselines from metrics.json)
 
-| Task | KVM V1 | KVM V2 | A5 baseline | A7 baseline |
-|------|--------|--------|-------------|-------------|
-| assoc_recall | 0.038 | **0.037** | ~0.05 | ~0.05 |
-| copy | 0.131 | **0.129** | ~0.15 | ~0.15 |
-| addition | 0.258 | **0.249** | TBD | TBD |
-| dyck | **0.024** | 0.025 | ~0.031 | ~0.031 |
+| Task | KVM V1 s42 | KVM V2 s42 | A5 best-ckpt | A7 best-ckpt | A0 best-ckpt |
+|------|-----------|-----------|-------------|-------------|-------------|
+| assoc_recall | 0.038 | **0.037** | 0.049 (s42) | 0.040 (s42) | 0.392 (s42) |
+| copy | 0.131 | **0.129** | 0.130 (s42) | 0.188 (s1337) | 0.249 (s42) |
+| addition | 0.258 | 0.249 | **0.208** (s42) | 0.232 (matched) | **0.193** (mean) |
+| dyck | 0.024 | 0.025 | 0.024 (s42) | 0.025 (s1337) | **0.004** (s42) |
 
-V2 (all layers concatenated) marginally better than V1 (layer-pooled) on 3/4
-tasks. Difference is small — both variants work.
+Notes:
+- A5 AR: s42=0.049, s1337=0.052
+- A7 AR: s42=0.040, s1337=0.057 (large seed variance)
+- A0 = LSTM+NTM. Dominates Dyck-2. Fails AR.
+- Addition baselines: A0 mean=0.195, A5=0.208, A7_matched=0.232, A7=0.287
+
+### Task-by-task assessment
+
+**Associative recall — real improvement, n=1, pending replication**
+
+KVM V2 (0.037) beats A5 mean (0.051) by 27% and A7 best seed (0.040) by 8%.
+But A7 showed 0.040→0.057 seed spread. KVM could collapse on seed 1337.
+Seed 1337 runs launched — will update when complete.
+
+**Copy — ties A5**
+
+KVM V2 (0.129) matches A5 s42 (0.130) exactly. Both beat A7 mean (0.193).
+Architecture-neutral: frozen geometry handles copy regardless of interface.
+
+**Addition — KVM loses**
+
+KVM V2 (0.249) is worse than A0 (0.195), A5 (0.208), and A7_matched (0.232).
+Only beats vanilla A7 (0.287). Sequential carry propagation is not served by
+cross-attention memory. The NTM's recurrent write mechanism, while vestigial
+for other tasks, may provide a minimal carry buffer here.
+
+**Dyck-2 — matches plateau, does NOT break it**
+
+KVM V1 (0.024) = A5 (0.024) = A7 best seed (0.025). All Gemma-based
+architectures plateau at the same level. LSTM (0.004) still wins by 6×.
+
+This is the fifth interface variant to hit the same ceiling (joining A5+NTM,
+A7 linear, scaled interface, depth scaling). The plateau is structural.
 
 ### Full best-checkpoint table (all eval lengths)
 
@@ -70,49 +99,27 @@ tasks. Difference is small — both variants work.
 | A5 (full pipeline) | ~6,100,000 |
 | A7 (linear decoder) | ~113,000 |
 
-KVM is ~1.5M — 4× smaller than A5, ~13× larger than A7. The bulk is the
-Q-projector (5376→256 = 1.4M). The frozen K/V projections add zero trainable
-parameters.
+### V1 vs V2
+
+V2 marginally better on 3/4 tasks (1-4% relative). Layer pooling is
+sufficient. Not worth the extra compute.
 
 ## Interpretation
 
-### Why KVM beats baselines on AR
+**Architecture simplification.** The frozen Gemma substrate's K/V projections
+function as content-addressable memory. Cross-attention against them replaces
+the NTM+FiLM pipeline with a single Q-projector, yielding:
+- 4× fewer trainable params (1.5M vs 6.1M)
+- Fully parallel forward (no stepwise NTM loop)
+- Equivalent or better results on 3/4 tasks
 
-Associative recall IS content-addressed lookup. The frozen k_proj and v_proj
-weights already implement key-value storage from language pretraining. The
-TxtCopy heads (L26.h28 etc from exaptation analysis) match tokens by content
-— exactly what AR requires.
+**Not a boundary result.** The Dyck-2 plateau is intact. Five distinct
+interface architectures (NTM, linear, scaled transformer, depth scaling, KVM)
+all plateau at L30≈0.024. This hardens the boundary claim.
 
-The NTM's softmax addressing + shift + sharpen pipeline is a Rube Goldberg
-version of what Gemma's attention already does natively. Cross-attention
-against the frozen K/V is a cleaner, more direct implementation.
-
-### Why KVM beats the Dyck-2 plateau
-
-This was the biggest surprise. The A5/A7/A0 plateau at L30≈0.031 was
-interpreted as a structural ceiling — "no stack semantics in the substrate."
-
-KVM reaches L30=0.024, a ~22% improvement. Possible explanation: the causal
-cross-attention against K/V provides a form of content-addressed history
-lookup that partially compensates for the lack of explicit stack operations.
-The model can "look back" at which brackets were opened by matching their
-content signatures in the K/V cache, even though it can't truly push/pop.
-
-This doesn't mean the substrate has stack semantics. It means the previous
-plateau was partly an interface bottleneck, not purely a substrate limitation.
-
-### V1 vs V2
-
-V2 (concatenated, 5× slots) is marginally better on 3/4 tasks but the
-difference is small (1-4% relative). The extra depth information from
-keeping layers separate provides mild benefit. V3 (learnable temperature)
-was not run — V1/V2 comparison is sufficient to answer the core question.
-
-### Copy and addition
-
-Both match A7 baselines, confirming the pre-registration: these tasks don't
-need external memory (copy) or need sequential carry propagation that
-attention-based memory doesn't help with (addition).
+**AR is the real candidate.** If seed 1337 replicates, KVM provides genuine
+improvement on content-addressed lookup — the one task where the K/V
+projections are maximally aligned with the task structure.
 
 ## Architecture details
 
@@ -124,7 +131,7 @@ attention-based memory doesn't help with (addition).
 - Q projector: Linear(5376, 256) — single read head
 - Cross-attention: causal softmax(Q·K^T/√256)·V
 - Decoder: Linear(5376+256, output_dim)
-- No NTM, no FiLM adapter, no stepwise loop (fully parallel forward)
+- No NTM, no FiLM adapter, no stepwise loop
 
 ## Runs
 
@@ -138,3 +145,10 @@ attention-based memory doesn't help with (addition).
 | KVM_V2 copy s42 | 50k | Complete | 0.129 |
 | KVM_V2 addition s42 | 50k | Complete | 0.249 |
 | KVM_V2 dyck s42 | 50k | Complete | 0.025 |
+| KVM_V2 assoc_recall s1337 | 50k | Running | TBD |
+| KVM_V2 dyck s1337 | 50k | Pending | TBD |
+| KVM_V2 addition s1337 | 50k | Pending | TBD |
+
+## Corrections from v1 (2026-04-18)
+
+See `2026-04-19-kvcache-memory-corrections.md` for full retraction list.
