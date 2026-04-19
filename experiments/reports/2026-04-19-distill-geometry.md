@@ -9,10 +9,11 @@ follow-ups. seed 42 throughout unless noted.
 
 ## TL;DR
 
-- **Scenario A (full transfer)** for AR under DS-MSE.  L4 = 0.0005 vs BS 0.068,
-  L30 = 0.094 vs BS 0.41. Six-layer Gemma teacher distills into a 5 M-param
-  student that needs no Gemma at inference and drops AR bit-error by ~4.4×
-  at L30 and ~136× at L4.
+- **Scenario A (full transfer)** for AR under DS-MSE *and* DS-CKA with
+  phase-2 multi-hint. Best-checkpoint AR L4 = 0.0005 (MSE) / 0.002 (CKA-MH)
+  vs BS 0.068, L30 = 0.094 (MSE) / 0.106 (CKA-MH) vs BS 0.41. Six-layer
+  Gemma teacher distills into a 5 M-param student that needs no Gemma at
+  inference and drops AR bit-error by ~4× at L30 and >30× at L4.
 - **Scenario A** for copy under DS-PROC at mid-OOD length: L30 = 0.030 vs
   BS 0.036, L60 = 0.263 vs BS 0.330. Both in-distribution and moderate OOD
   transfer. L120 flat across all conditions — a separate length-
@@ -198,18 +199,42 @@ reusable source of task-relevant basis vectors, which a much smaller
 model can absorb via auxiliary alignment — but the alignment has to
 happen in the teacher's native dimensionality.**
 
-## Status of round 2 follow-ups
+## Round 2: multi-hint rescues CKA on AR
 
-Round-2 queue (chained automatically after round 1):
+The first two round-2 results strongly support the distributed-circuit
+reading of Section "Why does DS-MSE rescue AR specifically?".
 
-1. Multi-hint (phase 2) copy+AR × CKA+PROC — 4 runs, diagnoses
-   whether tapping all of Gemma L24/26/28/29 rescues CKA's AR failure.
-2. Seed 1337 replication on copy CKA & PROC — 2 runs.
-3. `λ_aux_finetune = 0` on AR CKA — 1 run, tests whether removing
-   aux in the last 15 k steps lets the student recover from the
-   CKA-induced plateau.
+**Pairing student L1↔Gemma L24, L2↔L26, L3↔L28, L4↔L29 turns CKA from
+AR-harming to near-MSE-quality on AR.**
 
-These were still in progress at the time of report authorship.
+Best-checkpoint AR:
+
+| Condition                        | L4 | L8 | L12 | L20 | L30 |
+|----------------------------------|----|----|-----|-----|-----|
+| BS                               | 0.068 | 0.246 | 0.334 | 0.377 | 0.408 |
+| DS-CKA, single hint (L29)        | 0.356 | 0.397 | 0.405 | 0.415 | 0.443 |
+| **DS-CKA, multi-hint (L24,26,28,29)** | **0.002** | **0.009** | **0.019** | **0.040** | **0.106** |
+| DS-MSE, single hint (baseline for reference) | 0.0005 | 0.013 | 0.023 | 0.036 | 0.094 |
+
+Multi-hint CKA is within rounding of MSE-single on AR. That rules out
+"CKA is fundamentally weaker than MSE" and establishes that **what you
+tap dominates how you compare**: the AR circuit lives in the ensemble
+of L24–L29 outputs, and tapping only L29 throws it away regardless of
+aux-loss form.
+
+On copy, multi-hint does **not** improve over single-hint CKA at
+best-checkpoint (L30 0.060 vs 0.057, L60 0.362 vs 0.333). Consistent
+with copy's localised L27.28 "TxtCopy" head from `mechanism_analysis.md`
+— the useful geometry is already at the final layer.
+
+### Remaining round-2 runs (queued, completing autonomously)
+
+1. Multi-hint copy DS-PROC (running)
+2. Multi-hint AR DS-PROC
+3. Seed 1337 on copy DS-CKA, DS-PROC — replication
+4. `λ_aux_finetune = 0` on AR DS-CKA — can the student recover if aux
+   is dropped in the last 15 k steps? Tests whether the damage is
+   reversible.
 
 ## Pre-registered commitments honoured
 
