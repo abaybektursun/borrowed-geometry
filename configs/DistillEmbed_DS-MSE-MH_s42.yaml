@@ -1,0 +1,43 @@
+ablation: DistillEmbed_DS-MSE-MH_s42
+seed: 42
+condition: DS-MSE
+out_dir: results/DistillEmbed_DS-MSE-MH_s42/42
+data:
+  train_path: data/embed/train.pt
+  dev_path: data/embed/dev.pt
+  pad_id: 0
+student:
+  vocab_size: 256000
+  bottleneck: 64
+  hidden_dim: 384
+  n_layers: 6
+  n_heads: 6
+  mlp_dim: 1536
+  out_dim: 768
+  max_len: 256
+teacher:
+  start: 24
+  end: 29
+  model_dir: /home/ubuntu/models/gemma-4-31B
+  stats_path: data/gemma_stats.pt
+aux:
+  hint_pairs: [[0, 0], [1, 2], [2, 4], [3, 5]]
+schedule:
+  warmup: 15000
+  joint_end: 100000
+  lambda_aux_warmup: 1.0
+  lambda_aux_joint: 1.0
+  lambda_aux_finetune: 0.1
+train:
+  batch_size: 128
+  hard_negs_per_query: 4
+  lr: 0.0003
+  warmup_steps: 500
+  weight_decay: 0.01
+  grad_clip: 1.0
+  total_steps: 150000
+  tau: 0.02
+  dev_eval_every: 2500
+  log_every: 200
+  ckpt_steps: [50000, 100000, 125000, 150000]
+  num_workers: 2
