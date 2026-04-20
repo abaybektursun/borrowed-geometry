@@ -60,16 +60,21 @@ The substrate genuinely lacks 2D computation.
 
 ### Control task comparison
 
-| Task | AGCN best | A7 best-ckpt | Verdict |
-|------|-----------|-------------|---------|
-| copy L30 | **0.177** | 0.193 (mean) | **AGCN 8% better!** |
-| CA R90 L20 | 0.000 | 0.0001 (A5) | Comparable |
-| CA R90 L30 | 0.256 | 0.257 (A5) | Tied |
+| Task | AGCN s42 | AGCN s1337 | AGCN mean | A7 best-ckpt mean | Verdict |
+|------|----------|------------|-----------|-------------------|---------|
+| copy L30 | **0.177** | 0.194 | **0.186** | 0.193 | AGCN 4% better (weakly holds) |
+| CA R90 L20 | 0.000 | — | — | 0.0001 (A5) | Comparable |
+| CA R90 L30 | 0.256 | — | — | 0.257 (A5) | Tied |
 
-**Surprise: AGCN beats A7 on copy L30** (0.177 vs 0.193). The attention
-adjacency GCN provides better length generalization than the residual
-stream for copy. This is the first extraction method to beat A7 on a
-working task.
+**Copy replication (n=2):** AGCN s42=0.177 beats both A7 seeds (0.198, 0.188).
+AGCN s1337=0.194 ties A7 s42 (0.198) but loses to A7 s1337 (0.188).
+AGCN mean (0.186) beats A7 mean (0.193) by 4%.
+
+Per decision table: s1337=0.194 falls in "tied" range (0.193-0.210).
+The claim weakly holds — AGCN is the first non-residual extraction surface
+to match or beat A7's linear residual readout on a working task, suggesting
+attention adjacency carries information the residual stream compresses out.
+A5's full NTM pipeline (L30~0.130) remains stronger.
 
 ### Learned gate weights
 
