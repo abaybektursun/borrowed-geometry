@@ -166,6 +166,18 @@ def build_model(cfg: dict) -> Model:
             model_dir=bb_cfg["model_dir"],
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "recurrent_depth":
+        from .models.recurrent_depth import RecurrentDepthGemmaSlice
+        gemma = GemmaSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        backbone = RecurrentDepthGemmaSlice(
+            gemma_slice=gemma,
+            num_cycles=bb_cfg["num_cycles"],
+        )
+        hidden_dim = backbone.hidden_dim
     elif bb_type == "esn":
         backbone = ESNBackbone(
             hidden_dim=bb_cfg.get("hidden_dim", 5376),
@@ -173,6 +185,44 @@ def build_model(cfg: dict) -> Model:
             input_scale=bb_cfg.get("input_scale", 0.1),
             sparsity=bb_cfg.get("sparsity", 0.95),
             seed=cfg["seed"],
+        )
+        hidden_dim = backbone.hidden_dim
+    elif bb_type == "per_head_router":
+        from .per_head_extractor import PerHeadRouter
+        backbone = PerHeadRouter(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        hidden_dim = backbone.hidden_dim
+    elif bb_type == "kvcache":
+        from .models.kvcache_memory import KVCacheMemoryModel
+        gemma = GemmaSlice(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+        )
+        stats_matcher = None
+        if cfg["stats_matcher"]["use"]:
+            stats = torch.load(cfg["stats_matcher"]["path"], weights_only=False)
+            stats_matcher = InputStatsMatcher(stats["mean_ref"], stats["std_ref"])
+        return KVCacheMemoryModel(
+            backbone=gemma,
+            hidden_dim=gemma.hidden_dim,
+            task_input_dim=task.input_dim,
+            task_output_dim=task.output_dim,
+            stats_matcher=stats_matcher,
+            variant=bb_cfg.get("variant", "v1"),
+            loss_type=cfg.get("loss_type", "bce"),
+        )
+    elif bb_type == "lime":
+        from .lime_router import LIMeRouter
+        backbone = LIMeRouter(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+            n_query_heads=bb_cfg.get("n_query_heads", 8),
+            d_model=bb_cfg.get("d_model", 256),
         )
         hidden_dim = backbone.hidden_dim
     elif bb_type == "attn_gcn":
@@ -459,7 +509,7 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
                     f"{k}={v:.3f}" for k, v in alpha_info["alpha_weights"].items()
                 )
                 print(f"  alpha: {w_str}  H={alpha_info['alpha_entropy']:.3f}")
-            # Log per-head gate weights (AttnGCN / PerHeadRouter)
+            # Log per-head gate weights if using PerHeadRouter
             if hasattr(model.backbone, "get_gate_info"):
                 gate_info = model.backbone.get_gate_info()
                 eval_entry["gate"] = gate_info
@@ -468,6 +518,14 @@ def train(cfg: dict, dry_run: bool, device: str) -> None:
                     for h in gate_info["top_10_heads"][:5]
                 )
                 print(f"  gates top-5: {top_str}  H={gate_info['gate_entropy']:.3f}")
+            # Log LIMe router weights
+            if hasattr(model.backbone, "get_router_info"):
+                router_info = model.backbone.get_router_info()
+                eval_entry["router"] = router_info
+                avg_str = "  ".join(
+                    f"{k}={v:.3f}" for k, v in router_info["avg_layer_weights"].items()
+                )
+                print(f"  router avg: {avg_str}  H={router_info['avg_router_entropy']:.3f}")
             metrics["eval"].append(eval_entry)
             with open(metrics_path, "w") as f:
                 json.dump(metrics, f, indent=2)

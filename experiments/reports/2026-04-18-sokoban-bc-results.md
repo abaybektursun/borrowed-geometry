@@ -163,7 +163,48 @@ The boundary is not "discrete-sequential vs hierarchical" but rather:
 The substrate's boundary is **reactive vs iterative computation**, not
 supervised vs RL or flat vs hierarchical.
 
-### 4.4 Multi-layer extraction result
+### 4.4 Greedy rollout: 0% solve rate on held-out levels
+
+Greedy rollout with full trajectory context (causal attention over
+accumulated state-action history):
+
+| Architecture | Train Solve (50 levels) | Val Solve (100 levels) |
+|---|---|---|
+| A7 (Gemma) | **60%** | **0%** |
+| A5mt (multi-tap) | — | **0%** |
+| A0 (LSTM) | — | **0%** |
+
+**All architectures achieve 0% solve rate on held-out validation levels**
+despite 98-100% action accuracy on training data.
+
+A7 solves 60% of TRAINING levels (levels it was trained on). The gap
+between 60% train and 0% validation confirms **memorization**: the model
+learned level-specific action sequences, not a generalizable policy.
+
+The 60% (not 100%) on training levels reflects **compounding error**:
+even small per-step inaccuracies push the state off the optimal
+trajectory. Once off-trajectory, the model encounters states it was
+never trained on and makes random predictions.
+
+**This is case 3 from the user's pre-analysis**: "both are low solve rate
+→ action accuracy was misleading and the substrate provides no genuine
+planning capability."
+
+### 4.5 Revised interpretation
+
+The earlier finding that "Gemma >> LSTM on action accuracy" is real but
+**misleading for capability assessment**. Both architectures:
+1. Achieve near-perfect per-step accuracy on training trajectories
+2. Cannot generalize to unseen levels
+3. Cannot recover from prediction errors (compounding error)
+
+The substrate advantage (4× faster convergence) is a **sample efficiency
+benefit for memorizing spatial patterns**, not a planning capability.
+The Dyck-2 boundary prediction was RIGHT after all: the substrate does
+not enable planning. The supervised accuracy metric was the wrong
+evaluation.
+
+### 4.6 Multi-layer extraction result
 
 Pre-registered prediction 2 (A5mt ≈ A5, p=0.6) was approximately correct:
 multi-tap provides marginal improvement (0.001 vs 0.002 L30 error). The
@@ -177,19 +218,18 @@ on Dyck-2 would be the definitive test.
 
 ## 5. Limitations
 
-1. **BC ≠ RL planning**. High action accuracy doesn't guarantee high
-   solve rate. A 99.9% accurate policy still makes ~1 error per 30-step
-   trajectory, which may be unrecoverable in Sokoban.
+1. **BC memorizes, not generalizes**. The 0% validation solve rate
+   despite 99.8% train action accuracy shows BC is insufficient for
+   evaluating planning capability.
 
-2. **Runs still in progress**. A0 and A5 haven't finished 50k steps.
-   A0 might fully close the gap with Gemma.
+2. **Single seed** (42 only). Regression spikes suggest high variance.
 
-3. **Single seed**. The regression spikes suggest high seed variance.
+3. **BFS solutions only** — 2225 of 3000 levels solved (74%). Hard
+   levels excluded. Dataset may be biased toward easier patterns.
 
-4. **BFS solutions only** — 2225 of 3000 levels solved (74%). Hard
-   levels excluded. Dataset may be biased toward easier spatial patterns.
-
-5. **No greedy rollout eval** — action accuracy only, not solve rate.
+4. **No DAgger or interactive learning**. BC's compounding error is a
+   known limitation. DAgger-style training might improve generalization
+   for all architectures.
 
 ## 6. Raw data
 
