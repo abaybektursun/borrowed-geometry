@@ -225,6 +225,16 @@ def build_model(cfg: dict) -> Model:
             d_model=bb_cfg.get("d_model", 256),
         )
         hidden_dim = backbone.hidden_dim
+    elif bb_type == "attn_gcn":
+        from .attn_gcn import AttnGCN
+        backbone = AttnGCN(
+            start=bb_cfg["start"],
+            end=bb_cfg["end"],
+            model_dir=bb_cfg["model_dir"],
+            d_gcn=bb_cfg.get("d_gcn", 128),
+            n_gcn_layers=bb_cfg.get("n_gcn_layers", 2),
+        )
+        hidden_dim = backbone.hidden_dim
     else:
         raise NotImplementedError(f"backbone type {bb_type!r}")
 
