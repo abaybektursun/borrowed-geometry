@@ -6,9 +6,12 @@ Separate from train.py — D4RL uses trajectory datasets and online rollout
 evaluation rather than the synthetic TaskBatch interface.
 """
 import argparse
+import datetime as _dt
 import json
 import math
 import random
+import shutil
+import subprocess
 import time
 from pathlib import Path
 
@@ -142,7 +145,25 @@ def evaluate_online(
     return result
 
 
-def train(cfg: dict, device: str) -> None:
+def _git_sha() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            stderr=subprocess.DEVNULL,
+        ).decode().strip()
+    except Exception:
+        return "unknown"
+
+
+def _write_meta(out_dir: Path, cfg: dict, updates: dict) -> None:
+    """Merge updates into out_dir/meta.json, creating if missing."""
+    path = out_dir / "meta.json"
+    meta = json.loads(path.read_text()) if path.exists() else {}
+    meta.update(updates)
+    path.write_text(json.dumps(meta, indent=2))
+
+
+def train(cfg: dict, device: str, config_path: str | None = None) -> None:
     seed = cfg["seed"]
     torch.manual_seed(seed)
     random.seed(seed)
@@ -150,6 +171,26 @@ def train(cfg: dict, device: str) -> None:
 
     out_dir = Path(cfg["out_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_dir = out_dir / "checkpoints"
+    ckpt_dir.mkdir(exist_ok=True)
+
+    # Snapshot config into run dir so run is self-describing.
+    if config_path is not None and Path(config_path).exists():
+        shutil.copy2(config_path, out_dir / "config.yaml")
+    else:
+        (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg))
+
+    # Initial meta.json (updated at end).
+    _write_meta(out_dir, cfg, {
+        "tag": out_dir.name,
+        "arch": cfg.get("ablation", "unknown").split("_")[0],
+        "env": cfg["env"].get("dataset", cfg["env"]["name"]),
+        "seed": seed,
+        "git_sha": _git_sha(),
+        "config_path": config_path or "",
+        "started_utc": _dt.datetime.utcnow().isoformat() + "Z",
+        "status": "running",
+    })
 
     # Download dataset if needed
     env_name = cfg["env"]["name"]
@@ -173,21 +214,64 @@ def train(cfg: dict, device: str) -> None:
         drop_last=True,
     )
 
-    # Build model
-    model = GemmaDecisionTransformer(
-        state_dim=dataset.state_dim,
-        action_dim=dataset.action_dim,
-        context_length=context_length,
-        gemma_start=cfg["backbone"]["start"],
-        gemma_end=cfg["backbone"]["end"],
-        model_dir=cfg["backbone"]["model_dir"],
-        stats_path=cfg["stats_matcher"]["path"],
-    ).to(device)
+    # Build model — backbone.type dispatches.
+    bb_type = cfg["backbone"].get("type", "gemma_dt")
+    train_cfg_opt = cfg.get("train", {})
+    opt_quantize_nf4 = train_cfg_opt.get("quantize_nf4", False)
+    opt_compile = train_cfg_opt.get("compile_backbone", False)
+    if bb_type == "gemma_dt":
+        model = GemmaDecisionTransformer(
+            state_dim=dataset.state_dim,
+            action_dim=dataset.action_dim,
+            context_length=context_length,
+            gemma_start=cfg["backbone"]["start"],
+            gemma_end=cfg["backbone"]["end"],
+            model_dir=cfg["backbone"]["model_dir"],
+            stats_path=cfg["stats_matcher"]["path"],
+        )
+        # Apply Tier A optimizations BEFORE .to(device) (NF4 quantization
+        # happens at device transfer).
+        if opt_quantize_nf4:
+            from .optimizations import swap_frozen_linear_to_nf4
+            n = swap_frozen_linear_to_nf4(model.gemma)
+            print(f"[opt] NF4 quantized {n} frozen Linear layers in gemma backbone")
+        model = model.to(device)
+        if opt_compile:
+            from .optimizations import compile_backbone
+            model.gemma = compile_backbone(model.gemma)
+            print(f"[opt] torch.compile wrapped gemma backbone (mode=reduce-overhead)")
+    elif bb_type == "fulltrain_dt":
+        from .models.fulltrain_decision_transformer import FullTrainDecisionTransformer
+        model = FullTrainDecisionTransformer(
+            state_dim=dataset.state_dim,
+            action_dim=dataset.action_dim,
+            context_length=context_length,
+            gemma_start=cfg["backbone"]["start"],
+            gemma_end=cfg["backbone"]["end"],
+            model_dir=cfg["backbone"]["model_dir"],
+            stats_path=cfg["stats_matcher"]["path"],
+            gradient_checkpointing=cfg["train"].get("gradient_checkpointing", False),
+        ).to(device)
+    else:
+        raise ValueError(f"unknown backbone.type: {bb_type}")
 
     n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     n_frozen = sum(p.numel() for p in model.parameters() if not p.requires_grad)
     print(f"[{cfg['ablation']}/{seed}] trainable: {n_trainable:,}  "
           f"frozen: {n_frozen:,}  device={device}")
+
+    # Record param counts + gpu info into meta.
+    gpu_name = ""
+    gpu_mem_gb = 0
+    if torch.cuda.is_available():
+        gpu_name = torch.cuda.get_device_name(0)
+        gpu_mem_gb = round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)
+    _write_meta(out_dir, cfg, {
+        "trainable_params": n_trainable,
+        "frozen_params": n_frozen,
+        "gpu": gpu_name,
+        "gpu_memory_gb": gpu_mem_gb,
+    })
 
     train_cfg = cfg["train"]
     total_iters = train_cfg["total_iterations"]
@@ -196,13 +280,26 @@ def train(cfg: dict, device: str) -> None:
     lr = train_cfg["lr"]
     warmup_iters = train_cfg.get("warmup_iterations", 10000)
 
-    # Only optimize trainable params
+    # Only optimize trainable params. Optional 8-bit AdamW via bitsandbytes
+    # to cut optimizer state memory 4x for FullTrainDT (2.93B params).
     trainable_params = [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(
-        trainable_params,
-        lr=lr,
-        weight_decay=train_cfg.get("weight_decay", 1e-4),
-    )
+    opt_name = train_cfg.get("optimizer", "adamw")
+    if opt_name == "adamw8bit":
+        import bitsandbytes as bnb
+        opt = bnb.optim.AdamW8bit(
+            trainable_params,
+            lr=lr,
+            weight_decay=train_cfg.get("weight_decay", 1e-4),
+        )
+    elif opt_name == "adamw":
+        opt = torch.optim.AdamW(
+            trainable_params,
+            lr=lr,
+            weight_decay=train_cfg.get("weight_decay", 1e-4),
+        )
+    else:
+        raise ValueError(f"unknown train.optimizer: {opt_name}")
+    save_iter_ckpts = train_cfg.get("save_iter_ckpts", True)
 
     # Eval config
     env_base = env_name.split("-")[0].lower()
@@ -281,17 +378,29 @@ def train(cfg: dict, device: str) -> None:
             with open(metrics_path, "w") as f:
                 json.dump(metrics, f, indent=2)
 
-            # Save checkpoint
+            # Save checkpoint (now under checkpoints/ subdir, includes config).
             ckpt = {
                 "trainable": {
                     n: p.detach().cpu()
                     for n, p in model.named_parameters() if p.requires_grad
                 },
+                "config": cfg,
                 "iteration": iteration,
                 "state_mean": dataset.state_mean,
                 "state_std": dataset.state_std,
             }
-            torch.save(ckpt, out_dir / "last.pt")
+            # Atomic write via rename so sidecar never reads a partial file.
+            tmp_last = ckpt_dir / "last.pt.tmp"
+            torch.save(ckpt, tmp_last)
+            tmp_last.replace(ckpt_dir / "last.pt")
+            # Preserve per-iter snapshot only when enabled (disable for
+            # large trainable bodies — FullTrainDT @2.93B × 10 evals = 60GB).
+            if save_iter_ckpts:
+                torch.save(ckpt, ckpt_dir / f"iter_{iteration:06d}.pt")
+            _write_meta(out_dir, cfg, {
+                "iterations_reached": iteration,
+                "last_eval_utc": _dt.datetime.utcnow().isoformat() + "Z",
+            })
 
     # Final save
     with open(metrics_path, "w") as f:
@@ -306,7 +415,13 @@ def train(cfg: dict, device: str) -> None:
         "iteration": total_iters,
         "state_mean": dataset.state_mean,
         "state_std": dataset.state_std,
-    }, out_dir / "checkpoint.pt")
+    }, ckpt_dir / "final.pt")
+
+    _write_meta(out_dir, cfg, {
+        "iterations_reached": total_iters,
+        "ended_utc": _dt.datetime.utcnow().isoformat() + "Z",
+        "status": "completed",
+    })
 
     print(f"wrote {metrics_path}  ({len(metrics['train'])} train, {len(metrics['eval'])} eval)")
 
@@ -319,7 +434,7 @@ def main():
 
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
-    train(cfg, device=args.device)
+    train(cfg, device=args.device, config_path=args.config)
 
 
 if __name__ == "__main__":

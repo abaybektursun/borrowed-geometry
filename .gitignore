@@ -15,6 +15,12 @@ results/**/metrics.json.live
 results/**/spikes/
 results/**/instr.jsonl
 
+# D4RL new run structure: runs/<tag>/ holds ckpts + renders + logs. Only
+# metrics.json, meta.json, config.yaml are committed.
+runs/**/checkpoints/
+runs/**/renders/
+runs/**/*.log
+
 # Claude Code session state
 .claude/
 
