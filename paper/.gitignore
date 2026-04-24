@@ -1,0 +1,17 @@
+out/
+.DS_Store
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# stylefile symlinks created by Makefile; source of truth lives in build/styles/
+/neurips_2026.sty
+/iclr2026_conference.sty
+/iclr2026_conference.bst
+/fancyhdr.sty

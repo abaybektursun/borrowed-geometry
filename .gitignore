@@ -40,3 +40,5 @@ backup/
 *.egg-info/
 build/
 dist/
+# paper/build/ holds vendored venue stylefiles + pandoc templates + lua filters
+!paper/build/

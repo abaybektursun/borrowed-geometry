@@ -1,0 +1,68 @@
+\documentclass{article}
+
+\usepackage{iclr2026_conference,times}
+$if(final)$
+\iclrfinalcopy
+$endif$
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{calc}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt]{caption}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage[section]{placeins}
+
+% pandoc boilerplate
+\providecommand{\real}[1]{#1}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\makeatletter
+\@ifundefined{c@none}{\newcounter{none}}{}
+\makeatother
+\setlength{\emergencystretch}{3em}
+
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+
+\title{$title$}
+
+% ICLR hard-codes "Anonymous authors" at render time when \iclrfinalcopy is
+% not set. We also omit the real \author{} at the source level for submissions,
+% so no leak through .tex inspection.
+$if(final)$
+\author{%
+$for(author)$$author.name$$if(author.affiliation)$ \\ $author.affiliation$$endif$$sep$ \And $endfor$
+}
+$else$
+\author{Anonymous authors \\ Paper under double-blind review}
+$endif$
+
+\begin{document}
+\maketitle
+
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+
+$body$
+
+\bibliographystyle{iclr2026_conference}
+\bibliography{$for(bibliography)$$bibliography$$sep$,$endfor$}
+
+\end{document}
