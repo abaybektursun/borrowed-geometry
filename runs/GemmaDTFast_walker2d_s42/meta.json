@@ -1,0 +1,17 @@
+{
+  "tag": "GemmaDTFast_walker2d_s42",
+  "arch": "GemmaDTFast",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/GemmaDTFast_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-23T03:02:33.633517Z",
+  "status": "completed",
+  "trainable_params": 521478,
+  "frozen_params": 2928805376,
+  "gpu": "NVIDIA L40S",
+  "gpu_memory_gb": 47.7,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-23T11:23:42.410642Z",
+  "ended_utc": "2026-04-23T11:23:42.416836Z"
+}

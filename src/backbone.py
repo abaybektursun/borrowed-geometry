@@ -613,6 +613,31 @@ class RandomSlice(GemmaSlice):
                     p.fill_(1.0)
 
 
+class TrainableRandomSlice(RandomSlice):
+    """FullTrainDT backbone: same arch + random init as ``RandomSlice``, but
+    fully trainable (unfrozen). The apples-to-apples control for the
+    pretraining claim: matched architecture, matched inference cost,
+    matched student head, only difference is pretrained-frozen vs
+    random-trainable.
+
+    Parent ``GemmaSlice.__init__`` freezes all params after build. This
+    class reverses that in ``__init__`` so optimizer+autograd see every
+    weight as trainable.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for p in self.parameters():
+            p.requires_grad_(True)
+
+    def forward(self, x: Tensor, return_intermediates: bool = False):
+        # Parent forward runs under the assumption of frozen bf16 weights;
+        # for training we want autograd to track. No change needed to the
+        # numerical path — parent already casts x to target_dtype and runs
+        # through layers. Autograd tracks because requires_grad=True.
+        return super().forward(x, return_intermediates=return_intermediates)
+
+
 # ---------------------------------------------------------------------------
 # MixedLayerBackbone — differentiable layer selection across non-contiguous
 # frozen Gemma 4 31B layers. Learns which depth(s) provide useful geometry.
