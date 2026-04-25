@@ -5,7 +5,7 @@ author:
     affiliation: Independent research
 date: April 2026
 abstract: |
-  Attention head L26.28 in Gemma 4 31B has the highest English-copying score in its L24--L29 layer band ($3.7\times$ slice baseline, measured on 95 English sentences with no task context) and is independently the \#2 most-critical head for binary copy under zero-ablation ($\Delta$ L30 $= +0.221$, measured with no language input). Same individual head, two independent measurement protocols, two different domains, same function. We call this \textbf{computational exaptation} and treat it as the central claim of this paper. Head L27.28 exhibits the same pattern ($2.6\times$ text-copying, \#1 critical for both binary copy and binary addition). Across four working supervised tasks (copy, associative recall, 1D cellular automaton Rule 90, binary addition), the \#1 ablation-critical head independently classifies as a TxtCopy head by text probing in all four cases. Three independent controls confirm text-pretraining specificity: a frozen random transformer with correct $1/\sqrt{d_k}$ attention scaling stays at random-chance training loss on CA Rule 90 for 50k steps; vision-pretrained DINOv2 fails every task; a parameter-matched LSTM closes in-distribution gaps but loses a narrow-band $330\times$ at CA R90 L20. Six task families fall outside what exapted heads cover --- Dyck-2 (5-surface plateau), 2D Game of Life, reservoir time series, HalfCheetah/Hopper offline RL, addition carries, cross-environment navigation. The coverage gap runs along a \emph{pattern-completion vs precision-regression} axis. Consequences include 2--6$\times$ faster convergence than matched LSTMs on copy-family tasks; distillability into a 5.27M-parameter student at zero Gemma inference cost (AR L30 $= 0.051$ with DS-PROC multi-hint, within 20\% of online Gemma); and Walker2d D4RL parity with Decision Transformer ($76.2 \pm 0.8$, $n=3$) at $0.43\times$ the trainable parameters. Circuit layout in the teacher predicts distillation strategy.
+  Attention head L26.28 in Gemma 4 31B has the highest English-copying score in its L24--L29 layer band ($3.7\times$ slice baseline, measured on 95 English sentences with no task context) and is independently the \#2 most-critical head for binary copy under zero-ablation ($\Delta$ L30 $= +0.221$, measured with no language input). Same individual head, two independent measurement protocols, two different domains, same function. We call this \textbf{computational exaptation} and treat it as the central claim of this paper. Head L27.28 exhibits the same pattern ($2.6\times$ text-copying, \#1 critical for both binary copy and binary addition). Across four working supervised tasks (copy, associative recall, 1D cellular automaton Rule 90, binary addition), the \#1 ablation-critical head independently classifies as a TxtCopy head by text probing in all four cases. Three independent controls confirm text-pretraining specificity: a frozen random transformer with correct $1/\sqrt{d_k}$ attention scaling stays at random-chance training loss on CA Rule 90 for 50k steps; vision-pretrained DINOv2 fails every task; a parameter-matched LSTM closes in-distribution gaps but loses a narrow-band $451\times$ at CA R90 L20. Six task families fall outside what exapted heads cover --- Dyck-2 (5-surface plateau), 2D Game of Life, reservoir time series, HalfCheetah/Hopper offline RL, addition carries, cross-environment navigation. The coverage gap runs along a \emph{pattern-completion vs precision-regression} axis. Consequences include 2--6$\times$ faster convergence than matched LSTMs on copy-family tasks; distillability into a 5.27M-parameter student at zero Gemma inference cost (AR L30 $= 0.051$ with DS-PROC multi-hint, within 20\% of online Gemma); and Walker2d D4RL parity with Decision Transformer ($76.2 \pm 0.8$, $n=3$) at $0.43\times$ the trainable parameters. Circuit layout in the teacher predicts distillation strategy.
 ---
 
 ## 1. Introduction
@@ -148,7 +148,7 @@ Frozen DINOv2-base L4–L9 (86M frozen, 768 hidden, vision-pretrained), causal m
 
 ### 4.3 Capacity — A0L
 
-A parameter-matched LSTM at 6.1M (hidden 864) closes in-distribution gaps on copy, AR, CA R90 — but loses 330× to A5 at L20 on CA R90, 1.38× on copy (n=6), and is beaten by the distillation result on AR at L30. The exaptation finding is not a capacity artifact.
+A parameter-matched LSTM at 6.1M (hidden 864) closes in-distribution gaps on copy, AR, CA R90 — but loses 451× to A5 at L20 on CA R90, 1.38× on copy (n=6), and is beaten by the distillation result on AR at L30. The exaptation finding is not a capacity artifact.
 
 ### 4.4 Full CA R90 control table
 
@@ -361,12 +361,12 @@ Observed on CA R90 (n=2 seeds):
 | Length | A5 (6.1M frozen Gemma) | A0L (6.1M LSTM) | Ratio |
 |---:|---:|---:|---:|
 | L10 (in-dist) | 0.000 | 0.0003 | tied |
-| **L20 (1× training-width OOD)** | **0.0002** | **0.066** | **330×** |
-| L30 (1.5× OOD) | 0.257 | 0.287 | 1.12× |
+| **L20 (1× training-width OOD)** | **0.0001** | **0.0661** | **451×** |
+| L30 (1.5× OOD) | 0.252 | 0.287 | 1.14× |
 | L40 (2× OOD) | 0.349 | 0.352 | tied |
 | L60 (3× OOD) | 0.420 | 0.412 | tied (LSTM marginal) |
 
-Narrow-band: 330× at 1× past training width, collapsing to 1.12× at 1.5× and tying by 2×. Consistent with exapted primitives having bounded OOD radius. Additional LSTM training does not close the L20 gap (verified to 50k) — the effect survives convergence.
+Narrow-band: 451× at 1× past training width, collapsing to 1.14× at 1.5× and tying by 2×. Consistent with exapted primitives having bounded OOD radius. Additional LSTM training does not close the L20 gap (verified to 50k) — the effect survives convergence.
 
 Same shape, smaller magnitudes, on CA Rule 110 (~225× at L10 OOD) and associative recall (~7× at L30 that survives convergence).
 
@@ -621,7 +621,7 @@ The larger claim — that pretrained transformer weights are a structured comput
   - **§3 exaptation**: unchanged. Head identification is a fact about the frozen network.
   - **§4 FRT / DINOv2 / A2 controls**: unchanged. These address architecture-alone, modality, and scaling-pathology confounds — not capacity of a trained transformer.
   - **§7 sample efficiency**: narrows from "2–6× over matched capacity" to "2–6× over parameter-matched LSTM." Trained transformer might match, beat, or lose; untested.
-  - **§7 length-OOD 330×**: narrows from "330× over matched capacity at L20" to "330× over parameter-matched LSTM at L20." Same caveat.
+  - **§7 length-OOD 451×**: narrows from "451× over matched capacity at L20" to "451× over parameter-matched LSTM at L20." Same caveat.
   - **§9 Walker2d**: literature-cited DT at ~1.2M vs our 521K is *a* trained-transformer comparison, $2.3\times$ gap, from literature not re-run. Still a data point, just not a matched-compute sweep.
   - **§8 distillation**: unchanged. Distillation comparisons are student-with-teacher vs student-without-teacher.
   - **Plan**: CA R90 at three from-scratch transformer sizes (6M, 30M, 100M) × $n \geq 3$ seeds + Walker2d FullTrainDT at matched-param 521K random-init × $n \geq 3$ seeds with per-iter checkpointing (per §9.6 methodology). ~100 A100-hours. Pre-registered for next compute window.
