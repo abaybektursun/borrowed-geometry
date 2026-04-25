@@ -52,8 +52,27 @@ $(ICLR_FANCY): build/styles/fancyhdr.sty
 $(OUT):
 	mkdir -p $(OUT)
 
-# Regenerate figure-sizes map whenever any figure PDF changes.
-build/figure-sizes.lua: $(wildcard figures/*.pdf)
+# -----------------------------------------------------------------------------
+# Figures — regenerated automatically before any PDF build.
+# -----------------------------------------------------------------------------
+# Every paper-build target depends on FIGURE_STAMP (transitively, via
+# build/figure-sizes.lua), so editing make_figures.py or any results
+# metrics.json triggers a fresh figure render before pandoc/tectonic run.
+# The stamp file records the last successful render so we don't rebuild
+# unnecessarily.
+
+FIGURE_STAMP := figures/.stamp
+RESULT_JSONS := $(shell find ../results -name 'metrics.json' 2>/dev/null)
+
+$(FIGURE_STAMP): make_figures.py $(RESULT_JSONS)
+	python3 make_figures.py
+	@touch $@
+
+figures: $(FIGURE_STAMP)
+
+# Figure-sizes map: rebuilt when figures change (which is itself triggered
+# by the stamp above when source data or generator changes).
+build/figure-sizes.lua: $(FIGURE_STAMP) $(wildcard figures/*.pdf)
 	python3 scripts/dump_figure_sizes.py figures/ > $@
 
 # -----------------------------------------------------------------------------
@@ -151,18 +170,12 @@ $(OUT)/arxiv.pdf: $(SRC) $(BIB) build/templates/draft.tex build/filters/figures.
 	mv .arxiv.tex $(OUT)/arxiv.tex
 
 # -----------------------------------------------------------------------------
-# figures — regenerate from results/
-# -----------------------------------------------------------------------------
-
-figures:
-	python make_figures.py
-
-# -----------------------------------------------------------------------------
-# cleanup
+# cleanup — full reset (out/ + figure stamp so next build regenerates everything)
 # -----------------------------------------------------------------------------
 
 clean:
 	rm -rf $(OUT)
+	rm -f $(FIGURE_STAMP) build/figure-sizes.lua
 
 # -----------------------------------------------------------------------------
 # audit — render pages and flag layout defects
