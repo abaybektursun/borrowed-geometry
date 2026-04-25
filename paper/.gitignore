@@ -1,5 +1,6 @@
 out/
 .DS_Store
+figures/.stamp
 *.aux
 *.log
 *.bbl
