@@ -708,8 +708,6 @@ def figure_axis():
         ("Pong BC",    0.20, 2.8, "null-ceiling"),
         ("Multi-task", 0.75, 4.3, "positive-n1"),
         ("Addition",   0.30, 1.5, "negative"),
-        ("HalfCheetah",0.25, 0.8, "negative"),
-        ("Hopper",     0.20, 0.2, "negative"),
         ("GoL",        0.10, 1.0, "negative"),
         ("Reservoir",  0.05, 2.0, "negative"),
         ("Dyck-2",     0.10, 4.5, "negative"),
