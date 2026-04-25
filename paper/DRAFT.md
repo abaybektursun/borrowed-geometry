@@ -167,7 +167,7 @@ Random-chance per-bit error = 0.500.
 
 ![CA Rule 90 length generalization — narrow-band advantage](figures/fig2_ca_narrow_band.pdf){width=100%}
 
-**Figure 2. Narrow-band length-OOD advantage on CA Rule 90.** *Left: best-checkpoint per-bit error vs. sequence length for six controls, trained on lengths up to 20. Green band marks the 1× training-width OOD region. Right: A0L/A5 advantage ratio per length. The effect is sharp at 1× OOD and collapses with distance — A5 beats A0L by 451× at L20, 1.14× at L30, ties by L40.*
+**Figure 2. Narrow-band length-OOD advantage on CA Rule 90.** *Left: best-checkpoint per-bit error vs. sequence length for seven controls, trained on lengths up to 20. Green band marks the 1× training-width OOD region. **MT** is a matched-capacity from-scratch trained transformer (6.36M, $1/\sqrt{d_k}$ scaling, n=2 seeds, run at its best lr=1e-4); other controls at canonical lr=3e-4. Right: per-bit error ratio of each alternative to A5. Narrow-band (L20) advantage survives both controls — A5 beats A0L by 451× and matched-capacity MT by 148× at L20. At L30 the picture flips: MT beats A5 by 1.54× — the L30 advantage is a capacity artifact, the L20 advantage is not. Closes §12 limit 3 for CA R90.*
 
 ### 4.5 Caveat on A2
 

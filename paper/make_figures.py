@@ -75,9 +75,15 @@ mpl.rcParams.update({
     "mathtext.fontset": "stix",
 })
 
-ROOT = Path("/Users/abaybektursun/projects/ntm-frozen-gemma")
-RESULTS = ROOT / "results"
-FIG = ROOT / "paper" / "figures"
+HERE = Path(__file__).resolve().parent          # paper/
+ROOT = HERE.parent                              # repo root (worktree)
+# Results live at the repo root. If a worktree's results/ is empty (paper-only
+# changes), fall back to the main shared worktree's results/.
+_main_results = Path("/Users/abaybektursun/projects/ntm-frozen-gemma/results")
+_local_results = ROOT / "results"
+RESULTS = _local_results if _local_results.exists() and any(_local_results.iterdir()) \
+          else _main_results
+FIG = HERE / "figures"
 FIG.mkdir(exist_ok=True, parents=True)
 
 
@@ -204,21 +210,28 @@ def figure_exaptation():
 # =========================================================================
 def figure_ca_narrow_band():
     print("fig2 CA narrow-band")
+    # Mean of two MT seeds at MT's best LR (1e-4); A5/A0L at canonical 3e-4.
+    mt_seeds = [best_eval(load_metrics(f"CA_MT_r90_lr1e4/{s}")) for s in (42, 1337)]
+    mt_seeds = [m for m in mt_seeds if m]
+    mt_mean = ({l: sum(m[l] for m in mt_seeds) / len(mt_seeds)
+                for l in sorted(mt_seeds[0])} if mt_seeds else {})
+
     runs = [
-        ("A5 (frozen Gemma)",       "CA_A5_r90/42",   TOL_BRIGHT["red"],    "-",  "o"),
-        ("A0L (LSTM, param-matched)","CA_A0L_r90/42", TOL_BRIGHT["blue"],   "-",  "s"),
-        ("A0 (LSTM 256)",            "CA_A0_r90/42",  TOL_BRIGHT["blue"],   "--", "v"),
-        ("FRT (random transformer)", "CA_FRT_r90/42", TOL_BRIGHT["gray"],   "-",  "D"),
-        ("DINO (vision)",            "DINO_ca_r90/42",TOL_BRIGHT["purple"], "-",  "^"),
-        ("A1 (identity)",            "CA_A1_r90/42",  TOL_BRIGHT["yellow"], ":",  "x"),
+        ("A5 (frozen Gemma)",        "CA_A5_r90/42",   TOL_BRIGHT["red"],    "-",  "o", None),
+        ("A0L (LSTM, param-matched)","CA_A0L_r90/42", TOL_BRIGHT["blue"],   "-",  "s", None),
+        ("MT (trained trnsf, n=2)",  None,             TOL_BRIGHT["green"],  "-",  "P", mt_mean),
+        ("A0 (LSTM 256)",            "CA_A0_r90/42",  TOL_BRIGHT["blue"],   "--", "v", None),
+        ("FRT (random transformer)", "CA_FRT_r90/42", TOL_BRIGHT["gray"],   "-",  "D", None),
+        ("DINO (vision)",            "DINO_ca_r90/42",TOL_BRIGHT["purple"], "-",  "^", None),
+        ("A1 (identity)",            "CA_A1_r90/42",  TOL_BRIGHT["yellow"], ":",  "x", None),
     ]
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.2),
                                    gridspec_kw={"width_ratios": [1.4, 1]})
 
-    for lbl, rp, c, ls, mk in runs:
-        ev = best_eval(load_metrics(rp))
+    for lbl, rp, c, ls, mk, override in runs:
+        ev = override if override is not None else best_eval(load_metrics(rp))
         if not ev:
-            print(f"  miss {rp}"); continue
+            print(f"  miss {rp or lbl}"); continue
         lens = sorted(ev)
         errs = [ev[l] for l in lens]
         ax.plot(lens, errs, color=c, ls=ls, marker=mk,
@@ -232,25 +245,50 @@ def figure_ca_narrow_band():
     ax.text(62, 0.508, "random", color=TOL_BRIGHT["red"], fontsize=6.5, ha="right")
     ax.set_xlabel("Sequence length")
     ax.set_ylabel("Per-bit error  (best ckpt)")
-    ax.legend(loc="lower right", handletextpad=0.3)
+    ax.legend(loc="lower right", handletextpad=0.3, fontsize=6.8)
     ax.set_ylim(-0.02, 0.55)
 
-    # Right: advantage ratio per length
+    # Right: advantage ratio of A5 vs strongest non-Gemma alternative per length.
+    # Headline result: A5 vs MT (matched-capacity trained transformer) at L20.
     a5 = best_eval(load_metrics("CA_A5_r90/42")) or {}
     a0l = best_eval(load_metrics("CA_A0L_r90/42")) or {}
-    common = sorted(set(a5) & set(a0l))
-    ratios = [a0l[l] / max(a5[l], 1e-5) for l in common]
-    bars = ax2.bar(range(len(common)), ratios,
-                   color=TOL_BRIGHT["red"], alpha=0.85, edgecolor="black", lw=0.3)
-    for b, r in zip(bars, ratios):
-        lbl = f"{r:.0f}×" if r >= 10 else f"{r:.2f}×"
-        ax2.text(b.get_x() + b.get_width()/2, b.get_height() + max(ratios)*0.02,
-                 lbl, ha="center", fontsize=7, fontweight="bold")
+    common = sorted(set(a5) & set(a0l) & set(mt_mean)) if mt_mean else \
+             sorted(set(a5) & set(a0l))
+
+    width = 0.4
+    if mt_mean:
+        ratios_a0l = [a0l[l] / max(a5[l], 1e-5) for l in common]
+        ratios_mt  = [mt_mean[l] / max(a5[l], 1e-5) for l in common]
+        x = np.arange(len(common))
+        b1 = ax2.bar(x - width/2, ratios_a0l, width, color=TOL_BRIGHT["blue"],
+                     alpha=0.85, edgecolor="black", lw=0.3, label="vs A0L")
+        b2 = ax2.bar(x + width/2, ratios_mt, width, color=TOL_BRIGHT["green"],
+                     alpha=0.85, edgecolor="black", lw=0.3, label="vs MT")
+        ymax = max(max(ratios_a0l), max(ratios_mt))
+        for bars, ratios in [(b1, ratios_a0l), (b2, ratios_mt)]:
+            for b, r in zip(bars, ratios):
+                lbl = f"{r:.0f}×" if r >= 10 else f"{r:.2f}×"
+                ax2.text(b.get_x() + b.get_width()/2,
+                         b.get_height() + ymax*0.02,
+                         lbl, ha="center", fontsize=6.2, fontweight="bold")
+        ax2.legend(loc="upper right", fontsize=6.5, handletextpad=0.3)
+        ax2.set_xticks(x)
+        ax2.set_xticklabels([f"L{l}" for l in common])
+        ax2.set_ylim(0, ymax * 1.3)
+    else:
+        ratios = [a0l[l] / max(a5[l], 1e-5) for l in common]
+        bars = ax2.bar(range(len(common)), ratios, color=TOL_BRIGHT["red"],
+                       alpha=0.85, edgecolor="black", lw=0.3)
+        for b, r in zip(bars, ratios):
+            lbl = f"{r:.0f}×" if r >= 10 else f"{r:.2f}×"
+            ax2.text(b.get_x() + b.get_width()/2, b.get_height() + max(ratios)*0.02,
+                     lbl, ha="center", fontsize=7, fontweight="bold")
+        ax2.set_xticks(range(len(common)))
+        ax2.set_xticklabels([f"L{l}" for l in common])
+        ax2.set_ylim(0, max(ratios) * 1.2)
+
     ax2.axhline(1, color="gray", lw=0.5, ls=":")
-    ax2.set_xticks(range(len(common)))
-    ax2.set_xticklabels([f"L{l}" for l in common])
-    ax2.set_ylabel("A0L / A5  advantage ratio")
-    ax2.set_ylim(0, max(ratios) * 1.2)
+    ax2.set_ylabel("Per-bit error ratio  (alt / A5)")
     save(fig, "fig2_ca_narrow_band")
 
 
