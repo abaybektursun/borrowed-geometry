@@ -222,7 +222,6 @@ def figure_ca_narrow_band():
         ("MT (trained trnsf, n=2)",  None,             TOL_BRIGHT["green"],  "-",  "P", mt_mean),
         ("A0 (LSTM 256)",            "CA_A0_r90/42",  TOL_BRIGHT["blue"],   "--", "v", None),
         ("FRT (random transformer)", "CA_FRT_r90/42", TOL_BRIGHT["gray"],   "-",  "D", None),
-        ("DINO (vision)",            "DINO_ca_r90/42",TOL_BRIGHT["purple"], "-",  "^", None),
         ("A1 (identity)",            "CA_A1_r90/42",  TOL_BRIGHT["yellow"], ":",  "x", None),
     ]
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.2),
@@ -417,12 +416,15 @@ def figure_distill():
     ax.set_ylabel("AR per-bit error  (best ckpt)")
     ax.legend(loc="upper left", handletextpad=0.3)
     ax.set_ylim(-0.01, 0.48)
-    # Annotate key: DS-PROC-MH within 20% of online
+    # Annotate key: DS-PROC-MH within 20% of online.
+    # Text in clear band between DS-PROC single (yellow ^) and BS/DS-CKA above;
+    # curved arrow drops below DS-PROC single to avoid line crossing.
     ax.annotate("within 20%\nof Gemma online\nat 0× inference cost",
-                xy=(30, 0.051), xytext=(16, 0.20),
+                xy=(30, 0.051), xytext=(19, 0.32),
                 fontsize=7, color=TOL_BRIGHT["red"], fontweight="bold",
-                ha="left",
-                arrowprops=dict(arrowstyle="->", color=TOL_BRIGHT["red"], lw=0.6))
+                ha="left", va="center",
+                arrowprops=dict(arrowstyle="->", color=TOL_BRIGHT["red"],
+                                lw=0.6, connectionstyle="arc3,rad=-0.25"))
     save(fig, "fig5_distill")
 
 
@@ -746,6 +748,71 @@ def figure_axis():
 
 
 # =========================================================================
+def figure_pareto():
+    print("fig12 model-size vs Elo")
+    # Source: LMArena Text leaderboard, accessed 2026-04-26.
+    # Param counts cross-checked against model cards / official specs.
+    models = [
+        # (name, total_params_B, elo, is_gemma)
+        ("gemma-4-31B-thinking",        31,   1452, True),
+        ("gemma-4-26B-A4B-thinking",    26,   1441, True),
+        ("qwen3.5-397b-a17b",           397,  1446, False),
+        ("glm-5",                       745,  1457, False),
+        ("kimi-k2.5-thinking",          1000, 1449, False),
+        ("deepseek-v3.2-exp-thinking",  671,  1425, False),
+        ("qwen3.5-122b-a10b",           122,  1418, False),
+        ("mistral-large-3",             675,  1415, False),
+        ("qwen3.5-27b",                 27,   1405, False),
+        ("gpt-oss-120b",                120,  1353, False),
+    ]
+
+    fig, ax = plt.subplots(figsize=(5.0, 3.6))
+
+    # Small-and-strong triangle: vertical left edge + horizontal top edge +
+    # diagonal hypotenuse. Encloses both Gemma 4 points; right tip stops before
+    # qwen3.5-397b; lower-left vertex above qwen3.5-27b (1405).
+    tri_x = [10, 10, 50]
+    tri_y = [1425, 1460, 1460]
+    ax.fill(tri_x, tri_y, color=TOL_BRIGHT["blue"], alpha=0.12, zorder=0,
+            edgecolor=TOL_BRIGHT["blue"], linewidth=0.6)
+
+    for name, params, elo, is_gemma in models:
+        color = TOL_BRIGHT["red"] if is_gemma else TOL_BRIGHT["black"]
+        size = 28 if is_gemma else 18
+        ax.scatter(params, elo, color=color, s=size, zorder=3,
+                   edgecolor="white", linewidths=0.4)
+        # Label offsets per-point for readability
+        offsets = {
+            "gemma-4-31B-thinking":       ( 6,  4),
+            "gemma-4-26B-A4B-thinking":   ( 6, -10),
+            "qwen3.5-397b-a17b":          (-5,  6),
+            "glm-5":                      (-5,  6),
+            "kimi-k2.5-thinking":         (-5, -10),
+            "deepseek-v3.2-exp-thinking": ( 0,  7),
+            "qwen3.5-122b-a10b":          ( 0,  7),
+            "mistral-large-3":            ( 0, -10),
+            "qwen3.5-27b":                ( 0,  7),
+            "gpt-oss-120b":               ( 0,  7),
+        }
+        dx, dy = offsets.get(name, (0, 6))
+        ha = "right" if dx < 0 else ("left" if dx > 0 else "center")
+        ax.annotate(name, xy=(params, elo), xytext=(dx, dy),
+                    textcoords="offset points", fontsize=6.5, ha=ha,
+                    color=color, weight="bold" if is_gemma else "normal")
+
+    ax.set_xscale("log")
+    ax.set_xlim(10, 1500)
+    ax.set_ylim(1340, 1475)
+    ax.set_xlabel("Total model parameters (billions, log scale)")
+    ax.set_ylabel("LMArena Text Elo")
+    ax.set_xticks([10, 30, 100, 300, 1000])
+    ax.set_xticklabels(["10", "30", "100", "300", "1000"])
+    ax.text(11, 1455, "Pareto-frontier\n(small + strong)",
+            fontsize=7, color=TOL_BRIGHT["blue"], style="italic", va="top")
+    save(fig, "fig12_pareto")
+
+
+# =========================================================================
 if __name__ == "__main__":
     figure_exaptation()
     figure_ca_narrow_band()
@@ -758,4 +825,5 @@ if __name__ == "__main__":
     figure_lr_sweep()
     figure_distill_embed()
     figure_axis()
+    figure_pareto()
     print("\nAll figures in", FIG)
