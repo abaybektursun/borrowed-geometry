@@ -5,16 +5,14 @@ author:
     affiliation: Independent research
 date: April 2026
 abstract: |
-  Attention head L26.28 in Gemma 4 31B has the highest English-copying score in its L24--L29 layer band ($3.7\times$ slice baseline, measured on 95 English sentences with no task context) and is independently the \#2 most-critical head for binary copy under zero-ablation ($\Delta$ L30 $= +0.221$, measured with no language input). Same individual head, two independent measurement protocols, two different domains, same function. We call this \textbf{computational exaptation} and treat it as the central claim of this paper. Head L27.28 exhibits the same pattern ($2.6\times$ text-copying, \#1 critical for both binary copy and binary addition). Across four working supervised tasks (copy, associative recall, 1D cellular automaton Rule 90, binary addition), the \#1 ablation-critical head independently classifies as a TxtCopy head by text probing in all four cases. Three independent controls confirm text-pretraining specificity: a frozen random transformer with correct $1/\sqrt{d_k}$ attention scaling stays at random-chance training loss on CA Rule 90 for 50k steps; vision-pretrained DINOv2 fails every task; a parameter-matched LSTM closes in-distribution gaps but loses a narrow-band $451\times$ at CA R90 L20. Six task families fall outside what exapted heads cover --- Dyck-2 (5-surface plateau), 2D Game of Life, reservoir time series, HalfCheetah/Hopper offline RL, addition carries, cross-environment navigation. The coverage gap runs along a \emph{pattern-completion vs precision-regression} axis. Consequences include 2--6$\times$ faster convergence than matched LSTMs on copy-family tasks; distillability into a 5.27M-parameter student at zero Gemma inference cost (AR L30 $= 0.051$ with DS-PROC multi-hint, within 20\% of online Gemma); and Walker2d D4RL parity with Decision Transformer ($76.2 \pm 0.8$, $n=3$) at $0.43\times$ the trainable parameters. Circuit layout in the teacher predicts distillation strategy.
+  Attention head L26.28 in Gemma 4 31B has the highest English-copying score in its L24--L29 layer band ($3.7\times$ slice baseline, measured on 95 English sentences with no task context) and is independently the \#2 most-critical head for binary copy under zero-ablation ($\Delta$ L30 $= +0.221$, measured with no language input). Same individual head, two independent measurement protocols, two different domains, same function. We call this \textbf{computational exaptation} and treat it as the central claim of this paper. Head L27.28 exhibits the same pattern ($2.6\times$ text-copying, \#1 critical for both binary copy and binary addition). Across four supervised tasks where the dual-measurement protocol applies (copy, associative recall, 1D cellular automaton Rule 90, binary addition), the \#1 ablation-critical head independently classifies as a TxtCopy head by text probing in all four cases. Controls rule out competing explanations: a frozen random transformer with correct $1/\sqrt{d_k}$ scaling stays at random-chance training loss on CA Rule 90 for 50k steps; a parameter-matched LSTM (LSTM-matched) closes in-distribution gaps but loses a narrow-band $451\times$ at CA R90 L20; the trainable adapter is not load-bearing (a 113K-parameter linear interface around three Gemma layers reproduces the 6.1M NTM-pipeline result). Whether \emph{transfer-helps} survives a stronger baseline is an independent question. Against a matched-capacity from-scratch trained transformer (Trained-Transformer, 6.36M, $n=2$, best LR per task), the frozen-Gemma transfer advantage holds on associative recall (FrozenGemma-L24-29 beats Trained-Transformer $8.7\times$ at L30) and on CA R90 narrow-band L20 ($217\times$); it does not hold on copy (Trained-Transformer wins $2.85\times$), Dyck-2 (Trained-Transformer wins $25\times$), CA R90 mid-band L30 (Trained-Transformer wins $1.57\times$), or CA R110 (Trained-Transformer wins $\sim 2.4\times$). The exaptation finding (head identification by dual measurement) is a fact about the frozen network and is unaffected by these closures; the transfer-helps generalization narrows. Other negative results: 2D Game of Life, reservoir time series, addition carries, cross-environment navigation. Distillability holds: a 5.27M-parameter student trained with DS-PROC multi-hint reaches AR L30 $= 0.051$, within 20\% of online Gemma. Walker2d D4RL parity with Decision Transformer ($76.2 \pm 0.8$, $n=3$) at $0.43\times$ DT's trainable parameters. Surviving thesis: pretrained-text-transformer attention heads contain identifiable computational primitives that can be read off via a thin trainable interface; transfer-helps is real on a narrowed task set; exaptation is the mechanism.
 ---
 
 ## 1. Introduction
 
 Frontier language models absorb hundreds of millions of dollars of compute during pretraining. The artifacts of that compute — weight matrices encoding attention patterns, feature decompositions, representational geometry over tokens — are currently used for one downstream purpose: generating text, or fine-tuning the model for text-adjacent tasks. We ask whether specific *computational structure* inside a pretrained text transformer can be read off, without modification, for problems pretraining never saw. If the answer is yes even partially, it opens a direction for domains where training data is scarce and from-scratch training is not viable — robotics being the canonical case, where the Walker2d result in §9 is a replicated first step ($n=3$, DT-parity at $0.43\times$ trainable parameters).
 
-This paper is a first step in that direction, not a finished answer. It tests whether the structure is there to be read off at all, using toy-scale non-language tasks where the signal-to-noise on individual attention-head contribution can actually be measured. The central claim is narrower than the research program it belongs to: individual attention heads in a pretrained text transformer are computationally exapted — they perform identifiable functions that can be independently verified in both natural-language probing and non-language task-ablation. We treat this as a necessary precondition for the larger claim that pretrained-weight structure is a reusable computational resource across domains. The larger claim is not settled here.
-
-This paper has one central claim: individual attention heads in a pretrained text transformer are computationally exapted — they perform identifiable functions that can be independently verified in both natural-language probing and non-language task-ablation, and those functions explain the sample-efficiency, length-OOD, and distillability behaviors of frozen mid-depth slices on non-language tasks.
+This paper is a first step in that direction, not a finished answer. It tests whether the structure is there to be read off at all, using toy-scale non-language tasks where the signal-to-noise on individual attention-head contribution can actually be measured. The central claim is narrower than the research program it belongs to: individual attention heads in a pretrained text transformer are computationally exapted — they perform identifiable functions that can be independently verified in both natural-language probing and non-language task-ablation. The mechanism finding is independent of the question of \emph{transfer-helps}: head identification is a fact about the frozen network regardless of which baselines a frozen-Gemma pipeline does or does not beat. After running matched-capacity from-scratch trained-transformer controls (§4.6), the transfer-helps generalization narrows: it holds on associative recall and on CA Rule 90 narrow-band length-OOD; it does not hold on copy, Dyck-2, or CA mid-band L30. The exapted-circuits explanation continues to fit the surviving cases. The larger claim — that pretrained-weight structure is a reusable computational resource across domains — is not settled here.
 
 The claim rests on a single sharp fact. Take Gemma 4 31B's L24–L29 layer band, freeze it, and measure each of the 192 attention heads in two unrelated ways. First, probe each head's attention pattern on 95 diverse English sentences along eight stylized dimensions (copying, induction, previous-token, content-similarity, BOS-sink, positional-stride, entropy, mean-distance). Second, wrap the frozen slice in a minimal linear encoder/decoder, train on a non-language task (binary copy), and measure the drop in task performance when each head's output projection is zeroed. These two measurements have nothing in common — different input distribution, different objective, different signal.
 
@@ -22,11 +20,11 @@ Head L26.28 wins both. It has TxtCopy = 0.524 (3.7× slice baseline) on English 
 
 This is, to our knowledge, the first empirical demonstration in a deep network that (i) identifies the source function by independent measurement on text, (ii) identifies the target function by independent measurement on a non-language task, and (iii) names the same individual head in both. We call it computational exaptation because nothing in the substrate was built for binary copy — the head was shaped by text copying in language modeling — yet it is recruited, frozen, for analogous computation in a non-language domain.
 
-**The rest of the paper organizes around this one claim.** §3 establishes it. §4 rules out confounds. §5 generalizes it (141-pair sweep, full-rank geometry, L29 as extraction interface). §6 maps its boundaries (which primitive functions exapted text-heads do not cover). §7 shows that behavioral consequences of the exaptation hypothesis are observed (sample-efficiency, narrow-band length-OOD generalization). §8 shows that the exaptation hypothesis predicts distillation strategy — a 5.27M-parameter student reproduces the task-helping property at zero Gemma inference cost when hint-pairing matches the teacher's circuit layout. §9 reports a practical-transfer result on D4RL Walker2d replicated across three seeds. §10 documents the extraction surface. §11 positions against prior work. §12 states limits, including the missing matched-compute trained-transformer baseline that narrows the parameter-efficiency claim.
+**The rest of the paper organizes around this one claim.** §3 establishes it. §4 rules out confounds — including (§4.5) that the trainable adapter is not load-bearing and (§4.6) that matched-capacity from-scratch trained transformers narrow the transfer-helps generalization while leaving the head-identification finding intact. §5 generalizes the exaptation finding (141-pair sweep, full-rank geometry, L29 as extraction interface). §6 maps its boundaries — including the Dyck-2 plateau, which is a frozen-language-pretrained-mid-band-specific deficit rather than a transformer-architectural ceiling, since matched-capacity trained transformers do solve Dyck-2 (§4.6). §7 shows that the surviving behavioral consequences of the exaptation hypothesis are observed (sample-efficiency vs LSTM, narrow-band length-OOD generalization which holds against both LSTM and trained-transformer controls on CA L20). §8 shows that the exaptation hypothesis predicts distillation strategy — a 5.27M-parameter student reproduces the AR task-helping property at zero Gemma inference cost when hint-pairing matches the teacher's circuit layout. §9 reports a practical-transfer result on D4RL Walker2d replicated across three seeds. §10 documents the extraction surface. §11 positions against prior work. §12 states limits and the closure status of the §4.6 matched-compute sweep (4 of 6 task sub-cases now answered).
 
-We reuse the frame **borrowed geometry** as scaffolding — nothing in the substrate was built for the problems we run, yet we read it for free — but the frame is not the evidence. The evidence is L26.28.
+**Intellectual antecedents.** The hypothesis that pretrained computational structure is reusable did not originate here. The immediate inspiration is \citet{lin2017why} --- Lin, Tegmark, and Rolnick's \emph{Why Does Deep and Cheap Learning Work So Well?} --- which argues that deep networks approximate natural-world functions cheaply because the laws of physics are low-order, symmetric, and hierarchical, and those three properties are exactly what deep hierarchical feature extraction is structured to exploit. If physics-level compositionality explains why deep learning works at all, then the computational primitives that pretraining discovers should inherit that compositional structure and be reusable wherever it applies. The word \emph{exaptation} we borrow from evolutionary biology \citep{gouldvrba1982} --- structures selected for one function repurposed for another without redesign. Our experimental setup (frozen substrate plus thin trainable interface) is structurally a pretrained generalization of \emph{reservoir computing} \citep{jaeger2001echo, maass2002liquid}. The choice to probe mid-depth layers --- and our finding that L24--L29 carries transferable primitives while deeper layers do not --- is consistent with the \emph{renormalization-group / deep-learning} correspondence \citep{mehtaschwab2014}. A fuller survey of the cross-disciplinary framings we considered is in Appendix M.
 
-**Prior work (full detail §11).** Frozen Pretrained Transformers \citep{lu2022frozen} proposed that frozen GPT-2 could match fine-tuning on non-language classification. \citet{naikgupta2021} refuted the strong claim via LR sweeps. Our FRT control (§4) closes the architecture-alone confound Naik & Gupta identified. Our mechanism claim (§3, §5) goes substantially further than either prior work: not "frozen transformers help in aggregate," but "specific named attention heads are exapted from language to non-language computation."
+**Prior work (full detail §11).** Frozen Pretrained Transformers \citep{lu2022frozen} proposed that frozen GPT-2 could match fine-tuning on non-language classification. \citet{naikgupta2021} refuted the strong claim via LR sweeps. Our FrozenRandom-Transformer control (§4.1) closes the architecture-alone confound Naik & Gupta identified; the §4.6 matched-capacity trained-transformer sweep further closes the trained-transformer confound on copy, AR, CA R90, and Dyck-2. Our mechanism claim (§3, §5) goes substantially further than either prior work: not "frozen transformers help in aggregate," but "specific named attention heads are exapted from language to non-language computation." The mechanism claim survives the matched-capacity trained-transformer sweep; the transfer-helps generalization narrows to AR + CA L20.
 
 ### 1.1 Scope and resources
 
@@ -40,13 +38,43 @@ Research was carried out with heavy use of AI coding and research agents (Claude
 
 **Model.** Gemma 4 31B, publicly released. 60 transformer layers, hidden 5376, 32 attention heads, head_dim 168 (sliding) / 256 (global). Global attention on L{5, 11, 17, 23, 29, 35, 41, 47, 53, 59}, sliding-window (window 1024) elsewhere. We freeze L24–L29 (sliding band ending at one global-attention layer) for canonical experiments; L25–L27 for the 113K-trainable minimal model. Frozen parameters bf16, zero gradient.
 
+**Why Gemma 4 31B.** Three reasons.
+
+*Pareto-frontier at small scale.* As of April 2026, Gemma 4 31B-thinking reaches Elo within ~10 points of 600B--1000B+ open-weight frontier models (qwen3.5-397b-a17b, glm-5, kimi-k2.5-thinking) at roughly $10\times$ fewer parameters --- the smallest model on the current performance-vs-size Pareto frontier (Figure 12). Other ~30B-class open models (e.g. qwen3.5-27b, ~50 Elo lower) sit substantially below. The choice of substrate is therefore not an arbitrary "convenient size" pick but a frontier-of-its-own.
+
+![Model-performance vs total-parameter-count, LMArena Text Elo](figures/fig12_pareto.pdf){width=70%}
+
+**Figure 12. Gemma 4 31B occupies a Pareto frontier in performance vs scale.** *LMArena Text Elo (April 2026) vs total parameter count (log scale) for ten open-weight LLMs spanning ~30B to ~1T parameters. Gemma 4 31B-thinking and Gemma 4 26B-A4B-thinking (red) reach within ~10 Elo of the strongest 600B--1000B+ models (glm-5 745B, kimi-k2.5-thinking ~1T, qwen3.5-397b-a17b) at roughly an order of magnitude fewer parameters. Pareto-frontier region shaded blue. Source: LMArena Text leaderboard (\url{https://arena.ai/leaderboard/text}), accessed 2026-04-26; parameter counts from official model cards. Active-parameter counts for MoE models are smaller than the totals shown (e.g. glm-5 ~44B active, kimi-k2.5 ~32B active, qwen3.5-397b ~17B active).*
+
+*Independent-research compute.* The 192-head $\times$ 4-task ablation sweep (§3, §5.1), the per-head zero-out protocol, and the 141-pair text-probe regression are tractable at 31B; the same protocols at 400--1000B+ scale are roughly an order of magnitude more expensive per forward pass and infeasible at this paper's compute budget. Gemma 4 31B is the smallest substrate at which the dual-measurement protocol reaches signal at independent-research compute.
+
+*Geometry density predicts substrate quality.* The exaptation hypothesis (§3) predicts pretrained mid-band weights encode reusable computational primitives. A model achieving frontier-Elo at 30B vs ~1T parameters must, by capacity-vs-competence arithmetic, store its language-modeling competence in a more compressed representational geometry --- fewer parameters per unit of encoded function, hence less margin for memorization-style high-dimensional fillers in the weights. Compressed pretraining geometry should therefore give *cleaner* recovery of the exapted circuits the paper identifies. This aligns with the deep-and-cheap-learning argument of \citet{lin2017why} adopted in §1 (compositionality lets good models compress structure efficiently) and is consistent with §5.4 (50% of singular values needed for 90% spectral energy in our slice; high-rank but structurally sparse). We treat "compressed substrate $\rightarrow$ cleaner exapted-circuit recovery" as a working prediction of the framework, not an established empirical result; testing it requires the cross-model replication pre-registered in §12 limit 2.
+
+The mechanism claim remains single-model. The exaptation prediction (§5) is that analogous heads should be identifiable in any frontier-scale text-pretrained transformer at architecture-dependent head-numbering; if confirmed on Llama 3 405B, DeepSeek-V3, or Qwen 3, the framing here generalizes.
+
 **Trainable interface.** (i) Linear encoder $\rightarrow$ 5376-d. (ii) Per-channel input-statistics matcher aligned to Gemma's English-prose activation statistics (calibrated once, frozen). (iii) Linear output decoder. Ablation variants: FiLM adapter (~5M), NTM memory (~500K), 60M-param transformer adapter (interface-scaling test). None necessary for working tasks.
 
 **Tasks.** *Supervised:* copy, associative recall, 1D CA Rule 90/110, binary addition, multi-task, Dyck-2, 2D GoL (raster + Hilbert). *Continuous-valued:* NARMA-10, NARMA-30, Mackey-Glass $\tau{=}17$, Lorenz-z. *Behavior cloning:* Atari Pong (RAM), Sokoban (Boxoban), MiniGrid MultiRoom-N4-S5. *D4RL:* halfcheetah-medium-v2, hopper-medium-v2, walker2d-medium-v2. All supervised + BC: AdamW, lr=3e-4, 50k steps, batch 32, grad-clip 10. No per-task hyperparameter tuning on headline numbers.
 
-**Baselines.** A0 (LSTM 256 + NTM, ~558K historical); A0L (LSTM 864 param-matched, ~6.1M); A0big (LSTM ~6.07M, GoL); A1 (identity backbone, ~6.1M); A2 (random Gemma slice, ~6.1M — `attention_scaling=1.0` confound); **FRT** (6-layer transformer, 5376 hidden, 32 heads, correct $1/\sqrt{d_k}$, GPT-2 init, random frozen, n=2 seeds); **DINO** (frozen DINOv2-base L4–L9); ESN (5376-dim reservoir, $\rho{=}0.95$); MT (from-scratch transformer 4L×768, ~30M trainable — run on Pong BC only; see §12 for implications).
+**Baselines.** LSTM-NTM-small (LSTM 256 + NTM, ~558K historical); LSTM-matched (LSTM 864 param-matched, ~6.1M); LSTM-big (LSTM ~6.07M, GoL); Identity (identity backbone, ~6.1M); FrozenGemma-L24-29-random (random Gemma slice, ~6.1M — `attention_scaling=1.0` confound); **FrozenRandom-Transformer** (6-layer transformer, 5376 hidden, 32 heads, correct $1/\sqrt{d_k}$, GPT-2 init, random frozen, n=2 seeds); ESN (5376-dim reservoir, $\rho{=}0.95$); Trained-Transformer (from-scratch trained transformer; configurations: 4L×768 ~30M for Pong BC; 2L×512, ~6.36M for CA R90 control in §4.6).
 
-**Baseline discipline.** All within-project citations use `docs/BASELINES.md @ ee638ca`, computed by `scripts/compute_baselines.py`. Numbers are best-checkpoint. Legacy pre-2026-04-18 reports used final-step means and were recomputed.
+**Frozen substrate per experiment.** Not every experiment uses Gemma 4 31B. The frozen-parameter footprint varies across ablation families and within the Gemma family by layer count.
+
+| Backbone class | Experiments | Frozen substrate | Frozen params |
+|:---|:---|:---|---:|
+| Zero frozen | LSTM-NTM-small (LSTM+NTM 558K), LSTM-matched (LSTM 864), LSTM-big (LSTM-GoL), Identity (identity pass-through + LN), GRU | none | 0 |
+| Zero frozen, from-scratch trained transformer | Trained-Transformer (CA R90 §4.6, 6.36M); Trained-Transformer (Pong BC, 30M) | none (fully trainable) | 0 |
+| Zero frozen, classical reservoir | ESN (5376-dim) | random recurrent reservoir | 0 (not counted as frozen) |
+| Zero frozen, distillation student | §8 5.27M student (DS-PROC, DS-CKA, DS-MSE variants) | none (teacher Gemma frozen during distill, student is from-scratch) | 0 (student); 2.93B (teacher, see §8) |
+| Random frozen transformer (architecture-alone control) | FrozenRandom-Transformer (6L $\times$ 5376 hidden, GPT-2 init, std 0.02) | random transformer, 6 layers | ~2.08B |
+| Random frozen Gemma slice (scaling-pathology control) | FrozenGemma-L24-29-random (L24--L29 random init) | Gemma 4 31B architecture, 6 layers | ~2.93B (random) |
+| Frozen Gemma slice — full canonical | FrozenGemma-L24-29 (L24--L29), FrozenGemma-L24-29-thin default (L24--L29, no NTM), FrozenGemma-L36-41 (L36--L41), FrozenGemma-L0-5 (L0--L5), FrozenGemma-L54-59 (L54--L59), FrozenGemma-L0-5-thin (L0--L5), Gemma-DT (§9), AGCN/LIMe/KV-cache-memory/HR (§10), multi-task (Appendix L) | Gemma 4 31B, 6 layers | ~2.93B |
+| Frozen Gemma slice — reduced (§4.5 minimal model) | FrozenGemma-L25-27-thin (L25--L27) | Gemma 4 31B, 3 layers | ~1.46B |
+| Frozen Gemma slice — single layer | FrozenGemma-L27-thin (L27 only) | Gemma 4 31B, 1 layer | ~488M |
+
+The 2.93B figure is the canonical L24--L29 slice cited throughout. Reduced-slice experiments (FrozenGemma-L25-27-thin, FrozenGemma-L27-thin) test §4.5's minimum-viable interface claim. The original NTM baseline (LSTM-NTM-small) and the parameter-matched LSTM baseline (LSTM-matched) use no Gemma at all — these are the "zero frozen" comparisons against which the borrowed-geometry effect is measured.
+
+**Baseline discipline.** All within-project citations use `docs/BASELINES.md @ f257032`, computed by `scripts/compute_baselines.py`. Numbers are best-checkpoint. Legacy pre-2026-04-18 reports used final-step means and were recomputed.
 
 ---
 
@@ -112,82 +140,136 @@ The same individual heads, named by two independent measurement protocols on two
 
 TxtCopy is the modal classification across the slice (41% of heads). The aggregate claim "all four #1 ablation-critical heads classify as TxtCopy" has base-rate probability $0.41^{4}$ $\approx$ 2.8% — statistically distinguishable from random but not overwhelming. The sharp single-head cases (L27.28 at 2.6×, L26.28 at 3.7×) carry the claim; the aggregate is supporting, not primary. We lead with L26.28 because its 3.7× ratio is substantially above modal chance regardless of how the aggregate reads.
 
-### 3.5 Why this is a new finding
-
-Prior mechanism-interpretability work (\citet{olsson2022induction}\ on induction heads \citep{olsson2022induction}; \citet{elhage2021mathematical} on circuits) catalogues attention-head functions within language modeling. Our claim is that these functions transfer, unmodified, to non-language tasks that a downstream user attaches to the frozen slice. The head that does text copying is literally the head that does binary copy. This is, to our knowledge, the first empirical demonstration in a deep network of:
-
-1. Source function identified by independent measurement on natural-language input.
-2. Target function identified by independent measurement on a non-natural-language task.
-3. Same individual head named by both.
-
 ---
 
 ## 4. Controls — text-pretraining is what transfers
 
-### 4.1 FRT — architecture alone is not enough
+### 4.1 FrozenRandom-Transformer — architecture alone is not enough
 
 A frozen 6-layer transformer matching Gemma's slice width (5376), head partition, and — critically — **standard $1/\sqrt{d_k}$ attention scaling**, with random GPT-2 initialization. Two independent seeds.
 
-| Task | FRT s42 L30 | FRT s1337 L30 | A5 mean L30 |
+| Task | FrozenRandom-Transformer s42 L30 | FrozenRandom-Transformer s1337 L30 | FrozenGemma-L24-29 mean L30 |
 |---|---:|---:|---:|
 | Copy | 0.283 | 0.308 | **0.181** (n=6) |
 | Addition | 0.380 | 0.379 | **0.209** (n=3) |
 | CA Rule 90 | ~0.490 (BCE stuck at 0.693) | ~0.495 | 0.252 (n=2) |
 
-On CA R90, training loss never leaves BCE-random for the full 50k steps — a clean no-learning signature. On copy and addition, FRT produces nonzero performance but plateaus substantially above both Gemma and the parameter-matched LSTM. Six data points across three tasks and two seeds. The transformer architecture alone, with random frozen weights, does not support the exaptation finding — pretraining is required.
+On CA R90, training loss never leaves BCE-random for the full 50k steps — a clean no-learning signature. On copy and addition, FrozenRandom-Transformer produces nonzero performance but plateaus substantially above both Gemma and the parameter-matched LSTM. Six data points across three tasks and two seeds. The transformer architecture alone, with random frozen weights, does not support the exaptation finding — pretraining is required.
 
-![FRT training loss stays at random chance on all three tasks; A5 and A0 learn](figures/fig3_frt.pdf){width=100%}
+![FrozenRandom-Transformer training loss stays at random chance on all three tasks; FrozenGemma-L24-29 and LSTM-NTM-small learn](figures/fig3_frt.pdf){width=100%}
 
-**Figure 3. FRT architecture-alone control.** *Training-loss trajectories (EMA-smoothed) on CA Rule 90, copy, and addition. FRT (gray) — a frozen random transformer with standard $1/\sqrt{d_k}$ attention scaling — never escapes the random-chance BCE band on CA R90 (0.693). On copy and addition, FRT produces some learning but plateaus well above Gemma (red), the parameter-matched LSTM (blue), and the trained matched-capacity transformer (MT, green; CA R90 + copy only — no MT addition run). Six A5/A0/FRT data points across three tasks × two seeds.*
+**Figure 3. FrozenRandom-Transformer architecture-alone control.** *Training-loss trajectories (EMA-smoothed) on CA Rule 90, copy, and addition. FrozenRandom-Transformer (gray) — a frozen random transformer with standard $1/\sqrt{d_k}$ attention scaling — never escapes the random-chance BCE band on CA R90 (0.693). On copy and addition, FrozenRandom-Transformer produces some learning but plateaus well above Gemma (red), the parameter-matched LSTM (blue), and the trained matched-capacity transformer (Trained-Transformer, green; CA R90 + copy only — no Trained-Transformer addition run). Six FrozenGemma-L24-29/LSTM-NTM-small/FrozenRandom-Transformer data points across three tasks × two seeds.*
 
 This closes the confound \citet{naikgupta2021} identified in the FPT lineage.
 
-### 4.2 DINOv2 — text-pretraining specifically
+### 4.2 Capacity — LSTM-matched
 
-Frozen DINOv2-base L4–L9 (86M frozen, 768 hidden, vision-pretrained), causal masking applied. Fails every task in the suite. On copy, DINOv2 L30 = 0.34 — worse than a bare LSTM. On CA R90, DINOv2 L10 = 0.27, indistinguishable from LSTM at 0.25. Text pretraining specifically, not "any pretrained transformer," is the load-bearing variable. This matters for the exaptation claim: exapted circuits for *text copying* are what transfer to binary copy — not any circuits from any pretrained model.
+A parameter-matched LSTM at 6.1M (hidden 864) closes in-distribution gaps on copy, AR, CA R90 — but loses 451× to FrozenGemma-L24-29 at L20 on CA R90, 1.38× on copy (n=6), and is beaten by the distillation result on AR at L30. The exaptation finding is not a capacity artifact.
 
-### 4.3 Capacity — A0L
-
-A parameter-matched LSTM at 6.1M (hidden 864) closes in-distribution gaps on copy, AR, CA R90 — but loses 451× to A5 at L20 on CA R90, 1.38× on copy (n=6), and is beaten by the distillation result on AR at L30. The exaptation finding is not a capacity artifact.
-
-### 4.4 Full CA R90 control table
+### 4.3 Full CA R90 control table
 
 | Control   | Backbone                                   | Trainable | L10        | L20         | L30        |
 |:----------|:-------------------------------------------|----------:|-----------:|------------:|-----------:|
-| **A5**    | Pretrained Gemma L24–L29                   | 6.1M      | **0.000**  | **0.0002**  | **0.257**  |
-| A0L       | LSTM 864 (param-matched)                   | 6.1M      | 0.0003     | 0.066       | 0.287      |
-| A0        | LSTM 256 (Graves)                          | 0.56M     | 0.241      | 0.335       | 0.403      |
-| A2        | Random Gemma (scaling confound — §4.5)     | 6.1M      | 0.278      | 0.368       | 0.488      |
-| FRT s42   | Frozen random transformer, $1/\sqrt{d}$            | 6.1M      | 0.422      | 0.459       | 0.474      |
-| FRT s1337 | (replication)                              | 6.1M      | 0.465      | 0.491       | 0.495      |
-| DINO      | Frozen DINOv2 L4–L9                        | 0.29M     | 0.266      | 0.392       | 0.441      |
-| A1        | Identity pass-through + LN                 | 6.1M      | 0.490      | 0.498       | 0.500      |
+| **FrozenGemma-L24-29**    | Pretrained Gemma L24–L29                   | 6.1M      | **0.000**  | **0.0002**  | **0.257**  |
+| LSTM-matched       | LSTM 864 (param-matched)                   | 6.1M      | 0.0003     | 0.066       | 0.287      |
+| LSTM-NTM-small        | LSTM 256 (Graves)                          | 0.56M     | 0.241      | 0.335       | 0.403      |
+| FrozenGemma-L24-29-random        | Random Gemma (scaling confound, see below) | 6.1M      | 0.278      | 0.368       | 0.488      |
+| FrozenRandom-Transformer s42   | Frozen random transformer, $1/\sqrt{d}$            | 6.1M      | 0.422      | 0.459       | 0.474      |
+| FrozenRandom-Transformer s1337 | (replication)                              | 6.1M      | 0.465      | 0.491       | 0.495      |
+| Identity        | Identity pass-through + LN                 | 6.1M      | 0.490      | 0.498       | 0.500      |
 
-Random-chance per-bit error = 0.500.
+Random-chance per-bit error = 0.500. *FrozenGemma-L24-29-random caveat:* Gemma's attention uses `attention_scaling = 1.0` instead of standard $1/\sqrt{d_k}$; at random init this produces near-one-hot attention distributions — a pathology of Gemma's specific choice, not a general transformer property. FrozenGemma-L24-29-random is therefore structurally unfalsifiable as an architecture-alone control; FrozenRandom-Transformer (standard scaling) is the clean control.
 
 ![CA Rule 90 length generalization — narrow-band advantage](figures/fig2_ca_narrow_band.pdf){width=100%}
 
-**Figure 2. Narrow-band length-OOD advantage on CA Rule 90.** *Left: best-checkpoint per-bit error vs. sequence length for seven controls, trained on lengths up to 20. Green band marks the 1× training-width OOD region. **MT** is a matched-capacity from-scratch trained transformer (6.36M, $1/\sqrt{d_k}$ scaling, n=2 seeds, run at its best lr=1e-4); other controls at canonical lr=3e-4. Right: per-bit error ratio of each alternative to A5. Narrow-band (L20) advantage survives both controls — A5 beats A0L by 451× and matched-capacity MT by 148× at L20. At L30 the picture flips: MT beats A5 by 1.54× — the L30 advantage is a capacity artifact, the L20 advantage is not. Closes §12 limit 3 for CA R90.*
+**Figure 2. Narrow-band length-OOD advantage on CA Rule 90.** *Left: best-checkpoint per-bit error vs. sequence length for seven controls, trained on lengths up to 20. Green band marks the 1× training-width OOD region. **Trained-Transformer** is a matched-capacity from-scratch trained transformer (6.36M, $1/\sqrt{d_k}$ scaling, n=2 seeds, run at its best lr=1e-4); other controls at canonical lr=3e-4. Right: per-bit error ratio of each alternative to FrozenGemma-L24-29. Narrow-band (L20) advantage survives both controls — FrozenGemma-L24-29 beats LSTM-matched by 451× and matched-capacity Trained-Transformer by 148× at L20. At L30 the picture flips: Trained-Transformer beats FrozenGemma-L24-29 by 1.54× — the L30 advantage is a capacity artifact, the L20 advantage is not. Closes §12 limit 3 for CA R90.*
 
-### 4.5 Caveat on A2
+### 4.4 LR robustness (addresses Naik--Gupta directly)
 
-A2 (Gemma-architecture random-init slice) partially learns CA L10 (0.278), better than FRT (0.422). Gemma's attention uses `attention_scaling = 1.0` instead of standard $1/\sqrt{d_k}$, which at random init produces near-one-hot attention distributions — a pathology of Gemma's specific choice, not a general transformer property. A2 is structurally unfalsifiable as an architecture-alone control. FRT (standard scaling) is the clean control.
+Does the CA R90 advantage hold across learning rates? All FrozenGemma-L24-29 vs LSTM-matched at 50k steps:
 
-### 4.6 LR robustness (addresses Naik--Gupta directly)
-
-Does the CA R90 advantage hold across learning rates? All A5 vs A0L at 50k steps:
-
-| LR | A0L L30 | A5 L30 | A5/A0L ratio |
+| LR | LSTM-matched L30 | FrozenGemma-L24-29 L30 | FrozenGemma-L24-29/LSTM-matched ratio |
 |---|---:|---:|---:|
 | 1e-4 | 0.402 | 0.214 | **1.88×** |
 | **3e-4** (canonical) | 0.393 | 0.252 | **1.56×** |
-| 1e-3 | 0.348 | NaN@1905 | A5 diverges |
+| 1e-3 | 0.348 | NaN@1905 | FrozenGemma-L24-29 diverges |
 
-Advantage **widens** at lower LR. A5 diverges at 1e-3 — 3e-4 is maximum stable, not cherry-picked. Even at LSTM's best LR (1e-3, A0L L30 = 0.348), A5 at 3e-4 (0.252) still wins 1.38×. Addresses the Naik--Gupta methodology objection.
+Advantage **widens** at lower LR. FrozenGemma-L24-29 diverges at 1e-3 — 3e-4 is maximum stable, not cherry-picked. Even at LSTM's best LR (1e-3, LSTM-matched L30 = 0.348), FrozenGemma-L24-29 at 3e-4 (0.252) still wins 1.38×. Addresses the Naik--Gupta methodology objection.
 
 ![LR robustness on CA R90](figures/fig9_lr_sweep.pdf){width=85%}
 
-**Figure 9. LR robustness.** *A5 vs. A0L CA R90 L30 best-checkpoint per-bit error across three learning rates. Ratios annotated above each pair. At lr=1e-4 the advantage widens to 1.88×; at lr=1e-3 A5 diverges (NaN at step 1905). 3e-4 is the maximum stable LR for A5.*
+**Figure 9. LR robustness.** *FrozenGemma-L24-29 vs. LSTM-matched CA R90 L30 best-checkpoint per-bit error across three learning rates. Ratios annotated above each pair. At lr=1e-4 the advantage widens to 1.88×; at lr=1e-3 FrozenGemma-L24-29 diverges (NaN at step 1905). 3e-4 is the maximum stable LR for FrozenGemma-L24-29.*
+
+### 4.5 Adapter capacity is not load-bearing
+
+The remaining alternative on the trainable side: what if the NTM adapter --- not the frozen substrate --- is doing the computation? Three results rule this out.
+
+*Memory-slot sweep.* Under random mem-bias initialization, N=1, N=4, and N=128 reach indistinguishable best-checkpoint L30 on associative recall (0.050, 0.050, 0.052) and on copy. Nominal NTM memory capacity has no measurable effect.
+
+*Addressing collapse.* Per-timestep inspection of trained NTM attention shows convergence to 1--2 active slots regardless of N. At N=4 the read/write distributions become uniform [0.25, 0.25, 0.25, 0.25] every timestep with no performance loss; at N=128 attention concentrates on one or two fixed slots.
+
+*Removal.* The FrozenGemma-L24-29-thin configuration replaces the NTM with a linear decoder. FrozenGemma-L25-27-thin further reduces the frozen slice from 6 layers to 3 and total trainable count to ~113K. L30 matches the full NTM configuration on copy and associative recall. A 113K-parameter linear interface around three Gemma layers reproduces the 6.1M NTM-pipeline behavior.
+
+| Configuration | Trainable | Copy L30 | AR L30 |
+|---|---:|---:|---:|
+| FrozenGemma-L24-29 (Gemma + FiLM + NTM N=128, canonical) | 6.1M | 0.156 | 0.052 |
+| FrozenGemma-L24-29 NTM N=4 (capacity-ablated) | 6.1M | 0.147 | 0.050 |
+| FrozenGemma-L24-29 NTM N=1 (capacity-ablated) | 6.1M | --- | 0.050 |
+| FrozenGemma-L24-29-thin (Gemma + linear decoder, no NTM) | ~500K | 0.193 | 0.048 |
+| FrozenGemma-L25-27-thin (3 Gemma layers + linear, no NTM) | ~113K | 0.225 | 0.057 |
+
+Scaling the adapter up (NTM N=128, 60M transformer adapter §5.6) does not help; scaling it down (linear decoder, 3-layer slice) does not hurt. The trainable interface is a conduit, not the computation. This rules out the adapter-does-the-work alternative for the head-identification finding (§3): if the adapter were the computer, the head-ablation criticality would not localize to specific Gemma heads.
+
+**The NTM result is what converts the borrowed-geometry hypothesis from a claim about features into a claim about computation.** Without §4.5, one could read §3 as "pretrained features plus a capable trainable head solves non-language tasks" — Naik--Gupta's reading of FPT. With §4.5, the trainable interface is thin and the frozen substrate is where the work happens. Whether that work \emph{transfers} on a given task — i.e. whether the resulting pipeline beats matched-capacity from-scratch alternatives — is a separate question, addressed in §4.6.
+
+### 4.6 Matched-capacity trained transformer (CA R90 + copy + AR + Dyck-2)
+
+The reviewer-anticipated objection in §12 limit 3 — *"a matched-capacity from-scratch trained transformer might close the gap"* — is directly testable. We trained Trained-Transformer, a 6.36M-parameter from-scratch pre-LN transformer (2 layers, $d{=}512$, 8 heads, FFN 2048, GELU, standard $1/\sqrt{d_k}$ attention, causal mask), wrapped in the same NTM(N=128, M=20) + linear decoder used for LSTM-NTM-small/LSTM-matched/FrozenGemma-L24-29/FrozenGemma-L24-29-thin. Identical training protocol (AdamW, weight\_decay 0.01, warmup 500, grad-clip 10, batch 32, 50k steps) per task. Two seeds (42, 1337). LR sweep $\{1\mathrm{e}{-4}, 3\mathrm{e}{-4}\}$ following §4.4 convention. All numbers best-checkpoint per `scripts/compute_baselines.py`.
+
+**Headline.** Frozen-Gemma transfer survives Trained-Transformer on AR and CA R90 narrow-band. It does not survive Trained-Transformer on copy, Dyck-2, or CA R90 mid-band.
+
+| Task | Best frozen-Gemma | Trained-Transformer best (lr=1e-4, $n=2$) | Verdict |
+|---|---:|---:|---|
+| **CA R90 L20** | FrozenGemma-L24-29 0.0001 | 0.0217 | **FrozenGemma-L24-29 wins 217×** |
+| **CA R90 L30** | FrozenGemma-L24-29 0.257 | 0.164 | Trained-Transformer wins 1.57× |
+| **Copy L30** | FrozenGemma-L24-29-thin 0.193 | 0.068 | Trained-Transformer wins 2.85× |
+| **AR L30** | **FrozenGemma-L24-29 0.051** | 0.432 | **FrozenGemma-L24-29 wins 8.7×** |
+| **Dyck-2 L30** | FrozenGemma-L24-29-thin 0.027 | 0.0011 | Trained-Transformer wins 25× |
+| CA R110 L30 | FrozenGemma-L24-29 0.169 | 0.071 | Trained-Transformer wins 2.4× |
+
+#### 4.6.1 Associative recall — pretraining is load-bearing
+
+FrozenGemma-L24-29 mean L30 = 0.0505 ($n=2$). Trained-Transformer lr=1e-4 best L30 = 0.4316 ($n=2$ mean 0.4395) — barely better than the FrozenRandom-Transformer random-frozen baseline (FrozenRandom-Transformer L30 = 0.4570). Across all six eval lengths {L4, L8, L12, L16, L20, L30}, Trained-Transformer remains near random (best L4 = 0.052, random everywhere else). At L30: FrozenGemma-L24-29 beats Trained-Transformer by $8.7\times$ and beats LSTM-NTM-small LSTM by $7.7\times$. A 6.36M from-scratch trained transformer cannot solve associative recall under our protocol; a frozen Gemma slice with a thin interface can. AR is the cleanest case for the load-bearing role of text-pretraining.
+
+#### 4.6.2 Copy — frozen-Gemma advantage collapses
+
+Trained-Transformer lr=1e-4 mean L30 = 0.0677 vs FrozenGemma-L24-29-thin 0.193: **Trained-Transformer wins $2.85\times$**. Best seed s42 L30 = 0.056 ($3.4\times$ over FrozenGemma-L24-29-thin). At length-OOD {L60, L80, L100, L120}, Trained-Transformer also matches or slightly beats FrozenGemma-L24-29-thin. A 2-layer trained transformer at matched capacity solves copy more cleanly than the frozen pipeline; the frozen-Gemma copy advantage over LSTM-matched was a finite-LR / finite-capacity LSTM artifact. The §3 head-identification finding (L26.28 TxtCopy = 3.7$\times$ slice baseline, ablation $\Delta$ L30 = +0.221 on binary copy) is independent --- those are facts about the frozen network --- but the transfer-helps consequence does not generalize past matched-capacity LSTMs to matched-capacity trained transformers.
+
+#### 4.6.3 Dyck-2 — frozen-Gemma plateau is not architectural
+
+Trained-Transformer lr=1e-4 mean L30 = 0.0011 ($n=2$). This beats:
+- LSTM-NTM-small LSTM mean (0.0036) by $3.3\times$
+- FrozenGemma-L24-29 frozen Gemma s42 (0.0241) by $22\times$
+- FrozenGemma-L24-29-thin mean (0.0271) by $25\times$
+- FrozenGemma-L20-37-thin mean (0.0364) --- the deepest paper-tested frozen-Gemma stack --- by $33\times$
+
+A 2-layer trained Trained-Transformer at one-third the compute of the 18-layer frozen control reaches $33\times$ lower L30. The Dyck-2 plateau is therefore specific to *frozen-language-pretrained-mid-band weights*, not a property of the transformer-stack-on-causal-mask architecture. §6.1 develops the framing.
+
+#### 4.6.4 CA R90 narrow-band L20 holds; mid-band L30 flips
+
+| Length | FrozenGemma-L24-29 ($n=2$) | LSTM-matched ($n=1$) | Trained-Transformer @ lr=3e-4 ($n=2$) | Trained-Transformer @ lr=1e-4 ($n=2$) | FrozenGemma-L24-29 vs Trained-Transformer-best |
+|---:|---:|---:|---:|---:|---:|
+| L10 | 0.0000 | 0.0003 | 0.4141 | 0.0030 | FrozenGemma-L24-29 wins |
+| **L20** | **0.0001** | 0.0661 | 0.4580 | **0.0217** | **FrozenGemma-L24-29 wins 217×** |
+| L30 | 0.2566 | 0.2869 | 0.4719 | **0.1638** | Trained-Transformer wins 1.57× |
+| L40 | 0.3470 | 0.3519 | 0.4779 | 0.2826 | Trained-Transformer wins 1.23× |
+| L60 | 0.4194 | 0.4098 | 0.4858 | 0.4329 | tied |
+
+At canonical lr=3e-4, Trained-Transformer s1337 diverges (gradient norm 49--87, clipped at 10) and Trained-Transformer s42 stays at FrozenRandom-Transformer plateau --- at the paper-default LR, even a fully-trainable matched-capacity transformer fails CA R90. This strengthens §4.1: at the LR where FrozenGemma-L24-29 is stable, both architecture *and* pretraining are required. At Trained-Transformer's best LR (lr=1e-4), Trained-Transformer learns and exceeds both FrozenGemma-L24-29 and LSTM-matched at L30 onward; FrozenGemma-L24-29 still wins at L20 by $217\times$. The narrow-band length-OOD advantage is therefore *not* an LSTM-specific artifact --- it survives the strongest matched-capacity trained-transformer control on this task.
+
+R110 outlier: at lr=3e-4 the same Trained-Transformer beats FrozenGemma-L24-29 on R110 at L30 (0.071 vs 0.169), counter to R90 ordering. We note this without extending the paper-level claim to R110.
+
+**Honest caveats.** Trained-Transformer training is oscillatory --- best-ckpt L30 = 0.130 (s42) vs final-step L30 = 0.404 (s42, copy). We use best-checkpoint per the protocol applied to FrozenGemma-L24-29/LSTM-matched; without it, Trained-Transformer looks substantially worse. Seed variance is also large. No LR scheduling was tested. Source: `docs/BASELINES.md @ f257032` (CA R90) and the Trained-Transformer-tasks regeneration; raw runs at `results/CA_MT_r90/`, `results/CA_MT_r90_lr1e4/`, `results/MT_copy/`, `results/MT_assoc_recall/`, `results/Dyck_MT/`.
 
 ---
 
@@ -226,7 +308,7 @@ Memorization signature: a 60M-param transformer adapter can memorize the GoL tra
 
 ### 5.5 L29 as non-residual extraction interface
 
-When downstream extraction uses the **residual stream** (canonical A7), the per-task top layer spreads across L26–L28. When extraction uses **non-residual signals** (K/V projections, attention-score adjacency), the per-task top layer shifts to **L29 — the only full-attention layer in the slice**:
+When downstream extraction uses the **residual stream** (canonical FrozenGemma-L24-29-thin), the per-task top layer spreads across L26–L28. When extraction uses **non-residual signals** (K/V projections, attention-score adjacency), the per-task top layer shifts to **L29 — the only full-attention layer in the slice**:
 
 | Extraction | Dyck-2 top | Copy top | GoL top | AR top |
 |---|---|---|---|---|
@@ -249,26 +331,34 @@ The substrate is a **one-pass feature-extraction library of exapted circuits**, 
 
 ## 6. Coverage boundaries of the exapted primitives
 
-### 6.1 The Dyck-2 extraction barrier (5-surface plateau)
+### 6.1 The Dyck-2 plateau — frozen-LM-mid-band-specific, not architectural
 
-Pre-registered. Prediction B (null) confirmed before any Dyck-2 run.
+Pre-registered. Prediction B (frozen-Gemma does not help) confirmed before any Dyck-2 run.
 
 | Method | Trainable | Best-ckpt L30 (n=2) |
 |---|---:|---:|
-| A0 (LSTM+NTM) | 558K | 0.0037 |
-| A7 (Gemma+linear residual) | 113K | 0.0271 |
-| A5 (Gemma+FiLM+NTM) | 6.1M | 0.0241 |
-| A7 6L / 12L / 18L | 113K | 0.032 / 0.032 / 0.036 |
+| LSTM-NTM-small (LSTM+NTM) | 558K | 0.0037 |
+| FrozenGemma-L24-29-thin (Gemma+linear residual) | 113K | 0.0271 |
+| FrozenGemma-L24-29 (Gemma+FiLM+NTM) | 6.1M | 0.0241 |
+| FrozenGemma-thin (L24-29 / L24-35 / L20-37) | 113K | 0.032 / 0.032 / 0.036 |
 | Scale-interface (60M adapter) | 60M | 0.0265 |
 | HR (per-head routing) | 113K + gates | 0.029 |
 | LIMe (K/V cross-attention) | 2.9M | 0.032 |
 | Recurrent depth K=2 / 4 / 8 | 113K | 0.027 / 0.033 / 0.032 |
+| **Trained-Transformer (matched-capacity from-scratch transformer; §4.6)** | **6.36M** | **0.0011** |
 
-Five independent extraction surfaces on the same substrate — all plateau at L30 $\in [0.025, 0.035]$. LSTM wins by ~7×. Exapted text-copying primitives cannot support unbounded stack operations at arbitrary depth. We name this the **Dyck-2 extraction barrier**: the cross-surface convergence suggests a structural frontier, not a choice of extraction.
+Five independent extraction surfaces on the frozen substrate, plus three frozen-stack depths (6L / 12L / 18L), all plateau at L30 $\in [0.024, 0.036]$. A 0.56M LSTM reaches 0.0036 ($\sim 7\times$ lower); a 6.36M from-scratch trained transformer reaches 0.0011 ($\sim 25\times$ lower than the best frozen run, $33\times$ lower than the deepest 18L frozen stack). The plateau is therefore real *for frozen-language-pretrained mid-band weights*, but it is not architectural: a matched-capacity trained transformer at one-third the compute of the deepest frozen control cracks the same task by an order of magnitude.
 
-![Dyck-2 extraction barrier — 5 surfaces cluster at the same plateau](figures/fig4_dyck.pdf){width=85%}
+The cross-surface and cross-depth plateau on frozen Gemma is informative about *what the pretrained weights encode*, not about *what transformer architectures can compute*. Two candidate accounts that the data does not yet distinguish:
 
-**Figure 4. Dyck-2 extraction barrier.** *Dyck-2 L30 best-checkpoint per-bit error across 11 methods. All five extraction surfaces tested — residual (A5/A7), depth (6L/12L/18L), scale-interface 60M, HR per-head, LIMe multi-layer K/V, and recurrent-depth K=2/4/8 — cluster in the 0.025–0.035 band. LSTM wins by ~7×. Cross-surface convergence on the same plateau is the structural signal.*
+1. *Coincidence.* Dyck-2 is intrinsically easy for matched-capacity sequence models, and the LSTM and trained-transformer numbers are independent successes; frozen Gemma is the outlier because pretrained mid-band weights happen to lie elsewhere.
+2. *Anti-prior.* Natural-language pretraining shapes mid-band weights toward implicit-hierarchy (constituents, agreement) but away from balanced-bracket / explicit-stack structure, actively blocking the Dyck-2 solution path. Singular Learning Theory (Appendix M) gives this a possible formalization: the loss-landscape singularities induced by language pretraining may be incompatible with the basin a trained transformer finds for Dyck-2.
+
+Distinguishing (1) from (2) requires a third measurement: an *un-pretrained* Gemma-architecture transformer at matched depth, or a controlled fine-tune of frozen Gemma on Dyck-2 to test whether the plateau persists under gradient access. Neither was run.
+
+![Dyck-2 plateau — frozen-LM-specific, not architectural](figures/fig4_dyck.pdf){width=85%}
+
+**Figure 4. Dyck-2 plateau on frozen Gemma; cracked by matched-capacity trained transformer.** *Dyck-2 L30 best-checkpoint per-bit error across 12 methods. All five extraction surfaces on frozen Gemma plus three frozen-stack depths cluster in the 0.024--0.036 band. LSTM 256 (0.56M) and matched-capacity trained Trained-Transformer (6.36M) both reach the band's lower edge or below. The frozen-Gemma plateau is robust across surface and depth but is not an architectural ceiling.*
 
 ### 6.2 The GoL ceiling (4-surface)
 
@@ -276,8 +366,8 @@ Five independent extraction surfaces on the same substrate — all plateau at L3
 
 | Method | Best L8 (Hilbert) |
 |---|---:|
-| A0big (6.07M LSTM) | 0.050 |
-| **A5** (6.1M Gemma) | **0.213** |
+| LSTM-big (6.07M LSTM) | 0.050 |
+| **FrozenGemma-L24-29** (6.1M Gemma) | **0.213** |
 | HR per-head | 0.303 |
 | LIMe K/V | 0.322 |
 | AGCN (n=2) | 0.286 |
@@ -301,23 +391,23 @@ HalfCheetah: 89% of DT. Hopper: catastrophic collapse post-40k, consistent with 
 
 | Config | Seed | L30 best-ckpt |
 |---|---|---:|
-| A0 (LSTM+NTM) | 42 | 0.1934 |
-| A0 | 1337 | 0.1967 |
-| **A0 mean (n=2)** | — | **0.1951** |
-| ADD_A5 | 42 | 0.2075 |
-| ADD_A5 | 1337 | 0.203 |
-| ADD_A5 | 99 | 0.217 |
-| **ADD_A5 mean (n=3)** | — | **0.2090** |
+| LSTM-NTM-small (LSTM+NTM) | 42 | 0.1934 |
+| LSTM-NTM-small | 1337 | 0.1967 |
+| **LSTM-NTM-small mean (n=2)** | — | **0.1951** |
+| ADD_FrozenGemma-L24-29 | 42 | 0.2075 |
+| ADD_FrozenGemma-L24-29 | 1337 | 0.203 |
+| ADD_FrozenGemma-L24-29 | 99 | 0.217 |
+| **ADD_FrozenGemma-L24-29 mean (n=3)** | — | **0.2090** |
 
-Strict best-ckpt + n=3: A0 beats A5 by 7%. The v1.3–v1.6 "geometry wins addition" claim was a final-step artifact at smaller n.
+Strict best-ckpt + n=3: LSTM-NTM-small beats FrozenGemma-L24-29 by 7%. The v1.3–v1.6 "geometry wins addition" claim was a final-step artifact at smaller n.
 
 Exaptation still applies — L27.28 remains the critical head (§3) — **but decoding precision at OOD fails**. The exapted heads identify position and suggest carry values; the decoder cannot cleanly compose this into zero-error multi-bit propagation.
 
 ### 6.6 Memorization ceilings — Sokoban, MiniGrid, Pong
 
-- **Sokoban BC**: 4× action-accuracy speedup; 0% held-out solve rate across all architectures (A7 60% training / 0% held-out). Memorization without generalization.
-- **MiniGrid MultiRoom-N4-S5**: A0 beats A5 by 1.4% at 10-envs. Environment-OOD generalization outside exapted coverage.
-- **Pong BC**: all architectures hit ~74% action-accuracy ceiling (A0 6.2M = A7 742K = MT 30M). Task data-bound; MT 30M-transformer comparison is the one matched-compute trained-transformer baseline we ran (§12). Null result; data quality is the bottleneck.
+- **Sokoban BC**: 4× action-accuracy speedup; 0% held-out solve rate across all architectures (FrozenGemma-L24-29-thin 60% training / 0% held-out). Memorization without generalization.
+- **MiniGrid MultiRoom-N4-S5**: LSTM-NTM-small beats FrozenGemma-L24-29 by 1.4% at 10-envs. Environment-OOD generalization outside exapted coverage.
+- **Pong BC**: all architectures hit ~74% action-accuracy ceiling (LSTM-NTM-small 6.2M = FrozenGemma-L24-29-thin 742K = Trained-Transformer 30M). Task data-bound; Trained-Transformer 30M-transformer comparison is the one matched-compute trained-transformer baseline we ran (§12). Null result; data quality is the bottleneck.
 
 ### 6.7 The unified boundary statement
 
@@ -335,22 +425,24 @@ The boundary runs along a **pattern-completion vs precision-regression** axis, n
 
 ## 7. Behavioral consequences of the exaptation hypothesis
 
-### 7.1 Prediction — sample efficiency on copy-family tasks
+### 7.1 Prediction — sample efficiency on copy-family tasks (vs LSTM)
 
 If exapted heads provide ready-made text-copying primitives, the trainable interface has less to learn from scratch on non-language copy-family tasks than on tasks that can't reuse copying primitives.
 
-Observed:
+Observed (vs parameter-matched LSTM):
 
-| Task | A5 reaches near-zero in-dist | LSTM matched step | Speedup |
+| Task | FrozenGemma-L24-29 reaches near-zero in-dist | LSTM matched step | Speedup |
 |---|---:|---:|---:|
 | Copy (L10 < 0.01) | ~2k | ~12k | ~6× |
 | Associative recall (L4 < 0.01) | ~4k | ~12k | ~3× |
 | 1D CA R90 (L10 < 0.01) | ~12k | plateau ~0.0003 at 16k | tied convergence, faster early |
 | Binary addition (L10 < 0.01) | ~6k | ~12k | ~2× |
 
-2–6× faster convergence on in-distribution evaluation. Consistent with exapted primitives reducing the trainable-interface search.
+2–6× faster convergence on in-distribution evaluation vs matched-capacity LSTM (LSTM-matched 6.1M). Consistent with exapted primitives reducing the trainable-interface search.
 
-**Caveat** (important): on Sokoban BC, action-accuracy shows 4× speedup but rollout solve rate is 0% held-out across all architectures (§6.6). High-rank capacity supports training-set memorization indistinguishable from generalization at the per-action level. Sample-efficiency claims require held-out generalization evaluation.
+**Scope.** This is a vs-LSTM claim. Against the matched-capacity from-scratch trained transformer (Trained-Transformer, §4.6), the picture is mixed: on copy and Dyck-2 the sample-efficiency advantage does not generalize past LSTM (Trained-Transformer matches or beats FrozenGemma-L24-29/FrozenGemma-L24-29-thin at the L30 best-checkpoint metric); on AR the advantage strengthens (Trained-Transformer cannot solve AR at all under our protocol). We did not run a wall-time matched-budget sample-efficiency comparison vs Trained-Transformer at fixed compute.
+
+**Caveat** (important): on Sokoban BC, action-accuracy shows 4× speedup but rollout solve rate is 0\% held-out across all architectures (§6.6). High-rank capacity supports training-set memorization indistinguishable from generalization at the per-action level. Sample-efficiency claims require held-out generalization evaluation.
 
 ### 7.2 Prediction — narrow-band length-OOD
 
@@ -358,7 +450,7 @@ If exapted heads compose primitives that bounded training examples don't fully e
 
 Observed on CA R90 (n=2 seeds):
 
-| Length | A5 (6.1M frozen Gemma) | A0L (6.1M LSTM) | Ratio |
+| Length | FrozenGemma-L24-29 (6.1M frozen Gemma) | LSTM-matched (6.1M LSTM) | Ratio |
 |---:|---:|---:|---:|
 | L10 (in-dist) | 0.000 | 0.0003 | tied |
 | **L20 (1× training-width OOD)** | **0.0001** | **0.0661** | **451×** |
@@ -366,23 +458,19 @@ Observed on CA R90 (n=2 seeds):
 | L40 (2× OOD) | 0.349 | 0.352 | tied |
 | L60 (3× OOD) | 0.420 | 0.412 | tied (LSTM marginal) |
 
-Narrow-band: 451× at 1× past training width, collapsing to 1.14× at 1.5× and tying by 2×. Consistent with exapted primitives having bounded OOD radius. Additional LSTM training does not close the L20 gap (verified to 50k) — the effect survives convergence.
+Narrow-band: 451× at 1× past training width vs LSTM-matched; **217× vs the matched-capacity from-scratch trained transformer** (Trained-Transformer, 6.36M, §4.6); collapsing to 1.14× at 1.5× and tying by 2×. Consistent with exapted primitives having bounded OOD radius. Additional LSTM training does not close the L20 gap (verified to 50k); matched-capacity trained-transformer training at its best LR also does not close it (§4.6). The effect survives convergence and matched-capacity trained-transformer control.
 
-Same shape, smaller magnitudes, on CA Rule 110 (~225× at L10 OOD) and associative recall (~7× at L30 that survives convergence).
+On CA Rule 110 the narrow-band advantage flips at Trained-Transformer-best LR (§4.6): FrozenGemma-L24-29 narrowly leads at L20 but Trained-Transformer beats FrozenGemma-L24-29 at L30 by 2.4×. Associative recall shows the strongest pretraining-load-bearing effect (§4.6.1, FrozenGemma-L24-29 vs Trained-Transformer 8.7×) but is not a length-OOD finding — it is an in-distribution-difficulty finding.
 
 ### 7.3 Prediction — copy-family replication at seed scale
 
 Copy (directly reuses TxtCopy head L27.28 from §3) should show stable advantage across seeds.
 
-Observed: A5 copy mean L30 = 0.181, std = 0.037, n=6 seeds (42, 99, 101, 202, 303, 1337; s404 lost to compute shutdown). A0 copy mean L30 = 0.249. A5 wins copy by 1.38× with std-based confidence intervals non-overlapping.
+Observed: FrozenGemma-L24-29 copy mean L30 = 0.181, std = 0.037, n=6 seeds (42, 99, 101, 202, 303, 1337; s404 lost to compute shutdown). LSTM-NTM-small copy mean L30 = 0.249. FrozenGemma-L24-29 wins copy by 1.38× with std-based confidence intervals non-overlapping.
 
 ![Copy n=6 seed replication — non-overlapping CIs](figures/fig8_copy_seeds.pdf){width=65%}
 
-**Figure 8. Copy seed replication.** *Copy L30 best-checkpoint per-bit error per seed. Horizontal bars = per-group mean; vertical lines = ±1 std. A5 (n=6) at 0.181 ± 0.037; A0 (n=2) at 0.248 ± 0.005. Ratio 1.38×. Confidence intervals non-overlapping.*
-
-### 7.4 Scale of transfer — why 31B matters
-
-A comparable experiment on smaller text-pretrained transformers would have fewer exapted circuits (e.g. no induction heads at Gemma-sizes below 2B per \citet{olsson2022induction}). The exaptation claim predicts that the effect should scale with the number of identifiable functional heads in the pretrained slice. At Gemma 4 31B, the L24-L29 slice contains 192 heads and $\geq 4$ independently-identifiable exapted circuits. We do not test smaller models; see §12 limit 2.
+**Figure 8. Copy seed replication.** *Copy L30 best-checkpoint per-bit error per seed. Horizontal bars = per-group mean; vertical lines = ±1 std. FrozenGemma-L24-29 (n=6) at 0.181 ± 0.037; LSTM-NTM-small (n=2) at 0.248 ± 0.005. Ratio 1.38×. Confidence intervals non-overlapping.*
 
 ---
 
@@ -390,7 +478,7 @@ A comparable experiment on smaller text-pretrained transformers would have fewer
 
 ### 8.1 Setup
 
-Student: 4-layer pre-LN decoder transformer, hidden=256, 5.27M trainable. Teacher: A7-like pipeline wrapping frozen Gemma L24–L29 (113K trainable around frozen slice). Letting $s_\ell \in \mathbb{R}^{256}$ denote student layer-$\ell$ hidden states and $t_m \in \mathbb{R}^{5376}$ denote Gemma layer-$m$ hidden states at matched positions, the joint objective is
+Student: 4-layer pre-LN decoder transformer, hidden=256, 5.27M trainable. Teacher: FrozenGemma-L24-29-thin-like pipeline wrapping frozen Gemma L24–L29 (113K trainable around frozen slice). Letting $s_\ell \in \mathbb{R}^{256}$ denote student layer-$\ell$ hidden states and $t_m \in \mathbb{R}^{5376}$ denote Gemma layer-$m$ hidden states at matched positions, the joint objective is
 $$
 \mathcal{L} \;=\; \lambda_{\text{task}} \cdot \mathcal{L}_{\text{task}} \;+\; \lambda_{\text{aux}} \cdot \sum_{(\ell, m) \in \mathcal{H}} \mathcal{L}_{\text{aux}}(s_\ell,\, t_m),
 $$
@@ -412,14 +500,14 @@ Observed, best-ckpt per-length bit-error:
 
 | Condition | L4 | L8 | L12 | L20 | L30 |
 |---|---:|---:|---:|---:|---:|
-| BS (student alone) | 0.068 | 0.246 | 0.334 | 0.377 | 0.408 |
+| Student-only | 0.068 | 0.246 | 0.334 | 0.377 | 0.408 |
 | DS-CKA single-hint | 0.356 | 0.397 | 0.405 | 0.415 | 0.443 (harms) |
 | DS-PROC single-hint | 0.007 | 0.063 | 0.124 | 0.255 | 0.331 |
 | DS-MSE single-hint | 0.0005 | 0.013 | 0.023 | 0.036 | 0.094 |
 | DS-CKA multi-hint | 0.002 | 0.009 | 0.019 | 0.040 | 0.106 |
 | **DS-PROC multi-hint (s42)** | **0.002** | **0.008** | **0.015** | **0.029** | **0.051** |
 | DS-PROC multi-hint (s1337) | 0.002 | 0.009 | 0.037 | 0.079 | 0.144 |
-| A7_3layer reference (Gemma online, 113K) | 0.0015 | 0.0073 | 0.0127 | 0.0195 | 0.0415 |
+| FrozenGemma-L25-27-thin reference (Gemma online, 113K) | 0.0015 | 0.0073 | 0.0127 | 0.0195 | 0.0415 |
 
 DS-PROC multi-hint at s42 closes AR to within 20% of Gemma online at zero Gemma forward at inference. DS-CKA single-hint (256-d alignment only) actively harms. DS-MSE single-hint works via learnable up-projection that recovers the distributed signal. Prediction confirmed.
 
@@ -433,12 +521,12 @@ DS-PROC multi-hint at s42 closes AR to within 20% of Gemma online at zero Gemma 
 
 §3 shows L27.28 is a localized single dominant head for copy. Prediction: single-hint at L29 already captures the useful geometry; multi-hint does not improve.
 
-Observed: DS-PROC single-hint L30 = 0.030 (8× better than BS 0.036 at best-ckpt), L60 = 0.263. Multi-hint does not beat single-hint on copy. Prediction confirmed.
+Observed: DS-PROC single-hint L30 = 0.030 (8× better than Student-only 0.036 at best-ckpt), L60 = 0.263. Multi-hint does not beat single-hint on copy. Prediction confirmed.
 
 ### 8.4 CA R90 and addition — partial transfer
 
-- **CA R90**: DS-PROC multi-hint L30 = 0.138 vs BS 0.171 (-19%). Partial throughout.
-- **Addition**: DS-PROC L30 = 0.067 vs BS 0.085 (-21%). Partial at OOD boundary; in-dist saturated for both.
+- **CA R90**: DS-PROC multi-hint L30 = 0.138 vs Student-only 0.171 (-19%). Partial throughout.
+- **Addition**: DS-PROC L30 = 0.067 vs Student-only 0.085 (-21%). Partial at OOD boundary; in-dist saturated for both.
 
 ### 8.5 Aux-loss topology is load-bearing
 
@@ -529,13 +617,13 @@ Five extraction surfaces tested:
 
 | Surface | Reads | Key finding |
 |---|---|---|
-| **Residual** (A7, canonical) | Post-L29 residual | Baseline; wins on working tasks |
+| **Residual** (FrozenGemma-L24-29-thin, canonical) | Post-L29 residual | Baseline; wins on working tasks |
 | **Per-head** (HR) | 192 per-head outputs + gate | No working-task improvement; task-specific gate patterns |
 | **Multi-layer K/V** (LIMe) | K/V from each of 6 layers | Dyck-2 plateau holds; L29 dominates (§5.5) |
-| **Attention adjacency** (AGCN) | 192 attention-score matrices as graph | GoL plateau holds; copy L30 = 0.177 (n=1) vs A7 0.193 — only non-residual to beat A7 |
+| **Attention adjacency** (AGCN) | 192 attention-score matrices as graph | GoL plateau holds; copy L30 = 0.177 (n=1) vs FrozenGemma-L24-29-thin 0.193 — only non-residual to beat FrozenGemma-L24-29-thin |
 | **Recurrent depth** | Cycle slice K times | Dyck plateau holds; copy destroyed at K=8 |
 
-KVM (K/V cache as memory) also tested: 4× simpler than A5, matches A5, does not exceed.
+KV-cache-memory (K/V cache as memory) also tested: 4× simpler than FrozenGemma-L24-29, matches FrozenGemma-L24-29, does not exceed.
 
 **Collective message.** On working tasks, residual stream is near-optimal (4 of 5 alternatives worse). AGCN's 8% copy improvement needs seed-2 replication. On boundaries, Dyck-2 clusters at 0.025–0.035 across 5 surfaces; GoL Hilbert L8 clusters at 0.213–0.322 across 4. Different extractions don't break different boundaries.
 
@@ -547,9 +635,9 @@ KVM (K/V cache as memory) also tested: 4× simpler than A5, matches A5, does not
 
 ## 11. Related work
 
-**Frozen Pretrained Transformers \citep{lu2022frozen}** — frozen GPT-2 matching fine-tuning on non-language classification. **\citet{naikgupta2021}** refuted the strong claim via LR sweeps. Our contribution differs on four axes: (a) generation, not classification; (b) length generalization as primary metric; (c) head-level mechanism analysis; (d) — crucially — FRT architecture control with correct $1/\sqrt{d}$ scaling (§4.1), closing the confound Naik & Gupta identified. Our LR sweep (§4.6) directly addresses their methodology objection.
+**Frozen Pretrained Transformers \citep{lu2022frozen}** — frozen GPT-2 matching fine-tuning on non-language classification. **\citet{naikgupta2021}** refuted the strong claim via LR sweeps. Our contribution differs on four axes: (a) generation, not classification; (b) length generalization as primary metric; (c) head-level mechanism analysis; (d) — crucially — FrozenRandom-Transformer architecture control with correct $1/\sqrt{d}$ scaling (§4.1), closing the confound Naik & Gupta identified. Our LR sweep (§4.4) directly addresses their methodology objection.
 
-**Mechanistic interpretability** — Anthropic's program (Olah, Elhage, \citet{olsson2022induction}\ on induction heads \citep{olsson2022induction}) catalogues attention-head functions *in language*. Our central contribution extends this: specific named heads catalogued by text-probing are independently named by non-language-task ablation as performing the same function. Exaptation of language-catalogued circuits.
+**Mechanistic interpretability** — Anthropic's program (Olah, Elhage, \citet{olsson2022induction} on induction heads) catalogues attention-head functions *in language*. Our central contribution extends this: specific named heads catalogued by text-probing are independently named by non-language-task ablation as performing the same function. Exaptation of language-catalogued circuits.
 
 **Decision Transformer \citep{chen2021decision}** — sequence modeling for offline RL. §9 substitutes frozen Gemma for DT's 3-layer GPT-2 body, replicating Walker2d performance ($76.2 \pm 0.8$, $n=3$) at $0.43\times$ DT's trainable parameters.
 
@@ -565,11 +653,11 @@ Universal Transformers (\citet{dehghani2018universal}), PonderNet (\citet{banino
 
 ## 12. Limits
 
-1. **n=1 on key recent results.** DS-PROC multi-hint AR at s1337 differs substantially from s42 at OOD. AGCN copy improvement single-seed. Multi-task routing single-seed (Appendix L). (Walker2d previously listed here; now $n=3$, moved to §9.5.)
+1. **n=1 on key recent results.** DS-PROC multi-hint AR at s1337 differs substantially from s42 at OOD. AGCN copy improvement single-seed. Multi-task routing single-seed (Appendix L).
 
-2. **Single-model exaptation claim.** Only Gemma 4 31B tested. Whether L26.28 or equivalent heads exist in Llama 3 405B, DeepSeek-V3, or other frontier-scale text-pretrained models is untested. The exaptation mechanism predicts they should, with architecture-dependent head-numbering. Cross-model replication is pre-registered.
+2. **Single-model exaptation claim.** Only Gemma 4 31B tested. Whether L26.28 or equivalent heads exist in Llama 3 405B, DeepSeek-V3, or other frontier-scale text-pretrained models is untested. The exaptation mechanism predicts they should, with architecture-dependent head-numbering. The effect should also scale with the number of identifiable functional heads in the pretrained slice — at Gemma 4 31B, L24--L29 contains 192 heads and $\geq 4$ independently-identifiable exapted circuits, while smaller text transformers carry fewer (e.g. no induction heads below 2B per \citet{olsson2022induction}). Cross-model and cross-scale replication is pre-registered.
 
-3. **Missing matched-compute trained-transformer baseline** (reviewer critique). Our parameter-efficiency comparisons are against parameter-matched LSTMs (A0L 6.1M on CA R90, A0big 6.07M on GoL) and against literature baselines (DT \citet{chen2021decision} ~1.2M on Walker2d). We do not have a matched-compute from-scratch trained transformer on CA R90, copy, AR, addition, Dyck-2, GoL, or Walker2d. The one trained-from-scratch transformer baseline we ran (MT 30M on Pong BC) was on a data-bound ceiling task where all architectures tied at 74% and is therefore uninformative. Consequence: the parameter-efficiency claim narrows to "beats parameter-matched LSTMs; unknown vs matched-compute from-scratch trained transformer." The exaptation claim (§3) is independent of this gap — head ablation and text-probing convergence are facts about the frozen network regardless of what a trained transformer would do. Compute required to close: ~100 A100-hours; per §9.6, any new offline-RL comparator must use $n \geq 3$ with per-iter checkpointing. Appendix K details the plan. **Walker2d sub-case**: no FullTrainDT (matched-param random-init DT at 521K) was run, leaving a Gemma-substrate-vs-DT-architecture confound open; however, the parameter-efficiency sub-claim (DT-parity at $0.43\times$ published-DT trainable count) holds independent of FullTrainDT.
+3. **Matched-compute trained-transformer baseline — partial closure (4 of 6 sub-cases).** §4.6 reports a matched-capacity from-scratch trained transformer (Trained-Transformer, 6.36M, $n=2$, LR sweep) on CA R90, copy, AR, and Dyck-2. **Surviving frozen-Gemma transfer claims**: AR L30 (FrozenGemma-L24-29 wins 8.7×) and CA R90 narrow-band L20 (FrozenGemma-L24-29 wins 217×). **Closures**: copy (Trained-Transformer wins 2.85×), Dyck-2 (Trained-Transformer wins 25×), CA R90 mid-band L30 (Trained-Transformer wins 1.57×), CA R110 (Trained-Transformer wins 2.4×). **Open sub-cases**: addition, GoL, Walker2d (FullTrainDT). The exaptation claim (§3) is independent of this sweep. Remaining-compute estimate: ~80 Identity00-hours after CA R90 + copy + AR + Dyck-2 closure; per §9.6, any new offline-RL comparator must use $n \geq 3$ with per-iter checkpointing. Appendix K details remaining sub-cases. **Walker2d sub-case**: no FullTrainDT (matched-param random-init DT at 521K) was run, leaving a Gemma-substrate-vs-DT-architecture confound open; however, the parameter-efficiency sub-claim (DT-parity at $0.43\times$ published-DT trainable count) holds independent of FullTrainDT.
 
 4. **Extraction surfaces not exhausted.** Steering vectors, prefix-tuning, text-K/V retrieval memory queued. Whether these break §6 boundaries is open.
 
@@ -591,7 +679,7 @@ Universal Transformers (\citet{dehghani2018universal}), PonderNet (\citet{banino
 
 ## 13. Discussion and future work
 
-The exaptation finding is a precondition, not a deployment result. It establishes that specific computational structure inside a pretrained text transformer is available for reuse on non-language tasks, and that the structure can be identified at the individual-head level. Four follow-ups map onto the larger research program.
+The exaptation finding is a precondition, not a deployment result. It establishes that specific computational structure inside a pretrained text transformer is identifiable at the individual-head level by a dual-measurement protocol. Whether identifying that structure also produces a transfer-helps advantage depends on what the strongest matched-capacity baseline can do on a given task. §4.6 narrows the surviving transfer-helps claim to (associative recall) and (CA R90 narrow-band length-OOD); on copy, Dyck-2, and CA mid-band L30 a matched-capacity from-scratch trained transformer matches or exceeds the frozen-Gemma pipeline. The mechanism finding (§3) is unaffected. Four follow-ups map onto the larger research program.
 
 **Cross-model generalization.** L26.28 is a head in Gemma 4 31B. Whether analogous exapted heads exist in Llama 3, DeepSeek-V3, or Qwen — and whether they can be identified by the same dual-measurement probing protocol — is the first experiment to run. If the mechanism is general, the research program has a foundation; if it is specific to Gemma, the finding is narrower than claimed. The 141-pair sweep (§5.1) gives a template: run the same protocol on a new model, measure whether the text-probe and ablation top-1 heads coincide at the same rate.
 
@@ -601,36 +689,42 @@ The exaptation finding is a precondition, not a deployment result. It establishe
 
 **Extraction surface expansion.** §10 shows five extraction surfaces tested; steering vectors, prefix-tuning, and text-K/V retrieval memory are queued but not yet run. Whether any of these unlock the boundaries in §6 is the cleanest engineering question the paper leaves open. A positive result on Dyck-2 or GoL from an unexplored surface would substantially change the coverage map and would shift the interpretation of §6 from "structural substrate limit" toward "extraction-choice artifact."
 
-The larger claim — that pretrained transformer weights are a structured computational resource that can be borrowed, at near-zero marginal cost, for problems pretraining never saw — is not settled by this paper. **It is made less speculative by it.**
+The larger claim — that pretrained transformer weights are a structured computational resource that can be borrowed, at near-zero marginal cost, for problems pretraining never saw — is not settled by this paper. **It is made less speculative by it.** The §4.6 closures sharpen the claim rather than disprove it: where the borrowed structure cannot be matched by a from-scratch model at comparable compute (AR, CA L20), the borrowing is real. Where a from-scratch model at matched compute does the same job (copy, Dyck-2, CA mid-band L30), the mechanistic exaptation observation still holds but the transfer advantage was either an artifact of the LSTM comparison or not specific to pretrained weights at all. The honest reading is: pretraining produces identifiable circuits; whether the circuits are uniquely useful depends on the task.
 
 ---
 
 ## Appendix — preserved from v1.8
 
 - **Appendix A**: Full per-task training curves (supervised + RL + D4RL), all seeds, best-checkpoint trajectories.
-- **Appendix B**: FRT n=2 replication details (copy + addition + CA), failure-mode analysis.
+- **Appendix B**: FrozenRandom-Transformer n=2 replication details (copy + addition + CA), failure-mode analysis.
 - **Appendix C**: LR sweep full results (lr $\in \{1\mathrm{e}{-4}, 3\mathrm{e}{-4}, 1\mathrm{e}{-3}\}$, CA R90 + spot checks on copy and AR).
 - **Appendix D**: All 141 critical (task, head) pairs + text-probing scores, full exaptation table.
 - **Appendix E**: Distillation hyperparameters + ablations (schedule, $\lambda_{\text{aux}}^{\text{finetune}}$ ablation, seed-sensitivity traces for AR DS-PROC-MH, full distill-embed metrics).
 - **Appendix F**: Pre-registration documents (Dyck-2, Sokoban, Pong, reservoir, distillation, D4RL) + prediction scorecards.
 - **Appendix G**: D4RL full training trajectories, Hopper catastrophic-collapse analysis, best-checkpoint selection justification.
-- **Appendix H**: Extraction-surface full tables (HR, LIMe, AGCN, recurrent-depth, KVM).
-- **Appendix I**: Baseline-discipline protocol (`scripts/compute_baselines.py`, `docs/BASELINES.md @ ee638ca`) + retracted-claims audit (PRs #20, #28, #29, #31 corrections).
+- **Appendix H**: Extraction-surface full tables (HR, LIMe, AGCN, recurrent-depth, KV-cache-memory).
+- **Appendix I**: Baseline-discipline protocol (`scripts/compute_baselines.py`, `docs/BASELINES.md @ f257032`).
 - **Appendix J**: Memorization-without-generalization signatures (60M GoL adapter, Sokoban rollout) — data and diagnostic plots.
-- **Appendix K** — **Matched-compute trained-transformer baseline (OPEN GAP)**: The missing experiment. We have no matched-compute from-scratch trained transformer on headline tasks. Consequence for each claim:
-  - **§3 exaptation**: unchanged. Head identification is a fact about the frozen network.
-  - **§4 FRT / DINOv2 / A2 controls**: unchanged. These address architecture-alone, modality, and scaling-pathology confounds — not capacity of a trained transformer.
-  - **§7 sample efficiency**: narrows from "2–6× over matched capacity" to "2–6× over parameter-matched LSTM." Trained transformer might match, beat, or lose; untested.
-  - **§7 length-OOD 451×**: narrows from "451× over matched capacity at L20" to "451× over parameter-matched LSTM at L20." Same caveat.
-  - **§9 Walker2d**: literature-cited DT at ~1.2M vs our 521K is *a* trained-transformer comparison, $2.3\times$ gap, from literature not re-run. Still a data point, just not a matched-compute sweep.
-  - **§8 distillation**: unchanged. Distillation comparisons are student-with-teacher vs student-without-teacher.
-  - **Plan**: CA R90 at three from-scratch transformer sizes (6M, 30M, 100M) × $n \geq 3$ seeds + Walker2d FullTrainDT at matched-param 521K random-init × $n \geq 3$ seeds with per-iter checkpointing (per §9.6 methodology). ~100 A100-hours. Pre-registered for next compute window.
+- **Appendix K** — **Matched-compute trained-transformer baseline (4 of 6 sub-cases closed; full results in §4.6)**:
+  - **§3 exaptation**: unchanged on every sub-case. Head identification is a fact about the frozen network.
+  - **§4.1 FrozenRandom-Transformer / §4.3 FrozenGemma-L24-29-random caveat**: unchanged. Architecture-alone and scaling-pathology confounds. (DINOv2 cross-modality reported only in Appendix N.)
+  - **CA R90 sub-case (closed; §4.6.4)**: FrozenGemma-L24-29 wins L20 217× vs Trained-Transformer (narrow-band claim survives). Trained-Transformer wins L30 1.57× vs FrozenGemma-L24-29 (mid-band claim collapses). Source: `docs/BASELINES.md @ f257032`; raw runs at `results/CA_MT_r90/`, `results/CA_MT_r90_lr1e4/`. Compute used: 9 L40S GPU-hours.
+  - **Copy sub-case (closed; §4.6.2)**: Trained-Transformer wins L30 2.85× vs FrozenGemma-L24-29-thin. The frozen-Gemma copy advantage was a finite-LR / finite-capacity artifact relative to LSTM. Raw runs: `results/MT_copy/`.
+  - **AR sub-case (closed; §4.6.1)**: FrozenGemma-L24-29 wins L30 8.7× vs Trained-Transformer. Trained-Transformer cannot solve AR at all under our protocol. Strongest surviving frozen-Gemma transfer claim. Raw runs: `results/MT_assoc_recall/`.
+  - **Dyck-2 sub-case (closed; §4.6.3)**: Trained-Transformer wins L30 25× vs FrozenGemma-L24-29-thin mean and 33× vs the deepest 18-layer frozen control. The plateau is frozen-LM-mid-band-specific, not architectural; §6.1 develops the framing. Raw runs: `results/Dyck_MT/`.
+  - **§7.1 sample efficiency**: vs LSTM 2--6× holds (§4.6 is a final-performance sweep, not a sample-efficiency sweep). Sample efficiency vs Trained-Transformer at matched compute untested.
+  - **§7.2 length-OOD**: 451× over LSTM-matched at CA R90 L20 holds; **217× over Trained-Transformer at CA R90 L20** also holds (§4.6.4). On copy / AR length-OOD, length-extrapolation comparison vs Trained-Transformer not directly reported; Trained-Transformer matches or beats FrozenGemma-L24-29-thin on copy at L60+ (§4.6.2).
+  - **§9 Walker2d (open)**: literature-cited DT at ~1.2M vs our 521K is a trained-transformer data point, $2.3\times$ gap, from literature. FullTrainDT (matched-param 521K random-init DT, $n \geq 3$, per-iter checkpointing) not run. Pre-registered.
+  - **§8 distillation**: unchanged. Student-with-teacher vs student-without-teacher.
+  - **Open sub-cases**: addition, GoL, Walker2d FullTrainDT. Estimated remaining compute: ~80 Identity00-hours.
 - **Appendix L** — **Multi-task shared adapter (n=1 observation)**: A single trained interface with 128-param task-ID embedding routes across four tasks. At matched-exposure budget (12.5k effective per-task), 3/5 task-length pairs show positive transfer through the shared interface, 1 ties, 1 favors per-task. n=1 seed; cannot support body-text primitive-sharing claim per Nanda's one-seed rule. Reported as an observation; upgrade requires $n \geq 3$ replication.
 
-| Task / metric | Per-task A5 (12.5k best) | Multi-task (50k total best) | Verdict |
+| Task / metric | Per-task FrozenGemma-L24-29 (12.5k best) | Multi-task (50k total best) | Verdict |
 |---|---:|---:|---|
 | Copy L30 | 0.188 | 0.225 | per-task 1.2× |
 | AR L30 | 0.051 | 0.051 | tied |
-| CA R90 L20 | 0.133 | 0.076 | MT 1.7× |
-| CA R90 L30 | 0.325 | 0.234 | MT 1.4× |
-| Addition L30 | 0.361 | 0.254 | MT 1.4× |
+| CA R90 L20 | 0.133 | 0.076 | Trained-Transformer 1.7× |
+| CA R90 L30 | 0.325 | 0.234 | Trained-Transformer 1.4× |
+| Addition L30 | 0.361 | 0.254 | Trained-Transformer 1.4× |
+
+- **Appendix N — Cross-modality control (vintage caveat)**. Frozen DINOv2-base L4--L9 (86M, 6 layers, hidden 768; \citet{oquab2024dinov2}) substituted as backbone in the FrozenGemma-L24-29 wrapper, causal mask applied, otherwise identical training. Fails every task in the suite: copy L30 = 0.34, CA R90 L10 = 0.27 (indistinguishable from LSTM), addition and AR similarly negative. Two structural caveats limit the conclusion that can be drawn from this. **Vintage**: DINOv2 was current at experiment-time (mid-2024) but has since been superseded by DINOv3, V-JEPA 2, AIMv2, and SigLIP-2; we did not back-test under our protocol with newer vision SSL transformers. **Scale**: even DINOv3-giant ($\sim 7$B) is roughly an order of magnitude smaller than Gemma 4 31B's pretraining compute. A scale-matched cross-modality control is currently impossible because no vision foundation model exists at compute parity with frontier text LLMs --- a structural property of the cross-modality literature, not of our experiment. The result therefore reads only as: a 2024-vintage 86M-parameter vision SSL transformer fails our task suite. The strictly stronger claim "no vision pretraining transfers" requires a frontier-scale vision substrate that does not yet exist.

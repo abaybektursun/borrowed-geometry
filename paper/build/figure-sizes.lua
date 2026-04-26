@@ -3,10 +3,11 @@
 return {
   ["figures/fig10_distill_embed.pdf"] = { w = 350.75, h = 204.34 },
   ["figures/fig11_axis.pdf"] = { w = 491.87, h = 237.60 },
+  ["figures/fig12_pareto.pdf"] = { w = 380.89, h = 248.47 },
   ["figures/fig1_exaptation.pdf"] = { w = 341.75, h = 248.71 },
   ["figures/fig2_ca_narrow_band.pdf"] = { w = 431.69, h = 204.34 },
   ["figures/fig3_frt.pdf"] = { w = 431.69, h = 180.90 },
-  ["figures/fig4_dyck.pdf"] = { w = 405.58, h = 237.60 },
+  ["figures/fig4_dyck.pdf"] = { w = 463.39, h = 237.60 },
   ["figures/fig5_distill.pdf"] = { w = 375.89, h = 237.60 },
   ["figures/fig6_walker2d.pdf"] = { w = 377.89, h = 215.43 },
   ["figures/fig7_head_heatmap.pdf"] = { w = 486.55, h = 202.83 },

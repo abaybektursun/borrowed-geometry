@@ -217,12 +217,12 @@ def figure_ca_narrow_band():
                 for l in sorted(mt_seeds[0])} if mt_seeds else {})
 
     runs = [
-        ("A5 (frozen Gemma)",        "CA_A5_r90/42",   TOL_BRIGHT["red"],    "-",  "o", None),
-        ("A0L (LSTM, param-matched)","CA_A0L_r90/42", TOL_BRIGHT["blue"],   "-",  "s", None),
-        ("MT (trained trnsf, n=2)",  None,             TOL_BRIGHT["green"],  "-",  "P", mt_mean),
-        ("A0 (LSTM 256)",            "CA_A0_r90/42",  TOL_BRIGHT["blue"],   "--", "v", None),
-        ("FRT (random transformer)", "CA_FRT_r90/42", TOL_BRIGHT["gray"],   "-",  "D", None),
-        ("A1 (identity)",            "CA_A1_r90/42",  TOL_BRIGHT["yellow"], ":",  "x", None),
+        ("FrozenGemma-L24-29",         "CA_A5_r90/42",   TOL_BRIGHT["red"],    "-",  "o", None),
+        ("LSTM-matched",               "CA_A0L_r90/42",  TOL_BRIGHT["blue"],   "-",  "s", None),
+        ("Trained-Transformer (n=2)",  None,             TOL_BRIGHT["green"],  "-",  "P", mt_mean),
+        ("LSTM-NTM-small",             "CA_A0_r90/42",   TOL_BRIGHT["blue"],   "--", "v", None),
+        ("FrozenRandom-Transformer",   "CA_FRT_r90/42",  TOL_BRIGHT["gray"],   "-",  "D", None),
+        ("Identity",                   "CA_A1_r90/42",   TOL_BRIGHT["yellow"], ":",  "x", None),
     ]
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.2),
                                    gridspec_kw={"width_ratios": [1.4, 1]})
@@ -260,9 +260,9 @@ def figure_ca_narrow_band():
         ratios_mt  = [mt_mean[l] / max(a5[l], 1e-5) for l in common]
         x = np.arange(len(common))
         b1 = ax2.bar(x - width/2, ratios_a0l, width, color=TOL_BRIGHT["blue"],
-                     alpha=0.85, edgecolor="black", lw=0.3, label="vs A0L")
+                     alpha=0.85, edgecolor="black", lw=0.3, label="vs LSTM-matched")
         b2 = ax2.bar(x + width/2, ratios_mt, width, color=TOL_BRIGHT["green"],
-                     alpha=0.85, edgecolor="black", lw=0.3, label="vs MT")
+                     alpha=0.85, edgecolor="black", lw=0.3, label="vs Trained-Transformer")
         ymax = max(max(ratios_a0l), max(ratios_mt))
         for bars, ratios in [(b1, ratios_a0l), (b2, ratios_mt)]:
             for b, r in zip(bars, ratios):
@@ -287,7 +287,7 @@ def figure_ca_narrow_band():
         ax2.set_ylim(0, max(ratios) * 1.2)
 
     ax2.axhline(1, color="gray", lw=0.5, ls=":")
-    ax2.set_ylabel("Per-bit error ratio  (alt / A5)")
+    ax2.set_ylabel("Per-bit error ratio  (alt / FrozenGemma-L24-29)")
     save(fig, "fig2_ca_narrow_band")
 
 
@@ -295,24 +295,24 @@ def figure_ca_narrow_band():
 # FIGURE 3 — FRT no-learning
 # =========================================================================
 def figure_frt():
-    print("fig3 FRT no-learning")
+    print("fig3 FrozenRandom-Transformer no-learning")
     specs = [
         ("CA Rule 90", [
-            ("A5",  "CA_A5_r90/42",        TOL_BRIGHT["red"]),
-            ("A0L", "CA_A0L_r90/42",       TOL_BRIGHT["blue"]),
-            ("MT",  "CA_MT_r90_lr1e4/42",  TOL_BRIGHT["green"]),
-            ("FRT", "CA_FRT_r90/42",       TOL_BRIGHT["gray"]),
+            ("FrozenGemma-L24-29",       "CA_A5_r90/42",        TOL_BRIGHT["red"]),
+            ("LSTM-matched",             "CA_A0L_r90/42",       TOL_BRIGHT["blue"]),
+            ("Trained-Transformer",      "CA_MT_r90_lr1e4/42",  TOL_BRIGHT["green"]),
+            ("FrozenRandom-Transformer", "CA_FRT_r90/42",       TOL_BRIGHT["gray"]),
         ], 0.693, "BCE random (0.693)"),
         ("Copy", [
-            ("A5",  "A5_smooth_sharp/42",  TOL_BRIGHT["red"]),
-            ("A0",  "A0_repeat_copy/42",   TOL_BRIGHT["blue"]),
-            ("MT",  "MT_copy_lr1e4/42",    TOL_BRIGHT["green"]),
-            ("FRT", "FRT_copy/42",         TOL_BRIGHT["gray"]),
+            ("FrozenGemma-L24-29",       "A5_smooth_sharp/42",  TOL_BRIGHT["red"]),
+            ("LSTM-NTM-small",           "A0_repeat_copy/42",   TOL_BRIGHT["blue"]),
+            ("Trained-Transformer",      "MT_copy_lr1e4/42",    TOL_BRIGHT["green"]),
+            ("FrozenRandom-Transformer", "FRT_copy/42",         TOL_BRIGHT["gray"]),
         ], None, None),
         ("Addition", [
-            ("A5",  "ADD_A5/42",       TOL_BRIGHT["red"]),
-            ("A0",  "ADD_A0/42",       TOL_BRIGHT["blue"]),
-            ("FRT", "FRT_addition/42", TOL_BRIGHT["gray"]),
+            ("FrozenGemma-L24-29",       "ADD_A5/42",       TOL_BRIGHT["red"]),
+            ("LSTM-NTM-small",           "ADD_A0/42",       TOL_BRIGHT["blue"]),
+            ("FrozenRandom-Transformer", "FRT_addition/42", TOL_BRIGHT["gray"]),
         ], None, None),
     ]
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6))
@@ -331,7 +331,7 @@ def figure_frt():
                 for i in range(1, len(loss)):
                     s[i] = alpha * loss[i] + (1 - alpha) * s[i-1]
                 loss = s
-            lw = 1.6 if lbl == "FRT" else 1.2
+            lw = 1.6 if lbl == "FrozenRandom-Transformer" else 1.2
             ax.plot(steps, loss, color=c, lw=lw, label=lbl, alpha=0.92)
         if hline is not None:
             ax.axhline(hline, color=TOL_BRIGHT["red"], lw=0.5, ls=":", alpha=0.7)
@@ -352,18 +352,18 @@ def figure_frt():
 def figure_dyck():
     print("fig4 Dyck plateau")
     rows = [
-        ("A0 (LSTM+NTM)",       "LSTM",      0.0037, TOL_BRIGHT["blue"]),
-        ("A5 (Gemma+FiLM)",     "Residual",  0.0241, TOL_BRIGHT["red"]),
-        ("A7 (Gemma+linear)",   "Residual",  0.0271, TOL_BRIGHT["red"]),
-        ("A7 6L",               "Depth",     0.0315, TOL_BRIGHT["purple"]),
-        ("A7 12L",              "Depth",     0.0323, TOL_BRIGHT["purple"]),
-        ("A7 18L",              "Depth",     0.0364, TOL_BRIGHT["purple"]),
-        ("Scale-interface 60M", "Scale",     0.0265, TOL_BRIGHT["yellow"]),
-        ("HR per-head",         "Per-head",  0.029,  TOL_BRIGHT["green"]),
-        ("LIMe K/V",            "K/V",       0.032,  TOL_BRIGHT["cyan"]),
-        ("Recurrent K=2",       "Recurrent", 0.027,  TOL_MUTED["teal"]),
-        ("Recurrent K=4",       "Recurrent", 0.033,  TOL_MUTED["teal"]),
-        ("Recurrent K=8",       "Recurrent", 0.032,  TOL_MUTED["teal"]),
+        ("LSTM-NTM-small",                       "LSTM",      0.0037, TOL_BRIGHT["blue"]),
+        ("FrozenGemma-L24-29 (with FiLM)",       "Residual",  0.0241, TOL_BRIGHT["red"]),
+        ("FrozenGemma-L24-29-thin",              "Residual",  0.0271, TOL_BRIGHT["red"]),
+        ("FrozenGemma-L24-29-thin (depth-run)",  "Depth",     0.0315, TOL_BRIGHT["purple"]),
+        ("FrozenGemma-L24-35-thin",              "Depth",     0.0323, TOL_BRIGHT["purple"]),
+        ("FrozenGemma-L20-37-thin",              "Depth",     0.0364, TOL_BRIGHT["purple"]),
+        ("Scale-interface 60M",                  "Scale",     0.0265, TOL_BRIGHT["yellow"]),
+        ("HR per-head",                          "Per-head",  0.029,  TOL_BRIGHT["green"]),
+        ("LIMe K/V",                             "K/V",       0.032,  TOL_BRIGHT["cyan"]),
+        ("Recurrent K=2",                        "Recurrent", 0.027,  TOL_MUTED["teal"]),
+        ("Recurrent K=4",                        "Recurrent", 0.033,  TOL_MUTED["teal"]),
+        ("Recurrent K=8",                        "Recurrent", 0.032,  TOL_MUTED["teal"]),
     ]
     fig, ax = plt.subplots(figsize=(6.0, 3.8))
     labels = [r[0] for r in rows]
@@ -395,7 +395,7 @@ def figure_dyck():
 def figure_distill():
     print("fig5 distillation AR")
     runs = [
-        ("BS (student alone)",        "Distill_assoc_recall_BS_s42/42",           TOL_BRIGHT["gray"],   "-",  "x"),
+        ("Student-only",              "Distill_assoc_recall_BS_s42/42",           TOL_BRIGHT["gray"],   "-",  "x"),
         ("DS-CKA single",             "Distill_assoc_recall_DS-CKA_s42/42",       TOL_BRIGHT["yellow"], "--", "v"),
         ("DS-PROC single",            "Distill_assoc_recall_DS-PROC_s42/42",      TOL_BRIGHT["yellow"], "-",  "^"),
         ("DS-MSE single",             "Distill_assoc_recall_DS-MSE_s42/42",       TOL_BRIGHT["green"],  "-",  "s"),
@@ -575,8 +575,8 @@ def figure_copy_seeds():
     positions = [0, 1]
     rng = np.random.default_rng(1)
     for pos, (name, vals, c) in enumerate([
-        ("A0 (LSTM)",     a0_vals, TOL_BRIGHT["blue"]),
-        ("A5 (Gemma)",    a5_vals, TOL_BRIGHT["red"]),
+        ("LSTM-NTM-small",      a0_vals, TOL_BRIGHT["blue"]),
+        ("FrozenGemma-L24-29",  a5_vals, TOL_BRIGHT["red"]),
     ]):
         x = pos + (rng.random(len(vals)) - 0.5) * 0.12
         ax.scatter(x, vals, s=45, color=c, alpha=0.7,
@@ -590,14 +590,14 @@ def figure_copy_seeds():
         ax.text(pos + 0.28, mean, f"mean {mean:.3f}\nstd {std:.3f}",
                 fontsize=7, va="center", color=c)
     ax.set_xticks(positions)
-    ax.set_xticklabels([f"A0  (n={len(a0_vals)})",
-                        f"A5  (n={len(a5_vals)})"])
+    ax.set_xticklabels([f"LSTM-NTM-small  (n={len(a0_vals)})",
+                        f"FrozenGemma-L24-29  (n={len(a5_vals)})"])
     ax.set_ylabel("Copy  L30  per-bit error  (best ckpt)")
     ax.set_xlim(-0.5, 1.8)
     ax.set_ylim(0, max(a5_vals + a0_vals) * 1.2)
     # Annotate ratio
     r = np.mean(a0_vals) / np.mean(a5_vals)
-    ax.annotate(f"A0 / A5  =  {r:.2f}×",
+    ax.annotate(f"LSTM-NTM-small / FrozenGemma  =  {r:.2f}×",
                 xy=(0.5, max(a0_vals + a5_vals) * 1.08),
                 xytext=(0.5, max(a0_vals + a5_vals) * 1.14),
                 ha="center", fontsize=8, fontweight="bold")
@@ -624,8 +624,8 @@ def figure_lr_sweep():
 
     x = np.arange(len(lrs))
     w = 0.32
-    ax.bar(x - w/2, a5_l30, w, color=TOL_BRIGHT["red"], label="A5 (frozen Gemma)", alpha=0.88)
-    ax.bar(x + w/2, a0l_l30, w, color=TOL_BRIGHT["blue"], label="A0L (LSTM)", alpha=0.88)
+    ax.bar(x - w/2, a5_l30, w, color=TOL_BRIGHT["red"], label="FrozenGemma-L24-29", alpha=0.88)
+    ax.bar(x + w/2, a0l_l30, w, color=TOL_BRIGHT["blue"], label="LSTM-matched", alpha=0.88)
     ax.text(2 - w/2, 0.02, "NaN\n(diverged)",
             ha="center", fontsize=6.5, color=TOL_BRIGHT["red"], fontweight="bold")
     for xi, r in zip(x, ratios):
@@ -647,7 +647,7 @@ def figure_lr_sweep():
 def figure_distill_embed():
     print("fig10 distill-embed")
     runs = [
-        ("BS (baseline)",           "DistillEmbed_BS_s42",         TOL_BRIGHT["gray"]),
+        ("Student-only (baseline)", "DistillEmbed_BS_s42",         TOL_BRIGHT["gray"]),
         ("DS-MSE multi-hint",       "DistillEmbed_DS-MSE-MH_s42",  TOL_BRIGHT["yellow"]),
         ("DS-PROC multi-hint",      "DistillEmbed_DS-PROC-MH_s42", TOL_BRIGHT["red"]),
     ]
@@ -752,53 +752,48 @@ def figure_pareto():
     print("fig12 model-size vs Elo")
     # Source: LMArena Text leaderboard, accessed 2026-04-26.
     # Param counts cross-checked against model cards / official specs.
+    # (label, total_params_B, elo, is_gemma, dx_pts, dy_pts, ha)
     models = [
-        # (name, total_params_B, elo, is_gemma)
-        ("gemma-4-31B-thinking",        31,   1452, True),
-        ("gemma-4-26B-A4B-thinking",    26,   1441, True),
-        ("qwen3.5-397b-a17b",           397,  1446, False),
-        ("glm-5",                       745,  1457, False),
-        ("kimi-k2.5-thinking",          1000, 1449, False),
-        ("deepseek-v3.2-exp-thinking",  671,  1425, False),
-        ("qwen3.5-122b-a10b",           122,  1418, False),
-        ("mistral-large-3",             675,  1415, False),
-        ("qwen3.5-27b",                 27,   1405, False),
-        ("gpt-oss-120b",                120,  1353, False),
+        ("Gemma-4 31B",     31,   1452, True,  +14, +6,  "left"),
+        ("Gemma-4 26B-A4B", 26,   1441, True,  +14, -10, "left"),
+        ("Qwen3.5 397B",    397,  1446, False, +8,  +6,  "left"),
+        ("GLM-5",           745,  1457, False, +8,  +6,  "left"),
+        ("Kimi K2.5",       1000, 1449, False, -8,  -10, "right"),
+        ("DeepSeek V3.2",   671,  1425, False, +8,  +6,  "left"),
+        ("Qwen3.5 122B",    122,  1418, False, +8,  +6,  "left"),
+        ("Mistral L3",      675,  1415, False, +8,  -10, "left"),
+        ("Qwen3.5 27B",     27,   1405, False, +8,  +6,  "left"),
+        ("GPT-OSS 120B",    120,  1353, False, +8,  +6,  "left"),
     ]
 
-    fig, ax = plt.subplots(figsize=(5.0, 3.6))
+    fig, ax = plt.subplots(figsize=(6.2, 4.0))
 
-    # Small-and-strong triangle: vertical left edge + horizontal top edge +
-    # diagonal hypotenuse. Encloses both Gemma 4 points; right tip stops before
-    # qwen3.5-397b; lower-left vertex above qwen3.5-27b (1405).
-    tri_x = [10, 10, 50]
-    tri_y = [1425, 1460, 1460]
+    # Small-and-strong triangle (vertices in data coords):
+    #   bottom-left (10, 1410), top-left (10, 1460), top-right (60, 1460).
+    # Hypotenuse sampled in display log-x so it renders as a straight diagonal.
+    # Encloses both Gemma 4 points with margin; excludes all others
+    # (qwen3.5-27b at (27,1405) below; qwen3.5-397b far right).
+    x_left, x_right, y_top, y_bot = 10, 60, 1460, 1410
+    t = np.linspace(0, 1, 50)
+    hyp_log_x = np.log10(x_right) - (np.log10(x_right) - np.log10(x_left)) * t
+    hyp_y = y_top - (y_top - y_bot) * t
+    tri_x = np.concatenate([[x_left, x_left], 10 ** hyp_log_x])
+    tri_y = np.concatenate([[y_bot, y_top], hyp_y])
     ax.fill(tri_x, tri_y, color=TOL_BRIGHT["blue"], alpha=0.12, zorder=0,
             edgecolor=TOL_BRIGHT["blue"], linewidth=0.6)
 
-    for name, params, elo, is_gemma in models:
+    for label, params, elo, is_gemma, dx, dy, ha in models:
         color = TOL_BRIGHT["red"] if is_gemma else TOL_BRIGHT["black"]
-        size = 28 if is_gemma else 18
+        size = 32 if is_gemma else 22
         ax.scatter(params, elo, color=color, s=size, zorder=3,
-                   edgecolor="white", linewidths=0.4)
-        # Label offsets per-point for readability
-        offsets = {
-            "gemma-4-31B-thinking":       ( 6,  4),
-            "gemma-4-26B-A4B-thinking":   ( 6, -10),
-            "qwen3.5-397b-a17b":          (-5,  6),
-            "glm-5":                      (-5,  6),
-            "kimi-k2.5-thinking":         (-5, -10),
-            "deepseek-v3.2-exp-thinking": ( 0,  7),
-            "qwen3.5-122b-a10b":          ( 0,  7),
-            "mistral-large-3":            ( 0, -10),
-            "qwen3.5-27b":                ( 0,  7),
-            "gpt-oss-120b":               ( 0,  7),
-        }
-        dx, dy = offsets.get(name, (0, 6))
-        ha = "right" if dx < 0 else ("left" if dx > 0 else "center")
-        ax.annotate(name, xy=(params, elo), xytext=(dx, dy),
-                    textcoords="offset points", fontsize=6.5, ha=ha,
-                    color=color, weight="bold" if is_gemma else "normal")
+                   edgecolor="white", linewidths=0.5)
+        ax.annotate(label, xy=(params, elo), xytext=(dx, dy),
+                    textcoords="offset points", fontsize=7.5, ha=ha,
+                    color=color, weight="bold" if is_gemma else "normal",
+                    arrowprops=dict(arrowstyle="-", lw=0.35,
+                                    color=TOL_BRIGHT["gray"],
+                                    shrinkA=2, shrinkB=2.5),
+                    zorder=4)
 
     ax.set_xscale("log")
     ax.set_xlim(10, 1500)
