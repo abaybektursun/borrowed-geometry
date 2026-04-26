@@ -263,6 +263,8 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
             model_dir=cfg["backbone"]["model_dir"],
             stats_path=cfg["stats_matcher"]["path"],
             v_baseline_path=cfg["backbone"]["v_baseline_path"],
+            target_advantage=cfg["backbone"].get("target_advantage", 1500.0),
+            adv_scale=cfg["backbone"].get("adv_scale", 1000.0),
         )
         if opt_quantize_nf4:
             from .optimizations import swap_frozen_linear_to_nf4

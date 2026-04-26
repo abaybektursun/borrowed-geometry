@@ -14,6 +14,8 @@ backbone:
   end: 29
   model_dir: /home/ubuntu/models/gemma-4-31B
   v_baseline_path: data/walker2d_v_baseline.pt
+  target_advantage: 1500.0
+  adv_scale: 1000.0
 stats_matcher:
   path: data/gemma_stats.pt
 out_dir: runs/GAGT_walker2d_s42

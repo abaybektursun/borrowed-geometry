@@ -1,13 +1,24 @@
 """Advantage-Guided DT (AGT) on frozen Gemma backbone.
 
 Augments GemmaDecisionTransformer with an advantage signal added to the
-state-token embedding:
-    A(s_t) = RTG(s_t) − V̂(s_t)
-where V̂ is a frozen, pretrained state-value baseline (TD on offline data).
+state-token embedding.
 
-RTG channel preserved unchanged. Advantage is an additional conditioning
-signal, not a replacement. Tests whether AGT-style method gains stack on
-top of the borrowed-geometry substrate.
+Train mode:
+    A_train(s_t) = (RTG_t − V̂(s_t)) / adv_scale
+where RTG_t is the empirical remaining return and V̂ is a frozen,
+pretrained MC state-value baseline. Distribution: roughly N(0, 1) after
+scaling by adv_scale ≈ σ(RTG).
+
+Eval mode:
+    A_eval = target_advantage / adv_scale  (constant scalar broadcast)
+A target-advantage hyperparam is used at inference instead of deriving A
+from the running target_return. This avoids the train/eval distribution
+shift that destroys the policy when target_return overshoots the offline
+return distribution (verified failure: norm=-0.3 across 20K-iter train
+when adv was derived from RTG at eval).
+
+RTG channel preserved unchanged in both modes. Advantage is an additional
+conditioning signal, not a replacement.
 """
 import torch
 import torch.nn as nn
@@ -29,6 +40,8 @@ class AGTDecisionTransformer(GemmaDecisionTransformer):
         model_dir: str = "/home/ubuntu/models/gemma-4-31B",
         stats_path: str = "data/gemma_stats.pt",
         v_baseline_path: str = "data/walker2d_v_baseline.pt",
+        target_advantage: float = 1500.0,
+        adv_scale: float = 1000.0,
     ):
         super().__init__(
             state_dim=state_dim,
@@ -47,6 +60,9 @@ class AGTDecisionTransformer(GemmaDecisionTransformer):
             p.requires_grad = False
         self.v_baseline.eval()
 
+        self.target_advantage = float(target_advantage)
+        self.adv_scale = float(adv_scale)
+
         H = self.gemma.hidden_dim
         self.adv_embed = nn.Linear(1, H)
 
@@ -59,9 +75,17 @@ class AGTDecisionTransformer(GemmaDecisionTransformer):
     ) -> Tensor:
         B, K = states.shape[0], states.shape[1]
 
-        with torch.no_grad():
-            v = self.v_baseline(states.float())  # [B, K]
-        adv = (returns_to_go.squeeze(-1) - v).unsqueeze(-1)  # [B, K, 1]
+        if self.training:
+            with torch.no_grad():
+                v = self.v_baseline(states.float())  # [B, K]
+            adv = (returns_to_go.squeeze(-1) - v).unsqueeze(-1) / self.adv_scale
+        else:
+            adv = torch.full(
+                (B, K, 1),
+                self.target_advantage / self.adv_scale,
+                device=states.device,
+                dtype=states.dtype,
+            )
 
         r_tokens = self.r_embed(returns_to_go)
         s_tokens = self.s_embed(states) + self.adv_embed(adv)
