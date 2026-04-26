@@ -299,14 +299,16 @@ def figure_frt():
     print("fig3 FRT no-learning")
     specs = [
         ("CA Rule 90", [
-            ("A5",  "CA_A5_r90/42",   TOL_BRIGHT["red"]),
-            ("A0L", "CA_A0L_r90/42",  TOL_BRIGHT["blue"]),
-            ("FRT", "CA_FRT_r90/42",  TOL_BRIGHT["gray"]),
+            ("A5",  "CA_A5_r90/42",        TOL_BRIGHT["red"]),
+            ("A0L", "CA_A0L_r90/42",       TOL_BRIGHT["blue"]),
+            ("MT",  "CA_MT_r90_lr1e4/42",  TOL_BRIGHT["green"]),
+            ("FRT", "CA_FRT_r90/42",       TOL_BRIGHT["gray"]),
         ], 0.693, "BCE random (0.693)"),
         ("Copy", [
-            ("A5",  "A5_smooth_sharp/42", TOL_BRIGHT["red"]),
-            ("A0",  "A0_repeat_copy/42",  TOL_BRIGHT["blue"]),
-            ("FRT", "FRT_copy/42",        TOL_BRIGHT["gray"]),
+            ("A5",  "A5_smooth_sharp/42",  TOL_BRIGHT["red"]),
+            ("A0",  "A0_repeat_copy/42",   TOL_BRIGHT["blue"]),
+            ("MT",  "MT_copy_lr1e4/42",    TOL_BRIGHT["green"]),
+            ("FRT", "FRT_copy/42",         TOL_BRIGHT["gray"]),
         ], None, None),
         ("Addition", [
             ("A5",  "ADD_A5/42",       TOL_BRIGHT["red"]),
