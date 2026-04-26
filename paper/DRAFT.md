@@ -138,7 +138,7 @@ On CA R90, training loss never leaves BCE-random for the full 50k steps — a cl
 
 ![FRT training loss stays at random chance on all three tasks; A5 and A0 learn](figures/fig3_frt.pdf){width=100%}
 
-**Figure 3. FRT architecture-alone control.** *Training-loss trajectories (EMA-smoothed) on CA Rule 90, copy, and addition. FRT (gray) — a frozen random transformer with standard $1/\sqrt{d_k}$ attention scaling — never escapes the random-chance BCE band on CA R90 (0.693). On copy and addition, FRT produces some learning but plateaus well above Gemma (red) and the parameter-matched LSTM (blue). Six data points across three tasks × two seeds.*
+**Figure 3. FRT architecture-alone control.** *Training-loss trajectories (EMA-smoothed) on CA Rule 90, copy, and addition. FRT (gray) — a frozen random transformer with standard $1/\sqrt{d_k}$ attention scaling — never escapes the random-chance BCE band on CA R90 (0.693). On copy and addition, FRT produces some learning but plateaus well above Gemma (red), the parameter-matched LSTM (blue), and the trained matched-capacity transformer (MT, green; CA R90 + copy only — no MT addition run). Six A5/A0/FRT data points across three tasks × two seeds.*
 
 This closes the confound \citet{naikgupta2021} identified in the FPT lineage.
 
