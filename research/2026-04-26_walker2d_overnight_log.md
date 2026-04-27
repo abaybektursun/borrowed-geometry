@@ -52,22 +52,72 @@ Trajectory: slow climb 58 → 62, plateau likely. Best so far well below baselin
 - iter 50K: **norm=78.4 ±1.2** (best so far — beats baseline 75.83)
 - iter 60K: norm=68.8 ±18.4 (peak past)
 
-**Initial preliminary read** (subject to revision once 100K finishes):
-- GDTExtra (extra capacity) wins at 78.4, BEATS Gemma-DT baseline (75.83) by +2.6.
-- GAGT v2 (advantage signal) plateaus ~62, LOSES to baseline by ~13.
-- H1a/H1b currently FAIL. H4 (NC3 < GAGT) currently FAIL.
-- Story shape: extra trainable capacity on top of frozen Gemma helps. Advantage conditioning hurts (or fails to help).
+**Initial preliminary read** (REVISED below — late-stage GAGT recovery flipped the call):
+- ~~GDTExtra (extra capacity) wins at 78.4, BEATS Gemma-DT baseline (75.83) by +2.6.~~
+- ~~GAGT v2 (advantage signal) plateaus ~62, LOSES to baseline by ~13.~~
+- ~~H1a/H1b currently FAIL. H4 (NC3 < GAGT) currently FAIL.~~
 
-### Pending events
+### 2026-04-27 ~10:09 UTC — Round 1 COMPLETE — REVISED RESULTS
 
-- Round 1 wall-clock finish ETA: ~6h from 22:09 (i.e. ~04:09 the next morning).
-- Queue auto-launches Round 2 immediately on Round 1 completion.
-- Round 2 wall-clock finish ETA: ~14h after Round 1 completes (i.e. ~18:09 the next day).
+**Full GAGT v2 eval trajectory** (target_advantage=1500, adv_scale=1000):
+- iter 10K: 58.0 ±10.6
+- iter 20K: 59.7 ±10.6
+- iter 30K: 62.9 ±18.8
+- iter 40K: 62.1 ±23.6
+- iter 50K: 55.3 ±27.3 (dip)
+- iter 60K: 72.1 ±8.0 (jump)
+- iter 70K: 60.7 ±27.3 (dip)
+- iter 80K: 77.5 ±1.2 (ep_len=1000)
+- iter 90K: 77.6 ±7.4
+- iter 99999: **79.4 ±6.2** (ep_len=977) ← best-checkpoint
 
-### Round 3 contingency
+**Full GDTExtra eval trajectory** (bottleneck=12):
+- iter 10K: 14.3 ±19.2
+- iter 20K: 73.1 ±1.7
+- iter 30K: 66.9 ±15.0
+- iter 40K: 72.0 ±12.3
+- iter 50K: **78.4 ±1.2** (ep_len=1000) ← best-checkpoint
+- iter 60K: 68.8 ±18.4
+- iter 70K: 70.2 ±11.1
+- iter 80K: 78.4 ±2.5 (ep_len=999) ← tied best
+- iter 90K: 71.1 ±9.3
+- iter 99999: 66.9 ±19.1
 
-If Round 2 also shows AGT plateau across all target_advantage values, AGT method is not stacking on this substrate. Decision per pre-reg §4: write null result, no further AGT runs.
+**Final best-checkpoint comparison**:
 
-If any target_advantage breaks 75+, that's evidence AGT can stack with right hyperparam. Consider Round 3 = n=1 → n=3 to confirm with seeds {1337, 2024}.
+| arch | best-ckpt norm | best_iter | ep_len | Δ vs baseline 75.83 |
+|---|---|---|---|---|
+| GemmaDTFast s42 (baseline) | 75.83 | 20000 | — | — |
+| GDTExtra s42 (NC3 capacity) | **78.38** | 80000 | 999 | **+2.55** |
+| GAGT v2 s42 (advantage cond.) | **79.36** | 99999 | 977 | **+3.53** |
 
-Default: stop after Round 2, finalize PR.
+(Baseline doc: `docs/WALKER_BASELINES.md` regenerated at commit `e1a7a30`.)
+
+**Hypothesis test outcomes**:
+- **H1a PASS**: GAGT (79.36) > GemmaDTFast s42 baseline (75.83) by +3.53.
+- **H1b PASS**: GAGT (79.36) ≥ 78 threshold.
+- **H4 PASS**: GAGT (79.36) > GDTExtra (78.38) by +0.98 → advantage signal load-bearing **beyond** raw extra capacity.
+
+**Story (revised, n=1)**: AGT-style advantage conditioning **does** stack on the borrowed-geometry substrate. The mid-training GAGT plateau ~60 was misleading; final-stage convergence brings GAGT to 79.4, edging out the matched-capacity NC3 control by +1.0. Both methods beat the frozen-Gemma+linear baseline by ~2.5-3.5 normalized points.
+
+**Caveats**:
+- n=1 (s42 only). Variance per eval ±6-27 norm points → confidence interval at one seed is wide.
+- GAGT mid-training was below baseline; only the final-iter eval crossed the threshold. Best-checkpoint protocol (mandated by CLAUDE.md) saves the +3.5 lead. Final-iter alone would have shown 79.4 too — late-stage stable.
+- H4 margin (+0.98) is within the noise (±6-7 std at iter 99999 for GAGT) — directionally suggestive, not statistically conclusive at n=1.
+
+### Pending events (Round 2)
+
+Queue script `scripts/walker2d_overnight_queue.sh` detected Round 1 completion at 2026-04-27T10:09:31Z. Auto-launched Round 2:
+- `gagt2`: GAGT_walker2d_targadv500_s42 (target_advantage=500, lower)
+- `gagt3`: GAGT_walker2d_targadv2500_s42 (target_advantage=2500, higher)
+
+Round 2 ETA: ~14h from launch (concurrent on GPU). Done by ~01:00 next day.
+
+Round 2 will tell us:
+- If both 500 AND 2500 also reach 78+, AGT robust across hyperparams. Strongest result.
+- If only 1500 (Round 1) hits 78+ and 500/2500 plateau lower, AGT needs lr-style hyperparam tuning. Weaker positive result.
+- If neither 500 nor 2500 hits 78, Round 1 GAGT result was hyperparam-lucky single point.
+
+### Round 3 contingency (deferred)
+
+Default stop after Round 2 — open PR with n=1 results, recommend n=3 follow-up if Round 2 hyperparam-sweep robust.
