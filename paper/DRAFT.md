@@ -143,7 +143,7 @@ The same individual heads, named by two independent measurement protocols on two
 
 ### 3.4 Base-rate honesty
 
-TxtCopy is the modal classification among the 141 critical (task, head) pairs (41% of those pairs; 18% of all 192 slice heads have TxtCopy as their #1 feature above 1.5× threshold). The aggregate claim "all four #1 ablation-critical heads classify as TxtCopy" involves only **three distinct heads**, since L27.28 is #1 for both copy and addition. Under independence, the base-rate probability that three randomly drawn critical heads all classify as TxtCopy is $0.41^{3}$ $\approx$ 6.9% — statistically distinguishable from random but not overwhelming, and weaker than the $0.41^{4}$ figure naive independence would suggest. The sharp single-head cases (L27.28 at 2.6×, L26.28 at 3.7×) carry the claim; the aggregate is supporting, not primary. We lead with L26.28 because its 3.7× ratio is substantially above modal chance regardless of how the aggregate reads.
+The four #1 ablation-critical heads involve only **three distinct heads** (L27.28 is #1 for both copy and addition). Under naive independence with TxtCopy modal at 41% of critical pairs, three-of-three classifying as TxtCopy is base-rate $\approx 6.9\%$ — distinguishable from random, not overwhelming. The sharp single-head cases (L27.28 at 2.6×, L26.28 at 3.7×) carry the claim; the aggregate is supporting. App D details the 141-pair distribution.
 
 ---
 
@@ -191,19 +191,7 @@ Random-chance per-bit error = 0.500. *FrozenGemma-L24-29-random caveat:* Gemma's
 
 ### 4.4 LR robustness (addresses Naik--Gupta directly)
 
-Does the CA R90 advantage hold across learning rates? FrozenGemma-L24-29 vs LSTM-NTM-small (LSTM 256, the Graves baseline) at 50k steps:
-
-| LR | LSTM-NTM-small L30 | FrozenGemma-L24-29 L30 | FrozenGemma-L24-29/LSTM-NTM-small ratio |
-|---|---:|---:|---:|
-| 1e-4 | 0.402 | 0.214 | **1.88×** |
-| **3e-4** (canonical) | 0.393 | 0.252 | **1.56×** |
-| 1e-3 | 0.348 | — | not run |
-
-Advantage **widens** at lower LR (1.56× → 1.88× from 3e-4 to 1e-4). At LSTM-NTM-small's best LR (1e-3, L30 = 0.348), FrozenGemma-L24-29 at 3e-4 (0.252) still wins 1.38×. The advantage is not a hyperparameter artifact within the tested range. *Caveat:* the matched-capacity LR sweep (vs LSTM-matched 6.1M, hidden=864) was not completed before compute shutdown; the table above uses LSTM-NTM-small (0.56M) as the LSTM baseline. FrozenGemma-L24-29 at lr=1e-3 was not run; whether 3e-4 is the maximum stable LR is therefore unverified at the artifact level. Addresses the Naik--Gupta methodology objection within the LSTM-NTM-small comparison.
-
-![LR robustness on CA R90](figures/fig9_lr_sweep.pdf){width=85%}
-
-**Figure 9. LR robustness.** *FrozenGemma-L24-29 vs. LSTM-NTM-small CA R90 L30 best-checkpoint per-bit error across two learning rates (1e-4, 3e-4). Ratios annotated above each pair. At lr=1e-4 the advantage widens to 1.88×. lr=1e-3 was run for LSTM-NTM-small only (0.348); FrozenGemma-L24-29 lr=1e-3 not completed (compute shutdown).*
+Advantage widens at lower LR (1.88× at lr=1e-4 vs 1.56× at canonical lr=3e-4). At LSTM-NTM-small's best LR (lr=1e-3, L30=0.348), FrozenGemma-L24-29 at lr=3e-4 (0.252) still wins 1.38×. Not a hyperparameter artifact within the tested range. Caveat: matched-capacity LR sweep vs LSTM-matched (6.1M) and FrozenGemma-L24-29 at lr=1e-3 not run before compute shutdown. Full table + Figure 9 in App C.
 
 ### 4.5 Adapter capacity is not load-bearing
 
@@ -223,7 +211,7 @@ The remaining alternative on the trainable side: what if the NTM adapter --- not
 | FrozenGemma-L24-29-thin (Gemma + linear decoder, no NTM) | ~500K | 0.193 | 0.048 |
 | FrozenGemma-L25-27-thin (3 Gemma layers + linear, no NTM) | ~113K | 0.225 | 0.057 |
 
-Scaling the adapter up (NTM N=128, 60M transformer adapter §5.6) does not help; scaling it down (linear decoder, 3-layer slice) does not hurt. The trainable interface is a conduit, not the computation. This rules out the adapter-does-the-work alternative for the head-identification finding (§3): if the adapter were the computer, the head-ablation criticality would not localize to specific Gemma heads.
+Scaling the adapter up (NTM N=128, 60M transformer adapter §5.5) does not help; scaling it down (linear decoder, 3-layer slice) does not hurt. The trainable interface is a conduit, not the computation. This rules out the adapter-does-the-work alternative for the head-identification finding (§3): if the adapter were the computer, the head-ablation criticality would not localize to specific Gemma heads.
 
 **The NTM result is what converts the borrowed-geometry hypothesis from a claim about features into a claim about computation.** Without §4.5, one could read §3 as "pretrained features plus a capable trainable head solves non-language tasks" — Naik--Gupta's reading of FPT. With §4.5, the trainable interface is thin and the frozen substrate is where the work happens. Whether that work \emph{transfers} on a given task — i.e. whether the resulting pipeline beats matched-capacity from-scratch alternatives — is a separate question, addressed in §4.6.
 
@@ -307,23 +295,9 @@ L27 hosts different dominant heads for different tasks: L27.28 for copy/addition
 
 ### 5.4 Full-rank geometry
 
-SVD on Q, K, V, O, MLP matrices shows high effective rank — ~50% of singular values needed to capture 90% of spectral energy. Truncating output projections to top 256 singular components (~5% of full rank) collapses task performance to random chance. **Each critical head uses high-dimensional geometry**, even though only a sparse subset of heads is recruited.
+Per-head SVD on Q, K, V, O, MLP shows high effective rank: ~50% of singular values needed for 90% spectral energy; truncating output projections to top 256 (~5% of full rank) collapses task performance to random chance. Critical heads use high-dimensional geometry even though only a sparse subset is recruited. Separately, a 60M adapter memorizes GoL training distribution near-zero while failing OOD (Sokoban BC reproduces, 60%→0% held-out) — high-rank capacity supports memorization-without-generalization, distinct from exaptation. App J details.
 
-Memorization signature: a 60M-param transformer adapter can memorize the GoL training distribution (near-zero in-dist error) while failing catastrophically OOD. Sokoban BC reproduces this — 60% training solve rate, 0% held-out. High-rank capacity supports training-set memorization without generalization; separate from exaptation.
-
-### 5.5 L29 as non-residual extraction interface
-
-When downstream extraction uses the **residual stream** (canonical FrozenGemma-L24-29-thin), the per-task top layer spreads across L26–L28. When extraction uses **non-residual signals** (K/V projections, attention-score adjacency), the per-task top layer shifts to **L29 — the only full-attention layer in the slice**:
-
-| Extraction | Dyck-2 top | Copy top | GoL top | AR top |
-|---|---|---|---|---|
-| HR (per-head o_proj) | L27+L28 | L28-29 | uniform | L26 |
-| LIMe (multi-layer K/V) | **L29 only** | L24+L28 | L24+L28 | L28 |
-| AGCN (attention GCN) | — | **L29 only** | **L29 only** | — |
-
-The substrate's computation is distributed across L24–L28; the information useful to non-residual extractions concentrates at L29. A structural property of extraction, consistent with the exaptation finding: the exapted heads live in L26-L28, and L29's global attention is the bottleneck through which non-residual readouts access them.
-
-### 5.6 What doesn't matter
+### 5.5 What doesn't matter
 
 - **Layer ordering < row ordering.** Row-shuffle within weight matrices destroys task performance more than layer-shuffle. Exapted computation is encoded in weight-row geometry.
 - **Depth beyond 6 layers doesn't help.** 6L $\rightarrow$ 12L $\rightarrow$ 18L does not break boundaries.
@@ -394,19 +368,7 @@ HalfCheetah: 89% of DT. Hopper: catastrophic collapse post-40k, consistent with 
 
 ### 6.5 Addition carries — reclassified to boundary
 
-| Config | Seed | L30 best-ckpt |
-|---|---|---:|
-| LSTM-NTM-small (LSTM+NTM) | 42 | 0.1934 |
-| LSTM-NTM-small | 1337 | 0.1967 |
-| **LSTM-NTM-small mean (n=2)** | — | **0.1951** |
-| ADD_FrozenGemma-L24-29 | 42 | 0.2075 |
-| ADD_FrozenGemma-L24-29 | 1337 | 0.2031 |
-| ADD_FrozenGemma-L24-29 | 99 | 0.2166 |
-| **ADD_FrozenGemma-L24-29 mean (n=3)** | — | **0.2091** |
-
-Strict best-ckpt + n=3: LSTM-NTM-small beats FrozenGemma-L24-29 by 7%. The v1.3–v1.6 "geometry wins addition" claim was a final-step artifact at smaller n.
-
-Exaptation still applies — L27.28 remains the critical head (§3) — **but decoding precision at OOD fails**. The exapted heads identify position and suggest carry values; the decoder cannot cleanly compose this into zero-error multi-bit propagation.
+Best-ckpt + n=3: LSTM-NTM-small mean L30 = 0.195 vs FrozenGemma-L24-29 mean L30 = 0.209 — LSTM beats by 7%. Earlier "geometry wins addition" claim was a final-step artifact at smaller $n$. Exaptation still applies (L27.28 is #1 critical head per §3) but decoding precision at OOD fails: exapted heads identify position and suggest carry values; the decoder cannot compose this into zero-error multi-bit propagation. Per-seed table in App A.
 
 ### 6.6 Memorization ceilings — Sokoban, MiniGrid, Pong
 
@@ -522,26 +484,17 @@ DS-PROC multi-hint at s42 closes AR to within 24% of Gemma online (L30 0.0513 vs
 
 **Figure 5. Distillation circuit-prediction.** *AR per-bit error vs. length for the distillation zoo. DS-PROC multi-hint at s42 closes to within 24% of online Gemma (1.24× ratio at L30) at zero Gemma inference cost. DS-CKA single-hint actively harms. DS-MSE single-hint works via learnable up-projection that recovers the distributed signal. AR's distributed circuit requires multi-hint — prediction confirmed at s42, partially at s1337.*
 
-### 8.3 Copy — localized head, single-hint suffices
+### 8.3 Other tasks — circuit-layout prediction extends
 
-§3 shows L27.28 is a localized single dominant head for copy. Prediction: single-hint at L29 already captures the useful geometry; multi-hint does not improve.
+Three additional tasks confirm the localized-vs-distributed prediction:
 
-Observed: DS-PROC single-hint L30 = 0.030 (1.2× better than Student-only 0.036 at best-ckpt), L60 = 0.263. Multi-hint does not beat single-hint on copy. Prediction confirmed.
+- **Copy** (localized at L27.28): DS-PROC single-hint L30 = 0.030 (1.2× over Student-only); multi-hint does not improve. Prediction confirmed.
+- **CA R90**: DS-PROC multi-hint L30 = 0.138 vs Student-only 0.171 (-19%). Partial.
+- **Addition**: DS-PROC L30 = 0.067 vs Student-only 0.085 (-21%). Partial at OOD boundary.
 
-### 8.4 CA R90 and addition — partial transfer
+Two supporting findings (App E full detail): (i) aux-loss topology is load-bearing — once aux loss pulls student into a bad basin, task gradients alone cannot escape; (ii) the trained 256-d student holds a *task-adapted projection* of Gemma's task-relevant subspace, not a compressed-Gemma geometry — DS-CKA at 256-d alignment fails, DS-MSE works via up-projection to 5376.
 
-- **CA R90**: DS-PROC multi-hint L30 = 0.138 vs Student-only 0.171 (-19%). Partial throughout.
-- **Addition**: DS-PROC L30 = 0.067 vs Student-only 0.085 (-21%). Partial at OOD boundary; in-dist saturated for both.
-
-### 8.5 Aux-loss topology is load-bearing
-
-Ablation: $\lambda_{\text{aux}}^{\text{finetune}}{=}0$ on AR DS-CKA-single. Student stays locked in failure basin even with 15k additional pure task-gradient steps — end-step L30 = 0.453 with $\lambda_{\text{aux}}^{\text{finetune}}{=}0$ vs 0.455 with $\lambda_{\text{aux}}^{\text{finetune}}{=}0.1$ (|ΔL30| = 0.0024; both runs share the pre-split best-checkpoint at step 14000 since the schedules diverge only at step 35000). Once aux loss pulls student into a bad basin, task gradients alone cannot escape. Hint placement is upstream of every other lever.
-
-### 8.6 Portable behaviorally, not geometrically-minimal
-
-The 256-d student after training does **not** hold a compressed Gemma geometry; it holds a **task-adapted projection** of Gemma's task-relevant subspace. DS-CKA single (matching 256-d CKA-aligned geometry) fails. DS-MSE succeeds because it projects back up to 5376 before measuring distance. Refined substrate claim: Gemma's mid-depth layers are a reusable source of task-relevant basis vectors, which a much smaller model can absorb via auxiliary alignment — but the alignment must happen in the teacher's native dimensionality, at the layer that hosts the relevant exapted circuit.
-
-### 8.7 Substrate survives contrastive distillation on real text (training-dynamics only)
+### 8.4 Substrate survives contrastive distillation on real text (training-dynamics only)
 
 A 27.5M-parameter bidirectional student encoder trained on MS-MARCO BM25-50 triples (InfoNCE, $\tau{=}0.02$, 150k steps) with DS-PROC multi-hint auxiliary alignment to frozen Gemma L24–L29. Pre-reg deviation: the teacher contrastive term ($\lambda_t$) was forced to 0 in the implementation despite appearing in the schedule, so teacher signal enters the student only via the auxiliary alignment, not via a teacher-side InfoNCE.
 
@@ -603,15 +556,9 @@ Resolving this requires (a) a larger seed sweep to estimate the peak-iteration d
 
 Honest framing: replicated $n=3$ evidence that the exaptation-supported primitives transfer to at least one standard real-world benchmark at substantially fewer trainable parameters. Not a practical-deployment claim; not a sample-efficiency claim (§9.4).
 
-### 9.6 Methodology — $n=1$ in offline RL is structurally unreliable
+### 9.6 Methodology note
 
-Our initial Walker2d report was $n=1$ (s42) and produced three candidate findings: (a) `torch.compile` yields sample-efficiency gains (peak at 20k vs un-compiled peak later in the schedule); (b) optimized runs collapse earlier than un-optimized; (c) a single characteristic collapse profile. All three were falsified at $n=3$. `torch.compile` is a $1.43\times$ wall-time speedup, not a quality change: the un-compiled baseline reaches the same ceiling at a different but also-variable peak iteration. Peak iteration across seeds is near-uniform in the training window, not preferentially early. Collapse profile is seed-specific — early terminal, permanent bimodal oscillation, late terminal after oscillation.
-
-Training loss gave no signal throughout. Loss remained $\approx 0.04$ across all three seeds while evaluation scores diverged from 0 to 77 under identical configuration. An early-stopping criterion based on training loss would have terminated each run at a random iteration uncorrelated with policy quality.
-
-Best-checkpoint retention is load-bearing. `final.pt` normalized score varied 0.1 to 61.9 across same-configuration seeds. A protocol that retains only the final checkpoint selects a dead policy with probability roughly $2/3$ in this regime. Per-iteration checkpointing combined with online-evaluation history during training is the only information from which the ceiling can be recovered after the fact.
-
-This generalizes the cross-project best-checkpoint discipline established for supervised tasks (see `docs/BASELINES.md`) to offline RL specifically, where the instability is larger and the training-loss / eval-return decoupling is more extreme. We flag it because the offline-RL literature commonly reports $n=1$ results, a practice incompatible with the instability structure we observe. Reviewers comparing Walker2d numbers against published DT ($n=1$), CQL, or IQL baselines should weight this.
+Training loss decoupled from eval return throughout: loss $\approx 0.04$ across all three seeds while eval scores diverged from 0 to 77 under identical configuration. `final.pt` varied 0.1--61.9 across same-config seeds. Per-iter checkpointing + online-eval history is mandatory for ceiling recovery; $n=1$ in offline RL is structurally unreliable under this regime. App G details three candidate $n=1$ findings (initial s42 report) all falsified at $n=3$.
 
 ---
 
@@ -625,7 +572,7 @@ Five extraction surfaces tested:
 |---|---|---|
 | **Residual** (FrozenGemma-L24-29-thin, canonical) | Post-L29 residual | Baseline; wins on working tasks |
 | **Per-head** (HR) | 192 per-head outputs + gate | No working-task improvement; task-specific gate patterns |
-| **Multi-layer K/V** (LIMe) | K/V from each of 6 layers | Dyck-2 plateau holds; L29 dominates (§5.5) |
+| **Multi-layer K/V** (LIMe) | K/V from each of 6 layers | Dyck-2 plateau holds; L29 dominates (App H) |
 | **Attention adjacency** (AGCN) | 192 attention-score matrices as graph | GoL plateau holds; copy L30 = 0.177 (n=1) vs FrozenGemma-L24-29-thin 0.193 — only non-residual to beat FrozenGemma-L24-29-thin |
 | **Recurrent depth** | Cycle slice K times | Dyck plateau holds; copy destroyed at K=8 |
 
@@ -653,7 +600,7 @@ Parameter-efficient fine-tuning / adapters (\citet{houlsby2019parameter}, \citet
 
 Distillation (\citet{hinton2015distilling}; CKA-based, SVCCA-based geometric distillation). §8 finds that **circuit layout predicts distillation strategy** — localized circuits distill via single-hint, distributed circuits require multi-hint. A practical consequence of the exaptation claim.
 
-Universal Transformers (\citet{dehghani2018universal}), PonderNet (\citet{banino2021pondernet}) use iterative depth. §5.6/§10 show cycling a *frozen* slice does not extend computational power — fixed weights iterated compute a fixed-point function, not a universal computer.
+Universal Transformers (\citet{dehghani2018universal}), PonderNet (\citet{banino2021pondernet}) use iterative depth. §5.5/§10 show cycling a *frozen* slice does not extend computational power — fixed weights iterated compute a fixed-point function, not a universal computer.
 
 ---
 
@@ -708,7 +655,7 @@ The larger claim — that pretrained transformer weights are a structured comput
 - **Appendix E**: Distillation hyperparameters + ablations (schedule, $\lambda_{\text{aux}}^{\text{finetune}}$ ablation, seed-sensitivity traces for AR DS-PROC-MH, full distill-embed metrics).
 - **Appendix F**: Pre-registration documents (Dyck-2, Sokoban, Pong, reservoir, distillation, D4RL) + prediction scorecards.
 - **Appendix G**: D4RL full training trajectories, Hopper catastrophic-collapse analysis, best-checkpoint selection justification.
-- **Appendix H**: Extraction-surface full tables (HR, LIMe, AGCN, recurrent-depth, KV-cache-memory).
+- **Appendix H**: Extraction-surface full tables (HR, LIMe, AGCN, recurrent-depth, KV-cache-memory) + L29 as non-residual extraction interface (per-task top layer concentrates at L29 under non-residual readouts).
 - **Appendix I**: Baseline-discipline protocol (`scripts/compute_baselines.py`, `docs/BASELINES.md @ f257032`).
 - **Appendix J**: Memorization-without-generalization signatures (60M GoL adapter, Sokoban rollout) — data and diagnostic plots.
 - **Appendix K** — **Matched-compute trained-transformer baseline (4 of 6 sub-cases closed; full results in §4.6)**:
