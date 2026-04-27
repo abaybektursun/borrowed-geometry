@@ -1,0 +1,23 @@
+V̂ MC pretrain: 1000000 samples, state_dim=17, hidden=256, discount=1.0, RTG mean=1703.6, std=1107.3
+  V̂ iter      0  loss=4127186.7500  pred_mean=-0.07  target_mean=+1702.33
+  V̂ iter   1000  loss=747583.3750  pred_mean=+1652.26  target_mean=+1701.86
+  V̂ iter   2000  loss=658129.3750  pred_mean=+1690.52  target_mean=+1690.21
+  V̂ iter   3000  loss=621145.0625  pred_mean=+1675.90  target_mean=+1672.83
+  V̂ iter   4000  loss=590459.6250  pred_mean=+1692.40  target_mean=+1691.58
+  V̂ iter   5000  loss=583807.7500  pred_mean=+1695.35  target_mean=+1709.57
+  V̂ iter   6000  loss=590658.3750  pred_mean=+1719.10  target_mean=+1731.75
+  V̂ iter   7000  loss=580626.1250  pred_mean=+1674.66  target_mean=+1671.58
+  V̂ iter   8000  loss=577427.8125  pred_mean=+1678.79  target_mean=+1675.43
+  V̂ iter   9000  loss=572782.2500  pred_mean=+1706.54  target_mean=+1695.60
+  V̂ iter  10000  loss=567563.1250  pred_mean=+1688.28  target_mean=+1691.79
+  V̂ iter  11000  loss=565043.1250  pred_mean=+1709.20  target_mean=+1720.44
+  V̂ iter  12000  loss=555359.6250  pred_mean=+1734.86  target_mean=+1730.70
+  V̂ iter  13000  loss=573431.8750  pred_mean=+1699.18  target_mean=+1689.89
+  V̂ iter  14000  loss=549985.3750  pred_mean=+1716.02  target_mean=+1740.63
+  V̂ iter  15000  loss=557033.1250  pred_mean=+1700.16  target_mean=+1696.73
+  V̂ iter  16000  loss=561867.2500  pred_mean=+1685.44  target_mean=+1713.82
+  V̂ iter  17000  loss=566805.1875  pred_mean=+1690.91  target_mean=+1697.81
+  V̂ iter  18000  loss=567061.2500  pred_mean=+1715.90  target_mean=+1682.38
+  V̂ iter  19000  loss=536131.5000  pred_mean=+1715.65  target_mean=+1724.38
+Saved V̂ to data/walker2d_v_baseline.pt
+DONE

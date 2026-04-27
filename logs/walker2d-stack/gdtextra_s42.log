@@ -1,0 +1,130 @@
+Dataset already exists: data/d4rl/walker2d-medium-v2.hdf5
+D4RL dataset: 1191 trajectories, 1000000 windows, state_dim=17, action_dim=6
+[opt] torch.compile wrapped gemma backbone (mode=reduce-overhead)
+[GDTExtra_walker2d/42] trainable: 655,890  frozen: 2,928,805,376  device=cuda
+iter      0  loss=2.056718  gnorm=210.5184  lr=1.00e-08  3.2s
+iter   1000  loss=0.144126  gnorm=3.6901  lr=1.00e-05  617.9s
+iter   2000  loss=0.105907  gnorm=3.3057  lr=2.00e-05  1232.9s
+iter   3000  loss=0.082251  gnorm=2.4907  lr=3.00e-05  1835.2s
+iter   4000  loss=0.078157  gnorm=3.7072  lr=4.00e-05  2452.8s
+iter   5000  loss=0.060397  gnorm=2.3600  lr=5.00e-05  3066.5s
+iter   6000  loss=0.054910  gnorm=3.8151  lr=6.00e-05  3663.0s
+iter   7000  loss=0.068008  gnorm=2.9334  lr=7.00e-05  4284.5s
+iter   8000  loss=0.062395  gnorm=3.6409  lr=8.00e-05  4896.0s
+iter   9000  loss=0.053499  gnorm=4.8964  lr=9.00e-05  5510.8s
+iter  10000  loss=0.057662  gnorm=6.3536  lr=1.00e-04  6120.4s
+  Evaluating online (10 episodes)...
+/opt/dlami/nvme/ntm/venv/lib/python3.10/site-packages/gymnasium/envs/registration.py:512: DeprecationWarning: [33mWARN: The environment Walker2d-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+  eval iter 10000: norm_score=14.3 ±19.2  raw_return=656.3  ep_len=402
+iter  11000  loss=0.058602  gnorm=4.6011  lr=1.00e-04  6862.8s
+iter  12000  loss=0.059445  gnorm=4.3196  lr=1.00e-04  7473.2s
+iter  13000  loss=0.058854  gnorm=3.3060  lr=1.00e-04  8086.5s
+iter  14000  loss=0.059904  gnorm=1.5564  lr=1.00e-04  8699.3s
+iter  15000  loss=0.050744  gnorm=4.2153  lr=1.00e-04  9311.1s
+iter  16000  loss=0.054872  gnorm=3.5931  lr=1.00e-04  9919.5s
+iter  17000  loss=0.054442  gnorm=3.5520  lr=1.00e-04  10526.5s
+iter  18000  loss=0.048230  gnorm=5.4744  lr=1.00e-04  11129.6s
+iter  19000  loss=0.046458  gnorm=3.9669  lr=1.00e-04  11744.5s
+iter  20000  loss=0.042346  gnorm=4.9553  lr=1.00e-04  12351.7s
+  Evaluating online (10 episodes)...
+/opt/dlami/nvme/ntm/venv/lib/python3.10/site-packages/gymnasium/envs/registration.py:512: DeprecationWarning: [33mWARN: The environment Walker2d-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+  eval iter 20000: norm_score=73.1 ±1.7  raw_return=3358.8  ep_len=1000
+iter  21000  loss=0.049135  gnorm=3.9257  lr=1.00e-04  13220.3s
+iter  22000  loss=0.047179  gnorm=6.2735  lr=1.00e-04  13730.8s
+iter  23000  loss=0.043475  gnorm=3.2011  lr=1.00e-04  14346.5s
+iter  24000  loss=0.043465  gnorm=4.0272  lr=1.00e-04  14968.9s
+iter  25000  loss=0.041852  gnorm=3.5036  lr=1.00e-04  15583.7s
+iter  26000  loss=0.042074  gnorm=6.1044  lr=1.00e-04  16194.5s
+iter  27000  loss=0.043475  gnorm=2.1213  lr=1.00e-04  16814.4s
+iter  28000  loss=0.039012  gnorm=6.2162  lr=1.00e-04  17425.1s
+iter  29000  loss=0.045645  gnorm=2.8517  lr=1.00e-04  18037.4s
+iter  30000  loss=0.045437  gnorm=2.7432  lr=1.00e-04  18641.6s
+  Evaluating online (10 episodes)...
+  eval iter 30000: norm_score=66.9 ±15.0  raw_return=3073.2  ep_len=979
+iter  31000  loss=0.045738  gnorm=1.3950  lr=1.00e-04  19518.5s
+iter  32000  loss=0.044219  gnorm=3.7346  lr=1.00e-04  20069.9s
+iter  33000  loss=0.050526  gnorm=3.5830  lr=1.00e-04  20679.6s
+iter  34000  loss=0.048688  gnorm=2.1574  lr=1.00e-04  21292.5s
+iter  35000  loss=0.037088  gnorm=4.1937  lr=1.00e-04  21903.5s
+iter  36000  loss=0.043535  gnorm=2.3060  lr=1.00e-04  22515.0s
+iter  37000  loss=0.038879  gnorm=2.9022  lr=1.00e-04  23136.2s
+iter  38000  loss=0.040218  gnorm=2.7503  lr=1.00e-04  23747.3s
+iter  39000  loss=0.041619  gnorm=3.6786  lr=1.00e-04  24353.0s
+iter  40000  loss=0.040424  gnorm=2.2017  lr=1.00e-04  24964.4s
+  Evaluating online (10 episodes)...
+  eval iter 40000: norm_score=72.0 ±12.3  raw_return=3306.0  ep_len=935
+iter  41000  loss=0.042777  gnorm=3.7891  lr=1.00e-04  25813.3s
+iter  42000  loss=0.041127  gnorm=1.7573  lr=1.00e-04  26374.4s
+iter  43000  loss=0.044089  gnorm=1.6444  lr=1.00e-04  26991.4s
+iter  44000  loss=0.041076  gnorm=2.4974  lr=1.00e-04  27605.3s
+iter  45000  loss=0.043242  gnorm=5.9259  lr=1.00e-04  28207.5s
+iter  46000  loss=0.037774  gnorm=3.7358  lr=1.00e-04  28825.7s
+iter  47000  loss=0.045410  gnorm=2.8692  lr=1.00e-04  29433.5s
+iter  48000  loss=0.038335  gnorm=3.7696  lr=1.00e-04  30030.5s
+iter  49000  loss=0.038723  gnorm=2.7794  lr=1.00e-04  30648.6s
+iter  50000  loss=0.033450  gnorm=4.5921  lr=1.00e-04  31255.1s
+  Evaluating online (10 episodes)...
+  eval iter 50000: norm_score=78.4 ±1.2  raw_return=3599.3  ep_len=1000
+iter  51000  loss=0.034695  gnorm=1.8316  lr=1.00e-04  32111.6s
+iter  52000  loss=0.039300  gnorm=1.7890  lr=1.00e-04  32683.2s
+iter  53000  loss=0.042687  gnorm=3.1654  lr=1.00e-04  33289.3s
+iter  54000  loss=0.038082  gnorm=4.5972  lr=1.00e-04  33910.5s
+iter  55000  loss=0.041960  gnorm=3.7125  lr=1.00e-04  34514.3s
+iter  56000  loss=0.036982  gnorm=2.8441  lr=1.00e-04  35119.7s
+iter  57000  loss=0.040419  gnorm=4.5403  lr=1.00e-04  35730.9s
+iter  58000  loss=0.046299  gnorm=5.1583  lr=1.00e-04  36341.1s
+iter  59000  loss=0.043352  gnorm=3.5980  lr=1.00e-04  36947.0s
+iter  60000  loss=0.040259  gnorm=3.4292  lr=1.00e-04  37565.6s
+  Evaluating online (10 episodes)...
+  eval iter 60000: norm_score=68.8 ±18.4  raw_return=3158.6  ep_len=886
+iter  61000  loss=0.040135  gnorm=3.3930  lr=1.00e-04  38388.8s
+iter  62000  loss=0.039829  gnorm=3.2017  lr=1.00e-04  38963.7s
+iter  63000  loss=0.042760  gnorm=2.4445  lr=1.00e-04  39577.4s
+iter  64000  loss=0.043489  gnorm=3.8064  lr=1.00e-04  40187.7s
+iter  65000  loss=0.039227  gnorm=2.6865  lr=1.00e-04  40791.5s
+iter  66000  loss=0.036203  gnorm=2.4861  lr=1.00e-04  41401.4s
+iter  67000  loss=0.036513  gnorm=2.7898  lr=1.00e-04  42016.0s
+iter  68000  loss=0.037622  gnorm=2.0866  lr=1.00e-04  42630.5s
+iter  69000  loss=0.039947  gnorm=3.5766  lr=1.00e-04  43241.3s
+iter  70000  loss=0.038882  gnorm=2.8693  lr=1.00e-04  43850.5s
+  Evaluating online (10 episodes)...
+  eval iter 70000: norm_score=70.2 ±11.1  raw_return=3222.5  ep_len=905
+iter  71000  loss=0.034688  gnorm=4.2964  lr=1.00e-04  44670.5s
+iter  72000  loss=0.042984  gnorm=7.0908  lr=1.00e-04  45273.7s
+iter  73000  loss=0.039600  gnorm=2.6852  lr=1.00e-04  45890.5s
+iter  74000  loss=0.035562  gnorm=1.8193  lr=1.00e-04  46496.2s
+iter  75000  loss=0.040061  gnorm=2.1244  lr=1.00e-04  47111.3s
+iter  76000  loss=0.034131  gnorm=2.6677  lr=1.00e-04  47731.7s
+iter  77000  loss=0.040247  gnorm=2.8739  lr=1.00e-04  48343.7s
+iter  78000  loss=0.039572  gnorm=3.6527  lr=1.00e-04  48947.9s
+iter  79000  loss=0.037014  gnorm=2.4876  lr=1.00e-04  49556.7s
+iter  80000  loss=0.043500  gnorm=4.1047  lr=1.00e-04  50172.6s
+  Evaluating online (10 episodes)...
+  eval iter 80000: norm_score=78.4 ±2.5  raw_return=3599.6  ep_len=999
+iter  81000  loss=0.040890  gnorm=2.3178  lr=1.00e-04  50986.9s
+iter  82000  loss=0.041162  gnorm=3.3376  lr=1.00e-04  51588.4s
+iter  83000  loss=0.040914  gnorm=3.1026  lr=1.00e-04  52200.3s
+iter  84000  loss=0.037924  gnorm=3.3526  lr=1.00e-04  52801.1s
+iter  85000  loss=0.033406  gnorm=1.9726  lr=1.00e-04  53419.1s
+iter  86000  loss=0.035834  gnorm=5.3075  lr=1.00e-04  54028.9s
+iter  87000  loss=0.040061  gnorm=2.7387  lr=1.00e-04  54644.7s
+iter  88000  loss=0.034809  gnorm=3.2476  lr=1.00e-04  55252.9s
+iter  89000  loss=0.031333  gnorm=1.3698  lr=1.00e-04  55859.6s
+iter  90000  loss=0.037224  gnorm=2.3933  lr=1.00e-04  56472.6s
+  Evaluating online (10 episodes)...
+  eval iter 90000: norm_score=71.1 ±9.3  raw_return=3266.6  ep_len=904
+iter  91000  loss=0.037621  gnorm=3.1358  lr=1.00e-04  57282.2s
+iter  92000  loss=0.039666  gnorm=3.6697  lr=1.00e-04  57899.7s
+iter  93000  loss=0.035719  gnorm=4.2542  lr=1.00e-04  58499.4s
+iter  94000  loss=0.035982  gnorm=3.5804  lr=1.00e-04  59098.7s
+iter  95000  loss=0.036927  gnorm=3.8971  lr=1.00e-04  59704.6s
+iter  96000  loss=0.041676  gnorm=4.1201  lr=1.00e-04  60310.2s
+iter  97000  loss=0.033760  gnorm=2.8502  lr=1.00e-04  60914.5s
+iter  98000  loss=0.036560  gnorm=4.3185  lr=1.00e-04  61523.2s
+iter  99000  loss=0.037361  gnorm=2.1452  lr=1.00e-04  62131.0s
+  Evaluating online (10 episodes)...
+  eval iter 99999: norm_score=66.9 ±19.1  raw_return=3073.0  ep_len=846
+wrote runs/GDTExtra_walker2d_s42/metrics.json  (100 train, 10 eval)
+DONE
