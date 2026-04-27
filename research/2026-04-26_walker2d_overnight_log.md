@@ -121,3 +121,17 @@ Round 2 will tell us:
 ### Round 3 contingency (deferred)
 
 Default stop after Round 2 — open PR with n=1 results, recommend n=3 follow-up if Round 2 hyperparam-sweep robust.
+
+### 2026-04-27 ~11:00 UTC — TERMINATED MID-ROUND-2 (scope mistake)
+
+User clarified that the **intended** research direction was the **compression** sibling plan (`research/2026-04-26_walker2d_compression_plan.md`), not the stacking plan I executed. Stacking (this PR) addresses method-advance composition; compression addresses §12 limit 1 reviewer objection ("you smuggled 31B and called it borrowed"). Stacking does **not** address that.
+
+Round 2 partial data captured (3 evals each) before termination:
+- GAGT_targadv500: 67.3 → 57.6 → 73.0 (best at iter 30000)
+- GAGT_targadv2500: 2.9 → 19.3 → 67.0 (best at iter 30000)
+
+Both terminated at ~30K of 100K iters via `pkill -f src.train_d4rl` and `tmux kill-session -t {gagt2,gagt3,queue}`.
+
+Compute spent on stacking direction: ~26 GPU-hours total. Sunk cost; closing this PR with full disclosure. Compression follow-up belongs in a separate PR.
+
+See `docs/WALKER2D_STACK_RESULTS.md` for complete results + scope-mistake disclosure.
