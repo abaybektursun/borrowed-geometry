@@ -221,7 +221,7 @@ def figure_ca_narrow_band():
         ("LSTM-matched",               "CA_A0L_r90/42",  TOL_BRIGHT["blue"],   "-",  "s", None),
         ("Trained-Transformer (n=2)",  None,             TOL_BRIGHT["green"],  "-",  "P", mt_mean),
         ("LSTM-NTM-small",             "CA_A0_r90/42",   TOL_BRIGHT["blue"],   "--", "v", None),
-        ("FrozenRandom-Transformer",   "CA_FRT_r90/42",  TOL_BRIGHT["gray"],   "-",  "D", None),
+        ("FrozenRandom-GPT2",   "CA_FRT_r90/42",  TOL_BRIGHT["gray"],   "-",  "D", None),
         ("Identity",                   "CA_A1_r90/42",   TOL_BRIGHT["yellow"], ":",  "x", None),
     ]
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.2),
@@ -295,24 +295,24 @@ def figure_ca_narrow_band():
 # FIGURE 3 — FRT no-learning
 # =========================================================================
 def figure_frt():
-    print("fig3 FrozenRandom-Transformer no-learning")
+    print("fig3 FrozenRandom-GPT2 no-learning")
     specs = [
         ("CA Rule 90", [
             ("FrozenGemma-L24-29",       "CA_A5_r90/42",        TOL_BRIGHT["red"]),
             ("LSTM-matched",             "CA_A0L_r90/42",       TOL_BRIGHT["blue"]),
             ("Trained-Transformer",      "CA_MT_r90_lr1e4/42",  TOL_BRIGHT["green"]),
-            ("FrozenRandom-Transformer", "CA_FRT_r90/42",       TOL_BRIGHT["gray"]),
+            ("FrozenRandom-GPT2", "CA_FRT_r90/42",       TOL_BRIGHT["gray"]),
         ], 0.693, "BCE random (0.693)"),
         ("Copy", [
             ("FrozenGemma-L24-29",       "A5_smooth_sharp/42",  TOL_BRIGHT["red"]),
             ("LSTM-NTM-small",           "A0_repeat_copy/42",   TOL_BRIGHT["blue"]),
             ("Trained-Transformer",      "MT_copy_lr1e4/42",    TOL_BRIGHT["green"]),
-            ("FrozenRandom-Transformer", "FRT_copy/42",         TOL_BRIGHT["gray"]),
+            ("FrozenRandom-GPT2", "FRT_copy/42",         TOL_BRIGHT["gray"]),
         ], None, None),
         ("Addition", [
             ("FrozenGemma-L24-29",       "ADD_A5/42",       TOL_BRIGHT["red"]),
             ("LSTM-NTM-small",           "ADD_A0/42",       TOL_BRIGHT["blue"]),
-            ("FrozenRandom-Transformer", "FRT_addition/42", TOL_BRIGHT["gray"]),
+            ("FrozenRandom-GPT2", "FRT_addition/42", TOL_BRIGHT["gray"]),
         ], None, None),
     ]
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6))
@@ -331,7 +331,7 @@ def figure_frt():
                 for i in range(1, len(loss)):
                     s[i] = alpha * loss[i] + (1 - alpha) * s[i-1]
                 loss = s
-            lw = 1.6 if lbl == "FrozenRandom-Transformer" else 1.2
+            lw = 1.6 if lbl == "FrozenRandom-GPT2" else 1.2
             ax.plot(steps, loss, color=c, lw=lw, label=lbl, alpha=0.92)
         if hline is not None:
             ax.axhline(hline, color=TOL_BRIGHT["red"], lw=0.5, ls=":", alpha=0.7)

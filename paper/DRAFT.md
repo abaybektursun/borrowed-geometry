@@ -36,7 +36,7 @@ Research was carried out with heavy use of AI coding and research agents (Claude
 
 ## 2. Setup
 
-**Model.** Gemma 4 31B, publicly released. 60 transformer layers, hidden 5376, 32 attention heads, head_dim 168 (sliding) / 256 (global). Global attention on L{5, 11, 17, 23, 29, 35, 41, 47, 53, 59}, sliding-window (window 1024) elsewhere. We freeze L24–L29 (sliding band ending at one global-attention layer) for canonical experiments; L25–L27 for the 113K-trainable minimal model. Frozen parameters bf16, zero gradient.
+**Model.** Gemma 4 31B \citep{gemmateam2026gemma4}, publicly released under Apache 2.0. 60 transformer layers, hidden 5376, 32 attention heads, head_dim 168 (sliding) / 256 (global). Global attention on L{5, 11, 17, 23, 29, 35, 41, 47, 53, 59}, sliding-window (window 1024) elsewhere. We freeze L24–L29 (sliding band ending at one global-attention layer) for canonical experiments; L25–L27 for the 113K-trainable minimal model. Frozen parameters bf16, zero gradient.
 
 **Why Gemma 4 31B.** Three reasons.
 
