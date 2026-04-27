@@ -609,24 +609,28 @@ def figure_copy_seeds():
 # =========================================================================
 def figure_lr_sweep():
     print("fig9 LR sweep")
-    # From v2.0 §4.6 table — hardcoded since runs may not have standard names
+    # LSTM column is LSTM-NTM-small (LSTM 256, ~0.56M) — the Graves baseline.
+    # Source: docs/BASELINES.md best-checkpoint, runs in
+    # results/CA_A0_r90_lr1e4/42, results/CA_A0_r90_lr1e3/42,
+    # results/CA_A5_r90_lr1e4/42, results/CA_A5_r90/{42,1337}.
+    # FrozenGemma-L24-29 lr=1e-3 was not completed (compute shutdown).
     data = [
-        # lr, A0L L20, A0L L30, A5 L20, A5 L30, ratio_L30
+        # lr, LSTM L20, LSTM L30, FG L20, FG L30, ratio_L30
         (1e-4, 0.340, 0.402, 0.002,  0.214, 1.88),
         (3e-4, 0.329, 0.393, 0.0001, 0.252, 1.56),
         (1e-3, 0.229, 0.348, np.nan, np.nan, np.nan),
     ]
     fig, ax = plt.subplots(figsize=(5.2, 3.2))
     lrs = [d[0] for d in data]
-    a0l_l30 = [d[2] for d in data]
-    a5_l30 = [d[4] for d in data]
+    lstm_l30 = [d[2] for d in data]
+    fg_l30 = [d[4] for d in data]
     ratios = [d[5] for d in data]
 
     x = np.arange(len(lrs))
     w = 0.32
-    ax.bar(x - w/2, a5_l30, w, color=TOL_BRIGHT["red"], label="FrozenGemma-L24-29", alpha=0.88)
-    ax.bar(x + w/2, a0l_l30, w, color=TOL_BRIGHT["blue"], label="LSTM-matched", alpha=0.88)
-    ax.text(2 - w/2, 0.02, "NaN\n(diverged)",
+    ax.bar(x - w/2, fg_l30, w, color=TOL_BRIGHT["red"], label="FrozenGemma-L24-29", alpha=0.88)
+    ax.bar(x + w/2, lstm_l30, w, color=TOL_BRIGHT["blue"], label="LSTM-NTM-small (0.56M)", alpha=0.88)
+    ax.text(2 - w/2, 0.02, "not run",
             ha="center", fontsize=6.5, color=TOL_BRIGHT["red"], fontweight="bold")
     for xi, r in zip(x, ratios):
         if not np.isnan(r):

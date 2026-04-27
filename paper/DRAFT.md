@@ -157,7 +157,7 @@ A frozen 6-layer transformer matching Gemma's slice width (5376), head partition
 |---|---:|---:|---:|
 | Copy | 0.283 | 0.308 | **0.181** (n=6) |
 | Addition | 0.380 | 0.379 | **0.209** (n=3) |
-| CA Rule 90 | ~0.490 (BCE stuck at 0.693) | ~0.495 | 0.252 (n=2) |
+| CA Rule 90 | 0.474 (BCE stuck at 0.693) | 0.493 | 0.252 (n=2) |
 
 On CA R90, training loss never leaves BCE-random for the full 50k steps — a clean no-learning signature. On copy and addition, FrozenRandom-GPT2 produces nonzero performance but plateaus substantially above both Gemma and the parameter-matched LSTM. Six data points across three tasks and two seeds. The transformer architecture alone, with random frozen weights, does not support the exaptation finding — pretraining is required.
 
@@ -178,10 +178,10 @@ A parameter-matched LSTM at 6.1M (hidden 864) closes in-distribution gaps on cop
 | **FrozenGemma-L24-29**    | Pretrained Gemma L24–L29                   | 6.1M      | **0.000**  | **0.0002**  | **0.257**  |
 | LSTM-matched       | LSTM 864 (param-matched)                   | 6.1M      | 0.0003     | 0.066       | 0.287      |
 | LSTM-NTM-small        | LSTM 256 (Graves)                          | 0.56M     | 0.241      | 0.335       | 0.403      |
-| FrozenGemma-L24-29-random        | Random Gemma (scaling confound, see below) | 6.1M      | 0.278      | 0.368       | 0.488      |
+| FrozenGemma-L24-29-random        | Random Gemma (scaling confound, see below) | 6.1M      | 0.278      | 0.362       | 0.481      |
 | FrozenRandom-GPT2 s42   | Frozen random transformer, $1/\sqrt{d}$            | 6.1M      | 0.422      | 0.459       | 0.474      |
-| FrozenRandom-GPT2 s1337 | (replication)                              | 6.1M      | 0.465      | 0.491       | 0.495      |
-| Identity        | Identity pass-through + LN                 | 6.1M      | 0.490      | 0.498       | 0.500      |
+| FrozenRandom-GPT2 s1337 | (replication)                              | 6.1M      | 0.462      | 0.486       | 0.493      |
+| Identity        | Identity pass-through + LN                 | 6.1M      | 0.484      | 0.496       | 0.496      |
 
 Random-chance per-bit error = 0.500. *FrozenGemma-L24-29-random caveat:* Gemma's attention uses `attention_scaling = 1.0` instead of standard $1/\sqrt{d_k}$; at random init this produces near-one-hot attention distributions — a pathology of Gemma's specific choice, not a general transformer property. FrozenGemma-L24-29-random is therefore structurally unfalsifiable as an architecture-alone control; FrozenRandom-GPT2 (standard scaling) is the clean control.
 
@@ -191,19 +191,19 @@ Random-chance per-bit error = 0.500. *FrozenGemma-L24-29-random caveat:* Gemma's
 
 ### 4.4 LR robustness (addresses Naik--Gupta directly)
 
-Does the CA R90 advantage hold across learning rates? All FrozenGemma-L24-29 vs LSTM-matched at 50k steps:
+Does the CA R90 advantage hold across learning rates? FrozenGemma-L24-29 vs LSTM-NTM-small (LSTM 256, the Graves baseline) at 50k steps:
 
-| LR | LSTM-matched L30 | FrozenGemma-L24-29 L30 | FrozenGemma-L24-29/LSTM-matched ratio |
+| LR | LSTM-NTM-small L30 | FrozenGemma-L24-29 L30 | FrozenGemma-L24-29/LSTM-NTM-small ratio |
 |---|---:|---:|---:|
 | 1e-4 | 0.402 | 0.214 | **1.88×** |
 | **3e-4** (canonical) | 0.393 | 0.252 | **1.56×** |
-| 1e-3 | 0.348 | NaN@1905 | FrozenGemma-L24-29 diverges |
+| 1e-3 | 0.348 | — | not run |
 
-Advantage **widens** at lower LR. FrozenGemma-L24-29 diverges at 1e-3 — 3e-4 is maximum stable, not cherry-picked. Even at LSTM's best LR (1e-3, LSTM-matched L30 = 0.348), FrozenGemma-L24-29 at 3e-4 (0.252) still wins 1.38×. Addresses the Naik--Gupta methodology objection.
+Advantage **widens** at lower LR (1.56× → 1.88× from 3e-4 to 1e-4). At LSTM-NTM-small's best LR (1e-3, L30 = 0.348), FrozenGemma-L24-29 at 3e-4 (0.252) still wins 1.38×. The advantage is not a hyperparameter artifact within the tested range. *Caveat:* the matched-capacity LR sweep (vs LSTM-matched 6.1M, hidden=864) was not completed before compute shutdown; the table above uses LSTM-NTM-small (0.56M) as the LSTM baseline. FrozenGemma-L24-29 at lr=1e-3 was not run; whether 3e-4 is the maximum stable LR is therefore unverified at the artifact level. Addresses the Naik--Gupta methodology objection within the LSTM-NTM-small comparison.
 
 ![LR robustness on CA R90](figures/fig9_lr_sweep.pdf){width=85%}
 
-**Figure 9. LR robustness.** *FrozenGemma-L24-29 vs. LSTM-matched CA R90 L30 best-checkpoint per-bit error across three learning rates. Ratios annotated above each pair. At lr=1e-4 the advantage widens to 1.88×; at lr=1e-3 FrozenGemma-L24-29 diverges (NaN at step 1905). 3e-4 is the maximum stable LR for FrozenGemma-L24-29.*
+**Figure 9. LR robustness.** *FrozenGemma-L24-29 vs. LSTM-NTM-small CA R90 L30 best-checkpoint per-bit error across two learning rates (1e-4, 3e-4). Ratios annotated above each pair. At lr=1e-4 the advantage widens to 1.88×. lr=1e-3 was run for LSTM-NTM-small only (0.348); FrozenGemma-L24-29 lr=1e-3 not completed (compute shutdown).*
 
 ### 4.5 Adapter capacity is not load-bearing
 

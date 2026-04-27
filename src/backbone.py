@@ -1022,5 +1022,33 @@ if __name__ == "__main__":
         )
         print(f"  GPU peak: {torch.cuda.max_memory_allocated()/1e9:.2f}GB")
         print("GemmaSlice smoke: PASS")
+
+    elif mode == "dino_causal":
+        # Verify causal masking is actually applied. With a true causal forward,
+        # output at position t cannot depend on inputs at positions > t. Run two
+        # inputs that differ only at the last token; outputs at all earlier
+        # positions must be bit-identical.
+        torch.manual_seed(0)
+        bb = DINOv2Slice(start=4, end=9, causal=True).to("cpu", dtype=torch.float32)
+        for p in bb.parameters():
+            p.data = p.data.float()
+        B, T, H = 1, 8, bb.hidden_dim
+        x_a = torch.randn(B, T, H)
+        x_b = x_a.clone()
+        x_b[:, -1] = torch.randn(B, H)  # perturb only the last token
+        with torch.no_grad():
+            y_a = bb(x_a).float()
+            y_b = bb(x_b).float()
+        diff_prefix = (y_a[:, :-1] - y_b[:, :-1]).abs().max().item()
+        diff_last = (y_a[:, -1] - y_b[:, -1]).abs().max().item()
+        print(f"DINOv2 causal check: prefix max-diff {diff_prefix:.2e}, last max-diff {diff_last:.2e}")
+        assert diff_prefix < 1e-4, (
+            f"DINOv2 causal mask NOT applied: perturbing token T-1 changed earlier outputs "
+            f"by {diff_prefix:.2e}. Forward is bidirectional."
+        )
+        assert diff_last > 1e-4, (
+            f"Sanity: perturbing token T-1 must change its own output, got {diff_last:.2e}"
+        )
+        print("DINOv2Slice causal mask: PASS")
     else:
         raise SystemExit(f"unknown mode: {mode}")
