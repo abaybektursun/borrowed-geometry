@@ -53,6 +53,8 @@ class DistillDecisionTransformer(nn.Module):
     ):
         super().__init__()
         self.context_length = context_length
+        self.state_dim = state_dim
+        self.action_dim = action_dim
 
         # Teacher: frozen Gemma-DT with prior trained adapter
         self.teacher = GemmaDecisionTransformer(
