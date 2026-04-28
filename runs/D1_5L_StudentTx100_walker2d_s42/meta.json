@@ -11,6 +11,6 @@
   "frozen_params": 2450367750,
   "gpu": "NVIDIA H100 80GB HBM3",
   "gpu_memory_gb": 85.0,
-  "iterations_reached": 40000,
-  "last_eval_utc": "2026-04-28T11:59:23.910536Z"
+  "iterations_reached": 90000,
+  "last_eval_utc": "2026-04-28T12:46:50.523316Z"
 }

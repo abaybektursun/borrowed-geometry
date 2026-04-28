@@ -6,11 +6,12 @@
   "git_sha": "unknown",
   "config_path": "configs/NC4_5L_FRT_walker2d_medium_s42.yaml",
   "started_utc": "2026-04-28T11:11:03.318823Z",
-  "status": "running",
+  "status": "completed",
   "trainable_params": 521478,
   "frozen_params": 2449846272,
   "gpu": "NVIDIA H100 80GB HBM3",
   "gpu_memory_gb": 85.0,
-  "iterations_reached": 40000,
-  "last_eval_utc": "2026-04-28T12:03:42.934548Z"
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T13:21:22.237300Z",
+  "ended_utc": "2026-04-28T13:21:22.249467Z"
 }
