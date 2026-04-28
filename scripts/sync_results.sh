@@ -15,16 +15,16 @@ echo "=== sync Modal volume -> $REPO/runs/ ==="
 mkdir -p runs
 modal volume get compress-results /runs runs/ --force
 
-# Flatten the Modal nested layout (runs/runs/<name>/ -> runs/<name>/) so all
-# artifacts share one parent dir for compute_walker_baselines.py.
+# Flatten the Modal nested layout (runs/runs/<name>/ -> runs/<name>/).
+# cp -R overwrites existing files so subsequent syncs pick up newer
+# metrics.json for runs that were still active at last sync.
 if [ -d runs/runs ]; then
     for d in runs/runs/*/; do
         name=$(basename "$d")
-        if [ ! -d "runs/$name" ]; then
-            mv "$d" "runs/$name"
-        fi
+        mkdir -p "runs/$name"
+        cp -R "$d". "runs/$name/"
     done
-    rmdir runs/runs 2>/dev/null || true
+    rm -rf runs/runs
 fi
 
 echo "=== sync L40S /opt/dlami/nvme/ntm/repo/runs/ -> $REPO/runs/ ==="

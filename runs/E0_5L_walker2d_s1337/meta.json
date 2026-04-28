@@ -6,11 +6,12 @@
   "git_sha": "unknown",
   "config_path": "configs/E0_5L_walker2d_medium_s1337.yaml",
   "started_utc": "2026-04-28T01:02:08.450340Z",
-  "status": "running",
+  "status": "completed",
   "trainable_params": 521478,
   "frozen_params": 2449846272,
   "gpu": "NVIDIA H100 80GB HBM3",
   "gpu_memory_gb": 85.0,
-  "iterations_reached": 80000,
-  "last_eval_utc": "2026-04-28T02:53:19.588818Z"
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T03:20:14.080786Z",
+  "ended_utc": "2026-04-28T03:20:14.097936Z"
 }
