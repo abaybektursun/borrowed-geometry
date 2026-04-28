@@ -165,3 +165,16 @@ def fanout_phase1b():
     print("spawned. function call ids:")
     for v, h in zip(variants, handles):
         print(f"  {h.object_id}  {v}")
+
+
+@app.local_entrypoint()
+def rerun_1L_24():
+    """Re-spawn the cancelled E0_1L_24 pair (s1337, s2024). Uses max_containers=5."""
+    variants = [
+        "E0_1L_24_walker2d_medium_s1337",
+        "E0_1L_24_walker2d_medium_s2024",
+    ]
+    handles = [train.spawn(v) for v in variants]
+    print("spawned 1L_24 pair:")
+    for v, h in zip(variants, handles):
+        print(f"  {h.object_id}  {v}")

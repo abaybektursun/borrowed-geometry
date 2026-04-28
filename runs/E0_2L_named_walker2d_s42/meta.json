@@ -11,6 +11,6 @@
   "frozen_params": 957918208,
   "gpu": "NVIDIA L40S",
   "gpu_memory_gb": 47.7,
-  "iterations_reached": 10000,
-  "last_eval_utc": "2026-04-28T03:43:57.888764Z"
+  "iterations_reached": 40000,
+  "last_eval_utc": "2026-04-28T04:33:50.998062Z"
 }
