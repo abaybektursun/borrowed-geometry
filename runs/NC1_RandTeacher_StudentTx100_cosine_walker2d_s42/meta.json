@@ -6,11 +6,12 @@
   "git_sha": "unknown",
   "config_path": "configs/NC1_RandTeacher_StudentTx100_cosine_walker2d_medium_s42.yaml",
   "started_utc": "2026-04-28T16:08:55.736373Z",
-  "status": "running",
+  "status": "completed",
   "trainable_params": 28026630,
   "frozen_params": 2450367750,
   "gpu": "NVIDIA H100 80GB HBM3",
   "gpu_memory_gb": 85.0,
-  "iterations_reached": 40000,
-  "last_eval_utc": "2026-04-28T16:47:30.465067Z"
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T17:43:24.831494Z",
+  "ended_utc": "2026-04-28T17:43:25.133012Z"
 }

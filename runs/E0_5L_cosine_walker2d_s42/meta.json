@@ -6,11 +6,12 @@
   "git_sha": "unknown",
   "config_path": "configs/E0_5L_cosine_walker2d_medium_s42.yaml",
   "started_utc": "2026-04-28T16:08:33.471104Z",
-  "status": "running",
+  "status": "completed",
   "trainable_params": 521478,
   "frozen_params": 2449846272,
   "gpu": "NVIDIA H100 80GB HBM3",
   "gpu_memory_gb": 85.0,
-  "iterations_reached": 20000,
-  "last_eval_utc": "2026-04-28T16:37:29.605109Z"
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T18:26:08.092439Z",
+  "ended_utc": "2026-04-28T18:26:08.113513Z"
 }
