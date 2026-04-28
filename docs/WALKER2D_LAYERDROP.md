@@ -59,8 +59,9 @@ ctx=20, target_return=5000, eval_every=10K, compile_backbone=true). Only `backbo
 | E0_1L_26 | 2024 | 73.42 | 90000 | Modal | -2.76 |
 | **E0_1L_26 n=2 partial mean** | — | **74.95** | — | — | -1.23 |
 | E0_1L_24 | 42 | TBD | — | L40S (queued) | — |
-| E0_1L_24 | 1337 | (rerun pending) | — | Modal | — |
-| E0_1L_24 | 2024 | (rerun pending) | — | Modal | — |
+| E0_1L_24 | 1337 | **77.80** | 30000 | Modal | +1.62 |
+| E0_1L_24 | 2024 | **79.05** | 30000 | Modal | +2.87 |
+| **E0_1L_24 n=2 partial mean** | — | **78.43** | — | — | +2.25 |
 
 ---
 
@@ -71,7 +72,10 @@ ctx=20, target_return=5000, eval_every=10K, compile_backbone=true). Only `backbo
 - **H0b**: E0_1L_27 ≥ 70. n=2 mean **60.45** FAIL — but s1337=76.17 PASS individually,
   s2024=44.72 collapsed. Single-seed result is positive; n=3 mean dragged down by
   one seed collapse. Indicates 1L_27 works but is **training-fragile**.
-- **H0c**: max(L26, L27) > L24 by ≥ 5. n=0 for L24 — pending L40S queue + Modal rerun.
+- **H0c**: max(L26, L27) > L24 by ≥ 5. **FALSIFIED** (n=2 partial). 1L_24 mean
+  78.43 > 1L_26 mean 74.95 > 1L_27 mean 60.45. Edge-of-slice L24 wins among
+  single layers. Named-head story (§3 mechanism) does NOT carry to Walker2d.
+  Awaiting s42 1L_24 to confirm at n=3.
 - **H0d**: |L26 − L27| ≤ 5. L26 mean 74.95 vs L27 mean 60.45 = Δ14.5 → would fail
   IF s2024 1L_27 collapse is included. Excluding outlier: L26 73.96 (s2024) vs
   L27 76.17 (s1337) — single-seed Δ2.2 → tie within bounds.

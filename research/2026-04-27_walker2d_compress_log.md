@@ -138,6 +138,28 @@ s1337_3L_named — recoverable from `modal app logs`.)
 Total active: 12 Modal H100 + 1 L40S = **13 parallel runs**.
 ETA for Modal cohort: ~50min. ETA for L40S E0_5L: ~1h45min more (currently iter 60K).
 
+### 2026-04-28 ~05:00 UTC — 1L_24 rerun done; H0c FALSIFIED
+
+E0_1L_24 (the "edge-of-slice control" supposed to fail by hypothesis H0c) lands:
+- s1337: **77.80** @ iter 30K
+- s2024: **79.05** @ iter 30K
+- mean (n=2): **78.43**
+
+This is *higher* than both named-head single layers (1L_26 mean 74.95, 1L_27 mean
+60.45 due to s2024 collapse) and roughly matches 5L mean 77.84 (a 5× larger slice).
+
+**H0c FALSIFIED** for Walker2d: max(L26, L27) is NOT > L24 by ≥ 5; L24 alone is
+the strongest 1L variant. The named-head story (§3 mechanism: L26.28 binary-copy,
+L27.28 TxtCopy) does not carry to Walker2d offline RL.
+
+**Refined headline**: ANY single Gemma layer from L24 onwards seems to give ~75
+norm. Substrate is more uniformly distributed than the named-head story suggested.
+6× compression hits baseline at multiple layer choices. Need n=3 confirmation
+(s42 1L_24 queued on L40S).
+
+Phase 1 progress: 14/15 main runs DONE. L40S queue: E0_2L_named_s42 iter 80K
+(best 77.18 partial), then E0_1L_27/26/24_s42 sequential.
+
 ### 2026-04-28 ~03:00 UTC — Modal cohort partial sync, BIG result
 
 Synced 10 Modal runs + 1 L40S E0_3L_named_s42 → 11 runs total.
