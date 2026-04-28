@@ -200,3 +200,23 @@ def fanout_phase2():
     print(f"spawned {len(variants)} Phase 2 runs (max 5 concurrent):")
     for v, h in zip(variants, handles):
         print(f"  {h.object_id}  {v}")
+
+
+@app.local_entrypoint()
+def fanout_phase2_remaining():
+    """Phase 2 minus the two smoke-tested configs already running.
+
+    NC2_StudentTx50 and D1_5L_StudentTx50 were launched standalone for smoke
+    test; this fans out the other 5 to fill the parallelism budget.
+    """
+    variants = [
+        "NC4_5L_FRT_walker2d_medium_s42",
+        "NC2_StudentTx100_walker2d_medium_s42",
+        "D1_5L_StudentTx100_walker2d_medium_s42",
+        "NC1_RandTeacher_StudentTx100_walker2d_medium_s42",
+        "D1_1L24_StudentTx50_walker2d_medium_s42",
+    ]
+    handles = [train.spawn(v) for v in variants]
+    print(f"spawned {len(variants)} Phase 2 runs (max 5 concurrent):")
+    for v, h in zip(variants, handles):
+        print(f"  {h.object_id}  {v}")
