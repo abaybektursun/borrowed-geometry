@@ -110,6 +110,7 @@ def seed_data_check():
         "/results": results_vol,
     },
     timeout=14400,  # 4h
+    max_containers=5,  # leave 5 H100s for the other agent in this workspace
 )
 def train(config_name: str):
     """Run a single training config (file basename without .yaml) on H100.
@@ -146,14 +147,21 @@ def main(config: str):
 
 @app.local_entrypoint()
 def fanout_phase1b():
-    """Parallel n=3 confirmation: rerun every E0 variant on s1337 + s2024."""
+    """Parallel n=3 confirmation across all 6 E0 variants × {s1337, s2024}.
+
+    Skips configs already running on Modal (e.g. the smoke test). Uses spawn()
+    so the entrypoint returns immediately while runs continue in the cloud.
+    """
     variants = [
         "E0_5L_walker2d_medium_s1337", "E0_5L_walker2d_medium_s2024",
         "E0_3L_named_walker2d_medium_s1337", "E0_3L_named_walker2d_medium_s2024",
-        "E0_2L_named_walker2d_medium_s1337", "E0_2L_named_walker2d_medium_s2024",
+        "E0_2L_named_walker2d_medium_s2024",  # s1337 already running as smoke test
         "E0_1L_27_walker2d_medium_s1337", "E0_1L_27_walker2d_medium_s2024",
+        "E0_1L_26_walker2d_medium_s1337", "E0_1L_26_walker2d_medium_s2024",
+        "E0_1L_24_walker2d_medium_s1337", "E0_1L_24_walker2d_medium_s2024",
     ]
-    print(f"launching {len(variants)} runs in parallel")
-    for ret in train.map(variants):
-        pass
-    print("all runs done")
+    print(f"spawning {len(variants)} runs in parallel on H100")
+    handles = [train.spawn(v) for v in variants]
+    print("spawned. function call ids:")
+    for v, h in zip(variants, handles):
+        print(f"  {h.object_id}  {v}")
