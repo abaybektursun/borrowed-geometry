@@ -16,9 +16,9 @@ Usage:
 """
 import modal
 
-REPO_LOCAL = "/Users/abaybektursun/projects/borrowed-geometry-compress"
+REPO_LOCAL = "/Users/abaybektursun/projects/borrowed-geometry-distill"
 
-app = modal.App("borrowed-geometry-compress")
+app = modal.App("borrowed-geometry-distill")
 
 image = (
     modal.Image.from_registry("pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime")
@@ -176,5 +176,27 @@ def rerun_1L_24():
     ]
     handles = [train.spawn(v) for v in variants]
     print("spawned 1L_24 pair:")
+    for v, h in zip(variants, handles):
+        print(f"  {h.object_id}  {v}")
+
+
+@app.local_entrypoint()
+def fanout_phase2():
+    """Phase 2 fan-out: NC4 + NC2 + Path A + NC1 + Path B. n=1 s42 each.
+
+    Order: cheap-fast NC2 (student-only) first, teacher-heavy distill later.
+    max_containers=5 paces them.
+    """
+    variants = [
+        "NC4_5L_FRT_walker2d_medium_s42",
+        "NC2_StudentTx100_walker2d_medium_s42",
+        "NC2_StudentTx50_walker2d_medium_s42",
+        "D1_5L_StudentTx100_walker2d_medium_s42",
+        "D1_5L_StudentTx50_walker2d_medium_s42",
+        "NC1_RandTeacher_StudentTx100_walker2d_medium_s42",
+        "D1_1L24_StudentTx50_walker2d_medium_s42",
+    ]
+    handles = [train.spawn(v) for v in variants]
+    print(f"spawned {len(variants)} Phase 2 runs (max 5 concurrent):")
     for v, h in zip(variants, handles):
         print(f"  {h.object_id}  {v}")

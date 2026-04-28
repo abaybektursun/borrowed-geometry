@@ -352,6 +352,7 @@ class GemmaSlice(nn.Module):
         end: int,
         model_dir: str = "/home/ubuntu/models/gemma-4-31B",
         dtype: torch.dtype = torch.bfloat16,
+        random_init: bool = False,
     ):
         super().__init__()
         # Lazy import so plain `import src.backbone` works without transformers.
@@ -371,11 +372,13 @@ class GemmaSlice(nn.Module):
         self.layer_types = [cfg.layer_types[i] for i in self.layer_idxs]
         self.unique_layer_types = sorted(set(self.layer_types))
         self.target_dtype = dtype
+        self.random_init = random_init
 
         self.layers = nn.ModuleList(
             Gemma4TextDecoderLayer(cfg, layer_idx=i) for i in self.layer_idxs
         )
-        self._load_weights(model_dir)
+        if not random_init:
+            self._load_weights(model_dir)
 
         self.rotary = Gemma4TextRotaryEmbedding(cfg)
 
