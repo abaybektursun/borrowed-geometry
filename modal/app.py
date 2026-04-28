@@ -220,3 +220,18 @@ def fanout_phase2_remaining():
     print(f"spawned {len(variants)} Phase 2 runs (max 5 concurrent):")
     for v, h in zip(variants, handles):
         print(f"  {h.object_id}  {v}")
+
+
+@app.local_entrypoint()
+def fanout_phase2b():
+    """4-way aux_alpha sweep with cosine lr decay on D1_5L_StudentTx100."""
+    variants = [
+        "D1_5L_StudentTx100_cosine_a01_walker2d_medium_s42",
+        "D1_5L_StudentTx100_cosine_a03_walker2d_medium_s42",
+        "D1_5L_StudentTx100_cosine_a10_walker2d_medium_s42",
+        "D1_5L_StudentTx100_cosine_a30_walker2d_medium_s42",
+    ]
+    handles = [train.spawn(v) for v in variants]
+    print(f"spawned {len(variants)} Phase 2b runs:")
+    for v, h in zip(variants, handles):
+        print(f"  {h.object_id}  {v}")
