@@ -1,0 +1,39 @@
+ablation: NC1_RandTeacher_StudentTx100_cosine_walker2d
+seed: 42
+env:
+  name: walker2d
+  dataset: walker2d-medium-v2
+  action_dim: 6
+context_length: 20
+target_return: 5000
+num_eval_episodes: 10
+data_dir: data/d4rl
+backbone:
+  type: distill_dt
+  teacher:
+    start: 25
+    end: 29
+    model_dir: /home/ubuntu/models/gemma-4-31B
+    random_init: true
+  student:
+    hidden_dim: 512
+    n_layers: 8
+    n_heads: 8
+    mlp_dim: 2048
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/NC1_RandTeacher_StudentTx100_cosine_walker2d_s42
+train:
+  batch_size: 64
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 1000
+  lr: 0.0001
+  weight_decay: 0.0001
+  warmup_iterations: 10000
+  grad_clip: 0.25
+  aux_alpha: 1.0
+  cosine_decay: true
+  cosine_min_ratio: 0.1
+  quantize_nf4: false
+  compile_backbone: true
