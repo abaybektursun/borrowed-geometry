@@ -28,14 +28,15 @@ if [ -d runs/runs ]; then
 fi
 
 echo "=== sync L40S /opt/dlami/nvme/ntm/repo/runs/ -> $REPO/runs/ ==="
-rsync -avz --exclude='checkpoints/iter_*.pt' \
-    ubuntu@54.210.7.55:/opt/dlami/nvme/ntm/repo/runs/E0_*_walker2d_s42/ \
-    runs/  2>/dev/null || echo "(no L40S E0_* runs yet)"
-
-# Pull the L40S baseline runs (GemmaDTFast/Slow walker2d) — for paper baseline table.
-rsync -avz --exclude='checkpoints/iter_*.pt' \
-    ubuntu@54.210.7.55:/opt/dlami/nvme/ntm/repo/runs/GemmaDTFast_walker2d_s*/ \
-    runs/ 2>/dev/null || true
+# Use --include / --exclude to keep each remote dir as its own subdir locally.
+# Trailing slash WITHOUT glob = treat parent as src; glob src + trailing slash on
+# src copies CONTENTS into dst — wrong shape — so we list dirs explicitly.
+ssh ubuntu@54.210.7.55 'ls -d /opt/dlami/nvme/ntm/repo/runs/E0_*_walker2d_s42 /opt/dlami/nvme/ntm/repo/runs/GemmaDTFast_walker2d_s* 2>/dev/null' | while read remote_dir; do
+    name=$(basename "$remote_dir")
+    rsync -az --exclude='checkpoints/iter_*.pt' \
+        ubuntu@54.210.7.55:"$remote_dir/" \
+        "runs/$name/" 2>/dev/null || echo "(skip $name)"
+done
 
 echo "=== run inventory ==="
 ls -d runs/E0_* runs/GemmaDTFast_* 2>/dev/null | sort
