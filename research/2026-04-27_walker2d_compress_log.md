@@ -28,3 +28,89 @@ before launching next.
 
 (append entries below as evals come in)
 
+### 2026-04-27 ~16:14 UTC — E0_3L_named launched
+
+tmux session `e0_3l` on L40S. ~7min in:
+- trainable: 521,478 / frozen: 1,436,877,312 (~1.44B, half of 6L 2.93B as expected for 3 of 6 layers)
+- torch.compile reduce-overhead, 99% GPU util, 8GB VRAM (vs ~14GB for 6L — fits more concurrent if needed)
+- iter 0 loss=3.93 → iter 2000 loss=0.107 → standard DT trajectory
+- pipeline healthy
+
+### 2026-04-27 ~16:47 UTC — E0_3L_named iter 10K eval
+
+- norm_score=44.5 ±22.6, raw_return=2043.8, ep_len=585
+- loss 3.93 → 0.058 monotone, gnorm stable 1.4-4.6
+- mid-training is wide-variance; 6L baseline peaked at iter 20K (75.83). 3L slice
+  alive and climbing.
+
+### 2026-04-27 ~17:40 UTC — E0_3L_named iter 20K, 30K evals
+
+- iter 20K: **norm 69.6 ±8.8** (raw_return 3195.0, ep_len 910) — best so far.
+- iter 30K: norm 61.4 ±17.0 (dip).
+- 5.4 below 6L baseline (75.83) at the 6L peak iter. PR #43 GAGT/GDTExtra trajectories
+  had late-stage jumps to 77+ at iter 60K-99K — plausible 3L climbs further.
+- Loss flat 0.045-0.05, no collapse.
+
+### 2026-04-27 ~20:20 UTC — E0_3L_named DONE
+
+Full eval trajectory (ep_len in parens, mean of 10 episodes):
+
+| iter | norm | std | ep_len | note |
+|---|---|---|---|---|
+| 10000 | 44.5 | 22.6 | 585 | warmup |
+| 20000 | 69.6 | 8.8 | 910 | early peak |
+| 30000 | 61.4 | 17.0 | 798 | dip |
+| 40000 | 62.6 | 31.3 | 800 | wide-variance plateau |
+| 50000 | 64.7 | 16.3 | 845 | |
+| **60000** | **73.6** | **2.9** | **1000** | **best-ckpt** |
+| 70000 | 45.5 | 33.4 | 631 | post-peak collapse |
+| 80000 | 54.6 | 23.6 | 793 | |
+| 90000 | 35.7 | 26.9 | 657 | bad |
+| 99999 | 58.2 | 24.8 | 780 | end |
+
+**Best-checkpoint norm: 73.6 (iter 60K)**. Train loss flat 0.04-0.05 throughout
+(no overfitting signal in loss; eval noise dominates).
+
+vs 6L baseline GemmaDTFast s42 best-ckpt 75.83 (PR #43 docs/WALKER_BASELINES.md):
+- Δ = -2.23 normalized points
+- 1.46B frozen vs 2.93B → 2× reduction at cost of ~3% normalized score
+- **H0a verdict (≥75)**: marginal FAIL by 1.4 points. n=1 noise band ±2 plausible
+  per per-eval std; would call "approaches but doesn't match" rather than clean PASS.
+- **Late-stage decay** unlike PR #43 GAGT v2 (which jumped 60→79 at iter 99K).
+  3L slice peaks earlier and decays. Different shape.
+
+Run wall: ~4h2min (16:14 → 20:20 UTC).
+
+### 2026-04-27 ~20:20 UTC — queue chained: E0_5L launched
+
+Queue picked up E0_5L automatically. tmux session `e0_5l`. trainable 521,478 /
+frozen 2,449,846,272 (~2.45B, 5L of 6). 99% GPU, 13GB VRAM. Healthy.
+
+### 2026-04-27 ~21:02 UTC — E0_5L iter 10K eval
+
+- norm 39.0 ±15.6, ep_len 522
+- per-iter speed 250s/1000 (5L slower than 3L's 140s/1000) — projected end ~03:20 UTC
+- Phase 1 total ETA: ~10:30 UTC tomorrow (3L done + 5L 7h + 2L 3h + 3× 1L ~1.4h each)
+
+### 2026-04-27 ~22:00 UTC — E0_5L iter 20K, 30K evals
+
+- iter 20K: 66.6 ±12.3, ep_len 932
+- **iter 30K: 77.1 ±4.6, ep_len 980** — current best, beats H0a target 75 and is above
+  6L s42 baseline 75.83. Drop-1 sanity holds.
+- Loss flat 0.04-0.05.
+
+Compression-cost gradient so far (best-ckpt n=1 s42):
+| layers | frozen params | best-norm | Δ vs 6L 75.83 |
+|---|---|---|---|
+| 6 (baseline) | 2.93B | 75.83 | — |
+| 5 | 2.45B | ≥77.1 (still climbing, iter 30K) | ≥+1.3 |
+| 3 (named) | 1.46B | 73.6 (DONE) | -2.2 |
+| 2, 1×3 | TBD | TBD | TBD |
+
+### 2026-04-27 ~16:21 UTC — queue_remaining armed
+
+`scripts/walker2d_compress_queue_remaining.sh` launched in tmux `queue`. Watches
+`e0_3l`; after it exits chains in order: e0_5l → e0_2l → e0_1l27 → e0_1l26 → e0_1l24.
+Sequential, one at a time. Total Phase 1 ETA ~18h from 16:14 UTC.
+
+
