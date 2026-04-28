@@ -345,10 +345,17 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
     data_iter = iter(dataloader)
     t_start = time.time()
 
+    cosine_decay = train_cfg.get("cosine_decay", False)
+    cosine_min_ratio = train_cfg.get("cosine_min_ratio", 0.1)  # final lr = lr * ratio
     for iteration in range(total_iters):
-        # LR warmup
+        # LR warmup, then optionally cosine-decay to lr * cosine_min_ratio.
         if iteration < warmup_iters:
             cur_lr = lr * (iteration + 1) / warmup_iters
+        elif cosine_decay:
+            decay_iters = max(1, total_iters - warmup_iters)
+            progress = (iteration - warmup_iters) / decay_iters
+            cosine_factor = 0.5 * (1.0 + math.cos(math.pi * progress))
+            cur_lr = lr * (cosine_min_ratio + (1 - cosine_min_ratio) * cosine_factor)
         else:
             cur_lr = lr
         for g in opt.param_groups:
