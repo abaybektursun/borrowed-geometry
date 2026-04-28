@@ -235,3 +235,23 @@ def fanout_phase2b():
     print(f"spawned {len(variants)} Phase 2b runs:")
     for v, h in zip(variants, handles):
         print(f"  {h.object_id}  {v}")
+
+
+@app.local_entrypoint()
+def fanout_phase2c():
+    """Phase 2c: cosine-decay re-runs of NCs + pretrained 5L baseline.
+
+    Tests whether the +3.79 over 6L baseline (from Phase 2b D1_5L_a10) is from
+    cosine decay (general) or borrowed geometry (specific). For fair apples-to-
+    apples geometry test, Phase 1/Phase 2 NCs need cosine too.
+    """
+    variants = [
+        "E0_5L_cosine_walker2d_medium_s42",                       # pretrained 5L + cosine
+        "NC4_5L_FRT_cosine_walker2d_medium_s42",                  # random Gemma 5L + cosine
+        "NC2_StudentTx100_cosine_walker2d_medium_s42",            # student-only + cosine
+        "NC1_RandTeacher_StudentTx100_cosine_walker2d_medium_s42", # random teacher + cosine
+    ]
+    handles = [train.spawn(v) for v in variants]
+    print(f"spawned {len(variants)} Phase 2c runs:")
+    for v, h in zip(variants, handles):
+        print(f"  {h.object_id}  {v}")
