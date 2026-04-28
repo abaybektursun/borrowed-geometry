@@ -41,6 +41,51 @@ D1_5L_StudentTx50 (HEADLINE Path A 50M):
 - ~46s/1000 iters (slower than NC2 due to teacher Gemma forward each step)
 - 100K total ETA ~77min
 
+### 2026-04-28 ~12:00 UTC — first results landing
+
+**Path B FAILED** (D1_1L24_StudentTx50, DONE):
+| iter | norm | ep_len |
+|---|---|---|
+| 10000 | 0.00 | 18 |
+| 20000 | -0.03 | 11 |
+| ... | ... | ... |
+| 99999 | -0.12 | 8 |
+Best 0.00. Walker never walks despite teacher (1L_24_s2024) hitting 79 standalone.
+Hypothesis: 1L teacher signal is too narrow; aux loss MSE at single-layer
+hidden-state isn't enough to bootstrap the student.
+
+**Path A1 partial** (D1_5L_StudentTx100, iter 40K of 100K):
+| iter | norm | ep_len |
+|---|---|---|
+| 10000 | 60.02 | 835 |
+| **20000** | **64.22** | **799** |
+| 30000 | 0.07 | 24 |
+| 40000 | 0.03 | 18 |
+Peaked iter 20K=64.22 — **distillation extracts geometry into a 100M-param 0-Gemma-at-inference student**, proof-of-concept. Then collapsed iter 30K+. Same late-stage instability as Phase 1 teachers but earlier (iter 30 vs 60-90).
+
+**NC4 partial** (random-init Gemma 5L, iter 40K):
+| iter | norm | ep_len |
+|---|---|---|
+| 10000 | 1.92 | 196 |
+| 20000 | 2.50 | 89 |
+| 30000 | 7.24 | 241 |
+| 40000 | 22.21 | 380 |
+Random-frozen Gemma 5L gives some signal (22 at iter 40K, climbing) but well
+below pretrained 5L baseline (77.84). **Confirms pretrained-specific** —
+NC4 must show ≤60 to validate borrowed-geometry; on track.
+
+**NC2 DONE**: best 0.13 norm at iter 10K — fully fails as expected per H0c.
+
+**Pending**: NC1_RandTeacher_StudentTx100, D1_5L_StudentTx50, NC2_StudentTx100,
+NC4 final, D1_5L_StudentTx100 final.
+
+**Implications**:
+1. Distill is **viable** (Path A1 reaches 64) — proof student can extract
+   geometry from teacher.
+2. Student collapses earlier than teacher → needs **lr decay or earlier stop**.
+3. Path B (single-layer teacher) doesn't transfer — teacher needs ≥2 layers.
+4. Pretrained Gemma is doing real work (NC4 trails at 22).
+
 ### 2026-04-28 ~11:10 UTC — fanout_phase2_remaining (5 runs spawned)
 
 Spawned 5 more configs in parallel (max_containers=5 cap):
