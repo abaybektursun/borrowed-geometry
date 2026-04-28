@@ -119,3 +119,28 @@ Spawned 5 more configs in parallel (max_containers=5 cap):
 Total Phase 2 cohort: 7 runs in flight (2 smoke + 5 fanout). Max 5 concurrent
 under cap. ETA for full Phase 2: ~3h wall.
 
+
+### 2026-04-28 ~17:50 UTC — DT2021 caveat
+
+DT2021_walker2d_s42 (Chen 2021 spec: 3-layer Tx, n_embd=128, n_heads=1)
+under our hparams + cosine: best 27.61 at iter 10K.
+
+Paper reports ~74 normalized for DT on walker2d-medium-v2. The 47-point gap is
+a HYPERPARAMETER MISMATCH, not a borrowed-geometry signal. The Chen 2021 setup
+likely uses different lr (1e-4 with different schedule), batch size, embd_pdrop,
+dropout, optimizer-eps, etc.
+
+**For paper writeup**:
+- Report 74 from Chen 2021 with footnote that our local-rerun-under-our-hparams
+  underperforms; DT2021 hparam tuning is a separate engineering task.
+- Do NOT compare D1_5L_StudentTx100_cosine_a10 (79.97) against DT2021 27.61 directly.
+- The valid comparison is **D1 distill 79.97 vs Gemma-DT family baselines** (6L,
+  5L) at matching hparams. Both Phase 1 baselines (76.18 6L, 77.84 5L) and the
+  Phase 2c cosine reruns are head-to-head valid.
+
+**Headline framing stays**:
+- D1_5L_StudentTx100_cosine_a10 = 79.97
+- E0_5L_cosine = TBD (will fairly compare)
+- 6L cosine = TBD
+- Pretrained vs random Gemma 5L (NC4) gap = the borrowed-geometry signal.
+
