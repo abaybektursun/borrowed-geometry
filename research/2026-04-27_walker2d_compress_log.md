@@ -138,6 +138,36 @@ s1337_3L_named — recoverable from `modal app logs`.)
 Total active: 12 Modal H100 + 1 L40S = **13 parallel runs**.
 ETA for Modal cohort: ~50min. ETA for L40S E0_5L: ~1h45min more (currently iter 60K).
 
+### 2026-04-28 ~10:30 UTC — Phase 1 CLOSED, all 18 runs done
+
+E0_1L_24_s42 final: best 64.57 @ iter 50K (mid-collapse, but recovered to ~64
+not <50 like other 1L collapses).
+
+**Final n=3 results table** (`docs/WALKER2D_LAYERDROP.md`):
+
+| variant | mean | std | min | max | Δ vs 6L 76.18 |
+|---|---|---|---|---|---|
+| 6L baseline | 76.18 | 0.79 | 75.63 | 77.10 | — |
+| 5L | **77.84** | **0.62** | 77.13 | 78.28 | **+1.66** |
+| 3L_named | 74.52 | 2.31 | 72.78 | 77.15 | -1.66 |
+| 2L_named | 75.58 | 3.16 | 71.93 | 77.63 | -0.60 |
+| 1L_27 | 65.89 | 18.30 | 44.72 | 76.78 | -10.29 |
+| 1L_26 | 65.88 | 15.86 | 47.73 | 76.49 | -10.30 |
+| 1L_24 | 73.81 | 8.04 | 64.57 | 79.05 | -2.37 |
+
+**Headline**: 5L (drop L24) gives 1.2× compression with tighter std and +1.66
+mean improvement over 6L. **Robust win. No new code, no distillation.**
+
+Single-layer variants are bimodal: ~67% of seeds match baseline (best-of-three
+at 76-79 norm), ~33% collapse early. Need lr tuning or seed selection for
+reliable single-layer training.
+
+L24 ALONE matches/beats 5L (1L_24 best-non-collapsed mean = 78.43); the named-
+head story (paper §3) does not transfer to walker2d offline RL.
+
+Next: open PR, hand off to user for Phase 2 design call (Path A 5L distill / Path
+B 1L distill / Path C L24 mechanism). All three need new code.
+
 ### 2026-04-28 ~05:00 UTC — 1L_24 rerun done; H0c FALSIFIED
 
 E0_1L_24 (the "edge-of-slice control" supposed to fail by hypothesis H0c) lands:
