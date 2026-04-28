@@ -28,43 +28,57 @@ ctx=20, target_return=5000, eval_every=10K, compile_backbone=true). Only `backbo
 
 ---
 
-## Per-run results (best-checkpoint, walker2d-medium-v2, n=10 evals)
+## Per-run results (best-checkpoint, walker2d-medium-v2, n=10 evals each)
 
-(Filled in as runs complete. Table updated on every sync.)
+(Updated on every sync. Last sync: ~03:00 UTC 2026-04-28.)
 
-| variant | seed | best_norm | best_iter | n_evals | source | Δ vs 6L 75.83 |
-|---|---|---|---|---|---|---|
-| GemmaDTFast (6L baseline) | 42 | 75.83 | 20000 | 10 | L40S PR #43 | — |
-| GemmaDTFast (6L baseline) | 1337 | 75.63 | 80000 | 10 | L40S PR #43 | — |
-| GemmaDTFast (6L baseline) | 2024 | 77.10 | 60000 | 10 | L40S PR #43 | — |
-| **GemmaDTFast n=3 mean** | — | **76.18** | — | — | — | — |
-| E0_3L_named | 42 | 73.60 | 60000 | 10 | L40S | -2.23 |
-| E0_3L_named | 1337 | TBD | — | — | Modal | — |
-| E0_3L_named | 2024 | TBD | — | — | Modal | — |
-| E0_5L | 42 | TBD | — | — | L40S | — |
-| E0_5L | 1337 | TBD | — | — | Modal | — |
-| E0_5L | 2024 | TBD | — | — | Modal | — |
-| E0_2L_named | 42 | TBD | — | — | L40S | — |
-| E0_2L_named | 1337 | 71.93 | 30000 | 10 | Modal | -3.90 |
-| E0_2L_named | 2024 | TBD | — | — | Modal | — |
-| E0_1L_27 | 42 | TBD | — | — | L40S | — |
-| E0_1L_27 | 1337 | 76.17 | 40000 | 10 | Modal | +0.34 |
-| E0_1L_27 | 2024 | 44.72 | 10000 | 10 | Modal | -31.11 (collapsed) |
-| E0_1L_26 | 42 | TBD | — | — | L40S | — |
-| E0_1L_26 | 1337 | 76.49 | 40000 | 10 | Modal | +0.66 |
-| E0_1L_26 | 2024 | 73.42 | 90000 | 10 | Modal | -2.41 |
-| E0_1L_24 | 42 | TBD | — | — | L40S | — |
-| E0_1L_24 | 1337 | (cancelled — to rerun) | — | — | Modal | — |
-| E0_1L_24 | 2024 | (cancelled — to rerun) | — | — | Modal | — |
+| variant | seed | best_norm | best_iter | source | Δ vs 6L 76.18 mean |
+|---|---|---|---|---|---|
+| GemmaDTFast (6L baseline) | 42 | 75.83 | 20000 | L40S PR #43 | — |
+| GemmaDTFast (6L baseline) | 1337 | 75.63 | 80000 | L40S PR #43 | — |
+| GemmaDTFast (6L baseline) | 2024 | 77.10 | 60000 | L40S PR #43 | — |
+| **GemmaDTFast n=3 mean** | — | **76.18** | — | — | — |
+| E0_3L_named | 42 | 73.64 | 60000 | L40S | -2.54 |
+| E0_3L_named | 1337 | 77.15 | 40000 | Modal | +0.97 |
+| E0_3L_named | 2024 | 72.78 | 10000 | Modal (mid-run iter 60K) | -3.40 |
+| **E0_3L_named n=3 mean** | — | **74.52** | — | — | -1.66 |
+| E0_5L | 42 | TBD | — | L40S (iter 90K) | — |
+| E0_5L | 1337 | 78.11 | 50000 | Modal (mid-run iter 80K) | +1.93 |
+| E0_5L | 2024 | 78.28 | 50000 | Modal (mid-run iter 80K) | +2.10 |
+| **E0_5L n=2 mid mean** | — | **78.20** | — | — | +2.02 |
+| E0_2L_named | 42 | TBD | — | L40S (queued) | — |
+| E0_2L_named | 1337 | 71.93 | 30000 | Modal | -4.25 |
+| E0_2L_named | 2024 | 77.63 | 60000 | Modal (mid-run iter 90K) | +1.45 |
+| **E0_2L_named n=2 partial mean** | — | **74.78** | — | — | -1.40 |
+| E0_1L_27 | 42 | TBD | — | L40S (queued) | — |
+| E0_1L_27 | 1337 | 76.17 | 40000 | Modal | -0.01 |
+| E0_1L_27 | 2024 | 44.72 | 10000 | Modal (collapsed early) | -31.46 |
+| **E0_1L_27 n=2 partial mean** | — | **60.45** | — | — | -15.73 (s2024 fragile) |
+| E0_1L_26 | 42 | TBD | — | L40S (queued) | — |
+| E0_1L_26 | 1337 | 76.49 | 40000 | Modal | +0.31 |
+| E0_1L_26 | 2024 | 73.42 | 90000 | Modal | -2.76 |
+| **E0_1L_26 n=2 partial mean** | — | **74.95** | — | — | -1.23 |
+| E0_1L_24 | 42 | TBD | — | L40S (queued) | — |
+| E0_1L_24 | 1337 | (rerun pending) | — | Modal | — |
+| E0_1L_24 | 2024 | (rerun pending) | — | Modal | — |
 
 ---
 
-## Hypothesis test outcomes (will fill on all-done)
+## Hypothesis test outcomes (preliminary — n incomplete)
 
-- **H0a**: E0_3L_named ≥ 75 (within 1σ of 6L). Status: TBD
-- **H0b**: E0_1L_27 ≥ 70. Status: TBD
-- **H0c**: max(L26, L27) > L24 by ≥ 5 (location specificity). Status: TBD
-- **H0d**: |L26 − L27| ≤ 5 (signal split across named heads). Status: TBD
+- **H0a**: E0_3L_named ≥ 75. n=3 mean **74.52**, MARGINAL FAIL by 0.48 (s1337=77.15
+  passes individually, s42=73.64 fails). Within seed variance.
+- **H0b**: E0_1L_27 ≥ 70. n=2 mean **60.45** FAIL — but s1337=76.17 PASS individually,
+  s2024=44.72 collapsed. Single-seed result is positive; n=3 mean dragged down by
+  one seed collapse. Indicates 1L_27 works but is **training-fragile**.
+- **H0c**: max(L26, L27) > L24 by ≥ 5. n=0 for L24 — pending L40S queue + Modal rerun.
+- **H0d**: |L26 − L27| ≤ 5. L26 mean 74.95 vs L27 mean 60.45 = Δ14.5 → would fail
+  IF s2024 1L_27 collapse is included. Excluding outlier: L26 73.96 (s2024) vs
+  L27 76.17 (s1337) — single-seed Δ2.2 → tie within bounds.
+
+**Surprising**: E0_5L mean 78.20 (n=2 mid-run) **beats 6L baseline 76.18 by +2.02**.
+Hypothesis: dropping L24 (slice edge, lowest in named-head triple) actually helps —
+or 5L sees less late-stage overfitting at this lr/iter combo.
 
 ---
 

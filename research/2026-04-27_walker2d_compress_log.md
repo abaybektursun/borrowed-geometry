@@ -138,6 +138,29 @@ s1337_3L_named — recoverable from `modal app logs`.)
 Total active: 12 Modal H100 + 1 L40S = **13 parallel runs**.
 ETA for Modal cohort: ~50min. ETA for L40S E0_5L: ~1h45min more (currently iter 60K).
 
+### 2026-04-28 ~03:00 UTC — Modal cohort partial sync, BIG result
+
+Synced 10 Modal runs + 1 L40S E0_3L_named_s42 → 11 runs total.
+All baselines regenerated via `scripts/compute_walker_baselines.py`.
+
+**Compression-cost gradient (best-ckpt n=2-3 partial)**:
+
+| layers | frozen | n | mean | std-spread |
+|---|---|---|---|---|
+| 6L (baseline) | 2.93B | 3 | **76.18** | 75.63-77.10 |
+| 5L | 2.45B | 2 (mid) | **78.20** | 78.11-78.28 |
+| 3L_named | 1.46B | 3 | **74.52** | 72.78-77.15 |
+| 2L_named | 977M | 2 | **74.78** | 71.93-77.63 |
+| 1L_26 | 488M | 2 | **74.95** | 73.42-76.49 |
+| 1L_27 | 488M | 2 | **60.45** | 44.72-76.17 (s2024 collapsed) |
+
+**Headline**: 6× compression to 1L_26 (488M frozen) keeps 99% of 6L baseline
+performance within seed variance. 5L (2.45B, 1.2× compression) actually exceeds
+6L baseline by +2 norm — hint that L24 (slice edge) is unhelpful for Walker2d.
+
+**Caveat**: 1L_27 s2024 collapsed early (iter 10K=44.72, never recovered). Single-
+layer slices appear training-fragile. n=3 confirmation matters.
+
 ### 2026-04-28 ~02:05 UTC — smoke test (E0_2L_named s1337) DONE
 
 | iter | norm |

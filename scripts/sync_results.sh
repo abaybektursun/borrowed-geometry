@@ -41,5 +41,6 @@ echo "=== run inventory ==="
 ls -d runs/E0_* runs/GemmaDTFast_* 2>/dev/null | sort
 
 echo "=== regenerating docs/WALKER_BASELINES.md ==="
-python scripts/compute_walker_baselines.py > docs/WALKER_BASELINES.md
+PY="$(command -v python3 || command -v python)"
+"$PY" scripts/compute_walker_baselines.py > docs/WALKER_BASELINES.md
 echo "wrote docs/WALKER_BASELINES.md"
