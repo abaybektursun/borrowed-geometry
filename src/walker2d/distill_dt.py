@@ -69,12 +69,21 @@ class DistillDecisionTransformer(nn.Module):
             ckpt_path = Path(teacher_ckpt)
             assert ckpt_path.exists(), f"teacher_ckpt not found: {ckpt_path}"
             sd = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-            # Standard checkpoint format from src/train_d4rl.py:
-            #   {"model": state_dict, "iteration": int, "config": dict}
-            model_sd = sd["model"] if isinstance(sd, dict) and "model" in sd else sd
+            # train_d4rl saves only trainable adapter params (frozen Gemma is
+            # excluded to keep checkpoints small). Frozen Gemma is reloaded by
+            # GemmaSlice.__init__ from model_dir. The trainable subset must
+            # populate the teacher's adapter (embed/ln/stats/head) before any
+            # forward — otherwise the teacher is random and the hint signal is
+            # garbage.
+            model_sd = sd["trainable"] if isinstance(sd, dict) and "trainable" in sd else sd
             missing, unexpected = self.teacher.load_state_dict(model_sd, strict=False)
-            # Gemma weights should be already loaded fresh; missing OK if random_init
-            print(f"[distill] teacher ckpt loaded: missing={len(missing)} unexpected={len(unexpected)}")
+            n_loaded = len(model_sd) - len(unexpected)
+            print(f"[distill] teacher adapter loaded: {n_loaded} keys "
+                  f"(missing={len(missing)} frozen-gemma keys is expected)")
+            assert n_loaded > 0, (
+                f"no teacher adapter keys loaded; ckpt format unexpected. "
+                f"keys={list(model_sd.keys())[:5]}"
+            )
         for p in self.teacher.parameters():
             p.requires_grad_(False)
         self.teacher.eval()
