@@ -41,6 +41,27 @@ D1_5L_StudentTx50 (HEADLINE Path A 50M):
 - ~46s/1000 iters (slower than NC2 due to teacher Gemma forward each step)
 - 100K total ETA ~77min
 
+### 2026-04-28 ~14:00 UTC — Phase 2 CLOSED, all 7 runs done
+
+Final n=1 s42 results across 7 variants:
+
+| variant | best | iter | summary |
+|---|---|---|---|
+| NC4_5L_FRT (random-frozen Gemma) | 66.04 | 70K | 87% of pretrained 5L |
+| **D1_5L_StudentTx100 HEADLINE** | **64.22** | 20K | **distill works, 0 Gemma at inference** |
+| NC1_RandTeacher_StudentTx100 | 17.94 | 30K | brief walk then collapse |
+| NC2_StudentTx50 | 0.13 | 10K | from-scratch fails |
+| NC2_StudentTx100 | 0.04 | 10K | from-scratch fails |
+| D1_5L_StudentTx50 | 0.01 | 20K | 50M student too small |
+| D1_1L24_StudentTx50 | 0.00 | 10K | single-layer teacher fails |
+
+Distill proof-of-concept lands at 64 (84% of 6L baseline 76.18). Pretrained
+advantage = +12 norm over random Gemma. Best-checkpoint protocol essential
+(many runs collapsed late-stage to ~0).
+
+Phase 2 closed. Phase 2b candidates (lr decay, aux_alpha sweep, n=3
+confirmation) deferred to follow-up PR.
+
 ### 2026-04-28 ~12:00 UTC — first results landing
 
 **Path B FAILED** (D1_1L24_StudentTx50, DONE):

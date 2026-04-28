@@ -6,11 +6,12 @@
   "git_sha": "unknown",
   "config_path": "configs/D1_5L_StudentTx50_walker2d_medium_s42.yaml",
   "started_utc": "2026-04-28T12:58:39.062010Z",
-  "status": "running",
+  "status": "completed",
   "trainable_params": 12753798,
   "frozen_params": 2450367750,
   "gpu": "NVIDIA H100 80GB HBM3",
   "gpu_memory_gb": 85.0,
-  "iterations_reached": 50000,
-  "last_eval_utc": "2026-04-28T13:37:46.056522Z"
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T14:15:44.992442Z",
+  "ended_utc": "2026-04-28T14:15:45.124173Z"
 }
