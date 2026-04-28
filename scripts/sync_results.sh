@@ -1,0 +1,45 @@
+#!/bin/bash
+# Pull walker2d-compress run artifacts from both compute environments.
+#
+# Modal: compress-results volume -> runs/runs/<name>/  (note: nested due to volume get behaviour)
+# L40S:  /opt/dlami/nvme/ntm/repo/runs/<name>/        -> runs/<name>/
+#
+# After running, point compute_walker_baselines.py at runs/runs/ for Modal artifacts
+# (or move them to runs/ — see end of script).
+
+set -eu
+REPO="/Users/abaybektursun/projects/borrowed-geometry-compress"
+cd "$REPO"
+
+echo "=== sync Modal volume -> $REPO/runs/ ==="
+mkdir -p runs
+modal volume get compress-results /runs runs/ --force
+
+# Flatten the Modal nested layout (runs/runs/<name>/ -> runs/<name>/) so all
+# artifacts share one parent dir for compute_walker_baselines.py.
+if [ -d runs/runs ]; then
+    for d in runs/runs/*/; do
+        name=$(basename "$d")
+        if [ ! -d "runs/$name" ]; then
+            mv "$d" "runs/$name"
+        fi
+    done
+    rmdir runs/runs 2>/dev/null || true
+fi
+
+echo "=== sync L40S /opt/dlami/nvme/ntm/repo/runs/ -> $REPO/runs/ ==="
+rsync -avz --exclude='checkpoints/iter_*.pt' \
+    ubuntu@54.210.7.55:/opt/dlami/nvme/ntm/repo/runs/E0_*_walker2d_s42/ \
+    runs/  2>/dev/null || echo "(no L40S E0_* runs yet)"
+
+# Pull the L40S baseline runs (GemmaDTFast/Slow walker2d) — for paper baseline table.
+rsync -avz --exclude='checkpoints/iter_*.pt' \
+    ubuntu@54.210.7.55:/opt/dlami/nvme/ntm/repo/runs/GemmaDTFast_walker2d_s*/ \
+    runs/ 2>/dev/null || true
+
+echo "=== run inventory ==="
+ls -d runs/E0_* runs/GemmaDTFast_* 2>/dev/null | sort
+
+echo "=== regenerating docs/WALKER_BASELINES.md ==="
+python scripts/compute_walker_baselines.py > docs/WALKER_BASELINES.md
+echo "wrote docs/WALKER_BASELINES.md"

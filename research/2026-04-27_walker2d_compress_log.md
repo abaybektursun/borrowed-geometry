@@ -107,6 +107,74 @@ Compression-cost gradient so far (best-ckpt n=1 s42):
 | 3 (named) | 1.46B | 73.6 (DONE) | -2.2 |
 | 2, 1×3 | TBD | TBD | TBD |
 
+### 2026-04-28 ~01:02 UTC — Modal H100 fan-out (Phase 1b)
+
+Modal infra ready:
+- Volumes: gemma-4-31b (60GB Gemma weights, seeded once via HF), d4rl-data
+  (walker2d-medium-v2.hdf5 + gemma_stats.pt), compress-results (per-run artifacts)
+- Per-run: H100, ~32s/1000 iters → 100K = ~50min wall (vs L40S ~140-250s/1000)
+- Smoke test E0_2L_named_walker2d_medium_s1337: iter 10K=54.7 ±20.0, volume writes
+  confirmed (metrics.json, meta.json, config.yaml, checkpoints/), pipeline solid.
+
+**Fan-out spawned 11 parallel runs** (in addition to smoke test). Function call IDs:
+
+```
+E0_5L_walker2d_medium_s1337
+E0_5L_walker2d_medium_s2024
+E0_3L_named_walker2d_medium_s1337
+E0_3L_named_walker2d_medium_s2024
+E0_2L_named_walker2d_medium_s2024     (s1337 = smoke test, in flight)
+E0_1L_27_walker2d_medium_s1337         fc-01KQ8SQ0XVV7M9GTAPZZJXP6SZ
+E0_1L_27_walker2d_medium_s2024         fc-01KQ8SQ11MNJPG14EF6D5NHQR3
+E0_1L_26_walker2d_medium_s1337         fc-01KQ8SQ14YAN578SBJ076RRPF3
+E0_1L_26_walker2d_medium_s2024         fc-01KQ8SQ18TDRGD0H3BTTY27REM
+E0_1L_24_walker2d_medium_s1337         fc-01KQ8SQ1CG3C1ADWEBWBCZ3NAA
+E0_1L_24_walker2d_medium_s2024         fc-01KQ8SQ1FQE6VAXDV0BJ7KAWVN
+```
+
+(Earlier ID tail truncated for s2024_3L_named, s2024_2L_named, s1337_5L, s2024_5L,
+s1337_3L_named — recoverable from `modal app logs`.)
+
+Total active: 12 Modal H100 + 1 L40S = **13 parallel runs**.
+ETA for Modal cohort: ~50min. ETA for L40S E0_5L: ~1h45min more (currently iter 60K).
+
+### 2026-04-28 ~02:05 UTC — smoke test (E0_2L_named s1337) DONE
+
+| iter | norm |
+|---|---|
+| 10000 | 54.68 |
+| 20000 | 55.57 |
+| **30000** | **71.93** |
+| 40000 | 42.28 |
+| 50000 | 65.61 |
+| 60000 | 25.24 |
+| 70000 | 0.08 |
+| 80000 | 0.03 |
+| 90000 | 0.01 |
+| 99999 | 0.02 |
+
+**Best-ckpt 71.93 at iter 30K**. Catastrophic late-stage collapse iter 70K+ —
+walker falls within ~15 timesteps. Final-iter would have said 0.02. CLAUDE.md
+best-checkpoint protocol essential.
+
+Pattern matches L40S 3L_named (peak then decay), more extreme here. Hypothesis:
+short Gemma slices have unstable late-stage gradient flow with adapter-only
+training. Future: need to investigate whether shorter slices need lower LR or
+earlier termination.
+
+### 2026-04-28 ~01:35 UTC — cancelled 1L_24 pair to free GPU capacity
+
+Other agent in workspace needs ≥5 H100s. Cancelled the 2 queued runs:
+- E0_1L_24_walker2d_medium_s1337 (fc-01KQ8SQ1CG3C1ADWEBWBCZ3NAA)
+- E0_1L_24_walker2d_medium_s2024 (fc-01KQ8SQ1FQE6VAXDV0BJ7KAWVN)
+
+Reduces our active count to 10 in flight. As Phase 1b completes (~25-50min),
+slots free for the other agent. 1L_24 pair will be rerun later under
+max_containers=5.
+
+Also: train function in `modal/app.py` now has `max_containers=5` so future
+spawns will respect the budget.
+
 ### 2026-04-27 ~16:21 UTC — queue_remaining armed
 
 `scripts/walker2d_compress_queue_remaining.sh` launched in tmux `queue`. Watches
