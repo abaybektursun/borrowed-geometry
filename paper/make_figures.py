@@ -812,6 +812,244 @@ def figure_pareto():
 
 
 # =========================================================================
+# OGBench helper — load eval trajectory from results/ogbench/<short>.json
+# =========================================================================
+OGB = HERE.parent / "results" / "ogbench"
+
+
+def _ogb_load(short):
+    path = OGB / f"{short}.json"
+    if not path.exists():
+        return None
+    return json.load(path.open())
+
+
+def _ogb_traj(short):
+    """Returns (iters, success_rates) numpy arrays from metrics.json."""
+    m = _ogb_load(short)
+    if m is None:
+        return None, None
+    evs = m.get("eval", [])
+    return (np.array([e["iteration"] for e in evs]),
+            np.array([e["success_rate"] for e in evs]))
+
+
+def _ogb_last3_mean(short):
+    m = _ogb_load(short)
+    if m is None or len(m.get("eval", [])) < 3:
+        return None
+    last3 = m["eval"][-3:]
+    return float(np.mean([e["success_rate"] for e in last3]))
+
+
+def _ogb_best_ckpt(short):
+    m = _ogb_load(short)
+    if m is None:
+        return None
+    return float(max(e["success_rate"] for e in m["eval"]))
+
+
+# =========================================================================
+# FIGURE 13 — OGBench substrate effect (PRETRAINED vs NC1, cube + scene)
+# Cleanest "pretrained Gemma weights matter" plot.
+# =========================================================================
+def figure_ogbench_substrate():
+    print("fig13 OGBench substrate effect")
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2), sharey=True)
+
+    panels = [
+        ("Cube-double-play (task1)", axes[0],
+         [("L24_cube_s42_lr1e4", "L24_cube_s1337", "L24_cube_s2024"),
+          ("NC1_cube_s42",       "NC1_cube_s1337", "NC1_cube_s2024")],
+         74),  # GCIQL cube-task1
+        ("Scene-play (task1)", axes[1],
+         [("L24_scene_s42", "L24_scene_s1337", "L24_scene_s2024"),
+          ("NC1_scene_s42", "NC1_scene_s1337", "NC1_scene_s2024")],
+         93),  # GCIQL scene-task1
+    ]
+
+    for title, ax, (pre_seeds, nc1_seeds), gciql in panels:
+        # Resample all to common iteration grid (10K, 20K, ..., 90K, 100K)
+        common_iters = np.arange(10000, 100001, 10000)
+
+        def _band(seeds):
+            mat = []
+            for s in seeds:
+                its, ys = _ogb_traj(s)
+                if its is None:
+                    continue
+                ys = np.array(ys, dtype=float)
+                its_use = np.where(its == 99999, 100000, its)
+                interp = np.interp(common_iters, its_use, ys, left=np.nan, right=np.nan)
+                mat.append(interp)
+            arr = np.array(mat)
+            return arr.mean(axis=0), arr.std(axis=0), arr
+
+        pre_mean, pre_std, pre_arr = _band(pre_seeds)
+        nc1_mean, nc1_std, nc1_arr = _band(nc1_seeds)
+
+        # Pretrained band
+        ax.fill_between(common_iters / 1e3, pre_mean - pre_std,
+                        pre_mean + pre_std,
+                        color=TOL_BRIGHT["red"], alpha=0.18, lw=0)
+        ax.plot(common_iters / 1e3, pre_mean,
+                color=TOL_BRIGHT["red"], lw=1.6,
+                label=f"Pretrained Gemma L24 (n={len(pre_arr)})", marker="o", ms=3)
+
+        # NC1 band
+        ax.fill_between(common_iters / 1e3, nc1_mean - nc1_std,
+                        nc1_mean + nc1_std,
+                        color=TOL_BRIGHT["gray"], alpha=0.18, lw=0)
+        ax.plot(common_iters / 1e3, nc1_mean,
+                color=TOL_BRIGHT["gray"], lw=1.6,
+                label=f"NC1 random Gemma (n={len(nc1_arr)})",
+                marker="s", ms=3, ls="--")
+
+        # GCIQL reference
+        ax.axhline(gciql, color=TOL_BRIGHT["green"], ls=":", lw=0.8, alpha=0.7)
+        ax.text(99, gciql + 2, f"GCIQL  {gciql}%",
+                ha="right", fontsize=6.5, color=TOL_BRIGHT["green"], style="italic")
+
+        ax.set_xlabel("Training iteration  (×10³)")
+        ax.set_title(title, fontsize=9)
+        ax.set_ylim(-5, 105)
+        ax.set_xlim(8, 102)
+        ax.legend(loc="lower right" if title.startswith("Cube") else "lower right",
+                  fontsize=6.5, handletextpad=0.3)
+
+    axes[0].set_ylabel("Success rate  (mean ± std across seeds)")
+    save(fig, "fig13_ogbench_substrate")
+
+
+# =========================================================================
+# FIGURE 14 — OGBench layer ablation on cube-task1 (L24 through L29)
+# Shows the L26-specific spike + high seed variance.
+# =========================================================================
+def figure_ogbench_layers():
+    print("fig14 OGBench layer ablation (cube-task1)")
+    fig, ax = plt.subplots(figsize=(6.2, 3.6))
+
+    # Layer ablation: best-ckpt + last-3-mean per layer (single seed s42 except L24, L26 = n=3)
+    layers = [24, 25, 26, 27, 28, 29]
+    layer_seeds = {
+        24: ["L24_cube_s42_lr1e4", "L24_cube_s1337", "L24_cube_s2024"],
+        25: ["L25_cube_s42"],
+        26: ["L26_cube_s42", "L26_cube_s1337", "L26_cube_s2024"],
+        27: ["L27_cube_s42"],
+        28: ["L28_cube_s42"],
+        29: ["L29_cube_s42"],
+    }
+
+    x = np.arange(len(layers))
+    width = 0.36
+    bestck_means, bestck_stds, bestck_seeds = [], [], []
+    last3_means, last3_stds, last3_seeds = [], [], []
+    for L in layers:
+        bcks = [_ogb_best_ckpt(s) for s in layer_seeds[L] if _ogb_best_ckpt(s) is not None]
+        l3s = [_ogb_last3_mean(s) for s in layer_seeds[L] if _ogb_last3_mean(s) is not None]
+        bestck_means.append(np.mean(bcks) if bcks else 0)
+        bestck_stds.append(np.std(bcks) if len(bcks) > 1 else 0)
+        bestck_seeds.append(bcks)
+        last3_means.append(np.mean(l3s) if l3s else 0)
+        last3_stds.append(np.std(l3s) if len(l3s) > 1 else 0)
+        last3_seeds.append(l3s)
+
+    b1 = ax.bar(x - width/2, bestck_means, width,
+                yerr=bestck_stds, capsize=2,
+                color=TOL_BRIGHT["red"], alpha=0.85,
+                edgecolor="black", lw=0.3, label="Best-ckpt mean")
+    b2 = ax.bar(x + width/2, last3_means, width,
+                yerr=last3_stds, capsize=2,
+                color=TOL_BRIGHT["blue"], alpha=0.85,
+                edgecolor="black", lw=0.3, label="Last-3-mean (paper protocol)")
+
+    # Per-seed scatter for n>1 layers (L24, L26)
+    for i, L in enumerate(layers):
+        if len(bestck_seeds[i]) > 1:
+            ax.scatter([x[i] - width/2] * len(bestck_seeds[i]), bestck_seeds[i],
+                       color="black", s=8, zorder=5, alpha=0.7)
+            ax.scatter([x[i] + width/2] * len(last3_seeds[i]), last3_seeds[i],
+                       color="black", s=8, zorder=5, alpha=0.7)
+
+    # GCIQL ref
+    ax.axhline(74, color=TOL_BRIGHT["green"], ls=":", lw=0.8, alpha=0.8)
+    ax.text(0.0, 76, "GCIQL = 74%", color=TOL_BRIGHT["green"],
+            fontsize=7, style="italic", ha="left")
+
+    # L26 highlight annotation (above the n=3 scatter)
+    ax.text(2, 102, "L26 outlier\n(s42=96, s1337=88, s2024=24)",
+            ha="center", fontsize=6.5, color=TOL_BRIGHT["red"], style="italic",
+            weight="bold")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"L{L}\n(n={len(layer_seeds[L])})" for L in layers])
+    ax.set_ylabel("Success rate  (cube-double-play task1)")
+    ax.set_xlabel("Frozen Gemma 4 31B layer")
+    ax.set_ylim(0, 105)
+    ax.legend(loc="upper right", fontsize=7, handletextpad=0.3)
+    save(fig, "fig14_ogbench_layers")
+
+
+# =========================================================================
+# FIGURE 15 — OGBench final summary (last-3-mean vs GCIQL per task)
+# Paper-grade headline result.
+# =========================================================================
+def figure_ogbench_summary():
+    print("fig15 OGBench summary bars")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.0))
+
+    panels = [
+        ("Scene-play (task1)", ax1, 93, [
+            ("PRETRAINED L24",  ["L24_scene_s42", "L24_scene_s1337", "L24_scene_s2024"], TOL_BRIGHT["red"]),
+            ("NC1 random",      ["NC1_scene_s42", "NC1_scene_s1337", "NC1_scene_s2024"], TOL_BRIGHT["gray"]),
+        ]),
+        ("Cube-double-play (task1)", ax2, 74, [
+            ("PRETRAINED L24",  ["L24_cube_s42_lr1e4", "L24_cube_s1337", "L24_cube_s2024"], TOL_BRIGHT["red"]),
+            ("PRETRAINED L26",  ["L26_cube_s42", "L26_cube_s1337", "L26_cube_s2024"],       TOL_BRIGHT["purple"]),
+            ("NC1 random",      ["NC1_cube_s42", "NC1_cube_s1337", "NC1_cube_s2024"],       TOL_BRIGHT["gray"]),
+        ]),
+    ]
+
+    for title, ax, gciql, conditions in panels:
+        labels = [c[0] for c in conditions]
+        means, stds, seedvals = [], [], []
+        for _, seeds, _ in conditions:
+            vals = [_ogb_last3_mean(s) for s in seeds if _ogb_last3_mean(s) is not None]
+            means.append(np.mean(vals) if vals else 0)
+            stds.append(np.std(vals) if len(vals) > 1 else 0)
+            seedvals.append(vals)
+
+        y = np.arange(len(labels))
+        colors = [c[2] for c in conditions]
+        bars = ax.barh(y, means, xerr=stds, capsize=3,
+                       color=colors, alpha=0.85,
+                       edgecolor="black", lw=0.3)
+        for i, vals in enumerate(seedvals):
+            ax.scatter(vals, [y[i]] * len(vals), color="black",
+                       s=8, zorder=5, alpha=0.7)
+        # Place numeric label after the error bar end (right side) outside the bar
+        for i, (m, s) in enumerate(zip(means, stds)):
+            xlbl = m + s + 2  # past error bar
+            ax.text(xlbl, y[i], f"{m:.1f}%",
+                    va="center", fontsize=7, fontweight="bold")
+
+        # GCIQL reference (label above plot area, not on x-axis)
+        ax.axvline(gciql, color=TOL_BRIGHT["green"], ls=":", lw=0.8, alpha=0.8)
+        ax.text(gciql, -0.7, f"GCIQL {gciql}%",
+                fontsize=7, color=TOL_BRIGHT["green"],
+                style="italic", ha="center")
+
+        ax.set_yticks(y)
+        ax.set_yticklabels(labels, fontsize=7.5)
+        ax.invert_yaxis()
+        ax.set_xlabel("Last-3-mean success rate  (n=3 seeds)")
+        ax.set_xlim(0, 110)
+        ax.set_title(title, fontsize=9, pad=12)
+
+    save(fig, "fig15_ogbench_summary")
+
+
+# =========================================================================
 if __name__ == "__main__":
     figure_exaptation()
     figure_ca_narrow_band()
@@ -825,4 +1063,7 @@ if __name__ == "__main__":
     figure_distill_embed()
     figure_axis()
     figure_pareto()
+    figure_ogbench_substrate()
+    figure_ogbench_layers()
+    figure_ogbench_summary()
     print("\nAll figures in", FIG)
