@@ -1,0 +1,32 @@
+ablation: E0_cube_double_play_1L24
+seed: 42
+env:
+  name: ogbench-cube
+  dataset: cube-double-play-singletask-task1-v0
+context_length: 20
+target_return: -192.0   # q.9 of training RTGs (probe: q.5=-970, q.9=-192, q.95=-94, q.99=-18). Top-decile prompt.
+num_eval_episodes: 50
+max_ep_len: 1000
+backbone:
+  type: gemma_dt
+  start: 24
+  end: 24                # 1L_24 — winning compression slice from other agent's Walker2d work (488M frozen, 6× faster than 6L)
+  model_dir: /vol/weights
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/phase1__E0_cube_double_play__1L24_s42
+train:
+  batch_size: 64
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 1000
+  lr: 0.0001
+  weight_decay: 0.0001
+  warmup_iterations: 10000
+  grad_clip: 0.25
+  quantize_nf4: false
+  compile_backbone: true
+  save_iter_ckpts: false
+capture_eval_traces: true
+capture_mechanism_snapshot: true
+mechanism_batch_size: 8
