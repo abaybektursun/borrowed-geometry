@@ -352,9 +352,15 @@ class GemmaSlice(nn.Module):
         end: int,
         model_dir: str = "/home/ubuntu/models/gemma-4-31B",
         dtype: torch.dtype = torch.bfloat16,
+        randomize: bool = False,
     ):
+        """If ``randomize=True``, skip loading pretrained weights and use the
+        random Gaussian init that the constructor provides. The architecture +
+        config are still read from `model_dir` (so head count / hidden_dim
+        match), but weight values are random. NC1 control: tests whether the
+        gain is from the *pretrained weights* vs the *architecture alone*.
+        """
         super().__init__()
-        # Lazy import so plain `import src.backbone` works without transformers.
         from transformers import Gemma4TextConfig
         from transformers.models.gemma4.modeling_gemma4 import (
             Gemma4TextDecoderLayer,
@@ -362,7 +368,7 @@ class GemmaSlice(nn.Module):
         )
 
         cfg = Gemma4TextConfig.from_pretrained(model_dir)
-        cfg._attn_implementation = "sdpa"  # from_pretrained leaves this None
+        cfg._attn_implementation = "sdpa"
         self.cfg = cfg
         self.hidden_dim = cfg.hidden_size
         self.start = start
@@ -371,15 +377,18 @@ class GemmaSlice(nn.Module):
         self.layer_types = [cfg.layer_types[i] for i in self.layer_idxs]
         self.unique_layer_types = sorted(set(self.layer_types))
         self.target_dtype = dtype
+        self.randomize = randomize
 
         self.layers = nn.ModuleList(
             Gemma4TextDecoderLayer(cfg, layer_idx=i) for i in self.layer_idxs
         )
-        self._load_weights(model_dir)
+        if not randomize:
+            self._load_weights(model_dir)
+        else:
+            print(f"[GemmaSlice] randomize=True — using HF random init for L{start}-{end}")
 
         self.rotary = Gemma4TextRotaryEmbedding(cfg)
 
-        # Freeze everything and cast to bf16. Freezing is the whole point.
         self.to(dtype=dtype)
         for p in self.parameters():
             p.requires_grad_(False)

@@ -1,0 +1,32 @@
+ablation: E0_AM_navigate_singletask
+seed: 42
+env:
+  name: ogbench-antmaze
+  dataset: antmaze-medium-navigate-singletask-task1-v0
+context_length: 20
+target_return: -100.0   # in-distribution: training RTG ∈ [-(T-1), 0] for sparse -1/0 reward; -100 ≈ -E[time-to-goal under expert] for medium maze
+num_eval_episodes: 50
+max_ep_len: 1000
+backbone:
+  type: gemma_dt
+  start: 24
+  end: 29
+  model_dir: /home/ubuntu/models/gemma-4-31B
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/E0_AM_navigate_singletask_s42
+train:
+  batch_size: 64
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 1000
+  lr: 0.0001
+  weight_decay: 0.0001
+  warmup_iterations: 10000
+  grad_clip: 0.25
+  quantize_nf4: false
+  compile_backbone: true
+  save_iter_ckpts: false
+capture_eval_traces: true     # Phase 1 — per-eval per-step traces for §3 mech analysis
+capture_mechanism_snapshot: true  # one-time end-of-Phase-1 snapshot
+mechanism_batch_size: 8
