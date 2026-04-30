@@ -922,6 +922,115 @@ def figure_ogbench_substrate():
 
 
 # =========================================================================
+# FIGURE 13b — Cube-only substrate effect (the impressive single panel)
+# Strips scene from fig13; the +41pt PRETRAINED-vs-NC1 gap stands alone.
+# =========================================================================
+def figure_ogbench_substrate_cube():
+    print("fig13b OGBench substrate cube only")
+    fig, ax = plt.subplots(figsize=(5.6, 3.4))
+    common_iters = np.arange(10000, 100001, 10000)
+
+    def _band(seeds):
+        mat = []
+        for s in seeds:
+            its, ys = _ogb_traj(s)
+            if its is None:
+                continue
+            its_use = np.where(its == 99999, 100000, its)
+            interp = np.interp(common_iters, its_use, ys.astype(float),
+                               left=np.nan, right=np.nan)
+            mat.append(interp)
+        arr = np.array(mat)
+        return arr.mean(axis=0), arr.std(axis=0), arr
+
+    pre = ["L24_cube_s42_lr1e4", "L24_cube_s1337", "L24_cube_s2024"]
+    pre26 = ["L26_cube_s42", "L26_cube_s1337", "L26_cube_s2024"]
+    nc1 = ["NC1_cube_s42", "NC1_cube_s1337", "NC1_cube_s2024"]
+
+    for label, seeds, color, ls, mk in [
+        ("Pretrained Gemma L26 (n=3)", pre26, TOL_BRIGHT["purple"], "-",  "D"),
+        ("Pretrained Gemma L24 (n=3)", pre,    TOL_BRIGHT["red"],    "-",  "o"),
+        ("NC1 random Gemma (n=3)",     nc1,    TOL_BRIGHT["gray"],   "--", "s"),
+    ]:
+        m, s, arr = _band(seeds)
+        ax.fill_between(common_iters / 1e3, m - s, m + s,
+                        color=color, alpha=0.18, lw=0)
+        ax.plot(common_iters / 1e3, m, color=color, lw=1.7,
+                label=label, marker=mk, ms=3.5, ls=ls)
+
+    # GCIQL reference
+    ax.axhline(74, color=TOL_BRIGHT["green"], ls=":", lw=0.8, alpha=0.8)
+    ax.text(99, 76, "GCIQL = 74%", ha="right", fontsize=7,
+            color=TOL_BRIGHT["green"], style="italic")
+
+    # Annotation: gap size at iter 100K
+    ax.annotate("", xy=(99, 60), xytext=(99, 1),
+                arrowprops=dict(arrowstyle="<->", color=TOL_BRIGHT["black"],
+                                lw=0.8))
+    ax.text(96, 30, "+59 pt\nL26 vs NC1", ha="right", fontsize=7,
+            color=TOL_BRIGHT["black"], weight="bold", style="italic")
+
+    ax.set_xlabel("Training iteration  (×10³)")
+    ax.set_ylabel("Success rate  (cube-double-play task1, mean ± std)")
+    ax.set_xlim(8, 102)
+    ax.set_ylim(-5, 105)
+    ax.legend(loc="upper left", fontsize=7, handletextpad=0.3)
+    save(fig, "fig13b_ogbench_substrate_cube")
+
+
+# =========================================================================
+# FIGURE 14b — L26 n=3 individual cube training curves
+# Honest "fragile gain" panel: s42 standout (96%), s1337 strong (88%),
+# s2024 collapse (peak 24%, ends 0%).
+# =========================================================================
+def figure_ogbench_l26_seeds():
+    print("fig14b OGBench L26 seed-variance curves")
+    fig, ax = plt.subplots(figsize=(5.6, 3.4))
+
+    seeds = [
+        ("L26 s42",   "L26_cube_s42",   TOL_BRIGHT["red"],    "-",  "o"),
+        ("L26 s1337", "L26_cube_s1337", TOL_BRIGHT["purple"], "-",  "s"),
+        ("L26 s2024", "L26_cube_s2024", TOL_BRIGHT["yellow"], "-",  "D"),
+    ]
+
+    for label, short, color, ls, mk in seeds:
+        its, ys = _ogb_traj(short)
+        if its is None:
+            continue
+        its_use = np.where(its == 99999, 100000, its)
+        ax.plot(its_use / 1e3, ys, color=color, ls=ls, marker=mk, ms=4,
+                lw=1.5, label=label, alpha=0.95)
+
+    # L24 baseline curve for reference (s42 lr=1e-4, the same hparams)
+    its, ys = _ogb_traj("L24_cube_s42_lr1e4")
+    if its is not None:
+        its_use = np.where(its == 99999, 100000, its)
+        ax.plot(its_use / 1e3, ys, color=TOL_BRIGHT["gray"], ls=":", lw=1.2,
+                marker="x", ms=4, label="L24 s42 (reference)", alpha=0.7)
+
+    # GCIQL ref
+    ax.axhline(74, color=TOL_BRIGHT["green"], ls=":", lw=0.8, alpha=0.8)
+    ax.text(99, 76, "GCIQL = 74%", ha="right", fontsize=7,
+            color=TOL_BRIGHT["green"], style="italic")
+
+    # Annotations
+    ax.text(80, 99, "best-ckpt 96",
+            fontsize=6.8, color=TOL_BRIGHT["red"], style="italic", weight="bold")
+    ax.text(80, 90, "best-ckpt 88",
+            fontsize=6.8, color=TOL_BRIGHT["purple"], style="italic", weight="bold")
+    ax.text(95, 5, "s2024 collapses\n(peak 24%, final 0%)",
+            ha="right", fontsize=6.8, color=TOL_BRIGHT["yellow"],
+            style="italic", weight="bold")
+
+    ax.set_xlabel("Training iteration  (×10³)")
+    ax.set_ylabel("Success rate  (cube-double-play task1)")
+    ax.set_xlim(8, 102)
+    ax.set_ylim(-5, 105)
+    ax.legend(loc="upper left", fontsize=6.8, handletextpad=0.3, ncol=1)
+    save(fig, "fig14b_ogbench_l26_seeds")
+
+
+# =========================================================================
 # FIGURE 14 — OGBench layer ablation on cube-task1 (L24 through L29)
 # Shows the L26-specific spike + high seed variance.
 # =========================================================================
@@ -1064,6 +1173,8 @@ if __name__ == "__main__":
     figure_axis()
     figure_pareto()
     figure_ogbench_substrate()
+    figure_ogbench_substrate_cube()
     figure_ogbench_layers()
+    figure_ogbench_l26_seeds()
     figure_ogbench_summary()
     print("\nAll figures in", FIG)
