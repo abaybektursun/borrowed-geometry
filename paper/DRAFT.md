@@ -89,6 +89,10 @@ Same setup as §3.1, different task (cube-double-play-singletask-task1-v0). Both
 
 **Substrate isolation: $+59$pt at L26, $+41$pt at L24.** Random-init Gemma slice fails entirely on cube-double-play-task1 ($\sim 1\%$ across $n=3$ / 30 evals); pretrained Gemma at the same depth and shape reaches 42--60\%. Architecture without pretraining cannot learn this task; pretraining contributes the difference between 1\% and 60\%. This is the cleanest substrate-specific transfer measurement in the paper.
 
+![Cube-double-play-task1 substrate isolation — pretrained vs random-init Gemma training curves](figures/fig13b_ogbench_substrate_cube.pdf){width=85%}
+
+**Figure 13b. Cube-task1 substrate isolation training curves ($n=3$ seeds each).** *Pretrained Gemma L26 (purple, $n=3$ mean ± std) climbs to ~65\% over 100K iters; pretrained L24 (red) reaches ~45\%; NC1 random Gemma (gray) stays flat near zero throughout. The $+59$pt L26-vs-NC1 gap is annotated. GCIQL=74\% reference (green dashed) shown for absolute-performance context.*
+
 **Absolute performance loses to GCIQL** ($-13.78$pt at L26 mean, $-31.56$pt at L24). The borrowed-geometry pipeline does not beat published SOTA on cube-task1 absolutely. The substrate-vs-random gap is the load-bearing finding.
 
 **Layer-task interaction.** L26 wins on cube ($n=3$ mean 60.22, max 96\% at s42); L24 wins on scene-task1 (§3.1) and Walker2d (§3.3). L26 is in the §4.3 named-head triple (L26.28); L24 is not. Cube-task1 is the only transfer task in this paper that recruits the supervised-task-ablation-identified named heads (§4.5).
@@ -96,6 +100,12 @@ Same setup as §3.1, different task (cube-double-play-singletask-task1-v0). Both
 ![Cube-double-play-task1 layer ablation across L24–L29 (Gemma 4 31B)](figures/fig14_ogbench_layers.pdf){width=85%}
 
 **Figure 14. OGBench cube-double-play-task1 layer ablation.** *Per-layer success rate (single-layer frozen substrate, IQL heads). Red bars: best-ckpt mean across seeds ($n=3$ for L24 + L26; $n=1$ for the rest). Blue bars: last-3-mean (paper protocol). GCIQL per-task baseline (74\%) shown as green dashed line. **L26** (the §4.3 named-head-triple layer containing L26.28) is the cube-task1 winner --- $n=3$ last-3-mean 60.22\% with high seed variance (s42=96, s1337=88, s2024=24); s42 alone reaches 96\% peak, exceeding GCIQL. L24 (edge-of-slice, $n=3$ mean 42.44\%) is the secondary peak. L25 / L27 / L28 / L29 cluster lower (0--24\% last-3-mean). Same substrate, different layer recruitment per task.*
+
+**L26 seed-fragility.** The $n=3$ L26 mean of 60.22\% has std 45.87 because s2024 collapses while s42 + s1337 reach 88--96\%. Fig 14b shows the per-seed training curves directly: s42 climbs above GCIQL early; s1337 reaches GCIQL at iter 80K; s2024 peaks at 24\% at iter 70K and then collapses to 0\%. The substrate-isolation claim ($+59$pt L26 vs NC1) holds because NC1 stays at zero across all three seeds, but the absolute L26 result is bimodal (2/3 strong, 1/3 collapse). $n \geq 5$ replication on cube-task1 is the right stress-test.
+
+![L26 cube-task1 individual seed training curves](figures/fig14b_ogbench_l26_seeds.pdf){width=85%}
+
+**Figure 14b. L26 cube-task1 individual seed-variance curves.** *Per-seed success rate over 100K iters. s42 (red, best-ckpt 96\%) climbs above GCIQL=74\% (green dashed) by iter 50K and stabilizes. s1337 (purple, best-ckpt 88\%) climbs steadily past GCIQL by iter 80K. s2024 (olive) peaks at 24\% at iter 70K and collapses to 0\% by iter 99K --- one bad seed accounting for the $n=3$ std of 45.87. L24 s42 (gray dotted) shown for reference.*
 
 ### 3.3 D4RL Walker2d-medium-v2 — DT-parity at $n=3$ + frozen-substrate compression
 
