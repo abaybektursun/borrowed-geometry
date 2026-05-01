@@ -48,3 +48,9 @@ build/
 dist/
 # paper/build/ holds vendored venue stylefiles + pandoc templates + lua filters
 !paper/build/
+
+# arxiv submission staging — local only
+paper/arxiv-bundle/
+paper/arxiv-submission/
+paper/arxiv-submission.tar.gz
+paper/arxiv.pdf

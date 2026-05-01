@@ -73,10 +73,6 @@ GemmaIQL: V/Q/$\pi$ heads over a shared frozen Gemma slice (single layer L24, 48
 
 **Headline.** Frozen text-pretrained Gemma + IQL beats published GCIQL on scene-play-task1 by $+4.33$pt at $n=3$ with std 0.74 --- all three seeds independently above 96\%. The substrate has only ever processed text tokens; the $+4.33$ gap is the borrowed-geometry contribution above what the same architecture without pretrained weights achieves. Running episodes confirm real task-solving (ep\_len 92--170 of 1000-step max). NC1 random-Gemma reaches 87\%, suggesting scene-play is a regime where IQL + sufficient capacity does most of the work; pretrained advantage is $+10.44$ over random architecture and $+4.33$ over published GCIQL.
 
-![OGBench substrate effect — pretrained vs random Gemma, both tasks](figures/fig15_ogbench_summary.pdf){width=100%}
-
-**Figure 13. OGBench substrate isolation (last-3-mean, $n=3$ seeds).** *Right: cube-double-play-task1 --- the cleanest substrate-vs-architecture isolation in the paper. Pretrained Gemma L26 (60.22\%) and L24 (42.44\%) substantially exceed NC1 random-Gemma (0.89\%) at matched architecture and matched depth --- substrate isolation $+59$pt at L26 / $+41$pt at L24. The borrowed-geometry pipeline contributes the difference between near-zero and 60\% on a task where IQL with random-init Gemma cannot learn at all; absolute performance loses to GCIQL (74\%). Left: scene-play-task1. Pretrained Gemma L24 (red) reaches 97.33\% mean ± 0.74 std, $+4.33$pt over published GCIQL (93\%, green dashed reference). NC1 random-Gemma (gray) reaches 86.89\% --- within 10pt, confirming scene-task1 is solvable by IQL + capacity. Same substrate, different layer recruitment per task.*
-
 ### 3.2 OGBench cube-double-play-task1 — substrate isolation
 
 Same setup as §3.1, different task (cube-double-play-singletask-task1-v0). Both layers L24 and L26 tested.
@@ -91,7 +87,7 @@ Same setup as §3.1, different task (cube-double-play-singletask-task1-v0). Both
 
 ![Cube-double-play-task1 substrate isolation — pretrained vs random-init Gemma training curves](figures/fig13b_ogbench_substrate_cube.pdf){width=85%}
 
-**Figure 13b. Cube-task1 substrate isolation training curves ($n=3$ seeds each).** *Pretrained Gemma L26 (purple, $n=3$ mean ± std) climbs to ~65\% over 100K iters; pretrained L24 (red) reaches ~45\%; NC1 random Gemma (gray) stays flat near zero throughout. The $+59$pt L26-vs-NC1 gap is annotated. GCIQL=74\% reference (green dashed) shown for absolute-performance context.*
+**Figure 13. Cube-task1 substrate isolation training curves ($n=3$ seeds each).** *Pretrained Gemma L26 (purple, $n=3$ mean ± std) climbs to ~65\% over 100K iters; pretrained L24 (red) reaches ~45\%; NC1 random Gemma (gray) stays flat near zero throughout. The $+59$pt L26-vs-NC1 gap is annotated. GCIQL=74\% reference (green dashed) shown for absolute-performance context.*
 
 **Absolute performance loses to GCIQL** ($-13.78$pt at L26 mean, $-31.56$pt at L24). The borrowed-geometry pipeline does not beat published SOTA on cube-task1 absolutely. The substrate-vs-random gap is the load-bearing finding.
 
@@ -122,11 +118,11 @@ Best-checkpoint normalized score across three seeds (full-episode rollouts, 10 e
 
 All three seeds independently exceed Chen 2021 DT (74.0, ~1.2M trainable) at 521K trainable parameters --- roughly $0.43\times$ DT's trainable count. Also exceeds BC (63.9), approaches CQL (72.5; \citet{kumar2020cql}) and IQL (78.3; \citet{kostrikov2022iql}). Per-seed peak iterations are dispersed across the [20k, 80k] training budget; we do not claim sample-efficiency on Walker2d.
 
-**Frozen-substrate compression.** A layer-drop sweep at $n=3$ shows that **dropping L24 (5L slice L25--L29, 2.45B frozen, $1.2\times$ reduction) robustly beats the 6L baseline by $+1.66$pt across all three seeds with tighter std** (mean 77.84, std 0.62 vs baseline 76.18, std 0.79). Compression to 488M (6$\times$) is achievable bimodally at favorable seeds (1L\_24 best 79.05). The Walker2d transfer signal does not localize to the §4.3 named heads --- L24 (edge-of-slice control, outside the named triple) is the most robust single-layer slice while 1L\_27 (the §4.3 universal-head layer on supervised tasks) collapses on one of three seeds. Whether L24 contains an analogous head-ablatable crystallization detectable by a different protocol is untested (§4.5). App F covers the full layer-drop table and a follow-up student distillation.
-
 ![Walker2d-medium-v2 — $n=3$](figures/fig6_walker2d.pdf){width=85%}
 
 **Figure 6. Walker2d $n=3$ result.** *Gemma-DT D4RL normalized score: per-seed best-checkpoint trajectories (s42, s1337, s2024). All three seeds reach DT-parity; peak iterations are dispersed across the training budget. Reference lines: BC (63.9), DT 1.2M (74.0), IQL (78.3). Trainable parameters: 521K (vs DT 1.2M).*
+
+**Frozen-substrate compression.** A layer-drop sweep at $n=3$ shows that **dropping L24 (5L slice L25--L29, 2.45B frozen, $1.2\times$ reduction) robustly beats the 6L baseline by $+1.66$pt across all three seeds with tighter std** (mean 77.84, std 0.62 vs baseline 76.18, std 0.79). Compression to 488M (6$\times$) is achievable bimodally at favorable seeds (1L\_24 best 79.05). The Walker2d transfer signal does not localize to the §4.3 named heads --- L24 (edge-of-slice control, outside the named triple) is the most robust single-layer slice while 1L\_27 (the §4.3 universal-head layer on supervised tasks) collapses on one of three seeds. Whether L24 contains an analogous head-ablatable crystallization detectable by a different protocol is untested (§4.5). App F covers the full layer-drop table and a follow-up student distillation.
 
 ### 3.4 Limitations and methodology
 
@@ -173,6 +169,8 @@ The §4.1 AR result establishes that pretraining is load-bearing on at least one
 | L27.28 | 0.365 | 2.6$\times$ |
 | L27.3 | 0.244 | 1.7$\times$ |
 | L27.2 | 0.239 | 1.7$\times$ |
+
+L26.28 is 4th-highest TxtCopy in the slice; the three heads above it (L24.17, L26.8, L25.29) do not appear in the cross-measurement table below because they are not also \#1 or \#2 ablation-critical on any task. The dual-measurement (text probe \emph{and} ablation) is the load-bearing test, not text-probe ranking alone.
 
 **Protocol 2 --- task ablation.** For each working supervised task, we wrap the frozen slice in a minimal interface (113K--6.1M trainable) and train to 50k steps. For each of the 192 attention heads $h$, we measure the ablation impact $\Delta_h(\ell) = \mathrm{err}(f_{[h\leftarrow 0]}; \ell) - \mathrm{err}(f; \ell)$, where $f$ is the trained model, $f_{[h\leftarrow 0]}$ zeroes head $h$'s output-projection column, and $\mathrm{err}(\cdot;\ell)$ is best-checkpoint per-bit error at length $\ell$. A head is *critical* for task $t$ at length $\ell$ if $\Delta_h(\ell) > 0.03$. Per-task \#1 and \#2 critical heads:
 
@@ -234,11 +232,7 @@ Five independent extraction surfaces on the frozen substrate, plus three frozen-
 
 ### 5.2 Unified boundary statement
 
-The frozen geometry supports token-matching primitives and pattern-completion with bounded length-OOD radius. It does not support (a) unbounded state accumulation (Dyck), (b) 2D relational computation (GoL), (c) smooth continuous regression (reservoir, precise addition, HalfCheetah precision), (d) environment-OOD generalization (MiniGrid, Sokoban rollout), (e) stable recovery under compounding error (Hopper). The boundary runs along a **pattern-completion vs precision-regression** axis, not along discrete/continuous. Walker2d (§3.3) and OGBench scene-play-task1 (§3.1) sit on the pattern-completion side and produce DT-parity / SOTA-beating results. OGBench cube-double-play-task1 (§3.2) is more demanding; the borrowed-geometry pipeline does not beat published GCIQL absolutely, but pretrained-vs-random-Gemma isolation is $+59$pt. Per-boundary detail (GoL 4-surface plateau, NARMA / Mackey-Glass / Lorenz, HalfCheetah / Hopper, addition reclassified, Sokoban / MiniGrid / Pong memorization ceilings) in App D.
-
-![Task coverage along pattern-completion vs precision-regression axis](figures/fig11_axis.pdf){width=100%}
-
-**Figure 11. Coverage map.** *Every task placed along the pattern-completion vs precision-regression axis. Green = positive, red = negative, yellow = memorization-without-generalization, gray = null / data-bound ceiling, teal = positive at $n=1$. All positives lie on the pattern-completion side; all negatives on the precision-regression side.*
+The frozen geometry supports token-matching primitives and pattern-completion with bounded length-OOD radius. It does not support (a) unbounded state accumulation (Dyck), (b) 2D relational computation (GoL), (c) smooth continuous regression (reservoir, precise addition, HalfCheetah precision), (d) environment-OOD generalization (MiniGrid, Sokoban rollout), (e) stable recovery under compounding error (Hopper). Walker2d (§3.3) and OGBench scene-play-task1 (§3.1) produce DT-parity / SOTA-beating results on the same geometry that fails (a)--(e); OGBench cube-double-play-task1 (§3.2) does not beat published GCIQL absolutely, but pretrained-vs-random-Gemma isolation is $+59$pt. The negatives reflect *current extraction surfaces* (App G), not a structural absence: which extraction method (residual / per-head / K/V / attention adjacency / recurrent depth / body-replacement / distillation / compression) carries which task is itself a substrate-property question, mostly open. Per-boundary detail (GoL 4-surface plateau, NARMA / Mackey-Glass / Lorenz, HalfCheetah / Hopper, addition reclassified, Sokoban / MiniGrid / Pong memorization ceilings) in App D.
 
 ---
 
@@ -278,11 +272,13 @@ Body sections defer detail to the appendices below.
 
 ### Appendix A — Why Gemma 4 31B + cross-model replication path
 
-**Three reasons for the substrate choice.** *Pareto-frontier at small scale:* as of April 2026, Gemma 4 31B-thinking reaches LMArena Text Elo within ~10 points of 600B--1000B+ open-weight frontier models (qwen3.5-397b-a17b, glm-5, kimi-k2.5-thinking) at roughly $10\times$ fewer parameters --- the smallest model on the current performance-vs-size Pareto frontier. Other ~30B-class open models (qwen3.5-27b, ~50 Elo lower) sit substantially below. *Independent-research tractability:* the 192-head $\times$ 4-task ablation sweep (§4.3, App C), the per-head zero-out protocol, and the 141-pair text-probe regression are tractable at 31B and roughly an order of magnitude more expensive at 400--1000B+ scale. *Compressed-geometry prediction:* a model achieving frontier-Elo at 30B vs ~1T parameters stores its language-modeling competence in a more compressed representational geometry, with less margin for high-dimensional memorization-style fillers; the simplicity-bias prediction of PRH \citep{huh2024platonic} suggests this should give cleaner recovery of the heads §4.3 identifies.
+**Three reasons for the substrate choice.** *Pareto-frontier at small scale:* as of April 2026, Gemma 4 31B-thinking reaches LMArena Text Elo within ~10 points of 600B--1000B+ open-weight frontier models (qwen3.5-397b-a17b, glm-5, kimi-k2.5-thinking) at roughly $10\times$ fewer parameters --- the smallest model on the current performance-vs-size Pareto frontier (Fig 12). Other ~30B-class open models (qwen3.5-27b, ~50 Elo lower) sit substantially below.
 
 ![Model-performance vs total-parameter-count, LMArena Text Elo](figures/fig12_pareto.pdf){width=70%}
 
 **Figure 12. Gemma 4 31B occupies a Pareto frontier in performance vs scale.** *LMArena Text Elo (April 2026) vs total parameter count (log scale) for ten open-weight LLMs spanning ~30B to ~1T parameters. Gemma 4 31B-thinking and Gemma 4 26B-A4B-thinking (red) reach within ~10 Elo of the strongest 600B--1000B+ models (glm-5 745B, kimi-k2.5-thinking ~1T, qwen3.5-397b-a17b) at roughly an order of magnitude fewer parameters. Pareto-frontier region shaded blue. Source: LMArena Text leaderboard (\url{https://arena.ai/leaderboard/text}), accessed 2026-04-26; parameter counts from official model cards. Active-parameter counts for MoE models are smaller than the totals shown.*
+
+*Independent-research tractability:* the 192-head $\times$ 4-task ablation sweep (§4.3, App C), the per-head zero-out protocol, and the 141-pair text-probe regression are tractable at 31B and roughly an order of magnitude more expensive at 400--1000B+ scale. *Compressed-geometry prediction:* a model achieving frontier-Elo at 30B vs ~1T parameters stores its language-modeling competence in a more compressed representational geometry, with less margin for high-dimensional memorization-style fillers; the simplicity-bias prediction of PRH \citep{huh2024platonic} suggests this should give cleaner recovery of the heads §4.3 identifies.
 
 **Cross-model replication path.** Gemma 4 31B is the only model on the small-scale Pareto frontier as of April 2026; other frontier-Elo open-weight substrates (glm-5 745B, kimi-k2.5-thinking ~1T, qwen3.5-397b-a17b) sit at $10$--$50\times$ the parameter count, with per-forward-pass cost an order of magnitude higher. Sub-Pareto ~30B alternatives (Qwen 3 32B, Llama 3 family at this scale) sit ~50 Elo lower; under PRH simplicity bias \citep{huh2024platonic}, a less-compressed substrate predicts noisier crystallized-facet recovery, so a null result there would not falsify §4.3. Two contingent replication paths: (a) when a second small-and-strong frontier-Elo open-weight substrate emerges (e.g., a Gemma-5-32B-class release), repeat the 141-pair sweep at matched compute; (b) on demand of frontier-scale compute (multi-H100 cluster), repeat at glm-5 / kimi-k2.5 / qwen3.5-397b scale.
 
@@ -348,11 +344,7 @@ NTM memory-slot count (N=1 / 4 / 128) does not affect L30 on AR or copy; per-tim
 
 **B.8 Length-internalization.** FrozenGemma fully internalizes the training-length distribution at 50k steps (best-checkpoint L20 0.0001) where matched-capacity Trained-Transformer reaches 0.0217 and matched-capacity LSTM 0.0661; OOD radius past the training boundary is short ($\sim 1.12\times$ at L30, tied by L40). The headline is *training-distribution internalization at fixed compute*, not unbounded length-OOD generalization.
 
-**B.9 Copy seed replication ($n=6$).** FrozenGemma-L24-29 copy mean L30 = 0.181, population std = 0.037, $n=6$ seeds (42, 99, 101, 202, 303, 1337); LSTM-NTM-small copy mean L30 = 0.249, population std = 0.0005, $n=2$. Ratio $1.38\times$. Std-based CIs non-overlapping.
-
-![Copy $n=6$ seed replication — non-overlapping CIs](figures/fig8_copy_seeds.pdf){width=65%}
-
-**Figure 8. Copy seed replication.** *Per-seed L30 best-checkpoint per-bit error. Horizontal bars = per-group mean; vertical lines = ±1 population std. FrozenGemma-L24-29 ($n=6$) at 0.181 ± 0.037; LSTM-NTM-small ($n=2$) at 0.249 ± 0.0005. Ratio $1.38\times$. CIs non-overlapping.*
+**B.9 Copy seed replication ($n=6$).** FrozenGemma-L24-29 copy mean L30 = 0.181, population std = 0.037, $n=6$ seeds (42, 99, 101, 202, 303, 1337); LSTM-NTM-small copy mean L30 = 0.249, population std = 0.0005, $n=2$. Ratio $1.38\times$ over LSTM, std-based CIs non-overlapping --- but matched-capacity Trained-Transformer beats both at $2.85\times$ over FrozenGemma (B.5), so copy's vs-LSTM advantage does not survive the stronger control.
 
 ### Appendix C — Generalization (full 141-pair sweep, SVD, depth/recurrence)
 
@@ -371,7 +363,7 @@ AR is extreme --- one head carries the task. Across four tasks, 141 (task, head)
 
 **Figure 7. Sparse, task-specific criticality.** *Head-ablation impact $\Delta$ per task, normalized by task-maximum. Each panel is 6 layers $\times$ 32 heads = 192 heads. Different tasks select different dominant heads on the same physical layer L27 --- L27.28 for copy and addition, L27.2 for AR, L27.3 for CA R90.*
 
-**C.2 47\% of critical pairs have a single dominant language function.** Of 141 critical pairs at threshold, 67 (47.5\%) classify as single-function above $1.5\times$ slice baseline; the remaining 52\% are above baseline on multiple primitives but lack a single clean classification. TxtCopy (24 pairs), Induction (22 pairs), PrevToken (15 pairs) account for 90\% of single-function classifications --- these are the primitives pretraining most strongly localizes.
+**C.2 47\% of critical pairs have a single dominant language function.** Of 141 critical pairs at threshold, 67 (47.5\%) classify as single-function above $1.5\times$ slice baseline; the remaining 52\% are above baseline on multiple primitives but lack a single clean classification. TxtCopy (24 pairs), Induction (22 pairs), PrevToken (15 pairs) account for 90\% of single-function classifications --- these are the primitives pretraining most strongly localizes. The single-vs-superposed split is consistent with the prediction of superposition theory \citep{elhage2022toy}: features whose pretraining importance and dimension-budget overlap permit it crystallize into clean directions; features that do not remain in superposition.
 
 **C.3 L27 as task-routing layer.** L27 hosts different dominant heads for different tasks: L27.28 for copy/addition, L27.2 for AR, L27.3 for CA. Same physical layer, different heads for different computational primitives.
 
@@ -459,7 +451,7 @@ A 28M-trainable standalone student, distilled from the pretrained 5L Gemma slice
 
 KV-cache-memory (K/V cache as memory) tested: $4\times$ simpler than canonical, matches FrozenGemma-L24-29 on AR ($n=1$), does not exceed.
 
-**Body-replacement as a sixth extraction style.** §3 Gemma-DT substitutes frozen Gemma L24--L29 for Decision Transformer's GPT-2 body, wrapping the substrate in a sequence model over $(R, s, a)$ tokens. Categorically different from the five read-out surfaces above: it embeds the substrate as the body of an outer sequence model rather than tapping signals out of it. The Walker2d $n=3$ result suggests body-replacement is a viable surface on pattern-completion-compatible control tasks; the coverage map (which offline-RL tasks, which sequence formulations) is not charted here.
+**Body-replacement as a sixth extraction style.** §3 Gemma-DT substitutes frozen Gemma L24--L29 for Decision Transformer's GPT-2 body, wrapping the substrate in a sequence model over $(R, s, a)$ tokens. Categorically different from the five read-out surfaces above: it embeds the substrate as the body of an outer sequence model rather than tapping signals out of it. The Walker2d $n=3$ result suggests body-replacement is a viable surface on pattern-completion-compatible control tasks; which other offline-RL tasks and sequence formulations it supports is not charted here.
 
 **Adapter-capacity ablation detail (full B.4).** *Memory-slot sweep:* under random mem-bias initialization, N=1, N=4, N=128 reach indistinguishable best-checkpoint L30 on AR (0.050, 0.050, 0.052) and on copy. *Addressing collapse:* per-timestep inspection of trained NTM attention shows convergence to 1--2 active slots regardless of N. *Removal:* the FrozenGemma-L24-29-thin configuration replaces NTM with a linear decoder; FrozenGemma-L25-27-thin further reduces the slice to 3 layers and the trainable count to ~113K, matching the full NTM configuration on AR and copy. The adapter-capacity result is what converts the borrowed-geometry claim from a feature-reuse statement into a computation-reuse statement.
 
@@ -486,10 +478,6 @@ A single trained interface with 128-param task-ID embedding routes across four t
 ### Appendix K — Cross-disciplinary framings
 
 The deep-and-cheap-learning argument \citep{lin2017why} grounds the borrowed-geometry program in a physics motivation: natural-world functions are low-order, symmetric, and hierarchical; deep nets approximate them efficiently because the structure of the data permits compositional decomposition. We borrow *exaptation* from evolutionary biology \citep{gouldvrba1982} as a label for a head shaped by one selective pressure (text-copying in language modeling) being recruited, frozen, for an analogous computation in a non-language domain (binary copy ablation) --- the structural analogue of feathers exapted from thermoregulation to flight. Singular Learning Theory \citep{mehtaschwab2014} provides a possible formalization of the §5.1 *anti-prior* account: the loss-landscape singularities induced by language pretraining may be incompatible with the basin a trained transformer finds for Dyck-2. Distributed representations \citep{rumelhart1986pdp} and lottery-ticket subnetworks \citep{frankle2019lottery}: the former is the diffuse-substrate property visible in §C.4 (high effective rank), the latter is structurally adjacent to borrowed geometry --- specific subnetworks at init carry trained-network function; once trained, the geometry is reusable across tasks. Cognitive analogy-transfer literature studies the structural alignment problem of mapping primitives from a source domain to a target domain --- a conceptual cousin of the borrowed-geometry program at the symbolic level.
-
-### Appendix L — Cross-modality control (vintage caveat)
-
-Frozen DINOv2-base L4--L9 (86M, 6 layers, hidden 768; \citet{oquab2024dinov2}) substituted as backbone in the FrozenGemma-L24-29 wrapper, causal mask applied, otherwise identical training. Fails every task in the suite: copy L30 = 0.34, CA R90 L10 = 0.27 (indistinguishable from LSTM), addition and AR similarly negative. Two structural caveats limit the conclusion that can be drawn from this. **Vintage**: DINOv2 was current at experiment-time (mid-2024) but has since been superseded by DINOv3, V-JEPA 2, AIMv2, and SigLIP-2; we did not back-test under our protocol with newer vision SSL transformers. **Scale**: even DINOv3-giant ($\sim 7$B) is roughly an order of magnitude smaller than Gemma 4 31B's pretraining compute. A scale-matched cross-modality control is currently impossible because no vision foundation model exists at compute parity with frontier text LLMs --- a structural property of the cross-modality literature, not of our experiment. The result therefore reads only as: a 2024-vintage 86M-parameter vision SSL transformer fails our task suite. The strictly stronger claim "no vision pretraining transfers" requires a frontier-scale vision substrate that does not yet exist.
 
 ---
 
