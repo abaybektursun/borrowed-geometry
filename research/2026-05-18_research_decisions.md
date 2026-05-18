@@ -91,23 +91,28 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 ```
 
 ```
-[D1.1] Slice band = L24-L29 (vs alternatives)
-├─ TYPE: Decision (pending validation)
-├─ DATE: 2026-05-18 (default), to be validated by P1.1
+[D1.1] Slice band = REVISED to L24-L29 vs L42-band — empirical compare required
+├─ TYPE: Decision (revised after [R2] P1.1 result)
+├─ DATE: 2026-05-18 (initial default), 2026-05-18 (revised)
 ├─ PARENT: [D1] Substrate choice
 ├─ ALTERNATIVES CONSIDERED:
-│   ├─ L24-L29 (6L, paper canonical) → default
+│   ├─ L24-L29 (6L, paper canonical) — copy-primitive band per [R1] P0.1
+│   ├─ L42-L47 (6L, deeper) — separability peak per [R2] P1.1
 │   ├─ L25-L29 (5L, Walker2d evidence: +1.66pt over 6L)
 │   ├─ L26-L28 (3L, named-head core, ~1.46B frozen)
-│   ├─ L20-L29 (10L, wider band; might capture more vision-relevant signal)
-│   ├─ L24-L33 (10L, extending into deeper layers)
-│   └─ Cherry-pick non-contiguous (e.g., L24+L26+L29) — most aggressive
+│   ├─ Multi-tap non-contiguous (L24+L42 combined; both copy + separability) — most aggressive
+│   ├─ L20-L29 wider band
+│   └─ L30-L47 mid-deep band
 ├─ EVIDENCE:
-│   ├─ [R1] P0.1: top-10 robot heads concentrated in L24-L27 → suggests narrower band might suffice
-│   └─ Layer sweep (P1.1) not yet run
-├─ CHOICE: L24-L29 as default; pending P1.1 confirmation or revision
-├─ DOWNSTREAM: trainable parameter count, FLOPs/inference, distillation target size
-└─ STATUS: Pending P1.1 result
+│   ├─ [R1] P0.1: top-10 robot heads concentrated in L24-L27 (copy primitive)
+│   ├─ [R2] P1.1: L42 has 50% higher cross-sentence variance than L24 (sentence-level separability)
+│   ├─ Single-layer probe — contiguous-band behavior may differ
+│   └─ Separability is proxy — true test is P-Baseline
+├─ CHOICE: UNRESOLVED. Two-track candidate set: L24-L29 (copy) and L42-L47 (separability).
+│          Decision deferred to either P1.1b (cheap wider-slice comparison) or
+│          P-Baseline parallel training on both.
+├─ DOWNSTREAM: substrate FLOPs/cost, named-head atlas, distillation target
+└─ STATUS: REVISED — two-track decision, empirical comparison pending
 ```
 
 ### Freeze pattern
@@ -365,9 +370,69 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 [V5] LB-Distill — HALLUCINATED
 ├─ CLAIM: latency-bounded distillation, 96.4% retention, 28ms/Orin NX
 ├─ VERIFICATION: No arxiv/blog/repo with cited specifics
-├─ IMPACT: Substitute with SnapFlow (arXiv:2604.05656) — real π0.5 distillation,
-│           274ms → 83ms on Jetson; or ActDistill (arXiv:2511.18082) — action-guided VLA distillation.
+├─ IMPACT: Substitute attempted — see [V6] SnapFlow and [V7] ActDistill below.
 └─ STATUS: Resolved
+```
+
+```
+[V6] SnapFlow (arXiv:2604.05656) — REAL but EDGE CLAIM UNSUPPORTED
+├─ TYPE: Verification result
+├─ DATE: 2026-05-18
+├─ CLAIM (mine, pre-verify): SnapFlow gives edge-deployment numbers on Jetson
+├─ ACTUAL CONTENT (verified):
+│   ├─ Self-distillation of π0.5 and SmolVLA into 1-NFE inference (collapse 10-step flow to 1 step)
+│   ├─ Same model used as teacher AND student — NOT cross-size distillation
+│   ├─ Latency: π0.5 (3B) 274ms → 83ms on A800 GPU (NOT Jetson)
+│   ├─ Task success: 98.75% retention on LIBERO sim
+│   └─ No real-robot eval, no edge-device latency
+├─ IMPACT:
+│   ├─ Useful pattern: self-distillation works (collapse flow steps)
+│   ├─ NOT useful for: 31B → 250M cross-size distillation (different problem)
+│   ├─ Edge deployment claim in old plan based on this paper was WRONG
+│   └─ Need different approach for cross-size compression
+└─ STATUS: Resolved — cite for self-distillation flow pattern only
+```
+
+```
+[V7] ActDistill (arXiv:2511.18082) — REAL but MODEST GAINS
+├─ TYPE: Verification result
+├─ DATE: 2026-05-18
+├─ CLAIM (mine, pre-verify): ActDistill compresses 7B → 250M with ~96% retention
+├─ ACTUAL CONTENT (verified):
+│   ├─ Action-guided self-distillation with per-layer action heads + dynamic router
+│   ├─ Layer skipping at inference (not cross-size compression)
+│   ├─ 1.59-1.67× speedup, ~50% FLOPs reduction
+│   ├─ LIBERO 73.95% vs 74.95% baseline (minor degradation)
+│   ├─ Tested on OpenVLA + CogACT (not Gemma 4)
+│   └─ Real-robot ARX5: 62.5% matched, 6.3s inference (slow)
+├─ IMPACT:
+│   ├─ Useful pattern: per-layer action probes during distillation (transferable)
+│   ├─ NOT useful for: 31B → 250M (this is layer routing, not compression)
+│   ├─ 1.6× speedup is modest — gets 31B-FLOPs to ~15B-FLOPs (still huge for edge)
+│   └─ Edge deployment claim in old plan based on this paper was OVERREACHING
+└─ STATUS: Resolved — cite for action-aware distillation loss pattern only
+```
+
+```
+[V8] Edge-deployment distillation path — RECONSIDERED
+├─ TYPE: Strategic consequence of [V5-V7]
+├─ DATE: 2026-05-18
+├─ CONTEXT: Old plan had "31B → 30M edge student" as Q5/P4 claim, citing
+│           SnapFlow / ActDistill / LB-Distill. Verification shows LB-Distill
+│           hallucinated, SnapFlow is same-size self-distill, ActDistill is
+│           layer routing (~50% FLOPs only).
+├─ STRONGEST ACTUAL EVIDENCE: paper's own [App F.2] D1 result
+│   ├─ 28M-trainable standalone student beats teacher on Walker2d (n=1)
+│   ├─ DS-PROC multi-hint orthogonal Procrustes distillation
+│   ├─ ZERO Gemma at inference
+│   └─ Most credible foundation for cross-size compression claim
+├─ REVISED PATH for edge deployment (Q5/P4):
+│   ├─ Use paper's D1 distillation recipe (DS-PROC multi-hint) as baseline
+│   ├─ Combine with SnapFlow's flow-step collapse (if our action expert is flow-matching)
+│   ├─ Combine with ActDistill's per-layer action probes
+│   ├─ Adapt to LeRobot domain — likely original contribution, not a citation match
+│   └─ Realistic target: 50M-500M (not 30M) for first cross-size compression
+└─ STATUS: Open — design TBD; defer until P-Baseline confirms substrate
 ```
 
 ---
@@ -398,20 +463,60 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 ├─ INTERPRETATION:
 │   ├─ Cross-modality named-head story extends to robot domain (slice-level)
 │   ├─ L26.28 = robust universal copy primitive (climbed to rank 1)
-│   ├─ L24-L29 slice validated (top-10 robot heads concentrated in L24-L27)
+│   ├─ L24-L29 slice validated FOR COPY PRIMITIVE
 │   └─ Within-layer reshuffle (L27.x slightly drop) consistent with paper's
 │       "slice-level enrichment, not within-layer law" framing
 ├─ DECISION IMPACTS:
-│   ├─ [D1] Substrate choice CONFIRMED for robot domain
-│   ├─ [D1.1] Slice band still pending P1.1 — but L24-L29 well-supported
+│   ├─ [D1] Substrate choice CONFIRMED for robot domain (copy mechanism)
+│   ├─ [D1.1] L24-L29 validated for copy primitive — but [R2] adds new dimension
 │   └─ Foundation for entire research program validated
-├─ PUBLISHABILITY: Standalone short-paper material — first demonstration that
-│                    paper's dual-measurement protocol's named heads transfer to
-│                    robot-domain inputs.
 ├─ FILES:
 │   ├─ results/vla_probes/p_text_robot/p_text_robot_L24_29.json
 │   └─ results/vla_probes/p_text_robot/comparison.json
-└─ STATUS: Logged; spawns [R2 P1.1 layer probe] + [R3 P-Baseline]
+└─ STATUS: Logged; complement to [R2 P1.1] (different axis)
+```
+
+```
+[R2] P1.1 — Layer activation response sweep
+├─ TYPE: Result
+├─ DATE: 2026-05-18
+├─ PARENT DECISION: [D1.1] Slice band
+├─ HYPOTHESIS: L24-L29 (paper canonical) is optimal slice for robot-domain inputs.
+├─ SETUP:
+│   ├─ Anchors: {L0, L6, L12, L18, L24, L30, L36, L42, L48, L54} as single-layer slices
+│   ├─ Inputs: 100 robot-domain sentences (same as P0.1)
+│   ├─ Metric: cross-sentence variance of final pooled embedding (separability proxy)
+│   ├─ Compute: Modal H200, ~5-10 min runtime
+│   └─ Cost: ~$0.50
+├─ RESULT (ranked by separability):
+│   ├─ 1. L42: xvar = 0.3132  ← PEAK
+│   ├─ 2. L30: xvar = 0.2738
+│   ├─ 3. L48: xvar = 0.2636
+│   ├─ 4. L36: xvar = 0.2490
+│   ├─ 5. L54: xvar = 0.2414
+│   ├─ 6. L24: xvar = 0.2083  ← paper canonical
+│   └─ 7-10. L12, L6, L18, L0 (all <0.18)
+├─ INTERPRETATION: HYPOTHESIS REJECTED on this metric.
+│   ├─ Paper's L24-L29 is NOT optimal by separability. Ranks 6th of 10.
+│   ├─ Deeper layers (L30+) show 30-50% higher robot-domain separability.
+│   ├─ L24-L29 ([R1] result) and L42 (this result) measure DIFFERENT axes:
+│   │     - L24-L29: copy-primitive named heads (token-level)
+│   │     - L42: sentence-level separability (scene/goal distinction)
+│   └─ These may be complementary for VLA — copy for action chunks, separability for task grounding
+├─ CAVEATS:
+│   ├─ Single-layer probe — contiguous-band behavior may differ
+│   ├─ Activation norms grow naturally with depth (residual accumulation)
+│   └─ Separability is proxy — true test is downstream VLA task
+├─ DECISION IMPACTS:
+│   ├─ [D1.1] REVISED — now two-track candidate set (L24-L29 vs L42-L47)
+│   ├─ [Q1] partially resolved: L24-L29 not optimal on separability metric
+│   └─ NEW QUESTION: is L42-L47 better on actual VLA task? Or multi-tap?
+├─ PUBLISHABILITY: Adds layer-level finding to P0.1's head-level finding. Combined
+│                    they support a richer mechanistic picture.
+├─ FILES:
+│   ├─ results/vla_probes/p_layer_response/p_layer_response_sweep.json
+│   └─ results/vla_probes/p_layer_response/summary.json
+└─ STATUS: Logged; revises [D1.1] to two-track empirical comparison
 ```
 
 ---
@@ -538,8 +643,11 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 | Date | Probe | Modal $ | Cumulative | % of $700 cap |
 |---|---|---:|---:|---:|
 | 2026-05-18 | P0.1 robot text | $0.50 | $0.50 | 0.07% |
-| (pending) | P1.1 layer sweep | est ~$80 | est $80.50 | 11.5% |
-| (pending) | P-Baseline LIBERO | est ~$100-200 | est $180-280 | 26-40% |
+| 2026-05-18 | P1.1 layer sweep | $0.50 | $1.00 | 0.14% |
+| (pending) | P1.1b wider-slice comp | est ~$5 | est $6.00 | 0.86% |
+| (pending) | P-Baseline LIBERO | est ~$100-200 | est $106-206 | 15-29% |
+
+**Total spent through 2026-05-18: $1.00** (0.14% of cap). Probes way faster than estimated.
 
 ---
 

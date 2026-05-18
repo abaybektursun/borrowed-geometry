@@ -1,0 +1,160 @@
+{
+  "num_sentences": 100,
+  "per_anchor_stats": [
+    {
+      "start": 0,
+      "end": 0,
+      "mean_layer_norm": 53.5986540222168,
+      "mean_layer_var": 0.541103723347187,
+      "cross_sentence_var": 0.045737653970718384
+    },
+    {
+      "start": 6,
+      "end": 6,
+      "mean_layer_norm": 71.99335525512696,
+      "mean_layer_var": 0.9646033924818039,
+      "cross_sentence_var": 0.1707533448934555
+    },
+    {
+      "start": 12,
+      "end": 12,
+      "mean_layer_norm": 66.3309718322754,
+      "mean_layer_var": 0.8192063450813294,
+      "cross_sentence_var": 0.17217697203159332
+    },
+    {
+      "start": 18,
+      "end": 18,
+      "mean_layer_norm": 73.21119819641113,
+      "mean_layer_var": 0.9970253646373749,
+      "cross_sentence_var": 0.16993853449821472
+    },
+    {
+      "start": 24,
+      "end": 24,
+      "mean_layer_norm": 79.41475357055664,
+      "mean_layer_var": 1.1734238719940187,
+      "cross_sentence_var": 0.20833298563957214
+    },
+    {
+      "start": 30,
+      "end": 30,
+      "mean_layer_norm": 86.12045989990234,
+      "mean_layer_var": 1.3799901473522187,
+      "cross_sentence_var": 0.2738487720489502
+    },
+    {
+      "start": 36,
+      "end": 36,
+      "mean_layer_norm": 89.41752822875976,
+      "mean_layer_var": 1.4877690029144288,
+      "cross_sentence_var": 0.24896669387817383
+    },
+    {
+      "start": 42,
+      "end": 42,
+      "mean_layer_norm": 96.87386756896973,
+      "mean_layer_var": 1.7466089284420014,
+      "cross_sentence_var": 0.31323492527008057
+    },
+    {
+      "start": 48,
+      "end": 48,
+      "mean_layer_norm": 88.7178524017334,
+      "mean_layer_var": 1.4648979365825654,
+      "cross_sentence_var": 0.26362499594688416
+    },
+    {
+      "start": 54,
+      "end": 54,
+      "mean_layer_norm": 86.8981251525879,
+      "mean_layer_var": 1.4046905469894408,
+      "cross_sentence_var": 0.2414003610610962
+    }
+  ],
+  "ranked_by_xvar": [
+    {
+      "start": 42,
+      "end": 42,
+      "mean_layer_norm": 96.87386756896973,
+      "mean_layer_var": 1.7466089284420014,
+      "cross_sentence_var": 0.31323492527008057
+    },
+    {
+      "start": 30,
+      "end": 30,
+      "mean_layer_norm": 86.12045989990234,
+      "mean_layer_var": 1.3799901473522187,
+      "cross_sentence_var": 0.2738487720489502
+    },
+    {
+      "start": 48,
+      "end": 48,
+      "mean_layer_norm": 88.7178524017334,
+      "mean_layer_var": 1.4648979365825654,
+      "cross_sentence_var": 0.26362499594688416
+    },
+    {
+      "start": 36,
+      "end": 36,
+      "mean_layer_norm": 89.41752822875976,
+      "mean_layer_var": 1.4877690029144288,
+      "cross_sentence_var": 0.24896669387817383
+    },
+    {
+      "start": 54,
+      "end": 54,
+      "mean_layer_norm": 86.8981251525879,
+      "mean_layer_var": 1.4046905469894408,
+      "cross_sentence_var": 0.2414003610610962
+    },
+    {
+      "start": 24,
+      "end": 24,
+      "mean_layer_norm": 79.41475357055664,
+      "mean_layer_var": 1.1734238719940187,
+      "cross_sentence_var": 0.20833298563957214
+    },
+    {
+      "start": 12,
+      "end": 12,
+      "mean_layer_norm": 66.3309718322754,
+      "mean_layer_var": 0.8192063450813294,
+      "cross_sentence_var": 0.17217697203159332
+    },
+    {
+      "start": 6,
+      "end": 6,
+      "mean_layer_norm": 71.99335525512696,
+      "mean_layer_var": 0.9646033924818039,
+      "cross_sentence_var": 0.1707533448934555
+    },
+    {
+      "start": 18,
+      "end": 18,
+      "mean_layer_norm": 73.21119819641113,
+      "mean_layer_var": 0.9970253646373749,
+      "cross_sentence_var": 0.16993853449821472
+    },
+    {
+      "start": 0,
+      "end": 0,
+      "mean_layer_norm": 53.5986540222168,
+      "mean_layer_var": 0.541103723347187,
+      "cross_sentence_var": 0.045737653970718384
+    }
+  ],
+  "peak_anchor": {
+    "start": 42,
+    "end": 42,
+    "mean_layer_norm": 96.87386756896973,
+    "mean_layer_var": 1.7466089284420014,
+    "cross_sentence_var": 0.31323492527008057
+  },
+  "l24_in_top3": false,
+  "top3_anchors": [
+    30,
+    42,
+    48
+  ]
+}
