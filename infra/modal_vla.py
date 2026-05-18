@@ -86,8 +86,48 @@ def run_probe_text_robot(
     return out_path
 
 
+@app.function(
+    gpu="H200",
+    volumes=VOLUMES,
+    timeout=60 * 60 * 3,  # 3h cap for layer sweep (10 anchors × 5min)
+)
+def run_probe_layer_response(
+    sentences_file: str = "/repo/data/robot_text_corpus.txt",
+    anchors: str = "0,6,12,18,24,30,36,42,48,54",
+    slice_width: int = 1,
+    out_name: str = "p_layer_response_sweep.json",
+) -> str:
+    """P1.1 — layer activation response probe across Gemma 4 31B.
+
+    Sweeps anchor layers as single-layer slices, measures per-layer
+    activation statistics on robot text. Tells us which layer band
+    responds most to robot-domain inputs.
+    """
+    from src.vla.probes.p_layer_response import run as run_probe
+
+    anchor_list = [int(x) for x in anchors.split(",")]
+    out_path = f"{RESULTS_DIR}/p_layer_response/{out_name}"
+    run_probe(
+        model_dir=GEMMA_DIR,
+        sentences_file=sentences_file,
+        out_path=out_path,
+        anchor_layers=anchor_list,
+        slice_width=slice_width,
+        device="cuda",
+    )
+    vol_results.commit()
+    return out_path
+
+
 @app.local_entrypoint()
-def main():
-    """Local entrypoint: kicks off P0.1 robot text probe."""
+def text_robot():
+    """P0.1 — robot-domain text probe."""
     result_path = run_probe_text_robot.remote()
-    print(f"[modal_vla] probe complete: {result_path}")
+    print(f"[modal_vla] P0.1 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def layer_response():
+    """P1.1 — layer activation response sweep."""
+    result_path = run_probe_layer_response.remote()
+    print(f"[modal_vla] P1.1 complete: {result_path}")
