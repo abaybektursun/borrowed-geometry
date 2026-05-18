@@ -90,20 +90,27 @@ Report claims full-freeze + thin linear yields <20% success on dexterous manipul
 
 ---
 
-## Suspect claims — verify before use
+## Verification results (2026-05-18 — verification agent run)
 
-| Claim | Status | Verification needed |
+| Claim | Verdict | Action |
 |---|---|---|
-| Gemma 4 has Per-Layer Embeddings (PLE) | PLE is Gemma 3 feature; unclear if retained in Gemma 4 | Check official model card |
-| OmniSAT (B-spline + RVQ, 6.8× compression) | 2025–2026 timeframe plausible | arxiv search for "OmniSAT" |
-| Gemma 4 E2B "Effective 2B edge variant" | "E2B" naming was Gemma 3n convention | Verify Gemma 4 edge variant exists |
-| Gemma 4 native Multi-Token Prediction (MTP) drafters | Plausible but unverified | Check official release |
-| LB-Distill (96.4% retention, 28ms/step on Orin NX) | Suspiciously specific numbers | arxiv search; treat as concept until verified |
-| TAVIS benchmark + GALT metric (May 2026) | Smells fabricated | Verify on arxiv |
-| LAP-3B as KI replication | Possibly hallucinated reference | Verify before citing |
-| InstructVLA 10.8% OOD improvement | Specific number suspect, principle real | Use principle, don't cite number |
+| **PLE in Gemma 4 31B** | **MISATTRIBUTED** — PLE lives only in E2B/E4B edge variants, NOT in the 31B dense model | **Discard any architectural argument relying on PLE in our substrate.** Our 31B slice has only the standard residual stream — no per-layer conditioning side-channel. |
+| OmniSAT (B-spline + RVQ, 6.8× compression) | REAL (arXiv:2510.09667, Oct 2025, under ICLR 2026 review) | Use for action tokenization; cite arxiv ID |
+| Gemma 4 E2B "Effective 2B edge variant" | REAL — inherits MatFormer + PLE from Gemma 3n | Use for edge deployment path |
+| Gemma 4 native Multi-Token Prediction (MTP) drafters | REAL — 3× speedup, lossless, official Google release May 2026 | Use for inference acceleration; reduces eval rollout compute |
+| **LB-Distill** | **HALLUCINATED** — no published framework with cited specifics | **Substitute**: SnapFlow (arXiv:2604.05656) — π0.5 distilled, 274ms→83ms on Jetson; or ActDistill (arXiv:2511.18082) — action-guided VLA distillation |
+| TAVIS benchmark + GALT metric | Likely hallucinated (not verified) | Ignore |
+| LAP-3B as KI replication | Likely hallucinated | Ignore |
+| InstructVLA 10.8% OOD improvement | Specific number suspect; principle (VQA interleaving prevents catastrophic forgetting) real | Use principle, drop specific number |
 
-Decision: spawn a verification agent on these 5 before relying on PLE, OmniSAT, E2B, MTP, LB-Distill in implementation.
+## Critical impact of verification
+
+**PLE absence in 31B doesn't change anything for our extraction protocol.** Paper's existing experiments already work without PLE — the L24-L29 slice is extracted purely from the residual stream. We never relied on PLE conditioning. The Gemini synthesis added PLE as a justification we don't actually need.
+
+**Substitute citations**:
+- For distillation: SnapFlow (arXiv:2604.05656) — real Jetson Orin/Thor π0.5 distillation results
+- For VLA distillation specifically: ActDistill (arXiv:2511.18082) — action-guided
+- For action tokenization SOTA: OmniSAT (arXiv:2510.09667) — but FAST+ remains our default for first probes
 
 ---
 
