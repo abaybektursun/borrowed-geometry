@@ -1,0 +1,112 @@
+{
+  "metric": "copying",
+  "named_heads_in_top10_robot": 1,
+  "named_heads_in_top38_robot": 4,
+  "named_heads_total": 4,
+  "named_rank_detail": [
+    {
+      "head": "L26.28",
+      "eng_rank": 4,
+      "eng_score": 0.5238304194989112,
+      "robot_rank": 1,
+      "robot_score": 0.5017582540746888,
+      "delta_rank": -3
+    },
+    {
+      "head": "L27.28",
+      "eng_rank": 19,
+      "eng_score": 0.36534601475714384,
+      "robot_rank": 20,
+      "robot_score": 0.3578256942852919,
+      "delta_rank": 1
+    },
+    {
+      "head": "L27.2",
+      "eng_rank": 31,
+      "eng_score": 0.23905183496992116,
+      "robot_rank": 30,
+      "robot_score": 0.26474588484352013,
+      "delta_rank": -1
+    },
+    {
+      "head": "L27.3",
+      "eng_rank": 29,
+      "eng_score": 0.24388463847651556,
+      "robot_rank": 36,
+      "robot_score": 0.22699536832909661,
+      "delta_rank": 7
+    }
+  ],
+  "top10_robot": [
+    {
+      "rank": 1,
+      "head": "L26.28",
+      "robot_score": 0.5017582540746888,
+      "eng_rank": 4,
+      "is_named": true
+    },
+    {
+      "rank": 2,
+      "head": "L26.8",
+      "robot_score": 0.5007839654577272,
+      "eng_rank": 2,
+      "is_named": false
+    },
+    {
+      "rank": 3,
+      "head": "L25.29",
+      "robot_score": 0.4966440455481792,
+      "eng_rank": 3,
+      "is_named": false
+    },
+    {
+      "rank": 4,
+      "head": "L24.17",
+      "robot_score": 0.4782085485996534,
+      "eng_rank": 1,
+      "is_named": false
+    },
+    {
+      "rank": 5,
+      "head": "L27.21",
+      "robot_score": 0.4598995418528425,
+      "eng_rank": 6,
+      "is_named": false
+    },
+    {
+      "rank": 6,
+      "head": "L24.9",
+      "robot_score": 0.4527140397736242,
+      "eng_rank": 5,
+      "is_named": false
+    },
+    {
+      "rank": 7,
+      "head": "L24.25",
+      "robot_score": 0.434766362674051,
+      "eng_rank": 13,
+      "is_named": false
+    },
+    {
+      "rank": 8,
+      "head": "L25.26",
+      "robot_score": 0.4327495241568144,
+      "eng_rank": 8,
+      "is_named": false
+    },
+    {
+      "rank": 9,
+      "head": "L25.14",
+      "robot_score": 0.42393854122560426,
+      "eng_rank": 7,
+      "is_named": false
+    },
+    {
+      "rank": 10,
+      "head": "L24.19",
+      "robot_score": 0.42075935094967704,
+      "eng_rank": 11,
+      "is_named": false
+    }
+  ]
+}

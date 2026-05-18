@@ -5,7 +5,7 @@ Reuses gemma-4-31b shared volume and hf-token secret.
 
 Usage:
     modal deploy infra/modal_vla.py
-    modal run infra.modal_vla::run_probe_text_robot
+    modal run -m infra.modal_vla
 
 See research/2026-05-18_substrate_probe_protocol.md.
 """
