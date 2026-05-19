@@ -28,6 +28,8 @@ image = (
         "Pillow",        # P2.x: image processing
         "torchvision",   # P2.x: required by Gemma 4 VideoProcessor
         "scipy",         # P2.2: required by FAST+ tokenizer (DCT)
+        "sentencepiece", # P2.2: backend tokenizer for FAST+ (slow→fast conversion)
+        "tiktoken",      # P2.2: alternative backend tokenizer
     )
     .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
     .add_local_dir("src", "/repo/src")
