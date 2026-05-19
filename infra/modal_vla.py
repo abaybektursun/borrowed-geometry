@@ -455,6 +455,27 @@ def baseline_phase3():
 
 
 @app.local_entrypoint()
+def baseline_phase3c_multiseed():
+    """Phase 3c — multi-seed replication of Phase 3b for confidence intervals.
+
+    Phase 3b showed L30-L35 (72.90%) > L24-L29 (66.84%) at real N=2000.
+    Run 3 more substrates at same scale to map cross-band variance and
+    confirm L30-L35 dominance is statistically real, not single-seed luck.
+    """
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="30-35,32-37,34-39,36-41,24-29",
+        num_chunks=2000,
+        action_horizon=10,
+        full_chunk=True,
+        hidden_dims_csv="1024",
+        epochs=1500,
+        log_curves=True,
+        out_name="p_baseline_phase3c_multiseed.json",
+    )
+    print(f"[modal_vla] Phase 3c complete: {result_path}")
+
+
+@app.local_entrypoint()
 def baseline_phase3b():
     """Phase 3b — real-N=2000 with multi-chunk-per-episode loader.
 
