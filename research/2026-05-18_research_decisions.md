@@ -34,6 +34,61 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 
 ---
 
+## TL;DR — current state + why (2026-05-19, for fresh reader)
+
+**What the project is now**: Map the *Compute-Optimal Inference Extraction Pareto curve* for VLAs built on a frozen Gemma 4 31B. For each extraction strategy (slice / multi-tap / full+LoRA / distillation / quantized…), measure {FLOPs, params trained, memory} vs LIBERO sim success rate. Scaling-law-style honest science for small-resource labs. Reframe locked at [PIV-4].
+
+**Why this and not Pi replication**: We cannot match Pi's compute ($10M+ for end-to-end VLA training). Our contribution is the *trade-off map*, not the absolute top of the chart — "given budget B, here is the best extraction strategy" is novel and tractable.
+
+**What we did so far and why** (chronology):
+
+1. **[M1] Original mission**: Frugal Foundation VLA via slice extraction. Inherited paper's "Borrowed Geometry" thesis: pretrained LLM mid-layer slices carry transferable geometry. Plan was to extract L24-L29 + thin interface + FAST+ + flow-matching head and match Pi-class results cheap.
+
+2. **Phase 0 verification [V1-V8]**: Verified / debunked the building-block claims. PLE was misattributed (not in 31B); FAST+, vision tower, KI all real. Cleared the launch pad.
+
+3. **Phase 1 text probes [R1-R6]**: Tested if paper's named copy heads (L26.28 etc.) survive in robot-domain English. They did. Then asked: is L24-L29 actually the best 6L slice for robot inputs? Layer sweep showed L24-L29 ranked LAST of 5 candidate 6L bands. L30-L35 + L42-L47 tied first. Substrate shifted off the paper canonical.
+
+4. **Methodology pivot [D11]**: Text probes alone aren't enough; vision-input probes opened to test substrate on actual VLA-shaped inputs.
+
+5. **Phase 2 vision separability [R7-R9]**: Vision probes flipped the ranking again — L36-L41 won at moderate N, then L37-L41 narrowly at large N. Linear-probe winners thrash.
+
+6. **Phase 3 action prediction [R10-R16]**: Direct action regression. Reversal #1: L30-L35 wins chunk-level prediction. Reversal #2: MLP training shows L36-L41 fails catastrophically (-91% on first pilot, then 67% failure rate across replications). Substrate FRAGILITY is the load-bearing finding here — linear probes were misleading. **L30-L35 emerged as the only 0-failure substrate across 5+ runs at scale.**
+
+7. **Phase 4 P-Baseline [R17 + Phase 4 full]**: Built proper batched-SGD trainer (`src/vla/train_baseline.py`). Smoke run 69.76% MSE reduction; full run **70.26% MSE reduction at val_mse=0.0667** on L30-L35 + MLP head. Pipeline validated.
+
+8. **Gemini deep research on VLA proxies [V18]**: After val_MSE=0.0667, asked the field's predictive proxies for BC success. Found val MSE alone is necessary-but-not-sufficient (>0.30 threshold). Validated proxies: Orthogonal Procrustes (r≈0.43-0.44 with BC success), Feature-Action PMI, DCT energy. Debunked: linear CKA, ImageNet-probe accuracy.
+
+9. **Honest audit [V19]**: Took stock. Surfaced 8 confounds. Most damning: every production VLA (Pi / OpenVLA / RT-2 / Octo) uses *full* frozen LLM + cross-attention; nobody extracts a slice + mean-pools + does MSE regression. Our architecture is contrarian by construction.
+
+10. **Reframe [PIV-4]**: User inverted the contrarianism — it's not a bug, it's the *contribution*. Not "build Pi cheaply" but "map the extraction frontier." Compute-Optimal Inference Extraction for VLAs.
+
+11. **Modal infra rewrite [D12]**: Old pipeline reloaded Gemma 4 31B and re-ran vision tower on every probe → ~95% compute waste. Refactored to cache-once-train-many: `cache_vision` → `cache_slice` → `train_probe` → `eval_procrustes`. Drops `D2`/`D2.1`/`D3` constraints; image deps cleaned.
+
+12. **Gemini engineering review [V20]**: Caught 4 must-apply gotchas for sim rollouts (mean-pool ambiguity control, action un-normalization, k-step replan, preprocessing parity) and 5 missing exposures we self-identified (notably: P-Baseline has NO instruction conditioning — we're solving image-only BC, a subset of the VLA problem; must disclose).
+
+13. **Sim-rollout priority [D13]**: Procrustes was the queued next step. Demoted — still a proxy. LIBERO sim rollouts are the only ground truth for the Pareto curve. Procrustes deferred (cheap, run later as cross-check).
+
+14. **Pre-flight verifications [V21], [V22], [V23]**: Modal does headless MuJoCo via EGL; openpi `examples/libero/main.py` provides reusable env loop (replan=5, settle=10, N=50/task, max_steps spatial=220, 180° rotation); lerobot actions already normalized to [-1, 1] — no inverse transform needed at rollout.
+
+**What we're doing now**: writing `infra/modal_libero.py` + `src/vla/eval_libero.py` to run the L30-L35 P-Baseline checkpoint on LIBERO-Spatial. That gives the *first* Pareto point. Then we build S2 (12L slice), S3 (multi-tap), S4 (full + LoRA) and plot the curve.
+
+**What we deliberately deferred**:
+- Procrustes-only matrix experiments (still cheap; revisit as cross-check after sim landing)
+- Cross-substrate atlas Gemma 3 27B
+- Instruction conditioning (current scope: image-only BC; revisit as Pareto axis later)
+- FAST+ tokenization (HF integration unstable; may re-enter as Pareto variant)
+
+**What's in flight right now**: `bh1thb8rm` — L24-L29 paper baseline retry using the OLD code path. Modal snapshots at spawn, so it finishes unaffected by [D12] refactor. Result is the apples-to-apples comparison number vs the Phase 4 L30-L35 70.26%.
+
+**Hard constraints in effect**:
+- All compute on Modal or remote GPU; never local Mac.
+- Spend cap $700; current ~$96.
+- No try/catch hiding bugs; no result snapshots; commit specific files; never `git add -A`.
+
+For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
+
+---
+
 ## ROOT — Project Mission
 
 ```
@@ -151,7 +206,12 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 │   └─ KI's spirit = "preserve substrate, train action separately" = our paper's full-freeze, refined
 ├─ CHOICE: KI as default. Test full-freeze fallback on simpler LeRobot tasks if needed.
 ├─ DOWNSTREAM: action expert design, training loss structure, [D2.1 expert architecture]
-└─ STATUS: Locked (Pi evidence sufficient; D4 ablation deferred)
+└─ STATUS: SUPERSEDED by [PIV-4] (2026-05-19). Under the Pareto-curve reframe,
+            KI is no longer THE freeze pattern — it is ONE strategy (S4: full
+            frozen + LoRA / KI-style trainable interface) among several. Real
+            current freeze pattern for the L30-L35 P-Baseline checkpoint is
+            full-freeze on the slice + trainable MLP head. KI becomes a
+            specific point on the strategy axis, not a project-wide choice.
 ```
 
 ```
@@ -171,7 +231,11 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 │   └─ MoE attention sharing decouples action from VLM training
 ├─ CHOICE: 200-300M flow-matching action expert, MoE attention to substrate
 ├─ DOWNSTREAM: trainable parameter count, training compute, action chunking
-└─ STATUS: Design locked; engineering pending
+└─ STATUS: SUPERSEDED by [PIV-4] (2026-05-19). Current P-Baseline uses a
+            ~6M MLP head (5376 → 1024 → 70) on mean-pooled slice features —
+            NOT a 300M flow-matching expert. Flow-matching head returns as
+            ONE point on the Pareto-curve strategy axis (potential S* variant)
+            but is not the locked default.
 ```
 
 ### Action representation
@@ -196,7 +260,15 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 │   └─ OmniSAT verified real (arxiv 2510.09667) but not yet at scale validation
 ├─ CHOICE: FAST+ as default. OmniSAT considered for future upgrade if Pareto justifies.
 ├─ DOWNSTREAM: data pipeline tokenization step, action expert vocabulary, sequence length
-└─ STATUS: Locked
+└─ STATUS: REJECTED in practice (2026-05-19). FAST+ HF integration repeatedly
+            broke (scipy → sentencepiece → tiktoken → tokenizers → protobuf
+            cascade). Pivoted to raw 70-dim action-chunk MSE regression. This
+            loses the autoregressive structure FAST+ provides and is captured
+            as confound C4 in [V19]. FAST+ may re-enter as a Pareto-curve
+            variant if/when HF release stabilizes, but is NOT the current
+            action representation. Under [PIV-4] reframe the action
+            representation itself becomes an axis to compare, not a fixed
+            decision.
 ```
 
 ### Vision encoder
@@ -540,71 +612,143 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 [Q1] Optimal slice band (L24-L29 vs wider/narrower)
 ├─ PARENT: [D1.1]
 ├─ NEXT PROBE: P1.1 layer sweep across anchor layers
-└─ DECISION TRIGGER: layer activation peak determines band
+├─ DECISION TRIGGER: layer activation peak determines band
+└─ STATUS: RESOLVED by [D1.1] FINAL — L30-L35 across 5+ runs, 0% MLP failure.
 
 [Q2] Does substrate transfer beyond text-probing to VLA training?
 ├─ PARENT: [D1] / [R1]
 ├─ NEXT PROBE: P-Baseline on LIBERO-Spatial
-└─ DECISION TRIGGER: pass = continue plan; fail = pivot to KI fine-tune
+├─ DECISION TRIGGER: pass = continue plan; fail = pivot to KI fine-tune
+└─ STATUS: PARTIAL. Transfers to action-chunk MSE regression (70.26% MSE reduction
+            Phase 4). NOT yet confirmed at sim-rollout level — [D13] is testing this now.
 
 [Q3] Does substrate-vs-random gap hold on LeRobot vision-action data?
 ├─ PARENT: [R1]
-├─ NEXT PROBE: P-Baseline NC1 control
-└─ DECISION TRIGGER: gap < 10pt → substrate not load-bearing
+├─ NEXT PROBE: P-Baseline NC1 control (random GemmaSlice init)
+├─ DECISION TRIGGER: gap < 10pt → substrate not load-bearing
+└─ STATUS: OPEN. NC1 control deferred for post-[D13] first Pareto point.
 
 [Q4] Stability under sensor noise (LeRobot-specific advantage)?
 ├─ PARENT: [M1] Mission (cheap hardware regime)
 ├─ NEXT PROBE: P-Stability (Tier 3)
-└─ DECISION TRIGGER: gap widens with noise → killer LeRobot paper
+├─ DECISION TRIGGER: gap widens with noise → killer LeRobot paper
+└─ STATUS: SUPERSEDED by [PIV-4] framing. Re-enters as a Pareto axis (robustness
+            per extraction strategy) if first Pareto curve signals signal.
 
 [Q5] Sample efficiency at LeRobot data scale (5h, 20h, 100h)?
 ├─ PARENT: [M1] Mission (data efficiency axis)
 ├─ NEXT PROBE: P-Sample (Tier 3)
-└─ DECISION TRIGGER: substantial → publication; null → pivot
+├─ DECISION TRIGGER: substantial → publication; null → pivot
+└─ STATUS: SUPERSEDED by [PIV-4] framing. Sample efficiency may re-enter
+            as separate Pareto axis (data-FLOP cost per strategy).
 
 [Q6] Cross-substrate generalization (Qwen 3 32B, Gemma 3 27B)?
 ├─ PARENT: [V1] (single-substrate is paper's weakness)
 ├─ NEXT PROBE: I3 atlas extension (parallel, dedicated GH200)
-└─ DECISION TRIGGER: same primitives appear → PRH validation; absent → substrate-specific finding
+├─ DECISION TRIGGER: same primitives appear → PRH validation; absent → substrate-specific finding
+└─ STATUS: DEFERRED (still open, lower priority). [D13] sim rollouts take precedence;
+            cross-substrate atlas re-queues after first Pareto point lands.
+
+[Q7] Does mean-pool destroy spatial information needed for manipulation?
+├─ PARENT: [V20] G1 — Gemini engineering review
+├─ NEXT PROBE: control-head variant on S1 (spatial-preserving head: flatten or
+│              thin cross-attn) only if S1 mean-pool sim success < 10%.
+├─ DECISION TRIGGER: if control-head ≥ 40% and mean-pool < 10% → mean-pool is the
+│                    bottleneck, not the slice. Re-architect head before further work.
+└─ STATUS: OPEN — gated on S1 sim result.
+
+[Q8] Where does slice-extraction break vs other strategies on the Pareto curve?
+├─ PARENT: [PIV-4]
+├─ NEXT PROBE: build S2 (12L slice), S3 (multi-tap), S4 (full+LoRA), plot vs S1.
+├─ DECISION TRIGGER: identify the FLOPs threshold at which extraction-quality
+│                    elbows; that elbow is the "frugal sweet spot."
+└─ STATUS: OPEN — gated on first Pareto point landing under [D13].
+
+[Q9] Does instruction conditioning materially change extraction-strategy ranking?
+├─ PARENT: [V20] M1 — current P-Baseline has no language input.
+├─ NEXT PROBE: add language tokens to the policy pipeline (Gemma 4 text embed →
+│              concat with vision features), retrain best strategy, re-evaluate.
+├─ DECISION TRIGGER: if instruction conditioning shifts the Pareto rankings,
+│                    the image-only result is INCOMPLETE; must disclose and
+│                    re-do at minimum the top strategy with language.
+└─ STATUS: OPEN — currently disclosed as a limitation in [V20].
+
+[Q10] How do we account for FLOPs across S1-S7 strategies?
+├─ PARENT: [V20] M5 — Pareto curve requires explicit FLOP accounting.
+├─ NEXT PROBE: instrument FLOPs for forward pass per strategy (transformers
+│              has builtin estimators; or use fvcore/ptflops).
+├─ DECISION TRIGGER: report consistent FLOPs alongside every sim-success number
+│                    on the Pareto plot. Without this, "extraction-efficient"
+│                    is unfalsifiable.
+└─ STATUS: OPEN — needs implementation alongside eval_libero.py build.
 ```
 
 ---
 
-## Decision tree diagram (compact view)
+## Decision tree diagram (compact view, refreshed 2026-05-19 evening)
 
 ```
-                            [M1] Mission: Frugal Foundation VLA
-                                          │
-       ┌──────────────────────────────────┼──────────────────────────────────┐
-       │                                  │                                  │
-   [D1] Substrate                     [D2] Freeze                       [D6] Data
-   = Gemma 4 31B                      = KI                              = n^0.43
-       │                                  │                                  │
-   [D1.1] Slice                       [D2.1] Action                     [D7] Format
-   = L24-L29 ◄── R1                   = 300M flow-match                = LeRobot v3
-   (pending P1.1)                                                            │
-       │                                                              [D7.1] Track A/B
-       │                                                              (deferred)
-       │
-   [D3] Tokenizer                     [D5] Vision                      [D8] Specialization
-   = FAST+                            = Native Gemma                   = RECAP+MimicGen
-                                          │                                  │
-                                          └── [D9] Compute               (engineering pending)
-                                              = H200 probes / B200 train
-                                              [D10] $700 cap
+                       [M1] Mission: Frugal Foundation VLA
+                                       │
+                                       ▼
+         ┌─────── Phase 0-1 verifications [V1-V8] ───────┐
+         │   PLE misattributed (discard); FAST+ real;    │
+         │   KI real; vision tower real.                  │
+         └────────────────────────────────────────────────┘
+                                       │
+                                       ▼
+            ┌─────── [D1] Substrate = Gemma 4 31B (locked) ───────┐
+            │                                                       │
+            ▼                                                       ▼
+        [D1.1] Slice band                                  [D5] Vision encoder
+        L24-L29 ──► L30-L35 (FINAL after [R12-R17])      = Gemma 4 native tower
+                                                                    │
+                                                                    │
+        [D2] Freeze = KI  ◄── SUPERSEDED by [PIV-4]                │
+        [D2.1] 300M flow-matching head ◄── SUPERSEDED by [PIV-4]   │
+        [D3] FAST+ tokenizer ◄── REJECTED in practice (HF broken)  │
+                                                                    │
+            ┌───────────────────────────────────────────────────────┘
+            │
+            ▼
+       [D11] Methodology pivot: text probes → VLA-direct probes
+            │
+            ▼
+       Phase 2-4 results [R7-R17 + Phase 4 full]
+       Substrate fragility finding (linear probe winner ≠ MLP winner)
+       L30-L35 only substrate with 0% MLP failure rate
+       P-Baseline val_mse=0.0667 → 70.26% MSE reduction
+            │
+            ▼
+       [V18] Gemini deep research: VLA success proxies
+       Procrustes r=0.43-0.44 with BC success — cheap validated proxy
+            │
+            ▼
+       [V19] Honest audit — 8 confounds identified
+            │
+            ▼
+       [PIV-4] REFRAME: Compute-Optimal Inference Extraction Pareto curve
+       Not Pi replication, but the trade-off map
+            │
+            ├──► [D12] Infra rewrite: cache-once-train-many Modal pipeline
+            │        Drops 95% compute waste
+            │
+            └──► [D13] Sim-rollout priority (Procrustes deferred)
+                    │
+                    ├──► [V20] Gemini engineering review (G1-G4 mitigations)
+                    ├──► [V21] Modal MuJoCo via EGL verified
+                    ├──► [V22] openpi LIBERO eval pattern adapted
+                    ├──► [V23] LIBERO actions already in [-1,1] (no transform)
+                    │
+                    ▼
+              CURRENT BUILD:
+                  infra/modal_libero.py
+                  src/vla/eval_libero.py
+                  → first Pareto point on L30-L35 P-Baseline
+                  → then S2, S3, S4 strategies fill the curve
 
-                                          [Results]
-                                          [R1] P0.1 robot text → named heads transfer ✓
-                                          [R2] P1.1 pending
-                                          [R3] P-Baseline pending
-
-                                          [Verifications]
-                                          [V1] PLE not in 31B (discard) | [V2] OmniSAT real
-                                          [V3] E2B real | [V4] MTP real | [V5] LB-Distill discard
-
-                                          [Pivots active]
-                                          1-2 named in top-10 → extend (current path)
-                                          0 named → would pivot to new mechanism probe
+       In flight side-quest: bh1thb8rm (L24-L29 baseline retry)
+       Compute cap: $700 budget; $96 spent; ~$600 headroom.
 ```
 
 ---
@@ -677,26 +821,47 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 └─ STATUS: Phase 2 starting — P2.1 next
 ```
 
-## Active state
+## Active state (refreshed 2026-05-19 evening)
 
 ```
-[CURRENT] Phase 2 — VLA-direct probes
-├─ Phase 1 RESOLVED: substrate = L30-L35 (text-derived)
-├─ Phase 2 GOAL: validate L30-L35 holds under vision-action input distributions
-├─ FIRST PROBE: P2.1 vision-input separability
-├─ COMPLEMENTARY ENGINEERING:
-│   ├─ LIBERO data fetch to Modal volume
-│   ├─ Gemma 4 native vision tower integration in probe code
-│   └─ Image preprocessing + tokenization
+[CURRENT] Phase 5 — extraction-Pareto curve (post-[PIV-4] reframe)
+├─ Phases 1-4 RESOLVED: substrate = L30-L35; P-Baseline val_mse=0.0667
+│                       (70.26% MSE reduction); pipeline validated.
+├─ REFRAME [PIV-4]: not Pi replication, but extraction-efficiency Pareto curve.
+├─ IMMEDIATE PRIORITY [D13]: LIBERO sim rollouts for ground-truth task
+│   success per extraction strategy.
+├─ INFRA [D12]: cache-once-train-many Modal pipeline shipped (~95% waste eliminated).
+├─ PRE-FLIGHT FOR SIM ROLLOUTS:
+│   ├─ [V21] Modal MuJoCo via EGL — verified ✓
+│   ├─ [V22] openpi eval pattern — adapted ✓
+│   └─ [V23] action normalization — already [-1,1], no transform ✓
+├─ IN FLIGHT:
+│   └─ bh1thb8rm — L24-L29 paper baseline retry (OLD code path, Modal snapshot).
+│      Once landed: apples-to-apples comparison number for the Pareto S1 vs
+│      "paper-canonical-substrate" baseline.
+├─ NEXT BUILD:
+│   ├─ infra/modal_libero.py — Modal app with MuJoCo+LIBERO image (lerobot[libero])
+│   └─ src/vla/eval_libero.py — Gemma policy wrapper + openpi-pattern eval loop,
+│      with [V20] G1-G4 mitigations baked in (control-head hook, action clip to
+│      [-1,1], replan_steps=5, preprocessing parity with training cache).
+├─ FIRST PARETO POINT: run trained L30-L35 P-Baseline checkpoint on
+│   LIBERO-Spatial (10 tasks × 50 episodes = 500 trials). Cost ~$15-30.
+├─ DEFERRED (will revisit, not abandoned):
+│   ├─ Procrustes proxy matrix — still cheap; cross-check once sim landing
+│   ├─ Cross-substrate atlas Gemma 3 27B
+│   ├─ Instruction conditioning (current scope: image-only BC)
+│   └─ FAST+ tokenization (HF integration unstable)
 └─ KILL CRITERIA:
-    ├─ P2.1 shows L30-L35 NOT optimal on vision → run P2.2 to triangulate
-    ├─ P2.2 shows different slice wins on action prediction → revise [D1.1]
-    └─ All Phase 2 probes confirm L30-L35 → commit to P-Baseline with high confidence
+    ├─ S1 sim success <10% AND control-head also <10% → slice extraction
+    │   hypothesis FALSIFIED; pivot to S4-style full+LoRA reference.
+    ├─ S1 sim success <10% but control-head ≥40% → mean-pool destroys signal;
+    │   re-architect head before declaring slice dead.
+    └─ S1 sim success ≥30% → continue Pareto curve build (S2 12L, S3 multi-tap, S4 full+LoRA).
 ```
 
 ---
 
-## Spend tracker (updated 2026-05-19 morning)
+## Spend tracker (updated 2026-05-19 evening)
 
 | Phase | Probes/runs | Modal $ | Cumulative |
 |---|---:|---:|---:|
@@ -705,9 +870,12 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 | Phase 2 (vision direct) | 4 | $5-10 | ~$17 |
 | Phase 3 (P-Baseline pilot) | 4 | $8-12 | ~$30 |
 | Phase 3b-d (scaled) | 3 | $25-30 | ~$60 |
-| Phase 4 (P-Baseline) | 1 smoke + 1 full in flight | $5-40 | ~$95 |
+| Phase 4 (P-Baseline) | 1 smoke + 1 full landed | ~$20 | ~$95 |
+| Phase 4 retry attempts | 2 failed (Modal infra outage) | ~$0 (no compute) | ~$95 |
+| Phase 5 pre-flight | 1 action audit + 2 research agents | ~$0.50 | ~$96 |
+| Phase 5 in flight | bh1thb8rm L24-L29 baseline retry | ~$15-25 est. | TBD |
 
-**Total spent through 2026-05-19: ~$95** (13.6% of $700 cap). 20+ probes / training runs.
+**Total spent through 2026-05-19 evening: ~$96** (13.7% of $700 cap). 20+ probes / training runs. ~$600 budget remaining for sim rollouts + Pareto curve build + cross-substrate atlas.
 
 ---
 
@@ -796,9 +964,20 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 - **69.76% improvement** — matches Phase 3b probe (72.9%)
 - Pipeline validated
 
-### Phase 4 full launched (in flight)
+### Phase 4 full COMPLETED
 - L30-L35, N=2000, 500 epochs, batched SGD
-- Background `b39as408g`
+- Original background `b39as408g`, retries on Modal outage day
+- **Final val_mse = 0.0667 → 70.26% MSE reduction vs train-mean baseline**
+- Checkpoint saved at `{RESULTS}/p_baseline/best_checkpoint.pt`
+- This is the model used for the FIRST Pareto point sim rollout under [D13].
+
+### Phase 4 L24-L29 paper baseline — still chasing
+- Two retries failed on Modal infra outage (codes 800VAMOA, ZOZ5IAWY, J4NZ15KW)
+- Current in-flight: `bh1thb8rm` — once landed, gives apples-to-apples
+  L24-L29 number under identical batched-SGD pipeline.
+- Existing L24-L29 data points (Phase 3 multi-seed): 47-67% range across runs,
+  vs L30-L35 at 68-73%. Confirms 5-25pp substrate advantage but at less controlled
+  variance.
 
 ---
 
@@ -903,6 +1082,280 @@ If Procrustes signals poor alignment → reconsider substrate / interface / data
 
 **[V18] resolves the missing methodological link in our program**: probes ≠ training success ≠ policy success. Each layer needs its own validation. Procrustes is the cheapest validated proxy for the policy-success layer.
 
+**STATUS UPDATE (2026-05-19 evening)**: Procrustes IS validated as a cheap proxy
+but it is still a proxy. [D13] demoted Procrustes-first → LIBERO sim rollouts
+first (ground truth, only way to populate the [PIV-4] Pareto curve with real
+task-success numbers). Procrustes deferred — not abandoned. It re-enters as a
+cross-check after the first Pareto point lands. The paper-name confabulation
+caveat (ProGAL-VLA, GuidedVLA, TDQC, etc.) means the r=0.43-0.44 number itself
+should be re-verified before it is reported in any external write-up.
+
+---
+
+## [V19] Honest audit — confounds, wrong assumptions (2026-05-19)
+
+**Trigger**: User asked to take stock — find dumb mistakes, confounds, wrong assumptions. Would top researchers pursue this direction?
+
+### Confounds identified
+
+- **C1 Proxy chain unvalidated end-to-end**. TxtCopy → vision separability → linear probe MSE → P-Baseline 70% MSE reduction → "VLA will work" — every link is proxy. No sim rollout. No validated chain.
+- **C2 Architecture mismatch with every production VLA**. Pi / OpenVLA / RT-2 / Gemini Robotics / Octo all use full frozen LLM + thin trainable interface. We use 6-of-60 decoder layers + mean-pool + MLP + MSE. **Nobody extracts a slice in production.**
+- **C3 Mean-pool destroys spatial info needed for manipulation**. Production VLAs use cross-attention from action queries to spatial vision tokens. We collapse to a single 5376-dim vector.
+- **C4 FAST+ rejected for engineering reasons, not principled**. HF integration broke → pivoted to MSE regression. Lost autoregressive structure and sample diversity.
+- **C5 Paper this generalizes from is synthetic** (Dyck-2, copy, OGBench). Robotics needs world model + spatial reasoning + grounding — structurally different.
+- **C6 L30-L35 finding is narrow**: one dataset (LIBERO-Spatial), one head (MLP), one pool (mean), one target (raw 70-dim chunk). Substrate fragility (L36-L41 67% fail) suggests metrics are noisy.
+- **C7 MSE on action chunks ≠ task success**. Compounding errors, missed grasps, drift not captured by MSE.
+- **C8 "Substrate extraction saves compute" unvalidated**. Save what? Inference? Training? No FLOP accounting.
+
+### Senior-researcher reality check
+
+Would DeepMind robotics / Pi Labs / OpenVLA team pursue exactly this? **No** — they'd say slice extraction throws away signal we need, MSE is wrong loss, mean-pool destroys spatial structure.
+
+But the user's reframe (see [PIV-4]) inverts most of these from confounds into the contribution.
+
+### What survives the reframe (still real concerns)
+
+- C1 proxy chain (still need sim rollouts)
+- C3 mean-pool spatial loss (needs control experiment)
+- C6 single narrow metric (needs multi-axis eval)
+- C7 MSE vs task success (only sim resolves)
+- C8 explicit FLOP accounting needed
+
+### Status
+Locked — informs [PIV-4] reframe and [D13] sim-rollout priority.
+
+---
+
+## [PIV-4] Reframe: Compute-Optimal Inference Extraction for VLAs (2026-05-19)
+
+```
+[PIV-4] Frame as extraction-Pareto, not Pi replication
+├─ TYPE: Pivot (program-level framing)
+├─ DATE: 2026-05-19
+├─ PARENT: [M1] Frugal Foundation VLA
+├─ CONTEXT: Audit [V19] showed our approach is contrarian to all production VLA practice.
+│           User reframed: contrarian-by-constraint IS the contribution. We're not
+│           competing with Pi — we're mapping the extraction-efficiency frontier so
+│           small labs know how to build VLA cheap.
+├─ NEW QUESTION:
+│       "Given budget B (FLOPs / params / memory), what extraction strategy
+│        from a frozen LLM maximizes VLA task success?"
+│   Chinchilla-style compute-optimal but for inference-time knowledge extraction.
+├─ WHY THIS RECASTS THE AUDIT:
+│   ├─ C2 architecture mismatch with production → NOT a confound, IT'S the thesis
+│   ├─ C5 paper is synthetic → orthogonal; the extraction-curve question is new
+│   └─ C1, C3, C6, C7, C8 still stand — methodology rigor still required
+├─ DELIVERABLE: Pareto curve = {extraction strategy → LIBERO success rate} with
+│               explicit FLOP cost per strategy. At least 3 points.
+├─ EXTRACTION STRATEGIES TO COMPARE:
+│   ├─ S1: 6L contiguous slice + MLP (current P-Baseline)
+│   ├─ S2: 12L slice (e.g. L24-L35)
+│   ├─ S3: Single-layer multi-tap concat (e.g. L18+L30+L42)
+│   ├─ S4: Full frozen Gemma + LoRA adapter on output head (production reference)
+│   ├─ S5: Distillation → 1B student
+│   ├─ S6: KV-cache reuse from one fwd pass
+│   └─ S7: Quantized full + thin head
+├─ NON-NEGOTIABLES:
+│   ├─ Ground-truth task success via LIBERO sim rollouts (not Procrustes alone)
+│   ├─ Apples-to-apples head architecture across strategies (control variable)
+│   ├─ Explicit FLOP accounting per strategy
+│   ├─ At least 3 strategies on the curve (1 point isn't a Pareto)
+│   └─ Multi-seed protocol (LIBERO sim is stochastic)
+├─ DOWNSTREAM: [D12] Engineering rewrite, [D13] Sim-rollout priority
+└─ STATUS: Locked
+```
+
+---
+
+## [V20] Gemini engineering review — sim rollout gotchas (2026-05-19)
+
+**Trigger**: Asked Gemini for review of sim-rollout build. Mix of real gold + standard fluff + missed exposures.
+
+### GOLD — must apply
+
+- **G1 Causal ambiguity (mean-pool vs slice)**. If S1 fails <10% sim success, can't tell whether 6L slice is too thin OR mean-pool destroyed signal. **Mitigation**: run a control with spatial-preserving head (flatten patches or thin cross-attn) before declaring slice-extraction dead.
+- **G2 Action un-normalization**. LIBERO actions in lerobot dataset are likely normalized. If model predicts normalized space and we pass to env.step() without inverse transform, robot twitches at origin → false negative. **Need**: audit our `actions.pt` statistics, apply inverse transform at rollout.
+- **G3 Action chunk execution + k-step replan**. Open-loop H=10 chunk → compounding error → drift. **Need**: execute first k=3 steps, observe, replan. (Temporal ensembling is upgrade path.)
+- **G4 Preprocessing parity**. Gemma 4 native vision processor applies SigLIP-style norm. LIBERO env returns raw uint8. **Need**: use identical `processor.image_processor` at both train and eval.
+
+### Standard (good structure but unverified API)
+
+- Eval blueprint shape (`ParetoVLAPolicy` class, modular extractor + head) is fine
+- Specific API names (`env.task.language`, `obs['agentview_image']`, `env.max_steps`) are guessed — will fail on first run, must verify against actual LIBERO codebase
+- N=20 episodes too few: ±22% CI at p=0.5 — need N=50/task × 10 tasks for usable signal
+
+### Missing exposures Gemini did NOT identify
+
+- **M1 No instruction conditioning in P-Baseline**. Current model: image → MLP → actions. Pure image-conditioned BC. We're not solving the VLA problem — we're solving a SUBSET. Must disclose as limitation OR add language conditioning to extraction wrapper.
+- **M2 Modal MuJoCo headless support unverified**. LIBERO needs MuJoCo + EGL/OSMesa. Whether Modal images support this needs check BEFORE committing.
+- **M3 Train-test normalization unaudited**. Never verified what transform `lerobot/libero_spatial_image` applies to actions. Our `actions.pt` cache statistics not checked.
+- **M4 PaliGemma vs Gemma 4 vision tokenizer mismatch**. openpi's `evaluate_libero.py` assumes PaliGemma SigLIP — borrowing it has subtle pitfalls.
+- **M5 FLOPs accounting absent from blueprint**. Required for any "extraction-efficient" claim.
+
+### Status
+Locked. G1-G4 + M1-M5 enter the sim-rollout build spec.
+
+---
+
+## [D12] Engineering rewrite — cache-driven Modal pipeline (2026-05-19)
+
+```
+[D12] Replace wasteful Modal app with cache-once, train-many architecture
+├─ TYPE: Decision (infrastructure)
+├─ DATE: 2026-05-19
+├─ PARENT: [PIV-4] (extraction Pareto requires many runs across strategies)
+├─ CONTEXT: Old infra/modal_vla.py = 647 lines, 20+ entrypoints, no cache.
+│           Every probe re-downloaded Gemma 4 31B (~30s, 60GB) and re-ran
+│           vision tower over LIBERO (~3-5 min) before doing ~10s of actual
+│           probe work. ~95% compute waste. Pareto-curve research requires
+│           many MLP runs across slices/strategies — waste compounds.
+├─ ALTERNATIVES CONSIDERED:
+│   ├─ Switch to L40S for cheaper MLP → REJECTED (L40S 48GB < 60GB Gemma 4 31B)
+│   ├─ Add caching to existing 647-line file → REJECTED (technical debt)
+│   └─ Clean redesign with split functions → CHOSEN
+├─ NEW ARCHITECTURE:
+│       cache_vision    one-time per dataset  ~$5
+│       cache_slice     one-time per substrate  ~$1
+│       train_probe     many runs, no Gemma load  ~$0.10 warm
+│       eval_procrustes CPU only  ~$0.01
+│   Three volumes: gemma-4-31b (read), ntm-vla-cache (rw), ntm-vla-results (rw).
+│   All H200 (Gemma 4 31B needs >60GB).
+├─ FILES TOUCHED:
+│   ├─ infra/modal_vla.py: 647 → 196 lines (-70%)
+│   ├─ src/vla/train_baseline.py: 329 → 190 lines, cache-driven
+│   ├─ src/vla/caching.py: NEW, 259 lines
+│   ├─ src/vla/probes/p_procrustes.py: NEW, 130 lines
+│   └─ Image deps: dropped scipy/sentencepiece/tiktoken/tokenizers/protobuf (FAST+ residue)
+├─ DOWNSTREAM:
+│   ├─ Enables [PIV-4] Pareto curve experiments at low marginal cost
+│   ├─ In-flight L24-L29 baseline (job bh1thb8rm) unaffected — Modal snapshots at spawn
+│   └─ Unblocks [D13] sim rollout work
+└─ STATUS: Locked
+```
+
+---
+
+## [D13] Pivot from Procrustes-first to LIBERO sim rollouts first (2026-05-19)
+
+```
+[D13] LIBERO sim rollouts become the immediate non-negotiable
+├─ TYPE: Pivot (experiment priority)
+├─ DATE: 2026-05-19
+├─ PARENT: [PIV-4] + [V19] (proxy chain still unvalidated)
+├─ CONTEXT: After [PIV-4] reframe, Procrustes is still just another proxy
+│           (validated correlation r≈0.43-0.44 but proxy nonetheless). The
+│           Pareto-curve research REQUIRES ground-truth task success per
+│           strategy. Sim rollout is the only non-proxy point.
+├─ ALTERNATIVES CONSIDERED:
+│   ├─ Procrustes-first on cached features → REJECTED (still proxy, decision-gating value < cost saved)
+│   ├─ Cross-substrate atlas Gemma 3 27B → DEFERRED (PRH-level, secondary to Pareto)
+│   └─ LIBERO sim rollouts first → CHOSEN (ground truth, unblocks Pareto)
+├─ NEW IMMEDIATE PRIORITY ORDER:
+│   1. Audit actions.pt normalization statistics on Modal (cache already on volume)
+│   2. Verify Modal MuJoCo headless support (LIBERO needs MuJoCo + EGL/OSMesa).
+│      Fallback if Modal fails: remote GPU server (H100/GH200/L40S boxes per memory).
+│      NEVER local Mac — all experiments run on Modal or remote GPU.
+│   3. Fetch openpi evaluate_libero.py as reference (adapt for Gemma 4 vision tower)
+│   4. Build eval_libero.py with G1-G4 from day one (control head, un-norm, k-replan, parity)
+│   5. Run L30-L35 P-Baseline in sim → first Pareto point
+│   6. Build S2/S3/S4 extraction strategies → fill the curve
+├─ PAUSED:
+│   ├─ Procrustes-only matrix experiments
+│   ├─ Cross-substrate atlas
+│   └─ Phase 5 substrate broadening
+├─ STATUS: Locked
+```
+
+---
+
+## [V21] Modal MuJoCo / LIBERO support verified (2026-05-19)
+
+**Trigger**: [D13] step 2 — verify Modal can run headless MuJoCo before committing platform.
+
+**Findings** (research agent):
+- Modal Linux GPU containers DO support EGL-accelerated headless MuJoCo. Our existing `infra/modal_app.py` already runs `mujoco>=3.1.6` + `dm_control` for OGBench — same pattern extends to LIBERO.
+- **Image recipe** for LIBERO:
+  - apt: `libegl1 libgles2 libglvnd0 libgl1 libosmesa6 libglfw3`
+  - env: `MUJOCO_GL=egl`, `PYOPENGL_PLATFORM=egl`, `NVIDIA_DRIVER_CAPABILITIES=compute,graphics,utility,video`
+  - `MUJOCO_GL` MUST be set on the image, not at function entry (silent fallback otherwise).
+- **Best LIBERO install path**: LeRobot — `pip install -e "lerobot[libero]"`. HuggingFace actively maintains. Used to reproduce Pi0.5 at 97.5% on 8×H100. Modern mujoco + robosuite + gymnasium stack.
+  - Alternatives: openpi's git-vendored LIBERO (Docker-Compose, older), openvla-oft (Moojink) — both viable but more setup.
+- **Gotchas**:
+  - GLFW will hang on Modal (no display); never set `MUJOCO_GL=glfw`.
+  - OSMesa = CPU fallback, ~10× slower, useful if EGL ICD JSON missing.
+  - LIBERO downloads ~10 GB BDDL task assets on first run → cache to Modal volume.
+  - Per project rules: no try-catch around mujoco import; let fail loudly.
+- **Fallback**: `MUJOCO_GL=osmesa` (CPU bulletproof) or remote GPU box. Not needed.
+
+**Decision**: Stick with Modal. Add MuJoCo+LIBERO support to `infra/modal_vla.py` image. New volume `ntm-vla-libero-assets` for BDDL caching.
+
+**Status**: Locked.
+
+---
+
+## [V22] openpi LIBERO eval pattern (2026-05-19)
+
+**Trigger**: [D13] step 3 — adapt openpi's `examples/libero/main.py` for our Gemma 4 VLA.
+
+**Reusable wholesale**:
+- Env setup: `from libero.libero import benchmark, get_libero_path`, `from libero.libero.envs import OffScreenRenderEnv`. Get task suite, task, initial states. Render @ 256×256.
+- **k-step replan**: openpi uses `replan_steps=5` (we'd been guessing k=3 — adopt 5).
+- **Settling wait**: `num_steps_wait=10` dummy action `[0]*6 + [-1.0]` before first real prediction.
+- **Per-suite max_steps**: spatial=220, object=280, goal=300, libero_10=520, libero_90=400.
+- **N=50 per task** default.
+- **Obs dict keys**: `agentview_image`, `robot0_eye_in_hand_image`, `robot0_eef_pos` (3), `robot0_eef_quat` (4 → quat→axis-angle 3), `robot0_gripper_qpos` (2). State = concat (3+3+2 = 8 dim).
+- **Both images rotated 180°** (`[::-1, ::-1]`) to match train preprocessing.
+- **Success metric**: sum `done` flags from env.step.
+
+**Must swap for our Gemma 4 setup**:
+- Vision preprocessing: openpi uses `resize_with_pad(224, 224)` for PaliGemma/SigLIP. Our Gemma 4 has its own native vision processor (SigLIP-derived but different image size). Use `processor.image_processor` identical to training cache.
+- LIBERO action norm: openpi computes their own `norm_stats.json` from training set; we compute ours from cached `actions.pt` per [V20] G2.
+- Skip websocket policy server — run policy in-process on same Modal container as MuJoCo.
+
+**Action chunk geometry**:
+- Model outputs padded chunk H × action_dim_model; openpi takes `[:, :7]` (6 pose-delta + 1 gripper).
+- LIBERO actions are deltas already — so our model outputs ARE deltas (good).
+
+**Adaptation strategy**: write `infra/modal_libero.py` as a separate Modal app (different image with MuJoCo+LIBERO deps), reuse our `train_probe` checkpoints via `ntm-vla-results` volume. Or extend `modal_vla.py` if image deps don't bloat.
+
+**Reference files**:
+- https://github.com/Physical-Intelligence/openpi/blob/main/examples/libero/main.py
+- https://github.com/Physical-Intelligence/openpi/blob/main/src/openpi/policies/libero_policy.py
+- https://huggingface.co/docs/lerobot/libero (LeRobot install path)
+
+**Status**: Locked. Drives [D13] step 4 (eval_libero.py build).
+
+---
+
+## [V23] LIBERO action normalization audit (2026-05-19)
+
+**Trigger**: [D13] step 1, [V20] G2 — confirm whether actions need inverse transform at rollout.
+
+**Method**: Modal CPU function streams `lerobot/libero_spatial_image`, computes per-dim action statistics over 500 chunks × 10 steps = 5000 action vectors. Result: `audit_libero_actions()` in `src/vla/caching.py`.
+
+**Result**: actions ALREADY normalized to [-1, 1] by the lerobot dataset packaging. Per-dim:
+
+| Dim | min | max | mean | std | interpretation |
+|-----|-----|-----|------|-----|----------------|
+| 0 (Δx) | -0.94 | +0.94 | +0.18 | 0.44 | translation delta — full range |
+| 1 (Δy) | -0.88 | +0.94 | +0.15 | 0.36 | translation delta — full range |
+| 2 (Δz) | -0.94 | +0.94 | -0.19 | 0.51 | translation delta — full range |
+| 3 (Δrx) | -0.16 | +0.14 | -0.005 | 0.04 | rotation delta — narrow band |
+| 4 (Δry) | -0.25 | +0.23 | -0.018 | 0.07 | rotation delta — narrow band |
+| 5 (Δrz) | -0.24 | +0.20 | -0.019 | 0.05 | rotation delta — narrow band |
+| 6 (grip) | -1.0 | +1.0 | +0.075 | 0.997 | gripper — bimodal at extremes |
+
+State (8-dim): 3 position (meters) + 3 axis-angle + 2 gripper qpos. NOT normalized — raw robot frame.
+
+**Implications**:
+- **[V20] G2 silent killer does NOT apply**: model output → `env.step()` directly. No norm_stats file needed.
+- Our P-Baseline trained MSE on this same normalized space → output is env-compatible by construction.
+- Asymmetric variance (translation ≫ rotation) is fine; MSE is per-dim balanced via flat 70-dim target.
+- Recommend clip to [-1, 1] at rollout for safety against out-of-range predictions.
+- State input to policy must use raw 8-dim state (positions in meters) — NOT [-1, 1].
+
+**Status**: Locked. Resolves [D13] step 1, dismisses [V20] G2 concern.
+
 ---
 
 ## Format conventions
@@ -920,3 +1373,7 @@ Update this doc whenever:
 - New result observed (add `[Rn]` node + impact on decisions)
 - Verification completed (add `[Vn]` node)
 - Pivot triggered (move node to pivoted status, log `[PIV-n]`)
+
+(The "## TL;DR — current state + why" section near the top of this file is the
+ quick-read entrypoint for fresh readers. Keep it refreshed when the program
+ state changes.)
