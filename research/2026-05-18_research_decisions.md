@@ -91,28 +91,41 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 ```
 
 ```
-[D1.1] Slice band = REVISED to L24-L29 vs L42-band — empirical compare required
-├─ TYPE: Decision (revised after [R2] P1.1 result)
-├─ DATE: 2026-05-18 (initial default), 2026-05-18 (revised)
+[D1.1] Slice band = L30-L35 (DECIDED 2026-05-18 evening)
+├─ TYPE: Decision (resolved after Phase 1 Substrate Probe convergence)
+├─ DATE: 2026-05-18 (initial default L24-L29), 2026-05-18 (revised after R2), 2026-05-18 (DECIDED L30-L35)
 ├─ PARENT: [D1] Substrate choice
 ├─ ALTERNATIVES CONSIDERED:
-│   ├─ L24-L29 (6L, paper canonical) — copy-primitive band per [R1] P0.1
-│   ├─ L42-L47 (6L, deeper) — separability peak per [R2] P1.1
-│   ├─ L25-L29 (5L, Walker2d evidence: +1.66pt over 6L)
-│   ├─ L26-L28 (3L, named-head core, ~1.46B frozen)
-│   ├─ Multi-tap non-contiguous (L24+L42 combined; both copy + separability) — most aggressive
-│   ├─ L20-L29 wider band
-│   └─ L30-L47 mid-deep band
-├─ EVIDENCE:
-│   ├─ [R1] P0.1: top-10 robot heads concentrated in L24-L27 (copy primitive)
-│   ├─ [R2] P1.1: L42 has 50% higher cross-sentence variance than L24 (sentence-level separability)
-│   ├─ Single-layer probe — contiguous-band behavior may differ
-│   └─ Separability is proxy — true test is P-Baseline
-├─ CHOICE: UNRESOLVED. Two-track candidate set: L24-L29 (copy) and L42-L47 (separability).
-│          Decision deferred to either P1.1b (cheap wider-slice comparison) or
-│          P-Baseline parallel training on both.
-├─ DOWNSTREAM: substrate FLOPs/cost, named-head atlas, distillation target
-└─ STATUS: REVISED — two-track decision, empirical comparison pending
+│   ├─ L24-L29 (paper canonical, 6L) — REJECTED (worst on both axes)
+│   ├─ L25-L29 (5L, Walker2d evidence: +1.66pt over 6L) — not directly tested
+│   ├─ L26-L28 (3L, paper's named-head core, ~1.46B frozen) — not tested
+│   ├─ L30-L35 (deeper, 6L) — WINNER (best on both axes)
+│   ├─ L36-L41 (6L) — mid-range (separability rank 3)
+│   ├─ L42-L47 (deeper, 6L) — second place (tied L30-L35 within noise on separability)
+│   ├─ L48-L53 (6L) — late-band (rank 4 on separability)
+│   ├─ Multi-tap non-contiguous (L24+L42, etc.) — not needed (single band wins)
+│   └─ L30-L47 wider 18L band — not tested (might be optimal but expensive)
+├─ EVIDENCE (5 probes converged):
+│   ├─ [R1] P0.1: paper's L26.28 climbs to rank 1 on robot text (within L24-L29)
+│   ├─ [R2] P1.1: single-layer separability L42 > L24 (×1.5)
+│   ├─ [R3] P-Head42: L46.10 = 0.5837 > L26.28 = 0.5018 (16% better copy)
+│   ├─ [R4] P1.1b: L24-L29 ranks LAST of 5 candidate 6L bands on separability
+│   └─ [R5] P-Head30: L35.15 = 0.5897 narrowly beats L46.10 = 0.5837 (1% better)
+│        - L30-L35 separability 0.5931 vs L42-L47 0.5908 (0.4% better)
+│        - L30-L35 mean TxtCopy 0.2041 > L42-L47 0.1621 (26% richer slice-mean)
+├─ CHOICE: L30-L35 (6 layers, ~2.93B frozen — same param cost as paper's L24-L29)
+├─ NEW NAMED HEADS (candidates for our atlas):
+│   ├─ L35.15: 0.5897 robot TxtCopy (peak — replaces L26.28 in robot regime)
+│   ├─ L30.9:  0.5699
+│   ├─ L32.12: 0.5335
+│   ├─ L31.28: 0.5266
+│   └─ Per-layer peaks: L30.9, L31.28, L32.12, L33.10, L34.22, L35.15
+├─ DOWNSTREAM:
+│   ├─ P-Baseline must use L30-L35 (NOT paper's L24-L29)
+│   ├─ Multi-tap design (multi_tap_design.md) becomes contingency
+│   ├─ Named-head atlas now has L35.15 as candidate "universal" copy head
+│   └─ Paper writeup material: paper's L24-L29 not optimal for robot domain
+└─ STATUS: DECIDED — Phase 1 Substrate Probe converged
 ```
 
 ### Freeze pattern
