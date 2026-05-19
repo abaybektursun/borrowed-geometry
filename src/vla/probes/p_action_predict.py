@@ -124,33 +124,43 @@ def load_libero_chunks(num_chunks: int, action_horizon: int = 10) -> list[dict]:
     max_scan = num_chunks * 200  # large enough to find diversity
 
     def flush_episode(episode_idx, frames):
-        """Convert an episode's frames into action chunks."""
+        """Convert an episode's frames into action chunks.
+
+        Take MULTIPLE chunks per episode at different start positions
+        (stride = action_horizon // 2 for moderate overlap). Caps at
+        target_per_task across all episodes.
+        """
         nonlocal by_task_chunks
-        # Need at least action_horizon+1 frames to make a valid chunk
         if len(frames) < action_horizon + 1:
             return
-        # Pick one chunk per episode (avoid one episode dominating)
-        # Random start index in [0, len(frames) - action_horizon - 1]
         max_start = len(frames) - action_horizon - 1
         if max_start <= 0:
             return
-        # Use start=0 for determinism — first H actions of episode
-        start = 0
-        actions = np.array([frames[start + k].get("action", [0.0]*7) for k in range(action_horizon)],
-                           dtype=np.float32)
-        task_idx = frames[start].get("task_index", -1)
+        task_idx = frames[0].get("task_index", -1)
         if task_idx not in by_task_chunks:
             by_task_chunks[task_idx] = []
-        if len(by_task_chunks[task_idx]) < target_per_task:
+
+        # Stride: half action_horizon → 2 chunks per episode of length H
+        # An episode of 150 frames yields ~28 non-overlapping H=10 chunks
+        # With stride=5: ~28 chunks. Plenty.
+        stride = max(action_horizon // 2, 1)
+        for start in range(0, max_start, stride):
+            if len(by_task_chunks[task_idx]) >= target_per_task:
+                break
+            actions = np.array(
+                [frames[start + k].get("action", [0.0] * 7) for k in range(action_horizon)],
+                dtype=np.float32,
+            )
             img = frames[start].get("observation.images.image")
             if isinstance(img, dict) and "bytes" in img:
                 img = Image.open(io.BytesIO(img["bytes"]))
             by_task_chunks[task_idx].append({
                 "image": img,
                 "state": frames[start].get("observation.state"),
-                "action_chunk": actions,  # [H, 7]
+                "action_chunk": actions,
                 "task_index": task_idx,
                 "episode_index": episode_idx,
+                "start_idx": start,
             })
 
     last_ep = None

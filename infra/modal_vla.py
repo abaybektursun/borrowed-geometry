@@ -440,29 +440,43 @@ def baseline_pilot_replicate():
 
 @app.local_entrypoint()
 def baseline_phase3():
-    """Phase 3 PROPER — L30-L35 substrate, big MLP, scaled.
-
-    Substrate confirmed L30-L35 after 2-pilot replication (58-59% MLP
-    improvement, robust to init). This scales up:
-      - N=2000 chunks (4× pilot)
-      - Deeper MLP: 2048 → 1024 → 70
-      - 2000 epochs
-      - Single slice (L30-L35 only — saves compute)
-
-    L30-L35 vs L24-L29 (paper) head-to-head at scale for paper-quality
-    comparison.
-    """
+    """Phase 3 PROPER — L30-L35 substrate, big MLP, scaled."""
     result_path = run_probe_action_predict.remote(
-        candidate_slices="30-35,24-29",  # L30-L35 vs paper baseline at scale
+        candidate_slices="30-35,24-29",
         num_chunks=2000,
         action_horizon=10,
         full_chunk=True,
-        hidden_dims_csv="2048,1024",  # deeper MLP
+        hidden_dims_csv="2048,1024",
         epochs=2000,
         log_curves=True,
         out_name="p_baseline_phase3_n2000_mlp.json",
     )
     print(f"[modal_vla] Phase 3 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def baseline_phase3b():
+    """Phase 3b — real-N=2000 with multi-chunk-per-episode loader.
+
+    Fixed: loader now takes ~28 chunks per episode (stride=action_horizon//2)
+    instead of one. With 10 tasks × ~50 episodes × ~20 chunks/episode →
+    actually 2000+ available chunks.
+
+    Compares L30-L35 vs L24-L29 (paper) at REAL N=2000 with sweet-spot
+    MLP capacity (1024 hidden, single layer) and 1500 epochs. Tests if
+    data-richer regime shows L30-L35 substrate advantage clearly.
+    """
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="30-35,24-29",
+        num_chunks=2000,
+        action_horizon=10,
+        full_chunk=True,
+        hidden_dims_csv="1024",  # sweet-spot capacity from pilots
+        epochs=1500,
+        log_curves=True,
+        out_name="p_baseline_phase3b_realn2000.json",
+    )
+    print(f"[modal_vla] Phase 3b complete: {result_path}")
 
 
 @app.local_entrypoint()
