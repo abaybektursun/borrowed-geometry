@@ -215,8 +215,10 @@ def train_linear_probe_regression(
     epochs: int = 100,
     lr: float = 1e-3,
     weight_decay: float = 1.0,  # STRONG regularization — hidden_dim=5376 huge vs N
+    hidden_dims: list[int] = None,  # if non-empty, build MLP probe
     device: str = "cuda",
     seed: int = 42,  # fixed split for cross-slice comparison
+    log_curves: bool = False,  # if True, return train/val loss curves
 ) -> dict:
     """Train a regularized linear probe (hidden_dim → action_dim) with MSE loss.
 
@@ -230,7 +232,19 @@ def train_linear_probe_regression(
     if action_dim is None:
         action_dim = targets.shape[-1]
 
-    probe = nn.Linear(H, action_dim).to(device)
+    # Build probe: linear or MLP
+    if hidden_dims:
+        layers = []
+        in_dim = H
+        for hd in hidden_dims:
+            layers.append(nn.Linear(in_dim, hd))
+            layers.append(nn.ReLU())
+            layers.append(nn.Dropout(p=0.1))
+            in_dim = hd
+        layers.append(nn.Linear(in_dim, action_dim))
+        probe = nn.Sequential(*layers).to(device)
+    else:
+        probe = nn.Linear(H, action_dim).to(device)
     opt = torch.optim.AdamW(probe.parameters(), lr=lr, weight_decay=weight_decay)
     loss_fn = nn.MSELoss()
 
@@ -240,6 +254,8 @@ def train_linear_probe_regression(
     split = int(0.8 * N)
     tr_idx, va_idx = perm[:split], perm[split:]
 
+    train_curve, val_curve = [], []
+    log_every = max(epochs // 20, 1)
     for epoch in range(epochs):
         probe.train()
         preds = probe(pooled[tr_idx])
@@ -247,6 +263,13 @@ def train_linear_probe_regression(
         opt.zero_grad()
         loss.backward()
         opt.step()
+        if log_curves and epoch % log_every == 0:
+            with torch.no_grad():
+                probe.eval()
+                vp = probe(pooled[va_idx])
+                val_loss = ((vp - targets[va_idx]) ** 2).mean().item()
+                train_curve.append(loss.item())
+                val_curve.append(val_loss)
 
     probe.eval()
     with torch.no_grad():
@@ -264,7 +287,7 @@ def train_linear_probe_regression(
         # Win fraction: how much MSE improvement vs baseline
         mse_improvement = (baseline_mse - val_mse) / baseline_mse
 
-    return {
+    result = {
         "val_mse": val_mse,
         "baseline_mse": baseline_mse,
         "mse_improvement_vs_baseline": mse_improvement,
@@ -274,7 +297,13 @@ def train_linear_probe_regression(
         "num_val": N - split,
         "action_dim": action_dim,
         "weight_decay": weight_decay,
+        "epochs": epochs,
+        "hidden_dims": hidden_dims or [],
     }
+    if log_curves:
+        result["train_curve"] = train_curve
+        result["val_curve"] = val_curve
+    return result
 
 
 def probe_single_slice(
@@ -285,8 +314,11 @@ def probe_single_slice(
     targets: torch.Tensor,              # [N, 7] float — first action of chunk
     device: str,
     batch_size: int = 16,
+    hidden_dims: list[int] = None,
+    epochs: int = 100,
+    log_curves: bool = False,
 ) -> dict:
-    """Linear-probe action regression for one slice. Batched forward."""
+    """Linear or MLP probe for action regression. Batched forward."""
     from src.backbone import GemmaSlice
 
     gemma = GemmaSlice(start=start, end=end, model_dir=model_dir).to(device)
@@ -304,7 +336,10 @@ def probe_single_slice(
             torch.cuda.empty_cache()
 
     pooled = torch.cat(pooled_features, dim=0)
-    metrics = train_linear_probe_regression(pooled, targets, device=device)
+    metrics = train_linear_probe_regression(
+        pooled, targets, device=device,
+        hidden_dims=hidden_dims, epochs=epochs, log_curves=log_curves,
+    )
     metrics["start"] = start
     metrics["end"] = end
     return metrics
@@ -317,6 +352,9 @@ def run(
     num_chunks: int = 80,
     action_horizon: int = 10,
     full_chunk: bool = False,
+    hidden_dims: list[int] = None,
+    epochs: int = 100,
+    log_curves: bool = False,
     device: str = "cuda",
 ) -> None:
     """Run P2.2 linear action prediction across candidate slices.
@@ -420,9 +458,13 @@ def run(
                 vision_tokens=vision_tokens_cpu,
                 targets=targets,
                 device=device,
+                hidden_dims=hidden_dims,
+                epochs=epochs,
+                log_curves=log_curves,
             )
             print(f"[p_action]   val_mse={metrics['val_mse']:.4f} "
-                  f"val_r2_mean={metrics['val_r2_mean']:.4f}")
+                  f"improve={metrics.get('mse_improvement_vs_baseline', 0)*100:.2f}% "
+                  f"hidden_dims={hidden_dims}")
             results["slices"].append(metrics)
         except Exception as e:
             print(f"[p_action] L{start}-L{end} FAILED: {e}")

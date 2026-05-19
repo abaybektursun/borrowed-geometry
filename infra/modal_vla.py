@@ -333,6 +333,9 @@ def run_probe_action_predict(
     num_chunks: int = 80,
     action_horizon: int = 10,
     full_chunk: bool = False,
+    hidden_dims_csv: str = "",  # comma-separated, e.g. "1024" or "1024,512"
+    epochs: int = 100,
+    log_curves: bool = False,
     out_name: str = "p_action_predict.json",
 ) -> str:
     """P2.2 — linear action prediction probe (HIGHEST-LEVERAGE Phase 2 probe).
@@ -348,6 +351,7 @@ def run_probe_action_predict(
         s, e = chunk.split("-")
         slices.append((int(s), int(e)))
 
+    hidden_dims = [int(x) for x in hidden_dims_csv.split(",") if x.strip()] if hidden_dims_csv else None
     out_path = f"{RESULTS_DIR}/p_action_predict/{out_name}"
     run_probe(
         model_dir=GEMMA_DIR,
@@ -356,6 +360,9 @@ def run_probe_action_predict(
         num_chunks=num_chunks,
         action_horizon=action_horizon,
         full_chunk=full_chunk,
+        hidden_dims=hidden_dims,
+        epochs=epochs,
+        log_curves=log_curves,
         device="cuda",
     )
     vol_results.commit()
@@ -397,6 +404,29 @@ def chunk_predict():
         out_name="p_action_predict_chunk_n500.json",
     )
     print(f"[modal_vla] P2.2c full-chunk complete: {result_path}")
+
+
+@app.local_entrypoint()
+def baseline_pilot_smoke():
+    """P-Baseline SMOKE TEST — MLP head on top 2 candidate substrates.
+
+    Compares L30-L35 (chunk-prediction winner) vs L36-L41 (token-level
+    winner) with an MLP head (5376 → 1024 → 70) and many training epochs.
+    Smoke test on N=500 chunks, ~$5 budget. If MLP head substantially
+    beats linear probe and train curves converge, substrate is confirmed
+    for VLA training.
+    """
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="30-35,36-41,24-29",  # 2 candidates + paper baseline
+        num_chunks=500,
+        action_horizon=10,
+        full_chunk=True,
+        hidden_dims_csv="1024",  # one hidden layer
+        epochs=1000,  # 10× more training than linear probe
+        log_curves=True,  # track convergence
+        out_name="p_baseline_pilot_mlp_h1024_e1000.json",
+    )
+    print(f"[modal_vla] P-Baseline pilot complete: {result_path}")
 
 
 @app.local_entrypoint()
