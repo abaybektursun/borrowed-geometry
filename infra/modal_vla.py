@@ -368,6 +368,18 @@ def action_predict():
 
 
 @app.local_entrypoint()
+def action_predict_robust():
+    """P2.2b — high-sample robust linear action regression (N=500)."""
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="24-29,30-35,36-41,37-41,42-47",
+        num_chunks=500,
+        action_horizon=10,
+        out_name="p_action_predict_n500.json",
+    )
+    print(f"[modal_vla] P2.2b N=500 complete: {result_path}")
+
+
+@app.local_entrypoint()
 def vision_separability_robust():
     """High-fidelity vision separability across top candidates with large sample.
 

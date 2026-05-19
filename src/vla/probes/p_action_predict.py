@@ -208,21 +208,23 @@ def train_linear_probe_regression(
     pooled: torch.Tensor,   # [N, hidden_dim]
     targets: torch.Tensor,  # [N, action_dim] float (first-action-of-chunk)
     action_dim: int = 7,
-    epochs: int = 50,
+    epochs: int = 100,
     lr: float = 1e-3,
+    weight_decay: float = 1.0,  # STRONG regularization — hidden_dim=5376 huge vs N
     device: str = "cuda",
 ) -> dict:
-    """Train a linear probe (hidden_dim → action_dim) with MSE loss.
+    """Train a regularized linear probe (hidden_dim → action_dim) with MSE loss.
 
-    Report val MSE + per-dim R² across slices. Higher R² = substrate has
-    more action-relevant signal.
+    Reports val MSE + per-dim R² across slices. Higher R² = substrate has
+    more action-relevant signal. Also reports BASELINE MSE (predicting mean)
+    for proper comparison.
     """
     pooled = pooled.to(device).float()
     targets = targets.to(device).float()
     N, H = pooled.shape
 
     probe = nn.Linear(H, action_dim).to(device)
-    opt = torch.optim.AdamW(probe.parameters(), lr=lr, weight_decay=1e-2)
+    opt = torch.optim.AdamW(probe.parameters(), lr=lr, weight_decay=weight_decay)
     loss_fn = nn.MSELoss()
 
     perm = torch.randperm(N)
@@ -242,19 +244,27 @@ def train_linear_probe_regression(
         val_preds = probe(pooled[va_idx])
         val_target = targets[va_idx]
         val_mse = ((val_preds - val_target) ** 2).mean().item()
-        # R² per dim: 1 - SS_res / SS_tot
-        ss_res = ((val_target - val_preds) ** 2).sum(dim=0)  # [action_dim]
-        ss_tot = ((val_target - val_target.mean(dim=0)) ** 2).sum(dim=0) + 1e-8
+        # Baseline MSE: predict TRAIN mean for val
+        train_mean = targets[tr_idx].mean(dim=0, keepdim=True)
+        baseline_mse = ((train_mean - val_target) ** 2).mean().item()
+        # R² per dim using TRAIN mean (not val mean) as baseline → can be negative if overfit
+        ss_res = ((val_target - val_preds) ** 2).sum(dim=0)
+        ss_tot = ((val_target - train_mean) ** 2).sum(dim=0) + 1e-8
         r2_per_dim = (1 - ss_res / ss_tot).cpu().tolist()
         r2_mean = sum(r2_per_dim) / len(r2_per_dim)
+        # Win fraction: how much MSE improvement vs baseline
+        mse_improvement = (baseline_mse - val_mse) / baseline_mse
 
     return {
         "val_mse": val_mse,
+        "baseline_mse": baseline_mse,
+        "mse_improvement_vs_baseline": mse_improvement,
         "val_r2_mean": r2_mean,
         "val_r2_per_dim": r2_per_dim,
         "num_train": split,
         "num_val": N - split,
         "action_dim": action_dim,
+        "weight_decay": weight_decay,
     }
 
 
