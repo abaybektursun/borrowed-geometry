@@ -272,18 +272,52 @@ def vision_separability_sweep():
 
 @app.local_entrypoint()
 def text_robot_l36():
-    """P-Head36 — robot text probe at L36-L41 (the vision+text dual winner).
-
-    L36-L41 won both:
-    - Text atlas slice-mean TxtCopy (0.2359, highest of 10 bands)
-    - Vision sweep task separability (2.97, highest of 8 slices)
-
-    This probe identifies the named copy heads at L36-L41 — robot-domain
-    candidates for replacing paper's L26.28/L27.x atlas in our substrate.
-    """
+    """P-Head36 — robot text probe at L36-L41 (the vision+text dual winner)."""
     result_path = run_probe_text_robot.remote(
         start=36,
         end=41,
         out_name="p_text_robot_L36_41_detailed.json",
     )
     print(f"[modal_vla] P-Head36 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def text_robot_l20():
+    """P-Head20 — robot text probe at L20-L25 (surprise vision rank 2)."""
+    result_path = run_probe_text_robot.remote(
+        start=20,
+        end=25,
+        out_name="p_text_robot_L20_25.json",
+    )
+    print(f"[modal_vla] P-Head20 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def vision_separability_fine():
+    """Fine-grained vision sweep around L36-L41 with shifted windows.
+
+    Test 1-layer-shifted windows around L36-L41 to find exact optimum.
+    Slices: L33-38, L34-39, L35-40, L36-41, L37-42, L38-43, L39-44, L40-45.
+    """
+    result_path = run_probe_vision_separability.remote(
+        candidate_slices="33-38,34-39,35-40,36-41,37-42,38-43,39-44,40-45",
+        num_images=120,
+        out_name="p_vision_separability_fine.json",
+    )
+    print(f"[modal_vla] fine vision sweep complete: {result_path}")
+
+
+@app.local_entrypoint()
+def vision_separability_5L_drop39():
+    """Test 5L slice candidates that drop the weak L39.
+
+    L39 was identified as weak layer in L36-L41 (peak head only 0.3951).
+    Test if dropping L39 improves separability per param.
+    L36-L40 (drop L41), L36-L38 + L40-L41 (non-contiguous), L37-L41 (drop L36).
+    """
+    result_path = run_probe_vision_separability.remote(
+        candidate_slices="36-40,37-41,36-41,35-41,36-42",
+        num_images=120,
+        out_name="p_vision_separability_5L.json",
+    )
+    print(f"[modal_vla] 5L variant sweep complete: {result_path}")
