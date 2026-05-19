@@ -24,6 +24,9 @@ image = (
         "safetensors",
         "numpy",
         "pyyaml",
+        "datasets",      # P2.x: LIBERO HF dataset streaming
+        "Pillow",        # P2.x: image processing
+        "torchvision",   # P2.x: required by Gemma 4 VideoProcessor
     )
     .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
     .add_local_dir("src", "/repo/src")
@@ -180,3 +183,45 @@ def text_robot_l30():
         out_name="p_text_robot_L30_35.json",
     )
     print(f"[modal_vla] P-Head30 complete: {result_path}")
+
+
+@app.function(
+    gpu="H200",
+    volumes=VOLUMES,
+    timeout=60 * 60 * 3,
+)
+def run_probe_vision_separability(
+    candidate_slices: str = "24-29,30-35,42-47",
+    num_images: int = 50,
+    out_name: str = "p_vision_separability.json",
+) -> str:
+    """P2.1 — vision-input separability across candidate slices.
+
+    Tests whether L30-L35 text-derived winner survives vision modality shift.
+    Streams LIBERO images from HF, processes via Gemma 4 native vision tower,
+    measures cross-image + cross-task separability per candidate slice.
+    """
+    from src.vla.probes.p_vision_separability import run as run_probe
+
+    slices = []
+    for chunk in candidate_slices.split(","):
+        s, e = chunk.split("-")
+        slices.append((int(s), int(e)))
+
+    out_path = f"{RESULTS_DIR}/p_vision_separability/{out_name}"
+    run_probe(
+        model_dir=GEMMA_DIR,
+        out_path=out_path,
+        candidate_slices=slices,
+        num_images=num_images,
+        device="cuda",
+    )
+    vol_results.commit()
+    return out_path
+
+
+@app.local_entrypoint()
+def vision_separability():
+    """P2.1 — vision-input separability (Phase 2 first probe)."""
+    result_path = run_probe_vision_separability.remote()
+    print(f"[modal_vla] P2.1 complete: {result_path}")

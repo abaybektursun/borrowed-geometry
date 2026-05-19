@@ -635,18 +635,63 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 
 ---
 
-## Active decision (current state)
+## Phase 1 CLOSED — pivot to VLA-direct probes
 
 ```
-[CURRENT] Continue Option C: P1.1 layer probe + P-Baseline setup in parallel
-├─ TRIGGERED BY: [R1] P0.1 strong signal
-├─ RATIONALE: Strong-but-not-overwhelming signal (1/4 named in top-10, 4/4 in top-38)
-│              warrants both confirmation (P1.1) AND extension (P-Baseline).
-│              Total cost ~$80 + engineering, well within budget.
-├─ EXPECTED OUTPUTS:
-│   ├─ P1.1: layer band Pareto curve → resolves [Q1] / [D1.1]
-│   └─ P-Baseline pipeline: ready to test substrate on actual VLA task → tackles [Q2], [Q3]
-└─ NEXT NODES: [R2] P1.1 result, [R3] P-Baseline first run
+[D11] Methodology pivot: text probes → VLA-direct probes
+├─ TYPE: Decision (post-Phase-1 reflection)
+├─ DATE: 2026-05-18 (after [R5] P-Head30 converged Phase 1)
+├─ PARENT: [M1] Mission
+├─ CONTEXT: Phase 1 text probes converged on substrate [D1.1]=L30-L35, but ALL
+│           probes used robot-domain ENGLISH TEXT as input. Actual VLA inputs
+│           are vision tokens + state vectors + action tokens — different modality.
+│           Text-probe → VLA-performance link is unverified.
+├─ ALTERNATIVES CONSIDERED:
+│   ├─ Skip directly to P-Baseline (expensive direct test) → $80-200 commitment
+│   ├─ Run more text probes (Phase 1 extension) → diminishing returns
+│   └─ Insert Phase 2 of VLA-direct probes BEFORE P-Baseline → safer ✓
+├─ EVIDENCE for pivot:
+│   ├─ All Phase 1 metrics (TxtCopy, separability) measured on TEXT input
+│   ├─ Activation magnitude grows with depth naturally — could be artifact
+│   ├─ Paper showed TxtCopy heads matter for token-matching tasks; unclear
+│   │     for spatial/temporal VLA reasoning
+│   ├─ Better probes exist: linear action prediction directly tests "is
+│   │     action recoverable from substrate?"
+│   └─ Cost still low — Phase 1 took $2.50 of $700 cap; Phase 2 budget ~$50
+├─ NEW PROBE MENU (Phase 2 — VLA-direct):
+│   ├─ P2.1 Vision-input separability — same xvar metric, vision tokens not text
+│   ├─ P2.2 Linear action prediction probe — train 1-layer head per slice on
+│   │        LIBERO action prediction → highest-leverage proxy for VLA training
+│   ├─ P2.3 Spatial-attention probe — does substrate attend to spatially-adjacent
+│   │        vision tokens?
+│   ├─ P2.4 Task clustering — pool LIBERO task reps, measure cluster separation
+│   └─ P2.5 (optional) CKA / mutual-information between slice outputs & actions
+├─ EXPECTED ORDER:
+│   1. P2.1 — cheapest direct test of vision modality → confirms or inverts L30-L35
+│   2. P2.2 — load-bearing direct test of "does substrate predict actions?"
+│   3. P2.3-P2.4 — supplementary mechanistic probes
+├─ DOWNSTREAM:
+│   ├─ Confirms or revises [D1.1] L30-L35 substrate choice
+│   ├─ Establishes vision-action-probe methodology as program-level tool
+│   └─ Higher-confidence commit to P-Baseline (Phase 3)
+└─ STATUS: Phase 2 starting — P2.1 next
+```
+
+## Active state
+
+```
+[CURRENT] Phase 2 — VLA-direct probes
+├─ Phase 1 RESOLVED: substrate = L30-L35 (text-derived)
+├─ Phase 2 GOAL: validate L30-L35 holds under vision-action input distributions
+├─ FIRST PROBE: P2.1 vision-input separability
+├─ COMPLEMENTARY ENGINEERING:
+│   ├─ LIBERO data fetch to Modal volume
+│   ├─ Gemma 4 native vision tower integration in probe code
+│   └─ Image preprocessing + tokenization
+└─ KILL CRITERIA:
+    ├─ P2.1 shows L30-L35 NOT optimal on vision → run P2.2 to triangulate
+    ├─ P2.2 shows different slice wins on action prediction → revise [D1.1]
+    └─ All Phase 2 probes confirm L30-L35 → commit to P-Baseline with high confidence
 ```
 
 ---

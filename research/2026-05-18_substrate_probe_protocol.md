@@ -1,5 +1,17 @@
 # Substrate Probe Protocol
 
+## STATUS: Phase 1 CLOSED — Phase 2 OPEN (VLA-direct probes)
+
+Phase 1 (text-based probes) converged on substrate L30-L35 ($2.50 spent, 5 probes).
+Phase 2 (vision-action-direct probes) replaces Phase 1's text-based methodology.
+
+**Key methodology pivot**: text-input probes are indirect proxies for VLA performance.
+Direct measurement on VLA-like inputs (vision tokens, action prediction) gives stronger
+signal at similar cost. Phase 2 probes designed to **directly test** whether text-derived
+findings hold under vision-action inputs.
+
+
+
 **Date:** 2026-05-18
 **Branch:** `vla-plan`
 
@@ -122,3 +134,73 @@ This recipe → drives foundational training run.
 ## Ordering rule
 
 Run P0.1 first. Always. Cheapest informative probe. Tells us if existing named-head story transfers to robot domain.
+
+---
+
+# Phase 2 — VLA-direct probes (new menu)
+
+**Rationale**: text probes are proxies. Direct probes on vision-action inputs predict VLA training more reliably at similar cost.
+
+## Tier 1 — direct VLA proxies
+
+**P2.1 Vision-input separability** (~$5-10)
+- Push LIBERO RGB images through Gemma 4 native vision tower → candidate slice
+- Measure cross-image / cross-task variance of pooled final hidden states
+- Direct vision-modality equivalent of P1.1b
+- Answers: does L30-L35 win on vision input too, or was P1.1b a text artifact?
+
+**P2.2 Linear action prediction probe** (~$15-30, HIGHEST LEVERAGE)
+- LIBERO obs → frozen slice → mean-pool → linear(5376 → fast_vocab) → predict next FAST+ action token
+- Train ~50K-param linear layer per slice candidate
+- Compare action token prediction accuracy across L24-L29, L30-L35, L42-L47
+- This is the closest possible test of VLA training success without doing P-Baseline
+- ActDistill-inspired: per-layer action probes during distillation. Same principle for substrate selection.
+
+## Tier 2 — mechanistic richer probes
+
+**P2.3 Spatial-attention probe** (~$3-5)
+- Push LIBERO RGB images through vision tower → measure if substrate's attention heads
+  attend to SPATIALLY adjacent vision tokens (proxy for spatial reasoning)
+- Adapts P0.1's TxtCopy framework to spatial structure
+
+**P2.4 Task clustering** (~$3)
+- Pool slice's outputs across 10 LIBERO-Spatial tasks → measure inter-task vs intra-task variance
+- Higher inter/intra ratio = substrate naturally distinguishes tasks
+- Predicts: easier downstream task disambiguation
+
+**P2.5 CKA / Mutual Information probe** (optional, ~$2)
+- Centered Kernel Alignment between slice outputs and action labels
+- No training, pure kernel computation
+- Quick second-opinion on Tier 1 probes
+
+## Engineering prerequisites (apply to all P2.x)
+
+| Component | Status |
+|---|---|
+| LIBERO HF dataset access on Modal | Need `pip install datasets` + fetch |
+| Gemma 4 native vision tower load | Need `AutoModel.from_pretrained(...).vision_tower` |
+| Image preprocessing (resize, normalize) | TBD: Gemma 4 expected format |
+| FAST+ tokenizer for P2.2 actions | `physical-intelligence/fast` via AutoProcessor |
+
+These engineering pieces are NOT throwaway — they're also needed for P-Baseline (Phase 3). Building once, using everywhere.
+
+## Phase 2 budget
+
+Hard cap: $100 of $700 probe-phase cap (consumes a fraction). Total Phase 1+2 budget should stay ~$150 max.
+
+## Phase 2 decision rules
+
+- All Tier 1 probes confirm L30-L35 → Phase 3 (P-Baseline) with high confidence
+- Tier 1 probes invert ranking → revise [D1.1] substrate band
+- Tier 1 probes show all slices roughly equal → architecture/interface matters more than substrate; minimize substrate cost (use single-layer)
+- Vision input probe shows substrate doesn't respond to vision → architectural issue, deeper rethink
+
+## What this addresses about Phase 1 limitations
+
+| Phase 1 caveat | Phase 2 probe that fixes it |
+|---|---|
+| Text input ≠ VLA input | P2.1 (vision tokens) |
+| TxtCopy may not be right primitive for robotics | P2.2 (action prediction directly) |
+| Separability is a proxy, not target | P2.2 (target measured directly) |
+| Single-layer probes skip upstream context | All P2.x probes use contiguous slices |
+| Activation norms grow with depth artifact | P2.2 controls for this (linear probe normalizes) |
