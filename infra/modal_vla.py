@@ -424,12 +424,7 @@ def baseline_pilot_smoke():
 
 @app.local_entrypoint()
 def baseline_pilot_replicate():
-    """P-Baseline REPLICATION — test L36-L41 failure reproducibility.
-
-    Same setup as baseline_pilot_smoke but expanded slice set to include
-    all top contenders, with larger MLP. Tests if L36-L41 failure was
-    an optimization artifact or a real substrate property.
-    """
+    """P-Baseline REPLICATION — test L36-L41 failure reproducibility."""
     result_path = run_probe_action_predict.remote(
         candidate_slices="30-35,32-37,34-39,36-41,37-41,38-43,42-47",
         num_chunks=500,
@@ -441,6 +436,33 @@ def baseline_pilot_replicate():
         out_name="p_baseline_pilot_replicate.json",
     )
     print(f"[modal_vla] replicate complete: {result_path}")
+
+
+@app.local_entrypoint()
+def baseline_phase3():
+    """Phase 3 PROPER — L30-L35 substrate, big MLP, scaled.
+
+    Substrate confirmed L30-L35 after 2-pilot replication (58-59% MLP
+    improvement, robust to init). This scales up:
+      - N=2000 chunks (4× pilot)
+      - Deeper MLP: 2048 → 1024 → 70
+      - 2000 epochs
+      - Single slice (L30-L35 only — saves compute)
+
+    L30-L35 vs L24-L29 (paper) head-to-head at scale for paper-quality
+    comparison.
+    """
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="30-35,24-29",  # L30-L35 vs paper baseline at scale
+        num_chunks=2000,
+        action_horizon=10,
+        full_chunk=True,
+        hidden_dims_csv="2048,1024",  # deeper MLP
+        epochs=2000,
+        log_curves=True,
+        out_name="p_baseline_phase3_n2000_mlp.json",
+    )
+    print(f"[modal_vla] Phase 3 complete: {result_path}")
 
 
 @app.local_entrypoint()
