@@ -181,75 +181,80 @@ def load_libero_chunks(num_chunks: int, action_horizon: int = 10) -> list[dict]:
 
 
 def tokenize_chunks_fast(chunks: list[dict]) -> list[int]:
-    """FAST+ tokenize action chunks; return target = FIRST BPE token of each chunk.
+    """FAST+ tokenize — NOT USED in current probe (FAST+ HF integration broken).
 
-    Per agent research: first token is the most stable single-label target
-    for a fixed-output linear probe. Variable-length tokenizer outputs make
-    multi-token targets messy.
+    Pivoted to raw action regression in extract_action_targets_regression below.
+    Kept for future use if FAST+ HF release stabilizes.
     """
-    from transformers import AutoProcessor
+    raise NotImplementedError("FAST+ HF integration broken — using regression target instead")
+
+
+def extract_action_targets_regression(chunks: list[dict]) -> torch.Tensor:
+    """Extract FIRST action of each chunk as a 7-dim regression target.
+
+    Tests substrate's ability to predict actions without FAST+ dependency.
+    Equivalent to first-token classification in spirit — predicts the next
+    physical action from the substrate's representation.
+    """
     import numpy as np
-
-    tok = AutoProcessor.from_pretrained("physical-intelligence/fast", trust_remote_code=True)
-    # Stack action chunks into single batch: [N, H, 7]
-    arr = np.stack([c["action_chunk"] for c in chunks], axis=0).astype(np.float32)
-    print(f"[p_action] tokenizing actions, shape={arr.shape}")
-    tokens = tok(arr)  # list of N variable-length int lists
-    first_tokens = [seq[0] if len(seq) > 0 else 0 for seq in tokens]
-    print(f"[p_action] first-token distribution: min={min(first_tokens)} max={max(first_tokens)} "
-          f"unique={len(set(first_tokens))}")
-    return first_tokens
+    # First action of each chunk
+    first_actions = np.stack([c["action_chunk"][0] for c in chunks], axis=0)
+    print(f"[p_action] regression targets shape: {first_actions.shape}, "
+          f"range: [{first_actions.min():.3f}, {first_actions.max():.3f}]")
+    return torch.tensor(first_actions, dtype=torch.float32)
 
 
-def train_linear_probe(
+def train_linear_probe_regression(
     pooled: torch.Tensor,   # [N, hidden_dim]
-    targets: torch.Tensor,  # [N] int (first-token-of-chunk)
-    vocab_size: int,
-    epochs: int = 10,
+    targets: torch.Tensor,  # [N, action_dim] float (first-action-of-chunk)
+    action_dim: int = 7,
+    epochs: int = 50,
     lr: float = 1e-3,
     device: str = "cuda",
 ) -> dict:
-    """Train a single linear layer (hidden_dim → vocab_size) and report accuracy.
+    """Train a linear probe (hidden_dim → action_dim) with MSE loss.
 
-    Quick optimization: use AdamW with closed-form-ish convergence; doesn't
-    need many epochs since it's just a linear classifier over fixed features.
+    Report val MSE + per-dim R² across slices. Higher R² = substrate has
+    more action-relevant signal.
     """
     pooled = pooled.to(device).float()
-    targets = targets.to(device).long()
+    targets = targets.to(device).float()
     N, H = pooled.shape
 
-    probe = nn.Linear(H, vocab_size).to(device)
+    probe = nn.Linear(H, action_dim).to(device)
     opt = torch.optim.AdamW(probe.parameters(), lr=lr, weight_decay=1e-2)
-    loss_fn = nn.CrossEntropyLoss()
+    loss_fn = nn.MSELoss()
 
-    # Train/val split (80/20)
     perm = torch.randperm(N)
     split = int(0.8 * N)
     tr_idx, va_idx = perm[:split], perm[split:]
 
     for epoch in range(epochs):
         probe.train()
-        logits = probe(pooled[tr_idx])
-        loss = loss_fn(logits, targets[tr_idx])
+        preds = probe(pooled[tr_idx])
+        loss = loss_fn(preds, targets[tr_idx])
         opt.zero_grad()
         loss.backward()
         opt.step()
 
     probe.eval()
     with torch.no_grad():
-        val_logits = probe(pooled[va_idx])
-        val_preds = val_logits.argmax(dim=-1)
-        val_acc = (val_preds == targets[va_idx]).float().mean().item()
-        # Top-5 accuracy (more forgiving)
-        top5 = val_logits.topk(5, dim=-1).indices
-        val_top5 = (top5 == targets[va_idx].unsqueeze(-1)).any(dim=-1).float().mean().item()
+        val_preds = probe(pooled[va_idx])
+        val_target = targets[va_idx]
+        val_mse = ((val_preds - val_target) ** 2).mean().item()
+        # R² per dim: 1 - SS_res / SS_tot
+        ss_res = ((val_target - val_preds) ** 2).sum(dim=0)  # [action_dim]
+        ss_tot = ((val_target - val_target.mean(dim=0)) ** 2).sum(dim=0) + 1e-8
+        r2_per_dim = (1 - ss_res / ss_tot).cpu().tolist()
+        r2_mean = sum(r2_per_dim) / len(r2_per_dim)
 
     return {
-        "val_top1_accuracy": val_acc,
-        "val_top5_accuracy": val_top5,
+        "val_mse": val_mse,
+        "val_r2_mean": r2_mean,
+        "val_r2_per_dim": r2_per_dim,
         "num_train": split,
         "num_val": N - split,
-        "vocab_size": vocab_size,
+        "action_dim": action_dim,
     }
 
 
@@ -258,11 +263,10 @@ def probe_single_slice(
     start: int,
     end: int,
     vision_tokens: torch.Tensor,        # [N, T_vis, hidden_dim]
-    target_tokens: torch.Tensor,        # [N] int — first FAST+ token of action chunk
-    vocab_size: int,
+    targets: torch.Tensor,              # [N, 7] float — first action of chunk
     device: str,
 ) -> dict:
-    """Linear-probe action prediction for one slice."""
+    """Linear-probe action regression for one slice."""
     from src.backbone import GemmaSlice
 
     gemma = GemmaSlice(start=start, end=end, model_dir=model_dir).to(device)
@@ -276,7 +280,7 @@ def probe_single_slice(
             pooled_features.append(pooled)
 
     pooled = torch.stack(pooled_features, dim=0)
-    metrics = train_linear_probe(pooled, target_tokens, vocab_size, device=device)
+    metrics = train_linear_probe_regression(pooled, targets, device=device)
     metrics["start"] = start
     metrics["end"] = end
     return metrics
@@ -306,10 +310,10 @@ def run(
     if not chunks:
         raise RuntimeError("No LIBERO chunks loaded")
 
-    target_list = tokenize_chunks_fast(chunks)
-    targets = torch.tensor(target_list, dtype=torch.long)
-    vocab_size = 1024
-    print(f"[p_action] vocab_size={vocab_size}, n_samples={len(targets)}")
+    # Use regression target (raw 7-dim action) instead of FAST+ tokens
+    # FAST+ HF release has tokenizer-instantiation issues; regression is equivalent in spirit
+    targets = extract_action_targets_regression(chunks)
+    print(f"[p_action] regression target shape: {targets.shape}, n_samples={targets.shape[0]}")
 
     print(f"[p_action] loading Gemma 4 vision tower + projector")
     processor = AutoProcessor.from_pretrained(model_dir)
@@ -362,7 +366,8 @@ def run(
         "model_dir": model_dir,
         "n_samples": len(chunks),
         "action_horizon": action_horizon,
-        "vocab_size": vocab_size,
+        "target_mode": "regression",
+        "action_dim": 7,
         "candidate_slices": [list(s) for s in candidate_slices],
         "slices": [],
     }
@@ -373,12 +378,11 @@ def run(
                 model_dir=model_dir,
                 start=start, end=end,
                 vision_tokens=vision_tokens_cpu,
-                target_tokens=targets,
-                vocab_size=vocab_size,
+                targets=targets,
                 device=device,
             )
-            print(f"[p_action]   val_top1={metrics['val_top1_accuracy']:.4f} "
-                  f"val_top5={metrics['val_top5_accuracy']:.4f}")
+            print(f"[p_action]   val_mse={metrics['val_mse']:.4f} "
+                  f"val_r2_mean={metrics['val_r2_mean']:.4f}")
             results["slices"].append(metrics)
         except Exception as e:
             print(f"[p_action] L{start}-L{end} FAILED: {e}")

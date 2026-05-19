@@ -30,6 +30,8 @@ image = (
         "scipy",         # P2.2: required by FAST+ tokenizer (DCT)
         "sentencepiece", # P2.2: backend tokenizer for FAST+ (slow→fast conversion)
         "tiktoken",      # P2.2: alternative backend tokenizer
+        "tokenizers",    # P2.2: explicit HF tokenizers package
+        "protobuf",      # P2.2: sentencepiece dependency
     )
     .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
     .add_local_dir("src", "/repo/src")
