@@ -470,6 +470,71 @@ def baseline_phase3c_multiseed():
     print(f"[modal_vla] Phase 3c complete: {result_path}")
 
 
+@app.function(
+    gpu="H200",
+    volumes=VOLUMES,
+    timeout=60 * 60 * 4,
+)
+def run_train_baseline(
+    slice_start: int = 30,
+    slice_end: int = 35,
+    num_chunks: int = 2000,
+    action_horizon: int = 10,
+    batch_size: int = 32,
+    epochs: int = 200,
+    hidden_dim: int = 1024,
+    out_name: str = "p_baseline_train.json",
+) -> str:
+    """P-Baseline trainer — proper batched SGD on L30-L35 substrate."""
+    from src.vla.train_baseline import run as run_train
+
+    out_path = f"{RESULTS_DIR}/p_baseline/{out_name}"
+    run_train(
+        model_dir=GEMMA_DIR,
+        out_path=out_path,
+        slice_start=slice_start,
+        slice_end=slice_end,
+        num_chunks=num_chunks,
+        action_horizon=action_horizon,
+        batch_size=batch_size,
+        epochs=epochs,
+        hidden_dim=hidden_dim,
+        device="cuda",
+    )
+    vol_results.commit()
+    return out_path
+
+
+@app.local_entrypoint()
+def train_baseline_smoke():
+    """P-Baseline SMOKE TEST — L30-L35, N=500, 100 epochs, ~$5."""
+    result_path = run_train_baseline.remote(
+        slice_start=30, slice_end=35,
+        num_chunks=500,
+        action_horizon=10,
+        batch_size=32,
+        epochs=100,
+        hidden_dim=1024,
+        out_name="p_baseline_smoke.json",
+    )
+    print(f"[modal_vla] P-Baseline smoke complete: {result_path}")
+
+
+@app.local_entrypoint()
+def train_baseline_full():
+    """P-Baseline FULL — L30-L35, N=2000, 500 epochs, ~$25-40."""
+    result_path = run_train_baseline.remote(
+        slice_start=30, slice_end=35,
+        num_chunks=2000,
+        action_horizon=10,
+        batch_size=32,
+        epochs=500,
+        hidden_dim=1024,
+        out_name="p_baseline_full_n2000_e500.json",
+    )
+    print(f"[modal_vla] P-Baseline full complete: {result_path}")
+
+
 @app.local_entrypoint()
 def baseline_phase3d_longer_horizon():
     """Phase 3d — longer action horizon (H=20) on L30-L35 vs L24-L29.
