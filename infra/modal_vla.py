@@ -536,6 +536,21 @@ def train_baseline_full():
 
 
 @app.local_entrypoint()
+def train_baseline_paper():
+    """P-Baseline at L24-L29 (paper canonical) — direct comparison to L30-L35."""
+    result_path = run_train_baseline.remote(
+        slice_start=24, slice_end=29,
+        num_chunks=2000,
+        action_horizon=10,
+        batch_size=32,
+        epochs=500,
+        hidden_dim=1024,
+        out_name="p_baseline_paper_L24_29.json",
+    )
+    print(f"[modal_vla] P-Baseline L24-L29 complete: {result_path}")
+
+
+@app.local_entrypoint()
 def baseline_phase3d_longer_horizon():
     """Phase 3d — longer action horizon (H=20) on L30-L35 vs L24-L29.
 
