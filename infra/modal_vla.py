@@ -408,25 +408,39 @@ def chunk_predict():
 
 @app.local_entrypoint()
 def baseline_pilot_smoke():
-    """P-Baseline SMOKE TEST — MLP head on top 2 candidate substrates.
-
-    Compares L30-L35 (chunk-prediction winner) vs L36-L41 (token-level
-    winner) with an MLP head (5376 → 1024 → 70) and many training epochs.
-    Smoke test on N=500 chunks, ~$5 budget. If MLP head substantially
-    beats linear probe and train curves converge, substrate is confirmed
-    for VLA training.
-    """
+    """P-Baseline SMOKE TEST — MLP head on top 2 candidate substrates."""
     result_path = run_probe_action_predict.remote(
-        candidate_slices="30-35,36-41,24-29",  # 2 candidates + paper baseline
+        candidate_slices="30-35,36-41,24-29",
         num_chunks=500,
         action_horizon=10,
         full_chunk=True,
-        hidden_dims_csv="1024",  # one hidden layer
-        epochs=1000,  # 10× more training than linear probe
-        log_curves=True,  # track convergence
+        hidden_dims_csv="1024",
+        epochs=1000,
+        log_curves=True,
         out_name="p_baseline_pilot_mlp_h1024_e1000.json",
     )
     print(f"[modal_vla] P-Baseline pilot complete: {result_path}")
+
+
+@app.local_entrypoint()
+def baseline_pilot_replicate():
+    """P-Baseline REPLICATION — test L36-L41 failure reproducibility.
+
+    Same setup as baseline_pilot_smoke but expanded slice set to include
+    all top contenders, with larger MLP. Tests if L36-L41 failure was
+    an optimization artifact or a real substrate property.
+    """
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="30-35,32-37,34-39,36-41,37-41,38-43,42-47",
+        num_chunks=500,
+        action_horizon=10,
+        full_chunk=True,
+        hidden_dims_csv="1024",
+        epochs=1000,
+        log_curves=True,
+        out_name="p_baseline_pilot_replicate.json",
+    )
+    print(f"[modal_vla] replicate complete: {result_path}")
 
 
 @app.local_entrypoint()
