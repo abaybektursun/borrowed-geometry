@@ -275,21 +275,26 @@ def probe_single_slice(
     vision_tokens: torch.Tensor,        # [N, T_vis, hidden_dim]
     targets: torch.Tensor,              # [N, 7] float — first action of chunk
     device: str,
+    batch_size: int = 16,
 ) -> dict:
-    """Linear-probe action regression for one slice."""
+    """Linear-probe action regression for one slice. Batched forward."""
     from src.backbone import GemmaSlice
 
     gemma = GemmaSlice(start=start, end=end, model_dir=model_dir).to(device)
+    N = vision_tokens.size(0)
 
     pooled_features = []
     with torch.no_grad():
-        for i in range(vision_tokens.size(0)):
-            x = vision_tokens[i : i + 1].to(device)
-            h = gemma(x)
-            pooled = h.float().mean(dim=1).squeeze(0).cpu()
+        for i in range(0, N, batch_size):
+            j = min(i + batch_size, N)
+            x = vision_tokens[i:j].to(device)  # [b, T_vis, H]
+            h = gemma(x)                        # [b, T_vis, H]
+            pooled = h.float().mean(dim=1).cpu()  # [b, H]
             pooled_features.append(pooled)
+            del x, h
+            torch.cuda.empty_cache()
 
-    pooled = torch.stack(pooled_features, dim=0)
+    pooled = torch.cat(pooled_features, dim=0)
     metrics = train_linear_probe_regression(pooled, targets, device=device)
     metrics["start"] = start
     metrics["end"] = end
@@ -353,22 +358,37 @@ def run(
         tk = rename.get(k, k)
         if tk not in keep:
             continue
-        if tk == "pixel_values":
-            moved[tk] = v.to(device).to(torch.bfloat16)
-        else:
-            moved[tk] = v.to(device)
+        moved[tk] = v
     B = moved["pixel_values"].shape[0]
-    with torch.no_grad():
-        vis = vision_tower(**moved)
-        vis_t = vis.last_hidden_state if hasattr(vis, "last_hidden_state") else (
-            vis[0] if isinstance(vis, tuple) else vis)
-        projected = mm_projector(vis_t)
-    if projected.dim() == 2:
-        T_per_image = projected.shape[0] // B
-        projected = projected.view(B, T_per_image, -1)
-    print(f"[p_action] vision tokens shape: {tuple(projected.shape)}")
 
-    vision_tokens_cpu = projected.cpu()
+    # Batch through vision tower — N=500 attempts 166GiB OOM. Process in mini-batches.
+    VIS_BATCH = 32
+    vision_tokens_chunks = []
+    with torch.no_grad():
+        for i in range(0, B, VIS_BATCH):
+            j = min(i + VIS_BATCH, B)
+            mb = {}
+            for k, v in moved.items():
+                slc = v[i:j]
+                if k == "pixel_values":
+                    mb[k] = slc.to(device).to(torch.bfloat16)
+                else:
+                    mb[k] = slc.to(device)
+            vis = vision_tower(**mb)
+            vis_t = vis.last_hidden_state if hasattr(vis, "last_hidden_state") else (
+                vis[0] if isinstance(vis, tuple) else vis)
+            projected = mm_projector(vis_t)
+            mb_B = mb["pixel_values"].shape[0]
+            if projected.dim() == 2:
+                T_per_image = projected.shape[0] // mb_B
+                projected = projected.view(mb_B, T_per_image, -1)
+            vision_tokens_chunks.append(projected.cpu())
+            del vis, vis_t, projected
+            torch.cuda.empty_cache()
+            print(f"[p_action] vision batch {j}/{B} done")
+
+    vision_tokens_cpu = torch.cat(vision_tokens_chunks, dim=0)
+    print(f"[p_action] vision tokens shape: {tuple(vision_tokens_cpu.shape)}")
     del vision_tower, mm_projector, full_model
     torch.cuda.empty_cache()
 
