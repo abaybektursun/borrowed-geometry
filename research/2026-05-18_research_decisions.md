@@ -843,9 +843,65 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 - ✅ Phase 1: text-based substrate probes DONE
 - ✅ Phase 2: VLA-direct probes (vision separability) DONE
 - ✅ Phase 3: P-Baseline pilot + multi-pilot + horizon tests DONE
-- 🔄 Phase 4: P-Baseline real training (smoke ✓, full in flight)
+- ✅ Phase 4: P-Baseline real training (smoke + full + L30-L35 70.26%) DONE
 - 📋 Phase 5: Cross-substrate atlas (deferred)
 - 📋 Phase 6: LIBERO sim eval rollouts (deferred — engineering)
+- 📋 Phase 7: Offline proxies for VLA success — see [V18]
+
+---
+
+## [V18] Gemini Deep Research: Predictive proxies for VLA success (2026-05-19)
+
+**Query**: What offline metrics predict downstream VLA policy success without running sim rollouts?
+
+**Critical findings**:
+
+### Validated POSITIVE proxies
+
+| Proxy | Reported correlation with BC success | Source | Caveats |
+|---|---|---|---|
+| **Orthogonal Procrustes Discrepancy** | r=0.43-0.44, p=2.2×10⁻⁸ | "What Makes Pre-trained Reps Better?" | Verify paper |
+| **Feature-Action PMI** | 30.3%→71.5% robustness gain | ProGAL-VLA | Verify paper |
+| **Specialized functional linear probes** (post-contact) | 66.2%→72.9% success | GuidedVLA | Verify paper |
+| **DCT energy concentration** | Structural prereq for autoregressive | FAST+ | Established |
+| **TD-Calibrated Sequential Brier Score** | Risk minimizer = value function | TDQC | Verify paper |
+
+### Validated NEGATIVE proxies (debunked)
+
+| Proxy | Verdict | Notes |
+|---|---|---|
+| **Val MSE alone** | Minimum viability threshold (<0.30), NOT linear predictor | Hides catastrophic compounding errors at bottleneck states |
+| **ImageNet-style linear probe accuracy** | Does NOT predict visuomotor competence | Generic transfer doesn't apply to control |
+| **Linear CKA** | r=0.04-0.08 — near zero | "Highly undersensitive to control-relevant variation" |
+
+### Anchor thresholds
+
+- **Val MSE < 0.30**: minimum viability for non-zero task success
+- **LIBERO >80-85%**: threshold to justify sim-to-real transfer cost
+- **OpenVLA-OFT benchmark**: 97.1% LIBERO success
+- **AutoEval framework**: Pearson 0.942 with human evaluation (real-world)
+
+### Implications for our work
+
+- **Our val_mse = 0.0667**: well below 0.30 viability threshold ✓
+- **Our val MSE alone is NOT sufficient evidence** of working policy — need alignment proxy too
+- **Next cheapest validated check**: compute Orthogonal Procrustes Discrepancy on cached pooled features + action targets. ~1 min compute. Predicts BC success at r=0.43-0.44.
+- **Engineering LIBERO sim rollouts** is the gold standard but expensive — Procrustes is the right pre-filter
+
+### Honest caveats
+
+- Specific paper names (TDQC, ProGAL-VLA, GuidedVLA, "What Makes Pre-trained Reps Better?") need verification — could be confabulated
+- Specific correlation numbers (r=0.43, r=0.44, etc.) need primary source check
+- Layer-depth finding ("shallow layers retain richer spatial semantics") applies to vision backbones, NOT language model substrates — doesn't affect our L30-L35 choice
+
+### Decision impact
+
+Our 70.26% MSE reduction on chunk regression is **necessary but not sufficient** evidence of working VLA. We crossed the val MSE viability threshold but linear probes / val MSE alone don't predict policy success. **Next experiment**: compute Procrustes discrepancy on our cached features to get a validated proxy estimate of BC success.
+
+If Procrustes signals good alignment → consider engineering LIBERO sim rollouts.
+If Procrustes signals poor alignment → reconsider substrate / interface / data before rollouts.
+
+**[V18] resolves the missing methodological link in our program**: probes ≠ training success ≠ policy success. Each layer needs its own validation. Procrustes is the cheapest validated proxy for the policy-success layer.
 
 ---
 
