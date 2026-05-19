@@ -27,6 +27,7 @@ image = (
         "datasets",      # P2.x: LIBERO HF dataset streaming
         "Pillow",        # P2.x: image processing
         "torchvision",   # P2.x: required by Gemma 4 VideoProcessor
+        "scipy",         # P2.2: required by FAST+ tokenizer (DCT)
     )
     .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
     .add_local_dir("src", "/repo/src")
@@ -360,3 +361,18 @@ def action_predict():
     """P2.2 — linear action prediction probe (the direct VLA proxy)."""
     result_path = run_probe_action_predict.remote()
     print(f"[modal_vla] P2.2 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def vision_separability_robust():
+    """High-fidelity vision separability across top candidates with large sample.
+
+    200 LIBERO images across 10 tasks. Provides tight confidence interval
+    on substrate ranking. Top 5 contender slices.
+    """
+    result_path = run_probe_vision_separability.remote(
+        candidate_slices="24-29,30-35,36-41,37-41,42-47",
+        num_images=200,
+        out_name="p_vision_separability_robust.json",
+    )
+    print(f"[modal_vla] robust vision sweep complete: {result_path}")
