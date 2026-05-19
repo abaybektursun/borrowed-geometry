@@ -1,0 +1,51 @@
+{
+  "model_dir": "/vol/weights",
+  "num_images": 50,
+  "num_tasks": 10,
+  "candidate_slices": [
+    [
+      24,
+      29
+    ],
+    [
+      30,
+      35
+    ],
+    [
+      42,
+      47
+    ]
+  ],
+  "slices": [
+    {
+      "start": 24,
+      "end": 29,
+      "num_images": 50,
+      "num_tasks": 10,
+      "cross_image_var": 0.016026346012949944,
+      "inter_task_var": 0.01146028470247984,
+      "intra_task_var": 0.004245536425150931,
+      "task_separability_ratio": 2.699366242844093
+    },
+    {
+      "start": 30,
+      "end": 35,
+      "num_images": 50,
+      "num_tasks": 10,
+      "cross_image_var": 0.010725672356784344,
+      "inter_task_var": 0.008443308062851429,
+      "intra_task_var": 0.0020678511238656936,
+      "task_separability_ratio": 4.083111755139228
+    },
+    {
+      "start": 42,
+      "end": 47,
+      "num_images": 50,
+      "num_tasks": 10,
+      "cross_image_var": 0.008065708912909031,
+      "inter_task_var": 0.006595033220946789,
+      "intra_task_var": 0.0013093609071802349,
+      "task_separability_ratio": 5.0367952921371755
+    }
+  ]
+}
