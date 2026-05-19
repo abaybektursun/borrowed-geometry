@@ -332,6 +332,7 @@ def run_probe_action_predict(
     candidate_slices: str = "24-29,30-35,36-41,37-41,42-47",
     num_chunks: int = 80,
     action_horizon: int = 10,
+    full_chunk: bool = False,
     out_name: str = "p_action_predict.json",
 ) -> str:
     """P2.2 — linear action prediction probe (HIGHEST-LEVERAGE Phase 2 probe).
@@ -354,6 +355,7 @@ def run_probe_action_predict(
         candidate_slices=slices,
         num_chunks=num_chunks,
         action_horizon=action_horizon,
+        full_chunk=full_chunk,
         device="cuda",
     )
     vol_results.commit()
@@ -377,6 +379,24 @@ def action_predict_robust():
         out_name="p_action_predict_n500.json",
     )
     print(f"[modal_vla] P2.2b N=500 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def chunk_predict():
+    """P2.2c — full chunk prediction (70-dim target, 10-step action chunks).
+
+    Tests substrate's representation for FULL action sequence, not just
+    immediate next step. Closer to real VLA prediction. Same N=500 setup.
+    Fixed seed across slices for apples-to-apples comparison.
+    """
+    result_path = run_probe_action_predict.remote(
+        candidate_slices="24-29,30-35,36-41,37-41,42-47",
+        num_chunks=500,
+        action_horizon=10,
+        full_chunk=True,
+        out_name="p_action_predict_chunk_n500.json",
+    )
+    print(f"[modal_vla] P2.2c full-chunk complete: {result_path}")
 
 
 @app.local_entrypoint()

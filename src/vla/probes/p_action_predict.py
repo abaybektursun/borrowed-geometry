@@ -189,29 +189,34 @@ def tokenize_chunks_fast(chunks: list[dict]) -> list[int]:
     raise NotImplementedError("FAST+ HF integration broken — using regression target instead")
 
 
-def extract_action_targets_regression(chunks: list[dict]) -> torch.Tensor:
-    """Extract FIRST action of each chunk as a 7-dim regression target.
+def extract_action_targets_regression(chunks: list[dict], full_chunk: bool = False) -> torch.Tensor:
+    """Extract action regression target.
 
-    Tests substrate's ability to predict actions without FAST+ dependency.
-    Equivalent to first-token classification in spirit — predicts the next
-    physical action from the substrate's representation.
+    full_chunk=False: first action only (7-dim).
+    full_chunk=True: full chunk flattened (H × 7 = 70-dim for H=10).
+
+    Full chunk tests whether substrate has signal for the WHOLE action
+    sequence, not just immediate next step — closer to real VLA prediction.
     """
     import numpy as np
-    # First action of each chunk
-    first_actions = np.stack([c["action_chunk"][0] for c in chunks], axis=0)
-    print(f"[p_action] regression targets shape: {first_actions.shape}, "
-          f"range: [{first_actions.min():.3f}, {first_actions.max():.3f}]")
-    return torch.tensor(first_actions, dtype=torch.float32)
+    if full_chunk:
+        targets = np.stack([c["action_chunk"].flatten() for c in chunks], axis=0)
+    else:
+        targets = np.stack([c["action_chunk"][0] for c in chunks], axis=0)
+    print(f"[p_action] regression targets shape: {targets.shape}, "
+          f"range: [{targets.min():.3f}, {targets.max():.3f}]")
+    return torch.tensor(targets, dtype=torch.float32)
 
 
 def train_linear_probe_regression(
     pooled: torch.Tensor,   # [N, hidden_dim]
-    targets: torch.Tensor,  # [N, action_dim] float (first-action-of-chunk)
-    action_dim: int = 7,
+    targets: torch.Tensor,  # [N, action_dim] float (first-action-of-chunk OR full-chunk-flat)
+    action_dim: int = None,  # auto from targets shape
     epochs: int = 100,
     lr: float = 1e-3,
     weight_decay: float = 1.0,  # STRONG regularization — hidden_dim=5376 huge vs N
     device: str = "cuda",
+    seed: int = 42,  # fixed split for cross-slice comparison
 ) -> dict:
     """Train a regularized linear probe (hidden_dim → action_dim) with MSE loss.
 
@@ -222,12 +227,16 @@ def train_linear_probe_regression(
     pooled = pooled.to(device).float()
     targets = targets.to(device).float()
     N, H = pooled.shape
+    if action_dim is None:
+        action_dim = targets.shape[-1]
 
     probe = nn.Linear(H, action_dim).to(device)
     opt = torch.optim.AdamW(probe.parameters(), lr=lr, weight_decay=weight_decay)
     loss_fn = nn.MSELoss()
 
-    perm = torch.randperm(N)
+    # Fixed seed → same split across slices for apples-to-apples comparison
+    gen = torch.Generator().manual_seed(seed)
+    perm = torch.randperm(N, generator=gen)
     split = int(0.8 * N)
     tr_idx, va_idx = perm[:split], perm[split:]
 
@@ -307,6 +316,7 @@ def run(
     candidate_slices: list[tuple[int, int]] | None = None,
     num_chunks: int = 80,
     action_horizon: int = 10,
+    full_chunk: bool = False,
     device: str = "cuda",
 ) -> None:
     """Run P2.2 linear action prediction across candidate slices.
@@ -325,10 +335,10 @@ def run(
     if not chunks:
         raise RuntimeError("No LIBERO chunks loaded")
 
-    # Use regression target (raw 7-dim action) instead of FAST+ tokens
-    # FAST+ HF release has tokenizer-instantiation issues; regression is equivalent in spirit
-    targets = extract_action_targets_regression(chunks)
-    print(f"[p_action] regression target shape: {targets.shape}, n_samples={targets.shape[0]}")
+    # Regression target — first action (7-dim) or full chunk (H×7 dim)
+    targets = extract_action_targets_regression(chunks, full_chunk=full_chunk)
+    print(f"[p_action] regression target shape: {targets.shape}, n_samples={targets.shape[0]}, "
+          f"full_chunk={full_chunk}")
 
     print(f"[p_action] loading Gemma 4 vision tower + projector")
     processor = AutoProcessor.from_pretrained(model_dir)
