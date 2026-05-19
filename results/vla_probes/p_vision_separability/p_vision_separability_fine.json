@@ -1,0 +1,121 @@
+{
+  "model_dir": "/vol/weights",
+  "num_images": 120,
+  "num_tasks": 10,
+  "candidate_slices": [
+    [
+      33,
+      38
+    ],
+    [
+      34,
+      39
+    ],
+    [
+      35,
+      40
+    ],
+    [
+      36,
+      41
+    ],
+    [
+      37,
+      42
+    ],
+    [
+      38,
+      43
+    ],
+    [
+      39,
+      44
+    ],
+    [
+      40,
+      45
+    ]
+  ],
+  "slices": [
+    {
+      "start": 33,
+      "end": 38,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.009054803289473057,
+      "inter_task_var": 0.005309225991368294,
+      "intra_task_var": 0.003670120588503778,
+      "task_separability_ratio": 1.446604109401114
+    },
+    {
+      "start": 34,
+      "end": 39,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.008662635460495949,
+      "inter_task_var": 0.005039735231548548,
+      "intra_task_var": 0.003550711669959128,
+      "task_separability_ratio": 1.419355190294755
+    },
+    {
+      "start": 35,
+      "end": 40,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.007848910987377167,
+      "inter_task_var": 0.004902452230453491,
+      "intra_task_var": 0.0028810514602810146,
+      "task_separability_ratio": 1.7016132068127812
+    },
+    {
+      "start": 36,
+      "end": 41,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.007734458427876234,
+      "inter_task_var": 0.00501137413084507,
+      "intra_task_var": 0.0026586311520077287,
+      "task_separability_ratio": 1.8849381485954302
+    },
+    {
+      "start": 37,
+      "end": 42,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.008841180242598057,
+      "inter_task_var": 0.005568438209593296,
+      "intra_task_var": 0.0031990653835237024,
+      "task_separability_ratio": 1.7406398855971312
+    },
+    {
+      "start": 38,
+      "end": 43,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.010255713015794754,
+      "inter_task_var": 0.006280476227402687,
+      "intra_task_var": 0.0038897728780284526,
+      "task_separability_ratio": 1.6146084304288892
+    },
+    {
+      "start": 39,
+      "end": 44,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.011129535734653473,
+      "inter_task_var": 0.006846337113529444,
+      "intra_task_var": 0.004190452024340629,
+      "task_separability_ratio": 1.6337905161201687
+    },
+    {
+      "start": 40,
+      "end": 45,
+      "num_images": 120,
+      "num_tasks": 10,
+      "cross_image_var": 0.010925411246716976,
+      "inter_task_var": 0.0067747547291219234,
+      "intra_task_var": 0.004059610958211124,
+      "task_separability_ratio": 1.6688146008851097
+    }
+  ]
+}

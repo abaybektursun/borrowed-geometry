@@ -309,15 +309,54 @@ def vision_separability_fine():
 
 @app.local_entrypoint()
 def vision_separability_5L_drop39():
-    """Test 5L slice candidates that drop the weak L39.
-
-    L39 was identified as weak layer in L36-L41 (peak head only 0.3951).
-    Test if dropping L39 improves separability per param.
-    L36-L40 (drop L41), L36-L38 + L40-L41 (non-contiguous), L37-L41 (drop L36).
-    """
+    """Test 5L slice candidates that drop the weak L39."""
     result_path = run_probe_vision_separability.remote(
         candidate_slices="36-40,37-41,36-41,35-41,36-42",
         num_images=120,
         out_name="p_vision_separability_5L.json",
     )
     print(f"[modal_vla] 5L variant sweep complete: {result_path}")
+
+
+@app.function(
+    gpu="H200",
+    volumes=VOLUMES,
+    timeout=60 * 60 * 3,
+)
+def run_probe_action_predict(
+    candidate_slices: str = "24-29,30-35,36-41,37-41,42-47",
+    num_chunks: int = 80,
+    action_horizon: int = 10,
+    out_name: str = "p_action_predict.json",
+) -> str:
+    """P2.2 — linear action prediction probe (HIGHEST-LEVERAGE Phase 2 probe).
+
+    LIBERO obs → Gemma vision tower + projector → candidate slice → mean-pool
+    → linear layer → predict first FAST+ action token (1024-vocab CE).
+    Compares val accuracy across slices. Direct VLA proxy.
+    """
+    from src.vla.probes.p_action_predict import run as run_probe
+
+    slices = []
+    for chunk in candidate_slices.split(","):
+        s, e = chunk.split("-")
+        slices.append((int(s), int(e)))
+
+    out_path = f"{RESULTS_DIR}/p_action_predict/{out_name}"
+    run_probe(
+        model_dir=GEMMA_DIR,
+        out_path=out_path,
+        candidate_slices=slices,
+        num_chunks=num_chunks,
+        action_horizon=action_horizon,
+        device="cuda",
+    )
+    vol_results.commit()
+    return out_path
+
+
+@app.local_entrypoint()
+def action_predict():
+    """P2.2 — linear action prediction probe (the direct VLA proxy)."""
+    result_path = run_probe_action_predict.remote()
+    print(f"[modal_vla] P2.2 complete: {result_path}")

@@ -42,20 +42,31 @@ from torch import Tensor
 
 @dataclass
 class ThinVLAConfig:
-    """Configuration for ThinVLA model."""
+    """Configuration for ThinVLA model.
+
+    Defaults updated 2026-05-19 after Phase 2 probe convergence:
+      slice_start=37, slice_end=41 — L37-L41 5L variant (marginal sep_ratio
+        winner over L36-L41 6L baseline)
+      Alternative: 36-41 for full 6L (paper-cost-equivalent ~2.93B frozen)
+    """
     # Substrate
     model_dir: str = "/vol/weights"
-    slice_start: int = 24
-    slice_end: int = 29
-    # Multi-tap (None = single band)
+    slice_start: int = 37   # L37-L41 — 5L drop-L36 winner from P2.1b 5L sweep
+    slice_end: int = 41
+    # Multi-tap (None = single band). L0-L5 with L2.27 surprise head is candidate.
     second_slice_start: int | None = None
     second_slice_end: int | None = None
     # Dimensions
     hidden_dim: int = 5376
-    proprio_dim: int = 8  # LIBERO 7-DoF arm + 1 gripper, TBD
-    fast_vocab_size: int = 1024  # TBD from HF processor
-    # Action chunking
-    action_chunk_len: int = 16
+    proprio_dim: int = 8  # LIBERO: eef xyz (3) + axis-angle (3) + 2 gripper qpos
+    fast_vocab_size: int = 1024  # FAST+ from `physical-intelligence/fast` (confirmed earlier research)
+    # Action chunking — pi0.5 LeRobot eval uses n_action_steps=10; FAST+ default time_horizon=50
+    action_chunk_len: int = 10
+    # Multimodal projector name verified in P2.1 v7: Gemma 4 uses `embed_vision`
+    multimodal_projector_attr: str = "embed_vision"
+    # Image processor output keys (verified): pixel_values, image_position_ids, num_soft_tokens_per_image
+    # Vision tower expects: pixel_values, pixel_position_ids (rename image_position_ids → pixel_position_ids)
+    pixel_position_ids_rename: bool = True
 
 
 class StateEncoder(nn.Module):
