@@ -31,11 +31,66 @@ import torch.nn as nn
 def load_libero_samples_with_actions(num_samples: int) -> list[dict]:
     """Stream LIBERO observations + actions, diversified across tasks.
 
-    Returns list of {image: PIL, state: tensor, action: tensor [7], task_index: int}
+    Returns list of {image, state, action, task_index, episode_index}
+    - image: PIL.Image (256x256 RGB)
+    - state: list/array (8-dim proprio: eef xyz + axis-angle + 2 gripper qpos)
+    - action: list/array (7-dim: 6-DoF EE delta + 1 gripper, [-1, 1])
+    - task_index: int (0..9 for LIBERO-Spatial)
+    - episode_index: int
+
+    LIBERO-Spatial has 10 tasks. Diversify ~num_samples/10 per task.
     """
-    # TODO: extend load_libero_images from p_vision_separability.py to also
-    # extract `action` field. LIBERO action is 7-DoF Box(-1, 1).
-    raise NotImplementedError("Engineering pass needed — copy diversification logic from p_vision_separability")
+    from datasets import load_dataset
+    from PIL import Image
+    import io
+
+    ds = load_dataset(
+        "lerobot/libero_spatial_image",
+        split="train",
+        streaming=True,
+    )
+
+    target_per_task = max(num_samples // 10, 5)
+    max_scan = num_samples * 100
+
+    by_task: dict[int, list[dict]] = {}
+    n_scanned = 0
+    for sample in ds:
+        n_scanned += 1
+        if n_scanned > max_scan:
+            break
+
+        img = sample.get("observation.images.image")
+        if isinstance(img, dict) and "bytes" in img:
+            img = Image.open(io.BytesIO(img["bytes"]))
+        task_idx = sample.get("task_index", -1)
+
+        # Skip samples missing action (e.g., last frame of episode)
+        action = sample.get("action")
+        if action is None:
+            continue
+
+        if task_idx not in by_task:
+            by_task[task_idx] = []
+        if len(by_task[task_idx]) < target_per_task:
+            by_task[task_idx].append({
+                "image": img,
+                "state": sample.get("observation.state"),
+                "action": action,
+                "task_index": task_idx,
+                "episode_index": sample.get("episode_index", -1),
+            })
+
+        if len(by_task) >= 10 and all(len(v) >= target_per_task for v in by_task.values()):
+            break
+
+    out = []
+    for t in sorted(by_task.keys()):
+        out.extend(by_task[t])
+    out = out[:num_samples]
+    print(f"[p_action] diversified sample: {len(out)} samples across {len(by_task)} tasks "
+          f"(scanned {n_scanned})")
+    return out
 
 
 def tokenize_actions_fast(actions: torch.Tensor, action_dim: int = 7, time_horizon: int = 1) -> list[list[int]]:
