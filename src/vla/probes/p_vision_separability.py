@@ -87,28 +87,69 @@ def load_libero_images(num_images: int, image_size: int = 256) -> list[dict]:
     return out
 
 
-def preprocess_images_for_gemma(images: list, processor) -> torch.Tensor:
+def preprocess_images_for_gemma(images: list, processor) -> dict:
     """Run Gemma 4 image processor on PIL images.
 
-    Returns tensor [B, 3, H, W] preprocessed.
+    Gemma 4 AutoProcessor expects multimodal (text+image). For vision-only
+    probing, use the image_processor sub-component directly.
+
+    Returns dict with pixel_values + pixel_position_ids (+ any other fields
+    Gemma4VisionModel.forward requires).
     """
-    # processor expects list of PIL images
-    inputs = processor(images=[s["image"] for s in images], return_tensors="pt")
-    return inputs["pixel_values"]
+    image_processor = getattr(processor, "image_processor", processor)
+    inputs = image_processor(images=[s["image"] for s in images], return_tensors="pt")
+    print(f"[p_vision] image_processor outputs: {sorted(inputs.keys())}")
+    return dict(inputs)
 
 
-def get_vision_tokens(pixel_values: torch.Tensor, vision_tower, device: str) -> torch.Tensor:
-    """Push images through Gemma 4 vision tower → vision tokens [B, T_vis, hidden_dim]."""
-    pixel_values = pixel_values.to(device).to(torch.bfloat16)
-    with torch.no_grad():
-        # Gemma 4 vision tower API may vary — try common patterns
-        vis_out = vision_tower(pixel_values)
-        if hasattr(vis_out, "last_hidden_state"):
-            return vis_out.last_hidden_state
-        elif isinstance(vis_out, tuple):
-            return vis_out[0]
+def get_vision_tokens(image_inputs: dict, vision_tower, mm_projector, device: str) -> torch.Tensor:
+    """Push images through Gemma 4 vision tower + multimodal projector → tokens [B, T_vis, 5376].
+
+    Vision tower outputs (N_total, D_vis=1152). Multimodal projector upscales to
+    language hidden dim (5376). Reshape to (B, T_per_image, 5376) for slice forward.
+    """
+    rename = {"image_position_ids": "pixel_position_ids"}
+    keep_keys = {"pixel_values", "pixel_position_ids"}
+    moved = {}
+    for k, v in image_inputs.items():
+        if not torch.is_tensor(v):
+            continue
+        target_key = rename.get(k, k)
+        if target_key not in keep_keys:
+            continue
+        if target_key == "pixel_values":
+            moved[target_key] = v.to(device).to(torch.bfloat16)
         else:
-            return vis_out
+            moved[target_key] = v.to(device)
+    print(f"[p_vision] vision_tower call args: {sorted(moved.keys())}")
+    B = moved["pixel_values"].shape[0]
+
+    with torch.no_grad():
+        vis_out = vision_tower(**moved)
+        # Extract tensor from output
+        if hasattr(vis_out, "last_hidden_state"):
+            vis_t = vis_out.last_hidden_state
+        elif isinstance(vis_out, tuple):
+            vis_t = vis_out[0]
+        else:
+            vis_t = vis_out
+        print(f"[p_vision] vision_tower output shape: {tuple(vis_t.shape)} dtype={vis_t.dtype}")
+
+        # Upscale to language hidden_dim via multimodal projector
+        projected = mm_projector(vis_t)
+        print(f"[p_vision] post-projector shape: {tuple(projected.shape)}")
+
+    # Reshape to (B, T_per_image, lm_hidden) if currently flat
+    if projected.dim() == 2:
+        T_per_image = projected.shape[0] // B
+        projected = projected.view(B, T_per_image, -1)
+        print(f"[p_vision] reshaped to: {tuple(projected.shape)}")
+    elif projected.dim() == 3 and projected.shape[0] != B:
+        # Already (N_total, T, D) flatten + reshape
+        projected = projected.reshape(B, -1, projected.shape[-1])
+        print(f"[p_vision] reshaped to: {tuple(projected.shape)}")
+
+    return projected
 
 
 def probe_single_slice(
@@ -190,7 +231,7 @@ def run(
     print(f"[p_vision] loaded {len(samples)} images, "
           f"{len(set(task_indices))} unique tasks")
 
-    print(f"[p_vision] loading Gemma 4 vision tower + processor")
+    print(f"[p_vision] loading Gemma 4 vision tower + projector + processor")
     from transformers import AutoModel, AutoProcessor
     processor = AutoProcessor.from_pretrained(model_dir)
     full_model = AutoModel.from_pretrained(
@@ -198,14 +239,39 @@ def run(
         torch_dtype=torch.bfloat16,
         device_map=device,
     )
+    print(f"[p_vision] full_model attrs: {sorted([a for a in dir(full_model) if not a.startswith('_')])[:40]}")
     vision_tower = full_model.vision_tower
+    # Find the multimodal projector (name varies)
+    mm_projector = None
+    for cand in ["multi_modal_projector", "mm_projector", "multimodal_projector",
+                 "embed_vision", "vision_projector"]:
+        if hasattr(full_model, cand):
+            mm_projector = getattr(full_model, cand)
+            print(f"[p_vision] using projector: {cand}")
+            break
+    if mm_projector is None:
+        # Some models nest it inside language_model
+        lm = getattr(full_model, "language_model", None)
+        if lm is not None:
+            for cand in ["multi_modal_projector", "mm_projector"]:
+                if hasattr(lm, cand):
+                    mm_projector = getattr(lm, cand)
+                    print(f"[p_vision] using projector (nested in language_model): {cand}")
+                    break
+    if mm_projector is None:
+        raise RuntimeError(
+            f"Could not find multimodal projector. full_model dir: "
+            f"{[a for a in dir(full_model) if 'proj' in a.lower() or 'vision' in a.lower() or 'multi' in a.lower()]}"
+        )
+
     # Free language model — we use GemmaSlice for that
-    del full_model.language_model
+    if hasattr(full_model, "language_model"):
+        del full_model.language_model
     torch.cuda.empty_cache()
 
     print(f"[p_vision] preprocessing + encoding images")
-    pixel_values = preprocess_images_for_gemma(samples, processor)
-    vision_tokens = get_vision_tokens(pixel_values, vision_tower, device).cpu()
+    image_inputs = preprocess_images_for_gemma(samples, processor)
+    vision_tokens = get_vision_tokens(image_inputs, vision_tower, mm_projector, device).cpu()
     print(f"[p_vision] vision_tokens shape: {tuple(vision_tokens.shape)}")
 
     # Free vision tower

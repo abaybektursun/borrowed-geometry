@@ -225,3 +225,46 @@ def vision_separability():
     """P2.1 — vision-input separability (Phase 2 first probe)."""
     result_path = run_probe_vision_separability.remote()
     print(f"[modal_vla] P2.1 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def text_atlas_full():
+    """Full layer-band TxtCopy atlas across L0-L59.
+
+    Runs P-Head-style text robot probe at every 6L band:
+    L0-5, L6-11, L12-17, L18-23, L24-29, L30-35, L36-41, L42-47, L48-53, L54-59.
+
+    Launches independently per band so partial failures don't block others.
+    """
+    bands = [(0, 5), (6, 11), (12, 17), (18, 23), (24, 29),
+             (30, 35), (36, 41), (42, 47), (48, 53), (54, 59)]
+    results = []
+    for start, end in bands:
+        call = run_probe_text_robot.spawn(
+            start=start, end=end,
+            out_name=f"p_text_robot_L{start:02d}_{end:02d}.json",
+        )
+        results.append((start, end, call))
+        print(f"[modal_vla] spawned text robot probe L{start}-L{end}: {call.object_id}")
+    # Wait for all to finish
+    for start, end, call in results:
+        try:
+            path = call.get()
+            print(f"[modal_vla] L{start}-L{end} complete: {path}")
+        except Exception as e:
+            print(f"[modal_vla] L{start}-L{end} FAILED: {e}")
+
+
+@app.local_entrypoint()
+def vision_separability_sweep():
+    """P2.1b — fine-grained vision separability across 8 candidate slices.
+
+    Tests vision-input separability at slices: L20-25, L24-29, L26-31, L28-33,
+    L30-35, L32-37, L36-41, L42-47. Maps Pareto curve around L30-L35 winner.
+    """
+    result_path = run_probe_vision_separability.remote(
+        candidate_slices="20-25,24-29,26-31,28-33,30-35,32-37,36-41,42-47",
+        num_images=80,
+        out_name="p_vision_separability_sweep.json",
+    )
+    print(f"[modal_vla] P2.1b sweep complete: {result_path}")
