@@ -48,7 +48,7 @@ This is the **first true VLA training run** in the program. Tests substrate's si
 - Frozen backbone reduces vs full-SFT but image-encoder forward dominates at bs=16
 - **Caveat**: extrapolation, not measurement. **Run 500-step pilot before committing full 50k steps.**
 - Pretrained + NC1 random: 2× runs
-- LeRobot env (MUJOCO_GL=egl headless): eval ~5-10 min per suite per checkpoint
+- LeRobot env (MUJOCO_GL=egl headless): one eval suite per checkpoint
 - **Estimated cost**: $80-200 total (pilot + 2 full runs + eval)
 
 ---
@@ -160,7 +160,7 @@ src/vla/
 1. **Wait for P1.1** layer sweep result (in progress)
 2. If P1.1 confirms L24-L29 → proceed with this design
 3. If P1.1 suggests different band → adjust slice in this design
-4. **Engineering pass** (~3-5 days):
+4. **Engineering pass** (no time estimate; tracked by run-count):
    - LIBERO data pipeline
    - ThinVLA model wiring
    - Training loop

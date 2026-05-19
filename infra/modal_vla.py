@@ -89,7 +89,7 @@ def run_probe_text_robot(
 @app.function(
     gpu="H200",
     volumes=VOLUMES,
-    timeout=60 * 60 * 3,  # 3h cap for layer sweep (10 anchors × 5min)
+    timeout=60 * 60 * 3,  # 3h cap for layer sweep across multiple anchor slices
 )
 def run_probe_layer_response(
     sentences_file: str = "/repo/data/robot_text_corpus.txt",

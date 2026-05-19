@@ -13,7 +13,7 @@ Identify which parts of Google's Gemma 4 31B investment are useful for VLA. Extr
 
 - Cheap probes first
 - Follow signal, not pre-specified order
-- $700 / 3-week cap then force-commit
+- $700 spend cap then force-commit
 - Each probe ≤ $200, most ≤ $80
 
 ## Probe menu
@@ -88,7 +88,7 @@ After each probe:
 2. **Null signal** → switch probe type, don't repeat
 3. **Conflicting signals** → cheap verification probe
 4. **Probes converge on extraction recipe** → commit to training phase
-5. **No convergence after 3 weeks OR $700** → force commit OR pivot framework
+5. **No convergence after $700 spend cap** → force commit OR pivot framework
 
 ## Output: substrate extraction recipe
 

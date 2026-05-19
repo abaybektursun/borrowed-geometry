@@ -246,14 +246,14 @@ Insurance papers (parallel, dedicated-server compute, ship regardless):
 
 ## Stage-gated sequencing (with kill criteria)
 
-### Phase 0 — Verification (week 0, $0 GPU)
+### Phase 0 — Verification ($0 GPU)
 - Spawn verification agent on 5 suspect Gemini claims (PLE, OmniSAT, E2B, MTP, LB-Distill)
 - Confirm Gemma 4 31B architectural details vs paper assumptions
 - Audit LeRobot dataset landscape (community HF datasets quality + license)
 - **Output**: validated config sheet OR list of architectural pivots needed
 - **Kill criteria**: if Gemma 4 31B lacks PLE-like features needed for slice-extraction → consider Gemma 3 27B as substrate fallback
 
-### Phase 1 — Substrate Probe (dynamic, weeks 1-3, ~$700 max)
+### Phase 1 — Substrate Probe (dynamic, ~$700 max)
 
 **Premise**: Google spent hundreds of millions training Gemma 4 31B. Our job: identify which parts of that investment are useful for VLA, extract them, discard the rest. We don't train a competing big model. We **mine** Google's.
 
@@ -279,7 +279,7 @@ Insurance papers (parallel, dedicated-server compute, ship regardless):
 2. Null signal → switch probe type
 3. Multiple directions show signal → cheap verification probe to disambiguate
 4. Probes converge → commit to training phase
-5. No convergence after 3 weeks → substrate or framework needs rethink → pivot
+5. No convergence after $700 spend cap → substrate or framework needs rethink → pivot
 
 **Probe phase output**: substrate extraction recipe
 - Which layers (contiguous slice OR cherry-picked combination)
@@ -291,10 +291,9 @@ Insurance papers (parallel, dedicated-server compute, ship regardless):
 **Kill criteria during probe phase**:
 - P-Baseline: if frozen substrate <30% on LIBERO-Spatial → architectural problem, switch substrate
 - P-Baseline NC1: if random within 10pt of pretrained → substrate not load-bearing for LeRobot, pivot to KI fine-tune (Phase 2B)
-- 3 weeks elapsed without convergence → force commit OR pivot
 - $700 spent without convergence → force commit OR pivot
 
-### Phase 2 — Direction-defining experiment (week 3-4, $400-500)
+### Phase 2 — Direction-defining experiment ($400-500)
 
 **2A (Phase 1 cleanly passed):**
 - P1 Substrate efficiency study: 6L → 1L slice ablation + noise injection (Q1+Q2)
@@ -311,7 +310,7 @@ Insurance papers (parallel, dedicated-server compute, ship regardless):
 - ~$500
 - Doubles as I3 atlas-start
 
-### Phase 3 — Application or theory (week 5-7, $400-600)
+### Phase 3 — Application or theory ($400-600)
 
 Conditional on Phase 2 result:
 
@@ -323,7 +322,7 @@ Conditional on Phase 2 result:
 
 **Kill criteria**: if sample efficiency curves don't show foundation-advantage at LeRobot scale → write up null result + pivot to theory paper (I2)
 
-### Phase 4 — Synthesis or pivot (week 8+, ~$600)
+### Phase 4 — Synthesis or pivot (~$600)
 
 Based on Phase 2-3 outcomes:
 - **P4 Edge distillation** (Q5) if main path holding
@@ -336,7 +335,7 @@ Based on Phase 2-3 outcomes:
 
 ## Kill criteria summary (sunk-cost defense)
 
-Reread weekly. Plan abandonment is a feature, not a failure.
+Reread periodically. Plan abandonment is a feature, not a failure.
 
 1. **Phase 1 V1**: <30% LIBERO-Spatial → architectural problem, switch substrate
 2. **Phase 1 V2**: random within 10pt of pretrained → substrate not load-bearing, pivot to KI fine-tune
@@ -364,11 +363,11 @@ Reread weekly. Plan abandonment is a feature, not a failure.
 ## What this means for data collection
 
 XLE / LeRobot demonstrations needed:
-- **Minimum**: ~5 hours teleop on diverse tasks (for D6)
-- **Augmented via MimicGen**: 10× → ~50 hours effective
-- **RECAP corrections**: additional ~few hours during phase 5
+- **Minimum**: ~5 hours teleop demonstrations on diverse tasks (for D6 specialization)
+- **Augmented via MimicGen**: 10× → ~50 hours effective demonstration data
+- **RECAP corrections**: additional intervention-data collection in specialization phase
 
-**Collect 5-10 hours of high-quality teleop demos in parallel with phase 1-4.** Diverse tasks (pick-place, stack, push, simple insertion).
+**Collect 5-10 hours of high-quality teleop demos in parallel with diagnostic phases.** Diverse tasks (pick-place, stack, push, simple insertion).
 
 ---
 
@@ -456,7 +455,7 @@ XLE / LeRobot demonstrations needed:
 1. [ ] Spawn verification agent on 5 suspect Gemini claims (PLE, OmniSAT, E2B, MTP, LB-Distill)
 2. [ ] Pick first 1-2 substrate probes from menu — likely P-Baseline + P-Layer cheapest informative starters
 3. [ ] Set up probe-result tracking notebook (running log of findings, decisions)
-4. [ ] Begin LeRobot v3 conversion pipeline on Agent 4 L40S (background, ~few GPU-weeks)
+4. [ ] Begin LeRobot v3 conversion pipeline on Agent 4 L40S (background, GPU-h budget tracked separately)
 5. [ ] Order / verify XLE arm + LeRobot SO-100 hardware ready for teleop collection
 6. [ ] Collect first 5h teleop demos in parallel with probe phase
 7. [ ] Write skeleton training code: fork `openpi` at π0.5, prepare Gemma 4 31B slice loader

@@ -323,17 +323,17 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 ```
 
 ```
-[D10] Probe phase hard cap: $700 or 3 weeks
+[D10] Probe phase hard cap: $700 spend
 ├─ TYPE: Decision (sunk-cost defense)
 ├─ DATE: 2026-05-18
 ├─ PARENT: [M1] Mission (constrained budget)
 ├─ ALTERNATIVES CONSIDERED:
 │   ├─ No cap → risk of $2k burn without convergence
 │   ├─ Hard cap $300 → too tight for dynamic exploration
-│   ├─ Hard cap $700 / 3 weeks → balanced ✓
-│   └─ Time-only cap → doesn't bound runaway probe cost
+│   ├─ Hard cap $700 → balanced ✓
+│   └─ Probe-count cap → doesn't bound runaway probe cost
 ├─ EVIDENCE: Modal pricing analysis + 9-probe menu cost estimates
-├─ CHOICE: $700 OR 3 weeks (whichever hits first) → force commit OR pivot
+├─ CHOICE: $700 spend cap → force commit OR pivot
 ├─ DOWNSTREAM: probe sequencing, decision urgency
 └─ STATUS: Locked
 ```
@@ -463,7 +463,7 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 │   ├─ Substrate: Gemma 4 31B L24-L29 (192 heads)
 │   ├─ Inputs: 100 unique robot-domain English sentences
 │   ├─ Metric: TxtCopy (paper's protocol)
-│   ├─ Compute: Modal H200, 5 min runtime
+│   ├─ Compute: Modal H200
 │   └─ Cost: ~$0.50
 ├─ RESULT:
 │   ├─ L26.28: Eng rank 4 → Robot rank 1 (CLIMBED)
@@ -499,7 +499,7 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 │   ├─ Anchors: {L0, L6, L12, L18, L24, L30, L36, L42, L48, L54} as single-layer slices
 │   ├─ Inputs: 100 robot-domain sentences (same as P0.1)
 │   ├─ Metric: cross-sentence variance of final pooled embedding (separability proxy)
-│   ├─ Compute: Modal H200, ~5-10 min runtime
+│   ├─ Compute: Modal H200
 │   └─ Cost: ~$0.50
 ├─ RESULT (ranked by separability):
 │   ├─ 1. L42: xvar = 0.3132  ← PEAK
@@ -627,7 +627,7 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 
 ```
 [PIV-3] Pivot: production VLA partnership (HuggingFace LeRobot team)
-├─ TRIGGER: 3-week probe cap exceeded without convergence; OR results suggest
+├─ TRIGGER: $700 spend cap exceeded without convergence; OR results suggest
 │           independent research can't reach practical impact at this scale
 ├─ STATUS: Not triggered
 └─ STILL RESERVED AS CONTINGENCY

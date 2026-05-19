@@ -116,7 +116,7 @@ Total marginal cost to publish: ~0 GPU + writing time.
 
 Low. The dual-measurement protocol is paper-specific. Anyone reproducing it would need to first replicate paper's named heads (compute-significant). Robot-text extension is incremental + obvious only AFTER paper publishes the protocol.
 
-**Time-to-publish target**: 1-2 weeks if pushed, this could be on arxiv as a short paper.
+**Publish target**: short paper / arxiv letter. No timeline estimate.
 
 ---
 

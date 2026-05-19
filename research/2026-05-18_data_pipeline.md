@@ -112,7 +112,7 @@ Before any foundational training run, **physically replay sub-sample of converte
 - Action-space mismatch (PWM vs velocity vs torque)
 - Failed converted episodes
 
-Sample: 10 episodes per source × ~10 sources = 100 episodes physical replay. ~2 hours hands-on.
+Sample: 10 episodes per source × ~10 sources = 100 episodes physical replay.
 
 ## Next actions
 
