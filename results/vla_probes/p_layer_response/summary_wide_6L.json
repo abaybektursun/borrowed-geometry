@@ -1,0 +1,90 @@
+{
+  "num_sentences": 100,
+  "per_anchor_stats": [
+    {
+      "start": 24,
+      "end": 29,
+      "mean_layer_norm": 98.42807701110841,
+      "mean_layer_var": 1.8301528729995091,
+      "cross_sentence_var": 0.42795330286026
+    },
+    {
+      "start": 30,
+      "end": 35,
+      "mean_layer_norm": 112.83438168843588,
+      "mean_layer_var": 2.419930278658867,
+      "cross_sentence_var": 0.5931265354156494
+    },
+    {
+      "start": 36,
+      "end": 41,
+      "mean_layer_norm": 114.16782889048257,
+      "mean_layer_var": 2.462396252353986,
+      "cross_sentence_var": 0.4896259307861328
+    },
+    {
+      "start": 42,
+      "end": 47,
+      "mean_layer_norm": 116.69800055185954,
+      "mean_layer_var": 2.557496468424797,
+      "cross_sentence_var": 0.5907591581344604
+    },
+    {
+      "start": 48,
+      "end": 53,
+      "mean_layer_norm": 107.90753826141356,
+      "mean_layer_var": 2.1977815945943195,
+      "cross_sentence_var": 0.4700566232204437
+    }
+  ],
+  "ranked_by_xvar": [
+    {
+      "start": 30,
+      "end": 35,
+      "mean_layer_norm": 112.83438168843588,
+      "mean_layer_var": 2.419930278658867,
+      "cross_sentence_var": 0.5931265354156494
+    },
+    {
+      "start": 42,
+      "end": 47,
+      "mean_layer_norm": 116.69800055185954,
+      "mean_layer_var": 2.557496468424797,
+      "cross_sentence_var": 0.5907591581344604
+    },
+    {
+      "start": 36,
+      "end": 41,
+      "mean_layer_norm": 114.16782889048257,
+      "mean_layer_var": 2.462396252353986,
+      "cross_sentence_var": 0.4896259307861328
+    },
+    {
+      "start": 48,
+      "end": 53,
+      "mean_layer_norm": 107.90753826141356,
+      "mean_layer_var": 2.1977815945943195,
+      "cross_sentence_var": 0.4700566232204437
+    },
+    {
+      "start": 24,
+      "end": 29,
+      "mean_layer_norm": 98.42807701110841,
+      "mean_layer_var": 1.8301528729995091,
+      "cross_sentence_var": 0.42795330286026
+    }
+  ],
+  "peak_anchor": {
+    "start": 30,
+    "end": 35,
+    "mean_layer_norm": 112.83438168843588,
+    "mean_layer_var": 2.419930278658867,
+    "cross_sentence_var": 0.5931265354156494
+  },
+  "l24_in_top3": false,
+  "top3_anchors": [
+    30,
+    36,
+    42
+  ]
+}

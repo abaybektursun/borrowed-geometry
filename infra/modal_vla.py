@@ -163,3 +163,20 @@ def text_robot_l42():
         out_name="p_text_robot_L42_47.json",
     )
     print(f"[modal_vla] P-Head42 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def text_robot_l30():
+    """P-Head30 — robot text probe at L30-L35 (P1.1b separability peak).
+
+    Tests whether copy primitive heads exist at L30-L35, the contiguous
+    6L slice that tied L42-L47 for best separability. If L30-L35 has
+    even stronger copy heads than L42-L47's L46.10, shift to L30-L35.
+    Otherwise commit to L42-L47.
+    """
+    result_path = run_probe_text_robot.remote(
+        start=30,
+        end=35,
+        out_name="p_text_robot_L30_35.json",
+    )
+    print(f"[modal_vla] P-Head30 complete: {result_path}")
