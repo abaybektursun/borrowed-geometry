@@ -42,10 +42,14 @@ This is the **first true VLA training run** in the program. Tests substrate's si
 - LIBERO-Spatial: full success rate (10 task rollouts × 5 init conditions)
 - Final-step + best-checkpoint reporting
 
-### Compute
+### Compute (revised after LIBERO research)
 - Modal H200 (141GB fits comfortably)
-- Estimated 4-6 hours training × 2 conditions (pretrained + NC1)
-- Estimated cost: $40-60
+- **Realistic estimate: 8-20 H200-hours per training run** (extrapolated from openpi pi0-FAST 40k steps @ bs=256 on 8×H100 → 12-20 H100-h/GPU)
+- Frozen backbone reduces vs full-SFT but image-encoder forward dominates at bs=16
+- **Caveat**: extrapolation, not measurement. **Run 500-step pilot before committing full 50k steps.**
+- Pretrained + NC1 random: 2× runs
+- LeRobot env (MUJOCO_GL=egl headless): eval ~5-10 min per suite per checkpoint
+- **Estimated cost**: $80-200 total (pilot + 2 full runs + eval)
 
 ---
 
@@ -61,30 +65,53 @@ This is the **first true VLA training run** in the program. Tests substrate's si
 
 ---
 
-## Engineering dependencies
+## Engineering dependencies (concrete, post-LIBERO research)
 
-### Data pipeline (highest priority)
+### Data pipeline
 
 ```
-LIBERO data → LeRobot v3 conversion → FAST+ tokenization → batched loader
+HF dataset (lerobot/libero_spatial_image) → FAST+ tokenization → batched loader
 ```
 
-- **LIBERO download**: pip install libero-benchmark + dataset (~20GB)
-- **Format**: LIBERO ships HDF5. Convert to LeRobot v3 Parquet + MP4.
-- **Per-episode**: RGB (224×224), proprio (state vector), gripper, action (7-DoF)
-- **Action tokenization**: per-trajectory FAST+ encoding (existing HF processor)
-- **Streaming or pre-cached**: cache locally on Modal volume for first probe
+- **Install**: `pip install lerobot` + `pip install -e ".[libero]"` (uses MuJoCo via robosuite under the hood)
+- **HF source**: `lerobot/libero_spatial_image` (333 episodes × ~53k frames, Spatial only)
+  - Alternative aggregated: `HuggingFaceVLA/libero` (all 4 suites, 273k frames)
+- **Schema (LeRobot canonical)**:
+  - `observation.images.image`: 256×256×3 uint8 RGB (third-person agentview)
+  - `observation.images.wrist_image`: 256×256×3 uint8 (eye-in-hand)
+  - `observation.state`: 8-dim = eef xyz (3) + axis-angle (3) + gripper qpos (2)
+  - `action`: 7-dim = 6-DoF EE delta + 1 gripper, Box(-1, 1) `relative` mode
+- **FAST+ tokenization**:
+  ```python
+  from transformers import AutoProcessor
+  tok = AutoProcessor.from_pretrained("physical-intelligence/fast", trust_remote_code=True)
+  tokens = tok(actions)  # actions: (B, T, 7) in [-1, 1]; outputs variable-length int lists
+  decoded = tok.decode(tokens, time_horizon=T, action_dim=7)
+  ```
+  - Vocab size = 1024
+  - DCT → quantize → BPE (~10× compression)
+  - Per-chunk tokenization, variable-length outputs
+  - **Chunk length**: pi0.5 LeRobot eval uses `n_action_steps=10` (NOT 50); start with 10 or 16
 
 ### Model components
 
 | Component | Source | Status |
 |---|---|---|
-| GemmaSlice L24-L29 | `src/backbone.py` | Reuse existing |
+| GemmaSlice L24-L29 OR L42-L47 | `src/backbone.py` | Reuse existing (band TBD on P1.1b) |
 | Native vision tower | `transformers.Gemma4` | Need to wire up — load embeddings + vision projector |
-| FAST+ tokenizer | HuggingFace `Physical-Intelligence/fast` | pip + AutoProcessor |
-| Thin interface | new `src/vla/models/vla_thin.py` | Write |
-| Training loop | new `src/vla/train_baseline.py` | Write |
-| Eval runner | new `src/vla/eval_libero.py` | Write |
+| FAST+ tokenizer | HF `physical-intelligence/fast` via AutoProcessor (trust_remote_code) | pip + load |
+| Thin interface | `src/vla/models/vla_thin.py` | Skeleton written, needs wiring |
+| Training loop | new `src/vla/train_baseline.py` | TBD after band decision |
+| Eval runner | new `src/vla/eval_libero.py` | Use LeRobot `lerobot-eval` CLI initially |
+
+### Reference implementations to study
+
+- **openpi LIBERO examples** (canonical): https://github.com/Physical-Intelligence/openpi/tree/main/examples/libero
+- **pi0.5 LeRobot fine-tune** (reproducible recipe): https://huggingface.co/lerobot/pi05_libero_finetuned
+  - 6k extra steps, bs=256, 8×H100, bf16 → 97.5% avg
+- **OpenVLA LIBERO eval**: https://github.com/openvla/openvla/tree/main/experiments/robot/libero
+  - Caveat: `--center_crop True` mandatory at eval (random-crop aug during train)
+- **openvla-oft**: https://github.com/moojink/openvla-oft (LIBERO-tuned variant)
 
 ### Modal app extension
 

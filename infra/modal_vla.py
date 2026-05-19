@@ -121,13 +121,45 @@ def run_probe_layer_response(
 
 @app.local_entrypoint()
 def text_robot():
-    """P0.1 — robot-domain text probe."""
+    """P0.1 — robot-domain text probe on canonical L24-L29."""
     result_path = run_probe_text_robot.remote()
     print(f"[modal_vla] P0.1 complete: {result_path}")
 
 
 @app.local_entrypoint()
 def layer_response():
-    """P1.1 — layer activation response sweep."""
+    """P1.1 — single-layer activation response sweep across 10 anchors."""
     result_path = run_probe_layer_response.remote()
     print(f"[modal_vla] P1.1 complete: {result_path}")
+
+
+@app.local_entrypoint()
+def layer_response_wide():
+    """P1.1b — WIDER 6L-contiguous slice comparison.
+
+    Tests whether single-layer P1.1 result (L42 peak) holds when we use
+    full 6-layer contiguous slices matching the canonical L24-L29 width.
+    Anchors {L24, L30, L36, L42, L48} as 6L slices.
+    """
+    result_path = run_probe_layer_response.remote(
+        anchors="24,30,36,42,48",
+        slice_width=6,
+        out_name="p_layer_response_wide_6L.json",
+    )
+    print(f"[modal_vla] P1.1b complete: {result_path}")
+
+
+@app.local_entrypoint()
+def text_robot_l42():
+    """P-Head42 — robot text probe at L42-L47 (new candidate band).
+
+    Tests whether copy primitive heads exist at L42-L47, the
+    separability-peak band identified by P1.1. If yes, L42-L47 captures
+    BOTH copy mechanism AND scene separability — strong case for shift.
+    """
+    result_path = run_probe_text_robot.remote(
+        start=42,
+        end=47,
+        out_name="p_text_robot_L42_47.json",
+    )
+    print(f"[modal_vla] P-Head42 complete: {result_path}")
