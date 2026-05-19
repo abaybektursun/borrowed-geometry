@@ -551,6 +551,41 @@ def train_baseline_paper():
 
 
 @app.local_entrypoint()
+def train_baseline_matrix():
+    """P-Baseline MATRIX: 4 substrates in parallel via spawn().
+
+    Builds clean P-Baseline (batched SGD, N=2000) comparison across:
+      L24-L29 (paper canonical)
+      L30-L35 (winner, may be cached from earlier)
+      L32-L37 (runner-up)
+      L36-L41 (fragile under full-batch MLP — does batched SGD survive?)
+
+    4 GPUs in parallel out of 10 GPU Modal limit.
+    """
+    slices = [(24, 29), (30, 35), (32, 37), (36, 41)]
+    calls = []
+    for s, e in slices:
+        call = run_train_baseline.spawn(
+            slice_start=s, slice_end=e,
+            num_chunks=2000,
+            action_horizon=10,
+            batch_size=32,
+            epochs=500,
+            hidden_dim=1024,
+            out_name=f"p_baseline_matrix_L{s}_{e}.json",
+        )
+        calls.append((s, e, call))
+        print(f"[modal_vla] spawned L{s}-L{e}: {call.object_id}")
+
+    for s, e, call in calls:
+        try:
+            path = call.get()
+            print(f"[modal_vla] L{s}-L{e} done: {path}")
+        except Exception as exc:
+            print(f"[modal_vla] L{s}-L{e} FAILED: {exc}")
+
+
+@app.local_entrypoint()
 def baseline_phase3d_longer_horizon():
     """Phase 3d — longer action horizon (H=20) on L30-L35 vs L24-L29.
 
