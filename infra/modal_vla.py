@@ -268,3 +268,22 @@ def vision_separability_sweep():
         out_name="p_vision_separability_sweep.json",
     )
     print(f"[modal_vla] P2.1b sweep complete: {result_path}")
+
+
+@app.local_entrypoint()
+def text_robot_l36():
+    """P-Head36 — robot text probe at L36-L41 (the vision+text dual winner).
+
+    L36-L41 won both:
+    - Text atlas slice-mean TxtCopy (0.2359, highest of 10 bands)
+    - Vision sweep task separability (2.97, highest of 8 slices)
+
+    This probe identifies the named copy heads at L36-L41 — robot-domain
+    candidates for replacing paper's L26.28/L27.x atlas in our substrate.
+    """
+    result_path = run_probe_text_robot.remote(
+        start=36,
+        end=41,
+        out_name="p_text_robot_L36_41_detailed.json",
+    )
+    print(f"[modal_vla] P-Head36 complete: {result_path}")
