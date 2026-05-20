@@ -1133,3 +1133,87 @@ def eval_published(
     print(eval_published_smolvla_libero_remote.remote(
         repo_id=repo_id, episodes_per_task=episodes_per_task,
     ))
+
+
+# ============================================================================
+# Inspect published ckpt's dataset_stats (normalization buffers)
+# ============================================================================
+
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 10)
+def inspect_pub_stats_remote(repo_id: str = "HuggingFaceVLA/smolvla_libero") -> dict:
+    """Hunt for normalization stats on a published ckpt.
+
+    SmolVLAPolicy itself has no Normalize layer per lerobot main, but
+    from_pretrained may attach dataset_stats. Find them and report.
+    """
+    import json
+
+    import torch
+    from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+
+    policy = SmolVLAPolicy.from_pretrained(repo_id)
+
+    # Check policy attributes for stats
+    stats_attrs = [a for a in dir(policy) if "stats" in a.lower() or "norm" in a.lower()]
+    print(f"[stats] policy attrs matching stats/norm: {stats_attrs}")
+    for a in stats_attrs:
+        try:
+            v = getattr(policy, a)
+            if callable(v) or v is None:
+                continue
+            print(f"[stats] policy.{a}: type={type(v).__name__}")
+            if isinstance(v, dict):
+                print(f"  keys: {list(v.keys())}")
+                for k, sub in v.items():
+                    if isinstance(sub, dict):
+                        print(f"  [{k}] subkeys: {list(sub.keys())}")
+                        for sk, sv in sub.items():
+                            if torch.is_tensor(sv):
+                                print(f"    {sk}: shape={tuple(sv.shape)} "
+                                      f"vals={sv.flatten()[:8].tolist()}")
+        except Exception as e:
+            print(f"  err {a}: {e}")
+
+    # Check policy.model
+    model_attrs = [a for a in dir(policy.model)
+                   if "stats" in a.lower() or "norm" in a.lower()]
+    print(f"[stats] policy.model attrs matching: {model_attrs}")
+    for a in model_attrs:
+        try:
+            v = getattr(policy.model, a)
+            if callable(v) or v is None:
+                continue
+            print(f"[stats] policy.model.{a}: type={type(v).__name__}")
+        except Exception:
+            pass
+
+    # Check buffers for Normalize-like layers
+    print(f"[stats] all top-level submodules:")
+    for name, mod in policy.named_children():
+        print(f"  {name}: {type(mod).__name__}")
+    print(f"[stats] all buffers (first 30):")
+    for i, (name, buf) in enumerate(policy.named_buffers()):
+        if i >= 30:
+            break
+        print(f"  {name}: shape={tuple(buf.shape)} dtype={buf.dtype}")
+
+    # Try the standard lerobot from_pretrained loader path with dataset_stats kwarg
+    # if it exists in the repo
+    from huggingface_hub import hf_hub_download
+    try:
+        stats_path = hf_hub_download(repo_id, "dataset_stats.safetensors")
+        print(f"[stats] downloaded dataset_stats.safetensors from {repo_id}")
+        from safetensors.torch import load_file
+        stats = load_file(stats_path)
+        for k, v in stats.items():
+            print(f"  {k}: shape={tuple(v.shape)} vals={v.flatten()[:8].tolist()}")
+        return {"has_stats_safetensors": True, "stats_keys": list(stats.keys())}
+    except Exception as e:
+        print(f"[stats] no dataset_stats.safetensors: {e}")
+
+    return {"has_stats_safetensors": False}
+
+
+@app.local_entrypoint()
+def inspect_pub_stats(repo_id: str = "HuggingFaceVLA/smolvla_libero"):
+    print(inspect_pub_stats_remote.remote(repo_id=repo_id))
