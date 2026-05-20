@@ -1212,3 +1212,221 @@ def inspect_pub_stats_remote(repo_id: str = "HuggingFaceVLA/smolvla_libero") -> 
 @app.local_entrypoint()
 def inspect_pub_stats(repo_id: str = "HuggingFaceVLA/smolvla_libero"):
     print(inspect_pub_stats_remote.remote(repo_id=repo_id))
+
+
+# ============================================================================
+# [R47] Pipeline positive-control: any published LIBERO VLA, via lerobot's
+# make_pre_post_processors (the proper normalize/unnormalize path).
+# ============================================================================
+
+def _load_policy(repo_id: str, policy_type: str):
+    """Load a lerobot VLA policy by family. Returns (policy, postprocessor).
+
+    Uses make_pre_post_processors so action outputs are properly unnormalized
+    — addresses the missing-normalize issue surfaced in [R46].
+    """
+    from lerobot.policies import make_pre_post_processors
+    if policy_type == "smolvla":
+        from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy as P
+    elif policy_type == "pi05":
+        from lerobot.policies.pi05 import PI05Policy as P
+    elif policy_type == "pi0":
+        from lerobot.policies.pi0 import PI0Policy as P
+    else:
+        raise ValueError(f"unknown policy_type {policy_type!r}")
+    policy = P.from_pretrained(repo_id)
+    pre, post = make_pre_post_processors(policy.config, pretrained_path=repo_id)
+    return policy, pre, post
+
+
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 2)
+def eval_pub_normalized_remote(
+    repo_id: str,
+    policy_type: str = "smolvla",   # "smolvla" | "pi05" | "pi0"
+    episodes_per_task: int = 3,
+) -> dict:
+    """Eval a published VLA through lerobot's normalize/unnormalize pipeline.
+
+    Differences from eval_published_smolvla_libero_remote:
+      - Uses make_pre_post_processors to apply normalize on inputs and
+        unnormalize on outputs (the missing step that made [R46] pub eval
+        produce out-of-distribution actions).
+      - Generic over policy_type so we can test pi05 (different team) and
+        smolvla (with shim) through the same code path.
+    """
+    import functools
+    import json
+    import time
+    from collections import deque
+    from pathlib import Path
+
+    import numpy as np
+    import torch
+
+    from src.vla.eval_libero import MAX_STEPS, _extract_state
+
+    print(f"[pub-norm] loading {repo_id} as {policy_type}")
+    policy, preprocessor, postprocessor = _load_policy(repo_id, policy_type)
+    policy.eval()
+    policy.to("cuda")
+    cfg = policy.config
+    chunk = int(cfg.chunk_size)
+    a_dim = int(cfg.action_feature.shape[0])
+    s_dim = int(cfg.robot_state_feature.shape[0])
+    img_keys = [k for k, v in cfg.input_features.items()
+                if v.type.name == "VISUAL"]
+    print(f"[pub-norm] chunk={chunk} action_dim={a_dim} state_dim={s_dim}")
+    print(f"[pub-norm] camera_keys={img_keys}")
+
+    tok = None
+    tok_max = int(getattr(cfg, "tokenizer_max_length", 48))
+    if hasattr(policy.model, "vlm_with_expert"):
+        tok = policy.model.vlm_with_expert.processor.tokenizer
+
+    @torch.no_grad()
+    def predict_chunk(agent_img, wrist_img, state, instruction):
+        def to_chw(x):
+            t = torch.from_numpy(x.astype(np.float32) / 255.0).permute(2, 0, 1)
+            return t.unsqueeze(0).to("cuda")
+        agent_t = to_chw(agent_img)
+        wrist_t = to_chw(wrist_img)
+        # State must match cfg.robot_state_feature.shape[0] (= s_dim) so the
+        # normalize buffer aligns. Slice/pad to s_dim (NOT max_state_dim).
+        s = np.zeros(s_dim, dtype=np.float32)
+        s[:min(len(state), s_dim)] = state[:s_dim]
+        state_t = torch.from_numpy(s).unsqueeze(0).to("cuda")
+        batch = {
+            "observation.state": state_t,
+            "task": [instruction],
+        }
+        if tok is not None:
+            toks = tok([instruction], padding="max_length", max_length=tok_max,
+                       truncation=True, return_tensors="pt")
+            batch["observation.language.tokens"] = toks["input_ids"].to("cuda")
+            batch["observation.language.attention_mask"] = toks["attention_mask"].to("cuda").bool()
+        if len(img_keys) >= 1:
+            batch[img_keys[0]] = agent_t
+        if len(img_keys) >= 2:
+            batch[img_keys[1]] = wrist_t
+        for k in img_keys[2:]:
+            batch[k] = agent_t
+        # Apply normalize pipeline
+        batch = preprocessor(batch)
+        # Get raw chunk — API name varies across families.
+        chunk_fn = getattr(policy, "predict_action_chunk", None) \
+                   or getattr(policy, "_get_action_chunk")
+        actions = chunk_fn(batch)
+        # Apply unnormalize pipeline
+        actions = postprocessor(actions)
+        return actions[0].detach().cpu().numpy().astype(np.float32)
+
+    # LIBERO setup
+    _o = torch.load
+    torch.load = functools.partial(_o, weights_only=False)
+    from libero.libero import benchmark, get_libero_path
+    from libero.libero.envs import OffScreenRenderEnv
+
+    bench = benchmark.get_benchmark_dict()["libero_spatial"]()
+    n_tasks = bench.n_tasks
+    max_steps = MAX_STEPS["libero_spatial"]
+    bddl_root = Path(get_libero_path("bddl_files"))
+    settle_action = np.array([0.0] * 6 + [-1.0], dtype=np.float32)
+
+    safe_id = repo_id.replace("/", "_")
+    out_dir = Path(f"{RESULTS_ROOT}/pub_norm_{safe_id}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    per_task = {}
+    total_success = 0
+    total_trials = 0
+    trial_traces = []
+    t_start = time.time()
+    print(f"[pub-norm-eval] suite=libero_spatial tasks={n_tasks} "
+          f"episodes_per_task={episodes_per_task} max_steps={max_steps}")
+
+    for task_id in range(n_tasks):
+        task = bench.get_task(task_id)
+        bddl_file = str(bddl_root / task.problem_folder / task.bddl_file)
+        init_states = bench.get_task_init_states(task_id)
+        n_eps = min(episodes_per_task, len(init_states))
+        env = OffScreenRenderEnv(bddl_file_name=bddl_file,
+                                 camera_heights=256, camera_widths=256)
+        env.seed(7)
+        task_success = 0
+        for ep in range(n_eps):
+            env.reset()
+            obs = env.set_init_state(init_states[ep])
+            for _ in range(10):
+                obs, _, _, _ = env.step(settle_action)
+            plan = deque()
+            success = False
+            success_step = None
+            executed = []
+            for step in range(max_steps):
+                if not plan:
+                    agent_img = obs["agentview_image"][::-1, ::-1].copy()
+                    wrist_img = obs["robot0_eye_in_hand_image"][::-1, ::-1].copy()
+                    state = _extract_state(obs)
+                    chunk_a = predict_chunk(agent_img, wrist_img, state, task.language)
+                    for a in chunk_a[:5]:
+                        plan.append(a)
+                a = plan.popleft()
+                obs, reward, done, info = env.step(a)
+                executed.append(np.asarray(a, dtype=np.float32))
+                if reward > 0.0:
+                    success = True
+                    success_step = step
+                    break
+                if done:
+                    break
+            task_success += int(success)
+            acts = np.stack(executed, axis=0) if executed else np.zeros((0, 7))
+            trial_traces.append({
+                "task_id": task_id, "episode": ep, "success": int(success),
+                "steps": step + 1, "success_step": success_step,
+                "action_stats": {
+                    "min": acts.min(axis=0).tolist() if len(acts) else [],
+                    "max": acts.max(axis=0).tolist() if len(acts) else [],
+                    "mean": acts.mean(axis=0).tolist() if len(acts) else [],
+                    "std": acts.std(axis=0).tolist() if len(acts) else [],
+                    "n_steps": int(len(acts)),
+                },
+            })
+        env.close()
+        per_task[task.language] = {
+            "task_id": task_id, "n_episodes": n_eps,
+            "successes": task_success, "success_rate": task_success / n_eps,
+        }
+        total_success += task_success
+        total_trials += n_eps
+        elapsed = time.time() - t_start
+        print(f"[pub-norm-eval] task {task_id+1}/{n_tasks} '{task.language[:50]}' "
+              f"{task_success}/{n_eps} = {task_success/n_eps:.2%} "
+              f"(elapsed {elapsed:.0f}s)")
+
+    result = {
+        "repo_id": repo_id, "policy_type": policy_type,
+        "task_suite": "libero_spatial",
+        "total_success_rate": total_success / max(total_trials, 1),
+        "total_successes": total_success,
+        "total_trials": total_trials,
+        "per_task": per_task,
+        "trial_traces": trial_traces,
+        "elapsed_seconds": time.time() - t_start,
+    }
+    (out_dir / "libero_libero_spatial_eval.json").write_text(json.dumps(result, indent=2))
+    print(f"[pub-norm-eval] AGGREGATE {total_success}/{total_trials} = "
+          f"{total_success/max(total_trials,1):.2%}")
+    return result
+
+
+@app.local_entrypoint()
+def eval_pub_normalized(
+    repo_id: str = "HuggingFaceVLA/smolvla_libero",
+    policy_type: str = "smolvla",
+    episodes_per_task: int = 3,
+):
+    print(eval_pub_normalized_remote.remote(
+        repo_id=repo_id, policy_type=policy_type,
+        episodes_per_task=episodes_per_task,
+    ))
