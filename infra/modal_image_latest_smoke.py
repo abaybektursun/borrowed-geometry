@@ -1,10 +1,10 @@
 # GPU policy: only B200 / H200. Never H100, A100, L40S, or lower tier.
 # Per project agreement — most powerful Modal GPU only.
-"""Smoke test the latest-stable image — torch 2.12, transformers 5.x.
+"""Smoke test the latest-stable shared image (vla_image_base).
 
-Verifies Gemma 4 full forward still works on the proper multimodal schema
-([V32]) with the latest pinned versions. If this passes, vla_image_latest()
-is safe to adopt for new experiments.
+Verifies Gemma 4 full forward works on the proper multimodal schema
+([V32]) with the currently pinned versions in `infra/image_base.py`.
+Useful after bumping TORCH_VERSION etc. to catch breakage early.
 
 Usage:
     modal run -m infra.modal_image_latest_smoke::smoke
@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import modal
 
-from infra.image_base import vla_image_latest, add_local_repo
+from infra.image_base import vla_image_base, add_local_repo
 
 APP_NAME = "ntm-vla-image-latest-smoke"
-image = add_local_repo(vla_image_latest())
+image = add_local_repo(vla_image_base())
 
 vol_gemma = modal.Volume.from_name("gemma-4-31b", create_if_missing=False)
 VOLUMES = {"/vol/weights": vol_gemma}

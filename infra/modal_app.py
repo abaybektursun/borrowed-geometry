@@ -18,17 +18,15 @@ import modal
 
 APP_NAME = "ntm-frozen-gemma-ogbench"
 
-# ---- image ----
+# ---- image (uses latest-stable torch from infra.image_base) ----
+from infra.image_base import vla_image_base
+
 image = (
-    modal.Image.debian_slim(python_version="3.11")
+    vla_image_base()
     .pip_install(
-        "torch==2.5.1",
-        "transformers>=4.46",
-        "accelerate",
         "bitsandbytes",
         "h5py",
         "pyyaml",
-        "numpy",
         "ogbench>=1.2.1",
         "gymnasium",
         "mujoco>=3.1.6",

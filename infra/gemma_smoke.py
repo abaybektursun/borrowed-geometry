@@ -24,16 +24,12 @@ import modal
 
 app = modal.App("ntm-ogb-gemma-smoke")
 
+from infra.image_base import vla_image_base, TORCH_VERSION
+
+# Use latest-stable torch (currently 2.12.0) from the shared image_base.
 image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
-        "torch==2.5.1",
-        "transformers>=4.46",
-        "accelerate",
-        "numpy",
-        "pyyaml",
-    )
-    .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
+    vla_image_base()
+    .pip_install("pyyaml")
     # add_local_dir MUST be last (Modal error: build steps after add_local_*
     # are not allowed without copy=True).
     .add_local_dir("src", "/repo/src")

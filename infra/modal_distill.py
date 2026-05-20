@@ -37,29 +37,24 @@ from __future__ import annotations
 
 import modal
 
-from infra.image_base import add_local_repo
+from infra.image_base import add_local_repo, vla_image_base
 
 APP_NAME = "ntm-vla-distill"
 
 
 def distill_image() -> modal.Image:
-    """Python 3.12 (lerobot main needs >=3.12) + torch 2.6 + LIBERO + lerobot."""
+    """Latest-stable torch + LIBERO/MuJoCo + lerobot[smolvla].
+
+    Layered on vla_image_base (latest stable torch — currently 2.12.0 + tv
+    0.27.0). numpy<2 for robosuite 1.4.1 compat.
+    """
     return (
-        modal.Image.debian_slim(python_version="3.12")
+        vla_image_base(numpy_constraint="<2")
         .apt_install(
             "git",
             "libegl1", "libgles2", "libglvnd0", "libgl1",
             "libosmesa6", "libglfw3",
             "libglib2.0-0", "libsm6", "libxext6", "libxrender1", "libgomp1",
-        )
-        .pip_install(
-            "torch==2.6.0",
-            "torchvision==0.21.0",
-            "transformers>=4.46,<6",
-            "accelerate>=1.10,<2",
-            "safetensors>=0.5,<1",
-            "numpy<2",
-            "Pillow",
         )
         .pip_install(
             "imageio",
@@ -101,8 +96,8 @@ def distill_image() -> modal.Image:
             "datasets: /opt/libero/libero/libero/../datasets\\n"
             "assets: /opt/libero/libero/libero/./assets\\n' "
             "> /root/.libero/config.yaml",
-            # lerobot[smolvla] needs Python >=3.12; we provide that.
-            # Use --no-deps to keep our torch 2.6 pin (lerobot wants 2.7+).
+            # --no-deps: lerobot's pyproject pins specific torch version;
+            # we own the torch pin via vla_image_base (latest stable).
             "pip install --no-deps "
             "'lerobot[smolvla] @ git+https://github.com/huggingface/lerobot.git@main'",
             # lerobot runtime deps SmolVLA actually touches:
