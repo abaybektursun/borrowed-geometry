@@ -1,3 +1,7 @@
+# GPU policy: only B200 / H200. Never H100, A100, L40S, or lower tier.
+# Per project agreement — most powerful Modal GPU only. Newer datacenter
+# GPUs are MORE price-efficient at the top end (Modal prices ~proportional
+# to perf; older GPUs take longer → total $ higher).
 """Modal app for single-teacher distillation validation (V1 vs V2).
 
 Goal: test whether Procrustes alignment to cached Gemma 4 31B L29 hidden
@@ -138,7 +142,7 @@ app = modal.App(APP_NAME, image=image, secrets=[hf_secret])
 # Pre-flight #1: SmolVLA load + architecture probe
 # ============================================================================
 
-@app.function(gpu="H100", volumes=VOLUMES, timeout=60 * 20)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 20)
 def probe_smolvla() -> dict:
     """Load lerobot/smolvla_base, print architecture, run a single forward.
 
@@ -333,7 +337,7 @@ def inspect():
 # Pre-flight #3: ds_proc unit tests
 # ============================================================================
 
-@app.function(gpu="H100", volumes=VOLUMES, timeout=60 * 5)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 5)
 def ds_proc_test() -> dict:
     """Run procrustes_residual + cka_loss unit tests on GPU."""
     import torch
@@ -447,7 +451,7 @@ def cache_images():
 # Pre-flight #5: V1 200-step smoke
 # ============================================================================
 
-@app.function(gpu="H100", volumes=VOLUMES, timeout=60 * 60)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60)
 def train_smoke_remote(arm: str = "V1") -> dict:
     """Run V1 200 steps on 100 chunks. Confirms no crashes, loss decreasing."""
     from src.vla.distill.trainer import train as _train
@@ -473,7 +477,7 @@ def train_smoke(arm: str = "V1"):
 # Full V1/V2 training runs
 # ============================================================================
 
-@app.function(gpu="H100", volumes=VOLUMES, timeout=60 * 60 * 6)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 6)
 def train_remote(arm: str, n_steps: int = 5000) -> dict:
     """Run V1 or V2 full fine-tune. 5000 steps, batch 32, ~3-4h H100."""
     from src.vla.distill.trainer import train as _train
@@ -506,7 +510,7 @@ def train_both(n_steps: int = 5000):
 # Pre-flight #4: random-policy sanity for run_libero_eval
 # ============================================================================
 
-@app.function(gpu="H100", volumes=VOLUMES, timeout=60 * 60)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60)
 def eval_random_remote(num_tasks: int = 1, episodes_per_task: int = 3) -> dict:
     """Smoke run_libero_eval with a random-action policy. Expect ~0% success."""
     import numpy as np
@@ -559,7 +563,7 @@ def eval_random():
 # Sim eval of a trained checkpoint
 # ============================================================================
 
-@app.function(gpu="H100", volumes=VOLUMES, timeout=60 * 60 * 3)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 3)
 def eval_checkpoint_remote(
     arm: str,
     checkpoint: str = "best_ckpt.pt",
@@ -689,3 +693,443 @@ def write_decision_remote() -> dict:
 @app.local_entrypoint()
 def decide():
     print(write_decision_remote.remote())
+
+
+# ============================================================================
+# [R45] action-trace diagnostic — load eval JSON and inspect actions
+# ============================================================================
+
+@app.function(volumes=VOLUMES, timeout=60 * 5)
+def inspect_traces_remote(arm: str = "V1") -> dict:
+    """Load saved eval JSON and dump action statistics per trial.
+
+    Tells us whether actions are in valid range, varied, constant, or NaN.
+    Distinguishes 'training broken' (garbage actions) from 'eval broken'
+    (sensible actions that env doesn't credit).
+    """
+    import json
+    from pathlib import Path
+
+    eval_path = Path(RESULTS_ROOT) / arm / "sim_eval" / "libero_libero_spatial_eval.json"
+    if not eval_path.exists():
+        return {"missing": str(eval_path)}
+    data = json.loads(eval_path.read_text())
+    traces = data["trial_traces"]
+    print(f"[traces] {arm} n_trials={len(traces)} aggregate={data['total_success_rate']:.2%}")
+
+    # Per-trial summary table
+    print(f"[traces] {'task':>4} {'ep':>3} {'steps':>5} "
+          f"{'a_min':>34} {'a_max':>34} {'a_std':>34} {'a_mean':>34}")
+    summary = {"per_task": {}, "global": {}}
+    for tr in traces[:30]:
+        stats = tr.get("action_stats", {})
+        a_min = stats.get("min", [])
+        a_max = stats.get("max", [])
+        a_std = stats.get("std", [])
+        a_mean = stats.get("mean", [])
+        print(f"[traces] {tr['task_id']:>4d} {tr['episode']:>3d} {tr['steps']:>5d} "
+              f"min={[f'{x:.2f}' for x in a_min]} "
+              f"max={[f'{x:.2f}' for x in a_max]} "
+              f"std={[f'{x:.2f}' for x in a_std]} "
+              f"mean={[f'{x:.2f}' for x in a_mean]}")
+
+    # Global stats: are any actions saturating, are stds zero, gripper signed?
+    import numpy as np
+    all_mins, all_maxs, all_stds, all_means = [], [], [], []
+    for tr in traces:
+        s = tr.get("action_stats", {})
+        if s.get("n_steps", 0) > 0:
+            all_mins.append(s["min"])
+            all_maxs.append(s["max"])
+            all_stds.append(s["std"])
+            all_means.append(s["mean"])
+    if all_mins:
+        mins = np.array(all_mins).min(axis=0)
+        maxs = np.array(all_maxs).max(axis=0)
+        means_avg = np.array(all_means).mean(axis=0)
+        stds_avg = np.array(all_stds).mean(axis=0)
+        print(f"[traces] GLOBAL across {len(all_mins)} non-empty trials:")
+        print(f"[traces]   per-dim min : {mins.tolist()}")
+        print(f"[traces]   per-dim max : {maxs.tolist()}")
+        print(f"[traces]   per-dim mean: {means_avg.tolist()}")
+        print(f"[traces]   per-dim std : {stds_avg.tolist()}")
+        # Gripper (dim 6 if 7-dim, last one)
+        if mins.shape[0] >= 7:
+            print(f"[traces]   gripper dim={mins.shape[0]-1}: "
+                  f"min={mins[-1]:.3f} max={maxs[-1]:.3f} "
+                  f"mean={means_avg[-1]:.3f} std={stds_avg[-1]:.3f}")
+        summary["global"] = {
+            "min": mins.tolist(), "max": maxs.tolist(),
+            "mean": means_avg.tolist(), "std": stds_avg.tolist(),
+        }
+    return summary
+
+
+@app.local_entrypoint()
+def inspect_traces(arm: str = "V1"):
+    print(inspect_traces_remote.remote(arm=arm))
+
+
+# ============================================================================
+# Image orientation diagnostic
+# ============================================================================
+
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 10)
+def compare_image_orientations() -> dict:
+    """Compare a training-cache image vs an env-rendered image.
+
+    Training images: from /vol/cache/libero_v1_proper/images.pt (HF dataset).
+    Env images: render LIBERO with the standard eval pipeline preprocessing.
+    Dump pixel signatures and 4-corner pixel values; if env is 180° rotated
+    relative to training, we know the policy sees flipped images at eval.
+    """
+    import numpy as np
+    import torch
+
+    # Load one training image (from cache)
+    train_imgs = torch.load(
+        f"{CACHE_DIR}/images.pt", map_location="cpu", weights_only=False,
+    )
+    train_img = train_imgs[0].numpy()  # [256, 256, 3] uint8
+    print(f"[orient] train shape={train_img.shape} dtype={train_img.dtype}")
+    print(f"[orient] train corners:")
+    print(f"  TL = {train_img[0,0].tolist()}     TR = {train_img[0,-1].tolist()}")
+    print(f"  BL = {train_img[-1,0].tolist()}    BR = {train_img[-1,-1].tolist()}")
+    print(f"[orient] train mean={train_img.mean():.1f} std={train_img.std():.1f}")
+    # Row gradient: is sky/table top-or-bottom?
+    print(f"[orient] train rowmean row0={train_img[0].mean():.1f}, "
+          f"row128={train_img[128].mean():.1f}, "
+          f"row255={train_img[255].mean():.1f}")
+
+    # Now render an env image
+    import torch as _t
+    import functools
+    _o = _t.load
+    _t.load = functools.partial(_o, weights_only=False)
+    from libero.libero import benchmark, get_libero_path
+    from libero.libero.envs import OffScreenRenderEnv
+
+    bdict = benchmark.get_benchmark_dict()["libero_spatial"]()
+    bddl_root = get_libero_path("bddl_files")
+    from pathlib import Path
+    task = bdict.get_task(0)
+    bddl_file = str(Path(bddl_root) / task.problem_folder / task.bddl_file)
+    init_states = bdict.get_task_init_states(0)
+    env = OffScreenRenderEnv(
+        bddl_file_name=bddl_file, camera_heights=256, camera_widths=256,
+    )
+    env.seed(7)
+    env.reset()
+    obs = env.set_init_state(init_states[0])
+    settle = np.array([0.0,]*6 + [-1.0], dtype=np.float32)
+    for _ in range(10):
+        obs, _, _, _ = env.step(settle)
+    raw_env_img = obs["agentview_image"]  # [256, 256, 3] uint8, NOT rotated
+    eval_img = raw_env_img[::-1, ::-1].copy()  # AS USED IN eval_libero.py
+    env.close()
+
+    print(f"[orient] env raw shape={raw_env_img.shape} dtype={raw_env_img.dtype}")
+    print(f"[orient] env raw corners:")
+    print(f"  TL = {raw_env_img[0,0].tolist()}     TR = {raw_env_img[0,-1].tolist()}")
+    print(f"  BL = {raw_env_img[-1,0].tolist()}    BR = {raw_env_img[-1,-1].tolist()}")
+    print(f"[orient] env raw rowmean row0={raw_env_img[0].mean():.1f}, "
+          f"row128={raw_env_img[128].mean():.1f}, "
+          f"row255={raw_env_img[255].mean():.1f}")
+
+    print(f"[orient] env [::-1,::-1] (as eval feeds policy) corners:")
+    print(f"  TL = {eval_img[0,0].tolist()}     TR = {eval_img[0,-1].tolist()}")
+    print(f"  BL = {eval_img[-1,0].tolist()}    BR = {eval_img[-1,-1].tolist()}")
+    print(f"[orient] eval rowmean row0={eval_img[0].mean():.1f}, "
+          f"row128={eval_img[128].mean():.1f}, "
+          f"row255={eval_img[255].mean():.1f}")
+
+    # Diagnosis: which env-orientation more closely matches train?
+    # Compute L1 dist between row means
+    train_rowmeans = train_img.reshape(256, -1).mean(axis=1)
+    raw_rowmeans = raw_env_img.reshape(256, -1).mean(axis=1)
+    rot_rowmeans = eval_img.reshape(256, -1).mean(axis=1)
+    d_raw_train = float(np.abs(raw_rowmeans - train_rowmeans).mean())
+    d_rot_train = float(np.abs(rot_rowmeans - train_rowmeans).mean())
+    print(f"[orient] L1(raw_env - train) row-mean = {d_raw_train:.2f}")
+    print(f"[orient] L1(rot_env - train) row-mean = {d_rot_train:.2f}")
+    print(f"[orient] verdict: train looks more like "
+          f"{'raw env (NO rotation)' if d_raw_train < d_rot_train else 'rotated env (WITH 180° rotation)'}")
+
+    return {
+        "d_raw_vs_train": d_raw_train,
+        "d_rot_vs_train": d_rot_train,
+        "verdict": "raw" if d_raw_train < d_rot_train else "rotated",
+    }
+
+
+@app.local_entrypoint()
+def compare_orient():
+    print(compare_image_orientations.remote())
+
+
+# ============================================================================
+# State convention diagnostic
+# ============================================================================
+
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 10)
+def compare_states() -> dict:
+    """Compare a state from cache (HF dataset) vs a freshly-extracted env state."""
+    import functools
+    from pathlib import Path
+
+    import numpy as np
+    import torch
+    states_cache = torch.load(
+        f"{CACHE_DIR}/states.pt", map_location="cpu", weights_only=False,
+    )
+    task_idx_cache = torch.load(
+        f"{CACHE_DIR}/task_indices.pt", map_location="cpu", weights_only=False,
+    )
+    # First chunk belongs to some task; print
+    print(f"[state] cache state[0]: {states_cache[0].tolist()}")
+    print(f"[state] cache state[0].shape = {tuple(states_cache[0].shape)}")
+    print(f"[state] cache task[0]={int(task_idx_cache[0])}")
+
+    # Per-dim stats across whole cache
+    s = states_cache.float()
+    print(f"[state] cache per-dim mean = {s.mean(dim=0).tolist()}")
+    print(f"[state] cache per-dim std  = {s.std(dim=0).tolist()}")
+    print(f"[state] cache per-dim min  = {s.min(dim=0).values.tolist()}")
+    print(f"[state] cache per-dim max  = {s.max(dim=0).values.tolist()}")
+
+    # Env-state extraction (same as eval_libero._extract_state)
+    _o = torch.load
+    torch.load = functools.partial(_o, weights_only=False)
+    from libero.libero import benchmark, get_libero_path
+    from libero.libero.envs import OffScreenRenderEnv
+    from src.vla.eval_libero import _extract_state
+
+    bdict = benchmark.get_benchmark_dict()["libero_spatial"]()
+    bddl_root = get_libero_path("bddl_files")
+    task = bdict.get_task(0)
+    bddl_file = str(Path(bddl_root) / task.problem_folder / task.bddl_file)
+    init_states = bdict.get_task_init_states(0)
+    env = OffScreenRenderEnv(
+        bddl_file_name=bddl_file, camera_heights=256, camera_widths=256,
+    )
+    env.seed(7)
+    env.reset()
+    obs = env.set_init_state(init_states[0])
+    settle = np.array([0.0,]*6 + [-1.0], dtype=np.float32)
+    for _ in range(10):
+        obs, _, _, _ = env.step(settle)
+    env_state = _extract_state(obs)
+    print(f"[state] env _extract_state: {env_state.tolist()}")
+    print(f"[state] env state shape: {env_state.shape}")
+    print(f"[state] obs keys: {list(obs.keys())[:20]}")
+    print(f"[state] obs.robot0_eef_pos = {obs.get('robot0_eef_pos')}")
+    print(f"[state] obs.robot0_eef_quat = {obs.get('robot0_eef_quat')}")
+    print(f"[state] obs.robot0_gripper_qpos = {obs.get('robot0_gripper_qpos')}")
+    if "robot0_joint_pos" in obs:
+        print(f"[state] obs.robot0_joint_pos = {obs.get('robot0_joint_pos')}")
+    if "robot0_joint_pos_cos" in obs:
+        print(f"[state] obs.robot0_joint_pos_cos = {obs.get('robot0_joint_pos_cos')}")
+    env.close()
+
+    return {
+        "cache_mean": s.mean(dim=0).tolist(),
+        "cache_std": s.std(dim=0).tolist(),
+        "env_state": env_state.tolist(),
+    }
+
+
+@app.local_entrypoint()
+def compare_state():
+    print(compare_states.remote())
+
+
+# ============================================================================
+# [R46] Pipeline validation: published SmolVLA-LIBERO checkpoint
+# ============================================================================
+
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 2)
+def eval_published_smolvla_libero_remote(
+    repo_id: str = "HuggingFaceVLA/smolvla_libero",
+    episodes_per_task: int = 10,
+) -> dict:
+    """Plug a published LIBERO-finetuned SmolVLA into a multi-camera eval loop.
+
+    Differences from run_libero_eval:
+      - Uses TWO LIBERO cameras (agentview = .image, eye_in_hand = .image2),
+        not a duplicated single-camera feed.
+      - Auto-discovers VISUAL keys from policy.config.input_features.
+
+    Pre-registered question: can OUR pipeline register a working policy?
+    Decision criteria:
+      - ≥40% sim       → pipeline works, our training is the bug
+      - 0% sim         → pipeline broken, must fix before any extraction work
+      - in-between     → partial issue, debug specific component
+    """
+    import functools
+    import json
+    import time
+    from collections import deque
+    from pathlib import Path
+
+    import numpy as np
+    import torch
+    from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+    from src.vla.eval_libero import MAX_STEPS, _extract_state
+
+    print(f"[pub] loading {repo_id}")
+    policy = SmolVLAPolicy.from_pretrained(repo_id)
+    policy.eval()
+    policy.to("cuda")
+    cfg = policy.config
+    chunk = int(cfg.chunk_size)
+    print(f"[pub] config: chunk_size={chunk} n_action_steps={cfg.n_action_steps} "
+          f"max_action_dim={cfg.max_action_dim} max_state_dim={cfg.max_state_dim}")
+    print(f"[pub] action_feature={cfg.action_feature} "
+          f"robot_state_feature={cfg.robot_state_feature}")
+    print(f"[pub] input_features keys: {list(cfg.input_features.keys())}")
+    tok = policy.model.vlm_with_expert.processor.tokenizer
+    tok_max = int(getattr(cfg, "tokenizer_max_length", 48))
+
+    a_dim = int(cfg.action_feature.shape[0])
+    s_dim = int(cfg.robot_state_feature.shape[0])
+    img_keys = [k for k, v in cfg.input_features.items()
+                if v.type.name == "VISUAL"]
+    print(f"[pub] camera_keys={img_keys} action_dim={a_dim} state_dim={s_dim}")
+
+    @torch.no_grad()
+    def predict_chunk(agent_img: np.ndarray, wrist_img: np.ndarray,
+                      state: np.ndarray, instruction: str) -> np.ndarray:
+        def to_chw(x):
+            t = torch.from_numpy(x.astype(np.float32) / 255.0).permute(2, 0, 1)
+            return t.unsqueeze(0).to("cuda")
+        agent_t = to_chw(agent_img)
+        wrist_t = to_chw(wrist_img)
+        s = np.zeros(int(cfg.max_state_dim), dtype=np.float32)
+        s[:min(len(state), s_dim)] = state[:s_dim]
+        state_t = torch.from_numpy(s).unsqueeze(0).to("cuda")
+        toks = tok([instruction], padding="max_length", max_length=tok_max,
+                   truncation=True, return_tensors="pt")
+        batch = {
+            "observation.state": state_t,
+            "observation.language.tokens": toks["input_ids"].to("cuda"),
+            "observation.language.attention_mask": toks["attention_mask"].to("cuda").bool(),
+            "task": [instruction],
+        }
+        # Assign cameras: first key gets agentview, second key gets wrist.
+        # If more than 2 keys, duplicate agentview into the rest (unlikely).
+        if len(img_keys) >= 1:
+            batch[img_keys[0]] = agent_t
+        if len(img_keys) >= 2:
+            batch[img_keys[1]] = wrist_t
+        for k in img_keys[2:]:
+            batch[k] = agent_t
+        actions = policy._get_action_chunk(batch)
+        return actions[0].detach().cpu().numpy().astype(np.float32)
+
+    # Patch torch.load for LIBERO init_states pickle
+    _o = torch.load
+    torch.load = functools.partial(_o, weights_only=False)
+    from libero.libero import benchmark, get_libero_path
+    from libero.libero.envs import OffScreenRenderEnv
+
+    bench = benchmark.get_benchmark_dict()["libero_spatial"]()
+    n_tasks = bench.n_tasks
+    max_steps = MAX_STEPS["libero_spatial"]
+    bddl_root = Path(get_libero_path("bddl_files"))
+    settle_action = np.array([0.0]*6 + [-1.0], dtype=np.float32)
+
+    out_dir = Path(f"{RESULTS_ROOT}/pub_smolvla_libero")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    per_task = {}
+    total_success = 0
+    total_trials = 0
+    trial_traces = []
+    t_start = time.time()
+    print(f"[pub-eval] suite=libero_spatial tasks={n_tasks} "
+          f"episodes_per_task={episodes_per_task} max_steps={max_steps}")
+
+    for task_id in range(n_tasks):
+        task = bench.get_task(task_id)
+        bddl_file = str(bddl_root / task.problem_folder / task.bddl_file)
+        init_states = bench.get_task_init_states(task_id)
+        n_eps = min(episodes_per_task, len(init_states))
+        env = OffScreenRenderEnv(bddl_file_name=bddl_file,
+                                 camera_heights=256, camera_widths=256)
+        env.seed(7)
+        task_success = 0
+        for ep in range(n_eps):
+            env.reset()
+            obs = env.set_init_state(init_states[ep])
+            for _ in range(10):
+                obs, _, _, _ = env.step(settle_action)
+            action_plan = deque()
+            success = False
+            success_step = None
+            executed = []
+            for step in range(max_steps):
+                if not action_plan:
+                    agent_img = obs["agentview_image"][::-1, ::-1].copy()
+                    wrist_img = obs["robot0_eye_in_hand_image"][::-1, ::-1].copy()
+                    state = _extract_state(obs)
+                    chunk_a = predict_chunk(agent_img, wrist_img, state, task.language)
+                    for a in chunk_a[:5]:
+                        action_plan.append(a)
+                a = action_plan.popleft()
+                obs, reward, done, info = env.step(a)
+                executed.append(np.asarray(a, dtype=np.float32))
+                if reward > 0.0:
+                    success = True
+                    success_step = step
+                    break
+                if done:
+                    break
+            task_success += int(success)
+            acts = np.stack(executed, axis=0) if executed else np.zeros((0, 7))
+            trial_traces.append({
+                "task_id": task_id, "episode": ep, "success": int(success),
+                "steps": step + 1, "success_step": success_step,
+                "action_stats": {
+                    "min": acts.min(axis=0).tolist() if len(acts) else [],
+                    "max": acts.max(axis=0).tolist() if len(acts) else [],
+                    "mean": acts.mean(axis=0).tolist() if len(acts) else [],
+                    "std": acts.std(axis=0).tolist() if len(acts) else [],
+                    "n_steps": int(len(acts)),
+                },
+            })
+        env.close()
+        per_task[task.language] = {
+            "task_id": task_id, "n_episodes": n_eps,
+            "successes": task_success, "success_rate": task_success / n_eps,
+        }
+        total_success += task_success
+        total_trials += n_eps
+        elapsed = time.time() - t_start
+        print(f"[pub-eval] task {task_id+1}/{n_tasks} '{task.language[:50]}' "
+              f"{task_success}/{n_eps} = {task_success/n_eps:.2%} "
+              f"(elapsed {elapsed:.0f}s)")
+
+    result = {
+        "repo_id": repo_id,
+        "task_suite": "libero_spatial",
+        "total_success_rate": total_success / max(total_trials, 1),
+        "total_successes": total_success,
+        "total_trials": total_trials,
+        "per_task": per_task,
+        "trial_traces": trial_traces,
+        "elapsed_seconds": time.time() - t_start,
+    }
+    (out_dir / "libero_libero_spatial_eval.json").write_text(json.dumps(result, indent=2))
+    print(f"[pub-eval] AGGREGATE {total_success}/{total_trials} = "
+          f"{total_success/max(total_trials,1):.2%}")
+    return result
+
+
+@app.local_entrypoint()
+def eval_published(
+    repo_id: str = "HuggingFaceVLA/smolvla_libero",
+    episodes_per_task: int = 10,
+):
+    print(eval_published_smolvla_libero_remote.remote(
+        repo_id=repo_id, episodes_per_task=episodes_per_task,
+    ))

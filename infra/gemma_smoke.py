@@ -1,3 +1,5 @@
+# GPU policy: only B200 / H200. Never H100, A100, L40S, or lower tier.
+# Per project agreement — most powerful Modal GPU only.
 """Minimal Modal function: mount gemma-4-31b volume, load L24-29 slice,
 do ONE forward pass on random input, return shape + bytes-loaded.
 
@@ -47,7 +49,7 @@ vol_jit = modal.Volume.from_name("ntm-ogb-torch-jit", create_if_missing=True)
     volumes={"/vol/weights": vol_wts, "/vol/jit": vol_jit},
     # Smoke uses H100 to verify pipeline. B200 (preferred prod target) requires
     # plan/quota verification — switch back once availability is confirmed.
-    gpu="H100",
+    gpu=["B200", "H200"],
     timeout=600,
 )
 def gemma_forward_smoke() -> dict:

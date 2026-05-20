@@ -1,3 +1,5 @@
+# GPU policy: only B200 / H200. Never H100, A100, L40S, or lower tier.
+# Per project agreement — most powerful Modal GPU only.
 """Modal app — workers + scheduled orchestrator tick.
 
 See research/2026-04-27_modal_infra_plan.md §7.
@@ -129,7 +131,7 @@ def download_gemma_to_volume(
     # train_ogbench.py compile may OOM, so we don't include cheaper GPUs
     # at the worker layer; orchestrator-level fallback (hardware.py) is
     # disabled since Modal handles it natively here.
-    gpu=["B200", "H100", "H200", "A100-80GB"],
+    gpu=["B200", "H200"],
     timeout=24 * 3600,
     retries=0,                  # we own retry policy via orchestrator
 )
@@ -195,7 +197,7 @@ def train_dt(run_id: str, config_path: str, resume: bool):
 # ---- IQL training worker (Borrowed Geometry expansion) ----
 @app.function(
     volumes=VOLUMES,
-    gpu=["B200", "H100", "H200", "A100-80GB"],
+    gpu=["B200", "H200"],
     timeout=24 * 3600,
     retries=0,
 )
@@ -240,7 +242,7 @@ def train_iql(run_id: str, config_path: str, resume: bool = False):
 # ---- ES fitness worker (Phase 2) ----
 @app.function(
     volumes=VOLUMES,
-    gpu=["B200", "H100", "H200", "A100-80GB"],
+    gpu=["B200", "H200"],
     timeout=1800,
     retries=0,
 )

@@ -1,3 +1,5 @@
+# GPU policy: only B200 / H200. Never H100, A100, L40S, or lower tier.
+# Per project agreement — most powerful Modal GPU only.
 """Modal app for VLA experiments.
 
 Architecture: cache once, train many.
@@ -31,23 +33,14 @@ from __future__ import annotations
 
 import modal
 
+from infra.image_base import vla_image_base, add_local_repo
+
 APP_NAME = "ntm-vla"
 
-image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
-        "torch==2.5.1",
-        "transformers>=4.46",
-        "accelerate",
-        "safetensors",
-        "numpy",
-        "datasets",
-        "Pillow",
-        "torchvision",
-    )
-    .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
-    .add_local_dir("src", "/repo/src")
-    .add_local_dir("data", "/repo/data")
+# Cache pipeline image: shared base + datasets (for streaming LIBERO).
+# numpy_constraint left empty → newest numpy (modal_vla doesn't use libero).
+image = add_local_repo(
+    vla_image_base().pip_install("datasets")
 )
 
 vol_gemma = modal.Volume.from_name("gemma-4-31b", create_if_missing=False)
@@ -69,7 +62,7 @@ app = modal.App(APP_NAME, image=image, secrets=[hf_secret])
 
 # ---------- Functions ----------
 
-@app.function(gpu="H200", volumes=VOLUMES, timeout=60 * 60 * 2)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 2)
 def cache_vision(dataset: str = "libero_v1", num_chunks: int = 2000,
                  action_horizon: int = 10) -> str:
     """One-time: build LIBERO vision-token cache."""
@@ -83,7 +76,7 @@ def cache_vision(dataset: str = "libero_v1", num_chunks: int = 2000,
     return out_dir
 
 
-@app.function(gpu="H200", volumes=VOLUMES, timeout=60 * 60 * 2)
+@app.function(gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 2)
 def cache_slice(slice_start: int, slice_end: int,
                 dataset: str = "libero_v1") -> str:
     """One-time per substrate: build pooled-feature cache."""
@@ -100,7 +93,7 @@ def cache_slice(slice_start: int, slice_end: int,
 
 
 @app.function(
-    gpu="H200", volumes=VOLUMES, timeout=60 * 60 * 1,
+    gpu=["B200", "H200"], volumes=VOLUMES, timeout=60 * 60 * 1,
     min_containers=0, scaledown_window=600,
 )
 def train_probe(slice_start: int, slice_end: int,
