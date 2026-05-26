@@ -66,13 +66,28 @@ Inclusion floor CEILING−FLOOR=0.20 ≥ 0.15 → PASS.
 ## Current phase · 2026-05-26 · Confirmatory-completions + aimed exploration
 Per /goal ordering. **Do not start #3 until #1 confirms recipe-robust and #2 confirms where.**
 
-- **#4 post-unblind commit** — DONE (separate commit after `prereg-v10`; this journal + contrast code).
-- **#1 G3-pre budget sweep** (steps/rank) on the 4 configs — *is S_B flat across budget, or does base
-  Gemma just need more steps?* The licensing gate. → status: launching.
-- **#2 full battery B** (COCO-Cap CIDEr, RefCOCO acc@0.5, TextVQA/DocVQA ANLS, VSR/What'sUp acc) →
-  S̄ over B; tests whether the per-tower split generalizes or is VQA-specific. Parallel with #1. → launching.
-- **#3 exploratory arm** (LM-aimed: Gemma Scope drift + Delta-Crosscoder on the LM; decoder
-  cross-modal alignment; circuits) — GATED on #1+#2.
+- **#4 post-unblind commit** — DONE (`f58af6f`, separate commit after `prereg-v10`).
+- **#1 G3-pre budget sweep — DONE · VERDICT ROBUST.** `a1_budget_sweep/sweep_curves.json`
+  (runs incl. `ap-…`; API-500 hit during report-gen only, results landed). S_B(LM) across budget:
+  1500→0.184, 3000→0.137, 6000→0.100, rank64→0.216 — **never climbs toward 0.70** (max 0.22).
+  More steps lifts FLOOR (54→62→63.5) so the gap shrinks below the 0.15 inclusion floor at
+  3000/6000 (those points marked uninformative for magnitude), but PRIMARY-B rises *in lockstep
+  with FLOOR*, not CEILING → S_B falls, not rises. "Base Gemma just needed more steps" FALSIFIED.
+  S_A stays ≥0.91 throughout. **The LM is genuinely rewritten, recipe-robust.**
+- **#2 full battery B — DONE · GENERALIZES.** `a1_battery/aggregate.json` (runs `ap-MOVUWH0…`,
+  `ap-9QxK56I3…`). Per-task S_A / S_B: VQAv2 .93/.18 · COCO-Cap(CIDEr) .93/.25 · RefCOCO(acc@.5)
+  .99/**.00** · TextVQA(ANLS) .88/.22 · VSR(acc) .93/.14. **S̄_A=0.93, S̄_B=0.16**; S_min_A=0.88
+  (TextVQA), S_min_B=0.00 (RefCOCO). Per-tower split holds on **every** task — vision translated
+  everywhere, LM rewritten everywhere. **No task where vision is load-bearing.** RefCOCO is the
+  extreme: referring-expression grounding is entirely installed by the LM change (base LM = FLOOR).
+- **#3 exploratory arm** — UNLOCKED (both gates passed). Aimed at the LM (the rewritten tower):
+  Gemma Scope feature drift base-Gemma2↔PG2-LM, decoder cross-modal alignment / VISTA, image→answer
+  circuits (RefCOCO = cleanest LM-installed capability). Hypothesis-generating; promote strongest →
+  causal test. → launching.
+
+## Decision log (cont.)
+- Confirmatory read LICENSED + SCOPED: A1 verdict (LM rewritten, vision translated) is recipe-robust
+  (#1) and general across battery B (#2). Headline holds. → exploratory arm aimed at the LM, not spread.
 
 ## Decisions log
 - GF recipe strengthened (r8/300→r16/1500/16k) before freeze to measure σ_seed at a converged
