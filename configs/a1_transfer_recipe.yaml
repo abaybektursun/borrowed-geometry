@@ -1,0 +1,90 @@
+# A1 transfer recipe — the GF-FREEZE PROPOSAL.
+#
+# This is the provisional, fixed transfer recipe for the confirmatory anchor A1
+# (spec §2.1) of research/2026-05-26_paligemma_before_after_interp_spec.md.
+# These hyperparameters are the proposal that the GF gate (spec §8) freezes after
+# the transfer-seed null pilot calibrates σ_seed and the 0.90 / 0.70 thresholds.
+#
+# Identical for ALL configs by construction (CEILING, PRIMARY-A, PRIMARY-B, FLOOR);
+# only `vision_init` / `lm_init` differ between configs, and in THIS pilot only the
+# transfer `seed` varies (CEILING-only — blinding, spec §6). The recipe is applied
+# symmetrically so a residual S gap reflects the tower *init*, not the budget.
+#
+# Implemented by infra/pg/transfer_a1.py (RECIPE dict mirrors this file) and run
+# via infra/modal_pg_a1.py. Mirror, not source: the executable source of truth is
+# transfer_a1.RECIPE; keep the two in sync.
+
+name: a1_transfer_recipe
+status: GF-FREEZE PROPOSAL (strengthened recipe; frozen at gate GF after re-measuring σ_seed)
+spec: research/2026-05-26_paligemma_before_after_interp_spec.md  # §2.1 anchor A1
+
+# --- Task (spec §3 battery: "VQAv2 (acc)") -------------------------------------
+# AI2D (the P1 positive-control task) has no train split on the hub, so it cannot
+# be a transfer target. VQAv2 has public train/validation splits, is PaliGemma's
+# canonical Stage-3 transfer target, and its metric (official VQA soft-accuracy)
+# is unambiguous.
+task: VQAv2
+dataset: lmms-lab/VQAv2     # parquet-native (datasets 4.x dropped script datasets); splits train/validation/test/testdev
+train_split: train
+eval_split: validation
+metric: VQAv2 soft-accuracy (official vqaEval, min(1, #matching-annotators / 3))
+prompt_prefix: "answer en "   # big_vision proj/paligemma VQA prefix; <image> auto-prepended
+
+# --- Model init per config (CEILING is the only one this pilot runs) -----------
+# vision_init / lm_init are entity symbols (infra/pg/entities.py):
+#   PG = google/paligemma2-3b-pt-224 towers · V0 = base SigLIP · L0 = google/gemma-2-2b
+configs:
+  CEILING:   {vision_init: PG, lm_init: PG}   # <-- run in this pilot
+  PRIMARY_A: {vision_init: V0, lm_init: PG}   # BLINDED — do NOT run before GF (spec §6)
+  PRIMARY_B: {vision_init: PG, lm_init: L0}   # BLINDED — do NOT run before GF (spec §6)
+  FLOOR:     {vision_init: V0, lm_init: L0}   # BLINDED — do NOT run before GF (spec §6)
+
+# --- The fixed recipe (identical for every config) -----------------------------
+recipe:
+  # LoRA on the LM (spec §2.1: "a learned connector + a fixed-rank LoRA").
+  lora_rank: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  lora_bias: none
+  # Gemma 2 decoder attention + MLP projections (standard PaliGemma LoRA target set).
+  # The vision tower has no q_proj/gate_proj-named linears, so LoRA stays on the LM.
+  lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  # The connector is NOT LoRA'd — it is set fully trainable ("a learned connector").
+  train_connector: true            # multi_modal_projector requires_grad = True
+  freeze_vision_tower: true        # vision stays frozen; the recipe trains connector + LM-LoRA
+  # Optimization.
+  optimizer: adamw_torch
+  lr: 2.0e-5
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  lr_scheduler: cosine
+  max_steps: 1500
+  train_batch_size: 8
+  grad_accum: 1
+  dtype: bfloat16
+  # Data budget (strengthened: ~0.7 epoch at 1500 steps; spec §5 wants ≥500 eval items).
+  n_train: 16384
+  n_eval: 1000
+  max_label_len: 16
+  eval_batch_size: 16
+  max_new_tokens: 8
+  attention_mask: paligemma-prefix-LM-default   # parity safeguard (spec §2.1) — unchanged
+
+# --- Transfer-seed null (this pilot — spec §2.4 step 2 / §4 N2b) ---------------
+# ≥5 reruns of the CEILING config. Only the seed varies; data order is fixed
+# across seeds (data_shuffle_seed below) so σ_seed isolates training stochasticity
+# (init + optimizer RNG), not data sampling.
+seed_list: [0, 1, 2, 3, 4]
+data_shuffle_seed: 0       # fixed across transfer seeds by design
+
+# --- Dependency: peft (resolved at the A1 build, engineering plan §8) ----------
+peft_version: "0.19.1"     # latest stable on PyPI 2026-05-26; transformers v5 needs >=0.18.0
+peft_source: "https://pypi.org/project/peft/ ; https://github.com/huggingface/peft/releases"
+
+# --- What GF freezes from this pilot -------------------------------------------
+# σ_seed (std of the CEILING eval metric across seed_list) calibrates the
+# skill-recovered thresholds (0.90 / 0.70) and S_min per spec §2.1
+# "Threshold calibration (unblinding-safe)". This pilot is NON-INFERENTIAL
+# (spec §5): no peek at PRIMARY-A/B or FLOOR.
+calibrates: [sigma_seed -> thresholds 0.90/0.70, S_min]
+inferential: false
