@@ -37,11 +37,12 @@ decoder runs), NOT a decoder signal. Corrected: the decoder **suppresses/reshape
 from surface-text proximity (geometrically confirms W4 gain-control), redirecting them into a different
 functional mode — NOT a refutation of alignment/ingestion. After-alignment weak (≤ indep floor, upper LM).
 
-**QUEUE PROGRESS:** **Q1 (generalise W5 steering) — DONE (critic-pending).** The suppressed-cluster
-ablate-steering beats freq-matched random under FDR on **3/5 tasks (RefCOCO, COCO-Caption, TextVQA)** —
-**broader than RefCOCO, but NOT grounding-selective** (strongest on captioning; VQAv2/VSR null). →
-the cluster is load-bearing for **image-conditioned generation broadly**, not grounding specifically.
-Modest effects; amplify is a universal high-dose confound (only ablate is interpretable). `q1_steer_battery/`.
+**QUEUE PROGRESS:** **Q1 (generalise W5 steering) — DONE, critic-corrected (TRUST-WITH-CAVEAT).**
+Ablating the suppressed cluster hurts **2/5 tasks** more than freq-matched random under the pre-set gate
+(monotone ρ≥0.9 AND beats-FDR): **RefCOCO (grounding) + COCO-Caption (non-grounding)**. TextVQA passes
+FDR but FAILS monotonicity (ρ=−0.80); VQAv2/VSR null. → extends W5 **beyond RefCOCO**, but the perturbed
+pair is mixed-type so **no clean grounding/non-grounding split**. Modest (CIDEr −0.056, captions coherent),
+single seed, amplify a universal high-dose confound (only ablate interpretable). `q1_steer_battery/`.
 
 **PENDING:** crosscoder FVU/relnorm bulletproofing rerun (`b9zkn1wv4`); Q1 critic. Then queue Q2→.
 
