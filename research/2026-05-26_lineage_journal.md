@@ -24,16 +24,18 @@ recipe-robust + general across 5 tasks), **LM rewritten** (S̄_B=0.16). Lens-fre
 **CAUSAL (partial; replication-corrected):** the LM ingests vision via a **suppress-on-text gain-control**
 route (W4 hypothesis → W5/Q1 steering of the suppressed cluster beats random); circuit = lower/mid-LM
 ingest → upper-LM read (W5 patching). BUT ≥3-seed replication (P2) shows the seed-robust causal hit is
-**COCO-Caption (captioning), NOT RefCOCO (grounding — fragile)** — inverting the original "grounding-
-specific" framing (a Spearman tie-bug had inflated RefCOCO's monotonicity ρ). The route is causal but
-**PARTIAL** (1 firm task; RefCOCO fragile; VQAv2/VSR null). Effects modest.
+**COCO-Caption (captioning), NOT RefCOCO (grounding — does not seed-replicate, 2/3)** — tempering the
+original "grounding-specific" framing. The W5 *primary* RefCOCO ρ=−0.900 is VALID (critic-checked: no
+ties; the Spearman tie-bug hit only P2's seed-0/42 gate). Route causal but **PARTIAL** (1 seed-firm task;
+RefCOCO single-seed-only; VQAv2/VSR null). Effects modest.
 
 **RE-WEIGHTING — ESTABLISHED:** the **Delta-Crosscoder** found **emergent_frac=0 above null** at
 L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. The critic flagged
 two caveats; the bulletproofing rerun (`b9zkn1wv4`) CLOSED them: crosscoder **FVU 0.02–0.13**
 (87–98% explained variance → well-trained, not degenerate) and **relnorm ~0 mass at ≥0.7** (emergent=0
-is threshold-robust, not a 0.9-cut artifact). **C4 ≥3-widths now CLOSED by P1** (emergent=0 at
-16×/32k/65k → width-robust; critic + 65k L12/L20 completion pending). Coherent w/ W1+W5.
+is threshold-robust, not a 0.9-cut artifact). **C4 ≥3-widths — 2/3 confirmed** (16×+32k clean, emergent
+below shuffle-null; 65k-L5 done but L12/L20 not landed → critic: full LOCK premature). Strongly supported,
+width-lock pending 65k. Coherent w/ W1+W5.
 **W3 GEOMETRY — landed; critic CORRECTED:** surface image↔text cosine alignment is LOWER after the
 rewrite at every layer (mechanics sound — no swap, both metrics agree), BUT the critic showed that is a
 **projector-space artifact** (projector pre-installs text-likeness; gap present at L0 *before* any
@@ -48,9 +50,10 @@ FDR but FAILS monotonicity (ρ=−0.80); VQAv2/VSR null. → extends W5 **beyond
 pair is mixed-type so **no clean grounding/non-grounding split**. Modest (CIDEr −0.056, captions coherent),
 single seed, amplify a universal high-dose confound (only ablate interpretable). `q1_steer_battery/`.
 
-**FINAL-SPEND (Modal credits ending; AWS for next steps):** **P1 RE_WEIGHTING width-robust → LOCKED**
-(emergent=0 at 16×/32k/65k). **P2 causal SPLIT:** COCO-Caption firm (3 seeds), RefCOCO fragile + a
-Spearman tie-bug found (downgrades the W5 RefCOCO causal claim). **P3 10B VQAv2 scaling — RUNNING.**
+**FINAL-SPEND (Modal credits ending; AWS for next steps):** **P1 RE_WEIGHTING — 2/3 widths confirmed**
+(16×+32k clean; 65k pending → critic: lock premature, not yet width-locked). **P2 causal SPLIT:**
+COCO-Caption firm (3 seeds), RefCOCO does-not-seed-replicate (2/3) + a Spearman tie-bug (affected only
+P2's gate; the W5 primary RefCOCO ρ=−0.900 is VALID, critic-checked). **P3 10B VQAv2 scaling — RUNNING.**
 PENDING: P3 (10B), Q2 head-map (`bqbifbgjc`), 65k L12/L20, the P1+P2 critic (`a8ca18e`). Last Modal
 credits → P1/P2/P3; Q4 (PT→Mix) / Q5 (discovery) = future work on AWS. No A1 contradiction; escalation
 list empty. Full queue + guardrails: `research/2026-05-26_autonomous_queue.md`.
@@ -202,19 +205,22 @@ system: SigLIP + Gemma 2 → PaliGemma 2.
   is meaningful) and the **relnorm distribution has ~0 mass at ≥0.7** (frac[0.7,0.9)≈0.0001–0.0018,
   frac≥0.9=0) → emergent=0 is robust to the threshold, NOT a 0.9-cut artifact. Supersedes the
   frozen-text-SAE look. W4 adds: the image-token signature is **suppression on text** (image-mass 0.71
-  @L20). **C4 ≥3-widths — CLOSED by P1 (critic-pending):** emergent=0 holds at 16×(=36864)/32k(done,
-  FVU 0.03–0.08)/65k-L5(both seeds); doubling the dict 36864→65536 produced **zero** emergent → the
-  verdict is **width-robust** (the one axis emergent counts break on; 65k L12/L20 completion + critic
-  pending). Coherent w/ W1 (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
-- **CAUSAL (W5 → Q1 → P2; the headline shifted under replication, critic-pending):** ablate-steering
-  the suppressed cluster beats a frequency-matched random set — but **≥3-seed replication (P2) SPLITS
-  it: COCO-Caption (non-grounding) is FIRM (3/3 seeds, monotone+FDR); RefCOCO (grounding) is NOT (2/3,
-  fails seed 0).** P2 found the W5/Q1 Spearman used a tie-breaking `argsort(argsort)` that **inflated
-  |ρ| at the 0.9 monotonicity gate on quantized metrics** (RefCOCO acc@0.5) — tie-correct, RefCOCO's
-  dose-response is fragile, not monotone. So the **seed-robust causal hit is image-conditioned generation
-  (captioning), NOT grounding** — *inverting* W5's original "grounding-specific" framing. The
-  suppress-on-text route is causally real but **partial**: 1 firm task (captioning); RefCOCO fragile;
-  VQAv2/VSR null. (Open: does the tie-bug also downgrade the W5 *primary* RefCOCO ρ=−0.900? — critic checking.)
+  @L20). **C4 ≥3-widths — 2/3 confirmed (critic: full LOCK premature):** emergent=0 at 16×(=36864) and
+  **32k (complete: FVU 0.03–0.07, emergent BELOW the shuffle null = strongest re-weighting; dict-override
+  verified on all seeds incl. shuffle)**. 65k: L5 both seeds emergent=0, but L12/L20 + the d65536 verdict
+  have NOT landed on the volume → the full 3-width lock is PENDING 65k completion. Re-weighting is
+  **strongly supported** (2 widths, clean FVU, no after-dominant bump below 0.9), not yet width-locked.
+  Coherent w/ W1 (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
+- **CAUSAL (W5 → Q1 → P2; seed-replication split, critic-checked):** ablate-steering the suppressed
+  cluster beats a frequency-matched random set. **≥3-seed replication (P2) SPLITS it: COCO-Caption
+  (non-grounding) FIRM (3/3 seeds, monotone+FDR, coherent captions); RefCOCO (grounding) does NOT
+  seed-replicate (2/3 — fails seed 0).** The **original single-seed W5/Q1 RefCOCO result (ρ=−0.900) is
+  VALID** (critic-confirmed: its dose curve has no ties); the **Spearman tie-bug** (`argsort(argsort)`
+  ties-by-index, inflating |ρ| at the 0.9 gate on quantized acc@0.5) affected **only P2's seed-0/42
+  gate**, NOT the W5 primary. Net: the W5 RefCOCO effect is real but **does not robustly replicate across
+  seeds**; the seed-robust causal hit is **captioning, not grounding** — tempering (not inverting) W5's
+  "grounding-specific" framing. Route causally real but **partial**: 1 seed-firm task; RefCOCO
+  single-seed-only; VQAv2/VSR null.
 - **WHERE (W5 patching):** a **depth-ordered circuit** — image information enters at image-token
   positions in the **lower/mid LM (≤~L12–16)** and is read into answer tokens by the **upper LM
   (~L20–25)**. This is a FUNCTIONAL locus: lens-free W1 shows the *weight* change is uniform across
