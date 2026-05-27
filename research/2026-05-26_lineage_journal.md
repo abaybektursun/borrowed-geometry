@@ -30,12 +30,20 @@ ingest → upper-LM read (W5 patching). NB W5 effects modest + RefCOCO-specific.
 L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. A different-base-model
 **critic reviewed it: TRUST-WITH-CAVEAT** (FVU unlogged, relnorm distribution unsaved, L5 image-token
 contrast, 1 width) — a **rerun is closing the FVU + relnorm caveats**. Direction coherent with W1+W5.
-**W3 GEOMETRY — landed, SURPRISING (critic-pending):** cross-modal alignment does NOT rise after the
-rewrite — it's LOWER at every decoder layer (both metrics), and image-tokens get lower-dim + diverge
-with depth. → vision is ingested by **reshaping/compressing** image tokens, NOT by aligning them to text
-(refutes the naive Platonic prediction; consistent w/ W4 suppression). Critic `ab3e0c6d…` verifying no
-before/after swap. **PENDING:** crosscoder bulletproofing rerun (`b9zkn1wv4`); W3 critic; W1↔W4 T0c
-reconciliation (done: W1 uniform-depth → SAE "lower-LM" gradient is a likely early-layer lens artifact).
+**W3 GEOMETRY — landed; critic CORRECTED:** surface image↔text cosine alignment is LOWER after the
+rewrite at every layer (mechanics sound — no swap, both metrics agree), BUT the critic showed that is a
+**projector-space artifact** (projector pre-installs text-likeness; gap present at L0 *before* any
+decoder runs), NOT a decoder signal. Corrected: the decoder **suppresses/reshapes** image tokens away
+from surface-text proximity (geometrically confirms W4 gain-control), redirecting them into a different
+functional mode — NOT a refutation of alignment/ingestion. After-alignment weak (≤ indep floor, upper LM).
+
+**QUEUE PROGRESS:** **Q1 (generalise W5 steering) — DONE (critic-pending).** The suppressed-cluster
+ablate-steering beats freq-matched random under FDR on **3/5 tasks (RefCOCO, COCO-Caption, TextVQA)** —
+**broader than RefCOCO, but NOT grounding-selective** (strongest on captioning; VQAv2/VSR null). →
+the cluster is load-bearing for **image-conditioned generation broadly**, not grounding specifically.
+Modest effects; amplify is a universal high-dose confound (only ablate is interpretable). `q1_steer_battery/`.
+
+**PENDING:** crosscoder FVU/relnorm bulletproofing rerun (`b9zkn1wv4`); Q1 critic. Then queue Q2→.
 
 **NEXT (queue):** Q1 generalise W5 steering across all 5 tasks · Q2 localise (patch layers/heads) ·
 Q3 10B VQAv2 scaling (pre-reg §2.5) · Q4 W6 PT→Mix · Q5 open discovery + promotion list.
@@ -134,13 +142,18 @@ Per /goal ordering. **Do not start #3 until #1 confirms recipe-robust and #2 con
     enters at image-token positions in the **lower/mid LM (≤~L12–16)**, read into answer tokens by the
     **upper LM (~L20–25)** (matches W4 "lower-LM most rewritten"). Honest: modest absolute steering
     effects; RefCOCO-specific; VQA high-dose generic-perturbation confound reported, not hidden.
-  - **W3 geometry — DONE (lean; critic-pending).** `w3_alignment/w3_geometry_alignment.json` (run
-    `buodrxf8g`, VISTA deferred). SURPRISING: cross-modal alignment does NOT rise after the rewrite —
-    Δ(after−before) mutual-kNN negative at all 11 layers (p=1.0), Procrustes lift lower-after everywhere;
-    image-token manifold lower-dim after (TwoNN) + CKA(after-vs-before) falls 0.43→0.05 with depth →
-    the rewrite **reshapes/compresses** image tokens, does NOT increase image↔text alignment (refutes
-    the naive Platonic "alignment rises" prediction; consistent w/ W4 suppression). **Critic-pending**
-    (`ab3e0c6d…`) — a before/after labeling swap would invert this; must clear before trusting.
+  - **W3 geometry — DONE; critic CORRECTED the interpretation** (`ab3e0c6d…`: DON'T-TRUST-as-stated).
+    `w3_alignment/w3_geometry_alignment.json` (run `buodrxf8g`). Mechanics SOUND (no before/after swap;
+    Δmk valid on the 12k common gallery; both metrics agree 11/11). Surface image↔text cosine alignment
+    is LOWER after the rewrite at every layer — **BUT that is a projector-space artifact, not a decoder
+    signal:** the projector was trained to map SigLIP patches into gemma-2-2b text space, so BEFORE
+    (base decoder) leaves image tokens text-like; the gap is present at **L0 = the decoder input, before
+    any decoder processing** (before mk 0.094 > after 0.074). The PG2 decoder **suppresses/reshapes**
+    image tokens away from surface-text proximity (geometrically confirms W4 gain-control: img/txt
+    norm-ratio 0.85→0.45, lower TwoNN), redirecting them into a different functional mode — NOT failing
+    to ingest (W5). **CORRECTED claim:** surface cosine alignment decreases (= W4 suppression); this is
+    NOT a refutation of Platonic alignment nor of functional ingestion. After-alignment is weak overall
+    (Procrustes ≤ the DINOv2/gemma2 floor in the upper LM). No A1 contradiction.
   - **W1 real-tower ΔW — DONE (lens-free).** `w1_real_dw/` (run `ap-abs2VQK1…`, CPU). LM ΔW is
     **uniform across all 26 decoder layers** (rel-Frob 0.21–0.26) and **substantially FULL-RANK**
     (eff-rank ~1440 ≫ projector 735; 12.8% of the N3 random-null). Vision ΔW small (0.042, 2.2% of
