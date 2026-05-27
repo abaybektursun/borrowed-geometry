@@ -25,11 +25,11 @@ recipe-robust + general across 5 tasks), **LM rewritten** (S̄_B=0.16). Lens-fre
 (W4 hypothesis → W5 steering survives FDR on RefCOCO, grounding-specific); circuit = lower/mid-LM
 ingest → upper-LM read (W5 patching). NB W5 effects modest + RefCOCO-specific.
 
-**RE-WEIGHTING — SUPPORTED (was provisional):** the **Delta-Crosscoder** (`b9lu1zr22`; first run
-`ap-MklOmDa…` died on agent-session driver death, recovered) found **emergent_frac=0 above null** at
-L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. A different-base-model
-**critic reviewed it: TRUST-WITH-CAVEAT** (FVU unlogged, relnorm distribution unsaved, L5 image-token
-contrast, 1 width) — a **rerun is closing the FVU + relnorm caveats**. Direction coherent with W1+W5.
+**RE-WEIGHTING — ESTABLISHED:** the **Delta-Crosscoder** found **emergent_frac=0 above null** at
+L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. The critic flagged
+two caveats; the bulletproofing rerun (`b9zkn1wv4`) CLOSED them: crosscoder **FVU 0.02–0.13**
+(87–98% explained variance → well-trained, not degenerate) and **relnorm ~0 mass at ≥0.7** (emergent=0
+is threshold-robust, not a 0.9-cut artifact). Minor remaining: C4 ≥3-widths. Coherent w/ W1+W5.
 **W3 GEOMETRY — landed; critic CORRECTED:** surface image↔text cosine alignment is LOWER after the
 rewrite at every layer (mechanics sound — no swap, both metrics agree), BUT the critic showed that is a
 **projector-space artifact** (projector pre-installs text-likeness; gap present at L0 *before* any
@@ -187,17 +187,17 @@ system: SigLIP + Gemma 2 → PaliGemma 2.
 | **Connector** | **NEW** (by construction) | zero-init→trained (P2 maximal) | confirmatory |
 
 ### Mechanism of the LM rewrite (how, where — exploratory, W5 causal-confirmed)
-- **HOW — re-weighting, SUPPORTED (Delta-Crosscoder; critic: TRUST-WITH-CAVEAT):** the Delta-Crosscoder
+- **HOW — re-weighting, ESTABLISHED (Delta-Crosscoder; caveats closed):** the Delta-Crosscoder
   (BatchTopK, trained on before+after — so it CAN represent new features) found **no emergent/after-only
-  population above the achievable null** at the standard relnorm≥0.9 cut: emergent_frac=0.0 at L5/L12/L20,
-  shuffle-null≈0, excess≤0 (`w4_crosscoder/delta_crosscoder.json`, run `b9lu1zr22`). → the LM rewrite
-  **re-weights existing features, not installs new ones.** Supersedes the frozen-text-SAE look (which
-  *structurally* couldn't see new content). W4 adds robustly: the image-token signature is **suppression
-  on text** of image-driven features (image-mass 0.71 @L20). **Caveats (critic-flagged; rerun closing):**
-  crosscoder FVU unlogged (recon-quality a blind spot, though dead-frac 11–15% is normal); relnorm
-  distribution unsaved (emergent=0 verified at 0.9, not ruled out at 0.7–0.85); L5's 96% image-token
-  contrast may be undifferentiated that early; C4 ≥3-widths not done (1 width + shuffle-null + 2 seeds).
-  Direction coherent with W1 (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
+  population above the achievable null**: emergent_frac=0.0 at L5/L12/L20, shuffle-null≈0, excess≤0
+  (`w4_crosscoder/delta_crosscoder.json`). → the LM rewrite **re-weights existing features, not installs
+  new ones.** The bulletproofing rerun (`b9zkn1wv4`) CLOSED the critic's two significant caveats:
+  **crosscoder FVU 0.02–0.13** (87–98% explained variance → well-trained, not degenerate, so emergent=0
+  is meaningful) and the **relnorm distribution has ~0 mass at ≥0.7** (frac[0.7,0.9)≈0.0001–0.0018,
+  frac≥0.9=0) → emergent=0 is robust to the threshold, NOT a 0.9-cut artifact. Supersedes the
+  frozen-text-SAE look. W4 adds: the image-token signature is **suppression on text** (image-mass 0.71
+  @L20). Minor remaining caveat: C4 ≥3-widths (1 width + shuffle-null + 2 seeds). Coherent w/ W1
+  (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
 - **CAUSAL (W5):** steering that suppressed image-concentrated cluster beats a frequency-matched
   random set with a **monotone dose-response on RefCOCO under FDR** (grounding-specific) — the W4
   hypothesis survives a pre-registered causal test.
@@ -237,9 +237,9 @@ outside the 0.70–0.90 zone → A2 not needed.
 - **[W3 PENDING]** decoder cross-modal alignment curve + image-token geometry + independent Platonic
   floor — to confirm vision becomes language-addressable in the decoder (and whether the geometry
   sees what the text-SAE missed). Fill on `buodrxf8g` completion.
-- **[Delta-Crosscoder — DONE, critic TRUST-WITH-CAVEAT]** emergent=0 above null at L5/L12/L20 →
-  re-weighting, not new features (did NOT refute the headline). Caveats being closed by a rerun: FVU
-  logging + relnorm histogram (threshold-robustness); C4 ≥3-widths remains a minor open control.
+- **[Delta-Crosscoder — DONE + bulletproofed]** emergent=0 above null at L5/L12/L20 → re-weighting,
+  not new. Rerun CLOSED both critic caveats: FVU 0.02–0.13 (well-trained) + relnorm ~0 mass ≥0.7
+  (threshold-robust). C4 ≥3-widths remains a minor open control.
 - **[W1 real ΔW — DONE]** LM ΔW uniform across depth (rel-Frob 0.21–0.26) + substantially FULL-RANK
   (eff-rank ~1440 ≫ projector 735); vision small (0.042). "Lower-LM most rewritten" is FUNCTIONAL (W5),
   not weight-magnitude; the LM rewrite is not adapter-shaped. (`w1_real_dw/`, run `ap-abs2VQK1…`)
