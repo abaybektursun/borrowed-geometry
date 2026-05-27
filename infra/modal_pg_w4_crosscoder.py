@@ -368,13 +368,19 @@ def _harvest_paired_layer(pg_after, pg_before, layer_idx, mm_batch, device,
 # ===========================================================================
 
 def _train_crosscoder(acts_before, acts_after, layer_idx, seed, device,
-                      shuffle_pairing=False):
+                      shuffle_pairing=False, dict_size_override=None):
     """Train a BatchTopKCrossCoder on the paired activation stack.
 
     acts_before / acts_after: (N, d_model) row-aligned (token i paired). When
     shuffle_pairing=True (N4 null) we permute the AFTER rows against BEFORE → the
     pairing carries NO genuine before→after structure, so any "emergent" fraction the
     crosscoder reports is the manufactured null.
+
+    dict_size_override: C4 ≥3-widths control. When None (default), the dictionary width
+    is DICT_EXPANSION × d_model (the established 16× run, dict_size=36864). When set to an
+    explicit int (e.g. 32768, 65536), it OVERRIDES the expansion to test whether the
+    emergent=0 verdict is width-robust — a wider AE has more capacity to carve a rare
+    after-only direction, the single most width-sensitive quantity in this toolkit.
 
     Feeds shuffled minibatches of shape (CC_BATCH, 2, d_model) to trainSAE. Returns the
     trained ae (BatchTopKCrossCoder) on CPU + the realised train config."""
@@ -392,7 +398,7 @@ def _train_crosscoder(acts_before, acts_after, layer_idx, seed, device,
     stack = torch.stack([acts_before, acts_after], dim=1)        # (N, 2, d)
     if stack.shape[1] != 2:
         raise RuntimeError(f"crosscoder stack must be (N,2,d); got {stack.shape}")
-    dict_size = DICT_EXPANSION * d
+    dict_size = int(dict_size_override) if dict_size_override is not None else DICT_EXPANSION * d
 
     # Activation-normalisation stats (the trainer's target_rms path expects per-layer
     # mean/std; the crosscoder normalises internally). Pass per-layer mean+std.
@@ -432,7 +438,9 @@ def _train_crosscoder(acts_before, acts_after, layer_idx, seed, device,
     )
     ae = ae.to("cpu")
     cfg = {"dict_size": dict_size, "activation_dim": d, "k": BATCHTOPK_K,
-           "steps": CC_TRAIN_STEPS, "lr": CC_LR, "expansion": DICT_EXPANSION,
+           "steps": CC_TRAIN_STEPS, "lr": CC_LR,
+           "expansion": (dict_size / d),  # realised expansion (=DICT_EXPANSION when no override)
+           "dict_size_overridden": dict_size_override is not None,
            "n_paired_tokens": int(N), "shuffle_pairing": shuffle_pairing}
     return ae, cfg
 
@@ -504,7 +512,11 @@ def _fvu(ae, acts_before, acts_after, device):
 # ===========================================================================
 
 @app.function(image=crosscoder_image, volumes=VOLUMES, gpu=["B200", "H200"], timeout=10 * 3600)
-def run_w4cc() -> dict:
+def run_w4cc(dict_size: int | None = None) -> dict:
+    """dict_size: C4 ≥3-widths control. None → established 16× run (dict_size=36864).
+    An explicit int (32768, 65536) overrides the expansion at EVERY crosscoder train
+    (both real seeds + both shuffle-null seeds) so the emergent fraction, FVU, null and
+    relnorm histogram are all reported at that fixed width."""
     os.chdir("/repo")
     _set_jit_cache()
     import numpy as np
@@ -514,7 +526,7 @@ def run_w4cc() -> dict:
 
     device = "cuda"
     gpu = torch.cuda.get_device_name(0)
-    print(f"[W4CC] gpu={gpu} torch={torch.__version__}")
+    print(f"[W4CC] gpu={gpu} torch={torch.__version__} dict_size_override={dict_size}")
     import dictionary_learning as _dl
     cc_ver = getattr(_dl, "__version__", "unknown")
     print(f"[W4CC] dictionary_learning version={cc_ver}")
@@ -531,9 +543,11 @@ def run_w4cc() -> dict:
     out: dict = {
         "gpu": gpu, "torch": torch.__version__, "crosscoder_lib": "jkminder/dictionary_learning",
         "crosscoder_version": cc_ver,
+        "dict_size_override": dict_size,
         "config": {
             "layers": LAYERS, "mm_probes": [dict(p) for p in MM_PROBES],
-            "dict_expansion": DICT_EXPANSION, "batchtopk_k": BATCHTOPK_K, "cc_lr": CC_LR,
+            "dict_expansion": DICT_EXPANSION, "dict_size_override": dict_size,
+            "batchtopk_k": BATCHTOPK_K, "cc_lr": CC_LR,
             "cc_train_steps": CC_TRAIN_STEPS, "cc_batch": CC_BATCH, "cc_seeds": CC_SEEDS,
             "warmup_steps": WARMUP_STEPS, "fdr_q": FDR_Q,
             "relnorm_emergent_min": DC.RELNORM_EMERGENT_MIN, "relnorm_lost_max": DC.RELNORM_LOST_MAX,
@@ -559,7 +573,8 @@ def run_w4cc() -> dict:
         first_ae = None
         first_stats = None
         for seed in CC_SEEDS:
-            ae, cc_cfg = _train_crosscoder(acts_before, acts_after, L, seed, device)
+            ae, cc_cfg = _train_crosscoder(acts_before, acts_after, L, seed, device,
+                                           dict_size_override=dict_size)
             dec_w = ae.decoder.weight.detach().cpu().numpy()       # (2, dict, d)
             nb, na = DC.decoder_norms(dec_w)
             acc = _code_stats(ae, acts_before, acts_after, device)
@@ -588,7 +603,7 @@ def run_w4cc() -> dict:
         shuffle_fracs = []
         for seed in CC_SEEDS:
             ae_s, _ = _train_crosscoder(acts_before, acts_after, L, seed, device,
-                                        shuffle_pairing=True)
+                                        shuffle_pairing=True, dict_size_override=dict_size)
             dec_w_s = ae_s.decoder.weight.detach().cpu().numpy()
             nb_s, na_s = DC.decoder_norms(dec_w_s)
             acc_s = _code_stats(ae_s, acts_before, acts_after, device)
@@ -727,10 +742,10 @@ def smoke_remote() -> dict:
 # ===========================================================================
 
 @app.function(image=crosscoder_image, volumes=VOLUMES, timeout=600, cpu=2.0)
-def _persist(result: dict) -> str:
+def _persist(result: dict, out_path: str = "/vol/results/w4_crosscoder/delta_crosscoder.json") -> str:
     os.chdir("/repo")
     from pathlib import Path
-    p = Path("/vol/results/w4_crosscoder/delta_crosscoder.json")
+    p = Path(out_path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(result, indent=2, default=str))
     VOLUMES["/vol/results"].commit()
@@ -755,6 +770,36 @@ def w4cc():
     for L, d in res["layers"].items():
         v = d["verdict"]
         print(f"L{L}: verdict={v['verdict']} "
+              f"emergent_frac(seed-mean)={v['emergent_vs_null']['real_emergent_fraction']:.4f} "
+              f"shuffle_null_max={v['emergent_vs_null']['shuffle_null_max']:.4f} "
+              f"excess_over_null_max={v['emergent_vs_null']['excess_over_null_max']:.4f} "
+              f"seed_jaccard={d['method_seed_survival']['mean_pairwise_jaccard']:.3f} "
+              f"crosscheck_survive={d['crosscheck'].get('n_survive')}/{d['crosscheck'].get('n_candidates')}")
+    print(f"\nPROGRAM VERDICT: {res['program_verdict']['headline']}")
+    print(f"saved → {path}")
+
+
+@app.local_entrypoint()
+def w4cc_width(dict_size: int = 32768):
+    """C4 ≥3-widths control. Re-run the FULL Delta-Crosscoder adjudication at an explicit
+    dictionary width (default 32768; pass --dict-size 65536 for the largest). The 16×
+    run (dict_size=36864) is the established point; this confirms whether emergent=0 is
+    width-robust. Writes to /vol/results/w4_crosscoder_widths/delta_crosscoder_d{N}.json.
+
+        modal run -m infra.modal_pg_w4_crosscoder::w4cc_width --dict-size 32768
+        modal run -m infra.modal_pg_w4_crosscoder::w4cc_width --dict-size 65536
+    """
+    out_path = f"/vol/results/w4_crosscoder_widths/delta_crosscoder_d{dict_size}.json"
+    res = run_w4cc.remote(dict_size=dict_size)
+    path = _persist.remote(res, out_path=out_path)
+    res["_saved_to"] = path
+    print(json.dumps({k: v for k, v in res.items() if k != "layers"}, indent=2, default=str))
+    print(f"\n=== PER-LAYER ADJUDICATION (dict_size={dict_size}) ===")
+    for L, d in res["layers"].items():
+        v = d["verdict"]
+        fvu = d["crosscoder_fvu"]
+        print(f"L{L}: verdict={v['verdict']} "
+              f"FVU(b/a)={fvu['fvu_before']:.4f}/{fvu['fvu_after']:.4f} "
               f"emergent_frac(seed-mean)={v['emergent_vs_null']['real_emergent_fraction']:.4f} "
               f"shuffle_null_max={v['emergent_vs_null']['shuffle_null_max']:.4f} "
               f"excess_over_null_max={v['emergent_vs_null']['excess_over_null_max']:.4f} "

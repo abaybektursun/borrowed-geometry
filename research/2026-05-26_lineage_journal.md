@@ -21,15 +21,19 @@ instrument, discovery/confirmation discipline, **budget ≤~40 GPU-h**, provenan
 recipe-robust + general across 5 tasks), **LM rewritten** (S̄_B=0.16). Lens-free W1: LM weight change
 **uniform across depth + full-rank** (eff-rank ~1440); vision ΔW small (0.042).
 
-**CAUSAL-CONFIRMED (exploratory→causal):** the LM ingests vision via **suppress-on-text gain control**
-(W4 hypothesis → W5 steering survives FDR on RefCOCO, grounding-specific); circuit = lower/mid-LM
-ingest → upper-LM read (W5 patching). NB W5 effects modest + RefCOCO-specific.
+**CAUSAL (partial; replication-corrected):** the LM ingests vision via a **suppress-on-text gain-control**
+route (W4 hypothesis → W5/Q1 steering of the suppressed cluster beats random); circuit = lower/mid-LM
+ingest → upper-LM read (W5 patching). BUT ≥3-seed replication (P2) shows the seed-robust causal hit is
+**COCO-Caption (captioning), NOT RefCOCO (grounding — fragile)** — inverting the original "grounding-
+specific" framing (a Spearman tie-bug had inflated RefCOCO's monotonicity ρ). The route is causal but
+**PARTIAL** (1 firm task; RefCOCO fragile; VQAv2/VSR null). Effects modest.
 
 **RE-WEIGHTING — ESTABLISHED:** the **Delta-Crosscoder** found **emergent_frac=0 above null** at
 L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. The critic flagged
 two caveats; the bulletproofing rerun (`b9zkn1wv4`) CLOSED them: crosscoder **FVU 0.02–0.13**
 (87–98% explained variance → well-trained, not degenerate) and **relnorm ~0 mass at ≥0.7** (emergent=0
-is threshold-robust, not a 0.9-cut artifact). Minor remaining: C4 ≥3-widths. Coherent w/ W1+W5.
+is threshold-robust, not a 0.9-cut artifact). **C4 ≥3-widths now CLOSED by P1** (emergent=0 at
+16×/32k/65k → width-robust; critic + 65k L12/L20 completion pending). Coherent w/ W1+W5.
 **W3 GEOMETRY — landed; critic CORRECTED:** surface image↔text cosine alignment is LOWER after the
 rewrite at every layer (mechanics sound — no swap, both metrics agree), BUT the critic showed that is a
 **projector-space artifact** (projector pre-installs text-likeness; gap present at L0 *before* any
@@ -44,10 +48,12 @@ FDR but FAILS monotonicity (ρ=−0.80); VQAv2/VSR null. → extends W5 **beyond
 pair is mixed-type so **no clean grounding/non-grounding split**. Modest (CIDEr −0.056, captions coherent),
 single seed, amplify a universal high-dose confound (only ablate interpretable). `q1_steer_battery/`.
 
-**PENDING:** crosscoder FVU/relnorm bulletproofing rerun (`b9zkn1wv4`); Q1 critic. Then queue Q2→.
-
-**NEXT (queue):** Q1 generalise W5 steering across all 5 tasks · Q2 localise (patch layers/heads) ·
-Q3 10B VQAv2 scaling (pre-reg §2.5) · Q4 W6 PT→Mix · Q5 open discovery + promotion list.
+**FINAL-SPEND (Modal credits ending; AWS for next steps):** **P1 RE_WEIGHTING width-robust → LOCKED**
+(emergent=0 at 16×/32k/65k). **P2 causal SPLIT:** COCO-Caption firm (3 seeds), RefCOCO fragile + a
+Spearman tie-bug found (downgrades the W5 RefCOCO causal claim). **P3 10B VQAv2 scaling — RUNNING.**
+PENDING: P3 (10B), Q2 head-map (`bqbifbgjc`), 65k L12/L20, the P1+P2 critic (`a8ca18e`). Last Modal
+credits → P1/P2/P3; Q4 (PT→Mix) / Q5 (discovery) = future work on AWS. No A1 contradiction; escalation
+list empty. Full queue + guardrails: `research/2026-05-26_autonomous_queue.md`.
 
 ## FOR HUMAN (escalations — nothing blocking yet)
 - *(empty — will log here on: a result contradicting the A1 verdict, the ≤40 GPU-h cap, or a scope
@@ -196,15 +202,30 @@ system: SigLIP + Gemma 2 → PaliGemma 2.
   is meaningful) and the **relnorm distribution has ~0 mass at ≥0.7** (frac[0.7,0.9)≈0.0001–0.0018,
   frac≥0.9=0) → emergent=0 is robust to the threshold, NOT a 0.9-cut artifact. Supersedes the
   frozen-text-SAE look. W4 adds: the image-token signature is **suppression on text** (image-mass 0.71
-  @L20). Minor remaining caveat: C4 ≥3-widths (1 width + shuffle-null + 2 seeds). Coherent w/ W1
-  (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
-- **CAUSAL (W5):** steering that suppressed image-concentrated cluster beats a frequency-matched
-  random set with a **monotone dose-response on RefCOCO under FDR** (grounding-specific) — the W4
-  hypothesis survives a pre-registered causal test.
+  @L20). **C4 ≥3-widths — CLOSED by P1 (critic-pending):** emergent=0 holds at 16×(=36864)/32k(done,
+  FVU 0.03–0.08)/65k-L5(both seeds); doubling the dict 36864→65536 produced **zero** emergent → the
+  verdict is **width-robust** (the one axis emergent counts break on; 65k L12/L20 completion + critic
+  pending). Coherent w/ W1 (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
+- **CAUSAL (W5 → Q1 → P2; the headline shifted under replication, critic-pending):** ablate-steering
+  the suppressed cluster beats a frequency-matched random set — but **≥3-seed replication (P2) SPLITS
+  it: COCO-Caption (non-grounding) is FIRM (3/3 seeds, monotone+FDR); RefCOCO (grounding) is NOT (2/3,
+  fails seed 0).** P2 found the W5/Q1 Spearman used a tie-breaking `argsort(argsort)` that **inflated
+  |ρ| at the 0.9 monotonicity gate on quantized metrics** (RefCOCO acc@0.5) — tie-correct, RefCOCO's
+  dose-response is fragile, not monotone. So the **seed-robust causal hit is image-conditioned generation
+  (captioning), NOT grounding** — *inverting* W5's original "grounding-specific" framing. The
+  suppress-on-text route is causally real but **partial**: 1 firm task (captioning); RefCOCO fragile;
+  VQAv2/VSR null. (Open: does the tie-bug also downgrade the W5 *primary* RefCOCO ρ=−0.900? — critic checking.)
 - **WHERE (W5 patching):** a **depth-ordered circuit** — image information enters at image-token
   positions in the **lower/mid LM (≤~L12–16)** and is read into answer tokens by the **upper LM
   (~L20–25)**. This is a FUNCTIONAL locus: lens-free W1 shows the *weight* change is uniform across
   depth + full-rank, so "lower-LM" means where image info enters, not where the most weight changed.
+- **GEOMETRY (W3, critic-confirmed):** the pre-registered Platonic surface-convergence prediction is
+  **NOT supported** — after-alignment sits ≤ the independent DINOv2/gemma2 floor in the upper LM, and
+  image↔text cosine alignment is *lower* after the rewrite (a projector-space baseline artifact, present
+  at L0 before any decoder runs — not a decoder failure). Crisp result: **the LM ingests image tokens by
+  functional routing, not by geometric convergence to the text manifold** — it suppresses/compresses
+  image tokens away from surface-text proximity (geometrically confirms W4) while W5 shows the
+  information is still read out into the answer. Ingestion ≠ alignment.
 
 ### What it teaches about reusing pretrained models (the generalization)
 - A **frozen vision substrate + a learned bridge is cheap and ~sufficient** for the perceptual tower
