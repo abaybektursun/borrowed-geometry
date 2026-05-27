@@ -6,6 +6,9 @@ run ID + `pg-results` volume path + commit SHA), never a bare claim. Append-only
 
 - **Spec (frozen):** `research/2026-05-26_paligemma_before_after_interp_spec.md` @ `prereg-v10`.
 - **Pre-registration freeze:** `prereg-v10 @ 80b1167352859be2e5d91871cce238efe927556f`, UTC 2026-05-26T18:35:48Z.
+  (Annotated tag: `git rev-parse prereg-v10` returns the tag-OBJECT SHA `308d069`, which dereferences
+  `^{commit}` → the freeze commit `80b1167`. Both are correct; the freeze is immutable + untouched — do
+  NOT re-tag. The doc's internal "v9" header vs the git tag "prereg-v10" are intentionally different numbering.)
 - **Modal:** apps `pg-lineage`, `pg-a1-transfer`, `pg-a1-contrast`. Volumes `pg-hf-cache`,
   `pg-activations`, `pg-results`, `pg-jit`. GPU B200/H200.
 - **Canonical results:** `/vol/results/{p1,c5,w1_controls,a1_pilot,a1_contrast}/` on `pg-results`.
@@ -232,6 +235,16 @@ system: SigLIP + Gemma 2 → PaliGemma 2.
   functional routing, not by geometric convergence to the text manifold** — it suppresses/compresses
   image tokens away from surface-text proximity (geometrically confirms W4) while W5 shows the
   information is still read out into the answer. Ingestion ≠ alignment.
+- **RECONCILIATION (W8, critic-pending):** how does a **full-rank ΔW (W1) yield zero new features
+  (crosscoder)**? W8 (cached artifacts, ~$0): PG2-LM activations span largely the **same subspace** as
+  base-Gemma2 — top-64 PCA overlap ~0.16, **~6× the random floor (0.028)** at L5/L12/L20 → the rewrite
+  is largely **re-weighting within the existing activation subspace**, not opening new directions
+  (reconciles full-rank ΔW as in-span rotation/rescaling — ~isotropic, weak ~2×-null preference for W0's
+  dominant dirs). **Honest split (critic checking):** text-token overlap 0.28–0.49 (preserved) but
+  **image-token 0.12–0.16 (barely above floor → substantially reshaped)** + img/txt norm-ratio drops, so
+  the cleaner claim may be "re-weighting for text, with real image-token redirection" (= W4 suppression /
+  W3 reshape, geometrically). NB: vision ΔW is small-MAGNITUDE (rel-Frob 0.042) but eff-rank 677 ≈ the
+  projector's 735 — small, not low-rank. Figures: `w8_figures/` (6, each backed by a number+CI+null). [DISCOVERY]
 
 ### What it teaches about reusing pretrained models (the generalization)
 - A **frozen vision substrate + a learned bridge is cheap and ~sufficient** for the perceptual tower
