@@ -12,6 +12,41 @@ run ID + `pg-results` volume path + commit SHA), never a bare claim. Append-only
 
 ---
 
+## OVERNIGHT SUMMARY (read first) — updated as runs land
+**Mode:** autonomous overnight window per `research/2026-05-26_autonomous_queue.md` (guardrails:
+critic-before-belief, fail-loud, exploratory-only/no-freeze-touch, controls+≥3 seeds on every new
+instrument, discovery/confirmation discipline, **budget ≤~40 GPU-h**, provenance-first, escalate-don't-block).
+
+**ESTABLISHED (confirmatory):** SigLIP+Gemma2 → PaliGemma 2 — **vision tower translated** (A1 S̄_A=0.93,
+recipe-robust + general across 5 tasks), **LM rewritten** (S̄_B=0.16). Lens-free W1: LM weight change
+**uniform across depth + full-rank** (eff-rank ~1440); vision ΔW small (0.042).
+
+**CAUSAL-CONFIRMED (exploratory→causal):** the LM ingests vision via **suppress-on-text gain control**
+(W4 hypothesis → W5 steering survives FDR on RefCOCO, grounding-specific); circuit = lower/mid-LM
+ingest → upper-LM read (W5 patching). NB W5 effects modest + RefCOCO-specific.
+
+**RE-WEIGHTING — SUPPORTED (was provisional):** the **Delta-Crosscoder** (`b9lu1zr22`; first run
+`ap-MklOmDa…` died on agent-session driver death, recovered) found **emergent_frac=0 above null** at
+L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. A different-base-model
+**critic reviewed it: TRUST-WITH-CAVEAT** (FVU unlogged, relnorm distribution unsaved, L5 image-token
+contrast, 1 width) — a **rerun is closing the FVU + relnorm caveats**. Direction coherent with W1+W5.
+**W3 GEOMETRY — landed, SURPRISING (critic-pending):** cross-modal alignment does NOT rise after the
+rewrite — it's LOWER at every decoder layer (both metrics), and image-tokens get lower-dim + diverge
+with depth. → vision is ingested by **reshaping/compressing** image tokens, NOT by aligning them to text
+(refutes the naive Platonic prediction; consistent w/ W4 suppression). Critic `ab3e0c6d…` verifying no
+before/after swap. **PENDING:** crosscoder bulletproofing rerun (`b9zkn1wv4`); W3 critic; W1↔W4 T0c
+reconciliation (done: W1 uniform-depth → SAE "lower-LM" gradient is a likely early-layer lens artifact).
+
+**NEXT (queue):** Q1 generalise W5 steering across all 5 tasks · Q2 localise (patch layers/heads) ·
+Q3 10B VQAv2 scaling (pre-reg §2.5) · Q4 W6 PT→Mix · Q5 open discovery + promotion list.
+
+## FOR HUMAN (escalations — nothing blocking yet)
+- *(empty — will log here on: a result contradicting the A1 verdict, the ≤40 GPU-h cap, or a scope
+  fork needing your decision. Promotion-to-confirmation candidates will be logged as a ranked list for
+  you to adjudicate — not self-promoted.)*
+
+---
+
 ## Phase log
 
 ### 2026-05-26 · Engineering foundation (validated on B200)
@@ -80,14 +115,120 @@ Per /goal ordering. **Do not start #3 until #1 confirms recipe-robust and #2 con
   (TextVQA), S_min_B=0.00 (RefCOCO). Per-tower split holds on **every** task — vision translated
   everywhere, LM rewritten everywhere. **No task where vision is load-bearing.** RefCOCO is the
   extreme: referring-expression grounding is entirely installed by the LM change (base LM = FLOOR).
-- **#3 exploratory arm** — UNLOCKED (both gates passed). Aimed at the LM (the rewritten tower):
-  Gemma Scope feature drift base-Gemma2↔PG2-LM, decoder cross-modal alignment / VISTA, image→answer
-  circuits (RefCOCO = cleanest LM-installed capability). Hypothesis-generating; promote strongest →
-  causal test. → launching.
+- **#3 exploratory arm (LM-aimed) — IN PROGRESS.**
+  - **W4 LM feature drift — DONE (exploratory).** `w4_lm_drift/lm_feature_drift.json` (run `ap-zchMcz…`).
+    Gemma Scope lens, L12/L20 (SAE-quality-gated; L5 below gate, low-confidence). The LM rewrite is
+    overwhelmingly **RE-WEIGHTING** existing features (preserved 9–11k dominates; amplified the main
+    mode ~2k; suppressed ~0.3–0.8k; **emergent tiny 6–10 + width-unstable** → not a magnitude). KEY
+    (inverted) finding: emergent/amplified features do NOT concentrate on image tokens — the
+    **SUPPRESSED** class does (image-mass **0.71** @L20 vs ~0.25 preserved, +0.40 excess; held-out
+    replicated). HYPOTHESIS: the LM ingests vision by **suppressing on text** the features image tokens
+    drive (gain-control/re-allocation), not by new "vision" latents. Depth gradient: lower LM most
+    rewritten. Caveat: frozen text-SAE may be blind to novel multimodal geometry (→ W3).
+  - **W5 causal — DONE (confirmatory).** `w5_causal/{steer_PG_mix_resample,patch_PG_mix,target_latents}.json`
+    (runs steer `ap-xmDRWHB…`, patch `ap-AtfAs8p…`; pre-reg `research/2026-05-26_w5_causal_prereg.md`).
+    Target recomputed = W4 L20/16k counts EXACTLY (suppressed 258 → ∩ image-concentrated = n=87,
+    image-mass 0.93). **W4 gain-control hypothesis SURVIVES the causal test:** steering the suppressed
+    image cluster beats a frequency-matched random set with **monotone dose-response on RefCOCO under
+    FDR** — grounding-specific (not VQA). Patching: image→answer is a **depth-ordered handoff** — image
+    enters at image-token positions in the **lower/mid LM (≤~L12–16)**, read into answer tokens by the
+    **upper LM (~L20–25)** (matches W4 "lower-LM most rewritten"). Honest: modest absolute steering
+    effects; RefCOCO-specific; VQA high-dose generic-perturbation confound reported, not hidden.
+  - **W3 geometry — DONE (lean; critic-pending).** `w3_alignment/w3_geometry_alignment.json` (run
+    `buodrxf8g`, VISTA deferred). SURPRISING: cross-modal alignment does NOT rise after the rewrite —
+    Δ(after−before) mutual-kNN negative at all 11 layers (p=1.0), Procrustes lift lower-after everywhere;
+    image-token manifold lower-dim after (TwoNN) + CKA(after-vs-before) falls 0.43→0.05 with depth →
+    the rewrite **reshapes/compresses** image tokens, does NOT increase image↔text alignment (refutes
+    the naive Platonic "alignment rises" prediction; consistent w/ W4 suppression). **Critic-pending**
+    (`ab3e0c6d…`) — a before/after labeling swap would invert this; must clear before trusting.
+  - **W1 real-tower ΔW — DONE (lens-free).** `w1_real_dw/` (run `ap-abs2VQK1…`, CPU). LM ΔW is
+    **uniform across all 26 decoder layers** (rel-Frob 0.21–0.26) and **substantially FULL-RANK**
+    (eff-rank ~1440 ≫ projector 735; 12.8% of the N3 random-null). Vision ΔW small (0.042, 2.2% of
+    null) — corroborates the preserved vision tower in weight space. **CORRECTS the SAE depth story:**
+    "lower-LM most rewritten" is a FUNCTIONAL claim (image *enters* lower — W5 patching), NOT
+    weight-magnitude (which is flat). The LM rewrite is **not** low-rank/adapter-shaped.
+  - **Delta-Crosscoder — RUNNING** (`ap-MklOmDaVP5jlOh8WvWc43c`, ~75–90 min; the instrument that
+    adjudicates re-weighting vs new). Poll `w4_crosscoder/`.
 
 ## Decision log (cont.)
 - Confirmatory read LICENSED + SCOPED: A1 verdict (LM rewritten, vision translated) is recipe-robust
   (#1) and general across battery B (#2). Headline holds. → exploratory arm aimed at the LM, not spread.
+- W3 first launch died on a Modal CLI bool-flag error (`--do-vista false` → use `--no-do-vista`);
+  relaunched lean (run `buodrxf8g`). VISTA deferred (redundant with W4's text-SAE-on-image-tokens;
+  it was the pathological slow tail).
+
+---
+
+## W7 · Synthesis & mission verdict (draft — W3 geometry corroboration pending)
+
+**Mission** (not a product verdict): *what is preserved vs changed when an expensively-pretrained
+model is fine-tuned, and the mechanism — so it generalizes to reusing pretrained models.* Model
+system: SigLIP + Gemma 2 → PaliGemma 2.
+
+### The lineage-map verdict (per-tower)
+| subsystem | class | evidence | confidence |
+|---|---|---|---|
+| **Vision tower (SigLIP)** | **PRESERVED / translated** | A1 S̄_A=0.93 across 5 tasks (a frozen *base* SigLIP + the learned bridge recovers ~93% of skill); recipe-robust (#1, S_A≥0.91 at every budget) | confirmatory |
+| **LM (Gemma 2 decoder)** | **REWRITTEN / repurposed** | A1 S̄_B=0.16 across 5 tasks (base Gemma recovers ≤0.25; RefCOCO 0.00); recipe-robust (S_B 0.10–0.22, "needs more steps" falsified) | confirmatory |
+| **Connector** | **NEW** (by construction) | zero-init→trained (P2 maximal) | confirmatory |
+
+### Mechanism of the LM rewrite (how, where — exploratory, W5 causal-confirmed)
+- **HOW — re-weighting, SUPPORTED (Delta-Crosscoder; critic: TRUST-WITH-CAVEAT):** the Delta-Crosscoder
+  (BatchTopK, trained on before+after — so it CAN represent new features) found **no emergent/after-only
+  population above the achievable null** at the standard relnorm≥0.9 cut: emergent_frac=0.0 at L5/L12/L20,
+  shuffle-null≈0, excess≤0 (`w4_crosscoder/delta_crosscoder.json`, run `b9lu1zr22`). → the LM rewrite
+  **re-weights existing features, not installs new ones.** Supersedes the frozen-text-SAE look (which
+  *structurally* couldn't see new content). W4 adds robustly: the image-token signature is **suppression
+  on text** of image-driven features (image-mass 0.71 @L20). **Caveats (critic-flagged; rerun closing):**
+  crosscoder FVU unlogged (recon-quality a blind spot, though dead-frac 11–15% is normal); relnorm
+  distribution unsaved (emergent=0 verified at 0.9, not ruled out at 0.7–0.85); L5's 96% image-token
+  contrast may be undifferentiated that early; C4 ≥3-widths not done (1 width + shuffle-null + 2 seeds).
+  Direction coherent with W1 (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
+- **CAUSAL (W5):** steering that suppressed image-concentrated cluster beats a frequency-matched
+  random set with a **monotone dose-response on RefCOCO under FDR** (grounding-specific) — the W4
+  hypothesis survives a pre-registered causal test.
+- **WHERE (W5 patching):** a **depth-ordered circuit** — image information enters at image-token
+  positions in the **lower/mid LM (≤~L12–16)** and is read into answer tokens by the **upper LM
+  (~L20–25)**. This is a FUNCTIONAL locus: lens-free W1 shows the *weight* change is uniform across
+  depth + full-rank, so "lower-LM" means where image info enters, not where the most weight changed.
+
+### What it teaches about reusing pretrained models (the generalization)
+- A **frozen vision substrate + a learned bridge is cheap and ~sufficient** for the perceptual tower
+  — the expensive SigLIP representation is *kept* and merely made addressable. The vision encoder is
+  reusable as-is.
+- The **language model must be adapted to ingest the new modality.** Lens-free W1: this is a
+  **uniform, substantially FULL-RANK** weight change across all 26 decoder layers (rel-Frob ~0.24,
+  eff-rank ~1440 ≫ the projector's 735; ~13% of the random-null) — **not** low-rank/adapter-shaped and
+  **not** weight-magnitude-concentrated in any band. What localizes to the lower/mid LM is the
+  **function** (image info *enters* there — W5), not the amount of weight change. The rewrite
+  **re-weights existing features rather than installing new ones** (Delta-Crosscoder: emergent=0 above
+  null; critic TRUST-WITH-CAVEAT, bulletproofing rerun in flight). Model-reuse
+  implication (tempered): the pretraining LM delta is full-rank, so compressing *that delta* into a
+  low-rank form is not indicated; the reuse lever A1 actually validates is a LoRA *transfer atop the
+  already-rewritten LM*. (Reproduces PaliGemma's own "freeze-LM is significantly worse, freeze-vision
+  much less so" via an independent transfer-necessity instrument.)
+
+### §11 prediction-grid match
+Per-tower split: **vision → H_translate** (S_A≥0.90), **LM → H_repurpose** (S_B<0.70). A1 decisive
+outside the 0.70–0.90 zone → A2 not needed.
+
+### Confidence & caveats
+- **Confirmatory:** A1 (transfer-necessity) — recipe-robust + general across the battery.
+- **Exploratory→causal-confirmed:** the LM mechanism (W4 descriptive; W5 causal). Honest limits:
+  W5 steering effect is modest in absolute terms and RefCOCO-specific (VQA high-dose has a generic
+  perturbation confound, reported); Gemma Scope is a frozen text-SAE that may be blind to novel
+  multimodal geometry (→ **W3 geometry**, the corroboration still landing).
+- **Scope:** PaliGemma-2-3B, 224px; eval family = VQA/captioning/grounding/OCR/spatial. Larger
+  models (10B) and the PT→Mix axis remain (spec §2.5, W6).
+- **[W3 PENDING]** decoder cross-modal alignment curve + image-token geometry + independent Platonic
+  floor — to confirm vision becomes language-addressable in the decoder (and whether the geometry
+  sees what the text-SAE missed). Fill on `buodrxf8g` completion.
+- **[Delta-Crosscoder — DONE, critic TRUST-WITH-CAVEAT]** emergent=0 above null at L5/L12/L20 →
+  re-weighting, not new features (did NOT refute the headline). Caveats being closed by a rerun: FVU
+  logging + relnorm histogram (threshold-robustness); C4 ≥3-widths remains a minor open control.
+- **[W1 real ΔW — DONE]** LM ΔW uniform across depth (rel-Frob 0.21–0.26) + substantially FULL-RANK
+  (eff-rank ~1440 ≫ projector 735); vision small (0.042). "Lower-LM most rewritten" is FUNCTIONAL (W5),
+  not weight-magnitude; the LM rewrite is not adapter-shaped. (`w1_real_dw/`, run `ap-abs2VQK1…`)
 
 ## Decisions log
 - GF recipe strengthened (r8/300→r16/1500/16k) before freeze to measure σ_seed at a converged

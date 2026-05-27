@@ -475,6 +475,30 @@ def _code_stats(ae, acts_before, acts_after, device):
     return acc
 
 
+def _fvu(ae, acts_before, acts_after, device):
+    """Crosscoder reconstruction quality on a token sample (closes the critic's FVU
+    blind spot): FVU = Σ‖x−recon‖² / Σ‖x−mean‖² per stream. A degenerate AE → FVU≈1;
+    an emergent=0 verdict is only meaningful when FVU is well below 1."""
+    import numpy as np
+    import torch
+    N = acts_before.shape[0]
+    ntok = min(20000, N)
+    sel = np.random.default_rng(SEED).choice(N, ntok, replace=False)
+    b = acts_before[sel].to(device)
+    a = acts_after[sel].to(device)
+    stack = torch.stack([b, a], dim=1)
+    ae = ae.to(device).eval()
+    with torch.inference_mode():
+        recon = ae.decode(ae.encode(stack))
+
+    def _f(x, xr):
+        num = ((x - xr) ** 2).sum().item()
+        den = ((x - x.mean(0, keepdim=True)) ** 2).sum().item()
+        return (num / den) if den > 0 else float("nan")
+    return {"fvu_before": _f(stack[:, 0], recon[:, 0]),
+            "fvu_after": _f(stack[:, 1], recon[:, 1]), "n_tokens": int(ntok)}
+
+
 # ===========================================================================
 # GPU run — full W4 Delta-Crosscoder adjudication across layers.
 # ===========================================================================
@@ -617,9 +641,16 @@ def run_w4cc() -> dict:
         print(f"[W4CC][L{L}] VERDICT={verdict['verdict']} "
               f"excess_over_null_max={verdict['emergent_vs_null']['excess_over_null_max']:.4f}")
 
+        # Recon-quality (closes the critic's FVU blind spot) + rel-norm histogram
+        # (threshold robustness) — emergent=0 is only meaningful from a crosscoder that reconstructs.
+        fvu = _fvu(first_ae, acts_before, acts_after, device)
+        print(f"[W4CC][L{L}] crosscoder FVU before={fvu['fvu_before']:.3f} after={fvu['fvu_after']:.3f}")
+
         out["layers"][str(L)] = {
             "n_paired_tokens": int(N), "d_model": int(d),
             "image_fraction": float(is_img.float().mean()),
+            "crosscoder_fvu": fvu,
+            "rel_norm_hist_seed0": first_clres["rel_norm_hist"],
             "seed_details": seed_details,
             "emergent_fraction_by_seed": emergent_frac_by_seed,
             "method_seed_survival": seed_surv,

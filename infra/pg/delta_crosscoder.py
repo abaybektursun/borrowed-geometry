@@ -132,6 +132,13 @@ def classify_features(stats: CrosscoderFeatureStats,
 
     n_live = int(live.sum())
     counts = {c: int((cls == c).sum()) for c in ("shared", "emergent", "lost", "dead")}
+    # rel-norm histogram over LIVE latents (closes the critic's threshold-robustness gap:
+    # is emergent=0 robust, or is there an after-dominant bump at r=0.7-0.85 below the 0.9 cut?).
+    if n_live:
+        hc, he = np.histogram(r[live], bins=50, range=(0.0, 1.0))
+        rel_norm_hist = {"counts": hc.tolist(), "edges": he.tolist()}
+    else:
+        rel_norm_hist = {"counts": [], "edges": []}
     return {
         "class": cls,
         "rel_norm": r,
@@ -140,6 +147,7 @@ def classify_features(stats: CrosscoderFeatureStats,
         "n_live": n_live,
         "emergent_fraction": (counts["emergent"] / n_live) if n_live else 0.0,
         "lost_fraction": (counts["lost"] / n_live) if n_live else 0.0,
+        "rel_norm_hist": rel_norm_hist,
     }
 
 
