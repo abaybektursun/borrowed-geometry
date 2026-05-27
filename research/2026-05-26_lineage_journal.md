@@ -235,16 +235,18 @@ system: SigLIP + Gemma 2 → PaliGemma 2.
   functional routing, not by geometric convergence to the text manifold** — it suppresses/compresses
   image tokens away from surface-text proximity (geometrically confirms W4) while W5 shows the
   information is still read out into the answer. Ingestion ≠ alignment.
-- **RECONCILIATION (W8, critic-pending):** how does a **full-rank ΔW (W1) yield zero new features
-  (crosscoder)**? W8 (cached artifacts, ~$0): PG2-LM activations span largely the **same subspace** as
-  base-Gemma2 — top-64 PCA overlap ~0.16, **~6× the random floor (0.028)** at L5/L12/L20 → the rewrite
-  is largely **re-weighting within the existing activation subspace**, not opening new directions
-  (reconciles full-rank ΔW as in-span rotation/rescaling — ~isotropic, weak ~2×-null preference for W0's
-  dominant dirs). **Honest split (critic checking):** text-token overlap 0.28–0.49 (preserved) but
-  **image-token 0.12–0.16 (barely above floor → substantially reshaped)** + img/txt norm-ratio drops, so
-  the cleaner claim may be "re-weighting for text, with real image-token redirection" (= W4 suppression /
-  W3 reshape, geometrically). NB: vision ΔW is small-MAGNITUDE (rel-Frob 0.042) but eff-rank 677 ≈ the
-  projector's 735 — small, not low-rank. Figures: `w8_figures/` (6, each backed by a number+CI+null). [DISCOVERY]
+- **RECONCILIATION (W8, critic-corrected — descriptive only, NO confirmatory weight):** how does a
+  **full-rank ΔW (W1) yield zero new features (crosscoder)**? W8 (cached, ~$0) compared activation
+  subspaces (PG2-after vs base-Gemma2-before). The finding is a **text/image SPLIT, not the pooled mean**:
+  **text-token geometry substantially PRESERVED** (top-64 PCA overlap 0.28–0.49, 10–18× the random floor
+  0.028) but **image-token geometry substantially REDIRECTED** (0.12–0.16, 4–6× floor, ~66° mean principal
+  angle — nearer orthogonal than identical). So NOT "same subspace" — the dominant variance structure
+  shifts, with a minority partial alignment. Weight-side: ΔW is **isotropic within W0's existing output
+  column span** (stays in-span; no preference for W0's dominant dirs). This is **descriptively CONSISTENT
+  WITH** emergent=0 (re-weighting) + W4 suppression / W3 image-reshape — but W8 carries **no confirmatory
+  weight and does NOT independently corroborate** the crosscoder (different objects). Caveats: 1 seed,
+  no CIs, 3/26 layers. NB vision ΔW is small-MAGNITUDE (0.042) but eff-rank 677 ≈ projector 735 (small,
+  not low-rank). Figs: `w8_figures/` (6, each backed by number+CI+null). [DISCOVERY]
 
 ### What it teaches about reusing pretrained models (the generalization)
 - A **frozen vision substrate + a learned bridge is cheap and ~sufficient** for the perceptual tower
