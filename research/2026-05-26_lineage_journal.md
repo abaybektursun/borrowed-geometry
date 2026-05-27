@@ -46,6 +46,12 @@ decoder runs), NOT a decoder signal. Corrected: the decoder **suppresses/reshape
 from surface-text proximity (geometrically confirms W4 gain-control), redirecting them into a different
 functional mode — NOT a refutation of alignment/ingestion. After-alignment weak (≤ indep floor, upper LM).
 
+**W8 RECONCILIATION (descriptive, no confirmatory weight):** the full-rank-ΔW vs emergent=0 puzzle
+reconciles via a **text/image SPLIT** — text-token activation geometry substantially PRESERVED (subspace
+overlap 0.28–0.49, 10–18× floor) but image-token substantially REDIRECTED (0.12–0.16, ~66°); ΔW isotropic
+within W0's output span. Descriptively CONSISTENT WITH (not corroborating) emergent=0 + W4 suppression /
+W3 reshape. 6 figures, each backed by a number+CI+null. Critic-corrected (was over-stated as "same subspace").
+
 **QUEUE PROGRESS:** **Q1 (generalise W5 steering) — DONE, critic-corrected (TRUST-WITH-CAVEAT).**
 Ablating the suppressed cluster hurts **2/5 tasks** more than freq-matched random under the pre-set gate
 (monotone ρ≥0.9 AND beats-FDR): **RefCOCO (grounding) + COCO-Caption (non-grounding)**. TextVQA passes
