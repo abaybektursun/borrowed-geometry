@@ -1,0 +1,272 @@
+{
+  "workstream": "W8 \u2014 figure suite EXTRA (one figure per remaining experiment)",
+  "prereg_tag": "prereg-v10 @ 80b1167",
+  "discipline": "Each figure ILLUSTRATES a claim independently backed by a number + CI + null already adjudicated in the journal; a figure is never evidence on its own. Captions match the journal's CURRENT (critic-corrected) claims.",
+  "script": "infra/pg/w8_figures_extra.py",
+  "input_hashes": {
+    "q1_steer_battery/steer_battery_PG_mix_resample.json": "9ff3bd99",
+    "p2_seed_replicate/p2_verdict_3seed.json": "65bb0ede",
+    "c5/gemma_scope_applicability.json": "d793e786",
+    "p1/p1_ai2d_n500_s0.json": "36b368b6"
+  },
+  "figures": [
+    {
+      "stem": "fig7_q1_steer_battery",
+      "tag": "DISCOVERY (critic-corrected)",
+      "files": [
+        "/vol/results/w8_figures_extra/fig7_q1_steer_battery.png",
+        "/vol/results/w8_figures_extra/fig7_q1_steer_battery.pdf"
+      ],
+      "claim": "Suppression-steering generalises to 2/5 tasks (RefCOCO + COCO-Caption); TextVQA passes FDR but fails monotonicity; VQAv2/VSR null \u2014 broader than RefCOCO, no clean grounding split.",
+      "backing_number": {
+        "n_perturbing": 2,
+        "perturbing_tasks": [
+          "refcoco",
+          "coco_captions"
+        ],
+        "beats_random_delta": {
+          "refcoco": 0.04,
+          "coco_captions": 0.124,
+          "textvqa": 0.0289,
+          "vqav2": 0.0073,
+          "vsr": -0.006
+        },
+        "target_minus_random_maxdose": {
+          "refcoco": 0.032,
+          "coco_captions": 0.0511,
+          "textvqa": 0.0157,
+          "vqav2": 0.01,
+          "vsr": 0.002
+        },
+        "rho_tiecorrect": {
+          "refcoco": -0.9,
+          "coco_captions": -0.9,
+          "textvqa": -0.8,
+          "vqav2": -0.9747,
+          "vsr": 0.2
+        },
+        "rho_stored_harness": {
+          "refcoco": -0.9,
+          "coco_captions": -0.9,
+          "textvqa": -0.8,
+          "vqav2": -1.0,
+          "vsr": 0.2
+        },
+        "monotone_tiecorrect": {
+          "refcoco": true,
+          "coco_captions": true,
+          "textvqa": false,
+          "vqav2": true,
+          "vsr": false
+        },
+        "beats_random_fdr": {
+          "refcoco": true,
+          "coco_captions": true,
+          "textvqa": true,
+          "vqav2": false,
+          "vsr": false
+        },
+        "perturbs": {
+          "refcoco": true,
+          "coco_captions": true,
+          "textvqa": false,
+          "vqav2": false,
+          "vsr": false
+        },
+        "grounding": {
+          "refcoco": true,
+          "coco_captions": false,
+          "textvqa": true,
+          "vqav2": false,
+          "vsr": true
+        }
+      },
+      "ci": {
+        "refcoco": [
+          0.016,
+          0.064
+        ],
+        "coco_captions": [
+          0.0876448027392721,
+          0.16002283496398345
+        ],
+        "textvqa": [
+          0.011457752047788813,
+          0.04503692152754653
+        ],
+        "vqav2": [
+          -0.003333333333333334,
+          0.01933333333333333
+        ],
+        "vsr": [
+          -0.028,
+          0.014
+        ]
+      },
+      "null": "freq-matched random latent cluster; gate = monotone(|\u03c1|\u22650.9, tie-correct) AND beats-random under BH-FDR q=0.05",
+      "source": "q1_steer_battery/steer_battery_PG_mix_resample.json",
+      "caption": "Q1 \u2014 does ablating the suppressed image cluster (n=87) generalise beyond RefCOCO? Per task (pos=all, ablate): a task PERTURBS iff its dose curve is monotone (tie-correct |\u03c1|\u22650.9, GREEN bar right) AND beats a frequency-matched RANDOM set under BH-FDR (target loses more; beats-random \u0394 CI95>0, GREEN bar left). 2/5 perturb: ['refcoco', 'coco_captions'] \u2014 RefCOCO \u0394=+0.040 CI[+0.016,+0.064], COCO-Cap \u0394=+0.124 CI[+0.088,+0.160]. TextVQA passes FDR but FAILS monotonicity (tie-correct |\u03c1|=0.80<0.9); VQAv2/VSR null. NULL = freq-matched random cluster. Broader than RefCOCO, but the perturbed pair is mixed-type \u2192 NO clean grounding/non-grounding split; single seed; modest. prereg-v10 @ 80b1167. [DISCOVERY \u00b7 critic-corrected]"
+    },
+    {
+      "stem": "fig8_p2_seed_replication",
+      "tag": "DISCOVERY (seed-split)",
+      "files": [
+        "/vol/results/w8_figures_extra/fig8_p2_seed_replication.png",
+        "/vol/results/w8_figures_extra/fig8_p2_seed_replication.pdf"
+      ],
+      "claim": "COCO-Caption SEED-FIRM (3/3); RefCOCO does NOT seed-replicate (2/3, fails seed 0 on the tie-correct monotonicity gate). Seed-robust hit is captioning, not grounding.",
+      "backing_number": {
+        "n_gate_pass": {
+          "refcoco": 2,
+          "coco_captions": 3
+        },
+        "per_seed_rho_tiecorrect": {
+          "refcoco": {
+            "1337": -0.9,
+            "0": -0.8721,
+            "42": -0.9747
+          },
+          "coco_captions": {
+            "1337": -0.9,
+            "0": -1.0,
+            "42": -1.0
+          }
+        },
+        "per_seed_rho_stored": {
+          "refcoco": {
+            "1337": -0.9,
+            "0": -0.9,
+            "42": -1.0
+          },
+          "coco_captions": {
+            "1337": -0.9,
+            "0": -1.0,
+            "42": -1.0
+          }
+        },
+        "per_seed_beats_delta": {
+          "refcoco": {
+            "1337": 0.04,
+            "0": 0.04,
+            "42": 0.038
+          },
+          "coco_captions": {
+            "1337": 0.12395871201744199,
+            "0": 0.11327946983685237,
+            "42": 0.11810778105362217
+          }
+        },
+        "per_seed_gate_pass": {
+          "refcoco": {
+            "1337": true,
+            "0": false,
+            "42": true
+          },
+          "coco_captions": {
+            "1337": true,
+            "0": true,
+            "42": true
+          }
+        },
+        "refcoco_seed0_fails_on": "tie-correct monotonicity (|rho|<0.9) \u2014 stored harness rho* would pass"
+      },
+      "ci": {
+        "refcoco": {
+          "1337": [
+            0.016,
+            0.064
+          ],
+          "0": [
+            0.016,
+            0.066
+          ],
+          "42": [
+            0.016,
+            0.062
+          ]
+        },
+        "coco_captions": {
+          "1337": [
+            0.0876448027392721,
+            0.16002283496398345
+          ],
+          "0": [
+            0.08131079594932773,
+            0.1432062639611551
+          ],
+          "42": [
+            0.08688144450365864,
+            0.15445921833198675
+          ]
+        }
+      },
+      "null": "freq-matched random latent cluster; gate = monotone(|\u03c1|\u22650.9, tie-correct) AND beats-random under BH-FDR",
+      "source": "p2_seed_replicate/p2_verdict_3seed.json (canonical 3-seed adjudication; seed 1337 = the W5 primary via the Q1 battery run)",
+      "caption": "P2 \u2014 does the causal hit replicate across seeds? Per seed (1337=W5 primary, 0, 42) for the two W5/Q1 hits, the SAME pre-set gate: monotone (tie-correct |\u03c1|\u22650.9, right) AND beats a freq-matched RANDOM set (target loses more, CI95>0, left). COCO-Caption is SEED-FIRM (3/3 \u2014 all seeds pass). RefCOCO does NOT seed-replicate (2/3 \u2014 fails seed 0 on the tie-correct monotonicity gate: |\u03c1|=0.872<0.9 where the stored harness \u03c1*=-0.90 would have passed; the W5 primary RefCOCO \u03c1=\u22120.900 at seed 1337 is VALID \u2014 no ties \u2014 but not seed-robust). NULL = freq-matched random cluster. \u2192 the seed-robust causal hit is captioning, NOT grounding; tempers (not inverts) W5's grounding-specific framing. prereg-v10 @ 80b1167. [DISCOVERY \u00b7 seed-split]"
+    },
+    {
+      "stem": "fig9_c5_sae_quality",
+      "tag": "EXPLORATORY (control)",
+      "files": [
+        "/vol/results/w8_figures_extra/fig9_c5_sae_quality.png",
+        "/vol/results/w8_figures_extra/fig9_c5_sae_quality.pdf"
+      ],
+      "claim": "Gemma Scope SAE usable as a frozen-base LM lens: gemma-2-2b in the published band, PG2-LM degraded but inside the acceptance band; degradation is an applicability term, not the f_emergent result.",
+      "backing_number": {
+        "gemma_2_2b": {
+          "fvu": 0.2264,
+          "loss_recovered": 0.9428,
+          "explained_variance": 0.7736,
+          "l0": 84.96
+        },
+        "paligemma2_lm": {
+          "fvu": 0.3935,
+          "loss_recovered": 0.8661,
+          "explained_variance": 0.6065,
+          "l0": 104.12
+        },
+        "sae": {
+          "layer": 12,
+          "width": "16k",
+          "average_l0": 82
+        }
+      },
+      "ci": "n/a (single-pass FVU / loss-recovered on a fixed corpus; no resample CI)",
+      "null": "frozen SAP acceptance bar: FVU<=0.4 AND loss-recovered>=0.85 (prereg-v10)",
+      "source": "c5/gemma_scope_applicability.json",
+      "caption": "C5 \u2014 is the off-the-shelf Gemma Scope JumpReLU SAE (layer 12, width 16k, L0\u224882) a usable LM lens? On gemma-2-2b (the base LM, BEFORE): FVU 0.226 / loss-rec 0.943 \u2192 inside the pre-registered acceptance band (FVU\u22640.40, loss-rec\u22650.85; matches Gemma Scope's published quality). On PaliGemma2-LM (the AFTER): FVU 0.393 / loss-rec 0.866 \u2192 degraded but still inside the band (usable as a FROZEN-BASE lens). NULL/reference = the frozen SAP acceptance bar. The degradation on PG2-LM is an APPLICABILITY term (it is why W4 reads the LM rewrite through a base-LM SAE), NOT the f_emergent result. prereg-v10 @ 80b1167. [exploratory control]"
+    },
+    {
+      "stem": "fig10_p1_ai2d_control",
+      "tag": "CONFIRMATORY",
+      "files": [
+        "/vol/results/w8_figures_extra/fig10_p1_ai2d_control.png",
+        "/vol/results/w8_figures_extra/fig10_p1_ai2d_control.pdf"
+      ],
+      "claim": "AI2D positive control reproduces the published number within the pre-set tolerance; harness validated (G0).",
+      "backing_number": {
+        "published_pct": 74.7,
+        "measured_pct": 75.8,
+        "delta_pts": 1.1,
+        "n_items": 500,
+        "n_correct": 379,
+        "wald_ci95_pct": [
+          72.05,
+          79.55
+        ],
+        "tolerance_pts": 3.0,
+        "within_tolerance": true
+      },
+      "ci": {
+        "measured_wald_ci95_pct": [
+          72.05,
+          79.55
+        ],
+        "note": "verdict is the pre-set \u00b13.0 tolerance band, not this CI"
+      },
+      "null": "published 74.7 \u00b1 3.0 tolerance band (HF card / arXiv 2412.03555 Tbl 13)",
+      "source": "p1/p1_ai2d_n500_s0.json",
+      "caption": "P1 \u2014 positive control proving the eval harness is not broken (gate G0). AI2D, paligemma2-3b-mix-224, exact-match string scorer (big_vision recipe). Published 74.7% (HF model card 224-3B; cross-checked arXiv 2412.03555 Tbl 13) vs measured 75.80% (n=500, 379/500; Wald CI95 [72.05,79.55]). \u0394=+1.10 pts, INSIDE the pre-set \u00b13.0 tolerance band. NULL = the published number \u00b1 3.0 tolerance. Harness validated \u2192 downstream results are trustworthy. prereg-v10 @ 80b1167. [CONFIRMATORY]"
+    }
+  ]
+}
