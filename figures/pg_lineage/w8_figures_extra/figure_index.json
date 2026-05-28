@@ -267,6 +267,48 @@
       "null": "published 74.7 \u00b1 3.0 tolerance band (HF card / arXiv 2412.03555 Tbl 13)",
       "source": "p1/p1_ai2d_n500_s0.json",
       "caption": "P1 \u2014 positive control proving the eval harness is not broken (gate G0). AI2D, paligemma2-3b-mix-224, exact-match string scorer (big_vision recipe). Published 74.7% (HF model card 224-3B; cross-checked arXiv 2412.03555 Tbl 13) vs measured 75.80% (n=500, 379/500; Wald CI95 [72.05,79.55]). \u0394=+1.10 pts, INSIDE the pre-set \u00b13.0 tolerance band. NULL = the published number \u00b1 3.0 tolerance. Harness validated \u2192 downstream results are trustworthy. prereg-v10 @ 80b1167. [CONFIRMATORY]"
+    },
+    {
+      "stem": "fig11_scaling_3b_10b",
+      "tag": "CONFIRMATORY",
+      "files": [
+        "figures/pg_lineage/w8_figures_extra/fig11_scaling_3b_10b.png",
+        "figures/pg_lineage/w8_figures_extra/fig11_scaling_3b_10b.pdf"
+      ],
+      "claim": "The per-tower split (vision TRANSLATED, LM REWRITTEN) holds at 10B under the identical frozen recipe; the split does NOT flip at scale (pre-registered §2.5 check).",
+      "backing_number": {
+        "S_A_10b": 0.9167,
+        "S_B_10b": 0.1496,
+        "S_A_3b": 0.9316,
+        "S_B_3b": 0.1841,
+        "per_config_10b_pct": {
+          "CEILING": 78.85,
+          "PRIMARY_A": 76.883,
+          "PRIMARY_B": 58.767,
+          "FLOOR": 55.233
+        },
+        "per_config_3b_pct": {
+          "CEILING": 74.027,
+          "PRIMARY_A": 72.656,
+          "PRIMARY_B": 57.678,
+          "FLOOR": 53.989
+        }
+      },
+      "ci": {
+        "S_A_10b": [0.9045, 0.9291],
+        "S_B_10b": [0.0739, 0.2188],
+        "S_A_3b":  [0.9008, 0.9596],
+        "S_B_3b":  [0.1260, 0.2369]
+      },
+      "null": "base+base FLOOR (S=0); frozen rule S>=0.90 translate / S<0.70 repurpose",
+      "source": {
+        "10b": "a1_10b/aggregate.json",
+        "3b":  "a1_contrast/aggregate.json (VQAv2-task, like-for-like with 10B)"
+      },
+      "3b_source_choice": "VQAv2-task numbers from a1_contrast/aggregate.json (NOT the battery S̄). Reason: the 10B experiment is VQAv2-only; using the VQAv2-specific 3B contrast is the like-for-like comparison.",
+      "verdict_10b": "H_repurpose for: LM (PRIMARY-B) (that tower's change IS necessary)",
+      "caption": "P3 — scaling external-validity check (spec §2.5). The per-tower split holds at 10B: vision S_A=0.917 CI95[0.904,0.929] (→TRANSLATED, ≥0.90 threshold) and LM S_B=0.150 CI95[0.074,0.219] (→REWRITTEN, <0.70 threshold) under the IDENTICAL frozen recipe (VQAv2, LoRA r16/α32/1500 steps). 3B reference (a1_contrast, same task): S_A=0.93 CI95[0.920,0.944], S_B=0.18 CI95[0.142,0.227]. The split does NOT flip at scale. NULL = base+base FLOOR (S=0) + frozen rule. prereg-v10 @ 80b1167. [CONFIRMATORY · pre-registered §2.5]",
+      "script": "infra/pg/p3_scaling_fig.py + infra/modal_pg_p3_scaling_fig.py"
     }
   ]
 }
