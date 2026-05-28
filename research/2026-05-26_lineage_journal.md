@@ -280,9 +280,12 @@ outside the 0.70–0.90 zone → A2 not needed.
   perturbation confound, reported); Gemma Scope is a frozen text-SAE that may be blind to novel
   multimodal geometry (→ **W3 geometry**, the corroboration still landing).
 - **Scope / scaling:** primary on PaliGemma-2-3B, 224px; eval family = VQA/captioning/grounding/OCR/
-  spatial. **10B CHECKED (§2.5 external validity, P3, critic-pending):** the per-tower split HOLDS at
-  scale on VQAv2 — S_A(vision)=0.92 CI[0.90,0.93] (translated), S_B(LM)=0.15 CI[0.07,0.22] (rewritten),
-  nearly identical to 3B (0.93/0.16); does NOT flip at scale. (PT→Mix / W6 = AWS future-work.)
+  spatial. **10B CHECKED (§2.5 external validity, P3; critic: TRUST-WITH-CAVEAT):** the per-tower split
+  HOLDS at scale on VQAv2 — S_A(vision)=0.92 (translated), S_B(LM)=0.15 (rewritten), ≈ 3B (0.93/0.16);
+  does NOT flip. Critic verified the gemma-2-9b init + swap gates + recipe, and noted 10B is BETTER-
+  converged (CEILING 78.9 > 3B 74), so no undertraining confound. **Caveat:** S_A's 2-seed CI lower bound
+  (0.904) clears 0.90 by only 0.004 → vision H_translate is *marginally* CI-robust at 10B; a 3rd seed
+  would firm it (S_B solid, far from threshold). (PT→Mix / W6 = AWS future-work.)
 - **[W3 PENDING]** decoder cross-modal alignment curve + image-token geometry + independent Platonic
   floor — to confirm vision becomes language-addressable in the decoder (and whether the geometry
   sees what the text-SAE missed). Fill on `buodrxf8g` completion.
