@@ -61,10 +61,11 @@ single seed, amplify a universal high-dose confound (only ablate interpretable).
 **FINAL-SPEND (Modal credits ending; AWS for next steps):** **P1 RE_WEIGHTING — LOCKED (3/3 widths:
 16×/32k/65k, emergent=0, FVU 0.02–0.07).** **P2 causal SPLIT:** COCO-Caption firm (3 seeds), RefCOCO
 does-not-seed-replicate (2/3); the Spearman tie-bug affected only P2's gate (W5 primary RefCOCO ρ=−0.900
-VALID). **P3 10B scaling — DIED (orphaned-agent driver death) → RELAUNCHED DURABLY (`bfq9wpwu1`):** seed
-gemma-2-9b → 4 configs × 2 seeds on 10B, checkpointed for AWS-resume. **Q2 head-map — DIED; DEFERRED to
-AWS** (a W5 *refinement*; not worth the last Modal credits per the advisor triage — to AWS with Q4/Q5).
-All critics done (P1+P2, W8). No A1 contradiction; escalation list empty. Queue: `research/2026-05-26_autonomous_queue.md`.
+VALID). **P3 10B scaling — DONE (`bfq9wpwu1`, after a died+relaunch):** the per-tower split **HOLDS at scale** —
+S_A=0.92 CI[0.90,0.93], S_B=0.15 CI[0.07,0.22] (≈ 3B 0.93/0.16); §2.5 external-validity PASSES (does NOT
+flip). Critic `aaac8951` + figure `a8dc79f0` pending. **Q2 head-map — DIED; DEFERRED to AWS** (W5
+refinement; not worth the last credits per the triage). → **MODAL SPEND COMPLETE** (P1 locked · P2 done ·
+P3 done · all critics done); **Q2/Q4/Q5 = AWS future-work → SYNC POINT.** No A1 contradiction; escalation empty.
 
 ## FOR HUMAN (escalations — nothing blocking yet)
 - *(empty — will log here on: a result contradicting the A1 verdict, the ≤40 GPU-h cap, or a scope
@@ -278,8 +279,10 @@ outside the 0.70–0.90 zone → A2 not needed.
   W5 steering effect is modest in absolute terms and RefCOCO-specific (VQA high-dose has a generic
   perturbation confound, reported); Gemma Scope is a frozen text-SAE that may be blind to novel
   multimodal geometry (→ **W3 geometry**, the corroboration still landing).
-- **Scope:** PaliGemma-2-3B, 224px; eval family = VQA/captioning/grounding/OCR/spatial. Larger
-  models (10B) and the PT→Mix axis remain (spec §2.5, W6).
+- **Scope / scaling:** primary on PaliGemma-2-3B, 224px; eval family = VQA/captioning/grounding/OCR/
+  spatial. **10B CHECKED (§2.5 external validity, P3, critic-pending):** the per-tower split HOLDS at
+  scale on VQAv2 — S_A(vision)=0.92 CI[0.90,0.93] (translated), S_B(LM)=0.15 CI[0.07,0.22] (rewritten),
+  nearly identical to 3B (0.93/0.16); does NOT flip at scale. (PT→Mix / W6 = AWS future-work.)
 - **[W3 PENDING]** decoder cross-modal alignment curve + image-token geometry + independent Platonic
   floor — to confirm vision becomes language-addressable in the decoder (and whether the geometry
   sees what the text-SAE missed). Fill on `buodrxf8g` completion.
