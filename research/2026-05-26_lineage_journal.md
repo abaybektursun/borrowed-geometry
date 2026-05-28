@@ -36,9 +36,8 @@ RefCOCO single-seed-only; VQAv2/VSR null). Effects modest.
 L5/L12/L20 → the LM rewrite **re-weights existing features, not installs new ones**. The critic flagged
 two caveats; the bulletproofing rerun (`b9zkn1wv4`) CLOSED them: crosscoder **FVU 0.02–0.13**
 (87–98% explained variance → well-trained, not degenerate) and **relnorm ~0 mass at ≥0.7** (emergent=0
-is threshold-robust, not a 0.9-cut artifact). **C4 ≥3-widths — 2/3 confirmed** (16×+32k clean, emergent
-below shuffle-null; 65k-L5 done but L12/L20 not landed → critic: full LOCK premature). Strongly supported,
-width-lock pending 65k. Coherent w/ W1+W5.
+is threshold-robust, not a 0.9-cut artifact). **C4 ≥3-widths — CLOSED, re-weighting LOCKED** (16×/32k/65k
+all emergent=0, every layer + both seeds, FVU 0.02–0.07) → width-robust. Coherent w/ W1+W5.
 **W3 GEOMETRY — landed; critic CORRECTED:** surface image↔text cosine alignment is LOWER after the
 rewrite at every layer (mechanics sound — no swap, both metrics agree), BUT the critic showed that is a
 **projector-space artifact** (projector pre-installs text-likeness; gap present at L0 *before* any
@@ -59,13 +58,13 @@ FDR but FAILS monotonicity (ρ=−0.80); VQAv2/VSR null. → extends W5 **beyond
 pair is mixed-type so **no clean grounding/non-grounding split**. Modest (CIDEr −0.056, captions coherent),
 single seed, amplify a universal high-dose confound (only ablate interpretable). `q1_steer_battery/`.
 
-**FINAL-SPEND (Modal credits ending; AWS for next steps):** **P1 RE_WEIGHTING — 2/3 widths confirmed**
-(16×+32k clean; 65k pending → critic: lock premature, not yet width-locked). **P2 causal SPLIT:**
-COCO-Caption firm (3 seeds), RefCOCO does-not-seed-replicate (2/3) + a Spearman tie-bug (affected only
-P2's gate; the W5 primary RefCOCO ρ=−0.900 is VALID, critic-checked). **P3 10B VQAv2 scaling — RUNNING.**
-PENDING: P3 (10B), Q2 head-map (`bqbifbgjc`), 65k L12/L20, the P1+P2 critic (`a8ca18e`). Last Modal
-credits → P1/P2/P3; Q4 (PT→Mix) / Q5 (discovery) = future work on AWS. No A1 contradiction; escalation
-list empty. Full queue + guardrails: `research/2026-05-26_autonomous_queue.md`.
+**FINAL-SPEND (Modal credits ending; AWS for next steps):** **P1 RE_WEIGHTING — LOCKED (3/3 widths:
+16×/32k/65k, emergent=0, FVU 0.02–0.07).** **P2 causal SPLIT:** COCO-Caption firm (3 seeds), RefCOCO
+does-not-seed-replicate (2/3); the Spearman tie-bug affected only P2's gate (W5 primary RefCOCO ρ=−0.900
+VALID). **P3 10B scaling — DIED (orphaned-agent driver death) → RELAUNCHED DURABLY (`bfq9wpwu1`):** seed
+gemma-2-9b → 4 configs × 2 seeds on 10B, checkpointed for AWS-resume. **Q2 head-map — DIED; DEFERRED to
+AWS** (a W5 *refinement*; not worth the last Modal credits per the advisor triage — to AWS with Q4/Q5).
+All critics done (P1+P2, W8). No A1 contradiction; escalation list empty. Queue: `research/2026-05-26_autonomous_queue.md`.
 
 ## FOR HUMAN (escalations — nothing blocking yet)
 - *(empty — will log here on: a result contradicting the A1 verdict, the ≤40 GPU-h cap, or a scope
@@ -214,11 +213,10 @@ system: SigLIP + Gemma 2 → PaliGemma 2.
   is meaningful) and the **relnorm distribution has ~0 mass at ≥0.7** (frac[0.7,0.9)≈0.0001–0.0018,
   frac≥0.9=0) → emergent=0 is robust to the threshold, NOT a 0.9-cut artifact. Supersedes the
   frozen-text-SAE look. W4 adds: the image-token signature is **suppression on text** (image-mass 0.71
-  @L20). **C4 ≥3-widths — 2/3 confirmed (critic: full LOCK premature):** emergent=0 at 16×(=36864) and
-  **32k (complete: FVU 0.03–0.07, emergent BELOW the shuffle null = strongest re-weighting; dict-override
-  verified on all seeds incl. shuffle)**. 65k: L5 both seeds emergent=0, but L12/L20 + the d65536 verdict
-  have NOT landed on the volume → the full 3-width lock is PENDING 65k completion. Re-weighting is
-  **strongly supported** (2 widths, clean FVU, no after-dominant bump below 0.9), not yet width-locked.
+  @L20). **C4 ≥3-widths — CLOSED, re-weighting LOCKED (3/3 widths):** emergent_frac=0 at 16×(=36864),
+  32k(=32768), AND 65k(=65536) — all layers L5/L12/L20, both seeds, FVU 0.016–0.07 (well-trained),
+  emergent at-or-below the shuffle-null. Doubling+ the dictionary produced **zero** emergent → re-weighting
+  is **width-robust = LOCKED** (the one axis emergent counts break on, now closed).
   Coherent w/ W1 (full-rank ΔW *can* be pure re-weighting) + W5 (suppression = magnitude, not new).
 - **CAUSAL (W5 → Q1 → P2; seed-replication split, critic-checked):** ablate-steering the suppressed
   cluster beats a frequency-matched random set. **≥3-seed replication (P2) SPLITS it: COCO-Caption
