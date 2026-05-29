@@ -113,6 +113,9 @@ def train(cfg: dict, device: str, config_path: str | None = None,
         tau=cfg["train"].get("tau", 0.005),
         alpha=cfg["train"].get("awr_alpha", 3.0),
         randomize_gemma=cfg["train"].get("randomize_gemma", False),
+        use_frt=cfg["train"].get("use_frt", False),
+        frt_num_layers=cfg["train"].get("frt_num_layers", 1),
+        frt_init_seed=cfg["train"].get("frt_init_seed", 42),
     )
     agent = GemmaIQL(
         state_dim=dataset.state_dim,
