@@ -21,8 +21,10 @@ runs/**/checkpoints/
 runs/**/renders/
 runs/**/*.log
 
-# Claude Code session state
+# Claude Code session state (skill docs are operator docs — tracked)
 .claude/
+!.claude/skills/
+!.claude/skills/**
 
 # OS / editor
 .DS_Store
