@@ -1,0 +1,17 @@
+{
+  "tag": "NC2_StudentTx50_walker2d_s42",
+  "arch": "NC2",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/NC2_StudentTx50_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-28T11:01:48.350285Z",
+  "status": "completed",
+  "trainable_params": 10684038,
+  "frozen_params": 0,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_memory_gb": 85.0,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T11:25:11.697465Z",
+  "ended_utc": "2026-04-28T11:25:11.827926Z"
+}

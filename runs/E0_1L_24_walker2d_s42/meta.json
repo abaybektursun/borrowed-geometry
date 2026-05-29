@@ -1,0 +1,17 @@
+{
+  "tag": "E0_1L_24_walker2d_s42",
+  "arch": "E0",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/E0_1L_24_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-28T09:02:17.987910Z",
+  "status": "completed",
+  "trainable_params": 521478,
+  "frozen_params": 478959104,
+  "gpu": "NVIDIA L40S",
+  "gpu_memory_gb": 47.7,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T10:26:21.015595Z",
+  "ended_utc": "2026-04-28T10:26:21.021318Z"
+}

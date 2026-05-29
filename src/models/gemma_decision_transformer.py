@@ -27,6 +27,7 @@ class GemmaDecisionTransformer(nn.Module):
         gemma_end: int = 29,
         model_dir: str = "/home/ubuntu/models/gemma-4-31B",
         stats_path: str = "data/gemma_stats.pt",
+        random_init: bool = False,
     ):
         super().__init__()
         self.context_length = context_length
@@ -34,7 +35,10 @@ class GemmaDecisionTransformer(nn.Module):
         self.action_dim = action_dim
 
         # Frozen backbone
-        self.gemma = GemmaSlice(start=gemma_start, end=gemma_end, model_dir=model_dir)
+        self.gemma = GemmaSlice(
+            start=gemma_start, end=gemma_end, model_dir=model_dir,
+            random_init=random_init,
+        )
         hidden_dim = self.gemma.hidden_dim  # 5376
 
         # Stats matcher — calibrate to L24 text distribution

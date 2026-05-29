@@ -56,10 +56,17 @@
 \usepackage{tabularx}
 \usepackage{longtable}
 \usepackage{calc}
+\usepackage{etoolbox}
 \renewcommand{\arraystretch}{1.2}
 % pandoc's \real{0.2500} macro for proportional column widths
 \providecommand{\real}[1]{#1}
 \setlength{\emergencystretch}{3em}
+% Tables use \small (9pt) globally — long renamed baseline tokens
+% (FrozenGemma-LX-Y-thin, Trained-Transformer, etc.) wrap into multi-line
+% cells at the body 10pt size; \small recovers single-line cells in most cases.
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{tabular}{\small}
+\AtBeginEnvironment{tabularx}{\small}
 
 % ---- Figures ----
 \usepackage{graphicx}
