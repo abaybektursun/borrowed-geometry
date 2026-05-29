@@ -228,6 +228,7 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
             gemma_end=cfg["backbone"]["end"],
             model_dir=cfg["backbone"]["model_dir"],
             stats_path=cfg["stats_matcher"]["path"],
+            random_init=cfg["backbone"].get("random_init", False),
         )
         # Apply Tier A optimizations BEFORE .to(device) (NF4 quantization
         # happens at device transfer).
@@ -252,6 +253,38 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
             stats_path=cfg["stats_matcher"]["path"],
             gradient_checkpointing=cfg["train"].get("gradient_checkpointing", False),
         ).to(device)
+    elif bb_type == "student_dt":
+        from .walker2d.student_dt import StudentDecisionTransformer
+        model = StudentDecisionTransformer(
+            state_dim=dataset.state_dim,
+            action_dim=dataset.action_dim,
+            context_length=context_length,
+            hidden_dim=cfg["backbone"].get("hidden_dim", 512),
+            n_layers=cfg["backbone"].get("n_layers", 8),
+            n_heads=cfg["backbone"].get("n_heads", 8),
+            mlp_dim=cfg["backbone"].get("mlp_dim"),
+        ).to(device)
+    elif bb_type == "distill_dt":
+        from .walker2d.distill_dt import DistillDecisionTransformer
+        model = DistillDecisionTransformer(
+            state_dim=dataset.state_dim,
+            action_dim=dataset.action_dim,
+            context_length=context_length,
+            teacher_start=cfg["backbone"]["teacher"]["start"],
+            teacher_end=cfg["backbone"]["teacher"]["end"],
+            teacher_model_dir=cfg["backbone"]["teacher"]["model_dir"],
+            teacher_random_init=cfg["backbone"]["teacher"].get("random_init", False),
+            teacher_ckpt=cfg["backbone"]["teacher"].get("ckpt_path"),
+            stats_path=cfg["stats_matcher"]["path"],
+            student_hidden_dim=cfg["backbone"]["student"].get("hidden_dim", 512),
+            student_n_layers=cfg["backbone"]["student"].get("n_layers", 8),
+            student_n_heads=cfg["backbone"]["student"].get("n_heads", 8),
+            student_mlp_dim=cfg["backbone"]["student"].get("mlp_dim"),
+        ).to(device)
+        if opt_compile:
+            from .optimizations import compile_backbone
+            model.teacher.gemma = compile_backbone(model.teacher.gemma)
+            print(f"[opt] torch.compile wrapped teacher gemma backbone")
     elif bb_type == "agt_dt":
         from .models.agt_decision_transformer import AGTDecisionTransformer
         model = AGTDecisionTransformer(
@@ -356,10 +389,17 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
     data_iter = iter(dataloader)
     t_start = time.time()
 
+    cosine_decay = train_cfg.get("cosine_decay", False)
+    cosine_min_ratio = train_cfg.get("cosine_min_ratio", 0.1)  # final lr = lr * ratio
     for iteration in range(total_iters):
-        # LR warmup
+        # LR warmup, then optionally cosine-decay to lr * cosine_min_ratio.
         if iteration < warmup_iters:
             cur_lr = lr * (iteration + 1) / warmup_iters
+        elif cosine_decay:
+            decay_iters = max(1, total_iters - warmup_iters)
+            progress = (iteration - warmup_iters) / decay_iters
+            cosine_factor = 0.5 * (1.0 + math.cos(math.pi * progress))
+            cur_lr = lr * (cosine_min_ratio + (1 - cosine_min_ratio) * cosine_factor)
         else:
             cur_lr = lr
         for g in opt.param_groups:
@@ -383,21 +423,35 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
         action_loss = ((action_preds - actions) ** 2).mean(dim=-1)  # [B, K]
         action_loss = (action_loss * mask).sum() / mask.sum()
 
+        # Optional aux loss (DistillDT sets this during forward)
+        aux_loss = getattr(model, "aux_loss_value", None)
+        aux_alpha = train_cfg.get("aux_alpha", 1.0)
+        if aux_loss is not None:
+            total_loss = action_loss + aux_alpha * aux_loss
+        else:
+            total_loss = action_loss
+
         opt.zero_grad()
-        action_loss.backward()
+        total_loss.backward()
         gnorm = torch.nn.utils.clip_grad_norm_(trainable_params, train_cfg.get("grad_clip", 0.25)).item()
         opt.step()
 
         if iteration % log_every == 0:
             dt = time.time() - t_start
-            print(f"iter {iteration:6d}  loss={action_loss.item():.6f}  "
+            aux_str = ""
+            if aux_loss is not None:
+                aux_str = f"  aux_loss={aux_loss.item():.4f}"
+            print(f"iter {iteration:6d}  loss={action_loss.item():.6f}{aux_str}  "
                   f"gnorm={gnorm:.4f}  lr={cur_lr:.2e}  {dt:.1f}s")
-            metrics["train"].append({
+            entry = {
                 "iteration": iteration,
                 "loss": action_loss.item(),
                 "gnorm": gnorm,
                 "lr": cur_lr,
-            })
+            }
+            if aux_loss is not None:
+                entry["aux_loss"] = aux_loss.item()
+            metrics["train"].append(entry)
 
         if iteration > 0 and (iteration % eval_every == 0 or iteration == total_iters - 1):
             print(f"  Evaluating online ({num_eval_episodes} episodes)...")

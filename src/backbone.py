@@ -353,8 +353,9 @@ class GemmaSlice(nn.Module):
         model_dir: str = "/home/ubuntu/models/gemma-4-31B",
         dtype: torch.dtype = torch.bfloat16,
         randomize: bool = False,
+        random_init: bool = False,  # alias: distill pipeline + configs use this name
     ):
-        """If ``randomize=True``, skip loading pretrained weights and use the
+        """If ``randomize=True`` (alias ``random_init``), skip loading pretrained weights and use the
         random Gaussian init that the constructor provides. The architecture +
         config are still read from `model_dir` (so head count / hidden_dim
         match), but weight values are random. NC1 control: tests whether the
@@ -377,7 +378,9 @@ class GemmaSlice(nn.Module):
         self.layer_types = [cfg.layer_types[i] for i in self.layer_idxs]
         self.unique_layer_types = sorted(set(self.layer_types))
         self.target_dtype = dtype
+        randomize = randomize or random_init
         self.randomize = randomize
+        self.random_init = randomize
 
         self.layers = nn.ModuleList(
             Gemma4TextDecoderLayer(cfg, layer_idx=i) for i in self.layer_idxs
