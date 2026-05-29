@@ -158,7 +158,7 @@ R_KL 0.936/0.973/0.013. Based on the L20 v2 → 0 collapse pattern, expected: se
 ## 5. Figures
 
 All five rendered from the v1 metrics (regenerated on landing of L5/L12 v2 to use the corrected
-sealed-half numbers). PNG + PDF, LFS-tracked, in `figures/pg_lineage/w9_figures/`. Per the
+sealed-half numbers). PNG + PDF, LFS-tracked, in [`../figures/w9_figures/`](../figures/w9_figures/). Per the
 prereg §10.2, every figure backs a claim with a number + CI + null overlay; provenance footer
 on each.
 
