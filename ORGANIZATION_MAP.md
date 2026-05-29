@@ -76,3 +76,24 @@ coupled units. Not folded automatically.
 3. Open PR `housekeeping/fold-done-worktrees` → `main` for Tier 1.
 4. Tier 2 / Tier 3 / main-dirty → presented for decisions, no auto-action.
 5. No worktree removed until explicitly retired.
+
+## Outcomes (final)
+
+- **Tier 1** — folded (8 files, 5 origin-grouped commits). ✅
+- **A (stabilize main)** — main's own WIP committed in 9 themed commits; working tree clean
+  (one dangling symlink `results/MT_copy_lr1e4` left for manual deletion). 38M rollout mp4/npz
+  now gitignored. The fold branch was then synced to current main via merge. ✅
+- **B (references.bib)** — real gap was only 3 entries (main's own commit already added the VLA
+  cites): `marks2024sparse`, `templeton2024scaling`, `naikgupta2021` → 44 keys. ✅
+- **C (paper/DRAFT.md)** — NOT folded. icml-paper's DRAFT.md ≡ main (2-line diff). arxiv-v2's is a
+  544-line `arxiv-v2-refactor` (arXiv v2 prep), an editorial fork over the *shipped* paper — kept in
+  its worktree for the author's decision; we do not overwrite the shipped DRAFT.md.
+- **D (ICML build wiring)** — folded `build/styles/icml2026.{sty,bst}`, `build/templates/icml.tex`,
+  `Makefile` icml targets, `figure-sizes.lua` (fig16/17). Root `paper/icml2026.{sty,bst}` are
+  Makefile-generated build artifacts (mirrors neurips/iclr) — not folded. ✅
+- **E (ogbench HIQL)** — ogbench WIP captured as a commit, then a **clean 3-way merge** (no
+  conflicts) folded the HIQL pipeline + IQL eval-video/B200 changes alongside main's toy_train/use_frt. ✅
+- **F (recdepth launch_*.sh)** — dropped (throwaway orchestration; RD8 config already folded). ✅
+
+No worktree deleted. ogbench's WIP commit on `research/ogbench-april-2026` is local-only; its content
+is preserved in this PR.
