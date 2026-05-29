@@ -285,6 +285,50 @@ def train(cfg: dict, device: str, config_path: str | None = None) -> None:
             from .optimizations import compile_backbone
             model.teacher.gemma = compile_backbone(model.teacher.gemma)
             print(f"[opt] torch.compile wrapped teacher gemma backbone")
+    elif bb_type == "agt_dt":
+        from .models.agt_decision_transformer import AGTDecisionTransformer
+        model = AGTDecisionTransformer(
+            state_dim=dataset.state_dim,
+            action_dim=dataset.action_dim,
+            context_length=context_length,
+            gemma_start=cfg["backbone"]["start"],
+            gemma_end=cfg["backbone"]["end"],
+            model_dir=cfg["backbone"]["model_dir"],
+            stats_path=cfg["stats_matcher"]["path"],
+            v_baseline_path=cfg["backbone"]["v_baseline_path"],
+            target_advantage=cfg["backbone"].get("target_advantage", 1500.0),
+            adv_scale=cfg["backbone"].get("adv_scale", 1000.0),
+        )
+        if opt_quantize_nf4:
+            from .optimizations import swap_frozen_linear_to_nf4
+            n = swap_frozen_linear_to_nf4(model.gemma)
+            print(f"[opt] NF4 quantized {n} frozen Linear layers in gemma backbone")
+        model = model.to(device)
+        if opt_compile:
+            from .optimizations import compile_backbone
+            model.gemma = compile_backbone(model.gemma)
+            print(f"[opt] torch.compile wrapped gemma backbone (mode=reduce-overhead)")
+    elif bb_type == "gemma_dt_extra":
+        from .models.gemma_dt_extra import GemmaDTExtra
+        model = GemmaDTExtra(
+            state_dim=dataset.state_dim,
+            action_dim=dataset.action_dim,
+            context_length=context_length,
+            gemma_start=cfg["backbone"]["start"],
+            gemma_end=cfg["backbone"]["end"],
+            model_dir=cfg["backbone"]["model_dir"],
+            stats_path=cfg["stats_matcher"]["path"],
+            bottleneck=cfg["backbone"].get("bottleneck", 12),
+        )
+        if opt_quantize_nf4:
+            from .optimizations import swap_frozen_linear_to_nf4
+            n = swap_frozen_linear_to_nf4(model.gemma)
+            print(f"[opt] NF4 quantized {n} frozen Linear layers in gemma backbone")
+        model = model.to(device)
+        if opt_compile:
+            from .optimizations import compile_backbone
+            model.gemma = compile_backbone(model.gemma)
+            print(f"[opt] torch.compile wrapped gemma backbone (mode=reduce-overhead)")
     else:
         raise ValueError(f"unknown backbone.type: {bb_type}")
 
