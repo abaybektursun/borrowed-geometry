@@ -1,0 +1,17 @@
+{
+  "tag": "NC4_5L_FRT_cosine_walker2d_s42",
+  "arch": "NC4",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/NC4_5L_FRT_cosine_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-28T16:08:33.475172Z",
+  "status": "completed",
+  "trainable_params": 521478,
+  "frozen_params": 2449846272,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_memory_gb": 85.0,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T18:24:09.566150Z",
+  "ended_utc": "2026-04-28T18:24:09.584075Z"
+}

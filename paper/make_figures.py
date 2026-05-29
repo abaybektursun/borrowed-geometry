@@ -312,6 +312,7 @@ def figure_frt():
         ("Addition", [
             ("FrozenGemma-L24-29",       "ADD_A5/42",       TOL_BRIGHT["red"]),
             ("LSTM-NTM-small",           "ADD_A0/42",       TOL_BRIGHT["blue"]),
+            ("Trained-Transformer",      "MT_addition/42",  TOL_BRIGHT["green"]),
             ("FrozenRandom-GPT2", "FRT_addition/42", TOL_BRIGHT["gray"]),
         ], None, None),
     ]

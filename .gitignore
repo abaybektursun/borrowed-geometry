@@ -21,6 +21,10 @@ runs/**/checkpoints/
 runs/**/renders/
 runs/**/*.log
 
+# OGBench rollout renders (large viz, local only — keep metrics.json tracked)
+results/**/rollouts.mp4
+results/**/rollouts.npz
+
 # Claude Code session state — ignore specific per-machine paths; skills/agents docs tracked
 .claude/projects/
 .claude/settings.local.json
