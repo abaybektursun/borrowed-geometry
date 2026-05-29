@@ -9,7 +9,10 @@
 # launcher is the OS-INDEPENDENT backstop that kills a wedged box regardless of this script.
 # The `|| true` on the teardown uploads is deliberate: a failed final upload must never block
 # shutdown (idle burn is worse); per-artifact syncs during the run are the real R3 guarantee.
-set -uo pipefail
+set -euo pipefail
+# -e: fail-fast on any step (weight sync, env exports, etc.); the EXIT trap below still runs.
+# `|| true` is intentionally retained on teardown uploads so a failed final upload never blocks
+# `shutdown -h now` (idle burn is worse).
 JOB_MODULE="$1"; JOB_ARGS="$2"; S3PREFIX="$3"; BUDGET="${4:-43200}"; WEIGHTS_S3="${5:-}"
 B=pg-lineage-769063704696
 S3="s3://$B/$S3PREFIX"
