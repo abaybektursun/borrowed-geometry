@@ -43,6 +43,13 @@ class IQLConfig:
     pi_log_std_min: float = -5.0
     pi_log_std_max: float = 2.0
     randomize_gemma: bool = False   # NC1 control: use random init instead of pretrained
+    # NC2 control: use FrozenRandomTransformer (correct 1/sqrt(d_k), GPT-2 init).
+    # Replaces GemmaSlice when True. Resolves Gemma's `attention_scaling=1.0`
+    # one-hot-attention pathology that makes randomize_gemma a structurally
+    # weak architecture-alone control. See paper App B.2.
+    use_frt: bool = False
+    frt_num_layers: int = 1
+    frt_init_seed: int = 42
 
 
 def _mlp(in_dim: int, out_dim: int, hidden: int, depth: int) -> nn.Sequential:
@@ -119,13 +126,28 @@ class GemmaIQL(nn.Module):
         self.action_dim = action_dim
         self.goal_dim = goal_dim
 
-        # ONE shared frozen Gemma slice + ONE shared stats matcher. Built ONCE.
-        from ..backbone import GemmaSlice, InputStatsMatcher
-        randomize = bool((cfg or IQLConfig()).__dict__.get("randomize_gemma", False)) if cfg else False
-        self.shared_gemma = GemmaSlice(
-            start=gemma_start, end=gemma_end, model_dir=model_dir,
-            randomize=randomize,
-        )
+        # ONE shared frozen backbone + ONE shared stats matcher. Built ONCE.
+        from ..backbone import GemmaSlice, InputStatsMatcher, FrozenRandomTransformer
+        cfg_eff = cfg or IQLConfig()
+        randomize = bool(cfg_eff.__dict__.get("randomize_gemma", False))
+        use_frt   = bool(cfg_eff.__dict__.get("use_frt", False))
+        if use_frt:
+            # NC2: FrozenRandomTransformer with correct 1/sqrt(d_k) attention.
+            # Matches Gemma's hidden_dim (5376) and FFN width (21504) so
+            # downstream encoder code is unchanged.
+            self.shared_gemma = FrozenRandomTransformer(
+                hidden_dim=5376,
+                num_layers=int(cfg_eff.__dict__.get("frt_num_layers", 1)),
+                nhead=32,
+                dim_feedforward=21504,
+                init_std=0.02,
+                init_seed=int(cfg_eff.__dict__.get("frt_init_seed", 42)),
+            )
+        else:
+            self.shared_gemma = GemmaSlice(
+                start=gemma_start, end=gemma_end, model_dir=model_dir,
+                randomize=randomize,
+            )
         stats = torch.load(stats_path, weights_only=False, map_location="cpu")
         self.shared_stats_matcher = InputStatsMatcher(
             stats["mean_ref"], stats["std_ref"],

@@ -62,6 +62,16 @@ GEMMA_MODEL_DIR = "/vol/weights"  # files at volume root: config.json, model-*.s
 
 app = modal.App(APP_NAME, image=image)
 
+# Toy-task image: torch 2.9 (B200 / sm_100 kernels). Minimal deps —
+# src.train only needs torch + yaml.
+toy_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install("torch==2.9.0", "pyyaml", "numpy")
+    .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
+    .add_local_dir("src", "/repo/src")
+    .add_local_dir("configs", "/repo/configs")
+)
+
 
 # ---- one-time: pull Gemma 4 31B from HF Hub directly into the volume ----
 @app.function(
@@ -273,3 +283,35 @@ def orchestrate_tick():
     out = tick()
     print(f"[orchestrate_tick] {out}")
     return out
+
+
+# ---- toy-task worker (Fig 3 baselines: copy / addition / CA via src.train) ----
+@app.function(
+    image=toy_image,
+    volumes={"/vol/data": vol_data, "/vol/jit": vol_jit},
+    gpu=["B200", "H100", "H200", "A100-80GB"],
+    timeout=6 * 3600,
+    retries=0,
+)
+def train_toy(config_path: str, out_subdir: str):
+    """Run src.train (mini_transformer / FRT / LSTM toy baselines).
+
+    Writes results to /vol/data/toy/<out_subdir>/ on the runs-data volume.
+    Caller fetches via `modal volume get ntm-ogb-runs-data toy/<out_subdir>`.
+    """
+    import yaml
+    os.chdir("/repo")
+    import torch
+    if torch.cuda.is_available():
+        maj, mn = torch.cuda.get_device_capability()
+        os.environ["TORCHINDUCTOR_CACHE_DIR"] = f"/vol/jit/sm{maj}{mn}"
+
+    with open(config_path) as f:
+        cfg = yaml.safe_load(f)
+    cfg["out_dir"] = f"/vol/data/toy/{out_subdir}"
+    os.makedirs(cfg["out_dir"], exist_ok=True)
+
+    from src.train import train as toy_train
+    toy_train(cfg, dry_run=False, device="cuda")
+    vol_data.commit()
+    return {"status": "done", "out_dir": cfg["out_dir"]}
