@@ -1,0 +1,46 @@
+Dataset already exists: data/d4rl/walker2d-medium-v2.hdf5
+D4RL dataset: 1191 trajectories, 1000000 windows, state_dim=17, action_dim=6
+[opt] torch.compile wrapped gemma backbone (mode=reduce-overhead)
+[GAGT_walker2d_targadv500/42] trainable: 532,230  frozen: 2,928,876,033  device=cuda
+iter      0  loss=2.036929  gnorm=206.1661  lr=1.00e-08  3.3s
+iter   1000  loss=0.143397  gnorm=2.6958  lr=1.00e-05  597.8s
+iter   2000  loss=0.100205  gnorm=2.6667  lr=2.00e-05  1201.8s
+iter   3000  loss=0.087563  gnorm=3.2935  lr=3.00e-05  1805.8s
+iter   4000  loss=0.077015  gnorm=2.9810  lr=4.00e-05  2407.2s
+iter   5000  loss=0.076530  gnorm=3.0103  lr=5.00e-05  3021.1s
+iter   6000  loss=0.074626  gnorm=2.5505  lr=6.00e-05  3620.4s
+iter   7000  loss=0.074268  gnorm=3.3541  lr=7.00e-05  4225.0s
+iter   8000  loss=0.077116  gnorm=3.0205  lr=8.00e-05  4829.2s
+iter   9000  loss=0.054615  gnorm=3.1905  lr=9.00e-05  5431.4s
+iter  10000  loss=0.052631  gnorm=4.1522  lr=1.00e-04  6032.9s
+  Evaluating online (10 episodes)...
+/opt/dlami/nvme/ntm/venv/lib/python3.10/site-packages/gymnasium/envs/registration.py:512: DeprecationWarning: [33mWARN: The environment Walker2d-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+  eval iter 10000: norm_score=67.3 ±12.7  raw_return=3090.9  ep_len=888
+iter  11000  loss=0.061149  gnorm=3.5539  lr=1.00e-04  6888.0s
+iter  12000  loss=0.053461  gnorm=1.8594  lr=1.00e-04  7494.4s
+iter  13000  loss=0.052466  gnorm=4.0211  lr=1.00e-04  8106.9s
+iter  14000  loss=0.060945  gnorm=2.9792  lr=1.00e-04  8722.8s
+iter  15000  loss=0.057762  gnorm=4.4567  lr=1.00e-04  9331.0s
+iter  16000  loss=0.057852  gnorm=1.6105  lr=1.00e-04  9940.0s
+iter  17000  loss=0.051329  gnorm=4.3088  lr=1.00e-04  10539.9s
+iter  18000  loss=0.049751  gnorm=4.7820  lr=1.00e-04  11150.2s
+iter  19000  loss=0.056735  gnorm=4.1258  lr=1.00e-04  11759.7s
+iter  20000  loss=0.055883  gnorm=2.5144  lr=1.00e-04  12301.3s
+  Evaluating online (10 episodes)...
+/opt/dlami/nvme/ntm/venv/lib/python3.10/site-packages/gymnasium/envs/registration.py:512: DeprecationWarning: [33mWARN: The environment Walker2d-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+  eval iter 20000: norm_score=57.6 ±13.3  raw_return=2644.5  ep_len=804
+iter  21000  loss=0.052871  gnorm=4.4038  lr=1.00e-04  13125.8s
+iter  22000  loss=0.047288  gnorm=3.2916  lr=1.00e-04  13727.8s
+iter  23000  loss=0.053506  gnorm=1.9416  lr=1.00e-04  14343.7s
+iter  24000  loss=0.046550  gnorm=3.1734  lr=1.00e-04  14946.6s
+iter  25000  loss=0.048648  gnorm=4.5898  lr=1.00e-04  15553.7s
+iter  26000  loss=0.045868  gnorm=2.8944  lr=1.00e-04  16162.6s
+iter  27000  loss=0.049184  gnorm=3.8403  lr=1.00e-04  16775.4s
+iter  28000  loss=0.045933  gnorm=3.5027  lr=1.00e-04  17388.5s
+iter  29000  loss=0.046872  gnorm=3.7341  lr=1.00e-04  17993.5s
+iter  30000  loss=0.041157  gnorm=2.9711  lr=1.00e-04  18539.2s
+  Evaluating online (10 episodes)...
+  eval iter 30000: norm_score=73.0 ±4.5  raw_return=3353.5  ep_len=978
+iter  31000  loss=0.048517  gnorm=4.4914  lr=1.00e-04  19407.1s

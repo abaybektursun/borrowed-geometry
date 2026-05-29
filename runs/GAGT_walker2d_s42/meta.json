@@ -1,0 +1,17 @@
+{
+  "tag": "GAGT_walker2d_s42",
+  "arch": "GAGT",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/GAGT_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-26T18:36:51.395398Z",
+  "status": "completed",
+  "trainable_params": 532230,
+  "frozen_params": 2928876033,
+  "gpu": "NVIDIA L40S",
+  "gpu_memory_gb": 47.7,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-27T10:08:40.079076Z",
+  "ended_utc": "2026-04-27T10:08:40.085546Z"
+}
