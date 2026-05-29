@@ -119,6 +119,7 @@ def main():
     ap.add_argument("--rkl-examples", type=int, default=200)
     ap.add_argument("--no-rkl", action="store_true")
     ap.add_argument("--no-base-dict", action="store_true")
+    ap.add_argument("--layers", default="", help="comma list to restrict layers (per-layer unblind); default all")
     ap.add_argument("--freeze-sha", default="", help="recorded w9-diffsae-prereg commit SHA")
     args = ap.parse_args()
     widths = [int(w) for w in args.widths.split(",")]
@@ -143,18 +144,21 @@ def main():
     print(f"[W9-UNB] gpu={torch.cuda.get_device_name(0)} torch={torch.__version__} "
           f"widths={widths} seeds={seeds} rkl={'off' if args.no_rkl else args.rkl_examples}")
 
+    layers_run = [int(x) for x in args.layers.split(",")] if args.layers else list(H.LAYERS)
+    print(f"[W9-UNB] layers={layers_run}")
+
     pg_after, pg_before, proc, paths, img_tok, gate = H.build_before_after(device)
     mm = H.build_mm_batch(proc, img_tok, device)
 
     result = {
         "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
         "freeze_sha": args.freeze_sha, "controls_s3": args.controls_s3,
-        "widths": widths, "seeds": seeds, "swap_gate": gate,
+        "widths": widths, "seeds": seeds, "layers_run": layers_run, "swap_gate": gate,
         "frozen_rules": controls.get("frozen_rules"),
         "layers": {},
     }
 
-    for L in H.LAYERS:
+    for L in layers_run:
         print(f"\n[W9-UNB] ===== LAYER {L} =====")
         acts_before, acts_after, is_img, held = H.harvest_paired_layer(pg_after, pg_before, L, mm, device)
         N, d = acts_before.shape
