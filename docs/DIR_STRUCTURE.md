@@ -102,3 +102,47 @@ Status values: `running | completed | failed | stopped`.
    tracked.
 7. **`aggregate_d4rl_results.py` is the only way** tables get built. Never
    edit `D4RL_INVENTORY.md` or `D4RL_RESULTS.md` by hand — regenerate.
+
+---
+
+## Diagnostics probes (forward / forward+grad measurements — distinct from training `runs/`)
+
+Diagnostics are cheap *measurements* on existing frozen substrates/checkpoints
+(e.g. the destroy-direction gradient probe, the head-ablation map). They produce a
+verdict + figures, not checkpoints. Same atomic-directory principle as `runs/`,
+its own home so they never tangle with training artifacts.
+
+```
+research/
+    YYYY-MM-DD_<probe>_spec.md        # pre-registration + execution harness — the ONLY input  [git-tracked]
+
+src/diagnostics/
+    __init__.py
+    common.py                         # SHARED: slice load, activation capture, cos_gram,
+                                      #   IQL forward+loss import, head-ablation hooks, Modal helpers.
+                                      #   Probes IMPORT this — never re-implement load/capture/Gram.
+    <probe>.py                        # one module per probe (destroy_direction.py, head_ablation.py, …)
+
+infra/
+    modal_diagnostics.py              # ONE load-once B200 app for ALL probes (`--probe <name>`).
+                                      #   preflight + staged START→OK logging + slice→CUDA-before-EGL.
+                                      #   Never a new Modal app per probe.
+
+scripts/
+    plot_<probe>.py                   # LOCAL, no-GPU; reads results/diagnostics/<probe>/raw.npz
+
+results/diagnostics/<probe>/          # atomic per-probe output dir; nothing for a probe lives outside it
+    result.json                       # verdict + per-config numbers                      [git-tracked]
+    REPORT.md                         # <=1pg: numbers + pre-registered interpretation     [git-tracked]
+    raw.npz                           # per-batch / per-head arrays + sample matrices       [gitignored — large]
+    figures/F1_*.png … Fn_*.png       # the visual artifact                                 [git-tracked, small]
+```
+
+Rules (mirror the `runs/` rules):
+1. One probe = one atomic dir under `results/diagnostics/<probe>/`. Nothing scattered.
+2. The spec in `research/` is the only git-tracked *input*.
+3. `raw.npz` is `.gitignore`d (large); `result.json` + `REPORT.md` + `figures/` tracked (small, durable). Add `results/diagnostics/*/raw.npz` to `.gitignore`.
+4. Shared code in `src/diagnostics/common.py`; probes import it.
+5. ONE Modal app `infra/modal_diagnostics.py`, load-once, probe-agnostic.
+6. Plotting is LOCAL from `raw.npz` — never GPU.
+7. **Sequencing:** merge a finished probe to `main` (with its `common.py`/`modal_diagnostics.py` contributions) before the next probe branches off, so probes inherit the shared layer instead of forking it.

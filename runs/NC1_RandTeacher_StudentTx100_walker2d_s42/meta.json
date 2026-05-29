@@ -1,0 +1,17 @@
+{
+  "tag": "NC1_RandTeacher_StudentTx100_walker2d_s42",
+  "arch": "NC1",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/NC1_RandTeacher_StudentTx100_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-28T11:18:57.471586Z",
+  "status": "completed",
+  "trainable_params": 28026630,
+  "frozen_params": 2450367750,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_memory_gb": 85.0,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T12:53:19.794452Z",
+  "ended_utc": "2026-04-28T12:53:20.071132Z"
+}

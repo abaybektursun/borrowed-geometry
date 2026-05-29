@@ -1,0 +1,32 @@
+ablation: GAGT_walker2d_targadv2500
+seed: 42
+env:
+  name: walker2d
+  dataset: walker2d-medium-v2
+  action_dim: 6
+context_length: 20
+target_return: 5000
+num_eval_episodes: 10
+data_dir: data/d4rl
+backbone:
+  type: agt_dt
+  start: 24
+  end: 29
+  model_dir: /home/ubuntu/models/gemma-4-31B
+  v_baseline_path: data/walker2d_v_baseline.pt
+  target_advantage: 2500.0
+  adv_scale: 1000.0
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/GAGT_walker2d_targadv2500_s42
+train:
+  batch_size: 64
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 1000
+  lr: 0.0001
+  weight_decay: 0.0001
+  warmup_iterations: 10000
+  grad_clip: 0.25
+  quantize_nf4: false
+  compile_backbone: true

@@ -1,0 +1,17 @@
+{
+  "tag": "D1_1L24_StudentTx50_walker2d_s42",
+  "arch": "D1",
+  "env": "walker2d-medium-v2",
+  "seed": 42,
+  "git_sha": "unknown",
+  "config_path": "configs/D1_1L24_StudentTx50_walker2d_medium_s42.yaml",
+  "started_utc": "2026-04-28T11:18:47.309806Z",
+  "status": "completed",
+  "trainable_params": 12753798,
+  "frozen_params": 479480582,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_memory_gb": 85.0,
+  "iterations_reached": 100000,
+  "last_eval_utc": "2026-04-28T11:55:15.362974Z",
+  "ended_utc": "2026-04-28T11:55:15.516566Z"
+}

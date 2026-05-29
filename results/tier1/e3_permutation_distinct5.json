@@ -1,0 +1,60 @@
+{
+  "target_label": "distinct5",
+  "target_heads": [
+    [
+      26,
+      28
+    ],
+    [
+      27,
+      2
+    ],
+    [
+      27,
+      3
+    ],
+    [
+      27,
+      28
+    ],
+    [
+      28,
+      2
+    ]
+  ],
+  "n_target": 5,
+  "n_trials": 10000,
+  "seed": 42,
+  "variants": [
+    {
+      "variant": "V1_txtcopy_K38",
+      "k": 38,
+      "obs": 4,
+      "p_emp": 0.0062,
+      "n_trials": 10000
+    },
+    {
+      "variant": "V2_best_of_3_primitives",
+      "obs_max": 4,
+      "p_emp": 0.0065,
+      "k_per_prim": {
+        "copying": 38,
+        "induction": 13,
+        "prev_token": 11
+      },
+      "n_trials": 10000
+    },
+    {
+      "variant": "V3_best_K_in_(30, 38, 50)",
+      "obs": 4,
+      "p_emp": 0.017,
+      "n_trials": 10000
+    },
+    {
+      "variant": "V4_best_over_primitive_and_K(30, 38, 50)",
+      "obs": 4,
+      "p_emp": 0.0513,
+      "n_trials": 10000
+    }
+  ]
+}
