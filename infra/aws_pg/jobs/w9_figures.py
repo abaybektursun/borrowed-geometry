@@ -69,14 +69,19 @@ def main():
             ax.legend(fontsize=8)
             _footer(fig, prov); save(fig, "fig_w9_novel_spectrum")
 
-    # 2) KL faithfulness — the crux (per layer: diffsae / cc_recon / cc_error R_KL bars).
+    # 2) KL faithfulness — the crux (per layer: diffsae / cc_recon / cc_error R_KL bars + CI).
+    w0 = widths[0]
+    def _rkl(L, key):
+        return M["layers"][L]["R_KL"]["R_KL"].get(key, {})
     haveR = [L for L in layers if "R_KL" in M["layers"][L]]
     if haveR:
         fig, ax = plt.subplots(figsize=(6, 4))
         x = np.arange(len(haveR)); w = 0.25
-        for i, key in enumerate(["R_KL_diffsae", "R_KL_crosscoder_recon", "R_KL_crosscoder_error"]):
-            vals = [M["layers"][L]["R_KL"][key] for L in haveR]
-            ax.bar(x + (i-1)*w, vals, w, label=key.replace("R_KL_", ""),
+        for i, key in enumerate([f"diffsae_x{w0}", "crosscoder_recon", "crosscoder_error"]):
+            vals = [_rkl(L, key).get("point", float("nan")) for L in haveR]
+            err = [[_rkl(L, key).get("point", 0) - _rkl(L, key).get("ci", {}).get("lo", _rkl(L, key).get("point", 0)) for L in haveR],
+                   [_rkl(L, key).get("ci", {}).get("hi", _rkl(L, key).get("point", 0)) - _rkl(L, key).get("point", 0) for L in haveR]]
+            ax.bar(x + (i-1)*w, vals, w, yerr=err, capsize=2, label=key.replace(f"_x{w0}", ""),
                    color=[CB["diffsae"], CB["cc_recon"], CB["cc_error"]][i])
         ax.set_xticks(x); ax.set_xticklabels([f"L{L}" for L in haveR])
         ax.axhline(1.0, color=CB["null"], ls=":", lw=1, label="full delta recovered")
@@ -88,15 +93,13 @@ def main():
     # 3) FVE vs faithfulness — the lesson plot (high explained variance ≠ faithfulness).
     if haveR:
         fig, ax = plt.subplots(figsize=(5.5, 4))
-        w0 = widths[0]
         for L in haveR:
             cell = M["layers"][L]["grid"].get(f"x{w0}_s0")
             if not cell:
                 continue
-            fve = 1.0 - cell["fvu"]
-            ax.scatter(fve, M["layers"][L]["R_KL"]["R_KL_diffsae"], color=CB["diffsae"],
-                       label="Diff-SAE" if L == haveR[0] else None, s=40)
-            ax.annotate(f"L{L}", (fve, M["layers"][L]["R_KL"]["R_KL_diffsae"]), fontsize=7)
+            fve = 1.0 - cell["fvu"]; rk = _rkl(L, f"diffsae_x{w0}").get("point", float("nan"))
+            ax.scatter(fve, rk, color=CB["diffsae"], label="Diff-SAE" if L == haveR[0] else None, s=40)
+            ax.annotate(f"L{L}", (fve, rk), fontsize=7)
         ax.set_xlabel("FVE = 1 − FVU (fit quality)"); ax.set_ylabel("R_KL (faithfulness)")
         ax.set_title("W9 lesson: fit quality (FVE) ≠ behavioural faithfulness (R_KL)")
         ax.legend(fontsize=8); _footer(fig, prov); save(fig, "fig_w9_fve_vs_faithfulness")

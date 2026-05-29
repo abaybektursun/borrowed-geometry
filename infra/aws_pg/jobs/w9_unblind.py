@@ -73,8 +73,7 @@ def _rkl_pass(pg_after, mm, layer_idx, patch_buffers, device, max_examples, micr
     n_ex = min(max_examples, B_total)
 
     names = list(patch_buffers.keys())
-    kl_sums = {n: 0.0 for n in names}
-    n_pos_total = 0
+    per_pos = {n: [] for n in names}                           # per-text-position KL, for bootstrap CIs
     ptr = 0                                                    # running index into keep-order buffers
 
     patch = ResidualPatch(a_layers, layer_idx)
@@ -102,12 +101,15 @@ def _rkl_pass(pg_after, mm, layer_idx, patch_buffers, device, max_examples, micr
                     logits_v = pg_after(input_ids=ids, attention_mask=a_, pixel_values=p_).logits
                 lv = logits_v.reshape(-1, logits_v.shape[-1])[tk].float()
                 logq = torch.log_softmax(lv, dim=-1)
-                kl = (p_true * (logp_true - logq)).sum(-1).sum().item()
-                kl_sums[n] += kl
+                kl_pos = (p_true * (logp_true - logq)).sum(-1)   # (n_text_pos_chunk,)
+                per_pos[n].append(kl_pos.cpu())
             ptr += n_keep_chunk
-            n_pos_total += int(tk.sum().item())
 
-    return {n: (kl_sums[n] / n_pos_total if n_pos_total else float("nan")) for n in names}, n_pos_total, ptr
+    import torch as _t
+    per_pos = {n: _t.cat(v).numpy() if v else __import__("numpy").zeros(0) for n, v in per_pos.items()}
+    n_pos_total = int(sum(len(v) for v in [per_pos[names[0]]]))
+    means = {n: float(per_pos[n].mean()) if per_pos[n].size else float("nan") for n in names}
+    return means, per_pos, n_pos_total, ptr
 
 
 def main():
@@ -163,9 +165,19 @@ def main():
         acts_before, acts_after, is_img, held = H.harvest_paired_layer(pg_after, pg_before, L, mm, device)
         N, d = acts_before.shape
         delta = (acts_after - acts_before)
-        print(f"[W9-UNB][L{L}] real Δa N={N} d={d} img_frac={float(is_img.float().mean()):.3f}")
+        # Pre-registered discovery↔confirmation firewall (§4): TRAIN the dictionary + fit the
+        # before-PCA span on the ~75% discovery half; run the binding §2.2 cross-check on the
+        # SEALED ~25% confirmation half so ρ_novel is OUT-OF-SAMPLE (closes the in-sample leak).
+        held_np = held.numpy().astype(bool); img_np = is_img.numpy().astype(bool)
+        disc_np = ~held_np
+        disc_t = torch.from_numpy(disc_np)
+        conf_idx = np.where(held_np)[0]
+        conf_txt_idx = np.where(held_np & ~img_np)[0]
+        delta_disc = delta[disc_t]
+        print(f"[W9-UNB][L{L}] real Δa N={N} d={d} img_frac={float(is_img.float().mean()):.3f} "
+              f"disc={int(disc_np.sum())} conf={conf_idx.size} conf_text={conf_txt_idx.size}")
 
-        U, pca_info = DM.before_pca_basis(acts_before, var_threshold=0.95, seed=1337)
+        U, pca_info = DM.before_pca_basis(acts_before[disc_t], var_threshold=0.95, seed=1337)
 
         base_dirs = None; base_info = None
         if not args.no_base_dict:
@@ -192,98 +204,111 @@ def main():
 
         layer_rec = {"n_tokens": int(N), "d_model": int(d),
                      "image_fraction": float(is_img.float().mean()),
+                     "n_disc": int(disc_np.sum()), "n_conf": int(conf_idx.size),
+                     "n_conf_text": int(conf_txt_idx.size),
                      "pca": pca_info, "base_dict": base_info, "grid": {}}
+
+        # confirmation-half cross-check token sets (sealed), subsampled for permutation cost.
+        rng_cc = np.random.default_rng(1337)
+        conf_sel = conf_idx[rng_cc.choice(conf_idx.size, min(20000, conf_idx.size), replace=False)]
+        ab_conf = acts_before.numpy()[conf_sel]; aa_conf = acts_after.numpy()[conf_sel]
+        if conf_txt_idx.size >= 500:
+            ct_sel = conf_txt_idx[rng_cc.choice(conf_txt_idx.size, min(20000, conf_txt_idx.size), replace=False)]
+            ab_ct = acts_before.numpy()[ct_sel]; aa_ct = acts_after.numpy()[ct_sel]
+        else:
+            ab_ct = None
+
+        def _crosscheck(dirs_np, cand_idx, ab, aa):
+            survive_full = np.zeros(dirs_np.shape[0], dtype=bool)
+            summ = {"n_candidates": int(cand_idx.size), "n_survive": 0}
+            if cand_idx.size > 0:
+                cc = DM.crosscheck_directions(dirs_np[cand_idx], ab, aa,
+                                              n_perm=1000, seed=1337, fdr_q=0.05, max_candidates=256)
+                survived = cc["survives_crosscheck"]
+                survive_full[cand_idx[:survived.size]] = survived
+                summ = {"n_candidates": int(cc["n_candidates"]), "n_survive": int(cc["n_survive"]),
+                        "rand_ratio_median": float(cc["rand_ratio_median"])}
+            return survive_full, summ
 
         for expansion in widths:
             floor95 = float(controls["layers"][str(L)]["widths"][str(expansion)]["n3_out_of_span_floor_pct95"])
             rho_by_seed = []
             for seed in seeds:
-                ae, cfg = DS.train_diff_sae(delta, L, seed=seed, device=device, expansion=expansion)
-                q = DS.diff_sae_quality(ae, delta, device)
+                ae, cfg = DS.train_diff_sae(delta_disc, L, seed=seed, device=device, expansion=expansion)
+                q = DS.diff_sae_quality(ae, delta_disc, device)
                 dirs = DS.decoder_directions(ae)                    # (dict, d) unit
-                e_real = DM.out_of_span_energy(dirs, U).numpy()     # method i
+                dirs_np = dirs.numpy()
+                e_real = DM.out_of_span_energy(dirs, U).numpy()     # method i (disc-PCA)
                 dict_size = e_real.shape[0]
-
-                # candidates = energy>frozen N3 floor; rank; cross-check top-256.
                 cand_idx = np.where(e_real > floor95)[0]
                 cand_idx = cand_idx[np.argsort(-e_real[cand_idx])][:256]
-                survive_full = np.zeros(dict_size, dtype=bool)
-                cc_summary = {"n_candidates": int(cand_idx.size), "n_survive": 0}
-                if cand_idx.size > 0:
-                    ntok = min(20000, N)
-                    sel = np.random.default_rng(1337).choice(N, ntok, replace=False)
-                    cc = DM.crosscheck_directions(
-                        dirs.numpy()[cand_idx], acts_before.numpy()[sel], acts_after.numpy()[sel],
-                        n_perm=1000, seed=1337, fdr_q=0.05, max_candidates=256)
-                    survived = cc["survives_crosscheck"]
-                    survive_full[cand_idx[:survived.size]] = survived
-                    cc_summary = {"n_candidates": int(cc["n_candidates"]),
-                                  "n_survive": int(cc["n_survive"]),
-                                  "rand_ratio_median": float(cc["rand_ratio_median"])}
 
+                # PRIMARY: cross-check on the SEALED confirmation half → out-of-sample ρ_novel.
+                survive_full, cc_summary = _crosscheck(dirs_np, cand_idx, ab_conf, aa_conf)
                 mask, n_novel, rho = DM.novel_flags(e_real, floor95, survive_full)
                 rho_by_seed.append(rho)
+                # STRATUM: text-only confirmation tokens (the behaviourally-relevant population).
+                cc_text = None
+                if ab_ct is not None:
+                    _, cc_text = _crosscheck(dirs_np, cand_idx, ab_ct, aa_ct)
 
-                # method (ii) max-cos to base (reported alongside).
                 maxcos = None
                 if base_dirs is not None:
                     maxcos = DM.max_cosine_to_base(dirs, base_dirs).numpy()
-
-                # persist per-feature arrays for this grid cell.
                 np.savez_compressed(
                     out / f"features_L{L}_x{expansion}_s{seed}.npz",
                     out_of_span_energy=e_real, novel_flag=mask,
-                    decoder_norm_dummy=np.zeros(dict_size),
-                    max_cos_base=(maxcos if maxcos is not None else np.zeros(0)),
-                )
-                ci = DM.bootstrap_ci(e_real, n_boot=1000, seed=1337, stat="mean")
+                    max_cos_base=(maxcos if maxcos is not None else np.zeros(0)))
                 layer_rec["grid"][f"x{expansion}_s{seed}"] = {
                     "rho_novel": rho, "n_novel": n_novel, "dict_size": int(dict_size),
                     "fvu": q["fvu"], "dead_latent_frac": q["dead_latent_frac"], "mean_l0": q["mean_l0"],
                     "out_of_span_floor_pct95": floor95,
-                    "out_of_span_mean_ci": ci, "crosscheck": cc_summary,
+                    "out_of_span_mean_ci": DM.bootstrap_ci(e_real, n_boot=1000, seed=1337),
+                    "crosscheck_conf": cc_summary, "crosscheck_conf_text": cc_text,
                     "method_ii_maxcos_mean": (float(np.mean(maxcos)) if maxcos is not None else None),
                 }
-                print(f"[W9-UNB][L{L} x{expansion} s{seed}] rho_novel={rho:.4f} n_novel={n_novel} "
-                      f"fvu={q['fvu']:.3f} cc_survive={cc_summary['n_survive']}/{cc_summary['n_candidates']}")
+                print(f"[W9-UNB][L{L} x{expansion} s{seed}] rho_novel(conf)={rho:.5f} n_novel={n_novel} "
+                      f"cc_conf={cc_summary['n_survive']}/{cc_summary['n_candidates']} "
+                      f"cc_text={(cc_text or {}).get('n_survive')}/{(cc_text or {}).get('n_candidates')} fvu={q['fvu']:.3f}")
                 del ae; torch.cuda.empty_cache()
 
-            layer_rec["grid"][f"x{expansion}_rho_seed_mean"] = float(np.mean(rho_by_seed))
-            layer_rec["grid"][f"x{expansion}_rho_seed_std"] = float(np.std(rho_by_seed))
+            rs = np.array(rho_by_seed)
+            layer_rec["grid"][f"x{expansion}_rho_seed_mean"] = float(rs.mean())
+            layer_rec["grid"][f"x{expansion}_rho_seed_std"] = float(rs.std())
+            layer_rec["grid"][f"x{expansion}_rho_seed_ci"] = DM.bootstrap_ci(rs, n_boot=1000, seed=1337)
 
-        # ---- R_KL (the crux) at the default width/seed: build patch buffers + run ----
+        # ---- R_KL (the crux): bootstrap CI + Diff-SAE at BOTH widths (disc-trained) ----
         if not args.no_rkl:
-            ae_d, _ = DS.train_diff_sae(delta, L, seed=0, device=device, expansion=widths[0])
-            ae_d = ae_d.to(device).eval()
-            with torch.inference_mode():
-                dhat = []
-                for s in range(0, N, 8192):
-                    x = delta[s:s+8192].to(device)
-                    dhat.append(ae_d.decode(ae_d.encode(x, use_threshold=True)).cpu())
-            diffsae_recon = torch.cat(dhat, 0)                    # Δâ
-            ae_d = ae_d.to("cpu"); del ae_d; torch.cuda.empty_cache()
-
             buffers = {
                 "baseline_before": acts_before,                              # a_before
                 "ceiling_after": acts_after,                                 # a_after (KL→0 sanity)
-                "diffsae": acts_before + diffsae_recon,                      # a_before + Δâ
                 "crosscoder_recon": cc_recon_after,                          # recon of a_after
                 "crosscoder_error": acts_before + (acts_after - cc_recon_after),
             }
-            kls, n_pos, ptr = _rkl_pass(pg_after, mm, L, buffers, device, args.rkl_examples)
-            base_gap = kls["baseline_before"]
-            rkl = {
-                "n_text_positions": int(n_pos), "rkl_examples": args.rkl_examples,
-                "kl_baseline_gap": base_gap, "kl_ceiling_after": kls["ceiling_after"],
-                "R_KL_diffsae": DM.r_kl(base_gap, kls["diffsae"]),
-                "R_KL_crosscoder_recon": DM.r_kl(base_gap, kls["crosscoder_recon"]),
-                "R_KL_crosscoder_error": DM.r_kl(base_gap, kls["crosscoder_error"]),
-                "raw_kls": kls,
-            }
+            for expansion in widths:                                          # Diff-SAE recon per width
+                ae_d, _ = DS.train_diff_sae(delta_disc, L, seed=0, device=device, expansion=expansion)
+                ae_d = ae_d.to(device).eval()
+                with torch.inference_mode():
+                    dhat = [ae_d.decode(ae_d.encode(delta[s:s+8192].to(device), use_threshold=True)).cpu()
+                            for s in range(0, N, 8192)]
+                buffers[f"diffsae_x{expansion}"] = acts_before + torch.cat(dhat, 0)
+                ae_d = ae_d.to("cpu"); del ae_d; torch.cuda.empty_cache()
+
+            means, per_pos, n_pos, _ = _rkl_pass(pg_after, mm, L, buffers, device, args.rkl_examples)
+            base = per_pos["baseline_before"]
+            rkl = {"n_text_positions": int(n_pos), "rkl_examples": args.rkl_examples,
+                   "kl_baseline_gap": means["baseline_before"], "kl_ceiling_after": means["ceiling_after"],
+                   "R_KL": {}, "raw_kl_means": means}
+            for n in buffers:
+                if n in ("baseline_before", "ceiling_after"):
+                    continue
+                rkl["R_KL"][n] = {"point": DM.r_kl(means["baseline_before"], means[n]),
+                                  "ci": DM.r_kl_bootstrap_ci(base, per_pos[n], n_boot=1000, seed=1337)}
             layer_rec["R_KL"] = rkl
-            print(f"[W9-UNB][L{L}] R_KL diffsae={rkl['R_KL_diffsae']:.3f} "
-                  f"cc_recon={rkl['R_KL_crosscoder_recon']:.3f} cc_error={rkl['R_KL_crosscoder_error']:.3f} "
-                  f"(ceiling_kl={kls['ceiling_after']:.4g} base_gap={base_gap:.4g})")
+            dd = rkl["R_KL"].get(f"diffsae_x{widths[0]}", {}).get("point")
+            ccr = rkl["R_KL"]["crosscoder_recon"]["point"]; cce = rkl["R_KL"]["crosscoder_error"]["point"]
+            print(f"[W9-UNB][L{L}] R_KL diffsae_x{widths[0]}={dd:.3f} cc_recon={ccr:.3f} cc_error={cce:.3f} "
+                  f"(ceiling={means['ceiling_after']:.4g} base_gap={means['baseline_before']:.4g} npos={n_pos})")
 
         result["layers"][str(L)] = layer_rec
         del acts_before, acts_after, delta; torch.cuda.empty_cache()
@@ -292,11 +317,13 @@ def main():
     print("\n[W9-UNB] DONE — metrics.json written.")
     for L, lr in result["layers"].items():
         rho = lr["grid"].get(f"x{widths[0]}_rho_seed_mean")
-        rk = lr.get("R_KL", {})
-        print(f"  L{L}: rho_novel(x{widths[0]})={rho:.4f}" +
-              (f"  R_KL[diffsae/cc_recon/cc_err]={rk.get('R_KL_diffsae'):.3f}/"
-               f"{rk.get('R_KL_crosscoder_recon'):.3f}/{rk.get('R_KL_crosscoder_error'):.3f}"
-               if rk else ""))
+        rk = lr.get("R_KL", {}).get("R_KL", {})
+        dd = rk.get(f"diffsae_x{widths[0]}", {}).get("point")
+        ccr = rk.get("crosscoder_recon", {}).get("point"); cce = rk.get("crosscoder_error", {}).get("point")
+        msg = f"  L{L}: rho_novel(conf,x{widths[0]})={rho:.5f}"
+        if dd is not None:
+            msg += f"  R_KL[diffsae/cc_recon/cc_err]={dd:.3f}/{ccr:.3f}/{cce:.3f}"
+        print(msg)
 
 
 if __name__ == "__main__":

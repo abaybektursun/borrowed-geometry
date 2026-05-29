@@ -134,6 +134,25 @@ def r_kl(kl_baseline_gap, kl_recovered):
     return float(1.0 - (kl_recovered / kl_baseline_gap))
 
 
+def r_kl_bootstrap_ci(kl_baseline_pos, kl_recovered_pos, n_boot=1000, seed=1337, q=(2.5, 97.5)):
+    """Bootstrap CI for R_KL by resampling text positions jointly (paired: same resample indices
+    for baseline + recovered, since both are measured at the same positions). kl_*_pos: per-text-
+    position KL arrays (same length). Returns {point, lo, hi, n}."""
+    import numpy as np
+    b = np.asarray(kl_baseline_pos, dtype=float); r = np.asarray(kl_recovered_pos, dtype=float)
+    n = b.size
+    if n == 0 or b.mean() <= 0:
+        return {"point": float("nan"), "lo": float("nan"), "hi": float("nan"), "n": int(n)}
+    rng = np.random.default_rng(seed)
+    boots = np.empty(n_boot)
+    for i in range(n_boot):
+        idx = rng.integers(0, n, n)
+        bm = b[idx].mean()
+        boots[i] = 1.0 - (r[idx].mean() / bm) if bm > 0 else np.nan
+    lo, hi = np.nanpercentile(boots, q)
+    return {"point": float(1.0 - r.mean() / b.mean()), "lo": float(lo), "hi": float(hi), "n": int(n)}
+
+
 # ===========================================================================
 # Controls (§5).
 # ===========================================================================
