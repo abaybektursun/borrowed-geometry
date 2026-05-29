@@ -1,0 +1,194 @@
+"""W9 Diff-SAE — the two pre-registered readouts (prereg §6) + control builders (§5).
+
+  ρ_novel  (§6.1): fraction of Diff-SAE decoder directions that lie OUTSIDE the span of the
+                   pre-existing (before) feature space, beyond the N3 random-delta floor, AND
+                   confirmed absent in BEFORE by the §2.2 direct-activation cross-check.
+                   Out-of-span energy is operationalised TWO ways (both reported):
+                     (i)  projection onto the top-PCA subspace of BEFORE activations;
+                     (ii) max cosine to any frozen Gemma-Scope base-feature decoder direction.
+
+  R_KL    (§6.2): behavioural faithfulness. Pure KL math here; the patched after-model forward
+                   that produces the logits lives in the job (a residual write-hook at L).
+
+  Controls (§5): make_shuffled_delta (N4), plant_direction (positive control).
+
+Discipline: fail-loud; effect sizes vs the N3/N4 FLOORS, never vs zero (prereg §7). Heavy
+imports inside functions.
+"""
+from __future__ import annotations
+
+
+# ===========================================================================
+# ρ_novel — out-of-span energy of decoder directions.
+# ===========================================================================
+
+def before_pca_basis(acts_before, var_threshold=0.95, max_r=512, sample=20000, seed=1337):
+    """Top-PCA subspace of BEFORE activations = the 'pre-existing feature space' (method i).
+    Returns (U (d, r) orthonormal CPU tensor, info). r = smallest #components with cumulative
+    explained variance ≥ var_threshold, capped at max_r.
+
+    Computed via the (d×d) covariance eigendecomposition (eigh) on GPU when available — a full
+    SVD of the (n×d) sample on CPU is ~O(n·d²) and far too slow (d=2304, n=20k)."""
+    import numpy as np
+    import torch
+    N, d = acts_before.shape
+    n = min(sample, N)
+    sel = np.random.default_rng(seed).choice(N, n, replace=False)
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    X = acts_before[sel].float().to(dev)
+    X = X - X.mean(0, keepdim=True)
+    C = (X.T @ X) / max(1, (n - 1))                        # (d, d) covariance
+    evals, evecs = torch.linalg.eigh(C)                    # ascending eigenvalues
+    evals = evals.flip(0).clamp_min(0.0)                   # descending
+    evecs = evecs.flip(1)                                  # columns = PCs, descending
+    cum = torch.cumsum(evals, 0) / evals.sum().clamp_min(1e-12)
+    r = int(torch.searchsorted(cum, torch.tensor(var_threshold, device=dev)).item()) + 1
+    r = max(1, min(r, max_r, d))
+    U = evecs[:, :r].contiguous().cpu()                    # (d, r) orthonormal columns
+    return U, {"r": int(r), "explained_var": float(cum[r-1].item()), "n_sample": int(n),
+               "var_threshold": float(var_threshold), "max_r": int(max_r)}
+
+
+def out_of_span_energy(dirs, U):
+    """Out-of-span energy of each UNIT direction vs orthonormal basis U (d, r):
+    1 − ‖Uᵀ d‖². dirs: (m, d) unit. Returns (m,) in [0,1] (1 = fully outside the before span)."""
+    import torch
+    proj = dirs @ U                                        # (m, r)
+    in_span = (proj ** 2).sum(1).clamp(0.0, 1.0)
+    return (1.0 - in_span)
+
+
+def max_cosine_to_base(dirs, base_dirs, micro=2048):
+    """Method (ii): max |cosine| of each Diff-SAE direction to ANY frozen Gemma-Scope base
+    decoder direction. dirs (m, d) unit; base_dirs (B, d). Returns (m,) max-cos. novelty(ii) =
+    1 − max_cos (a direction the base dictionary cannot point at is novel)."""
+    import torch
+    base = torch.nn.functional.normalize(base_dirs.float(), dim=1)     # (B, d)
+    out = []
+    for s in range(0, dirs.shape[0], micro):
+        sims = dirs[s:s+micro].float() @ base.T                        # (micro, B)
+        out.append(sims.abs().max(1).values)
+    return torch.cat(out, 0)
+
+
+def novel_flags(out_energy_real, out_energy_n3_floor, crosscheck_survive_mask):
+    """A direction is NOVEL iff its out-of-span energy (method i) exceeds the 95th-percentile
+    N3 random-delta floor AND it survived the §2.2 direct-activation cross-check (absent in
+    before). Returns (bool mask, n_novel, rho_novel)."""
+    import numpy as np
+    e = np.asarray(out_energy_real, dtype=float)
+    floor = float(out_energy_n3_floor)
+    cc = np.asarray(crosscheck_survive_mask, dtype=bool)
+    mask = (e > floor) & cc
+    return mask, int(mask.sum()), float(mask.mean())
+
+
+def n3_floor_pct95(out_energy_n3):
+    """95th percentile of the N3 random-delta out-of-span-energy distribution (the floor a real
+    direction must beat — prereg §6.1)."""
+    import numpy as np
+    return float(np.percentile(np.asarray(out_energy_n3, dtype=float), 95))
+
+
+# ===========================================================================
+# §2.2 direct-activation cross-check — reuse the frozen W4 estimator.
+# ===========================================================================
+
+def crosscheck_directions(dirs, acts_before, acts_after, n_perm=1000, seed=1337, fdr_q=0.05,
+                          max_candidates=256):
+    """Run the frozen delta_crosscoder.direct_activation_crosscheck on Diff-SAE decoder
+    directions: a GENUINE novel direction activates on AFTER but NOT on BEFORE (low absence
+    ratio, FDR-significant). Returns the full estimator dict + a per-candidate survive mask.
+    dirs: (m, d) numpy/torch unit directions (already ranked by the caller; capped to
+    max_candidates for permutation cost)."""
+    import numpy as np
+    from infra.pg.delta_crosscoder import direct_activation_crosscheck
+    d = np.asarray(dirs, dtype=np.float32)[:max_candidates]
+    cc = direct_activation_crosscheck(
+        d, np.asarray(acts_before, dtype=np.float32), np.asarray(acts_after, dtype=np.float32),
+        n_perm=n_perm, seed=seed, fdr_q=fdr_q)
+    return cc
+
+
+# ===========================================================================
+# R_KL — behavioural faithfulness (pure math; patched forward is in the job).
+# ===========================================================================
+
+def mean_kl(logits_p, logits_q):
+    """Mean per-position KL(P‖Q) where P=softmax(logits_p), Q=softmax(logits_q). logits_*:
+    (n_pos, vocab) float. Uses log_softmax for stability. Returns a scalar (mean over positions)."""
+    import torch
+    lp = torch.log_softmax(logits_p.float(), dim=-1)
+    lq = torch.log_softmax(logits_q.float(), dim=-1)
+    p = lp.exp()
+    kl = (p * (lp - lq)).sum(-1)                            # (n_pos,)
+    return float(kl.mean().item())
+
+
+def r_kl(kl_baseline_gap, kl_recovered):
+    """R_KL = 1 − recovered / baseline_gap (prereg §6.2). baseline_gap = KL(true‖before-patched);
+    recovered = KL(true‖(before+recon)-patched). R_KL→1 ⇒ the reconstruction restores the
+    behavioural delta; R_KL→0 ⇒ it does not."""
+    if kl_baseline_gap <= 0:
+        return float("nan")
+    return float(1.0 - (kl_recovered / kl_baseline_gap))
+
+
+# ===========================================================================
+# Controls (§5).
+# ===========================================================================
+
+def make_shuffled_delta(acts_before, acts_after, seed=1337):
+    """N4 shuffle null: break the before↔after token pairing (permute the after rows). The
+    Diff-SAE trained on this delta must collapse ρ_novel/R_KL to the N3 floor (it fits position
+    identity, not the rewrite)."""
+    import torch
+    g = torch.Generator().manual_seed(seed)
+    perm = torch.randperm(acts_after.shape[0], generator=g)
+    return acts_after[perm] - acts_before
+
+
+def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5):
+    """Positive control (§5): inject a known synthetic unit direction u into a fraction `frac`
+    of the AFTER activations (magnitude alpha = scaled to the after per-token RMS if None). The
+    Diff-SAE MUST recover u as a high-norm delta feature (max-cosine of some decoder direction to
+    u near 1). Returns (acts_after_planted, u (d,), info)."""
+    import torch
+    N, d = acts_after.shape
+    g = torch.Generator().manual_seed(seed)
+    u = torch.randn(d, generator=g)
+    u = u / u.norm()
+    if alpha is None:
+        alpha = float(acts_after.float().norm(dim=1).mean().item()) * 0.5   # half the typical norm
+    planted = acts_after.clone().float()
+    n_inject = int(frac * N)
+    idx = torch.randperm(N, generator=g)[:n_inject]
+    planted[idx] += alpha * u
+    return planted, u, {"alpha": float(alpha), "n_inject": int(n_inject), "frac": float(frac)}
+
+
+def recovered_planted_cosine(decoder_dirs, u):
+    """Positive-control readout: max |cosine| between any Diff-SAE decoder direction and the
+    planted direction u. Near 1 ⇒ the instrument recovers a known injected direction."""
+    import torch
+    dirs = torch.nn.functional.normalize(decoder_dirs.float(), dim=1)
+    uu = (u / u.norm()).float()
+    sims = (dirs @ uu).abs()
+    return float(sims.max().item()), int(sims.argmax().item())
+
+
+# ===========================================================================
+# Bootstrap CI helper (prereg §7 — every reported number gets a CI).
+# ===========================================================================
+
+def bootstrap_ci(values, n_boot=1000, seed=1337, stat="mean", q=(2.5, 97.5)):
+    """Nonparametric bootstrap CI of a per-feature/per-position statistic. values: 1-D array."""
+    import numpy as np
+    v = np.asarray(values, dtype=float)
+    if v.size == 0:
+        return {"point": float("nan"), "lo": float("nan"), "hi": float("nan"), "n": 0}
+    rng = np.random.default_rng(seed)
+    fn = {"mean": np.mean, "median": np.median}[stat]
+    boots = np.array([fn(v[rng.integers(0, v.size, v.size)]) for _ in range(n_boot)])
+    lo, hi = np.percentile(boots, q)
+    return {"point": float(fn(v)), "lo": float(lo), "hi": float(hi), "n": int(v.size)}
