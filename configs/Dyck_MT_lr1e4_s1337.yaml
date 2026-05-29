@@ -1,0 +1,36 @@
+ablation: Dyck_MT_lr1e4
+seed: 1337
+backbone:
+  type: mini_transformer
+  hidden_dim: 512
+  num_layers: 2
+  nhead: 8
+  dim_feedforward: 2048
+stats_matcher:
+  use: false
+adapter:
+  use: false
+ntm:
+  N: 128
+  M: 20
+out_dir: results/Dyck_MT_lr1e4/1337
+task:
+  name: dyck
+  k: 2
+  p_close: 0.3
+train:
+  batch_size: 32
+  lr: 0.0001
+  warmup_steps: 500
+  weight_decay: 0.01
+  grad_clip: 10.0
+  total_steps: 50000
+  eval_every: 2000
+  eval_lengths: [10, 20, 30, 40, 60]
+  eval_samples_per_length: 256
+  eval_batch_size: 64
+  log_every: 200
+  train_length_min: 3
+  train_length_max: 20
+instrument:
+  enabled: true
