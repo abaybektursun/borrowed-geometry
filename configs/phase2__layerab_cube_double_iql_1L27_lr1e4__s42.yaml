@@ -1,0 +1,29 @@
+ablation: layerab_cube_double_iql_1L27_lr1e4
+seed: 42
+env:
+  name: ogbench-cube
+  dataset: cube-double-play-singletask-task1-v0
+num_eval_episodes: 50
+max_ep_len: 1000
+backbone:
+  type: gemma_iql
+  start: 27
+  end: 27
+  model_dir: /vol/weights
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/phase2__layerab_cube_double_iql_1L27_lr1e4__s42
+train:
+  batch_size: 1024
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 500
+  lr: 0.0001          # lower lr to fight divergence (3e-4 default → 1e-4)
+  weight_decay: 0.0
+  expectile: 0.9
+  discount: 0.99
+  tau: 0.005
+  awr_alpha: 0.3
+  grad_clip: 1.0
+  compile_backbone: true
+  save_iter_ckpts: false

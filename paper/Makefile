@@ -12,6 +12,7 @@
 #   make clean          delete out/
 
 SRC       := DRAFT.md
+ICML_SRC  := DRAFT_ICML.md
 BIB       := references.bib
 FIG_DIR   := figures
 OUT       := out
@@ -25,6 +26,8 @@ NEURIPS_STY := neurips_2026.sty
 ICLR_STY    := iclr2026_conference.sty
 ICLR_BST    := iclr2026_conference.bst
 ICLR_FANCY  := fancyhdr.sty
+ICML_STY    := icml2026.sty
+ICML_BST    := icml2026.bst
 
 FILTERS   := --lua-filter build/filters/figures.lua
 # `markdown-implicit_figures` disables pandoc's auto-conversion of paragraphs
@@ -35,9 +38,9 @@ FILTERS   := --lua-filter build/filters/figures.lua
 # then wraps with caption from the next paragraph (proper atomicity).
 PANDOC_COMMON := --from=markdown-implicit_figures $(FILTERS) --natbib --bibliography=$(BIB)
 
-.PHONY: draft neurips neurips-final iclr iclr-final arxiv figures clean \
-        lint-neurips lint-iclr lint-common audit \
-        verify-draft verify-neurips verify-iclr verify-arxiv
+.PHONY: draft neurips neurips-final iclr iclr-final icml icml-final arxiv figures clean \
+        lint-neurips lint-iclr lint-icml lint-common audit \
+        verify-draft verify-neurips verify-iclr verify-icml verify-arxiv
 .DEFAULT_GOAL := draft
 
 $(NEURIPS_STY): build/styles/neurips_2026.sty
@@ -47,6 +50,10 @@ $(ICLR_STY): build/styles/iclr2026_conference.sty
 $(ICLR_BST): build/styles/iclr2026_conference.bst
 	ln -sf $< $@
 $(ICLR_FANCY): build/styles/fancyhdr.sty
+	ln -sf $< $@
+$(ICML_STY): build/styles/icml2026.sty
+	ln -sf $< $@
+$(ICML_BST): build/styles/icml2026.bst
 	ln -sf $< $@
 
 $(OUT):
@@ -127,6 +134,34 @@ $(OUT)/iclr.pdf: $(SRC) $(BIB) build/templates/iclr.tex $(ICLR_STY) $(ICLR_BST) 
 iclr-final: override PANDOC_COMMON += --metadata final=true
 iclr-final: $(OUT)/iclr.pdf
 
+# -----------------------------------------------------------------------------
+# icml — ICML 2026 Mech Interp Workshop submission (anonymous)
+# 8pp main body cap; refs + appendix unlimited
+# -----------------------------------------------------------------------------
+
+icml: $(OUT)/icml.pdf
+
+$(OUT)/icml.pdf: $(ICML_SRC) $(BIB) build/templates/icml.tex $(ICML_STY) $(ICML_BST) build/filters/figures.lua build/figure-sizes.lua scripts/longtable_to_tabular.py | $(OUT)
+	$(PANDOC) $(ICML_SRC) \
+	  --template=build/templates/icml.tex \
+	  --shift-heading-level-by=-1 \
+	  $(PANDOC_COMMON) \
+	  -o .icml.tex
+	python3 scripts/longtable_to_tabular.py .icml.tex
+	$(TECTONIC) --outdir=$(OUT) --chatter=minimal .icml.tex
+	mv $(OUT)/.icml.pdf $(OUT)/icml.pdf
+	mv .icml.tex $(OUT)/icml.tex
+
+icml-final: override PANDOC_COMMON += --metadata final=true
+icml-final: $(OUT)/icml.pdf
+
+lint-icml: $(OUT)/icml.pdf lint-common
+	@pages=$$(pdfinfo $(OUT)/icml.pdf | awk '/^Pages:/ {print $$2}'); \
+	  echo "ICML PDF: $$pages total pages (main body limit = 8)"; \
+	  [ $$pages -le 8 ] || echo "  WARN: exceeds 8 pages — appendix counted in total, compression needed on main body"
+	@! grep -iE '\b(abay|bektursun)\b' $(OUT)/icml.tex || { echo "FAIL: author name leaked into submission"; exit 1; }
+	@echo "anonymization check: passed"
+
 lint-iclr: $(OUT)/iclr.pdf lint-common
 	@pages=$$(pdfinfo $(OUT)/iclr.pdf | awk '/^Pages:/ {print $$2}'); \
 	  echo "ICLR PDF: $$pages total pages (main body limit = 10)"; \
@@ -200,4 +235,5 @@ audit: $(OUT)/$(T).pdf
 verify-arxiv:   ; @$(MAKE) arxiv   && $(MAKE) audit T=arxiv
 verify-neurips: ; @$(MAKE) neurips && $(MAKE) audit T=neurips
 verify-iclr:    ; @$(MAKE) iclr    && $(MAKE) audit T=iclr
+verify-icml:    ; @$(MAKE) icml    && $(MAKE) audit T=icml
 verify-draft:   ; @$(MAKE) draft   && $(MAKE) audit T=draft
