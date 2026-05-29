@@ -57,30 +57,36 @@ State lives entirely in EC2 tags + S3; the launcher holds none and can be closed
 
 ## Using it (from the worktree; `pg` wrapper runs the launcher via its `.pgvenv`)
 ```bash
-# Preferred: launch + watch in one process — fail-fast on launch error, instance death,
-# or deadline-passed. Exit code propagates so run_in_background notifies the harness ASAP.
-./infra/aws_pg/pg run-and-watch <module> [--args "..."] [--budget-min N] [--type g6e.8xlarge] \
-                                [--no-weights] [--s3-prefix results/<name>]
-
-# Raw launch (returns; --json gives machine-readable {instance_id, deadline_utc, s3_prefix, ...}).
+# Default: launch one job + WATCH until STATUS appears or any anomaly fires (exit codes below).
+# Exit code propagates → run_in_background's completion notification fires on errors ASAP.
 ./infra/aws_pg/pg run <module> [--args "..."] [--budget-min N] [--type g6e.8xlarge] \
-                                [--no-weights] [--s3-prefix results/<name>] [--json]
-# Then watch separately:
-./infra/aws_pg/pg watch results/<name> --instance i-xxx --deadline-utc 2026-05-30T06:02:20Z
-# Exit codes: 0=STATUS present | 2=instance terminated without STATUS | 3=stopped (unexpected)
-#             4=deadline+5min passed | 5=instance not found
+                                [--no-weights] [--s3-prefix results/<name>] [--json] [--detach]
+# --json   one-line JSON {instance_id, type, s3_prefix, reap, deadline_utc, bucket}
+# --detach opt OUT of watching (return after launch; instance still self-terminates via reaper)
 
-./infra/aws_pg/pg map  <module> --over '["--seed 0","--seed 1"]'   # fanout: N independent instances
+# Watch a previously-launched instance (useful for resuming after laptop dies):
+./infra/aws_pg/pg watch results/<name> --instance i-xxx --deadline-utc 2026-05-30T06:02:20Z
+
+# Watch exit codes (also shown in `pg run --help` / `pg watch --help` epilog):
+#   0  STATUS marker present — read it for the job's exit code
+#   2  instance terminated WITHOUT STATUS (died before run_job.sh trap, prints last 4KB of job.log)
+#   3  instance stopped/stopping (shutdown-behavior should be terminate)
+#   4  reaper deadline + 5min grace passed without STATUS
+#   5  instance not found (typo, wrong region)
+#   1  uncaught Python exception
+
+./infra/aws_pg/pg map  <module> --over '["--seed 0","--seed 1"]'   # fanout N concurrent + watch last
 ./infra/aws_pg/pg ps                 # what's running + uptime (empty => $0 GPU spend)
 ./infra/aws_pg/pg kill --all|--job X|<id...>   # terminate + delete reaper schedule
 ./infra/aws_pg/pg logs results/<name>          # cat the S3 job.log (streamed every 30s)
 ./infra/aws_pg/pg collect results/<name> --expect N   # count STATUS markers (the .map join)
 ```
 
-**Pre-launch quota guard.** `pg run` (and run-and-watch) now block up to 300s for any prior
-pg-lineage instance to leave `shutting-down`/`stopping` (the back-to-back collision that hits
-the 32-vCPU G/VT bucket on `g6e.8xlarge`). If any `pg-lineage` instance is `pending`/`running`,
-it fails LOUD ("already in use; `pg kill --all` or wait") rather than burning a launch attempt.
+**Pre-launch drainer wait.** `pg run` blocks up to 300s for any prior pg-lineage instance still
+in `shutting-down`/`stopping` to fully terminate — that's the back-to-back collision case on
+the 32-vCPU G/VT bucket. `pending`/`running` instances are NOT blocked (concurrent operators
+and `pg map` fanout are legitimate); AWS's own `VcpuLimitExceeded` adjudicates real vCPU
+contention and is now visible via `--json`.
 A job module is a thin argparse `main` under `infra/aws_pg/jobs/` that takes `--out <dir>` and
 imports the unchanged science from `infra/pg/`. Reference: `infra/aws_pg/jobs/smoke.py`.
 Per-job artifacts land in `s3://…/<s3-prefix>/{job.log, out/, STATUS}`.
