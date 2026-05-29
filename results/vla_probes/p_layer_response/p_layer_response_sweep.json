@@ -1,0 +1,170 @@
+{
+  "model_dir": "/vol/weights",
+  "sentences_file": "/repo/data/robot_text_corpus.txt",
+  "num_sentences": 100,
+  "anchor_layers": [
+    0,
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    54
+  ],
+  "slice_width": 1,
+  "slices": [
+    {
+      "start": 0,
+      "end": 0,
+      "layer_idxs": [
+        0
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        53.5986540222168
+      ],
+      "per_layer_mean_var": [
+        0.541103723347187
+      ],
+      "cross_sentence_var_final": 0.045737653970718384
+    },
+    {
+      "start": 6,
+      "end": 6,
+      "layer_idxs": [
+        6
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        71.99335525512696
+      ],
+      "per_layer_mean_var": [
+        0.9646033924818039
+      ],
+      "cross_sentence_var_final": 0.1707533448934555
+    },
+    {
+      "start": 12,
+      "end": 12,
+      "layer_idxs": [
+        12
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        66.3309718322754
+      ],
+      "per_layer_mean_var": [
+        0.8192063450813294
+      ],
+      "cross_sentence_var_final": 0.17217697203159332
+    },
+    {
+      "start": 18,
+      "end": 18,
+      "layer_idxs": [
+        18
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        73.21119819641113
+      ],
+      "per_layer_mean_var": [
+        0.9970253646373749
+      ],
+      "cross_sentence_var_final": 0.16993853449821472
+    },
+    {
+      "start": 24,
+      "end": 24,
+      "layer_idxs": [
+        24
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        79.41475357055664
+      ],
+      "per_layer_mean_var": [
+        1.1734238719940187
+      ],
+      "cross_sentence_var_final": 0.20833298563957214
+    },
+    {
+      "start": 30,
+      "end": 30,
+      "layer_idxs": [
+        30
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        86.12045989990234
+      ],
+      "per_layer_mean_var": [
+        1.3799901473522187
+      ],
+      "cross_sentence_var_final": 0.2738487720489502
+    },
+    {
+      "start": 36,
+      "end": 36,
+      "layer_idxs": [
+        36
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        89.41752822875976
+      ],
+      "per_layer_mean_var": [
+        1.4877690029144288
+      ],
+      "cross_sentence_var_final": 0.24896669387817383
+    },
+    {
+      "start": 42,
+      "end": 42,
+      "layer_idxs": [
+        42
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        96.87386756896973
+      ],
+      "per_layer_mean_var": [
+        1.7466089284420014
+      ],
+      "cross_sentence_var_final": 0.31323492527008057
+    },
+    {
+      "start": 48,
+      "end": 48,
+      "layer_idxs": [
+        48
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        88.7178524017334
+      ],
+      "per_layer_mean_var": [
+        1.4648979365825654
+      ],
+      "cross_sentence_var_final": 0.26362499594688416
+    },
+    {
+      "start": 54,
+      "end": 54,
+      "layer_idxs": [
+        54
+      ],
+      "num_sentences": 100,
+      "per_layer_mean_norm": [
+        86.8981251525879
+      ],
+      "per_layer_mean_var": [
+        1.4046905469894408
+      ],
+      "cross_sentence_var_final": 0.2414003610610962
+    }
+  ]
+}

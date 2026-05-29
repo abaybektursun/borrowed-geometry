@@ -1,3 +1,6 @@
+# GPU policy: only B200 / H200. Never H100, A100, L40S, or lower tier.
+# Per project agreement — most powerful Modal GPU only. Callers of
+# fn.with_options(gpu=...) must pass one of those.
 """Orchestrator — picks pending/interrupted runs, allocates GPU, spawns workers.
 
 See research/2026-04-27_modal_infra_plan.md §4 (state machine), §8 (algorithm).

@@ -1,0 +1,100 @@
+Pick up the red block and place it on the blue block.
+Move the gripper to position 0.3 0.2 0.5 and close the gripper.
+Push the cube forward until it reaches the green marker.
+Grasp the cylinder with the left arm and the sphere with the right arm.
+Stack the small block on the medium block on the large block.
+Open the drawer by pulling the handle outward.
+Pour water from the cup into the bowl on the table.
+Close the gripper around the cube and lift it up.
+Rotate the wrist 90 degrees clockwise and grip the object.
+The robot reaches forward then the robot grips then the robot lifts.
+Move arm joint one then move arm joint two then move arm joint three.
+The end effector moves to the cube the end effector grips the cube.
+Slide the object left slide the object right slide the object forward.
+Pick block A then pick block B then pick block C then pick block A.
+First grasp then lift then move then place then release the object.
+Position x equals zero point one position y equals zero point two position z equals zero point three.
+Reach grasp lift move place release reach grasp lift move place release.
+The arm extends the arm rotates the arm grips the arm retracts.
+Joint zero rotates joint one rotates joint two rotates joint three rotates.
+Camera observes the table camera detects the cube camera tracks the gripper.
+Approach the object align the gripper close the fingers lift the object.
+Pick and place the red cube pick and place the blue cube pick and place the green cube.
+Move forward by ten centimeters move right by five centimeters move down by three centimeters.
+The trajectory starts at home the trajectory ends at the goal the trajectory passes through waypoint one.
+Action one then action two then action three then action one then action two then action three.
+State observation action state observation action state observation action.
+The block on the left the block on the right the block in the center.
+Grip force is high grip force is medium grip force is low grip force is zero.
+Reach forward reach backward reach left reach right reach up reach down.
+Object position one object position two object position three object position one.
+The yellow object the orange object the purple object the yellow object.
+Pull the lever push the button turn the dial flip the switch.
+Robot one moves left robot two moves right robot one moves left robot two moves right.
+The cube is at position alpha the sphere is at position beta the cone is at position gamma.
+Velocity x equals two velocity y equals zero velocity z equals minus one.
+Step one observe step two plan step three act step four observe step five plan.
+The gripper opens the gripper closes the gripper opens the gripper closes.
+Insert the peg into the hole insert the screw into the slot insert the key into the lock.
+Pick up tool A use tool A put down tool A pick up tool B use tool B.
+Reward equals one reward equals zero reward equals one reward equals zero.
+The task succeeded the task failed the task succeeded the task failed the task succeeded.
+End effector at table end effector at cube end effector at goal end effector at table.
+Joint angle theta one joint angle theta two joint angle theta three joint angle theta four.
+Object detected object grasped object lifted object moved object placed object released.
+Soft grasp firm grasp soft grasp firm grasp soft grasp firm grasp soft grasp.
+Move the arm slowly move the arm quickly move the arm slowly move the arm quickly.
+The first object is red the second object is blue the third object is green.
+Look at the table look at the cube look at the gripper look at the goal.
+Plan step one plan step two plan step three execute step one execute step two.
+Calibrate the sensor calibrate the camera calibrate the gripper calibrate the arm.
+Pick block one place block one pick block two place block two pick block three.
+The blue cup the red cup the green cup the blue cup the red cup.
+Roll the ball left roll the ball right roll the ball forward roll the ball back.
+The mug is on the shelf the mug is on the table the mug is in the hand.
+Press button A press button B press button C press button A.
+Wrist roll positive wrist roll negative wrist pitch positive wrist pitch negative.
+Door is closed open the door door is open close the door door is closed.
+Fingertip force one Newton fingertip force two Newtons fingertip force three Newtons.
+The path goes left the path goes right the path goes left the path goes right.
+Sensor reading high sensor reading low sensor reading high sensor reading low.
+Pick the apple eat the apple pick the orange eat the orange pick the banana.
+Loop start condition action loop end loop start condition action loop end.
+The kinematic chain has six joints the kinematic chain has seven joints.
+Twist clockwise twist counterclockwise twist clockwise twist counterclockwise.
+Grasp force ten grasp force twenty grasp force thirty grasp force forty.
+Push pull push pull push pull push pull push pull push pull.
+Reach to grasp grasp to lift lift to move move to place place to release.
+The teleoperator commands the robot the robot executes the command.
+Translate by delta x translate by delta y translate by delta z.
+Joint one positive joint one negative joint two positive joint two negative.
+Object A is red object B is blue object C is green object A is red.
+Wrist camera sees the gripper third person camera sees the table.
+Cycle one cycle two cycle three cycle four cycle five cycle one cycle two.
+Move slow move fast move slow move fast move slow move fast move slow.
+The peg is round the hole is round the peg fits the hole.
+Step left step right step forward step back step left step right.
+Demonstration one demonstration two demonstration three demonstration one.
+Policy outputs an action environment returns next state policy outputs an action.
+The agent reaches the agent grasps the agent moves the agent releases.
+Position above object descend close gripper ascend with object.
+Trial one success trial two failure trial three success trial four failure.
+Light is red wait light is green go light is red wait light is green.
+Heat the kettle pour the water steep the tea drink the tea.
+Locate the object reach the object grasp the object lift the object.
+Frame one frame two frame three frame four frame one frame two frame three.
+Move arm rotate wrist open gripper close gripper move arm rotate wrist.
+The robot says hello the robot says goodbye the robot says hello.
+Two cubes three cubes four cubes five cubes two cubes three cubes.
+Detect grasp lift carry place release detect grasp lift carry place release.
+Goal one goal two goal three goal one goal two goal three goal one.
+A cup B cup C cup A cup B cup C cup A cup B cup.
+Step zero point one step zero point two step zero point three step zero point four.
+Hand to cube cube to box cube to box hand to cube cube to box.
+Forward kinematics joint angles end effector pose inverse kinematics.
+Trajectory point one trajectory point two trajectory point three.
+Block stacker block sorter block placer block stacker block sorter.
+Spin left spin right spin left spin right spin left spin right.
+Time step one time step two time step three time step four time step one.
+The orange ball the green ball the purple ball the orange ball the green ball.
+Coordinate one coordinate two coordinate three coordinate four coordinate one.
