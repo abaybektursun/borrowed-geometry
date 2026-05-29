@@ -1,0 +1,35 @@
+ablation: NC2_FRT_cube_double_iql_1L_lr1e4
+seed: 42
+env:
+  name: ogbench-cube
+  dataset: cube-double-play-singletask-task1-v0
+num_eval_episodes: 30
+max_ep_len: 1000
+# Backbone: FrozenRandomTransformer (correct 1/sqrt(d_k) attention scaling,
+# GPT-2 random init). Replaces GemmaSlice via IQLConfig.use_frt=True.
+# start/end/model_dir are unused when use_frt=True but kept for cfg shape.
+backbone:
+  type: gemma_iql
+  start: 26
+  end: 26
+  model_dir: /vol/weights
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/NC2_FRT_cube_double_iql_1L_lr1e4_s42
+train:
+  batch_size: 1024
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 500
+  lr: 0.0001
+  weight_decay: 0.0
+  expectile: 0.9
+  discount: 0.99
+  tau: 0.005
+  awr_alpha: 0.3
+  grad_clip: 1.0
+  compile_backbone: false      # FRT uses PyTorch encoder; compile may break
+  save_iter_ckpts: false
+  use_frt: true                # NC2 control: FrozenRandomTransformer backbone
+  frt_num_layers: 1            # match paper's 1L26 single-layer
+  frt_init_seed: 42

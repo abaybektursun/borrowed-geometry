@@ -1,0 +1,47 @@
+{
+  "success_rate": 46.666666666666664,
+  "success_std": 49.88876515698589,
+  "mean_return": -321.43333333333334,
+  "n_episodes": 30,
+  "kill_heads": [
+    [
+      26,
+      16
+    ]
+  ],
+  "all_successes": [
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "task": "cube_iql",
+  "checkpoint": "/vol/data/runs/phase2__layerab_cube_double_iql_1L26_lr1e4__s1337__20260429T0750Z/checkpoints/final.pt.patched",
+  "wall_s": 51.877217054367065
+}
