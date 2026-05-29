@@ -9,6 +9,8 @@ return {
   ["figures/fig14_ogbench_layers.pdf"] = { w = 377.91, h = 239.64 },
   ["figures/fig14b_ogbench_l26_seeds.pdf"] = { w = 344.43, h = 215.43 },
   ["figures/fig15_ogbench_summary.pdf"] = { w = 472.58, h = 215.69 },
+  ["figures/fig16_cube_head_ablation.pdf"] = { w = 195.33, h = 134.73 },
+  ["figures/fig17_l26_perhead.pdf"] = { w = 504.00, h = 540.00 },
   ["figures/fig1_exaptation.pdf"] = { w = 341.75, h = 248.71 },
   ["figures/fig2_ca_narrow_band.pdf"] = { w = 431.69, h = 204.34 },
   ["figures/fig3_frt.pdf"] = { w = 431.69, h = 180.90 },
