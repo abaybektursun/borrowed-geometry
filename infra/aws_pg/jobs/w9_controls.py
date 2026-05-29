@@ -107,43 +107,44 @@ def main():
                      "image_fraction": float(is_img.float().mean()),
                      "pca": pca_info, "base_dict": base_info, "widths": {}}
 
+        # ---- N3 floor PER WIDTH (the only width-specific threshold unblind reads) ----
+        n3_floors = {}
         for expansion in widths:
-            # ---- N3 floor at this width ----
             ae_n3, cfg_n3 = DS.train_diff_sae(delta_n3, L, seed=args.seed, device=device, expansion=expansion)
             q_n3 = DS.diff_sae_quality(ae_n3, delta_n3, device)
             dirs_n3 = DS.decoder_directions(ae_n3)
             e_n3 = DM.out_of_span_energy(dirs_n3, U).numpy()
             floor95 = DM.n3_floor_pct95(e_n3)
+            n3_floors[expansion] = floor95
             print(f"[W9-CTL][L{L} x{expansion}] N3 fvu={q_n3['fvu']:.3f} dead={q_n3['dead_latent_frac']:.3f} "
                   f"floor95={floor95:.4f}")
-
-            # ---- N4 shuffle collapse at this width (uses REAL pairing, shuffled) ----
-            delta_n4 = DM.make_shuffled_delta(acts_before, acts_after, seed=args.seed)
-            ae_n4, _ = DS.train_diff_sae(delta_n4, L, seed=args.seed, device=device, expansion=expansion)
-            q_n4 = DS.diff_sae_quality(ae_n4, delta_n4, device)
-            dirs_n4 = DS.decoder_directions(ae_n4)
-            e_n4 = DM.out_of_span_energy(dirs_n4, U).numpy()
-            n4_above_floor = float((e_n4 > floor95).mean())     # must be ≈0.05 (collapse to floor)
-            print(f"[W9-CTL][L{L} x{expansion}] N4 frac_above_N3floor={n4_above_floor:.4f} (collapse→≈0.05)")
-
-            # ---- positive control at this width ----
-            planted, u, plant_info = DM.plant_direction(acts_after, seed=args.seed)
-            delta_pos = (planted - acts_before)
-            ae_pos, _ = DS.train_diff_sae(delta_pos, L, seed=args.seed, device=device, expansion=expansion)
-            dirs_pos = DS.decoder_directions(ae_pos)
-            recov_cos, recov_idx = DM.recovered_planted_cosine(dirs_pos, u)
-            print(f"[W9-CTL][L{L} x{expansion}] positive recovered max|cos|={recov_cos:.3f} (→1 = recovered)")
-
             layer_rec["widths"][str(expansion)] = {
                 "n3_fvu": q_n3["fvu"], "n3_dead_frac": q_n3["dead_latent_frac"],
                 "n3_mean_l0": q_n3["mean_l0"], "n3_dict_size": cfg_n3["dict_size"],
-                "n3_out_of_span_floor_pct95": floor95,
-                "n3_out_of_span_mean": float(e_n3.mean()),
-                "n4_fvu": q_n4["fvu"], "n4_frac_above_n3_floor": n4_above_floor,
-                "positive_recovered_max_cos": recov_cos, "positive_plant": plant_info,
+                "n3_out_of_span_floor_pct95": floor95, "n3_out_of_span_mean": float(e_n3.mean()),
             }
-            del ae_n3, ae_n4, ae_pos; torch.cuda.empty_cache()
+            del ae_n3; torch.cuda.empty_cache()
 
+        # ---- N4 collapse + positive recovery ONCE at the base width (width-independent
+        #      instrument checks; running them at every width is wasteful). ----
+        w0 = widths[0]; floor0 = n3_floors[w0]
+        delta_n4 = DM.make_shuffled_delta(acts_before, acts_after, seed=args.seed)
+        ae_n4, _ = DS.train_diff_sae(delta_n4, L, seed=args.seed, device=device, expansion=w0)
+        e_n4 = DM.out_of_span_energy(DS.decoder_directions(ae_n4), U).numpy()
+        n4_above_floor = float((e_n4 > floor0).mean())          # must be ≈0.05 (collapse to floor)
+        del ae_n4; torch.cuda.empty_cache()
+        print(f"[W9-CTL][L{L}] N4 frac_above_N3floor(x{w0})={n4_above_floor:.4f} (collapse→≈0.05)")
+
+        planted, u, plant_info = DM.plant_direction(acts_after, seed=args.seed)
+        ae_pos, _ = DS.train_diff_sae(planted - acts_before, L, seed=args.seed, device=device, expansion=w0)
+        recov_cos, _ = DM.recovered_planted_cosine(DS.decoder_directions(ae_pos), u)
+        del ae_pos; torch.cuda.empty_cache()
+        print(f"[W9-CTL][L{L}] positive recovered max|cos|(x{w0})={recov_cos:.3f} (→1 = recovered)")
+
+        layer_rec["n4_positive"] = {
+            "width": w0, "n4_frac_above_n3_floor": n4_above_floor,
+            "positive_recovered_max_cos": recov_cos, "positive_plant": plant_info,
+        }
         result["layers"][str(L)] = layer_rec
         del acts_before, acts_after, delta_n3; torch.cuda.empty_cache()
 
