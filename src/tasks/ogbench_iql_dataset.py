@@ -17,12 +17,18 @@ from torch.utils.data import Dataset
 class OGBenchIQLDataset(Dataset):
     """Single-transition (s, a, r, s', g, mask) sampling from OGBench."""
 
-    def __init__(self, dataset_name: str):
+    def __init__(self, dataset_name: str, render_mode: str | None = None,
+                 render_width: int | None = None, render_height: int | None = None):
         import ogbench
-        print(f"[ogbench-iql] make_env_and_datasets({dataset_name!r}, compact_dataset=False)")
-        # compact_dataset=False gives next_observations directly.
+        # render_width/render_height kwargs accepted for API compat but NOT
+        # forwarded to make_env_and_datasets — passing them as `width=N`/`height=N`
+        # to the OGBench env tanks success_rate (env state corruption).
+        # Higher-res videos must be produced via post-hoc ffmpeg upscale of
+        # the native 200x200 render output.
+        env_kwargs = {"render_mode": render_mode} if render_mode else {}
+        print(f"[ogbench-iql] make_env_and_datasets({dataset_name!r}, compact_dataset=False, env_kwargs={env_kwargs})")
         self.env, train_ds, _val = ogbench.make_env_and_datasets(
-            dataset_name, compact_dataset=False,
+            dataset_name, compact_dataset=False, **env_kwargs,
         )
 
         print(f"[ogbench-iql] dataset keys: {sorted(train_ds.keys())}")
