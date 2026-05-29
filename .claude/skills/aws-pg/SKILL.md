@@ -57,14 +57,30 @@ State lives entirely in EC2 tags + S3; the launcher holds none and can be closed
 
 ## Using it (from the worktree; `pg` wrapper runs the launcher via its `.pgvenv`)
 ```bash
-./infra/aws_pg/pg run <module> [--args "..."] [--budget-min N] [--type g6e.xlarge] \
+# Preferred: launch + watch in one process — fail-fast on launch error, instance death,
+# or deadline-passed. Exit code propagates so run_in_background notifies the harness ASAP.
+./infra/aws_pg/pg run-and-watch <module> [--args "..."] [--budget-min N] [--type g6e.8xlarge] \
                                 [--no-weights] [--s3-prefix results/<name>]
+
+# Raw launch (returns; --json gives machine-readable {instance_id, deadline_utc, s3_prefix, ...}).
+./infra/aws_pg/pg run <module> [--args "..."] [--budget-min N] [--type g6e.8xlarge] \
+                                [--no-weights] [--s3-prefix results/<name>] [--json]
+# Then watch separately:
+./infra/aws_pg/pg watch results/<name> --instance i-xxx --deadline-utc 2026-05-30T06:02:20Z
+# Exit codes: 0=STATUS present | 2=instance terminated without STATUS | 3=stopped (unexpected)
+#             4=deadline+5min passed | 5=instance not found
+
 ./infra/aws_pg/pg map  <module> --over '["--seed 0","--seed 1"]'   # fanout: N independent instances
 ./infra/aws_pg/pg ps                 # what's running + uptime (empty => $0 GPU spend)
 ./infra/aws_pg/pg kill --all|--job X|<id...>   # terminate + delete reaper schedule
 ./infra/aws_pg/pg logs results/<name>          # cat the S3 job.log (streamed every 30s)
 ./infra/aws_pg/pg collect results/<name> --expect N   # count STATUS markers (the .map join)
 ```
+
+**Pre-launch quota guard.** `pg run` (and run-and-watch) now block up to 300s for any prior
+pg-lineage instance to leave `shutting-down`/`stopping` (the back-to-back collision that hits
+the 32-vCPU G/VT bucket on `g6e.8xlarge`). If any `pg-lineage` instance is `pending`/`running`,
+it fails LOUD ("already in use; `pg kill --all` or wait") rather than burning a launch attempt.
 A job module is a thin argparse `main` under `infra/aws_pg/jobs/` that takes `--out <dir>` and
 imports the unchanged science from `infra/pg/`. Reference: `infra/aws_pg/jobs/smoke.py`.
 Per-job artifacts land in `s3://…/<s3-prefix>/{job.log, out/, STATUS}`.
@@ -147,6 +163,21 @@ hundreds of GB).
     discovery↔confirmation firewall (most W-series do), use it: train + rank candidates on
     `~held`, run the binding statistical gate on `held` ONLY. Silently dropping it costs you
     an out-of-sample claim and a critic finding.
+
+### Observability gotchas (added 2026-05-30 after the L5/L12 launch-blind-poll incident)
+
+17. **`./pg run ... | tail -3` swallows the exit code.** A bash pipe's rc = the last
+    command's rc, so `pg run`'s `RunInstances` exception (e.g. `VcpuLimitExceeded`) is hidden.
+    Use `pg run-and-watch` (single-process, exit-code propagates) OR `set -o pipefail` OR
+    `pg run --json` parsed by the caller.
+18. **Bare `until aws s3 ls .../STATUS; do sleep 60; done` is blind.** It polls forever if
+    the launch never happened OR the instance died before `run_job.sh`'s finish-trap fired.
+    Use `pg watch <prefix> --instance <iid>` which polls BOTH S3 and the instance state and
+    exits 1 within seconds on any anomaly (instance terminated-without-STATUS, stopped,
+    deadline+5min). This is the single fix that makes the harness's completion-notification
+    fire ASAP on errors instead of after hours of pointless polling.
+19. **For long jobs, prefer `run-and-watch` over `run` + separate poll.** The wrapper can't
+    forget to gate on the launch exit code; the bare-bash composition can.
 
 ## File map (`infra/aws_pg/`)
 - `config.py` — all constants (account/region/bucket/AMI/weights-URI/roles/SG/subnets/instance type/root size).

@@ -33,6 +33,43 @@ sched = _SESSION.client("scheduler")
 REPO = pathlib.Path(__file__).resolve().parents[2]  # worktree root (.../infra/aws_pg/pg.py -> root)
 RUN_JOB_SH = "infra/aws_pg/run_job.sh"
 
+# Quota collision: g6e.8xlarge consumes the entire 32-vCPU G/VT bucket, so a prior pg-lineage
+# instance still in shutting-down/stopping/pending holds the quota and a back-to-back launch
+# trips VcpuLimitExceeded. Wait here, with a bound, before attempting RunInstances.
+_QUOTA_WAIT_MAX_S = 300
+_QUOTA_POLL_S = 10
+_QUOTA_HOLDING_STATES = ("pending", "running", "shutting-down", "stopping")
+
+
+def _wait_for_quota_clear(timeout=_QUOTA_WAIT_MAX_S):
+    """Block until no pg-lineage instance is in a vCPU-holding state, or timeout. Returns the
+    count of holders we waited on (0 = no wait). Fail loud on timeout — never silently launch
+    into a quota collision."""
+    import time
+    waited = 0
+    while waited <= timeout:
+        r = ec2.describe_instances(Filters=[
+            {"Name": "tag:app", "Values": ["pg-lineage"]},
+            {"Name": "instance-state-name", "Values": list(_QUOTA_HOLDING_STATES)},
+        ])
+        holders = [i for res in r["Reservations"] for i in res["Instances"]
+                   if i["State"]["Name"] in ("shutting-down", "stopping")]
+        if not holders:
+            return waited
+        # only the transient teardown states are worth waiting on; running/pending = active job, fail loud.
+        active = [i for res in r["Reservations"] for i in res["Instances"]
+                  if i["State"]["Name"] in ("pending", "running")]
+        if active:
+            raise RuntimeError(
+                f"pre-launch: {len(active)} pg-lineage instance(s) already pending/running "
+                f"(IDs: {[i['InstanceId'] for i in active]}). Use `pg kill --all` or wait for them "
+                f"to finish — refusing to launch into an in-use vCPU bucket.")
+        time.sleep(_QUOTA_POLL_S)
+        waited += _QUOTA_POLL_S
+    raise RuntimeError(
+        f"pre-launch: pg-lineage instance(s) still in shutting-down/stopping after "
+        f"{timeout}s — refusing to launch into a quota collision.")
+
 
 def _now():
     return dt.datetime.now(dt.timezone.utc)
@@ -62,6 +99,10 @@ bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budge
 
 # ---- launch --------------------------------------------------------------------------------
 def _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_weights):
+    waited = _wait_for_quota_clear()
+    if waited:
+        print(f"[pg] waited {waited}s for prior pg-lineage instance(s) to fully terminate "
+              f"(quota collision avoidance)")
     code_key = package_code()
     weights_s3 = C.WEIGHTS_S3_URI if attach_weights else ""
     ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3)
@@ -139,15 +180,98 @@ def _arm_deadline(instance_id, budget_sec):
 
 
 def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weights=True,
-        s3_prefix=None):
+        s3_prefix=None, as_json=False):
     instance_type = instance_type or C.INSTANCE_TYPE
     short = job_module.split(".")[-1]
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
     iid = _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_weights)
     expr = _arm_deadline(iid, budget_sec)
-    print(f"launched {iid}  type={instance_type}  s3={s3_prefix}  reap={expr}")
-    return iid
+    deadline = _now() + dt.timedelta(seconds=budget_sec + 600)
+    out = {"instance_id": iid, "type": instance_type, "s3_prefix": s3_prefix,
+           "reap": expr, "deadline_utc": deadline.strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "bucket": C.BUCKET}
+    if as_json:
+        print(json.dumps(out))
+    else:
+        print(f"launched {iid}  type={instance_type}  s3={s3_prefix}  reap={expr}")
+    return out
+
+
+# ---- watch (fail-fast observability) -------------------------------------------------------
+def watch(s3_prefix, instance_id, deadline_utc=None, poll_s=30, heartbeat_min=5):
+    """Poll BOTH s3://BUCKET/<prefix>/STATUS and the instance state. Exit 0 ASAP on STATUS
+    appearing; exit 1 IMMEDIATELY on instance terminated without STATUS, instance stopped,
+    or deadline + 5min grace passed. Heartbeat line every heartbeat_min minutes so a tail of
+    this output shows life. Designed to be wrapped by `run_in_background`: the harness's
+    completion notification fires within seconds of any anomaly, not hours.
+
+    Exit codes (caller-checkable):
+      0 = STATUS present (job ran to fail-loud or success; read STATUS to learn which)
+      2 = instance terminated WITHOUT STATUS (job died before run_job.sh trap)
+      3 = instance entered stopped/stopping (unexpected — shutdown-behavior should be terminate)
+      4 = deadline + 5min grace passed without STATUS
+      5 = describe_instances cannot find the instance (typo, wrong region, etc.)
+    """
+    import time
+    deadline = None
+    if deadline_utc:
+        deadline = dt.datetime.strptime(deadline_utc.rstrip("Z"), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+    status_key = f"{s3_prefix}/STATUS"
+    last_heartbeat = 0.0
+    last_state = None
+    started = time.monotonic()
+    while True:
+        # 1) STATUS marker?
+        try:
+            obj = s3.head_object(Bucket=C.BUCKET, Key=status_key)
+            body = s3.get_object(Bucket=C.BUCKET, Key=status_key)["Body"].read().decode().strip()
+            print(f"[watch] STATUS appeared: {body} (elapsed {int(time.monotonic()-started)}s)")
+            return 0
+        except ClientError as e:
+            code = e.response["Error"]["Code"]
+            if code not in ("404", "NoSuchKey", "NotFound"):
+                raise
+        # 2) instance state?
+        r = ec2.describe_instances(InstanceIds=[instance_id])
+        instances = [i for res in r["Reservations"] for i in res["Instances"]]
+        if not instances:
+            print(f"[watch] ERROR: instance {instance_id} not found (wrong region/typo)")
+            return 5
+        state = instances[0]["State"]["Name"]
+        if state == "terminated":
+            print(f"[watch] ERROR: instance {instance_id} TERMINATED without writing STATUS — "
+                  f"died before run_job.sh's finish-trap (likely user-data bash error or kernel panic). "
+                  f"Inspect via s3://{C.BUCKET}/{s3_prefix}/job.log if it streamed any.")
+            return 2
+        if state in ("stopped", "stopping"):
+            print(f"[watch] ERROR: instance {instance_id} state={state} — unexpected; "
+                  f"shutdown-behavior should be terminate.")
+            return 3
+        # 3) deadline?
+        if deadline and _now() > deadline + dt.timedelta(minutes=5):
+            print(f"[watch] ERROR: deadline {deadline.strftime('%Y-%m-%dT%H:%M:%SZ')} + 5min "
+                  f"grace passed; instance state={state}; STATUS absent. The reaper should have "
+                  f"fired — investigate.")
+            return 4
+        # 4) heartbeat
+        now_m = time.monotonic()
+        if now_m - last_heartbeat >= heartbeat_min * 60 or state != last_state:
+            up_h = (_now() - instances[0]["LaunchTime"]).total_seconds() / 3600
+            print(f"[watch] {dt.datetime.now(dt.timezone.utc).strftime('%H:%M:%SZ')} "
+                  f"state={state} uptime={up_h:.2f}h ({instance_id}, s3={s3_prefix})")
+            last_heartbeat = now_m
+            last_state = state
+        time.sleep(poll_s)
+
+
+def run_and_watch(job_module, job_args="", budget_min=240, instance_type=None,
+                  attach_weights=True, s3_prefix=None):
+    """Launch then watch in one process — caller can't forget to gate on launch failure."""
+    out = run(job_module, job_args, budget_min, instance_type, attach_weights, s3_prefix, as_json=False)
+    print(f"[run-and-watch] watching instance={out['instance_id']} prefix={out['s3_prefix']} "
+          f"deadline={out['deadline_utc']}")
+    return watch(out["s3_prefix"], out["instance_id"], out["deadline_utc"])
 
 
 # ---- observe / control ---------------------------------------------------------------------
@@ -218,6 +342,22 @@ def main():
     r.add_argument("--type", default=None)
     r.add_argument("--no-weights", action="store_true")
     r.add_argument("--s3-prefix", default=None)
+    r.add_argument("--json", action="store_true", help="emit single-line JSON for parsing")
+
+    w = sub.add_parser("watch", help="poll BOTH S3 STATUS and instance state; exit fast on anomaly")
+    w.add_argument("s3_prefix")
+    w.add_argument("--instance", required=True, help="instance id to watch")
+    w.add_argument("--deadline-utc", default=None, help="YYYY-MM-DDTHH:MM:SSZ; exit 4 on deadline+5min")
+    w.add_argument("--poll-s", type=int, default=30)
+    w.add_argument("--heartbeat-min", type=int, default=5)
+
+    rw = sub.add_parser("run-and-watch", help="run + watch in one process (fail-fast)")
+    rw.add_argument("job_module")
+    rw.add_argument("--args", default="")
+    rw.add_argument("--budget-min", type=int, default=240)
+    rw.add_argument("--type", default=None)
+    rw.add_argument("--no-weights", action="store_true")
+    rw.add_argument("--s3-prefix", default=None)
 
     m = sub.add_parser("map")
     m.add_argument("job_module")
@@ -242,12 +382,17 @@ def main():
 
     a = p.parse_args()
     if a.cmd == "run":
-        run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights, a.s3_prefix)
+        run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights, a.s3_prefix, as_json=a.json)
     elif a.cmd == "map":
         for i, args in enumerate(json.loads(a.over)):
             short = a.job_module.split(".")[-1]
             run(a.job_module, args, a.budget_min, a.type, not a.no_weights,
                 s3_prefix=f"results/{short}/{i}")
+    elif a.cmd == "watch":
+        sys.exit(watch(a.s3_prefix, a.instance, a.deadline_utc, a.poll_s, a.heartbeat_min))
+    elif a.cmd == "run-and-watch":
+        sys.exit(run_and_watch(a.job_module, a.args, a.budget_min, a.type,
+                               not a.no_weights, a.s3_prefix))
     elif a.cmd == "ps":
         ps()
     elif a.cmd == "kill":
