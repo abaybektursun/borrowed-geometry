@@ -40,8 +40,6 @@ def train_diff_sae(delta, layer_idx, seed, device, expansion=16, dict_size_overr
 
     N, d = delta.shape
     dict_size = int(dict_size_override) if dict_size_override is not None else int(expansion) * d
-    act_mean = delta.mean(0)                       # (d,)
-    act_std = delta.std(0).clamp_min(1e-6)         # (d,)
 
     def data_iter():
         idx_g = torch.Generator().manual_seed(seed + 1)
@@ -49,6 +47,12 @@ def train_diff_sae(delta, layer_idx, seed, device, expansion=16, dict_size_overr
             idx = torch.randint(0, N, (DIFFSAE_BATCH,), generator=idx_g)
             yield delta[idx]
 
+    # NOTE: deliberately NO activation_mean/std. BatchTopKTrainer.update() sets
+    # b_dec=geometric_median(x) on the RAW step-0 batch BEFORE normalizing — passing mean/std
+    # then puts b_dec in raw scale while the encoder sees normalized acts (encode(x_norm-b_dec)),
+    # a mismatch that starves the encoder (dead latents, FVU≫1). Training on raw Δa with b_dec
+    # median-centering is the standard BatchTopK recipe (Bussmann 2412.06410) and keeps decoder
+    # directions in the raw activation space (so ρ_novel's before-PCA projection is in-coordinate).
     trainer_cfg = {
         "trainer": BatchTopKTrainer,
         "dict_class": BatchTopKSAE,
@@ -56,7 +60,6 @@ def train_diff_sae(delta, layer_idx, seed, device, expansion=16, dict_size_overr
         "layer": layer_idx, "lm_name": "diff__gemma-2-2b__paligemma2-3b-pt",
         "lr": DIFFSAE_LR, "warmup_steps": DIFFSAE_WARMUP, "seed": seed, "device": device,
         "wandb_name": f"diffsae_L{layer_idx}_d{dict_size}_s{seed}",
-        "activation_mean": act_mean.to(device), "activation_std": act_std.to(device),
     }
     ae = trainSAE(data=data_iter(), trainer_config=trainer_cfg, steps=steps,
                   use_wandb=False, dtype=torch.float32).to("cpu")

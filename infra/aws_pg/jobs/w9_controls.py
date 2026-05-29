@@ -149,10 +149,10 @@ def main():
         del acts_before, acts_after, delta_n3; torch.cuda.empty_cache()
 
     # ---- control gates (instrument-works verdict) ----
-    pos_ok = all(w["positive_recovered_max_cos"] >= 0.8
-                 for L in result["layers"].values() for w in L["widths"].values())
-    n4_ok = all(w["n4_frac_above_n3_floor"] <= 0.15
-                for L in result["layers"].values() for w in L["widths"].values())
+    pos_ok = all(L["n4_positive"]["positive_recovered_max_cos"] >= 0.8
+                 for L in result["layers"].values())
+    n4_ok = all(L["n4_positive"]["n4_frac_above_n3_floor"] <= 0.15
+                for L in result["layers"].values())
     result["control_gates"] = {
         "positive_recovers": bool(pos_ok), "n4_collapses": bool(n4_ok),
         "instrument_works": bool(pos_ok and n4_ok),
