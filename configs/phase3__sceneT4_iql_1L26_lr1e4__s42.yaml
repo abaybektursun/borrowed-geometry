@@ -1,0 +1,31 @@
+ablation: sceneT4_iql_1L26_lr1e4
+seed: 42
+env:
+  name: ogbench-scene
+  dataset: scene-play-singletask-task4-v0
+num_eval_episodes: 50
+max_ep_len: 1000
+backbone:
+  type: gemma_iql
+  start: 26
+  end: 26
+  model_dir: /vol/weights
+stats_matcher:
+  path: data/gemma_stats.pt
+out_dir: runs/phase3__sceneT4_iql_1L26_lr1e4__s42
+train:
+  batch_size: 1024
+  total_iterations: 100000
+  eval_every: 10000
+  log_every: 500
+  lr: 0.0001
+  weight_decay: 0.0
+  expectile: 0.9
+  discount: 0.99
+  tau: 0.005
+  awr_alpha: 0.3
+  grad_clip: 1.0
+  compile_backbone: true
+  save_iter_ckpts: true
+  record_video: true
+  video_episodes: 8

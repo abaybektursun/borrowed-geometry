@@ -16,9 +16,46 @@ import modal
 
 APP_NAME = "ntm-frozen-gemma-ogbench"
 
-# ---- image ----
+# ---- image (torch 2.9 + cu128, supports B200 sm_100) ----
+# Used for training + B200 inference on ckpts saved by this image.
 image = (
     modal.Image.debian_slim(python_version="3.11")
+    .apt_install("libgl1-mesa-dri", "libglx-mesa0", "libegl1", "libglew2.2",
+                 "libosmesa6", "ffmpeg")
+    .pip_install(
+        "torch==2.9.0",
+        extra_index_url="https://download.pytorch.org/whl/cu128",
+    )
+    .pip_install(
+        "transformers>=4.55",
+        "accelerate",
+        "h5py",
+        "pyyaml",
+        "numpy",
+        "ogbench>=1.2.1",
+        "gymnasium",
+        "mujoco>=3.1.6",
+        "dm_control>=1.0.20",
+        "imageio",
+        "imageio-ffmpeg",
+    )
+    .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1",
+          "MUJOCO_GL": "egl"})
+    .add_local_dir("src", "/repo/src")
+    .add_local_dir("infra", "/repo/infra")
+    .add_local_dir("configs", "/repo/configs")
+    .add_local_dir("data", "/repo/data")
+)
+
+# ---- legacy image (torch 2.5.1) ----
+# For loading ckpts saved before the torch 2.9 upgrade (April 29 runs:
+# L26 cube s42, NC1 cube s42, L24 scene s42, etc.). bf16 numerics + attention
+# kernels differ enough between 2.5.1 and 2.9 that loading old ckpts on the
+# new image silently produces 0% success. Old ckpts must be loaded on 2.5.1.
+image_legacy = (
+    modal.Image.debian_slim(python_version="3.11")
+    .apt_install("libgl1-mesa-dri", "libglx-mesa0", "libegl1", "libglew2.2",
+                 "libosmesa6", "ffmpeg")
     .pip_install(
         "torch==2.5.1",
         "transformers>=4.46",
@@ -31,9 +68,11 @@ image = (
         "gymnasium",
         "mujoco>=3.1.6",
         "dm_control>=1.0.20",
+        "imageio",
+        "imageio-ffmpeg",
     )
-    .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1"})
-    # add_local_dir MUST be last in the chain (Modal restriction).
+    .env({"PYTHONPATH": "/repo", "PYTHONUNBUFFERED": "1",
+          "MUJOCO_GL": "egl"})
     .add_local_dir("src", "/repo/src")
     .add_local_dir("infra", "/repo/infra")
     .add_local_dir("configs", "/repo/configs")
@@ -192,14 +231,289 @@ def train_dt(run_id: str, config_path: str, resume: bool):
           post_ckpt_hook=_post_ckpt)
 
 
-# ---- IQL training worker (Borrowed Geometry expansion) ----
+# ---- IQL B200-pinned worker (torch 2.9 + cu128 supports sm_100 natively) ----
 @app.function(
     volumes=VOLUMES,
-    gpu=["B200", "H100", "H200", "A100-80GB"],
+    gpu="B200",
     timeout=24 * 3600,
     retries=0,
 )
-def train_iql(run_id: str, config_path: str, resume: bool = False):
+def train_iql_b200(run_id: str, config_path: str, resume: bool = False):
+    return _train_iql_impl(run_id, config_path, resume)
+
+
+# ---- HIQL training worker (hierarchical IQL with frozen Gemma) ----
+@app.function(
+    volumes=VOLUMES,
+    gpu=["H200", "H100", "B200"],
+    timeout=24 * 3600,
+    retries=0,
+)
+def train_hiql(run_id: str, config_path: str, resume: bool = False):
+    import yaml
+    from infra import registry
+    from infra.resume import patch_config_paths
+
+    os.chdir("/repo")
+    import torch
+    if torch.cuda.is_available():
+        maj, mn = torch.cuda.get_device_capability()
+        os.environ["TORCHINDUCTOR_CACHE_DIR"] = f"/vol/jit/sm{maj}{mn}"
+
+    row = registry.get_run(run_id)
+    phase = row["phase"] if row is not None else "phase4"
+    parent_run_id = row["parent_run_id"] if row is not None else None
+
+    if row is not None and row.get("status") in ("failed", "cancelled", "completed_early"):
+        print(f"[train_hiql] {run_id} already terminated; exiting cleanly")
+        return None
+
+    with open(config_path) as f:
+        cfg = yaml.safe_load(f)
+    cfg = patch_config_paths(
+        cfg, run_id=run_id, phase=phase, parent_run_id=parent_run_id,
+        gemma_model_dir=GEMMA_MODEL_DIR, out_dir_root="/vol/data/runs",
+    )
+
+    def _post_ckpt():
+        vol_data.commit()
+
+    from src.train_hiql_ogbench import train
+    train(cfg, device="cuda", config_path=config_path,
+          run_id=run_id, post_ckpt_hook=_post_ckpt)
+
+
+# ---- diagnostic: load ckpt, run evaluate_iql, report success ----
+@app.function(
+    image=image_legacy,
+    volumes=VOLUMES,
+    gpu=["H200", "H100"],
+    timeout=1800,
+    retries=0,
+)
+def eval_only(run_id: str, config_path: str, num_episodes: int = 20,
+              render_each_step: bool = False):
+    """Pure inference eval. No render, no video. Diagnoses whether ckpt
+    loads correctly by reporting success rate over N OGBench episodes."""
+    import os, yaml, torch
+    from pathlib import Path
+    os.chdir("/repo")
+    if torch.cuda.is_available():
+        maj, mn = torch.cuda.get_device_capability()
+        os.environ["TORCHINDUCTOR_CACHE_DIR"] = f"/vol/jit/sm{maj}{mn}"
+    from src.tasks.ogbench_iql_dataset import OGBenchIQLDataset
+    from src.agents.gemma_iql import GemmaIQL, IQLConfig
+    from src.train_iql_ogbench import evaluate_iql
+    from infra.resume import patch_config_paths
+
+    with open(config_path) as f:
+        cfg = yaml.safe_load(f)
+    cfg = patch_config_paths(
+        cfg, run_id=run_id, phase=cfg.get("_phase", "phase2"),
+        parent_run_id=None, gemma_model_dir=GEMMA_MODEL_DIR,
+        out_dir_root="/vol/data/runs",
+    )
+    out_dir = Path(cfg["out_dir"])
+    ckpt_dir = out_dir / "checkpoints"
+    for name in ("best.pt", "last.pt", "final.pt"):
+        if (ckpt_dir / name).exists():
+            ckpt_path = ckpt_dir / name
+            break
+    print(f"[eval_only] loading {ckpt_path}")
+    ckpt = torch.load(ckpt_path, map_location="cuda", weights_only=False)
+    print(f"[eval_only] ckpt iter={ckpt.get('iteration')} trainable_params={len(ckpt['trainable'])}")
+
+    rm = "rgb_array" if render_each_step else None
+    dataset = OGBenchIQLDataset(cfg["env"]["dataset"], render_mode=rm)
+    iql_cfg = IQLConfig(
+        expectile=cfg["train"]["expectile"], discount=cfg["train"]["discount"],
+        tau=cfg["train"]["tau"], alpha=cfg["train"]["awr_alpha"],
+        randomize_gemma=cfg["train"].get("randomize_gemma", False),
+    )
+    agent = GemmaIQL(
+        state_dim=dataset.state_dim, action_dim=dataset.action_dim,
+        goal_dim=dataset.goal_dim, cfg=iql_cfg,
+        gemma_start=cfg["backbone"]["start"], gemma_end=cfg["backbone"]["end"],
+        model_dir=cfg["backbone"]["model_dir"],
+    ).to("cuda")
+    if cfg["train"].get("compile_backbone", False):
+        from src.optimizations import compile_backbone
+        agent.shared_gemma = compile_backbone(agent.shared_gemma)
+    print(f"[eval_only] agent built; named_params={sum(1 for _ in agent.named_parameters())}")
+
+    sd = dict(agent.named_parameters())
+    matched, missing, extra = 0, [], []
+    with torch.no_grad():
+        for n, p in ckpt["trainable"].items():
+            if n in sd:
+                sd[n].data.copy_(p.to("cuda"))
+                matched += 1
+            else:
+                missing.append(n)
+    extra = [n for n in sd if n not in ckpt["trainable"]]
+    print(f"[eval_only] matched={matched} missing_in_agent={len(missing)} extra_in_agent={len(extra)}")
+    diagnostic = {
+        "ckpt_trainable_count": len(ckpt["trainable"]),
+        "agent_named_param_count": len(sd),
+        "matched": matched,
+        "missing_count": len(missing),
+        "extra_count": len(extra),
+        "missing_examples": missing[:8],
+        "extra_examples": extra[:8],
+        "all_ckpt_keys_first10": list(ckpt["trainable"].keys())[:10],
+        "all_agent_keys_first10": list(sd.keys())[:10],
+    }
+
+    print(f"[eval_only] running evaluate_iql for {num_episodes} episodes "
+          f"(render_each_step={render_each_step})...")
+    if render_each_step:
+        # Inline copy of evaluate_iql but with env.render() called every step,
+        # to test whether render() side-effects degrade success rate.
+        import numpy as np
+        agent.eval()
+        succ_list = []
+        ret_list = []
+        len_list = []
+        for ep in range(num_episodes):
+            obs, info = dataset.env.reset(seed=ep * 1000)
+            ep_return = 0.0
+            success = False
+            for t in range(cfg["max_ep_len"]):
+                _ = dataset.env.render()  # <-- render side-effect probe
+                s = (np.asarray(obs, dtype=np.float32) - dataset.state_mean) / dataset.state_std
+                g = (dataset.goal - dataset.goal_mean) / dataset.goal_std
+                s_t = torch.from_numpy(s).unsqueeze(0).to("cuda")
+                g_t = torch.from_numpy(g.astype(np.float32)).unsqueeze(0).to("cuda")
+                a = agent.sample_action(s_t, g_t, deterministic=True)
+                a_np = a.squeeze(0).cpu().numpy()
+                a_np = np.clip(a_np, dataset.env.action_space.low, dataset.env.action_space.high)
+                obs, reward, terminated, truncated, info = dataset.env.step(a_np)
+                ep_return += float(reward)
+                if isinstance(info, dict) and info.get("success"):
+                    success = True
+                if terminated or truncated:
+                    break
+            succ_list.append(1.0 if success else 0.0)
+            ret_list.append(ep_return)
+            len_list.append(t + 1)
+        ev = {
+            "success_rate": float(np.mean(succ_list)) * 100.0,
+            "success_std": float(np.std(succ_list)) * 100.0,
+            "mean_return": float(np.mean(ret_list)),
+            "mean_length": float(np.mean(len_list)),
+            "all_successes": [float(s) for s in succ_list],
+        }
+    else:
+        ev = evaluate_iql(
+            agent, dataset.env,
+            state_mean=dataset.state_mean, state_std=dataset.state_std,
+            goal_mean=dataset.goal_mean, goal_std=dataset.goal_std,
+            goal=dataset.goal,
+            num_episodes=num_episodes, max_ep_len=cfg["max_ep_len"],
+            device="cuda",
+        )
+    print(f"[eval_only] success_rate = {ev['success_rate']:.1f}% "
+          f"({int(round(ev['success_rate']*num_episodes/100))}/{num_episodes})")
+    print(f"[eval_only] mean_return = {ev['mean_return']:.1f}, mean_length = {ev['mean_length']:.0f}")
+    return {"eval": ev, "diagnostic": diagnostic}
+
+
+@app.function(
+    image=image_legacy,
+    volumes=VOLUMES,
+    gpu=["H200", "H100"],
+    timeout=4 * 3600,
+    retries=0,
+)
+def record_video_only(run_id: str, config_path: str,
+                      num_episodes: int = 8,
+                      render_width: int = 720, render_height: int = 720,
+                      max_attempts: int = 24,
+                      pad_to_steps: int | None = None,
+                      final_freeze_frames: int = 30):
+    """Load best.pt from a completed run and record video. No training."""
+    import os
+    os.chdir("/repo")
+    os.environ["MUJOCO_GL"] = "egl"
+    import yaml, torch
+    from pathlib import Path
+    from src.tasks.ogbench_iql_dataset import OGBenchIQLDataset
+    from src.agents.gemma_iql import GemmaIQL, IQLConfig
+    from src.train_iql_ogbench import _record_eval_video
+    from infra.resume import patch_config_paths
+
+    if torch.cuda.is_available():
+        maj, mn = torch.cuda.get_device_capability()
+        os.environ["TORCHINDUCTOR_CACHE_DIR"] = f"/vol/jit/sm{maj}{mn}"
+
+    with open(config_path) as f:
+        cfg = yaml.safe_load(f)
+    cfg = patch_config_paths(
+        cfg, run_id=run_id, phase=cfg.get("_phase", "phase3"),
+        parent_run_id=None, gemma_model_dir=GEMMA_MODEL_DIR,
+        out_dir_root="/vol/data/runs",
+    )
+    out_dir = Path(cfg["out_dir"])
+    ckpt_dir = out_dir / "checkpoints"
+    # Prefer best.pt; fall back to last.pt; then final.pt for older runs
+    # that predate best.pt instrumentation.
+    ckpt_path = None
+    for name in ("best.pt", "last.pt", "final.pt"):
+        if (ckpt_dir / name).exists():
+            ckpt_path = ckpt_dir / name
+            break
+    if ckpt_path is None:
+        raise FileNotFoundError(f"no best/last/final.pt under {ckpt_dir}")
+    print(f"[video_only] loading {ckpt_path}")
+    ckpt = torch.load(ckpt_path, map_location="cuda", weights_only=False)
+    print(f"[video_only] {ckpt_path.name} iter={ckpt.get('iteration')} "
+          f"trainable_params={len(ckpt['trainable'])}")
+
+    # Phase A: env with render_mode=None — even constructing with rgb_array
+    # adds gymnasium hooks that perturb state per step. Pure inference only.
+    # Phase B (in _record_eval_video) builds its own mujoco.Renderer for replay.
+    dataset = OGBenchIQLDataset(cfg["env"]["dataset"], render_mode=None)
+
+    iql_cfg = IQLConfig(
+        expectile=cfg["train"]["expectile"], discount=cfg["train"]["discount"],
+        tau=cfg["train"]["tau"], alpha=cfg["train"]["awr_alpha"],
+        randomize_gemma=cfg["train"].get("randomize_gemma", False),
+    )
+    agent = GemmaIQL(
+        state_dim=dataset.state_dim, action_dim=dataset.action_dim,
+        goal_dim=dataset.goal_dim, cfg=iql_cfg,
+        gemma_start=cfg["backbone"]["start"], gemma_end=cfg["backbone"]["end"],
+        model_dir=cfg["backbone"]["model_dir"],
+    ).to("cuda")
+    if cfg["train"].get("compile_backbone", False):
+        from src.optimizations import compile_backbone
+        agent.shared_gemma = compile_backbone(agent.shared_gemma)
+
+    with torch.no_grad():
+        sd = dict(agent.named_parameters())
+        for n, p in ckpt["trainable"].items():
+            if n in sd:
+                sd[n].data.copy_(p.to("cuda"))
+    print("[video_only] state loaded; recording video")
+
+    video_path = out_dir / "rollouts.mp4"
+    _record_eval_video(
+        agent, env=dataset.env,
+        state_mean=dataset.state_mean, state_std=dataset.state_std,
+        goal_mean=dataset.goal_mean, goal_std=dataset.goal_std,
+        goal=dataset.goal,
+        num_episodes=num_episodes, max_ep_len=cfg["max_ep_len"],
+        device="cuda", out_path=video_path,
+        render_width=render_width, render_height=render_height,
+        max_attempts=max_attempts,
+        pad_to_steps=pad_to_steps,
+        final_freeze_frames=final_freeze_frames,
+    )
+    vol_data.commit()
+    print(f"[video_only] DONE → {video_path}")
+
+
+def _train_iql_impl(run_id: str, config_path: str, resume: bool = False):
     import yaml
     from infra import registry
     from infra.resume import patch_config_paths
@@ -235,6 +549,18 @@ def train_iql(run_id: str, config_path: str, resume: bool = False):
     from src.train_iql_ogbench import train
     train(cfg, device="cuda", config_path=config_path,
           run_id=run_id, post_ckpt_hook=_post_ckpt)
+
+
+# ---- IQL training worker (Borrowed Geometry expansion) ----
+# torch 2.9.0 + cu128 supports B200 (sm_100). B200 first for ~2x speed.
+@app.function(
+    volumes=VOLUMES,
+    gpu=["B200", "H200", "H100", "A100-80GB"],
+    timeout=24 * 3600,
+    retries=0,
+)
+def train_iql(run_id: str, config_path: str, resume: bool = False):
+    return _train_iql_impl(run_id, config_path, resume)
 
 
 # ---- ES fitness worker (Phase 2) ----
