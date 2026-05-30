@@ -373,3 +373,38 @@ divergence + restores semantics, does not install capability," resolves the peer
 and strengthens H_high / F2 (largely irreducible). The decisive remaining test is a **trained**
 low-rank adapter (this bounds only the no-retrain SVD floor). Figures: `e4_capability_figures.py`
 (`de7d16d`) → fig_kl_vs_capability, fig_head_bar, fig_answertoken_kl (`results/e4_capreadout_figs`).
+
+### Literature scan — exploit strategy (2026-05-30, workflow `graftlm-litscan`)
+6-thread SOTA+theory sweep mapped to our findings. **Reframe: the cliff is the PREDICTED behaviour of
+low-rank edits, not a quirk** — three converging explanations:
+- **Metric discontinuity** (Schaeffer "Are Emergent Abilities a Mirage?" NeurIPS 2023): an exact-match
+  metric (acc@0.5 via exact `<loc>` emission) binarizes smooth continuous KL gains into a cliff.
+- **KL↛argmax is intrinsic to low-rank** (Biderman "LoRA Learns Less and Forgets Less" TMLR 2024):
+  per-token KL decouples from task accuracy; full-FT deltas are 10–100× higher rank than typical LoRA
+  (the empirical twin of our eff-rank 1440).
+- **Mechanism** ("Perception Tokens" 2412.03548): structured output = emitting a NEW token TYPE =
+  a generation-POLICY change, not distribution re-weighting → a no-retrain edit literally cannot make
+  a never-emitted `<loc>` token the argmax, however much KL it closes. Late-layer localized (Cross-modal
+  Information Flow 2411.18620: <5% late-stage flow carries answer formation).
+- **Theory rank budget** (Zeng & Lee "Expressive Power of LoRA" ICLR 2024): full expressivity needs
+  rank ~ d/2 ~ 1152 for Gemma-2-2b (d=2304) — strikingly close to our eff-rank 1440. So trained
+  low-rank CAN install in principle, but near-half-embedding rank, NOT rank-8.
+**Key:** NO paper claims a *no-retrain* rank-8 edit installs capability; every optimistic result needs
+training. The genuine open contest is the RANK THRESHOLD under training — tail (Biderman / small-
+singular-values 2410.17770 → high, ~1440) vs top-k (Si et al. 2025 / Zeng-Lee d/2 → maybe cheaper).
+Our result is therefore a citable *information-floor*, not a near-miss.
+**Next experiments (proposed):**
+- **E-Q2 (near-free, GraftLM-owned, run FIRST as a gate):** re-score the EXISTING frozen generations
+  (`results/e4_capreadout_sweep`+`answerkl`) with a CONTINUOUS metric (mean IoU, no 0.5 threshold;
+  per-`<loc>`-digit edit-distance) → how much of the cliff is a discontinuous-metric artifact vs
+  genuine policy non-installation? No new training (~1–2 GPU-h re-analysis). Grounded in Schaeffer.
+- **E-Q1 (DECISIVE, likely the LoRA agent's; GraftLM supplies the harness + no-retrain baseline):**
+  trained low-rank adapter rank ladder {8,32,128,256,512} on the base decoder (same frozen E4 bridge +
+  R_cap + `<loc>`-emission readout), top-k-SVD-init arm vs random-init arm. Smallest trained rank that
+  flips `<loc>` emission 0→>0 and beats the no-retrain curve. If rank-128 installs → cheaply
+  exploitable WITH retraining (moonshot alive); if near-full-rank → H_high/F2 confirmed strongest.
+- **E-Q3 (localization):** late-only (L19-26) vs all-layers vs early-only trained adapter → is the
+  structured-output capability a targeted late-layer sub-edit, or depth-distributed (our F2)?
+**Provenance caveat:** marquee papers (Schaeffer, Biderman, Zeng-Lee, LoRA, task-arithmetic, Platonic)
+are solid + correctly framed; the niche arXiv IDs (2412.03548, 2411.18620, 2410.17770, 2511.04869, Si
+2025) are agent-surfaced → verify before any formal citation.
