@@ -233,3 +233,36 @@ def bootstrap_ci(values, n_boot=1000, seed=1337, stat="mean", q=(2.5, 97.5)):
     boots = np.array([fn(v[rng.integers(0, v.size, v.size)]) for _ in range(n_boot)])
     lo, hi = np.percentile(boots, q)
     return {"point": float(fn(v)), "lo": float(lo), "hi": float(hi), "n": int(v.size)}
+
+
+# ===========================================================================
+# Discovery↔confirmation firewall (prereg §4 / §9-1c). ONE tested split point.
+# ===========================================================================
+
+def enforce_split(held, name="split", **strata):
+    """Route EVERY discovery/confirmation carve through here. The "held tensor captured but never
+    used" leak hit W9 v1 AND GraftLM E4 (two independent occurrences = systemic), so the split is
+    factored into a single fail-loud utility instead of being re-inlined per job.
+
+      held : 1-D bool tensor/array — True marks a SEALED confirmation token.
+      **strata : optional named 1-D bool masks further stratifying the confirmation half
+                 (e.g. text=~is_img → conf_text_idx). Each is AND-ed with `held`.
+
+    The discovery half is the exact complement of `held` (disjoint + complete by construction);
+    the only real failure mode — the one that bit W9 v1 / GraftLM E4 — is an EMPTY half (a held
+    set carved but never used), so both halves are asserted non-empty. Returns disc_mask (bool),
+    disc_idx, conf_idx, one conf_<name>_idx per stratum, and counts. FAILS LOUD; no silent path."""
+    import numpy as np
+    held_np = np.asarray(held).astype(bool).ravel()
+    n = held_np.size
+    disc_np = ~held_np
+    n_conf = int(held_np.sum()); n_disc = int(disc_np.sum())
+    assert n_conf > 0, f"[{name}] confirmation (held) half EMPTY — the sealed-half firewall is a no-op"
+    assert n_disc > 0, f"[{name}] discovery half EMPTY — nothing to fit the dictionary on"
+    out = {"disc_mask": disc_np, "disc_idx": np.where(disc_np)[0], "conf_idx": np.where(held_np)[0],
+           "n": int(n), "n_disc": n_disc, "n_conf": n_conf}
+    for sname, m in strata.items():
+        m_np = np.asarray(m).astype(bool).ravel()
+        assert m_np.size == n, f"[{name}] stratum '{sname}' size {m_np.size} != held size {n}"
+        out[f"conf_{sname}_idx"] = np.where(held_np & m_np)[0]
+    return out
