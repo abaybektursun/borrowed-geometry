@@ -40,7 +40,10 @@ def load_probe_images(n_per_probe=384, seed=SEED):
     import numpy as np
     from datasets import load_dataset
 
-    images, held, tasks, hashes = [], [], [], []
+    # Dedup by content hash GLOBALLY: the vision tower never sees the prompt, so RefCOCO's
+    # multiple referring-expressions per image (and any cross-probe repeat) are pure duplicates
+    # that would correlate the SAE training data. Stream until n_per_probe UNIQUE images.
+    images, held, tasks, hashes, seen = [], [], [], [], set()
     for probe in MM_PROBES:
         ds = load_dataset(probe["dataset"], split=probe["split"], streaming=True)
         n = 0
@@ -49,16 +52,19 @@ def load_probe_images(n_per_probe=384, seed=SEED):
             if img is None:
                 continue
             img = img.convert("RGB")
-            b = img.tobytes()
+            digest = hashlib.sha1(img.tobytes()).hexdigest()
+            if digest in seen:
+                continue
+            seen.add(digest)
             images.append(img)
-            held.append(int(hashlib.sha1(b).hexdigest()[0], 16) < 4)
+            held.append(int(digest[0], 16) < 4)
             tasks.append(probe["task"])
-            hashes.append(hashlib.sha1(b).hexdigest())
+            hashes.append(digest)
             n += 1
             if n >= n_per_probe:
                 break
         if n < n_per_probe:
-            raise RuntimeError(f"{probe['task']}: only {n}/{n_per_probe} images streamed.")
+            raise RuntimeError(f"{probe['task']}: only {n}/{n_per_probe} UNIQUE images streamed.")
 
     held = np.array(held, dtype=bool)
     manifest = {
