@@ -247,7 +247,26 @@ def _tail_log(s3_prefix, n_bytes=4096):
         raise
 
 
-def watch(s3_prefix, instance_id, deadline_utc=None, poll_s=30, heartbeat_min=5):
+def _resolve_instance_by_prefix(s3_prefix):
+    """Find the (single) running pg-lineage instance tagged with this s3prefix. Lets
+    `pg watch <prefix>` resume without knowing the instance id — the laptop-is-incidental
+    promise. Returns instance id, or raises if 0 or >1 matches."""
+    r = ec2.describe_instances(Filters=[
+        {"Name": "tag:app", "Values": ["pg-lineage"]},
+        {"Name": "tag:s3prefix", "Values": [s3_prefix]},
+        {"Name": "instance-state-name", "Values": ["pending", "running"]},
+    ])
+    iids = [i["InstanceId"] for res in r["Reservations"] for i in res["Instances"]]
+    if not iids:
+        raise RuntimeError(
+            f"no running pg-lineage instance tagged s3prefix={s3_prefix!r}. "
+            f"It may have already terminated — check `aws s3 ls s3://{C.BUCKET}/{s3_prefix}/STATUS`.")
+    if len(iids) > 1:
+        raise RuntimeError(f"ambiguous: {len(iids)} pg-lineage instances tagged s3prefix={s3_prefix!r}: {iids}")
+    return iids[0]
+
+
+def watch(s3_prefix, instance_id=None, deadline_utc=None, poll_s=30, heartbeat_min=5):
     """Poll BOTH s3://BUCKET/<prefix>/STATUS and the instance state. Exits as soon as either
     a terminal STATUS appears OR any anomaly fires. Anomalies include: instance terminated
     without STATUS (probable user-data crash); unexpected stopped/stopping; reaper deadline +
@@ -257,6 +276,10 @@ def watch(s3_prefix, instance_id, deadline_utc=None, poll_s=30, heartbeat_min=5)
 
     Exit codes: see WATCH_EXIT_* module constants + argparse epilog.
     """
+    if instance_id is None:
+        instance_id = _resolve_instance_by_prefix(s3_prefix)
+        print(f"[watch] resolved instance from tag:s3prefix={s3_prefix} → {instance_id}",
+              file=sys.stderr)
     deadline = None
     if deadline_utc:
         deadline = dt.datetime.strptime(deadline_utc.rstrip("Z"), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
@@ -364,6 +387,30 @@ def logs(s3_prefix):
     sys.stdout.write(obj["Body"].read().decode(errors="replace"))
 
 
+def audit():
+    """Diff running instances against reaper schedules. Surfaces (a) orphan reaper
+    schedules whose instance has already terminated (harmless but messy), and (b) running
+    pg-lineage instances with NO armed reaper (the dangerous case — a wedged box that
+    nothing will kill). Prints a one-line summary then either 'clean' or the discrepancies."""
+    running = {i["InstanceId"]: i for i in _running()}
+    scheds = {}
+    paginator = sched.get_paginator("list_schedules")
+    for page in paginator.paginate(NamePrefix="pg-reap-"):
+        for s in page["Schedules"]:
+            scheds[s["Name"][len("pg-reap-"):]] = s["Name"]
+    orphan_reapers = sorted(set(scheds) - set(running))
+    reaperless = sorted(set(running) - set(scheds))
+    print(f"audit: {len(running)} running, {len(scheds)} reapers, "
+          f"{len(orphan_reapers)} orphans, {len(reaperless)} reaper-less")
+    if not orphan_reapers and not reaperless:
+        print("  clean.")
+        return
+    for iid in reaperless:
+        print(f"  REAPER-LESS instance (DANGER — manually `pg kill {iid}`): {iid}")
+    for iid in orphan_reapers:
+        print(f"  orphan reaper (schedule for terminated instance): pg-reap-{iid}")
+
+
 def collect(prefix, expect=None):
     r = s3.list_objects_v2(Bucket=C.BUCKET, Prefix=prefix)
     done = [o["Key"] for o in r.get("Contents", []) if o["Key"].endswith("/STATUS")]
@@ -403,10 +450,13 @@ def main():
     w = sub.add_parser("watch", help="poll BOTH S3 STATUS and instance state; exit fast on anomaly",
                        epilog=_WATCH_EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     w.add_argument("s3_prefix")
-    w.add_argument("--instance", required=True, help="instance id to watch")
+    w.add_argument("--instance", default=None,
+                   help="instance id; omit to resolve from tag:s3prefix=<prefix> (laptop-resumable)")
     w.add_argument("--deadline-utc", default=None, help="YYYY-MM-DDTHH:MM:SSZ; exit 4 on deadline+grace")
     w.add_argument("--poll-s", type=int, default=30)
     w.add_argument("--heartbeat-min", type=int, default=5)
+
+    sub.add_parser("audit", help="diff running instances vs reaper schedules (orphans + reaper-less)")
 
     m = sub.add_parser("map")
     m.add_argument("job_module")
@@ -451,6 +501,8 @@ def main():
             sys.exit(watch(last["s3_prefix"], last["instance_id"], last["deadline_utc"]))
     elif a.cmd == "watch":
         sys.exit(watch(a.s3_prefix, a.instance, a.deadline_utc, a.poll_s, a.heartbeat_min))
+    elif a.cmd == "audit":
+        audit()
     elif a.cmd == "ps":
         ps()
     elif a.cmd == "kill":

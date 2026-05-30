@@ -64,8 +64,14 @@ State lives entirely in EC2 tags + S3; the launcher holds none and can be closed
 # --json   one-line JSON {instance_id, type, s3_prefix, reap, deadline_utc, bucket}
 # --detach opt OUT of watching (return after launch; instance still self-terminates via reaper)
 
-# Watch a previously-launched instance (useful for resuming after laptop dies):
+# Watch a previously-launched instance (e.g. after laptop reboot). --instance is OPTIONAL:
+# omitted, the launcher resolves the instance from `tag:s3prefix=<prefix>` (laptop-resumable).
+./infra/aws_pg/pg watch results/<name>
 ./infra/aws_pg/pg watch results/<name> --instance i-xxx --deadline-utc 2026-05-30T06:02:20Z
+
+./infra/aws_pg/pg audit              # diff running instances vs reaper schedules
+                                     #   surfaces (a) orphan reapers (schedule for terminated instance)
+                                     #   and (b) REAPER-LESS instances (DANGER — `pg kill` them)
 
 # Watch exit codes (also shown in `pg run --help` / `pg watch --help` epilog):
 #   0  STATUS marker present — read it for the job's exit code
