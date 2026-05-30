@@ -35,18 +35,21 @@ def main():
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    # MUST run before any huggingface_hub/transformers import: hf caches HF_HUB_OFFLINE into a
+    # module constant AT IMPORT, so run_job.sh's HF_HUB_OFFLINE=1 sticks if hf is imported first
+    # (→ model_info raises OfflineModeIsEnabled). diff_harvest's top is light (no hf), safe to import.
+    from infra.pg import diff_harvest as H
+    H.hf_online_setup()                    # HF_TOKEN + online mode (gated PG2 / SigLIP)
+
     import numpy as np
     import torch
     from huggingface_hub import HfApi
     from transformers import PaliGemmaForConditionalGeneration, SiglipVisionModel
 
-    from infra.pg import diff_harvest as H
     from infra.pg import diff_metrics as DM
     from infra.pg.contrast_a1 import V0_SIGLIP_REPO, probe_swap_structure
     from infra.pg.entities import ENTITIES, resolve_submodule_paths
     from infra.pg.weight_diff import compute_weight_diff
-
-    H.hf_online_setup()                    # HF_TOKEN + online mode (gated PG2 / SigLIP)
 
     # --- read cached W1 reference (instance-role aws cli; fail loud, no transcription) ---
     ref_local = out / "reference_w1_real_dw_summary.json"
