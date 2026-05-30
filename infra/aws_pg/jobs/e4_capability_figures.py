@@ -27,11 +27,13 @@ import subprocess
 
 BUCKET = "pg-lineage-769063704696"
 SWEEP_KEY = "results/e4_capreadout_sweep/out/e4_capability_sweep.json"
-RKL_KEY = "results/e4_basept_v2/out/e4_compress_curve.json"   # E4 install-axis R_KL (same k-grid)
+RKL_KEY = "results/e4_basept_v2/out/e4_compress_curve.json"   # E4 install-axis R_KL (prompt tokens)
+ANSWERKL_KEY = "results/e4_capreadout_answerkl/out/e4_capability_answerkl.json"  # answer-token R_KL bridge
 DELTA = 0.10                                                  # frozen verdict margin (prereg §6)
 
 C_CAP = "#0072B2"    # blue — capability recovery R_cap
-C_KL = "#555555"     # gray — behavioural KL closure R_KL (E4)
+C_KL = "#555555"     # gray — behavioural KL closure R_KL (E4, prompt tokens)
+C_AKL = "#E69F00"    # amber — answer-token R_KL (bridge)
 C_NULL = "#D55E00"   # vermillion — E_scale / N3 nulls
 C_CEIL = "#009E73"   # green — CEILING
 
@@ -62,6 +64,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--sweep-key", default=SWEEP_KEY)
     ap.add_argument("--rkl-key", default=RKL_KEY)
+    ap.add_argument("--answerkl-key", default=ANSWERKL_KEY)
+    ap.add_argument("--no-answerkl", action="store_true", help="skip Fig.4 (answer-token bridge)")
     ap.add_argument("--freeze-tag", default="graftlm-capreadout-prereg")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
@@ -71,6 +75,10 @@ def main():
     _fetch(a.rkl_key, out / "rkl.json")
     sweep = json.loads((out / "sweep.json").read_text())
     rkl = json.loads((out / "rkl.json").read_text())
+    answerkl = None
+    if not a.no_answerkl:
+        _fetch(a.answerkl_key, out / "answerkl.json")
+        answerkl = json.loads((out / "answerkl.json").read_text())
 
     import matplotlib
     matplotlib.use("Agg")
@@ -162,7 +170,53 @@ def main():
         fig.savefig(out / f"fig_head_bar.{ext}", bbox_inches="tight", dpi=150)
     plt.close(fig)
 
-    idx = {"figures": ["fig_kl_vs_capability", "fig_head_bar"], "tag": "CONFIRMATORY",
+    # ---- fig_answertoken_kl (prereg Fig.4) — the same-token bridge ------------------------------
+    figures = ["fig_kl_vs_capability", "fig_head_bar"]
+    if answerkl is not None:
+        fig, axes = plt.subplots(1, len(tasks), figsize=(6.6 * len(tasks), 5.4), squeeze=False)
+        for ax, t in zip(axes[0], tasks):
+            cf = sweep["tasks"][t]["configs"]
+            akl = answerkl["tasks"][t]["configs"]
+            rcap = [cf[f"rank{k}"]["R_cap"] for k in ks]
+            rk = [rkl_curve[k]["R_KL"] for k in ks]
+            rak = [akl[f"rank{k}"]["R_KL_ans"] for k in ks]
+            rak_lo = [akl[f"rank{k}"]["lo"] for k in ks]
+            rak_hi = [akl[f"rank{k}"]["hi"] for k in ks]
+            ax.plot(ks, rk, "--s", color=C_KL, lw=2, ms=6,
+                    label="R_KL — prompt tokens (E4)")
+            ax.fill_between(ks, rak_lo, rak_hi, color=C_AKL, alpha=0.18)
+            ax.plot(ks, rak, "-.D", color=C_AKL, lw=2.2, ms=6,
+                    label="R_KL — ANSWER tokens (bridge)")
+            ax.plot(ks, rcap, "-o", color=C_CAP, lw=2.4, ms=7,
+                    label="R_cap — task capability")
+            ax.axhline(1.0, color=C_CEIL, ls="--", lw=1.2)
+            ax.axhline(0.0, color="#888", ls=":", lw=1)
+            rak8, rcap8 = akl["rank8"]["R_KL_ans"], cf["rank8"]["R_cap"]
+            ax.annotate(f"rank-8: answer-KL closes {rak8:.0%}\nbut capability = {rcap8:.0%}",
+                        xy=(8, rak8), xytext=(8 * 1.4, rak8 - 0.42), fontsize=8.5,
+                        arrowprops=dict(arrowstyle="->", color="#444"))
+            ax.set_xscale("log", base=2)
+            ax.set_xticks(ks)
+            ax.set_xticklabels([str(k) for k in ks])
+            ax.set_xlabel("rank-k per decoder matrix (log₂)")
+            ax.set_ylabel("recovery fraction")
+            ax.set_ylim(-0.12, 1.12)
+            ax.set_title(f"{t}: distributional closure ≫ capability on the SAME tokens", fontsize=10.5)
+            ax.legend(fontsize=8, loc="center right")
+            ax.grid(alpha=0.25)
+        fig.suptitle("Fig.4 — Answer-token bridge: the cheap edit closes most of the KL gap even on the "
+                     "ANSWER tokens, yet recovers little capability\n(kills the prompt-vs-answer "
+                     "population-mismatch objection — the cliff is capability-vs-distribution, not token-set)",
+                     fontsize=11, y=1.04)
+        akl_prov = prov + f" · answer-R_KL s3://{BUCKET}/{a.answerkl_key}"
+        fig.text(0.005, 0.002, akl_prov, fontsize=5, color="#666", ha="left", va="bottom")
+        fig.tight_layout()
+        for ext in ("png", "pdf"):
+            fig.savefig(out / f"fig_answertoken_kl.{ext}", bbox_inches="tight", dpi=150)
+        plt.close(fig)
+        figures.append("fig_answertoken_kl")
+
+    idx = {"figures": figures, "tag": "CONFIRMATORY",
            "sweep": a.sweep_key, "rkl": a.rkl_key, "freeze_tag": a.freeze_tag, "delta": DELTA,
            "rank8": {t: {"R_cap": sweep["tasks"][t]["configs"]["rank8"]["R_cap"],
                          "R_cap_ci": sweep["tasks"][t]["configs"]["rank8"]["R_cap_ci"],
