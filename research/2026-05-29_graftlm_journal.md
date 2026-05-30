@@ -433,3 +433,55 @@ Our result is therefore a citable *information-floor*, not a near-miss.
 **Provenance caveat:** marquee papers (Schaeffer, Biderman, Zeng-Lee, LoRA, task-arithmetic, Platonic)
 are solid + correctly framed; the niche arXiv IDs (2412.03548, 2411.18620, 2410.17770, 2511.04869, Si
 2025) are agent-surfaced → verify before any formal citation.
+
+---
+
+## Trained-Exploit project (prereg `2026-05-30_graftlm_trained_exploit_prereg.md`) — execution
+
+Prereg corrected post-verification + committed (`1206ea1`); E-Q3 mask set locked `{all, early L0–6,
+middle L10–16, late L19–25}`; E-Q1 owner = GraftLM (build now, run after freeze). Job code: E-Q2
+`eq2_continuous_rescore.py` (`c91f962`), E-Q1 `eq1_trained_adapter.py` (`d65b55e`).
+
+### E-Q2 — continuous-metric re-score (the gate)  ✅ DONE (2026-05-30)
+- **Artifact:** `s3://pg-lineage-769063704696/results/eq2_continuous_rescore/out/eq2_continuous_rescore.json`
+  (+ `eq2_per_example.json`, the full N=1975 table — closes the 12-gens/config storage gap so no
+  re-generation is ever needed again). g6e.8xlarge L40S, exit 0, 1365 s, **self-terminated $0 idle**.
+  Smoke: `results/eq2_smoke/`.
+- **Method:** regenerated the no-retrain edit-family RefCOCO testA gens (greedy + seed-1337 →
+  bit-identical to the frozen sweep) and scored continuous IoU (no 0.5 threshold) + `<loc>`-emission
+  fraction + coordinate precision. **Provenance-first: recompute from the artifact, do not transcribe
+  these for a new comparison.**
+- **RESULT (recompute to cite):** R_cap on continuous-IoU vs acc@0.5, with `<loc>`-emission, per rank:
+
+  | rank | emission [95% CI] | R_cap(cont-IoU) [CI] | R_cap(acc@0.5) | n_emit |
+  |---|---|---|---|---|
+  | FLOOR | 0.001 [.000,.002] | 0.000 [.000,.000] | 0.000 | 1 |
+  | 8 / 32 / 128 / 512 | 0.000 [.000,.000] | 0.000 [.000,.000] | 0.000 | 0 |
+  | 1024 | 0.625 [.604,.646] | 0.768 [.727,.810] | 0.802 | 1234 |
+  | CEILING | 0.936 [.926,.947] | 1.000 | 1.000 | 1849 |
+
+- **VERDICT — H_policy confirmed, H_metric (discontinuous-metric confound) REFUTED.** Through rank-512
+  the continuous metric equals the thresholded metric at exactly 0 — there is **no smooth
+  sub-threshold recovery**, because emission is identically 0 (nothing to partially credit). The
+  acc@0.5 cliff is **genuine generation-policy non-installation**, not a metric-binarization artifact.
+  This is the prediction the corrected literature supports (Si: top-k≠task-directions; Perception
+  Tokens: emitting a new token-TYPE is a policy change) — and the *opposite* of a Schaeffer "mirage"
+  (which needs a latent rising signal a continuous metric recovers; 0/0 here is genuine absence).
+- **Decomposition:** below rank-1024 the cliff is 100% format-non-emission. The rank-1024→CEILING
+  residual is **mostly emission-rate** (62.5%→93.6%); coordinate precision among emitted boxes is
+  already comparable (coord-L1 0.139 vs 0.154), so once a box is emitted it is roughly as accurate as
+  the ceiling's. The no-retrain `<loc>`-policy flips on only at ~eff-rank (rank-1024 ≈ 66% of params).
+- **Consequence for E-Q1:** RefCOCO primary = **acc@0.5 + `<loc>`-emission** (continuous-IoU is
+  degenerate-with-acc below the flip; informative only above it). The decisive E-Q1 question is now
+  sharp: **does *training* flip `<loc>`-emission below rank-1024?** Trained rank≤128 flip → H_topk;
+  rank≤512 → H_threshold; no flip ≤512 → H_floor.
+- Pending deliverable: `fig_eq2_cliff_decomp` (acc@0.5 vs cont-IoU vs emission vs rank) — batch with
+  the E-Q1 figure suite.
+
+### E-Q1 — decisive trained-adapter ladder  ⏳ BUILT, not yet run
+- Job `eq1_trained_adapter.py` (`d65b55e`): hand-rolled rank-k adapter (W+A·B), top-k init = the
+  no-retrain rank-k SVD edit (free in-run apples-to-apples: eval-at-init = no-retrain, after-train =
+  trained); KL(teacher‖student) distil of PG2-pt on held-out RefCOCO-val + TextVQA-train; decoder
+  adapter only, all else frozen exactly as E4; image content-hash split audit HALTs on leak. Runs
+  after the E-Q1 wiring smoke → recipe calibration on the rank-1024 trainable-at-full positive control
+  → FREEZE.
