@@ -336,3 +336,40 @@ two capability-axis anchors on RefCOCO testA, N=100, seed 1337, greedy.
   Standard-bucket slot.
 - **Infra:** g6e did NOT self-terminate cleanly here either (exit=0 but stuck `running` → `pg kill`).
   Standard (c7i/m7i) bucket full from another agent → figure job queued/retrying.
+
+### Adversarial audit + answer-token bridge (verdict closed, 2026-05-30)
+Independent adversarial agent audited the frozen result (try-to-refute). **HEADLINE SURVIVES:
+yes-with-caveats.** Confirmed: RefCOCO R_cap=0 is real (0/12 `<loc>` tokens, worst-case-0 cancels in
+R_cap), R_cap normalization sound (FLOOR=0, CEILING=full pt LM), nulls/anchors sane. Three caveats it
+raised + how resolved:
+1. **(MAJOR, now CLOSED) Pre-registered answer-token R_KL bridge (Fig.4) was unimplemented** → built
+   `e4_capability_answerkl.py` (`6477bec`) and ran it (N=2000, `results/e4_capreadout_answerkl`,
+   g6e exit=0). Teacher-forced KL(PG2-pt‖edited) on GT answer tokens, same frozen edit family.
+   **Three-axis picture at rank-8** (answer-R_KL CIs over 9875/7333 positions):
+
+   | task | prompt-R_KL (E4) | answer-R_KL (bridge) | R_cap (capability) |
+   |---|---|---|---|
+   | RefCOCO | 0.583 | 0.552 [.549,.554] | **0.000** |
+   | TextVQA | 0.583 | 0.749 [.745,.753] | **0.153** |
+
+   The edit closes 55–75% of the KL gap **on the answer tokens themselves**, yet recovers 0–15% of
+   capability → **the population mismatch does NOT explain the cliff.** The cliff is
+   distribution-vs-argmax: the answer-token next-token distribution is half-to-three-quarters
+   recovered, but greedy generation gets the task ~0–15% right. This *strengthens* "cheap talk."
+   Nulls clean (E_scale ≤0.065, N3 ≤0.048); CEILING R_KL_ans=1.0, FLOOR=0.
+2. **(MAJOR, scoping) TextVQA overshoot = weak ANLS ceiling.** CEILING ANLS=0.174 (pt verbose under
+   generic `answer en`; ANLS τ=0.5 rewards terse), so SVD-truncated terser answers score *higher* →
+   R_cap(512)=1.42, R_cap(1024)=1.10, non-monotone. **High-rank TextVQA R_cap is NOT a literal
+   capability fraction** — the headline is the LOW-rank (rank-8) readout, far from ceiling, unaffected.
+   **RefCOCO is the artifact-free load-bearing evidence** (clean cliff; emits referent text but zero
+   coordinates).
+3. **(MINOR) 2-task generality** (COCO deferred, RefCOCO N=1975 = full testA). Disclosed.
+
+**FINAL VERDICT (capability-grounding of GraftLM):** the no-retrain low-rank graft's KL-closure is
+**not** task capability. At rank-8 it closes ~58% of the average KL gap (and 55–75% even on the answer
+tokens) but installs **0%** of RefCOCO localization and **15%** of TextVQA capability; the task
+capability lives in the near-full-rank tail. This narrows the cheap-install claim to "closes
+divergence + restores semantics, does not install capability," resolves the peer-review's #1 caveat,
+and strengthens H_high / F2 (largely irreducible). The decisive remaining test is a **trained**
+low-rank adapter (this bounds only the no-retrain SVD floor). Figures: `e4_capability_figures.py`
+(`de7d16d`) → fig_kl_vs_capability, fig_head_bar, fig_answertoken_kl (`results/e4_capreadout_figs`).
