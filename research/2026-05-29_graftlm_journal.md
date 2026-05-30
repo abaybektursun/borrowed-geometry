@@ -56,6 +56,30 @@ TextVQA; "full recovery needs near-full rank" is extrapolation past rank-1024.
 a PG2 self-anchor before any claim; a TRAINED-low-rank-adapter test would directly probe the moonshot;
 an answer-token + task-accuracy readout would connect KL-closure to capability; pin the base-init SHA.
 
+### FOUNDATION AUDIT (post peer-review, workflow `wqf5toh4o`) — 2 cross-cutting risks resolved
+1. **Base-init confound = MOOT on the revision axis (DE-RISK, sev low).** `google/gemma-2-2b` has ONE
+   branch, ZERO tags; weights uploaded ONCE (`c0d944b6`, 2024-07-16) and **byte-identical** (LFS
+   SHA256 invariant) at the G0-pinned `c5ebcd40` = current main. No second weight-bearing revision
+   exists → a dW_version null floor is unconstructible → **a revision mismatch CANNOT inflate
+   eff-rank/magnitude.** W1 + E2 both diff the canonical only-ever weights. **The full-rank F2 headline
+   is NOT threatened by base-init.** Residual (weaker, undocumented) question: was PG2-LM init from
+   THIS public repo vs an internal/distilled ckpt — cheapest close = an embed_tokens shared-256k-row
+   exact-match probe (single CPU load). Hardening TODO: hard-pin `L0.revision='c5ebcd40…'` + add an
+   LM-init assertion to G0 (currently only SigLIP/vision is gated).
+2. **Split-enforcement bug = SYSTEMIC, sev HIGH — but GraftLM's own results are CLEAN.** The held mask
+   (`build_mm_batch` sha1-nibble<4) is opt-in and **NOT enforced** in **W4-crosscoder, W4-SAE, W8, W5,
+   W3** — their binding gate/selection runs IN-SAMPLE on the full set (held computed then dropped or
+   demoted to a redundant 'replication' stat). Only **W9 v2** (post-`e515553`) enforces it. **E2
+   builds no split (deterministic weight decomp); E4 builds no split + no-retrain SVD fits nothing to
+   the probe → no leakage.** So the systemic bug threatens **W3/W4/W5 locked claims**, not GraftLM.
+   Root cause: no shared `enforce_split()`. Fix (to ship as a study-wide service): a tested
+   `split_disc_conf(held_mask, *arrays)` / `SplitView` that fail-louds on empty strata and refuses a
+   full-set accessor on the gate path, so a caller physically cannot select+test in-sample.
+3. **W6↔E4 (other agent's) — courtesy hand-off:** W6 L20 ρ_novel=0 (re-weighting, no new features) +
+   R_KL recon≫error COHERES with E4's smaller pt→mix head (0.306) + higher norm-reliance (~9%):
+   gain-modulation/re-weighting predicts a diffuse, less-low-rank-head shift. L5/L12 unblind still
+   running live (no metrics yet) → convergence partially locked. Handed to the W6↔E4 agent.
+
 ### Infra notes banked (→ fold into aws-pg skill later)
 1. **`pg run --args` needs the `=` form** for a value that itself looks like a lone option:
    `--args="--smoke"` (not `--args "--smoke"`). A space-containing value (`"--layer 20"`) is fine;
@@ -232,3 +256,48 @@ needs-rework on wording.)
   base↔VLM pair to S3. Report exploratory + base-init-unverified caveats. Next after pt-mix.
 - **Infra:** p4d does NOT self-terminate reliably → `pg kill` on STATUS (reaper is backstop). W9 agent
   cycles g6e continuously → use the P bucket (p4d) for isolation; p5 had zero capacity all night.
+
+---
+
+## Capability readout (E4 follow-up) — PREFLIGHT (2026-05-30)
+
+Prereg: `2026-05-30_graftlm_capability_readout_prereg.md`. Question: does E4's no-retrain rank-k
+KL-closure (R_KL) correspond to recovery of zero-shot TASK CAPABILITY? The R_KL caveat (KL-mass
+divergence closure, NOT capability) was the #1 unbounded item from the peer review; this grounds it.
+
+Job `infra/aws_pg/jobs/e4_capability.py` @ `ff355d0` — native zero-shot generate-and-score (NOT the
+transfer recipe; reuses battery_tasks `_refcoco_prompt`/`_refcoco_score` verbatim). Preflight = the
+two capability-axis anchors on RefCOCO testA, N=100, seed 1337, greedy.
+
+- **CEILING (PG2-pt)** acc@0.5 = **0.28** [0.19, 0.37]  ·  **FLOOR (PG2 vision/proj + base
+  gemma-2-2b decoder)** = **0.00** [0,0]  ·  dynamic range **0.28 ≥ 0.15 → GATE PASS**.
+  swap_gate clean (287 decoder keys swapped, vision/proj/embed PG-identical, forwards finite).
+  FLOOR emits non-localising text ("* 1 * 2 * 3", essays) — a no-install decoder genuinely cannot
+  detect; the install is what installs the capability. **Native-capability axis is VALID.**
+  Provenance: `s3://pg-lineage-769063704696/results/e4_capreadout_preflight/out/`.
+- **Padding ruled out (critic-before-belief).** 0.28 is modest for RefCOCO, so I re-ran at
+  **batch=1** (zero padding) to test whether batched right-pad + prefix-LM `generate` was suppressing
+  PG2: CEILING **0.27** [0.18,0.36] — identical to batch=8 (Δ=0.01, full CI overlap). So 0.28 is the
+  GENUINE zero-shot acc of paligemma2-3b-**pt-224** (pretrain checkpoint, 224 res, greedy, no
+  transfer — modest is expected; pt is pre-transfer). Batched generation is valid → keep batch=8 for
+  the sweep. Provenance: `results/e4_capreadout_preflight_b1/out/`.
+- **Stay on pt-224 (NOT 448/896).** A higher-res checkpoint would raise CEILING (~0.6-0.7) but break
+  comparability with E4's R_KL (computed on pt-224). The R_cap-vs-R_KL comparison REQUIRES the same
+  checkpoint → keep 224, accept the modest dynamic range.
+- **Consequence for the sweep — bump N.** FLOOR=0 exactly → R_cap(k)=m(k)/m(CEILING); the dominant
+  uncertainty is the CEILING≈0.28 denominator. R_cap CI half-width ≈ 1.96·√(2.18/N): N=500 → ~0.13
+  (> δ=0.10, marginal), N=1000 → ~0.091, N=2000 → ~0.065. Single-task RefCOCO R_cap at the prereg's
+  N=500 would be CI-marginal for the δ=0.10 verdict. Mitigation: raise N to ~1000/task, lean on the
+  3-task AGGREGATE (√3 tighter) + curve SHAPE (within-task, CI-robust) + the **answer-token R_KL**
+  bridge (per-token, thousands → tight, on the same pt-224 model) for the headline; report per-task
+  verdicts honestly incl. "inconclusive" where single-task CIs straddle.
+- **Infra:** both preflight p4d's killed manually (exit=0 but stuck `running`/`shutting-down`; reaper
+  is backstop). p5 zero capacity; freshly-killed p4d's 96 vCPU keep the P bucket full until fully
+  `terminated` (~8 min drain) → relaunch needs a drain-wait + retry.
+
+### Next (pre-freeze decision pending)
+- Gate PASSED → runbook step 2 = FREEZE (tag + SHA), step 3 = config sweep
+  {FLOOR, rank-8/32/128/512/1024, full=CEILING, E_scale, N3@8, N3@128} × {RefCOCO, TextVQA, COCO} at
+  the bumped N, recording per-example scores + answer-token R_KL. Build the rank-k sweep into
+  `e4_capability.py` (reuse E4's SVD edit construction). Awaiting go on N before freezing (one-way
+  confirmatory door + GPU cost).
