@@ -295,9 +295,44 @@ two capability-axis anchors on RefCOCO testA, N=100, seed 1337, greedy.
   is backstop). p5 zero capacity; freshly-killed p4d's 96 vCPU keep the P bucket full until fully
   `terminated` (~8 min drain) → relaunch needs a drain-wait + retry.
 
-### Next (pre-freeze decision pending)
-- Gate PASSED → runbook step 2 = FREEZE (tag + SHA), step 3 = config sweep
-  {FLOOR, rank-8/32/128/512/1024, full=CEILING, E_scale, N3@8, N3@128} × {RefCOCO, TextVQA, COCO} at
-  the bumped N, recording per-example scores + answer-token R_KL. Build the rank-k sweep into
-  `e4_capability.py` (reuse E4's SVD edit construction). Awaiting go on N before freezing (one-way
-  confirmatory door + GPU cost).
+### FROZEN + RUN — RESULT (2026-05-30)
+- **Freeze:** tag `graftlm-capreadout-prereg` @ `962e752f0` (UTC 2026-05-30T20:07:42Z); sweep code
+  `infra/aws-pg` `6ab75bb`; user chose N=2000 (most rigorous). COCO deferred (pycocoevalcap+java not
+  on AMI); ran {RefCOCO testA N=1975 (full split), TextVQA val N=2000}. Smoke (N=64) validated anchors
+  CEILING R_cap=1.0 / FLOOR=0.0 / nulls=0.0 before freeze.
+- **Sweep:** `e4_capability.py --mode sweep` on g6e.8xlarge `i-0f2188...`, ~50 min, exit=0.
+  `s3://pg-lineage-769063704696/results/e4_capreadout_sweep/out/`. R_KL comparator recomputed from
+  `results/e4_basept_v2` (R_KL(8)=0.583, R_KL(1024)=0.871, CEILING_edit=0.994 — provenance verified,
+  not transcribed).
+
+  | rank k | R_KL (E4 KL-closure) | R_cap RefCOCO | R_cap TextVQA |
+  |---|---|---|---|
+  | 8   | 0.583 | **0.000** [0,0]        | **0.153** [0.12,0.19] |
+  | 32  | 0.617 | 0.000                  | 0.329 [0.27,0.39] |
+  | 128 | 0.659 | 0.000                  | 0.812 [0.71,0.92] |
+  | 512 | 0.739 | 0.000                  | 1.415 [1.31,1.53] |
+  | 1024| 0.871 | 0.797 [0.75,0.85]      | 1.096 [1.03,1.17] |
+  | E_scale / N3@8 / N3@128 | — | 0.000 | 0.000 |
+
+- **VERDICT — H_cliff, BOTH tasks** (frozen rule: R_cap(8) CI entirely below R_KL(8)−δ=0.483). The
+  cheap rank-8 head closes **58% of the KL gap** (E4) but recovers **0%** of RefCOCO localization and
+  **15%** of TextVQA capability. **KL-closure is NOT capability — "cheap talk" confirmed.** This is
+  the decisive capability-grounding the readout set out to get; it resolves the peer-review's #1
+  caveat and **narrows the GraftLM cheap-install claim**: the no-retrain low-rank graft closes
+  divergence + restores *semantics* but does NOT install the *task capability*; that lives in the
+  near-full-rank tail. Strengthens the H_high / F2 "largely irreducible" reading.
+- **Verified (critic-before-belief):** the RefCOCO R_cap=0 is REAL capability absence, not a parse
+  artifact — rank-8/32/128/512 emit **0/12** `<loc>` tokens (no box → IoU 0), while rank-1024 (10/12)
+  and CEILING (12/12) do. Mechanistically legible: generations show rising SEMANTICS with rank
+  (rank32 "dog" → rank128 "woman with dog") but the structured loc-token DETECTION FORMAT only
+  re-installs near full rank. Nulls clean (E_scale/N3 = 0). Anchors correct (CEILING=1, FLOOR=0).
+- **Curve shape (exploratory):** RefCOCO = HARD cliff (loc-format all-or-nothing → 0 until rank-1024);
+  TextVQA = SOFT cliff (gradual 0.15→0.33→0.81) with a mid-rank **overshoot** (rank-512 R_cap=1.42,
+  rank-1024=1.10, CIs exclude 1.0 — the SVD-truncated edit beats pt's own low TextVQA ANLS≈0.17;
+  flagged for the adversarial pass, doesn't touch the rank-8 verdict).
+- **Scope/caveats:** no-retrain SVD edit family ONLY (a TRAINED low-rank adapter is untested — the
+  decisive ceiling test); RefCOCO N=1975 (full testA < 2000); answer-token R_KL bridge (prereg fig 4,
+  `--mode answerkl`) + COCO deferred. Figures (`e4_capability_figures.py` @ `2bc2c1f`) pending a free
+  Standard-bucket slot.
+- **Infra:** g6e did NOT self-terminate cleanly here either (exit=0 but stuck `running` → `pg kill`).
+  Standard (c7i/m7i) bucket full from another agent → figure job queued/retrying.
