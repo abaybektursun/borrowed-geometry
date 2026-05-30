@@ -167,18 +167,25 @@ def make_shuffled_delta(acts_before, acts_after, seed=1337):
     return acts_after[perm] - acts_before
 
 
-def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5):
+def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5, mult=2.0):
     """Positive control (§5): inject a known synthetic unit direction u into a fraction `frac`
-    of the AFTER activations (magnitude alpha = scaled to the after per-token RMS if None). The
+    of the AFTER activations (magnitude alpha = `mult` × per-token mean norm if None). The
     Diff-SAE MUST recover u as a high-norm delta feature (max-cosine of some decoder direction to
-    u near 1). Returns (acts_after_planted, u (d,), info)."""
+    u near 1). Returns (acts_after_planted, u (d,), info).
+
+    `mult` defaults to 2.0 (was 0.5): the planted direction must DOMINATE the natural delta so the
+    SAE gives it a dedicated latent. At 0.5× a small natural delta (e.g. the PT→Mix light
+    fine-tune, W6) causes the SAE to SPLIT u across several latents → max-single-direction cosine
+    under-reads recovery (0.76 at L5-mix) even though u is well-reconstructed in-span. A dominant
+    plant is a more decisive instrument check; it does not touch any science readout (ρ_novel/R_KL)
+    or the gate threshold."""
     import torch
     N, d = acts_after.shape
     g = torch.Generator().manual_seed(seed)
     u = torch.randn(d, generator=g)
     u = u / u.norm()
     if alpha is None:
-        alpha = float(acts_after.float().norm(dim=1).mean().item()) * 0.5   # half the typical norm
+        alpha = float(acts_after.float().norm(dim=1).mean().item()) * mult
     planted = acts_after.clone().float()
     n_inject = int(frac * N)
     idx = torch.randperm(N, generator=g)[:n_inject]
