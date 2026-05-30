@@ -38,39 +38,13 @@ RUN_JOB_SH = "infra/aws_pg/run_job.sh"
 # deadline+ check (single source of truth — the two were drifting apart in PR #52).
 _DEADLINE_GRACE_S = 600
 
-# Pre-launch drainer wait: a same-vCPU-bucket back-to-back launch trips VcpuLimitExceeded
-# because the prior instance still in shutting-down/stopping holds the bucket. NOT a quota
-# check — that's AWS's job (it raises VcpuLimitExceeded loudly, now visible via --json).
-# We ONLY wait on transient teardown states. Concurrent pending/running instances are
-# legitimate (`pg map` fanout, multiple operators) — let AWS adjudicate vCPU contention.
-# 600s, not 300: g6e.8xlarge GPU teardown consistently takes 3–7 min to leave shutting-down.
-_DRAINER_WAIT_MAX_S = 600
-_DRAINER_POLL_S = 10
-
-
-def _wait_for_drainers(timeout=_DRAINER_WAIT_MAX_S):
-    """Block until no pg-lineage instance is in shutting-down/stopping (transient teardown),
-    or timeout. Returns the count of drainers we initially waited on (0 = no wait). Prints
-    progress when waiting so a `pg run` doesn't look hung. Fail loud on timeout."""
-    start = time.monotonic()
-    initial_count = None
-    while time.monotonic() - start <= timeout:
-        r = ec2.describe_instances(Filters=[
-            {"Name": "tag:app", "Values": ["pg-lineage"]},
-            {"Name": "instance-state-name", "Values": ["shutting-down", "stopping"]},
-        ])
-        drainers = [i for res in r["Reservations"] for i in res["Instances"]]
-        if not drainers:
-            return initial_count or 0
-        if initial_count is None:
-            initial_count = len(drainers)
-            print(f"[pg] {initial_count} pg-lineage instance(s) still terminating "
-                  f"(IDs: {[i['InstanceId'] for i in drainers]}); waiting up to {timeout}s for "
-                  f"the vCPU bucket to clear...", file=sys.stderr)
-        time.sleep(_DRAINER_POLL_S)
-    raise RuntimeError(
-        f"pre-launch: pg-lineage instance(s) still in shutting-down/stopping after "
-        f"{timeout}s — refusing to launch into a probable quota collision.")
+# An attempt (type, AZ) is SKIPPED — never waited on — when the type has no capacity in that AZ
+# (InsufficientInstanceCapacity), the AZ doesn't offer the type (Unsupported), or our vCPU bucket
+# is full (VcpuLimitExceeded, e.g. a prior same-bucket instance still draining). The launcher
+# falls through to the next AZ, then the next instance TYPE in the preference list — which can be
+# a DIFFERENT quota bucket (g6e=G, p5=P), so a busy/dry G bucket never blocks a P-bucket launch.
+# "Don't wait for an unavailable machine; launch on an available one." Anything else fails loud.
+_LAUNCH_SKIP = {"InsufficientInstanceCapacity", "Unsupported", "VcpuLimitExceeded"}
 
 
 def _now():
@@ -105,15 +79,17 @@ bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budge
 
 
 # ---- launch --------------------------------------------------------------------------------
-def _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_weights):
-    _wait_for_drainers()
+def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights):
+    """Try each instance TYPE in preference order, each across all AZs (then EC2-chosen-AZ),
+    taking the FIRST that launches. Capacity/quota/unsupported attempts are skipped instantly —
+    never waited on. Returns (instance_id, launched_type). Fails loud only when every type is
+    exhausted."""
     code_key = package_code()
     weights_s3 = C.WEIGHTS_S3_URI if attach_weights else ""
     ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3)
     short = job_module.split(".")[-1]
-    kwargs = dict(
+    base = dict(
         ImageId=C.AMI_ID,
-        InstanceType=instance_type,
         MinCount=1, MaxCount=1,
         IamInstanceProfile={"Name": C.INSTANCE_PROFILE},
         SecurityGroupIds=[C.SECURITY_GROUP],
@@ -130,32 +106,25 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_w
             {"Key": "Name", "Value": f"pg-{short}"},
         ]}],
     )
-    # try AZs in order. An AZ is skipped if it has no capacity (InsufficientInstanceCapacity)
-    # OR doesn't offer the type at all (Unsupported — some AZs lack g6e/p5); both are
-    # AZ-local conditions, not harness errors. Anything else fails loud.
-    _SKIP = {"InsufficientInstanceCapacity", "Unsupported"}
     last = None
-    for subnet in C.SUBNETS:
-        try:
-            r = ec2.run_instances(SubnetId=subnet, **kwargs)
-            return r["Instances"][0]["InstanceId"]
-        except ClientError as e:
-            if e.response["Error"]["Code"] in _SKIP:
-                last = e
-                continue
-            raise
-    # Final fallback: let EC2 pick the AZ (no SubnetId). For scarce types (p5.4xlarge H100) AWS
-    # can place an instance this way when every pinned-AZ request reports InsufficientInstanceCapacity
-    # — it's AWS's own documented recommendation. Default-VPC SG ⇒ EC2 auto-selects a default subnet
-    # (public IP on launch ⇒ internet egress preserved).
-    try:
-        r = ec2.run_instances(**kwargs)
-        return r["Instances"][0]["InstanceId"]
-    except ClientError as e:
-        if e.response["Error"]["Code"] not in _SKIP:
-            raise
-        last = e
-    raise RuntimeError(f"no capacity for {instance_type} in any AZ (incl. EC2-chosen): {last}")
+    for it in instance_types:
+        # each AZ in order, then None = EC2-chosen-AZ (AWS's documented recommendation for scarce
+        # types when every pinned AZ is dry).
+        for subnet in C.SUBNETS + [None]:
+            kw = dict(base, InstanceType=it)
+            if subnet is not None:
+                kw["SubnetId"] = subnet
+            try:
+                r = ec2.run_instances(**kw)
+                return r["Instances"][0]["InstanceId"], it
+            except ClientError as e:
+                if e.response["Error"]["Code"] in _LAUNCH_SKIP:
+                    last = (it, e.response["Error"]["Code"])
+                    continue
+                raise
+    raise RuntimeError(
+        f"none of {list(instance_types)} launchable in any AZ (no capacity / quota / unsupported); "
+        f"last={last}")
 
 
 def _arm_deadline(instance_id, budget_sec):
@@ -191,19 +160,24 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
     `detach=True` to return immediately after launch (the run_job.sh trap + EventBridge
     reaper still guarantee teardown). Returns dict for detached mode; returns watch exit
     code (int 0-5) for watched mode."""
-    instance_type = instance_type or C.INSTANCE_TYPE
+    # instance_type may be a comma-list ("g6e.8xlarge,p5.4xlarge") of fallbacks in preference
+    # order, or None → the config default list.
+    if instance_type:
+        types = [t.strip() for t in instance_type.split(",") if t.strip()]
+    else:
+        types = list(C.INSTANCE_TYPES)
     short = job_module.split(".")[-1]
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
-    iid = _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_weights)
+    iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights)
     expr, deadline = _arm_deadline(iid, budget_sec)
-    out = {"instance_id": iid, "type": instance_type, "s3_prefix": s3_prefix,
+    out = {"instance_id": iid, "type": launched_type, "tried": types, "s3_prefix": s3_prefix,
            "reap": expr, "deadline_utc": deadline.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "bucket": C.BUCKET}
     if as_json:
         print(json.dumps(out))
     else:
-        print(f"launched {iid}  type={instance_type}  s3={s3_prefix}  reap={expr}")
+        print(f"launched {iid}  type={launched_type}  s3={s3_prefix}  reap={expr}")
     if detach:
         return out
     return watch(s3_prefix, iid, out["deadline_utc"])
@@ -441,7 +415,9 @@ def main():
     r.add_argument("job_module")
     r.add_argument("--args", default="")
     r.add_argument("--budget-min", type=int, default=240)
-    r.add_argument("--type", default=None)
+    r.add_argument("--type", default=None,
+                   help="instance type, or comma-list of fallbacks in preference order "
+                        "(default: config INSTANCE_TYPES). First with capacity wins; no waiting.")
     r.add_argument("--no-weights", action="store_true")
     r.add_argument("--s3-prefix", default=None)
     r.add_argument("--json", action="store_true", help="emit single-line JSON for parsing")
@@ -463,7 +439,7 @@ def main():
     m.add_argument("job_module")
     m.add_argument("--over", required=True, help="JSON list of arg-strings, one instance each")
     m.add_argument("--budget-min", type=int, default=240)
-    m.add_argument("--type", default=None)
+    m.add_argument("--type", default=None, help="instance type or comma-list of fallbacks")
     m.add_argument("--no-weights", action="store_true")
 
     sub.add_parser("ps")
