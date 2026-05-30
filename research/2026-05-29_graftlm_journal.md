@@ -375,8 +375,30 @@ low-rank adapter (this bounds only the no-retrain SVD floor). Figures: `e4_capab
 (`de7d16d`) → fig_kl_vs_capability, fig_head_bar, fig_answertoken_kl (`results/e4_capreadout_figs`).
 
 ### Literature scan — exploit strategy (2026-05-30, workflow `graftlm-litscan`)
-6-thread SOTA+theory sweep mapped to our findings. **Reframe: the cliff is the PREDICTED behaviour of
-low-rank edits, not a quirk** — three converging explanations:
+
+> ⚠️ **CORRECTION (2026-05-30, post claim-level verification) — the bullets below are SUPERSEDED.**
+> A verification pass (read each paper's actual result) found this section reverse-engineered
+> citations to fit our observation. **Canonical corrected reference list: prereg
+> `2026-05-30_graftlm_trained_exploit_prereg.md` §12.** Summary of corrections:
+> - **Biderman "KL provably decouples from accuracy" = FABRICATED** — no such theorem; that paper is
+>   purely empirical. Struck. Biderman is cited ONLY for the 10–100× full-FT-vs-LoRA rank gap.
+> - **Si et al. (2409.01035) cited BACKWARDS** — it argues top-k SVD directions are NOT the
+>   task-specific ones ("unreasonable" to pick naive top/bottom/random). Read correctly it *supports*
+>   the cliff (top-k graft moves KL, misses capability directions) and predicts ΔR_cap(top-k−rand)≤0.
+> - **Zeng-Lee d/2≈1152 = expressivity CEILING, not our participation-ratio eff-rank 1440** — a
+>   dimensional coincidence; "theory pins the budget" dropped.
+> - **Schaeffer "mirage" INVERTED** — it needs a latent rising signal a continuous metric recovers;
+>   our 0/12 `<loc>` is genuine absence = his *excluded* case. So **E-Q2 RULES OUT the metric confound,
+>   does not invoke Schaeffer.**
+> - **Cross-modal Info Flow (2411.18620) = MIDDLE layers, not late** — flips E-Q3's late-mask to a
+>   middle-mask design.
+> - Add **Small Singular Values (2410.17770)** — spectral tail carries real learned info.
+> **The honest framing: the cliff is a NOVEL EMPIRICAL finding, consistent-with (not predicted-by) the
+> literature.** No fabrication/inversion survives a reviewer's citation check; the grandiose version
+> doesn't. (Process gate now hard: `memory/feedback_cite_verify_gate.md`.)
+
+6-thread SOTA+theory sweep mapped to our findings. **[SUPERSEDED — see correction above] Reframe: the
+cliff is the PREDICTED behaviour of low-rank edits, not a quirk** — three converging explanations:
 - **Metric discontinuity** (Schaeffer "Are Emergent Abilities a Mirage?" NeurIPS 2023): an exact-match
   metric (acc@0.5 via exact `<loc>` emission) binarizes smooth continuous KL gains into a cliff.
 - **KL↛argmax is intrinsic to low-rank** (Biderman "LoRA Learns Less and Forgets Less" TMLR 2024):
