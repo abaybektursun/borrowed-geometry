@@ -18,7 +18,6 @@ import subprocess
 
 BUCKET = "pg-lineage-769063704696"
 E4_KEY = "results/e4_compress_curve/out/e4_compress_curve.json"
-LM_PARAMS = 2.6e9                      # Gemma2-2B LM decoder param count (x-axis denominator)
 C_REAL = "#0072B2"                     # blue — real install edit
 C_CEIL = "#009E73"                     # green — CEILING_edit
 C_NULL = "#D55E00"                     # vermillion — nulls
@@ -54,7 +53,8 @@ def main():
     R = [d["curve"][str(k)]["R_KL"] for k in ks]
     lo = [d["curve"][str(k)]["R_KL_ci"]["lo"] for k in ks]
     hi = [d["curve"][str(k)]["R_KL_ci"]["hi"] for k in ks]
-    pctp = [100 * d["curve"][str(k)]["L_desc_params"] / LM_PARAMS for k in ks]
+    lm_params = d["headline"].get("edited_decoder_matrix_params", 2.024e9)  # corrected denom (edited matrices only)
+    pctp = [100 * d["curve"][str(k)]["L_desc_params"] / lm_params for k in ks]
     yerr = np.array([np.array(R) - np.array(lo), np.array(hi) - np.array(R)])
 
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.4))
