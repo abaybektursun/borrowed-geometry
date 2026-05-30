@@ -107,6 +107,7 @@ infra/aws_pg/                      AWS execution path (post-Modal-credits)
 | **W9 Diff-SAE cross-instrument** | **DONE (qualified)** — H_reweight enrichment | [`2026-05-29_w9_diffsae_result.md`](research/2026-05-29_w9_diffsae_result.md) |
 | Q2 head-level patching | PARTIAL | journal §Q2 |
 | **Q4 / W6 PT→Mix** | **DONE (qualified, enrichment-only)** — re-weighting on the RefCOCO/TextVQA probe; cross-stage generalization NOT established (critic-hedged) | [`2026-05-30_w6_ptmix_result.md`](research/2026-05-30_w6_ptmix_result.md) |
+| **W10 vision-tower mechanism** | **DONE (controlled NULL on mechanism; enrichment-only)** — vision **preserved** (ρ_novel^vis≈0, sparse sense); H_vision-repurposed + H_bridge-installs REJECTED; "translation" mechanism NOT identified (Λ underpowered, τ confounded). Critic-hedged. | [`2026-05-30_w10_vision_result.md`](research/2026-05-30_w10_vision_result.md) |
 | Q5 (Gemma Scope retrain at scale) | NOT STARTED | queue |
 | P3 third 10B seed | NOT STARTED — `S_A` 2-seed CI lower bound 0.904 marginal | queue |
 
