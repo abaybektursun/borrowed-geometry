@@ -43,7 +43,8 @@ _DEADLINE_GRACE_S = 600
 # check — that's AWS's job (it raises VcpuLimitExceeded loudly, now visible via --json).
 # We ONLY wait on transient teardown states. Concurrent pending/running instances are
 # legitimate (`pg map` fanout, multiple operators) — let AWS adjudicate vCPU contention.
-_DRAINER_WAIT_MAX_S = 300
+# 600s, not 300: g6e.8xlarge GPU teardown consistently takes 3–7 min to leave shutting-down.
+_DRAINER_WAIT_MAX_S = 600
 _DRAINER_POLL_S = 10
 
 
