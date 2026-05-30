@@ -146,19 +146,24 @@ def main():
 
         planted, u, plant_info = DM.plant_direction(acts_after, seed=args.seed)
         ae_pos, _ = DS.train_diff_sae(planted - acts_before, L, seed=args.seed, device=device, expansion=w0, **steps_kw)
-        recov_cos, _ = DM.recovered_planted_cosine(DS.decoder_directions(ae_pos), u)
+        pos_dirs = DS.decoder_directions(ae_pos)
+        recov_subspace, recov_cos = DM.recovered_planted_subspace(pos_dirs, u, topm=8)
         del ae_pos; torch.cuda.empty_cache()
-        print(f"[W9-CTL][L{L}] positive recovered max|cos|(x{w0})={recov_cos:.3f} (→1 = recovered)")
+        print(f"[W9-CTL][L{L}] positive recovery(x{w0}): subspace(top8)={recov_subspace:.3f} "
+              f"max|cos|={recov_cos:.3f} (→1 = recovered; gate on subspace)")
 
         layer_rec["n4_positive"] = {
             "width": w0, "n4_frac_above_n3_floor": n4_above_floor,
+            "positive_recovered_subspace": recov_subspace,
             "positive_recovered_max_cos": recov_cos, "positive_plant": plant_info,
         }
         result["layers"][str(L)] = layer_rec
         del acts_before, acts_after, delta_n3; torch.cuda.empty_cache()
 
     # ---- control gates (instrument-works verdict) ----
-    pos_ok = all(L["n4_positive"]["positive_recovered_max_cos"] >= 0.8
+    # Gate on the SUBSPACE recovery (robust to BatchTopK feature-splitting); max|cos| kept for
+    # transparency only.
+    pos_ok = all(L["n4_positive"]["positive_recovered_subspace"] >= 0.8
                  for L in result["layers"].values())
     n4_ok = all(L["n4_positive"]["n4_frac_above_n3_floor"] <= 0.15
                 for L in result["layers"].values())
