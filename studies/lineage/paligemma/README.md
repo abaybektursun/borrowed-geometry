@@ -106,7 +106,7 @@ infra/aws_pg/                      AWS execution path (post-Modal-credits)
 | W8 reconciliation (text/image split) | DONE (descriptive, no confirmatory weight) | journal §W8 |
 | **W9 Diff-SAE cross-instrument** | **DONE (qualified)** — H_reweight enrichment | [`2026-05-29_w9_diffsae_result.md`](research/2026-05-29_w9_diffsae_result.md) |
 | Q2 head-level patching | PARTIAL | journal §Q2 |
-| Q4 PT→Mix (W6) | NOT STARTED — next AWS queue item | `2026-05-26_autonomous_queue.md` |
+| **Q4 / W6 PT→Mix** | **DONE (qualified, enrichment-only)** — re-weighting on the RefCOCO/TextVQA probe; cross-stage generalization NOT established (critic-hedged) | [`2026-05-30_w6_ptmix_result.md`](research/2026-05-30_w6_ptmix_result.md) |
 | Q5 (Gemma Scope retrain at scale) | NOT STARTED | queue |
 | P3 third 10B seed | NOT STARTED — `S_A` 2-seed CI lower bound 0.904 marginal | queue |
 

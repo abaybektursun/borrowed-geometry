@@ -15,8 +15,12 @@ ones — and how does that compare to the first fine-tune (Gemma→PT, = W9)?**
   ρ_novel (out-of-span energy vs N3 floor + §2.2 direct-activation cross-check), R_KL behavioural
   faithfulness, sealed discovery↔confirmation half, N3/N4 controls. **The §6 readout rules are
   frozen from W9 and are NOT re-tuned here.** The only change is the model pair.
-- **Code freeze:** tag `w6-ptmix-prereg` @ `350f513` (`infra/aws-pg`, the `build_pt_mix` harvest +
-  `--pair pt-mix` parametrization), UTC 2026-05-30T02:44:53Z — before any real `Δa_mix`.
+- **Code freeze:** tag `w6-ptmix-prereg`, authoritative commit **`44737fb`** (`infra/aws-pg`:
+  the `build_pt_mix` harvest + `--pair pt-mix` parametrization + the subspace positive-control
+  readout). The tag was re-pointed twice (`350f513` → `7ba53c5` → `44737fb`) for two pre-unblind,
+  **control-data-only** corrections (the subspace readout; a launcher capacity-fallback). **No real
+  `Δa_mix` was observed before the final re-point; the unblind ran strictly after `44737fb`.** The
+  original prose drafted against `350f513`; cite `44737fb` everywhere downstream.
 - **Compute:** AWS `pg` launcher, `g6e.8xlarge` (1× L40S 48 GB). ~8–10 GPU-h. No preflight gate
   (W9 already validated the Modal→AWS activation pipeline; there is no prior PT→Mix reference
   artifact to reproduce).
