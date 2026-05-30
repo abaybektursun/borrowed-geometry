@@ -122,7 +122,9 @@ def main():
     ap.add_argument("--no-rkl", action="store_true")
     ap.add_argument("--no-base-dict", action="store_true")
     ap.add_argument("--layers", default="", help="comma list to restrict layers (per-layer unblind); default all")
-    ap.add_argument("--freeze-sha", default="", help="recorded w9-diffsae-prereg commit SHA")
+    ap.add_argument("--freeze-sha", default="", help="recorded prereg commit SHA")
+    ap.add_argument("--pair", default="base-pt", choices=["base-pt", "pt-mix"],
+                    help="before/after axis: base-pt (W9 Gemma→PT) or pt-mix (W6 PT→Mix)")
     args = ap.parse_args()
     widths = [int(w) for w in args.widths.split(",")]
     seeds = [int(s) for s in args.seeds.split(",")]
@@ -147,14 +149,14 @@ def main():
           f"widths={widths} seeds={seeds} rkl={'off' if args.no_rkl else args.rkl_examples}")
 
     layers_run = [int(x) for x in args.layers.split(",")] if args.layers else list(H.LAYERS)
-    print(f"[W9-UNB] layers={layers_run}")
+    print(f"[W9-UNB] pair={args.pair} layers={layers_run}")
 
-    pg_after, pg_before, proc, paths, img_tok, gate = H.build_before_after(device)
+    pg_after, pg_before, proc, paths, img_tok, gate = H.build_pair(args.pair, device)
     mm = H.build_mm_batch(proc, img_tok, device)
 
     result = {
         "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-        "freeze_sha": args.freeze_sha, "controls_s3": args.controls_s3,
+        "pair": args.pair, "freeze_sha": args.freeze_sha, "controls_s3": args.controls_s3,
         "widths": widths, "seeds": seeds, "layers_run": layers_run, "swap_gate": gate,
         "frozen_rules": controls.get("frozen_rules"),
         "layers": {},
