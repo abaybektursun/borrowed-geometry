@@ -221,7 +221,8 @@ framing:
 > reports near-zero novel-direction fraction** (out-of-sample on the sealed confirmation half,
 > ρ = 0 at L20 every cell; bootstrap CI [0, 0]; conservative under an amplification upper-bound),
 > consistent with re-weighting on the probe distribution. The crosscoder is shown
-> **behaviourally faithful** (cc_recon R_KL 0.973 [0.970, 0.976] vs cc_error 0.033 [0.030,
+> **KL-faithful (behaviorally faithful on the KL divergence axis, not capability-faithful: R_KL
+> matches the output distribution, not downstream task capability)** (cc_recon R_KL 0.973 [0.970, 0.976] vs cc_error 0.033 [0.030,
 > 0.038] at L20 — 29× separation), i.e. **not residual-blind**: the sparse-codeable part
 > carries ≥97% of the on-probe behavioural delta and any dense residual is bounded to ~3%
 > on-distribution. The Diff-SAE itself earns the faithful branch at width 32 (R_KL 0.975

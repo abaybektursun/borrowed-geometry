@@ -401,19 +401,22 @@ low-rank adapter (this bounds only the no-retrain SVD floor). Figures: `e4_capab
 cliff is the PREDICTED behaviour of low-rank edits, not a quirk** — three converging explanations:
 - **Metric discontinuity** (Schaeffer "Are Emergent Abilities a Mirage?" NeurIPS 2023): an exact-match
   metric (acc@0.5 via exact `<loc>` emission) binarizes smooth continuous KL gains into a cliff.
-- **KL↛argmax is intrinsic to low-rank** (Biderman "LoRA Learns Less and Forgets Less" TMLR 2024):
-  per-token KL decouples from task accuracy; full-FT deltas are 10–100× higher rank than typical LoRA
-  (the empirical twin of our eff-rank 1440).
+- **KL↛capability is our NOVEL EMPIRICAL finding, consistent-with (not predicted-by) the literature.**
+  Biderman ("LoRA Learns Less and Forgets Less" TMLR 2024) is cited ONLY for the empirical 10–100×
+  full-FT-vs-LoRA rank gap (the empirical twin of our eff-rank 1440); the earlier "KL provably
+  decouples from accuracy" attribution was FABRICATED (no such theorem) and is struck (correction box).
 - **Mechanism** ("Perception Tokens" 2412.03548): structured output = emitting a NEW token TYPE =
   a generation-POLICY change, not distribution re-weighting → a no-retrain edit literally cannot make
-  a never-emitted `<loc>` token the argmax, however much KL it closes. Late-layer localized (Cross-modal
-  Information Flow 2411.18620: <5% late-stage flow carries answer formation).
-- **Theory rank budget** (Zeng & Lee "Expressive Power of LoRA" ICLR 2024): full expressivity needs
-  rank ~ d/2 ~ 1152 for Gemma-2-2b (d=2304) — strikingly close to our eff-rank 1440. So trained
-  low-rank CAN install in principle, but near-half-embedding rank, NOT rank-8.
+  a never-emitted `<loc>` token the argmax, however much KL it closes. Middle-layer localized (Cross-modal
+  Information Flow 2411.18620: integration peaks mid-layers, ~L10–16, not late).
+- **Theory bound** (Zeng & Lee "Expressive Power of LoRA" ICLR 2024): full expressivity needs
+  rank ~ d/2 ~ 1152 for Gemma-2-2b (d=2304). So the expressivity-ceiling d/2 is achievable in
+  principle, consistent with but NOT predicting our participation-ratio eff-rank 1440 (1152≈1440 is
+  a dimensional coincidence, not theory-pinning); installing low-rank needs near-half-embedding
+  rank, NOT rank-8.
 **Key:** NO paper claims a *no-retrain* rank-8 edit installs capability; every optimistic result needs
 training. The genuine open contest is the RANK THRESHOLD under training — tail (Biderman / small-
-singular-values 2410.17770 → high, ~1440) vs top-k (Si et al. 2025 / Zeng-Lee d/2 → maybe cheaper).
+singular-values 2410.17770 → high, ~1440) vs top-k (Si et al. (2409.01035) / Zeng-Lee d/2 → maybe cheaper).
 Our result is therefore a citable *information-floor*, not a near-miss.
 **Next experiments (proposed):**
 - **E-Q2 (near-free, GraftLM-owned, run FIRST as a gate):** re-score the EXISTING frozen generations
