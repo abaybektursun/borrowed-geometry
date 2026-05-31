@@ -71,9 +71,12 @@ def mmlu_blankimg(model, processor, device, n_per_subject, batch_size=4, gray=12
             # path stays off; that path + logits_to_keep mismatches shapes). Image present via
             # pixel_values = the in-distribution factor being tested.
             with torch.inference_mode():
+                # logits_to_keep=1 (last token only → no full 257k-vocab OOM) AND no
+                # token_type_ids/labels (→ PaliGemma loss-path stays off). Both needed together.
                 last = model(input_ids=inp["input_ids"],
                              attention_mask=inp["attention_mask"],
-                             pixel_values=inp["pixel_values"].to(torch.bfloat16)).logits[:, -1, :]
+                             pixel_values=inp["pixel_values"].to(torch.bfloat16),
+                             logits_to_keep=1).logits[:, -1, :]
             preds = last[:, letter_ids].argmax(dim=-1).tolist()
             for r, p in zip(b, preds):
                 ok = int(p == int(r["answer"]))
