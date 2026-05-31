@@ -1,0 +1,15 @@
+{
+  "figures": [
+    "fig_w12_enrichment",
+    "fig_w12_split",
+    "fig_w12_spectra",
+    "fig_w12_causal",
+    "fig_w12_controls"
+  ],
+  "provenance": "w12-gain-routing-prereg@0f4d81b",
+  "sources": {
+    "controls": "s3://pg-lineage-769063704696/results/w12_controls/out/controls.json",
+    "unblind": "s3://pg-lineage-769063704696/results/w12_unblind/out/unblind_base-pt.json",
+    "causal": "s3://pg-lineage-769063704696/results/w12_causal/out/causal.json"
+  }
+}
