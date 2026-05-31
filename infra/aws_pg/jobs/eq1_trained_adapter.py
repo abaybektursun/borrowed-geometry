@@ -144,10 +144,13 @@ def _img_hash(img):
     return hashlib.sha1(img.convert("L").resize((32, 32)).tobytes()).hexdigest()
 
 
-def _install_items(B, n, seed):
-    """Mixed held-out (task, row) install items + the set of their image hashes."""
+def _install_items(B, n, seed, exclude_hashes):
+    """Mixed held-out (task, row) install items + their image hashes, EXCLUDING any item whose image
+    content-hash is in `exclude_hashes` (the eval images) — enforces install<->eval disjointness BY
+    CONSTRUCTION (the systemic W3/W4/W5 split-bug guard; lmms-lab/RefCOCO testA and val share images).
+    Logs how many were dropped (no silent truncation)."""
     from datasets import load_dataset
-    items, hashes = [], set()
+    items, hashes, dropped = [], set(), 0
     per_task = max(1, n // len(INSTALL_CORPUS))
     for tname, split in INSTALL_CORPUS:
         task = B.TASKS[tname]
@@ -155,8 +158,14 @@ def _install_items(B, n, seed):
         ds = ds.select(range(min(per_task, len(ds))))
         for i in range(len(ds)):
             r = ds[i]
+            h = _img_hash(task.image_fn(r))
+            if h in exclude_hashes:                            # image also in the eval set -> drop (leak)
+                dropped += 1
+                continue
             items.append({"t": tname, "row": r})
-            hashes.add(_img_hash(task.image_fn(r)))
+            hashes.add(h)
+    print(f"[eq1] install corpus: kept {len(items)}, dropped {dropped} eval-overlapping items "
+          f"(image content-hash disjointness)", flush=True)
     return items, hashes
 
 
@@ -240,8 +249,9 @@ def main():
     # dataset load is the FIRST real HF-hub access; doing it up front matches the proven-working E-Q2
     # order and fail-fasts on data + the split audit before the expensive model build.
     eval_rows = {tname: _eval_rows(B.TASKS[tname], a.eval_n, SEED) for tname in eval_tasks}
-    install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed)
-    _split_audit(B, install_hashes, eval_rows, out)
+    eval_hashes = {_img_hash(B.TASKS[t].image_fn(r)) for t in eval_tasks for r in eval_rows[t]}
+    install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed, eval_hashes)
+    _split_audit(B, install_hashes, eval_rows, out)   # verifies the filter -> expect 0 overlap
     print(f"[eq1] data preloaded: eval={{{', '.join(f'{t}:{len(eval_rows[t])}' for t in eval_tasks)}}} "
           f"install={len(install_items)}", flush=True)
 
