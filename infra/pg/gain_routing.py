@@ -40,6 +40,22 @@ def fine_type(key: str) -> str:
     return "other"
 
 
+def matched_decoder_weight_matrices(pg_lm_sd, l0_sd):
+    """Return {key: (w_before, w_after)} for the 26×7 decoder WEIGHT MATRICES (q/k/v/o/gate/up/
+    down, ndim==2), aligned by key between base gemma-2-2b (l0=g2.model) and PG2 language_model
+    (pg). Norms (1-D) + embeddings/lm_head excluded — the §2 unit of analysis. Fail-loud on a
+    shape mismatch or a missing counterpart (architecture regression)."""
+    out = {}
+    for k in sorted(set(pg_lm_sd) & set(l0_sd)):
+        if fine_type(k) not in PROJECTION_TYPES:
+            continue
+        wb, wa = l0_sd[k], pg_lm_sd[k]
+        assert wb.ndim == 2 and wb.shape == wa.shape, \
+            f"bad decoder matrix {k}: before {tuple(wb.shape)} after {tuple(wa.shape)}"
+        out[k] = (wb, wa)
+    return out
+
+
 def _svd_fp64(w):
     """fp64 thin SVD of a 2-D matrix. Returns U (m×r), s (r), Vh (r×n), V (n×r), r=min(m,n)."""
     import torch
@@ -71,23 +87,29 @@ def decompose(w_before, w_after, top_k=None, degen_rtol=1e-3):
     route = in_span - gain                                     # ‖offdiag(M)‖²
     out_of_span = total - in_span
 
-    # §9-1c reconstruction identity: U M Vᵀ must equal the INDEPENDENT in-span projection
-    # (U Uᵀ) ΔW (V Vᵀ) to fp64 roundoff. recon_vs_full ≈ 0 only when U,V complete (square full-rank).
+    # §9-1c reconstruction identity (NOT a no-op): U M Vᵀ must equal the INDEPENDENTLY computed
+    # in-span projection (U Uᵀ) ΔW (V Vᵀ) to fp64 roundoff. If M had any fp32 intermediate the two
+    # would differ by ~1e-7, blowing the 1e-10 gate — so this guards the fp64 mandate. It does NOT
+    # test the energy partition (the §5 planted controls do that).
     recon = U @ M @ Vh
     dW_par = (U @ U.transpose(0, 1)) @ dW @ (V @ Vh)
     denom = total ** 0.5
     recon_residual = (recon - dW_par).norm().item() / denom if denom > 0 else 0.0
-    recon_vs_full = (recon - dW).norm().item() / denom if denom > 0 else 0.0
+    recon_vs_full = (recon - dW).norm().item() / denom if denom > 0 else 0.0  # ≈0 ⇔ U,V complete (square)
 
     e_gain = (gain / in_span) * r if in_span > 0 else float("nan")  # E[gain/in_span|random]=1/r
     f_perp = out_of_span / total if total > 0 else float("nan")
 
-    # degeneracy: near-equal singular values make in-block U,V rotation non-identifiable (fakes
-    # routing). Flag adjacent pairs with relative gap < degen_rtol (handled at subspace level, §5).
+    # degeneracy: near-equal singular values make in-block U,V rotation non-identifiable, so the
+    # gain/offdiag split WITHIN a degenerate block is basis-dependent (can fake routing). Flag the
+    # adjacent degenerate pairs AND bound the routing energy they could explain (degen_route_frac =
+    # the off-diagonal energy at those adjacent pairs / route); if tiny, the routing signal cannot be
+    # a degeneracy artifact (§5 subspace-level reporting, made quantitative).
     s_list = s.tolist()
     smax = s_list[0] if (r and s_list[0] > 0) else 1.0
-    n_degenerate_pairs = sum(1 for i in range(r - 1)
-                             if (s_list[i] - s_list[i + 1]) / smax < degen_rtol)
+    degen_idx = [i for i in range(r - 1) if (s_list[i] - s_list[i + 1]) / smax < degen_rtol]
+    degen_off = sum(M[i, i + 1].item() ** 2 + M[i + 1, i].item() ** 2 for i in degen_idx)
+    degen_route_frac = (degen_off / route) if route > 0 else 0.0
 
     out = {
         "shape": [int(m), int(n)], "rank_r": int(r), "is_square_full_rank": bool(m == n),
@@ -99,15 +121,22 @@ def decompose(w_before, w_after, top_k=None, degen_rtol=1e-3):
         "in_span_frac": in_span / total if total > 0 else float("nan"),
         "f_perp": f_perp, "E_gain": e_gain,
         "recon_residual": recon_residual, "recon_vs_full": recon_vs_full,
-        "n_degenerate_pairs": int(n_degenerate_pairs), "degen_rtol": degen_rtol,
+        "n_degenerate_pairs": len(degen_idx), "degen_route_frac": degen_route_frac,
+        "degen_rtol": degen_rtol,
     }
 
+    # C_route = concentration of OFF-DIAGONAL (routing) energy in the entries that TOUCH the top-k
+    # leading directions (row<k OR col<k) — captures the top-k×top-k block AND cross-block routing
+    # into/out of the leading subspace (a top-k×top-k-only metric would miss cross-block routing) —
+    # normalised by the uniform random expectation. → 1 under the null; ≫1 ⇒ routing concentrated
+    # in the leading directions (the Si/Jin top-subspace structure).
     if top_k is not None and route > 0 and r >= 2:
         k = int(min(top_k, r))
-        block = M[:k, :k]
-        block_off = (block ** 2).sum().item() - (torch.diagonal(block) ** 2).sum().item()
-        uniform = (k * (k - 1)) / (r * (r - 1))
-        out["C_route"] = (block_off / route) / uniform if uniform > 0 else float("nan")
+        band = (M[:k, :].pow(2).sum() + M[k:, :k].pow(2).sum()).item()      # entries with row<k OR col<k
+        band_off = band - torch.diagonal(M)[:k].pow(2).sum().item()         # minus the k in-band diagonal
+        n_band_off = 2 * k * r - k * k - k
+        uniform = n_band_off / (r * (r - 1))
+        out["C_route"] = (band_off / route) / uniform if uniform > 0 else float("nan")
         out["C_route_top_k"] = k
 
     return out
@@ -155,3 +184,97 @@ def plant_out_of_span(w_before, generator):
     assert m != n, "out-of-span control needs a rectangular matrix (square full-rank ⇒ f_perp≡0)"
     z = torch.randn(m, n, generator=generator, dtype=torch.float64)
     return z - (U @ U.transpose(0, 1)) @ z @ (V @ Vh)
+
+
+def null_band(shape, n_draws, seed, top_k, rank_k=None, pcts=(50.0, 95.0, 99.0, 99.5)):
+    """§5 N3 matched-random-matrix null BAND for a given matrix shape. Draws n_draws unit-Frobenius
+    random ΔW (the fractions E_gain / C_route / f_perp are scale-invariant, so unit norm suffices),
+    decomposes each, returns percentiles + raw samples (for empirical-p FDR) of each metric — the
+    band every W12 conclusion is stated as enrichment ABOVE (§5). top_k fixes the C_route band.
+
+    rank_k=None → full-rank Gaussian ΔW (norm-matched null, primary). rank_k=K → a rank-K random
+    ΔW (rank-matched null, §7 robustness variant — guards the worry that a full-rank Gaussian
+    over-states the routing a genuinely low-rank ΔW would show). Plain-CPU fp64.
+
+    Analytic expectations the band must straddle (sanity, full-rank): E_gain → 1, C_route → 1,
+    f_perp → 1 − r²/(m·n) (raw 'routing/out-of-span dominant' is the dimension-counting null)."""
+    import torch
+    m, n = shape
+    gen = torch.Generator().manual_seed(seed)
+    egain, croute, fperp = [], [], []
+    for _ in range(n_draws):
+        zb = torch.randn(m, n, generator=gen, dtype=torch.float64)          # a random W_before basis
+        if rank_k is None:
+            zd = torch.randn(m, n, generator=gen, dtype=torch.float64)
+        else:
+            kk = int(min(rank_k, m, n))
+            zd = (torch.randn(m, kk, generator=gen, dtype=torch.float64)
+                  @ torch.randn(kk, n, generator=gen, dtype=torch.float64))
+        d = decompose(zb, zb + zd, top_k=top_k)
+        egain.append(d["E_gain"]); fperp.append(d["f_perp"])
+        if "C_route" in d:
+            croute.append(d["C_route"])
+
+    def _pcts(xs):
+        import numpy as np
+        a = np.asarray(xs, dtype=float)
+        return {f"p{p}": float(np.percentile(a, p)) for p in pcts} | {
+            "mean": float(a.mean()), "std": float(a.std()), "n": int(a.size)}
+
+    r = min(m, n)
+    return {"shape": [int(m), int(n)], "rank_r": int(r), "top_k": int(min(top_k, r)),
+            "n_draws": int(n_draws), "seed": int(seed), "rank_k": (int(rank_k) if rank_k else None),
+            "E_gain": _pcts(egain), "C_route": _pcts(croute) if croute else None,
+            "f_perp": _pcts(fperp),
+            "analytic_E_gain": 1.0, "analytic_C_route": 1.0,
+            "analytic_f_perp": 1.0 - (r * r) / (m * n),
+            "samples": {"E_gain": egain, "C_route": croute, "f_perp": fperp}}
+
+
+# ===========================================================================
+# §6B secondary spectra + §6C causal reconstruction.
+# ===========================================================================
+
+def spectra(w_before, w_after, top=64):
+    """§6B cross-check: per matched-index Δσ_i = σ_i^after − σ_i^before, same-index left/right
+    cosines |⟨u_i^b,u_i^a⟩| / |⟨v_i^b,v_i^a⟩| (the Jin/Si rotation signature), and principal-angle
+    cosines between the top-`top` left subspaces. fp64. (If H_routing: small Δσ + low same-index
+    cosine in the top block — values stable, vectors rotate.)"""
+    import torch
+    Ub, sb, Vhb, _, rb = _svd_fp64(w_before)
+    Ua, sa, Vha, _, ra = _svd_fp64(w_after)
+    k = int(min(top, rb, ra))
+    dsigma = (sa[:k] - sb[:k]).tolist()
+    cos_u = [abs(torch.dot(Ub[:, i], Ua[:, i]).item()) for i in range(k)]
+    cos_v = [abs(torch.dot(Vhb[i, :], Vha[i, :]).item()) for i in range(k)]
+    pa_u = torch.linalg.svdvals(Ub[:, :k].transpose(0, 1) @ Ua[:, :k]).clamp(max=1.0)
+    return {"top_k": k,
+            "dsigma": dsigma, "sigma_before_top": sb[:k].tolist(), "sigma_after_top": sa[:k].tolist(),
+            "cos_u_same_index": cos_u, "cos_v_same_index": cos_v,
+            "principal_cos_u": pa_u.tolist(),
+            "mean_cos_u_topk": sum(cos_u) / k, "mean_cos_v_topk": sum(cos_v) / k}
+
+
+def reconstruct(w_before, w_after, mode):
+    """§6C causal reconstruction of one matrix (fp64; caller casts to the model dtype):
+      'gain'    → W_before + U diag(M) Vᵀ      (freeze routing — keep only rescaled pairings)
+      'routing' → W_before + U offdiag(M) Vᵀ   (freeze gain — keep only the cross-couplings)
+      'in_span' → W_before + U M Vᵀ            (drop only the out-of-span energy)
+      'full'    → W_after                      (the real installed weights)
+    gain+routing reconstruct the in-span part of W_after; they omit the out-of-span energy (which
+    is neither) — the §6C question is which IN-SPAN component alone carries the capability."""
+    import torch
+    if mode == "full":
+        return w_after.detach().clone()
+    U, s, Vh, V, r = _svd_fp64(w_before)
+    wb = w_before.detach().to(torch.float64)
+    M = U.transpose(0, 1) @ (w_after.detach().to(torch.float64) - wb) @ V
+    if mode == "gain":
+        comp = U @ torch.diag(torch.diagonal(M)) @ Vh
+    elif mode == "routing":
+        comp = U @ (M - torch.diag(torch.diagonal(M))) @ Vh
+    elif mode == "in_span":
+        comp = U @ M @ Vh
+    else:
+        raise ValueError(f"unknown reconstruct mode {mode!r}")
+    return wb + comp

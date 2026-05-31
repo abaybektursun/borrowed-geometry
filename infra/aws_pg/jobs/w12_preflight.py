@@ -180,11 +180,13 @@ def main():
     for k in probe_keys:
         assert k in pg_matched, f"1c probe key absent: {k}"
         d = GR.decompose(l0_matched[k], pg_matched[k])
+        # NOTE (blind protocol): split values (E_gain/f_perp) are stored in the JSON artifact only,
+        # NOT printed — the operator must not see real-ΔW split values pre-freeze (§9-2 firewall).
         recon[k] = {"shape": d["shape"], "recon_residual": d["recon_residual"],
                     "f_perp": d["f_perp"], "E_gain": d["E_gain"],
                     "ok": bool(d["recon_residual"] < args.recon_tol)}
         print(f"[W12-PRE][1c] {k} shape={d['shape']} recon_residual={d['recon_residual']:.2e} "
-              f"(tol {args.recon_tol}) E_gain={d['E_gain']:.3f} f_perp={d['f_perp']:.4f} → ok={recon[k]['ok']}")
+              f"(tol {args.recon_tol}) → ok={recon[k]['ok']}")
     gate_1c = bool(all(r["ok"] for r in recon.values()))
 
     # §5 positive-control validation (asserted fail-loud; not part of the 3-gate PREFLIGHT_OK key).
