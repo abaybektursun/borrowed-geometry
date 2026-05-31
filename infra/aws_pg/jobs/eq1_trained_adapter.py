@@ -325,8 +325,8 @@ def main():
                 tl = pg_after(input_ids=ii, attention_mask=am, pixel_values=pv).logits[:, :-1]
             sl = pg_before(input_ids=ii, attention_mask=am, pixel_values=pv).logits[:, :-1]
             mask = (labels[:, 1:] != -100)
-            tp = torch.log_softmax(tl.float()[mask], dim=-1)
-            sp = torch.log_softmax(sl.float()[mask], dim=-1)
+            tp = torch.log_softmax(tl[mask].float(), dim=-1)    # select answer positions in bf16 FIRST,
+            sp = torch.log_softmax(sl[mask].float(), dim=-1)    # then float — avoids a full (b,T,V) fp32 copy
             loss = (tp.exp() * (tp - sp)).sum(-1).mean()       # KL(teacher || student) on answer tokens
             assert torch.isfinite(loss), f"non-finite loss step {step}: {loss.item()} (diverged — reported)"
             loss.backward()
