@@ -163,13 +163,12 @@ def _content_hash(task, row):
 
 
 def load_eval_items(task, n_total, seed=0):
-    """Load the task eval split, dedup by content hash, take up to n_total deterministically."""
+    """STREAMING load of the task eval split (lazy → reads only the first ~shard, disk-safe: the
+    full lmms-lab/VQAv2 validation is 68 parquet shards / tens of GB and overflows a 200 GB root).
+    Natural shard order → deterministic across the controls and unblind jobs (no buffer-shuffle
+    nondeterminism). Dedup by content hash, take up to n_total."""
     from datasets import load_dataset
-    if task.name == "vqav2":
-        ds = load_dataset(task.dataset, split=task.eval_split)
-    else:
-        ds = load_dataset(task.dataset, split=task.eval_split)
-    ds = ds.shuffle(seed=seed)
+    ds = load_dataset(task.dataset, split=task.eval_split, streaming=True)
     rows, seen = [], set()
     for r in ds:
         h = _content_hash(task, r)
@@ -179,6 +178,7 @@ def load_eval_items(task, n_total, seed=0):
         rows.append(r)
         if len(rows) >= n_total:
             break
+    assert len(rows) == n_total, f"{task.name}: only {len(rows)} unique items (<{n_total})"
     return rows
 
 

@@ -100,9 +100,16 @@ def main():
     floor_pi = ctrl["mmlu"]["FLOOR"]["per_item"]
     acc_before = float(ctrl["mmlu"]["BEFORE"]["acc"])
     acc_floor = float(ctrl["mmlu"]["FLOOR"]["acc"])
-    before_win = ctrl["perplexity"]["BEFORE"]["per_window"]
-    ppl_before = float(ctrl["perplexity"]["BEFORE"]["ppl"])
-    print(f"[W11-A-UNB] frozen BEFORE acc={acc_before:.4f} FLOOR acc={acc_floor:.4f} SESOI={sesoi}")
+    # §9-4 control-driven correction: the perplexity ratio compares AFTER vs the STANDALONE BASE
+    # (both self-consistent LMs on the same token stream). BEFORE (decoder-reset) is a base-decoder +
+    # PG-drifted-embed/head CHIMERA — robust for the MMLU letter-logit contrast (its denominator) but
+    # PATHOLOGICAL for generative ppl (controls showed BEFORE ppl ≫ base). So ppl uses base, MMLU uses
+    # BEFORE. The primary S_text (MMLU) is unaffected.
+    base_win = ctrl["perplexity"]["base"]["per_window"]
+    ppl_base = float(ctrl["perplexity"]["base"]["ppl"])
+    ppl_before_chimera = float(ctrl["perplexity"]["BEFORE"]["ppl"])   # recorded, NOT the denominator
+    print(f"[W11-A-UNB] frozen BEFORE acc={acc_before:.4f} FLOOR acc={acc_floor:.4f} "
+          f"base ppl={ppl_base:.2f} SESOI={sesoi}")
 
     # --- AFTER = released PG2-LM, text-only, sdpa (matches BEFORE/FLOOR) ---
     PG = ENTITIES["PG"]
@@ -128,9 +135,9 @@ def main():
     S_text = (acc_after - acc_floor) / denom
     S_mean, S_lo, S_hi, S_nb = _boot_S(after_pi, before_pi, floor_pi)
 
-    # --- perplexity ratio (secondary fluency) ---
-    ppl_ratio = after_ppl["ppl"] / ppl_before
-    pr_mean, pr_lo, pr_hi = _boot_ppl_ratio(after_ppl["per_window"], before_win)
+    # --- perplexity ratio (secondary fluency): AFTER vs standalone BASE ---
+    ppl_ratio = after_ppl["ppl"] / ppl_base
+    pr_mean, pr_lo, pr_hi = _boot_ppl_ratio(after_ppl["per_window"], base_win)
 
     # --- frozen §6A verdict (capability is the decision variable; point estimate governs) ---
     threshold = 1.0 - sesoi
@@ -152,7 +159,9 @@ def main():
                  "acc_floor": acc_floor, "frozen_denominator": denom, "n": after_mmlu["n"]},
         "S_text_capability": {"point": S_text, "boot_mean": S_mean, "ci95": [S_lo, S_hi],
                               "n_boot_valid": S_nb, "marginal_ci_straddles": marginal},
-        "perplexity": {"ppl_after": after_ppl["ppl"], "ppl_before": ppl_before,
+        "perplexity": {"ppl_after": after_ppl["ppl"], "ppl_base": ppl_base,
+                       "ppl_before_chimera": ppl_before_chimera,
+                       "denominator": "standalone base gemma-2-2b (BEFORE is a decoder/embed chimera)",
                        "ratio_point": ppl_ratio, "ratio_boot_mean": pr_mean, "ratio_ci95": [pr_lo, pr_hi],
                        "ppl_preserve": ppl_preserve},
         "VERDICT": verdict,
