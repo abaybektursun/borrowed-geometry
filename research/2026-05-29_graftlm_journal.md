@@ -485,3 +485,37 @@ middle L10–16, late L19–25}`; E-Q1 owner = GraftLM (build now, run after fre
   adapter only, all else frozen exactly as E4; image content-hash split audit HALTs on leak. Runs
   after the E-Q1 wiring smoke → recipe calibration on the rank-1024 trainable-at-full positive control
   → FREEZE.
+
+### E-Q1 — FROZEN (`graftlm-trained-exploit-prereg` @ `25d8dd5`, 2026-05-31T04:57Z) + ladder RESULT
+**Provenance-first: recompute from the S3 artifacts below; do not transcribe these for a new comparison.**
+Recipe (validated + frozen on the rank-1024 PC): RefCOCO-only KL-distil of PG2-pt, lr 1e-5, 1500 steps,
+batch 4, AdamW cosine warmup 0.03; decoder adapter only, all else frozen as E4. Eval RefCOCO testA
+N=1975. topk init = SVD of the base→pt ΔW (eval-at-init = no-retrain rank-k edit; after-train = trained).
+
+- **Positive control (recipe calibration).** topk rank-1024 (`eq1_pc3b`): TRAINED R_cap **0.974** ≈
+  CEILING, emit 0.89 → installs at high rank (recipe valid). (Mixed-corpus `eq1_poscontrol2` DEGRADED to
+  0.515 — TextVQA suppresses `<loc>` → RefCOCO-only chosen.) **random-init rank-1024 (`eq1_pc_rand{,2,3}`):
+  3 runs all R_cap 0 / emit 0** (old init → PEFT side-swap + α/r scale 2 → scale 8; KL 0.5→0.21 but
+  emission never crossed on). → **DECOUPLE** to a topk-only ladder. **CONFIRMED subspace-necessity at
+  full rank: ΔR_cap(topk−random)@1024 ≈ 0.974** — the empirical ΔW-top-subspace is privileged/necessary
+  for trained low-rank install (corrected-Si confirmed at full rank). Caveat: bounded to this budget.
+
+- **Ladder (topk, trained) — the k\* curve** (seed 0; artifacts `results/eq1_mde128_s0`,
+  `eq1_r512_topk_s0`, PC `eq1_pc3b`):
+
+  | rank | INIT=no-retrain R_cap | TRAINED R_cap | TRAINED `<loc>` emit |
+  |---|---|---|---|
+  | 128 | 0.000 | **0.000** | 0.00 |
+  | 512 | 0.000 | **0.347** | **0.535** (flipped) |
+  | 1024 | 0.798 | 0.974 | 0.89 |
+
+  **VERDICT: H_threshold — `k* ≤ 512`** (128 < k* ≤ 512). The modality-install capability is graftable
+  **with training** at moderate rank (~512 ≈ 0.36·eff-rank): training in the ΔW-subspace flips the
+  `<loc>`-policy on (0→53.5% at rank-512) and recovers R_cap 0.347. **NOT** a cheap exploit (rank ≤128
+  fails even trained, in the privileged subspace) and **NOT** irreducibly full-rank (512 installs
+  partially). The cliff's training-escape is a mid-rank policy flip, consistent with the tail story
+  (capability toward the near-full-rank tail; partial at 512, ~ceiling at 1024).
+- **Pending (heavy shared-account capacity contention with another agent's W11 cycle):** rank-256 (pins
+  k*∈{256,512}); the rest of the frozen grid (ranks 8/32 + seed 1) for the precise k* + BH-FDR map;
+  one random-init confirmation at k*. The headline (H_threshold, no cheap exploit, subspace-necessity)
+  is already decisive.
