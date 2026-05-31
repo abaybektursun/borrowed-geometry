@@ -53,7 +53,13 @@ from infra.aws_pg.jobs.e4_compress_curve import _decoder_keys, N_LAYERS
 # RefCOCO val (eval = testA), TextVQA train (eval = validation). Detection prompts INCLUDED so the
 # teacher emits <loc> targets the student can learn. (COCO captions deferrable: not needed for the
 # decisive RefCOCO <loc> readout; add via --corpus once an AMI caption loader is wired.)
-INSTALL_CORPUS = (("refcoco", "val"), ("textvqa", "train"))
+# Install corpora (held out from eval). 'refcoco' = RefCOCO-val only (distilling the teacher's <loc>
+# detection — the gradient purely REINFORCES the RefCOCO-decisive readout). 'mix' adds TextVQA-train,
+# but TextVQA answers carry NO <loc> → in the rank-1024 positive control the mix SUPPRESSED <loc>
+# emission (0.61→0.48) and degraded R_cap (0.80→0.52); so 'refcoco' is the calibrated default for the
+# RefCOCO-decisive experiment. (recipe-calibration finding 2026-05-30, pre-freeze.)
+INSTALL_CORPORA = {"refcoco": (("refcoco", "val"),),
+                   "mix": (("refcoco", "val"), ("textvqa", "train"))}
 DEPTH_BANDS = {"all": range(N_LAYERS), "early": range(0, 7), "middle": range(10, 17), "late": range(19, 26)}
 N_INSTALL_DEFAULT = 8000      # held-out install sequences (mixed across corpus tasks)
 TRAIN_BATCH = 4               # KL forward materializes (b,T,V) logits x2 (teacher+student) -> keep small
@@ -144,15 +150,15 @@ def _img_hash(img):
     return hashlib.sha1(img.convert("L").resize((32, 32)).tobytes()).hexdigest()
 
 
-def _install_items(B, n, seed, exclude_hashes):
-    """Mixed held-out (task, row) install items + their image hashes, EXCLUDING any item whose image
+def _install_items(B, n, seed, exclude_hashes, corpus):
+    """Held-out (task, row) install items + their image hashes, EXCLUDING any item whose image
     content-hash is in `exclude_hashes` (the eval images) — enforces install<->eval disjointness BY
     CONSTRUCTION (the systemic W3/W4/W5 split-bug guard; lmms-lab/RefCOCO testA and val share images).
-    Logs how many were dropped (no silent truncation)."""
+    `corpus` = tuple of (task_name, split). Logs how many were dropped (no silent truncation)."""
     from datasets import load_dataset
     items, hashes, dropped = [], set(), 0
-    per_task = max(1, n // len(INSTALL_CORPUS))
-    for tname, split in INSTALL_CORPUS:
+    per_task = max(1, n // len(corpus))
+    for tname, split in corpus:
         task = B.TASKS[tname]
         ds = load_dataset(task.dataset, split=split).shuffle(seed=seed)
         ds = ds.select(range(min(per_task, len(ds))))
@@ -212,6 +218,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int, required=True)
     ap.add_argument("--depth-mask", choices=list(DEPTH_BANDS), default="all")
+    ap.add_argument("--corpus", choices=list(INSTALL_CORPORA), default="refcoco",
+                    help="install corpus: 'refcoco' (val only — reinforces <loc>) or 'mix' (+TextVQA)")
     ap.add_argument("--corpus-n", type=int, default=N_INSTALL_DEFAULT)
     ap.add_argument("--eval-n", type=int, default=1975)
     ap.add_argument("--eval-tasks", default="refcoco")          # decisive task; "refcoco,textvqa" for both
@@ -248,9 +256,10 @@ def main():
     # Preload ALL datasets BEFORE build_pair. Model weights load from the S3-synced local path, so the
     # dataset load is the FIRST real HF-hub access; doing it up front matches the proven-working E-Q2
     # order and fail-fasts on data + the split audit before the expensive model build.
+    corpus = INSTALL_CORPORA[a.corpus]
     eval_rows = {tname: _eval_rows(B.TASKS[tname], a.eval_n, SEED) for tname in eval_tasks}
     eval_hashes = {_img_hash(B.TASKS[t].image_fn(r)) for t in eval_tasks for r in eval_rows[t]}
-    install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed, eval_hashes)
+    install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed, eval_hashes, corpus)
     _split_audit(B, install_hashes, eval_rows, out)   # verifies the filter -> expect 0 overlap
     print(f"[eq1] data preloaded: eval={{{', '.join(f'{t}:{len(eval_rows[t])}' for t in eval_tasks)}}} "
           f"install={len(install_items)}", flush=True)
@@ -309,7 +318,7 @@ def main():
         rows_only = [install_items[i]["row"] for i in perm]
         for it, r in zip(install_items, rows_only):
             it["row_target"] = r                               # target from a DIFFERENT image
-    print(f"[eq1] install corpus: {len(install_items)} items across {INSTALL_CORPUS}", flush=True)
+    print(f"[eq1] install corpus={a.corpus}: {len(install_items)} items across {corpus}", flush=True)
 
     def collate(items):
         imgs = [B.TASKS[it["t"]].image_fn(it["row"]).convert("RGB") for it in items]
@@ -367,14 +376,15 @@ def main():
 
     results = {"experiment": "eq1_trained_adapter", "status": "confirmatory",
                "config": {"rank": a.rank, "init": a.init, "seed": a.seed, "steps": a.steps,
-                          "depth_mask": a.depth_mask, "corpus_n": len(install_items), "eval_n": a.eval_n,
+                          "depth_mask": a.depth_mask, "corpus": a.corpus,
+                          "corpus_n": len(install_items), "eval_n": a.eval_n,
                           "eval_tasks": list(eval_tasks), "lr": a.lr, "train_batch": a.train_batch,
                           "shuffle_teacher": a.shuffle_teacher, "n_adapter_params": n_adapter},
                "provenance": {"axis": "base-pt", "teacher": "google/paligemma2-3b-pt-224",
                               "student_decoder": "google/gemma-2-2b", "swap_gate": gate,
                               "frozen_except": "rank-k decoder adapter (norms/embed/lm_head/connector frozen)",
                               "no_retrain_compare": "results/e4_capreadout_sweep (+ topk init-eval here)",
-                              "install_corpus": list(INSTALL_CORPUS)},
+                              "install_corpus": list(corpus)},
                "anchors": anchors, "init_eval": init_metrics, "trained_eval": trained,
                "train_loss": {"start": (losses[0] if losses else None),
                               "end_mean10": (float(np.mean(losses[-10:])) if losses else None)}}
