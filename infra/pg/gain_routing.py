@@ -64,12 +64,16 @@ def _svd_fp64(w):
     return U, s, Vh, Vh.transpose(0, 1), s.shape[0]
 
 
-def decompose(w_before, w_after, top_k=None, degen_rtol=1e-3):
+def decompose(w_before, w_after, top_k=None, degen_rtol=1e-3, check_recon=True):
     """Gain/routing/out-of-span energy split of ΔW = w_after − w_before in w_before's SVD basis.
 
     All math in fp64. Returns a JSON-able dict (energies, fractions, E_gain, optional C_route,
     f_perp, reconstruction residual, degeneracy flag). No null calibration here — that is §5
     (matched_random_delta + the controls job). C_route only when top_k is given.
+
+    check_recon=True computes the §9-1c fp64 reconstruction identity (forms the n×n projector
+    V Vᵀ — O(n³), expensive for the wide MLP matrices). Set False in the per-matrix unblind loop
+    (the identity is validated once in preflight; recomputing it on every matrix is redundant).
     """
     import torch
 
@@ -91,11 +95,14 @@ def decompose(w_before, w_after, top_k=None, degen_rtol=1e-3):
     # in-span projection (U Uᵀ) ΔW (V Vᵀ) to fp64 roundoff. If M had any fp32 intermediate the two
     # would differ by ~1e-7, blowing the 1e-10 gate — so this guards the fp64 mandate. It does NOT
     # test the energy partition (the §5 planted controls do that).
-    recon = U @ M @ Vh
-    dW_par = (U @ U.transpose(0, 1)) @ dW @ (V @ Vh)
     denom = total ** 0.5
-    recon_residual = (recon - dW_par).norm().item() / denom if denom > 0 else 0.0
-    recon_vs_full = (recon - dW).norm().item() / denom if denom > 0 else 0.0  # ≈0 ⇔ U,V complete (square)
+    if check_recon:
+        recon = U @ M @ Vh
+        dW_par = (U @ U.transpose(0, 1)) @ dW @ (V @ Vh)            # n×n projector — O(n³), expensive
+        recon_residual = (recon - dW_par).norm().item() / denom if denom > 0 else 0.0
+        recon_vs_full = (recon - dW).norm().item() / denom if denom > 0 else 0.0  # ≈0 ⇔ U,V complete
+    else:
+        recon_residual = recon_vs_full = None
 
     e_gain = (gain / in_span) * r if in_span > 0 else float("nan")  # E[gain/in_span|random]=1/r
     f_perp = out_of_span / total if total > 0 else float("nan")

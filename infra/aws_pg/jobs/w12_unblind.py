@@ -157,9 +157,10 @@ def main():
     # =====================================================================
     rows = []
     for key, (wb, wa) in matched.items():
-        d = GR.decompose(wb, wa, top_k=headline_k, degen_rtol=degen_rtol)
-        assert d["recon_residual"] < recon_tol, \
-            f"{key} recon_residual={d['recon_residual']:.2e} ≥ frozen recon_tol {recon_tol} (fp64 broke)"
+        # check_recon=False: the fp64 reconstruction identity (the O(n³) n×n projector) was already
+        # validated in preflight on all three matrix orientations (3e-15 ≪ recon_tol); recomputing it
+        # per-matrix here is redundant and was the controls/unblind runtime bottleneck on wide MLP rows.
+        d = GR.decompose(wb, wa, top_k=headline_k, degen_rtol=degen_rtol, check_recon=False)
         sp = GR.spectra(wb, wa, top=headline_k)
         skey = f"{d['shape'][0]}x{d['shape'][1]}"
         parts = key.split(".")
