@@ -79,14 +79,15 @@ def _adapter_module():
     import torch.nn.functional as F
 
     class RankKAdapter(nn.Module):
-        def __init__(self, base, A, B):     # base: frozen nn.Linear; A:(out,k); B:(k,in)
+        def __init__(self, base, A, B, scale):     # base: frozen nn.Linear; A:(out,k); B:(k,in)
             super().__init__()
             self.base = base
             self.A = nn.Parameter(A)
             self.B = nn.Parameter(B)
+            self.scale = float(scale)               # LoRA-style alpha/r scale (effective-LR knob)
 
         def forward(self, x):
-            return self.base(x) + F.linear(F.linear(x, self.B), self.A)   # x @ B^T @ A^T = x @ (A@B)^T
+            return self.base(x) + self.scale * F.linear(F.linear(x, self.B), self.A)  # base + s·x@(A@B)^T
 
     return RankKAdapter
 
@@ -111,9 +112,14 @@ def _decoder_delta_svd(lm_after, lm_before, dkeys, device, q):
     return svd
 
 
-def _attach_adapters(lm, dkeys, svd, rank, init, device, gen):
-    """Replace each target decoder Linear in `lm` with a rank-k adapter. topk init reproduces the
-    no-retrain rank-k SVD edit exactly; random init -> A~N(0,1/in), B=0 (student == FLOOR at init)."""
+def _attach_adapters(lm, dkeys, svd, rank, init, device, gen, rand_scale):
+    """Replace each target decoder Linear in `lm` with a rank-k adapter (W + scale·A@B).
+    topk: A,B from the SVD of dW, scale=1 -> EXACTLY reproduces the no-retrain rank-k edit at init
+      (= SVD of the base->pt CHANGE subspace; Si-endorsed task-specific directions).
+    random: PEFT convention -> zero the OUT-side (A), random the IN-side (B), scale=rand_scale (alpha/r).
+      Zeroing the out-side lets A grow FREELY toward the target out-directions; zeroing the in-side
+      instead (the earlier bug) locks dW to a random out-subspace -> the rank-1024 plateau (eq1_pc_rand).
+    Both start at student==no-retrain-edit (topk) / FLOOR (random, A=0 -> dW=0)."""
     import torch
     RankKAdapter = _adapter_module()
     n_params = 0
@@ -127,12 +133,14 @@ def _attach_adapters(lm, dkeys, svd, rank, init, device, gen):
             sq = S[:kk].sqrt()
             A = U[:, :kk] * sq                                # (out, kk)
             Bm = sq[:, None] * V[:, :kk].T                    # (kk, in)
+            scale = 1.0                                       # scale·A@B = dW_k exactly
         elif init == "random":
-            A = torch.randn(out_d, kk, generator=gen) * (in_d ** -0.5)
-            Bm = torch.zeros(kk, in_d)
+            A = torch.zeros(out_d, kk)                        # OUT-side zeroed -> grows freely (PEFT)
+            Bm = torch.randn(kk, in_d, generator=gen) * (in_d ** -0.5)   # IN-side random (Kaiming-ish)
+            scale = rand_scale                                # LoRA alpha/r effective-LR knob
         else:
             raise ValueError(f"bad init {init}")
-        adapter = RankKAdapter(lin, A.to(device).to(torch.bfloat16), Bm.to(device).to(torch.bfloat16))
+        adapter = RankKAdapter(lin, A.to(device).to(torch.bfloat16), Bm.to(device).to(torch.bfloat16), scale)
         parent_path, child = modpath.rsplit(".", 1)
         setattr(lm.get_submodule(parent_path), child, adapter)
         n_params += A.numel() + Bm.numel()
@@ -225,6 +233,8 @@ def main():
     ap.add_argument("--eval-tasks", default="refcoco")          # decisive task; "refcoco,textvqa" for both
     ap.add_argument("--train-batch", type=int, default=TRAIN_BATCH)
     ap.add_argument("--lr", type=float, default=LR)
+    ap.add_argument("--rand-scale", type=float, default=2.0,
+                    help="random-init adapter scale (LoRA alpha/r effective-LR knob); topk is fixed at 1.0")
     ap.add_argument("--shuffle-teacher", action="store_true", help="label-permute the teacher targets (null)")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -289,7 +299,7 @@ def main():
         p.requires_grad_(False)
     svd = _decoder_delta_svd(lm_after, lm, dkeys, device, a.rank) if a.init == "topk" else None
     gen = torch.Generator(device="cpu").manual_seed(SEED + a.seed)
-    n_adapter = _attach_adapters(lm, dkeys, svd, a.rank, a.init, device, gen)
+    n_adapter = _attach_adapters(lm, dkeys, svd, a.rank, a.init, device, gen, a.rand_scale)
     trainable = [p for p in pg_before.parameters() if p.requires_grad]
     n_train_params = int(sum(p.numel() for p in trainable))
     assert n_train_params == n_adapter, f"trainable {n_train_params} != adapter {n_adapter} (freeze leak)"
@@ -378,7 +388,8 @@ def main():
                "config": {"rank": a.rank, "init": a.init, "seed": a.seed, "steps": a.steps,
                           "depth_mask": a.depth_mask, "corpus": a.corpus,
                           "corpus_n": len(install_items), "eval_n": a.eval_n,
-                          "eval_tasks": list(eval_tasks), "lr": a.lr, "train_batch": a.train_batch,
+                          "eval_tasks": list(eval_tasks), "lr": a.lr, "rand_scale": a.rand_scale,
+                          "train_batch": a.train_batch,
                           "shuffle_teacher": a.shuffle_teacher, "n_adapter_params": n_adapter},
                "provenance": {"axis": "base-pt", "teacher": "google/paligemma2-3b-pt-224",
                               "student_decoder": "google/gemma-2-2b", "swap_gate": gate,
