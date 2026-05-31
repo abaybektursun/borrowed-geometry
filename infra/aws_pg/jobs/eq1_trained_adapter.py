@@ -160,13 +160,13 @@ def _install_items(B, n, seed):
     return items, hashes
 
 
-def _split_audit(B, install_hashes, eval_tasks, eval_n, seed, out):
-    """HALT if any eval image content-hash appears in the install corpus."""
+def _split_audit(B, install_hashes, eval_rows, out):
+    """HALT if any eval image content-hash appears in the install corpus. `eval_rows` is the preloaded
+    {task_name: rows} dict (loaded once, before build_pair)."""
     audit = {"install_n_hashes": len(install_hashes), "tasks": {}}
     overlap_total = 0
-    for tname in eval_tasks:
+    for tname, rows in eval_rows.items():
         task = B.TASKS[tname]
-        rows = _eval_rows(task, eval_n, seed)
         eh = {_img_hash(task.image_fn(r)) for r in rows}
         ov = eh & install_hashes
         audit["tasks"][tname] = {"eval_n_hashes": len(eh), "overlap": len(ov)}
@@ -232,6 +232,15 @@ def main():
           f"corpus_n={a.corpus_n} eval_n={a.eval_n} shuffle_teacher={a.shuffle_teacher} smoke={a.smoke}",
           flush=True)
 
+    # Preload ALL datasets BEFORE build_pair. Model weights load from the S3-synced local path, so the
+    # dataset load is the FIRST real HF-hub access; doing it up front matches the proven-working E-Q2
+    # order and fail-fasts on data + the split audit before the expensive model build.
+    eval_rows = {tname: _eval_rows(B.TASKS[tname], a.eval_n, SEED) for tname in eval_tasks}
+    install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed)
+    _split_audit(B, install_hashes, eval_rows, out)
+    print(f"[eq1] data preloaded: eval={{{', '.join(f'{t}:{len(eval_rows[t])}' for t in eval_tasks)}}} "
+          f"install={len(install_items)}", flush=True)
+
     pg_after, pg_before, proc, paths, _img, gate = H.build_pair("base-pt", device)
     print(f"[eq1] swap_gate={json.dumps(gate, default=str)}", flush=True)
     lm = pg_before.get_submodule(paths["language_model"])     # student decoder host
@@ -247,9 +256,8 @@ def main():
     anchors = {}
     for tname in eval_tasks:
         task = B.TASKS[tname]
-        rows = _eval_rows(task, a.eval_n, SEED)
-        mf, ef, _ = _score(pg_before, proc, task, rows, device)        # FLOOR = base decoder, no adapter
-        mc, ec, _ = _score(pg_after, proc, task, rows, device)         # CEILING = PG2-pt
+        mf, ef, _ = _score(pg_before, proc, task, eval_rows[tname], device)   # FLOOR = base decoder, no adapter
+        mc, ec, _ = _score(pg_after, proc, task, eval_rows[tname], device)    # CEILING = PG2-pt
         anchors[tname] = {"floor": mf, "ceiling": mc, "floor_emit": ef, "ceiling_emit": ec}
         print(f"[eq1] {tname} FLOOR={mf:.4f}(emit={ef}) CEILING={mc:.4f}(emit={ec})", flush=True)
 
@@ -270,8 +278,7 @@ def main():
     init_metrics = {}
     for tname in eval_tasks:
         task = B.TASKS[tname]
-        rows = _eval_rows(task, a.eval_n, SEED)
-        m0, e0, s0 = _score(pg_before, proc, task, rows, device)
+        m0, e0, s0 = _score(pg_before, proc, task, eval_rows[tname], device)
         d = anchors[tname]["ceiling"] - anchors[tname]["floor"]
         init_metrics[tname] = {"metric": m0, "emit": e0,
                                "R_cap": ((m0 - anchors[tname]["floor"]) / d if d > 0 else float("nan")),
@@ -281,8 +288,7 @@ def main():
               f"R_cap={init_metrics[tname]['R_cap']:.3f}", flush=True)
 
     # ---- distillation training (KL(teacher || student) on suffix/answer tokens) ----
-    install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed)
-    _split_audit(B, install_hashes, eval_tasks, a.eval_n, SEED, out)
+    # install_items + split-audit already loaded/verified pre-build_pair (above).
     if a.shuffle_teacher:                                       # null: permute targets across items
         rng = np.random.default_rng(SEED + a.seed)
         perm = rng.permutation(len(install_items))
@@ -336,8 +342,7 @@ def main():
     trained = {}
     for tname in eval_tasks:
         task = B.TASKS[tname]
-        rows = _eval_rows(task, a.eval_n, SEED)
-        m1, e1, s1 = _score(pg_before, proc, task, rows, device)
+        m1, e1, s1 = _score(pg_before, proc, task, eval_rows[tname], device)
         d = anchors[tname]["ceiling"] - anchors[tname]["floor"]
         trained[tname] = {"metric": m1, "emit": e1,
                           "R_cap": ((m1 - anchors[tname]["floor"]) / d if d > 0 else float("nan")),
