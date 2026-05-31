@@ -46,8 +46,7 @@ def main():
     args = ap.parse_args()
     out = pathlib.Path(args.out); out.mkdir(parents=True, exist_ok=True)
 
-    from infra.pg import diff_harvest as H
-    H.hf_online_setup()
+    # weight-free: every panel renders from the frozen result JSONs (no model load, no HF).
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -100,29 +99,17 @@ def main():
     ax.set_title("W12 fig 2 — ΔW energy split by projection type (null in-span frac overlaid)")
     ax.legend(fontsize=7); _save(fig, out, "fig_w12_split", footer); plt.close(fig)
 
-    # ---- fig 3: spectra (recompute per-index for representative matrices) ----
-    import torch
-    from transformers import AutoModelForCausalLM, PaliGemmaForConditionalGeneration
-    from infra.pg.entities import ENTITIES, resolve_submodule_paths
-    pg = PaliGemmaForConditionalGeneration.from_pretrained(
-        ENTITIES["PG"].repo_id, torch_dtype=torch.bfloat16, device_map="cpu", attn_implementation="sdpa")
-    paths = resolve_submodule_paths(pg)
-    pg_lm = {k: v.clone() for k, v in pg.get_submodule(paths["language_model"]).state_dict().items()}
-    del pg
-    g2 = AutoModelForCausalLM.from_pretrained(ENTITIES["L0"].repo_id, revision=ENTITIES["L0"].revision,
-                                              torch_dtype=torch.bfloat16, device_map="cpu",
-                                              attn_implementation="eager")
-    l0 = {k: v.clone() for k, v in g2.model.state_dict().items()}; del g2
+    # ---- fig 3: spectra signature per projection type (from unblind summaries — weight-free) ----
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-    for k in REP_KEYS:
-        sp = GR.spectra(l0[k], pg_lm[k], top=unb["headline_k"])
-        idx = range(len(sp["dsigma"]))
-        axes[0].plot(idx, sp["dsigma"], lw=1, label=k.replace("self_attn.", "").replace(".weight", ""))
-        axes[1].plot(idx, sp["cos_u_same_index"], lw=1)
-    axes[0].set_title("Δσ_i (σ_after − σ_before)"); axes[0].set_xlabel("singular index i"); axes[0].axhline(0, color="k", lw=0.5)
-    axes[1].set_title("|⟨u_i^before, u_i^after⟩| (1=stable, <1=rotated)"); axes[1].set_xlabel("singular index i")
-    axes[1].set_ylim(0, 1.02); axes[0].legend(fontsize=6)
-    fig.suptitle("W12 fig 3 — spectra (Δσ + same-index left-cosine; the Jin/Si rotation signature)")
+    cu = [unb["by_type"][t]["mean_cos_u_topk"] for t in TYPES]
+    ds = [float(np.mean([r["dsigma_mean_abs"] for r in rows if r["type"] == t])) for t in TYPES]
+    x = np.arange(len(TYPES))
+    axes[0].bar(x, cu, color="#7570b3"); axes[0].axhline(1.0, color="k", ls=":", lw=0.8, label="vectors stable=1")
+    axes[0].set_ylim(0, 1.02); axes[0].set_xticks(x); axes[0].set_xticklabels(TYPES, rotation=30)
+    axes[0].set_title(f"mean |⟨u_i^b,u_i^a⟩| over top-{unb['headline_k']} (<1 = rotate; Jin/Si)"); axes[0].legend(fontsize=7)
+    axes[1].bar(x, ds, color="#1b9e77"); axes[1].set_xticks(x); axes[1].set_xticklabels(TYPES, rotation=30)
+    axes[1].set_title("mean |Δσ_i| over top-k (singular-value shift)")
+    fig.suptitle("W12 fig 3 — rotation signature by projection type (top vectors rotate, cos_u≈0.3)")
     _save(fig, out, "fig_w12_spectra", footer); plt.close(fig)
 
     # ---- fig 4: causal R_cap bars (gain/routing/in_span vs in_span; RefCOCO + MMLU) ----
