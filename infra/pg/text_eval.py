@@ -19,6 +19,7 @@ live inside functions so the module py_compiles on the control plane.
 """
 from __future__ import annotations
 
+import hashlib
 import math
 
 MMLU_REPO = "cais/mmlu"
@@ -97,6 +98,8 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
     n_correct = 0
     n_total = 0
     per_subject: dict = {}
+    per_item: list = []   # 0/1 in deterministic (sorted-subject, row) order — aligned across models
+    per_item_hash: list = []   # sha1(question[:64]) per item — cross-checked at unblind to catch reordering
     for subj in sorted(test_by_subj):
         shots = shots_by_subj[subj][:n_shots]
         assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
@@ -122,6 +125,8 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
             preds = last[:, letter_ids].argmax(dim=-1).tolist()
             for r, p in zip(batch, preds):
                 ok = int(p == int(r["answer"]))
+                per_item.append(ok)
+                per_item_hash.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
                 subj_correct += ok
                 n_correct += ok
                 n_total += 1
@@ -134,6 +139,7 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
         "acc": acc, "acc_pct": round(acc * 100, 2),
         "n": n_total, "n_subjects": len(per_subject), "n_shots": n_shots,
         "n_per_subject": n_per_subject, "per_subject": per_subject,
+        "per_item": per_item, "per_item_hash": per_item_hash,
         "letter_token_ids": letter_ids,
         "published": 51.3,
         "published_source": ("google/gemma-2-2b card + Gemma 2 tech report arXiv:2408.00118 "
@@ -161,6 +167,7 @@ def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
 
     nll_sum = 0.0
     n_tok = 0
+    per_window: list = []   # [nll_sum, n_tok] per window — for a token-weighted bootstrap of ppl
     for start in range(0, ids.size(0) - 1, window):
         chunk = ids[start:start + window + 1]
         if chunk.size(0) < 2:
@@ -171,6 +178,7 @@ def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
             logits = model(inp).logits
         loss = torch.nn.functional.cross_entropy(
             logits[0].float(), tgt[0], reduction="sum")
+        per_window.append([float(loss.item()), int(tgt.numel())])
         nll_sum += float(loss.item())
         n_tok += int(tgt.numel())
 
@@ -178,6 +186,7 @@ def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
     return {
         "task": "wikitext-2-raw perplexity", "metric": "per-token CE perplexity",
         "ppl": ppl, "mean_nll": nll_sum / n_tok, "n_tokens": n_tok, "window": window,
+        "per_window": per_window,
         "published": None, "note": "no published 2B base ppl; recompute self-consistent",
     }
 
