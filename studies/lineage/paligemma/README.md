@@ -108,6 +108,7 @@ infra/aws_pg/                      AWS execution path (post-Modal-credits)
 | Q2 head-level patching | PARTIAL | journal §Q2 |
 | **Q4 / W6 PT→Mix** | **DONE (qualified, enrichment-only)** — re-weighting on the RefCOCO/TextVQA probe; cross-stage generalization NOT established (critic-hedged) | [`2026-05-30_w6_ptmix_result.md`](research/2026-05-30_w6_ptmix_result.md) |
 | **W10 vision-tower mechanism** | **DONE (controlled NULL on mechanism; enrichment-only)** — vision **preserved** (ρ_novel^vis≈0, sparse sense); H_vision-repurposed + H_bridge-installs REJECTED; "translation" mechanism NOT identified (Λ underpowered, τ confounded). Critic-hedged. | [`2026-05-30_w10_vision_result.md`](research/2026-05-30_w10_vision_result.md) |
+| **W11 behavioral closure** | **DONE (DISCOVERY, enrichment-only)** — Leg A: LM **forgets free-standing text** (PG2-pt MMLU 5-shot chance 23.9% in-dist vs base 53%; genuine NOT OOD per blank-image diagnostic; features≠capability). Leg B: connector is a **diffuse re-basis** (knee ~256/1152, bottom-128 inert) → leans **H_already-readable** (PG2-mix; pt drift 0.327). Critic-adjudicated (OOD rejected). Freeze `w11-behavioral-prereg`@`3374082`. | [`2026-05-31_w11_behavioral_closure_result.md`](research/2026-05-31_w11_behavioral_closure_result.md) |
 | Q5 (Gemma Scope retrain at scale) | NOT STARTED | queue |
 | P3 third 10B seed | NOT STARTED — `S_A` 2-seed CI lower bound 0.904 marginal | queue |
 
