@@ -503,21 +503,34 @@ N=1975. topk init = SVD of the base→pt ΔW (eval-at-init = no-retrain rank-k e
 - **Ladder (topk, trained) — the k\* curve** (seed 0; artifacts `results/eq1_mde128_s0`,
   `eq1_r512_topk_s0`, PC `eq1_pc3b`):
 
-  | rank | INIT=no-retrain R_cap | TRAINED R_cap | TRAINED `<loc>` emit |
+  | rank | TRAINED R_cap (seed0) | `<loc>` emit (s0) | seed1 R_cap (emit) |
   |---|---|---|---|
-  | 128 | 0.000 | **0.000** | 0.00 |
-  | 256 | 0.000 | **0.015** | 0.014 |
-  | 512 | 0.000 | **0.347** | **0.535** (flipped) |
-  | 1024 | 0.798 | 0.974 | 0.89 |
+  | 8 | 0.000 | 0.00 | — |
+  | 32 | 0.003 | 0.027 | — |
+  | 128 | 0.000 | 0.00 | — |
+  | 256 | 0.015 | 0.014 | — |
+  | 512 | **0.347** | **0.535** (flips) | **0.151 (0.223)** — below flip |
+  | 1024 | 0.974 | 0.89 | — (PC) |
 
-  **VERDICT: H_threshold — `k* = 512`** (sharp policy flip 256→512: rank-256 still on the floor at
-  R_cap 0.015 / emit 1.4%, rank-512 crosses at R_cap 0.347 / emit 53.5%). The modality-install capability is graftable
+  Random-init control: rank-512 **R_cap 0** / rank-1024 **R_cap 0** → `ΔR_cap(topk−random)` = **+0.347 @512,
+  +0.974 @1024** (subspace-necessity at the threshold rank AND full rank). INIT (=no-retrain) R_cap = 0
+  at every rank ≤512 (matches E-Q2).
+
+  **VERDICT: H_threshold — install *onset* ~rank-512, SEED-UNSTABLE there, robust by ~full eff-rank
+  (1024).** Flat ≈0 through rank-256; rank-512 is the onset but marginal/seed-dependent (seed0 crosses
+  the 50% emission flip at R_cap 0.347/emit 54%, seed1 does NOT at R_cap 0.151/emit 22%) → reported
+  seed-unstable per the frozen rule, not a clean `k*`; robust install (R_cap 0.974, emit 89%) only at
+  rank-1024 ≈ eff-rank. So: graftable **with training in the ΔW-subspace**, **not cheap** (≤256 dead
+  even trained), onset near half-eff-rank, **full** install near-full-rank — and the ΔW-subspace is
+  **necessary** (random fails at every tested rank). The modality-install capability is graftable
   **with training** at moderate rank (~512 ≈ 0.36·eff-rank): training in the ΔW-subspace flips the
   `<loc>`-policy on (0→53.5% at rank-512) and recovers R_cap 0.347. **NOT** a cheap exploit (rank ≤128
   fails even trained, in the privileged subspace) and **NOT** irreducibly full-rank (512 installs
   partially). The cliff's training-escape is a mid-rank policy flip, consistent with the tail story
   (capability toward the near-full-rank tail; partial at 512, ~ceiling at 1024).
-- **Decisive grid complete: 128/256/512/1024 (seed 0) → k* = 512.** Pending corroboration (throughput-
-  capped ~1–2 concurrent by bucket limits + another agent's W11 cycle): ranks 8/32 seed 0 (confirm the
-  ≈0 low end; r8 running `eq1_r8_topk_s0`); seed 1 of the grid (stability + BH-FDR); random-init @ rank-512
-  control (`eq1_r512_rand_s0`); ladder figure. None can change the verdict.
+- **Seed-0 topk curve complete (8/32/128/256/512/1024) + random@{512,1024} controls + r512 seed-1
+  stability — all done.** Verdict: H_threshold, onset ~512 (seed-unstable), robust by 1024;
+  subspace-necessity at 512 & 1024. Artifacts: `eq1_r{8,32,256,512}_topk_s0`, `eq1_mde128_s0`,
+  `eq1_pc3b`(1024), `eq1_r512_rand_s0`, `eq1_r512_topk_s1`. **Optional remaining (low value, won't move
+  the verdict):** seed-1 of the floored ranks (8/32/128/256 — trivially ≈0) for a complete BH-FDR map;
+  ladder figure (next).
