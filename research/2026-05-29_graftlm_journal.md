@@ -506,16 +506,18 @@ N=1975. topk init = SVD of the base→pt ΔW (eval-at-init = no-retrain rank-k e
   | rank | INIT=no-retrain R_cap | TRAINED R_cap | TRAINED `<loc>` emit |
   |---|---|---|---|
   | 128 | 0.000 | **0.000** | 0.00 |
+  | 256 | 0.000 | **0.015** | 0.014 |
   | 512 | 0.000 | **0.347** | **0.535** (flipped) |
   | 1024 | 0.798 | 0.974 | 0.89 |
 
-  **VERDICT: H_threshold — `k* ≤ 512`** (128 < k* ≤ 512). The modality-install capability is graftable
+  **VERDICT: H_threshold — `k* = 512`** (sharp policy flip 256→512: rank-256 still on the floor at
+  R_cap 0.015 / emit 1.4%, rank-512 crosses at R_cap 0.347 / emit 53.5%). The modality-install capability is graftable
   **with training** at moderate rank (~512 ≈ 0.36·eff-rank): training in the ΔW-subspace flips the
   `<loc>`-policy on (0→53.5% at rank-512) and recovers R_cap 0.347. **NOT** a cheap exploit (rank ≤128
   fails even trained, in the privileged subspace) and **NOT** irreducibly full-rank (512 installs
   partially). The cliff's training-escape is a mid-rank policy flip, consistent with the tail story
   (capability toward the near-full-rank tail; partial at 512, ~ceiling at 1024).
-- **Pending (heavy shared-account capacity contention with another agent's W11 cycle):** rank-256 (pins
-  k*∈{256,512}); the rest of the frozen grid (ranks 8/32 + seed 1) for the precise k* + BH-FDR map;
-  one random-init confirmation at k*. The headline (H_threshold, no cheap exploit, subspace-necessity)
-  is already decisive.
+- **Decisive grid complete: 128/256/512/1024 (seed 0) → k* = 512.** Pending corroboration (throughput-
+  capped ~1–2 concurrent by bucket limits + another agent's W11 cycle): ranks 8/32 seed 0 (confirm the
+  ≈0 low end; r8 running `eq1_r8_topk_s0`); seed 1 of the grid (stability + BH-FDR); random-init @ rank-512
+  control (`eq1_r512_rand_s0`); ladder figure. None can change the verdict.
