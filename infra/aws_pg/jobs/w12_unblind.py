@@ -148,7 +148,7 @@ def main():
     else:
         # pt-mix is a logged secondary; the null is shape-keyed + scale-invariant so the frozen
         # thresholds apply, but the preflight base-init gate is base-pt-scoped → note it.
-        assert asha == ctrl["entities"]["PG"]["sha"], "pt-mix W_before (PG-pt) SHA drift vs controls."
+        assert bsha == ctrl["entities"]["PG"]["sha"], "pt-mix W_before (PG-pt) SHA drift vs controls."
         print("[W12-UNBLIND] pt-mix SECONDARY: frozen shape-keyed thresholds reused; base-init "
               "gate is base-pt-scoped (PG-pt↔PG-mix share architecture, asserted by build).")
 
