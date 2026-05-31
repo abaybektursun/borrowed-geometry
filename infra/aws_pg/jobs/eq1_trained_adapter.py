@@ -216,12 +216,16 @@ def main():
 
     import numpy as np
     import torch
-    from torch.utils.data import DataLoader
-    from transformers import get_scheduler
     from infra.pg import battery_tasks as B
     from infra.pg import diff_harvest as H
 
+    # hf_online_setup() MUST run before importing transformers/datasets: importing transformers pulls in
+    # huggingface_hub, which reads HF_HUB_OFFLINE (run_job.sh sets it =1) into a MODULE CONSTANT at
+    # import time — so flipping os.environ afterward is too late and load_dataset stays offline
+    # (LocalEntryNotFoundError). E-Q2 works precisely because it calls this before any hub import.
     H.hf_online_setup()
+    from torch.utils.data import DataLoader
+    from transformers import get_scheduler
     device = "cuda"
     assert torch.cuda.is_available(), "E-Q1 needs a GPU"
     if a.smoke:
