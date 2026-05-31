@@ -187,42 +187,63 @@ def plant_out_of_span(w_before, generator):
 
 
 def null_band(shape, n_draws, seed, top_k, rank_k=None, pcts=(50.0, 95.0, 99.0, 99.5)):
-    """§5 N3 matched-random-matrix null BAND for a given matrix shape. Draws n_draws unit-Frobenius
-    random ΔW (the fractions E_gain / C_route / f_perp are scale-invariant, so unit norm suffices),
-    decomposes each, returns percentiles + raw samples (for empirical-p FDR) of each metric — the
-    band every W12 conclusion is stated as enrichment ABOVE (§5). top_k fixes the C_route band.
+    """§5 N3 matched-random-matrix null BAND for a given matrix shape, computed ANALYTICALLY.
 
-    rank_k=None → full-rank Gaussian ΔW (norm-matched null, primary). rank_k=K → a rank-K random
-    ΔW (rank-matched null, §7 robustness variant — guards the worry that a full-rank Gaussian
-    over-states the routing a genuinely low-rank ΔW would show). Plain-CPU fp64.
+    Rotation invariance: for a random ΔW, the split (gain/route/out-of-span) of its projection onto
+    W_before's SVD basis depends ONLY on the shape, not on the (random) basis — U,V random orthonormal
+    applied to an iid-Gaussian ΔW leaves M = Uᵀ ΔW V iid Gaussian. So we draw the r×r projection M and
+    the out-of-span energy DIRECTLY — no per-draw SVD, no m×n matrix (the full-SVD-per-draw path was
+    the controls bottleneck). σ=1 (the fractions E_gain/C_route/f_perp are scale-invariant). Returns
+    percentiles + raw samples (for empirical-p FDR). The controls null_sane gate cross-checks the
+    result against the analytic expectations and against the empirically-computed shapes.
 
-    Analytic expectations the band must straddle (sanity, full-rank): E_gain → 1, C_route → 1,
+    rank_k=None → full-rank Gaussian ΔW (norm-matched null, primary): M ~ N(0,1)^{r×r}; out-of-span
+    ~ χ²(m·n − r²). rank_k=K → a rank-K random ΔW (§7 robustness variant): M = A'B' with A'(r×K),
+    B'(K×r) iid Gaussian; ‖ΔW‖² = trace(AᵀA · BBᵀ) via the in-span + complement Gram pieces.
+
+    Analytic expectations the band must straddle: E_gain → 1, C_route → 1,
     f_perp → 1 − r²/(m·n) (raw 'routing/out-of-span dominant' is the dimension-counting null)."""
-    import torch
+    import numpy as np
     m, n = shape
-    gen = torch.Generator().manual_seed(seed)
+    r = min(m, n)
+    k = int(min(top_k, r))
+    n_band_off = 2 * k * r - k * k - k
+    uniform = n_band_off / (r * (r - 1)) if r >= 2 else float("nan")
+    oos_df = m * n - r * r
+    rng = np.random.default_rng(seed)
     egain, croute, fperp = [], [], []
     for _ in range(n_draws):
-        zb = torch.randn(m, n, generator=gen, dtype=torch.float64)          # a random W_before basis
         if rank_k is None:
-            zd = torch.randn(m, n, generator=gen, dtype=torch.float64)
+            M = rng.standard_normal((r, r))
+            oos = float(rng.chisquare(oos_df)) if oos_df > 0 else 0.0
         else:
             kk = int(min(rank_k, m, n))
-            zd = (torch.randn(m, kk, generator=gen, dtype=torch.float64)
-                  @ torch.randn(kk, n, generator=gen, dtype=torch.float64))
-        d = decompose(zb, zb + zd, top_k=top_k)
-        egain.append(d["E_gain"]); fperp.append(d["f_perp"])
-        if "C_route" in d:
-            croute.append(d["C_route"])
+            Ap = rng.standard_normal((r, kk)); Bp = rng.standard_normal((kk, r))
+            M = Ap @ Bp
+            AtA = Ap.T @ Ap
+            BBt = Bp @ Bp.T
+            if m > r:
+                App = rng.standard_normal((m - r, kk)); AtA = AtA + App.T @ App
+            if n > r:
+                Bpp = rng.standard_normal((kk, n - r)); BBt = BBt + Bpp @ Bpp.T
+            oos = max(float(np.trace(AtA @ BBt)) - float((M ** 2).sum()), 0.0)
+        gain = float((np.diag(M) ** 2).sum())
+        in_span = float((M ** 2).sum())
+        route = in_span - gain
+        total = in_span + oos
+        egain.append((gain / in_span) * r if in_span > 0 else float("nan"))
+        fperp.append(oos / total if total > 0 else float("nan"))
+        if route > 0 and r >= 2:
+            band = float((M[:k, :] ** 2).sum() + (M[k:, :k] ** 2).sum())
+            band_off = band - float((np.diag(M)[:k] ** 2).sum())
+            croute.append((band_off / route) / uniform if uniform > 0 else float("nan"))
 
     def _pcts(xs):
-        import numpy as np
         a = np.asarray(xs, dtype=float)
         return {f"p{p}": float(np.percentile(a, p)) for p in pcts} | {
             "mean": float(a.mean()), "std": float(a.std()), "n": int(a.size)}
 
-    r = min(m, n)
-    return {"shape": [int(m), int(n)], "rank_r": int(r), "top_k": int(min(top_k, r)),
+    return {"shape": [int(m), int(n)], "rank_r": int(r), "top_k": k,
             "n_draws": int(n_draws), "seed": int(seed), "rank_k": (int(rank_k) if rank_k else None),
             "E_gain": _pcts(egain), "C_route": _pcts(croute) if croute else None,
             "f_perp": _pcts(fperp),
