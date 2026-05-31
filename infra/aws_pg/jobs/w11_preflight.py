@@ -49,6 +49,9 @@ def main():
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    import os
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # cut fragmentation
+
     # MUST precede any huggingface_hub/transformers/datasets import (run_job.sh's
     # HF_HUB_OFFLINE=1 gets cached into a module constant on first hf import →
     # OfflineModeIsEnabled). diff_harvest's top is light (no hf).

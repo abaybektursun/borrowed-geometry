@@ -59,7 +59,7 @@ def _q_block(question: str, choices, answer_idx: int | None = None) -> str:
 
 
 def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
-                  n_per_subject: int | None = None, batch_size: int = 8) -> dict:
+                  n_per_subject: int | None = None, batch_size: int = 4) -> dict:
     """5-shot MMLU accuracy. For each test item build the subject header + 5 dev
     exemplars + the item ending at "Answer:", run ONE forward, read the next-token
     logits at the four choice-letter token ids (" A".." D"), argmax → prediction.
@@ -116,7 +116,9 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
             pos = enc["attention_mask"].long().cumsum(-1) - 1
             pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
             with torch.inference_mode():
-                last = model(**enc, position_ids=pos).logits[:, -1, :]   # (B, vocab)
+                # logits_to_keep=1: compute lm_head for the LAST token only — avoids
+                # materialising the (B, S, 256k-vocab) logits that OOMs on long prompts.
+                last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
             preds = last[:, letter_ids].argmax(dim=-1).tolist()
             for r, p in zip(batch, preds):
                 ok = int(p == int(r["answer"]))
