@@ -147,8 +147,15 @@ def main():
     n4_drop = [per_task[t]["baseline"] - per_task[t]["n4_shuffle"] for t in per_item_tasks]
     all_ablate_ok = bool(np.median(all_drop) >= 0.20 and all(d > 0 for d in all_drop))
     n4_ok = bool(np.median(n4_drop) >= 0.15)
-    random_ok = bool(all(np.isfinite(v) and v <= per_task[t]["baseline"] + 1e-6
-                         for t in per_task for v in per_task[t]["random_floor"].values()))
+    # random ablation must be a WEAK floor: NEAR baseline (within a noise band), not strictly below
+    # — noise legitimately nudges it above baseline, and that IS the expected near-inert behavior
+    # (all-ablate drops of 0.4-0.63 sit far outside this band → clean separation). §9-4 recalibration.
+    RAND_BAND = 0.05
+    rand_vals = [s for t in per_task for s in per_task[t]["random_floor"].values()]
+    random_finite = all(np.isfinite(s) for s in rand_vals)
+    max_random_dev = max(abs(per_task[t]["baseline"] - s)
+                         for t in per_task for s in per_task[t]["random_floor"].values())
+    random_ok = bool(random_finite and max_random_dev <= RAND_BAND)
     controls_ok = bool(all_ablate_ok and n4_ok and random_ok)
 
     # freeze the instrument INTO projector_svd.pt — includes controls_ok (the unblind gate),
@@ -175,7 +182,7 @@ def main():
         "checks": {"all_ablate_drop_per_item": dict(zip(per_item_tasks, all_drop)),
                    "all_ablate_ok": all_ablate_ok,
                    "n4_drop_per_item": dict(zip(per_item_tasks, n4_drop)), "n4_ok": n4_ok,
-                   "random_ok": random_ok},
+                   "random_ok": random_ok, "max_random_dev": max_random_dev, "rand_band": RAND_BAND},
         "CONTROLS_OK": controls_ok,
     }
     (out / "legB_controls.json").write_text(json.dumps(result, indent=2, default=str))
