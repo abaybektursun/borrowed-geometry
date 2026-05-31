@@ -67,9 +67,13 @@ def mmlu_blankimg(model, processor, device, n_per_subject, batch_size=4, gray=12
             prompts = [prefix + _q_block(r["question"], r["choices"]) for r in b]
             inp = processor(text=prompts, images=[gray_img] * len(b),
                             return_tensors="pt", padding="longest").to(device)
-            inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
+            # pass ONLY the logits inputs (no token_type_ids/labels → PaliGemma's training-loss
+            # path stays off; that path + logits_to_keep mismatches shapes). Image present via
+            # pixel_values = the in-distribution factor being tested.
             with torch.inference_mode():
-                last = model(**inp, logits_to_keep=1).logits[:, -1, :]
+                last = model(input_ids=inp["input_ids"],
+                             attention_mask=inp["attention_mask"],
+                             pixel_values=inp["pixel_values"].to(torch.bfloat16)).logits[:, -1, :]
             preds = last[:, letter_ids].argmax(dim=-1).tolist()
             for r, p in zip(b, preds):
                 ok = int(p == int(r["answer"]))
