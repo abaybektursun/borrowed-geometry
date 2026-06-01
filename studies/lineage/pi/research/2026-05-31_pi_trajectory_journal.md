@@ -242,3 +242,29 @@ qualitatively, not numerically — the generation boundary forbids the numeric c
 
 Branches NOT merged (consistent with W10/W11/W12 precedent) — `pi/tier1-start` holds the spine; await
 direction on PR/merge.
+
+## 2026-06-01 — E2b follow-up: decisive L17 check + by_type_a re-freeze + figures (re-agg v3)
+
+Pure re-aggregation over the frozen `e2_geometry.json` per_tensor (no re-extraction; v2 sha asserted
+bit-identical). Hard gate honoured: A's decision rule frozen + tagged `pi-e2-reagg-prereg` (git 06d1565)
+**before** the number; then `e2_reagg` on AWS (`results/e2_reagg/`, 60 s), then re-tag `pi-e2-reagg-v3`.
+
+**A — decisive: `backbone_wide_MLP_extend`.** Pooled signed-`a` with L17-MLP EXCLUDED = **+0.672 (r32) /
++0.663 (r64)**, barely below the full +0.721/+0.713, both clearing the same-null exL17 a-band upper
+(+0.348/+0.246) by ~2× → **SURVIVES**. Graded exclusion (drop top-{1,2,3,5,10} energy) barely moves it
+(0.72→0.69) → not energy-artifact; drop-all-L17 same (+0.67/+0.66). MLP `a`-per-layer **positive at all 18
+layers** (17/17 of L0..16 >0). ⇒ the signed-extend is **backbone-wide as a geometric statement, NOT an
+L17-readout artifact** — the readout confound is resolved; task-specificity (N5) still Tier-2-pending.
+
+**B — by_type_a re-frozen** (`e2_aggregate.py::by_type_a`, n=18-layer unit, seed 1337): reproduces the
+table EXACTLY (up [+0.90,+0.99] … q [−0.49,+0.07], k [−0.43,+0.06]) → the per-type signed-`a` CIs are now
+provenance-clean (post-hoc caveat dropped); Q/K sign-ambiguity (CI crosses 0) holds.
+
+**C — figures regenerated** (6): fig5 corrected labels (r8 hatched = G-power-inconclusive, not a bin), fig4
+cross-hop non-comparability caveat, fig2 + per-type signed-`a` panel + k/v near-null annotation, new fig6
+(MLP a-per-layer profile + a_pooled vs a_pooled_exL17 vs N1 band). Result doc §1/§3/§4 + banner folded;
+all 3 post-verification pending items CLOSED. Extraction provenance unchanged `…-v2 / 0ca8dc16`.
+
+**Next:** Tier-2 = **N5 first** (architecture-intrinsic matched-FT null — turns ">Haar" into ">unrelated-FT")
+→ N6 → function arm / function-ranked PRIMARY. The L17 check confirms the MLP-extend prediction is worth
+carrying into N5.
