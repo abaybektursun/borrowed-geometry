@@ -207,3 +207,22 @@ of matrices (mid-layer L10–13 attn) bin overwrite_undo. r=8 → partial (a G-p
 Form: both hops gain-enrichment-dominated (E_gain 25/19, f_perp ~0.60), consistent-with (not transferred-
 from) PG2 W12. → **non-disjoint ⇒ GO Tier-2** (function arm gates promotion; N5 matched-FT not yet run, so
 "reuse" = ">Haar-null" not ">unrelated-FT"). Result doc: `2026-06-01_e2b_reuse_result.md`; figures rendered.
+
+## 2026-06-01 — E2b result-critic (cross-model) → verdict refined
+
+Result-critic (sonnet, 3 lenses → verify; 23 agents, ~1.06M tok): 29 findings, **11/20 CRITICAL/MAJOR
+confirmed, 9 refuted** (the §3 caveats — N5-pending, n=1, last-layer-MLP-readout, QK-vs-tensor distinction,
+embed-drop — already held). **Key correction (the one MAJOR):** per-type `a` needs bootstrap CIs (means over
+18 layers). With CIs: q_proj a=−0.22 **[−0.49,+0.07]** and k_proj a=−0.20 **[−0.43,+0.06]** CROSS ZERO →
+the draft's "attention Q/K REVERSE" is **NOT statistically supported**; Q/K are sign-AMBIGUOUS. Only
+MLP+o_proj+v_proj significantly extend (CIs strictly >0: up [+0.90,+0.99], gate [+0.54,+0.94], o
+[+0.49,+0.88], down [+0.33,+0.71], v [+0.06,+0.56]). The undo is a per-*tensor* minority (incl. v L11/L15),
+not a per-*type* signature. Other folds: r=8 is INCONCLUSIVE-on-sign (not a "partial" bin); r=16 borderline
+(a-hw 0.4999 at the 0.5 threshold); enrichment≠magnitude with absolute ρ_L shown; "reuse"=">Haar not
+>unrelated-FT" (N5-pending box); form-arm cross-generation numeric comparison disavowed (firewall);
+energy-ranked = corroboration, function-ranked PRIMARY is Tier-2-pending. Revised doc + result_critic.json.
+
+**Final Tier-1 verdict (geometry-only): PARTIAL REUSE, MLP-extend-dominant** — ΔW₂ writes into ΔW₁'s top-r
+directions above the Haar null at all r (not disjoint); where the sign resolves (r≥32) the alignment is
+positive, carried by the MLP (gate/up/down) + o_proj + v_proj; attention Q/K sign-ambiguous. Enrichment
+above chance, NOT majority-span reuse; task-specificity (N5) + function untested → Tier-2. **Non-disjoint ⇒ GO Tier-2.**
