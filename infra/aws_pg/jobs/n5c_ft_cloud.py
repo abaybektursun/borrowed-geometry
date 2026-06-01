@@ -13,8 +13,10 @@ Load-bearing nulls computed only at r=32 and r=64 (the G-power-resolvable r); de
 all --r-grid. Per-(tensor,estimand,r) Haar seed is CHECKPOINT-INDEPENDENT → a paired contrast against a
 shared null realization (deliberate variance reduction, §3). GEOMETRY-ONLY.
 
+  # smoke (1 ft, time it): --args "--ft-tasks vqav2 --n-null-draws 1000 --seed 1337" --budget-min 120
+  # full cloud (resumable; incremental write every ft; r7i.4xlarge = 16 vCPU = Standard quota):
   pg run infra.aws_pg.jobs.n5c_ft_cloud --type r7i.4xlarge --no-weights \
-      --args "--r-grid 8,16,32,64 --n-null-draws 1000 --seed 1337" --budget-min 600
+      --args "--r-grid 32,64 --n-null-draws 1000 --seed 1337" --budget-min 600
 """
 import argparse
 import hashlib
@@ -118,12 +120,36 @@ def _participation_ratio(spectrum):
     return num / den if den > 0 else float("nan")
 
 
+def _write_cloud(out, rep, members, pi0_member, dropped, preflights):
+    """Incremental write after EVERY ft (the 30s S3 sync uploads it) → a timeout never loses completed
+    members, and a re-launch resumes from this file. Idempotent; the final write is just the last one."""
+    rep = {**rep, "n_members": len(members), "dropped": dropped, "preflights": preflights}
+    (out / "n5c_cloud.json").write_text(json.dumps(
+        {"summary": rep, "members": members, "pi0_member": pi0_member}, indent=2))
+
+
+def _resume_prior(out):
+    """Fetch any prior n5c_cloud.json for this prefix from S3 (a re-launch after a timeout). Returns
+    (members, dropped, preflights, done_set) or empty if absent — `aws s3 cp` nonzero ⇒ start fresh."""
+    dst = out / "n5c_cloud.json"
+    r = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/results/n5c_ft_cloud/out/n5c_cloud.json",
+                        str(dst), "--region", "us-east-1"], capture_output=True)
+    if r.returncode != 0:
+        return [], {}, {}, set()
+    d = json.loads(dst.read_text())
+    members = d.get("members", [])
+    dropped = d.get("summary", {}).get("dropped", {})
+    preflights = d.get("summary", {}).get("preflights", {})
+    done = {m["repo_id"] for m in members} | set(dropped)
+    print(f"[N5c] RESUME: {len(members)} members + {len(dropped)} dropped already done")
+    return members, dropped, preflights, done
+
+
 def _difference_matched(matched, r_grid, n_draws, seed, e1_gpower):
     """The per-tensor differencing loop, shared by every checkpoint (ft cloud AND π0). ΔW₁=W1−W0 is the
     FIXED basis (recomputed inside the frozen reuse_stats); ΔW₂=W2−W1 is the per-checkpoint edit. Nulls
     ONLY at the load-bearing r (the cost driver); deterministic reuse_stats at every r in r_grid."""
     import torch
-    from infra.pg import gain_routing as gr
     from infra.pg import reuse_estimators as re
 
     per_tensor = []
@@ -138,16 +164,15 @@ def _difference_matched(matched, r_grid, n_draws, seed, e1_gpower):
                "frob_dW1": dW1.norm().item(), "frob_dW2": dW2.norm().item(),
                "pr_dW2": _participation_ratio(sig2)}
         do, di = dW1.shape[0], dW1.shape[1]
-        U, s, Vh, V, rank = gr._svd_fp64(dW1)
         per_r = {}
         for r in r_grid:
-            st = re.reuse_stats(dW1, dW2, r)
+            st = re.reuse_stats(dW1, dW2, r)              # ONE ΔW₁ SVD per (tensor,r); returns dw1_sigma_top
             assert st["recon_resid"] < 1e-9, f"ρ_L+ρ_⊥ identity FAIL {key} r={r}: {st['recon_resid']}"
             entry = {"rho_L": st["rho_L"], "rho_R": st["rho_R"], "rho_J": st["rho_J"], "a": st["a"],
                      "rho_perp_L": st["rho_perp_L"], "forced_floor_L": st["forced_floor_L"],
                      "trunc_gap_rel": st["trunc_gap_rel"], "dw1_inblock_frac_flagged": st["dw1_inblock_frac_flagged"]}
             if r in LOAD_BEARING_R:                       # nulls ONLY at the load-bearing r (the cost driver)
-                st_top = s[:r].tolist()
+                st_top = st["dw1_sigma_top"]              # = s[:r] (r≤rank) — no extra SVD beyond reuse_stats
                 hL = re.haar_null(sig2, st_top, r, do, di, "rho_L", n_draws, _seed(seed, key, "rho_L", r))
                 hA = re.haar_null(sig2, st_top, r, do, di, "a", n_draws, _seed(seed, key, "a", r))
                 cls = re.classify_reuse(st["rho_L"], st["a"], hL, hA, st["forced_floor_L"], e1_gpower[r])
@@ -209,7 +234,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--ft-tasks", default="", help="comma slugs (e.g. vqav2,gqa); empty ⇒ enumerate all -224")
-    ap.add_argument("--r-grid", default="8,16,32,64")
+    ap.add_argument("--r-grid", default="32,64", help="reuse_stats r's; default = the load-bearing 32,64 only")
     ap.add_argument("--n-null-draws", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
@@ -253,12 +278,31 @@ def main():
     pg = PaliGemmaForConditionalGeneration.from_pretrained(
         PG1_REPO, torch_dtype=torch.float32, device_map="cpu", attn_implementation="eager")
     w1 = _lm_decoder_sd(pg)
-    pt224_dtype = str(getattr(pg.config, "torch_dtype", None))
-    rep["pt224_dtype_hint"] = pt224_dtype
+    rep["pt224_dtype_hint"] = str(getattr(pg.config, "torch_dtype", None))
     del pg
     # the FIXED-basis MLP norms used by the FT-scale provenance assert.
     w1_norm_mlp = sum(w1[k].double().norm().item() ** 2 for k in w1
                       if any(t in k for t in MLP) and w1[k].ndim == 2) ** 0.5
+
+    # π0 — the (N+1)-th member, computed FIRST so it is always in the output. Re-difference from the SAME
+    # sealed E1.5 backbone sd under the FROZEN instrument and ASSERT bit-identity (≤1e-9) of per-tensor a/ρ_L
+    # at the load-bearing r to the frozen e2_geometry.json — strictly stronger than "reuse": it proves the
+    # freeze reproduces, and yields π0 in the identical schema (pr_dW2 / enrichment the frozen json lacks).
+    from safetensors.torch import load_file
+    sealed = out / "pi0_backbone_lm_sd.safetensors"
+    subprocess.run(["aws", "s3", "cp",
+                    f"s3://{BUCKET}/results/e1_5_port/out/pi0_backbone_lm_sd.safetensors",
+                    str(sealed), "--region", "us-east-1"], check=True)
+    matched_pi0 = _matched_18x7(w0, w1, _norm_keys(load_file(str(sealed))), 18)
+    pt_pi0 = _difference_matched(matched_pi0, r_grid, a.n_null_draws, a.seed, e1_gpower)
+    assert len(pt_pi0) == 126, f"π0: expected 126 per-tensor rows, got {len(pt_pi0)}"
+    frozen = {r["key"]: r for r in _aws_json("results/e2_lm_geometry/out/e2_geometry.json")["per_tensor"]}
+    maxdiff = max(abs(rec["reuse"][str(r)][m] - frozen[rec["key"]]["reuse"][str(r)][m])
+                  for rec in pt_pi0 for r in LOAD_BEARING_R for m in ("a", "rho_L"))
+    rep["pi0_freeze_max_abs_diff"] = maxdiff
+    assert maxdiff < 1e-9, f"π0 re-difference DRIFTED from the freeze: max|Δ|={maxdiff} — not bit-identical"
+    pi0_member = n5c_aggregate.cloud_member(pt_pi0, "lerobot/pi0_base", r_grid=LOAD_BEARING_R, seed=a.seed)
+    print(f"[N5c] π0 member built; freeze max|Δ|={maxdiff:.2e}  a_exL17mlp r32={pi0_member['A']['32']['a_pooled_exL17mlp']:+.4f}")
 
     # the cloud: enumerate (default) or pin an explicit --ft-tasks list; resolve+pin SHAs at run (the deposit).
     if a.ft_tasks.strip():
@@ -269,59 +313,28 @@ def main():
     rep["cloud_shas"] = {r: api.model_info(r).sha for r in repos}
     print(f"[N5c] cloud = {len(repos)} ft checkpoints; FIXED basis ΔW₁ = pt-224.LM − gemma-2b")
 
-    members, preflights, dropped = [], {}, {}
+    members, dropped, preflights, done = _resume_prior(out)
+    _write_cloud(out, rep, members, pi0_member, dropped, preflights)   # ensure π0 lands before the loop
     for repo_id in repos:
+        if repo_id in done:
+            continue
         sha = rep["cloud_shas"][repo_id]
         print(f"[N5c] {repo_id}@{sha[:8]} ...", flush=True)
         per_tensor, pf = _process_ft(repo_id, sha, w0, w1, w1_norm_mlp,
                                      r_grid, a.n_null_draws, a.seed, e1_gpower)
-        # dtype provenance (control 6): record + assert vs pt-224 when both hints present.
-        if pt224_dtype != "None" and pf.get("dtype_hint", "None") != "None" and pf["dtype_hint"] != pt224_dtype:
-            pf["drop"] = "dtype_mismatch"
-            per_tensor = None
-        preflights[repo_id] = pf
+        preflights[repo_id] = pf                          # dtype_hint recorded; uniform fp32 load is the guard
         if per_tensor is None:
             dropped[repo_id] = pf["drop"]
             print(f"       DROP ({pf['drop']})")
-            _delete_cache(repo_id)
-            continue
-        assert len(per_tensor) == 126, f"{repo_id}: expected 126 per-tensor rows, got {len(per_tensor)}"
-        mem = n5c_aggregate.cloud_member(per_tensor, repo_id, r_grid=LOAD_BEARING_R, seed=a.seed)
-        members.append(mem)
-        a32 = mem["A"]["32"]; print(f"       a_exL17mlp r32={a32['a_pooled_exL17mlp']:+.4f} "
-                                    f"survives={a32['survives_exL17mlp']} enr32={mem['rhoL_enrichment']['32']:.2f}")
+        else:
+            assert len(per_tensor) == 126, f"{repo_id}: expected 126 per-tensor rows, got {len(per_tensor)}"
+            mem = n5c_aggregate.cloud_member(per_tensor, repo_id, r_grid=LOAD_BEARING_R, seed=a.seed)
+            members.append(mem)
+            a32 = mem["A"]["32"]; print(f"       a_exL17mlp r32={a32['a_pooled_exL17mlp']:+.4f} "
+                                        f"survives={a32['survives_exL17mlp']} enr32={mem['rhoL_enrichment']['32']:.2f}")
         _delete_cache(repo_id)
+        _write_cloud(out, rep, members, pi0_member, dropped, preflights)   # incremental durability
 
-    rep["n_members"] = len(members)
-    rep["dropped"] = dropped
-    rep["preflights"] = preflights
-
-    # π0 — the (N+1)-th member. Re-difference from the SAME sealed E1.5 backbone sd under the FROZEN
-    # instrument and ASSERT bit-identity (≤1e-9) of per-tensor a/ρ_L at the load-bearing r to the frozen
-    # e2_geometry.json — strictly stronger than "reuse": it proves the freeze reproduces, and yields π0's
-    # member in the identical schema (pr_dW2 / enrichment the frozen json never stored).
-    from safetensors.torch import load_file
-    sealed = out / "pi0_backbone_lm_sd.safetensors"
-    subprocess.run(["aws", "s3", "cp",
-                    f"s3://{BUCKET}/results/e1_5_port/out/pi0_backbone_lm_sd.safetensors",
-                    str(sealed), "--region", "us-east-1"], check=True)
-    w2_pi0 = _norm_keys(load_file(str(sealed)))
-    matched_pi0 = _matched_18x7(w0, w1, w2_pi0, 18)
-    pt_pi0 = _difference_matched(matched_pi0, r_grid, a.n_null_draws, a.seed, e1_gpower)
-    assert len(pt_pi0) == 126, f"π0: expected 126 per-tensor rows, got {len(pt_pi0)}"
-    frozen = {r["key"]: r for r in _aws_json("results/e2_lm_geometry/out/e2_geometry.json")["per_tensor"]}
-    maxdiff = 0.0
-    for rec in pt_pi0:
-        f = frozen[rec["key"]]
-        for r in LOAD_BEARING_R:
-            maxdiff = max(maxdiff, abs(rec["reuse"][str(r)]["a"] - f["reuse"][str(r)]["a"]),
-                          abs(rec["reuse"][str(r)]["rho_L"] - f["reuse"][str(r)]["rho_L"]))
-    rep["pi0_freeze_max_abs_diff"] = maxdiff
-    assert maxdiff < 1e-9, f"π0 re-difference DRIFTED from the freeze: max|Δ|={maxdiff} — instrument not bit-identical"
-    pi0_member = n5c_aggregate.cloud_member(pt_pi0, "lerobot/pi0_base", r_grid=LOAD_BEARING_R, seed=a.seed)
-
-    (out / "n5c_cloud.json").write_text(json.dumps(
-        {"summary": rep, "members": members, "pi0_member": pi0_member}, indent=2))
     print("=" * 78)
     print(f"N5C_CLOUD_OK members={len(members)} dropped={len(dropped)} pi0_freeze_maxdiff={maxdiff:.2e} "
           f"null_ft={[m['repo_id'] for m in members if all(m['null_ft_on_rhoL'].values())]}")

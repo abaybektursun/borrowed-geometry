@@ -86,6 +86,15 @@ def cloud_member(per_tensor, repo_id, r_grid=(32, 64), seed=1337):
         prof = agg["mlp_a_per_layer"][str(r)]
         mlp_count[str(r)] = int(sum(1 for L in range(18) if prof[str(L)] is not None and prof[str(L)] > 0))
     rec["mlp_pos_count"] = mlp_count
+
+    # count-democratic (UNWEIGHTED) pooled signed-a, L17-MLP excluded — a distinct aggregation SCHEME of
+    # the SAME estimand (vs the energy-weighted A headline), for the §4 robustness triad.
+    is_l17_mlp = lambda t: (t["layer"] == 17 and t["type"] in MLP)
+    unw = {}
+    for r in r_grid:
+        keep = [t["reuse"][str(r)]["a"] for t in per_tensor if not is_l17_mlp(t)]
+        unw[str(r)] = float(np.mean(keep))
+    rec["a_unweighted_exL17mlp"] = unw
     return rec
 
 
@@ -180,19 +189,22 @@ def decide_n5c(pi0, cloud, r_grid=(32, 64)):
     out["survives"] = {"pi0_survives_both_r": pi0_survives, "n_cloud_survives_both_r": cloud_survives,
                        "survives_outlier": survives_outlier}
 
-    # ---- the waterfall (INSIDE/OUTSIDE must AGREE at both r; disagreement ⇒ inconclusive-N) ----
-    if inside_all and not outside_all:
-        verdict = "INSIDE_architecture_intrinsic"
-        note = ("π0's signed reuse sits inside the same-init full-FT cloud at BOTH r (central-80% band; "
-                "ρ_L-enrichment concordant or axis-downgraded) → the FT#1→FT#2 extend-alignment is what any "
-                "same-init full-FT of pt-224 does. Re-scope E2b 'extend-aligned' to a backbone-edit-cone "
-                "property. STOP — CPU-final, no GPU.")
-    elif outside_all or survives_outlier:
+    # ---- the waterfall. OUTSIDE is evaluated FIRST: a robust outlier (strict-max+gap at both r, OR
+    #      survives-where-the-cloud-does-not) is an INDEPENDENT escalation trigger (§5), and a false STOP
+    #      ("architecture-intrinsic") is the worse error than a needless GPU check — so OUTSIDE wins ties.
+    #      INSIDE/OUTSIDE must AGREE at both r; disagreement ⇒ inconclusive-N. ----
+    if outside_all or survives_outlier:
         verdict = "OUTSIDE_candidate_special"
         note = ("π0 is a robust outlier among same-init siblings (strictly maximal + clear-separation gap at "
                 "both r, or survives ex-L17-MLP where the cloud does not) → it differs along some of "
                 "{task, modality, mechanism} — FULLY ALIASED, no standalone task-specific claim. Escalate to "
                 "N5a (the only GPU spend).")
+    elif inside_all:
+        verdict = "INSIDE_architecture_intrinsic"
+        note = ("π0's signed reuse sits inside the same-init full-FT cloud at BOTH r (central-80% equivalence "
+                "band; ρ_L-enrichment concordant or axis-downgraded) → the FT#1→FT#2 extend-alignment is what "
+                "any same-init full-FT of pt-224 does. Re-scope E2b 'extend-aligned' to a backbone-edit-cone "
+                "property. STOP — CPU-final, no GPU.")
     else:
         verdict = "INCONCLUSIVE_N"
         note = ("neither a clean INSIDE nor a robust OUTSIDE at both r (or r=32/64 disagree). Report the rank "
@@ -227,7 +239,8 @@ def decide_n5c(pi0, cloud, r_grid=(32, 64)):
             return float(np.mean(pts))
         units[rr] = {
             "energy_weighted_rank": _rank_fraction(pi0["A"][rr]["a_pooled_exL17mlp"], ft_ew),
-            "count_democratic_rank": sec[rr]["mlp_count_rank"],
+            "count_democratic_rank": _rank_fraction(pi0["a_unweighted_exL17mlp"][rr],
+                                                    [m["a_unweighted_exL17mlp"][rr] for m in cloud]),
             "per_type_averaged_rank": _rank_fraction(_typeavg(pi0), [_typeavg(m) for m in cloud]),
         }
     ranks_at = lambda rr: [units[rr]["energy_weighted_rank"], units[rr]["count_democratic_rank"],
