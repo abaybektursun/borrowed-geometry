@@ -24,8 +24,13 @@ Modal (credits exhausted). Branch `pi/tier1-start` in the `ntm-frozen-gemma-pi-v
 | E0a | PG1.LM init = Gemma-1-2B? (HALT) | **PASS** | `results/e0a_initfamily_gate/` |
 | E0b-discover | π0 port key structure | **DONE** | `results/e0b_discover/` |
 | E0b-load | π0 backbone loads as same map? (HALT) | **PASS** ✅ | `results/e0b_load_gate/` |
-| E1.5 | sealed pi0_backbone_lm_sd + round-trip | **in flight** | `results/e1_5_port/` |
-| E2b | PRIMARY: extend/undo/disjoint/partial | logic-critic in flight; pending E1.5 | — |
+| E1.5 | sealed pi0_backbone_lm_sd + round-trip | **DONE** ✅ gate_ok (median 0.44, max 1.26<√2) | `results/e1_5_port/` |
+| E2b | PRIMARY: extend/undo/disjoint/partial | **in flight** (r7i.4xlarge, 120 min) | `results/e2_lm_geometry/` |
+
+**Early Tier-1 observation (from E1.5 frame distribution, geometry-only):** FT#2 (π0) concentrates its
+largest backbone weight changes at the **last-layer MLP** — rel_frob vs PG1: L17 down_proj 1.26, L17
+gate_proj 1.02, L17 up_proj 0.92, L16 gate_proj 0.64 — i.e. the readout layer whose residual the net-new
+action expert consumes via the block-causal prefix. The bulk (median 0.44) is a modest FT.
 
 ---
 
