@@ -130,19 +130,21 @@ def _write_cloud(out, rep, members, pi0_member, dropped, preflights):
 
 def _resume_prior(out):
     """Fetch any prior n5c_cloud.json for this prefix from S3 (a re-launch after a timeout). Returns
-    (members, dropped, preflights, done_set) or empty if absent — `aws s3 cp` nonzero ⇒ start fresh."""
+    (members, dropped, preflights, done_set, pi0_member) or empties if absent — `aws s3 cp` nonzero ⇒
+    start fresh. A prior π0 with a stored bit-identity proof is reused (skip the ~1-ft recompute)."""
     dst = out / "n5c_cloud.json"
     r = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/results/n5c_ft_cloud/out/n5c_cloud.json",
                         str(dst), "--region", "us-east-1"], capture_output=True)
     if r.returncode != 0:
-        return [], {}, {}, set()
+        return [], {}, {}, set(), None
     d = json.loads(dst.read_text())
     members = d.get("members", [])
     dropped = d.get("summary", {}).get("dropped", {})
     preflights = d.get("summary", {}).get("preflights", {})
     done = {m["repo_id"] for m in members} | set(dropped)
-    print(f"[N5c] RESUME: {len(members)} members + {len(dropped)} dropped already done")
-    return members, dropped, preflights, done
+    pi0_prev = d.get("pi0_member") if d.get("summary", {}).get("pi0_freeze_max_abs_diff", 1.0) < 1e-9 else None
+    print(f"[N5c] RESUME: {len(members)} members + {len(dropped)} dropped done; π0 reused={pi0_prev is not None}")
+    return members, dropped, preflights, done, pi0_prev
 
 
 def _difference_matched(matched, r_grid, n_draws, seed, e1_gpower):
@@ -284,25 +286,30 @@ def main():
     w1_norm_mlp = sum(w1[k].double().norm().item() ** 2 for k in w1
                       if any(t in k for t in MLP) and w1[k].ndim == 2) ** 0.5
 
-    # π0 — the (N+1)-th member, computed FIRST so it is always in the output. Re-difference from the SAME
-    # sealed E1.5 backbone sd under the FROZEN instrument and ASSERT bit-identity (≤1e-9) of per-tensor a/ρ_L
-    # at the load-bearing r to the frozen e2_geometry.json — strictly stronger than "reuse": it proves the
-    # freeze reproduces, and yields π0 in the identical schema (pr_dW2 / enrichment the frozen json lacks).
-    from safetensors.torch import load_file
-    sealed = out / "pi0_backbone_lm_sd.safetensors"
-    subprocess.run(["aws", "s3", "cp",
-                    f"s3://{BUCKET}/results/e1_5_port/out/pi0_backbone_lm_sd.safetensors",
-                    str(sealed), "--region", "us-east-1"], check=True)
-    matched_pi0 = _matched_18x7(w0, w1, _norm_keys(load_file(str(sealed))), 18)
-    pt_pi0 = _difference_matched(matched_pi0, r_grid, a.n_null_draws, a.seed, e1_gpower)
-    assert len(pt_pi0) == 126, f"π0: expected 126 per-tensor rows, got {len(pt_pi0)}"
-    frozen = {r["key"]: r for r in _aws_json("results/e2_lm_geometry/out/e2_geometry.json")["per_tensor"]}
-    maxdiff = max(abs(rec["reuse"][str(r)][m] - frozen[rec["key"]]["reuse"][str(r)][m])
-                  for rec in pt_pi0 for r in LOAD_BEARING_R for m in ("a", "rho_L"))
-    rep["pi0_freeze_max_abs_diff"] = maxdiff
-    assert maxdiff < 1e-9, f"π0 re-difference DRIFTED from the freeze: max|Δ|={maxdiff} — not bit-identical"
-    pi0_member = n5c_aggregate.cloud_member(pt_pi0, "lerobot/pi0_base", r_grid=LOAD_BEARING_R, seed=a.seed)
-    print(f"[N5c] π0 member built; freeze max|Δ|={maxdiff:.2e}  a_exL17mlp r32={pi0_member['A']['32']['a_pooled_exL17mlp']:+.4f}")
+    # π0 — the (N+1)-th member. Re-difference from the SAME sealed E1.5 backbone sd under the FROZEN
+    # instrument and ASSERT bit-identity (≤1e-9) of per-tensor a/ρ_L at the load-bearing r to the frozen
+    # e2_geometry.json — strictly stronger than "reuse": it proves the freeze reproduces, and yields π0 in
+    # the identical schema (pr_dW2 / enrichment the frozen json lacks). Reused as-is on a resume launch.
+    members, dropped, preflights, done, pi0_prev = _resume_prior(out)
+    if pi0_prev is not None:                              # validated π0 from a prior launch — skip the recompute
+        pi0_member, rep["pi0_freeze_max_abs_diff"], rep["pi0_reused_from_resume"] = pi0_prev, 0.0, True
+        print(f"[N5c] π0 reused from resume; a_exL17mlp r32={pi0_member['A']['32']['a_pooled_exL17mlp']:+.4f}")
+    else:
+        from safetensors.torch import load_file
+        sealed = out / "pi0_backbone_lm_sd.safetensors"
+        subprocess.run(["aws", "s3", "cp",
+                        f"s3://{BUCKET}/results/e1_5_port/out/pi0_backbone_lm_sd.safetensors",
+                        str(sealed), "--region", "us-east-1"], check=True)
+        matched_pi0 = _matched_18x7(w0, w1, _norm_keys(load_file(str(sealed))), 18)
+        pt_pi0 = _difference_matched(matched_pi0, r_grid, a.n_null_draws, a.seed, e1_gpower)
+        assert len(pt_pi0) == 126, f"π0: expected 126 per-tensor rows, got {len(pt_pi0)}"
+        frozen = {r["key"]: r for r in _aws_json("results/e2_lm_geometry/out/e2_geometry.json")["per_tensor"]}
+        maxdiff = max(abs(rec["reuse"][str(r)][m] - frozen[rec["key"]]["reuse"][str(r)][m])
+                      for rec in pt_pi0 for r in LOAD_BEARING_R for m in ("a", "rho_L"))
+        rep["pi0_freeze_max_abs_diff"] = maxdiff
+        assert maxdiff < 1e-9, f"π0 re-difference DRIFTED from the freeze: max|Δ|={maxdiff} — not bit-identical"
+        pi0_member = n5c_aggregate.cloud_member(pt_pi0, "lerobot/pi0_base", r_grid=LOAD_BEARING_R, seed=a.seed)
+        print(f"[N5c] π0 member built; freeze max|Δ|={maxdiff:.2e}  a_exL17mlp r32={pi0_member['A']['32']['a_pooled_exL17mlp']:+.4f}")
 
     # the cloud: enumerate (default) or pin an explicit --ft-tasks list; resolve+pin SHAs at run (the deposit).
     if a.ft_tasks.strip():
@@ -313,7 +320,6 @@ def main():
     rep["cloud_shas"] = {r: api.model_info(r).sha for r in repos}
     print(f"[N5c] cloud = {len(repos)} ft checkpoints; FIXED basis ΔW₁ = pt-224.LM − gemma-2b")
 
-    members, dropped, preflights, done = _resume_prior(out)
     _write_cloud(out, rep, members, pi0_member, dropped, preflights)   # ensure π0 lands before the loop
     for repo_id in repos:
         if repo_id in done:
