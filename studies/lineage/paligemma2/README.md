@@ -1,0 +1,129 @@
+# PaliGemma 2 lineage study
+
+> **Identity:** PaliGemma **2** · Gemma-**2** LM · base `google/gemma-2-2b` · **26 decoder layers** ·
+> after = `google/paligemma2-3b-pt-224` (+`-mix-224`, `10b`). **Different generation** from the sibling
+> [`../paligemma1-pi0/`](../paligemma1-pi0/) (Gemma-1, 18L) — never diff weights/features across them.
+
+PaliGemma 2 (3B + 10B) was built by Google as `PG = bridge(SigLIP) ⊕ fine-tune(Gemma 2)` for
+multimodal VQA / RefCOCO / TextVQA. This study isolates which components carry the lift, what
+the fine-tune actually changed inside the LM, and what was preserved in the vision tower —
+across weight-space, geometry, sparse-feature, and behavioural lenses.
+
+## Headline finding (so far)
+
+- **Vision (SigLIP):** *translated, not rewritten.* Per-tower swap finds `S_A ≥ 0.90` — the
+  pretrained vision tower can be kept frozen and merely re-pointed at language-addressable
+  space via a learned bridge. Reusable as-is. (A1, P3 at 10B.)
+- **Language (Gemma 2):** *re-written, not augmented.* Per-tower swap finds `S_B < 0.20`. Two
+  independent sparse instruments (Delta-Crosscoder W4; Diff-SAE W9) agree the change is
+  **re-weighting of pre-existing features**, not the installation of new ones. The crosscoder
+  is shown behaviourally faithful by an R_KL patching test; the Diff-SAE confirms with
+  out-of-sample ρ_novel = 0 on the sealed confirmation half at L20.
+- **Weight-space (W1):** the LM `ΔW` is uniform across all 26 decoder layers, substantially
+  full-rank (effective rank ≫ projector rank), and not adapter-shaped. The information ENTERS
+  at the lower/mid LM functionally (W5 patching), but the WEIGHT change is depth-uniform.
+
+## What is in this folder
+
+```
+research/      preregs + results + critic synthesis + journal + engineering plan
+  2026-05-26_paligemma_before_after_interp_spec.md    master spec (frozen, prereg-v10)
+  2026-05-26_lineage_journal.md                       running lab journal (read-only via agents)
+  2026-05-26_pg_engineering_plan.md                   compute + infra plan
+  2026-05-26_w5_causal_prereg.md                      W5 causal test of W4 hypothesis
+  2026-05-28_w9_diffsae_prereg.md                     W9 Diff-SAE cross-instrument prereg
+  2026-05-29_w9_diffsae_result.md                     W9 §9.6 result (this round's deliverable)
+  2026-05-29_w9_critic_synthesis.md                   adversarial critic + the v1→v2 corrections
+  2026-05-29_w9_critic.json                           raw critic output (4 lenses + synthesis)
+  2026-05-26_autonomous_queue.md                      overnight queue (Q1/Q2/Q4/Q5)
+  2026-05-26_gf_freeze_proposal.md                    GF-recipe freeze proposal
+figures/       figure suites, LFS-tracked
+  w8_figures/                W8 reconciliation primary
+  w8_figures_extra/          W8 extras (P1/P2/Q1/C5)
+  w8_analysis_figs/          W8 analysis
+  w9_figures/                W9 Diff-SAE (5 figures + a deferred-figures log in the result doc)
+```
+
+## Code locations (kept at canonical Python-package paths)
+
+The science modules (pure, importable) and the run-orchestration apps live under `infra/`
+because Python imports them as `infra.pg.*` and `infra.modal_pg_*`. They are part of this study
+even though they sit at the repo's top-level infra/ tree.
+
+```
+infra/pg/                          PG-lineage science (pure modules, no Modal/AWS deps)
+  entities.py                          PG/Gemma/Gemma-Scope/PG-mix/PG-10b/Gemma-9b resolver
+  contrast_a1.py, contrast_a1_10b.py   per-tower swap engine (A1, P3 at 10B)
+  transfer_a1.py                       VQA soft-acc / RefCOCO scorers
+  battery_tasks.py                     the 5-task battery (Q1)
+  weight_diff.py                       W1 weight-diff (ΔW SVD, eff-rank, depth profile)
+  gemma_scope.py                       Gemma Scope JumpReLU SAE loader + residual harvest
+  lm_feature_drift.py                  W4 frozen-SAE lens (classify_latents)
+  delta_crosscoder.py                  W4 Delta-Crosscoder (jkminder lib wrapper)
+  decoder_alignment.py                 W3 cross-modal alignment + Platonic floor
+  lm_steering.py, lm_patching.py       W5 bidirectional steering + activation patching
+  head_patching.py                     Q2 per-head patching
+  diff_harvest.py                      W9 paired harvest port + N3 random-after
+  diff_sae.py                          W9 BatchTopK SAE on Δa
+  diff_metrics.py                      W9 ρ_novel + R_KL (PCA via eigh, bootstrap CI)
+  eval_p1.py                           P1 evaluator (advertised benchmark sanity)
+  w5_verdict.py, q1_verdict.py, p2_verdict.py    per-workstream adjudicators
+  w8_*.py                              W8 reconciliation analysis + figures
+  p3_scaling_fig.py                    P3 10B scaling figure
+infra/modal_pg_*.py                Modal apps (per-workstream entrypoints)
+  modal_pg.py                          shared image + secrets + volumes
+  modal_pg_a1.py + a1_battery + a1_budget + a1_contrast    A1 anchor
+  modal_pg_p1.py + p2.py + p3_scaling_fig.py + p3_10b      P-series
+  modal_pg_w1.py + w1_real.py                              W1 ΔW
+  modal_pg_w3.py                       W3 geometry
+  modal_pg_w4.py + w4_crosscoder.py    W4 lens + adjudicator
+  modal_pg_w5.py                       W5 causal
+  modal_pg_w8.py + w8_figs.py + w8_figs_extra.py           W8 reconciliation
+  modal_pg_q1.py + q2.py               Q-series
+  modal_pg_c5.py                       C5 Gemma Scope dependency
+infra/aws_pg/                      AWS execution path (post-Modal-credits)
+  jobs/w9_{preflight,controls,unblind,figures}.py    W9 §9 gated runbook
+  pg, pg.py, run_job.sh, config.py    the stateless `pg` launcher
+.claude/skills/aws-pg/SKILL.md     operator skill for the AWS launcher (16 gotchas)
+```
+
+## Compute + reproduction
+
+- **Modal** (pre-2026-05-29): ran W1–W5 + W8 + Q1–Q2 + P1–P3 on B200/H200. Volumes: `pg-jit`,
+  `pg-results`, `pg-activations`, `pg-hf-cache`. Reference artifacts (`w4_crosscoder/`,
+  `w8_*/`) pulled to S3 for the AWS path's preflight comparisons.
+- **AWS** (2026-05-29 onward): W9 ran end-to-end on the `aws-pg` launcher; bucket
+  `pg-lineage-769063704696` (versioned + deny-delete); g6e.8xlarge (1× L40S 48 GB); ~12 GPU-h
+  total; preflight reproduced Modal crosscoder FVU@L20 within |Δ| = 6.8e-5 of tol 0.05.
+- **Freeze tag** `w9-diffsae-prereg` @ `3d682da` records the pre-unblind W9 pipeline (UTC
+  2026-05-29T10:19:15Z).
+
+## Status
+
+| workstream | state | document |
+|---|---|---|
+| A1 per-tower anchor (3B + 10B) | DONE | journal §2.5 + spec §11 prediction grid |
+| W1 ΔW depth-uniform full-rank | DONE | journal §W1 |
+| W3 geometry / Platonic floor | DONE | journal §W3 (CORRECTS the SAE depth story) |
+| W4 Delta-Crosscoder (emergent = 0) | DONE + bulletproofed | journal §W4 |
+| W5 causal test (gain-control) | DONE | `2026-05-26_w5_causal_prereg.md` + journal §W5 |
+| W8 reconciliation (text/image split) | DONE (descriptive, no confirmatory weight) | journal §W8 |
+| **W9 Diff-SAE cross-instrument** | **DONE (qualified)** — H_reweight enrichment | [`2026-05-29_w9_diffsae_result.md`](research/2026-05-29_w9_diffsae_result.md) |
+| Q2 head-level patching | PARTIAL | journal §Q2 |
+| **Q4 / W6 PT→Mix** | **DONE (qualified, enrichment-only)** — re-weighting on the RefCOCO/TextVQA probe; cross-stage generalization NOT established (critic-hedged) | [`2026-05-30_w6_ptmix_result.md`](research/2026-05-30_w6_ptmix_result.md) |
+| Q5 (Gemma Scope retrain at scale) | NOT STARTED | queue |
+| P3 third 10B seed | NOT STARTED — `S_A` 2-seed CI lower bound 0.904 marginal | queue |
+
+## Read-order if you're new
+
+1. `research/2026-05-26_paligemma_before_after_interp_spec.md` — the master spec; frozen rules.
+2. `research/2026-05-26_lineage_journal.md` — what's been adjudicated to date.
+3. The W-series workstream you care about (W1 / W3 / W4 / W5 / W8 / W9).
+4. Per-workstream prereg + result; then critic synthesis (W9 has one).
+5. Code: start from `infra/pg/entities.py` (it pins all model revisions), then the workstream's
+   `infra/pg/<name>.py` + `infra/modal_pg_<name>.py` pair.
+
+## Discipline (project-level)
+
+See `../README.md` for the common discipline inherited across the lineage thread (strong
+inference, control trinity, sealed confirmation half, provenance-first).

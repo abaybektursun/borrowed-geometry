@@ -25,8 +25,11 @@ runs/**/*.log
 results/**/rollouts.mp4
 results/**/rollouts.npz
 
-# Claude Code session state
-.claude/
+# Claude Code session state — ignore specific per-machine paths; skills/agents docs tracked
+.claude/projects/
+.claude/settings.local.json
+.claude/.cache/
+.claude/cache/
 
 # OS / editor
 .DS_Store
@@ -40,6 +43,7 @@ results/**/rollouts.npz
 .envrc
 venv/
 .venv/
+.pgvenv/
 env/
 
 # Local compute-box backup (metrics.json + logs + scripts snapshots)

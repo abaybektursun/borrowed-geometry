@@ -29,6 +29,9 @@ class Entity:
 # §3 table. Every repo_id below was verified to exist and is GATED — the job
 # needs HF_TOKEN set and the Google license accepted, or downloads return 401.
 ENTITIES: dict[str, Entity] = {
+    # --- PaliGemma-2 program: Gemma-2-2B LM (26 decoder layers), the NEWER generation.
+    #     LM init = google/gemma-2-2b (NOT google/gemma-2b — that one-char-shorter id is Gemma-1,
+    #     used by the pi-trajectory rows below). Do NOT diff these rows against those (different gen).
     "PG":     Entity("PG",     "google/paligemma2-3b-pt-224",
                      "AFTER — primary subject (pt: isolates the Stage1-2 combination)"),
     "PG_mix": Entity("PG_mix", "google/paligemma2-3b-mix-224",
@@ -39,6 +42,17 @@ ENTITIES: dict[str, Entity] = {
                      "BEFORE — LM init"),
     "V0":     Entity("V0",     None,
                      "BEFORE — vision (SigLIP) init; resolve at G0 from PG vision_config (HALT)"),
+    # --- pi-trajectory study (Gemma-1-2B → PaliGemma-1 → π0); a SEPARATE lineage from the
+    #     PaliGemma-2 program above. Gemma-1 is the generation boundary across which the PG2
+    #     priors do NOT transfer numerically. SHAs are pinned per-job via HfApi().model_info
+    #     directly (NEVER verify_entities — it loads PG2 + Gemma-Scope, the wrong asserts).
+    "PG1":    Entity("PG1",    "google/paligemma-3b-pt-224",
+                     "FT#1 — PaliGemma-1 (the VLM hop; LM tower = Gemma-1-2B fine-tuned)"),
+    "L0_g1":  Entity("L0_g1",  "google/gemma-2b",
+                     "FT#0 base — Gemma-1-2B init of PG1's LM (byte-identity UNPROVEN; E0a "
+                     "certifies init-family only; v1.0/v1.1 revision pinned in E0a, NOT main)"),
+    "PI0":    Entity("PI0",    "lerobot/pi0_base",
+                     "FT#2 — π0 backbone (the VLA hop; PyTorch port; expert removed in E1.5)"),
 }
 
 # Gemma Scope JumpReLU SAEs for Gemma 2 2B residual stream (W4 LM lens).

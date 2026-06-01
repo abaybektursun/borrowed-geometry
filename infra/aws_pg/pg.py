@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""pg — stateless launcher for the PaliGemma lineage study on AWS.
+
+One job = one ephemeral p5.4xlarge (1x H100-80GB) born from the env AMI + the weights
+snapshot, which runs the job, streams results to S3, and self-terminates. Correctness of
+the "no instance outlives its job" guarantee is an AWS-side one-shot EventBridge schedule
+(armed per instance, self-deleting), NOT the in-OS shutdown — so a wedged box still dies.
+
+State lives entirely in EC2 tags + S3; this launcher holds none and can be closed the
+instant `run` returns. fuelos / us-east-1 are hardcoded (see config.py).
+
+Subcommands: run | map | ps | kill | logs | collect
+"""
+import argparse
+import base64
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
+import time
+
+import boto3
+from botocore.exceptions import ClientError
+
+from infra.aws_pg import config as C
+
+_SESSION = boto3.Session(profile_name=C.PROFILE, region_name=C.REGION)
+ec2 = _SESSION.client("ec2")
+s3 = _SESSION.client("s3")
+sched = _SESSION.client("scheduler")
+
+REPO = pathlib.Path(__file__).resolve().parents[2]  # worktree root (.../infra/aws_pg/pg.py -> root)
+RUN_JOB_SH = "infra/aws_pg/run_job.sh"
+
+# Reaper grace: reaper deadline = job budget + this. watch() applies the same grace to its
+# deadline+ check (single source of truth — the two were drifting apart in PR #52).
+_DEADLINE_GRACE_S = 600
+
+# Pre-launch drainer wait: a same-vCPU-bucket back-to-back launch trips VcpuLimitExceeded
+# because the prior instance still in shutting-down/stopping holds the bucket. NOT a quota
+# check — that's AWS's job (it raises VcpuLimitExceeded loudly, now visible via --json).
+# We ONLY wait on transient teardown states. Concurrent pending/running instances are
+# legitimate (`pg map` fanout, multiple operators) — let AWS adjudicate vCPU contention.
+_DRAINER_WAIT_MAX_S = 300
+_DRAINER_POLL_S = 10
+
+
+def _wait_for_drainers(timeout=_DRAINER_WAIT_MAX_S):
+    """Block until no pg-lineage instance is in shutting-down/stopping (transient teardown),
+    or timeout. Returns the count of drainers we initially waited on (0 = no wait). Prints
+    progress when waiting so a `pg run` doesn't look hung. Fail loud on timeout."""
+    start = time.monotonic()
+    initial_count = None
+    while time.monotonic() - start <= timeout:
+        r = ec2.describe_instances(Filters=[
+            {"Name": "tag:app", "Values": ["pg-lineage"]},
+            {"Name": "instance-state-name", "Values": ["shutting-down", "stopping"]},
+        ])
+        drainers = [i for res in r["Reservations"] for i in res["Instances"]]
+        if not drainers:
+            return initial_count or 0
+        if initial_count is None:
+            initial_count = len(drainers)
+            print(f"[pg] {initial_count} pg-lineage instance(s) still terminating "
+                  f"(IDs: {[i['InstanceId'] for i in drainers]}); waiting up to {timeout}s for "
+                  f"the vCPU bucket to clear...", file=sys.stderr)
+        time.sleep(_DRAINER_POLL_S)
+    raise RuntimeError(
+        f"pre-launch: pg-lineage instance(s) still in shutting-down/stopping after "
+        f"{timeout}s — refusing to launch into a probable quota collision.")
+
+
+def _now():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+# ---- code packaging (handles uncommitted working-tree code) -------------------------------
+def package_code():
+    """tar the working-tree infra/ dir, content-hash it, upload to s3://BUCKET/code/<hash>.tgz."""
+    tgz = pathlib.Path("/tmp/pg_code.tgz")
+    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"], check=True)
+    digest = hashlib.sha256(tgz.read_bytes()).hexdigest()[:12]
+    key = f"code/{digest}.tgz"
+    s3.upload_file(str(tgz), C.BUCKET, key)
+    return key
+
+
+# ---- user-data -----------------------------------------------------------------------------
+def render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3):
+    # set -euo pipefail: a failed `aws s3 cp` of the code tarball used to silently no-op, letting
+    # `tar -xzf` extract garbage and run_job.sh try to import a non-existent module — the instance
+    # reached `terminated` with zero forensic surface. Fail-fast here means the user-data script
+    # exits non-zero before run_job.sh starts, so `watch` returns 2 with a clear "no job.log
+    # streamed" tail and the EventBridge reaper still backstops teardown.
+    return f"""#!/usr/bin/env bash
+set -euxo pipefail
+mkdir -p /opt/pg/repo
+aws s3 cp s3://{C.BUCKET}/{code_key} /tmp/pg_code.tgz --region {C.REGION}
+tar -xzf /tmp/pg_code.tgz -C /opt/pg/repo
+bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budget_sec}" "{weights_s3}"
+"""
+
+
+# ---- launch --------------------------------------------------------------------------------
+def _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_weights):
+    _wait_for_drainers()
+    code_key = package_code()
+    weights_s3 = C.WEIGHTS_S3_URI if attach_weights else ""
+    ud = render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weights_s3)
+    short = job_module.split(".")[-1]
+    kwargs = dict(
+        ImageId=C.AMI_ID,
+        InstanceType=instance_type,
+        MinCount=1, MaxCount=1,
+        IamInstanceProfile={"Name": C.INSTANCE_PROFILE},
+        SecurityGroupIds=[C.SECURITY_GROUP],
+        InstanceInitiatedShutdownBehavior="terminate",
+        UserData=base64.b64encode(ud.encode()).decode(),
+        BlockDeviceMappings=[{
+            "DeviceName": C.ROOT_DEVICE,
+            "Ebs": {"VolumeSize": C.ROOT_GB, "VolumeType": "gp3", "DeleteOnTermination": True},
+        }],
+        TagSpecifications=[{"ResourceType": "instance", "Tags": [
+            {"Key": "app", "Value": "pg-lineage"},
+            {"Key": "job", "Value": short},
+            {"Key": "s3prefix", "Value": s3_prefix},
+            {"Key": "Name", "Value": f"pg-{short}"},
+        ]}],
+    )
+    # try AZs in order. An AZ is skipped if it has no capacity (InsufficientInstanceCapacity)
+    # OR doesn't offer the type at all (Unsupported — some AZs lack g6e/p5); both are
+    # AZ-local conditions, not harness errors. Anything else fails loud.
+    _SKIP = {"InsufficientInstanceCapacity", "Unsupported"}
+    last = None
+    for subnet in C.SUBNETS:
+        try:
+            r = ec2.run_instances(SubnetId=subnet, **kwargs)
+            return r["Instances"][0]["InstanceId"]
+        except ClientError as e:
+            if e.response["Error"]["Code"] in _SKIP:
+                last = e
+                continue
+            raise
+    # Final fallback: let EC2 pick the AZ (no SubnetId). For scarce types (p5.4xlarge H100) AWS
+    # can place an instance this way when every pinned-AZ request reports InsufficientInstanceCapacity
+    # — it's AWS's own documented recommendation. Default-VPC SG ⇒ EC2 auto-selects a default subnet
+    # (public IP on launch ⇒ internet egress preserved).
+    try:
+        r = ec2.run_instances(**kwargs)
+        return r["Instances"][0]["InstanceId"]
+    except ClientError as e:
+        if e.response["Error"]["Code"] not in _SKIP:
+            raise
+        last = e
+    raise RuntimeError(f"no capacity for {instance_type} in any AZ (incl. EC2-chosen): {last}")
+
+
+def _arm_deadline(instance_id, budget_sec):
+    """Arm the OS-independent kill: a one-shot, self-deleting EventBridge schedule that
+    terminates this instance at the deadline. Returns (expr, deadline_dt) so callers don't
+    recompute the deadline (which drifted in PR #52). If arming fails we terminate the
+    just-launched instance (so it can never orphan) and re-raise — cleanup, not error-hiding."""
+    deadline = _now() + dt.timedelta(seconds=budget_sec + _DEADLINE_GRACE_S)
+    expr = "at(" + deadline.strftime("%Y-%m-%dT%H:%M:%S") + ")"
+    try:
+        sched.create_schedule(
+            Name=f"pg-reap-{instance_id}",
+            ScheduleExpression=expr,
+            ScheduleExpressionTimezone="UTC",
+            FlexibleTimeWindow={"Mode": "OFF"},
+            ActionAfterCompletion="DELETE",
+            Target={
+                "Arn": "arn:aws:scheduler:::aws-sdk:ec2:terminateInstances",
+                "RoleArn": C.SCHEDULER_ROLE_ARN,
+                "Input": json.dumps({"InstanceIds": [instance_id]}),
+            },
+        )
+    except Exception:
+        ec2.terminate_instances(InstanceIds=[instance_id])
+        raise
+    return expr, deadline
+
+
+def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weights=True,
+        s3_prefix=None, as_json=False, detach=False):
+    """Launch one ephemeral GPU job. By default WATCHES the launched instance until STATUS
+    appears or any anomaly fires (terminated-without-STATUS, stopped, deadline+grace). Pass
+    `detach=True` to return immediately after launch (the run_job.sh trap + EventBridge
+    reaper still guarantee teardown). Returns dict for detached mode; returns watch exit
+    code (int 0-5) for watched mode."""
+    instance_type = instance_type or C.INSTANCE_TYPE
+    short = job_module.split(".")[-1]
+    s3_prefix = s3_prefix or f"results/{short}"
+    budget_sec = int(budget_min * 60)
+    iid = _launch(job_module, job_args, s3_prefix, budget_sec, instance_type, attach_weights)
+    expr, deadline = _arm_deadline(iid, budget_sec)
+    out = {"instance_id": iid, "type": instance_type, "s3_prefix": s3_prefix,
+           "reap": expr, "deadline_utc": deadline.strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "bucket": C.BUCKET}
+    if as_json:
+        print(json.dumps(out))
+    else:
+        print(f"launched {iid}  type={instance_type}  s3={s3_prefix}  reap={expr}")
+    if detach:
+        return out
+    return watch(s3_prefix, iid, out["deadline_utc"])
+
+
+# ---- watch (fail-fast observability) -------------------------------------------------------
+# Watch exit codes (caller-checkable, documented in argparse epilog):
+WATCH_EXIT_STATUS = 0       # STATUS marker present — read its body for the job's exit code
+WATCH_EXIT_TERMINATED = 2   # instance terminated WITHOUT STATUS (died before run_job.sh trap)
+WATCH_EXIT_STOPPED = 3      # instance stopped/stopping (shutdown-behavior should have been terminate)
+WATCH_EXIT_DEADLINE = 4     # reaper deadline + grace passed without STATUS
+WATCH_EXIT_NOT_FOUND = 5    # describe_instances cannot find the instance (typo, wrong region)
+# (Exit 1 reserved for uncaught Python exceptions.)
+
+
+def _read_status(s3_prefix):
+    """Single-call GetObject for the STATUS marker. Returns body string if present, None on 404.
+    Re-raises all other ClientErrors (AccessDenied, NoSuchBucket, transient throttling) per the
+    fail-loud policy. Codes whitelisted: 404 (HEAD-style), NoSuchKey (GET-style), NotFound (older
+    SDK translation) — same key, different reporting conventions."""
+    try:
+        return s3.get_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/STATUS")["Body"].read().decode().strip()
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+            return None
+        raise
+
+
+def _tail_log(s3_prefix, n_bytes=4096):
+    """Last n_bytes of s3://BUCKET/{prefix}/job.log, or a 'not streamed' marker. Used to
+    disambiguate exit-2 causes (user-data crash vs OOM vs network partition)."""
+    try:
+        head = s3.head_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/job.log")
+        size = int(head["ContentLength"])
+        start = max(0, size - n_bytes)
+        rng = f"bytes={start}-{size-1}"
+        body = s3.get_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/job.log", Range=rng)["Body"].read()
+        return body.decode(errors="replace")
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+            return "(no job.log streamed — died before run_job.sh's streamer loop fired)"
+        raise
+
+
+def _resolve_instance_by_prefix(s3_prefix):
+    """Find the (single) running pg-lineage instance tagged with this s3prefix. Lets
+    `pg watch <prefix>` resume without knowing the instance id — the laptop-is-incidental
+    promise. Returns instance id, or raises if 0 or >1 matches."""
+    r = ec2.describe_instances(Filters=[
+        {"Name": "tag:app", "Values": ["pg-lineage"]},
+        {"Name": "tag:s3prefix", "Values": [s3_prefix]},
+        {"Name": "instance-state-name", "Values": ["pending", "running"]},
+    ])
+    iids = [i["InstanceId"] for res in r["Reservations"] for i in res["Instances"]]
+    if not iids:
+        raise RuntimeError(
+            f"no running pg-lineage instance tagged s3prefix={s3_prefix!r}. "
+            f"It may have already terminated — check `aws s3 ls s3://{C.BUCKET}/{s3_prefix}/STATUS`.")
+    if len(iids) > 1:
+        raise RuntimeError(f"ambiguous: {len(iids)} pg-lineage instances tagged s3prefix={s3_prefix!r}: {iids}")
+    return iids[0]
+
+
+def watch(s3_prefix, instance_id=None, deadline_utc=None, poll_s=30, heartbeat_min=5):
+    """Poll BOTH s3://BUCKET/<prefix>/STATUS and the instance state. Exits as soon as either
+    a terminal STATUS appears OR any anomaly fires. Anomalies include: instance terminated
+    without STATUS (probable user-data crash); unexpected stopped/stopping; reaper deadline +
+    grace passed; describe_instances cannot find the named instance (typo / wrong region).
+    Heartbeat line every heartbeat_min minutes (to stderr) so a tail of the output shows life
+    without polluting stdout when paired with --json.
+
+    Exit codes: see WATCH_EXIT_* module constants + argparse epilog.
+    """
+    if instance_id is None:
+        instance_id = _resolve_instance_by_prefix(s3_prefix)
+        print(f"[watch] resolved instance from tag:s3prefix={s3_prefix} → {instance_id}",
+              file=sys.stderr)
+    deadline = None
+    if deadline_utc:
+        deadline = dt.datetime.strptime(deadline_utc.rstrip("Z"), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+        if _now() > deadline:
+            print(f"[watch] ERROR: --deadline-utc {deadline_utc} is already in the past; "
+                  f"watching without a deadline check.", file=sys.stderr)
+            deadline = None
+    last_heartbeat = 0.0
+    last_state = None
+    started = time.monotonic()
+    while True:
+        # 1) STATUS marker?
+        body = _read_status(s3_prefix)
+        if body is not None:
+            print(f"[watch] STATUS appeared: {body} (elapsed {int(time.monotonic()-started)}s)",
+                  file=sys.stderr)
+            return WATCH_EXIT_STATUS
+        # 2) instance state? (boto3 raises InvalidInstanceID.NotFound for a bogus id)
+        try:
+            r = ec2.describe_instances(InstanceIds=[instance_id])
+        except ClientError as e:
+            if e.response["Error"]["Code"] == "InvalidInstanceID.NotFound":
+                print(f"[watch] ERROR: instance {instance_id} not found (wrong region/typo)",
+                      file=sys.stderr)
+                return WATCH_EXIT_NOT_FOUND
+            raise
+        instances = [i for res in r["Reservations"] for i in res["Instances"]]
+        if not instances:
+            print(f"[watch] ERROR: instance {instance_id} not found (empty reservation)",
+                  file=sys.stderr)
+            return WATCH_EXIT_NOT_FOUND
+        state = instances[0]["State"]["Name"]
+        if state == "terminated":
+            tail = _tail_log(s3_prefix)
+            print(f"[watch] ERROR: instance {instance_id} TERMINATED without writing STATUS — "
+                  f"died before run_job.sh's finish-trap fired. Last 4KB of job.log:\n{tail}",
+                  file=sys.stderr)
+            return WATCH_EXIT_TERMINATED
+        if state in ("stopped", "stopping"):
+            print(f"[watch] ERROR: instance {instance_id} state={state} — unexpected; "
+                  f"shutdown-behavior should be terminate.", file=sys.stderr)
+            return WATCH_EXIT_STOPPED
+        # 3) deadline?
+        if deadline and _now() > deadline + dt.timedelta(seconds=_DEADLINE_GRACE_S // 2):
+            print(f"[watch] ERROR: reaper deadline {deadline.strftime('%Y-%m-%dT%H:%M:%SZ')} "
+                  f"+ {_DEADLINE_GRACE_S//2}s grace passed; instance state={state}; STATUS absent. "
+                  f"The reaper should have fired — investigate.", file=sys.stderr)
+            return WATCH_EXIT_DEADLINE
+        # 4) heartbeat (stderr so --json users can pipe stdout cleanly)
+        now_m = time.monotonic()
+        if now_m - last_heartbeat >= heartbeat_min * 60 or state != last_state:
+            up_h = (_now() - instances[0]["LaunchTime"]).total_seconds() / 3600
+            print(f"[watch] {dt.datetime.now(dt.timezone.utc).strftime('%H:%M:%SZ')} "
+                  f"state={state} uptime={up_h:.2f}h ({instance_id}, s3={s3_prefix})",
+                  file=sys.stderr)
+            last_heartbeat = now_m
+            last_state = state
+        time.sleep(poll_s)
+
+
+# ---- observe / control ---------------------------------------------------------------------
+def _running():
+    r = ec2.describe_instances(Filters=[
+        {"Name": "tag:app", "Values": ["pg-lineage"]},
+        {"Name": "instance-state-name", "Values": ["pending", "running"]},
+    ])
+    return [i for res in r["Reservations"] for i in res["Instances"]]
+
+
+def ps():
+    insts = _running()
+    if not insts:
+        print("no pg-lineage instances running  ->  $0 GPU spend")
+        return
+    now = _now()
+    print(f"{'INSTANCE':22} {'TYPE':14} {'JOB':16} {'STATE':10} {'UPTIME':>9}  COST")
+    for i in insts:
+        tags = {t["Key"]: t["Value"] for t in i.get("Tags", [])}
+        up_h = (now - i["LaunchTime"]).total_seconds() / 3600
+        cost = f"~${up_h * C.ONDEMAND_USD_PER_HR:,.2f}" if C.ONDEMAND_USD_PER_HR else "(set price)"
+        print(f"{i['InstanceId']:22} {i['InstanceType']:14} {tags.get('job',''):16} "
+              f"{i['State']['Name']:10} {up_h:8.2f}h  {cost}")
+
+
+def kill(ids=None, job=None, all_=False):
+    insts = _running()
+    if all_:
+        targets = [i["InstanceId"] for i in insts]
+    elif job:
+        targets = [i["InstanceId"] for i in insts
+                   if {t["Key"]: t["Value"] for t in i.get("Tags", [])}.get("job") == job]
+    else:
+        targets = ids or []
+    if not targets:
+        print("nothing to kill")
+        return
+    ec2.terminate_instances(InstanceIds=targets)
+    for iid in targets:
+        sched.delete_schedule(Name=f"pg-reap-{iid}")  # tidy the now-moot reaper
+    print("terminated:", " ".join(targets))
+
+
+def logs(s3_prefix):
+    obj = s3.get_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/job.log")
+    sys.stdout.write(obj["Body"].read().decode(errors="replace"))
+
+
+def audit():
+    """Diff running instances against reaper schedules. Surfaces (a) orphan reaper
+    schedules whose instance has already terminated (harmless but messy), and (b) running
+    pg-lineage instances with NO armed reaper (the dangerous case — a wedged box that
+    nothing will kill). Prints a one-line summary then either 'clean' or the discrepancies."""
+    running = {i["InstanceId"]: i for i in _running()}
+    scheds = {}
+    paginator = sched.get_paginator("list_schedules")
+    for page in paginator.paginate(NamePrefix="pg-reap-"):
+        for s in page["Schedules"]:
+            scheds[s["Name"][len("pg-reap-"):]] = s["Name"]
+    orphan_reapers = sorted(set(scheds) - set(running))
+    reaperless = sorted(set(running) - set(scheds))
+    print(f"audit: {len(running)} running, {len(scheds)} reapers, "
+          f"{len(orphan_reapers)} orphans, {len(reaperless)} reaper-less")
+    if not orphan_reapers and not reaperless:
+        print("  clean.")
+        return
+    for iid in reaperless:
+        print(f"  REAPER-LESS instance (DANGER — manually `pg kill {iid}`): {iid}")
+    for iid in orphan_reapers:
+        print(f"  orphan reaper (schedule for terminated instance): pg-reap-{iid}")
+
+
+def collect(prefix, expect=None):
+    r = s3.list_objects_v2(Bucket=C.BUCKET, Prefix=prefix)
+    done = [o["Key"] for o in r.get("Contents", []) if o["Key"].endswith("/STATUS")]
+    print(f"{len(done)} finished under {prefix}" + (f" (expected {expect})" if expect else ""))
+    for k in done:
+        body = s3.get_object(Bucket=C.BUCKET, Key=k)["Body"].read().decode().strip()
+        print(f"  {k}  {body}")
+
+
+# ---- cli -----------------------------------------------------------------------------------
+def main():
+    p = argparse.ArgumentParser(prog="pg")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    _WATCH_EPILOG = (
+        "watch exit codes:\n"
+        f"  {WATCH_EXIT_STATUS}  STATUS marker present (read it for the job's exit code)\n"
+        f"  {WATCH_EXIT_TERMINATED}  instance terminated WITHOUT STATUS (died before run_job.sh trap)\n"
+        f"  {WATCH_EXIT_STOPPED}  instance stopped/stopping (shutdown-behavior should be terminate)\n"
+        f"  {WATCH_EXIT_DEADLINE}  reaper deadline + grace passed without STATUS\n"
+        f"  {WATCH_EXIT_NOT_FOUND}  instance not found (typo, wrong region)\n"
+        "  1  uncaught Python exception")
+
+    r = sub.add_parser("run",
+                       help="launch one job; watches by default (use --detach to skip the watch)",
+                       epilog=_WATCH_EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
+    r.add_argument("job_module")
+    r.add_argument("--args", default="")
+    r.add_argument("--budget-min", type=int, default=240)
+    r.add_argument("--type", default=None)
+    r.add_argument("--no-weights", action="store_true")
+    r.add_argument("--s3-prefix", default=None)
+    r.add_argument("--json", action="store_true", help="emit single-line JSON for parsing")
+    r.add_argument("--detach", action="store_true",
+                   help="opt OUT of watching; return after launch (instance still self-terminates)")
+
+    w = sub.add_parser("watch", help="poll BOTH S3 STATUS and instance state; exit fast on anomaly",
+                       epilog=_WATCH_EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
+    w.add_argument("s3_prefix")
+    w.add_argument("--instance", default=None,
+                   help="instance id; omit to resolve from tag:s3prefix=<prefix> (laptop-resumable)")
+    w.add_argument("--deadline-utc", default=None, help="YYYY-MM-DDTHH:MM:SSZ; exit 4 on deadline+grace")
+    w.add_argument("--poll-s", type=int, default=30)
+    w.add_argument("--heartbeat-min", type=int, default=5)
+
+    sub.add_parser("audit", help="diff running instances vs reaper schedules (orphans + reaper-less)")
+
+    m = sub.add_parser("map")
+    m.add_argument("job_module")
+    m.add_argument("--over", required=True, help="JSON list of arg-strings, one instance each")
+    m.add_argument("--budget-min", type=int, default=240)
+    m.add_argument("--type", default=None)
+    m.add_argument("--no-weights", action="store_true")
+
+    sub.add_parser("ps")
+
+    k = sub.add_parser("kill")
+    k.add_argument("ids", nargs="*")
+    k.add_argument("--job")
+    k.add_argument("--all", action="store_true")
+
+    lg = sub.add_parser("logs")
+    lg.add_argument("s3_prefix")
+
+    co = sub.add_parser("collect")
+    co.add_argument("prefix")
+    co.add_argument("--expect", type=int)
+
+    a = p.parse_args()
+    if a.cmd == "run":
+        result = run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights,
+                     a.s3_prefix, as_json=a.json, detach=a.detach)
+        if not a.detach:
+            sys.exit(result)
+    elif a.cmd == "map":
+        # Map fanout: launch N concurrent jobs, then watch the LAST one (safest single-process
+        # behavior — earlier instances run independently with their own reapers). Use --detach
+        # at the map level if you want strict fire-and-forget across all N.
+        argsets = json.loads(a.over)
+        short = a.job_module.split(".")[-1]
+        outs = [run(a.job_module, args, a.budget_min, a.type, not a.no_weights,
+                    s3_prefix=f"results/{short}/{i}", detach=True)
+                for i, args in enumerate(argsets)]
+        if not getattr(a, "detach", False) and outs:
+            last = outs[-1]
+            print(f"[map] watching last of {len(outs)} fanout instances: {last['instance_id']}",
+                  file=sys.stderr)
+            sys.exit(watch(last["s3_prefix"], last["instance_id"], last["deadline_utc"]))
+    elif a.cmd == "watch":
+        sys.exit(watch(a.s3_prefix, a.instance, a.deadline_utc, a.poll_s, a.heartbeat_min))
+    elif a.cmd == "audit":
+        audit()
+    elif a.cmd == "ps":
+        ps()
+    elif a.cmd == "kill":
+        kill(a.ids, a.job, a.all)
+    elif a.cmd == "logs":
+        logs(a.s3_prefix)
+    elif a.cmd == "collect":
+        collect(a.prefix, a.expect)
+
+
+if __name__ == "__main__":
+    main()
