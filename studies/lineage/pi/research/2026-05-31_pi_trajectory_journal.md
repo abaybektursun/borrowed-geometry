@@ -20,7 +20,7 @@ Modal (credits exhausted). Branch `pi/tier1-start` in the `ntm-frozen-gemma-pi-v
 | id | what it decides | status | provenance |
 |---|---|---|---|
 | MERGE-0 | importable instrument + entities + infra | **DONE** | smoke `results/merge0_smoke/` |
-| E1 | reuse-estimator instrument correct + powerful | **freezing** (13-gate re-run in flight) | `results/e1_calibration/` |
+| E1 | reuse-estimator instrument correct + powerful | **FROZEN** ✅ 13/13 (tag `pi-e1-instrument-freeze`) | `results/e1_calibration/` |
 | E0a | PG1.LM init = Gemma-1-2B? (HALT) | **PASS** | `results/e0a_initfamily_gate/` |
 | E0b-discover | π0 port key structure | **DONE** | `results/e0b_discover/` |
 | E0b-load | π0 backbone loads as same map? (HALT) | **in flight** | `results/e0b_load_gate/` |
