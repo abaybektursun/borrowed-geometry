@@ -15,6 +15,16 @@ round-trip would miss (a tensor transposed AND compensated elsewhere).
 import argparse
 import json
 import pathlib
+import subprocess
+
+BUCKET = "pg-lineage-769063704696"
+
+
+def _aws_json(key):
+    """Fetch an S3 JSON via the `aws` CLI (boto3 is NOT in the pg-env job venv; the CLI is on the box)."""
+    r = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{key}", "-", "--region", "us-east-1"],
+                       check=True, capture_output=True)
+    return json.loads(r.stdout)
 
 
 def main():
@@ -34,10 +44,7 @@ def main():
     from infra.pg import pi0_port
 
     # E0b-load must have PASSED (the convention gate) before sealing.
-    import boto3
-    s3 = boto3.client("s3", region_name="us-east-1")
-    e0b = json.loads(s3.get_object(Bucket="pg-lineage-769063704696",
-                                   Key="results/e0b_load_gate/out/e0b_load_gate.json")["Body"].read())
+    e0b = _aws_json("results/e0b_load_gate/out/e0b_load_gate.json")
     assert e0b["verdict"].startswith("PASS"), f"E0b-load not PASS ({e0b['verdict']}) — cannot seal"
 
     man = {"source": "lerobot/pi0_base", "e0b_verdict": e0b["verdict"]}

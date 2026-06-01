@@ -15,18 +15,21 @@ import argparse
 import hashlib
 import json
 import pathlib
+import subprocess
 
 BUCKET = "pg-lineage-769063704696"
 PROJ = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 
 
-def _s3():
-    import boto3
-    return boto3.client("s3", region_name="us-east-1")
+def _aws_json(key):
+    """Fetch an S3 JSON via the `aws` CLI (boto3 is NOT in the pg-env job venv)."""
+    r = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{key}", "-", "--region", "us-east-1"],
+                       check=True, capture_output=True)
+    return json.loads(r.stdout)
 
 
-def _s3_json(s3, key):
-    return json.loads(s3.get_object(Bucket=BUCKET, Key=key)["Body"].read())
+def _aws_file(key, dest):
+    subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{key}", str(dest), "--region", "us-east-1"], check=True)
 
 
 def _bh_by(pairs, q=0.05):
@@ -100,14 +103,13 @@ def main():
     from infra.pg.entities import resolve_submodule_paths
     from infra.pg.diff_metrics import bootstrap_ci
     from infra.pg.w8_weight_activation import subspace_overlap
-    s3 = _s3()
 
     # 1) DEPENDENCY GATE — refuse without three green STATUS artifacts; record which passed.
     rep = {"dependency_gate": {}}
-    e0a = _s3_json(s3, "results/e0a_initfamily_gate/out/e0a_initfamily_gate.json")
-    e0b = _s3_json(s3, "results/e0b_load_gate/out/e0b_load_gate.json")
-    e1 = _s3_json(s3, "results/e1_calibration/out/calibration_e1.json")
-    e15 = _s3_json(s3, "results/e1_5_port/out/e1_5_port_manifest.json")
+    e0a = _aws_json("results/e0a_initfamily_gate/out/e0a_initfamily_gate.json")
+    e0b = _aws_json("results/e0b_load_gate/out/e0b_load_gate.json")
+    e1 = _aws_json("results/e1_calibration/out/calibration_e1.json")
+    e15 = _aws_json("results/e1_5_port/out/e1_5_port_manifest.json")
     rep["dependency_gate"] = {"e0a_verdict": e0a["verdict"], "e0b_verdict": e0b["verdict"],
                               "e1_all_pass": e1["all_pass"], "e15_ok": e15.get("gate_ok")}
     assert e0a["verdict"].startswith("PASS"), f"E0a not PASS: {e0a['verdict']} — HALT (π0-FAST fallback)"
@@ -127,9 +129,8 @@ def main():
         lm = lm.model
     w1 = _norm_keys(lm.state_dict())
     # W2 = the SEALED π0 backbone sd from E1.5 (Gemma-1 decoder keys) — consume, do NOT re-slice.
-    sealed_obj = s3.get_object(Bucket=BUCKET, Key="results/e1_5_port/out/pi0_backbone_lm_sd.safetensors")
     sealed_path = out / "pi0_backbone_lm_sd.safetensors"
-    sealed_path.write_bytes(sealed_obj["Body"].read())
+    _aws_file("results/e1_5_port/out/pi0_backbone_lm_sd.safetensors", sealed_path)
     w2 = _norm_keys(load_file(str(sealed_path)))
     n_layers = int(base.config.num_hidden_layers)
 
