@@ -1,0 +1,118 @@
+# π-trajectory lab journal — Gemma-1-2B → PaliGemma-1 → π0
+
+Running lab notebook for the sequential-FT weight-space trajectory study. Append-only, dated, every
+verdict carries its S3 provenance so it is reproducible (never quote a number from prose — re-read the
+cited JSON). Companion docs: the frozen [`start-experiments spec`](2026-05-31_start_experiments_spec.md)
+(the runbook) and the [`research plan`](2026-05-31_trajectory_research_plan.md) (the science).
+
+> **FIREWALL.** Every measurement here is **weight-space geometry**, stamped *"geometry only —
+> computation untested"* until the Tier-2 function arm. Gemma-1 is the generation boundary across which
+> the PaliGemma-2 (Gemma-2) program's priors do **not** transfer numerically — they are hypotheses here.
+
+Execution: AWS `pg` launcher (fuelos / us-east-1, bucket `pg-lineage-769063704696`), CPU r-family
+instances (Standard On-Demand quota), self-terminating, `--no-weights` (HF-hub download per job). No
+Modal (credits exhausted). Branch `pi/tier1-start` in the `ntm-frozen-gemma-pi-vla` worktree.
+
+---
+
+## The runbook DAG & live status (2026-05-31)
+
+| id | what it decides | status | provenance |
+|---|---|---|---|
+| MERGE-0 | importable instrument + entities + infra | **DONE** | smoke `results/merge0_smoke/` |
+| E1 | reuse-estimator instrument correct + powerful | **freezing** (13-gate re-run in flight) | `results/e1_calibration/` |
+| E0a | PG1.LM init = Gemma-1-2B? (HALT) | **PASS** | `results/e0a_initfamily_gate/` |
+| E0b-discover | π0 port key structure | **DONE** | `results/e0b_discover/` |
+| E0b-load | π0 backbone loads as same map? (HALT) | **in flight** | `results/e0b_load_gate/` |
+| E1.5 | sealed pi0_backbone_lm_sd + round-trip | pending E0b-load | — |
+| E2b | PRIMARY: extend/undo/disjoint/partial | pending E0a∧E0b∧E1∧E1.5 | — |
+
+---
+
+## 2026-05-31 — MERGE-0 (root) ✅
+
+- Vendored `infra/pg/gain_routing.py` verbatim from `w12/gain-routing @ 12399e2` (absent from pi-vla
+  before). Added `ENTITIES` rows PG1 / L0_g1 / PI0; SHA-pinned per-job via `HfApi().model_info` (never
+  `verify_entities` — it loads PG2 + Gemma-Scope). Created `.pgvenv` (boto3) at the worktree root.
+- **r-family DLAMI smoke PASS** (`results/merge0_smoke/`, r7i.xlarge, 60 s): `gain_routing` fp64
+  `decompose` ran on the box (recon_residual **6e-16**); all three repos resolve under gated auth —
+  `google/paligemma-3b-pt-224@35e4f46`, `google/gemma-2b@9cf48e52`, `lerobot/pi0_base@26b99b94`.
+- Lineage caveat honoured downstream: `matched_decoder_weight_matrices` is hardwired 26×7 Gemma-2; the
+  Gemma-1 hop uses an **18×7** set with an explicit layer-count assert.
+
+## 2026-05-31 — E0a init-family gate ✅ **PASS** (`PASS_init_family_byte_unproven`)
+
+`results/e0a_initfamily_gate/out/e0a_initfamily_gate.json`. PaliGemma-1's LM tower **is** init-family
+Gemma-1-2B (`google/gemma-2b@9cf48e52`, revision `main` — no v1.1 fallback needed).
+- Discriminator (per-decoder-matrix rel_frob): candidate **median 0.315** (CI [0.297, 0.334]), max 0.479,
+  vs a **measured** config-random Gemma-1 wrong-base floor **median 1.328** (CI [1.317, 1.335]). Bands
+  non-overlapping by a mile; candidate max ≪ floor median. → FT#1 is a real ~0.32 edit (consistent with
+  the PG2 W1 ~0.24), not an artifact.
+- Structural 126/126 (18×7, 0 missing); MQA single-KV head_dim 256 (k/v rows 256); model_type gemma/gemma
+  (Gemma-1, not Gemma-2). Embed token-id aligned (known-id cos 0.995–0.9999), 1216 pad rows trained
+  (norm-mean 1.27, **excluded** from ΔW₁). RMSNorm on `w_eff=1+stored` median 0.0048 (norms barely move).
+- Controls: N1 self-diff exact-0; permuted-tensor **1.413 ≈ √2** (alignment hits the right tensors).
+- **⇒ ΔW₁ is real; the FT#1 axis is live.** *(geometry only)*
+
+## 2026-05-31 — E0b discovery (π0 port structure) ✅
+
+`results/e0b_discover/`. `lerobot/pi0_base` is one `model.safetensors`, 777 tensors:
+backbone 603 / action-expert 164 / other 10.
+- Backbone LM prefix `paligemma_with_expert.paligemma.model.language_model.` → strip to bare Gemma-1
+  keys. o/gate/up/down counts = **18 each** (exactly 18 LM layers); q/k/v counts inflated only by the
+  SigLIP vision tower's own q/k/v (+biases), correctly excluded by the prefix. Layer-0 LM k/v = [256,2048]
+  == PG1 (MQA single-KV).
+- **Port DROPS `embed_tokens`** (openpi #669 / lerobot #2151) → embedding ΔW₂ untestable by the weight
+  gate; the spine of analysis is the 18×7 decoder matrices + norms (embeddings excluded anyway).
+- Action expert (`…gemma_expert.*`) cleanly separable. PG1's LM loads as a bare `GemmaModel` (no lm_head
+  descent). → wrote the remap into `infra/pg/pi0_port.py`.
+
+## 2026-05-31 — E1 instrument + harness critic
+
+**Build.** `infra/pg/reuse_estimators.py` — ρ_L/ρ_R/ρ_J (directed projector energy, INDEPENDENT perp),
+`signed_a` (paired bilinear, SVD-gauge-invariant), `haar_null` (spectrum-preserving N1 drawn
+ANALYTICALLY via the reduced Gram pieces — by rotation invariance the null depends only on ΔW₂'s spectrum
++ ΔW₁'s top-r weights, O(r²ρ)/draw not a full d-dim Haar), `reuse_ladder`, `classify_reuse` (§4 waterfall).
+`infra/pg/calibration_e1.py` — the synthetic validation battery.
+
+**First run (11/12, `results/e1_calibration/` @ git 76202e9).** Instrument core confirmed correct:
+G-recon 2e-16, **G-xcheck 7e-18** (agrees with the independent `w8_weight_activation` projector code),
+G-sign-inv, G-identity exact, G-ladder swing 0.98 monotone, G-altern (ρ_L=1, a≈0 in band), G-degeneracy
+100%. **G-isotropic: ρ_L MC mean 0.124997 vs analytic 0.125** (reduced Haar sampler correct, L/R wiring
+verified on a non-square shape). **G-power half-widths 0.749/0.500/0.371/0.248** at r=8/16/32/64 — matches
+the spec's pre-registered ±0.748/±0.484/±0.318/±0.243. **G-cuts FAILED** — and correctly caught a real
+decision-rule bug.
+
+**Harness critic** (cross-model, sonnet; 4 lenses → adversarial verify; 18 agents, ~1.04M tokens):
+20 findings, **13/14 CRITICAL/MAJOR confirmed, 1 refuted with sound reasoning**. Fixed (one freeze):
+- **CRITICAL** `classify_reuse` — `build_disjoint` required `ρ_L ≤ forced_floor = max(0,2r−d)/d = 0` at
+  small r, so it was unreachable for any real ΔW₂. Now disjoint ⟺ ρ_L doesn't clear Haar-p95; forced_floor
+  is an annotation. (4 reviewers converged; G-cuts had flagged it empirically.)
+- **MAJOR** `g_sign_inv` was a **tautology** — the joint flip reconstructs ΔW₁ exactly, so it tested
+  `|a−a|=0` and could not distinguish the paired bilinear from the rejected one-vector form. Now injects
+  the gauge directly via `signed_a_from_svd` (joint-flip invariance + all-left-flip negation), on square
+  AND MQA shapes.
+- **MAJOR** in-block degeneracy gate added to `reuse_stats`; `g_power` absolute bounds; `g_mlp` NEW
+  (16384-wide Gram path); provenance + `gain_routing` sha256 + `--git-head` assert. Plus cheap minors
+  (g_cuts non-degenerate disjoint, g_adversarial ρ_J + accurate label, g_identity L/V transposition probe,
+  g_xcheck 1e-10, E2b per-call null seed).
+- The 1 refuted: a g_power "silent corruption" claim — correctly killed because `g_power` never calls the
+  estimator (self-contained MC) and `g_cuts` independently backstops a broken `a`.
+
+**Freeze re-run:** 13-gate re-run dispatched (git `82fc3e8`) — *in flight* (see infra note below).
+
+---
+
+## Infra lessons (banked)
+
+1. **r-family Standard quota = 16 vCPU total.** A single r7i.4xlarge (16 vCPU) saturates it; two 8-vCPU
+   jobs fit. ⇒ keep r-family jobs ≤ 16 vCPU and run at most 16 concurrently. **E2b uses r7i.4xlarge
+   (16 vCPU / 128 GB), not the spec's 8xlarge (32 vCPU)** — three Gemma-1-2B fp32 towers + fp64 SVD
+   workspace is ~40 GB, comfortably within 128 GB.
+2. **Re-running a job to the SAME `--s3-prefix` leaves a stale STATUS that fools `pg run`'s watch** — it
+   sees the old `exit=` at 0 s and returns before the new run finishes. ⇒ always use a UNIQUE `--s3-prefix`
+   per re-run (or delete the old STATUS first). Cost the E1 freeze re-run a confused read (the instance
+   was fine; the watch returned early).
+3. Discovery-first for any external port (the π0 safetensors): dump the real key structure on a tiny
+   probe job before writing the remap — the spec's guessed prefix/shape would have been wrong in detail
+   (embed dropped; vision q/k/v inflating counts).
