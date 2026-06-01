@@ -52,7 +52,7 @@ the SAE arm — all gate on E2b producing a non-disjoint ρ_L (§7).
 **Why it is rank 0.** Direct `ls`/`grep` across worktrees: `infra/pg/gain_routing.py` — which supplies
 `_svd_fp64`, `decompose`, `spectra`, `null_band`, `plant_*`, `matched_decoder_weight_matrices`, `fine_type`
 — exists **only** in `ntm-frozen-gemma-w12` and is **absent** from `ntm-frozen-gemma-pi-vla`, where the
-plan and `studies/lineage/pi/` live. Every weight job below imports it; per project rule (no try/except)
+plan and `studies/lineage/paligemma1-pi0/` live. Every weight job below imports it; per project rule (no try/except)
 a missing import is a **hard stop**, not a degrade. `w8_weight_activation.py` and `decoder_alignment.py`
 **are** present in pi-vla; `gain_routing.py` is the gap.
 

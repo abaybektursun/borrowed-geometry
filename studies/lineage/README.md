@@ -16,12 +16,16 @@ The end-game for the thread is twofold:
 
 ## Per-model studies
 
-| dir | model | status | what it studies |
+| dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
-| [`paligemma/`](paligemma/) | PaliGemma 2 (3B + 10B) fine-tuned on VQA/RefCOCO/TextVQA | active | before/after of the Gemma 2 LM, the SigLIP vision tower, and the bridge — the headline result is that the vision tower is **translated** (re-pointed at language-addressable space, kept frozen-good as-is) while the LM is **re-written** (re-weighted, not augmented with new features). |
-| [`pi/`](pi/) | base Gemma-1 → PaliGemma-1 → π0 (LM → VLM → VLA) | active (charter set; pre-reg pending) | **sequential fine-tuning as a weight-space trajectory** — does the 2nd rewrite compound on or overwrite the 1st; does the PaliGemma-2 single-hop mechanism (vision preserved / LM rewritten; gain-enrichment-dominated; KL≠capability) persist / flip / migrate across a modality-shifting hop. |
+| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | active | before/after of the Gemma 2 LM, the SigLIP vision tower, and the bridge — the headline result is that the vision tower is **translated** (re-pointed at language-addressable space, kept frozen-good as-is) while the LM is **re-written** (re-weighted, not augmented with new features). |
+| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | active (charter set; pre-reg pending) | **sequential fine-tuning as a weight-space trajectory** — does the 2nd rewrite compound on or overwrite the 1st; does the PaliGemma-2 single-hop mechanism (vision preserved / LM rewritten; gain-enrichment-dominated; KL≠capability) persist / flip / migrate across a modality-shifting hop. |
 
-## Common discipline (inherited from `paligemma/research/2026-05-26_paligemma_before_after_interp_spec.md`)
+> ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
+> Gemma-**1** (`gemma-2b`, 18L) — a *different model generation*. The two HF ids differ by one character.
+> **Never diff weights/features across the two studies** (the code asserts `n_layers==26` vs `==18`).
+
+## Common discipline (inherited from `paligemma2/research/2026-05-26_paligemma_before_after_interp_spec.md`)
 
 - **Strong inference.** Pre-register hypotheses + falsification table; report whichever way the
   result lands (no spin).
