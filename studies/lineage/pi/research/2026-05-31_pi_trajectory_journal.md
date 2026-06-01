@@ -193,3 +193,17 @@ path — only the compute loop timed out.)
    sequential give the same distribution (different exact samples); re-validate via the calibration gates.
 6. The 16384-wide MLP fp64 SVDs are the next cost wall (~several per tensor × 54 MLP matrices). If E2b
    still nears budget, cut the redundant overlap-W0 SVD (reuse the form arm's) before raising the budget.
+
+## 2026-06-01 — E2b PRIMARY VERDICT ✅ (run #2, exit=0, ~153 min) — geometry-only
+
+`results/e2_lm_geometry/` @ frozen `pi-e1-instrument-freeze-v2`. All preflight + beat-the-null controls
+passed (recon 1.7e-15; isotropic straddle 0.01563/0.01562; planted-UNDO a=−1.0 ρ_L=1.0; shuffle ρ_L 0.0155).
+
+**Verdict: PARTIAL REUSE, extend-DOMINANT with a structured sign split (geometry-only).** ρ_L clears the
+Haar null at every r (≈1.5–2.6×; ρ_L/ρ_R/ρ_J rejected ~500/504 under BH-BY) → NOT disjoint. Pooled signed
+a ≈ +0.70 → extend-dominant. Per-type (r=32): **MLP extends** (gate 2.60×/+0.77, up 1.51×/+0.95, down
+1.88×/+0.52), o_proj 2.01×/+0.70; **attention Q/K reverse** (q 1.68×/−0.22, k 1.20×/−0.20), v +0.33; ~16%
+of matrices (mid-layer L10–13 attn) bin overwrite_undo. r=8 → partial (a G-power-unresolvable, hw 0.749).
+Form: both hops gain-enrichment-dominated (E_gain 25/19, f_perp ~0.60), consistent-with (not transferred-
+from) PG2 W12. → **non-disjoint ⇒ GO Tier-2** (function arm gates promotion; N5 matched-FT not yet run, so
+"reuse" = ">Haar-null" not ">unrelated-FT"). Result doc: `2026-06-01_e2b_reuse_result.md`; figures rendered.
