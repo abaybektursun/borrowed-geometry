@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Measure Is Not the Mechanism</title>
+<meta name="description" content="A fine-tuned model can keep everything our instruments measure and lose a capability they never check. How that happens — and why the shape of a weight update makes it predictable.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="The Measure Is Not the Mechanism">
+<meta property="og:description" content="Fine-tuning rewrites what a model does while leaving what it holds intact — so our best instruments read green at the exact moment capability is gone.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Inter:wght@400;450;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<style>
+  /* ============ design tokens ============ */
+  :root{
+    --bg:#fcfbf8; --surface:#f4f1ea; --fg:#181612; --muted:#6d6960; --faint:#ece8df;
+    --rule:#e0dbd0; --rule-strong:#cbc5b8;
+    --accent:#bf3b1e; --accent-soft:#f0d9cf;
+    --green:#1f9a64; --red:#cf3a2c; --ink-blue:#3a4d8f;
+    --serif:"Newsreader",Charter,"Iowan Old Style",Georgia,serif;
+    --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --content:38rem; --wide:48rem;
+  }
+  :root[data-theme="dark"], :root:not([data-theme]) {} /* explicit hook */
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0e0d0c; --surface:#1a1815; --fg:#eae6dd; --muted:#9a958b; --faint:#1c1a17;
+      --rule:#2a2723; --rule-strong:#3a3631;
+      --accent:#ef8a5f; --accent-soft:#3a241b; --green:#43c389; --red:#ec6356; --ink-blue:#8ea0db;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0e0d0c; --surface:#1a1815; --fg:#eae6dd; --muted:#9a958b; --faint:#1c1a17;
+    --rule:#2a2723; --rule-strong:#3a3631;
+    --accent:#ef8a5f; --accent-soft:#3a241b; --green:#43c389; --red:#ec6356; --ink-blue:#8ea0db;
+  }
+
+  /* ============ base ============ */
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font-family:var(--serif);font-optical-sizing:auto;
+    font-size:clamp(1.08rem,0.97rem + 0.5vw,1.27rem);line-height:1.72;
+    text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
+    letter-spacing:.001em;
+  }
+  ::selection{background:var(--accent);color:#fff}
+
+  .article{max-width:var(--wide);margin:0 auto;padding:0 1.4rem 8rem}
+  /* narrow text column, wide figures */
+  p,h2,h3,blockquote,ul,ol,.dek,.byline,.aside,.refs,.lead,.note,.kicker,.section-label{
+    max-width:var(--content);margin-left:auto;margin-right:auto}
+
+  /* ============ progress + chrome ============ */
+  .progress{position:fixed;top:0;left:0;height:2px;width:100%;
+    background:var(--accent);transform:scaleX(0);transform-origin:0 50%;z-index:50}
+  .theme{position:fixed;top:.85rem;right:.95rem;z-index:51;
+    width:2.3rem;height:2.3rem;border-radius:50%;border:1px solid var(--rule-strong);
+    background:var(--bg);color:var(--fg);font-size:1rem;cursor:pointer;
+    display:grid;place-items:center;transition:border-color .2s,background .2s}
+  .theme:hover{border-color:var(--accent)}
+
+  /* ============ hero ============ */
+  .hero{padding:clamp(3.4rem,9vw,7rem) 0 1rem}
+  .kicker{font-family:var(--sans);font-size:.76rem;font-weight:600;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--accent);
+    display:flex;align-items:center;gap:.7rem;margin:0 auto 1.5rem}
+  .kicker .spark{display:inline-flex;gap:2px;align-items:flex-end;height:.9rem}
+  .kicker .spark i{width:3px;background:var(--accent);border-radius:2px;
+    animation:eq 1.9s ease-in-out infinite}
+  .kicker .spark i:nth-child(1){height:40%;animation-delay:0s}
+  .kicker .spark i:nth-child(2){height:90%;animation-delay:.25s}
+  .kicker .spark i:nth-child(3){height:60%;animation-delay:.5s}
+  .kicker .spark i:nth-child(4){height:100%;animation-delay:.75s}
+  @keyframes eq{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}
+  @media (prefers-reduced-motion:reduce){.kicker .spark i{animation:none}}
+
+  h1{font-size:clamp(2.3rem,1.5rem + 3.9vw,3.85rem);line-height:1.02;
+    letter-spacing:-.022em;font-weight:600;margin:0 auto .9rem;max-width:var(--content)}
+  .dek{font-size:clamp(1.2rem,1.04rem + 0.75vw,1.5rem);line-height:1.38;
+    color:var(--muted);font-style:italic;margin:0 auto 2.2rem}
+  .byline{font-family:var(--sans);font-size:.83rem;color:var(--muted);
+    display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;
+    border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+    padding:.9rem 0;letter-spacing:.005em}
+  .byline b{color:var(--fg);font-weight:600}
+  .byline .sep{color:var(--rule-strong)}
+
+  /* ============ prose ============ */
+  p{margin:0 auto 1.4rem}
+  ul,ol{padding-left:1.35rem} li{margin:.45rem 0}
+  .lead::first-letter{font-size:3.5em;line-height:.72;float:left;
+    padding:.04em .1em 0 0;font-weight:600;color:var(--accent)}
+  .section-label{font-family:var(--sans);font-size:.74rem;font-weight:600;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--accent);
+    margin:3.6rem auto .7rem;display:block}
+  h2{font-family:var(--sans);font-weight:600;letter-spacing:-.012em;line-height:1.18;
+    font-size:clamp(1.4rem,1.15rem + 0.9vw,1.72rem);margin:.2rem auto 1.2rem}
+  h3{font-family:var(--sans);font-weight:600;font-size:1.05rem;margin:2rem auto .6rem}
+  a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule-strong);
+    text-underline-offset:.17em;text-decoration-thickness:1px;transition:text-decoration-color .15s}
+  a:hover{text-decoration-color:var(--accent)}
+  strong{font-weight:600}
+  sup.ref{font-family:var(--sans);font-size:.62em;font-weight:600;color:var(--accent);
+    line-height:0;padding-left:.05em}
+  sup.ref a{text-decoration:none}
+
+  blockquote{margin:2.2rem auto;padding:.1rem 0 .1rem 1.5rem;
+    border-left:3px solid var(--accent);font-size:1.16em;line-height:1.42;
+    font-style:italic;color:var(--fg)}
+  blockquote p:last-child{margin:0}
+  blockquote.pull{font-size:clamp(1.35rem,1.1rem+1vw,1.7rem);font-weight:500;
+    font-style:normal;border:0;text-align:left;padding:0;color:var(--fg);
+    line-height:1.28;letter-spacing:-.01em;margin:2.6rem auto}
+  blockquote.pull .em{color:var(--accent);font-style:italic}
+
+  .aside{font-family:var(--sans);font-size:.92rem;line-height:1.58;
+    background:var(--surface);border:1px solid var(--rule);border-radius:12px;
+    padding:1.05rem 1.2rem;margin:2rem auto}
+  .aside .tag{display:block;font-size:.7rem;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+  .aside.warn{background:color-mix(in srgb,var(--red) 8%,var(--bg));
+    border-color:color-mix(in srgb,var(--red) 30%,var(--rule))}
+  .aside.warn .tag{color:var(--red)}
+
+  hr.dots{border:0;text-align:center;margin:3.4rem auto;color:var(--rule-strong);max-width:var(--content)}
+  hr.dots::before{content:"❋";font-size:1rem;letter-spacing:.3em}
+
+  /* ============ figures ============ */
+  figure{margin:2.8rem auto;max-width:var(--wide)}
+  figcaption{font-family:var(--sans);font-size:.83rem;color:var(--muted);
+    line-height:1.5;margin:.9rem auto 0;max-width:var(--content)}
+  figcaption b{color:var(--fg);font-weight:600}
+  .fignum{color:var(--accent);font-weight:600}
+
+  .reveal{opacity:0;transform:translateY(14px);
+    transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+
+  /* dashboard */
+  .dash{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;
+    background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:.9rem}
+  .light{appearance:none;font:inherit;text-align:center;cursor:pointer;
+    padding:.95rem .35rem .8rem;border-radius:11px;background:var(--bg);
+    border:1px solid var(--rule);transition:border-color .2s,transform .15s,box-shadow .2s}
+  .light:hover{transform:translateY(-2px)}
+  .light[aria-selected="true"]{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}
+  .light .dot{width:.74rem;height:.74rem;border-radius:50%;display:inline-block;margin-bottom:.55rem;
+    background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 20%,transparent);
+    animation:pulse 2.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 20%,transparent)}
+    50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 6%,transparent)}}
+  @media (prefers-reduced-motion:reduce){.light .dot{animation:none}}
+  .light .lab{display:block;font-family:var(--sans);font-size:.71rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:.06em;color:var(--muted);line-height:1.2}
+  .light .val{display:block;font-family:var(--sans);font-size:.73rem;margin-top:.3rem;color:var(--fg)}
+  .light.ok{--c:var(--green)} .light.bad{--c:var(--red)}
+  .light.bad .lab,.light.bad .val{color:var(--red)}
+  .dash-detail{font-family:var(--sans);font-size:.92rem;line-height:1.55;
+    background:var(--surface);border:1px solid var(--rule);border-radius:12px;
+    padding:1.05rem 1.2rem;margin:.7rem auto 0;max-width:var(--wide)}
+  .dash-detail .side{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;padding:.15em .5em;border-radius:5px;margin-bottom:.6rem}
+  .dash-detail .side.holds{background:color-mix(in srgb,var(--green) 16%,var(--bg));color:var(--green)}
+  .dash-detail .side.does{background:color-mix(in srgb,var(--red) 16%,var(--bg));color:var(--red)}
+  .dash-detail h4{margin:0 0 .4rem;font-size:1rem;font-weight:600}
+  .dash-detail p{margin:0;max-width:none}
+  .dash-detail .blind{color:var(--muted);margin-top:.5rem!important;display:block}
+
+  /* bars */
+  .bars{font-family:var(--sans);max-width:var(--content);margin:0 auto}
+  .bar-row{display:flex;align-items:center;gap:.85rem;margin:.85rem 0}
+  .bar-row .name{width:5.4rem;font-size:.83rem;color:var(--muted);text-align:right;flex:none}
+  .track{flex:1;height:1.65rem;background:var(--faint);border-radius:8px;overflow:hidden}
+  .fill{height:100%;width:0;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;
+    padding-right:.55rem;font-size:.76rem;color:#fff;font-weight:500;font-variant-numeric:tabular-nums;
+    white-space:nowrap;transition:width 1.15s cubic-bezier(.2,.85,.25,1)}
+  @media (prefers-reduced-motion:reduce){.fill{transition:none}}
+  .fill.keep{background:var(--green)} .fill.lose{background:var(--red)}
+  .fill.kl{background:var(--ink-blue)} .fill.cap{background:var(--red)}
+  .bar-row .barval{font-family:var(--sans);font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--red);flex:none}
+  .in .fill[data-w]{width:var(--target)}
+
+  .stat{display:inline-block;font-family:var(--sans);font-variant-numeric:tabular-nums;
+    font-weight:600;padding:.04em .42em;border-radius:6px;background:var(--faint);font-size:.92em}
+  .stat.up{color:var(--green)} .stat.down{color:var(--red)}
+  code{font-family:var(--mono);font-size:.86em;background:var(--faint);padding:.1em .4em;border-radius:5px}
+
+  /* mechanism interactive */
+  .mech{background:var(--surface);border:1px solid var(--rule);border-radius:16px;
+    padding:1.3rem 1.3rem 1.1rem}
+  .mech .formula{text-align:center;font-family:var(--mono);font-size:1.08rem;color:var(--fg);
+    margin:0 0 1.2rem}
+  .mech .formula b{color:var(--accent)}
+  .mech-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;align-items:center}
+  @media (max-width:560px){.mech-grid{grid-template-columns:1fr;gap:1rem}}
+  .mech-grid svg{width:100%;height:auto;display:block}
+  .mech-cap{font-family:var(--sans);font-size:.72rem;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);text-align:center;margin:.2rem 0 .7rem}
+  .controls{margin-top:1.2rem;display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+  .controls label{font-family:var(--sans);font-size:.82rem;color:var(--muted)}
+  .controls input[type=range]{flex:1;min-width:8rem;accent-color:var(--accent);height:1.4rem}
+  .readout{font-family:var(--mono);font-size:.86rem;color:var(--fg);
+    background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:.35rem .65rem;
+    white-space:nowrap}
+  .readout b{color:var(--accent)}
+
+  /* references */
+  .refs{font-family:var(--sans);font-size:.85rem;line-height:1.5;color:var(--muted);
+    counter-reset:r;padding:0;list-style:none}
+  .refs li{margin:0 0 .7rem;padding-left:1.7rem;position:relative}
+  .refs li::before{counter-increment:r;content:counter(r);position:absolute;left:0;top:.05rem;
+    font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+  .refs b{color:var(--fg);font-weight:600}
+
+  .note{font-family:var(--sans);font-size:.84rem;line-height:1.6;color:var(--muted)}
+  footer{margin-top:4rem;padding-top:1.7rem;border-top:1px solid var(--rule)}
+  footer h2,.refs-wrap h2{font-family:var(--sans);font-size:.76rem;text-transform:uppercase;
+    letter-spacing:.13em;color:var(--muted);margin:0 auto 1rem}
+  .noscript{font-family:var(--sans);font-size:.85rem;background:var(--accent-soft);
+    color:var(--fg);border-radius:10px;padding:.8rem 1rem;margin:1.5rem auto;max-width:var(--content)}
+</style>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+<button class="theme" id="theme" aria-label="Toggle light or dark theme" title="Toggle theme">☾</button>
+
+<main class="article">
+
+  <header class="hero reveal">
+    <p class="kicker"><span class="spark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Interpretability · Field notes</p>
+    <h1>The measure is not the mechanism</h1>
+    <p class="dek">In one fine-tune of one model (SigLIP + Gemma&nbsp;2 → PaliGemma&nbsp;2),
+    representation-level instruments report the language model is preserved while a behavioral
+    capability falls to chance. A weight swap localizes the loss; the weight-update geometry
+    accounts for why the instruments miss it. <em>n</em> = 1 — an existence result.</p>
+    <p class="byline"><b>From the lab notebook</b><span class="sep">·</span><span>PaliGemma&nbsp;2 — SigLIP + Gemma&nbsp;2</span><span class="sep">·</span><span>~8&nbsp;min read</span><span class="sep">·</span><span>interactive</span></p>
+  </header>
+
+  <noscript><p class="noscript">This article has interactive figures that need JavaScript.
+  The full argument is in the prose either way — the figures only make it tangible.</p></noscript>
+
+  <section class="reveal">
+    <p class="lead">Fine-tuning a pretrained model is the standard way to build a capable system. A
+    common way to check that adaptation "preserved" the original abilities is to inspect
+    representations: are the features still present, is the internal geometry similar, are the
+    outputs recoverable. We report one case where all three representation-level checks pass and a
+    behavioral capability is nonetheless absent, localize that loss causally, and account for it from
+    the structure of the weight update.</p>
+
+    <p>Setup: take the Gemma&nbsp;2 language model, adapt it into the PaliGemma&nbsp;2 vision-language
+    model, and measure free-standing factual question answering (MMLU-style four-way multiple choice)
+    — a capability present in the base model and not targeted by the adaptation. Losing an untrained
+    capability is unremarkable on its own; the question is whether the representation-level
+    instruments detect the loss. They do not.</p>
+  </section>
+
+  <span class="section-label reveal">1 — Setup and measurements</span>
+  <section class="reveal">
+    <p>PaliGemma&nbsp;2<sup class="ref"><a href="#r-pg2">3</a></sup> is a vision-language model built
+    from a SigLIP vision encoder and a Gemma&nbsp;2 language model. We compare the language model
+    before and after the vision-language adaptation. The behavioral target is free-standing factual
+    QA, scored as four-way multiple-choice accuracy on MMLU-style
+    items<sup class="ref"><a href="#r-mmlu">4</a></sup> (chance = 25% for a balanced item; the base
+    model scores 53%).</p>
+
+    <p>We take four measurements on the adapted language model — three representation-level (read from
+    activations or outputs, without intervention) and one behavioral. <strong>Hover or tap each
+    cell</strong> for the instrument and what it does and does not detect.</p>
+  </section>
+
+  <figure class="reveal">
+    <div class="dash" role="tablist" aria-label="Diagnostic dashboard">
+      <button class="light ok"  role="tab" aria-selected="false" data-k="features"><span class="dot"></span><span class="lab">Features</span><span class="val">intact</span></button>
+      <button class="light ok"  role="tab" aria-selected="false" data-k="geometry"><span class="dot"></span><span class="lab">Geometry</span><span class="val">preserved</span></button>
+      <button class="light ok"  role="tab" aria-selected="false" data-k="distribution"><span class="dot"></span><span class="lab">Distribution</span><span class="val">recoverable</span></button>
+      <button class="light bad" role="tab" aria-selected="true"  data-k="capability"><span class="dot"></span><span class="lab">Capability</span><span class="val">at chance</span></button>
+    </div>
+    <div class="dash-detail" id="dashDetail" aria-live="polite"></div>
+    <figcaption><span class="fignum">Figure 1.</span> Four measurements on the adapted language
+    model. Three representation-level instruments report preservation; the behavioral measure reports
+    <b>25%</b> (chance on a balanced four-way item), down from <b>53%</b> for the pretrained backbone.
+    Sources: features W4/W9, within-model geometry (subspace overlap) W8, output distribution GraftLM,
+    capability W11-A (see provenance).</figcaption>
+  </figure>
+
+  <section class="reveal">
+    <p>Each representation-level instrument reports a true fact about what the model represents: the
+    feature inventory is intact, the internal geometry is similar, the output distribution is partly
+    recoverable. None of them tracks the behavioral capability, which is at chance. The instruments
+    are correct about representation and silent about this behavior.</p>
+  </section>
+
+  <span class="section-label reveal">2 — Representation vs computation</span>
+  <section class="reveal">
+    <p>These are two distinct properties. <strong>Representation</strong> is what the model encodes,
+    read from its activations or outputs. <strong>Computation</strong> is the function it applies,
+    read from its behavior or from interventions on its weights. The three representation-level
+    instruments measure the first; the behavioral measure and the swap-back diagnostic (Section 3)
+    measure the second. Here they dissociate: by these representation measures the model looks
+    preserved, while the computation that produced the capability is not.</p>
+
+    <p>"Preserved" is therefore level-dependent. Output distribution, features, geometry, computation,
+    and capability are different levels, and preservation at one does not imply preservation at
+    another. In this case: features preserved (none added or removed within the measured dictionary,
+    W4/W9), within-model text-token geometry preserved at 10–18× the random-overlap floor (W8), output
+    distribution partly recoverable (58% of the KL gap closed by a low-rank graft, GraftLM), capability
+    absent (W11-A). (A coarser cross-model measure does show the language tower's representation
+    substantially rebuilt — 0.16, Section 4 — so "geometry" is the least consistent of the three.) A
+    "preserved" claim is only interpretable with the level attached.</p>
+
+    <div class="aside">
+      <span class="tag">Decodable ≠ used</span>
+      Representation-level instruments (feature probes, representational similarity, output-distribution
+      distance) read activations or outputs without intervention; behavioral evaluation and causal
+      interventions (weight swap, ablation) read computation. A property can be decodable from
+      activations yet not used by the computation that produces behavior — a recognized limitation of
+      probing (Belinkov 2021<sup class="ref"><a href="#r-belinkov">5</a></sup>; amnesic probing,
+      Elazar 2020<sup class="ref"><a href="#r-elazar">6</a></sup>). The dissociation here is an instance
+      of that gap.
+    </div>
+  </section>
+
+  <span class="section-label reveal">3 — Causal localization</span>
+  <section class="reveal">
+    <p>A behavioral drop on a multiple-choice probe could be an elicitation artifact — the ability
+    intact but not surfaced under the evaluation's forward conditions — rather than a change in the
+    weights. A swap-back diagnostic distinguishes these: it localizes the loss to the language-decoder
+    weights and rules out a forward-condition artifact (W11-A).</p>
+
+    <p>This is a causal, weight-level localization: the loss tracks those specific weights, not the
+    features or geometry the representation-level instruments read. It says where the change lives, not
+    which single intervention would reverse it.</p>
+  </section>
+
+  <span class="section-label reveal">4 — The two towers</span>
+  <section class="reveal">
+    <p>The vision encoder and the language model are both transformer stacks.<sup class="ref"><a href="#r-vaswani">2</a></sup>
+    We measured how much of each tower's pretrained representation the adaptation reuses (a cross-model
+    alignment, A1). The two answers are opposite.</p>
+  </section>
+
+  <figure class="reveal" id="asymFig">
+    <div class="bars">
+      <div class="bar-row"><span class="name">vision</span><div class="track"><div class="fill keep" data-w style="--target:93%">0.93 — kept</div></div></div>
+      <div class="bar-row"><span class="name">language</span><div class="track"><div class="fill lose" data-w style="--target:16%">0.16</div></div></div>
+    </div>
+    <figcaption><span class="fignum">Figure 2.</span> How much of each tower's original
+    representation the fine-tune <em>reuses</em> (1 = kept, 0 = rebuilt) — a coarse cross-model
+    measure, and a different one from the within-model geometry in Figure 1. The vision tower is
+    largely <b>reused</b> (kept, read differently); the language tower is substantially
+    <b>rebuilt</b>. Same fine-tune, opposite treatment.</figcaption>
+  </figure>
+
+  <section class="reveal">
+    <p>One reading — flagged as a hypothesis, not a measured mechanism — is that the vision
+    representations were already useful, so training learned to <em>read</em> them rather than rebuild
+    them, while the language side was repurposed and rebuilt. The cross-model number does not establish
+    this; it establishes that the language tower's representation changed substantially and the vision
+    tower's did not — and the language tower is the one whose free-standing recall vanished.</p>
+  </section>
+
+  <span class="section-label reveal">5 — The weight change</span>
+  <section class="reveal">
+    <p>Two properties of the weight change $\Delta W$ (after minus before, on the language model):</p>
+    <ul>
+      <li><strong>No new features.</strong> Within the SAE dictionary used, no new decodable feature
+        directions — directions in activation space that encode concepts<sup class="ref"><a href="#r-park">1</a></sup>
+        — appear, and the existing ones remain (W4/W9). The input-feature inventory is unchanged.</li>
+      <li><strong>High effective rank.</strong> $\Delta W$ is spread across many singular directions
+        rather than concentrated in a few. By the participation ratio
+        $\mathrm{erank}=(\sum_i\sigma_i^2)^2/\sum_i\sigma_i^4$ (which equals $k$ for $k$ equal singular
+        values and $1$ for a single one), the measured value is $\approx 1440$ of $2304$ (W1).</li>
+    </ul>
+    <p>So the change is not in the feature inventory but in how existing features are combined: a
+    high-effective-rank modification of the map from inputs to outputs.</p>
+
+    <p>This is consistent with the representation-level readings. Each instrument is sensitive to a
+    specific structure: the feature probe to new feature directions; the similarity score to a
+    low-rank or scrambled change; the output check to a shifted distribution. A change with no new
+    feature direction and high effective rank matches none of these, so it is not flagged — specific
+    to a change of this structure (a fine-tune that removed a feature would register on the feature
+    probe).</p>
+
+    <p>One alternative remains: since the output distribution is partly recoverable, could a small edit
+    restore the capability?</p>
+  </section>
+
+  <figure class="reveal" id="graftFig">
+    <div class="bars">
+      <div class="bar-row"><span class="name">output gap closed</span><div class="track"><div class="fill kl" data-w style="--target:58%">58%</div></div></div>
+      <div class="bar-row"><span class="name">task installed</span><div class="track"><div class="fill cap" data-w style="--target:0%"></div></div><span class="barval">0%</span></div>
+    </div>
+    <figcaption><span class="fignum">Figure 3.</span> A small, low-rank patch closed
+    <b>58%</b> of the gap between the two output distributions — and installed <b>0%</b> of the task
+    (0 of the held-out cases). Half-matching what a model <em>says</em> did not restore what it can
+    <em>do</em>: the capability needed the full, high-rank change, which a small patch can't supply.</figcaption>
+  </figure>
+
+  <span class="section-label reveal">6 — The weight-update mechanism</span>
+  <section class="reveal">
+    <p>The two properties follow from the form of the gradient. Take a linear map $y = Wx$ with
+    $x\in\mathbb{R}^{d_{\text{in}}}$, $W\in\mathbb{R}^{d_{\text{out}}\times d_{\text{in}}}$, and
+    $y\in\mathbb{R}^{d_{\text{out}}}$ the pre-activation (before any nonlinearity). With
+    $\delta=\partial L/\partial y$ the loss gradient w.r.t. that pre-activation, the chain rule gives
+    $\partial L/\partial W=\delta x^{\top}$ (same shape as $W$), so one SGD step is</p>
+
+    $$\Delta W=-\eta\,\delta x^{\top}\qquad\text{and over a run}\qquad \Delta W=-\eta\sum_t\delta_t x_t^{\top}.$$
+
+    <p>Two consequences of this form (per-step, linear):</p>
+    <ul>
+      <li><strong>Output-side re-routing.</strong> Acting on a later input $x'$, the change in
+        pre-activation is $\Delta W\,x'=-\eta\,(x_t^{\top}x')\,\delta_t$ — the input is read along
+        $x_t$ and the output written along $\delta_t$. Since $\delta_t$ need not align with the base
+        model's output direction for $x_t$, the update changes <em>which output direction an input is
+        sent to</em>: it modifies the map, not the input read-out.</li>
+      <li><strong>High rank.</strong> $\Delta W=-\eta\sum_t\delta_t x_t^{\top}$ is a sum of many
+        rank-1 terms with diverse $\delta_t,x_t$, so it is full algebraic rank. Whether its
+        <em>effective</em> rank is also high is a separate, empirical question (W1, Section 5).</li>
+    </ul>
+    <p>"No new features" is an empirical result (the SAE probe, W4/W9), not a corollary of this
+    algebra: with many diverse $x_t$ the row space of $\Delta W$ is essentially the whole input space,
+    so it implies nothing restrictive about input features. What the algebra gives is the output-side
+    re-routing.</p>
+
+    <p>Caveat: this is the single-example, per-step, linearized picture. Real training uses adaptive
+    optimizers (not plain SGD), correlated $x_t$, and downstream nonlinearities, so the rank-1
+    decomposition is an approximation. The figure below illustrates rank accumulation with random
+    vectors — it is not the model's actual $\Delta W$.</p>
+  </section>
+
+  <figure class="reveal">
+    <div class="mech">
+      <p class="formula">$\displaystyle \Delta W=-\eta\,\delta x^{\top} \;\longrightarrow\; \Delta W=-\eta\sum_t\delta_t x_t^{\top}$</p>
+      <div class="mech-grid">
+        <div>
+          <div class="mech-cap">the weight change &Delta;W</div>
+          <svg id="mxSvg" viewBox="0 0 220 220" role="img" aria-label="Accumulating weight-change matrix"></svg>
+        </div>
+        <div>
+          <div class="mech-cap">its singular spectrum</div>
+          <svg id="spSvg" viewBox="0 0 220 220" role="img" aria-label="Singular value spectrum"></svg>
+        </div>
+      </div>
+      <div class="controls">
+        <label for="steps">training steps</label>
+        <input type="range" id="steps" min="1" max="40" value="1" aria-label="number of training steps">
+        <span class="readout">t = <b id="tOut">1</b> &nbsp;·&nbsp; eff-rank ≈ <b id="rOut">1.0</b> / 10</span>
+      </div>
+    </div>
+    <figcaption><span class="fignum">Figure 4.</span> Random-vector illustration of how rank
+    accumulates. <b>Left:</b> the matrix $\sum_t \delta_t x_t^{\top}$ (cell shade ∝ |entry|).
+    <b>Right:</b> its sorted singular values; the readout is the effective rank
+    $(\sum_i\sigma_i^2)^2/\sum_i\sigma_i^4$ out of 10. One term has rank 1 (one nonzero singular
+    value); summing ~10 makes the matrix <em>full algebraic rank</em>, but the <em>effective</em>
+    rank stays well below 10 (≈ 5 here) because the singular values are unequal. The vectors are
+    i.i.d. Gaussian; real activations are correlated, which usually <em>lowers</em> effective rank —
+    so the real $\Delta W$'s high effective rank (≈ 1440 of 2304, W1) is a substantive empirical fact,
+    not something this toy reproduces. The demo shows only the rank-1-sum mechanism. Jacobi
+    eigensolver, exact.</figcaption>
+  </figure>
+
+  <section class="reveal">
+    <p>This ties the sections together: a change with no new feature direction and high effective
+    rank does not match what the representation-level instruments detect (Section 5), while the
+    behavioral drop and its weight-localization (Section 3) reflect that the computation — the map the
+    update modifies — is what changed.</p>
+  </section>
+
+  <span class="section-label reveal">7 — Methodological consequence</span>
+  <section class="reveal">
+    <p>To assess whether a fine-tuned model retains a capability, measure the capability behaviorally
+    and, where possible, localize it causally (a weight swap or an ablation). Representation-level
+    instruments — feature probes, representational similarity, output-distribution distance — answer
+    "what does the model represent," not "what can it do." They can report preservation for a change
+    that modifies the computation while leaving the representation intact, as here.</p>
+
+    <div class="aside warn">
+      <span class="tag">Scope and limits</span>
+      Results rest on one model and one fine-tune (<em>n</em> = 1): an existence result — these
+      instruments <em>can</em> read "preserved" while a capability is absent — not a claim about
+      frequency or a general law. The outer-product account and the vision/language asymmetry are
+      hypotheses consistent with this case, not established mechanisms; the vision-side mechanism is
+      unidentified. Free-standing text-QA is an ability the base model had and the adaptation did not
+      train; the finding is that the representation-level proxies read it as preserved while it was in
+      fact gone — forgetting that the standard instruments miss, not a failure at the adaptation's own
+      objective. All numbers trace to committed computations (provenance below).
+    </div>
+  </section>
+
+  <hr class="dots reveal">
+
+  <section class="reveal">
+    <p class="note">A longer treatment in progress — <em>The Measure Is Not the Mechanism</em> —
+    develops the prerequisites (layers, the SVD, attention, gradient descent) and the full results:
+    the dissociation across several workstreams and the weight-update derivation.</p>
+  </section>
+
+  <div class="refs-wrap reveal">
+    <h2>References</h2>
+    <ol class="refs">
+      <li id="r-park"><b>The Linear Representation Hypothesis and the Geometry of Large Language Models.</b>
+        Park, Choe, Veitch. 2023. <a href="https://arxiv.org/abs/2311.03658">arXiv:2311.03658</a></li>
+      <li id="r-vaswani"><b>Attention Is All You Need.</b> Vaswani et al. 2017.
+        <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a></li>
+      <li id="r-pg2"><b>PaliGemma 2: A Family of Versatile VLMs for Transfer.</b> Steiner et al. 2024.
+        <a href="https://arxiv.org/abs/2412.03555">arXiv:2412.03555</a></li>
+      <li id="r-mmlu"><b>Measuring Massive Multitask Language Understanding.</b> Hendrycks et al. 2020.
+        <a href="https://arxiv.org/abs/2009.03300">arXiv:2009.03300</a></li>
+      <li id="r-belinkov"><b>Probing Classifiers: Promises, Shortcomings, and Advances.</b>
+        Belinkov. 2021. <a href="https://arxiv.org/abs/2102.12452">arXiv:2102.12452</a></li>
+      <li id="r-elazar"><b>Amnesic Probing: Behavioral Explanation with Amnesic Counterfactuals.</b>
+        Elazar et al. 2020. <a href="https://arxiv.org/abs/2006.00995">arXiv:2006.00995</a></li>
+    </ol>
+  </div>
+
+  <footer class="note reveal">
+    <h2>Provenance</h2>
+    <p>No number here is authored in prose; each traces to a committed computation. Text-QA 25%
+    (chance for a balanced four-way item) vs 53% for the pretrained backbone, with the loss localized
+    to the decoder weights by a swap-back diagnostic (W11-A); vision 0.93 / language 0.16 cross-model
+    representation reuse (A1); 58% of the KL gap closed / 0 of the held-out task cases installed by a
+    low-rank graft (GraftLM); no new decodable features (W4/W9); effective rank ≈ 1440 of 2304 (W1);
+    the outer-product account (derived). Free-standing text-QA is an ability the base model had and the
+    adaptation did not train; the finding is that representation-level proxies read it as preserved
+    while it was gone — forgetting the standard instruments miss. Results are <em>n</em> = 1: an
+    existence result, not a frequency or a law. Sources: the per-workstream metrics and
+    <code>conceptual_lessons.md</code> (qualitative findings); numeric values such as the 1440/2304
+    effective rank are from the W1 artifact. Figure 4 is an illustrative random-vector demo computed
+    live (exact eigensolver); the real ΔW is measured in W1.</p>
+  </footer>
+</main>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<script>
+/* ---------- theme toggle ---------- */
+(function(){
+  const root=document.documentElement, btn=document.getElementById('theme');
+  const saved=localStorage.getItem('theme');
+  if(saved) root.dataset.theme=saved;
+  const sysDark=matchMedia('(prefers-color-scheme:dark)');
+  const icon=()=>{const d=(root.dataset.theme||(sysDark.matches?'dark':'light'))==='dark';btn.textContent=d?'☀':'☾';};
+  icon();
+  btn.addEventListener('click',()=>{
+    const cur=root.dataset.theme||(sysDark.matches?'dark':'light');
+    root.dataset.theme=cur==='dark'?'light':'dark';
+    localStorage.setItem('theme',root.dataset.theme); icon();
+  });
+})();
+
+/* ---------- reading progress ---------- */
+(function(){
+  const bar=document.querySelector('.progress'), de=document.documentElement;
+  const upd=()=>{const s=de.scrollTop/(de.scrollHeight-de.clientHeight||1);bar.style.transform='scaleX('+Math.min(1,Math.max(0,s))+')';};
+  addEventListener('scroll',upd,{passive:true}); addEventListener('resize',upd); upd();
+})();
+
+/* ---------- scroll reveal ---------- */
+(function(){
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+})();
+
+/* ---------- dashboard detail ---------- */
+(function(){
+  const data={
+    features:{side:'holds',title:'Features — the model’s vocabulary',
+      body:'A sparse autoencoder reads which concept-directions exist inside the model. After fine-tuning, every concept it scans is still present and decodable.',
+      blind:'Blind to: whether those features are still used. A concept can be perfectly present and causally inert.'},
+    geometry:{side:'holds',title:'Geometry — the arrangement',
+      body:'A within-model overlap measure (W8) checks whether the text-token geometry is intact. It sits 10–18× above the random-overlap floor — by this measure, preserved.',
+      blind:'Blind to: the change in the map ΔW. The arrangement is largely intact while the linear map that combines these directions is rewritten. (A coarser cross-model measure — Figure 2 — shows the language tower substantially rebuilt; geometry is the least consistent of the three witnesses.)'},
+    distribution:{side:'holds',title:'Distribution — what it says',
+      body:'A low-rank graft closes 58% of the KL gap between the adapted and base output distributions.',
+      blind:'Blind to: how the outputs are produced. The same graft installs 0% of the task — matching the distribution does not require the computation.'},
+    capability:{side:'does',title:'Capability — what it can do',
+      body:'Behavioral evaluation: free-standing factual questions, scored. 25% (chance for a balanced four-way item), down from 53% for the pretrained backbone. This is the only one of the four that reads computation — where ΔW acts.',
+      blind:'Harder to fool than a read-at-rest proxy: it exercises the ability (the score still depends on the eval format). The swap-back diagnostic localizes the loss to the decoder weights.'}
+  };
+  const el=document.getElementById('dashDetail');
+  const tabs=[...document.querySelectorAll('.light')];
+  function show(k){
+    const d=data[k];
+    el.innerHTML='<span class="side '+d.side+'">'+(d.side==='holds'?'reads what it holds':'reads what it does')+'</span>'
+      +'<h4>'+d.title+'</h4><p>'+d.body+'</p><span class="blind">'+d.blind+'</span>';
+    tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.k===k));
+  }
+  tabs.forEach(t=>{
+    t.addEventListener('click',()=>show(t.dataset.k));
+    t.addEventListener('mouseenter',()=>show(t.dataset.k));
+    t.addEventListener('focus',()=>show(t.dataset.k));
+  });
+  show('capability');
+})();
+
+/* ---------- animated bars on view ---------- */
+(function(){
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.4});
+  ['asymFig','graftFig'].forEach(id=>{const n=document.getElementById(id);if(n)io.observe(n);});
+})();
+
+/* ---------- mechanism: real outer-product accumulation + Jacobi spectrum ---------- */
+(function(){
+  const d=10, N=40;
+  // deterministic gaussian vectors (mulberry32 + Box-Muller)
+  function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const rand=rng(20260601);
+  function gauss(){let u=0,v=0;while(u===0)u=rand();while(v===0)v=rand();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  const deltas=[],xs=[];
+  for(let i=0;i<N;i++){const D=[],X=[];for(let j=0;j<d;j++){D.push(gauss());X.push(gauss());}deltas.push(D);xs.push(X);}
+
+  function buildM(t){const M=[];for(let a=0;a<d;a++){M.push(new Array(d).fill(0));}
+    for(let i=0;i<t;i++){const D=deltas[i],X=xs[i];for(let a=0;a<d;a++){const da=D[a];for(let b=0;b<d;b++)M[a][b]+=da*X[b];}}return M;}
+  function gram(M){const A=[];for(let a=0;a<d;a++)A.push(new Array(d).fill(0));
+    for(let a=0;a<d;a++)for(let b=0;b<d;b++){let s=0;for(let k=0;k<d;k++)s+=M[k][a]*M[k][b];A[a][b]=s;}return A;}
+  function jacobi(Ain){const A=Ain.map(r=>r.slice());
+    for(let sweep=0;sweep<60;sweep++){let off=0;
+      for(let p=0;p<d;p++)for(let q=p+1;q<d;q++)off+=A[p][q]*A[p][q];
+      if(off<1e-10)break;
+      for(let p=0;p<d;p++)for(let q=p+1;q<d;q++){if(Math.abs(A[p][q])<1e-14)continue;
+        const phi=.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]),c=Math.cos(phi),s=Math.sin(phi);
+        for(let i=0;i<d;i++){const ip=A[i][p],iq=A[i][q];A[i][p]=c*ip-s*iq;A[i][q]=s*ip+c*iq;}
+        for(let i=0;i<d;i++){const pi=A[p][i],qi=A[q][i];A[p][i]=c*pi-s*qi;A[q][i]=s*pi+c*qi;}
+      }}
+    const ev=[];for(let i=0;i<d;i++)ev.push(Math.max(0,A[i][i]));return ev;}
+
+  const mx=document.getElementById('mxSvg'), sp=document.getElementById('spSvg');
+  const tOut=document.getElementById('tOut'), rOut=document.getElementById('rOut'), slider=document.getElementById('steps');
+  const NS='http://www.w3.org/2000/svg';
+  function cell(x,y,w,h,fill){const r=document.createElementNS(NS,'rect');r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',1.5);r.setAttribute('fill',fill);return r;}
+  const accent=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#bf3b1e';
+  const faint=()=>getComputedStyle(document.documentElement).getPropertyValue('--faint').trim()||'#ece8df';
+
+  function render(t){
+    const M=buildM(t), ev=jacobi(gram(M));
+    let sig=ev.map(Math.sqrt).sort((a,b)=>b-a);
+    const smax=Math.max(...sig,1e-9);
+    // effective rank: energy participation ratio (Σσ²)² / Σσ⁴
+    let s2=0,s4=0; sig.forEach(s=>{const e=s*s;s2+=e;s4+=e*e;});
+    const erank=s4>0?(s2*s2/s4):0;
+    // matrix heatmap
+    let maxA=0;for(let a=0;a<d;a++)for(let b=0;b<d;b++)maxA=Math.max(maxA,Math.abs(M[a][b]));maxA=maxA||1;
+    const pad=10,cs=(220-2*pad)/d,ac=accent(),fc=faint();mx.textContent='';
+    for(let a=0;a<d;a++)for(let b=0;b<d;b++){
+      const v=Math.abs(M[a][b])/maxA, op=0.06+0.94*Math.pow(v,.7);
+      const c=cell(pad+b*cs+1,pad+a*cs+1,cs-2,cs-2,fc);mx.appendChild(c);
+      const c2=cell(pad+b*cs+1,pad+a*cs+1,cs-2,cs-2,ac);c2.setAttribute('opacity',op.toFixed(3));mx.appendChild(c2);
+    }
+    // spectrum bars
+    sp.textContent='';const bw=(220-2*pad)/d, base=210;
+    for(let i=0;i<d;i++){
+      const h=Math.max(2,(sig[i]/smax)*(base-pad));
+      sp.appendChild(cell(pad+i*bw+1.5,base-h,bw-3,h,i<Math.round(erank)?accent():faint()));
+    }
+    const axis=document.createElementNS(NS,'line');axis.setAttribute('x1',pad);axis.setAttribute('y1',base);axis.setAttribute('x2',220-pad);axis.setAttribute('y2',base);axis.setAttribute('stroke','currentColor');axis.setAttribute('opacity','.25');sp.appendChild(axis);
+    tOut.textContent=t; rOut.textContent=erank.toFixed(1);
+  }
+  slider.addEventListener('input',()=>render(+slider.value));
+
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let played=false;
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(!e.isIntersecting)return;
+    if(played){return;} played=true;
+    if(reduce){slider.value=40;render(40);return;}
+    let t=1;render(1);const id=setInterval(()=>{t++;slider.value=t;render(t);if(t>=40)clearInterval(id);},55);
+  });},{threshold:.45});
+  io.observe(document.getElementById('mxSvg').closest('.mech'));
+  render(1);
+  // re-render on theme change so heatmap colors track
+  new MutationObserver(()=>render(+slider.value)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+</body>
+</html>
