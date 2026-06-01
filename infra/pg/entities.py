@@ -29,6 +29,9 @@ class Entity:
 # §3 table. Every repo_id below was verified to exist and is GATED — the job
 # needs HF_TOKEN set and the Google license accepted, or downloads return 401.
 ENTITIES: dict[str, Entity] = {
+    # --- PaliGemma-2 program: Gemma-2-2B LM (26 decoder layers), the NEWER generation.
+    #     LM init = google/gemma-2-2b (NOT google/gemma-2b — that one-char-shorter id is Gemma-1,
+    #     used by the pi-trajectory rows below). Do NOT diff these rows against those (different gen).
     "PG":     Entity("PG",     "google/paligemma2-3b-pt-224",
                      "AFTER — primary subject (pt: isolates the Stage1-2 combination)"),
     "PG_mix": Entity("PG_mix", "google/paligemma2-3b-mix-224",

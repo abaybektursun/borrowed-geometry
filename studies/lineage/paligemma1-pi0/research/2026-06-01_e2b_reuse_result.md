@@ -185,7 +185,7 @@ N5?), and whether the attention-K/V sign-ambiguity — *where the geometric over
 resolves under the function-ranked subspace.
 
 ## 5. Figures
-`studies/lineage/pi/figures/e2_figures/` — fig1 pooled ρ_L vs r + Haar-p95 & pooled signed-a vs frozen
+`studies/lineage/paligemma1-pi0/figures/e2_figures/` — fig1 pooled ρ_L vs r + Haar-p95 & pooled signed-a vs frozen
 G-power band; fig2 per-type ρ_L (bootstrap CI); fig3 (type,layer) ρ_L heatmap (last-layer MLP); fig4 form
 E_gain/C_route/f_perp per hop; fig5 per-tensor bin distribution + energy-wt headline.
 

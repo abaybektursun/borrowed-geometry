@@ -1,5 +1,9 @@
 # PaliGemma 2 lineage study
 
+> **Identity:** PaliGemma **2** · Gemma-**2** LM · base `google/gemma-2-2b` · **26 decoder layers** ·
+> after = `google/paligemma2-3b-pt-224` (+`-mix-224`, `10b`). **Different generation** from the sibling
+> [`../paligemma1-pi0/`](../paligemma1-pi0/) (Gemma-1, 18L) — never diff weights/features across them.
+
 PaliGemma 2 (3B + 10B) was built by Google as `PG = bridge(SigLIP) ⊕ fine-tune(Gemma 2)` for
 multimodal VQA / RefCOCO / TextVQA. This study isolates which components carry the lift, what
 the fine-tune actually changed inside the LM, and what was preserved in the vision tower —

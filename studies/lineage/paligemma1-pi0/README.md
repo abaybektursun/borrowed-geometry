@@ -2,7 +2,7 @@
 
 **Master doc / project charter. Established 2026-05-31. Status: charter set; pre-registration not
 yet written (the next artifact). This file is the *why / what / structure*; the frozen *how* lives
-in `research/<date>_*_prereg.md`.** Sibling of [`../paligemma/`](../paligemma/); shares the lineage
+in `research/<date>_*_prereg.md`.** Sibling of [`../paligemma2/`](../paligemma2/); shares the lineage
 thread's discipline ([`../README.md`](../README.md)).
 
 ---
@@ -25,7 +25,7 @@ is the object of study — and it is the part no prior work has measured (see §
 ## 1. Relationship to the PaliGemma-2 program
 
 A **distinct project** that *inherits the instruments and priors* of the PaliGemma-2 study
-([`../paligemma/`](../paligemma/), `research/2026-05-31_conceptual_lessons.md`) but is **not** a
+([`../paligemma2/`](../paligemma2/), `research/2026-05-31_conceptual_lessons.md`) but is **not** a
 continuation of its chain:
 
 - The PaliGemma-2 single-hop findings (W1–W12) are **PRIORS** — they motivate the hypotheses, they
@@ -173,7 +173,7 @@ weight-analysis lineage" search.
 
 ## Directory layout
 ```
-studies/lineage/pi/
+studies/lineage/paligemma1-pi0/
   README.md      ← this master doc
   research/      ← preregs, results, critics, journals (created)
   figures/       ← LFS figure suite (created when results land)
