@@ -18,9 +18,13 @@ enrich/qualify the W7 mechanism synthesis. The verdict here is reported under th
 - **Cross-instrument confirmation of W4 re-weighting (H_reweight): QUALIFIED YES — enrichment only.**
   An independent BatchTopK SAE trained directly on Δa = a(PG2-LM) − a(base gemma-2-2b) agrees
   with the crosscoder that the change essentially lies within the span of pre-existing features.
-- **Out-of-sample ρ_novel = 0** at L20 (every width × seed, sealed confirmation half): 0 of
-  20/11/12/179/164/179 candidates survive the §2.2 direct-activation cross-check; text-stratified
-  cross-check also 0. ρ_novel seed-bootstrap CI = [0, 0] (n=3). L5/L12 v2 pending (in flight).
+- **Out-of-sample ρ_novel ≈ 0 at all three layers** (sealed confirmation half, n=3 seeds × 2
+  widths). L20: exactly **0** every cell (CI [0, 0]). L5/L12: a tiny image-token-only survivor
+  tail at the wide dictionary (ρ ≈ 2e-4 at x32, four orders below the N3 floor ~0.73) — and the
+  **text-stratified cross-check is exactly 0 at every layer/width/seed**. So on the
+  behaviourally-relevant text-token population the novel fraction is zero everywhere; the small
+  image-token tail is exactly what the amplification-upper-bound (C4) + image-domination (C5)
+  caveats predict, and ρ stays four orders below the floor.
 - **Crosscoder is NOT residual-blind** (the prereg's R_KL crux): at L20, cc_recon R_KL =
   **0.973 [0.970, 0.976]** vs cc_error = **0.033 [0.030, 0.038]** — a 29× separation. cc_recon
   + cc_error ≈ 1.006 (a clean behavioural partition). The W4 emergent_frac=0 finding STANDS as
@@ -147,20 +151,55 @@ L20 the **crosscoder is behaviourally faithful**, emergent=0 stands. The **Diff-
 matches cc_recon** at L20 (the CI [0.972, 0.978] overlaps cc_recon CI [0.970, 0.976]); **x16 sits
 ~0.8pp below** with non-overlapping CIs (a real but tiny faithfulness gap at the narrower width).
 
-### L5, L12 — PENDING (`s3://…/results/w9_unblind_v2/L5_12/`, in flight at write time)
+### L5, L12 ✓ (run `i-0766729679ef489d8`, `s3://…/results/w9_unblind_v2/L5_12/`)
 
-V2 corrected run is in flight on g6e.8xlarge (budget 380 min, both layers in one job). Expected
-to land within ~6h of this document being written. v1 in-sample (for reference): L5 ρ_novel
-x16/x32 = 2e-5/1.6e-4, R_KL diffsae/cc_recon/cc_error = 0.946/0.986/0.016; L12 1.5e-4/2.6e-4,
-R_KL 0.936/0.973/0.013. Based on the L20 v2 → 0 collapse pattern, expected: sealed-half ρ_novel
-≪ v1 in-sample and likely → 0 at most cells. Will be filled in on landing.
+Disc / Conf / Conf-text counts for both: **149,600 / 54,352 / 1,872**.
+
+**ρ_novel (sealed confirmation half), per width (seed mean + across-seed bootstrap CI), with
+the per-seed confirmation-half cross-check survivors and the text-stratified survivors:**
+
+| layer | width | ρ_novel mean | CI | cc_conf survive (s0/s1/s2) | cc_TEXT survive |
+|---|---|---|---|---|---|
+| L5 | x16 | 0.00002 | [0.00000, 0.00005] | 2 / 0 / 0 | **0 / 0 / 0** |
+| L5 | x32 | 0.00024 | [0.00014, 0.00030] | 10 / 22 / 21 | **0 / 0 / 0** |
+| L12 | x16 | 0.00015 | [0.00008, 0.00019] | 3 / 7 / 7 | **0 / 0 / 0** |
+| L12 | x32 | 0.00029 | [0.00022, 0.00037] | 27 / 21 / 16 | **0 / 0 / 0** |
+
+**R_KL (n_text_pos = 1347, ceiling = 0.000 both layers):**
+
+| layer | variant | point | CI |
+|---|---|---|---|
+| L5 | crosscoder_recon | **0.986** | [0.984, 0.988] |
+| L5 | crosscoder_error | **0.016** | [0.014, 0.018] |
+| L5 | diffsae_x16 | 0.938 | [0.927, 0.946] |
+| L5 | diffsae_x32 | 0.955 | [0.946, 0.961] |
+| L12 | crosscoder_recon | **0.973** | [0.969, 0.976] |
+| L12 | crosscoder_error | **0.013** | [0.011, 0.016] |
+| L12 | diffsae_x16 | 0.926 | [0.916, 0.936] |
+| L12 | diffsae_x32 | 0.949 | [0.941, 0.957] |
+
+**Reading.** Unlike L20 (exactly 0), L5/L12 show a **small image-token-driven survivor tail** at
+the wide x32 dictionary: 10–27 of ~35–256 candidates clear the sealed cross-check, ρ ≈ 2–3e-4.
+But the **text-stratified cross-check is 0 at every cell** — none of those survivors are present on
+the behaviourally-relevant text-token population (the probe is 96.4% image tokens; only 1,872
+text tokens in the sealed half). The tail is therefore image-token structure, exactly what C4
+(amplified pre-existing axes count as novel → ρ is a conservative upper bound) and C5
+(image-token domination of the cross-check) anticipated; ρ stays four orders below the N3 floor.
+
+R_KL is decisive and consistent with L20: **cc_recon ≫ cc_error** at both layers (0.986 vs 0.016
+at L5; 0.973 vs 0.013 at L12 — 60–75× separations, non-overlapping CIs) → the **crosscoder is
+behaviourally faithful at every layer**, emergent=0 stands. The **Diff-SAE itself sits below
+cc_recon** at L5/L12 (x32 0.955/0.949 vs cc_recon 0.986/0.973 — ~3pp, non-overlapping CI; x16
+lower still), i.e. the Diff-SAE belongs in the **"re-weighting WITH faithfulness caveat"** branch
+at L5/L12, the clean branch only at L20-x32. The ~1–5% gap is the dense, non-sparse-codeable part
+of Δa the sparse Diff-SAE leaves unmodelled — and crucially, cc_error bounds the behavioural
+weight of anything outside the crosscoder's reconstruction to ≤ ~1.6% on-distribution.
 
 ## 5. Figures
 
-All five rendered from the v1 metrics (regenerated on landing of L5/L12 v2 to use the corrected
-sealed-half numbers). PNG + PDF, LFS-tracked, in `figures/pg_lineage/w9_figures/`. Per the
-prereg §10.2, every figure backs a claim with a number + CI + null overlay; provenance footer
-on each.
+All five rendered from the **v2 sealed-half merged metrics** (all 3 layers). PNG + PDF,
+LFS-tracked, in [`../figures/w9_figures/`](../figures/w9_figures/). Per the prereg §10.2, every
+figure backs a claim with a number + CI + null overlay; provenance footer on each.
 
 | key | figure | claim |
 |---|---|---|
@@ -218,16 +257,19 @@ Enter W9 as **enrichment/qualification, carrying no confirmatory weight**, with 
 framing:
 
 > A second, independent sparse instrument (Diff-SAE) trained directly on Δa **independently
-> reports near-zero novel-direction fraction** (out-of-sample on the sealed confirmation half,
-> ρ = 0 at L20 every cell; bootstrap CI [0, 0]; conservative under an amplification upper-bound),
-> consistent with re-weighting on the probe distribution. The crosscoder is shown
-> **behaviourally faithful** (cc_recon R_KL 0.973 [0.970, 0.976] vs cc_error 0.033 [0.030,
-> 0.038] at L20 — 29× separation), i.e. **not residual-blind**: the sparse-codeable part
-> carries ≥97% of the on-probe behavioural delta and any dense residual is bounded to ~3%
-> on-distribution. The Diff-SAE itself earns the faithful branch at width 32 (R_KL 0.975
-> [0.972, 0.978], CI overlaps cc_recon); at width 16 it sits ~0.8pp below cc_recon with
-> non-overlapping CI, a real but tiny faithfulness gap. Behaviourally near-moot novel-direction
-> question on this probe.
+> reports near-zero novel-direction fraction** out-of-sample on the sealed confirmation half:
+> ρ = 0 at L20 every cell, and ≈ 2–3e-4 (four orders below the N3 floor) at L5/L12 with a
+> small image-token-only tail at the wide dictionary — **the text-stratified cross-check is
+> exactly 0 at every layer/width/seed**, so the novel fraction is zero on the
+> behaviourally-relevant text-token population. Conservative under an amplification upper-bound.
+> The crosscoder is shown **behaviourally faithful at every layer** (cc_recon R_KL
+> 0.973–0.986 vs cc_error 0.013–0.033 — 29–75× separations, non-overlapping CIs), i.e. **not
+> residual-blind**: the sparse-codeable part carries ≥97% of the on-probe behavioural delta and
+> any dense residual is bounded to ≤ ~3% on-distribution. The Diff-SAE itself earns the clean
+> faithful branch only at L20-x32; at L5/L12 it sits ~3pp below cc_recon (non-overlapping CI) —
+> the "re-weighting WITH faithfulness caveat" branch — leaving a 1–5% dense residual ρ_novel
+> cannot see but cc_error bounds behaviourally. Behaviourally near-moot novel-direction question
+> on this probe.
 
 Do **NOT** write "no new features, confirmed" or "independent confirmation of emergent=0."
 The deferred `cross_instrument` figure means agreement is at scalar level, not feature-level.
@@ -245,7 +287,7 @@ The deferred `cross_instrument` figure means agreement is at scalar level, not f
   - `results/w9_preflight/` — §9.1 preflight gate, exit=0
   - `results/w9_controls/` — frozen N3 floors + N4/positive gates, exit=0
   - `results/w9_unblind/L20/`, `results/w9_unblind/L5_12/` — v1 (in-sample), exit=0
-  - `results/w9_unblind_v2/L20/` — v2 sealed-half, exit=0 (L5_12 in flight)
+  - `results/w9_unblind_v2/L20/`, `results/w9_unblind_v2/L5_12/` — v2 sealed-half, both exit=0
   - `results/w9_figures/` — 5 figures PNG+PDF
   - `results/w9_unblind/metrics_merged.json` — v1 3-layer merge
   - `results/w9_critic/critic.json` — adversarial critique (raw)

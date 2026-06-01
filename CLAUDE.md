@@ -60,5 +60,5 @@ quote them. Regenerate and cite `docs/BASELINES.md`.
 
 - Never use `git add -A` or `git add .` — commit specific files only
 - Never work on the shared main worktree — always create `../{repo}-{name}`
-- See `README.md` for experiment pipeline and config conventions
+- See `README.md` (root TOC) for what is live vs historical; `studies/lineage/README.md` for the live program; `ntm/` for the historical NTM/borrowed-geometry pipeline + config conventions
 - See `memory/` for cross-session knowledge (user's auto-memory)
