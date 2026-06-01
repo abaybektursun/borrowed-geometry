@@ -168,3 +168,28 @@ MAJOR confirmed, 3 refuted with sound reasoning**. Fixed before the primary run:
 4. **boto3 is NOT in the pg-env job venv** (run_job.sh streams via the system `aws` CLI). Any in-job S3
    read (a dependency-gate fetching a prior result) must use `subprocess.run(["aws","s3","cp",…])`, not
    boto3 — else `ModuleNotFoundError` at import. Hit E1.5 + E2b's dependency gates; both fixed.
+
+## 2026-06-01 — E2b first run TIMED OUT (perf) → batched-null fix → re-freeze → re-run
+
+**E2b run #1 killed (exit=137)** at the 120-min budget. Pure performance, not science: the dominant cost
+was `haar_null`'s per-draw Python loop — 2016 calls × 1000 sequential iterations, each materialising a
+64×14336 complement Gaussian for the 16384-wide MLP tensors. No `e2_geometry.json` written.
+
+**Fix: vectorised `haar_null` over draws** (stacked numpy eigh/solve; batch size bounded so the largest
+stacked complement-E stays ~0.5 GB). Identical math + null distribution — re-ran E1: **all 13 gates pass**
+(G-isotropic ρ_L 0.124997 vs 0.125, G-power half-widths 0.749/0.500/0.373/0.249 — unchanged), so the
+vectorisation is verified correct. Instrument re-frozen `pi-e1-instrument-freeze-v2` @ `0ca8dc16`
+(reuse_estimators sha256 693a7d04). E2b re-dispatched at 240-min budget.
+
+(E2b run #1 also exercised the two HALT-gate reads + the E1.5 sealed-sd download cleanly via the aws-CLI
+path — only the compute loop timed out.)
+
+## Infra lessons (banked) — addendum
+
+5. **Vectorise Monte-Carlo nulls over draws.** A per-draw Python loop (1000×) inside a function called
+   thousands of times (per tensor × estimand × r) dominates wall-clock at scale and silently blows the
+   job budget. Batch the draws (stacked `np.linalg.eigh`/`solve`), bound batch size by the largest
+   intermediate's memory (here the k×(d−ρ) complement Gaussian). The null is a distribution → batched vs
+   sequential give the same distribution (different exact samples); re-validate via the calibration gates.
+6. The 16384-wide MLP fp64 SVDs are the next cost wall (~several per tensor × 54 MLP matrices). If E2b
+   still nears budget, cut the redundant overlap-W0 SVD (reuse the form arm's) before raising the budget.
