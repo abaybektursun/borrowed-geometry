@@ -226,3 +226,19 @@ energy-ranked = corroboration, function-ranked PRIMARY is Tier-2-pending. Revise
 directions above the Haar null at all r (not disjoint); where the sign resolves (r≥32) the alignment is
 positive, carried by the MLP (gate/up/down) + o_proj + v_proj; attention Q/K sign-ambiguous. Enrichment
 above chance, NOT majority-span reuse; task-specificity (N5) + function untested → Tier-2. **Non-disjoint ⇒ GO Tier-2.**
+
+## 2026-06-01 — Tier-1 spine COMPLETE; conceptual fold deferred
+
+The start-experiments spec (Tier-1 CPU weight-spine) is fully executed: MERGE-0 → E1(frozen) → E0a →
+E0b-load → E1.5 → E2b, two HALT gates green, three cross-model critics folded (harness 13/14, E2b-logic
+9/12, result 11/20). README §8 updated. ~5 GPU-h-equivalent of r-family CPU, all self-terminated, $0 idle.
+
+**Conceptual-note fold (vla-plan `2026-05-31_conceptual_lessons.md`) is DEFERRED** — deliberately not done
+now. This Tier-1 result is geometry-only with task-specificity (N5) and function both untested; folding a
+function-untested partial into the cross-program synthesis would risk the over-claim the firewall + result-
+critic exist to prevent. The cross-program fold happens when the pi study completes (full `*_trajectory_prereg.md`
++ the Tier-2 function arm). The PG2-W12 prior remains imported here as a hypothesis (corroborated
+qualitatively, not numerically — the generation boundary forbids the numeric comparison).
+
+Branches NOT merged (consistent with W10/W11/W12 precedent) — `pi/tier1-start` holds the spine; await
+direction on PR/merge.

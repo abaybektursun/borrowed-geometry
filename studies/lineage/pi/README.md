@@ -154,11 +154,22 @@ weight-analysis lineage" search.
 
 ## 8. Status & next step
 
-- **Status:** charter set 2026-05-31; instruments + novelty positioning verified; **pre-reg not yet
-  written.**
-- **Next artifact:** `research/<date>_trajectory_prereg.md` — the frozen protocol (both hops, the
-  two G0 gates, pre-declared `r` and gain/routing/out-of-span definitions, the §5 outcome map,
-  cite-up-front novelty), then harness-critic and freeze before any unblind.
+- **Charter** set 2026-05-31; instruments + novelty positioning verified.
+- **Tier-1 CPU weight-spine EXECUTED** (2026-06-01) per the start-experiments spec
+  (`research/2026-05-31_start_experiments_spec.md`), gated + critic-hardened end-to-end:
+  - **MERGE-0** ✓ · **E1** instrument FROZEN `pi-e1-instrument-freeze-v2` (13/13 calibration gates;
+    cross-model harness critic 13/14) · **E0a** init-family Gemma-1-2B **PASS** · **E0b-load**
+    same-frame **PASS** · **E1.5** sealed π0 backbone sd · **E2b** PRIMARY verdict (E2b-logic critic
+    9/12 + result critic 11/20).
+  - **Tier-1 verdict (geometry-only, q.v. [`2026-06-01_e2b_reuse_result.md`](research/2026-06-01_e2b_reuse_result.md)):**
+    **PARTIAL REUSE, MLP-extend-dominant** — ΔW₂ writes into ΔW₁'s top-r directions above the Haar null
+    at all r (NOT disjoint; ρ_L/ρ_R/ρ_J rejected ~500/504, BH-BY); where the sign resolves (r≥32) the
+    MLP (gate/up/down) + o_proj + v_proj significantly **extend** (a-CIs strictly >0), while attention
+    Q/K are **sign-ambiguous** (a-CI crosses 0 — *not* "reverse"). Enrichment-above-chance, not
+    majority-span; task-specificity (N5) + function untested. **Non-disjoint ⇒ GO Tier-2.**
+  - Running journal: [`2026-05-31_pi_trajectory_journal.md`](research/2026-05-31_pi_trajectory_journal.md).
+- **Next artifact:** `research/<date>_trajectory_prereg.md` (the frozen full protocol, both hops + the
+  Tier-2 function arm + N5/N6 matched-FT nulls), then the Tier-2 GPU arm.
 
 ## Directory layout
 ```
