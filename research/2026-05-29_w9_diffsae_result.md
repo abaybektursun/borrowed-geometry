@@ -24,7 +24,8 @@ enrich/qualify the W7 mechanism synthesis. The verdict here is reported under th
 - **Crosscoder is NOT residual-blind** (the prereg's R_KL crux): at L20, cc_recon R_KL =
   **0.973 [0.970, 0.976]** vs cc_error = **0.033 [0.030, 0.038]** — a 29× separation. cc_recon
   + cc_error ≈ 1.006 (a clean behavioural partition). The W4 emergent_frac=0 finding STANDS as
-  behaviourally faithful, not an instrument artifact.
+  behaviourally (KL-)faithful — faithful on the output-distribution axis, not capability (cf.
+  GraftLM rank-8 = 58% KL closed / ~0% RefCOCO capability) — not an instrument artifact.
 - **Diff-SAE earns the faithful branch at x32, the "with faithfulness caveat" branch at x16.**
   diffsae_x32 R_KL = 0.975 [0.972, 0.978] (matches cc_recon); diffsae_x16 = 0.965 [0.961, 0.969]
   (~0.8pp below cc_recon — non-overlapping CIs, real but tiny faithfulness gap).
@@ -143,7 +144,8 @@ R_KL (n_text_pos = 1347, baseline_gap = 4.294 nats, ceiling = 0.000):
 
 **Reading.** Out-of-sample ρ_novel is exactly 0 at L20 — the few v1 in-sample survivors don't
 replicate on the sealed half. cc_recon ≫ cc_error (29× separation, non-overlapping CIs) → at
-L20 the **crosscoder is behaviourally faithful**, emergent=0 stands. The **Diff-SAE x32 R_KL
+L20 the **crosscoder is behaviourally (KL-)faithful** (output-distribution axis, not capability),
+emergent=0 stands. The **Diff-SAE x32 R_KL
 matches cc_recon** at L20 (the CI [0.972, 0.978] overlaps cc_recon CI [0.970, 0.976]); **x16 sits
 ~0.8pp below** with non-overlapping CIs (a real but tiny faithfulness gap at the narrower width).
 
