@@ -211,6 +211,6 @@ preflight (FVU port match |Δ|=6.8e-5 vs Modal reference), controls (3 layers ×
 instrument_works=True, frozen N3 floors), unblind v1 (3 layers in two jobs), critic workflow,
 unblind v2 with sealed-half (L20 done; L5/L12 in flight). ~12 GPU-hours on `g6e.8xlarge`,
 self-terminated each time, $0 idle between jobs. See
-`studies/lineage/paligemma/research/2026-05-29_w9_diffsae_result.md` for the science.
+`studies/lineage/paligemma2/research/2026-05-29_w9_diffsae_result.md` for the science.
 
 Remaining: port thin `jobs/` mains for the queue (Q2/Q4/W2/Q5/10B-seed) and seed the 10B weights.
