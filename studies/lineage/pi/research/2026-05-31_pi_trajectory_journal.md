@@ -23,9 +23,9 @@ Modal (credits exhausted). Branch `pi/tier1-start` in the `ntm-frozen-gemma-pi-v
 | E1 | reuse-estimator instrument correct + powerful | **FROZEN** ✅ 13/13 (tag `pi-e1-instrument-freeze`) | `results/e1_calibration/` |
 | E0a | PG1.LM init = Gemma-1-2B? (HALT) | **PASS** | `results/e0a_initfamily_gate/` |
 | E0b-discover | π0 port key structure | **DONE** | `results/e0b_discover/` |
-| E0b-load | π0 backbone loads as same map? (HALT) | **in flight** | `results/e0b_load_gate/` |
-| E1.5 | sealed pi0_backbone_lm_sd + round-trip | pending E0b-load | — |
-| E2b | PRIMARY: extend/undo/disjoint/partial | pending E0a∧E0b∧E1∧E1.5 | — |
+| E0b-load | π0 backbone loads as same map? (HALT) | **PASS** ✅ | `results/e0b_load_gate/` |
+| E1.5 | sealed pi0_backbone_lm_sd + round-trip | **in flight** | `results/e1_5_port/` |
+| E2b | PRIMARY: extend/undo/disjoint/partial | logic-critic in flight; pending E1.5 | — |
 
 ---
 
@@ -116,3 +116,16 @@ decision-rule bug.
 3. Discovery-first for any external port (the π0 safetensors): dump the real key structure on a tiny
    probe job before writing the remap — the spec's guessed prefix/shape would have been wrong in detail
    (embed dropped; vision q/k/v inflating counts).
+
+## 2026-05-31 — E0b-load convention gate ✅ **PASS** (`PASS_same_frame`)
+
+`results/e0b_load_gate/` (transformers 5.9.0, pi0_sha 26b99b94). ΔW₂ = π0-backbone − PaliGemma-1 is a
+real same-frame delta:
+- **strict-load** of the 163 remapped backbone keys into a fresh Gemma-1 (PG1's text_config): 0 unexpected,
+  only `embed_tokens.weight` missing (the documented port drop) → key scheme + Q/K/V reshape are a clean
+  Gemma-1 map; the transformers≥4.52 key-drift hazard is auto-caught (would show as unexpected/missing).
+- key-set identity: `only_in_pg1 = [embed_tokens.weight]`, `only_in_pi0 = []`.
+- **K/V value probe — identity mapping CLOSEST at L{0,8,17}**: id residual 0.358 / 0.316 / 0.538 (the FT)
+  ≪ K↔V-swap 1.47 / 1.26 / 2.66 and row-permute 1.44 / 1.43 / 1.39. No within-head permutation, no slab-swap.
+- Embedding ΔW₂ NOT gate-verified (port drops the tied embed_tokens) → analysis on the 18×7 decoder spine.
+- **⇒ both HALT gates (E0a init-family ∧ E0b-load convention) GREEN; ΔW₂ frame valid.** *(geometry only)*
