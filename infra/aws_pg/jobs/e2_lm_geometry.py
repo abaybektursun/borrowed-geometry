@@ -117,6 +117,10 @@ def main():
     assert e1["all_pass"], "E1 calibration not green — HALT the numeric program"
     assert e15.get("gate_ok"), "E1.5 port artifact gate not OK — HALT"
     rep["instrument_sha256"] = e1["provenance"]["reuse_estimators_sha256"]
+    # G-power resolvability is PINNED by the FROZEN E1 calibration table (isotropic, pre-unblind) — NOT
+    # re-derived from live ΔW₂ draws (that would un-pin the pre-registered gate). Keyed by int r.
+    e1_gpower = {int(k): v for k, v in e1["gates"]["G-power"]["observed"]["half_width"].items()}
+    rep["e1_gpower_halfwidth"] = e1_gpower
 
     # 2) PROVENANCE — load the three checkpoints' Gemma-1 decoder state_dicts (fp32 CPU).
     base = AutoModelForCausalLM.from_pretrained("google/gemma-2b", torch_dtype=torch.float32,
@@ -133,6 +137,7 @@ def main():
     _aws_file("results/e1_5_port/out/pi0_backbone_lm_sd.safetensors", sealed_path)
     w2 = _norm_keys(load_file(str(sealed_path)))
     n_layers = int(base.config.num_hidden_layers)
+    assert n_layers == 18, f"expected Gemma-1-2B 18 layers, got {n_layers} — wrong base model loaded"
 
     # 3) TENSOR SELECTION — 18×7, NOT the 26×7 Gemma-2 set; explicit layer-count assert.
     matched = _matched_18x7(w0, w1, w2, n_layers)
@@ -154,6 +159,9 @@ def main():
                         "planted_gain_frac": planted_gain["gain_frac"], "planted_route_frac": planted_route["route_frac"],
                         "isotropic_mean": iso["mean"], "isotropic_analytic": iso["analytic"]}
     assert planted_gain["gain_frac"] > 0.95 and planted_route["route_frac"] > 0.95, "planted controls FAIL"
+    iso_se = iso["std"] / (iso["n_draws"] ** 0.5)
+    assert abs(iso["mean"] - iso["analytic"]) < 3 * iso_se, \
+        f"isotropic straddle FAIL: MC mean {iso['mean']:.4f} vs analytic {iso['analytic']:.4f} (>3 SE) — Haar miscalibrated"
 
     # 4) ΔW extraction (fp64) + N2 identity (compute_weight_diff self-diff is exact-0 by construction;
     #    the 18×7 set above is the lineage-correct unit, NOT gain_routing's 26×7 Gemma-2 default).
@@ -189,59 +197,80 @@ def main():
             hR = re.haar_null(sig2, st_top, r, do, di, "rho_R", a.n_null_draws, _seed(a.seed, key, "rho_R", r))
             hJ = re.haar_null(sig2, st_top, r, do, di, "rho_J", a.n_null_draws, _seed(a.seed, key, "rho_J", r))
             hA = re.haar_null(sig2, st_top, r, do, di, "a", a.n_null_draws, _seed(a.seed, key, "a", r))
-            a_hw = (hA["pcts"]["p97.5"] - hA["pcts"]["p2.5"]) / 2.0
+            a_hw = e1_gpower[r]                              # FROZEN E1 G-power half-width (NOT live-derived)
             cls = re.classify_reuse(st["rho_L"], st["a"], hL, hA, st["forced_floor_L"], a_hw)
             per_r[str(r)] = {
                 "rho_L": st["rho_L"], "rho_R": st["rho_R"], "rho_J": st["rho_J"], "a": st["a"],
                 "rho_perp_L": st["rho_perp_L"], "recon_resid": st["recon_resid"],
                 "forced_floor_L": st["forced_floor_L"], "trunc_gap_rel": st["trunc_gap_rel"],
+                "dw1_inblock_frac_flagged": st["dw1_inblock_frac_flagged"], "tau_gap": st["tau_gap"],
                 "p_rho_L": _empirical_p(st["rho_L"], hL["samples"], "upper"),
+                "p_rho_R": _empirical_p(st["rho_R"], hR["samples"], "upper"),
+                "p_rho_J": _empirical_p(st["rho_J"], hJ["samples"], "upper"),
                 "p_a_pos": _empirical_p(st["a"], hA["samples"], "upper"),
                 "p_a_neg": _empirical_p(st["a"], hA["samples"], "lower"),
                 "haar_rho_L": {k2: hL["pcts"][k2] for k2 in ("p95.0", "p99.5")} | {"mean": hL["mean"], "std": hL["std"]},
                 "haar_rho_R_p95": hR["pcts"]["p95.0"], "haar_rho_J_p95": hJ["pcts"]["p95.0"],
-                "a_band": [hA["pcts"]["p2.5"], hA["pcts"]["p97.5"]], "a_halfwidth": a_hw,
+                "a_band": [hA["pcts"]["p2.5"], hA["pcts"]["p97.5"]], "a_halfwidth_frozen": a_hw,
                 "bin": cls["bin"], "a_resolvable": cls["a_resolvable"], "rho_margin_sigma": cls["rho_margin_sigma"],
             }
         rec["reuse"] = per_r
 
         # 8) OVERLAP diagnostic — do the (declared-independent) Form (W0 basis) and Reuse (ΔW₁ basis) frames
-        #    share directions? principal-angle overlap of W0's vs ΔW₁'s top-r LEFT subspaces vs the floor.
+        #    share directions? principal-angle overlap of W0's vs ΔW₁'s top-r LEFT subspaces vs the random floor.
         Ub0, _, _, _, _ = gr._svd_fp64(W0)
         k = min(32, rank)
-        rec["frame_overlap_top32"] = subspace_overlap(Ub0[:, :k].numpy(), U[:, :k].numpy())
+        rec["frame_overlap_top32"] = {"overlap": subspace_overlap(Ub0[:, :k].numpy(), U[:, :k].numpy()),
+                                      "random_floor": float(k) / float(W0.shape[0])}
         per_tensor.append(rec)
 
     # 7) NULLS (synthetic controls, beat-the-null) — planted-UNDO + shuffle on a representative tensor.
     qk = matched["layers.9.self_attn.q_proj.weight"]
     W0q, W1q, W2q = qk[0].double(), qk[1].double(), qk[2].double()
     dW1q = W1q - W0q
-    undo = re.reuse_stats(dW1q, -0.5 * (gr._svd_fp64(dW1q)[0][:, :32] @ torch.diag(gr._svd_fp64(dW1q)[1][:32])
-                          @ gr._svd_fp64(dW1q)[2][:32, :]), 32)            # planted ΔW₂ = −β·in-span(ΔW₁)
+    Uq, sq, Vhq, Vq, rq = gr._svd_fp64(dW1q)                               # ONE SVD (was three)
+    kq = min(32, rq)
+    planted_undo = -0.5 * (Uq[:, :kq] @ torch.diag(sq[:kq]) @ Vhq[:kq, :])  # ΔW₂ = −β·in-span(ΔW₁)
+    undo = re.reuse_stats(dW1q, planted_undo, 32)
     gsh = torch.Generator().manual_seed(a.seed + 1)
-    shuf = (W2q - W1q)
-    shuf = gr.matched_random_delta(shuf.shape, shuf.norm().item(), gsh)    # Haar-random matched ΔW₂
+    dq = W2q - W1q
+    shuf = gr.matched_random_delta(dq.shape, dq.norm().item(), gsh)        # Haar-random matched ΔW₂
     shuf_st = re.reuse_stats(dW1q, shuf, 32)
     rep["controls"] = {"planted_undo_a": undo["a"], "planted_undo_rho_L": undo["rho_L"],
                        "shuffle_rho_L": shuf_st["rho_L"],
                        "note": "planted-UNDO must give a<0 high-ρ_L; shuffle collapses ρ_L to the band"}
+    # beat-the-null controls must actually fire (else a reuse_stats sign/projection bug would pass silently).
+    assert undo["a"] < -0.5, f"planted-UNDO a={undo['a']:.3f} not negative — undo bin untestable"
+    assert undo["rho_L"] > 0.8, f"planted-UNDO rho_L={undo['rho_L']:.3f} not high (in-span recovery failed)"
+    assert shuf_st["rho_L"] < 0.1, f"shuffle rho_L={shuf_st['rho_L']:.3f} not near the null band"
 
-    # 9) AGGREGATION + MULTIPLICITY — per-tensor ρ_L/a are deterministic scalars → empirical-p vs N1 (no
-    #    bootstrap CI per tensor); BH-BY over the {ρ_L,a±}×r×tensor family; per-layer/pooled get bootstrap.
+    # 9) AGGREGATION + MULTIPLICITY — per-tensor ρ_L/ρ_R/ρ_J/a are deterministic scalars → empirical-p vs N1
+    #    (no bootstrap CI per tensor); BH-BY over the full {ρ_L,ρ_R,ρ_J,a±}×r×tensor family (spec §E2b-9);
+    #    per-layer/pooled get bootstrap (the random axis there is the tensor population).
     fam = []
     for rec in per_tensor:
         for r in r_grid:
             pr = rec["reuse"][str(r)]
             fam.append((f"{rec['key']}|rho_L|{r}", pr["p_rho_L"]))
+            fam.append((f"{rec['key']}|rho_R|{r}", pr["p_rho_R"]))
+            fam.append((f"{rec['key']}|rho_J|{r}", pr["p_rho_J"]))
             fam.append((f"{rec['key']}|a_pos|{r}", pr["p_a_pos"]))
             fam.append((f"{rec['key']}|a_neg|{r}", pr["p_a_neg"]))
     rejected = _bh_by(fam, q=0.05)
     rep["family_size"] = len(fam)
     rep["n_rejected_bh_by"] = len(rejected)
+    rep["rejected_by_test"] = {t: sum(1 for k in rejected if f"|{t}|" in k)
+                               for t in ("rho_L", "rho_R", "rho_J", "a_pos", "a_neg")}
 
     # per-type + pooled (energy-weighted) aggregations with bootstrap CIs (the genuinely-random axis is
     # the population of tensors, so bootstrap over tensors is valid here).
-    agg = {}
+    w = np.array([rec["frob_dW2"] ** 2 for rec in per_tensor], dtype=float)
+    wsum = float(w.sum())
+
+    def _ew(field_fn):
+        return float(np.average([field_fn(rec) for rec in per_tensor], weights=w))
+
+    agg, headline = {}, {}
     for r in r_grid:
         by_type = {}
         for t in PROJ:
@@ -249,20 +278,28 @@ def main():
             by_type[t] = bootstrap_ci(vals) if vals else None
         all_rhoL = [rec["reuse"][str(r)]["rho_L"] for rec in per_tensor]
         all_a = [rec["reuse"][str(r)]["a"] for rec in per_tensor]
-        w = np.array([rec["frob_dW2"] ** 2 for rec in per_tensor], dtype=float)
-        pooled_rhoL = float(np.average(all_rhoL, weights=w))
         bins = [rec["reuse"][str(r)]["bin"] for rec in per_tensor]
+        # HEADLINE = energy-weighted POOLED scalars run through the SAME §4 waterfall (spec §E2b-9/10) —
+        # NOT a plurality vote of per-tensor bins (which low-energy tensors would dominate, possibly
+        # flipping the Tier-2 GO/NO-GO). G-power uses the FROZEN E1 half-width.
+        pooled_rhoL = _ew(lambda rc: rc["reuse"][str(r)]["rho_L"])
+        pooled_a = _ew(lambda rc: rc["reuse"][str(r)]["a"])
+        pooled_haar_L = {"pcts": {"p95.0": _ew(lambda rc: rc["reuse"][str(r)]["haar_rho_L"]["p95.0"])},
+                         "mean": _ew(lambda rc: rc["reuse"][str(r)]["haar_rho_L"]["mean"]),
+                         "std": _ew(lambda rc: rc["reuse"][str(r)]["haar_rho_L"]["std"])}
+        pooled_haar_a = {"pcts": {"p2.5": _ew(lambda rc: rc["reuse"][str(r)]["a_band"][0]),
+                                  "p97.5": _ew(lambda rc: rc["reuse"][str(r)]["a_band"][1])}}
+        pooled_ff = _ew(lambda rc: rc["reuse"][str(r)]["forced_floor_L"])
+        cls = re.classify_reuse(pooled_rhoL, pooled_a, pooled_haar_L, pooled_haar_a, pooled_ff, e1_gpower[r])
+        headline[str(r)] = cls["bin"]
         agg[str(r)] = {"by_type_rho_L": by_type, "pooled_energy_weighted_rho_L": pooled_rhoL,
-                       "rho_L_mean_ci": bootstrap_ci(all_rhoL), "a_mean_ci": bootstrap_ci(all_a),
-                       "bin_counts": {b: bins.count(b) for b in set(bins)}}
+                       "pooled_energy_weighted_a": pooled_a, "pooled_haar_L_p95": pooled_haar_L["pcts"]["p95.0"],
+                       "pooled_classify": cls, "rho_L_mean_ci": bootstrap_ci(all_rhoL),
+                       "a_mean_ci": bootstrap_ci(all_a),
+                       "per_tensor_bin_counts": {b: bins.count(b) for b in set(bins)}}  # secondary diagnostic
     rep["aggregation"] = agg
 
-    # 10) DECISION — pooled-energy-weighted headline bin per r, plus the per-tensor bin distribution. Apply
-    #     G-power (a unresolvable at small r → ρ_L-only). build_disjoint at ALL r ⇒ Tier-1 falsifies reuse.
-    headline = {}
-    for r in r_grid:
-        bc = agg[str(r)]["bin_counts"]
-        headline[str(r)] = max(bc, key=bc.get)
+    # 10) DECISION — pooled-energy-weighted headline bin per r. build_disjoint at ALL r ⇒ Tier-1 falsifies reuse.
     disjoint_all_r = all(headline[str(r)] == "build_disjoint" for r in r_grid)
     rep["headline_bin_per_r"] = headline
     rep["tier1_verdict"] = ("build_disjoint (reuse FALSIFIED at Tier-1 — do NOT spend Tier-2 GPU; "
@@ -273,8 +310,9 @@ def main():
     (out / "e2_geometry.json").write_text(json.dumps({"summary": rep, "per_tensor": per_tensor}, indent=2))
     print("=" * 78)
     for r in r_grid:
-        print(f"  r={r:3d}  pooled ρ_L={agg[str(r)]['pooled_energy_weighted_rho_L']:.4f}  "
-              f"headline={headline[str(r)]}  bins={agg[str(r)]['bin_counts']}")
+        print(f"  r={r:3d}  pooled ρ_L={agg[str(r)]['pooled_energy_weighted_rho_L']:.4f} "
+              f"(haar p95 {agg[str(r)]['pooled_haar_L_p95']:.4f})  pooled a={agg[str(r)]['pooled_energy_weighted_a']:+.3f}  "
+              f"headline={headline[str(r)]}  per-tensor={agg[str(r)]['per_tensor_bin_counts']}")
     print("=" * 78)
     print("E2B_OK", json.dumps({"tier1": rep["tier1_verdict"][:60], "n_rejected": len(rejected)}))
 
