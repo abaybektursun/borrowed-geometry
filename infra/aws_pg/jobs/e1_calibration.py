@@ -29,15 +29,17 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    assert a.git_head != "unset", "--git-head must be the frozen commit SHA (pass via --args)"
     import numpy
     import torch
-    from infra.pg import calibration_e1, reuse_estimators
+    from infra.pg import calibration_e1, gain_routing, reuse_estimators
 
     result = calibration_e1.run_calibration(seed=a.seed, n_draws=a.n_draws)
     result["provenance"] = {
         "git_head": a.git_head,
         "reuse_estimators_sha256": _sha256(reuse_estimators.__file__),
         "calibration_e1_sha256": _sha256(calibration_e1.__file__),
+        "gain_routing_sha256": _sha256(gain_routing.__file__),  # _svd_fp64 sign gauge dependency
         "torch": torch.__version__,
         "numpy": numpy.__version__,
         "master_seed": a.seed,

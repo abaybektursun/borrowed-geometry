@@ -12,7 +12,7 @@ green STATUS artifacts. Consumes the E0a init verdict + the E1.5 sealed π0 back
       --args "--r-grid 8,16,32,64 --n-null-draws 1000 --seed 1337" --budget-min 120
 """
 import argparse
-import io
+import hashlib
 import json
 import pathlib
 
@@ -39,6 +39,12 @@ def _bh_by(pairs, q=0.05):
         return set()
     c_n = sum(1.0 / i for i in range(1, n + 1))
     return _bh_fdr(valid, q=q / c_n)
+
+
+def _seed(base, key, est, r):
+    """Per-call null seed (critic minor): independent Haar draws per (tensor, estimand, r) so the empirical-p
+    family is not built from one shared Gaussian sequence."""
+    return int(hashlib.md5(f"{key}|{est}|{r}|{base}".encode()).hexdigest(), 16) % (2 ** 31)
 
 
 def _empirical_p(value, samples, side):
@@ -177,10 +183,11 @@ def main():
         for r in r_grid:
             st = re.reuse_stats(dW1, dW2, r)
             assert st["recon_resid"] < 1e-9, f"ρ_L+ρ_⊥ identity FAIL {key} r={r}: {st['recon_resid']}"
-            hL = re.haar_null(sig2, s[:r].tolist(), r, dW1.shape[0], dW1.shape[1], "rho_L", a.n_null_draws, a.seed)
-            hR = re.haar_null(sig2, s[:r].tolist(), r, dW1.shape[0], dW1.shape[1], "rho_R", a.n_null_draws, a.seed)
-            hJ = re.haar_null(sig2, s[:r].tolist(), r, dW1.shape[0], dW1.shape[1], "rho_J", a.n_null_draws, a.seed)
-            hA = re.haar_null(sig2, s[:r].tolist(), r, dW1.shape[0], dW1.shape[1], "a", a.n_null_draws, a.seed)
+            do, di, st_top = dW1.shape[0], dW1.shape[1], s[:r].tolist()
+            hL = re.haar_null(sig2, st_top, r, do, di, "rho_L", a.n_null_draws, _seed(a.seed, key, "rho_L", r))
+            hR = re.haar_null(sig2, st_top, r, do, di, "rho_R", a.n_null_draws, _seed(a.seed, key, "rho_R", r))
+            hJ = re.haar_null(sig2, st_top, r, do, di, "rho_J", a.n_null_draws, _seed(a.seed, key, "rho_J", r))
+            hA = re.haar_null(sig2, st_top, r, do, di, "a", a.n_null_draws, _seed(a.seed, key, "a", r))
             a_hw = (hA["pcts"]["p97.5"] - hA["pcts"]["p2.5"]) / 2.0
             cls = re.classify_reuse(st["rho_L"], st["a"], hL, hA, st["forced_floor_L"], a_hw)
             per_r[str(r)] = {

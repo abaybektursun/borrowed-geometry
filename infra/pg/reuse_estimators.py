@@ -28,11 +28,41 @@ from __future__ import annotations
 PROJECTION_TYPES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 
 
+TAU_GAP = 1e-2          # both-sided singular-gap threshold (identifiability, plan §3.1-C13 / §E2b-6)
+
+
 def forced_overlap_floor(r: int, d: int) -> float:
     """The UNAVOIDABLE projection-energy fraction: two generic r-subspaces of ℝ^d are forced to share
     ≥ max(0, 2r−d) dimensions, so even a disjoint ΔW₂ reads ρ ≥ max(0,2r−d)/d. Reported alongside
     every ρ; claims are restricted to r ≪ d where this floor ≈ 0 (plan §3.2 small-r regime, C2a)."""
     return max(0, 2 * r - d) / d
+
+
+def both_sided_gaps(s):
+    """g_i = min((σ_{i−1}−σ_i)/σ_i, (σ_i−σ_{i+1})/σ_i) per index — the §3.1-C13 in-block identifiability
+    gap (a near-degenerate block makes the paired sign of `a` basis-dependent). Endpoints → +inf."""
+    s = [float(x) for x in s]
+    n = len(s)
+    out = []
+    for i in range(n):
+        left = (s[i - 1] - s[i]) / s[i] if (i > 0 and s[i] > 0) else float("inf")
+        right = (s[i] - s[i + 1]) / s[i] if (i < n - 1 and s[i] > 0) else float("inf")
+        out.append(min(left, right))
+    return out
+
+
+def signed_a_from_svd(U, s, Vh, dW2, r):
+    """The paired bilinear `a` from PRECOMPUTED ΔW₁ SVD factors (no re-SVD) — so a caller can INJECT a
+    sign gauge directly and test invariance (G-sign-inv). a = Σσ_i·sign((U_rᵀ ΔW₂ V_r)_ii)/Σσ_i, top-r.
+    Invariant under the JOINT flip (u_i,v_i)→(−u_i,−v_i) (the diagonal sign is unchanged); the rejected
+    one-vector form would NOT be (it sees only u_i's flip)."""
+    import torch
+    k = int(min(r, s.shape[0]))
+    Ur = U[:, :k]
+    Vr = Vh[:k, :].transpose(0, 1)
+    M = Ur.transpose(0, 1) @ dW2.detach().to(torch.float64) @ Vr
+    ssum = s[:k].sum().item()
+    return (s[:k] * torch.sign(torch.diagonal(M))).sum().item() / ssum if ssum > 0 else float("nan")
 
 
 # ---------------------------------------------------------------------------
@@ -77,9 +107,14 @@ def reuse_stats(dW1, dW2, r):
     ssum = s_top.sum().item()
     a = (s_top * torch.sign(diagM)).sum().item() / ssum if ssum > 0 else float("nan")
 
-    # ΔW₁ top-r truncation-boundary degeneracy gate (distinct from the form-arm in-block gate):
-    # a non-unique top-r subspace (σ_r ≈ σ_{r+1}) makes ρ_L/a basis-dependent. Report the relative gap.
+    # TWO distinct degeneracy gates (plan §3.3 / spec §E2b-6):
+    #  (1) ρ_L/ρ_J truncation-boundary gate — a non-unique top-r subspace (σ_r ≈ σ_{r+1}) makes the
+    #      projector basis-dependent. Relative gap (σ_r−σ_{r+1})/σ_max.
+    #  (2) `a` IN-BLOCK gate — the per-direction paired sign breaks inside a near-degenerate block;
+    #      both-sided g_i < τ_gap flags it. Report the fraction of the top-r flagged.
     gap = ((s[k - 1] - s[k]) / s[0]).item() if (rank > k and s[0] > 0) else float("inf")
+    inblock = both_sided_gaps(s_top.tolist())
+    inblock_frac_flagged = sum(1 for g in inblock if g < TAU_GAP) / k if k > 0 else 0.0
 
     return {
         "r": int(k), "shape": [int(d_out), int(d_in)],
@@ -87,7 +122,8 @@ def reuse_stats(dW1, dW2, r):
         "recon_resid": recon_resid, "a": a,
         "forced_floor_L": forced_overlap_floor(k, d_out),
         "forced_floor_R": forced_overlap_floor(k, d_in),
-        "trunc_gap_rel": gap, "dw1_sigma_top": s_top.tolist(),
+        "trunc_gap_rel": gap, "dw1_inblock_frac_flagged": inblock_frac_flagged, "tau_gap": TAU_GAP,
+        "dw1_sigma_top": s_top.tolist(),
     }
 
 
@@ -258,14 +294,19 @@ def classify_reuse(rho_L_val, a_val, haar_L, haar_a, forced_floor_L, a_halfwidth
     a_resolvable = a_halfwidth <= 0.5
     margin = (rho_L_val - mean) / std if std > 0 else float("inf")
 
-    if (rho_L_val <= p95) and (rho_L_val <= forced_floor_L):
+    # Waterfall (exhaustive + exclusive). disjoint ⟺ ρ_L does NOT clear the Haar-p95 null (no reuse above
+    # chance) — matching plan §4 "ρ_L ≤ shared-substrate level ∧ a≈null" (when ρ_L is at the null, a is too).
+    # forced_floor_L is an ANNOTATION, NOT a trigger: at small r it is 0, so requiring ρ_L ≤ forced_floor
+    # would make build_disjoint unreachable for any real ΔW₂ (critic CRITICAL, confirmed by G-cuts).
+    if not rho_clears:
         b = "build_disjoint"
-    elif a_resolvable and rho_clears and (a_val < a_lb) and (a_val < 0):
+    elif a_resolvable and (a_val < a_lb) and (a_val < 0):
         b = "overwrite_undo"
-    elif a_resolvable and rho_clears and (a_val > a_ub) and (a_val > 0) and (margin > margin_k):
+    elif a_resolvable and (a_val > a_ub) and (a_val > 0) and (margin > margin_k):
         b = "extend"
     else:
         b = "partial_reuse"
     return {"bin": b, "a_resolvable": bool(a_resolvable), "rho_clears_haar": bool(rho_clears),
             "rho_margin_sigma": float(margin), "a_lb": float(a_lb), "a_ub": float(a_ub),
-            "a_halfwidth": float(a_halfwidth)}
+            "a_halfwidth": float(a_halfwidth), "forced_floor_L": float(forced_floor_L),
+            "rho_exceeds_forced_floor": bool(rho_L_val > forced_floor_L)}

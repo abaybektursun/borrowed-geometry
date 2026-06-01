@@ -36,21 +36,8 @@ def _rank_r_with_spectrum(shape, r, spectrum, seed):
     return Uf @ torch.diag(s) @ Vf.transpose(0, 1)
 
 
-def _both_sided_gaps(s):
-    """g_i = min((σ_{i−1}−σ_i)/σ_i, (σ_i−σ_{i+1})/σ_i) — the §3.1-C13 identifiability gap (per index)."""
-    import torch
-    s = s.to(torch.float64)
-    n = s.shape[0]
-    gaps = []
-    for i in range(n):
-        left = ((s[i - 1] - s[i]) / s[i]).item() if i > 0 else float("inf")
-        right = ((s[i] - s[i + 1]) / s[i]).item() if i < n - 1 else float("inf")
-        gaps.append(min(left, right))
-    return gaps
-
-
 # ===========================================================================
-# The 12 pre-registered gates.
+# The pre-registered gates (the both-sided-gap helper is canonical in reuse_estimators).
 # ===========================================================================
 
 def g_recon(seed):
@@ -78,7 +65,7 @@ def g_xcheck(seed):
     for r in (8, 32, 64):
         mine = re.reuse_stats(dW1, dW2, r)["rho_L"]
         worst = max(worst, abs(mine - de["frac_energy_in_base_topr_real"][str(r)]))
-    return {"threshold": 1e-9, "observed": worst, "pass": worst < 1e-9,
+    return {"threshold": 1e-10, "observed": worst, "pass": worst < 1e-10,
             "note": "|ρ_L(reuse_estimators) − frac_energy(w8_weight_activation)| (Gram-SVD vs thin-SVD)"}
 
 
@@ -108,21 +95,35 @@ def g_ladder(seed):
 
 
 def g_sign_inv(seed):
-    """|a_flip − a| < 1e-12 over ≥100 random joint sign-flips of ΔW₁'s (u_i,v_i) pairs."""
+    """INJECT a sign gauge directly into `a` (via signed_a_from_svd — NO re-SVD, which would silently
+    recover the canonical gauge and make the test a tautology). Two checks, on a square AND the MQA
+    (256,2048) orientation: (1) the JOINT flip (u_i,v_i)→(−u_i,−v_i) leaves a unchanged <1e-12 — the
+    rejected one-vector form sign⟨ΔW₂,u_i⟩ would NOT (it sees only u_i's flip); (2) an ALL-LEFT flip
+    NEGATES a (a→−a), proving `a` responds to relative sign (it IS the paired bilinear, not gauge-blind).
+    dW2 = dW1 + small noise so a0 is strongly positive → the negation is an unambiguous change."""
     from infra.pg import reuse_estimators as re
     import torch
-    sh, r = (512, 512), 32
-    dW1, dW2 = _randmat(sh, seed), _randmat(sh, seed + 3)
-    a0 = re.signed_a(dW1, dW2, r)
-    U, s, Vh, V, rank = _svd(dW1)
-    g = torch.Generator().manual_seed(seed + 9)
-    worst = 0.0
-    for _ in range(100):
-        flip = (torch.randint(0, 2, (rank,), generator=g, dtype=torch.float64) * 2 - 1)  # ±1 per direction
-        dW1f = (U * flip) @ torch.diag(s) @ (Vh * flip[:, None])    # joint flip uᵢ,vᵢ → leaves dW1 unchanged
-        worst = max(worst, abs(re.signed_a(dW1f, dW2, r) - a0))
-    return {"threshold": 1e-12, "observed": worst, "pass": worst < 1e-12,
-            "note": "a invariant under the legal joint SVD-gauge flip"}
+    out, ok = {}, True
+    for sh in [(512, 512), (256, 2048)]:
+        dW1 = _randmat(sh, seed)
+        dW2 = dW1 + 0.1 * _randmat(sh, seed + 3)                    # a0 ≈ +1 (signs aligned with dW1)
+        U, s, Vh, V, rank = _svd(dW1)
+        r = 32
+        a0 = re.signed_a_from_svd(U, s, Vh, dW2, r)
+        g = torch.Generator().manual_seed(seed + 9)
+        worst_joint = 0.0
+        for _ in range(100):
+            flip = torch.randint(0, 2, (rank,), generator=g, dtype=torch.float64) * 2 - 1
+            aj = re.signed_a_from_svd(U * flip, s, Vh * flip[:, None], dW2, r)   # JOINT flip
+            worst_joint = max(worst_joint, abs(aj - a0))
+        a_left = re.signed_a_from_svd(-U, s, Vh, dW2, r)            # ALL-LEFT flip → a → −a
+        negates = abs(a_left + a0) < 1e-12 and abs(a0) > 0.05
+        out[f"{sh[0]}x{sh[1]}"] = {"a0": a0, "worst_joint_dev": worst_joint, "a_left": a_left,
+                                   "negates": bool(negates)}
+        ok = ok and worst_joint < 1e-12 and negates
+    return {"threshold": "joint-flip dev<1e-12 (gauge-invariant) ∧ all-left flip negates a (paired-bilinear)",
+            "observed": out, "pass": bool(ok),
+            "note": "distinguishes the paired bilinear from the rejected one-vector form (NOT a tautology)"}
 
 
 def g_altern(seed, n_draws):
@@ -161,12 +162,18 @@ def g_adversarial(seed, n_draws):
     Uo, _ = torch.linalg.qr(Z)                                      # ⊥ U
     Zr = torch.randn(n, rank, generator=g, dtype=torch.float64)
     Vo, _ = torch.linalg.qr(Zr)
-    dW2 = (Uo[:, :rank] * s) @ Vo[:, :rank].transpose(0, 1)         # same spectrum, orthogonal subspace
+    dW2 = (Uo[:, :rank] * s) @ Vo[:, :rank].transpose(0, 1)         # same spectrum, LEFT-orthogonal subspace
     st = re.reuse_stats(dW1, dW2, r)
-    band = re.haar_null(torch.linalg.svdvals(dW2).tolist(), s[:r].tolist(), r, m, n, "rho_L", n_draws, seed)
-    ok = st["rho_L"] <= band["pcts"]["p97.5"]
-    return {"threshold": "ρ_L ≤ N1-p97.5", "observed": {"rho_L": st["rho_L"], "p97.5": band["pcts"]["p97.5"]},
-            "pass": bool(ok), "note": "spectrum-matched-orthogonal edit reads at the null, not above"}
+    sig2 = torch.linalg.svdvals(dW2).tolist()
+    bL = re.haar_null(sig2, s[:r].tolist(), r, m, n, "rho_L", n_draws, seed)
+    bJ = re.haar_null(sig2, s[:r].tolist(), r, m, n, "rho_J", n_draws, seed)
+    # left ⊥ U ⇒ both ρ_L and ρ_J read at the null by construction (U_rᵀΔW₂=0). ρ_R is NOT controlled on
+    # this tall (2048×256) shape — V is full-rank, no right-orthogonal room — so it is reported, not gated.
+    ok = st["rho_L"] <= bL["pcts"]["p97.5"] and st["rho_J"] <= bJ["pcts"]["p97.5"]
+    return {"threshold": "ρ_L ≤ N1-p97.5 ∧ ρ_J ≤ N1-p97.5",
+            "observed": {"rho_L": st["rho_L"], "rho_J": st["rho_J"], "rho_R_uncontrolled": st["rho_R"],
+                         "p97.5_L": bL["pcts"]["p97.5"], "p97.5_J": bJ["pcts"]["p97.5"]},
+            "pass": bool(ok), "note": "spectrum-matched LEFT-orthogonal edit reads at the null (ρ_L,ρ_J), not above"}
 
 
 def g_degeneracy(seed):
@@ -174,9 +181,10 @@ def g_degeneracy(seed):
     import torch
     sh, r = (512, 512), 64
     tau_gap = 1e-2
+    from infra.pg.reuse_estimators import both_sided_gaps
     flat = _rank_r_with_spectrum(sh, r, torch.ones(r, dtype=torch.float64), seed)  # all σ equal
     U, s, Vh, V, rank = _svd(flat)
-    gaps = _both_sided_gaps(s[:r])
+    gaps = both_sided_gaps(s[:r].tolist())
     frac_flagged = sum(1 for gv in gaps if gv < tau_gap) / r
     return {"threshold": "≥0.99 indices flagged (g_i<τ_gap=1e-2)", "observed": {"frac_flagged": frac_flagged},
             "pass": frac_flagged >= 0.99, "note": "near-flat spectrum trips the in-block degeneracy gate"}
@@ -190,9 +198,22 @@ def g_identity(seed):
     dW1 = _rank_r_with_spectrum(sh, r, torch.linspace(3.0, 1.0, r, dtype=torch.float64), seed)
     st = re.reuse_stats(dW1, dW1, r)
     worst = max(abs(st["rho_L"] - 1), abs(st["rho_R"] - 1), abs(st["rho_J"] - 1), abs(st["a"] - 1))
-    return {"threshold": 1e-10, "observed": {"rho_L": st["rho_L"], "rho_R": st["rho_R"],
-            "rho_J": st["rho_J"], "a": st["a"]}, "pass": worst < 1e-10,
-            "note": "ΔW₂=ΔW₁ reads as full extend"}
+    # off-diagonal cross-check (catches a LEFT/RIGHT projector transposition that self-identity cannot):
+    # a matrix sharing ΔW₁'s RIGHT span but with LEFT span ⊥ ΔW₁'s → ρ_L≈0 (correct left projector) but
+    # ρ_R≈1. A transposed ρ_L (using the right projector) would read ≈1 here.
+    U, s, Vh, V, rank = _svd(dW1)
+    g = torch.Generator().manual_seed(seed + 41)
+    Z = torch.randn(sh[0], r, generator=g, dtype=torch.float64)
+    Z = Z - U[:, :r] @ (U[:, :r].transpose(0, 1) @ Z)
+    Uperp, _ = torch.linalg.qr(Z)
+    dW1_perp = (Uperp[:, :r] * s[:r]) @ Vh[:r, :]              # left ⊥ ΔW₁'s, right = ΔW₁'s
+    cross = re.reuse_stats(dW1, dW1_perp, r)
+    cross_ok = cross["rho_L"] < 1e-6 and cross["rho_R"] > 0.99
+    return {"threshold": "ρ=a=1 (<1e-10) ∧ cross ρ_L≈0,ρ_R≈1 (left projector, not transposed)",
+            "observed": {"rho_L": st["rho_L"], "rho_R": st["rho_R"], "rho_J": st["rho_J"], "a": st["a"],
+                         "cross_rho_L": cross["rho_L"], "cross_rho_R": cross["rho_R"]},
+            "pass": bool(worst < 1e-10 and cross_ok),
+            "note": "ΔW₂=ΔW₁ reads as full extend; off-diagonal cross-check pins ρ_L as the LEFT projector"}
 
 
 def g_forced_floor(seed, n_draws):
@@ -258,14 +279,21 @@ def g_power(seed, n_draws):
         hw[r] = (b["pcts"]["p97.5"] - b["pcts"]["p2.5"]) / 2.0
     mono = all(hw[a] >= hw[b] - 1e-9 for a, b in ((8, 16), (16, 32), (32, 64)))  # tighter as r grows
     resolvable = {r: hw[r] <= 0.5 for r in hw}
-    return {"threshold": "half-widths finite + monotone↓ in r; >0.5 ⇒ ρ_L-only at that r",
-            "observed": {"half_width": hw, "resolvable_a": resolvable}, "pass": bool(mono and all(v == v for v in hw.values())),
-            "note": "signed-trichotomy resolution pinned before it is read (G-power)"}
+    finite = all(v == v for v in hw.values())
+    # ABSOLUTE bounds (critic): mono+non-NaN alone would pass a degenerate hw≡0; pre-register that small r
+    # is unresolvable (hw[8]>0.5) and large r resolvable (hw[64]<0.5) — matching the MC-verified ~0.748/0.248.
+    bounds_ok = hw[8] > 0.5 and hw[64] < 0.5
+    return {"threshold": "monotone↓ ∧ finite ∧ hw[8]>0.5 (small-r unresolvable) ∧ hw[64]<0.5 (large-r resolvable)",
+            "observed": {"half_width": hw, "resolvable_a": resolvable},
+            "pass": bool(mono and finite and bounds_ok),
+            "note": "signed-trichotomy resolution pinned before it is read (G-power); abs bounds, not just mono"}
 
 
 def g_cuts(seed, n_draws):
     """The §4 decision waterfall bins KNOWN ground-truth correctly: extend (+dW1), undo (−dW1), disjoint
-    (orthogonal). Freezes the DECISION RULE, not only the estimators."""
+    (exactly orthogonal, ρ_L≈0), AND a NON-degenerate disjoint (random independent ΔW₂, ρ_L≈r/d>0 but
+    <p95) — the last exercises the fixed `ρ_L ≤ p95` rule with ρ_L>0, which the broken forced-floor AND
+    could never reach. Freezes the DECISION RULE, not only the estimators."""
     from infra.pg import reuse_estimators as re
     import torch
     sh, r = (2048, 256), 32
@@ -277,25 +305,48 @@ def g_cuts(seed, n_draws):
     Z = torch.randn(m, rank, generator=g, dtype=torch.float64); Z = Z - U @ (U.transpose(0, 1) @ Z)
     Uo, _ = torch.linalg.qr(Z); Vo, _ = torch.linalg.qr(torch.randn(n, rank, generator=g, dtype=torch.float64))
     cases = {
-        "extend": dW1 + noise,
-        "overwrite_undo": -dW1 + noise,
-        "build_disjoint": (Uo[:, :rank] * s) @ Vo[:, :rank].transpose(0, 1),
+        "extend": (dW1 + noise, "extend"),
+        "overwrite_undo": (-dW1 + noise, "overwrite_undo"),
+        "build_disjoint": ((Uo[:, :rank] * s) @ Vo[:, :rank].transpose(0, 1), "build_disjoint"),
+        "build_disjoint_noisy": (_randmat(sh, seed + 31), "build_disjoint"),   # ρ_L ~ r/d_out > 0, < p95
     }
     out, ok = {}, True
-    for name, dW2 in cases.items():
+    for name, (dW2, expect) in cases.items():
         st = re.reuse_stats(dW1, dW2, r)
         hL = re.haar_null(torch.linalg.svdvals(dW2).tolist(), s[:r].tolist(), r, m, n, "rho_L", n_draws, seed)
         hA = re.haar_null(torch.linalg.svdvals(dW2).tolist(), s[:r].tolist(), r, m, n, "a", n_draws, seed)
         a_hw = (hA["pcts"]["p97.5"] - hA["pcts"]["p2.5"]) / 2.0
         c = re.classify_reuse(st["rho_L"], st["a"], hL, hA, st["forced_floor_L"], a_hw)
-        out[name] = {"got": c["bin"], "rho_L": st["rho_L"], "a": st["a"], "a_resolvable": c["a_resolvable"]}
-        ok = ok and (c["bin"] == name)
-    return {"threshold": "classify_reuse bins extend/undo/disjoint correctly", "observed": out,
-            "pass": bool(ok), "note": "the §4 cuts are frozen, not only the estimators"}
+        out[name] = {"got": c["bin"], "expect": expect, "rho_L": st["rho_L"], "a": st["a"],
+                     "a_resolvable": c["a_resolvable"]}
+        ok = ok and (c["bin"] == expect)
+    return {"threshold": "classify_reuse bins extend/undo/disjoint(+noisy) correctly",
+            "observed": out, "pass": bool(ok), "note": "the §4 cuts are frozen (incl. a non-degenerate disjoint)"}
+
+
+def g_mlp(seed, n_draws):
+    """The 16384-wide MLP shape (gate/up_proj geometry) — the ONLY gate exercising the large-complement
+    Gram path (E ~ r×14336) that E2b will hit. recon identity + isotropic null mean → r/d_out: catches a
+    numerical blow-up in GtG = AAᵀ+EEᵀ when E has far more columns than A."""
+    from infra.pg import reuse_estimators as re
+    import torch
+    sh, r = (16384, 2048), 32
+    dW1, dW2 = _randmat(sh, seed), _randmat(sh, seed + 2)
+    st = re.reuse_stats(dW1, dW2, r)
+    sig2 = torch.linalg.svdvals(dW2.to(torch.float64)).tolist()
+    U, s, Vh, V, rank = _svd(dW1)
+    b = re.haar_null(sig2, s[:r].tolist(), r, sh[0], sh[1], "rho_L", n_draws, seed)
+    se = b["std"] / math.sqrt(b["n_draws"])
+    within = abs(b["mean"] - r / sh[0]) <= 3 * se
+    ok = st["recon_resid"] < 1e-10 and within
+    return {"threshold": "recon<1e-10 ∧ isotropic mean→r/d_out (3·SE) on 16384×2048",
+            "observed": {"recon_resid": st["recon_resid"], "null_mean": b["mean"],
+                         "analytic": r / sh[0], "se": se, "within_3se": within},
+            "pass": bool(ok), "note": "large-complement Gram path (E r×14336) numerically sound"}
 
 
 def run_calibration(seed=1337, n_draws=2000):
-    """Run all 12 gates; return {gates, all_pass}. n_draws≥1000 for the Haar nulls (G-power/G-isotropic)."""
+    """Run all 13 gates; return {gates, all_pass}. n_draws≥1000 for the Haar nulls (G-power/G-isotropic)."""
     gates = {
         "G-recon": g_recon(seed),
         "G-xcheck": g_xcheck(seed),
@@ -307,6 +358,7 @@ def run_calibration(seed=1337, n_draws=2000):
         "G-identity": g_identity(seed),
         "G-forced-floor": g_forced_floor(seed, n_draws),
         "G-isotropic": g_isotropic(seed, n_draws),
+        "G-mlp": g_mlp(seed, n_draws),
         "G-power": g_power(seed, n_draws),
         "G-cuts": g_cuts(seed, n_draws),
     }
