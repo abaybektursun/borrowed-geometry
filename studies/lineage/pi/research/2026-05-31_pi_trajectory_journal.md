@@ -129,3 +129,37 @@ real same-frame delta:
   ≪ K↔V-swap 1.47 / 1.26 / 2.66 and row-permute 1.44 / 1.43 / 1.39. No within-head permutation, no slab-swap.
 - Embedding ΔW₂ NOT gate-verified (port drops the tied embed_tokens) → analysis on the 18×7 decoder spine.
 - **⇒ both HALT gates (E0a init-family ∧ E0b-load convention) GREEN; ΔW₂ frame valid.** *(geometry only)*
+
+## 2026-05-31 — E1 FROZEN ✅ (13/13) + E1.5 + E2b critic
+
+**E1 freeze.** Re-run after the critic fixes: **all 13 gates PASS** (git `82fc3e8`, tag
+`pi-e1-instrument-freeze`); reuse_estimators sha256 `078b4a62`, gain_routing sha256 `c7389652`.
+calibration_e1.json @ `results/e1_calibration/` is the frozen reference E2b reads its decision rule off.
+
+**E1.5 port artifact.** First seal crashed (`ModuleNotFoundError: boto3` — see infra lesson 4). After the
+aws-CLI fix it sealed the 7.9 GB backbone sd (126 matrices, 18×7) but the frame-consistency gate flagged
+`layers.17.mlp.down_proj` rel_frob **1.257** vs PG1 (> the 0.8 threshold). This is NOT a transpose
+(down_proj is non-square 2048×16384 → a transpose changes the shape and strict-load already passed; the
+K/V probe is identity-closest everywhere) — it is a **genuinely large FT#2 at the last-layer MLP readout**
+(the layer whose residual the net-new action expert consumes via the prefix). The gate conflated
+"convention artifact" (~√2≈1.41 scramble floor) with "large real FT"; recalibrated to **median < 0.8
+(bulk FT-scale) ∧ max < 1.40 (scramble floor)** + records the full per-layer/per-type rel_frob
+distribution. *(The L17-down_proj concentration is itself a Tier-1 observation, recorded for the result.)*
+
+**E2b logic critic** (cross-model sonnet, 3 lenses → verify; 15 agents): 20 findings, **9/12 CRITICAL/
+MAJOR confirmed, 3 refuted with sound reasoning**. Fixed before the primary run:
+- **CRITICAL** headline was a plurality VOTE of per-tensor bins (low-energy tensors would dominate, could
+  flip the Tier-2 GO/NO-GO) → now the spec-mandated ENERGY-WEIGHTED POOLED scalars run through the same
+  `classify_reuse` waterfall; per-tensor counts kept as a secondary diagnostic.
+- **CRITICAL** G-power half-width was re-derived from LIVE ΔW₂ draws (un-pins the pre-registered gate) →
+  now read from the FROZEN E1 G-power table.
+- **MAJOR** FDR family omitted ρ_R, ρ_J → added (full {ρ_L,ρ_R,ρ_J,a±}×r×tensor BH-BY); control +
+  isotropic-straddle asserts added; n_layers==18 guard; one SVD in the planted-UNDO (was three).
+- refuted: the 18×7 intersection IS sufficient; the triple-SVD is deterministic CPU LAPACK; an N2
+  self-diff assert would be a tautology — all correctly killed.
+
+## Infra lessons (banked) — addendum
+
+4. **boto3 is NOT in the pg-env job venv** (run_job.sh streams via the system `aws` CLI). Any in-job S3
+   read (a dependency-gate fetching a prior result) must use `subprocess.run(["aws","s3","cp",…])`, not
+   boto3 — else `ModuleNotFoundError` at import. Hit E1.5 + E2b's dependency gates; both fixed.
