@@ -102,8 +102,9 @@ def main():
     # 4) seal the artifact (the 18×7 matrices + norms — the full backbone decoder, Gemma-1 keys).
     save_file(backbone, str(out / "pi0_backbone_lm_sd.safetensors"))
     (out / "e1_5_port_manifest.json").write_text(json.dumps(man, indent=2))
-    assert gate_ok, f"E1.5 gate FAIL: expert_absent={man['expert_absent']} max_rel={max_rel:.3f} kv={kv}"
-    print(f"E1_5_OK sealed={len(backbone)} matrices={len(man['sealed_keys'])} max_rel_vs_pg1={max_rel:.4f}",
+    _mx = man["frame_consistency"]["max_rel_frob_vs_pg1"]
+    assert gate_ok, f"E1.5 gate FAIL: expert_absent={man['expert_absent']} max_rel={_mx:.3f} kv={kv}"
+    print(f"E1_5_OK sealed={len(backbone)} matrices={len(man['sealed_keys'])} max_rel_vs_pg1={_mx:.4f}",
           json.dumps({"gate_ok": gate_ok}))
 
 
