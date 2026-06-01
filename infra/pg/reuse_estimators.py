@@ -179,45 +179,54 @@ def haar_null(dw2_spectrum, dw1_sigma_top, r, d_out, d_in, estimand,
     rng = np.random.default_rng(seed)
     s1 = np.asarray(dw1_sigma_top, dtype=np.float64)[:k] if estimand == "a" else None
 
-    def _gram(amb):
-        """One random-frame draw in ambient dim `amb`: A (k×ρ) onto ΔW₂'s singular basis + complement
-        E (k×(amb−ρ)); returns A and GᵀG = AAᵀ+EEᵀ."""
-        A = rng.standard_normal((k, rho))
-        G = A @ A.T
+    # BATCHED over draws (stacked numpy linalg) — the per-draw Python loop was the dominant cost at the
+    # wide-MLP shapes (16384-row ⇒ a 64×14336 complement E per draw × 1000 × 2016 calls). Batch size is
+    # bounded so the largest stacked E (nb×k×c) stays ≈0.5 GB. Identical math + distribution to the loop.
+    cmax = max(d_out, d_in) - rho
+    BATCH = max(1, min(256, n_draws, 64_000_000 // (k * (max(cmax, rho) + 1))))
+
+    def _gram_batch(amb, nb):
+        """nb random frames in ambient `amb`: A (nb×k×ρ) onto ΔW₂'s singular basis + complement
+        E (nb×k×(amb−ρ)); returns A and stacked GᵀG = AAᵀ+EEᵀ (nb×k×k)."""
+        A = rng.standard_normal((nb, k, rho))
+        G = A @ A.transpose(0, 2, 1)
         c = amb - rho
         if c > 0:
-            E = rng.standard_normal((k, c))
-            G = G + E @ E.T
+            E = rng.standard_normal((nb, k, c))
+            G = G + E @ E.transpose(0, 2, 1)
         return A, G
 
-    def _polar(A, G):
-        """C = (GᵀG)^{-1/2} A — the polar (symmetric-orthonormalisation) factor: a uniform Haar frame
-        on the Stiefel manifold, with correct random column signs (unlike sign-unfixed QR)."""
-        w, Q = np.linalg.eigh(G)                        # G is k×k SPD
-        Ginvsqrt = (Q * (1.0 / np.sqrt(w))) @ Q.T
-        return Ginvsqrt @ A                             # k×ρ
+    def _polar_batch(A, G):
+        """C = (GᵀG)^{-1/2} A per draw (the polar/symmetric-orthonormalisation Haar factor), stacked."""
+        w, Q = np.linalg.eigh(G)                        # (nb,k), (nb,k,k)
+        Ginvsqrt = (Q * (1.0 / np.sqrt(w))[:, None, :]) @ Q.transpose(0, 2, 1)
+        return Ginvsqrt @ A                             # (nb,k,ρ)
 
     vals = np.empty(n_draws, dtype=np.float64)
-    for d in range(n_draws):
+    done = 0
+    while done < n_draws:
+        nb = min(BATCH, n_draws - done)
         if estimand in ("rho_L", "rho_R"):
             amb = d_out if estimand == "rho_L" else d_in
-            A, G = _gram(amb)
-            HHt = (A * sig2[None, :]) @ A.T             # k×k = A diag(σ²) Aᵀ
-            vals[d] = float(np.trace(np.linalg.solve(G, HHt)) / sumsig2)
+            A, G = _gram_batch(amb, nb)
+            HHt = (A * sig2[None, None, :]) @ A.transpose(0, 2, 1)   # (nb,k,k) = A diag(σ²) Aᵀ
+            v = np.trace(np.linalg.solve(G, HHt), axis1=1, axis2=2) / sumsig2
         elif estimand == "rho_J":
-            AL, GL = _gram(d_out)
-            AR, GR = _gram(d_in)
-            CL, CR = _polar(AL, GL), _polar(AR, GR)
-            P = (CL * sig[None, :]) @ CR.T              # k×k = C_L diag(σ) C_Rᵀ
-            vals[d] = float((P ** 2).sum() / sumsig2)
+            AL, GL = _gram_batch(d_out, nb)
+            AR, GR = _gram_batch(d_in, nb)
+            CL, CR = _polar_batch(AL, GL), _polar_batch(AR, GR)
+            P = (CL * sig[None, None, :]) @ CR.transpose(0, 2, 1)    # (nb,k,k) = C_L diag(σ) C_Rᵀ
+            v = (P ** 2).sum(axis=(1, 2)) / sumsig2
         elif estimand == "a":
-            AL, GL = _gram(d_out)
-            AR, GR = _gram(d_in)
-            CL, CR = _polar(AL, GL), _polar(AR, GR)
-            diag = (CL * sig[None, :] * CR).sum(axis=1)  # diag(C_L diag(σ) C_Rᵀ), length k
-            vals[d] = float((s1 * np.sign(diag)).sum() / s1.sum())
+            AL, GL = _gram_batch(d_out, nb)
+            AR, GR = _gram_batch(d_in, nb)
+            CL, CR = _polar_batch(AL, GL), _polar_batch(AR, GR)
+            diag = (CL * sig[None, None, :] * CR).sum(axis=2)        # (nb,k) = diag(C_L diag(σ) C_Rᵀ)
+            v = (s1[None, :] * np.sign(diag)).sum(axis=1) / s1.sum()
         else:
             raise ValueError(f"unknown estimand {estimand!r}")
+        vals[done:done + nb] = v
+        done += nb
 
     analytic = {"rho_L": k / d_out, "rho_R": k / d_in,
                 "rho_J": (k / d_out) * (k / d_in), "a": 0.0}[estimand]
