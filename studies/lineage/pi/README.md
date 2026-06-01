@@ -1,39 +1,185 @@
-# Physical Intelligence π lineage study — PLACEHOLDER (planned)
+# Physical Intelligence π lineage study — sequential fine-tuning as a weight-space trajectory
 
-## Question
+**Master doc / project charter. Established 2026-05-31. Status: charter set; pre-registration not
+yet written (the next artifact). This file is the *why / what / structure*; the frozen *how* lives
+in `research/<date>_*_prereg.md`.** Sibling of [`../paligemma/`](../paligemma/); shares the lineage
+thread's discipline ([`../README.md`](../README.md)).
 
-The PaliGemma lineage study established a per-component decomposition of "what is preserved
-vs what is rewritten" when a heavily pretrained model is fine-tuned for a downstream task. The
-same instrument-trinity discipline (controls beat null, sealed confirmation half, R_KL behavioural
-faithfulness, controls + critic before W7 fold-in) extends naturally to **Physical Intelligence's
-π / π0.5 VLA**, where the analogous question is:
+---
 
-> When π or π0.5 (a generalist VLA backbone built on a public VLM) is fine-tuned for a specific
-> robot's end-to-end policy, what is preserved in the VLM backbone vs the action head vs the
-> robot-grounded latents — and is the change re-weighting of existing features or installation
-> of robot-specific ones?
+## 0. The one question
 
-## Planned workstream skeleton (analogous to PG)
+The PaliGemma-2 study answered the **single-hop** question (what is preserved vs rewritten when a
+pretrained model is fine-tuned once). π lets us ask the question single-hop diffing *cannot*:
 
-- **A1-π** — per-component swap battery. Backbone vs action head vs robot tokeniser, scored
-  against a closed-loop robot benchmark + an open-loop image-conditioned battery.
-- **W1-π** — weight-diff. Backbone ΔW depth profile + action-head delta; expectation under
-  H_reweight = uniform full-rank in the backbone, structured changes in the head.
-- **W4-π / W9-π** — Delta-Crosscoder + Diff-SAE on backbone residuals before/after the robot
-  fine-tune. The π VLM has no released SAEs ⇒ we train both instruments.
-- **W5-π** — causal patching. Is robot-action behaviour driven by re-allocation of existing
-  language-vision features, or by new robot-grounded features?
-- **R_KL-π** — behavioural KL of the closed-loop policy under recon-patching at backbone L.
+> When a pretrained substrate is fine-tuned **twice in a row**, each time toward a more distant
+> task — base LM → vision-language (PaliGemma) → robot control (π0) — **does the second rewrite
+> compound on the first, or overwrite it?** And does the single-hop *mechanism* we measured on
+> PaliGemma-2 (vision preserved / LM rewritten full-rank; gain-enrichment-dominated re-weighting;
+> function carried by routing(forgetting) + out-of-span(install); KL ≠ capability) **persist, flip,
+> or migrate** across a second, modality-shifting hop?
 
-## Prerequisites (not yet started)
+Three diffable checkpoints on one backbone turn a before→after into a **trajectory**. The trajectory
+is the object of study — and it is the part no prior work has measured (see §4).
 
-- Access to π / π0.5 weights (public or under-license) + a specific robot fine-tune for the
-  before/after pair.
-- A robot benchmark (sim or hardware) that scores closed-loop reliably; an image-conditioned
-  open-loop battery for cheap iteration.
-- AWS or equivalent compute (the `aws-pg` launcher generalises — rename to `aws-pi` and point
-  at a per-study bucket).
+## 1. Relationship to the PaliGemma-2 program
 
-## Status
+A **distinct project** that *inherits the instruments and priors* of the PaliGemma-2 study
+([`../paligemma/`](../paligemma/), `research/2026-05-31_conceptual_lessons.md`) but is **not** a
+continuation of its chain:
 
-NOT STARTED. This folder holds the umbrella + the planning artefacts when work begins.
+- The PaliGemma-2 single-hop findings (W1–W12) are **PRIORS** — they motivate the hypotheses, they
+  are **not chain members**.
+- π0's backbone is **PaliGemma-1 (Gemma-1-2B)**, a *different Gemma generation* from our
+  PaliGemma-2 (Gemma-2). **Do not diff across generations** — Δ(PG-2, PG-1) is not a lineage step.
+- Any "persist / flip vs PaliGemma-2" statement is a **qualitative form-comparison across
+  versions**, never a numeric ΔW continuation.
+
+## 2. The lineage & checkpoints (verified, primary-source 2026-05-31)
+
+Self-contained chain — all public, all on the identical `gemma_2b` backbone tensors:
+
+| Hop | Before | After | Fine-tuning | Net-new |
+|---|---|---|---|---|
+| **FT#1** | Gemma-1-2B (base) | PaliGemma-1 (`pt_224`) | + vision / instruction (VLM) | SigLIP + connector |
+| **FT#2** | PaliGemma-1 (`pt_224`) | π0 (`pi0_base` backbone) | + robot control (VLA) | 300M from-scratch action expert |
+
+- **π0** — *"π0: A Vision-Language-Action Flow Model for General Robot Control"*, arXiv:2410.24164.
+  PaliGemma-3B backbone (`gemma_2b`, 2048-wide, 18 layers) + 300M action expert (conditional flow
+  matching), 3.3B total. The two experts run in one forward pass and **interact only via
+  self-attention**. Expert-0 (PaliGemma) carries **no name suffix** → backbone tensors are 1:1
+  alignable; the action expert is suffixed → **cleanly separable**.
+- **Public + Apache-2.0** (openpi). `pt_224.npz` is the exact pre-FT reference; checkpoints on
+  `gs://openpi-assets`; JAX-native + a documented PyTorch port (+ `lerobot/pi05_base`).
+- **Use π0 (not `pi05_base`) for the naïve FT#2** — flow-matching gradients reach the backbone.
+  `pi05_base` is the **Knowledge-Insulation** variant (a stop-gradient insulates the backbone from
+  the action expert; *"Knowledge Insulation,"* arXiv:2505.23705) → keep it as the *insulated*
+  comparison point. KI is, notably, the field's instantiation of this thread's own §5 prescription
+  ("knowledge-insulated adaptation when the original ability must survive"), and PI show freezing
+  the backbone outright fails (~0%) while insulation retains capability — so π0-vs-π0.5+KI is a
+  natural experiment on both the forgetting mechanism and the fix.
+- **Off-limits:** π0.6 / π0.7 switched to a Gemma-3-4B backbone — not PaliGemma, not diffable
+  against this lineage, weights unreleased.
+
+## 3. Instruments (weight-space spine + capability battery)
+
+All load-bearing measurements are weight-space (CPU on cached weights) + a few forwards. Mapped
+onto the PaliGemma workstreams:
+
+- **A1-π** — per-component swap battery (backbone vs action head vs robot tokeniser), scored on a
+  closed-loop robot benchmark + an open-loop image-conditioned battery.
+- **W1-π** — per-tower ΔW decomposition (vision tower vs LM tower): rank, energy, eff-rank.
+- **W12-π** — the three-axis split in the prior stage's SVD basis: **gain** `‖diag M‖²`, **in-span
+  routing** `‖offdiag M‖²`, **out-of-span** (truncated / rectangular), each against the
+  **dimension-counting random null** the literature omits.
+- **Trajectory instrument (the novel one, §4):** ΔW₂ projected onto **ΔW₁'s span** —
+  `ρ_overlap = ‖P_{ΔW₁} ΔW₂‖²_F / ‖ΔW₂‖²_F` — plus principal angles between the top-r subspaces of
+  ΔW₁ and ΔW₂.
+- **W4-π / W9-π** — Delta-Crosscoder + Diff-SAE on backbone residuals (π's VLM has no released SAEs
+  → we train both; SAE-as-lens, never oracle).
+- **Capability / forgetting** — swap-back (W11-A), no-retrain KL graft (GraftLM), SAE
+  feature-novelty. Capability axis = MMLU for the LM tower; **LIBERO / robot success**
+  (`pi05_libero`) for the VLA hop.
+
+## 4. Novelty positioning (cite-up-front; the gate already ran)
+
+A cite-verify literature pass (2026-05-31) found **most diagnostic primitives are already
+published** — we **cite, not claim**:
+
+- In-span/out-of-span energy ratio `ρ_k = ‖Q_k ΔW‖²/‖ΔW‖²` — published **verbatim** (OPLoRA,
+  arXiv:2510.13003). Strongest single preemption; cite explicitly.
+- Out-of-span / intruder → forgetting (causal), **including a full-FT chain** (Shuttleworth,
+  arXiv:2410.21228) → a bare "sequential-chain weight-space forgetting" study is **not** novel.
+- Gain = per-channel magnitude (DoRA, arXiv:2402.09353); routing ≈ in-span reorientation (SpecLoRA,
+  arXiv:2505.23099 — define precisely, distinct from intruders).
+- Subspace-angle → forgetting law `F = α(1−cos²θ) + β` (arXiv:2603.02224) → don't claim
+  angle-predicts-forgetting as new.
+- Reuse/overwrite + the fix (O-LoRA, arXiv:2310.14152) → "FT2 can overwrite FT1's subspace" is not
+  a new insight; only the *descriptive measurement in an unconstrained chain* is open.
+- Task arithmetic (arXiv:2212.04089): deltas add/negate — but **only same-init / parallel**;
+  sequential / different-init is **explicitly out of scope**. ← our gap.
+
+**The genuinely novel contribution (the conjunction):** a unified **three-axis
+gain/routing/out-of-span ΔW decomposition used *descriptively*** (reuse-vs-overwrite, not as a
+training constraint), with **ΔW₂ measured relative to ΔW₁'s span** (not W₀-SVD, not whole-vector
+cosine), across a **real base→VLM→VLA modality-shifting lineage**, with **two towers + the action
+expert** as separate compartments, **tied to forgetting + capability** instruments. The killer
+fact: **no source does *any* ΔW decomposition across a VLM→VLA chain — every VLM/VLA forgetting
+paper is purely behavioural** (e.g. VLM2VLA, arXiv:2509.22195).
+
+**Do NOT quote (cite-verify flagged unverified):** the "2.4× forgetting under gradient conflict"
+figure; DARE GSM8K 2.2→66.3; the claim that PiCa cites intruder-dimensions. **Two cite-passes to
+close before freeze:** routing-axis distinctness (vs DoRA / SpecLoRA); one more "VLA
+weight-analysis lineage" search.
+
+## 5. Falsifiable questions (the trajectory map)
+
+| # | Question | Measure | Outcome meanings |
+|---|---|---|---|
+| **a** | Compound or overwrite? | principal angles + `ρ_overlap` of ΔW₂ vs ΔW₁'s span | high overlap / small θ → FT2 **reuses** FT1's directions; ρ≈0 / orthogonal → FT2 builds **disjoint** structure |
+| **b** | Asymmetry persist / flip / migrate? | per-tower ΔW₂ (vision vs LM) + action-expert energy | persists → property of FT-as-such; flips (vision rewritten) → task-driven; migrates to expert → backbone stable |
+| **c** | Cumulative forgetting / floor? | MMLU + swap-back per hop | PaliGemma-pt already near chance → can FT#2 forget more; does FT#1's vision gain survive FT#2 |
+| **d** | Is the *form* stage-invariant? | gain/routing/out-of-span split at FT#2 vs FT#1 | same gain-enrichment-dominated form → stage-invariant; shift to routing / out-of-span → distance-driven |
+| **e** | Trajectory geometry | cos(ΔW₁, ΔW₂), directedness, base-restoring energy | directed drift vs random walk; partial return toward base |
+
+## 6. Plan, gates, staging
+
+- **Hop order:** PaliGemma-1 (FT#1) **first**, then π0 (FT#2). FT#2's "before" *is* PaliGemma-1, so
+  FT#1 must be characterised first. (Bonus: FT#1 on PaliGemma-1 is a free generation-robustness
+  check against our PaliGemma-2 FT#1 — does PG-1 rewrite Gemma-1 the same *way* PG-2 rewrote
+  Gemma-2.)
+- **G0 gates (HALT before trusting any ΔW):**
+  1. *FT#1* — resolve + byte-verify PaliGemma-1's exact **Gemma-1-2B init** checkpoint.
+  2. *FT#2* — verify `pt_224 ↔ pi0_base` **1:1 backbone tensor alignment** (+ GQA head layout if
+     converted JAX→PyTorch).
+- **Staging:** run the **cheap weight-space spine first** at each hop (W1-π + W12-π + the trajectory
+  instrument — CPU, decisive on the most-witnessed claims); escalate to SAE training + robot
+  capability only if the spine replicates.
+- **Fallback if alignment blocks a clean diff:** **π0-FAST vs π0** (same backbone, objective-only
+  contrast) needs no external reference and still tests the width ≈ routing-demand axis.
+
+## 7. Discipline & infra (inherited)
+
+- **Pre-registration required** before any run: frozen pre-reg → harness critic → freeze tag →
+  controls (beat null, never zero) → unblind once → result critic → W7-style fold-in. The gate
+  caught real errors on every PaliGemma workstream.
+- **Discovery↔confirmation firewall:** sha1-bucketed sealed half for cross-checks.
+- **Baseline discipline:** never quote baseline numbers from prose — recompute via
+  `scripts/compute_baselines.py` → `docs/BASELINES.md` + commit SHA.
+- **Cite-verify hard gate:** no citation enters a doc without claim-level verification; this
+  project's lit was run through it — carry the §4 flags.
+- **Execution:** never local (Mac is a laptop). AWS `pg` / pg-lineage infra (the `aws-pg` launcher
+  generalises — point at a per-study bucket). The trajectory geometry is CPU-only; only capability
+  readouts need GPU forwards.
+
+## 8. Status & next step
+
+- **Charter** set 2026-05-31; instruments + novelty positioning verified.
+- **Tier-1 CPU weight-spine EXECUTED** (2026-06-01) per the start-experiments spec
+  (`research/2026-05-31_start_experiments_spec.md`), gated + critic-hardened end-to-end:
+  - **MERGE-0** ✓ · **E1** instrument FROZEN `pi-e1-instrument-freeze-v2` (13/13 calibration gates;
+    cross-model harness critic 13/14) · **E0a** init-family Gemma-1-2B **PASS** · **E0b-load**
+    same-frame **PASS** · **E1.5** sealed π0 backbone sd · **E2b** PRIMARY verdict (E2b-logic critic
+    9/12 + result critic 11/20).
+  - **Tier-1 verdict (geometry-only, q.v. [`2026-06-01_e2b_reuse_result.md`](research/2026-06-01_e2b_reuse_result.md)):**
+    **PARTIAL REUSE, MLP-extend-dominant** — ΔW₂ writes into ΔW₁'s top-r directions above the Haar null
+    at all r (NOT disjoint; ρ_L/ρ_R/ρ_J rejected ~500/504, BH-BY); where the sign resolves (r≥32) the
+    MLP (gate/up/down) + o_proj + v_proj significantly **extend** (a-CIs strictly >0), while attention
+    Q/K are **sign-ambiguous** (a-CI crosses 0 — *not* "reverse"). Enrichment-above-chance, not
+    majority-span; task-specificity (N5) + function untested. **Non-disjoint ⇒ GO Tier-2.**
+  - Running journal: [`2026-05-31_pi_trajectory_journal.md`](research/2026-05-31_pi_trajectory_journal.md).
+- **Next artifact:** `research/<date>_trajectory_prereg.md` (the frozen full protocol, both hops + the
+  Tier-2 function arm + N5/N6 matched-FT nulls), then the Tier-2 GPU arm.
+
+## Directory layout
+```
+studies/lineage/pi/
+  README.md      ← this master doc
+  research/      ← preregs, results, critics, journals (created)
+  figures/       ← LFS figure suite (created when results land)
+```
+
+## Provenance
+Grounded in three cite-verified workflow passes (2026-05-31): Pi architecture/weights research; the
+sequential-FT literature/novelty pass; and the parent PaliGemma-2 synthesis. arXiv IDs above are
+verified; flagged items are do-not-quote pending verification. Supersedes the prior PLACEHOLDER.

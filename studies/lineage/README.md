@@ -19,7 +19,7 @@ The end-game for the thread is twofold:
 | dir | model | status | what it studies |
 |---|---|---|---|
 | [`paligemma/`](paligemma/) | PaliGemma 2 (3B + 10B) fine-tuned on VQA/RefCOCO/TextVQA | active | before/after of the Gemma 2 LM, the SigLIP vision tower, and the bridge — the headline result is that the vision tower is **translated** (re-pointed at language-addressable space, kept frozen-good as-is) while the LM is **re-written** (re-weighted, not augmented with new features). |
-| [`pi/`](pi/) | Physical Intelligence π / π0.5 fine-tuned for a specific robot | planned | analogous decomposition: what does robot-specific fine-tuning preserve in the VLM/VLA backbone, vs what does it install in the action head + the robot-grounded latents? |
+| [`pi/`](pi/) | base Gemma-1 → PaliGemma-1 → π0 (LM → VLM → VLA) | active (charter set; pre-reg pending) | **sequential fine-tuning as a weight-space trajectory** — does the 2nd rewrite compound on or overwrite the 1st; does the PaliGemma-2 single-hop mechanism (vision preserved / LM rewritten; gain-enrichment-dominated; KL≠capability) persist / flip / migrate across a modality-shifting hop. |
 
 ## Common discipline (inherited from `paligemma/research/2026-05-26_paligemma_before_after_interp_spec.md`)
 
