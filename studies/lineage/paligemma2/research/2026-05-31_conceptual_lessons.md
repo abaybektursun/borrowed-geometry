@@ -70,9 +70,11 @@ as a right-of-seam fact (the model can do the task). §2 takes each term and sho
 *Conventions.* (i) **"Simple readout"** — the probe class that defines *representation*, *encoded*, and
 *decodability* — is a single affine map `w·h + b`, optionally with a top-k / L1 sparsity budget; no
 nonlinearity, no iteration. Everything "readable off `h`" is read by this class. (ii) **"Re-weighting"**
-is used throughout as the **form-unmeasured umbrella** for the computation change (re-use without adding
-directions); the literature predicts it is **routing-dominant, not literally gain** (§2-Computation,
-§3.6), and the split is unrun on PaliGemma. (iii) `h = φ(Wx + b)` is a **single-matrix idealization**; in
+is used throughout as the umbrella for the computation change (re-use without adding directions). Its
+*form* is now **measured** (W12, §2-Computation / §3.6): **MIXED, gain-enrichment-dominated** (gain 18×
+over the matched-random null but only ~0.5% of energy), with the *function* carried elsewhere — routing
+(carries forgetting) and an out-of-span term the install *requires* (in-span insufficient; whether
+out-of-span is functionally privileged is **untested**): **enrichment ≠ energy ≠ function**. (iii) `h = φ(Wx + b)` is a **single-matrix idealization**; in
 a transformer the real carrier is the residual stream `h_ℓ = h_{ℓ−1} + Attn + MLP` — the simplification
 changes none of the definitions here.
 
@@ -94,7 +96,15 @@ directly measurable, bottom = deepest / behavioral:
 
 The field measures an upper layer and infers a lower one — *"the geometry converged, so it
 understands"; "the feature is present, so it can use it"; "the KL closed, so it learned the
-task."* **Our program shows every one of those inferences failing.** But the layers do **not** all
+task."* **Our program shows every one of those inferences failing.** (The representation-inspection
+check is the field's *established* practice for fine-tuning, which is why the failure matters:
+probing + representational-similarity analysis find fine-tuning "conservative," preserving
+pretraining features — Merchant et al. 2020, arXiv:2004.14448; what transfers is similar features and
+behaviour — Neyshabur et al. 2020, arXiv:2008.11687; fine-tuning "largely preserv[es] the original
+spatial structure" — Zhou & Srikumar 2021, arXiv:2106.14282; the standard similarity instruments are
+CKA, Kornblith et al. 2019, arXiv:1905.00414, and model stitching, Bansal, Nakkiran & Barak 2021,
+arXiv:2106.07682. **Our wide-fault case is the counterexample**: these "preserved" verdicts coincide
+with a behaviourally absent capability.) But the layers do **not** all
 move independently — the honest cut is a single **representation / function fault line**: the upper
 three (*distribution, geometry, features*) are **representational summaries** and were preserved
 *together*; the lower two (*computation → capability*) are the **function** and were rewritten
@@ -265,10 +275,13 @@ operations *over* the stack, treated as such in §2.)
   dimension-counting null** (¬H_new — ≈75% of MLP ΔW energy but unenriched, confirming W8 in-span) **yet
   causally necessary for the vision install** (the in-span reconstruction recovers **0/300** RefCOCO vs
   0.33 for full). So "re-weighting" is a **MIXED, gain-enrichment-dominated** change whose *function*
-  lives elsewhere — in routing (forgetting) and out-of-span (install): **enrichment ≠ energy ≠
-  function**, the magnitude≠function lesson on the weight-decomposition axis. Read "re-weighting" as
-  *re-use-without-addition (in-span, W8), gain-enrichment-dominated, but routing-and-out-of-span
-  carrying the function (W12)*.
+  lives elsewhere — routing carries the forgetting, and the install **requires** an out-of-span term
+  (in-span reconstruction is insufficient — 0/300), though **necessity is not privilege**: a random ΔW
+  of equal norm also has ~75% out-of-span energy, so whether out-of-span is functionally *special* is
+  **untested**: **enrichment ≠ energy ≠ function**, the magnitude≠function lesson on the
+  weight-decomposition axis. Read "re-weighting" as *re-use-without-addition (in-span, W8),
+  gain-enrichment-dominated, with the function carried by routing (forgetting) plus an
+  out-of-span-**necessary** install component — carrier untested (W12)*.
 
 ### Substrate
 - **First principles.** The pretrained weights you start from, `W_before` — the matrices, not the
@@ -444,8 +457,11 @@ the whole fine-tuning delta is their accumulation:
   out of directions the network currently exposes; it cannot reference a direction the activations
   don't contain. So the read side of every update is a re-combination of existing features. This is the
   optimization cause of W8's *in-span* and W4/W9's *no-new-features* — and it matches the literature's
-  *no-intruder-dimensions* finding for full FT. *(Rigorous on the read side; the write side stays in-span
-  empirically because the ~frozen downstream only reads existing output directions.)*
+  *no-intruder-dimensions* finding for full FT. *(Rigorous on the read side. The write side is **not**
+  fully in-span: W12 finds the vision install is causally carried by **out-of-span** weight energy
+  (in-span-only reconstruction recovers 0/300 RefCOCO) — `δ` can point into output directions the base
+  did not previously drive. Forgetting, by contrast, is in-span/routing. So "in-span" is a read-side
+  guarantee, not a write-side one.)*
 - **Why it is full-rank and depth-uniform (demystifying W1).** A sum of **many diverse rank-1 terms is
   generically full-rank.** Thousands of steps × diverse data × a different `(δ, x)` each step ⇒ a pile of
   outer products spanning almost everything. **Full-rank is just what accumulated GD on diverse data
@@ -498,9 +514,17 @@ Two corollaries, kept distinct because conflating them is the easy mistake:
   per-matrix-shape case).
 
 This is the diagonal/off-diagonal split (SVFT's `ΔW = U M Vᵀ`) applied to the *observed* delta. It is
-instrument-free (no SAE), runs on cached weights, and is the measurement that would replace
-"re-weighting, form-unspecified" with a number. The optimization story above *predicts* the off-diagonal
-(routing) term dominates; the experiment is what would confirm it on PaliGemma.
+instrument-free (no SAE), runs on cached weights, and replaced "re-weighting, form-unspecified" with a
+number. **W12 ran it** (`w12-gain-routing-prereg`@`0f4d81b`; base→pt LM, 182 decoder matrices; DISCOVERY):
+the off-diagonal (routing) term *does* dominate the in-span energy (≈50%) and causally carries the
+text-forgetting — but the **dimension-counting null** the prior literature omits reveals **gain is 18×
+enriched** (the most anomalous component, yet ~0.5% of energy, and *non-functional*), and the
+**out-of-span** term — at the null in magnitude — is **necessary for the vision install** (in-span
+reconstruction recovers 0/300; but *necessity is not privilege* — a random ΔW of equal norm also has
+~75% out-of-span energy, so whether out-of-span is functionally *special* is **untested**). The
+energy prediction held; the *function did not follow the energy* (**enrichment ≠ energy ≠ function** —
+§2-Computation). Caveat: DISCOVERY (no confirmatory weight), n = 1, and the causal split rides on a full
+reconstruction that itself recovers only 0.33 RefCOCO.
 
 ## 4. Honest scope and caveats
 
@@ -571,7 +595,7 @@ no representational proxy is safe for it.*
 | Features | preserved/re-weighted ≠ capability; basis-relative | W4 (emergent=0), W9 (Diff-SAE sealed-half), W8 |
 | Capability | distribution ≠ capability; re-allocated not added | GraftLM capability readout (58% KL / 0% RefCOCO), W11-A |
 | Geometry | descriptive, not function; not nec./suff. for capability | W3 (Platonic null), W8 (preserved), W10 (unreliable) |
-| Computation | the weighting/routing where capability lives; functional ≠ parametric locus | W5 (depth-ordered circuit), W1 (uniform full-rank), W11-A |
+| Computation | the weighting/routing where capability lives; functional ≠ parametric locus; "re-weighting" form measured (gain-enrichment-dominated; function in routing (forgetting) + an out-of-span-necessary install component, carrier untested) | W5 (depth-ordered circuit), W1 (uniform full-rank), W11-A, W12 (gain/routing split: gain 18× enriched, enrichment≠energy≠function) |
 | Substrate | finite resource re-allocated, not a foundation built-on; asymmetric reuse | A1 (0.93 vs 0.16), W11-A (overwrite), W11-B (diffuse re-basis) |
 | Install/installation | three layers (feature/capability/locus) that dissociate; capability "installed" by re-weighting, not added as a module | W4/W9 (feature-install=0), GraftLM (capability-install by re-weighting, ΔW-subspace, ~eff-rank), W11-B (locus diffuse, not concentrated) |
 | Preservation/Emergence | level-relative; capability change without feature change | W4/W9 + W8 + W11-A together |
