@@ -1,0 +1,79 @@
+{
+  "workstream": "W8 analysis-half (spec \u00a77 W8 amendment 2026-05-27) \u2014 weight + activation cross-check",
+  "prereg_tag": "prereg-v10 @ 80b1167",
+  "question": "How does a full-rank LM \u0394W (W1 eff-rank ~1440) produce NO new feature directions (crosscoder emergent=0)?",
+  "weight_headline": {
+    "overlap_strict": {
+      "overlap_real_mean": 0.06816101797884601,
+      "overlap_real_min": 0.00890235815576856,
+      "overlap_real_max": 0.17989116372877115,
+      "overlap_null_random_dW_mean": 0.032286450554228775,
+      "chance_floor_mean": 0.03224206349206349,
+      "verdict": "\u0394W's DOMINANT output directions coincide with W0's dominant output directions"
+    },
+    "energy_in_base_span": {
+      "headline_rank": [
+        8,
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024
+      ],
+      "frac_energy_real_mean": 0.17045839527243886,
+      "chance_frac_mean": 0.1488095238095238,
+      "excess_over_chance_mean": 0.021648871462915022,
+      "verdict": "\u0394W energy \u2248 r/out chance in W0's basis \u2192 \u0394W is ISOTROPIC w.r.t. W0's output span (uses all of W0's output dimensions ~uniformly, not new dirs and not concentrated)"
+    },
+    "n_matrices": 35
+  },
+  "activation_headline": {
+    "overlap_real_mean": 0.16441964104001952,
+    "overlap_real_min": 0.13952240148611406,
+    "overlap_null_random_mean": 0.027748368315840235,
+    "chance_floor_mean": 0.027777777777777776,
+    "verdict": "AFTER spans the SAME activation subspace as BEFORE (re-weighting within the existing subspace; reconciles full-rank \u0394W + crosscoder emergent=0)"
+  },
+  "activation_per_layer_splits": {
+    "5": {
+      "all": 0.17445221305465478,
+      "image": 0.14268321079251084,
+      "text": 0.49355198574379533
+    },
+    "12": {
+      "all": 0.13952240148611406,
+      "image": 0.11830322324164416,
+      "text": 0.28122648565763675
+    },
+    "20": {
+      "all": 0.17928430857928973,
+      "image": 0.15763519148669358,
+      "text": 0.3267116766964345
+    }
+  },
+  "activation_norm_ratio": {
+    "5": {
+      "before": 0.543821803789091,
+      "after": 0.23363517650147317
+    },
+    "12": {
+      "before": 0.45174202324041324,
+      "after": 0.17658314811190515
+    },
+    "20": {
+      "before": 0.4282849635753501,
+      "after": 0.28085140161799865
+    }
+  },
+  "calibration_anchors": {
+    "N1_identity": 0.0,
+    "N3_null_eff_rank": 1618.4,
+    "W1_LM_eff_rank": 1440.3,
+    "crosscoder_emergent": 0.0,
+    "crosscoder_FVU": [
+      0.02,
+      0.13
+    ]
+  }
+}

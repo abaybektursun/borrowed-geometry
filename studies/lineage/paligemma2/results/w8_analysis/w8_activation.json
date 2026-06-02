@@ -1,0 +1,340 @@
+{
+  "gpu": "NVIDIA B200",
+  "torch": "2.12.0+cu130",
+  "config": {
+    "act_layers": [
+      5,
+      12,
+      20
+    ],
+    "overlap_k": 64,
+    "n_random_null": 8,
+    "seed": 1337,
+    "n_images_per_probe": 48
+  },
+  "calibration": {
+    "crosscoder_emergent_frac": 0.0,
+    "crosscoder_fvu_band": [
+      0.02,
+      0.13
+    ],
+    "W1_LM_eff_rank": 1440.3
+  },
+  "swap_gate": {
+    "lm_swap_info": {
+      "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+      "n_decoder_keys_swapped": 287,
+      "n_embedding_keys_kept": 1,
+      "embedding_keys_kept": [
+        "embed_tokens.weight"
+      ]
+    },
+    "decoder_max_abs_delta_vs_PG": 0.1640625,
+    "embed_lm_head_kept_identical": true,
+    "vision_tower_PG_identical": true,
+    "projector_PG_identical": true,
+    "forward_finite_before": true,
+    "forward_finite_after": true
+  },
+  "image_token_index": 257152,
+  "layers": {
+    "5": {
+      "n_paired_tokens": 15000,
+      "d_model": 2304,
+      "image_fraction": 0.9615333333333334,
+      "subspace_overlap": {
+        "all": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 15000,
+          "overlap_real": 0.17445221305465478,
+          "overlap_null_random_mean": 0.02769692224658405,
+          "overlap_null_random_std": 0.0006800188597843407,
+          "overlap_null_random_p95": 0.0285082569731638,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.6488921415245785,
+          "evr_after_topk": 0.8987450176412846,
+          "excess_over_null": 0.14675529080807073,
+          "k_sweep_overlap_real": {
+            "16": 0.15305699452983934,
+            "32": 0.15649951163416437,
+            "64": 0.17445221305465478,
+            "128": 0.21168259122474709
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        },
+        "image": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 14423,
+          "overlap_real": 0.14268321079251084,
+          "overlap_null_random_mean": 0.027700777637004542,
+          "overlap_null_random_std": 0.0005368737545558896,
+          "overlap_null_random_p95": 0.028380515877679775,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.48108331846007035,
+          "evr_after_topk": 0.5702197766512046,
+          "excess_over_null": 0.1149824331555063,
+          "k_sweep_overlap_real": {
+            "16": 0.1190438079081053,
+            "32": 0.1254917437249539,
+            "64": 0.14268321079251084,
+            "128": 0.1826197038566054
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        },
+        "text": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 577,
+          "overlap_real": 0.49355198574379533,
+          "overlap_null_random_mean": 0.027622776642245474,
+          "overlap_null_random_std": 0.00047499062528008276,
+          "overlap_null_random_p95": 0.028339946718598522,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.9699576971999169,
+          "evr_after_topk": 0.9883432403835448,
+          "excess_over_null": 0.46592920910154983,
+          "k_sweep_overlap_real": {
+            "16": 0.5302175491922759,
+            "32": 0.5155174959939184,
+            "64": 0.49355198574379533,
+            "128": 0.4774468969463965
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        }
+      },
+      "norm_ratio_before": {
+        "image_token_norm": {
+          "n": 14423,
+          "mean": 78.19798633564396,
+          "median": 77.04780501705815,
+          "std": 7.752406129584756
+        },
+        "text_token_norm": {
+          "n": 577,
+          "mean": 143.7934003212039,
+          "median": 89.36139977988185,
+          "std": 177.9504321188689
+        },
+        "img_over_txt_norm_ratio": 0.543821803789091
+      },
+      "norm_ratio_after": {
+        "image_token_norm": {
+          "n": 14423,
+          "mean": 41.64036906407621,
+          "median": 40.42344190892522,
+          "std": 6.946205403600637
+        },
+        "text_token_norm": {
+          "n": 577,
+          "mean": 178.2281661846141,
+          "median": 93.41994650701405,
+          "std": 258.4260361499584
+        },
+        "img_over_txt_norm_ratio": 0.23363517650147317
+      }
+    },
+    "12": {
+      "n_paired_tokens": 15000,
+      "d_model": 2304,
+      "image_fraction": 0.9615333333333334,
+      "subspace_overlap": {
+        "all": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 15000,
+          "overlap_real": 0.13952240148611406,
+          "overlap_null_random_mean": 0.027575967266166648,
+          "overlap_null_random_std": 0.0004330690027836885,
+          "overlap_null_random_p95": 0.028159960737124148,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.808942598044076,
+          "evr_after_topk": 0.9334360549683008,
+          "excess_over_null": 0.1119464342199474,
+          "k_sweep_overlap_real": {
+            "16": 0.14348678826359462,
+            "32": 0.1385608744162492,
+            "64": 0.13952240148611406,
+            "128": 0.1554012263379584
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        },
+        "image": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 14423,
+          "overlap_real": 0.11830322324164416,
+          "overlap_null_random_mean": 0.027575599639911887,
+          "overlap_null_random_std": 0.0002687119507187521,
+          "overlap_null_random_p95": 0.027881761525882835,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.5963919920441729,
+          "evr_after_topk": 0.4811174761353954,
+          "excess_over_null": 0.09072762360173228,
+          "k_sweep_overlap_real": {
+            "16": 0.11560184687154265,
+            "32": 0.11271213080343583,
+            "64": 0.11830322324164416,
+            "128": 0.1375943494074643
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        },
+        "text": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 577,
+          "overlap_real": 0.28122648565763675,
+          "overlap_null_random_mean": 0.027683244337858376,
+          "overlap_null_random_std": 0.00031606625506894117,
+          "overlap_null_random_p95": 0.028168714321315378,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.9863976269587368,
+          "evr_after_topk": 0.9957725416983114,
+          "excess_over_null": 0.25354324131977835,
+          "k_sweep_overlap_real": {
+            "16": 0.2888824086878548,
+            "32": 0.28852193247819224,
+            "64": 0.28122648565763675,
+            "128": 0.283008853430304
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        }
+      },
+      "norm_ratio_before": {
+        "image_token_norm": {
+          "n": 14423,
+          "mean": 119.5500785256127,
+          "median": 117.91682590427813,
+          "std": 10.625652309061012
+        },
+        "text_token_norm": {
+          "n": 577,
+          "mean": 264.6423674912112,
+          "median": 127.1248876244476,
+          "std": 414.9312547176699
+        },
+        "img_over_txt_norm_ratio": 0.45174202324041324
+      },
+      "norm_ratio_after": {
+        "image_token_norm": {
+          "n": 14423,
+          "mean": 66.06548819897212,
+          "median": 63.85112785337044,
+          "std": 11.349953712278376
+        },
+        "text_token_norm": {
+          "n": 577,
+          "mean": 374.13246340531185,
+          "median": 149.62380386793052,
+          "std": 646.0098448353872
+        },
+        "img_over_txt_norm_ratio": 0.17658314811190515
+      }
+    },
+    "20": {
+      "n_paired_tokens": 15000,
+      "d_model": 2304,
+      "image_fraction": 0.9615333333333334,
+      "subspace_overlap": {
+        "all": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 15000,
+          "overlap_real": 0.17928430857928973,
+          "overlap_null_random_mean": 0.027972215434770006,
+          "overlap_null_random_std": 0.0005457051922167379,
+          "overlap_null_random_p95": 0.02870321863148161,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.7477115725641249,
+          "evr_after_topk": 0.8280474115236525,
+          "excess_over_null": 0.1513120931445197,
+          "k_sweep_overlap_real": {
+            "16": 0.18667359716097964,
+            "32": 0.17757659076743115,
+            "64": 0.17928430857928973,
+            "128": 0.18734245407721395
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        },
+        "image": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 14423,
+          "overlap_real": 0.15763519148669358,
+          "overlap_null_random_mean": 0.028023674434351345,
+          "overlap_null_random_std": 0.0006027918319309323,
+          "overlap_null_random_p95": 0.028881882756464486,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.5429078602480011,
+          "evr_after_topk": 0.4385691054393012,
+          "excess_over_null": 0.12961151705234225,
+          "k_sweep_overlap_real": {
+            "16": 0.14338447433076285,
+            "32": 0.15337296987775445,
+            "64": 0.15763519148669358,
+            "128": 0.1674503640654225
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        },
+        "text": {
+          "k": 64,
+          "d_model": 2304,
+          "n_tokens": 577,
+          "overlap_real": 0.3267116766964345,
+          "overlap_null_random_mean": 0.027600760777891892,
+          "overlap_null_random_std": 0.00047964790617460414,
+          "overlap_null_random_p95": 0.028113246159605036,
+          "chance_floor_k_over_d": 0.027777777777777776,
+          "evr_before_topk": 0.9728210242579346,
+          "evr_after_topk": 0.9852863501872074,
+          "excess_over_null": 0.29911091591854266,
+          "k_sweep_overlap_real": {
+            "16": 0.2823331769095967,
+            "32": 0.3138683165844862,
+            "64": 0.3267116766964345,
+            "128": 0.3302948341614548
+          },
+          "interpretation": "AFTER spans the SAME subspace as BEFORE (re-weighting within existing activation subspace; reconciles full-rank \u0394W + emergent=0)"
+        }
+      },
+      "norm_ratio_before": {
+        "image_token_norm": {
+          "n": 14423,
+          "mean": 216.61589580545967,
+          "median": 216.03898474212838,
+          "std": 10.985910524519602
+        },
+        "text_token_norm": {
+          "n": 577,
+          "mean": 505.7751595973307,
+          "median": 321.4658613003783,
+          "std": 577.006250133198
+        },
+        "img_over_txt_norm_ratio": 0.4282849635753501
+      },
+      "norm_ratio_after": {
+        "image_token_norm": {
+          "n": 14423,
+          "mean": 188.0487154811243,
+          "median": 180.77829583292223,
+          "std": 30.461923244749425
+        },
+        "text_token_norm": {
+          "n": 577,
+          "mean": 669.5665907229462,
+          "median": 357.01301735698627,
+          "std": 939.133381360034
+        },
+        "img_over_txt_norm_ratio": 0.28085140161799865
+      }
+    }
+  },
+  "headline": {
+    "overlap_real_mean": 0.16441964104001952,
+    "overlap_real_min": 0.13952240148611406,
+    "overlap_null_random_mean": 0.027748368315840235,
+    "chance_floor_mean": 0.027777777777777776,
+    "verdict": "AFTER spans the SAME activation subspace as BEFORE (re-weighting within the existing subspace; reconciles full-rank \u0394W + crosscoder emergent=0)"
+  }
+}

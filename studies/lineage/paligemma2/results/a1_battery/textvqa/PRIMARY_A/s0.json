@@ -1,0 +1,403 @@
+{
+  "task": "textvqa",
+  "config": "PRIMARY_A",
+  "seed": 0,
+  "dataset": "lmms-lab/textvqa",
+  "train_split": "train",
+  "eval_split": "validation",
+  "metric": "ANLS (\u03c4=0.5)",
+  "metric_source": "ANLS \u2014 Biten et al. ICDAR2019 / Mathew DocVQA 2021; official \u03c4=0.5",
+  "prompt_source": "big_vision proj/paligemma/transfers/textvqa.py PREFIX='answer en '",
+  "prompt_prefix": "answer en ",
+  "score": 0.6857259299684763,
+  "n_eval": 1000,
+  "n_train": 16384,
+  "same_split_disjoint": false,
+  "recipe": {
+    "task": "textvqa",
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "train_connector": true,
+    "optimizer": "adamw_torch",
+    "lr": 2e-05,
+    "weight_decay": 0.0,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "max_steps": 1500,
+    "train_batch_size": 8,
+    "grad_accum": 1,
+    "max_label_len": 24,
+    "n_train": 16384,
+    "n_eval": 1000,
+    "eval_batch_size": 16,
+    "max_new_tokens": 16,
+    "dtype": "bfloat16"
+  },
+  "train_loss_start": 6.200750827789307,
+  "train_loss_end_mean10": 1.1620739996433258,
+  "trainable_report": {
+    "config": "PRIMARY_A",
+    "vision_init": "V0",
+    "lm_init": "PG",
+    "swap_info": {
+      "vision": {
+        "source": "google/siglip-so400m-patch14-224",
+        "vision_pos_embed_action": "none (native 224, 256 positions \u2014 direct load)",
+        "vision_pos_embed_resized": [],
+        "vision_confidence": "full",
+        "n_keys_loaded": 437
+      }
+    },
+    "swap_gate": {
+      "swapped": {
+        "vision_tower": {
+          "max_abs_delta_vs_PG": 0.125
+        }
+      },
+      "non_swapped_bitwise_identical": {
+        "language_model": true,
+        "multi_modal_projector": true
+      },
+      "param_counts": {
+        "vision_tower": {
+          "n_keys": 437,
+          "n_params": 412442352
+        },
+        "language_model": {
+          "n_keys": 288,
+          "n_params": 2617143552
+        },
+        "multi_modal_projector": {
+          "n_keys": 2,
+          "n_params": 2656512
+        }
+      },
+      "forward_finite": true
+    },
+    "trainable_params": 23423232,
+    "total_params": 3053009136,
+    "trainable_pct": 0.7672,
+    "lora_params": 20766720,
+    "connector_params": 2656512,
+    "submodule_paths": {
+      "vision_tower": "model.vision_tower",
+      "multi_modal_projector": "model.multi_modal_projector",
+      "language_model": "model.language_model"
+    }
+  },
+  "train_secs": 243.4,
+  "elapsed_sec": 264.1,
+  "gpu": "NVIDIA B200",
+  "sample_predictions": [
+    {
+      "prompt": "answer en what is the zip code of google inc.?",
+      "pred": "94901",
+      "score": 0.0,
+      "gt": [
+        "94043",
+        "94043",
+        "94043"
+      ]
+    },
+    {
+      "prompt": "answer en what time is it?",
+      "pred": "1:10",
+      "score": 0.0,
+      "gt": [
+        "10:45",
+        "6:45",
+        "6:45"
+      ]
+    },
+    {
+      "prompt": "answer en what is the building made of?",
+      "pred": "brick",
+      "score": 1.0,
+      "gt": [
+        "answering does not require reading text in the image",
+        "answering does not require reading text in the image",
+        "answering does not require reading text in the image"
+      ]
+    },
+    {
+      "prompt": "answer en what type of geek are they referring to?",
+      "pred": "star wars",
+      "score": 1.0,
+      "gt": [
+        "starwars",
+        "starwars",
+        "star wars"
+      ]
+    },
+    {
+      "prompt": "answer en what number is on the jersey?",
+      "pred": "9",
+      "score": 1.0,
+      "gt": [
+        "9",
+        "9",
+        "9"
+      ]
+    },
+    {
+      "prompt": "answer en what is the car number?",
+      "pred": "818",
+      "score": 0.6666666666666667,
+      "gt": [
+        "118",
+        "118",
+        "118"
+      ]
+    },
+    {
+      "prompt": "answer en what is the name of the producer mentioned?",
+      "pred": "jruby",
+      "score": 1.0,
+      "gt": [
+        "jruby",
+        "jruby",
+        "jruby"
+      ]
+    },
+    {
+      "prompt": "answer en what locations are shown?",
+      "pred": "brookfield ct new jersey ct",
+      "score": 0.0,
+      "gt": [
+        "bristol, ct, new britain, ct",
+        "bristol ct, new brittain ct",
+        "bristol, ct, new briton, ct"
+      ]
+    },
+    {
+      "prompt": "answer en preload what kind of hit?",
+      "pred": "top",
+      "score": 1.0,
+      "gt": [
+        "top",
+        "top hit",
+        "top"
+      ]
+    },
+    {
+      "prompt": "answer en what's the time next to domingo?",
+      "pred": "19:00",
+      "score": 1.0,
+      "gt": [
+        "19:00 hs",
+        "19:00 hrs",
+        "19:00 hours"
+      ]
+    },
+    {
+      "prompt": "answer en what kind of shop is the car parked in front of?",
+      "pred": "tyres breaks servicing",
+      "score": 1.0,
+      "gt": [
+        "car wash",
+        "car wash",
+        "auto shop (tyres, breaks, servicing, hand car wash)"
+      ]
+    },
+    {
+      "prompt": "answer en what does it say on his shirt?",
+      "pred": "up",
+      "score": 1.0,
+      "gt": [
+        "up",
+        "up",
+        "up"
+      ]
+    },
+    {
+      "prompt": "answer en what is the label on the green bin?",
+      "pred": "water",
+      "score": 0.0,
+      "gt": [
+        "unanswerable",
+        "pro nine",
+        "20"
+      ]
+    },
+    {
+      "prompt": "answer en what is the first sign in white saying is ahead?",
+      "pred": "centro",
+      "score": 0.0,
+      "gt": [
+        "centru town centre",
+        "centru town centre",
+        "centru town centre"
+      ]
+    },
+    {
+      "prompt": "answer en what is the bottom word?",
+      "pred": "stroke",
+      "score": 0.0,
+      "gt": [
+        "asshole",
+        "asshole",
+        "asshole"
+      ]
+    },
+    {
+      "prompt": "answer en what word is in yellow on a purple background?",
+      "pred": "sale",
+      "score": 1.0,
+      "gt": [
+        "sale",
+        "sale",
+        "sale"
+      ]
+    },
+    {
+      "prompt": "answer en what is in the can?",
+      "pred": "clear cooler",
+      "score": 1.0,
+      "gt": [
+        "beer",
+        "clear cooler",
+        "clear cooler"
+      ]
+    },
+    {
+      "prompt": "answer en what does his shirt say?",
+      "pred": "usn",
+      "score": 0.0,
+      "gt": [
+        "unanswerable",
+        "unanswerable",
+        "unanswerable"
+      ]
+    },
+    {
+      "prompt": "answer en what is the name of the rec center holding this event?",
+      "pred": "aliki",
+      "score": 0.8,
+      "gt": [
+        "alki recreation center",
+        "alki recreation center",
+        "alki rec center"
+      ]
+    },
+    {
+      "prompt": "answer en what year is the mexican dollar from?",
+      "pred": "1838",
+      "score": 1.0,
+      "gt": [
+        "1838",
+        "1838",
+        "1838"
+      ]
+    },
+    {
+      "prompt": "answer en what kind of recordings do they have / make?",
+      "pred": "world-class",
+      "score": 1.0,
+      "gt": [
+        "richest",
+        "world-class",
+        "world-class"
+      ]
+    },
+    {
+      "prompt": "answer en what are those giant red letters saying?",
+      "pred": "dairy",
+      "score": 1.0,
+      "gt": [
+        "dairy",
+        "dairy",
+        "airy"
+      ]
+    },
+    {
+      "prompt": "answer en what is playing on the i pod?",
+      "pred": "saturday morning co",
+      "score": 0.5,
+      "gt": [
+        "hong kong phooey - sublime",
+        "sublime",
+        "hong kong phooey sublime"
+      ]
+    },
+    {
+      "prompt": "answer en what is the time on the phone?",
+      "pred": "1:28",
+      "score": 0.0,
+      "gt": [
+        "11:05pm",
+        "11:05 pm",
+        "11:05 pm"
+      ]
+    },
+    {
+      "prompt": "answer en what word starting with s is the first word printed on this clock face?",
+      "pred": "shepherd",
+      "score": 1.0,
+      "gt": [
+        "shepherd",
+        "shepherd",
+        "shepherd"
+      ]
+    },
+    {
+      "prompt": "answer en which number is the soccer player displaying on his shorts?",
+      "pred": "21",
+      "score": 1.0,
+      "gt": [
+        "21",
+        "21",
+        "21"
+      ]
+    },
+    {
+      "prompt": "answer en what brand of rum is on display?",
+      "pred": "bacardi",
+      "score": 0.0,
+      "gt": [
+        "brugal",
+        "brugal ",
+        "brugal"
+      ]
+    },
+    {
+      "prompt": "answer en its a xerox machine?",
+      "pred": "no",
+      "score": 1.0,
+      "gt": [
+        "unanswerable",
+        "no, laptop",
+        "answering does not require reading text in the image"
+      ]
+    },
+    {
+      "prompt": "answer en what is the make of this vehicle?",
+      "pred": "volkswagen",
+      "score": 1.0,
+      "gt": [
+        "volkswagen",
+        "volkswagon ",
+        "vw"
+      ]
+    },
+    {
+      "prompt": "answer en what is the current time, going by what's on the clock?",
+      "pred": "1:10",
+      "score": 0.6,
+      "gt": [
+        "11:19",
+        "3:52",
+        "11:18"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "budget_label": "steps_3000",
+  "recipe": "frozen recipe with override {'max_steps': 3000}",
+  "task": "VQAv2",
+  "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+  "per_config": {
+    "CEILING": {
+      "mean": 0.7444444444444445,
+      "mean_pct": 74.444,
+      "sd": 0.0030245905752924267,
+      "ci95_low": 0.7410217980060908,
+      "ci95_high": 0.7478670908827981,
+      "per_seed": [
+        0.7456666666666666,
+        0.7466666666666667,
+        0.7410000000000001
+      ],
+      "n": 3
+    },
+    "PRIMARY_A": {
+      "mean": 0.7354444444444449,
+      "mean_pct": 73.544,
+      "sd": 0.002589151155051289,
+      "ci95_low": 0.7325145440964156,
+      "ci95_high": 0.7383743447924742,
+      "per_seed": [
+        0.734666666666667,
+        0.7333333333333337,
+        0.7383333333333336
+      ],
+      "n": 3
+    },
+    "PRIMARY_B": {
+      "mean": 0.6355555555555554,
+      "mean_pct": 63.556,
+      "sd": 0.0068340108065252855,
+      "ci95_low": 0.6278221443171228,
+      "ci95_high": 0.6432889667939881,
+      "per_seed": [
+        0.6276666666666665,
+        0.6396666666666666,
+        0.6393333333333332
+      ],
+      "n": 3
+    },
+    "FLOOR": {
+      "mean": 0.6182222222222221,
+      "mean_pct": 61.822,
+      "sd": 0.006500712211693275,
+      "ci95_low": 0.6108659738493452,
+      "ci95_high": 0.6255784705950991,
+      "per_seed": [
+        0.6153333333333333,
+        0.6256666666666664,
+        0.6136666666666665
+      ],
+      "n": 3
+    }
+  },
+  "per_seed_raw": {
+    "CEILING": {
+      "0": 0.7456666666666666,
+      "1": 0.7466666666666667,
+      "2": 0.7410000000000001
+    },
+    "PRIMARY_A": {
+      "0": 0.734666666666667,
+      "1": 0.7333333333333337,
+      "2": 0.7383333333333336
+    },
+    "PRIMARY_B": {
+      "0": 0.6276666666666665,
+      "1": 0.6396666666666666,
+      "2": 0.6393333333333332
+    },
+    "FLOOR": {
+      "0": 0.6153333333333333,
+      "1": 0.6256666666666664,
+      "2": 0.6136666666666665
+    }
+  },
+  "inclusion_floor": {
+    "ceiling_minus_floor": 0.12622222222222235,
+    "threshold": 0.15,
+    "pass": false
+  },
+  "S_A_vision": {
+    "S_point": 0.9286971830985951,
+    "S_ci95_low": 0.902123730378582,
+    "S_ci95_high": 0.956014362657094,
+    "n_boot_valid": 10000,
+    "tower_verdict": "H_translate (change NOT necessary) [CI-robust: 95% CI lower bound >=0.90]",
+    "question": "is the vision before->after change necessary?"
+  },
+  "S_B_lm": {
+    "S_point": 0.13732394366197154,
+    "S_ci95_low": 0.07462686567164194,
+    "S_ci95_high": 0.19453924914675738,
+    "n_boot_valid": 10000,
+    "tower_verdict": "H_repurpose (change necessary) [CI-robust: 95% CI upper bound <0.70]",
+    "question": "is the LM before->after change necessary?"
+  },
+  "VERDICT": "INCLUSION-FLOOR FAIL: CEILING-FLOOR<0.15 at this budget \u2192 VQAv2 uninformative (reported as-is, no verdict forced)."
+}

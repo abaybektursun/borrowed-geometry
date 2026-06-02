@@ -1,0 +1,42 @@
+{
+  "resolved": {
+    "PG": {
+      "repo_id": "google/paligemma2-3b-pt-224",
+      "sha": "96eeb174da13ca1a2b247e4d0867436296c36420"
+    },
+    "PG_mix": {
+      "repo_id": "google/paligemma2-3b-mix-224",
+      "sha": "8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78"
+    },
+    "PG_10b": {
+      "repo_id": "google/paligemma2-10b-pt-224",
+      "sha": "86f23f048669c9479367fcbf06c76727c2f7dc6f"
+    },
+    "L0": {
+      "repo_id": "google/gemma-2-2b",
+      "sha": "c5ebcd40d208330abc697524c919956e692655cf"
+    }
+  },
+  "submodules": {
+    "paths": {
+      "vision_tower": "model.vision_tower",
+      "multi_modal_projector": "model.multi_modal_projector",
+      "language_model": "model.language_model"
+    },
+    "top_level": [
+      "lm_head",
+      "model"
+    ]
+  },
+  "vision_config": {
+    "model_type": "siglip_vision_model",
+    "image_size": 224,
+    "patch_size": 14,
+    "hidden_size": 1152,
+    "num_hidden_layers": 27
+  },
+  "gemma_scope": {
+    "repo_id": "google/gemma-scope-2b-pt-res",
+    "sha": "fd571b47c1c64851e9b1989792367b9babb4af63"
+  }
+}

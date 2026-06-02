@@ -1,0 +1,101 @@
+{
+  "workstream": "W8 analysis-half \u2014 weight + activation cross-check figures",
+  "prereg_tag": "prereg-v10 @ 80b1167",
+  "question": "How does a full-rank LM \u0394W (W1 eff-rank ~1440) produce NO new feature directions (crosscoder emergent=0)?",
+  "discipline": "Each figure illustrates a number+null in w8_weight.json / w8_activation.json; never standalone evidence.",
+  "script": "infra/pg/w8_analysis_figures.py",
+  "figures": [
+    {
+      "stem": "fig_w8x_dW_spectra",
+      "tag": "DISCOVERY",
+      "files": [
+        "/vol/results/w8_analysis/figures/fig_w8x_dW_spectra.png",
+        "/vol/results/w8_analysis/figures/fig_w8x_dW_spectra.pdf"
+      ],
+      "claim": "LM \u0394W is full-rank (flat spectrum) for every decoder matrix type.",
+      "backing_number": {
+        "participation_ratio_mean": 1405.3
+      },
+      "null": "N3 random-null eff-rank\u22481618; rank-1 would be 1",
+      "source": "w8_analysis/w8_weight.json",
+      "caption": "Per-matrix-type \u0394W=(L1\u2212L0) normalised singular-value spectra decay slowly (no low-rank cliff): mean participation-ratio eff-rank=1405. NULL bracket: N3 random-weight null eff-rank\u22481618; a rank-1 \u0394W would be 1. Matches W1 (~1440). The LM rewrite is NOT low-rank/adapter-shaped. prereg-v10 @ 80b1167. [DISCOVERY]"
+    },
+    {
+      "stem": "fig_w8x_energy_curve",
+      "tag": "DISCOVERY",
+      "files": [
+        "/vol/results/w8_analysis/figures/fig_w8x_energy_curve.png",
+        "/vol/results/w8_analysis/figures/fig_w8x_energy_curve.pdf"
+      ],
+      "claim": "\u0394W energy is ~isotropic in W0's output basis \u2192 re-weights within W0's existing output span.",
+      "backing_number": {
+        "excess_over_chance_mean": 0.0216,
+        "frac_energy_real_mean": 0.1705
+      },
+      "null": "r/out analytic chance + random-\u0394W Monte-Carlo (both ~equal to real)",
+      "source": "w8_analysis/w8_weight.json",
+      "caption": "Fraction of \u0394W output energy inside W0's top-r left-singular (output) subspace tracks the r/out chance line (mean excess over chance=+0.022, \u2248 the random-\u0394W null). NULL = r/out (isotropic) + random-\u0394W Monte-Carlo. INTERPRETATION: \u0394W writes ~uniformly ACROSS all of W0's existing output dimensions \u2014 it re-weights the directions W0 already spans rather than adding new output directions. This reconciles the full-rank \u0394W with crosscoder emergent=0. prereg-v10 @ 80b1167. [DISCOVERY]"
+    },
+    {
+      "stem": "fig_w8x_overlap_bars",
+      "tag": "DISCOVERY",
+      "files": [
+        "/vol/results/w8_analysis/figures/fig_w8x_overlap_bars.png",
+        "/vol/results/w8_analysis/figures/fig_w8x_overlap_bars.pdf"
+      ],
+      "claim": "\u0394W's dominant output directions ~ random vs W0's dominant directions (no top-dir coincidence).",
+      "backing_number": {
+        "overlap_real_mean": 0.0682,
+        "overlap_null_mean": 0.0323
+      },
+      "null": "random-\u0394W (matched Frobenius) + chance k/out",
+      "source": "w8_analysis/w8_weight.json",
+      "caption": "Strict top-64(\u0394W)\u2194top-64(W0) output-subspace overlap = 0.068 (mean over matrices) \u2248 the random-\u0394W null 0.032 \u2248 chance k/out 0.032. NULL = random-\u0394W (matched Frobenius) + k/out. So \u0394W's MOST-energetic output directions are NOT W0's most-energetic ones \u2014 consistent with the isotropic re-mix in fig_w8x_energy_curve (\u0394W spreads across W0's full span, not concentrated on W0's top dirs, and not on NEW dirs). prereg-v10 @ 80b1167. [DISCOVERY]"
+    },
+    {
+      "stem": "fig_w8x_act_overlap",
+      "tag": "DISCOVERY",
+      "files": [
+        "/vol/results/w8_analysis/figures/fig_w8x_act_overlap.png",
+        "/vol/results/w8_analysis/figures/fig_w8x_act_overlap.pdf"
+      ],
+      "claim": "PG2-LM activations span ~the same top-k subspace as decoder-reset base activations (>> random floor).",
+      "backing_number": {
+        "overlap_real_mean": 0.1644,
+        "overlap_null_mean": 0.0277,
+        "per_layer_all": {
+          "5": 0.1745,
+          "12": 0.1395,
+          "20": 0.1793
+        }
+      },
+      "null": "random k-subspace floor (\u2248 chance k/d)",
+      "source": "w8_analysis/w8_activation.json",
+      "caption": "PCA top-64 subspace overlap between PG2-LM (after) and decoder-reset base-Gemma2 (before) PAIRED activations on shared multimodal probes: mean=0.16 (min L=0.14) \u226b the random-subspace floor 0.028 (\u2248 chance k/d 0.0278). NULL = random k-subspace of R^d. The rewrite RE-WEIGHTS within the existing activation subspace (few/no new activation directions) \u2014 the direct activation corroboration of crosscoder emergent=0. prereg-v10 @ 80b1167. [DISCOVERY]"
+    },
+    {
+      "stem": "fig_w8x_act_normratio",
+      "tag": "DISCOVERY",
+      "files": [
+        "/vol/results/w8_analysis/figures/fig_w8x_act_normratio.png",
+        "/vol/results/w8_analysis/figures/fig_w8x_act_normratio.pdf"
+      ],
+      "claim": "PG2 decoder changes image/text token norm-ratio (gain-control), measured identically before/after.",
+      "backing_number": {
+        "img_over_txt_before": {
+          "5": 0.5438,
+          "12": 0.4517,
+          "20": 0.4283
+        },
+        "img_over_txt_after": {
+          "5": 0.2336,
+          "12": 0.1766,
+          "20": 0.2809
+        }
+      },
+      "null": "norm-ratio = 1.0 reference",
+      "source": "w8_analysis/w8_activation.json",
+      "caption": "Image/text activation L2-norm ratio, before (decoder-reset base) vs after (PG2), per crosscoder layer. The shift quantifies the W4/W3 gain-control (image-token norm reshaping) as a number measured the SAME way on both halves (no swap). NULL reference = ratio 1.0 (dotted). Descriptive companion to the subspace test. prereg-v10 @ 80b1167. [DISCOVERY]"
+    }
+  ]
+}

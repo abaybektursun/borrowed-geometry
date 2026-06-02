@@ -1,0 +1,416 @@
+{
+  "config": "FLOOR",
+  "seed": 2,
+  "task": "VQAv2",
+  "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+  "score": 0.5429999999999997,
+  "score_pct": 54.3,
+  "n_eval": 1000,
+  "n_train": 16384,
+  "recipe": {
+    "task": "VQAv2",
+    "lora_rank": 64,
+    "lora_alpha": 128,
+    "lora_dropout": 0.0,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "train_connector": true,
+    "optimizer": "adamw_torch",
+    "lr": 2e-05,
+    "weight_decay": 0.0,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "max_steps": 1500,
+    "train_batch_size": 8,
+    "grad_accum": 1,
+    "max_label_len": 16,
+    "n_train": 16384,
+    "n_eval": 1000,
+    "eval_batch_size": 16,
+    "max_new_tokens": 8,
+    "dtype": "bfloat16"
+  },
+  "train_loss_start": 7.5097432136535645,
+  "train_loss_end_mean10": 0.9052433133125305,
+  "trainable_report": {
+    "config": "FLOOR",
+    "vision_init": "V0",
+    "lm_init": "L0",
+    "swap_info": {
+      "vision": {
+        "source": "google/siglip-so400m-patch14-224",
+        "vision_pos_embed_action": "none (native 224, 256 positions \u2014 direct load)",
+        "vision_pos_embed_resized": [],
+        "vision_confidence": "full",
+        "n_keys_loaded": 437
+      },
+      "lm": {
+        "source": "google/gemma-2-2b",
+        "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+        "n_decoder_keys_swapped": 287,
+        "n_embedding_keys_kept": 1,
+        "embedding_keys_kept": [
+          "embed_tokens.weight"
+        ]
+      }
+    },
+    "swap_gate": {
+      "swapped": {
+        "vision_tower": {
+          "max_abs_delta_vs_PG": 0.125
+        },
+        "language_model": {
+          "max_abs_delta_vs_PG": 0.1640625
+        }
+      },
+      "non_swapped_bitwise_identical": {
+        "multi_modal_projector": true
+      },
+      "param_counts": {
+        "vision_tower": {
+          "n_keys": 437,
+          "n_params": 412442352
+        },
+        "language_model": {
+          "n_keys": 288,
+          "n_params": 2617143552
+        },
+        "multi_modal_projector": {
+          "n_keys": 2,
+          "n_params": 2656512
+        }
+      },
+      "forward_finite": true
+    },
+    "trainable_params": 23423232,
+    "total_params": 3053009136,
+    "trainable_pct": 0.7672,
+    "lora_params": 20766720,
+    "connector_params": 2656512,
+    "submodule_paths": {
+      "vision_tower": "model.vision_tower",
+      "multi_modal_projector": "model.multi_modal_projector",
+      "language_model": "model.language_model"
+    }
+  },
+  "train_secs": 344.3,
+  "elapsed_sec": 360.3,
+  "gpu": "NVIDIA B200",
+  "dataset": "lmms-lab/VQAv2",
+  "eval_split": "validation",
+  "train_split": "train",
+  "sample_predictions": [
+    {
+      "question": "Why does this vehicle have an extra level?",
+      "pred": "no",
+      "gt_sample": [
+        "more space",
+        "luggage",
+        "for more passengers"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What game is the man playing?",
+      "pred": "chess",
+      "gt_sample": [
+        "solitaire",
+        "no game",
+        "none"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Is he on the ground?",
+      "pred": "no",
+      "gt_sample": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What can you see in the water?",
+      "pred": "boats",
+      "gt_sample": [
+        "mountain",
+        "rocks",
+        "rocks"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What color is the sky?",
+      "pred": "blue",
+      "gt_sample": [
+        "blue",
+        "blue",
+        "blue"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "Is the train shiny?",
+      "pred": "no",
+      "gt_sample": [
+        "no",
+        "no",
+        "no"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "What color is the sky?",
+      "pred": "blue",
+      "gt_sample": [
+        "gray",
+        "black and white",
+        "gray"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "How many forms of mechanical ventilation does this room have?",
+      "pred": "1",
+      "gt_sample": [
+        "3",
+        "2",
+        "3"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Does this man have a little food on his upper lip?",
+      "pred": "yes",
+      "gt_sample": [
+        "yes",
+        "no",
+        "yes"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "What type of mirror is this?",
+      "pred": "silver",
+      "gt_sample": [
+        "rear",
+        "side view",
+        "rear view mirror"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Who is campaigning from the bus?",
+      "pred": "man",
+      "gt_sample": [
+        "scott brown",
+        "scott brown",
+        "scott brown"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What is the horse running on?",
+      "pred": "dirt",
+      "gt_sample": [
+        "dirt track",
+        "ground",
+        "dirt"
+      ],
+      "acc": 0.6666666666666666
+    },
+    {
+      "question": "Is the clock on a house?",
+      "pred": "no",
+      "gt_sample": [
+        "no",
+        "no",
+        "no"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "Are their parents likely redheads?",
+      "pred": "no",
+      "gt_sample": [
+        "no",
+        "no",
+        "no"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "What plate is he at?",
+      "pred": "plate",
+      "gt_sample": [
+        "home base",
+        "homebase",
+        "home"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Are all the shelves full?",
+      "pred": "no",
+      "gt_sample": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What type of stuffed animal lays near the cat?",
+      "pred": "teddy bear",
+      "gt_sample": [
+        "bear",
+        "kangaroo",
+        "kangaroo"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What kind of trees are in the background?",
+      "pred": "pine",
+      "gt_sample": [
+        "deciduous",
+        "pine",
+        "maple"
+      ],
+      "acc": 0.3333333333333333
+    },
+    {
+      "question": "What is advertised on the kite?",
+      "pred": "nothing",
+      "gt_sample": [
+        "toy story",
+        "toy story",
+        "toy story movie"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What is on the borders back?",
+      "pred": "snow",
+      "gt_sample": [
+        "backpack",
+        "backpack",
+        "jacket"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What color is the ramp?",
+      "pred": "green",
+      "gt_sample": [
+        "brown",
+        "yellow",
+        "brown"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Are the seat back cushions on this train solid or patterned?",
+      "pred": "solid",
+      "gt_sample": [
+        "patterned",
+        "patterned",
+        "patterned"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Is the cat looking at the camera?",
+      "pred": "yes",
+      "gt_sample": [
+        "no",
+        "no",
+        "no"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "What is the truck riding on?",
+      "pred": "dirt",
+      "gt_sample": [
+        "it is parked at garage",
+        "tires",
+        "wheels"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Is there cheese on this pizza?",
+      "pred": "yes",
+      "gt_sample": [
+        "no",
+        "no",
+        "no"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "Is the dog looking out the window?",
+      "pred": "yes",
+      "gt_sample": [
+        "no",
+        "no",
+        "no"
+      ],
+      "acc": 0.0
+    },
+    {
+      "question": "Is the bus moving?",
+      "pred": "yes",
+      "gt_sample": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "Was this food to-go?",
+      "pred": "no",
+      "gt_sample": [
+        "no",
+        "yes",
+        "corned beef"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "Would this pedestal be considered roman?",
+      "pred": "no",
+      "gt_sample": [
+        "no",
+        "yes",
+        "no"
+      ],
+      "acc": 1.0
+    },
+    {
+      "question": "How old do the students look?",
+      "pred": "young",
+      "gt_sample": [
+        "13",
+        "8",
+        "young"
+      ],
+      "acc": 0.6666666666666666
+    }
+  ],
+  "budget_label": "rank_64",
+  "budget_override": {
+    "lora_rank": 64,
+    "lora_alpha": 128
+  }
+}

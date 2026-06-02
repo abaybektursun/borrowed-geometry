@@ -1,0 +1,485 @@
+{
+  "task": "refcoco",
+  "config": "CEILING",
+  "seed": 0,
+  "dataset": "lmms-lab/RefCOCO",
+  "train_split": "val",
+  "eval_split": "testA",
+  "metric": "acc@0.5 IoU (REC, <loc> box decode)",
+  "metric_source": "acc@0.5 IoU \u2014 Yu et al. RefCOCO 2016; PaliGemma reports acc@0.5",
+  "prompt_source": "big_vision proj/paligemma/transfers/refcoco.py PREFIX='detect {expr}\\n'; PaliGemma <locDDDD> 1024-bin grid, order (y0,x0,y1,x1)",
+  "prompt_prefix": "detect {expr}\\n",
+  "score": 0.842,
+  "n_eval": 1000,
+  "n_train": 8811,
+  "same_split_disjoint": false,
+  "recipe": {
+    "task": "refcoco",
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "train_connector": true,
+    "optimizer": "adamw_torch",
+    "lr": 2e-05,
+    "weight_decay": 0.0,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "max_steps": 1500,
+    "train_batch_size": 8,
+    "grad_accum": 1,
+    "max_label_len": 24,
+    "n_train": 16384,
+    "n_eval": 1000,
+    "eval_batch_size": 16,
+    "max_new_tokens": 24,
+    "dtype": "bfloat16"
+  },
+  "train_loss_start": 6.627593040466309,
+  "train_loss_end_mean10": 2.8939337968826293,
+  "trainable_report": {
+    "trainable_params": 23423232,
+    "total_params": 3053009136,
+    "trainable_pct": 0.7672,
+    "lora_params": 20766720,
+    "connector_params": 2656512,
+    "submodule_paths": {
+      "vision_tower": "model.vision_tower",
+      "multi_modal_projector": "model.multi_modal_projector",
+      "language_model": "model.language_model"
+    }
+  },
+  "train_secs": 226.3,
+  "elapsed_sec": 239.5,
+  "gpu": "NVIDIA B200",
+  "sample_predictions": [
+    {
+      "prompt": "detect tennis player on the left, holding a racket\n",
+      "pred": "<loc0336><loc0239><loc1023><loc0445><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.32992975382391687,
+          0.2469843864440918,
+          1.0,
+          0.4415000081062317
+        ],
+        "expr": "tennis player on the left, holding a racket"
+      }
+    },
+    {
+      "prompt": "detect woman in green shirt\n",
+      "pred": "<loc0103><loc0000><loc1023><loc0143><eos>",
+      "score": 0.0,
+      "gt": {
+        "box_yxyx": [
+          0.17977778116861978,
+          0.1390468716621399,
+          1.00000001695421,
+          0.3191718697547913
+        ],
+        "expr": "woman in green shirt"
+      }
+    },
+    {
+      "prompt": "detect red shirt\n",
+      "pred": "<loc0000><loc0678><loc1023><loc0940><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.00224824350946681,
+          0.6596875190734863,
+          0.9865105357326445,
+          0.9265625238418579
+        ],
+        "expr": "red shirt"
+      }
+    },
+    {
+      "prompt": "detect Man tying tie\n",
+      "pred": "<loc0278><loc0350><loc0968><loc0679><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.2725208282470703,
+          0.34664063453674315,
+          0.9830624898274739,
+          0.6596250057220459
+        ],
+        "expr": "Man tying tie"
+      }
+    },
+    {
+      "prompt": "detect person on left\n",
+      "pred": "<loc0182><loc0250><loc0986><loc0584><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.16874000549316406,
+          0.2498133341471354,
+          0.9542799835205078,
+          0.5808800048828126
+        ],
+        "expr": "person on left"
+      }
+    },
+    {
+      "prompt": "detect [no, sorry.] batter\n",
+      "pred": "<loc0366><loc0315><loc0934><loc0598><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.3563934254702137,
+          0.3141406297683716,
+          0.9191803049985363,
+          0.5864062547683716
+        ],
+        "expr": "[no, sorry.] batter"
+      }
+    },
+    {
+      "prompt": "detect person ( not reflection )\n",
+      "pred": "<loc0000><loc0506><loc1023><loc1023><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.0013124999900658925,
+          0.49381251335144044,
+          0.9999999898175399,
+          1.0
+        ],
+        "expr": "person ( not reflection )"
+      }
+    },
+    {
+      "prompt": "detect 2nd girl from right, in white\n",
+      "pred": "<loc0127><loc0310><loc0658><loc0860><eos>",
+      "score": 0.0,
+      "gt": {
+        "box_yxyx": [
+          0.0891406238079071,
+          0.24931249618530274,
+          0.726500004529953,
+          0.5571718692779541
+        ],
+        "expr": "2nd girl from right, in white"
+      }
+    },
+    {
+      "prompt": "detect guy bottom left\n",
+      "pred": "<loc0602><loc0000><loc1023><loc0250><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.5842622850762039,
+          0.0,
+          0.9887587750544313,
+          0.22939062118530273
+        ],
+        "expr": "guy bottom left"
+      }
+    },
+    {
+      "prompt": "detect man\n",
+      "pred": "<loc0278><loc0021><loc1023><loc0422><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.29437500635782876,
+          0.025281250476837158,
+          0.9865208625793457,
+          0.40449999570846557
+        ],
+        "expr": "man"
+      }
+    },
+    {
+      "prompt": "detect man on right dark hoodie\n",
+      "pred": "<loc0221><loc0708><loc1023><loc1023><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.20897999572753906,
+          0.67117333984375,
+          0.9820199737548828,
+          0.991760009765625
+        ],
+        "expr": "man on right dark hoodie"
+      }
+    },
+    {
+      "prompt": "detect person wearing all white\n",
+      "pred": "<loc0103><loc0812><loc0845><loc1023><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.09539583524068197,
+          0.7533437728881835,
+          0.7769166787465414,
+          1.0000000238418578
+        ],
+        "expr": "person wearing all white"
+      }
+    },
+    {
+      "prompt": "detect chair right\n",
+      "pred": "<loc0448><loc0531><loc1023><loc1023><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.45160417556762694,
+          0.5225781440734864,
+          0.9785000165303548,
+          0.9935469150543212
+        ],
+        "expr": "chair right"
+      }
+    },
+    {
+      "prompt": "detect yellow coat guy\n",
+      "pred": "<loc0517><loc0145><loc0838><loc0344><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.4876458485921224,
+          0.10954687595367432,
+          0.8202291806538899,
+          0.3370781183242798
+        ],
+        "expr": "yellow coat guy"
+      }
+    },
+    {
+      "prompt": "detect batter\n",
+      "pred": "<loc0267><loc0179><loc1023><loc0971><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.25182812213897704,
+          0.16393442622950818,
+          0.9862031221389771,
+          0.9468150083019248
+        ],
+        "expr": "batter"
+      }
+    },
+    {
+      "prompt": "detect red\n",
+      "pred": "<loc0064><loc0340><loc0421><loc0674><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.0528124988079071,
+          0.2895316094927821,
+          0.3910937488079071,
+          0.6579156915812079
+        ],
+        "expr": "red"
+      }
+    },
+    {
+      "prompt": "detect guy writing on boy shirt\n",
+      "pred": "<loc0336><loc0439><loc0917><loc0867><eos>",
+      "score": 0.0,
+      "gt": {
+        "box_yxyx": [
+          0.4202031135559082,
+          0.009461358224480158,
+          0.9466718673706055,
+          0.5387353629083209
+        ],
+        "expr": "guy writing on boy shirt"
+      }
+    },
+    {
+      "prompt": "detect standing man\n",
+      "pred": "<loc0014><loc0052><loc1023><loc0592><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.0471875011920929,
+          0.04061176524442785,
+          0.9999999821186065,
+          0.5820470607981962
+        ],
+        "expr": "standing man"
+      }
+    },
+    {
+      "prompt": "detect kid with glasses\n",
+      "pred": "<loc0184><loc0325><loc0986><loc0685><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.17919999186197916,
+          0.31879998779296875,
+          0.9689066975911458,
+          0.6644199829101562
+        ],
+        "expr": "kid with glasses"
+      }
+    },
+    {
+      "prompt": "detect guy in brown coat holding kid\n",
+      "pred": "<loc0474><loc0687><loc0961><loc1023><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.4782656192779541,
+          0.6596825493706597,
+          0.9498593807220459,
+          0.9907936701698908
+        ],
+        "expr": "guy in brown coat holding kid"
+      }
+    },
+    {
+      "prompt": "detect dark butt to the right\n",
+      "pred": "<loc0207><loc0798><loc0798><loc1023><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.19482233399263696,
+          0.7776850182240403,
+          0.7804060676174519,
+          0.9999999759704109
+        ],
+        "expr": "dark butt to the right"
+      }
+    },
+    {
+      "prompt": "detect player top left with curly hair\n",
+      "pred": "<loc0179><loc0000><loc0961><loc0471><eos>",
+      "score": 0.0,
+      "gt": {
+        "box_yxyx": [
+          0.17227083841959637,
+          0.03403125107288361,
+          0.48214584986368814,
+          0.2953281193971634
+        ],
+        "expr": "player top left with curly hair"
+      }
+    },
+    {
+      "prompt": "detect person on left\n",
+      "pred": "<loc0386><loc0359><loc0750><loc0600><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.3780468702316284,
+          0.3468384217880928,
+          0.7394687414169312,
+          0.5698829132723305
+        ],
+        "expr": "person on left"
+      }
+    },
+    {
+      "prompt": "detect guy in sweater on bench using phone\n",
+      "pred": "<loc0000><loc0093><loc1023><loc0672><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.0,
+          0.08059375286102295,
+          0.9800938709241124,
+          0.6677968740463257
+        ],
+        "expr": "guy in sweater on bench using phone"
+      }
+    },
+    {
+      "prompt": "detect mid guy\n",
+      "pred": "<loc0247><loc0452><loc0903><loc0706><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.2395625114440918,
+          0.4488750139872233,
+          0.8872656345367431,
+          0.6817708492279053
+        ],
+        "expr": "mid guy"
+      }
+    },
+    {
+      "prompt": "detect guy on skateboard\n",
+      "pred": "<loc0166><loc0127><loc0782><loc0422><eos>",
+      "score": 0.0,
+      "gt": {
+        "box_yxyx": [
+          0.1617968797683716,
+          0.3233489632885685,
+          0.9011250257492065,
+          0.6972131304774407
+        ],
+        "expr": "guy on skateboard"
+      }
+    },
+    {
+      "prompt": "detect Second from right, holding midriff\n",
+      "pred": "<loc0133><loc0622><loc1023><loc0845><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.13444201012408968,
+          0.6054999828338623,
+          0.9999999916527412,
+          0.8502968549728394
+        ],
+        "expr": "Second from right, holding midriff"
+      }
+    },
+    {
+      "prompt": "detect person at top leaning over\n",
+      "pred": "<loc0000><loc0487><loc0253><loc0759><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.0,
+          0.4584218978881836,
+          0.2561875025431315,
+          0.717984390258789
+        ],
+        "expr": "person at top leaning over"
+      }
+    },
+    {
+      "prompt": "detect catcher\n",
+      "pred": "<loc0734><loc0101><loc1023><loc0393><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.7252708435058594,
+          0.095703125,
+          1.0,
+          0.375
+        ],
+        "expr": "catcher"
+      }
+    },
+    {
+      "prompt": "detect hot girl\n",
+      "pred": "<loc0092><loc0250><loc0855><loc0616><eos>",
+      "score": 1.0,
+      "gt": {
+        "box_yxyx": [
+          0.09177985626863931,
+          0.2755625009536743,
+          0.8355971521739379,
+          0.6016249895095825
+        ],
+        "expr": "hot girl"
+      }
+    }
+  ]
+}
