@@ -36,11 +36,23 @@ def _soft(z, thr):
     return torch.sign(z) * torch.clamp(z.abs() - thr, min=0.0)
 
 
+def _specnorm_sq(D, n_iter=15):
+    """σ_max(D)² = λ_max(DᵀD) via power iteration (cheap; replaces a full 4096² SVD per FISTA call,
+    the sparse arm's dominant cost). D:(K,d) → iterate the d-dim eigenvector of DᵀD."""
+    import torch
+    v = torch.randn(D.shape[1], device=D.device, dtype=D.dtype)
+    v = v / v.norm().clamp_min(1e-30)
+    for _ in range(n_iter):
+        v = D.T @ (D @ v)
+        v = v / v.norm().clamp_min(1e-30)
+    return (D @ v).pow(2).sum().item()
+
+
 def _fista(X, D, lam, n_iter):
     """min_A 0.5‖X − A Dᵀ‖² + λ‖A‖₁ via FISTA. X:(R,d) D:(K,d) → A:(R,K). On X's device/dtype."""
     import torch
     R, K = X.shape[0], D.shape[0]
-    L = torch.linalg.matrix_norm(D @ D.T, ord=2).item()
+    L = _specnorm_sq(D)
     eta = 1.0 / max(L, 1e-12)
     A = torch.zeros(R, K, dtype=X.dtype, device=X.device)
     Y = A.clone(); t = 1.0
@@ -50,19 +62,6 @@ def _fista(X, D, lam, n_iter):
         t_next = 0.5 * (1.0 + (1.0 + 4.0 * t * t) ** 0.5)
         Y = A_next + ((t - 1.0) / t_next) * (A_next - A)
         A, t = A_next, t_next
-    return A
-
-
-def _debias(X, A, D, rel_tol=1e-3):
-    """Per-row LS refit on the L1 support → tight (unbiased) reconstruction; support stays sparse."""
-    import torch
-    A = A.clone()
-    row_thr = rel_tol * A.abs().max(dim=1, keepdim=True).values.clamp_min(1e-30)
-    for i in range(X.shape[0]):
-        supp = (A[i].abs() > row_thr[i]).nonzero(as_tuple=True)[0]
-        A[i] = 0.0
-        if supp.numel() > 0:
-            A[i, supp] = torch.linalg.lstsq(D[supp].T, X[i]).solution
     return A
 
 
@@ -169,7 +168,11 @@ def main():
             dW = (after_sd[k].float() - base_sd[k].float()).to(device)
             X = dW if orient[k] else dW.T
             D = dicts[k]
-            A = _debias(X, _fista(X, D, lam_frac * _lam_max(X, D), a.n_iter), D)
+            # No per-row debias (a Python lstsq loop over thousands of rows is intractable at LM
+            # scale). N_behav = active-atom count is debias-independent; the L1 coefficient shrinkage
+            # makes R_cap a CONSERVATIVE underestimate of the sparse arm (it can only lower R_cap →
+            # if even the shrunk sparse recon clears τ* at small N, that is strong for H_sparse_basis).
+            A = _fista(X, D, lam_frac * _lam_max(X, D), a.n_iter)
             R = A @ D                                                    # (samples, dim)
             recon = R if orient[k] else R.T                             # back to (out, in)
             edited[k] = (base_sd[k].float().to(device) + recon).to(torch.bfloat16)
