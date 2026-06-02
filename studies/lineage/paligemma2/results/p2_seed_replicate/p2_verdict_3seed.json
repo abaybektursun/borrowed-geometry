@@ -1,0 +1,449 @@
+{
+  "verdict": "PARTIAL \u2014 ['coco_captions'] FIRM (seed-replicated); ['refcoco'] NOT replicated (downgrade ['refcoco'] to single-seed-fragile, flag).",
+  "n_seeds": 3,
+  "seeds": [
+    0,
+    42,
+    1337
+  ],
+  "firm": [
+    "coco_captions"
+  ],
+  "fragile": [
+    "refcoco"
+  ],
+  "per_task": {
+    "refcoco": {
+      "grounding": true,
+      "n_seeds": 3,
+      "n_gate_pass": 2,
+      "seeds_passing": [
+        42,
+        1337
+      ],
+      "seeds_failing": [
+        0
+      ],
+      "target_minus_random": {
+        "mean": 0.023333333333333355,
+        "std": 0.00659966329107445,
+        "min": 0.016000000000000014,
+        "max": 0.03200000000000003,
+        "n": 3
+      },
+      "beats_delta": {
+        "mean": 0.03933333333333333,
+        "std": 0.0009428090415820641,
+        "min": 0.038,
+        "max": 0.04,
+        "n": 3
+      },
+      "rho": {
+        "mean": -0.9155870112510924,
+        "std": 0.043311239012329375,
+        "min": -0.9746794344808964,
+        "max": -0.872081599272381,
+        "n": 3
+      },
+      "sign_consistent": true,
+      "consistent_all_seeds": false,
+      "per_seed": {
+        "0": {
+          "rho": -0.872081599272381,
+          "rho_stored": -0.9,
+          "monotone": false,
+          "target_minus_random": 0.016000000000000014,
+          "beats_delta_mean": 0.04,
+          "beats_ci": [
+            0.016,
+            0.066
+          ],
+          "beats_random_fdr": true,
+          "gate_pass": false
+        },
+        "42": {
+          "rho": -0.9746794344808964,
+          "rho_stored": -1.0,
+          "monotone": true,
+          "target_minus_random": 0.02200000000000002,
+          "beats_delta_mean": 0.038,
+          "beats_ci": [
+            0.016,
+            0.062
+          ],
+          "beats_random_fdr": true,
+          "gate_pass": true
+        },
+        "1337": {
+          "rho": -0.9,
+          "rho_stored": -0.9,
+          "monotone": true,
+          "target_minus_random": 0.03200000000000003,
+          "beats_delta_mean": 0.04,
+          "beats_ci": [
+            0.016,
+            0.064
+          ],
+          "beats_random_fdr": true,
+          "gate_pass": true
+        }
+      }
+    },
+    "coco_captions": {
+      "grounding": false,
+      "n_seeds": 3,
+      "n_gate_pass": 3,
+      "seeds_passing": [
+        0,
+        42,
+        1337
+      ],
+      "seeds_failing": [],
+      "target_minus_random": {
+        "mean": 0.04818825662319067,
+        "std": 0.003410848345018351,
+        "min": 0.043399659540893865,
+        "max": 0.05108538031947307,
+        "n": 3
+      },
+      "beats_delta": {
+        "mean": 0.11844865430263884,
+        "std": 0.004366440145537514,
+        "min": 0.11327946983685237,
+        "max": 0.12395871201744199,
+        "n": 3
+      },
+      "rho": {
+        "mean": -0.9666666666666667,
+        "std": 0.04714045207910316,
+        "min": -1.0,
+        "max": -0.9,
+        "n": 3
+      },
+      "sign_consistent": true,
+      "consistent_all_seeds": true,
+      "per_seed": {
+        "0": {
+          "rho": -1.0,
+          "rho_stored": -1.0,
+          "monotone": true,
+          "target_minus_random": 0.043399659540893865,
+          "beats_delta_mean": 0.11327946983685237,
+          "beats_ci": [
+            0.08131079594932773,
+            0.1432062639611551
+          ],
+          "beats_random_fdr": true,
+          "gate_pass": true
+        },
+        "42": {
+          "rho": -1.0,
+          "rho_stored": -1.0,
+          "monotone": true,
+          "target_minus_random": 0.05007973000920507,
+          "beats_delta_mean": 0.11810778105362217,
+          "beats_ci": [
+            0.08688144450365864,
+            0.15445921833198675
+          ],
+          "beats_random_fdr": true,
+          "gate_pass": true
+        },
+        "1337": {
+          "rho": -0.9,
+          "rho_stored": -0.9,
+          "monotone": true,
+          "target_minus_random": 0.05108538031947307,
+          "beats_delta_mean": 0.12395871201744199,
+          "beats_ci": [
+            0.0876448027392721,
+            0.16002283496398345
+          ],
+          "beats_random_fdr": true,
+          "gate_pass": true
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "rho": -0.872081599272381,
+      "rho_stored": -0.9,
+      "monotone": false,
+      "monotone_stored": true,
+      "target_minus_random": 0.016000000000000014,
+      "beats_delta_mean": 0.04,
+      "beats_ci_low": 0.016,
+      "beats_ci_high": 0.066,
+      "beats_sig": true,
+      "beats_p": 0.0008565142230863576,
+      "target_effect_maxdose": 0.018000000000000016,
+      "random_effect_maxdose": 0.0020000000000000018,
+      "gate_pass": false,
+      "task": "refcoco",
+      "seed": 0,
+      "target_curve": [
+        0.612,
+        0.612,
+        0.6,
+        0.61,
+        0.594
+      ],
+      "random_curve": [
+        0.612,
+        0.614,
+        0.604,
+        0.616,
+        0.614
+      ],
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "beats_random_fdr": true,
+      "gate_pass_fdr": false
+    },
+    {
+      "rho": -0.9746794344808964,
+      "rho_stored": -1.0,
+      "monotone": true,
+      "monotone_stored": true,
+      "target_minus_random": 0.02200000000000002,
+      "beats_delta_mean": 0.038,
+      "beats_ci_low": 0.016,
+      "beats_ci_high": 0.062,
+      "beats_sig": true,
+      "beats_p": 0.000601429332561465,
+      "target_effect_maxdose": 0.02400000000000002,
+      "random_effect_maxdose": 0.0020000000000000018,
+      "gate_pass": true,
+      "task": "refcoco",
+      "seed": 42,
+      "target_curve": [
+        0.612,
+        0.61,
+        0.61,
+        0.606,
+        0.588
+      ],
+      "random_curve": [
+        0.612,
+        0.612,
+        0.612,
+        0.614,
+        0.614
+      ],
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "beats_random_fdr": true,
+      "gate_pass_fdr": true
+    },
+    {
+      "rho": -0.9,
+      "rho_stored": -0.9,
+      "monotone": true,
+      "monotone_stored": true,
+      "target_minus_random": 0.03200000000000003,
+      "beats_delta_mean": 0.04,
+      "beats_ci_low": 0.016,
+      "beats_ci_high": 0.064,
+      "beats_sig": true,
+      "beats_p": 0.0005442239716461073,
+      "target_effect_maxdose": 0.040000000000000036,
+      "random_effect_maxdose": 0.008000000000000007,
+      "gate_pass": true,
+      "task": "refcoco",
+      "seed": 1337,
+      "target_curve": [
+        0.616,
+        0.61,
+        0.6,
+        0.602,
+        0.576
+      ],
+      "random_curve": [
+        0.616,
+        0.616,
+        0.612,
+        0.61,
+        0.608
+      ],
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "beats_random_fdr": true,
+      "gate_pass_fdr": true
+    },
+    {
+      "rho": -1.0,
+      "rho_stored": -1.0,
+      "monotone": true,
+      "monotone_stored": true,
+      "target_minus_random": 0.043399659540893865,
+      "beats_delta_mean": 0.11327946983685237,
+      "beats_ci_low": 0.08131079594932773,
+      "beats_ci_high": 0.1432062639611551,
+      "beats_sig": true,
+      "beats_p": 3.638200851696638e-13,
+      "target_effect_maxdose": 0.050856249632851735,
+      "random_effect_maxdose": 0.007456590091957871,
+      "gate_pass": true,
+      "task": "coco_captions",
+      "seed": 0,
+      "target_curve": [
+        1.5022054360414976,
+        1.493529142846823,
+        1.4779822912805378,
+        1.45773516217404,
+        1.4513491864086459
+      ],
+      "random_curve": [
+        1.5022054360414976,
+        1.4996510799599676,
+        1.497529795363636,
+        1.48072675047151,
+        1.4947488459495397
+      ],
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "beats_random_fdr": true,
+      "gate_pass_fdr": true
+    },
+    {
+      "rho": -1.0,
+      "rho_stored": -1.0,
+      "monotone": true,
+      "monotone_stored": true,
+      "target_minus_random": 0.05007973000920507,
+      "beats_delta_mean": 0.11810778105362217,
+      "beats_ci_low": 0.08688144450365864,
+      "beats_ci_high": 0.15445921833198675,
+      "beats_sig": true,
+      "beats_p": 3.667288694941817e-12,
+      "target_effect_maxdose": 0.07454128737493382,
+      "random_effect_maxdose": 0.024461557365728748,
+      "gate_pass": true,
+      "task": "coco_captions",
+      "seed": 42,
+      "target_curve": [
+        1.5022054360414976,
+        1.499125669235712,
+        1.4675003601230587,
+        1.4516898794002469,
+        1.4276641486665638
+      ],
+      "random_curve": [
+        1.5022054360414976,
+        1.503732812959445,
+        1.492445164704953,
+        1.4871944328361453,
+        1.4777438786757688
+      ],
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "beats_random_fdr": true,
+      "gate_pass_fdr": true
+    },
+    {
+      "rho": -0.9,
+      "rho_stored": -0.9,
+      "monotone": true,
+      "monotone_stored": true,
+      "target_minus_random": 0.05108538031947307,
+      "beats_delta_mean": 0.12395871201744199,
+      "beats_ci_low": 0.0876448027392721,
+      "beats_ci_high": 0.16002283496398345,
+      "beats_sig": true,
+      "beats_p": 9.501177622439627e-12,
+      "target_effect_maxdose": 0.055829153863069525,
+      "random_effect_maxdose": 0.004743773543596452,
+      "gate_pass": true,
+      "task": "coco_captions",
+      "seed": 1337,
+      "target_curve": [
+        1.496477127689306,
+        1.5018131836421507,
+        1.4761189215219954,
+        1.4598072206424868,
+        1.4406479738262365
+      ],
+      "random_curve": [
+        1.496477127689306,
+        1.5186771982763747,
+        1.4997201732618088,
+        1.503052906000805,
+        1.4917333541457096
+      ],
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "beats_random_fdr": true,
+      "gate_pass_fdr": true
+    }
+  ],
+  "provenance": {
+    "1337": {
+      "steer_repo": "google/paligemma2-3b-mix-224",
+      "floor": "resample",
+      "n_eval": 500,
+      "set_sizes": {
+        "suppressed_img": 87,
+        "random_freq_matched": 87
+      },
+      "source_schema": "Q1_battery"
+    },
+    "0": {
+      "steer_repo": "google/paligemma2-3b-mix-224",
+      "floor": "resample",
+      "n_eval": 500,
+      "set_sizes": {
+        "suppressed_img": 87,
+        "random_freq_matched": 87
+      },
+      "source_schema": "P2"
+    },
+    "42": {
+      "steer_repo": "google/paligemma2-3b-mix-224",
+      "floor": "resample",
+      "n_eval": 500,
+      "set_sizes": {
+        "suppressed_img": 87,
+        "random_freq_matched": 87
+      },
+      "source_schema": "P2"
+    }
+  },
+  "note": "P2 \u22653-seed replication of the W5/Q1 ablate-direction causal hits (RefCOCO+COCO-Caption). Monotonicity uses TIE-CORRECT Spearman (the W5/Q1 in-harness spearman_rho inflates |\u03c1| at the gate when the dose curve has ties; stored \u03c1* kept for audit). seeds: 1337=Q1 battery, 0+42=P2.",
+  "gpu_hours": {
+    "seed0": 0.098,
+    "seed42": 0.109,
+    "total_incl_smoke_approx": 0.25
+  },
+  "rendered_report": "============================================================================================\nP2 \u2014 \u22653-SEED REPLICATION of the 2 causal hits  (mode=ablate, position=all)\nseeds (n=3): [0, 42, 1337]\n  seed 0: P2  repo=google/paligemma2-3b-mix-224 floor=resample n_eval=500 sets={'suppressed_img': 87, 'random_freq_matched': 87}\n  seed 42: P2  repo=google/paligemma2-3b-mix-224 floor=resample n_eval=500 sets={'suppressed_img': 87, 'random_freq_matched': 87}\n  seed 1337: Q1_battery  repo=google/paligemma2-3b-mix-224 floor=resample n_eval=500 sets={'suppressed_img': 87, 'random_freq_matched': 87}\n============================================================================================\n\nPER-TASK \u00d7 PER-SEED  (gate = monotone |\u03c1|>=0.9 [tie-correct]  AND  beats-random under BH-FDR):\n  (\u03c1 = tie-correct Spearman; \u03c1* = stored harness value \u2014 differs only when the dose curve has ties)\n  task           seed  \u03c1       \u03c1*      mono  tgt-rnd  beats\u0394   CI95               beatsFDR GATE \n  refcoco        0     -0.872 -0.900  False +0.0160 +0.0400 [+0.016,+0.066]    True     False\n  refcoco        42    -0.975 -1.000  True  +0.0220 +0.0380 [+0.016,+0.062]    True     True \n  refcoco        1337  -0.900 -0.900  True  +0.0320 +0.0400 [+0.016,+0.064]    True     True \n  coco_captions  0     -1.000 -1.000  True  +0.0434 +0.1133 [+0.081,+0.143]    True     True \n  coco_captions  42    -1.000 -1.000  True  +0.0501 +0.1181 [+0.087,+0.154]    True     True \n  coco_captions  1337  -0.900 -0.900  True  +0.0511 +0.1240 [+0.088,+0.160]    True     True \n\n============================================================================================\nCROSS-SEED ROLL-UP per task (mean \u00b1 across-seed std; consistent = gate passes on ALL seeds):\n\n  [refcoco]  grounding=True   \u2192 NOT REPLICATED (2/3 seeds pass)\n    gate passes on 2/3 seeds  passing=[42, 1337] failing=[0]\n    target-minus-random: mean=+0.0233 \u00b1 0.0066 (min +0.0160, max +0.0320)  sign_consistent=True\n    beats-random \u0394:      mean=+0.0393 \u00b1 0.0009 (min +0.0380, max +0.0400)\n    \u03c1(target,dose):      mean=-0.916 \u00b1 0.043 (min -0.975, max -0.872)\n\n  [coco_captions]  grounding=False   \u2192 FIRM (replicated on all seeds)\n    gate passes on 3/3 seeds  passing=[0, 42, 1337] failing=[]\n    target-minus-random: mean=+0.0482 \u00b1 0.0034 (min +0.0434, max +0.0511)  sign_consistent=True\n    beats-random \u0394:      mean=+0.1184 \u00b1 0.0044 (min +0.1133, max +0.1240)\n    \u03c1(target,dose):      mean=-0.967 \u00b1 0.047 (min -1.000, max -0.900)\n\n============================================================================================\nP2 VERDICT: PARTIAL \u2014 ['coco_captions'] FIRM (seed-replicated); ['refcoco'] NOT replicated (downgrade ['refcoco'] to single-seed-fragile, flag).\n============================================================================================\n"
+}

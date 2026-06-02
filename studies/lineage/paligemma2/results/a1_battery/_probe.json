@@ -1,0 +1,651 @@
+{
+  "coco_captions": {
+    "chosen": {
+      "id": "lmms-lab/COCO-Caption",
+      "train": "val",
+      "eval": "test",
+      "available_splits": [
+        "val",
+        "test"
+      ],
+      "has_train": true,
+      "has_eval": true,
+      "train_keys": [
+        "answer",
+        "coco_url",
+        "date_captured",
+        "file_name",
+        "height",
+        "id",
+        "image",
+        "license",
+        "question",
+        "question_id",
+        "width"
+      ],
+      "eval_keys": [
+        "answer",
+        "coco_url",
+        "date_captured",
+        "file_name",
+        "height",
+        "id",
+        "image",
+        "license",
+        "question",
+        "question_id",
+        "width"
+      ],
+      "eval_row_sample": {
+        "question_id": "COCO_test2014_000000000001.jpg",
+        "question": "Please carefully observe the image and come up with a caption for the image.",
+        "answer": "['None']",
+        "id": "-1",
+        "license": "1",
+        "file_name": "COCO_test2014_000000581923.jpg",
+        "coco_url": "http://images.cocodataset.org/test2014/COCO_test2014_000000581923.jpg",
+        "height": "377",
+        "width": "500",
+        "date_captured": "2013-11-24 04:35:22"
+      },
+      "image_inline": true,
+      "image_size": [
+        640,
+        480
+      ]
+    },
+    "candidates": [
+      {
+        "id": "nlphuji/coco_captions",
+        "train": "train",
+        "eval": "validation",
+        "error": "DatasetNotFoundError: Dataset 'nlphuji/coco_captions' doesn't exist on the Hub or cannot be accessed."
+      },
+      {
+        "id": "sayakpaul/coco-30-val-2014",
+        "train": "train",
+        "eval": "validation",
+        "available_splits": [
+          "train"
+        ],
+        "has_train": true,
+        "has_eval": false
+      },
+      {
+        "id": "shunk031/MSCOCO",
+        "train": "train",
+        "eval": "validation",
+        "error": "RuntimeError: Dataset scripts are no longer supported, but found MSCOCO.py"
+      },
+      {
+        "id": "yerevann/coco-karpathy",
+        "train": "train",
+        "eval": "validation",
+        "available_splits": [
+          "train",
+          "validation",
+          "test",
+          "restval"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "train_keys": [
+          "cocoid",
+          "filename",
+          "filepath",
+          "imgid",
+          "sentences",
+          "sentids",
+          "split",
+          "url"
+        ],
+        "eval_keys": [
+          "cocoid",
+          "filename",
+          "filepath",
+          "imgid",
+          "sentences",
+          "sentids",
+          "split",
+          "url"
+        ],
+        "eval_row_sample": {
+          "filepath": "val2014",
+          "sentids": "[474921, 479322, 479334, 481560, 483594]",
+          "filename": "COCO_val2014_000000184613.jpg",
+          "imgid": "2",
+          "split": "val",
+          "sentences": "['A child holding a flowered umbrella and petting a yak.', 'A young man holding ",
+          "cocoid": "184613",
+          "url": "http://images.cocodataset.org/val2014/COCO_val2014_000000184613.jpg"
+        },
+        "image_inline": false
+      },
+      {
+        "id": "lmms-lab/COCO-Caption",
+        "train": "val",
+        "eval": "test",
+        "available_splits": [
+          "val",
+          "test"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "train_keys": [
+          "answer",
+          "coco_url",
+          "date_captured",
+          "file_name",
+          "height",
+          "id",
+          "image",
+          "license",
+          "question",
+          "question_id",
+          "width"
+        ],
+        "eval_keys": [
+          "answer",
+          "coco_url",
+          "date_captured",
+          "file_name",
+          "height",
+          "id",
+          "image",
+          "license",
+          "question",
+          "question_id",
+          "width"
+        ],
+        "eval_row_sample": {
+          "question_id": "COCO_test2014_000000000001.jpg",
+          "question": "Please carefully observe the image and come up with a caption for the image.",
+          "answer": "['None']",
+          "id": "-1",
+          "license": "1",
+          "file_name": "COCO_test2014_000000581923.jpg",
+          "coco_url": "http://images.cocodataset.org/test2014/COCO_test2014_000000581923.jpg",
+          "height": "377",
+          "width": "500",
+          "date_captured": "2013-11-24 04:35:22"
+        },
+        "image_inline": true,
+        "image_size": [
+          640,
+          480
+        ]
+      }
+    ]
+  },
+  "refcoco": {
+    "chosen": {
+      "id": "lmms-lab/RefCOCO",
+      "train": "val",
+      "eval": "testA",
+      "available_splits": [
+        "val",
+        "test",
+        "testA",
+        "testB"
+      ],
+      "has_train": true,
+      "has_eval": true,
+      "train_keys": [
+        "answer",
+        "bbox",
+        "file_name",
+        "image",
+        "iscrowd",
+        "question",
+        "question_id",
+        "segmentation"
+      ],
+      "eval_keys": [
+        "answer",
+        "bbox",
+        "file_name",
+        "image",
+        "iscrowd",
+        "question",
+        "question_id",
+        "segmentation"
+      ],
+      "eval_row_sample": {
+        "question_id": "1313895",
+        "question": "Please carefully observe the area circled in the image and come up with a captio",
+        "answer": "['person bottom left', 'left black shirt']",
+        "segmentation": "[118.6500015258789, 472.1199951171875, 57.16999816894531, 472.1199951171875, 44.",
+        "bbox": "[3.240000009536743, 159.30999755859375, 156.39999389648438, 312.80999755859375]",
+        "iscrowd": "0",
+        "file_name": "COCO_train2014_000000581282_10.jpg"
+      },
+      "image_inline": true,
+      "image_size": [
+        640,
+        480
+      ]
+    },
+    "candidates": [
+      {
+        "id": "lmms-lab/RefCOCO",
+        "train": "val",
+        "eval": "testA",
+        "available_splits": [
+          "val",
+          "test",
+          "testA",
+          "testB"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "train_keys": [
+          "answer",
+          "bbox",
+          "file_name",
+          "image",
+          "iscrowd",
+          "question",
+          "question_id",
+          "segmentation"
+        ],
+        "eval_keys": [
+          "answer",
+          "bbox",
+          "file_name",
+          "image",
+          "iscrowd",
+          "question",
+          "question_id",
+          "segmentation"
+        ],
+        "eval_row_sample": {
+          "question_id": "1313895",
+          "question": "Please carefully observe the area circled in the image and come up with a captio",
+          "answer": "['person bottom left', 'left black shirt']",
+          "segmentation": "[118.6500015258789, 472.1199951171875, 57.16999816894531, 472.1199951171875, 44.",
+          "bbox": "[3.240000009536743, 159.30999755859375, 156.39999389648438, 312.80999755859375]",
+          "iscrowd": "0",
+          "file_name": "COCO_train2014_000000581282_10.jpg"
+        },
+        "image_inline": true,
+        "image_size": [
+          640,
+          480
+        ]
+      },
+      {
+        "id": "JierunChen/Ref-L4",
+        "train": "val",
+        "eval": "test",
+        "available_splits": [
+          "val",
+          "test"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "train_keys": [
+          "bbox",
+          "bbox_area",
+          "bbox_id",
+          "caption",
+          "file_name",
+          "height",
+          "id",
+          "image_id",
+          "is_rewrite",
+          "ori_category_id",
+          "split",
+          "width"
+        ],
+        "eval_keys": [
+          "bbox",
+          "bbox_area",
+          "bbox_id",
+          "caption",
+          "file_name",
+          "height",
+          "id",
+          "image_id",
+          "is_rewrite",
+          "ori_category_id",
+          "split",
+          "width"
+        ],
+        "eval_row_sample": {
+          "id": "0",
+          "caption": "In the middle one among three picture frames, a vintage camera can be found.",
+          "bbox": "[580.6163330048, 179.4965209869, 93.59924316159993, 112.1013793848]",
+          "bbox_area": "10492.60426778866",
+          "bbox_id": "o365_527361",
+          "ori_category_id": "o365_64",
+          "image_id": "o365_922765",
+          "height": "741",
+          "width": "1024",
+          "file_name": "objects365_v2_00922765.jpg",
+          "is_rewrite": "False",
+          "split": "test"
+        },
+        "image_inline": false
+      },
+      {
+        "id": "moondream/refcoco-m",
+        "train": "train",
+        "eval": "validation",
+        "available_splits": [
+          "validation"
+        ],
+        "has_train": false,
+        "has_eval": true
+      },
+      {
+        "id": "jxu124/refcoco",
+        "train": "train",
+        "eval": "validation",
+        "available_splits": [
+          "train",
+          "testB",
+          "test",
+          "validation"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "train_keys": [
+          "ann_id",
+          "anns_id",
+          "bbox",
+          "captions",
+          "category_id",
+          "file_name",
+          "global_image_id",
+          "image_id",
+          "image_path",
+          "raw_anns",
+          "raw_image_info",
+          "raw_sentences",
+          "ref_id",
+          "sent_ids",
+          "sentences",
+          "split"
+        ],
+        "eval_keys": [
+          "ann_id",
+          "anns_id",
+          "bbox",
+          "captions",
+          "category_id",
+          "file_name",
+          "global_image_id",
+          "image_id",
+          "image_path",
+          "raw_anns",
+          "raw_image_info",
+          "raw_sentences",
+          "ref_id",
+          "sent_ids",
+          "sentences",
+          "split"
+        ],
+        "eval_row_sample": {
+          "sent_ids": "[222, 223, 224, 225]",
+          "file_name": "COCO_train2014_000000580957_4.jpg",
+          "ann_id": "1537681",
+          "ref_id": "77",
+          "image_id": "580957",
+          "split": "val",
+          "sentences": "[{'raw': 'bowl behind the others can only see part', 'sent': 'bowl behind the ot",
+          "category_id": "51",
+          "raw_anns": "{\"segmentation\": [[468.3, 2.83, 471.18, 46.01, 473.1, 83.44, 521.09, 107.43, 580",
+          "raw_image_info": "{\"license\": 4, \"file_name\": \"COCO_train2014_000000580957.jpg\", \"coco_url\": \"http",
+          "raw_sentences": "[{\"tokens\": [\"bowl\", \"behind\", \"the\", \"others\", \"can\", \"only\", \"see\", \"part\"], \"",
+          "image_path": "coco/train2014/COCO_train2014_000000580957.jpg",
+          "bbox": "[468.3, 0.91, 640.0, 117.03]",
+          "captions": "['bowl behind the others can only see part', 'dish in top right corner', 'white ",
+          "global_image_id": "coco.580957",
+          "anns_id": "refcoco.1537681"
+        },
+        "image_inline": false
+      }
+    ]
+  },
+  "textvqa": {
+    "chosen": {
+      "id": "lmms-lab/textvqa",
+      "train": "train",
+      "eval": "validation",
+      "available_splits": [
+        "train",
+        "validation",
+        "test"
+      ],
+      "has_train": true,
+      "has_eval": true,
+      "train_keys": [
+        "answers",
+        "flickr_300k_url",
+        "flickr_original_url",
+        "image",
+        "image_classes",
+        "image_height",
+        "image_id",
+        "image_width",
+        "ocr_tokens",
+        "question",
+        "question_id",
+        "question_tokens",
+        "set_name"
+      ],
+      "eval_keys": [
+        "answers",
+        "flickr_300k_url",
+        "flickr_original_url",
+        "image",
+        "image_classes",
+        "image_height",
+        "image_id",
+        "image_width",
+        "ocr_tokens",
+        "question",
+        "question_id",
+        "question_tokens",
+        "set_name"
+      ],
+      "eval_row_sample": {
+        "image_id": "003a8ae2ef43b901",
+        "question_id": "34602",
+        "question": "what is the brand of this camera?",
+        "question_tokens": "['what', 'is', 'the', 'brand', 'of', 'this', 'camera']",
+        "image_width": "1024",
+        "image_height": "664",
+        "flickr_original_url": "https://farm2.staticflickr.com/4/5566811_bc00d504a6_o.jpg",
+        "flickr_300k_url": "https://farm2.staticflickr.com/4/5566811_bc00d504a6_o.jpg",
+        "answers": "['nous les gosses', 'dakota', 'clos culombu', 'dakota digital', 'dakota', 'dakot",
+        "image_classes": "['Cassette deck', 'Printer', 'Medical equipment', 'Computer mouse', 'Scale', 'Te",
+        "set_name": "val",
+        "ocr_tokens": "['DAKOTA', 'DIGITAL', 'Single-Use', 'Camera', 'Pire', 'digitat']"
+      },
+      "image_inline": true,
+      "image_size": [
+        1024,
+        664
+      ]
+    },
+    "candidates": [
+      {
+        "id": "lmms-lab/textvqa",
+        "train": "train",
+        "eval": "validation",
+        "available_splits": [
+          "train",
+          "validation",
+          "test"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "train_keys": [
+          "answers",
+          "flickr_300k_url",
+          "flickr_original_url",
+          "image",
+          "image_classes",
+          "image_height",
+          "image_id",
+          "image_width",
+          "ocr_tokens",
+          "question",
+          "question_id",
+          "question_tokens",
+          "set_name"
+        ],
+        "eval_keys": [
+          "answers",
+          "flickr_300k_url",
+          "flickr_original_url",
+          "image",
+          "image_classes",
+          "image_height",
+          "image_id",
+          "image_width",
+          "ocr_tokens",
+          "question",
+          "question_id",
+          "question_tokens",
+          "set_name"
+        ],
+        "eval_row_sample": {
+          "image_id": "003a8ae2ef43b901",
+          "question_id": "34602",
+          "question": "what is the brand of this camera?",
+          "question_tokens": "['what', 'is', 'the', 'brand', 'of', 'this', 'camera']",
+          "image_width": "1024",
+          "image_height": "664",
+          "flickr_original_url": "https://farm2.staticflickr.com/4/5566811_bc00d504a6_o.jpg",
+          "flickr_300k_url": "https://farm2.staticflickr.com/4/5566811_bc00d504a6_o.jpg",
+          "answers": "['nous les gosses', 'dakota', 'clos culombu', 'dakota digital', 'dakota', 'dakot",
+          "image_classes": "['Cassette deck', 'Printer', 'Medical equipment', 'Computer mouse', 'Scale', 'Te",
+          "set_name": "val",
+          "ocr_tokens": "['DAKOTA', 'DIGITAL', 'Single-Use', 'Camera', 'Pire', 'digitat']"
+        },
+        "image_inline": true,
+        "image_size": [
+          1024,
+          664
+        ]
+      }
+    ]
+  },
+  "spatial_resolution": {
+    "chosen": {
+      "id": "cambridgeltl/vsr_random",
+      "kind": "VSR",
+      "train": "train",
+      "eval": "test",
+      "available_splits": [
+        "train",
+        "validation",
+        "test"
+      ],
+      "has_train": true,
+      "has_eval": true,
+      "keys": [
+        "annotator_id",
+        "caption",
+        "image",
+        "image_link",
+        "label",
+        "reference_frame",
+        "relation",
+        "vote_false_validator_id",
+        "vote_true_validator_id"
+      ],
+      "row_sample": {
+        "image_link": "http://images.cocodataset.org/train2017/000000451431.jpg",
+        "caption": "The person is inside the refrigerator.",
+        "label": "1",
+        "relation": "inside",
+        "annotator_id": "29",
+        "vote_true_validator_id": "[2, 9]",
+        "vote_false_validator_id": "[3]",
+        "reference_frame": "None"
+      }
+    },
+    "candidates": [
+      {
+        "id": "cambridgeltl/vsr_random",
+        "kind": "VSR",
+        "train": "train",
+        "eval": "test",
+        "available_splits": [
+          "train",
+          "validation",
+          "test"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "keys": [
+          "annotator_id",
+          "caption",
+          "image",
+          "image_link",
+          "label",
+          "reference_frame",
+          "relation",
+          "vote_false_validator_id",
+          "vote_true_validator_id"
+        ],
+        "row_sample": {
+          "image_link": "http://images.cocodataset.org/train2017/000000451431.jpg",
+          "caption": "The person is inside the refrigerator.",
+          "label": "1",
+          "relation": "inside",
+          "annotator_id": "29",
+          "vote_true_validator_id": "[2, 9]",
+          "vote_false_validator_id": "[3]",
+          "reference_frame": "None"
+        }
+      },
+      {
+        "id": "cambridgeltl/vsr_zeroshot",
+        "kind": "VSR",
+        "train": "train",
+        "eval": "test",
+        "available_splits": [
+          "train",
+          "validation",
+          "test"
+        ],
+        "has_train": true,
+        "has_eval": true,
+        "keys": [
+          "annotator_id",
+          "caption",
+          "image",
+          "image_link",
+          "label",
+          "obj",
+          "relation",
+          "subj",
+          "vote_false_validator_id",
+          "vote_true_validator_id"
+        ],
+        "row_sample": {
+          "image_link": "http://images.cocodataset.org/train2017/000000017697.jpg",
+          "caption": "The car is behind the suitcase.",
+          "label": "1",
+          "relation": "behind",
+          "subj": "car",
+          "obj": "suitcase",
+          "annotator_id": "2",
+          "vote_true_validator_id": "[18, 2]",
+          "vote_false_validator_id": "[1]"
+        }
+      },
+      {
+        "id": "facebook/whatsup",
+        "kind": "WhatsUp",
+        "train": "train",
+        "eval": "test",
+        "error": "DatasetNotFoundError: Dataset 'facebook/whatsup' doesn't exist on the Hub or cannot be accessed."
+      }
+    ]
+  }
+}

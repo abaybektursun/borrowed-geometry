@@ -1,0 +1,50 @@
+{
+  "gpu": "NVIDIA B200",
+  "torch": "2.12.0+cu130",
+  "sae": {
+    "repo": "google/gemma-scope-2b-pt-res",
+    "layer": 12,
+    "width": "16k",
+    "average_l0": 82,
+    "rel_path": "layer_12/width_16k/average_l0_82",
+    "d_model": 2304,
+    "d_sae": 16384
+  },
+  "corpus": {
+    "name": [
+      "monology/pile-uncopyrighted",
+      null
+    ],
+    "n_seqs": 256,
+    "seq_len": 512
+  },
+  "gemma_2_2b": {
+    "n_tokens_scored": 106817,
+    "fvu": 0.22642490183708985,
+    "explained_variance": 0.7735750981629101,
+    "l0": 84.96053998895307,
+    "ce_clean": 2.0607067845152223,
+    "ce_sae_spliced": 2.6025555050855083,
+    "ce_mean_ablated": 11.530893300574816,
+    "delta_ce": 0.541848720570286,
+    "loss_recovered": 0.9427837329654051,
+    "n_layers": 26
+  },
+  "paligemma2_lm": {
+    "n_tokens_scored": 106817,
+    "fvu": 0.39345322769453595,
+    "explained_variance": 0.606546772305464,
+    "l0": 104.11755619423874,
+    "ce_clean": 2.7220272445368012,
+    "ce_sae_spliced": 3.6792747943035753,
+    "ce_mean_ablated": 9.87350180024598,
+    "delta_ce": 0.9572475497667741,
+    "loss_recovered": 0.8661468285582332,
+    "n_layers": 26,
+    "submodule_paths": {
+      "vision_tower": "model.vision_tower",
+      "multi_modal_projector": "model.multi_modal_projector",
+      "language_model": "model.language_model"
+    }
+  }
+}

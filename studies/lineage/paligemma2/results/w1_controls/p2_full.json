@@ -1,0 +1,59 @@
+{
+  "per_tensor": [
+    {
+      "key": "linear.bias",
+      "shape": [
+        2304
+      ],
+      "module_type": "other",
+      "layer_idx": -1,
+      "norm_base": 0.0,
+      "norm_delta": 0.2522876262664795,
+      "rel_frob": 0.2522876262664795,
+      "zero_base": true,
+      "eff_rank": null,
+      "max_rank": null
+    },
+    {
+      "key": "linear.weight",
+      "shape": [
+        2304,
+        1152
+      ],
+      "module_type": "other",
+      "layer_idx": -1,
+      "norm_base": 0.0,
+      "norm_delta": 5.590367794036865,
+      "rel_frob": 5.590367794036865,
+      "zero_base": true,
+      "eff_rank": 734.8704586671503,
+      "max_rank": 1152,
+      "sv_top5": [
+        0.4695696532726288,
+        0.4338575303554535,
+        0.42366400361061096,
+        0.4098952114582062,
+        0.3864370286464691
+      ]
+    }
+  ],
+  "by_module_type": {
+    "other": {
+      "n_tensors": 2,
+      "rel_frob_mean": 2.9213277101516724,
+      "rel_frob_max": 5.590367794036865,
+      "rel_frob_median": 5.590367794036865,
+      "eff_rank_mean": 734.8704586671503,
+      "eff_rank_max": 734.8704586671503
+    }
+  },
+  "summary": {
+    "n_tensors_total": 2,
+    "rel_frob_mean": 2.9213277101516724,
+    "rel_frob_max": 5.590367794036865,
+    "rel_frob_median": 5.590367794036865,
+    "eff_rank_mean": 734.8704586671503,
+    "eff_rank_max": 734.8704586671503,
+    "n_zero_base_keys": 2
+  }
+}

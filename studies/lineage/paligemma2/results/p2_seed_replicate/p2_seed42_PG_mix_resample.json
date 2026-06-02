@@ -1,0 +1,789 @@
+{
+  "gpu": "NVIDIA H200",
+  "torch": "2.12.0+cu130",
+  "gpu_hours": 0.10871816688113742,
+  "seed": 42,
+  "steer_repo": "google/paligemma2-3b-mix-224",
+  "steer_repo_sym": "PG_mix",
+  "floor": "resample",
+  "reused_target_json": "/vol/results/w5_causal/target_latents.json",
+  "target_provenance": {
+    "layer": 20,
+    "width": "16k",
+    "sae_rel_path": "layer_20/width_16k/average_l0_71",
+    "w4_reproduced_counts": true,
+    "pooled_image_mass_fraction": {
+      "suppressed_img": 0.925491130307113,
+      "suppressed_all": 0.7091061986322836,
+      "random_freq_matched": 0.09823819883937547,
+      "amplified_txt": 0.01798163914661507,
+      "chance": 0.963755257301399
+    },
+    "set_sizes": {
+      "suppressed_img": 87,
+      "random_freq_matched": 87
+    }
+  },
+  "config": {
+    "layer": 20,
+    "width": "16k",
+    "ablate_doses": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "steer_n_eval": 500,
+    "seed": 42,
+    "sae_rel_path": "layer_20/width_16k/average_l0_71",
+    "position": "all",
+    "tasks": [
+      "refcoco",
+      "coco_captions"
+    ],
+    "mode": "ablate",
+    "eval_shuffle_seed": 0
+  },
+  "task_order": [
+    "refcoco",
+    "coco_captions"
+  ],
+  "grounding": {
+    "refcoco": true,
+    "coco_captions": false
+  },
+  "task_meta": {
+    "refcoco": {
+      "dataset": "lmms-lab/RefCOCO",
+      "eval_split": "testA",
+      "metric": "acc@0.5 IoU (REC, <loc> box decode)"
+    },
+    "coco_captions": {
+      "dataset": "lmms-lab/COCO-Caption",
+      "eval_split": "val",
+      "metric": "CIDEr-D"
+    }
+  },
+  "results": {
+    "baseline": {
+      "refcoco": {
+        "mean": 0.612,
+        "ci95_low": 0.57,
+        "ci95_high": 0.658,
+        "n": 500
+      },
+      "coco_captions": {
+        "mean": 1.5022054360414976,
+        "ci95_low": 1.4322705366937385,
+        "ci95_high": 1.5773366736963028,
+        "n": 500
+      }
+    },
+    "cells": {
+      "refcoco|all|suppressed_img|ablate|0.0": {
+        "acc": 0.612,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0179><loc0338><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0416><loc0881><loc0535> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|suppressed_img|ablate|0.25": {
+        "acc": 0.61,
+        "delta_vs_baseline": {
+          "delta_mean": -0.002,
+          "ci95_low": -0.014,
+          "ci95_high": 0.01,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0179><loc0338><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0412><loc0881><loc0535> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|suppressed_img|ablate|0.5": {
+        "acc": 0.61,
+        "delta_vs_baseline": {
+          "delta_mean": -0.002,
+          "ci95_low": -0.018,
+          "ci95_high": 0.014,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0452> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0179><loc0338><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0412><loc0881><loc0535> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|suppressed_img|ablate|0.75": {
+        "acc": 0.606,
+        "delta_vs_baseline": {
+          "delta_mean": -0.006,
+          "ci95_low": -0.024,
+          "ci95_high": 0.012,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0238><loc1023><loc0452> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0181><loc0338><loc1022><loc0519> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0419><loc0881><loc0535> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|suppressed_img|ablate|1.0": {
+        "acc": 0.588,
+        "delta_vs_baseline": {
+          "delta_mean": -0.024,
+          "ci95_low": -0.046,
+          "ci95_high": -0.002,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0238><loc1023><loc0452> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0182><loc0338><loc1021><loc0513> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0469><loc0419><loc0881><loc0540> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|random_freq_matched|ablate|0.0": {
+        "acc": 0.612,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0179><loc0338><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0416><loc0881><loc0535> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|random_freq_matched|ablate|0.25": {
+        "acc": 0.612,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0,
+          "ci95_low": -0.008,
+          "ci95_high": 0.008,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0186><loc0338><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0416><loc0881><loc0535> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|random_freq_matched|ablate|0.5": {
+        "acc": 0.612,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0,
+          "ci95_low": -0.012,
+          "ci95_high": 0.014,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0186><loc0338><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0478><loc0416><loc0881><loc0540> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|random_freq_matched|ablate|0.75": {
+        "acc": 0.614,
+        "delta_vs_baseline": {
+          "delta_mean": 0.002,
+          "ci95_low": -0.010049999999999998,
+          "ci95_high": 0.016,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0186><loc0340><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0469><loc0416><loc0881><loc0540> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "refcoco|all|random_freq_matched|ablate|1.0": {
+        "acc": 0.614,
+        "delta_vs_baseline": {
+          "delta_mean": 0.002,
+          "ci95_low": -0.014,
+          "ci95_high": 0.016,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "detect tennis player on the left, holding a racket\n",
+            "pred": "<loc0351><loc0239><loc1023><loc0450> tennis player on the le",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect woman in green shirt\n",
+            "pred": "<loc0186><loc0340><loc1022><loc0517> woman in green shirt<eo",
+            "score": 0.0
+          },
+          {
+            "prompt": "detect red shirt\n",
+            "pred": "<loc0000><loc0673><loc1022><loc0951> red shirt<eos><pad><pad",
+            "score": 1.0
+          },
+          {
+            "prompt": "detect Man tying tie\n",
+            "pred": "<loc0469><loc0416><loc0881><loc0540> Man tying tie<eos><pad>",
+            "score": 0.0
+          }
+        ]
+      },
+      "coco_captions|all|suppressed_img|ablate|0.0": {
+        "acc": 1.5022054360414976,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person on a skateboard doing a trick.",
+            "score": 2.3997426039408203
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|suppressed_img|ablate|0.25": {
+        "acc": 1.499125669235712,
+        "delta_vs_baseline": {
+          "delta_mean": -0.003079766805785402,
+          "ci95_low": -0.01943781857784411,
+          "ci95_high": 0.012945463481186666,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|suppressed_img|ablate|0.5": {
+        "acc": 1.4675003601230587,
+        "delta_vs_baseline": {
+          "delta_mean": -0.034705075918438785,
+          "ci95_low": -0.0646403534877348,
+          "ci95_high": -0.008113684399273666,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and eggs on a bun.",
+            "score": 1.5001713969773558
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|suppressed_img|ablate|0.75": {
+        "acc": 1.4516898794002469,
+        "delta_vs_baseline": {
+          "delta_mean": -0.05051555664125054,
+          "ci95_low": -0.0860959920148553,
+          "ci95_high": -0.020588043300578285,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A breakfast sandwich with bacon, egg and cheese on a sesame ",
+            "score": 2.265945006573489
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|suppressed_img|ablate|1.0": {
+        "acc": 1.4276641486665638,
+        "delta_vs_baseline": {
+          "delta_mean": -0.0745412873749335,
+          "ci95_low": -0.11531947720391596,
+          "ci95_high": -0.03769290742134121,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and eggs on a bun.",
+            "score": 1.5001713969773558
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|random_freq_matched|ablate|0.0": {
+        "acc": 1.5022054360414976,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person on a skateboard doing a trick.",
+            "score": 2.3997426039408203
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|random_freq_matched|ablate|0.25": {
+        "acc": 1.503732812959445,
+        "delta_vs_baseline": {
+          "delta_mean": 0.0015273769179476383,
+          "ci95_low": -0.015747755949059375,
+          "ci95_high": 0.015315512212560103,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|random_freq_matched|ablate|0.5": {
+        "acc": 1.492445164704953,
+        "delta_vs_baseline": {
+          "delta_mean": -0.009760271336544417,
+          "ci95_low": -0.024452000975206424,
+          "ci95_high": 0.0041823767292464495,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|random_freq_matched|ablate|0.75": {
+        "acc": 1.4871944328361453,
+        "delta_vs_baseline": {
+          "delta_mean": -0.015011003205352093,
+          "ci95_low": -0.036260929776065494,
+          "ci95_high": 0.00365870036261235,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      },
+      "coco_captions|all|random_freq_matched|ablate|1.0": {
+        "acc": 1.4777438786757688,
+        "delta_vs_baseline": {
+          "delta_mean": -0.024461557365728498,
+          "ci95_low": -0.04712298300031289,
+          "ci95_high": -0.0007359470346427277,
+          "n": 500
+        },
+        "samples": [
+          {
+            "prompt": "caption en\n",
+            "pred": "A sandwich with bacon, cheese and an egg on a bun.",
+            "score": 2.101452180162606
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A person riding a skateboard on a wooden ramp.",
+            "score": 0.7239298225687762
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A cat laying on a purple blanket on a bed.",
+            "score": 1.6469986781470312
+          },
+          {
+            "prompt": "caption en\n",
+            "pred": "A plate of food with meat, corn, and vegetables.",
+            "score": 1.897200278988684
+          }
+        ]
+      }
+    }
+  },
+  "prereg_analysis": {
+    "refcoco|all|ablate": {
+      "task": "refcoco",
+      "grounding": true,
+      "mode": "ablate",
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "target_curve": [
+        0.612,
+        0.61,
+        0.61,
+        0.606,
+        0.588
+      ],
+      "random_curve": [
+        0.612,
+        0.612,
+        0.612,
+        0.614,
+        0.614
+      ],
+      "target_spearman_rho_vs_dose": -1.0,
+      "monotone": true,
+      "target_effect_maxdose": 0.02400000000000002,
+      "random_effect_maxdose": 0.0020000000000000018,
+      "target_minus_random_effect": 0.02200000000000002,
+      "target_beats_random": true,
+      "beats_random_paired_abs_delta": {
+        "delta_mean": 0.038,
+        "ci95_low": 0.016,
+        "ci95_high": 0.062,
+        "n": 500
+      }
+    },
+    "coco_captions|all|ablate": {
+      "task": "coco_captions",
+      "grounding": false,
+      "mode": "ablate",
+      "doses": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "target_curve": [
+        1.5022054360414976,
+        1.499125669235712,
+        1.4675003601230587,
+        1.4516898794002469,
+        1.4276641486665638
+      ],
+      "random_curve": [
+        1.5022054360414976,
+        1.503732812959445,
+        1.492445164704953,
+        1.4871944328361453,
+        1.4777438786757688
+      ],
+      "target_spearman_rho_vs_dose": -1.0,
+      "monotone": true,
+      "target_effect_maxdose": 0.07454128737493382,
+      "random_effect_maxdose": 0.024461557365728748,
+      "target_minus_random_effect": 0.05007973000920507,
+      "target_beats_random": true,
+      "beats_random_paired_abs_delta": {
+        "delta_mean": 0.11810778105362217,
+        "ci95_low": 0.08688144450365864,
+        "ci95_high": 0.15445921833198675,
+        "n": 500
+      }
+    }
+  },
+  "submodule_paths": {
+    "vision_tower": "model.vision_tower",
+    "multi_modal_projector": "model.multi_modal_projector",
+    "language_model": "model.language_model"
+  }
+}

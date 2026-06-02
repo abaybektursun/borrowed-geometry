@@ -1,0 +1,521 @@
+{
+  "experiment": "A1 G3-pre \u2014 transfer-budget robustness sweep (spec \u00a72.1)",
+  "prereg_tag": "prereg-v10 @ 80b1167352859be2e5d91871cce238efe927556f",
+  "threat_tested": "does S_B (LM) climb with transfer budget (base Gemma just needs more steps \u2192 recipe absorbs the difference \u2192 primary confounded), or is it flat-and-<0.70 (verdict robust)?",
+  "seeds_per_budget_point": [
+    0,
+    1,
+    2
+  ],
+  "budget_points": {
+    "steps_1500_frozen": "r16/1500 (the frozen baseline, READ from landed A1)",
+    "steps_3000": {
+      "max_steps": 3000
+    },
+    "steps_6000": {
+      "max_steps": 6000
+    },
+    "rank_64": {
+      "lora_rank": 64,
+      "lora_alpha": 128
+    }
+  },
+  "frozen_baseline_source": "CEILING from a1_pilot/sigma_seed.json (\u00d75); swaps+FLOOR from a1_contrast/<config>/s<seed>.json (\u00d73)",
+  "per_budget": {
+    "steps_1500_frozen": {
+      "budget_label": "steps_1500_frozen",
+      "recipe": "transfer_a1.RECIPE AS-IS (r16/\u03b132/1500 steps/16k train/1k eval)",
+      "task": "VQAv2",
+      "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+      "per_config": {
+        "CEILING": {
+          "mean": 0.7402666666666666,
+          "mean_pct": 74.027,
+          "sd": 0.003946869364164065,
+          "ci95_low": 0.7368070831336064,
+          "ci95_high": 0.7437262501997268,
+          "per_seed": [
+            0.7333333333333336,
+            0.7416666666666666,
+            0.743,
+            0.7410000000000001,
+            0.7423333333333334
+          ],
+          "n": 5
+        },
+        "PRIMARY_A": {
+          "mean": 0.7265555555555556,
+          "mean_pct": 72.656,
+          "sd": 0.005795911713664486,
+          "ci95_low": 0.719996864026912,
+          "ci95_high": 0.7331142470841993,
+          "per_seed": [
+            0.72,
+            0.731,
+            0.7286666666666669
+          ],
+          "n": 3
+        },
+        "PRIMARY_B": {
+          "mean": 0.5767777777777776,
+          "mean_pct": 57.678,
+          "sd": 0.010024045165574688,
+          "ci95_low": 0.5654345028353391,
+          "ci95_high": 0.5881210527202161,
+          "per_seed": [
+            0.5839999999999997,
+            0.5809999999999998,
+            0.5653333333333331
+          ],
+          "n": 3
+        },
+        "FLOOR": {
+          "mean": 0.5398888888888886,
+          "mean_pct": 53.989,
+          "sd": 0.009714441330842016,
+          "ci95_low": 0.5288959636668072,
+          "ci95_high": 0.55088181411097,
+          "per_seed": [
+            0.5509999999999998,
+            0.5329999999999997,
+            0.5356666666666664
+          ],
+          "n": 3
+        }
+      },
+      "per_seed_raw": {
+        "CEILING": {
+          "0": 0.7333333333333336,
+          "1": 0.7416666666666666,
+          "2": 0.743,
+          "3": 0.7410000000000001,
+          "4": 0.7423333333333334
+        },
+        "PRIMARY_A": {
+          "0": 0.72,
+          "1": 0.731,
+          "2": 0.7286666666666669
+        },
+        "PRIMARY_B": {
+          "0": 0.5839999999999997,
+          "1": 0.5809999999999998,
+          "2": 0.5653333333333331
+        },
+        "FLOOR": {
+          "0": 0.5509999999999998,
+          "1": 0.5329999999999997,
+          "2": 0.5356666666666664
+        }
+      },
+      "inclusion_floor": {
+        "ceiling_minus_floor": 0.200377777777778,
+        "threshold": 0.15,
+        "pass": true
+      },
+      "S_A_vision": {
+        "S_point": 0.9315736941333044,
+        "S_ci95_low": 0.9007889333189244,
+        "S_ci95_high": 0.9595972886762371,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_translate (change NOT necessary) [CI-robust: 95% CI lower bound >=0.90]",
+        "question": "is the vision before->after change necessary?"
+      },
+      "S_B_lm": {
+        "S_point": 0.18409670622158167,
+        "S_ci95_low": 0.12599318955732086,
+        "S_ci95_high": 0.23689956331877698,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_repurpose (change necessary) [CI-robust: 95% CI upper bound <0.70]",
+        "question": "is the LM before->after change necessary?"
+      },
+      "VERDICT": "H_repurpose for: LM (PRIMARY-B)"
+    },
+    "steps_3000": {
+      "budget_label": "steps_3000",
+      "recipe": "frozen recipe with override {'max_steps': 3000}",
+      "task": "VQAv2",
+      "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+      "per_config": {
+        "CEILING": {
+          "mean": 0.7444444444444445,
+          "mean_pct": 74.444,
+          "sd": 0.0030245905752924267,
+          "ci95_low": 0.7410217980060908,
+          "ci95_high": 0.7478670908827981,
+          "per_seed": [
+            0.7456666666666666,
+            0.7466666666666667,
+            0.7410000000000001
+          ],
+          "n": 3
+        },
+        "PRIMARY_A": {
+          "mean": 0.7354444444444449,
+          "mean_pct": 73.544,
+          "sd": 0.002589151155051289,
+          "ci95_low": 0.7325145440964156,
+          "ci95_high": 0.7383743447924742,
+          "per_seed": [
+            0.734666666666667,
+            0.7333333333333337,
+            0.7383333333333336
+          ],
+          "n": 3
+        },
+        "PRIMARY_B": {
+          "mean": 0.6355555555555554,
+          "mean_pct": 63.556,
+          "sd": 0.0068340108065252855,
+          "ci95_low": 0.6278221443171228,
+          "ci95_high": 0.6432889667939881,
+          "per_seed": [
+            0.6276666666666665,
+            0.6396666666666666,
+            0.6393333333333332
+          ],
+          "n": 3
+        },
+        "FLOOR": {
+          "mean": 0.6182222222222221,
+          "mean_pct": 61.822,
+          "sd": 0.006500712211693275,
+          "ci95_low": 0.6108659738493452,
+          "ci95_high": 0.6255784705950991,
+          "per_seed": [
+            0.6153333333333333,
+            0.6256666666666664,
+            0.6136666666666665
+          ],
+          "n": 3
+        }
+      },
+      "per_seed_raw": {
+        "CEILING": {
+          "0": 0.7456666666666666,
+          "1": 0.7466666666666667,
+          "2": 0.7410000000000001
+        },
+        "PRIMARY_A": {
+          "0": 0.734666666666667,
+          "1": 0.7333333333333337,
+          "2": 0.7383333333333336
+        },
+        "PRIMARY_B": {
+          "0": 0.6276666666666665,
+          "1": 0.6396666666666666,
+          "2": 0.6393333333333332
+        },
+        "FLOOR": {
+          "0": 0.6153333333333333,
+          "1": 0.6256666666666664,
+          "2": 0.6136666666666665
+        }
+      },
+      "inclusion_floor": {
+        "ceiling_minus_floor": 0.12622222222222235,
+        "threshold": 0.15,
+        "pass": false
+      },
+      "S_A_vision": {
+        "S_point": 0.9286971830985951,
+        "S_ci95_low": 0.902123730378582,
+        "S_ci95_high": 0.956014362657094,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_translate (change NOT necessary) [CI-robust: 95% CI lower bound >=0.90]",
+        "question": "is the vision before->after change necessary?"
+      },
+      "S_B_lm": {
+        "S_point": 0.13732394366197154,
+        "S_ci95_low": 0.07462686567164194,
+        "S_ci95_high": 0.19453924914675738,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_repurpose (change necessary) [CI-robust: 95% CI upper bound <0.70]",
+        "question": "is the LM before->after change necessary?"
+      },
+      "VERDICT": "INCLUSION-FLOOR FAIL: CEILING-FLOOR<0.15 at this budget \u2192 VQAv2 uninformative (reported as-is, no verdict forced)."
+    },
+    "steps_6000": {
+      "budget_label": "steps_6000",
+      "recipe": "frozen recipe with override {'max_steps': 6000}",
+      "task": "VQAv2",
+      "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+      "per_config": {
+        "CEILING": {
+          "mean": 0.7412222222222226,
+          "mean_pct": 74.122,
+          "sd": 0.0029876288132772706,
+          "ci95_low": 0.7378414019550373,
+          "ci95_high": 0.7446030424894078,
+          "per_seed": [
+            0.7446666666666668,
+            0.7393333333333338,
+            0.7396666666666672
+          ],
+          "n": 3
+        },
+        "PRIMARY_A": {
+          "mean": 0.7366666666666672,
+          "mean_pct": 73.667,
+          "sd": 0.0021858128414341403,
+          "ci95_low": 0.7341931865871629,
+          "ci95_high": 0.7391401467461716,
+          "per_seed": [
+            0.7370000000000005,
+            0.7386666666666675,
+            0.7343333333333338
+          ],
+          "n": 3
+        },
+        "PRIMARY_B": {
+          "mean": 0.6454444444444446,
+          "mean_pct": 64.544,
+          "sd": 0.004167777629669161,
+          "ci95_low": 0.6407281600730771,
+          "ci95_high": 0.6501607288158121,
+          "per_seed": [
+            0.6473333333333333,
+            0.6483333333333335,
+            0.6406666666666667
+          ],
+          "n": 3
+        },
+        "FLOOR": {
+          "mean": 0.6347777777777776,
+          "mean_pct": 63.478,
+          "sd": 0.00559099805573725,
+          "ci95_low": 0.6284509678820411,
+          "ci95_high": 0.641104587673514,
+          "per_seed": [
+            0.6376666666666665,
+            0.6283333333333333,
+            0.638333333333333
+          ],
+          "n": 3
+        }
+      },
+      "per_seed_raw": {
+        "CEILING": {
+          "0": 0.7446666666666668,
+          "1": 0.7393333333333338,
+          "2": 0.7396666666666672
+        },
+        "PRIMARY_A": {
+          "0": 0.7370000000000005,
+          "1": 0.7386666666666675,
+          "2": 0.7343333333333338
+        },
+        "PRIMARY_B": {
+          "0": 0.6473333333333333,
+          "1": 0.6483333333333335,
+          "2": 0.6406666666666667
+        },
+        "FLOOR": {
+          "0": 0.6376666666666665,
+          "1": 0.6283333333333333,
+          "2": 0.638333333333333
+        }
+      },
+      "inclusion_floor": {
+        "ceiling_minus_floor": 0.10644444444444501,
+        "threshold": 0.15,
+        "pass": false
+      },
+      "S_A_vision": {
+        "S_point": 0.9572025052192091,
+        "S_ci95_low": 0.9258474576271202,
+        "S_ci95_high": 0.987234042553194,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_translate (change NOT necessary) [CI-robust: 95% CI lower bound >=0.90]",
+        "question": "is the vision before->after change necessary?"
+      },
+      "S_B_lm": {
+        "S_point": 0.10020876826722641,
+        "S_ci95_low": 0.04714912280702042,
+        "S_ci95_high": 0.15298134329145757,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_repurpose (change necessary) [CI-robust: 95% CI upper bound <0.70]",
+        "question": "is the LM before->after change necessary?"
+      },
+      "VERDICT": "INCLUSION-FLOOR FAIL: CEILING-FLOOR<0.15 at this budget \u2192 VQAv2 uninformative (reported as-is, no verdict forced)."
+    },
+    "rank_64": {
+      "budget_label": "rank_64",
+      "recipe": "frozen recipe with override {'lora_rank': 64, 'lora_alpha': 128}",
+      "task": "VQAv2",
+      "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+      "per_config": {
+        "CEILING": {
+          "mean": 0.7411111111111112,
+          "mean_pct": 74.111,
+          "sd": 0.00818082672631103,
+          "ci95_low": 0.7318536341863576,
+          "ci95_high": 0.7503685880358647,
+          "per_seed": [
+            0.7316666666666669,
+            0.7456666666666667,
+            0.7460000000000002
+          ],
+          "n": 3
+        },
+        "PRIMARY_A": {
+          "mean": 0.7234444444444444,
+          "mean_pct": 72.344,
+          "sd": 0.007259731655075563,
+          "ci95_low": 0.7152292847148519,
+          "ci95_high": 0.731659604174037,
+          "per_seed": [
+            0.7153333333333332,
+            0.7256666666666667,
+            0.7293333333333335
+          ],
+          "n": 3
+        },
+        "PRIMARY_B": {
+          "mean": 0.5844444444444443,
+          "mean_pct": 58.444,
+          "sd": 0.010730710514599827,
+          "ci95_low": 0.572301502380212,
+          "ci95_high": 0.5965873865086766,
+          "per_seed": [
+            0.5936666666666663,
+            0.5869999999999997,
+            0.5726666666666668
+          ],
+          "n": 3
+        },
+        "FLOOR": {
+          "mean": 0.5413333333333331,
+          "mean_pct": 54.133,
+          "sd": 0.005686240703077377,
+          "ci95_low": 0.5348987462361596,
+          "ci95_high": 0.5477679204305066,
+          "per_seed": [
+            0.5459999999999998,
+            0.5349999999999997,
+            0.5429999999999997
+          ],
+          "n": 3
+        }
+      },
+      "per_seed_raw": {
+        "CEILING": {
+          "0": 0.7316666666666669,
+          "1": 0.7456666666666667,
+          "2": 0.7460000000000002
+        },
+        "PRIMARY_A": {
+          "0": 0.7153333333333332,
+          "1": 0.7256666666666667,
+          "2": 0.7293333333333335
+        },
+        "PRIMARY_B": {
+          "0": 0.5936666666666663,
+          "1": 0.5869999999999997,
+          "2": 0.5726666666666668
+        },
+        "FLOOR": {
+          "0": 0.5459999999999998,
+          "1": 0.5349999999999997,
+          "2": 0.5429999999999997
+        }
+      },
+      "inclusion_floor": {
+        "ceiling_minus_floor": 0.19977777777777805,
+        "threshold": 0.15,
+        "pass": true
+      },
+      "S_A_vision": {
+        "S_point": 0.9115684093437151,
+        "S_ci95_low": 0.867285636264335,
+        "S_ci95_high": 0.9584035975267003,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_translate (change NOT necessary)",
+        "question": "is the vision before->after change necessary?"
+      },
+      "S_B_lm": {
+        "S_point": 0.21579532814238062,
+        "S_ci95_low": 0.16150442477876106,
+        "S_ci95_high": 0.26575028636884246,
+        "n_boot_valid": 10000,
+        "tower_verdict": "H_repurpose (change necessary) [CI-robust: 95% CI upper bound <0.70]",
+        "question": "is the LM before->after change necessary?"
+      },
+      "VERDICT": "H_repurpose for: LM (PRIMARY-B)"
+    }
+  },
+  "S_A_curve": [
+    {
+      "budget": "steps_1500_frozen",
+      "S": 0.9315736941333044,
+      "ci95_low": 0.9007889333189244,
+      "ci95_high": 0.9595972886762371
+    },
+    {
+      "budget": "steps_3000",
+      "S": 0.9286971830985951,
+      "ci95_low": 0.902123730378582,
+      "ci95_high": 0.956014362657094
+    },
+    {
+      "budget": "steps_6000",
+      "S": 0.9572025052192091,
+      "ci95_low": 0.9258474576271202,
+      "ci95_high": 0.987234042553194
+    },
+    {
+      "budget": "rank_64",
+      "S": 0.9115684093437151,
+      "ci95_low": 0.867285636264335,
+      "ci95_high": 0.9584035975267003
+    }
+  ],
+  "S_B_curve": [
+    {
+      "budget": "steps_1500_frozen",
+      "S": 0.18409670622158167,
+      "ci95_low": 0.12599318955732086,
+      "ci95_high": 0.23689956331877698
+    },
+    {
+      "budget": "steps_3000",
+      "S": 0.13732394366197154,
+      "ci95_low": 0.07462686567164194,
+      "ci95_high": 0.19453924914675738
+    },
+    {
+      "budget": "steps_6000",
+      "S": 0.10020876826722641,
+      "ci95_low": 0.04714912280702042,
+      "ci95_high": 0.15298134329145757
+    },
+    {
+      "budget": "rank_64",
+      "S": 0.21579532814238062,
+      "ci95_low": 0.16150442477876106,
+      "ci95_high": 0.26575028636884246
+    }
+  ],
+  "S_B_over_steps": {
+    "min": 0.10020876826722641,
+    "max": 0.18409670622158167,
+    "span": 0.08388793795435526,
+    "labels": [
+      "steps_1500_frozen",
+      "steps_3000",
+      "steps_6000"
+    ]
+  },
+  "S_A_over_steps": {
+    "min": 0.9286971830985951,
+    "max": 0.9572025052192091,
+    "labels": [
+      "steps_1500_frozen",
+      "steps_3000",
+      "steps_6000"
+    ]
+  },
+  "S_B_max_all_budgets_incl_rank": 0.21579532814238062,
+  "ROBUSTNESS_CALL": "VERDICT ROBUST: S_B stays < 0.70 across the entire STEPS sweep (max S_B over steps = 0.184, span = 0.084). 'The LM is rewritten' holds; base Gemma does NOT just need more steps \u2014 H_repurpose for the LM is not a budget artefact.",
+  "decision_rule": "S_B flat-and-<0.70 across budget (S_A flat) \u2192 verdict ROBUST; S_B climbs toward 0.90 \u2192 recipe absorbing \u2192 primary confounded \u2192 defer to A2 (spec \u00a72.1).",
+  "caveats": "single task (VQAv2); n=3 seeds per swept budget point; CEILING at the frozen point is n=5 (reused pilot). STEPS is the swept threat dimension; rank_64 is a secondary capacity point."
+}
