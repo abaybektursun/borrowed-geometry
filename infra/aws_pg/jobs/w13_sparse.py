@@ -5,17 +5,18 @@ The genuinely open question (prereg §1): does the eff-rank-heavy ΔW (eff-rank�
 results/w13_real_dw) admit a SMALL sparse parameter basis — N_behav(τ*) < N_sparse=min(64,0.1·eff)
 — or is it irreducible (N_behav > N_dense=0.5·eff)? Faithfulness BEHAVIORAL (R_cap), never Frobenius.
 
-Method (prereg §2.3, §3.2): per decoder matrix, orient to (samples=max dim, vec-dim=min dim) so the
-overcomplete dict (K=mult×dim) is learnable; learn the dict ONCE (FISTA + MOD, fp32 GPU — the
-discovery-precision fit; the frozen confirmation run asserts fp32↔fp64 agreement), then sweep the
-READOUT λ-ladder cheaply (re-code against the fixed dict + debias → reconstruction `DA_λ`). Each λ is
-ONE whole-decoder graft: base gemma-2-2b decoder + DA_λ on all matrices in the layer set, norms/embed/
-lm_head/connector frozen. N_behav = the mean active-atom count per matrix at the smallest-λ graft
-meeting R_cap ≥ τ*; compared to the frozen N_sparse / N_dense thresholds.
+Method (prereg §2.3, §3.2; refined pre-freeze in §9-2 develop — see below): per decoder matrix,
+orient to (samples=max dim, vec-dim=min dim); learn one K_max-atom dict ONCE (FISTA + MOD, fp32 GPU —
+discovery precision; the frozen run asserts fp32↔fp64). The SWEEP AXIS is the dict SIZE k (the atom
+budget), via the top-k most-used atoms (the §9-2 finding: "atoms used by ≥1 row" saturates to ~K at
+LM row counts, so it is λ-insensitive and degenerate; truncating to the top-k atoms is the decisive,
+λ-free readout, directly comparable to the low-rank rank-ladder — k ↔ rank). Each k is ONE
+whole-decoder graft (base gemma-2-2b decoder + the k-atom sparse reconstruction on all matrices).
+N_behav = the smallest atom budget k meeting R_cap ≥ τ*, vs the frozen N_sparse=64 / N_dense=720.
 
-    pg run infra.aws_pg.jobs.w13_sparse --type g6e.2xlarge \
-        --args="--n=300 --layers=all --lambdas=0.30,0.15,0.07,0.03,0.01" \
-        --s3-prefix results/w13_sparse --budget-min 300
+    pg run infra.aws_pg.jobs.w13_sparse --type g6e.xlarge \
+        --args="--n=300 --layers=all --k-ladder=32,64,128,256,512,1024 --k-max=1024" \
+        --s3-prefix results/w13_sparse --budget-min 240
 """
 from __future__ import annotations
 
@@ -70,7 +71,8 @@ def _lam_max(X, D):
 
 
 def _learn_dict(X, n_atoms, lam_frac, n_outer, n_iter, gen):
-    """MOD dict learning on rows of X (FISTA inner). Returns unit-norm D:(n_atoms,d). X on GPU fp32."""
+    """MOD dict learning on rows of X (FISTA inner). Returns (D, A): unit-norm D:(n_atoms,d) and the
+    final sparse codes A:(R,n_atoms). X on GPU fp32."""
     import torch
     R, d = X.shape
     idx = torch.randperm(R, generator=gen, device=X.device)[:n_atoms]
@@ -78,6 +80,7 @@ def _learn_dict(X, n_atoms, lam_frac, n_outer, n_iter, gen):
     if D.shape[0] < n_atoms:
         D = torch.cat([D, torch.randn(n_atoms - D.shape[0], d, generator=gen, device=X.device, dtype=X.dtype)], 0)
     D = D / D.norm(dim=1, keepdim=True).clamp_min(1e-12)
+    A = None
     for _ in range(n_outer):
         A = _fista(X, D, lam_frac * _lam_max(X, D), n_iter)
         D = torch.linalg.pinv(A) @ X
@@ -87,7 +90,8 @@ def _learn_dict(X, n_atoms, lam_frac, n_outer, n_iter, gen):
             worst = torch.topk((X - A @ D).norm(dim=1), int(dead.sum().item())).indices
             D[dead] = X[worst]; nrm = D.norm(dim=1, keepdim=True)
         D = D / nrm.clamp_min(1e-12)
-    return D
+    A = _fista(X, D, lam_frac * _lam_max(X, D), n_iter)
+    return D, A
 
 
 def main():
@@ -95,11 +99,12 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--layers", default="all", help="all | odd | even | comma list e.g. 5,12,20")
-    ap.add_argument("--lambdas", default="0.30,0.15,0.07,0.03,0.01", help="readout λ-ladder (frac of λ_max)")
-    ap.add_argument("--dict-mult", type=float, default=2.0, help="overcomplete factor (K = mult·min_dim)")
+    ap.add_argument("--k-ladder", default="32,64,128,256,512,1024", help="dict-size (atom-count) ladder")
+    ap.add_argument("--k-max", type=int, default=1024, help="learned dict size; ladder truncates its top-k")
     ap.add_argument("--learn-lam", type=float, default=0.10, help="λ_frac for dict learning")
-    ap.add_argument("--n-outer", type=int, default=40)
-    ap.add_argument("--n-iter", type=int, default=150)
+    ap.add_argument("--read-lam", type=float, default=0.02, help="λ_frac for the top-k readout re-code")
+    ap.add_argument("--n-outer", type=int, default=20)
+    ap.add_argument("--n-iter", type=int, default=100)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -113,9 +118,10 @@ def main():
     device = "cuda"
     assert torch.cuda.is_available(), "sparse-arm graft needs a GPU"
     n = 16 if a.smoke else a.n
-    lambdas = [float(x) for x in a.lambdas.split(",")]
+    k_ladder = [int(x) for x in a.k_ladder.split(",")]
     if a.smoke:
-        lambdas = [0.15, 0.03]; a.n_outer = 12; a.n_iter = 40
+        k_ladder = [64, 512]; a.k_max = 512; a.n_outer = 12; a.n_iter = 40
+    k_ladder = [k for k in k_ladder if k <= a.k_max]
     layer_sel = a.layers
     layers = (list(range(N_LAYERS)) if layer_sel == "all" else
               list(range(1, N_LAYERS, 2)) if layer_sel == "odd" else
@@ -123,7 +129,7 @@ def main():
               [int(x) for x in layer_sel.split(",")])
     dkeys = [_decoder_key(L, mt) for L in layers for mt in LM_MATRIX_TYPES]
     print(f"[W13-SP] gpu={torch.cuda.get_device_name(0)} n={n} layers={layer_sel}({len(layers)}) "
-          f"matrices={len(dkeys)} lambdas={lambdas} dict_mult={a.dict_mult}", flush=True)
+          f"matrices={len(dkeys)} k_max={a.k_max} k_ladder={k_ladder}", flush=True)
 
     pg_after, pg_before, proc, paths, _it, gate = H.build_pair("base-pt", device)
     lm_edit = pg_before.get_submodule(paths["language_model"])
@@ -146,39 +152,41 @@ def main():
     print(f"[W13-SP] FLOOR refcoco={floor['refcoco']['mean']:.3f} textvqa={floor['textvqa']['mean']:.3f} | "
           f"CEILING refcoco={ceiling['refcoco']['mean']:.3f} textvqa={ceiling['textvqa']['mean']:.3f}", flush=True)
 
-    # ---- learn one overcomplete dict per matrix (GPU fp32), record orientation ----
+    # ---- learn one K_max-atom dict per matrix; rank atoms by usage (GPU fp32) ----
+    # The dict-size LADDER is the sweep axis (analog of the low-rank rank-ladder): a SPARSE BASIS
+    # exists iff few REUSED atoms suffice behaviorally. The per-matrix "atoms used by ≥1 row" metric
+    # saturates to ~K at LM row counts (smoke finding) → degenerate; sweeping the atom budget k and
+    # truncating to the top-k most-used atoms is the decisive, λ-free, low-rank-comparable readout.
     gen = torch.Generator(device=device).manual_seed(SEED)
-    dicts, orient = {}, {}
+    dicts, usage, orient = {}, {}, {}
     for ki, k in enumerate(dkeys):
         dW = (after_sd[k].float() - base_sd[k].float()).to(device)        # (out, in)
-        rows_as_samples = dW.shape[0] >= dW.shape[1]                      # samples = the larger axis
+        rows_as_samples = dW.shape[0] >= dW.shape[1]
         X = dW if rows_as_samples else dW.T                              # (samples, dim=min)
-        K = int(a.dict_mult * X.shape[1])
-        dicts[k] = _learn_dict(X, K, a.learn_lam, a.n_outer, a.n_iter, gen)
-        orient[k] = rows_as_samples
-        if ki % 20 == 0:
+        K = min(a.k_max, X.shape[0] - 1)
+        D, A = _learn_dict(X, K, a.learn_lam, a.n_outer, a.n_iter, gen)
+        dicts[k] = D.cpu(); usage[k] = A.norm(dim=0).cpu(); orient[k] = rows_as_samples
+        if ki % 30 == 0:
             print(f"[W13-SP] learned dict {ki+1}/{len(dkeys)} {k} K={K} dim={X.shape[1]} samples={X.shape[0]}", flush=True)
-        del dW, X; torch.cuda.empty_cache()
+        del dW, X, D, A; torch.cuda.empty_cache()
 
-    def recon_at(lam_frac):
-        """Re-code each matrix against its fixed dict at readout λ (+debias) → {key: base+recon bf16},
-        and the per-matrix active-atom count."""
-        edited, nact = {}, {}
-        for k in dkeys:
-            dW = (after_sd[k].float() - base_sd[k].float()).to(device)
-            X = dW if orient[k] else dW.T
-            D = dicts[k]
-            # No per-row debias (a Python lstsq loop over thousands of rows is intractable at LM
-            # scale). N_behav = active-atom count is debias-independent; the L1 coefficient shrinkage
-            # makes R_cap a CONSERVATIVE underestimate of the sparse arm (it can only lower R_cap →
-            # if even the shrunk sparse recon clears τ* at small N, that is strong for H_sparse_basis).
-            A = _fista(X, D, lam_frac * _lam_max(X, D), a.n_iter)
-            R = A @ D                                                    # (samples, dim)
-            recon = R if orient[k] else R.T                             # back to (out, in)
-            edited[k] = (base_sd[k].float().to(device) + recon).to(torch.bfloat16)
-            nact[k] = int((A.norm(dim=0) > 1e-3 * A.norm(dim=0).max().clamp_min(1e-30)).sum().item())
-            del dW, X, A, R, recon; torch.cuda.empty_cache()
-        return edited, nact
+    def recon_topk(k):
+        """Keep each matrix's top-k most-used atoms, re-code rows sparsely against that k-atom
+        sub-dict → {key: base+recon bf16}. The atom budget IS k (the N for this arm)."""
+        edited = {}
+        for key in dkeys:
+            dW = (after_sd[key].float() - base_sd[key].float()).to(device)
+            X = dW if orient[key] else dW.T
+            D = dicts[key].to(device)
+            kk = min(k, D.shape[0])
+            top = torch.topk(usage[key].to(device), kk).indices
+            Dk = D[top]
+            A = _fista(X, Dk, a.read_lam * _lam_max(X, Dk), a.n_iter)
+            R = A @ Dk
+            recon = R if orient[key] else R.T
+            edited[key] = (base_sd[key].float().to(device) + recon).to(torch.bfloat16)
+            del dW, X, D, Dk, A, R, recon; torch.cuda.empty_cache()
+        return edited
 
     def rcap(sc):
         return {name: {"score": sc[name]["mean"], "ci": [sc[name]["lo"], sc[name]["hi"]],
@@ -187,34 +195,31 @@ def main():
                 for name in tasks}
 
     curve = {}
-    for lf in lambdas:
-        edited, nact = recon_at(lf)
-        # matrices outside the layer set stay at base (FLOOR) — N_behav is for this layer set's graft
-        _set_decoder(lm_edit, base_sd, edited, device)
+    for k in k_ladder:
+        _set_decoder(lm_edit, base_sd, recon_topk(k), device)
         c = rcap(score())
-        mean_atoms = sum(nact.values()) / len(nact)
-        curve[lf] = {"mean_active_atoms": mean_atoms, "R_cap": c}
-        print(f"[W13-SP] λ={lf:.3f}  mean_atoms/matrix={mean_atoms:.1f}  "
-              f"refcoco R_cap={c['refcoco']['R_cap']:.3f}  textvqa R_cap={c['textvqa']['R_cap']:.3f}", flush=True)
+        curve[k] = c
+        print(f"[W13-SP] k={k:5d} atoms/matrix  refcoco R_cap={c['refcoco']['R_cap']:.3f} "
+              f"(acc={c['refcoco']['score']:.3f})  textvqa R_cap={c['textvqa']['R_cap']:.3f}", flush=True)
 
-    # N_behav per task = mean_active_atoms at the smallest-λ (densest) graft meeting τ*, read as the
-    # MINIMAL atoms achieving the gate across the ladder (monotone: more atoms as λ↓).
+    # N_behav = smallest atom-budget k meeting R_cap >= tau* (monotone in k). RefCOCO is the reliable
+    # binary axis; TextVQA overshoots (low CEILING) so it is reported but not decisive.
     n_behav = {}
     for name in tasks:
-        hits = [(curve[lf]["mean_active_atoms"], lf) for lf in lambdas if curve[lf]["R_cap"][name]["R_cap"] >= TAU_STAR]
-        n_behav[name] = min(hits)[0] if hits else None
+        hit = [k for k in k_ladder if curve[k][name]["R_cap"] >= TAU_STAR]
+        n_behav[name] = min(hit) if hit else None
 
     results = {
         "experiment": "w13_sparse", "arm": "sparse-dictionary (SOLE confirmatory)", "status": "discovery",
-        "n_per_task": n, "layers": layer_sel, "n_matrices": len(dkeys), "lambdas": lambdas,
-        "dict_mult": a.dict_mult, "learn_lam": a.learn_lam, "tau_star": TAU_STAR,
+        "n_per_task": n, "layers": layer_sel, "n_matrices": len(dkeys), "k_ladder": k_ladder,
+        "k_max": a.k_max, "learn_lam": a.learn_lam, "read_lam": a.read_lam, "tau_star": TAU_STAR,
         "thresholds": {"N_sparse": 64, "N_dense": 720.2, "eff_rank": 1440.3, "note": "recompute @ results/w13_real_dw"},
-        "floor": floor, "ceiling": ceiling, "curve": {f"{lf:.3f}": curve[lf] for lf in lambdas},
-        "N_behav_mean_atoms": n_behav,
+        "floor": floor, "ceiling": ceiling, "curve": {str(k): curve[k] for k in k_ladder},
+        "N_behav_atoms": n_behav,
         "verdict_hint": "N_behav < 64 → sparse basis (H_invisible FALSIFIED); > 720 → no sparse basis (H_invisible)",
     }
     (out / "w13_sparse.json").write_text(json.dumps(results, indent=2))
-    print(f"[W13-SP] N_behav(mean atoms/matrix, τ*={TAU_STAR}): {n_behav} | thresholds N_sparse=64 N_dense=720", flush=True)
+    print(f"[W13-SP] N_behav(atom budget k, τ*={TAU_STAR}): {n_behav} | thresholds N_sparse=64 N_dense=720", flush=True)
     print("[W13-SP] done → w13_sparse.json", flush=True)
 
 
