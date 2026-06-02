@@ -413,6 +413,33 @@ sharper than "representation ≠ function": **the coarse / sparse / low-rank rep
 summaries the field relies on are structurally blind to the full-rank computational rewrite where
 the capability lives.** The blindness is not a footnote — it is the finding.
 
+**W13 — the parameter-space adversarial test (2026-06-02, DISCOVERY, n=1 tower).** The claim above
+is, on its face, a limitation of *representational* instruments. W13 (`2026-06-01_w13_apd_spd_prereg.md`)
+tested its strongest *parameter-space* form directly — *does ΔW admit a small sparse parameter basis?*
+— against sparse-dictionary coding, the method built to find sparse, reused weight mechanisms.
+Thresholds frozen by recipe before the runs, values recomputed from `results/w13_real_dw`: eff-rank
+1440.3, N_sparse = min(64, 0.1·eff-rank) = 64, N_dense = 0.5·eff-rank = 720, τ\* = 0.9; the capability
+gate is behavioral (RefCOCO `<loc>`-flip, the high-dynamic-range axis, CEILING acc 0.32), never
+Frobenius. Result (`results/w13_sparse_full` + `results/w13_lowrank_full`, g6e, n = 300): the
+sparse-dictionary reconstruction installs **zero RefCOCO capability at every atom budget up to
+k = 1280 atoms/matrix** (R_cap = 0.000 across k ∈ {32, 64, 128, 256, 512, 1024, 1280}, the top reaching
+≈ 0.9·eff-rank ≫ N_dense), so N_behav is undefined — **there is no small sparse parameter basis.** The
+optimal low-rank arm reaches the flip only at rank-1024 (R_cap = 0.938; 0.000 through rank-512 — the
+KL≠capability cliff, reproduced at scale), and the sparse arm is **strictly worse** than it: the
+behaviorally-causal directions live in the near-full-rank tail that energy-driven sparse-dictionary
+coding does not preferentially capture. The §3 meta-thesis, read in parameter space, is therefore
+upgraded from *untested against parameter-decomposition* to **survives the strongest available
+adversary.** Controls that make the null evidence rather than method impotence: the low-rank arm is the
+positive control for the graft→capability path (it fires at 1024); the Tier-1/2 synthetic control
+recovered a *planted* overcomplete-sparse-but-full-SVD-rank dictionary at 97% atom-recovery (the
+instrument detects a sparse basis that is present). Honest scope: a behavioral positive-control-#2 (a
+*planted* behaviorally-causal sparse-but-full-rank edit grafted through the same top-k path) was not
+run; the discovery/confirmation example split was not separately sealed (a single n = 300 readout — but
+the margin, R_cap = 0 vs τ\* = 0.9 at *every* k, is not close); fits at fp32 discovery precision; one
+tower (PG2-3b-pt vs gemma-2-2b). A pre-freeze readout refinement (dict-**size** ladder via the top-k
+most-used atoms, replacing the prereg's λ-ladder over "atoms used by ≥1 row" — which saturates to ~K at
+LM row counts) was adopted in §9-2 develop and is recorded in the prereg.
+
 The constructive version: **capability is realized by the computation — the full-rank
 weighting/routing over a feature set — not by the features or the geometry, which are its
 preserved-but-blind summaries.** If you want to know what a fine-tuned model *can do*, make it *do
