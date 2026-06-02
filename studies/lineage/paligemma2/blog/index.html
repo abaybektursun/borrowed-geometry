@@ -148,6 +148,14 @@
   table.exp .st{font-family:var(--mono);font-size:.72rem;color:var(--muted);white-space:nowrap}
   table.exp tr.grp td{background:var(--faint);font-weight:700;color:var(--accent);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
 
+  /* detailed experiment log */
+  .exp-log{max-width:var(--wide);margin:1.2rem auto;font-family:var(--sans);font-size:.92rem;line-height:1.6}
+  .exp-log .grphead{font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:1.9rem 0 .8rem;padding-bottom:.3rem;border-bottom:1px solid var(--rule)}
+  .exp-log .item{margin:0 0 1.05rem;padding-left:.95rem;border-left:2px solid var(--rule)}
+  .exp-log .item .ws{font-weight:600;color:var(--fg)}
+  .exp-log .item p{margin:.3rem 0 0}
+  .exp-log .lab{font-weight:700;color:var(--accent);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;margin-right:.4rem;font-family:var(--mono)}
+
   hr.dots{border:0;text-align:center;margin:3.4rem auto;color:var(--rule-strong);max-width:var(--content)}
   hr.dots::before{content:"❋";font-size:1rem;letter-spacing:.3em}
 
@@ -699,6 +707,102 @@
         <tr><td>W13</td><td>Does the change decompose into a few sparse / low-rank parameter components? APD/SPD + necessity test.</td><td><b>Mixed</b>: RefCOCO shows a necessary small component set (+0.30 over random); <b>TextVQA does not</b>.</td><td class="st">discovery · n=1</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <section class="reveal">
+    <p>The table is the index; below is what each experiment <em>actually did</em> — which model states
+    were compared, what was computed, and what it was measured against. Throughout, <b>"before"</b> is
+    PaliGemma&nbsp;2 with its 26 language-model decoder layers reset to the base Gemma&nbsp;2 weights, and
+    <b>"after"</b> is the adapted PaliGemma&nbsp;2; they run an identical multimodal forward pass and
+    differ only in those decoder weights.</p>
+  </section>
+
+  <div class="exp-log reveal">
+
+    <div class="grphead">Setup &amp; calibration</div>
+    <div class="item"><span class="ws">E0 / E1 — does everything load and are the rulers honest?</span>
+      <p><span class="lab">Did</span> Loaded PaliGemma&nbsp;2 and the base SigLIP / Gemma&nbsp;2 checkpoints; asserted every swapped or read weight binds to a real tensor of the right shape (a silent mismatch would corrupt every later number). Calibrated each measurement's chance baseline against its closed-form value before running anything real.</p>
+      <p><span class="lab">Result</span> Gates passed; the instruments' nulls matched theory, so later "× above chance" numbers are trustworthy.</p></div>
+    <div class="item"><span class="ws">A1-pilot — how much does a result wobble from seed luck alone?</span>
+      <p><span class="lab">Did</span> Ran the full transfer fine-tune (the CEILING setup) several times changing only the random seed; took the spread of task scores across seeds.</p>
+      <p><span class="lab">Result</span> That spread, σ<sub>seed</sub>, sets the smallest difference worth calling real — every later claim is judged against it.</p></div>
+
+    <div class="grphead">The capability, and whether the loss is real</div>
+    <div class="item"><span class="ws">W11-A — does free-standing knowledge survive the adaptation?</span>
+      <p><span class="lab">Did</span> Took the before and after language model (text only, no image) and ran two probes: MMLU — 14,042 four-way multiple-choice questions with five worked examples in the prompt, reading the model's single answer-letter token — and word-level perplexity on the wikitext-2 corpus.</p>
+      <p><span class="lab">Result</span> After scores <b>25.4%</b> (chance is 24.7%) versus <b>52.9%</b> before; perplexity is ~9× worse. The knowledge ability is gone and fluency is degraded, while image-grounded answering still works.</p></div>
+    <div class="item"><span class="ws">A1 — was each tower's change actually <em>necessary</em>? (the tower-swap test)</span>
+      <p><span class="lab">Did</span> Started from PaliGemma&nbsp;2 and, to test the vision tower, replaced it with the plain off-the-shelf base SigLIP encoder, then re-ran the <em>identical</em> recipe (train the connector + a small LM adapter) and scored five tasks; did the same swapping the decoder for base Gemma&nbsp;2. Anchored the score between a FLOOR (both towers swapped to base) and a CEILING (unmodified PaliGemma), giving a reuse score S = (this − floor)/(ceiling − floor).</p>
+      <p><span class="lab">Result</span> Vision <b>S<sub>A</sub>=0.93</b> — a generic base encoder drops in and the recipe still reaches ceiling, so the vision change was <em>not</em> necessary (reused). Language <b>S<sub>B</sub>=0.16</b> — a base decoder cannot be recovered to, so the decoder's specific change <em>was</em> necessary (rebuilt). Holds on all five tasks.</p></div>
+    <div class="item"><span class="ws">A1-10B — does the split survive at the larger model?</span>
+      <p><span class="lab">Did</span> Repeated the tower swap on the 10-billion-parameter PaliGemma&nbsp;2 with bootstrap confidence intervals.</p>
+      <p><span class="lab">Result</span> S<sub>A</sub>=0.92 [0.90, 0.93] (vision reusable) and S<sub>B</sub>=0.15 [0.07, 0.22] (decoder necessary) — same verdict, confidence-interval-robust.</p></div>
+    <div class="item"><span class="ws">A1-budget — is the low language score just under-training?</span>
+      <p><span class="lab">Did</span> Re-ran the decoder-swap arm with more training steps and a higher-rank adapter, to see if S<sub>B</sub> would climb given more budget.</p>
+      <p><span class="lab">Result</span> S<sub>B</sub> stayed below 0.22 across the budget sweep — the low score is structural, not a budget artifact.</p></div>
+    <div class="item"><span class="ws">P2 — does the causal effect hold across seeds?</span>
+      <p><span class="lab">Did</span> Re-ran the W5 steering experiment with three independent seeds and checked which task effects reproduced.</p>
+      <p><span class="lab">Result</span> The COCO-Captions effect is firm (all seeds); the RefCOCO effect did <b>not</b> replicate — so that one is reported as single-seed and fragile.</p></div>
+
+    <div class="grphead">Is the representation preserved? (three witnesses)</div>
+    <div class="item"><span class="ws">W4 — did fine-tuning create genuinely new features?</span>
+      <p><span class="lab">Did</span> Collected the decoder's activations at layers 5/12/20 on the same inputs before and after, then trained a sparse feature dictionary (a BatchTopK "crosscoder," ~100 active features) on the two sets <em>together</em> — so it was free to spend dictionary entries on anything that exists only in the after model. Counted those after-only entries and compared to a shuffle control (before/after paired at random).</p>
+      <p><span class="lab">Result</span> The after-only fraction is ≈0 at every layer, at or below the shuffle floor — the change <em>re-weights features that already existed</em> rather than adding new ones.</p></div>
+    <div class="item"><span class="ws">W4-widths / W4-drift — is that robust, and how much do existing features move?</span>
+      <p><span class="lab">Did</span> Repeated W4 at dictionary sizes 16× / 32× / 65× the hidden width; separately counted how many existing features shifted their firing pattern.</p>
+      <p><span class="lab">Result</span> Still no new features at the tested widths; only ~11–21 existing features per layer drift appreciably.</p></div>
+    <div class="item"><span class="ws">W9 — is "no new features" real, or just a dictionary too crude to see the change?</span>
+      <p><span class="lab">Did</span> Reconstructed the after-activation from the dictionary, fed the reconstruction back into the model in place of the real activation, ran the forward pass, and measured the KL divergence of the output from the true one — on a held-out ("sealed") half of the data (1,347 text positions). R<sub>KL</sub> is the fraction of the before→after behavioral gap the reconstruction reproduces.</p>
+      <p><span class="lab">Result</span> The reconstruction reproduces <b>0.97–0.99</b> of the behavior and the discarded residual carries only <b>0.01–0.03</b> — the dictionary captures what the model uses, so "no new features" is a real finding, not a blind instrument.</p></div>
+    <div class="item"><span class="ws">W8 — is the text-token geometry preserved?</span>
+      <p><span class="lab">Did</span> Took the top-64 principal-component directions of the text-token activations before, and the top-64 after, and measured their overlap (mean squared cosine of the principal angles, 1 = identical, 0 = unrelated). Compared to the overlap of two random 64-dimensional subspaces (= 64/2304).</p>
+      <p><span class="lab">Result</span> The before/after overlap is <b>10–18×</b> that chance floor (per layer: 17.8× / 10.1× / 11.8×) — the representations still point the same way, even though the map combining them is rewritten.</p></div>
+    <div class="item"><span class="ws">W3 — did the two towers converge to a shared geometry (the "Platonic" idea)?</span>
+      <p><span class="lab">Did</span> Took matched image/text representations, rotated one onto the other with the best-fit rotation (Procrustes), and compared the resulting alignment to an independent floor — two models (DINOv2 and Gemma&nbsp;2) that were never trained together.</p>
+      <p><span class="lab">Result</span> The after-alignment sits at or below that independent floor (0.17) — surface convergence is <b>not</b> supported; ingestion is functional routing, not geometric merging.</p></div>
+    <div class="item"><span class="ws">C5 — do Gemma&nbsp;2's own pretrained dictionary features still fit PaliGemma&nbsp;2's decoder?</span>
+      <p><span class="lab">Did</span> Took Gemma-2-2b's off-the-shelf feature dictionary (a GemmaScope JumpReLU autoencoder), spliced it into PaliGemma&nbsp;2's decoder, and measured how much activation variance it fails to reconstruct, versus on its native Gemma&nbsp;2.</p>
+      <p><span class="lab">Result</span> Variance-unexplained rises to 0.39 on PaliGemma&nbsp;2 from 0.23 native — the pretrained features still largely apply, but degrade, consistent with a re-weighting.</p></div>
+
+    <div class="grphead">Where the capability went (causal)</div>
+    <div class="item"><span class="ws">W5 — where in the network does image information enter and the answer form?</span>
+      <p><span class="lab">Did</span> Two causal probes. <em>Patching:</em> run the model on a clean input and a corrupted one, then copy activations from the clean run into the corrupted run one layer/position at a time, and watch where the correct answer is restored. <em>Steering:</em> find the suppressed image-feature cluster and amplify or ablate it across a dose range, measuring the effect on the task.</p>
+      <p><span class="lab">Result</span> A depth-ordered handoff — image information is read in the lower/middle decoder, answer formation saturates in the upper decoder — and steering moves the task monotonically (ρ=−0.77). Single-seed for RefCOCO (see P2), so reported as partial.</p></div>
+    <div class="item"><span class="ws">W10 — on the vision side, where does the change actually live?</span>
+      <p><span class="lab">Did</span> Compared the vision representations before versus after the connector (the projector that maps SigLIP features into the decoder), to localize where the vision-side change concentrates.</p>
+      <p><span class="lab">Result</span> The change is <b>pre-projector</b> — inside the SigLIP representation — rather than in the projector itself.</p></div>
+    <div class="item"><span class="ws">W11-B — is the SigLIP→Gemma connector a concentrated "bridge" or a diffuse remap?</span>
+      <p><span class="lab">Did</span> Took the connector's weight, decomposed it with the SVD, and ablated its top-k structured directions versus the same number of random directions, measuring per-task breakage. A few load-bearing directions would mean a concentrated bridge.</p>
+      <p><span class="lab">Result</span> Structured ablation was no worse than random — the connector is a <em>diffuse re-basis</em> of already-readable SigLIP structure, not a few special directions.</p></div>
+    <div class="item"><span class="ws">Q1 — a steering dose-response battery (control for W5)</span>
+      <p><span class="lab">Did</span> Swept amplify/ablate doses over feature sets across tasks to check the steering effect is monotone and not an artifact.</p>
+      <p><span class="lab">Result</span> Clean monotone dose curves, consistent with W5.</p></div>
+
+    <div class="grphead">Matching outputs ≠ installing the capability (the graft program)</div>
+    <div class="item"><span class="ws">E4 / GraftLM — if you copy enough of the weight change to match the outputs, does the task come back?</span>
+      <p><span class="lab">Did</span> Took the decoder weight change ΔW, kept only its top-r singular components (an SVD truncation), grafted that into the base model with <em>no</em> retraining, and measured two things separately as r grew: how much of the output-distribution gap (KL) it closed, and how much of the actual RefCOCO grounding task it installed.</p>
+      <p><span class="lab">Result</span> The output gap closes smoothly (0.58 → 0.87), but grounding stays at <b>0</b> through rank 512 and only returns (0.80) at rank 1024 — matching outputs is cheap; installing the capability needs a near-full-rank edit.</p></div>
+    <div class="item"><span class="ws">EQ1 — does a <em>trained</em> adapter install it, and does the specific subspace matter?</span>
+      <p><span class="lab">Did</span> Instead of truncating, trained a rank-r adapter at each rank, and separately tried a random rank-r subspace, measuring installed capability.</p>
+      <p><span class="lab">Result</span> Trained capability rises 0 → 0.97 across rank, but a <b>random subspace installs 0 at every rank</b> — the capability needs the specific directions the adaptation wrote, not just enough degrees of freedom.</p></div>
+    <div class="item"><span class="ws">EQ2 — is the capability "cliff" just an artifact of a pass/fail metric?</span>
+      <p><span class="lab">Did</span> Re-scored the same graft sweep with a continuous overlap (IoU) metric instead of the thresholded acc@0.5.</p>
+      <p><span class="lab">Result</span> The cliff persists under the continuous metric — it is a property of the model, not of the scoring threshold.</p></div>
+    <div class="item"><span class="ws">W6 — does PT-only differ from PT→Mix fine-tuning?</span>
+      <p><span class="lab">Did</span> Compared the KL-recovery-versus-budget curve for the plain pretraining-style fine-tune against the mixed-data fine-tune.</p>
+      <p><span class="lab">Result</span> Reported on the same curve, characterizing how the two recipes compress the change.</p></div>
+
+    <div class="grphead">Inside the weight change</div>
+    <div class="item"><span class="ws">W1 — is the change low-rank, the way an adapter would be?</span>
+      <p><span class="lab">Did</span> Computed ΔW = after − before for every decoder weight matrix and its effective rank (the participation ratio of its singular values) per layer, comparing to three references: an identity change (0), a random-weight change (1618), and a low-rank projector (735).</p>
+      <p><span class="lab">Result</span> Effective rank ≈1440 of 2304, uniform across depth — near the random-weight reference, far above the low-rank one. The change is full-rank, not adapter-shaped (the raw spectrum is Figure&nbsp;5b).</p></div>
+    <div class="item"><span class="ws">W12 — is the change rescaling existing computation, rerouting it, or adding new directions?</span>
+      <p><span class="lab">Did</span> Rotated ΔW into the base weight's own singular basis (M = UᵀΔWV) and split it into its diagonal (<em>gain</em> — rescaling an existing input→output pairing), off-diagonal (<em>routing</em> — sending input content to a different output), and the part falling outside the basis (<em>out-of-span</em>). Compared each to a random matrix of the same shape and size (the dimension-counting null).</p>
+      <p><span class="lab">Result</span> Gain is the most structured (18× the null) yet carries ~0.5% of the energy and is causally inert; routing is near chance (~1.4×) yet carries the forgetting; the out-of-span part is necessary for the vision install. Structure, energy, and function point at three different components.</p></div>
+    <div class="item"><span class="ws">W13 — does the change decompose into a few sparse or low-rank parameter components?</span>
+      <p><span class="lab">Did</span> Applied an attribution / sparse-parameter decomposition (APD/SPD) to ΔW, then tested necessity by ablating the top components versus a random set, per task.</p>
+      <p><span class="lab">Result</span> <b>Mixed</b>: for RefCOCO a small set of components is necessary (+0.30 over random), but for TextVQA it is not (random does as well) — so a clean "few-component" story does not hold across tasks.</p></div>
+
   </div>
 
   <div class="refs-wrap reveal">
