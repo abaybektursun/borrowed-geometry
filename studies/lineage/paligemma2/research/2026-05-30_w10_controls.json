@@ -1,0 +1,81 @@
+{
+  "device": "cuda",
+  "pair": "siglip-base\u2192pg2-vision",
+  "point": "pre-projector",
+  "widths": [
+    16,
+    32
+  ],
+  "seed": 1337,
+  "n_tokens": 196608,
+  "d_model": 1152,
+  "n_disc": 147200,
+  "n_conf": 49408,
+  "pca": {
+    "r": 512,
+    "explained_var": 0.8760454058647156,
+    "n_sample": 20000,
+    "var_threshold": 0.95,
+    "max_r": 512
+  },
+  "encoders": {
+    "siglip-base": {
+      "repo": "google/siglip-so400m-patch14-224",
+      "d_pre": 1152
+    },
+    "pg2-vision": {
+      "repo": "google/paligemma2-3b-pt-224",
+      "d_pre": 1152,
+      "projector_path": "model.multi_modal_projector"
+    },
+    "random": {
+      "repo": "random-init:google/siglip-so400m-patch14-224",
+      "d_pre": 1152
+    }
+  },
+  "frozen_rules": {
+    "novel_criterion": "out_of_span_energy(method_i) > N3_pct95_floor AND survives \u00a72.2 cross-check (FDR q=0.05)",
+    "fvu_gate_max": 0.6,
+    "dead_latent_frac_max": 0.5,
+    "pca_var_threshold": 0.95,
+    "crosscheck_n_perm": 1000,
+    "crosscheck_max_candidates": 256,
+    "fdr_q": 0.05,
+    "positive_subspace_gate": 0.8,
+    "n4_collapse_max": 0.15
+  },
+  "widths_detail": {
+    "16": {
+      "n3_fvu": 0.11141926169844062,
+      "n3_dead_frac": 0.0,
+      "n3_mean_l0": 79.83259582519531,
+      "n3_dict_size": 18432,
+      "n3_out_of_span_floor_pct95": 0.386657851934433,
+      "n3_out_of_span_mean": 0.3275042772293091
+    },
+    "32": {
+      "n3_fvu": 0.08924861599825032,
+      "n3_dead_frac": 0.0,
+      "n3_mean_l0": 78.61834716796875,
+      "n3_dict_size": 36864,
+      "n3_out_of_span_floor_pct95": 0.39932687282562257,
+      "n3_out_of_span_mean": 0.34650421142578125
+    }
+  },
+  "n4_positive": {
+    "width": 16,
+    "n4_frac_above_n3_floor": 0.0037434895833333335,
+    "positive_recovered_subspace": 0.9971942901611328,
+    "positive_recovered_max_cos": 0.7480173110961914,
+    "positive_plant": {
+      "alpha": 27.59174919128418,
+      "n_inject": 98304,
+      "frac": 0.5
+    }
+  },
+  "control_gates": {
+    "positive_recovers": true,
+    "n4_collapses": true,
+    "instrument_works": true
+  }
+}

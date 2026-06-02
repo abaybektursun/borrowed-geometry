@@ -28,7 +28,8 @@ enrich/qualify the W7 mechanism synthesis. The verdict here is reported under th
 - **Crosscoder is NOT residual-blind** (the prereg's R_KL crux): at L20, cc_recon R_KL =
   **0.973 [0.970, 0.976]** vs cc_error = **0.033 [0.030, 0.038]** — a 29× separation. cc_recon
   + cc_error ≈ 1.006 (a clean behavioural partition). The W4 emergent_frac=0 finding STANDS as
-  behaviourally faithful, not an instrument artifact.
+  KL-faithful (behaviorally faithful on the KL divergence axis, not capability-faithful: R_KL
+  matches the output distribution, not downstream task capability), not an instrument artifact.
 - **Diff-SAE earns the faithful branch at x32, the "with faithfulness caveat" branch at x16.**
   diffsae_x32 R_KL = 0.975 [0.972, 0.978] (matches cc_recon); diffsae_x16 = 0.965 [0.961, 0.969]
   (~0.8pp below cc_recon — non-overlapping CIs, real but tiny faithfulness gap).
@@ -147,7 +148,7 @@ R_KL (n_text_pos = 1347, baseline_gap = 4.294 nats, ceiling = 0.000):
 
 **Reading.** Out-of-sample ρ_novel is exactly 0 at L20 — the few v1 in-sample survivors don't
 replicate on the sealed half. cc_recon ≫ cc_error (29× separation, non-overlapping CIs) → at
-L20 the **crosscoder is behaviourally faithful**, emergent=0 stands. The **Diff-SAE x32 R_KL
+L20 the **crosscoder is KL-faithful (behaviorally faithful on the KL divergence axis, not capability-faithful: R_KL matches the output distribution, not downstream task capability)**, emergent=0 stands. The **Diff-SAE x32 R_KL
 matches cc_recon** at L20 (the CI [0.972, 0.978] overlaps cc_recon CI [0.970, 0.976]); **x16 sits
 ~0.8pp below** with non-overlapping CIs (a real but tiny faithfulness gap at the narrower width).
 
@@ -188,7 +189,7 @@ text tokens in the sealed half). The tail is therefore image-token structure, ex
 
 R_KL is decisive and consistent with L20: **cc_recon ≫ cc_error** at both layers (0.986 vs 0.016
 at L5; 0.973 vs 0.013 at L12 — 60–75× separations, non-overlapping CIs) → the **crosscoder is
-behaviourally faithful at every layer**, emergent=0 stands. The **Diff-SAE itself sits below
+KL-faithful at every layer (behaviorally faithful on the KL divergence axis, not capability-faithful: R_KL matches the output distribution, not downstream task capability)**, emergent=0 stands. The **Diff-SAE itself sits below
 cc_recon** at L5/L12 (x32 0.955/0.949 vs cc_recon 0.986/0.973 — ~3pp, non-overlapping CI; x16
 lower still), i.e. the Diff-SAE belongs in the **"re-weighting WITH faithfulness caveat"** branch
 at L5/L12, the clean branch only at L20-x32. The ~1–5% gap is the dense, non-sparse-codeable part
@@ -262,7 +263,7 @@ framing:
 > small image-token-only tail at the wide dictionary — **the text-stratified cross-check is
 > exactly 0 at every layer/width/seed**, so the novel fraction is zero on the
 > behaviourally-relevant text-token population. Conservative under an amplification upper-bound.
-> The crosscoder is shown **behaviourally faithful at every layer** (cc_recon R_KL
+> The crosscoder is shown **KL-faithful at every layer (behaviorally faithful on the KL divergence axis, not capability-faithful: R_KL matches the output distribution, not downstream task capability)** (cc_recon R_KL
 > 0.973–0.986 vs cc_error 0.013–0.033 — 29–75× separations, non-overlapping CIs), i.e. **not
 > residual-blind**: the sparse-codeable part carries ≥97% of the on-probe behavioural delta and
 > any dense residual is bounded to ≤ ~3% on-distribution. The Diff-SAE itself earns the clean

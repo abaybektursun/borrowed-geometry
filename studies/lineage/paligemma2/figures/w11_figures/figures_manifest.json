@@ -1,0 +1,13 @@
+{
+  "figures": [
+    "fig_w11a_retention",
+    "fig_w11b_concentration",
+    "fig_w11_controls"
+  ],
+  "deferred": [
+    "fig_w11b_content_map"
+  ],
+  "legA_verdict": "H_forget",
+  "legB_verdict": "H_already-readable (diffuse re-basis)",
+  "freeze_sha": "3374082"
+}

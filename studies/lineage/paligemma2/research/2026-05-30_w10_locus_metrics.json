@@ -1,0 +1,134 @@
+{
+  "device": "cuda",
+  "n_pairs": 3000,
+  "n_unique_images": 1184,
+  "n_disc": 2270,
+  "n_conf": 730,
+  "text_anchor": "mean PG2 embed_tokens of the RefCOCO phrase (LM text-concept space)",
+  "encoders": {
+    "pg2-vision": {
+      "repo": "google/paligemma2-3b-pt-224",
+      "d_pre": 1152,
+      "projector_path": "model.multi_modal_projector"
+    },
+    "siglip-base": {
+      "repo": "google/siglip-so400m-patch14-224",
+      "d_pre": 1152
+    },
+    "dinov2": {
+      "repo": "facebook/dinov2-base",
+      "d_pre": 768
+    }
+  },
+  "Lambda_locus": {
+    "headline": true,
+    "pre": {
+      "name": "pg2_pre_projector",
+      "n_conf": 730,
+      "procrustes_lift_mean": 0.06532466220389666,
+      "procrustes_lift_ci": [
+        0.0563755523168121,
+        0.07484973431056473
+      ],
+      "procrustes_matched_cosine": 0.28059911842125024,
+      "mutual_knn_gallery": {
+        "1000": {
+          "requested": 1000,
+          "available": 730,
+          "skipped": true
+        },
+        "730": {
+          "gallery_size": 730,
+          "k": 10,
+          "mean": 0.04890410958904109,
+          "ci_lo": 0.04890410958904109,
+          "ci_hi": 0.04890410958904109,
+          "n_resamples": 1
+        }
+      }
+    },
+    "post": {
+      "name": "pg2_post_projector",
+      "n_conf": 730,
+      "procrustes_lift_mean": 0.07078732303864994,
+      "procrustes_lift_ci": [
+        0.061290175283302516,
+        0.08055615813569007
+      ],
+      "procrustes_matched_cosine": 0.2710831050570821,
+      "mutual_knn_gallery": {
+        "1000": {
+          "requested": 1000,
+          "available": 730,
+          "skipped": true
+        },
+        "730": {
+          "gallery_size": 730,
+          "k": 10,
+          "mean": 0.04821917808219178,
+          "ci_lo": 0.04821917808219178,
+          "ci_hi": 0.04821917808219178,
+          "n_resamples": 1
+        }
+      }
+    },
+    "jump_post_minus_pre": 0.0054626608347532885,
+    "interpretation": "bridge-installs: text-alignment jumps at the projector"
+  },
+  "tau_enrichment": {
+    "headline": false,
+    "note": "ENRICHMENT only (pre-freeze amendment); not the decisive cut",
+    "siglip": {
+      "name": "siglip_base",
+      "n_conf": 730,
+      "procrustes_lift_mean": 0.05809127639972271,
+      "procrustes_lift_ci": [
+        0.0489009326726626,
+        0.06728099055679698
+      ],
+      "procrustes_matched_cosine": 0.29577864020648126,
+      "mutual_knn_gallery": {
+        "1000": {
+          "requested": 1000,
+          "available": 730,
+          "skipped": true
+        },
+        "730": {
+          "gallery_size": 730,
+          "k": 10,
+          "mean": 0.04561643835616439,
+          "ci_lo": 0.04561643835616439,
+          "ci_hi": 0.04561643835616439,
+          "n_resamples": 1
+        }
+      }
+    },
+    "dinov2_floor": {
+      "name": "dinov2_floor",
+      "n_conf": 730,
+      "procrustes_lift_mean": 0.09601136230017782,
+      "procrustes_lift_ci": [
+        0.08678110147733642,
+        0.10447324189127037
+      ],
+      "procrustes_matched_cosine": 0.1989913322154064,
+      "mutual_knn_gallery": {
+        "1000": {
+          "requested": 1000,
+          "available": 730,
+          "skipped": true
+        },
+        "730": {
+          "gallery_size": 730,
+          "k": 10,
+          "mean": 0.06506849315068493,
+          "ci_lo": 0.06506849315068493,
+          "ci_hi": 0.06506849315068493,
+          "n_resamples": 1
+        }
+      }
+    },
+    "siglip_minus_dinov2_differential": -0.037920085900455106,
+    "sense_supported": "no SigLIP advantage over the DINOv2 floor on this cross-modal probe"
+  }
+}
