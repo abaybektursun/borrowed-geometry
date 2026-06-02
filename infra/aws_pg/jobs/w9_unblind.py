@@ -170,14 +170,13 @@ def main():
         # Pre-registered discovery↔confirmation firewall (§4): TRAIN the dictionary + fit the
         # before-PCA span on the ~75% discovery half; run the binding §2.2 cross-check on the
         # SEALED ~25% confirmation half so ρ_novel is OUT-OF-SAMPLE (closes the in-sample leak).
-        held_np = held.numpy().astype(bool); img_np = is_img.numpy().astype(bool)
-        disc_np = ~held_np
-        disc_t = torch.from_numpy(disc_np)
-        conf_idx = np.where(held_np)[0]
-        conf_txt_idx = np.where(held_np & ~img_np)[0]
+        # Routed through the single tested DM.enforce_split (asserts both halves non-empty).
+        split = DM.enforce_split(held, name=f"L{L}", text=(~is_img.numpy().astype(bool)))
+        disc_t = torch.from_numpy(split["disc_mask"])
+        conf_idx = split["conf_idx"]; conf_txt_idx = split["conf_text_idx"]
         delta_disc = delta[disc_t]
         print(f"[W9-UNB][L{L}] real Δa N={N} d={d} img_frac={float(is_img.float().mean()):.3f} "
-              f"disc={int(disc_np.sum())} conf={conf_idx.size} conf_text={conf_txt_idx.size}")
+              f"disc={split['n_disc']} conf={conf_idx.size} conf_text={conf_txt_idx.size}")
 
         U, pca_info = DM.before_pca_basis(acts_before[disc_t], var_threshold=0.95, seed=1337)
 
@@ -206,7 +205,7 @@ def main():
 
         layer_rec = {"n_tokens": int(N), "d_model": int(d),
                      "image_fraction": float(is_img.float().mean()),
-                     "n_disc": int(disc_np.sum()), "n_conf": int(conf_idx.size),
+                     "n_disc": int(split["n_disc"]), "n_conf": int(conf_idx.size),
                      "n_conf_text": int(conf_txt_idx.size),
                      "pca": pca_info, "base_dict": base_info, "grid": {}}
 
