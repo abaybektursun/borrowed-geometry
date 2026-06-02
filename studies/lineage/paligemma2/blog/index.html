@@ -137,40 +137,56 @@
     </div>
   </section>
 
-  <span class="section-label reveal">3 — Green light #1: are the features preserved?</span>
+  <span class="section-label reveal">3 — Are the features still there?</span>
   <section class="reveal">
-    <p><strong>Method.</strong> Harvest paired before/after residual activations —
-    N&nbsp;=&nbsp;203,952 tokens at each of layers 5, 12, 20, from a fixed RefCOCO + TextVQA probe —
-    and ask whether the change introduces any <em>new</em> feature direction. Two independent sparse
-    instruments: a delta-crosscoder, and a BatchTopK sparse autoencoder (k&nbsp;=&nbsp;100, 16× and 32×
-    dictionaries, 3 seeds) trained directly on the activation difference. The novel-direction fraction
-    is read out-of-sample on a <em>sealed confirmation half</em>.</p>
+    <p>Start with the obvious expectation. The adaptation rewrote the decoder's weights and erased the
+    knowledge ability — so surely it changed the <em>features</em> the model computes: dropped some
+    concepts, built new ones. That is the first thing you would check, and the first place "preserved"
+    could break. The problem is knowing what to look at.</p>
 
-    <p><strong>Result: no new features.</strong> The novel fraction is ≈&nbsp;0 at all three layers —
-    exactly 0 at layer 20 (CI [0, 0]); at layers 5/12 only a tiny image-token tail
-    (ρ&nbsp;≈&nbsp;2×10⁻⁴, four orders below the null floor), with the text-stratified cross-check
-    <em>exactly 0</em> at every layer, width, and seed. On the behaviorally relevant text tokens, the
-    adaptation added no decodable feature direction<sup class="ref"><a href="#r-park">1</a></sup> (a
-    feature being a linear direction in activation space).</p>
+    <p><strong>What a feature is, and how you list them.</strong> Inside the network a concept tends to
+    live as a <em>direction</em> in the space of activations: move along that direction and the concept's
+    presence rises.<sup class="ref"><a href="#r-park">1</a></sup> You can recover the model's directions
+    with a <em>sparse dictionary</em> — a sparse autoencoder, which learns a long list of directions and
+    explains each activation as just a few of them switched on. To catch a <em>new</em> concept, we build
+    one dictionary on the before <em>and</em> after activations <em>together</em>, so it is free to spend
+    an entry on anything that exists only in the adapted model; then we count those after-only entries.
+    Two independent instruments do this (a cross-model dictionary, a "crosscoder," and a BatchTopK
+    autoencoder; three seeds) at three depths — layers 5, 12, 20 — over 203,952 activations, scored on a
+    held-out half the dictionary never trained on.</p>
 
-    <p><strong>The control that matters — is the instrument just blind?</strong> A sparse instrument
-    that dumped the change into an unmodeled residual would <em>also</em> report "no new features." So
-    we check faithfulness on the output distribution: does reconstructing through the instrument
-    preserve behavior? At layer 20 the crosscoder reconstruction matches the output distribution at
-    R<sub>KL</sub>&nbsp;=&nbsp;0.973 [0.970, 0.976] while its residual carries only 0.033 [0.030, 0.038]
-    — a 29× separation, the two summing to ≈&nbsp;1. The instrument is not residual-blind; "no new
-    features" is behaviorally faithful, not an artifact. (Limits, stated: the result is basis-relative
-    — fraction of variance unexplained 2–22% — and the probe is 96.4% image tokens, so a dense,
-    behaviorally flat change is bounded only by that R<sub>KL</sub>.)</p>
+    <p><strong>The surprise: there are none.</strong> The after-only fraction is ≈ 0 at every layer —
+    <em>exactly</em> zero at layer 20, and at layers 5/12 only a whisper on image tokens (about 2×10⁻⁴,
+    four orders of magnitude below a shuffle baseline); on the text tokens that carry the lost ability it
+    is exactly zero at every depth, width, and seed. The adaptation added no new concept directions. It
+    <em>re-weighted</em> the ones the model already had.</p>
+
+    <p><strong>But maybe the dictionary simply can't see the change.</strong> A crude dictionary that
+    quietly swept the change into the leftover it doesn't model would <em>also</em> report "no new
+    features" — so the result only counts if the dictionary captures what the model actually
+    <em>uses</em>. We test that head-on. The measuring stick is KL divergence: one number for how far
+    apart two next-token predictions are (0 = identical). Take an activation, rebuild it from the
+    dictionary, feed the rebuild back into the model, finish the forward pass, and see how far the
+    prediction moves. If the rebuilt activation still predicts almost the same next token, the dictionary
+    kept the part that matters; whatever it threw away didn't.</p>
+
+    <p><strong>It keeps what matters.</strong> The rebuilt activation reproduces <b>0.97–0.99</b> of the
+    model's behavior, while the discarded leftover moves the prediction by only <b>0.01–0.03</b> — and
+    the two add to ≈ 1 (about a 29× gap at layer 20). The dictionary is not blind, so "the features are
+    still there, re-weighted" is a real finding, not an instrument that couldn't see. (Two honest limits:
+    this is measured against the dictionary's own basis, which leaves 2–22% of the activation variance
+    unexplained, and the probe is 96% image tokens — so a change that is dense and behaviorally flat is
+    bounded by that faithfulness number, not positively ruled out. The formal version is in the longer
+    treatment.)</p>
   </section>
 
   <figure class="reveal">
-    <svg id="w9Svg" viewBox="0 0 520 300" role="img" aria-label="Behavioural KL recovered at layers 5, 12, 20: reconstruction about 0.97 to 0.99 versus residual error about 0.01 to 0.03, with 95 percent confidence intervals."></svg>
-    <figcaption><span class="fignum">Figure 2.</span> The faithfulness control behind the feature
-    test. "Behavioural KL recovered" at layers 5/12/20: reconstructing the change through the sparse
-    instrument matches the output distribution (recon ≈ 0.97–0.99) while the unmodeled residual carries
-    almost nothing (≈ 0.01–0.03). The instrument is not residual-blind — so "no new features" is a real
-    result, not an artifact of an instrument that simply can't see the change.</figcaption>
+    <svg id="w9Svg" viewBox="0 0 520 300" role="img" aria-label="At layers 5, 12, 20, the reconstruction reproduces about 0.97 to 0.99 of the model's behavior while the discarded residual carries about 0.01 to 0.03, with 95 percent confidence intervals."></svg>
+    <figcaption><span class="fignum">Figure 2.</span> Reading the faithfulness test. At each depth the
+    tall green bar is how much of the model's behavior the dictionary's reconstruction reproduces
+    (0.97–0.99); the short red bar is what the discarded leftover carries (0.01–0.03). They sum to ≈ 1 —
+    the dictionary keeps what the model uses, so "no new features" reflects the model, not a blind
+    instrument. Bars are point estimates with 95% intervals.</figcaption>
   </figure>
 
   <span class="section-label reveal">4 — Green light #2: geometry, and the two towers</span>
