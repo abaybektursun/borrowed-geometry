@@ -99,8 +99,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--layers", default="all", help="all | odd | even | comma list e.g. 5,12,20")
-    ap.add_argument("--k-ladder", default="32,64,128,256,512,1024", help="dict-size (atom-count) ladder")
-    ap.add_argument("--k-max", type=int, default=1024, help="learned dict size; ladder truncates its top-k")
+    ap.add_argument("--k-ladder", default="64,128,256,512,1024,2048,4608", help="atom-budget ladder")
+    ap.add_argument("--dict-mult", type=float, default=2.0, help="OVERCOMPLETE factor: K=mult·(atom-space dim)")
+    ap.add_argument("--k-max", type=int, default=8192, help="hard cap on the learned dict size")
     ap.add_argument("--learn-lam", type=float, default=0.10, help="λ_frac for dict learning")
     ap.add_argument("--read-lam", type=float, default=0.02, help="λ_frac for the top-k readout re-code")
     ap.add_argument("--n-outer", type=int, default=20)
@@ -120,8 +121,7 @@ def main():
     n = 16 if a.smoke else a.n
     k_ladder = [int(x) for x in a.k_ladder.split(",")]
     if a.smoke:
-        k_ladder = [64, 512]; a.k_max = 512; a.n_outer = 12; a.n_iter = 40
-    k_ladder = [k for k in k_ladder if k <= a.k_max]
+        k_ladder = [64, 1024, 4608]; a.n_outer = 12; a.n_iter = 40
     layer_sel = a.layers
     layers = (list(range(N_LAYERS)) if layer_sel == "all" else
               list(range(1, N_LAYERS, 2)) if layer_sel == "odd" else
@@ -129,7 +129,7 @@ def main():
               [int(x) for x in layer_sel.split(",")])
     dkeys = [_decoder_key(L, mt) for L in layers for mt in LM_MATRIX_TYPES]
     print(f"[W13-SP] gpu={torch.cuda.get_device_name(0)} n={n} layers={layer_sel}({len(layers)}) "
-          f"matrices={len(dkeys)} k_max={a.k_max} k_ladder={k_ladder}", flush=True)
+          f"matrices={len(dkeys)} dict_mult={a.dict_mult} (OVERCOMPLETE) k_ladder={k_ladder}", flush=True)
 
     pg_after, pg_before, proc, paths, _it, gate = H.build_pair("base-pt", device)
     lm_edit = pg_before.get_submodule(paths["language_model"])
@@ -163,7 +163,11 @@ def main():
         dW = (after_sd[k].float() - base_sd[k].float()).to(device)        # (out, in)
         rows_as_samples = dW.shape[0] >= dW.shape[1]
         X = dW if rows_as_samples else dW.T                              # (samples, dim=min)
-        K = min(a.k_max, X.shape[0] - 1)
+        # OVERCOMPLETE dict (critic fix): K = mult · (atom-space dim), so the dictionary genuinely
+        # exceeds the embedding dim on every matrix type (the prior flat K=1280 was UNDERCOMPLETE on
+        # Q/O dim 2048 and MLP dim 2304 — the load-bearing matrices — voiding the "overcomplete reuse
+        # SVD misses" that defines this arm). Capped by #samples (MOD pinv) and the hard k_max.
+        K = min(int(a.dict_mult * X.shape[1]), X.shape[0] - 1, a.k_max)
         D, A = _learn_dict(X, K, a.learn_lam, a.n_outer, a.n_iter, gen)
         dicts[k] = D.cpu(); usage[k] = A.norm(dim=0).cpu(); orient[k] = rows_as_samples
         if ki % 30 == 0:
@@ -209,14 +213,29 @@ def main():
         hit = [k for k in k_ladder if curve[k][name]["R_cap"] >= TAU_STAR]
         n_behav[name] = min(hit) if hit else None
 
+    # INSTRUMENT-VALIDITY GATE (critic fix): the FULL overcomplete-dict reconstruction (largest k)
+    # must install capability (R_cap ≈ CEILING). If it does NOT, the sparse instrument cannot even
+    # represent ΔW behaviorally → a small-k null is method impotence, not absence of a sparse basis,
+    # and the verdict is UNINTERPRETABLE. This is the in-experiment analog the prereg's HALT gate
+    # demands (a full behavioral positive-control-#2 with a planted sparse edit is still owed).
+    k_full = max(k_ladder)
+    validity = {name: curve[k_full][name]["R_cap"] for name in tasks}
+    instrument_potent = validity["refcoco"] >= 0.5
+    print(f"[W13-SP] INSTRUMENT VALIDITY: full-dict k={k_full} RefCOCO R_cap={validity['refcoco']:.3f} → "
+          f"{'POTENT (small-k null is interpretable)' if instrument_potent else 'IMPOTENT → null uninterpretable'}", flush=True)
+
     results = {
         "experiment": "w13_sparse", "arm": "sparse-dictionary (SOLE confirmatory)", "status": "discovery",
         "n_per_task": n, "layers": layer_sel, "n_matrices": len(dkeys), "k_ladder": k_ladder,
-        "k_max": a.k_max, "learn_lam": a.learn_lam, "read_lam": a.read_lam, "tau_star": TAU_STAR,
+        "dict_mult": a.dict_mult, "learn_lam": a.learn_lam, "read_lam": a.read_lam, "tau_star": TAU_STAR,
         "thresholds": {"N_sparse": 64, "N_dense": 720.2, "eff_rank": 1440.3, "note": "recompute @ results/w13_real_dw"},
         "floor": floor, "ceiling": ceiling, "curve": {str(k): curve[k] for k in k_ladder},
         "N_behav_atoms": n_behav,
-        "verdict_hint": "N_behav < 64 → sparse basis (H_invisible FALSIFIED); > 720 → no sparse basis (H_invisible)",
+        "instrument_validity": {"k_full": k_full, "refcoco_R_cap": validity["refcoco"], "potent": instrument_potent,
+                                "energy_ranking_caveat": "top-k selects highest-energy atoms; a tail-localized "
+                                "sparse basis could still be missed — a behavioral positive-control-#2 is owed"},
+        "verdict_hint": "ONLY if instrument_potent: N_behav<64 → sparse basis (H_invisible FALSIFIED); "
+                        ">720 → no sparse basis. If NOT potent → INCONCLUSIVE (instrument impotent).",
     }
     (out / "w13_sparse.json").write_text(json.dumps(results, indent=2))
     print(f"[W13-SP] N_behav(atom budget k, τ*={TAU_STAR}): {n_behav} | thresholds N_sparse=64 N_dense=720", flush=True)
