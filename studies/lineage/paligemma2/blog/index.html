@@ -129,6 +129,25 @@
     border-color:color-mix(in srgb,var(--red) 30%,var(--rule))}
   .aside.warn .tag{color:var(--red)}
 
+  /* glossary box ("how to read this") */
+  .glossary{font-family:var(--sans);background:var(--surface);border:1px solid var(--rule);
+    border-radius:12px;padding:1.1rem 1.3rem 1.2rem;margin:2.4rem auto;max-width:var(--wide)}
+  .glossary .tag{display:block;font-size:.7rem;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:.7rem}
+  .glossary dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.45rem 1.1rem;font-size:.9rem;line-height:1.5}
+  .glossary dt{font-weight:600;color:var(--fg);white-space:nowrap}
+  .glossary dd{margin:0;color:var(--muted)}
+  @media (max-width:560px){.glossary dl{grid-template-columns:1fr;gap:.15rem 0}.glossary dd{margin:0 0 .55rem}}
+
+  /* experiment appendix table */
+  .exp-wrap{max-width:var(--wide);margin:1.4rem auto;overflow-x:auto}
+  table.exp{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:.8rem;line-height:1.4}
+  table.exp th,table.exp td{text-align:left;padding:.42rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+  table.exp th{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700;border-bottom:1px solid var(--rule-strong)}
+  table.exp td:first-child{font-weight:600;color:var(--fg);white-space:nowrap}
+  table.exp .st{font-family:var(--mono);font-size:.72rem;color:var(--muted);white-space:nowrap}
+  table.exp tr.grp td{background:var(--faint);font-weight:700;color:var(--accent);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
+
   hr.dots{border:0;text-align:center;margin:3.4rem auto;color:var(--rule-strong);max-width:var(--content)}
   hr.dots::before{content:"❋";font-size:1rem;letter-spacing:.3em}
 
@@ -265,6 +284,21 @@
     capability is unremarkable on its own; the question is whether the representation-level
     instruments detect the loss. They do not.</p>
   </section>
+
+  <aside class="glossary reveal" aria-label="How to read this">
+    <span class="tag">How to read this — nine terms, in plain words</span>
+    <dl>
+      <dt>weight change (ΔW)</dt><dd>the adapted weights minus the original ones — exactly what fine-tuning added.</dd>
+      <dt>effective rank</dt><dd>how many independent directions a change is spread across. Low = a few directions (an "adapter"); high = most of them.</dd>
+      <dt>feature dictionary</dt><dd>a list of directions learned from the activations, each standing for one concept the model uses (a sparse autoencoder / crosscoder).</dd>
+      <dt>new feature</dt><dd>a concept-direction the model has <em>after</em> fine-tuning that it did not have before.</dd>
+      <dt>output still matches</dt><dd>after we rebuild an activation from the dictionary and feed it back, does the model predict the same next token? (high = the dictionary kept what the model uses.)</dd>
+      <dt>same directions</dt><dd>do two sets of representations point the same way — 1 means identical, 0 means unrelated (subspace overlap).</dd>
+      <dt>reuse score (S)</dt><dd>how well a generic <em>base</em> component can stand in for the adapted one: 1 = fully reusable, 0 = had to be rebuilt.</dd>
+      <dt>capability recovered</dt><dd>the fraction of a held-out task that an edit actually installs (not just how close the outputs look).</dd>
+      <dt>chance floor</dt><dd>the value a measure takes when nothing real is there — from a random/control baseline. Every number below is read against its floor.</dd>
+    </dl>
+  </aside>
 
   <span class="section-label reveal">1 — Setup and the before/after control</span>
   <section class="reveal">
@@ -601,6 +635,54 @@
     develops the prerequisites (layers, the SVD, attention, gradient descent) and the full results:
     the dissociation across several workstreams and the weight-update derivation.</p>
   </section>
+
+  <span class="section-label reveal">Appendix — every experiment we ran</span>
+  <section class="reveal">
+    <p>The narrative above leans on the cleanest results. The full program is wider; this is the
+    complete list. Every number traces to a committed computation, with the status as adjudicated in the
+    lab journal (<b>confirmatory</b> = pre-registered primary; <b>discovery</b> = lens-free, often
+    <em>n</em>&nbsp;=&nbsp;1; <b>control</b>/<b>null</b>/<b>descriptive</b> = supporting). Early
+    workstreams (A1, W1, W3, W4, W5, W8, P-series) ran on one compute backend and the later ones (W6,
+    W9–W13, graft) on another; results were re-pulled from both for this table.</p>
+  </section>
+  <div class="exp-wrap reveal">
+    <table class="exp">
+      <thead><tr><th>WS</th><th>Question &amp; method</th><th>Result vs its null / CI</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="4">Setup &amp; calibration</td></tr>
+        <tr><td>E0/E1</td><td>Model loads; towers bind to real keys; instrument nulls match closed forms.</td><td>Gates passed before any measurement.</td><td class="st">gate</td></tr>
+        <tr><td>A1-pilot</td><td>Transfer-seed noise floor σ<sub>seed</sub> from repeated CEILING fine-tunes.</td><td>Sets the smallest effect worth calling real.</td><td class="st">control</td></tr>
+        <tr class="grp"><td colspan="4">The capability, and where it lives</td></tr>
+        <tr><td>W11-A</td><td>Does free-standing knowledge survive? MMLU 5-shot (n=14,042) + wikitext-2 perplexity, text-only.</td><td><b>25.4%</b> vs base <b>52.9%</b> (chance 24.7%); perplexity ×9 (575.9 vs 64.2).</td><td class="st">confirmatory</td></tr>
+        <tr><td>A1</td><td>Is each tower's change <em>necessary</em>? Swap a tower to its base checkpoint, re-run the identical recipe, S=(swap−floor)/(ceiling−floor).</td><td>Vision <b>S<sub>A</sub>=0.93</b> (reusable); language <b>S<sub>B</sub>=0.16</b> (rebuilt). Split holds on all 5 tasks.</td><td class="st">confirmatory</td></tr>
+        <tr><td>A1-10B</td><td>Does the split survive at 10B?</td><td>S<sub>A</sub>=0.92 [0.90, 0.93] <span class="st">H_translate</span>; S<sub>B</sub>=0.15 [0.07, 0.22] <span class="st">H_repurpose</span> — CI-robust.</td><td class="st">confirmatory</td></tr>
+        <tr><td>A1-budget</td><td>Is the low LM score just an under-training artifact? Sweep steps &amp; LoRA rank.</td><td>S<sub>B</sub> stays &lt;0.22 across budget — not a budget artifact.</td><td class="st">control</td></tr>
+        <tr><td>P2</td><td>Does the causal effect seed-replicate? 3 seeds.</td><td>COCO-Captions firm; <b>RefCOCO single-seed fragile</b> (not replicated).</td><td class="st">robustness</td></tr>
+        <tr class="grp"><td colspan="4">Is the representation preserved? (three witnesses)</td></tr>
+        <tr><td>W4</td><td>Did fine-tuning create new features? Delta-crosscoder (BatchTopK) + Diff-SAE trained on before+after, so it <em>can</em> show new ones.</td><td><b>Re-weighting</b>: new-feature fraction ≈0 at L5/L12/L20, at/below the shuffle null.</td><td class="st">discovery</td></tr>
+        <tr><td>W4-widths</td><td>Width-robust? 16× / 32× / 65× dictionaries.</td><td>New-fraction 0 at the tested widths.</td><td class="st">discovery</td></tr>
+        <tr><td>W4-drift</td><td>How many existing features shift? Feature-drift count.</td><td>~11–21 features drift per layer/width (small).</td><td class="st">descriptive</td></tr>
+        <tr><td>W9</td><td>Is "no new features" just a blind instrument? Faithfulness: rebuild through the dictionary, feed back, measure KL (sealed half, n=1,347 text positions).</td><td>Output still matches at <b>0.97–0.99</b>; residual carries <b>0.01–0.03</b> — instrument is faithful.</td><td class="st">confirmatory</td></tr>
+        <tr><td>W8</td><td>Is the text geometry preserved? Overlap of the before vs after text-token subspaces.</td><td><b>10–18×</b> the chance floor (L5 17.8×, L12 10.1×, L20 11.8×) — same directions.</td><td class="st">discovery</td></tr>
+        <tr><td>W3</td><td>Did the towers converge to a shared geometry (Platonic)? Procrustes vs an independent never-co-trained floor.</td><td>After-alignment ≤ the floor (0.17) — convergence <b>not</b> supported.</td><td class="st">null</td></tr>
+        <tr><td>C5</td><td>Do Gemma-2's pretrained dictionary features still fit PaliGemma-2's LM? GemmaScope JumpReLU, spliced.</td><td>Variance-unexplained 0.39 on PG2 vs 0.23 native — features transfer but degrade.</td><td class="st">descriptive</td></tr>
+        <tr class="grp"><td colspan="4">Where the capability went (causal)</td></tr>
+        <tr><td>W5</td><td>Where does image info enter and the answer form? Activation patching + cluster steering.</td><td>Depth-ordered handoff (image enters mid-LM, answer saturates upper); steering ρ=−0.77 — <b>single-seed</b>.</td><td class="st">discovery · partial</td></tr>
+        <tr><td>W10</td><td>Where is the vision-side change? Structured ablation of the vision path.</td><td>Locus is <b>pre-projector</b> (in the SigLIP representation).</td><td class="st">discovery</td></tr>
+        <tr><td>W11-B</td><td>Is the SigLIP→Gemma connector a concentrated "bridge"? Projector-SVD structured ablation.</td><td><span class="st">H_already-readable</span> — a diffuse re-basis, not a few load-bearing directions.</td><td class="st">confirmatory</td></tr>
+        <tr><td>Q1</td><td>Steering dose-response battery (control for W5).</td><td>Monotone dose curves; consistent with W5.</td><td class="st">control</td></tr>
+        <tr class="grp"><td colspan="4">Matching outputs ≠ installing capability (the graft program)</td></tr>
+        <tr><td>E4 / GraftLM</td><td>Does closing the output gap install the task? No-retrain SVD-truncated graft, rank sweep.</td><td>Output KL closes 0.58→0.87 while RefCOCO stays 0 through rank 512; returns (0.80) only at rank 1024.</td><td class="st">confirmatory</td></tr>
+        <tr><td>EQ1</td><td>Does a <em>trained</em> adapter install it, and is the specific subspace necessary? Rank ladder + random-subspace control.</td><td>Capability 0→0.97 across rank; a <b>random subspace installs 0</b> at every rank.</td><td class="st">confirmatory</td></tr>
+        <tr><td>EQ2</td><td>Is the capability "cliff" a discontinuous-metric artifact? Continuous-IoU rescore.</td><td>Cliff persists under the continuous metric — not a metric artifact.</td><td class="st">exploratory</td></tr>
+        <tr><td>W6</td><td>Does the compression curve differ between PT-only and PT→Mix fine-tunes?</td><td>Compared on the same KL-recovery curve (PT→Mix arm).</td><td class="st">comparison</td></tr>
+        <tr class="grp"><td colspan="4">Inside the weight change</td></tr>
+        <tr><td>W1</td><td>Is the change low-rank (adapter-shaped)? Effective rank of ΔW per layer vs nulls.</td><td>Eff-rank ≈1440/2304 — near the random null 1618, far above a low-rank projector (735). Full-rank.</td><td class="st">discovery</td></tr>
+        <tr><td>W12</td><td>Rescale vs reroute vs new directions? M=UᵀΔWV vs a dimension-counting null.</td><td>Rescale 18× null but inert; reroute ~1.4× yet carries the forgetting; new-direction term necessary.</td><td class="st">discovery · n=1</td></tr>
+        <tr><td>W13</td><td>Does the change decompose into a few sparse / low-rank parameter components? APD/SPD + necessity test.</td><td><b>Mixed</b>: RefCOCO shows a necessary small component set (+0.30 over random); <b>TextVQA does not</b>.</td><td class="st">discovery · n=1</td></tr>
+      </tbody>
+    </table>
+  </div>
 
   <div class="refs-wrap reveal">
     <h2>References</h2>
