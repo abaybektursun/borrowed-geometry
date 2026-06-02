@@ -1,0 +1,227 @@
+{
+  "N": 24,
+  "rank_floor": 0.04,
+  "GEOMETRY_ONLY": true,
+  "r_grid": [
+    32,
+    64
+  ],
+  "rhoL_axis_downgraded": false,
+  "pr": {
+    "pi0": 1439.4965509611438,
+    "ft_range": [
+      251.08863058657533,
+      1616.5484066218278
+    ]
+  },
+  "per_r": {
+    "32": {
+      "pi0_a_pooled_exL17mlp": 0.6721546254859643,
+      "ft_a_median": -0.1485479111882646,
+      "a_rank_fraction": 0.04,
+      "a_central80_band": [
+        -0.34376619322197666,
+        0.003521887435603455
+      ],
+      "a_inside": false,
+      "a_outside_strict_gap": true,
+      "a_gap": {
+        "strict_max": true,
+        "pi0_gap": 0.40621578861264235,
+        "max_adjacent_ft_gap": 0.3550882286177461
+      },
+      "pi0_rhoL_enrichment": 1.7725861850609284,
+      "enrichment_central80_band": [
+        2.2411875697913457,
+        2.999213592277419
+      ],
+      "enrichment_inside": false,
+      "inside_r": false,
+      "outside_r": true
+    },
+    "64": {
+      "pi0_a_pooled_exL17mlp": 0.6628016910020504,
+      "ft_a_median": -0.1564872175788397,
+      "a_rank_fraction": 0.04,
+      "a_central80_band": [
+        -0.38765847463310016,
+        -0.007810044167627111
+      ],
+      "a_inside": false,
+      "a_outside_strict_gap": false,
+      "a_gap": {
+        "strict_max": true,
+        "pi0_gap": 0.3718020006329859,
+        "max_adjacent_ft_gap": 0.385122219098925
+      },
+      "pi0_rhoL_enrichment": 1.5573521163089707,
+      "enrichment_central80_band": [
+        1.9757027083927632,
+        2.538487133364591
+      ],
+      "enrichment_inside": false,
+      "inside_r": false,
+      "outside_r": false
+    }
+  },
+  "survives": {
+    "pi0_survives_both_r": true,
+    "n_cloud_survives_both_r": 0,
+    "survives_outlier": true
+  },
+  "verdict": "OUTSIDE_candidate_special",
+  "verdict_note": "\u03c00 is a robust outlier among same-init siblings (strictly maximal + clear-separation gap at both r, or survives ex-L17-MLP where the cloud does not) \u2192 it differs along some of {task, modality, mechanism} \u2014 FULLY ALIASED, no standalone task-specific claim. Escalate to N5a (the only GPU spend).",
+  "secondaries": {
+    "32": {
+      "mlp_bundle_a_rank": 0.04,
+      "pi0_mlp_pos_count": 18,
+      "ft_mlp_pos_count": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        6,
+        6,
+        8,
+        10,
+        14
+      ],
+      "mlp_count_rank": 0.04
+    },
+    "64": {
+      "mlp_bundle_a_rank": 0.04,
+      "pi0_mlp_pos_count": 18,
+      "ft_mlp_pos_count": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        15
+      ],
+      "mlp_count_rank": 0.04
+    }
+  },
+  "aggregation_units": {
+    "32": {
+      "energy_weighted_rank": 0.04,
+      "count_democratic_rank": 0.04,
+      "per_type_averaged_rank": 0.04
+    },
+    "64": {
+      "energy_weighted_rank": 0.04,
+      "count_democratic_rank": 0.04,
+      "per_type_averaged_rank": 0.04
+    }
+  },
+  "aggregation_units_disagree": false,
+  "task_distance_gradient": {
+    "32": {
+      "near_mean": -0.19176152695402807,
+      "n_near": 23,
+      "distant_mean": 0.2659388368733219,
+      "n_distant": 1,
+      "distant_values": [
+        0.2659388368733219
+      ]
+    },
+    "64": {
+      "near_mean": -0.19894637591352599,
+      "n_near": 23,
+      "distant_mean": 0.29099969036906453,
+      "n_distant": 1,
+      "distant_values": [
+        0.29099969036906453
+      ]
+    }
+  },
+  "task_distance_caveat": "only refcoco-seg is 'distant' by the \u00a79 rule (n_distant=1) \u2014 the gradient is a thin-tail diagnostic, not a powered test (registered limitation).",
+  "norm_residualized": {
+    "32": {
+      "slope": -0.0021415743950884266,
+      "intercept": -0.12760940855034564,
+      "pi0_residual": 1.9287102559512594,
+      "pi0_residual_rank": 0.04
+    },
+    "64": {
+      "slope": -0.0023540914181267494,
+      "intercept": -0.12897709121454287,
+      "pi0_residual": 2.0327548690766832,
+      "pi0_residual_rank": 0.04
+    }
+  },
+  "null_ft_members": [],
+  "provenance": {
+    "cloud_extraction": "results/n5c_ft_cloud (frozen instrument 693a7d04 / git pi-n5c-prereg)",
+    "instrument_sha256": "693a7d04e4112c6ef8269ea2d5921161f0e44494b5deb0fdbcbf7ede5b37623f",
+    "gain_routing_sha256": "c7389652703eba2a2daef1a35a364b11e291a35da03d8c4ada2212e978c4b344",
+    "base_sha": "9cf48e52b224239de00d483ec8eb84fb8d0f3a3a",
+    "pg1_sha": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+    "cloud_shas": {
+      "google/paligemma-3b-ft-ai2d-224": "939d52dc1bf4adaf9f42eeaddf062c6a43b51011",
+      "google/paligemma-3b-ft-aokvqa-da-224": "fd884d938754cc463502e905fe6a5e1fad36b8c2",
+      "google/paligemma-3b-ft-aokvqa-mc-224": "dcb4b6a584db31ceca192e6d4e5c80d5dc174cf4",
+      "google/paligemma-3b-ft-coco35l-224": "14de554c01678fcea4aa8f85df25f5c2538a241e",
+      "google/paligemma-3b-ft-cococap-224": "9fe608b5f2df6db522fab2278b227fefdd57572a",
+      "google/paligemma-3b-ft-docvqa-224": "c10c461e6cee48c331c48d73988256379ddddf88",
+      "google/paligemma-3b-ft-gqa-224": "40520adfba153b47476725a823bc88ce02aa6ad5",
+      "google/paligemma-3b-ft-infovqa-224": "aefded811fd656bdab5930033ba6fddb290e1746",
+      "google/paligemma-3b-ft-nlvr2-224": "b0c36daf57007283827c933eb7909ad6dba8a985",
+      "google/paligemma-3b-ft-ocrvqa-224": "e4fed15523486206a3259c37a2553e79caa6b3f9",
+      "google/paligemma-3b-ft-okvqa-224": "614f9c298e01ab96b48fdd37eeeeeeb85098e056",
+      "google/paligemma-3b-ft-refcoco-seg-224": "8eea83038c384d2a8606fef48c6fad373d3917d9",
+      "google/paligemma-3b-ft-rsvqa-hr-224": "7d8ecdf56132b4b266f581d21d9d701a02e0f536",
+      "google/paligemma-3b-ft-rsvqa-lr-224": "cda8d68dffbb03805d87c4a892b76ed8dd975a5d",
+      "google/paligemma-3b-ft-scicap-224": "9a1dc1500aadd719dbfcc3943bf5557be1bb2d38",
+      "google/paligemma-3b-ft-science-qa-224": "8deba6a15162e2a7163c5b8e720298fbf34d71f2",
+      "google/paligemma-3b-ft-screen2words-224": "8d9b3c4a0557622f2c8adc67c95f5481702b9370",
+      "google/paligemma-3b-ft-stvqa-224": "ad147a1980c26dd801ce95a814b43fc2f5b982b3",
+      "google/paligemma-3b-ft-tallyqa-224": "d378e5c641cfea77f2dca673014a1542f301e17e",
+      "google/paligemma-3b-ft-textcaps-224": "948915c6461a5a53bc226fb0d1dc352f86bcba90",
+      "google/paligemma-3b-ft-textvqa-224": "47d2afa7e967bfc979a9c76e6da6581c6214da34",
+      "google/paligemma-3b-ft-vizwizvqa-224": "370758b09f9705f110bad53e70997a46922a51d1",
+      "google/paligemma-3b-ft-vqav2-224": "3be74456fb73873c9f87f28d8dc96ac518b1fe3a",
+      "google/paligemma-3b-ft-widgetcap-224": "699e945728eecc03da0671dbf0e31dacc603de88"
+    },
+    "pi0_freeze_max_abs_diff": 0.0,
+    "e2_reagg_tag": "pi-e2-reagg-v3",
+    "reagg_prereg": "pi-n5c-prereg",
+    "n_dropped": 0,
+    "dropped": {},
+    "GEOMETRY_ONLY": true,
+    "seed": 1337
+  }
+}
