@@ -413,6 +413,55 @@ sharper than "representation ≠ function": **the coarse / sparse / low-rank rep
 summaries the field relies on are structurally blind to the full-rank computational rewrite where
 the capability lives.** The blindness is not a footnote — it is the finding.
 
+**W13 — the parameter-space adversarial test (2026-06-02, DISCOVERY, n=1 tower; verdict SCOPED by a
+§9-7 adversarial critic — see the retraction below).** The claim above is, on its face, a limitation
+of *representational* instruments. W13 (`2026-06-01_w13_apd_spd_prereg.md`) set out to test its
+strongest *parameter-space* form — *does ΔW admit a small sparse parameter basis?* — against
+sparse-dictionary coding. Thresholds frozen by recipe before the runs, values recomputed from
+`results/w13_real_dw`: eff-rank 1440.3, N_sparse = 64, N_dense = 720, τ\* = 0.9; the capability gate is
+behavioral (RefCOCO `<loc>`-flip, CEILING acc 0.32), never Frobenius. **Measurement**
+(`results/w13_sparse_full` + `results/w13_lowrank_full`, g6e, n = 300): an energy-ranked
+sparse-dictionary truncation of ΔW installs **zero RefCOCO capability at every atom budget up to
+k = 1280/matrix** (R_cap = 0.000 across k ∈ {32…1280}); the optimal low-rank arm fires only at
+rank-1024 (R_cap = 0.938; 0.000 through rank-512 — the KL≠capability cliff, reproduced at scale). §6C
+necessity (stands): top-1024 ΔW directions install RefCOCO 0.297 while 8 random 1024-dim subspaces of
+ΔW's range install 0.000 ± 0.000 (gap +0.297, `results/w13_necessity_v2`).
+
+**What this does and does NOT establish (§9-7 critic, before belief).** An earlier draft of this entry
+claimed the meta-thesis "survives the strongest available adversary." **That is retracted as
+overclaimed.** The adversary actually deployed was *weaker* than the pre-registered one, for three
+reasons: **(i)** the shipped dictionary (K_max = 1280 atoms in the min-dimension space) is
+**undercomplete on 5 of 7 matrix types** — Q/O (dim 2048) and all MLP (dim 2304), i.e. exactly the
+load-bearing matrices — so the overcomplete reuse that defines this arm as *stronger than SVD* was
+never realized where the capability lives; **(ii)** the ladder selects the **top-k most-used
+(highest-energy) atoms**, the same family as SVD truncation, which cannot by construction prefer the
+low-energy tail where capability provably sits — so "sparse strictly worse than SVD" is partly built
+in, not discovered; **(iii)** the prereg's **behavioral positive-control-#2 — a HALT gate** (plant a
+behaviorally-causal sparse-but-full-rank edit, graft it through the *same* top-k path, require
+behavioral recovery) — **was not run**, so on the behavioral axis the null is not yet distinguishable
+from instrument impotence (the Tier-1/2 97%-recovery control validated a *different* instrument: fp64,
+Frobenius/atom-recovery-scored, genuinely overcomplete on a toy — not the verdict instrument).
+
+**Scoped verdict — INCONCLUSIVE (the sparse adversary is behaviorally impotent on this ΔW).** The
+critic's flaw (i) was then fixed and re-run (`results/w13_sparse_oc`): a genuinely overcomplete
+dictionary (K = 2·dim on every matrix — MLP 4608, Q/O 2303, K/V 2048), with an in-experiment validity
+gate (the full-dictionary reconstruction must install capability, else the null is uninterpretable).
+The gate **fired**: even at k = 4608 (the *full* overcomplete dict) the sparse-dictionary
+reconstruction installs **RefCOCO R_cap = 0.000** — zero capability at every k. So the L1-learned
+sparse-dictionary instrument **cannot behaviorally reconstruct ΔW at all** (its energy bias misses the
+low-energy tail that carries the `<loc>` capability), and therefore **cannot adjudicate** whether a
+small sparse parameter basis exists. The result is **method impotence, not the absence of a basis** —
+the prereg's HALT condition (§5/§9-step-4). **H_invisible is NOT upheld against parameter-decomposition;
+the parameter-space test is inconclusive.** What DOES stand, instrument-independently: capability needs
+a ~eff-rank edit in the *specific* top-ΔW directions (low-rank N_behav ≈ 1024; §6C necessity gap +0.297,
+random-1024 = 0), and no *energy-driven* method — neither rank-r SVD below ~1024 nor L1
+sparse-dictionary coding at any size — installs it; the behaviorally-causal structure resists every
+energy-ranked low-dimensional summary tried here. The §3 meta-thesis's *representational* form stands on
+W1+W8+W11+W12; its *parameter-space* sharpening remains open — a faithful test needs a sparse method
+that is not energy-biased (e.g. SPD's behavioral causal-importance objective, or a behaviorally-gated
+dictionary), plus the still-owed planted-behavioral positive-control-#2. Other scope: single n = 300
+DISCOVERY readout (no sealed confirmation half); fp32 fits; n = 1 tower.
+
 The constructive version: **capability is realized by the computation — the full-rank
 weighting/routing over a feature set — not by the features or the geometry, which are its
 preserved-but-blind summaries.** If you want to know what a fine-tuned model *can do*, make it *do

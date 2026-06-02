@@ -70,7 +70,7 @@ def main():
     import torch
     from infra.pg import battery_tasks as B
     from infra.pg import gain_routing as GR
-    from infra.aws_pg.jobs.e4_capability import _eval_rows, _generate_and_score
+    from infra.aws_pg.jobs.e4_capability import _eval_rows, _generate, _per_item_scores
     from infra.aws_pg.jobs.w11_legA_diagnostic import mmlu_blankimg
 
     assert torch.cuda.is_available(), "W12 §6C needs a GPU (generation)."
@@ -118,7 +118,9 @@ def main():
     for arm in ("full", "floor", "gain", "routing", "in_span"):
         _load_arm(arm)
         pg_after.eval()
-        sc, samples = _generate_and_score(pg_after, proc, task, rc_rows, device, args.batch)
+        _preds = _generate(pg_after, proc, task, rc_rows, device, args.batch)
+        sc = _per_item_scores(task, rc_rows, _preds)
+        samples = [{"score": float(s), "pred": p} for s, p in zip(sc, _preds)]
         refcoco_scores[arm] = sc
         mm = mmlu_blankimg(pg_after, proc, device, args.mmlu_n_per_subject, batch_size=4)
         mmlu_acc[arm] = mm
