@@ -49,10 +49,9 @@ figures/       figure suites, LFS-tracked
   w11_figures/ w12_figures/              W11 behavioral closure + W12 gain/routing  (no w10_figures yet)
 ```
 
-> **Frontier on branches (not yet on `main`):** the W11/W12 **preregs** are frozen on branch
-> `vla-plan`, and the entire **W13** sparse-decomposition workstream (prereg + result + figures +
-> `infra/aws_pg/jobs/w13_*`) lives on branch `w13/apd-spd`. The result docs above reference those
-> preregs by path — links resolve only once those branches merge. Work did **not** stop at W12.
+> **Latest:** **W13** (sparse-parameter decomposition — APD/SPD) is the most recent workstream;
+> its prereg + jobs (`infra/aws_pg/jobs/w13_*`) are on `main`. The W11/W12 preregs are on `main`
+> too (consolidated 2026-06-02), so every result doc's prereg link resolves.
 
 ## Code locations (kept at canonical Python-package paths)
 
@@ -116,7 +115,7 @@ infra/aws_pg/                      AWS execution path (ACTIVE; Modal credits exh
   FVU@L20 within |Δ| = 6.8e-5 of tol 0.05.
 - **Freeze tags:** `w9-diffsae-prereg`@`3d682da`, `w6-ptmix-prereg`@`44737fb`,
   `w11-behavioral-prereg`@`3374082`, `w12-gain-routing-prereg`@`0f4d81b` record the pre-unblind
-  pipelines. (W11/W12 prereg docs + W13 are on branches `vla-plan` / `w13/apd-spd` — see the note above.)
+  pipelines. (W6/W11/W12 prereg docs + the W13 arm are now on `main`, consolidated 2026-06-02.)
 
 ## Status
 
@@ -134,6 +133,7 @@ infra/aws_pg/                      AWS execution path (ACTIVE; Modal credits exh
 | **W10 vision-tower mechanism** | **DONE (controlled NULL on mechanism; enrichment-only)** — vision **preserved** (ρ_novel^vis≈0, sparse sense); H_vision-repurposed + H_bridge-installs REJECTED; "translation" mechanism NOT identified (Λ underpowered, τ confounded). Critic-hedged. | [`2026-05-30_w10_vision_result.md`](research/2026-05-30_w10_vision_result.md) |
 | **W11 behavioral closure** | **DONE (DISCOVERY, enrichment-only)** — Leg A: LM **forgets free-standing text** (PG2-pt MMLU 5-shot chance 23.9% in-dist vs base 53%; genuine NOT OOD per blank-image diagnostic; features≠capability). Leg B: connector is a **diffuse re-basis** (knee ~256/1152, bottom-128 inert) → leans **H_already-readable** (PG2-mix; pt drift 0.327). Critic-adjudicated (OOD rejected). Freeze `w11-behavioral-prereg`@`3374082`. | [`2026-05-31_w11_behavioral_closure_result.md`](research/2026-05-31_w11_behavioral_closure_result.md) |
 | **W12 gain vs routing** | **DONE (DISCOVERY, enrichment-only)** — form of the LM re-weighting (base→pt, 182 decoder matrices, vs matched-random null): **MIXED, gain-enrichment-dominated** (E_gain **18×**, 182/182; C_route **1.37×**; out-of-span at the dimension-counting null = **¬H_new**, consistent w/ W8) but gain is only ~0.5% of absolute energy. §6C causal: **enrichment ≠ energy ≠ function** — forgetting **routing-carried** (R_cap 0.98 vs gain 0.30), install **needs out-of-span** (in-span recon 0/300 RefCOCO vs 0.33). pt→mix secondary: same form, gain 4.2× / route 1.57×. Harness+result critics (sonnet). Freeze `w12-gain-routing-prereg`@`0f4d81b`. | [`2026-05-31_w12_gain_routing_result.md`](research/2026-05-31_w12_gain_routing_result.md) |
+| **W13 sparse decomposition (APD/SPD)** | **PREREG frozen** (exploratory, no confirmatory weight) — does a sparse/overcomplete basis of ΔW beat low-rank where low-rank can't reach ceiling? Jobs `infra/aws_pg/jobs/w13_*`; figures on S3, verdict **INCONCLUSIVE** per branch history (no result doc yet). | [`2026-06-01_w13_apd_spd_prereg.md`](research/2026-06-01_w13_apd_spd_prereg.md) |
 | Q5 (Gemma Scope retrain at scale) | NOT STARTED | queue |
 | P3 third 10B seed | NOT STARTED — `S_A` 2-seed CI lower bound 0.904 marginal | queue |
 
