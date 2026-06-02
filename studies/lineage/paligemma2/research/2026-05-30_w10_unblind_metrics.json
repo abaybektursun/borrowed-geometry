@@ -1,0 +1,158 @@
+{
+  "device": "cuda",
+  "pair": "siglip-base\u2192pg2-vision",
+  "point": "pre-projector",
+  "freeze_sha": "e57447d",
+  "controls_s3": "s3://pg-lineage-769063704696/results/w10_controls/out/controls.json",
+  "n_tokens": 196608,
+  "d_model": 1152,
+  "n_disc": 147200,
+  "n_conf": 49408,
+  "pca": {
+    "r": 512,
+    "explained_var": 0.8760291934013367,
+    "n_sample": 20000,
+    "var_threshold": 0.95,
+    "max_r": 512
+  },
+  "frozen_floors": {
+    "16": 0.386657851934433,
+    "32": 0.39932687282562257
+  },
+  "grid": {
+    "x16_s0": {
+      "rho_novel_vis": 0.00010850694444444444,
+      "n_novel": 2,
+      "dict_size": 18432,
+      "fvu": 0.21511311258390892,
+      "dead_latent_frac": 0.0,
+      "mean_l0": 89.93609619140625,
+      "out_of_span_floor_pct95": 0.386657851934433,
+      "crosscheck_conf": {
+        "n_candidates": 256,
+        "n_survive": 2,
+        "rand_ratio_median": 1.0791341713841809
+      },
+      "out_of_span_mean_ci": {
+        "point": 0.3291336033111697,
+        "lo": 0.32855301220956284,
+        "hi": 0.32970674116424764,
+        "n": 18432
+      }
+    },
+    "x16_s1": {
+      "rho_novel_vis": 0.00016276041666666666,
+      "n_novel": 3,
+      "dict_size": 18432,
+      "fvu": 0.21472549865771579,
+      "dead_latent_frac": 0.0,
+      "mean_l0": 89.92884826660156,
+      "out_of_span_floor_pct95": 0.386657851934433,
+      "crosscheck_conf": {
+        "n_candidates": 256,
+        "n_survive": 3,
+        "rand_ratio_median": 1.0791341713841809
+      },
+      "out_of_span_mean_ci": {
+        "point": 0.32911024688574897,
+        "lo": 0.32855052356737563,
+        "hi": 0.3296866666587852,
+        "n": 18432
+      }
+    },
+    "x16_s2": {
+      "rho_novel_vis": 5.425347222222222e-05,
+      "n_novel": 1,
+      "dict_size": 18432,
+      "fvu": 0.21485675537350707,
+      "dead_latent_frac": 0.0,
+      "mean_l0": 89.53019714355469,
+      "out_of_span_floor_pct95": 0.386657851934433,
+      "crosscheck_conf": {
+        "n_candidates": 256,
+        "n_survive": 1,
+        "rand_ratio_median": 1.0791341713841809
+      },
+      "out_of_span_mean_ci": {
+        "point": 0.32929156850958763,
+        "lo": 0.32872672250418367,
+        "hi": 0.3298292114718707,
+        "n": 18432
+      }
+    },
+    "x16_rho_seed_mean": 0.00010850694444444445,
+    "x16_rho_seed_ci": {
+      "point": 0.00010850694444444445,
+      "lo": 5.425347222222222e-05,
+      "hi": 0.00016276041666666666,
+      "n": 3
+    },
+    "x32_s0": {
+      "rho_novel_vis": 5.425347222222222e-05,
+      "n_novel": 2,
+      "dict_size": 36864,
+      "fvu": 0.18049533183628222,
+      "dead_latent_frac": 0.0,
+      "mean_l0": 86.66259765625,
+      "out_of_span_floor_pct95": 0.39932687282562257,
+      "crosscheck_conf": {
+        "n_candidates": 256,
+        "n_survive": 2,
+        "rand_ratio_median": 1.0791341713841809
+      },
+      "out_of_span_mean_ci": {
+        "point": 0.3571709668402845,
+        "lo": 0.35682956409841105,
+        "hi": 0.35751755281214875,
+        "n": 36864
+      }
+    },
+    "x32_s1": {
+      "rho_novel_vis": 0.00013563368055555556,
+      "n_novel": 5,
+      "dict_size": 36864,
+      "fvu": 0.18065944073238663,
+      "dead_latent_frac": 0.0,
+      "mean_l0": 86.29225158691406,
+      "out_of_span_floor_pct95": 0.39932687282562257,
+      "crosscheck_conf": {
+        "n_candidates": 256,
+        "n_survive": 5,
+        "rand_ratio_median": 1.0791341713841809
+      },
+      "out_of_span_mean_ci": {
+        "point": 0.3560165524896648,
+        "lo": 0.3556716337072026,
+        "hi": 0.35638186701370517,
+        "n": 36864
+      }
+    },
+    "x32_s2": {
+      "rho_novel_vis": 2.712673611111111e-05,
+      "n_novel": 1,
+      "dict_size": 36864,
+      "fvu": 0.18080038779633276,
+      "dead_latent_frac": 0.0,
+      "mean_l0": 85.6939468383789,
+      "out_of_span_floor_pct95": 0.39932687282562257,
+      "crosscheck_conf": {
+        "n_candidates": 256,
+        "n_survive": 1,
+        "rand_ratio_median": 1.0791341713841809
+      },
+      "out_of_span_mean_ci": {
+        "point": 0.3570797300910474,
+        "lo": 0.35668048440052696,
+        "hi": 0.35743028500954904,
+        "n": 36864
+      }
+    },
+    "x32_rho_seed_mean": 7.233796296296296e-05,
+    "x32_rho_seed_ci": {
+      "point": 7.233796296296296e-05,
+      "lo": 2.712673611111111e-05,
+      "hi": 0.00013563368055555556,
+      "n": 3
+    }
+  }
+}

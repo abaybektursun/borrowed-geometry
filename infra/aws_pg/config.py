@@ -23,8 +23,14 @@ SUBNETS = [
     "subnet-0f8f8a2f0d08df4b5",  # us-east-1f
 ]
 
-# 1x H100-80GB, 16 vCPU; up to 8 in parallel within the 128-vCPU On-Demand P quota.
-INSTANCE_TYPE = "p5.4xlarge"
+# Instance-type PREFERENCE LIST (the launcher tries them in order, taking the first with
+# capacity — see pg._launch). Each entry must have ENOUGH VRAM for the job; the launcher never
+# silently drops to a smaller GPU. Defaults are the ≥48GB classes that fit a 3B job, ordered by
+# observed on-demand availability (g6e.8xlarge = reliable workhorse, 32-vCPU G bucket; then
+# p5.4xlarge = 1×H100-80GB, P bucket — different quota, so a busy/dry G bucket never blocks it).
+# For ≥80GB jobs (10B-seed/Q5) pass --type p5.4xlarge,p4de.24xlarge explicitly.
+INSTANCE_TYPES = ["g6e.8xlarge", "p5.4xlarge"]
+INSTANCE_TYPE = INSTANCE_TYPES[0]   # back-compat single default
 # Live-cost estimate for `pg ps`. None => show uptime only (verify the real rate, then set).
 ONDEMAND_USD_PER_HR = None
 

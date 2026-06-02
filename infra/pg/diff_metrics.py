@@ -167,18 +167,19 @@ def make_shuffled_delta(acts_before, acts_after, seed=1337):
     return acts_after[perm] - acts_before
 
 
-def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5):
+def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5, mult=0.5):
     """Positive control (§5): inject a known synthetic unit direction u into a fraction `frac`
-    of the AFTER activations (magnitude alpha = scaled to the after per-token RMS if None). The
-    Diff-SAE MUST recover u as a high-norm delta feature (max-cosine of some decoder direction to
-    u near 1). Returns (acts_after_planted, u (d,), info)."""
+    of the AFTER activations (magnitude alpha = `mult` × per-token mean norm if None). The
+    Diff-SAE MUST recover u — measured by `recovered_planted_subspace` (the span of a few SAE
+    decoder features), not by a single decoder column (a BatchTopK SAE legitimately SPLITS a
+    planted direction across several unit-norm columns). Returns (acts_after_planted, u, info)."""
     import torch
     N, d = acts_after.shape
     g = torch.Generator().manual_seed(seed)
     u = torch.randn(d, generator=g)
     u = u / u.norm()
     if alpha is None:
-        alpha = float(acts_after.float().norm(dim=1).mean().item()) * 0.5   # half the typical norm
+        alpha = float(acts_after.float().norm(dim=1).mean().item()) * mult
     planted = acts_after.clone().float()
     n_inject = int(frac * N)
     idx = torch.randperm(N, generator=g)[:n_inject]
@@ -187,13 +188,34 @@ def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5):
 
 
 def recovered_planted_cosine(decoder_dirs, u):
-    """Positive-control readout: max |cosine| between any Diff-SAE decoder direction and the
-    planted direction u. Near 1 ⇒ the instrument recovers a known injected direction."""
+    """Single-direction readout: max |cosine| between any Diff-SAE decoder direction and the
+    planted direction u. Reported for transparency, but NOT the gate — a BatchTopK SAE splits a
+    planted direction across several columns, so this UNDER-reads recovery (and degrades as the
+    plant grows, since a bigger vector needs more columns). Use recovered_planted_subspace."""
     import torch
     dirs = torch.nn.functional.normalize(decoder_dirs.float(), dim=1)
     uu = (u / u.norm()).float()
     sims = (dirs @ uu).abs()
     return float(sims.max().item()), int(sims.argmax().item())
+
+
+def recovered_planted_subspace(decoder_dirs, u, topm=8):
+    """Positive-control GATE readout: how much of the planted unit direction u lies in the SPAN
+    of the top-`topm` Diff-SAE decoder columns (by |cos to u|). Robust to feature-splitting — if
+    the SAE represents u as a sum of a few unit-norm columns, their span still captures it.
+    Returns (recovery in [0,1], top1_cos). recovery = ‖Qᵀu‖ where Q = orthonormal basis of the
+    top-m columns. A genuinely-absent u gives ≈ sqrt(topm/d) ≈ 0.06 (the random floor); a
+    recovered u (even split) gives ≈ 1. d=2304, topm=8 → trivial-span floor ~0.06, so the 0.8
+    gate is meaningful (13× the floor)."""
+    import torch
+    dirs = torch.nn.functional.normalize(decoder_dirs.float(), dim=1)   # (M, d)
+    uu = (u / u.norm()).float()                                         # (d,)
+    cos = (dirs @ uu).abs()
+    topm = min(topm, dirs.shape[0])
+    idx = torch.topk(cos, topm).indices
+    Q, _ = torch.linalg.qr(dirs[idx].T)                                 # (d, topm) orthonormal
+    recovery = float(torch.linalg.norm(Q.T @ uu).item())
+    return min(1.0, recovery), float(cos.max().item())
 
 
 # ===========================================================================
@@ -211,3 +233,36 @@ def bootstrap_ci(values, n_boot=1000, seed=1337, stat="mean", q=(2.5, 97.5)):
     boots = np.array([fn(v[rng.integers(0, v.size, v.size)]) for _ in range(n_boot)])
     lo, hi = np.percentile(boots, q)
     return {"point": float(fn(v)), "lo": float(lo), "hi": float(hi), "n": int(v.size)}
+
+
+# ===========================================================================
+# Discovery↔confirmation firewall (prereg §4 / §9-1c). ONE tested split point.
+# ===========================================================================
+
+def enforce_split(held, name="split", **strata):
+    """Route EVERY discovery/confirmation carve through here. The "held tensor captured but never
+    used" leak hit W9 v1 AND GraftLM E4 (two independent occurrences = systemic), so the split is
+    factored into a single fail-loud utility instead of being re-inlined per job.
+
+      held : 1-D bool tensor/array — True marks a SEALED confirmation token.
+      **strata : optional named 1-D bool masks further stratifying the confirmation half
+                 (e.g. text=~is_img → conf_text_idx). Each is AND-ed with `held`.
+
+    The discovery half is the exact complement of `held` (disjoint + complete by construction);
+    the only real failure mode — the one that bit W9 v1 / GraftLM E4 — is an EMPTY half (a held
+    set carved but never used), so both halves are asserted non-empty. Returns disc_mask (bool),
+    disc_idx, conf_idx, one conf_<name>_idx per stratum, and counts. FAILS LOUD; no silent path."""
+    import numpy as np
+    held_np = np.asarray(held).astype(bool).ravel()
+    n = held_np.size
+    disc_np = ~held_np
+    n_conf = int(held_np.sum()); n_disc = int(disc_np.sum())
+    assert n_conf > 0, f"[{name}] confirmation (held) half EMPTY — the sealed-half firewall is a no-op"
+    assert n_disc > 0, f"[{name}] discovery half EMPTY — nothing to fit the dictionary on"
+    out = {"disc_mask": disc_np, "disc_idx": np.where(disc_np)[0], "conf_idx": np.where(held_np)[0],
+           "n": int(n), "n_disc": n_disc, "n_conf": n_conf}
+    for sname, m in strata.items():
+        m_np = np.asarray(m).astype(bool).ravel()
+        assert m_np.size == n, f"[{name}] stratum '{sname}' size {m_np.size} != held size {n}"
+        out[f"conf_{sname}_idx"] = np.where(held_np & m_np)[0]
+    return out

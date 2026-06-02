@@ -59,9 +59,14 @@ State lives entirely in EC2 tags + S3; the launcher holds none and can be closed
 ```bash
 # Default: launch one job + WATCH until STATUS appears or any anomaly fires (exit codes below).
 # Exit code propagates → run_in_background's completion notification fires on errors ASAP.
-./infra/aws_pg/pg run <module> [--args "..."] [--budget-min N] [--type g6e.8xlarge] \
+./infra/aws_pg/pg run <module> [--args "..."] [--budget-min N] [--type g6e.8xlarge,p5.4xlarge] \
                                 [--no-weights] [--s3-prefix results/<name>] [--json] [--detach]
-# --json   one-line JSON {instance_id, type, s3_prefix, reap, deadline_utc, bucket}
+# --type   ONE type or a comma-LIST of fallbacks in preference order (default: config
+#          INSTANCE_TYPES = g6e.8xlarge,p5.4xlarge). The launcher tries each type × every AZ and
+#          takes the FIRST with capacity — capacity/quota/unsupported attempts are skipped
+#          INSTANTLY, never waited on. Fallbacks should be same-VRAM-class (it never silently
+#          drops to a smaller GPU). For ≥80GB jobs: --type p5.4xlarge,p4de.24xlarge.
+# --json   one-line JSON {instance_id, type (the one that launched), tried, s3_prefix, ...}
 # --detach opt OUT of watching (return after launch; instance still self-terminates via reaper)
 
 # Watch a previously-launched instance (e.g. after laptop reboot). --instance is OPTIONAL:
@@ -88,11 +93,14 @@ State lives entirely in EC2 tags + S3; the launcher holds none and can be closed
 ./infra/aws_pg/pg collect results/<name> --expect N   # count STATUS markers (the .map join)
 ```
 
-**Pre-launch drainer wait.** `pg run` blocks up to 300s for any prior pg-lineage instance still
-in `shutting-down`/`stopping` to fully terminate — that's the back-to-back collision case on
-the 32-vCPU G/VT bucket. `pending`/`running` instances are NOT blocked (concurrent operators
-and `pg map` fanout are legitimate); AWS's own `VcpuLimitExceeded` adjudicates real vCPU
-contention and is now visible via `--json`.
+**Capacity fallback, never wait.** `pg run` tries each `--type` in order, each across all AZs
+(then EC2-chosen-AZ), and takes the FIRST that launches. A type/AZ with no capacity
+(`InsufficientInstanceCapacity`), not offered (`Unsupported`), or quota-full
+(`VcpuLimitExceeded`, e.g. a prior same-bucket instance still draining) is skipped INSTANTLY —
+the launcher never waits. Because the default fallback list spans quota buckets
+(g6e.8xlarge = G, p5.4xlarge = P), a busy/dry G bucket never blocks a P-bucket launch. If every
+type×AZ is exhausted it fails loud (no point waiting for capacity that isn't there). This
+replaced the old pre-launch drainer-wait — cross-bucket fallback makes waiting unnecessary.
 A job module is a thin argparse `main` under `infra/aws_pg/jobs/` that takes `--out <dir>` and
 imports the unchanged science from `infra/pg/`. Reference: `infra/aws_pg/jobs/smoke.py`.
 Per-job artifacts land in `s3://…/<s3-prefix>/{job.log, out/, STATUS}`.
@@ -158,18 +166,24 @@ hundreds of GB).
 12. **`wandb` must be in the AMI** even if you `use_wandb=False`. `dictionary_learning/training.py`
     does `import wandb` at module top, so trainSAE imports fail without it. `bake_env.sh` now
     pins it; old AMIs need the in-job `H.ensure_wandb()` shim (idempotent `pip install -q wandb`).
-13. **`g6e.8xlarge` consumes the entire 32-vCPU G/VT quota.** Back-to-back runs collide during
-    `shutting-down`: the prior instance still holds 32 vCPU for 1–3 min after self-terminate,
-    so a second `pg run` hits `VcpuLimitExceeded`. Wait-for-`terminated` before relaunching,
-    or split work into a single longer job. `pg map` fan-out is effectively serial in this bucket.
+13. **`g6e.8xlarge` consumes the entire 32-vCPU G/VT quota.** A prior instance still
+    `shutting-down` holds 32 vCPU for 3–7 min after self-terminate, so a same-type back-to-back
+    `pg run` would hit `VcpuLimitExceeded`. The capacity-fallback (gotcha 15) now handles this:
+    it skips the quota-full attempt instantly and falls to the next type (p5.4xlarge = P bucket,
+    different quota) — no waiting. So back-to-back `g6e.8xlarge` runs just land on H100 instead.
 14. **`p5.4xlarge` (1× H100-80GB) and `g6e.xlarge` are unreliable in us-east-1.** Both report
-    `InsufficientInstanceCapacity` across all 6 AZs at peak. Default to `g6e.8xlarge` (same
-    1× L40S 48 GB, but a different capacity pool — usually has stock). The skill's earlier
-    "g6e.xlarge for 3B" advice is stale; use 8xlarge.
-15. **Some AZs don't OFFER an instance type at all.** `_launch()` therefore skips both
-    `InsufficientInstanceCapacity` AND `Unsupported`, then falls through to an EC2-chosen-AZ
-    `run_instances(**kwargs)` with no `SubnetId` (AWS's own documented workaround when every
-    pinned-AZ attempt fails). This is in `pg.py` now — don't revert.
+    `InsufficientInstanceCapacity` across all 6 AZs at peak. Default workhorse is `g6e.8xlarge`
+    (same 1× L40S 48 GB, different capacity pool — usually has stock). The capacity-fallback
+    list `g6e.8xlarge,p5.4xlarge` covers the case where the workhorse is dry.
+15. **Capacity fallback across types AND AZs (the core launch logic).** `_launch()` takes a
+    PREFERENCE LIST of instance types and tries each × every AZ (then EC2-chosen-AZ, AWS's
+    documented workaround for scarce types). It skips `InsufficientInstanceCapacity`
+    (no capacity), `Unsupported` (AZ doesn't offer the type), AND `VcpuLimitExceeded` (quota
+    bucket full) — all INSTANTLY, never waiting — and takes the first that launches. Fallbacks
+    must be same-VRAM-class (it never silently drops to a smaller GPU). `config.INSTANCE_TYPES`
+    = the default list. There is no drainer-wait anymore — cross-quota-bucket fallback obsoleted
+    it. Don't reintroduce waiting; "don't wait for an unavailable machine, launch on an
+    available one."
 16. **Don't drop the prereg's `held` mask.** `harvest_paired_layer` returns a per-token
     `held` bool (≈25% sha1-bucketed sealed confirmation half). If your science prereg specifies a
     discovery↔confirmation firewall (most W-series do), use it: train + rank candidates on

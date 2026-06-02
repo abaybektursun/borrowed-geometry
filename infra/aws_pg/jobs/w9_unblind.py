@@ -122,7 +122,9 @@ def main():
     ap.add_argument("--no-rkl", action="store_true")
     ap.add_argument("--no-base-dict", action="store_true")
     ap.add_argument("--layers", default="", help="comma list to restrict layers (per-layer unblind); default all")
-    ap.add_argument("--freeze-sha", default="", help="recorded w9-diffsae-prereg commit SHA")
+    ap.add_argument("--freeze-sha", default="", help="recorded prereg commit SHA")
+    ap.add_argument("--pair", default="base-pt", choices=["base-pt", "pt-mix"],
+                    help="before/after axis: base-pt (W9 Gemma→PT) or pt-mix (W6 PT→Mix)")
     args = ap.parse_args()
     widths = [int(w) for w in args.widths.split(",")]
     seeds = [int(s) for s in args.seeds.split(",")]
@@ -147,14 +149,14 @@ def main():
           f"widths={widths} seeds={seeds} rkl={'off' if args.no_rkl else args.rkl_examples}")
 
     layers_run = [int(x) for x in args.layers.split(",")] if args.layers else list(H.LAYERS)
-    print(f"[W9-UNB] layers={layers_run}")
+    print(f"[W9-UNB] pair={args.pair} layers={layers_run}")
 
-    pg_after, pg_before, proc, paths, img_tok, gate = H.build_before_after(device)
+    pg_after, pg_before, proc, paths, img_tok, gate = H.build_pair(args.pair, device)
     mm = H.build_mm_batch(proc, img_tok, device)
 
     result = {
         "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-        "freeze_sha": args.freeze_sha, "controls_s3": args.controls_s3,
+        "pair": args.pair, "freeze_sha": args.freeze_sha, "controls_s3": args.controls_s3,
         "widths": widths, "seeds": seeds, "layers_run": layers_run, "swap_gate": gate,
         "frozen_rules": controls.get("frozen_rules"),
         "layers": {},
@@ -168,14 +170,13 @@ def main():
         # Pre-registered discovery↔confirmation firewall (§4): TRAIN the dictionary + fit the
         # before-PCA span on the ~75% discovery half; run the binding §2.2 cross-check on the
         # SEALED ~25% confirmation half so ρ_novel is OUT-OF-SAMPLE (closes the in-sample leak).
-        held_np = held.numpy().astype(bool); img_np = is_img.numpy().astype(bool)
-        disc_np = ~held_np
-        disc_t = torch.from_numpy(disc_np)
-        conf_idx = np.where(held_np)[0]
-        conf_txt_idx = np.where(held_np & ~img_np)[0]
+        # Routed through the single tested DM.enforce_split (asserts both halves non-empty).
+        split = DM.enforce_split(held, name=f"L{L}", text=(~is_img.numpy().astype(bool)))
+        disc_t = torch.from_numpy(split["disc_mask"])
+        conf_idx = split["conf_idx"]; conf_txt_idx = split["conf_text_idx"]
         delta_disc = delta[disc_t]
         print(f"[W9-UNB][L{L}] real Δa N={N} d={d} img_frac={float(is_img.float().mean()):.3f} "
-              f"disc={int(disc_np.sum())} conf={conf_idx.size} conf_text={conf_txt_idx.size}")
+              f"disc={split['n_disc']} conf={conf_idx.size} conf_text={conf_txt_idx.size}")
 
         U, pca_info = DM.before_pca_basis(acts_before[disc_t], var_threshold=0.95, seed=1337)
 
@@ -204,7 +205,7 @@ def main():
 
         layer_rec = {"n_tokens": int(N), "d_model": int(d),
                      "image_fraction": float(is_img.float().mean()),
-                     "n_disc": int(disc_np.sum()), "n_conf": int(conf_idx.size),
+                     "n_disc": int(split["n_disc"]), "n_conf": int(conf_idx.size),
                      "n_conf_text": int(conf_txt_idx.size),
                      "pca": pca_info, "base_dict": base_info, "grid": {}}
 
