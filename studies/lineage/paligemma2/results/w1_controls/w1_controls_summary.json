@@ -1,0 +1,89 @@
+{
+  "N1_identity": {
+    "description": "gemma-2-2b vs itself (sanity floor \u2014 must be 0)",
+    "max_delta": 0.0,
+    "n_tensors": 289,
+    "pass": true
+  },
+  "N3_random_null": {
+    "description": "gemma-2-2b (pretrained) vs fresh random-init Gemma2ForCausalLM(config)",
+    "summary": {
+      "n_tensors_total": 289,
+      "rel_frob_mean": 1.8566586263010836,
+      "rel_frob_max": 3.027212106321065,
+      "rel_frob_median": 1.9815949539523523,
+      "eff_rank_mean": 1618.4340386447457,
+      "eff_rank_max": 2157.1114472446716,
+      "n_zero_base_keys": 0
+    },
+    "by_module_type": {
+      "lm_head": {
+        "n_tensors": 1,
+        "rel_frob_mean": 1.13119088420704,
+        "rel_frob_max": 1.13119088420704,
+        "rel_frob_median": 1.13119088420704,
+        "eff_rank_mean": 1864.005371878981,
+        "eff_rank_max": 1864.005371878981
+      },
+      "embedding": {
+        "n_tensors": 1,
+        "rel_frob_mean": 1.13119088420704,
+        "rel_frob_max": 1.13119088420704,
+        "rel_frob_median": 1.13119088420704,
+        "eff_rank_mean": 1864.005371878981,
+        "eff_rank_max": 1864.005371878981
+      },
+      "norm": {
+        "n_tensors": 79,
+        "rel_frob_mean": 1.0,
+        "rel_frob_max": 1.0,
+        "rel_frob_median": 1.0,
+        "eff_rank_mean": null,
+        "eff_rank_max": null
+      },
+      "mlp": {
+        "n_tensors": 78,
+        "rel_frob_mean": 2.8127117160849124,
+        "rel_frob_max": 3.027212106321065,
+        "rel_frob_median": 2.815819632347719,
+        "eff_rank_mean": 2154.5422225976217,
+        "eff_rank_max": 2157.1114472446716
+      },
+      "attention": {
+        "n_tensors": 130,
+        "rel_frob_mean": 1.8147726721382758,
+        "rel_frob_max": 2.247795321088228,
+        "rel_frob_median": 1.9937289429579081,
+        "eff_rank_mean": 1211.6303750409686,
+        "eff_rank_max": 1542.7888047880906
+      }
+    },
+    "note": "Calibrates the null \u0394W scale+rank.  The real tower \u0394W must exceed this to be meaningful (spec \u00a74 N3, \u00a71 H_null)."
+  },
+  "P2_projector": {
+    "description": "PaliGemma2 multi_modal_projector (model.multi_modal_projector) vs zero-init \u2014 known-maximal reference",
+    "summary": {
+      "n_tensors_total": 2,
+      "rel_frob_mean": 2.9213277101516724,
+      "rel_frob_max": 5.590367794036865,
+      "rel_frob_median": 5.590367794036865,
+      "eff_rank_mean": 734.8704586671503,
+      "eff_rank_max": 734.8704586671503,
+      "n_zero_base_keys": 2
+    },
+    "by_module_type": {
+      "other": {
+        "n_tensors": 2,
+        "rel_frob_mean": 2.9213277101516724,
+        "rel_frob_max": 5.590367794036865,
+        "rel_frob_median": 5.590367794036865,
+        "eff_rank_mean": 734.8704586671503,
+        "eff_rank_max": 734.8704586671503
+      }
+    },
+    "all_weights_nonzero": true,
+    "max_eff_rank": 734.8704586671503,
+    "flagged_maximal": true,
+    "note": "Every projector weight is trained (zero\u2192trained). Pipeline must flag all-nonzero with high effective rank = the maximal-change reference."
+  }
+}

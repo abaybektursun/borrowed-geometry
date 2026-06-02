@@ -1,0 +1,83 @@
+{
+  "_source": "s3://pg-lineage-769063704696/results/w9_unblind_v2/metrics_merged.json",
+  "_claim": "The Diff-SAE reconstruction carries the model's behaviour (R_KL recon ~0.97-0.99) while its error term is near-zero (~0.01-0.03): the rewrite is faithfully captured by existing-feature reweighting.",
+  "n_text_positions": 1347,
+  "layers": [
+    5,
+    12,
+    20
+  ],
+  "crosscoder_recon": {
+    "5": {
+      "point": 0.9861,
+      "lo": 0.9839,
+      "hi": 0.9882
+    },
+    "12": {
+      "point": 0.973,
+      "lo": 0.9693,
+      "hi": 0.9763
+    },
+    "20": {
+      "point": 0.9733,
+      "lo": 0.9699,
+      "hi": 0.9763
+    }
+  },
+  "crosscoder_error": {
+    "5": {
+      "point": 0.016,
+      "lo": 0.0137,
+      "hi": 0.0182
+    },
+    "12": {
+      "point": 0.0133,
+      "lo": 0.011,
+      "hi": 0.0158
+    },
+    "20": {
+      "point": 0.0333,
+      "lo": 0.0295,
+      "hi": 0.0375
+    }
+  },
+  "diffsae_x16": {
+    "5": {
+      "point": 0.9377,
+      "lo": 0.9273,
+      "hi": 0.9461
+    },
+    "12": {
+      "point": 0.9262,
+      "lo": 0.9162,
+      "hi": 0.9357
+    },
+    "20": {
+      "point": 0.9651,
+      "lo": 0.9607,
+      "hi": 0.969
+    }
+  },
+  "diffsae_x32": {
+    "5": {
+      "point": 0.9545,
+      "lo": 0.9465,
+      "hi": 0.961
+    },
+    "12": {
+      "point": 0.9491,
+      "lo": 0.9408,
+      "hi": 0.9568
+    },
+    "20": {
+      "point": 0.9747,
+      "lo": 0.9717,
+      "hi": 0.9775
+    }
+  },
+  "kl_baseline_gap": {
+    "5": 3.3476,
+    "12": 3.685,
+    "20": 4.2938
+  }
+}

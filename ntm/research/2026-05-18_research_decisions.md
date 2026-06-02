@@ -34,11 +34,13 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 
 ---
 
-## TL;DR — current state + why (2026-05-19, for fresh reader)
+## TL;DR — current state + why (2026-05-21, for fresh reader)
 
-**What the project is now**: Map the *Compute-Optimal Inference Extraction Pareto curve* for VLAs built on a frozen Gemma 4 31B. For each extraction strategy (slice / multi-tap / full+LoRA / distillation / quantized…), measure {FLOPs, params trained, memory} vs LIBERO sim success rate. Scaling-law-style honest science for small-resource labs. Reframe locked at [PIV-4].
+**What the project is now** (after [D16] pivot 2026-05-20): Train a competitive VLA at ≤1B trainable params using Gemma 4 31B in some extraction-efficient way (LoRA / slice / sparse-head / distillation / hybrid). Contribution = the extraction methodology specifically; baseline architecture uses SOTA engineering (FAST+, KI, flow expert, etc). Budget reset to $3.5-5.5K. Pipeline validated as of [R47] with 63% baseline on LIBERO-Spatial via `smolvla_libero` + normalize shim. Distillation hypothesis testable but unproven.
 
-**Why this and not Pi replication**: We cannot match Pi's compute ($10M+ for end-to-end VLA training). Our contribution is the *trade-off map*, not the absolute top of the chart — "given budget B, here is the best extraction strategy" is novel and tractable.
+**Earlier framing (still informative, superseded by [D16])**: Map the Compute-Optimal Inference Extraction Pareto curve. Was the right scientific framing, wrong product framing — we want a deployable artifact, not a scaling-law paper.
+
+**Why not Pi replication**: We cannot match Pi's compute ($10M+ for end-to-end VLA training). Our contribution is the extraction methodology + deployment artifact, not absolute SOTA.
 
 **What we did so far and why** (chronology):
 
@@ -70,20 +72,74 @@ Children of a node represent decisions/results that depend on the parent. Pivots
 
 14. **Pre-flight verifications [V21], [V22], [V23]**: Modal does headless MuJoCo via EGL; openpi `examples/libero/main.py` provides reusable env loop (replan=5, settle=10, N=50/task, max_steps spatial=220, 180° rotation); lerobot actions already normalized to [-1, 1] — no inverse transform needed at rollout.
 
-**What we're doing now**: writing `infra/modal_libero.py` + `src/vla/eval_libero.py` to run the L30-L35 P-Baseline checkpoint on LIBERO-Spatial. That gives the *first* Pareto point. Then we build S2 (12L slice), S3 (multi-tap), S4 (full + LoRA) and plot the curve.
+15. **Cache pipeline populated** (this session): `vision_tokens.pt` cached once ($5); pooled features cached for L24-29, L30-35, L24-35 ($1 each). All future strategy training reuses cache → ~$0.10 per probe run.
 
-**What we deliberately deferred**:
-- Procrustes-only matrix experiments (still cheap; revisit as cross-check after sim landing)
-- Cross-substrate atlas Gemma 3 27B
-- Instruction conditioning (current scope: image-only BC; revisit as Pareto axis later)
-- FAST+ tokenization (HF integration unstable; may re-enter as Pareto variant)
+16. **Apples-to-apples baselines on cached pipeline [R18]**: L30-L35 val_mse=0.0669 (70.15% improvement) vs L24-L29 val_mse=0.0744 (66.81%) vs L24-L35 12L val_mse=0.0739 (67.04%). Confirms L30-L35 substrate advantage at clean controlled comparison. 12L slice WORSE than 6L (substrate position matters more than width).
 
-**What's in flight right now**: `bh1thb8rm` — L24-L29 paper baseline retry using the OLD code path. Modal snapshots at spawn, so it finishes unaffected by [D12] refactor. Result is the apples-to-apples comparison number vs the Phase 4 L30-L35 70.26%.
+17. **LIBERO image build chronicle [V24]**: 10 attempts to get the modal_libero image working. Bugs found: missing `git` for libero clone, missing `torchvision` for `Gemma4VideoProcessor`, libero `--no-deps` install missing transitive Python deps (matplotlib, gym, opencv-python), `robosuite==1.5` broke LIBERO's `single_arm_env` import (pinned to 1.4.1), libero's interactive prompt at first import (`input()` in __init__.py) EOFErrors on Modal stdin (fixed by `echo N` during build), OpenCV needed `libglib2.0-0` system lib, LoRA layers needed `.to(device)` at creation. All chronicled in `2026-05-18_probe_log.md`.
+
+18. **First sim eval results [R19] [R20]**: S1 L30-L35 = **0/20**, S1 L24-L29 = **0/20** on LIBERO-Spatial smoke. Both substrates at the floor regardless of val_mse difference. Confirms [V18]: val MSE is necessary-but-not-sufficient. The bottleneck is the **architecture** (frozen slice + mean-pool + image-only + MSE), not the substrate position.
+
+19. **S5 training failed twice [R21]**: First attempt val_mse=0.2241 (stuck at baseline 0.224 — model predicts mean). Diagnosed cause #1: head was 160M params (cross-attn at embed_dim=5376 has 4×5376² internal projections). Fixed to thin head (~18M). Diagnosed cause #2: bf16 LoRA weights underflow → cast to fp32. Retry STILL stuck at 0.2241. Bisection ablation S1+G1 (no LoRA, no language, same code) trains fine (val_mse=0.0935 [R22]) → bug is in LoRA-on-slice + language-prepend integration, not the spatial head.
+
+20. **Loss-axis pivot [D14] [V25]**: User reminder — dropping FAST+ for "HF integration broken" was a mistake. Action representation is an INDEPENDENT Pareto axis. Built `src/vla/action_losses/` + `src/vla/train_pareto.py`. FAST+ HF retry FAILED again [V26]. Deferred via openpi vendored copy.
+
+21. **Schema decoded [V32], [D15]**: Resolved chronic 'bool has no attribute all' bug. Proper Gemma 4 multimodal schema: literal `<|image|>` (id 258880) once in text → processor expands to `<bos> <|image>(BOI) <|image|>×256 <image|>(EOI) ...text...`. `hs[L29]` shape (1, 268, 5376) ready as schema-correct pre-slice feed. Built `cache_libero_proper_schema_features` Modal entrypoint. Cache ~287 GB for full LIBERO-Spatial.
+
+22. **Proper-schema train [R43]**: 3 pool variants on L30-L35 with MSE, 150 epochs. Image pool 66.30%, all-pool 66.88%, text-pool 64.95%. Counterintuitively ~8pp WORSE than naive concat (74.29%) on val_mse — but text-pool matching image-pool confirms schema IS fused via attention. val_mse decoupled from sim ([R24]) → next dispositive test is sim eval.
+
+23. **Image-only architecture closed [R44]**: Proper-schema sim eval — 0/10 LIBERO success. Combined with [R42] head capacity saturation + [R43] val_mse divergence + [R24] proxy decoupling = 4 converging evidence points. **Image-only + frozen + mean-pool + MSE has structural ceiling.** Architecture closed empirically. Remaining hypotheses for the floor: 2D position_ids, image preprocessing, action representation, mean-pool destroys spatial info.
+
+24. **Torch 2.12 parallel image [V33]**: Added `vla_image_latest()` track. Numerical parity with torch 2.6 confirmed. Future experiments can opt in.
+
+25. **Mission pivot [D16]**: User reframed — not Pareto-curve mapping, but train a competitive ≤1B VLA using Gemma 4 31B in any extraction-efficient way. Budget reset to $3.5-5.5K. Hypothesis to test first: does distillation from Gemma 4 31B help SmolVLA-450M on LIBERO?
+
+26. **Quick distillation validation [R45]**: Pre-registered V1 (BC) vs V2 (BC + Procrustes against cached Gemma 4 31B L29). **Both 0/100 sim.** `inconclusive_architecture_broken` per pre-reg — reproduces [R44] failure mode in totally different architecture. Suggests pipeline-level issue, not architecture-specific. Cost ~$20.
+
+27. **Methodology lesson [V34]**: Before testing N architectural variations on a new eval harness, validate ≥1 published checkpoint produces non-zero results. Made permanent process. Would have saved [R45]'s $20.
+
+28. **Pipeline validation [R46]**: Wired `lerobot/smolvla_libero` through eval. Our V1 produces in-distribution actions (training-quality issue); pub ckpt produces OOD actions (range [-4.5, 6.1]) — known lerobot bug: missing normalize/unnormalize wrapper (HF issues #952/#2114/#2533/#3264). Pipeline status: ambiguous, two distinct root causes. Cost ~$3.
+
+29. **PIPELINE VALIDATED [R47]**: Wired lerobot's `make_pre_post_processors` factory around `SmolVLAPolicy._get_action_chunk`. `HuggingFaceVLA/smolvla_libero` + norm shim = **19/30 = 63.33% on LIBERO-Spatial** (Wilson CI [44, 79]%). Per-task 3/3 on stove, 2/3 on 7 tasks. Real policy execution (80-186 steps to success), not chance. Pipeline validated. [R44]/[R45] 0% were training quality and missing normalize respectively, NOT pipeline. **Distillation research now unblocked.** Cost ~$3. Project total to date: ~$35.
+
+30. **Phase 5b V1' vs V2' from smolvla_base [R48]**: Pre-registered distillation test launched from un-LIBERO-tuned base. V1' (BC) hit 0/100 sim; agent correctly stopped V2' at 4950/20K steps (saved $24) once V1' clearly failed. **Pre-registered decision triggered: "V1' <10% → training recipe inadequate."** Root cause diagnosed at output level: gripper dim collapsed to mean (-0.66 ± 0.07 vs training ±1.0). Mechanism: chunk sampler under-represents grasp transitions ~25:1, model learns to predict the mean, never opens/closes gripper. Cost ~$25. New permanent audit principle [V19-P5] added: validate per-dim output range pre-sim-eval.
+
+31. **Phase 5b Path B — 9-experiment refinement landscape [R49-R58]**: 9 variants tested refining smolvla_libero (60-63% baseline) with BC ± Procrustes distillation across LR (5e-7 to 2e-5), freeze patterns, stats sources, durations, camera counts. **ALL variants 0% on LIBERO-Spatial sim despite low val_loss (0.094-0.192).** Critical engineering fixes: 2-camera handling (agent + wrist) + baked-stats preprocessor for raw-ckpt eval. Raw smolvla_libero through fixed adapter validates at 30/50 = 60%. Different failure mode than [R48]: translation magnitudes HALVED (not gripper collapse). Catastrophic forgetting at action-prediction layer when fine-tuning continued from published ckpt at 9.8K-chunk scale.
+
+32. **Methodology bug discovered [V35]**: V1 ≈ V2 across all 9 variants because fixed random Johnson-Lindenstrauss projection makes distillation trivial. Student aligns to random direction within ~hundreds of steps regardless of teacher content. **Every V2 experiment to date is uninformative about distillation.** All prior "distillation doesn't help" conclusions are not actually testing distillation. New permanent audit principle [V19-P6] added: shuffle teacher features within batch — if distill loss approximately unchanged, signal is degenerate. Fix required before any future distillation experiment: learnable projection OR top-K SVD truncation OR architectural dim-match.
+
+**Status as of step 32 (now superseded by [V37]→[V41])**: [R60] [V35]-projection-fix retest revealed the fix was insufficient — Procrustes residual itself trivially converges (0.66 → 0.0003) even with learnable projection. **[V36] diagnosed Procrustes loss form** as having too much rotational freedom. Plain MSE / per-position MSE / soft-target Hinton KD were the candidate replacements at that point. Plain MSE and per-position MSE later FORMALLY KILLED by [V41] (Mishra non-surjectivity); Hinton soft-target KD on action OUTPUTS still survives as backup.
+
+33. **Procrustes itself degenerate [R60] [V36]**: implemented [V35] learnable-projection fix; V2 distill loss STILL trivial. Mechanism: per-batch SVD-optimal rotation + learnable projection compose into unconstrained linear map. **Every V2 experiment across [R45][R48][R49-R58][R60] uninformative about distillation regardless of [V35] application.** Procrustes loss must be REPLACED, not fixed. Three options ranked: plain MSE on projected features (simplest), per-position MSE (more signal), soft-target Hinton KD (standard).
+
+34. **Goodfire manifold-geometry diagnosis [V37]**: Bhalla, Fel et al. (Harvard + Goodfire), *"Do Sparse Autoencoders Capture Concept Manifolds?"* (arXiv:2604.28119, April 2026) shows the Linear Representation Hypothesis fails when concepts live on curved low-dim submanifolds (S¹, paraboloids, etc.). **Procrustes failure is structural to ALL rigid-alignment losses, not just rotational-gauge-degenerate ones**: rotation aligns ambient direction without preserving manifold shape; residual measures ambient distance, not geodesic distance on the curved manifold the teacher represents. Plain MSE (the [V36] replacement) has the same manifold-mismatch problem at milder level. **RLFR-style probe distillation (Goodfire arXiv:2602.10067, Feb 2026) is one theoretically sound option** — probes project through fixed integrator onto scalar attribute outputs, sidestepping manifold mismatch entirely. P0 revised: skip plain MSE, jump directly to probe-based distillation. Total cost $210-310 for first clean test.
+
+35. **Cross-disciplinary manifold extraction survey [V38]**: Gemini Deep Research surveyed 15 fields (mathematics, physics, neuroscience, statistics, information theory) for nonlinear manifold extraction methods. **Key insight**: every field independently converged on three paradigms — (a) relational metrics (Gromov-Wasserstein in OT, connection Laplacian in physics, Ising couplings in stat-physics), (b) tangent-space differential operators (score Jacobian, Fisher Information Matrix, graph Laplacian), (c) temporal sequences as topology proxy (Takens diffeomorphism, CEBRA contrastive). Our previous methods (Procrustes, MSE) belong to NONE of these — explains why they failed. **Gromov-Wasserstein (Mémoli 2011) is the mathematically correct answer**: computes distance between distance matrices, completely agnostic to ambient dimensions, proven invariant to rigid transforms. K-MaT precedent for GW-based zero-shot teacher-student distillation; Sliced IGW solves O(N³) complexity. **CEBRA (Schneider, Lee, Mathis, Nature 2023)** from neuroscience gives free temporal-contrastive supervision from sequence structure. **SMIXAE** (tested on Gemma models per survey) is alternative SAE methodology handling dilution.
+
+36. **Natural Language Autoencoders — fourth paradigm [V40]**: Anthropic's *Natural Language Autoencoders* (May 7 2026) introduces an activation→text→activation round-trip via RL-trained Verbalizer + Reconstructor copies of Claude. Discrete text bottleneck sidesteps [V37] manifold-mismatch structurally (text is permutation-invariant, basis-free, anti-superposition) AND sidesteps "All Circuits Lead to Rome" non-canonicity (Chen et al. arXiv:2605.12671 — 4.1% IoU between functionally-equivalent sheaves means atoms non-canonical but semantic content is). Three application recipes: **P0d** symbolic distillation (student conditions on verbalized teacher text, ~$2-5K full), **P0e** NLA auxiliary loss `||AR(AV(teacher_act)) − student_act||` (~$500-1K), **P0f** interpretability forensic (verbalize what L30-L35 represents over LIBERO frames, ~$50-100, doubles as probe-design input). Risk: motor planning may be sub-linguistic — fine 6-DOF gripper trajectory may carry content text can't capture.
+
+37. **Activation-space geometry trilogy [V41]**: three convergent theoretical papers formalize WHY rigid activation-matching losses fail and WHY our four paradigms work. **Nikolaou et al.** (arXiv:2510.15511, ICLR 2026): Transformer LMs almost-surely injective — teacher activation fully encodes input; introduces SipIt algorithm for exact prompt recovery in linear time. **Mishra et al.** (arXiv:2604.09839, JHU May 7 2026): activation steering pushes residual stream off the manifold of prompt-reachable states — "almost surely no prompt can reproduce steered behavior." Direct MSE/Procrustes alignment between student and teacher targets unreachable off-manifold states by the same geometric argument. **Arditi et al.** (arXiv:2406.11717): refusal in 13 chat LMs mediated by single 1D activation direction — empirical proof some concepts ARE linearly extractable, validating P0a probe methodology. Synthesis: distillation loss must respect student's natural manifold; probe/GW/CEBRA/NLA all do, MSE/Procrustes don't. **Plain MSE on projected features is now FORMALLY deprecated, not just untested.** New audit principle **[V19-P7]**: post-train SipIt-style prompt-recovery check on student matched-layer hidden states ($5-20 per arm).
+
+38. **Phase 1 diagnostics + [E9] HALT + [PIV-6] mission re-scope (2026-05-21)**: Phase 1 ran E1-E8 ($130). Key results: E3 L29 linear probe 75% real / 45% shuf (Δ=30pp, gripper viable); E5 dimensional collapse on rotation dims (10-16% of cache std); E5b normalize-fix failed (val WORSE not better); E6b only 1/5 manipulation attributes linearly decodable (substrate-narrow); E6c cuneiform at ALL late layers L42-L57 (sub-linguistic substrate, P0d/P0e KILLED); E7/E7b sliced GW V1=V2 trivially aligned; E8 attribute-aux first marginal signal V2 < V1 by Δ=-0.005. **[E9] train-side positive control via HF's exact published recipe: val plateaued at 0.59-0.60 by step 2K-4K, sim 0/30, pre-reg HALT triggered.** Three independent V1 runs (E7b, E8, E9) all hit val ~0.59 floor → all 0% sim. **18K cache is below the architectural threshold; no recipe unlocks better sim within this cache size.** Pi KI paper says full-freeze caps 10-20% even with proper training; competitive VLA via [D16] requires $10K-$1M (Pi-scale), not $5K. **[PIV-6] mission re-scope: from "competitive ≤1B VLA via Gemma 4 31B extraction" to "VLA Failure Mode Atlas + Diagnostic Library + one gold nugget from {cross-embodiment adapters, sim-to-real mech-interp diagnosis, cross-VLA steering, frontier-VLM-as-perception pipeline}."** New budget: Atlas $800-1.5K + Library $200-500 + Gold nugget $1-2K = $2-4K within remaining $4492. **[V42] kill list revised**: theoretical kills via [V41] hold regardless of pipeline status (Procrustes/MSE/CKA/GW formally killed); empirical V1≈V2 kills WEAKENED post-E9 because both arms were at broken-baseline floor. See **VLA Failure Mode Catalog** (8 documented modes) for distilled empirical contribution.
+
+**What we're doing now**: Mission re-scoped per [PIV-6]. Three components in flight: **A** Failure Mode Atlas extension to 2-3 additional VLAs (~$800-1.5K), **B** open-source `vla-diagnose` library packaging [V19-P5/P6/P7] + probe-based detectors (~$200-500), **C** ONE of: cross-embodiment adapters / sim-to-real diagnosis / cross-VLA steering / frontier-VLM-as-perception (~$1-2K, user selection pending). No further "from-scratch competitive VLA" experiments authorized — [E9] HALT preserved. Theoretical kills (V41) and most empirical kills (E6b/E6c/E5b) stand; relational-loss empirical kills weakened but not actively revisited (would require ≥40% sim baseline first, out of budget reach).
+
+**What we deliberately deferred (post-[PIV-6])**:
+- All "competitive VLA from extraction" experiments — superseded by [PIV-6] mission re-scope.
+- Procrustes-only matrix experiments — formally killed by [V41].
+- Cross-substrate atlas Gemma 3 27B — would feed into Failure Mode Atlas (Component A) only if budget allows.
+- FAST+ via openpi vendored implementation — irrelevant to new mission.
+- 100K+ cache rebuild for [E9] retry — out of budget reach.
+- Real-robot XLeRobot deployment as primary deliverable — may appear in Component C if user picks cross-embodiment or sim-to-real.
+- SAE mining of Gemma 4 31B activations — deferred unless directly informs Component A or B.
+
+**What's in flight right now**: nothing committed. Awaiting decision on next experiment (V1' vs V2' proper distillation comparison, or release-ckpt-as-baseline variant).
 
 **Hard constraints in effect**:
 - All compute on Modal or remote GPU; never local Mac.
-- Spend cap $700; current ~$96.
+- Spend cap raised to **$3.5-5.5K total** ($1.5K Modal + $2-4K AWS); current ~$290 (post-[R49-R58] session).
 - No try/catch hiding bugs; no result snapshots; commit specific files; never `git add -A`.
+- Pre-flight positive control (per [V34]) required for any new eval harness.
 
 For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
 
@@ -685,7 +741,7 @@ For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
 
 ---
 
-## Decision tree diagram (compact view, refreshed 2026-05-19 evening)
+## Decision tree diagram (compact view, refreshed 2026-05-20)
 
 ```
                        [M1] Mission: Frugal Foundation VLA
@@ -704,9 +760,9 @@ For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
         L24-L29 ──► L30-L35 (FINAL after [R12-R17])      = Gemma 4 native tower
                                                                     │
                                                                     │
-        [D2] Freeze = KI  ◄── SUPERSEDED by [PIV-4]                │
-        [D2.1] 300M flow-matching head ◄── SUPERSEDED by [PIV-4]   │
-        [D3] FAST+ tokenizer ◄── REJECTED in practice (HF broken)  │
+        [D2] Freeze = KI  ◄── SUPERSEDED by [PIV-4]/[D16]           │
+        [D2.1] 300M flow-matching head ◄── SUPERSEDED by [D16]      │
+        [D3] FAST+ tokenizer ◄── REJECTED in practice (HF broken)   │
                                                                     │
             ┌───────────────────────────────────────────────────────┘
             │
@@ -715,40 +771,139 @@ For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
             │
             ▼
        Phase 2-4 results [R7-R17 + Phase 4 full]
-       Substrate fragility finding (linear probe winner ≠ MLP winner)
+       Substrate fragility: linear probe winner ≠ MLP winner
        L30-L35 only substrate with 0% MLP failure rate
        P-Baseline val_mse=0.0667 → 70.26% MSE reduction
             │
             ▼
-       [V18] Gemini deep research: VLA success proxies
-       Procrustes r=0.43-0.44 with BC success — cheap validated proxy
+       [V18] Gemini: val MSE necessary-but-not-sufficient. Procrustes r≈0.43
             │
             ▼
        [V19] Honest audit — 8 confounds identified
             │
             ▼
-       [PIV-4] REFRAME: Compute-Optimal Inference Extraction Pareto curve
-       Not Pi replication, but the trade-off map
+       [PIV-4] REFRAME (2026-05-19): Compute-Optimal Inference Extraction Pareto
             │
-            ├──► [D12] Infra rewrite: cache-once-train-many Modal pipeline
-            │        Drops 95% compute waste
+            ├──► [D12] cache-once-train-many infra (95% waste eliminated)
             │
-            └──► [D13] Sim-rollout priority (Procrustes deferred)
+            └──► [D13] Sim-rollout priority over Procrustes proxy
                     │
-                    ├──► [V20] Gemini engineering review (G1-G4 mitigations)
-                    ├──► [V21] Modal MuJoCo via EGL verified
-                    ├──► [V22] openpi LIBERO eval pattern adapted
-                    ├──► [V23] LIBERO actions already in [-1,1] (no transform)
+                    ├──► [V20-V23] Eval harness pre-flights
                     │
                     ▼
-              CURRENT BUILD:
-                  infra/modal_libero.py
-                  src/vla/eval_libero.py
-                  → first Pareto point on L30-L35 P-Baseline
-                  → then S2, S3, S4 strategies fill the curve
+              First sim evals [R19][R20]: S1 L30-L35 = 0/20, L24-L29 = 0/20
+                    │
+                    ▼
+              [R44] Image-only + mean-pool + MSE architecture closed
+              (4 converging evidence points: R42 capacity, R43 schema, R44 sim, R24 proxy)
+                    │
+                    ▼
+       [D16] MISSION PIVOT (2026-05-20): drop Pareto-curve filling;
+              focus on deployable competitive VLA via extraction methodology.
+              Budget reset to $3.5-5.5K. Target: ≤1B trainable params,
+              compete with from-scratch baselines via extraction.
+                    │
+                    ▼
+              [R45] First distillation test: V1=V2=0/100 — inconclusive_architecture_broken
+              (same failure mode as [R44] in totally different architecture)
+                    │
+                    ▼
+              [V34] METHODOLOGY LESSON (permanent): validate pipeline with
+              published checkpoint BEFORE testing architectural variations.
+                    │
+                    ▼
+              [R46] Diagnosis: V1 actions in-distribution (training-quality issue);
+              pub smolvla_libero actions OOD (missing lerobot normalize wrapper)
+                    │
+                    ▼
+       [R47] ★ PIPELINE VALIDATED ★ smolvla_libero + norm shim = 63.33% LIBERO-Spatial
+              Positive control established. Distillation research unblocked.
+                    │
+                    ▼
+              Phase 5b launched: V1' / V2' from smolvla_base + 20K steps
+                    │
+                    ▼
+              [R48] Phase 5b Path A FAILED: V1' = 0/100, V2' early-killed.
+              Root cause: gripper-dim collapse from sampler imbalance.
+              [V19-P5] new audit principle: validate per-dim output range.
+                    │
+                    ▼
+              Phase 5b Path B launched: refine smolvla_libero (60-63% baseline)
+                    │
+                    ▼
+              [R49-R58] 9-experiment refinement landscape — ALL 0% sim
+              Diagnostic fixes: 2-cam handling, baked-stats preprocessor.
+              Action-magnitude attenuation (NOT gripper collapse this time).
+              Catastrophic forgetting at fine-tune layer at 9.8K-chunk scale.
+              Engineering fixes useful + reusable; recipe still broken.
+                    │
+                    ▼
+              [V35] METHODOLOGY BUG hypothesized: fixed random projection in
+              Procrustes loss makes V2 distill trivially satisfiable.
+              [V19-P6] new audit principle: shuffle-test teacher signal.
+                    │
+                    ▼
+              [R60] V35-fix retest: implemented learnable projection. V2 distill
+              STILL trivial (0.66 → 0.0003 by step 1950). [V35] fix INSUFFICIENT.
+                    │
+                    ▼
+              [V36] DEEPER BUG: Procrustes residual itself degenerate for
+              pooled VLA features. Rotational + projection freedom unconstrained.
+                    │
+                    ▼
+              [V37] GOODFIRE MANIFOLD DIAGNOSIS (Bhalla et al., arXiv:2604.28119,
+              Apr 2026): failure is STRUCTURAL to rigid-alignment losses.
+              Plain MSE has same problem at milder level. Decoder cosine is
+              WORST clustering metric (use co-activation instead).
+                    │
+                    ▼
+              [V38] CROSS-DISCIPLINARY SURVEY (15 fields, May 2026):
+              Three paradigms solve nonlinear manifold extraction:
+              (a) Relational metrics — GROMOV-WASSERSTEIN (Mémoli 2011),
+                  connection Laplacian (VDM/Singer), Ising couplings.
+              (b) Tangent-space differential operators — score Jacobian,
+                  Fisher Information Matrix, graph Laplacian.
+              (c) Temporal sequence proxy — Takens' theorem, CEBRA
+                  (Schneider/Lee/Mathis, Nature 2023).
+              Our prior methods belong to NONE. K-MaT precedent for GW
+              teacher-student distillation; Sliced IGW tractable.
+                    │
+                    ▼
+              CURRENT (2026-05-21):
+              [R59] + [R60] running, V2 columns uninterpretable per [V37].
+              Compute spent post-[D16]: ~$315-330. Headroom ~$3170-3185.
 
-       In flight side-quest: bh1thb8rm (L24-L29 baseline retry)
-       Compute cap: $700 budget; $96 spent; ~$600 headroom.
+       Priority next steps (post-[V38]):
+       - P0a: RLFR-style probe distillation (Goodfire arXiv:2602.10067, Feb 2026).
+              Cheaper-first diagnostic. Total $210-310.
+       - P0b: Sliced Gromov-Wasserstein distillation (Mémoli 2011 + K-MaT).
+              Theoretically primary per [V38]. ~$300-500. No labeling needed.
+              Tests structural-transfer hypothesis (different from probe-feature one).
+       - P0c: CEBRA-style temporal contrastive auxiliary (Schneider/Lee/Mathis
+              Nature 2023). Add-on to either primary. ~$30-50 marginal.
+       - P1: Plain MSE on projected features. DEPRECATED per [V37]/[V38].
+       - P2: SMIXAE (Gemma-native, handles dilution) or BatchTopK SAE
+              (Bussmann arXiv:2412.06410). ~$500-1000.
+       - P3: LoRA refinement. ~$30.
+       - P4: Larger-data refinement (40K chunks). ~$105.
+       - P5: Probe-Based Data Attribution diagnostic (Goodfire arXiv:2602.11079).
+              ~$20. Forensic only.
+
+       Kill criteria active:
+       - P0a Stage 1 fail (probe acc ≤60% real) → Gemma 4 31B lacks
+         manipulation-relevant signal. Still need to run P0b to confirm
+         (might have structural signal probes can't extract).
+       - P0a AND P0b BOTH fail to beat V1 baseline → distillation truly
+         doesn't transfer at this scale via any tested loss → pivot to
+         LoRA / different teacher layer / different mechanism.
+       - [R59] V1 <10% → continued-fine-tune destroys baseline regardless
+         of starting point; LoRA becomes the only viable path.
+
+       Sequence logic:
+       - P0a first (cheap, fast, requires labeling).
+       - If P0a passes → scale up with full LIBERO data + add P0c temporal aux.
+       - If P0a fails → run P0b ($300-500) before declaring distillation dead.
+       - P0a and P0b test DIFFERENT hypotheses; neither subsumes the other.
 ```
 
 ---
@@ -821,47 +976,213 @@ For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
 └─ STATUS: Phase 2 starting — P2.1 next
 ```
 
-## Active state (refreshed 2026-05-19 evening)
+## Active state (refreshed 2026-05-21, post-[E9]+[PIV-6])
 
 ```
-[CURRENT] Phase 5 — extraction-Pareto curve (post-[PIV-4] reframe)
+[CURRENT] Mission re-scoped per [PIV-6]: from competitive VLA to Atlas + Library + gold nugget.
 ├─ Phases 1-4 RESOLVED: substrate = L30-L35; P-Baseline val_mse=0.0667
-│                       (70.26% MSE reduction); pipeline validated.
-├─ REFRAME [PIV-4]: not Pi replication, but extraction-efficiency Pareto curve.
-├─ IMMEDIATE PRIORITY [D13]: LIBERO sim rollouts for ground-truth task
-│   success per extraction strategy.
-├─ INFRA [D12]: cache-once-train-many Modal pipeline shipped (~95% waste eliminated).
-├─ PRE-FLIGHT FOR SIM ROLLOUTS:
-│   ├─ [V21] Modal MuJoCo via EGL — verified ✓
-│   ├─ [V22] openpi eval pattern — adapted ✓
-│   └─ [V23] action normalization — already [-1,1], no transform ✓
-├─ IN FLIGHT:
-│   └─ bh1thb8rm — L24-L29 paper baseline retry (OLD code path, Modal snapshot).
-│      Once landed: apples-to-apples comparison number for the Pareto S1 vs
-│      "paper-canonical-substrate" baseline.
-├─ NEXT BUILD:
-│   ├─ infra/modal_libero.py — Modal app with MuJoCo+LIBERO image (lerobot[libero])
-│   └─ src/vla/eval_libero.py — Gemma policy wrapper + openpi-pattern eval loop,
-│      with [V20] G1-G4 mitigations baked in (control-head hook, action clip to
-│      [-1,1], replan_steps=5, preprocessing parity with training cache).
-├─ FIRST PARETO POINT: run trained L30-L35 P-Baseline checkpoint on
-│   LIBERO-Spatial (10 tasks × 50 episodes = 500 trials). Cost ~$15-30.
-├─ DEFERRED (will revisit, not abandoned):
-│   ├─ Procrustes proxy matrix — still cheap; cross-check once sim landing
-│   ├─ Cross-substrate atlas Gemma 3 27B
-│   ├─ Instruction conditioning (current scope: image-only BC)
-│   └─ FAST+ tokenization (HF integration unstable)
-└─ KILL CRITERIA:
-    ├─ S1 sim success <10% AND control-head also <10% → slice extraction
-    │   hypothesis FALSIFIED; pivot to S4-style full+LoRA reference.
-    ├─ S1 sim success <10% but control-head ≥40% → mean-pool destroys signal;
-    │   re-architect head before declaring slice dead.
-    └─ S1 sim success ≥30% → continue Pareto curve build (S2 12L, S3 multi-tap, S4 full+LoRA).
+│                       (70.26% MSE reduction).
+├─ Phase 5a SUPERSEDED: extraction Pareto curve framing replaced by [D16] then [PIV-6].
+├─ [D16] PARTIALLY SUPERSEDED: "competitive ≤1B VLA from Gemma 4 31B" unachievable
+│         at $5K budget per [E9] HALT + Pi KI evidence. Preserved constraints:
+│         ≤1B params, open-source data, real-world relevance. Dropped: "match
+│         smolvla_libero 63%" as explicit target.
+├─ [PIV-6] NEW MISSION (2026-05-21): three components
+│   A. VLA Failure Mode Atlas (~$800-1.5K) — research paper extending 8
+│      catalogued failure modes to 2-3 additional open VLAs.
+│   B. `vla-diagnose` open-source library (~$200-500) — practitioner artifact.
+│   C. ONE gold nugget (~$1-2K, user-pending): cross-embodiment adapters /
+│      sim-to-real mech-interp diagnosis / cross-VLA steering / frontier-VLM-
+│      as-perception pipeline.
+│   Total: $2-4K of $4492 remaining. Reserve: $492.
+├─ PIPELINE VALIDATED [R47]: smolvla_libero + norm shim = 63.33% on LIBERO-Spatial.
+│   Re-validated via fixed 2-cam adapter at 30/50 = 60% during [R49-R58] session.
+├─ REFRAME [PIV-4]: extraction-efficiency Pareto curve, not Pi replication.
+├─ PHASE 5B RESULT [R49-R58]: 9-experiment refinement landscape — ALL 0% sim.
+│   Catastrophic forgetting at action layer when fine-tuning smolvla_libero at
+│   9.8K-chunk scale. Translation magnitudes halve; ANY recipe tested destroys
+│   baseline regardless of LR / freeze / stats / duration / camera count.
+├─ METHODOLOGY BUGS [V35] → [V36] → [V37] → [V38] → [V40] → [V41]:
+│   [V35]: hypothesized fixed-random projection as cause of V1≈V2.
+│   [R60]: learnable projection fix didn't help; V2 distill STILL trivially converges.
+│   [V36]: Procrustes residual itself degenerate (rotational + projection freedom).
+│   [V37]: Goodfire/Bhalla et al. (arXiv:2604.28119) — failure is STRUCTURAL to
+│         rigid-alignment losses. Plain MSE has same problem at milder level.
+│   [V38]: Cross-disciplinary survey (15 fields). Three paradigms solve this:
+│         relational metrics (Gromov-Wasserstein), tangent-space differential
+│         operators, temporal sequences. Our previous methods belong to none.
+│   [V40]: Anthropic Natural Language Autoencoders (May 2026) — FOURTH paradigm:
+│         discrete symbolic/linguistic bottleneck. Sidesteps [V37] manifold-
+│         mismatch structurally (text is permutation-invariant, basis-free, anti-
+│         superposition) AND sidesteps "All Circuits Lead to Rome" non-canonicity
+│         (Chen et al. arXiv:2605.12671: 4.1% IoU between equivalent sheaves).
+│   [V41]: Activation-space geometry trilogy formalizes WHY:
+│         - Nikolaou (arXiv:2510.15511 ICLR 2026): LMs injective; SipIt recovers
+│           prompt from activation in linear time. Teacher carries ALL input info.
+│         - Mishra (arXiv:2604.09839, JHU May 2026): steered/MSE-targeted acts
+│           land off the prompt-reachable manifold. Direct activation-matching
+│           losses are structurally targeting unreachable states.
+│         - Arditi (arXiv:2406.11717): refusal = 1D direction in 13 chat LMs;
+│           empirical proof some concepts ARE linearly extractable (validates
+│           P0a probe paradigm specifically).
+│         Plain MSE on projected features now FORMALLY DEPRECATED (was just
+│         untested at V37). [V19-P7] new audit: SipIt prompt-recovery post-train.
+│   REVISED P0 (four paradigms, cheap-first parallel, formally grounded):
+│     Phase 1 ($60-110): P0a Stage 1 probe shuffle-test ($10) + P0f NLA
+│       forensic on L30-L35 ($50-100). Parallel diagnostics.
+│     Phase 2 (branched on signal): P0a Stage 2/3 ($150-200) + P0b Sliced GW
+│       ($300-500), OR P0e NLA auxiliary ($500-1K), OR P0d full symbolic ($2-5K).
+│     CEBRA-style temporal contrastive ($30-50 add-on) compatible with any.
+│     Every arm: [V19-P7] SipIt audit post-train ($5-20).
+├─ INFRA [D12]: cache-once-train-many Modal pipeline LIVE.
+│   - /vol/cache/libero_v1/vision_tokens.pt   5.5 GB cached once
+│   - /vol/cache/libero_v1/pooled/L{a}_{b}.pt cached for L24-29, L30-35, L24-35
+│   - Future probe runs reuse cache → ~$0.10 per training run
+├─ PRE-FLIGHT [V21-V24]: Modal MuJoCo via EGL works; openpi eval pattern adapted;
+│   LIBERO actions already in [-1,1]; 10 image-build bugs fixed.
+├─ TRAINING RESULTS [R18-R22] (apples-to-apples, cached pipeline):
+│   - L24-L29 (6L paper canon): val_mse=0.0744, 66.81% improvement
+│   - L30-L35 (6L our pick):    val_mse=0.0669, 70.15% improvement
+│   - L24-L35 (12L wider):      val_mse=0.0739, 67.04% improvement
+│   - S1+G1 (frozen+attn pool): val_mse=0.0935, 58.31% improvement
+│   - S5 v1, v2 (LoRA+lang):    val_mse=0.2241 STUCK at baseline
+│
+├─ FIRST SIM EVAL RESULTS [R19] [R20]:
+│   - S1 L30-L35: 0/20 = 0% sim success
+│   - S1 L24-L29: 0/20 = 0% sim success
+│   - The substrate position doesn't matter — the architecture is the floor.
+│
+├─ LOSS-AXIS PIVOT [D14] [V25]:
+│   Dropping FAST+ for "HF broken" was a mistake (C4 audit). Built proper
+│   action_losses/ module: MSE / flow_matching / diffusion / FAST+ (deferred).
+│   Built train_pareto.py — unified multi-axis trainer (substrate × pool ×
+│   loss × language). FAST+ HF integration retry FAILED again [V26].
+│
+├─ IN FLIGHT: [R59] V18-framing test — smolvla_base from scratch, 2-cam, 20K
+│   steps, lr=5e-5. Same fixed-projection bug applies — result will be
+│   uninformative about distillation unless projection is fixed first.
+│
+├─ POSITIVE CONTROL (per [V34]): smolvla_libero + norm shim = 60-63% on
+│   LIBERO-Spatial. Every architectural experiment can interpret 0% vs nonzero.
+│
+├─ [R48] LESSON: from-scratch on 2K chunks → gripper collapse (sampler).
+├─ [R49-R58] LESSON: 9.8K-chunk refinement → action-magnitude attenuation.
+│   Both fine-tune paths from any starting point at this data scale destroy
+│   action quality. Catastrophic forgetting active at this data:steps ratio.
+├─ [V35] LESSON: random-projection distillation = decorative loss = no actual
+│   distillation test. Need learnable or principled projection.
+│
+├─ NEXT EXPERIMENTS (post-[E9]+[PIV-6] mission re-scope):
+│
+│   COMPONENT A — VLA Failure Mode Atlas extension ($800-1.5K):
+│       Replicate diagnostic battery on 2-3 additional open VLAs:
+│         - OpenVLA / OpenVLA-OFT (verify current best release)
+│         - Pi 0.5 or 0.6 if open
+│         - ACT baseline (smaller, useful contrast)
+│       For each: per-dim output range, shuffle-test, val-sim correlation,
+│       instruction-following audit, sub-linguistic layer scan.
+│       Output: paper with 8 modes × 3-4 VLAs evidence matrix.
+│
+│   COMPONENT B — vla-diagnose library ($200-500):
+│       Python package implementing:
+│         [V19-P5] per-dim output range audit
+│         [V19-P6] shuffle-test for distillation methods
+│         [V19-P7] SipIt-style prompt-recovery
+│         probe-based failure detectors per Failure Mode Catalog
+│       Documentation + example notebooks + benchmark suite.
+│
+│   COMPONENT C — User-selected gold nugget ($1-2K):
+│       Options (pick ONE):
+│         C1. Cross-Embodiment Adapter Library for LeRobot ecosystem
+│             ($300-1K) — tiny adapters between SO-100/Koch/Moss arms.
+│         C2. Mech-Interp Diagnosis of Sim-to-Real Gap ($500-2K) —
+│             probe-based identification of which features fail sim2real.
+│         C3. Cross-VLA Steering Vector Library ($500-1.5K, high-risk) —
+│             extract & inject skill-direction vectors at inference.
+│         C4. Frontier-VLM-as-Perception + Frozen VLA-as-Actor pipeline
+│             ($200-800) — zero-training composition for novel VLM gains.
+│
+│   PHASE 1 ARCHIVED (E1-E9 ran, mission re-scoped before Phase 2):
+│
+│   Both run in parallel. Different mechanisms (linear readout vs compositional
+│   language) — converging signals strengthen confidence; diverging signals
+│   inform Phase 2 branch.
+│
+│   PHASE 2 — branched on Phase 1 signal:
+│
+│   ARCHIVED: P0a/P0b/P0d/P0e branch logic — superseded by [PIV-6].
+│     E1-E9 ran the cheap-first diagnostics; E9 HALT confirmed pipeline cannot
+│     reach baseline at 18K cache. Branch logic preserved here for provenance
+│     in case future budget enables 100K+ cache rebuild.
+│
+│     Original branch logic (DO NOT EXECUTE without [E9] retest at scaled cache):
+│       Branch A (probe + NLA both positive): P0a Stage 2/3 + P0b GW.
+│       Branch B (NLA positive, probe weak): P0e NLA auxiliary.
+│       Branch C (substrate language-dominant): P0d full symbolic.
+│       Branch D (both negative): pivot LoRA / SAE.
+│       P0c CEBRA orthogonal add-on; P1 plain MSE formally killed per [V41].
+│
+│     Actual Phase 1 outcomes (see [Phase 1 + E9] node):
+│       E3 PASS: L29 probe viable at threshold (75% real / 45% shuf)
+│       E5b FAIL: LoRA refinement broken
+│       E6b NEGATIVE: substrate-narrow (1/5 attributes)
+│       E6c NEGATIVE: sub-linguistic at all late layers
+│       E7/E7b FAIL: GW/distance-match trivially aligned
+│       E8 MARGINAL: attribute-aux Δ=-0.005 (within broken-baseline noise)
+│       E9 HALT: pipeline cannot reach baseline at this cache size
+│
+│   P2 (conditional on P0a/P0b passing): SAE training on Gemma 4 31B
+│       Alternative methodology: SMIXAE (tested natively on Gemma per [V38])
+│       handles dilution problem better than standard BatchTopK SAE.
+│       Standard fallback: BatchTopK (Bussmann arXiv:2412.06410).
+│       Cluster atoms by co-activation, NOT decoder cosine per [V37].
+│       Cost: ~$500-1000.
+│
+│   P3: LoRA refinement variant (orthogonal to distill-loss question)
+│       Cost: ~$30. Independent of [V37]/[V38].
+│
+│   P4: Larger-data refinement (40K chunks, 4 LIBERO suites)
+│       Cost: ~$105. Run only after P0a/P0b shows signal.
+│
+│   P5: Probe-Based Data Attribution diagnostic on [R49-R58] failures
+│       Goodfire arXiv:2602.11079. Cost: ~$20. Forensic only.
+│
+├─ DEFERRED (not abandoned):
+│   - Procrustes proxy matrix
+│   - Cross-substrate atlas Gemma 3 27B
+│   - FAST+ via openpi vendored implementation
+│   - S5 LoRA+lang debugging
+│   - Dual-teacher distillation (PaliGemma + Gemma 4 31B) — IF distill ever shows signal
+│   - Pareto-curve filling (deprecated by [D16])
+│
+└─ KILL CRITERIA (post-[E9]+[PIV-6] update):
+    - **All from-scratch competitive-VLA-training experiments are HALTED** per
+      [E9] HALT. 18K cache cannot reach baseline at any recipe; scaling to
+      100K+ is out of budget reach.
+    - **Theoretical kills via [V41] hold**: Plain MSE / Procrustes /
+      per-position MSE / CKA / GW formally killed by Mishra non-surjectivity.
+      Do not retest even with scaled cache (formal mathematical kill).
+    - **Empirical V1≈V2 kills WEAKENED post-[E9]**: relational-loss "doesn't
+      help" claims may have been artifacts of broken baseline. Not actively
+      revisited (would require ≥40% sim baseline first, out of reach).
+    - Component A (Failure Mode Atlas) kill: if 2-3 additional VLAs show NONE
+      of our 8 modes → atlas is project-specific, not general. Pivot to
+      narrower characterization paper.
+    - Component B (Library) kill: none. Engineering deliverable; finishes when
+      done.
+    - Component C kill criteria depend on which gold nugget user picks. To be
+      pre-registered at C selection time.
+    - Reserve $492 floor: if cumulative spend reaches $4500, halt non-essential
+      experiments and prioritize deliverable completion.
 ```
 
 ---
 
-## Spend tracker (updated 2026-05-19 evening)
+## Spend tracker (updated 2026-05-20)
+
+**Note on budget accounting**: original $700 cap raised to **$3.5-5.5K** at [D16] pivot (2026-05-20). Two separate spend accountings below — the original probe-phase total (~$130 through loss-matrix) and the post-[D16] distillation-phase total (~$35 as of [R47]). These are tracked separately because the mission scope changed materially.
+
+### Phase 1-F probe spend (through 2026-05-19, $700 cap framing)
 
 | Phase | Probes/runs | Modal $ | Cumulative |
 |---|---:|---:|---:|
@@ -873,9 +1194,42 @@ For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
 | Phase 4 (P-Baseline) | 1 smoke + 1 full landed | ~$20 | ~$95 |
 | Phase 4 retry attempts | 2 failed (Modal infra outage) | ~$0 (no compute) | ~$95 |
 | Phase 5 pre-flight | 1 action audit + 2 research agents | ~$0.50 | ~$96 |
-| Phase 5 in flight | bh1thb8rm L24-L29 baseline retry | ~$15-25 est. | TBD |
+| Phase 5 cache build | cache_vision + cache_slice L24-29/L30-35/L24-35 | ~$8 | ~$104 |
+| Phase 5 baselines | train_probe matrix L24-29 / L30-35 (×2) / L24-35 | ~$0.50 | ~$104.5 |
+| Phase 5 sim debug | 10 LIBERO image-build attempts + 2 sim evals | ~$3 | ~$107.5 |
+| Phase 5 S5 attempts | S5 v1, v2, S1+G1 ablation | ~$15 | ~$122.5 |
+| Phase F loss matrix | S1 × {mse, flow, diffusion} | ~$7 | ~$130 |
 
-**Total spent through 2026-05-19 evening: ~$96** (13.7% of $700 cap). 20+ probes / training runs. ~$600 budget remaining for sim rollouts + Pareto curve build + cross-substrate atlas.
+### Phase 5b distillation spend (post-[D16], $3.5-5.5K cap framing)
+
+| Phase | Probes/runs | Modal $ | Cumulative |
+|---|---:|---:|---:|
+| Schema decode (V32) | probe iterations + torch bump | ~$5 | $5 |
+| Schema cache + train [R43] | cache_proper + 3 pool variants | ~$10 | $15 |
+| Sim eval [R44] | proper-schema 0/10 | ~$3 | $18 |
+| Latest image smoke [V33] | torch 2.12 verification | ~$1 | $19 |
+| Quick validation [R45] | V1 train + V2 train + 2 sim evals | ~$20 | $39 |
+| Pipeline validation [R46] | pub ckpt action distribution audit | ~$3 | $42 |
+| Pipeline validated [R47] | pub ckpt + norm shim eval | ~$3 | $45 |
+| Phase 5b from-scratch [R48] | V1' 20K + V2' early-stop @ 4950 + 2 sim evals | ~$25 (saved $24 via early-kill) | $70 |
+| Phase 5b refinement landscape [R49-R58] | 9 variants (1-cam/2-cam, LR sweep, freeze, stats, durations) + diagnostics + adapter fixes | ~$220 | $290 |
+| Phase 5b in-flight [R59] | smolvla_base 20K, 2-cam, V18-framing | ~$25 | $315 |
+| [R60] V35-fix retest | V1+V2 with learnable projection | ~$15 | $330 |
+| Phase 1 diagnostics [E1-E8] | E2 LoRA, E3 probe sweep, E4 CKA shuffle, E5/E5b, E6b/E6c, E7/E7b, E8 attribute-aux | ~$130 | $460 |
+| [E9] train-side positive control | HF recipe smolvla_base 30K + sim eval | ~$30 | $490 |
+| Reserve | accumulated buffer | ~$18 | ~$508 |
+
+**Total post-[D16]: ~$508 of $5000 cap.** Remaining: **$4492**.
+
+**Allocation post-[PIV-6]**:
+- Component A (Failure Mode Atlas): $800-1500
+- Component B (vla-diagnose library): $200-500
+- Component C (user-selected gold nugget): $1000-2000
+- Reserve: $492+
+
+**Hard halt**: no more from-scratch competitive-VLA training experiments at 18K cache per [E9] HALT.
+
+Note on `bh1thb8rm` (DEAD, never completed): the L24-L29 paper-baseline retry of Phase 4 was lost during the Modal infra outage. The new cached pipeline produced clean apples-to-apples L24-L29 baseline in this session — val_mse=0.0744 / 66.81% improvement, vs L30-L35 at 70.15%. Resolved.
 
 ---
 
@@ -971,13 +1325,21 @@ For full lineage on any node, follow PARENT / DOWNSTREAM links downward.
 - Checkpoint saved at `{RESULTS}/p_baseline/best_checkpoint.pt`
 - This is the model used for the FIRST Pareto point sim rollout under [D13].
 
-### Phase 4 L24-L29 paper baseline — still chasing
-- Two retries failed on Modal infra outage (codes 800VAMOA, ZOZ5IAWY, J4NZ15KW)
-- Current in-flight: `bh1thb8rm` — once landed, gives apples-to-apples
-  L24-L29 number under identical batched-SGD pipeline.
+### Phase 4 L24-L29 paper baseline — STILL MISSING (not in flight)
+- Three retries failed during Modal infra outage:
+  - `bx791k08n` (errors 800VAMOA + ZOZ5IAWY)
+  - `b17wgvxuu` (error J4NZ15KW)
+  - `bh1thb8rm` (no error logged; never committed `p_baseline_paper_L24_29.json` to volume)
+- The third retry `bh1thb8rm` is dead — verified by absence of result file at
+  `/vol/results/p_baseline/p_baseline_paper_L24_29.json` and `modal app list`
+  showing 0 active tasks on `ntm-vla-probes`.
+- Re-launch plan via new cached pipeline (post-[D12]):
+  - `cache_vision` (one-time, ~$5) — produces vision_tokens.pt + actions.pt
+  - `cache_slice` L24-29 (~$1) — produces pooled/L24_29.pt
+  - `train_probe` L24-29 (~$0.10 warm) — trains MLP, writes metrics JSON
 - Existing L24-L29 data points (Phase 3 multi-seed): 47-67% range across runs,
   vs L30-L35 at 68-73%. Confirms 5-25pp substrate advantage but at less controlled
-  variance.
+  variance. Apples-to-apples Phase 4 number still needed for clean comparison.
 
 ---
 
@@ -1355,6 +1717,1382 @@ State (8-dim): 3 position (meters) + 3 axis-angle + 2 gripper qpos. NOT normaliz
 - State input to policy must use raw 8-dim state (positions in meters) — NOT [-1, 1].
 
 **Status**: Locked. Resolves [D13] step 1, dismisses [V20] G2 concern.
+
+---
+
+## Phase 5 + Phase F nodes (2026-05-19 evening — this session)
+
+### [R18] Apples-to-apples L24-29 vs L30-35 vs L24-35 12L (cached pipeline)
+- L24-L29 (6L paper canon): val_mse=0.0744, 66.81% improvement, best @ ep 99/500
+- L30-L35 (6L our pick):    val_mse=0.0669, 70.15% improvement, best @ ep 36/500
+- L24-L35 (12L wider):      val_mse=0.0739, 67.04% improvement, best @ ep 170/500
+- Confirms **substrate POSITION matters more than slice width**. Adding L24-29 to L30-35 actually hurts (12L worse than 6L L30-35). Per-substrate run-to-run noise ~0.001 (CUDA non-determinism even with same seed).
+- Spend: ~$0.50 (cached pipeline; vision tokens reused across all 3).
+
+### [V24] LIBERO image-build chronicle (10 attempts to working state)
+Dep cascade fixed across 10 attempts of `modal_libero::eval`:
+1. apt: `git` (for libero clone)
+2. pip: `torchvision` (for `Gemma4VideoProcessor`)
+3. install path: `lerobot[libero]` doesn't exist → switched to git clone + editable install
+4. pip: complete libero transitive deps (matplotlib, gym, opencv-python, scipy, tqdm, pyyaml, termcolor, future, bddl, easydict, hydra-core)
+5. pin: `robosuite==1.4.1` (1.5 dropped `single_arm_env`)
+6. apt: `libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1` (OpenCV system deps)
+7. libero first-import prompt EOFError → `echo N | python -c "import libero.libero"` during build
+8. modal_libero VOLUMES missing `ntm-vla-cache` mount → added
+9. LoRA layers created on CPU → `.to(device)` after creation
+10. (training-time) LoRA bf16 underflow → fp32 LoRA weights + dtype-aware add
+Documented in `2026-05-18_probe_log.md`. Future sim-eval-style images should
+bake all of these in from the start.
+
+### [R19] [R20] First sim eval results — both at floor
+- S1 L30-L35 + mean-pool + image-only MSE: **0/20 = 0%** on LIBERO-Spatial smoke
+- S1 L24-L29 + mean-pool + image-only MSE: **0/20 = 0%** on LIBERO-Spatial smoke
+- Per-task per-trial breakdown: every task 0/2. No partial successes.
+- Confirms [V18]: val MSE ≠ task success. The bottleneck is the architecture
+  (frozen + mean-pool + image-only + MSE), not substrate position. Per-strategy
+  val_mse gap (~3pp) doesn't translate to sim outcomes at this floor.
+
+### [R21] S5 training failures (×2) — bisected to LoRA+language integration
+- First attempt: val_mse=0.2241 stuck at baseline (model predicts mean).
+  Cause: 160M-param attention pool head (cross-attn at embed_dim=5376 has
+  4×5376² internal projections); gradient buried in noise. Fixed by
+  projecting down before cross-attention → 18M-param thin head.
+- Second attempt: val_mse=0.2241 stuck again. Cause: bf16 LoRA underflows;
+  switched to fp32 LoRA weights with bf16-residual add. Still stuck.
+- Both runs had grad_norm ~0.028 (tiny) throughout, with one explosion at
+  epoch 120 in v1 (grad_norm=644 → train_mse=10.5). Added grad clipping.
+
+### [R22] S1+G1 ablation — frozen slice + thin spatial head, no LoRA, no language
+- val_mse=0.0935, 58.31% improvement, best @ ep 149/150 (still falling)
+- grad_norm 0.2-0.5 throughout, healthy.
+- WORSE than S1 mean-pool (val_mse=0.0669) on val MSE — spatial-attn head
+  trains less efficiently on this regression target. Whether it's better in
+  SIM is the empirical question.
+- **Key isolation finding**: same head, same code path as S5; only difference
+  is `use_lora=True, use_language=True` in S5. So the breakage is in the
+  LoRA-on-slice + language-prepend integration, not the spatial head.
+
+### [V25] [D14] Action-loss axis — bring all production VLA losses (user reminder)
+Trigger: user pointed out dropping FAST+ for "HF integration broken" was a
+mistake. Action representation is an INDEPENDENT Pareto axis we'd been
+ignoring. Every production VLA replaces MSE: Pi π0/π0.5 uses flow matching,
+Pi π0-FAST uses FAST+ token CE, Octo uses diffusion, OpenVLA uses per-dim CE.
+
+Decision [D14]:
+- Action losses are a first-class axis on the Compute-Optimal Inference
+  Extraction Pareto curve, orthogonal to substrate × pool × language.
+- Built `src/vla/action_losses/{mse, flow_matching, diffusion, fast_tokens, composite}.py`.
+- Built `src/vla/train_pareto.py` — unified multi-axis trainer (substrate ×
+  pool × loss × language).
+- MSE is now the floor option, NOT the default; we report it alongside Pi-
+  validated alternatives.
+
+### [V26] FAST+ HF integration retry — FAILED AGAIN
+Added `sentencepiece + protobuf + tiktoken` to modal_libero image. Probed
+`AutoProcessor.from_pretrained("physical-intelligence/fast")`. Same error as
+months ago:
+```
+ValueError: Couldn't instantiate the backend tokenizer from one of:
+  (1) a `tokenizers` library serialization file,
+  (2) a slow tokenizer instance to convert or
+  (3) an equivalent slow tokenizer class to instantiate and convert.
+You need to have sentencepiece or tiktoken installed to convert a slow
+tokenizer to a fast one.
+```
+Both sentencepiece AND tiktoken are installed — the error message is
+misleading. The actual issue is deeper in HF's tokenizer instantiation
+chain for this specific model. Out of scope for this session.
+
+**Workaround path**: openpi (Pi's open-source repo) vendors its own FAST+
+implementation that avoids HF's tokenizer chain. Future strategy:
+clone openpi → copy their `fast_tokenizer.py` → use it standalone in our
+codebase. Estimated ~2-4 hours engineering when we revisit.
+
+Status: DEFERRED. Confound C4 from [V19] is now PARTIALLY closed — flow
+matching + diffusion replace MSE for the broader loss axis, but FAST+ CE
+specifically remains out of reach until the openpi vendored copy is
+integrated.
+
+### [D14] Phase F locked: loss-axis Pareto matrix
+```
+[D14] Action-loss as Pareto axis
+├─ TYPE: Decision
+├─ DATE: 2026-05-19 evening
+├─ PARENT: [PIV-4] Compute-Optimal Inference Extraction Pareto curve
+├─ DRIVER: user reminder + C4 confound from [V19]
+├─ AXIS: loss_kind ∈ {mse, flow_matching, diffusion, fast_tokens}
+├─ CURRENT MATRIX (in flight `b771hj8m4`):
+│   S1 frozen × attention-pool × {mse, flow_matching, diffusion}
+│   3 H200 containers in parallel; ~$7 total
+├─ NEXT: sim-eval winner of the matrix; then expand to S2 substrate;
+│        then engineer S4 ceiling reference
+└─ STATUS: Locked
+```
+
+---
+
+## [V27] Correction — Gemma 4 IS multimodal + 4-hypothesis tree for S5 failures
+
+**Trigger** (2026-05-19): user corrected my earlier claim that "Gemma 4 is text-only-pretrained". Gemma 4 IS multimodal — vision tower + embed_vision projector + language_model decoder were trained on interleaved vision-text inputs.
+
+**Revised hypothesis tree for the S5 LoRA+lang training failure**:
+- **Alt 1**: LoRA init sensitivity (lora_B=0 kills lora_A gradient at step 0)
+- **Alt 2**: Head architecture mismatch
+- **Alt 3**: Mean-pool position-insensitivity makes existing P-Baseline results artifactual
+- **Alt 4 (schema)**: Naive cat(lang, vision) breaks Gemma 4's pretrained position priors
+
+Test results across the autonomous loop have RESOLVED each:
+- Alt 1: **PARTIALLY CONFIRMED** — [R30] LoRA-only also breaks training; lora_B=0 init kills initial gradient. Fix deployed (small Gaussian init).
+- Alt 2: **NOT IT** — bigger / thinner / same head architecture all train fine in MSE-only configs; head is not the root cause.
+- Alt 3: **CONFIRMED** — [R29] MeanPool+lang trains identical to no-lang (language washed out). [R31] substrate gap shrinks under MeanPool. MeanPool's "robustness" is position-insensitivity, not real signal preservation. P-Baseline 70% finding is fragile: it works only under aggregations that erase per-position info.
+- Alt 4 (schema): **CONFIRMED** — [R25] language alone breaks training; [V29] Gemma 4 uses separate pixel_values + image_position_ids; naive concat violates pretrained position priors.
+
+**Synthesis**: there are **3 independent bugs** for S5, not 1: LoRA init (Alt 1), schema mismatch (Alt 4), AttentionPool new-split bug ([V28]). Two were fixed in-session (LoRA init via small Gaussian, AttentionPool deferred); schema requires the blocked S4 forward path.
+
+**Status**: Locked. The original confound (C4 in [V19]) is now fully expanded into the four sub-alternatives and each tested.
+
+---
+
+## [V28] AttentionPool bug isolation + MeanPool foundation (2026-05-19 late evening)
+
+**Trigger**: 9-run loss × seed matrix on the new train_pareto path ALL failed (0/3 seeds for MSE, flow, diffusion). Rules out init sensitivity (Alt 1 in user-Gemini caveat critique).
+
+**Isolation test (`bqka7mgje`)**: same train_pareto code path, only `pool_kind` changed from "attention" to "mean". Result: **MeanPool + MSEHead val_mse=0.0576, 74.29% improvement** — beats old S1 (70.15%) AND old S1+G1 (58.31%).
+
+**Conclusion**: The new `AttentionPool` (split version in `src/vla/heads.py`) has a bug. The forward body is identical to the old `AttentionPoolMLP` (combined version) up to the trailing MLP call; the two should be functionally equivalent. They aren't. Likely an RNG/init-order or subtle PyTorch submodule-registration difference.
+
+**Pragmatic decision**: **MeanPool is the working foundation** for new-path experiments. AttentionPool bug deferred — debug after autonomous loop produces more data. The whole "spatial-preserving head" thesis is on hold until the bug is resolved or we abandon it.
+
+**Implications for Alt-hypothesis tree (V27 amendment)**:
+- Alt 1 (init sensitivity): RULED OUT (0/3 across all 9 cells)
+- Alt 2 (head architecture mismatch): PARTIALLY EXPLAINED by AttentionPool bug, but the bug itself is the explanation
+- Alt 3 (mean-pool position-insensitivity artifact): UNANSWERED — MeanPool's 74% win is consistent with Alt 3 (mean-pool is robust because it doesn't care about positions). We still need Diagnostic 4 to test whether ANY position-aware head can match mean-pool's val_mse on this substrate.
+- The schema hypothesis stands but isn't load-bearing right now; MeanPool sidesteps schema concerns by averaging away position-conditional info.
+
+**Status**: Locked. AttentionPool bug → Task #23.
+
+---
+
+## [V32] Gemma 4 proper multimodal schema — DECODED (2026-05-20)
+
+**PARENT**: [V27] (chronic schema confound), [R25] (bisection: language alone breaks training)
+**DOWNSTREAM**: enables [D15] schema-correct cache pipeline
+
+After three probe iterations (`btf1voqc8`, `bf7rqcw0y`, `b498kuc35`) and a torch upgrade (`b11y2i9j9`):
+
+1. Include literal `<|image|>` (id 258880) once in `text` → processor expands to `<bos> <|image>(BOI) <|image|>×256 <image|>(EOI) ...text...`. `image_seq_length=280` is a max, actual = 256.
+2. `mm_token_type_ids` vals=[0,1] cleanly marks the 256 vision positions.
+3. Drop the `image_position_ids → pixel_position_ids` rename (source of all prior 'bool has no attribute all' failures). Model wants `image_position_ids` as-is.
+4. Torch 2.6 required (sliding-window or_mask_function). Bumped `infra/image_base.py` 2.5.1 → 2.6.0.
+
+**hs[L_a-1=29] shape = (1, 268, 5376)** — ready as pre-slice cache feed. ~2.6 MB/frame; LIBERO-Spatial ~287 GB.
+
+**Status**: Locked. Task #25 implementation now unblocked.
+
+---
+
+## [D15] Schema-correct cache + train pipeline (2026-05-20)
+
+**PARENT**: [V32]
+**DECISION**: build `cache_slice_proper` Modal entrypoint that, for each (instruction, frame), runs Gemma 4 forward to layer L_a-1 with the proper schema and persists hs[L_a-1] to the cache volume.
+
+**Rationale**: per [V32] this is the cache-once-train-many design that unblocks language-conditioned training without paying full L0..L_a-1 cost per training step. Storage cost (~287 GB for full LIBERO-Spatial) acceptable vs the per-step recompute cost (~10× slowdown otherwise).
+
+**Acceptance**: at least one substrate (L30-35) with proper schema runs through to a trained probe whose val_mse is computed under the same data distribution as prior MeanPool/MSE baseline. Sim eval follows. The diagnostic that [R25] was blocked on becomes runnable.
+
+**Status**: Pending — implementation next loop tick.
+
+---
+
+## [PIV-5] Autonomous loop mode (2026-05-19 late evening)
+
+**Trigger**: User direction to enter autonomous experiment cadence for 12+ hours.
+
+**Mechanism**: ScheduleWakeup at 1800s as fallback heartbeat. Modal task-notifications drive event-based wakeups (each ~30min experiment notifies on completion). Each iteration:
+1. Read completed job output
+2. Update journal (`probe_log.md` chronological, `research_decisions.md` for canonical nodes)
+3. Take stock — what did we learn?
+4. Choose highest-leverage next experiments
+5. Launch in parallel on Modal
+6. Reschedule wakeup
+
+**Status**: Active. Loop sustains until session closes or user halts.
+
+---
+
+## [R43] Proper-schema train results (2026-05-20)
+
+**PARENT**: [V32], [D15]
+
+Implemented `cache_libero_proper_schema_features` + `train_proper.py`. Cache produced 4.72 ch/s on H200, 2000 ch → ~6 GB stored. Trained 3 pool variants on L30-L35 with MSE 150 epochs:
+
+| Pool mode | val_mse | imp vs baseline |
+|-----------|--------:|----------------:|
+| image (256 soft positions only) | 0.0754 | +66.30% |
+| all (text + image, valid mask)  | 0.0741 | +66.88% |
+| text (text positions only)      | 0.0784 | +64.95% |
+
+vs old naive-concat L30-L35: val_mse=0.058, +74.29%.
+
+**Counterintuitive finding**: schema-correct is ~8pp WORSE on val_mse than naive concat. But text-pool nearly matching image-pool (64.95% vs 66.30%) confirms schema IS fused — text positions absorb image content via attention. Validates schema mechanically.
+
+**Hypothesized val_mse gap source**: GemmaSlice uses 1D `arange` position_ids; full Gemma uses 2D `image_position_ids` for image patches → RoPE at L30 may rotate Q/K against different reference than cached hs[29]. Not investigated; sim eval is the dispositive test.
+
+**Status**: Locked.
+
+---
+
+## [R44] Proper-schema sim eval — 0/10, image-only architecture floor confirmed (2026-05-20)
+
+**PARENT**: [R43]
+
+ProperSchemaPolicy + L30-L35 + image-pool, 10 tasks × 1 episode, replan=5. **AGGREGATE 0/10 success.** All 10 task instances 0/1.
+
+Two stealth bugs surfaced before clean run:
+1. torch 2.6's `weights_only=True` default broke LIBERO's pickle (numpy._reconstruct not whitelisted). Hidden because container exited before stdout flushed → looked like "completed cleanly" with no result file.
+2. Fix: `torch.load = functools.partial(torch.load, weights_only=False)` monkey-patch at top of `run_libero_eval`.
+
+**Conclusion**: proper schema correctness is necessary but not sufficient. Same architecture floor (image-only + frozen-substrate + mean-pool + MSE) hits 0 sim regardless of schema.
+
+**Four converging evidence points now close out this architecture**:
+- [R42] head capacity saturated (4× = +0.10pp)
+- [R43] schema-correct val_mse marginally worse
+- [R44] schema-correct sim still 0/10
+- [R24] val_mse decoupled from sim
+
+Remaining hypotheses for the floor (none investigated yet):
+- (a) 1D arange vs 2D image_position_ids RoPE mismatch
+- (b) Image preprocessing distribution shift (cache vs env render)
+- (c) Action representation mismatch (action audit at [V23] said [-1,1], but eval pipeline could differ)
+- (d) Mean-pool destroys per-position spatial info (per [V19] Confound C3)
+
+**Status**: Locked. Image-only + frozen + mean-pool + MSE architecture closed empirically.
+
+---
+
+## [V33] Latest-stable image works (torch 2.12 + transformers 5.8.1) (2026-05-20)
+
+**PARENT**: [V32]
+
+Added `vla_image_latest()` in `infra/image_base.py` as parallel image track. `vla_image_base()` stays at 2.6 to avoid invalidating cached layers of in-flight runs.
+
+Smoke (`bn03fwvw0`):
+- torch=2.12.0+cu130, transformers=5.8.1
+- Gemma4Model loads, 60 text layers
+- Proper-schema forward: hs[29] shape (1, 268, 5376) mean=0.0489 std=2.5607 — IDENTICAL to torch 2.6 result (mean=0.0489 std=2.5585). Numerical parity confirmed.
+
+**Decision**: existing in-flight runs continue on `vla_image_base()` at torch 2.6; new experiments can opt into `vla_image_latest()`. New `infra/modal_image_latest_smoke.py` reproduces verification.
+
+**Status**: Locked.
+
+---
+
+## [D16] Pivot from extraction-Pareto curve → dual-teacher distillation thesis (2026-05-20)
+
+**PARENT**: [R44] (architecture floor) + user direction pivot
+**DOWNSTREAM**: [R45] (quick validation)
+
+**CONTEXT**: After [R44] closed the image-only frozen extraction path, user reframed the research question:
+
+> Old: "Map extraction-Pareto curve for VLAs on frozen Gemma 4 31B"
+> New: "Train competitive VLA <1B params using Gemma 4 31B in any extraction-efficient way (LoRA / slice / sparse-head / distillation / hybrid). Mission alignment now requires WORKING architecture + extraction methodology as contribution layer."
+
+**Key constraints**:
+- Deployable artifact ≤1B params
+- Open-source data only
+- Budget $3.5-5.5K ($1.5K Modal + $2-4K AWS) — up from $700 cap
+- Use SOTA engineering (FAST+, flow expert, KI, LoRA) as baseline; extraction methodology as contribution
+
+**Specific hypothesis to test first**: Distillation from Gemma 4 31B teacher → ≤1B student improves over from-scratch student training. If yes, scale to dual-teacher (PaliGemma + Gemma 4 31B) program.
+
+**Status**: Locked.
+
+---
+
+## [R45] Single-teacher distillation V1 vs V2 — inconclusive_architecture_broken (2026-05-20)
+
+**PARENT**: [D16]
+**DOWNSTREAM**: [V34] (methodology lesson), [R46] (pipeline validation)
+
+**Pre-registered question**: Does Procrustes alignment to cached Gemma 4 31B L29 hidden states improve a SmolVLA-450M student over BC-only fine-tune at equal training compute?
+
+**Setup**:
+- Student: `lerobot/smolvla_base` (450M params, 100M trainable)
+- V2 teacher signal: cached Gemma 4 31B pre_slice_L29.pt, attention-pooled over 256 image positions, Johnson-Lindenstrauss projection, Procrustes residual loss (weight 0.5)
+- 5000 steps, batch 32, AdamW lr 5e-5, identical seed
+- 2000 LIBERO-Spatial chunks (1800 train / 200 val), action_horizon=10
+- Eval: LIBERO-Spatial 10 tasks × 10 episodes = 100 episodes per arm
+
+**Result**:
+
+| Arm | Best val MSE | Sim success | Wilson 95% CI |
+|---|---:|---:|---|
+| V1 (BC only) | 0.4036 | 0/100 = 0% | [0, 3.7%] |
+| V2 (BC + 0.5·ds_proc) | 0.4048 | 0/100 = 0% | [0, 3.7%] |
+
+Per-task: every task 0/10 for both arms. Identical pattern.
+
+**Pre-registered decision**: **inconclusive_architecture_broken** — reproduces [R44] failure mode in totally different architecture. Cannot conclude on distillation transfer.
+
+**Critical signal**: two distinct architectures ([R44] frozen slice + mean-pool, [R45] SmolVLA-450M end-to-end) both 0%. Suggests pipeline-level issue, not architecture-specific.
+
+**Cost**: ~$20 of $170 cap.
+
+**Status**: Locked. Distillation question deferred until pipeline validated.
+
+---
+
+## [V34] Methodology lesson — published checkpoint sanity check (2026-05-20)
+
+**PARENT**: [R45]
+**DOWNSTREAM**: [R46], [R47]
+
+**Trigger**: [R45] spent $20 testing distillation when the underlying eval pipeline hadn't been validated for ANY working policy. Should have caught this for $3 with a published-checkpoint sanity check.
+
+**The lesson** (now permanent process):
+
+> **Before testing N architectural variations on a new eval harness, validate ≥1 published checkpoint produces non-zero results through that harness.**
+
+This is upstream of every other experimental decision. Without a positive control, 0% results are uninterpretable — could be eval pipeline, training quality, action normalization, image preprocessing, or any of N other issues.
+
+**Process update**: any new eval harness (LIBERO, real-robot, RoboArena, etc.) requires published-ckpt positive control as Phase 0 before launching architectural experiments.
+
+**Status**: Locked. Add to permanent process discipline alongside [V19] audit principles.
+
+---
+
+## [R46] Pipeline validation — V1 in-distribution, pub ckpt out-of-distribution (2026-05-20)
+
+**PARENT**: [V34]
+**DOWNSTREAM**: [R47]
+
+**Trigger**: Apply [V34] — validate eval pipeline with published checkpoint.
+
+**Setup**: Tried `HuggingFaceVLA/smolvla_libero` through `run_libero_eval` with minimal adapter.
+
+**Diagnosis matrix**:
+
+| Arm | Action distribution | Root cause |
+|---|---|---|
+| Our V1 (BC fine-tune, from [R45]) | In-distribution, range ≈ [-1, 1.5] | Training quality (2000 chunks insufficient) |
+| Pub `smolvla_libero` | OUT-of-distribution, z-score range [-4.5, 6.1] | Missing normalize/unnormalize wrapper. lerobot main's SmolVLAPolicy has no Normalize layer; ckpt was trained with one. Independently flagged in lerobot HF issues #952/#2114/#2533/#3264. |
+
+**Pipeline status**: cannot decisively call broken. Each failure has different root cause. **V1 actions in-distribution is positive evidence that eval pipeline registers actions correctly.**
+
+**Other finding**: B200 needs torch ≥ 2.7 (sm_100). Our pin is 2.6, so `["B200", "H200"]` list falls back to H200. Future torch bump unlocks B200.
+
+**Cost**: ~$3.
+
+**Status**: Locked. Pipeline diagnosis better-characterized but not fully validated.
+
+---
+
+## [R47] PIPELINE VALIDATED — smolvla_libero + normalize shim = 63.33% (2026-05-20)
+
+**PARENT**: [R46]
+**DOWNSTREAM**: enables resumption of distillation research
+
+**Setup**: Wired lerobot's `make_pre_post_processors` factory around `SmolVLAPolicy._get_action_chunk` output. The postprocessor maps z-scored output back to physical units.
+
+**Result**:
+
+| Arm | LIBERO-Spatial sim | Wilson 95% CI |
+|---|---:|---|
+| `HuggingFaceVLA/smolvla_libero` + norm shim | **19/30 = 63.33%** | [44, 79]% |
+
+Per-task: 3/3 on task 7 (stove); 2/3 on 7 tasks; 1/3 on harder tasks (3, 5). Episodes succeed in 80-186 steps (well under 220 max) → real policy execution, not chance.
+
+**Diagnosis matrix outcome** (per [R46] pre-reg):
+- A (pi05_libero) → failed with lerobot/transformers 5.x API mismatch (`create_causal_mask` kwarg gone). Known issue HF #2533. Not pipeline-related.
+- B (smolvla_libero + shim) → **PASSED at 63.33%**, well above 10% threshold.
+
+**Implications**:
+1. `run_libero_eval` is correct. Image rotation, state extraction, action feed, replan/settle all fine.
+2. [R45] V1 0% was training quality, NOT pipeline. SmolVLA-450M on 2000 chunks does not generalize. Published `smolvla_libero` — same architecture, trained on more LIBERO data by SmolVLA team — hits 63% same pipeline.
+3. [R46] pub 0% was the missing normalize, now fixed.
+
+**Cost**: ~$3. Project total to date: ~$35.
+
+**Status**: Locked. Pipeline validated; positive control established; distillation research unblocked.
+
+---
+
+## [R48] Phase 5b V1' vs V2' from smolvla_base — gripper collapse, pre-reg fail (2026-05-20)
+
+**PARENT**: [R47], Phase 5b spec
+**DOWNSTREAM**: [V19-P5], next-step ladder for recipe fix
+
+**Setup**: V1' BC + V2' BC+Procrustes, both fine-tuned from `lerobot/smolvla_base` (not smolvla_libero), 20K-step target, normalize shim wired per [R47] lesson.
+
+**Result**:
+
+| Arm | Outcome | Notes |
+|---|---|---|
+| V1' (BC) | 0/100 = 0.00% all tasks | per-reg "V1' <10% → training inadequate" triggered |
+| V2' (BC + Procrustes) | stopped at 4950/20K (saved $24) | same arch + same data → same fate; correct early-kill |
+
+**Pipeline status**: NOT in question. [R47] established 63.33% baseline through identical eval pipeline using `smolvla_libero` + norm shim. The recipe is the gap.
+
+**Root cause diagnosis**: gripper dim stuck at -0.66 ± 0.07 vs training distribution ±1.0. Model collapsed to mean on dim 6 — never opens or closes gripper, can't grasp anything → 0% sim.
+
+**Mechanism**: chunk sampler under-represents grasp transitions ~25:1. Random temporal sampling of action chunks rarely lands on the rare gripper-toggle frames. Model learns to predict the mean (which is mostly closed) → never executes the opens needed to release objects or the closes needed to grasp.
+
+**Cost**: ~$25 of $150 cap. $4940 / $5000 project remaining.
+
+**Cost-management note**: agent stopped V2' early once V1' clearly failed. Saved $24. Demonstrates [V34] discipline applied recursively — don't pay for compute on experiments whose outcome is already determined by an upstream failure.
+
+**Status**: Locked. Phase 5b from-scratch path failed at recipe level. Distillation hypothesis still untested.
+
+---
+
+## [R49-R58] Refinement-distillation landscape map — all variants 0% on LIBERO-Spatial (2026-05-20/21)
+
+**PARENT**: [R47], Phase 5b Path B
+**DOWNSTREAM**: [V35] methodology bug — fixed random projection, [V19-P6]
+
+**Mission**: refine published `HuggingFaceVLA/smolvla_libero` (60-63% baseline) via BC ± Procrustes distillation from Gemma 4 31B L29 across 9 experiments. Goal: test whether any continued-fine-tune recipe preserves baseline AND lets distillation signal improve it.
+
+### Consolidated result table
+
+| Variant | Init | LR | Freeze | Stats | n_steps | Val best | Sim |
+|---|---|---|---|---|---|---|---|
+| **Raw smolvla_libero through fixed adapter** | — | — | — | baked | — | — | **30/50 = 60%** ✓ |
+| V1'' (R49) | smolvla_libero | 2e-5 | N | ours, 1-cam | 8K | 0.105 | 0% |
+| V1''' (R51C) | smolvla_libero | 2e-5 | N | ours, 2-cam | 8K | 0.094 | 0% |
+| V1''''' (R51F) | smolvla_libero | 2e-5 | **Y (VLM frozen)** | ours, 2-cam | 8K | 0.095 | 0% |
+| V1-tinylr (R53) | smolvla_libero | **5e-7** | N | ours, 2-cam | 4K | 0.192 | 0% |
+| V1''' @ step 2K (R55) | smolvla_libero | 2e-5 | N | ours, 2-cam | 2K | — | 0% |
+| V1-baked (R57) | smolvla_libero | 2e-5 | N | **baked** | 8K | 0.094 | 0% |
+| V1-midlr (R58) | smolvla_libero | 5e-6 | N | ours, 2-cam | 4K | 0.121 | 0% |
+
+**Plus paired V2 (BC + 0.5·Procrustes) variants**: identical val and sim across the board (V1 ≈ V2 always).
+
+### Critical engineering fixes discovered
+
+Two bugs in `SmolVLADistillPolicy` (`src/vla/distill/policy.py`) identified during diagnostic phase:
+
+1. **Adapter loaded wrong preprocessor**: `make_pre_post_processors(config, dataset_stats=our_stats)` was overriding the baked normalize stats for raw smolvla_libero ckpt. Fix: branch on `pretrained_path=student_ckpt` when loading published ckpt's own processor.
+2. **Wrist camera dropped**: single image was duplicated to both image_feature slots — but smolvla_libero expects `image` (agent) + `image2` (wrist) as **distinct** cameras. Fix: pass `wrist_uint8` separately in eval_libero.py.
+
+After fixes: raw smolvla_libero through fixed adapter = **30/50 = 60%** (matches [R47] 19/30=63.33% within sampling noise). Pipeline confirmed reusable.
+
+### Hypotheses ruled out across 9 experiments
+
+1. ✗ Stats source (override vs baked) — same val_loss trajectory, same 0% sim
+2. ✗ LR magnitude — 40× range (5e-7 to 2e-5) all 0%
+3. ✗ Backbone freeze — VLM-frozen action-head-only fine-tune also 0%
+4. ✗ Training duration — even 2K of 8K steps already 0% (corruption is fast)
+5. ✗ Gripper collapse ([R48] mechanism) — gripper output reasonable per [R51A] probe; instead translation magnitudes HALVED vs cache
+6. ✗ 1-cam vs 2-cam training — both produce 0%
+7. ✗ Distillation loss effect — V1 ≈ V2 always (see [V35] methodology bug)
+
+### What [R51A] showed about the actual corruption mode
+
+Per-dim action probe on V1''/V2''/raw on 5 cached frames:
+
+| dim | V1'' | V2'' | raw | cache |
+|---|---|---|---|---|
+| d0 (x) | +0.32 | +0.32 | +0.67 | +0.87 |
+| d2 (z) | -0.15 | -0.16 | -0.29 | -0.32 |
+| d6 (gripper) | -1.01 | -1.02 | -0.99 | -1.00 |
+
+**Finding**: fine-tuning HALVES translation magnitudes vs cache — model outputs over-conservative actions that never reach goal positions. Not the [R48] gripper-collapse mechanism. Different failure mode: action-magnitude attenuation. Catastrophic forgetting at the action-prediction layer.
+
+### Hypotheses untested (require significant additional investment)
+
+1. **LoRA adapters** (~$30) — preserves baseline weights by construction; cleanest test
+2. **Larger data** (~$105 for 4 LIBERO suites = ~40K chunks) — tests if 9.8K is the bottleneck
+3. **Concurrent distillation in pretraining** ([R59] running) — smolvla_base from scratch, 20K steps; tests [V18] question independent of preserving baseline
+
+**Cost**: ~$220 of $5000 budget. Total post-[D16]: ~$290. Headroom ~$3210.
+
+**Status**: Locked. Refinement-fine-tune path closed empirically at 9.8K chunks — ANY recipe variant tested destroys smolvla_libero baseline. Whether this is fundamental (catastrophic forgetting at this scale) or recipe-fixable via LoRA / much larger data remains open.
+
+---
+
+## [V35] Methodology bug — fixed random projection makes distillation trivial (2026-05-21)
+
+**PARENT**: [R49-R58] consolidated finding
+**SEVERITY**: Critical for distillation experiments
+
+**The bug**: V2 arms use `procrustes_residual(student_pooled, teacher_pooled @ fixed_random_proj)`. The `fixed_random_proj` is initialized once (Johnson-Lindenstrauss style) from N(0,1) and frozen. Student is asked to align its pooled hidden state to teacher's pooled hidden state projected through a random matrix.
+
+**Why this is degenerate**: A random projection maps teacher features to essentially-random directions in student space. The student's pooled state (100M trainable params) can align to ANY fixed direction within hundreds of steps. The distill loss converges to ~0.0001 across all V2 runs, providing only early-warmup pressure. **The information content of the teacher's structured features is destroyed by the random projection before alignment begins.**
+
+**Evidence**: V1 ≈ V2 across 9 variants. Distill loss provides no information that BC training doesn't already provide.
+
+**Why this slipped through**:
+- Procrustes loss itself converges → looked like it was "working"
+- val_mse identical for V1 and V2 → looked like noise variation
+- We never compared "BC + meaningful-distill" vs "BC + random-projection-distill" as separate ablation
+- DS-PROC from our paper App E.1 used learnable up-projection OR matched dimensions — NOT fixed random down-projection
+
+**What to fix**: V2 needs a meaningful teacher → student map. Three options:
+1. **Learnable projection** (teacher 5376 → trainable Linear → student dim). The projection learns to extract task-relevant signal from teacher; not free but ~5M extra trainable params.
+2. **Top-K SVD truncation** of teacher (5376 → top-K singular directions → student dim if K matches). Preserves spectral structure.
+3. **Match dimensions architecturally** — use smaller teacher slice (e.g., subset of teacher heads) that maps directly to student hidden dim. Requires architectural choice on teacher side.
+
+**Implication for prior experiments**: every V2 result so far is uninformative about distillation. We've been running V1 + a free decorative loss, not a real distillation experiment.
+
+**Implication for [R59]**: same bug applies if same projection strategy used. Verify [R59] uses meaningful projection before drawing conclusions.
+
+**Status**: Locked. Critical methodology fix required before any future distillation experiment.
+
+---
+
+## [V19-P6] Audit principle — verify teacher signal is non-trivial before claiming distillation tested (2026-05-21)
+
+**PARENT**: [V35]
+**ADDS TO**: [V19] audit principles list
+
+**The principle** (now permanent process):
+
+> **Before claiming a distillation experiment tests distillation, verify the teacher-to-student transformation carries non-trivial information. A trivially-alignable target (e.g., fixed random projection) lets the student converge regardless of teacher content. Test: shuffle teacher features within a batch; if distill loss is approximately unchanged, the distillation signal is degenerate.**
+
+**Cost of skipping**: [R49-R58] burned ~$220 running V2 variants whose distillation signal was structurally uninformative. The bug would have been caught with a $5 shuffle-test or batch-permutation ablation.
+
+**Status**: Locked. Add to permanent process discipline alongside [V19-P5], [V34].
+
+---
+
+## [R60] V35 fix is INSUFFICIENT — Procrustes residual itself is degenerate (2026-05-21)
+
+**PARENT**: [V35] projection fix
+**DOWNSTREAM**: [V36] deeper methodology bug — Procrustes loss form
+
+**Setup**: implemented [V35] fix (learnable teacher→student projection replacing fixed random Johnson-Lindenstrauss). Re-ran V1/V2 with corrected loss.
+
+**Result**:
+
+| Arm | Best val | Distill loss trajectory |
+|---|---|---|
+| V1 v35fix | 0.0992 (step 13999) | n/a (no distill) |
+| V2 v35fix | 0.66 → **0.0003 by step 1950** | trivially converged despite learnable projection |
+
+**Critical finding**: even with a fully-learnable teacher projection, Procrustes distill loss still converges to ~0 within ~2K steps. The projection wasn't the bug. **Procrustes residual itself is trivially satisfiable for pooled VLA features at our dimensionalities.**
+
+**Mechanism**: orthogonal Procrustes minimizes `||X - YR||²` over orthogonal R, with R computed per-batch via SVD. For pooled vectors (1024-dim student vs 5376-dim teacher), per-batch rotational freedom + learnable projection compose into an essentially-unconstrained linear map from teacher to student. Residual → 0 not because student learned teacher's structure, but because rotation + projection together provide too many degrees of freedom.
+
+**Implication**: Procrustes was the wrong distillation loss for this regime. Worked for paper's AR/copy tasks (specific geometric structure to preserve) but not for VLA pooled features. **Every V2 result to date — across [R45], [R48], [R49-R58], [R60] — is uninformative about distillation regardless of whether [V35] projection fix was applied.**
+
+**Status**: Locked. [V35] fix verified insufficient. Procrustes itself must be replaced with non-trivial loss form before distillation hypothesis is testable.
+
+---
+
+## [V36] Methodology bug deeper — Procrustes residual replaceable, not fixable (2026-05-21)
+
+**PARENT**: [R60]
+**SEVERITY**: Critical for distillation experiments. Supersedes [V35] severity.
+
+**The bug**: orthogonal Procrustes loss `||student - teacher_proj·R||² (R orthogonal, per-batch SVD)` has too much rotational freedom for pooled VLA features to constitute meaningful distillation signal. Combined with learnable projection (the [V35] fix), the joint transformation is unconstrained.
+
+**Why this slipped past [V35]**: [V35] focused on projection initialization (random vs learnable). Both still feed into the same Procrustes residual, which is the actual culprit. The fix dimension was wrong axis.
+
+**Three replacement options ranked by simplicity**:
+
+1. **Plain MSE on projected features** — `||W·student - teacher||²` with W learned (no rotation). Student must produce features linearly related to teacher's. Simplest non-trivial loss. **Recommended first try.**
+2. **Per-position MSE** — drop pooling, match teacher's per-position hidden states (with mask). Forces alignment at every position, not just centroid. More signal but more compute.
+3. **Soft-target distillation (Hinton KD)** — teacher predicts an auxiliary target (e.g., next-action embedding); student matches teacher's logits. Standard distillation, no feature-matching ambiguity.
+
+**Required before next V2 experiment**: replace Procrustes with one of the above. Validate via shuffle-test ([V19-P6]) before launching full eval.
+
+**Implication for [R59] in flight**: same Procrustes bug — result will be uninformative about distillation. May be still worth running for V1 quality measurement (smolvla_base 20K 2-cam) but V2 column is uninterpretable.
+
+**Status**: Locked. Replaces [V35] as the operative diagnosis. Procrustes loss form must be replaced.
+
+---
+
+## [V37] Goodfire manifold-geometry diagnosis — Procrustes failure is structural, not just rotational (2026-05-21)
+
+**PARENT**: [V36] (Procrustes degenerate)
+**DOWNSTREAM**: [V38] (paradigm survey), [V40] (NLA fourth paradigm), [V41] (geometry trilogy formalizes). Revised P0 priority — skip plain MSE, jump to RLFR-style probes (per [V41] now formally rather than conjecturally).
+
+**Source paper**: Bhalla, Fel, Rager, Feucht, Haklay, Wurgaft, Boppana, Kowal, Shyam, Merullo, Geiger, Lubana (Harvard + Goodfire), *"Do Sparse Autoencoders Capture Concept Manifolds?"* arXiv:2604.28119 (April 30, 2026). Blog summary: https://www.goodfire.ai/research/can-saes-capture-neural-geometry.
+
+### Core finding
+
+The Linear Representation Hypothesis ("concept = direction in activation space") is structurally incompatible with how many concepts are actually represented in LLMs. Concepts like days-of-week (S¹), colors (paraboloid: hue circle × lightness), temperature (linear), years (compound periodic) live on **curved low-dim submanifolds** inside the residual stream, NOT on rays.
+
+Three regimes diagnosed:
+- **Shattering / tiling**: atoms specialize to disjoint regions (negative Ising couplings)
+- **Capture**: small atom group co-activates consistently across whole manifold (positive couplings)
+- **Dilution**: redundant overlapping atoms with mixed couplings — no compact set spans the manifold
+
+Real Llama-3.1-8B SAEs across 5 architectures (ℓ₁, JumpReLU, TopK, BatchTopK, Matryoshka) sit in **dilution**: atoms behave like localized piecewise-linear receptive fields, no compact group spans the manifold.
+
+### Why this explains [V36] at deeper level than rotational freedom
+
+[V36] diagnosed Procrustes as having too much rotational freedom. The paper shows the failure is structural to ALL rigid-alignment losses:
+
+> *"Procrustes assumes the teacher manifold is well-approximated by an isometric or linear embedding that a rotation R can align to. If the teacher's useful structure is a curved low-dim submanifold, any rigid rotation can perfectly align uninformative high-variance directions while leaving the manifold's intrinsic geometry — geodesic distances, curvature, topology — unconstrained."*
+
+Reformulation: rotation can align ambient direction without preserving manifold shape. Procrustes residual measures ambient distance, not geodesic distance on the curved manifold the teacher represents.
+
+**Implication for our plan**: plain MSE on projected features (the previously-recommended [V36] replacement) has the same manifold-mismatch problem at a milder level — no rotational gauge, but still treats features as ambient point vectors. Might be marginally better empirically but theoretically still suspect.
+
+### One actionable empirical finding
+
+Among 5 grouping metrics for SAE atoms (decoder cosine, conditional co-activation, Pearson correlation, PMI, Ising couplings), **decoder cosine similarity is the WORST** at recovering manifold structure. Co-activation statistics (Ising J or conditional probabilities) are much better.
+
+If/when we train a Gemma 4 31B SAE (P5 in our plan), cluster atoms by co-activation, not decoder cosine. Standard practice is the opposite — this is a permanent process update.
+
+### Why RLFR-style probe distillation is theoretically more sound
+
+A linear probe `score = w·activations + b` is a fixed integrator over activation space. Doesn't try to match activations point-wise. Projects entire activation vector onto a scalar (the attribute prediction).
+
+This sidesteps manifold-mismatch entirely:
+- Don't care if student and teacher activations live on same manifold
+- Only care if both produce same probe output for same input
+- Probe integrates over manifold extent — different points on different manifolds produce identical probe scores if they share the relevant attribute
+
+In paper's language: probe defines a tangent direction on the manifold capturing task-relevant variation. We match student's projection onto that tangent direction, not the manifold itself. This is essentially the only theoretically sound alignment loss given Bhalla et al.'s findings.
+
+### Hierarchy of distillation losses by theoretical soundness (post-[V37])
+
+1. **Probe-output matching (RLFR-inspired)**: projects through fixed integrator, sidesteps manifold mismatch. RECOMMENDED.
+2. **Task-prediction matching (Hinton soft-target)**: same idea applied to task outputs (e.g., next-action embeddings).
+3. **MSE on learned projections**: point-wise alignment, manifold-mismatch but no rotation gauge. UNTESTED but theoretically suspect.
+4. **Procrustes**: manifold-mismatch + rotational gauge = double pathology. DEPRECATED ([V35]/[V36]/[V37]).
+5. **Pairwise Ising J matching** (paper's implied direction): match co-activation structure between teacher and student. Theoretically clean but computationally expensive, no published distillation use.
+
+### Honest caveats on the paper
+
+The paper diagnoses the manifold-mismatch problem rigorously but proposes **no working alternative loss**. Their phrase "manifold-native SAE architectures are in the works" is hand-waving — no code released, no proposed loss benchmarked.
+
+Synthetic results are solid (controlled ground truth on 48 manifold instances × 5 SAE families). Llama results are mostly supervised (pre-specify concept axis, then evaluate recovery). No quantitative steering benchmarks vs linear baselines. No comparison to non-SAE manifold-learning methods (UMAP, diffusion maps, MARBLE).
+
+### Revised P0 (replaces [V36]'s plain-MSE recommendation)
+
+Skip plain MSE on projected features. Go directly to RLFR-style probe distillation. The Goodfire paper's manifold analysis suggests plain MSE will likely produce another uninformative result (V2 ≈ V1 because of manifold mismatch).
+
+```
+PRIORITY-0 (revised, post-[V37]): Probe-based distillation via RLFR methodology
+
+Stage 1: Shuffle-test probe utility ($10)
+- Train 1 linear probe on Gemma 4 31B (L26) for "gripper_open" attribute
+- Real frames vs shuffled-within-batch
+- Pass: probe acc ≥80% real, ~50% shuffled → Gemma 4 31B has manipulation-relevant signal
+- Fail: pivot — Gemma 4 31B doesn't carry the information we need
+
+Stage 2: Multi-attribute probe library ($50-100)
+- Hand-label 500 LIBERO frames, 5-10 binary attributes
+- Train linear probes on Gemma 4 31B L26 (or sweep)
+- Each ≥75% held-out accuracy
+
+Stage 3: Probe-distillation V1 vs V2 ($150-200)
+- V1: BC only from smolvla_libero
+- V2: BC + Σ MSE(probe(teacher_act), probe(student_act_after_learned_projection))
+- LIBERO-Spatial 100 episodes
+- Decision: V2 beats V1 ≥5pp → probe-based distillation works; scale up
+            V2 ≈ V1 → distillation doesn't transfer; pivot to LoRA / SAE / new mechanism
+```
+
+Total $210-310. First theoretically sound test of distillation hypothesis.
+
+### References
+
+**Primary**:
+- Bhalla et al., *Do Sparse Autoencoders Capture Concept Manifolds?* arXiv:2604.28119 (Apr 30, 2026). https://arxiv.org/abs/2604.28119
+- Goodfire blog: https://www.goodfire.ai/research/can-saes-capture-neural-geometry
+
+**Methodological foundation (RLFR)**:
+- Prasad et al., *Features as Rewards: Reinforcement Learning from Frozen Representations* arXiv:2602.10067 (Feb 2026). https://arxiv.org/abs/2602.10067
+- Goodfire blog: https://www.goodfire.ai/research/rlfr
+
+**Related Goodfire manifold work**:
+- Michaud et al., *Understanding SAE Scaling in the Presence of Feature Manifolds* arXiv:2509.02565 (Sept 2025)
+- Wurgaft et al., *Steering Along Manifolds to Control Neural Networks / Manifold Steering Reveals the Shared Geometry...* arXiv:2605.05115 (May 2026)
+
+**Diagnostic tool**:
+- Xiao & Aranguri, *Probe-Based Data Attribution* arXiv:2602.11079 (Apr 2026). 10× cheaper than gradient-based attribution; useful for forensic analysis of [R49-R58] collapse mechanism.
+
+**Reference for SAE training methodology** (if we go down P5 SAE-mining path):
+- Bussmann et al., *BatchTopK Sparse Autoencoders* arXiv:2412.06410 (Dec 2024). The architecture Goodfire uses for their open-source Llama SAEs.
+
+**Reference for geometry-aware similarity** (paper's implied direction):
+- *Geometry-aware similarity metrics for neural representations on Riemannian and statistical manifolds* arXiv:2603.28764. Adjacent literature for if we want to construct manifold-aware losses ourselves.
+
+**Status**: Locked. Replaces [V36]'s plain-MSE recommendation. Revised P0 above is the next experiment.
+
+---
+
+## [V38] Cross-disciplinary survey — nonlinear manifold extraction across 15 fields (2026-05-21)
+
+**PARENT**: [V37] (Goodfire manifold diagnosis identified the problem)
+**DOWNSTREAM**: [V40] adds fourth paradigm (symbolic). [V41] formalizes geometric foundation under the four paradigms via injectivity / non-surjectivity / 1D-extractable trilogy. Revised P0 — GW distillation primary, RLFR probes cheap-first, NLA forensic added as parallel Phase 1 diagnostic.
+
+**Source**: Gemini Deep Research survey of nonlinear manifold extraction methods across mathematics, physics, statistics, and biology (commissioned 2026-05-21 based on the question "how do fields outside ML extract and transfer curved low-dim manifolds from high-dim ambient spaces").
+
+### The key cross-cutting insight
+
+The "extract nonlinear manifolds from high-dim spaces" problem is solved across multiple unrelated fields. Different disciplines independently converged on **three mathematical paradigms**:
+
+1. **Relational metric paradigm** (bypass ambient geometry, work with pairwise relations):
+   - Optimal Transport → Gromov-Wasserstein distance
+   - Differential Geometry / Physics → Connection Laplacian (Vector Diffusion Maps)
+   - Statistical Physics → Ising coupling matrix (Bhalla et al. arXiv:2604.28119)
+2. **Tangent space via differential operators** (second-order topology evaluation):
+   - Diffusion models → Jacobian of score function ∇²log p(x)
+   - Information geometry → Fisher Information Matrix
+   - Spectral graph theory → graph Laplacian (Hein, Belkin, Niyogi 2007 convergence)
+3. **Temporal sequence as topology proxy** (sequences give free supervision):
+   - Dynamical systems → Takens' Embedding Theorem (delay coordinates → diffeomorphism)
+   - Neuroscience → CEBRA (time-contrastive embedding → continuous manifold)
+
+Our previous methods (Procrustes, MSE on projected features) belong to **none of these paradigms** — they were point-wise ambient-coordinate matching. That's why they failed. The fields-that-solve-this-problem all use relational, differential, or temporal-sequential mechanisms.
+
+### Headline finding: Gromov-Wasserstein is the principled answer to [V36]/[V37]
+
+**Gromov-Wasserstein (GW) Optimal Transport** computes the distance between distance matrices — matches structural similarity by internal geodesic networks, **completely agnostic to ambient dimensions**. Mathematically proven invariant to rigid transforms, orthogonal rotations, and isometric scaling.
+
+This is exactly what Procrustes was trying to do but failing at, because Procrustes assumes same ambient dim + rotational alignment. **GW is the principled cross-dimensional generalization** that handles our teacher (5376-d) → student (1024-d) transfer.
+
+Two enabling references:
+- **K-MaT** (zero-shot asymmetric distillation via Fused Gromov-Wasserstein): direct precedent for teacher-student manifold transfer via GW
+- **Sliced Inner Product Gromov-Wasserstein (IGW)**: solves historical O(N³) complexity via 1D projections; tractable at millions of samples
+
+If we had known GW two weeks ago, we'd have skipped Procrustes entirely.
+
+### Second important finding: CEBRA from neuroscience
+
+Computational neuroscience has been extracting nonlinear manifolds from biological neural population activity for a decade. State of the art: **CEBRA** (Schneider, Lee, Mathis, 2023, Nature 615:642-647).
+
+Mechanism: contrastive loss forces temporally adjacent neural firings to embed close on a hypersphere. Naturally reconstructs continuous topological manifolds (torus for spatial navigation, S¹ for cyclic concepts) without generative decoding. Distribution-shift robust.
+
+For our LIBERO data: action chunks have temporal structure. Force student to embed temporally-adjacent activations close → student's latent space mirrors teacher's trajectory topology autonomously. Free supervision signal from sequence structure we already have.
+
+### Tier 1: methods directly applicable to our problem (post-[V38])
+
+1. **Sliced Gromov-Wasserstein distillation loss** — replaces Procrustes with mathematically correct cross-dimensional alignment. K-MaT precedent. Estimated cost ~$300-500 for V1/V2 comparison.
+
+2. **CEBRA-style temporal contrastive loss** — leverages LIBERO sequence structure. Can be added as auxiliary to any primary loss. ~$30-50 add-on.
+
+3. **SMIXAE** (Sparse MIXture of Autoencoders) — tested natively on Gemma models per the Gemini survey. Non-linear mixture constraints handle dilution problem identified by Goodfire/Bhalla. Candidate for P2 SAE-mining if we go down that path.
+
+### Tier 2: useful but more expensive or narrower scope
+
+4. **Ising coupling community discovery** (already cited from Goodfire) — post-hoc clustering of SAE features by co-activation, not decoder cosine.
+5. **Score-Based Pullback Riemannian Metric** — mathematically pristine; ∇²log p(x) as ambient-space metric tensor. Requires training auxiliary score network on 5376-d Gemma activations. Defer.
+6. **Vector Diffusion Maps (Singer)** — connection Laplacian via parallel transport between nearest neighbors. Requires dense sampling along continuous paths; our sparse activations may not satisfy.
+7. **Circular Coordinates via Persistent Cohomology** (de Silva et al.) — exact mapping for S¹ structures only. Narrow.
+
+### Tier 3: speculative or not applicable at our scale
+
+8. **Lie group representation theory** — assumes clean symmetry groups in residual streams. Empirically contested.
+9. **Raw TDA persistence barcodes as backprop targets** — no Hilbert space, not differentiable. Requires vectorization (persistence landscapes) which loses information.
+10. **Information geometry with full FIM** — exact computation requires inverting model-parameter-scale matrix. Diagonal approximations (K-FAC) destroy off-diagonal nonlinear curvature info.
+11. **Takens' embedding** — diffeomorphism guarantee exact for noise-free data. Our activations are noisy.
+
+### Revised P0 (replaces [V37]'s "RLFR-only" P0)
+
+Two complementary primary experiments. Both theoretically sound per [V37] manifold analysis. Test different hypotheses:
+
+**P0a (cheaper, requires labeling): RLFR-style probe distillation**
+- Tests: "Gemma 4 31B has specific manipulation-relevant features readable by linear probe"
+- Stage 1 ($10): probe utility shuffle-test
+- Stage 2 ($50-100): multi-attribute probe library
+- Stage 3 ($150-200): V1 vs V2 with probe-output matching
+- Total $210-310
+
+**P0b (more expensive, no labeling): Sliced Gromov-Wasserstein distillation**
+- Tests: "Gemma 4 31B's intra-manifold relational structure transfers to student"
+- Engineering: implement sliced IGW loss between student pooled features and teacher pooled features (different dims, that's GW's whole point)
+- V1 vs V2 with GW auxiliary loss instead of Procrustes
+- ~$300-500 (training + sim eval at full LIBERO-Spatial scale)
+
+**Run P0a first** (cheaper, faster diagnostic). **If P0a passes**, scale up with P0b for stronger structural-transfer evidence. **If P0a fails**, run P0b before declaring distillation dead — it tests a different hypothesis (relational structure vs feature presence).
+
+### Orthogonal add-on for any experiment
+
+**CEBRA-style temporal contrastive auxiliary loss** can be added to ANY training arm cheaply (~$30-50 marginal). Forces student to preserve temporal adjacency structure of teacher's activations across action chunks. Could amplify either RLFR or GW signal. Worth testing as additive once primary loss is selected.
+
+### References
+
+**Optimal Transport / Gromov-Wasserstein**:
+- Mémoli, F. *Gromov-Wasserstein distances and the metric approach to object matching*. Foundations of Computational Mathematics 11(4):417-487 (2011). Foundational paper.
+- Peyré, G. & Cuturi, M. *Computational Optimal Transport*. arXiv:1803.00567. Reference textbook including Sinkhorn / entropic OT for tractability.
+- Recent: K-MaT paper for Fused Gromov-Wasserstein zero-shot teacher-student transfer; Sliced Inner Product GW for scalable approximation.
+
+**Neuroscience (CEBRA)**:
+- Schneider, S., Lee, J.H., Mathis, M.W. *Learnable latent embeddings for joint behavioural and neural analysis*. Nature 615:642-647 (2023). CEBRA paper.
+- MARBLE (Manifold Representation Basis Learning) — alternative manifold-learning method from neuroscience.
+- Reference: Gallego, J.A., Perich, M.G. et al. work on neural manifolds in motor cortex (2017-onward).
+- Reference: Stringer, C., Carandini, M. et al. on high-dimensional brain representations.
+
+**Statistical Physics + SAE manifolds**:
+- Bhalla et al. arXiv:2604.28119 (already cited at [V37]).
+- SMIXAE (Sparse Mixture of Autoencoders on Gemma models) — search arXiv for verification before adoption.
+
+**Differential Geometry / Physics**:
+- Singer, A. & Wu, H.-T. *Vector diffusion maps and the connection Laplacian*. Communications on Pure and Applied Mathematics 65(8):1067-1144 (2012).
+- de Silva, V., Morozov, D., Vejdemo-Johansson, M. *Persistent cohomology and circular coordinates*. Discrete & Computational Geometry 45:737-759 (2011).
+
+**Diffusion / Score-based**:
+- Song, Y., Ermon, S. *Generative modeling by estimating gradients of the data distribution*. NeurIPS 2019. Original score-matching.
+- Score-Based Pullback Riemannian Geometry — recent literature; search arXiv for current best.
+
+**Information Geometry**:
+- Amari, S. *Information Geometry and Its Applications*. Springer (2016). Standard reference.
+- Karakida, R., Akaho, S., Amari, S. *Universal statistics of Fisher information in deep neural networks: mean field approach*. arXiv:1806.01316 (2019). Mean-field FIM analysis.
+
+**Spectral Graph Theory**:
+- Hein, M., Audibert, J.-Y., von Luxburg, U. *Graph Laplacians and their convergence on random neighborhood graphs*. JMLR 8:1325-1368 (2007). Convergence theorem.
+- Belkin, M., Niyogi, P. *Laplacian eigenmaps for dimensionality reduction and data representation*. Neural Computation 15(6):1373-1396 (2003).
+
+**Dynamical Systems**:
+- Takens, F. *Detecting strange attractors in turbulence*. In Dynamical Systems and Turbulence, Warwick 1980 (pp. 366-381). Original 1981 theorem.
+
+**Status**: Locked. Reframes our distillation methodology toolkit. P0 expanded from "RLFR-only" to "RLFR first (cheap), GW second (theoretically primary)."
+
+---
+
+## [V40] Natural Language Autoencoders — symbolic bottleneck as fourth paradigm (2026-05-21)
+
+**PARENT**: [V38] (three paradigms identified; NLA adds a fourth)
+**DOWNSTREAM**: [V41] formalizes geometric foundation under all four paradigms. Revised P0 — adds P0d/P0e/P0f (NLA-based distillation + forensic).
+
+**Source**: Anthropic, *"Natural Language Autoencoders: Turning Claude's thoughts into text"* (https://www.anthropic.com/research/natural-language-autoencoders, May 7 2026).
+
+### Method
+
+Round-trip activation ↔ text:
+
+```
+activation → Activation Verbalizer (AV) → text explanation → Activation Reconstructor (AR) → activation'
+```
+
+- AV and AR are RL-trained copies of Claude.
+- Target model frozen.
+- Loss = similarity between original activation and reconstructed activation.
+- Output: per-activation human-readable text (hundreds of tokens).
+
+Tested on Claude Opus 4.6, Mythos Preview, Haiku 3.5, and open models via Neuronpedia.
+
+### Anthropic's headline numbers
+
+- Evaluation-awareness detection: 16% on destructive-code tests, 26% on SWE-bench Verified, <1% on real Claude.ai usage. Versus <1% via explicit verbalization baseline.
+- Hidden-motivation audits: 12-15% recovery with NLA vs <3% without.
+
+### Why this matters for [V37]/[V38]
+
+NLA introduces a **fourth paradigm** beyond V38's three:
+
+| Paradigm | Mechanism | Example |
+|---|---|---|
+| Relational | Pairwise distance match | Gromov-Wasserstein |
+| Tangent / differential | Curvature operator | Fisher Info, score Jacobian |
+| Temporal | Sequence-based contrast | CEBRA, Takens |
+| **Symbolic / linguistic** | **Discrete text bottleneck** | **NLA (Anthropic 2026)** |
+
+**Why text bottleneck sidesteps the [V37] manifold-mismatch problem**:
+- Discrete tokens are permutation-invariant by construction (no rotation ambiguity).
+- Text is basis-free (no ambient-dim alignment needed).
+- Discrete = anti-superposition by construction (one token at a time, not linear combination).
+
+**Why text bottleneck sidesteps "All Circuits Lead to Rome" non-canonicity** (Chen et al. arXiv:2605.12671, ICML 2026):
+- Multiple circuits implement same task with ≤4.1% IoU → activation atoms non-canonical.
+- BUT the *semantic content* the circuits compute is canonical (one IOI task, one correct answer).
+- Text bottleneck captures semantic content, not atom identity.
+- Different teacher-circuit realizations should produce same verbalizer output → robustness for free.
+
+### Three application recipes for Gemma 4 31B → SmolVLA
+
+**P0d (symbolic distillation, full pipeline)**
+- Train Verbalizer on Gemma 4 31B L30-L35 activations over LIBERO frames.
+- Verbalizer output: per-frame textual description ("scene state / affordances / sub-goal").
+- Student SmolVLA conditions on this text (FAST tokens of language) alongside vision.
+- No activation-space alignment needed → manifold mismatch dissolved.
+- Cost: ~$2-5K (RL stage for AV training is expensive; AR may be unnecessary for distillation-only use).
+- Tests: "discrete linguistic compression of Gemma 4 L30-L35 carries actionable manipulation signal."
+
+**P0e (NLA auxiliary loss, alongside primary)**
+- Train Verbalizer + Reconstructor on Gemma 4 → SmolVLA pair.
+- Auxiliary loss: `||AR(AV(teacher_act)) − student_act||` in student space.
+- Text bottleneck forces semantic compression; student isn't matching raw geometry.
+- Cost: ~$500-1K marginal over primary training arm.
+- Tests: "text-bottleneck reconstruction loss is better than rigid alignment for student supervision."
+
+**P0f (interpretability forensic, diagnostic only)**
+- Apply open-source NLA implementation to Gemma 4 31B L30-L35 over ~1K LIBERO frames.
+- Verbalize what L30-L35 actually represents: textures? materials? affordances? sub-goal categories?
+- Output: cheap diagnostic for whether substrate carries manipulation-relevant features.
+- Doubles as **probe-design input for P0a Stage 2** — directly identify candidate attributes to label.
+- Cost: ~$50-100. Use Neuronpedia open-source NLA pipeline.
+- Tests: "is L30-L35 actually about manipulation, or about language/text/world-knowledge?"
+
+### Pros vs cons (for our use)
+
+**Pros**:
+- Cross-architecture / cross-dimensional free (5376-d → 1024-d is trivial when text is the intermediate).
+- No manifold assumptions (sidesteps [V37] structurally, not just empirically).
+- Frozen-substrate compatible (Gemma 4 31B stays frozen — only AV/AR train).
+- Generates interpretable diagnostics as side product.
+- Robust to non-canonicity (per "All Circuits" analysis above).
+
+**Cons**:
+- RL infrastructure heavy (AV needs RL; AR needs supervised + RL co-training).
+- Hundreds of tokens per activation = unworkable for on-robot inference unless cached offline.
+- **Motor planning may be sub-linguistic** — fine 6-DOF gripper trajectory may have content text cannot capture. Critical risk for VLA action chunks specifically.
+- Hallucination risk in AV — model may invent plausible-sounding but inaccurate descriptions.
+- Compute scaling: each frame needs LLM forward pass through AV → cache cost.
+
+### Sequencing recommendation (revised P0)
+
+**Phase 1 — cheap-first parallel diagnostics (~$60-110 total)**:
+- **P0a Stage 1**: shuffle-test probe utility on Gemma 4 31B L26 (~$10).
+- **P0f**: NLA forensic on Gemma 4 L30-L35 over 1K LIBERO frames (~$50-100).
+- Both inform whether substrate carries manipulation-relevant content.
+- Both can run in parallel.
+
+**Phase 2 — decision branch on Phase 1 signal**:
+- If P0a probes + P0f verbalizations BOTH show manipulation content → run **P0a Stage 2/3 ($150-200)** for probe-output matching, then **P0b GW distillation ($300-500)** for structural transfer.
+- If P0f shows interesting features but P0a probes weak → run **P0e NLA auxiliary loss ($500-1K)** instead of GW.
+- If P0f shows L30-L35 is mostly language/text-knowledge → escalate to **P0d full symbolic distillation ($2-5K)** OR pivot to different layer.
+- If both fail → distillation from Gemma 4 31B doesn't transfer; pivot to LoRA refinement (P3) or SAE mining (P2).
+
+### References
+
+**Anthropic NLA primary source**:
+- *Natural Language Autoencoders: Turning Claude's thoughts into text*. https://www.anthropic.com/research/natural-language-autoencoders. May 7, 2026.
+
+**Open implementation**:
+- Neuronpedia open-source NLA pipeline (referenced in the Anthropic post as the open-model collaboration).
+
+**Complementary support (added context for V40)**:
+- Chen et al. *All Circuits Lead to Rome: Rethinking Functional Anisotropy in Circuit and Sheaf Discovery for LLMs*. arXiv:2605.12671, ICML 2026 (May 12 2026). Demonstrates 4.1% IoU between functionally-equivalent sheaves on IOI — atom-level non-canonicity argument for why semantic (text) bottleneck is robust where atom-level (Procrustes/MSE) is not.
+
+**Status**: Locked. Adds fourth paradigm to V38 taxonomy. P0 expanded to include P0d (symbolic distillation), P0e (NLA auxiliary loss), P0f (interpretability forensic). P0f promoted to Phase 1 parallel diagnostic alongside P0a Stage 1.
+
+---
+
+## [V41] Activation-space geometry trilogy — formal foundation for why our four paradigms are right (2026-05-21)
+
+**PARENT**: [V37] (manifold-mismatch identified), [V38] (four paradigms), [V40] (symbolic bottleneck added)
+**DOWNSTREAM**: kill criteria updated, P0 sequencing tightened, [V19-P7] new audit principle
+
+**Source**: three convergent theoretical papers establishing the geometric basis for why direct activation-matching losses (MSE, Procrustes) fail and why our four chosen paradigms (probe / GW / temporal / symbolic) succeed.
+
+### The three load-bearing papers
+
+**Paper A — Nikolaou et al.** *Language Models are Injective and Hence Invertible*. arXiv:2510.15511 (ICLR 2026, March 13 2026).
+- **Theorem**: decoder-only Transformer LMs almost-surely injective. For any two distinct prompts s ≠ s', `r(s; θ) ≠ r(s'; θ)` at the last-token representation, for any standard initialization, preserved by any finite number of GD steps.
+- **Mechanism**: Transformer is real-analytic in parameters; collisions form a measure-zero set in parameter space; GD preserves absolute continuity → never lands in the measure-zero set.
+- **SipIt algorithm**: exact prompt recovery from internal activations in provable linear time.
+- **Empirical**: 6 SOTA LMs, billions of collision tests, **zero collisions observed**.
+
+**Paper B — Mishra, Khashabi, Liu.** *Steered LLM Activations are Non-Surjective*. arXiv:2604.09839 (Johns Hopkins, May 7 2026).
+- **Theorem (extends Paper A)**: activation steering pushes residual stream **off the manifold of states reachable from discrete prompts**. "Almost surely no prompt can reproduce the same internal behavior induced by steering."
+- **Geometric formalization**: prompt-reachable activations live on a measure-zero submanifold of ℝᵈ. Any rigid intervention in ambient space lands in a "hole."
+- **Tested**: three widely-used LLMs, empirical confirmation that white-box steered states cannot be reproduced by any prompt.
+
+**Paper C — Arditi, Obeso, Syed, Paleka, Panickssery, Gurnee, Nanda.** *Refusal in Language Models Is Mediated by a Single Direction*. arXiv:2406.11717 (June 17 2024, v3 Oct 30 2024).
+- **Empirical finding**: across 13 open-source chat models up to 72B params, safety refusal mediated by **single 1D direction** in residual-stream activation space.
+- **Methodology**: difference-of-means between (harmful, harmless) prompt sets identifies the direction.
+- **Validation**: erasing the direction disables refusal; adding it induces refusal on benign requests.
+
+### Synthesis — the activation-space geometry the trilogy formalizes
+
+1. **Information preservation** (Paper A): teacher activation **fully encodes input**. Distillation has a well-defined max-info target; the loss problem is "what to compress" not "what to preserve."
+
+2. **Manifold confinement** (Paper B): natural prompt-reachable activations lie on a low-dim submanifold. Any rigid intervention (MSE-pushing student to teacher coords, Procrustes-rotating into teacher frame) **forces target into off-manifold "holes"** that the student's architecture cannot naturally reach via its forward pass.
+
+3. **Mixed-dimensionality concepts** (Paper C + [V37]): some concepts ARE 1D-linearly extractable (refusal, presumably also affordances). Other concepts live on curved submanifolds (days-of-week S¹, hue paraboloid per [V37] Bhalla et al.). LRH partial-truth: probes can extract linear concepts; curved concepts require relational/topological methods.
+
+### Why each of our four paradigms is sound under this trilogy
+
+| Paradigm | Why it respects manifold geometry |
+|---|---|
+| **P0a Probes** (linear-readout integrator) | Projects onto scalar — sidesteps ambient geometry entirely. Paper C empirically validates: some concepts ARE 1D-extractable. |
+| **P0b Gromov-Wasserstein** (relational) | Matches pairwise-distance matrices, not absolute coords. Student manifold stays on its own natural manifold. No off-manifold targeting. |
+| **P0c CEBRA temporal** | Forces temporally-adjacent → embed close. Operates in student's natural latent → on-manifold by construction. |
+| **P0d/e/f NLA symbolic** | Reconstructor decodes text → prompt-reachable activation (on-manifold). Discrete tokens are basis-free. |
+
+### Why direct activation-matching losses are now formally killed
+
+| Loss | Manifold violation |
+|---|---|
+| Plain MSE on projected features (was [V36] recommendation) | Per Paper B: targets off-manifold ambient coords. Student forced to states no prompt can reach. |
+| Procrustes (V35/V36/V37 cascade) | Same + rotational gauge degeneracy. Already deprecated. |
+| Per-position MSE | Worse than pooled MSE — every position pulled off-manifold simultaneously. |
+| Hinton soft-target KD on action outputs | **Survives**: output-space target is task-grounded, manifold-agnostic. Stays in P0 candidate list. |
+
+**Plain MSE on projected features is now DEPRECATED**, not "untested." Don't burn budget testing it.
+
+### Free metric from Paper A — SipIt recoverability
+
+Paper A's SipIt algorithm recovers exact prompt from any layer's activation in linear time. **For us**: cheap student-quality verifier.
+
+**Proposed audit principle [V19-P7]**:
+> After training, check whether SipIt (or surrogate prompt-reconstruction) can recover the LIBERO frame description from the student's hidden state at the matched layer. If student preserves teacher information, this should succeed at near-teacher rate. If not, student has compressed away input-distinguishing information regardless of action accuracy — possibly relevant for OOD generalization.
+
+Cost: ~$5-20 to run SipIt on a held-out frame set. Useful diagnostic for any [P0] arm.
+
+### Connection to "All Circuits Lead to Rome" (Chen et al. arXiv:2605.12671, ICML 2026)
+
+Paper A (representations injective per input) + AC2R (decomposition into circuits non-canonical) are **compatible**:
+- Last-token representation is unique per prompt (Nikolaou).
+- The mechanistic decomposition into edges/sheaves that produces it is not (Chen).
+- → Activation-level distillation can target the unique representation safely. Circuit-level distillation cannot pick a canonical target.
+
+This reinforces V40's text-bottleneck logic: text captures semantic content (which is canonical, per Nikolaou injectivity); atom identity (which is non-canonical, per Chen) is discarded.
+
+### What the trilogy does NOT give us
+
+- No new methods (purely diagnostic / theoretical).
+- No proof that any specific paradigm WILL work — only that the deprecated paradigms structurally cannot.
+- SipIt is for text inputs; LIBERO frame descriptions are constructible but not native input format.
+
+### References
+
+**Primary trilogy**:
+- Nikolaou, G., Mencattini, T., Crisostomi, D., Santilli, A., Panagakis, Y., Rodolà, E. *Language Models are Injective and Hence Invertible*. arXiv:2510.15511, ICLR 2026 (March 13 2026). EPFL + Sapienza + Paradigma + Athens.
+- Mishra, A., Khashabi, D., Liu, A. *Steered LLM Activations are Non-Surjective*. arXiv:2604.09839 (May 7 2026). Johns Hopkins.
+- Arditi, A., Obeso, O., Syed, A., Paleka, D., Panickssery, N., Gurnee, W., Nanda, N. *Refusal in Language Models Is Mediated by a Single Direction*. arXiv:2406.11717 (June 17 2024, v3 Oct 30 2024).
+
+**Already-cited papers this node interlocks with**:
+- Bhalla et al. arXiv:2604.28119 (V37 — curved manifolds, dilution)
+- Mémoli, F. 2011 (V38 — Gromov-Wasserstein foundation)
+- Schneider, Lee, Mathis. Nature 615:642-647, 2023 (V38 — CEBRA)
+- Anthropic *Natural Language Autoencoders* (V40 — symbolic bottleneck)
+- Chen et al. arXiv:2605.12671 ICML 2026 (V40 — non-canonical circuits, AC2R)
+
+**Status**: Locked. Provides formal geometric foundation under V37/V38/V40. No new experiments — sharpens kill criteria + adds [V19-P7] SipIt-style audit principle. Plain MSE on projected features is now formally deprecated (not just untested).
+
+---
+
+## [V19-P7] Audit principle — verify student preserves teacher information via prompt-recovery (2026-05-21)
+
+**PARENT**: [V41] (Nikolaou injectivity + SipIt)
+**ADDS TO**: [V19] audit principles list
+
+**The principle** (new permanent process):
+
+> **After any distillation arm trains, verify the student's matched-layer hidden state still admits prompt-recovery via SipIt (or surrogate prompt-reconstruction model). Recovery success ≥ near-teacher rate confirms information preservation. Recovery failure means the student has compressed away input-distinguishing information regardless of val_loss or sim accuracy — flag for OOD-generalization risk.**
+
+**Why this matters specifically for VLAs**: a student that achieves low val_mse on LIBERO-Spatial but has lost input-distinguishing information will likely overfit narrowly to LIBERO-Spatial scenes and fail on real-robot deployment (XLeRobot). The audit cheaply identifies this failure mode before sim eval.
+
+**Cost**: ~$5-20 per arm. Cheaper than another sim eval.
+
+**Where in pipeline**: post-train, pre-sim-eval. Same place as [V19-P5] (per-dim output range audit) and [V34] (published-ckpt positive control).
+
+**Status**: Locked. Adds to permanent audit discipline alongside [V19-P5], [V19-P6], [V34].
+
+---
+
+## [Phase 1 + E9] Consolidated diagnostic outcome — mission [D16] unachievable at budget (2026-05-21)
+
+**PARENT**: [V41] (formal geometric foundation), prior P0 specification
+**DOWNSTREAM**: [PIV-6] mission re-scope, [V42] kill list revision
+
+### Phase 1 outcomes (E1-E8)
+
+| Exp | Setup | Result | Verdict |
+|---|---|---|---|
+| E1 NLA forensic | Anthropic NLA via Neuronpedia on L30-L35 | Deferred (Neuronpedia infra) | Replaced by E6c |
+| E2 LoRA refinement | smolvla_libero + LoRA r=16, no distill | val=0.085, sim=0/30 | FAIL — diagnosis pending |
+| E3 probe sweep | Linear gripper probe L24/L26/L29/L31/L33/L35 | L29 wins 75% real / 45% shuf (Δ=30pp); L31-L35 weaker (Δ~17-20pp) | PASS — linear paradigm viable at L29 |
+| E4 CKA shuffle | CKA distill at winning weight, teacher_hs shuffled | Shuffle val ≈ real val | FAIL — CKA decorative |
+| E5 LoRA failure-mechanism | Per-dim output range audit on E2 ckpt | Rotation dims (rx/ry/rz) collapsed to 10-16% of cache std | Dimensional collapse on low-variance dims |
+| E5b LoRA + normalize fix | Per-dim normalize, retry LoRA refinement | val=0.49 trained (WORSE than 0.085), sim=0/30 | FAIL — refinement broken beyond normalization |
+| E6b Multi-attribute probes | 5 manipulation attributes on L29/L31/L33/L35 | 1/5 decodable (eef_z_high only, gap 0.245-0.255) | Substrate is action-attribute POOR |
+| E6c Logit-lens late layers | L42/L48/L54/L57 decode | Cuneiform at ALL late layers | Sub-linguistic substrate; P0d/P0e symbolic KILLED |
+| E7 Sliced GW from-scratch | bf16 implementation | Distill ~1e-4 → V1=V2=0.5953 | Implementation broken; rerun as E7b |
+| E7b Distance-match (fp32) | Re-implemented in fp32 | Distill alive 0.10→0.001, V1=0.5953 ≈ V2=0.5954 | Trivially aligned; relational losses KILLED |
+| E8 Attribute-aux head | MSE(linear(s_pool), state.z) | V2 val=0.5905 < V1=0.5953 (Δ=-0.0048) ← first real signal | Sim eval 0/30 across 6 tasks |
+
+### [E9] HALT — train-side positive control fails pre-reg
+
+**Setup**: Exact `HuggingFaceVLA/smolvla_libero` published recipe per HF config.json:
+- lr=1e-4, betas=(0.9, 0.95), wd=1e-10, grad_clip_norm=10
+- warmup=1000, cosine decay to 2.5e-6 over 30K steps
+- batch=64, n_steps=30000
+- chunk_size=10 (our cache constraint; HF used 50)
+- student=lerobot/smolvla_base (no libero init), BC only (V1 arm)
+
+**Training trajectory**:
+
+| Step | train action_loss | val action_loss |
+|---|---|---|
+| 1999 | ~0.6 | **0.5996 (best)** |
+| 11999 | ~0.07 | 1.2416 |
+| 13999 | ~0.07 | 1.4142 |
+| 27999 | ~0.03 | 2.0742 |
+| 29999 | ~0.03 | 1.9422 |
+
+Train memorized fast (loss < 0.1 by step 11K); val degraded monotonically. **Severe overfit** in HF recipe applied to our 18K cache.
+
+**Sim eval**: best ckpt @ step 1999 (val=0.5996) → 0/30 across 3 tasks → pre-reg "<10% → HALT" triggered.
+
+**Diagnosis**: val plateau is intrinsic to the 18K cache:
+- E7b V1 (wd=0.01, lr=5e-5, 12K steps): best_val=0.5953
+- E8 V1 (action-only ref): val plateaued ~0.6
+- E9 V1 (HF recipe, 30K steps): best_val=0.5996
+
+All three runs hit the same val floor (~0.59-0.60) by step 2K-4K regardless of hyperparams. After that point, the model memorizes train and val degrades. **The val floor at 0.59 corresponds to 0% sim. No hyperparameter combination unlocks better sim within this cache size.**
+
+### Strategic implications
+
+**1. Mission [D16] is unachievable at budget.**
+Pipeline cannot reach baseline (≥40% sim) at our 18K cache. Scaling to 100K+ cache would require $2K+ data preparation + $1K+ training × multiple iterations. Combined with [E6b] substrate-narrow + [E6c] sub-linguistic findings + Pi KI paper (full-freeze caps at 10-20%), **competitive ≤1B VLA via Gemma 4 31B extraction is not in reach at our spend cap**.
+
+**2. Previous "distillation kill" empirics partially invalidated.**
+V1≈V2 in all distillation comparisons ([R45], [R48], [R49-R58], [R60], E7, E7b, E8) was an artifact of BOTH arms being at the broken-baseline floor. Cannot distinguish "distillation doesn't help" from "both arms at sim=0%."
+
+**3. Theoretical kills via [V41] still stand.**
+The Mishra non-surjectivity argument is independent of pipeline status. Plain MSE / Procrustes / per-token MSE remain formally deprecated regardless.
+
+**4. Today's empirical work is not wasted — it produced 8 documented failure modes** with mechanistic explanations. See [VLA Failure Mode Catalog] below. This is the seed of the contribution, not a side product.
+
+### Cost summary
+
+- Phase 1 (E1-E8) + E5/E5b: ~$130
+- E7 + E7b + E7c: ~$60
+- E9: ~$30
+- Cumulative session: ~$508 of $5000 budget
+- **Remaining: $4492**
+
+**Status**: Locked. Pre-reg HALT triggered. No further training-pipeline experiments authorized at this cache size. Mission re-scope required ([PIV-6] below).
+
+---
+
+## [V42] Kill list revision — separating theoretical from empirical kills post-[E9] (2026-05-21)
+
+**PARENT**: [E9] HALT (V1≈V2 empirics invalidated for broken-baseline regime)
+
+### Revised kill list
+
+| Paradigm | Kill type | Source | Holds post-E9? |
+|---|---|---|---|
+| Procrustes (fixed + learnable) | Theoretical + empirical | [V35][V36][V41] + [R49-R60] | YES — V41 formal kill independent of pipeline |
+| Plain MSE / per-token MSE on activations | Theoretical | [V41] (Mishra non-surjectivity) | YES — V41 formal kill independent of pipeline |
+| CKA | Theoretical + weakened-empirical | [V41] + [E4] shuffle | Theoretical YES; empirical WEAKENED post-E9 |
+| Sliced GW / distance-match | Theoretical + weakened-empirical | [V41] + [E7][E7b] | Theoretical YES; empirical WEAKENED post-E9 |
+| P0d/P0e symbolic NLA | Empirical | [E6c] cuneiform at all late layers | HOLDS — diagnosis independent of pipeline |
+| LoRA refinement of smolvla_libero | Empirical | [E5b] | HOLDS — applies at this cache size; may revisit at scaled cache |
+| Hinton soft-KD on action outputs | NOT killed | n/a | Untested; survives V41 (output-space target manifold-agnostic) |
+| Attribute-aux distillation | NOT killed | [E8] tentative signal | Δ=-0.005 within broken-baseline noise; revisit at scaled cache |
+
+### Honest framing
+
+**What we can claim**: theoretical kills via [V41] are formal mathematical arguments independent of training-pipeline status. They hold regardless.
+
+**What we cannot claim**: "distillation methodology X doesn't help VLA training" because every V2-vs-V1 comparison ran with both arms at the broken-baseline floor (val~0.59, sim=0%). The empirical evidence is consistent with EITHER "distillation doesn't help" OR "we couldn't measure helpfulness because baselines were broken."
+
+**Practical consequence**: the kill list still narrows the search space for any future work, but the level of confidence varies by category. Theoretical kills are publishable as-is; empirical-only kills require pipeline that hits ≥40% sim baseline to be conclusively re-tested.
+
+**Status**: Locked. Use this table for any future paradigm-selection decisions; do not over-claim empirical kills.
+
+---
+
+## [PIV-6] Mission re-scope — from "competitive VLA" to "Failure Mode Atlas + diagnostic library + one gold nugget" (2026-05-21)
+
+**PARENT**: [E9] HALT + budget reality check
+**SUPERSEDES**: [D16] competitive ≤1B VLA mission (partial — see below)
+
+### What's preserved from [D16]
+
+- ≤1B trainable params constraint (still binding for any artifact we ship)
+- Open-source data only
+- Gemma 4 31B substrate work is preserved as **input to** Atlas (one of multiple VLAs studied), not as **the primary target** of distillation training
+- Budget cap ($3.5-5.5K)
+- Real-world relevance / deployability priority
+
+### What changes
+
+**Old framing**: train a competitive ≤1B VLA using Gemma 4 31B substrate via some extraction methodology.
+
+**New framing**: build a research + practical contribution at our actual budget scale that leverages the mech-interp infrastructure ([V37]-[V41]) we've already developed.
+
+### New mission structure (three components)
+
+**Component A — VLA Failure Mode Atlas** (research paper, ~$800-1.5K)
+- Extend our 8 documented failure modes to 2-3 additional open VLAs (OpenVLA / Pi 0.5 if open / ACT baseline).
+- Systematic empirical characterization across architectures.
+- Each mode: mechanism, diagnostic procedure, observable signature, mitigation.
+- Publishable as workshop or short conference paper.
+
+**Component B — Open VLA Diagnostic Library** (practical artifact, ~$200-500)
+- Python package `vla-diagnose` (name TBD).
+- Implements [V19-P5] per-dim output range audit, [V19-P6] shuffle-test for distillation, [V19-P7] SipIt-style prompt-recovery, probe-based failure detectors.
+- Documentation + example notebooks.
+- Target audience: LeRobot / openpi users.
+
+**Component C — One additional contribution from the gold-nugget list** (~$1-2K)
+- Cross-Embodiment Adapters for LeRobot ecosystem, OR
+- Mech-Interp Diagnosis of Sim-to-Real Gap, OR
+- Cross-VLA Steering Vector Library (high-risk, high-novelty), OR
+- Frontier VLM-as-Perception + Frozen VLA-as-Actor pipeline.
+
+Selection pending user input.
+
+### Budget allocation
+
+| Component | Spend | Cumulative |
+|---|---:|---:|
+| A: Atlas extension | $1500 | $1500 |
+| B: Library | $500 | $2000 |
+| C: Gold nugget (TBD) | $2000 | $4000 |
+| Reserve | $492 | $4492 |
+
+Remaining after pivot: ~$492 reserve within $4492 available.
+
+### Why this works at our budget
+
+- Atlas + library don't require training competitive VLAs — they leverage EXISTING open-source VLAs as study subjects.
+- Mech-interp infrastructure ([V37]-[V41]) we built today is the unique asset; this mission frames it as the deliverable.
+- Component C provides additional novelty depending on user's domain preference.
+- No new "from-scratch competitive VLA" requirement → no [E9]-style pipeline blocker.
+
+### What we drop
+
+- "Match smolvla_libero's 63%" as an explicit target.
+- Full distillation pipeline development from Gemma 4 31B.
+- 100K+ chunk cache rebuild ($2K+ data prep).
+- Real-robot XLeRobot deployment as a primary deliverable (may appear as Component C if user picks cross-embodiment or sim-to-real).
+
+### Honest framing
+
+This is a **scope reduction, not a strategy correction**. The original [D16] mission was mis-scoped against the budget — competitive VLA training requires $10K-$1M per Pi/OpenVLA evidence. The new mission is scoped to what $4492 can actually deliver: research + tooling contribution leveraging accumulated mech-interp knowledge.
+
+**Status**: Pending — awaiting user selection of Component C direction before locking.
+
+---
+
+## VLA Failure Mode Catalog (named asset, 2026-05-21)
+
+**Source**: distilled empirical findings from [R45]-[R60] + [E1-E9] session.
+
+Eight documented failure modes with mechanistic explanations. Each entry: (1) name, (2) symptom, (3) mechanism, (4) detection procedure, (5) provenance in this tree.
+
+### 1. Gripper-dim collapse
+- **Symptom**: model outputs near-constant gripper value (~training mean), never opens/closes.
+- **Mechanism**: chunk sampler under-represents grasp-transition frames (~25:1 imbalance); BCE/MSE loss minimized by predicting mean.
+- **Detection**: per-dim std of model output on held-out frames; gripper dim std < 0.3 × training std → flag.
+- **Provenance**: [R48], [V19-P5].
+
+### 2. Action-magnitude attenuation
+- **Symptom**: translation actions output at ~50% of cache magnitude; gripper preserved.
+- **Mechanism**: continued fine-tuning from working baseline at small data scale; catastrophic forgetting at action-prediction layer.
+- **Detection**: per-dim mean(abs(output)) vs per-dim mean(abs(cache_target)) ratio; ratio < 0.7 → flag.
+- **Provenance**: [R51A], [R49-R58].
+
+### 3. Sub-linguistic substrate
+- **Symptom**: logit-lens decode of mid-to-late transformer layers returns rare/cuneiform tokens, not English.
+- **Mechanism**: image-token hidden states at these layers live in pre-linguistic feature space; logit-lens picks highest-norm rare-token embeddings.
+- **Detection**: decode top-k tokens via tied lm_head at target layer; if >50% are rare-unicode/cuneiform → layer is sub-linguistic.
+- **Provenance**: [E6c], [V40] (text bottleneck constraint).
+
+### 4. Substrate-narrow capability
+- **Symptom**: linear probes recover only 1-2 of N candidate action attributes at viable threshold (≥75%).
+- **Mechanism**: substrate carries only a subset of manipulation-relevant features in linearly decodable form.
+- **Detection**: train Arditi-style 1D probes on 5-10 candidate attributes; report decodability ratio.
+- **Provenance**: [E6b].
+
+### 5. Dimensional-collapse on heterogeneous-scale outputs
+- **Symptom**: low-variance output dims (typically rotations) collapse to ~10% of cache std; high-variance dims preserved.
+- **Mechanism**: MSE loss dominated by high-variance dims; model under-learns low-variance dims because mean-prediction nearly minimizes their contribution.
+- **Detection**: per-dim std(output)/std(cache_target) ratio; any dim < 0.3 → flag.
+- **Provenance**: [E5].
+
+### 6. Trivial-projection distillation
+- **Symptom**: distillation loss converges to ~0 within ~1K steps regardless of teacher information; shuffle-test gives equivalent loss to real teacher.
+- **Mechanism**: fixed or learnable random projection from teacher dim to student dim, composed with Procrustes rotational freedom, gives unconstrained map.
+- **Detection**: shuffle teacher features within batch ([V19-P6]); if distill loss unchanged → projection trivial.
+- **Provenance**: [V35], [V36], [R60].
+
+### 7. Rigid-alignment manifold-mismatch
+- **Symptom**: distillation loss converges but student fails to inherit teacher's behavior; same outcome across multiple rigid-alignment loss variants.
+- **Mechanism**: Mishra non-surjectivity ([V41]) — direct activation matching targets off-manifold states that student cannot naturally reach.
+- **Detection**: post-train SipIt-style audit ([V19-P7]) — does student preserve prompt-distinguishing info?
+- **Provenance**: [V37], [V41], [R49-R60] consolidated.
+
+### 8. Val-sim decoupling at small-cache
+- **Symptom**: training reaches low val_loss (~0.59-0.60) but sim eval is 0%; multiple recipes give same val floor → same sim outcome.
+- **Mechanism**: cache size below the threshold required for the architecture; val_loss measures local prediction quality, sim measures temporally-extended task completion. Small cache permits memorization without policy learning.
+- **Detection**: train identical recipe on N% subsets of cache; if val plateaus at same floor across subsets → cache-bound.
+- **Provenance**: [E9].
+
+### Use of this catalog
+
+- Component A (Atlas paper) extends each of these to 2-3 additional VLAs.
+- Component B (library) provides programmatic detection for each.
+- Practitioners can reference this catalog when their VLA fails; matches symptom → mechanism → fix.
+
+**Status**: Locked as named asset. Living document — extend as new failure modes are observed.
+
+---
+
+## [V19-P5] Audit principle — validate per-dim output range before claiming train-eval ready (2026-05-20)
+
+**PARENT**: [R48] root cause analysis
+**ADDS TO**: [V19] audit principles list
+
+**The principle** (now permanent process):
+
+> **Before sim eval, inspect per-dimension statistics of trained policy outputs against training-distribution per-dim statistics. Any dim where output std < 0.5 × training std OR mean differs by > 1 × training std indicates dimensional collapse — policy will likely fail in deployment regardless of aggregate val_mse.**
+
+This catches gripper collapse, action smoothing, dim-specific underflow, and similar dimensional failures that hide behind aggregate metrics.
+
+**Cost of skipping**: [R48] burned $25 on training arms whose dimensional collapse could have been caught with $0.10 of inference + statistics computation after training.
+
+**Where in pipeline**: post-train, pre-sim-eval. Same place [V34] adds the published-ckpt positive control.
+
+**Status**: Locked. Adds to permanent process discipline alongside [V19], [V34].
+
+---
+
+## Phase 5b paused — next direction depends on recipe vs starting-checkpoint trade-off (2026-05-20)
+
+```
+[POST-R48] Two paths to test distillation hypothesis
+├─ PATH A: Fix from-scratch recipe, then re-test V1'/V2'
+│   - Implement grasp-balanced sampler + BCE gripper loss
+│   - Re-train V1' as new baseline (target ≥30%)
+│   - Then V2' distillation on the working recipe
+│   - Cost: ~$50-100 recipe debug + $100-150 retest = $150-250 total
+│   - Tests stronger claim: "distillation enables from-scratch training"
+│   - Risk: recipe fix may not work first try; multi-stage compound risk
+│
+├─ PATH B: Start from smolvla_libero (63% baseline), test refinement
+│   - V1'': BC continue-fine-tune from smolvla_libero
+│   - V2'': BC + Procrustes continue-fine-tune from smolvla_libero
+│   - Compare to smolvla_libero baseline (63%) + each other
+│   - Cost: ~$80-120 total
+│   - Tests practical claim: "distillation improves working VLA baselines"
+│   - Risk: smaller delta to detect (refinement vs train-from-zero)
+│
+├─ RECOMMENDED: Path B first (cheaper, faster), Path A only if B shows signal
+└─ STATUS: pending experimental direction
+```
+
+---
+
+## Phase 5b ready — proper V1' vs V2' distillation comparison (2026-05-20)
+
+```
+[CURRENT POST-R47] Phase 5b: distillation hypothesis test, properly run
+├─ TYPE: Pending experimental phase
+├─ PARENT: [R47] pipeline validation
+├─ CONTEXT: With pipeline validated at 63% baseline, the [R45] question
+│           (does Procrustes distillation from Gemma 4 31B help) becomes
+│           testable. Previous failure was training quality, not pipeline.
+├─ NEXT EXPERIMENT [P0]:
+│   - Student: smolvla_base (not smolvla_libero — clean fine-tune from scratch)
+│   - Training: 20K steps, full LIBERO-Spatial (50K+ frames), normalize shim wired
+│   - Two arms: V1' BC only vs V2' BC + 0.5·Procrustes(student↔Gemma 4 31B L29)
+│   - Eval: LIBERO-Spatial 10×10 = 100 episodes per arm
+│   - Cost cap: $150
+├─ DECISION CRITERIA (pre-registered):
+│   - V1' ≥30% sim → adequate training, distillation comparison meaningful
+│   - V2' beats V1' by ≥10pp → distillation helps, green-light dual-teacher
+│   - V2' within ±5pp of V1' → distillation doesn't help → consider pivots
+│   - V1' still <10% → training recipe inadequate, debug before distillation
+├─ DOWNSTREAM (conditional):
+│   - Dual-teacher distillation (PaliGemma + Gemma 4 31B → 1B student) [PIV-6]
+│   - SAE mining of Gemma 4 31B (orthogonal extraction methodology)
+│   - Real-robot deployment (XLeRobot) [PIV-7]
+└─ STATUS: Pending. Spec drafted; awaiting launch decision.
+```
 
 ---
 

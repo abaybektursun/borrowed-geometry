@@ -1,0 +1,174 @@
+{
+  "_source": "s3://pg-lineage-769063704696/results/w12_unblind/out/unblind_base-pt.json",
+  "_verdict": "MIXED \u2014 gain enriched AND routing structured above the null (report the split)",
+  "_claim": "Gain (diagonal) is enriched ~10-26\u00d7 over the matched-random null; routing (off-diagonal) is structured but near chance (~1.2-1.7\u00d7); out-of-span energy (f_perp) is large but the most-structured component does the least.",
+  "headline_k": 64,
+  "fdr_q": 0.05,
+  "n_layers": 26,
+  "matrices": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj"
+  ],
+  "E_gain": {
+    "q_proj": {
+      "mean": 9.579,
+      "lo": 7.614,
+      "hi": 11.623
+    },
+    "k_proj": {
+      "mean": 10.487,
+      "lo": 8.158,
+      "hi": 12.998
+    },
+    "v_proj": {
+      "mean": 16.422,
+      "lo": 5.94,
+      "hi": 35.461
+    },
+    "o_proj": {
+      "mean": 26.469,
+      "lo": 21.797,
+      "hi": 31.28
+    },
+    "gate_proj": {
+      "mean": 23.594,
+      "lo": 20.048,
+      "hi": 27.231
+    },
+    "up_proj": {
+      "mean": 15.619,
+      "lo": 10.616,
+      "hi": 21.008
+    },
+    "down_proj": {
+      "mean": 23.568,
+      "lo": 16.454,
+      "hi": 31.54
+    }
+  },
+  "C_route": {
+    "q_proj": {
+      "mean": 1.665,
+      "lo": 1.59,
+      "hi": 1.769
+    },
+    "k_proj": {
+      "mean": 1.397,
+      "lo": 1.336,
+      "hi": 1.48
+    },
+    "v_proj": {
+      "mean": 1.162,
+      "lo": 1.097,
+      "hi": 1.231
+    },
+    "o_proj": {
+      "mean": 1.475,
+      "lo": 1.331,
+      "hi": 1.646
+    },
+    "gate_proj": {
+      "mean": 1.399,
+      "lo": 1.338,
+      "hi": 1.471
+    },
+    "up_proj": {
+      "mean": 1.202,
+      "lo": 1.164,
+      "hi": 1.242
+    },
+    "down_proj": {
+      "mean": 1.302,
+      "lo": 1.245,
+      "hi": 1.362
+    }
+  },
+  "f_perp": {
+    "q_proj": {
+      "mean": 0.098,
+      "lo": 0.096,
+      "hi": 0.099
+    },
+    "k_proj": {
+      "mean": 0.508,
+      "lo": 0.501,
+      "hi": 0.515
+    },
+    "v_proj": {
+      "mean": 0.532,
+      "lo": 0.5,
+      "hi": 0.55
+    },
+    "o_proj": {
+      "mean": 0.105,
+      "lo": 0.103,
+      "hi": 0.107
+    },
+    "gate_proj": {
+      "mean": 0.745,
+      "lo": 0.743,
+      "hi": 0.746
+    },
+    "up_proj": {
+      "mean": 0.745,
+      "lo": 0.742,
+      "hi": 0.747
+    },
+    "down_proj": {
+      "mean": 0.743,
+      "lo": 0.739,
+      "hi": 0.745
+    }
+  },
+  "gain_frac": {
+    "q_proj": {
+      "mean": 0.00422,
+      "lo": 0.00334,
+      "hi": 0.00512
+    },
+    "k_proj": {
+      "mean": 0.00505,
+      "lo": 0.00389,
+      "hi": 0.00625
+    },
+    "v_proj": {
+      "mean": 0.01053,
+      "lo": 0.00271,
+      "hi": 0.02539
+    },
+    "o_proj": {
+      "mean": 0.01158,
+      "lo": 0.00948,
+      "hi": 0.0137
+    },
+    "gate_proj": {
+      "mean": 0.00262,
+      "lo": 0.00221,
+      "hi": 0.00303
+    },
+    "up_proj": {
+      "mean": 0.00176,
+      "lo": 0.00117,
+      "hi": 0.00241
+    },
+    "down_proj": {
+      "mean": 0.00268,
+      "lo": 0.00185,
+      "hi": 0.00367
+    }
+  },
+  "n_oos_above_null": {
+    "q_proj": 0,
+    "k_proj": 0,
+    "v_proj": 6,
+    "o_proj": 2,
+    "gate_proj": 2,
+    "up_proj": 4,
+    "down_proj": 5
+  }
+}

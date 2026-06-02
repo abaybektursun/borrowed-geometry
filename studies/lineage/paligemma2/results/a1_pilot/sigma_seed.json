@@ -1,0 +1,35 @@
+{
+  "config": "CEILING",
+  "task": "VQAv2",
+  "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "n_seeds": 5,
+  "per_seed_score": {
+    "0": 0.7333333333333336,
+    "1": 0.7416666666666666,
+    "2": 0.743,
+    "3": 0.7410000000000001,
+    "4": 0.7423333333333334
+  },
+  "per_seed_score_pct": {
+    "0": 73.33,
+    "1": 74.17,
+    "2": 74.3,
+    "3": 74.1,
+    "4": 74.23
+  },
+  "mean": 0.7402666666666666,
+  "mean_pct": 74.027,
+  "sigma_seed": 0.003946869364164065,
+  "sigma_seed_pct": 0.395,
+  "population_std_ddof0": 0.003530187278632888,
+  "min": 0.7333333333333336,
+  "max": 0.743,
+  "blinding_note": "ONLY CEILING ran. PRIMARY-A/B and FLOOR NOT run (spec \u00a76)."
+}

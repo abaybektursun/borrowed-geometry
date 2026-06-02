@@ -1,0 +1,549 @@
+{
+  "task": "AI2D",
+  "model": "google/paligemma2-3b-mix-224",
+  "dataset": "lmms-lab/ai2d",
+  "split": "test",
+  "metric": "accuracy (exact-match string == gold option text, big_vision VQA scorer, to_lower=False)",
+  "published": 74.7,
+  "published_source": "https://huggingface.co/google/paligemma2-3b-mix-224 (model card 224-3B AI2D); cross-checked ai.google.dev model-card-2 + arXiv:2412.03555 Table 13",
+  "n_items": 500,
+  "n_full_split": 3088,
+  "seed": 0,
+  "batch_size": 16,
+  "acc_exact": 0.758,
+  "acc_exact_pct": 75.8,
+  "acc_norm": 0.758,
+  "acc_norm_pct": 75.8,
+  "n_correct_exact": 379,
+  "n_correct_norm": 379,
+  "elapsed_sec": 37.7,
+  "prompt_recipe": {
+    "PREFIX": "answer en ",
+    "PROMPT": "choose from:",
+    "PROMPT_SEP": " \t ",
+    "example_prompt": "answer en  Base your answers on the food chain below and on your knowledge of science. Which among the below is a producer? choose from: Ant \t Poison dart \t Lizards \t Plants",
+    "source": "google-research/big_vision .../proj/paligemma/transfers/ai2d.py"
+  },
+  "sample_records": [
+    {
+      "question": "Base your answers on the food chain below and on your knowledge of science. Which among the below is a producer?",
+      "options": [
+        "Ant",
+        "Poison dart",
+        "Lizards",
+        "Plants"
+      ],
+      "gold": "Plants",
+      "pred": "Plants",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What type of nitrogen can plants use?",
+      "options": [
+        "Nitrate",
+        "Nitrite",
+        "Ammonia",
+        "Nitrosopira"
+      ],
+      "gold": "Nitrate",
+      "pred": "Ammonia",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "In the diagram of the life cycle of a fly, what letter represents the Pupae stage?",
+      "options": [
+        "D",
+        "A",
+        "B",
+        "C"
+      ],
+      "gold": "C",
+      "pred": "C",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What part does F represent?",
+      "options": [
+        "eyes",
+        "legs",
+        "antennae",
+        "wings"
+      ],
+      "gold": "wings",
+      "pred": "wings",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which is the main source of energy?",
+      "options": [
+        "Producer",
+        "Primary consumer",
+        "Secondary consumer",
+        "Sun"
+      ],
+      "gold": "Sun",
+      "pred": "Sun",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What would happen if the deer population increased?",
+      "options": [
+        "grass would decrease",
+        "owl would increase",
+        "wolf would decrease",
+        "grass would increase"
+      ],
+      "gold": "grass would decrease",
+      "pred": "grass would decrease",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What is at the top of the food chain?",
+      "options": [
+        "caribous",
+        "black bear",
+        "evergreen",
+        "grass"
+      ],
+      "gold": "black bear",
+      "pred": "black bear",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which insect is depicted in the diagram?",
+      "options": [
+        "Cockroach",
+        "Scorpion",
+        "Ant",
+        "Beetle"
+      ],
+      "gold": "Ant",
+      "pred": "Ant",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which of these is the highest in the food chain in this diagram?",
+      "options": [
+        "phytoplankton",
+        "piscivorous fish",
+        "planktivorous fish",
+        "zooplankton"
+      ],
+      "gold": "piscivorous fish",
+      "pred": "piscivorous fish",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which label refers to the part of the cycle where hatching occurs?",
+      "options": [
+        "A",
+        "M",
+        "I",
+        "K"
+      ],
+      "gold": "I",
+      "pred": "I",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which part of the above diagram develops into a root?",
+      "options": [
+        "F",
+        "E",
+        "D",
+        "C"
+      ],
+      "gold": "E",
+      "pred": "F",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "In the eight phase lunar cycle shown, what position is next to last quarter?",
+      "options": [
+        "full moon",
+        "new moon",
+        "waning gibbous",
+        "first quarter"
+      ],
+      "gold": "waning gibbous",
+      "pred": "waning gibbous",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What letter in the diagram represents nymphs?",
+      "options": [
+        "E",
+        "C",
+        "D",
+        "B"
+      ],
+      "gold": "E",
+      "pred": "C",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "Based on the food web, what would likely happen if the secondary consumers are removed from the community?",
+      "options": [
+        "The kingfishers would start to eat algae.",
+        "The algae population would decrease.",
+        "Water beetles would eat snails.",
+        "The kingfishers would starve."
+      ],
+      "gold": "The kingfishers would starve.",
+      "pred": "The kingfishers would starve.",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "You can see how organisms are interconnected from the diagram given. What will be the effect if all the Killer whales are removed?",
+      "options": [
+        "The population of tuna will increase",
+        "Mouse will decrease in number",
+        "The phytoplankton will decrease",
+        "The grasshopper will die"
+      ],
+      "gold": "The population of tuna will increase",
+      "pred": "The population of tuna will increase",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Tiger is the top predator in the food chain true or false?",
+      "options": [
+        "False the Cobra is",
+        "False the deer is",
+        "False the frog is",
+        "True"
+      ],
+      "gold": "True",
+      "pred": "True",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which of these is a natural satellite of the earth?",
+      "options": [
+        "penumbra",
+        "umbra",
+        "moon",
+        "sun"
+      ],
+      "gold": "moon",
+      "pred": "moon",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "The medulla rests atop what part of the brain?",
+      "options": [
+        "The pituitary gland",
+        "The spinal cord",
+        "The hippocampus",
+        "The cerebellum"
+      ],
+      "gold": "The spinal cord",
+      "pred": "The cerebellum",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "In the life cycle of a mosquito,which stage have wings?",
+      "options": [
+        "larvae",
+        "nymph",
+        "adult",
+        "pupae"
+      ],
+      "gold": "adult",
+      "pred": "adult",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "In the diagram of the food web shown, what does the bengal tiger consume directly?",
+      "options": [
+        "organgutan",
+        "sumatran rhino",
+        "dawn bat",
+        "probiscis monkey"
+      ],
+      "gold": "sumatran rhino",
+      "pred": "sumatran rhino",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "The diagram shows four stages in life cycle , between egg and pupa stage , which process must occur?",
+      "options": [
+        "pupa",
+        "larval stages",
+        "adult",
+        "clouds"
+      ],
+      "gold": "larval stages",
+      "pred": "larvae",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "What is the Centrosome?",
+      "options": [
+        "A small cavity in the cytoplasm of a cell, bound by a single membrane and containing water, food, or metabolic waste",
+        "Consisting of interconnected or interwoven parts; composite.",
+        "A small region of cytoplasm adjacent to the nucleus that contains the centrioles and serves to organize microtubules.",
+        "A minute round particle composed of RNA and protein that is found in the cytoplasm of living cells and serves as the site of assembly for polypeptides encoded by messenger RNA."
+      ],
+      "gold": "A small region of cytoplasm adjacent to the nucleus that contains the centrioles and serves to organize microtubules.",
+      "pred": "A small region of cytoplasm adjacent to the nucleus that contains the centrioles and serves to organize microtubules.",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What does the letter E represent?",
+      "options": [
+        "The Inferior Lobes",
+        "The Cardiac Notch",
+        "The Middle Lobe",
+        "The Hilum of Trachea"
+      ],
+      "gold": "The Cardiac Notch",
+      "pred": "The Middle Lobe",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "From the above food web diagram, plants are?",
+      "options": [
+        "predator",
+        "energy source for consumers",
+        "shelter for other species",
+        "decomposer"
+      ],
+      "gold": "energy source for consumers",
+      "pred": "energy source for consumers",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "label B refers to what?",
+      "options": [
+        "Caudal fin",
+        "first dorsal fin",
+        "pelvic fin",
+        "finlets"
+      ],
+      "gold": "Caudal fin",
+      "pred": "Caudal fin",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which letter represents the Spurred flower?",
+      "options": [
+        "G",
+        "H",
+        "F",
+        "E"
+      ],
+      "gold": "E",
+      "pred": "F",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "What will happen to the rabbit population if the fox population grows?",
+      "options": [
+        "It will decrease",
+        "It will remain the same",
+        "It will increase",
+        "NA"
+      ],
+      "gold": "It will decrease",
+      "pred": "It will decrease",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What is the structure marked E?",
+      "options": [
+        "Uppler layer of the Mantle",
+        "Continental plate",
+        "mantle",
+        "Oceanic Plate"
+      ],
+      "gold": "Continental plate",
+      "pred": "Continental plate",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What is the producer in the food chain shown?",
+      "options": [
+        "grass",
+        "mouse",
+        "owl",
+        "none of the above"
+      ],
+      "gold": "grass",
+      "pred": "grass",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What appears in stage A?",
+      "options": [
+        "Neap Tide",
+        "Low Tides",
+        "Spring Tides",
+        "High Tides"
+      ],
+      "gold": "Neap Tide",
+      "pred": "High Tides",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "Which is a carnivore?",
+      "options": [
+        "shrimp",
+        "shark",
+        "clam",
+        "plant"
+      ],
+      "gold": "shark",
+      "pred": "shark",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "From the above food web diagram, which species receive energy from mouse",
+      "options": [
+        "rabbit",
+        "owl",
+        "plants",
+        "deer"
+      ],
+      "gold": "owl",
+      "pred": "owl",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Based on the given food web diagram, what would likely happen if the population of earthworms increases?",
+      "options": [
+        "Less food for insects.",
+        "less food for animals",
+        "More food for birds",
+        "more food for plants"
+      ],
+      "gold": "More food for birds",
+      "pred": "Less food for insects.",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "What letter represents a pupa?",
+      "options": [
+        "D",
+        "B",
+        "C",
+        "A"
+      ],
+      "gold": "C",
+      "pred": "C",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "According to the given food chain, the owl feeds on",
+      "options": [
+        "mouse",
+        "Grasshopper",
+        "grass",
+        "sun"
+      ],
+      "gold": "mouse",
+      "pred": "mouse",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "What is at the top of the food chain?",
+      "options": [
+        "mackerel",
+        "phytoplankton",
+        "small fish",
+        "large shark"
+      ],
+      "gold": "large shark",
+      "pred": "large shark",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "Which label depicts an apple?",
+      "options": [
+        "M",
+        "B",
+        "L",
+        "G"
+      ],
+      "gold": "M",
+      "pred": "M",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "From the above food web diagram, which species eat animal",
+      "options": [
+        "sparrow",
+        "snake",
+        "mouse",
+        "grass"
+      ],
+      "gold": "snake",
+      "pred": "sparrow",
+      "exact": false,
+      "norm": false
+    },
+    {
+      "question": "The molten rock material under the earth's crust, from which igneous rock is formed by cooling is known as",
+      "options": [
+        "Roches",
+        "Sediments",
+        "Magma",
+        "Fusion"
+      ],
+      "gold": "Magma",
+      "pred": "Magma",
+      "exact": true,
+      "norm": true
+    },
+    {
+      "question": "According to the given food chain, which organism does not feed on other animals?",
+      "options": [
+        "man",
+        "beetle",
+        "bacteria",
+        "guava"
+      ],
+      "gold": "guava",
+      "pred": "guava",
+      "exact": true,
+      "norm": true
+    }
+  ]
+}

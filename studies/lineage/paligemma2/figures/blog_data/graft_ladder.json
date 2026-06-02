@@ -1,0 +1,46 @@
+{
+  "_source": "s3://pg-lineage-769063704696/results/eq1_figs/out/fig_index.json",
+  "_tag": "CONFIRMATORY",
+  "_verdict": "H_threshold; onset ~512 (seed-unstable), robust by 1024; random=0 (subspace necessary)",
+  "_claim": "Capability install has a rank threshold: R_cap ~0 until rank 512 (seed-unstable), robust by 1024; a random subspace installs 0 at every rank (the change-subspace is necessary).",
+  "ranks": [
+    8,
+    32,
+    128,
+    256,
+    512,
+    1024
+  ],
+  "R_cap": [
+    0.0,
+    0.002902757619738752,
+    0.0,
+    0.01451378809869376,
+    0.3468795355587808,
+    0.9738751814223512
+  ],
+  "emit": [
+    0.0,
+    0.026835443037974683,
+    0.0,
+    0.014177215189873417,
+    0.5351898734177215,
+    0.8911392405063291
+  ],
+  "no_retrain_R_cap": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.7982583454281567
+  ],
+  "random_subspace_R_cap": {
+    "512": 0.0,
+    "1024": 0.0
+  },
+  "seed1_512": {
+    "R_cap": 0.1509433962264151,
+    "emit": 0.22329113924050634
+  }
+}

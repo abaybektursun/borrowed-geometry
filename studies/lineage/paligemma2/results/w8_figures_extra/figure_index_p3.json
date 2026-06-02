@@ -1,0 +1,65 @@
+{
+  "workstream": "P3 \u2014 scaling external-validity figure (spec \u00a72.5)",
+  "prereg_tag": "prereg-v10 @ 80b1167",
+  "discipline": "Figure ILLUSTRATES a claim independently backed by numbers + CIs already adjudicated in the lineage journal; never standalone evidence. Caption states number + CI + null + CONFIRMATORY tag. 3B numbers from a1_contrast/aggregate.json (VQAv2-task, like-for-like with the 10B VQAv2-only experiment).",
+  "script": "infra/pg/p3_scaling_fig.py",
+  "input_hashes": {
+    "a1_10b/aggregate.json": "33a4fe93",
+    "a1_contrast/aggregate.json": "a2cb0e14"
+  },
+  "figures": [
+    {
+      "stem": "fig11_scaling_3b_10b",
+      "tag": "CONFIRMATORY",
+      "files": [
+        "/vol/results/w8_figures_extra/fig11_scaling_3b_10b.png",
+        "/vol/results/w8_figures_extra/fig11_scaling_3b_10b.pdf"
+      ],
+      "claim": "The per-tower split (vision TRANSLATED, LM REWRITTEN) holds at 10B under the identical frozen recipe; the split does NOT flip at scale (pre-registered \u00a72.5 check).",
+      "backing_number": {
+        "S_A_10b": 0.9167,
+        "S_B_10b": 0.1496,
+        "S_A_3b": 0.9316,
+        "S_B_3b": 0.1841,
+        "per_config_10b_pct": {
+          "CEILING": 78.85,
+          "PRIMARY_A": 76.883,
+          "PRIMARY_B": 58.767,
+          "FLOOR": 55.233
+        },
+        "per_config_3b_pct": {
+          "CEILING": 74.027,
+          "PRIMARY_A": 72.656,
+          "PRIMARY_B": 57.678,
+          "FLOOR": 53.989
+        }
+      },
+      "ci": {
+        "S_A_10b": [
+          0.9045,
+          0.9291
+        ],
+        "S_B_10b": [
+          0.0739,
+          0.2188
+        ],
+        "S_A_3b": [
+          0.9008,
+          0.9596
+        ],
+        "S_B_3b": [
+          0.126,
+          0.2369
+        ]
+      },
+      "null": "base+base FLOOR (S=0); frozen rule S>=0.90 translate / S<0.70 repurpose",
+      "source": {
+        "10b": "a1_10b/aggregate.json",
+        "3b": "a1_contrast/aggregate.json (VQAv2-task, like-for-like with 10B)"
+      },
+      "3b_source_choice": "VQAv2-task numbers from a1_contrast/aggregate.json (NOT the battery S\u0304). Reason: the 10B experiment is VQAv2-only; using the VQAv2-specific 3B contrast is the like-for-like comparison. The battery S\u0304 is multi-task and would conflate task-selection with scale effects.",
+      "caption": "P3 \u2014 scaling external-validity check (spec \u00a72.5). The per-tower split holds at 10B: vision S_A=0.917 CI95[0.904,0.929] (\u2192TRANSLATED, \u22650.90 threshold) and LM S_B=0.150 CI95[0.074,0.219] (\u2192REWRITTEN, <0.70 threshold) under the IDENTICAL frozen recipe (VQAv2, LoRA r16/\u03b132/1500 steps). 3B reference (a1_contrast/aggregate.json, same task): S_A=0.93 CI95[0.901,0.960], S_B=0.18 CI95[0.126,0.237]. The split does NOT flip at scale. NULL = base+base FLOOR (S=0) + frozen rule (S\u22650.90\u2192translate; S<0.70\u2192repurpose). Right inset: raw accuracy (%) \u2014 10B CEILING is higher, preserving the informative gap. 3B numbers: VQAv2-task from a1_contrast (like-for-like with 10B, single-task). Honest caveat: 10B uses the SAME frozen recipe; if critics later flag undertrained, the verdict stands directionally but should be re-evaluated at matched budget. prereg-v10 @ 80b1167. [CONFIRMATORY \u00b7 pre-registered \u00a72.5]",
+      "verdict_10b": "H_repurpose for: LM (PRIMARY-B) (that tower's change IS necessary)"
+    }
+  ]
+}

@@ -1,0 +1,384 @@
+{
+  "task": "coco_captions",
+  "config": "FLOOR",
+  "seed": 1,
+  "dataset": "lmms-lab/COCO-Caption",
+  "train_split": "val",
+  "eval_split": "val",
+  "metric": "CIDEr-D",
+  "metric_source": "pycocoevalcap.cider (Vedantam CVPR2015); PTBTokenizer; salaniz/pycocoevalcap",
+  "prompt_source": "big_vision proj/paligemma/transfers/coco_caption.py PREFIX='caption en\\n'",
+  "prompt_prefix": "caption en\n",
+  "score": 1.1468536038474726,
+  "n_eval": 1000,
+  "n_train": 16384,
+  "same_split_disjoint": true,
+  "recipe": {
+    "task": "coco_captions",
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "train_connector": true,
+    "optimizer": "adamw_torch",
+    "lr": 2e-05,
+    "weight_decay": 0.0,
+    "warmup_ratio": 0.03,
+    "lr_scheduler": "cosine",
+    "max_steps": 1500,
+    "train_batch_size": 8,
+    "grad_accum": 1,
+    "max_label_len": 48,
+    "n_train": 16384,
+    "n_eval": 1000,
+    "eval_batch_size": 16,
+    "max_new_tokens": 32,
+    "dtype": "bfloat16"
+  },
+  "train_loss_start": 7.985372066497803,
+  "train_loss_end_mean10": 1.9335006475448608,
+  "trainable_report": {
+    "config": "FLOOR",
+    "vision_init": "V0",
+    "lm_init": "L0",
+    "swap_info": {
+      "vision": {
+        "source": "google/siglip-so400m-patch14-224",
+        "vision_pos_embed_action": "none (native 224, 256 positions \u2014 direct load)",
+        "vision_pos_embed_resized": [],
+        "vision_confidence": "full",
+        "n_keys_loaded": 437
+      },
+      "lm": {
+        "source": "google/gemma-2-2b",
+        "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+        "n_decoder_keys_swapped": 287,
+        "n_embedding_keys_kept": 1,
+        "embedding_keys_kept": [
+          "embed_tokens.weight"
+        ]
+      }
+    },
+    "swap_gate": {
+      "swapped": {
+        "vision_tower": {
+          "max_abs_delta_vs_PG": 0.125
+        },
+        "language_model": {
+          "max_abs_delta_vs_PG": 0.1640625
+        }
+      },
+      "non_swapped_bitwise_identical": {
+        "multi_modal_projector": true
+      },
+      "param_counts": {
+        "vision_tower": {
+          "n_keys": 437,
+          "n_params": 412442352
+        },
+        "language_model": {
+          "n_keys": 288,
+          "n_params": 2617143552
+        },
+        "multi_modal_projector": {
+          "n_keys": 2,
+          "n_params": 2656512
+        }
+      },
+      "forward_finite": true
+    },
+    "trainable_params": 23423232,
+    "total_params": 3053009136,
+    "trainable_pct": 0.7672,
+    "lora_params": 20766720,
+    "connector_params": 2656512,
+    "submodule_paths": {
+      "vision_tower": "model.vision_tower",
+      "multi_modal_projector": "model.multi_modal_projector",
+      "language_model": "model.language_model"
+    }
+  },
+  "train_secs": 263.0,
+  "elapsed_sec": 304.4,
+  "gpu": "NVIDIA B200",
+  "sample_predictions": [
+    {
+      "prompt": "caption en\n",
+      "pred": "A sandwich with bacon and cheese on a bun.",
+      "score": null,
+      "gt": [
+        "A bun with an egg and cheese and bacon",
+        "A bacon and egg sandwich with cheese on a white plate."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man riding a skateboard down a wooden ramp.",
+      "score": null,
+      "gt": [
+        "A skateboarder flipping his skateboard going down a ramp",
+        "A person doing a trick on a skate board."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A cat laying on a bed with a blue blanket.",
+      "score": null,
+      "gt": [
+        "this is a grey cat laying down on a bed",
+        "a cat lays down on a bed "
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A plate of food with meat and vegetables.",
+      "score": null,
+      "gt": [
+        "Plate of food, including hot dog, ribs, beans, and corn.",
+        "Several food items like meat and vegetables on a white plate."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A group of people standing around a table.",
+      "score": null,
+      "gt": [
+        "A group of people holding cell phones and posing.",
+        "A group of people standing in a room together."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A plate with a sandwich and a bag of chips.",
+      "score": null,
+      "gt": [
+        "A sandwich that has a sandwich and chips on it.",
+        "A large club sandwich with bacon, lettuce and tomato and chips."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man in a suit is climbing up a train.",
+      "score": null,
+      "gt": [
+        "a man in a white shirt and his luggage",
+        "A man is leaning down looking at his luggage."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A kitchen with a stove, sink, and counter.",
+      "score": null,
+      "gt": [
+        "a small kitchen with a lot of counter space ",
+        "A kitchen with a black stove top oven near a counter."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A large elephant standing in a grassy field.",
+      "score": null,
+      "gt": [
+        "An elephant with large white tusk standing next to a  forest.",
+        "An elephant with full tusks standing in a field."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A train is traveling down a track at night.",
+      "score": null,
+      "gt": [
+        "A red train with a large engine that's on tracks.",
+        "a close up of a train on a track in the dark"
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A little boy sitting in a chair with a teddy bear.",
+      "score": null,
+      "gt": [
+        "A child sitting on a chair with many stuffed animals.",
+        "a kid with a bear and dogs in its lap"
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A stop sign is on the side of a building.",
+      "score": null,
+      "gt": [
+        "a sign that is next to some trees",
+        "Sign indicating no foot traffic, outside exclusive building"
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man riding a wave on a surfboard.",
+      "score": null,
+      "gt": [
+        "A man in black wetsuit on white surfboard riding wave.",
+        "A man surfing rocking waves in the water."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A large airplane is parked on a tarmac.",
+      "score": null,
+      "gt": [
+        "A large jetliner with a painting on the side of it's cabin.",
+        "An airplane with an advertisement on it sitting near a building."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man riding a skateboard on a ramp.",
+      "score": null,
+      "gt": [
+        "there is a man on a skate board doing a trick",
+        "A young skateboarder stands on his board on a rail. "
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A cat is standing in front of a sink.",
+      "score": null,
+      "gt": [
+        "a cat is standing inside of a bathroom sink",
+        "The cat is getting a drink from the faucet."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man riding a snowboard down a snow covered slope.",
+      "score": null,
+      "gt": [
+        "A skier is turning a corner while going downhill.",
+        "an adult male skiing down a snowy mountain near trees"
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A sign on a bridge over a body of water.",
+      "score": null,
+      "gt": [
+        "An old brick building along side of a river",
+        "a wooden street sign next to a tree and a river"
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A glass of beer next to a plate of food.",
+      "score": null,
+      "gt": [
+        "A photo of beer is cropped next to a photo of food. ",
+        "A split image of a beer and plate of food."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A couple of goats and a sheep are laying on the ground.",
+      "score": null,
+      "gt": [
+        "A couple of goats and a goose in a green field moving about.",
+        "The sheep is standing near a goat and a duck. "
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A toilet with a seat and a lid on top of it.",
+      "score": null,
+      "gt": [
+        "Public toilet with the lid up and a garbage can nearby. ",
+        "A toilet is seen from above with the lid up."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A street filled with people and a traffic light.",
+      "score": null,
+      "gt": [
+        "A group of people walking across a busy city street.",
+        "A fish eye lens shows the corner of a busy city street with bikes, people and buildings."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "Two children sitting on a bed reading a book.",
+      "score": null,
+      "gt": [
+        "A young man sitting next to a little girl on a bed.",
+        "Two young kids in bed, one reading a book."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A group of people riding surf boards in the water.",
+      "score": null,
+      "gt": [
+        "A man rides a wave on his surfboard while other surfers watch from the shore.",
+        "a group of men with surfboards watching a guy surf"
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A bunch of different fruits and vegetables are displayed.",
+      "score": null,
+      "gt": [
+        "Piles of different types of fruit in a grocery store.",
+        "A bunch of fruits lie on display on a stand."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "Two cows are eating hay in a barn.",
+      "score": null,
+      "gt": [
+        "A black and white cow grazing on dry hay next to a black cow.",
+        "A coupe of cows have their heads out, eating some grass. "
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A store filled with many different types of items.",
+      "score": null,
+      "gt": [
+        "A store is filled with chandeliers hanging form the ceiling and various furniture.",
+        "Chandeliers, clocks, lamps, storage units, and statues clustered together."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A group of people standing on a beach with surfboards.",
+      "score": null,
+      "gt": [
+        "A group of men and women holding surfboards.",
+        "A group of people holding their surf boards at the beach."
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man carrying two surfboards on a beach.",
+      "score": null,
+      "gt": [
+        "A person wearing a wetsuit with a surfboard under one arm.",
+        "Two surfers in full suits stand on the beach. "
+      ]
+    },
+    {
+      "prompt": "caption en\n",
+      "pred": "A man standing on a beach with a surfboard.",
+      "score": null,
+      "gt": [
+        "A man and his surfboard survey a stormy sea",
+        "A man with a surfboard is watching the waves."
+      ]
+    }
+  ]
+}

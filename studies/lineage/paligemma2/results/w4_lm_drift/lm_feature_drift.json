@@ -1,0 +1,2482 @@
+{
+  "gpu": "NVIDIA B200",
+  "torch": "2.12.0+cu130",
+  "config": {
+    "layers": [
+      5,
+      12,
+      20
+    ],
+    "widths": [
+      "16k",
+      "65k"
+    ],
+    "target_l0": 70,
+    "text_corpus": [
+      "monology/pile-uncopyrighted",
+      null
+    ],
+    "n_text_seqs": 256,
+    "text_seq_len": 512,
+    "mm_probes": [
+      {
+        "task": "refcoco",
+        "dataset": "lmms-lab/RefCOCO",
+        "split": "testA",
+        "prompt_fmt": "detect {expr}\n",
+        "expr_keys": [
+          "answer",
+          "sentences",
+          "sent"
+        ],
+        "n_images": 192
+      },
+      {
+        "task": "textvqa",
+        "dataset": "lmms-lab/textvqa",
+        "split": "validation",
+        "prompt_fmt": "answer en {q}\n",
+        "q_key": "question",
+        "n_images": 192
+      }
+    ],
+    "n_clusters": 64,
+    "fdr_q": 0.05,
+    "sae_quality_bar": {
+      "loss_rec_min": 0.85,
+      "fvu_max": 0.4
+    }
+  },
+  "sae_choice": {
+    "5": {
+      "16k": "layer_5/width_16k/average_l0_68",
+      "65k": "layer_5/width_65k/average_l0_53"
+    },
+    "12": {
+      "16k": "layer_12/width_16k/average_l0_82",
+      "65k": "layer_12/width_65k/average_l0_72"
+    },
+    "20": {
+      "16k": "layer_20/width_16k/average_l0_71",
+      "65k": "layer_20/width_65k/average_l0_61"
+    }
+  },
+  "layers": {
+    "5": {
+      "16k": {
+        "sae_rel_path": "layer_5/width_16k/average_l0_68",
+        "average_l0": 68,
+        "d_sae": 16384,
+        "sae_quality": {
+          "base": {
+            "fvu": 0.18906352481047772,
+            "loss_recovered": 0.9103778485295025,
+            "l0": 72.23192937453777
+          },
+          "after": {
+            "fvu": 0.30688223054906744,
+            "loss_recovered": 0.8155879777423474,
+            "l0": 86.33706245260586
+          },
+          "gate_pass": false
+        },
+        "drift_counts": {
+          "amplified": 985,
+          "dead": 6375,
+          "drifted": 19,
+          "emergent": 3,
+          "preserved": 8620,
+          "suppressed": 382
+        },
+        "n_live_before": 10622,
+        "n_live_after": 11913,
+        "n_clusters": 64,
+        "image_concentration_clusterlevel": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_clusters": 0
+            },
+            "amplified": {
+              "n_clusters": 8,
+              "mean_image_mass_fraction": 0.04931945051283214,
+              "median_image_mass_fraction": 0.049756546300703246,
+              "max_image_mass_fraction": 0.11595615348317737,
+              "frac_clusters_above_chance": 0.0,
+              "excess_over_preserved": -0.015907370728002704,
+              "excess_over_chance": -0.9144358067885668
+            },
+            "drifted": {
+              "n_clusters": 0
+            },
+            "suppressed": {
+              "n_clusters": 4,
+              "mean_image_mass_fraction": 0.574302060575889,
+              "median_image_mass_fraction": 0.6215000153222806,
+              "max_image_mass_fraction": 0.9986136716367282,
+              "frac_clusters_above_chance": 0.25
+            },
+            "preserved": {
+              "n_clusters": 52,
+              "mean_image_mass_fraction": 0.06522682124083484,
+              "median_image_mass_fraction": 0.02661978242478026,
+              "max_image_mass_fraction": 0.637373674935095,
+              "frac_clusters_above_chance": 0.0
+            }
+          }
+        },
+        "image_concentration_perclass_latentwise": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_latents": 3,
+              "n_latents_firing_mm": 3,
+              "pooled_image_mass_fraction": 0.002492921068859145,
+              "latentwise_image_mass_fraction": 0.002262530534813325,
+              "frac_latents_above_chance": 0.0,
+              "excess_over_chance": -0.9612623362325399,
+              "excess_over_preserved": -0.17079792783468983
+            },
+            "amplified": {
+              "n_latents": 985,
+              "n_latents_firing_mm": 916,
+              "pooled_image_mass_fraction": 0.12835619417913738,
+              "latentwise_image_mass_fraction": 0.11247095000683613,
+              "frac_latents_above_chance": 0.039301310043668124,
+              "excess_over_chance": -0.8353990631222616,
+              "excess_over_preserved": -0.044934654724411605
+            },
+            "drifted": {
+              "n_latents": 19,
+              "n_latents_firing_mm": 14,
+              "pooled_image_mass_fraction": 0.0,
+              "latentwise_image_mass_fraction": 0.0,
+              "frac_latents_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_latents": 382,
+              "n_latents_firing_mm": 316,
+              "pooled_image_mass_fraction": 0.3341549899692373,
+              "latentwise_image_mass_fraction": 0.26273377633494277,
+              "frac_latents_above_chance": 0.11392405063291139
+            },
+            "preserved": {
+              "n_latents": 8620,
+              "n_latents_firing_mm": 7755,
+              "pooled_image_mass_fraction": 0.17329084890354898,
+              "latentwise_image_mass_fraction": 0.20677278784914932,
+              "frac_latents_above_chance": 0.06885880077369438
+            }
+          }
+        },
+        "image_concentration_heldout": {
+          "chance_image_fraction": 0.9643657096314396,
+          "n_image_tokens": 28416,
+          "n_text_tokens": 1050,
+          "per_class": {
+            "emergent": {
+              "n_latents": 3,
+              "n_latents_firing_mm": 2,
+              "pooled_image_mass_fraction": 0.0,
+              "latentwise_image_mass_fraction": 0.0,
+              "frac_latents_above_chance": 0.0,
+              "excess_over_chance": -0.9643657096314396,
+              "excess_over_preserved": -0.17504250044218422
+            },
+            "amplified": {
+              "n_latents": 985,
+              "n_latents_firing_mm": 865,
+              "pooled_image_mass_fraction": 0.1244967680600858,
+              "latentwise_image_mass_fraction": 0.0926858561530096,
+              "frac_latents_above_chance": 0.04393063583815029,
+              "excess_over_chance": -0.8398689415713538,
+              "excess_over_preserved": -0.05054573238209842
+            },
+            "drifted": {
+              "n_latents": 19,
+              "n_latents_firing_mm": 14,
+              "pooled_image_mass_fraction": 0.0,
+              "latentwise_image_mass_fraction": 0.0,
+              "frac_latents_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_latents": 382,
+              "n_latents_firing_mm": 276,
+              "pooled_image_mass_fraction": 0.32454572546703353,
+              "latentwise_image_mass_fraction": 0.21432050182539067,
+              "frac_latents_above_chance": 0.09420289855072464
+            },
+            "preserved": {
+              "n_latents": 8620,
+              "n_latents_firing_mm": 6913,
+              "pooled_image_mass_fraction": 0.17504250044218422,
+              "latentwise_image_mass_fraction": 0.16891259034761208,
+              "frac_latents_above_chance": 0.07160422392593664
+            }
+          }
+        },
+        "top_candidate_clusters": [
+          {
+            "cluster_id": 60,
+            "dominant_class": "amplified",
+            "n_latents": 10,
+            "latent_ids": [
+              2100,
+              3403,
+              6568,
+              9669,
+              12024,
+              12496,
+              13060,
+              13159,
+              14624,
+              14988
+            ],
+            "class_breakdown": {
+              "amplified": 9,
+              "dead": 1
+            },
+            "mean_freq_before": 0.001281631201026054,
+            "mean_freq_after": 0.0032391847739592014,
+            "mean_freq_log2_ratio": 1.3373553499771433,
+            "mean_mag_log2_ratio": -0.4387767180808357,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 10,
+            "image_mass_fraction": 0.007507638847676484,
+            "image_mass_fraction_latentwise": 0.006143557606320299,
+            "image_excess_over_chance": -0.9562476184537225,
+            "candidate_score": 1.2228925583295238
+          },
+          {
+            "cluster_id": 54,
+            "dominant_class": "amplified",
+            "n_latents": 10,
+            "latent_ids": [
+              2312,
+              5987,
+              6087,
+              7955,
+              8875,
+              9864,
+              11104,
+              11896,
+              12369,
+              14580
+            ],
+            "class_breakdown": {
+              "amplified": 5,
+              "preserved": 5
+            },
+            "mean_freq_before": 0.002263684619489407,
+            "mean_freq_after": 0.004342941666588652,
+            "mean_freq_log2_ratio": 0.9981285000660632,
+            "mean_mag_log2_ratio": -0.2722186786137786,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 10,
+            "image_mass_fraction": 0.019024537984384506,
+            "image_mass_fraction_latentwise": 0.2675283730304824,
+            "image_excess_over_chance": -0.9447307193170145,
+            "candidate_score": 1.1663547500110105
+          },
+          {
+            "cluster_id": 53,
+            "dominant_class": "amplified",
+            "n_latents": 11,
+            "latent_ids": [
+              2218,
+              2686,
+              2941,
+              5027,
+              8522,
+              8624,
+              8713,
+              11453,
+              11708,
+              14469,
+              14641
+            ],
+            "class_breakdown": {
+              "amplified": 6,
+              "dead": 1,
+              "preserved": 3,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.0060400668262712695,
+            "mean_freq_after": 0.005827298514792079,
+            "mean_freq_log2_ratio": 0.9602882719189236,
+            "mean_mag_log2_ratio": -0.2683355643543761,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 11,
+            "image_mass_fraction": 0.11595615348317737,
+            "image_mass_fraction_latentwise": 0.15138910735514105,
+            "image_excess_over_chance": -0.8477991038182217,
+            "candidate_score": 1.1600480453198205
+          },
+          {
+            "cluster_id": 50,
+            "dominant_class": "amplified",
+            "n_latents": 4,
+            "latent_ids": [
+              1996,
+              7719,
+              10152,
+              13628
+            ],
+            "class_breakdown": {
+              "amplified": 2,
+              "preserved": 2
+            },
+            "mean_freq_before": 0.002562794311766854,
+            "mean_freq_after": 0.0036511042249829147,
+            "mean_freq_log2_ratio": 0.6616131333515306,
+            "mean_mag_log2_ratio": -0.13000582872783062,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 3,
+            "image_mass_fraction": 0.054828404483566295,
+            "image_mass_fraction_latentwise": 0.23792295560684523,
+            "image_excess_over_chance": -0.9089268528178327,
+            "candidate_score": 1.1102688555585885
+          },
+          {
+            "cluster_id": 16,
+            "dominant_class": "amplified",
+            "n_latents": 10,
+            "latent_ids": [
+              848,
+              1238,
+              3279,
+              5035,
+              5525,
+              9969,
+              10839,
+              10905,
+              13804,
+              14172
+            ],
+            "class_breakdown": {
+              "amplified": 5,
+              "preserved": 3,
+              "suppressed": 2
+            },
+            "mean_freq_before": 0.0024836870535588904,
+            "mean_freq_after": 0.003600550474175459,
+            "mean_freq_log2_ratio": 0.5914328373245901,
+            "mean_mag_log2_ratio": -0.18184443214192653,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 10,
+            "image_mass_fraction": 0.044684688117840196,
+            "image_mass_fraction_latentwise": 0.09847031405997754,
+            "image_excess_over_chance": -0.9190705691835588,
+            "candidate_score": 1.0985721395540984
+          },
+          {
+            "cluster_id": 51,
+            "dominant_class": "amplified",
+            "n_latents": 12,
+            "latent_ids": [
+              118,
+              503,
+              2432,
+              2641,
+              3721,
+              4271,
+              4308,
+              7351,
+              10915,
+              13580,
+              15807,
+              16378
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "dead": 1,
+              "drifted": 1,
+              "preserved": 3,
+              "suppressed": 3
+            },
+            "mean_freq_before": 0.005295661427176073,
+            "mean_freq_after": 0.008108103891078513,
+            "mean_freq_log2_ratio": 0.4404487274519535,
+            "mean_mag_log2_ratio": -0.35200981587937535,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 11,
+            "image_mass_fraction": 0.021379785772720563,
+            "image_mass_fraction_latentwise": 0.13754898933991122,
+            "image_excess_over_chance": -0.9423754715286784,
+            "candidate_score": 1.0734081212419921
+          },
+          {
+            "cluster_id": 44,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              2644,
+              6553,
+              11111,
+              14123,
+              15525
+            ],
+            "class_breakdown": {
+              "amplified": 2,
+              "preserved": 2,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.003804637838546299,
+            "mean_freq_after": 0.003068799910126665,
+            "mean_freq_log2_ratio": 0.06926135242798832,
+            "mean_mag_log2_ratio": -0.28204535005135317,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 3,
+            "image_mass_fraction": 0.05999135533666234,
+            "image_mass_fraction_latentwise": 0.3537421188996145,
+            "image_excess_over_chance": -0.9037639019647367,
+            "candidate_score": 1.011543558737998
+          },
+          {
+            "cluster_id": 55,
+            "dominant_class": "amplified",
+            "n_latents": 2,
+            "latent_ids": [
+              10953,
+              15772
+            ],
+            "class_breakdown": {
+              "amplified": 1,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.008182218186243762,
+            "mean_freq_after": 0.0028974788657236206,
+            "mean_freq_log2_ratio": -0.8883327354853974,
+            "mean_mag_log2_ratio": -0.3586512752173846,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 2,
+            "image_mass_fraction": 0.07118304007662934,
+            "image_mass_fraction_latentwise": 0.5351717701867468,
+            "image_excess_over_chance": -0.8925722172247696,
+            "candidate_score": 1.0
+          }
+        ]
+      },
+      "65k": {
+        "sae_rel_path": "layer_5/width_65k/average_l0_53",
+        "average_l0": 53,
+        "d_sae": 65536,
+        "sae_quality": {
+          "base": {
+            "fvu": 0.14718413047992063,
+            "loss_recovered": 0.930194869822317,
+            "l0": 56.48809646404599
+          },
+          "after": {
+            "fvu": 0.29887056309575816,
+            "loss_recovered": 0.8269931124404946,
+            "l0": 73.03749403184887
+          },
+          "gate_pass": false
+        },
+        "drift_counts": {
+          "amplified": 1470,
+          "dead": 54067,
+          "drifted": 21,
+          "emergent": 93,
+          "preserved": 9392,
+          "suppressed": 493
+        },
+        "n_live_before": 13646,
+        "n_live_after": 15516,
+        "n_clusters": 64,
+        "image_concentration_clusterlevel": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_clusters": 0
+            },
+            "amplified": {
+              "n_clusters": 2,
+              "mean_image_mass_fraction": 0.36383548368653496,
+              "median_image_mass_fraction": 0.36383548368653496,
+              "max_image_mass_fraction": 0.7234021453235568,
+              "frac_clusters_above_chance": 0.0,
+              "excess_over_preserved": 0.32693534604616986,
+              "excess_over_chance": -0.599919773614864
+            },
+            "drifted": {
+              "n_clusters": 1,
+              "mean_image_mass_fraction": 0.0,
+              "median_image_mass_fraction": 0.0,
+              "max_image_mass_fraction": 0.0,
+              "frac_clusters_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_clusters": 7,
+              "mean_image_mass_fraction": 0.17125824178802612,
+              "median_image_mass_fraction": 0.005735575929334781,
+              "max_image_mass_fraction": 0.8890385868579014,
+              "frac_clusters_above_chance": 0.0
+            },
+            "preserved": {
+              "n_clusters": 51,
+              "mean_image_mass_fraction": 0.036900137640365115,
+              "median_image_mass_fraction": 0.007052088631439675,
+              "max_image_mass_fraction": 0.48157201406566247,
+              "frac_clusters_above_chance": 0.0
+            }
+          }
+        },
+        "image_concentration_perclass_latentwise": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_latents": 93,
+              "n_latents_firing_mm": 83,
+              "pooled_image_mass_fraction": 0.0005250844619626883,
+              "latentwise_image_mass_fraction": 0.03659961643885812,
+              "frac_latents_above_chance": 0.03614457831325301,
+              "excess_over_chance": -0.9632301728394363,
+              "excess_over_preserved": -0.09140151585323927
+            },
+            "amplified": {
+              "n_latents": 1470,
+              "n_latents_firing_mm": 1313,
+              "pooled_image_mass_fraction": 0.11766168275078306,
+              "latentwise_image_mass_fraction": 0.08431470622709147,
+              "frac_latents_above_chance": 0.035034272658035034,
+              "excess_over_chance": -0.846093574550616,
+              "excess_over_preserved": 0.025735082435581105
+            },
+            "drifted": {
+              "n_latents": 21,
+              "n_latents_firing_mm": 16,
+              "pooled_image_mass_fraction": 0.00020551971383477618,
+              "latentwise_image_mass_fraction": 0.1182310184064714,
+              "frac_latents_above_chance": 0.0625
+            },
+            "suppressed": {
+              "n_latents": 493,
+              "n_latents_firing_mm": 378,
+              "pooled_image_mass_fraction": 0.1933114802363566,
+              "latentwise_image_mass_fraction": 0.1576075211386458,
+              "frac_latents_above_chance": 0.07407407407407407
+            },
+            "preserved": {
+              "n_latents": 9392,
+              "n_latents_firing_mm": 7752,
+              "pooled_image_mass_fraction": 0.09192660031520196,
+              "latentwise_image_mass_fraction": 0.1246716735503411,
+              "frac_latents_above_chance": 0.05933952528379773
+            }
+          }
+        },
+        "image_concentration_heldout": {
+          "chance_image_fraction": 0.9643657096314396,
+          "n_image_tokens": 28416,
+          "n_text_tokens": 1050,
+          "per_class": {
+            "emergent": {
+              "n_latents": 93,
+              "n_latents_firing_mm": 78,
+              "pooled_image_mass_fraction": 0.00018581464928072057,
+              "latentwise_image_mass_fraction": 0.00016172517138244848,
+              "frac_latents_above_chance": 0.0,
+              "excess_over_chance": -0.964179894982159,
+              "excess_over_preserved": -0.0926521278542124
+            },
+            "amplified": {
+              "n_latents": 1470,
+              "n_latents_firing_mm": 1230,
+              "pooled_image_mass_fraction": 0.11549061745732976,
+              "latentwise_image_mass_fraction": 0.06391152215459692,
+              "frac_latents_above_chance": 0.03170731707317073,
+              "excess_over_chance": -0.8488750921741098,
+              "excess_over_preserved": 0.022652674953836646
+            },
+            "drifted": {
+              "n_latents": 21,
+              "n_latents_firing_mm": 16,
+              "pooled_image_mass_fraction": 0.00042734024619624916,
+              "latentwise_image_mass_fraction": 0.125,
+              "frac_latents_above_chance": 0.125
+            },
+            "suppressed": {
+              "n_latents": 493,
+              "n_latents_firing_mm": 320,
+              "pooled_image_mass_fraction": 0.1770678499469686,
+              "latentwise_image_mass_fraction": 0.1128769382028458,
+              "frac_latents_above_chance": 0.059375
+            },
+            "preserved": {
+              "n_latents": 9392,
+              "n_latents_firing_mm": 6787,
+              "pooled_image_mass_fraction": 0.09283794250349311,
+              "latentwise_image_mass_fraction": 0.08892004720843338,
+              "frac_latents_above_chance": 0.05083247384706056
+            }
+          }
+        },
+        "top_candidate_clusters": [
+          {
+            "cluster_id": 32,
+            "dominant_class": "amplified",
+            "n_latents": 10,
+            "latent_ids": [
+              1813,
+              20125,
+              20330,
+              28886,
+              30987,
+              34318,
+              35230,
+              39653,
+              48338,
+              49218
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "preserved": 3,
+              "suppressed": 3
+            },
+            "mean_freq_before": 0.0023666644822453358,
+            "mean_freq_after": 0.0024134735107707575,
+            "mean_freq_log2_ratio": 0.2904098756816181,
+            "mean_mag_log2_ratio": -0.17499567277268507,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 9,
+            "image_mass_fraction": 0.004268822049513022,
+            "image_mass_fraction_latentwise": 0.13967012963936024,
+            "image_excess_over_chance": -0.9594864352518859,
+            "candidate_score": 1.0484016459469363
+          },
+          {
+            "cluster_id": 63,
+            "dominant_class": "amplified",
+            "n_latents": 2,
+            "latent_ids": [
+              7189,
+              47645
+            ],
+            "class_breakdown": {
+              "amplified": 1,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.0027991799058202345,
+            "mean_freq_after": 0.00278981810011515,
+            "mean_freq_log2_ratio": 0.0495678733041226,
+            "mean_mag_log2_ratio": -0.0533315586002147,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 2,
+            "image_mass_fraction": 0.7234021453235568,
+            "image_mass_fraction_latentwise": 0.7234021453235568,
+            "image_excess_over_chance": -0.24035311197784215,
+            "candidate_score": 1.0082613122173538
+          }
+        ]
+      }
+    },
+    "12": {
+      "16k": {
+        "sae_rel_path": "layer_12/width_16k/average_l0_82",
+        "average_l0": 82,
+        "d_sae": 16384,
+        "sae_quality": {
+          "base": {
+            "fvu": 0.22642490183708985,
+            "loss_recovered": 0.9427837329654051,
+            "l0": 84.96053998895307
+          },
+          "after": {
+            "fvu": 0.39345322769453595,
+            "loss_recovered": 0.8661468285582332,
+            "l0": 104.11755619423874
+          },
+          "gate_pass": true
+        },
+        "drift_counts": {
+          "amplified": 1863,
+          "dead": 4615,
+          "drifted": 11,
+          "emergent": 6,
+          "preserved": 9065,
+          "suppressed": 824
+        },
+        "n_live_before": 12584,
+        "n_live_after": 13230,
+        "n_clusters": 64,
+        "image_concentration_clusterlevel": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_clusters": 0
+            },
+            "amplified": {
+              "n_clusters": 18,
+              "mean_image_mass_fraction": 0.1628048776307628,
+              "median_image_mass_fraction": 0.13424771460403379,
+              "max_image_mass_fraction": 0.6915794853654704,
+              "frac_clusters_above_chance": 0.0,
+              "excess_over_preserved": -0.07094337902454295,
+              "excess_over_chance": -0.8009503796706362
+            },
+            "drifted": {
+              "n_clusters": 0
+            },
+            "suppressed": {
+              "n_clusters": 20,
+              "mean_image_mass_fraction": 0.20932974752907363,
+              "median_image_mass_fraction": 0.10309040393120039,
+              "max_image_mass_fraction": 0.8645443328683254,
+              "frac_clusters_above_chance": 0.0
+            },
+            "preserved": {
+              "n_clusters": 26,
+              "mean_image_mass_fraction": 0.23374825665530574,
+              "median_image_mass_fraction": 0.18440719299581262,
+              "max_image_mass_fraction": 0.9760130161508292,
+              "frac_clusters_above_chance": 0.038461538461538464
+            }
+          }
+        },
+        "image_concentration_perclass_latentwise": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_latents": 6,
+              "n_latents_firing_mm": 5,
+              "pooled_image_mass_fraction": 0.015573450110754818,
+              "latentwise_image_mass_fraction": 0.20801354467362665,
+              "frac_latents_above_chance": 0.0,
+              "excess_over_chance": -0.9481818071906442,
+              "excess_over_preserved": -0.2893777901618145
+            },
+            "amplified": {
+              "n_latents": 1863,
+              "n_latents_firing_mm": 1789,
+              "pooled_image_mass_fraction": 0.2509145076154148,
+              "latentwise_image_mass_fraction": 0.377196388515882,
+              "frac_latents_above_chance": 0.11738401341531582,
+              "excess_over_chance": -0.7128407496859842,
+              "excess_over_preserved": -0.05403673265715453
+            },
+            "drifted": {
+              "n_latents": 11,
+              "n_latents_firing_mm": 8,
+              "pooled_image_mass_fraction": 0.040815067801204946,
+              "latentwise_image_mass_fraction": 0.48697582099941183,
+              "frac_latents_above_chance": 0.25
+            },
+            "suppressed": {
+              "n_latents": 824,
+              "n_latents_firing_mm": 717,
+              "pooled_image_mass_fraction": 0.4597249951246277,
+              "latentwise_image_mass_fraction": 0.39776640896940235,
+              "frac_latents_above_chance": 0.18828451882845187
+            },
+            "preserved": {
+              "n_latents": 9065,
+              "n_latents_firing_mm": 8334,
+              "pooled_image_mass_fraction": 0.3049512402725693,
+              "latentwise_image_mass_fraction": 0.38885313667756133,
+              "frac_latents_above_chance": 0.1291096712263019
+            }
+          }
+        },
+        "image_concentration_heldout": {
+          "chance_image_fraction": 0.9643657096314396,
+          "n_image_tokens": 28416,
+          "n_text_tokens": 1050,
+          "per_class": {
+            "emergent": {
+              "n_latents": 6,
+              "n_latents_firing_mm": 5,
+              "pooled_image_mass_fraction": 0.01101218625706639,
+              "latentwise_image_mass_fraction": 0.1442755539910431,
+              "frac_latents_above_chance": 0.0,
+              "excess_over_chance": -0.9533535233743733,
+              "excess_over_preserved": -0.2943176862107898
+            },
+            "amplified": {
+              "n_latents": 1863,
+              "n_latents_firing_mm": 1642,
+              "pooled_image_mass_fraction": 0.24958096456542306,
+              "latentwise_image_mass_fraction": 0.34768623582997893,
+              "frac_latents_above_chance": 0.14738124238733252,
+              "excess_over_chance": -0.7147847450660165,
+              "excess_over_preserved": -0.05574890790243314
+            },
+            "drifted": {
+              "n_latents": 11,
+              "n_latents_firing_mm": 8,
+              "pooled_image_mass_fraction": 0.03879909394170975,
+              "latentwise_image_mass_fraction": 0.3897670734251498,
+              "frac_latents_above_chance": 0.25
+            },
+            "suppressed": {
+              "n_latents": 824,
+              "n_latents_firing_mm": 637,
+              "pooled_image_mass_fraction": 0.45854782994971804,
+              "latentwise_image_mass_fraction": 0.37539869311503665,
+              "frac_latents_above_chance": 0.2119309262166405
+            },
+            "preserved": {
+              "n_latents": 9065,
+              "n_latents_firing_mm": 7509,
+              "pooled_image_mass_fraction": 0.3053298724678562,
+              "latentwise_image_mass_fraction": 0.3581901150670591,
+              "frac_latents_above_chance": 0.15927553602343855
+            }
+          }
+        },
+        "top_candidate_clusters": [
+          {
+            "cluster_id": 61,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              2876,
+              4201,
+              6075,
+              7355,
+              13543
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "emergent": 1
+            },
+            "mean_freq_before": 0.001477292940262318,
+            "mean_freq_after": 0.004694009380529317,
+            "mean_freq_log2_ratio": 2.419025210903516,
+            "mean_mag_log2_ratio": -0.16647763700893004,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.011402632905086326,
+            "image_mass_fraction_latentwise": 0.27916076615241875,
+            "image_excess_over_chance": -0.9523526243963126,
+            "candidate_score": 1.4031708684839193
+          },
+          {
+            "cluster_id": 39,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              282,
+              1405,
+              4004,
+              7436,
+              12576
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "drifted": 1
+            },
+            "mean_freq_before": 0.002059597255118567,
+            "mean_freq_after": 0.00505163035846354,
+            "mean_freq_log2_ratio": 1.1895363695378505,
+            "mean_mag_log2_ratio": -0.2957325235583853,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.04332556586100563,
+            "image_mass_fraction_latentwise": 0.45663878410670355,
+            "image_excess_over_chance": -0.9204296914403933,
+            "candidate_score": 1.1982560615896418
+          },
+          {
+            "cluster_id": 30,
+            "dominant_class": "amplified",
+            "n_latents": 20,
+            "latent_ids": [
+              1736,
+              2347,
+              3065,
+              4496,
+              4619,
+              6896,
+              7855,
+              8120,
+              8206,
+              8802,
+              9709,
+              10538,
+              10643,
+              11093,
+              11316,
+              11632,
+              11769,
+              12005,
+              12667,
+              16130
+            ],
+            "class_breakdown": {
+              "amplified": 15,
+              "preserved": 5
+            },
+            "mean_freq_before": 0.003001862999335312,
+            "mean_freq_after": 0.005861894642238595,
+            "mean_freq_log2_ratio": 1.1204319065790735,
+            "mean_mag_log2_ratio": -0.2745415317056813,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 20,
+            "image_mass_fraction": 0.12658376017032602,
+            "image_mass_fraction_latentwise": 0.4033801110462294,
+            "image_excess_over_chance": -0.837171497131073,
+            "candidate_score": 1.1867386510965123
+          },
+          {
+            "cluster_id": 22,
+            "dominant_class": "amplified",
+            "n_latents": 22,
+            "latent_ids": [
+              2092,
+              4283,
+              4714,
+              5175,
+              5605,
+              5882,
+              7391,
+              7693,
+              8805,
+              8859,
+              9347,
+              10992,
+              12047,
+              12710,
+              13329,
+              14289,
+              14495,
+              14545,
+              14836,
+              15162,
+              15919,
+              16337
+            ],
+            "class_breakdown": {
+              "amplified": 13,
+              "dead": 1,
+              "preserved": 6,
+              "suppressed": 2
+            },
+            "mean_freq_before": 0.004631966140901983,
+            "mean_freq_after": 0.0063473042680472205,
+            "mean_freq_log2_ratio": 1.0317468062782722,
+            "mean_mag_log2_ratio": -0.24117580199462382,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 21,
+            "image_mass_fraction": 0.17458770268929152,
+            "image_mass_fraction_latentwise": 0.3324440422962893,
+            "image_excess_over_chance": -0.7891675546121075,
+            "candidate_score": 1.1719578010463787
+          },
+          {
+            "cluster_id": 19,
+            "dominant_class": "amplified",
+            "n_latents": 90,
+            "latent_ids": [
+              179,
+              336,
+              594,
+              666,
+              921,
+              1111,
+              1176,
+              1392,
+              1782,
+              1857,
+              1883,
+              1930,
+              2211,
+              2342,
+              2345,
+              2480,
+              2603,
+              2782,
+              3005,
+              3007,
+              3125,
+              3155,
+              3222,
+              3283,
+              3449,
+              3617,
+              3862,
+              3923,
+              4032,
+              4527,
+              4670,
+              4760
+            ],
+            "class_breakdown": {
+              "amplified": 52,
+              "preserved": 27,
+              "suppressed": 11
+            },
+            "mean_freq_before": 0.006249525408460784,
+            "mean_freq_after": 0.012171387617243613,
+            "mean_freq_log2_ratio": 0.8618895031875992,
+            "mean_mag_log2_ratio": -0.23556301775346447,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 85,
+            "image_mass_fraction": 0.31102198612266996,
+            "image_mass_fraction_latentwise": 0.447710596967163,
+            "image_excess_over_chance": -0.652733271178729,
+            "candidate_score": 1.1436482505312666
+          },
+          {
+            "cluster_id": 23,
+            "dominant_class": "amplified",
+            "n_latents": 6,
+            "latent_ids": [
+              6069,
+              6115,
+              12207,
+              14119,
+              14838,
+              15247
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "preserved": 1,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.003356207345272756,
+            "mean_freq_after": 0.005876093380891307,
+            "mean_freq_log2_ratio": 0.8329007995703294,
+            "mean_mag_log2_ratio": -0.20847457305198916,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 6,
+            "image_mass_fraction": 0.07964103254366836,
+            "image_mass_fraction_latentwise": 0.2730932303832562,
+            "image_excess_over_chance": -0.8841142247577306,
+            "candidate_score": 1.1388167999283882
+          },
+          {
+            "cluster_id": 38,
+            "dominant_class": "amplified",
+            "n_latents": 16,
+            "latent_ids": [
+              293,
+              1742,
+              1768,
+              5044,
+              5483,
+              5491,
+              6452,
+              8561,
+              9996,
+              10022,
+              10474,
+              10614,
+              10835,
+              12112,
+              12332,
+              15547
+            ],
+            "class_breakdown": {
+              "amplified": 10,
+              "dead": 1,
+              "preserved": 2,
+              "suppressed": 3
+            },
+            "mean_freq_before": 0.0039325435089920145,
+            "mean_freq_after": 0.007405188312721758,
+            "mean_freq_log2_ratio": 0.8275231559401215,
+            "mean_mag_log2_ratio": -0.10992139077940558,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 16,
+            "image_mass_fraction": 0.16143000497237392,
+            "image_mass_fraction_latentwise": 0.4077129199380634,
+            "image_excess_over_chance": -0.8023252523290251,
+            "candidate_score": 1.1379205259900202
+          },
+          {
+            "cluster_id": 28,
+            "dominant_class": "amplified",
+            "n_latents": 4,
+            "latent_ids": [
+              8237,
+              11691,
+              13564,
+              14472
+            ],
+            "class_breakdown": {
+              "amplified": 3,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.0019730005523465365,
+            "mean_freq_after": 0.003623018807867661,
+            "mean_freq_log2_ratio": 0.7558989937746312,
+            "mean_mag_log2_ratio": -0.4194722953714186,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 4,
+            "image_mass_fraction": 0.01352309019892318,
+            "image_mass_fraction_latentwise": 0.29171041573111467,
+            "image_excess_over_chance": -0.9502321671024758,
+            "candidate_score": 1.1259831656291053
+          }
+        ]
+      },
+      "65k": {
+        "sae_rel_path": "layer_12/width_65k/average_l0_72",
+        "average_l0": 72,
+        "d_sae": 65536,
+        "sae_quality": {
+          "base": {
+            "fvu": 0.19353252742269797,
+            "loss_recovered": 0.954882010635238,
+            "l0": 76.14409691341267
+          },
+          "after": {
+            "fvu": 0.4012320491290905,
+            "loss_recovered": 0.8849820590776042,
+            "l0": 103.73606261175657
+          },
+          "gate_pass": false
+        },
+        "drift_counts": {
+          "amplified": 3069,
+          "dead": 49401,
+          "drifted": 13,
+          "emergent": 160,
+          "preserved": 11932,
+          "suppressed": 961
+        },
+        "n_live_before": 19702,
+        "n_live_after": 22081,
+        "n_clusters": 64,
+        "image_concentration_clusterlevel": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_clusters": 2,
+              "mean_image_mass_fraction": 0.02225930027586987,
+              "median_image_mass_fraction": 0.02225930027586987,
+              "max_image_mass_fraction": 0.02842768717173896,
+              "frac_clusters_above_chance": 0.0
+            },
+            "amplified": {
+              "n_clusters": 43,
+              "mean_image_mass_fraction": 0.1066567914828726,
+              "median_image_mass_fraction": 0.05979672599175323,
+              "max_image_mass_fraction": 0.8324291853828882,
+              "frac_clusters_above_chance": 0.0
+            },
+            "drifted": {
+              "n_clusters": 1,
+              "mean_image_mass_fraction": 0.0,
+              "median_image_mass_fraction": 0.0,
+              "max_image_mass_fraction": 0.0,
+              "frac_clusters_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_clusters": 18,
+              "mean_image_mass_fraction": 0.049252093131245275,
+              "median_image_mass_fraction": 0.028135494383903482,
+              "max_image_mass_fraction": 0.23643789713076543,
+              "frac_clusters_above_chance": 0.0
+            },
+            "preserved": {
+              "n_clusters": 0
+            }
+          }
+        },
+        "image_concentration_perclass_latentwise": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_latents": 160,
+              "n_latents_firing_mm": 125,
+              "pooled_image_mass_fraction": 0.41970646131969885,
+              "latentwise_image_mass_fraction": 0.30256541427047584,
+              "frac_latents_above_chance": 0.176,
+              "excess_over_chance": -0.5440487959817002,
+              "excess_over_preserved": 0.20418368199356388
+            },
+            "amplified": {
+              "n_latents": 3069,
+              "n_latents_firing_mm": 2805,
+              "pooled_image_mass_fraction": 0.14073811460559146,
+              "latentwise_image_mass_fraction": 0.35769487881142925,
+              "frac_latents_above_chance": 0.15401069518716579,
+              "excess_over_chance": -0.8230171426958075,
+              "excess_over_preserved": -0.07478466472054351
+            },
+            "drifted": {
+              "n_latents": 13,
+              "n_latents_firing_mm": 8,
+              "pooled_image_mass_fraction": 0.03654351547935645,
+              "latentwise_image_mass_fraction": 0.36439310307331274,
+              "frac_latents_above_chance": 0.25
+            },
+            "suppressed": {
+              "n_latents": 961,
+              "n_latents_firing_mm": 760,
+              "pooled_image_mass_fraction": 0.35649875957182015,
+              "latentwise_image_mass_fraction": 0.34306736690415685,
+              "frac_latents_above_chance": 0.18421052631578946
+            },
+            "preserved": {
+              "n_latents": 11932,
+              "n_latents_firing_mm": 9755,
+              "pooled_image_mass_fraction": 0.21552277932613498,
+              "latentwise_image_mass_fraction": 0.3272338638639643,
+              "frac_latents_above_chance": 0.15079446437724245
+            }
+          }
+        },
+        "image_concentration_heldout": {
+          "chance_image_fraction": 0.9643657096314396,
+          "n_image_tokens": 28416,
+          "n_text_tokens": 1050,
+          "per_class": {
+            "emergent": {
+              "n_latents": 160,
+              "n_latents_firing_mm": 109,
+              "pooled_image_mass_fraction": 0.41802513582824696,
+              "latentwise_image_mass_fraction": 0.23794390897550127,
+              "frac_latents_above_chance": 0.1926605504587156,
+              "excess_over_chance": -0.5463405738031927,
+              "excess_over_preserved": 0.20239239534155232
+            },
+            "amplified": {
+              "n_latents": 3069,
+              "n_latents_firing_mm": 2489,
+              "pooled_image_mass_fraction": 0.13931854395758397,
+              "latentwise_image_mass_fraction": 0.3227210546128287,
+              "frac_latents_above_chance": 0.17878666130976295,
+              "excess_over_chance": -0.8250471656738556,
+              "excess_over_preserved": -0.07631419652911067
+            },
+            "drifted": {
+              "n_latents": 13,
+              "n_latents_firing_mm": 8,
+              "pooled_image_mass_fraction": 0.034032685180596316,
+              "latentwise_image_mass_fraction": 0.36594183964829136,
+              "frac_latents_above_chance": 0.25
+            },
+            "suppressed": {
+              "n_latents": 961,
+              "n_latents_firing_mm": 636,
+              "pooled_image_mass_fraction": 0.35609106535165086,
+              "latentwise_image_mass_fraction": 0.3129855915587744,
+              "frac_latents_above_chance": 0.1949685534591195
+            },
+            "preserved": {
+              "n_latents": 11932,
+              "n_latents_firing_mm": 8098,
+              "pooled_image_mass_fraction": 0.21563274048669465,
+              "latentwise_image_mass_fraction": 0.28466889768687714,
+              "frac_latents_above_chance": 0.1669548036552235
+            }
+          }
+        },
+        "top_candidate_clusters": [
+          {
+            "cluster_id": 61,
+            "dominant_class": "emergent",
+            "n_latents": 5,
+            "latent_ids": [
+              34069,
+              36609,
+              49205,
+              51087,
+              53927
+            ],
+            "class_breakdown": {
+              "emergent": 3,
+              "suppressed": 2
+            },
+            "mean_freq_before": 0.0012675884924684274,
+            "mean_freq_after": 0.0011383955737382626,
+            "mean_freq_log2_ratio": 2.082106739108486,
+            "mean_mag_log2_ratio": -0.15108871351363198,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.016090913380000786,
+            "image_mass_fraction_latentwise": 0.7201868131736042,
+            "image_excess_over_chance": -0.9476643439213982,
+            "candidate_score": 1.3470177898514144
+          },
+          {
+            "cluster_id": 34,
+            "dominant_class": "amplified",
+            "n_latents": 28,
+            "latent_ids": [
+              920,
+              1994,
+              5943,
+              15089,
+              17691,
+              18595,
+              23646,
+              24036,
+              25646,
+              28586,
+              30981,
+              31008,
+              35195,
+              37505,
+              38272,
+              41268,
+              41814,
+              42613,
+              42982,
+              43414,
+              43848,
+              46509,
+              49553,
+              51552,
+              51671,
+              53979,
+              62246,
+              63759
+            ],
+            "class_breakdown": {
+              "amplified": 19,
+              "emergent": 3,
+              "preserved": 3,
+              "suppressed": 3
+            },
+            "mean_freq_before": 0.002395619209890346,
+            "mean_freq_after": 0.004219165221159286,
+            "mean_freq_log2_ratio": 2.0234109678505092,
+            "mean_mag_log2_ratio": 0.9185955758479896,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 28,
+            "image_mass_fraction": 0.18356135880657454,
+            "image_mass_fraction_latentwise": 0.4087199442774861,
+            "image_excess_over_chance": -0.7801938984948245,
+            "candidate_score": 1.3372351613084181
+          },
+          {
+            "cluster_id": 42,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              5664,
+              20325,
+              23515,
+              26552,
+              50911
+            ],
+            "class_breakdown": {
+              "amplified": 2,
+              "emergent": 2,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.0014679311345572334,
+            "mean_freq_after": 0.002020277671157213,
+            "mean_freq_log2_ratio": 1.9347596059958012,
+            "mean_mag_log2_ratio": -0.10883834182830635,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.004059192477970778,
+            "image_mass_fraction_latentwise": 0.27035739397491065,
+            "image_excess_over_chance": -0.9596960648234282,
+            "candidate_score": 1.3224599343326335
+          },
+          {
+            "cluster_id": 38,
+            "dominant_class": "amplified",
+            "n_latents": 12,
+            "latent_ids": [
+              1035,
+              2104,
+              2266,
+              7911,
+              8596,
+              12715,
+              18059,
+              34281,
+              47617,
+              48293,
+              52424,
+              54008
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "emergent": 4,
+              "suppressed": 4
+            },
+            "mean_freq_before": 0.0018598787334101006,
+            "mean_freq_after": 0.0030761333245956477,
+            "mean_freq_log2_ratio": 1.7068980304767838,
+            "mean_mag_log2_ratio": -0.1875369979975228,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 12,
+            "image_mass_fraction": 0.017039535886966817,
+            "image_mass_fraction_latentwise": 0.331463244603218,
+            "image_excess_over_chance": -0.9467157214144322,
+            "candidate_score": 1.284483005079464
+          },
+          {
+            "cluster_id": 30,
+            "dominant_class": "amplified",
+            "n_latents": 95,
+            "latent_ids": [
+              405,
+              667,
+              782,
+              1057,
+              1546,
+              1598,
+              1760,
+              1943,
+              2238,
+              2254,
+              2587,
+              2627,
+              3119,
+              3308,
+              3365,
+              4131,
+              4939,
+              5093,
+              5239,
+              7612,
+              9712,
+              10164,
+              10592,
+              10927,
+              11691,
+              12541,
+              13252,
+              13691,
+              14440,
+              15728,
+              16328,
+              17705
+            ],
+            "class_breakdown": {
+              "amplified": 56,
+              "dead": 6,
+              "drifted": 2,
+              "emergent": 6,
+              "preserved": 11,
+              "suppressed": 14
+            },
+            "mean_freq_before": 0.015687035820732262,
+            "mean_freq_after": 0.009372547145314443,
+            "mean_freq_log2_ratio": 1.648201523390117,
+            "mean_mag_log2_ratio": 0.14811908710201258,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 93,
+            "image_mass_fraction": 0.09091248233581642,
+            "image_mass_fraction_latentwise": 0.29576755845737845,
+            "image_excess_over_chance": -0.8728427749655826,
+            "candidate_score": 1.2747002538983527
+          },
+          {
+            "cluster_id": 27,
+            "dominant_class": "amplified",
+            "n_latents": 82,
+            "latent_ids": [
+              1777,
+              2337,
+              2518,
+              3036,
+              4041,
+              4844,
+              4972,
+              7375,
+              7558,
+              8510,
+              8902,
+              10346,
+              10657,
+              11016,
+              11735,
+              12025,
+              12532,
+              13427,
+              13666,
+              16100,
+              16486,
+              17280,
+              20849,
+              21037,
+              24029,
+              24403,
+              25024,
+              25095,
+              27323,
+              27448,
+              27966,
+              28626
+            ],
+            "class_breakdown": {
+              "amplified": 63,
+              "dead": 1,
+              "drifted": 1,
+              "emergent": 2,
+              "preserved": 11,
+              "suppressed": 4
+            },
+            "mean_freq_before": 0.0023657968026921813,
+            "mean_freq_after": 0.005352098654251847,
+            "mean_freq_log2_ratio": 1.4647555843888813,
+            "mean_mag_log2_ratio": -0.18395161052834777,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 80,
+            "image_mass_fraction": 0.02714521651544969,
+            "image_mass_fraction_latentwise": 0.34168033014945404,
+            "image_excess_over_chance": -0.9366100407859493,
+            "candidate_score": 1.2441259307314803
+          },
+          {
+            "cluster_id": 21,
+            "dominant_class": "amplified",
+            "n_latents": 13,
+            "latent_ids": [
+              4486,
+              6817,
+              14882,
+              18038,
+              20793,
+              32520,
+              38571,
+              42861,
+              46701,
+              50497,
+              50658,
+              53482,
+              61886
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "dead": 1,
+              "emergent": 3,
+              "preserved": 1,
+              "suppressed": 4
+            },
+            "mean_freq_before": 0.002663073653646315,
+            "mean_freq_after": 0.0037965722828619186,
+            "mean_freq_log2_ratio": 1.3915856159788593,
+            "mean_mag_log2_ratio": -0.31351379076179625,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 12,
+            "image_mass_fraction": 0.22244647218964003,
+            "image_mass_fraction_latentwise": 0.5010782952802288,
+            "image_excess_over_chance": -0.741308785111759,
+            "candidate_score": 1.2319309359964765
+          },
+          {
+            "cluster_id": 1,
+            "dominant_class": "amplified",
+            "n_latents": 536,
+            "latent_ids": [
+              13,
+              548,
+              701,
+              732,
+              827,
+              869,
+              952,
+              982,
+              1351,
+              1362,
+              1491,
+              1968,
+              1988,
+              2009,
+              2071,
+              2073,
+              2114,
+              2451,
+              2574,
+              2597,
+              2779,
+              3395,
+              3420,
+              3454,
+              3681,
+              3946,
+              3972,
+              4022,
+              4274,
+              4311,
+              4372,
+              4487
+            ],
+            "class_breakdown": {
+              "amplified": 323,
+              "dead": 30,
+              "drifted": 2,
+              "emergent": 27,
+              "preserved": 85,
+              "suppressed": 69
+            },
+            "mean_freq_before": 0.0032674797837394937,
+            "mean_freq_after": 0.007239173455955289,
+            "mean_freq_log2_ratio": 1.3898957014581406,
+            "mean_mag_log2_ratio": -0.07721048844444163,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 526,
+            "image_mass_fraction": 0.1107845148906813,
+            "image_mass_fraction_latentwise": 0.36083600098051694,
+            "image_excess_over_chance": -0.8529707424107177,
+            "candidate_score": 1.2316492835763568
+          }
+        ]
+      }
+    },
+    "20": {
+      "16k": {
+        "sae_rel_path": "layer_20/width_16k/average_l0_71",
+        "average_l0": 71,
+        "d_sae": 16384,
+        "sae_quality": {
+          "base": {
+            "fvu": 0.2165922968715743,
+            "loss_recovered": 0.9597850318300128,
+            "l0": 75.84273102596029
+          },
+          "after": {
+            "fvu": 0.32692530598775216,
+            "loss_recovered": 0.9092134723165892,
+            "l0": 98.94954922905531
+          },
+          "gate_pass": true
+        },
+        "drift_counts": {
+          "amplified": 1636,
+          "dead": 4298,
+          "drifted": 18,
+          "emergent": 10,
+          "preserved": 10164,
+          "suppressed": 258
+        },
+        "n_live_before": 12580,
+        "n_live_after": 13610,
+        "n_clusters": 64,
+        "image_concentration_clusterlevel": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_clusters": 0
+            },
+            "amplified": {
+              "n_clusters": 27,
+              "mean_image_mass_fraction": 0.18359828862868066,
+              "median_image_mass_fraction": 0.07271903766271934,
+              "max_image_mass_fraction": 0.8867587842377557,
+              "frac_clusters_above_chance": 0.0,
+              "excess_over_preserved": -0.06159561329821703,
+              "excess_over_chance": -0.7801569686727183
+            },
+            "drifted": {
+              "n_clusters": 0
+            },
+            "suppressed": {
+              "n_clusters": 3,
+              "mean_image_mass_fraction": 0.33249376604389397,
+              "median_image_mass_fraction": 0.2535132999510148,
+              "max_image_mass_fraction": 0.6944197522762825,
+              "frac_clusters_above_chance": 0.0
+            },
+            "preserved": {
+              "n_clusters": 34,
+              "mean_image_mass_fraction": 0.2451939019268977,
+              "median_image_mass_fraction": 0.19056733773232543,
+              "max_image_mass_fraction": 0.9303766184598479,
+              "frac_clusters_above_chance": 0.0
+            }
+          }
+        },
+        "image_concentration_perclass_latentwise": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_latents": 10,
+              "n_latents_firing_mm": 9,
+              "pooled_image_mass_fraction": 0.004611788351771049,
+              "latentwise_image_mass_fraction": 0.2818987864306177,
+              "frac_latents_above_chance": 0.2222222222222222,
+              "excess_over_chance": -0.959143468949628,
+              "excess_over_preserved": -0.30787866286908055
+            },
+            "amplified": {
+              "n_latents": 1636,
+              "n_latents_firing_mm": 1611,
+              "pooled_image_mass_fraction": 0.2902039437754219,
+              "latentwise_image_mass_fraction": 0.2834861150285486,
+              "frac_latents_above_chance": 0.06828057107386716,
+              "excess_over_chance": -0.6735513135259771,
+              "excess_over_preserved": -0.022286507445429704
+            },
+            "drifted": {
+              "n_latents": 18,
+              "n_latents_firing_mm": 15,
+              "pooled_image_mass_fraction": 0.012229094905490389,
+              "latentwise_image_mass_fraction": 0.15361105764889646,
+              "frac_latents_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_latents": 258,
+              "n_latents_firing_mm": 247,
+              "pooled_image_mass_fraction": 0.7091061986322836,
+              "latentwise_image_mass_fraction": 0.32171842292655034,
+              "frac_latents_above_chance": 0.1214574898785425
+            },
+            "preserved": {
+              "n_latents": 10164,
+              "n_latents_firing_mm": 9902,
+              "pooled_image_mass_fraction": 0.3124904512208516,
+              "latentwise_image_mass_fraction": 0.33195786876006267,
+              "frac_latents_above_chance": 0.07917592405574632
+            }
+          }
+        },
+        "image_concentration_heldout": {
+          "chance_image_fraction": 0.9643657096314396,
+          "n_image_tokens": 28416,
+          "n_text_tokens": 1050,
+          "per_class": {
+            "emergent": {
+              "n_latents": 10,
+              "n_latents_firing_mm": 8,
+              "pooled_image_mass_fraction": 0.002980921251653947,
+              "latentwise_image_mass_fraction": 0.12792587431839267,
+              "frac_latents_above_chance": 0.125,
+              "excess_over_chance": -0.9613847883797857,
+              "excess_over_preserved": -0.3168886311854141
+            },
+            "amplified": {
+              "n_latents": 1636,
+              "n_latents_firing_mm": 1527,
+              "pooled_image_mass_fraction": 0.295087153098217,
+              "latentwise_image_mass_fraction": 0.2600861135502863,
+              "frac_latents_above_chance": 0.10347085789129011,
+              "excess_over_chance": -0.6692785565332227,
+              "excess_over_preserved": -0.02478239933885107
+            },
+            "drifted": {
+              "n_latents": 18,
+              "n_latents_firing_mm": 14,
+              "pooled_image_mass_fraction": 0.00796165635147017,
+              "latentwise_image_mass_fraction": 0.09729133411146414,
+              "frac_latents_above_chance": 0.07142857142857142
+            },
+            "suppressed": {
+              "n_latents": 258,
+              "n_latents_firing_mm": 234,
+              "pooled_image_mass_fraction": 0.709216454897226,
+              "latentwise_image_mass_fraction": 0.31805953431884465,
+              "frac_latents_above_chance": 0.1581196581196581
+            },
+            "preserved": {
+              "n_latents": 10164,
+              "n_latents_firing_mm": 9391,
+              "pooled_image_mass_fraction": 0.31986955243706805,
+              "latentwise_image_mass_fraction": 0.3187360824662256,
+              "frac_latents_above_chance": 0.12117985305079332
+            }
+          }
+        },
+        "top_candidate_clusters": [
+          {
+            "cluster_id": 40,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              101,
+              5354,
+              7040,
+              11214,
+              11402
+            ],
+            "class_breakdown": {
+              "amplified": 2,
+              "emergent": 1,
+              "preserved": 2
+            },
+            "mean_freq_before": 0.003508804778265632,
+            "mean_freq_after": 0.005450443281500135,
+            "mean_freq_log2_ratio": 1.5977248981255237,
+            "mean_mag_log2_ratio": -0.019245121767640594,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 4,
+            "image_mass_fraction": 0.4364387928605852,
+            "image_mass_fraction_latentwise": 0.5347731780117405,
+            "image_excess_over_chance": -0.5273164644408138,
+            "candidate_score": 1.2662874830209205
+          },
+          {
+            "cluster_id": 19,
+            "dominant_class": "amplified",
+            "n_latents": 12,
+            "latent_ids": [
+              99,
+              1311,
+              1544,
+              3154,
+              3155,
+              3220,
+              3224,
+              6255,
+              7148,
+              8271,
+              16006,
+              16195
+            ],
+            "class_breakdown": {
+              "amplified": 11,
+              "emergent": 1
+            },
+            "mean_freq_before": 0.0015634215527490943,
+            "mean_freq_after": 0.003912454634249854,
+            "mean_freq_log2_ratio": 1.4734200511082725,
+            "mean_mag_log2_ratio": -0.3331149164534262,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 12,
+            "image_mass_fraction": 0.12682153119239561,
+            "image_mass_fraction_latentwise": 0.5627832203210419,
+            "image_excess_over_chance": -0.8369337261090034,
+            "candidate_score": 1.2455700085180454
+          },
+          {
+            "cluster_id": 47,
+            "dominant_class": "amplified",
+            "n_latents": 2,
+            "latent_ids": [
+              3908,
+              13825
+            ],
+            "class_breakdown": {
+              "amplified": 2
+            },
+            "mean_freq_before": 0.0013808663414999487,
+            "mean_freq_after": 0.0034217399852083472,
+            "mean_freq_log2_ratio": 1.3113489839446895,
+            "mean_mag_log2_ratio": -0.09232241859672789,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 2,
+            "image_mass_fraction": 0.06472726422393837,
+            "image_mass_fraction_latentwise": 0.39849779694291987,
+            "image_excess_over_chance": -0.8990279930774606,
+            "candidate_score": 1.2185581639907817
+          },
+          {
+            "cluster_id": 23,
+            "dominant_class": "amplified",
+            "n_latents": 3,
+            "latent_ids": [
+              1916,
+              4338,
+              7633
+            ],
+            "class_breakdown": {
+              "amplified": 3
+            },
+            "mean_freq_before": 0.001351220623433848,
+            "mean_freq_after": 0.0031892551435320844,
+            "mean_freq_log2_ratio": 1.229842030422651,
+            "mean_mag_log2_ratio": -0.10885521654490422,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 3,
+            "image_mass_fraction": 0.00796056623103689,
+            "image_mass_fraction_latentwise": 0.25038721504472133,
+            "image_excess_over_chance": -0.9557946910703621,
+            "candidate_score": 1.2049736717371085
+          },
+          {
+            "cluster_id": 35,
+            "dominant_class": "amplified",
+            "n_latents": 10,
+            "latent_ids": [
+              1074,
+              5655,
+              6116,
+              7915,
+              11592,
+              12723,
+              13865,
+              14950,
+              14972,
+              15557
+            ],
+            "class_breakdown": {
+              "amplified": 9,
+              "preserved": 1
+            },
+            "mean_freq_before": 0.0020427460048494154,
+            "mean_freq_after": 0.00427179194323001,
+            "mean_freq_log2_ratio": 1.1768936875268214,
+            "mean_mag_log2_ratio": -0.2191003152438314,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 10,
+            "image_mass_fraction": 0.09117986054778285,
+            "image_mass_fraction_latentwise": 0.4428453782983917,
+            "image_excess_over_chance": -0.8725753967536162,
+            "candidate_score": 1.196148947921137
+          },
+          {
+            "cluster_id": 44,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              3724,
+              9684,
+              11920,
+              14973,
+              16068
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "preserved": 1
+            },
+            "mean_freq_before": 0.004416899931658819,
+            "mean_freq_after": 0.007006375389685163,
+            "mean_freq_log2_ratio": 1.110797472144767,
+            "mean_mag_log2_ratio": -0.22833448115412303,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 4,
+            "image_mass_fraction": 0.28068511913073385,
+            "image_mass_fraction_latentwise": 0.42800465214897876,
+            "image_excess_over_chance": -0.6830701381706652,
+            "candidate_score": 1.1851329120241278
+          },
+          {
+            "cluster_id": 33,
+            "dominant_class": "amplified",
+            "n_latents": 4,
+            "latent_ids": [
+              2253,
+              5027,
+              7249,
+              8452
+            ],
+            "class_breakdown": {
+              "amplified": 4
+            },
+            "mean_freq_before": 0.001465122592845708,
+            "mean_freq_after": 0.0030285441455948025,
+            "mean_freq_log2_ratio": 1.047903707126261,
+            "mean_mag_log2_ratio": -0.32554120960191657,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 4,
+            "image_mass_fraction": 0.010273073098610875,
+            "image_mass_fraction_latentwise": 0.30682067107410665,
+            "image_excess_over_chance": -0.9534821842027881,
+            "candidate_score": 1.1746506178543767
+          },
+          {
+            "cluster_id": 18,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              2964,
+              9436,
+              14202,
+              14272,
+              15934
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.0031062471329470027,
+            "mean_freq_after": 0.006302367600662816,
+            "mean_freq_log2_ratio": 1.018146413887811,
+            "mean_mag_log2_ratio": -0.08909938586221067,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.0073921950690697255,
+            "image_mass_fraction_latentwise": 0.014504143660137709,
+            "image_excess_over_chance": -0.9563630622323293,
+            "candidate_score": 1.1696910689813018
+          }
+        ]
+      },
+      "65k": {
+        "sae_rel_path": "layer_20/width_65k/average_l0_61",
+        "average_l0": 61,
+        "d_sae": 65536,
+        "sae_quality": {
+          "base": {
+            "fvu": 0.18087278349354413,
+            "loss_recovered": 0.9626920922066099,
+            "l0": 63.80208206558881
+          },
+          "after": {
+            "fvu": 0.3251488995932825,
+            "loss_recovered": 0.8953035142398597,
+            "l0": 91.56136195549398
+          },
+          "gate_pass": true
+        },
+        "drift_counts": {
+          "amplified": 2270,
+          "dead": 51600,
+          "drifted": 11,
+          "emergent": 97,
+          "preserved": 11236,
+          "suppressed": 322
+        },
+        "n_live_before": 15707,
+        "n_live_after": 19960,
+        "n_clusters": 64,
+        "image_concentration_clusterlevel": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_clusters": 1,
+              "mean_image_mass_fraction": 0.0,
+              "median_image_mass_fraction": 0.0,
+              "max_image_mass_fraction": 0.0,
+              "frac_clusters_above_chance": 0.0,
+              "excess_over_preserved": -0.15364674092434605,
+              "excess_over_chance": -0.963755257301399
+            },
+            "amplified": {
+              "n_clusters": 27,
+              "mean_image_mass_fraction": 0.14747423340374252,
+              "median_image_mass_fraction": 0.0369553755046637,
+              "max_image_mass_fraction": 0.97198296550538,
+              "frac_clusters_above_chance": 0.037037037037037035,
+              "excess_over_preserved": -0.006172507520603526,
+              "excess_over_chance": -0.8162810238976564
+            },
+            "drifted": {
+              "n_clusters": 1,
+              "mean_image_mass_fraction": 0.0,
+              "median_image_mass_fraction": 0.0,
+              "max_image_mass_fraction": 0.0,
+              "frac_clusters_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_clusters": 5,
+              "mean_image_mass_fraction": 0.084767781890513,
+              "median_image_mass_fraction": 0.02164941840629622,
+              "max_image_mass_fraction": 0.3316354818864709,
+              "frac_clusters_above_chance": 0.0
+            },
+            "preserved": {
+              "n_clusters": 28,
+              "mean_image_mass_fraction": 0.15364674092434605,
+              "median_image_mass_fraction": 0.06906137641163959,
+              "max_image_mass_fraction": 0.7358283934401619,
+              "frac_clusters_above_chance": 0.0
+            }
+          }
+        },
+        "image_concentration_perclass_latentwise": {
+          "chance_image_fraction": 0.963755257301399,
+          "n_image_tokens": 98304,
+          "n_text_tokens": 3697,
+          "per_class": {
+            "emergent": {
+              "n_latents": 97,
+              "n_latents_firing_mm": 83,
+              "pooled_image_mass_fraction": 0.0033859144208913824,
+              "latentwise_image_mass_fraction": 0.0694989535980235,
+              "frac_latents_above_chance": 0.024096385542168676,
+              "excess_over_chance": -0.9603693428805076,
+              "excess_over_preserved": -0.20889605071561476
+            },
+            "amplified": {
+              "n_latents": 2270,
+              "n_latents_firing_mm": 2092,
+              "pooled_image_mass_fraction": 0.17913547835659877,
+              "latentwise_image_mass_fraction": 0.18796306959111894,
+              "frac_latents_above_chance": 0.06883365200764818,
+              "excess_over_chance": -0.7846197789448002,
+              "excess_over_preserved": -0.03314648677990739
+            },
+            "drifted": {
+              "n_latents": 11,
+              "n_latents_firing_mm": 9,
+              "pooled_image_mass_fraction": 0.0005171360609127494,
+              "latentwise_image_mass_fraction": 0.008856094553563539,
+              "frac_latents_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_latents": 322,
+              "n_latents_firing_mm": 285,
+              "pooled_image_mass_fraction": 0.4805999362402345,
+              "latentwise_image_mass_fraction": 0.2415029708685408,
+              "frac_latents_above_chance": 0.14736842105263157
+            },
+            "preserved": {
+              "n_latents": 11236,
+              "n_latents_firing_mm": 10162,
+              "pooled_image_mass_fraction": 0.21228196513650616,
+              "latentwise_image_mass_fraction": 0.24125088542471815,
+              "frac_latents_above_chance": 0.08925408384176343
+            }
+          }
+        },
+        "image_concentration_heldout": {
+          "chance_image_fraction": 0.9643657096314396,
+          "n_image_tokens": 28416,
+          "n_text_tokens": 1050,
+          "per_class": {
+            "emergent": {
+              "n_latents": 97,
+              "n_latents_firing_mm": 79,
+              "pooled_image_mass_fraction": 0.002435916286161718,
+              "latentwise_image_mass_fraction": 0.061366483330741434,
+              "frac_latents_above_chance": 0.05063291139240506,
+              "excess_over_chance": -0.961929793345278,
+              "excess_over_preserved": -0.2154227315290073
+            },
+            "amplified": {
+              "n_latents": 2270,
+              "n_latents_firing_mm": 1873,
+              "pooled_image_mass_fraction": 0.18474839887458658,
+              "latentwise_image_mass_fraction": 0.15938063989459447,
+              "frac_latents_above_chance": 0.0800854244527496,
+              "excess_over_chance": -0.779617310756853,
+              "excess_over_preserved": -0.033110248940582426
+            },
+            "drifted": {
+              "n_latents": 11,
+              "n_latents_firing_mm": 8,
+              "pooled_image_mass_fraction": 0.000730282020015415,
+              "latentwise_image_mass_fraction": 0.005043287284551593,
+              "frac_latents_above_chance": 0.0
+            },
+            "suppressed": {
+              "n_latents": 322,
+              "n_latents_firing_mm": 261,
+              "pooled_image_mass_fraction": 0.47699051563442435,
+              "latentwise_image_mass_fraction": 0.2280024076342392,
+              "frac_latents_above_chance": 0.14942528735632185
+            },
+            "preserved": {
+              "n_latents": 11236,
+              "n_latents_firing_mm": 9095,
+              "pooled_image_mass_fraction": 0.217858647815169,
+              "latentwise_image_mass_fraction": 0.22109023192333743,
+              "frac_latents_above_chance": 0.11808686091258934
+            }
+          }
+        },
+        "top_candidate_clusters": [
+          {
+            "cluster_id": 46,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              2626,
+              11693,
+              39387,
+              48776,
+              51037
+            ],
+            "class_breakdown": {
+              "amplified": 3,
+              "emergent": 2
+            },
+            "mean_freq_before": 0.00082196654090641,
+            "mean_freq_after": 0.0029864160199219226,
+            "mean_freq_log2_ratio": 6.373184912768515,
+            "mean_mag_log2_ratio": 6.62578988203267,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.002701597206958311,
+            "image_mass_fraction_latentwise": 0.0018177294419748212,
+            "image_excess_over_chance": -0.9610536600944407,
+            "candidate_score": 2.0
+          },
+          {
+            "cluster_id": 35,
+            "dominant_class": "emergent",
+            "n_latents": 1,
+            "latent_ids": [
+              45715
+            ],
+            "class_breakdown": {
+              "emergent": 1
+            },
+            "mean_freq_before": 9.361805705084397e-05,
+            "mean_freq_after": 0.0011889493245457183,
+            "mean_freq_log2_ratio": 3.666742394951106,
+            "mean_mag_log2_ratio": -0.09579133231410636,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 1,
+            "image_mass_fraction": 0.0,
+            "image_mass_fraction_latentwise": 0.0,
+            "image_excess_over_chance": -0.963755257301399,
+            "candidate_score": 1.611123732491851
+          },
+          {
+            "cluster_id": 37,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              10108,
+              31444,
+              41658,
+              56515,
+              58234
+            ],
+            "class_breakdown": {
+              "amplified": 3,
+              "emergent": 2
+            },
+            "mean_freq_before": 0.0007451997341247179,
+            "mean_freq_after": 0.002591347819167361,
+            "mean_freq_log2_ratio": 2.5670258917636084,
+            "mean_mag_log2_ratio": -0.05680275316500666,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.006878010146899737,
+            "image_mass_fraction_latentwise": 0.14838550301632905,
+            "image_excess_over_chance": -0.9568772471544993,
+            "candidate_score": 1.4278376486272681
+          },
+          {
+            "cluster_id": 31,
+            "dominant_class": "amplified",
+            "n_latents": 5,
+            "latent_ids": [
+              9486,
+              28938,
+              29355,
+              52587,
+              59548
+            ],
+            "class_breakdown": {
+              "amplified": 4,
+              "emergent": 1
+            },
+            "mean_freq_before": 0.0011702257131355495,
+            "mean_freq_after": 0.003413314360073771,
+            "mean_freq_log2_ratio": 1.9405347460755622,
+            "mean_mag_log2_ratio": -0.27370361541386157,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 5,
+            "image_mass_fraction": 0.01819393399932165,
+            "image_mass_fraction_latentwise": 0.4953489802598121,
+            "image_excess_over_chance": -0.9455613233020773,
+            "candidate_score": 1.3234224576792604
+          },
+          {
+            "cluster_id": 59,
+            "dominant_class": "amplified",
+            "n_latents": 62,
+            "latent_ids": [
+              805,
+              819,
+              1328,
+              1680,
+              4948,
+              5248,
+              5668,
+              6007,
+              6876,
+              7628,
+              8965,
+              10239,
+              11776,
+              13550,
+              15083,
+              16285,
+              17198,
+              17502,
+              18124,
+              18227,
+              18236,
+              19785,
+              20937,
+              21404,
+              21573,
+              22725,
+              22948,
+              24078,
+              24328,
+              26517,
+              28039,
+              28996
+            ],
+            "class_breakdown": {
+              "amplified": 34,
+              "dead": 7,
+              "drifted": 1,
+              "emergent": 4,
+              "preserved": 12,
+              "suppressed": 4
+            },
+            "mean_freq_before": 0.009822950134492909,
+            "mean_freq_after": 0.012090621071250288,
+            "mean_freq_log2_ratio": 1.8156254779353536,
+            "mean_mag_log2_ratio": -0.16281682944464124,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 61,
+            "image_mass_fraction": 0.4801679109709801,
+            "image_mass_fraction_latentwise": 0.14756994714228808,
+            "image_excess_over_chance": -0.4835873463304189,
+            "candidate_score": 1.302604246322559
+          },
+          {
+            "cluster_id": 60,
+            "dominant_class": "amplified",
+            "n_latents": 21,
+            "latent_ids": [
+              1710,
+              2002,
+              4653,
+              5414,
+              16826,
+              17707,
+              22243,
+              24889,
+              26448,
+              31399,
+              32944,
+              37886,
+              46465,
+              48131,
+              48262,
+              48591,
+              48606,
+              51122,
+              51800,
+              56173,
+              62591
+            ],
+            "class_breakdown": {
+              "amplified": 14,
+              "dead": 1,
+              "emergent": 2,
+              "preserved": 4
+            },
+            "mean_freq_before": 0.00217862592765464,
+            "mean_freq_after": 0.00438310827106618,
+            "mean_freq_log2_ratio": 1.7957598315022716,
+            "mean_mag_log2_ratio": -0.08874079875930285,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 21,
+            "image_mass_fraction": 0.03552762584575155,
+            "image_mass_fraction_latentwise": 0.337877295231243,
+            "image_excess_over_chance": -0.9282276314556475,
+            "candidate_score": 1.2992933052503786
+          },
+          {
+            "cluster_id": 7,
+            "dominant_class": "amplified",
+            "n_latents": 981,
+            "latent_ids": [
+              93,
+              182,
+              195,
+              269,
+              305,
+              371,
+              391,
+              408,
+              657,
+              733,
+              879,
+              987,
+              1132,
+              1234,
+              1277,
+              1303,
+              1326,
+              1454,
+              1481,
+              1515,
+              1585,
+              1591,
+              1782,
+              1804,
+              1998,
+              2043,
+              2346,
+              2406,
+              2443,
+              2657,
+              2675,
+              2690
+            ],
+            "class_breakdown": {
+              "amplified": 455,
+              "dead": 135,
+              "drifted": 4,
+              "emergent": 40,
+              "preserved": 327,
+              "suppressed": 20
+            },
+            "mean_freq_before": 0.0035902381732122435,
+            "mean_freq_after": 0.007054946079100654,
+            "mean_freq_log2_ratio": 1.465747741409955,
+            "mean_mag_log2_ratio": -0.12514344656276463,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 919,
+            "image_mass_fraction": 0.09141135477325152,
+            "image_mass_fraction_latentwise": 0.1704702300458518,
+            "image_excess_over_chance": -0.8723439025281474,
+            "candidate_score": 1.2442912902349925
+          },
+          {
+            "cluster_id": 17,
+            "dominant_class": "amplified",
+            "n_latents": 18,
+            "latent_ids": [
+              510,
+              1003,
+              2857,
+              5712,
+              7004,
+              8675,
+              10343,
+              12460,
+              17997,
+              24618,
+              26188,
+              27843,
+              29933,
+              40114,
+              55745,
+              56116,
+              58950,
+              64747
+            ],
+            "class_breakdown": {
+              "amplified": 7,
+              "dead": 2,
+              "emergent": 2,
+              "preserved": 6,
+              "suppressed": 1
+            },
+            "mean_freq_before": 0.0030217828414744637,
+            "mean_freq_after": 0.004708468169340503,
+            "mean_freq_log2_ratio": 1.4634957781043418,
+            "mean_mag_log2_ratio": -0.1217104898681395,
+            "min_fdr_p": 0.0,
+            "n_fdr_sig": 18,
+            "image_mass_fraction": 0.012129942457694658,
+            "image_mass_fraction_latentwise": 0.021141295861989744,
+            "image_excess_over_chance": -0.9516253148437044,
+            "candidate_score": 1.2439159630173904
+          }
+        ]
+      }
+    }
+  },
+  "submodule_paths": {
+    "vision_tower": "model.vision_tower",
+    "multi_modal_projector": "model.multi_modal_projector",
+    "language_model": "model.language_model"
+  }
+}

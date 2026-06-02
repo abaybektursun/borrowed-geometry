@@ -1,0 +1,124 @@
+{
+  "task": "spatial",
+  "dataset": "cambridgeltl/vsr_random",
+  "metric": "accuracy (true/false exact-match)",
+  "metric_source": "VSR accuracy \u2014 Liu et al. TACL 2023 (binary caption verification)",
+  "prompt_source": "open-ended VQA prefix 'answer en ' (no dedicated PG transfer config for VSR; spatial sets evaluated as VQA)",
+  "configs": {
+    "CEILING": {
+      "trainable_params": 23423232,
+      "trainable_pct": 0.7672,
+      "swap_gate": "CEILING (no swap)"
+    },
+    "PRIMARY_A": {
+      "trainable_params": 23423232,
+      "trainable_pct": 0.7672,
+      "swap_gate": {
+        "swapped": {
+          "vision_tower": {
+            "max_abs_delta_vs_PG": 0.125
+          }
+        },
+        "non_swapped_bitwise_identical": {
+          "language_model": true,
+          "multi_modal_projector": true
+        },
+        "param_counts": {
+          "vision_tower": {
+            "n_keys": 437,
+            "n_params": 412442352
+          },
+          "language_model": {
+            "n_keys": 288,
+            "n_params": 2617143552
+          },
+          "multi_modal_projector": {
+            "n_keys": 2,
+            "n_params": 2656512
+          }
+        },
+        "forward_finite": true
+      }
+    },
+    "PRIMARY_B": {
+      "trainable_params": 23423232,
+      "trainable_pct": 0.7672,
+      "swap_gate": {
+        "swapped": {
+          "language_model": {
+            "max_abs_delta_vs_PG": 0.1640625
+          }
+        },
+        "non_swapped_bitwise_identical": {
+          "vision_tower": true,
+          "multi_modal_projector": true
+        },
+        "param_counts": {
+          "vision_tower": {
+            "n_keys": 437,
+            "n_params": 412442352
+          },
+          "language_model": {
+            "n_keys": 288,
+            "n_params": 2617143552
+          },
+          "multi_modal_projector": {
+            "n_keys": 2,
+            "n_params": 2656512
+          }
+        },
+        "forward_finite": true
+      }
+    },
+    "FLOOR": {
+      "trainable_params": 23423232,
+      "trainable_pct": 0.7672,
+      "swap_gate": {
+        "swapped": {
+          "vision_tower": {
+            "max_abs_delta_vs_PG": 0.125
+          },
+          "language_model": {
+            "max_abs_delta_vs_PG": 0.1640625
+          }
+        },
+        "non_swapped_bitwise_identical": {
+          "multi_modal_projector": true
+        },
+        "param_counts": {
+          "vision_tower": {
+            "n_keys": 437,
+            "n_params": 412442352
+          },
+          "language_model": {
+            "n_keys": 288,
+            "n_params": 2617143552
+          },
+          "multi_modal_projector": {
+            "n_keys": 2,
+            "n_params": 2656512
+          }
+        },
+        "forward_finite": true
+      }
+    }
+  },
+  "plumbing": {
+    "task": "spatial_vsr",
+    "train_collate_ok": true,
+    "train_has_supervised_labels": true,
+    "train_loss_finite": true,
+    "train_loss_value": 1.585058569908142,
+    "n_train_split": 64,
+    "n_eval_split": 16,
+    "untrained_metric_finite": true,
+    "untrained_metric_value": 0.25,
+    "example_prompt": "answer en is this true or false: The cat is left of the sink.",
+    "example_target": "false",
+    "example_decoded": [
+      "true",
+      "right",
+      "true"
+    ]
+  }
+}

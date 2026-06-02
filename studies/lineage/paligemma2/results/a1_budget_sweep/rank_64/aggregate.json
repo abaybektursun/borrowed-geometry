@@ -1,0 +1,104 @@
+{
+  "budget_label": "rank_64",
+  "recipe": "frozen recipe with override {'lora_rank': 64, 'lora_alpha': 128}",
+  "task": "VQAv2",
+  "metric": "VQAv2 soft-accuracy (official vqaEval, min(1,#match/3))",
+  "per_config": {
+    "CEILING": {
+      "mean": 0.7411111111111112,
+      "mean_pct": 74.111,
+      "sd": 0.00818082672631103,
+      "ci95_low": 0.7318536341863576,
+      "ci95_high": 0.7503685880358647,
+      "per_seed": [
+        0.7316666666666669,
+        0.7456666666666667,
+        0.7460000000000002
+      ],
+      "n": 3
+    },
+    "PRIMARY_A": {
+      "mean": 0.7234444444444444,
+      "mean_pct": 72.344,
+      "sd": 0.007259731655075563,
+      "ci95_low": 0.7152292847148519,
+      "ci95_high": 0.731659604174037,
+      "per_seed": [
+        0.7153333333333332,
+        0.7256666666666667,
+        0.7293333333333335
+      ],
+      "n": 3
+    },
+    "PRIMARY_B": {
+      "mean": 0.5844444444444443,
+      "mean_pct": 58.444,
+      "sd": 0.010730710514599827,
+      "ci95_low": 0.572301502380212,
+      "ci95_high": 0.5965873865086766,
+      "per_seed": [
+        0.5936666666666663,
+        0.5869999999999997,
+        0.5726666666666668
+      ],
+      "n": 3
+    },
+    "FLOOR": {
+      "mean": 0.5413333333333331,
+      "mean_pct": 54.133,
+      "sd": 0.005686240703077377,
+      "ci95_low": 0.5348987462361596,
+      "ci95_high": 0.5477679204305066,
+      "per_seed": [
+        0.5459999999999998,
+        0.5349999999999997,
+        0.5429999999999997
+      ],
+      "n": 3
+    }
+  },
+  "per_seed_raw": {
+    "CEILING": {
+      "0": 0.7316666666666669,
+      "1": 0.7456666666666667,
+      "2": 0.7460000000000002
+    },
+    "PRIMARY_A": {
+      "0": 0.7153333333333332,
+      "1": 0.7256666666666667,
+      "2": 0.7293333333333335
+    },
+    "PRIMARY_B": {
+      "0": 0.5936666666666663,
+      "1": 0.5869999999999997,
+      "2": 0.5726666666666668
+    },
+    "FLOOR": {
+      "0": 0.5459999999999998,
+      "1": 0.5349999999999997,
+      "2": 0.5429999999999997
+    }
+  },
+  "inclusion_floor": {
+    "ceiling_minus_floor": 0.19977777777777805,
+    "threshold": 0.15,
+    "pass": true
+  },
+  "S_A_vision": {
+    "S_point": 0.9115684093437151,
+    "S_ci95_low": 0.867285636264335,
+    "S_ci95_high": 0.9584035975267003,
+    "n_boot_valid": 10000,
+    "tower_verdict": "H_translate (change NOT necessary)",
+    "question": "is the vision before->after change necessary?"
+  },
+  "S_B_lm": {
+    "S_point": 0.21579532814238062,
+    "S_ci95_low": 0.16150442477876106,
+    "S_ci95_high": 0.26575028636884246,
+    "n_boot_valid": 10000,
+    "tower_verdict": "H_repurpose (change necessary) [CI-robust: 95% CI upper bound <0.70]",
+    "question": "is the LM before->after change necessary?"
+  },
+  "VERDICT": "H_repurpose for: LM (PRIMARY-B)"
+}

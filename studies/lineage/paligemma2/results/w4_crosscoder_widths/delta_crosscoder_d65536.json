@@ -1,0 +1,729 @@
+{
+  "gpu": "NVIDIA B200",
+  "torch": "2.12.0+cu130",
+  "crosscoder_lib": "jkminder/dictionary_learning",
+  "crosscoder_version": "unknown",
+  "dict_size_override": 65536,
+  "config": {
+    "layers": [
+      5,
+      12,
+      20
+    ],
+    "mm_probes": [
+      {
+        "task": "refcoco",
+        "dataset": "lmms-lab/RefCOCO",
+        "split": "testA",
+        "prompt_fmt": "detect {expr}\n",
+        "expr_keys": [
+          "answer",
+          "sentences",
+          "sent"
+        ],
+        "n_images": 384
+      },
+      {
+        "task": "textvqa",
+        "dataset": "lmms-lab/textvqa",
+        "split": "validation",
+        "prompt_fmt": "answer en {q}\n",
+        "q_key": "question",
+        "n_images": 384
+      }
+    ],
+    "dict_expansion": 16,
+    "dict_size_override": 65536,
+    "batchtopk_k": 100,
+    "cc_lr": 0.0001,
+    "cc_train_steps": 4000,
+    "cc_batch": 2048,
+    "cc_seeds": [
+      0,
+      1
+    ],
+    "warmup_steps": 500,
+    "fdr_q": 0.05,
+    "relnorm_emergent_min": 0.9,
+    "relnorm_lost_max": 0.1,
+    "crosscheck_n_perm": 1000,
+    "crosscheck_max_candidates": 256
+  },
+  "swap_gate": {
+    "lm_swap_info": {
+      "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+      "n_decoder_keys_swapped": 287,
+      "n_embedding_keys_kept": 1,
+      "embedding_keys_kept": [
+        "embed_tokens.weight"
+      ]
+    },
+    "decoder_max_abs_delta_vs_PG": 0.1640625,
+    "embed_lm_head_kept_identical": true,
+    "vision_tower_PG_identical": true,
+    "projector_PG_identical": true,
+    "forward_finite_before": true,
+    "forward_finite_after": true
+  },
+  "image_token_index": 257152,
+  "submodule_paths": {
+    "vision_tower": "model.vision_tower",
+    "multi_modal_projector": "model.multi_modal_projector",
+    "language_model": "model.language_model"
+  },
+  "layers": {
+    "5": {
+      "n_paired_tokens": 203952,
+      "d_model": 2304,
+      "image_fraction": 0.9639915227890015,
+      "crosscoder_fvu": {
+        "fvu_before": 0.09328536803090279,
+        "fvu_after": 0.017077576866146853,
+        "n_tokens": 20000
+      },
+      "rel_norm_hist_seed0": {
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          7,
+          5,
+          11,
+          22,
+          32,
+          106,
+          296,
+          756,
+          2204,
+          5498,
+          8767,
+          8602,
+          6043,
+          3974,
+          3223,
+          3327,
+          4548,
+          6068,
+          113,
+          88,
+          67,
+          53,
+          43,
+          41,
+          30,
+          23,
+          8,
+          4,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "edges": [
+          0.0,
+          0.019999999552965164,
+          0.03999999910593033,
+          0.05999999865889549,
+          0.07999999821186066,
+          0.10000000149011612,
+          0.11999999731779099,
+          0.14000000059604645,
+          0.1599999964237213,
+          0.18000000715255737,
+          0.20000000298023224,
+          0.2199999988079071,
+          0.23999999463558197,
+          0.25999999046325684,
+          0.2800000011920929,
+          0.30000001192092896,
+          0.3199999928474426,
+          0.3400000035762787,
+          0.36000001430511475,
+          0.3799999952316284,
+          0.4000000059604645,
+          0.41999998688697815,
+          0.4399999976158142,
+          0.46000000834465027,
+          0.47999998927116394,
+          0.5,
+          0.5199999809265137,
+          0.5400000214576721,
+          0.5600000023841858,
+          0.5799999833106995,
+          0.6000000238418579,
+          0.6200000047683716,
+          0.6399999856948853,
+          0.6600000262260437,
+          0.6800000071525574,
+          0.699999988079071,
+          0.7200000286102295,
+          0.7400000095367432,
+          0.7599999904632568,
+          0.7799999713897705,
+          0.800000011920929,
+          0.8199999928474426,
+          0.8399999737739563,
+          0.8600000143051147,
+          0.8799999952316284,
+          0.8999999761581421,
+          0.9200000166893005,
+          0.9399999976158142,
+          0.9599999785423279,
+          0.9800000190734863,
+          1.0
+        ]
+      },
+      "seed_details": [
+        {
+          "seed": 0,
+          "counts": {
+            "shared": 53965,
+            "emergent": 0,
+            "lost": 1,
+            "dead": 11570
+          },
+          "n_live": 53966,
+          "emergent_fraction": 0.0,
+          "lost_fraction": 1.853018567246044e-05,
+          "cc_cfg": {
+            "dict_size": 65536,
+            "activation_dim": 2304,
+            "k": 100,
+            "steps": 4000,
+            "lr": 0.0001,
+            "expansion": 28.444444444444443,
+            "dict_size_overridden": true,
+            "n_paired_tokens": 203952,
+            "shuffle_pairing": false
+          }
+        },
+        {
+          "seed": 1,
+          "counts": {
+            "shared": 53792,
+            "emergent": 0,
+            "lost": 1,
+            "dead": 11743
+          },
+          "n_live": 53793,
+          "emergent_fraction": 0.0,
+          "lost_fraction": 1.8589779339319242e-05,
+          "cc_cfg": {
+            "dict_size": 65536,
+            "activation_dim": 2304,
+            "k": 100,
+            "steps": 4000,
+            "lr": 0.0001,
+            "expansion": 28.444444444444443,
+            "dict_size_overridden": true,
+            "n_paired_tokens": 203952,
+            "shuffle_pairing": false
+          }
+        }
+      ],
+      "emergent_fraction_by_seed": [
+        0.0,
+        0.0
+      ],
+      "method_seed_survival": {
+        "n_seeds": 2,
+        "emergent_counts_per_seed": [
+          0,
+          0
+        ],
+        "pairwise_jaccard": [
+          1.0
+        ],
+        "mean_pairwise_jaccard": 1.0,
+        "intersection_size": 0,
+        "union_size": 0,
+        "seed_stable_core": []
+      },
+      "shuffle_null_emergent_fractions": [
+        0.00013971684053651267,
+        9.47014536673138e-05
+      ],
+      "crosscheck": {
+        "n_candidates": 0,
+        "n_survive": 0
+      },
+      "verdict": {
+        "emergent_vs_null": {
+          "real_emergent_fraction": 0.0,
+          "real_emergent_fraction_seed_mean": 0.0,
+          "real_emergent_fraction_seed_std": 0.0,
+          "shuffle_null_mean": 0.00011720914710191323,
+          "shuffle_null_max": 0.00013971684053651267,
+          "shuffle_null_per_seed": [
+            0.00013971684053651267,
+            9.47014536673138e-05
+          ],
+          "excess_over_null_mean": -0.00011720914710191323,
+          "excess_over_null_max": -0.00013971684053651267
+        },
+        "method_seed_mean_jaccard": 1.0,
+        "crosscheck_survive": 0,
+        "crosscheck_candidates": 0,
+        "crosscheck_survival_rate": 0.0,
+        "gate_excess_over_null": false,
+        "gate_seed_survival": true,
+        "gate_crosscheck": false,
+        "genuine_emergent_population": false,
+        "verdict": "RE_WEIGHTING"
+      }
+    },
+    "12": {
+      "n_paired_tokens": 203952,
+      "d_model": 2304,
+      "image_fraction": 0.9639915227890015,
+      "crosscoder_fvu": {
+        "fvu_before": 0.05019569861902842,
+        "fvu_after": 0.01613539353543879,
+        "n_tokens": 20000
+      },
+      "rel_norm_hist_seed0": {
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          5,
+          11,
+          13,
+          19,
+          25,
+          22,
+          56,
+          110,
+          242,
+          609,
+          1261,
+          2666,
+          4713,
+          6682,
+          7199,
+          6239,
+          5532,
+          5674,
+          12418,
+          488,
+          167,
+          80,
+          46,
+          40,
+          27,
+          24,
+          8,
+          8,
+          6,
+          4,
+          1,
+          2,
+          2,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "edges": [
+          0.0,
+          0.019999999552965164,
+          0.03999999910593033,
+          0.05999999865889549,
+          0.07999999821186066,
+          0.10000000149011612,
+          0.11999999731779099,
+          0.14000000059604645,
+          0.1599999964237213,
+          0.18000000715255737,
+          0.20000000298023224,
+          0.2199999988079071,
+          0.23999999463558197,
+          0.25999999046325684,
+          0.2800000011920929,
+          0.30000001192092896,
+          0.3199999928474426,
+          0.3400000035762787,
+          0.36000001430511475,
+          0.3799999952316284,
+          0.4000000059604645,
+          0.41999998688697815,
+          0.4399999976158142,
+          0.46000000834465027,
+          0.47999998927116394,
+          0.5,
+          0.5199999809265137,
+          0.5400000214576721,
+          0.5600000023841858,
+          0.5799999833106995,
+          0.6000000238418579,
+          0.6200000047683716,
+          0.6399999856948853,
+          0.6600000262260437,
+          0.6800000071525574,
+          0.699999988079071,
+          0.7200000286102295,
+          0.7400000095367432,
+          0.7599999904632568,
+          0.7799999713897705,
+          0.800000011920929,
+          0.8199999928474426,
+          0.8399999737739563,
+          0.8600000143051147,
+          0.8799999952316284,
+          0.8999999761581421,
+          0.9200000166893005,
+          0.9399999976158142,
+          0.9599999785423279,
+          0.9800000190734863,
+          1.0
+        ]
+      },
+      "seed_details": [
+        {
+          "seed": 0,
+          "counts": {
+            "shared": 54406,
+            "emergent": 0,
+            "lost": 0,
+            "dead": 11130
+          },
+          "n_live": 54406,
+          "emergent_fraction": 0.0,
+          "lost_fraction": 0.0,
+          "cc_cfg": {
+            "dict_size": 65536,
+            "activation_dim": 2304,
+            "k": 100,
+            "steps": 4000,
+            "lr": 0.0001,
+            "expansion": 28.444444444444443,
+            "dict_size_overridden": true,
+            "n_paired_tokens": 203952,
+            "shuffle_pairing": false
+          }
+        },
+        {
+          "seed": 1,
+          "counts": {
+            "shared": 54345,
+            "emergent": 0,
+            "lost": 3,
+            "dead": 11188
+          },
+          "n_live": 54348,
+          "emergent_fraction": 0.0,
+          "lost_fraction": 5.5199823360565245e-05,
+          "cc_cfg": {
+            "dict_size": 65536,
+            "activation_dim": 2304,
+            "k": 100,
+            "steps": 4000,
+            "lr": 0.0001,
+            "expansion": 28.444444444444443,
+            "dict_size_overridden": true,
+            "n_paired_tokens": 203952,
+            "shuffle_pairing": false
+          }
+        }
+      ],
+      "emergent_fraction_by_seed": [
+        0.0,
+        0.0
+      ],
+      "method_seed_survival": {
+        "n_seeds": 2,
+        "emergent_counts_per_seed": [
+          0,
+          0
+        ],
+        "pairwise_jaccard": [
+          1.0
+        ],
+        "mean_pairwise_jaccard": 1.0,
+        "intersection_size": 0,
+        "union_size": 0,
+        "seed_stable_core": []
+      },
+      "shuffle_null_emergent_fractions": [
+        0.0001451484142535743,
+        0.0
+      ],
+      "crosscheck": {
+        "n_candidates": 0,
+        "n_survive": 0
+      },
+      "verdict": {
+        "emergent_vs_null": {
+          "real_emergent_fraction": 0.0,
+          "real_emergent_fraction_seed_mean": 0.0,
+          "real_emergent_fraction_seed_std": 0.0,
+          "shuffle_null_mean": 7.257420712678714e-05,
+          "shuffle_null_max": 0.0001451484142535743,
+          "shuffle_null_per_seed": [
+            0.0001451484142535743,
+            0.0
+          ],
+          "excess_over_null_mean": -7.257420712678714e-05,
+          "excess_over_null_max": -0.0001451484142535743
+        },
+        "method_seed_mean_jaccard": 1.0,
+        "crosscheck_survive": 0,
+        "crosscheck_candidates": 0,
+        "crosscheck_survival_rate": 0.0,
+        "gate_excess_over_null": false,
+        "gate_seed_survival": true,
+        "gate_crosscheck": false,
+        "genuine_emergent_population": false,
+        "verdict": "RE_WEIGHTING"
+      }
+    },
+    "20": {
+      "n_paired_tokens": 203952,
+      "d_model": 2304,
+      "image_fraction": 0.9639915227890015,
+      "crosscoder_fvu": {
+        "fvu_before": 0.05481390993334971,
+        "fvu_after": 0.04320519168356556,
+        "n_tokens": 20000
+      },
+      "rel_norm_hist_seed0": {
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4,
+          4,
+          4,
+          9,
+          7,
+          19,
+          30,
+          74,
+          174,
+          485,
+          1558,
+          3603,
+          6944,
+          10104,
+          16529,
+          9794,
+          1304,
+          265,
+          99,
+          62,
+          39,
+          21,
+          21,
+          16,
+          10,
+          15,
+          13,
+          8,
+          5,
+          7,
+          6,
+          2,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "edges": [
+          0.0,
+          0.019999999552965164,
+          0.03999999910593033,
+          0.05999999865889549,
+          0.07999999821186066,
+          0.10000000149011612,
+          0.11999999731779099,
+          0.14000000059604645,
+          0.1599999964237213,
+          0.18000000715255737,
+          0.20000000298023224,
+          0.2199999988079071,
+          0.23999999463558197,
+          0.25999999046325684,
+          0.2800000011920929,
+          0.30000001192092896,
+          0.3199999928474426,
+          0.3400000035762787,
+          0.36000001430511475,
+          0.3799999952316284,
+          0.4000000059604645,
+          0.41999998688697815,
+          0.4399999976158142,
+          0.46000000834465027,
+          0.47999998927116394,
+          0.5,
+          0.5199999809265137,
+          0.5400000214576721,
+          0.5600000023841858,
+          0.5799999833106995,
+          0.6000000238418579,
+          0.6200000047683716,
+          0.6399999856948853,
+          0.6600000262260437,
+          0.6800000071525574,
+          0.699999988079071,
+          0.7200000286102295,
+          0.7400000095367432,
+          0.7599999904632568,
+          0.7799999713897705,
+          0.800000011920929,
+          0.8199999928474426,
+          0.8399999737739563,
+          0.8600000143051147,
+          0.8799999952316284,
+          0.8999999761581421,
+          0.9200000166893005,
+          0.9399999976158142,
+          0.9599999785423279,
+          0.9800000190734863,
+          1.0
+        ]
+      },
+      "seed_details": [
+        {
+          "seed": 0,
+          "counts": {
+            "shared": 51237,
+            "emergent": 0,
+            "lost": 0,
+            "dead": 14299
+          },
+          "n_live": 51237,
+          "emergent_fraction": 0.0,
+          "lost_fraction": 0.0,
+          "cc_cfg": {
+            "dict_size": 65536,
+            "activation_dim": 2304,
+            "k": 100,
+            "steps": 4000,
+            "lr": 0.0001,
+            "expansion": 28.444444444444443,
+            "dict_size_overridden": true,
+            "n_paired_tokens": 203952,
+            "shuffle_pairing": false
+          }
+        },
+        {
+          "seed": 1,
+          "counts": {
+            "shared": 51558,
+            "emergent": 0,
+            "lost": 0,
+            "dead": 13978
+          },
+          "n_live": 51558,
+          "emergent_fraction": 0.0,
+          "lost_fraction": 0.0,
+          "cc_cfg": {
+            "dict_size": 65536,
+            "activation_dim": 2304,
+            "k": 100,
+            "steps": 4000,
+            "lr": 0.0001,
+            "expansion": 28.444444444444443,
+            "dict_size_overridden": true,
+            "n_paired_tokens": 203952,
+            "shuffle_pairing": false
+          }
+        }
+      ],
+      "emergent_fraction_by_seed": [
+        0.0,
+        0.0
+      ],
+      "method_seed_survival": {
+        "n_seeds": 2,
+        "emergent_counts_per_seed": [
+          0,
+          0
+        ],
+        "pairwise_jaccard": [
+          1.0
+        ],
+        "mean_pairwise_jaccard": 1.0,
+        "intersection_size": 0,
+        "union_size": 0,
+        "seed_stable_core": []
+      },
+      "shuffle_null_emergent_fractions": [
+        0.00021530070331563083,
+        0.00021296230567189608
+      ],
+      "crosscheck": {
+        "n_candidates": 0,
+        "n_survive": 0
+      },
+      "verdict": {
+        "emergent_vs_null": {
+          "real_emergent_fraction": 0.0,
+          "real_emergent_fraction_seed_mean": 0.0,
+          "real_emergent_fraction_seed_std": 0.0,
+          "shuffle_null_mean": 0.00021413150449376344,
+          "shuffle_null_max": 0.00021530070331563083,
+          "shuffle_null_per_seed": [
+            0.00021530070331563083,
+            0.00021296230567189608
+          ],
+          "excess_over_null_mean": -0.00021413150449376344,
+          "excess_over_null_max": -0.00021530070331563083
+        },
+        "method_seed_mean_jaccard": 1.0,
+        "crosscheck_survive": 0,
+        "crosscheck_candidates": 0,
+        "crosscheck_survival_rate": 0.0,
+        "gate_excess_over_null": false,
+        "gate_seed_survival": true,
+        "gate_crosscheck": false,
+        "genuine_emergent_population": false,
+        "verdict": "RE_WEIGHTING"
+      }
+    }
+  },
+  "program_verdict": {
+    "per_layer": {
+      "5": "RE_WEIGHTING",
+      "12": "RE_WEIGHTING",
+      "20": "RE_WEIGHTING"
+    },
+    "headline": "RE_WEIGHTING (no layer shows a genuine emergent population above the achievable null after the cross-check)"
+  }
+}

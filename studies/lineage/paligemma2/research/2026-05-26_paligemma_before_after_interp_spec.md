@@ -24,6 +24,17 @@
   v9 — panel pass on the reframe: pre-registered promotion rule + winner's-curse handling,
   a shared lineage-map schema, synthetic→natural manifold replication, a concrete
   reusable-computation test, and inter-rater κ on class labels.
+- **Post-freeze amendments (do NOT alter `prereg-v10` or any confirmatory analysis):**
+  - 2026-05-27 — **W8** (simple weight/activation comparisons + figure suite) added to the
+    *exploratory* arm: descriptive + communication only, runs post-hoc on already-cached
+    artifacts (~0 GPU), carries **no confirmatory weight**. The frozen confirmatory plan
+    (A1/A2, the SAP, the §2.0 discovery/confirmation split) is unchanged; W8 is recorded here
+    so the plan-of-record stays cohesive.
+  - 2026-05-28 — **W9** (2026 SOTA cross-model concept instruments: Diff-SAE, USAE, VL-SAE)
+    added to the *exploratory* arm as sharper lenses on the mechanism questions W3/W4/W5
+    already opened (§7 W9): exploratory only, AWS compute, carries **no confirmatory weight**.
+    The frozen confirmatory plan (A1/A2, the SAP, §2.0) is unchanged. These deepen the lineage
+    map — they are an extension of the mission, not a correction to it.
 - **Design doctrine:** Platt strong inference (competing hypotheses + a crucial
   experiment that *excludes* one), ICH E9(R1) estimand discipline (pre-specified
   confirmatory anchors), particle-physics blind analysis (freeze before you look), and the
@@ -69,8 +80,9 @@ Run strictly in order. Do not skip ahead; do not proceed past a failed gate.
    robustness) → **G3** (unblind the primary once; apply the frozen rule).
 6. **Mechanistic corroboration (§7: W1, W4, W5, W3, W6).** Pass **G2** (validity) before any
    feature claim; then **G4** (fill the §11 grid).
-7. **Synthesis (W7, §12).** Report every endpoint via the outcome-blind template — whatever
-   the result.
+7. **Figures + synthesis (W8 → W7, §12).** Render the W8 comparison/figure suite on cached
+   artifacts (every figure illustrates a number+CI+null-backed claim, never stands alone), then
+   report every endpoint via the outcome-blind template — whatever the result.
 
 A **critic subagent on a different base model** (§10) reviews the output of steps 2, 5, and 6
 before any result is believed.
@@ -256,6 +268,14 @@ or by causal intervention (W5).
   Geometric-Calculator-style search — e.g. one spatial module reused across ask/point/detect/
   segment "left of"), and the image→answer circuits.
 - **PT→Mix (W6), cross-modal alignment / VISTA, preservation (W2), resolution effects.**
+- **Simple comparisons + figure suite (W8):** weight/activation distribution comparisons (the
+  most intuitive "what changed" lens, and a cross-check on the full-rank-vs-re-weighting
+  finding) and the visualisations that render the lineage map — descriptive/communication,
+  post-freeze, ~$0 GPU on cached artifacts.
+- **SOTA concept instruments (W9):** 2026 dictionary-learning / concept-alignment lenses —
+  Diff-SAE (higher-resolution readout of *what* the LM re-weighting does), USAE (*why* the
+  vision tower translates cheaply), VL-SAE (*how* image becomes language-addressable) —
+  post-freeze exploratory extension, no confirmatory weight.
 
 These map directly to the mission's two goals — *what changes* and *the mechanism* — and to the
 generalisation target: how an expensively-pretrained substrate behaves under fine-tuning. None
@@ -573,6 +593,64 @@ features (`<loc>` tokens, segmentation codewords, structured answers). ~8 GPU-h.
 **W7 — Synthesis & mission verdict** *(no new compute).*
 Aggregate the §11 grid → declare which hypothesis survived → map to the mission (below).
 
+**W8 — Simple comparisons & figure suite** *(exploratory; descriptive + communication;
+post-freeze amendment 2026-05-27; ~0 GPU — CPU on cached artifacts; feeds §7.0 + W7).*
+The plan's instruments are sophisticated; W8 adds the *simplest* lenses, which are both the
+most intuitive and a genuine cross-check on the headline mechanism. **Scientific hook:** it
+interrogates the surprising "full-rank ΔW yet zero new features" result — distributed small
+shifts across all matrices (→ rescaling / gain = re-weighting) vs structured concentration in
+specific matrix types (→ would complicate "pure re-weighting").
+- **Weight comparisons (lens-free):** layer × matrix-type (Q/K/V/O, MLP up/down/gate, embed,
+  norms) ΔW relative-Frobenius heatmap; before-vs-after weight-value histograms per
+  matrix-type; full singular-value spectra of W_before, W_after, ΔW (vision vs LM); per-matrix
+  cosine(W₀,W₁) rotation. Read **against the N1 identity (=0) and N3 random-null** already
+  computed — a distribution or spectrum is interpreted relative to those baselines, never alone.
+- **Activation comparisons:** per-dim range/variance and token-norm distributions at image vs
+  text positions, before vs after (renders the [V19-P5] audit and the W3 img/txt norm-ratio
+  shift visually).
+- **Figure suite (backs the lineage map + W7):** S_A/S_B per task with CIs; budget-sweep S_B
+  curve; W3 alignment-vs-layer (before / after / independent floor); W4 feature-drift scatter
+  (freq before vs after, coloured by image-token mass); crosscoder emergent×width bars (ties to
+  C4); W5 depth-handoff schematic + steering dose-response; the §7.0 lineage map rendered as a
+  layer×concept heatmap coloured by class.
+- **Discipline (this is what makes W8 strong, not decoration):** a figure **illustrates** a
+  claim independently backed by a number + CI + null — a figure is *never* evidence on its own
+  (visuals manufacture narrative as easily as prose; cf. the W3 projector-artefact catch). Every
+  figure is critic-reviewed, tagged DISCOVERY/CONFIRMATORY (§9), and carries its script +
+  input-hash provenance. Any genuinely *new* comparison W8 introduces (not a render of an
+  already-adjudicated result) follows the same controls (N1/N3 baselines; ≥3 seeds/widths where
+  applicable) and the §2.0 discovery/confirmation discipline.
+
+**W9 — 2026 SOTA cross-model concept instruments** *(exploratory extension; post-freeze
+addition 2026-05-28; AWS compute; feeds §7.0 + W7; no confirmatory weight).*
+The mission is open-ended understanding, so the exploratory arm adopts the highest-leverage
+2026 dictionary-learning / concept-alignment methods to *deepen* the mechanism map. Each is a
+sharper lens on a question W3/W4/W5 already opened, run under the same controls (N3
+random-model floor, ≥3 seeds/widths, §2.0 discovery/confirmation split) and tagged exploratory.
+- **Diff-SAE — activation-difference SAE** (science-of-finetuning Diffing Toolkit; arXiv
+  2605.07324). Train an SAE directly on the per-token activation delta (PG2-LM − base-Gemma 2)
+  on matched inputs. Because it spends its whole dictionary on *what changed* — not the
+  dominant shared structure a crosscoder must also reconstruct — it is the higher-resolution
+  readout of the LM re-weighting's content, complementing the Delta-Crosscoder (W4). Two reads,
+  both reported whichever way they land: (i) cross-instrument convergence on "re-weighting, no
+  new directions" enriches the W4 mechanism; (ii) the reconstruction-vs-error KL-recovery split
+  is a *faithfulness* number for the lineage map — how much of the behavioural delta a single
+  sparse dictionary actually captures.
+- **USAE — Universal SAE** (Thasarathan et al., ICML 2025; arXiv 2502.03714). One shared
+  concept space jointly reconstructing DINOv2 (pure-vision floor), SigLIP, and PG2-vision.
+  Probes *why* the vision tower translates so cheaply (A1 S̄_A=0.93): the pre-registered
+  hypothesis is that SigLIP already carries **text-aware** visual concepts a self-distilled
+  encoder lacks, so the bridge has little new to install. Turns the A1 vision verdict from
+  "what" into "why" and fills the deferred vision-side of W4.
+- **VL-SAE — unified vision+language concept set** (NeurIPS 2025; arXiv 2510.21323).
+  Distance-based encoder + modality-specific decoders mapping both modalities into one concept
+  set. A concept-level instrument for *how* image tokens become language-addressable (the W5
+  ingestion question), and a cleaner cross-modal probe than the raw cosine/Procrustes alignment
+  of W3 (which a projector-space baseline artefact confounded).
+- **Discipline:** identical to W8 — every claim backed by a number + CI + null before any
+  figure; genuinely new comparisons obey the controls trinity and the §2.0 firewall; nothing
+  here can overturn a confirmatory anchor (§2.5 hierarchy), only enrich the W7 synthesis.
+
 ---
 
 ## 8. Decision gates and stopping rules (DSMB-style)
@@ -621,7 +699,9 @@ confirmed status, not gated on these anchors.
 | W5 patching + projector + emergent-steering + diff-amplification + reusable-computation | ~24 |
 | W6 PT vs Mix | ~8 |
 | PRIMARY replication on 10B (§2.5) | ~10–15 |
-| **Total (full program)** | **~95–130 GPU-h** |
+| W8 simple comparisons + figure suite (CPU, on cached artifacts) | ~0 (negligible) |
+| W9 SOTA concept instruments (Diff-SAE + USAE + VL-SAE; AWS; SAEs on cached activations) | ~12–20 |
+| **Total (full program)** | **~107–150 GPU-h** |
 
 At current B200 rates this is a low-hundreds-of-dollars slice of the remaining budget; the
 headline (MDE) is answerable for ~12–18 GPU-h alone. No data purchase, no hardware.
@@ -725,7 +805,10 @@ Evaluating SAEs* · Zhang & Nanda, *Towards Best Practices of Activation Patchin
 **Model diffing / lenses:** Lindsey et al. (Anthropic), *Crosscoders / Model Diffing*, 2024
 · *Delta-Crosscoder*, 2603.04426 · *Crosscoder sparsity artefacts*, 2504.02922 · *Gemma
 Scope*, 2408.05147 · *VISTA: Interpretability Transfer LM→Vision via SAEs*, 2605.24946 ·
-*Feature Drift*, EACL 2026 · *Mechanistic Investigation of SFT*, 2605.11426.
+*Feature Drift*, EACL 2026 · *Mechanistic Investigation of SFT*, 2605.11426 · *BatchTopK
+SAEs*, 2412.06410 · *Diff-SAE / activation-difference SAEs* + Diffing Toolkit
+(science-of-finetuning) · *Activation Differences Reveal Backdoors*, 2605.07324 · *Universal
+SAEs*, 2502.03714 · *VL-SAE*, 2510.21323.
 **Goodfire 2026 (steering / diffing / params / agents):** Aranguri & McGrath, *Model Diff
 Amplification*, 2025 · Wurgaft et al., *Steering Along Manifolds to Control Neural Networks*,
 2026 · Bushnaq et al., *Interpreting Language Model Parameters*, 2026 · Geiger et al., *The
