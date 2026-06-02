@@ -342,7 +342,8 @@ def main():
         _write_cloud(out, rep, members, pi0_member, dropped, preflights)   # incremental durability
 
     print("=" * 78)
-    print(f"N5C_CLOUD_OK members={len(members)} dropped={len(dropped)} pi0_freeze_maxdiff={maxdiff:.2e} "
+    print(f"N5C_CLOUD_OK members={len(members)} dropped={len(dropped)} "
+          f"pi0_freeze_maxdiff={rep['pi0_freeze_max_abs_diff']:.2e} "          # rep field, defined on both paths
           f"null_ft={[m['repo_id'] for m in members if all(m['null_ft_on_rhoL'].values())]}")
 
 
