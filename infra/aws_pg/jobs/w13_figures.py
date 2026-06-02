@@ -3,7 +3,7 @@
 Headline (`fig_w13_nbehav`): behavioral capability R_cap vs the component budget N, for BOTH arms —
 low-rank (rank r) and sparse-dictionary (atom budget k) — on the RefCOCO `<loc>`-flip axis, with the
 frozen threshold lines (N_sparse=64, N_dense=720, eff-rank=1440) and τ*=0.9 overlaid. The verdict is
-visible: low-rank flips at the near-full-rank tail (~1024); the sparse adversary never fires (R_cap=0
+visible: low-rank flips at the near-full-rank tail (~1024); the overcomplete sparse adversary is impotent (R_cap=0
 at all k up to 1280) → no small sparse parameter basis. Necessity panel (`fig_w13_necessity`) if the
 §6C JSON is present: R_cap(top-N) vs R_cap(random-N subspace).
 
@@ -44,13 +44,13 @@ def main():
     import matplotlib.pyplot as plt
 
     lr = _load("results/w13_lowrank_full", "w13_lowrank.json")
-    sp = _load("results/w13_sparse_full", "w13_sparse.json")
+    sp = _load("results/w13_sparse_oc", "w13_sparse.json")
     nec = _load("results/w13_necessity_v2", "w13_necessity.json")
-    assert lr and sp, "need w13_lowrank_full + w13_sparse_full result JSONs"
+    assert lr and sp, "need w13_lowrank_full + w13_sparse_oc result JSONs"
 
     N_SPARSE, N_DENSE, EFF = 64, 720.2, 1440.3
     TAU = 0.9
-    foot = (f"W13 · low-rank=results/w13_lowrank_full · sparse=results/w13_sparse_full · "
+    foot = (f"W13 · low-rank=results/w13_lowrank_full · sparse=results/w13_sparse_oc · "
             f"eff-rank/thresholds=results/w13_real_dw · commit {a.commit[:10] or 'HEAD'} · DISCOVERY n=1 tower")
     CB = {"lowrank": "#0072B2", "sparse": "#D55E00", "thr": "#999999", "tau": "#009E73"}
 
@@ -70,9 +70,11 @@ def main():
     ax.set_xscale("log"); ax.set_xlabel("component budget N  (rank r / atom budget k, log scale)")
     ax.set_ylabel("RefCOCO R_cap  (behavioral capability, winsorized)")
     ax.set_ylim(-0.05, 1.1); ax.legend(loc="center left", fontsize=8.5); ax.grid(alpha=0.25)
-    ax.set_title("No small sparse parameter basis: the sparse adversary never fires (R_cap=0 to k=1280),\n"
-                 "low-rank reaches capability only in the near-full-rank tail (~1024) — H_invisible upheld",
-                 fontsize=10)
+    valid = sp.get("instrument_validity", {})
+    ax.set_title("INCONCLUSIVE: the overcomplete sparse-dict adversary is behaviorally IMPOTENT\n"
+                 f"(full-dict k={valid.get('k_full','?')} RefCOCO R_cap={valid.get('refcoco_R_cap',0):.2f}=0 → cannot reconstruct ΔW); "
+                 "low-rank fires only at the near-full-rank tail (~1024)",
+                 fontsize=9.5)
     fig.text(0.5, 0.005, foot, ha="center", fontsize=6, color="#555555")
     fig.tight_layout(rect=[0, 0.03, 1, 1])
     for ext in ("png", "pdf"):
@@ -110,8 +112,8 @@ def main():
         "low_rank_N_behav_refcoco": lr["N_behav"]["refcoco"],
         "sparse_N_behav_refcoco": sp["N_behav_atoms"]["refcoco"],
         "thresholds": {"N_sparse": N_SPARSE, "N_dense": N_DENSE, "eff_rank": EFF, "tau": TAU},
-        "verdict": "H_invisible upheld — no small sparse parameter basis",
-        "sources": ["results/w13_lowrank_full", "results/w13_sparse_full", "results/w13_real_dw",
+        "verdict": "INCONCLUSIVE — overcomplete sparse-dict adversary behaviorally impotent (full-dict R_cap=0); H_invisible NOT upheld in parameter space",
+        "sources": ["results/w13_lowrank_full", "results/w13_sparse_oc", "results/w13_real_dw",
                     "results/w13_necessity_v2" if nec else None],
     }, indent=2))
     print("[W13-FIG] done.", flush=True)
