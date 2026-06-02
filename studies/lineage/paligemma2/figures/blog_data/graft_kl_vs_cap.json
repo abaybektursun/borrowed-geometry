@@ -1,0 +1,82 @@
+{
+  "_source_kl": "s3://pg-lineage-769063704696/results/e4_basept_v2/out/e4_compress_curve.json",
+  "_source_cap": "s3://pg-lineage-769063704696/results/e4_capreadout_sweep/out/e4_capability_sweep.json",
+  "_claim": "No-retrain SVD-truncated graft: output-distribution closure (R_KL) climbs 0.58->0.87 across rank, but RefCOCO grounding (R_cap) stays 0 through rank 512 and only returns at rank 1024 (~full effective rank, R_cap 0.80). A random subspace installs 0.",
+  "ranks": [
+    8,
+    32,
+    128,
+    512,
+    1024
+  ],
+  "R_KL": [
+    0.5826,
+    0.6168,
+    0.6586,
+    0.7385,
+    0.871
+  ],
+  "R_KL_ci": [
+    [
+      0.5761,
+      0.5884
+    ],
+    [
+      0.6104,
+      0.6227
+    ],
+    [
+      0.6528,
+      0.6642
+    ],
+    [
+      0.7335,
+      0.7436
+    ],
+    [
+      0.8682,
+      0.8741
+    ]
+  ],
+  "R_cap_refcoco": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.7974
+  ],
+  "R_cap_refcoco_ci": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.7454,
+      0.8493
+    ]
+  ],
+  "random_subspace_R_cap": {
+    "8": 0.0,
+    "128": 0.0
+  },
+  "eff_rank_anchor": 1440.3,
+  "edited_param_frac": {
+    "8": 0.0051,
+    "32": 0.0205,
+    "128": 0.0821,
+    "512": 0.3283,
+    "1024": 0.6566
+  }
+}

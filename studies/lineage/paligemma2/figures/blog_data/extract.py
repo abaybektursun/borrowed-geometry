@@ -21,6 +21,8 @@ SRC = {
     "w9":  "results/w9_unblind_v2/metrics_merged.json",
     "w12": "results/w12_unblind/out/unblind_base-pt.json",
     "eq1": "results/eq1_figs/out/fig_index.json",
+    "kl":  "results/e4_basept_v2/out/e4_compress_curve.json",      # prompt R_KL per rank
+    "cap": "results/e4_capreadout_sweep/out/e4_capability_sweep.json",  # R_cap per rank
 }
 
 
@@ -38,7 +40,7 @@ def write(name, obj):
     print("wrote", name)
 
 
-w1, w9, w12, eq1 = (fetch(SRC[k]) for k in ("w1", "w9", "w12", "eq1"))
+w1, w9, w12, eq1, kl, cap = (fetch(SRC[k]) for k in ("w1", "w9", "w12", "eq1", "kl", "cap"))
 
 # ---- W1: per-layer ΔW magnitude + effective rank, LM vs vision, vs nulls -----
 lm_dp, vis_dp, cal = w1["lm"]["depth_profile"], w1["vision"]["depth_profile"], w1["calibration_table"]
@@ -111,6 +113,26 @@ write("graft_ladder.json", {
     "no_retrain_R_cap": [eq1["ladder"][str(r)]["no_retrain_R_cap"] for r in (8, 32, 128, 256, 512, 1024)],
     "random_subspace_R_cap": {"512": eq1["random"]["512"], "1024": eq1["random"]["1024"]},
     "seed1_512": eq1["seed1_512"],
+})
+
+# ---- Fig 4: no-retrain graft, output-distribution (KL) vs capability ---------
+# Output-dist closure rises smoothly with rank; RefCOCO grounding stays 0 until
+# rank 1024 (~full effective rank), where it returns. Matching outputs != capability.
+RANKS = [8, 32, 128, 512, 1024]
+rk_curve = kl["curve"]
+ref = cap["tasks"]["refcoco"]["configs"]
+write("graft_kl_vs_cap.json", {
+    "_source_kl":  f"{BUCKET}/{SRC['kl']}",
+    "_source_cap": f"{BUCKET}/{SRC['cap']}",
+    "_claim": "No-retrain SVD-truncated graft: output-distribution closure (R_KL) climbs 0.58->0.87 across rank, but RefCOCO grounding (R_cap) stays 0 through rank 512 and only returns at rank 1024 (~full effective rank, R_cap 0.80). A random subspace installs 0.",
+    "ranks": RANKS,
+    "R_KL":  [round(rk_curve[str(r)]["R_KL"], 4) for r in RANKS],
+    "R_KL_ci": [[round(rk_curve[str(r)]["R_KL_ci"]["lo"], 4), round(rk_curve[str(r)]["R_KL_ci"]["hi"], 4)] for r in RANKS],
+    "R_cap_refcoco":    [round(ref["rank%d" % r]["R_cap"], 4) for r in RANKS],
+    "R_cap_refcoco_ci": [[round(ref["rank%d" % r]["R_cap_ci"]["lo"], 4), round(ref["rank%d" % r]["R_cap_ci"]["hi"], 4)] for r in RANKS],
+    "random_subspace_R_cap": {"8": ref["N3_rank8"]["R_cap"], "128": ref["N3_rank128"]["R_cap"]},
+    "eff_rank_anchor": kl["headline"]["eff_rank_anchor"],   # 1440.3
+    "edited_param_frac": {str(r): round(rk_curve[str(r)]["L_desc_params"] / kl["headline"]["edited_decoder_matrix_params"], 4) for r in RANKS},
 })
 
 print("done")

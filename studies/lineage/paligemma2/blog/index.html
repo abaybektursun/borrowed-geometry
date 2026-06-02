@@ -134,6 +134,8 @@
 
   /* ============ figures ============ */
   figure{margin:2.8rem auto;max-width:var(--wide)}
+  figure.realfig img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:10px;background:#fff;padding:.5rem}
+  figure > svg{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:10px;background:var(--surface);padding:.6rem .4rem}
   figcaption{font-family:var(--sans);font-size:.83rem;color:var(--muted);
     line-height:1.5;margin:.9rem auto 0;max-width:var(--content)}
   figcaption b{color:var(--fg);font-weight:600}
@@ -262,18 +264,23 @@
     instruments detect the loss. They do not.</p>
   </section>
 
-  <span class="section-label reveal">1 — Setup and measurements</span>
+  <span class="section-label reveal">1 — Setup and the before/after control</span>
   <section class="reveal">
     <p>PaliGemma&nbsp;2<sup class="ref"><a href="#r-pg2">3</a></sup> is a vision-language model built
-    from a SigLIP vision encoder and a Gemma&nbsp;2 language model. We compare the language model
-    before and after the vision-language adaptation. The behavioral target is free-standing factual
-    QA, scored as four-way multiple-choice accuracy on MMLU-style
-    items<sup class="ref"><a href="#r-mmlu">4</a></sup> (chance = 25% for a balanced item; the base
-    model scores 53%).</p>
+    from a SigLIP vision encoder and a Gemma&nbsp;2 language model. We study its language model before
+    vs after the vision-language adaptation. All numbers below are on the 3B system; the central
+    dissociation is replicated on the 10B anchor.</p>
 
-    <p>We take four measurements on the adapted language model — three representation-level (read from
-    activations or outputs, without intervention) and one behavioral. <strong>Hover or tap each
-    cell</strong> for the instrument and what it does and does not detect.</p>
+    <p>The comparison is controlled at the weight level. <em>After</em> is the adapted model;
+    <em>before</em> is the same model with its 26 decoder layers and final norm reset to the base
+    Gemma&nbsp;2, keeping the vision tower, projector, and extended-vocabulary embeddings. The two
+    therefore run an <em>identical multimodal forward pass</em> and differ only in the decoder weights —
+    so activations and behavior can be compared with nothing else varying.</p>
+
+    <p>The behavioral target is free-standing factual QA: four-way multiple choice,
+    MMLU-style<sup class="ref"><a href="#r-mmlu">4</a></sup> (chance = 25%). We run four measurements on
+    the adapted model — three representation-level (read off activations or outputs, no intervention)
+    and one behavioral. <strong>Hover or tap each cell.</strong></p>
   </section>
 
   <figure class="reveal">
@@ -287,76 +294,101 @@
     <figcaption><span class="fignum">Figure 1.</span> Four measurements on the adapted language
     model. Three representation-level instruments report preservation; the behavioral measure reports
     <b>25%</b> (chance on a balanced four-way item), down from <b>53%</b> for the pretrained backbone.
-    Sources: features W4/W9, within-model geometry (subspace overlap) W8, output distribution GraftLM,
-    capability W11-A (see provenance).</figcaption>
+    The three representation-level instruments are a sparse-autoencoder feature comparison, a
+    representational-similarity (subspace-overlap) measure, and a low-rank output graft; the behavioral
+    measure is multiple-choice accuracy.</figcaption>
   </figure>
 
   <section class="reveal">
-    <p>Each representation-level instrument reports a true fact about what the model represents: the
-    feature inventory is intact, the internal geometry is similar, the output distribution is partly
-    recoverable. None of them tracks the behavioral capability, which is at chance. The instruments
-    are correct about representation and silent about this behavior.</p>
+    <p>The dashboard is the summary; the rest of the post is the experiments behind it. The behavioral
+    cell is red, the three representation cells are green — and each green reading is a real, standard
+    measurement, run with controls. We take them one at a time.</p>
   </section>
 
-  <span class="section-label reveal">2 — Representation vs computation</span>
+  <span class="section-label reveal">2 — The capability loss, localized to the decoder weights</span>
   <section class="reveal">
-    <p>These are two distinct properties. <strong>Representation</strong> is what the model encodes,
-    read from its activations or outputs. <strong>Computation</strong> is the function it applies,
-    read from its behavior or from interventions on its weights. The three representation-level
-    instruments measure the first; the behavioral measure and the swap-back diagnostic (Section 3)
-    measure the second. Here they dissociate: by these representation measures the model looks
-    preserved, while the computation that produced the capability is not.</p>
+    <p><strong>Behavioral result.</strong> On free-standing factual QA the adapted language model
+    scores <b>25%</b> — chance — versus <b>53%</b> for the pretrained backbone, with fluency degraded
+    as well. Grounded, image-conditioned language is retained, so this is a re-specialization, not a
+    total collapse. (Honest asymmetry: the <em>loss</em> is measured directly; the <em>retention</em>
+    is supported by the grounded-task anchor, not co-measured on the same axis.)</p>
 
-    <p>"Preserved" is therefore level-dependent. Output distribution, features, geometry, computation,
-    and capability are different levels, and preservation at one does not imply preservation at
-    another. In this case: features preserved (none added or removed within the measured dictionary,
-    W4/W9), within-model text-token geometry preserved at 10–18× the random-overlap floor (W8), output
-    distribution partly recoverable (58% of the KL gap closed by a low-rank graft, GraftLM), capability
-    absent (W11-A). (A coarser cross-model measure does show the language tower's representation
-    substantially rebuilt — 0.16, Section 4 — so "geometry" is the least consistent of the three.) A
-    "preserved" claim is only interpretable with the level attached.</p>
+    <p><strong>Real, or just un-elicited?</strong> A drop on a multiple-choice probe could be an
+    elicitation artifact rather than a change in the weights. The before/after control settles it:
+    because the two models differ <em>only</em> in the decoder weights under an identical forward pass,
+    resetting those weights to base is a clean causal swap — the loss tracks those specific weights and
+    rules out a forward-condition artifact. The change that abolished the capability lives in the
+    decoder weights, not in the features or geometry the representation-level instruments read.</p>
 
     <div class="aside">
       <span class="tag">Decodable ≠ used</span>
-      Representation-level instruments (feature probes, representational similarity, output-distribution
-      distance) read activations or outputs without intervention; behavioral evaluation and causal
-      interventions (weight swap, ablation) read computation. A property can be decodable from
-      activations yet not used by the computation that produces behavior — a recognized limitation of
-      probing (Belinkov 2021<sup class="ref"><a href="#r-belinkov">5</a></sup>; amnesic probing,
-      Elazar 2020<sup class="ref"><a href="#r-elazar">6</a></sup>). The dissociation here is an instance
-      of that gap.
+      This is the distinction the post turns on. Representation-level instruments (feature probes,
+      representational similarity, output-distribution distance) read activations or outputs
+      <em>without intervention</em>; behavioral evaluation and causal interventions (weight swap,
+      ablation) read the computation. A property can be decodable from activations yet not used by the
+      computation that produces behavior — a recognized limitation of probing
+      (Belinkov 2021<sup class="ref"><a href="#r-belinkov">5</a></sup>; amnesic probing,
+      Elazar 2020<sup class="ref"><a href="#r-elazar">6</a></sup>). The next three sections show three
+      representation instruments reading "preserved" across that gap.
     </div>
   </section>
 
-  <span class="section-label reveal">3 — Causal localization</span>
+  <span class="section-label reveal">3 — Green light #1: are the features preserved?</span>
   <section class="reveal">
-    <p>A behavioral drop on a multiple-choice probe could be an elicitation artifact — the ability
-    intact but not surfaced under the evaluation's forward conditions — rather than a change in the
-    weights. A swap-back diagnostic distinguishes these: it localizes the loss to the language-decoder
-    weights and rules out a forward-condition artifact (W11-A).</p>
+    <p><strong>Method.</strong> Harvest paired before/after residual activations —
+    N&nbsp;=&nbsp;203,952 tokens at each of layers 5, 12, 20, from a fixed RefCOCO + TextVQA probe —
+    and ask whether the change introduces any <em>new</em> feature direction. Two independent sparse
+    instruments: a delta-crosscoder, and a BatchTopK sparse autoencoder (k&nbsp;=&nbsp;100, 16× and 32×
+    dictionaries, 3 seeds) trained directly on the activation difference. The novel-direction fraction
+    is read out-of-sample on a <em>sealed confirmation half</em>.</p>
 
-    <p>This is a causal, weight-level localization: the loss tracks those specific weights, not the
-    features or geometry the representation-level instruments read. It says where the change lives, not
-    which single intervention would reverse it.</p>
+    <p><strong>Result: no new features.</strong> The novel fraction is ≈&nbsp;0 at all three layers —
+    exactly 0 at layer 20 (CI [0, 0]); at layers 5/12 only a tiny image-token tail
+    (ρ&nbsp;≈&nbsp;2×10⁻⁴, four orders below the null floor), with the text-stratified cross-check
+    <em>exactly 0</em> at every layer, width, and seed. On the behaviorally relevant text tokens, the
+    adaptation added no decodable feature direction<sup class="ref"><a href="#r-park">1</a></sup> (a
+    feature being a linear direction in activation space).</p>
+
+    <p><strong>The control that matters — is the instrument just blind?</strong> A sparse instrument
+    that dumped the change into an unmodeled residual would <em>also</em> report "no new features." So
+    we check faithfulness on the output distribution: does reconstructing through the instrument
+    preserve behavior? At layer 20 the crosscoder reconstruction matches the output distribution at
+    R<sub>KL</sub>&nbsp;=&nbsp;0.973 [0.970, 0.976] while its residual carries only 0.033 [0.030, 0.038]
+    — a 29× separation, the two summing to ≈&nbsp;1. The instrument is not residual-blind; "no new
+    features" is behaviorally faithful, not an artifact. (Limits, stated: the result is basis-relative
+    — fraction of variance unexplained 2–22% — and the probe is 96.4% image tokens, so a dense,
+    behaviorally flat change is bounded only by that R<sub>KL</sub>.)</p>
   </section>
 
-  <span class="section-label reveal">4 — The two towers</span>
+  <figure class="reveal">
+    <svg id="w9Svg" viewBox="0 0 520 300" role="img" aria-label="Behavioural KL recovered at layers 5, 12, 20: reconstruction about 0.97 to 0.99 versus residual error about 0.01 to 0.03, with 95 percent confidence intervals."></svg>
+    <figcaption><span class="fignum">Figure 2.</span> The faithfulness control behind the feature
+    test. "Behavioural KL recovered" at layers 5/12/20: reconstructing the change through the sparse
+    instrument matches the output distribution (recon ≈ 0.97–0.99) while the unmodeled residual carries
+    almost nothing (≈ 0.01–0.03). The instrument is not residual-blind — so "no new features" is a real
+    result, not an artifact of an instrument that simply can't see the change.</figcaption>
+  </figure>
+
+  <span class="section-label reveal">4 — Green light #2: geometry, and the two towers</span>
   <section class="reveal">
-    <p>The vision encoder and the language model are both transformer stacks.<sup class="ref"><a href="#r-vaswani">2</a></sup>
-    We measured how much of each tower's pretrained representation the adaptation reuses (a cross-model
-    alignment, A1). The two answers are opposite.</p>
+    <p><strong>Within-model geometry.</strong> The language model's text-token representational
+    geometry looks preserved: subspace overlap before vs after sits 10–18× above a random-overlap
+    floor. We flag geometry as the <em>least</em> reliable instrument in this program — a separate
+    Platonic-style alignment test came back null and another geometry probe was underpowered — so we
+    lean on it least and report it for completeness.</p>
+
+    <p><strong>Cross-model reuse.</strong> A coarser measure — how much of each tower's pretrained
+    representation the adaptation reuses — separates the two towers (both transformer
+    stacks<sup class="ref"><a href="#r-vaswani">2</a></sup>) sharply.</p>
   </section>
 
-  <figure class="reveal" id="asymFig">
-    <div class="bars">
-      <div class="bar-row"><span class="name">vision</span><div class="track"><div class="fill keep" data-w style="--target:93%">0.93 — kept</div></div></div>
-      <div class="bar-row"><span class="name">language</span><div class="track"><div class="fill lose" data-w style="--target:16%">0.16</div></div></div>
-    </div>
-    <figcaption><span class="fignum">Figure 2.</span> How much of each tower's original
-    representation the fine-tune <em>reuses</em> (1 = kept, 0 = rebuilt) — a coarse cross-model
-    measure, and a different one from the within-model geometry in Figure 1. The vision tower is
-    largely <b>reused</b> (kept, read differently); the language tower is substantially
-    <b>rebuilt</b>. Same fine-tune, opposite treatment.</figcaption>
+  <figure class="reveal">
+    <svg id="towerSvg" viewBox="0 0 500 300" role="img" aria-label="Vision encoder keeps 93 percent, language model keeps 16 percent; per-task points with 95 percent confidence intervals."></svg>
+    <figcaption><span class="fignum">Figure 3.</span> The per-tower split, rendered live from the
+    committed per-task measurements. Of the gain fine-tuning added, how much survives when the original
+    component is restored: the vision encoder keeps <b>93%</b>, the language model keeps <b>16%</b>.
+    Bars are the mean over five tasks; dots are the individual tasks with 95% CIs (RefCOCO's language
+    score is exactly 0). The split holds at 10B under the identical recipe.</figcaption>
   </figure>
 
   <section class="reveal">
@@ -367,44 +399,83 @@
     tower's did not — and the language tower is the one whose free-standing recall vanished.</p>
   </section>
 
-  <span class="section-label reveal">5 — The weight change</span>
+  <span class="section-label reveal">5 — Green light #3: the output distribution, and a graft rank ladder</span>
   <section class="reveal">
-    <p>Two properties of the weight change $\Delta W$ (after minus before, on the language model):</p>
-    <ul>
-      <li><strong>No new features.</strong> Within the SAE dictionary used, no new decodable feature
-        directions — directions in activation space that encode concepts<sup class="ref"><a href="#r-park">1</a></sup>
-        — appear, and the existing ones remain (W4/W9). The input-feature inventory is unchanged.</li>
-      <li><strong>High effective rank.</strong> $\Delta W$ is spread across many singular directions
-        rather than concentrated in a few. By the participation ratio
-        $\mathrm{erank}=(\sum_i\sigma_i^2)^2/\sum_i\sigma_i^4$ (which equals $k$ for $k$ equal singular
-        values and $1$ for a single one), the measured value is $\approx 1440$ of $2304$ (W1).</li>
-    </ul>
-    <p>So the change is not in the feature inventory but in how existing features are combined: a
-    high-effective-rank modification of the map from inputs to outputs.</p>
-
-    <p>This is consistent with the representation-level readings. Each instrument is sensitive to a
-    specific structure: the feature probe to new feature directions; the similarity score to a
-    low-rank or scrambled change; the output check to a shifted distribution. A change with no new
-    feature direction and high effective rank matches none of these, so it is not flagged — specific
-    to a change of this structure (a fine-tune that removed a feature would register on the feature
-    probe).</p>
-
-    <p>One alternative remains: since the output distribution is partly recoverable, could a small edit
+    <p>The third representation check is the output distribution. It is close enough that a small
+    weight edit pulls the adapted model's outputs back toward the base — so could such an edit also
     restore the capability?</p>
+
+    <p><strong>Method.</strong> Graft a low-rank slice of the weight change from the adapted model into
+    the base, sweep the rank, and measure two things <em>separately</em>: how much of the
+    output-distribution (KL) gap it closes, and how much of the actual grounding task it installs
+    (RefCOCO accuracy@0.5).</p>
   </section>
 
-  <figure class="reveal" id="graftFig">
-    <div class="bars">
-      <div class="bar-row"><span class="name">output gap closed</span><div class="track"><div class="fill kl" data-w style="--target:58%">58%</div></div></div>
-      <div class="bar-row"><span class="name">task installed</span><div class="track"><div class="fill cap" data-w style="--target:0%"></div></div><span class="barval">0%</span></div>
-    </div>
-    <figcaption><span class="fignum">Figure 3.</span> A small, low-rank patch closed
-    <b>58%</b> of the gap between the two output distributions — and installed <b>0%</b> of the task
-    (0 of the held-out cases). Half-matching what a model <em>says</em> did not restore what it can
-    <em>do</em>: the capability needed the full, high-rank change, which a small patch can't supply.</figcaption>
+  <figure class="reveal">
+    <svg id="graftSvg" viewBox="0 0 520 310" role="img" aria-label="Across graft rank 8 to 1024, output-distribution KL closure rises from 0.58 to 0.87 while RefCOCO grounding stays 0 until rank 1024, where it returns to 0.80."></svg>
+    <figcaption><span class="fignum">Figure 4.</span> The graft rank ladder, rendered live from the
+    no-retrain sweep. A rank-8 patch closes <b>58%</b> of the output-distribution (KL) gap — rising to
+    <b>87%</b> at rank 1024 — while RefCOCO grounding (R<sub>cap</sub>) stays at <b>0</b> through rank
+    512. Grounding returns only at rank 1024 (66% of the edited parameters, ≈ the full effective rank
+    1440): <b>R<sub>cap</sub> = 0.80</b>. Matching the output distribution is cheap and smooth;
+    installing the capability needs a near-full-rank edit inside the specific change-subspace — a random
+    subspace of the same rank installs 0 (○ at ranks 8, 128).</figcaption>
   </figure>
 
-  <span class="section-label reveal">6 — The weight-update mechanism</span>
+  <span class="section-label reveal">6 — Inside the weight change: full rank, and a gain/routing split</span>
+  <section class="reveal">
+    <p><strong>Effective rank.</strong> The weight change $\Delta W$ (after minus before) is spread
+    across many singular directions rather than concentrated in a few. By the participation ratio
+    $\mathrm{erank}=(\sum_i\sigma_i^2)^2/\sum_i\sigma_i^4$ (which equals $k$ for $k$ equal singular
+    values and $1$ for a single one), the measured value is $\approx 1440$ of $2304$, roughly uniform
+    across depth — high-rank: not a few directions, but most of them.</p>
+  </section>
+
+  <figure class="reveal">
+    <svg id="w1Svg" viewBox="0 0 760 320" role="img" aria-label="Left panel: per-layer relative-Frobenius magnitude of the weight change, uniform across 26 layers, language about 0.24 versus vision about 0.04. Right panel: effective rank about 1440 across all layers, far above the projector reference 735 and near the random null 1618."></svg>
+    <figcaption><span class="fignum">Figure 5.</span> The weight change, measured directly and rendered
+    live from the per-layer summary. <b>Left:</b> the per-layer magnitude of ΔW is uniform across all 26
+    decoder layers (language ≈ 0.24 relative Frobenius vs vision ≈ 0.04). <b>Right:</b> effective rank
+    (the SVD participation ratio) sits at ≈ 1440, <em>near</em> the matched random-weight null (1618) and
+    far above a low-rank projector reference (735) — substantially full-rank, not adapter-shaped.</figcaption>
+  </figure>
+
+  <section class="reveal">
+    <p><strong>A decomposition, against a dimension-counting null.</strong> In the base model's own
+    singular basis, write $M = U^{\top}\Delta W V$: its diagonal is <em>gain</em> (rescaling an
+    existing input→output pairing), its off-diagonal is <em>routing</em> (sending an input's content to
+    a different output), and what falls outside the basis is <em>out-of-span</em>. Raw energy misleads
+    here — there are far more off-diagonal than diagonal entries, so routing holds most of the energy
+    by counting alone — so we compare each component to a matched-random null. Three findings that do
+    not line up:</p>
+    <ul>
+      <li><strong>Gain is the most structured, and does nothing.</strong> The diagonal is 18× its
+        random-null baseline — the single most anomalous component — yet carries ~0.5% of the energy
+        and is causally non-functional.</li>
+      <li><strong>Routing carries the forgetting.</strong> It holds ~50% of the in-span energy, and
+        reconstructing $\Delta W$ from routing alone reproduces the text-forgetting
+        (R<sub>cap</sub>&nbsp;0.98) where gain alone does not (0.30).</li>
+      <li><strong>Out-of-span is necessary for the vision install.</strong> An in-span-only
+        reconstruction recovers 0/300 grounding cases. But necessity is not privilege: a random
+        $\Delta W$ of equal norm also has ~75% out-of-span energy, so whether this component is
+        functionally <em>special</em> is untested.</li>
+    </ul>
+    <p>Enrichment, energy, and function point at three different components. This is a discovery-grade
+    result — no confirmatory weight, n = 1, and the causal split rides on a full reconstruction that
+    itself recovers only 0.33 grounding — reported as such.</p>
+  </section>
+
+  <figure class="reveal">
+    <svg id="w12Svg" viewBox="0 0 520 320" role="img" aria-label="Enrichment over a matched-random null, log scale: gain about 18x, routing about 1.4x, out-of-span at 1x; per-matrix-type points shown for gain and routing."></svg>
+    <figcaption><span class="fignum">Figure 6.</span> Inside the weight change, three measures disagree.
+    The diagonal (<em>gain</em>) is by far the most structured — 18× a matched-random null — yet holds
+    ~0.5% of the energy and is causally inert. The <em>routing</em> term holds ~50% of the in-span
+    energy and carries the text-forgetting; the <em>out-of-span</em> term sits at the null in magnitude
+    yet is necessary for the vision install. Most-structured, most-energy, and does-the-work point at
+    three different components. Discovery-grade, n = 1.</figcaption>
+  </figure>
+
+  <span class="section-label reveal">7 — Why the change takes this shape</span>
   <section class="reveal">
     <p>The two properties follow from the form of the gradient. Take a linear map $y = Wx$ with
     $x\in\mathbb{R}^{d_{\text{in}}}$, $W\in\mathbb{R}^{d_{\text{out}}\times d_{\text{in}}}$, and
@@ -423,9 +494,9 @@
         sent to</em>: it modifies the map, not the input read-out.</li>
       <li><strong>High rank.</strong> $\Delta W=-\eta\sum_t\delta_t x_t^{\top}$ is a sum of many
         rank-1 terms with diverse $\delta_t,x_t$, so it is full algebraic rank. Whether its
-        <em>effective</em> rank is also high is a separate, empirical question (W1, Section 5).</li>
+        <em>effective</em> rank is also high is a separate, empirical question (Section 6, above).</li>
     </ul>
-    <p>"No new features" is an empirical result (the SAE probe, W4/W9), not a corollary of this
+    <p>"No new features" is an empirical result (the sparse-autoencoder feature comparison), not a corollary of this
     algebra: with many diverse $x_t$ the row space of $\Delta W$ is essentially the whole input space,
     so it implies nothing restrictive about input features. What the algebra gives is the output-side
     re-routing.</p>
@@ -455,26 +526,26 @@
         <span class="readout">t = <b id="tOut">1</b> &nbsp;·&nbsp; eff-rank ≈ <b id="rOut">1.0</b> / 10</span>
       </div>
     </div>
-    <figcaption><span class="fignum">Figure 4.</span> Random-vector illustration of how rank
+    <figcaption><span class="fignum">Figure 7.</span> Random-vector illustration of how rank
     accumulates. <b>Left:</b> the matrix $\sum_t \delta_t x_t^{\top}$ (cell shade ∝ |entry|).
     <b>Right:</b> its sorted singular values; the readout is the effective rank
     $(\sum_i\sigma_i^2)^2/\sum_i\sigma_i^4$ out of 10. One term has rank 1 (one nonzero singular
     value); summing ~10 makes the matrix <em>full algebraic rank</em>, but the <em>effective</em>
     rank stays well below 10 (≈ 5 here) because the singular values are unequal. The vectors are
     i.i.d. Gaussian; real activations are correlated, which usually <em>lowers</em> effective rank —
-    so the real $\Delta W$'s high effective rank (≈ 1440 of 2304, W1) is a substantive empirical fact,
+    so the real $\Delta W$'s high effective rank (≈ 1440 of 2304, measured directly) is a substantive empirical fact,
     not something this toy reproduces. The demo shows only the rank-1-sum mechanism. Jacobi
     eigensolver, exact.</figcaption>
   </figure>
 
   <section class="reveal">
-    <p>This ties the sections together: a change with no new feature direction and high effective
-    rank does not match what the representation-level instruments detect (Section 5), while the
-    behavioral drop and its weight-localization (Section 3) reflect that the computation — the map the
-    update modifies — is what changed.</p>
+    <p>This ties the experiments together: a change with no new feature direction and high effective
+    rank does not match what the representation instruments detect, while the behavioral drop and its
+    weight-level localization reflect that the computation — the map the update modifies — is what
+    changed.</p>
   </section>
 
-  <span class="section-label reveal">7 — Methodological consequence</span>
+  <span class="section-label reveal">8 — Methodological consequence</span>
   <section class="reveal">
     <p>To assess whether a fine-tuned model retains a capability, measure the capability behaviorally
     and, where possible, localize it causally (a weight swap or an ablation). Representation-level
@@ -529,18 +600,17 @@
 
   <footer class="note reveal">
     <h2>Provenance</h2>
-    <p>No number here is authored in prose; each traces to a committed computation. Text-QA 25%
-    (chance for a balanced four-way item) vs 53% for the pretrained backbone, with the loss localized
-    to the decoder weights by a swap-back diagnostic (W11-A); vision 0.93 / language 0.16 cross-model
-    representation reuse (A1); 58% of the KL gap closed / 0 of the held-out task cases installed by a
-    low-rank graft (GraftLM); no new decodable features (W4/W9); effective rank ≈ 1440 of 2304 (W1);
-    the outer-product account (derived). Free-standing text-QA is an ability the base model had and the
+    <p>No number here is authored in prose; each traces to a committed computation in our research
+    repository. The measurements: text-QA 25% (chance for a balanced four-way item) vs 53% for the
+    pretrained backbone, with the loss localized to the decoder weights by a weight swap-back;
+    cross-model representation reuse of 0.93 (vision) vs 0.16 (language); 58% of the KL gap closed and
+    0 of the held-out task cases installed by a low-rank output graft; no new decodable features, from
+    a sparse-autoencoder comparison; a weight-change effective rank of ≈ 1440 of 2304; and the
+    outer-product account, derived. Free-standing text-QA is an ability the base model had and the
     adaptation did not train; the finding is that representation-level proxies read it as preserved
     while it was gone — forgetting the standard instruments miss. Results are <em>n</em> = 1: an
-    existence result, not a frequency or a law. Sources: the per-workstream metrics and
-    <code>conceptual_lessons.md</code> (qualitative findings); numeric values such as the 1440/2304
-    effective rank are from the W1 artifact. Figure 4 is an illustrative random-vector demo computed
-    live (exact eigensolver); the real ΔW is measured in W1.</p>
+    existence result, not a frequency or a law. Figure 4 is an illustrative random-vector demo computed
+    live (exact eigensolver); the real ΔW's spectrum is measured directly.</p>
   </footer>
 </main>
 
@@ -583,7 +653,7 @@
       body:'A sparse autoencoder reads which concept-directions exist inside the model. After fine-tuning, every concept it scans is still present and decodable.',
       blind:'Blind to: whether those features are still used. A concept can be perfectly present and causally inert.'},
     geometry:{side:'holds',title:'Geometry — the arrangement',
-      body:'A within-model overlap measure (W8) checks whether the text-token geometry is intact. It sits 10–18× above the random-overlap floor — by this measure, preserved.',
+      body:'A within-model overlap measure checks whether the text-token geometry is intact. It sits 10–18× above the random-overlap floor — by this measure, preserved.',
       blind:'Blind to: the change in the map ΔW. The arrangement is largely intact while the linear map that combines these directions is rewritten. (A coarser cross-model measure — Figure 2 — shows the language tower substantially rebuilt; geometry is the least consistent of the three witnesses.)'},
     distribution:{side:'holds',title:'Distribution — what it says',
       body:'A low-rank graft closes 58% of the KL gap between the adapted and base output distributions.',
@@ -683,6 +753,151 @@
   render(1);
   // re-render on theme change so heatmap colors track
   new MutationObserver(()=>render(+slider.value)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+
+/* ---------- per-tower split: native chart from committed data ---------- */
+(function(){
+  const data={SA:0.9327,SB:0.1594,tasks:[
+    ["VQAv2",0.9316,0.1841,[0.901,0.960],[0.126,0.237]],
+    ["COCO-Cap",0.9296,0.2486,[0.880,0.970],[0.206,0.294]],
+    ["RefCOCO",0.9946,0.0,[0.988,1.0],[0.0,0.0]],
+    ["TextVQA",0.8811,0.2228,[0.863,0.896],[0.205,0.246]],
+    ["VSR",0.9264,0.1417,[0.878,0.977],[0.074,0.204]]]};
+  const svg=document.getElementById("towerSvg"); if(!svg) return;
+  const NS="http://www.w3.org/2000/svg";
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  function draw(){
+    svg.textContent="";
+    const W=500,H=300,padL=48,padR=18,padB=46,padT=22,plotH=H-padT-padB,base=H-padB;
+    const Y=v=>base-v*plotH;
+    const green=css("--green")||"#1f9a64",red=css("--red")||"#cf3a2c",muted=css("--muted")||"#888",rule=css("--rule")||"#ddd",bg=css("--bg")||"#fff";
+    [0,0.5,1].forEach(g=>{
+      svg.appendChild(el("line",{x1:padL,y1:Y(g),x2:W-padR,y2:Y(g),stroke:rule,"stroke-dasharray":g===1?"4 3":"","stroke-width":1,opacity:g===1?0.9:0.5}));
+      const t=el("text",{x:padL-8,y:Y(g)+4,"text-anchor":"end","font-size":11,fill:muted});t.textContent=(g*100)+"%";svg.appendChild(t);
+    });
+    const groups=[{lab:"Vision encoder",mean:data.SA,col:green,vi:1,ci:3,tag:"KEPT"},
+                  {lab:"Language model",mean:data.SB,col:red,vi:2,ci:4,tag:"REWRITTEN"}];
+    const bw=118,gap=(W-padL-padR-2*bw)/3;
+    groups.forEach((g,gi)=>{
+      const x=padL+gap+gi*(bw+gap);
+      svg.appendChild(el("rect",{x:x,y:Y(g.mean),width:bw,height:base-Y(g.mean),rx:4,fill:g.col,opacity:0.82}));
+      const ml=el("text",{x:x+bw/2,y:Y(g.mean)-9,"text-anchor":"middle","font-size":21,"font-weight":600,fill:g.col});ml.textContent=Math.round(g.mean*100)+"%";svg.appendChild(ml);
+      data.tasks.forEach((t,ti)=>{
+        const val=t[g.vi],ci=t[g.ci],dx=x+bw*(0.16+0.68*ti/(data.tasks.length-1));
+        svg.appendChild(el("line",{x1:dx,y1:Y(ci[0]),x2:dx,y2:Y(ci[1]),stroke:muted,"stroke-width":1.2,opacity:0.65}));
+        svg.appendChild(el("circle",{cx:dx,cy:Y(val),r:3,fill:bg,stroke:g.col,"stroke-width":1.6}));
+      });
+      svg.appendChild(Object.assign(el("text",{x:x+bw/2,y:base+18,"text-anchor":"middle","font-size":12,fill:muted}),{textContent:g.lab}));
+      svg.appendChild(Object.assign(el("text",{x:x+bw/2,y:padT-4,"text-anchor":"middle","font-size":10.5,"font-weight":700,"letter-spacing":"0.05em",fill:g.col}),{textContent:g.tag}));
+    });
+    svg.appendChild(Object.assign(el("text",{x:13,y:padT+plotH/2,"text-anchor":"middle","font-size":10,fill:muted,transform:"rotate(-90 13 "+(padT+plotH/2)+")"}),{textContent:"share of fine-tuning gain that survives restore"}));
+  }
+  draw();
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+})();
+
+/* ===== native charts from committed S3 data (figures/blog_data/*.json) ===== */
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const cv=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const E=(n,a,txt)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;};
+  const cols=()=>({green:cv("--green")||"#1f9a64",red:cv("--red")||"#cf3a2c",blue:cv("--ink-blue")||"#3a4d8f",
+    accent:cv("--accent")||"#bf3b1e",muted:cv("--muted")||"#888",rule:cv("--rule")||"#ddd",bg:cv("--bg")||"#fff",fg:cv("--fg")||"#222"});
+  const mount=(id,draw)=>{const svg=document.getElementById(id);if(!svg)return;
+    const go=()=>{svg.textContent="";draw(svg,cols());};go();
+    new MutationObserver(go).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});};
+
+  /* Figure 2 — W9 KL-faithfulness: reconstruction vs residual error, L5/L12/L20 (point + 95% CI) */
+  const W9={layers:[5,12,20],
+    recon:[[0.9861,0.9839,0.9882],[0.9730,0.9693,0.9763],[0.9733,0.9699,0.9763]],
+    error:[[0.0160,0.0137,0.0182],[0.0133,0.0110,0.0158],[0.0333,0.0295,0.0375]]};
+  mount("w9Svg",(svg,c)=>{
+    const W=520,H=300,pl=52,pr=16,pt=28,pb=46,base=H-pb,ph=H-pt-pb,Y=v=>base-v*ph,gw=(W-pl-pr)/3,bw=46;
+    [0,0.25,0.5,0.75,1].forEach(g=>{svg.appendChild(E("line",{x1:pl,y1:Y(g),x2:W-pr,y2:Y(g),stroke:c.rule,opacity:.5}));
+      svg.appendChild(E("text",{x:pl-8,y:Y(g)+4,"text-anchor":"end","font-size":11,fill:c.muted},(g*100)+"%"));});
+    W9.layers.forEach((L,i)=>{const cx=pl+gw*i+gw/2;
+      [[W9.recon[i],c.green,cx-bw-3],[W9.error[i],c.red,cx+3]].forEach(([d,col,bx])=>{
+        svg.appendChild(E("rect",{x:bx,y:Y(d[0]),width:bw,height:base-Y(d[0]),rx:3,fill:col,opacity:.82}));
+        svg.appendChild(E("line",{x1:bx+bw/2,y1:Y(d[1]),x2:bx+bw/2,y2:Y(d[2]),stroke:c.fg,"stroke-width":1.1,opacity:.5}));});
+      svg.appendChild(E("text",{x:cx,y:base+18,"text-anchor":"middle","font-size":12,fill:c.muted},"layer "+L));
+      svg.appendChild(E("text",{x:cx-bw/2-3,y:Y(W9.recon[i][0])+18,"text-anchor":"middle","font-size":12.5,"font-weight":600,fill:c.bg},W9.recon[i][0].toFixed(2)));
+      svg.appendChild(E("text",{x:cx+bw/2+3,y:Y(W9.error[i][0])-7,"text-anchor":"middle","font-size":11,"font-weight":600,fill:c.red},W9.error[i][0].toFixed(2)));});
+    [[c.green,"reconstruction"],[c.red,"residual error"]].forEach(([col,t],i)=>{const lx=pl+i*150;
+      svg.appendChild(E("rect",{x:lx,y:pt-17,width:11,height:11,rx:2,fill:col,opacity:.82}));
+      svg.appendChild(E("text",{x:lx+16,y:pt-7,"font-size":11.5,fill:c.fg},t));});
+    svg.appendChild(E("text",{x:13,y:pt+ph/2,"text-anchor":"middle","font-size":10,fill:c.muted,transform:"rotate(-90 13 "+(pt+ph/2)+")"},"behavioural KL recovered"));
+  });
+
+  /* Figure 4 — graft rank ladder: output-dist KL closed vs RefCOCO grounding, no-retrain */
+  const G={ranks:[8,32,128,512,1024],
+    RKL:[0.5826,0.6168,0.6586,0.7385,0.871],RKLci:[[0.5761,0.5884],[0.6104,0.6227],[0.6528,0.6642],[0.7335,0.7436],[0.8682,0.8741]],
+    Rcap:[0,0,0,0,0.7974],Rcapci:[[0,0],[0,0],[0,0],[0,0],[0.7454,0.8493]],rand:[0,2]};
+  mount("graftSvg",(svg,c)=>{
+    const W=520,H=310,pl=52,pr=18,pt=30,pb=52,base=H-pb,ph=H-pt-pb,Y=v=>base-v*ph,n=5,X=i=>pl+(W-pl-pr)*(i+0.5)/n;
+    [0,0.25,0.5,0.75,1].forEach(g=>{svg.appendChild(E("line",{x1:pl,y1:Y(g),x2:W-pr,y2:Y(g),stroke:c.rule,opacity:.5}));
+      svg.appendChild(E("text",{x:pl-8,y:Y(g)+4,"text-anchor":"end","font-size":11,fill:c.muted},(g*100)+"%"));});
+    G.ranks.forEach((r,i)=>svg.appendChild(E("text",{x:X(i),y:base+18,"text-anchor":"middle","font-size":11.5,fill:c.muted},"rank "+r)));
+    svg.appendChild(E("text",{x:(pl+W-pr)/2,y:base+38,"text-anchor":"middle","font-size":11,fill:c.muted},"graft rank (≈ effective rank 1440 at full)"));
+    const series=(arr,ci,col)=>{let d="";arr.forEach((v,i)=>d+=(i?"L":"M")+X(i)+" "+Y(v));
+      svg.appendChild(E("path",{d,fill:"none",stroke:col,"stroke-width":2.4}));
+      arr.forEach((v,i)=>{if(ci[i][0]!==ci[i][1])svg.appendChild(E("line",{x1:X(i),y1:Y(ci[i][0]),x2:X(i),y2:Y(ci[i][1]),stroke:col,"stroke-width":1.2,opacity:.55}));
+        svg.appendChild(E("circle",{cx:X(i),cy:Y(v),r:3.6,fill:c.bg,stroke:col,"stroke-width":1.9}));});};
+    series(G.RKL,G.RKLci,c.blue);
+    series(G.Rcap,G.Rcapci,c.red);
+    G.rand.forEach(i=>svg.appendChild(E("circle",{cx:X(i),cy:Y(0),r:4.5,fill:"none",stroke:c.muted,"stroke-width":1.5,"stroke-dasharray":"2 2"})));
+    svg.appendChild(E("text",{x:X(4),y:Y(0.871)-10,"text-anchor":"end","font-size":11.5,"font-weight":600,fill:c.blue},"KL 0.87"));
+    svg.appendChild(E("text",{x:X(4),y:Y(0.7974)+17,"text-anchor":"end","font-size":11.5,"font-weight":600,fill:c.red},"R_cap 0.80"));
+    [[c.blue,"output-dist KL closed"],[c.red,"RefCOCO grounding (R_cap)"]].forEach(([col,t],i)=>{const lx=pl+i*168;
+      svg.appendChild(E("line",{x1:lx,y1:pt-12,x2:lx+18,y2:pt-12,stroke:col,"stroke-width":2.6}));
+      svg.appendChild(E("text",{x:lx+24,y:pt-8,"font-size":11,fill:c.fg},t));});
+  });
+
+  /* Figure 5 — W1 depth profile: per-layer ΔW magnitude and effective rank, LM vs vision vs nulls */
+  const D1={lm_rf:[0.2194,0.2111,0.2085,0.2179,0.2223,0.2274,0.2453,0.226,0.2359,0.2339,0.24,0.2441,0.2527,0.2556,0.2568,0.247,0.2431,0.2493,0.2408,0.2486,0.2436,0.2521,0.2495,0.2485,0.2448,0.2414],
+    vis_rf:[0.0384,0.0382,0.0391,0.0401,0.0397,0.0402,0.0407,0.0409,0.0406,0.0406,0.0408,0.0427,0.0451,0.0457,0.0492,0.0468,0.0455,0.0462,0.0446,0.0435,0.0423,0.0415,0.0406,0.0401,0.0408,0.0419,0.0439],
+    lm_er:[1259,1445.6,1486.7,1477.2,1426.7,1372.2,1371.1,1344.5,1386,1413.5,1410.5,1426.9,1430.8,1446.7,1463.4,1463.4,1464.9,1464.7,1480.9,1466.3,1496.1,1489.9,1491.3,1508.5,1493.3,1468.3],
+    vis_er:[409.1,407,478.2,522.1,590.3,590.6,605.5,620.6,646,665.7,666.8,651.3,703.3,724.3,739.5,771,788.2,789.4,803.4,817.7,818.7,816.8,815.5,808.9,787.8,729.8,598.3]};
+  mount("w1Svg",(svg,c)=>{
+    const H=320,pt=30,pb=48,base=H-pb,ph=H-pt-pb;
+    const panel=(x0,x1,title,ser,ymax,refs,fmt)=>{
+      const Y=v=>base-(v/ymax)*ph;
+      for(let g=0;g<=4;g++){const yv=ymax*g/4;svg.appendChild(E("line",{x1:x0,y1:Y(yv),x2:x1,y2:Y(yv),stroke:c.rule,opacity:.45}));
+        svg.appendChild(E("text",{x:x0-7,y:Y(yv)+4,"text-anchor":"end","font-size":10,fill:c.muted},fmt(yv)));}
+      (refs||[]).forEach(([v,lab,dash])=>{svg.appendChild(E("line",{x1:x0,y1:Y(v),x2:x1,y2:Y(v),stroke:c.muted,"stroke-width":1.2,"stroke-dasharray":dash}));
+        svg.appendChild(E("text",{x:x1-2,y:Y(v)-4,"text-anchor":"end","font-size":10,fill:c.muted},lab));});
+      ser.forEach(([arr,col,lab])=>{const Xa=i=>x0+(x1-x0)*i/(arr.length-1);let d="";arr.forEach((v,i)=>d+=(i?"L":"M")+Xa(i)+" "+Y(v));
+        svg.appendChild(E("path",{d,fill:"none",stroke:col,"stroke-width":2.2}));
+        svg.appendChild(E("text",{x:Xa(arr.length-1)-2,y:Y(arr[arr.length-1])-8,"text-anchor":"end","font-size":11,"font-weight":600,fill:col},lab));});
+      svg.appendChild(E("text",{x:(x0+x1)/2,y:pt-13,"text-anchor":"middle","font-size":12,"font-weight":600,fill:c.fg},title));
+      svg.appendChild(E("text",{x:(x0+x1)/2,y:base+34,"text-anchor":"middle","font-size":10.5,fill:c.muted},"decoder layer 0–25"));
+    };
+    panel(58,360,"ΔW magnitude (relative Frobenius)",
+      [[D1.lm_rf,c.green,"language ≈0.24"],[D1.vis_rf,c.red,"vision ≈0.04"]],0.30,null,v=>v.toFixed(2));
+    panel(432,742,"effective rank (SVD participation ratio)",
+      [[D1.lm_er,c.green,"language ≈1440"],[D1.vis_er,c.red,"vision ≈677"]],2304,
+      [[1618.4,"random null 1618","6 3"],[735,"projector 735","2 3"]],v=>Math.round(v));
+  });
+
+  /* Figure 6 — W12 gain/routing/out-of-span enrichment over matched-random null (log), per matrix type */
+  const Wd={gain:[9.579,10.487,16.422,26.469,23.594,15.619,23.568],route:[1.665,1.397,1.162,1.475,1.399,1.202,1.302]};
+  mount("w12Svg",(svg,c)=>{
+    const W=520,H=320,pl=58,pr=20,pt=30,pb=62,base=H-pb,ph=H-pt-pb,lo=0.7,hi=30,
+      lY=v=>base-(Math.log(v/lo)/Math.log(hi/lo))*ph,mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+    [1,2,5,10,20,30].forEach(t=>{svg.appendChild(E("line",{x1:pl,y1:lY(t),x2:W-pr,y2:lY(t),stroke:c.rule,opacity:.4}));
+      svg.appendChild(E("text",{x:pl-8,y:lY(t)+4,"text-anchor":"end","font-size":10,fill:c.muted},t+"×"));});
+    svg.appendChild(E("line",{x1:pl,y1:lY(1),x2:W-pr,y2:lY(1),stroke:c.muted,"stroke-width":1.3,"stroke-dasharray":"5 3"}));
+    svg.appendChild(E("text",{x:W-pr,y:lY(1)-4,"text-anchor":"end","font-size":10,fill:c.muted},"matched-random null = 1×"));
+    const bars=[["gain","diagonal",mean(Wd.gain),Wd.gain,c.blue],["routing","off-diagonal",mean(Wd.route),Wd.route,c.accent],["out-of-span","new directions",1.0,null,c.muted]];
+    const bw=92,gap=(W-pl-pr-3*bw)/4;
+    bars.forEach((b,i)=>{const x=pl+gap+i*(bw+gap),m=b[2];
+      svg.appendChild(E("rect",{x,y:lY(m),width:bw,height:base-lY(m),rx:4,fill:b[4],opacity:.5}));
+      svg.appendChild(E("text",{x:x+bw/2,y:lY(m)-9,"text-anchor":"middle","font-size":16,"font-weight":700,fill:b[4]},(m>=2?Math.round(m):m.toFixed(2))+"×"));
+      if(b[3])b[3].forEach(v=>svg.appendChild(E("circle",{cx:x+bw/2,cy:lY(v),r:3,fill:c.bg,stroke:b[4],"stroke-width":1.5})));
+      svg.appendChild(E("text",{x:x+bw/2,y:base+18,"text-anchor":"middle","font-size":12,"font-weight":600,fill:c.fg},b[0]));
+      svg.appendChild(E("text",{x:x+bw/2,y:base+32,"text-anchor":"middle","font-size":10,fill:c.muted},b[1]));});
+    svg.appendChild(E("text",{x:13,y:pt+ph/2,"text-anchor":"middle","font-size":10,fill:c.muted,transform:"rotate(-90 13 "+(pt+ph/2)+")"},"enrichment over null (×, log)"));
+  });
 })();
 </script>
 </body>
