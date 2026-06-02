@@ -300,13 +300,37 @@
   </figure>
 
   <section class="reveal">
-    <p><strong>A decomposition, against a dimension-counting null.</strong> In the base model's own
-    singular basis, write $M = U^{\top}\Delta W V$: its diagonal is <em>gain</em> (rescaling an
-    existing input→output pairing), its off-diagonal is <em>routing</em> (sending an input's content to
-    a different output), and what falls outside the basis is <em>out-of-span</em>. Raw energy misleads
-    here — there are far more off-diagonal than diagonal entries, so routing holds most of the energy
-    by counting alone — so we compare each component to a matched-random null. Three findings that do
-    not line up:</p>
+    <p><strong>What is the change actually <em>doing</em>?</strong> We know ΔW is full-rank and built
+    from tiny edits — but is it turning the model's existing operations up and down, rewiring inputs to
+    new outputs, or adding wiring the base never had? To even ask the question we need a frame of
+    reference: the base model's <em>own</em> directions.</p>
+
+    <p><strong>The base model's basis.</strong> A weight matrix reads its input along a set of preferred
+    <em>input directions</em> and emits the result along matching <em>output directions</em>, each with a
+    strength — and the SVD of the base weight is exactly that list ($W_0 = U\Sigma V^{\top}$: the columns
+    of $V$ are the input directions, the columns of $U$ the output directions, the diagonal of $\Sigma$
+    the strengths). Those directions are the base's natural coordinate axes — its <em>basis</em>. If we
+    rotate the change into that basis, $M = U^{\top}\Delta W V$, every entry becomes readable:
+    $M_{ij}$ is how much ΔW takes the base's input direction&nbsp;$j$ and pushes it onto the base's output
+    direction&nbsp;$i$ — and <em>where</em> the entry sits tells you the kind of edit.</p>
+
+    <p>An entry on the <strong>diagonal</strong>, $M_{ii}$, feeds input direction&nbsp;$i$ back to the
+    <em>same</em> output direction&nbsp;$i$: the exact pairing the base already uses, only turned up or
+    down. That is <em>gain</em> — rescaling an operation the model already has. An <strong>off-diagonal</strong>
+    entry, $M_{ij}$ with $i\neq j$, sends input direction&nbsp;$j$ to a <em>different</em> output
+    direction&nbsp;$i$: content the base routed one way now also goes another. That is <em>routing</em> —
+    rewiring. And because the base's directions do not fill the whole space — there are directions it
+    barely uses — ΔW can also read from and write to directions <strong>outside the basis</strong>
+    entirely, wiring with no counterpart in the base at all. That is <em>out-of-span</em> — genuinely new
+    directions.</p>
+
+    <p><strong>Why a hand-built null.</strong> You cannot just compare the raw energy in the three parts.
+    A matrix this size has only as many diagonal entries as it has dimensions, but their <em>square</em>
+    as many off-diagonal ones — so routing holds most of the energy by sheer counting, even if nothing
+    structured is going on. So we compare each part to a <em>dimension-counting null</em>: a random matrix
+    of the same shape and size, which tells us how much of each part is there by accident. The
+    <em>enrichment</em> — real divided by that null — is how many times above chance a part actually sits.
+    Three findings that do not line up:</p>
     <ul>
       <li><strong>Gain is the most structured, and does nothing.</strong> The diagonal is 18× its
         random-null baseline — the single most anomalous component — yet carries ~0.5% of the energy
