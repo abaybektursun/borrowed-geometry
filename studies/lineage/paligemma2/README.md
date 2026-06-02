@@ -37,12 +37,22 @@ research/      preregs + results + critic synthesis + journal + engineering plan
   2026-05-29_w9_critic.json                           raw critic output (4 lenses + synthesis)
   2026-05-26_autonomous_queue.md                      overnight queue (Q1/Q2/Q4/Q5)
   2026-05-26_gf_freeze_proposal.md                    GF-recipe freeze proposal
+  2026-05-30_w6_ptmix_{prereg,result}.md + w6_critic{,_synthesis}   W6 / Q4 PT→Mix
+  2026-05-30_w7_lineage_map_synthesis.md              W7 two-tower lineage map
+  2026-05-30_w10_vision_{mechanism_prereg,result}.md + w10_*.json   W10 vision-tower mechanism
+  2026-05-31_w11_behavioral_closure_result.md         W11 MMLU forgetting + bridge locus  (prereg frozen on branch vla-plan)
+  2026-05-31_w12_gain_routing_result.md + w12_result_critic.json    W12 gain vs routing  (prereg frozen on branch vla-plan)
 figures/       figure suites, LFS-tracked
-  w8_figures/                W8 reconciliation primary
-  w8_figures_extra/          W8 extras (P1/P2/Q1/C5)
-  w8_analysis_figs/          W8 analysis
-  w9_figures/                W9 Diff-SAE (5 figures + a deferred-figures log in the result doc)
+  w6_figures/                            W6 PT→Mix
+  w8_figures/ w8_figures_extra/ w8_analysis_figs/   W8 reconciliation (primary + extras + analysis)
+  w9_figures/                            W9 Diff-SAE (5 figures + a deferred-figures log in the result doc)
+  w11_figures/ w12_figures/              W11 behavioral closure + W12 gain/routing  (no w10_figures yet)
 ```
+
+> **Frontier on branches (not yet on `main`):** the W11/W12 **preregs** are frozen on branch
+> `vla-plan`, and the entire **W13** sparse-decomposition workstream (prereg + result + figures +
+> `infra/aws_pg/jobs/w13_*`) lives on branch `w13/apd-spd`. The result docs above reference those
+> preregs by path — links resolve only once those branches merge. Work did **not** stop at W12.
 
 ## Code locations (kept at canonical Python-package paths)
 
@@ -70,7 +80,10 @@ infra/pg/                          PG-lineage science (pure modules, no Modal/AW
   w5_verdict.py, q1_verdict.py, p2_verdict.py    per-workstream adjudicators
   w8_*.py                              W8 reconciliation analysis + figures
   p3_scaling_fig.py                    P3 10B scaling figure
-infra/modal_pg_*.py                Modal apps (per-workstream entrypoints)
+  text_eval.py                         W11 Leg-A behavioural text eval (MMLU 5-shot + wikitext ppl)
+  vision_harvest.py                    W10 vision-tower activation harvest
+  projector_ablation.py                W11 Leg-B connector SVD ablation
+infra/modal_pg_*.py                Modal apps (LEGACY: pre-2026-05-29; credits exhausted — W10+ run on AWS)
   modal_pg.py                          shared image + secrets + volumes
   modal_pg_a1.py + a1_battery + a1_budget + a1_contrast    A1 anchor
   modal_pg_p1.py + p2.py + p3_scaling_fig.py + p3_10b      P-series
@@ -81,8 +94,13 @@ infra/modal_pg_*.py                Modal apps (per-workstream entrypoints)
   modal_pg_w8.py + w8_figs.py + w8_figs_extra.py           W8 reconciliation
   modal_pg_q1.py + q2.py               Q-series
   modal_pg_c5.py                       C5 Gemma Scope dependency
-infra/aws_pg/                      AWS execution path (post-Modal-credits)
-  jobs/w9_{preflight,controls,unblind,figures}.py    W9 §9 gated runbook
+infra/aws_pg/                      AWS execution path (ACTIVE; Modal credits exhausted 2026-05-29)
+  jobs/w9_{preflight,controls,unblind,figures}.py        W9 §9 gated runbook
+  jobs/w10_{preflight,harvest,locus,controls,unblind}.py W10 vision-tower mechanism
+  jobs/w11_{preflight,legA_*,legB_*,figures}.py          W11 behavioural closure (MMLU + bridge locus)
+  jobs/w12_{preflight,causal,controls,unblind,figures}.py W12 gain vs routing
+  jobs/e4_{capability,capability_answerkl,compress_curve,compare_figure,figures}.py  E4 / GraftLM no-retrain SVD graft
+  jobs/eq1_trained_adapter.py + eq2_continuous_rescore.py (+ *_figure.py)  EQ1/EQ2 rank ladder + rescore
   pg, pg.py, run_job.sh, config.py    the stateless `pg` launcher
 .claude/skills/aws-pg/SKILL.md     operator skill for the AWS launcher (16 gotchas)
 ```
@@ -92,11 +110,13 @@ infra/aws_pg/                      AWS execution path (post-Modal-credits)
 - **Modal** (pre-2026-05-29): ran W1–W5 + W8 + Q1–Q2 + P1–P3 on B200/H200. Volumes: `pg-jit`,
   `pg-results`, `pg-activations`, `pg-hf-cache`. Reference artifacts (`w4_crosscoder/`,
   `w8_*/`) pulled to S3 for the AWS path's preflight comparisons.
-- **AWS** (2026-05-29 onward): W9 ran end-to-end on the `aws-pg` launcher; bucket
-  `pg-lineage-769063704696` (versioned + deny-delete); g6e.8xlarge (1× L40S 48 GB); ~12 GPU-h
-  total; preflight reproduced Modal crosscoder FVU@L20 within |Δ| = 6.8e-5 of tol 0.05.
-- **Freeze tag** `w9-diffsae-prereg` @ `3d682da` records the pre-unblind W9 pipeline (UTC
-  2026-05-29T10:19:15Z).
+- **AWS** (2026-05-29 onward): W9 — then **W6, W10, W11, W12** and **E4/GraftLM + EQ1/EQ2** —
+  ran end-to-end on the `aws-pg` launcher; bucket `pg-lineage-769063704696` (versioned +
+  deny-delete); L40S/A10G self-terminating instances; W9 preflight reproduced Modal crosscoder
+  FVU@L20 within |Δ| = 6.8e-5 of tol 0.05.
+- **Freeze tags:** `w9-diffsae-prereg`@`3d682da`, `w6-ptmix-prereg`@`44737fb`,
+  `w11-behavioral-prereg`@`3374082`, `w12-gain-routing-prereg`@`0f4d81b` record the pre-unblind
+  pipelines. (W11/W12 prereg docs + W13 are on branches `vla-plan` / `w13/apd-spd` — see the note above.)
 
 ## Status
 
@@ -121,10 +141,11 @@ infra/aws_pg/                      AWS execution path (post-Modal-credits)
 
 1. `research/2026-05-26_paligemma_before_after_interp_spec.md` — the master spec; frozen rules.
 2. `research/2026-05-26_lineage_journal.md` — what's been adjudicated to date.
-3. The W-series workstream you care about (W1 / W3 / W4 / W5 / W8 / W9).
-4. Per-workstream prereg + result; then critic synthesis (W9 has one).
+3. The W-series workstream you care about (W1 / W3 / W4 / W5 / W8 / W9 / W6 / W10 / W11 / W12).
+4. Per-workstream prereg + result; then critic synthesis (W9/W10/W12 have one).
 5. Code: start from `infra/pg/entities.py` (it pins all model revisions), then the workstream's
-   `infra/pg/<name>.py` + `infra/modal_pg_<name>.py` pair.
+   `infra/pg/<name>.py` + its driver — `infra/modal_pg_<name>.py` for W1–W9 (legacy Modal), or
+   `infra/aws_pg/jobs/<name>_*.py` for W10+ (AWS-only; no Modal pair).
 
 ## Discipline (project-level)
 

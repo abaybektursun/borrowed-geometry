@@ -26,14 +26,20 @@
 ## PaliGemma-2 study (`studies/lineage/paligemma2/`) — Gemma-2, 26L
 - `pg/`: `contrast_a1`, `transfer_a1`, `battery_tasks`, `decoder_alignment`, `lm_feature_drift`,
   `delta_crosscoder`, `diff_sae`, `lm_patching`, `lm_steering`, `gemma_scope`, `eval_p1`,
-  `q1_verdict`, `p2_verdict`, `p3_scaling_fig`, `w8_figures`, `w8_figures_extra`, `w8_analysis_figures`.
-- `../modal_pg_*.py`: the Modal driver apps (W1/W3/W4/W5/W8/A1/Q1/C5/P1/P2/P3).
-- `aws_pg/jobs/`: `w9_preflight`, `w9_controls`, `w9_unblind`, `w9_figures`.
+  `q1_verdict`, `p2_verdict`, `p3_scaling_fig`, `w8_figures`, `w8_figures_extra`, `w8_analysis_figures`,
+  `text_eval` (W11 MMLU/wikitext), `vision_harvest` (W10), `projector_ablation` (W11 Leg-B).
+- `../modal_pg_*.py`: Modal driver apps for W1/W3/W4/W5/W8/A1/Q1/C5/P1/P2/P3 — **LEGACY** (pre-2026-05-29;
+  Modal credits exhausted; W10+ run on AWS only).
+- `aws_pg/jobs/` (active): `w9_*`, `w10_*`, `w11_{legA,legB}_*`, `w12_*` (behavioural + causal closure);
+  `e4_*` (GraftLM no-retrain SVD graft), `eq1_trained_adapter`, `eq2_continuous_rescore`.
+  ⚠️ **W11/W12 preregs + the whole W13 arm are on branches `vla-plan` / `w13/apd-spd`, not `main`.**
 
 ## PaliGemma-1 → π0 study (`studies/lineage/paligemma1-pi0/`) — Gemma-1, 18L
 - `pg/`: `pi0_port`, `calibration_e1`, `e2_aggregate`, `e2_figures`.
 - `aws_pg/jobs/`: `merge0_smoke`, `e0a_initfamily_gate`, `e0b_discover`, `e0b_load_gate`, `e1_5_port`,
-  `e1_calibration`, `e2_lm_geometry` (**PRIMARY verdict**), `e2_reagg`.
+  `e1_calibration`, `e2_lm_geometry` (**PRIMARY verdict**), `e2_pt_vs_task`, `e2_reagg`, `e2_figures`.
+  See [`../studies/lineage/paligemma1-pi0/README.md`](../studies/lineage/paligemma1-pi0/README.md) §8
+  for the E0a/E0b/E1/E2b gates and their verification status. (N5 matched-FT null is on branch `pi/n5c`.)
 
 ## The `pg` launcher (`infra/aws_pg/`)
 The `pg` CLI (`run|map|ps|kill|logs|collect`) launches ephemeral, self-terminating EC2 GPU jobs; shared
