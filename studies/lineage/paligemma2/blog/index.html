@@ -309,11 +309,15 @@
 
   <span class="section-label reveal">2 — The capability loss, localized to the decoder weights</span>
   <section class="reveal">
-    <p><strong>Behavioral result.</strong> On free-standing factual QA the adapted language model
-    scores <b>25%</b> — chance — versus <b>53%</b> for the pretrained backbone, with fluency degraded
-    as well. Grounded, image-conditioned language is retained, so this is a re-specialization, not a
-    total collapse. (Honest asymmetry: the <em>loss</em> is measured directly; the <em>retention</em>
-    is supported by the grounded-task anchor, not co-measured on the same axis.)</p>
+    <p><strong>Behavioral result.</strong> On free-standing factual QA — MMLU, five-shot, all 14,042
+    items, four-way multiple choice — the adapted language model scores <b>25.4%</b> (chance for a
+    balanced four-way item is 24.7%), versus <b>52.9%</b> for the pretrained backbone. Fluency degrades
+    too: word-level perplexity on wikitext-2-raw rises <b>≈9×</b> (575.9 vs 64.2 for the base). Grounded,
+    image-conditioned language is retained, so this is a re-specialization, not a total collapse.
+    (Honest asymmetry: the <em>loss</em> is measured directly; the <em>retention</em> is supported by the
+    grounded-task anchor, not co-measured on the same axis. Scope: the capability axis here is a single
+    construct — multiple-choice knowledge QA; the dissociation is established for that, not for reasoning
+    or generation.)</p>
 
     <p><strong>Real, or just un-elicited?</strong> A drop on a multiple-choice probe could be an
     elicitation artifact rather than a change in the weights. The before/after control settles it:
@@ -373,24 +377,46 @@
 
   <span class="section-label reveal">4 — Green light #2: geometry, and the two towers</span>
   <section class="reveal">
-    <p><strong>Within-model geometry.</strong> The language model's text-token representational
-    geometry looks preserved: subspace overlap before vs after sits 10–18× above a random-overlap
-    floor. We flag geometry as the <em>least</em> reliable instrument in this program — a separate
-    Platonic-style alignment test came back null and another geometry probe was underpowered — so we
-    lean on it least and report it for completeness.</p>
+    <p><strong>Within-model geometry: is the arrangement of text representations preserved?</strong>
+    Collect the language model's hidden states over text tokens, before and after the adaptation, and
+    ask whether they occupy the <em>same directions</em> in activation space. Concretely: take the
+    top-$k$ principal-component subspace of the before states and the top-$k$ of the after states — each
+    a $k$-dimensional subspace of the $d=2304$-dim hidden space — and measure their <em>overlap</em>,
+    the mean squared cosine of their principal angles, $\lVert A^{\top}B\rVert_F^2/k\in[0,1]$ (1 =
+    the two subspaces coincide, 0 = orthogonal). The reference is the <em>null floor</em>: two
+    <em>random</em> $k$-subspaces of a $d$-dim space overlap by $\approx k/d$ on average, purely by
+    chance. The measured before/after overlap sits <b>10–18× above</b> that random floor — far more
+    shared structure than chance — so by this instrument the text-token geometry is largely intact.
+    We trust it <em>least</em> of the three witnesses: it is a similarity of where the representations
+    <em>sit</em>, blind to the map that <em>combines</em> them (the rewritten $\Delta W$ of §6); and two
+    sibling geometry probes were unconvincing — a Platonic cross-modal alignment test came back null,
+    another was underpowered.</p>
 
-    <p><strong>Cross-model reuse.</strong> A coarser measure — how much of each tower's pretrained
-    representation the adaptation reuses — separates the two towers (both transformer
-    stacks<sup class="ref"><a href="#r-vaswani">2</a></sup>) sharply.</p>
+    <p><strong>Cross-model reuse: did the adaptation need to rebuild each tower?</strong> A second,
+    coarser test asks whether each tower's pretrained representation is <em>reusable</em> or had to be
+    <em>rebuilt</em>. The model has two towers — a vision encoder and the language decoder, both
+    transformer stacks<sup class="ref"><a href="#r-vaswani">2</a></sup>. Measure by swapping: replace one
+    tower with its <em>generic base checkpoint</em> (base SigLIP for vision; base Gemma&nbsp;2 for the
+    decoder), re-run the <em>identical</em> transfer recipe, and score how much task capability comes
+    back. Normalize to a reuse score $S\in[0,1]$ against two anchors — a <em>floor</em> of both towers
+    swapped to base ($S=0$) and a <em>ceiling</em> of the unmodified PaliGemma ($S=1$): $S=
+    (\text{swapped}-\text{floor})/(\text{ceiling}-\text{floor})$. High $S$ means a generic pretrained
+    tower drops in and the recipe still reaches ceiling — the adaptation <em>reused</em> that tower
+    rather than building a specific one; low $S$ means the swapped-in base cannot be recovered to, so
+    that tower's specific adaptation was <em>necessary</em>. The two towers separate sharply.</p>
   </section>
 
   <figure class="reveal">
-    <svg id="towerSvg" viewBox="0 0 500 300" role="img" aria-label="Vision encoder keeps 93 percent, language model keeps 16 percent; per-task points with 95 percent confidence intervals."></svg>
-    <figcaption><span class="fignum">Figure 3.</span> The per-tower split, rendered live from the
-    committed per-task measurements. Of the gain fine-tuning added, how much survives when the original
-    component is restored: the vision encoder keeps <b>93%</b>, the language model keeps <b>16%</b>.
-    Bars are the mean over five tasks; dots are the individual tasks with 95% CIs (RefCOCO's language
-    score is exactly 0). The split holds at 10B under the identical recipe.</figcaption>
+    <svg id="towerSvg" viewBox="0 0 520 300" role="img" aria-label="Reuse score: vision encoder 0.93, language model 0.16; per-task points with 95 percent confidence intervals."></svg>
+    <figcaption><span class="fignum">Figure 3.</span> Per-tower reuse score $S$, rendered live from the
+    committed per-task measurements. Each tower is swapped to its generic base checkpoint, the identical
+    recipe is re-run, and $S=(\text{swapped}-\text{floor})/(\text{ceiling}-\text{floor})$ measures how
+    much of the full-model task gain a base tower still recovers. The vision encoder scores
+    <b>$\bar S_A=0.93$</b> (a base SigLIP is nearly interchangeable — vision is <em>reused</em>); the
+    language decoder <b>$\bar S_B=0.16$</b> (a base Gemma&nbsp;2 decoder cannot be recovered to — the
+    decoder's adaptation was <em>necessary</em>). Bars are the mean over five tasks; dots are individual
+    tasks with 95% CIs (RefCOCO's language score is exactly 0). The split holds at 10B under the same
+    recipe.</figcaption>
   </figure>
 
   <section class="reveal">
@@ -656,7 +682,7 @@
       blind:'Blind to: whether those features are still used. A concept can be perfectly present and causally inert.'},
     geometry:{side:'holds',title:'Geometry — the arrangement',
       body:'A within-model overlap measure checks whether the text-token geometry is intact. It sits 10–18× above the random-overlap floor — by this measure, preserved.',
-      blind:'Blind to: the change in the map ΔW. The arrangement is largely intact while the linear map that combines these directions is rewritten. (A coarser cross-model measure — Figure 2 — shows the language tower substantially rebuilt; geometry is the least consistent of the three witnesses.)'},
+      blind:'Blind to: the change in the map ΔW. The arrangement is largely intact while the linear map that combines these directions is rewritten. (A coarser cross-model measure — Figure 3 — shows the language tower substantially rebuilt; geometry is the least consistent of the three witnesses.)'},
     distribution:{side:'holds',title:'Distribution — what it says',
       body:'A low-rank graft closes 58% of the KL gap between the adapted and base output distributions.',
       blind:'Blind to: how the outputs are produced. The same graft installs 0% of the task — matching the distribution does not require the computation.'},
@@ -808,7 +834,7 @@
         whisk(svg,dx,Y(ci[0]),Y(ci[1]),c.fg); add(svg,"circle",{cx:dx,cy:Y(t[g[3]]),r:2.4,fill:c.bg,stroke:col,"stroke-width":1.4});});
       T(svg,x+bw/2,Y(m)+18,Math.round(m*100)+"%",{fs:15,fw:700,fill:c.bg,mono:true});
       T(svg,x+bw/2,B+16,g[0],{fs:11.5,fill:c.fg}); T(svg,x+bw/2,pt-9,g[5],{fs:9.5,fw:600,fill:col});});
-    ytitle(svg,c,pt+ph/2,"fine-tuning gain retained on restore (%)");
+    ytitle(svg,c,pt+ph/2,"task gain a base tower recovers (%)");
   });
 
   /* Figure 2 — W9: Diff-SAE reconstruction vs residual error of behavioural KL (L5/L12/L20, 95% CI) */
