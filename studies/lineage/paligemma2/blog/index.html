@@ -503,6 +503,23 @@
   </figure>
 
   <section class="reveal">
+    <p>Two raw views of $\Delta W$ make "full-rank" and "rewrite" concrete at once — how its energy is
+    <em>spread</em> across directions, and how <em>large</em> the individual edits are.</p>
+  </section>
+
+  <figure class="reveal">
+    <svg id="dwShapeSvg" viewBox="0 0 760 320" role="img" aria-label="Left: the singular spectrum of the weight change decays slowly, still about 0.20 of the top value at half rank; a rank-16 adapter would be zero past a thin sliver at the left. Right: the histogram of individual weight-change values is a dense near-symmetric cloud within plus or minus 0.03, peaking at zero."></svg>
+    <figcaption><span class="fignum">Figure 5b.</span> The shape of the change, straight from $\Delta W$.
+    <b>Left — spread:</b> the singular spectrum (mean over 35 matrices, normalized so the top value is 1;
+    shaded band = min–max across matrices) decays slowly — still <b>≈ 0.20</b> of the top value at
+    <em>half</em> rank — so the change uses most of its ~2304 directions (participation ratio ≈ 1405).
+    A rank-16 adapter would be zero past the thin shaded sliver at the left. <b>Right — magnitude:</b>
+    the individual weight-change values in one matrix (L5 gate_proj, 21M values) form a dense,
+    near-symmetric cloud within <b>±0.03</b>, peaking at ≈ 0. Full-rank in direction, tiny in magnitude:
+    millions of small edits, not a few large surgical ones.</figcaption>
+  </figure>
+
+  <section class="reveal">
     <p><strong>A decomposition, against a dimension-counting null.</strong> In the base model's own
     singular basis, write $M = U^{\top}\Delta W V$: its diagonal is <em>gain</em> (rescaling an
     existing input→output pairing), its off-diagonal is <em>routing</em> (sending an input's content to
@@ -1001,6 +1018,47 @@
       if(b[3])b[3].forEach((v,j)=>add(svg,"circle",{cx:x+bw/2+(j-3)*4,cy:lY(v),r:2.6,fill:c.bg,stroke:col,"stroke-width":1.3}));
       T(svg,x+bw/2,B+16,b[0],{fs:11.5,fw:600,fill:c.fg}); T(svg,x+bw/2,B+30,b[1],{fs:9.5,fill:c.muted});});
     ytitle(svg,c,pt+ph/2,"enrichment over null  (×, log)");
+  });
+
+  /* Figure 5b — shape of ΔW: singular spectrum (spread) + value histogram (magnitude) */
+  const SP={adapterX:0.0069,
+    x:[0,0.0253,0.0506,0.0759,0.1013,0.1266,0.1519,0.1772,0.2025,0.2278,0.2532,0.2785,0.3038,0.3291,0.3544,0.3797,0.4051,0.4304,0.4557,0.481,0.5063,0.5316,0.557,0.5823,0.6076,0.6329,0.6582,0.6835,0.7089,0.7342,0.7595,0.7848,0.8101,0.8354,0.8608,0.8861,0.9114,0.9367,0.962,0.9873,1.0],
+    mean:[1.0,0.4829,0.4346,0.4036,0.3797,0.3599,0.3427,0.3275,0.3137,0.3009,0.2891,0.2781,0.2678,0.2579,0.2486,0.2397,0.2311,0.223,0.2151,0.2075,0.2001,0.193,0.1861,0.1792,0.1726,0.1662,0.1599,0.1536,0.1475,0.1414,0.1354,0.1294,0.1234,0.1175,0.1113,0.1052,0.0988,0.0919,0.084,0.0711,0.0344],
+    lo:[1.0,0.1857,0.1464,0.1246,0.1099,0.0985,0.0891,0.0816,0.0748,0.0691,0.0641,0.0595,0.0554,0.0516,0.0481,0.0448,0.0418,0.0389,0.0363,0.0338,0.0314,0.0292,0.027,0.025,0.0231,0.0212,0.0194,0.0177,0.0161,0.0146,0.0131,0.0117,0.0103,0.009,0.0078,0.0066,0.0054,0.0042,0.0031,0.0018,0.0002],
+    hi:[1.0,0.6845,0.6443,0.616,0.5927,0.5726,0.5546,0.5378,0.5224,0.5081,0.4943,0.4813,0.4683,0.4563,0.4446,0.4331,0.4222,0.4113,0.4006,0.3907,0.38,0.3701,0.3603,0.3507,0.3408,0.3318,0.3225,0.3129,0.3036,0.2944,0.285,0.2758,0.2663,0.257,0.247,0.2373,0.2265,0.2152,0.2023,0.1822,0.1475]};
+  const HS={max:2458909,
+    cnt:[1,0,0,1,0,1,2,2,2,11,13,33,61,125,365,883,2233,5611,13766,30554,64419,127390,241718,411497,668319,995205,1416087,1794179,2157081,2351139,2458909,2224670,1886626,1518728,1085854,742840,466256,277127,148859,77450,36852,16939,7041,2912,1216,411,167,61,21,18,3,1,0,3,0,0,0,0,1,1]};
+  mount("dwShapeSvg",(svg,c)=>{
+    const H=320,pt=30,pb=46,B=H-pb,ph=B-pt;
+    // LEFT: singular spectrum
+    {const x0=58,x1=358,Y=v=>B-v*ph,X=t=>x0+(x1-x0)*t;
+      yaxis(svg,c,x0,x1,Y,[0,.25,.5,.75,1],v=>v.toFixed(2)); spine(svg,c,x0,x1,pt,B);
+      const ax=X(SP.adapterX);
+      add(svg,"rect",{x:x0,y:pt,width:Math.max(ax-x0,2),height:B-pt,fill:c.red,opacity:.13});
+      T(svg,ax+5,pt+11,"a rank-16",{an:"start",fs:8.5,fill:c.red});
+      T(svg,ax+5,pt+21,"adapter ends here",{an:"start",fs:8.5,fill:c.red});
+      let db="M"+x0+" "+Y(SP.hi[0]); SP.x.forEach((t,i)=>db+="L"+X(t)+" "+Y(SP.hi[i]));
+      for(let i=SP.x.length-1;i>=0;i--) db+="L"+X(SP.x[i])+" "+Y(SP.lo[i]); db+="Z";
+      add(svg,"path",{d:db,fill:c.green,opacity:.13});
+      let dm=""; SP.x.forEach((t,i)=>dm+=(i?"L":"M")+X(t)+" "+Y(SP.mean[i]));
+      add(svg,"path",{d:dm,fill:"none",stroke:c.green,"stroke-width":2});
+      const hx=X(0.5),hy=Y(0.20);
+      add(svg,"line",{x1:hx,y1:hy,x2:hx,y2:B,stroke:c.muted,"stroke-width":.8,"stroke-dasharray":"2 2",opacity:.6});
+      add(svg,"circle",{cx:hx,cy:hy,r:2.8,fill:c.bg,stroke:c.green,"stroke-width":1.6});
+      T(svg,hx+6,hy-3,"½ rank → 0.20",{an:"start",fs:9,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-14,"singular spectrum  (σ / σ₀)",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,B+30,"fraction of full rank",{fs:9.5,fill:c.muted});}
+    // RIGHT: ΔW value histogram
+    {const x0=432,x1=742,Y=v=>B-(v/HS.max)*ph,n=HS.cnt.length,bw=(x1-x0)/n;
+      [0,.25,.5,.75,1].forEach(g=>{const yv=HS.max*g,y=Y(yv);
+        add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,(yv/1e6).toFixed(1),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      HS.cnt.forEach((ct,i)=>{const h=(ct/HS.max)*ph; if(h>0.3)add(svg,"rect",{x:x0+i*bw,y:B-h,width:Math.max(bw-0.4,0.6),height:h,fill:c.blue,opacity:.72});});
+      [[0,"−0.03"],[0.5,"0"],[1,"+0.03"]].forEach(([f,lab])=>T(svg,x0+f*(x1-x0),B+16,lab,{fs:10,fill:c.muted,mono:true}));
+      T(svg,(x0+x1)/2,pt-14,"value histogram  (one matrix · 21M edits)",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,B+30,"Δ weight value",{fs:9.5,fill:c.muted});
+      T(svg,x0+4,pt+2,"count (millions)",{an:"start",fs:8.5,fill:c.muted});}
   });
 })();
 </script>

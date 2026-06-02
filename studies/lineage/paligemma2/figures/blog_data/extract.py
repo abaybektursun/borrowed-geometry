@@ -135,4 +135,51 @@ write("graft_kl_vs_cap.json", {
     "edited_param_frac": {str(r): round(rk_curve[str(r)]["L_desc_params"] / kl["headline"]["edited_decoder_matrix_params"], 4) for r in RANKS},
 })
 
+# ---- W8 #1: ΔW singular spectrum (full-rank, not adapter-shaped) -------------
+# Source is committed locally (results/w8_analysis/w8_weight.json) — no S3 pull.
+w8w = json.load(open(os.path.join(HERE, "..", "..", "results", "w8_analysis", "w8_weight.json")))
+pm = w8w["per_matrix"]
+GRID = 80
+
+
+def _resample(sv, g):  # sv onto g points over normalized rank [0,1], linear interp
+    n = len(sv); out = []
+    for j in range(g):
+        t = j / (g - 1) * (n - 1); lo = int(t); frac = t - lo
+        out.append(sv[lo] if lo + 1 >= n else sv[lo] * (1 - frac) + sv[lo + 1] * frac)
+    return out
+
+
+specs, prs = [], []
+for m in pm.values():
+    sv = m.get("sv_normalised")
+    if sv and len(sv) >= 10:
+        specs.append(_resample(sv, GRID)); prs.append(m["participation_ratio"])
+mean = [sum(c[j] for c in specs) / len(specs) for j in range(GRID)]
+lo = [min(c[j] for c in specs) for j in range(GRID)]
+hi = [max(c[j] for c in specs) for j in range(GRID)]
+write("w8_spectrum.json", {
+    "_source": "results/w8_analysis/w8_weight.json — 35 ΔW matrices, σ normalized to σ0=1",
+    "_claim": "ΔW's singular spectrum decays slowly across ~all directions (σ/σ0≈0.20 even at half rank): full-rank, not adapter-shaped. A rank-16 adapter is zero past index 16 (x≈0.007).",
+    "x_norm_rank": [round(j / (GRID - 1), 4) for j in range(GRID)],
+    "sigma_mean": [round(v, 4) for v in mean],
+    "sigma_lo": [round(v, 4) for v in lo],
+    "sigma_hi": [round(v, 4) for v in hi],
+    "n_matrices": len(specs),
+    "participation_ratio_mean": round(sum(prs) / len(prs), 1),
+    "max_rank": 2304,
+    "adapter_ref_rank": 16,
+})
+
+# ---- W8 #2: ΔW value histogram (dense, tiny perturbation) --------------------
+h = pm["L5.gate_proj"]["delta_value_hist"]
+write("w8_dw_hist.json", {
+    "_source": "results/w8_analysis/w8_weight.json — per_matrix['L5.gate_proj'].delta_value_hist (representative)",
+    "_claim": "The weight change is a dense cloud of tiny values (~±0.03, peak at ≈0): millions of small edits, not a few large surgical ones.",
+    "matrix": "L5 gate_proj (9216×2304, representative)",
+    "bin_edges": [round(e, 5) for e in h["bin_edges"]],
+    "counts": h["counts"],
+    "n_values": sum(h["counts"]),
+})
+
 print("done")
