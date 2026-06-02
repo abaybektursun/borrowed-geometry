@@ -165,6 +165,71 @@ def build_before_after(device):
     return pg_after, pg_before, proc, paths, image_token_index, gate
 
 
+def build_pt_mix(device):
+    """W6 PT→Mix axis. Return (pg_after, pg_before, proc, paths, image_token_index, gate) where
+    AFTER = PG2-3b-MIX-224 (task-tuned) and BEFORE = PG2-3b-PT-224 (the W9 'after'). Both are
+    released models with identical architecture + tokenizer (mix is a fine-tune of pt), so the
+    SAME multimodal forward gives token-paired residuals — Δa_mix = a(mix) − a(pt) isolates what
+    the SECOND fine-tune (task/instruction tuning) changed on top of multimodal pretraining.
+
+    No decoder surgery and no leak gate (unlike build_before_after): both halves are real models.
+    Fail-loud gates: the mix LM decoder DIFFERS from pt (the fine-tune did something); both
+    forwards finite. The processor comes from pt (shared tokenizer)."""
+    import numpy as np
+    import torch
+    from PIL import Image
+    from transformers import PaliGemmaForConditionalGeneration, PaliGemmaProcessor
+    from infra.pg.entities import ENTITIES, resolve_submodule_paths
+
+    pt_repo = ENTITIES["PG"].repo_id
+    mix_repo = ENTITIES["PG_mix"].repo_id
+    proc = PaliGemmaProcessor.from_pretrained(pt_repo)
+
+    pg_after = PaliGemmaForConditionalGeneration.from_pretrained(
+        mix_repo, torch_dtype=torch.bfloat16, device_map=device, attn_implementation="sdpa").eval()
+    pg_before = PaliGemmaForConditionalGeneration.from_pretrained(
+        pt_repo, torch_dtype=torch.bfloat16, device_map=device, attn_implementation="sdpa").eval()
+    paths = resolve_submodule_paths(pg_after)
+    image_token_index = getattr(pg_after.config, "image_token_index", None)
+    if image_token_index is None:
+        raise RuntimeError(f"PG2-mix config has no image_token_index. keys: {sorted(vars(pg_after.config).keys())}")
+
+    # gate: the mix decoder must differ from pt (otherwise the fine-tune is a no-op and Δa≡0).
+    lm_a = pg_after.get_submodule(paths["language_model"]).state_dict()
+    lm_b = pg_before.get_submodule(paths["language_model"]).state_dict()
+    dec_keys = [k for k in lm_b if "embed_tokens" not in k and "lm_head" not in k]
+    dec_delta = max((lm_a[k].detach().cpu().float() - lm_b[k].detach().cpu().float()).abs().max().item()
+                    for k in dec_keys)
+    assert dec_delta > 0.0, f"MIX decoder is bitwise-equal to PT (fine-tune did nothing). max|Δ|={dec_delta}"
+
+    img = Image.fromarray(np.full((224, 224, 3), 128, dtype=np.uint8))
+    inp = proc(text="answer en what color is this?\n", images=img, return_tensors="pt")
+    moved = {k: (v.to(device).to(torch.bfloat16) if k == "pixel_values" else v.to(device))
+             for k, v in inp.items() if torch.is_tensor(v)}
+    with torch.inference_mode():
+        oa = pg_after(**moved); ob = pg_before(**moved)
+    assert torch.isfinite(oa.logits).all() and torch.isfinite(ob.logits).all(), \
+        "Non-finite logits from mix/pt on a VQA item."
+
+    gate = {
+        "pair": "pt-mix", "after_repo": mix_repo, "before_repo": pt_repo,
+        "decoder_max_abs_delta_mix_vs_pt": dec_delta,
+        "forward_finite_before": bool(torch.isfinite(ob.logits).all()),
+        "forward_finite_after": bool(torch.isfinite(oa.logits).all()),
+    }
+    return pg_after, pg_before, proc, paths, image_token_index, gate
+
+
+def build_pair(pair, device):
+    """Dispatch the before/after build by axis: 'base-pt' (W9: Gemma→PT) or 'pt-mix' (W6:
+    PT→Mix). Both return the same 6-tuple, so all downstream W9 machinery is pair-agnostic."""
+    if pair == "base-pt":
+        return build_before_after(device)
+    if pair == "pt-mix":
+        return build_pt_mix(device)
+    raise ValueError(f"unknown pair {pair!r}; expected 'base-pt' or 'pt-mix'")
+
+
 def build_random_after(pg_before, paths, device, seed=SEED):
     """N3 random-delta null (parent N3, random-weight model). Clone the BEFORE build and
     re-initialise its 26 decoder layers + final norm to scale-matched Gaussian noise (per

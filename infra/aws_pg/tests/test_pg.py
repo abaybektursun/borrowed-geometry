@@ -76,52 +76,60 @@ def _ec2_empty_response():
     return {"Reservations": []}
 
 
-# ----- _wait_for_drainers --------------------------------------------------------------------
+# ----- _launch capacity fallback (try next type/AZ on any transient skip; never wait) --------
 
-class TestWaitForDrainers:
-    """The regression. PR-52's _wait_for_quota_clear raised on pending/running which broke
-    pg map. _wait_for_drainers only blocks on the transient shutting-down/stopping states."""
+class TestLaunchFallback:
+    """`pg run --type a,b` tries each type×AZ; first that launches wins; capacity/quota/unsupported
+    attempts are skipped instantly (never waited on); all exhausted → fail loud."""
 
-    def test_no_instances_returns_immediately(self, stubs):
+    def _runs_kwargs(self, monkeypatch):
+        # stub out the side-effecting helpers _launch calls
+        monkeypatch.setattr(pg, "package_code", lambda: "code/deadbeef.tgz")
+        monkeypatch.setattr(pg, "render_user_data", lambda *a, **k: "#!/bin/bash\n")
+
+    def test_first_type_first_az_wins(self, stubs, monkeypatch):
         ec2, _, _ = stubs
-        ec2.add_response("describe_instances", _ec2_empty_response(),
-                         expected_params={"Filters": [
-                             {"Name": "tag:app", "Values": ["pg-lineage"]},
-                             {"Name": "instance-state-name", "Values": ["shutting-down", "stopping"]},
-                         ]})
-        assert pg._wait_for_drainers(timeout=10) == 0
+        self._runs_kwargs(monkeypatch)
+        ec2.add_response("run_instances", {"Instances": [{"InstanceId": "i-win"}]})
+        iid, t = pg._launch("m", "", "results/x", 600, ["g6e.8xlarge", "p5.4xlarge"], True)
+        assert iid == "i-win" and t == "g6e.8xlarge"
 
-    def test_pending_or_running_does_not_block(self, stubs):
-        """REGRESSION GUARD (the bug that broke pg map): an existing pending/running instance
-        must NOT raise — only shutting-down/stopping holds the launch back. The describe_instances
-        filter explicitly excludes pending/running, so the function never even sees them.
-        """
+    def test_falls_to_second_type_when_first_dry(self, stubs, monkeypatch):
         ec2, _, _ = stubs
-        # The filter passed in is for shutting-down/stopping only — server returns empty.
-        ec2.add_response("describe_instances", _ec2_empty_response())
-        assert pg._wait_for_drainers(timeout=10) == 0
+        self._runs_kwargs(monkeypatch)
+        # g6e.8xlarge: InsufficientInstanceCapacity in all 6 AZs + EC2-chosen (7 attempts)
+        for _ in range(len(pg.C.SUBNETS) + 1):
+            ec2.add_client_error("run_instances", service_error_code="InsufficientInstanceCapacity")
+        # p5.4xlarge: first AZ wins
+        ec2.add_response("run_instances", {"Instances": [{"InstanceId": "i-p5"}]})
+        iid, t = pg._launch("m", "", "results/x", 600, ["g6e.8xlarge", "p5.4xlarge"], True)
+        assert iid == "i-p5" and t == "p5.4xlarge"
 
-    def test_one_drainer_then_clear(self, stubs):
+    def test_quota_full_falls_through_no_wait(self, stubs, monkeypatch):
+        """VcpuLimitExceeded (G bucket full / draining) must NOT wait — fall to the P-bucket type."""
         ec2, _, _ = stubs
-        ec2.add_response("describe_instances",
-                         _ec2_running_response([("i-aaa", "shutting-down")]))
-        ec2.add_response("describe_instances", _ec2_empty_response())
-        assert pg._wait_for_drainers(timeout=30) == 1
+        self._runs_kwargs(monkeypatch)
+        for _ in range(len(pg.C.SUBNETS) + 1):
+            ec2.add_client_error("run_instances", service_error_code="VcpuLimitExceeded")
+        ec2.add_response("run_instances", {"Instances": [{"InstanceId": "i-p5"}]})
+        iid, t = pg._launch("m", "", "results/x", 600, ["g6e.8xlarge", "p5.4xlarge"], True)
+        assert iid == "i-p5" and t == "p5.4xlarge"
 
-    def test_drainer_never_clears_raises(self, stubs, monkeypatch):
+    def test_all_exhausted_raises(self, stubs, monkeypatch):
         ec2, _, _ = stubs
-        # Each monotonic() advances 60s; timeout=100 → start=60, loop1 check 120-60≤100 polls,
-        # loop2 check 180-60>100 raises. Exactly 1 describe_instances consumed.
-        state = {"t": 0.0}
+        self._runs_kwargs(monkeypatch)
+        for _ in range(2 * (len(pg.C.SUBNETS) + 1)):  # both types, all AZs
+            ec2.add_client_error("run_instances", service_error_code="InsufficientInstanceCapacity")
+        with pytest.raises(RuntimeError, match="none of .* launchable"):
+            pg._launch("m", "", "results/x", 600, ["g6e.8xlarge", "p5.4xlarge"], True)
 
-        def _fast():
-            state["t"] += 60.0
-            return state["t"]
-        monkeypatch.setattr(pg.time, "monotonic", _fast)
-        ec2.add_response("describe_instances",
-                         _ec2_running_response([("i-aaa", "shutting-down")]))
-        with pytest.raises(RuntimeError, match="still in shutting-down/stopping"):
-            pg._wait_for_drainers(timeout=100)
+    def test_non_transient_error_fails_loud(self, stubs, monkeypatch):
+        """A real error (e.g. bad AMI) must NOT be swallowed as a skip."""
+        ec2, _, _ = stubs
+        self._runs_kwargs(monkeypatch)
+        ec2.add_client_error("run_instances", service_error_code="InvalidAMIID.NotFound")
+        with pytest.raises(ClientError):
+            pg._launch("m", "", "results/x", 600, ["g6e.8xlarge"], True)
 
 
 # ----- watch state machine -------------------------------------------------------------------

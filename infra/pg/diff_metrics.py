@@ -167,18 +167,19 @@ def make_shuffled_delta(acts_before, acts_after, seed=1337):
     return acts_after[perm] - acts_before
 
 
-def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5):
+def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5, mult=0.5):
     """Positive control (§5): inject a known synthetic unit direction u into a fraction `frac`
-    of the AFTER activations (magnitude alpha = scaled to the after per-token RMS if None). The
-    Diff-SAE MUST recover u as a high-norm delta feature (max-cosine of some decoder direction to
-    u near 1). Returns (acts_after_planted, u (d,), info)."""
+    of the AFTER activations (magnitude alpha = `mult` × per-token mean norm if None). The
+    Diff-SAE MUST recover u — measured by `recovered_planted_subspace` (the span of a few SAE
+    decoder features), not by a single decoder column (a BatchTopK SAE legitimately SPLITS a
+    planted direction across several unit-norm columns). Returns (acts_after_planted, u, info)."""
     import torch
     N, d = acts_after.shape
     g = torch.Generator().manual_seed(seed)
     u = torch.randn(d, generator=g)
     u = u / u.norm()
     if alpha is None:
-        alpha = float(acts_after.float().norm(dim=1).mean().item()) * 0.5   # half the typical norm
+        alpha = float(acts_after.float().norm(dim=1).mean().item()) * mult
     planted = acts_after.clone().float()
     n_inject = int(frac * N)
     idx = torch.randperm(N, generator=g)[:n_inject]
@@ -187,13 +188,34 @@ def plant_direction(acts_after, seed=1337, alpha=None, frac=0.5):
 
 
 def recovered_planted_cosine(decoder_dirs, u):
-    """Positive-control readout: max |cosine| between any Diff-SAE decoder direction and the
-    planted direction u. Near 1 ⇒ the instrument recovers a known injected direction."""
+    """Single-direction readout: max |cosine| between any Diff-SAE decoder direction and the
+    planted direction u. Reported for transparency, but NOT the gate — a BatchTopK SAE splits a
+    planted direction across several columns, so this UNDER-reads recovery (and degrades as the
+    plant grows, since a bigger vector needs more columns). Use recovered_planted_subspace."""
     import torch
     dirs = torch.nn.functional.normalize(decoder_dirs.float(), dim=1)
     uu = (u / u.norm()).float()
     sims = (dirs @ uu).abs()
     return float(sims.max().item()), int(sims.argmax().item())
+
+
+def recovered_planted_subspace(decoder_dirs, u, topm=8):
+    """Positive-control GATE readout: how much of the planted unit direction u lies in the SPAN
+    of the top-`topm` Diff-SAE decoder columns (by |cos to u|). Robust to feature-splitting — if
+    the SAE represents u as a sum of a few unit-norm columns, their span still captures it.
+    Returns (recovery in [0,1], top1_cos). recovery = ‖Qᵀu‖ where Q = orthonormal basis of the
+    top-m columns. A genuinely-absent u gives ≈ sqrt(topm/d) ≈ 0.06 (the random floor); a
+    recovered u (even split) gives ≈ 1. d=2304, topm=8 → trivial-span floor ~0.06, so the 0.8
+    gate is meaningful (13× the floor)."""
+    import torch
+    dirs = torch.nn.functional.normalize(decoder_dirs.float(), dim=1)   # (M, d)
+    uu = (u / u.norm()).float()                                         # (d,)
+    cos = (dirs @ uu).abs()
+    topm = min(topm, dirs.shape[0])
+    idx = torch.topk(cos, topm).indices
+    Q, _ = torch.linalg.qr(dirs[idx].T)                                 # (d, topm) orthonormal
+    recovery = float(torch.linalg.norm(Q.T @ uu).item())
+    return min(1.0, recovery), float(cos.max().item())
 
 
 # ===========================================================================
