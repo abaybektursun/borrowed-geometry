@@ -30,6 +30,7 @@ results/**/rollouts.npz
 .claude/settings.local.json
 .claude/.cache/
 .claude/cache/
+.claude/*.lock
 
 # OS / editor
 .DS_Store
