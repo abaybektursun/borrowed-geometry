@@ -268,3 +268,38 @@ all 3 post-verification pending items CLOSED. Extraction provenance unchanged `�
 **Next:** Tier-2 = **N5 first** (architecture-intrinsic matched-FT null — turns ">Haar" into ">unrelated-FT")
 → N6 → function arm / function-ranked PRIMARY. The L17 check confirms the MLP-extend prediction is worth
 carrying into N5.
+
+---
+
+## 2026-06-02 — N5c EXECUTED: the matched-FT cloud → `OUTSIDE_candidate_special` (GO for N5a)
+
+Frozen prereg `2026-06-01_n5_prereg.md` (tag `pi-n5c-prereg-v2`; sign-off corrected a CRITICAL waterfall-
+priority bug + feasibility before any run — §11). Instrument UNCHANGED (`693a7d04`/`c7389652`). N5c holds
+ΔW₁=(pt-224.LM−gemma-2b) FIXED and swaps ΔW₂ across **24** enumerated `google/paligemma-3b-ft-*-224` full
+fine-tunes (same pt-224 init), scoring each on the frozen 18×7 spine; π0 is the 25th member, re-differenced
+from the sealed E1.5 sd and **bit-identical to the E2b freeze** (`max|Δ|=0.0`). CPU-only on AWS pg
+(r7i.4xlarge, 16-vCPU Standard quota; ~70 min/ft → timeout at 18/24 → **resume** finished the rest; resumable
++ incremental-write infra validated live; $0 idle). 0 dropped, 0 null-FT.
+
+**Verdict (frozen `decide_n5c`, `results/n5c_reagg/out/n5c_verdict.json`): `OUTSIDE_candidate_special`.** π0's
+`a_pooled_exL17mlp` = **+0.672 / +0.663** (r32/r64), **rank 1/25** (the floor), the **unique** member above
+its rotation/Haar survive-band (≈0.35/0.25). The cloud **mostly opposes** ΔW₁ (21/24 negative, median −0.15);
+the lone strong extender is π0. So same-init full-FT of pt-224 does **NOT** generically extend ΔW₁ →
+**not architecture-intrinsic** → π0 differs from the VLM-transfer family along an aliased {task∪modality∪
+mechanism} bundle → **GO N5a** (decompose it; the only GPU spend).
+
+**3-lens adversarial result-critic** (`2026-06-02_n5c_result_critic.json`): **6 upheld MAJOR, 0 CRITICAL,
+verdict stands.** Doc-framing folds carried into `2026-06-02_n5c_result.md`: (1) OUTSIDE carried SOLELY by
+`survives_outlier`, NOT the clear-separation gap (gap fails at r64 — a **`scicap` artifact**; drop-scicap →
+gap passes both r; "robust to one extreme ft" framing RETRACTED). (2) rank/strict-max/survives/3-units are
+**one fact** ("π0 uniquely above the ~0.35 band"), not 4 independent confirmations. (3) norm-residualization
+is **not** a passed budget control (π0 ‖ΔW‖=527 is 2.73× cloud max, out of support → degenerate extrapolation;
+deferred to N5a) — but budget≠mechanism either (`scicap`, the magnitude-twin, is the *most* negative a=−0.78).
+(4) task-distance gradient runs **opposite** to FT1-family-inflation (near family opposes; lone distant
+`refcoco-seg` is most positive; n_distant=1, not a test). (5) π0 is below the cloud on ρ_L-enrichment (1.77 <
+[1.97,3.30]) → extreme on signed-alignment, not every axis. (6) `0/24 both-r` (refcoco straddles: survives r64,
+fails r32 by 0.083). Figures `figures/n5c_figures/` (3, weight-free, post-critic). GEOMETRY-ONLY throughout.
+
+**Next:** N5a prereg — π0-style flow-matching FT of the same pt-224 backbone on a different robot task
+(LIBERO other-suite full-FT) + shuffled-action companion, matched budget, frozen instrument → decompose
+task vs modality vs mechanism. First GPU spend of the program.
