@@ -45,7 +45,7 @@ def main():
 
     lr = _load("results/w13_lowrank_full", "w13_lowrank.json")
     sp = _load("results/w13_sparse_full", "w13_sparse.json")
-    nec = _load("results/w13_necessity_r1024", "w13_necessity.json")
+    nec = _load("results/w13_necessity_v2", "w13_necessity.json")
     assert lr and sp, "need w13_lowrank_full + w13_sparse_full result JSONs"
 
     N_SPARSE, N_DENSE, EFF = 64, 720.2, 1440.3
@@ -112,7 +112,7 @@ def main():
         "thresholds": {"N_sparse": N_SPARSE, "N_dense": N_DENSE, "eff_rank": EFF, "tau": TAU},
         "verdict": "H_invisible upheld — no small sparse parameter basis",
         "sources": ["results/w13_lowrank_full", "results/w13_sparse_full", "results/w13_real_dw",
-                    "results/w13_necessity_r1024" if nec else None],
+                    "results/w13_necessity_v2" if nec else None],
     }, indent=2))
     print("[W13-FIG] done.", flush=True)
 

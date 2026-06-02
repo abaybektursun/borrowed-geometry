@@ -432,7 +432,11 @@ upgraded from *untested against parameter-decomposition* to **survives the stron
 adversary.** Controls that make the null evidence rather than method impotence: the low-rank arm is the
 positive control for the graft→capability path (it fires at 1024); the Tier-1/2 synthetic control
 recovered a *planted* overcomplete-sparse-but-full-SVD-rank dictionary at 97% atom-recovery (the
-instrument detects a sparse basis that is present). Honest scope: a behavioral positive-control-#2 (a
+instrument detects a sparse basis that is present); and the §6C necessity null confirms the low-rank
+capability sits in the SPECIFIC top-ΔW directions — RefCOCO gap = top-1024 (0.297) − random-1024
+(0.000 ± 0.000 over 8 random subspaces inside ΔW's range) = +0.297 (`results/w13_necessity_v2`),
+i.e. no equal-dimensional random subspace installs any capability. Honest scope: a behavioral
+positive-control-#2 (a
 *planted* behaviorally-causal sparse-but-full-rank edit grafted through the same top-k path) was not
 run; the discovery/confirmation example split was not separately sealed (a single n = 300 readout — but
 the margin, R_cap = 0 vs τ\* = 0.9 at *every* k, is not close); fits at fp32 discovery precision; one
