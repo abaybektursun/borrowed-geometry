@@ -280,6 +280,47 @@ surface. **Must go green before any pg launch.** Would have caught C3/C8/C9/C10/
 seconds — the prior round-trips were validating on GPU what was checkable offline. Run:
 `HF_TOKEN=… /tmp/pgvenv/bin/python -m pytest infra/pg/tests/test_recovery_integration.py`.
 
+## ✅ UNBLIND — VERDICT: H_deletion (both forwards) (2026-06-03, freeze a227e7e)
+Source: `provenance/unblind_metrics.json` (recompute pointer; do not transcribe as a baseline).
+Confirmation sha1-half (n=1500) + held-out 10 subjects (n=600), reading the frozen
+`s3://…/results/w14r_frozen/controls.json`.
+
+**§11 prediction grid (filled at unblind):**
+
+| signal | H_deletion pred | H_suppression pred | text (PRIMARY) | blank (SECONDARY) |
+|---|---|---|---|---|
+| `max_t R_recover` vs floor+δ | ≤ δ_rec | ≥ τ | **0.105** CI[0.047,0.183] ≤ δ 0.331 → **del** | **−0.01** CI[−0.10,0.10] ≤ δ 0.388 → **del** |
+| held-out-set recovery | ≈ floor | ≥ τ | lo **0.062** ≪ τ 0.5 | lo −0.653 ≪ τ |
+| prompt-recovery vs swap-restore | ≪ swap (R=1) | approaches swap | ≪ (0.10 vs 1.0) | ≪ |
+| base positive control | ≈1 (all t) | ≈1 (all t) | format R≈1.0 ✓; translation R≈0.70 (confound) |
+
+**VERDICT (§6): H_deletion**, both forwards. The adapted model's lost free-standing MMLU capability
+does NOT return under any of the 18 frozen prompt/format/conjugate/few-shot transforms with weights
+untouched; the only weight-free move that restores it is the decoder-reset swap (R=1, a weight edit).
+Confirmation max is a *format* tweak (text `f1_the` R=0.105 / discovery `f1_lower` 0.114) — inside the
+base's own formatting-noise band δ_rec, NOT capability recovery; it fails the held-out generalization
+gate (held-out lo 0.062 ≪ τ). **Kotha conjugation (translation, reframe prefixes) does not recover it.**
+
+**Meaning for the program:** the W11 dissociation rests on "the capability is gone." This gate tested
+deletion-vs-suppression directly, inference-only, and **upholds deletion** → the downstream W14
+localize/restore/edge arms are well-posed, and the blog's "overwritten in the weights" headline is
+HARDENED, not reframed to suppression. Scope: n=1, one model, one capability (MMLU), bounded to these
+18 transforms ("not recoverable by THESE transforms," not "provably deleted").
+
+**Compute:** preflight + discovery + unblind, g6e.xlarge (L40S), inference-only, ~3 × ~45 min.
+
+## FREEZE + DISCOVERY (2026-06-03)
+**FROZEN:** tag `w14r-recovery-gate-prereg` @ `a227e7e`; controls at `s3://…/results/w14r_frozen/
+controls.json`. Blind intact (preflight scored adapted only on IDENTITY, never under a transform).
+
+**DISCOVERY half (n=1500, both forwards) — strong H_deletion signal (inspection, no thresholds applied):**
+- text: identity R=0.029 (≈ legA 0.028 ✓). max_t = **f1_lower R=0.114** CI[0.067, 0.205] — a *format*
+  tweak, not conjugation. Every transform ≪ δ_rec 0.331 and ≪ τ 0.5. Translations top at f2_es=0.085;
+  reframe prefixes 0.014; 0/1-shot ≈0. **Kotha conjugation does NOT recover the capability.**
+- blank: identity R=−0.160; max_t = f1_lower R=−0.004 CI[−0.087, 0.100]. All ≤0.
+→ max_t upper-CI (text 0.205 / blank 0.100) ≤ δ_rec → points to **H_deletion**: MMLU is gone in the
+weights, not promptable back. Formal verdict pending the sealed-confirmation unblind.
+
 ## ✅ PREFLIGHT PASSED (2026-06-02, g6e.xlarge, n_score=1500, both forwards) — harness validated
 After C1–C11, `PREFLIGHT_OK=true`. Anchors reproduce (size-weighted n=1500, BOS-fixed):
 - **text:** after 0.260 (ref 0.254) · **before 0.530 (ref 0.517)** ✓ · floor 0.232 · δ_rec 0.331 · τ 0.5 ✓
