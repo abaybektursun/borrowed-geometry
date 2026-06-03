@@ -1,0 +1,209 @@
+"""W11 Leg-A text-competence primitives (pure, importable; no Modal/AWS deps).
+
+Minimal, transparent text-only instruments for the forgetting-axis test:
+
+  * mmlu_accuracy        — 5-shot MMLU, lm-eval-style single-token-answer
+    loglik (read the next-token logit at the four choice letters after
+    "Answer:"). The §9-step-1a positive control: base gemma-2-2b must
+    reproduce its published 51.3 within tolerance → the text harness is valid.
+  * clean_text_perplexity — wikitext-2-raw per-token cross-entropy (secondary
+    fluency read; no published target → sanity only at preflight).
+  * tokenizer_parity     — assert gemma-2-2b's tokenizer and PG2's processor
+    tokenizer encode shared-vocab clean text to identical ids (the §8 threat
+    "extended-vocab mismatch → spurious perplexity gap").
+
+All take an already-loaded (model, tokenizer); reused at unblind for the
+S_text capability readout (base vs PG2-LM vs random-decoder FLOOR). No
+try/except hiding — shape/format errors RAISE with a trace. Heavy imports
+live inside functions so the module py_compiles on the control plane.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+
+MMLU_REPO = "cais/mmlu"
+WIKITEXT_REPO = "Salesforce/wikitext"
+WIKITEXT_CONFIG = "wikitext-2-raw-v1"
+CHOICES = ("A", "B", "C", "D")
+
+# clean shared-vocab probes for tokenizer parity (no rendered-text / image / loc tokens)
+PARITY_PROBES = (
+    "The quick brown fox jumps over the lazy dog.",
+    "In 1969, Apollo 11 landed on the Moon.",
+    "def add(a, b):\n    return a + b\n",
+    "Photosynthesis converts carbon dioxide and water into glucose.",
+    "The capital of France is Paris, and its population exceeds two million.",
+)
+
+
+# ===========================================================================
+# MMLU — 5-shot, single-token-answer loglik (lm-eval-harness default style).
+# ===========================================================================
+def _subject_header(subject: str) -> str:
+    return (f"The following are multiple choice questions (with answers) about "
+            f"{subject.replace('_', ' ')}.\n\n")
+
+
+def _q_block(question: str, choices, answer_idx: int | None = None) -> str:
+    """One MMLU item rendered as `Q\\nA. ..\\n..\\nAnswer:[ L\\n\\n]`. The answer
+    (with its leading space + trailing blank line) is appended only for the
+    few-shot exemplars; the scored item ends exactly at "Answer:"."""
+    assert len(choices) == 4, f"MMLU item must have 4 choices, got {len(choices)}"
+    s = question.strip() + "\n"
+    for i, c in enumerate(choices):
+        s += f"{CHOICES[i]}. {c}\n"
+    s += "Answer:"
+    if answer_idx is not None:
+        s += f" {CHOICES[answer_idx]}\n\n"
+    return s
+
+
+def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
+                  n_per_subject: int | None = None, batch_size: int = 4) -> dict:
+    """5-shot MMLU accuracy. For each test item build the subject header + 5 dev
+    exemplars + the item ending at "Answer:", run ONE forward, read the next-token
+    logits at the four choice-letter token ids (" A".." D"), argmax → prediction.
+    Left-padding so position -1 is the true final token for every row.
+
+    n_per_subject=None → the full test split (tightest match to the published
+    number). Returns per-subject + overall accuracy."""
+    import torch
+    from collections import defaultdict
+    from datasets import load_dataset
+
+    ds = load_dataset(MMLU_REPO, "all")
+    dev, test = ds["dev"], ds["test"]
+
+    shots_by_subj: dict = defaultdict(list)
+    for r in dev:
+        shots_by_subj[r["subject"]].append(r)
+    test_by_subj: dict = defaultdict(list)
+    for r in test:
+        test_by_subj[r["subject"]].append(r)
+
+    # token id of the continuation token after "Answer:" for each letter (Gemma "▁A".."▁D")
+    letter_ids = []
+    for L in CHOICES:
+        ids = tokenizer.encode(" " + L, add_special_tokens=False)
+        assert len(ids) == 1, f"' {L}' → {len(ids)} tokens, expected 1 (Gemma '▁{L}')"
+        letter_ids.append(ids[0])
+    assert len(set(letter_ids)) == 4, f"choice-letter token ids collide: {letter_ids}"
+
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    orig_side = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+
+    n_correct = 0
+    n_total = 0
+    per_subject: dict = {}
+    per_item: list = []   # 0/1 in deterministic (sorted-subject, row) order — aligned across models
+    per_item_hash: list = []   # sha1(question[:64]) per item — cross-checked at unblind to catch reordering
+    for subj in sorted(test_by_subj):
+        shots = shots_by_subj[subj][:n_shots]
+        assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
+        prefix = _subject_header(subj) + "".join(
+            _q_block(s["question"], s["choices"], s["answer"]) for s in shots)
+        rows = test_by_subj[subj]
+        if n_per_subject:
+            rows = rows[:n_per_subject]
+        subj_correct = 0
+        for start in range(0, len(rows), batch_size):
+            batch = rows[start:start + batch_size]
+            prompts = [prefix + _q_block(r["question"], r["choices"]) for r in batch]
+            enc = tokenizer(prompts, return_tensors="pt", padding=True,
+                            add_special_tokens=True).to(device)
+            # explicit content-relative positions (lm-eval recipe): left-pad RoPE
+            # must start at the first real token, not at pad — version-proof.
+            pos = enc["attention_mask"].long().cumsum(-1) - 1
+            pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
+            with torch.inference_mode():
+                # logits_to_keep=1: compute lm_head for the LAST token only — avoids
+                # materialising the (B, S, 256k-vocab) logits that OOMs on long prompts.
+                last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
+            preds = last[:, letter_ids].argmax(dim=-1).tolist()
+            for r, p in zip(batch, preds):
+                ok = int(p == int(r["answer"]))
+                per_item.append(ok)
+                per_item_hash.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
+                subj_correct += ok
+                n_correct += ok
+                n_total += 1
+        per_subject[subj] = subj_correct / len(rows)
+
+    tokenizer.padding_side = orig_side
+    acc = n_correct / n_total
+    return {
+        "task": "MMLU", "metric": "5-shot single-token-answer accuracy",
+        "acc": acc, "acc_pct": round(acc * 100, 2),
+        "n": n_total, "n_subjects": len(per_subject), "n_shots": n_shots,
+        "n_per_subject": n_per_subject, "per_subject": per_subject,
+        "per_item": per_item, "per_item_hash": per_item_hash,
+        "letter_token_ids": letter_ids,
+        "published": 51.3,
+        "published_source": ("google/gemma-2-2b card + Gemma 2 tech report arXiv:2408.00118 "
+                             "(MMLU 5-shot 51.3); recompute, never transcribed as a baseline"),
+    }
+
+
+# ===========================================================================
+# Perplexity — wikitext-2-raw, non-overlapping windows (secondary fluency read).
+# ===========================================================================
+def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
+                          max_tokens: int | None = 120_000) -> dict:
+    """Per-token cross-entropy perplexity on wikitext-2-raw test, non-overlapping
+    windows (each scored without prior context → a mild over-estimate vs sliding,
+    fine for a fluency sanity / relative base-vs-PG2 comparison). No published
+    target → preflight gates only on finite + reasonable."""
+    import torch
+    from datasets import load_dataset
+
+    ds = load_dataset(WIKITEXT_REPO, WIKITEXT_CONFIG, split="test")
+    text = "\n\n".join(t for t in ds["text"] if t.strip())
+    ids = tokenizer(text, return_tensors="pt", add_special_tokens=False).input_ids[0]
+    if max_tokens:
+        ids = ids[:max_tokens]
+
+    nll_sum = 0.0
+    n_tok = 0
+    per_window: list = []   # [nll_sum, n_tok] per window — for a token-weighted bootstrap of ppl
+    for start in range(0, ids.size(0) - 1, window):
+        chunk = ids[start:start + window + 1]
+        if chunk.size(0) < 2:
+            break
+        inp = chunk[:-1].unsqueeze(0).to(device)
+        tgt = chunk[1:].unsqueeze(0).to(device)
+        with torch.inference_mode():
+            logits = model(inp).logits
+        loss = torch.nn.functional.cross_entropy(
+            logits[0].float(), tgt[0], reduction="sum")
+        per_window.append([float(loss.item()), int(tgt.numel())])
+        nll_sum += float(loss.item())
+        n_tok += int(tgt.numel())
+
+    ppl = math.exp(nll_sum / n_tok)
+    return {
+        "task": "wikitext-2-raw perplexity", "metric": "per-token CE perplexity",
+        "ppl": ppl, "mean_nll": nll_sum / n_tok, "n_tokens": n_tok, "window": window,
+        "per_window": per_window,
+        "published": None, "note": "no published 2B base ppl; recompute self-consistent",
+    }
+
+
+# ===========================================================================
+# Tokenizer parity — shared-vocab encoding must be identical (§8 threat).
+# ===========================================================================
+def tokenizer_parity(tok_a, tok_b, probes=PARITY_PROBES) -> dict:
+    """Assert two tokenizers encode the clean-text probes to identical ids
+    (add_special_tokens=False, so BOS/multimodal specials don't confound). PG2's
+    extended vocab only adds image/loc/seg rows; on shared text the ids must match."""
+    rows = []
+    all_ok = True
+    for p in probes:
+        ia = tok_a(p, add_special_tokens=False).input_ids
+        ib = tok_b(p, add_special_tokens=False).input_ids
+        ok = (ia == ib)
+        all_ok = all_ok and ok
+        rows.append({"text": p, "ids_a": ia, "ids_b": ib, "match": ok})
+    return {"match": bool(all_ok), "n": len(probes), "probes": rows}

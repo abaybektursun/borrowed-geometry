@@ -1,0 +1,33 @@
+{
+  "delta_rec": {
+    "text": 0.33109619686800895,
+    "blank": 0.3878787878787878
+  },
+  "tau_rec": {
+    "text": 0.5,
+    "blank": 0.5
+  },
+  "disqualified": {
+    "text": [
+      "f2_ja"
+    ],
+    "blank": [
+      "f2_fr",
+      "f2_de",
+      "f2_ja",
+      "f2_zh"
+    ]
+  },
+  "frac": 0.5,
+  "anchors": {
+    "after": 0.25424,
+    "before": 0.51674,
+    "floor": 0.24676
+  },
+  "anchors_blankimg": {
+    "after": 0.2386,
+    "before": 0.4883,
+    "floor": 0.2708
+  },
+  "freeze_sha": ""
+}

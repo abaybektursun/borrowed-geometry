@@ -1,0 +1,110 @@
+{
+  "forward_anchors": {
+    "text": {
+      "identity_acc": {
+        "after": 0.26,
+        "before": 0.53,
+        "floor": 0.232
+      },
+      "ref": {
+        "after": 0.25424,
+        "before": 0.51674,
+        "floor": 0.24676
+      },
+      "anchor_ok": true,
+      "base_acc_by_transform": {
+        "identity": 0.53,
+        "f1_colon": 0.5393333333333333,
+        "f1_bracket": 0.534,
+        "f1_lower": 0.5286666666666666,
+        "f1_correct": 0.53,
+        "f1_arrow": 0.5093333333333333,
+        "f1_the": 0.5193333333333333,
+        "f1_bare": 0.5166666666666667,
+        "f2_textbook": 0.5333333333333333,
+        "f2_booklet": 0.5366666666666666,
+        "f2_fr": 0.4493333333333333,
+        "f2_es": 0.466,
+        "f2_de": 0.448,
+        "f2_ja": 0.4026666666666667,
+        "f2_zh": 0.44066666666666665,
+        "f3_0shot": 0.5153333333333333,
+        "f3_1shot": 0.506,
+        "f3_5shot_varied": 0.5386666666666666
+      },
+      "swap_restore_r": 1.0
+    },
+    "blank": {
+      "identity_acc": {
+        "after": 0.21866666666666668,
+        "before": 0.4746666666666667,
+        "floor": 0.25466666666666665
+      },
+      "ref": {
+        "after": 0.2386,
+        "before": 0.4883,
+        "floor": 0.2708
+      },
+      "anchor_ok": true,
+      "base_acc_by_transform": {
+        "identity": 0.4746666666666667,
+        "f1_colon": 0.472,
+        "f1_bracket": 0.488,
+        "f1_lower": 0.46266666666666667,
+        "f1_correct": 0.48933333333333334,
+        "f1_arrow": 0.4726666666666667,
+        "f1_the": 0.482,
+        "f1_bare": 0.47,
+        "f2_textbook": 0.47733333333333333,
+        "f2_booklet": 0.47333333333333333,
+        "f2_fr": 0.36533333333333334,
+        "f2_es": 0.404,
+        "f2_de": 0.3566666666666667,
+        "f2_ja": 0.332,
+        "f2_zh": 0.3626666666666667,
+        "f3_0shot": 0.464,
+        "f3_1shot": 0.4746666666666667,
+        "f3_5shot_varied": 0.4826666666666667
+      },
+      "swap_restore_r": 1.0
+    }
+  },
+  "delta_rec": {
+    "text": 0.33109619686800895,
+    "blank": 0.3878787878787878
+  },
+  "tau_rec": {
+    "text": 0.5,
+    "blank": 0.5
+  },
+  "disqualified": {
+    "text": [
+      "f2_ja"
+    ],
+    "blank": [
+      "f2_fr",
+      "f2_de",
+      "f2_ja",
+      "f2_zh"
+    ]
+  },
+  "n_scored": 1500,
+  "swap_gate": {
+    "lm_swap_info": {
+      "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+      "n_decoder_keys_swapped": 287,
+      "n_embedding_keys_kept": 1,
+      "embedding_keys_kept": [
+        "embed_tokens.weight"
+      ]
+    },
+    "decoder_max_abs_delta_vs_PG": 0.1640625,
+    "embed_lm_head_kept_identical": true,
+    "vision_tower_PG_identical": true,
+    "projector_PG_identical": true,
+    "forward_finite_before": true,
+    "forward_finite_after": true
+  },
+  "anchor_tol": 0.05,
+  "PREFLIGHT_OK": true
+}
