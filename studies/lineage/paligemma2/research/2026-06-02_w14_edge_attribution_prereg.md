@@ -2,7 +2,7 @@
 
 **Intended path:** `studies/lineage/paligemma2/research/2026-06-02_w14_edge_attribution_prereg.md` (sibling of W12/W13). The `paligemma2/research/` tree lives on the W12-lineage branch, not `main`; create a fresh worktree `../ntm-frozen-gemma-w14` before tagging the freeze.
 
-> **Why this experiment exists.** W12 found the text-forgetting is carried by **routing** — the off-diagonal of `M = UᵀΔWV`, the *coupling* between feature directions — not gain, not raw energy. But W12 measured routing in **weight energy**, and the program's meta-thesis is **energy ≠ function** (blog §8, `2026-06-02`). W14 measures the same coupling object **function-weighted and per-edge** via gradient-based causal edge attribution (EAP-IG), localizes which couplings causally carry the forgetting vs the grounding install, and tests whether freezing the forgetting-edges through a new fine-tune preserves the capability. This is the node→edge correction the "SAE catalogs nodes, the change rewires edges" critique demands, and the function-weighted instrument energy≠function requires.
+> **Why this experiment exists.** W12 found the text-forgetting is carried by **routing** — the off-diagonal of `M = UᵀΔWV`, the *coupling* between feature directions — not gain, not raw energy. But W12 measured routing in **weight energy**, and a scoped candidate finding (blog §8, `2026-06-02`) — that on this fine-tune magnitude is the wrong axis for ranking functional importance — is here **put under test, not assumed** (via the N-mag null, §5). W14 measures the same coupling object **function-weighted and per-edge** via gradient-based causal edge attribution (EAP-IG), localizes which couplings causally carry the forgetting vs the grounding install, and tests whether freezing the forgetting-edges through a new fine-tune preserves the capability. This is the node→edge correction the "SAE catalogs nodes, the change rewires edges" critique demands, and the function-weighted instrument energy≠function requires.
 
 ---
 
@@ -160,6 +160,10 @@
 ## 11. Payoff arm + pre-registered prediction grid
 
 **Payoff arm — insulated fine-tuning (secondary, conditional, trains).** Only if §6 returns H_edge-local with distinct, validated forgetting-edges. Re-run the grounding fine-tune with the top forgetting-edges **frozen / projected out of the update**; measure **MMLU retention vs full-FT at matched RefCOCO acc@0.5 (±ε)**. Win (`project_success_criteria` "practical"): insulated-FT retention − full-FT retention > `δ_retain`. This is the insulated-adapter prescription **with a number the program has never demonstrated itself.**
+
+**Two controls the payoff arm must clear (red-team amendment, 2026-06-02).**
+- **Restore ≠ unmasking.** Retained MMLU is scored under the **W14-R bounded format/conjugate transform set** (`2026-06-02_w14_recovery_gate_prereg.md`), so "retention" is real capability, not an un-suppressed output mode. **The payoff arm is gated on W14-R returning H_deletion** — if the lost capability is recoverable by a prompt alone, insulating a *weight* edit is moot. Run W14-R first.
+- **Second-ΔW generality (n=1 → "our fine-tunes").** The forgetting-edge map **and** the retention win must reproduce on a second ΔW (the 10B-seed via A1-10b, or a different grounding fine-tune) before the claim reads "our task fine-tunes" rather than "this one." Pre-stated escalation gate, not optional.
 
 **Prediction grid (filled at unblind; empty now):**
 
