@@ -213,3 +213,35 @@ Pre-result observation from the HALTed run's printed accuracies (denom 0.2052, f
 → R=−0.055 and attn_only→base 26.01% → R=+0.009 — neither single module recovers**; matched-numel
 random (MLP budget) ~31% (hi-var 23–39) → R~0.25. ⇒ the re-run verdict is expected **H_distributed**
 (super-additive: full ≫ mlp+attn). Recompute the confirmation-half verdict from the re-run JSON.
+
+## 2026-06-03 — MDE RESULT (fix1) + Arm-3 fix2 + Arm-1 onset & oospan obstruction (fix3)
+
+**MDE VERDICT (CONFIRMATORY) = `H_distributed`** — `results/w14_arm2_module/out/arm2_module_reset.json`
+(fix1 @ 086accd, i-0f69e90a2abf2dc3f, exit=0; pos_ctrl_ok=identity_ok=True). Confirmation half
+(denom 0.2052): full→R=+1.000 [1,1]; mlp_only→base R=−0.072 [−0.142,−0.004]; attn_only→base R=+0.013
+[−0.049,+0.075]; none(AFTER) R=−0.139; norm_only R=−0.134; MLP−attn ΔR=−0.085 [−0.148,−0.022];
+**super-additivity full−(mlp+attn)=+1.058 [0.943,1.179], outside-CI ⇒ H_distributed**. τ_loc=0.801
+(null_ci_upper mlp=0.701/attn=0.042 — matched-numel RANDOM resets recover *variably/highly* while the
+TARGETED single-module resets recover ~nothing). **The MMLU forgetting is NOT localized to MLP or
+attention weights; it is distributed across the decoder (only the full reset recovers).**
+
+**Arm-3 fix2 (@ 7e04028, pre-run):** the #12 transform-rescore (newest GPU code) now runs AFTER a
+durable checkpoint write of the core result, so a #12 failure cannot discard the frontier scoring
+(the arm2 write-before-risk lesson, applied proactively). No cells/verdict logic change. Because the
+MDE is H_distributed, Arm 3 runs `locus="mixed"` (untargeted-rank frontier + positive control + #12;
+the targeted T families are disabled). The Arm-2 `layers` stage is **skipped** — not well-posed under
+H_distributed (no single winning module to depth-sweep); Arm 3 uses the depth-order layer fallback.
+
+**Arm-1 onset r* + oospan obstruction (fix3 @ pre-run):** EQ1 install onset **r*≈512** (recomputed
+from `eq1_r{8..512}_topk_s{0,1}`: trained RefCOCO R_cap 0.0→0.003→0.015→**0.347/0.151@512**,
+seed-sensitive — the Q1 instability). At r*=512 the matched-rank **out-of-span arm is geometrically
+infeasible** for the small attention matrices: W13 `w13_real_dw/out/per_tensor_detail.json` (participation-
+ratio eff-rank, a LOWER bound on the 99%-energy R_eff) gives kv_proj PR≈522/583 (out_d=1024,
+rel_frob~0.33, high-rank ΔW) ⇒ R_eff>512 ⇒ the orthogonal complement (out_d−R_eff)<512 ⇒ no room for a
+rank-512 out-of-span subspace. in-span (needs R_eff≥512 ✓) and top-k ARE feasible, and **top-k vs
+in-span is the §A1.3 decisive cut** (falsifies H_subspace-privileged vs H_rank/H_span). fix3 makes the
+CPU pre-flight gate **per-kind** (top-k = always-constructable SVD truncation → skip; gate only the kind
+the run builds) so the decisive top-k/in-span runs proceed while an oospan@512 run HALTs fail-loud
+(documenting the precise 99%-energy R_eff on the real ΔW). **Arm-1 plan:** top-k@512 + in-span@512 (1
+seed, the decisive contrast) + oospan@512 (CPU-HALT, documents the obstruction); the matched-rank
+out-of-span null is a DISCLOSED geometric limitation at the install rank, not silently capped.

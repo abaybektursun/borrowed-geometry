@@ -72,23 +72,32 @@ def _cpu_real_deltas(dkeys):
         yield key, (after_sd[key].detach().double() - base_sd[key].detach().double())
 
 
-def _preflight_feasibility(dkeys, rank):
-    """FINDING #1 CPU pre-flight HALT gate (prereg §A1.4), BEFORE any model/GPU load: for the
-    chosen matched rank r* and EVERY targeted decoder matrix, assert both the inspan and the
-    oospan constructions are feasible on the REAL ΔW (topk ⊆ inspan-feasible, so gating inspan +
-    oospan covers all three kinds). On infeasibility HALT fail-loud naming the binding matrix +
-    its max_rank_inspan/oospan — an impossible r* never burns a GPU minute. No try/except."""
+def _preflight_feasibility(dkeys, rank, kind):
+    """CPU pre-flight HALT gate (prereg §A1.4), BEFORE any model/GPU load: assert the rank-`rank`
+    `kind` construction is feasible on the REAL ΔW for EVERY targeted matrix, then HALT fail-loud
+    naming the binding matrix — an impossible (rank,kind) never burns a GPU minute. No try/except.
+
+    PER-KIND (gates only the kind THIS run constructs; each Q2 arm = a separate run):
+      topk   — the rank-k SVD truncation, ALWAYS constructable (uses min(k,rank) components) → skip.
+      inspan — needs k ≤ R_eff (draw k from ΔW's R_eff-dim energy span).
+      oospan — needs k ≤ out_d−R_eff AND k ≤ in_d−R_eff (draw k from the orthogonal complement).
+    At the install rank the high-eff-rank attention ΔW (kv_proj, out_d=1024, R_eff>512) can host
+    in-span but NOT a matched-rank out-of-span — a DISCLOSED geometric limitation of the oospan arm,
+    not a reason to block the decisive top-k vs in-span cut (§A1.3). So an oospan run HALTs while the
+    topk/inspan runs proceed."""
+    if kind == "topk":
+        print(f"[W14-A1] CPU pre-flight: kind=topk (rank-k SVD truncation, always constructable) — gate skipped", flush=True)
+        return
     n = 0
     for key, dW in _cpu_real_deltas(dkeys):
-        for kind in ("inspan", "oospan"):
-            feas = WL.subspace_feasible(dW, rank, kind)
-            assert feas["feasible"], (
-                f"CPU pre-flight INFEASIBLE: r*={rank} {kind} on {key} — "
-                f"R_eff={feas['R_eff']} max_rank_inspan={feas['max_rank_inspan']} "
-                f"max_rank_oospan={feas['max_rank_oospan']} ({feas['reason']}). "
-                f"escalate r* (Q1 onset → else 1024 → else HALT); do NOT cap/truncate.")
+        feas = WL.subspace_feasible(dW, rank, kind)
+        assert feas["feasible"], (
+            f"CPU pre-flight INFEASIBLE: r*={rank} kind={kind} on {key} — "
+            f"R_eff={feas['R_eff']} max_rank_inspan={feas['max_rank_inspan']} "
+            f"max_rank_oospan={feas['max_rank_oospan']} ({feas['reason']}). "
+            f"escalate (lower r* / disclose the geometric obstruction); do NOT silently cap.")
         n += 1
-    print(f"[W14-A1] CPU pre-flight PASSED: r*={rank} feasible (inspan+oospan) on all {n} matrices", flush=True)
+    print(f"[W14-A1] CPU pre-flight PASSED: r*={rank} kind={kind} feasible on all {n} matrices", flush=True)
 
 
 def _attach_subspace_adapters(lm, lm_after, dkeys, rank, kind, device, gen):
@@ -159,8 +168,9 @@ def main():
           f"corpus={a.corpus} eval_n={a.eval_n} smoke={a.smoke} gpu={torch.cuda.get_device_name(0)}", flush=True)
 
     dkeys = _decoder_keys()
-    # FINDING #1: CPU pre-flight feasibility gate BEFORE any model/GPU load (HALT on infeasible r*).
-    _preflight_feasibility(dkeys, a.rank)
+    # FINDING #1: CPU pre-flight feasibility gate (per-kind) BEFORE any model/GPU load (HALT on
+    # infeasible (r*,kind); topk skips — always constructable).
+    _preflight_feasibility(dkeys, a.rank, a.kind)
 
     # data first (EQ1 order: split-audit fail-fast before the model build)
     corpus = INSTALL_CORPORA[a.corpus]
