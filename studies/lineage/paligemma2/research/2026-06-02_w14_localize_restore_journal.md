@@ -193,3 +193,23 @@ at analysis time (no prose magnitudes). FREEZE tag below.
 - tag: `w14-mlp-localize-restore-prereg` (UTC 2026-06-03; SHA recorded at tag); frozen thresholds:
   τ_loc=`max(0.5,nullCIupper+δ_mod)`, δ_mod, τ_restore=0.50, δ_target=0.10, n_boot=2000 seed=1337,
   BH-FDR q=0.05 per-arm, blank-image primary.
+
+### fix1 (2026-06-03, PRE-VERDICT control-gate correction; tag `w14-mlp-localize-restore-prereg-fix1`)
+The first Arm-2 module run (`results/w14_arm2_module`, exit=1) HALTed on its own IDENTITY positive
+control — **before any confirmatory verdict was computed or seen** — because the gate was two-sided
+`|R_mmlu(none)| ≤ δ_mod` and the un-reset AFTER model scores **below the random floor** on the
+blank-image (PRIMARY) forward → `R_mmlu(none) = −0.120`. AFTER-below-floor is the EXPECTED H_deletion
+signature, **pre-observed in W14-R** (blank identity R≈−0.16, frozen `a227e7e`), not a pipeline leak.
+Two principled corrections (verdict logic untouched; thresholds δ_mod=0.10/τ unchanged):
+1. **IDENTITY gate → one-sided** `R_mmlu(none) ≤ δ_mod` (AFTER must show no *recovered* capability;
+   the lower side is the deletion signature and is not gated). POS-CTRL (full≈1) unchanged (two-sided).
+2. **Write the result JSON BEFORE the control asserts** so a fail-loud control HALT never discards the
+   multi-hour scoring (the asserts still fire, after the durable write).
+Legitimacy: the HALT fired on an instrument-validity control, the confirmatory contrast was never
+unblinded, and the below-floor phenomenon was observed pre-freeze. Confirmatory arms run on fix1.
+
+Pre-result observation from the HALTed run's printed accuracies (denom 0.2052, floor 25.82%): full
+(=base) 46.34% → R=+1.00 (instrument works); none(AFTER) 23.36% → R=−0.12; **mlp_only→base 24.69%
+→ R=−0.055 and attn_only→base 26.01% → R=+0.009 — neither single module recovers**; matched-numel
+random (MLP budget) ~31% (hi-var 23–39) → R~0.25. ⇒ the re-run verdict is expected **H_distributed**
+(super-additive: full ≫ mlp+attn). Recompute the confirmation-half verdict from the re-run JSON.

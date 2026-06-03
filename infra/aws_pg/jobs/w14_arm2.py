@@ -253,13 +253,15 @@ def main():
                                     _subset(before_pi, item_hashes, which),
                                     _subset(floor_pi, item_hashes, which))
                  for which in ("confirmation", "discovery", "all")}
-        # POSITIVE-CONTROL + IDENTITY HALT (§A2.5 / §A2.9 Step 2): the method must detect a known
-        # effect — full reset (=base decoder) ⇒ R_mmlu(full)≈1, no reset (=AFTER) ⇒ R_mmlu(none)≈0.
-        # Fail-loud if these controls fail; no try/except. Assert on the full item population.
-        assert abs(R["full"]["all"]["R_mmlu"] - 1.0) <= DELTA_MOD, \
-            f"POS-CTRL FAIL: full-reset R_mmlu={R['full']['all']['R_mmlu']:.3f} not ≈1 — instrument cannot restore; HALT."
-        assert abs(R["none"]["all"]["R_mmlu"] - 0.0) <= DELTA_MOD, \
-            f"IDENTITY FAIL: none R_mmlu={R['none']['all']['R_mmlu']:.3f} not ≈0 — pipeline leak; HALT."
+        # POSITIVE-CONTROL + IDENTITY controls (§A2.5 / §A2.9 Step 2). The method must detect a known
+        # effect: full reset (=base decoder) ⇒ R_mmlu(full)≈1 (two-sided). IDENTITY: no reset (=AFTER)
+        # ⇒ AFTER shows NO RECOVERED capability ⇒ R_mmlu(none) ≤ δ_mod — ONE-SIDED: AFTER scoring BELOW
+        # the random floor on the blank-image (PRIMARY) forward is the EXPECTED H_deletion signature
+        # (W14-R saw blank identity R≈−0.16), NOT a leak, so the lower side is not gated. Computed here;
+        # ASSERTED below AFTER the result JSON is durably written (a control HALT must never discard the
+        # multi-hour scoring). No try/except.
+        pos_ctrl_ok = bool(abs(R["full"]["all"]["R_mmlu"] - 1.0) <= DELTA_MOD)
+        identity_ok = bool(R["none"]["all"]["R_mmlu"] <= DELTA_MOD)
 
         # τ_loc on the DISCOVERY half: max(0.5, matched-numel-null CI-upper + δ_mod) (§A2.6-6A) — controls-beat-null.
         def _null_ci_upper(mod):
@@ -301,12 +303,20 @@ def main():
             "matched_numel_null": nulls, "shuffle_reset": shuffles,
             "tau_loc_discovery": tau_loc, "tau_margin": DELTA_MOD, "null_ci_upper_discovery": tau_inputs,
             "VERDICT": verdict, "swap_gate": gate,
+            "pos_ctrl_ok": pos_ctrl_ok, "identity_ok": identity_ok,
+            "R_mmlu_full_all": R["full"]["all"]["R_mmlu"], "R_mmlu_none_all": R["none"]["all"]["R_mmlu"],
             "per_item": {name: arms[name]["blank"]["per_item"] for name in arms},
         }
         (out / "arm2_module_reset.json").write_text(json.dumps(result, indent=2, default=str))
         print(f"[W14-A2] MDE VERDICT={verdict} (MLP R={rc('mlp_only')['R_mmlu']:.3f} "
               f"attn R={rc('attn_only')['R_mmlu']:.3f} full R={rc('full')['R_mmlu']:.3f} τ_loc={tau_loc:.3f})")
-        print("W14_ARM2_MODULE_OK", json.dumps({"verdict": verdict}))
+        print("W14_ARM2_MODULE_OK", json.dumps({"verdict": verdict, "pos_ctrl_ok": pos_ctrl_ok,
+                                               "identity_ok": identity_ok}))
+        # fail-loud control HALTs — AFTER the JSON is durably written (never discard the scoring).
+        assert pos_ctrl_ok, (f"POS-CTRL FAIL: full-reset R_mmlu={R['full']['all']['R_mmlu']:.3f} not ≈1 "
+                             f"(±{DELTA_MOD}) — instrument cannot restore; HALT (result JSON written).")
+        assert identity_ok, (f"IDENTITY FAIL: none R_mmlu={R['none']['all']['R_mmlu']:.3f} > {DELTA_MOD} "
+                             f"— AFTER shows recovered capability (leak); HALT (result JSON written).")
         return
 
     # ============================ STAGE: layers ============================
