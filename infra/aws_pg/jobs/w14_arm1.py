@@ -113,7 +113,7 @@ def _attach_subspace_adapters(lm, lm_after, dkeys, rank, kind, device, gen):
         modpath = key[:-len(".weight")]
         lin = lm.get_submodule(modpath)
         base_W = lin.weight.detach()
-        dW = (after_sd[key].detach().to(device).float() - base_W.float())   # ΔW on this matrix
+        dW = (after_sd[key].detach().cpu().double() - base_W.detach().cpu().double())  # ΔW, CPU fp64
         A, B = WL.subspace_AB(dW, rank, kind, gen)                          # fp64 (out,k),(k,in)
         aud = WL.construction_audit(A, B, dW, rank, kind)
         if not aud["ok"]:

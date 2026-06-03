@@ -174,7 +174,7 @@ def effective_rank_energy(s, energy: float = 0.99) -> int:
     s = torch.as_tensor(s, dtype=torch.float64)
     e2 = (s * s)
     frac = torch.cumsum(e2, 0) / e2.sum()
-    idx = int(torch.searchsorted(frac, torch.tensor(energy, dtype=torch.float64)).item()) + 1
+    idx = int(torch.searchsorted(frac, torch.tensor(energy, dtype=torch.float64, device=frac.device)).item()) + 1
     return max(1, min(idx, s.numel()))
 
 
