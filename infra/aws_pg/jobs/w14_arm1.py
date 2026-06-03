@@ -18,7 +18,8 @@ across ranks×seeds; Q2 crucial experiment = {topk, inspan, oospan} at r=r*. Pri
 RefCOCO acc@0.5 R_cap + <loc>-emission (EQ1 spine, verbatim); blank-image MMLU is an exploratory
 cross-capability check. Distillation = KL(teacher‖student) on the install corpus, VERBATIM from EQ1.
 
-FROZEN-RECIPE NOTE: lr is LOCKED at 2e-5 / 1500 steps — the EQ1 trained-adapter operating point.
+FROZEN-RECIPE NOTE: lr is LOCKED at 1e-5 / 1500 steps — EQ1's confirmatory-ladder operating point
+(eq1_r*_topk_s* run JSONs; NOT the eq1_trained_adapter.py:67 script default 2e-5). See LR comment below.
 The recipe is frozen identically across the three kinds (that is what makes Q2 a clean subspace
 test); only the initial subspace differs. Fail-loud; no try/except.
 
@@ -281,7 +282,7 @@ def main():
                    "shuffle_teacher": a.shuffle_teacher},
         "provenance": {"teacher": "google/paligemma2-3b-pt-224", "student_decoder": "google/gemma-2-2b",
                        "swap_gate": gate, "frozen_except": "rank-r decoder adapter",
-                       "recipe_note": "lr LOCKED 2e-5 / 1500 steps — the EQ1 trained-adapter operating point (§A1.3)"},
+                       "recipe_note": "lr LOCKED 1e-5 / 1500 steps — EQ1's confirmatory-ladder lr (run JSONs), NOT the eq1_trained_adapter.py:67 default 2e-5 (§A1.3/§A1.5)"},
         "construction_gate": {"passed": True, "worst": audit["worst"]},
         "anchors": anchors, "init_eval": init, "trained_eval": trained, "mmlu_cross_check": mmlu_cross,
         "train_loss": {"start": (losses[0] if losses else None),
