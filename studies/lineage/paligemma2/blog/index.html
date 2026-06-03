@@ -40,9 +40,10 @@
     representations<sup class="ref"><a href="#r-merchant">7</a>,<a href="#r-neyshabur">8</a>,<a href="#r-zhou">9</a></sup>:
     are the features still present, is the internal geometry similar, are the outputs recoverable. We report one case where all three representation-level checks pass and a
     behavioral capability is nonetheless absent, localize that loss causally, and account for it from
-    the structure of the weight update. The account has one through-line, and it is the point of the
-    article: those three checks all rank what changed by its <em>magnitude</em> — its energy — and the
-    capability does not live where the energy is. The measure is energy; the mechanism is not.</p>
+    the structure of the weight update. The account has one through-line: those three checks are the cheap
+    ones people use to certify preservation, and on this one fine-tune they read green while the capability
+    is gone — the part of the change they rank by <em>magnitude</em> is not the part that carries the
+    function.</p>
 
     <p>Setup: take the Gemma&nbsp;2 language model, adapt it into the PaliGemma&nbsp;2 vision-language
     model, and measure free-standing factual question answering (MMLU-style four-way multiple choice)
@@ -262,7 +263,7 @@
     <b>87%</b> at rank 1024 — while RefCOCO grounding (R<sub>cap</sub>) stays at <b>0</b> through rank
     512. Grounding returns only at rank 1024 (66% of the edited parameters, ≈ the full effective rank
     1440): <b>R<sub>cap</sub> = 0.80</b>. Matching the output distribution is cheap and smooth;
-    installing the capability needs a near-full-rank edit inside the specific change-subspace — a random
+    installing the capability needs a moderate-to-high-rank edit (≈ 512–1024) inside the specific change-subspace — a random
     subspace of the same rank installs 0 (○ at ranks 8, 128).</figcaption>
   </figure>
 
@@ -430,24 +431,29 @@
     changed.</p>
   </section>
 
-  <span class="section-label reveal">8 — Energy is not function</span>
+  <span class="section-label reveal">8 — The measure is not the mechanism</span>
   <section class="reveal">
     <p>Step back and look at what every instrument that read "preserved" has in common. The feature
     dictionary keeps the directions that explain the most activation variance. The geometry probe compares
     the top principal directions. Effective rank, the spectrum, the graft's low-rank truncation — all order
     the change by its <em>singular values</em>, that is, by <em>energy</em> (the squared magnitude of each
-    direction). Our instruments are, almost without exception, <strong>energy-ranked</strong>.</p>
+    direction). The cheap checks we trust are, almost without exception, <strong>energy- or
+    variance-ranked</strong>.</p>
 
-    <p>Stated at that level, the result is sharp: <strong>the capability does not live where the energy
-    is.</strong> The graft is the cleanest proof — keep the highest-energy directions of the change and
-    you reproduce the model's <em>outputs</em> (KL closes 0.58 → 0.87), but you install almost none of the
-    <em>capability</em>; it returns only with the near-full-rank edit, and a <em>random</em> subspace of
-    the same rank installs nothing. Energy buys the outputs; the capability is carried by the distributed,
-    low-energy structure the energy ranking pushes to the bottom. The measure is not the mechanism
-    <em>because the measures are energy measures and the mechanism is not.</em></p>
+    <p>Stated carefully, and scoped to this fine-tune, the result is: <strong>the cheap checks read
+    "preserved" while the capability is gone, and the part of the change those checks rank by magnitude is
+    not the part that carries the function.</strong> The graft is the proof — keep the highest-energy
+    directions and you reproduce the model's <em>outputs</em> (KL closes 0.58 → 0.87) but install almost
+    none of the <em>capability</em>; it returns only with a <strong>moderate-to-high-rank edit (≈ 512–1024
+    of an effective ≈ 1440)</strong> inside the <em>specific</em> change-subspace — a random subspace of
+    that rank installs nothing. And magnitude does not cleanly rank what matters: the most anomalous
+    component by our structure measure, the diagonal <em>gain</em>, is causally <em>inert</em>, while the
+    forgetting rides on the off-diagonal routing. The lesson is <em>not</em> that function hides in the
+    low-energy tail — it does not; the isolated low-energy component is the inert one — but that
+    <strong>magnitude is the wrong axis for ranking functional importance.</strong></p>
 
-    <p><strong>One principle; three fields have each seen a face of it.</strong> None of the pieces is new
-    in isolation:</p>
+    <p><strong>An old observation; three fields have each seen a face of it.</strong> None of the pieces is
+    new in isolation:</p>
     <ul>
       <li><strong>In the weights</strong>, pruning has known since 1990 that a weight's <em>magnitude</em>
         is the wrong importance metric — Optimal Brain Damage set out explicitly to "move beyond the
@@ -463,45 +469,63 @@
         occupying a different part of weight space — an "illusion of equivalence" — and real capability
         takes far more rank than the usual low-rank budget<sup class="ref"><a href="#r-shuttleworth">13</a></sup>.</li>
     </ul>
-    <p>What we add is to bind these into one statement and show it on the weight <em>change</em> of a real
-    fine-tune: the same decoupling — energy versus function — runs through the weights, the
-    representations, and the behavior <em>at once</em>, and the capability sits on the function side of it.
-    The clean new piece is the cliff with its control — output match driven arbitrarily high by a low-rank
-    (energy-selected) edit while capability stays at zero, and the directions that finally install it
-    proving <em>specific</em>, not merely numerous (a random subspace of the same rank does nothing).</p>
+    <p>We are not naming a new principle — the weight half is Optimal Brain Damage's <em>magnitude ≠
+    saliency</em> (1990), the representation half is <em>encoded ≠ used</em>. What is new here is the
+    <em>conjunction</em>, co-measured on one frontier vision-language fine-tune: the cheap checks reading
+    preserved, the capability absent, and a high-rank in-span weight change those checks cannot see — plus
+    the cliff with its control (output match driven arbitrarily high by a low-rank, energy-selected edit
+    while capability stays at zero, and the installing directions proving <em>specific</em>, not merely
+    numerous). The pieces were known apart; here they hold together, on the same change, where it costs a
+    real capability.</p>
 
     <p><strong>What this is <em>not</em>.</strong> A reader who knows the spectral and low-rank literatures
     will rightly note that strong results point the other way: heavy-tailed self-regularization locates
     the generalization signal in the <em>large</em> eigenvalues<sup class="ref"><a href="#r-htsr">14</a></sup>,
     and a line of work links good generalization to <em>low-rank</em> solutions and argues fine-tuning has
     low intrinsic dimension<sup class="ref"><a href="#r-aghajanyan">15</a></sup>. Those are claims about the
-    rank of the <em>final trained solution</em> — the weights themselves. Ours is narrower and different:
-    about the energy-distribution of the <em>change that installs or removes a specific capability</em>. A
-    weight matrix can be low-rank overall while the capability-bearing <em>edit</em> is full-rank and
-    energy-dispersed. We do not dispute that good solutions can be low-rank; we show that <em>which</em>
-    directions of the change carry the capability is not read off by energy.</p>
+    rank of the <em>final trained solution</em> — the weights themselves. Ours is narrower: about the
+    change that installs or removes a specific capability on this fine-tune, where the capability-bearing
+    <em>edit</em> is <em>high-rank</em> (≈ 512–1024, well above the low-rank budget) and not isolable by
+    energy. We do not dispute that good solutions can be low-rank.</p>
 
-    <p><strong>Why it has engineering teeth.</strong> If energy is decoupled from function, every
-    energy-biased method inherits the same blind spot. Low-rank adapters, low-rank weight compression, and
-    output-matching distillation all keep the energy head — which reproduces the outputs — and can drop the
-    capability tail, so they can pass an output-similarity or KL check while the capability quietly
-    fails<sup class="ref"><a href="#r-biderman">16</a></sup>. The corrective is to rank by behavioral
-    leverage instead of energy — a function-weighted (Fisher / causal) measurement, not a spectral one —
-    for compression, for adapter design, and for any cheap forecast of what a fine-tune preserved. And for
-    evaluation it draws a hard line: a representation-level "preservation" check — features intact, geometry
-    intact, outputs recoverable — cannot certify that a capability survived. The certificate has to be
+    <p><strong>Why it has engineering teeth (scoped, but real).</strong> Because magnitude does not rank
+    function on this kind of fine-tune, energy-biased methods inherit a blind spot: low-rank adapters,
+    low-rank weight compression, and output-matching distillation keep the energy head — which reproduces
+    the outputs — and can drop the capability, so they can pass an output-similarity or KL check while the
+    capability quietly fails<sup class="ref"><a href="#r-biderman">16</a></sup>. The corrective is to
+    measure by behavioral leverage instead of energy — a function-weighted (causal) measurement, not a
+    spectral one. And the load-bearing methodological point: a representation-level "preservation" check of
+    the cheap kind — features present, geometry overlapping, outputs recoverable — <strong>cannot, on its
+    own, certify that a capability survived this fine-tune.</strong> The certificate has to be behavioral or
     causal.</p>
 
     <div class="aside warn">
-      <span class="tag">Scope — a proposed lens, n = 1</span>
-      This is one fine-tune of one model and one capability (free-standing factual QA): an existence
-      result, not a law. We offer energy–function decoupling as a <em>lens</em> — our case is a clean
-      instance, and it lines up with what pruning, interpretability, and low-rank adaptation each found
-      from their own side. The outer-product account and the vision/language asymmetry are hypotheses
-      consistent with this case, not established mechanisms; the vision-side mechanism is unidentified.
-      The open test is whether the lens <em>predicts</em>: whether a function-weighted measurement of a
-      weight change forecasts capability change out-of-sample, across models. All numbers trace to
-      committed computations (provenance below); citations to prior work are verified at the claim level.
+      <span class="tag">Scope — one fine-tune, the cheap checks, n = 1</span>
+      Everything here is about adapting one VLM (SigLIP + Gemma&nbsp;2 → PaliGemma&nbsp;2) to a grounded
+      task, and one capability (free-standing multiple-choice knowledge QA) — an existence result, not a
+      law; the per-tower asymmetry is the one piece replicated at 10B. <strong>"Preserved" means the
+      specific cheap checks we ran read preserved</strong> — variance, feature presence, output-distribution
+      distance — <em>not</em> that the representation is <em>causally</em> intact, which we did not test.
+      The output-distribution faithfulness control (§3) validates the feature instrument with an output
+      metric, so it is entangled with the "outputs recoverable" light, not independent evidence. The
+      outer-product account and the vision/language asymmetry are hypotheses consistent with this case, not
+      established mechanisms. All numbers trace to committed computations (provenance below); citations are
+      verified at the claim level.
+    </div>
+
+    <div class="aside">
+      <span class="tag">What would settle this — and where it goes next</span>
+      Three experiments are owed before any of this generalizes. <b>(1) A function-aware representation
+      probe</b> — causal-scrubbing / interchange interventions on a knowledge variable, base vs adapted: if
+      a "preserved" feature keeps its causal role while behavior is at chance, the dissociation is deep; if
+      its causal alignment collapses with behavior, "preserved" was only ever "variance preserved." This is
+      the test that decides which, and it is the one we have not run. <b>(2) Restore ≠ unmasking</b> — when
+      a weight edit gives the score back, check it under format spread and prompt manipulation, so a
+      recovered number is real capability and not an un-suppressed output mode. <b>(3) A second fine-tune</b>
+      — does the split reproduce, so the claim can read "our task fine-tunes," not "this one." Two
+      directions worth chasing from the mechanism: function-weighted <em>edge</em> attribution of the
+      routing/coupling (the function side of the gain/routing split), and <em>insulated</em> fine-tuning
+      that freezes the forgetting-carrying directions to preserve a capability by construction.
     </div>
   </section>
 
@@ -633,7 +657,7 @@
     <div class="grphead">Matching outputs ≠ installing the capability (the graft program)</div>
     <div class="item"><span class="ws">E4 / GraftLM — if you copy enough of the weight change to match the outputs, does the task come back?</span>
       <p><span class="lab">Did</span> Took the decoder weight change ΔW, kept only its top-r singular components (an SVD truncation), grafted that into the base model with <em>no</em> retraining, and measured two things separately as r grew: how much of the output-distribution gap (KL) it closed, and how much of the actual RefCOCO grounding task it installed.</p>
-      <p><span class="lab">Result</span> The output gap closes smoothly (0.58 → 0.87), but grounding stays at <b>0</b> through rank 512 and only returns (0.80) at rank 1024 — matching outputs is cheap; installing the capability needs a near-full-rank edit.</p></div>
+      <p><span class="lab">Result</span> The output gap closes smoothly (0.58 → 0.87), but grounding stays at <b>0</b> through rank 512 and only returns (0.80) at rank 1024 — matching outputs is cheap; installing the capability needs a moderate-to-high-rank edit (≈ 512–1024).</p></div>
     <div class="item"><span class="ws">EQ1 — does a <em>trained</em> adapter install it, and does the specific subspace matter?</span>
       <p><span class="lab">Did</span> Instead of truncating, trained a rank-r adapter at each rank, and separately tried a random rank-r subspace, measuring installed capability.</p>
       <p><span class="lab">Result</span> Trained capability rises 0 → 0.97 across rank, but a <b>random subspace installs 0 at every rank</b> — the capability needs the specific directions the adaptation wrote, not just enough degrees of freedom.</p></div>
