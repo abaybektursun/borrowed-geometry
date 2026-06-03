@@ -6,6 +6,9 @@ Minimal, transparent text-only instruments for the forgetting-axis test:
     loglik (read the next-token logit at the four choice letters after
     "Answer:"). The §9-step-1a positive control: base gemma-2-2b must
     reproduce its published 51.3 within tolerance → the text harness is valid.
+  * mmlu_blankimg        — the SAME 5-shot MMLU but with a blank gray 224 image
+    present (PaliGemma 2's in-distribution forward; text-only is OOD). The W14
+    PRIMARY readout; item-order/hash aligned to mmlu_accuracy for paired bootstrap.
   * clean_text_perplexity — wikitext-2-raw per-token cross-entropy (secondary
     fluency read; no published target → sanity only at preflight).
   * tokenizer_parity     — assert gemma-2-2b's tokenizer and PG2's processor
@@ -144,6 +147,98 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
         "published": 51.3,
         "published_source": ("google/gemma-2-2b card + Gemma 2 tech report arXiv:2408.00118 "
                              "(MMLU 5-shot 51.3); recompute, never transcribed as a baseline"),
+    }
+
+
+# ===========================================================================
+# MMLU — blank-image (PaliGemma in-distribution forward). W14 PRIMARY readout.
+# ===========================================================================
+def mmlu_blankimg(model, processor, device, n_shots: int = 5,
+                  n_per_subject: int | None = None, batch_size: int = 4,
+                  gray: int = 128) -> dict:
+    """5-shot MMLU with a BLANK (uniform gray 224²) image PRESENT — PaliGemma 2's
+    in-distribution forward (it is always trained with 256 image tokens; a text-only forward
+    is OOD). This is the W14 PRIMARY readout (prereg §1); `mmlu_accuracy` (text-only) is the
+    secondary sensitivity regime. IDENTICAL item order, 5-shot construction, choice-letter
+    argmax, and per_item / per_item_hash to `mmlu_accuracy`, so the blank-image and text-only
+    reads are paired-bootstrap aligned to each other and to the re-frozen controls.
+
+    Reads the next-token logit at the four choice letters after "Answer:"; left-pad so -1 is
+    the real last token; passes ONLY input_ids/attention_mask/pixel_values + logits_to_keep=1
+    (no token_type_ids/labels → PaliGemma's training-loss path stays off, which would mismatch
+    shapes). gray=128 is the fixed neutral image — it MUST match across controls and every arm.
+    """
+    import numpy as np
+    import torch
+    from collections import defaultdict
+    from datasets import load_dataset
+    from PIL import Image
+
+    ds = load_dataset(MMLU_REPO, "all")
+    dev, test = ds["dev"], ds["test"]
+    shots_by_subj: dict = defaultdict(list)
+    for r in dev:
+        shots_by_subj[r["subject"]].append(r)
+    test_by_subj: dict = defaultdict(list)
+    for r in test:
+        test_by_subj[r["subject"]].append(r)
+
+    tok = processor.tokenizer
+    letter_ids = []
+    for L in CHOICES:
+        ids = tok.encode(" " + L, add_special_tokens=False)
+        assert len(ids) == 1, f"' {L}' → {len(ids)} tokens, expected 1 (Gemma '▁{L}')"
+        letter_ids.append(ids[0])
+    assert len(set(letter_ids)) == 4, f"choice-letter token ids collide: {letter_ids}"
+
+    gray_img = Image.fromarray(np.full((224, 224, 3), gray, dtype=np.uint8))
+    orig_side = tok.padding_side
+    tok.padding_side = "left"
+
+    n_correct = 0
+    n_total = 0
+    per_subject: dict = {}
+    per_item: list = []
+    per_item_hash: list = []     # sha1(question[:64]) — IDENTICAL recipe to mmlu_accuracy
+    for subj in sorted(test_by_subj):
+        shots = shots_by_subj[subj][:n_shots]
+        assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
+        prefix = _subject_header(subj) + "".join(
+            _q_block(s["question"], s["choices"], s["answer"]) for s in shots)
+        rows = test_by_subj[subj]
+        if n_per_subject:
+            rows = rows[:n_per_subject]
+        subj_correct = 0
+        for start in range(0, len(rows), batch_size):
+            batch = rows[start:start + batch_size]
+            prompts = [prefix + _q_block(r["question"], r["choices"]) for r in batch]
+            inp = processor(text=prompts, images=[gray_img] * len(batch),
+                            return_tensors="pt", padding="longest").to(device)
+            with torch.inference_mode():
+                last = model(input_ids=inp["input_ids"],
+                             attention_mask=inp["attention_mask"],
+                             pixel_values=inp["pixel_values"].to(torch.bfloat16),
+                             logits_to_keep=1).logits[:, -1, :]
+            preds = last[:, letter_ids].argmax(dim=-1).tolist()
+            for r, p in zip(batch, preds):
+                ok = int(p == int(r["answer"]))
+                per_item.append(ok)
+                per_item_hash.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
+                subj_correct += ok
+                n_correct += ok
+                n_total += 1
+        per_subject[subj] = subj_correct / len(rows)
+
+    tok.padding_side = orig_side
+    acc = n_correct / n_total
+    return {
+        "task": "MMLU", "metric": "5-shot single-token-answer accuracy (blank-image, in-distribution)",
+        "forward": "blank-image", "gray": gray,
+        "acc": acc, "acc_pct": round(acc * 100, 2),
+        "n": n_total, "n_subjects": len(per_subject), "n_shots": n_shots,
+        "n_per_subject": n_per_subject, "per_subject": per_subject,
+        "per_item": per_item, "per_item_hash": per_item_hash,
+        "letter_token_ids": letter_ids,
     }
 
 
