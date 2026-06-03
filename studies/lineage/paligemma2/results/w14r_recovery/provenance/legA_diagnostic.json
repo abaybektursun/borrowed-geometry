@@ -1,0 +1,35 @@
+{
+  "torch": "2.12.0+cu130",
+  "exploratory": true,
+  "note": "post-hoc disambiguation of the registered text-only H_forget; NOT a registered result",
+  "n_per_subject": 30,
+  "base_text_only_mmlu_pct": 53.39,
+  "blank_image_mmlu": {
+    "AFTER": 23.86,
+    "BEFORE": 48.83,
+    "FLOOR": 27.08
+  },
+  "S_text_blankimg": -0.14784946236559138,
+  "registered_text_only": {
+    "S_text": 0.028,
+    "AFTER_mmlu_pct": 25.42,
+    "verdict": "H_forget"
+  },
+  "interpretation": "GENUINE_forget: forgetting survives the in-distribution forward \u2192 H_forget",
+  "build_gate": {
+    "lm_swap_info": {
+      "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+      "n_decoder_keys_swapped": 287,
+      "n_embedding_keys_kept": 1,
+      "embedding_keys_kept": [
+        "embed_tokens.weight"
+      ]
+    },
+    "decoder_max_abs_delta_vs_PG": 0.1640625,
+    "embed_lm_head_kept_identical": true,
+    "vision_tower_PG_identical": true,
+    "projector_PG_identical": true,
+    "forward_finite_before": true,
+    "forward_finite_after": true
+  }
+}
