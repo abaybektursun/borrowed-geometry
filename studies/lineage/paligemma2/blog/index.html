@@ -40,7 +40,9 @@
     representations<sup class="ref"><a href="#r-merchant">7</a>,<a href="#r-neyshabur">8</a>,<a href="#r-zhou">9</a></sup>:
     are the features still present, is the internal geometry similar, are the outputs recoverable. We report one case where all three representation-level checks pass and a
     behavioral capability is nonetheless absent, localize that loss causally, and account for it from
-    the structure of the weight update.</p>
+    the structure of the weight update. The account has one through-line, and it is the point of the
+    article: those three checks all rank what changed by its <em>magnitude</em> — its energy — and the
+    capability does not live where the energy is. The measure is energy; the mechanism is not.</p>
 
     <p>Setup: take the Gemma&nbsp;2 language model, adapt it into the PaliGemma&nbsp;2 vision-language
     model, and measure free-standing factual question answering (MMLU-style four-way multiple choice)
@@ -428,24 +430,78 @@
     changed.</p>
   </section>
 
-  <span class="section-label reveal">8 — Methodological consequence</span>
+  <span class="section-label reveal">8 — Energy is not function</span>
   <section class="reveal">
-    <p>To assess whether a fine-tuned model retains a capability, measure the capability behaviorally
-    and, where possible, localize it causally (a weight swap or an ablation). Representation-level
-    instruments — feature probes, representational similarity, output-distribution distance — answer
-    "what does the model represent," not "what can it do." They can report preservation for a change
-    that modifies the computation while leaving the representation intact, as here.</p>
+    <p>Step back and look at what every instrument that read "preserved" has in common. The feature
+    dictionary keeps the directions that explain the most activation variance. The geometry probe compares
+    the top principal directions. Effective rank, the spectrum, the graft's low-rank truncation — all order
+    the change by its <em>singular values</em>, that is, by <em>energy</em> (the squared magnitude of each
+    direction). Our instruments are, almost without exception, <strong>energy-ranked</strong>.</p>
+
+    <p>Stated at that level, the result is sharp: <strong>the capability does not live where the energy
+    is.</strong> The graft is the cleanest proof — keep the highest-energy directions of the change and
+    you reproduce the model's <em>outputs</em> (KL closes 0.58 → 0.87), but you install almost none of the
+    <em>capability</em>; it returns only with the near-full-rank edit, and a <em>random</em> subspace of
+    the same rank installs nothing. Energy buys the outputs; the capability is carried by the distributed,
+    low-energy structure the energy ranking pushes to the bottom. The measure is not the mechanism
+    <em>because the measures are energy measures and the mechanism is not.</em></p>
+
+    <p><strong>One principle; three fields have each seen a face of it.</strong> None of the pieces is new
+    in isolation:</p>
+    <ul>
+      <li><strong>In the weights</strong>, pruning has known since 1990 that a weight's <em>magnitude</em>
+        is the wrong importance metric — Optimal Brain Damage set out explicitly to "move beyond the
+        approximation that <em>magnitude equals saliency</em>"<sup class="ref"><a href="#r-obd">10</a></sup> —
+        and for fine-tuning specifically, what matters is not how large a weight is but how it
+        <em>moves</em> under the gradient (a first-order signal, not magnitude)<sup class="ref"><a href="#r-movement">11</a></sup>.</li>
+      <li><strong>In the representations</strong>, interpretability has known that information can be
+        linearly <em>encoded</em> without being causally <em>used</em>: probe accuracy is not correlated
+        with a feature's importance to the task<sup class="ref"><a href="#r-elazar">6</a></sup>, and
+        variance-based similarity measures miss functional change — one popular measure detects changes in
+        all but the top ~10 principal components<sup class="ref"><a href="#r-ding">12</a></sup>.</li>
+      <li><strong>In the adaptation</strong>, low-rank fine-tuning can match the task distribution while
+        occupying a different part of weight space — an "illusion of equivalence" — and real capability
+        takes far more rank than the usual low-rank budget<sup class="ref"><a href="#r-shuttleworth">13</a></sup>.</li>
+    </ul>
+    <p>What we add is to bind these into one statement and show it on the weight <em>change</em> of a real
+    fine-tune: the same decoupling — energy versus function — runs through the weights, the
+    representations, and the behavior <em>at once</em>, and the capability sits on the function side of it.
+    The clean new piece is the cliff with its control — output match driven arbitrarily high by a low-rank
+    (energy-selected) edit while capability stays at zero, and the directions that finally install it
+    proving <em>specific</em>, not merely numerous (a random subspace of the same rank does nothing).</p>
+
+    <p><strong>What this is <em>not</em>.</strong> A reader who knows the spectral and low-rank literatures
+    will rightly note that strong results point the other way: heavy-tailed self-regularization locates
+    the generalization signal in the <em>large</em> eigenvalues<sup class="ref"><a href="#r-htsr">14</a></sup>,
+    and a line of work links good generalization to <em>low-rank</em> solutions and argues fine-tuning has
+    low intrinsic dimension<sup class="ref"><a href="#r-aghajanyan">15</a></sup>. Those are claims about the
+    rank of the <em>final trained solution</em> — the weights themselves. Ours is narrower and different:
+    about the energy-distribution of the <em>change that installs or removes a specific capability</em>. A
+    weight matrix can be low-rank overall while the capability-bearing <em>edit</em> is full-rank and
+    energy-dispersed. We do not dispute that good solutions can be low-rank; we show that <em>which</em>
+    directions of the change carry the capability is not read off by energy.</p>
+
+    <p><strong>Why it has engineering teeth.</strong> If energy is decoupled from function, every
+    energy-biased method inherits the same blind spot. Low-rank adapters, low-rank weight compression, and
+    output-matching distillation all keep the energy head — which reproduces the outputs — and can drop the
+    capability tail, so they can pass an output-similarity or KL check while the capability quietly
+    fails<sup class="ref"><a href="#r-biderman">16</a></sup>. The corrective is to rank by behavioral
+    leverage instead of energy — a function-weighted (Fisher / causal) measurement, not a spectral one —
+    for compression, for adapter design, and for any cheap forecast of what a fine-tune preserved. And for
+    evaluation it draws a hard line: a representation-level "preservation" check — features intact, geometry
+    intact, outputs recoverable — cannot certify that a capability survived. The certificate has to be
+    causal.</p>
 
     <div class="aside warn">
-      <span class="tag">Scope and limits</span>
-      Results rest on one model and one fine-tune (<em>n</em> = 1): an existence result — these
-      instruments <em>can</em> read "preserved" while a capability is absent — not a claim about
-      frequency or a general law. The outer-product account and the vision/language asymmetry are
-      hypotheses consistent with this case, not established mechanisms; the vision-side mechanism is
-      unidentified. Free-standing text-QA is an ability the base model had and the adaptation did not
-      train; the finding is that the representation-level proxies read it as preserved while it was in
-      fact gone — forgetting that the standard instruments miss, not a failure at the adaptation's own
-      objective. All numbers trace to committed computations (provenance below).
+      <span class="tag">Scope — a proposed lens, n = 1</span>
+      This is one fine-tune of one model and one capability (free-standing factual QA): an existence
+      result, not a law. We offer energy–function decoupling as a <em>lens</em> — our case is a clean
+      instance, and it lines up with what pruning, interpretability, and low-rank adaptation each found
+      from their own side. The outer-product account and the vision/language asymmetry are hypotheses
+      consistent with this case, not established mechanisms; the vision-side mechanism is unidentified.
+      The open test is whether the lens <em>predicts</em>: whether a function-weighted measurement of a
+      weight change forecasts capability change out-of-sample, across models. All numbers trace to
+      committed computations (provenance below); citations to prior work are verified at the claim level.
     </div>
   </section>
 
@@ -622,6 +678,20 @@
         2020. <a href="https://arxiv.org/abs/2008.11687">arXiv:2008.11687</a></li>
       <li id="r-zhou"><b>A Closer Look at How Fine-tuning Changes BERT.</b> Zhou &amp; Srikumar. 2021.
         <a href="https://arxiv.org/abs/2106.14282">arXiv:2106.14282</a></li>
+      <li id="r-obd"><b>Optimal Brain Damage.</b> LeCun, Denker &amp; Solla. 1990. NeurIPS.
+        <a href="https://proceedings.neurips.cc/paper/1989/file/6c9882bbac1c7093bd25041881277658-Paper.pdf">proceedings</a></li>
+      <li id="r-movement"><b>Movement Pruning: Adaptive Sparsity by Fine-Tuning.</b> Sanh, Wolf &amp; Rush. 2020.
+        <a href="https://arxiv.org/abs/2005.07683">arXiv:2005.07683</a></li>
+      <li id="r-ding"><b>Grounding Representation Similarity with Statistical Testing.</b> Ding, Denain &amp; Steinhardt. 2021.
+        <a href="https://arxiv.org/abs/2108.01661">arXiv:2108.01661</a></li>
+      <li id="r-shuttleworth"><b>LoRA vs Full Fine-tuning: An Illusion of Equivalence.</b> Shuttleworth, Andreas, Torralba &amp; Sharma. 2024.
+        <a href="https://arxiv.org/abs/2410.21228">arXiv:2410.21228</a></li>
+      <li id="r-htsr"><b>Implicit Self-Regularization in Deep Neural Networks (Heavy-Tailed Self-Regularization).</b> Martin &amp; Mahoney. 2021. JMLR.
+        <a href="https://arxiv.org/abs/1810.01075">arXiv:1810.01075</a></li>
+      <li id="r-aghajanyan"><b>Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning.</b> Aghajanyan, Zettlemoyer &amp; Gupta. 2020.
+        <a href="https://arxiv.org/abs/2012.13255">arXiv:2012.13255</a></li>
+      <li id="r-biderman"><b>LoRA Learns Less and Forgets Less.</b> Biderman et al. 2024. TMLR.
+        <a href="https://arxiv.org/abs/2405.09673">arXiv:2405.09673</a></li>
     </ol>
   </div>
 
