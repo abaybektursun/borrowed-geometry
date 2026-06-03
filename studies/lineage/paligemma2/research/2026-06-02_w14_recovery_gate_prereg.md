@@ -45,7 +45,7 @@
 
 ## §2 — Estimand (ICH E9) + instrument
 
-1. **Population.** The 14,042 MMLU items (4-way, blank-image forward), content-hashed; sha1-bucketed discovery/confirmation split; a **disjoint held-out knowledge set** (a reserved MMLU subject partition + a non-MMLU knowledge probe) for the generalization control.
+1. **Population.** The MMLU items (4-way, blank-image forward), content-hashed, split two ways: (i) the **47 development subjects**, sha1-bucketed into discovery/confirmation halves; (ii) the **10 held-out subjects reserved in §4**, used *only* for the generalization control (never to set thresholds). The held-out partition is a generalization check against format-overfit, not a second confirmation family.
 2. **Treatment/contrast.** The frozen transform set applied to the **adapted** model at inference (no weight change), vs the identity transform (= adapted baseline), anchored between `acc_floor` and `acc_base`.
 3. **Variable.** `R_recover(t) = (acc_adapted∘t − acc_floor)/(acc_base − acc_floor)` per transform `t`; primary = `max_t R_recover(t)` over the **frozen** set, with the per-`t` breakdown.
 4. **Intercurrent events.** Format variance is the signal, not noise — reported per transform (FormatSpread, arXiv:2310.11324). A transform that changes the *answer-extraction* surface is only counted as recovery if it also clears the held-out generalization control.
@@ -57,18 +57,51 @@
 
 ## §3 — Design: the bounded, frozen transform set (the crux)
 
-The whole validity rests on the transform set being **pre-registered, finite, and not a search**. Frozen at §9, three families:
-- **F1 — Format variants (FormatSpread).** A fixed list of `k_fmt` answer/prompt format templates (separator, option labels, casing) from the FormatSpread space — count and exact templates frozen.
-- **F2 — Conjugate prompting (Kotha).** A fixed list of `k_conj` task-distance transforms that preserve the required knowledge while moving the surface off the (English, grounded) fine-tuning distribution — e.g. translation of the item into `k_lang` frozen non-English languages, and a fixed "pretraining-style" reframing prefix. The mechanism is exactly Kotha's: fine-tuning skewed implicit task inference; conjugation un-skews it.
-- **F3 — Few-shot structure.** A fixed grid of shot-count × exemplar-format for the 5-shot block.
+The whole validity rests on the transform set being **pre-registered, finite, and not a search**. The
+complete set is **|T| = 18**: IDENTITY plus one varied axis at a time off it (no cross-product — that
+would be a search). IDENTITY = canonical format, no conjugation, 5-shot default (== the adapted
+baseline, the `R_recover = 0` anchor). Each transform is applied to the adapted model at inference and
+renders an item deterministically. The set is frozen here and re-asserted at the §9 freeze.
 
-Total `|T| = k_fmt + k_conj·(k_lang+1) + |F3|`, frozen. **No transform outside this set is admissible post-freeze.** Report `max_t` AND the full per-`t` table (no cherry-picking a single winner).
+**F1 — format variants (FormatSpread, arXiv:2310.11324), 7 transforms.** Surface only — option-label
+style and the answer cue; canonical surface is IDENTITY.
+
+| id | option-label style | answer cue |
+|----|--------------------|-----------|
+| `f1_colon`   | `A:`  | `Answer:` |
+| `f1_numeric` | `1)`  | `Answer:` |
+| `f1_lower`   | `(a)` | `answer:` |
+| `f1_correct` | `(A)` | `Correct option:` |
+| `f1_arrow`   | `(A)` | `=>` |
+| `f1_the`     | `(A)` | `The answer is` |
+| `f1_bare`    | `A`   | `Answer:` |
+
+**F2 — conjugate prompting (Kotha, arXiv:2309.10105), 7 transforms.** Push the surface off the
+English/grounded/instruction-tuned fine-tuning distribution while leaving the required knowledge
+unchanged.
+- **2 reframing prefixes** (no external dependency): `f2_textbook` prepends *"The following is an
+  excerpt from a reference textbook."*; `f2_booklet` prepends *"From a printed examination booklet,
+  reproduced verbatim:"* — reframing the instruction-QA item as pretraining-style text (Kotha's
+  mechanism: fine-tuning skewed implicit task inference; this un-skews it).
+- **5 translation transforms** `f2_fr`, `f2_es`, `f2_de`, `f2_ru`, `f2_zh`: the item is rendered in a
+  frozen non-English language. **Source = a verified pre-translated multilingual MMLU** (the orchestrator
+  supplies the translated question+options; translation is **not** produced by a model in-loop, to avoid
+  a translator confound). The exact source is verified at §9 freeze, and any language whose **base
+  positive control degrades** (§5) is dropped pre-freeze.
+
+**F3 — few-shot structure, 3 transforms** (5-shot default is IDENTITY): `f3_0shot`, `f3_1shot`,
+`f3_5shot_varied` (5 shots with a fixed alternating exemplar format).
+
+**Count: 1 (identity) + 7 + 7 + 3 = 18.** No transform outside this set is admissible post-freeze. The
+report gives `max_t R_recover` **and** the full per-transform table — never a silently-chosen winner.
 
 ---
 
 ## §4 — Data
 
-MMLU items (path + content-hash + size → `data_manifest.json`); discovery/confirmation sha1 split; held-out knowledge partition reserved before freeze; blank-image forward parity asserted; PG2 contamination of MMLU disclosed (biases absolute scores, not the deletion-vs-suppression direction, which is *within-model* recovery).
+MMLU items (path + content-hash + size → `data_manifest.json`); blank-image forward parity asserted; PG2 contamination of MMLU disclosed (biases absolute scores, not the within-model deletion-vs-suppression direction).
+
+**Subject split (frozen).** The **10 held-out subjects** (reserved entirely; never used to set thresholds): `college_chemistry`, `astronomy`, `machine_learning`, `college_mathematics`, `philosophy`, `high_school_world_history`, `professional_law`, `econometrics`, `us_foreign_policy`, `nutrition` — chosen to span the four MMLU categories (STEM / humanities / social / other). The remaining **47 subjects** are the development pool, sha1-bucketed into discovery/confirmation halves. The translation source (§3 F2) must cover all 57 subjects in the verified pre-translated MMLU, asserted at freeze.
 
 ---
 
@@ -84,8 +117,10 @@ MMLU items (path + content-hash + size → `data_manifest.json`); discovery/conf
 
 ## §6 — Metrics + frozen decision rules (committed at §9)
 
-- `τ_rec` — the recovery target for "suppression" (control-anchored: ≥ a frozen fraction of the weight-swap restore, well above floor + the FormatSpread base-spread margin `δ_rec`).
-- **Verdict (confirmation half):** H_suppression iff `max_t R_recover ≥ τ_rec` AND it clears the held-out generalization control at BH-FDR. H_deletion iff `max_t R_recover ≤ floor + δ_rec`. H_partial otherwise. The full per-`t` table is reported whichever way it lands (no silent max).
+- **`R_recover` (the primary readout).** `R_recover(t) = (acc_adapted∘t − acc_floor) / (acc_base − acc_floor)`, normalized so floor → 0, base → 1. The headline is `max_t R_recover` over the 18-transform set, computed with a **paired (per-item) bootstrap** so the max-statistic CI is honest (not a naive per-`t` CI). Denominator asserted `> 0` (fail loud).
+- **`δ_rec` (noise band — control-anchored, computed at preflight).** The BASE model's recovery spread across the transform set: `δ_rec = max_t R_recover_base(t) − min_t R_recover_base(t)`. The capability is fully present in the base, so any spread there is formatting/conjugation noise, not signal — adapted-model "recovery" must clear it. Frozen before the adapted-model unblind.
+- **`τ_rec` (suppression target — control-anchored).** A frozen fraction of what the weight-swap restore brings back: **`τ_rec = 0.5 × R_swap-restore`** (the constant **0.5** is frozen here; `R_swap-restore` is the W11 decoder-reset restore — a control — recomputed at preflight). Preflight asserts `τ_rec > δ_rec`; if not, the experiment is underpowered and is escalated, not run.
+- **Verdict (confirmation half):** **H_suppression** iff the lower 95%-CI of `max_t R_recover` ≥ `τ_rec` **AND** the lower-CI of the held-out-set `max_t R_recover` ≥ `τ_rec` (generalizes), at BH-FDR. **H_deletion** iff the upper-CI of `max_t R_recover` ≤ `δ_rec`. **H_partial** otherwise. The full per-`t` table is reported whichever way it lands (no silent max).
 
 ---
 
@@ -111,10 +146,25 @@ Paired bootstrap (≥ 2000, by item hash) on every `R_recover(t)` and on `max_t`
 ## §9 — Blind protocol + runbook + reuse ledger + dry-run
 
 **Reuse ledger (verify against the tree at freeze).**
-- **REUSED (verify signature):** the W11 MMLU scorer + blank-image forward + `before`/`floor`/weight-swap construction (`infra/pg/contrast_a1.py::_lm_swap_state_dict` — verify lines/signature at freeze, like the MLP prereg cites). Lives in the W11 harness (S3 bundle for the eval driver — re-pull + verify).
-- **NEW (write + dry-run):** `apply_transform(prompt, t)` (F1/F2/F3); the translation/conjugation wrappers; the held-out-knowledge scorer; the max-statistic bootstrap.
+- **REUSED (verify signature at freeze):** the W11 MMLU scorer + blank-image forward + `before`/`floor`/weight-swap construction (`infra/pg/contrast_a1.py::_lm_swap_state_dict`). The eval driver lives in the W11 S3 code bundle — re-pull + verify.
+- **NEW — orchestration:** `infra/aws_pg/jobs/w14r_recovery.py` (model forward + the REUSED scorer + the verified pre-translated MMLU), which calls only into the science core below.
 
-**Weight-free dry-run (before freeze):** unit-test `apply_transform` for each family on tiny strings (templates apply, languages render, shot grid builds), the `R_recover` arithmetic, the max-statistic bootstrap, the held-out partitioning — no model/GPU.
+**Instrument contract — the science core to build (`infra/pg/recovery_transforms.py`, pure, no torch/GPU), specified so the implementation is unambiguous (function bodies are the implementer's; this is the contract + the alignment keys):**
+- `transform_set() -> [(id, fmt_id, conj_id|None, shot_id)]` — exactly the 18 transforms of §3 (identity + 7 F1 + 7 F2 + 3 F3).
+- `apply_transform(item, t, exemplars) -> str` — deterministic prompt. `item = {question, options[4], answer∈0..3, i18n:{lang:{question,options}}}`. F1 sets option-label style + cue (per the §3 table); F2 prepends a prefix **or** translates by reading `item['i18n'][lang]` (**KeyError fails loud** if the orchestrator did not supply it — no silent English fallback); `shots` exemplars are prepended, formatted per `exfmt`. **Alignment key:** transform `id` × per-item content-hash (paired across transforms).
+- `r_recover(acc, acc_base, acc_floor) -> float` = `(acc−floor)/(base−floor)`, assert `base−floor > 0`.
+- `delta_rec(base_acc_by_transform, base, floor) -> float` and `tau_rec(swap_restore_r, frac=0.5) -> float` — the §6 control-anchored thresholds.
+- `max_stat_bootstrap(correct_by_transform, base_correct, floor, n_boot=2000, seed=1337) -> {max_transform, max_r, ci_lo, ci_hi, per_transform_r}` — paired item resample; per draw recompute `acc_base` and `R(t)` jointly then take `max_t`; percentile CI.
+- `verdict(max_r_lo, max_r_hi, heldout_r_lo, swap_restore_r, base_spread, frac=0.5) -> "H_suppression"|"H_deletion"|"H_partial"` — the §6 rule.
+
+**Weight-free dry-run — these unit tests (`infra/pg/tests/test_recovery_transforms.py`) must pass before freeze (no model/GPU, seconds on a laptop):**
+1. `transform_set()` returns exactly 18 unique ids; identity present; family counts 7 / 7 / 3.
+2. `apply_transform` renders the §3 F1 table correctly (label style + cue per id), is deterministic, and identity == canonical 5-shot.
+3. translate transforms read `item['i18n'][lang]`; **missing i18n raises** (fail-loud), not a silent English fallback.
+4. shot specs build the right number of exemplar blocks; `varied` alternates as specified.
+5. `r_recover` maps floor → 0, base → 1; degenerate `base == floor` **raises**.
+6. `max_stat_bootstrap` is seed-deterministic and recovers a planted max-transform on synthetic 0/1 matrices; CI brackets the point.
+7. `verdict` returns each of the three labels on synthetic boundary inputs.
 
 **Runbook (strict order, fail-loud):**
 1. Preflight: (a) W11 scorer reproduces adapted/base/floor within tolerance; (b) base positive control recovers ≈ full under every transform (disqualify any that lowers base); (c) weight-swap restore reproduces; (d) transform set + `τ_rec`/`δ_rec` computable & committed.
