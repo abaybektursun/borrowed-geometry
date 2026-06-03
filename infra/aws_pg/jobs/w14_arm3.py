@@ -494,6 +494,39 @@ def main():
         "best_edit": None, "per_transform_R": {}, "held_out_R": None,
         "transform_robust_R": None, "transform_min_t": None, "verdict": None,
     }
+
+    # ---- DURABLE pre-#12 checkpoint (the arm2 write-before-risk lesson): serialize the core result
+    # with the restore_vs_unmask PLACEHOLDER *before* the GPU-heavy #12 rescore, so a #12 failure
+    # never discards the frontier scoring. restore_vs_unmask is mutated IN PLACE below and `result`
+    # holds the same object, so the final re-write captures the filled values. ----
+    def _slim(entries):
+        return [{k: v for k, v in e.items() if k != "per_item"} for e in entries]
+    families_out = {fam: _slim(es) for fam, es in families.items()}
+    null_out = _slim(null)
+    result = {
+        "experiment": "w14_arm3_edit", "status": "confirmatory",
+        "torch": torch.__version__, "device": torch.cuda.get_device_name(0),
+        "forward_primary": "blank-image", "controls_s3": a.controls_s3, "arm2_input": a.arm2_input,
+        "w14r_gate_s3": a.w14r_gate_s3, "w14r_gate_verdict": w14r_verdict,
+        "arm2_locus": locus, "arm2_layer_rank": layer_rank, "Pi_full": int(pi_full),
+        "tau_restore": TAU_RESTORE, "delta_target": DELTA_TARGET, "n_boot": N_BOOT,
+        "positive_control_full_restore": {k: v for k, v in pc.items() if k != "per_item"},
+        "fp64_deploy_rel_max_delta": fp64_agree,
+        "families": families_out, "matched_numel_null": null_out,
+        "Pi_star_targeted": pi_star_T, "Pi_star_first_crossing": first_cross_T, "Pi_star_non_monotone": nonmono_T,
+        "Pi_untargeted": pi_untarg, "Pi_untarg_first_crossing": first_cross_U, "Pi_untarg_non_monotone": nonmono_U,
+        "k_star_targeted": k_targeted, "k_star_untargeted": k_untarg,
+        "cells": cells, "fdr_rejected": sorted(rejected),
+        "t_dose_monotone": t_dose_monotone, "shuffle_dose_monotone": shuffle_dose_monotone,
+        "H_targeted": h_targeted,
+        "restore_vs_unmask": restore_vs_unmask,
+        "swap_gate": gate,
+        "honest_scope": ("targeting unfalsifiable (arm2 locus mixed) — U/positive frontier only"
+                         if locus == "mixed" else "targeting tested by intervention vs U-layer + matched-null"),
+    }
+    (out / "arm3_minimal_edit.json").write_text(json.dumps(result, indent=2, default=str))
+    print("[W14-A3] core result checkpoint written (pre-#12 rescore)", flush=True)
+
     orig_side = tok.padding_side
     tok.padding_side = "left"
     if best_edit is not None and best_edit.get("R_restore", 0.0) >= TAU_RESTORE:
@@ -526,35 +559,10 @@ def main():
         print("[W14-A3] #12: no edit reached τ_restore — restore≠unmask check N/A", flush=True)
     tok.padding_side = orig_side
 
-    # strip the per-item arrays before serialization (kept in-memory for the bootstrap only; per-unit
-    # rows belong in the separate .parquet, prereg §10 — never bloat the metrics JSON).
-    def _slim(entries):
-        return [{k: v for k, v in e.items() if k != "per_item"} for e in entries]
-    families_out = {fam: _slim(es) for fam, es in families.items()}
-    null_out = _slim(null)
-
-    result = {
-        "experiment": "w14_arm3_edit", "status": "confirmatory",
-        "torch": torch.__version__, "device": torch.cuda.get_device_name(0),
-        "forward_primary": "blank-image", "controls_s3": a.controls_s3, "arm2_input": a.arm2_input,
-        "w14r_gate_s3": a.w14r_gate_s3, "w14r_gate_verdict": w14r_verdict,
-        "arm2_locus": locus, "arm2_layer_rank": layer_rank, "Pi_full": int(pi_full),
-        "tau_restore": TAU_RESTORE, "delta_target": DELTA_TARGET, "n_boot": N_BOOT,
-        "positive_control_full_restore": {k: v for k, v in pc.items() if k != "per_item"},
-        "fp64_deploy_rel_max_delta": fp64_agree,
-        "families": families_out, "matched_numel_null": null_out,
-        "Pi_star_targeted": pi_star_T, "Pi_star_first_crossing": first_cross_T, "Pi_star_non_monotone": nonmono_T,
-        "Pi_untargeted": pi_untarg, "Pi_untarg_first_crossing": first_cross_U, "Pi_untarg_non_monotone": nonmono_U,
-        "k_star_targeted": k_targeted, "k_star_untargeted": k_untarg,
-        "cells": cells, "fdr_rejected": sorted(rejected),
-        "t_dose_monotone": t_dose_monotone, "shuffle_dose_monotone": shuffle_dose_monotone,
-        "H_targeted": h_targeted,
-        "restore_vs_unmask": restore_vs_unmask,
-        "swap_gate": gate,
-        "honest_scope": ("targeting unfalsifiable (arm2 locus mixed) — U/positive frontier only"
-                         if locus == "mixed" else "targeting tested by intervention vs U-layer + matched-null"),
-    }
+    # #12 filled restore_vs_unmask IN PLACE (same object referenced by `result`); persist the final
+    # result + a standalone restore_vs_unmask.json (the core result was already checkpointed pre-#12).
     (out / "arm3_minimal_edit.json").write_text(json.dumps(result, indent=2, default=str))
+    (out / "restore_vs_unmask.json").write_text(json.dumps(restore_vs_unmask, indent=2, default=str))
     print(f"[W14-A3] Π*_T={pi_star_T}(first={first_cross_T},nonmono={nonmono_T}) Π_untarg={pi_untarg} "
           f"cellA={cellA_point} ci={cellA_ci} FDR_reject={sorted(rejected)} "
           f"dose(T_mono={t_dose_monotone},sh_mono={shuffle_dose_monotone}) H_targeted={h_targeted}")
