@@ -1,0 +1,91 @@
+{
+  "experiment": "w14_arm1_subspace",
+  "status": "confirmatory",
+  "config": {
+    "kind": "topk",
+    "rank": 512,
+    "seed": 0,
+    "steps": 1500,
+    "lr": 1e-05,
+    "pg_variant": "mix",
+    "corpus": "refcoco",
+    "corpus_n": 7825,
+    "eval_n": 1975,
+    "eval_tasks": [
+      "refcoco"
+    ],
+    "n_adapter_params": 664535040,
+    "shuffle_teacher": false
+  },
+  "provenance": {
+    "teacher": "google/paligemma2-3b-pt-224",
+    "student_decoder": "google/gemma-2-2b",
+    "swap_gate": {
+      "lm_swap_info": {
+        "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+        "n_decoder_keys_swapped": 287,
+        "n_embedding_keys_kept": 1,
+        "embedding_keys_kept": [
+          "embed_tokens.weight"
+        ]
+      },
+      "decoder_max_abs_delta_vs_PG": 0.375,
+      "embed_lm_head_kept_identical": true,
+      "vision_tower_PG_identical": true,
+      "projector_PG_identical": true,
+      "forward_finite_before": true,
+      "forward_finite_after": true
+    },
+    "frozen_except": "rank-r decoder adapter",
+    "recipe_note": "lr LOCKED 1e-5 / 1500 steps \u2014 EQ1's confirmatory-ladder lr (run JSONs), NOT the eq1_trained_adapter.py:67 default 2e-5 (\u00a7A1.3/\u00a7A1.5)"
+  },
+  "construction_gate": {
+    "passed": true,
+    "worst": {
+      "A_subspace_residual": 7.229560447204673e-15,
+      "B_subspace_residual": 8.66185066459124e-15,
+      "matched_norm_abs_err": 4.707345624410664e-13
+    }
+  },
+  "anchors": {
+    "refcoco": {
+      "floor": 0.0,
+      "ceiling": 0.6096202531645569,
+      "floor_emit": 0.0010126582278481013,
+      "ceiling_emit": 0.9377215189873418
+    }
+  },
+  "init_eval": {
+    "refcoco": {
+      "metric": 0.009113924050632912,
+      "emit": 0.010126582278481013,
+      "R_cap": 0.014950166112956811
+    }
+  },
+  "trained_eval": {
+    "refcoco": {
+      "metric": 0.6577215189873418,
+      "emit": 0.9746835443037974,
+      "R_cap": 1.0789036544850499,
+      "samples": [
+        "<loc0000><loc0752><loc1023><loc1023> person on ground<eos><pad><pad>",
+        "<loc0000><loc0000><loc1023><loc0593> hand holding grater<eos><pad>",
+        "<loc0000><loc0396><loc0226><loc0577> lady under the green triangle<eos>",
+        "<loc0401><loc0257><loc0887><loc0442> black shirt with writing<eos><pad>",
+        "<loc0000><loc0000><loc0853><loc0414> person on far right<eos><pad>",
+        "<loc0299><loc0409><loc0752><loc0743> man in plaid<eos><pad>",
+        "<loc0508><loc0395><loc0583><loc0497> Any plate<eos><pad><pad><pad>",
+        "<loc0269><loc0593><loc1023><loc1023> left man<eos><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<loc0165><loc0751><loc0978><loc0880> The man standing<eos><pad>",
+        "<loc0199><loc0310><loc0880><loc0649> person in the back<eos>",
+        "<loc0035><loc0092><loc0568><loc0409> upper right guy<eos><pad>"
+      ]
+    }
+  },
+  "mmlu_cross_check": null,
+  "train_loss": {
+    "start": 2.578739643096924,
+    "end_mean10": 0.1984253004193306
+  }
+}
