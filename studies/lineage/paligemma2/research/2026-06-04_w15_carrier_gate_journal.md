@@ -53,7 +53,9 @@ each run's `split_audit.json`.
 
 **Figures (`studies/lineage/paligemma2/figures/w15_figures/`):** F1–F6 (prereg §10),
 PNG+PDF, generated weight-free from the result JSONs at §9.6/§9.7. Generator:
-`infra/pg/w15_figures.py` (to write at analysis; weight-free, mirrors `w12_figures`).
+`infra/pg/w15_figures.py` — ✅ written + validated (F1/F3/F5 test-rendered against the
+install smoke metrics; runs on the laptop, no model/GPU). Run at §9.7:
+`python -m infra.pg.w15_figures --provenance w15-carrier-gate@ae158c4`.
 
 **Blog tutorial (`studies/lineage/paligemma2/blog/w15_carrier_gate.html`):** a visual
 tutorial drafted in a PRIOR session (not by the execution agent). Verified

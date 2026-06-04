@@ -36,26 +36,31 @@ def _degenerate(s, rtol=1e-3):
     return float((gaps < rtol).double().mean().item())
 
 
-def _matrix_overlaps(Wb, dW, Gi, Gf, frac):
-    """Per-matrix intersections + k,N + f_perp_install, all fp64. Returns a dict of scalars (no big
-    arrays retained → host RAM bounded). Uses the laptop-tested w15_carrier primitives."""
-    import torch
+def matrix_basis(Wb, dW):
+    """The fp64 W_before SVD ONCE per matrix (the cost): returns (U, V, M=UᵀΔWV, I_mag=|M|,
+    R_eff, degen). W_before's basis is identical across seeds AND fracs, so this is computed once
+    per matrix and reused — NOT recomputed in the seed×frac loop (182 SVDs total, not 182×|seeds|×|fracs|)."""
     from infra.pg import w15_carrier as C
     U, s, V = C.svd_fp64(Wb)
     M = C.to_basis(dW, U, V)
-    I_mag = M.abs()
-    I_inst = C.edge_saliency(M, C.to_basis(Gi, U, V))
-    I_forg = C.edge_saliency(M, C.to_basis(Gf, U, V))
-    k = C.energy_topk_count(M, frac)
-    mF = C.topk_mask(I_forg, k)
-    mI = C.topk_mask(I_inst, k)
-    mM = C.topk_mask(I_mag, k)
-    R_eff = C.effective_rank_energy(s)
-    return {"k": int(k), "N": int(M.numel()), "degen": _degenerate(s),
-            "inter_FI": int((mF & mI).sum()), "inter_FM": int((mF & mM).sum()),
-            "inter_IM": int((mI & mM).sum()),
-            "f_perp_install": C.grad_out_of_span_frac(Gi, U, V, R_eff),
-            "R_eff": int(R_eff)}
+    return U, V, M, M.abs(), C.effective_rank_energy(s), _degenerate(s)
+
+
+def matrix_record(M, U, V, I_mag, Gi, Gf, fracs, R_eff):
+    """All cheap (no-SVD) per-matrix quantities for one seed: the install/forget saliency projections
+    (once), then top-k intersections at each frac. Returns ({str(frac): {k,N,inter_FI,inter_FM,inter_IM}},
+    f_perp_install). f_perp is frac-invariant (gradient-vs-span, no top-k)."""
+    from infra.pg import w15_carrier as C
+    I_inst = C.edge_saliency(M, C.to_basis(Gi, U, V))      # |M ⊙ Uᵀ G_install V|
+    I_forg = C.edge_saliency(M, C.to_basis(Gf, U, V))      # |M ⊙ Uᵀ G_forget V|
+    out = {}
+    for frac in fracs:
+        k = C.energy_topk_count(M, frac)
+        mF = C.topk_mask(I_forg, k); mI = C.topk_mask(I_inst, k); mM = C.topk_mask(I_mag, k)
+        out[str(frac)] = {"k": int(k), "N": int(M.numel()),
+                          "inter_FI": int((mF & mI).sum()), "inter_FM": int((mF & mM).sum()),
+                          "inter_IM": int((mI & mM).sum())}
+    return out, C.grad_out_of_span_frac(Gi, U, V, R_eff)
 
 
 def _pooled(per_mat, key_a):
@@ -153,23 +158,37 @@ def main():
     if device == "cuda":
         torch.cuda.empty_cache()
 
-    # ---- per-matrix saliency + pooled overlaps, per seed × frac (CPU fp64) ----
+    # ---- PASS 1: per-matrix basis ONCE (the 182 SVDs), then cheap records for every (seed, frac) ----
+    records = {sd: {str(f): [] for f in fracs} for sd in seeds}   # records[sd][frac] = [per-matrix dicts]
+    fperp = {sd: [] for sd in seeds}
+    excluded = 0
+    for ki, k in enumerate(dkeys):
+        Wb = base_sd[k].detach().double().cpu()
+        dW = after_sd[k].detach().double().cpu() - Wb
+        U, V, M, I_mag, R_eff, degen = matrix_basis(Wb, dW)     # the only SVD, once per matrix
+        if degen > a.degen_max:
+            excluded += 1
+            del U, V, M, I_mag
+            continue
+        for sd in seeds:
+            rec, fp = matrix_record(M, U, V, I_mag, grads[sd]["install"][k].double(),
+                                    grads[sd]["forget"][k].double(), fracs, R_eff)
+            for f in fracs:
+                r = rec[str(f)]; r["key"] = k
+                records[sd][str(f)].append(r)
+            fperp[sd].append(fp)
+        del U, V, M, I_mag
+        if (ki + 1) % 40 == 0:
+            print(f"[w15-ret] basis {ki + 1}/{len(dkeys)} matrices ({excluded} degenerate so far)", flush=True)
+    print(f"[w15-ret] per-matrix basis done: {len(dkeys) - excluded} kept, {excluded} degenerate", flush=True)
+
+    # ---- PASS 2: pool + cluster-bootstrap + permuted null + verdict, per (seed, frac) ----
     seed_results = {}
     for sd in seeds:
         per_frac = {}
+        f_perp = float(np.mean(fperp[sd])) if fperp[sd] else float("nan")
         for frac in fracs:
-            kept, excluded = [], 0
-            for k in dkeys:
-                Wb = base_sd[k].detach().double().cpu()
-                dW = after_sd[k].detach().double().cpu() - Wb
-                Gi = grads[sd]["install"][k].double()
-                Gf = grads[sd]["forget"][k].double()
-                m = _matrix_overlaps(Wb, dW, Gi, Gf, frac)
-                if m["degen"] > a.degen_max:
-                    excluded += 1
-                    continue
-                m["key"] = k
-                kept.append(m)
+            kept = records[sd][str(frac)]
             km = [m["k"] for m in kept]
             Nm = [m["N"] for m in kept]
             O_FI = _cluster_boot(kept, "inter_FI", a.n_boot, S.SEED + sd)
@@ -179,7 +198,6 @@ def main():
             null_band = {"analytic": C.pooled_analytic_null(km, Nm),
                          "p5": float(np.percentile(null, 5)), "p50": float(np.percentile(null, 50)),
                          "p95": float(np.percentile(null, 95)), "n_draws": a.n_null}
-            f_perp = float(np.mean([m["f_perp_install"] for m in kept]))
             verdict = C.retention_verdict(O_FI["point"], null_band["p5"], null_band["p95"],
                                           O_FM["p5"], O_IM["p5"], seeds_ok=True, fdr_ok=True)
             per_frac[str(frac)] = {"O_forget_install": O_FI, "O_forget_mag": O_FM, "O_install_mag": O_IM,
