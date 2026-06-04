@@ -150,6 +150,38 @@ def fig_effrank():
     save(fig, "fig4_oospan_obstruction")
 
 
-for f in (fig_mde, fig_subspace, fig_restore, fig_effrank):
+# ---- Fig 5: second-ΔW generality (pt vs mix) — both central findings reproduce ----
+def fig_generality():
+    a2pt = L("arm2_module"); a2mix = L("arm2_module_mix")
+    def rc(d): return d["trained_eval"]["refcoco"]["R_cap"]
+    tk = {"pt": rc(L("arm1_topk_s0")), "mix": rc(L("arm1_topk_s0_mix"))}
+    ins = {"pt": rc(L("arm1_inspan_s0")), "mix": rc(L("arm1_inspan_s0_mix"))}
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(11, 4.3))
+    # left: Arm-2 MDE module recovery, pt vs mix
+    arms = ["mlp_only", "attn_only", "full"]; labels = ["MLP-only→base", "attn-only→base", "full (pos-ctrl)"]
+    xs = range(len(arms)); w = 0.38
+    ptv = [a2pt["R_mmlu_blank"][a]["confirmation"]["R_mmlu"] for a in arms]
+    mxv = [a2mix["R_mmlu_blank"][a]["confirmation"]["R_mmlu"] for a in arms]
+    axL.bar([x - w/2 for x in xs], ptv, w, color=CB["blue"], label="base→pt", zorder=3)
+    axL.bar([x + w/2 for x in xs], mxv, w, color=CB["orange"], label="base→mix", zorder=3)
+    axL.axhline(1.0, ls="--", lw=1, color=CB["green"], alpha=.6); axL.axhline(0, ls="-", lw=1, color=CB["black"], alpha=.5)
+    axL.set_xticks(list(xs)); axL.set_xticklabels(labels, fontsize=8); axL.set_ylabel("R_mmlu (conf)")
+    axL.set_title(f"Arm 2 locus: H_distributed reproduces (n=2)\nsuper-add pt={a2pt['superadditivity_full_minus_sum_conf']['mean']:+.2f} / mix={a2mix['superadditivity_full_minus_sum_conf']['mean']:+.2f} (both outside-CI)", fontsize=9)
+    axL.legend(fontsize=8); axL.set_ylim(-0.3, 1.15)
+    # right: Arm-1 subspace privilege, pt vs mix
+    g = ["top-k", "in-span"]; xs2 = range(2)
+    axR.bar([x - w/2 for x in xs2], [tk["pt"], ins["pt"]], w, color=CB["blue"], label="base→pt", zorder=3)
+    axR.bar([x + w/2 for x in xs2], [tk["mix"], ins["mix"]], w, color=CB["orange"], label="base→mix", zorder=3)
+    axR.axhline(0, ls="-", lw=1, color=CB["black"], alpha=.5)
+    axR.text(1, 0.03, "in-span ≈ FLOOR (both)", fontsize=8, ha="center", color=CB["grey"])
+    axR.set_xticks(list(xs2)); axR.set_xticklabels(g, fontsize=9); axR.set_ylabel("RefCOCO R_cap (s0)")
+    axR.set_title("Arm 1 subspace-privilege reproduces (n=2)\ntop-k installs (pt 0.41 / mix 1.08); in-span at FLOOR (0.00/0.00)", fontsize=9)
+    axR.legend(fontsize=8); axR.set_ylim(-0.05, 1.2)
+    fig.suptitle("Second-ΔW generality: both central mechanistic findings hold on two fine-tunes of the same base", fontsize=10, y=1.02)
+    foot(axL, "src: results/w14_arm2_module{,_mix} + w14_arm1_q2_{topk,inspan}_r512_s0{,_mix} @ 32c1275 · CONFIRMATORY (Arm2 n_boot=2000; Arm1 s0)")
+    save(fig, "fig5_second_dw_generality")
+
+
+for f in (fig_mde, fig_subspace, fig_restore, fig_effrank, fig_generality):
     f()
 print("W14 figure suite complete.")
