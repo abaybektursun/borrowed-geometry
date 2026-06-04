@@ -1,0 +1,224 @@
+{
+  "experiment": "w14_arm3_edit",
+  "status": "confirmatory",
+  "torch": "2.12.0+cu130",
+  "device": "NVIDIA L40S",
+  "forward_primary": "blank-image",
+  "controls_s3": "s3://pg-lineage-769063704696/results/w14_arm23_controls/out/legA_controls.json",
+  "arm2_input": "s3://pg-lineage-769063704696/results/w14_arm2_module/out/arm2_module_reset.json",
+  "w14r_gate_s3": "s3://pg-lineage-769063704696/results/w14r_unblind/out/metrics.json",
+  "w14r_gate_verdict": "H_deletion",
+  "arm2_locus": "mixed",
+  "arm2_layer_rank": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "Pi_full": 2024517888,
+  "tau_restore": 0.5,
+  "delta_target": 0.1,
+  "n_boot": 2000,
+  "positive_control_full_restore": {
+    "R_restore": 1.0,
+    "ci95": [
+      1.0,
+      1.0
+    ],
+    "acc_pct": 46.34
+  },
+  "fp64_deploy_rel_max_delta": 1.0171075451292665e-14,
+  "families": {
+    "U_untargeted_rank": [
+      {
+        "rank": 8,
+        "Pi_params": 10383360,
+        "R_restore": 0.04599303135888516,
+        "ci95": [
+          -0.02208789726993611,
+          0.11318917120522466
+        ],
+        "acc_pct": 26.75
+      },
+      {
+        "rank": 32,
+        "Pi_params": 41533440,
+        "R_restore": 0.03135888501742183,
+        "ci95": [
+          -0.03411791488983659,
+          0.095142759362472
+        ],
+        "acc_pct": 26.32
+      },
+      {
+        "rank": 128,
+        "Pi_params": 166133760,
+        "R_restore": 0.043902439024390276,
+        "ci95": [
+          -0.023424833077936025,
+          0.10635094843253047
+        ],
+        "acc_pct": 26.96
+      },
+      {
+        "rank": 512,
+        "Pi_params": 664535040,
+        "R_restore": 0.4188153310104531,
+        "ci95": [
+          0.363563777401791,
+          0.4754669929169589
+        ],
+        "acc_pct": 34.61
+      },
+      {
+        "rank": 1024,
+        "Pi_params": 1329070080,
+        "R_restore": 0.618815331010453,
+        "ci95": [
+          0.5713230692874329,
+          0.6666724738675958
+        ],
+        "acc_pct": 38.61
+      }
+    ]
+  },
+  "matched_numel_null": [],
+  "Pi_star_targeted": null,
+  "Pi_star_first_crossing": null,
+  "Pi_star_non_monotone": false,
+  "Pi_untargeted": 1329070080,
+  "Pi_untarg_first_crossing": 1329070080,
+  "Pi_untarg_non_monotone": false,
+  "k_star_targeted": null,
+  "k_star_untargeted": 1024,
+  "cells": {
+    "A": {
+      "name": "log10(Pi_untarg/Pi_star) > 0",
+      "point": null,
+      "ci95": null,
+      "p": NaN,
+      "fdr_reject": false
+    },
+    "B": {
+      "name": "R_restore(T@Pi*) - random@Pi* > delta_target",
+      "point": null,
+      "ci95": null,
+      "p": NaN,
+      "fdr_reject": false
+    },
+    "C": {
+      "name": "min(Pi*,Pi_untarg) < 0.5*Pi_full",
+      "point": false,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "p": 0.996,
+      "fdr_reject": false
+    },
+    "D": {
+      "name": "log10(k*_untarg/k*_targeted) > 0",
+      "point": null,
+      "ci95": null,
+      "p": NaN,
+      "fdr_reject": false
+    }
+  },
+  "fdr_rejected": [],
+  "t_dose_monotone": false,
+  "shuffle_dose_monotone": false,
+  "H_targeted": false,
+  "restore_vs_unmask": {
+    "held_out_subjects": [
+      "college_chemistry",
+      "astronomy",
+      "machine_learning",
+      "college_mathematics",
+      "philosophy",
+      "high_school_world_history",
+      "professional_law",
+      "econometrics",
+      "us_foreign_policy",
+      "nutrition"
+    ],
+    "w14r_gate_verdict": "H_deletion",
+    "ran_under_satisfied_H_deletion_gate": true,
+    "excluded_translations": [
+      "f2_fr",
+      "f2_es",
+      "f2_de",
+      "f2_ja",
+      "f2_zh"
+    ],
+    "exclusion_reason": "translations need MMMLU i18n + degrade the BASE (W14-R confound); the format arm is the confound-free unmask probe.",
+    "best_edit": {
+      "rank": 1024,
+      "Pi_params": 1329070080,
+      "R_restore": 0.618815331010453,
+      "ci95": [
+        0.5713230692874329,
+        0.6666724738675958
+      ],
+      "acc_pct": 38.61,
+      "_fam": "U_untargeted_rank"
+    },
+    "per_transform_R": {
+      "identity": 0.6057563587684068,
+      "f1_colon": 0.5475234270414995,
+      "f1_bracket": 0.5595716198125836,
+      "f1_lower": 0.43239625167336015,
+      "f1_correct": 0.8045515394912985,
+      "f1_arrow": 0.4190093708165996,
+      "f1_the": 0.6827309236947793,
+      "f1_bare": 0.6224899598393574,
+      "f2_textbook": 0.57095046854083,
+      "f2_booklet": 0.5441767068273092,
+      "f3_0shot": 0.4551539491298529,
+      "f3_1shot": 0.5140562248995983,
+      "f3_5shot_varied": 0.56760374832664
+    },
+    "held_out_R": 0.5676470588235295,
+    "transform_robust_R": 0.4190093708165996,
+    "transform_min_t": "f1_arrow",
+    "verdict": "transform_fragile_unmask_like"
+  },
+  "swap_gate": {
+    "lm_swap_info": {
+      "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+      "n_decoder_keys_swapped": 287,
+      "n_embedding_keys_kept": 1,
+      "embedding_keys_kept": [
+        "embed_tokens.weight"
+      ]
+    },
+    "decoder_max_abs_delta_vs_PG": 0.1640625,
+    "embed_lm_head_kept_identical": true,
+    "vision_tower_PG_identical": true,
+    "projector_PG_identical": true,
+    "forward_finite_before": true,
+    "forward_finite_after": true
+  },
+  "honest_scope": "targeting unfalsifiable (arm2 locus mixed) \u2014 U/positive frontier only"
+}

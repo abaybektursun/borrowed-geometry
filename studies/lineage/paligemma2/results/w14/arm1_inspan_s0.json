@@ -1,0 +1,90 @@
+{
+  "experiment": "w14_arm1_subspace",
+  "status": "confirmatory",
+  "config": {
+    "kind": "inspan",
+    "rank": 512,
+    "seed": 0,
+    "steps": 1500,
+    "lr": 1e-05,
+    "corpus": "refcoco",
+    "corpus_n": 7825,
+    "eval_n": 1975,
+    "eval_tasks": [
+      "refcoco"
+    ],
+    "n_adapter_params": 664535040,
+    "shuffle_teacher": false
+  },
+  "provenance": {
+    "teacher": "google/paligemma2-3b-pt-224",
+    "student_decoder": "google/gemma-2-2b",
+    "swap_gate": {
+      "lm_swap_info": {
+        "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+        "n_decoder_keys_swapped": 287,
+        "n_embedding_keys_kept": 1,
+        "embedding_keys_kept": [
+          "embed_tokens.weight"
+        ]
+      },
+      "decoder_max_abs_delta_vs_PG": 0.1640625,
+      "embed_lm_head_kept_identical": true,
+      "vision_tower_PG_identical": true,
+      "projector_PG_identical": true,
+      "forward_finite_before": true,
+      "forward_finite_after": true
+    },
+    "frozen_except": "rank-r decoder adapter",
+    "recipe_note": "lr LOCKED 1e-5 / 1500 steps \u2014 EQ1's confirmatory-ladder lr (run JSONs), NOT the eq1_trained_adapter.py:67 default 2e-5 (\u00a7A1.3/\u00a7A1.5)"
+  },
+  "construction_gate": {
+    "passed": true,
+    "worst": {
+      "A_subspace_residual": 8.120469126402925e-15,
+      "B_subspace_residual": 9.362716785997152e-15,
+      "matched_norm_abs_err": 6.306066779870889e-13
+    }
+  },
+  "anchors": {
+    "refcoco": {
+      "floor": 0.0,
+      "ceiling": 0.349873417721519,
+      "floor_emit": 0.0005063291139240507,
+      "ceiling_emit": 0.9362025316455697
+    }
+  },
+  "init_eval": {
+    "refcoco": {
+      "metric": 0.0,
+      "emit": 0.0,
+      "R_cap": 0.0
+    }
+  },
+  "trained_eval": {
+    "refcoco": {
+      "metric": 0.0,
+      "emit": 0.04050632911392405,
+      "R_cap": 0.0,
+      "samples": [
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<eos><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad><pad>",
+        "<loc1022><loc1023> left man to<loc0714> left man to<loc0714> left man to<loc0714> left man to man to man to man to man",
+        "<eos>",
+        "<eos>",
+        "<eos>",
+        "<eos>"
+      ]
+    }
+  },
+  "mmlu_cross_check": null,
+  "train_loss": {
+    "start": 19.085468292236328,
+    "end_mean10": 1.5060793161392212
+  }
+}

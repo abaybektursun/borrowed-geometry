@@ -245,3 +245,23 @@ the run builds) so the decisive top-k/in-span runs proceed while an oospan@512 r
 (documenting the precise 99%-energy R_eff on the real ΔW). **Arm-1 plan:** top-k@512 + in-span@512 (1
 seed, the decisive contrast) + oospan@512 (CPU-HALT, documents the obstruction); the matched-rank
 out-of-span null is a DISCLOSED geometric limitation at the install rank, not silently capped.
+
+## 2026-06-03 — STUDY COMPLETE (all 4 verdicts)
+
+All arms run + scored on the confirmation half. The earlier "⏳ pending / ____" template cells above
+are SUPERSEDED by the filled §11 grids in **`2026-06-03_w14_result.md`** (the result doc) + the figure
+suite `figures/w14_figures/fig{1..4}_*.{png,pdf}` (gen `make_w14_figures.py`). Headline verdicts:
+
+- **W14-R = H_deletion** (text+blank; not promptable back).
+- **Arm 2 MDE = H_distributed** (mlp_only R=−0.072, attn_only R=+0.013, full R=+1.000; super-add
+  +1.058 CI[0.943,1.179] outside-CI; τ_loc=0.801).
+- **Arm 1 = H_subspace-privileged** (top-k R_cap 0.411/0.185 installs; in-span 0.000/0.000 = FLOOR;
+  Δ=+0.298). oospan@512 geometrically infeasible for q/k/v (R_eff > out_d−512) — disclosed.
+- **Arm 3 = no cheap restoring edit** (untargeted Π_untarg = rank-1024 → R=0.62; #12 transform-robust
+  R=0.42 < τ → broad-but-partial, format-sensitive restore, not a single-format unmask).
+
+Coherent scoped thesis: PG2 fine-tuning **deletes** free-standing MMLU and the deletion is
+**distributed + high-rank + subspace-specific**, not a localized module edit — "the measure is not the
+mechanism." n=1 (one model, one fine-tune); the second-ΔW generality gate is NOT run (limitation).
+Provenance + artifact registry in the result doc. Confirmatory freezes: gate `a227e7e`; arms fix1
+`086accd` / fix2 `7e04028` / fix4 `88b4c311`.
