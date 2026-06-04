@@ -499,11 +499,62 @@
     own, certify that a capability survived this fine-tune.</strong> The certificate has to be behavioral or
     causal.</p>
 
+    <p><strong>What kind of destruction — by direct intervention, not inference.</strong> The dissociation
+    so far is descriptive. A final set of weight-editing experiments pinned down what <em>kind</em> of loss
+    this is, and four contrasts converge. <b>Deletion, not suppression</b> — leaving the adapted weights
+    untouched and re-asking the exam 18 ways (reformatting, reframing, translating, worked examples) brings
+    the knowledge back by at most a tenth of the gap, inside the base model's own formatting noise; only
+    swapping the changed weights back to base restores it. <b>Distributed, not localized</b> — resetting
+    <em>only</em> the attention weights, or <em>only</em> the per-token (MLP) weights, of the adapted decoder
+    back to base recovers essentially nothing (both near the floor, R = +0.01 and −0.07); only resetting the
+    <em>whole</em> decoder recovers (R = 1), and the whole is far more than the sum of its parts
+    (super-additive by +1.06, outside its interval). Within the decoder — §2 placed the loss there — the
+    forgetting is smeared across attention <em>and</em> MLP, not parked in one module type. <b>Carried by
+    specific directions, not just "a big change"</b> — a small trainable add-on confined to the
+    <em>particular directions the fine-tune actually moved</em> installs the grounded ability
+    (R<sub>cap</sub> ≈ 0.30), while an add-on of identical size and rank aimed at <em>random</em> directions
+    inside the same change-energy installs nothing (R<sub>cap</sub> = 0): the specific learned directions
+    matter, not the amount of change. <b>No cheap repair</b> — the cheapest weight edit that restores even
+    half the lost knowledge needs nearly full rank (~1.3&nbsp;billion numbers, R = 0.62) and is
+    format-fragile; there is no small surgical fix.</p>
+
+    <p>Two of these — distributed, and direction-specific — were re-checked on a <em>second</em> fine-tune of
+    the same base model and reproduced, with larger margins; the deletion and no-cheap-repair tests so far
+    rest on the one fine-tune. One honest qualifier on the direction result: the "specific directions" add-on
+    also begins training <em>at</em> the learned solution, so part of its advantage is a head start — the
+    claim is operational (under this training budget, installing the ability requires that specific starting
+    point), not that no other directions could ever work.</p>
+
+    <p>Put together: the lost capability is <strong>overwritten — diffusely, across many specific directions
+    of the decoder's weights</strong>, with no single module to point at and no cheap edit to undo it. That
+    is the mechanism this section's title promised, and it <em>sharpens</em> rather than replaces the
+    measurement point: the change is real and structured, but its <em>magnitude</em> is the wrong axis for
+    reading off where the function lives. It is <em>not</em> a localized module edit, <em>not</em> a claim
+    that "the capability is full rank," and <em>not</em> a universal "energy&nbsp;≠&nbsp;function" law — one
+    base model, one capability.</p>
+
+    <figure class="reveal">
+      <svg id="w14Svg" viewBox="0 0 760 320" role="img" aria-label="Left panel: resetting only the attention weights or only the MLP weights of the adapted decoder back to base recovers almost no MMLU (bars near the floor at zero), while the full decoder reset recovers fully (R equals one, the dashed line); shown for two fine-tunes. Right panel: a rank-512 adapter confined to the learned change-directions installs the grounded ability (bars well above zero) while a matched-size adapter aimed at random directions in the same span installs nothing (at the floor); shown for two fine-tunes."></svg>
+      <figcaption><span class="fignum">Figure 7.</span> What kind of destruction, by direct intervention.
+      <b>Left — the loss is distributed:</b> resetting only one module type (MLP or attention) of the adapted
+      decoder back to base recovers almost no exam knowledge (bars at the floor); only the full decoder reset
+      recovers it (the dashed line). The forgetting is spread across the decoder, not parked in one place.
+      <b>Right — install rides on specific directions:</b> a rank-512 add-on confined to the directions the
+      fine-tune actually moved installs the grounded ability, while one of the same size aimed at random
+      directions in the same change-energy installs nothing. Both panels are shown for two independent
+      fine-tunes (base→pt, base→mix) and give the same verdict. Bars are point estimates; whiskers are 95%
+      intervals (left) or the spread across two training seeds (right, where shown). Rendered from the
+      committed result tables.</figcaption>
+    </figure>
+
     <div class="aside warn">
-      <span class="tag">Scope — one fine-tune, the cheap checks, n = 1</span>
+      <span class="tag">Scope — the cheap checks, one base model, one capability</span>
       Everything here is about adapting one VLM (SigLIP + Gemma&nbsp;2 → PaliGemma&nbsp;2) to a grounded
-      task, and one capability (free-standing multiple-choice knowledge QA) — an existence result, not a
-      law; the per-tower asymmetry is the one piece replicated at 10B. <strong>"Preserved" means the
+      task, and one capability (free-standing multiple-choice knowledge QA). The distributed and
+      direction-specific findings above were re-checked on a second fine-tune of the same base and
+      reproduced (<em>n</em>&nbsp;=&nbsp;2 for those two); the deletion and no-cheap-repair tests rest on the
+      one fine-tune. Still one base model, one capability — an existence result, not a law; the per-tower
+      asymmetry is the one piece replicated at 10B. <strong>"Preserved" means the
       specific cheap checks we ran read preserved</strong> — variance, feature presence, output-distribution
       distance — <em>not</em> that the representation is <em>causally</em> intact, which we did not test.
       The output-distribution faithfulness control (§3) validates the feature instrument with an output
@@ -515,17 +566,18 @@
 
     <div class="aside">
       <span class="tag">What would settle this — and where it goes next</span>
-      Three experiments are owed before any of this generalizes. <b>(1) A function-aware representation
-      probe</b> — causal-scrubbing / interchange interventions on a knowledge variable, base vs adapted: if
-      a "preserved" feature keeps its causal role while behavior is at chance, the dissociation is deep; if
-      its causal alignment collapses with behavior, "preserved" was only ever "variance preserved." This is
-      the test that decides which, and it is the one we have not run. <b>(2) Restore ≠ unmasking</b> — when
-      a weight edit gives the score back, check it under format spread and prompt manipulation, so a
-      recovered number is real capability and not an un-suppressed output mode. <b>(3) A second fine-tune</b>
-      — does the split reproduce, so the claim can read "our task fine-tunes," not "this one." Two
-      directions worth chasing from the mechanism: function-weighted <em>edge</em> attribution of the
-      routing/coupling (the function side of the gain/routing split), and <em>insulated</em> fine-tuning
-      that freezes the forgetting-carrying directions to preserve a capability by construction.
+      Two of the originally-owed checks are now run, and reported above: <b>deletion vs suppression</b> (the
+      loss does not return under 18 prompt/format/translation/few-shot transforms — a clean format probe
+      keeps the base at ~1.0, while translation is a confound that degrades the base itself), and a
+      <b>second fine-tune</b> (the distributed and direction-specific verdicts reproduced). One check still
+      remains. <b>A function-aware representation probe</b> — causal-scrubbing / interchange interventions on
+      a knowledge variable, base vs adapted: if a "preserved" feature keeps its causal role while behavior is
+      at chance, the dissociation is deep; if its causal alignment collapses with behavior, "preserved" was
+      only ever "variance preserved." This is the one we have not run, and it is what would turn the scoped
+      claim into a causal one. Two directions worth chasing from the mechanism: function-weighted
+      <em>edge</em> attribution of the routing/coupling (the function side of the gain/routing split), and
+      <em>insulated</em> fine-tuning that freezes the forgetting-carrying directions to preserve a capability
+      by construction.
     </div>
   </section>
 
@@ -555,6 +607,7 @@
         <tr><td>A1-pilot</td><td>Transfer-seed noise floor σ<sub>seed</sub> from repeated CEILING fine-tunes.</td><td>Sets the smallest effect worth calling real.</td><td class="st">control</td></tr>
         <tr class="grp"><td colspan="4">The capability, and where it lives</td></tr>
         <tr><td>W11-A</td><td>Does free-standing knowledge survive? MMLU 5-shot (n=14,042) + wikitext-2 perplexity, text-only.</td><td><b>25.4%</b> vs base <b>52.9%</b> (chance 24.7%); perplexity ×9 (575.9 vs 64.2).</td><td class="st">confirmatory</td></tr>
+        <tr><td>W14-R</td><td>Is the lost knowledge <em>deleted</em> or just <em>suppressed</em>? 18 frozen inference-only transforms (format / reframe / translate / few-shot), weights untouched.</td><td>No transform recovers it (best <b>R=0.10</b> ≤ base noise 0.33, fails held-out); only a weight swap restores. <span class="st">H_deletion</span>.</td><td class="st">confirmatory</td></tr>
         <tr><td>A1</td><td>Is each tower's change <em>necessary</em>? Swap a tower to its base checkpoint, re-run the identical recipe, S=(swap−floor)/(ceiling−floor).</td><td>Vision <b>S<sub>A</sub>=0.93</b> (reusable); language <b>S<sub>B</sub>=0.16</b> (rebuilt). Split holds on all 5 tasks.</td><td class="st">confirmatory</td></tr>
         <tr><td>A1-10B</td><td>Does the split survive at 10B?</td><td>S<sub>A</sub>=0.92 [0.90, 0.93] <span class="st">H_translate</span>; S<sub>B</sub>=0.15 [0.07, 0.22] <span class="st">H_repurpose</span> — CI-robust.</td><td class="st">confirmatory</td></tr>
         <tr><td>A1-budget</td><td>Is the low LM score just an under-training artifact? Sweep steps &amp; LoRA rank.</td><td>S<sub>B</sub> stays &lt;0.22 across budget — not a budget artifact.</td><td class="st">control</td></tr>
@@ -581,6 +634,10 @@
         <tr><td>W1</td><td>Is the change low-rank (adapter-shaped)? Effective rank of ΔW per layer vs nulls.</td><td>Eff-rank ≈1440/2304 — near the random null 1618, far above a low-rank projector (735). Full-rank.</td><td class="st">discovery</td></tr>
         <tr><td>W12</td><td>Rescale vs reroute vs new directions? M=UᵀΔWV vs a dimension-counting null.</td><td>Rescale 18× null but inert; reroute ~1.4× yet carries the forgetting; new-direction term necessary.</td><td class="st">discovery · n=1</td></tr>
         <tr><td>W13</td><td>Does the change decompose into a few sparse / low-rank parameter components? APD/SPD + necessity test.</td><td><b>Mixed</b>: RefCOCO shows a necessary small component set (+0.30 over random); <b>TextVQA does not</b>.</td><td class="st">discovery · n=1</td></tr>
+        <tr class="grp"><td colspan="4">What kind of destruction — the W14 program (deletion verified; locus and subspace replicated n=2)</td></tr>
+        <tr><td>W14-A2</td><td>Where in the decoder does the loss live? Reset only MLP / only attention / all decoder weights to base; measure blank-image MMLU recovery R vs a matched-size random-reset null + shuffle.</td><td>Only the full reset recovers (<b>R=1.0</b>); MLP-only <b>−0.07</b>, attn-only <b>+0.01</b>; super-additive <b>+1.06</b> [0.94, 1.18] outside-CI → <span class="st">H_distributed</span>. Reproduces on a 2nd fine-tune (+1.20).</td><td class="st">confirmatory</td></tr>
+        <tr><td>W14-A1</td><td>Is install carried by the <em>specific</em> learned change-directions or just enough rank? Train a rank-512 adapter at ΔW's top-k directions vs a matched-rank random rotation in the same span.</td><td>top-k installs (R<sub>cap</sub> <b>0.30</b>, seeds 0.19–0.41; mix <b>1.08</b>); random in-span <b>0.00</b> → <span class="st">H_subspace-privileged</span>. Reproduces n=2. (top-k also warm-starts → operational.)</td><td class="st">confirmatory</td></tr>
+        <tr><td>W14-A3</td><td>Is there a <em>cheap</em> restoring edit? Untargeted low-rank graft, rank sweep + 13-transform format robustness (under the satisfied deletion gate).</td><td>Needs ~full rank (rank-1024, <b>1.3e9</b> params → R=0.62); format-fragile (worst-transform R 0.42 &lt; τ 0.5). <b>No cheap restore.</b></td><td class="st">confirmatory · n=1</td></tr>
       </tbody>
     </table>
   </div>
@@ -607,6 +664,9 @@
     <div class="item"><span class="ws">W11-A — does free-standing knowledge survive the adaptation?</span>
       <p><span class="lab">Did</span> Took the before and after language model (text only, no image) and ran two probes: MMLU — 14,042 four-way multiple-choice questions with five worked examples in the prompt, reading the model's single answer-letter token — and word-level perplexity on the wikitext-2 corpus.</p>
       <p><span class="lab">Result</span> After scores <b>25.4%</b> (chance is 24.7%) versus <b>52.9%</b> before; perplexity is ~9× worse. The knowledge ability is gone and fluency is degraded, while image-grounded answering still works.</p></div>
+    <div class="item"><span class="ws">W14-R — is the lost knowledge gone from the weights, or just hidden behind the task format?</span>
+      <p><span class="lab">Did</span> Held the adapted weights fixed and tried to make the knowledge reappear from the prompt alone. Froze a set of 18 transforms — answer-format variants, "you are reading a textbook" reframings, five fixed-language translations of the question, and zero/one/five-shot framings — and measured how much of the lost MMLU each one returns, R = (transformed − floor)/(base − floor). Thresholds were set on control data first: a transform counts as recovery only if it beats the base model's own spread across the same transforms <em>and</em> generalizes to ten held-out subjects. Ran both text-only and blank-image forwards on a sealed half.</p>
+      <p><span class="lab">Result</span> Nothing brings it back. The best transform returns <b>0.10</b> (text) — a small format tweak, below the base's formatting noise (0.33) and failing the held-out check — and the blank-image forward recovers ≈0. Only resetting the decoder weights to base restores the score, so the loss is a genuine weight-level <em>deletion</em>, not a suppression the right prompt could lift. (A clean side result: the format probe is well-behaved — the base scores ~1.0 under every format — but the translation probe is confounded, because translation degrades the base model itself, so conjugate-style prompting is not capability-preserving here.)</p></div>
     <div class="item"><span class="ws">A1 — was each tower's change actually <em>necessary</em>? (the tower-swap test)</span>
       <p><span class="lab">Did</span> Started from PaliGemma&nbsp;2 and, to test the vision tower, replaced it with the plain off-the-shelf base SigLIP encoder, then re-ran the <em>identical</em> recipe (train the connector + a small LM adapter) and scored five tasks; did the same swapping the decoder for base Gemma&nbsp;2. Anchored the score between a FLOOR (both towers swapped to base) and a CEILING (unmodified PaliGemma), giving a reuse score S = (this − floor)/(ceiling − floor).</p>
       <p><span class="lab">Result</span> Vision <b>S<sub>A</sub>=0.93</b> — a generic base encoder drops in and the recipe still reaches ceiling, so the vision change was <em>not</em> necessary (reused). Language <b>S<sub>B</sub>=0.16</b> — a base decoder cannot be recovered to, so the decoder's specific change <em>was</em> necessary (rebuilt). Holds on all five tasks.</p></div>
@@ -678,6 +738,17 @@
     <div class="item"><span class="ws">W13 — does the change decompose into a few sparse or low-rank parameter components?</span>
       <p><span class="lab">Did</span> Applied an attribution / sparse-parameter decomposition (APD/SPD) to ΔW, then tested necessity by ablating the top components versus a random set, per task.</p>
       <p><span class="lab">Result</span> <b>Mixed</b>: for RefCOCO a small set of components is necessary (+0.30 over random), but for TextVQA it is not (random does as well) — so a clean "few-component" story does not hold across tasks.</p></div>
+
+    <div class="grphead">What kind of destruction (the W14 program)</div>
+    <div class="item"><span class="ws">W14 · Arm 2 — where in the decoder does the lost knowledge live?</span>
+      <p><span class="lab">Did</span> Took the adapted decoder and reset, in turn, only its attention weights, only its per-token (MLP) weights, or all of them, back to the base model — then measured how much of the lost MMLU each reset recovers (blank-image forward), against a null that resets a random matched-size slice and a shuffle control.</p>
+      <p><span class="lab">Result</span> Resetting one module type recovers almost nothing (MLP-only R=−0.07, attn-only R=+0.01, both at the floor); only the full decoder reset recovers (R=1.0), and the full reset beats the sum of the two parts by +1.06 (outside its interval). The forgetting is <b>distributed</b> across the decoder, not localized to a module type. Reproduced on a second fine-tune (super-additivity +1.20).</p></div>
+    <div class="item"><span class="ws">W14 · Arm 1 — is the new ability carried by the specific learned directions, or just by enough change?</span>
+      <p><span class="lab">Did</span> Trained a small rank-512 add-on two ways: confined to the exact directions the fine-tune moved most (the top of ΔW), and confined to a random rotation of the same size and rank inside the same change-energy. Scored RefCOCO grounding install (R<sub>cap</sub>), two seeds.</p>
+      <p><span class="lab">Result</span> The learned-direction add-on installs (R<sub>cap</sub> ≈ 0.30; mix 1.08); the matched-size random-direction add-on installs nothing (R<sub>cap</sub> = 0). The <b>specific</b> directions matter, not the amount of change. Reproduced on a second fine-tune. Caveat: the learned-direction version also starts training near the answer, so the verdict is operational (that starting point is required to install under this recipe), not a claim that no other directions could ever work.</p></div>
+    <div class="item"><span class="ws">W14 · Arm 3 — is there a cheap edit that restores the lost knowledge?</span>
+      <p><span class="lab">Did</span> Searched for the cheapest low-rank weight edit (an untargeted graft, rank swept low→high) that restores the blank-image MMLU, then re-scored the best edit under the format transforms to check it is real capability and not a format trick — run only after the deletion result above licensed it.</p>
+      <p><span class="lab">Result</span> Cheap edits restore essentially nothing; recovering even half the gap needs nearly full rank (rank-1024, ~1.3 billion numbers, R=0.62), and that restore is format-fragile (worst-format R=0.42, below the 0.5 bar). There is <b>no cheap surgical repair</b> — consistent with a distributed, high-rank loss. (One fine-tune.)</p></div>
 
   </div>
 

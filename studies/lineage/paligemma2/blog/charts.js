@@ -313,4 +313,56 @@
       T(svg,(x0+x1)/2,B+30,"Δ weight value",{fs:9.5,fill:c.muted});
       T(svg,x0+4,pt+2,"count (millions)",{an:"start",fs:8.5,fill:c.muted});}
   });
+
+  /* Figure 7 — W14: what kind of destruction. LEFT: reset one part of the decoder → MMLU recovery
+     (only the full reset recovers → distributed). RIGHT: train a rank-512 adapter confined to the
+     learned change-directions vs a random rotation in the same span → install (learned dirs only →
+     subspace-specific). Both shown for two fine-tunes (base→pt, base→mix) → reproduces. */
+  const W14L=[ // Arm-2 R_mmlu(blank): [label, pt[R,lo,hi], mix[R,lo,hi]]
+    ["full reset",[1.0,1.0,1.0],[1.0,1.0,1.0]],
+    ["MLP only",[-0.072,-0.142,-0.004],[-0.177,-0.265,-0.098]],
+    ["attn only",[0.013,-0.049,0.075],[-0.022,-0.092,0.042]]];
+  const W14S=[ // Arm-1 R_cap: [label, sublabel, pt[mean,lo,hi over seeds], mix(single seed)]
+    ["top-k","learned dirs",[0.298,0.185,0.411],1.079],
+    ["in-span","random in span",[0.0,0.0,0.0],0.002]];
+  mount("w14Svg",(svg,c)=>{
+    const H=320,pt=40,pb=54,B=H-pb,ph=B-pt;
+    legend(svg,c,300,18,[[c.blue,"base→pt"],[c.accent,"base→mix"]],"sq");
+    // LEFT: module reset — R in [-0.3, 1.05]
+    {const x0=58,x1=358,ymin=-0.3,ymax=1.05,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+      [0,0.5,1.0].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        add(svg,"line",{x1:x0-4,y1:y,x2:x0,y2:y,stroke:c.rules,"stroke-width":1});
+        T(svg,x0-8,y+3.3,v.toFixed(1),{an:"end",fs:9.5,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(1),x2:x1,y2:Y(1),stroke:c.green,"stroke-width":1.1,"stroke-dasharray":"5 3"});
+      T(svg,x1,Y(1)-4,"full restore = 1",{an:"end",fs:9,fill:c.green});
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+      T(svg,x1,Y(0)+11,"floor = 0",{an:"end",fs:9,fill:c.muted});
+      const gw=(x1-x0)/W14L.length,bw=26;
+      W14L.forEach((g,i)=>{const cx=x0+gw*(i+0.5);
+        [[g[1],c.blue,-1],[g[2],c.accent,1]].forEach(([d,col,s])=>{const bx=cx+s*1-(s<0?bw:0),r=d[0];
+          add(svg,"rect",{x:bx,y:Math.min(Y(r),Y(0)),width:bw,height:Math.max(Math.abs(Y(r)-Y(0)),0.6),fill:col,opacity:.62});
+          whisk(svg,bx+bw/2,Y(d[1]),Y(d[2]),col);});
+        T(svg,cx,B+15,g[0],{fs:10,fw:600,fill:c.fg});});
+      T(svg,(x0+x1)/2,pt-18,"where in the decoder is the loss?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-6,"reset only this part → MMLU recovery",{fs:9,fill:c.muted});
+      ytitle(svg,c,pt+ph/2,"MMLU recovery  (R)");}
+    // RIGHT: subspace install — R_cap in [0, 1.15]
+    {const x0=432,x1=742,ymax=1.15,Y=v=>B-(v/ymax)*ph;
+      [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+      const gw=(x1-x0)/W14S.length,bw=30;
+      W14S.forEach((g,i)=>{const cx=x0+gw*(i+0.5),d=g[2],mix=g[3];
+        const px=cx-2-bw;
+        add(svg,"rect",{x:px,y:Y(d[0]),width:bw,height:Math.max(B-Y(d[0]),0.6),fill:c.blue,opacity:.62});
+        whisk(svg,px+bw/2,Y(d[1]),Y(d[2]),c.blue);
+        add(svg,"rect",{x:cx+2,y:Y(mix),width:bw,height:Math.max(B-Y(mix),0.6),fill:c.accent,opacity:.62});
+        if(i===1)T(svg,cx,Y(0)-6,"≈ 0  (FLOOR)",{fs:9,fw:600,fill:c.muted});
+        T(svg,cx,B+15,g[0],{fs:10,fw:600,fill:c.fg}); T(svg,cx,B+28,g[1],{fs:8.5,fill:c.muted});});
+      T(svg,(x0+x1)/2,pt-18,"install: which directions carry it?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-6,"train a rank-512 adapter, confined to these directions",{fs:9,fill:c.muted});
+      T(svg,x0+4,pt+2,"install score R_cap",{an:"start",fs:8.5,fill:c.muted});}
+  });
 })();
