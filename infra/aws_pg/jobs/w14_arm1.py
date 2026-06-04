@@ -50,7 +50,7 @@ STEPS = 1500
 TRAIN_BATCH = 4
 
 
-def _cpu_real_deltas(dkeys):
+def _cpu_real_deltas(dkeys, pg_key="PG"):
     """Load the REAL per-matrix ΔW = W_after − W_base on CPU (no GPU, no PaliGemma vision tower):
     AFTER = PG2's language_model (the PT teacher decoder), BASE = the gemma-2-2b decoder swapped
     into PG2's LM key/shape interface (= the student before any adapter). Same construction as
@@ -61,7 +61,7 @@ def _cpu_real_deltas(dkeys):
     from infra.pg.contrast_a1 import L0_GEMMA_REPO, _lm_swap_state_dict
     from infra.pg.entities import ENTITIES, resolve_submodule_paths
     pg = PaliGemmaForConditionalGeneration.from_pretrained(
-        ENTITIES["PG"].repo_id, torch_dtype=torch.bfloat16, device_map="cpu",
+        ENTITIES[pg_key].repo_id, torch_dtype=torch.bfloat16, device_map="cpu",
         attn_implementation="eager")
     paths = resolve_submodule_paths(pg)
     after_sd = pg.get_submodule(paths["language_model"]).state_dict()                 # PT teacher
@@ -73,7 +73,7 @@ def _cpu_real_deltas(dkeys):
         yield key, (after_sd[key].detach().double() - base_sd[key].detach().double())
 
 
-def _preflight_feasibility(dkeys, rank, kind):
+def _preflight_feasibility(dkeys, rank, kind, pg_key="PG"):
     """CPU pre-flight HALT gate (prereg §A1.4), BEFORE any model/GPU load: assert the rank-`rank`
     `kind` construction is feasible on the REAL ΔW for EVERY targeted matrix, then HALT fail-loud
     naming the binding matrix — an impossible (rank,kind) never burns a GPU minute. No try/except.
@@ -90,7 +90,7 @@ def _preflight_feasibility(dkeys, rank, kind):
         print(f"[W14-A1] CPU pre-flight: kind=topk (rank-k SVD truncation, always constructable) — gate skipped", flush=True)
         return
     n = 0
-    for key, dW in _cpu_real_deltas(dkeys):
+    for key, dW in _cpu_real_deltas(dkeys, pg_key):
         feas = WL.subspace_feasible(dW, rank, kind)
         assert feas["feasible"], (
             f"CPU pre-flight INFEASIBLE: r*={rank} kind={kind} on {key} — "
@@ -134,6 +134,8 @@ def _attach_subspace_adapters(lm, lm_after, dkeys, rank, kind, device, gen):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--pg-variant", choices=["pt", "mix"], default="pt",
+                    help="base→pt (W14) or base→mix (second-ΔW generality gate)")
     ap.add_argument("--kind", choices=["topk", "inspan", "oospan"], required=True)
     ap.add_argument("--rank", type=int, required=True)
     ap.add_argument("--seed", type=int, default=0)
@@ -168,10 +170,13 @@ def main():
     print(f"[W14-A1] kind={a.kind} rank={a.rank} seed={a.seed} steps={a.steps} lr={a.lr} "
           f"corpus={a.corpus} eval_n={a.eval_n} smoke={a.smoke} gpu={torch.cuda.get_device_name(0)}", flush=True)
 
+    pg_key = "PG_mix" if a.pg_variant == "mix" else "PG"
+    build_pair_name = "base-mix" if a.pg_variant == "mix" else "base-pt"
+    print(f"[W14-A1] pg_variant={a.pg_variant} (pg_key={pg_key}, pair={build_pair_name})", flush=True)
     dkeys = _decoder_keys()
     # FINDING #1: CPU pre-flight feasibility gate (per-kind) BEFORE any model/GPU load (HALT on
     # infeasible (r*,kind); topk skips — always constructable).
-    _preflight_feasibility(dkeys, a.rank, a.kind)
+    _preflight_feasibility(dkeys, a.rank, a.kind, pg_key)
 
     # data first (EQ1 order: split-audit fail-fast before the model build)
     corpus = INSTALL_CORPORA[a.corpus]
@@ -180,7 +185,7 @@ def main():
     install_items, install_hashes = _install_items(B, a.corpus_n, SEED + a.seed, eval_hashes, corpus)
     _split_audit(B, install_hashes, eval_rows, out)
 
-    pg_after, pg_before, proc, paths, _it, gate = H.build_pair("base-pt", device)
+    pg_after, pg_before, proc, paths, _it, gate = H.build_pair(build_pair_name, device)
     lm = pg_before.get_submodule(paths["language_model"])         # student decoder host (base)
     lm_after = pg_after.get_submodule(paths["language_model"])     # teacher decoder (adapted)
 
@@ -277,8 +282,8 @@ def main():
     result = {
         "experiment": "w14_arm1_subspace", "status": "confirmatory",
         "config": {"kind": a.kind, "rank": a.rank, "seed": a.seed, "steps": a.steps, "lr": a.lr,
-                   "corpus": a.corpus, "corpus_n": len(install_items), "eval_n": a.eval_n,
-                   "eval_tasks": list(eval_tasks), "n_adapter_params": n_adapter,
+                   "pg_variant": a.pg_variant, "corpus": a.corpus, "corpus_n": len(install_items),
+                   "eval_n": a.eval_n, "eval_tasks": list(eval_tasks), "n_adapter_params": n_adapter,
                    "shuffle_teacher": a.shuffle_teacher},
         "provenance": {"teacher": "google/paligemma2-3b-pt-224", "student_decoder": "google/gemma-2-2b",
                        "swap_gate": gate, "frozen_except": "rank-r decoder adapter",
