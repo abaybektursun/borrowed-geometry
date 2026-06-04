@@ -77,7 +77,7 @@ are listed in `BASELINES_W15.md`'s registry (`e4_capreadout_sweep`, `eq1_r512_to
 | 9.1 | OFFLINE DRY-RUN — unit-test the pure logic | ✅ **PASS** — 21/21 on laptop (torch 2.11) |
 | 9.1b | pipeline-minus-forward on real data+tokenizers | ⏳ folded into `w15_preflight` first stage (laptop lacks transformers) |
 | 9.2 | FAIL-FAST PREFLIGHT (~0.3 GPU-h) | ✅ **PASS** — all 5 gates green (Entry 2); energy@512 R_cap=0, blank-MMLU 0.48→0.29, backward harness 182/182 |
-| 9.3 | FREEZE (commit prereg + BASELINES; record SHA) | 🔵 **in progress** — thresholds become immutable here |
+| 9.3 | FREEZE (commit prereg + BASELINES; record SHA) | ✅ **FROZEN at `ae158c4`** (2026-06-04 16:33Z-05) — §6 immutable |
 | 9.4 | STAGE-0 INSTALL arm (~2 GPU-h) | 🟢 ready (`w15_install.py`); launch post-freeze |
 | 9.5 | STAGE-0 RETENTION arm (~2 GPU-h + ~1 CPU-h) | 🟢 ready (`w15_retention.py`); launch post-freeze |
 | 9.6 | UNBLIND-ONCE → the 2×2 fork | — |

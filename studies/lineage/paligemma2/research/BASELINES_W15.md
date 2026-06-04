@@ -101,4 +101,7 @@ an inversion; same gate applies here). **Status: PENDING — to verify before re
 
 ---
 
-*Freeze SHA (§9.3): `__________` — fill at the commit that freezes the prereg + this file.*
+*Freeze SHA (§9.3): **`ae158c4`** (ae158c4bd3fdf01ff51f3a84054d900db5e0447d, 2026-06-04
+16:33:48 -0500) — the commit freezing the prereg + this file + the W15 code, after §9.0–9.2
+passed. The comparators above were recomputed at the pre-freeze worktree state (1badf85) and
+carried into this freeze unchanged.*
