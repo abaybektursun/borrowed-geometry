@@ -34,6 +34,8 @@ FLOOR_SEEDS = (1337, 1338, 1339)        # ≥3 random-decoder seeds; binding = t
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--pg-variant", choices=["pt", "mix"], default="pt",
+                    help="base→pt (W14) or base→mix (second-ΔW generality gate)")
     ap.add_argument("--mmlu-n-per-subject", type=int, default=0, help="0 = full MMLU test split")
     ap.add_argument("--ppl-max-tokens", type=int, default=120_000)
     ap.add_argument("--sesoi", type=float, default=0.10)
@@ -79,7 +81,9 @@ def main():
     torch.cuda.empty_cache()
 
     # ---- build AFTER + BEFORE; SEAL AFTER ----
-    pg_after, pg_before, proc, paths, _it, gate = H.build_before_after(device)
+    pg_key = "PG_mix" if args.pg_variant == "mix" else "PG"
+    print(f"[W14-CTRL] pg_variant={args.pg_variant} (pg_key={pg_key})", flush=True)
+    pg_after, pg_before, proc, paths, _it, gate = H.build_before_after(device, pg_key=pg_key)
     del pg_after                                   # AFTER is the sealed MDE treatment — never scored here
     torch.cuda.empty_cache()
 
@@ -138,6 +142,7 @@ def main():
     result = {
         "torch": torch.__version__, "device": torch.cuda.get_device_name(0),
         "harness": "MMLU 5-shot single-token-answer; PRIMARY=blank-image (gray128), SECONDARY=text-only",
+        "pg_variant": args.pg_variant,
         "forward_primary": "blank-image", "gray": 128,
         # the standalone base text-only published-check loads eager (Gemma2 soft-capping); the BINDING
         # blank-image/text BEFORE+FLOOR forwards go through H.build_before_after (the impl is set there

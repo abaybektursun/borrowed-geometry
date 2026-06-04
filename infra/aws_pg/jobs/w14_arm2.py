@@ -142,6 +142,8 @@ def _r_block(arm_pi, item_hashes, before_pi, floor_pi):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--pg-variant", choices=["pt", "mix"], default="pt",
+                    help="base→pt (W14) or base→mix (second-ΔW generality gate)")
     ap.add_argument("--controls-s3", required=True)
     ap.add_argument("--stage", choices=["module", "layers", "withinmlp"], default="module")
     ap.add_argument("--module", choices=["mlp", "attn"], default="mlp",
@@ -177,7 +179,9 @@ def main():
     gemma_tok = AutoTokenizer.from_pretrained(ENTITIES["L0"].repo_id, revision=ENTITIES["L0"].revision)
 
     # --- build the pair; clone decoder state_dicts; the edit host is pg_before.LM ---
-    pg_after, pg_before, proc, paths, _it, gate = H.build_before_after(device)
+    pg_key = "PG_mix" if a.pg_variant == "mix" else "PG"
+    print(f"[W14-A2] pg_variant={a.pg_variant} (pg_key={pg_key})", flush=True)
+    pg_after, pg_before, proc, paths, _it, gate = H.build_before_after(device, pg_key=pg_key)
     lm_edit = pg_before.get_submodule(paths["language_model"])
     after_sd = {k: v.detach().clone().cpu() for k, v in pg_after.get_submodule(paths["language_model"]).state_dict().items()}
     base_sd = {k: v.detach().clone().cpu() for k, v in lm_edit.state_dict().items()}
@@ -292,6 +296,7 @@ def main():
 
         result = {
             "experiment": "w14_arm2_module", "status": "confirmatory", "stage": "module",
+            "pg_variant": a.pg_variant,
             "torch": torch.__version__, "device": torch.cuda.get_device_name(0),
             "forward_primary": "blank-image", "controls_s3": a.controls_s3,
             "frozen_denominator_blank": ctrl["frozen_denominator_mmlu_acc"],

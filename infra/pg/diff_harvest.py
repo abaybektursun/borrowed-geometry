@@ -70,10 +70,12 @@ SEED = 1337
 # BEFORE (decoder-reset PG2) + AFTER (PG2) — the W3 leak-gated build.
 # ===========================================================================
 
-def build_before_after(device):
+def build_before_after(device, pg_key="PG"):
     """Return (pg_after, pg_before, proc, paths, image_token_index, gate).
 
-    AFTER = PG2 as released. BEFORE = a second PG2 with decoder reset to base gemma-2-2b.
+    AFTER = PG2 as released (pg_key="PG"=pt default, or "PG_mix" for the base→mix second-ΔW
+    generality axis — same Gemma-2-2b architecture/interface, so the base swap is identical).
+    BEFORE = a second PG2 with decoder reset to base gemma-2-2b.
     Fail-loud gates: swapped decoder DIFFERS from PG; vision_tower + projector + embed_tokens
     BITWISE-IDENTICAL to PG (no leak); both forwards finite."""
     import numpy as np
@@ -86,7 +88,7 @@ def build_before_after(device):
     from infra.pg.contrast_a1 import L0_GEMMA_REPO, _lm_swap_state_dict
     from infra.pg.entities import ENTITIES, resolve_submodule_paths
 
-    repo = ENTITIES["PG"].repo_id
+    repo = ENTITIES[pg_key].repo_id
     proc = PaliGemmaProcessor.from_pretrained(repo)
 
     pg_after = PaliGemmaForConditionalGeneration.from_pretrained(
@@ -223,6 +225,8 @@ def build_pt_mix(device):
 def build_pair(pair, device):
     """Dispatch the before/after build by axis: 'base-pt' (W9: Gemma→PT) or 'pt-mix' (W6:
     PT→Mix). Both return the same 6-tuple, so all downstream W9 machinery is pair-agnostic."""
+    if pair == "base-mix":
+        return build_before_after(device, pg_key="PG_mix")
     if pair == "base-pt":
         return build_before_after(device)
     if pair == "pt-mix":
