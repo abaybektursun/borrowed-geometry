@@ -273,4 +273,23 @@ order r*=512 selection installs"** — a true exhaustive oracle is intractable (
 
 **INSTALL arm verdict (both axes): I-RANK-TAIL.** RETENTION arm next.
 
-<!-- next entry: ### 2026-06-XX — Entry 4: Stage-0 RETENTION + the 2×2 fork -->
+### 2026-06-05 — Entry 4: Stage-0 RETENTION + the 2×2 unblind → RANK-TAIL × ANTI
+
+**RETENTION (pt + mix), full scale → R-ANTI, seed-stable.** O(forget,install) @ k=50% =
+0.339 (pt) / 0.342 (mix), ≫ permuted-null p5 0.119, BELOW magnitude controls 0.382/0.384
+(function beyond magnitude). f_perp(install) = 0.81 (install carrier ~81% out-of-span).
+k-robustness: R-ANTI at k=50%/75%, R-INSTRUMENT-NULL at k=25% (top edges magnitude-dominated).
+(`results/w15/retention_{pt,mix}_metrics.json`.)
+
+**The 2×2 fork: RANK-TAIL × ANTI** — both cheap gate-3 backbone methods dead (the prereg's
+predicted most-likely outcome). Result doc: `2026-06-05_w15_result.md`. Figures: F1–F5 rendered
+weight-free both axes. Stage-1 NOT greenlit → stop at the principled negative.
+
+**Process milestone:** the retention arms ran as a **2-step server-side pipeline**
+(`jobs/pipeline.py`), and the completion was detected + handled **autonomously** by the new
+launchd reconciler (16:00:07Z reconcile rc=2 → headless `claude -p` pulled+ack'd+reported,
+16:00:36Z done) — with no interactive session watching. The 11h-silent-idle failure mode that
+bracketed this study is now closed (see `aws-pg` SKILL.md "NEVER-MISS orchestration"). Two CUDA
+OOMs were fixed mid-run (pg_after on GPU; MMLU 5-shot long-seq backward at batch>1).
+
+<!-- next entry: ### 2026-06-XX — Entry 5: critic fold (if any) -->
