@@ -396,6 +396,48 @@ def collect(prefix, expect=None):
 
 
 # ---- cli -----------------------------------------------------------------------------------
+def watchdog(s3_prefix):
+    """Stall detector for a server-side pipeline (the safety net for the silent-idle failure
+    mode). Reads STATUS + out/pipeline_status.json + the instance state and classifies:
+      COMPLETE — STATUS=exit=0 or pipeline_status.state=complete            → exit 0
+      FAILED   — STATUS present and != exit=0                               → exit 1 (alarm)
+      RUNNING  — an instance is up (and no terminal STATUS yet)             → exit 2
+      STALLED  — NO instance up, NO terminal STATUS, not complete           → exit 1 (alarm!)
+                 the instance vanished without finishing and nobody noticed.
+    Cron it every ~15 min (or call from a scheduled agent): a non-zero exit IS the alarm a stall
+    would otherwise hide. Prints a one-line verdict + how far the pipeline got. A brief
+    terminated-but-STATUS-not-yet-propagated window can read STALLED for one tick; it self-clears."""
+    status = _read_status(s3_prefix)
+    prog = None
+    try:
+        body = s3.get_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/out/pipeline_status.json")["Body"].read()
+        prog = json.loads(body)
+    except ClientError as e:
+        if e.response["Error"]["Code"] not in ("404", "NoSuchKey", "NotFound"):
+            raise
+    try:
+        _resolve_instance_by_prefix(s3_prefix)
+        up = True
+    except RuntimeError:
+        up = False
+    tag = (f"{prog.get('completed')}/{prog.get('n_steps')} steps, state={prog.get('state')}"
+           if prog else "no pipeline_status.json")
+
+    if (status and status.strip() == "exit=0") or (prog and prog.get("state") == "complete"):
+        print(f"[watchdog] {s3_prefix}: COMPLETE ({tag})")
+        return 0
+    if status and status.strip() != "exit=0":
+        print(f"[watchdog] {s3_prefix}: FAILED — STATUS {status.strip()} ({tag})")
+        return 1
+    if up:
+        print(f"[watchdog] {s3_prefix}: RUNNING ({tag})")
+        return 2
+    print(f"[watchdog] {s3_prefix}: *** STALLED *** — no instance up, no terminal STATUS ({tag}). "
+          f"The pipeline instance vanished without finishing — the silent-idle failure mode. "
+          f"Re-launch the pipeline (it resumes cheaply; completed steps are in S3).")
+    return 1
+
+
 def main():
     p = argparse.ArgumentParser(prog="pg")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -456,6 +498,11 @@ def main():
     co.add_argument("prefix")
     co.add_argument("--expect", type=int)
 
+    wd = sub.add_parser("watchdog",
+                        help="stall detector for a server-side pipeline (cron-able safety net): "
+                             "exit 0=complete, 1=failed/STALLED (alarm), 2=running")
+    wd.add_argument("s3_prefix")
+
     a = p.parse_args()
     if a.cmd == "run":
         result = run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights,
@@ -488,6 +535,8 @@ def main():
         logs(a.s3_prefix)
     elif a.cmd == "collect":
         collect(a.prefix, a.expect)
+    elif a.cmd == "watchdog":
+        sys.exit(watchdog(a.s3_prefix))
 
 
 if __name__ == "__main__":
