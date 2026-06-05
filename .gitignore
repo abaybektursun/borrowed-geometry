@@ -63,3 +63,8 @@ paper/arxiv-bundle/
 paper/arxiv-submission/
 paper/arxiv-submission.tar.gz
 paper/arxiv.pdf
+
+# pg reconciler runtime logs (machine-local)
+.pg_reconcile.log
+.pg_reconcile.launchd.log
+.pg_failures.log
