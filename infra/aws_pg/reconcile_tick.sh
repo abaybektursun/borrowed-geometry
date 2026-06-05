@@ -40,13 +40,16 @@ if [ -d "$LOCK" ] && [ "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; th
 if mkdir "$LOCK" 2>/dev/null; then
   trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
   printf '[%s] spawning headless claude handler (rc=%s)...\n' "$ts" "$rc" >> "$LOG"
-  claude -p "You are the AWS pg job reconciler. Working dir: $WT. Run ./infra/aws_pg/pg reconcile. \
-For EACH prefix it reports COMPLETE: aws s3 sync s3://pg-lineage-769063704696/<prefix>/out/ into a \
-matching local results dir (--profile fuelos), report what completed + the headline numbers from any \
-metrics.json you pulled, then ./infra/aws_pg/pg ack <prefix>. For EACH prefix it reports FAILED or \
-STALLED: aws s3 cp s3://pg-lineage-769063704696/<prefix>/job.log - --profile fuelos | tail -40, append \
-a dated entry summarizing the error to .pg_failures.log, report it loudly, then ./infra/aws_pg/pg ack \
-<prefix> so it does not loop. Do NOT re-launch or retry jobs. Keep it tight, then exit." \
+  claude -p "You are the AWS pg job reconciler (a SAFETY NET — capture state, do not do science). \
+Working dir: $WT. Run ./infra/aws_pg/pg reconcile. For EACH prefix it reports COMPLETE: \
+aws s3 sync s3://pg-lineage-769063704696/<prefix>/out/ into .pg_pulls/<prefix>/ (a gitignored scratch \
+dir; --profile fuelos) — do NOT write into the repo's tracked results/ tree, the interactive agent \
+places canonical results — then report what completed + the headline numbers from any metrics.json, \
+append a dated COMPLETE line to .pg_failures.log, and ./infra/aws_pg/pg ack <prefix>. For EACH prefix \
+it reports FAILED or STALLED: aws s3 cp s3://pg-lineage-769063704696/<prefix>/job.log - --profile fuelos \
+| tail -40, append a dated error summary to .pg_failures.log, report loudly, then ./infra/aws_pg/pg ack \
+<prefix> so it does not loop. Do NOT re-launch/retry jobs, do NOT commit, do NOT edit tracked files. \
+Keep it tight, then exit." \
     --dangerously-skip-permissions >> "$LOG" 2>&1 || true
   printf '[%s] handler done\n' "$(date -u +%FT%TZ)" >> "$LOG"
 fi

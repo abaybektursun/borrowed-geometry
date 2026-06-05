@@ -68,3 +68,7 @@ paper/arxiv.pdf
 .pg_reconcile.log
 .pg_reconcile.launchd.log
 .pg_failures.log
+
+# autonomous-reconciler dumps land at <prefix>/; keep them out of the repo root
+/results/
+.pg_pulls/
