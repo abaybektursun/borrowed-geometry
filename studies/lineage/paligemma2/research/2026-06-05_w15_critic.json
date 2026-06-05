@@ -1,0 +1,18 @@
+{
+  "study": "W15 carrier gate",
+  "result_doc": "2026-06-05_w15_result.md",
+  "method": "3 adversarial reviewers (attack INSTALL / RETENTION / the decision) + independent verification of every fatal/major finding (Workflow wzwvnoj3o, 15 agents)",
+  "counts": {"raised": 16, "verified": 12, "confirmed_fatal_major": 0},
+  "confirmed_fatal_major": [],
+  "folded_minors": [
+    {"severity": "minor", "claim": "'rank-tail-irreducible' overstates vs the first-order/in-span oracle (f_perp=0.81)",
+     "fold": "Verdict + INSTALL section + epistemic-status note rescoped to 'irreducible by first-order in-span r* selection'; exhaustive/second-order oracle disclosed as not-run."},
+    {"severity": "minor", "claim": "second-order effects not excluded; kill authority conditional on first-order saliency dominance",
+     "fold": "Same rescoping; covered by the first-order qualifier + the disclosed-future second-order arm."},
+    {"severity": "minor", "claim": "forget gradient is seed-invariant (full fixed MMLU set) → 3-seed control partial",
+     "fold": "Already disclosed §8(b); added a Stage-1 strengthening (3 disjoint per-subject-stratified MMLU hold-outs). Verdict unchanged (R-ANTI seed-stable on the install minibatch variation)."},
+    {"severity": "nit", "claim": "IFF framing: 'citable negative' could read as success",
+     "fold": "Mission tie-in sharpened: closes two directions, opens none → does NOT meet IFF; value is preventive (a saved loss, not a win)."}
+  ],
+  "verdict_unchanged": "RANK-TAIL x ANTI holds. No fatal/major. Figure verdict-labels unchanged → no figure regen needed (post-critic-desync rule applies only when a verdict/number changes)."
+}

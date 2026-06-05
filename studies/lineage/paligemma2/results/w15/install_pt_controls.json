@@ -1,0 +1,33 @@
+{
+  "experiment": "w15_install_controls",
+  "pg_variant": "base-pt",
+  "base_after_rank_corr_per_seed": {
+    "0": 0.12613793323366246,
+    "1": 0.12439603669344028,
+    "2": 0.12534016239464701
+  },
+  "null_band": {
+    "mean": 0.0,
+    "p5": 0.0,
+    "p50": 0.0,
+    "p95": 0.0,
+    "n_draws": 8,
+    "samples": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "delta_install": 0.05,
+  "frozen": {
+    "bootstrap_n": 2000,
+    "seed": 1337,
+    "K_MAX": 1024,
+    "energy_anchor_must_be_zero": 0.0
+  }
+}

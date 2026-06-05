@@ -228,3 +228,48 @@ self-terminated each time, $0 idle between jobs. See
 `studies/lineage/paligemma2/research/2026-05-29_w9_diffsae_result.md` for the science.
 
 Remaining: port thin `jobs/` mains for the queue (Q2/Q4/W2/Q5/10B-seed) and seed the 10B weights.
+
+## NEVER-MISS orchestration (MANDATORY for any multi-job / unattended run)
+
+A 2026-06-05 incident: a multi-arm pipeline was sequenced by laptop-side poll loops that
+re-invoked the agent on background-task notifications. That control plane went quiet
+(notification delivery is unreliable; the agent is not a daemon) and the pipeline sat idle
+**~11 hours** — $0 GPU (jobs self-terminated) but wasted wall-clock, and a job FAILURE went
+unsurfaced for 2 h. **Root cause: per-arm sequencing + "did it finish?" lived on the laptop /
+in the agent's event loop, with no server-side driver and no stall alarm.** The fix is built
+in; use it.
+
+**Rule: never chain AWS arms with laptop-tethered `Monitor`/`sleep` poll loops. Use these:**
+
+1. **Server-side multi-arm pipeline** — `infra/aws_pg/jobs/pipeline.py`. Put the arms in an S3
+   JSON manifest and run them as ONE self-terminating instance (sequencing lives on EC2, not the
+   laptop). `out/pipeline_status.json` is durable per-step progress.
+   ```bash
+   aws s3 cp steps.json s3://pg-lineage-769063704696/results/<prefix>/steps.json --profile fuelos
+   ./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline \
+       --args "--steps-s3 s3://pg-lineage-769063704696/results/<prefix>/steps.json" \
+       --type g6e.8xlarge,p5.4xlarge --s3-prefix results/<prefix> --budget-min <sum>
+   # steps.json = [{"name":"arm_pt","module":"infra.aws_pg.jobs.<job>","args":"--pg-variant base-pt ..."}, ...]
+   ```
+2. **Durable active-jobs registry + reconciler** (every `pg run` auto-registers to
+   `registry/active/`):
+   - `pg reconcile` — fleet-wide state of all in-flight jobs. **exit 1**=any FAILED/STALLED
+     (alarm), **2**=any COMPLETE (pull results + `pg ack`), **0**=all in flight. A terminal job
+     stays registered until `pg ack`ed → re-surfaces every tick, cannot be silently missed.
+   - `pg watchdog <prefix>` — one job (0=complete, 1=failed/STALLED, 2=running). `pg ack <prefix>`
+     after handling. `pg register <prefix>` to add a job launched outside `pg run`.
+   - STALLED = instance gone + no terminal STATUS past the boot grace (the silent-death signal).
+3. **The heartbeat** — a macOS launchd agent (`com.pglineage.reconcile`) ticks
+   `infra/aws_pg/reconcile_tick.sh` every 10 min: runs `pg reconcile` and, on any actionable
+   job, macOS-notifies AND re-invokes a fresh headless `claude -p` to handle it (pull+ack /
+   surface+record). Runs on the always-on laptop (has creds) and survives terminal/session end.
+   Install: `cp infra/aws_pg/com.pglineage.reconcile.plist ~/Library/LaunchAgents/ &&
+   launchctl load ~/Library/LaunchAgents/com.pglineage.reconcile.plist`. Disable: `launchctl
+   unload …`. Notify-only: `PG_RECONCILE_AUTONOMOUS=0`.
+
+**Remote `/schedule` routines do NOT work for this**: a cloud agent has no `fuelos` creds and no
+`.pgvenv` (both laptop-only), and the min cron interval is 1 h. The reconciler must be local.
+
+So: launch multi-arm work as a `pipeline`, and keep the launchd reconciler loaded. Then a
+completion or failure is surfaced + handled within ~10 min regardless of this session — idle is
+bounded to the tick, not unbounded.

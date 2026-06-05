@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W15 · The Carrier Gate — a visual tutorial</title>
+<!-- KaTeX is injected lazily by the script below: SRI-pinned, Save-Data-aware, with a monospace fallback if the CDN is unreachable (air-gapped/offline). -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+:root{
+  /* chrome / brand (NOT a data hue) */
+  --bg:#fbfbfd; --surface:#ffffff; --ink:#16161e; --muted:#595968;
+  --line:#e7e7ef; --code:#f3f3f8;
+  --accent:#4f46e5; --accent-soft:#ecebfd; --on-accent:#ffffff;
+  /* semantic */
+  --ok:#0a8f5b; --warn:#d81b54;
+  /* data hues — figures ONLY */
+  --gain:#7c4dff; --route:#0891b2; --oos:#d97706; --junk:#9aa3b2;
+  /* text-safe variants of data hues for inline colored words (AA on --bg) */
+  --gain-ink:#6532d6; --route-ink:#0e7490; --oos-ink:#b45309;
+  /* provenance badges — own muted hues, not borrowed from data */
+  --est:#566480; --est-soft:#eef1f6; --nov:#4f46e5; --nov-soft:#ecebfd;
+  --fig-fill:18%;
+  --shadow:0 1px 2px rgba(20,20,40,.04),0 8px 24px rgba(20,20,40,.05);
+  --maxw:760px;
+  /* type scale */
+  --t-h1:2.5rem; --t-h2:1.6rem; --t-h3:1.06rem; --t-body:1.0625rem; --t-sm:.875rem; --t-xs:.78rem; --t-2xs:.7rem;
+  /* rhythm */
+  --space:1rem;
+}
+[data-theme="dark"]{
+  --bg:#0b0b10; --surface:#14141b; --ink:#e9e9f3; --muted:#a3a3b4;
+  --line:#262630; --code:#1a1a23;
+  --accent:#8b9aff; --accent-soft:#1c1d33; --on-accent:#0b0b10;
+  --ok:#34d399; --warn:#fb7185;
+  --gain:#a78bfa; --route:#38bdf8; --oos:#fbbf24; --junk:#727a8a;
+  --gain-ink:#a78bfa; --route-ink:#38bdf8; --oos-ink:#fbbf24;
+  --est:#8ea2c2; --est-soft:#1b2233; --nov:#8b9aff; --nov-soft:#1c1d33;
+  --fig-fill:26%;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{font-size:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  font-size:var(--t-body);line-height:1.72;-webkit-font-smoothing:antialiased}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--on-accent);padding:.5rem .9rem;border-radius:0 0 9px 0;z-index:80}
+.skip:focus{left:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:5px}
+input[type=range]:focus-visible{outline-offset:4px}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--accent);z-index:60;transition:width .08s linear}
+header.bar{position:sticky;top:0;left:0;z-index:50;display:block;width:100%;
+  background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.barwrap{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:.7rem;padding:.7rem 1.2rem}
+.bar .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:none}
+.bar b{font-weight:660;letter-spacing:-.01em;white-space:nowrap}
+.bar .sub{color:var(--muted);font-size:var(--t-xs)}
+.bar .spacer{flex:1}
+.toggle{border:1px solid var(--line);background:var(--surface);color:var(--ink);width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:15px;display:grid;place-items:center;flex:none}
+.toggle:hover{border-color:var(--accent)}
+main{max-width:var(--maxw);margin:0 auto;padding:0 1.2rem 6rem}
+.hero{padding:3.4rem 0 1.2rem}
+.kick{color:var(--accent);font-weight:650;font-size:var(--t-xs);letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:var(--t-h1);line-height:1.08;letter-spacing:-.025em;margin:.5rem 0 .4rem;font-weight:720}
+.lede{color:var(--muted);font-size:1.12rem;max-width:42ch}
+h2{font-size:var(--t-h2);letter-spacing:-.02em;margin:calc(var(--space)*2.6) 0 .3rem;font-weight:680;line-height:1.18;scroll-margin-top:64px}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700;margin-right:.55rem}
+h3{font-size:var(--t-h3);margin:1.3rem 0 .2rem;font-weight:660}
+p{margin:calc(var(--space)*.7) 0}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:var(--code);padding:.1em .38em;border-radius:6px;border:1px solid var(--line)}
+.texfb{color:var(--ink)}
+strong{font-weight:660}
+.c-gain{color:var(--gain-ink);font-weight:600}.c-route{color:var(--route-ink);font-weight:600}.c-oos{color:var(--oos-ink);font-weight:600}.c-ok{color:var(--ok);font-weight:600}.c-warn{color:var(--warn);font-weight:600}
+/* encoding key */
+.keybar{display:flex;flex-wrap:wrap;gap:.4rem .9rem;justify-content:center;font-size:var(--t-xs);color:var(--muted);margin:.4rem 0 0;padding:.5rem .7rem;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.keybar b{display:inline-flex;gap:.34rem;align-items:center;font-weight:600;color:var(--ink)}
+.sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem;margin:1.4rem 0 .5rem}
+.toc a{display:flex;gap:.55rem;align-items:baseline;padding:.6rem .7rem;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:var(--t-sm);transition:.15s}
+.toc a:hover{border-color:var(--accent);text-decoration:none;transform:translateY(-1px)}
+.toc a span{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+/* component tiers: callout (loud) · card (bordered+shadow) · prov (quiet footnote) */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem;margin:var(--space) 0;box-shadow:var(--shadow)}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 12px 12px 0;padding:.75rem 1rem;margin:var(--space) 0;font-size:.97rem}
+.callout.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
+.callout b{display:block;margin-bottom:.1rem}
+.dest{border:1px solid var(--line);border-left:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 6%,var(--surface));border-radius:0 12px 12px 0;padding:.75rem 1rem;margin:var(--space) 0;font-size:.95rem}
+.dest b{color:var(--ok)}
+figure{margin:1.3rem 0;text-align:center}
+figcaption{color:var(--muted);font-size:var(--t-sm);margin-top:.55rem;max-width:56ch;margin-left:auto;margin-right:auto;text-align:left}
+svg{max-width:100%;height:auto;touch-action:none}
+.label{font:600 13px ui-monospace,monospace;fill:var(--ink)}
+.lbl-muted{fill:var(--muted)}
+.axt{font:500 11px ui-monospace,monospace;fill:var(--muted)}
+.arrow{stroke:var(--muted);stroke-width:2;fill:none}
+.dual{display:flex;align-items:center;justify-content:center;gap:.2rem;flex-wrap:wrap}
+.dual svg{width:210px;max-width:43vw}
+.dualarrow{display:flex;flex-direction:column;align-items:center;color:var(--muted);font:700 .82rem ui-monospace,monospace;padding:0 .1rem}
+.dualarrow small{font-weight:500;font-size:.6rem;color:var(--muted)}
+.spaces{display:flex;justify-content:space-around;gap:1rem;font-size:var(--t-xs);color:var(--muted);margin-top:.1rem}
+ul.deflist{margin:.5rem 0;padding-left:1.15rem}
+ul.deflist li{margin:.3rem 0}
+/* interactive lab panel — distinct affordance vs static .card */
+.lab{background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:14px;padding:1rem 1rem .85rem;margin:calc(var(--space)*1.2) 0;box-shadow:var(--shadow)}
+.lab .hd{display:flex;align-items:center;gap:.5rem;font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+.lab .hd::before{content:"◆ interactive";font-size:.62rem;letter-spacing:.04em;background:var(--accent-soft);color:var(--accent);padding:.1rem .42rem;border-radius:999px;text-transform:none;font-weight:700}
+.linkchip{margin-left:auto;font-size:.62rem;font-weight:650;letter-spacing:.02em;text-transform:none;color:var(--muted);background:var(--code);border:1px solid var(--line);padding:.1rem .45rem;border-radius:999px}
+.ctrl{display:flex;align-items:center;gap:.7rem .9rem;flex-wrap:wrap;justify-content:center;margin-top:.7rem;font-size:var(--t-sm)}
+.ctrl label{display:inline-flex;align-items:center;gap:.45rem;color:var(--muted)}
+.slval{font-family:ui-monospace,monospace;font-weight:650;color:var(--ink);min-width:2.4em;text-align:right}
+input[type=range]{accent-color:var(--accent);width:170px;cursor:pointer}
+.read{font-family:ui-monospace,monospace;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+.note{font-size:var(--t-sm);color:var(--muted);margin-top:.4rem;min-height:1.3em;text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--muted);padding:.32rem .7rem;font:600 var(--t-sm) inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:.34rem .8rem;border-radius:9px;font:600 var(--t-sm) inherit;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.swleg{display:inline-flex;align-items:center;gap:.35rem;font-size:var(--t-sm);font-weight:600;color:var(--muted)}
+.swleg i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.lamp{display:inline-flex;align-items:center;gap:.35rem;font-size:var(--t-sm);font-weight:600}
+.lamp i{width:11px;height:11px;border-radius:50%;background:var(--junk);display:inline-block;transition:.25s}
+.lamp.on i{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+.lamp.off i{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 18%,transparent)}
+.verdict{font-weight:680;padding:.1rem .5rem;border-radius:7px;font-size:var(--t-sm)}
+.v-sep{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.v-coin{color:var(--muted);background:var(--code)}
+.v-ent{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+/* L5 bars */
+.bars{position:relative;height:168px;margin:.4rem 0 .2rem}
+.bar{position:absolute;bottom:24px;width:24px;border-radius:4px 4px 0 0;background:var(--junk);transition:left .5s cubic-bezier(.2,.7,.2,1),height .35s ease}
+.bar .fdot{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--ok);transition:width .3s,height .3s,bottom .3s}
+.bar.kept{outline:2px solid var(--ok);outline-offset:2px}
+.bar .rk{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font:600 9px ui-monospace,monospace;color:var(--muted)}
+.cut{position:absolute;top:0;bottom:24px;width:0;border-left:2px dashed var(--warn);transition:left .25s;z-index:2}
+.meter{height:9px;border-radius:6px;background:var(--code);overflow:hidden;margin-top:.2rem;border:1px solid var(--line)}
+.meter > i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.heat rect{transition:fill-opacity .25s}
+.pips{display:inline-flex;gap:4px}.pips i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.2s}.pips i.on{background:var(--accent)}
+/* 2x2 */
+.matcap{font-size:var(--t-sm);color:var(--muted);text-align:center;margin:.2rem 0 .4rem;min-height:1.3em}
+table.grid2{border-collapse:separate;border-spacing:8px;margin:.6rem auto 1rem;width:100%}
+table.grid2 th{color:var(--muted);font-weight:600;font-size:var(--t-xs);text-align:center}
+table.grid2 .rh{color:var(--muted);font-weight:600;font-size:var(--t-xs);text-align:right;white-space:nowrap}
+table.grid2 .cell{background:var(--surface);border:1px solid var(--line);padding:.7rem .8rem;border-radius:12px;font-size:var(--t-sm);vertical-align:top;transition:.25s}
+table.grid2 .cell.modal{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--surface))}
+table.grid2 .cell.active{outline:3px solid var(--accent);outline-offset:1px;transform:translateY(-2px)}
+table.grid2 .cell b{font-size:var(--t-sm)} table.grid2 .cell small{color:var(--muted);display:block;font-size:var(--t-xs);margin-top:.15rem}
+/* provenance — quiet left-rule footnote (calm) */
+.prov{margin:.9rem 0 .3rem;padding:.4rem 0 .4rem .8rem;border-left:3px solid var(--line);font-size:var(--t-sm);line-height:1.5;color:var(--muted)}
+.prov .row{display:flex;gap:.55rem;align-items:baseline;margin:.18rem 0}
+.pv{flex:none;font-size:var(--t-2xs);font-weight:650;letter-spacing:.04em;text-transform:uppercase;padding:.06rem .42rem;border-radius:999px;white-space:nowrap;height:fit-content}
+.pv.est{color:var(--est);background:var(--est-soft)}
+.pv.nov{color:var(--nov);background:var(--nov-soft)}
+.pv.none{color:var(--muted);background:var(--code)}
+.prov .vfy,.legend .vfy{font-style:italic}
+.legend{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:var(--t-sm);color:var(--muted);margin:.4rem 0 .2rem}
+.legend b{display:inline-flex;gap:.4rem;align-items:center;font-weight:600;color:var(--ink)}
+hr{border:none;border-top:1px solid var(--line);margin:2.4rem 0}
+footer{max-width:var(--maxw);margin:0 auto;padding:1.5rem 1.2rem 4rem;color:var(--muted);font-size:var(--t-sm);border-top:1px solid var(--line)}
+.katex{font-size:1.02em}.katex-display{margin:.9rem 0;overflow-x:auto;overflow-y:hidden;padding:.2rem 0}
+@media (prefers-reduced-motion:no-preference){
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+}
+@media (max-width:560px){:root{--t-h1:2rem;--t-h2:1.4rem}body{font-size:1rem}input[type=range]{width:140px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#l1">Skip to the tutorial</a>
+<div class="progress" id="progress"></div>
+<header class="bar">
+  <div class="barwrap">
+    <span class="dot"></span><b>W15 · The Carrier Gate</b><span class="sub">visual tutorial</span>
+    <span class="spacer"></span><button class="toggle" id="themeBtn" aria-label="toggle light / dark theme">◐</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="kick">PaliGemma-2 lineage · gate-3 decision</div>
+    <h1>What lives inside a fine-tuning weight&nbsp;change?</h1>
+    <p class="lede">A ~4 GPU-hour experiment that reads the structure of $\Delta W$ to decide which cheap reuse method — if any — is worth funding. Built from first principles; <strong>drag and click the diagrams.</strong></p>
+  </section>
+
+  <div class="callout reveal">
+    <b>The problem in one line.</b>
+    Fine-tuning <em>preserves representation while rewriting computation</em> — yet we have <strong>no measured practical win</strong> yet. A cheap reuse method — copying only part of a fine-tune onto a fresh model — can work only if the part that carries the new skill is small and findable inside the weight change $\Delta W=W_{\text{after}}-W_{\text{before}}$ (how much fine-tuning moved each weight; built up in Lessons 1–2). Call that part the <em>carrier</em>. Every candidate win depends on its structure, so measuring the carrier once, before training, tells us which methods are even possible. W15 measures it, cheaply, before any method is trained.
+  </div>
+
+  <div class="dest reveal">
+    <b>The result you will be able to rebuild.</b>
+    A <strong>no-retrain, energy-ordered</strong> graft installs <strong>0%</strong> of the RefCOCO capability through rank-512 — the cliff — even though it recovers ~58% of the output-distribution gap. If cheap backbone-reuse is dead, the <strong>2×2</strong> (Lesson 10) decides the next spend. <em>W15 is pre-registered and not yet unblinded: the figures are illustrative, the 2×2 is the decision rule, and the modal cell is a prediction on W12/W14 evidence — not a result.</em>
+  </div>
+
+  <div class="legend reveal" style="justify-content:center">
+    <b><span class="pv est">Established</span> standard ML / math — textbook or published</b>
+    <b><span class="pv nov">Ours</span> this program’s contribution (W12/W13/W14/W15)</b>
+    <span class="vfy">external arXiv IDs are verify-at-freeze</span>
+  </div>
+
+  <div class="keybar reveal" aria-label="figure colour key">
+    <b><span class="sw" style="background:var(--gain)"></span>gain</b>
+    <b><span class="sw" style="background:var(--route)"></span>routing</b>
+    <b><span class="sw" style="background:var(--oos)"></span>out-of-span</b>
+    <b><span class="sw" style="background:var(--junk)"></span>energy / junk</b>
+    <b><span class="sw" style="background:var(--ok)"></span>function / carrier</b>
+    <span class="vfy">one hue, one meaning</span>
+  </div>
+
+  <nav class="toc" aria-label="contents">
+    <a href="#l1"><span>1</span> Matrix = rules</a>
+    <a href="#l2"><span>2</span> Fine-tuning = nudges</a>
+    <a href="#l3"><span>3</span> Gain vs routing</a>
+    <a href="#l4"><span>4</span> Rank &amp; truncation</a>
+    <a href="#l5"><span>5</span> Energy ≠ function</a>
+    <a href="#l6"><span>6</span> Movement saliency</a>
+    <a href="#l7"><span>7</span> Leverage</a>
+    <a href="#l8"><span>8</span> The oracle</a>
+    <a href="#l9"><span>9</span> The overlap</a>
+    <a href="#l10"><span>10</span> The 2×2</a>
+    <a href="#l11"><span>11</span> The statistics</a>
+  </nav>
+  <hr>
+
+  <!-- L1 -->
+  <h2 id="l1" class="reveal"><span class="n">01</span>A weight matrix is a list of input→output rules</h2>
+  <p class="reveal">A weight matrix is a <strong>linear map</strong>: $y=Wx$ sends every input vector $x$ to an output vector $y$. The <strong>singular value decomposition</strong> (SVD) is the key fact behind this whole tutorial — a theorem (Beltrami/Jordan, 1870s): <em>any</em> matrix $W$ acts on space as three operations in sequence. The unit circle of all length-1 inputs is always mapped by $W$ to an <em>ellipse</em>, and an ellipse has perpendicular axes; the SVD pulls those axes out, factoring $W=U\,\Sigma\,V^{\top}$ — <strong>rotate</strong> the input into a new frame $(V^{\top})$, <strong>stretch</strong> along the axes $(\Sigma)$, <strong>rotate</strong> into the output frame $(U)$. This works for <em>every</em> matrix because $U,V$ are built from perpendicular unit vectors (pure rotations, no stretch) and $\Sigma$ is diagonal (pure stretch). The superscript $\top$ means <em>transpose</em> — flip a matrix across its diagonal so columns become rows (a column vector becomes a row); a <em>frame</em> is just a set of perpendicular axes to measure against. For a rotation the transpose is the reverse rotation, so $V^{\top}$ re-expresses $x$ in the $\hat v$ axes: its $i$-th entry is the dot product $\hat v_i\!\cdot x$.</p>
+  <p class="reveal">The three pieces have names you will use all tutorial. The little hat (as in $\hat v_1$) marks a <em>unit vector</em> — length exactly 1; the subscript numbers them, one per dimension. <strong>Orthonormal</strong> means the directions are mutually perpendicular (every pair has dot product 0) <em>and</em> each has unit length — exactly what lets a single dot product $\hat v_i\!\cdot x$ read off how much of $x$ lies along $\hat v_i$ with no cross-talk from the others.</p>
+  <ul class="deflist reveal">
+    <li>the columns of $V$ — $\hat v_1,\hat v_2,\dots$ — are an <strong>orthonormal set of input directions</strong> (the <em>right singular vectors</em>);</li>
+    <li>the columns of $U$ — $\hat u_1,\hat u_2,\dots$ — are an <strong>orthonormal set of output directions</strong> (the <em>left singular vectors</em>);</li>
+    <li>the diagonal entries of $\Sigma$ — $s_1\ge s_2\ge\dots\ge0$ — are the <strong>singular values</strong>, the gains. Each $s_i$ is one non-negative number, and $\Sigma$ is <em>diagonal</em> (zero off the diagonal), so the stretch step multiplies each axis by its own $s_i$ with no mixing. We sort them largest-first by convention, so $s_1$ is the biggest stretch. “Gain” because in $y=Wx$ it is the factor by which input along $\hat v_i$ is amplified ($s_i>1$) or shrunk ($s_i<1$).</li>
+  </ul>
+  <p class="reveal">Multiplying the factors out gives the <strong>rule</strong> form $W=\sum_i s_i\,\hat u_i\hat v_i^{\top}$, so $\;y=\sum_i s_i\,\hat u_i\,(\hat v_i\!\cdot x)$. Each term $\hat u_i\hat v_i^{\top}$ is an <em>outer product</em> — a column times a row, giving a whole matrix (unpacked in Lesson 2), unlike the dot product $\hat v_i\!\cdot x$ (row times column), a single number. The number $\hat v_i\!\cdot x$ is a <strong>projection</strong> — literally <em>how much of the input points along direction $\hat v_i$</em> (a dot product). Each rule takes that amount, multiplies it by the gain $s_i$, and re-emits it along the output direction $\hat u_i$. The widget makes the two frames concrete — drag $x$ on the left and watch the <em>same coefficients</em> rebuild $y$ on the right:</p>
+  <figure class="lab reveal">
+    <div class="hd">SVD: decompose → scale → recompose<span class="linkchip">drag x, or focus + arrows</span></div>
+    <div class="dual">
+      <svg id="l1in" viewBox="0 0 210 210" role="img" aria-label="Input space: the input x split into amounts along the input singular directions v1 and v2"></svg>
+      <div class="dualarrow"><span>W →</span><small>×s₁, ×s₂</small></div>
+      <svg id="l1out" viewBox="0 0 210 210" role="img" aria-label="Output space: y rebuilt along the output singular directions u1 and u2"></svg>
+    </div>
+    <div class="spaces"><span>input space</span><span>output space</span></div>
+    <div class="ctrl">
+      <span>$x=$<span class="read" id="l1xr">(.,.)</span></span>
+      <span>$a_1{=}\hat v_1\!\cdot x{=}$<span class="read" id="l1a1">—</span>, $a_2{=}$<span class="read" id="l1a2">—</span></span>
+      <span>$y=$<span class="read" id="l1yr">(.,.)</span></span>
+    </div>
+    <figcaption><strong>Left (input space):</strong> the unit circle, the orthonormal input axes <span class="c-gain">$\hat v_1$</span> and <span class="c-route">$\hat v_2$</span>, and the input $x$. The dashed parallelogram splits $x$ into amounts $a_1=\hat v_1\!\cdot x$ (along $\hat v_1$) and $a_2=\hat v_2\!\cdot x$ (along $\hat v_2$). <strong>Right (output space):</strong> $W$ multiplies each amount by its gain and re-emits along <span class="c-gain">$\hat u_1$</span>, <span class="c-route">$\hat u_2$</span>, so $y=s_1a_1\hat u_1+s_2a_2\hat u_2$ — and the unit circle becomes the <em>ellipse</em> whose axes are $\hat u_1,\hat u_2$ with half-lengths $s_1,s_2$ (the <span style="color:var(--muted)">dashed circle</span> is that unit circle redrawn at the same scale, so the $1.8\times$ and $0.7\times$ axes are visible directly). Here $s_1{=}1.8>s_2{=}0.7$, so direction&nbsp;1 is <em>louder</em>. Whether louder means <em>more important</em> is the question of Lesson&nbsp;5.</figcaption>
+  </figure>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>The SVD and the input→output-rule reading — foundational linear algebra (Beltrami/Jordan, 1870s; Eckart–Young, 1936).</span></div>
+    <div class="row"><span class="pv none">Ours</span><span>Nothing — pure foundation.</span></div>
+  </div>
+
+  <!-- L2 -->
+  <h2 id="l2" class="reveal"><span class="n">02</span>Fine-tuning adds rules, one outer product at a time</h2>
+  <p class="reveal">Fine-tuning is gradient descent. The model is shown an example with a known correct answer; the <em>loss</em> is one number measuring how far its prediction is from that answer (bigger = more wrong), and each step nudges the weights to reduce it. At one step, for a weight matrix mapping $x\!\to\!y$, three quantities meet: the input activation $x$ the layer saw; the <strong>error signal</strong> $\delta$ — the gradient of the loss with respect to the layer’s output $y$, a vector (same space as $y$) pointing the way $y$ would have to move to most reduce the loss, i.e. <em>which way, and how much, $y$ was wrong</em>; and the step size $\eta$ (the learning rate). The step <em>adds</em> their outer product, $-\eta\,\delta x^{\top}$ — read it as <em>“when the input looked like $x$, nudge the output toward $\delta$.”</em> Unpacking that notation: $x^{\top}$ is $x$ written as a row, so the column $\delta$ (one entry per output) times the row $x^{\top}$ (one entry per input) multiplies out to a full grid the shape of $W$, with entry $(i,j)=\delta_i x_j$. (The opposite order $x^{\top}\delta$ — row times column — would be a single number; order matters.) The minus sign is gradient <em>descent</em>: we step opposite the loss gradient, by an amount set by $\eta$.</p>
+  <p class="reveal">That single update is <strong>rank-1</strong>: every column of $\delta x^{\top}$ is a copy of $\delta$ scaled by one entry of $x$, so the whole matrix is a single coherent rule. <strong>Rank</strong> = how many <em>independent</em> directions (independent rules) a matrix holds — equivalently, its number of nonzero singular values, each nonzero $s_i$ being one independent rule. The full fine-tune sums thousands of <em>different</em> steps, $\Delta W=-\eta\sum_t\delta^{(t)}(x^{(t)})^{\top}$ (each step $t$ has its own input and error). Because each step points a different way, each generally adds a <em>new</em> independent direction the earlier ones did not cover — and independent rank-1 pieces stack: two give rank 2, three give rank 3, and so on, until the directions fill the space and the rank reaches its maximum, <em>full rank</em> ($=\min(\#\text{rows},\#\text{cols})$). Click to watch:</p>
+  <figure class="lab reveal">
+    <div class="hd">one step is an outer product δxᵀ — pile them up</div>
+    <svg id="l2heat" class="heat" viewBox="0 0 256 256" role="img" aria-label="The weight change as the outer product of the error delta (left column) and the input x (top row)"></svg>
+    <div class="ctrl" style="margin-bottom:.1rem">
+      <span>show</span>
+      <span class="seg" id="l2view"><button data-v="step" class="on" aria-pressed="true">this step</button><button data-v="accum" aria-pressed="false">accumulated</button></span>
+    </div>
+    <div class="ctrl">
+      <button class="btn primary" id="l2step">+1 step</button>
+      <button class="btn" id="l2step10">+10</button>
+      <button class="btn" id="l2reset">reset</button>
+      <span aria-live="polite">steps <span class="read" id="l2n">1</span> · rank ≈ <span class="read" id="l2rank">1</span>/6 <span class="pips" id="l2pips"></span></span>
+    </div>
+    <figcaption>The <span class="c-route">top row</span> is the input $x$; the <span class="c-gain">left column</span> is the error $\delta$; the grid is their outer product — cell $(i,j)=\delta_i x_j$ (brightness = magnitude). <strong>This step</strong>: a single update is <em>rank-1</em> — every grid row is the $x$-row rescaled by its $\delta_i$, so all rows have the same shape. <strong>Accumulated</strong>: $\Delta W=\sum\delta x^{\top}$ over many <em>different</em> steps; the rows stop resembling each other and the rank climbs to full (the pips). Full rank means “many gradients accumulated,” <strong>not</strong> “much information” — whether $\Delta W$ is also <em>cheaply compressible</em> (could we keep only a handful of its rules and still get the behavior?) is what Lessons 4–8 test. Full rank does not settle it, because the behavior may live in just a few of those directions; the answer (W14) is <strong>no</strong>.</figcaption>
+  </figure>
+
+  <div class="callout reveal">
+    <b>Why would the capability hide where energy is small? (built only from the spine)</b>
+    A <em>loud</em> direction of $\Delta W$ is one where <em>many</em> gradient steps agreed — the bulk, frequent shifts shared across all of fine-tuning’s data. The rare decision-token capability fires on <em>few</em> examples, so its $\delta x^{\top}$ adds little accumulated norm: it lands in a <em>specific</em> direction that is quiet in energy <em>because it is rare</em>. So $\Delta W$-energy measures <strong>how often a direction was nudged</strong>, not <strong>behavioral necessity</strong> — a hypothesis the spine makes plausible, which is exactly why W13/W14 had to <em>measure</em> it. <span class="prov" style="display:inline;border:0;padding:0;margin-left:.2rem"><span class="pv nov">Ours · framing</span></span>
+  </div>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Gradients are outer products $\delta x^{\top}$; a sum of many is generically full-rank — standard optimization.</span></div>
+    <div class="row"><span class="pv nov">Ours</span><span>The <em>reading</em> that $\Delta W$ is full-rank yet its capability is not cheaply compressible — our framing, set up here and tested in W13/W14.</span></div>
+  </div>
+
+  <!-- L3 -->
+  <h2 id="l3" class="reveal"><span class="n">03</span>Reading the change in the old basis: gain vs routing</h2>
+  <p class="reveal">Write the pre-fine-tuning matrix as $W_{\text{before}}$ (the $W$ of Lessons 1–2), with SVD $W_{\text{before}}=U\Sigma V^{\top}$ — so $U,V$ here are <em>$W_{\text{before}}$’s</em> singular vectors — and fine-tuning gives $W_{\text{after}}=W_{\text{before}}+\Delta W$. The sandwich $M=U^{\top}\Delta W V$ rewrites the change in those old axes: entry $M_{ij}=\hat u_i^{\top}\Delta W\hat v_j$ reads as “feed in old input-direction $\hat v_j$ — how much does the change send along old output-direction $\hat u_i$?” A <strong>diagonal</strong> entry $M_{ii}$ adds to the $\hat v_i\!\to\!\hat u_i$ wire $W_{\text{before}}$ already had: it changes that rule’s <span class="c-gain">gain</span>. An <strong>off-diagonal</strong> $M_{ij}$ couples input $\hat v_j$ to a <em>different</em> output $\hat u_i$ — a connection $W_{\text{before}}$ never had: a new wire (<span class="c-route">routing</span>). Slide between them:</p>
+  <figure class="lab reveal">
+    <div class="hd">gain ↔ routing</div>
+    <svg id="l3svg" viewBox="0 0 360 200" role="img" aria-label="Interactive: the output of input-direction one, swinging from amplifying its own output axis (gain) to a new output axis (routing)">
+      <defs>
+        <marker id="mO" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="var(--ink)"/></marker>
+        <marker id="mD" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="var(--gain)"/></marker>
+        <marker id="mA" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="var(--muted)"/></marker>
+      </defs>
+      <g id="l3grid"></g>
+      <line id="l3aft" stroke="var(--muted)" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#mA)"/>
+      <line id="l3y" stroke="var(--ink)" stroke-width="2.6" marker-end="url(#mO)"/>
+      <line id="l3d" stroke="var(--gain)" stroke-width="3" marker-end="url(#mD)"/>
+      <text class="axt" x="350" y="166" text-anchor="end">û₁ · existing output</text>
+      <text class="axt" x="76" y="15">û₂ · unused → new wire</text>
+    </svg>
+    <div class="ctrl">
+      <label><span class="c-gain">gain</span>
+        <input type="range" id="l3sl" min="0" max="100" value="0" aria-label="gain to routing mix"></label>
+      <span class="c-route">routing</span>
+      <span aria-live="polite">$M_{11}$ (gain) <span class="read" id="l3m11">1.00</span> · $M_{21}$ (routing) <span class="read" id="l3m21">0.00</span></span>
+      <span class="verdict" id="l3v" aria-live="polite">pure gain — louder, same wire</span>
+    </div>
+    <figcaption><strong>Input fixed along $\hat v_1$</strong> (one input direction). The <span style="color:var(--ink);font-weight:700">black</span> arrow is the output the old model already made for it — along that rule’s own axis $\hat u_1$. Fine-tuning adds the <span class="c-gain">change</span> at the tip, and the <span style="color:var(--muted);font-weight:700">dashed</span> arrow is the new output. At <span class="c-gain">gain</span> the change points the <em>same</em> way, so the wire just gets louder — the diagonal entry $M_{11}$. At <span class="c-route">routing</span> it swings to $\hat u_2$, an output direction this input never reached — a new wire, the off-diagonal $M_{21}$. The slider walks one column of $M=U^{\top}\Delta W V$ from its diagonal to its off-diagonal. A third piece, <span class="c-oos">out-of-span</span>: the <em>span</em> of $W_{\text{before}}$ is the set of output directions it can ever produce. A square $n\times n$ map already uses all $n$ output directions — nowhere new to go — but a <em>rectangular</em> matrix (an MLP block, with more output slots $m>n$ than directions it uses) leaves $m-n$ idle, and $\Delta W$ can light those up: a genuinely new output channel. It exists only for rectangular matrices, so it is not shown in this square widget. Measured result: <span class="c-route">routing</span> carries the forgetting; <span class="c-oos">out-of-span</span> is needed for the install.</figcaption>
+  </figure>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>The diagonal/off-diagonal split of $M$ (SVFT, 2405.19597 <span class="vfy">·verify</span>), magnitude-vs-direction (DoRA, 2402.09353 <span class="vfy">·verify</span>), in/out-of-span ratio (OPLoRA, 2510.13003 <span class="vfy">·verify</span>), no-intruder-dimensions (Shuttleworth, 2410.21228 <span class="vfy">·verify</span>).</span></div>
+    <div class="row"><span class="pv nov">Ours · W12</span><span>The dimension-counting (matched-random) null on the split, and the causal result — <em>routing carries the forgetting, out-of-span is necessary for the install</em> (enrichment ≠ energy ≠ function).</span></div>
+  </div>
+
+  <!-- L4 -->
+  <h2 id="l4" class="reveal"><span class="n">04</span>Rank, truncation, and “energy ordering”</h2>
+  <p class="reveal">Apply Lesson 1’s SVD to the change matrix $\Delta W$ itself: its $k$-th term $s_k\hat a_k\hat b_k^{\top}$ is rule $k$, and the singular value $s_k$ is that rule’s <em>energy</em> — the same “loudness” as Lesson 2’s accumulated norm, now made precise (these $s_k$ are $\Delta W$’s singular values, not $W_{\text{before}}$’s). A rank-$r$ <strong>graft</strong> is the truncation $\Delta W_r=\sum_{k\le r}s_k\hat a_k\hat b_k^{\top}$: keep $r$ of $\Delta W$’s rules and add that partial change onto the frozen base model, with no further training. Keeping the $r$ <em>loudest</em> (largest $s_k$) is <strong>energy ordering</strong> — the natural default, since it reconstructs $\Delta W$ with the smallest error (Eckart–Young). Lesson 5 asks whether closest-by-distance is the same as keeps-the-capability. Drag the cut:</p>
+  <figure class="lab reveal">
+    <div class="hd">energy spectrum</div>
+    <svg id="l4svg" viewBox="0 0 480 190" role="img" aria-label="Interactive: the singular-value spectrum and a rank cut"></svg>
+    <div class="ctrl">
+      <label>keep top-r <input type="range" id="l4sl" min="1" max="20" value="4" aria-label="rank cut"><span class="slval" id="l4rv">4</span></label>
+      <span aria-live="polite">energy captured <span class="read" id="l4e">—</span> · effective rank ≈ <span class="read" id="l4reff">—</span>/20</span>
+    </div>
+    <figcaption>Plain rank just counts nonzero rules; the <strong>effective rank</strong> $r_{\text{eff}}=(\sum_k s_k)^2/\sum_k s_k^2$ (a participation-ratio measure) counts how many rules really share the work — all $N$ equally strong gives $r_{\text{eff}}=N$, one rule holding everything gives 1. A spectrum can fall steeply at the very top yet keep a long tail of comparable mid-strength rules, so energy looks steep while $r_{\text{eff}}$ stays large — both true. <strong>Energy-steep does not imply function-cheap</strong>; that gap is Lesson&nbsp;5. (Illustrative; for the real install change $r_{\text{eff}}\approx700\text{–}2200$.)</figcaption>
+  </figure>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Optimal low-rank truncation in Frobenius norm (Eckart–Young, 1936); effective / participation rank — standard.</span></div>
+    <div class="row"><span class="pv none">Ours</span><span>Nothing — pure foundation.</span></div>
+  </div>
+
+  <!-- L5 -->
+  <h2 id="l5" class="reveal"><span class="n">05</span>Energy ≠ function — the heart of everything</h2>
+  <p class="reveal">Now the crux. Each rule has an <strong>energy</strong> (bar height) and a hidden <strong>function</strong> (<span class="c-ok">green dot</span> = does it build the $\langle loc\rangle$ capability). The task is referring-expression localization (RefCOCO): given an image and a phrase, the model must emit a special location token $\langle loc\rangle$ encoding the correct bounding box, so “building the $\langle loc\rangle$ capability” means outputting that correct box. By <em>function</em> we mean a rule’s causal effect on that output: concretely, turn rule $k$ off (set its strength to 0) and watch the probability of the correct $\langle loc\rangle$ token — a big drop means high function (green dot), no change means none, however tall the energy bar. (We make this a number in Lessons 6–7.) The rules that actually carry the capability are the <em>carrier</em>. Choose the carrier layout, the ordering, and how many rules to keep:</p>
+  <figure class="lab reveal">
+    <div class="hd">install the capability<span class="linkchip">sets INSTALL → drives L8 &amp; the 2×2</span></div>
+    <div class="ctrl" style="margin-top:0;margin-bottom:.5rem">
+      <label>carrier
+        <span class="seg" id="l5scen"><button data-s="conc" class="on" aria-pressed="true">concentrated</button><button data-s="dist" aria-pressed="false">distributed</button></span>
+      </label>
+      <label>order by
+        <span class="seg" id="l5ord"><button data-o="energy" class="on" aria-pressed="true">energy</button><button data-o="func" aria-pressed="false">function</button></span>
+      </label>
+    </div>
+    <div class="bars" id="l5bars"><div class="cut" id="l5cut"></div></div>
+    <div class="meter"><i id="l5meter"></i></div>
+    <div class="ctrl">
+      <label>keep top-r <input type="range" id="l5r" min="1" max="12" value="3" aria-label="rules kept"><span class="slval" id="l5rv">3</span></label>
+      <span aria-live="polite">function captured <span class="read" id="l5cap">0%</span></span>
+      <span class="lamp" id="l5lamp"><i></i><span id="l5lampt">not installed</span></span>
+    </div>
+    <div class="note" id="l5note" aria-live="polite"></div>
+    <figcaption><strong>Concentrated:</strong> the function lives in one <em>specific</em> rule that happens to be quiet in energy — energy-ordering reaches it last (the cliff), function-ordering grabs it first (orderable). <strong>Distributed:</strong> the function is spread across all rules, so <em>no</em> ordering helps — you need nearly all of them (rank-tail). This toggle is the whole INSTALL question. <em>An illustration of two regimes — not a claim that low energy means functional.</em></figcaption>
+  </figure>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>The <em>principle</em> magnitude ≠ saliency (Optimal Brain Damage, LeCun 1990); movement importance (Movement Pruning, Sanh 2020 <span class="vfy">·verify</span>); low singular values can matter after fine-tuning (2410.17770 <span class="vfy">·verify</span>).</span></div>
+    <div class="row"><span class="pv nov">Ours · GraftLM/W13/W14</span><span>The demonstration on PaliGemma-2 that the capability sits in a <em>specific carrier subspace energy-ordering does not reach cheaply</em> — a no-retrain energy graft installs <strong>0%</strong> (the cliff). W14: the learned top-$k$ directions install, but a <em>random rotation in the same energy band</em> installs 0 — so it is <strong>subspace-specificity, not low-energy-ness</strong>, and the carrier is high-eff-rank. A demonstrated mechanism, <em>not</em> a proven global law and <em>not</em> “capability is one quiet rule.”</span></div>
+  </div>
+
+  <!-- L6 -->
+  <h2 id="l6" class="reveal"><span class="n">06</span>The right score: movement, not magnitude</h2>
+  <p class="reveal">Let $g=\partial(\text{loss})/\partial w$ be the loss-gradient at one scalar weight — a single number, distinct from Lesson 2’s per-output $\delta$ though both come from the same backward pass. Near the current weights, a small change $\Delta w$ moves the loss by about $g\,\Delta w$ (first-order Taylor). <em>Deleting</em> the weight is the change $\Delta w=-w$, so the loss moves by $\approx -g\,w$, and the <em>size</em> of that move, $|g\,w|$, is how much the weight matters — which can be completely different from how big $|w|$ is. (Here $g\,w$ is ordinary multiplication of two numbers, not the vector dot product of Lesson 1.)</p>
+  <div class="card reveal">
+    <table style="width:100%;border-collapse:collapse;font-size:var(--t-sm)">
+      <tr style="color:var(--muted);font-size:var(--t-xs);text-align:left"><th></th><th>magnitude $|w|$</th><th>gradient $g$</th><th>movement $|g\,w|$</th></tr>
+      <tr><td><code>w_A = 0.1</code></td><td>0.1 — tiny</td><td>50</td><td class="c-ok">5 — big</td></tr>
+      <tr><td><code>w_B = 10</code></td><td>10 — big</td><td>0.01</td><td style="color:var(--muted)">0.1 — tiny</td></tr>
+    </table>
+    <p style="margin-bottom:0"><span style="font-size:var(--t-xs);color:var(--muted)">Illustrative numbers — invented to show $|g\,w|$ can invert $|w|$.</span><br>Magnitude says “keep B”; movement says “A matters far more.” The capability hides in the A’s — small weights with large gradients. <strong>Function-weighting</strong> scores each direction by $|\text{coefficient}\times\text{loss-gradient}|$. A “direction” here is one SVD rule from Lesson 5, and its <em>coefficient</em> is the amount of $\Delta W$ along that rule; scoring that coefficient with $|g\,w|$ gives each rule a movement number — and that number is the hidden green-dot <em>function</em> of Lesson 5, made concrete.</p>
+  </div>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Fully — first-order importance $|g\,w|$ (OBD 1990; Movement Pruning 2020; Fisher / EWC, Kirkpatrick 2017 <span class="vfy">·verify</span>).</span></div>
+    <div class="row"><span class="pv none">Ours</span><span>Nothing in the method.</span></div>
+  </div>
+
+  <!-- L7 -->
+  <h2 id="l7" class="reveal"><span class="n">07</span>“Leverage”: the gradient of the answer token</h2>
+  <p class="reveal">Write $\Delta W$’s own SVD as $\sum_k s_k\,\hat a_k\hat b_k^{\top}$ — $\hat b_k$ the $k$-th input direction, $\hat a_k$ the $k$-th output direction (the $\hat v,\hat u$ of Lesson 1, now for $\Delta W$; these are vectors, unrelated to L1’s scalar coefficients $a_i$). Give each rule a dial $c_k\in[0,1]$ collected into a vector $c=(c_1,c_2,\dots)$, so the graft is $\;\Delta W(c)=\sum_k c_k\,s_k\,\hat a_k\hat b_k^{\top}\;$ ($c{=}0$ is base — all dials off; $c{=}1$ is the full fine-tune). The <strong>leverage</strong> of rule $k$ is the first-order sensitivity of the answer-token log-probability to turning that rule on — the movement idea of Lesson 6, but since the base coefficient is $0$ the $|g\,w|$ product would vanish, so we use the bare gradient (the slope as the rule begins to turn up) and keep its sign (does turning rule $k$ up help or hurt?):</p>
+  $$\text{lev}_k=\left.\frac{\partial\,\log p(\text{correct }\langle loc\rangle)}{\partial c_k}\right|_{c=0}$$
+  <p class="reveal">The bar $|_{c=0}$ means measure the slope at the base model; $\partial/\partial c_k$ is the gradient with respect to dial $k$ alone — one number $\text{lev}_k$ per rule, from a single backward pass. This is the <em>function</em> ordering from Lesson 5.</p>
+  <div class="callout warn reveal"><b>The catch</b> Leverage is taken <em>at base</em>, where the probability of the correct $\langle loc\rangle$ token is essentially zero — we are reading the slope of $\log p$ in a region where the capability does not yet exist. Such a slope can be <em>degenerate</em> (flat, near-zero, or numerically unreliable) and need not predict what happens once rules are on. Two guards: a <strong>base-vs-after rank-check</strong> recomputes the ranking at the fine-tuned model (where the token <em>is</em> emitted) and asks whether the same rules top it; and the <strong>oracle</strong> (next) sidesteps slopes entirely.</div>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Gradient×weight attribution (integrated gradients, Sundararajan 2017 <span class="vfy">·verify</span>); gradient-chosen LoRA directions beating energy (LoRA-GA, EVA, SVD-LLM-V2, PrunedLoRA — all <span class="vfy">·verify</span>).</span></div>
+    <div class="row"><span class="pv nov">Ours · W15 sliver</span><span>Decision-token-specific leverage on a <em>no-retrain</em> graft of a base→FT delta, judged against a matched-norm random-rotation install null on a behavioral capability — a combination we have not found claimed (verify-at-freeze; the LoRA-GA honesty arm is built to collapse it to known prior art if leverage ties whole-loss).</span></div>
+  </div>
+
+  <!-- L8 -->
+  <h2 id="l8" class="reveal"><span class="n">08</span>The oracle ceiling — the cheapest decisive move</h2>
+  <p class="reveal">The <strong>oracle</strong> uses privileged information: instead of guessing each rule’s importance from an at-base slope, it looks at the true fine-tuned model, measures how much each rule <em>actually</em> contributes to the installed capability, and keeps the best $r$. No honest cheap method gets this hindsight, so none can beat it — the oracle curve sits at or above every ordering: the upper bound. The payoff: if even the oracle cannot install at the decision rank, no energy- or leverage-ordered selection can either. That decision rank $r^{*}$ (the star marks a chosen value) is fixed in advance from the compute budget — the largest graft rank we are willing to call “cheap”, not read off the curves. Capability is measured as a fraction of the full fine-tune (FT $=1.0$ is the ceiling; $0$ = base). Drag to $r^{*}$ and read the kill-gate — the <em>cliff</em> is a curve that stays near 0 through hundreds of rules before any late rise:</p>
+  <figure class="lab reveal">
+    <div class="hd">graft cliff · three orderings<span class="linkchip" id="l8mirror">mirrors L5: orderable</span></div>
+    <div class="ctrl" style="margin-bottom:.3rem">
+      <label>rank r <input type="range" id="rank" min="8" max="1024" step="8" value="256" aria-label="rank kept"><span class="slval" id="rankv">256</span></label>
+    </div>
+    <svg id="cliff" viewBox="0 0 520 244" role="img" aria-label="Interactive: capability installed vs rank, for energy, leverage and oracle orderings">
+      <line x1="62" y1="196" x2="490" y2="196" stroke="var(--line)" stroke-width="1.5"/>
+      <line x1="62" y1="30" x2="62" y2="196" stroke="var(--line)" stroke-width="1.5"/>
+      <line x1="62" y1="50" x2="490" y2="50" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <text class="axt" x="486" y="44" text-anchor="end">FT ceiling = 1.0</text>
+      <text class="axt" x="276" y="224" text-anchor="middle">rank r  (directions kept)</text>
+      <text class="axt" x="18" y="115" transform="rotate(-90 18 115)" text-anchor="middle">capability installed (frac of FT)</text>
+      <line id="rstar" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3" y1="30" y2="196"/>
+      <text id="rstarlbl" class="axt" style="fill:var(--warn)" y="26" text-anchor="middle">r*</text>
+      <polyline id="cE" fill="none" stroke="var(--junk)" stroke-width="2.5"/>
+      <polyline id="cL" fill="none" stroke="var(--gain)" stroke-width="2.5"/>
+      <polyline id="cO" fill="none" stroke="var(--ok)" stroke-width="2.5"/>
+      <line id="vmark" y1="30" y2="196" stroke="var(--ink)" stroke-width="1" opacity=".3"/>
+      <circle id="dE" r="4" fill="var(--junk)"/><circle id="dL" r="4" fill="var(--gain)"/><circle id="dO" r="4" fill="var(--ok)"/>
+      <text class="axt" x="62" y="211" text-anchor="middle">8</text>
+      <text class="axt" x="490" y="211" text-anchor="middle">1024</text>
+    </svg>
+    <div class="ctrl">
+      <span class="swleg"><i style="background:var(--junk)"></i>energy <span class="read" id="rE">0.00</span></span>
+      <span class="swleg"><i style="background:var(--gain)"></i>leverage <span class="read" id="rL">0.00</span></span>
+      <span class="swleg"><i style="background:var(--ok)"></i>oracle <span class="read" id="rO">0.00</span></span>
+    </div>
+    <div class="note" id="l8kill" aria-live="polite"></div>
+    <figcaption>Mirrors Lesson 5: <strong>orderable</strong> → the oracle installs early, energy last; <strong>rank-tail</strong> → all three collapse onto the late curve, so even the oracle fails at $r^{*}$. If even the <em>oracle</em> is flat at $r^{*}$, <em>no</em> ordering installs — a ~2 GPU-h test <strong>designed to kill</strong> a whole class of <em>no-retrain</em> methods (a <em>trained</em> graft at $r^{*}$ can still install — that is why the gate-3 program exists). Illustrative; values recomputed at freeze.</figcaption>
+  </figure>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Oracle / upper-bound baselines — standard experimental design.</span></div>
+    <div class="row"><span class="pv nov">Ours · W15</span><span>Using the oracle as the cheap <em>kill-gate</em> for rank-tail-irreducibility of the no-retrain graft; the cliff it probes is our empirical finding.</span></div>
+  </div>
+
+  <!-- L9 -->
+  <h2 id="l9" class="reveal"><span class="n">09</span>The retention overlap: two highlight sets</h2>
+  <p class="reveal">An <strong>edge</strong> $(i,j)$ is one coupling of $M=U^{\top}\Delta W V$ — a wire from input-direction $j$ to output-direction $i$ (Lesson 3). So far we asked only whether we can <em>install</em> the new skill; but fine-tuning also makes the model <em>forget</em> old skills (its general knowledge degrades). Give each edge two movement scores (Lesson 6, $|\text{coefficient}\times\text{loss-gradient}|$), differing only in the loss: $I_{\text{install}}(i,j)$ uses the new-task loss $-\log p(\langle loc\rangle)$ — how much edge $(i,j)$ helps the new capability; $I_{\text{forget}}(i,j)$ uses the <em>old</em>-task loss (general knowledge, e.g. MMLU) — how much changing it hurts what the model already knew. Take each map’s top-$k$ edges and count the shared ones:</p>
+  $$O=\frac{\bigl|\,\text{top-}k(I_{\text{forget}})\cap\text{top-}k(I_{\text{install}})\,\bigr|}{k},\qquad \text{chance}\approx\frac{k}{N}$$
+  <figure class="lab reveal">
+    <div class="hd">are forgetting and install the same edges?<span class="linkchip">sets RETENTION → drives the 2×2</span></div>
+    <svg id="venn" viewBox="0 0 212 238" role="img" aria-label="Interactive: the pool of 100 edges, with the top-10 forget edges and top-10 install edges marked and edges in both lists shown as shared"></svg>
+    <div class="ctrl">
+      <label>shared edges <input type="range" id="ov" min="0" max="10" step="1" value="0" aria-label="number of shared edges"><span class="slval" id="ovv">0</span></label>
+      <span aria-live="polite">O = <span class="read" id="ovOut">0.00</span> · chance <span class="read">0.10</span></span>
+      <span id="ovVerdict" class="verdict v-sep">separable</span>
+    </div>
+    <figcaption>$N$ is the total number of edges, $k$ the size of each top-list; here $N=100$, $k=10$. The grid is the pool of all $N$ edges; the $k$ <span class="c-route">forget-top</span> and $k$ <span class="c-warn">install-top</span> edges are marked, and an edge in <em>both</em> top-lists turns <span class="c-ok">green</span> — those shared ones are what you count (the bar tracks $O$ against the dashed <em>chance</em> tick). Why is chance $\approx k/N$? Pin down the forget set’s $k$ edges; if the install edges fell at random, each lands on a forget-edge with probability $k/N$, giving $\approx k\cdot(k/N)$ shared, or $O\approx k/N=0.1$ after dividing by $k$ — about one shared edge by luck (spread $\approx0.09$, nearly as large as the mean, so a single draw needs the Lesson-11 CI to trust). <strong>Below</strong> chance → <span class="verdict v-sep">separable</span>: install-important and forget-important edges sit on <em>different</em> wires, so you can freeze the forget-wires to keep MMLU while the install lives on untouched wires — still install <em>if</em> the install carrier is in-span; if it lives out-of-span the edge map can’t see it (itself a finding). <strong>Above</strong> → <span class="verdict v-ent">entangled</span>: the same wires carry both, so any edge frozen to stop forgetting also blocks installing, and insulation collapses to “train less”.</figcaption>
+  </figure>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Movement-saliency maps; set-overlap vs a $k/N$ chance baseline — basic statistics; protecting important weights against forgetting = EWC (Kirkpatrick 2017 <span class="vfy">·verify</span>).</span></div>
+    <div class="row"><span class="pv nov">Ours · W15</span><span>The carrier-separability question (forget-edges ⟂ install-edges, function-weighted) as the gate for whether insulation can beat magnitude-EWC, and the prediction that EWC protects the <em>wrong</em> (high-magnitude, not high-function) weights.</span></div>
+  </div>
+
+  <!-- L10 -->
+  <h2 id="l10" class="reveal"><span class="n">10</span>The 2×2 — driven by your choices above</h2>
+  <p class="reveal">The install scenario (Lessons 5/8) and the overlap (Lesson 9) cross to tell the lab which method is alive. <strong>Change them and watch the live cell:</strong></p>
+  <div class="matcap" id="matcap">Showing: INSTALL = orderable × RETENTION = separable</div>
+  <table class="grid2 reveal">
+    <tr><th></th><th>RETENTION: separable</th><th>RETENTION: entangled</th></tr>
+    <tr>
+      <td class="rh">INSTALL:<br>orderable</td>
+      <td class="cell" data-row="top" data-col="sep"><b>both alive</b><small>cheap-install AND insulation</small></td>
+      <td class="cell" data-row="top" data-col="ent"><b>install-side win</b><small>function-graft beats SVD truncation</small></td>
+    </tr>
+    <tr>
+      <td class="rh">INSTALL:<br>rank-tail</td>
+      <td class="cell" data-row="bot" data-col="sep"><b>retention only</b><small>insulation vs magnitude-EWC</small></td>
+      <td class="cell modal" data-row="bot" data-col="ent"><b>neither → principled negative</b><small>irreducibly high-rank AND entangled · redirect to parallel-path / triage</small></td>
+    </tr>
+  </table>
+  <p class="reveal" style="font-size:var(--t-sm)">Each cell follows from its two axes. <em>orderable × separable</em> → both alive: a cheap function-ordered graft installs <em>and</em> frozen forget-edges retain. <em>orderable × entangled</em> → install-side win only: the graft still installs cheaply but retention is dead, so the win is grafting beats plain energy truncation (Lesson 4). <em>rank-tail × separable</em> → retention only: no cheap graft installs, but insulation can still beat magnitude-EWC. <em>rank-tail × entangled</em> → neither cheap path works: a principled negative. <em>Redirect to parallel-path / triage</em> then means: stop carving the skill out of $\Delta W$ and instead train a separate adapter alongside the frozen backbone (parallel-path), or accept the cost and selectively retrain (triage).</p>
+  <p class="reveal" style="font-size:var(--t-sm);color:var(--muted)">The <em>modal</em> cell on W12/W14 evidence was the bottom-right — and that is exactly where W15 <strong>landed</strong> (see the Result below). For ≈4 GPU-h it told the lab the cheap backbone methods are dead and <em>why</em>, instead of 30–70 GPU-h spent the expensive way. (A “coincident” overlap — $O$ at chance — would have lit neither column; the observed $O=0.34$ is clearly entangled, not coincident.)</p>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>A 2×2 of two measured verdicts — trivial structure.</span></div>
+    <div class="row"><span class="pv nov">Ours · W15</span><span>The four gate-3 readings and the decision logic that routes the program’s next spend.</span></div>
+  </div>
+
+  <!-- RESULT — Stage-0 unblind 2026-06-05 -->
+  <h2 id="result" class="reveal"><span class="n">★</span>What W15 found — the gate is closed</h2>
+  <div class="card reveal" style="border-color:var(--warn)">
+    <p style="margin-top:0"><strong>Verdict: rank-tail × entangled</strong> — the modal bottom-right cell, <strong>seed-stable on both ΔW axes</strong> (base→pt and base→mix). <span class="verdict v-ent">principled negative</span></p>
+    <ul style="margin:.4rem 0;padding-left:1.2rem;font-size:var(--t-sm)">
+      <li><strong>INSTALL = rank-tail.</strong> At $r^{*}=512$, energy installs $R_{\text{cap}}=0$ (pt) / $0.015$ (mix), and the <em>oracle</em> — the best first-order in-span selection — installs <strong>0</strong> on both axes (emit&nbsp;0). No energy / leverage / whole-loss / oracle pick of 512 $\Delta W$ rules installs RefCOCO $\langle loc\rangle$; the cliff is not first-order-order-dependent. <em>Scope:</em> a true exhaustive / second-order oracle was not run — this kills the <em>cheap first-order</em> method class, the one on the table.</li>
+      <li><strong>RETENTION = entangled.</strong> The forget- and install-carrier edges <em>co-localize</em>: pooled overlap $O(\text{forget},\text{install})=0.34 \gg$ permuted null $0.12$, yet below the magnitude controls $0.38$ (function-driven, not magnitude) — 6/6 tests survive BH-FDR. And $f_\perp(\text{install})=\mathbf{0.81}$: 81% of the install gradient is out-of-span, so it cannot be frozen/insulated in-span regardless. Insulation-by-separable-subspace is dead.</li>
+    </ul>
+    <p style="margin:.4rem 0 0;font-size:var(--t-sm)"><strong>Decision (§9.8): STOP — no Stage-1 greenlit.</strong> Both cheap gate-3 backbone methods are dead; the $\Delta W$ that installs $\langle loc\rangle$ is a high-rank, out-of-span, forgetting-entangled object. Redirect gate-3 to <em>parallel-path</em> install or a <em>predictive triage</em>. Cost: ≈4 GPU-h to prevent a 30–70 GPU-h blind spend — a <em>saved loss</em>, not a measured win (it does not meet the IFF bar). Full writeup: <code>2026-06-05_w15_result.md</code> (critic-clean, 0 fatal/major).</p>
+  </div>
+
+  <!-- L11 -->
+  <h2 id="l11" class="reveal"><span class="n">11</span>Why the statistics are shaped this way</h2>
+  <p class="reveal">Every verdict must pass four guards: (1) a matched-random null (Lesson 3), (2) the bootstrap CI, (3) seed-stability, and (4) FDR. We make (2) and (3) tangible here:</p>
+  <div class="card reveal">
+    <h3 style="margin-top:0">Bootstrap CI — is the number real, or an accident of the items?</h3>
+    <svg id="ciSvg" viewBox="0 0 480 70" role="img" aria-label="A confidence interval relative to zero"></svg>
+    <div class="ctrl" style="justify-content:flex-start"><button class="btn primary" id="ciBtn">resample</button><span aria-live="polite">effect = <span class="read" id="ciPt">0.06</span>, 95% CI <span class="read" id="ciTxt">[—]</span></span><span class="verdict" id="ciV">—</span><span style="color:var(--muted);font-size:var(--t-xs)">draws: <span class="read" id="ciN">1</span></span></div>
+    <p style="font-size:var(--t-sm);color:var(--muted);margin-bottom:0">Bootstrap = treat your eval set as the whole world: draw a new eval set of the same size by sampling items <em>with replacement</em> (some appear twice, some not at all), recompute the effect, repeat hundreds of times. The spread of those numbers estimates how much the effect would wobble on a fresh eval set, and the 95% CI is the middle 95% of that spread. If it includes 0, a fresh dataset could plausibly have shown no effect — so you cannot claim one.</p>
+  </div>
+  <div class="card reveal">
+    <h3 style="margin-top:0">Seeds — does the verdict survive re-randomization?</h3>
+    <div class="ctrl" style="justify-content:flex-start">
+      <label>underlying
+        <span class="seg" id="seedmode"><button data-m="real" class="on" aria-pressed="true">real effect</button><button data-m="fluke" aria-pressed="false">fluke</button></span>
+      </label>
+      <span class="lamp" id="s0"><i></i>seed 0: <span class="read" id="s0v">—</span></span>
+      <span class="lamp" id="s1"><i></i>seed 1: <span class="read" id="s1v">—</span></span>
+      <button class="btn" id="seedBtn">re-randomize seeds</button>
+      <span class="verdict" id="seedV" aria-live="polite">—</span>
+      <span style="color:var(--muted);font-size:var(--t-xs)">agree <span class="read" id="seedA">0</span> / disagree <span class="read" id="seedD">0</span></span>
+    </div>
+    <p style="font-size:var(--t-sm);color:var(--muted);margin-bottom:0">A <em>seed</em> fixes every random choice in a run (initialization, data order, sampling); re-randomizing reruns with different luck. Toggle the underlying truth above: a <em>real effect</em> re-wins on both seeds (stable ✓), a <em>fluke</em> is a coin so the seeds often disagree. If two seeds disagree, the result is <code>SEED-UNSTABLE</code> = <strong>non-result</strong>, never rounded to the lucky one. <strong>FDR</strong> (false discovery rate, Benjamini–Hochberg): testing many things at once — every edge, every cell — lets some fire by luck (100 tests at 5% give ~5 false hits), so FDR tightens the threshold to bound the fraction of flukes among the findings you keep. E-Q1 died exactly here — disagreeing seeds plus a waived FDR gate. W15 forbids both.</p>
+  </div>
+
+  <div class="prov reveal">
+    <div class="row"><span class="pv est">Established</span><span>Fully — the bootstrap (Efron 1979), Benjamini–Hochberg FDR (1995), seed-stability as standard ML practice.</span></div>
+    <div class="row"><span class="pv none">Ours</span><span>No new method — the contribution is negative: applying these correctly where the prior attempt (E-Q1) waived them.</span></div>
+  </div>
+
+  <div class="card reveal">
+    <h3 style="margin-top:0">Provenance ledger — at a glance</h3>
+    <p style="margin:.3rem 0">Every piece of <strong>mathematical machinery</strong> here is established (SVD, outer-product gradients, low-rank truncation, movement importance, the bootstrap, FDR). The <strong>novelty is empirical and design-level</strong>, all on PaliGemma-2:</p>
+    <ul style="margin:.3rem 0 .2rem;padding-left:1.2rem;font-size:var(--t-sm)">
+      <li><span class="pv nov" style="margin-right:.3rem">W12</span> the dimension-counting null + the causal gain/routing/out-of-span split.</li>
+      <li><span class="pv nov" style="margin-right:.3rem">GraftLM/W13/W14</span> the energy-function decoupling shown on the weight-change — the graft cliff.</li>
+      <li><span class="pv nov" style="margin-right:.3rem">W15</span> the carrier gate: oracle-as-kill-gate, decision-token leverage vs random-rotation null, and the forget/install separability fork.</li>
+    </ul>
+    <p style="margin:.2rem 0 0;font-size:var(--t-sm);color:var(--muted)">All external arXiv IDs are <em>verify-at-freeze</em> (the cite-verify gate): the mapping is checked at the claim level before any citation enters a frozen doc — this program has caught two mis-citations that way.</p>
+  </div>
+
+  <hr>
+  <h2 class="reveal" style="margin-top:1rem">The whole thing in one breath</h2>
+  <p class="lede reveal" style="max-width:none">A matrix is input→output rules (L1); fine-tuning piles rank-1 nudges into a full-rank-but-not-cheaply-compressible $\Delta W$ (L2); read in the old basis it is gain / routing / out-of-span (L3); its own rules truncate by strength — “energy” (L4) — but the capability sits in a <em>specific</em> subspace energy-ordering misses, so loudness ≠ importance (L5); the right score is movement $|g\,w|$ (L6); <strong>leverage</strong> ranks rules by their effect on the answer token (L7), and the <strong>oracle</strong> is the cheap upper-bound on whether <em>any</em> small selection installs <em>without retraining</em> (L8); the <strong>overlap</strong> asks whether forgetting and install are the same edges (L9); and the <strong>2×2</strong> of those answers (L10), defended by nulls, CIs, seeds and FDR (L11), told the lab that <strong>neither</strong> cheap reuse method is worth funding — <em>rank-tail × entangled</em>, the principled negative — for ≈4 GPU-h, before training anything blind.</p>
+</main>
+
+<footer>
+  W15 · The Carrier Gate — companion to the prereg <code>2026-06-04_w15_carrier_gate_prereg.md</code> (frozen <code>ae158c4</code>) and the result <code>2026-06-05_w15_result.md</code> (verdict: rank-tail × entangled, the principled negative). The teaching figures (Lessons 1–9) are illustrative; the Result section's numbers are the measured Stage-0 values, each comparator recomputed from its canonical artifact (prereg §9.0). PaliGemma-2 (Gemma-2) lineage; generation-firewalled.
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var $=function(id){return document.getElementById(id);};
+  var clamp=function(v,a,b){return v<a?a:v>b?b:v;};
+
+  // theme
+  var root=document.documentElement, tb=$('themeBtn'), saved=localStorage.getItem('w15-theme');
+  if(saved) root.setAttribute('data-theme',saved);
+  else if(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches) root.setAttribute('data-theme','dark');
+  function syncT(){tb.textContent=root.getAttribute('data-theme')==='dark'?'☀':'◐';}
+  syncT(); tb.onclick=function(){var t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);localStorage.setItem('w15-theme',t);syncT();};
+
+  // progress
+  var pb=$('progress');
+  function prog(){var h=document.documentElement,m=h.scrollHeight-h.clientHeight;pb.style.width=(m>0?h.scrollTop/m*100:0)+'%';}
+  document.addEventListener('scroll',prog,{passive:true}); prog();
+
+  // reveal
+  var revs=document.querySelectorAll('.reveal');
+  if(reduce||!('IntersectionObserver'in window)){revs.forEach(function(e){e.classList.add('in');});}
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12});revs.forEach(function(e){io.observe(e);});}
+
+  // shared SVG helpers
+  function toVB(svg,e,W,H){var r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];}
+  function setL(el,a,b,c,d){el.setAttribute('x1',a);el.setAttribute('y1',b);el.setAttribute('x2',c);el.setAttribute('y2',d);}
+  function gridLines(g,cx,cy,W,H,sc){
+    var s='';for(var gx=cx%sc;gx<W;gx+=sc)s+='<line x1="'+gx+'" y1="0" x2="'+gx+'" y2="'+H+'" stroke="var(--line)" stroke-width="1"/>';
+    for(var gy=cy%sc;gy<H;gy+=sc)s+='<line x1="0" y1="'+gy+'" x2="'+W+'" y2="'+gy+'" stroke="var(--line)" stroke-width="1"/>';
+    s+='<line x1="'+cx+'" y1="0" x2="'+cx+'" y2="'+H+'" stroke="var(--muted)" stroke-width="1.3"/>';
+    s+='<line x1="0" y1="'+cy+'" x2="'+W+'" y2="'+cy+'" stroke="var(--muted)" stroke-width="1.3"/>';g.innerHTML=s;
+  }
+
+  // ---- L1: SVD as decompose -> scale -> recompose (two panels) ----
+  (function(){
+    var IN=$('l1in'), OUT=$('l1out'); if(!IN||!OUT)return;
+    var tv=30*Math.PI/180, tu=-18*Math.PI/180, s1=1.8, s2=0.7;
+    var v1=[Math.cos(tv),Math.sin(tv)], v2=[-Math.sin(tv),Math.cos(tv)];
+    var u1=[Math.cos(tu),Math.sin(tu)], u2=[-Math.sin(tu),Math.cos(tu)];
+    var cA=105,scA=33, cB=105,scB=33, ix=0.70,iy=1.00,drag=false;   // same scale both panels → ellipse axes read at true 1.8× / 0.7×
+    function Pa(p){return [cA+p[0]*scA, cA-p[1]*scA];}
+    function Pb(p){return [cB+p[0]*scB, cB-p[1]*scB];}
+    IN.innerHTML='<circle cx="'+cA+'" cy="'+cA+'" r="'+scA+'" fill="none" stroke="var(--line)" stroke-width="1.4"/>'+
+      '<line id="l1v1" stroke="var(--gain)" stroke-width="1.4" opacity=".55"/>'+
+      '<line id="l1v2" stroke="var(--route)" stroke-width="1.4" opacity=".55"/>'+
+      '<text id="l1v1t" class="axt" style="fill:var(--gain)">v̂₁</text>'+
+      '<text id="l1v2t" class="axt" style="fill:var(--route)">v̂₂</text>'+
+      '<line id="l1leg1" stroke="var(--gain)" stroke-width="2.5"/>'+
+      '<line id="l1leg2" stroke="var(--route)" stroke-width="2" stroke-dasharray="3 3"/>'+
+      '<circle id="l1halo" r="15" fill="transparent" style="cursor:grab"/>'+
+      '<circle id="l1xh" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5" tabindex="0" role="slider" aria-label="input vector x" style="cursor:grab"/>';
+    var ep='';for(var t=0;t<=2*Math.PI+0.001;t+=0.16){var p=[s1*Math.cos(t)*u1[0]+s2*Math.sin(t)*u2[0], s1*Math.cos(t)*u1[1]+s2*Math.sin(t)*u2[1]],q=Pb(p);ep+=(ep?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);}
+    OUT.innerHTML='<circle cx="'+cB+'" cy="'+cB+'" r="'+scB+'" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 3"/>'+
+      '<path d="'+ep+'Z" fill="none" stroke="var(--muted)" stroke-width="1.6"/>'+
+      '<line id="l1u1" stroke="var(--gain)" stroke-width="1.4" opacity=".55"/>'+
+      '<line id="l1u2" stroke="var(--route)" stroke-width="1.4" opacity=".55"/>'+
+      '<text id="l1u1t" class="axt" style="fill:var(--gain)">û₁</text>'+
+      '<text id="l1u2t" class="axt" style="fill:var(--route)">û₂</text>'+
+      '<line id="l1cont1" stroke="var(--gain)" stroke-width="2.5"/>'+
+      '<line id="l1cont2" stroke="var(--route)" stroke-width="2.5"/>'+
+      '<circle cx="'+cB+'" cy="'+cB+'" r="2.5" fill="var(--muted)"/>'+
+      '<circle id="l1yh" r="5" fill="var(--ink)"/>';
+    function setAx(id,P,d,L){var a=P([-d[0]*L,-d[1]*L]),b=P([d[0]*L,d[1]*L]);setL($(id),a[0],a[1],b[0],b[1]);}
+    function setTx(id,P,d,L){var a=P([d[0]*L,d[1]*L]);$(id).setAttribute('x',a[0]+4);$(id).setAttribute('y',a[1]-3);}
+    setAx('l1v1',Pa,v1,1.6);setAx('l1v2',Pa,v2,1.6);setTx('l1v1t',Pa,v1,1.45);setTx('l1v2t',Pa,v2,1.45);
+    setAx('l1u1',Pb,u1,2.0);setAx('l1u2',Pb,u2,1.25);setTx('l1u1t',Pb,u1,1.9);setTx('l1u2t',Pb,u2,1.1);
+    var xh=$('l1xh'),halo=$('l1halo');
+    function render(){
+      var a1=v1[0]*ix+v1[1]*iy, a2=v2[0]*ix+v2[1]*iy, foot=[a1*v1[0],a1*v1[1]];
+      var pO=Pa([0,0]),pF=Pa(foot),pX=Pa([ix,iy]);
+      setL($('l1leg1'),pO[0],pO[1],pF[0],pF[1]); setL($('l1leg2'),pF[0],pF[1],pX[0],pX[1]);
+      xh.setAttribute('cx',pX[0]);xh.setAttribute('cy',pX[1]);halo.setAttribute('cx',pX[0]);halo.setAttribute('cy',pX[1]);
+      var c1=[s1*a1*u1[0],s1*a1*u1[1]], Y=[c1[0]+s2*a2*u2[0], c1[1]+s2*a2*u2[1]];
+      var qO=Pb([0,0]),qC=Pb(c1),qY=Pb(Y);
+      setL($('l1cont1'),qO[0],qO[1],qC[0],qC[1]); setL($('l1cont2'),qC[0],qC[1],qY[0],qY[1]);
+      $('l1yh').setAttribute('cx',qY[0]);$('l1yh').setAttribute('cy',qY[1]);
+      $('l1xr').textContent='('+ix.toFixed(2)+', '+iy.toFixed(2)+')';
+      $('l1a1').textContent=a1.toFixed(2); $('l1a2').textContent=a2.toFixed(2);
+      $('l1yr').textContent='('+Y[0].toFixed(2)+', '+Y[1].toFixed(2)+')';
+      xh.setAttribute('aria-valuetext','input '+ix.toFixed(2)+', '+iy.toFixed(2)+'; amount along v1 '+a1.toFixed(2)+', along v2 '+a2.toFixed(2));
+    }
+    function setXY(e){var r=IN.getBoundingClientRect();var wx=(e.clientX-r.left)/r.width*210, wy=(e.clientY-r.top)/r.height*210;
+      ix=clamp((wx-cA)/scA,-1.7,1.7); iy=clamp((cA-wy)/scA,-1.7,1.7); render();}
+    IN.addEventListener('pointerdown',function(e){drag=true;xh.style.cursor='grabbing';setXY(e);try{IN.setPointerCapture(e.pointerId);}catch(_){}});
+    IN.addEventListener('pointermove',function(e){if(drag)setXY(e);});
+    IN.addEventListener('pointerup',function(){drag=false;xh.style.cursor='grab';});
+    xh.addEventListener('keydown',function(e){var st=e.shiftKey?0.5:0.12,k=e.key,h=true;
+      if(k==='ArrowRight')ix=clamp(ix+st,-1.7,1.7);else if(k==='ArrowLeft')ix=clamp(ix-st,-1.7,1.7);
+      else if(k==='ArrowUp')iy=clamp(iy+st,-1.7,1.7);else if(k==='ArrowDown')iy=clamp(iy-st,-1.7,1.7);else h=false;
+      if(h){e.preventDefault();render();}});
+    render();
+  })();
+
+  // ---- L2: one step = outer product delta x^T; accumulate to full rank ----
+  (function(){
+    var svg=$('l2heat'); if(!svg)return; var N=6, cell=30, gx=48, gy=42;
+    function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+    function op(v){return (0.05+0.95*Math.min(1,Math.abs(v))).toFixed(3);}
+    var rnd, M, steps, curD, curX, view='step';
+    var midY=gy+N*cell/2;
+    var h='<text class="axt" x="'+(gx+N*cell/2)+'" y="12" text-anchor="middle">input  x  →  (top row)</text>'+
+      '<text class="axt" x="13" y="'+midY+'" text-anchor="middle" transform="rotate(-90 13 '+midY+')">error  δ  ↓  (left column)</text>';
+    for(var j=0;j<N;j++)h+='<rect class="xc" data-j="'+j+'" x="'+(gx+j*cell)+'" y="'+(gy-cell-5)+'" width="'+(cell-3)+'" height="'+(cell-3)+'" rx="4" fill="var(--route)" fill-opacity="0"/>';
+    for(var i=0;i<N;i++)h+='<rect class="dc" data-i="'+i+'" x="'+(gx-cell-5)+'" y="'+(gy+i*cell)+'" width="'+(cell-3)+'" height="'+(cell-3)+'" rx="4" fill="var(--gain)" fill-opacity="0"/>';
+    for(i=0;i<N;i++)for(j=0;j<N;j++)h+='<rect class="gc" data-i="'+i+'" data-j="'+j+'" x="'+(gx+j*cell)+'" y="'+(gy+i*cell)+'" width="'+(cell-3)+'" height="'+(cell-3)+'" rx="4" fill="var(--accent)" fill-opacity="0"/>';
+    svg.setAttribute('viewBox','0 0 '+(gx+N*cell+8)+' '+(gy+N*cell+8)); svg.innerHTML=h;
+    var xc=svg.querySelectorAll('.xc'), dc=svg.querySelectorAll('.dc'), gc=svg.querySelectorAll('.gc');
+    var ph='';for(var p=0;p<N;p++)ph+='<i></i>';$('l2pips').innerHTML=ph;var pips=$('l2pips').querySelectorAll('i');
+    function newStep(){curD=[];curX=[];for(var a=0;a<N;a++){curD.push(rnd()*2-1);curX.push(rnd()*2-1);}
+      for(a=0;a<N;a++)for(var b=0;b<N;b++)M[a][b]+= -0.5*curD[a]*curX[b]; steps++;}
+    function reset(){rnd=rng(7);M=[];for(var a=0;a<N;a++)M.push(new Array(N).fill(0));steps=0;newStep();draw();}
+    function draw(){
+      var mx=1e-6,a,b;for(a=0;a<N;a++)for(b=0;b<N;b++)mx=Math.max(mx,Math.abs(M[a][b]));
+      xc.forEach(function(c){c.setAttribute('fill-opacity',op(curX[+c.dataset.j]));});
+      dc.forEach(function(c){c.setAttribute('fill-opacity',op(curD[+c.dataset.i]));});
+      gc.forEach(function(c){var i=+c.dataset.i,j=+c.dataset.j,val=view==='step'?curD[i]*curX[j]:M[i][j]/mx;c.setAttribute('fill-opacity',op(val));});
+      var rk=view==='step'?1:Math.min(steps,N);
+      $('l2n').textContent=steps; $('l2rank').textContent=rk;
+      pips.forEach(function(pp,ix){pp.className=ix<rk?'on':'';});
+    }
+    $('l2step').onclick=function(){newStep();draw();};
+    $('l2step10').onclick=function(){for(var a=0;a<10;a++)newStep();draw();};
+    $('l2reset').onclick=reset;
+    $('l2view').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;view=b.dataset.v;[].forEach.call(this.children,function(c){var on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);});draw();});
+    reset();
+  })();
+
+  // ---- L3: gain vs routing — does the change amplify input-1's own wire, or build a new one? ----
+  (function(){
+    var svg=$('l3svg'); if(!svg)return; var W=360,H=200,ox=72,oy=150;
+    gridLines($('l3grid'),ox,oy,W,H,30);                 // bold center lines = the û₁ (horizontal) and û₂ (vertical) axes
+    var L=118, C=78, base=$('l3y'), chg=$('l3d'), aft=$('l3aft'), sl=$('l3sl'), vv=$('l3v');
+    function render(){
+      var th=+sl.value/100, phi=th*Math.PI/2;             // 0 = along û₁ (gain), 90° = along û₂ (routing)
+      var bx=ox+L, by=oy;                                 // base output: input-1 → its own axis û₁
+      var tx=bx+C*Math.cos(phi), ty=by-C*Math.sin(phi);   // new output = base + change
+      setL(base,ox,oy,bx,by); setL(chg,bx,by,tx,ty); setL(aft,ox,oy,tx,ty);
+      var col=th<0.5?'var(--gain)':'var(--route)';
+      chg.setAttribute('stroke',col); $('mD').firstChild.setAttribute('fill',col);
+      $('l3m11').textContent=Math.cos(phi).toFixed(2);    // diagonal: input-1 → output-1
+      $('l3m21').textContent=Math.sin(phi).toFixed(2);    // off-diagonal: input-1 → output-2
+      vv.textContent = th<0.04?'pure gain — louder, same wire':th>0.96?'pure routing — new wire':'mixed';
+      vv.className='verdict '+(th<0.5?'v-coin':'v-ent');
+    }
+    sl.addEventListener('input',render); render();
+  })();
+
+  // ---- L4: spectrum (heavy-tailed) ----
+  (function(){
+    var svg=$('l4svg'); if(!svg)return; var n=20, top=26, bot=150, x0=34, bw=18, gap=4;
+    var s=[1.0,0.52,0.38,0.32]; for(var i=4;i<n;i++) s.push(0.30-(i-4)*0.006);  // steep head, long comparable tail
+    var sumE=s.reduce(function(a,b){return a+b*b;},0);
+    var sumS=s.reduce(function(a,b){return a+b;},0);
+    var reff=Math.round(sumS*sumS/sumE);
+    var smax=s[0];
+    var html='';for(i=0;i<n;i++){var h=(bot-top)*(s[i]/smax);html+='<rect x="'+(x0+i*(bw+gap))+'" y="'+(bot-h)+'" width="'+bw+'" height="'+h+'" rx="3" fill="var(--junk)" data-i="'+i+'"/>';}
+    html+='<line id="l4cut" x1="0" y1="'+(top-6)+'" x2="0" y2="'+bot+'" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4 3"/>';
+    html+='<text class="axt" x="'+(x0-8)+'" y="'+top+'" text-anchor="end">s_k</text>';
+    html+='<text class="axt" x="'+(x0+n*(bw+gap)/2)+'" y="'+(bot+22)+'" text-anchor="middle">singular index k →</text>';
+    svg.setAttribute('viewBox','0 0 '+(x0+n*(bw+gap)+6)+' '+(bot+30)); svg.innerHTML=html;
+    var rects=svg.querySelectorAll('rect[data-i]'), cut=$('l4cut'), sl=$('l4sl');
+    function render(){var r=+sl.value, e=0;for(var i=0;i<n;i++){var on=i<r;rects[i].setAttribute('fill',on?'var(--accent)':'var(--junk)');if(on)e+=s[i]*s[i];}
+      var cx=x0+r*(bw+gap)-gap/2; cut.setAttribute('x1',cx);cut.setAttribute('x2',cx);
+      $('l4e').textContent=Math.round(e/sumE*100)+'%'; $('l4rv').textContent=r; $('l4reff').textContent=reff;}
+    sl.addEventListener('input',render); render();
+  })();
+
+  // ---- shared state ----
+  var STATE={install:'orderable', retention:'sep'};
+
+  // ---- L8 cliff (declared before L5 so L5's render can call it) ----
+  var updateCliff=function(){};
+  (function(){
+    var X0=62,X1=490,Y0=196,YC=50, RSTAR=512;
+    function xOf(r){return X0+(r-8)/(1024-8)*(X1-X0);}
+    function yOf(v){return Y0-v/0.97*(Y0-YC);}
+    function curveR(r,onset){if(r<onset)return 0;var t=(r-onset)/(1024-onset);return 0.97*(t<1?t*(2-t):1);}
+    function poly(onset){var p='';for(var r=8;r<=1024;r+=24){p+=xOf(r)+','+yOf(curveR(r,onset))+' ';}return p.trim();}
+    var rank=$('rank');
+    $('rstar').setAttribute('x1',xOf(RSTAR));$('rstar').setAttribute('x2',xOf(RSTAR));$('rstarlbl').setAttribute('x',xOf(RSTAR));
+    updateCliff=function(){
+      var tail = STATE.install==='ranktail';
+      var oE=tail?540:512, oL=tail?540:300, oO=tail?540:120;   // rank-tail: all three collapse onto the late curve (oracle never below energy)
+      $('cE').setAttribute('points',poly(oE));$('cL').setAttribute('points',poly(oL));$('cO').setAttribute('points',poly(oO));
+      var r=+rank.value; $('rankv').textContent=r;
+      var vE=curveR(r,oE),vL=curveR(r,oL),vO=curveR(r,oO);
+      $('rE').textContent=vE.toFixed(2);$('rL').textContent=vL.toFixed(2);$('rO').textContent=vO.toFixed(2);
+      var x=xOf(r);$('vmark').setAttribute('x1',x);$('vmark').setAttribute('x2',x);
+      $('dE').setAttribute('cx',x);$('dE').setAttribute('cy',yOf(vE));
+      $('dL').setAttribute('cx',x);$('dL').setAttribute('cy',yOf(vL));
+      $('dO').setAttribute('cx',x);$('dO').setAttribute('cy',yOf(vO));
+      var oStar=curveR(RSTAR,oO), kill=oStar<0.15;
+      $('l8kill').innerHTML='oracle @ r*='+RSTAR+' = <span class="read">'+oStar.toFixed(2)+'</span> → '+
+        (kill?'<span class="c-warn">KILL — no ordering installs</span>':'<span class="c-ok">survives — an ordering installs</span>');
+      $('l8mirror').textContent='mirrors L5: '+(tail?'rank-tail':'orderable');
+    };
+    rank.addEventListener('input',updateCliff); updateCliff();
+  })();
+
+  // ---- L5: energy vs function ordering ----
+  (function(){
+    var wrap=$('l5bars'); if(!wrap)return; var n=12, maxH=120;
+    var energy=[]; for(var i=0;i<n;i++)energy.push(1-i*0.06);
+    var scen='conc', ord='energy', keep=3;
+    function funcOf(){var f=new Array(n).fill(0);
+      if(scen==='conc'){ f[n-2]=1.0; } else { for(var i=0;i<n;i++)f[i]=1/n; } return f;}
+    var bars=[],fdots=[],rks=[];
+    for(i=0;i<n;i++){var b=document.createElement('div');b.className='bar';
+      var fd=document.createElement('div');fd.className='fdot';b.appendChild(fd);
+      var rk=document.createElement('span');rk.className='rk';b.appendChild(rk);
+      wrap.appendChild(b);bars.push(b);fdots.push(fd);rks.push(rk);}
+    var cut=$('l5cut');
+    function render(){
+      var f=funcOf(), idx=[]; for(var i=0;i<n;i++)idx.push(i);
+      idx.sort(function(a,b){return ord==='energy'?energy[b]-energy[a]:f[b]-f[a];});
+      var pos=new Array(n); idx.forEach(function(di,slot){pos[di]=slot;});
+      var slotW=100/n;
+      for(i=0;i<n;i++){var b=bars[i],slot=pos[i],fh=energy[i]*maxH;
+        b.style.left='calc('+(slot*slotW)+'% + 6px)';
+        b.style.height=(18+fh)+'px';
+        b.className='bar'+(slot<keep?' kept':'');
+        var dd=Math.round(4+Math.sqrt(f[i])*18);
+        if(f[i]>0.001){fdots[i].style.display='block';fdots[i].style.width=dd+'px';fdots[i].style.height=dd+'px';fdots[i].style.bottom=(18+fh+6)+'px';}
+        else fdots[i].style.display='none';
+        rks[i].textContent=(slot+1);
+      }
+      cut.style.left='calc('+(keep*slotW)+'% + 0px)';
+      var cap=0;for(i=0;i<keep;i++)cap+=f[idx[i]];
+      var pct=Math.round(cap*100); $('l5cap').textContent=pct+'%'; $('l5meter').style.width=pct+'%'; $('l5rv').textContent=keep;
+      var installed=cap>0.999;
+      $('l5lamp').className='lamp '+(installed?'on':'off'); $('l5lampt').textContent=installed?'installed ✓':'not installed';
+      // reactive teaching note
+      var note='';
+      if(scen==='dist'&&keep<n) note='Ordering can’t help — the function is spread across all 12 rules (rank-tail). Flip “order by” and nothing moves.';
+      else if(scen==='conc'&&!installed&&ord==='energy') note='Energy-ordering misses the quiet carrier — switch “order by” to function.';
+      else if(scen==='conc'&&installed&&ord==='func') note='Function-ordering found the specific carrier at the front.';
+      else if(installed) note='Installed — every functional rule is inside the cut.';
+      $('l5note').textContent=note;
+      STATE.install = (scen==='conc') ? 'orderable' : 'ranktail';
+      updateMatrix(); if(typeof updateCliff==='function')updateCliff();
+    }
+    function segClick(seg,attr,set){ $(seg).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;set(b.dataset[attr]);
+      [].forEach.call(this.children,function(c){var on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);});render();});}
+    segClick('l5scen','s',function(v){scen=v;});
+    segClick('l5ord','o',function(v){ord=v;});
+    $('l5r').addEventListener('input',function(){keep=+this.value;render();});
+    render();
+  })();
+
+  // ---- L9: overlap as a set intersection over the 100-edge pool ----
+  (function(){
+    var svg=$('venn'); if(!svg)return;
+    var N=100, cols=10, cell=16, gap=3, x0=16, y0=14, st=cell+gap, mw=150;
+    var Fpos=[3,11,17,24,28,35,42,56,61,78];   // the k=10 forget-top edges (fixed, scattered)
+    var Opos=[7,19,33,40,47,52,66,71,84,90];   // the install-only edges they swap onto as overlap grows
+    var h='';
+    for(var p=0;p<N;p++){var cx=x0+(p%cols)*st, cy=y0+((p/cols)|0)*st;
+      h+='<rect class="ec" data-p="'+p+'" x="'+cx+'" y="'+cy+'" width="'+cell+'" height="'+cell+'" rx="3"/>';}
+    var my=y0+cols*st+18, mx=x0+30;
+    h+='<text class="axt" x="'+x0+'" y="'+(my+4)+'">O</text>';
+    h+='<rect x="'+mx+'" y="'+(my-6)+'" width="'+mw+'" height="12" rx="6" fill="var(--line)"/>';
+    h+='<rect id="ovbar" x="'+mx+'" y="'+(my-6)+'" width="0" height="12" rx="6"/>';
+    h+='<line id="ovchance" x1="'+(mx+0.1*mw)+'" y1="'+(my-11)+'" x2="'+(mx+0.1*mw)+'" y2="'+(my+9)+'" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="2 2"/>';
+    h+='<text class="axt" x="'+(mx+0.1*mw)+'" y="'+(my-13)+'" text-anchor="middle">chance .10</text>';
+    svg.setAttribute('viewBox','0 0 '+(x0+cols*st+6)+' '+(my+16)); svg.innerHTML=h;
+    var cells=svg.querySelectorAll('.ec'), ov=$('ov'),out=$('ovOut'),V=$('ovVerdict'),bar=$('ovbar');
+    function render(){
+      var s=+ov.value,O=s/10; out.textContent=O.toFixed(2); $('ovv').textContent=s;
+      var role={};                                  // s of the forget edges are ALSO install-top (shared); rest disjoint
+      for(var i=0;i<10;i++)role[Fpos[i]]=i<s?'shared':'forget';
+      for(i=0;i<10-s;i++)role[Opos[i]]='install';
+      cells.forEach(function(c){var rl=role[+c.dataset.p],f,o,sw='none';
+        if(rl==='shared'){f='var(--ok)';o=1;sw='var(--ink)';}   // in BOTH top-lists = the carrier; ink ring so it pops
+        else if(rl==='forget'){f='var(--route)';o=.85;}
+        else if(rl==='install'){f='var(--warn)';o=.85;}
+        else{f='var(--line)';o=.22;}                            // the rest of the N-edge pool
+        c.setAttribute('fill',f);c.setAttribute('fill-opacity',o);
+        c.setAttribute('stroke',sw);c.setAttribute('stroke-width',sw==='none'?'0':'2.4');});
+      bar.setAttribute('width',(O*mw).toFixed(1));
+      V.classList.remove('v-sep','v-coin','v-ent');
+      var col;
+      if(O<0.05){V.textContent='separable';V.classList.add('v-sep');STATE.retention='sep';col='var(--ok)';}
+      else if(O<=0.15){V.textContent='coincident';V.classList.add('v-coin');STATE.retention='coin';col='var(--muted)';}
+      else{V.textContent='entangled';V.classList.add('v-ent');STATE.retention='ent';col='var(--warn)';}
+      bar.setAttribute('fill',col);
+      updateMatrix();
+    }
+    ov.addEventListener('input',render); render();
+  })();
+
+  // ---- L10: live 2x2 ----
+  function updateMatrix(){
+    var inst=STATE.install, ret=STATE.retention;
+    var row=inst==='orderable'?'top':'bot';
+    var col=ret==='sep'?'sep':(ret==='ent'?'ent':null); // coincident -> neither
+    document.querySelectorAll('table.grid2 .cell').forEach(function(c){
+      c.classList.toggle('active', col!==null && c.dataset.row===row && c.dataset.col===col);
+    });
+    var cap=$('matcap'); if(cap){
+      cap.textContent = ret==='coin'
+        ? 'Showing: INSTALL = '+inst+' × RETENTION = coincident (at chance) — inconclusive, neither cell'
+        : 'Showing: INSTALL = '+inst+' × RETENTION = '+(ret==='sep'?'separable':'entangled');
+    }
+  }
+  window.updateMatrix=updateMatrix;
+
+  // ---- L11a: bootstrap CI (animated) ----
+  (function(){
+    var svg=$('ciSvg'); if(!svg)return; var W=480,x0=40,x1=440,y=38;
+    function X(v){return x0+(v- -0.10)/(0.30- -0.10)*(x1-x0);}
+    svg.innerHTML='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="var(--line)" stroke-width="1.5"/>'+
+      '<line x1="'+X(0)+'" y1="14" x2="'+X(0)+'" y2="'+(y+18)+'" stroke="var(--warn)" stroke-dasharray="3 3"/>'+
+      '<text x="'+X(0)+'" y="12" text-anchor="middle" class="axt">0</text>'+
+      '<rect id="ciBar" x="0" y="'+(y-7)+'" width="0" height="14" rx="7" fill="color-mix(in srgb,var(--accent) 24%,transparent)" stroke="var(--accent)" style="transition:x .4s ease,width .4s ease"/>'+
+      '<circle id="ciPtD" cy="'+y+'" r="5" fill="var(--accent)" style="transition:cx .4s ease"/>';
+    var draws=0;
+    function draw(pt,lo,hi){
+      $('ciBar').setAttribute('x',X(lo));$('ciBar').setAttribute('width',Math.max(2,X(hi)-X(lo)));
+      $('ciPtD').setAttribute('cx',X(pt));
+      $('ciPt').textContent=pt.toFixed(3);$('ciTxt').textContent='['+lo.toFixed(3)+', '+hi.toFixed(3)+']';
+      var v=$('ciV'),ok=lo>0; v.textContent=ok?'real effect':'crosses 0 — no effect';v.className='verdict '+(ok?'v-sep':'v-ent');
+    }
+    function resample(){var pt=0.02+Math.random()*0.07,w=0.05+Math.random()*0.05; draws++; $('ciN').textContent=draws; draw(pt,pt-w,pt+w);}
+    $('ciBtn').onclick=resample; draw(0.06,0.012,0.108);
+  })();
+
+  // ---- L11b: seeds — a real effect re-wins on both seeds; a fluke is a coin, so seeds disagree ----
+  (function(){
+    var btn=$('seedBtn'); if(!btn)return; var agree=0,dis=0, mode='real';
+    function one(el,tv,p){var v=Math.random()<p?'win':'no'; $(tv).textContent=v; el.className='lamp '+(v==='win'?'on':'off'); return v;}
+    function go(){var p=mode==='real'?0.9:0.5, a=one($('s0'),'s0v',p),b=one($('s1'),'s1v',p),V=$('seedV');
+      if(a===b){agree++;V.textContent=a==='win'?'stable ✓':'stable null';V.className='verdict '+(a==='win'?'v-sep':'v-coin');}
+      else{dis++;V.textContent='SEED-UNSTABLE → non-result';V.className='verdict v-ent';}
+      $('seedA').textContent=agree;$('seedD').textContent=dis;}
+    $('seedmode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
+      [].forEach.call(this.children,function(c){var on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);});
+      agree=0;dis=0;go();});
+    btn.onclick=go; go();
+  })();
+
+  // ---- KaTeX: lazy, SRI-pinned, Save-Data-aware, graceful fallback ----
+  var KX='https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
+  function texFallback(){
+    if(document.querySelector('.katex')||document.querySelector('.texfb'))return;
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), nodes=[],n;
+    while(n=walker.nextNode()){ if(n.nodeValue.indexOf('$')>=0 && !n.parentNode.closest('script,style,code,.texfb')) nodes.push(n);}
+    nodes.forEach(function(t){
+      var html=t.nodeValue.replace(/\$\$([^$]+)\$\$|\$([^$]+)\$/g,function(m,a,b){return '<code class="texfb">'+(a||b)+'</code>';});
+      if(html!==t.nodeValue){var sp=document.createElement('span');sp.innerHTML=html;t.parentNode.replaceChild(sp,t);}
+    });
+  }
+  function rm(){ if(window.renderMathInElement){renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});} }
+  function addTag(el,integ,cb){el.crossOrigin='anonymous';if(integ)el.integrity=integ;if(cb){el.onload=cb;el.onerror=cb;}document.head.appendChild(el);}
+  var booted=false;
+  function boot(){ if(booted)return; booted=true;
+    var sd=navigator.connection&&navigator.connection.saveData;
+    if(sd){ texFallback(); return; }                                 // reduced-data path: no 270KB fetch
+    var css=document.createElement('link'); css.rel='stylesheet'; css.href=KX+'katex.min.css';
+    addTag(css,'sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV');
+    var s1=document.createElement('script'); s1.src=KX+'katex.min.js';
+    addTag(s1,'sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8',function(){
+      var s2=document.createElement('script'); s2.src=KX+'contrib/auto-render.min.js';
+      addTag(s2,'sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05',rm);
+    });
+    setTimeout(function(){ if(!document.querySelector('.katex')) texFallback(); },2500); // offline / SRI-block safety net
+  }
+  if(document.readyState!=='loading') boot(); else window.addEventListener('DOMContentLoaded',boot);
+})();
+</script>
+</body>
+</html>

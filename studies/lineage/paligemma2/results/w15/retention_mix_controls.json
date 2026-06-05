@@ -1,0 +1,15 @@
+{
+  "experiment": "w15_retention_controls",
+  "pg_variant": "base-mix",
+  "planted": {
+    "identical_O": 1.0,
+    "disjoint_O": 0.0
+  },
+  "frozen": {
+    "frac_headline": 0.5,
+    "degen_rtol": 0.001,
+    "n_boot": 2000,
+    "n_null": 2000,
+    "seed": 1337
+  }
+}

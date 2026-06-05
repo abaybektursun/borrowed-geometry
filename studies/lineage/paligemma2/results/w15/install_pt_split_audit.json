@@ -1,0 +1,10 @@
+{
+  "install_n_hashes": 942,
+  "tasks": {
+    "refcoco": {
+      "eval_n_hashes": 750,
+      "overlap": 0
+    }
+  },
+  "overlap_total": 0
+}

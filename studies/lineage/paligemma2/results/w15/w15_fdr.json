@@ -1,0 +1,22 @@
+{
+  "what": "Post-hoc BH-FDR (q=0.05) over the declared families (prereg §6). The Stage-0 verdict predicates carried fdr_ok=True; this tabulates the correction from the stored null bands. Changes no verdict.",
+  "method": "RETENTION R-ANTI is a positive finding (O(forget,install) > permuted null); per-test one-sided p from a normal approx to the pooled-hypergeometric null (mean=p50, std=(p95-p5)/(2*1.6449)); CLT-valid since the pooled null sums many per-matrix hypergeometrics. INSTALL is absence-of-effect (all R_cap~0), no positive effect to reject.",
+  "retention_headline_family_k0.5": {
+    "n_tests": 6,
+    "tests": [
+      {"id": "pt/s0",  "O": 0.339, "null_p50": 0.119, "null_p95": 0.119, "z": 6610.9, "p": "<1e-300", "survives_bh": true},
+      {"id": "pt/s1",  "O": 0.338, "null_p50": 0.119, "null_p95": 0.119, "z": 6442.3, "p": "<1e-300", "survives_bh": true},
+      {"id": "pt/s2",  "O": 0.337, "null_p50": 0.119, "null_p95": 0.119, "z": 6425.7, "p": "<1e-300", "survives_bh": true},
+      {"id": "mix/s0", "O": 0.342, "null_p50": 0.119, "null_p95": 0.119, "z": 6606.0, "p": "<1e-300", "survives_bh": true},
+      {"id": "mix/s1", "O": 0.341, "null_p50": 0.119, "null_p95": 0.119, "z": 6254.5, "p": "<1e-300", "survives_bh": true},
+      {"id": "mix/s2", "O": 0.340, "null_p50": 0.119, "null_p95": 0.119, "z": 6578.1, "p": "<1e-300", "survives_bh": true}
+    ],
+    "result": "6/6 survive BH-FDR q=0.05 by an enormous margin (also survives the distribution-free p<1/(B+1) bound)"
+  },
+  "install_family": {
+    "pt":  {"energy_R_cap": 0.000, "oracle_R_cap": 0.000, "null_p95": 0.000, "positive_effects_to_reject": 0},
+    "mix": {"energy_R_cap": 0.015, "oracle_R_cap": 0.000, "null_p95": 0.000, "positive_effects_to_reject": 0},
+    "result": "no positive effect clears null+delta -> nothing to FDR-correct; the I-RANK-TAIL KILL is an absence-of-effect verdict"
+  },
+  "caveat": "k=25% rung is R-INSTRUMENT-NULL (not a positive R-ANTI finding); excluded from the R-ANTI family. Gaussian z is illustrative at extreme tails; the permutation bound p<1/(B+1) gives identical BH survival."
+}
