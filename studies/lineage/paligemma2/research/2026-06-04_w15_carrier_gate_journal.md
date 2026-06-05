@@ -260,6 +260,17 @@ r*=512 selection, privileged info). The capability is **rank-tail-irreducible**:
 (function-graft ladder) is dead; INSTALL Stage-1 is NOT greenlit.** (Disclosed bound, §8-T4: this
 is a first-order-attribution oracle; "best *first-order* r*=512 selection is dead.")
 
-Generality (base-mix) running (`w15_install_mix`). RETENTION arm next.
+**Generality (base-mix) — REPRODUCES.** `I-RANK-TAIL`, seed_stable, despite a much larger
+ceiling (PG2-mix RefCOCO **0.610** vs pt 0.350). energy R_cap=0.015 (≈floor, within δ=0.05),
+**oracle R_cap=0.0**, leverage/whole-loss=0, null=0, base↔after rank-corr 0.127. So the cliff is
+rank-tail-irreducible on **both** ΔW axes. (`results/w15/install_mix_metrics.json`.)
+
+Nuance for the writeup: on mix, energy (0.015) > oracle (0.0). The "oracle" is a *first-order
+attribution* selection (σ·uᵀG_full v at the full graft), not a strict exhaustive upper bound, so
+it can underperform energy when the attribution is uninformative (the §8-T4 caveat, concrete). Both
+sit within δ_install of the zero null, so the conclusion holds; the honest claim is **"no first-
+order r*=512 selection installs"** — a true exhaustive oracle is intractable (disclosed).
+
+**INSTALL arm verdict (both axes): I-RANK-TAIL.** RETENTION arm next.
 
 <!-- next entry: ### 2026-06-XX — Entry 4: Stage-0 RETENTION + the 2×2 fork -->
