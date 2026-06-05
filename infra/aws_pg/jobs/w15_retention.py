@@ -162,7 +162,10 @@ def main():
         rc_items = [install_items[i] for i in order[:a.grad_n]]
         rc_batches = S._refcoco_batches(B, proc, rc_items, train_batch=2)
         gi, li = S.decoder_weight_grad(pg_before, paths, dkeys, rc_batches, S.refcoco_ce, device)
-        mb, _lids = S.mmlu_blank_batches(proc, a.mmlu_per_subject, 4, device,
+        # MMLU is 5-shot → ~2000-token prompts; at batch>1 the backward activation graph OOMs the
+        # 44GB L40S (RefCOCO's short seqs are fine at batch 2). batch_size=1 keeps the long-sequence
+        # backward at ~1/4 the peak (≈19GB total) with large margin.
+        mb, _lids = S.mmlu_blank_batches(proc, a.mmlu_per_subject, 1, device,
                                          max_subjects=(4 if a.smoke else None))
         gf, lf = S.decoder_weight_grad(pg_before, paths, dkeys, mb, S.mmlu_blank_ce, device)
         grads[sd] = {"install": {k: gi[k].float() for k in dkeys},
