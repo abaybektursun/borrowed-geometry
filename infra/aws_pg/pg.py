@@ -171,6 +171,7 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
     budget_sec = int(budget_min * 60)
     iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights)
     expr, deadline = _arm_deadline(iid, budget_sec)
+    _register(s3_prefix, iid, deadline)        # durable registry → reconciler can never miss it
     out = {"instance_id": iid, "type": launched_type, "tried": types, "s3_prefix": s3_prefix,
            "reap": expr, "deadline_utc": deadline.strftime("%Y-%m-%dT%H:%M:%SZ"),
            "bucket": C.BUCKET}
@@ -396,46 +397,127 @@ def collect(prefix, expect=None):
 
 
 # ---- cli -----------------------------------------------------------------------------------
-def watchdog(s3_prefix):
-    """Stall detector for a server-side pipeline (the safety net for the silent-idle failure
-    mode). Reads STATUS + out/pipeline_status.json + the instance state and classifies:
-      COMPLETE — STATUS=exit=0 or pipeline_status.state=complete            → exit 0
-      FAILED   — STATUS present and != exit=0                               → exit 1 (alarm)
-      RUNNING  — an instance is up (and no terminal STATUS yet)             → exit 2
-      STALLED  — NO instance up, NO terminal STATUS, not complete           → exit 1 (alarm!)
-                 the instance vanished without finishing and nobody noticed.
-    Cron it every ~15 min (or call from a scheduled agent): a non-zero exit IS the alarm a stall
-    would otherwise hide. Prints a one-line verdict + how far the pipeline got. A brief
-    terminated-but-STATUS-not-yet-propagated window can read STALLED for one tick; it self-clears."""
-    status = _read_status(s3_prefix)
-    prog = None
+# ===========================================================================
+# Durable active-jobs registry + fleet-wide reconciler — the root-cause fix for the
+# silent-idle / missed-completion failure mode. `pg run` registers every launch; a
+# scheduled reconciler routine (cron, server-side) lists the registry every N min,
+# classifies each job, and ACTS on terminal ones — so no completion/error is ever missed,
+# independent of the laptop, this session, or background-notification reliability. A
+# terminal job STAYS registered until `pg ack`ed, so a skipped tick can't lose it.
+# ===========================================================================
+
+REG_PREFIX = "registry/active/"
+BOOT_GRACE_MIN = 12        # no-instance + no-STATUS within this of launch = LAUNCHING, not STALLED
+
+
+def _reg_key(s3_prefix):
+    return REG_PREFIX + s3_prefix.replace("/", "__") + ".json"
+
+
+def _register(s3_prefix, instance_id, deadline):
+    """Record a launched job so a later reconcile finds it AFTER its instance is gone."""
+    body = json.dumps({"s3_prefix": s3_prefix, "instance_id": instance_id,
+                       "launched_utc": _now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                       "deadline_utc": deadline.strftime("%Y-%m-%dT%H:%M:%SZ")})
+    s3.put_object(Bucket=C.BUCKET, Key=_reg_key(s3_prefix), Body=body.encode())
+
+
+def _list_registry():
+    out = []
+    r = s3.list_objects_v2(Bucket=C.BUCKET, Prefix=REG_PREFIX)
+    for o in r.get("Contents", []):
+        try:
+            out.append(json.loads(s3.get_object(Bucket=C.BUCKET, Key=o["Key"])["Body"].read()))
+        except ClientError:
+            pass
+    return out
+
+
+def _pipeline_progress(s3_prefix):
     try:
         body = s3.get_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/out/pipeline_status.json")["Body"].read()
-        prog = json.loads(body)
+        return json.loads(body)
     except ClientError as e:
         if e.response["Error"]["Code"] not in ("404", "NoSuchKey", "NotFound"):
             raise
+        return None
+
+
+def classify(s3_prefix, launched_utc=None):
+    """State of ONE job. Returns (state, detail) with state in
+    COMPLETE / FAILED / RUNNING / LAUNCHING / STALLED. `launched_utc` (from the registry) kills
+    the launch-window false-positive: no-instance + no-STATUS during boot reads LAUNCHING, not
+    STALLED. STALLED = instance gone, no terminal STATUS, past boot grace (the real silent death)."""
+    status = _read_status(s3_prefix)
+    prog = _pipeline_progress(s3_prefix)
+    tag = (f"{prog.get('completed')}/{prog.get('n_steps')} steps" if prog else "")
+    if (status and status.strip() == "exit=0") or (prog and prog.get("state") == "complete"):
+        return "COMPLETE", f"exit=0 {tag}".strip()
+    if status and status.strip() != "exit=0":
+        return "FAILED", f"STATUS {status.strip()} {tag}".strip()
     try:
         _resolve_instance_by_prefix(s3_prefix)
-        up = True
+        return "RUNNING", tag or "instance up"
     except RuntimeError:
-        up = False
-    tag = (f"{prog.get('completed')}/{prog.get('n_steps')} steps, state={prog.get('state')}"
-           if prog else "no pipeline_status.json")
+        pass
+    if launched_utc:
+        age = (_now() - dt.datetime.strptime(launched_utc.rstrip("Z"), "%Y-%m-%dT%H:%M:%S")
+               .replace(tzinfo=dt.timezone.utc)).total_seconds() / 60
+        if age < BOOT_GRACE_MIN:
+            return "LAUNCHING", f"{age:.0f}m old, booting {tag}".strip()
+    return "STALLED", f"instance gone, no STATUS {tag}".strip()
 
-    if (status and status.strip() == "exit=0") or (prog and prog.get("state") == "complete"):
-        print(f"[watchdog] {s3_prefix}: COMPLETE ({tag})")
+
+def watchdog(s3_prefix):
+    """Single-job state check (uses the registry's launched_utc if present for the boot grace).
+    exit 0=COMPLETE, 1=FAILED/STALLED (alarm), 2=RUNNING/LAUNCHING."""
+    launched = None
+    try:
+        launched = json.loads(s3.get_object(Bucket=C.BUCKET, Key=_reg_key(s3_prefix))["Body"].read()).get("launched_utc")
+    except ClientError:
+        pass
+    st, detail = classify(s3_prefix, launched)
+    print(f"[watchdog] {s3_prefix}: {st} ({detail})")
+    return {"COMPLETE": 0, "FAILED": 1, "STALLED": 1, "RUNNING": 2, "LAUNCHING": 2}[st]
+
+
+def reconcile():
+    """Fleet-wide reconciler — the awareness primitive a scheduled routine runs every N min.
+    Classifies every job in the active registry. A terminal job (COMPLETE/FAILED/STALLED) stays
+    registered until `pg ack`ed, so it re-surfaces every reconcile — it CANNOT be silently missed.
+    Exit code = the action the caller must take:
+      1  some job FAILED or STALLED          → surface the error (loud), investigate
+      2  some job COMPLETE (and none failed)  → pull results, advance pipeline, then `pg ack`
+      0  all jobs RUNNING/LAUNCHING, or registry empty → nothing to do (legitimately idle)."""
+    entries = _list_registry()
+    if not entries:
+        print("[reconcile] active registry empty — no AWS jobs in flight")
         return 0
-    if status and status.strip() != "exit=0":
-        print(f"[watchdog] {s3_prefix}: FAILED — STATUS {status.strip()} ({tag})")
+    buckets = {}
+    for e in sorted(entries, key=lambda x: x.get("s3_prefix", "")):
+        st, detail = classify(e["s3_prefix"], e.get("launched_utc"))
+        buckets.setdefault(st, []).append(e["s3_prefix"])
+        print(f"[reconcile] {st:9s} {e['s3_prefix']}  ({detail})")
+    if buckets.get("FAILED") or buckets.get("STALLED"):
+        print(f"[reconcile] ALARM: failed={buckets.get('FAILED', [])} stalled={buckets.get('STALLED', [])}")
         return 1
-    if up:
-        print(f"[watchdog] {s3_prefix}: RUNNING ({tag})")
+    if buckets.get("COMPLETE"):
+        print(f"[reconcile] ACTIONABLE: complete (pull+ack)={buckets['COMPLETE']}")
         return 2
-    print(f"[watchdog] {s3_prefix}: *** STALLED *** — no instance up, no terminal STATUS ({tag}). "
-          f"The pipeline instance vanished without finishing — the silent-idle failure mode. "
-          f"Re-launch the pipeline (it resumes cheaply; completed steps are in S3).")
-    return 1
+    return 0
+
+
+def ack(s3_prefix):
+    """Remove a job from the active registry once its terminal state has been HANDLED (results
+    pulled / error surfaced). Until ack'd it re-surfaces in every reconcile (so it can't be lost)."""
+    s3.delete_object(Bucket=C.BUCKET, Key=_reg_key(s3_prefix))
+    print(f"[ack] {s3_prefix} removed from active registry")
+
+
+def register_cli(s3_prefix, instance_id="(manual)", deadline_min=240):
+    """Manually register a job already launched outside the auto-register path."""
+    _register(s3_prefix, instance_id, _now() + dt.timedelta(minutes=deadline_min))
+    print(f"[register] {s3_prefix} added to active registry")
 
 
 def main():
@@ -499,9 +581,19 @@ def main():
     co.add_argument("--expect", type=int)
 
     wd = sub.add_parser("watchdog",
-                        help="stall detector for a server-side pipeline (cron-able safety net): "
-                             "exit 0=complete, 1=failed/STALLED (alarm), 2=running")
+                        help="single-job state: exit 0=complete, 1=failed/STALLED (alarm), 2=running")
     wd.add_argument("s3_prefix")
+
+    sub.add_parser("reconcile",
+                   help="fleet-wide reconciler over the active registry (the scheduled-routine "
+                        "primitive): exit 1=any failed/stalled, 2=any complete (pull+ack), 0=all in flight")
+
+    ak = sub.add_parser("ack", help="remove a HANDLED terminal job from the active registry")
+    ak.add_argument("s3_prefix")
+
+    rg = sub.add_parser("register", help="manually register a job into the active registry")
+    rg.add_argument("s3_prefix")
+    rg.add_argument("--deadline-min", type=int, default=240)
 
     a = p.parse_args()
     if a.cmd == "run":
@@ -537,6 +629,12 @@ def main():
         collect(a.prefix, a.expect)
     elif a.cmd == "watchdog":
         sys.exit(watchdog(a.s3_prefix))
+    elif a.cmd == "reconcile":
+        sys.exit(reconcile())
+    elif a.cmd == "ack":
+        ack(a.s3_prefix)
+    elif a.cmd == "register":
+        register_cli(a.s3_prefix, deadline_min=a.deadline_min)
 
 
 if __name__ == "__main__":
