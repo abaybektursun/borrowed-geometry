@@ -28,7 +28,13 @@ import pathlib
 
 
 def _degenerate(s, rtol=1e-3):
-    """Fraction of adjacent singular-value gaps below rtol·σ_max (basis non-identifiable there)."""
+    """Spectral-FLATNESS diagnostic: fraction of adjacent singular-value gaps below rtol·σ_max.
+    NOTE: weight matrices have smoothly-decaying (power-law) spectra, so this fraction is naturally
+    HIGH (the tail's consecutive σ are close) — it does NOT mean the dominant basis is non-identifiable.
+    Reported per-matrix as a diagnostic (prereg 'logged count'); the per-matrix EXCLUSION is disabled
+    by default (--degen-max 1.0) because this heuristic over-flags smooth decay and would drop the whole
+    population. Basis-dependence of the top-k overlap is instead assessed by the seed control, the
+    magnitude control, and the k∈{25,50,75}% robustness (the §6 confirmatory battery)."""
     import torch
     s = torch.as_tensor(s, dtype=torch.float64)
     smax = s[0].clamp_min(1e-30)
@@ -98,7 +104,10 @@ def main():
     ap.add_argument("--mmlu-per-subject", type=int, default=4, help="MMLU items/subject for G_forget")
     ap.add_argument("--frac", type=float, default=0.50, help="headline top-edge energy fraction")
     ap.add_argument("--frac-robust", default="0.25,0.75", help="robustness fractions (F5)")
-    ap.add_argument("--degen-max", type=float, default=0.5, help="exclude matrix if degen fraction >")
+    ap.add_argument("--degen-max", type=float, default=1.0,
+                    help="exclude matrix if spectral-flatness fraction > this. Default 1.0 = include all "
+                         "(the flatness heuristic over-flags smooth weight-spectrum decay); degeneracy is "
+                         "logged as a diagnostic, basis-robustness via seed/magnitude/k controls.")
     ap.add_argument("--n-null", type=int, default=2000)
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--smoke", action="store_true")
@@ -161,11 +170,13 @@ def main():
     # ---- PASS 1: per-matrix basis ONCE (the 182 SVDs), then cheap records for every (seed, frac) ----
     records = {sd: {str(f): [] for f in fracs} for sd in seeds}   # records[sd][frac] = [per-matrix dicts]
     fperp = {sd: [] for sd in seeds}
+    degens = []                                                  # spectral-flatness diagnostic (logged)
     excluded = 0
     for ki, k in enumerate(dkeys):
         Wb = base_sd[k].detach().double().cpu()
         dW = after_sd[k].detach().double().cpu() - Wb
         U, V, M, I_mag, R_eff, degen = matrix_basis(Wb, dW)     # the only SVD, once per matrix
+        degens.append(degen)
         if degen > a.degen_max:
             excluded += 1
             del U, V, M, I_mag
@@ -180,7 +191,11 @@ def main():
         del U, V, M, I_mag
         if (ki + 1) % 40 == 0:
             print(f"[w15-ret] basis {ki + 1}/{len(dkeys)} matrices ({excluded} degenerate so far)", flush=True)
-    print(f"[w15-ret] per-matrix basis done: {len(dkeys) - excluded} kept, {excluded} degenerate", flush=True)
+    degen_diag = {"mean": float(np.mean(degens)), "max": float(np.max(degens)),
+                  "n_excluded": excluded, "degen_max_threshold": a.degen_max, "rtol": 1e-3}
+    print(f"[w15-ret] per-matrix basis done: {len(dkeys) - excluded} kept, {excluded} excluded "
+          f"(spectral-flatness mean={degen_diag['mean']:.3f} max={degen_diag['max']:.3f}; "
+          f"exclusion threshold {a.degen_max})", flush=True)
 
     # ---- PASS 2: pool + cluster-bootstrap + permuted null + verdict, per (seed, frac) ----
     seed_results = {}
@@ -226,7 +241,7 @@ def main():
     metrics = {"experiment": "w15_retention", "status": "confirmatory", "pg_variant": a.pg_variant,
                "config": {"seeds": seeds, "grad_n": a.grad_n, "mmlu_per_subject": a.mmlu_per_subject,
                           "fracs": fracs, "degen_max": a.degen_max, "n_null": a.n_null, "n_boot": a.n_boot},
-               "swap_gate": gate,
+               "swap_gate": gate, "degeneracy_diag": degen_diag,
                "grad_ce": {sd: {"install_ce": grads[sd]["install_ce"], "forget_ce": grads[sd]["forget_ce"]}
                            for sd in seeds},
                "per_seed": seed_results,
