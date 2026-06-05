@@ -233,4 +233,33 @@ short g6e.8xlarge runs, each self-terminated.
 
 → §9.2 GREEN. Proceeding to §9.3 FREEZE.
 
-<!-- next entry: ### 2026-06-XX — Entry 3: Stage-0 unblind (2×2 fork) -->
+### 2026-06-04 — Entry 3: Stage-0 INSTALL arm (pt) — I-RANK-TAIL (seed-stable)
+
+**INSTALL base-pt, full scale (eval_n=1975, grad_n=256, n_rot=8, 3 seeds) → `I-RANK-TAIL`,
+seed_stable=True.** (`results/w15/install_pt_metrics.json`; run `w15_install_pt`.)
+
+| selection | R_cap @ r*=512 |
+|---|---|
+| energy | 0.0 |
+| **oracle** (privileged ceiling) | **0.0** (emit 0.0) |
+| leverage (×3 seeds) | 0.0 |
+| whole-loss / LoRA-GA (×3 seeds) | 0.0 |
+| random-rotation null (8 draws) | mean/p5/p50/p95 all 0.0 |
+
+Anchors reproduce canonical exactly: FLOOR 0.0, **CEILING 0.3499** (= e4_capreadout_sweep),
+ceiling_emit 0.936. Full-rank install ceiling = 0.797 (BASELINES comparator b). base↔after
+leverage rank-corr = **0.125** across seeds (low → the base leverage map is non-resolving, §8-T2,
+as expected since FLOOR emits no `<loc>`). `oracle_full_ce=9.11` — the oracle gradient came from
+a real, non-degenerate GT-`<loc>` signal at the full graft, yet its top-512 directions install 0.
+
+**Reading.** At r*=512, *no* selection of ΔW directions installs the RefCOCO `<loc>` capability —
+not energy, not leverage, not whole-loss, and crucially **not the oracle** (the best-possible
+r*=512 selection, privileged info). The capability is **rank-tail-irreducible**: full-rank
+(1024) installs 0.797, but any 512 directions install 0. This *sharpens* the graft-cliff finding
+(GraftLM): the cliff is rank-tail, not order-dependent. **→ the cheap install-method track
+(function-graft ladder) is dead; INSTALL Stage-1 is NOT greenlit.** (Disclosed bound, §8-T4: this
+is a first-order-attribution oracle; "best *first-order* r*=512 selection is dead.")
+
+Generality (base-mix) running (`w15_install_mix`). RETENTION arm next.
+
+<!-- next entry: ### 2026-06-XX — Entry 4: Stage-0 RETENTION + the 2×2 fork -->

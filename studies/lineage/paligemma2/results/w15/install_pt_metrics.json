@@ -1,0 +1,170 @@
+{
+  "experiment": "w15_install",
+  "status": "confirmatory",
+  "pg_variant": "base-pt",
+  "config": {
+    "rstar": 512,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "eval_n": 1975,
+    "grad_n": 256,
+    "n_rot": 8,
+    "delta_install": 0.05,
+    "n_boot": 2000,
+    "K_MAX": 1024
+  },
+  "swap_gate": {
+    "lm_swap_info": {
+      "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+      "n_decoder_keys_swapped": 287,
+      "n_embedding_keys_kept": 1,
+      "embedding_keys_kept": [
+        "embed_tokens.weight"
+      ]
+    },
+    "decoder_max_abs_delta_vs_PG": 0.1640625,
+    "embed_lm_head_kept_identical": true,
+    "vision_tower_PG_identical": true,
+    "projector_PG_identical": true,
+    "forward_finite_before": true,
+    "forward_finite_after": true
+  },
+  "anchors": {
+    "floor": 0.0,
+    "ceiling": 0.349873417721519,
+    "denom": 0.349873417721519,
+    "floor_emit": 0.0005063291139240507,
+    "ceiling_emit": 0.9362025316455697
+  },
+  "energy": {
+    "metric": 0.0,
+    "emit": 0.0,
+    "R_cap": 0.0
+  },
+  "oracle": {
+    "metric": 0.0,
+    "emit": 0.0,
+    "R_cap": 0.0
+  },
+  "oracle_full_ce": 9.11237446963787,
+  "random_rotation_null": {
+    "mean": 0.0,
+    "p5": 0.0,
+    "p50": 0.0,
+    "p95": 0.0,
+    "n_draws": 8,
+    "samples": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "per_seed": {
+    "0": {
+      "leverage": {
+        "metric": 0.0,
+        "emit": 0.0,
+        "R_cap": 0.0
+      },
+      "wholeloss": {
+        "metric": 0.0,
+        "emit": 0.0,
+        "R_cap": 0.0
+      },
+      "leverage_ce": 33.00262635946274,
+      "wholeloss_ce": 24.635645352303982,
+      "base_after_rank_corr": 0.12613793323366246
+    },
+    "1": {
+      "leverage": {
+        "metric": 0.0,
+        "emit": 0.0,
+        "R_cap": 0.0
+      },
+      "wholeloss": {
+        "metric": 0.0,
+        "emit": 0.0,
+        "R_cap": 0.0
+      },
+      "leverage_ce": 32.87090460956097,
+      "wholeloss_ce": 24.95021689683199,
+      "base_after_rank_corr": 0.12439603669344028
+    },
+    "2": {
+      "leverage": {
+        "metric": 0.0,
+        "emit": 0.0,
+        "R_cap": 0.0
+      },
+      "wholeloss": {
+        "metric": 0.0,
+        "emit": 0.0,
+        "R_cap": 0.0
+      },
+      "leverage_ce": 32.87714260816574,
+      "wholeloss_ce": 24.591283723711967,
+      "base_after_rank_corr": 0.12534016239464701
+    }
+  },
+  "contrasts": {
+    "0": {
+      "leverage_minus_energy": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n_boot": 2000
+      },
+      "leverage_minus_wholeloss": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n_boot": 2000
+      }
+    },
+    "1": {
+      "leverage_minus_energy": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n_boot": 2000
+      },
+      "leverage_minus_wholeloss": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n_boot": 2000
+      }
+    },
+    "2": {
+      "leverage_minus_energy": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n_boot": 2000
+      },
+      "leverage_minus_wholeloss": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "n_boot": 2000
+      }
+    }
+  },
+  "verdict": {
+    "per_seed": [
+      "I-RANK-TAIL",
+      "I-RANK-TAIL",
+      "I-RANK-TAIL"
+    ],
+    "seed_stable": true,
+    "headline": "I-RANK-TAIL"
+  }
+}
