@@ -306,6 +306,12 @@ Verdict **RANK-TAIL × ANTI unchanged**; figure verdict-labels unchanged → no 
 **§9.8: STOP at the principled negative** — no Stage-1 track greenlit. W15 runbook §9.0–9.8
 executed end-to-end. Deliverable: the cheap gate-3 backbone methods are dead (cheap-install by
 first-order reordering AND insulation by separable subspace), at ≈4 GPU-h, redirecting gate-3.
+**Gate sealed (formal documentation):** the blog companion `blog/w15_carrier_gate.html` finalized
+with the measured numbers + the rank-tail×entangled verdict + the STOP decision (teaching figures
+stay illustrative; the Result section is the real Stage-0 values, all matched vs the metrics). And
+**BH-FDR tabulated** (`results/w15/w15_fdr.json`): the §6 gate was invoked `fdr_ok=True`; the
+post-hoc family-wise correction confirms 6/6 R-ANTI tests survive q=0.05 (O≈0.34 vs a near-zero-
+variance pooled null) and INSTALL has no positive effect to reject — no verdict changes.
 
 **Orchestration epilogue:** the ~4h post-completion idle (jobs ended 16:00, agent re-engaged
 19:56 only on user prompt) was a SECOND, distinct failure from the overnight one: the launchd
