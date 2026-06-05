@@ -292,4 +292,25 @@ launchd reconciler (16:00:07Z reconcile rc=2 → headless `claude -p` pulled+ack
 bracketed this study is now closed (see `aws-pg` SKILL.md "NEVER-MISS orchestration"). Two CUDA
 OOMs were fixed mid-run (pg_after on GPU; MMLU 5-shot long-seq backward at batch>1).
 
-<!-- next entry: ### 2026-06-XX — Entry 5: critic fold (if any) -->
+### 2026-06-05 — Entry 5: §9.7 critic fold → result final; §9.8 STOP
+
+Adversarial critic (15 agents, 3 attack dims × verify; `2026-06-05_w15_critic.json`): **0
+confirmed fatal/major** (raised 16, verified 12). 4 precision/framing minors folded into the
+result doc: (1) rescope the headline from "rank-tail-irreducible" → **"irreducible by first-order
+in-span r* selection"** (the oracle is first-order + in-span; f_perp=0.81 ⇒ it can't see the
+out-of-span carrier; exhaustive/second-order oracle not run); (2) same first-order scoping for the
+generality claim; (3) note the forget-gradient seed-invariance + the Stage-1 strengthening (3
+disjoint MMLU hold-outs); (4) sharpen IFF framing — preventive (a saved loss), not a measured win.
+Verdict **RANK-TAIL × ANTI unchanged**; figure verdict-labels unchanged → no figure regen.
+
+**§9.8: STOP at the principled negative** — no Stage-1 track greenlit. W15 runbook §9.0–9.8
+executed end-to-end. Deliverable: the cheap gate-3 backbone methods are dead (cheap-install by
+first-order reordering AND insulation by separable subspace), at ≈4 GPU-h, redirecting gate-3.
+
+**Orchestration epilogue:** the ~4h post-completion idle (jobs ended 16:00, agent re-engaged
+19:56 only on user prompt) was a SECOND, distinct failure from the overnight one: the launchd
+reconciler handled the *job* (separate headless agent) but nothing re-invoked *this* session,
+which had ended its turn with no armed trigger. Fix: a session-side heartbeat (re-armed each turn
+while work is outstanding) re-invokes this session every ~4 min; the durable version is a
+harness-managed `/loop`/ScheduleWakeup. Two layers now: session heartbeat (live-session idle) +
+launchd reconciler (no-session). Rule recorded.
