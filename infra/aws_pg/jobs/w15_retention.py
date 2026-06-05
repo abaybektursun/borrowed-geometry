@@ -144,8 +144,15 @@ def main():
     lm_before = pg_before.get_submodule(paths["language_model"])
     lm_after = pg_after.get_submodule(paths["language_model"])
     dkeys = S._decoder_keys()
-    base_sd = {k: v.detach().clone() for k, v in lm_before.state_dict().items()}
-    after_sd = {k: v.detach().clone() for k, v in lm_after.state_dict().items()}
+    # Extract both decoder state-dicts to CPU and free pg_after BEFORE the gradient backward: only
+    # after_sd is needed downstream (M = Uᵀ(after−before)V on CPU), and the gradients run on pg_before
+    # alone. Holding pg_after (~6GB) + cuda state-dict clones (~10GB) alongside pg_before + the fp32
+    # grads-on-182-matrices OOMs the 44GB L40S — so keep the SDs off-GPU and drop the teacher now.
+    base_sd = {k: v.detach().clone().cpu() for k, v in lm_before.state_dict().items()}
+    after_sd = {k: v.detach().clone().cpu() for k, v in lm_after.state_dict().items()}
+    del pg_after, lm_after
+    if device == "cuda":
+        torch.cuda.empty_cache()
 
     # ---- gradients on GPU, per seed (G at W_before = base decoder) → CPU fp32 to bound RAM ----
     grads = {}     # grads[seed] = {"install": {key:G}, "forget": {key:G}}  (fp32 CPU)
@@ -163,7 +170,7 @@ def main():
                      "install_ce": li, "forget_ce": lf}
         print(f"[w15-ret] seed {sd}: refcoco_ce={li:.4f} mmlu_blank_ce={lf:.4f} (gradients cached)",
               flush=True)
-    del pg_after, pg_before                                  # free GPU; the rest is CPU weight-math
+    del pg_before                                            # pg_after already freed; rest is CPU weight-math
     if device == "cuda":
         torch.cuda.empty_cache()
 
