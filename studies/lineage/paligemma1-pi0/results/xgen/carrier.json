@@ -1,0 +1,3261 @@
+{
+  "torch": "2.12.0+cu130",
+  "meta": {
+    "base_repo": "google/gemma-2b",
+    "base_revision": "main",
+    "pg1_repo": "google/paligemma-3b-pt-224",
+    "base_model_type": "gemma"
+  },
+  "n_matched": 126,
+  "n_mlp": 54,
+  "recon_gate_residual": 6.578598322549646e-16,
+  "null_draws": 2000,
+  "null_seeds": [
+    1337,
+    2024,
+    7
+  ],
+  "shuffle_draws": 50,
+  "mlp_summary": {
+    "median_f_perp": 0.8674934190048733,
+    "median_f_perp_ci95": [
+      0.8659962285000924,
+      0.8686159402282851
+    ],
+    "null_p95_median": 0.8751351042031911,
+    "null_p95_median_per_seed": [
+      0.875139409014113,
+      0.8751317087653977,
+      0.8751341948300623
+    ],
+    "shuffle_f_perp_mean": 0.8714197899060089,
+    "enrichment_median": 0.9914210502912837,
+    "descriptive_out_of_span": false
+  },
+  "per_matrix": [
+    {
+      "key": "layers.0.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.861343987953742,
+      "E_gain": 4.546870404314269,
+      "gain_frac": 0.000307837362086608,
+      "route_frac": 0.13834817468417138,
+      "in_span_frac": 0.138656012046258,
+      "C_route": 2.309564229204898,
+      "n_degenerate_pairs": 1938,
+      "degen_route_frac": 0.0009295410235983141,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8613439879537421,
+        "std": 1.1102230246251565e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.0.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8667420521575547,
+      "E_gain": 21.375269215574015,
+      "gain_frac": 0.0013908322803941348,
+      "route_frac": 0.13186711556205113,
+      "in_span_frac": 0.13325794784244527,
+      "C_route": 3.781087949366335,
+      "n_degenerate_pairs": 1951,
+      "degen_route_frac": 0.0008485275550431093,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8731930085869546,
+        "std": 9.811730520096739e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.0.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8603026901786721,
+      "E_gain": 17.784285021167708,
+      "gain_frac": 0.001213094128199641,
+      "route_frac": 0.1384842156931282,
+      "in_span_frac": 0.13969730982132783,
+      "C_route": 2.3649505579087973,
+      "n_degenerate_pairs": 1943,
+      "degen_route_frac": 0.000935502831770503,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749805028453749,
+        "std": 0.00012090950456870231,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.0.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8018076787889726,
+      "E_gain": 27.18124671403274,
+      "gain_frac": 0.021043415545561564,
+      "route_frac": 0.17714890566546587,
+      "in_span_frac": 0.19819232121102742,
+      "C_route": 1.768075439406716,
+      "n_degenerate_pairs": 77,
+      "degen_route_frac": 0.0016830347697151277,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.0.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.1513355351171062e-16,
+      "E_gain": 16.392528972184213,
+      "gain_frac": 0.008004164537199323,
+      "route_frac": 0.9919958354628008,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 7.071683623745883,
+      "n_degenerate_pairs": 1999,
+      "degen_route_frac": 0.000903836576870184,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.0.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 10.039022574672899,
+      "gain_frac": 0.004901866491539501,
+      "route_frac": 0.9950981335084604,
+      "in_span_frac": 1.0,
+      "C_route": 5.560827095111978,
+      "n_degenerate_pairs": 2007,
+      "degen_route_frac": 0.0009319740676023707,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.0.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.5164697002262303,
+      "E_gain": 117.28879691958016,
+      "gain_frac": 0.22153393411964611,
+      "route_frac": 0.26199636565412365,
+      "in_span_frac": 0.48353029977376977,
+      "C_route": 3.033429284039671,
+      "n_degenerate_pairs": 191,
+      "degen_route_frac": 0.005120981672374556,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.1.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8639161384134069,
+      "E_gain": 4.880494567486784,
+      "gain_frac": 0.00032429518906054245,
+      "route_frac": 0.1357595663975325,
+      "in_span_frac": 0.13608386158659305,
+      "C_route": 1.9217432496901576,
+      "n_degenerate_pairs": 1974,
+      "degen_route_frac": 0.0009118800496858213,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8639161384134069,
+        "std": 1.570092458683775e-17,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.1.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8705566205224154,
+      "E_gain": 25.733109129153156,
+      "gain_frac": 0.0016264553760464197,
+      "route_frac": 0.12781692410153814,
+      "in_span_frac": 0.12944337947758455,
+      "C_route": 4.38518427261787,
+      "n_degenerate_pairs": 1955,
+      "degen_route_frac": 0.0009056940721717105,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8728785072535082,
+        "std": 0.00010795872286837299,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.1.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8635631345186541,
+      "E_gain": 6.0835205395933265,
+      "gain_frac": 0.0004052814812077635,
+      "route_frac": 0.13603158400013815,
+      "in_span_frac": 0.13643686548134593,
+      "C_route": 1.7343994300416876,
+      "n_degenerate_pairs": 1942,
+      "degen_route_frac": 0.0009332290008812761,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749850889857653,
+        "std": 0.00011304515485375438,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.1.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8280956316705772,
+      "E_gain": 4.8436572629187715,
+      "gain_frac": 0.0032525228210401264,
+      "route_frac": 0.16865184550838266,
+      "in_span_frac": 0.17190436832942277,
+      "C_route": 2.021921437383151,
+      "n_degenerate_pairs": 49,
+      "degen_route_frac": 0.0014269268868677219,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.1.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.1692605806412134e-16,
+      "E_gain": 5.863506909979236,
+      "gain_frac": 0.002863040483388299,
+      "route_frac": 0.9971369595166117,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 2.6813481827227794,
+      "n_degenerate_pairs": 1916,
+      "degen_route_frac": 0.0008366509537184525,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.1.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.2217951138069005e-16,
+      "E_gain": 3.0099744252901375,
+      "gain_frac": 0.0014697140748487002,
+      "route_frac": 0.9985302859251515,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 3.372945528284667,
+      "n_degenerate_pairs": 1923,
+      "degen_route_frac": 0.0008416525788677201,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.1.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8697917639043168,
+      "E_gain": 3.371129659528983,
+      "gain_frac": 0.0017146439320980859,
+      "route_frac": 0.12849359216358514,
+      "in_span_frac": 0.13020823609568322,
+      "C_route": 1.441366143521193,
+      "n_degenerate_pairs": 49,
+      "degen_route_frac": 0.0013040240568866865,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.10.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8686566038762958,
+      "E_gain": 20.412614439884667,
+      "gain_frac": 0.0013091123556143625,
+      "route_frac": 0.13003428376808973,
+      "in_span_frac": 0.1313433961237041,
+      "C_route": 2.080393293356728,
+      "n_degenerate_pairs": 1976,
+      "degen_route_frac": 0.0009657816027325448,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8686566038762958,
+        "std": 7.691850745534256e-17,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.10.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.870822462702431,
+      "E_gain": 70.73854376259247,
+      "gain_frac": 0.004461831482064456,
+      "route_frac": 0.12471570581550456,
+      "in_span_frac": 0.129177537297569,
+      "C_route": 2.198659774071839,
+      "n_degenerate_pairs": 1981,
+      "degen_route_frac": 0.0009549479785161746,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8745828290356208,
+        "std": 0.00011247567303052486,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.10.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8720000188360987,
+      "E_gain": 9.971275398659952,
+      "gain_frac": 0.0006232046207072979,
+      "route_frac": 0.12737677654319396,
+      "in_span_frac": 0.12799998116390127,
+      "C_route": 1.7980375601973966,
+      "n_degenerate_pairs": 1927,
+      "degen_route_frac": 0.0009367200680082355,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749755111108471,
+        "std": 9.639521088752341e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.10.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7896654710909149,
+      "E_gain": 24.230956148203088,
+      "gain_frac": 0.019908620103316396,
+      "route_frac": 0.19042590880576876,
+      "in_span_frac": 0.21033452890908516,
+      "C_route": 0.9836251568709646,
+      "n_degenerate_pairs": 27,
+      "degen_route_frac": 0.0011089773038689217,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.10.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 8.924039426811106,
+      "gain_frac": 0.00435744112637261,
+      "route_frac": 0.9956425588736275,
+      "in_span_frac": 1.0,
+      "C_route": 1.7755100891631352,
+      "n_degenerate_pairs": 1974,
+      "degen_route_frac": 0.0009197467781830096,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.10.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 1.733177622129197e-16,
+      "E_gain": 14.342200095647605,
+      "gain_frac": 0.0070030273904529315,
+      "route_frac": 0.9929969726095468,
+      "in_span_frac": 0.9999999999999998,
+      "C_route": 2.5924905167566767,
+      "n_degenerate_pairs": 1871,
+      "degen_route_frac": 0.0008352623567508267,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.10.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8562751199689067,
+      "E_gain": 16.018142486636076,
+      "gain_frac": 0.008992990653174724,
+      "route_frac": 0.1347318893779186,
+      "in_span_frac": 0.14372488003109332,
+      "C_route": 1.0324371344933212,
+      "n_degenerate_pairs": 111,
+      "degen_route_frac": 0.0029880022054127606,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.11.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8649227695683056,
+      "E_gain": 18.950217905816434,
+      "gain_frac": 0.0012498744876927666,
+      "route_frac": 0.13382735594400152,
+      "in_span_frac": 0.13507723043169428,
+      "C_route": 2.5081938006281623,
+      "n_degenerate_pairs": 2003,
+      "degen_route_frac": 0.0009973076261417543,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8649227695683055,
+        "std": 1.1102230246251565e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.11.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8680595228699308,
+      "E_gain": 79.90178485906907,
+      "gain_frac": 0.005147597469653175,
+      "route_frac": 0.12679287966041589,
+      "in_span_frac": 0.13194047713006907,
+      "C_route": 2.2792896417437594,
+      "n_degenerate_pairs": 1976,
+      "degen_route_frac": 0.0009615464499340725,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8746283463745548,
+        "std": 0.00011549971352678384,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.11.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8709315257067607,
+      "E_gain": 13.099342877636618,
+      "gain_frac": 0.0008255430661428564,
+      "route_frac": 0.12824293122709648,
+      "in_span_frac": 0.12906847429323937,
+      "C_route": 1.9953369847193965,
+      "n_degenerate_pairs": 1935,
+      "degen_route_frac": 0.0009235024418221226,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750186609273122,
+        "std": 0.0001151667359108597,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.11.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8020462726006224,
+      "E_gain": 23.030965938771605,
+      "gain_frac": 0.0178088498171404,
+      "route_frac": 0.18014487758223707,
+      "in_span_frac": 0.19795372739937747,
+      "C_route": 0.9132749829424714,
+      "n_degenerate_pairs": 37,
+      "degen_route_frac": 0.0011186993640343935,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.11.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 13.821068096675766,
+      "gain_frac": 0.006748568406579964,
+      "route_frac": 0.99325143159342,
+      "in_span_frac": 1.0,
+      "C_route": 2.0075851999296983,
+      "n_degenerate_pairs": 1967,
+      "degen_route_frac": 0.0009315251401960054,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.11.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 25.233196842250937,
+      "gain_frac": 0.01232089689563034,
+      "route_frac": 0.9876791031043696,
+      "in_span_frac": 1.0,
+      "C_route": 2.3977351453698796,
+      "n_degenerate_pairs": 1859,
+      "degen_route_frac": 0.0008136527925474763,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.11.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8513919020960531,
+      "E_gain": 4.470839745754448,
+      "gain_frac": 0.002595324182226306,
+      "route_frac": 0.14601277372172064,
+      "in_span_frac": 0.14860809790394694,
+      "C_route": 1.128415651677823,
+      "n_degenerate_pairs": 104,
+      "degen_route_frac": 0.003636030353720413,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.12.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8683925308533361,
+      "E_gain": 39.09478161654981,
+      "gain_frac": 0.0025122877272439653,
+      "route_frac": 0.1290951814194199,
+      "in_span_frac": 0.13160746914666385,
+      "C_route": 2.456618314024185,
+      "n_degenerate_pairs": 1982,
+      "degen_route_frac": 0.0008999526227084722,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8683925308533361,
+        "std": 0.0,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.12.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8658070954797407,
+      "E_gain": 97.57269380472687,
+      "gain_frac": 0.0063933413982042,
+      "route_frac": 0.127799563122055,
+      "in_span_frac": 0.13419290452025923,
+      "C_route": 2.2252024959618426,
+      "n_degenerate_pairs": 1980,
+      "degen_route_frac": 0.0009624556942139749,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8745816022128712,
+        "std": 0.00010966871357005838,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.12.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8698669610857764,
+      "E_gain": 23.711108537364204,
+      "gain_frac": 0.0015066399462852506,
+      "route_frac": 0.12862639896793826,
+      "in_span_frac": 0.1301330389142235,
+      "C_route": 1.8504901397710092,
+      "n_degenerate_pairs": 1930,
+      "degen_route_frac": 0.0009003704060000818,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749988979147753,
+        "std": 9.101675723731284e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.12.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7814689663614725,
+      "E_gain": 34.867019271229566,
+      "gain_frac": 0.02976377250482912,
+      "route_frac": 0.1887672611336984,
+      "in_span_frac": 0.21853103363852752,
+      "C_route": 1.6116490051767718,
+      "n_degenerate_pairs": 39,
+      "degen_route_frac": 0.0011313874253800528,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.12.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -2.1262578007339334e-16,
+      "E_gain": 10.465562521916643,
+      "gain_frac": 0.005110137950154613,
+      "route_frac": 0.9948898620498458,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 1.6710457822502098,
+      "n_degenerate_pairs": 1999,
+      "degen_route_frac": 0.0009290883015227719,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.12.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.1686448269487608e-16,
+      "E_gain": 23.914069877902065,
+      "gain_frac": 0.01167679193256937,
+      "route_frac": 0.9883232080674308,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 2.7789694639779565,
+      "n_degenerate_pairs": 1851,
+      "degen_route_frac": 0.0008263138549226865,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.12.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8553354409675401,
+      "E_gain": 22.3935485481723,
+      "gain_frac": 0.012654503226145817,
+      "route_frac": 0.13201005580631409,
+      "in_span_frac": 0.14466455903245992,
+      "C_route": 1.0456065323629533,
+      "n_degenerate_pairs": 116,
+      "degen_route_frac": 0.003146898345806065,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.13.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8680849689401438,
+      "E_gain": 27.5212408532872,
+      "gain_frac": 0.0017726881552574058,
+      "route_frac": 0.13014234290459892,
+      "in_span_frac": 0.1319150310598563,
+      "C_route": 2.5360624348263188,
+      "n_degenerate_pairs": 1986,
+      "degen_route_frac": 0.0009972073342023957,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8680849689401439,
+        "std": 1.1102230246251565e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.13.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8655116565841768,
+      "E_gain": 96.14403988229459,
+      "gain_frac": 0.006313599928259099,
+      "route_frac": 0.12817474348756408,
+      "in_span_frac": 0.1344883434158232,
+      "C_route": 2.271848451756276,
+      "n_degenerate_pairs": 1999,
+      "degen_route_frac": 0.0009776394676857438,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8744499132656189,
+        "std": 0.00011202210538937784,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.13.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8670411488637086,
+      "E_gain": 24.704036696791146,
+      "gain_frac": 0.0016038185242354156,
+      "route_frac": 0.13135503261205586,
+      "in_span_frac": 0.13295885113629127,
+      "C_route": 3.5276777264500767,
+      "n_degenerate_pairs": 1969,
+      "degen_route_frac": 0.0009241873270938623,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750225931386099,
+        "std": 0.00011953564968262366,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.13.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7934290061020753,
+      "E_gain": 40.74929642769734,
+      "gain_frac": 0.03288133853011949,
+      "route_frac": 0.1736896553678052,
+      "in_span_frac": 0.20657099389792472,
+      "C_route": 1.3041594228675566,
+      "n_degenerate_pairs": 31,
+      "degen_route_frac": 0.0008820390095938257,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.13.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 12.0147406916087,
+      "gain_frac": 0.005866572603324561,
+      "route_frac": 0.9941334273966754,
+      "in_span_frac": 1.0,
+      "C_route": 1.7630322013975235,
+      "n_degenerate_pairs": 1985,
+      "degen_route_frac": 0.0009750864360203787,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.13.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 1.8832364237998244e-16,
+      "E_gain": 31.06396006976568,
+      "gain_frac": 0.01516794925281527,
+      "route_frac": 0.9848320507471846,
+      "in_span_frac": 0.9999999999999998,
+      "C_route": 2.0174589901078703,
+      "n_degenerate_pairs": 1866,
+      "degen_route_frac": 0.0008484244646401554,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.13.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8493017809298073,
+      "E_gain": 22.320620091333677,
+      "gain_frac": 0.01313936600119666,
+      "route_frac": 0.13755885306899596,
+      "in_span_frac": 0.15069821907019262,
+      "C_route": 1.0776376758198796,
+      "n_degenerate_pairs": 69,
+      "degen_route_frac": 0.0023084860475056264,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.14.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8714875065710227,
+      "E_gain": 27.794823422311595,
+      "gain_frac": 0.0017441318664157242,
+      "route_frac": 0.12676836156256158,
+      "in_span_frac": 0.1285124934289773,
+      "C_route": 2.028795291275855,
+      "n_degenerate_pairs": 1959,
+      "degen_route_frac": 0.0009596977507038484,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8714875065710227,
+        "std": 0.0,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.14.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8674054873155852,
+      "E_gain": 90.79390576286508,
+      "gain_frac": 0.005878307465498911,
+      "route_frac": 0.12671620521891586,
+      "in_span_frac": 0.13259451268441474,
+      "C_route": 2.1652709407685995,
+      "n_degenerate_pairs": 2004,
+      "degen_route_frac": 0.0010871150193802286,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8744278443797459,
+        "std": 0.00011274601329769147,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.14.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8675813506941613,
+      "E_gain": 37.258324496679826,
+      "gain_frac": 0.0024090317408442287,
+      "route_frac": 0.13000961756499438,
+      "in_span_frac": 0.1324186493058386,
+      "C_route": 3.3477530917598215,
+      "n_degenerate_pairs": 1982,
+      "degen_route_frac": 0.0010443828891401562,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750319137738088,
+        "std": 0.00011413316712384028,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.14.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7918695264148358,
+      "E_gain": 22.377104474318504,
+      "gain_frac": 0.018192802155096128,
+      "route_frac": 0.18993767143006815,
+      "in_span_frac": 0.2081304735851643,
+      "C_route": 1.2095483013571735,
+      "n_degenerate_pairs": 51,
+      "degen_route_frac": 0.0013953263097316974,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.14.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 3.559245442515187,
+      "gain_frac": 0.0017379128137281186,
+      "route_frac": 0.9982620871862719,
+      "in_span_frac": 1.0,
+      "C_route": 1.6471020424322251,
+      "n_degenerate_pairs": 2033,
+      "degen_route_frac": 0.0008996385939763659,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.14.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 19.329546181987222,
+      "gain_frac": 0.009438254971673448,
+      "route_frac": 0.9905617450283265,
+      "in_span_frac": 1.0,
+      "C_route": 1.7764239834319329,
+      "n_degenerate_pairs": 1868,
+      "degen_route_frac": 0.0008241040811245416,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.14.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8919092474836323,
+      "E_gain": 45.16377469247276,
+      "gain_frac": 0.019069478097613526,
+      "route_frac": 0.08902127441875415,
+      "in_span_frac": 0.10809075251636768,
+      "C_route": 2.1649545634806846,
+      "n_degenerate_pairs": 130,
+      "degen_route_frac": 0.003252240760545199,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.15.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8744154568753626,
+      "E_gain": 33.6360425109383,
+      "gain_frac": 0.0020625815582309896,
+      "route_frac": 0.12352196156640637,
+      "in_span_frac": 0.12558454312463735,
+      "C_route": 1.4607279122743724,
+      "n_degenerate_pairs": 1985,
+      "degen_route_frac": 0.0009896245069798476,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8744154568753626,
+        "std": 1.0532500405730103e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.15.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8687447339057298,
+      "E_gain": 86.64580753863176,
+      "gain_frac": 0.00555308521700978,
+      "route_frac": 0.12570218087726037,
+      "in_span_frac": 0.13125526609427016,
+      "C_route": 2.0075724542464246,
+      "n_degenerate_pairs": 1997,
+      "degen_route_frac": 0.0010345753726130182,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8745308695939429,
+        "std": 0.00010285908271550363,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.15.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8690949095466957,
+      "E_gain": 48.53168398283482,
+      "gain_frac": 0.0031020725007930537,
+      "route_frac": 0.1278030179525113,
+      "in_span_frac": 0.13090509045330437,
+      "C_route": 3.2958053105092215,
+      "n_degenerate_pairs": 1982,
+      "degen_route_frac": 0.0010220145831227867,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750092735887951,
+        "std": 0.00010106758256379974,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.15.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8128034390023909,
+      "E_gain": 12.620881242226426,
+      "gain_frac": 0.009228849864468827,
+      "route_frac": 0.17796771113314025,
+      "in_span_frac": 0.1871965609976091,
+      "C_route": 1.538250646399207,
+      "n_degenerate_pairs": 80,
+      "degen_route_frac": 0.0021602952629779333,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.15.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.188532760413085e-16,
+      "E_gain": 4.003285785693591,
+      "gain_frac": 0.0019547293875456988,
+      "route_frac": 0.9980452706124544,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 1.5034582501777234,
+      "n_degenerate_pairs": 2031,
+      "degen_route_frac": 0.000984066308293577,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.15.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 25.69028985711164,
+      "gain_frac": 0.012544086844292793,
+      "route_frac": 0.9874559131557072,
+      "in_span_frac": 1.0,
+      "C_route": 1.8570258925260092,
+      "n_degenerate_pairs": 1924,
+      "degen_route_frac": 0.0008822395662463536,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.15.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8923289610621399,
+      "E_gain": 3.472956706367178,
+      "gain_frac": 0.001460690846721731,
+      "route_frac": 0.10621034809113847,
+      "in_span_frac": 0.10767103893786019,
+      "C_route": 1.0687679730998443,
+      "n_degenerate_pairs": 95,
+      "degen_route_frac": 0.0031148091508912687,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.16.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.874892673717452,
+      "E_gain": 28.185312936142182,
+      "gain_frac": 0.0017217720419324513,
+      "route_frac": 0.12338555424061554,
+      "in_span_frac": 0.12510732628254798,
+      "C_route": 1.5341585718062234,
+      "n_degenerate_pairs": 1974,
+      "degen_route_frac": 0.0009497406160069347,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8748926737174523,
+        "std": 2.220446049250313e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.16.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.86651546359107,
+      "E_gain": 107.42689431240125,
+      "gain_frac": 0.007001869719307612,
+      "route_frac": 0.12648266668962227,
+      "in_span_frac": 0.1334845364089299,
+      "C_route": 2.1519935588852017,
+      "n_degenerate_pairs": 1978,
+      "degen_route_frac": 0.001020127154400037,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8747176627658538,
+        "std": 8.7181654421438e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.16.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8685449362847623,
+      "E_gain": 48.43331686609828,
+      "gain_frac": 0.003108791384068969,
+      "route_frac": 0.1283462723311688,
+      "in_span_frac": 0.13145506371523774,
+      "C_route": 2.7867155215248887,
+      "n_degenerate_pairs": 1976,
+      "degen_route_frac": 0.0009975108902901114,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750023031206753,
+        "std": 0.00010451768397072773,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.16.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7435063743426888,
+      "E_gain": 87.53519586367366,
+      "gain_frac": 0.08770398343631454,
+      "route_frac": 0.16878964222099657,
+      "in_span_frac": 0.2564936256573111,
+      "C_route": 1.522844480610126,
+      "n_degenerate_pairs": 39,
+      "degen_route_frac": 0.001065604204132867,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.16.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -2.09518174827761e-16,
+      "E_gain": 31.18976272577666,
+      "gain_frac": 0.015229376330945637,
+      "route_frac": 0.9847706236690547,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 2.087568728375116,
+      "n_degenerate_pairs": 2038,
+      "degen_route_frac": 0.0009271176557289901,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.16.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 1.8889795102063208e-16,
+      "E_gain": 59.57420624509262,
+      "gain_frac": 0.029088967893111627,
+      "route_frac": 0.9709110321068882,
+      "in_span_frac": 0.9999999999999998,
+      "C_route": 2.2127573354769208,
+      "n_degenerate_pairs": 1932,
+      "degen_route_frac": 0.000856611976234954,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.16.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8564429134294027,
+      "E_gain": 68.61619916614143,
+      "gain_frac": 0.03847789704624652,
+      "route_frac": 0.10507918952435073,
+      "in_span_frac": 0.14355708657059726,
+      "C_route": 0.9555658730747575,
+      "n_degenerate_pairs": 92,
+      "degen_route_frac": 0.002659817705497553,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.17.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8594480411769484,
+      "E_gain": 14.083042247064803,
+      "gain_frac": 0.0009665035029359125,
+      "route_frac": 0.13958545532011574,
+      "in_span_frac": 0.14055195882305163,
+      "C_route": 1.8019896676181077,
+      "n_degenerate_pairs": 1962,
+      "degen_route_frac": 0.0009772968662844588,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8594480411769483,
+        "std": 1.1102230246251565e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.17.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8622498784261474,
+      "E_gain": 124.90650387635947,
+      "gain_frac": 0.008401311569498736,
+      "route_frac": 0.1293488100043539,
+      "in_span_frac": 0.13775012157385264,
+      "C_route": 3.8952634899968683,
+      "n_degenerate_pairs": 1970,
+      "degen_route_frac": 0.0009991883669750452,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8741167641329067,
+        "std": 0.000107378467457795,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.17.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8665215984509193,
+      "E_gain": 38.955003098500804,
+      "gain_frac": 0.002538892356409851,
+      "route_frac": 0.13093950919267086,
+      "in_span_frac": 0.13347840154908072,
+      "C_route": 3.687036993240694,
+      "n_degenerate_pairs": 2004,
+      "degen_route_frac": 0.0010277152637479952,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750296151010513,
+        "std": 0.0001186752649587956,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.17.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8246551564708152,
+      "E_gain": 56.59614840437382,
+      "gain_frac": 0.03876501088406034,
+      "route_frac": 0.1365798326451244,
+      "in_span_frac": 0.17534484352918475,
+      "C_route": 1.602839749948983,
+      "n_degenerate_pairs": 75,
+      "degen_route_frac": 0.0019760014287439867,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.17.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.2411427688579463e-16,
+      "E_gain": 4.1933679947778195,
+      "gain_frac": 0.0020475429662001076,
+      "route_frac": 0.9979524570338,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 2.724404356056484,
+      "n_degenerate_pairs": 1990,
+      "degen_route_frac": 0.000920444584777115,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.17.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 41.01932119853358,
+      "gain_frac": 0.020028965428971476,
+      "route_frac": 0.9799710345710285,
+      "in_span_frac": 1.0,
+      "C_route": 2.361276283997612,
+      "n_degenerate_pairs": 1941,
+      "degen_route_frac": 0.0009198790564048052,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.17.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.845168033939986,
+      "E_gain": 58.90331994869515,
+      "gain_frac": 0.035625456387181696,
+      "route_frac": 0.11920650967283233,
+      "in_span_frac": 0.15483196606001404,
+      "C_route": 2.03560415939733,
+      "n_degenerate_pairs": 53,
+      "degen_route_frac": 0.0012309278567962391,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.2.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8594989809281974,
+      "E_gain": 6.665258386450394,
+      "gain_frac": 0.00045726347444978476,
+      "route_frac": 0.14004375559735285,
+      "in_span_frac": 0.14050101907180262,
+      "C_route": 1.6222119759178406,
+      "n_degenerate_pairs": 1992,
+      "degen_route_frac": 0.0009655450192727555,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8594989809281972,
+        "std": 1.897149936107019e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.2.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8749886282565512,
+      "E_gain": 53.65612211838724,
+      "gain_frac": 0.0032752077287371054,
+      "route_frac": 0.12173616401471168,
+      "in_span_frac": 0.12501137174344878,
+      "C_route": 2.5197119882915726,
+      "n_degenerate_pairs": 1957,
+      "degen_route_frac": 0.0009174650187283988,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8739864793846085,
+        "std": 0.00010351906321634275,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.2.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8560634961742981,
+      "E_gain": 18.97593654850518,
+      "gain_frac": 0.0013336572087940398,
+      "route_frac": 0.1426028466169079,
+      "in_span_frac": 0.14393650382570194,
+      "C_route": 1.6291936118643522,
+      "n_degenerate_pairs": 1933,
+      "degen_route_frac": 0.0009044906920526569,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749762863708979,
+        "std": 0.00010668438191339145,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.2.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.855917733526557,
+      "E_gain": 21.739179201979088,
+      "gain_frac": 0.012235274260521404,
+      "route_frac": 0.13184699221292154,
+      "in_span_frac": 0.14408226647344294,
+      "C_route": 1.591066575020052,
+      "n_degenerate_pairs": 54,
+      "degen_route_frac": 0.0013660242130282762,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.2.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 6.638761892211063,
+      "gain_frac": 0.003241582955181183,
+      "route_frac": 0.9967584170448187,
+      "in_span_frac": 1.0,
+      "C_route": 1.5111370636699917,
+      "n_degenerate_pairs": 2005,
+      "degen_route_frac": 0.0009456791536570596,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.2.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 2.3484645292591296e-16,
+      "E_gain": 2.2598140006727427,
+      "gain_frac": 0.0011034248050159872,
+      "route_frac": 0.9988965751949839,
+      "in_span_frac": 0.9999999999999998,
+      "C_route": 2.2426018065614364,
+      "n_degenerate_pairs": 1950,
+      "degen_route_frac": 0.0008898050220365876,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.2.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.881576329584968,
+      "E_gain": 28.044495989343716,
+      "gain_frac": 0.012973172460928616,
+      "route_frac": 0.10545049795410336,
+      "in_span_frac": 0.11842367041503196,
+      "C_route": 1.483445105608409,
+      "n_degenerate_pairs": 196,
+      "degen_route_frac": 0.004989330038849046,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.3.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.84804141767248,
+      "E_gain": 15.912049600666768,
+      "gain_frac": 0.0011806506343957537,
+      "route_frac": 0.1507779316931243,
+      "in_span_frac": 0.15195858232752005,
+      "C_route": 2.056222211347352,
+      "n_degenerate_pairs": 1992,
+      "degen_route_frac": 0.000981591723780531,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8480414176724799,
+        "std": 1.0053497077208613e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.3.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8726807321872446,
+      "E_gain": 52.455446756193105,
+      "gain_frac": 0.0032610298211862686,
+      "route_frac": 0.12405823799156905,
+      "in_span_frac": 0.12731926781275532,
+      "C_route": 2.6461375728702916,
+      "n_degenerate_pairs": 1973,
+      "degen_route_frac": 0.0009116722713434029,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8746155279605817,
+        "std": 0.00011868123291384832,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.3.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8457858305429202,
+      "E_gain": 22.45089625019724,
+      "gain_frac": 0.0016905499603472817,
+      "route_frac": 0.15252361949673246,
+      "in_span_frac": 0.15421416945707972,
+      "C_route": 2.0210886532906636,
+      "n_degenerate_pairs": 1969,
+      "degen_route_frac": 0.0009367878687741764,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749928546100608,
+        "std": 0.00011977603448128908,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.3.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.795820489240942,
+      "E_gain": 12.689231569376076,
+      "gain_frac": 0.010120629272435948,
+      "route_frac": 0.19405888148662223,
+      "in_span_frac": 0.20417951075905816,
+      "C_route": 1.4649157620271036,
+      "n_degenerate_pairs": 19,
+      "degen_route_frac": 0.0008290832415159203,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.3.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -2.05956004133358e-16,
+      "E_gain": 7.184293618778499,
+      "gain_frac": 0.00350795586854419,
+      "route_frac": 0.996492044131456,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 1.6821805444461226,
+      "n_degenerate_pairs": 1979,
+      "degen_route_frac": 0.0009148105288223773,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.3.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 1.936997825223106e-16,
+      "E_gain": 5.285576720703285,
+      "gain_frac": 0.0025808480081559006,
+      "route_frac": 0.9974191519918438,
+      "in_span_frac": 0.9999999999999998,
+      "C_route": 3.447226099230336,
+      "n_degenerate_pairs": 1861,
+      "degen_route_frac": 0.0007636114848024505,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.3.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8578626019817949,
+      "E_gain": 4.158857968344889,
+      "gain_frac": 0.0023090986341711764,
+      "route_frac": 0.1398282993840339,
+      "in_span_frac": 0.14213739801820507,
+      "C_route": 1.4704636680034704,
+      "n_degenerate_pairs": 123,
+      "degen_route_frac": 0.0032083933424381654,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.4.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8565557856612648,
+      "E_gain": 4.708536604044348,
+      "gain_frac": 0.00032979117863882716,
+      "route_frac": 0.14311442316009643,
+      "in_span_frac": 0.14344421433873522,
+      "C_route": 1.8405152593445129,
+      "n_degenerate_pairs": 1989,
+      "degen_route_frac": 0.0009354028647440233,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8565557856612648,
+        "std": 0.0,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.4.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8708900298845749,
+      "E_gain": 49.269541669406266,
+      "gain_frac": 0.0031060493420594407,
+      "route_frac": 0.12600392077336567,
+      "in_span_frac": 0.1291099701154251,
+      "C_route": 2.8397639739847773,
+      "n_degenerate_pairs": 1966,
+      "degen_route_frac": 0.0009579572871841553,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.874505310149817,
+        "std": 0.000125636211536245,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.4.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8524959140511228,
+      "E_gain": 9.597031062056388,
+      "gain_frac": 0.0006912115696443409,
+      "route_frac": 0.1468128743792329,
+      "in_span_frac": 0.14750408594887723,
+      "C_route": 2.0605796799051506,
+      "n_degenerate_pairs": 1959,
+      "degen_route_frac": 0.0009271328156712566,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8750108011371325,
+        "std": 0.00012099738371727214,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.4.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8047821109788489,
+      "E_gain": 6.2113527435872635,
+      "gain_frac": 0.004736590510034533,
+      "route_frac": 0.1904812985111165,
+      "in_span_frac": 0.19521788902115103,
+      "C_route": 1.6626394349435087,
+      "n_degenerate_pairs": 37,
+      "degen_route_frac": 0.0016711257498366078,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.4.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 7.4719856758411005,
+      "gain_frac": 0.0036484305057817874,
+      "route_frac": 0.9963515694942182,
+      "in_span_frac": 1.0,
+      "C_route": 1.9708521782146535,
+      "n_degenerate_pairs": 1980,
+      "degen_route_frac": 0.0009155782626534564,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.4.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 6.859632365992478,
+      "gain_frac": 0.0033494298662072645,
+      "route_frac": 0.9966505701337928,
+      "in_span_frac": 1.0,
+      "C_route": 3.221836597325927,
+      "n_degenerate_pairs": 1861,
+      "degen_route_frac": 0.0007802493459766089,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.4.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8521506790181449,
+      "E_gain": 3.4748065082186668,
+      "gain_frac": 0.002006827276497893,
+      "route_frac": 0.14584249370535718,
+      "in_span_frac": 0.14784932098185505,
+      "C_route": 1.361590720783078,
+      "n_degenerate_pairs": 122,
+      "degen_route_frac": 0.0030626939814745575,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.5.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8619903541953768,
+      "E_gain": 6.072993491117072,
+      "gain_frac": 0.0004092439847084224,
+      "route_frac": 0.13760040181991476,
+      "in_span_frac": 0.1380096458046232,
+      "C_route": 1.6328748435032299,
+      "n_degenerate_pairs": 2008,
+      "degen_route_frac": 0.0009854281633642156,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8619903541953768,
+        "std": 9.288792252416251e-17,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.5.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8691817840425128,
+      "E_gain": 49.73896908897664,
+      "gain_frac": 0.003177130468644788,
+      "route_frac": 0.1276410854888424,
+      "in_span_frac": 0.1308182159574872,
+      "C_route": 3.0862379270993583,
+      "n_degenerate_pairs": 1980,
+      "degen_route_frac": 0.0009817543907594737,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8745022308163408,
+        "std": 0.00011285830130624143,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.5.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8558789201951357,
+      "E_gain": 6.887986248777027,
+      "gain_frac": 0.00048471875774160224,
+      "route_frac": 0.14363636104712263,
+      "in_span_frac": 0.14412107980486424,
+      "C_route": 2.077735154717585,
+      "n_degenerate_pairs": 1942,
+      "degen_route_frac": 0.0009654674848199259,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749768228308273,
+        "std": 0.00015119867555148962,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.5.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7693466481518604,
+      "E_gain": 8.886016656638501,
+      "gain_frac": 0.008006209087625272,
+      "route_frac": 0.2226471427605144,
+      "in_span_frac": 0.23065335184813965,
+      "C_route": 1.5702235313440667,
+      "n_degenerate_pairs": 22,
+      "degen_route_frac": 0.0008081077943258483,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.5.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -1.7936811416510178e-16,
+      "E_gain": 6.510791659111652,
+      "gain_frac": 0.0031790974898006116,
+      "route_frac": 0.9968209025101995,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 1.9016495701609915,
+      "n_degenerate_pairs": 2012,
+      "degen_route_frac": 0.0009431094983008768,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.5.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 12.585753173853298,
+      "gain_frac": 0.006145387291920556,
+      "route_frac": 0.9938546127080794,
+      "in_span_frac": 1.0,
+      "C_route": 2.804864453424179,
+      "n_degenerate_pairs": 1860,
+      "degen_route_frac": 0.0008068610002324786,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.5.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8510815945387216,
+      "E_gain": 4.019584598114508,
+      "gain_frac": 0.0023382426912809612,
+      "route_frac": 0.14658016276999744,
+      "in_span_frac": 0.1489184054612784,
+      "C_route": 1.385420399903836,
+      "n_degenerate_pairs": 130,
+      "degen_route_frac": 0.004172385886912613,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.6.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.866185361520444,
+      "E_gain": 4.1954657214973645,
+      "gain_frac": 0.00027412828553493115,
+      "route_frac": 0.13354051019402097,
+      "in_span_frac": 0.13381463847955588,
+      "C_route": 1.6182859832853191,
+      "n_degenerate_pairs": 2010,
+      "degen_route_frac": 0.0009753793902731014,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8661853615204441,
+        "std": 4.4408920985006264e-17,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.6.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8685752765802743,
+      "E_gain": 46.091150893993905,
+      "gain_frac": 0.0029577718546581963,
+      "route_frac": 0.12846695156506738,
+      "in_span_frac": 0.13142472341972558,
+      "C_route": 3.331200632970658,
+      "n_degenerate_pairs": 1980,
+      "degen_route_frac": 0.0009556457380830683,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8742959028403273,
+        "std": 0.00011746836555122127,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.6.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8613380956553387,
+      "E_gain": 5.878119416030437,
+      "gain_frac": 0.0003979840000938034,
+      "route_frac": 0.1382639203445676,
+      "in_span_frac": 0.1386619043446614,
+      "C_route": 2.0926406916143256,
+      "n_degenerate_pairs": 1955,
+      "degen_route_frac": 0.0009373275156405783,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749865595350105,
+        "std": 0.00015279638439937105,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.6.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.805566054426322,
+      "E_gain": 3.9124702436588255,
+      "gain_frac": 0.0029715508844304493,
+      "route_frac": 0.1914623946892476,
+      "in_span_frac": 0.19443394557367805,
+      "C_route": 1.5885643247152308,
+      "n_degenerate_pairs": 37,
+      "degen_route_frac": 0.0012171348337386267,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.6.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 5.6321616402766645,
+      "gain_frac": 0.00275007892591634,
+      "route_frac": 0.9972499210740837,
+      "in_span_frac": 1.0,
+      "C_route": 1.7152573229026302,
+      "n_degenerate_pairs": 1989,
+      "degen_route_frac": 0.0009075661686613818,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.6.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": -2.0496669666275752e-16,
+      "E_gain": 6.012074888123632,
+      "gain_frac": 0.002935583441466618,
+      "route_frac": 0.9970644165585336,
+      "in_span_frac": 1.0000000000000002,
+      "C_route": 2.556269884737282,
+      "n_degenerate_pairs": 1871,
+      "degen_route_frac": 0.0008034058184793637,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.6.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8614043688796308,
+      "E_gain": 6.7116196961029235,
+      "gain_frac": 0.003633598311020647,
+      "route_frac": 0.13496203280934863,
+      "in_span_frac": 0.13859563112036927,
+      "C_route": 1.1995720722985654,
+      "n_degenerate_pairs": 138,
+      "degen_route_frac": 0.0038614514319977805,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.7.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8657883604266102,
+      "E_gain": 4.452259821195217,
+      "gain_frac": 0.0002917700636764341,
+      "route_frac": 0.13391986950971327,
+      "in_span_frac": 0.1342116395733897,
+      "C_route": 1.5873470712411397,
+      "n_degenerate_pairs": 2013,
+      "degen_route_frac": 0.0009906701676274867,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8657883604266103,
+        "std": 7.021666937153402e-17,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.7.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8708029303750375,
+      "E_gain": 37.04542127384829,
+      "gain_frac": 0.0023369921248063688,
+      "route_frac": 0.1268600775001561,
+      "in_span_frac": 0.12919706962496247,
+      "C_route": 2.955589678375675,
+      "n_degenerate_pairs": 1982,
+      "degen_route_frac": 0.0009510818740804476,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8742460216316627,
+        "std": 9.857643851558464e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.7.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8634191142229916,
+      "E_gain": 10.487502406482882,
+      "gain_frac": 0.000699410336067353,
+      "route_frac": 0.13588147544094104,
+      "in_span_frac": 0.1365808857770084,
+      "C_route": 2.4991418992848438,
+      "n_degenerate_pairs": 1971,
+      "degen_route_frac": 0.0009675440335382325,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749942901244674,
+        "std": 0.00010212486978934888,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.7.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8154580030546092,
+      "E_gain": 3.3285511186073773,
+      "gain_frac": 0.002399443243603983,
+      "route_frac": 0.1821425537017868,
+      "in_span_frac": 0.18454199694539078,
+      "C_route": 1.8513679573578097,
+      "n_degenerate_pairs": 39,
+      "degen_route_frac": 0.0010574914928633227,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.7.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 3.3705525499863564,
+      "gain_frac": 0.0016457776122980256,
+      "route_frac": 0.9983542223877021,
+      "in_span_frac": 1.0,
+      "C_route": 1.6118598966468696,
+      "n_degenerate_pairs": 2001,
+      "degen_route_frac": 0.0009505210225770924,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.7.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 1.993741125022902e-16,
+      "E_gain": 6.205317673454936,
+      "gain_frac": 0.0030299402702416676,
+      "route_frac": 0.9969700597297582,
+      "in_span_frac": 0.9999999999999998,
+      "C_route": 2.4985978910282043,
+      "n_degenerate_pairs": 1889,
+      "degen_route_frac": 0.0008105795398834712,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.7.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8619385139687727,
+      "E_gain": 6.008020633580358,
+      "gain_frac": 0.0032401416280405464,
+      "route_frac": 0.13482134440318674,
+      "in_span_frac": 0.13806148603122728,
+      "C_route": 1.4532356020926713,
+      "n_degenerate_pairs": 109,
+      "degen_route_frac": 0.003002125876123443,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.8.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8690290270572059,
+      "E_gain": 7.955329108471203,
+      "gain_frac": 0.0005087486295979513,
+      "route_frac": 0.13046222431319615,
+      "in_span_frac": 0.1309709729427941,
+      "C_route": 1.4922180464345753,
+      "n_degenerate_pairs": 2008,
+      "degen_route_frac": 0.0009546047222356195,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.869029027057206,
+        "std": 1.1102230246251565e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.8.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8727129007621097,
+      "E_gain": 44.31750429551604,
+      "gain_frac": 0.002754417269159657,
+      "route_frac": 0.1245326819687306,
+      "in_span_frac": 0.12728709923789025,
+      "C_route": 2.3484854188916007,
+      "n_degenerate_pairs": 1976,
+      "degen_route_frac": 0.0009587820356234195,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8744626796230266,
+        "std": 8.897886521530442e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.8.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8684851976903951,
+      "E_gain": 1.995785913813068,
+      "gain_frac": 0.00012816181147823233,
+      "route_frac": 0.13138664049812668,
+      "in_span_frac": 0.1315148023096049,
+      "C_route": 1.6600272301673011,
+      "n_degenerate_pairs": 1931,
+      "degen_route_frac": 0.0008905549648216592,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749905887972672,
+        "std": 0.00010706187932746864,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.8.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8041342845357402,
+      "E_gain": 9.40845389001939,
+      "gain_frac": 0.0071984123147701,
+      "route_frac": 0.1886673031494897,
+      "in_span_frac": 0.1958657154642598,
+      "C_route": 1.1631826413417394,
+      "n_degenerate_pairs": 26,
+      "degen_route_frac": 0.001002346438542815,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.8.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 4.8382142512072726,
+      "gain_frac": 0.002362409302347301,
+      "route_frac": 0.9976375906976527,
+      "in_span_frac": 1.0,
+      "C_route": 1.6132584067506908,
+      "n_degenerate_pairs": 1998,
+      "degen_route_frac": 0.000936594205331656,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.8.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 8.528267165488323,
+      "gain_frac": 0.004164192951898595,
+      "route_frac": 0.9958358070481015,
+      "in_span_frac": 1.0,
+      "C_route": 2.3170580183318177,
+      "n_degenerate_pairs": 1886,
+      "degen_route_frac": 0.0008439375605221695,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.8.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8564470743506758,
+      "E_gain": 21.607759563373925,
+      "gain_frac": 0.012116629304880826,
+      "route_frac": 0.1314362963444434,
+      "in_span_frac": 0.1435529256493242,
+      "C_route": 1.283479160332795,
+      "n_degenerate_pairs": 110,
+      "degen_route_frac": 0.0031517886631636416,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.9.mlp.down_proj.weight",
+      "type": "down_proj",
+      "shape": [
+        2048,
+        16384
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8668137982736425,
+      "E_gain": 14.158956016054137,
+      "gain_frac": 0.0009207898301703171,
+      "route_frac": 0.13226541189618718,
+      "in_span_frac": 0.1331862017263575,
+      "C_route": 2.0792454201599844,
+      "n_degenerate_pairs": 2011,
+      "degen_route_frac": 0.0009548600222795772,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8668137982736424,
+        "std": 1.530336829712622e-16,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.9.mlp.gate_proj.weight",
+      "type": "gate_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8723556944262565,
+      "E_gain": 55.44270932229037,
+      "gain_frac": 0.00345554010281771,
+      "route_frac": 0.1241887654709258,
+      "in_span_frac": 0.1276443055737435,
+      "C_route": 2.3791891973387043,
+      "n_degenerate_pairs": 1976,
+      "degen_route_frac": 0.0009185660841057548,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8745295361959176,
+        "std": 9.499024112824526e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.9.mlp.up_proj.weight",
+      "type": "up_proj",
+      "shape": [
+        16384,
+        2048
+      ],
+      "is_mlp": true,
+      "is_square_full_rank": false,
+      "f_perp": 0.8700183671742509,
+      "E_gain": 5.160081805662763,
+      "gain_frac": 0.00032749797783910466,
+      "route_frac": 0.12965413484791014,
+      "in_span_frac": 0.12998163282574923,
+      "C_route": 1.7309122013881566,
+      "n_degenerate_pairs": 1930,
+      "degen_route_frac": 0.0009164105012217247,
+      "null": {
+        "analytic_f_perp": 0.875,
+        "p95_per_seed": [
+          0.875139409014113,
+          0.8751317087653977,
+          0.8751341948300623
+        ],
+        "p95_mean": 0.8751351042031911,
+        "rank_r": 2048
+      },
+      "shuffle": {
+        "mean": 0.8749712911267022,
+        "std": 8.593886202417714e-05,
+        "n": 50
+      }
+    },
+    {
+      "key": "layers.9.self_attn.k_proj.weight",
+      "type": "k_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.7968692790285969,
+      "E_gain": 8.002403592406022,
+      "gain_frac": 0.006349742231365548,
+      "route_frac": 0.19678097874003742,
+      "in_span_frac": 0.20313072097140294,
+      "C_route": 1.89227994520518,
+      "n_degenerate_pairs": 54,
+      "degen_route_frac": 0.001299536363445683,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.9.self_attn.o_proj.weight",
+      "type": "o_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 6.081920845264831,
+      "gain_frac": 0.002969687912726968,
+      "route_frac": 0.997030312087273,
+      "in_span_frac": 1.0,
+      "C_route": 1.9569999130936309,
+      "n_degenerate_pairs": 2007,
+      "degen_route_frac": 0.0009600210942800579,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.9.self_attn.q_proj.weight",
+      "type": "q_proj",
+      "shape": [
+        2048,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": true,
+      "f_perp": 0.0,
+      "E_gain": 11.459495831320123,
+      "gain_frac": 0.005595456948886779,
+      "route_frac": 0.9944045430511131,
+      "in_span_frac": 1.0,
+      "C_route": 2.696518456070137,
+      "n_degenerate_pairs": 1914,
+      "degen_route_frac": 0.0008245363295987934,
+      "null": null,
+      "shuffle": null
+    },
+    {
+      "key": "layers.9.self_attn.v_proj.weight",
+      "type": "v_proj",
+      "shape": [
+        256,
+        2048
+      ],
+      "is_mlp": false,
+      "is_square_full_rank": false,
+      "f_perp": 0.8718848676330129,
+      "E_gain": 3.5500743774490537,
+      "gain_frac": 0.0017766337842950587,
+      "route_frac": 0.12633849858269208,
+      "in_span_frac": 0.12811513236698716,
+      "C_route": 1.2900024124065714,
+      "n_degenerate_pairs": 120,
+      "degen_route_frac": 0.0036371088820177527,
+      "null": null,
+      "shuffle": null
+    }
+  ],
+  "firewall": "labels-only vs PG2 (W15 'out-of-span'); PG1 threshold on PG1 null",
+  "label_discipline": "DESCRIPTIVE corroboration (exploratory) \u2014 no causal weight alone"
+}

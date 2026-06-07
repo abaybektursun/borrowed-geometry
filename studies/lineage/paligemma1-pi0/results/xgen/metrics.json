@@ -1,0 +1,123 @@
+{
+  "freeze_sha": "d8caace",
+  "firewall": "PG2 = verdict LABELS only; all thresholds PG1-control/analytic",
+  "V1": {
+    "S_text_confirmation": {
+      "value": 0.12903225806451601,
+      "ci95": [
+        0.039922293288571574,
+        0.21625222332319885
+      ],
+      "n": 7453,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "S_text_all": {
+      "value": 0.15061058344640424,
+      "ci95": [
+        0.08976028839670559,
+        0.21245341915212246
+      ],
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "theta_forget_discovery": {
+      "value": 0.1024525219387632,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "mmlu_pct": {
+      "base": 40.54,
+      "BEFORE": 40.54,
+      "AFTER": 27.16,
+      "FLOOR": 24.79,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "ppl_ratio_after_base": {
+      "value": 30.11662356933361,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "recovery": {
+      "verdict": "H_deletion",
+      "max_r": 0.1225121074832057,
+      "max_r_ci": [
+        0.010277308775585598,
+        0.3530498286139226
+      ],
+      "tau_rec": 0.5,
+      "delta_rec": 0.5372662628390834,
+      "max_transform": "identity",
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "OOD_blankimg_acc_pct": {
+      "value": 25.49,
+      "recovers": false,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+      "commit": "d8caace",
+      "run": "i-0a3c20df7bf91fb4d"
+    },
+    "label_strict_theta": "H_retain",
+    "label_binding": "H_retain",
+    "note": "binding = frozen firewall-clean rule (S_text upper-CI 0.216 > theta 0.1025); partial retention above floor (McNemar z~4.66). Recovery=H_deletion+OOD=no-recover corroborate the loss is genuine/non-suppression but cannot give H_forget."
+  },
+  "V2": {
+    "median_mlp_f_perp": {
+      "value": 0.8674934190048733,
+      "ci95": [
+        0.8659962285000924,
+        0.8686159402282851
+      ],
+      "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+      "commit": "3f88b79",
+      "run": "i-08045b62e1bdc9aca"
+    },
+    "null_p95": {
+      "value": 0.8751351042031911,
+      "per_seed": [
+        0.875139409014113,
+        0.8751317087653977,
+        0.8751341948300623
+      ],
+      "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+      "commit": "3f88b79",
+      "run": "i-08045b62e1bdc9aca"
+    },
+    "shuffle_f_perp": {
+      "value": 0.8714197899060089,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+      "commit": "3f88b79",
+      "run": "i-08045b62e1bdc9aca"
+    },
+    "enrichment": {
+      "value": 0.9914210502912837,
+      "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+      "commit": "3f88b79",
+      "run": "i-08045b62e1bdc9aca"
+    },
+    "analytic_null": {
+      "value": 0.875,
+      "formula": "1 - r^2/(m*n), r=2048, MLP 8x expansion",
+      "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+      "commit": "3f88b79",
+      "run": "i-08045b62e1bdc9aca"
+    },
+    "descriptive_out_of_span": false,
+    "label_binding": "not-out-of-span (f_perp AT the dimension-counting null; enrichment 0.991; 0/54 clear null p95)"
+  },
+  "SEAL": {
+    "V1": "H_retain",
+    "V2": "not-out-of-span",
+    "PG2_V1": "H_forget",
+    "PG2_V2": "out-of-span",
+    "verdict": "BOUNDARY \u2014 neither half generation-invariant; behavioral loss dissociable from out-of-span carrier (W15 mechanism Gemma-2-bounded)"
+  }
+}

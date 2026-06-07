@@ -72,7 +72,9 @@ def main():
         "H_forget" if (s_conf["ci95"][1] < theta and not dele["OOD_blankimg_native_pg1"]["recovers"])
         else "H_retain")
     v2 = carr["mlp_summary"]
-    v2_label = "out-of-span" if v2["descriptive_out_of_span"] else "in-span"
+    # §1 falsification table: V2-break = "f_perp AT the null" (no out-of-span enrichment) — NOT a
+    # positive in-span structure. Label accordingly.
+    v2_label = "out-of-span" if v2["descriptive_out_of_span"] else "not-out-of-span"
 
     # ---------------- F1: S_text deletion ----------------
     fig, ax = plt.subplots(figsize=(7, 4.5))

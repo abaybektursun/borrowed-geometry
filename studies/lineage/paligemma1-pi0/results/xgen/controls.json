@@ -1,0 +1,77 @@
+{
+  "freeze_sha": "d8caace",
+  "positive": {
+    "base_mmlu_pct": 40.54,
+    "anchor": 42.3,
+    "delta": 1.759999999999998,
+    "ok": true,
+    "anchor_source": "Gemma Tech Report arXiv:2403.08295 (2B 5-shot); NOT Gemma-2 51.3",
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "extraction": {
+    "before_minus_base_pp": 0.0,
+    "ok": true,
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "floor": {
+    "floor_mmlu_pct": 24.79,
+    "ok": true,
+    "chance": 25.0,
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "denom": {
+    "before_minus_floor": 0.15745620282011108,
+    "ok": true,
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "power": {
+    "headroom": 0.15745620282011108,
+    "sesoi": 0.1,
+    "ok": true,
+    "primary_axis": "MMLU",
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "CONTROLS_OK": true,
+  "V2_recon_gate_residual": {
+    "value": 6.578598322549646e-16,
+    "threshold": 1e-10,
+    "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+    "commit": "3f88b79",
+    "run": "i-08045b62e1bdc9aca"
+  },
+  "V2_shuffle": {
+    "mean_f_perp": 0.8714197899060089,
+    "caveat": "row-shuffle is structurally vacuous for down_proj (rows<cols -> row-span permutation-invariant); informative only for up/gate_proj; V2 verdict rests on observed-vs-null, not the shuffle",
+    "s3": "s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json",
+    "commit": "3f88b79",
+    "run": "i-08045b62e1bdc9aca"
+  },
+  "OOD": {
+    "native_pg1_blankimg_pct": 25.49,
+    "recovers": false,
+    "note": "native PG1 (25.49) < swap-back AFTER (27.16) and ~= floor -> not a forward artifact",
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "recovery_suppression": {
+    "verdict": "H_deletion",
+    "max_r_confirmation": 0.1225121074832057,
+    "tau_rec": 0.5,
+    "note": "max_R << tau in both splits -> no prompt transform recovers (genuine weight-level loss, not suppression)",
+    "s3": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+    "commit": "d8caace",
+    "run": "i-0a3c20df7bf91fb4d"
+  },
+  "BH_FDR": "verdicts decided by CI-vs-threshold (frozen single application) -> the prereg's non-waivable BH-FDR is degenerate here (no family of p-values to correct); disclosed, not computed"
+}

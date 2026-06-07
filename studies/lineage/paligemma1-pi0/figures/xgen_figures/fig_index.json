@@ -1,0 +1,13 @@
+{
+  "figures": [
+    "F1_s_text_deletion",
+    "F2_carrier_fperp",
+    "F3_seal_table"
+  ],
+  "v1_label": "H_retain",
+  "v2_label": "not-out-of-span",
+  "seal": "BOUNDARY",
+  "deletion_src": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
+  "carrier_src": "s3://pg-lineage-769063704696/results/xgen_carrier/out/carrier.json",
+  "commit": "d8caace"
+}

@@ -1,53 +1,55 @@
 # BASELINES_XGEN — recomputed Gemma-1 comparators (prereg §9.0)
 
-> **SCAFFOLD — not yet populated.** Numbers are filled from the frozen artifacts at §9.4/§9.5.
-> Do NOT quote any cell marked `<run>` until populated. **Firewall:** never transport a PG2
-> *number* into a PG1 threshold — PG1 thresholds are set on PG1 control data only; PG2 enters
-> as verdict LABELS only. **Anchor discipline:** the `published` MMLU value baked into
-> `text_eval.mmlu_accuracy` is **51.3 = Gemma-2** — do NOT reuse it here.
+> **POPULATED from the frozen run artifacts.** Numbers below are recomputed (never quoted from
+> prose). **Firewall:** PG2 enters as verdict LABELS only; no PG2 number is a PG1 threshold —
+> every threshold here is PG1-control-derived or analytic. **Anchor discipline:** the positive
+> control uses the **Gemma-1** MMLU anchor (42.3), NOT the Gemma-2 value (51.3) baked into
+> `text_eval.mmlu_accuracy['published']`.
 
-Base SHA at scaffold time: `b9d0366`. Freeze SHA (set at §9.3): `<freeze>`.
+Freeze SHA (§9.3): **`d8caace`** (2026-06-07T18:20Z). Carrier perf re-run: `3f88b79` (post-freeze,
+SVD-reuse, f_perp bit-identical |Δ|=0). Provenance: each number → its S3 artifact + commit below.
 
 ## Entities (verified — `infra/pg/entities.py`)
-| role | repo_id | revision | note |
-|---|---|---|---|
-| base Gemma-1 | `google/gemma-2b` (`ENTITIES["L0_g1"]`) | pin at §9.0 (`--base-revision`) | `model_type == "gemma"` (NOT gemma2) |
-| PaliGemma-1 | `google/paligemma-3b-pt-224` (`ENTITIES["PG1"]`) | main | LM tower = Gemma-1; E0a init-family PASS |
-
-## V2 dimension-counting null (analytic — no GPU; `gain_routing.null_band`)
-The matched-random null for f_perp depends only on matrix shape: `f_perp_null = 1 − r²/(m·n)`,
-`r = min(m, n)`. Resolved per the base gemma-2b MLP weight shapes at §9.4 (`base_cfg`), NOT
-hardcoded here. For the standard gemma-2b geometry (hidden 2048, intermediate 16384) every MLP
-matrix has `r = 2048` and `m·n = 2048·16384`, so `f_perp_null = 1 − 2048/16384 = 0.875` for all
-of `gate_proj`/`up_proj`/`down_proj` — **CONFIRM the shapes from `base_cfg` in `carrier.json` at
-§9.4**, do not quote 0.875 until confirmed. Square attention matrices: `f_perp ≡ 0` (excluded).
-
-| MLP matrix shape | r | analytic f_perp_null | null p95 (3 seeds) |
-|---|---|---|---|
-| `gate_proj` `<from base_cfg>` | `<r>` | `<run: carrier.json>` | `<run>` |
-| `up_proj`   `<from base_cfg>` | `<r>` | `<run>` | `<run>` |
-| `down_proj` `<from base_cfg>` | `<r>` | `<run>` | `<run>` |
-
-## V1 behavioral comparators (GPU — `xgen_deletion`, §9.5)
-MMLU 5-shot single-token-answer, `text_eval.mmlu_accuracy`, swap-back shell (text path).
-| arm | MMLU acc % | source |
+| role | repo_id | note |
 |---|---|---|
-| positive control — standalone base gemma-2b | `<run: deletion.json mmlu.base>` | harness validity |
-| BEFORE — swap-back(base decoder) | `<run: mmlu.BEFORE>` | S_text denominator |
-| FLOOR — swap-back(random decoder) | `<run: mmlu.FLOOR>` | S_text 0-anchor |
-| power gate headroom (base − floor), acc | `<run>` | `Δ_min = 0.10` (else read on perplexity) |
+| base Gemma-1 | `google/gemma-2b` (`ENTITIES["L0_g1"]`) @ main | `model_type == "gemma"` (NOT gemma2); E0a init-family PASS |
+| PaliGemma-1 | `google/paligemma-3b-pt-224` (`ENTITIES["PG1"]`) | LM tower = Gemma-1 |
 
-`θ_forget` = FLOOR + eval-noise band, frozen on the **discovery half** at §9.5 (not here).
+## V1 behavioral comparators — MMLU 5-shot, swap-back shell (text path)
+Source: `s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json` @ `d8caace`
+(g6e.4xlarge, full MMLU n=14042, `--published-mmlu 42.3`).
+| arm | MMLU acc % | role |
+|---|---|---|
+| positive control — standalone base gemma-2b | **40.54** | harness validity (vs anchor 42.3, \|Δ\|=1.76 ≤ 3.0 → PASS) |
+| BEFORE — swap-back(base decoder) | **40.54** | S_text denominator (extraction \|Δ\|=0.0 vs base) |
+| AFTER — swap-back(PG1 decoder) | **27.16** | the treatment |
+| FLOOR — swap-back(random decoder) | **24.79** | S_text 0-anchor (≈ 4-way chance 25%) |
+| power-gate headroom (base − floor) | **0.1575** | > Δ_min 0.10 → MMLU primary (no perplexity fallback) |
+| published Gemma-1 anchor (cite-verified) | **42.3** | Gemma Tech Report arXiv:2403.08295 (2B, 5-shot) — NOT 51.3 |
 
-## Published anchor — CITE-VERIFIED at §9.0 (do NOT use Gemma-2's 51.3)
-The Gemma-1 (`gemma-2b`) published MMLU 5-shot number, passed to `xgen_deletion --published-mmlu`
-for the §9.2/§9.5 positive-control tol (3.0pp).
-- **value: 42.3** (MMLU 5-shot, gemma-2b / Gemma-1 2B)
-- **source: Gemma Technical Report, arXiv:2403.08295** (academic-benchmarks table; the 2B column,
-  MMLU 5-shot row). Verified via web search 2026-06-07 against the primary report — **NOT** the
-  Gemma-2 value 51.3 baked into `text_eval.mmlu_accuracy['published']`.
-- the swap-back positive control reproduces this within tol; `xgen_deletion --published-mmlu 42.3`.
+- **θ_forget** (= FLOOR + eval-noise band, S_text units) = **0.1025**, frozen on the **discovery half**
+  (n=6589). Headline `S_text` on the **confirmation half** (n=7453) = **0.129** CI[0.040, 0.216].
+- perplexity (wikitext-2, corroborating only): base 13.69, AFTER 412.42 → ratio **30.1×**.
+
+## V2 dimension-counting null (analytic; `gain_routing.null_band`)
+Source: `s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json` @ `3f88b79`
+(r7i.4xlarge, 126 = 18×7 matrices; recon residual 6.6e-16).
+`f_perp_null = 1 − r²/(m·n)`, `r = min(m,n)`, resolved from the base gemma-2b MLP shapes:
+| MLP matrix | shape | r | analytic null f_perp | null p95 (3 seeds) |
+|---|---|---|---|---|
+| `gate_proj` | (16384, 2048) | 2048 | **0.8750** | 0.8751 |
+| `up_proj`   | (16384, 2048) | 2048 | **0.8750** | 0.8751 |
+| `down_proj` | (2048, 16384) | 2048 | **0.8750** | 0.8751 |
+
+- Gemma-1 MLP expansion = 8× (16384/2048) → null 0.875. (Gemma-2-2b is 4× → null 0.75, the geometry
+  where W15 read out-of-span. The shape-matched analytic null adapts per generation — a fair
+  like-for-like test, no transported number.)
+- Square attention (q/o_proj, 2048×2048): `f_perp ≡ 0` by construction → excluded (V2 = MLP-only).
+
+## Recovery gate thresholds (W14-R reuse; AFTER-blind, from BEFORE/FLOOR)
+- `τ_rec` = 0.5 × R(swap-restore=BEFORE) = **0.5**; `δ_rec` (base format spread) = **0.537**.
 
 ## Provenance
-Every `<run>` cell: `{run_id, s3_path, commit}` recorded alongside in `results/xgen/metrics.json`.
-Regenerated, never transcribed. See `memory/feedback_baseline_discipline.md`.
+Every number above is in `results/xgen/{deletion,carrier}.json` (+ the extracted
+`results/xgen/metrics.json`, `controls.json`), each tagged `{run_id/s3_path, commit}`. Regenerated,
+never transcribed. See `memory/feedback_baseline_discipline.md`.
