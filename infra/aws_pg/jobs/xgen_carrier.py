@@ -81,12 +81,21 @@ def main():
             }
         null = null_cache.get(shape) if is_mlp else None
 
-        # row-shuffle control (only meaningful for rectangular MLP; square stays ≡0)
+        # row-shuffle control (MLP only). Precompute SVD(w_before) ONCE and reuse across all draws:
+        # decompose(wb, ·) re-SVDs wb every draw → 2700 redundant big fp64 SVDs (hours). f_perp here
+        # is identical to decompose's: out_of_span/total with in_span = ‖Uᵀ ΔW_perm V‖² (frozen math).
         shuf = None
         if is_mlp:
+            Uw, _sw, _Vhw, Vw, _rw = GR._svd_fp64(wb)
+            dW = wa.detach().to(torch.float64) - wb.detach().to(torch.float64)
             g = torch.Generator().manual_seed(args.shuffle_seed)
-            sh = [GR.decompose(wb, SB.row_shuffled_after(wb, wa, g), check_recon=False)["f_perp"]
-                  for _ in range(SHUFFLE_DRAWS)]
+            sh = []
+            for _ in range(SHUFFLE_DRAWS):
+                dWp = dW[torch.randperm(dW.shape[0], generator=g)]
+                M = Uw.transpose(0, 1) @ dWp @ Vw
+                total = float((dWp ** 2).sum())
+                in_span = float((M ** 2).sum())
+                sh.append((total - in_span) / total if total > 0 else float("nan"))
             shuf = {"mean": float(np.mean(sh)), "std": float(np.std(sh)), "n": len(sh)}
 
         per_matrix.append({
