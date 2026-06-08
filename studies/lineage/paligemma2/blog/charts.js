@@ -365,4 +365,85 @@
       T(svg,(x0+x1)/2,pt-6,"train a rank-512 adapter, confined to these directions",{fs:9,fill:c.muted});
       T(svg,x0+4,pt+2,"install score R_cap",{an:"start",fs:8.5,fill:c.muted});}
   });
+
+  /* Figure 9 — VLAT: the base model's free-standing exam ability along the chain into a deployed
+     robot policy. base full → PaliGemma-1 a small remnant → π0 / π0.5 at the chance floor.
+     Gemma-1 generation; S = (ckpt − floor)/(base − floor), read against THIS chain's own floor
+     (not comparable to the Gemma-2 numbers above). Source: VLAT metrics.json @ c9c8773. */
+  const VLAT=[ // [label, S, lo, hi, kind]
+    ["base",1.000,0.934,1.071,"base"],
+    ["PaliGemma-1",0.182,0.122,0.239,"vlm"],
+    ["π0",0.051,-0.009,0.109,"policy"],
+    ["π0.5",0.056,-0.006,0.114,"policy"],
+    ["floor",0.0,-0.061,0.058,"floor"]];
+  mount("vlatSvg",(svg,c)=>{
+    const W=520,H=300,pt=42,pb=56,B=H-pb,ph=B-pt,x0=72,x1=W-22;
+    const ymin=-0.12,ymax=1.12,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+    const col={base:c.green,vlm:c.blue,policy:c.accent,floor:c.muted};
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    add(svg,"line",{x1:x0,y1:Y(1),x2:x1,y2:Y(1),stroke:c.green,"stroke-width":1.1,"stroke-dasharray":"5 3"});
+    T(svg,x1,Y(1)-4,"base = 1 (full)",{an:"end",fs:9,fill:c.green});
+    add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+    T(svg,x1,Y(0)+12,"chance floor = 0",{an:"end",fs:9,fill:c.muted});
+    const gw=(x1-x0)/VLAT.length,bw=34;
+    VLAT.forEach((g,i)=>{const cx=x0+gw*(i+0.5),k=g[4],cc=col[k];
+      add(svg,"rect",{x:cx-bw/2,y:Math.min(Y(g[1]),Y(0)),width:bw,height:Math.max(Math.abs(Y(g[1])-Y(0)),0.6),fill:cc,opacity:k==="floor"?.35:.64});
+      whisk(svg,cx,Y(g[2]),Y(g[3]),cc);
+      T(svg,cx,B+15,g[0],{fs:9.5,fw:600,fill:c.fg});});
+    T(svg,(x0+x1)/2,pt-22,"free-standing exam ability, through the base interface",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-8,"base → vision-language → robot policy (deployed)",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"retained ability  (S)");
+    T(svg,(x0+x1)/2,H-7,"both policies at the floor — the recipe did not prevent it",{fs:9,fill:c.muted});
+  });
+
+  /* Figure 10 — geometry of the 2nd fine-tune (Gemma-1, geometry-only). LEFT: E2b signed overlap of
+     the robot-policy change with the vision-language change's directions, by weight type (+ extend,
+     − oppose); MLP + o/v extend, q/k sign-ambiguous (CI crosses 0). r=32, bootstrap 95% CI over 18
+     layers, e2_geometry.json @ 0ca8dc16. RIGHT: N5c — that overlap for π0 vs 24 other fine-tunes of
+     the same model; π0 the lone extender, almost all others oppose. n5c_verdict.json (r=32). */
+  const E2BA=[ // [type, a, lo, hi]
+    ["up",0.95,0.90,0.99],["gate",0.77,0.54,0.94],["o",0.70,0.49,0.88],
+    ["down",0.52,0.33,0.71],["v",0.33,0.06,0.56],["q",-0.22,-0.49,0.07],["k",-0.20,-0.43,0.06]];
+  const N5C={pi0:0.672,med:-0.149,max:0.266,min:-0.831,band:0.348};
+  mount("piGeomSvg",(svg,c)=>{
+    const H=320,pt=46,pb=52,B=H-pb,ph=B-pt;
+    // LEFT: per-type signed overlap a
+    {const x0=60,x1=372,ymin=-0.6,ymax=1.05,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+      [-0.5,0,0.5,1.0].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,v.toFixed(1),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1.1,opacity:.9});
+      const gw=(x1-x0)/E2BA.length,bw=22;
+      E2BA.forEach((g,i)=>{const cx=x0+gw*(i+0.5),pos=g[1]>0&&g[2]>0,cc=pos?c.blue:c.muted;
+        add(svg,"rect",{x:cx-bw/2,y:Math.min(Y(g[1]),Y(0)),width:bw,height:Math.max(Math.abs(Y(g[1])-Y(0)),0.6),fill:cc,opacity:pos?.62:.38});
+        whisk(svg,cx,Y(g[2]),Y(g[3]),cc);
+        T(svg,cx,B+15,g[0],{fs:9.5,fw:600,fill:c.fg});});
+      T(svg,(x0+x1)/2,pt-22,"does the 2nd fine-tune extend the 1st?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-8,"signed overlap with the 1st change's directions, by type",{fs:9,fill:c.muted});
+      ytitle(svg,c,pt+ph/2,"signed overlap  (+ extend / − oppose)");
+      T(svg,x1-2,Y(0.92),"MLP + o/v extend",{an:"end",fs:8.5,fill:c.blue});
+      T(svg,x1-2,Y(-0.5),"q / k ambiguous",{an:"end",fs:8.5,fill:c.muted});}
+    // RIGHT: π0 vs the 24-fine-tune cloud
+    {const x0=448,x1=742,ymin=-0.95,ymax=0.82,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+      [-0.5,0,0.5].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,v.toFixed(1),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+      add(svg,"line",{x1:x0,y1:Y(N5C.band),x2:x1,y2:Y(N5C.band),stroke:c.green,"stroke-width":1,"stroke-dasharray":"4 3",opacity:.8});
+      T(svg,x0+4,Y(N5C.band)-4,"survive band",{an:"start",fs:8.5,fill:c.green});
+      const cxC=x0+(x1-x0)*0.30,cxP=x0+(x1-x0)*0.72,bw=42;
+      add(svg,"line",{x1:cxC,y1:Y(N5C.min),x2:cxC,y2:Y(N5C.max),stroke:c.muted,"stroke-width":2,opacity:.45});
+      add(svg,"rect",{x:cxC-bw/2,y:Math.min(Y(N5C.med),Y(0)),width:bw,height:Math.max(Math.abs(Y(N5C.med)-Y(0)),0.6),fill:c.muted,opacity:.4});
+      add(svg,"circle",{cx:cxC,cy:Y(N5C.med),r:3,fill:c.muted});
+      T(svg,cxC,B+15,"24 others",{fs:9.5,fw:600,fill:c.fg});T(svg,cxC,B+27,"median −0.15",{fs:8,fill:c.muted});
+      add(svg,"rect",{x:cxP-bw/2,y:Y(N5C.pi0),width:bw,height:Math.max(Y(0)-Y(N5C.pi0),0.6),fill:c.accent,opacity:.7});
+      T(svg,cxP,Y(N5C.pi0)-5,"+0.67",{fs:9.5,fw:700,fill:c.accent});
+      T(svg,cxP,B+15,"π0",{fs:9.5,fw:600,fill:c.fg});T(svg,cxP,B+27,"lone extender",{fs:8,fill:c.accent});
+      T(svg,(x0+x1)/2,pt-22,"is that extend special to this policy?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-8,"π0 vs 24 other fine-tunes of the same model",{fs:9,fill:c.muted});
+      T(svg,(x0+x1)/2,H-7,"0 of 24 clear the band; ~21 oppose (a < 0)",{fs:8.5,fill:c.muted});}
+  });
 })();
