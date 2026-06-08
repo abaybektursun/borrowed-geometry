@@ -5,8 +5,10 @@
     "F3_seal_table"
   ],
   "v1_label": "H_retain",
-  "v2_label": "not-out-of-span",
-  "seal": "BOUNDARY",
+  "v2_label_rawDW_W12": "at-null",
+  "v2_replicates_W12": true,
+  "W15_carrier": "not measured (Phase-2)",
+  "seal": "W12 raw-\u0394W REPLICATES; W11-A behavioral INCOMPLETE on Gemma-1 (H_retain); W15 install-carrier UNTESTED (Phase-2)",
   "deletion_src": "s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json",
   "carrier_src": "s3://pg-lineage-769063704696/results/xgen_carrier/out/carrier.json",
   "commit": "d8caace"

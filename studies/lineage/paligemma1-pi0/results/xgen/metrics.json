@@ -111,13 +111,15 @@
       "run": "i-08045b62e1bdc9aca"
     },
     "descriptive_out_of_span": false,
-    "label_binding": "not-out-of-span (f_perp AT the dimension-counting null; enrichment 0.991; 0/54 clear null p95)"
+    "label_binding": "at-null (f_perp AT dimension-counting null; enrichment 0.991; 0/54 clear null) -> REPLICATES W12 (PG2 raw-\u0394W is also at-null/\u00acH_new)",
+    "object": "raw-\u0394W out-of-span (gain_routing.decompose) = the W12 object; NOT the W15 install-gradient carrier",
+    "W15_carrier": "NOT MEASURED \u2014 different object (install-gradient cotangent f_perp 0.81); needs Phase-2"
   },
   "SEAL": {
-    "V1": "H_retain",
-    "V2": "not-out-of-span",
-    "PG2_V1": "H_forget",
-    "PG2_V2": "out-of-span",
-    "verdict": "BOUNDARY \u2014 neither half generation-invariant; behavioral loss dissociable from out-of-span carrier (W15 mechanism Gemma-2-bounded)"
+    "V1_behavioral_W11A": "H_retain (PG1 retains ~13% residual; INCOMPLETE deletion) vs PG2 H_forget -> partial break",
+    "V2_rawDW_W12": "at-null -> REPLICATES W12 (both generations unenriched)",
+    "W15_install_carrier": "UNTESTED (different object; deferred Phase-2)",
+    "verdict": "MIXED \u2014 W12 raw-\u0394W structural signature replicates cross-generation; W11-A behavioral deletion incomplete on Gemma-1; W15 out-of-span carrier untested. NO dissociation claim (retracted: it conflated raw-\u0394W with the W15 carrier).",
+    "correction_note": "earlier 'both break + dissociation boundary' retracted per reference_fperp_two_objects: raw-\u0394W decompose tests W12 (at-null), NOT W15's install-gradient carrier."
   }
 }

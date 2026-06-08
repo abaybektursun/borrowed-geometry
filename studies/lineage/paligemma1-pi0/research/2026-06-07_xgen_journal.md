@@ -27,7 +27,7 @@ stamp ("labels only") on every cross-generation comparison.
 | 9.6  unblind-once | applied §6; §11 grid filled; labels vs PG2 | **DONE** | `2026-06-07_xgen_result.md` |
 | 9.7  critic | adversarial refutation pass | **DONE** | `wf_f36505af` (3 lenses) |
 | 9.8  STOP | V1∧V2 not-replicate → no Phase-2 | **DONE** | result doc §9.8 |
-| **SEAL** | {V1,V2} vs {H_forget, out-of-span} | **BOUNDARY** | both break; W15 mechanism Gemma-2-bounded |
+| **SEAL** (corrected) | V1 behavioral / V2 raw-ΔW(W12) / W15 carrier | **MIXED** | W12 raw-ΔW REPLICATES; W11-A behavioral incomplete (H_retain); W15 carrier UNTESTED (Phase-2) |
 
 ---
 
@@ -226,3 +226,37 @@ REGENERATED post-critic (V1=H_retain, V2=not-out-of-span → BOUNDARY; per the p
 if a rule is mis-specified, disclose it as a deviation and bind on the frozen firewall-clean rule —
 NEVER import the comparison system's number as the new threshold. Freeze the like-for-like rule as
 PRIMARY next time, not a strict variant.
+
+## 2026-06-07e — CORRECTION: V2 f_perp-object conflation (the SECOND wrong-boundary catch)
+
+**RETRACTION (entries 2026-06-07c/d V2 framing was WRONG).** The "V2 breaks vs W15 out-of-span →
+boundary + dissociation" conclusion conflated two different `f_perp` objects — exactly the
+`reference_fperp_two_objects` trap that was in memory from session start (I missed it; surfaced when
+the user re-flagged it before merge):
+- **V2 (xgen_carrier) measures the RAW-ΔW out-of-span** (`gain_routing.decompose(base, PG1)`) = the
+  **W12** object. PG1 median MLP f_perp 0.8675 ≈ null 0.875, enrichment 0.991 → **at-null**.
+- I wrongly compared this to the **W15 "out-of-span carrier" label (0.81)**, which is a **different
+  object** — the install-gradient (cotangent / ∂RefCOCO-loss) f_perp, gradient-based, NOT `decompose`.
+- **Reality:** PG1 raw-ΔW at-null **MATCHES** PG2 raw-ΔW at-null (W12 ¬H_new) → **V2 REPLICATES W12**.
+  The W15 carrier was never measured on PG1 (needs the install-gradient machinery = the deferred
+  Phase-2). The 0.75 (raw null) vs 0.81 (W15 carrier) closeness is what made the conflation seductive.
+
+**Corrected SEAL (MIXED):**
+- **V2 (W12 raw-ΔW): REPLICATES** — the raw weight-delta structural signature (at-null/unenriched) is
+  generation-invariant. A real cross-generation confirmation of W12.
+- **V1 (W11-A behavioral): INCOMPLETE on Gemma-1** — genuine non-recoverable loss (recovery H_deletion,
+  OOD no-recover, ppl 30×) but PG1 retains a detectable residual (H_retain) vs PG2 H_forget → partial
+  break.
+- **W15 install-gradient carrier: UNTESTED** (different object; Phase-2).
+- **"Dissociation" headline RETRACTED** (it presupposed the W15 carrier was measured; it wasn't).
+
+**Corrected:** result doc rewritten with the CORRECTION banner + W12/W15 object distinction; metrics.json
+/ controls.json SEAL fields; BASELINES_XGEN V2 object note; figures REGENERATED (F2 = "raw-ΔW (W12
+object)", F3 adds a "W15 carrier NOT MEASURED (Phase-2)" row, seal = MIXED). xgen_figures.py PG2_LABELS
+split into V1 / V2_W12_rawDW / W15_carrier.
+
+**Process lesson:** label which OBJECT every f_perp refers to; raw-ΔW `decompose` tests W12 (at-null),
+the W15 carrier needs install-gradient f_perp. Two over-eager "boundary" conclusions this study — V1
+θ_forget (critic caught) and V2 f_perp-object (memory caught). Bias toward the tidier "boundary" story
+is the failure mode to watch. The §9.7 critic verified V2 mechanics but was not asked to check
+cross-study OBJECT IDENTITY — add that to result-critic prompts.

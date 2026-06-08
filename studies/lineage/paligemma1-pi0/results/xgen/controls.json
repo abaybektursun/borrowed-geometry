@@ -73,5 +73,6 @@
     "commit": "d8caace",
     "run": "i-0a3c20df7bf91fb4d"
   },
-  "BH_FDR": "verdicts decided by CI-vs-threshold (frozen single application) -> the prereg's non-waivable BH-FDR is degenerate here (no family of p-values to correct); disclosed, not computed"
+  "BH_FDR": "verdicts decided by CI-vs-threshold (frozen single application) -> the prereg's non-waivable BH-FDR is degenerate here (no family of p-values to correct); disclosed, not computed",
+  "V2_object_note": "carrier f_perp = raw-\u0394W out-of-span (W12 object). PG1 at-null replicates PG2-W12. The W15 'out-of-span carrier' (install-gradient f_perp 0.81) is a DIFFERENT object, not measured here (Phase-2). Never compare across the two."
 }

@@ -24,7 +24,10 @@ import subprocess
 BUCKET = "pg-lineage-769063704696"
 DEFAULT_DELETION_KEY = "results/xgen_deletion/out/deletion.json"
 DEFAULT_CARRIER_KEY = "results/xgen_carrier/out/carrier.json"
-PG2_LABELS = {"V1": "H_forget", "V2": "out-of-span"}      # label-only references (W11-A, W15)
+# label-only PG2 references. V2 here is the RAW-ΔW out-of-span fraction = the W12 object (PG2 value
+# is also AT-NULL / ¬H_new). The W15 "out-of-span carrier" (f_perp 0.81) is a DIFFERENT object —
+# the install-gradient cotangent, NOT `decompose` on raw weights — and is NOT measured here (Phase-2).
+PG2_LABELS = {"V1": "H_forget", "V2_W12_rawDW": "at-null", "W15_carrier": "out-of-span (0.81, untested)"}
 
 
 def _fetch(key, dst):
@@ -72,9 +75,10 @@ def main():
         "H_forget" if (s_conf["ci95"][1] < theta and not dele["OOD_blankimg_native_pg1"]["recovers"])
         else "H_retain")
     v2 = carr["mlp_summary"]
-    # §1 falsification table: V2-break = "f_perp AT the null" (no out-of-span enrichment) — NOT a
-    # positive in-span structure. Label accordingly.
-    v2_label = "out-of-span" if v2["descriptive_out_of_span"] else "not-out-of-span"
+    # V2 = the RAW-ΔW out-of-span fraction (gain_routing.decompose) = the W12 object; its PG2 value is
+    # also AT the dimension-counting null (¬H_new). NOT the W15 install-gradient carrier (different
+    # object, gradient-based, not measured). PG1 at-null vs PG2-W12 at-null → REPLICATES W12.
+    v2_label = "out-of-span" if v2["descriptive_out_of_span"] else "at-null"
 
     # ---------------- F1: S_text deletion ----------------
     fig, ax = plt.subplots(figsize=(7, 4.5))
@@ -104,39 +108,48 @@ def main():
             lw=1, label="dimension-counting null")
     ax.plot(xs, [r["null"]["p95_mean"] for r in mlp], color="#888", ls=":", lw=1, label="null p95")
     ax.set_xlabel("MLP matrix (gate/up/down × 18 layers)")
-    ax.set_ylabel("f_perp (out-of-span fraction)")
-    ax.set_title(f"V2 carrier: median MLP f_perp={v2['median_f_perp']:.3f} "
-                 f"CI{[round(x,3) for x in v2['median_f_perp_ci95']]} vs null p95={v2['null_p95_median']:.3f} "
-                 f"→ {v2_label}\n(PG2 label: {PG2_LABELS['V2']} — LABEL-ONLY, firewall)")
+    ax.set_ylabel("raw-ΔW f_perp (out-of-span fraction)")
+    ax.set_title(f"V2 raw-ΔW out-of-span (W12 object): median MLP f_perp={v2['median_f_perp']:.3f} "
+                 f"CI{[round(x,3) for x in v2['median_f_perp_ci95']]} vs dim-counting null p95={v2['null_p95_median']:.3f} "
+                 f"→ {v2_label} (enrich {v2['enrichment_median']:.2f})\n"
+                 f"PG2-W12 raw-ΔW: {PG2_LABELS['V2_W12_rawDW']} → REPLICATES. "
+                 f"(W15 install-gradient carrier = a DIFFERENT object, not measured — firewall: labels-only)")
     ax.legend(fontsize=8, loc="best")
     _footer(fig, f"XGEN V2 · s3://{BUCKET}/{a.carrier_key} · commit {a.freeze_sha} · "
                  f"WEIGHT · FIREWALL:labels-only")
     _save(fig, "F2_carrier_fperp")
 
     # ---------------- F3: the seal table ----------------
-    fig, ax = plt.subplots(figsize=(8, 2.6))
+    v1_match = (v1_label == PG2_LABELS["V1"])
+    v2_match = (v2_label == PG2_LABELS["V2_W12_rawDW"])     # raw-ΔW vs W12 (both at-null)
+    fig, ax = plt.subplots(figsize=(11, 3.0))
     ax.axis("off")
     rows = [
-        ["V (readout)", "PG1 label", "PG2 label", "match?"],
-        ["V1 deletion", v1_label, PG2_LABELS["V1"], "✓" if v1_label == PG2_LABELS["V1"] else "✗"],
-        ["V2 carrier", v2_label, PG2_LABELS["V2"], "✓" if v2_label == PG2_LABELS["V2"] else "✗"],
+        ["readout", "object", "PG1", "PG2", "match?"],
+        ["V1 deletion (W11-A)", "S_text behavioral", v1_label, PG2_LABELS["V1"], "✓" if v1_match else "✗ (PG1 retains more)"],
+        ["V2 (W12)", "raw-ΔW out-of-span", v2_label, PG2_LABELS["V2_W12_rawDW"], "✓ replicates" if v2_match else "✗"],
+        ["W15 carrier", "install-gradient f_perp", "NOT MEASURED", PG2_LABELS["W15_carrier"], "— Phase-2"],
     ]
-    seal = ("generation-invariant" if all(r[1] == r[2] for r in rows[1:]) else "BOUNDARY")
+    seal = ("W12 raw-ΔW REPLICATES; W11-A behavioral INCOMPLETE on Gemma-1 (H_retain); "
+            "W15 install-carrier UNTESTED (Phase-2)")
     tbl = ax.table(cellText=rows, loc="center", cellLoc="center")
     tbl.auto_set_font_size(False)
-    tbl.set_fontsize(10)
+    tbl.set_fontsize(9)
     tbl.scale(1, 1.6)
-    ax.set_title(f"THE SEAL (descriptive): {{V1,V2}} vs {{H_forget, out-of-span}} → {seal}", fontsize=11)
+    ax.set_title("THE SEAL: W12 raw-ΔW replicates · W11-A behavioral incomplete (H_retain) · "
+                 "W15 carrier untested (different object, Phase-2)", fontsize=10)
     _footer(fig, f"XGEN SEAL · {a.deletion_key} + {a.carrier_key} · commit {a.freeze_sha} · "
-                 f"FIREWALL:labels-only · binding verdict at unblind §9.6")
+                 f"FIREWALL:labels-only · V2=raw-ΔW(W12)≠W15 install-carrier")
     _save(fig, "F3_seal_table")
 
     index = {"figures": ["F1_s_text_deletion", "F2_carrier_fperp", "F3_seal_table"],
-             "v1_label": v1_label, "v2_label": v2_label, "seal": seal,
+             "v1_label": v1_label, "v2_label_rawDW_W12": v2_label, "v2_replicates_W12": v2_match,
+             "W15_carrier": "not measured (Phase-2)", "seal": seal,
              "deletion_src": f"s3://{BUCKET}/{a.deletion_key}",
              "carrier_src": f"s3://{BUCKET}/{a.carrier_key}", "commit": a.freeze_sha}
     (out / "fig_index.json").write_text(json.dumps(index, indent=2))
-    print(f"[XGEN-FIG] V1={v1_label} V2={v2_label} → seal={seal}  ({out})")
+    print(f"[XGEN-FIG] V1={v1_label} (W11-A match={v1_match}) · V2_rawDW={v2_label} (W12 match={v2_match}) · "
+          f"W15 carrier=untested → {seal}  ({out})")
 
 
 if __name__ == "__main__":

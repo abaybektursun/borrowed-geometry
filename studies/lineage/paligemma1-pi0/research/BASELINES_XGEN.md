@@ -32,6 +32,12 @@ Source: `s3://pg-lineage-769063704696/results/xgen_deletion/out/deletion.json` @
 - perplexity (wikitext-2, corroborating only): base 13.69, AFTER 412.42 → ratio **30.1×**.
 
 ## V2 dimension-counting null (analytic; `gain_routing.null_band`)
+> **Object:** this is the **raw-ΔW** out-of-span fraction (`gain_routing.decompose(base, PG1)`) =
+> the **W12** object. PG1 median MLP f_perp = 0.8675 sits AT this null (enrichment 0.991) →
+> replicates W12 (PG2 raw-ΔW is also at-null). This is **NOT** the W15 "out-of-span carrier"
+> (install-gradient f_perp 0.81, a different gradient-based object, not measured here — Phase-2).
+> Never compare the two (see `reference_fperp_two_objects`).
+
 Source: `s3://pg-lineage-769063704696/results/xgen_carrier2/out/carrier.json` @ `3f88b79`
 (r7i.4xlarge, 126 = 18×7 matrices; recon residual 6.6e-16).
 `f_perp_null = 1 − r²/(m·n)`, `r = min(m,n)`, resolved from the base gemma-2b MLP shapes:
