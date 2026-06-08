@@ -23,19 +23,19 @@
 - **Checkpoints (verified loadable):** E0a/E0b/`pi0_port` already extract the π0 backbone (18×7 decoder
   + norms; the port **drops `embed_tokens`** per openpi #669 — see §3 swap-back). π0/π0.5 are in
   **openpi** (`lerobot/pi0_base`, `lerobot/pi05_base`).
-- **§0 RECIPE GATE (must close before any prediction is registered).** The π0.5 backbone training
-  recipe is **disputed in public sources**: this repo's `paligemma1-pi0/README.md` documents
-  `lerobot/pi05_base` as the **Knowledge-Insulation** variant (Arora et al., arXiv:2505.23705) —
-  *backbone frozen, action expert via stop-gradient*; a public write-up states π0.5 *does not freeze*
-  the VLM and instead **co-trains** on web+robot data. **These imply different predictions.** Before
-  §9.3 freeze, RESOLVE the actual recipe for each checkpoint from the **openpi source + the cited
-  papers** (cite-verify, claim-level), and record it in `RECIPE_VLAT.md`:
+- **§0 RECIPE GATE — CLOSED 2026-06-07** (full resolution + per-cell sources + 3-lens adversarial refute
+  in `RECIPE_VLAT.md`). Resolved from primary sources at claim level:
   | checkpoint | backbone weights during FT? | knowledge-preservation mechanism | source (verified) |
   |---|---|---|---|
-  | PaliGemma-1 | fine-tuned (VLM pretrain) | — | — |
-  | π0 | ??? (frozen / FT / partial) | ??? | ??? |
-  | π0.5 | ??? (frozen / FT / co-train) | ??? (insulation / co-training / none) | ??? |
-  The **prediction (§1) is conditional on this table.** The recipe is an *input*, never an assumption.
+  | PaliGemma-1 | **fine-tuned** (VLM pretrain) | — (this *is* the VLM-pretrain hop) | PaliGemma report; E0a/E0b same Gemma-1 frame |
+  | π0 | **fine-tuned** (naive joint; action-expert grads reach the backbone) | **none** | pi0 paper arXiv:2410.24164; openpi `pi0_config.get_freeze_filter`→`nnx.Nothing` on the default non-LoRA path (verbatim) |
+  | π0.5 | **co-trained — NOT frozen** | insulation (stop-gradient blocks action-expert grads) + web/VL co-training | pi0.5 paper arXiv:2504.16054; KI paper arXiv:2505.23705 (**Driess et al.**); openpi config (`nnx.Nothing`) + HF card ("co-trained …", never "frozen") |
+  **README CORRECTION (this prereg's prior §0 was wrong on two counts):** `lerobot/pi05_base` is
+  **co-trained, not frozen** (every primary source agrees; zero support for a weight-freeze), and
+  arXiv:2505.23705 is **Driess et al.**, not "Arora et al." The **prediction (§1) is conditional on this
+  table**, now filled. Recipe-identity of the released π0.5 bytes (single-stage KI vs pi0.5 two-stage) is
+  unresolved, but **both branches predict RETAIN** (§11; `RECIPE_VLAT.md`) — the headline label is robust;
+  only the §9.6 mechanism *attribution* is branch-dependent.
 - **Freeze rule:** committing this file freezes it; tag = SHA + UTC. §6 immutable after freeze.
 - **Provenance:** recompute every comparator into `BASELINES_VLAT.md` (run-id + S3 + SHA); never quote
   from prose; baseline discipline `scripts/compute_baselines.py`.
@@ -71,7 +71,9 @@ reasoning, on real systems (gate-1 predictive + a practical prescription). A mis
 - *Contrast:* `S_text(c) = (c − FLOOR)/(BASE − FLOOR)` for `c ∈ {PaliGemma-1, π0, π0.5}`, BASE = base
   gemma-2b decoder, FLOOR = random decoder — the **retained-reasoning fraction** per checkpoint.
 - *Variable:* per-item single-token-answer correctness (0/1); per-token CE for perplexity.
-- *Intercurrent events:* OOD/format → blank-image diagnostic + prompt-transform check (W11-A/W14-R);
+- *Intercurrent events:* OOD/format/suppression → **wikitext perplexity is the text-shell discriminator**
+  (MMLU at floor WITH elevated ppl → genuine deletion; MMLU at floor but ppl near base → suppression).
+  Blank-image (W11-A) is **inapplicable** to a decoder-only text shell (no vision tower) — a §9.3 refinement;
   the **action expert is excluded** (we run the *backbone* in a text shell, not the policy); divergent
   forward → fail-loud.
 - *Summary measure:* `S_text(c)` with paired-bootstrap CI per checkpoint; the **retention ordering**
@@ -80,10 +82,14 @@ reasoning, on real systems (gate-1 predictive + a practical prescription). A mis
 **ESTIMAND-MECH (per VLA hop; within-Gemma-1, numerical).**
 - *Population:* the backbone ΔW for each hop — `ΔW(PG1→π0)`, `ΔW(PG1→π0.5)` — paired by key
   (`gain_routing.matched_decoder_weight_matrices`).
-- *Contrast:* `‖ΔW‖_rel` (rel-Frob), eff-rank (participation ratio), and `f_perp` (`gain_routing.decompose`)
-  per hop, against the dimension-counting null. A *frozen/insulated* backbone ⇒ near-zero `‖ΔW‖_rel`
-  (the insulation signature); a *rewritten* backbone ⇒ high-rank, out-of-span ΔW (the PG2 signature,
-  numerically comparable here because all are Gemma-1).
+- *Contrast:* `‖ΔW‖_rel` (rel-Frob, `pi0_port._rel_frob`), eff-rank (participation ratio,
+  `weight_diff._participation_ratio`), and `f_perp` (`gain_routing.decompose` on the **raw ΔW** — the W12
+  object, NOT PG2's W15 cotangent f_perp; never compared numerically) per hop, vs the dimension-counting
+  matched-random null (`gain_routing.null_band`). **Recipe-derived expectation (§0, corrected):** π0.5 is
+  **co-trained, NOT frozen**, so a near-zero-ΔW "insulation signature" is the WRONG expectation — the
+  prediction is a *large* π0.5 ΔW with *retained* behavior (a magnitude↔behavior **dissociation**), while π0
+  (naive joint FT) is backbone-rewriting. Mechanism prediction: behavior tracks the **recipe**, not the ΔW
+  **magnitude** — `‖ΔW‖_rel` does NOT order retention. (DESCRIPTIVE/exploratory; the behavioral S_text is the gate.)
 - *Summary measure:* per-hop `{‖ΔW‖_rel, eff-rank, median f_perp}` with CI vs null.
 
 ## 3. Design, the swap-back, and the Minimum Decisive Experiment
@@ -129,22 +135,28 @@ is: pre-registered recipe prediction vs measured retention on the sealed {π0, �
   recon < 1e-10; `assert_18x7` passes for every checkpoint.
 - **Null:** FLOOR = random-decoder MMLU; the dimension-counting matched-random ΔW null for `f_perp`.
 - **Shuffle:** row-shuffled ΔW collapses `f_perp`; prompt-transform recovery → suppression not deletion.
-- **OOD:** blank-image in-distribution diagnostic per checkpoint.
+- **OOD/suppression:** wikitext perplexity per checkpoint (MMLU-floor WITH high ppl → deletion; MMLU-floor
+  with near-base ppl → suppression). Blank-image is inapplicable to a decoder-only text shell (§2).
 - **Recipe-blinding:** Phase 2's prediction is registered (committed) **before** π0/π0.5 `S_text` is
   computed — the analyst who sets the prediction does not see the measured retention.
 
 ## 6. Metrics & frozen decision rules
 Immutable after §9.3. Non-waivable BH-FDR; paired-bootstrap CIs; ≥3 seeds where stochastic;
 seed-instability = non-result.
-- **Power gate:** `(MMLU_base − MMLU_floor) ≥ 0.10` else read on perplexity (Gemma-1 base headroom).
-- **Per-checkpoint deletion:** `H_forget(c)` iff `S_text(c)` upper-CI < `θ_forget` (FLOOR + noise band)
-  AND OOD/suppression rejected. Else `H_retain(c)`.
+- **Power gate [PASS]:** `MMLU_base − MMLU_floor = 16.64 pp ≥ 10 pp` (BASE 40.97, FLOOR 24.33; full MMLU
+  n=14042, `results/vlat_retention_disc`) → read on MMLU.
+- **Per-checkpoint deletion [θ FROZEN]:** `H_forget(c)` iff `S_text(c)` **upper-CI < θ_forget = 0.10**
+  (calibrated: FLOOR S_text upper-95 = 0.058; θ set ~0.04 above the floor band) AND OOD/suppression rejected
+  (perplexity, §2/§5). Else `H_retain(c)`. (Calibration: base S_text 1.000 [0.934,1.071]; PG1 0.182 [0.122,0.239].)
 - **The prediction (headline):** register, per checkpoint, the predicted label `{forget, retain}` from
   its §0 recipe, **before** measuring π0/π0.5. **H_recipe-predicts CONFIRMED** iff the predicted labels
   match the measured labels on the sealed {π0, π0.5} set AND the retention ordering's rank-correlation
   with the recipe-severity ordering has CI excluding 0, BH-FDR-pass.
-- **Mechanism link:** `H_weightspace-matches` iff per-hop `{‖ΔW‖_rel, f_perp}` tracks the behavioral
-  label (insulated → small ΔW / retain; rewritten → out-of-span ΔW / forget).
+- **Mechanism link (DESCRIPTIVE/exploratory):** with the corrected recipe (§0: π0.5 co-trained, NOT
+  frozen), the naive "insulated → small ΔW" rule is dropped. The registered mechanism expectation is a
+  **magnitude↔behavior DISSOCIATION**: ΔW **magnitude** (`‖ΔW‖_rel`) does NOT order retention (π0.5 carries
+  the larger ΔW yet is predicted to RETAIN; π0 the smaller yet predicted to FORGET). `H_weightspace-matches`
+  is recorded as this dissociation; no causal weight rests on it — the behavioral S_text gate decides.
 - **Firewall:** any comparison to PG2 is **label-only**; π0/π0.5/PG1 numerics may be compared to *each
   other* (same generation).
 
@@ -203,14 +215,14 @@ split. Weight-space = the **state_dict key string** per matrix (`matched_decoder
 **Reuse ledger — verified NEW vs REUSED:**
 | item | status | exact (verified) |
 |---|---|---|
-| `text_eval.mmlu_accuracy / mmlu_blankimg / clean_text_perplexity` | REUSE | `per_item` + `per_item_hash`; ppl is window-level only; layer-agnostic |
-| MMLU positive control (base vs published, tol 3.0pp) | REUSE-but-RE-ANCHOR | `w11_preflight.py`; **`published=51.3` is Gemma-2 — recompute the Gemma-1 anchor (§9.0)** |
-| `gain_routing.decompose(...)` | REUSE | returns `f_perp, E_gain, in_span_energy, out_of_span_energy, route_energy, recon_residual` |
-| `gain_routing.matched_decoder_weight_matrices / matched_random_delta / null_band / _svd_fp64` | REUSE | pair-by-key; single-draw null (caller loops ≥30); fp64 SVD |
-| `reuse_estimators` (rel-Frob, eff-rank, signed-a) | REUSE | layer-agnostic; jobs assert `n_layers==18` |
-| `pi0_port.remap_backbone_lm / decoder_matrices / assert_18x7` (π0 backbone) | REUSE | π0 extraction verified (embed_tokens dropped) |
-| **π0.5 (`lerobot/pi05_base`) extraction** | **NEW / VERIFY** | no π0.5-specific loader found; **confirm `remap_backbone_lm` applies to the π0.5 key layout (E0b-style discover first), or build the remap** |
-| **swap-back shell: runnable Gemma-1 text model from an extracted decoder sd (base `embed_tokens`+`lm_head`)** | **NEW — MUST BUILD** | **no such function exists**; port the W11-A decoder-reset construction; run for all 4 checkpoints; the load-bearing new instrument — dry-run weight-free (§9.1) |
+| `text_eval.mmlu_accuracy / mmlu_blankimg / clean_text_perplexity` | REUSE | mmlu at text_eval.py:65/156/248; `per_item` ∥ `per_item_hash=sha1(q[:64])[:12]` (zip-safe); ppl window-level only (`per_window`); item-level. Uses the **base gemma-2b tokenizer** (fixed instrument), text-only, single-token |
+| MMLU positive control (base vs anchor) | **RE-ANCHORED → 42.3** | `published=51.3` (text_eval.py:147 / w11_preflight.py:37) is **Gemma-2** — VLAT uses cite-verified **Gemma-1 2B 5-shot MMLU = 42.3** (arXiv:2403.08295 Table 6 + google/gemma-2b card), **wide** tol (single-token harness ≠ report). Base shell measured **40.94** (§9.2) ✓ |
+| `gain_routing.decompose(w_before, w_after, …)` | REUSE (**access fix**) | returns a **dict** (21 keys incl. `f_perp, E_gain, in_span_energy, out_of_span_energy, route_energy, recon_residual`), **NOT a 6-tuple** → `d=decompose(…); d['f_perp']`. fp64, `recon_residual` < 1e-10 |
+| `gain_routing.matched_decoder_weight_matrices / matched_random_delta / null_band / _svd_fp64` | REUSE (**semantics fix**) | `matched_decoder_weight_matrices(pg=AFTER, l0=BEFORE)` → **absolute** `{key:(w_before,w_after)}` (NOT ΔW); caller forms `dW=wa−wb`. `null_band` analytic/rotation-invariant (loops internally); `_svd_fp64` fp64 |
+| rel-Frob + eff-rank + signed-a | REUSE (**location fix**) | rel-Frob = `pi0_port._rel_frob`; eff-rank = `weight_diff._participation_ratio` ((Σσ)²/Σσ²); `signed_a` in `reuse_estimators`. `n_layers==18` asserted in callers (`assert_18x7` / `e2_lm_geometry`) |
+| `pi0_port.remap_backbone_lm / decoder_matrices / assert_18x7` (π0 backbone) | REUSE | π0 extraction verified (embed_tokens dropped); `BACKBONE_LM_PREFIX=paligemma_with_expert.paligemma.model.language_model.` |
+| **π0.5 (`lerobot/pi05_base`) extraction** | **VERIFIED → REUSE** (§9.0b `vlat_pi05_extract_gate`) | same prefix as π0; 18×7 complete; expert-absent; K/V **identity-convention** at all 5 probed layers (no swap/transpose). **FINDING:** large co-training ΔW vs PG1 (median rel-Frob 0.94, max 1.51 @ last-layer MLP) — π0.5 co-trained, not frozen — recorded, not an artifact |
+| **swap-back shell** = `vlat_swapback.build_swapback_sd / load_swapback_model` | **BUILT + §9.1 PASS** | runnable Gemma-1 (base `google/gemma-2b` embed+lm_head fixed) over an extracted decoder; ported `contrast_a1._lm_swap_state_dict` re-wired (base fixed, decoder variable); strict-load + leak/shape/extra guards; weight-free dry-run **8/8** (§9.1) |
 | `RECIPE_VLAT.md` recipe resolution | **NEW (verification artifact)** | §0 gate: openpi source + arXiv:2505.23705, claim-level |
 | `vlat_retention.py · vlat_mechanism.py · vlat_figures.py` | **NEW** | orchestration; reuse the figure-job idiom (BUCKET const, `_fetch` via `aws s3 cp`, savefig png+pdf, `--no-weights --type c7i.xlarge`) |
 
@@ -266,11 +278,17 @@ datapoint **reuses XGEN's PG1 deletion measurement** (cite it, don't recompute).
 ## 11. Prediction grid (recipe prediction registered at §9.3, measured at §9.6)
 | checkpoint | recipe (§0, verified) | **predicted label** (registered) | measured S_text + CI | measured label | match? |
 |---|---|---|---|---|---|
-| gemma-2b (base) | pretrain | (reference = 1.0) | | — | — |
-| PaliGemma-1 | VLM FT | | (reuse XGEN) | | |
-| π0 | ??? (verify) | | | | |
-| π0.5 | ??? (verify) | | | | |
-| **H_recipe-predicts** | — | **sealed {π0,π0.5}** | — | — | **confirmed?** |
+| gemma-2b (base) | pretrain | (reference = 1.0 = BASE) | 1.000 [0.934, 1.071] (MMLU 40.97) | — | — |
+| PaliGemma-1 | VLM FT (backbone trained) | calibration, not a sealed target | 0.182 [0.122, 0.239] (MMLU 27.35) | retain (weak) | — |
+| π0 | naive joint FT (backbone-rewriting; no insulation) | **FORGET (partial)** | 0.051 [−0.009, 0.109] (MMLU 25.18, ppl 5.6e13) | retain\* (label only; at floor) | **MISS** |
+| π0.5 | co-trained + insulation (NOT frozen) | **RETAIN** (two-branch) | 0.056 [−0.006, 0.114] (MMLU 25.27, ppl 5.6e6) | retain\* (label only; at floor) | label-only; behavioral_match=**false** |
+| **H_recipe-predicts** | — | registered at freeze c9c8773 (precedes run-id) | — | both at floor → NO split | **NOT CONFIRMED → boundary** |
+
+\* The frozen θ=0.10 rule labels both π0/π0.5 "retain" because their power-limited upper-CIs (0.109/0.114)
+lie just above θ; behaviorally both are at floor (S_text ≈ 0.05, indistinguishable from FLOOR 0.000 and from
+each other; ppl astronomically elevated → deletion not suppression). The predicted forget/retain **split did
+not materialize** (ordering π0.5 ≫ π0 fails). θ was **not** moved post-hoc. See `results/vlat/metrics.json`
++ `2026-06-08_vlat_result.md` (§9.7 critic: 0 fatal, result survives — power-limited boundary).
 
 **Definition of done:** [ ] §0 recipes verified + cited (`RECIPE_VLAT.md`); [ ] §13 reuse ledger
 re-verified at freeze (incl. **π0.5 extraction** NEW/VERIFY resolved); [ ] the **NEW swap-back shell**

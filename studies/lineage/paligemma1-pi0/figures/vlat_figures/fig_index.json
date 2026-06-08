@@ -1,0 +1,53 @@
+{
+  "figures": [
+    "vlat_f1_retention",
+    "vlat_f2_recipe_predicts",
+    "vlat_f3_mechanism"
+  ],
+  "rows": {
+    "base": {
+      "s_text": 1.0,
+      "lo": 0.932549070993296,
+      "hi": 1.0706237055963261,
+      "acc_pct": 40.97,
+      "ppl": 13.671991519109296,
+      "measured": "retain"
+    },
+    "PG1": {
+      "s_text": 0.18150684931506852,
+      "lo": 0.12250054306158963,
+      "hi": 0.2410320587565169,
+      "acc_pct": 27.35,
+      "ppl": 412.95656360973874,
+      "measured": "retain"
+    },
+    "pi0": {
+      "s_text": 0.050941780821917845,
+      "lo": -0.007876577612937002,
+      "hi": 0.11262665518279666,
+      "acc_pct": 25.18,
+      "ppl": 55865520730990.83,
+      "measured": "retain"
+    },
+    "pi05": {
+      "s_text": 0.05607876712328757,
+      "lo": -0.006248051875514562,
+      "hi": 0.11504735554188056,
+      "acc_pct": 25.27,
+      "ppl": 5610365.853983841,
+      "measured": "retain"
+    }
+  },
+  "freeze_sha": "c9c8773",
+  "theta": 0.1,
+  "sources": {
+    "disc": "s3://pg-lineage-769063704696/results/vlat_retention_disc/out/retention.json",
+    "conf": "s3://pg-lineage-769063704696/results/vlat_retention_conf/out/retention.json",
+    "mech": "s3://pg-lineage-769063704696/results/vlat_mechanism2/out/mechanism.json"
+  },
+  "claims": [
+    "F1 retention trajectory",
+    "F2 recipe-predicts on sealed {\u03c00,\u03c00.5}",
+    "F3 weight-space mechanism vs behavior"
+  ]
+}
