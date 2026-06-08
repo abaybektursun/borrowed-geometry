@@ -14,15 +14,15 @@ points to its artifact; never quoted from prose. Firewall stamp on every compari
 |---|---|---|---|
 | 9.0 recipe | π0/π0.5 recipe (predictions premise) | **DONE** | `RECIPE_VLAT.md` (cite-verified) |
 | 9.0 anchor | Gemma-1 MMLU sanity target | **DONE** | 42.3 — arXiv:2403.08295 Table 6 + google/gemma-2b card |
-| 9.0 baselines | BASE/FLOOR/PG1 measured | **running** | discovery `base,PG1,floor` full MMLU → results/vlat_retention_disc |
+| 9.0 baselines | BASE/FLOOR/PG1 measured | **DONE** | BASE 40.97 / FLOOR 24.33 / PG1 27.35 (S_text 0.182); θ_forget=0.10; results/vlat_retention_disc |
+| 9.3 FREEZE | predictions sealed | **DONE** | SHA **c9c8773** · 2026-06-08T01:10:08Z (precedes the conf run-id) |
+| 9.4 mechanism | per-hop ΔW | **running** | b18eibir9 → results/vlat_mechanism |
+| 9.5 confirmation | S_text {π0,π0.5} sealed | **running** | b034b9y22 → results/vlat_retention_conf |
 | 9.0b ledger | REUSE-vs-NEW grounded vs tree | **DONE** | workflow `wf_64feb742-8b1` (9-agent fan-out) |
 | 9.0b π0.5 extract | NEW/VERIFY → **REUSE** | **DONE** | gate2: structure+convention ✓; sealed `s3://…/vlat_pi05_gate2/out/pi05_backbone_lm_sd.safetensors`; ft_magnitude median 0.94/max 1.51 (finding) |
 | 9.1 dry-run | swap-back + arithmetic logic | **PASS** | results/vlat_dryrun/out/dryrun.json (8/8 gates) |
 | 9.2 preflight | real-weight wiring + anchor | **PASS** | preflight3: base 40.94≈42.3 / floor 22.81≈chance / PG1 28.07 (swap-back 163 keys, strict-clean) — all 3 paths work |
-| 9.3 freeze | register predictions, correct §0/§13 | pending | gated on 9.2 + π0.5 gate + baselines |
-| 9.4 mechanism | per-hop ΔW f_perp/rel-Frob/eff-rank | pending (job built) | `vlat_mechanism` |
-| 9.5 retention | S_text {pi0,pi05} sealed | pending (job built) | `vlat_retention pi0,pi05` |
-| 9.6–9.8 | unblind · critic · STOP | pending | — |
+| 9.6–9.8 | unblind · critic · STOP | pending | gated on 9.4 + 9.5 |
 
 ## RECIPE_VLAT resolution log (§0 gate)
 - **π0** `lerobot/pi0_base` → **fine-tuned (naive joint)**, no insulation. openpi `pi0_config.get_freeze_filter`
@@ -140,3 +140,80 @@ drifts fixed + π0.5-VERIFIED + swap-back-BUILT. Anchor 42.3 + BASE 40.94 in BAS
 --no-weights --type g6e.xlarge,… --s3-prefix results/vlat_retention_disc --budget-min 200`. On completion → set
 θ_forget on the S_text scale, fill BASELINES_VLAT.md, §9.3 FREEZE COMMIT (specific files, SHA+UTC), THEN §9.4
 mechanism (CPU, with sealed π0.5) + §9.5 sealed {π0,π0.5} — commit-SHA-precedes-run-id blinding proof.
+
+## 2026-06-08 — §9.0 baselines, §9.3 FREEZE, sealed runs launched
+
+**§9.0 discovery (results/vlat_retention_disc, full MMLU n=14042).** BASE=40.97 (ppl 13.7, S_text 1.000
+[0.934,1.071]); FLOOR=24.33 (random decoder seed 1337; ≈25% chance; ppl 1.95e57; S_text 0.000 [−0.061,0.058]);
+PG1=27.35 (ppl 413; **S_text 0.182 [0.122,0.239]**). Power gate PASS (16.64pp ≥ 10pp). **θ_forget=0.10** frozen
+(floor S_text upper-95 = 0.058; θ set ~0.04 above). CI = item-bootstrap 4000 draws (seed 1337).
+- **Calibration finding (not sealed):** the VLM hop (PG1) already strips text reasoning to ~18% — π0/π0.5
+  start from an already-degraded backbone. The sealed test: does π0 fall to floor (forget) and π0.5 hold/recover
+  (retain)? π0.5 co-trains on WEB data → could *lift* reasoning above PG1 (recovery), while π0 deletes it.
+
+**§9.3 FREEZE COMMIT: SHA `c9c8773` · 2026-06-08T01:10:08Z.** Committed (specific files): prereg (predictions
+registered π0 FORGET / π0.5 RETAIN; §0/§2/§5/§6/§11/§13 corrected; θ frozen), RECIPE_VLAT.md, BASELINES_VLAT.md,
+journal, + 6 NEW code files. {π0,π0.5} S_text NOT yet measured at commit time → **blinding proof: freeze-SHA
+precedes the §9.5 run-id.**
+
+**Launched post-freeze:** §9.5 confirmation `vlat_retention --checkpoints pi0,pi05 --pi05-sealed-s3 …` (b034b9y22,
+GPU) + §9.4 mechanism `vlat_mechanism --pi05-sealed-s3 …` (b18eibir9, CPU). On landing → §9.6 unblind: S_text+CI
+for {π0,π0.5}, apply §6 (θ=0.10 + ppl OOD), score H_recipe-predicts, regenerate figures, write the result doc.
+
+## 2026-06-08 — §9.6 UNBLIND: H_recipe-predicts NOT CONFIRMED → BOUNDARY (canonical: results/vlat/metrics.json)
+
+**Blinding proof:** freeze SHA c9c8773 @ 01:10:08Z precedes conf instance i-0e20d9699504cd786 launched 01:11:23Z. ✓
+
+**Sealed {π0, π0.5} (full MMLU n=14042; results/vlat_retention_conf):**
+- **π0** MMLU 25.18, ppl 5.59e13, S_text 0.051 [−0.009, **0.109**] → frozen θ=0.10 label **retain** (upper-CI grazes
+  above θ) | predicted FORGET → **MISS**.
+- **π0.5** MMLU 25.27, ppl 5.61e6, S_text 0.056 [−0.006, **0.114**] → label **retain** | predicted RETAIN → match.
+- Full ladder: base 1.000 ≫ PG1 0.182 ≫ π0.5 0.056 ≈ π0 0.051 ≈ FLOOR 0.000.
+
+**Verdict (frozen rule, θ NOT moved post-hoc):**
+- **H_recipe-predicts NOT CONFIRMED.** The predicted forget/retain SPLIT did not materialize — both VLA hops sit at
+  floor; π0.5 (predicted RETAIN) is at floor, and the retention ordering π0.5≫π0 fails (0.056 ≈ 0.051).
+- **H_modality-floor SUPPORTED:** the VLM→VLA transition deletes free-standing reasoning **regardless of recipe**.
+- **Deletion, not suppression** (ppl OOD): both ppl astronomically elevated (5.6e13 / 5.6e6 vs base 13.7) → genuine
+  functional deletion through the base interface.
+- **H_weightspace-matches dissociation FALSIFIED (retain direction):** π0.5 carries the LARGER ΔW (rel-Frob 0.94)
+  yet is at floor like π0 → large ΔW + DELETED behavior.
+- **Power caveat (§7 #4 realized):** Gemma-1 headroom 16.6pp → S_text CI ±0.06; underpowered to FORMALLY pin
+  π0/π0.5 below θ, though point + ppl indicate deletion. Honest: the formal label is "retain", the behavior is floor.
+
+**Boundary:** the boundary theory's prediction that co-training/insulation (π0.5) preserves backbone reasoning does
+NOT transfer to the base-text-shell readout. A clean, honest boundary (per §1: "a miss ⇒ a boundary").
+
+## 2026-06-08 — §9.4 mechanism, §9.7 critic, §9.6 finalize → §9.8 STOP
+
+**§9.4 mechanism (results/vlat_mechanism2; per-hop backbone ΔW, raw-ΔW decompose = W12 object, NOT PG2 W15
+cotangent; firewall PG2 label-only):**
+- PG1→π0: median rel-Frob **0.437**, f_perp 0.831, eff-rank 1159, frac>null-p95 0.04.
+- PG1→π0.5: median rel-Frob **0.942**, f_perp 0.814, eff-rank 1181, frac>null-p95 0.05.
+- Both hops = high-rank, out-of-span (f_perp ≈ 0.81 ≈ dimension-counting null). **π0.5 ΔW is ~2× larger than
+  π0** yet both at floor → ΔW magnitude/structure does NOT predict retention; the "insulating" recipe made the
+  LARGER rewrite. **Magnitude↔behavior dissociation corroborated; no weight-space fingerprint separates the recipes.**
+- Bug fixed en route: `null_band` percentile keys are float-named (`p95.0`, not `p95`) — KeyError → fixed.
+
+**§9.7 critic (workflow wcymgog5w, 4 adversarial lenses):** **0 fatal, 5 major (all honesty/framing/desync
+folds — none refute), 4 minor. Result SURVIVES.** "Boundary / NOT CONFIRMED" confirmed as the honest verdict
+(NOT "inconclusive" — the predicted ORDERING π0.5≫π0 is falsified, points coincide). Folds applied:
+- metrics.json π0.5 `match:true` → `label_match:true` + `behavioral_match:false` (killed the structured-vs-prose desync); mirrored π0.
+- "H_modality-floor SUPPORTED" → "CONSISTENT WITH (null, not a positive find)".
+- §8: named the **deletion-vs-co-adaptation** residual (own-embed S_text test NOT run; ppl rules out format-suppression, not embedding co-adaptation).
+- θ labeled "frozen pre-hoc on a SINGLE-SEED floor band" (not-moved established; not robust).
+- Added the cross-readout **external-validity** caveat (recipe papers claim preservation FOR ROBOT TASKS, not text-only reasoning).
+- F2/F3 figures reframed (S_text vs θ + point-at-floor coloring) so they don't re-introduce the desync. vlat_figures CI note (conservative).
+
+**§9.6 finalize:** result doc `2026-06-08_vlat_result.md` + `results/vlat/metrics.json` (canonical) + §11 grid filled
++ figures (results/vlat_figs). **§9.8 STOP — deliverable is the recipe-predicts result: a power-limited BOUNDARY.**
+LIBERO robot-task validation explicitly out of scope (deferred N5a).
+
+### Verdict (final)
+**H_recipe-predicts NOT CONFIRMED → boundary.** Both VLA hops (π0 naive-joint, π0.5 co-trained+insulated) delete
+free-standing text reasoning to floor in the base-text-shell readout (S_text 0.051 / 0.056 vs FLOOR 0.000, PG1
+0.182, BASE 1.000; ppl astronomically elevated → deletion not format-suppression). The recipe did not produce the
+predicted retention split; mechanism shows no separating ΔW fingerprint. Honest scope: "deletion" = inaccessible
+via the fixed base-text-shell (deleted OR co-adapted away from base embed — own-embed readout not run); power-
+limited (Gemma-1 16.6pp headroom can't formally pin below θ). The theory's recipe-preserves-reasoning prediction
+does not transfer to this readout.

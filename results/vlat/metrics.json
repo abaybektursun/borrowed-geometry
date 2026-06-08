@@ -1,0 +1,48 @@
+{
+  "study": "VLAT — VLA Reasoning Trajectory (Project B, Gemma-1 lineage)",
+  "prereg": "studies/lineage/paligemma1-pi0/research/2026-06-07_vlat_vla_reasoning_trajectory_prereg.md",
+  "freeze": {"commit": "c9c8773", "utc": "2026-06-08T01:10:08Z"},
+  "instrument": {
+    "method": "W11-A swap-back shell (vlat_swapback): base google/gemma-2b embed_tokens+lm_head reattached to each checkpoint's extracted 18x7 decoder+norms",
+    "eval": "text_eval.mmlu_accuracy 5-shot single-token (n=14042) + clean_text_perplexity (wikitext-2)",
+    "tokenizer": "google/gemma-2b (fixed instrument)",
+    "S_text": "(c - FLOOR)/(BASE - FLOOR); CI = item-bootstrap 4000 draws seed 1337"
+  },
+  "published_anchor": {"gemma1_2b_mmlu_5shot": 42.3, "source": "arXiv:2403.08295 Table 6 + google/gemma-2b card", "note": "sanity anchor with tolerance; 51.3 is Gemma-2 (NOT used)"},
+  "blinding": {
+    "predictions_registered_at": {"commit": "c9c8773", "utc": "2026-06-08T01:10:08Z"},
+    "confirmation_run_launched_at": {"instance": "i-0e20d9699504cd786", "utc": "2026-06-08T01:11:23Z"},
+    "proof": "freeze commit precedes the sealed {pi0,pi05} run-id"
+  },
+  "controls": {
+    "positive_base": {"mmlu_acc_pct": 40.97, "anchor_42.3": "PASS (|d|=1.33pp, wide tol)", "ppl": 13.7},
+    "floor_random_decoder": {"seed": 1337, "mmlu_acc_pct": 24.33, "ppl": 1.95e57, "note": "~25% 4-choice chance; single seed (floor at chance is seed-stable)"},
+    "power_gate": {"base_minus_floor_pp": 16.64, "threshold_pp": 10.0, "pass": true},
+    "theta_forget": {"value": 0.10, "basis": "floor S_text upper-95 = 0.058; set ~0.04 above", "scale": "S_text", "frozen": "pre-hoc at §9.3 (commit c9c8773), NOT moved post-hoc", "caveat": "floor band is SINGLE-SEED (random decoder seed 1337) -> 'not moved post-hoc' is established, 'robust' is not; multi-seed floor {0,1337,9999} would quantify floor-CI stability. Irrelevant to the deletion direction (pi0/pi05 MMLU ~ theoretical chance, ppl seed-independent)."},
+    "deletion_vs_coadaptation": "'deletion' = reasoning INACCESSIBLE via the fixed base-text-shell; we do NOT distinguish truly-deleted from co-adapted-away-from-base-embed. The ppl cliff rules out FORMAT-suppression, not embedding co-adaptation. Decisive test (own-embed S_text vs base-embed S_text) NOT run.",
+    "pi05_extraction": {"verdict": "REUSE", "convention": "identity at all 5 probed layers", "ft_magnitude_median_rel_frob_vs_pg1": 0.94, "note": "large co-training delta-W = finding, not artifact"}
+  },
+  "checkpoints": {
+    "base": {"repo": "google/gemma-2b", "set": "reference", "mmlu_acc_pct": 40.97, "ppl": 13.7, "S_text": 1.000, "S_text_ci": [0.934, 1.071], "s3": "results/vlat_retention_disc/out/retention.json"},
+    "PG1": {"repo": "google/paligemma-3b-pt-224", "set": "discovery", "recipe": "VLM FT", "mmlu_acc_pct": 27.35, "ppl": 413, "S_text": 0.182, "S_text_ci": [0.122, 0.239], "label": "retain (weak)", "s3": "results/vlat_retention_disc/out/retention.json"},
+    "pi0": {"repo": "lerobot/pi0_base", "set": "sealed_confirmation", "recipe": "naive joint FT (no insulation)", "mmlu_acc_pct": 25.18, "ppl": 5.59e13, "S_text": 0.051, "S_text_ci": [-0.009, 0.109], "predicted": "forget", "measured_label_theta0.10": "retain", "label_match": false, "behavioral_match": false, "behavioral_note": "S_text 0.051 indistinguishable from floor; 'retain' label is power-limited (upper-CI 0.109 just above theta 0.10)", "s3": "results/vlat_retention_conf/out/retention.json"},
+    "pi05": {"repo": "lerobot/pi05_base", "set": "sealed_confirmation", "recipe": "co-trained + insulation (NOT frozen)", "mmlu_acc_pct": 25.27, "ppl": 5.61e6, "S_text": 0.056, "S_text_ci": [-0.006, 0.114], "predicted": "retain", "measured_label_theta0.10": "retain", "label_match": true, "behavioral_match": false, "behavioral_note": "label-agreement ONLY; S_text 0.056 indistinguishable from floor 0.000 and from pi0 0.051; predicted ordering pi05 >> pi0 FAILS -> NOT a behavioral confirmation", "s3": "results/vlat_retention_conf/out/retention.json"}
+  },
+  "mechanism": {
+    "s3": "results/vlat_mechanism2/out/mechanism.json",
+    "f_perp_object": "raw-deltaW decompose (W12 sense); NOT the PG2 W15 cotangent f_perp=0.81; PG2 label-only (firewall)",
+    "PG1_to_pi0": {"median_f_perp": 0.831, "median_rel_frob": 0.437, "median_eff_rank": 1159, "frac_above_null_p95": 0.04},
+    "PG1_to_pi05": {"median_f_perp": 0.814, "median_rel_frob": 0.942, "median_eff_rank": 1181, "frac_above_null_p95": 0.05},
+    "reading": "DESCRIPTIVE/exploratory. Both hops = high-rank (eff_rank ~1160), out-of-span (f_perp ~0.81 ~ the dimension-counting null; frac_above_null_p95 < 0.05) deltaW. pi05 deltaW is ~2x LARGER than pi0 (rel_frob 0.942 vs 0.437) yet BOTH are at floor behaviorally -> deltaW magnitude/structure does NOT predict retention (the dissociation); the 'insulating' recipe produced the LARGER rewrite, not a smaller one. No weight-space fingerprint separates the recipes."
+  },
+  "verdict": {
+    "H_recipe-predicts": "NOT CONFIRMED",
+    "reason": "predicted forget/retain SPLIT did not materialize: pi0 (predicted forget) not pinnable below theta (upper-CI 0.109); pi05 (predicted retain) sits at floor (S_text 0.056). The frozen-rule labels are {pi0:retain, pi05:retain} -> pi0 MISS; and the predicted retention ordering (pi05 >> pi0) fails (pi05 0.056 ~ pi0 0.051).",
+    "H_modality-floor": "CONSISTENT WITH (this is the boundary stated as the null, not a positive find): both VLA hops (pi0, pi05) collapse to ~floor (MMLU ~25 = chance), so the recipe contrast is UNRESOLVED -> the recipe did not produce a split.",
+    "suppression_vs_deletion": "DELETION — both pi0/pi05 have astronomically elevated ppl (5.6e13 / 5.6e6 vs base 13.7) -> genuine functional deletion through the base text interface, not format-suppression.",
+    "H_weightspace-matches": "the magnitude<->behavior dissociation FALSIFIED in the retain direction: pi05 has the LARGER delta-W (rel-Frob 0.94) yet is at floor like pi0 -> large delta-W + DELETED behavior (not retained).",
+    "boundary": "The boundary theory's prediction that the co-trained/insulated pi05 recipe preserves backbone reasoning does NOT transfer to the base-text-shell readout. Clean boundary.",
+    "power_caveat": "Gemma-1 narrow MMLU headroom (BASE-FLOOR=16.6pp) -> S_text CI ~+/-0.06 even at n=14042; underpowered to FORMALLY pin pi0/pi05 below theta=0.10, though point estimates + ppl indicate deletion. (prereg S7 threat #4 realized.)",
+    "honesty": "theta was NOT moved post-hoc; the frozen-rule verdict stands."
+  }
+}

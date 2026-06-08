@@ -47,9 +47,9 @@ def _hop(before_dec, after_dec, n_draws, seed):
             "type": fine_type(k), "shape": list(shape),
             "f_perp": float(d["f_perp"]), "rel_frob": float(pi0_port._rel_frob(wb, wa)),
             "eff_rank": float(_participation_ratio(s)), "rank_r": int(d["rank_r"]),
-            "null_f_perp_p95": float(nb["f_perp"]["p95"]), "null_f_perp_p99": float(nb["f_perp"]["p99"]),
+            "null_f_perp_p95": float(nb["f_perp"]["p95.0"]), "null_f_perp_p99": float(nb["f_perp"]["p99.0"]),
             "analytic_null_f_perp": float(nb["analytic_f_perp"]),
-            "f_perp_above_null_p95": bool(d["f_perp"] > nb["f_perp"]["p95"])}
+            "f_perp_above_null_p95": bool(d["f_perp"] > nb["f_perp"]["p95.0"])}
 
     def med(field):
         return float(np.median([m[field] for m in per_matrix.values()]))

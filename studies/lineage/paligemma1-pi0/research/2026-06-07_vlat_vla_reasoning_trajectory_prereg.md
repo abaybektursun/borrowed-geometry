@@ -278,11 +278,17 @@ datapoint **reuses XGEN's PG1 deletion measurement** (cite it, don't recompute).
 ## 11. Prediction grid (recipe prediction registered at §9.3, measured at §9.6)
 | checkpoint | recipe (§0, verified) | **predicted label** (registered) | measured S_text + CI | measured label | match? |
 |---|---|---|---|---|---|
-| gemma-2b (base) | pretrain | (reference = 1.0 = BASE) | BASE (measured §9.0) | — | — |
-| PaliGemma-1 | VLM FT (backbone trained) | calibration, not a sealed target | reuse XGEN / §9.0 discovery | | |
-| π0 | naive joint FT (backbone-rewriting; no insulation) | **FORGET (partial)** | sealed → §9.5 | | |
-| π0.5 | co-trained + insulation (NOT frozen) | **RETAIN** (two-branch: single-stage KI / pi0.5 two-stage — both → RETAIN) | sealed → §9.5 | | |
-| **H_recipe-predicts** | — | **registered before measuring sealed {π0,π0.5}** | — | — | **confirmed iff π0=forget ∧ π0.5=retain on the sealed set, BH-FDR** |
+| gemma-2b (base) | pretrain | (reference = 1.0 = BASE) | 1.000 [0.934, 1.071] (MMLU 40.97) | — | — |
+| PaliGemma-1 | VLM FT (backbone trained) | calibration, not a sealed target | 0.182 [0.122, 0.239] (MMLU 27.35) | retain (weak) | — |
+| π0 | naive joint FT (backbone-rewriting; no insulation) | **FORGET (partial)** | 0.051 [−0.009, 0.109] (MMLU 25.18, ppl 5.6e13) | retain\* (label only; at floor) | **MISS** |
+| π0.5 | co-trained + insulation (NOT frozen) | **RETAIN** (two-branch) | 0.056 [−0.006, 0.114] (MMLU 25.27, ppl 5.6e6) | retain\* (label only; at floor) | label-only; behavioral_match=**false** |
+| **H_recipe-predicts** | — | registered at freeze c9c8773 (precedes run-id) | — | both at floor → NO split | **NOT CONFIRMED → boundary** |
+
+\* The frozen θ=0.10 rule labels both π0/π0.5 "retain" because their power-limited upper-CIs (0.109/0.114)
+lie just above θ; behaviorally both are at floor (S_text ≈ 0.05, indistinguishable from FLOOR 0.000 and from
+each other; ppl astronomically elevated → deletion not suppression). The predicted forget/retain **split did
+not materialize** (ordering π0.5 ≫ π0 fails). θ was **not** moved post-hoc. See `results/vlat/metrics.json`
++ `2026-06-08_vlat_result.md` (§9.7 critic: 0 fatal, result survives — power-limited boundary).
 
 **Definition of done:** [ ] §0 recipes verified + cited (`RECIPE_VLAT.md`); [ ] §13 reuse ledger
 re-verified at freeze (incl. **π0.5 extraction** NEW/VERIFY resolved); [ ] the **NEW swap-back shell**

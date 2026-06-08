@@ -34,7 +34,9 @@ def _fetch(s3, dst):
 
 def _s_text_ci(acc_items, base_items, floor_items, n_boot=2000, seed=1337):
     """Nonparametric bootstrap of S_text = (mean(acc) − mean(floor))/(mean(base) − mean(floor)).
-    Resamples each per-item 0/1 array independently; returns (point, lo95, hi95)."""
+    Resamples each per-item 0/1 array independently (acc, base AND floor treated as random) → a
+    CONSERVATIVE CI; a fixed-effect CI holding the §9.0 base/floor moments as plug-ins would be slightly
+    tighter. Conclusion is unchanged under either. Returns (point, lo95, hi95)."""
     import numpy as np
     rng = np.random.default_rng(seed)
     a, b, f = (np.asarray(x, dtype=float) for x in (acc_items, base_items, floor_items))
@@ -100,21 +102,28 @@ def main():
         fig.savefig(out / f"vlat_f1_retention.{ext}", bbox_inches="tight", dpi=150)
     plt.close(fig)
 
-    # ---- F2 recipe-predicts ------------------------------------------------------------------
-    fig, ax = plt.subplots(figsize=(6.5, 3.4))
+    # ---- F2 recipe-predicts (honest: the boundary as S_text vs θ, NOT a label-match checkmark) --
+    # Both sealed hops sit at floor; the "retain" label on π0.5 is label-agreement only
+    # (behavioral_match=false), so the figure shows S_text+CI vs θ/floor, not a ✓MATCH that would
+    # read as confirmation (post-critic desync fix).
+    fig, ax = plt.subplots(figsize=(6.5, 4))
     cells = [c for c in ("pi0", "pi05") if c in rows]
+    xs2 = list(range(len(cells)))
+    y2 = [rows[c]["s_text"] for c in cells]
+    err2 = [[rows[c]["s_text"] - rows[c]["lo"] for c in cells], [rows[c]["hi"] - rows[c]["s_text"] for c in cells]]
+    ax.bar(xs2, y2, yerr=err2, capsize=6, color="#b3b3b3", width=0.5, label="measured S_text")
+    ax.axhline(0.0, ls="--", c="#999", label="FLOOR")
+    ax.axhline(a.theta, ls=":", c="#b3402a", label=f"θ_forget={a.theta}")
     for i, c in enumerate(cells):
-        pred, meas = PRED[c], rows[c]["measured"]
-        ok = (pred == meas)
-        ax.text(i, 1, f"pred: {pred}", ha="center", fontsize=10)
-        ax.text(i, 0.5, f"meas: {meas}", ha="center", fontsize=10,
-                color="#1a7a3a" if ok else "#b3402a")
-        ax.text(i, 0, "✓ MATCH" if ok else "✗ MISS", ha="center", fontsize=11, fontweight="bold",
-                color="#1a7a3a" if ok else "#b3402a")
-    ax.set_xticks(range(len(cells))); ax.set_xticklabels(cells); ax.set_yticks([])
-    ax.set_ylim(-0.4, 1.4); ax.set_title("VLAT F2 — recipe-predicts (sealed {π0, π0.5})")
-    ax.text(0, -0.32, foot + " · prediction registered pre-measurement", transform=ax.transAxes,
-            fontsize=6, color="#666")
+        ax.annotate(f"predicted: {PRED[c].upper()}", (i, rows[c]["hi"]), textcoords="offset points",
+                    xytext=(0, 8), ha="center", fontsize=9, color="#1f3b73")
+    ax.set_xticks(xs2); ax.set_xticklabels([f"{c}\nS_text={rows[c]['s_text']:.3f}" for c in cells])
+    ax.set_ylabel("S_text"); ax.set_ylim(-0.15, max(0.30, a.theta * 2.2))
+    ax.set_title("VLAT F2 — recipe did NOT predict a split: both sealed VLA hops at floor\n"
+                 "(H_recipe-predicts NOT CONFIRMED; π0.5 'retain' = label-only, behavioral_match=false)")
+    ax.legend(fontsize=8, loc="upper right")
+    ax.text(0, -0.30, foot + " · prediction registered pre-measurement (freeze precedes run)",
+            transform=ax.transAxes, fontsize=6, color="#666")
     for ext in ("png", "pdf"):
         fig.savefig(out / f"vlat_f2_recipe_predicts.{ext}", bbox_inches="tight", dpi=150)
     plt.close(fig)
@@ -124,10 +133,13 @@ def main():
         fig, ax = plt.subplots(figsize=(6.5, 4))
         hop_lbl = {"PG1__pi0": "PG1→π0", "PG1__pi05": "PG1→π0.5"}
         for h, m in mech.items():
-            beh = rows.get("pi0" if "pi0" == h.split("__")[1] else "pi05", {}).get("measured", "?")
-            col = "#b3402a" if beh == "forget" else "#1a7a3a"
+            c = "pi0" if h.split("__")[1] == "pi0" else "pi05"
+            st = rows.get(c, {}).get("s_text", float("nan"))
+            at_floor = st < a.theta              # point-estimate at floor (honest, not the θ-label)
+            col = "#b3402a" if at_floor else "#1a7a3a"
+            tag = "at-floor" if at_floor else "retain"
             ax.scatter(m["median_rel_frob"], m["median_f_perp"], s=90, color=col,
-                       label=f"{hop_lbl.get(h, h)} ({beh})")
+                       label=f"{hop_lbl.get(h, h)}: ΔW large, behavior {tag} (S_text={st:.3f})")
             ax.annotate(hop_lbl.get(h, h), (m["median_rel_frob"], m["median_f_perp"]),
                         textcoords="offset points", xytext=(6, 4), fontsize=8)
         ax.set_xlabel("median rel-Frob  ‖ΔW‖/‖W_PG1‖"); ax.set_ylabel("median f_perp (raw-ΔW out-of-span)")
