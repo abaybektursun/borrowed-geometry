@@ -791,6 +791,20 @@
     cannot, on its own, certify that an ability survived a fine-tune — the certificate has to be behavioral
     or causal — and you cannot cheaply graft a capability in or wall one off, because the change that
     carries it is high-rank and entangled with everything else the fine-tune did.</p>
+
+    <p><strong>A behavioral law sits behind this.</strong> Transfer has a quantitative scaling law on the
+    benefit side: pre-training acts like extra fine-tuning data — an "effective data transferred" that grows
+    as a power law in model size and fine-tuning-set size<sup class="ref"><a href="#r-transfer">20</a></sup>.
+    That same work names the failure mode — <em>ossification</em>: given enough target data, a pre-trained
+    model can adapt <em>worse</em> than one trained from scratch, as if the pretrained structure resists being
+    reshaped. Ossification (the weights will not move enough) and the forgetting measured here (they move so
+    far the old ability is gone) look opposite, but they are two faces of one thing — the pretrained knowledge
+    and the new task compete for the <em>same</em> weight directions. That is what the carrier gate found
+    directly: the forgetting and the install live in overlapping, mostly out-of-span directions, with no
+    separable subspace to protect one from the other. We read that entanglement as a candidate mechanistic
+    root of the adapt-versus-retain trade-off the scaling law sees only from the outside — an interpretation,
+    not a measured equivalence (we never place our models on their curves, and the two studies are different
+    regimes).</p>
   </section>
 
   <div class="aside">
@@ -1065,6 +1079,8 @@
         <a href="https://arxiv.org/abs/2504.16054">arXiv:2504.16054</a></li>
       <li id="r-ki"><b>Knowledge Insulating Vision-Language-Action Models: Train Fast, Run Fast, Generalize Better.</b> Driess, Springenberg, Ichter et al. 2025.
         <a href="https://arxiv.org/abs/2505.23705">arXiv:2505.23705</a></li>
+      <li id="r-transfer"><b>Scaling Laws for Transfer.</b> Hernandez, Kaplan, Henighan &amp; McCandlish. 2021.
+        <a href="https://arxiv.org/abs/2102.01293">arXiv:2102.01293</a></li>
     </ol>
   </div>
 
