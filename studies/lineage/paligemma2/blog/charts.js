@@ -22,8 +22,12 @@
 
 /* ---------- scroll reveal ---------- */
 (function(){
-  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:0,rootMargin:'0px 0px -8% 0px'});
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  // Fallback: an element taller than the viewport can never satisfy a high
+  // intersection threshold; threshold:0 above fixes that, but if IntersectionObserver
+  // is unavailable, reveal everything so content is never stuck invisible.
+  if(!('IntersectionObserver' in window)) document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
 })();
 
 /* ---------- dashboard detail ---------- */
