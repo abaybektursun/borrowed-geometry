@@ -708,10 +708,23 @@
 
     <p><strong>Magnitude still does not predict what survives.</strong> Act&nbsp;I's thesis — the part of
     the change you rank by size is not the part that carries the function — recurs here in the bluntest
-    form. The two robot policies differ two-fold in how much they rewrite the backbone, yet they are
-    <em>equally</em> deleted on the exam readout. A bigger weight change bought no more retention. Size is
-    the wrong axis here too.</p>
+    form. The two robot policies differ <em>two-fold</em> in how much they rewrite the backbone — and,
+    per layer, that gap holds at ~2× across <em>every</em> layer, not just on average (Figure&nbsp;10) —
+    yet they are <em>equally</em> deleted on the exam readout. A bigger, broader weight change bought no
+    more retention. Size is the wrong axis here too.</p>
   </section>
+
+  <figure class="reveal">
+    <svg id="piLayerSvg" viewBox="0 0 520 320" role="img" aria-label="Per-layer rewrite magnitude across the 18 backbone layers for the two robot-policy fine-tunes: pi0 sits near 0.4 at every layer, pi0.5 near 0.9 — about twice pi0 at every layer — and both spike at the last layer L17, the read-out layer; a dashed reference line marks the earlier vision-language hop's median of 0.31."></svg>
+    <figcaption><span class="fignum">Figure 10.</span> How much each robot-policy fine-tune rewrites the
+    backbone, layer by layer (fraction of the before-weight changed). <b>π0.5 — the <em>insulated</em>
+    recipe, the one meant to forget less — rewrites ~2× harder than π0 at essentially every layer</b>, and
+    both pile the most change on the last layer (L17, which the new action head reads from). Yet π0.5
+    retains no more free-standing reasoning than π0 (Figure&nbsp;9): a bigger, broader weight change bought
+    nothing back — magnitude is the wrong axis here too. Dashed line = the earlier base→PaliGemma-1 (VLM)
+    hop's median, for scale. <em>Gemma-1 generation, 18 layers; descriptive (weight magnitude, not
+    function); π0/π0.5 from the VLAT mechanism run, FT#1 median from the init-family gate.</em></figcaption>
+  </figure>
 
   <span class="section-label reveal">12 — The geometry of the hops: does the second fine-tune build on the first?</span>
   <section class="reveal">
@@ -753,7 +766,7 @@
 
   <figure class="reveal">
     <svg id="piGeomSvg" viewBox="0 0 760 320" role="img" aria-label="Left panel: the robot-policy fine-tune's signed overlap with the vision-language fine-tune's directions, by weight type; up, gate, down (MLP), output and value projections are positive (extend, intervals above zero), while query and key are sign-ambiguous (intervals cross zero). Right panel: that signed overlap for the robot policy versus 24 other fine-tunes of the same model; almost all of the 24 are negative (oppose), and the robot policy alone is strongly positive (the lone extender)."></svg>
-    <figcaption><span class="fignum">Figure 10.</span> The geometry of the second fine-tune.
+    <figcaption><span class="fignum">Figure 11.</span> The geometry of the second fine-tune.
     <b>Left — it extends:</b> the robot-policy change's signed overlap with the vision-language change's
     directions, by weight type (+ extends, − opposes). The per-token (MLP) weights and the output/value
     projections extend (intervals above 0); query/key are sign-ambiguous (intervals cross 0).

@@ -240,4 +240,37 @@ write("w14_subspace.json", {
             "inspan": [_rcap(a1["inspan_s0_mix"])]},
 })
 
+# ---- Pi production chain: per-layer rewrite magnitude (rel-Frob) along base->PG1->pi0/pi0.5 -----
+# Gemma-1 lineage (18L). FIREWALL: never plotted against the Gemma-2 (PG2) numbers above.
+# pi0 & pi0.5 per-layer from the VLAT mechanism run (same instrument, denominator ||W(PG1)|| =>
+# pi0 vs pi0.5 directly comparable); FT#1 (base->PG1) as the median context line from the E0a gate.
+import re as _re
+_vmech = fetch("results/vlat_mechanism2/out/mechanism.json")
+_e0a   = fetch("results/e0a_initfamily_gate/out/e0a_initfamily_gate.json")
+
+
+def _pi_per_layer(hop):
+    pm = _vmech["hops"][hop]["per_matrix"]
+    by = {}
+    for key, e in pm.items():
+        L = int(_re.search(r"layers\.(\d+)\.", key).group(1))
+        by.setdefault(L, []).append(e["rel_frob"])
+    return [round(sum(by[L]) / len(by[L]), 3) for L in range(18)]
+
+
+write("pi_layer_rewrite.json", {
+    "_source": f"{BUCKET}/results/vlat_mechanism2/out/mechanism.json (pi0,pi0.5 per_matrix.rel_frob) + "
+               f"{BUCKET}/results/e0a_initfamily_gate/out/e0a_initfamily_gate.json (FT#1 median)",
+    "_claim": "Along the Gemma-1 chain, both robot-policy fine-tunes rewrite the backbone broadly across "
+              "all 18 layers; pi0.5 (the insulated recipe) rewrites ~2x harder than pi0 at EVERY layer, "
+              "and both spike at the last (read-out) layer L17 -- yet pi0.5 retains no more free-standing "
+              "reasoning than pi0 (cf. the retention ladder). rel-Frob = ||dW||/||W_before|| at that hop, "
+              "mean over the 7 weight types per layer. GEOMETRY/MAGNITUDE ONLY; Gemma-1, never numerically "
+              "compared to PG2.",
+    "layers": list(range(18)),
+    "pi0":  _pi_per_layer("PG1__pi0"),
+    "pi05": _pi_per_layer("PG1__pi05"),
+    "ft1_base_to_pg1_median": round(_e0a["matrix_rel_frob"]["candidate"]["median"], 3),
+})
+
 print("done")

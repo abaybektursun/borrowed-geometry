@@ -446,4 +446,36 @@
       T(svg,(x0+x1)/2,pt-8,"π0 vs 24 other fine-tunes of the same model",{fs:9,fill:c.muted});
       T(svg,(x0+x1)/2,H-7,"0 of 24 clear the band; ~21 oppose (a < 0)",{fs:8.5,fill:c.muted});}
   });
+
+  /* Figure 11 — per-layer rewrite magnitude along the Gemma-1 chain (geometry/magnitude only).
+     π0 & π0.5 per-layer rel-Frob (mean over the 7 weight types) from the VLAT mechanism run — same
+     instrument, denominator ‖W(PaliGemma-1)‖, so π0 vs π0.5 is directly comparable; FT#1 (base→PG1)
+     median from the E0a init-family gate. FIREWALL: Gemma-1 (18L), never plotted against PG2's Fig 5.
+     Source: vlat_mechanism2/out/mechanism.json + e0a_initfamily_gate.json. */
+  const PILAYER={
+    pi0: [0.385,0.427,0.397,0.413,0.407,0.417,0.390,0.402,0.413,0.410,0.422,0.430,0.434,0.449,0.436,0.450,0.481,0.683],
+    pi05:[0.891,0.947,0.891,0.897,0.866,0.870,0.858,0.833,0.845,0.853,0.853,0.872,0.910,0.976,0.951,0.953,0.998,1.206],
+    ft1:0.315};
+  mount("piLayerSvg",(svg,c)=>{
+    const W=520,H=320,pt=44,pb=52,B=H-pb,ph=B-pt,x0=58,x1=W-16,n=18,ymax=1.3;
+    const Y=v=>B-(v/ymax)*ph, X=i=>x0+(x1-x0)*(i/(n-1));
+    [0,0.25,0.5,0.75,1.0,1.25].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    add(svg,"line",{x1:x0,y1:Y(PILAYER.ft1),x2:x1,y2:Y(PILAYER.ft1),stroke:c.green,"stroke-width":1,"stroke-dasharray":"4 3",opacity:.85});
+    T(svg,x1,Y(PILAYER.ft1)-4,"VLM hop (base→PaliGemma-1) median 0.31",{an:"end",fs:8.5,fill:c.green});
+    [["π0",PILAYER.pi0,c.blue],["π0.5",PILAYER.pi05,c.accent]].forEach(s=>{const arr=s[1],col=s[2];
+      add(svg,"polyline",{points:arr.map((v,i)=>X(i)+","+Y(v)).join(" "),fill:"none",stroke:col,"stroke-width":1.8,opacity:.92});
+      arr.forEach((v,i)=>add(svg,"circle",{cx:X(i),cy:Y(v),r:1.9,fill:col}));});
+    for(let i=0;i<n;i+=3) T(svg,X(i),B+15,"L"+i,{fs:8.5,fill:c.muted,mono:true});
+    T(svg,X(17),B+15,"L17",{fs:8.5,fill:c.muted,mono:true});
+    T(svg,X(4),Y(PILAYER.pi05[4])-7,"π0.5",{fs:10,fw:700,fill:c.accent});
+    T(svg,X(4),Y(PILAYER.pi0[4])+13,"π0",{fs:10,fw:700,fill:c.blue});
+    T(svg,X(16),Y(1.206)-6,"L17 read-out spike",{an:"end",fs:8.5,fill:c.muted});
+    T(svg,(x0+x1)/2,pt-24,"how much each robot fine-tune rewrites the backbone, per layer",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-10,"π0.5 rewrites ~2× harder at every layer — yet retains no more (Fig 9)",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"fraction of the weight rewritten");
+    T(svg,(x0+x1)/2,H-7,"Gemma-1 generation, 18 layers — descriptive (magnitude, not function)",{fs:8.5,fill:c.muted});
+  });
 })();
