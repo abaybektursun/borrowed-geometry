@@ -158,7 +158,8 @@ def qa_train_step_batches(examples: list, batch_size: int) -> list:
 
 def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
                      epochs: int, batch_size: int, warmup_ratio: float,
-                     seed: int, max_steps: int | None = None) -> dict:
+                     seed: int, max_steps: int | None = None,
+                     micro_batch: int | None = None) -> dict:
     """The ONE relearning trainer (frozen-recipe discipline; W17 prereg §5).
 
     CE on the single answer-letter token, computed EXACTLY like the eval read:
@@ -206,20 +207,27 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
         for s, e in qa_train_step_batches(examples, batch_size):
             idx = order[s:e]
             loss_tokens += len(idx)
-            enc = tokenizer([prompts[i] for i in idx], return_tensors="pt",
-                            padding=True, add_special_tokens=True).to(device)
-            pos = enc["attention_mask"].long().cumsum(-1) - 1
-            pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
-            tgt = torch.tensor([targets[i] for i in idx], device=device)
-            last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
-            loss = torch.nn.functional.cross_entropy(last.float(), tgt)
-            assert torch.isfinite(loss), f"non-finite loss at step {step} — HALT (no silent retry)"
-            loss.backward()
+            mb = micro_batch or len(idx)
+            step_loss = 0.0
+            for ms in range(0, len(idx), mb):
+                midx = idx[ms:ms + mb]
+                enc = tokenizer([prompts[i] for i in midx], return_tensors="pt",
+                                padding=True, add_special_tokens=True).to(device)
+                pos = enc["attention_mask"].long().cumsum(-1) - 1
+                pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
+                tgt = torch.tensor([targets[i] for i in midx], device=device)
+                last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
+                # scale so accumulated grads == the full-batch mean-CE gradient
+                loss = (torch.nn.functional.cross_entropy(last.float(), tgt)
+                        * (len(midx) / len(idx)))
+                assert torch.isfinite(loss), f"non-finite loss at step {step} — HALT (no silent retry)"
+                loss.backward()
+                step_loss += float(loss.item())
+                tokens_seen += int(enc["attention_mask"].sum().item())
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
-            losses.append(float(loss.item()))
-            tokens_seen += int(enc["attention_mask"].sum().item())
+            losses.append(step_loss)
             step += 1
             if max_steps is not None and step >= max_steps:
                 done = True
@@ -238,7 +246,7 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
             "n_examples": len(examples),
             "recipe": {"lr": lr, "epochs": epochs, "batch_size": batch_size,
                        "warmup_ratio": warmup_ratio, "seed": int(seed),
-                       "max_steps": max_steps}}
+                       "max_steps": max_steps, "micro_batch": micro_batch}}
 
 
 def retain_token_matched_slice(texts: list, tokenizer, token_budget: int) -> dict:

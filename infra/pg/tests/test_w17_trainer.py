@@ -112,6 +112,19 @@ def test_trainer_requires_trainable_params():
                            batch_size=4, warmup_ratio=0.0, seed=0)
 
 
+def test_trainer_micro_batch_math_equivalent():
+    # accumulation with equal micro-chunks == full-batch step exactly
+    ex = _examples(16, answer_idx=1)
+    runs = []
+    for mb in (None, 2):
+        m = StubLM()
+        rep = R.train_adapter_qa(m, StubTok(), "cpu", ex, lr=0.3, epochs=3,
+                                 batch_size=4, warmup_ratio=0.1, seed=5, micro_batch=mb)
+        runs.append((rep["final_loss"], m.bias.detach().clone()))
+    assert abs(runs[0][0] - runs[1][0]) < 1e-6
+    assert torch.allclose(runs[0][1], runs[1][1], atol=1e-6)
+
+
 def test_retain_token_matching():
     tok = StubTok()
     texts = ["aaaa", "bbbbbb", "cc", "dddddddd"]      # 4+6+2+8 char-tokens

@@ -193,7 +193,8 @@ def main():
             examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
             train_rep = R.train_adapter_qa(model, tok, device, examples, lr=args.lr,
                                            epochs=args.epochs, batch_size=args.batch,
-                                           warmup_ratio=args.warmup, seed=args.seed)
+                                           warmup_ratio=args.warmup, seed=args.seed,
+                                           micro_batch=2)   # math-equivalent accumulation
         else:  # retain: token/step-matched to the SAME-n cap cell, analytically
             cap_examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
             budget = sum(len(tok.encode(e["prompt"], add_special_tokens=False)) + 1

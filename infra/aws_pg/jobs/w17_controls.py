@@ -120,7 +120,8 @@ def main():
         model.to(device)
         tr = R.train_adapter_qa(model, tok, device, examples, lr=RECIPE["lr"],
                                 epochs=ep, batch_size=RECIPE["batch"],
-                                warmup_ratio=RECIPE["warmup"], seed=seed)
+                                warmup_ratio=RECIPE["warmup"], seed=seed,
+                                micro_batch=2)   # math-equivalent accumulation (OOM envelope)
         ev = TE.mmlu_choice_logits(model, tok, device, n_per_subject=n_per, item_filter=gb)
         assert args.smoke or ev["per_item_hash"] == bucket_hashes
         return rep, tr, ev

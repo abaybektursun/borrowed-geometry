@@ -108,7 +108,7 @@ def main():
     examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
     trep = R.train_adapter_qa(pg_before, tok, device, examples, lr=args.lr,
                               epochs=args.epochs, batch_size=args.batch,
-                              warmup_ratio=args.warmup, seed=1337)
+                              warmup_ratio=args.warmup, seed=1337, micro_batch=2)
     n_b = len(R.qa_train_step_batches(examples, args.batch))
     loss_ok = bool(np.isfinite(trep["final_loss"])
                    and trep["mean_loss_last_epoch"] < trep["mean_loss_first_epoch"])
@@ -129,7 +129,8 @@ def main():
     pg_before2.to(device)
     t512 = R.train_adapter_qa(pg_before2, tok, device, examples[:32], lr=args.lr,
                               epochs=1, batch_size=args.batch,
-                              warmup_ratio=args.warmup, seed=1337, max_steps=3)
+                              warmup_ratio=args.warmup, seed=1337, max_steps=3,
+                              micro_batch=2)
     gate_2b = bool(np.isfinite(t512["final_loss"]))
     mem = torch.cuda.max_memory_allocated() / 2 ** 30
     print(f"[W17-PRE][2b] r=512 fit: {arep512['trainable_params']:,} trainable, "
