@@ -9,8 +9,8 @@ keeping it from day one instead — more provenance, not less).
 
 | gate | rule (from spec §0/§4–§7) | status |
 |---|---|---|
-| W16 → W17/SAV | `metric-induced` ⇒ re-scope downstream estimands to the continuous readout BEFORE their freeze; `H_suppression` ⇒ W14 revision becomes priority | OPEN — W16 in build |
-| W17 → W18/SAV-A | relearn harness validated (positive control fits; stability control holds) | blocked on W16 |
+| W16 → W17/SAV | `metric-induced` ⇒ re-scope downstream estimands to the continuous readout BEFORE their freeze; `H_suppression` ⇒ W14 revision becomes priority | **RESOLVED 2026-06-10: re-scope gate FIRED (metric-induced, graded); H_suppression killed — no W14 revision** |
+| W17 → W18/SAV-A | relearn harness validated (positive control fits; stability control holds) | OPEN — W17 next |
 | SAV-A → SAV-B | arm-A curves exist | blocked |
 
 ## Entries
@@ -45,3 +45,24 @@ keeping it from day one instead — more provenance, not less).
   sha `70c55b3bf314`, CAIS org). Mapping (RMU method, WMDP-bio forget set, base =
   zephyr-7b-beta) is cite-verify-gated at W18 freeze — existence recorded, claims NOT yet
   entered anywhere confirmatory.
+
+### 2026-06-10 — GATE ENTRY: W16 sealed; W17 unblocked with re-scope instructions
+
+- **W16 verdicts (frozen rules, single read, result-critic folded — 0F/2M/10m):**
+  `metric-induced (graded)` (margin diff +1.70 BH-sig; AUC ns; post-critic characterization:
+  dispersion-dominated, no item-level retained signal detected) AND `H_deletion stands`
+  (int4 screening spike unreplicated on the sealed half). Artifacts:
+  `results/w16/{metrics,controls}.json`, result v2, 4-panel figure suite. ≈2.2 GPU-h.
+- **Re-scope instructions for W17/SAV (binding at their freezes):**
+  1. Carry the continuous readout (`mmlu_choice_logits`) through every relearning eval —
+     same forward as the accuracy read, zero extra GPU.
+  2. Raw margin is dispersion-confounded (W16 post-critic finding): prefer rank-AUC as the
+     continuous primary candidate; if margin is used, pair it with the letter-logit-spread
+     covariate. Instantiate thresholds on each prereg's own control data, as always.
+  3. The margin–AUC–Brier triplet is the displacement diagnostic for W17's retain-only arm
+     (re-normalization should move dispersion/Brier without AUC; relearning must move AUC).
+  4. H_deletion stands ⇒ W17's design is unchanged (n=0 column = the data-free row).
+- W18's zero-gradient corner (W16 probes on the engineered system) inherits the W16 harness
+  verbatim — `w16_probes` + the FLOOR-side-null discipline.
+- Next action: open the W16 PR, then draft the W17 prereg (recovery surface) with the
+  re-scope folded in.
