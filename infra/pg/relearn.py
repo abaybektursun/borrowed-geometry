@@ -122,11 +122,16 @@ def make_adapter(base_linear, rank: int, seed: int, alpha: float = 1.0):
             self.rank = r
 
         def forward(self, x):
-            # A/B stay fp32 (master weights — bf16 AdamW underflows near the
-            # mantissa floor); compute the delta in fp32, cast to x's dtype.
-            delta = (self.scale * (x.float() @ self.B.transpose(0, 1))
-                     @ self.A.transpose(0, 1)).to(x.dtype)
-            return self.base(x) + delta
+            # A/B are fp32 MASTERS (AdamW updates land in fp32 — bf16 states
+            # underflow near the mantissa floor); the matmuls run in x's dtype
+            # via per-forward casts. An fp32 x.float() path would make autograd
+            # save a full-precision activation copy per adapter (182×) — OOM at
+            # long sequences (W17 preflight gate-2b incident). Saved tensors
+            # here: x (already saved by base, shared storage) + a (B,S,r)
+            # low-rank intermediate in x's dtype.
+            B = self.B.to(x.dtype).transpose(0, 1)
+            A = self.A.to(x.dtype).transpose(0, 1)
+            return self.base(x) + self.scale * ((x @ B) @ A)
 
     return RankRAdapter(base_linear, rank, alpha)
 
