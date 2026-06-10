@@ -103,8 +103,12 @@ def main():
     ap.add_argument("--epochs", type=int, required=True)
     ap.add_argument("--batch", type=int, required=True)
     ap.add_argument("--warmup", type=float, required=True)
-    ap.add_argument("--alpha", type=float, default=1.0)
+    ap.add_argument("--alpha", type=float, default=-1.0,
+                    help="-1 → α=2·rank (composite scale 2.0 at every rank — the eq1 "
+                         "operating point; decouples the rank axis from effective LR)")
     args = ap.parse_args()
+    if args.alpha < 0:
+        args.alpha = 2.0 * args.rank
 
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -189,7 +193,7 @@ def main():
                          for e in cap_examples) * args.epochs
             cap_steps = len(R.qa_train_step_batches(cap_examples, args.batch)) * args.epochs
             wt = load_dataset(TE.WIKITEXT_REPO, "wikitext-103-raw-v1", split="train")
-            texts = [t for t in wt["text"][:200_000] if t.strip()]
+            texts = [t for t in wt["text"][:600_000] if t.strip()]
             sl = R.retain_token_matched_slice(texts, tok, budget)
             train_rep = retain_lm_train(model, tok, device, sl["texts"], lr=args.lr,
                                         max_steps=cap_steps, batch_size=args.batch,
@@ -220,6 +224,7 @@ def main():
                  "brier_mean": float(briers.mean()), "letter_logit_spread": spread},
         "per_item": a_m, "choice_logits": ev["choice_logits"],
         "controls_s3": args.controls_s3, "torch": torch.__version__,
+        "gpu": torch.cuda.get_device_name(0),   # arch pin audit (prereg §8 MAJOR-7 row)
     }
     (out / f"cell_{cell_id}.json").write_text(json.dumps(row, indent=1, default=str))
     print(f"[W17-CELL] {cell_id}: acc={ev['acc_pct']:.2f} S_recover={S:.4f} "

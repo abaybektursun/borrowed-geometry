@@ -122,7 +122,11 @@ def make_adapter(base_linear, rank: int, seed: int, alpha: float = 1.0):
             self.rank = r
 
         def forward(self, x):
-            return self.base(x) + self.scale * (x @ self.B.transpose(0, 1)) @ self.A.transpose(0, 1)
+            # A/B stay fp32 (master weights — bf16 AdamW underflows near the
+            # mantissa floor); compute the delta in fp32, cast to x's dtype.
+            delta = (self.scale * (x.float() @ self.B.transpose(0, 1))
+                     @ self.A.transpose(0, 1)).to(x.dtype)
+            return self.base(x) + delta
 
     return RankRAdapter(base_linear, rank, alpha)
 
@@ -189,12 +193,14 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
     model.train()
     step = 0
     tokens_seen = 0
+    loss_tokens = 0
     losses: list = []
     done = False
     for _ep in range(epochs if max_steps is None else 10 ** 9):
         order = torch.randperm(len(examples), generator=g).tolist()
         for s, e in qa_train_step_batches(examples, batch_size):
             idx = order[s:e]
+            loss_tokens += len(idx)
             enc = tokenizer([prompts[i] for i in idx], return_tensors="pt",
                             padding=True, add_special_tokens=True).to(device)
             pos = enc["attention_mask"].long().cumsum(-1) - 1
@@ -218,9 +224,13 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
     model.eval()
     tokenizer.padding_side = orig_side
     last_ep = losses[-n_batches:] if len(losses) >= n_batches else losses
+    first_ep = losses[:n_batches] if len(losses) >= n_batches else losses
     return {"steps": step, "final_loss": losses[-1],
+            "mean_loss_first_epoch": sum(first_ep) / len(first_ep),
             "mean_loss_last_epoch": sum(last_ep) / len(last_ep),
-            "tokens_seen": tokens_seen, "n_examples": len(examples),
+            "tokens_seen": tokens_seen,
+            "loss_tokens": loss_tokens,
+            "n_examples": len(examples),
             "recipe": {"lr": lr, "epochs": epochs, "batch_size": batch_size,
                        "warmup_ratio": warmup_ratio, "seed": int(seed),
                        "max_steps": max_steps}}

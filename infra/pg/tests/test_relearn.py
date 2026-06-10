@@ -154,6 +154,27 @@ def test_adapter_rank_clamped():
     assert lm.q_proj.rank == 8                                            # min(out,in)=8
 
 
+def test_adapter_bf16_model_forward_and_train_step():
+    # FATAL-1 regression (W17 harness critic): deployed models are bf16; the
+    # adapter must forward AND train on a bf16 base without dtype errors,
+    # keeping A/B fp32 masters.
+    lm = TinyDec().to(torch.bfloat16)
+    R.attach_adapters(lm, rank=4, seed=11)
+    assert lm.q_proj.A.dtype == torch.float32 and lm.q_proj.B.dtype == torch.float32
+    x = torch.randn(3, 8, dtype=torch.bfloat16)
+    y = lm.q_proj(x)
+    assert y.dtype == torch.bfloat16
+    assert torch.equal(y, lm.q_proj.base(x))          # zero delta at init, exact
+    opt = torch.optim.AdamW([p for p in lm.parameters() if p.requires_grad], lr=1e-2)
+    loss = lm.q_proj(x).float().square().mean()
+    loss.backward()
+    opt.step()
+    with torch.no_grad():
+        assert lm.q_proj.B.abs().max() > 0            # update landed in fp32 master
+    y2 = lm.q_proj(x)
+    assert y2.dtype == torch.bfloat16 and not torch.equal(y2, y)
+
+
 if __name__ == "__main__":
     import sys
     sys.exit(pytest.main([__file__, "-q"]))
