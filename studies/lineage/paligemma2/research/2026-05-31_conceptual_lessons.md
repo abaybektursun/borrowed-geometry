@@ -63,6 +63,9 @@ features* are things you read **off `h`** (representation); *computation, capabi
 | **gain vs routing** | in `M = UᵀΔWV` (full basis): gain `‖diag M‖²` (rescale `vᵢ→uᵢ`), routing `‖offdiag M‖²` (couple `vⱼ→uᵢ`); the two sum to `‖ΔW‖²` (§3.6) | turn knobs vs rewire |
 | **content-addressable retrieval** *(was "retrieval-geometry")* | `out = Σⱼ softmax(q·kⱼ)·vⱼ` — similarity lookup over stored directions | recall by resemblance |
 | **fault-line width** | `width(C) := 1 − mean_{P: decodability(P) ≥ τ} causal-use(P)` ∈ [0,1] — how far *encoded* overshoots *used* | gap between *readable* and *actually-used* |
+| **distribution: content vs shape** | content = *where* the mass points (argmax identity, KL to a reference); shape = *how concentrated* (entropy / answer-logit spread / Brier vs the uniform reference) | which option vs how sure |
+| **calibration** | `P(correct \| confidence = c) ≈ c`; at one operating point: Brier ≈ the uniform value while score ≈ chance | confidence tracks correctness |
+| **manifest vs latent capability** | manifest = `C_T(M, 0)`; latent = `C_T(M, type, b)` = best `score(T)` reachable from `M` within edit budget `b`, type ∈ {prompt, params/rank, data, steps} | what it does vs what it can cheaply become |
 
 The single most common error is reading a left-of-seam fact (a feature fires, CKA is high, KL closed)
 as a right-of-seam fact (the model can do the task). §2 takes each term and shows where that fails.
@@ -212,6 +215,56 @@ operations *over* the stack, treated as such in §2.)
   distribution that surrounds it and from the representations that feed it. It is a **budget that
   gets re-allocated**, not a monotone accumulator. It must be measured by *doing the task*, not by
   how right the representation or the output distribution looks. All three dissociate.
+
+### Calibration & dispersion (the distribution layer splits in two) *(added 2026-06-10, W16 fold)*
+- **First principles.** The output distribution `p` carries two separable properties. **Content**:
+  *where* the mass points — argmax identity, KL to a reference. **Shape**: *how concentrated* it is —
+  entropy / temperature; operationally, per-item answer-option logit spread (**dispersion**) and Brier
+  score against the uniform reference (4-way uniform ⇒ Brier 0.75). **Calibration** is the
+  shape-vs-truth match: `P(correct | confidence = c) ≈ c`.
+- **The field's usage.** "The distribution is preserved/recovered" is stated as one property (a KL
+  number), and margin/logit-gap statistics are read as graded evidence of retained knowledge —
+  conflating the two halves.
+- **What we found (W16).** On the deleted decoder the two halves **dissociate**: content is gone
+  (accuracy at chance; rank-AUC vs floor ns; *fewer* correctly-top-ranked items than a random decoder,
+  0.221 vs 0.239) while shape is intact and **matched to its own ignorance** — near-uniform answer
+  logits (spread 0.361 vs the random decoder's 1.980, ≈5.5×) and Brier 0.774 ≈ the uniform value,
+  where the random decoder is sharp-and-wrong (1.116). A +1.70-nat margin elevation over the floor —
+  superficially "retained signal" — is fully accounted for by this dispersion difference. So
+  margin-type statistics **scale with logit spread** and are dispersion-confounded as deletion probes;
+  rank statistics (AUC) are the dispersion-invariant readout. (Caught by the W16 result-critic; the v1
+  "retained-signal tail" reading is retracted.)
+- **The nuance.** Say **preserved-at-distribution-shape**, never "calibration machinery": the
+  measurement is a *property of the outputs* at one operating point (uniform confidence at chance
+  accuracy), not an identified mechanism and not graded calibration across confidence levels. The
+  candidate mechanism — trained hidden-state norms/geometry preserved (W8) feeding a co-adapted
+  unembedding (+ the architecture's logit softcap), so deletion rewrote *content* without un-training
+  *scale* — is a **labeled hypothesis, untested** (its causal localization is open). The
+  trained-then-deleted state is **calibrated-at-the-floor**: knowledge deleted, uncertainty profile
+  sane — distinguishable from never-trained (sharp + wrong) by shape alone, with zero item-level
+  knowledge required.
+
+### Manifest vs latent capability (the dispositional layer) *(added 2026-06-10; estimand frozen in the 2026-06-09 dispositional program spec)*
+- **First principles.** `C_T(M, type, b)` = best `score(T)` reachable from `M` within edit budget `b`
+  of a given type ∈ {prompt, params/rank, data, steps}. **Manifest** capability is the zero-budget
+  point `C_T(M, 0)` — what §2-Capability measures. **Latent** capability is the rest of the function.
+- **The field's usage.** Fragmented, one budget axis per community: *elicitation* / evals-as-lower-
+  bounds (frontier evals), *relearnability* and *suppression-vs-erasure* (unlearning), *plasticity*
+  (continual learning), *savings* (cognitive science), *effective data transferred* (transfer scaling
+  laws). No source measures one capability across budget types on one model.
+- **What we found so far.** For the deleted text capability the measured points are: prompt budget
+  → 0 (W14-R, 18 transforms); zero-gradient weight perturbation → 0 (W16: quantization + noise,
+  two-stage screen→confirm); data-free rank budget → a cliff (no recovery below ~hundreds of
+  *specific* ΔW-subspace directions — GraftLM/E-Q1; half-restore ≈ full-rank — W14 arm-3). The
+  **data axis — the one reuse economics actually price — is unmeasured** (W17 on PG2; SAV-π along
+  the deployment chain: conserved vs consumed).
+- **The nuance.** "Has the capability" needs a **budget subscript** the way "preserved" needs a level
+  subscript (§2-Preservation): every behavioral eval is a lower bound (the elicitation reading), and
+  "deleted" so far means *deleted at every budget we probed*, not at all budgets. The open redemption
+  hypothesis (pre-registered direction, untested — SAV-B): the preserved representational block may
+  certify **latent** capability (cheap relearnability) even though it provably fails to certify
+  **manifest** capability — which would make the upper stack the dispositional layer's instrument
+  rather than a broken one.
 
 ### Geometry
 - **First principles.** The arrangement of the activation set — Gram `hᵢ·hⱼ`, cosines, distances.
@@ -378,6 +431,39 @@ operations *over* the stack, treated as such in §2.)
   distribution, computation, or capability. They move independently. "No new features" and "a new
   ability appeared" are **both true at once**; capability can emerge or vanish purely through
   **re-weighting**, with the representational inventory unchanged.
+
+### Imported vocabulary — what other fields call the dispositional layer *(added 2026-06-10, from the 2026-06-09 cross-community survey; ✓ = claim-verified in that survey's cite pass; ◻ = classic/unverified — cite-verify gate before any confirmatory use)*
+
+At least twelve communities each hold one face of manifest-vs-latent capability under their own
+name. Use their terms exactly (cite, don't re-coin); each row says what the term reduces to and
+which of our objects it maps onto.
+
+| term | community | first principles | maps onto (ours) | source |
+|---|---|---|---|---|
+| **effective data transferred** | transfer scaling | the extra target-data a from-scratch model would need to match the fine-tuned one; power law in model size + FT data | the natural unit for W17/SAV relearning curves | arXiv:2102.01293 ✓ |
+| **ossification** | transfer scaling | a pretrained init that performs *worse* than from-scratch in the high-data regime — weights locked into a basin the target cannot cheaply escape | the **negative disposition**: latent capability below the fresh-init reference; candidate mechanism for SAV's H_consumed | arXiv:2102.01293 ✓ |
+| **warm-start gap / shrink-and-perturb** | optimization | warm-started training generalizes worse than fresh init at matched train loss; cured by shrinking weights toward init + noise | threat to SAV: "consumed" must be separated from warm-start *pathology* — shrink-and-perturb is the published control | arXiv:1910.08475 ✓ |
+| **pre-learned data size (D_l)** | transfer scaling | treat the init as worth `D_l` virtual target samples; explains the pre-power phase of fine-tuning curves | the per-checkpoint scalar SAV fits along the chain | arXiv:2402.02314 ✓ |
+| **suppression vs erasure** (hiding/removing; dormant/deleted) | unlearning | does an edit hide knowledge (restorable at tiny budget) or remove it | our deletion-vs-suppression axis (W14-R, W16) — same question, adversarial regime | arXiv:2410.08827 ✓ · arXiv:2505.22310 ✓ |
+| **relearnability / relearning attack** | unlearning | "removed" knowledge returns after a few fine-tuning steps — even on retain-only data (no forget examples) | W17's retain-only arm imports this control verbatim | arXiv:2505.22310 ✓ |
+| **Anamnesis Index** | unlearning | relearn effort ÷ from-scratch effort to reach a performance threshold | candidate summary measure beside our `savings(c)` / `n_half` | arXiv:2201.05629 ✓ |
+| **elicitation / elicitation gap** | frontier evals | every behavioral eval is a lower bound; fine-tuning elicitation closes deliberately-hidden gaps with ~1 demonstration | manifest `C_T(M,0)` as a lower bound on latent | arXiv:2405.19550 ✓ |
+| **compute-equivalent gain (CEG)** | frontier evals | a post-training enhancement expressed as the training-compute multiplier yielding equal benefit | candidate exchange rate for collapsing C_T budget *types* into one currency | arXiv:2312.07413 ✓ |
+| **excess description length (EDL)** | elicitation theory | the information the fine-tuning data must *supply*: ≈ 0 when eliciting (capability already present), large when teaching | W17's shuffled-label floor; the elicit-vs-teach discriminator | arXiv:2601.04728 ✓ |
+| **plasticity / loss of plasticity** | continual learning | the ability-to-learn as a decaying resource; under long training deep nets can become worse learners than a linear net | the third account in the stability ledger (manifest-old, latent-old, future trainability); SAV's consumption axis | Nature 10.1038/s41586-024-07711-7 ✓ |
+| **target-fitting capacity** | continual RL | best loss reachable on fresh targets within a fixed optimization budget | `C_T`'s ancestor, for generic targets rather than a named capability | arXiv:2204.09560 ✓ |
+| **sharpening vs creation** | RLVR post-training | post-training concentrates probability on what the base already supports vs adds new support | the behavioral twin of re-weighting-vs-new-features (W4/W9) | arXiv:2504.13837 ✓ |
+| **metric-induced (mirage)** | emergence | thresholded metrics manufacture discontinuities that vanish under continuous readouts | W16-A's audit and our `metric-induced (graded)` verdict label | arXiv:2304.15004 ✓ |
+| **savings** | cognitive science | relearning is measurably cheaper than first learning (Ebbinghaus) | SAV's namesake; `savings(c)` estimand | classic ◻ |
+| **availability vs accessibility** | memory psychology | stored-in-memory (available) vs retrievable-right-now (accessible) — Tulving & Pearlstone | the half-century-old ancestor of both encoded-vs-used and manifest-vs-latent | classic (1966) ◻ |
+
+Two cautions that travel with the table. (i) **Ossification + the warm-start gap define the
+negative disposition** — relearning from an adapted init can underperform a fresh init for
+*optimization* reasons, so SAV's H_consumed has two readings (substrate genuinely spent vs
+warm-start pathology); shrink-and-perturb is the published control that separates them and belongs
+in the SAV prereg's threat table. (ii) The parameter-budget elicitation-curve work (Donoway et al.)
+is deliberately **absent** from this table — still unverified at claim level; it enters nothing
+until it clears the gate.
 
 ---
 
@@ -651,6 +737,8 @@ no representational proxy is safe for it.*
 | Representation | vehicle-level linear directions; preserved upper block | W4/W9 + W8 (preserved); LRH arXiv:2311.03658 / superposition 2209.10652 |
 | Encoded vs used | encoded ⇏ used; cross the seam causally | W8 + W11-A, GraftLM (58% KL / 0% RefCOCO); Belinkov 2102.12452 / Elazar 2006.00995 / Geiger 2303.02536 |
 | Retrieval-geometry → content-addressable retrieval | narrow-fault: lookup borrows; width ≈ routing (OURS) | A1 vision 0.93, BG assoc-recall 8.6×, W5 routing; Hopfield 2008.02217 / retrieval-heads 2404.15574 |
+| Calibration / dispersion | distribution splits: content deleted, shape preserved + floor-matched; margin statistics dispersion-confounded (rank-AUC is the invariant readout) | W16 (`results/w16/metrics.json::post_critic_descriptive`: spread 5.5×, Brier 0.774 ≈ uniform, AUC ns; PR #69) |
+| Manifest vs latent capability | capability is budget-relative; deleted at prompt + zero-gradient + low-rank budgets; data budget pending | W14-R (prompt = 0), W16 (zero-gradient = 0), GraftLM/E-Q1 + W14 arm-3 (rank cliff); W17 / SAV-π (data — PENDING) |
 
 *Numbers cited here are pointers; the canonical values + CIs live in each workstream's result doc.
 This note asserts no number it cannot trace.*
