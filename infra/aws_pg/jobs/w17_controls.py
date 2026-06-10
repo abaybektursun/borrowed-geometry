@@ -199,8 +199,8 @@ def main():
 
     # ---- 5. δ_eq per n* (pooled band sources, prereg §5) ----
     deq_1k = V.delta_eq([rnd["1k"]], b_bucket, f_bucket, n_boot=args.n_boot, seed=1337)
-    deq_16k = V.delta_eq([rnd["16k"], pos_arrays], b_bucket, f_bucket,
-                         n_boot=args.n_boot, seed=1337)
+    src_16k = [rnd["16k"]] + ([pos_arrays] if len(pos_arrays) >= 2 else [])  # smoke runs 1 pos seed
+    deq_16k = V.delta_eq(src_16k, b_bucket, f_bucket, n_boot=args.n_boot, seed=1337)
     print(f"[W17-CTRL][5] δ_eq(1k)={deq_1k['delta_eq']:.4f} δ_eq(16k)={deq_16k['delta_eq']:.4f}")
 
     controls_ok = bool(args.smoke or (recipe_ok and stab_ok
