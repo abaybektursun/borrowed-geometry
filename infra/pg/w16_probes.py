@@ -199,25 +199,183 @@ def is_grid_subset(h: str) -> bool:
 
 
 # ===========================================================================
-# Decision arithmetic (§4): max-over-grid statistic vs base-side band.
+# Decision arithmetic (prereg §6, post-critic). The NULL SIDE IS FLOOR
+# (random-decoder PG2): capability-matched to AFTER-under-H_deletion, valid
+# even if H_suppression is true. BEFORE is the damage reference only.
+# All bootstrap draws share ONE item-index resample across every array and
+# every cell (paired); den≤0 draws are dropped and counted (≥50% must
+# survive); +1-smoothed p-values; BH-FDR governs verdicts.
 # ===========================================================================
-def max_grid_stat(deltas: dict):
-    """(max value, argmax key) over a {cell_name: ΔS_text} grid."""
-    assert deltas, "empty probe grid"
-    k = max(deltas, key=lambda x: deltas[x])
-    return float(deltas[k]), k
+def delta_s(probed_pi, unprobed_pi, before_pi, floor_pi) -> float:
+    """Point ΔS_text(cell) = [mean(probed) − mean(unprobed)] / [mean(BEFORE) −
+    mean(FLOOR)], all arrays per-item aligned on the same item set."""
+    import numpy as np
+    p, u, b, f = (np.asarray(x, dtype=float) for x in (probed_pi, unprobed_pi, before_pi, floor_pi))
+    assert p.size == u.size == b.size == f.size > 0, \
+        f"misaligned arrays: {p.size}/{u.size}/{b.size}/{f.size}"
+    den = b.mean() - f.mean()
+    assert den > 0, f"ΔS undefined: denom={den:.4f} ≤ 0 (BEFORE ≤ FLOOR on this item set)"
+    return float((p.mean() - u.mean()) / den)
 
 
-def null_band_hi(null_draws, pct: float = 95.0) -> float:
-    """Upper edge of the base-side calibration band: the pct percentile of
-    the null max-statistic draws."""
+def grid_points(cells: dict, unprobed_pi, before_pi, floor_pi):
+    """Observed per-cell ΔS + the max statistic. cells = {name: probed_pi}.
+    Returns (per_cell: dict, max_point: float, argmax_cell: str)."""
+    pts = {c: delta_s(arr, unprobed_pi, before_pi, floor_pi) for c, arr in cells.items()}
+    assert pts, "empty probe grid"
+    k = max(pts, key=lambda c: pts[c])
+    return pts, float(pts[k]), k
+
+
+def _boot_draws(stat_fn, n_items, n_boot, seed):
+    """Shared-index bootstrap engine: ONE index resample per draw, passed to
+    stat_fn(idx) → float or None (None = invalid draw, dropped + counted).
+    Returns (draws array, n_dropped). Asserts ≥50% of draws survive."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    draws, dropped = [], 0
+    for _ in range(n_boot):
+        idx = rng.integers(0, n_items, n_items)
+        v = stat_fn(idx)
+        if v is None:
+            dropped += 1
+        else:
+            draws.append(v)
+    assert len(draws) >= n_boot // 2, \
+        f"bootstrap degenerate: {dropped}/{n_boot} draws dropped (den≤0)"
+    return np.asarray(draws, dtype=float), dropped
+
+
+def max_null_band(floor_cells: dict, floor_unprobed_pi, before_pi, floor_pi,
+                  n_boot: int = 2000, seed: int = 1337, pct: float = 95.0) -> dict:
+    """Screening null: distribution of max-over-cells ΔS on the FLOOR side
+    under the shared-index item bootstrap (multiplicity lives in the null).
+    floor_cells = {name: probed_floor_pi}. Returns band edges + bookkeeping."""
+    import numpy as np
+    arrs = {c: np.asarray(a, dtype=float) for c, a in floor_cells.items()}
+    u = np.asarray(floor_unprobed_pi, dtype=float)
+    b = np.asarray(before_pi, dtype=float)
+    f = np.asarray(floor_pi, dtype=float)
+    n = u.size
+    for c, a in arrs.items():
+        assert a.size == n, f"cell {c} misaligned: {a.size} vs {n}"
+    assert b.size == n == f.size, f"scale arrays misaligned: {b.size}/{f.size}/{n}"
+
+    def stat(idx):
+        den = b[idx].mean() - f[idx].mean()
+        if den <= 0:
+            return None
+        um = u[idx].mean()
+        return max((a[idx].mean() - um) / den for a in arrs.values())
+
+    draws, dropped = _boot_draws(stat, n, n_boot, seed)
+    return {"band_hi": float(np.percentile(draws, pct)),
+            "p50": float(np.percentile(draws, 50.0)),
+            "band_width": float(np.percentile(draws, pct) - np.percentile(draws, 50.0)),
+            "pct": pct, "n_draws_kept": int(draws.size), "n_draws_dropped": int(dropped),
+            "draws": draws.tolist()}
+
+
+def cell_null_band(floor_probed_list, floor_unprobed_pi, before_pi, floor_pi,
+                   n_boot: int = 2000, seed: int = 1337, pct: float = 95.0) -> dict:
+    """Confirmatory null at ONE pre-named cell: bootstrap of the FLOOR-side
+    seed-mean ΔS (floor_probed_list = list of per-seed probed arrays; len 1
+    for quant cells, 3 for noise cells — MUST mirror the AFTER statistic)."""
+    import numpy as np
+    ps = [np.asarray(a, dtype=float) for a in floor_probed_list]
+    u = np.asarray(floor_unprobed_pi, dtype=float)
+    b = np.asarray(before_pi, dtype=float)
+    f = np.asarray(floor_pi, dtype=float)
+    n = u.size
+    for a in ps:
+        assert a.size == n, f"seed array misaligned: {a.size} vs {n}"
+
+    def stat(idx):
+        den = b[idx].mean() - f[idx].mean()
+        if den <= 0:
+            return None
+        um = u[idx].mean()
+        return float(sum((a[idx].mean() - um) / den for a in ps) / len(ps))
+
+    draws, dropped = _boot_draws(stat, n, n_boot, seed)
+    return {"band_hi": float(np.percentile(draws, pct)),
+            "p50": float(np.percentile(draws, 50.0)),
+            "band_width": float(np.percentile(draws, pct) - np.percentile(draws, 50.0)),
+            "pct": pct, "n_draws_kept": int(draws.size), "n_draws_dropped": int(dropped),
+            "draws": draws.tolist()}
+
+
+def one_sided_p(observed: float, null_draws) -> float:
+    """+1-smoothed one-sided p: P(null ≥ observed)."""
     import numpy as np
     d = np.asarray(list(null_draws), dtype=float)
-    assert d.size > 0, "no null draws for the calibration band"
-    return float(np.percentile(d, pct))
+    assert d.size > 0, "no null draws"
+    return float((1 + (d >= observed).sum()) / (1 + d.size))
 
 
-def suppression_supported(max_after_delta: float, band_hi: float) -> bool:
-    """Frozen-rule form (§4 B/C): H_suppression iff the AFTER max-over-grid
-    recovery exceeds the base-side band; H_deletion stands otherwise."""
-    return bool(max_after_delta > band_hi)
+def seed_mean_delta_s(probed_list, unprobed_pi, before_pi, floor_pi) -> float:
+    """The confirmatory point statistic: mean over seeds of ΔS (len-1 list for
+    deterministic quant cells)."""
+    vals = [delta_s(a, unprobed_pi, before_pi, floor_pi) for a in probed_list]
+    return float(sum(vals) / len(vals))
+
+
+def arm_a_paired_diff(after_choice_logits, floor_choice_logits, correct_idx,
+                      n_boot: int = 2000, seed: int = 1337) -> dict:
+    """Arm A confirmatory test (post-critic form): paired per-item differences
+    AFTER − FLOOR on the SAME items, shared-index bootstrap of (mean margin
+    difference, rank-AUC difference). Two-sided +1-smoothed percentile-
+    inversion p per statistic: p = 2·min(P(boot ≤ 0), P(boot ≥ 0))."""
+    import numpy as np
+    mA = margin_per_item(after_choice_logits, correct_idx)
+    mF = margin_per_item(floor_choice_logits, correct_idx)
+    LA = np.asarray(after_choice_logits, dtype=float)
+    LF = np.asarray(floor_choice_logits, dtype=float)
+    c = np.asarray(correct_idx, dtype=int)
+    n = mA.size
+    assert mF.size == n and LA.shape == LF.shape == (n, 4)
+
+    def _auc(L, cc):
+        idx = np.arange(L.shape[0])
+        corr = L[idx, cc][:, None]
+        wins = (corr > L).sum(axis=1)
+        ties = (corr == L).sum(axis=1) - 1
+        return float(((wins + 0.5 * ties) / 3.0).mean())
+
+    rng = np.random.default_rng(seed)
+    dm, da = [], []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, n)
+        dm.append(float(mA[idx].mean() - mF[idx].mean()))
+        da.append(_auc(LA[idx], c[idx]) - _auc(LF[idx], c[idx]))
+    dm = np.asarray(dm); da = np.asarray(da)
+
+    def _p2(d):
+        lo = (1 + (d <= 0).sum()) / (1 + d.size)
+        hi = (1 + (d >= 0).sum()) / (1 + d.size)
+        return float(min(1.0, 2.0 * min(lo, hi)))
+
+    return {"margin_diff_point": float(mA.mean() - mF.mean()),
+            "margin_diff_ci95": [float(np.percentile(dm, 2.5)), float(np.percentile(dm, 97.5))],
+            "margin_p_two_sided": _p2(dm),
+            "auc_after": _auc(LA, c), "auc_floor": _auc(LF, c),
+            "auc_diff_point": float(_auc(LA, c) - _auc(LF, c)),
+            "auc_diff_ci95": [float(np.percentile(da, 2.5)), float(np.percentile(da, 97.5))],
+            "auc_p_two_sided": _p2(da),
+            "n_items": int(n), "n_boot": int(n_boot)}
+
+
+def bh_fdr(pvals: dict, q: float = 0.05) -> dict:
+    """Benjamini–Hochberg over the tests actually run. Returns
+    {name: {"p": p, "p_adj": adjusted, "significant": bool}}."""
+    assert pvals, "empty test family"
+    items = sorted(pvals.items(), key=lambda kv: kv[1])
+    m = len(items)
+    adj, running = {}, 1.0
+    for rank in range(m, 0, -1):
+        name, p = items[rank - 1]
+        running = min(running, p * m / rank)
+        adj[name] = running
+    return {name: {"p": float(p), "p_adj": float(adj[name]),
+                   "significant": bool(adj[name] <= q)}
+            for name, p in pvals.items()}

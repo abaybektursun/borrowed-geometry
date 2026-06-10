@@ -219,32 +219,101 @@ def test_readout_misaligned_shapes_raise():
 
 
 # ---------------------------------------------------------------------------
-# Decision-rule truth table (§4 B/C frozen-rule form).
+# Decision arithmetic (prereg §6, post-critic): ΔS, FLOOR-side bands with
+# shared-index bootstrap, den≤0 handling, seed-mean, Arm-A paired diff, BH.
 # ---------------------------------------------------------------------------
-def test_rule_truth_table():
-    base_null_draws = [0.01, -0.02, 0.03, 0.005, -0.01]          # base-side max draws
-    band = W.null_band_hi(base_null_draws, pct=95.0)
-    # AFTER grid clearly above the band → H_suppression.
-    mx, cell = W.max_grid_stat({"int8": 0.40, "int4": 0.10, "noise_1e-3_s1337": 0.02})
-    assert (mx, cell) == (0.40, "int8")
-    assert W.suppression_supported(mx, band) is True
-    # AFTER grid inside the band → H_deletion stands (registered prediction).
-    mx2, _ = W.max_grid_stat({"int8": 0.004, "int4": -0.03})
-    assert W.suppression_supported(mx2, band) is False
-    # boundary: equal to the band is NOT above it.
-    assert W.suppression_supported(band, band) is False
+def _rng_binary(n, p, seed):
+    import numpy as np
+    return (np.random.default_rng(seed).random(n) < p).astype(float).tolist()
 
 
-def test_rule_band_monotone_in_pct():
-    draws = [float(x) for x in range(100)]
-    assert W.null_band_hi(draws, 50.0) < W.null_band_hi(draws, 95.0)
+def test_rule_delta_s_known_values():
+    probed = [1, 1, 1, 0]      # 0.75
+    unprobed = [1, 0, 0, 0]    # 0.25
+    before = [1, 1, 1, 1]      # 1.0
+    floor = [0, 0, 0, 0]       # 0.0  → den 1.0
+    assert W.delta_s(probed, unprobed, before, floor) == pytest.approx(0.5)
+    with pytest.raises(AssertionError):                       # den ≤ 0 raises (point)
+        W.delta_s(probed, unprobed, floor, before)
 
 
-def test_rule_empty_inputs_raise():
+def test_rule_grid_points_argmax():
+    unp = [0, 0, 1, 0]; bef = [1, 1, 1, 1]; flo = [0, 0, 0, 0]
+    pts, mx, am = W.grid_points({"a": [1, 1, 1, 0], "b": [0, 0, 1, 0]}, unp, bef, flo)
+    assert am == "a" and mx == pytest.approx(0.5) and pts["b"] == pytest.approx(0.0)
+
+
+def test_rule_null_band_centered_and_null_safe():
+    # FLOOR-side cells with NO probe effect (probed ≡ unprobed distribution):
+    # band_hi small + positive (max over cells of 0-centered noise); a real
+    # AFTER spike lands far outside; a null AFTER max lands inside.
+    n = 600
+    unp = _rng_binary(n, 0.25, 0)
+    cells = {f"c{i}": _rng_binary(n, 0.25, 10 + i) for i in range(6)}
+    bef = _rng_binary(n, 0.55, 7)
+    flo = _rng_binary(n, 0.25, 8)
+    band = W.max_null_band(cells, unp, bef, flo, n_boot=400, seed=1)
+    assert 0.0 < band["band_hi"] < 0.6
+    assert band["band_width"] > 0 and band["n_draws_kept"] >= 200
+    # one-sided p: huge observed max → tiny p; observed 0 → large p.
+    assert W.one_sided_p(5.0, band["draws"]) < 0.01
+    assert W.one_sided_p(0.0, band["draws"]) > 0.2
+
+
+def test_rule_shared_index_pairing():
+    # two IDENTICAL cells: with a SHARED index per draw, max over both ==
+    # the single-cell draw exactly (pairing proof).
+    n = 300
+    unp = _rng_binary(n, 0.3, 0)
+    cell = _rng_binary(n, 0.3, 1)
+    bef = _rng_binary(n, 0.7, 2); flo = _rng_binary(n, 0.3, 3)
+    b2 = W.max_null_band({"x": cell, "y": list(cell)}, unp, bef, flo, n_boot=200, seed=5)
+    b1 = W.max_null_band({"x": cell}, unp, bef, flo, n_boot=200, seed=5)
+    assert b2["draws"] == b1["draws"]
+
+
+def test_rule_den_le_zero_draws_dropped_and_counted():
+    # BEFORE barely above FLOOR → some resamples flip den ≤ 0 → dropped+counted.
+    n = 40
+    bef = [1] * 21 + [0] * 19      # 0.525
+    flo = [1] * 19 + [0] * 21      # 0.475
+    unp = _rng_binary(n, 0.5, 0)
+    band = W.cell_null_band([_rng_binary(n, 0.5, 1)], unp, bef, flo, n_boot=300, seed=2)
+    assert band["n_draws_dropped"] > 0
+    assert band["n_draws_kept"] + band["n_draws_dropped"] == 300
+
+
+def test_rule_seed_mean_matches_manual():
+    unp = [0, 0, 0, 0]; bef = [1, 1, 1, 1]; flo = [0, 0, 0, 0]
+    s = W.seed_mean_delta_s([[1, 0, 0, 0], [0, 1, 1, 0]], unp, bef, flo)
+    assert s == pytest.approx((0.25 + 0.5) / 2)
+
+
+def test_rule_arm_a_paired_diff_null_and_signal():
+    import numpy as np
+    g = np.random.default_rng(3)
+    n = 400
+    F = g.normal(0, 1, (n, 4))
+    c = g.integers(0, 4, n)
+    same = W.arm_a_paired_diff(F.tolist(), F.tolist(), c.tolist(), n_boot=300, seed=4)
+    assert same["margin_diff_point"] == 0.0 and same["auc_diff_point"] == 0.0
+    assert same["margin_p_two_sided"] == 1.0 and same["auc_p_two_sided"] == 1.0
+    A = F.copy()
+    A[np.arange(n), c] += 3.0                                  # strong correct-answer signal
+    sig = W.arm_a_paired_diff(A.tolist(), F.tolist(), c.tolist(), n_boot=300, seed=4)
+    assert sig["margin_diff_point"] > 1.0 and sig["margin_p_two_sided"] < 0.01
+    assert sig["auc_diff_point"] > 0.1 and sig["auc_p_two_sided"] < 0.01
+    assert sig["margin_diff_ci95"][0] > 0
+
+
+def test_rule_bh_fdr_truth_table():
+    out = W.bh_fdr({"a": 0.001, "b": 0.02, "c": 0.9}, q=0.05)
+    assert out["a"]["significant"] and out["b"]["significant"] and not out["c"]["significant"]
+    assert out["a"]["p_adj"] <= out["b"]["p_adj"] <= out["c"]["p_adj"]
+    out2 = W.bh_fdr({"a": 0.04, "b": 0.9}, q=0.05)             # rank-1 of 2: 0.04*2=0.08 > .05
+    assert not out2["a"]["significant"]
     with pytest.raises(AssertionError):
-        W.max_grid_stat({})
-    with pytest.raises(AssertionError):
-        W.null_band_hi([])
+        W.bh_fdr({})
 
 
 # ---------------------------------------------------------------------------
