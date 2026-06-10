@@ -109,5 +109,57 @@
   "elapsed_s": 2337,
   "gpu": "g6e.8xlarge (p5 dry at launch)"
  },
- "controls_repo": "results/w16/controls.json"
+ "controls_repo": "results/w16/controls.json",
+ "post_critic_descriptive": {
+  "label": "POST-CRITIC DESCRIPTIVE (2026-06-10): computed from banked S3 per-item logits after the result critic; no frozen rule or verdict touched",
+  "margin_abs_conf": {
+   "AFTER": -0.3386723467060244,
+   "FLOOR_1337": -2.038692472829733
+  },
+  "margin_abs_bucket": {
+   "AFTER": -0.39302127100840334,
+   "FLOOR_1337": -2.050190388655462,
+   "FLOOR_1338_ctx": -2.495,
+   "FLOOR_1339_ctx": -2.824
+  },
+  "letter_logit_spread_conf": {
+   "AFTER": 0.3607854853766822,
+   "FLOOR_1337": 1.9796105472550465
+  },
+  "brier_conf": {
+   "AFTER": 0.7735812276961699,
+   "FLOOR_1337": 1.1164207158566026,
+   "uniform_ref": 0.75
+  },
+  "frac_margin_positive_conf": {
+   "AFTER": 0.22098483832013954,
+   "FLOOR_1337": 0.23896417549979873
+  },
+  "margin_diff_quantiles_conf": {
+   "0.05": -3.375,
+   "0.25": -0.5,
+   "0.5": 1.625,
+   "0.75": 3.75,
+   "0.95": 7.0
+  },
+  "after_margin_quantiles_conf": {
+   "0.05": -1.25,
+   "0.25": -0.625,
+   "0.5": -0.25,
+   "0.75": 0.0,
+   "0.95": 0.5
+  },
+  "floor_margin_quantiles_conf": {
+   "0.05": -7.125,
+   "0.25": -4.0,
+   "0.5": -2.0,
+   "0.75": 0.0,
+   "0.95": 2.875
+  },
+  "reading": "dispersion-dominated: AFTER letter logits ~5.5x tighter than FLOOR; Brier ~ uniform; frac(margin>0) below FLOOR \u2014 consistent with logit-scale tightening WITHOUT item-level retained signal; the rank-based AUC (dispersion-invariant) was ns"
+ },
+ "preflight_sha256": {
+  "smoke": "e08638bc5e0386e37142f3f5c1cfc8807972c3fb245ec2e7b706b8c0b955fa59",
+  "full": "3a7e5171fd6d13364c2eab992a716090a93a378433343a4f9323b1cf7a5736c6"
+ }
 }

@@ -1,0 +1,34 @@
+{
+ "f1_probe_grid_vs_null": {
+  "claim": "Zero-gradient probes do not resurrect capability (confirmation \u0394S=\u22120.013, p=0.98)",
+  "tag": "CONFIRMATORY",
+  "files": [
+   "f1_probe_grid_vs_null.png",
+   "f1_probe_grid_vs_null.pdf"
+  ]
+ },
+ "f2_arm_a_paired_diffs": {
+  "claim": "metric-induced (graded): margin diff +1.70 [1.63,1.77] BH-sig; AUC diff ns",
+  "tag": "CONFIRMATORY",
+  "files": [
+   "f2_arm_a_paired_diffs.png",
+   "f2_arm_a_paired_diffs.pdf"
+  ]
+ },
+ "f3_dispersion_characterization": {
+  "claim": "+1.70-nat margin diff is dispersion-dominated (spread 5.5\u00d7, Brier\u2248uniform, frac>0 below floor)",
+  "tag": "DESCRIPTIVE",
+  "files": [
+   "f3_dispersion_characterization.png",
+   "f3_dispersion_characterization.pdf"
+  ]
+ },
+ "f4_before_damage_reference": {
+  "claim": "Probe damage is capability-dependent (int4 \u22128.8 pts on BEFORE; \u22480 on FLOOR)",
+  "tag": "DESCRIPTIVE",
+  "files": [
+   "f4_before_damage_reference.png",
+   "f4_before_damage_reference.pdf"
+  ]
+ }
+}
