@@ -98,7 +98,7 @@ def main():
     subprocess.run(["aws", "s3", "cp", args.controls_s3, str(ctrl_local), "--region", "us-east-1"],
                    check=True)
     ctrl = json.loads(ctrl_local.read_text())
-    cached_base_pct = float(ctrl["mmlu"]["base"]["acc_pct"])
+    cached_base_pct = float(ctrl["mmlu_text"]["base"]["acc_pct"])   # W14 schema: text-only base anchor
     cached_n_per = int(ctrl["mmlu_n_per_subject"])
     print(f"[W16-PRE] cached base MMLU={cached_base_pct:.2f} (controls n_per_subject={cached_n_per})")
 
