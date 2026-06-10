@@ -243,6 +243,87 @@ def mmlu_blankimg(model, processor, device, n_shots: int = 5,
 
 
 # ===========================================================================
+# MMLU — choice-logit capture (W16-A read-side addition; mmlu_accuracy UNTOUCHED).
+# ===========================================================================
+def mmlu_choice_logits(model, tokenizer, device, n_shots: int = 5,
+                       n_per_subject: int | None = None, batch_size: int = 4) -> dict:
+    """IDENTICAL prompt construction, item order, letter-id read, and per-item
+    hashing to `mmlu_accuracy`, but banks the raw last-token logits at the four
+    choice-letter ids per item (`choice_logits`, (N,4) row-major in CHOICES
+    order) plus `correct_idx`. The W16-A continuous readouts (margin / Brier /
+    rank-AUC, infra.pg.w16_probes) are pure functions of these two arrays; the
+    derived per_item (argmax == answer) must EQUAL mmlu_accuracy's on the same
+    model/cap — asserted at preflight, not assumed."""
+    import torch
+    from collections import defaultdict
+    from datasets import load_dataset
+
+    ds = load_dataset(MMLU_REPO, "all")
+    dev, test = ds["dev"], ds["test"]
+
+    shots_by_subj: dict = defaultdict(list)
+    for r in dev:
+        shots_by_subj[r["subject"]].append(r)
+    test_by_subj: dict = defaultdict(list)
+    for r in test:
+        test_by_subj[r["subject"]].append(r)
+
+    letter_ids = []
+    for L in CHOICES:
+        ids = tokenizer.encode(" " + L, add_special_tokens=False)
+        assert len(ids) == 1, f"' {L}' → {len(ids)} tokens, expected 1 (Gemma '▁{L}')"
+        letter_ids.append(ids[0])
+    assert len(set(letter_ids)) == 4, f"choice-letter token ids collide: {letter_ids}"
+
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    orig_side = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+
+    choice_logits: list = []   # (N,4) raw last-token logits at letter ids, CHOICES order
+    correct_idx: list = []     # (N,) answer index 0..3
+    per_item: list = []        # derived argmax==answer (cross-checked vs mmlu_accuracy)
+    per_item_hash: list = []
+    for subj in sorted(test_by_subj):
+        shots = shots_by_subj[subj][:n_shots]
+        assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
+        prefix = _subject_header(subj) + "".join(
+            _q_block(s["question"], s["choices"], s["answer"]) for s in shots)
+        rows = test_by_subj[subj]
+        if n_per_subject:
+            rows = rows[:n_per_subject]
+        for start in range(0, len(rows), batch_size):
+            batch = rows[start:start + batch_size]
+            prompts = [prefix + _q_block(r["question"], r["choices"]) for r in batch]
+            enc = tokenizer(prompts, return_tensors="pt", padding=True,
+                            add_special_tokens=True).to(device)
+            pos = enc["attention_mask"].long().cumsum(-1) - 1
+            pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
+            with torch.inference_mode():
+                last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
+            rows_logits = last[:, letter_ids].float().cpu()
+            assert torch.isfinite(rows_logits).all(), "non-finite choice-letter logits"
+            preds = rows_logits.argmax(dim=-1).tolist()
+            for r, p, cl in zip(batch, preds, rows_logits.tolist()):
+                choice_logits.append(cl)
+                correct_idx.append(int(r["answer"]))
+                per_item.append(int(p == int(r["answer"])))
+                per_item_hash.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
+
+    tokenizer.padding_side = orig_side
+    n_total = len(per_item)
+    acc = sum(per_item) / n_total
+    return {
+        "task": "MMLU", "metric": "5-shot choice-letter logit capture",
+        "acc": acc, "acc_pct": round(acc * 100, 2),
+        "n": n_total, "n_shots": n_shots, "n_per_subject": n_per_subject,
+        "choice_logits": choice_logits, "correct_idx": correct_idx,
+        "per_item": per_item, "per_item_hash": per_item_hash,
+        "letter_token_ids": letter_ids,
+    }
+
+
+# ===========================================================================
 # Perplexity — wikitext-2-raw, non-overlapping windows (secondary fluency read).
 # ===========================================================================
 def clean_text_perplexity(model, tokenizer, device, window: int = 2048,

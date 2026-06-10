@@ -1,0 +1,266 @@
+"""Weight-free CPU unit tests for the W16 dispositional-audit probes
+(infra/pg/w16_probes.py). NO model, NO datasets, NO GPU — tiny planted tensors
+only, <1s on a laptop. This IS the W16 prereg §9.1 OFFLINE DRY-RUN gate: every
+pure logic the GPU session depends on is proved here BEFORE any GPU minute.
+
+    python -m pytest infra/pg/tests/test_w16_probes.py -q
+
+Maps onto the W16 dry-run checklist (program spec §3.1):
+  * quantizer round-trip: error ≤ half-step, idempotent, row-scale equivariant,
+    int4 coarser than int8, zero rows preserved              (test_quant_*)
+  * probe scope: exactly the 2-D non-embed params; embed/lm_head/1-D never
+    touched; snapshot→probe→restore is bitwise               (test_scope_*, test_restore_*)
+  * noise: deterministic in seed, seeds differ, realized scale ≈ σ·std        (test_noise_*)
+  * margin/Brier/AUC arithmetic on planted logits            (test_readout_*)
+  * decision-rule truth table on synthetic ΔS grids          (test_rule_*)
+  * discovery/confirmation split determinism (swap_back reuse)(test_split_*)
+"""
+from __future__ import annotations
+
+import math
+
+import pytest
+import torch
+import torch.nn as nn
+
+from infra.pg import w16_probes as W
+from infra.pg.swap_back import subset_by_hash
+
+
+# ---------------------------------------------------------------------------
+# A tiny stand-in language_model: embed + 2 "decoder" linears + 1-D norm.
+# ---------------------------------------------------------------------------
+class TinyLM(nn.Module):
+    def __init__(self, seed=0):
+        super().__init__()
+        g = torch.Generator().manual_seed(seed)
+        self.embed_tokens = nn.Embedding(11, 4)
+        self.q_proj = nn.Linear(4, 4, bias=False)
+        self.down_proj = nn.Linear(4, 6, bias=False)
+        self.norm = nn.Parameter(torch.randn(4, generator=g))
+        with torch.no_grad():
+            self.embed_tokens.weight.copy_(torch.randn(11, 4, generator=g))
+            self.q_proj.weight.copy_(torch.randn(4, 4, generator=g))
+            self.down_proj.weight.copy_(torch.randn(6, 4, generator=g))
+
+
+# ---------------------------------------------------------------------------
+# Quantizer.
+# ---------------------------------------------------------------------------
+def test_quant_error_below_half_step_per_row():
+    w = torch.randn(16, 32, generator=torch.Generator().manual_seed(1))
+    for bits in W.QUANT_BITS:
+        q = W.fake_quant_tensor(w, bits)
+        qmax = 2 ** (bits - 1) - 1
+        step = w.abs().amax(dim=1, keepdim=True) / qmax
+        assert ((q - w).abs() <= step / 2 + 1e-7).all(), f"int{bits} exceeds half-step"
+
+
+def test_quant_idempotent_fp32():
+    w = torch.randn(8, 8, generator=torch.Generator().manual_seed(2))
+    for bits in W.QUANT_BITS:
+        q1 = W.fake_quant_tensor(w, bits)
+        q2 = W.fake_quant_tensor(q1, bits)
+        assert torch.equal(q1, q2), f"int{bits} not idempotent"
+
+
+def test_quant_row_scale_equivariant():
+    # per-output-channel absmax ⇒ scaling one row scales its quantization.
+    w = torch.randn(6, 10, generator=torch.Generator().manual_seed(3))
+    q = W.fake_quant_tensor(w, 8)
+    w2 = w.clone()
+    w2[3] *= 7.5
+    q2 = W.fake_quant_tensor(w2, 8)
+    assert torch.allclose(q2[3], q[3] * 7.5, atol=1e-5)
+    assert torch.equal(q2[:3], q[:3]) and torch.equal(q2[4:], q[4:])
+
+
+def test_quant_int4_coarser_than_int8():
+    w = torch.randn(32, 64, generator=torch.Generator().manual_seed(4))
+    e8 = (W.fake_quant_tensor(w, 8) - w).norm()
+    e4 = (W.fake_quant_tensor(w, 4) - w).norm()
+    assert e4 > e8 > 0
+
+
+def test_quant_zero_rows_pass_through():
+    w = torch.zeros(4, 5)
+    w[2] = torch.randn(5, generator=torch.Generator().manual_seed(5))
+    q = W.fake_quant_tensor(w, 4)
+    assert torch.equal(q[0], torch.zeros(5)) and torch.isfinite(q).all()
+
+
+def test_quant_grid_levels_bounded():
+    # distinct values per row ≤ 2·qmax + 1 (the grid size).
+    w = torch.randn(3, 4096, generator=torch.Generator().manual_seed(6))
+    q = W.fake_quant_tensor(w, 4)
+    for r in range(3):
+        assert q[r].unique().numel() <= 2 * 7 + 1
+
+
+# ---------------------------------------------------------------------------
+# Probe scope + snapshot/restore.
+# ---------------------------------------------------------------------------
+def test_scope_is_exactly_2d_non_embed():
+    lm = TinyLM()
+    names = W.probe_param_names(lm)
+    assert names == ["down_proj.weight", "q_proj.weight"]
+
+
+def test_quantize_decoder_touches_scope_only():
+    lm = TinyLM()
+    emb0 = lm.embed_tokens.weight.detach().clone()
+    norm0 = lm.norm.detach().clone()
+    rep = W.quantize_decoder_(lm, 4)
+    assert rep["n_tensors"] == 2 and rep["rel_frob_max"] > 0
+    assert torch.equal(lm.embed_tokens.weight, emb0), "embed mutated — scope leak"
+    assert torch.equal(lm.norm, norm0), "1-D norm mutated — scope leak"
+    assert (lm.q_proj.weight - TinyLM().q_proj.weight).abs().max() > 0  # scope DID mutate
+
+
+def test_restore_is_bitwise():
+    lm = TinyLM()
+    snap = W.snapshot_probe_params(lm)
+    ref = {n: lm.get_parameter(n).detach().clone() for n, _ in lm.named_parameters()}
+    W.quantize_decoder_(lm, 4)
+    W.noise_decoder_(lm, 3e-2, seed=7)
+    W.restore_probe_params_(lm, snap)
+    for n, _ in lm.named_parameters():
+        assert torch.equal(lm.get_parameter(n), ref[n]), f"{n} not bitwise-restored"
+
+
+def test_restore_rejects_scope_mismatch():
+    lm = TinyLM()
+    snap = W.snapshot_probe_params(lm)
+    del snap["q_proj.weight"]
+    with pytest.raises(AssertionError):
+        W.restore_probe_params_(lm, snap)
+
+
+# ---------------------------------------------------------------------------
+# Noise probe.
+# ---------------------------------------------------------------------------
+def test_noise_deterministic_in_seed():
+    a, b = TinyLM(), TinyLM()
+    W.noise_decoder_(a, 1e-2, seed=1337)
+    W.noise_decoder_(b, 1e-2, seed=1337)
+    assert torch.equal(a.q_proj.weight, b.q_proj.weight)
+    assert torch.equal(a.down_proj.weight, b.down_proj.weight)
+
+
+def test_noise_seeds_differ():
+    a, b = TinyLM(), TinyLM()
+    W.noise_decoder_(a, 1e-2, seed=1337)
+    W.noise_decoder_(b, 1e-2, seed=1338)
+    assert not torch.equal(a.q_proj.weight, b.q_proj.weight)
+
+
+def test_noise_realized_scale_tracks_sigma():
+    # big matrix → relative Frobenius change concentrates near σ_rel.
+    lm = nn.Module()
+    lm.big = nn.Linear(256, 256, bias=False)
+    sigma = 1e-2
+    rep = W.noise_decoder_(lm, sigma, seed=0)
+    assert rep["n_tensors"] == 1
+    assert abs(rep["rel_frob_mean"] - sigma) / sigma < 0.2
+
+
+def test_noise_scope_excludes_embed_and_1d():
+    lm = TinyLM()
+    emb0 = lm.embed_tokens.weight.detach().clone()
+    norm0 = lm.norm.detach().clone()
+    W.noise_decoder_(lm, 3e-2, seed=3)
+    assert torch.equal(lm.embed_tokens.weight, emb0)
+    assert torch.equal(lm.norm, norm0)
+
+
+# ---------------------------------------------------------------------------
+# Continuous readouts on planted logits.
+# ---------------------------------------------------------------------------
+def test_readout_margin_known_values():
+    L = [[3.0, 1.0, 0.0, -1.0],      # correct=0 → margin +2
+         [0.0, 5.0, 9.0, 1.0]]       # correct=1 → margin 5−9 = −4
+    m = W.margin_per_item(L, [0, 1])
+    assert m.tolist() == [2.0, -4.0]
+
+
+def test_readout_brier_uniform_and_perfect():
+    uni = [[0.0, 0.0, 0.0, 0.0]]
+    assert abs(W.brier_per_item(uni, [2])[0] - 0.75) < 1e-12     # uniform 4-way
+    sharp = [[100.0, 0.0, 0.0, 0.0]]
+    assert W.brier_per_item(sharp, [0])[0] < 1e-12               # confidently right
+    wrong = [[0.0, 100.0, 0.0, 0.0]]
+    assert abs(W.brier_per_item(wrong, [0])[0] - 2.0) < 1e-12    # confidently wrong
+
+
+def test_readout_auc_extremes_and_chance():
+    top = [[9.0, 1.0, 2.0, 3.0], [0.5, 7.0, -1.0, 0.0]]
+    assert W.rank_auc(top, [0, 1]) == 1.0                        # correct always top
+    bottom = [[-9.0, 1.0, 2.0, 3.0]]
+    assert W.rank_auc(bottom, [0]) == 0.0                        # correct always last
+    ties = [[1.0, 1.0, 1.0, 1.0]]
+    assert W.rank_auc(ties, [3]) == 0.5                          # all-tied → chance
+
+
+def test_readout_margin_shift_invariance():
+    # adding a per-item constant (the logsumexp term) must not move the margin.
+    g = torch.Generator().manual_seed(8)
+    L = torch.randn(50, 4, generator=g)
+    c = torch.randint(0, 4, (50,), generator=g)
+    m1 = W.margin_per_item(L.tolist(), c.tolist())
+    m2 = W.margin_per_item((L + torch.randn(50, 1, generator=g)).tolist(), c.tolist())
+    assert ((m1 - m2) ** 2).max() < 1e-12
+
+
+def test_readout_misaligned_shapes_raise():
+    with pytest.raises(AssertionError):
+        W.margin_per_item([[1.0, 2.0, 3.0]], [0])                # 3 choices
+    with pytest.raises(AssertionError):
+        W.margin_per_item([[1.0, 2.0, 3.0, 4.0]], [0, 1])        # N mismatch
+
+
+# ---------------------------------------------------------------------------
+# Decision-rule truth table (§4 B/C frozen-rule form).
+# ---------------------------------------------------------------------------
+def test_rule_truth_table():
+    base_null_draws = [0.01, -0.02, 0.03, 0.005, -0.01]          # base-side max draws
+    band = W.null_band_hi(base_null_draws, pct=95.0)
+    # AFTER grid clearly above the band → H_suppression.
+    mx, cell = W.max_grid_stat({"int8": 0.40, "int4": 0.10, "noise_1e-3_s1337": 0.02})
+    assert (mx, cell) == (0.40, "int8")
+    assert W.suppression_supported(mx, band) is True
+    # AFTER grid inside the band → H_deletion stands (registered prediction).
+    mx2, _ = W.max_grid_stat({"int8": 0.004, "int4": -0.03})
+    assert W.suppression_supported(mx2, band) is False
+    # boundary: equal to the band is NOT above it.
+    assert W.suppression_supported(band, band) is False
+
+
+def test_rule_band_monotone_in_pct():
+    draws = [float(x) for x in range(100)]
+    assert W.null_band_hi(draws, 50.0) < W.null_band_hi(draws, 95.0)
+
+
+def test_rule_empty_inputs_raise():
+    with pytest.raises(AssertionError):
+        W.max_grid_stat({})
+    with pytest.raises(AssertionError):
+        W.null_band_hi([])
+
+
+# ---------------------------------------------------------------------------
+# Discovery/confirmation split (swap_back.subset_by_hash reuse) determinism.
+# ---------------------------------------------------------------------------
+def test_split_partition_and_determinism():
+    hashes = [f"{i:012x}" for i in range(40)]
+    vals = list(range(40))
+    disc = subset_by_hash(vals, hashes, "discovery")
+    conf = subset_by_hash(vals, hashes, "confirmation")
+    assert sorted(disc + conf) == vals                            # exact partition
+    assert disc and conf
+    assert disc == subset_by_hash(vals, hashes, "discovery")      # deterministic
+    assert subset_by_hash(vals, hashes, "all") == vals
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(pytest.main([__file__, "-q"]))
