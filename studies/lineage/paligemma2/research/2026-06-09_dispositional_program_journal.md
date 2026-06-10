@@ -22,3 +22,10 @@ keeping it from day one instead — more provenance, not less).
   (details + artifacts: `2026-06-09_w16_journal.md`).
 - Sequencing per spec §0 DAG: W16 first (cheapest, re-scopes everything downstream),
   W17 next, then W18 ∥ SAV-A, SAV-B last. N5a/Q5/P3 queue untouched.
+- **W17 data-provenance pre-check (spec §9 "VERIFY at freeze" item, verified early):**
+  `cais/mmlu` config `all` has split `auxiliary_train` with **99,842 rows** (HF
+  datasets-server API, 2026-06-09; test split 14,042 = the instrument's population —
+  consistent). Max W17 ladder cell (16k distinct examples) has ample headroom; the ARC/
+  OpenBookQA fallback is unlikely to be needed. Re-verify + hash-dedup at W17 freeze.
+- W16 harness critic folded (1 FATAL / 5 MAJOR / 7 MINOR — see W16 journal); FATAL changed
+  the null side to FLOOR. No program-level re-scope implied (forms only, not verdicts).
