@@ -33,6 +33,10 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--w16-controls-s3", default=W16_CONTROLS_S3)
     ap.add_argument("--n-boot", type=int, default=2000)
+    ap.add_argument("--lr", type=float, default=RECIPE["lr"])
+    ap.add_argument("--epochs", type=int, default=RECIPE["epochs"])
+    ap.add_argument("--alpha-mult", type=float, default=2.0,
+                    help="adapter alpha = alpha_mult × rank (recipe-search winner)")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
@@ -60,7 +64,9 @@ def main():
     n_per = 2 if args.smoke else None
     n16 = 64 if args.smoke else 16_000
     n1 = 32 if args.smoke else 1_000
-    ep = 1 if args.smoke else RECIPE["epochs"]
+    ep = 1 if args.smoke else args.epochs
+    RECIPE["lr"] = args.lr
+    RECIPE["epochs"] = args.epochs
     print(f"[W17-CTRL] torch={torch.__version__} smoke={args.smoke} "
           f"gpu={torch.cuda.get_device_name(0)}")
 
@@ -116,7 +122,7 @@ def main():
                 for r in R.ladder_subset(ded["kept"], n)]
 
     def train_eval(model, lm, examples, seed):
-        rep = R.attach_adapters(lm, rank=512, seed=seed, alpha=2.0 * 512)
+        rep = R.attach_adapters(lm, rank=512, seed=seed, alpha=args.alpha_mult * 512)
         model.to(device)
         tr = R.train_adapter_qa(model, tok, device, examples, lr=RECIPE["lr"],
                                 epochs=ep, batch_size=RECIPE["batch"],
@@ -215,8 +221,9 @@ def main():
         "gates_extraction": gates_ext,
         "no_degradation_floor_bucket": floor_ref, "bucket_halfwidth": halfwidth,
         "dedup": {"n_in": ded["n_in"], "n_dropped": ded["n_dropped"]},
-        "recipe": {**RECIPE, "alpha": "2r", "rank_primary": 512, "epochs_used": ep,
-                   "FROZEN": True},
+        "recipe": {**RECIPE, "alpha_mult": args.alpha_mult,
+                   "alpha": f"{args.alpha_mult:g}r", "rank_primary": 512,
+                   "epochs_used": ep, "FROZEN": True},
         "positive_control": {str(k): {kk: vv for kk, vv in v.items() if kk != "per_item"}
                              for k, v in pos.items()},
         "stability_retain": {"bucket_acc_pct": rt_ev["acc_pct"], "ok": stab_ok,
