@@ -103,6 +103,9 @@ def main():
     ap.add_argument("--epochs", type=int, required=True)
     ap.add_argument("--batch", type=int, required=True)
     ap.add_argument("--warmup", type=float, required=True)
+    ap.add_argument("--decoder-seed", type=int, default=-1,
+                    help="-1 → controls' FLOOR decoder_seed (1337); 1338/1339 = the "
+                         "DISCOVERY decoder-draw context cells (prereg §3)")
     ap.add_argument("--n-per-subject", type=int, default=0,
                     help="smoke/wiring cap (0 = full; decision runs use 0)")
     ap.add_argument("--alpha", type=float, default=-1.0,
@@ -135,7 +138,8 @@ def main():
     assert torch.cuda.is_available(), "w17_cell needs GPU."
     device = "cuda"
     n_per = args.n_per_subject or None
-    cell_id = (f"{args.decoder}_{args.arm}_r{args.rank}_n{args.n}_s{args.seed}_{args.eval_split}")
+    dtag = f"_d{args.decoder_seed}" if args.decoder_seed > 0 else ""
+    cell_id = (f"{args.decoder}{dtag}_{args.arm}_r{args.rank}_n{args.n}_s{args.seed}_{args.eval_split}")
     print(f"[W17-CELL] {cell_id} recipe lr={args.lr} ep={args.epochs} b={args.batch}")
 
     # ---- frozen controls (scale arrays + hashes) ----
@@ -164,8 +168,8 @@ def main():
         model = pg_after
         del pg_before
     else:
-        model = H.build_random_after(pg_before, paths, device,
-                                     seed=int(C["FLOOR"]["decoder_seed"]))
+        dseed = args.decoder_seed if args.decoder_seed > 0 else int(C["FLOOR"]["decoder_seed"])
+        model = H.build_random_after(pg_before, paths, device, seed=dseed)
         del pg_after, pg_before
     torch.cuda.empty_cache()
     lm = model.get_submodule(paths["language_model"])
