@@ -432,6 +432,39 @@ operations *over* the stack, treated as such in §2.)
   ability appeared" are **both true at once**; capability can emerge or vanish purely through
   **re-weighting**, with the representational inventory unchanged.
 
+### Imported vocabulary — what other fields call the dispositional layer *(added 2026-06-10, from the 2026-06-09 cross-community survey; ✓ = claim-verified in that survey's cite pass; ◻ = classic/unverified — cite-verify gate before any confirmatory use)*
+
+At least twelve communities each hold one face of manifest-vs-latent capability under their own
+name. Use their terms exactly (cite, don't re-coin); each row says what the term reduces to and
+which of our objects it maps onto.
+
+| term | community | first principles | maps onto (ours) | source |
+|---|---|---|---|---|
+| **effective data transferred** | transfer scaling | the extra target-data a from-scratch model would need to match the fine-tuned one; power law in model size + FT data | the natural unit for W17/SAV relearning curves | arXiv:2102.01293 ✓ |
+| **ossification** | transfer scaling | a pretrained init that performs *worse* than from-scratch in the high-data regime — weights locked into a basin the target cannot cheaply escape | the **negative disposition**: latent capability below the fresh-init reference; candidate mechanism for SAV's H_consumed | arXiv:2102.01293 ✓ |
+| **warm-start gap / shrink-and-perturb** | optimization | warm-started training generalizes worse than fresh init at matched train loss; cured by shrinking weights toward init + noise | threat to SAV: "consumed" must be separated from warm-start *pathology* — shrink-and-perturb is the published control | arXiv:1910.08475 ✓ |
+| **pre-learned data size (D_l)** | transfer scaling | treat the init as worth `D_l` virtual target samples; explains the pre-power phase of fine-tuning curves | the per-checkpoint scalar SAV fits along the chain | arXiv:2402.02314 ✓ |
+| **suppression vs erasure** (hiding/removing; dormant/deleted) | unlearning | does an edit hide knowledge (restorable at tiny budget) or remove it | our deletion-vs-suppression axis (W14-R, W16) — same question, adversarial regime | arXiv:2410.08827 ✓ · arXiv:2505.22310 ✓ |
+| **relearnability / relearning attack** | unlearning | "removed" knowledge returns after a few fine-tuning steps — even on retain-only data (no forget examples) | W17's retain-only arm imports this control verbatim | arXiv:2505.22310 ✓ |
+| **Anamnesis Index** | unlearning | relearn effort ÷ from-scratch effort to reach a performance threshold | candidate summary measure beside our `savings(c)` / `n_half` | arXiv:2201.05629 ✓ |
+| **elicitation / elicitation gap** | frontier evals | every behavioral eval is a lower bound; fine-tuning elicitation closes deliberately-hidden gaps with ~1 demonstration | manifest `C_T(M,0)` as a lower bound on latent | arXiv:2405.19550 ✓ |
+| **compute-equivalent gain (CEG)** | frontier evals | a post-training enhancement expressed as the training-compute multiplier yielding equal benefit | candidate exchange rate for collapsing C_T budget *types* into one currency | arXiv:2312.07413 ✓ |
+| **excess description length (EDL)** | elicitation theory | the information the fine-tuning data must *supply*: ≈ 0 when eliciting (capability already present), large when teaching | W17's shuffled-label floor; the elicit-vs-teach discriminator | arXiv:2601.04728 ✓ |
+| **plasticity / loss of plasticity** | continual learning | the ability-to-learn as a decaying resource; under long training deep nets can become worse learners than a linear net | the third account in the stability ledger (manifest-old, latent-old, future trainability); SAV's consumption axis | Nature 10.1038/s41586-024-07711-7 ✓ |
+| **target-fitting capacity** | continual RL | best loss reachable on fresh targets within a fixed optimization budget | `C_T`'s ancestor, for generic targets rather than a named capability | arXiv:2204.09560 ✓ |
+| **sharpening vs creation** | RLVR post-training | post-training concentrates probability on what the base already supports vs adds new support | the behavioral twin of re-weighting-vs-new-features (W4/W9) | arXiv:2504.13837 ✓ |
+| **metric-induced (mirage)** | emergence | thresholded metrics manufacture discontinuities that vanish under continuous readouts | W16-A's audit and our `metric-induced (graded)` verdict label | arXiv:2304.15004 ✓ |
+| **savings** | cognitive science | relearning is measurably cheaper than first learning (Ebbinghaus) | SAV's namesake; `savings(c)` estimand | classic ◻ |
+| **availability vs accessibility** | memory psychology | stored-in-memory (available) vs retrievable-right-now (accessible) — Tulving & Pearlstone | the half-century-old ancestor of both encoded-vs-used and manifest-vs-latent | classic (1966) ◻ |
+
+Two cautions that travel with the table. (i) **Ossification + the warm-start gap define the
+negative disposition** — relearning from an adapted init can underperform a fresh init for
+*optimization* reasons, so SAV's H_consumed has two readings (substrate genuinely spent vs
+warm-start pathology); shrink-and-perturb is the published control that separates them and belongs
+in the SAV prereg's threat table. (ii) The parameter-budget elicitation-curve work (Donoway et al.)
+is deliberately **absent** from this table — still unverified at claim level; it enters nothing
+until it clears the gate.
+
 ---
 
 ## 3. The meta-thesis
