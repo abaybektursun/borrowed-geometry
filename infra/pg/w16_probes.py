@@ -198,6 +198,14 @@ def is_grid_subset(h: str) -> bool:
     return v % 2 == 0 and (v >> 1) % GRID_SUBSET_MOD < GRID_SUBSET_KEEP
 
 
+def mask_by(arr, hashes, pred):
+    """Per-item-aligned mask: keep arr[i] where pred(hashes[i]). The §2
+    masking convention — unprobed values on any item subset are masks of the
+    full-split run."""
+    assert len(arr) == len(hashes), f"arr/hash mismatch: {len(arr)}/{len(hashes)}"
+    return [v for v, h in zip(arr, hashes) if pred(h)]
+
+
 # ===========================================================================
 # Decision arithmetic (prereg §6, post-critic). The NULL SIDE IS FLOOR
 # (random-decoder PG2): capability-matched to AFTER-under-H_deletion, valid
