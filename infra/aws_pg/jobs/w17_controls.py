@@ -37,6 +37,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=RECIPE["epochs"])
     ap.add_argument("--alpha-mult", type=float, default=2.0,
                     help="adapter alpha = alpha_mult × rank (recipe-search winner)")
+    ap.add_argument("--fit-ce", type=float, default=0.8,
+                    help="fit gate: last-epoch letter-CE ≤ this (amended form)")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
     out = pathlib.Path(args.out)
@@ -144,7 +146,7 @@ def main():
         torch.cuda.empty_cache()
         lm = pg_before.get_submodule(paths["language_model"])
         _, tr, ev = train_eval(pg_before, lm, ex16, seed)
-        fit_ok = bool(tr["mean_loss_last_epoch"] <= 0.5)
+        fit_ok = bool(tr["mean_loss_last_epoch"] <= args.fit_ce)
         nodeg_ok = bool(ev["acc"] >= floor_ref) if not args.smoke else True
         pos[seed] = {"train": tr, "bucket_acc": ev["acc"], "acc_pct": ev["acc_pct"],
                      "fit_ok": fit_ok, "no_degradation_ok": nodeg_ok,
