@@ -246,14 +246,21 @@ def mmlu_blankimg(model, processor, device, n_shots: int = 5,
 # MMLU — choice-logit capture (W16-A read-side addition; mmlu_accuracy UNTOUCHED).
 # ===========================================================================
 def mmlu_choice_logits(model, tokenizer, device, n_shots: int = 5,
-                       n_per_subject: int | None = None, batch_size: int = 4) -> dict:
+                       n_per_subject: int | None = None, batch_size: int = 4,
+                       item_filter=None) -> dict:
     """IDENTICAL prompt construction, item order, letter-id read, and per-item
     hashing to `mmlu_accuracy`, but banks the raw last-token logits at the four
     choice-letter ids per item (`choice_logits`, (N,4) row-major in CHOICES
     order) plus `correct_idx`. The W16-A continuous readouts (margin / Brier /
     rank-AUC, infra.pg.w16_probes) are pure functions of these two arrays; the
     derived per_item (argmax == answer) must EQUAL mmlu_accuracy's on the same
-    model/cap — asserted at preflight, not assumed."""
+    model/cap — asserted at preflight, not assumed.
+
+    item_filter: optional predicate on the per-item hash (sha1(question[:64])
+    [:12]) applied BEFORE the forward — the W16 eval-economics surface (grid
+    cells read a fixed discovery sub-bucket; decision cells the confirmation
+    half). Filtering preserves the deterministic (sorted-subject, row) order of
+    the surviving items, so two filtered runs are per-item aligned."""
     import torch
     from collections import defaultdict
     from datasets import load_dataset
@@ -292,6 +299,9 @@ def mmlu_choice_logits(model, tokenizer, device, n_shots: int = 5,
         rows = test_by_subj[subj]
         if n_per_subject:
             rows = rows[:n_per_subject]
+        if item_filter is not None:
+            rows = [r for r in rows if item_filter(
+                hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
         for start in range(0, len(rows), batch_size):
             batch = rows[start:start + batch_size]
             prompts = [prefix + _q_block(r["question"], r["choices"]) for r in batch]

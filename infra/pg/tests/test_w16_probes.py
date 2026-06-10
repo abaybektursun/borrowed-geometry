@@ -248,6 +248,31 @@ def test_rule_empty_inputs_raise():
 
 
 # ---------------------------------------------------------------------------
+# Eval-economics predicates: grid subset ⊂ discovery, fractions, parity match.
+# ---------------------------------------------------------------------------
+def test_split_predicates_partition_and_grid_subset():
+    import hashlib
+    hashes = [hashlib.sha1(f"item-{i}".encode()).hexdigest()[:12] for i in range(14042)]
+    disc = [h for h in hashes if W.is_discovery(h)]
+    conf = [h for h in hashes if W.is_confirmation(h)]
+    grid = [h for h in hashes if W.is_grid_subset(h)]
+    assert len(disc) + len(conf) == len(hashes)                   # exact partition
+    assert set(grid) <= set(disc), "grid subset leaks confirmation items"
+    # ≈ 2/7 of the discovery half ≈ 2,000 items (uniform sha1 ⇒ tight)
+    assert 1700 <= len(grid) <= 2300, f"grid subset size {len(grid)} off target"
+    # parity convention must MATCH swap_back.subset_by_hash exactly
+    assert conf == subset_by_hash(hashes, hashes, "confirmation")
+    assert disc == subset_by_hash(hashes, hashes, "discovery")
+
+
+def test_split_predicates_deterministic():
+    h = "00000000000e"                                            # even → discovery
+    assert W.is_discovery(h) and not W.is_confirmation(h)
+    h2 = "00000000000f"                                           # odd → confirmation
+    assert W.is_confirmation(h2) and not W.is_grid_subset(h2)
+
+
+# ---------------------------------------------------------------------------
 # Discovery/confirmation split (swap_back.subset_by_hash reuse) determinism.
 # ---------------------------------------------------------------------------
 def test_split_partition_and_determinism():

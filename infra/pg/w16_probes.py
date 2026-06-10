@@ -174,6 +174,31 @@ def rank_auc(choice_logits, correct_idx) -> float:
 
 
 # ===========================================================================
+# Eval-economics item predicates (program spec §2): grid cells read a fixed
+# ~2,000-item subset OF THE DISCOVERY HALF; decision cells read the full
+# confirmation half once. Same hash convention as swap_back.subset_by_hash
+# (per_item_hash = sha1(question[:64])[:12]; confirmation = odd parity).
+# ===========================================================================
+GRID_SUBSET_MOD = 7
+GRID_SUBSET_KEEP = 2          # keep 2/7 of the discovery half ≈ 2,006 of 14,042/2 items
+
+
+def is_discovery(h: str) -> bool:
+    return int(h, 16) % 2 == 0
+
+
+def is_confirmation(h: str) -> bool:
+    return int(h, 16) % 2 == 1
+
+
+def is_grid_subset(h: str) -> bool:
+    """The fixed grid-cell subset: a deterministic 2/7 sub-bucket of the
+    DISCOVERY half (never touches confirmation items)."""
+    v = int(h, 16)
+    return v % 2 == 0 and (v >> 1) % GRID_SUBSET_MOD < GRID_SUBSET_KEEP
+
+
+# ===========================================================================
 # Decision arithmetic (§4): max-over-grid statistic vs base-side band.
 # ===========================================================================
 def max_grid_stat(deltas: dict):
