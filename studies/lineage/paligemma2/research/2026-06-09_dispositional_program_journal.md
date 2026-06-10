@@ -29,3 +29,19 @@ keeping it from day one instead — more provenance, not less).
   OpenBookQA fallback is unlikely to be needed. Re-verify + hash-dedup at W17 freeze.
 - W16 harness critic folded (1 FATAL / 5 MAJOR / 7 MINOR — see W16 journal); FATAL changed
   the null side to FLOOR. No program-level re-scope implied (forms only, not verdicts).
+
+### 2026-06-10 — W16 FROZEN + running; shared relearn core landed; W18 candidate exists
+
+- **W16 prereg FROZEN**: tag `w16-dispositional-audit-prereg` @ `a01a369`, 2026-06-10T02:55Z.
+  Full preflight cached-number |Δ| = 0.00; wiring smoke 2/2. Real controls launching (G-quota
+  drain contention twice; retry loop handles it).
+- `infra/pg/relearn.py` (spec §3.1 shared surface for W17/W18/SAV-A) + 12 weight-free tests
+  (114/114 repo-wide): eval-matched QA formatting + the per_item_hash recipe; hash-deduped
+  NESTED ladder subsets (n1<n2 ⇒ subset(n1)⊂subset(n2), salt-keyed, RNG-free); deterministic
+  label-shuffle floor; hand-rolled rank-r adapter (freeze-all then A/B-only trainable;
+  B=0 init ⇒ exact zero delta at step 0; per-module seeds; rank clamped). GPU trainer loop
+  stays in the per-ws jobs.
+- **W18 engineered-system candidate verified to EXIST**: `cais/Zephyr_RMU` (HF API,
+  sha `70c55b3bf314`, CAIS org). Mapping (RMU method, WMDP-bio forget set, base =
+  zephyr-7b-beta) is cite-verify-gated at W18 freeze — existence recorded, claims NOT yet
+  entered anywhere confirmatory.
