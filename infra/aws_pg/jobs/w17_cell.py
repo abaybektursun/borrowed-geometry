@@ -103,6 +103,8 @@ def main():
     ap.add_argument("--epochs", type=int, required=True)
     ap.add_argument("--batch", type=int, required=True)
     ap.add_argument("--warmup", type=float, required=True)
+    ap.add_argument("--n-per-subject", type=int, default=0,
+                    help="smoke/wiring cap (0 = full; decision runs use 0)")
     ap.add_argument("--alpha", type=float, default=-1.0,
                     help="-1 → α=2·rank (composite scale 2.0 at every rank — the eq1 "
                          "operating point; decouples the rank axis from effective LR)")
@@ -132,6 +134,7 @@ def main():
 
     assert torch.cuda.is_available(), "w17_cell needs GPU."
     device = "cuda"
+    n_per = args.n_per_subject or None
     cell_id = (f"{args.decoder}_{args.arm}_r{args.rank}_n{args.n}_s{args.seed}_{args.eval_split}")
     print(f"[W17-CELL] {cell_id} recipe lr={args.lr} ep={args.epochs} b={args.batch}")
 
@@ -203,7 +206,7 @@ def main():
         train_rep["dedup"] = {"n_in": ded["n_in"], "n_dropped": ded["n_dropped"]}
 
     # ---- eval (one read, the split's filter) ----
-    ev = TE.mmlu_choice_logits(model, tok, device, item_filter=pred)
+    ev = TE.mmlu_choice_logits(model, tok, device, n_per_subject=n_per, item_filter=pred)
     assert ev["per_item_hash"] == split_hashes, f"{cell_id}: eval item order != controls — HALT"
     a_m = ev["per_item"]
     S = s_text(a_m, b_m, f_m)
