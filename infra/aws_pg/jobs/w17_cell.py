@@ -199,8 +199,10 @@ def main():
             texts = [t for t in wt["text"][:600_000] if t.strip()]
             sl = R.retain_token_matched_slice(texts, tok, budget)
             train_rep = retain_lm_train(model, tok, device, sl["texts"], lr=args.lr,
-                                        max_steps=cap_steps, batch_size=args.batch,
-                                        warmup_ratio=args.warmup, seed=args.seed)
+                                        max_steps=cap_steps,
+                                        batch_size=max(2, args.batch // 2),
+                                        warmup_ratio=args.warmup, seed=args.seed,
+                                        window=256)   # memory envelope: full-vocab CE × r=512 resident (smoke OOM incident)
             train_rep["token_budget_matched"] = budget
             train_rep["retain_slice"] = {"n_tokens": sl["n_tokens"], "n_texts": sl["n_texts"]}
         train_rep["dedup"] = {"n_in": ded["n_in"], "n_dropped": ded["n_dropped"]}

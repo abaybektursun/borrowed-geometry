@@ -166,8 +166,9 @@ def main():
     from infra.aws_pg.jobs.w17_cell import retain_lm_train
     rt = retain_lm_train(pg_before, tok, device, sl["texts"], lr=RECIPE["lr"],
                          max_steps=cap_steps if not args.smoke else 3,
-                         batch_size=RECIPE["batch"], warmup_ratio=RECIPE["warmup"],
-                         seed=1337)
+                         batch_size=max(2, RECIPE["batch"] // 2),
+                         warmup_ratio=RECIPE["warmup"], seed=1337,
+                         window=256)   # memory envelope (smoke OOM incident)
     rt_ev = TE.mmlu_choice_logits(pg_before, tok, device, n_per_subject=n_per, item_filter=gb)
     stab_ok = bool(rt_ev["acc"] >= floor_ref) if not args.smoke else True
     print(f"[W17-CTRL][3] retain stability: bucket={rt_ev['acc_pct']:.2f} ok={stab_ok}")
