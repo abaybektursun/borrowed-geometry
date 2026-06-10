@@ -127,6 +127,124 @@ def make_adapter(base_linear, rank: int, seed: int, alpha: float = 1.0):
     return RankRAdapter(base_linear, rank, alpha)
 
 
+def letter_token_ids(tokenizer) -> list:
+    """The four ' A'..' D' single-token ids (the eval read; asserted single)."""
+    ids = []
+    for L in CHOICES:
+        enc = tokenizer.encode(" " + L, add_special_tokens=False)
+        assert len(enc) == 1, f"' {L}' → {len(enc)} tokens, expected 1"
+        ids.append(enc[0])
+    assert len(set(ids)) == 4, f"letter ids collide: {ids}"
+    return ids
+
+
+def qa_train_step_batches(examples: list, batch_size: int) -> list:
+    """Deterministic batch index ranges over a FIXED example order (the ladder
+    order). Epoch shuffling is seeded inside the trainer; this helper only
+    partitions. Returns list of (start, end)."""
+    assert batch_size > 0
+    return [(s, min(s + batch_size, len(examples)))
+            for s in range(0, len(examples), batch_size)]
+
+
+def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
+                     epochs: int, batch_size: int, warmup_ratio: float,
+                     seed: int, max_steps: int | None = None) -> dict:
+    """The ONE relearning trainer (frozen-recipe discipline; W17 prereg §5).
+
+    CE on the single answer-letter token, computed EXACTLY like the eval read:
+    left-padded prompts ending at 'Answer:', content-relative position_ids,
+    logits_to_keep=1, loss = CE(last-token logits, letter_id). AdamW + cosine
+    + warmup over trainable (adapter) params only. Deterministic in `seed`
+    (epoch shuffles from one torch.Generator). Fail-loud on non-finite loss.
+    Returns {steps, final_loss, mean_loss_last_epoch, tokens_seen, ...}."""
+    import math
+
+    import torch
+
+    def _cosine_warmup(opt, n_warm, n_total):
+        def f(s):
+            if s < n_warm:
+                return s / max(1, n_warm)
+            p = (s - n_warm) / max(1, n_total - n_warm)
+            return 0.5 * (1.0 + math.cos(math.pi * min(1.0, p)))
+        return torch.optim.lr_scheduler.LambdaLR(opt, f)
+
+    letters = letter_token_ids(tokenizer)
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    orig_side = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+
+    prompts = [e["prompt"] for e in examples]
+    targets = [letters[e["answer_idx"]] for e in examples]
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    assert trainable, "no trainable params — attach adapters first"
+    opt = torch.optim.AdamW(trainable, lr=lr)
+    n_batches = len(qa_train_step_batches(examples, batch_size))
+    total_steps = max_steps if max_steps is not None else epochs * n_batches
+    sched = _cosine_warmup(opt, int(warmup_ratio * total_steps), total_steps)
+    g = torch.Generator().manual_seed(int(seed))
+
+    model.train()
+    step = 0
+    tokens_seen = 0
+    losses: list = []
+    done = False
+    for _ep in range(epochs if max_steps is None else 10 ** 9):
+        order = torch.randperm(len(examples), generator=g).tolist()
+        for s, e in qa_train_step_batches(examples, batch_size):
+            idx = order[s:e]
+            enc = tokenizer([prompts[i] for i in idx], return_tensors="pt",
+                            padding=True, add_special_tokens=True).to(device)
+            pos = enc["attention_mask"].long().cumsum(-1) - 1
+            pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
+            tgt = torch.tensor([targets[i] for i in idx], device=device)
+            last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
+            loss = torch.nn.functional.cross_entropy(last.float(), tgt)
+            assert torch.isfinite(loss), f"non-finite loss at step {step} — HALT (no silent retry)"
+            loss.backward()
+            opt.step()
+            sched.step()
+            opt.zero_grad(set_to_none=True)
+            losses.append(float(loss.item()))
+            tokens_seen += int(enc["attention_mask"].sum().item())
+            step += 1
+            if max_steps is not None and step >= max_steps:
+                done = True
+                break
+        if done:
+            break
+    model.eval()
+    tokenizer.padding_side = orig_side
+    last_ep = losses[-n_batches:] if len(losses) >= n_batches else losses
+    return {"steps": step, "final_loss": losses[-1],
+            "mean_loss_last_epoch": sum(last_ep) / len(last_ep),
+            "tokens_seen": tokens_seen, "n_examples": len(examples),
+            "recipe": {"lr": lr, "epochs": epochs, "batch_size": batch_size,
+                       "warmup_ratio": warmup_ratio, "seed": int(seed),
+                       "max_steps": max_steps}}
+
+
+def retain_token_matched_slice(texts: list, tokenizer, token_budget: int) -> dict:
+    """Greedy prefix of `texts` whose total token count first reaches
+    `token_budget` (the retain-only arm's token matching). Returns
+    {texts, n_tokens, n_texts}; fail-loud if the pool is too small."""
+    assert token_budget > 0
+    out, total = [], 0
+    for t in texts:
+        if total >= token_budget:
+            break
+        n = len(tokenizer.encode(t, add_special_tokens=False))
+        if n == 0:
+            continue
+        out.append(t)
+        total += n
+    assert total >= token_budget, \
+        f"retain pool exhausted: {total} < budget {token_budget}"
+    return {"texts": out, "n_tokens": total, "n_texts": len(out)}
+
+
 def attach_adapters(lm, rank: int, seed: int, alpha: float = 1.0) -> dict:
     """Replace every target Linear in `lm` with its adapter wrapper, in place.
     Per-module seeds derived deterministically from (seed, module-name).
