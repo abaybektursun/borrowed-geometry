@@ -88,3 +88,24 @@ keeping it from day one instead — more provenance, not less).
   (its own positive control, never assumed from W17).
 - Realized program compute: W16 ≈ 2.2 + W17 ≈ 24.5 ≈ **26.7 GPU-h** of the §10 75–110
   envelope.
+
+### 2026-06-11 — SAV-A FROZEN + executing; W18 prereg drafted on the verified mapping
+
+- **SAV-A frozen**: tag `sav-a-lineage-savings-prereg` @ `61dc325` (harness critic 1F/3M/11m
+  folded — the FATAL was an inverted checkpoint-name case that would have crashed every PG1
+  cell; the items+seeds bootstrap now implements spec §7's contract directly). Preflight
+  reproduction EXACT (40.97 vs 40.97). Controls running; 66 cells staged in
+  checkpoint-grouped manifests.
+- **W18 cite-verify gate cleared** (4V/1P/0R): RMU = shallow 3-layer MLP edit; relearn pool
+  = held-out WMDP-deduped split (supersedes "public corpus"); RTT's ~88% recoverability is
+  validated on the exact `cais/Zephyr_RMU` checkpoint (the positive-control anchor,
+  direction-only); the 16-step result is Llama-only. Record:
+  `2026-06-11_w18_cite_verify.md`.
+- **W18 prereg v1 drafted**: own-normalized ordinal design (m=2: data axis + rank axis);
+  incidental side = W17 frozen artifacts read-only (zero marginal GPU); engineered side =
+  WMDP-bio instrument clone + the W16 probe corner; harness-indicted HALT branch wired to
+  the RTT direction.
+- Program §1 grid: H_zero-real KILLED (graded/dispersion); H_deletion STANDS; H_savings
+  SUPPORTED; H_displacement KILLED; remaining open: H_deeper-than-engineered (W18),
+  H_conserved/consumed/collapsed (SAV-A, in flight), H_repr-predicts-latent (SAV-B,
+  blocked on SAV-A).
