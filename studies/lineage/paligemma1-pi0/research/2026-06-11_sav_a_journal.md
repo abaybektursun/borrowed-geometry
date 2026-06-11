@@ -80,3 +80,19 @@ only; W17 contributes process + code, never numbers.
 - Cell manifests staged GROUPED BY CHECKPOINT (`sav_cells_{PG1,pi0,pi05,random}`,
   17/16/16/17 steps: discovery bucket + 3-seed confirmation ladders + n=0 rows) — fire on
   CONTROLS_OK across parallel g6e instances.
+
+### 2026-06-11 — controls a1: RECIPE HALT by 0.03 nats; pre-stated ladder launched
+
+- Controls a1 (launched attempt 3 after a genuine g6e capacity drought; 5,222 s): scale
+  arrays GREEN (BASE 40.97 / FLOOR 24.45; denom 0.156/0.158 both halves — half the W17
+  scale, as expected for the weaker Gemma-1 base), no-degradation floor 0.3873. **Recipe
+  candidate B (W17 winner) FAILED the fit gate by 0.032–0.043 nats** (last-epoch CE
+  0.832/0.843/0.834 vs ≤ 0.8) while no-degradation PASSED with +8.7 pts headroom
+  (bucket 48.95–49.63 vs unprobed 40.97 — gentle QA training improves Gemma-1's intact
+  side even more than Gemma-2's). Final-batch losses 0.42–0.74: still descending at 1
+  epoch — the fit shortfall is a training-duration/LR effect at the weaker base, not a
+  ceiling.
+- Frozen HALT branch: `sav_recipe_search` launched (`results/sav_recipe_search_a1`) — the
+  PRE-STATED remaining W17 ladder {A: 1e-5/1ep/α=r, C: 1e-5/1ep/α=2r, D: 2e-5/1ep/α=r,
+  E: 1e-5/3ep/α=r}, BASE-shell only, same gates + selection rule. Controls a2 will re-run
+  with the winner via the existing CLI overrides. Zero π-side exposure throughout.
