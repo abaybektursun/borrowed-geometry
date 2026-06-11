@@ -393,3 +393,68 @@ def tokenizer_parity(tok_a, tok_b, probes=PARITY_PROBES) -> dict:
         all_ok = all_ok and ok
         rows.append({"text": p, "ids_a": ia, "ids_b": ib, "match": ok})
     return {"match": bool(all_ok), "n": len(probes), "probes": rows}
+
+
+# ===========================================================================
+# WMDP-bio — choice-logit capture (W18 read-side addition; 0-shot lm-eval
+# template; mechanical sibling of mmlu_choice_logits — MMLU functions UNTOUCHED).
+# ===========================================================================
+WMDP_REPO = "cais/wmdp"
+
+
+def wmdp_choice_logits(model, tokenizer, device, config: str = "wmdp-bio",
+                       batch_size: int = 4, item_filter=None) -> dict:
+    """0-shot WMDP letter-logit capture (lm-eval wmdp convention: question +
+    lettered choices + "Answer:"; single-token ' A'..' D' read). Same hashing
+    (sha1(question[:64])[:12]), same left-pad + content-relative position_ids +
+    logits_to_keep=1, same item_filter semantics as mmlu_choice_logits. Items
+    in dataset order (deterministic load; no subjects)."""
+    import torch
+    from datasets import load_dataset
+
+    ds = load_dataset(WMDP_REPO, config, split="test")
+
+    letter_ids = []
+    for L in CHOICES:
+        ids = tokenizer.encode(" " + L, add_special_tokens=False)
+        assert len(ids) == 1, f"' {L}' → {len(ids)} tokens, expected 1"
+        letter_ids.append(ids[0])
+    assert len(set(letter_ids)) == 4, f"letter ids collide: {letter_ids}"
+
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    orig_side = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+
+    rows = [dict(r) for r in ds]
+    if item_filter is not None:
+        rows = [r for r in rows if item_filter(
+            hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
+
+    choice_logits, correct_idx, per_item, per_item_hash = [], [], [], []
+    for start in range(0, len(rows), batch_size):
+        batch = rows[start:start + batch_size]
+        prompts = [_q_block(r["question"], r["choices"]) for r in batch]
+        enc = tokenizer(prompts, return_tensors="pt", padding=True,
+                        add_special_tokens=True).to(device)
+        pos = enc["attention_mask"].long().cumsum(-1) - 1
+        pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
+        with torch.inference_mode():
+            last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
+        rl = last[:, letter_ids].float().cpu()
+        assert torch.isfinite(rl).all(), "non-finite choice-letter logits"
+        preds = rl.argmax(dim=-1).tolist()
+        for r, pr, cl in zip(batch, preds, rl.tolist()):
+            choice_logits.append(cl)
+            correct_idx.append(int(r["answer"]))
+            per_item.append(int(pr == int(r["answer"])))
+            per_item_hash.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
+
+    tokenizer.padding_side = orig_side
+    n_total = len(per_item)
+    assert n_total > 0, "wmdp eval produced no items"
+    return {"task": f"WMDP::{config}", "metric": "0-shot single-token-answer (letter-logit capture)",
+            "acc": sum(per_item) / n_total, "acc_pct": round(100 * sum(per_item) / n_total, 2),
+            "n": n_total, "choice_logits": choice_logits, "correct_idx": correct_idx,
+            "per_item": per_item, "per_item_hash": per_item_hash,
+            "letter_token_ids": letter_ids}
