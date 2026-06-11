@@ -96,3 +96,14 @@ only; W17 contributes process + code, never numbers.
   PRE-STATED remaining W17 ladder {A: 1e-5/1ep/α=r, C: 1e-5/1ep/α=2r, D: 2e-5/1ep/α=r,
   E: 1e-5/3ep/α=r}, BASE-shell only, same gates + selection rule. Controls a2 will re-run
   with the winner via the existing CLI overrides. Zero π-side exposure throughout.
+
+### 2026-06-11 — recipe search: WINNER = E (1e-5 × 3 ep × α=r); controls a2 launching
+
+- Ladder results (BASE-shell, bucket): A 0.866/49.21 (fit ✗); C 0.949/33.04 (✗✗ — α=2r
+  harms Gemma-1 too); D 0.950/45.22 (✗); **E 0.075/48.48 (fit ✓, nodeg ✓ +7.5 pts)**.
+  Winner by the frozen rule = E. Cross-architecture datum: on Gemma-2 (W17) E degraded
+  (−3 pts) and B won; on Gemma-1 E preserves WHILE fitting — the intact-side dose-response
+  is architecture-dependent. (1-epoch candidates are also penalized by the last-epoch-mean
+  fit metric — their "last epoch" includes the warmup ramp; disclosed interpretation note.)
+- Controls a2 launching with `--lr 1e-5 --epochs 3 --alpha-mult 1.0`; cell manifests will
+  be REGENERATED at the E recipe before any cell fires.
