@@ -1,8 +1,15 @@
 # SAV-A — savings along the lineage gemma-2b → PG1 → π0 → π0.5 (pre-registration)
 
-> **Status: PREREG DRAFT v1 — no confirmatory weight until the harness-critic fold and the
-> freeze tag `sav-a-lineage-savings-prereg` (+ SHA + UTC) are recorded here.**
-> Freeze tag: _pending_. Frozen at: _pending_.
+> **Status: FROZEN PREREG v2 (post harness-critic fold — 1 FATAL / 3 MAJOR / 11 MINOR, all
+> folded; fold table in the journal entry of 2026-06-11).**
+> Freeze tag: `sav-a-lineage-savings-prereg`. Frozen at: **2026-06-11T18:55Z**, tagging the
+> commit containing this header. Gate evidence: 141/141 weight-free tests (incl. the §1
+> truth table with per-test voiding, strict hop-1, items+seeds widening, δ_AUC scaling);
+> ledger verified programmatically; GPU preflight a2 GREEN with EXACT cross-study
+> reproduction (BASE-shell 40.97 vs VLAT 40.97, |Δ| = 0.00; extraction SHAs pinned
+> PG1 35e4f46 / π0 25c379b / π0.5 7de6639-sealed; r=512 realized-length smoke 30.7 GiB);
+> controls→PG1-cell wiring smoke GREEN 2/2 (`results/sav_smoke_a1`). No π-side contrast
+> number exists.
 >
 > **Provenance.** Written 2026-06-11 on worktree `../ntm-frozen-gemma-sav`, branch
 > `sav/lineage-savings`, base `w17/recovery-surface @ f5e48d6` (W16+W17 sealed; PRs #69/#71).
