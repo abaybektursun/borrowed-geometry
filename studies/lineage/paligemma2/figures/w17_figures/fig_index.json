@@ -1,0 +1,26 @@
+{
+ "f1_recovery_curves": {
+  "claim": "H_savings supported via 16k; displacement+format killed",
+  "tag": "CONFIRMATORY",
+  "files": [
+   "f1_recovery_curves.png",
+   "f1_recovery_curves.pdf"
+  ]
+ },
+ "f2_primary_family_forest": {
+  "claim": "BH-governed verdicts on the sealed half",
+  "tag": "CONFIRMATORY",
+  "files": [
+   "f2_primary_family_forest.png",
+   "f2_primary_family_forest.pdf"
+  ]
+ },
+ "f3_rank_gate_training_floor": {
+  "claim": "Rank-resolved recovery with the training-floor caveat (critic M4)",
+  "tag": "DISCOVERY",
+  "files": [
+   "f3_rank_gate_training_floor.png",
+   "f3_rank_gate_training_floor.pdf"
+  ]
+ }
+}
