@@ -20,13 +20,14 @@ def _arr(p, seed):
     return (np.random.default_rng(seed).random(N) < p).astype(float).tolist()
 
 
-def _ladders(pg1, pi0, pi05, rnd=0.25, seed0=10):
-    """Build per-n arrays; p grows mildly with n toward the given 16k level."""
+def _ladders(pg1, pi0, pi05, rnd=0.25, seed0=10, n_seeds=2):
+    """Per-seed array LISTS per n (the post-critic items+seeds engine input)."""
     def ladder(p16, s):
-        return {n: _arr(0.25 + (p16 - 0.25) * (i + 1) / 4, s + i)
+        return {n: [_arr(0.25 + (p16 - 0.25) * (i + 1) / 4, s + i * 7 + j)
+                    for j in range(n_seeds)]
                 for i, n in enumerate(SV.LADDER)}
-    return ({"PG1": ladder(pg1, seed0), "pi0": ladder(pi0, seed0 + 10),
-             "pi05": ladder(pi05, seed0 + 20)}, ladder(rnd, seed0 + 30))
+    return ({"PG1": ladder(pg1, seed0), "pi0": ladder(pi0, seed0 + 100),
+             "pi05": ladder(pi05, seed0 + 200)}, ladder(rnd, seed0 + 300))
 
 
 def _run(pg1, pi0, pi05, dl=0.05, dp=0.05, unstable=()):
@@ -50,6 +51,15 @@ def test_conserved_branch():
 def test_consumed_branch():
     v, t = _run(0.55, 0.42, 0.33, dl=0.02, dp=0.02)
     assert v["VERDICT"] == "H_consumed"
+    # strict hop-1: EXACTLY equal PG1/pi0 (identical arrays ⇒ identical points)
+    # must NOT qualify as consumed (m10 fold)
+    ck, rnd = _ladders(0.45, 0.45, 0.30)
+    ck["pi0"] = {n: [list(a) for a in ck["PG1"][n]] for n in SV.LADDER}
+    sd = SV.savings_draws(ck, rnd, BASE, FLOOR, n_boot=300, seed=6)
+    t2 = SV.family_tests(sd)
+    v2 = SV.sav_verdicts(t2, delta_level=0.02, delta_pair=0.02)
+    assert v2["points"]["PG1"] == v2["points"]["pi0"]
+    assert v2["VERDICT"] != "H_consumed"
     assert v["points"]["PG1"] > v["points"]["pi0"] > v["points"]["pi05"]
 
 
@@ -70,9 +80,33 @@ def test_indeterminate_when_nonmonotone():
     assert v["VERDICT"] == "indeterminate"
 
 
-def test_instability_overrides():
-    v, t = _run(0.55, 0.42, 0.33, unstable=("T6_droptotal",))
-    assert v["VERDICT"] == "non-result (instability)"
+def test_instability_per_test_voiding():
+    # T6 voided: H_consumed cannot fire (needs T6); pattern falls through to
+    # indeterminate WITH the instability note (per-test rule, critic M3 fold) —
+    # NOT a global non-result.
+    v, t = _run(0.55, 0.42, 0.33, dl=0.02, dp=0.02, unstable=("T6_droptotal",))
+    assert v["VERDICT"].startswith("indeterminate (instability-touched")
+    # all six voided → global non-result
+    allv = ("T1_sav_PG1", "T2_sav_pi0", "T3_sav_pi05", "T4_drop1", "T5_drop2", "T6_droptotal")
+    v2, _ = _run(0.55, 0.42, 0.33, unstable=allv)
+    assert v2["VERDICT"] == "non-result (instability: all tests voided)"
+
+
+def test_seed_resampling_widens_with_seed_noise():
+    # two seeds at very different p → seed-resampled draws must be wider than
+    # a single-seed run (the items+seeds engine carries seed variance).
+    import numpy as np
+    ck1, rnd1 = _ladders(0.50, 0.40, 0.30, n_seeds=1)
+    sd1 = SV.savings_draws(ck1, rnd1, BASE, FLOOR, n_boot=300, seed=4)
+    ck2, rnd2 = _ladders(0.50, 0.40, 0.30, n_seeds=1)
+    ck2["PG1"] = {n: [ _arr(0.30, 50+i), _arr(0.65, 60+i) ] for i, n in enumerate(SV.LADDER)}
+    sd2 = SV.savings_draws(ck2, rnd2, BASE, FLOOR, n_boot=300, seed=4)
+    assert np.std(sd2["draws"]["PG1"]) > 1.5 * np.std(sd1["draws"]["PG1"])
+
+
+def test_auc_weight_l2_value():
+    w = SV.auc_weight_l2(SV.LADDER)
+    assert 0.4 < w < 0.7        # ≈0.53 for the 4-point log2 ladder
 
 
 def test_family_must_match():

@@ -76,6 +76,10 @@ def main():
         ctrl_local = pathlib.Path(args.controls_s3)
     C = json.loads(ctrl_local.read_text())
     assert C["CONTROLS_OK"] is True and C["recipe"]["FROZEN"] is True
+    fr = C["recipe"]
+    assert (args.lr, args.epochs, args.batch, args.warmup) == \
+           (fr["lr"], fr["epochs"], fr["batch"], fr["warmup"]), \
+        f"cell args differ from FROZEN recipe: {(args.lr, args.epochs, args.batch, args.warmup)} vs {fr}"
     hashes = C["item_hashes"]
     b_pi, f_pi = C["BASE"]["per_item"], C["FLOOR"]["per_item"]
     pred = W.is_grid_subset if args.eval_split == "bucket" else W.is_confirmation
@@ -100,9 +104,10 @@ def main():
         del base
         src_sha = f"random(seed={args.decoder_seed})"
     else:
-        dec, src_sha = _extract_decoder(args.checkpoint if args.checkpoint != "PG1" else "pg1",
-                                        device, pi05_local)
+        dec, src_sha = _extract_decoder(args.checkpoint, device, pi05_local)
         assert dec is not None, f"{args.checkpoint}: extractor returned no decoder"
+        if args.checkpoint == "pi05":
+            src_sha = f"{src_sha}|{'sealed:' + args.pi05_sealed_s3 if args.pi05_sealed_s3 else 'fresh-remap'}"
     model, swap_info = SB.load_swapback_model(dec, device)
     del dec
     torch.cuda.empty_cache()
@@ -123,7 +128,10 @@ def main():
                                        micro_batch=2)
         train_rep["dedup"] = {"n_in": ded["n_in"], "n_dropped": ded["n_dropped"]}
 
-    # ---- eval ----
+    # ---- eval (+ descriptive ppl at the 16k cells, prereg §2) ----
+    ppl = None
+    if args.n == 16000 and not n_per:
+        ppl = TE.clean_text_perplexity(model, tok, device, max_tokens=60_000)["ppl"]
     ev = TE.mmlu_choice_logits(model, tok, device, n_per_subject=n_per, item_filter=pred)
     assert ev["per_item_hash"] == split_hashes, f"{cell_id}: item order != controls — HALT"
     S = s_text(ev["per_item"], b_m, f_m)
@@ -141,8 +149,9 @@ def main():
                     "rank_auc": W.rank_auc(ev["choice_logits"], ev["correct_idx"]),
                     "margin_mean": float(margins.mean()),
                     "brier_mean": float(W.brier_per_item(ev["choice_logits"], ev["correct_idx"]).mean()),
-                    "letter_logit_spread": spread},
+                    "letter_logit_spread": spread, "wikitext_ppl": ppl},
            "per_item": ev["per_item"], "choice_logits": ev["choice_logits"],
+           "per_item_hash": ev["per_item_hash"], "correct_idx": ev["correct_idx"],
            "controls_s3": args.controls_s3, "torch": torch.__version__,
            "gpu": torch.cuda.get_device_name(0)}
     (out / f"cell_{cell_id}.json").write_text(json.dumps(row, indent=1, default=str))

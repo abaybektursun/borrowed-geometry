@@ -27,6 +27,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--vlat-metrics", default="results/vlat/metrics.json")
+    ap.add_argument("--vlat-key", default="checkpoints.base.mmlu_acc_pct",
+                    help="exact dotted path of the cached base number (pinned; critic m8)")
     ap.add_argument("--pi05-sealed-s3", default="")
     ap.add_argument("--tol-cached", type=float, default=1.0)
     ap.add_argument("--lr", type=float, default=5e-6)
@@ -71,24 +73,14 @@ def main():
     else:
         vm = json.loads(pathlib.Path(args.vlat_metrics).read_text())
 
-    def _find_base_acc(d):
-        """Locate the VLAT base text-only full-split MMLU acc_pct (fail-loud if absent)."""
-        hits = []
-
-        def rec(x, path):
-            if isinstance(x, dict):
-                for k, v in x.items():
-                    rec(v, path + [str(k)])
-            elif isinstance(x, (int, float)) and path and path[-1] == "acc_pct":
-                if any("base" in p.lower() for p in path):
-                    hits.append((".".join(path), float(x)))
-        rec(d, [])
-        assert hits, "no base acc_pct found in VLAT metrics — pin the key manually"
-        return hits
-
-    hits = _find_base_acc(vm)
-    print(f"[SAV-PRE][1] VLAT cached base candidates: {hits}")
-    cached = hits[0][1]
+    node = vm
+    for part in args.vlat_key.split("."):
+        assert isinstance(node, dict) and part in node, \
+            f"VLAT key {args.vlat_key!r} missing at {part!r} (keys: {list(node)[:8]})"
+        node = node[part]
+    cached = float(node)
+    hits = [(args.vlat_key, cached)]
+    print(f"[SAV-PRE][1] VLAT cached base ({args.vlat_key}) = {cached}")
     base = AutoModelForCausalLM.from_pretrained(
         ent.repo_id, revision=ent.revision, torch_dtype=torch.bfloat16,
         device_map=device, attn_implementation="eager").eval()
@@ -107,7 +99,7 @@ def main():
     del base
     torch.cuda.empty_cache()
     ext = {}
-    for name in ("pg1", "pi0", "pi05"):
+    for name in ("PG1", "pi0", "pi05"):
         dec, sha = _extract_decoder(name, device, pi05_local)
         m, info = SB.load_swapback_model(dec, device)
         ev = m(**tok(["The capital of France is"], return_tensors="pt").to(device),
