@@ -68,3 +68,15 @@ only; W17 contributes process + code, never numbers.
   eager-cost honesty (envelope 20–28 GPU-h), strict hop-1 restored.
 - Wiring smoke launched (`results/sav_smoke_a1`: controls --smoke → PG1 cell smoke).
   On green → freeze tag `sav-a-lineage-savings-prereg` → full controls.
+
+### 2026-06-11 — wiring smoke GREEN → FREEZE; controls launched; manifests staged
+
+- Wiring smoke 2/2 (1,001 s): controls --smoke → PG1 cell (the ex-FATAL path) clean;
+  decoder sha matches preflight (35e4f46…).
+- **PREREG FROZEN: tag `sav-a-lineage-savings-prereg` @ `61dc325`, 2026-06-11T18:55Z**
+  (141/141 dry-runs; ledger verified; preflight |Δ|=0.00; smoke 2/2).
+- Full controls launched (`results/sav_controls_a1`, budget 420): scale arrays, recipe
+  freeze on BASE (W17-winner candidate), 6 random δ-source trainings, δ band.
+- Cell manifests staged GROUPED BY CHECKPOINT (`sav_cells_{PG1,pi0,pi05,random}`,
+  17/16/16/17 steps: discovery bucket + 3-seed confirmation ladders + n=0 rows) — fire on
+  CONTROLS_OK across parallel g6e instances.
