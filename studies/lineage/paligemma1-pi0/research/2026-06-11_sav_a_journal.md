@@ -49,3 +49,22 @@ only; W17 contributes process + code, never numbers.
   safetensors` (7.9 GB, 2026-06-08).
 - LAUNCHED in parallel: GPU preflight (`results/sav_preflight_a1`, g6e) + SAV harness-critic
   agent + the W18 cite-verify agent (Zephyr_RMU claim-level mapping — the §3.7 gate item).
+
+### 2026-06-11 — preflight a2 GREEN (exact cross-study reproduction); critic fold complete
+
+- **Preflight a2 GREEN** (`results/sav_preflight_a2`, 1,426 s): BASE-shell full-split MMLU
+  **40.97 vs VLAT-cached 40.97 → |Δ| = 0.00** (pinned key `checkpoints.base.mmlu_acc_pct`);
+  extractions PG1/π0/π0.5 all strict-clean + finite (SHAs 35e4f46 / 25c379b / 7de6639,
+  π0.5 from the sealed S3 decoder); zero-delta exact; realized-length r=512 smoke peak
+  30.7 GiB; trainer loss 1.443→0.965. (Note: a1 failed fast on the unpackaged `results/`
+  path — S3 support added; the successful a2 attempt packaged the already-folded worktree.)
+- **Harness critic: 1 FATAL / 3 MAJOR / 11 MINOR — all folded** (suite 141/141):
+  FATAL = inverted "pg1" case (every PG1 cell would crash; fixed + smoke below exercises
+  PG1); M1 δ-units → δ_AUC = ‖w‖₂·δ_S for CI legs (raw δ_S for spread guard); M2 →
+  items+seeds bootstrap (spec §7 contract; W17-M5 gap closed IN the engine); M3 →
+  per-test voiding implemented (global non-result only when all six void); minors:
+  ppl@16k, hash/correct_idx banking + asserts, recipe/sha constancy, n_half side labels +
+  denominator fix, pinned VLAT key, named n0 comparators, checkpoint-grouped manifests,
+  eager-cost honesty (envelope 20–28 GPU-h), strict hop-1 restored.
+- Wiring smoke launched (`results/sav_smoke_a1`: controls --smoke → PG1 cell smoke).
+  On green → freeze tag `sav-a-lineage-savings-prereg` → full controls.
