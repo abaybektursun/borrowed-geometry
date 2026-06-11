@@ -63,7 +63,13 @@ def main():
     print(f"[SAV-PRE][1] gemma-1 letter ids {letters} (single-token ✓)")
 
     # ---- (1) cached-number reproduction on the BASE shell ----
-    vm = json.loads(pathlib.Path(args.vlat_metrics).read_text())
+    if args.vlat_metrics.startswith("s3://"):
+        vlat_local = out / "vlat_metrics.json"
+        subprocess.run(["aws", "s3", "cp", args.vlat_metrics, str(vlat_local),
+                        "--region", "us-east-1"], check=True)
+        vm = json.loads(vlat_local.read_text())
+    else:
+        vm = json.loads(pathlib.Path(args.vlat_metrics).read_text())
 
     def _find_base_acc(d):
         """Locate the VLAT base text-only full-split MMLU acc_pct (fail-loud if absent)."""
