@@ -66,3 +66,25 @@ keeping it from day one instead — more provenance, not less).
   verbatim — `w16_probes` + the FLOOR-side-null discipline.
 - Next action: open the W16 PR, then draft the W17 prereg (recovery surface) with the
   re-scope folded in.
+
+### 2026-06-10 — GATE ENTRY: W17 sealed; W18 ∥ SAV-A UNBLOCKED
+
+- **W17 verdicts (frozen rules, critic-reproduced bit-exact, 0F/5M/9m folded):**
+  H_savings SUPPORTED @ 16k (cap−random ΔS +0.642, p_adj 8e-4, sealed half; with the
+  recipe-conditionality scope sentence — the contrast is relearning-cost at matched
+  budget/recipe, the random arm never exits the ln4 training floor); H_displacement KILLED;
+  H_format KILLED; AUC secondaries sig. DISCOVERY: rank gates recovery at the frozen recipe
+  (only r=512 exits the training floor); n_half ≈ 8.4–10.4k.
+- **Program central finding (W14+W16+W17 composite): fine-tuning deletion = manifest
+  removal + latent preservation.** Unresurrectable by prompts (W14-R) and zero-gradient
+  probes (W16); cheaply relearnable with rank-512 + 16k examples while no-prior learns
+  nothing at matched budget (W17).
+- **Gates fired:** W17 harness validated end-to-end ⇒ **W18 (cross-regime depth audit) and
+  SAV-A (lineage savings ladder) UNBLOCK**. SAV-B stays blocked on SAV-A curves.
+- W18 inherits: relearn core + cell/aggregator pattern + W16 probes for the zero-gradient
+  corner + `cais/Zephyr_RMU` (existence verified; cite-verify mapping gate at its freeze).
+  SAV-π inherits: the ladder through the Gemma-1 swap-back shell (vlat_swapback), W17 grid
+  minus rank dimension, the continuous-readout re-scope, and the recipe-search discipline
+  (its own positive control, never assumed from W17).
+- Realized program compute: W16 ≈ 2.2 + W17 ≈ 24.5 ≈ **26.7 GPU-h** of the §10 75–110
+  envelope.
