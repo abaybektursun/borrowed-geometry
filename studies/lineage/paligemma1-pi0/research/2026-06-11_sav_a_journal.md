@@ -34,3 +34,18 @@ only; W17 contributes process + code, never numbers.
   OOM smoke).
 - Next: `sav_verdict.py` + truth-table tests, jobs, offline gate, harness critic, GPU
   preflight, freeze.
+
+### 2026-06-11 — verdict module + 4 jobs + aggregator e2e; critic + preflight launched
+
+- `sav_verdict.py` (savings-AUC bootstrap engine, m=6 family, precedence mapping) + 9
+  truth-table tests — suite 139/139. Aggregator e2e on planted consumed-pattern rows:
+  all 6 tests + precedence + instability override fired correctly.
+- Jobs written: `sav_cell` (checkpoint extraction → swap-back shell → frozen-recipe adapter
+  training → logit eval), `sav_controls` (scale arrays, recipe freeze on BASE, δ via the
+  documented delta_eq construction), `sav_preflight` (VLAT cached-number reproduction,
+  4-checkpoint extraction gates, realized-length r=512 memory smoke — the W17 OOM lesson),
+  `sav_unblind` (committed aggregator; n_half dual-space; AUC secondaries labeled).
+- π0.5 sealed decoder pinned: `s3://…/results/vlat_pi05_gate2/out/pi05_backbone_lm_sd.
+  safetensors` (7.9 GB, 2026-06-08).
+- LAUNCHED in parallel: GPU preflight (`results/sav_preflight_a1`, g6e) + SAV harness-critic
+  agent + the W18 cite-verify agent (Zephyr_RMU claim-level mapping — the §3.7 gate item).
