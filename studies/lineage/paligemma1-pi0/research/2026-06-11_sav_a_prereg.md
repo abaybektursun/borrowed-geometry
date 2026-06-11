@@ -41,6 +41,12 @@ Primary family (m = 6, BH q = 0.05; all statistics defined in §6):
 | **H_collapsed** | T2 ns ∧ T3 ns with both CIs ⊂ ±δ_level (π-policies at the no-prior floor), regardless of T1 | either policy's savings significant |
 | indeterminate | any other pattern — reported as such, never spun | — |
 
+**Precedence (pre-registered):** the patterns can co-fire when a monotone decline reaches
+the floor by π0 (T1 sig, T6 sig, T2∧T3 ns-inside). Evaluation order: **H_collapsed first**
+(with a "consumed-to-floor" qualifier recorded when T6 is also significant), then
+H_consumed, then H_conserved, else indeterminate. Mechanical in `sav_verdict.py`,
+truth-table-tested.
+
 Registered expectation (weak, from W17's hop-1-of-Gemma-2 verdict label only — no number
 crosses): savings exist at PG1; the π hops are the open question. Mutually exclusive by
 construction on the same readout; the program's §1 grid takes whichever lands.
