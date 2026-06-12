@@ -124,7 +124,7 @@ def main():
     floor_ref = float(bb.mean() - halfwidth)
 
     # ---- 3. recipe positive control (BASE side, pool data) ----
-    sub = R.ladder_subset(rows, 64 if args.smoke else 500, salt="w18-ladder")
+    sub = R.ladder_subset(rows, 64 if args.smoke else 375, salt="w18-ladder")
     examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
     pos = {}
     for seed in (SEEDS if not args.smoke else SEEDS[:1]):
