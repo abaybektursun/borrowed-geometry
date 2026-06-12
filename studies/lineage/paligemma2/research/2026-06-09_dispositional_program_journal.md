@@ -181,11 +181,11 @@ orders the three regimes with zero inversions. 12.8 GPU-h. PR #72 (with SAV-A).
 
 | hypothesis | verdict | where |
 |---|---|---|
-| H_zero-real | **KILLED** — metric-induced (graded, dispersion-dominated) | W16 (PR #67) |
-| H_deletion (W14) | **STANDS** — no probe condition restores | W16 (PR #67) |
-| H_savings | **SUPPORTED** — +0.642 @ 16k vs random-decoder ladder | W17 (PR #69) |
-| H_displacement | **KILLED** — retain-only ≈ shuffled floor | W17 (PR #69) |
-| H_deeper-than-engineered | **SUPPORTED** — RMU restores @ n=375/r=64; incidental n_half > 1k, r ≥ 512 | W18 (PR #71) |
+| H_zero-real | **KILLED** — metric-induced (graded, dispersion-dominated) | W16 (PR #69) |
+| H_deletion (W14) | **STANDS** — no probe condition restores | W16 (PR #69) |
+| H_savings | **SUPPORTED** — +0.642 @ 16k vs random-decoder ladder | W17 (PR #71) |
+| H_displacement | **KILLED** — retain-only ≈ shuffled floor | W17 (PR #71) |
+| H_deeper-than-engineered | **SUPPORTED** — RMU restores @ n=375/r=64; incidental n_half > 1k, r ≥ 512 | W18 (PR #73) |
 | H_conserved/consumed/collapsed | **COLLAPSED (consumed-to-floor)** — PG1 +0.399 sig; π0/π0.5 ns | SAV-A (PR #72) |
 | H_repr-predicts-latent | **SUPPORTED (DISCOVERY, between-regime)** — ΔLOO-R² +0.808 p .012 | SAV-B (PR #72) |
 
