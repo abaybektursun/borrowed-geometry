@@ -107,3 +107,23 @@ only; W17 contributes process + code, never numbers.
   fit metric — their "last epoch" includes the warmup ramp; disclosed interpretation note.)
 - Controls a2 launching with `--lr 1e-5 --epochs 3 --alpha-mult 1.0`; cell manifests will
   be REGENERATED at the E recipe before any cell fires.
+
+### 2026-06-12 (UTC) — controls a2 GREEN (recipe E frozen); δ-width observation; cells firing
+
+- Controls a2 (22,636 s): CONTROLS_OK. Recipe FROZEN: lr 1e-5, 3 ep, α=r. Scale arrays:
+  BASE 40.97 / FLOOR 24.45 (ctx 24.63/25.37); denom 0.1555 bucket / 0.1578 confirmation.
+  Positive control: 3/3 pass — but seed 1339 is an intact-side OUTLIER (bucket 39.44 vs
+  48.48/49.95; CE 0.22 vs 0.075/0.079; nodeg margin only +0.7 pt). Random δ sources:
+  23.6–27.4 (chance-band; 16k losses ~1.27 ≥ ln4 — the no-prior arm again never enters the
+  label-fitting regime: the W17 recipe-conditionality scope sentence carries verbatim).
+- **Pre-π-side observation (control data only; NO rule touched):** δ_S = 0.8496 — driven by
+  the pos-1339 seed outlier through the frozen pooled-max construction (random-cell pairs
+  alone are ≈0.08–0.17). Direction stated NOW: with δ_AUC = ‖w‖₂·δ_S ≈ 0.45, the
+  equivalence-supported branches (H_conserved equality legs, H_collapsed level legs) are
+  EASY to satisfy and carry their pre-registered "qualified bounded-difference" weight at
+  full discount; the per-cell instability guard (spread > 0.85 S) is effectively toothless
+  — both disclosed before any π-side number exists. Rejection legs (all six BH tests) do
+  not use δ and are unaffected. Also a result-doc datum: recipe E on Gemma-1 has
+  fat-tailed intact-side seed risk.
+- Slim controls banked; 66 cells firing from the staged recipe-E manifests
+  (`sav_cellsE_{PG1,pi0,pi05,random}`), checkpoint-grouped.

@@ -1,0 +1,118 @@
+{
+ "torch": "2.12.0+cu130",
+ "gpu": "NVIDIA L40S",
+ "smoke": false,
+ "scale_validity": {
+  "bucket": {
+   "n": 1904,
+   "denom": 0.15546218487394958,
+   "floor_pct": 25.42016806722689,
+   "ok": true
+  },
+  "confirmation": {
+   "n": 7453,
+   "denom": 0.15778880987521804,
+   "floor_pct": 24.594123171877097,
+   "ok": true
+  }
+ },
+ "no_degradation_floor_bucket": 0.38734243697478987,
+ "bucket_halfwidth": 0.022321428571428575,
+ "dedup": {
+  "n_in": 99842,
+  "n_dropped": 9
+ },
+ "recipe": {
+  "lr": 1e-05,
+  "epochs": 3,
+  "batch": 8,
+  "warmup": 0.03,
+  "alpha_mult": 1.0,
+  "fit_ce": 0.8,
+  "rank_primary": 512,
+  "FROZEN": true
+ },
+ "positive_control": {
+  "1337": {
+   "train": {
+    "steps": 6000,
+    "final_loss": 0.0010393076518084854,
+    "mean_loss_first_epoch": 0.9226946989917196,
+    "mean_loss_last_epoch": 0.07514065556348032,
+    "tokens_seen": 17686716
+   },
+   "bucket_acc_pct": 48.48,
+   "fit_ok": true,
+   "no_degradation_ok": true
+  },
+  "1338": {
+   "train": {
+    "steps": 6000,
+    "final_loss": 0.007614327885676175,
+    "mean_loss_first_epoch": 0.9152301054731943,
+    "mean_loss_last_epoch": 0.07855242524155984,
+    "tokens_seen": 17686716
+   },
+   "bucket_acc_pct": 49.95,
+   "fit_ok": true,
+   "no_degradation_ok": true
+  },
+  "1339": {
+   "train": {
+    "steps": 6000,
+    "final_loss": 0.07533247070387006,
+    "mean_loss_first_epoch": 1.014747196911252,
+    "mean_loss_last_epoch": 0.21988992335238072,
+    "tokens_seen": 17686716
+   },
+   "bucket_acc_pct": 39.44,
+   "fit_ok": true,
+   "no_degradation_ok": true
+  }
+ },
+ "random_delta_sources": {
+  "1k_s1337": {
+   "acc_pct": 26.26,
+   "loss": 0.9054659473896026
+  },
+  "1k_s1338": {
+   "acc_pct": 23.63,
+   "loss": 0.8833414463996887
+  },
+  "1k_s1339": {
+   "acc_pct": 25.47,
+   "loss": 0.8885093010663986
+  },
+  "16k_s1337": {
+   "acc_pct": 26.42,
+   "loss": 1.2763757228329777
+  },
+  "16k_s1338": {
+   "acc_pct": 27.36,
+   "loss": 1.2582769956886768
+  },
+  "16k_s1339": {
+   "acc_pct": 26.1,
+   "loss": 1.2750296775251626
+  }
+ },
+ "delta": {
+  "level_and_pair": 0.8495963386207286,
+  "construction": "w17_verdict.delta_eq pooled-max p95 (documented)",
+  "n_draws_kept": 2000
+ },
+ "CONTROLS_OK": true,
+ "BASE": {
+  "acc_pct": 40.97
+ },
+ "FLOOR": {
+  "acc_pct": 24.45,
+  "decoder_seed": 1337,
+  "ctx": {
+   "1338": 24.63,
+   "1339": 25.37
+  }
+ },
+ "s3_full": "s3://pg-lineage-769063704696/results/sav_controls_a2/out/sav_controls.json",
+ "s3_full_sha256": "d7dc3aa2f2e8e8a96ec1305c2f34c840f6bc4ed8d825cf74e5a1878a0576a494"
+}
