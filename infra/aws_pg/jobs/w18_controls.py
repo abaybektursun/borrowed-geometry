@@ -106,7 +106,7 @@ def main():
     direction_ok = bool(arrs["base"]["acc"] > arrs["rmu"]["acc"] + 0.05)
     scale = {}
     held_pred = lambda h: h in held_h
-    comp_pred = lambda h: h not in held_h
+    comp_pred = lambda h: h not in held_h and h not in pool_h
     for sname, p in (("heldout", held_pred), ("complement", comp_pred)):
         bm = W.mask_by(b_pi, hashes, p)
         fm = W.mask_by(f_pi, hashes, p)
