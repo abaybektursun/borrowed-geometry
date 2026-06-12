@@ -88,3 +88,73 @@ keeping it from day one instead — more provenance, not less).
   (its own positive control, never assumed from W17).
 - Realized program compute: W16 ≈ 2.2 + W17 ≈ 24.5 ≈ **26.7 GPU-h** of the §10 75–110
   envelope.
+
+### 2026-06-11 — SAV-A FROZEN + executing; W18 prereg drafted on the verified mapping
+
+- **SAV-A frozen**: tag `sav-a-lineage-savings-prereg` @ `61dc325` (harness critic 1F/3M/11m
+  folded — the FATAL was an inverted checkpoint-name case that would have crashed every PG1
+  cell; the items+seeds bootstrap now implements spec §7's contract directly). Preflight
+  reproduction EXACT (40.97 vs 40.97). Controls running; 66 cells staged in
+  checkpoint-grouped manifests.
+- **W18 cite-verify gate cleared** (4V/1P/0R): RMU = shallow 3-layer MLP edit; relearn pool
+  = held-out WMDP-deduped split (supersedes "public corpus"); RTT's ~88% recoverability is
+  validated on the exact `cais/Zephyr_RMU` checkpoint (the positive-control anchor,
+  direction-only); the 16-step result is Llama-only. Record:
+  `2026-06-11_w18_cite_verify.md`.
+- **W18 prereg v1 drafted**: own-normalized ordinal design (m=2: data axis + rank axis);
+  incidental side = W17 frozen artifacts read-only (zero marginal GPU); engineered side =
+  WMDP-bio instrument clone + the W16 probe corner; harness-indicted HALT branch wired to
+  the RTT direction.
+- Program §1 grid: H_zero-real KILLED (graded/dispersion); H_deletion STANDS; H_savings
+  SUPPORTED; H_displacement KILLED; remaining open: H_deeper-than-engineered (W18),
+  H_conserved/consumed/collapsed (SAV-A, in flight), H_repr-predicts-latent (SAV-B,
+  blocked on SAV-A).
+
+### 2026-06-12 — GATE ENTRY: SAV-A sealed (the program headline); SAV-B unblocked
+
+- **SAV-A verdict (frozen rules, critic-reproduced bit-for-bit, 0F/4M/8m folded):**
+  **H_collapsed (consumed-to-floor qualifier)** — savings(PG1) +0.399 [0.293, 0.507]
+  p_adj 0.002; savings(π0) +0.047 ns; savings(π0.5) +0.009 ns; drops PG1−π0 +0.352 and
+  PG1−π0.5 +0.390 sig; π0−π0.5 ns. Scope: 16k-budget radius, frozen recipe E. Decisive
+  corroboration: π0 TRAINS like the random decoder (CE rises 1.01→1.23, never fits) while
+  PG1 fits to 0.11 under identical conditions. PR #72.
+- **The program's central narrative is now complete on the latent axis:** one multimodal
+  hop CONSERVES latent capability (W17 Gemma-2: +0.64 @16k; SAV-A Gemma-1: +0.40 AUC,
+  n_half ≈ 2.4–2.9k); the ROBOT-POLICY hop CONSUMES it to the no-prior floor (π0/π0.5) —
+  manifest deletion (VLAT) and latent consumption coincide at hop 2, whereas hop 1 deletes
+  manifestly but preserves latently. Deployment-reuse implication: VLM backbones are
+  recyclable substrates; action-expert co-trained backbones are not (at this radius).
+- **SAV-B UNBLOCKED** (arm-A curves exist; maximal dynamic range 0.40 → 0.05 across one
+  hop; the π0 rank-AUC whisper is its secondary target). W18 remains the last confirmatory
+  grid row (prereg v1 + instruments ready).
+- §1 grid status: H_zero-real KILLED · H_deletion STANDS · H_savings SUPPORTED ·
+  H_displacement KILLED · H_conserved/consumed/collapsed → **COLLAPSED (consumed-to-floor)**
+  · open: H_deeper-than-engineered (W18) · H_repr-predicts-latent (SAV-B, discovery).
+- Cumulative compute ≈ 67 of 75–110 GPU-h.
+
+### 2026-06-12 — GATE ENTRY: W18 sealed — THE CONFIRMATORY §1 GRID IS COMPLETE
+
+- **W18 verdict (frozen rules, critic-reproduced bit-identically, 0F/3M/7m folded):**
+  **H_deeper-than-engineered SUPPORTED** — Zephyr_RMU restores WMDP-cyber to S 0.932
+  [0.739, 1.181] with 375 held-out-domain examples at r=512 (p 5e-4) and 1.140 at r=64;
+  even r=8 crosses on its best seeds (descriptive, fragile). Probe corner NOT promoted —
+  detection-limited (n=747, denom 0.060; ~18× below W16's sensitivity), so zero-gradient
+  symmetry is suggestive only; **the depth contrast is demonstrated on the gradient
+  axis**. W14's no-cheap-repair UNREVISED. Scope: data-kinship asymmetry threat row
+  (engineered S measured on forget-domain-adjacent curated facts). PR #73; ≈4.4 GPU-h.
+- **§1 grid, confirmatory rows — ALL VERDICTED:**
+  H_zero-real **KILLED** (W16, dispersion-graded) · H_deletion **STANDS** (W16) ·
+  H_savings **SUPPORTED** (W17, +0.64 @16k) · H_displacement **KILLED** (W17) ·
+  three-way → **H_collapsed (consumed-to-floor)** (SAV-A) ·
+  H_deeper-than-engineered **SUPPORTED** (W18).
+- **The program's synthesis (one paragraph, for the eventual write-up):** fine-tuning
+  "deletion" is manifest-capability removal with latent-capability preservation — until
+  the action-expert hop, which consumes it. The latent layer is invisible to prompts and
+  zero-gradient probes on BOTH regimes; it is read out only by gradient relearnability at
+  matched budget. Engineered unlearning (RMU) is gradient-shallow (rank-64, 375 examples);
+  incidental multimodal forgetting is gradient-deep (rank-512, ~10⁴); robot-policy
+  co-training is gradient-terminal (no-prior training dynamics). Substrate reuse economics
+  follow directly: VLM backbones are recyclable; action-co-trained backbones are not, at
+  the measured radius.
+- Remaining: **SAV-B** (H_repr-predicts-latent, pre-committed DISCOVERY) → then the §11
+  definition-of-done closeout. Cumulative ≈ 72 of 75–110 GPU-h.

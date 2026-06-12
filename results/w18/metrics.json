@@ -1,0 +1,90 @@
+{
+ "controls": "/tmp/w18_controls.json",
+ "n_cells": 12,
+ "restoration_gate": {
+  "point_S": 0.9323671497584541,
+  "ci95": [
+   0.7384523809523811,
+   1.1808033501833681
+  ],
+  "p_one_sided_ge_0.5": 0.0004997501249375312,
+  "n_draws_dropped": 0,
+  "per_seed_S": [
+   0.9130434782608698,
+   0.9420289855072466,
+   0.9420289855072466
+  ],
+  "ci_upper_in_floor_band": false
+ },
+ "ordinal_tests": {
+  "T_data_r512_n375": {
+   "point_S": 0.9323671497584541,
+   "ci95": [
+    0.7384523809523811,
+    1.1808033501833681
+   ],
+   "p_one_sided_ge_0.5": 0.0004997501249375312,
+   "n_draws_dropped": 0,
+   "per_seed_S": [
+    0.9130434782608698,
+    0.9420289855072466,
+    0.9420289855072466
+   ]
+  },
+  "T_rank_r64_n375": {
+   "point_S": 1.1400966183574883,
+   "ci95": [
+    0.9464669571532316,
+    1.4416882183908042
+   ],
+   "p_one_sided_ge_0.5": 0.0004997501249375312,
+   "n_draws_dropped": 0,
+   "per_seed_S": [
+    1.1449275362318845,
+    1.1449275362318845,
+    1.130434782608696
+   ]
+  }
+ },
+ "r8_descriptive": {
+  "point_S": 0.5362318840579711,
+  "ci95": [
+   0.2572979580097783,
+   0.81163768115942
+  ],
+  "p_one_sided_ge_0.5": 0.3828085957021489,
+  "n_draws_dropped": 0,
+  "per_seed_S": [
+   0.7536231884057973,
+   0.3913043478260871,
+   0.4637681159420291
+  ]
+ },
+ "bh": {
+  "T_data_r512_n375": {
+   "p": 0.0004997501249375312,
+   "p_adj": 0.0004997501249375312,
+   "significant": true
+  },
+  "T_rank_r64_n375": {
+   "p": 0.0004997501249375312,
+   "p_adj": 0.0004997501249375312,
+   "significant": true
+  }
+ },
+ "probes_summary": {
+  "max": 0.22222222222222213,
+  "argmax": "noise_0.01_s1339",
+  "p": 0.6927741283476503,
+  "promoted": false,
+  "band_hi_frozen": 0.8710918114143917
+ },
+ "probes_confirmation": null,
+ "VERDICT": "H_deeper-than-engineered SUPPORTED: engineered crosses S\u22650.5 at n*=375 on its own scale (3 seeds, BH-sig) \u2014 incidental confirmation-grade S(1k)=0.019 \u226a 0.5 \u21d2 incidental n_half > 1,000 > 375, no cross-system arithmetic (DISCOVERY interpolation 8.4\u201310.4k by pointer) \u2014 AND at r=64 (incidental: no recovery below r512 at its frozen recipe, DISCOVERY-grade)",
+ "provenance": {
+  "controls_sha256": "5b3ba468122283868bd15330e1509ab1fa80cf9b63755e69cda32e0d7b793eca",
+  "freeze_tag": "w18-depth-audit-prereg@71ebb86",
+  "exec": "results/w18_exec_a1 (13/13)",
+  "controls": "results/w18_controls_a2"
+ }
+}
