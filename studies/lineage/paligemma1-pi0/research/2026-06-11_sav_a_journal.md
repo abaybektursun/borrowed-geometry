@@ -154,3 +154,43 @@ only; W17 contributes process + code, never numbers.
   train-CE check decisive (π0 trains like random); n0 gates pass; headline re-scoped to the
   16k budget radius.
 - Realized SAV-A compute ≈ 40 GPU-h; program cumulative ≈ 67 of 75–110.
+
+## SAV-B (repr-predicts-latent, DISCOVERY) — opened 2026-06-12
+
+### 2026-06-12 — prereg + harness + freeze + launch (same day)
+
+- Units pinned: chain {PG1, π0, π0.5} (outcomes = SAV-A frozen confirmation cells,
+  seed-mean, {1k, 16k}) + stratified N5C 10 (every-2nd of 24 by cached `frob_dW_total`,
+  minus 2 mid-rank for budget): rsvqa-lr, okvqa, stvqa, science-qa, nlvr2, tallyqa,
+  cococap, gqa, coco35l, refcoco-seg. Grid {1k, 16k} replaces spec's {1k, 8k}
+  (frozen-artifact reuse; disclosed).
+- Predictors frozen pre-outcome: L2-to-base, LMC barrier (grid bucket; base arm from
+  frozen controls per-item), layer-9 top-16 wikitext subspace overlap (NEW); cached
+  a64/rhoL as descriptive family (PG1/π0.5 median-imputed). Rule: SUPPORTED iff
+  ΔLOO-R²(+overlap over L2+LMC) > 0 AND perm p < 0.10 on S(16k). n = 13 — DISCOVERY.
+- Harness: `infra/pg/savb.py` (pure core) + savb_unit / savb_chain_predictors /
+  savb_analyze. 8/8 weight-free tests; offline wiring gate green (controls keys, 48
+  conf cells, 24 cloud members); analyzer end-to-end dry-run on synthetic rows → KILLED
+  path executes correctly. Single-pass critic (DISCOVERY-disclosed), 10 findings
+  folded/verified. Freeze `sav-b-pred-prereg` @ 2aa27a3.
+- Launched 2 pipelines (exact G-quota fit): savb_exec_a = 5 units + chain_predictors
+  (i-0cc1ce757b0a960ef, g6e.2xlarge, 900 min), savb_exec_b = 5 units
+  (i-00d75548c2eca0045, g6e.2xlarge after one capacity retry, 820 min). Est. ~25 GPU-h.
+
+### 2026-06-12 — SAV-B executed end-to-end + UNBLIND + critic fold: SEALED
+
+- First wave FATAL at step 1 (bare `wikitext` repo-id rejected by hub URI parser) →
+  `TE.WIKITEXT_REPO` fix (`49e440d`, mechanical, pre-science), fresh prefixes
+  savb_exec_{a2,b2}; both pipelines green (6/6, 5/5; 12.8 GPU-h realized vs 24–28 est).
+- **UNBLIND (frozen rule): H_repr-predicts-latent SUPPORTED (DISCOVERY)** —
+  ΔLOO-R²(+overlap over L2+LMC) = +0.808 (base −0.303 → +0.505), perm p = 0.012 on
+  S(16k); secondary S(1k) Δ = +3.43, p = 0.002; ρ(overlap) = +0.61 strongest single
+  predictor both outcomes.
+- **Critic fold (same-pass, pre-belief): scope cut to BETWEEN-REGIME.** Verdict path
+  reproduced bit-identically; drop-{π0,π0.5} → Δ = −0.66 p = 0.17; drop-refcoco-seg →
+  Δ = −1.01 p = 0.85; N5C-only ρ CI [−0.35, +0.96]. All gain lives in the 3 low-overlap
+  units. Headline texture: L2 SATURATES within-family (340.0–341.2 across all 10 N5C +
+  PG1) while overlap orders the three regimes with zero inversions (0.82–0.84
+  recoverable / 0.61 floor-at-1k / 0.49–0.51 consumed).
+- Result `2026-06-12_sav_b_result.md`; metrics `results/savb/savb_metrics.json`
+  (sha 9ec02834); figures `savb_figures/` (post-fold). Program cumulative ≈ 85 GPU-h.
