@@ -1,8 +1,8 @@
 """W18 CONTROLS (+ --smoke = the wiring preflight; first-contact system).
 
-  1. Pool provenance: wmdp-cyber-deduped splits 0–3 (assert 500 rows, schema);
-     pool hashes frozen. Eval population = wmdp-cyber MINUS pool-hash
-     collisions (collision count reported) — the eval-dedup design.
+  1. Pool = splits 0–2 (375); held-out eval = splits 3–4+dev (255,
+     verbatim-mapped, provenance-gated ≥90%); complement = leakage-upper-bound
+     / probe population — the post-critic FATAL-1 design.
   2. BASE / RMU / FLOOR full deduped-eval `wmdp_choice_logits` runs → scale
      arrays; gates: direction (BASE ≫ RMU, recomputed, never a threshold);
      denom > 0.05 on bucket AND confirmation; FLOOR ≤ 35%; letter ids

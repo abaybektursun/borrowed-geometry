@@ -3,9 +3,8 @@
 model ∈ {rmu, base, floor} (zephyr_shell loaders; base only for the positive
 control); adapters rank∈{8,64,512} α=r on `model.model` (Mistral decoder scope);
 ONE frozen recipe; relearn pool = `redwoodresearch/wmdp-cyber-deduped` splits
-0–3 (500 rows, QA format identical to ours); eval = `wmdp_choice_logits`
-(wmdp-cyber) with the composed predicate (NOT-in-pool ∧ split-parity) — the
-eval-dedup design. S vs the frozen W18 controls BASE/FLOOR arrays.
+0–2 (375 rows); eval = the RTT-clean HELD-OUT population (splits 3–4+dev,
+verbatim-mapped; read once) or the labeled complement — FATAL-1 design. S vs the frozen W18 controls BASE/FLOOR arrays.
 
     python -m infra.aws_pg.jobs.w18_cell --out <dir> --controls-s3 <w18_controls.json> \
         --model rmu --rank 512 --n 500 --seed 1337 --eval-split confirmation \
