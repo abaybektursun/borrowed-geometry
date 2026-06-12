@@ -127,3 +127,14 @@ only; W17 contributes process + code, never numbers.
   fat-tailed intact-side seed risk.
 - Slim controls banked; 66 cells firing from the staged recipe-E manifests
   (`sav_cellsE_{PG1,pi0,pi05,random}`), checkpoint-grouped.
+
+### 2026-06-12 — 66 cells executing (4 parallel pipelines, recipe E, 840-min budgets)
+
+- First wave launched at 480-min budgets — recipe E's 3-epoch trainings triple the cell
+  time (≈10 h/pipeline needed); killed at ~7 min in and relaunched at 840 (stale kill-trap
+  STATUS markers rm'd per gotcha 7; fresh instances i-073bf…/i-0b0cd…/i-0380c…/i-0532c…,
+  4 × g6e.2xlarge = full G quota). Blip-tolerant watchers armed on all four prefixes;
+  reconciler heartbeat as backstop.
+- On 4× green: sync 66 rows → `sav_unblind` aggregator (frozen m=6 + precedence; δ-width
+  disclosure already on record) → result doc → result critic → fold → program §1 grid row
+  + SAV-B gate decision.
