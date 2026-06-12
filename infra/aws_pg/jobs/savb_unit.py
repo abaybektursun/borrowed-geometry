@@ -116,7 +116,7 @@ def main():
     tok = AutoTokenizer.from_pretrained(ent.repo_id, revision=ent.revision)
 
     # ---- base side: decoder sd + frozen-prompt basis ----
-    wiki = load_dataset("wikitext", "wikitext-2-raw-v1")["test"]["text"]
+    wiki = load_dataset(TE.WIKITEXT_REPO, TE.WIKITEXT_CONFIG)["test"]["text"]
     prompts, prompt_sha = SBV.wiki_prompts(wiki)
     base = AutoModelForCausalLM.from_pretrained(
         ent.repo_id, revision=ent.revision, torch_dtype=torch.bfloat16,

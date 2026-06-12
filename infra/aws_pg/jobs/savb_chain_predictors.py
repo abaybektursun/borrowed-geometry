@@ -59,7 +59,7 @@ def main():
 
     ent = ENTITIES["L0_g1"]
     tok = AutoTokenizer.from_pretrained(ent.repo_id, revision=ent.revision)
-    wiki = load_dataset("wikitext", "wikitext-2-raw-v1")["test"]["text"]
+    wiki = load_dataset(TE.WIKITEXT_REPO, TE.WIKITEXT_CONFIG)["test"]["text"]
     prompts, prompt_sha = SBV.wiki_prompts(wiki)
 
     base = AutoModelForCausalLM.from_pretrained(
