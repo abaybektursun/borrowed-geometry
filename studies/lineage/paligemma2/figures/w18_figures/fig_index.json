@@ -1,0 +1,14 @@
+{
+ "f1_ordinal_forest": {
+  "claim": "H_deeper-than-engineered supported",
+  "tag": "CONFIRMATORY"
+ },
+ "f2_rmu_ladder": {
+  "claim": "shallow relearning curve",
+  "tag": "DISCOVERY/CONFIRMATORY@375"
+ },
+ "f3_probe_corner": {
+  "claim": "no detectable resurfacing at limited power",
+  "tag": "DISCOVERY"
+ }
+}

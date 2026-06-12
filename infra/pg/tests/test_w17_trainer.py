@@ -71,6 +71,30 @@ def test_letter_ids_distinct_and_single():
     assert R.letter_token_ids(StubTok()) == [65, 66, 67, 68]
 
 
+def test_letter_ids_mistral_fallback():
+    # Mistral/Llama SP splits the leading space: encode(' A') → 2 tokens; the
+    # resolver must fall back to the explicit '▁A' vocab entry (W18 incident).
+    class MistralStub(StubTok):
+        VOCAB_MAP = {"\u2581A": 330, "\u2581B": 365, "\u2581C": 334, "\u2581D": 384}
+        unk_token_id = 0
+
+        def encode(self, text, add_special_tokens=False):
+            if text in (" A", " B", " C", " D"):
+                return [29871, 65 + " ABCD".index(text[1]) - 1]   # split: ▁ + letter
+            return super().encode(text, add_special_tokens)
+
+        def convert_tokens_to_ids(self, tok):
+            return self.VOCAB_MAP.get(tok, self.unk_token_id)
+
+    assert R.letter_token_ids(MistralStub()) == [330, 365, 334, 384]
+
+    class BrokenStub(MistralStub):
+        VOCAB_MAP = {}
+    import pytest as _pt
+    with _pt.raises(AssertionError):
+        R.letter_token_ids(BrokenStub())
+
+
 def test_batches_partition():
     b = R.qa_train_step_batches(list(range(10)), 4)
     assert b == [(0, 4), (4, 8), (8, 10)]

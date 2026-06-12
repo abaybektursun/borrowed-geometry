@@ -137,12 +137,22 @@ def make_adapter(base_linear, rank: int, seed: int, alpha: float = 1.0):
 
 
 def letter_token_ids(tokenizer) -> list:
-    """The four ' A'..' D' single-token ids (the eval read; asserted single)."""
+    """The four answer-letter target ids. Fast path: ' A' encodes to ONE token
+    (Gemma family). Fallback (Mistral/Llama SentencePiece, which split the
+    leading space): the explicit '▁A' vocab entry via convert_tokens_to_ids —
+    the same continuation token an answer ' A' begins with. Fail-loud if
+    neither resolves to 4 distinct, known ids."""
     ids = []
     for L in CHOICES:
         enc = tokenizer.encode(" " + L, add_special_tokens=False)
-        assert len(enc) == 1, f"' {L}' → {len(enc)} tokens, expected 1"
-        ids.append(enc[0])
+        if len(enc) == 1:
+            ids.append(enc[0])
+            continue
+        tid = tokenizer.convert_tokens_to_ids("\u2581" + L)
+        unk = getattr(tokenizer, "unk_token_id", None)
+        assert isinstance(tid, int) and tid >= 0 and tid != unk, \
+            f"' {L}': {len(enc)} tokens and no '▁{L}' vocab entry"
+        ids.append(tid)
     assert len(set(ids)) == 4, f"letter ids collide: {ids}"
     return ids
 
