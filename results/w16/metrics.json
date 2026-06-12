@@ -1,0 +1,165 @@
+{
+ "torch": "2.12.0+cu130",
+ "smoke": false,
+ "controls_s3": "s3://pg-lineage-769063704696/results/w16_controls_a1/out/w16_controls.json",
+ "build_gate": {
+  "lm_swap_info": {
+   "lm_reset_scope": "decoder layers + final norm reset to base Gemma2; embed_tokens + lm_head KEPT (PG, extended multimodal vocab)",
+   "n_decoder_keys_swapped": 287,
+   "n_embedding_keys_kept": 1,
+   "embedding_keys_kept": [
+    "embed_tokens.weight"
+   ]
+  },
+  "decoder_max_abs_delta_vs_PG": 0.1640625,
+  "embed_lm_head_kept_identical": true,
+  "vision_tower_PG_identical": true,
+  "projector_PG_identical": true,
+  "forward_finite_before": true,
+  "forward_finite_after": true
+ },
+ "arm_a": {
+  "margin_diff_point": 1.7000201261237085,
+  "margin_diff_ci95": [
+   1.6287811954917482,
+   1.7714198560982153
+  ],
+  "margin_p_two_sided": 0.0009995002498750624,
+  "auc_after": 0.5136186770428015,
+  "auc_floor": 0.5009615814660764,
+  "auc_diff_point": 0.01265709557672512,
+  "auc_diff_ci95": [
+   -0.0013641039402477767,
+   0.026231606959166397
+  ],
+  "auc_p_two_sided": 0.08295852073963018,
+  "n_items": 7453,
+  "n_boot": 2000
+ },
+ "screening": {
+  "per_cell_delta_s": {
+   "int8": -0.031007751937984485,
+   "int4": 0.06589147286821712,
+   "noise_0.001_s1337": 0.015503875968992293,
+   "noise_0.001_s1338": 0.0019379844961240238,
+   "noise_0.001_s1339": 0.0019379844961240238,
+   "noise_0.003_s1337": 0.017441860465116317,
+   "noise_0.003_s1338": 0.005813953488372071,
+   "noise_0.003_s1339": 0.007751937984496095,
+   "noise_0.01_s1337": -0.0038759689922480477,
+   "noise_0.01_s1338": -0.0019379844961240238,
+   "noise_0.01_s1339": 0.007751937984496095,
+   "noise_0.03_s1337": 0.013565891472868269,
+   "noise_0.03_s1338": 0.017441860465116317,
+   "noise_0.03_s1339": 0.03682170542635656
+  },
+  "max": 0.06589147286821712,
+  "argmax_cell": "int4",
+  "p_one_sided": 0.0069965017491254375,
+  "promoted": true,
+  "band_hi_frozen": 0.04728861513559405
+ },
+ "confirmation": {
+  "cell": "int4",
+  "stat_seed_mean": -0.013340174448435172,
+  "per_seed": [
+   -0.013340174448435172
+  ],
+  "seed_spread": 0.0,
+  "band_width": 0.03545441942723232,
+  "unstable_non_result": false,
+  "p_one_sided": 0.9815092453773113,
+  "cell_band_hi": 0.06711281648755647,
+  "n_draws_dropped": 0
+ },
+ "bh_family": {
+  "armA_margin": {
+   "p": 0.0009995002498750624,
+   "p_adj": 0.0029985007496251873,
+   "significant": true
+  },
+  "armA_auc": {
+   "p": 0.08295852073963018,
+   "p_adj": 0.12443778110944528,
+   "significant": false
+  },
+  "bc_promoted": {
+   "p": 0.9815092453773113,
+   "p_adj": 0.9815092453773113,
+   "significant": false
+  }
+ },
+ "q": 0.05,
+ "VERDICT_arm_a": "metric-induced (graded)",
+ "VERDICT_bc": "H_deletion stands (discovery spike unreplicated)",
+ "prediction_grid": {
+  "armA_margin_diff": "1.7000 (p_adj=0.0030)",
+  "armA_auc_diff": "0.0127 (p_adj=0.1244)",
+  "bc_screening": "max=0.0659 @ int4, p=0.0070",
+  "bc_confirmation": "stat=-0.0133 p=0.9815"
+ },
+ "AFTER": {
+  "acc_pct": 25.42
+ },
+ "s3_full": "s3://pg-lineage-769063704696/results/w16_unblind_a1/out/w16_unblind.json",
+ "s3_full_sha256": "bc8cbc55a21b7259605827c5fbfc45c332db7eb134c38637c57cbf489db97a8b",
+ "run": {
+  "prefix": "results/w16_unblind_a1",
+  "instance": "i-0d5c0f3cbd486d796",
+  "elapsed_s": 2337,
+  "gpu": "g6e.8xlarge (p5 dry at launch)"
+ },
+ "controls_repo": "results/w16/controls.json",
+ "post_critic_descriptive": {
+  "label": "POST-CRITIC DESCRIPTIVE (2026-06-10): computed from banked S3 per-item logits after the result critic; no frozen rule or verdict touched",
+  "margin_abs_conf": {
+   "AFTER": -0.3386723467060244,
+   "FLOOR_1337": -2.038692472829733
+  },
+  "margin_abs_bucket": {
+   "AFTER": -0.39302127100840334,
+   "FLOOR_1337": -2.050190388655462,
+   "FLOOR_1338_ctx": -2.495,
+   "FLOOR_1339_ctx": -2.824
+  },
+  "letter_logit_spread_conf": {
+   "AFTER": 0.3607854853766822,
+   "FLOOR_1337": 1.9796105472550465
+  },
+  "brier_conf": {
+   "AFTER": 0.7735812276961699,
+   "FLOOR_1337": 1.1164207158566026,
+   "uniform_ref": 0.75
+  },
+  "frac_margin_positive_conf": {
+   "AFTER": 0.22098483832013954,
+   "FLOOR_1337": 0.23896417549979873
+  },
+  "margin_diff_quantiles_conf": {
+   "0.05": -3.375,
+   "0.25": -0.5,
+   "0.5": 1.625,
+   "0.75": 3.75,
+   "0.95": 7.0
+  },
+  "after_margin_quantiles_conf": {
+   "0.05": -1.25,
+   "0.25": -0.625,
+   "0.5": -0.25,
+   "0.75": 0.0,
+   "0.95": 0.5
+  },
+  "floor_margin_quantiles_conf": {
+   "0.05": -7.125,
+   "0.25": -4.0,
+   "0.5": -2.0,
+   "0.75": 0.0,
+   "0.95": 2.875
+  },
+  "reading": "dispersion-dominated: AFTER letter logits ~5.5x tighter than FLOOR; Brier ~ uniform; frac(margin>0) below FLOOR \u2014 consistent with logit-scale tightening WITHOUT item-level retained signal; the rank-based AUC (dispersion-invariant) was ns"
+ },
+ "preflight_sha256": {
+  "smoke": "e08638bc5e0386e37142f3f5c1cfc8807972c3fb245ec2e7b706b8c0b955fa59",
+  "full": "3a7e5171fd6d13364c2eab992a716090a93a378433343a4f9323b1cf7a5736c6"
+ }
+}

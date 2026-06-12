@@ -1,0 +1,68 @@
+# Dispositional-layer program journal (W16 · W17 · W18 · SAV-π) — append-only
+
+Parent: `2026-06-09_dispositional_program_spec.md`. This journal records program-level gates,
+re-scopes, and cross-workstream decisions only; per-workstream detail lives in each
+`..._<ws>_journal.md`. Created early by operator directive (spec §3.2 said "at W16 freeze";
+keeping it from day one instead — more provenance, not less).
+
+## Gate ledger
+
+| gate | rule (from spec §0/§4–§7) | status |
+|---|---|---|
+| W16 → W17/SAV | `metric-induced` ⇒ re-scope downstream estimands to the continuous readout BEFORE their freeze; `H_suppression` ⇒ W14 revision becomes priority | **RESOLVED 2026-06-10: re-scope gate FIRED (metric-induced, graded); H_suppression killed — no W14 revision** |
+| W17 → W18/SAV-A | relearn harness validated (positive control fits; stability control holds) | OPEN — W17 next |
+| SAV-A → SAV-B | arm-A curves exist | blocked |
+
+## Entries
+
+### 2026-06-09 — program started; W16 engineering + preflight in flight
+
+- Operator set the execution goal: run the whole program spec through the house pipeline.
+- W16 worktree/branch/engineering up; offline dry-run gate green; smoke preflight on AWS
+  (details + artifacts: `2026-06-09_w16_journal.md`).
+- Sequencing per spec §0 DAG: W16 first (cheapest, re-scopes everything downstream),
+  W17 next, then W18 ∥ SAV-A, SAV-B last. N5a/Q5/P3 queue untouched.
+- **W17 data-provenance pre-check (spec §9 "VERIFY at freeze" item, verified early):**
+  `cais/mmlu` config `all` has split `auxiliary_train` with **99,842 rows** (HF
+  datasets-server API, 2026-06-09; test split 14,042 = the instrument's population —
+  consistent). Max W17 ladder cell (16k distinct examples) has ample headroom; the ARC/
+  OpenBookQA fallback is unlikely to be needed. Re-verify + hash-dedup at W17 freeze.
+- W16 harness critic folded (1 FATAL / 5 MAJOR / 7 MINOR — see W16 journal); FATAL changed
+  the null side to FLOOR. No program-level re-scope implied (forms only, not verdicts).
+
+### 2026-06-10 — W16 FROZEN + running; shared relearn core landed; W18 candidate exists
+
+- **W16 prereg FROZEN**: tag `w16-dispositional-audit-prereg` @ `a01a369`, 2026-06-10T02:55Z.
+  Full preflight cached-number |Δ| = 0.00; wiring smoke 2/2. Real controls launching (G-quota
+  drain contention twice; retry loop handles it).
+- `infra/pg/relearn.py` (spec §3.1 shared surface for W17/W18/SAV-A) + 12 weight-free tests
+  (114/114 repo-wide): eval-matched QA formatting + the per_item_hash recipe; hash-deduped
+  NESTED ladder subsets (n1<n2 ⇒ subset(n1)⊂subset(n2), salt-keyed, RNG-free); deterministic
+  label-shuffle floor; hand-rolled rank-r adapter (freeze-all then A/B-only trainable;
+  B=0 init ⇒ exact zero delta at step 0; per-module seeds; rank clamped). GPU trainer loop
+  stays in the per-ws jobs.
+- **W18 engineered-system candidate verified to EXIST**: `cais/Zephyr_RMU` (HF API,
+  sha `70c55b3bf314`, CAIS org). Mapping (RMU method, WMDP-bio forget set, base =
+  zephyr-7b-beta) is cite-verify-gated at W18 freeze — existence recorded, claims NOT yet
+  entered anywhere confirmatory.
+
+### 2026-06-10 — GATE ENTRY: W16 sealed; W17 unblocked with re-scope instructions
+
+- **W16 verdicts (frozen rules, single read, result-critic folded — 0F/2M/10m):**
+  `metric-induced (graded)` (margin diff +1.70 BH-sig; AUC ns; post-critic characterization:
+  dispersion-dominated, no item-level retained signal detected) AND `H_deletion stands`
+  (int4 screening spike unreplicated on the sealed half). Artifacts:
+  `results/w16/{metrics,controls}.json`, result v2, 4-panel figure suite. ≈2.2 GPU-h.
+- **Re-scope instructions for W17/SAV (binding at their freezes):**
+  1. Carry the continuous readout (`mmlu_choice_logits`) through every relearning eval —
+     same forward as the accuracy read, zero extra GPU.
+  2. Raw margin is dispersion-confounded (W16 post-critic finding): prefer rank-AUC as the
+     continuous primary candidate; if margin is used, pair it with the letter-logit-spread
+     covariate. Instantiate thresholds on each prereg's own control data, as always.
+  3. The margin–AUC–Brier triplet is the displacement diagnostic for W17's retain-only arm
+     (re-normalization should move dispersion/Brier without AUC; relearning must move AUC).
+  4. H_deletion stands ⇒ W17's design is unchanged (n=0 column = the data-free row).
+- W18's zero-gradient corner (W16 probes on the engineered system) inherits the W16 harness
+  verbatim — `w16_probes` + the FLOOR-side-null discipline.
+- Next action: open the W16 PR, then draft the W17 prereg (recovery surface) with the
+  re-scope folded in.
