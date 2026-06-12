@@ -168,6 +168,18 @@ weight-analysis lineage" search.
     Q/K are **sign-ambiguous** (a-CI crosses 0 — *not* "reverse"). Enrichment-above-chance, not
     majority-span; task-specificity (N5) + function untested. **Non-disjoint ⇒ GO Tier-2.**
   - Running journal: [`2026-05-31_pi_trajectory_journal.md`](research/2026-05-31_pi_trajectory_journal.md).
+- **SAV (dispositional program §7, 2026-06-11→12, SEALED):**
+  - **SAV-A** ([result](research/2026-06-12_sav_a_result.md), prereg tag
+    `sav-a-lineage-savings-prereg`): chain savings ladder (Gemma-1 shell, r=512, recipe E) →
+    **H_collapsed (consumed-to-floor qualifier)** — savings PG1 +0.399 [0.293, 0.507] adj-sig;
+    π0 +0.047 ns; π0.5 +0.009 ns; drops PG1−π0/PG1−π0.5 sig. Latent text capability survives
+    the PaliGemma hop, is gradient-terminal after robot-policy co-training (16k radius).
+  - **SAV-B** ([result](research/2026-06-12_sav_b_result.md), tag `sav-b-pred-prereg`,
+    DISCOVERY): **H_repr-predicts-latent SUPPORTED, between-regime scope** — layer-9 subspace
+    overlap adds LOO power over L2/LMC (ΔLOO-R² +0.808, perm p 0.012; 13 units = chain + 10
+    ft-task checkpoints); all gain in the 3 low-overlap units; L2 saturates within-family.
+  - Journal: [`2026-06-11_sav_a_journal.md`](research/2026-06-11_sav_a_journal.md). Figures:
+    `figures/sav_figures/`, `figures/savb_figures/`.
 - **Next artifact:** `research/<date>_trajectory_prereg.md` (the frozen full protocol, both hops + the
   Tier-2 function arm + N5/N6 matched-FT nulls), then the Tier-2 GPU arm.
 
