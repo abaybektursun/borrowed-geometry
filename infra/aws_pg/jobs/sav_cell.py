@@ -111,6 +111,8 @@ def main():
     model, swap_info = SB.load_swapback_model(dec, device)
     del dec
     torch.cuda.empty_cache()
+    if pi05_local and pathlib.Path(pi05_local).exists():
+        pathlib.Path(pi05_local).unlink()      # 7.4 GB per step accumulates → disk-full (s1339 incident)
 
     # ---- adapters + data + training ----
     arep = R.attach_adapters(model.model, rank=args.rank, seed=args.seed, alpha=args.alpha)
