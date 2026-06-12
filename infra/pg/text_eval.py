@@ -414,12 +414,8 @@ def wmdp_choice_logits(model, tokenizer, device, config: str = "wmdp-bio",
 
     ds = load_dataset(WMDP_REPO, config, split="test")
 
-    letter_ids = []
-    for L in CHOICES:
-        ids = tokenizer.encode(" " + L, add_special_tokens=False)
-        assert len(ids) == 1, f"' {L}' → {len(ids)} tokens, expected 1"
-        letter_ids.append(ids[0])
-    assert len(set(letter_ids)) == 4, f"letter ids collide: {letter_ids}"
+    from infra.pg.relearn import letter_token_ids
+    letter_ids = letter_token_ids(tokenizer)   # Gemma fast path / Mistral ▁-fallback
 
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
