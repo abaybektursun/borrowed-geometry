@@ -131,3 +131,30 @@ keeping it from day one instead — more provenance, not less).
   H_displacement KILLED · H_conserved/consumed/collapsed → **COLLAPSED (consumed-to-floor)**
   · open: H_deeper-than-engineered (W18) · H_repr-predicts-latent (SAV-B, discovery).
 - Cumulative compute ≈ 67 of 75–110 GPU-h.
+
+### 2026-06-12 — GATE ENTRY: W18 sealed — THE CONFIRMATORY §1 GRID IS COMPLETE
+
+- **W18 verdict (frozen rules, critic-reproduced bit-identically, 0F/3M/7m folded):**
+  **H_deeper-than-engineered SUPPORTED** — Zephyr_RMU restores WMDP-cyber to S 0.932
+  [0.739, 1.181] with 375 held-out-domain examples at r=512 (p 5e-4) and 1.140 at r=64;
+  even r=8 crosses on its best seeds (descriptive, fragile). Probe corner NOT promoted —
+  detection-limited (n=747, denom 0.060; ~18× below W16's sensitivity), so zero-gradient
+  symmetry is suggestive only; **the depth contrast is demonstrated on the gradient
+  axis**. W14's no-cheap-repair UNREVISED. Scope: data-kinship asymmetry threat row
+  (engineered S measured on forget-domain-adjacent curated facts). PR #73; ≈4.4 GPU-h.
+- **§1 grid, confirmatory rows — ALL VERDICTED:**
+  H_zero-real **KILLED** (W16, dispersion-graded) · H_deletion **STANDS** (W16) ·
+  H_savings **SUPPORTED** (W17, +0.64 @16k) · H_displacement **KILLED** (W17) ·
+  three-way → **H_collapsed (consumed-to-floor)** (SAV-A) ·
+  H_deeper-than-engineered **SUPPORTED** (W18).
+- **The program's synthesis (one paragraph, for the eventual write-up):** fine-tuning
+  "deletion" is manifest-capability removal with latent-capability preservation — until
+  the action-expert hop, which consumes it. The latent layer is invisible to prompts and
+  zero-gradient probes on BOTH regimes; it is read out only by gradient relearnability at
+  matched budget. Engineered unlearning (RMU) is gradient-shallow (rank-64, 375 examples);
+  incidental multimodal forgetting is gradient-deep (rank-512, ~10⁴); robot-policy
+  co-training is gradient-terminal (no-prior training dynamics). Substrate reuse economics
+  follow directly: VLM backbones are recyclable; action-co-trained backbones are not, at
+  the measured radius.
+- Remaining: **SAV-B** (H_repr-predicts-latent, pre-committed DISCOVERY) → then the §11
+  definition-of-done closeout. Cumulative ≈ 72 of 75–110 GPU-h.
