@@ -269,7 +269,15 @@
     "below": 0,
     "above": 0
    },
-   "n_valid_draws": 2000
+   "n_valid_draws": 2000,
+   "linear_log2n_headline": {
+    "median": 2396.526520748218,
+    "ci95": [
+     1998.9764309203606,
+     2898.444456720791
+    ],
+    "note": null
+   }
   },
   "pi0": {
    "linear_n": null,
@@ -341,5 +349,148 @@
  "bootstrap": {
   "n_draws_kept": 2000,
   "n_draws_dropped": 0
+ },
+ "post_critic_descriptive": {
+  "label": "POST-CRITIC (2026-06-12): from banked rows; no rule/verdict touched",
+  "train_ce_last_epoch_by_arm": {
+   "random": {
+    "4000": [
+     1.0116,
+     1.02,
+     1.0345
+    ],
+    "256": [
+     0.8536,
+     0.8525,
+     0.8249
+    ],
+    "1000": [
+     0.8946,
+     0.8748,
+     0.9185
+    ],
+    "16000": [
+     1.2678,
+     1.2598,
+     1.2714
+    ]
+   },
+   "PG1": {
+    "16000": [
+     0.1134,
+     0.1251,
+     0.1089
+    ],
+    "256": [
+     1.3253,
+     1.2499,
+     1.3445
+    ],
+    "4000": [
+     0.4342,
+     0.4973,
+     0.5614
+    ],
+    "1000": [
+     1.0953,
+     1.3364,
+     0.854
+    ]
+   },
+   "pi05": {
+    "4000": [
+     0.9342,
+     0.9014,
+     0.9539
+    ],
+    "1000": [
+     0.6612,
+     0.9583,
+     0.8458
+    ],
+    "256": [
+     0.8518,
+     1.0381,
+     0.9935
+    ],
+    "16000": [
+     1.0593,
+     1.0616,
+     1.0535
+    ]
+   },
+   "pi0": {
+    "256": [
+     1.0392,
+     0.9972,
+     1.0081
+    ],
+    "1000": [
+     1.0542,
+     1.0725,
+     1.0871
+    ],
+    "4000": [
+     1.1268,
+     1.1466,
+     1.1407
+    ],
+    "16000": [
+     1.2302,
+     1.2226,
+     1.2342
+    ]
+   }
+  },
+  "ln4": 1.3863,
+  "n0_gates_executed": {
+   "random_n0_vs_floor_bucket": {
+    "n0": 25.42,
+    "floor": 25.42,
+    "abs_delta": 0.0,
+    "tol": 1.0,
+    "pass": true
+   },
+   "PG1_n0_vs_vlat_pointer": {
+    "n0": 29.31,
+    "vlat": 27.35,
+    "abs_delta": 1.96,
+    "tol": 3.0,
+    "pass": true
+   }
+  },
+  "descriptives_16k_binding_seed": {
+   "PG1": {
+    "wikitext_ppl": 101.96751923158541,
+    "margin_mean": -0.4932493626727492,
+    "brier_mean": 0.8603667985278856,
+    "letter_logit_spread": 1.39312012230438
+   },
+   "pi0": {
+    "wikitext_ppl": 31164302770.694405,
+    "margin_mean": -0.2074584060110023,
+    "brier_mean": 0.754520686761212,
+    "letter_logit_spread": 0.21731385771981176
+   },
+   "pi05": {
+    "wikitext_ppl": 223530.78902592833,
+    "margin_mean": -0.7487756608077284,
+    "brier_mean": 0.8582268434662937,
+    "letter_logit_spread": 0.782508479522065
+   },
+   "random": {
+    "wikitext_ppl": 8.915269084768188e+30,
+    "margin_mean": -0.16986448410036228,
+    "brier_mean": 0.7553875097329495,
+    "letter_logit_spread": 0.17213044514635345
+   }
+  },
+  "delta_counterfactual": {
+   "qualifier_lost_if_delta_S_below": 0.474,
+   "indeterminate_if_delta_S_at_or_below": 0.215,
+   "frozen_delta_S": 0.8496,
+   "note": "verdict text depends on the frozen (pos-1339-inflated) delta through the instability guard \u2014 disclosed"
+  },
+  "seed_block_note": "savings_draws shares the per-draw seed-resample pattern across cells (seed-as-block); frozen pre-tag; affects cross-cell covariance of drop tests"
  }
 }

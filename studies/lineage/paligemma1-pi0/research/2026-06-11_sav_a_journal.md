@@ -138,3 +138,19 @@ only; W17 contributes process + code, never numbers.
 - On 4× green: sync 66 rows → `sav_unblind` aggregator (frozen m=6 + precedence; δ-width
   disclosure already on record) → result doc → result critic → fold → program §1 grid row
   + SAV-B gate decision.
+
+### 2026-06-12 — retro entries (marked as such, per critic m5) + UNBLIND + fold: SAV-A SEALED
+
+- RETRO: π0.5 pipeline died at step 16/16 (root-disk exhaustion — 15 × 7.4 GB sealed-decoder
+  copies accumulated; `sav_cell` now unlinks after build); the s1339 cell re-ran whole under
+  `sav_cellsE_pi05_fix` (intercurrent rule). RETRO: the second capacity drought delayed the
+  840-min relaunch; first wave (480-min budgets) was killed at ~7 min — recipe E tripled
+  cell time past the original budget.
+- **UNBLIND (66 rows, frozen m=6 + precedence): H_collapsed (consumed-to-floor qualifier)**
+  — savings PG1 +0.399 [0.293, 0.507] p_adj 0.002; π0 +0.047 ns; π0.5 +0.009 ns; drops
+  PG1−π0 +0.352 and PG1−π0.5 +0.390 both sig; π0−π0.5 ns. PG1 n_half 2,891 lin / 2,397 log₂.
+- **Result critic: 0F/4M/8m — folded** (`2026-06-12_sav_a_result_critic.md`): δ-guard
+  counterfactual tabled (qualifier survives only under the inflated frozen δ); per-arm
+  train-CE check decisive (π0 trains like random); n0 gates pass; headline re-scoped to the
+  16k budget radius.
+- Realized SAV-A compute ≈ 40 GPU-h; program cumulative ≈ 67 of 75–110.
