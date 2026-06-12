@@ -109,3 +109,25 @@ keeping it from day one instead — more provenance, not less).
   SUPPORTED; H_displacement KILLED; remaining open: H_deeper-than-engineered (W18),
   H_conserved/consumed/collapsed (SAV-A, in flight), H_repr-predicts-latent (SAV-B,
   blocked on SAV-A).
+
+### 2026-06-12 — GATE ENTRY: SAV-A sealed (the program headline); SAV-B unblocked
+
+- **SAV-A verdict (frozen rules, critic-reproduced bit-for-bit, 0F/4M/8m folded):**
+  **H_collapsed (consumed-to-floor qualifier)** — savings(PG1) +0.399 [0.293, 0.507]
+  p_adj 0.002; savings(π0) +0.047 ns; savings(π0.5) +0.009 ns; drops PG1−π0 +0.352 and
+  PG1−π0.5 +0.390 sig; π0−π0.5 ns. Scope: 16k-budget radius, frozen recipe E. Decisive
+  corroboration: π0 TRAINS like the random decoder (CE rises 1.01→1.23, never fits) while
+  PG1 fits to 0.11 under identical conditions. PR #72.
+- **The program's central narrative is now complete on the latent axis:** one multimodal
+  hop CONSERVES latent capability (W17 Gemma-2: +0.64 @16k; SAV-A Gemma-1: +0.40 AUC,
+  n_half ≈ 2.4–2.9k); the ROBOT-POLICY hop CONSUMES it to the no-prior floor (π0/π0.5) —
+  manifest deletion (VLAT) and latent consumption coincide at hop 2, whereas hop 1 deletes
+  manifestly but preserves latently. Deployment-reuse implication: VLM backbones are
+  recyclable substrates; action-expert co-trained backbones are not (at this radius).
+- **SAV-B UNBLOCKED** (arm-A curves exist; maximal dynamic range 0.40 → 0.05 across one
+  hop; the π0 rank-AUC whisper is its secondary target). W18 remains the last confirmatory
+  grid row (prereg v1 + instruments ready).
+- §1 grid status: H_zero-real KILLED · H_deletion STANDS · H_savings SUPPORTED ·
+  H_displacement KILLED · H_conserved/consumed/collapsed → **COLLAPSED (consumed-to-floor)**
+  · open: H_deeper-than-engineered (W18) · H_repr-predicts-latent (SAV-B, discovery).
+- Cumulative compute ≈ 67 of 75–110 GPU-h.
