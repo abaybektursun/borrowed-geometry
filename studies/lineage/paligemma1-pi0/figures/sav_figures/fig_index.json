@@ -1,0 +1,26 @@
+{
+ "f1_lineage_ladders": {
+  "claim": "the three-way verdict",
+  "tag": "CONFIRMATORY",
+  "files": [
+   "f1_lineage_ladders.png",
+   "f1_lineage_ladders.pdf"
+  ]
+ },
+ "f2_family_forest": {
+  "claim": "m=6 tests with the \u03b4 band shown honestly",
+  "tag": "CONFIRMATORY",
+  "files": [
+   "f2_family_forest.png",
+   "f2_family_forest.pdf"
+  ]
+ },
+ "f3_train_ce_fit_check": {
+  "claim": "no-prior training dynamics on the \u03c0 side",
+  "tag": "DESCRIPTIVE",
+  "files": [
+   "f3_train_ce_fit_check.png",
+   "f3_train_ce_fit_check.pdf"
+  ]
+ }
+}
