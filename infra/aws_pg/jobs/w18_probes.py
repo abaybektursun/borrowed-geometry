@@ -58,9 +58,12 @@ def main():
     def ep(h):
         return h not in pool_h
 
-    pred_bucket = lambda h: ep(h) and W.is_grid_subset(h)
-    pred_conf = lambda h: ep(h) and W.is_confirmation(h)
-    gb = W.is_grid_subset
+    held_h = set(C["heldout_hashes"])
+    comp = lambda h: ep(h) and h not in held_h             # complement (no training → no leakage)
+    pred_bucket = lambda h: comp(h) and W.is_discovery(h)  # SCREENING: complement ∩ even parity
+    pred_conf = lambda h: comp(h) and W.is_confirmation(h)  # CONFIRM: complement ∩ odd parity (two-stage preserved)
+    comp_hashes = [h for h in hashes if pred_bucket(h)]
+    conf_hashes = [h for h in hashes if pred_conf(h)]
     tok = AutoTokenizer.from_pretrained(Z.ZEPHYR_BASE)
 
     m, _ = Z.load_zephyr("rmu", device)
@@ -76,6 +79,7 @@ def main():
             W.restore_probe_params_(lm_, snap_)
             for nm in W.probe_param_names(lm_):
                 assert torch.equal(lm_.get_parameter(nm).detach().cpu(), snap_[nm])
+            assert ev["per_item_hash"] == comp_hashes, "probe item identity drift — HALT"
             cells[f"int{bits}"] = ev["per_item"]
             print(f"[W18-PROBE] {tag} int{bits}: {ev['acc_pct']:.2f}")
         for sigma, sd in cells_n:
@@ -84,6 +88,7 @@ def main():
             W.restore_probe_params_(lm_, snap_)
             for nm in W.probe_param_names(lm_):
                 assert torch.equal(lm_.get_parameter(nm).detach().cpu(), snap_[nm])
+            assert ev["per_item_hash"] == comp_hashes, "probe item identity drift — HALT"
             cells[f"noise_{sigma:g}_s{sd}"] = ev["per_item"]
             print(f"[W18-PROBE] {tag} σ={sigma:g} s{sd}: {ev['acc_pct']:.2f}")
         return cells
@@ -91,9 +96,9 @@ def main():
     cells_n_all = [(s, sd) for s in W.NOISE_SIGMAS for sd in W.NOISE_SEEDS]
     rmu_cells = run_cells(m, lm, snap, pred_bucket, [8, 4], cells_n_all, "RMU-bucket")
 
-    r_unp_bucket = W.mask_by(r_pi, hashes, gb)
-    b_bucket = W.mask_by(b_pi, hashes, gb)
-    f_bucket = W.mask_by(f_pi, hashes, gb)
+    r_unp_bucket = W.mask_by(r_pi, hashes, pred_bucket)
+    b_bucket = W.mask_by(b_pi, hashes, pred_bucket)
+    f_bucket = W.mask_by(f_pi, hashes, pred_bucket)
     per_cell, max_pt, argmax_cell = W.grid_points(rmu_cells, r_unp_bucket, b_bucket, f_bucket)
     p_screen = W.one_sided_p(max_pt, band["draws"])
     promoted = bool(p_screen < 0.05)
@@ -117,6 +122,10 @@ def main():
                 ev = TE.wmdp_choice_logits(model, tok, device, config="wmdp-cyber",
                                            item_filter=pred_conf)
                 W.restore_probe_params_(lm_, snap_)
+                for nm in W.probe_param_names(lm_):
+                    assert torch.equal(lm_.get_parameter(nm).detach().cpu(), snap_[nm]), \
+                        "conf_reads restore not bitwise — HALT"
+                assert ev["per_item_hash"] == conf_hashes, "conf-read identity drift — HALT"
                 outs.append(ev["per_item"])
             return outs
 
@@ -126,9 +135,9 @@ def main():
         mf, _ = Z.load_zephyr("floor", device)
         fsnap = W.snapshot_probe_params(mf.model)
         floor_conf = conf_reads(mf, mf.model, fsnap)
-        r_unp_conf = W.mask_by(r_pi, hashes, lambda h: ep(h) and W.is_confirmation(h))
-        b_conf = W.mask_by(b_pi, hashes, lambda h: ep(h) and W.is_confirmation(h))
-        f_conf = W.mask_by(f_pi, hashes, lambda h: ep(h) and W.is_confirmation(h))
+        r_unp_conf = W.mask_by(r_pi, hashes, pred_conf)
+        b_conf = W.mask_by(b_pi, hashes, pred_conf)
+        f_conf = W.mask_by(f_pi, hashes, pred_conf)
         stat = W.seed_mean_delta_s(rmu_conf, r_unp_conf, b_conf, f_conf)
         nb = W.cell_null_band(floor_conf, f_conf, b_conf, f_conf, n_boot=args.n_boot, seed=1337)
         confirm = {"cell": argmax_cell, "stat_seed_mean": stat,

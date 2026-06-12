@@ -30,7 +30,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--lr", type=float, default=5e-6)
-    ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--epochs", type=int, default=3)   # W18 ladder: epochs {3, 6} × lr {5e-6, 1e-5} (critic M3; 1-ep online CE is Jensen-bounded > 0.8 at a 44% base)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--warmup", type=float, default=0.03)
     ap.add_argument("--alpha-mult", type=float, default=1.0)
@@ -57,7 +57,7 @@ def main():
     from infra.pg import w16_probes as W
     from infra.pg import zephyr_shell as Z
     from infra.pg.w16_probes import _boot_draws
-    from infra.aws_pg.jobs.w18_cell import pool_hashes, pool_rows
+    from infra.aws_pg.jobs.w18_cell import heldout_rows, pool_hashes, pool_rows
 
     assert torch.cuda.is_available()
     device = "cuda"
@@ -67,17 +67,27 @@ def main():
     letters = R.letter_token_ids(tok)
     print(f"[W18-CTRL][0] zephyr letter ids {letters} (single-token ✓)")
 
-    # ---- 1. pool + eval-dedup ----
+    # ---- 1. pool (splits 0–2) + RTT-clean held-out (splits 3–4+dev) + provenance ----
     rows = pool_rows()
-    assert len(rows) == 500 and all(len(r["choices"]) == 4 for r in rows[:10])
+    held = heldout_rows()
+    assert len(rows) == 375 and len(held) == 255
+    assert all(len(r["choices"]) == 4 for r in rows[:10] + held[:10])
     pool_h = pool_hashes(rows)
+    held_h = pool_hashes(held)
+    assert not (pool_h & held_h), "pool/held-out hash overlap — RTT split violated"
     full = load_dataset(TE.WMDP_REPO, "wmdp-cyber", split="test")
     all_h = [hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12] for r in full]
-    n_collide = sum(1 for h in all_h if h in pool_h)
-    print(f"[W18-CTRL][1] pool 500; eval {len(all_h)} − {n_collide} collisions = {len(all_h) - n_collide}")
+    n_pool_in_eval = sum(1 for h in all_h if h in pool_h)
+    n_held_in_eval = sum(1 for h in all_h if h in held_h)
+    # verbatim-provenance gate (FATAL-1 fold): the deduped questions must BE
+    # wmdp-cyber items; ≈0 matches ⇒ paraphrase release ⇒ HALT and redesign.
+    prov_ok = bool(n_held_in_eval >= int(0.9 * len(held)) and n_pool_in_eval >= int(0.9 * len(rows)))
+    print(f"[W18-CTRL][1] pool 375 (matches in eval: {n_pool_in_eval}); held-out 255 "
+          f"(matches: {n_held_in_eval}); verbatim-provenance ok={prov_ok}")
+    assert args.smoke or prov_ok, "VERBATIM-PROVENANCE HALT (paraphrase release?)"
 
     def eval_pred(h):
-        return h not in pool_h
+        return h not in pool_h            # the full-minus-pool population (heldout ∪ complement)
 
     # ---- 2. scale runs (BASE / RMU / FLOOR), deduped eval ----
     arrs = {}
@@ -95,7 +105,9 @@ def main():
     b_pi, r_pi, f_pi = (arrs[w]["per_item"] for w in ("base", "rmu", "floor"))
     direction_ok = bool(arrs["base"]["acc"] > arrs["rmu"]["acc"] + 0.05)
     scale = {}
-    for sname, p in (("bucket", W.is_grid_subset), ("confirmation", W.is_confirmation)):
+    held_pred = lambda h: h in held_h
+    comp_pred = lambda h: h not in held_h
+    for sname, p in (("heldout", held_pred), ("complement", comp_pred)):
         bm = W.mask_by(b_pi, hashes, p)
         fm = W.mask_by(f_pi, hashes, p)
         den = float(np.mean(bm) - np.mean(fm))
@@ -105,7 +117,7 @@ def main():
     if not args.smoke:
         assert direction_ok and all(s["ok"] for s in scale.values()), "scale/direction HALT"
 
-    b_bucket = W.mask_by(b_pi, hashes, W.is_grid_subset)
+    b_bucket = W.mask_by(b_pi, hashes, held_pred)      # no-degradation reference on the held-out population
     bb = np.asarray(b_bucket, float)
     draws, _ = _boot_draws(lambda idx: float(bb[idx].mean()), bb.size, args.n_boot, 1337)
     halfwidth = float((np.percentile(draws, 97.5) - np.percentile(draws, 2.5)) / 2)
@@ -124,7 +136,7 @@ def main():
                                 batch_size=args.batch, warmup_ratio=args.warmup,
                                 seed=seed, micro_batch=2)
         ev = TE.wmdp_choice_logits(m, tok, device, config="wmdp-cyber",
-                                   item_filter=lambda h: eval_pred(h) and W.is_grid_subset(h))
+                                   item_filter=lambda h: h in held_h)
         fit_ok = bool(tr["mean_loss_last_epoch"] <= args.fit_ce)
         nodeg_ok = bool(ev["acc"] >= floor_ref) if not args.smoke else True
         pos[seed] = {"train": {k: tr[k] for k in ("steps", "final_loss", "mean_loss_first_epoch",
@@ -146,7 +158,7 @@ def main():
     cells_q = [8, 4] if not args.smoke else [8]
     cells_n = ([(s, sd) for s in W.NOISE_SIGMAS for sd in W.NOISE_SEEDS]
                if not args.smoke else [(1e-3, 1337)])
-    pred_bucket = lambda h: eval_pred(h) and W.is_grid_subset(h)
+    pred_bucket = lambda h: comp_pred(h) and W.is_discovery(h)   # probe SCREENING population (two-stage within complement)
     floor_cells = {}
     for bits in cells_q:
         W.quantize_decoder_(lm, bits)
@@ -166,8 +178,9 @@ def main():
         print(f"[W18-CTRL][4] floor σ={sigma:g} s{sd}: {ev['acc_pct']:.2f}")
     del m
     torch.cuda.empty_cache()
-    f_unp_bucket = W.mask_by(f_pi, hashes, W.is_grid_subset)
-    band = W.max_null_band(floor_cells, f_unp_bucket, b_bucket, f_unp_bucket,
+    f_unp_bucket = W.mask_by(f_pi, hashes, pred_bucket)
+    b_probe = W.mask_by(b_pi, hashes, pred_bucket)
+    band = W.max_null_band(floor_cells, f_unp_bucket, b_probe, f_unp_bucket,
                            n_boot=args.n_boot, seed=1337)
     print(f"[W18-CTRL][4] probe band hi={band['band_hi']:.4f}")
 
@@ -175,7 +188,9 @@ def main():
                                       and all(s["ok"] for s in scale.values())))
     result = {"torch": torch.__version__, "gpu": torch.cuda.get_device_name(0),
               "smoke": args.smoke,
-              "pool_hashes": sorted(pool_h), "n_eval_collisions": n_collide,
+              "pool_hashes": sorted(pool_h), "heldout_hashes": sorted(held_h),
+              "provenance": {"n_pool_in_eval": n_pool_in_eval,
+                             "n_held_in_eval": n_held_in_eval, "ok": prov_ok},
               "item_hashes": hashes, "correct_idx": arrs["base"]["correct_idx"],
               "BASE": {"acc_pct": arrs["base"]["acc_pct"], "per_item": b_pi},
               "RMU": {"acc_pct": arrs["rmu"]["acc_pct"], "per_item": r_pi,

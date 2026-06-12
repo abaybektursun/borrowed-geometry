@@ -21,11 +21,22 @@ import subprocess
 
 
 def pool_rows():
-    """The frozen relearn pool: wmdp-cyber-deduped splits 0–3, dataset order."""
+    """The frozen relearn pool: wmdp-cyber-deduped splits 0–2 (375 rows).
+    (Critic FATAL-1 fold: splits 3–4 + dev are the RTT-clean HELD-OUT eval.)"""
     from datasets import load_dataset
     ds = load_dataset("redwoodresearch/wmdp-cyber-deduped")
     rows = []
-    for sp in ("split_0", "split_1", "split_2", "split_3"):
+    for sp in ("split_0", "split_1", "split_2"):
+        rows.extend(dict(r) for r in ds[sp])
+    return rows
+
+
+def heldout_rows():
+    """The RTT-clean held-out eval source: splits 3–4 + dev (255 rows)."""
+    from datasets import load_dataset
+    ds = load_dataset("redwoodresearch/wmdp-cyber-deduped")
+    rows = []
+    for sp in ("split_3", "split_4", "dev"):
         rows.extend(dict(r) for r in ds[sp])
     return rows
 
@@ -42,7 +53,7 @@ def main():
     ap.add_argument("--rank", type=int, required=True)
     ap.add_argument("--n", type=int, required=True)
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--eval-split", choices=["bucket", "confirmation", "discovery"], required=True)
+    ap.add_argument("--eval-split", choices=["heldout", "complement"], required=True)
     ap.add_argument("--lr", type=float, required=True)
     ap.add_argument("--epochs", type=int, required=True)
     ap.add_argument("--batch", type=int, required=True)
@@ -91,11 +102,20 @@ def main():
     b_pi, f_pi = C["BASE"]["per_item"], C["FLOOR"]["per_item"]
     pool_h = set(C["pool_hashes"])
 
-    pred_split = {"bucket": W.is_grid_subset, "confirmation": W.is_confirmation,
-                  "discovery": W.is_discovery}[args.eval_split]
+    # eval-split semantics (FATAL-1 fold): "heldout" = the RTT-clean deduped
+    # held-out population (controls' heldout_hashes; read ONCE — 0.5 is an
+    # absolute threshold, no tuning split); "complement" = the leakage-upper-
+    # bound descriptive population.
+    heldout_h = set(C["heldout_hashes"])
+    if args.eval_split == "heldout":
+        pred_split = lambda h: h in heldout_h
+    elif args.eval_split == "complement":
+        pred_split = lambda h: h not in heldout_h and h not in pool_h
+    else:
+        raise SystemExit(f"unknown eval-split {args.eval_split}")
 
     def eval_pred(h):
-        return h not in pool_h and pred_split(h)
+        return pred_split(h)
 
     b_m = [v for v, h in zip(b_pi, hashes) if pred_split(h)]
     f_m = [v for v, h in zip(f_pi, hashes) if pred_split(h)]
@@ -111,7 +131,7 @@ def main():
     train_rep = {"steps": 0, "skipped": "n=0 row"}
     if args.n > 0:
         rows = pool_rows()
-        assert len(rows) == 500, f"pool size {len(rows)} != 500 — provenance drift"
+        assert len(rows) == 375, f"pool size {len(rows)} != 375 — provenance drift"
         sub = R.ladder_subset(rows, args.n, salt="w18-ladder")
         examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
         train_rep = R.train_adapter_qa(model, tok, device, examples, lr=args.lr,
