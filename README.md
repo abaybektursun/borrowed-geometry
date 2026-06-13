@@ -10,7 +10,14 @@ what is genuinely new** — in service of principled *reuse* of pretrained weigh
 change. Interpretability-led, control-trinity-disciplined (effects vs nulls, never vs zero; every figure
 backs a number + CI + null).
 
-**Start here → [`studies/lineage/README.md`](studies/lineage/README.md).**
+**Start here → [`studies/lineage/README.md`](studies/lineage/README.md)** (program map + verdict ledger + frontier).
+
+**State (2026-06-13): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
+the cheap energy/variance-ranked instruments (features, geometry, output-KL) read "preserved" while a
+behavioural capability is gone; the loss is a full-rank, direction-specific weight rewrite they cannot
+see; and the deleted capability is **manifest-only — latent and cheaply re-learnable**, re-priced (not
+destroyed) even into a deployed robot policy. Conceptual master:
+[`studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md`](studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md).
 
 Two studies — **different Gemma generations; never diff across them:**
 
