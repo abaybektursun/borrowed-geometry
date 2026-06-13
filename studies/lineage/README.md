@@ -5,7 +5,7 @@ to pretrain, and a fine-tune Y of X for a downstream task, what is preserved, wh
 and what is genuinely new?** The thread is interpretability-led but instrument-trinity-disciplined
 (controls beat null, never zero; every claim has a CI; every figure backs a number + CI + null).
 
-The end-game for the thread is twofold:
+The end-game for the thread is threefold (the third was discovered, not planned):
 - **Reuse.** Which pieces of a pretrained model can be kept frozen (and reused as-is) vs which
   must be adapted? Where does adaptation actually live (weights, geometry, features, behaviour)?
   The answer informs cheap, principled fine-tuning recipes — and the choice between LoRA, full
@@ -13,20 +13,92 @@ The end-game for the thread is twofold:
 - **Mechanism.** Of the parts that DO change, is the change *re-weighting of existing features*
   or the *installation of genuinely new features*? The two have different reuse implications and
   different downstream-risk profiles.
+- **Dispositional layer.** A capability absent from *behaviour* can still be *latent* — cheaply
+  restorable by further training. "Preserved/deleted" therefore needs a **budget subscript**
+  (manifest = zero-edit score; latent = best score reachable within an edit budget) and an
+  **interface subscript** (through which readout the task is run). Measured directly by the
+  W16–W18 + SAV + SHARP arc; the conceptual master is
+  [`paligemma2/research/2026-05-31_conceptual_lessons.md`](paligemma2/research/2026-05-31_conceptual_lessons.md).
+
+**One-line state of the program (2026-06-13).** Both studies have run end-to-end. The cross-cutting
+finding: *the measure is not the mechanism* — the cheap, energy/variance-ranked instruments
+(features, geometry, output-KL) read "preserved" while a behavioural capability is gone; the loss is
+a full-rank, direction-specific weight rewrite those instruments cannot see; and the lost capability
+is **deleted from the base interface but latent** — cheaply re-learnable, and **re-priced rather than
+destroyed** even after a robot-policy hop. Verdict ledger + frontier below.
 
 ## Per-model studies
 
 | dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
-| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | active | before/after of the Gemma 2 LM, the SigLIP vision tower, and the bridge — the headline result is that the vision tower is **translated** (re-pointed at language-addressable space, kept frozen-good as-is) while the LM is **re-written** (re-weighted, not augmented with new features). |
-| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | active (charter set; pre-reg pending) | **sequential fine-tuning as a weight-space trajectory** — does the 2nd rewrite compound on or overwrite the 1st; does the PaliGemma-2 single-hop mechanism (vision preserved / LM rewritten; gain-enrichment-dominated; KL≠capability) persist / flip / migrate across a modality-shifting hop. |
+| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17). |
+| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN); the knowledge-insulation recipe does **not** preserve free-standing reasoning (VLAT boundary); latent capability is **conserved through the VLM hop and re-priced (not destroyed) after the robot hop** (SAV-A + SHARP-2). |
 
 > ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
 > Gemma-**1** (`gemma-2b`, 18L) — a *different model generation*. The two HF ids differ by one character.
 > **Never diff weights/features across the two studies** (the code asserts `n_layers==26` vs `==18`).
+> Across studies, compare **verdict labels only, never numbers.**
+
+## Program arcs & verdict ledger (the map)
+
+Verdict **labels** + result-doc pointers only — every number lives in the cited result doc +
+`results/<ws>/metrics.json` at its freeze tag (never quote a number from this index; recompute from
+the artifact — see baseline discipline in [`../../CLAUDE.md`](../../CLAUDE.md)). Per-workstream detail:
+[`paligemma2/README.md`](paligemma2/README.md) · [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md).
+
+**PaliGemma-2 (Gemma-2) — the in-depth dissection.** *Reuse:* vision **translated** / LM **rewritten**
+(A1). *Mechanism:* ΔW full-rank, depth-uniform (W1); **no new features** (W4/W9); text geometry
+preserved (W8), Platonic alignment null (W3); the rewrite is gain/routing/out-of-span with
+**enrichment ≠ energy ≠ function** (W12); capability install is rank-expensive and direction-specific,
+not isolable by energy (GraftLM/E-Q1 — the surprise's sole anchor). *Behaviour:* free-standing
+text-QA **deleted** under green representational lights (W11-A); the loss is **deletion, distributed,
+direction-specific, no-cheap-repair** (W14) and the forgetting/install carriers are **entangled**
+(W15, no separable freeze subspace). W13 (sparse APD/SPD): **INCONCLUSIVE**.
+
+**Dispositional program (Gemma-2) — manifest vs latent.** The deletion is **real**, not a metric
+artifact and not shallow suppression (W16: `metric-induced (graded)` margin is dispersion, not signal;
+`H_deletion stands` against zero-gradient probes). But the capability is **latent** — it **re-learns
+cheaply** (W17: `H_savings`, content not erased). Incidental forgetting sits **deeper than engineered
+unlearning**, on the data axis (W18). SHARP refinements: the **trained re-entry channel is rank ≤ 64**
+(distinct from the ~512 data-free graft cliff — different channels), and the robot-policy substrate is
+**re-priced, not destroyed** (SHARP-2). Plan + journal: [`paligemma2/research/2026-06-09_dispositional_program_spec.md`](paligemma2/research/2026-06-09_dispositional_program_spec.md),
+[`…_dispositional_program_journal.md`](paligemma2/research/2026-06-09_dispositional_program_journal.md).
+
+**Gemma-1 lineage (verdict-only vs PG2).** π0 **extends** PG1's weight directions, uniquely among 24
+same-init siblings (E2b/N5C — geometry only). The PG2 raw-ΔW structural verdict **replicates**
+cross-generation while the behavioural deletion is **incomplete** on PG1 (XGEN, `H_retain`). The
+knowledge-insulation recipe (π0.5) does **not** preserve free-standing reasoning text-only — a clean
+predictive **boundary** (VLAT). Latent text capability is **conserved through the VLM hop, consumed
+to the 16k-radius floor after the robot hop but re-priceable beyond it** (SAV-A + SHARP-2), and
+**representation overlap predicts latent relearnability** between regimes (SAV-B, DISCOVERY). Index:
+[`paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`](paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md).
+
+## Master documents (start here)
+
+- **Conceptual master** — [`paligemma2/research/2026-05-31_conceptual_lessons.md`](paligemma2/research/2026-05-31_conceptual_lessons.md):
+  the measurement stack + the three disambiguation axes a bare "capability" needs (**level**,
+  **budget** = manifest/latent, **interface** = task @ readout).
+- **Dispositional program** — [spec](paligemma2/research/2026-06-09_dispositional_program_spec.md) +
+  [journal](paligemma2/research/2026-06-09_dispositional_program_journal.md) (W16–W18 + SAV + SHARP, the §1 verdict grid).
+- **Gemma-1 lineage index** — [`paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`](paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md) (XGEN + VLAT).
+- **Per-study status tables** — [`paligemma2/README.md`](paligemma2/README.md) · [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md).
+
+## Current frontier (next, not yet run)
+
+The program located a boundary and built a validated gauge (representation overlap predicts latent
+relearnability). Open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
+(action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
+measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
+confound that SAV could only observe correlationally. Immediate prerequisite: a ~3 GPU-h **rank-floor
+finder** (r32/r16/r8 at scale-1) to decide whether CONSUME's relearning probe needs a rank axis at
+all. Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
 
 ## Common discipline (inherited from `paligemma2/research/2026-05-26_paligemma_before_after_interp_spec.md`)
 
+- **Epistemics first.** No favorite hypotheses; verify load-bearing claims from artifacts not
+  narratives; explore widely but claim only at the **predictive ∧ novel ∧ practical** bar; spend a
+  slice of every budget on the high-leverage question that might return nothing. Full creed:
+  [`../../CLAUDE.md`](../../CLAUDE.md) "Epistemics".
 - **Strong inference.** Pre-register hypotheses + falsification table; report whichever way the
   result lands (no spin).
 - **Control trinity.** Positive control + null/seed-diff + identity null. Effect sizes vs the
