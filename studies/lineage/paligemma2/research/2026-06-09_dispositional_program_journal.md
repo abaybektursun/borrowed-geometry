@@ -202,3 +202,27 @@ Compute realized ≈ 85 GPU-h of the 75–110 envelope. §11 boxes: every workst
 frozen-prereg → critic → controls → unblind-once → result + critic fold → figures →
 journals → PR; grid filled whichever way it landed (2 KILLED, 1 STANDS, 3 SUPPORTED,
 1 COLLAPSED). **PROGRAM CLOSED.**
+
+---
+
+### 2026-06-13 — POST-CLOSE ADDENDUM: two operator-requested sharpeners (claim-protection)
+
+The program is closed; these are post-program sharpeners run on the frozen instruments
+to pressure-test two claims (not new grid rows). Both CORRECTED a prior reading — see
+`2026-06-13_sharpen_result.md` (tag `sharpen-prereg`@4a56e28, +26 GPU-h):
+
+- **Rank gate — W17 DISCOVERY claim OVERTURNED.** "Incidental recovery appeared at no
+  rank below 512" was a sparse-bracket artifact: r128 (S=0.627) and r256 (0.618) both
+  recover (BH-sig, confirmation half), flat to r512. **The storage constant is ~128**,
+  bracket (64,128]. W17's confirmation-grade H_savings verdict is untouched (it used
+  r512); only the discovery-grade rank-floor sentence changes.
+- **π0 asymptote — SAV-A headline RE-SCOPED.** At 64k, π0 S=0.360 is +0.238 above the
+  random floor (paired, BH-sig) and rising; train-CE crosses 1.229→0.913 (capability-
+  present). **"Consumed-to-floor" holds at the frozen 16k radius but the asymptote is
+  not floor** — the substrate is re-priced ~55× (n_half ≈ 160k descriptive; >64k
+  confirmation), not destroyed. Deployment consequence: robot co-training makes text
+  recovery expensive, not impossible.
+
+Net: the synthesis paragraph stands, with two sharpened constants — recovery channel
+rank ≈ 10², and robot-policy re-pricing ≈ 1–2 orders of magnitude (finite). **PROGRAM
+REMAINS CLOSED;** these refine, they do not reopen.
