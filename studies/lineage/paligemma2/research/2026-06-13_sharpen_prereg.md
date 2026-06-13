@@ -89,3 +89,35 @@ equivalence test — phrasing pre-committed above. 5. [folded] monotonicity HALT
 added (was missing in draft). 6. [verified] items+seeds machinery: `_boot_draws` +
 child-rng seed picks reproduce W18's banked values bit-identically on that data — the
 same code path is reused unmodified.
+
+---
+
+## AMENDMENT 2026-06-13 (post-freeze, post-merge) — SHARP-1 α defect + corrected re-run
+
+**Defect found in self-audit (PR #74 already merged).** SHARP-1's prereg specified "α=r"
+but (a) that itself mischaracterized the W17 convention, and (b) execution deviated from
+even the stated plan:
+
+- **W17's rank sweep held α=512 FIXED** across r8/r64/r512 (all cells α=512; verified in
+  /tmp/w17_cells). Its "α=r" label = α=512 at the primary rank r512. The "no recovery
+  below r512" claim was measured at fixed α=512 (so r64 had α/r=8, still dead).
+- **SHARP-1 cells used the `w17_cell` default `--alpha = 2·rank`** (the manifest omitted
+  `--alpha`; w17_cell line 116; the recipe assert does NOT check alpha). Result: r256
+  landed at α=512 (coincidentally on W17's fixed-α convention — CLEAN) but r128 landed at
+  α=256 (off both the W17 fixed-α convention AND the prereg's α=r). Since α/r scales the
+  adapter update, the r128 datum is confounded and the "(64,128]" bracket is NOT clean.
+
+**Blast radius:** SHARP-1 bracket only. SHARP-2 verified clean (all α=512=r, matching
+SAV-A recipe E; paired items identical; n=64000 exact) — π0 SLOWER-NOT-TERMINAL stands.
+
+**Corrected plan (frozen here, pre-rerun).** Re-run the rank ladder at **fixed α=512**
+(W17's actual convention) on the **confirmation half**, 3 seeds, ranks {64, 128, 256},
+via `w17_cell` with explicit `--alpha 512`. Anchor r512 conf S=0.6455 (W17 sealed,
+pointer). Frozen rule unchanged (per-rank P(S≥0.5), m=3 BH q=0.05); bracket = (highest
+dead rank, lowest recovering rank]. Existing r256@α=512 (S=0.618) will be reproduced in
+the fresh uniform ladder. Budget ≈ 4.5 GPU-h. Tag `sharpfix-prereg`.
+
+**Why fixed α=512 not α=r:** the claim under test ("recovery below r512") was made at
+W17's fixed α=512; overturning it on its own terms requires that convention. At fixed
+α, lower rank carries HIGHER α/r (more scaling headroom), so finding the gate there is
+conservative for "low rank suffices."
