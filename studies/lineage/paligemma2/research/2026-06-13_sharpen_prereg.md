@@ -92,32 +92,51 @@ same code path is reused unmodified.
 
 ---
 
-## AMENDMENT 2026-06-13 (post-freeze, post-merge) — SHARP-1 α defect + corrected re-run
+## AMENDMENT 2026-06-13 (post-freeze, post-merge) — SHARP-1 α DEFECT, twice-corrected
 
-**Defect found in self-audit (PR #74 already merged).** SHARP-1's prereg specified "α=r"
-but (a) that itself mischaracterized the W17 convention, and (b) execution deviated from
-even the stated plan:
+> This section was itself revised once: a first draft mis-diagnosed the convention as
+> "fixed α=512" and launched a re-run at that convention. An external review (relayed by
+> the operator) caught the mis-diagnosis; re-verified from artifacts; the wrong-convention
+> run was killed mid-flight with 0 science cells consumed. The corrected diagnosis +
+> re-run below supersede it. Documented in full because the error is instructive.
 
-- **W17's rank sweep held α=512 FIXED** across r8/r64/r512 (all cells α=512; verified in
-  /tmp/w17_cells). Its "α=r" label = α=512 at the primary rank r512. The "no recovery
-  below r512" claim was measured at fixed α=512 (so r64 had α/r=8, still dead).
-- **SHARP-1 cells used the `w17_cell` default `--alpha = 2·rank`** (the manifest omitted
-  `--alpha`; w17_cell line 116; the recipe assert does NOT check alpha). Result: r256
-  landed at α=512 (coincidentally on W17's fixed-α convention — CLEAN) but r128 landed at
-  α=256 (off both the W17 fixed-α convention AND the prereg's α=r). Since α/r scales the
-  adapter update, the r128 datum is confounded and the "(64,128]" bracket is NOT clean.
+**The defect (verified from artifacts).** Adapter scale is `α/r` (`relearn.py:121`
+`self.scale = a_scale / r`). The frozen recipe — W17 result §"Recipe (ONE, all
+arms/cells) … α=r" (line 82) and SHARP-1 prereg line 20 — is **α=r ⇒ scale 1 at every
+rank** (a clean ladder where only dimension varies). SHARP-1's manifest omitted
+`--alpha`, so `w17_cell`'s default `--alpha = 2·rank` (line 116; the recipe assert does
+NOT check alpha) ran **both cells at scale 2**: r128→α256, r256→α512. **Neither SHARP-1
+cell was at the recipe.** (My first amendment wrongly called r256@α512 "clean" — α512 at
+r256 is scale 2, double the recipe.)
 
-**Blast radius:** SHARP-1 bracket only. SHARP-2 verified clean (all α=512=r, matching
-SAV-A recipe E; paired items identical; n=64000 exact) — π0 SLOWER-NOT-TERMINAL stands.
+**Second finding (from the same audit).** W17's *own* rank-ladder discovery cells (r8,
+r64) ran at **fixed α=512 ⇒ scale {64, 8}** (verified: `/tmp/w17_cells` r64→α512→scale8,
+r8→α512→scale64), deviating from its α=r recipe. So W17's "no recovery below r512" was
+**also scale-confounded** — r64 was dead at scale 8, not scale 1. The only clean
+scale-1/α=r point W17 owns is r512 (S=0.6455). The sub-512 rank-gate question has
+therefore **never** been answered at a single consistent scale.
 
-**Corrected plan (frozen here, pre-rerun).** Re-run the rank ladder at **fixed α=512**
-(W17's actual convention) on the **confirmation half**, 3 seeds, ranks {64, 128, 256},
-via `w17_cell` with explicit `--alpha 512`. Anchor r512 conf S=0.6455 (W17 sealed,
-pointer). Frozen rule unchanged (per-rank P(S≥0.5), m=3 BH q=0.05); bracket = (highest
-dead rank, lowest recovering rank]. Existing r256@α=512 (S=0.618) will be reproduced in
-the fresh uniform ladder. Budget ≈ 4.5 GPU-h. Tag `sharpfix-prereg`.
+**Blast radius (bounded).** Core program verdicts (W16/W17/W18/SAV-A/SAV-B) untouched —
+SHARP-1 is a post-program refinement of one DISCOVERY-grade constant, never load-bearing.
+W18's "deeper-than-engineered" rides the data axis (375 vs ~10⁴ examples), not the rank
+gap. **SHARP-2 verified clean** (α=512=r ⇒ scale 1, matching SAV-A recipe E; paired items
+identical; n=64000 exact) — π0 SLOWER-NOT-TERMINAL stands.
 
-**Why fixed α=512 not α=r:** the claim under test ("recovery below r512") was made at
-W17's fixed α=512; overturning it on its own terms requires that convention. At fixed
-α, lower rank carries HIGHER α/r (more scaling headroom), so finding the gate there is
-conservative for "low rank suffices."
+**Corrected plan (frozen here, pre-rerun).** Re-run the rank ladder at **α=r (scale 1)**
+— the frozen recipe — on the **confirmation half**, 3 seeds, ranks {64, 128, 256} via
+`w17_cell` with explicit per-rank `--alpha {64,128,256}`. Anchor: r512 conf S=0.6455
+(W17 sealed, α=r/scale-1, the one clean point — pointer). This is the FIRST clean
+constant-scale rank ladder for this question. Frozen rule: per-rank P(S≥0.5), items+seeds
+bootstrap, m=3 BH q=0.05; bracket = (highest dead rank, lowest recovering rank]. The
+`sharp1_refix` unblind asserts scale==1 (α==rank) per cell — a guard against repeating the
+defect. Budget ≈ 4.5 GPU-h. Tag `sharpfix-prereg`.
+
+**Why α=r, not fixed-α:** scale 1 at every rank is the only convention where the ladder
+isolates rank from scaling. Fixed-α gives scale {8,4,2} across {r64,r128,r256} — a
+monotonic confound in the worst direction (low rank gets MORE scaling, so a low-rank
+"recovery" could be the scale). The earlier fixed-α=512 plan reproduced W17's confound
+instead of removing it; α=r removes it and matches both frozen preregs.
+
+**Honest status until this lands:** at one consistent scale we have only W17's clean
+(64, 512] (r512 recovers, scale 1). "Gate ~128" exists only at scale 2 (the defective
+SHARP-1 cells). The sub-512 tightening is **PENDING** this α=r ladder.
