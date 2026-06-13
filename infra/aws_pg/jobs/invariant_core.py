@@ -9,35 +9,38 @@ fallback). Reuses the N5c cloud recipe end-to-end:
 (differs from N5c's ΔW₁ = pt-224 − gemma-2b: THAT is the PG1 CREATION step; here the object is
 the FINE-TUNES of pt-224, the "what do all adaptations refuse to touch" question.)
 
-ESTIMAND (per weight matrix M, shape m×n; the "untouched INPUT directions" live in ℝ^n, the
+ESTIMAND (PER weight matrix M, shape m×n; the "untouched INPUT directions" live in ℝ^n, the
 right-singular / row space of ΔW). For fine-tune i let ΔW_i = U_i Σ_i V_iᵀ. The directions M is
 left ALONE by fine-tune i are where ‖ΔW_i v‖ is small — the BOTTOM right-singular subspace.
 Normalise each fine-tune to unit Frobenius so EVERY fine-tune contributes equally (scicap/refcoco
 are 30–75× bigger than okvqa; without this the "intersection across ALL" degenerates to "what the
-2 biggest leave alone"). Consensus Gram:
+2 biggest leave alone"). Consensus Gram of the SAME matrix M across the N fine-tunes:
 
-    G = Σ_i  Â_i ,   Â_i = ΔW_iᵀ ΔW_i / ‖ΔW_i‖²_F        (n×n, trace(Â_i)=1 ∀ i  ⇒  trace(G)=N)
+    G_M = Σ_i  Â_i ,   Â_i = ΔW_iᵀ ΔW_i / ‖ΔW_i‖²_F      (n×n, trace(Â_i)=1 ∀ i ⇒ trace(G_M)=N)
 
-A direction v that EVERY normalised fine-tune leaves alone has small vᵀ G v. The candidate
-invariant core of dimension k = the k-dim subspace minimising the consensus write-energy = the
-span of G's k SMALLEST eigenvectors; its score is the mean of the bottom-k eigenvalues of G:
+A direction v that EVERY normalised fine-tune leaves alone has small vᵀ G_M v. The candidate
+invariant core of M at dimension k = the k-dim subspace minimising the consensus write-energy =
+the span of G_M's k SMALLEST eigenvectors; its score is the mean of the bottom-k eigenvalues:
 
-    core_k = mean of the k smallest eigvals of G        (small ⇒ a jointly-untouched k-subspace)
+    core_k(M) = mean of the k smallest eigvals of G_M    (small ⇒ a jointly-untouched k-subspace)
+
+Done PER (type,layer) matrix — NOT pooled across layers (different layers have different input
+semantics; pooling would conflate them). 126 matrices, each with its own null + verdict; the
+overall verdict aggregates the per-matrix z's (Stouffer) by type and across all.
 
 THE MATCHED-RANDOM NULL (rotation, same per-matrix norm AND singular spectrum — the W12/N5c
-rotation-invariance reduction, drawn DIRECTLY, no per-draw SVD). Replace each ΔW_i by a random
-matrix of the SAME shape and SAME spectrum: V_i → R_i, a Haar-random orthonormal n×r frame
-(r=min(m,n)=rank). Â_i^null = R_i diag(p_i) R_iᵀ with p_i = σ_i²/Σσ_i² (the REAL normalised squared
-spectrum, summing to 1). G_null = Σ_i Â_i^null. We read core_k(G_null) over many draws → a null
-band, and report the REAL core_k vs that band as a z-score and an empirical percentile.
+rotation-invariance reduction). Replace each ΔW_i by a random matrix of the SAME shape and SAME
+spectrum: V_i → R_i, a Haar-random orthonormal n×r frame (r=rank). Â_i^null = R_i diag(p_i) R_iᵀ,
+p_i = σ_i²/Σσ_i² (REAL normalised squared spectrum, sums to 1). G_null = Σ_i Â_i^null; read
+core_k(G_null) over many draws → a null band; report REAL core_k vs band as z + empirical percentile.
 
-Interpretation. core_k well BELOW the null band ⇒ the fine-tunes share a more-coherent untouched
-subspace than chance (an invariant core beyond null). core_k INSIDE the band ⇒ no excess structure:
-whatever each fine-tune leaves alone, the leftovers do not COMMONLY align beyond what matched-random
-rotations would give.
+Interpretation. core_k BELOW the null band ⇒ the fine-tunes share a more-coherent untouched subspace
+than chance (an invariant core beyond null). core_k INSIDE the band ⇒ no excess structure: whatever
+each fine-tune leaves alone, the leftovers don't COMMONLY align beyond matched-random rotations.
 
 Resumable: writes invariant_core.json after EACH matrix type. Deletes each ft's HF snapshot after
-differencing (24×~12 GB fp32 overflows the 200 GB root).
+differencing (24×~12 GB fp32 overflows the 200 GB root). down_proj's n=16384 Gram makes its null
+eig the cost driver → its draw count is separately tunable (--n-null-bigmlp).
 
   # smoke (preflight on ONE ft, ONE type):
   pg run infra.aws_pg.jobs.invariant_core --type r7i.4xlarge --no-weights \
@@ -313,76 +316,73 @@ def main():
         del w_ft, matched
         _delete_cache(repo_id)
 
-    # ---- PASS 2: per type, assemble the consensus Gram across all ft, eig, null band, verdict.
-    results = {}
+    # ---- PASS 2: per (type,layer) MATRIX, consensus Gram across the N fine-tunes → eig + null + verdict.
+    import numpy as np
+    per_matrix = []                                       # one record per (type,layer)
     for t in want_types:
-        ft_repos = sorted(spectra[t].keys())
-        n_in = None
         layers = sorted(next(iter(spectra[t].values())).keys())
-        # consensus Gram G = Σ over (ft × layer) of normalised ΔWᵀΔW — POOLED over the 18 layers of the
-        # type (each layer-matrix is its own ΔW; the type's invariant INPUT subspace is shared geometry).
-        # Built incrementally from the fp16 scratch to avoid holding all ΔW of a type in RAM at once.
-        import numpy as np
-        G = None
-        for ridx in range(len(repos)):
-            for layer in layers:
+        n_in = None
+        for layer in layers:
+            # consensus Gram G_M = Σ_i normalised ΔWᵢᵀΔWᵢ over the N fine-tunes of THIS matrix.
+            G = None
+            spec_terms = []
+            for ridx, repo_id in enumerate(repos):
                 f = scratch / f"{t}__L{layer}__{ridx}.npy"
                 if not f.exists():
-                    continue
-                A = np.load(f).astype(np.float64)        # m×n
+                    continue                              # a dropped ft (none expected, but be safe)
+                A = np.load(f).astype(np.float64)         # m×n
                 fro2 = (A ** 2).sum()
                 assert fro2 > 0, f"zero ΔW scratch {f}"
                 term = (A.T @ A) / fro2
                 G = term if G is None else G + term
+                spec_terms.append(spectra[t][repo_id][layer])
                 if n_in is None:
                     n_in = A.shape[1]
-        n_terms = sum(1 for ridx in range(len(repos)) for layer in layers
-                      if (scratch / f"{t}__L{layer}__{ridx}.npy").exists())
-        spec_terms = [spectra[t][repo_id][layer] for repo_id in ft_repos for layer in layers
-                      if layer in spectra[t][repo_id]]
-        assert len(spec_terms) == n_terms, f"{t}: {len(spec_terms)} spectra vs {n_terms} Gram terms"
+            n_terms = len(spec_terms)
+            eigs, real_bot, real_top = _bottom_topk_eigs(G, k_grid)
+            n_null = (a.n_null_bigmlp or a.n_null) if n_in >= 8192 else a.n_null
+            seed_m = (a.seed * 1_000_003 + hash(f"{t}|{layer}") % 1_000_000) % (2 ** 31)
+            nb, nt, nb_samples = _null_band(spec_terms, n_in, k_grid, n_null, seed_m)
+            verdict = _verdict(real_bot, nb, nb_samples, k_grid)
+            per_matrix.append({
+                "type": t, "layer": layer, "n_in": int(n_in), "n_terms": int(n_terms),
+                "trace_G": float(eigs.sum()), "eig_min": float(eigs.min()), "eig_max": float(eigs.max()),
+                "real_bottom_k": real_bot, "real_top_k": real_top,
+                "null_bottom_k": nb, "n_null_used": int(n_null), "verdict_by_k": verdict,
+            })
+            k0 = str(k_grid[0])
+            print(f"[invcore] {t} L{layer} n={n_in} N={n_terms} bottom-{k_grid[0]}: "
+                  f"real={real_bot[k0]:.4e} null={nb[k0]['mean']:.4e}±{nb[k0]['std']:.1e} "
+                  f"z={verdict[k0]['z']:+.2f} → {verdict[k0]['verdict']}", flush=True)
+            (out / "invariant_core.json").write_text(json.dumps({**rep, "per_matrix": per_matrix}, indent=2))
 
-        eigs, real_bot, real_top = _bottom_topk_eigs(G, k_grid)
-        n_null = (a.n_null_bigmlp or a.n_null) if n_in >= 8192 else a.n_null
-        nb, nt, nb_samples = _null_band(spec_terms, n_in, k_grid, n_null, a.seed + hash(t) % 1000)
-        verdict = _verdict(real_bot, nb, nb_samples, k_grid)
+    # ---- AGGREGATE: per-type and overall Stouffer z over the per-matrix z's, + BEYOND_NULL counts.
+    def _agg(records, ks):
+        zs = [r["verdict_by_k"][ks]["z"] for r in records if r["verdict_by_k"][ks]["z"] == r["verdict_by_k"][ks]["z"]]
+        n_beyond = sum(1 for r in records if r["verdict_by_k"][ks]["verdict"] == "BEYOND_NULL_below")
+        n_above = sum(1 for r in records if r["verdict_by_k"][ks]["verdict"] == "ABOVE_NULL")
+        return {"stouffer_z": float(sum(zs) / (len(zs) ** 0.5)) if zs else float("nan"),
+                "mean_z": float(sum(zs) / len(zs)) if zs else float("nan"),
+                "n_matrices": len(records), "n_beyond_null": n_beyond, "n_above_null": n_above}
 
-        results[t] = {
-            "n_in": int(n_in), "n_terms": int(n_terms), "n_ft": len(ft_repos), "n_layers": len(layers),
-            "trace_G": float(eigs.sum()), "eig_min": float(eigs.min()), "eig_max": float(eigs.max()),
-            "real_bottom_k": real_bot, "real_top_k": real_top,
-            "null_bottom_k": nb, "null_top_k": nt, "n_null_used": int(n_null),
-            "verdict_by_k": verdict,
-        }
-        for k in k_grid:
-            ks = str(k)
-            print(f"[invcore] {t} n={n_in} bottom-{k}: real={real_bot[ks]:.3e} "
-                  f"null={nb[ks]['mean']:.3e}±{nb[ks]['std']:.1e} z={verdict[ks]['z']:+.2f} "
-                  f"→ {verdict[ks]['verdict']}", flush=True)
-        rep_partial = {**rep, "results": results}
-        (out / "invariant_core.json").write_text(json.dumps(rep_partial, indent=2))
-
-    # ---- OVERALL verdict: pool the per-type z at each k (Stouffer) + count BEYOND_NULL types.
-    overall = {}
+    by_type = {t: {ks: _agg([r for r in per_matrix if r["type"] == t], ks) for ks in map(str, k_grid)}
+               for t in want_types}
+    overall = {ks: _agg(per_matrix, ks) for ks in map(str, k_grid)}
     for k in k_grid:
         ks = str(k)
-        zs = [results[t]["verdict_by_k"][ks]["z"] for t in want_types]
-        zs = [z for z in zs if z == z]                   # drop nan
-        stouffer = float(sum(zs) / (len(zs) ** 0.5)) if zs else float("nan")
-        n_beyond = sum(1 for t in want_types
-                       if results[t]["verdict_by_k"][ks]["verdict"] == "BEYOND_NULL_below")
-        overall[ks] = {"stouffer_z": stouffer, "mean_z": float(sum(zs) / len(zs)) if zs else float("nan"),
-                       "n_types_beyond_null": n_beyond, "n_types": len(want_types)}
-        print(f"[invcore] OVERALL bottom-{k}: Stouffer z={stouffer:+.2f} "
-              f"({n_beyond}/{len(want_types)} types BEYOND_NULL)", flush=True)
-    rep["results"] = results
+        o = overall[ks]
+        print(f"[invcore] OVERALL bottom-{k}: Stouffer z={o['stouffer_z']:+.2f} mean_z={o['mean_z']:+.2f} "
+              f"({o['n_beyond_null']}/{o['n_matrices']} matrices BEYOND_NULL_below, "
+              f"{o['n_above_null']} ABOVE_NULL)", flush=True)
+    rep["per_matrix"] = per_matrix
+    rep["by_type"] = by_type
     rep["overall"] = overall
     (out / "invariant_core.json").write_text(json.dumps(rep, indent=2))
 
     shutil.rmtree(scratch)
     print("=" * 78)
-    print(f"INVARIANT_CORE_OK n_ft={len(repos)} types={list(want_types)} "
-          f"overall={ {k: overall[k]['stouffer_z'] for k in map(str,k_grid)} }")
+    print(f"INVARIANT_CORE_OK n_ft={len(repos)} n_matrices={len(per_matrix)} "
+          f"overall_stouffer={ {k: round(overall[k]['stouffer_z'],2) for k in map(str,k_grid)} }")
 
 
 if __name__ == "__main__":
