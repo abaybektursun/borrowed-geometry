@@ -1,0 +1,91 @@
+{
+ "convention": "alpha=r (scale alpha/r == 1) \u2014 the frozen W17 recipe",
+ "tests": {
+  "r64": {
+   "point_S": 0.6227125021378485,
+   "ci95": [
+    0.5748002411669583,
+    0.6707871781675178
+   ],
+   "p_one_sided": 0.0004997501249375312,
+   "thr": 0.5,
+   "n_draws_dropped": 0,
+   "per_seed_S": [
+    0.6013340174448435,
+    0.6500769625448949,
+    0.6167265264238071
+   ],
+   "fit_ce_last_mean": 0.9351527055421224,
+   "alpha": 64.0,
+   "scale": 1.0
+  },
+  "r128": {
+   "point_S": 0.6517872413203353,
+   "ci95": [
+    0.6067225829725834,
+    0.7010638335603222
+   ],
+   "p_one_sided": 0.0004997501249375312,
+   "thr": 0.5,
+   "n_draws_dropped": 0,
+   "per_seed_S": [
+    0.6434068753206772,
+    0.6362237044638276,
+    0.6757311441765007
+   ],
+   "fit_ce_last_mean": 0.9091533930574273,
+   "alpha": 128.0,
+   "scale": 1.0
+  },
+  "r256": {
+   "point_S": 0.6596545236873609,
+   "ci95": [
+    0.609201754385965,
+    0.7069393117737562
+   ],
+   "p_one_sided": 0.0004997501249375312,
+   "thr": 0.5,
+   "n_draws_dropped": 0,
+   "per_seed_S": [
+    0.6305797845048744,
+    0.6747049769112364,
+    0.6736788096459724
+   ],
+   "fit_ce_last_mean": 0.8957182730466399,
+   "alpha": 256.0,
+   "scale": 1.0
+  }
+ },
+ "bh": {
+  "r64": {
+   "p": 0.0004997501249375312,
+   "p_adj": 0.0004997501249375312,
+   "significant": true
+  },
+  "r128": {
+   "p": 0.0004997501249375312,
+   "p_adj": 0.0004997501249375312,
+   "significant": true
+  },
+  "r256": {
+   "p": 0.0004997501249375312,
+   "p_adj": 0.0004997501249375312,
+   "significant": true
+  }
+ },
+ "sig": {
+  "64": true,
+  "128": true,
+  "256": true
+ },
+ "r512_anchor_S": 0.6455,
+ "bracket": "gate \u2264 64 (all tested ranks recover at scale 1; probe r<64 next)",
+ "supersedes": "sharpen_metrics.json sharp1 (\u03b1=2r/scale-2 defect) AND the killed fixed-\u03b1=512/scale-{8,4,2} re-run",
+ "_provenance": {
+  "sha256_pre": "66a07079531faae15e1fd4adf3e6f923bb3f7815b3e7e10426cfcbb6cf16bc56",
+  "freeze": "sharpfix-prereg@98faf28",
+  "s3": "s3://pg-lineage-769063704696/results/sharp1fix2/out/",
+  "controls": "w17_controls_a3",
+  "supersedes_pr": "#74 sharp1 (\u03b1=2r/scale-2 defect)"
+ }
+}
