@@ -93,7 +93,11 @@ def load_libero_samples_with_actions(num_samples: int) -> list[dict]:
     return out
 
 
-def load_libero_chunks(num_chunks: int, action_horizon: int = 10) -> list[dict]:
+def load_libero_chunks(
+    num_chunks: int,
+    action_horizon: int = 10,
+    dataset_name: str = "lerobot/libero_spatial_image",
+) -> list[dict]:
     """Stream LIBERO and build (image_t, action_chunk_{t..t+H-1}, task_id) samples.
 
     Per agent research:
@@ -104,6 +108,8 @@ def load_libero_chunks(num_chunks: int, action_horizon: int = 10) -> list[dict]:
     Streams the dataset, groups by episode_index, and slices each episode
     into windows of size action_horizon. Returns up to num_chunks windows
     diversified across the 10 LIBERO-Spatial tasks.
+
+    dataset_name selects the LIBERO suite (lerobot/libero_{spatial,object,goal,10}_image).
     """
     from datasets import load_dataset
     from PIL import Image
@@ -111,7 +117,7 @@ def load_libero_chunks(num_chunks: int, action_horizon: int = 10) -> list[dict]:
     import numpy as np
 
     ds = load_dataset(
-        "lerobot/libero_spatial_image",
+        dataset_name,
         split="train",
         streaming=True,
     )
@@ -154,8 +160,12 @@ def load_libero_chunks(num_chunks: int, action_horizon: int = 10) -> list[dict]:
             img = frames[start].get("observation.images.image")
             if isinstance(img, dict) and "bytes" in img:
                 img = Image.open(io.BytesIO(img["bytes"]))
+            wrist = frames[start].get("observation.images.wrist_image")
+            if isinstance(wrist, dict) and "bytes" in wrist:
+                wrist = Image.open(io.BytesIO(wrist["bytes"]))
             by_task_chunks[task_idx].append({
                 "image": img,
+                "wrist_image": wrist,
                 "state": frames[start].get("observation.state"),
                 "action_chunk": actions,
                 "task_index": task_idx,

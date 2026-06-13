@@ -154,6 +154,60 @@ def procrustes_residual(student_h: Tensor, teacher_h: Tensor) -> Tensor:
     return residual
 
 
+def sliced_gw_proper(
+    student_h: Tensor, teacher_h: Tensor, n_slices: int = 32, seed: int = 0,
+) -> Tensor:
+    """[E7c] Proper sliced Gromov-Wasserstein via random 1D projections + sort.
+    Fully fp32. Restored from [E7] after bf16 bug; used in shuffle-test audit.
+
+    For each random unit direction (separate v_s ∈ R^Ds, v_t ∈ R^Dt):
+      1. Project both batches to 1D.
+      2. Pairwise |Δ| distance matrices.
+      3. Sort along j-axis → rank-profile per sample.
+      4. MSE between sorted profiles, averaged across slices.
+    """
+    student_h = student_h.to(torch.float32)
+    teacher_h = teacher_h.to(torch.float32)
+    assert student_h.dim() == 2 and teacher_h.dim() == 2
+    B, Ds = student_h.shape
+    _, Dt = teacher_h.shape
+    g = torch.Generator(device=student_h.device).manual_seed(seed)
+    v_s = torch.randn(Ds, n_slices, generator=g, device=student_h.device, dtype=torch.float32)
+    v_s = v_s / (v_s.norm(dim=0, keepdim=True) + 1e-8)
+    v_t = torch.randn(Dt, n_slices, generator=g, device=teacher_h.device, dtype=torch.float32)
+    v_t = v_t / (v_t.norm(dim=0, keepdim=True) + 1e-8)
+    proj_s = student_h @ v_s
+    proj_t = teacher_h @ v_t
+    d_s = (proj_s.unsqueeze(0) - proj_s.unsqueeze(1)).abs()
+    d_t = (proj_t.unsqueeze(0) - proj_t.unsqueeze(1)).abs()
+    d_s_sorted, _ = d_s.sort(dim=1)
+    d_t_sorted, _ = d_t.sort(dim=1)
+    return ((d_s_sorted - d_t_sorted) ** 2).mean()
+
+
+def sliced_gw(student_h: Tensor, teacher_h: Tensor, **kwargs) -> Tensor:
+    """Distance-matching loss (relational, basis-agnostic, [V41] Mishra-immune).
+
+    With paired batches (same i in both), the simplest faithful relational
+    objective is element-wise match of normalized pairwise-distance matrices:
+        L = mean_{i,j} (D_s[i,j]/||D_s|| - D_t[i,j]/||D_t||)^2
+    Mean-normalization preserves ratios, kills scale mismatch between
+    different-dim spaces. Identical to "distance-rank distillation" /
+    "Hinton's hint at the geometry."
+
+    Name kept as `sliced_gw` for API stability with DistillLoss; kwargs absorbed.
+    """
+    student_h = student_h.to(torch.float32)
+    teacher_h = teacher_h.to(torch.float32)
+    assert student_h.dim() == 2 and teacher_h.dim() == 2
+    assert student_h.shape[0] == teacher_h.shape[0]
+    d_s = torch.cdist(student_h, student_h, p=2)  # [B, B]
+    d_t = torch.cdist(teacher_h, teacher_h, p=2)
+    d_s = d_s / (d_s.mean() + 1e-8)
+    d_t = d_t / (d_t.mean() + 1e-8)
+    return ((d_s - d_t) ** 2).mean()
+
+
 if __name__ == "__main__":
     # Unit tests
     torch.manual_seed(0)
