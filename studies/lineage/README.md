@@ -95,6 +95,10 @@ all. Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5;
 
 ## Common discipline (inherited from `paligemma2/research/2026-05-26_paligemma_before_after_interp_spec.md`)
 
+- **Epistemics first.** No favorite hypotheses; verify load-bearing claims from artifacts not
+  narratives; explore widely but claim only at the **predictive ∧ novel ∧ practical** bar; spend a
+  slice of every budget on the high-leverage question that might return nothing. Full creed:
+  [`../../CLAUDE.md`](../../CLAUDE.md) "Epistemics".
 - **Strong inference.** Pre-register hypotheses + falsification table; report whichever way the
   result lands (no spin).
 - **Control trinity.** Positive control + null/seed-diff + identity null. Effect sizes vs the

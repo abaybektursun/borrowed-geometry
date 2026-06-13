@@ -1,5 +1,38 @@
 # CLAUDE.md — project rules for this repo
 
+## Epistemics — how we choose and judge work (MANDATORY, governs all below)
+
+The rules in this file are instances of four commitments. When in doubt, these win.
+
+1. **No favorite hypotheses.** Every hypothesis enters with the observation that would kill it,
+   named in advance. Report the result that lands, never the one we wanted. When a finding is
+   elegant or unifying, that is a reason to scrutinize it *harder*, not to celebrate — premature
+   unification is the house failure mode (the rank-≈10² "storage constant" and the "point of no
+   return" were both elegant and both wrong). A proposed theory is a *hypothesis-to-kill* until an
+   intervention beats a matched null; label it that way, including when the assistant proposes it.
+
+2. **The narrative is the enemy when it runs ahead of the data.** Verify every load-bearing claim
+   from its artifact (`metrics.json` / weights / `git`), never from a prior summary, a memory note,
+   or a confident agent report — the α-scale confound, the f_perp object-conflation, and the W16
+   dispersion misread each passed a confident narrative and failed the artifact. A caught error is a
+   *win* of the process: report it plainly and in full, never smooth it over.
+
+3. **Explore widely; claim narrowly.** The bar for a *claimed* result — and for mission success — is
+   unchanged and non-negotiable: **predictive ∧ novel ∧ practical**, all three (a diagnostic-only
+   finding does not count — see `memory/project_success_criteria.md`). That bar gates what we
+   **assert**, not what we **explore**. The thing to drop is letting "fundable / publishable / clean
+   to pre-register" *pre-filter exploration* — investigate the most important question even when it
+   is hard to register or unlikely to write up, then hold whatever it yields to the full bar. Judge a
+   *direction* only by: true · unanswered · mission-central · answerable-by-us — never by
+   crowdedness, race, or how cleanly it writes up.
+
+4. **Spend on curiosity.** Reserve a fraction of every budget for the highest-leverage question that
+   might return nothing — especially when it is cheap. If the most interesting experiment is already
+   affordable (cached weights, a few GPU-h), run it even if it cannot be cleanly pre-registered. The
+   mark of this program is that it risks budget on questions it cannot guarantee will pay. (The
+   cached-weights "what do all adaptations refuse to touch" test was free and went unrun — do not
+   repeat that.)
+
 ## Baseline discipline (MANDATORY)
 
 Baseline numbers come ONLY from:
