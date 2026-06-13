@@ -1,39 +1,43 @@
 # SHARP — rank gate + π0 asymptote: result (single read, frozen rules)
 
-> **Status: RESULT v1 + same-pass critic fold (checks ran before this doc; both verdict
-> paths reproduced bit-identically from banked cells).** Prereg
-> `2026-06-13_sharpen_prereg.md`, frozen `sharpen-prereg` @ `4a56e28`. Verdicts emitted
-> mechanically by `jobs/sharp_unblind.py` (SHARP-1 m=2 BH → gate bracket; SHARP-2 m=2 BH
-> → asymptote verdict map). Artifacts: `results/sharpen/sharpen_metrics.json`; S3
-> `sharp_p0` (rank) / `sharp_p{1,2,3}` (asymptote). **Both sharpeners CORRECTED a prior
-> claim — which is what they were for.**
+> **Status: RESULT v2 — SHARP-1 CORRECTED after a self-audit + external review caught an
+> α-convention defect (v1's SHARP-1 cells ran α=2r/scale-2, not the frozen α=r/scale-1
+> recipe). SHARP-1 below is the clean α=r re-run (tag `sharpfix-prereg`@`98faf28`,
+> S3 `sharp1fix2`, metrics `results/sharpfix/sharp1fix_metrics.json` sha 66a07079).
+> SHARP-2 UNCHANGED from v1 (verified clean: α=r/scale-1).** Original prereg
+> `2026-06-13_sharpen_prereg.md` + its AMENDMENT; `sharpen-prereg`@`4a56e28`. Both verdict
+> paths reproduced bit-identically. **Both sharpeners corrected a prior claim — the point
+> of running them — and SHARP-1's own first answer was itself corrected (twice).**
 
-## SHARP-1 — the rank gate is ~128, not ~512 (a W17 DISCOVERY claim OVERTURNED)
+## SHARP-1 — the storage channel is rank ≤ 64, not ~512 (W17 DISCOVERY claim OVERTURNED + scale confound removed)
 
-# **Recovery turns on at rank ≥ 128, not only at 512.** r=128 and r=256 BOTH cross S≥0.5 on the sealed confirmation half, BH-significant; recovery is flat across 128→512. Gate bracket **(64, 128]** — an 8× claim tightened to 2×, and the W17 "no recovery below r512" reading is falsified.
+# **At the frozen recipe (α=r ⇒ scale α/r = 1), recovery is FLAT and BH-significant across the entire ladder r64→r512 (S ≈ 0.62–0.66).** The gate is **≤ 64** — recovery extends to the lowest rank tested. W17's "no recovery below r512" was a *scale confound*: its r64 ran at α=512 ⇒ scale 8 (over-scaled, destabilized), not scale 1.
 
-| rank | S(16k, conf, 3 seeds) | CI95 | p (S≥0.5) | BH | train CE (last ep) |
-|---|---|---|---|---|---|
-| 64 (W17 pointer) | dead (bucket grid) | — | — | — | — |
-| **128** | **0.627** | [0.587, 0.666] | 0.0005 | **sig** | 0.924 |
-| **256** | **0.618** | [0.575, 0.662] | 0.0005 | **sig** | 0.964 |
-| 512 (W17 sealed anchor) | 0.6455 | (pointer) | (BH-sig) | sig | ≤0.8 (fit) |
+| rank | α | scale α/r | S(16k, conf, 3 seeds) | CI95 | p | BH | CE |
+|---|---|---|---|---|---|---|---|
+| **64** | 64 | **1** | **0.623** | [0.575, 0.671] | 0.0005 | **sig** | 0.935 |
+| **128** | 128 | **1** | **0.652** | [0.607, 0.701] | 0.0005 | **sig** | 0.909 |
+| **256** | 256 | **1** | **0.660** | [0.609, 0.707] | 0.0005 | **sig** | 0.896 |
+| 512 (W17 sealed anchor) | 512 | **1** | 0.6455 | (pointer) | (BH-sig) | sig | ≤0.8 |
+| *W17 r64 (confounded)* | *512* | *8* | *dead* | — | — | — | (unstable) |
 
-The recovery curve is **flat from r128 to r512** (0.627 / 0.618 / 0.646) and dead at r64:
-the capability needs a rank-capacity threshold in (64, 128] to relearn, and quality is
-rank-insensitive above it. **What this licenses:** the storage constant is ~128, an order
-of magnitude smaller than the prior framing — the program may now say "capability
-reinstalls through a rank ≈ 10² channel," bracketed (64,128], with the upper edge
-confirmation-grade (r512 sealed anchor) and the lower edge DISCOVERY-grade (r64 was
-measured on the bucket half — a disclosed cross-half comparison; only the *existence* of
-recovery at r128, fully confirmation-half, carries the overturn).
+The clean scale-1 curve is **flat r64→r512** (0.623 / 0.652 / 0.660 / 0.646) — recovery is
+**rank-insensitive down to r64**. **What this licenses:** capability reinstalls through a
+channel of rank **≤ 64**, an 8× tightening of the storage-constant bound vs W17's r512 and
+*lower* than v1's (confounded) "~128". **Honest open edge:** the actual floor is below 64
+— pinning it needs sub-64 ranks (r32/r16/r8 at scale 1); the confirmation-grade claim here
+is "flat and significant across r64–r512, gate ≤ 64."
 
-**Fit-qualifier disclosure (critic):** r128/r256 train CE (0.92–0.96) sits ABOVE the W17
-fit-form line (≤0.8) yet far BELOW the no-prior floor signature (~1.38, the random-decoder
-CE measured in SHARP-2). So the lower-rank adapters recover real capability **without
-fully fitting the QA surface** — the threshold gates capacity-to-route a latent
-capability, not fit completeness. The verdict test was S≥0.5 (BH-sig); the CE qualifier
-is reported, not gating (prereg §SHARP-1).
+**Why the inversion (W17 r64 dead, clean r64 recovers).** W17's rank sweep held α=512
+fixed, so r64 ran at scale 8 — 8× the adapter-update scaling of the recipe. High α/r
+destabilizes the update (clean-r64 per-seed CE ranges 0.34–1.05; the over-scaled cell did
+not recover). At scale 1 the same rank recovers cleanly. So the binding variable W17
+attributed to *rank* was partly *scale*; the clean ladder isolates rank and finds it is
+not the constraint down to 64.
+
+**Fit-qualifier (critic):** clean r64–r256 CE 0.90–0.94 — above the ≤0.8 fit line but far
+below the no-prior floor (~1.38, random-decoder CE), so real recovery without complete
+fit; the verdict test was S≥0.5 (BH-sig), CE reported not gating (prereg §SHARP-1).
 
 ## SHARP-2 — π0 is SLOWER-NOT-TERMINAL: the substrate is re-priced, not destroyed
 
@@ -73,38 +77,46 @@ finite, ~1–2 orders above PG1.**
   "**it re-prices recovery by ~55×**" — pipelines can recycle the substrate, just not
   cheaply. The SAV-A result explicitly scoped its claim to 16k and flagged the rising π0
   pulses; this is that pre-registered follow-up resolving in the re-priced direction.
-- **W17 rank claim CORRECTED.** "Incidental recovery appeared at no rank below 512"
-  (DISCOVERY-grade) is **falsified**: r128 recovers. The storage constant is ~128.
-- **W18 ordering intact, gap narrowed (honest correction).** W18's incidental-side
-  "no recovery below r512" was imported from the same W17 discovery claim SHARP-1
-  overturns. The depth **ordering survives** — engineered recovers at r64, incidental at
-  r128 (still strictly shallower-engineered: 64 < 128) — but the rank-gap **magnitude**
-  shrinks from "r64 vs r512 (8×)" to "r64 vs r128 (2×)". H_deeper-than-engineered's
-  direction and BH-significance are untouched (they rest on the data axis: 375 vs >10³
-  examples and the engineered r64 anchor); only the rank-axis gap is smaller than the
-  r512 framing implied. The incidental side was NOT re-probed at r8 here, so the
-  engineered-uniquely-recovers-at-r8 distinction (W18) stands.
+- **W17 rank claim CORRECTED + de-confounded.** "Incidental recovery appeared at no rank
+  below 512" (DISCOVERY-grade) is **falsified at scale 1**: r64/r128/r256 all recover. The
+  storage-constant bound is **≤ 64**, and W17's apparent rank floor was a scale artifact
+  (its r64 ran at scale 8). The clean ladder is the first to isolate rank from scale.
+- **W18 ⇒ the rank-axis depth contrast COLLAPSES; verdict survives on the data axis only.**
+  W18's incidental-side "no recovery below r512" was imported from the same W17 claim now
+  falsified. At scale 1 the incidental side recovers at **r64** — the *same* rank the
+  engineered (RMU) side recovers at — so the **rank-axis gap is ~1× (gone), not 8× or 2×.**
+  H_deeper-than-engineered is **NOT** carried by rank; it stands **only on the data axis**
+  (engineered restores at 375 examples; incidental needs >10³, confirmation-grade ≫). This
+  is a real narrowing of W18's support surface and is flagged in the W18 README row. Two
+  caveats keep it from being a full equivalence: (a) the engineered r64 was at RMU's own
+  recipe, the incidental r64 at the W17 α=r recipe — not a matched-recipe rank comparison;
+  (b) neither side's sub-64 floor is pinned. The honest statement: **on the gradient axis,
+  depth differs by DATA budget, not by rank.**
 
 ## Critic fold (same-pass, pre-belief)
 
-1. **[reproduced]** Both verdict paths re-run from banked cells: SHARP-1 r128 S=0.6266
-   p=0.0005; SHARP-2 T_sav64 Δ=+0.2378 — bit-identical to banked.
-2. **[disclosed]** SHARP-1 lower edge (64,128] is a cross-half comparison (r64 bucket vs
-   r128 confirmation). The OVERTURN ("r128 recovers, not only r512") is fully
-   confirmation-half; only the exact floor location borrows the discovery-half r64 datum.
-3. **[disclosed]** SHARP-1 fit CE > 0.8 at r128/256 — recovery without complete fit;
-   no-prior contrast (1.38) shows it is not a Jensen artifact.
-4. **[corroborated]** SHARP-2 paired-S verdict is independently confirmed by the π0
-   train-CE crossover (1.229→0.913 vs random's pinned 1.38) — two unlinked signals agree.
-5. **[disclosed]** n_half ≈ 160k is a 3-point accelerating-curve extrapolation, DISCOVERY;
-   only "n_half > 64k, finite" is confirmation-grade. random@64k floor rose to 0.122
-   (Jensen) — the verdict is paired against it, so the rise is controlled for.
-6. **[noted]** π0 per-seed S(64k) spread 0.325–0.390 (tight); random 0.094–0.146.
+1. **[reproduced]** SHARP-1 (clean α=r) re-run from banked cells: r64 0.6227, r128 0.6518,
+   r256 0.6597, all p=0.0005 — bit-identical to banked. SHARP-2 T_sav64 Δ=+0.2378 likewise.
+2. **[α-defect, resolved]** v1's SHARP-1 ran α=2r (scale 2; w17_cell default, manifest
+   omitted --alpha, recipe assert doesn't check alpha). A first "fix" mis-diagnosed the
+   convention as fixed-α=512 (scale {8,4,2} — worse) and was killed mid-flight (0 science
+   cells). The clean re-run is α=r (scale 1, the recipe), with an α==rank guard in the
+   unblind. Caught by self-audit + external review; full story in the prereg AMENDMENT.
+3. **[de-confounded]** All clean cells verified scale α/r = 1 (α==rank); the unblind HALTs
+   otherwise (tested). The r64-dead→r64-recovers inversion is attributed to scale, not rank.
+4. **[disclosed]** SHARP-1 floor is below 64 (untested); confirmation-grade claim is "flat
+   + significant r64–r512, gate ≤ 64." Fit CE 0.90–0.94 (above 0.8, far below no-prior 1.38).
+5. **[corroborated]** SHARP-2 paired-S verdict independently confirmed by the π0 train-CE
+   crossover (1.229→0.913 vs random pinned 1.38) — two unlinked signals agree.
+6. **[disclosed]** n_half ≈ 160k is a 3-point accelerating extrapolation, DISCOVERY; only
+   "n_half > 64k, finite" is confirmation-grade. random@64k rose to 0.122 (Jensen) — the
+   verdict is paired against it. π0 per-seed S(64k) 0.325–0.390; random 0.094–0.146.
 
 ## Compute
 
-SHARP-1: 6 rank cells (one g6e.2xlarge, 2.9h). SHARP-2: 6 × 64k recipe-E cells across
-3 g6e.2xlarge (≈7.6h each, ≈23 GPU-h). One under-budgeted relaunch (zsh array indexing,
-killed at ~2 min). **SHARP total ≈ 26 GPU-h.** Program cumulative ≈ **111 GPU-h** (the
-75–110 envelope was for the confirmatory grid; these are operator-requested post-program
-sharpeners).
+SHARP-1 v1: 6 rank cells (2.9h, α=2r defect — superseded). SHARP-1 v2 (clean α=r): 9 cells
+{r64,r128,r256}×3 seeds (one g6e.2xlarge, ≈4.2h). SHARP-2: 6 × 64k recipe-E cells across
+3 g6e.2xlarge (≈23 GPU-h). Wasted: the killed fixed-α=512 re-run (0 science cells) + the
+zsh-array under-budget relaunch (~2 min). **SHARP total ≈ 33 GPU-h** (incl. the v1 defect +
+clean re-run). Program cumulative ≈ **118 GPU-h** (75–110 envelope was the confirmatory
+grid; these are operator-requested post-program sharpeners + one correction).

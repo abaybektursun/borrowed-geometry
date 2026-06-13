@@ -37,3 +37,22 @@
   stands as frozen; the cross-radius reading flips destroyed→re-priced. W18 untouched.
 - Result `2026-06-13_sharpen_result.md`; metrics sha 853f9358; figures `sharpen_figures/`.
   SHARP ≈ 26 GPU-h. Fleet empty.
+
+### 2026-06-13 — SHARP-1 α-defect: caught, corrected (twice), re-run clean
+
+- Self-audit (operator: "sanity check where mistakes might hide") found SHARP-1 cells ran
+  α=2r (scale 2), not the frozen α=r recipe (w17_cell default; manifest omitted --alpha;
+  recipe assert doesn't check alpha). SHARP-2 verified clean (α=r, scale 1).
+- First fix mis-diagnosed the convention as "fixed α=512" and launched a re-run at scale
+  {8,4,2} — a WORSE confound. External review (relayed by operator) caught it; re-verified
+  from artifacts (scale=α/r relearn.py:121; recipe α=r per W17 result L82; W17's own r8/r64
+  ran fixed-α=512=scale{64,8}, also confounded). Killed mid-flight, 0 science cells.
+- Clean re-run at **α=r (scale 1)**, ranks {64,128,256}×3 seeds, confirmation, tag
+  `sharpfix-prereg`@98faf28; unblind asserts α==rank. Result: **flat recovery r64–r512
+  (S 0.623/0.652/0.660/0.6455 anchor), all BH-sig → gate ≤ 64.** W17's "r64 dead" was a
+  scale-8 over-scaling artifact (clean r64 recovers). Storage bound ≤64, below v1's (bad)
+  "~128" and W17's "~512".
+- Knock-on: W18's rank-axis depth contrast COLLAPSES (incidental recovers at r64, same as
+  engineered) — H_deeper-than-engineered now stands on the DATA axis only (375 vs >10³).
+  SAV-A/SHARP-2 unaffected. Result v2 + figures regenerated; metrics sha 66a07079.
+- Open edge: sub-64 floor untested (r32/r16/r8 at scale 1) — the actual storage constant.
