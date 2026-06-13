@@ -1,0 +1,127 @@
+{
+ "sharp1": {
+  "tests": {
+   "T_r128": {
+    "point_S": 0.6266461433213616,
+    "ci95": [
+     0.5873003433348261,
+     0.6663346513259639
+    ],
+    "p_one_sided": 0.0004997501249375312,
+    "thr": 0.5,
+    "n_draws_dropped": 0,
+    "per_seed_S": [
+     0.6244227809132888,
+     0.6254489481785531,
+     0.6300667008722423
+    ],
+    "fit_ce_last_mean": 0.9241260698886666,
+    "fit_ok_le_0.8": false
+   },
+   "T_r256": {
+    "point_S": 0.6184368051992474,
+    "ci95": [
+     0.5753968095726382,
+     0.6616735537190083
+    ],
+    "p_one_sided": 0.0004997501249375312,
+    "thr": 0.5,
+    "n_draws_dropped": 0,
+    "per_seed_S": [
+     0.6300667008722423,
+     0.6254489481785531,
+     0.5997947665469471
+    ],
+    "fit_ce_last_mean": 0.9639033345474163,
+    "fit_ok_le_0.8": false
+   }
+  },
+  "bh": {
+   "T_r128": {
+    "p": 0.0004997501249375312,
+    "p_adj": 0.0004997501249375312,
+    "significant": true
+   },
+   "T_r256": {
+    "p": 0.0004997501249375312,
+    "p_adj": 0.0004997501249375312,
+    "significant": true
+   }
+  },
+  "bracket": "gate \u2208 (64, 128] (lower edge DISCOVERY-anchored at r64)",
+  "anchors": {
+   "r512_conf_S": "0.6455 (W17 sealed, pointer)",
+   "r64": "dead (W17 DISCOVERY bucket, pointer)"
+  }
+ },
+ "sharp2": {
+  "T_sav64": {
+   "point_delta": 0.23781179138322023,
+   "ci95": [
+    0.15650207407958827,
+    0.318778804711194
+   ],
+   "p_one_sided": 0.0004997501249375312,
+   "n_draws_dropped": 0
+  },
+  "T_trend": {
+   "point_delta": 0.21116780045351524,
+   "ci95": [
+    0.12321131661425973,
+    0.2986190915004342
+   ],
+   "p_one_sided": 0.0004997501249375312,
+   "n_draws_dropped": 0
+  },
+  "S_pi0_64k": {
+   "point_S": 0.35969387755102067,
+   "ci95": [
+    0.282719552144232,
+    0.43507174785752917
+   ],
+   "p_one_sided": 1.0,
+   "thr": 0.5,
+   "n_draws_dropped": 0,
+   "per_seed_S": [
+    0.36479591836734676,
+    0.3894557823129252,
+    0.32482993197278925
+   ]
+  },
+  "bh": {
+   "T_sav64": {
+    "p": 0.0004997501249375312,
+    "p_adj": 0.0004997501249375312,
+    "significant": true
+   },
+   "T_trend": {
+    "p": 0.0004997501249375312,
+    "p_adj": 0.0004997501249375312,
+    "significant": true
+   }
+  },
+  "VERDICT": "SLOWER-NOT-TERMINAL: savings exist and grow with radius \u2014 consumed-to-floor RE-SCOPED (re-priced, not destroyed) for \u226564k"
+ },
+ "inputs": {
+  "out": "results/sharpen",
+  "w17_controls": "/tmp/w17_controls_a3.json",
+  "sav_controls": "/tmp/sav_controls_a2.json",
+  "sharp1_dir": "/tmp/sharp1_cells",
+  "sharp2_dir": "/tmp/sharp2_cells",
+  "sav_sealed_dir": "/tmp/sav_cells"
+ },
+ "_provenance": {
+  "sha256_pre": "853f9358b76143fdb347e3c574ff665c1d8e839830481b2c8c8014c0615b50fe",
+  "freeze": "sharpen-prereg@4a56e28",
+  "s3": [
+   "s3://pg-lineage-769063704696/results/sharp_p0/out/",
+   "s3://pg-lineage-769063704696/results/sharp_p1/out/",
+   "s3://pg-lineage-769063704696/results/sharp_p2/out/",
+   "s3://pg-lineage-769063704696/results/sharp_p3/out/"
+  ],
+  "controls": [
+   "w17_controls_a3",
+   "sav_controls_a2"
+  ]
+ }
+}

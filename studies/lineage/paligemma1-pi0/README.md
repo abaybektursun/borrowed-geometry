@@ -174,6 +174,10 @@ weight-analysis lineage" search.
     **H_collapsed (consumed-to-floor qualifier)** — savings PG1 +0.399 [0.293, 0.507] adj-sig;
     π0 +0.047 ns; π0.5 +0.009 ns; drops PG1−π0/PG1−π0.5 sig. Latent text capability survives
     the PaliGemma hop, is gradient-terminal after robot-policy co-training (16k radius).
+    **[2026-06-13 SHARP re-scope: at 64k, π0 S=0.360, +0.238 vs random (paired BH-sig) +
+    train-CE 1.229→0.913 — SLOWER-NOT-TERMINAL. Consumed-to-floor holds at the frozen 16k
+    radius; the asymptote is NOT floor — substrate re-priced ~55× (n_half >64k, finite),
+    not destroyed. q.v. paligemma2 `2026-06-13_sharpen_result.md`.]**
   - **SAV-B** ([result](research/2026-06-12_sav_b_result.md), tag `sav-b-pred-prereg`,
     DISCOVERY): **H_repr-predicts-latent SUPPORTED, between-regime scope** — layer-9 subspace
     overlap adds LOO power over L2/LMC (ΔLOO-R² +0.808, perm p 0.012; 13 units = chain + 10
