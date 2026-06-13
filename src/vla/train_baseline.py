@@ -37,6 +37,7 @@ def train_p_baseline(
     device: str = "cuda",
     seed: int = 42,
     log_every: int = 10,
+    checkpoint_name: str = "best_checkpoint.pt",
 ) -> dict:
     """Batched-SGD MLP training. Saves best-val checkpoint. Returns metrics."""
     pooled = pooled.to(device).float()
@@ -64,6 +65,9 @@ def train_p_baseline(
           f"action_dim={action_dim} baseline_val_mse={baseline_mse:.4f}")
 
     train_curve, val_curve = [], []
+    per_dim_val_curve = []      # [epochs, action_dim] — diagnose hard dims
+    grad_norm_curve = []        # per epoch
+    epoch_time_curve = []       # wall-clock per epoch
     best_val_mse = float("inf")
     best_epoch = -1
     best_state = None
@@ -71,10 +75,12 @@ def train_p_baseline(
     n_batches = (len(tr_idx) + batch_size - 1) // batch_size
     t0 = time.time()
     for epoch in range(epochs):
+        t_ep = time.time()
         ep_gen = torch.Generator().manual_seed(seed + epoch)
         shuffled = tr_idx[torch.randperm(len(tr_idx), generator=ep_gen)]
         probe.train()
         epoch_loss = 0.0
+        epoch_grad_sq = 0.0
         for bi in range(n_batches):
             bs, be = bi * batch_size, min((bi + 1) * batch_size, len(tr_idx))
             batch_idx = shuffled[bs:be]
@@ -82,17 +88,30 @@ def train_p_baseline(
             loss = loss_fn(preds, targets[batch_idx])
             opt.zero_grad()
             loss.backward()
+            # Pre-step grad norm for diagnostics
+            with torch.no_grad():
+                gn_sq = sum(
+                    (p.grad.detach() ** 2).sum().item()
+                    for p in probe.parameters() if p.grad is not None
+                )
+                epoch_grad_sq += gn_sq
             opt.step()
             epoch_loss += loss.item() * (be - bs)
         epoch_loss /= len(tr_idx)
+        epoch_grad_norm = (epoch_grad_sq / max(n_batches, 1)) ** 0.5
 
         probe.eval()
         with torch.no_grad():
             val_preds = probe(pooled[va_idx])
-            val_mse = ((val_preds - targets[va_idx]) ** 2).mean().item()
+            val_resid = (val_preds - targets[va_idx]) ** 2  # [N_val, action_dim]
+            val_mse = val_resid.mean().item()
+            per_dim_val = val_resid.mean(dim=0).cpu().tolist()
 
         train_curve.append(epoch_loss)
         val_curve.append(val_mse)
+        per_dim_val_curve.append(per_dim_val)
+        grad_norm_curve.append(epoch_grad_norm)
+        epoch_time_curve.append(time.time() - t_ep)
         if val_mse < best_val_mse:
             best_val_mse = val_mse
             best_epoch = epoch
@@ -104,11 +123,12 @@ def train_p_baseline(
             print(f"[train] epoch {epoch:4d}/{epochs} "
                   f"train_mse={epoch_loss:.4f} val_mse={val_mse:.4f} "
                   f"best={best_val_mse:.4f}@{best_epoch} "
+                  f"grad_norm={epoch_grad_norm:.3f} "
                   f"elapsed={elapsed:.0f}s")
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    ckpt_path = out / "best_checkpoint.pt"
+    ckpt_path = out / checkpoint_name
     torch.save({
         "state_dict": best_state,
         "best_val_mse": best_val_mse,
@@ -122,6 +142,7 @@ def train_p_baseline(
     print(f"[train] best checkpoint: {ckpt_path}")
 
     mse_improvement = (baseline_mse - best_val_mse) / baseline_mse
+    n_trainable = sum(p.numel() for p in probe.parameters() if p.requires_grad)
     return {
         "best_val_mse": best_val_mse,
         "best_epoch": best_epoch,
@@ -129,10 +150,21 @@ def train_p_baseline(
         "mse_improvement_vs_baseline": mse_improvement,
         "train_curve": train_curve,
         "val_curve": val_curve,
+        "per_dim_val_curve": per_dim_val_curve,
+        "grad_norm_curve": grad_norm_curve,
+        "epoch_time_seconds": epoch_time_curve,
         "checkpoint_path": str(ckpt_path),
         "n_train": len(tr_idx),
         "n_val": len(va_idx),
         "epochs": epochs,
+        "n_trainable_params": n_trainable,
+        "hyperparameters": {
+            "batch_size": batch_size,
+            "lr": lr,
+            "weight_decay": weight_decay,
+            "hidden_dim": hidden_dim,
+            "seed": seed,
+        },
     }
 
 
@@ -181,11 +213,15 @@ def train_from_cache(
     targets = actions.flatten(start_dim=1)  # [N, H*7] full-chunk target
 
     out_dir = str(Path(out_path).parent)
+    # Checkpoint shares stem with the metrics JSON so parallel trainings
+    # (e.g. train_matrix across multiple substrates) don't collide.
+    checkpoint_name = Path(out_path).stem + "_checkpoint.pt"
     metrics = train_p_baseline(
         pooled=pooled, targets=targets, out_dir=out_dir,
         batch_size=batch_size, epochs=epochs, lr=lr,
         weight_decay=weight_decay, hidden_dim=hidden_dim,
         device=device, seed=seed,
+        checkpoint_name=checkpoint_name,
     )
     metrics["slice"] = [slice_start, slice_end]
     metrics["cache_dir"] = cache_dir

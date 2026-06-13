@@ -99,10 +99,18 @@ class SmolVLAStudent(nn.Module):
                 return mod.in_features
         raise RuntimeError("action_out_proj missing post-init")
 
-    def forward(self, batch: dict) -> tuple[torch.Tensor, dict, torch.Tensor]:
-        """Run policy.forward(batch). Returns (bc_loss, loss_dict, suffix_out)."""
+    def forward(
+        self, batch: dict, noise: torch.Tensor | None = None,
+        time: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict, torch.Tensor]:
+        """Run policy.forward(batch). Returns (bc_loss, loss_dict, suffix_out).
+
+        noise/time: when given, passed through to SmolVLAPolicy.forward so the
+        flow-matching noised action x_t is fixed. Used to compare a frozen and a
+        tuned forward on the IDENTICAL x_t, so suffix_out differs only by weight
+        drift (not by independent noise draws) — see mar_preserve usage."""
         self._suffix_out = None
-        loss, loss_dict = self.policy.forward(batch)
+        loss, loss_dict = self.policy.forward(batch, noise=noise, time=time)
         suffix_out = self._suffix_out
         self._suffix_out = None
         if suffix_out is None:

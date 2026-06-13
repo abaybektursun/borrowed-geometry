@@ -74,6 +74,13 @@ class DistillDataset(Dataset):
             self.cache_dir / "images.pt",
             map_location="cpu", weights_only=False,
         )  # [N, 256, 256, 3] u8
+        wrist_path = self.cache_dir / "wrist_images.pt"
+        if wrist_path.exists():
+            self.wrist_images = torch.load(
+                wrist_path, map_location="cpu", weights_only=False,
+            )  # [N, 256, 256, 3] u8
+        else:
+            self.wrist_images = None
 
         self.instructions = _load_libero_task_instructions(task_suite)
 
@@ -87,10 +94,9 @@ class DistillDataset(Dataset):
 
     def __getitem__(self, idx: int) -> dict:
         img_u8 = self.images[idx]  # [256, 256, 3] u8
-        # SmolVLA wants float images normalized to [0,1] in [B, 3, H, W].
         img = img_u8.permute(2, 0, 1).float() / 255.0
         ti = int(self.task_indices[idx].item())
-        return {
+        out = {
             "teacher_hs":       self.teacher_hs[idx],
             "teacher_img_mask": self.teacher_img_mask[idx],
             "image":            img,
@@ -98,6 +104,10 @@ class DistillDataset(Dataset):
             "action":           self.actions[idx],
             "instruction":      self.instructions.get(ti, ""),
         }
+        if self.wrist_images is not None:
+            w_u8 = self.wrist_images[idx]
+            out["wrist_image"] = w_u8.permute(2, 0, 1).float() / 255.0
+        return out
 
 
 def collate_distill(batch: list[dict]) -> dict:
@@ -110,6 +120,8 @@ def collate_distill(batch: list[dict]) -> dict:
         "action":           torch.stack([b["action"] for b in batch]),
         "instruction":      [b["instruction"] for b in batch],
     }
+    if "wrist_image" in batch[0]:
+        out["wrist_image"] = torch.stack([b["wrist_image"] for b in batch])
     return out
 
 

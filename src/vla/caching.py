@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 import torch
@@ -232,6 +233,145 @@ def load_libero_cache(cache_dir: str) -> dict:
         "task_indices": torch.load(out / "task_indices.pt"),
         "episode_indices": torch.load(out / "episode_indices.pt"),
     }
+
+
+def cache_libero_proper_schema_features(
+    model_dir: str,
+    out_dir: str,
+    slice_start: int,
+    num_chunks: int = 2000,
+    action_horizon: int = 10,
+    task_suite_name: str = "libero_spatial",
+    device: str = "cuda",
+) -> dict:
+    """Cache hs[L_a-1] under PROPER Gemma 4 multimodal schema.
+
+    Per [V32]: include literal `<|image|>` in text → processor expands to
+    BOI + 256 soft + EOI + text. Then full Gemma 4 forward → hs[L_a-1] is
+    the schema-correct pre-slice cache feed.
+
+    For each (instruction, frame):
+        text = f"<|image|>{instruction}"
+        run full Gemma 4 forward with output_hidden_states=True
+        save hs[slice_start - 1] of shape [T, hidden_dim] to padded tensor
+
+    Storage: ~3 MB/chunk × N_chunks. For 2000 chunks = 6 GB.
+    Cost: ~0.5s/chunk × 2000 = 17 min on H200.
+    """
+    import numpy as np
+    from transformers import AutoModel, AutoProcessor
+    from src.vla.probes.p_action_predict import load_libero_chunks
+    from libero.libero import benchmark as libero_benchmark
+
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    print(f"[proper] streaming {num_chunks} LIBERO chunks (H={action_horizon})")
+    chunks = load_libero_chunks(num_chunks=num_chunks, action_horizon=action_horizon)
+    if not chunks:
+        raise RuntimeError("No LIBERO chunks loaded")
+    N = len(chunks)
+    print(f"[proper] loaded {N} chunks")
+
+    # Save action / state / task / episode metadata
+    actions = np.stack([c["action_chunk"] for c in chunks], axis=0).astype(np.float32)
+    states_list = []
+    for c in chunks:
+        s = c.get("state")
+        states_list.append(np.array(s if s is not None else np.zeros(8), dtype=np.float32))
+    states = np.stack(states_list, axis=0)
+    task_indices = np.array([c.get("task_index", -1) for c in chunks], dtype=np.int32)
+    episode_indices = np.array([c.get("episode_index", -1) for c in chunks], dtype=np.int32)
+    torch.save(torch.from_numpy(actions), out / "actions.pt")
+    torch.save(torch.from_numpy(states), out / "states.pt")
+    torch.save(torch.from_numpy(task_indices), out / "task_indices.pt")
+    torch.save(torch.from_numpy(episode_indices), out / "episode_indices.pt")
+
+    # LIBERO benchmark → instruction strings
+    benchmark_dict = libero_benchmark.get_benchmark_dict()
+    suite = benchmark_dict[task_suite_name]()
+    task_instructions = {i: suite.get_task(i).language for i in range(suite.n_tasks)}
+    print(f"[proper] {len(task_instructions)} task instructions:")
+    for i, t in task_instructions.items():
+        print(f"  task {i}: {t!r}")
+
+    # Load Gemma 4 full model
+    print(f"[proper] loading Gemma 4 full model")
+    processor = AutoProcessor.from_pretrained(model_dir)
+    full_model = AutoModel.from_pretrained(
+        model_dir, torch_dtype=torch.bfloat16, device_map=device,
+    )
+    full_model.eval()
+
+    # Forward per chunk. Variable T per instruction; pad after collection.
+    pre_slice_list = []
+    t0 = time.time()
+    for idx, c in enumerate(chunks):
+        ti = c.get("task_index", -1)
+        instr = task_instructions.get(ti, "")
+        text = f"<|image|>{instr}"
+        inputs = processor(text=text, images=[c["image"]], return_tensors="pt")
+        moved = {}
+        for k, v in inputs.items():
+            if torch.is_tensor(v):
+                moved[k] = v.to(device)
+                if k == "pixel_values":
+                    moved[k] = moved[k].to(torch.bfloat16)
+        with torch.no_grad():
+            outp = full_model(**moved, output_hidden_states=True)
+        hs = outp.hidden_states[slice_start - 1]  # [1, T, H]
+        pre_slice_list.append(hs[0].cpu().to(torch.bfloat16))
+        if idx % 100 == 0 or idx == N - 1:
+            dt = time.time() - t0
+            rate = (idx + 1) / max(dt, 1e-6)
+            eta = (N - idx - 1) / max(rate, 1e-6)
+            print(f"[proper] {idx + 1}/{N} T={hs.shape[1]} "
+                  f"rate={rate:.2f}/s eta={eta:.0f}s")
+
+    max_T = max(t.shape[0] for t in pre_slice_list)
+    H = pre_slice_list[0].shape[-1]
+    print(f"[proper] padding to max_T={max_T}, hidden_dim={H}")
+    padded = torch.zeros(N, max_T, H, dtype=torch.bfloat16)
+    masks = torch.zeros(N, max_T, dtype=torch.bool)
+    text_only_masks = torch.zeros(N, max_T, dtype=torch.bool)  # text positions only
+    image_only_masks = torch.zeros(N, max_T, dtype=torch.bool)  # 256 vision soft positions
+
+    # Re-process for masks (text vs image positions). soft_id=258880, boi=255999, eoi=258882
+    soft_id = 258880
+    tok = getattr(processor, "tokenizer", processor)
+    for i, t in enumerate(pre_slice_list):
+        T = t.shape[0]
+        padded[i, :T] = t
+        masks[i, :T] = True
+        ti = chunks[i].get("task_index", -1)
+        instr = task_instructions.get(ti, "")
+        text = f"<|image|>{instr}"
+        ids = processor(text=text, images=[chunks[i]["image"]], return_tensors="pt")["input_ids"][0]
+        is_image = ids == soft_id
+        text_only_masks[i, :T] = ~is_image
+        image_only_masks[i, :T] = is_image
+
+    torch.save(padded, out / f"pre_slice_L{slice_start - 1:02d}.pt")
+    torch.save(masks, out / f"pre_slice_mask_L{slice_start - 1:02d}.pt")
+    torch.save(text_only_masks, out / f"pre_slice_text_mask_L{slice_start - 1:02d}.pt")
+    torch.save(image_only_masks, out / f"pre_slice_image_mask_L{slice_start - 1:02d}.pt")
+    print(f"[proper] saved pre_slice tensors to {out}")
+
+    metadata = {
+        "num_chunks": N,
+        "action_horizon": action_horizon,
+        "slice_start": slice_start,
+        "pre_slice_layer": slice_start - 1,
+        "max_T": max_T,
+        "hidden_dim": H,
+        "dataset": "lerobot/libero_spatial_image",
+        "task_suite": task_suite_name,
+        "schema": "proper_with_image_marker",
+        "image_token_id": soft_id,
+    }
+    (out / "metadata_proper.json").write_text(json.dumps(metadata, indent=2))
+    print(f"[proper] metadata: {metadata}")
+    return metadata
 
 
 def cache_slice_pooled_features(
