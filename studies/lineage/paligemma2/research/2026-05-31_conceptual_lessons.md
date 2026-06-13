@@ -216,6 +216,46 @@ operations *over* the stack, treated as such in §2.)
   gets re-allocated**, not a monotone accumulator. It must be measured by *doing the task*, not by
   how right the representation or the output distribution looks. All three dissociate.
 
+### "Capability" carries three indices — name them, especially in π *(added 2026-06-13)*
+"Capability" is never one thing; a bare use is ambiguous. It carries **three independent
+subscripts**, two of which the program already disciplines and one — the **interface** — that has
+been implicit and is the dangerous one in the robot-policy (π) work.
+
+- **Task `T`** — *which* ability (text-QA vs grounding vs robot control). Tracked: `C_T` is
+  task-indexed by construction.
+- **Budget `(type, b)`** — manifest `C_T(M, 0)` vs latent `C_T(M, type, b)` (§2-Manifest-vs-latent).
+- **Readout / interface `R`** — *through what interface* the task is run. Implicit in PG2 (the
+  text-shell was the natural reader); **counterfactual and load-bearing in π**, where the same
+  decoder read three different ways gives three different "capabilities." Write capability as
+  **`C_{T,R}(M, budget)`** — minimally, always name the **task @ interface**.
+
+**The capability ledger (every distinct object "capability" has named in this program):**
+
+| label | task @ interface | what measures it | status |
+|---|---|---|---|
+| `MMLU@base-text-shell` | free-standing 4-way text QA; decoder run as a standalone LM through **base** `embed_tokens`/`lm_head` | W11-A, W16, W17, SAV, SHARP | deleted (manifest) / re-priceable (latent); in π **fully counterfactual** — the decoder never runs this way in deployment |
+| `RefCOCO·VQA@VLM-forward` | grounded image-conditioned language (what PaliGemma is *for*) | A1 tower-swap, GraftLM | retained in PG2 ("re-specialization, not collapse"); 0% installed by a rank-8 graft |
+| `LIBERO@native-policy` | closed-loop action success (what π0/π0.5 are *deployed to do*) | — | **NEVER measured here** — geometry-only firewall; the deferred function arm |
+| `MMLU@π0-own-embed` | same text QA, read through the policy's **own** input embeddings | — | **untested**; the decisive readout that would separate *erased* from *co-adapted-away-from-the-base-reader* (VLAT open item) |
+
+**The three π traps a bare "capability" invites — never collapse these:**
+1. "π0 deleted the capability" **must** mean "`MMLU@base-text-shell` scores at chance" — *not*
+   "π0 lost reasoning," and emphatically *not* "π0 is a worse robot." π0 **gained** its deployed
+   ability (`LIBERO@native-policy`); the loss is on an axis π0 is never asked to serve.
+2. "Deleted" = inaccessible **through that interface** ≠ erased from the weights. SHARP-2 proves the
+   gap: `MMLU@base-text-shell` re-prices at 64k (so it is present in *some* form), and the
+   own-embed readout that would settle erased-vs-relocated is untested.
+3. The program measured a capability π0 is **never asked for** (text QA) and did **not** measure the
+   one it **exists for** (robot success). So no statement here bears on whether π0 is a good robot —
+   and the geometry track ("π0 *extends* PG1's directions", E2b/N5C) is a claim about
+   **computation/substrate**, not capability at all. *Extends* (weights) and *deleted*
+   (`MMLU@base-text-shell`) are different objects, not a contradiction (§1: different rulers).
+
+**The discipline.** Never write bare "capability." Whenever a sentence says
+preserved / deleted / consumed / installed, it names the **task** and the **interface** (and the
+budget when relevant) or it is ambiguous. This is the third disambiguation axis, alongside the
+**level** subscript (§2-Preservation) and the **budget** subscript (§2-Manifest-vs-latent).
+
 ### Calibration & dispersion (the distribution layer splits in two) *(added 2026-06-10, W16 fold)*
 - **First principles.** The output distribution `p` carries two separable properties. **Content**:
   *where* the mass points — argmax identity, KL to a reference. **Shape**: *how concentrated* it is —
@@ -739,6 +779,7 @@ no representational proxy is safe for it.*
 | Retrieval-geometry → content-addressable retrieval | narrow-fault: lookup borrows; width ≈ routing (OURS) | A1 vision 0.93, BG assoc-recall 8.6×, W5 routing; Hopfield 2008.02217 / retrieval-heads 2404.15574 |
 | Calibration / dispersion | distribution splits: content deleted, shape preserved + floor-matched; margin statistics dispersion-confounded (rank-AUC is the invariant readout) | W16 (`results/w16/metrics.json::post_critic_descriptive`: spread 5.5×, Brier 0.774 ≈ uniform, AUC ns; PR #69) |
 | Manifest vs latent capability | capability is budget-relative; deleted at prompt + zero-gradient + low-rank budgets; data budget pending | W14-R (prompt = 0), W16 (zero-gradient = 0), GraftLM/E-Q1 + W14 arm-3 (rank cliff); W17 / SAV-π (data — PENDING) |
+| Capability indices (task @ interface) | "capability" carries task `T` + budget + **interface `R`**; bare use ambiguous; π's text readout is counterfactual, robot success never measured | W11-A/W16/W17/SAV (`MMLU@base-text-shell`), A1/GraftLM (`@VLM-forward`), VLAT open item (`@π0-own-embed`); `LIBERO@native-policy` not measured (firewall) |
 
 *Numbers cited here are pointers; the canonical values + CIs live in each workstream's result doc.
 This note asserts no number it cannot trace.*
