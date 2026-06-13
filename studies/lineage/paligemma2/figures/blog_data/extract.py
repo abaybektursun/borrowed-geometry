@@ -23,6 +23,15 @@ SRC = {
     "eq1": "results/eq1_figs/out/fig_index.json",
     "kl":  "results/e4_basept_v2/out/e4_compress_curve.json",      # prompt R_KL per rank
     "cap": "results/e4_capreadout_sweep/out/e4_capability_sweep.json",  # R_cap per rank
+    # ---- W14: what kind of destruction (Arm-2 module reset, Arm-1 subspace), pt + mix gen ----
+    "w14_arm2_pt":  "results/w14_arm2_module/out/arm2_module_reset.json",
+    "w14_arm2_mix": "results/w14_arm2_module_mix/out/arm2_module_reset.json",
+    "w14_topk_s0":     "results/w14_arm1_q2_topk_r512_s0/out/arm1_subspace.json",
+    "w14_topk_s1":     "results/w14_arm1_q2_topk_r512_s1/out/arm1_subspace.json",
+    "w14_inspan_s0":   "results/w14_arm1_q2_inspan_r512_s0/out/arm1_subspace.json",
+    "w14_inspan_s1":   "results/w14_arm1_q2_inspan_r512_s1/out/arm1_subspace.json",
+    "w14_topk_s0_mix":   "results/w14_arm1_q2_topk_r512_s0_mix/out/arm1_subspace.json",
+    "w14_inspan_s0_mix": "results/w14_arm1_q2_inspan_r512_s0_mix/out/arm1_subspace.json",
 }
 
 
@@ -180,6 +189,88 @@ write("w8_dw_hist.json", {
     "bin_edges": [round(e, 5) for e in h["bin_edges"]],
     "counts": h["counts"],
     "n_values": sum(h["counts"]),
+})
+
+# ---- W14 #1: Arm-2 module reset — the loss is distributed, reproduced pt + mix ------
+def _arm2(d, arm):
+    c = d["R_mmlu_blank"][arm]["confirmation"]
+    return {"R": round(c["R_mmlu"], 3), "lo": round(c["ci95"][0], 3), "hi": round(c["ci95"][1], 3)}
+
+
+def _superadd(d):
+    s = d["superadditivity_full_minus_sum_conf"]
+    return {"mean": round(s["mean"], 3), "lo": round(s["ci95"][0], 3), "hi": round(s["ci95"][1], 3)}
+
+
+a2_pt, a2_mix = fetch(SRC["w14_arm2_pt"]), fetch(SRC["w14_arm2_mix"])
+ARMS = ("full", "mlp_only", "attn_only")
+write("w14_localization.json", {
+    "_source_pt":  f"{BUCKET}/{SRC['w14_arm2_pt']}",
+    "_source_mix": f"{BUCKET}/{SRC['w14_arm2_mix']}",
+    "_claim": "The MMLU loss is NOT module-localized: resetting only MLP or only attention decoder "
+              "weights to base recovers ~nothing (R_mmlu near 0), only the full decoder reset recovers "
+              "(R=1); full-(mlp+attn) is strongly super-additive (outside-CI). H_distributed reproduces "
+              "on a second fine-tune of the same base (base->mix), with a larger margin.",
+    "arms": list(ARMS),
+    "pt":  {a: _arm2(a2_pt, a)  for a in ARMS},
+    "mix": {a: _arm2(a2_mix, a) for a in ARMS},
+    "super_additivity": {"pt": _superadd(a2_pt), "mix": _superadd(a2_mix)},
+    "tau_loc_discovery": round(a2_pt["tau_loc_discovery"], 3),
+    "verdict": a2_pt["VERDICT"],
+})
+
+# ---- W14 #2: Arm-1 subspace privilege — learned directions install, random in-span don't --
+def _rcap(d):
+    return round(d["trained_eval"]["refcoco"]["R_cap"], 4)
+
+
+a1 = {k: fetch(SRC["w14_" + k]) for k in
+      ("topk_s0", "topk_s1", "inspan_s0", "inspan_s1", "topk_s0_mix", "inspan_s0_mix")}
+write("w14_subspace.json", {
+    "_source": f"{BUCKET}/results/w14_arm1_q2_{{topk,inspan}}_r512_s{{0,1}}[_mix]/out/arm1_subspace.json",
+    "_claim": "Install is subspace-privileged, not merely high-rank: a rank-512 adapter at the learned "
+              "top-k change-directions installs the new ability (RefCOCO R_cap > 0); a matched-rank "
+              "random rotation within the same energy span installs ~0 (FLOOR). Reproduces on base->mix "
+              "with a larger margin. Caveat: top-k init also starts near the learned edit (warm-start) — "
+              "the verdict is operational (this init/subspace is required to install under the frozen recipe).",
+    "rank": 512, "metric": "RefCOCO testA R_cap (trained adapter, lr 1e-5, 1500 steps)",
+    "pt":  {"topk":   [_rcap(a1["topk_s0"]), _rcap(a1["topk_s1"])],
+            "inspan": [_rcap(a1["inspan_s0"]), _rcap(a1["inspan_s1"])]},
+    "mix": {"topk":   [_rcap(a1["topk_s0_mix"])],
+            "inspan": [_rcap(a1["inspan_s0_mix"])]},
+})
+
+# ---- Pi production chain: per-layer rewrite magnitude (rel-Frob) along base->PG1->pi0/pi0.5 -----
+# Gemma-1 lineage (18L). FIREWALL: never plotted against the Gemma-2 (PG2) numbers above.
+# pi0 & pi0.5 per-layer from the VLAT mechanism run (same instrument, denominator ||W(PG1)|| =>
+# pi0 vs pi0.5 directly comparable); FT#1 (base->PG1) as the median context line from the E0a gate.
+import re as _re
+_vmech = fetch("results/vlat_mechanism2/out/mechanism.json")
+_e0a   = fetch("results/e0a_initfamily_gate/out/e0a_initfamily_gate.json")
+
+
+def _pi_per_layer(hop):
+    pm = _vmech["hops"][hop]["per_matrix"]
+    by = {}
+    for key, e in pm.items():
+        L = int(_re.search(r"layers\.(\d+)\.", key).group(1))
+        by.setdefault(L, []).append(e["rel_frob"])
+    return [round(sum(by[L]) / len(by[L]), 3) for L in range(18)]
+
+
+write("pi_layer_rewrite.json", {
+    "_source": f"{BUCKET}/results/vlat_mechanism2/out/mechanism.json (pi0,pi0.5 per_matrix.rel_frob) + "
+               f"{BUCKET}/results/e0a_initfamily_gate/out/e0a_initfamily_gate.json (FT#1 median)",
+    "_claim": "Along the Gemma-1 chain, both robot-policy fine-tunes rewrite the backbone broadly across "
+              "all 18 layers; pi0.5 (the insulated recipe) rewrites ~2x harder than pi0 at EVERY layer, "
+              "and both spike at the last (read-out) layer L17 -- yet pi0.5 retains no more free-standing "
+              "reasoning than pi0 (cf. the retention ladder). rel-Frob = ||dW||/||W_before|| at that hop, "
+              "mean over the 7 weight types per layer. GEOMETRY/MAGNITUDE ONLY; Gemma-1, never numerically "
+              "compared to PG2.",
+    "layers": list(range(18)),
+    "pi0":  _pi_per_layer("PG1__pi0"),
+    "pi05": _pi_per_layer("PG1__pi05"),
+    "ft1_base_to_pg1_median": round(_e0a["matrix_rel_frob"]["candidate"]["median"], 3),
 })
 
 print("done")

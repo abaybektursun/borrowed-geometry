@@ -22,8 +22,12 @@
 
 /* ---------- scroll reveal ---------- */
 (function(){
-  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:0,rootMargin:'0px 0px -8% 0px'});
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  // Fallback: an element taller than the viewport can never satisfy a high
+  // intersection threshold; threshold:0 above fixes that, but if IntersectionObserver
+  // is unavailable, reveal everything so content is never stuck invisible.
+  if(!('IntersectionObserver' in window)) document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
 })();
 
 /* ---------- dashboard detail ---------- */
@@ -312,5 +316,247 @@
       T(svg,(x0+x1)/2,pt-14,"value histogram  (one matrix · 21M edits)",{fs:11,fw:600,fill:c.fg});
       T(svg,(x0+x1)/2,B+30,"Δ weight value",{fs:9.5,fill:c.muted});
       T(svg,x0+4,pt+2,"count (millions)",{an:"start",fs:8.5,fill:c.muted});}
+  });
+
+  /* Figure 7 — W14: what kind of destruction. LEFT: reset one part of the decoder → MMLU recovery
+     (only the full reset recovers → distributed). RIGHT: train a rank-512 adapter confined to the
+     learned change-directions vs a random rotation in the same span → install (learned dirs only →
+     subspace-specific). Both shown for two fine-tunes (base→pt, base→mix) → reproduces. */
+  const W14L=[ // Arm-2 R_mmlu(blank): [label, pt[R,lo,hi], mix[R,lo,hi]]
+    ["full reset",[1.0,1.0,1.0],[1.0,1.0,1.0]],
+    ["MLP only",[-0.072,-0.142,-0.004],[-0.177,-0.265,-0.098]],
+    ["attn only",[0.013,-0.049,0.075],[-0.022,-0.092,0.042]]];
+  const W14S=[ // Arm-1 R_cap: [label, sublabel, pt[mean,lo,hi over seeds], mix(single seed)]
+    ["top-k","learned dirs",[0.298,0.185,0.411],1.079],
+    ["in-span","random in span",[0.0,0.0,0.0],0.002]];
+  mount("w14Svg",(svg,c)=>{
+    const H=320,pt=40,pb=54,B=H-pb,ph=B-pt;
+    legend(svg,c,300,18,[[c.blue,"base→pt"],[c.accent,"base→mix"]],"sq");
+    // LEFT: module reset — R in [-0.3, 1.05]
+    {const x0=58,x1=358,ymin=-0.3,ymax=1.05,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+      [0,0.5,1.0].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        add(svg,"line",{x1:x0-4,y1:y,x2:x0,y2:y,stroke:c.rules,"stroke-width":1});
+        T(svg,x0-8,y+3.3,v.toFixed(1),{an:"end",fs:9.5,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(1),x2:x1,y2:Y(1),stroke:c.green,"stroke-width":1.1,"stroke-dasharray":"5 3"});
+      T(svg,x1,Y(1)-4,"full restore = 1",{an:"end",fs:9,fill:c.green});
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+      T(svg,x1,Y(0)+11,"floor = 0",{an:"end",fs:9,fill:c.muted});
+      const gw=(x1-x0)/W14L.length,bw=26;
+      W14L.forEach((g,i)=>{const cx=x0+gw*(i+0.5);
+        [[g[1],c.blue,-1],[g[2],c.accent,1]].forEach(([d,col,s])=>{const bx=cx+s*1-(s<0?bw:0),r=d[0];
+          add(svg,"rect",{x:bx,y:Math.min(Y(r),Y(0)),width:bw,height:Math.max(Math.abs(Y(r)-Y(0)),0.6),fill:col,opacity:.62});
+          whisk(svg,bx+bw/2,Y(d[1]),Y(d[2]),col);});
+        T(svg,cx,B+15,g[0],{fs:10,fw:600,fill:c.fg});});
+      T(svg,(x0+x1)/2,pt-18,"where in the decoder is the loss?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-6,"reset only this part → MMLU recovery",{fs:9,fill:c.muted});
+      ytitle(svg,c,pt+ph/2,"MMLU recovery  (R)");}
+    // RIGHT: subspace install — R_cap in [0, 1.15]
+    {const x0=432,x1=742,ymax=1.15,Y=v=>B-(v/ymax)*ph;
+      [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+      const gw=(x1-x0)/W14S.length,bw=30;
+      W14S.forEach((g,i)=>{const cx=x0+gw*(i+0.5),d=g[2],mix=g[3];
+        const px=cx-2-bw;
+        add(svg,"rect",{x:px,y:Y(d[0]),width:bw,height:Math.max(B-Y(d[0]),0.6),fill:c.blue,opacity:.62});
+        whisk(svg,px+bw/2,Y(d[1]),Y(d[2]),c.blue);
+        add(svg,"rect",{x:cx+2,y:Y(mix),width:bw,height:Math.max(B-Y(mix),0.6),fill:c.accent,opacity:.62});
+        if(i===1)T(svg,cx,Y(0)-6,"≈ 0  (FLOOR)",{fs:9,fw:600,fill:c.muted});
+        T(svg,cx,B+15,g[0],{fs:10,fw:600,fill:c.fg}); T(svg,cx,B+28,g[1],{fs:8.5,fill:c.muted});});
+      T(svg,(x0+x1)/2,pt-18,"install: which directions carry it?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-6,"train a rank-512 adapter, confined to these directions",{fs:9,fill:c.muted});
+      T(svg,x0+4,pt+2,"install score R_cap",{an:"start",fs:8.5,fill:c.muted});}
+  });
+
+  /* Figure 9 — VLAT: the base model's free-standing exam ability along the chain into a deployed
+     robot policy. base full → PaliGemma-1 a small remnant → π0 / π0.5 at the chance floor.
+     Gemma-1 generation; S = (ckpt − floor)/(base − floor), read against THIS chain's own floor
+     (not comparable to the Gemma-2 numbers above). Source: VLAT metrics.json @ c9c8773. */
+  const VLAT=[ // [label, S, lo, hi, kind]
+    ["base",1.000,0.934,1.071,"base"],
+    ["PaliGemma-1",0.182,0.122,0.239,"vlm"],
+    ["π0",0.051,-0.009,0.109,"policy"],
+    ["π0.5",0.056,-0.006,0.114,"policy"],
+    ["floor",0.0,-0.061,0.058,"floor"]];
+  mount("vlatSvg",(svg,c)=>{
+    const W=520,H=300,pt=42,pb=56,B=H-pb,ph=B-pt,x0=72,x1=W-22;
+    const ymin=-0.12,ymax=1.12,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+    const col={base:c.green,vlm:c.blue,policy:c.accent,floor:c.muted};
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    add(svg,"line",{x1:x0,y1:Y(1),x2:x1,y2:Y(1),stroke:c.green,"stroke-width":1.1,"stroke-dasharray":"5 3"});
+    T(svg,x1,Y(1)-4,"base = 1 (full)",{an:"end",fs:9,fill:c.green});
+    add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+    T(svg,x1,Y(0)+12,"chance floor = 0",{an:"end",fs:9,fill:c.muted});
+    const gw=(x1-x0)/VLAT.length,bw=34;
+    VLAT.forEach((g,i)=>{const cx=x0+gw*(i+0.5),k=g[4],cc=col[k];
+      add(svg,"rect",{x:cx-bw/2,y:Math.min(Y(g[1]),Y(0)),width:bw,height:Math.max(Math.abs(Y(g[1])-Y(0)),0.6),fill:cc,opacity:k==="floor"?.35:.64});
+      whisk(svg,cx,Y(g[2]),Y(g[3]),cc);
+      T(svg,cx,B+15,g[0],{fs:9.5,fw:600,fill:c.fg});});
+    T(svg,(x0+x1)/2,pt-22,"free-standing exam ability, through the base interface",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-8,"base → vision-language → robot policy (deployed)",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"retained ability  (S)");
+    T(svg,(x0+x1)/2,H-7,"both policies at the floor — the recipe did not prevent it",{fs:9,fill:c.muted});
+  });
+
+  /* Figure 10 — geometry of the 2nd fine-tune (Gemma-1, geometry-only). LEFT: E2b signed overlap of
+     the robot-policy change with the vision-language change's directions, by weight type (+ extend,
+     − oppose); MLP + o/v extend, q/k sign-ambiguous (CI crosses 0). r=32, bootstrap 95% CI over 18
+     layers, e2_geometry.json @ 0ca8dc16. RIGHT: N5c — that overlap for π0 vs 24 other fine-tunes of
+     the same model; π0 the lone extender, almost all others oppose. n5c_verdict.json (r=32). */
+  const E2BA=[ // [type, a, lo, hi]
+    ["up",0.95,0.90,0.99],["gate",0.77,0.54,0.94],["o",0.70,0.49,0.88],
+    ["down",0.52,0.33,0.71],["v",0.33,0.06,0.56],["q",-0.22,-0.49,0.07],["k",-0.20,-0.43,0.06]];
+  const N5C={pi0:0.672,med:-0.149,max:0.266,min:-0.831,band:0.348};
+  mount("piGeomSvg",(svg,c)=>{
+    const H=320,pt=46,pb=52,B=H-pb,ph=B-pt;
+    // LEFT: per-type signed overlap a
+    {const x0=60,x1=372,ymin=-0.6,ymax=1.05,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+      [-0.5,0,0.5,1.0].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,v.toFixed(1),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1.1,opacity:.9});
+      const gw=(x1-x0)/E2BA.length,bw=22;
+      E2BA.forEach((g,i)=>{const cx=x0+gw*(i+0.5),pos=g[1]>0&&g[2]>0,cc=pos?c.blue:c.muted;
+        add(svg,"rect",{x:cx-bw/2,y:Math.min(Y(g[1]),Y(0)),width:bw,height:Math.max(Math.abs(Y(g[1])-Y(0)),0.6),fill:cc,opacity:pos?.62:.38});
+        whisk(svg,cx,Y(g[2]),Y(g[3]),cc);
+        T(svg,cx,B+15,g[0],{fs:9.5,fw:600,fill:c.fg});});
+      T(svg,(x0+x1)/2,pt-22,"does the 2nd fine-tune extend the 1st?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-8,"signed overlap with the 1st change's directions, by type",{fs:9,fill:c.muted});
+      ytitle(svg,c,pt+ph/2,"signed overlap  (+ extend / − oppose)");
+      T(svg,x1-2,Y(0.92),"MLP + o/v extend",{an:"end",fs:8.5,fill:c.blue});
+      T(svg,x1-2,Y(-0.5),"q / k ambiguous",{an:"end",fs:8.5,fill:c.muted});}
+    // RIGHT: π0 vs the 24-fine-tune cloud
+    {const x0=448,x1=742,ymin=-0.95,ymax=0.82,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+      [-0.5,0,0.5].forEach(v=>{const y=Y(v);add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+        T(svg,x0-6,y+3,v.toFixed(1),{an:"end",fs:9,fill:c.muted,mono:true});});
+      spine(svg,c,x0,x1,pt,B);
+      add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1,opacity:.85});
+      add(svg,"line",{x1:x0,y1:Y(N5C.band),x2:x1,y2:Y(N5C.band),stroke:c.green,"stroke-width":1,"stroke-dasharray":"4 3",opacity:.8});
+      T(svg,x0+4,Y(N5C.band)-4,"survive band",{an:"start",fs:8.5,fill:c.green});
+      const cxC=x0+(x1-x0)*0.30,cxP=x0+(x1-x0)*0.72,bw=42;
+      add(svg,"line",{x1:cxC,y1:Y(N5C.min),x2:cxC,y2:Y(N5C.max),stroke:c.muted,"stroke-width":2,opacity:.45});
+      add(svg,"rect",{x:cxC-bw/2,y:Math.min(Y(N5C.med),Y(0)),width:bw,height:Math.max(Math.abs(Y(N5C.med)-Y(0)),0.6),fill:c.muted,opacity:.4});
+      add(svg,"circle",{cx:cxC,cy:Y(N5C.med),r:3,fill:c.muted});
+      T(svg,cxC,B+15,"24 others",{fs:9.5,fw:600,fill:c.fg});T(svg,cxC,B+27,"median −0.15",{fs:8,fill:c.muted});
+      add(svg,"rect",{x:cxP-bw/2,y:Y(N5C.pi0),width:bw,height:Math.max(Y(0)-Y(N5C.pi0),0.6),fill:c.accent,opacity:.7});
+      T(svg,cxP,Y(N5C.pi0)-5,"+0.67",{fs:9.5,fw:700,fill:c.accent});
+      T(svg,cxP,B+15,"π0",{fs:9.5,fw:600,fill:c.fg});T(svg,cxP,B+27,"lone extender",{fs:8,fill:c.accent});
+      T(svg,(x0+x1)/2,pt-22,"is that extend special to this policy?",{fs:11,fw:600,fill:c.fg});
+      T(svg,(x0+x1)/2,pt-8,"π0 vs 24 other fine-tunes of the same model",{fs:9,fill:c.muted});
+      T(svg,(x0+x1)/2,H-7,"0 of 24 clear the band; ~21 oppose (a < 0)",{fs:8.5,fill:c.muted});}
+  });
+
+  /* Figure 11 — per-layer rewrite magnitude along the Gemma-1 chain (geometry/magnitude only).
+     π0 & π0.5 per-layer rel-Frob (mean over the 7 weight types) from the VLAT mechanism run — same
+     instrument, denominator ‖W(PaliGemma-1)‖, so π0 vs π0.5 is directly comparable; FT#1 (base→PG1)
+     median from the E0a init-family gate. FIREWALL: Gemma-1 (18L), never plotted against PG2's Fig 5.
+     Source: vlat_mechanism2/out/mechanism.json + e0a_initfamily_gate.json. */
+  const PILAYER={
+    pi0: [0.385,0.427,0.397,0.413,0.407,0.417,0.390,0.402,0.413,0.410,0.422,0.430,0.434,0.449,0.436,0.450,0.481,0.683],
+    pi05:[0.891,0.947,0.891,0.897,0.866,0.870,0.858,0.833,0.845,0.853,0.853,0.872,0.910,0.976,0.951,0.953,0.998,1.206],
+    ft1:0.315};
+  mount("piLayerSvg",(svg,c)=>{
+    const W=520,H=320,pt=44,pb=52,B=H-pb,ph=B-pt,x0=58,x1=W-16,n=18,ymax=1.3;
+    const Y=v=>B-(v/ymax)*ph, X=i=>x0+(x1-x0)*(i/(n-1));
+    [0,0.25,0.5,0.75,1.0,1.25].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    add(svg,"line",{x1:x0,y1:Y(PILAYER.ft1),x2:x1,y2:Y(PILAYER.ft1),stroke:c.green,"stroke-width":1,"stroke-dasharray":"4 3",opacity:.85});
+    T(svg,x1,Y(PILAYER.ft1)-4,"VLM hop (base→PaliGemma-1) median 0.31",{an:"end",fs:8.5,fill:c.green});
+    [["π0",PILAYER.pi0,c.blue],["π0.5",PILAYER.pi05,c.accent]].forEach(s=>{const arr=s[1],col=s[2];
+      add(svg,"polyline",{points:arr.map((v,i)=>X(i)+","+Y(v)).join(" "),fill:"none",stroke:col,"stroke-width":1.8,opacity:.92});
+      arr.forEach((v,i)=>add(svg,"circle",{cx:X(i),cy:Y(v),r:1.9,fill:col}));});
+    for(let i=0;i<n;i+=3) T(svg,X(i),B+15,"L"+i,{fs:8.5,fill:c.muted,mono:true});
+    T(svg,X(17),B+15,"L17",{fs:8.5,fill:c.muted,mono:true});
+    T(svg,X(4),Y(PILAYER.pi05[4])-7,"π0.5",{fs:10,fw:700,fill:c.accent});
+    T(svg,X(4),Y(PILAYER.pi0[4])+13,"π0",{fs:10,fw:700,fill:c.blue});
+    T(svg,X(16),Y(1.206)-6,"L17 read-out spike",{an:"end",fs:8.5,fill:c.muted});
+    T(svg,(x0+x1)/2,pt-24,"how much each robot fine-tune rewrites the backbone, per layer",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-10,"π0.5 rewrites ~2× harder at every layer — yet retains no more (Fig 9)",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"fraction of the weight rewritten");
+    T(svg,(x0+x1)/2,H-7,"Gemma-1 generation, 18 layers — descriptive (magnitude, not function)",{fs:8.5,fill:c.muted});
+  });
+
+  /* Figure 12 — SAV-A relearning ladders along the chain (Gemma-1). S_recover vs n practice
+     examples (rank-512 adapter, frozen recipe, confirmation-half seed-means). PG1 relearns
+     (n_half ≈ 2,891); π0/π0.5 at the no-prior floor; the shared random-decoder ladder defines 0.
+     π0.5 has two banked points (1k/16k, SAV-B seed-means). Source: results/sav/metrics.json +
+     2026-06-12_sav_a_result.md; savb_metrics.json for the π0.5 points. */
+  const SAVN=[256,1000,4000,16000];
+  const SAVL={ pg1:[-0.05,0.25,0.65,0.81], pi0:[0.01,0.05,0.09,0.15],
+    pi05:[[1000,0.036],[16000,0.068]], nhalf:2891 };
+  mount("savLadderSvg",(svg,c)=>{
+    const W=520,H=320,pt=46,pb=56,B=H-pb,ph=B-pt,x0=66,x1=W-20;
+    const lx=n=>Math.log2(n),Lmin=lx(256),Lmax=lx(16000);
+    const X=n=>x0+((lx(n)-Lmin)/(Lmax-Lmin))*(x1-x0);
+    const ymin=-0.12,ymax=1.0,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    SAVN.forEach(n=>{T(svg,X(n),B+15,n>=1000?(n/1000)+"k":""+n,{fs:9.5,fw:600,fill:c.fg});
+      add(svg,"line",{x1:X(n),y1:B,x2:X(n),y2:B+4,stroke:c.rules,"stroke-width":1});});
+    add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1.1,opacity:.9});
+    T(svg,x1,Y(0)+12,"random decoder = 0 (no prior)",{an:"end",fs:9,fill:c.muted});
+    add(svg,"line",{x1:x0,y1:Y(0.5),x2:x1,y2:Y(0.5),stroke:c.green,"stroke-width":1,"stroke-dasharray":"5 3",opacity:.8});
+    T(svg,x0+4,Y(0.5)-5,"half recovery",{an:"start",fs:8.5,fill:c.green});
+    const line=(pts,col,dash)=>{const d=pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ");
+      add(svg,"path",{d,fill:"none",stroke:col,"stroke-width":2,...(dash?{"stroke-dasharray":"4 3"}:{})});
+      pts.forEach(p=>add(svg,"circle",{cx:X(p[0]),cy:Y(p[1]),r:3,fill:col}));};
+    line(SAVN.map((n,i)=>[n,SAVL.pg1[i]]),c.blue);
+    line(SAVN.map((n,i)=>[n,SAVL.pi0[i]]),c.accent);
+    line(SAVL.pi05,c.accent,true);
+    add(svg,"line",{x1:X(SAVL.nhalf),y1:Y(0.5),x2:X(SAVL.nhalf),y2:B,stroke:c.blue,"stroke-width":1,"stroke-dasharray":"3 3",opacity:.7});
+    T(svg,X(SAVL.nhalf)+3,B-6,"n½ ≈ 2.9k",{an:"start",fs:8.5,fill:c.blue});
+    T(svg,X(16000)-6,Y(0.81)-8,"PaliGemma-1",{an:"end",fs:10,fw:700,fill:c.blue});
+    T(svg,X(16000)-6,Y(0.15)-8,"π0",{an:"end",fs:10,fw:700,fill:c.accent});
+    T(svg,X(16000)-6,Y(0.068)+14,"π0.5",{an:"end",fs:9,fw:600,fill:c.accent});
+    T(svg,(x0+x1)/2,pt-24,"relearning the lost ability along the chain",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-10,"recovered ability S vs practice examples (rank-512 adapter)",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"recovered ability  (S)");
+    T(svg,(x0+x1)/2,H-7,"stranded at the VLM stage — consumed after action co-training (16k-budget scope)",{fs:8.5,fill:c.muted});
+  });
+
+  /* Figure 13 — SAV-B: representation overlap (one forward pass) vs relearned ability at 16k.
+     13 units: 10 public PaliGemma-1 task fine-tunes + the chain. Three regimes ordered with zero
+     inversions; Frobenius distance saturated (340.0–341.2) within the family. DISCOVERY (n=13,
+     single seed; between-regime separation only). Source: results/savb/savb_metrics.json. */
+  const SAVB=[ // [label, overlap, S16, kind, labelAnchor]
+    ["tallyqa",.841,.869,"fam"],["okvqa",.839,.849,"fam"],["science-qa",.838,.838,"fam"],
+    ["gqa",.836,.738,"fam"],["rsvqa-lr",.836,.816,"fam"],["nlvr2",.835,.829,"fam"],
+    ["PaliGemma-1",.834,.809,"chain"],["stvqa",.829,.902,"fam"],["coco35l",.824,.861,"fam"],
+    ["cococap",.821,.811,"fam"],["refcoco-seg",.615,.592,"mid"],
+    ["π0",.505,.149,"pol"],["π0.5",.488,.068,"pol"]];
+  mount("savbScatterSvg",(svg,c)=>{
+    const W=520,H=320,pt=46,pb=56,B=H-pb,ph=B-pt,x0=66,x1=W-20;
+    const xmin=0.44,xmax=0.88,X=v=>x0+((v-xmin)/(xmax-xmin))*(x1-x0);
+    const ymin=0,ymax=1.0,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    [0.5,0.6,0.7,0.8].forEach(v=>{T(svg,X(v),B+15,v.toFixed(1),{fs:9.5,fw:600,fill:c.fg});
+      add(svg,"line",{x1:X(v),y1:B,x2:X(v),y2:B+4,stroke:c.rules,"stroke-width":1});});
+    const col={fam:c.blue,chain:c.blue,mid:c.green,pol:c.accent};
+    SAVB.forEach(u=>{const k=u[3];
+      add(svg,"circle",{cx:X(u[1]),cy:Y(u[2]),r:k==="fam"?4:5,fill:col[k],opacity:k==="fam"?.55:.9,
+        ...(k==="chain"?{stroke:c.fg,"stroke-width":1.2}:{})});});
+    T(svg,X(.834)-8,Y(.809)+3,"PaliGemma-1",{an:"end",fs:8.5,fw:600,fill:c.blue});
+    T(svg,X(.615),Y(.592)-10,"refcoco-seg",{fs:8.5,fw:600,fill:c.green});
+    T(svg,X(.505)+8,Y(.149)-2,"π0",{an:"start",fs:9,fw:700,fill:c.accent});
+    T(svg,X(.488)+8,Y(.068)+8,"π0.5",{an:"start",fs:9,fw:700,fill:c.accent});
+    T(svg,X(.83),Y(.96),"recoverable fine-tunes",{fs:8.5,fill:c.blue});
+    T(svg,X(.497),Y(.30),"consumed",{fs:8.5,fill:c.accent});
+    T(svg,(x0+x1)/2,pt-24,"one forward pass reads the boundary",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-10,"representation overlap (x) vs relearned ability at 16k (y), 13 checkpoints",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"relearned ability at 16k  (S)");
+    T(svg,(x0+x1)/2,B+30,"layer-9 text-token subspace overlap with base",{fs:9,fill:c.muted});
+    T(svg,(x0+x1)/2,H-7,"DISCOVERY n=13 — three regimes, zero inversions; weight distance is saturated (340.0–341.2) and blind",{fs:8.5,fill:c.muted});
   });
 })();

@@ -1,0 +1,58 @@
+{
+  "_source_pt": "s3://pg-lineage-769063704696/results/w14_arm2_module/out/arm2_module_reset.json",
+  "_source_mix": "s3://pg-lineage-769063704696/results/w14_arm2_module_mix/out/arm2_module_reset.json",
+  "_claim": "The MMLU loss is NOT module-localized: resetting only MLP or only attention decoder weights to base recovers ~nothing (R_mmlu near 0), only the full decoder reset recovers (R=1); full-(mlp+attn) is strongly super-additive (outside-CI). H_distributed reproduces on a second fine-tune of the same base (base->mix), with a larger margin.",
+  "arms": [
+    "full",
+    "mlp_only",
+    "attn_only"
+  ],
+  "pt": {
+    "full": {
+      "R": 1.0,
+      "lo": 1.0,
+      "hi": 1.0
+    },
+    "mlp_only": {
+      "R": -0.072,
+      "lo": -0.142,
+      "hi": -0.004
+    },
+    "attn_only": {
+      "R": 0.013,
+      "lo": -0.049,
+      "hi": 0.075
+    }
+  },
+  "mix": {
+    "full": {
+      "R": 1.0,
+      "lo": 1.0,
+      "hi": 1.0
+    },
+    "mlp_only": {
+      "R": -0.177,
+      "lo": -0.265,
+      "hi": -0.098
+    },
+    "attn_only": {
+      "R": -0.022,
+      "lo": -0.092,
+      "hi": 0.042
+    }
+  },
+  "super_additivity": {
+    "pt": {
+      "mean": 1.058,
+      "lo": 0.943,
+      "hi": 1.179
+    },
+    "mix": {
+      "mean": 1.199,
+      "lo": 1.077,
+      "hi": 1.336
+    }
+  },
+  "tau_loc_discovery": 0.801,
+  "verdict": "H_distributed"
+}

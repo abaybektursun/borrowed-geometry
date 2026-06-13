@@ -1,0 +1,24 @@
+{
+  "_source": "s3://pg-lineage-769063704696/results/w14_arm1_q2_{topk,inspan}_r512_s{0,1}[_mix]/out/arm1_subspace.json",
+  "_claim": "Install is subspace-privileged, not merely high-rank: a rank-512 adapter at the learned top-k change-directions installs the new ability (RefCOCO R_cap > 0); a matched-rank random rotation within the same energy span installs ~0 (FLOOR). Reproduces on base->mix with a larger margin. Caveat: top-k init also starts near the learned edit (warm-start) \u2014 the verdict is operational (this init/subspace is required to install under the frozen recipe).",
+  "rank": 512,
+  "metric": "RefCOCO testA R_cap (trained adapter, lr 1e-5, 1500 steps)",
+  "pt": {
+    "topk": [
+      0.411,
+      0.1852
+    ],
+    "inspan": [
+      0.0,
+      0.0
+    ]
+  },
+  "mix": {
+    "topk": [
+      1.0789
+    ],
+    "inspan": [
+      0.0017
+    ]
+  }
+}
