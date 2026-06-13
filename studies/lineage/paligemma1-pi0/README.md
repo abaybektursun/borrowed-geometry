@@ -172,17 +172,21 @@ weight-analysis lineage" search.
     Q/K are **sign-ambiguous** (a-CI crosses 0 — *not* "reverse"). Enrichment-above-chance, not
     majority-span; task-specificity (N5) + function untested. **Non-disjoint ⇒ GO Tier-2.**
   - Running journal: [`2026-05-31_pi_trajectory_journal.md`](research/2026-05-31_pi_trajectory_journal.md).
-- **Gemma-1 lineage projects (2026-06-07→08, SEALED; index [`2026-06-07_gemma1_lineage_program.md`](research/2026-06-07_gemma1_lineage_program.md)):**
-  - **XGEN — cross-generation seal** ([result](research/2026-06-07_xgen_result.md)): do the PG2
-    verdicts recur on the `gemma-2b → PaliGemma-1` hop? **Mixed** — the W12 raw-ΔW structural
-    verdict **REPLICATES** (at the dimension-counting null), the W11-A behavioural deletion is
-    **INCOMPLETE** on Gemma-1 (`H_retain` — a detectable residual vs PG2's full loss). The W15
-    install-gradient carrier was NOT tested (different object — deferred Phase-2).
-  - **VLAT — recipe boundary** ([result](research/2026-06-08_vlat_result.md)): does
-    knowledge-insulation (π0.5) preserve free-standing reasoning along base→PG1→π0→π0.5? **No —
-    a clean predictive boundary.** Both π0 and π0.5 sit at the text-readout floor; the registered
-    recipe-split prediction does not appear (underpowered to formally pin below θ; reported as the
-    frozen rule's verdict). The bigger backbone rewrite (π0.5) is no less deleted.
+- **N5c** (2026-06-02): `OUTSIDE_candidate_special` → **GO N5a** (geometry-only escalation;
+  [`2026-06-02_n5c_result.md`](research/2026-06-02_n5c_result.md)). N5a function arm DEFERRED.
+- **Gemma-1 behavioral arms (2026-06-07/08, SEALED; both headline-CORRECTED at director review;
+  index [`2026-06-07_gemma1_lineage_program.md`](research/2026-06-07_gemma1_lineage_program.md)):**
+  - **XGEN — cross-generation seal** (`gemma-2b → PaliGemma-1`, branch `xgen/cross-gen-seal`;
+    [result](research/2026-06-07_xgen_result.md)): **CORRECTED — QUALIFIED REPLICATION, *not* a
+    boundary.** The deletion **largely replicates** on Gemma-1 (borderline residual, CI straddles
+    θ; `H_retain`) and the raw-ΔW out-of-span **replicates W12** (¬H_new/at-null); the W15
+    **install-carrier** out-of-span was **NOT tested** (V2 measured raw ΔW, not the install gradient).
+  - **VLAT — VLA reasoning trajectory** (`→ π0 → π0.5`, branch `vlat/reasoning-trajectory`;
+    [result](research/2026-06-08_vlat_result.md)): **CORRECTED — INCONCLUSIVE, *not* a boundary.**
+    π0/π0.5 floor under a **base-embed readout** that cannot distinguish *deleted* from
+    *co-adapted-away-from-base-embed*; π0.5's recipe = **co-train + stop-gradient insulation (NOT
+    frozen)** → preserved-but-shifted-basis is the worst case → π0.5 RETAIN is **untested, not
+    failed**. The decisive **own-embed readout** was not run.
 - **SAV (dispositional program §7, 2026-06-11→12, SEALED):**
   - **SAV-A** ([result](research/2026-06-12_sav_a_result.md), prereg tag
     `sav-a-lineage-savings-prereg`): chain savings ladder (Gemma-1 shell, r=512, recipe E) →
@@ -199,10 +203,14 @@ weight-analysis lineage" search.
     ft-task checkpoints); all gain in the 3 low-overlap units; L2 saturates within-family.
   - Journal: [`2026-06-11_sav_a_journal.md`](research/2026-06-11_sav_a_journal.md). Figures:
     `figures/sav_figures/`, `figures/savb_figures/`.
-- **Next (deferred, not yet run):** the **Tier-2 function arm** — **N5a** matched-budget robot-FT of
-  `pt_224` (the geometry track's causal control, and the action arm of the dispositional **CONSUME**
-  program — see [`../README.md`](../README.md) "Current frontier"); then the W15 install-gradient
-  Phase-2 carrier on PG1. The originally-charted single `trajectory_prereg.md` was superseded by the
+- **Global index:** the program-level registry + decision tree + open questions lives at
+  [`studies/lineage/RESEARCH_INDEX.md`](../RESEARCH_INDEX.md).
+- **Next (deferred, not yet run):** **VLAT own-/PG1-embed readout** (the decisive disambiguation —
+  without it π0/π0.5 "deletion" is uninterpretable) · **XGEN install-gradient `f_perp`** arm on PG1
+  (the real W15 object; raw-ΔW V2 did not test it) · the **Tier-2 function arm** — **N5a**
+  matched-budget robot-FT of `pt_224` (the geometry track's causal control, and the action arm of the
+  dispositional **CONSUME** program — see [`../README.md`](../README.md) "Current frontier") +
+  matched-FT nulls. The originally-charted single `trajectory_prereg.md` was superseded by the
   XGEN/VLAT two-project split (q.v. the gemma1-lineage index).
 
 ## Directory layout

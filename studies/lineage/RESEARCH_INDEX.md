@@ -1,0 +1,100 @@
+# Research Index — the lineage program (single source of truth)
+
+> **What this is.** One navigable registry of every workstream, the headline result and its
+> confidence tiers, the decision tree, and the live open questions. **Verdicts here are one-line
+> summaries; the authoritative numbers + CIs live in the linked result docs** — follow the pointer,
+> never quote a number from this index (baseline discipline). Maintained at the program level; update
+> it whenever a workstream lands.
+
+## 0. The question and the bar
+For a pretrained model X and a fine-tune Y: **what is preserved, what is rewritten, what is genuinely
+new — and the mechanism**, toward principled *reuse*. **Success bar (IFF, all three):** a finding
+counts only if **predictive AND novel/surprising AND practically consequential** (a measured win:
+faster / less data / less compute / higher score). A prettier description does not count.
+
+## 1. The map — two firewalled lineages
+> ⚠️ **Generation firewall.** `gemma-2-2b` (Gemma-**2**, 26L) and `gemma-2b` (Gemma-**1**, 18L) are a
+> different generation. **Diff weights/features only *within* a lineage; compare *verdicts* across.**
+
+| lineage | chain | dir | status |
+|---|---|---|---|
+| **PaliGemma-2** (Gemma-2, 26L) | `gemma-2-2b → paligemma2-{pt,mix}` | [`paligemma2/`](paligemma2/) | the deep mechanism battery — **largely complete** |
+| **PaliGemma-1 → π0 → π0.5** (Gemma-1, 18L) | `gemma-2b → paligemma-3b-pt-224 → pi0_base → pi05_base` | [`paligemma1-pi0/`](paligemma1-pi0/) | geometry done; behavioral arms **in progress, 2 corrected** |
+
+## 2. The headline result (the boundary theory) + confidence tiers
+**Fine-tuning preserved the representational summaries (distribution, geometry, features) and rewrote
+the computation (routing/capability) in the same model — and because the rewrite is full-rank,
+out-of-span, and forget-entangled, the sparse/low-rank/energy instruments the field trusts are
+structurally blind to it, and cheap weight-space reuse is irreducible.** Tiers:
+- **Confirmatory:** A1 transfer-necessity asymmetry.
+- **Strong discovery (instrument-free spine):** W11-A deletion · W1 full-rank · W12 enrichment≠energy≠function · GraftLM KL≠capability cliff · W15 carrier gate.
+- **Inconclusive / open:** W13 (method-impotence) · the predictive-law track (no dynamic range) · gate-3 practical win.
+- **Theory:** the cotangent / multilinear-stratification derivation (energy = order-0 shadow; function = order-1 cotangent + order-≥2 synergy) — predicted W15's `f_perp=0.81`.
+
+## 3. Code registry — every workstream → one-line verdict → authoritative doc
+
+### PaliGemma-2 (Gemma-2) — `paligemma2/research/`
+| code | one-line verdict (summary) | authoritative doc |
+|---|---|---|
+| **A1** | vision PRESERVED (S_A 0.93) / LM REWRITTEN (S_B 0.16) — **CONFIRMATORY** | `2026-05-30_w7_lineage_map_synthesis.md` |
+| **W1** | LM ΔW full-rank, depth-uniform; vision ΔW small — DISCOVERY | `2026-05-26_lineage_journal.md` |
+| **W3** | image↔text alignment-drop = projector artifact; Platonic NOT supported | `2026-05-26_lineage_journal.md` |
+| **W4** | emergent_frac = 0 (no new features) — DISCOVERY | `2026-05-26_lineage_journal.md` |
+| **W5** | depth-ordered ingest→read circuit; causal on COCO-Caption (3/3), RefCOCO 2/3 | `2026-05-26_lineage_journal.md` |
+| **W6** | PT→Mix diff-SAE; cross-stage claim WITHDRAWN — ENRICHMENT only | `2026-05-30_w6_ptmix_result.md` |
+| **W7** | two-tower lineage MAP (synthesis verdict) | `2026-05-30_w7_lineage_map_synthesis.md` |
+| **W8** | text geometry PRESERVED (10–18× floor); image REDIRECTED — DISCOVERY | `2026-05-26_lineage_journal.md` |
+| **W9** | Diff-SAE agrees no-new-features (KL-faithful) — ENRICHMENT | `2026-05-29_w9_diffsae_result.md` |
+| **W10** | vision ρ_novel ≈ 0 (rejects repurposing); Λ/τ inconclusive/confounded — NULL on mechanism | `2026-05-30_w10_vision_result.md` |
+| **W11** | A: **H_forget** (MMLU deletion, genuine); B: H_already-readable (diffuse connector) | `2026-05-31_w11_behavioral_closure_result.md` |
+| **W12** | gain/routing/out-of-span: enrichment≠energy≠function; **out-of-span ¬H_new (at null)**; routing carries forgetting; install NEEDS out-of-span | `2026-05-31_w12_gain_routing_result.md` |
+| **W13** | sparse-parameter (APD/SPD) — **INCONCLUSIVE (method-impotence)** | `2026-06-01_w13_apd_spd_prereg.md` + `2026-05-31_conceptual_lessons.md` §3 |
+| **W14** | **H_deletion** + **H_distributed** + **H_subspace-privileged** | `2026-06-03_w14_result.md` |
+| **W15** | carrier gate: **I-RANK-TAIL × R-ANTI**; install-gradient `f_perp = 0.81` (out-of-span+entangled); cheap-backbone reuse DEAD | `2026-06-05_w15_result.md` |
+| **GraftLM / E4 / EQ1–2** | **KL≠capability cliff** (rank-8 closes ~58% KL, installs 0% RefCOCO); trained-escape ~rank-512 seed-unstable (uncredentialed) | `2026-05-29_graftlm_journal.md`, `2026-05-30_graftlm_*_prereg.md` |
+| **(theory)** | the conceptual vocabulary / fault-line / cotangent stratification | `2026-05-31_conceptual_lessons.md` |
+
+### PaliGemma-1 → π0 → π0.5 (Gemma-1) — `paligemma1-pi0/research/`
+| code | one-line verdict (summary) | authoritative doc / location |
+|---|---|---|
+| **E0a / E0b / E1.5** | gates: PG1 LM init-family = `gemma-2b` (PASS); π0 backbone load (PASS, `embed_tokens` dropped); sealed 18×7 backbone | `2026-05-31_pi_trajectory_journal.md` |
+| **E2b** | geometry: **π0 EXTENDS PG1's directions** (signed-a ≈ +0.67) — geometry-only | `2026-06-01_e2b_reuse_result.md` |
+| **N5c** | OUTSIDE_candidate_special → **GO N5a** (geometry-only escalation) | `2026-06-02_n5c_result.md` |
+| **N5a** | function arm (GPU + LIBERO robot eval) — **DEFERRED** | — |
+| **XGEN** ⚠️ | **CORRECTED — QUALIFIED REPLICATION, *not* a boundary.** Deletion **largely replicates** on Gemma-1 (borderline residual, CI straddles θ); raw-ΔW out-of-span **replicates W12** (at-null/¬H_new). The W15 **install-carrier** out-of-span was **NOT tested** (V2 measured raw ΔW, not the install gradient). See §5. | branch `xgen/cross-gen-seal` · `2026-06-07_xgen_result.md` (+ director correction) |
+| **VLAT** ⚠️ | **CORRECTED — INCONCLUSIVE, *not* a boundary.** π0/π0.5 floor under a **base-embed readout** that cannot distinguish *deleted* from *co-adapted-away-from-base-embed*. π0.5's recipe = **co-train + stop-gradient insulation (NOT frozen)** → preserved-but-shifted-basis is the worst case for this readout → π0.5 RETAIN is **untested, not failed**. Recipe cite-verified. See §5. | branch `vlat/reasoning-trajectory` · `2026-06-08_vlat_result.md` (+ director correction) |
+
+## 4. The decision tree
+
+```
+GATE-3 (a measured practical win) — FAILING
+│
+├─ Cheap weight-space reuse of the LM substrate?
+│    DEAD — confirmed 4 ways (W13 necessity · GraftLM cliff · W14 distributed · W15 RANK-TAIL×ANTI).
+│    → STOP funding cheap-backbone install/insulation methods.
+│
+├─ Does the boundary theory generalize? (gate-1, predictive)
+│    ├─ cross-GENERATION (Gemma-1): XGEN → deletion LARGELY REPLICATES (qualified). [corrected]
+│    │     └─ OPEN: does the W15 install-CARRIER out-of-span replicate? (needs install-gradient f_perp, not raw ΔW)
+│    └─ cross-MODALITY (π0/π0.5): VLAT → INCONCLUSIVE (readout confound). [corrected]
+│          └─ DECISIVE NEXT: own-/PG1-embed readout (own ≫ base ⇒ preserved-not-deleted)
+│
+└─ Where a practical win could still be (parallel-path, not cheap-backbone):
+     ├─ frozen-backbone + out-of-span side adapter (motivated by f_perp=0.81; π0.5-KI validates externally)
+     ├─ patient + consistent distillation into a compact/parallel student (compression axis)
+     └─ predictive reuse-triage (needs a dynamic-range forgetting battery first)
+```
+
+## 5. Live open questions / next experiments (ordered)
+1. **VLAT own-embed readout** — the decisive disambiguation; without it π0/π0.5 "deletion" is uninterpretable. *Cheap, required.*
+2. **XGEN install-carrier arm** — measure the **install-gradient `f_perp`** on PG1 (the real W15 object) to test whether the carrier out-of-span is generation-invariant. *The raw-ΔW V2 did not test this.*
+3. **N5a function arm** — π0 robot-task (LIBERO) causal validation. *GPU; deferred.*
+4. **Parallel-path gate-3 attempt** — frozen-backbone + out-of-span adapter (patient+consistent), vs a real baseline. *The one live route to a measured win.*
+
+## 6. Conventions
+- **Codes:** PG2 = `A1–A7`, `W1–W15`, `GraftLM/E4/EQ`; Gemma-1 = `E0–E2b`, `N5/N5a/N5c`, `XGEN`, `VLAT`.
+- **Firewall:** within-lineage numerical; across-lineage verdicts-only.
+- **Provenance:** every number lives in its result doc with a freeze tag + SHA; recompute, never quote prose.
+- **Discipline lesson (this session):** two behavioral results (XGEN, VLAT) shipped overstated "boundary"
+  headlines that a director pass corrected — see §5 and `memory/reference_fperp_two_objects.md`. **A
+  boundary claim must rule out the readout/object confound before it stands.**

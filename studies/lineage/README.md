@@ -27,12 +27,17 @@ a full-rank, direction-specific weight rewrite those instruments cannot see; and
 is **deleted from the base interface but latent** — cheaply re-learnable, and **re-priced rather than
 destroyed** even after a robot-policy hop. Verdict ledger + frontier below.
 
+> 📑 **Single source of truth → [`RESEARCH_INDEX.md`](RESEARCH_INDEX.md)** — the program-level code
+> registry (every A/W/E/N/XGEN/VLAT/GraftLM workstream + one-line verdict + authoritative doc), the
+> headline result + confidence tiers, the **decision tree**, and the live open questions. Start there
+> to navigate; the per-study READMEs below hold the detail.
+
 ## Per-model studies
 
 | dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
 | [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17). |
-| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN); the knowledge-insulation recipe does **not** preserve free-standing reasoning (VLAT boundary); latent capability is **conserved through the VLM hop and re-priced (not destroyed) after the robot hop** (SAV-A + SHARP-2). |
+| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); whether the knowledge-insulation recipe preserves free-standing reasoning is **INCONCLUSIVE** (VLAT, base-embed readout confound — *not* a boundary); latent capability is **conserved through the VLM hop and re-priced (not destroyed) after the robot hop** (SAV-A + SHARP-2). |
 
 > ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
 > Gemma-**1** (`gemma-2b`, 18L) — a *different model generation*. The two HF ids differ by one character.
@@ -66,9 +71,11 @@ unlearning**, on the data axis (W18). SHARP refinements: the **trained re-entry 
 
 **Gemma-1 lineage (verdict-only vs PG2).** π0 **extends** PG1's weight directions, uniquely among 24
 same-init siblings (E2b/N5C — geometry only). The PG2 raw-ΔW structural verdict **replicates**
-cross-generation while the behavioural deletion is **incomplete** on PG1 (XGEN, `H_retain`). The
-knowledge-insulation recipe (π0.5) does **not** preserve free-standing reasoning text-only — a clean
-predictive **boundary** (VLAT). Latent text capability is **conserved through the VLM hop, consumed
+cross-generation while the behavioural deletion is **incomplete** on PG1 (XGEN, `H_retain` — a
+qualified replication, *not* a boundary). Whether the knowledge-insulation recipe (π0.5) preserves
+free-standing reasoning is **INCONCLUSIVE** (VLAT) — the base-embed readout cannot tell *deleted*
+from *co-adapted-away-from-base-embed*, so π0.5 RETAIN is untested, not failed; the decisive
+own-embed readout was not run. Latent text capability is **conserved through the VLM hop, consumed
 to the 16k-radius floor after the robot hop but re-priceable beyond it** (SAV-A + SHARP-2), and
 **representation overlap predicts latent relearnability** between regimes (SAV-B, DISCOVERY). Index:
 [`paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`](paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md).
