@@ -482,4 +482,81 @@
     ytitle(svg,c,pt+ph/2,"fraction of the weight rewritten");
     T(svg,(x0+x1)/2,H-7,"Gemma-1 generation, 18 layers — descriptive (magnitude, not function)",{fs:8.5,fill:c.muted});
   });
+
+  /* Figure 12 — SAV-A relearning ladders along the chain (Gemma-1). S_recover vs n practice
+     examples (rank-512 adapter, frozen recipe, confirmation-half seed-means). PG1 relearns
+     (n_half ≈ 2,891); π0/π0.5 at the no-prior floor; the shared random-decoder ladder defines 0.
+     π0.5 has two banked points (1k/16k, SAV-B seed-means). Source: results/sav/metrics.json +
+     2026-06-12_sav_a_result.md; savb_metrics.json for the π0.5 points. */
+  const SAVN=[256,1000,4000,16000];
+  const SAVL={ pg1:[-0.05,0.25,0.65,0.81], pi0:[0.01,0.05,0.09,0.15],
+    pi05:[[1000,0.036],[16000,0.068]], nhalf:2891 };
+  mount("savLadderSvg",(svg,c)=>{
+    const W=520,H=320,pt=46,pb=56,B=H-pb,ph=B-pt,x0=66,x1=W-20;
+    const lx=n=>Math.log2(n),Lmin=lx(256),Lmax=lx(16000);
+    const X=n=>x0+((lx(n)-Lmin)/(Lmax-Lmin))*(x1-x0);
+    const ymin=-0.12,ymax=1.0,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    SAVN.forEach(n=>{T(svg,X(n),B+15,n>=1000?(n/1000)+"k":""+n,{fs:9.5,fw:600,fill:c.fg});
+      add(svg,"line",{x1:X(n),y1:B,x2:X(n),y2:B+4,stroke:c.rules,"stroke-width":1});});
+    add(svg,"line",{x1:x0,y1:Y(0),x2:x1,y2:Y(0),stroke:c.muted,"stroke-width":1.1,opacity:.9});
+    T(svg,x1,Y(0)+12,"random decoder = 0 (no prior)",{an:"end",fs:9,fill:c.muted});
+    add(svg,"line",{x1:x0,y1:Y(0.5),x2:x1,y2:Y(0.5),stroke:c.green,"stroke-width":1,"stroke-dasharray":"5 3",opacity:.8});
+    T(svg,x0+4,Y(0.5)-5,"half recovery",{an:"start",fs:8.5,fill:c.green});
+    const line=(pts,col,dash)=>{const d=pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ");
+      add(svg,"path",{d,fill:"none",stroke:col,"stroke-width":2,...(dash?{"stroke-dasharray":"4 3"}:{})});
+      pts.forEach(p=>add(svg,"circle",{cx:X(p[0]),cy:Y(p[1]),r:3,fill:col}));};
+    line(SAVN.map((n,i)=>[n,SAVL.pg1[i]]),c.blue);
+    line(SAVN.map((n,i)=>[n,SAVL.pi0[i]]),c.accent);
+    line(SAVL.pi05,c.accent,true);
+    add(svg,"line",{x1:X(SAVL.nhalf),y1:Y(0.5),x2:X(SAVL.nhalf),y2:B,stroke:c.blue,"stroke-width":1,"stroke-dasharray":"3 3",opacity:.7});
+    T(svg,X(SAVL.nhalf)+3,B-6,"n½ ≈ 2.9k",{an:"start",fs:8.5,fill:c.blue});
+    T(svg,X(16000)-6,Y(0.81)-8,"PaliGemma-1",{an:"end",fs:10,fw:700,fill:c.blue});
+    T(svg,X(16000)-6,Y(0.15)-8,"π0",{an:"end",fs:10,fw:700,fill:c.accent});
+    T(svg,X(16000)-6,Y(0.068)+14,"π0.5",{an:"end",fs:9,fw:600,fill:c.accent});
+    T(svg,(x0+x1)/2,pt-24,"relearning the lost ability along the chain",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-10,"recovered ability S vs practice examples (rank-512 adapter)",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"recovered ability  (S)");
+    T(svg,(x0+x1)/2,H-7,"stranded at the VLM stage — consumed after action co-training (16k-budget scope)",{fs:8.5,fill:c.muted});
+  });
+
+  /* Figure 13 — SAV-B: representation overlap (one forward pass) vs relearned ability at 16k.
+     13 units: 10 public PaliGemma-1 task fine-tunes + the chain. Three regimes ordered with zero
+     inversions; Frobenius distance saturated (340.0–341.2) within the family. DISCOVERY (n=13,
+     single seed; between-regime separation only). Source: results/savb/savb_metrics.json. */
+  const SAVB=[ // [label, overlap, S16, kind, labelAnchor]
+    ["tallyqa",.841,.869,"fam"],["okvqa",.839,.849,"fam"],["science-qa",.838,.838,"fam"],
+    ["gqa",.836,.738,"fam"],["rsvqa-lr",.836,.816,"fam"],["nlvr2",.835,.829,"fam"],
+    ["PaliGemma-1",.834,.809,"chain"],["stvqa",.829,.902,"fam"],["coco35l",.824,.861,"fam"],
+    ["cococap",.821,.811,"fam"],["refcoco-seg",.615,.592,"mid"],
+    ["π0",.505,.149,"pol"],["π0.5",.488,.068,"pol"]];
+  mount("savbScatterSvg",(svg,c)=>{
+    const W=520,H=320,pt=46,pb=56,B=H-pb,ph=B-pt,x0=66,x1=W-20;
+    const xmin=0.44,xmax=0.88,X=v=>x0+((v-xmin)/(xmax-xmin))*(x1-x0);
+    const ymin=0,ymax=1.0,Y=v=>B-((v-ymin)/(ymax-ymin))*ph;
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{const y=Y(v);
+      add(svg,"line",{x1:x0,y1:y,x2:x1,y2:y,stroke:c.rule,"stroke-width":.8,opacity:.6});
+      T(svg,x0-8,y+3,v.toFixed(2),{an:"end",fs:9,fill:c.muted,mono:true});});
+    spine(svg,c,x0,x1,pt,B);
+    [0.5,0.6,0.7,0.8].forEach(v=>{T(svg,X(v),B+15,v.toFixed(1),{fs:9.5,fw:600,fill:c.fg});
+      add(svg,"line",{x1:X(v),y1:B,x2:X(v),y2:B+4,stroke:c.rules,"stroke-width":1});});
+    const col={fam:c.blue,chain:c.blue,mid:c.green,pol:c.accent};
+    SAVB.forEach(u=>{const k=u[3];
+      add(svg,"circle",{cx:X(u[1]),cy:Y(u[2]),r:k==="fam"?4:5,fill:col[k],opacity:k==="fam"?.55:.9,
+        ...(k==="chain"?{stroke:c.fg,"stroke-width":1.2}:{})});});
+    T(svg,X(.834)-8,Y(.809)+3,"PaliGemma-1",{an:"end",fs:8.5,fw:600,fill:c.blue});
+    T(svg,X(.615),Y(.592)-10,"refcoco-seg",{fs:8.5,fw:600,fill:c.green});
+    T(svg,X(.505)+8,Y(.149)-2,"π0",{an:"start",fs:9,fw:700,fill:c.accent});
+    T(svg,X(.488)+8,Y(.068)+8,"π0.5",{an:"start",fs:9,fw:700,fill:c.accent});
+    T(svg,X(.83),Y(.96),"recoverable fine-tunes",{fs:8.5,fill:c.blue});
+    T(svg,X(.497),Y(.30),"consumed",{fs:8.5,fill:c.accent});
+    T(svg,(x0+x1)/2,pt-24,"one forward pass reads the boundary",{fs:11,fw:600,fill:c.fg});
+    T(svg,(x0+x1)/2,pt-10,"representation overlap (x) vs relearned ability at 16k (y), 13 checkpoints",{fs:9,fill:c.muted});
+    ytitle(svg,c,pt+ph/2,"relearned ability at 16k  (S)");
+    T(svg,(x0+x1)/2,B+30,"layer-9 text-token subspace overlap with base",{fs:9,fill:c.muted});
+    T(svg,(x0+x1)/2,H-7,"DISCOVERY n=13 — three regimes, zero inversions; weight distance is saturated (340.0–341.2) and blind",{fs:8.5,fill:c.muted});
+  });
 })();
