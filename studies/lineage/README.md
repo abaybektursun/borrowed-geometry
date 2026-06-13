@@ -14,6 +14,11 @@ The end-game for the thread is twofold:
   or the *installation of genuinely new features*? The two have different reuse implications and
   different downstream-risk profiles.
 
+> 📑 **Single source of truth → [`RESEARCH_INDEX.md`](RESEARCH_INDEX.md)** — the program-level code
+> registry (every A/W/E/N/XGEN/VLAT/GraftLM workstream + one-line verdict + authoritative doc), the
+> headline result + confidence tiers, the **decision tree**, and the live open questions. Start there
+> to navigate; the per-study READMEs below hold the detail.
+
 ## Per-model studies
 
 | dir | model · **generation** · base (layers) | status | what it studies |

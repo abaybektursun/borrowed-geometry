@@ -168,8 +168,25 @@ weight-analysis lineage" search.
     Q/K are **sign-ambiguous** (a-CI crosses 0 — *not* "reverse"). Enrichment-above-chance, not
     majority-span; task-specificity (N5) + function untested. **Non-disjoint ⇒ GO Tier-2.**
   - Running journal: [`2026-05-31_pi_trajectory_journal.md`](research/2026-05-31_pi_trajectory_journal.md).
-- **Next artifact:** `research/<date>_trajectory_prereg.md` (the frozen full protocol, both hops + the
-  Tier-2 function arm + N5/N6 matched-FT nulls), then the Tier-2 GPU arm.
+  - **N5c** (2026-06-02): `OUTSIDE_candidate_special` → **GO N5a** (geometry-only escalation;
+    [`2026-06-02_n5c_result.md`](research/2026-06-02_n5c_result.md)). N5a function arm DEFERRED.
+- **Behavioral arms (2026-06-07/08) — both executed, both headline-CORRECTED at director review:**
+  - **XGEN** — cross-generation seal (`gemma-2b → PaliGemma-1`), branch `xgen/cross-gen-seal`.
+    Agent reported a boundary; **corrected verdict: QUALIFIED REPLICATION** — the deletion **largely
+    replicates** (borderline residual, CI straddles θ) and raw-ΔW out-of-span **replicates W12**
+    (¬H_new/at-null); the W15 **install-carrier** out-of-span was **not tested** (V2 measured raw ΔW,
+    not the install gradient). NOT a boundary.
+  - **VLAT** — VLA reasoning trajectory (`→ π0 → π0.5`), branch `vlat/reasoning-trajectory`. Agent
+    reported a boundary; **corrected verdict: INCONCLUSIVE** — the base-embed readout cannot tell
+    *deleted* from *co-adapted-away-from-base-embed*, and π0.5's recipe (co-train + stop-gradient,
+    NOT frozen) makes preserved-but-shifted-basis the worst case → π0.5 RETAIN is **untested**.
+    Decisive next test (own-embed readout) not run. NOT a boundary.
+  - ⚠️ See [`memory note on the f_perp two-object trap`] and the program decision tree in the global
+    index below.
+- **Global index:** the program-level registry + decision tree + open questions lives at
+  [`studies/lineage/RESEARCH_INDEX.md`](../RESEARCH_INDEX.md).
+- **Next:** VLAT own-/PG1-embed readout (decisive) · XGEN install-gradient `f_perp` arm · the Tier-2
+  function arm (N5a) + matched-FT nulls.
 
 ## Directory layout
 ```
