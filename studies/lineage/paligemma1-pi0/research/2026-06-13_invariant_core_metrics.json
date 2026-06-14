@@ -57,13 +57,13 @@
       "real_over_null_ratio_median": 0.41122119420582603
     }
   },
-  "headline": "WHOLE-DECODER invariant core. EVERY decoder matrix type tested (q/k/v/o attention + gate_proj MLP) BEYOND_NULL_below at every k \u2014 73/73 matrices, 0 at-null, 0 above-null. The MLP (where fine-tuning writes MOST per W1, rel-frob 0.45) has the STRONGEST core (gate_proj mean_z -853/-1138/-1508 @k8/32/128). So an input subspace ALL 24 same-init fine-tunes leave essentially untouched spans the entire decoder, far beyond the matched-random rotation null. Effect grows with k => the untouched subspace is LARGE (>=128 of 2048 input dims).",
+  "headline": "WHOLE-DECODER invariant core, very large. EVERY decoder matrix type tested (q/k/v/o attention + gate_proj MLP) BEYOND_NULL_below at every k \u2014 79/79 matrices, 0 at-null, 0 above-null, Stouffer z@k8=-3428. The MLP (gate_proj, where fine-tuning writes MOST per W1 rel-frob 0.45) is decisively the STRONGEST type across 7 layers (mean_z -1043/-1418/-1775 @k8/32/128, ~2x the strongest attention type). An input subspace ALL 24 same-init fine-tunes leave essentially untouched spans the entire decoder, real bottom-k eigenvalue 3-8x below a spectrum-matched rotation null. Effect grows with k => the untouched subspace is LARGE (>=128 of 2048 input dims).",
   "runs": {
     "invcore_full(n_null=40, killed for pace; q_proj L0-2 preserved)": "s3://pg-lineage-769063704696/results/invcore_full",
     "invcore_full2(n_null=20, all 6 input-2048 types)": "s3://pg-lineage-769063704696/results/invcore_full2 (RUNNING)",
     "invcore_mlp(gate/up/down)": "PENDING after full2"
   },
-  "status": "WHOLE-DECODER confirmed (q/k/v/o + gate MLP, all BEYOND_NULL); up_proj completing; down via MLP arm",
+  "status": "WHOLE-DECODER confirmed solid (q/k/v/o + gate MLP 7 layers, 79/79 BEYOND_NULL); up_proj completing; down via MLP arm; TRIVIALITY-kill (another agent) is the open gate to mechanism",
   "CONFIRMED_attention": {
     "n_null_draws": 20,
     "note": "full2 run; all 4 attention types",
@@ -152,26 +152,27 @@
   },
   "CONFIRMED_all_types": {
     "n_null_draws": 20,
-    "note": "full2 run; q/k/v/o attention + gate MLP so far",
+    "note": "full2; q/k/v/o attention + gate MLP (7 layers)",
+    "n_matrices": 79,
     "types": {
       "gate_proj": {
         "8": {
-          "n": 1,
-          "mean_z": -853.1,
-          "beyond": 1,
-          "real_over_null_median": 0.1232
+          "n": 7,
+          "mean_z": -1043.4,
+          "beyond": 7,
+          "real_over_null_median": 0.1166
         },
         "32": {
-          "n": 1,
-          "mean_z": -1137.9,
-          "beyond": 1,
-          "real_over_null_median": 0.2348
+          "n": 7,
+          "mean_z": -1418.2,
+          "beyond": 7,
+          "real_over_null_median": 0.2382
         },
         "128": {
-          "n": 1,
-          "mean_z": -1508.0,
-          "beyond": 1,
-          "real_over_null_median": 0.3655
+          "n": 7,
+          "mean_z": -1774.8,
+          "beyond": 7,
+          "real_over_null_median": 0.3864
         }
       },
       "k_proj": {
