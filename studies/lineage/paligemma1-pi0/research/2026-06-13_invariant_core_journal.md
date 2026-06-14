@@ -119,3 +119,24 @@ needs a direct probe. **Another agent runs `invariant_core_triv` (same base/24-f
 triviality test; independent, not managed here.** This is the one caveat between a diagnostic finding
 and a mechanism: until the trivial-structure hypothesis is killed, the claim is "there is a large shared
 untouched subspace beyond a spectrum-matched null," not yet "fine-tuning deliberately preserves it."
+
+### Per-type summary (full2, n_null=20, 75/126 matrices; 24 fine-tunes)
+```
+type        n  meanz@k8  meanz@k32  meanz@k128  real/null@k8  verdict
+gate_proj   3      -853      -1138       -1508         0.123   3/3   BEYOND_NULL  (MLP, strongest)
+q_proj     18      -470       -621        -824         0.200   18/18 BEYOND_NULL
+o_proj     18      -467       -710        -1142        0.132   18/18 BEYOND_NULL
+v_proj     18      -184       -241        -340         0.199   18/18 BEYOND_NULL
+k_proj     18      -167       -225        -335         0.308   18/18 BEYOND_NULL
+OVERALL    75   Stouffer z@k8 = -2811;  75/75 BEYOND_NULL_below, 0 at-null, 0 above-null
+```
+(o_proj L0 real bottom-8 = 1.5e-08 — a near-PERFECT zero. q/o strongest in attention; gate strongest overall.)
+
+### STATUS / NEXT
+- **Conclusion established:** attention (q/k/v/o, 72/72) AND MLP (gate, 3/3) BOTH carry the core →
+  WHOLE-DECODER, not attention-specific. The verdict does not depend on the remaining matrices.
+- full2 (n_null=20) continues adding gate L3-17 + up_proj (more MLP); up_proj likely partially
+  reaped at the 08:07Z budget — all preserved incrementally in `results/invcore_full2/out/`.
+- **NEXT:** (1) down_proj arm (the 7th type, n=16384 input, expensive — its own run after full2 frees
+  the Standard-vCPU quota): `--types down_proj --n-null 12 --n-null-bigmlp 12`. (2) The TRIVIALITY
+  kill (another agent's `invariant_core_triv`) — the gate between diagnostic and mechanism.
