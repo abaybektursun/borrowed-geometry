@@ -54,5 +54,34 @@ per-matrix z's, per-type and overall; + counts of BEYOND_NULL_below / ABOVE_NULL
 down_proj's n=16384 consensus Gram makes its null eig ~1.5 min/draw — why it is a separate
 reduced arm, not in the headline. The 6 input-2048 types' null is a 2048² eig per draw (tractable).
 
-## Result
-(pending — appended on completion with the real numbers + overall verdict.)
+## Result (q_proj CONFIRMED; full 6-type in progress)
+
+**q_proj has a large consensus-untouched INPUT subspace — an invariant core FAR beyond null.**
+Per-matrix, across all 24 fine-tunes, the bottom-k eigenvalue of the per-ft-unit-Frobenius consensus
+Gram is far BELOW the matched-random rotation null at every k:
+
+| q_proj (3 layers) | real bottom-k | null mean | z range | verdict |
+|---|---|---|---|---|
+| k=8  | 9.2e-6 … 5.0e-4 | 1.5e-3 … 3.2e-3 | −485 … −544 | 3/3 BEYOND_NULL_below |
+| k=32 | 1.1e-5 … 9.7e-4 | 1.6e-3 … 3.3e-3 | … | 3/3 BEYOND_NULL_below |
+| k=128| 2.0e-5 … 1.4e-3 | 1.7e-3 … 3.5e-3 | up to −1850 | 3/3 BEYOND_NULL_below |
+
+real/null median ratio 0.14 at k=8 (most extreme L0: 0.006, ~165× below null). The effect GROWS
+with k (z −511→−1068 mean) ⇒ not a tiny core: a LARGE (≥128 of 2048) consensus-untouched input
+subspace. The matched-random null controls for each ΔW's spectrum, so this is real shared structure
+in WHERE the fine-tunes write — an input subspace all 24 same-init fine-tunes leave essentially
+alone, vastly more coherent than chance.
+
+Reproducibility: re-run at n_null=20 gives BIT-IDENTICAL real values (the Gram is deterministic);
+z=−412/−419 (vs −505/−486 at n_null=40 — fewer draws, marginally larger std, same verdict). The
+signal is robust to draw count.
+
+Two runs at n_null=40 (`invcore_full`, killed for pace after q_proj L0-2) and n_null=20
+(`invcore_full2`, all 6 input-2048 types, RUNNING; r7i.4xlarge ~5 min/full-rank matrix). down_proj
+(n=16384) deferred to a reduced arm. Data: `2026-06-13_invariant_core_metrics.json`,
+`2026-06-13_invariant_core_qproj_confirm.json`.
+
+OPEN (the scrutiny the elegant result demands): (1) does it generalise across types (k/v/o/gate/up/
+down) or is it q-specific? — full2 answers. (2) is the untouched subspace a fine-tuning invariant or
+a structural property of the input space (dead/constant input dims)? — the null says the SHARED
+directions are real structure, but semantic vs trivial is a follow-up.
