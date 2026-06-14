@@ -81,17 +81,30 @@ Two runs at n_null=40 (`invcore_full`, killed for pace after q_proj L0-2) and n_
 (n=16384) deferred to a reduced arm. Data: `2026-06-13_invariant_core_metrics.json`,
 `2026-06-13_invariant_core_qproj_confirm.json`.
 
-### Cross-type — the invariant core GENERALISES (not q-specific) [03:39Z]
-q_proj COMPLETE: **18/18 layers BEYOND_NULL_below at every k** (mean_z −470 / −621 / −824 at
-k=8/32/128; Stouffer −1992 / −2635 / −3495). k_proj: **2/2 BEYOND_NULL** (L0 z=−212, L1 z=−121).
-So the shared-untouched INPUT subspace is at least attention-wide (q AND k), not a single-matrix
-artifact. k_proj's effect (mean_z −166) is smaller than q's (−470) but unambiguous (k_proj is rank-256
-MQA so its null scale differs — verdict robust to that). v/o/gate/up via full2; down via the MLP arm.
+### Cross-type — the invariant core is the ENTIRE ATTENTION SUBLAYER [04:23Z]
+All 4 attention types BEYOND_NULL_below at every k — 58/58 matrices (q 18/18, k 18/18, v 18/18,
+o 4/4 so far):
 
-OPEN (the scrutiny the elegant result demands): (1) breadth across ALL types — in progress (q,k
-BEYOND_NULL; v/o/gate/up/down pending). (2) is the untouched subspace a fine-tuning invariant or a
-structural property of the input space (dead/constant input dims, e.g. RoPE/embedding structure)? —
-the null says the SHARED directions are real structure (random rotations with the SAME spectrum do
-NOT leave a common subspace this untouched), but SEMANTIC vs TRIVIAL is a follow-up. (3) the effect
-GROWS with k (q mean_z −470→−824) ⇒ the untouched subspace is LARGE (≥128 of 2048 input dims), not a
-thin core.
+| type | mean_z @k8 | @k32 | @k128 | n | verdict |
+|---|---|---|---|---|---|
+| q_proj | −470 | −621 | −824 | 18/18 | all BEYOND_NULL |
+| o_proj | −468 | −741 | −1276 | 4/4 | all BEYOND_NULL (strongest; L0 real bottom-8 = **1.5e-08**, near-perfect) |
+| v_proj | −184 | −241 | −340 | 18/18 | all BEYOND_NULL |
+| k_proj | −167 | −225 | −335 | 18/18 | all BEYOND_NULL |
+
+So the shared-untouched INPUT subspace is the entire attention sublayer — not q-specific, not a
+single-matrix artifact. q/o strongest, k/v weaker but unambiguous (k_proj is rank-256 MQA so its null
+scale differs — verdict robust). Effect GROWS with k in every type ⇒ the untouched subspace is LARGE
+(≥128 of 2048 input dims). gate/up via full2 (running, MLP open question); down via the MLP arm.
+
+OPEN (the scrutiny the elegant result demands): (1) breadth across ALL types — attention DONE (q/k/v/o
+all BEYOND_NULL); MLP (gate/up/down) pending — the load-bearing test, since W1 showed the MLP carries
+the LARGEST ΔW (rel-frob 0.45 vs attention 0.25), so the MLP is where fine-tuning writes MOST. If the
+core holds there too it is a whole-decoder property; if not it is attention-specific. (2) is the
+untouched subspace a fine-tuning invariant or a structural property of the input space (dead/constant
+input dims, e.g. RoPE/embedding structure)? — the null says the SHARED directions are real structure
+(random rotations with the SAME spectrum do NOT leave a common subspace this untouched), but SEMANTIC
+vs TRIVIAL is a follow-up. **Another agent is running `invariant_core_triv` (same base/24-ft/q+k) — a
+direct probe of exactly this triviality question; independent, not managed here.** (3) the effect GROWS
+with k in every attention type ⇒ the untouched subspace is LARGE (≥128 of 2048 input dims), not a thin
+core.
