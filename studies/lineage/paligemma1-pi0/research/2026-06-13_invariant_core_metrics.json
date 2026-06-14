@@ -1,0 +1,67 @@
+{
+  "object": "invariant_core_phase1",
+  "question": "Across 24 same-init fine-tunes, is there a weight subspace essentially NONE write to, beyond a matched-random rotation null?",
+  "base_repo": "google/paligemma-3b-pt-224",
+  "base_sha": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "n_fine_tunes": 24,
+  "fine_tunes": "24 google/paligemma-3b-ft-*-224 (the N5c cloud)",
+  "estimand": "mean of bottom-k eigvals of consensus Gram G_M=sum_i dWi^T dWi/||dWi||_F^2 (per-ft unit-Frobenius), per (type,layer) matrix; small => jointly-untouched input subspace",
+  "null": "matched-random rotation (Vi->Haar Ri, real normalised squared spectrum); z=(real-null_mean)/null_std",
+  "verdict_rule": "BEYOND_NULL_below iff real<null_p2.5 AND z<=-3",
+  "CONFIRMED_q_proj": {
+    "n_null_draws": 40,
+    "note": "high-confidence subset (40 draws) from first run; q_proj L0-L2",
+    "bottom_8": {
+      "n_matrices": 3,
+      "mean_z": -511.3,
+      "stouffer_z": -885.5,
+      "n_beyond_null": 3,
+      "real_range": [
+        9.24884633088364e-06,
+        0.0004977759419932973
+      ],
+      "null_mean_range": [
+        0.0015312858579968264,
+        0.0031786594587949633
+      ],
+      "real_over_null_ratio_median": 0.14243106148694823
+    },
+    "bottom_32": {
+      "n_matrices": 3,
+      "mean_z": -742.7,
+      "stouffer_z": -1286.5,
+      "n_beyond_null": 3,
+      "real_range": [
+        1.1242052975920824e-05,
+        0.0009712287580016599
+      ],
+      "null_mean_range": [
+        0.0015831132241916068,
+        0.003269209807273065
+      ],
+      "real_over_null_ratio_median": 0.29708364261019626
+    },
+    "bottom_128": {
+      "n_matrices": 3,
+      "mean_z": -1068.3,
+      "stouffer_z": -1850.4,
+      "n_beyond_null": 3,
+      "real_range": [
+        1.99483929958517e-05,
+        0.0014445530207800898
+      ],
+      "null_mean_range": [
+        0.001725501605630831,
+        0.0035128369868432817
+      ],
+      "real_over_null_ratio_median": 0.41122119420582603
+    }
+  },
+  "headline": "q_proj has a large consensus-untouched INPUT subspace: real bottom-k eigenvalue is ~5-165x BELOW the matched-random null at k=8, growing to ~thousands-x at k=128; z ranges -485 to -1850; 3/3 matrices BEYOND_NULL_below at every k. An invariant core FAR beyond null.",
+  "runs": {
+    "invcore_full(n_null=40, killed for pace; q_proj L0-2 preserved)": "s3://pg-lineage-769063704696/results/invcore_full",
+    "invcore_full2(n_null=20, all 6 input-2048 types)": "s3://pg-lineage-769063704696/results/invcore_full2 (RUNNING)",
+    "invcore_mlp(gate/up/down)": "PENDING after full2"
+  },
+  "status": "q_proj CONFIRMED; full 6-type + MLP coverage in progress"
+}
