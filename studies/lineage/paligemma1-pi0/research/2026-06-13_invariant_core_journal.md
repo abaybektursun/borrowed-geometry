@@ -81,7 +81,17 @@ Two runs at n_null=40 (`invcore_full`, killed for pace after q_proj L0-2) and n_
 (n=16384) deferred to a reduced arm. Data: `2026-06-13_invariant_core_metrics.json`,
 `2026-06-13_invariant_core_qproj_confirm.json`.
 
-OPEN (the scrutiny the elegant result demands): (1) does it generalise across types (k/v/o/gate/up/
-down) or is it q-specific? — full2 answers. (2) is the untouched subspace a fine-tuning invariant or
-a structural property of the input space (dead/constant input dims)? — the null says the SHARED
-directions are real structure, but semantic vs trivial is a follow-up.
+### Cross-type — the invariant core GENERALISES (not q-specific) [03:39Z]
+q_proj COMPLETE: **18/18 layers BEYOND_NULL_below at every k** (mean_z −470 / −621 / −824 at
+k=8/32/128; Stouffer −1992 / −2635 / −3495). k_proj: **2/2 BEYOND_NULL** (L0 z=−212, L1 z=−121).
+So the shared-untouched INPUT subspace is at least attention-wide (q AND k), not a single-matrix
+artifact. k_proj's effect (mean_z −166) is smaller than q's (−470) but unambiguous (k_proj is rank-256
+MQA so its null scale differs — verdict robust to that). v/o/gate/up via full2; down via the MLP arm.
+
+OPEN (the scrutiny the elegant result demands): (1) breadth across ALL types — in progress (q,k
+BEYOND_NULL; v/o/gate/up/down pending). (2) is the untouched subspace a fine-tuning invariant or a
+structural property of the input space (dead/constant input dims, e.g. RoPE/embedding structure)? —
+the null says the SHARED directions are real structure (random rotations with the SAME spectrum do
+NOT leave a common subspace this untouched), but SEMANTIC vs TRIVIAL is a follow-up. (3) the effect
+GROWS with k (q mean_z −470→−824) ⇒ the untouched subspace is LARGE (≥128 of 2048 input dims), not a
+thin core.
