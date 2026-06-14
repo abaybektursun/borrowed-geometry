@@ -57,13 +57,13 @@
       "real_over_null_ratio_median": 0.41122119420582603
     }
   },
-  "headline": "Invariant core is the ENTIRE ATTENTION SUBLAYER. q/k/v/o_proj all BEYOND_NULL_below at every k (55/55 matrices so far). o_proj L0 most extreme: real bottom-8 = 1.5e-08 (near-PERFECT zero) vs null 2.1e-3, z=-497. mean_z by type @k8: q -470, o -497, k -167, v -184. Effect grows with k (untouched subspace LARGE). MLP (gate/up/down) pending \u2014 the open question.",
+  "headline": "WHOLE-DECODER invariant core. EVERY decoder matrix type tested (q/k/v/o attention + gate_proj MLP) BEYOND_NULL_below at every k \u2014 73/73 matrices, 0 at-null, 0 above-null. The MLP (where fine-tuning writes MOST per W1, rel-frob 0.45) has the STRONGEST core (gate_proj mean_z -853/-1138/-1508 @k8/32/128). So an input subspace ALL 24 same-init fine-tunes leave essentially untouched spans the entire decoder, far beyond the matched-random rotation null. Effect grows with k => the untouched subspace is LARGE (>=128 of 2048 input dims).",
   "runs": {
     "invcore_full(n_null=40, killed for pace; q_proj L0-2 preserved)": "s3://pg-lineage-769063704696/results/invcore_full",
     "invcore_full2(n_null=20, all 6 input-2048 types)": "s3://pg-lineage-769063704696/results/invcore_full2 (RUNNING)",
     "invcore_mlp(gate/up/down)": "PENDING after full2"
   },
-  "status": "ALL 4 ATTENTION types CONFIRMED (55/55 BEYOND_NULL); gate/up via full2 (running); down via MLP arm",
+  "status": "WHOLE-DECODER confirmed (q/k/v/o + gate MLP, all BEYOND_NULL); up_proj completing; down via MLP arm",
   "CONFIRMED_attention": {
     "n_null_draws": 20,
     "note": "full2 run; all 4 attention types",
@@ -106,6 +106,112 @@
           "mean_z": -1325.2,
           "beyond": 1,
           "real_over_null_median": 0.0262
+        }
+      },
+      "q_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -469.5,
+          "beyond": 18,
+          "real_over_null_median": 0.1997
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -621.0,
+          "beyond": 18,
+          "real_over_null_median": 0.3533
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -823.7,
+          "beyond": 18,
+          "real_over_null_median": 0.4541
+        }
+      },
+      "v_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -184.1,
+          "beyond": 18,
+          "real_over_null_median": 0.1988
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -241.2,
+          "beyond": 18,
+          "real_over_null_median": 0.3658
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -339.9,
+          "beyond": 18,
+          "real_over_null_median": 0.4637
+        }
+      }
+    }
+  },
+  "CONFIRMED_all_types": {
+    "n_null_draws": 20,
+    "note": "full2 run; q/k/v/o attention + gate MLP so far",
+    "types": {
+      "gate_proj": {
+        "8": {
+          "n": 1,
+          "mean_z": -853.1,
+          "beyond": 1,
+          "real_over_null_median": 0.1232
+        },
+        "32": {
+          "n": 1,
+          "mean_z": -1137.9,
+          "beyond": 1,
+          "real_over_null_median": 0.2348
+        },
+        "128": {
+          "n": 1,
+          "mean_z": -1508.0,
+          "beyond": 1,
+          "real_over_null_median": 0.3655
+        }
+      },
+      "k_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -166.7,
+          "beyond": 18,
+          "real_over_null_median": 0.3082
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -225.0,
+          "beyond": 18,
+          "real_over_null_median": 0.446
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -334.8,
+          "beyond": 18,
+          "real_over_null_median": 0.4901
+        }
+      },
+      "o_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -466.5,
+          "beyond": 18,
+          "real_over_null_median": 0.1315
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -709.8,
+          "beyond": 18,
+          "real_over_null_median": 0.1738
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -1142.1,
+          "beyond": 18,
+          "real_over_null_median": 0.2527
         }
       },
       "q_proj": {

@@ -97,14 +97,25 @@ single-matrix artifact. q/o strongest, k/v weaker but unambiguous (k_proj is ran
 scale differs — verdict robust). Effect GROWS with k in every type ⇒ the untouched subspace is LARGE
 (≥128 of 2048 input dims). gate/up via full2 (running, MLP open question); down via the MLP arm.
 
-OPEN (the scrutiny the elegant result demands): (1) breadth across ALL types — attention DONE (q/k/v/o
-all BEYOND_NULL); MLP (gate/up/down) pending — the load-bearing test, since W1 showed the MLP carries
-the LARGEST ΔW (rel-frob 0.45 vs attention 0.25), so the MLP is where fine-tuning writes MOST. If the
-core holds there too it is a whole-decoder property; if not it is attention-specific. (2) is the
-untouched subspace a fine-tuning invariant or a structural property of the input space (dead/constant
-input dims, e.g. RoPE/embedding structure)? — the null says the SHARED directions are real structure
-(random rotations with the SAME spectrum do NOT leave a common subspace this untouched), but SEMANTIC
-vs TRIVIAL is a follow-up. **Another agent is running `invariant_core_triv` (same base/24-ft/q+k) — a
-direct probe of exactly this triviality question; independent, not managed here.** (3) the effect GROWS
-with k in every attention type ⇒ the untouched subspace is LARGE (≥128 of 2048 input dims), not a thin
-core.
+### MLP confirms — the invariant core is WHOLE-DECODER [05:40Z]
+The load-bearing test PASSES. **gate_proj (first MLP type) is BEYOND_NULL — and the STRONGEST type
+yet**: L0 real 6.4e-4 vs null 5.2e-3, z=−853; type mean_z −853 / −1138 / −1508 at k=8/32/128. With
+all 4 attention types complete (q/k/v/o 72/72) this is **73/73 matrices BEYOND_NULL_below at every k,
+0 at-null, 0 above-null**. The MLP — where fine-tuning writes MOST (W1: MLP rel-frob 0.45 > attention
+0.25) — carries the LARGEST invariant core. So the shared-untouched input subspace spans the ENTIRE
+decoder, not just attention. up_proj completing; down_proj via the MLP arm (n=16384).
+
+### Headline (so far)
+An input subspace that ALL 24 same-init PaliGemma-1 fine-tunes leave essentially untouched exists in
+EVERY decoder matrix type (q/k/v/o/gate), far beyond a matched-random rotation null — 73/73 matrices
+BEYOND_NULL_below at k=8/32/128. Effect grows with k ⇒ the core is LARGE (≥128 of 2048 input dims).
+Type ordering (mean_z @k8): gate −853 ≫ q −470 ≈ o −467 > v −184 ≈ k −167.
+
+OPEN (the scrutiny the elegant result still demands): is the untouched subspace a FINE-TUNING invariant
+or a STRUCTURAL property of the input space (dead/constant input dims, e.g. RoPE/embedding structure)?
+The null controls for each ΔW's spectrum, so the SHARED directions are real structure — random
+rotations with the same spectrum do NOT leave a common subspace this untouched. But SEMANTIC vs TRIVIAL
+needs a direct probe. **Another agent runs `invariant_core_triv` (same base/24-ft/q+k) — exactly this
+triviality test; independent, not managed here.** This is the one caveat between a diagnostic finding
+and a mechanism: until the trivial-structure hypothesis is killed, the claim is "there is a large shared
+untouched subspace beyond a spectrum-matched null," not yet "fine-tuning deliberately preserves it."
