@@ -95,3 +95,47 @@ the null says the SHARED directions are real structure (random rotations with th
 NOT leave a common subspace this untouched), but SEMANTIC vs TRIVIAL is a follow-up. (3) the effect
 GROWS with k (q mean_z −470→−824) ⇒ the untouched subspace is LARGE (≥128 of 2048 input dims), not a
 thin core.
+
+### Open-Q#2 RESOLVED — TRIVIALITY TEST: not dead-weight, not striking; a per-layer q/k-shared low-σ residual
+
+> Branch `science/invariant-core-triv`; job `infra/aws_pg/jobs/invariant_core_triv.py` (reuses
+> invariant_core load+diff path VERBATIM). q_proj + k_proj, all 18 layers, k∈{8,32,128}. 24 ft, same
+> base sha `35e4f464`. CPU fp64 fail-loud, g6e.2xlarge (G-quota; Standard quota was full = the
+> `invcore_full2` run, NOT touched). STATUS exit=0. Offline numerics gate passed first (random
+> k-subspaces overlap = k/n to 0.1%; planted-trivial U_unt=base-bottom ⇒ overlap=1.0; σ-readout
+> cleanly separates small-σ end 0.035× from large-σ end 1.95×). Data:
+> `2026-06-13_invariant_core_triv_metrics.json` (slim) + S3 `results/invcore_triv/out/`.
+
+The untouched subspace U_unt(M,k) = span of G_M's k SMALLEST eigenvectors. We SVD the BASE weight
+W0 = pt-224's q/k matrices; its input directions are the right-singular vectors V (top-σ = most-used,
+bottom-σ = barely-used). Squared-cosine subspace overlap of U_unt with base-top / base-bottom vs the
+random baseline k/n (n=2048), plus σ̄_unt/σ̄_global = energy-weighted mean base σ INSIDE U_unt over the
+global mean (≪1 ⇒ trivial/small-σ land; ≈1 ⇒ directions the base actively uses).
+
+**TEST A — kills BOTH extremes.**
+- *Not striking (not the most-used directions):* base-TOP overlap is BELOW random in **28/36** matrices
+  at k=8 (27/36 @k32, 30/36 @k128); mean TOP/rand ≈ 0.8×. U_unt has essentially ZERO enrichment in the
+  base's heavily-used input directions. So MEANINGFUL-in-the-strong-sense (used dirs every ft preserves)
+  is FALSE.
+- *Not pure dead-weight either:* σ̄_unt/σ̄_global (all 36) = **0.65 @k8 → 0.82 @k32 → 0.91 @k128** — NOT
+  ≈0. If U_unt were the base's barely-used null space the ratio would be ≈0; instead it spans MID-σ
+  directions the base actively uses (k_proj ratios 0.65–1.18 @k8; one q_proj L0 outlier at 0.057 is the
+  only near-dead matrix). base-BOTTOM overlap is only mildly above random for q (k=8 mean 0.026 vs 0.0039
+  ≈7×; shrinks to ~1.8× by k=128) and AT/below random for k_proj.
+
+**TEST B — the actual structure: a per-LAYER subspace SHARED across q and k.**
+- q_proj-vs-k_proj at the SAME layer share their untouched subspace massively: mean overlap **0.45 @k8 =
+  114× random** (every layer 0.18–0.63), 21× @k32, 5× @k128.
+- cross-LAYER q-vs-q is at random: L0–vs–L1/L9/L17 overlap ≈ **0.001 (= random 0.0039)**. So U_unt is
+  layer-LOCAL, not one global residual subspace. (Only adjacent late layers share weakly: L9–L17 ≈ 0.19.)
+
+**VERDICT (one line): NEITHER trivial dead-weight NOR a striking preserved-used-subspace — the shared-
+untouched subspace is a PER-LAYER, q/k-SHARED, moderately-low-σ residual subspace** (σ̄_unt/σ̄_global
+0.65→0.91, zero overlap with base-TOP, 114× shared between q and k within a layer, random across layers).
+Decisive number: σ̄_unt/σ̄_global = 0.65/0.82/0.91 at k=8/32/128 — well above the ~0 a dead-weight artifact
+would give, well below the ≫1 a most-used-directions story needs. The original "invariant core" is real
+weight-space structure but is NOT the base's unused directions and NOT its most-used ones; it is a
+mid-spectrum, layer-local, attention-shared band. This is a diagnostic geometry result (does not by
+itself meet predictive∧novel∧practical); the natural next probe is whether ablating U_unt at a layer is
+behaviorally inert (it should be, if these directions carry little function despite mid-σ) — an
+activation test, not a weight-space one.

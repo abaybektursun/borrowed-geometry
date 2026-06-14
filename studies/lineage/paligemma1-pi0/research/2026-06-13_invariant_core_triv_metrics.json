@@ -1,0 +1,223 @@
+{
+  "object": "invariant_core_triviality_v1_SLIM",
+  "question": "Is the shared-untouched input subspace (bottom eigvecs of consensus Gram G=\u03a3 \u0394W\u1d62\u1d40\u0394W\u1d62/\u2016\u0394W\u1d62\u2016\u00b2_F across 24 same-init PG1 fine-tunes) TRIVIAL (base's barely-used small-\u03c3 dirs) or MEANINGFUL (used dirs preserved)?",
+  "base_repo": "google/paligemma-3b-pt-224",
+  "base_sha": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "n_ft": 24,
+  "types": [
+    "q_proj",
+    "k_proj"
+  ],
+  "k_grid": [
+    8,
+    32,
+    128
+  ],
+  "n_layers": 18,
+  "s3": "s3://pg-lineage-769063704696/results/invcore_triv/out/invariant_core_triv.json",
+  "method": {
+    "U_unt": "bottom-k eigvecs of per-ft-unit-Frobenius consensus Gram",
+    "base_dirs": "right-singular vectors V of base W0 (pt-224), top/bottom by \u03c3",
+    "overlap": "squared-cosine subspace overlap \u2016A\u1d40B\u2016_F\u00b2/min(a,b); random baseline k/n, n=2048",
+    "sigma_readout": "energy-weighted mean base \u03c3 inside U_unt / global mean \u03c3 (\u226a1 \u21d2 small-\u03c3/trivial, \u22481 \u21d2 used)"
+  },
+  "test_a_overlap_with_base_singular_subspaces": {
+    "q_proj": {
+      "8": {
+        "n": 18,
+        "ov_base_bottom_mean": 0.0262,
+        "ov_base_bottom_range": [
+          0.0121,
+          0.0609
+        ],
+        "ov_base_top_mean": 0.0041,
+        "ov_base_top_max": 0.0194,
+        "random_baseline": 0.0039,
+        "sigma_ratio_unt_over_global_mean": 0.4438,
+        "sigma_ratio_range": [
+          0.057,
+          0.6511
+        ],
+        "n_base_top_above_random": 6
+      },
+      "32": {
+        "n": 18,
+        "ov_base_bottom_mean": 0.0524,
+        "ov_base_bottom_range": [
+          0.0231,
+          0.1846
+        ],
+        "ov_base_top_mean": 0.0158,
+        "ov_base_top_max": 0.0287,
+        "random_baseline": 0.0156,
+        "sigma_ratio_unt_over_global_mean": 0.7245,
+        "sigma_ratio_range": [
+          0.0728,
+          0.8926
+        ],
+        "n_base_top_above_random": 8
+      },
+      "128": {
+        "n": 18,
+        "ov_base_bottom_mean": 0.1153,
+        "ov_base_bottom_range": [
+          0.0556,
+          0.5598
+        ],
+        "ov_base_top_mean": 0.0517,
+        "ov_base_top_max": 0.0848,
+        "random_baseline": 0.0625,
+        "sigma_ratio_unt_over_global_mean": 0.8823,
+        "sigma_ratio_range": [
+          0.0993,
+          1.1564
+        ],
+        "n_base_top_above_random": 5
+      }
+    },
+    "k_proj": {
+      "8": {
+        "n": 18,
+        "ov_base_bottom_mean": 0.0069,
+        "ov_base_bottom_range": [
+          0.0004,
+          0.0263
+        ],
+        "ov_base_top_mean": 0.0028,
+        "ov_base_top_max": 0.016,
+        "random_baseline": 0.0039,
+        "sigma_ratio_unt_over_global_mean": 0.8582,
+        "sigma_ratio_range": [
+          0.6508,
+          1.1777
+        ],
+        "n_base_top_above_random": 2
+      },
+      "32": {
+        "n": 18,
+        "ov_base_bottom_mean": 0.016,
+        "ov_base_bottom_range": [
+          0.0017,
+          0.0236
+        ],
+        "ov_base_top_mean": 0.0101,
+        "ov_base_top_max": 0.0187,
+        "random_baseline": 0.0156,
+        "sigma_ratio_unt_over_global_mean": 0.9241,
+        "sigma_ratio_range": [
+          0.8046,
+          1.0499
+        ],
+        "n_base_top_above_random": 1
+      },
+      "128": {
+        "n": 18,
+        "ov_base_bottom_mean": 0.0559,
+        "ov_base_bottom_range": [
+          0.011,
+          0.0684
+        ],
+        "ov_base_top_mean": 0.0435,
+        "ov_base_top_max": 0.063,
+        "random_baseline": 0.0625,
+        "sigma_ratio_unt_over_global_mean": 0.9394,
+        "sigma_ratio_range": [
+          0.8572,
+          1.0631
+        ],
+        "n_base_top_above_random": 1
+      }
+    },
+    "all36": {
+      "8": {
+        "n": 36,
+        "ov_base_bottom_mean": 0.0165,
+        "ov_base_bottom_range": [
+          0.0004,
+          0.0609
+        ],
+        "ov_base_top_mean": 0.0034,
+        "ov_base_top_max": 0.0194,
+        "random_baseline": 0.0039,
+        "sigma_ratio_unt_over_global_mean": 0.651,
+        "sigma_ratio_range": [
+          0.057,
+          1.1777
+        ],
+        "n_base_top_above_random": 8
+      },
+      "32": {
+        "n": 36,
+        "ov_base_bottom_mean": 0.0342,
+        "ov_base_bottom_range": [
+          0.0017,
+          0.1846
+        ],
+        "ov_base_top_mean": 0.0129,
+        "ov_base_top_max": 0.0287,
+        "random_baseline": 0.0156,
+        "sigma_ratio_unt_over_global_mean": 0.8243,
+        "sigma_ratio_range": [
+          0.0728,
+          1.0499
+        ],
+        "n_base_top_above_random": 9
+      },
+      "128": {
+        "n": 36,
+        "ov_base_bottom_mean": 0.0856,
+        "ov_base_bottom_range": [
+          0.011,
+          0.5598
+        ],
+        "ov_base_top_mean": 0.0476,
+        "ov_base_top_max": 0.0848,
+        "random_baseline": 0.0625,
+        "sigma_ratio_unt_over_global_mean": 0.9109,
+        "sigma_ratio_range": [
+          0.0993,
+          1.1564
+        ],
+        "n_base_top_above_random": 6
+      }
+    }
+  },
+  "test_b_shared_residual_subspace": {
+    "q_vs_k_same_layer": {
+      "8": {
+        "mean_overlap": 0.4463,
+        "x_random": 114.3
+      },
+      "32": {
+        "mean_overlap": 0.3297,
+        "x_random": 21.1
+      },
+      "128": {
+        "mean_overlap": 0.3079,
+        "x_random": 4.9
+      }
+    },
+    "cross_layer_q_vs_q_k8": {
+      "q_proj_L0_vs_q_proj_L1": 0.0007,
+      "q_proj_L0_vs_q_proj_L9": 0.0008,
+      "q_proj_L0_vs_q_proj_L17": 0.0008,
+      "q_proj_L9_vs_q_proj_L17": 0.1939
+    },
+    "random_baseline_k8": 0.0039
+  },
+  "verdict": "NEITHER pure-trivial NOR striking: the shared-untouched subspace is MILDLY biased to smaller-\u03c3 base directions (\u03c3\u0304_unt/\u03c3\u0304_global mean 0.65@k8 \u2192 0.91@k128, NOT \u22480 \u21d2 it spans MID-\u03c3 directions the base actively uses), has ~ZERO enrichment in the base's MOST-used directions (base-TOP overlap BELOW random in 28-30/36 matrices, TOP/rand\u22480.8x), and is a PER-LAYER object SHARED across q/k (q-vs-k same-layer overlap 114x random @k8) but NOT one global residual subspace (cross-layer q-vs-q at random). => Not the dead-weight null space; a layer-local, projection-shared, moderately-low-\u03c3 residual subspace.",
+  "decisive_numbers": {
+    "sigma_ratio_unt_over_global_all36": {
+      "k8": 0.651,
+      "k32": 0.824,
+      "k128": 0.911
+    },
+    "base_top_overlap_below_random_count": {
+      "k8": "28/36",
+      "k32": "27/36",
+      "k128": "30/36"
+    },
+    "q_vs_k_same_layer_overlap_x_random_k8": 114,
+    "cross_layer_q_vs_q_overlap_k8": "~0.001 (=random)"
+  }
+}
