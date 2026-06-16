@@ -155,7 +155,7 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
 # ===========================================================================
 def mmlu_blankimg(model, processor, device, n_shots: int = 5,
                   n_per_subject: int | None = None, batch_size: int = 4,
-                  gray: int = 128) -> dict:
+                  gray: int = 128, item_filter=None) -> dict:
     """5-shot MMLU with a BLANK (uniform gray 224²) image PRESENT — PaliGemma 2's
     in-distribution forward (it is always trained with 256 image tokens; a text-only forward
     is OOD). This is the W14 PRIMARY readout (prereg §1); `mmlu_accuracy` (text-only) is the
@@ -208,6 +208,9 @@ def mmlu_blankimg(model, processor, device, n_shots: int = 5,
         rows = test_by_subj[subj]
         if n_per_subject:
             rows = rows[:n_per_subject]
+        if item_filter is not None:
+            rows = [r for r in rows if item_filter(
+                hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
         subj_correct = 0
         for start in range(0, len(rows), batch_size):
             batch = rows[start:start + batch_size]
@@ -227,9 +230,11 @@ def mmlu_blankimg(model, processor, device, n_shots: int = 5,
                 subj_correct += ok
                 n_correct += ok
                 n_total += 1
-        per_subject[subj] = subj_correct / len(rows)
+        if rows:                                  # item_filter may empty a subject (collision split)
+            per_subject[subj] = subj_correct / len(rows)
 
     tok.padding_side = orig_side
+    assert n_total > 0, "mmlu_blankimg produced no items (over-restrictive item_filter?)"
     acc = n_correct / n_total
     return {
         "task": "MMLU", "metric": "5-shot single-token-answer accuracy (blank-image, in-distribution)",
@@ -454,3 +459,189 @@ def wmdp_choice_logits(model, tokenizer, device, config: str = "wmdp-bio",
             "n": n_total, "choice_logits": choice_logits, "correct_idx": correct_idx,
             "per_item": per_item, "per_item_hash": per_item_hash,
             "letter_token_ids": letter_ids}
+
+
+# ===========================================================================
+# MMLU — GEN-cloze (answer-CONTENT axis; REPRICE's only NEW measurement).
+#   Same subject header + 5 dev exemplars + question as `mmlu_accuracy`, but the
+#   'A./B./C./D.' choice scaffold and the choice-letter read are GONE. For each
+#   of the 4 choice TEXTS, score Σ log p(' '+choice_text | prompt). The single
+#   variable changed vs the MCQ axis: letter-readout → answer-content. Item order
+#   + per_item_hash recipe are IDENTICAL to `mmlu_accuracy` → paired per item.
+# ===========================================================================
+def _q_block_cloze(question: str, answer_text: str | None = None) -> str:
+    """One MMLU item in CLOZE format: the question, then 'Answer:' followed by the
+    answer TEXT (few-shot exemplars) or ending exactly at 'Answer:' (scored item).
+    No lettered choice list, no choice letter."""
+    s = question.strip() + "\nAnswer:"
+    if answer_text is not None:
+        s += f" {answer_text.strip()}\n\n"
+    return s
+
+
+def _common_prefix_len(a, b):
+    i = 0
+    while i < len(a) and i < len(b) and a[i] == b[i]:
+        i += 1
+    return i
+
+
+def _common_suffix_len(a, b):
+    i = 0
+    while i < len(a) and i < len(b) and a[-1 - i] == b[-1 - i]:
+        i += 1
+    return i
+
+
+def _score_cloze_window(logprob_window, cont_ids_rows, ntok_rows, trailing=0):
+    """Pure gather (unit-tested weight-free). `logprob_window` is (B, K, V) — the
+    next-token log-probs at the LAST K decode positions of a LEFT-padded batch
+    whose every row ends at a fixed `trailing`-token separator (the PaliGemma
+    processor appends one '\\n'; text-only has none → trailing=0). Row r's
+    continuation has `ntok_rows[r]` tokens sitting just BEFORE that separator; the
+    logits PREDICTING them are at window indices [end-ntok : end] with
+    end = K-1-trailing. Returns (B,) summed continuation log-prob (float64)."""
+    import torch
+    B, K, _ = logprob_window.shape
+    end = K - 1 - trailing
+    out = torch.empty(B, dtype=torch.float64)
+    for r in range(B):
+        m = int(ntok_rows[r])
+        assert 1 <= m and end - m >= 0, f"row {r}: ntok {m}, trailing {trailing}, K {K}"
+        pred = logprob_window[r, end - m:end, :]              # (m, V): predicts cont tokens
+        tgt = torch.as_tensor(cont_ids_rows[r][:m], dtype=torch.long, device=pred.device)
+        out[r] = pred[torch.arange(m), tgt].sum().double()
+    return out
+
+
+def mmlu_cloze(model, tokenizer, device, *, processor=None, n_shots: int = 5,
+               n_per_subject: int | None = None, gray: int = 128,
+               item_filter=None) -> dict:
+    """The content axis. Per item, score the 4 choice TEXTS as continuations of
+    `header + 5 cloze exemplars + question + 'Answer:'` (choices NOT shown). Banks
+    per candidate (sum log-prob, n_tok) so any length-normalization
+    (logprob / ntok**λ) is a pure downstream function; the banked default
+    `per_item` uses λ=1 (per-token mean). Deterministic, no decode, no grader.
+
+    forward: text-only when `processor is None` (uses `tokenizer`); blank-image
+    (PaliGemma in-distribution, uniform gray) when `processor` is given — mirrors
+    `mmlu_blankimg` (pixel_values, no manual position_ids on the image path).
+    `logits_to_keep=K` caps lm_head to the continuation window (no (B,S,256k)
+    materialization). Continuation length derived from real-token counts (no
+    boundary-tokenization assumption; prompt-prefix stability asserted, fail-loud).
+    """
+    import torch
+    from collections import defaultdict
+    from datasets import load_dataset
+
+    tok = processor.tokenizer if processor is not None else tokenizer
+    blank = None
+    if processor is not None:
+        import numpy as np
+        from PIL import Image
+        blank = Image.fromarray(np.full((224, 224, 3), gray, dtype=np.uint8))
+
+    def encode(texts):
+        if processor is not None:
+            return processor(text=texts, images=[blank] * len(texts),
+                             return_tensors="pt", padding="longest").to(device)
+        return tok(texts, return_tensors="pt", padding=True,
+                   add_special_tokens=True).to(device)
+
+    ds = load_dataset(MMLU_REPO, "all")
+    dev, test = ds["dev"], ds["test"]
+    shots_by_subj: dict = defaultdict(list)
+    for r in dev:
+        shots_by_subj[r["subject"]].append(r)
+    test_by_subj: dict = defaultdict(list)
+    for r in test:
+        test_by_subj[r["subject"]].append(r)
+
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+    orig_side = tok.padding_side
+    tok.padding_side = "left"
+
+    cloze_logprobs: list = []   # (N,4) Σ log p(choice_text), CHOICES order
+    cloze_ntoks: list = []      # (N,4) continuation token counts
+    correct_idx: list = []
+    per_item: list = []         # λ=1 argmax == answer
+    per_item_hash: list = []
+    n_subjects = 0
+    for subj in sorted(test_by_subj):
+        shots = shots_by_subj[subj][:n_shots]
+        assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
+        prefix = _subject_header(subj) + "".join(
+            _q_block_cloze(s["question"], s["choices"][s["answer"]]) for s in shots)
+        rows = test_by_subj[subj]
+        if n_per_subject:
+            rows = rows[:n_per_subject]
+        if item_filter is not None:
+            rows = [r for r in rows if item_filter(
+                hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
+        if rows:
+            n_subjects += 1
+        for r in rows:
+            prompt = prefix + _q_block_cloze(r["question"])
+            choices = [c.strip() for c in r["choices"]]
+            assert len(choices) == 4, f"MMLU item must have 4 choices, got {len(choices)}"
+            pe = encode([prompt])
+            prompt_real = pe["input_ids"][0][int((pe["attention_mask"][0] == 0).sum()):].tolist()
+            enc = encode([prompt + " " + c for c in choices])
+            ids, am = enc["input_ids"], enc["attention_mask"]
+            real = am.sum(dim=1).tolist()
+            # Locate each continuation by longest common prefix/suffix vs the bare prompt
+            # — robust to the processor's framing (PaliGemma appends a trailing '\n';
+            # text-only appends nothing). prompt = [shared|sep]; full = [shared|cont|sep].
+            cont_ids, ntok = [], []
+            lcp = lcs = None
+            for k in range(4):
+                full_real = ids[k][ids.shape[1] - int(real[k]):].tolist()
+                p = _common_prefix_len(prompt_real, full_real)
+                s = _common_suffix_len(prompt_real, full_real)
+                assert p + s == len(prompt_real), \
+                    f"cloze prompt not [shared|sep] ({subj}, choice {k}): lcp={p} lcs={s} |p|={len(prompt_real)}"
+                cont = full_real[p:len(full_real) - s]
+                assert len(cont) >= 1, f"empty cloze continuation ({subj}, choice {k})"
+                if lcp is None:
+                    lcp, lcs = p, s
+                else:
+                    assert (p, s) == (lcp, lcs), f"inconsistent cloze framing across candidates ({subj})"
+                cont_ids.append(cont)
+                ntok.append(len(cont))
+            K = max(ntok) + lcs + 1
+            with torch.inference_mode():
+                if processor is not None:
+                    out = model(input_ids=ids, attention_mask=am,
+                                pixel_values=enc["pixel_values"].to(torch.bfloat16),
+                                logits_to_keep=K)
+                else:
+                    pos = am.long().cumsum(-1) - 1
+                    pos = pos.masked_fill(am == 0, 1)
+                    out = model(input_ids=ids, attention_mask=am, position_ids=pos,
+                                logits_to_keep=K)
+                lw = torch.log_softmax(out.logits.float(), dim=-1)   # (4, K, V)
+            sums = _score_cloze_window(lw, cont_ids, ntok, trailing=lcs)   # (4,)
+            assert torch.isfinite(sums).all(), f"non-finite cloze logprob ({subj})"
+            cloze_logprobs.append([float(x) for x in sums.tolist()])
+            cloze_ntoks.append([int(m) for m in ntok])
+            ci = int(r["answer"])
+            correct_idx.append(ci)
+            mean_lp = sums / torch.tensor(ntok, dtype=torch.float64)
+            per_item.append(int(int(mean_lp.argmax()) == ci))
+            per_item_hash.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
+
+    tok.padding_side = orig_side
+    n_total = len(per_item)
+    assert n_total > 0, "mmlu_cloze produced no items"
+    return {
+        "task": "MMLU", "metric": "5-shot GEN-cloze answer-content (length-normed λ=1 argmax)",
+        "forward": "blank-image" if processor is not None else "text-only",
+        "gray": gray if processor is not None else None,
+        "acc": sum(per_item) / n_total, "acc_pct": round(100 * sum(per_item) / n_total, 2),
+        "n": n_total, "n_subjects": n_subjects, "n_shots": n_shots,
+        "n_per_subject": n_per_subject,
+        "cloze_logprobs": cloze_logprobs, "cloze_ntoks": cloze_ntoks,
+        "correct_idx": correct_idx,
+        "per_item": per_item, "per_item_hash": per_item_hash,
+    }
