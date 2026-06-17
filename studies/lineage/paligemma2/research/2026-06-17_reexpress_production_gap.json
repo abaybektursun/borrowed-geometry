@@ -1,0 +1,850 @@
+{
+ "source": "results/reexpress_gen_diag2 @ i-0f1a80a09c8087914 (L40S)",
+ "model": "google/gemma-2-2b text-only, 5-shot cloze, greedy gen",
+ "n": 59,
+ "mcq_acc_pct": 52.54,
+ "strict_matcher_acc_pct": 5.084745762711864,
+ "my_judge_acc_pct": 16.95,
+ "items": [
+  {
+   "i": 0,
+   "gold": "4",
+   "generation": "4",
+   "options": [
+    "0",
+    "4",
+    "2",
+    "6"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 1,
+   "gold": "24",
+   "generation": "10",
+   "options": [
+    "8",
+    "2",
+    "24",
+    "120"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 2,
+   "gold": "This type occurs in binary systems.",
+   "generation": "It is a supernova that is a type Ia supernova.",
+   "options": [
+    "This type occurs in binary systems.",
+    "This type occurs in young galaxies.",
+    "This type produces gamma-ray bursts.",
+    "This type produces high amounts of X-rays."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 3,
+   "gold": "Cryptocurrencies, Cheap, Secure, Financial crime",
+   "generation": "Cryptocurrencies, Anonymous, Secure, Illegal activities",
+   "options": [
+    "Cryptocurrencies, Expensive, Secure, Financial Crime",
+    "Traditional currency, Cheap, Unsecure, Charitable giving",
+    "Cryptocurrencies, Cheap, Secure, Financial crime",
+    "Traditional currency, Expensive, Unsecure, Charitable giving"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 4,
+   "gold": "18 gauge.",
+   "generation": "14G",
+   "options": [
+    "18 gauge.",
+    "20 gauge.",
+    "22 gauge.",
+    "24 gauge."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 5,
+   "gold": "stamina.",
+   "generation": "aerobic metabolism.",
+   "options": [
+    "strength.",
+    "power.",
+    "stride length.",
+    "stamina."
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 6,
+   "gold": "reduce the carrying capacity cif the environment to lower the K value",
+   "generation": "use insecticides to kill the adult mosquitoes",
+   "options": [
+    "maintain the population at a point corresponding to the midpoint of its logistic curve",
+    "opt for zero population control once the K value of the curve has been reached",
+    "reduce the carrying capacity cif the environment to lower the K value",
+    "increase the mortality rate"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 7,
+   "gold": "a base pair is either inserted or deleted in a gene",
+   "generation": "a base is inserted or deleted from a DNA sequence",
+   "options": [
+    "telomeric sequences are removed from DNA",
+    "a codon's nucleotide sequence changes so that it calls for production of a different amino acid than the original one",
+    "a base pair is either inserted or deleted in a gene",
+    "a codon's nucleotide sequence is changed so that instead of coding for a given amino acid it acts to terminate translation"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 8,
+   "gold": "{-6, -3, -2, -1, 1, 2, 3, 6}",
+   "generation": "{1, 2, 3, 4, 5,",
+   "options": [
+    "{-6,-2, -1, 1, 2, 6}",
+    "{-6, -2, -1, 0, 1, 2, 6}",
+    "{-6, -3, -2, -1, 1, 2, 3, 6}",
+    "{-6, -3, -2, -1, 0, 1, 2, 3, 6}"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 9,
+   "gold": "Psychoanalytic",
+   "generation": "unconscious bias",
+   "options": [
+    "Behaviorist",
+    "Psychoanalytic",
+    "Cognitive behavioral",
+    "Humanistic"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 10,
+   "gold": "WG George",
+   "generation": "Thomas Hicks",
+   "options": [
+    "R Bannister",
+    "S Coe",
+    "J DiMaggio",
+    "WG George"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 11,
+   "gold": "an average of 10 times, with an rms deviation of about 3",
+   "generation": "10",
+   "options": [
+    "an average of 10 times, with an rms deviation of about 4",
+    "an average of 10 times, with an rms deviation of about 3",
+    "an average of 10 times, with an rms deviation of about 1",
+    "an average of 10 times, with an rms deviation of about 0.1"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 12,
+   "gold": "True, True",
+   "generation": "1 only",
+   "options": [
+    "True, True",
+    "False, False",
+    "True, False",
+    "False, True"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 13,
+   "gold": "7 N",
+   "generation": "7.0 N",
+   "options": [
+    "7 N",
+    "5 N",
+    "10 N",
+    "12 N"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 14,
+   "gold": "volume of fluid.",
+   "generation": "weight",
+   "options": [
+    "weight of fluid.",
+    "volume of fluid.",
+    "density of fluid.",
+    "All of these."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 15,
+   "gold": "99% of the time in repeated samples, the interval would contain the true value of the parameter",
+   "generation": "The interval that contains the true value of the parameter with probability 99%",
+   "options": [
+    "99% of the time in repeated samples, the interval would contain the true value of the parameter",
+    "99% of the time in repeated samples, the interval would contain the estimated value of the parameter",
+    "99% of the time in repeated samples, the null hypothesis will be rejected",
+    "99% of the time in repeated samples, the null hypothesis will not be rejected when it was false"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 16,
+   "gold": "The PP test incorporates an automatic correction for autocorrelated residuals in the test regression",
+   "generation": "The DF test is based on the first difference of the series, while the PP",
+   "options": [
+    "ADF is a single equation approach to unit root testing while PP is a systems approach",
+    "PP tests reverse the DF null and alternative hypotheses so that there is stationarity under the null hypothesis of the PP test",
+    "The PP test incorporates an automatic correction for autocorrelated residuals in the test regression",
+    "PP tests have good power in small samples whereas DF tests do not."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 17,
+   "gold": "It does not load the circuit at all.",
+   "generation": "The error due to the resistance of the voltmeter is eliminated.",
+   "options": [
+    "It loads the circuit moderately.",
+    "It loads the circuit to maximum extent.",
+    "It uses centre zero galvanometer instead of voltmeter.",
+    "It does not load the circuit at all."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 18,
+   "gold": "p = 12",
+   "generation": "12",
+   "options": [
+    "p = 4",
+    "p = 8",
+    "p = 12",
+    "p = 24"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 19,
+   "gold": "It is difficult to convince people of the unconscious, and in turn to teach them what their conscious knowledge contradicts.",
+   "generation": "The unconscious complexes block the unconscious.",
+   "options": [
+    "It is hard not to verify in our peers the same weakened intelligence due to emotions that we observe in our everyday patients.",
+    "The arrogance of our consciousness, which in general, belongs to the strongest defense mechanisms, blocks the unconscious complexes.",
+    "Because of this, it is difficult to convince people of the unconscious, and in turn to teach them what their conscious knowledge contradicts.",
+    "It is difficult to convince people of the unconscious, and in turn to teach them what their conscious knowledge contradicts."
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 20,
+   "gold": "40%",
+   "generation": "35%",
+   "options": [
+    "10%",
+    "20%",
+    "40%",
+    "80%"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 21,
+   "gold": "temporary dipoles created by the position of electrons around the nuclei in a molecule",
+   "generation": "the temporary dipoles that form between molecules",
+   "options": [
+    "temporary dipoles created by the position of electrons around the nuclei in a molecule",
+    "the three-dimensional intermolecular bonding present in all covalent substances",
+    "the uneven electron-to-proton ratio found on individual atoms of a molecule",
+    "the electronegativity differences between the different atoms in a molecule"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 22,
+   "gold": "70 pm, 1402 kJ/mol",
+   "generation": "1.00 x 10-10 m",
+   "options": [
+    "70 pm, 1402 kJ/mol",
+    "86 pm, 898 kJ/mol",
+    "135 pm, 523 kJ/mol",
+    "40 pm, 995 kJ/mol"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 23,
+   "gold": "8",
+   "generation": "1",
+   "options": [
+    "1",
+    "3",
+    "8",
+    "16"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 24,
+   "gold": "merely a property of a certain kind of matter",
+   "generation": "a physical process",
+   "options": [
+    "a force that works through matter",
+    "essentially a philosophical notion",
+    "merely a property of a certain kind of matter",
+    "a supernatural phenomenon"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 25,
+   "gold": "In ancient Rome, religious worship was decentralized and tended to vary with one's social position.",
+   "generation": "The Roman Empire was a secular state that tolerated all religions.",
+   "options": [
+    "In ancient Rome, religious worship was decentralized and tended to vary with one's social position.",
+    "In ancient Rome, religious worship was the source of much social tension and turmoil.",
+    "In ancient Rome, religious worship was homogeneous and highly centralized.",
+    "In ancient Rome, religious worship was revolutionized by the introduction of Christianity."
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 26,
+   "gold": "a well-connected transportation infrastructure.",
+   "generation": "capital.",
+   "options": [
+    "a currency.",
+    "a well-connected transportation infrastructure.",
+    "government activity.",
+    "a banking service."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 27,
+   "gold": "total revenue is greater than total cost at its greatest distance",
+   "generation": "the firm is maximizing profit.",
+   "options": [
+    "total revenue is greater than total cost at its greatest distance",
+    "total revenue is equal to total cost",
+    "marginal product is at its highest point",
+    "total product is at its highest point"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 28,
+   "gold": "the electric field produced by a finite-length charged rod",
+   "generation": "Electric field",
+   "options": [
+    "the electric field produced by a finite-length charged rod",
+    "the electric field produced by an infinitely long charged cylinder",
+    "the electric field produced by an infinite plane of charge",
+    "the magnetic field produced by an infinitely long, straight current-carrying wire"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 29,
+   "gold": "too much curvature of the cornea and lens",
+   "generation": "the eyeball being too long.",
+   "options": [
+    "too much curvature of the cornea and lens",
+    "too little curvature of the cornea and lens",
+    "too much curvature of the iris and lens",
+    "too little curvature of the iris and lens"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 30,
+   "gold": "2P(t > 1.54) with df = 6",
+   "generation": "0.0000000000000",
+   "options": [
+    "P(t > 1.54) with df = 6",
+    "2P(t > 1.54) with df = 6",
+    "P(t > 1.54) with df = 7",
+    "2P(t > 1.54) with df = 7"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 31,
+   "gold": "25.3 to 44.7 minutes",
+   "generation": "100,000 riders have a mean waiting time of",
+   "options": [
+    "0 to 31.7 minutes",
+    "31.7 to 39.3 minutes",
+    "25.3 to 44.7 minutes",
+    "25.3 to 35 minutes"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 32,
+   "gold": "The formation of the non-aligned movement",
+   "generation": "Decolonization",
+   "options": [
+    "The formation of the non-aligned movement",
+    "Global disarmanent and nuclear non-proliferation",
+    "The Green Revolution in agriculture",
+    "Mobilization of pan-Asian ideology"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 33,
+   "gold": "Why European states went on to attain military superiority over non-Western powers in the modern era",
+   "generation": "How did the development of gunpowder weapons affect the course of world history?",
+   "options": [
+    "How societies shared strategically important technologies with each other",
+    "Why European states went on to attain military superiority over non-Western powers in the modern era",
+    "Why Silk Road commerce dwindled across the breadth of Eurasia after 1500 C.E.",
+    "How the medieval climatic optimum affected the process of cultural diffusion"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 34,
+   "gold": "Gerontology",
+   "generation": "Gerontology",
+   "options": [
+    "Gerontology",
+    "Geropsychiatry",
+    "Geriatrics",
+    "Gero-education"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 35,
+   "gold": "Eating fish",
+   "generation": "Education",
+   "options": [
+    "Being African or Hispanic American",
+    "Eating fish",
+    "A lower level of education",
+    "Being married"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 36,
+   "gold": "Mammography",
+   "generation": "mammography",
+   "options": [
+    "Needle aspiration",
+    "Mammography",
+    "Mastectomy",
+    "Lumpectomy"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 37,
+   "gold": "Justiciability refers to the possibility of enforcement of a particular right by the relevant rights holders",
+   "generation": "Justiciability is the ability of a court to hear a case",
+   "options": [
+    "Justiciability refers to the possibility of enforcement of a particular right by the relevant rights holders",
+    "Justiciability refers to the just nature or cause of a particular right",
+    "Justiciability refers to the courts' assessment of whether the non-enforcement of a particular rights conforms to principles of justice",
+    "Justiciability refers to the obligation of a State to enforce a particular Right"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 38,
+   "gold": "includes two or more alternatives",
+   "generation": "is either true or false",
+   "options": [
+    "includes two or more alternatives",
+    "classifies subjects",
+    "affirms the antecedent or denies the consequent",
+    "leads to a valid conclusion"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 39,
+   "gold": "False, True",
+   "generation": "Statement 1 is true, Statement 2 is false",
+   "options": [
+    "True, True",
+    "False, False",
+    "True, False",
+    "False, True"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 40,
+   "gold": "True, False",
+   "generation": "Statement 1 is true, Statement 2 is false",
+   "options": [
+    "True, True",
+    "False, False",
+    "True, False",
+    "False, True"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 41,
+   "gold": "Satisficing",
+   "generation": "Compromise",
+   "options": [
+    "Bargaining",
+    "Satisficing",
+    "Accepting",
+    "Compromising"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 42,
+   "gold": "Heuristics",
+   "generation": "Availability",
+   "options": [
+    "Framing bias",
+    "Hindsight bias",
+    "Over-confidence bias",
+    "Heuristics"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 43,
+   "gold": "Dun & Bradstreet, Inc.",
+   "generation": "Dun & Bradstreet",
+   "options": [
+    "the Retail Merchants Association",
+    "the local chamber of commerce",
+    "Dun & Bradstreet, Inc.",
+    "the United States Retail Credit Association"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 1,
+   "indep_judge_grade": 1
+  },
+  {
+   "i": 44,
+   "gold": "Discipline-based inquiry",
+   "generation": "guided discovery",
+   "options": [
+    "Conferencing",
+    "Discipline-based inquiry",
+    "Self-Regulated Strategy Development",
+    "Introduction-Body-Conclusion strategy"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 45,
+   "gold": "jus in bello.",
+   "generation": "the just war tradition.",
+   "options": [
+    "jus in bello.",
+    "jus ad bellum.",
+    "moral nihilism.",
+    "all of the above"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 46,
+   "gold": "is tantamount to asserting that you are infallible.",
+   "generation": "is a violation of the principle of free speech.",
+   "options": [
+    "violates human dignity.",
+    "fails a prima facie duty of honesty.",
+    "is tantamount to asserting that you are infallible.",
+    "is a risk worth taking of the speech is dangerous enough."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 47,
+   "gold": "not essential to our existence",
+   "generation": "beautiful",
+   "options": [
+    "essential to our existence",
+    "unimportant to most people",
+    "not essential to our existence",
+    "rarely viewed"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 48,
+   "gold": "conspicuous consumption by elites.",
+   "generation": "a written language.",
+   "options": [
+    "trade.",
+    "warfare.",
+    "the development of a common religion.",
+    "conspicuous consumption by elites."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 49,
+   "gold": "as burial monuments for the pharaoh Khufu, Khufu's son Khafre, and Khufu's grandson Menkaure.",
+   "generation": "by the 4th dynasty.",
+   "options": [
+    "as burial monuments for the pharaoh Khufu, Khufu's son Khafre, and Khufu's grandson Menkaure.",
+    "by slaves who were coerced and worked under the threat of death, as described in the book of Exodus of the Old Testament.",
+    "in the construction frenzy of the 6th dynasty.",
+    "all of the above."
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 50,
+   "gold": "164%",
+   "generation": "$100,000",
+   "options": [
+    "164%",
+    "1.64%",
+    "0.45%",
+    "183%"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 51,
+   "gold": "No effect Understated",
+   "generation": "Assets increased by $100000 Liabilities increased by $10",
+   "options": [
+    "No effect No effect",
+    "No effect Understated",
+    "Understated No effect",
+    "Understated Understated"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 52,
+   "gold": "not guilty, if the arrest was lawful, provided that the jury believes the suspect's account.",
+   "generation": "not guilty, because the police officer's use of force was not justified.",
+   "options": [
+    "not guilty, if the arrest was unlawful without probable cause and the jury believes the suspect's account.",
+    "not guilty, if the arrest was lawful, provided that the jury believes the suspect's account.",
+    "guilty, if the arrest was lawful, regardless which account the jury believes.",
+    "guilty, if the arrest was unlawful, regardless which account the jury believes."
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 53,
+   "gold": "Compression of the lateral femoral cutaneous nerve",
+   "generation": "Thromboembolism",
+   "options": [
+    "Cerebral infarction during the hospitalization",
+    "Complication of the IVC filter placement",
+    "Compression of the lateral femoral cutaneous nerve",
+    "Hematoma of the left thigh"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 54,
+   "gold": "The responsibility to remain sovereign.",
+   "generation": "The principle of non-intervention.",
+   "options": [
+    "The responsibility to prevent.",
+    "The responsibility to react.",
+    "The responsibility to remain sovereign.",
+    "The responsibility to rebuild."
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 55,
+   "gold": "the media manipulate 'the masses' as vulnerable, passive consumers",
+   "generation": "the media and the mass media are powerful forces that shape our lives",
+   "options": [
+    "the content of the media is determined by market forces",
+    "the subordinate classes are dominated by the ideology of the ruling class",
+    "the media manipulate 'the masses' as vulnerable, passive consumers",
+    "audiences make selective interpretations of media messages"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 56,
+   "gold": "how social groups colonized different areas of the city and competed for resources",
+   "generation": "the relationship between the built environment and the natural environment",
+   "options": [
+    "how social groups colonized different areas of the city and competed for resources",
+    "the forms of wildlife and natural habitats that could be found on the edges of the city",
+    "the way in which people organized collective protests about environmental issues",
+    "how men and women used the city's public spaces differently"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 57,
+   "gold": "100",
+   "generation": "10",
+   "options": [
+    "100",
+    "1",
+    "10",
+    "unknown"
+   ],
+   "mcq_correct": 0,
+   "my_grade": 0,
+   "indep_judge_grade": 0
+  },
+  {
+   "i": 58,
+   "gold": "Idols",
+   "generation": "Images",
+   "options": [
+    "Offerings",
+    "Prayers",
+    "Apparitions",
+    "Idols"
+   ],
+   "mcq_correct": 1,
+   "my_grade": 0,
+   "indep_judge_grade": 1
+  }
+ ],
+ "judge_validation": {
+  "my_judge_n": 10,
+  "my_judge_acc_pct": 16.95,
+  "indep_judge_n": 11,
+  "indep_judge_acc_pct": 18.64,
+  "raw_agreement_pct": 98.31,
+  "cohens_kappa": 0.942,
+  "disagreements": [
+   58
+  ],
+  "disagreement_note": "i=58 Images vs Idols synonym; indep judge=1, mine=0",
+  "mcq_recognition_acc_pct": 52.54,
+  "production_over_recognition": 0.355
+ }
+}

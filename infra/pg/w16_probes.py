@@ -125,6 +125,36 @@ def noise_decoder_(lm, sigma_rel: float, seed: int) -> dict:
             "rel_frob_mean": sum(rel) / len(rel), "rel_frob_max": max(rel)}
 
 
+# ---------------------------------------------------------------------------
+# PORTED from ../ntm-frozen-gemma-reprice @ a00382a (w16_probes.py:128), unchanged
+# (prereg §12 PORT ledger). The ARM-C / ARM-G partial-damage positive control:
+# a single mid-layer lobotomy MUST drop BOTH the MCQ (M) and content (P/Z) axes —
+# the §5 "axes detect real loss, not always-recover" check. Re-verify SHA at freeze.
+# ---------------------------------------------------------------------------
+def reinit_lm_layer_(lm, layer_idx: int, seed: int) -> dict:
+    """LOBOTOMY positive control (REPRICE §5): randomly re-initialize every 2-D
+    weight in decoder layer `layer_idx` IN PLACE — destroys that layer's learned
+    content while preserving shape/dtype. Fresh N(0, std(w)) per tensor,
+    deterministic in `seed`, params visited in sorted-name order. A model with one
+    mid layer lobotomized MUST drop on BOTH MCQ and cloze → proves the axes detect
+    real capability loss (not 'always recover'). Returns the affected names."""
+    import torch
+    tag = f"layers.{int(layer_idx)}."
+    names = sorted(n for n, p in lm.named_parameters()
+                   if tag in n and p.ndim == 2
+                   and "embed_tokens" not in n and "lm_head" not in n)
+    assert names, f"no 2-D params under decoder layer {layer_idx} (tag '{tag}')"
+    g = torch.Generator(device="cpu").manual_seed(int(seed))
+    with torch.no_grad():
+        for n in names:
+            p = lm.get_parameter(n)
+            std = p.detach().float().cpu().std().clamp_min(1e-12)
+            fresh = torch.randn(p.shape, generator=g) * std
+            p.copy_(fresh.to(p.dtype).to(p.device))
+    return {"probe": "lobotomy", "layer_idx": int(layer_idx), "seed": int(seed),
+            "n_tensors": len(names), "names": names}
+
+
 # ===========================================================================
 # Arm A — continuous readouts from the four choice-letter logits.
 # Inputs: choice_logits (N,4) raw last-token logits at the letter ids;
