@@ -62,6 +62,7 @@ structurally blind to it, and cheap weight-space reuse is irreducible.** Tiers:
 | **N5c** | OUTSIDE_candidate_special → **GO N5a** (geometry-only escalation) | `2026-06-02_n5c_result.md` |
 | **N5a** | function arm (GPU + LIBERO robot eval) — **DEFERRED** | — |
 | **XGEN** ⚠️ | **CORRECTED — QUALIFIED REPLICATION, *not* a boundary.** Deletion **largely replicates** on Gemma-1 (borderline residual, CI straddles θ); raw-ΔW out-of-span **replicates W12** (at-null/¬H_new). The W15 **install-carrier** out-of-span was **NOT tested** (V2 measured raw ΔW, not the install gradient). See §5. | branch `xgen/cross-gen-seal` · `2026-06-07_xgen_result.md` (+ director correction) |
+| **XGEN-FPERP** ✅ | **install-carrier out-of-span QUALITATIVELY REPLICATES (not a boundary), ~6.5× attenuated on Gemma-1.** First dim-counting-null test of the install f_perp (W15 had none): enriched above null on BOTH — PG2 +0.129 [.114,.144], PG1 +0.020 [.008,.031] (CIs exclude 0, non-overlapping). PG2 f_perp 0.811 reproduces W15's 0.81. Caught a point-estimate "AT-NULL boundary" overstatement via the CI. | `2026-06-17_xgen_install_fperp_journal.md` · `xgen_install_fperp.py` |
 | **VLAT** ⚠️ | **CORRECTED — INCONCLUSIVE, *not* a boundary.** π0/π0.5 floor under a **base-embed readout** that cannot distinguish *deleted* from *co-adapted-away-from-base-embed*. π0.5's recipe = **co-train + stop-gradient insulation (NOT frozen)** → preserved-but-shifted-basis is the worst case for this readout → π0.5 RETAIN is **untested, not failed**. Recipe cite-verified. See §5. | branch `vlat/reasoning-trajectory` · `2026-06-08_vlat_result.md` (+ director correction) |
 | **OWN-EMBED** ✅ | **CONFOUND RESOLVED → genuine deletion (VLAT stands).** Own embed recovered as the tied `lm_head` (extract gate). Read under each VLA's OWN co-adapted embedding, π0/π0.5 recover ~nothing over base-embed (own S_text ≈ base-embed; π0.5's **27%-moved** embed does NOT unhide reasoning) → deletion is genuine, NOT a base-embed artifact. (Absolute S_text<θ stays power-limited, inherited from VLAT's 16.6pp Gemma-1 headroom.) | `2026-06-17_ownembed_journal.md` · `ownembed_extract_gate.py` / `ownembed_retention.py` |
 
@@ -76,7 +77,8 @@ GATE-3 (a measured practical win) — FAILING
 │
 ├─ Does the boundary theory generalize? (gate-1, predictive)
 │    ├─ cross-GENERATION (Gemma-1): XGEN → deletion LARGELY REPLICATES (qualified). [corrected]
-│    │     └─ OPEN: does the W15 install-CARRIER out-of-span replicate? (needs install-gradient f_perp, not raw ΔW)
+│    │     └─ RESOLVED: W15 install-CARRIER out-of-span QUALITATIVELY replicates (enriched both gens vs
+│    │        dim-count null) but ~6.5× attenuated on Gemma-1 — not a boundary [2026-06-17 XGEN-FPERP]
 │    └─ cross-MODALITY (π0/π0.5): VLAT → INCONCLUSIVE (readout confound) → OWN-EMBED RESOLVES it:
 │          own-embed readout recovers ~nothing over base-embed (π0.5's 27%-moved embed doesn't unhide
 │          reasoning) ⇒ GENUINE DELETION, not a base-embed artifact. [confound closed 2026-06-17]
@@ -89,7 +91,7 @@ GATE-3 (a measured practical win) — FAILING
 
 ## 5. Live open questions / next experiments (ordered)
 1. ~~**VLAT own-embed readout**~~ — **DONE (2026-06-17).** Own embed recovered as the tied `lm_head`; read under each VLA's own co-adapted embedding, π0/π0.5 recover ~nothing over base-embed ⇒ **genuine deletion, confound resolved** (`2026-06-17_ownembed_journal.md`). The "deletion is a readout artifact" escape is closed.
-2. **XGEN install-carrier arm** — measure the **install-gradient `f_perp`** on PG1 (the real W15 object) to test whether the carrier out-of-span is generation-invariant. *The raw-ΔW V2 did not test this.*
+2. ~~**XGEN install-carrier arm**~~ — **DONE (2026-06-17).** Install-gradient f_perp on PG1 + PG2 under one instrument with the dim-counting null W15 omitted: out-of-span enrichment **qualitatively replicates** (enriched both gens) but **~6.5× attenuated on Gemma-1** — not a generation boundary (`2026-06-17_xgen_install_fperp_journal.md`).
 3. **N5a function arm** — π0 robot-task (LIBERO) causal validation. *GPU; deferred.*
 4. **Parallel-path gate-3 attempt** — frozen-backbone + out-of-span adapter (patient+consistent), vs a real baseline. *The one live route to a measured win.*
 

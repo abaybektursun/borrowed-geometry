@@ -53,3 +53,55 @@ for the robust number. (2) **Firewall — must check W15's OWN null:** was PG2's
 *enriched vs PG2's dim-counting null*, or also at-null? If PG2 was at-null too → PG1 AGREES (install
 gradient at-null both gens; "out-of-span carrier" was dimension-counting). If PG2 was enriched → PG1
 DIFFERS (carrier not generation-invariant). **Checking W15's null + running full.**
+
+### Full PG1 (`i-0892f4ad…`, exit=0, grad_n=256): f_perp(install)=0.908 → AT-NULL (robust)
+
+f_perp(install) rect-mean = **0.9083**, dim-counting null = **0.8885**, enrichment **+0.0198** (at the
+0.02 edge) → **AT-NULL**. Confirms the smoke (grad_n=16 → 256 barely moved it). On Gemma-1 the install
+gradient's ~91% out-of-span is **dimension-counting**, not an enriched carrier.
+
+### W15 had NO dim-counting null for f_perp (verified)
+
+`w15_result.md` line 43: `f_perp(install) 0.81 / 0.81 | null —` → W15 reported 0.81 as an **absolute**
+out-of-span fraction with **no dimension-counting null**; `w15_retention.py:229` banks
+`f_perp_install_mean` but the only null (`permuted_null`) is for the OVERLAP O, not f_perp. So "81%
+out-of-span carrier" was never tested against the dim-counting baseline. **A high f_perp is largely
+expected from dimension-counting** (the top-R_eff span is a small slice of the rectangular MLP). The
+analytic null is **architecture-dependent**: Gemma-1 (MLP 16384×2048) → null ~0.889; Gemma-2 (MLP
+9216×2304) → null ~0.75. So 0.81 on Gemma-2 may be modestly ABOVE its (lower) null while 0.908 on
+Gemma-1 is AT its (higher) null — a fair verdict-compare needs **both under the same instrument**.
+
+### Running PG2 under the SAME instrument (`--variant pg2`)
+
+Added a `--variant pg2` mode (reuses `diff_harvest.build_before_after` = gemma-2-2b→PG2, same
+gradient + analytic null) to re-measure PG2's install f_perp WITH the dim-counting null W15 omitted →
+firewall-correct verdict-compare (each lineage vs its own null).
+
+### CROSS-GEN RESULT (both grad_n=256, same instrument + analytic null + matrix-bootstrap CI)
+
+| lineage | f_perp(install) | dim-count null | **enrichment [95% CI]** | n_rect |
+|---|---|---|---|---|
+| **PG2 / Gemma-2** | **0.811** (= W15's 0.81 ✓) | 0.682 | **+0.129 [+0.114, +0.144]** | 182 |
+| **PG1 / Gemma-1** | 0.908 | 0.889 | **+0.020 [+0.008, +0.031]** | 90 |
+
+**Instrument validated:** PG2 f_perp = 0.811 reproduces W15's 0.81 to 2 decimals.
+
+**⚠️ CAUGHT my own overstatement (the win — before banking).** Point estimates suggested "PG1 AT-NULL
+→ not generation-invariant" — the SAME overstated-boundary failure mode as XGEN/VLAT (RESEARCH_INDEX
+§6). The **matrix-bootstrap CI corrects it**: PG1's enrichment CI [+0.008,+0.031] **excludes 0** → PG1
+IS enriched above dim-counting, just **weakly**. Both generations are enriched; the difference is
+**quantitative (~6.5×), not a boundary** (CIs non-overlapping).
+
+**VERDICT (honest, CI-firmed): the W15 install-carrier out-of-span enrichment QUALITATIVELY REPLICATES
+cross-generation** (enriched above the dim-counting null in BOTH PG1 and PG2) — **NOT a generation
+boundary** — but is **~6.5× attenuated on Gemma-1** (+0.020 vs +0.129). Firewall held: each lineage vs
+its own null, verdict-compare; install-gradient object (W15), not raw-ΔW (W12, which XGEN already
+replicated).
+
+**Methodological contribution:** first dimension-counting-null comparison of the install f_perp. W15
+reported 0.81 as an absolute fraction with no null; with the null, the "out-of-span carrier" is
+confirmed a **real** enrichment (above dimension-counting) on Gemma-2 (+0.13) AND extends — attenuated
+— to Gemma-1 (+0.02). The job's crude ±0.02 point-threshold auto-label ("AT-NULL") is **superseded by
+the bootstrap CI**; both are enriched.
+
+**§5.2 COMPLETE.** GPU: 2 smokes + 2 full (PG1, PG2), all self-terminated, $0 idle.

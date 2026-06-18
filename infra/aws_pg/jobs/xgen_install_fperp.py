@@ -105,6 +105,8 @@ def _dimcount_null_fperp(out_d, in_d, R_eff):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--variant", choices=["pg1", "pg2"], default="pg1",
+                    help="pg1=Gemma-1 (paligemma-3b-pt-224); pg2=Gemma-2 (paligemma2-3b-pt-224, W15 re-measure with null)")
     ap.add_argument("--grad-n", type=int, default=256, help="RefCOCO install items for G_install")
     ap.add_argument("--n-null", type=int, default=200)
     ap.add_argument("--smoke", action="store_true")
@@ -130,8 +132,14 @@ def main():
     eval_hashes = {S.img_hash(task.image_fn(r)) for r in eval_ref}
     install_items, _ = S.refcoco_install_items(B, max(grad_n * 4, 64), S.SEED, eval_hashes)
 
-    pg_after, pg_before, proc, paths, img_idx, gate = build_before_after_pg1(device)
-    print(f"[XGEN-FPERP] PG1 before/after built: decoder Δ={gate['decoder_max_abs_delta_vs_PG1']:.4g}", flush=True)
+    if a.variant == "pg1":
+        pg_after, pg_before, proc, paths, img_idx, gate = build_before_after_pg1(device)
+        dec_delta = gate["decoder_max_abs_delta_vs_PG1"]
+    else:                                            # pg2: reuse the W15 build (gemma-2-2b → PG2), add the null
+        from infra.pg.diff_harvest import build_before_after
+        pg_after, pg_before, proc, paths, img_idx, gate = build_before_after(device)
+        dec_delta = gate.get("decoder_max_abs_delta_vs_PG", float("nan"))
+    print(f"[XGEN-FPERP] {a.variant} before/after built: decoder Δ={dec_delta:.4g}", flush=True)
     lm_before = pg_before.get_submodule(paths["language_model"])
     lm_after = pg_after.get_submodule(paths["language_model"])
     dkeys = _decoder_matrix_keys(lm_before)
@@ -169,7 +177,9 @@ def main():
     verdict = ("OUT-OF-SPAN-ENRICHED (install carrier lives out-of-span beyond dim-counting — W15-like)"
                if enriched and (fperp_rect - null_rect) > 0.02 else
                "AT-NULL (install gradient out-of-span = dimension-counting; not an enriched carrier)")
-    result = {"experiment": "xgen_install_fperp", "lineage": "PG1/Gemma-1", "object": "install-gradient f_perp (W15)",
+    result = {"experiment": "xgen_install_fperp", "variant": a.variant,
+              "lineage": "PG1/Gemma-1" if a.variant == "pg1" else "PG2/Gemma-2",
+              "object": "install-gradient f_perp (W15)",
               "firewall": "NOT raw-ΔW decompose (W12); W15 PG2 0.81 is a label-only cross-gen reference",
               "grad_n": grad_n, "n_matrices": len(dkeys), "n_rectangular": len(rect),
               "refcoco_install_ce": li, "swap_gate": gate,
