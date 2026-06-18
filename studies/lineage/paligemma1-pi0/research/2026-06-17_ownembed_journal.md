@@ -1,0 +1,164 @@
+# π0 own-embed readout — lab journal (live; RESEARCH_INDEX §5.1)
+
+The decisive disambiguation VLAT left un-run: read the π0/π0.5 backbone under its **own**
+embedding vs the base-embed shell. **own ≫ base ⇒ co-adapted-away-from-base-embed (preserved,
+not deleted); own ≈ base ≈ floor ⇒ genuine deletion through a clean readout.**
+
+- **Lineage / firewall:** Gemma-**1** only (`gemma-2b`, 18L). Never transport the PG-2/Gemma-2
+  RE-EXPRESS production-gap number here.
+- **Parent artifact:** VLAT `2026-06-08_vlat_result.md` + `results/vlat/metrics.json` @ freeze
+  **c9c8773**. Inherit its frozen instrument, do not re-derive.
+
+---
+
+## 2026-06-17 — Step 1: substrate audit (artifact-grounded; no fabricated file:line)
+
+### EXISTS (verified in reexpress @ `ce824d9`) — the base-embed readout, fully frozen
+
+| component | where | what it is |
+|---|---|---|
+| swap-back shell | `infra/pg/vlat_swapback.py` | loads an extracted decoder into a fresh base `gemma-2b` shell and **KEEPS base `embed_tokens`+`lm_head`** as "ONE fixed instrument across all four checkpoints" (`:3-7,:54-55`); post-load gate **asserts** embed bitwise-unchanged (`:118-121`). This **IS** the base-embed readout. |
+| extraction | `infra/aws_pg/jobs/vlat_retention.py:60` `_extract_decoder` | base→shell; PG1→`_bare_decoder`; π0/π0.5→`pi0_port.remap_backbone_lm`. **Every path drops embed** → only the decoder is reattached. |
+| π0 port | `infra/pg/pi0_port.py:14-29` `remap_backbone_lm` | strips `paligemma_with_expert.…language_model.` prefix, excludes vision/expert. Docstring `:6`: **"the port DROPS the tied embed_tokens (openpi #669 / lerobot #2151)… embeddings are untestable by the weight gate (stamped)."** |
+| frozen instrument | `vlat_swapback.s_text/split_bucket`; `swap_back.s_text/boot_s_text/theta_forget` | `S_text = (c−FLOOR)/(BASE−FLOOR)`; sha1 discovery/confirmation split; θ_forget from the floor band. |
+| frozen numbers (VLAT @ c9c8773) | `results/vlat/metrics.json` | **BASE** `gemma-2b` MMLU **40.97** (Gemma-1 anchor, NOT 51.3); **FLOOR** (random decoder s1337) **24.33** (4-choice chance); **θ_forget 0.10** (floor S_text upper-95 = 0.058); **power BASE−FLOOR = 16.6pp** → S_text ±0.06 CI even at n=14042. Base-embed S_text: PG1 0.182, **π0 0.051, π0.5 0.056 ≈ floor**. |
+| entities | `infra/pg/entities.py` | `L0_g1`=`google/gemma-2b`, `PG1`=`google/paligemma-3b-pt-224`, `PI0`=`lerobot/pi0_base`. **No π0.5 entity** — `pi05` resolved inline in vlat jobs (`lerobot/pi05_base`). |
+| π0.5 extraction | `infra/aws_pg/jobs/vlat_pi05_extract_gate.py` | **NEW/VERIFY**: "no π0.5-specific loader exists"; gate checks whether π0.5 backbone keys match the pi0_port prefix (`PASS`) or need a `remap_backbone_lm_pi05` (`REMAP`). |
+
+### NEW (does not exist) — the own-embed readout
+
+No own-embed extraction or readout exists anywhere: **every** path reattaches the base embed and
+the post-load gate *forbids* a changed embed. The own-embed readout = reattach each checkpoint's
+**own** `embed_tokens`/`lm_head` instead of base, and read the SAME MMLU S_text. NEW instrument.
+
+### ⚠️ GATING FINDING (blocks the prereg — verify before specifying the estimand)
+
+The own-embed readout's feasibility is **not established** and must be verified on the artifact
+before the prereg can specify it — the exact "don't design ahead of the data" lesson:
+
+1. **Does π0/π0.5 carry a separable own `embed_tokens` at all?** The port + both docstrings say the
+   **tied embed is DROPPED** (openpi convention; "embeddings… stamped/untestable"). If the raw
+   `lerobot/pi0_base` safetensors does not store a usable `language_model.embed_tokens`, there is
+   **no own embedding to read under** and the readout as conceived is not buildable — the test would
+   need reframing (e.g. own-embed = the PG1-derived extended-vocab embedding the checkpoint inherited,
+   if present and distinct from base).
+2. **If it exists, it is the extended-vocab (≈257,152-row) PG1-derived embedding**, not the 256,000
+   base vocab — so reading MMLU under it has the **same extended-vocab interface complication** the
+   RE-EXPRESS chimera gate hit (own-embed/own-head shape ≠ base; MMLU letter/answer token ids must
+   resolve in the extended vocab). A chimera-style ceiling/parity check is required.
+3. **Byte-alignment is stamped, not proven** (`entities.py:52-53`: E0a certifies init-family only;
+   π0 embed "untestable by the weight gate").
+
+**→ Bridge step before the prereg (step 1.5):** a cheap **CPU, `--no-weights`** extraction-inventory
+gate (mirror of `vlat_pi05_extract_gate`) that reads the raw `pi0_base` / `pi05_base` safetensors key
+inventory and reports: is `…language_model.embed_tokens` present? tied to lm_head? what vocab dim? is
+it bitwise-distinct from base `gemma-2b` embed and from PG1 embed? Until this returns, the own-embed
+estimand is unspecifiable. (Per [[no_modal_credits]]: `pg run --type r7i.2xlarge --no-weights`.)
+
+### Inherit into the prereg (once feasibility clears)
+- Estimand: own-embed S_text vs base-embed S_text vs FLOOR, on π0 **and** π0.5, reusing VLAT's frozen
+  `S_text` / θ=0.10 / FLOOR=24.33 / BASE=40.97 / 16.6pp power band (recompute from metrics.json @
+  c9c8773; never transcribe).
+- Keystone fork: own ≫ base ⇒ co-adapted/preserved; own ≈ base ≈ floor ⇒ deletion confirmed.
+- **Scope baked in from line 1 (carried from the LM gate):** this is a **recognition** readout — it
+  answers **deleted-vs-co-adapted**, NOT usable-vs-not. Given production ≪ recognition even on the
+  base (RE-EXPRESS, Gemma-2, firewalled), the strongest honest claim is "recognition survives under
+  own-embed," never "knowledge survived."
+- Firewall: Gemma-1 numerics only.
+
+**Status:** step-1 audit done; **step-2 prereg BLOCKED on the step-1.5 feasibility gate.**
+
+---
+
+## 2026-06-17 — Step 1.5: own-embed feasibility gate — PRE-STATED FORK (blind, logged before inventory)
+
+Logged **before** running the gate (no inventory seen yet). The gate is decisive in the
+strong-inference sense — every outcome answers the question; there is no "inconclusive" branch.
+
+**Sharpened checklist (π0 AND π0.5, on the base-vocab rows 0..255,999):**
+1. `…language_model.embed_tokens` present? **tied to lm_head** (input-embed = output-head, one weight
+   for both interfaces — note it)? vocab dim (257k extended vs 256k base)?
+2. **bitwise-distinct from base `gemma-2b` embed** on base-vocab rows? (did the embed move from base
+   at all — the precondition for any own-vs-base signal)
+3. **bitwise-distinct from PG1 embed** on base-vocab rows? (did π0-era training move it, or is the
+   whole difference inherited from the PG1 VLM hop — the confound inside the confound)
+
+**Pre-stated fork:**
+
+| outcome | meaning | effect on §5.1 |
+|---|---|---|
+| **(a)** present + distinct-from-base on base-vocab rows | own-embed is real and carries signal | **buildable** → design the prereg with (i) the extended-vocab parity/ceiling check (the RE-EXPRESS chimera gate, ported) and (ii) a **PG1-vs-π0 attribution arm** (is the co-adaptation π0-era or inherited from PG1?) |
+| **(b)** present but ≈ base on base-vocab rows | the embedding did **not** co-adapt | **informative null** → own-embed ≈ base-embed ⇒ "co-adapted-away-from-base-embed" **excluded** ⇒ VLAT's base-embed deletion **stands as genuine decoder-deletion**. Resolves the confound the OTHER way — not a dead end. |
+| **(c)** absent / tied-inseparable | own-embed not constructible | own-embed test **impossible** → **reframe**: resolve the VLAT confound via another route (in-VLA / action-expert readout) or report VLAT's reading with the limit disclosed |
+
+Gate: CPU `r7i.2xlarge --no-weights` (Standard quota; [[no_modal_credits]]); embed/head tensors
+pulled from HF for `lerobot/pi0_base`, `lerobot/pi05_base`, `google/gemma-2b` (base), and
+`google/paligemma-3b-pt-224` (PG1); distinctness on rows [0:256000] in fp32 (bitwise + rel-Frob).
+
+**RESULT — branch (c): own-embed embedding ABSENT from both π0 and π0.5.** (`i-0a45baf1517fdb254`,
+exit=0, 455s; artifact `results/ownembed_extract_gate/out/ownembed_gate.json`.)
+
+| repo | embed present | tied | vocab | hidden | key |
+|---|---|---|---|---|---|
+| base `gemma-2b` | yes | tied | 256000 | 2048 | `model.embed_tokens.weight` |
+| PG1 | yes | tied | **257216** | 2048 | `language_model.model.embed_tokens.weight` |
+| **π0** | **ABSENT** | — | — | — | — |
+| **π0.5** | **ABSENT** | — | — | — | — |
+
+- **PG1 vs base (context):** rel-Frob **0.054** on base-vocab rows, not bitwise-equal → the VLM hop
+  (gemma-2b→PG1) **did move** the tied embedding (~5.4%). So a co-adapted embedding exists *at the
+  PG1 stage*.
+- **π0 / π0.5:** the published policy checkpoints store **no** backbone `embed_tokens` (tied + dropped
+  at export, openpi #669) — not "present but tied," genuinely **absent**. The literal own-embed
+  readout (read π0's decoder under π0's own embedding) is **not constructible** → pre-stated branch (c).
+
+**Salvage to evaluate before declaring the full reframe (refines (c)):** the *inherited* embedding
+**is** present — PG1's. π0/π0.5 were trained with the PG1-derived tied embedding as their input/output
+interface. **If π0/π0.5 FROZE that embedding** (tied, not a trained parameter — which is *why* the
+export drops it), then **PG1's embedding IS π0's own (frozen) embedding**, and the decisive readout is
+constructible: **π0-decoder under PG1-embed vs base-embed**. own(PG1-embed) ≫ base ⇒ co-adapted-to-the-
+inherited-embed (preserved); own ≈ base ≈ floor ⇒ deletion confirmed under the embed π0 was *actually
+trained with* (a stronger statement than VLAT's base-embed reading). **Gate on the recipe:** does
+`RECIPE_VLAT.md` / the openpi-lerobot config show the backbone embedding **frozen** during π0/π0.5
+training? Frozen → salvage is valid (own-embed := PG1-embed, constructible, cheap). Trained → π0's own
+embed genuinely lost → reframe to the in-VLA / action-expert route. **Checking the recipe next.**
+
+**Status:** step-1.5 gate done → branch (c) literal; salvage (PG1-embed proxy) pending a recipe check.
+
+### Recipe check — the frozen-embed salvage is KILLED (RECIPE_VLAT.md, primary-source verified)
+
+The salvage required the embedding to be **frozen** during π0/π0.5 training (→ PG1-embed = own-embed).
+It was **not**:
+- **π0:** backbone **fully trainable** — openpi `pi0_config.get_freeze_filter` returns `nnx.Nothing`
+  on the default non-LoRA path (VERIFIED verbatim). The tied embedding was a **trained** parameter.
+- **π0.5:** **co-trained, NOT frozen** — "freezing doesn't work"; web/VL co-training actively refreshes
+  the text representations (so the text embedding plausibly moved *more*, not less).
+
+⇒ PG1's embedding is **not** π0/π0.5's own (frozen) embedding; the actual trained embedding is both
+**moved** (training) and **gone** (export-dropped, unmeasurable). **The literal own-embed
+disambiguation is not constructible from the released artifacts — branch (c) stands, salvage killed.**
+
+**Residual proxy (honest, weak):** reading each checkpoint's decoder under **PG1-embed vs base-embed**
+(a small change to `vlat_swapback`: reattach PG1's embed/head instead of base's) is the *best
+available* proxy — PG1-embed is the inherited, trained-FROM interface, far closer than base gemma-2b.
+But it is an **unvalidated proxy of uncertain validity**: if the decoder co-adapted to a *moved*
+embed (esp. π0.5, whose web co-training exercises text tokens), reading under the *old* PG1-embed can
+falsely read deletion. It tests co-adaptation to the **starting** interface, not the endpoint. It
+neither cleanly confirms nor cleanly excludes the confound.
+
+**One fact could upgrade the proxy to faithful (cheap to check):** if the released policy
+**reconstructs PG1-embed at load** (because the trained embed was dropped), then PG1-embed-readout
+characterizes **what the released artifact actually runs**, sidestepping "what did training do to the
+embed." That is a loading-convention question (openpi/lerobot), not an own-embed question.
+
+**Decision surfaced to user (within pre-stated branch (c) reframe):**
+- (A) cheap loading-convention check → if the released π0/π0.5 runs on a reconstructed PG1-embed, build
+  the **faithful** PG1-embed-vs-base readout (constructible, cheap, reuses the swap-back infra);
+- (B) accept (c): VLAT's base-embed reading **stands with the limit disclosed** (it already is), and the
+  confound is resolved instead via the **in-VLA / action-expert** route (heavier) — or the boundary is
+  accepted as-is. The own-embed test, as the program imagined it, is **not runnable** on these artifacts.
+
+**Net for §5.1:** the audit + the two cheap gates did their job — they proved, on artifacts, that the
+program's ordered-#1 "own-embed readout" is **not constructible as conceived** (embed trained + dropped),
+*before* a prereg was written around it. That is the charter-retraction discipline paying off twice in
+one session. GPU/CPU spend: 1 r7i CPU gate, self-terminated, $0 idle.
