@@ -60,3 +60,21 @@ recover **NOTHING** (the in/out-span comparison is moot at the floor) → the ou
 yields **no measured win**; (2) the smoke's apparent in-span recovery (+0.309 on n=114) was **small-n
 noise** (the full, n=14042, shows all arms at chance). For a *clean* in/out-span ranking I need a
 **milder, recoverable** deletion → re-run with fewer reinit layers. **Launched.**
+
+### Milder (reinit 8,9): also NO recovery → §5.4 VERDICT = NO WIN (robust)
+
+intact 52.98 → deleted **24.84** (even 2 reinit'd layers → chance); recovery: in-span −0.004, out-span
++0.025, random +0.002 — **all at chance**, out−in +0.79 (< the 1pt margin) → **NO WIN**. Robust across
+both deletion severities (5-layer and 2-layer): a full random reinit destroys the layer's computation,
+and a cheap (rank-64 / 4k-example) low-rank adapter — in-span, out-of-span, OR random — recovers
+**nothing**.
+
+**§5.4 VERDICT — COMPLETE: NO WIN.** The "one live route" (frozen-backbone + out-of-span side-adapter)
+does **not** yield a measured reuse advantage. Honest scope: (a) at cheap budget no adapter recovers a
+reinit-deleted capability (the out-of-span design has no practical edge); (b) the in/out-span ranking
+is moot at the floor — the test could not find a recoverable-by-cheap-adapter condition under full
+random reinit; (c) larger W17-scale budgets (r512/16k) DO recover MCQ, but W17/REPRICE established that
+is **re-pricing the head, not knowledge reuse** — so it is not a novel reuse win either. The boundary
+theory's out-of-span *diagnostic* (W15 f_perp; §5.2) does **not** translate to a practical adapter
+design. Reinforces cheap-backbone-reuse-DEAD with the theory's own design. GPU: 3 smokes + 2 full,
+self-terminated, $0 idle.

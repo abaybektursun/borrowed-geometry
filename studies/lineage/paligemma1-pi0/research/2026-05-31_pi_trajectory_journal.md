@@ -331,13 +331,24 @@ W15 install-gradient f_perp (W15 reported 0.81 absolute, no null), both lineages
 cheap-backbone reuse irreducible — is **generation-shared**, not Gemma-2-specific.
 `2026-06-17_xgen_install_fperp_journal.md`.
 
-**Frontier (needs scope / heavy — NOT autonomously closed):**
-- **§5.3 N5a robot (LIBERO):** function-arm causal validation; needs robot-sim rollout infra + GPU. Deferred.
-- **§5.4 gate-3 (a measured win):** cheap-backbone reuse DEAD (now reinforced — the reuse-killing
-  entanglement is generation-invariant). The one live route is the parallel-path (frozen-backbone +
-  out-of-span side-adapter, patient+consistent distillation) vs a real baseline — a heavy engineering
-  build that must EARN the win against the (generation-shared) entanglement. Not a clean autonomous run.
+**§5.4 gate-3 (a measured win) — ATTEMPTED → NO WIN.** Tested the boundary theory's practical
+prediction directly: install carrier is out-of-span (W15 f_perp; §5.2) ⇒ a frozen-backbone OUT-OF-SPAN
+side-adapter should install/recover best. Controlled head-to-head (delete MMLU from gemma-2-2b, recover
+via rank-64 adapters with fixed in-span/out-span/random directions from the INTACT-weight SVD, matched
+budget): **no adapter recovers** (all ~chance, robust across 5- and 2-layer reinit); the out-of-span
+*diagnostic* yields **no practical adapter advantage**. (W17-scale budgets recover MCQ = re-pricing the
+head, not knowledge reuse — W17/REPRICE.) Cheap-backbone reuse remains **DEAD**, now tested with the
+theory's own design. `2026-06-18_gate3_outofspan_journal.md`.
 
-**Net:** the diagnostic/generalization frontier of the program is closed (cross-modality deletion genuine
-+ cross-generation carrier structure shared). The remaining bar — a *practical* gate-3 win — requires a
-scoped engineering commitment, not more diagnostics.
+**§5.3 N5a robot (LIBERO) — INFRA-BLOCKED (assessed, not declined).** Needs an openpi `pi0_libero`
+30k-step full FT + the LIBERO sim-rollout eval — which exists only as a Modal app (`modal_libero.py`,
+MuJoCo+robosuite+libero, 10GB assets) and **Modal credits are exhausted**; `n5c_ft_cloud` is CPU
+geometry-only, no AWS robot-FT/eval path. Standing up the pipeline on AWS is a major infra build.
+Needs Modal credits or a scoped AWS port — cannot be provisioned autonomously.
+
+**Net (autonomous session closed):** all four §5 questions ENGAGED. §5.1 (genuine deletion), §5.2 +
+companion (carrier structure generation-shared), §5.4 (no out-of-span gate-3 win) — RESOLVED to
+banked, committed, CI/seed-firmed results. §5.3 is a genuine **infrastructure** hard-blocker (Modal
+credits + LIBERO-on-AWS), the only item not autonomously closable. The program's central reuse bar — a
+*practical* gate-3 win — is now negatively answered three independent ways plus the theory's own design;
+the only untried paradigm is a patient-distillation/compression student, a separate (scoped) program.
