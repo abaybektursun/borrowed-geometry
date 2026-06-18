@@ -67,3 +67,28 @@ graded contrast). Forward is the model's IN-DISTRIBUTION path (uniform-gray 224 
 ## CPU vs the protected run
 The weight-space `invcore_full2` run (instance `i-0fe1767…`, r7i CPU) is LEFT UNTOUCHED — different
 quota bucket (CPU r-family vs my GPU G/P), no contention.
+
+## 2026-06-18 — frozen → run → unblinded: LIVE
+- **Froze** the prereg (`2026-06-18_invariant_core_func_prereg.md`) at `99df74d` after landing the
+  three §13 amendments (top-σ positive control + per-k validity gate; random null as a band over
+  `N_RAND_DRAWS=3`; paired-contrast bootstrap CI superseding point-estimate ratios + BH-FDR across k).
+  Weight-free dry-run gate: 15 tests green (`infra/aws_pg/tests/test_invariant_core_func.py`).
+- **Smoke caught a real instrument bug.** The first GPU smoke aborted in the reused `_ppl_blankimg`:
+  it asserted the wikitext tokens were the exact tail of the processor output, but PaliGemma's
+  processor appends a trailing `\n`, so the off-by-one tripped self-alignment. Fixed by anchoring on
+  the exact text-token block (`_locate_text_block`, rightmost exact match, fail-loud) — a pre-data
+  wiring fix, estimand unchanged. Re-smoke passed end-to-end (preflight, ACT, ABL, top-σ, band,
+  paired CI all fired). The fail-fast preflight did its job.
+- **Full run** (`results/invcore_func`, g6e.8xlarge L40S, ~50 min, 24 ft × 18 layers × k=8/32/128):
+  preflight native MMLU 22.81 (|Δ| 2.68 < tol 3.0); ACT gate **PROCEED** (U_unt/random energy ratios
+  43.97 / 14.65 / 4.44 — far from gradient-starved); ablation contrast **LIVE** at the largest valid
+  k=128 — Δppl(U_unt) +49.14 vs rand-mean +2.06 (23.8×) and bottom-σ +1.11 (44.4×), paired-CI lower
+  bounds +43.9/+44.9, BH p=0; all k pass the top-σ validity gate (+1.5k–3.7k ppl, finite).
+- **Prediction (logged before unblind):** the program's house failure mode said this elegant geometry
+  could be behaviorally empty (INERT). It is not — it is LIVE with large margins.
+- **Adversarial critic:** SOUND-WITH-CAVEATS, no fatal flaw. Circularity refuted by the L0 falsifier
+  (same selection rule, ~0 activation) + the bottom-σ dissociation.
+- **Open / not closed here:** q/k-only sensitivity arm not run (q+k ablation licensed by the parent's
+  verified q_proj 18/18 ∧ k_proj 18/18 untouched bands, but the q-vs-k split is unresolved); scope is
+  general perplexity, not the deleted MMLU capability; the read-substrate-for-elicitation reading is
+  hypothesis-only. Result: `2026-06-18_invariant_core_func_result.md`.

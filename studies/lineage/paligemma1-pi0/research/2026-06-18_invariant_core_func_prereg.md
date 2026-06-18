@@ -136,11 +136,21 @@ the CI rule above.
   Each panel: CI + null overlaid + provenance footer (run id · SHA · input hash).
 
 ## 11. Pre-registered prediction grid (filled at unblind)
-| k | ACT ratio (U_unt/rand) | top-σ Δppl (pos-ctrl) | Δppl U_unt | Δppl rand-band | Δppl bottom-σ | contrast CI vs rand | contrast CI vs bot-σ | verdict |
+**Unblinded 2026-06-18.** Verdict **LIVE**. Source: `results/invcore_func/invariant_core_func.json`
+(base_sha `35e4f464`, 24 ft, 18 layers); base blank-image ppl = 22.43. Frozen rules (§6) applied as
+written, no post-unblind swap. Δppl = ppl(arm) − ppl(none); CI = 95% paired bootstrap on the contrast.
+
+| k | ACT ratio (U_unt/rand) | top-σ Δppl (pos-ctrl) | Δppl U_unt | Δppl rand-band [min,max] | Δppl bottom-σ | contrast CI vs rand (BH p) | contrast CI vs bot-σ (BH p) | verdict |
 |---|---|---|---|---|---|---|---|---|
-| 8 |  |  |  |  |  |  |  |  |
-| 32 |  |  |  |  |  |  |  |  |
-| 128 |  |  |  |  |  |  |  |  |
+| 8 | 43.97 | +1548 ✓valid | +41.92 | +0.032 [−0.007,+0.095] | +0.120 | [+39.27,+44.67] (0.0) | [+39.19,+44.58] (0.0) | LIVE |
+| 32 | 14.65 | +1520 ✓valid | +51.12 | +0.303 [+0.038,+0.460] | +0.320 | [+47.58,+54.28] (0.0) | [+47.55,+54.25] (0.0) | LIVE |
+| 128 | 4.44 | +3651 ✓valid | +49.14 | +2.063 [+1.886,+2.284] | +1.106 | [+43.95,+50.50] (0.0) | [+44.87,+51.45] (0.0) | **LIVE (headline)** |
+
+Headline (largest valid k=128): removing U_unt costs +49.14 ppl vs +2.06 (random) and +1.11 (bottom-σ)
+— 23.8× / 44.4×, both paired-CI lower bounds ≫0, BH-adjusted p=0. All three k pass the top-σ validity
+gate (positive control raises ppl off-scale, +1.5k–3.7k). 17/18 layers carry the activation energy
+(L0 is the lone inert layer, ratio 0.0007 — the circularity falsifier). Result doc:
+`2026-06-18_invariant_core_func_result.md`.
 
 ## 12. Compute budget + references
 - **Compute:** one self-terminating AWS `pg` GPU job (g6e.8xlarge / p5.4xlarge, `--no-weights`). Smoke
