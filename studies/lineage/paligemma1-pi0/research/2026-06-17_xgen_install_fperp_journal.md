@@ -105,3 +105,18 @@ confirmed a **real** enrichment (above dimension-counting) on Gemma-2 (+0.13) AN
 the bootstrap CI**; both are enriched.
 
 **§5.2 COMPLETE.** GPU: 2 smokes + 2 full (PG1, PG2), all self-terminated, $0 idle.
+
+## 2026-06-18 — Companion: forget-install carrier OVERLAP on PG1 (W15 R-ANTI cross-gen)
+
+§5.2 measured the install carrier's *out-of-span* structure. The other half of W15's carrier finding
+is the forget↔install **overlap** (R-ANTI: the forgetting-carrier and install-carrier directions
+**co-localize** on PG2 → "retention by protecting a separable subspace" is dead). Does that
+**entanglement** — the thing that makes cheap-backbone reuse dead — replicate on Gemma-1? This is the
+direct input to §5.4 (is the gate-3-blocking entanglement generation-invariant?).
+
+**Method (reuse, don't re-implement):** added a minimal `pg1` variant to the **validated** W15
+separability job `w15_retention.py` (build hook = my `build_before_after_pg1`; generic dkeys) — all
+the overlap + permuted-null + R-SEPARABLE/R-ANTI verdict machinery is reused unchanged. Run on PG1 →
+verdict-compare to W15's PG2 R-ANTI (firewall: verdict-compare, each lineage its own null).
+
+Smoke (`--pg-variant pg1 --smoke`) launched to validate. **Result: PENDING.**

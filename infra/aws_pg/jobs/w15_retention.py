@@ -98,7 +98,8 @@ def _cluster_boot(per_mat, key_a, n_boot, seed):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--pg-variant", choices=["base-pt", "base-mix"], default="base-pt")
+    ap.add_argument("--pg-variant", choices=["base-pt", "base-mix", "pg1"], default="base-pt",
+                    help="pg1 = cross-gen: PaliGemma-1 / Gemma-1 (RESEARCH_INDEX §5.2 companion)")
     ap.add_argument("--seeds", default="0,1,2", help="saliency-minibatch seeds (≥3)")
     ap.add_argument("--grad-n", type=int, default=256, help="RefCOCO install items for G_install")
     ap.add_argument("--mmlu-per-subject", type=int, default=4, help="MMLU items/subject for G_forget")
@@ -140,10 +141,19 @@ def main():
     install_items, install_hashes = S.refcoco_install_items(B, max(a.grad_n * 4, 256), S.SEED, eval_hashes)
     S.split_audit(B, install_hashes, {"refcoco": eval_ref}, out)
 
-    pg_after, pg_before, proc, paths, img_idx, gate = H.build_pair(a.pg_variant, device)
+    if a.pg_variant == "pg1":                        # cross-gen: Gemma-1 (§5.2 companion)
+        from infra.aws_pg.jobs.xgen_install_fperp import build_before_after_pg1
+        pg_after, pg_before, proc, paths, img_idx, gate = build_before_after_pg1(device)
+    else:
+        pg_after, pg_before, proc, paths, img_idx, gate = H.build_pair(a.pg_variant, device)
     lm_before = pg_before.get_submodule(paths["language_model"])
     lm_after = pg_after.get_submodule(paths["language_model"])
-    dkeys = S._decoder_keys()
+    if a.pg_variant == "pg1":
+        dkeys = sorted(k for k, p in lm_before.named_parameters()
+                       if p.ndim == 2 and "layers." in k
+                       and "embed_tokens" not in k and "lm_head" not in k)
+    else:
+        dkeys = S._decoder_keys()
     # Extract both decoder state-dicts to CPU and free pg_after BEFORE the gradient backward: only
     # after_sd is needed downstream (M = Uᵀ(after−before)V on CPU), and the gradients run on pg_before
     # alone. Holding pg_after (~6GB) + cuda state-dict clones (~10GB) alongside pg_before + the fp32
