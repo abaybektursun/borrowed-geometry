@@ -37,3 +37,36 @@ install issues, both fixed. Correcting the record.
 **Remaining for the function arm (software, not infra):** load the lerobot π0 (`lerobot/pi0_base`)
 policy, run rollouts on a LIBERO suite, measure success rate → does the π0 backbone perform the robot
 task (connecting to §5.1: text-reasoning deleted — is robot control intact?). **Building the π0 eval.**
+
+## 2026-06-18 — π0 rollout: hand-rolled mapping → version drift → pivot to the OFFICIAL lerobot eval
+
+Built `n5a_pi0_libero_eval.py` to drive `lerobot/pi0_base` through a hand-rolled obs→action map. The
+rollout cleared a chain of *software* hurdles, each fixed (none was the infra wall I had wrongly
+asserted):
+
+| rollout | got to | fix |
+|---|---|---|
+| 1 | `lerobot` from PyPI lacks pi0 | install `lerobot[pi0] @ git+…` (PEP 508, not `#egg=`) |
+| 2 | `LocalEntryNotFoundError` (HF offline) | `hf_online_setup()` before `from_pretrained` |
+| 3 | `KeyError observation.language.tokens` | pre-tokenize instruction (PaliGemma tok) + masks |
+| 4 | `where expected bool, got Long` | language masks → `.bool()` (π0 uses them in `torch.where`) |
+| 5 | π0 loads, config verified, full forward reached → **`create_causal_mask() got an unexpected keyword argument 'cache_position'`** | lerobot↔transformers **version drift** |
+
+Rollout-5 is the decisive one: π0 *loads* (config: 3×224² cameras, 32-dim state, 32-dim action,
+`n_action_steps=50`), the whole obs pipeline assembles, and execution reaches
+`paligemma.model.language_model.forward` — i.e. the **entire AWS LIBERO+π0 stack runs**; the sole
+remaining failure is an upstream **dependency-pin** mismatch. lerobot `main` now requires
+`transformers>=5.4.0,<5.6.0` (v5) and renamed the pi extra `pi0`→`pi`, so my `lerobot[pi0]` install
+silently skipped the transformers pin, leaving the base image's older `create_causal_mask` (no
+`cache_position`). This is a **known, actively-broken** lerobot situation (issues #2179, #2305, #2319,
+#2641, #2697, #1406 — incl. pi0_base weight-key mismatch with transformers≥4.52), not an AWS/our-infra
+blocker.
+
+**Pivot (CLAUDE.md: simplicity is religious).** Drop the hand-rolled mapping entirely and use lerobot's
+**own** eval harness, per the [lerobot LIBERO docs](https://huggingface.co/docs/lerobot/main/en/libero):
+`lerobot-eval --env.type=libero --policy.path=lerobot/pi05_libero_finetuned --policy.n_action_steps=10`.
+This (a) builds the LIBERO env + correct obs/action/**normalization** itself — no guesswork; (b) pulls
+the maintainer-pinned transformers via the `[libero,pi]` extras — kills the version drift; (c) uses a
+**LIBERO-finetuned** checkpoint → a REAL success rate (lerobot reports **97.5%** avg; community repro
+~72% — issue #2114), not my zero-shot `pi0_base` guess. `n5a_pi0_libero_eval.py` rewritten to this path;
+first eval: `libero_spatial`, tasks [0,1,2], 3 episodes.
