@@ -49,3 +49,14 @@ where the computation lived (high-energy, **in-span**), not low-energy out-of-sp
 route" (out-of-span side-adapter) **does not yield a measured win** — consistent with the program's
 cheap-backbone-reuse-DEAD verdict, now tested directly with the theory-derived design. Full run (rank
 64, budget 4000, full MMLU) launched to firm the verdict. **Result: PENDING.**
+
+### Full (rank 64, budget 4000, FULL MMLU): UNINFORMATIVE — deletion too severe + auto-WIN spurious
+
+intact 52.98 → deleted **25.80 (≈ chance)**; recovery: in-span 24.97 (−0.031), out-span 25.02
+(−0.029), random 24.73 (−0.039) — **ALL at chance, recovery ≈ 0.** The job's auto-"WIN" (out-span
+25.02 > in-span 24.97 by 0.05) is **SPURIOUS** — a comparison of chance-level NOISE; rejected. Honest
+reads: (1) the 5-mid-layer reinit (6–10) deletes MMLU to chance and rank-64/budget-4000 adapters
+recover **NOTHING** (the in/out-span comparison is moot at the floor) → the out-of-span side-adapter
+yields **no measured win**; (2) the smoke's apparent in-span recovery (+0.309 on n=114) was **small-n
+noise** (the full, n=14042, shows all arms at chance). For a *clean* in/out-span ranking I need a
+**milder, recoverable** deletion → re-run with fewer reinit layers. **Launched.**

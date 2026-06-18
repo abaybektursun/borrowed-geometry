@@ -186,14 +186,20 @@ def main():
     # verdict: does out-of-span recover above in-span (the boundary-theory practical prediction)?
     os_minus_is = arms["outspan"]["acc_pct"] - arms["inspan"]["acc_pct"]
     os_minus_rand = arms["outspan"]["acc_pct"] - arms["random"]["acc_pct"]
-    win = os_minus_is > 0 and os_minus_rand > 0
+    MARGIN = 1.0                                       # pt; below this is eval noise, not a win
+    any_recovered = any(v["recovery_frac"] > 0.05 for v in arms.values())
+    if not any_recovered:
+        verdict = "UNINFORMATIVE: no arm recovers above floor (deletion too severe for the budget) — no win"
+    elif os_minus_is > MARGIN and os_minus_rand > MARGIN:
+        verdict = "WIN: out-of-span recovers meaningfully (>1pt) above in-span AND random"
+    else:
+        verdict = "NO WIN: out-of-span does not beat in-span by a meaningful margin (theory's design edge not practical)"
     result = {"experiment": "gate3_outofspan", "rank": rank, "budget": budget,
               "reinit_layers": reinit_layers, "intact_mmlu": acc_intact, "deleted_mmlu": acc_deleted,
               "arms": arms, "outspan_minus_inspan": os_minus_is, "outspan_minus_random": os_minus_rand,
+              "any_arm_recovered": any_recovered,
               "prediction": "boundary theory → out-of-span adapter recovers best",
-              "verdict": ("WIN: out-of-span > in-span AND > random (theory's practical prediction holds)"
-                          if win else
-                          "NO WIN: out-of-span does not beat in-span/random (theory's design edge not practical here)")}
+              "verdict": verdict}
     (out / "gate3_outofspan.json").write_text(json.dumps(result, indent=2, default=str))
     print(f"[GATE3] out-span−in-span={os_minus_is:+.2f}  out-span−random={os_minus_rand:+.2f} → {result['verdict']}")
 
