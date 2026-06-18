@@ -256,6 +256,21 @@ def _mmlu_blankimg(model, processor, device, n_per_subject, batch_size=4):
                             n_per_subject=n_per_subject, batch_size=batch_size)
 
 
+def _locate_text_block(in_ids, win_ids):
+    """Index of the RIGHTMOST contiguous occurrence of win_ids inside in_ids (1-D LongTensors).
+    PaliGemma's processor wraps text as [image tokens .. <bos> .. text .. trailing "\\n"] — it
+    APPENDS a trailing newline, so the text block is NOT the exact tail. We anchor on the exact
+    token block (same tokenizer on the same string => exact match), rightmost to skip any accidental
+    match inside the prefix. FAIL LOUD if absent (no silent misalignment)."""
+    import torch
+    n = int(win_ids.shape[0])
+    hay = in_ids.cpu()
+    for i in range(hay.shape[0] - n, -1, -1):
+        if torch.equal(hay[i:i + n], win_ids):
+            return i
+    raise AssertionError(f"text tokens (n={n}) not found in processor output (len {hay.shape[0]})")
+
+
 def _ppl_blankimg(model, processor, device, n_seq, window=512, gray=128):
     """Blank-image wikitext-2 per-token CE perplexity (graded LM capability with dynamic range on
     the native base). Each non-overlapping window scored with a blank gray image present (the model's
@@ -274,8 +289,9 @@ def _ppl_blankimg(model, processor, device, n_seq, window=512, gray=128):
     # processor's own text tokens — the trailing run after the 256 image tokens + BOS prefix).
     ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]
     blank = _blank_image(gray)
-    # PaliGemma prefix = 256 image tokens + 1 BOS; the text tokens are the suffix. We locate the text
-    # region by matching the processor input_ids tail to a direct tokenization of the window string.
+    # PaliGemma wraps text as [image tokens .. <bos> .. text .. trailing "\n"]; the text is NOT the
+    # exact tail (a newline is appended). We locate the text region as the exact token block inside
+    # the processor output (same tokenizer on the same string), then score next-token over it.
     nll_sum = 0.0
     n_tok = 0
     per_window = []
@@ -297,17 +313,14 @@ def _ppl_blankimg(model, processor, device, n_seq, window=512, gray=128):
                         padding=False).to(device)
         in_ids = inp["input_ids"][0]
         assert in_ids.shape[0] > n_text, "text span >= prompt — image prefix missing"
-        # assert the trailing n_text input ids equal the direct text tokenization (self-alignment).
-        tail = in_ids[-n_text:].cpu()
-        assert torch.equal(tail, win_ids), \
-            f"text tail misaligned: processor tail != direct tok (n_text={n_text})"
+        pos = _locate_text_block(in_ids, win_ids)         # exact text block (handles trailing "\n")
         with torch.inference_mode():
             logits = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
                            pixel_values=inp["pixel_values"].to(torch.bfloat16)).logits[0]
-        # standard shifted LM loss over the text region: predict text token i+1 from text token i.
-        # logits at the last n_text positions correspond to inputs in_ids[-n_text:]; the next-token
-        # target of position j is in_ids[j+1]. Score positions [-n_text : -1] -> targets win_ids[1:].
-        text_logits = logits[-n_text:-1, :].float()                    # (n_text-1, V)
+        # shifted LM loss over the text region: logits at position pos+j predict in_ids[pos+j+1].
+        # targets win_ids[1:] sit at input positions pos+1 .. pos+n_text-1, predicted by logits at
+        # positions pos .. pos+n_text-2.
+        text_logits = logits[pos:pos + n_text - 1, :].float()          # (n_text-1, V)
         targets = win_ids[1:].to(device)                               # (n_text-1,)
         assert text_logits.shape[0] == targets.shape[0], (text_logits.shape, targets.shape)
         loss = torch.nn.functional.cross_entropy(text_logits, targets, reduction="sum")

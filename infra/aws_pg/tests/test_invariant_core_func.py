@@ -191,6 +191,24 @@ def test_bh_adjust_matches_hand_computation():
     assert all(0.0 <= x <= 1.0 for x in adj)
 
 
+def test_locate_text_block_finds_block_past_trailing_newline():
+    prefix = torch.arange(100, 110)                  # fake image+bos prefix
+    text = torch.tensor([7, 8, 9, 10, 11])
+    trailing = torch.tensor([13])                    # the processor's appended "\n"
+    in_ids = torch.cat([prefix, text, trailing])
+    pos = J._locate_text_block(in_ids, text)
+    assert pos == 10
+    assert torch.equal(in_ids[pos:pos + 5], text)
+    with pytest.raises(AssertionError):              # absent -> FAIL LOUD
+        J._locate_text_block(in_ids, torch.tensor([99, 98]))
+
+
+def test_locate_text_block_rightmost_when_duplicated():
+    text = torch.tensor([7, 8, 9])
+    in_ids = torch.cat([text, torch.tensor([1, 2]), text, torch.tensor([13])])  # text at idx 0 and 5
+    assert J._locate_text_block(in_ids, text) == 5   # rightmost (the real suffix, not prefix echo)
+
+
 def test_random_subspace_orthonormal_deterministic():
     Q1 = J._random_subspace(64, 8, 123)
     Q2 = J._random_subspace(64, 8, 123)
