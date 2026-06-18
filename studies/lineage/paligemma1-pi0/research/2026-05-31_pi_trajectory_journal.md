@@ -303,3 +303,41 @@ fails r32 by 0.083). Figures `figures/n5c_figures/` (3, weight-free, post-critic
 **Next:** N5a prereg — π0-style flow-matching FT of the same pt-224 backbone on a different robot task
 (LIBERO other-suite full-FT) + shuffled-action companion, matched budget, frozen instrument → decompose
 task vs modality vs mechanism. First GPU spend of the program.
+
+---
+
+## 2026-06-17/18 — Autonomous session: cross-modality + cross-generation closure (§5.1, §5.2)
+
+Worktree `ntm-frozen-gemma-reexpress`, all on-branch, $0 idle. Two live RESEARCH_INDEX §5 questions
+resolved to rigorous, CI-firmed, committed results; the boundary theory's reach extended.
+
+**§5.1 — cross-MODALITY deletion is GENUINE (own-embed readout, the disambiguation VLAT left un-run).**
+VLAT could not tell *deleted* from *co-adapted-away-from-base-embed*. Path: substrate audit → feasibility
+gate (own embed ABSENT as `embed_tokens`) → **caught error** (it survives as the tied `lm_head`; branch-c
+"unrecoverable" overturned by re-reading the gate's own output) → loading-convention check (the policy
+ties `embed←lm_head`, runs π0's own trained embed) → build → smoke (caught a small-n floor artifact) →
+full. **Result:** read under each VLA's OWN co-adapted embedding, π0/π0.5 recover ~nothing over base-embed
+(own S_text 0.048/0.074 ≈ base-embed 0.051/0.056); even π0.5's **27%-moved** embed doesn't unhide
+reasoning. ⇒ **genuine deletion**, not a readout artifact; VLAT confound closed. (Absolute S_text<θ stays
+power-limited — Gemma-1's 16.6pp headroom, inherited from VLAT.) `2026-06-17_ownembed_journal.md`.
+
+**§5.2 (+companion) — the carrier structure is GENERATION-SHARED.** First dim-counting-null test of the
+W15 install-gradient f_perp (W15 reported 0.81 absolute, no null), both lineages under one instrument:
+- install carrier **OUT-OF-SPAN** qualitatively replicates (enriched both gens vs dim-count null: PG2
+  +0.129[.114,.144], PG1 +0.020[.008,.031]; PG2 f_perp 0.811 = W15's 0.81) — **not a boundary**, ~6.5×
+  attenuated on Gemma-1. (Caught + corrected a point-estimate "AT-NULL boundary" overstatement via CI.)
+- forget↔install **ENTANGLED (R-ANTI)** replicates robustly on Gemma-1 (O 0.32 ≫ null 0.12, seed-stable).
+⇒ the high-rank, **out-of-span, forget-entangled** install carrier — the structure that makes
+cheap-backbone reuse irreducible — is **generation-shared**, not Gemma-2-specific.
+`2026-06-17_xgen_install_fperp_journal.md`.
+
+**Frontier (needs scope / heavy — NOT autonomously closed):**
+- **§5.3 N5a robot (LIBERO):** function-arm causal validation; needs robot-sim rollout infra + GPU. Deferred.
+- **§5.4 gate-3 (a measured win):** cheap-backbone reuse DEAD (now reinforced — the reuse-killing
+  entanglement is generation-invariant). The one live route is the parallel-path (frozen-backbone +
+  out-of-span side-adapter, patient+consistent distillation) vs a real baseline — a heavy engineering
+  build that must EARN the win against the (generation-shared) entanglement. Not a clean autonomous run.
+
+**Net:** the diagnostic/generalization frontier of the program is closed (cross-modality deletion genuine
++ cross-generation carrier structure shared). The remaining bar — a *practical* gate-3 win — requires a
+scoped engineering commitment, not more diagnostics.
