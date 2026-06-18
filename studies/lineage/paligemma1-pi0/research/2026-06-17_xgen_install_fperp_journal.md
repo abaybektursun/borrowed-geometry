@@ -120,3 +120,23 @@ the overlap + permuted-null + R-SEPARABLE/R-ANTI verdict machinery is reused unc
 verdict-compare to W15's PG2 R-ANTI (firewall: verdict-compare, each lineage its own null).
 
 Smoke (`--pg-variant pg1 --smoke`) launched to validate. **Result: PENDING.**
+
+### RESULT (full, `i-0f6082a8…`, exit=0, seeds 0,1,2, grad_n=256): R-ANTI replicates robustly
+
+PG1/Gemma-1 forget-install overlap O(F,I) = **0.3206** (frac 0.5) ≫ permuted-null p5 **0.117** →
+carriers **co-localize**; O(F,I) below the magnitude controls (O(F,|M|) 0.38, O(I,|M|) 0.40) → real
+co-localization, not a magnitude artifact. **VERDICT = R-ANTI, seed-stable across all 3 seeds and all
+fracs (0.25/0.5/0.75).** Smoke → full barely moved (O 0.321→0.321). Identical verdict to W15's PG2
+R-ANTI.
+
+**Cross-gen carrier structure — COMPLETE (firewall: verdict-compare, each lineage its own null):**
+
+| structure | Gemma-2 (W15/§5.2) | Gemma-1 (this work) |
+|---|---|---|
+| install carrier OUT-OF-SPAN (vs dim-count null) | enriched +0.129 | enriched +0.020 (qualitatively replicates, ~6.5× attenuated) |
+| forget↔install ENTANGLED (R-ANTI) | R-ANTI | **R-ANTI (replicates, seed-stable)** |
+
+⇒ The structure that makes cheap-backbone reuse irreducible — a high-rank, **out-of-span**,
+**forget-entangled** install carrier — is **GENERATION-SHARED**, not Gemma-2-specific. Directly informs
+§5.4: the separable-subspace reuse method is dead on Gemma-1 too (the entanglement is generation-
+invariant). **Companion COMPLETE.** GPU: 1 smoke + 1 full, self-terminated, $0 idle.
