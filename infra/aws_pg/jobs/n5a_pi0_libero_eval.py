@@ -45,6 +45,9 @@ def _install():
     os.environ["MUJOCO_GL"] = "egl"
     os.environ["PYOPENGL_PLATFORM"] = "egl"
     os.environ["NVIDIA_DRIVER_CAPABILITIES"] = "compute,graphics,utility,video"
+    # LIBERO writes an interactive config on FIRST import ("custom dataset path? (Y/N)") — there is no
+    # stdin under lerobot-eval (EOFError). Pre-answer 'N' once now so ~/.libero/config.yaml exists.
+    subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True)
 
 
 def main():

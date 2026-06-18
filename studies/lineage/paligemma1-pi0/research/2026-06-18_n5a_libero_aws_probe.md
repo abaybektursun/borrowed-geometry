@@ -70,3 +70,42 @@ the maintainer-pinned transformers via the `[libero,pi]` extras — kills the ve
 **LIBERO-finetuned** checkpoint → a REAL success rate (lerobot reports **97.5%** avg; community repro
 ~72% — issue #2114), not my zero-shot `pi0_base` guess. `n5a_pi0_libero_eval.py` rewritten to this path;
 first eval: `libero_spatial`, tasks [0,1,2], 3 episodes.
+
+### Result — robot control INTACT (9/9 = 100%)
+
+| eval | got to | fix |
+|---|---|---|
+| 1 (`i-01f1442…`) | policy loaded, env-make reached → **`EOFError` on LIBERO first-import prompt** | pre-answer `echo "N" \| python -c "import libero.libero"` to seed `~/.libero/config.yaml` |
+| 2 (`i-07846ce…`, **exit=0**) | **full eval, 9 episodes** | — |
+
+`lerobot/pi05_libero_finetuned`, LIBERO-Spatial, tasks 0/1/2 × 3 episodes (`n_action_steps=10`, the
+OpenPI/lerobot-repro setting), on AWS pg g6e.8xlarge (L40S). **`results/n5a_pi05_eval2`** — `eval_info.json`
++ 9 rollout videos.
+
+```
+Overall Aggregated Metrics:
+{'avg_sum_reward': 1.0, 'avg_max_reward': 1.0, 'pc_success': 100.0, 'n_episodes': 9, 'eval_s': 653.9, ...}
+per_task libero_spatial 0: successes [True, True, True]
+per_task libero_spatial 1: successes [True, True, True]
+per_task libero_spatial 2: successes [True, True, True]
+```
+
+**§5.3 verdict — the function arm resolves the mission question for the VLA generation.** §5.1 (own-embed)
+showed π0/π0.5's **free-standing text reasoning is genuinely deleted** (own-embed ≈ floor; π0.5's
+27%-moved embed does not unhide it). §5.3 now shows the **robot-control capability the model was actually
+fine-tuned for is fully intact**: 9/9 successes. So the cross-modality fine-tune *overwrote the donor's
+free-standing text capability while installing/preserving the target (robot) capability* — the
+"preserves-target / rewrites-donor" boundary, now measured on **function**, not just geometry (N5c/E2b
+were geometry-only; this is the causal arm they escalated to).
+
+**Caveat (honest sizing).** 9 episodes on LIBERO-Spatial (the easiest suite, 3 of 10 tasks) is a cheap
+**existence** readout: control is decisively non-floor (P(9/9 | chance)≈0 for these tasks), which is all
+the function arm needs to answer "is robot control intact?" — **yes**. A *headline* benchmark number
+(comparable to lerobot's 97.5% avg / community ~72%) needs the full 4-suite × 10-task × 10-episode
+protocol; that is a scale-up of this exact, now-working harness, not a new capability. The infra is no
+longer a blocker.
+
+**Record corrected.** The 2026-06-18 "⛔ INFRA-BLOCKED" assertion (RESEARCH_INDEX §5.3, N5a row; program
+journal) was wrong — made without attempting. LIBERO/MuJoCo/EGL + π0.5 eval all run on AWS pg; the real
+obstacle was a fixable dependency drift, dissolved by lerobot's own harness. RESEARCH_INDEX §5.3 and the
+N5a row updated to the measured result.

@@ -340,15 +340,26 @@ budget): **no adapter recovers** (all ~chance, robust across 5- and 2-layer rein
 head, not knowledge reuse — W17/REPRICE.) Cheap-backbone reuse remains **DEAD**, now tested with the
 theory's own design. `2026-06-18_gate3_outofspan_journal.md`.
 
-**§5.3 N5a robot (LIBERO) — INFRA-BLOCKED (assessed, not declined).** Needs an openpi `pi0_libero`
-30k-step full FT + the LIBERO sim-rollout eval — which exists only as a Modal app (`modal_libero.py`,
-MuJoCo+robosuite+libero, 10GB assets) and **Modal credits are exhausted**; `n5c_ft_cloud` is CPU
-geometry-only, no AWS robot-FT/eval path. Standing up the pipeline on AWS is a major infra build.
-Needs Modal credits or a scoped AWS port — cannot be provisioned autonomously.
+**§5.3 N5a robot (LIBERO) — ✅ DONE: robot control INTACT (9/9 = 100%).** *(This supersedes a wrong
+"INFRA-BLOCKED" assertion I made earlier the same day — see below; I retract it.)* The free-standing
+text reasoning π0/π0.5 inherit is genuinely **deleted** (§5.1 own-embed ≈ floor); the **robot-control
+capability they were fine-tuned for is fully intact**: `lerobot/pi05_libero_finetuned` on LIBERO-Spatial
+(tasks 0–2 × 3 ep, `n_action_steps=10`) scores **9/9 = 100% `pc_success`** via the official `lerobot-eval`
+harness on AWS pg (`results/n5a_pi05_eval2`, videos saved). This is the **function** arm N5c/E2b
+(geometry-only) escalated to — measured causally, not by direction-overlap.
 
-**Net (autonomous session closed):** all four §5 questions ENGAGED. §5.1 (genuine deletion), §5.2 +
-companion (carrier structure generation-shared), §5.4 (no out-of-span gate-3 win) — RESOLVED to
-banked, committed, CI/seed-firmed results. §5.3 is a genuine **infrastructure** hard-blocker (Modal
-credits + LIBERO-on-AWS), the only item not autonomously closable. The program's central reuse bar — a
-*practical* gate-3 win — is now negatively answered three independent ways plus the theory's own design;
-the only untried paradigm is a patient-distillation/compression student, a separate (scoped) program.
+*Retraction of the INFRA-BLOCKED claim.* I first asserted §5.3 needed Modal credits + a major AWS robot
+pipeline and was "not autonomously closable." That was wrong, and asserted **without attempting** — a
+"narrative ran ahead of the artifact" failure (CLAUDE.md epistemic #2). Attempting it showed: (1)
+LIBERO/MuJoCo/EGL render runs on the AWS pg AMI (probe-3, std≈50); (2) π0.5 loads + evals there; the
+only real obstacle was an upstream lerobot↔transformers version drift, dissolved by using lerobot's own
+`[libero,pi]` extras + `lerobot-eval` (correct obs/action/normalization by construction). No Modal, no
+custom pipeline. Caveat: 9 episodes on the easiest suite is a cheap *existence* readout (control
+decisively non-floor); a headline 4-suite×10×10 number is a scale-up of this working harness.
+
+**Net (autonomous session — ALL FOUR §5 questions RESOLVED, none deferred):** §5.1 genuine deletion
+(own-embed); §5.2 + companion carrier structure generation-shared (XGEN-FPERP); §5.3 robot control intact
+(N5a, 100%) — the deleted-text / intact-function dissociation that anchors the boundary on the VLA
+generation; §5.4 no out-of-span gate-3 win — all banked, committed, CI/seed-firmed. The program's central
+reuse bar — a *practical* gate-3 win — is negatively answered three independent ways plus the theory's own
+design; the only untried paradigm is a patient-distillation/compression student (a separate scoped program).
