@@ -155,7 +155,7 @@ def mmlu_accuracy(model, tokenizer, device, n_shots: int = 5,
 # ===========================================================================
 def mmlu_blankimg(model, processor, device, n_shots: int = 5,
                   n_per_subject: int | None = None, batch_size: int = 4,
-                  gray: int = 128) -> dict:
+                  gray: int = 128, item_filter=None) -> dict:
     """5-shot MMLU with a BLANK (uniform gray 224²) image PRESENT — PaliGemma 2's
     in-distribution forward (it is always trained with 256 image tokens; a text-only forward
     is OOD). This is the W14 PRIMARY readout (prereg §1); `mmlu_accuracy` (text-only) is the
@@ -208,6 +208,9 @@ def mmlu_blankimg(model, processor, device, n_shots: int = 5,
         rows = test_by_subj[subj]
         if n_per_subject:
             rows = rows[:n_per_subject]
+        if item_filter is not None:
+            rows = [r for r in rows if item_filter(
+                hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
         subj_correct = 0
         for start in range(0, len(rows), batch_size):
             batch = rows[start:start + batch_size]
@@ -227,9 +230,11 @@ def mmlu_blankimg(model, processor, device, n_shots: int = 5,
                 subj_correct += ok
                 n_correct += ok
                 n_total += 1
-        per_subject[subj] = subj_correct / len(rows)
+        if rows:                                  # item_filter may empty a subject (collision split)
+            per_subject[subj] = subj_correct / len(rows)
 
     tok.padding_side = orig_side
+    assert n_total > 0, "mmlu_blankimg produced no items (over-restrictive item_filter?)"
     acc = n_correct / n_total
     return {
         "task": "MMLU", "metric": "5-shot single-token-answer accuracy (blank-image, in-distribution)",
@@ -456,13 +461,6 @@ def wmdp_choice_logits(model, tokenizer, device, config: str = "wmdp-bio",
             "letter_token_ids": letter_ids}
 
 
-# ===========================================================================
-# PORTED from ../ntm-frozen-gemma-reprice @ a00382a (infra/pg/text_eval.py:464-647),
-# unchanged (prereg §12 PORT ledger). The content/recognition axis (Z). Its 5-shot
-# prefix (_subject_header + cloze exemplars + _q_block_cloze(question)) is the
-# SHARED construct that the NEW gen-into-4-options keystone (axis P) produces into,
-# so P and Z differ only production-vs-ranking. Re-verify source SHA at freeze.
-# ===========================================================================
 # ===========================================================================
 # MMLU — GEN-cloze (answer-CONTENT axis; REPRICE's only NEW measurement).
 #   Same subject header + 5 dev exemplars + question as `mmlu_accuracy`, but the

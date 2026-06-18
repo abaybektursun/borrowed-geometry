@@ -1,10 +1,5 @@
 """REPRICE statistics — pure, importable, weight-free (laptop-runnable).
 
-PORTED verbatim from `../ntm-frozen-gemma-reprice @ a00382a` (`infra/pg/reprice_stats.py`)
-into the RE-EXPRESS worktree at G0 (prereg §12 PORT ledger). Unchanged; re-verify the source
-SHA at freeze. Used by RE-EXPRESS for the four-axis paired bootstrap, recovery_fraction
-(floor-aware content-axis cost), and the ARM-R cost-ratio CI.
-
 The recovery-cost / concordance estimators + paired cluster bootstrap that turn
 banked per-item correctness (MCQ vs GEN-cloze, paired by `qa_item_hash`) into the
 two §8 headline readouts. NO model, NO datasets, NO GPU. Fail-loud; no try/except.

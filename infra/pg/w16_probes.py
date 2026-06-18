@@ -125,12 +125,6 @@ def noise_decoder_(lm, sigma_rel: float, seed: int) -> dict:
             "rel_frob_mean": sum(rel) / len(rel), "rel_frob_max": max(rel)}
 
 
-# ---------------------------------------------------------------------------
-# PORTED from ../ntm-frozen-gemma-reprice @ a00382a (w16_probes.py:128), unchanged
-# (prereg §12 PORT ledger). The ARM-C / ARM-G partial-damage positive control:
-# a single mid-layer lobotomy MUST drop BOTH the MCQ (M) and content (P/Z) axes —
-# the §5 "axes detect real loss, not always-recover" check. Re-verify SHA at freeze.
-# ---------------------------------------------------------------------------
 def reinit_lm_layer_(lm, layer_idx: int, seed: int) -> dict:
     """LOBOTOMY positive control (REPRICE §5): randomly re-initialize every 2-D
     weight in decoder layer `layer_idx` IN PLACE — destroys that layer's learned
