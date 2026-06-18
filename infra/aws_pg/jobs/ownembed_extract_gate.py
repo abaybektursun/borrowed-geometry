@@ -79,9 +79,6 @@ def load_embed_head(repo):
 
     ek = _pick_embed_key(all_keys)
     hk = _pick_head_keys(all_keys)
-    if ek is None:
-        return {"repo": repo, "present": False, "embed_key": None, "head_keys": hk,
-                "tied": None, "vocab": None, "hidden": None, "embed": None}
 
     def _get(key):
         if idx:
@@ -91,14 +88,27 @@ def load_embed_head(repo):
         with safe_open(path, framework="pt") as st:
             return st.get_tensor(key)
 
-    emb = _get(ek)
-    head = _get(hk[0]) if hk else None
     import torch
-    tied = (not hk) or (head is not None and head.shape == emb.shape
-                        and torch.equal(head.float(), emb.float()))
-    return {"repo": repo, "present": True, "embed_key": ek, "head_keys": hk,
-            "tied": bool(tied), "vocab": int(emb.shape[0]), "hidden": int(emb.shape[1]),
-            "embed": emb}
+    # The TEXT EMBEDDING is the tied [vocab, hidden] weight. It survives under EITHER
+    # embed_tokens OR — when embed_tokens was dropped at export (openpi #669) — under lm_head
+    # (Gemma ties them: lm_head.weight IS embed_tokens.weight). So recover the tied weight from
+    # whichever key is present; only genuinely ABSENT iff neither exists.
+    if ek is not None:
+        emb = _get(ek)
+        head = _get(hk[0]) if hk else None
+        source = "embed_tokens"; emb_key = ek
+        tied = (not hk) or (head is not None and head.shape == emb.shape
+                            and torch.equal(head.float(), emb.float()))
+    elif hk:
+        emb = _get(hk[0])                       # tied-weight recovered from lm_head
+        source = "lm_head_tied"; emb_key = hk[0]; tied = True
+    else:
+        return {"repo": repo, "present": False, "source": "absent", "embed_key": None,
+                "head_keys": hk, "tied": None, "vocab": None, "hidden": None, "embed": None}
+
+    return {"repo": repo, "present": True, "source": source, "embed_key": emb_key,
+            "head_keys": hk, "tied": bool(tied),
+            "vocab": int(emb.shape[0]), "hidden": int(emb.shape[1]), "embed": emb}
 
 
 def compare(a, b, nrows=BASE_VOCAB):
@@ -127,8 +137,8 @@ def main():
     inv = {}
     for name, repo in REPOS.items():
         info = load_embed_head(repo)
-        print(f"[OWNEMBED] {name:5s} {repo}: present={info['present']} tied={info['tied']} "
-              f"vocab={info['vocab']} hidden={info['hidden']} embed_key={info['embed_key']}")
+        print(f"[OWNEMBED] {name:5s} {repo}: present={info['present']} source={info.get('source')} "
+              f"tied={info['tied']} vocab={info['vocab']} hidden={info['hidden']} embed_key={info['embed_key']}")
         inv[name] = info
 
     assert inv["base"]["present"], "base gemma-2b embed not found — cannot anchor"
@@ -136,7 +146,7 @@ def main():
     base_e, pg1_e = inv["base"]["embed"], inv["PG1"]["embed"]
 
     result = {"base_vocab_rows": BASE_VOCAB, "inventory": {
-        k: {kk: v[kk] for kk in ("repo", "present", "tied", "vocab", "hidden", "embed_key", "head_keys")}
+        k: {kk: v.get(kk) for kk in ("repo", "present", "source", "tied", "vocab", "hidden", "embed_key", "head_keys")}
         for k, v in inv.items()}}
 
     # anchor sanity: PG1 vs base (the VLM hop already moves the embed — context for attribution)
@@ -158,11 +168,11 @@ def main():
         near_base = vs_base["bitwise_equal"] or vs_base["rel_frob"] < 1e-4
         branch = "b" if near_base else "a"
         result["checks"][name] = {
-            "present": True, "tied": info["tied"], "vocab": info["vocab"],
+            "present": True, "source": info["source"], "tied": info["tied"], "vocab": info["vocab"],
             "vs_base": vs_base, "vs_pg1": vs_pg1, "branch": branch,
             "pi0era_moved_embed": (not (vs_pg1["bitwise_equal"] or vs_pg1["rel_frob"] < 1e-4)),
         }
-        print(f"[OWNEMBED] {name}: present tied={info['tied']} vocab={info['vocab']} | "
+        print(f"[OWNEMBED] {name}: source={info['source']} tied={info['tied']} vocab={info['vocab']} | "
               f"vs_base rel_frob={vs_base['rel_frob']:.4g} (bitwise={vs_base['bitwise_equal']}) | "
               f"vs_PG1 rel_frob={vs_pg1['rel_frob']:.4g} (bitwise={vs_pg1['bitwise_equal']}) "
               f"→ branch ({branch}); pi0era_moved={result['checks'][name]['pi0era_moved_embed']}")

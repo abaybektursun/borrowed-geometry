@@ -162,3 +162,107 @@ embed." That is a loading-convention question (openpi/lerobot), not an own-embed
 program's ordered-#1 "own-embed readout" is **not constructible as conceived** (embed trained + dropped),
 *before* a prereg was written around it. That is the charter-retraction discipline paying off twice in
 one session. GPU/CPU spend: 1 r7i CPU gate, self-terminated, $0 idle.
+
+## 2026-06-17 — Step 1.6: loading-convention check (A) — PRE-STATED FORK (blind, before reading source)
+
+**The question (a verifiable SOURCE fact, not a model run):** when the released `lerobot/pi0_base` /
+`pi05_base` policy is loaded for inference, what embedding does it attach to the text interface, given
+its own tied embed/head were dropped at export?
+
+**The distinction to carry (the caveat (A) cannot remove):**
+- TRAINED model = π0-decoder + π0-own-embed (trained together) — **gone**.
+- RELEASED artifact = π0-decoder + **[loader's embed]**. If that = PG1-embed → the deployed thing
+  literally runs π0-decoder on PG1-embed.
+- VLAT read = π0-decoder + base-Gemma embed (an even bigger mismatch).
+
+So if the loader attaches PG1-embed, a PG1-embed readout is **faithful to the released artifact** (the
+thing people deploy) — a real, legitimate question. **But** the decoder was trained for the now-absent
+own-embed, so a **low** PG1-embed reading could be decoder↔embed **mismatch**, not deletion. PG1-embed
+is *less* mismatched than base-embed → **strictly more informative than VLAT**, but it is **not** the
+clean own-embed test the program imagined. Disclose this up front; never sell PG1-embed as "we tested
+own-embed."
+
+**Pre-stated fork:**
+
+| (A) finds | next |
+|---|---|
+| released policy **loads PG1-embed** (reconstructs the PaliGemma text interface) | build the **PG1-embed-vs-base** readout in the existing swap-back (reattach PG1's embed/head instead of base) — cheap, faithful-to-released-artifact. **PG1 ≫ base ⇒** deletion was largely a base-embed artifact (caveat: decoder-mismatch); **PG1 ≈ base ≈ floor ⇒** genuine decoder deletion. |
+| loads the **absent own** / reconstructs **something else** | own-embed confound **closed by impossibility → (C):** VLAT's base-embed deletion **stands** with its already-disclosed limit; mark own-embed not-constructible in `RESEARCH_INDEX §5.1`; **redirect to live items** — §5.2 (XGEN install-carrier f_perp on PG1) and §5.4 (parallel-path frozen-backbone gate-3, "the one live route to a measured win"). |
+
+**(B) held:** the in-VLA / action-expert route is the *functional-for-robot-control* question, NOT the
+text-deletion question (the backbone can be intact-for-control while free-standing text-QA is gone). It
+is heavy and a pivot — not a salvage for the embed confound. After (A), the honest non-(A) path is
+**(C)+redirect, not (B)**.
+
+**Result: PENDING** (reading openpi/lerobot source).
+
+### ⚠️ CAUGHT ERROR (a win) — branch (c) was PREMATURE: the own embedding survives as `lm_head`
+
+Re-reading the gate's full inventory (the instrument captured it; my first readout missed it): the
+checkpoints store **`paligemma_with_expert.paligemma.lm_head.weight`** — `head_keys` is non-empty for
+π0/π0.5 even though `embed_tokens` is absent. Gemma/PaliGemma **tie** the text embedding
+(`embed_tokens.weight == lm_head.weight`, one tensor). The gate artifact itself confirms the tie
+across the lineage: **base + PG1 store embed-only (head absent → tied); π0 + π0.5 store head-only
+(embed absent → tied)** — both tied models, the single canonical copy stored under different names.
+
+⇒ **π0/π0.5's own (trained) tied text embedding is NOT gone — it survives as `lm_head.weight`.** My
+"branch (c), own-embed unrecoverable" was **wrong** (I checked only `embed_tokens`). Correcting in
+full: the literal own-embed **is recoverable**.
+
+**Loading convention (cite-verified, with the honest nuance):** to run the released policy you tie
+`embed_tokens.weight = lm_head.weight` (openpi #669 → embed missing at JAX→PT conversion; lerobot
+#2151 + PR #1415 → tie embed to lm_head). **Nuance:** lerobot #2151 is a *user* workaround referencing
+PR #1415; no maintainer note confirms it is *automatic* in the modeling code. But the weight is tied
+by construction (it's how the model was trained — one copy stored), so any *correct* load uses
+`lm_head.weight` as the embedding. ⇒ the released policy runs **π0-decoder + π0's-own-trained-tied-embed
+(= lm_head)** — the **actual own embedding**, faithful to the deployed artifact, **not a PG1 proxy**.
+
+**This is BETTER than either pre-stated branch.** The pre-stated fork imagined "loads PG1-embed"
+(proxy) or "absent → (C)". Reality is a third option: **the own embedding is present (as lm_head) and
+used** → the own-embed readout is constructible **with the real own embedding** — the clean test the
+program imagined. **The earlier "trained + dropped → unrecoverable" was wrong on the "dropped" half:
+trained YES, dropped NO (survives as lm_head).**
+
+**Re-run (`results/ownembed_extract_gate2`, lm_head-recovery + distinctness) gives the sub-fork:**
+- own-embed (`lm_head`) **≈ base** on base-vocab rows → own-embed readout ≈ VLAT base-embed → π0
+  floors → genuine deletion (no embed co-adaptation to hide behind; VLAT stands).
+- own-embed **distinct from base** → the embed co-adapted → **run the own-embed S_text** (π0-decoder +
+  π0's-lm_head-as-embed vs base) — the decisive, faithful readout. vs-PG1 attributes it (π0-era vs
+  PG1-inherited). **Result: PENDING the re-run.**
+
+### RESULT (corrected gate `results/ownembed_extract_gate2`, `i-08cc071841d2ab596`, exit=0, 424s)
+
+Own embedding recovered via the tied `lm_head` weight for both subjects → **branch (A) for both**;
+own-embed is real, present, and used by the released artifact.
+
+| repo | own-embed source | tied | vocab | vs base rel-Frob (rows 0:256k) | vs PG1 rel-Frob | branch |
+|---|---|---|---|---|---|---|
+| base `gemma-2b` | embed_tokens | yes | 256000 | — | — | — |
+| PG1 | embed_tokens | yes | 257216 | 0.054 | — | — |
+| **π0** | **`paligemma.lm_head.weight`** | yes | 257152 | **0.0546** | **0.0063** | **(A)** |
+| **π0.5** | **`paligemma.lm_head.weight`** | yes | 257152 | **0.2755** | **0.2733** | **(A)** |
+
+**Findings (corrected, final for step 1.5):**
+1. **Own-embed is constructible** — the tied text embedding survives as `lm_head` (vocab 257152,
+   hidden 2048 — a valid embedding) for both π0 and π0.5. Branch (c) is **overturned**.
+2. **The caveat dissolves.** `lm_head` (= the tied embed) was co-trained WITH the decoder, so
+   π0-decoder + π0-own-embed is the **faithful trained LM** — no decoder↔embed mismatch, not a PG1
+   proxy. This is the **clean own-embed test**, faithful to the deployed artifact.
+3. **Asymmetry (a real, measured result):** **π0's** text embed barely moved from PG1 (**0.6%**) — its
+   ~5.5% gap from base is **PG1-inherited**, not π0-era (robot-only naive-joint training doesn't
+   exercise text tokens). **π0.5's** embed moved **27% from BOTH base and PG1** — its web/VL
+   co-training **substantially rewrote** the text embedding (consistent with KI/π0.5 "co-train to
+   preserve capabilities"). ⇒ **π0.5 is where "co-adapted-away-from-base-embed" has the most room** →
+   the highest-value own-embed test; π0's small embed move predicts own-embed ≈ base-embed (likely
+   confirms VLAT deletion, cheap to check).
+
+**STEP 1.5 VERDICT: branch (A) — BUILD the own-embed S_text readout.** Constructible, faithful,
+decisive (esp. π0.5). Step-2 prereg is now grounded and **unblocked**. The own-embed readout =
+reuse `vlat_swapback` but reattach each checkpoint's **own `lm_head` as the tied embed/head** (a
+257152-vocab shell — chimera-style, the RE-EXPRESS extended-vocab parity check ports) instead of base
+gemma-2b. Estimand/θ/floor/power inherited from VLAT @ c9c8773. **Held for user direction on building
+the readout (step 2 prereg).** CPU spend: 2 r7i gates total, self-terminated, $0 idle.
+
+**Process note:** branch (c) was asserted (3 messages) then **overturned by re-reading the gate's own
+banked `head_keys`** — the instrument had the fact; the first readout missed it. Caught + corrected in
+full before any readout was designed around the wrong conclusion. A win of the process, reported plainly.
