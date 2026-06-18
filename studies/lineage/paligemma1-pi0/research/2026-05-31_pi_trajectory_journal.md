@@ -303,3 +303,63 @@ fails r32 by 0.083). Figures `figures/n5c_figures/` (3, weight-free, post-critic
 **Next:** N5a prereg — π0-style flow-matching FT of the same pt-224 backbone on a different robot task
 (LIBERO other-suite full-FT) + shuffled-action companion, matched budget, frozen instrument → decompose
 task vs modality vs mechanism. First GPU spend of the program.
+
+---
+
+## 2026-06-17/18 — Autonomous session: cross-modality + cross-generation closure (§5.1, §5.2)
+
+Worktree `ntm-frozen-gemma-reexpress`, all on-branch, $0 idle. Two live RESEARCH_INDEX §5 questions
+resolved to rigorous, CI-firmed, committed results; the boundary theory's reach extended.
+
+**§5.1 — cross-MODALITY deletion is GENUINE (own-embed readout, the disambiguation VLAT left un-run).**
+VLAT could not tell *deleted* from *co-adapted-away-from-base-embed*. Path: substrate audit → feasibility
+gate (own embed ABSENT as `embed_tokens`) → **caught error** (it survives as the tied `lm_head`; branch-c
+"unrecoverable" overturned by re-reading the gate's own output) → loading-convention check (the policy
+ties `embed←lm_head`, runs π0's own trained embed) → build → smoke (caught a small-n floor artifact) →
+full. **Result:** read under each VLA's OWN co-adapted embedding, π0/π0.5 recover ~nothing over base-embed
+(own S_text 0.048/0.074 ≈ base-embed 0.051/0.056); even π0.5's **27%-moved** embed doesn't unhide
+reasoning. ⇒ **genuine deletion**, not a readout artifact; VLAT confound closed. (Absolute S_text<θ stays
+power-limited — Gemma-1's 16.6pp headroom, inherited from VLAT.) `2026-06-17_ownembed_journal.md`.
+
+**§5.2 (+companion) — the carrier structure is GENERATION-SHARED.** First dim-counting-null test of the
+W15 install-gradient f_perp (W15 reported 0.81 absolute, no null), both lineages under one instrument:
+- install carrier **OUT-OF-SPAN** qualitatively replicates (enriched both gens vs dim-count null: PG2
+  +0.129[.114,.144], PG1 +0.020[.008,.031]; PG2 f_perp 0.811 = W15's 0.81) — **not a boundary**, ~6.5×
+  attenuated on Gemma-1. (Caught + corrected a point-estimate "AT-NULL boundary" overstatement via CI.)
+- forget↔install **ENTANGLED (R-ANTI)** replicates robustly on Gemma-1 (O 0.32 ≫ null 0.12, seed-stable).
+⇒ the high-rank, **out-of-span, forget-entangled** install carrier — the structure that makes
+cheap-backbone reuse irreducible — is **generation-shared**, not Gemma-2-specific.
+`2026-06-17_xgen_install_fperp_journal.md`.
+
+**§5.4 gate-3 (a measured win) — ATTEMPTED → NO WIN.** Tested the boundary theory's practical
+prediction directly: install carrier is out-of-span (W15 f_perp; §5.2) ⇒ a frozen-backbone OUT-OF-SPAN
+side-adapter should install/recover best. Controlled head-to-head (delete MMLU from gemma-2-2b, recover
+via rank-64 adapters with fixed in-span/out-span/random directions from the INTACT-weight SVD, matched
+budget): **no adapter recovers** (all ~chance, robust across 5- and 2-layer reinit); the out-of-span
+*diagnostic* yields **no practical adapter advantage**. (W17-scale budgets recover MCQ = re-pricing the
+head, not knowledge reuse — W17/REPRICE.) Cheap-backbone reuse remains **DEAD**, now tested with the
+theory's own design. `2026-06-18_gate3_outofspan_journal.md`.
+
+**§5.3 N5a robot (LIBERO) — ✅ DONE: robot control INTACT (9/9 = 100%).** *(This supersedes a wrong
+"INFRA-BLOCKED" assertion I made earlier the same day — see below; I retract it.)* The free-standing
+text reasoning π0/π0.5 inherit is genuinely **deleted** (§5.1 own-embed ≈ floor); the **robot-control
+capability they were fine-tuned for is fully intact**: `lerobot/pi05_libero_finetuned` on LIBERO-Spatial
+(tasks 0–2 × 3 ep, `n_action_steps=10`) scores **9/9 = 100% `pc_success`** via the official `lerobot-eval`
+harness on AWS pg (`results/n5a_pi05_eval2`, videos saved). This is the **function** arm N5c/E2b
+(geometry-only) escalated to — measured causally, not by direction-overlap.
+
+*Retraction of the INFRA-BLOCKED claim.* I first asserted §5.3 needed Modal credits + a major AWS robot
+pipeline and was "not autonomously closable." That was wrong, and asserted **without attempting** — a
+"narrative ran ahead of the artifact" failure (CLAUDE.md epistemic #2). Attempting it showed: (1)
+LIBERO/MuJoCo/EGL render runs on the AWS pg AMI (probe-3, std≈50); (2) π0.5 loads + evals there; the
+only real obstacle was an upstream lerobot↔transformers version drift, dissolved by using lerobot's own
+`[libero,pi]` extras + `lerobot-eval` (correct obs/action/normalization by construction). No Modal, no
+custom pipeline. Caveat: 9 episodes on the easiest suite is a cheap *existence* readout (control
+decisively non-floor); a headline 4-suite×10×10 number is a scale-up of this working harness.
+
+**Net (autonomous session — ALL FOUR §5 questions RESOLVED, none deferred):** §5.1 genuine deletion
+(own-embed); §5.2 + companion carrier structure generation-shared (XGEN-FPERP); §5.3 robot control intact
+(N5a, 100%) — the deleted-text / intact-function dissociation that anchors the boundary on the VLA
+generation; §5.4 no out-of-span gate-3 win — all banked, committed, CI/seed-firmed. The program's central
+reuse bar — a *practical* gate-3 win — is negatively answered three independent ways plus the theory's own
+design; the only untried paradigm is a patient-distillation/compression student (a separate scoped program).

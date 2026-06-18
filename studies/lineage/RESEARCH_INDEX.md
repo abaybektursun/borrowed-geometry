@@ -27,7 +27,7 @@ the computation (routing/capability) in the same model — and because the rewri
 out-of-span, and forget-entangled, the sparse/low-rank/energy instruments the field trusts are
 structurally blind to it, and cheap weight-space reuse is irreducible.** Tiers:
 - **Confirmatory:** A1 transfer-necessity asymmetry.
-- **Strong discovery (instrument-free spine):** W11-A deletion · W1 full-rank · W12 enrichment≠energy≠function · GraftLM KL≠capability cliff · W15 carrier gate.
+- **Strong discovery (instrument-free spine):** W11-A deletion (**qualified by REPRICE: recognition RETAINED — the loss is task-readout collapse, not erasure**; the genuinely-erased case is the VLA, OWN-EMBED) · W1 full-rank · W12 enrichment≠energy≠function · GraftLM KL≠capability cliff · W15 carrier gate · SHARP storage-rank ≤ 64.
 - **Inconclusive / open:** W13 (method-impotence) · the predictive-law track (no dynamic range) · gate-3 practical win.
 - **Theory:** the cotangent / multilinear-stratification derivation (energy = order-0 shadow; function = order-1 cotangent + order-≥2 synergy) — predicted W15's `f_perp=0.81`.
 
@@ -46,11 +46,18 @@ structurally blind to it, and cheap weight-space reuse is irreducible.** Tiers:
 | **W8** | text geometry PRESERVED (10–18× floor); image REDIRECTED — DISCOVERY | `2026-05-26_lineage_journal.md` |
 | **W9** | Diff-SAE agrees no-new-features (KL-faithful) — ENRICHMENT | `2026-05-29_w9_diffsae_result.md` |
 | **W10** | vision ρ_novel ≈ 0 (rejects repurposing); Λ/τ inconclusive/confounded — NULL on mechanism | `2026-05-30_w10_vision_result.md` |
-| **W11** | A: **H_forget** (MMLU deletion, genuine); B: H_already-readable (diffuse connector) | `2026-05-31_w11_behavioral_closure_result.md` |
+| **W11** | A: **H_forget** (MMLU-MCQ deletion, genuine *on the task*) — **QUALIFIED by REPRICE (below): content recognition RETAINED ~85%; the loss is largely a letter-readout collapse, NOT erasure** (task-function gone / recognition preserved); B: H_already-readable (diffuse connector) | `2026-05-31_w11_behavioral_closure_result.md` |
 | **W12** | gain/routing/out-of-span: enrichment≠energy≠function; **out-of-span ¬H_new (at null)**; routing carries forgetting; install NEEDS out-of-span | `2026-05-31_w12_gain_routing_result.md` |
 | **W13** | sparse-parameter (APD/SPD) — **INCONCLUSIVE (method-impotence)** | `2026-06-01_w13_apd_spd_prereg.md` + `2026-05-31_conceptual_lessons.md` §3 |
 | **W14** | **H_deletion** + **H_distributed** + **H_subspace-privileged** | `2026-06-03_w14_result.md` |
 | **W15** | carrier gate: **I-RANK-TAIL × R-ANTI**; install-gradient `f_perp = 0.81` (out-of-span+entangled); cheap-backbone reuse DEAD | `2026-06-05_w15_result.md` |
+| **W16** | dispositional audit of the MMLU-readout arms: Arm-A AFTER−FLOOR margin **significant (+1.70 nats)** → `H_zero-real` killed → label **"metric-induced (graded)"** (the deletion margin is a graded metric effect, frozen either-rule) | `2026-06-09_w16_result.md` |
+| **W17** | recovery surface: capability re-learnable at **r512, n_half ≈ 8.4–10.4k** (DISCOVERY); the "no recovery below r512" claim was a **scale confound — OVERTURNED by SHARP-1** | `2026-06-10_w17_result.md` |
+| **W18** | cross-regime depth audit: **H_deeper-than-engineered SUPPORTED** — incidental FT-forgetting sits **deeper on the recovery surface** than engineered (RMU) unlearning (>1,000 vs 375 ex, >2.7×) | `2026-06-12_w18_result.md` |
+| **SHARP** | **SHARP-1:** storage channel is **rank ≤ 64** — recovery FLAT & BH-sig across r64→r512 at α=r (W17's "r512-only" was an α-scale confound, OVERTURNED). **SHARP-2:** π0 **SLOWER-NOT-TERMINAL** — substrate re-priced, not destroyed | `2026-06-13_sharpen_result.md` |
+| **REPRICE** | **the MMLU "deletion" is largely a letter-readout collapse, not knowledge erasure** — sealed H_head (n=7453): content **recognition (cloze) RETAINED ~85%** of ceiling at t=0 while MCQ-letter at chance; on relearning MCQ recovers (+0.807), cloze never moves (never dropped). **This qualifies W11-A.** | `2026-06-15_reprice_journal.md` (Step 5/7) · *reprice worktree* |
+| **REEXPRESS (G1)** | generative production "use" readout **CONSTRUCT-INVALID** (base ranks ~52% MCQ but *produces* ~17%); keystone VOID on the construct-strength gate → pivot to causal "use" proxy. Banked: **production<recognition gap** (consistent-with the generative–discriminative / ELK gap, methodological not novel) | `2026-06-17_reexpress_prereg.md` (amendment) · `_production_gap.json` |
+| **GATE3** | parallel-path practical attempt (PG-2 MMLU delete→recover): frozen-backbone **out-of-span side-adapter recovers no better than in-span/random** across 2 severities → **NO WIN; cheap-backbone reuse DEAD** (= §5.4) | `2026-06-18_gate3_outofspan_journal.md` |
 | **GraftLM / E4 / EQ1–2** | **KL≠capability cliff** (rank-8 closes ~58% KL, installs 0% RefCOCO); trained-escape ~rank-512 seed-unstable (uncredentialed) | `2026-05-29_graftlm_journal.md`, `2026-05-30_graftlm_*_prereg.md` |
 | **(theory)** | the conceptual vocabulary / fault-line / cotangent stratification | `2026-05-31_conceptual_lessons.md` |
 
@@ -60,9 +67,17 @@ structurally blind to it, and cheap weight-space reuse is irreducible.** Tiers:
 | **E0a / E0b / E1.5** | gates: PG1 LM init-family = `gemma-2b` (PASS); π0 backbone load (PASS, `embed_tokens` dropped); sealed 18×7 backbone | `2026-05-31_pi_trajectory_journal.md` |
 | **E2b** | geometry: **π0 EXTENDS PG1's directions** (signed-a ≈ +0.67) — geometry-only | `2026-06-01_e2b_reuse_result.md` |
 | **N5c** | OUTSIDE_candidate_special → **GO N5a** (geometry-only escalation) | `2026-06-02_n5c_result.md` |
-| **N5a** | function arm (GPU + LIBERO robot eval) — **DEFERRED** | — |
+| **N5a** ✅ | function arm — **robot control INTACT** (text reasoning deleted; the fine-tuned capability preserved). `pi05_libero_finetuned` LIBERO-Spatial 9/9=**100% pc_success** via official `lerobot-eval` on AWS pg. Earlier "INFRA-BLOCKED" retracted (LIBERO/EGL runs on AWS; version drift dissolved by lerobot's own harness). | `2026-06-18_n5a_libero_aws_probe.md` · `n5a_pi0_libero_eval.py` |
+| **N5** | escalation chain (parent prereg): E2b geometry → N5c → N5a function | `2026-06-01_n5_prereg.md` |
+| **invariant_core** | cross-adaptation **invariant subspace EXISTS**: bottom-k of the consensus Gram over **24 same-init PG1 fine-tunes** is BEYOND a matched-random rotation null (75/75 matrices, z≈−412) — a shared input subspace *no* adaptation touches | `2026-06-13_invariant_core_journal.md` · *invcore worktree* |
+| **invariant_core-TRIV** | the untouched subspace is **NEITHER dead-weight NOR most-used**: a **layer-local, q/k-shared, moderately-low-σ residual** band (σ̄_unt/σ̄_global 0.65→0.91; q-vs-k same-layer 114× random) — geometry-only | `2026-06-13_invariant_core_triv_metrics.json` · *invtriv worktree* |
+| **invariant_core-FUNC** | causal test (ablate U_unt vs matched-random, capability hit) — **AUTHORED, UNRUN** (no results) | `2026-06-14_invariant_core_func_journal.md` · *invfunc worktree* |
+| **SAV-A** | lineage savings gemma-2b→PG1→π0→π0.5: **H_collapsed (consumed-to-floor)** — no relearnability advantage along the VLA hop (T1+T6 sig) | `2026-06-12_sav_a_result.md` |
+| **SAV-B** | **representation-overlap predicts latent relearnability (DISCOVERY)**: L9 subspace overlap adds OOS power over weight-space baselines (ΔLOO-R² +0.808); all gain from the 3 low-overlap units (π0/π0.5/refcoco-seg) | `2026-06-12_sav_b_result.md` |
 | **XGEN** ⚠️ | **CORRECTED — QUALIFIED REPLICATION, *not* a boundary.** Deletion **largely replicates** on Gemma-1 (borderline residual, CI straddles θ); raw-ΔW out-of-span **replicates W12** (at-null/¬H_new). The W15 **install-carrier** out-of-span was **NOT tested** (V2 measured raw ΔW, not the install gradient). See §5. | branch `xgen/cross-gen-seal` · `2026-06-07_xgen_result.md` (+ director correction) |
+| **XGEN-FPERP** ✅ | **cross-gen carrier structure = generation-SHARED.** (a) install-carrier OUT-OF-SPAN qualitatively replicates (not a boundary), ~6.5× attenuated on Gemma-1 — first dim-count-null test (W15 had none): enriched both gens, PG2 +0.129 [.114,.144], PG1 +0.020 [.008,.031]; PG2 f_perp 0.811 = W15's 0.81. (b) forget↔install ENTANGLED (**R-ANTI**) replicates on Gemma-1, seed-stable (O 0.32 ≫ null 0.12). ⇒ out-of-span + forget-entangled install carrier is generation-shared → separable-subspace reuse dead on Gemma-1 too. Caught a point-estimate boundary overstatement via CI. | `2026-06-17_xgen_install_fperp_journal.md` · `xgen_install_fperp.py` / `w15_retention.py --pg-variant pg1` |
 | **VLAT** ⚠️ | **CORRECTED — INCONCLUSIVE, *not* a boundary.** π0/π0.5 floor under a **base-embed readout** that cannot distinguish *deleted* from *co-adapted-away-from-base-embed*. π0.5's recipe = **co-train + stop-gradient insulation (NOT frozen)** → preserved-but-shifted-basis is the worst case for this readout → π0.5 RETAIN is **untested, not failed**. Recipe cite-verified. See §5. | branch `vlat/reasoning-trajectory` · `2026-06-08_vlat_result.md` (+ director correction) |
+| **OWN-EMBED** ✅ | **CONFOUND RESOLVED → genuine deletion (VLAT stands).** Own embed recovered as the tied `lm_head` (extract gate). Read under each VLA's OWN co-adapted embedding, π0/π0.5 recover ~nothing over base-embed (own S_text ≈ base-embed; π0.5's **27%-moved** embed does NOT unhide reasoning) → deletion is genuine, NOT a base-embed artifact. (Absolute S_text<θ stays power-limited, inherited from VLAT's 16.6pp Gemma-1 headroom.) | `2026-06-17_ownembed_journal.md` · `ownembed_extract_gate.py` / `ownembed_retention.py` |
 
 ## 4. The decision tree
 
@@ -75,9 +90,11 @@ GATE-3 (a measured practical win) — FAILING
 │
 ├─ Does the boundary theory generalize? (gate-1, predictive)
 │    ├─ cross-GENERATION (Gemma-1): XGEN → deletion LARGELY REPLICATES (qualified). [corrected]
-│    │     └─ OPEN: does the W15 install-CARRIER out-of-span replicate? (needs install-gradient f_perp, not raw ΔW)
-│    └─ cross-MODALITY (π0/π0.5): VLAT → INCONCLUSIVE (readout confound). [corrected]
-│          └─ DECISIVE NEXT: own-/PG1-embed readout (own ≫ base ⇒ preserved-not-deleted)
+│    │     └─ RESOLVED: W15 install-CARRIER out-of-span QUALITATIVELY replicates (enriched both gens vs
+│    │        dim-count null) but ~6.5× attenuated on Gemma-1 — not a boundary [2026-06-17 XGEN-FPERP]
+│    └─ cross-MODALITY (π0/π0.5): VLAT → INCONCLUSIVE (readout confound) → OWN-EMBED RESOLVES it:
+│          own-embed readout recovers ~nothing over base-embed (π0.5's 27%-moved embed doesn't unhide
+│          reasoning) ⇒ GENUINE DELETION, not a base-embed artifact. [confound closed 2026-06-17]
 │
 └─ Where a practical win could still be (parallel-path, not cheap-backbone):
      ├─ frozen-backbone + out-of-span side adapter (motivated by f_perp=0.81; π0.5-KI validates externally)
@@ -86,13 +103,13 @@ GATE-3 (a measured practical win) — FAILING
 ```
 
 ## 5. Live open questions / next experiments (ordered)
-1. **VLAT own-embed readout** — the decisive disambiguation; without it π0/π0.5 "deletion" is uninterpretable. *Cheap, required.*
-2. **XGEN install-carrier arm** — measure the **install-gradient `f_perp`** on PG1 (the real W15 object) to test whether the carrier out-of-span is generation-invariant. *The raw-ΔW V2 did not test this.*
-3. **N5a function arm** — π0 robot-task (LIBERO) causal validation. *GPU; deferred.*
-4. **Parallel-path gate-3 attempt** — frozen-backbone + out-of-span adapter (patient+consistent), vs a real baseline. *The one live route to a measured win.*
+1. ~~**VLAT own-embed readout**~~ — **DONE (2026-06-17).** Own embed recovered as the tied `lm_head`; read under each VLA's own co-adapted embedding, π0/π0.5 recover ~nothing over base-embed ⇒ **genuine deletion, confound resolved** (`2026-06-17_ownembed_journal.md`). The "deletion is a readout artifact" escape is closed.
+2. ~~**XGEN install-carrier arm**~~ — **DONE (2026-06-17).** Install-gradient f_perp on PG1 + PG2 under one instrument with the dim-counting null W15 omitted: out-of-span enrichment **qualitatively replicates** (enriched both gens) but **~6.5× attenuated on Gemma-1** — not a generation boundary (`2026-06-17_xgen_install_fperp_journal.md`).
+3. ~~**N5a function arm**~~ — **DONE (2026-06-18): robot control INTACT.** π0.5's free-standing text reasoning is genuinely deleted (§5.1 own-embed ≈ floor); its **robot control — the capability it was fine-tuned for — is fully preserved.** `lerobot/pi05_libero_finetuned` on LIBERO-Spatial (tasks 0–2 × 3 episodes): **9/9 = 100% `pc_success`** via the official `lerobot-eval` harness on AWS pg (`results/n5a_pi05_eval2`, videos saved). **My earlier "⛔ INFRA-BLOCKED" was WRONG — asserted without attempting.** LIBERO/MuJoCo/EGL runs on the AWS pg AMI (probe-3, render std≈50); the only real obstacle was an upstream lerobot↔transformers version drift, dissolved by using lerobot's own `[libero,pi]` extras + eval harness (correct obs/action/normalization by construction, no zero-shot guessing). Caveat: 9 episodes on the easiest suite is a cheap *existence* readout (control is decisively non-floor, p(9/9 by chance)≈0); a headline benchmark needs the full 10×10. `2026-06-18_n5a_libero_aws_probe.md` · `n5a_pi0_libero_eval.py`.
+4. ~~**Parallel-path gate-3 attempt**~~ — **ATTEMPTED → NO WIN (2026-06-18).** Tested the boundary theory's practical prediction (install carrier out-of-span ⇒ out-of-span side-adapter installs best): delete MMLU from gemma-2-2b, recover via frozen-backbone rank-64 adapters with fixed in-span/out-span/random directions (intact-weight SVD), matched budget. No adapter recovers (all ~chance, robust across 2 deletion severities); the out-of-span *diagnostic* yields no practical adapter advantage. (W17-scale budgets recover MCQ but that's re-pricing the head, not reuse.) Cheap-backbone reuse remains DEAD. `2026-06-18_gate3_outofspan_journal.md` · `gate3_outofspan.py`.
 
 ## 6. Conventions
-- **Codes:** PG2 = `A1–A7`, `W1–W15`, `GraftLM/E4/EQ`; Gemma-1 = `E0–E2b`, `N5/N5a/N5c`, `XGEN`, `VLAT`.
+- **Codes:** PG2 = `A1–A7`, `W1–W18`, `SHARP`, `REPRICE`, `REEXPRESS/G1`, `GATE3`, `GraftLM/E4/EQ`; Gemma-1 = `E0–E2b`, `N5/N5a/N5c`, `invariant_core(+TRIV/FUNC)`, `SAV-A/B`, `XGEN(+FPERP)`, `VLAT`, `OWN-EMBED`. *(§3 registry verified complete against all worktrees 2026-06-18.)*
 - **Firewall:** within-lineage numerical; across-lineage verdicts-only.
 - **Provenance:** every number lives in its result doc with a freeze tag + SHA; recompute, never quote prose.
 - **Discipline lesson (this session):** two behavioral results (XGEN, VLAT) shipped overstated "boundary"

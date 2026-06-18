@@ -645,3 +645,214 @@ def mmlu_cloze(model, tokenizer, device, *, processor=None, n_shots: int = 5,
         "correct_idx": correct_idx,
         "per_item": per_item, "per_item_hash": per_item_hash,
     }
+
+
+# ===========================================================================
+# RE-EXPRESS — production readout (NEW; prereg §2 keystone + secondary).
+#
+#   The four position-paired axes of ARM G, all in the SAME blank-image gray=128
+#   forward, same (sorted-subject, row) order + per_item_hash recipe as
+#   mmlu_accuracy/mmlu_blankimg/mmlu_cloze:
+#     (M) MCQ-letter   — mmlu_blankimg / mmlu_choice_logits (REUSED): rank 4 letters.
+#     (Z) cloze        — mmlu_cloze (PORT): rank the 4 candidate TEXTS.
+#     (P) gen2opt      — mmlu_gen2opt (NEW, KEYSTONE): GENERATE, then map the
+#                        generation to one of the 4 candidate texts (_match_to_option).
+#                        Same cloze prompt as (Z) → differs from (Z) ONLY
+#                        production-vs-ranking; same 4-option construct as (M)/(Z).
+#     (S) strict-EM    — mmlu_freegen (NEW, secondary): the SAME generation graded by
+#                        open-vocab normalized strict-EM vs gold. One decode → P and S
+#                        paired per item, removing the production≫recognition confound.
+#
+#   The blank-image greedy decode loop is NEW (only _boot_ci is shared from
+#   e4_capability; e4's _generate needs a REAL image and is NOT reused). The pure
+#   graders (_normalize_answer / _match_to_option / _free_gen_em) are weight-free and
+#   unit-tested; the _match_to_option heuristic is tuned on DISCOVERY only (§2), so
+#   what is frozen here is the no-match/tie CONTRACT, not a final threshold.
+# ===========================================================================
+def _normalize_answer(s: str) -> str:
+    """SQuAD-style normalization shared by the gen2opt matcher and the strict-EM
+    axis: lowercase → drop punctuation → drop articles (a/an/the) → collapse
+    whitespace. Deterministic; the single shared normalizer keeps (P) and (S)
+    construct-comparable."""
+    import re
+    import string
+    s = s.lower()
+    s = "".join(ch for ch in s if ch not in set(string.punctuation))
+    s = re.sub(r"\b(a|an|the)\b", " ", s)
+    return " ".join(s.split())
+
+
+def _match_to_option(decoded, options):
+    """Map a free generation to one of the supplied candidate strings by DIRECTIONAL
+    whole-word containment: a candidate matches iff its normalized text occurs as a
+    contiguous word-span of the normalized generation. The containment SCORE is the
+    candidate's word length (a longer contained candidate is the more specific match,
+    which resolves nested candidates like 'cell' ⊂ 'cell wall'). Returns
+    (matched_idx, flag):
+
+      'ok'        — exactly one top-scoring candidate → matched_idx in 0..len-1.
+      'unmatched' — max score 0 (no candidate contained — e.g. a bare letter or a
+                    no-overlap paraphrase) → matched_idx None, scored INCORRECT (§2).
+      'tie'       — ≥2 candidates share the max score → matched_idx None, INCORRECT.
+
+    Directional (candidate ⊆ generation), so format-only output (e.g. 'A') matches no
+    CONTENT candidate → 'unmatched' — exactly the §2 no-match policy. The unmatched
+    rate is banked as the §2 U_max diagnostic; the heuristic is tuned on DISCOVERY."""
+    g = _normalize_answer(decoded)
+    if not g:
+        return (None, "unmatched")
+    gpad = f" {g} "
+    scores = []
+    for o in options:
+        no = _normalize_answer(o)
+        contained = bool(no) and (f" {no} " in gpad)
+        scores.append(len(no.split()) if contained else 0)
+    top = max(scores)
+    if top == 0:
+        return (None, "unmatched")
+    winners = [k for k, sc in enumerate(scores) if sc == top]
+    if len(winners) > 1:
+        return (None, "tie")
+    return (winners[0], "ok")
+
+
+def _free_gen_em(decoded, gold) -> int:
+    """Open-vocab strict EM (axis S): 1 iff the generation and the gold answer agree
+    after _normalize_answer. No candidate set — the labelled secondary axis."""
+    return int(_normalize_answer(decoded) == _normalize_answer(gold))
+
+
+def mmlu_freegen(decoded, golds) -> dict:
+    """Secondary axis (S) as a PURE re-grade over banked generations: per-item
+    strict normalized-EM vs gold. Weight-free (no model); mmlu_gen2opt calls this on
+    its own decode so P and S are paired per item by construction."""
+    assert len(decoded) == len(golds), f"decoded/golds misaligned: {len(decoded)} vs {len(golds)}"
+    per_item = [_free_gen_em(d, g) for d, g in zip(decoded, golds)]
+    n = len(per_item)
+    assert n > 0, "mmlu_freegen over empty set"
+    return {"task": "MMLU", "metric": "open-vocab strict normalized-EM (axis S, secondary)",
+            "acc": sum(per_item) / n, "acc_pct": round(100 * sum(per_item) / n, 2),
+            "n": n, "per_item": per_item}
+
+
+def _blank_image_generate(model, processor, device, prompts, gray: int = 128,
+                          max_new_tokens: int = 16, batch_size: int = 4) -> list:
+    """NEW blank-image greedy decode loop (the (P)/(S) production read). Uniform gray
+    224² image (parity with mmlu_blankimg), LEFT-pad the batch, generate
+    do_sample=False, decode ONLY the new tokens (gen[:, in_len:]), truncate at the
+    first newline. Returns decoded strings aligned 1:1 to `prompts`. Only `_boot_ci`
+    is shared from e4_capability; e4's `_generate` requires a real image (RefCOCO box
+    decode) and is deliberately not reused (prereg §2/§12)."""
+    import numpy as np
+    import torch
+    from PIL import Image
+
+    tok = processor.tokenizer
+    blank = Image.fromarray(np.full((224, 224, 3), gray, dtype=np.uint8))
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+    orig_side = tok.padding_side
+    tok.padding_side = "left"
+
+    out: list = []
+    for start in range(0, len(prompts), batch_size):
+        chunk = prompts[start:start + batch_size]
+        inp = processor(text=chunk, images=[blank] * len(chunk),
+                        return_tensors="pt", padding="longest").to(device)
+        inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
+        in_len = inp["input_ids"].shape[-1]
+        with torch.inference_mode():
+            gen = model.generate(**inp, max_new_tokens=max_new_tokens, do_sample=False)
+        dec = tok.batch_decode(gen[:, in_len:], skip_special_tokens=True)
+        out.extend(d.split("\n")[0].strip() for d in dec)
+
+    tok.padding_side = orig_side
+    assert len(out) == len(prompts), f"decode count {len(out)} != prompts {len(prompts)}"
+    return out
+
+
+def mmlu_gen2opt(model, processor, device, n_shots: int = 5,
+                 n_per_subject: int | None = None, gray: int = 128,
+                 max_new_tokens: int = 16, batch_size: int = 4,
+                 item_filter=None, decoded_sample: int = 64) -> dict:
+    """KEYSTONE (axis P). Per item, build the SAME 5-shot cloze prompt as `mmlu_cloze`
+    (header + cloze exemplars + question + 'Answer:'), GENERATE freely on the
+    blank-image forward, then map the generation to one of the 4 candidate texts via
+    `_match_to_option` (correct iff the matched candidate is the gold answer; no-match
+    and tie score INCORRECT, §2). Differs from cloze (Z) ONLY production-vs-ranking.
+
+    Banks the open-vocab strict-EM axis (S) from the SAME decode via `mmlu_freegen`
+    (one generation → P and S paired per item). Item order + per_item_hash recipe are
+    IDENTICAL to mmlu_accuracy/mmlu_blankimg/mmlu_cloze, so all four ARM-G axes are
+    position-paired. `item_filter` (hash predicate) selects the discovery / confirmation
+    split before the forward, preserving order."""
+    import hashlib
+    from collections import defaultdict
+    from datasets import load_dataset
+
+    ds = load_dataset(MMLU_REPO, "all")
+    dev, test = ds["dev"], ds["test"]
+    shots_by_subj: dict = defaultdict(list)
+    for r in dev:
+        shots_by_subj[r["subject"]].append(r)
+    test_by_subj: dict = defaultdict(list)
+    for r in test:
+        test_by_subj[r["subject"]].append(r)
+
+    prompts: list = []
+    options_list: list = []
+    answers: list = []
+    golds: list = []
+    hashes: list = []
+    for subj in sorted(test_by_subj):
+        shots = shots_by_subj[subj][:n_shots]
+        assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
+        prefix = _subject_header(subj) + "".join(
+            _q_block_cloze(s["question"], s["choices"][s["answer"]]) for s in shots)
+        rows = test_by_subj[subj]
+        if n_per_subject:
+            rows = rows[:n_per_subject]
+        if item_filter is not None:
+            rows = [r for r in rows if item_filter(
+                hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
+        for r in rows:
+            choices = [str(c).strip() for c in r["choices"]]
+            assert len(choices) == 4, f"MMLU item must have 4 choices, got {len(choices)}"
+            ai = int(r["answer"])
+            prompts.append(prefix + _q_block_cloze(r["question"]))
+            options_list.append(choices)
+            answers.append(ai)
+            golds.append(choices[ai])
+            hashes.append(hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])
+    assert prompts, "mmlu_gen2opt produced no items"
+
+    decoded = _blank_image_generate(model, processor, device, prompts, gray=gray,
+                                    max_new_tokens=max_new_tokens, batch_size=batch_size)
+
+    per_item: list = []
+    flags: list = []
+    matched_idx: list = []
+    for dec, opts, ans in zip(decoded, options_list, answers):
+        idx, flag = _match_to_option(dec, opts)
+        per_item.append(int(idx == ans))   # idx None (unmatched/tie) → 0 (incorrect)
+        flags.append(flag)
+        matched_idx.append(idx)
+
+    n = len(per_item)
+    unmatched = sum(1 for f in flags if f == "unmatched")
+    ties = sum(1 for f in flags if f == "tie")
+    free = mmlu_freegen(decoded, golds)   # axis S, same decode, position-paired
+
+    return {
+        "task": "MMLU", "metric": "gen-into-4-options (axis P, keystone)",
+        "forward": "blank-image", "gray": gray, "max_new_tokens": max_new_tokens,
+        "acc": sum(per_item) / n, "acc_pct": round(100 * sum(per_item) / n, 2),
+        "n": n, "n_shots": n_shots, "n_per_subject": n_per_subject,
+        "per_item": per_item, "per_item_hash": hashes,
+        "matched_idx": matched_idx, "match_flag": flags, "answers": answers,
+        "unmatched_rate": unmatched / n, "tie_rate": ties / n,
+        # secondary axis (S), same decode, position-paired per item:
+        "freegen_per_item": free["per_item"], "freegen_acc": free["acc"],
+        # decoded_raw sample for the U_max audit / journal (not the full transcript):
+        "decoded_sample": decoded[:decoded_sample],
+    }
