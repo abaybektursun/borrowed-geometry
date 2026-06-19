@@ -39,18 +39,17 @@ def test_surgery_identity_and_removal_fraction():
     dWq = rng.standard_normal((m, n)); dWk = rng.standard_normal((m, n))
     Wftq = W0q + dWq; Wftk = W0k + dWk
     layers = [_layer(n, m, Wftq, Wftk)]
-    snap = F._snapshot_qk(layers, [0])
     Q, _ = np.linalg.qr(rng.standard_normal((n, n)))
     Q = Q[:, :k]
-    rem = F._surgery(layers, snap, {0: W0q}, {0: W0k}, {0: Q}, [0], "cpu")
+    rem = F._surgery(layers, {0: Wftq}, {0: Wftk}, {0: W0q}, {0: W0k}, {0: Q}, [0], "cpu")
     QQt = Q @ Q.T
     exp_q = Wftq - dWq @ QQt                      # == W0q + dWq (I − QQᵀ)
     got_q = layers[0].self_attn.q_proj.weight.detach().numpy()
     assert np.abs(got_q - exp_q).max() < 1e-4, np.abs(got_q - exp_q).max()
     assert np.allclose(exp_q, W0q + dWq @ (np.eye(n) - QQt), atol=1e-9)   # the identity
-    num = (dWq @ QQt) ** 2; den = dWq ** 2
-    num = num.sum() + ((dWk @ QQt) ** 2).sum(); den = den.sum() + (dWk ** 2).sum()
-    assert abs(rem - num / den) < 1e-4
+    num = ((dWq @ QQt) ** 2).sum() + ((dWk @ QQt) ** 2).sum()
+    den = (dWq ** 2).sum() + (dWk ** 2).sum()
+    assert abs(rem - num / den) < 1e-9
     assert 0.0 <= rem <= 1.0
 
 
@@ -62,7 +61,7 @@ def test_snapshot_restore_roundtrip():
     layers = [_layer(n, m, Wftq, Wftk)]
     snap = F._snapshot_qk(layers, [0])
     Q, _ = np.linalg.qr(rng.standard_normal((n, n)))
-    F._surgery(layers, snap, {0: W0q}, {0: W0k}, {0: Q[:, :k]}, [0], "cpu")
+    F._surgery(layers, {0: Wftq}, {0: Wftk}, {0: W0q}, {0: W0k}, {0: Q[:, :k]}, [0], "cpu")
     F._restore_qk(layers, snap, [0])
     assert np.abs(layers[0].self_attn.q_proj.weight.detach().numpy() - Wftq).max() < 1e-5
     assert np.abs(layers[0].self_attn.k_proj.weight.detach().numpy() - Wftk).max() < 1e-5
@@ -80,25 +79,21 @@ def test_set_qk_to_base():
 
 
 def test_planted_core_locus_removal():
-    """ΔW reads ONLY span(U): removing U removes all of ΔW (frac≈1); removing an orthogonal subspace
-    removes nothing (frac≈0). This is the core-locus mechanic the verdict rests on."""
+    """ΔW reads ONLY span(U): removing U removes all of ΔW (frac≈1) and restores q to base; removing an
+    orthogonal subspace removes nothing (frac≈0). The core-locus mechanic the verdict rests on."""
     rng = np.random.default_rng(3)
     n, m, k = 24, 20, 4
     Qfull, _ = np.linalg.qr(rng.standard_normal((n, n)))
     U = Qfull[:, :k]                                   # the subspace ΔW reads
     Qperp = Qfull[:, k:2 * k]                          # orthogonal to U
-    R = rng.standard_normal((m, n))
-    dWq = R @ (U @ U.T)                                # ΔW acts only on span(U)
+    dWq = rng.standard_normal((m, n)) @ (U @ U.T)      # ΔW acts only on span(U)
     W0q = rng.standard_normal((m, n)); W0k = rng.standard_normal((m, n))
     Wftq = W0q + dWq
     layers = [_layer(n, m, Wftq, W0k)]                 # ΔWk = 0
-    snap = F._snapshot_qk(layers, [0])
-    rem_U = F._surgery(layers, snap, {0: W0q}, {0: W0k}, {0: U}, [0], "cpu")
-    F._restore_qk(layers, snap, [0])
-    rem_perp = F._surgery(layers, snap, {0: W0q}, {0: W0k}, {0: Qperp}, [0], "cpu")
+    rem_U = F._surgery(layers, {0: Wftq}, {0: W0k}, {0: W0q}, {0: W0k}, {0: U}, [0], "cpu")
+    got = layers[0].self_attn.q_proj.weight.detach().numpy()
     assert rem_U > 0.99, rem_U                          # removing U removes ~all of ΔW
-    assert rem_perp < 0.01, rem_perp                    # orthogonal removes ~none
-    # and removing U restores q to base (W_surg ≈ W0q):
-    F._restore_qk(layers, snap, [0])
-    F._surgery(layers, snap, {0: W0q}, {0: W0k}, {0: U}, [0], "cpu")
-    assert np.abs(layers[0].self_attn.q_proj.weight.detach().numpy() - W0q).max() < 1e-4
+    assert np.abs(got - W0q).max() < 1e-4               # ... and restores q to base
+    # removal fraction of an orthogonal subspace (math uses the unchanged Wft/W0 dicts):
+    rem_perp = F._surgery(layers, {0: Wftq}, {0: W0k}, {0: W0q}, {0: W0k}, {0: Qperp}, [0], "cpu")
+    assert rem_perp < 0.01, rem_perp

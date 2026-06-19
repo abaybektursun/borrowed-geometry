@@ -9,24 +9,17 @@ POST-HOC WEIGHT SURGERY (no retraining). For a fine-tune W_ft = W0 + ΔW, removi
 input subspace span(Q) while KEEPING the base's reading is:
     W_surg = W0 + ΔW (I − Q Qᵀ) = W_ft − ΔW Q Qᵀ        (on q_proj AND k_proj, every layer)
 RECOVERY = ppl(W_ft) − ppl(W_surg) (positive ⇒ base competence restored). REMOVAL FRACTION =
-‖ΔW Q Qᵀ‖²_F / ‖ΔW‖²_F (the fraction of the fine-tune's q/k write removed). The question is recovery
-PER UNIT removed: if removing the tiny U_unt-component recovers disproportionately more base capability
-than matched-random / bottom-σ removals ⇒ the invariant core is the forgetting locus (core-locus) ⇒
-an invariant-core-protected fine-tuning method is motivated. Else complement-locus (the core is
-load-bearing but not where forgetting lives).
+‖ΔW Q Qᵀ‖²_F / ‖ΔW‖²_F. The question is recovery PER UNIT removed: if removing the tiny U_unt-component
+recovers disproportionately more base capability than matched-random / bottom-σ ⇒ the invariant core
+is the forgetting locus (core-locus) ⇒ an invariant-core-protected fine-tuning method is motivated.
+
+PRECISION. U_unt and ΔW are built from the canonical fp64 decoder weights (`_load_decoder`, exactly as
+FUNC defined U_unt). The forward (ppl) runs in bf16, matching FUNC. Per fine-tune we load the decoder
+ONCE (precise weights, downloads the snapshot) and the full model ONCE (bf16 forward, cache hit) — one
+download per fine-tune. The surgical weight W_surg = bf16(W_ft − ΔW QQᵀ) is set on the live model; its
+bf16-cast baseline equals the live model's own loaded q/k (both bf16 of the same checkpoint).
 
 Reuses the FUNC substrate VERBATIM (imported). FAIL LOUD (no try/except, no synthetic fallback).
-
-PIPELINE (one self-terminating GPU job):
-  PRE  load base pt-224; projector idempotent; native blank-image MMLU ~= chance; base ppl recomputed;
-       assert full-model decoder q_proj == _load_decoder q_proj (extraction consistency).
-  GRAM+PRECHECK  Pass 1: load each ft full model, accumulate the q_proj consensus Gram (defines U_unt),
-       measure ppl_ft (whole-model) AND ppl_fullqk (q/k set to base = the max q/k-recoverable forgetting).
-       forgetting set = {ft: ppl_ft − ppl_fullqk >= FORGET_MIN} (q/k-attributable forgetting).
-  SURGERY  Pass 2: build U_unt / bottom-σ / top-σ; for each forgetting ft reload + measure ppl under
-       each surgical arm (U_unt, random band, bottom-σ, top-σ); recovery + removal fraction per arm.
-  VERDICT  core-locus iff U_unt recovers MORE per unit removed than BOTH nulls (paired bootstrap over
-       fine-tunes, lower CI > 0) and captures >= 1.5x the recoverable forgetting fraction.
 
   # smoke (3-ft cloud, tiny eval, FORGET_MIN forced negative so the surgery path runs):
   pg run infra.aws_pg.jobs.forgetting_locus --args="--smoke" --no-weights \
@@ -52,8 +45,6 @@ from infra.aws_pg.jobs.invariant_core_func import (
     _random_subspace,
     _ppl_blankimg,
     _mmlu_blankimg,
-    _blank_image,
-    _load_full_pg1,
     _decoder_layers,
 )
 
@@ -61,25 +52,25 @@ FORGET_MIN = 1.0        # a fine-tune "forgets recoverably via q/k" iff ppl_ft �
 N_RAND_DRAWS = 3        # random null is a band over >=3 draws (matches FUNC).
 
 
-def _qk_weights(layers, L):
+def _load_full(repo, sha, device, dtype):
+    """Load any full PaliGemma model (base OR fine-tune) for the forward. (FUNC's _load_full_pg1
+    hardcodes the base repo; fine-tunes need their own repo id.)"""
+    import torch
+    from transformers import PaliGemmaForConditionalGeneration
+    return PaliGemmaForConditionalGeneration.from_pretrained(
+        repo, revision=sha, torch_dtype=dtype, device_map=device,
+        attn_implementation="eager").eval()
+
+
+def _qk(layers, L):
     return layers[L].self_attn.q_proj, layers[L].self_attn.k_proj
 
 
-def _set_qk_to_base(layers, W0q, W0k, want_layers, device):
-    """Set q_proj,k_proj of every layer to the BASE weights (remove ALL ΔW on q/k = max q/k recovery)."""
-    import torch
-    for L in want_layers:
-        q, k = _qk_weights(layers, L)
-        with torch.no_grad():
-            q.weight.copy_(torch.as_tensor(W0q[L], device=device, dtype=q.weight.dtype))
-            k.weight.copy_(torch.as_tensor(W0k[L], device=device, dtype=k.weight.dtype))
-
-
 def _snapshot_qk(layers, want_layers):
-    """Clone the current q/k weights (the loaded fine-tune) to restore between surgical arms."""
+    """Clone the live (bf16) q/k weights to restore between surgical arms."""
     snap = {}
     for L in want_layers:
-        q, k = _qk_weights(layers, L)
+        q, k = _qk(layers, L)
         snap[(L, "q")] = q.weight.detach().clone()
         snap[(L, "k")] = k.weight.detach().clone()
     return snap
@@ -88,60 +79,43 @@ def _snapshot_qk(layers, want_layers):
 def _restore_qk(layers, snap, want_layers):
     import torch
     for L in want_layers:
-        q, k = _qk_weights(layers, L)
+        q, k = _qk(layers, L)
         with torch.no_grad():
             q.weight.copy_(snap[(L, "q")])
             k.weight.copy_(snap[(L, "k")])
 
 
-def _surgery(layers, snap, W0q, W0k, Q_by_layer, want_layers, device):
-    """Patch q/k in place to W_ft − ΔW Q Qᵀ (ΔW = W_ft − W0). snap holds the fine-tune q/k. Returns the
-    removal fraction ‖ΔW Q Qᵀ‖²/‖ΔW‖² over q+k, all layers. fp32 surgery math."""
+def _set_qk_to_base(layers, W0q, W0k, want_layers, device):
+    """Set q/k of every layer to BASE weights (remove ALL ΔW on q/k = max q/k-recoverable forgetting)."""
+    import torch
+    for L in want_layers:
+        q, k = _qk(layers, L)
+        with torch.no_grad():
+            q.weight.copy_(torch.as_tensor(W0q[L], device=device, dtype=q.weight.dtype))
+            k.weight.copy_(torch.as_tensor(W0k[L], device=device, dtype=k.weight.dtype))
+
+
+def _surgery(layers, Wftq, Wftk, W0q, W0k, Q_by_layer, want_layers, device):
+    """Patch q/k in place to W_surg = W_ft − ΔW Q Qᵀ (ΔW = W_ft − W0), using the PRECISE fp64 decoder
+    weights for the math and casting the result to the live model dtype. Returns the removal fraction
+    ‖ΔW Q Qᵀ‖²/‖ΔW‖² over q+k, all layers."""
+    import numpy as np
     import torch
     num = 0.0
     den = 0.0
     for L in want_layers:
-        Q = torch.as_tensor(Q_by_layer[L], device=device, dtype=torch.float32)   # n x k
-        QQt = Q @ Q.transpose(0, 1)                                              # n x n
-        for tag, proj, W0 in (("q", layers[L].self_attn.q_proj, W0q[L]),
-                              ("k", layers[L].self_attn.k_proj, W0k[L])):
-            Wft = snap[(L, tag)].to(torch.float32)
-            dW = Wft - torch.as_tensor(W0, device=device, dtype=torch.float32)   # m x n
-            removed = dW @ QQt                                                   # m x n
+        Q = np.asarray(Q_by_layer[L], dtype=np.float64)           # n x k
+        QQt = Q @ Q.T                                             # n x n
+        for tag, proj, Wft, W0 in (("q", layers[L].self_attn.q_proj, Wftq[L], W0q[L]),
+                                   ("k", layers[L].self_attn.k_proj, Wftk[L], W0k[L])):
+            dW = np.asarray(Wft, dtype=np.float64) - np.asarray(W0, dtype=np.float64)   # m x n
+            removed = dW @ QQt                                                          # m x n
             num += float((removed ** 2).sum())
             den += float((dW ** 2).sum())
+            Wsurg = np.asarray(Wft, dtype=np.float64) - removed
             with torch.no_grad():
-                proj.weight.copy_((Wft - removed).to(proj.weight.dtype))
+                proj.weight.copy_(torch.as_tensor(Wsurg, device=device, dtype=proj.weight.dtype))
     return num / den if den > 0 else 0.0
-
-
-def _consensus_gram_from_models(repos, shas, W0q, want_layers, processor, device, n_ppl_seq, smoke):
-    """Pass 1: load each ft FULL model once; accumulate the q_proj consensus Gram (defines U_unt),
-    measure ppl_ft (whole-model) and ppl_fullqk (q/k set to base), then delete. Returns (G, ppl_ft,
-    ppl_fullqk, W0k_unused). W0k is read separately (base). FAIL LOUD on zero ΔW."""
-    import numpy as np
-    import torch
-    n = 2048
-    G = {L: np.zeros((n, n), dtype=np.float64) for L in want_layers}
-    ppl_ft = {}
-    ppl_fullqk = {}
-    # base k_proj needed for the full-qk arm; read from the base decoder once (consistency-checked in PRE).
-    for ridx, repo in enumerate(repos):
-        sha = shas[repo]
-        print(f"[forget][gram] {repo}@{sha[:8]} ({ridx+1}/{len(repos)}) ...", flush=True)
-        model = _load_full_pg1(sha, device)
-        layers = _decoder_layers(model)
-        for L in want_layers:
-            Wq = layers[L].self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy()
-            dWq = Wq - W0q[L]
-            fro2 = float((dWq ** 2).sum())
-            assert fro2 > 0, f"zero ΔW q_proj L{L} in {repo}"
-            G[L] += (dWq.T @ dWq) / fro2
-        pp = _ppl_blankimg(model, processor, device, n_seq=n_ppl_seq)
-        ppl_ft[repo] = pp["ppl"]
-        del model, layers
-        _delete_cache(repo)
-    return G, ppl_ft
 
 
 def main():
@@ -182,6 +156,7 @@ def main():
     from transformers import AutoProcessor
     assert torch.cuda.is_available(), "GPU required"
     device = "cuda"
+    bf16 = torch.bfloat16
     api = HfApi()
     n = 2048
 
@@ -197,74 +172,80 @@ def main():
           f"k={k_grid} forget_min={forget_min} smoke={a.smoke} gpu={torch.cuda.get_device_name(0)}",
           flush=True)
 
-    # base q/k (fp64 numpy) from the canonical decoder load (FUNC-consistent U_unt definition).
+    # ---- canonical fp64 base q/k (FUNC-consistent U_unt + ΔW definition).
     w_base = _load_decoder(PG1_REPO, base_sha)
     W0q = {L: w_base[f"layers.{L}.self_attn.q_proj.weight"].to(torch.float64).cpu().numpy()
            for L in want_layers}
     W0k = {L: w_base[f"layers.{L}.self_attn.k_proj.weight"].to(torch.float64).cpu().numpy()
            for L in want_layers}
     base_W0q_torch = {L: w_base[f"layers.{L}.self_attn.q_proj.weight"] for L in want_layers}
-    del w_base
 
     rep = {"object": "forgetting_locus_v1", "base_repo": PG1_REPO, "base_sha": base_sha,
            "cloud_repos": repos, "cloud_shas": shas, "n_ft": len(repos), "layers": want_layers,
            "k_grid": k_grid, "seed": a.seed, "smoke": a.smoke, "forget_min": forget_min,
            "n_rand_draws": N_RAND_DRAWS,
-           "surgery": "W_surg = W_ft − ΔW Q Qᵀ on q_proj+k_proj; recovery = ppl_ft − ppl_surg"}
+           "surgery": "W_surg = W_ft − ΔW Q Qᵀ on q_proj+k_proj (fp64 weights); recovery = ppl_ft − ppl_surg"}
 
     processor = AutoProcessor.from_pretrained(PG1_REPO, revision=base_sha)
 
-    # ---- PRE: base full model — preflight + base ppl + extraction-consistency check.
-    base_model = _load_full_pg1(base_sha, device)
-    layers_b = _decoder_layers(base_model)
-    q0_full = layers_b[want_layers[0]].self_attn.q_proj.weight.detach().to(torch.float64).cpu().numpy()
-    consistency = float(np.abs(q0_full - W0q[want_layers[0]]).max())
-    assert consistency < 1e-3, f"full-model q_proj != _load_decoder q_proj (max {consistency})"
-    # projector idempotency on a random subspace (no U_unt yet)
+    # ---- PRE: base full model (bf16) — preflight + base ppl.
+    base_model = _load_full(PG1_REPO, base_sha, device, bf16)
     Qr = _random_subspace(n, k_grid[0], a.seed)
     Qt = torch.as_tensor(Qr, device=device, dtype=torch.float64)
     xr = torch.randn(3, 5, n, device=device, dtype=torch.float64)
     x1 = xr - (xr @ Qt) @ Qt.transpose(0, 1)
-    x2 = x1 - (x1 @ Qt) @ Qt.transpose(0, 1)
-    proj_resid = float((x2 - x1).abs().max())
+    proj_resid = float(((x1 - (x1 @ Qt) @ Qt.transpose(0, 1)) - x1).abs().max())
     assert proj_resid < 1e-9, f"projector not idempotent: {proj_resid}"
     pre_mmlu = _mmlu_blankimg(base_model, processor, device,
                               n_per_subject=(2 if a.smoke else a.n_mmlu_per))
     d_cached = abs(pre_mmlu["acc_pct"] - a.cached_mmlu)
     base_ppl = _ppl_blankimg(base_model, processor, device, n_seq=a.n_ppl_seq, window=a.ppl_window)["ppl"]
     preflight_ok = bool(a.smoke or d_cached <= a.cached_tol)
-    rep["preflight"] = {"extraction_consistency": consistency, "projector_resid": proj_resid,
-                        "native_blankimg_mmlu_pct": pre_mmlu["acc_pct"], "cached_mmlu": a.cached_mmlu,
-                        "delta": d_cached, "tol": a.cached_tol, "base_ppl": base_ppl, "ok": preflight_ok}
+    rep["preflight"] = {"projector_resid": proj_resid, "native_blankimg_mmlu_pct": pre_mmlu["acc_pct"],
+                        "cached_mmlu": a.cached_mmlu, "delta": d_cached, "tol": a.cached_tol,
+                        "base_ppl": base_ppl, "ok": preflight_ok}
     (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
-    print(f"[forget][PRE] consistency={consistency:.2e} proj={proj_resid:.2e} MMLU={pre_mmlu['acc_pct']:.2f} "
-          f"base_ppl={base_ppl:.3f} ok={preflight_ok}", flush=True)
+    print(f"[forget][PRE] proj={proj_resid:.2e} MMLU={pre_mmlu['acc_pct']:.2f} base_ppl={base_ppl:.3f} "
+          f"ok={preflight_ok}", flush=True)
     assert preflight_ok, f"PREFLIGHT FAIL: MMLU {pre_mmlu['acc_pct']} vs {a.cached_mmlu}"
-    del base_model, layers_b
+    del base_model
     _delete_cache(PG1_REPO)
     torch.cuda.empty_cache()
 
-    # ---- GRAM + PRECHECK (Pass 1): consensus Gram + ppl_ft per fine-tune.
-    G, ppl_ft = _consensus_gram_from_models(repos, shas, W0q, want_layers, processor, device,
-                                            a.n_ppl_seq, a.smoke)
+    # ---- GRAM + PRECHECK (Pass 1): per ft load decoder (fp64 Gram) + full model (bf16 ppl_ft).
+    G = {L: np.zeros((n, n), dtype=np.float64) for L in want_layers}
+    ppl_ft = {}
+    for ridx, repo in enumerate(repos):
+        sha = shas[repo]
+        print(f"[forget][gram] {repo}@{sha[:8]} ({ridx+1}/{len(repos)}) ...", flush=True)
+        w_ft = _load_decoder(repo, sha)
+        for L in want_layers:
+            Wq = w_ft[f"layers.{L}.self_attn.q_proj.weight"].to(torch.float64).cpu().numpy()
+            dWq = Wq - W0q[L]
+            fro2 = float((dWq ** 2).sum())
+            assert fro2 > 0, f"zero ΔW q_proj L{L} in {repo}"
+            G[L] += (dWq.T @ dWq) / fro2
+        del w_ft
+        model = _load_full(repo, sha, device, bf16)
+        ppl_ft[repo] = _ppl_blankimg(model, processor, device, n_seq=a.n_ppl_seq, window=a.ppl_window)["ppl"]
+        del model
+        _delete_cache(repo)
+        torch.cuda.empty_cache()
     rep["ppl_ft"] = ppl_ft
     rep["base_ppl"] = base_ppl
-    # whole-model forgetting per ft (candidate gate); q/k-attributable rec_full computed in Pass 2.
     forgetting = sorted([r for r in repos if ppl_ft[r] - base_ppl >= forget_min],
                         key=lambda r: ppl_ft[r] - base_ppl, reverse=True)
     rep["whole_model_forgetting"] = {r: ppl_ft[r] - base_ppl for r in repos}
     rep["forgetting_candidates"] = forgetting
     (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
-    print(f"[forget][PRECHECK] {len(forgetting)}/{len(repos)} candidates forget "
-          f"(ppl_ft − base >= {forget_min}); top: "
+    print(f"[forget][PRECHECK] {len(forgetting)}/{len(repos)} forget (ppl_ft − base >= {forget_min}); top: "
           f"{[(r.split('ft-')[-1], round(ppl_ft[r]-base_ppl,2)) for r in forgetting[:5]]}", flush=True)
 
     if not forgetting:
         rep["verdict"] = (f"H_no-signal: no fine-tune forgets general LM ppl by >= {forget_min} "
                           f"(max {max(ppl_ft[r]-base_ppl for r in repos):.3f}). VL fine-tuning does not "
                           f"degrade general blank-image perplexity; the q/k surgery has nothing to "
-                          f"recover. Core-vs-complement undecidable on this readout -> pivot to a "
-                          f"deliberate-deletion retraining setup.")
+                          f"recover -> pivot to a deliberate-deletion retraining setup.")
         (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
         print(f"\nFORGET_LOCUS_OK verdict=NO_SIGNAL", flush=True)
         return
@@ -281,7 +262,7 @@ def main():
             Q_bots[(L, k)] = _base_bottom_sigma(W0_torch, k)
             Q_tops[(L, k)] = _base_top_sigma(W0_torch, k)
 
-    # ---- SURGERY (Pass 2): for each forgetting ft, reload + arms.
+    # ---- SURGERY (Pass 2): per forgetting ft reload decoder (precise W_ft) + full model (forward).
     def _ppl_now(model):
         return _ppl_blankimg(model, processor, device, n_seq=a.n_ppl_seq, window=a.ppl_window)["ppl"]
 
@@ -289,11 +270,16 @@ def main():
     for ridx, repo in enumerate(forgetting):
         sha = shas[repo]
         print(f"[forget][surg] {repo}@{sha[:8]} ({ridx+1}/{len(forgetting)}) ...", flush=True)
-        model = _load_full_pg1(sha, device)
+        w_ft = _load_decoder(repo, sha)
+        Wftq = {L: w_ft[f"layers.{L}.self_attn.q_proj.weight"].to(torch.float64).cpu().numpy()
+                for L in want_layers}
+        Wftk = {L: w_ft[f"layers.{L}.self_attn.k_proj.weight"].to(torch.float64).cpu().numpy()
+                for L in want_layers}
+        del w_ft
+        model = _load_full(repo, sha, device, bf16)
         layers = _decoder_layers(model)
         snap = _snapshot_qk(layers, want_layers)
         ft_ppl = ppl_ft[repo]
-        # full-qk arm: set q/k to base -> max q/k-recoverable forgetting.
         _set_qk_to_base(layers, W0q, W0k, want_layers, device)
         ppl_fullqk = _ppl_now(model)
         _restore_qk(layers, snap, want_layers)
@@ -301,20 +287,19 @@ def main():
         per_k = {}
         for k in k_grid:
             arms = {}
-            # U_unt
-            rem = _surgery(layers, snap, W0q, W0k, {L: U_unt[(L, k)] for L in want_layers}, want_layers, device)
+            rem = _surgery(layers, Wftq, Wftk, W0q, W0k,
+                           {L: U_unt[(L, k)] for L in want_layers}, want_layers, device)
             arms["U_unt"] = {"ppl": _ppl_now(model), "removal_frac": rem}
             _restore_qk(layers, snap, want_layers)
-            # bottom-σ, top-σ
             for name, QB in (("bottom_sigma", Q_bots), ("top_sigma", Q_tops)):
-                rem = _surgery(layers, snap, W0q, W0k, {L: QB[(L, k)] for L in want_layers}, want_layers, device)
+                rem = _surgery(layers, Wftq, Wftk, W0q, W0k,
+                               {L: QB[(L, k)] for L in want_layers}, want_layers, device)
                 arms[name] = {"ppl": _ppl_now(model), "removal_frac": rem}
                 _restore_qk(layers, snap, want_layers)
-            # random band
             rand = []
             for d in range(N_RAND_DRAWS):
                 QR = {L: _random_subspace(n, k, a.seed * 104729 + 1000 * d + L) for L in want_layers}
-                rem = _surgery(layers, snap, W0q, W0k, QR, want_layers, device)
+                rem = _surgery(layers, Wftq, Wftk, W0q, W0k, QR, want_layers, device)
                 rand.append({"ppl": _ppl_now(model), "removal_frac": rem})
                 _restore_qk(layers, snap, want_layers)
             arms["random_band"] = rand
@@ -325,7 +310,7 @@ def main():
         surg[repo] = {"ppl_ft": ft_ppl, "ppl_fullqk": ppl_fullqk, "rec_full_qk": rec_full, "k": per_k}
         rep["surgery"] = surg
         (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
-        del model, layers, snap
+        del model, layers, snap, Wftq, Wftk
         _delete_cache(repo)
         torch.cuda.empty_cache()
 
@@ -344,38 +329,35 @@ def main():
             ft_ppl = surg[r]["ppl_ft"]
             rec_full = surg[r]["rec_full_qk"]
             rec_unt = ft_ppl - arms["U_unt"]["ppl"]
-            rem_unt = arms["U_unt"]["removal_frac"]
             rec_bots = ft_ppl - arms["bottom_sigma"]["ppl"]
-            rem_bots = arms["bottom_sigma"]["removal_frac"]
             rand_recs = [ft_ppl - x["ppl"] for x in arms["random_band"]]
-            rand_rems = [x["removal_frac"] for x in arms["random_band"]]
             rec_rand = float(np.mean(rand_recs))
-            rem_rand = float(np.mean(rand_rems))
+            rem_rand = float(np.mean([x["removal_frac"] for x in arms["random_band"]]))
             rows.append({"ft": r, "rec_full": rec_full,
-                         "rec_unt": rec_unt, "rem_unt": rem_unt, "eff_unt": _eff(rec_unt, rem_unt),
+                         "rec_unt": rec_unt, "rem_unt": arms["U_unt"]["removal_frac"],
+                         "eff_unt": _eff(rec_unt, arms["U_unt"]["removal_frac"]),
                          "frac_unt": rec_unt / rec_full if rec_full > 0 else float("nan"),
                          "rec_rand": rec_rand, "rem_rand": rem_rand, "eff_rand": _eff(rec_rand, rem_rand),
                          "frac_rand": rec_rand / rec_full if rec_full > 0 else float("nan"),
-                         "rec_bots": rec_bots, "rem_bots": rem_bots, "eff_bots": _eff(rec_bots, rem_bots),
+                         "rec_bots": rec_bots, "rem_bots": arms["bottom_sigma"]["removal_frac"],
+                         "eff_bots": _eff(rec_bots, arms["bottom_sigma"]["removal_frac"]),
                          "frac_bots": rec_bots / rec_full if rec_full > 0 else float("nan")})
-        # paired bootstrap over ft of the efficiency contrast (drop nan effs).
-        def _boot(key_u, key_n):
-            d = np.array([row[key_u] - row[key_n] for row in rows
-                          if np.isfinite(row[key_u]) and np.isfinite(row[key_n])], dtype=np.float64)
+
+        def _boot(ku, kn):
+            d = np.array([row[ku] - row[kn] for row in rows
+                          if np.isfinite(row[ku]) and np.isfinite(row[kn])], dtype=np.float64)
             if d.size == 0:
                 return {"n": 0, "median": float("nan"), "lo": float("nan"), "hi": float("nan")}
             rng = np.random.default_rng(a.seed)
             meds = [np.median(d[rng.integers(0, d.size, d.size)]) for _ in range(1000)]
             return {"n": int(d.size), "median": float(np.median(d)),
                     "lo": float(np.percentile(meds, 2.5)), "hi": float(np.percentile(meds, 97.5))}
-        c_rand = _boot("eff_unt", "eff_rand")
-        c_bots = _boot("eff_unt", "eff_bots")
-        frac_unt = float(np.nanmedian([row["frac_unt"] for row in rows])) if rows else float("nan")
-        frac_rand = float(np.nanmedian([row["frac_rand"] for row in rows])) if rows else float("nan")
-        frac_bots = float(np.nanmedian([row["frac_bots"] for row in rows])) if rows else float("nan")
-        verdict_k[ks] = {"rows": rows, "eff_contrast_vs_rand": c_rand, "eff_contrast_vs_bots": c_bots,
-                         "median_frac_unt": frac_unt, "median_frac_rand": frac_rand,
-                         "median_frac_bots": frac_bots}
+
+        verdict_k[ks] = {"rows": rows, "eff_contrast_vs_rand": _boot("eff_unt", "eff_rand"),
+                         "eff_contrast_vs_bots": _boot("eff_unt", "eff_bots"),
+                         "median_frac_unt": float(np.nanmedian([r["frac_unt"] for r in rows])) if rows else float("nan"),
+                         "median_frac_rand": float(np.nanmedian([r["frac_rand"] for r in rows])) if rows else float("nan"),
+                         "median_frac_bots": float(np.nanmedian([r["frac_bots"] for r in rows])) if rows else float("nan")}
     rep["verdict_by_k"] = verdict_k
 
     kk = str(k_grid[-1])
@@ -390,22 +372,21 @@ def main():
                           f"reading recovers base LM competence MORE per unit ‖ΔW‖ removed than matched-"
                           f"random AND bottom-σ (eff contrast vs rand median {v['eff_contrast_vs_rand']['median']:.2f} "
                           f"CI[{v['eff_contrast_vs_rand']['lo']:.2f},{v['eff_contrast_vs_rand']['hi']:.2f}]); "
-                          f"U_unt captures median {v['median_frac_unt']:.2f} of the q/k-recoverable forgetting "
-                          f"vs {v['median_frac_rand']:.2f}/{v['median_frac_bots']:.2f}. The invariant core IS "
-                          f"the forgetting locus -> invariant-core-protected fine-tuning is motivated.")
+                          f"U_unt captures median {v['median_frac_unt']:.2f} of q/k-recoverable forgetting vs "
+                          f"{v['median_frac_rand']:.2f}/{v['median_frac_bots']:.2f}. The invariant core IS the "
+                          f"forgetting locus -> invariant-core-protected fine-tuning is motivated.")
     else:
-        rep["verdict"] = (f"COMPLEMENT-LOCUS: across {len(valid)} forgetting fine-tunes, removing ΔW's "
-                          f"U_unt reading does NOT recover base competence more efficiently than matched-"
-                          f"random / bottom-σ (eff contrast vs rand CI"
-                          f"[{v['eff_contrast_vs_rand']['lo']:.2f},{v['eff_contrast_vs_rand']['hi']:.2f}]; "
-                          f"U_unt frac {v['median_frac_unt']:.2f} vs {v['median_frac_rand']:.2f}/"
-                          f"{v['median_frac_bots']:.2f}). The invariant core is load-bearing but NOT where "
-                          f"general-competence forgetting lives.")
+        rep["verdict"] = (f"COMPLEMENT-LOCUS: across {len(valid)} forgetting fine-tunes, removing ΔW's U_unt "
+                          f"reading does NOT recover base competence more efficiently than matched-random / "
+                          f"bottom-σ (eff contrast vs rand CI[{v['eff_contrast_vs_rand']['lo']:.2f},"
+                          f"{v['eff_contrast_vs_rand']['hi']:.2f}]; U_unt frac {v['median_frac_unt']:.2f} vs "
+                          f"{v['median_frac_rand']:.2f}/{v['median_frac_bots']:.2f}). The invariant core is "
+                          f"load-bearing but NOT where general-competence forgetting lives.")
     (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
     print("=" * 78, flush=True)
     print(rep["verdict"], flush=True)
-    print(f"FORGET_LOCUS_OK verdict={'CORE' if core else 'COMPLEMENT'} "
-          f"n_valid={len(valid)} k={k_grid}", flush=True)
+    print(f"FORGET_LOCUS_OK verdict={'CORE' if core else 'COMPLEMENT'} n_valid={len(valid)} k={k_grid}",
+          flush=True)
 
 
 if __name__ == "__main__":
