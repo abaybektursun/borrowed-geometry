@@ -48,7 +48,16 @@ Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws
 
 ## 2026-06-19 — timed probe launched (3 ft, production settings)
 - `results/forget_probe`: 3 ft, all 18 layers, 120/40 windows, k=32/128, sdpa — to measure per-ft time
-  and confirm sdpa works on PaliGemma-1 before the 24-ft run. [running]
+  and confirm sdpa works on PaliGemma-1 before the 24-ft run.
+
+## 2026-06-19 — probe timing: sdpa confirmed, bottleneck is download (the perf theory was right)
+- Per-ft Pass-1 breakdown: **decoder download ~100s | full-load 1s | ppl(40w) 3s**. So eager attention
+  was the killer (~15s/window inferred → sdpa ~0.075s/window, ~200×); the remaining cost is just the HF
+  download (~100s/ft). Projected 24-ft run: Pass 1 ~42 min + capped surgery ~40 min ≈ **~90 min** (was
+  >7h, timed out). Budget 300 min is ample.
+- Probe PRECHECK (40 windows): vqav2 +22.6, gqa +1.7 forget; ai2d <1.0 (dropped). sdpa works on
+  PaliGemma-1 (no error). Surgery running at 120 windows — validates the full path before the 24-ft run.
+- Open: probe verdict (2-ft, validation only), then launch the real 24-ft run.
 
 ## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
 - I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
