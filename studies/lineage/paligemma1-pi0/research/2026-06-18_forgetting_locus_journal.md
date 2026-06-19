@@ -98,6 +98,17 @@ Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws
 - Lesson banked: validate a perf/impl change against the FUNC-anchored base number (base_ppl ≈ 22.4)
   in preflight BEFORE trusting any downstream contrast. The preflight caught it — process working.
 
+## 2026-06-19 — eager probe: eager is FAST (the sdpa detour was a red herring)
+- Eager timing: **decoder+gram 98s | full-load 1s | ppl(40w) 3s** — eager ppl is identical to sdpa (3s);
+  eager is NOT slow. Preflight under eager: MMLU 22.81 (= eager reference), base_ppl 20.8@60w (|d|1.6<tol,
+  the new gate PASSES). So the first 24-ft timeout (7 ft in 7h, ~58 min between ft) was a **download
+  transient** (HF throttle / hung fetch), not attention cost. Eager is both correct and fast.
+- Consequence: the full 120-window 24-ft run is feasible under eager (~85 min projected: Pass 1 24×~101s
+  + capped surgery). No window reduction needed. The download-transient risk remains — budget generously.
+- Open: let the eager probe finish (surgeries vqav2) to read the CORRECT eager fullqk_rec — decides
+  whether the coherence-confound (negative fullqk_rec) is real or was an sdpa artifact — then launch the
+  full eager 24-ft confirmation.
+
 ## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
 - I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
   recovery was tiny (~0.01–0.02 ppl) even relative to the already-small q/k-attributable forgetting
