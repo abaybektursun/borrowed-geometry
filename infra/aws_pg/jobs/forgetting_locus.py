@@ -52,14 +52,15 @@ FORGET_MIN = 1.0        # a fine-tune "forgets recoverably via q/k" iff ppl_ft �
 N_RAND_DRAWS = 3        # random null is a band over >=3 draws (matches FUNC).
 
 
-def _load_full(repo, sha, device, dtype):
+def _load_full(repo, sha, device, dtype, attn="sdpa"):
     """Load any full PaliGemma model (base OR fine-tune) for the forward. (FUNC's _load_full_pg1
-    hardcodes the base repo; fine-tunes need their own repo id.)"""
+    hardcodes the base repo AND uses eager attention for its forward hooks; this job patches WEIGHTS,
+    not activations, so sdpa is correct and ~5-10x faster than eager on the ppl forward.)"""
     import torch
     from transformers import PaliGemmaForConditionalGeneration
     return PaliGemmaForConditionalGeneration.from_pretrained(
         repo, revision=sha, torch_dtype=dtype, device_map=device,
-        attn_implementation="eager").eval()
+        attn_implementation=attn).eval()
 
 
 def _qk(layers, L):
@@ -124,7 +125,9 @@ def main():
     ap.add_argument("--ft-tasks", default="", help="comma slugs; empty => all -224 (the N5c cloud)")
     ap.add_argument("--layers", default="", help="comma layer idxs; empty => all 18")
     ap.add_argument("--k-grid", default="32,128")
-    ap.add_argument("--n-ppl-seq", type=int, default=120)
+    ap.add_argument("--n-ppl-seq", type=int, default=120, help="windows for the surgery-arm ppl")
+    ap.add_argument("--n-precheck", type=int, default=40, help="windows for the Pass-1 forgetting ranking")
+    ap.add_argument("--max-surgery", type=int, default=10, help="cap on #forgetting ft taken to surgery")
     ap.add_argument("--ppl-window", type=int, default=512)
     ap.add_argument("--forget-min", type=float, default=FORGET_MIN)
     ap.add_argument("--n-mmlu-per", type=int, default=2)
@@ -140,6 +143,8 @@ def main():
     if a.smoke:
         k_grid = [32]
         a.n_ppl_seq = 8
+        a.n_precheck = 6
+        a.max_surgery = 3
         want_layers = [0, 9, 17]
         forget_min = -1e9      # force every ft into the forgetting set so the surgery path is exercised
         if not a.ft_tasks.strip():
@@ -213,11 +218,13 @@ def main():
     torch.cuda.empty_cache()
 
     # ---- GRAM + PRECHECK (Pass 1): per ft load decoder (fp64 Gram) + full model (bf16 ppl_ft).
+    import time
     G = {L: np.zeros((n, n), dtype=np.float64) for L in want_layers}
     ppl_ft = {}
     for ridx, repo in enumerate(repos):
         sha = shas[repo]
         print(f"[forget][gram] {repo}@{sha[:8]} ({ridx+1}/{len(repos)}) ...", flush=True)
+        t0 = time.time()
         w_ft = _load_decoder(repo, sha)
         for L in want_layers:
             Wq = w_ft[f"layers.{L}.self_attn.q_proj.weight"].to(torch.float64).cpu().numpy()
@@ -226,20 +233,31 @@ def main():
             assert fro2 > 0, f"zero ΔW q_proj L{L} in {repo}"
             G[L] += (dWq.T @ dWq) / fro2
         del w_ft
+        t1 = time.time()
         model = _load_full(repo, sha, device, bf16)
-        ppl_ft[repo] = _ppl_blankimg(model, processor, device, n_seq=a.n_ppl_seq, window=a.ppl_window)["ppl"]
+        t2 = time.time()
+        ppl_ft[repo] = _ppl_blankimg(model, processor, device, n_seq=a.n_precheck, window=a.ppl_window)["ppl"]
+        t3 = time.time()
         del model
         _delete_cache(repo)
         torch.cuda.empty_cache()
-    rep["ppl_ft"] = ppl_ft
+        print(f"[forget][gram]   decoder+gram {t1-t0:.0f}s | full-load {t2-t1:.0f}s | ppl({a.n_precheck}w) "
+              f"{t3-t2:.0f}s | ppl_ft={ppl_ft[repo]:.2f}", flush=True)
+    rep["ppl_ft_precheck"] = ppl_ft
     rep["base_ppl"] = base_ppl
-    forgetting = sorted([r for r in repos if ppl_ft[r] - base_ppl >= forget_min],
-                        key=lambda r: ppl_ft[r] - base_ppl, reverse=True)
-    rep["whole_model_forgetting"] = {r: ppl_ft[r] - base_ppl for r in repos}
-    rep["forgetting_candidates"] = forgetting
+    rep["n_precheck"] = a.n_precheck
+    all_forgetting = sorted([r for r in repos if ppl_ft[r] - base_ppl >= forget_min],
+                            key=lambda r: ppl_ft[r] - base_ppl, reverse=True)
+    forgetting = all_forgetting[:a.max_surgery]      # cap the surgery set (no silent truncation: logged)
+    dropped = all_forgetting[a.max_surgery:]
+    rep["whole_model_forgetting_precheck"] = {r: ppl_ft[r] - base_ppl for r in repos}
+    rep["forgetting_all"] = all_forgetting
+    rep["forgetting_surgered"] = forgetting
+    rep["forgetting_dropped_over_cap"] = dropped
     (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
-    print(f"[forget][PRECHECK] {len(forgetting)}/{len(repos)} forget (ppl_ft − base >= {forget_min}); top: "
-          f"{[(r.split('ft-')[-1], round(ppl_ft[r]-base_ppl,2)) for r in forgetting[:5]]}", flush=True)
+    print(f"[forget][PRECHECK] {len(all_forgetting)}/{len(repos)} forget (precheck ppl_ft − base >= "
+          f"{forget_min}); surgering top {len(forgetting)} (cap {a.max_surgery}); dropped {len(dropped)}. "
+          f"top: {[(r.split('ft-')[-1], round(ppl_ft[r]-base_ppl,2)) for r in all_forgetting[:8]]}", flush=True)
 
     if not forgetting:
         rep["verdict"] = (f"H_no-signal: no fine-tune forgets general LM ppl by >= {forget_min} "
@@ -279,7 +297,7 @@ def main():
         model = _load_full(repo, sha, device, bf16)
         layers = _decoder_layers(model)
         snap = _snapshot_qk(layers, want_layers)
-        ft_ppl = ppl_ft[repo]
+        ft_ppl = _ppl_now(model)            # full n_ppl_seq baseline (unpatched), the recovery contrast anchor
         _set_qk_to_base(layers, W0q, W0k, want_layers, device)
         ppl_fullqk = _ppl_now(model)
         _restore_qk(layers, snap, want_layers)
