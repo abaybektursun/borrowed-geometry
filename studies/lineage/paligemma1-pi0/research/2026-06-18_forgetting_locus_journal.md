@@ -59,6 +59,28 @@ Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws
   PaliGemma-1 (no error). Surgery running at 120 windows — validates the full path before the 24-ft run.
 - Open: probe verdict (2-ft, validation only), then launch the real 24-ft run.
 
+## 2026-06-19 — probe verdict exposed a DESIGN CONFOUND (the probe earned its keep)
+- Probe surgery (120 windows, validation): vqav2 ft_ppl=67.54, **fullqk_rec = −21.66** — removing the
+  fine-tune's ENTIRE q/k change (q/k→base) makes general ppl WORSE (67.5→89.2), not better. gqa
+  fullqk_rec=+0.72 (negligible). Both below forget_min=1.0 → n_valid=0 → COMPLEMENT by default.
+- **The confound:** post-hoc partial weight surgery on a COHERENT fine-tune breaks coherence — "recovery"
+  (ppl_ft − ppl_surg) can be NEGATIVE because the q/k changes partially compensate for forgetting driven
+  elsewhere; ripping them out loses that compensation. So "remove ΔW → undo forgetting" does not hold for
+  q/k on these fine-tunes.
+- **The finding (real, not an artifact):** VL fine-tuning's general-ppl forgetting is NOT located in
+  (removable from) the attention q/k weights — it lives in the complement (v/o/mlp/embeddings) and/or is
+  a coherent whole-model property. The load-bearing invariant core (q/k U_unt) is therefore not the
+  forgetting locus; protecting it would not prevent this forgetting.
+- **Prediction update (still pre-unblind on the 24-ft confirmation):** now STRONGLY toward
+  COMPLEMENT-LOCUS / "q/k is not the forgetting locus" (was weakly so). What would still surprise me: a
+  subset of the 24 ft with positive rec_full_qk where U_unt captures it disproportionately (heterogeneity).
+- **Methodological note for the result:** the pre-registered decision rule handles this (VOID/complement),
+  but the honest framing is that the post-hoc gate shows forgetting is not in removable q/k weight-space;
+  the cleaner training-time test (fine-tune WITH U_unt protected) remains formally unrun — and per the
+  pre-registered gate logic, the post-hoc null gates AGAINST investing in it.
+- Decision: complete the pre-registered 24-ft confirmation (cheap, ~90 min, full picture + heterogeneity),
+  then report honestly incl. the confound. Open: the 24-ft run.
+
 ## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
 - I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
   recovery was tiny (~0.01–0.02 ppl) even relative to the already-small q/k-attributable forgetting
