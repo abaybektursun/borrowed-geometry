@@ -109,6 +109,19 @@ Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws
   whether the coherence-confound (negative fullqk_rec) is real or was an sdpa artifact — then launch the
   full eager 24-ft confirmation.
 
+## 2026-06-19 — eager probe surgery: the sdpa "Frankenstein" was an artifact; q/k carries ~0 forgetting
+- Eager (correct) vqav2: ft_ppl=59.19, **fullqk_rec = +0.84** (sdpa had −21.66). So the negative
+  "coherence confound" was an sdpa artifact. Under correct forwards, removing ALL of vqav2's q/k ΔW
+  recovers only **+0.84 ppl out of its ~+37 whole-model forgetting** — q/k is roughly neutral, carrying
+  essentially none of the general-ppl forgetting. U_unt rec = −0.01 (rem 0.002), rand rec = +0.16.
+- Reading: the forgetting is in the COMPLEMENT of q/k (v/o/mlp/embeddings). The load-bearing q/k
+  invariant core is preserved-and-load-bearing yet is NOT where VL fine-tuning loses general competence.
+  +0.84 < forget_min=1.0 → vqav2 is VOID; if this holds across the cloud the verdict is COMPLEMENT-LOCUS.
+- This is the original (pre-sdpa) prediction landing, for a cleaner reason than the retracted confound.
+- Launch the full eager 24-ft confirmation (pre-registered forget_min=1.0, k=32/128, 120w, cap 12) to
+  confirm across all 24 + check heterogeneity. rep["surgery"] will hold per-ft rec_full_qk for the full
+  picture even if n_valid=0 (COMPLEMENT-default).
+
 ## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
 - I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
   recovery was tiny (~0.01–0.02 ppl) even relative to the already-small q/k-attributable forgetting
