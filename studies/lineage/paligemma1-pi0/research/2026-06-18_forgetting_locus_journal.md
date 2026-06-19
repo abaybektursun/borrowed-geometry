@@ -122,6 +122,58 @@ Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws
   confirm across all 24 + check heterogeneity. rep["surgery"] will hold per-ft rec_full_qk for the full
   picture even if n_valid=0 (COMPLEMENT-default).
 
+## 2026-06-19 — UNBLIND: COMPLEMENT-LOCUS (verified from forgetting_locus.json @ forget_locus_eager)
+- Eager full run, exit=0, base_ppl=22.426 (|d|=0.004 vs FUNC anchor — gate clean). 12/24 ft forget ≥1.
+- **VL fine-tuning catastrophically forgets general LM ppl:** refcoco-seg +42365, scicap +1429,
+  screen2words +191, vqav2 +33; 8 more at +1.3..+8. (output-format/task specialization destroys general
+  text modeling.)
+- **The forgetting is overwhelmingly NOT in attention q/k weights.** Removing ALL q/k ΔW (fullqk) recovers
+  only 8% of refcoco-seg's forgetting (3434/42365), 3% of vqav2's (0.85/33), <1 ppl for most ft → it lives
+  in the COMPLEMENT (v/o/mlp/embeddings).
+- **U_unt is the LEAST-recoverable place.** Median fraction of q/k-recoverable forgetting captured: U_unt
+  0.023 < random 0.075 < bottom-σ 0.059 (k=128, 4 valid ft). For refcoco-seg, removing U_unt *worsens*
+  ppl by 570 (rec_unt=−570 vs rand +240) — its FUNC load-bearing role in action. → **COMPLEMENT-LOCUS**:
+  the load-bearing invariant core is preserved-and-load-bearing yet NOT where forgetting lives.
+- **Honest power caveat:** n_valid=4 (rec_full_qk ≥ 1: refcoco-seg, scicap, screen2words, docvqa), and the
+  efficiency bootstrap is outlier-dominated (CI [−72948, 2495], uninformative). The ROBUST claims are
+  descriptive: (a) the forgetting magnitude, (b) its localization to the complement of q/k, (c) U_unt
+  median-frac < both nulls. The formal core-vs-complement bootstrap is underpowered; I will NOT over-claim
+  a tight statistical result.
+- **Prediction outcome:** my pre-unblind prediction (weak complement-locus / "q/k not the forgetting
+  locus") LANDED. The mission read: protecting the q/k invariant core would NOT prevent forgetting; the
+  anti-forgetting lever (if any) is in v/o/mlp — a clean redirect, not a measured win.
+- Open: adversarial critic on the COMPLEMENT verdict + underpowering; then result doc + figures + index.
+
+## 2026-06-19 — POST-CRITIC CORRECTION (the critic caught overclaims in the unblind entry above)
+The adversarial critic verified everything from the JSON and flagged that my unblind framing above
+OVERCLAIMS. Corrections (these supersede the over-stated bullets above):
+- **The formal efficiency bootstrap is UNINFORMATIVE**, not evidence for complement: vs_rand CI
+  [−72948, +2495], vs_bots [−58807, +107], n=4, dominated by refcoco-seg. The frozen rule maps a wide CI
+  to not-CORE by construction, so the DECISION ("core-locus not demonstrated → don't build the
+  U_unt-protection method") is justified — but I must NOT report the CI as positive evidence FOR complement.
+- **"U_unt recovers LESS than both nulls" is NOT robust — DROPPED.** True for 3/4 valid ft at k=128
+  (scicap breaks it), and the median sign-FLIPS at k=32 (U_unt between the nulls there). The safe claim is
+  "U_unt is not disproportionately efficient," not "U_unt is worse."
+- **The refcoco U_unt-worsening (−570) is SHARED by bottom-σ (−467)** → a generic low-σ-direction effect on
+  one outlier, NOT a U_unt-specific "load-bearing" signal. Dropped that reading.
+- **"Overwhelmingly in the complement" → magnitude-weighted only.** Per-task q/k share ranges 2–59%
+  (refcoco 7.9%, vqav2 2.0%, most <12%, but scicap 23%, widgetcap 19%, screen2words 59%). State the range.
+- **Robust claims (SOUND), independent of the bootstrap:** (a) VL fine-tuning catastrophically forgets
+  general LM ppl (magnitudes stable across window counts); (b) for the biggest forgetters and most ft the
+  majority of forgetting is NOT q/k-recoverable (so largely in the complement v/o/mlp/embeddings, task-
+  dependent 2–59%); (c) core-locus is NOT demonstrated — no evidence U_unt is the efficient forgetting
+  locus → the q/k-U_unt-protection anti-forgetting method is not motivated.
+- §7's BH-FDR/draw-stability were not surfaced in the JSON (minor reporting gap; verdict doesn't rest on
+  them). Result + figures will use the corrected framing.
+
+## 2026-06-19 — closeout
+- Result doc `2026-06-18_forgetting_locus_result.md` + figures F1 (forgetting magnitude + q/k share) and
+  F2 (locus test, honest k-fragility) written with the post-critic framing. Verdict COMPLEMENT-LOCUS
+  (core-locus not demonstrated); robust descriptive claims = catastrophic general-ppl forgetting +
+  localization to the complement of q/k (task-dependent 2–59%). Mission read: q/k-U_unt-protection NOT
+  motivated; the anti-forgetting lever, if any, is in v/o/mlp. Result is a clean redirect/null, not a
+  measured win. Committed.
+
 ## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
 - I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
   recovery was tiny (~0.01–0.02 ppl) even relative to the already-small q/k-attributable forgetting
