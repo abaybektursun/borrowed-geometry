@@ -1,0 +1,528 @@
+{
+  "torch": "2.12.0+cu130",
+  "n_items": 14042,
+  "arms": [
+    "base",
+    "floor",
+    "pi0",
+    "pi05",
+    "pi0_baseembed",
+    "pi05_baseembed"
+  ],
+  "theta_mcq_inherited": 0.1,
+  "seeds": {
+    "floor": 1337,
+    "matched_dw": 20260619,
+    "shuffle": 4242,
+    "boot": 1337
+  },
+  "mcq_anchors_recompute": {
+    "vlat_base": 40.97,
+    "vlat_floor": 24.33,
+    "theta": 0.1,
+    "source": "VLAT @ c9c8773 \u2014 recomputed in-run as base/floor arms"
+  },
+  "vocab_parity": {
+    "max_token_id": 235657,
+    "n_candidates_checked": 456,
+    "shared_vocab_ceiling": 256000
+  },
+  "meta": {
+    "base": {
+      "readout": "base-embed (own); CLOZE+MCQ CEILING",
+      "mcq_acc_pct": 40.97,
+      "cloze_acc_pct": 41.8
+    },
+    "floor": {
+      "readout": "random-decoder + base-embed; CLOZE+MCQ FLOOR",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 1.12841796875,
+      "mcq_acc_pct": 24.33,
+      "cloze_acc_pct": 24.6
+    },
+    "pi0": {
+      "readout": "own-embed (tied lm_head)",
+      "source_sha": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "vocab": 257152,
+      "mcq_acc_pct": 25.15,
+      "cloze_acc_pct": 24.16
+    },
+    "pi05": {
+      "readout": "own-embed (tied lm_head)",
+      "source_sha": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "vocab": 257152,
+      "mcq_acc_pct": 25.59,
+      "cloze_acc_pct": 26.46
+    },
+    "pi0_baseembed": {
+      "readout": "pi0 decoder + BASE-embed (own-vs-base-embed cloze equivalence control)",
+      "source_sha": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 0.8515625,
+      "mcq_acc_pct": 25.18,
+      "cloze_acc_pct": 24.29
+    },
+    "pi05_baseembed": {
+      "readout": "pi05 decoder + BASE-embed (own-vs-base-embed cloze equivalence control)",
+      "source_sha": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 2.154296875,
+      "mcq_acc_pct": 25.27,
+      "cloze_acc_pct": 25.89
+    }
+  },
+  "acc_pct": {
+    "mcq": {
+      "base": 40.97,
+      "floor": 24.33,
+      "pi0": 25.15,
+      "pi05": 25.59,
+      "pi0_baseembed": 25.18,
+      "pi05_baseembed": 25.27
+    },
+    "cloze": {
+      "base": 41.8,
+      "floor": 24.6,
+      "pi0": 24.16,
+      "pi05": 26.46,
+      "pi0_baseembed": 24.29,
+      "pi05_baseembed": 25.89
+    }
+  },
+  "cloze_dynamic_range": {
+    "ceiling": 0.41796040450078337,
+    "floor": 0.2460475715710013,
+    "span": 0.17191283292978207,
+    "span_ci": [
+      0.17220274889616863,
+      0.16123059393248823,
+      0.18345143142002565
+    ],
+    "adequate_for_S": true,
+    "note": "S_cloze usable"
+  },
+  "mcq_span": {
+    "ceiling": 0.4096994730095428,
+    "floor": 0.24334140435835352,
+    "span": 0.16635806865118927
+  },
+  "label_shuffle": {
+    "ceiling_shuffled_acc": 0.2477567298105683,
+    "chance": 0.25,
+    "cloze_axis_valid": true,
+    "note": "cloze tracks content (collapses to chance under shuffle)"
+  },
+  "policies": {
+    "pi0": {
+      "confirmation": {
+        "name": "pi0",
+        "verdict": "H_genuine-deletion (cloze ALSO at FLOOR \u2192 content gone at the policy)",
+        "mcq_S_text": 0.022425249169435214,
+        "mcq_floored": true,
+        "cloze_acc": 0.24366027103179927,
+        "cloze_ci": [
+          0.24367838454313698,
+          0.23413390580974106,
+          0.2535992217898833
+        ],
+        "cloze_floor": 0.24594123171877097,
+        "cloze_ceiling": 0.4074869180195894,
+        "cloze_midpoint": 0.3267140748691802,
+        "closer_to_ceiling": false,
+        "ci_excludes_floor": false,
+        "bootstrap": {
+          "acc": {
+            "cloze_policy": [
+              0.24367838454313698,
+              0.23413390580974106,
+              0.2535992217898833
+            ],
+            "cloze_floor": [
+              0.24610411914665234,
+              0.23654568630081846,
+              0.2561418220850664
+            ],
+            "cloze_ceiling": [
+              0.4072743861532268,
+              0.39594458607272237,
+              0.4187575472963907
+            ],
+            "mcq_policy": [
+              0.249565678250369,
+              0.2396316919361331,
+              0.2597645243526097
+            ]
+          },
+          "contrast": {
+            "cloze_minus_floor": [
+              -0.0024257346035153624,
+              -0.016637595599087618,
+              0.011948208774989932
+            ],
+            "ceiling_minus_cloze": [
+              0.1635960016100899,
+              0.1485274386153227,
+              0.17764658526767743
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 7453
+        },
+        "n": 7453
+      },
+      "discovery": {
+        "name": "pi0",
+        "verdict": "H_genuine-deletion (cloze ALSO at FLOOR \u2192 content gone at the policy)",
+        "mcq_S_text": 0.040495867768595054,
+        "mcq_floored": true,
+        "cloze_acc": 0.23933829109121263,
+        "cloze_ci": [
+          0.23898345727728032,
+          0.22916603429959023,
+          0.248596145090302
+        ],
+        "cloze_floor": 0.24616785551677037,
+        "cloze_ceiling": 0.42980725451510093,
+        "cloze_midpoint": 0.33798755501593564,
+        "closer_to_ceiling": false,
+        "ci_excludes_floor": false,
+        "bootstrap": {
+          "acc": {
+            "cloze_policy": [
+              0.23898345727728032,
+              0.22916603429959023,
+              0.248596145090302
+            ],
+            "cloze_floor": [
+              0.24634466535134314,
+              0.2350849901350736,
+              0.256943390499317
+            ],
+            "cloze_ceiling": [
+              0.4295724692669601,
+              0.4176658066474427,
+              0.4416451661860677
+            ],
+            "mcq_policy": [
+              0.25345135832448024,
+              0.24267339505236,
+              0.264228259219912
+            ]
+          },
+          "contrast": {
+            "cloze_minus_floor": [
+              -0.007361208074062831,
+              -0.021099559872514807,
+              0.0057671877371376365
+            ],
+            "ceiling_minus_cloze": [
+              0.19058901198967976,
+              0.17574745788435273,
+              0.20625663985430262
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 6589
+        },
+        "n": 6589
+      },
+      "full": {
+        "name": "pi0",
+        "verdict": "H_genuine-deletion (cloze ALSO at FLOOR \u2192 content gone at the policy)",
+        "mcq_S_text": 0.0314830157415077,
+        "mcq_floored": true,
+        "cloze_acc": 0.2416322461187865,
+        "cloze_ci": [
+          0.2417679817689788,
+          0.23479561316051845,
+          0.24868430423016666
+        ],
+        "cloze_floor": 0.2460475715710013,
+        "cloze_ceiling": 0.41796040450078337,
+        "cloze_midpoint": 0.3320039880358923,
+        "closer_to_ceiling": false,
+        "ci_excludes_floor": false,
+        "bootstrap": {
+          "acc": {
+            "cloze_policy": [
+              0.2417679817689788,
+              0.23479561316051845,
+              0.24868430423016666
+            ],
+            "cloze_floor": [
+              0.24605818259507192,
+              0.2389242985329725,
+              0.2530978493092152
+            ],
+            "cloze_ceiling": [
+              0.41826093149124055,
+              0.41011786070360345,
+              0.42650797607178464
+            ],
+            "mcq_policy": [
+              0.2513515880928643,
+              0.2444096282580829,
+              0.2578745905141718
+            ]
+          },
+          "contrast": {
+            "cloze_minus_floor": [
+              -0.00429020082609315,
+              -0.01452962540948584,
+              0.005771969804871077
+            ],
+            "ceiling_minus_cloze": [
+              0.1764929497222618,
+              0.16536105967810852,
+              0.18744480843184733
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 14042
+        },
+        "n": 14042
+      }
+    },
+    "pi05": {
+      "confirmation": {
+        "name": "pi05",
+        "verdict": "H_genuine-deletion (cloze ALSO at FLOOR \u2192 content gone at the policy)",
+        "mcq_S_text": 0.07890365448504993,
+        "mcq_floored": true,
+        "cloze_acc": 0.2648597880048303,
+        "cloze_ci": [
+          0.26504052059573324,
+          0.2550650744666577,
+          0.27506037837112574
+        ],
+        "cloze_floor": 0.24594123171877097,
+        "cloze_ceiling": 0.4074869180195894,
+        "cloze_midpoint": 0.3267140748691802,
+        "closer_to_ceiling": false,
+        "ci_excludes_floor": true,
+        "bootstrap": {
+          "acc": {
+            "cloze_policy": [
+              0.26504052059573324,
+              0.2550650744666577,
+              0.27506037837112574
+            ],
+            "cloze_floor": [
+              0.24610411914665234,
+              0.23654568630081846,
+              0.2561418220850664
+            ],
+            "cloze_ceiling": [
+              0.4072743861532268,
+              0.39594458607272237,
+              0.4187575472963907
+            ],
+            "mcq_policy": [
+              0.25879390849322426,
+              0.2498289279484771,
+              0.2686166644304307
+            ]
+          },
+          "contrast": {
+            "cloze_minus_floor": [
+              0.018936401449080906,
+              0.004826915336106248,
+              0.032335972091775106
+            ],
+            "ceiling_minus_cloze": [
+              0.14223386555749362,
+              0.1271937474842345,
+              0.1556420233463035
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 7453
+        },
+        "n": 7453
+      },
+      "discovery": {
+        "name": "pi05",
+        "verdict": "H_genuine-deletion (cloze ALSO at FLOOR \u2192 content gone at the policy)",
+        "mcq_S_text": 0.035537190082644686,
+        "mcq_floored": true,
+        "cloze_acc": 0.264228259219912,
+        "cloze_ci": [
+          0.26411534375474277,
+          0.252690089543178,
+          0.2747002580057672
+        ],
+        "cloze_floor": 0.24616785551677037,
+        "cloze_ceiling": 0.42980725451510093,
+        "cloze_midpoint": 0.33798755501593564,
+        "closer_to_ceiling": false,
+        "ci_excludes_floor": true,
+        "bootstrap": {
+          "acc": {
+            "cloze_policy": [
+              0.26411534375474277,
+              0.252690089543178,
+              0.2747002580057672
+            ],
+            "cloze_floor": [
+              0.24634466535134314,
+              0.2350849901350736,
+              0.256943390499317
+            ],
+            "cloze_ceiling": [
+              0.4295724692669601,
+              0.4176658066474427,
+              0.4416451661860677
+            ],
+            "mcq_policy": [
+              0.2528873880710275,
+              0.24236985885566856,
+              0.26377674912733345
+            ]
+          },
+          "contrast": {
+            "cloze_minus_floor": [
+              0.017770678403399607,
+              0.0027280315677644315,
+              0.032781909242677154
+            ],
+            "ceiling_minus_cloze": [
+              0.16545712551221733,
+              0.15085369555319475,
+              0.17908635604795875
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 6589
+        },
+        "n": 6589
+      },
+      "full": {
+        "name": "pi05",
+        "verdict": "H_genuine-deletion (cloze ALSO at FLOOR \u2192 content gone at the policy)",
+        "mcq_S_text": 0.05716652858326416,
+        "mcq_floored": true,
+        "cloze_acc": 0.2645634524996439,
+        "cloze_ci": [
+          0.26463381284717274,
+          0.256943455348241,
+          0.2719021506907848
+        ],
+        "cloze_floor": 0.2460475715710013,
+        "cloze_ceiling": 0.41796040450078337,
+        "cloze_midpoint": 0.3320039880358923,
+        "closer_to_ceiling": false,
+        "ci_excludes_floor": true,
+        "bootstrap": {
+          "acc": {
+            "cloze_policy": [
+              0.26463381284717274,
+              0.256943455348241,
+              0.2719021506907848
+            ],
+            "cloze_floor": [
+              0.24605818259507192,
+              0.2389242985329725,
+              0.2530978493092152
+            ],
+            "cloze_ceiling": [
+              0.41826093149124055,
+              0.41011786070360345,
+              0.42650797607178464
+            ],
+            "mcq_policy": [
+              0.25574035037743914,
+              0.24832288847742487,
+              0.2628542942600769
+            ]
+          },
+          "contrast": {
+            "cloze_minus_floor": [
+              0.01857563025210084,
+              0.008971300384560604,
+              0.029271115225751335
+            ],
+            "ceiling_minus_cloze": [
+              0.15362711864406783,
+              0.14342686227033186,
+              0.16344359777809428
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 14042
+        },
+        "n": 14042
+      }
+    }
+  },
+  "own_vs_base_embed_cloze": {
+    "pi0": {
+      "own_embed_cloze": 0.2416322461187865,
+      "base_embed_cloze": 0.24291411479846176,
+      "base_minus_own_ci": [
+        0.0011765418031619425,
+        -0.005629539951573842,
+        0.00883421165076201
+      ],
+      "cloze_floor": 0.2460475715710013,
+      "cloze_ceiling": 0.41796040450078337,
+      "interface_artifact": false,
+      "note": "EQUIVALENT: own-embed cloze \u2248 base-embed cloze (both at floor) \u2192 cloze-at-floor is genuine, NOT an own-embed artifact"
+    },
+    "pi05": {
+      "own_embed_cloze": 0.2645634524996439,
+      "base_embed_cloze": 0.25893747329440253,
+      "base_minus_own_ci": [
+        -0.005581185016379432,
+        -0.01481448511608029,
+        0.003348881925651624
+      ],
+      "cloze_floor": 0.2460475715710013,
+      "cloze_ceiling": 0.41796040450078337,
+      "interface_artifact": false,
+      "note": "EQUIVALENT: own-embed cloze \u2248 base-embed cloze (both at floor) \u2192 cloze-at-floor is genuine, NOT an own-embed artifact"
+    }
+  },
+  "registry": {
+    "policy_content_readout.json": "this file \u2014 generated by infra.aws_pg.jobs.policy_content_readout",
+    "axes": {
+      "cloze": "text_eval.mmlu_cloze (text-only, \u03bb=1)",
+      "mcq": "text_eval.mmlu_choice_logits"
+    },
+    "pairing": "by POSITION (sorted-subject, row); per_item_hash sequence asserted equal across all arms",
+    "headline": "confirmation half (is_confirmation(hash)); discovery + full also banked",
+    "tag": "CONFIRMATORY"
+  }
+}

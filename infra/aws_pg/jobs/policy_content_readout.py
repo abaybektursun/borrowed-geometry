@@ -34,9 +34,12 @@ PI0_REPO = "lerobot/pi0_base"
 PI05_REPO = "lerobot/pi05_base"
 
 # Canonical arm order (controls before the policies; matched_dw last — it needs base+pi0 decoders).
-ARM_ORDER = ("base", "floor", "pi0", "pi05", "matched_dw")
+# pi0_baseembed/pi05_baseembed = the policy DECODER read under BASE embed (the prereg §5/§8 own-vs-base-embed
+# cloze equivalence control — rules out an own-embed interface artifact as the cause of cloze-at-floor).
+ARM_ORDER = ("base", "floor", "pi0", "pi05", "pi0_baseembed", "pi05_baseembed", "matched_dw")
 CEILING_ARM = "base"
 FLOOR_ARM = "floor"
+BASEEMBED_OF = {"pi0_baseembed": "pi0", "pi05_baseembed": "pi05"}
 
 
 # ===========================================================================
@@ -304,6 +307,13 @@ def main():
                           "matched_dw_seed": a.matched_dw_seed, "total_frob_dW": tot,
                           "n_matched_matrices": len(frob), **info}
             print(f"[PCR] matched_dw: total ‖ΔW‖_F={tot:.3f} over {len(frob)} matrices")
+        elif name in BASEEMBED_OF:               # policy DECODER under BASE embed (own-vs-base cloze control)
+            pol = BASEEMBED_OF[name]
+            dec, _own_head, sha = _extract_own(pol, device)
+            model, info = SB.load_swapback_model(dec, device)
+            meta[name] = {"readout": f"{pol} decoder + BASE-embed (own-vs-base-embed cloze equivalence control)",
+                          "source_sha": sha, **info}
+            print(f"[PCR] {name}: base-embed shell, {pol} decoder swapped={info['n_decoder_keys_swapped']}")
         else:                                    # pi0 / pi05 under their OWN embed
             dec, own_head, sha = _extract_own(name, device)
             if name == "pi0":
@@ -425,6 +435,29 @@ def main():
             print(f"[PCR] {name} HEADLINE(confirmation, n={head['n']}): cloze={head['cloze_acc']:.4f} "
                   f"CI={head['cloze_ci'][1]:.4f}..{head['cloze_ci'][2]:.4f} mcq_S={head['mcq_S_text']:.3f}\n"
                   f"       → {head['verdict']}")
+
+        # ---- own-vs-base-embed cloze equivalence (prereg §5/§8 interface-artifact control) ----
+        if any(b in arms for b in BASEEMBED_OF):
+            result["own_vs_base_embed_cloze"] = {}
+            for be, pol in BASEEMBED_OF.items():
+                if be not in arms or pol not in arms:
+                    continue
+                own, base_e = cloze_item[pol], cloze_item[be]
+                bt = paired_item_bootstrap({"own": own, "base_embed": base_e},
+                                           [("base_minus_own", "base_embed", "own")], n_boot=a.n_boot, seed=a.boot_seed)
+                own_acc, base_acc = float(own.mean()), float(base_e.mean())
+                diff_ci = bt["contrast"]["base_minus_own"]
+                # interface artifact iff base-embed recovers cloze the own-embed suppressed (CI lo > 3pp)
+                artifact = diff_ci[1] > 0.03
+                result["own_vs_base_embed_cloze"][pol] = {
+                    "own_embed_cloze": own_acc, "base_embed_cloze": base_acc,
+                    "base_minus_own_ci": diff_ci, "cloze_floor": cz_floor, "cloze_ceiling": cz_ceiling,
+                    "interface_artifact": bool(artifact),
+                    "note": ("INTERFACE ARTIFACT: base-embed recovers cloze the own-embed suppressed → reconsider H_genuine"
+                             if artifact else
+                             "EQUIVALENT: own-embed cloze ≈ base-embed cloze (both at floor) → cloze-at-floor is genuine, NOT an own-embed artifact")}
+                print(f"[PCR] own-vs-base cloze {pol}: own={own_acc:.4f} base-embed={base_acc:.4f} "
+                      f"base−own CI={diff_ci[1]:.4f}..{diff_ci[2]:.4f} artifact={artifact}")
 
     # ---- artifact registry (prereg §10) -------------------------------------
     result["registry"] = {

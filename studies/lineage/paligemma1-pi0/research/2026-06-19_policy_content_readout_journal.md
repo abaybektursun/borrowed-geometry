@@ -118,3 +118,99 @@ pre-specified constants; nothing was tuned on the preflight).
 **What's now open.** The full-split confirmation-half verdict for π0 and π0.5 (H_head vs H_genuine vs
 INDETERMINATE), the matched-ΔW full-split confirmation of readout-hardness exclusion, and whether π0's
 modest cloze retention (subset S≈0.27) survives as significantly-above-floor at n≈7k.
+
+---
+
+## 2026-06-19 — UNBLIND (full split, frozen `c0b9186`): H_genuine, with a π0-vs-π0.5 distinction
+
+**The frozen full-split result (n=14,042; confirmation half n=7,453; job exit=0, instance self-terminated).**
+
+| arm (own-embed) | MCQ | S_MCQ | cloze | S_cloze | cloze CI (conf) |
+|---|---|---|---|---|---|
+| base (CEILING) | 40.97 | 1.00 | 41.80 | 1.00 | — |
+| floor (random-dec) | 24.33 | 0.00 | 24.60 | 0.00 | — |
+| matched-random-ΔW | 24.69 | 0.02 | 24.48 | floored | reproduces_split=**False** |
+| **π0** | 25.15 | 0.049 | **24.16** | **≈0** | [0.234, 0.254] brackets floor |
+| **π0.5** | 25.59 | 0.076 | **26.46** | **0.11** | [0.255, 0.275] **excludes floor** |
+
+Base MCQ reproduced the OWN-EMBED anchor 40.97 EXACTLY (instrument validated at n=14k). The subset's
+apparent π0 partial retention (28.7) was small-sample noise → full split corrects to 24.16 (at floor).
+Holding the verdict for the full split (journal-logged) paid off.
+
+**Frozen §6 verdict: both π0 and π0.5 → H_genuine-deletion** (cloze CI hi < midpoint 0.332; content does
+NOT retain toward the ceiling — the §10 deletion does NOT collapse to a REPRICE-style content-survives
+story). I do NOT swap the frozen rule. BUT two honest refinements (below) qualify the narrative.
+
+**Robustness (all pass):** (1) λ-robust — π0 cloze−floor = [−0.003,−0.006,−0.004,+0.004] for
+λ∈{0,0.5,1,2}, i.e. ≈0 at every length-norm; (2) discovery==confirmation (π0 0.239/0.244, π0.5
+0.264/0.265 — no winner's curse); (3) floor valid — at chance (0.246≈0.25), corroborated by matched-ΔW
+(0.245) and label-shuffle (0.248≈chance); (4) matched-random-ΔW floors BOTH axes → readout-hardness
+RULED OUT on the full split (any residual is knowledge-specific).
+
+**Refinement A — π0 is cleanly erased; π0.5 retains a small, real, knowledge-specific content residual.**
+Conditioning on the n=5,869 items the base CEILING ranks cloze-correct (pre-registered F2):
+- π0: cloze−floor|base = +0.002 [−0.013,+0.018] (ns); cloze−mcq|base = +0.008 [−0.007,+0.023] (ns) →
+  retains NOTHING of base-known content, no content>letter gap. **Clean genuine deletion.**
+- π0.5: cloze−floor|base = **+0.114 [+0.098,+0.131]**; cloze−mcq|base = **+0.110 [+0.094,+0.127]** →
+  a highly-significant content>letter residual (matched-ΔW gap −0.009 → knowledge-specific, not readout).
+  π0.5 retains ~36% conditional cloze vs ~24% letter — a WEAK echo of REPRICE, far below its ~85%.
+This π0<π0.5 ordering is consistent with OWN-EMBED's note that π0.5's tied embed moved 27% (a lighter
+overwrite). So: π0 = deletion; π0.5 = predominantly deleted, small residual.
+
+**Refinement B — the frozen verdict TEXT "cloze ALSO at FLOOR" is imprecise for π0.5.** Adversarial critic
+(statistics lens) correctly flagged: π0.5's cloze CI EXCLUDES the floor (lo 0.255 > floor 0.246), so π0.5
+is NOT literally at floor — the rule's H_genuine fired via the ci_excludes_ceiling_retention branch, which
+binds "not ceiling-retention," not "at floor." Reported honestly: π0 at floor; π0.5 above floor but far
+below midpoint. (A second critic's "+2.4pp label-shuffle bias → re-baseline floor to 0.23" was an
+ARITHMETIC ERROR: 0.2477 is 0.23pp BELOW chance 0.25, not above; the floor stands.)
+
+**Critic-before-belief (4 adversarial lenses).** Firewall/HARKing lens: CLEAN (all anchors Gemma-1
+recomputed; predictions logged pre-unblind; no rule swap). Statistics lens + floor lens: H_genuine
+SURVIVES for π0, π0.5 refined (residual, above). **Interface-artifact lens: refuted=material** — the
+prereg §5/§8 "own-vs-base-embed cloze equivalence" control was specified but NOT run (policies read
+own-embed only). The MCQ-anchor reproduction validates shell WIRING but not decoder↔embed semantic
+compatibility for COMPOSITIONAL cloze; a real concern. Per the user's "no cutting corners" directive I am
+CLOSING this control, not hand-waving it.
+
+**Action: base-embed cloze control launched** (`results/pcr_baseembed`, full split): read the π0/π0.5
+DECODER under the BASE embed (`SB.load_swapback_model`) and compare own-embed-cloze vs base-embed-cloze.
+If both floor → cloze-at-floor is genuine (interface artifact ruled out, H_genuine stands). If base-embed
+recovers cloze → the own-embed framing suppressed it → reconsider. Prior expectation: both floor (VLAT
+already floored π0/π0.5 decoder under base-embed for MCQ; the decoder co-adapted with its OWN embed, so a
+foreign base-embed should be no better for cloze) — but verifying, not assuming.
+
+**What's now open.** The base-embed cloze control result (the last gate on the interface-artifact threat);
+then the result doc + RESEARCH_INDEX update.
+
+---
+
+## 2026-06-19 — interface-artifact RULED OUT; result CLOSED
+
+**The own-vs-base-embed cloze control** (`results/pcr_baseembed`, full split, exit=0, self-terminated):
+read the π0/π0.5 DECODER under the BASE embed and compare to own-embed cloze.
+
+| policy | own-embed cloze | base-embed cloze | base−own CI | verdict |
+|---|---|---|---|---|
+| π0 | 0.2416 | 0.2429 | [−0.006, +0.009] | EQUIVALENT, both at floor → not an artifact |
+| π0.5 | 0.2646 | 0.2589 | [−0.015, +0.003] | EQUIVALENT → not an artifact |
+
+**Interface-artifact challenge REFUTED by direct measurement.** π0 cloze floors under either embed; π0.5's
+small residual is embed-independent (own 26.46 / base 25.89, ns). Cloze-at-floor is a property of the
+policy DECODER, not the own-embed framing. (Bonus: ALL own-embed arms reproduced the frozen run EXACTLY —
+base 40.97/41.80, floor 24.33/24.60, π0 25.15/24.16, π0.5 25.59/26.46 — a clean reproducibility check.)
+
+**Every adversarial challenge is now addressed:** floor valid (at chance, corroborated by matched-ΔW +
+label-shuffle); cloze instrument valid (label-shuffle→chance, span 17pp); readout-hardness ruled out
+(matched-ΔW floors both axes); λ-robust; discovery==confirmation; interface-artifact ruled out (this
+control); firewall/HARKing clean; reproducible. The π0.5 above-floor residual is reported honestly (not
+relabelled — frozen rule kept).
+
+**Final result.** On the deployed π0/π0.5 policies, the CONTENT (cloze) readout is at/near the floor →
+GENUINE deletion, not a letter-readout collapse. π0 cleanly erased; π0.5 predominantly erased with a small
+knowledge-specific residual. The single-hop-vs-deployed dissociation holds: REPRICE's Gemma-2 single hop
+retained ~85% cloze (letter-collapse); the deployed policy retains ~0% (π0) to a sliver (π0.5). The "it's
+just a letter-collapse" qualifier does NOT save the policies; OWN-EMBED's "genuine deletion" is confirmed
+on the discriminating readout that could have overturned it.
+
+Result doc: `2026-06-19_policy_content_readout_result.md`. Figures F1/F2 + registry. Next: RESEARCH_INDEX
+update, then commit.

@@ -73,10 +73,11 @@ def fig1_ladder(result, banks, out_dir, prov):
     if verdicts:
         title += "\n" + " · ".join(verdicts)
     ax.set_title(title, fontsize=10.5)
-    ax.text(0.0, -0.16, "How to read: green=content ranking, blue=letter argmax; band=cloze [FLOOR,CEILING]. "
-            "π0/π0.5 cloze near CEILING while MCQ at FLOOR ⇒ the 'deletion' is a letter-readout collapse.",
-            transform=ax.transAxes, fontsize=7.5, color="#444", wrap=True)
-    ax.text(1.0, -0.225, prov, transform=ax.transAxes, fontsize=6, color="#888", ha="right")
+    ax.text(0.0, -0.20, "How to read: green = content ranking, blue = letter argmax; shaded band = cloze [FLOOR, CEILING].\n"
+            "Cloze near CEILING with MCQ at FLOOR ⇒ letter-readout collapse (content survives); BOTH at FLOOR ⇒ genuine deletion.",
+            transform=ax.transAxes, fontsize=7.5, color="#444")
+    ax.text(1.0, -0.28, prov, transform=ax.transAxes, fontsize=6, color="#888", ha="right")
+    fig.subplots_adjust(bottom=0.22)
     fig.tight_layout()
     for ext in ("png", "pdf"):
         fig.savefig(out_dir / f"F1_policy_ladder.{ext}", dpi=150, bbox_inches="tight")
