@@ -52,10 +52,11 @@ FORGET_MIN = 1.0        # a fine-tune "forgets recoverably via q/k" iff ppl_ft â
 N_RAND_DRAWS = 3        # random null is a band over >=3 draws (matches FUNC).
 
 
-def _load_full(repo, sha, device, dtype, attn="sdpa"):
+def _load_full(repo, sha, device, dtype, attn="eager"):
     """Load any full PaliGemma model (base OR fine-tune) for the forward. (FUNC's _load_full_pg1
-    hardcodes the base repo AND uses eager attention for its forward hooks; this job patches WEIGHTS,
-    not activations, so sdpa is correct and ~5-10x faster than eager on the ppl forward.)"""
+    hardcodes the base repo; fine-tunes need their own repo id.) MUST use EAGER: PaliGemma's prefix-LM
+    attention is bidirectional over the image+prefix and causal over the suffix; sdpa mishandles that
+    mask and gives WRONG forwards (base blank-image ppl 36.8 vs the FUNC-validated eager 22.4)."""
     import torch
     from transformers import PaliGemmaForConditionalGeneration
     return PaliGemmaForConditionalGeneration.from_pretrained(
@@ -134,6 +135,9 @@ def main():
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--cached-mmlu", type=float, default=25.49)
     ap.add_argument("--cached-tol", type=float, default=3.0)
+    ap.add_argument("--cached-ppl", type=float, default=22.43,
+                    help="FUNC-validated base blank-image ppl anchor (eager); hard preflight gate")
+    ap.add_argument("--cached-ppl-tol", type=float, default=3.0)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
@@ -205,14 +209,17 @@ def main():
                               n_per_subject=(2 if a.smoke else a.n_mmlu_per))
     d_cached = abs(pre_mmlu["acc_pct"] - a.cached_mmlu)
     base_ppl = _ppl_blankimg(base_model, processor, device, n_seq=a.n_ppl_seq, window=a.ppl_window)["ppl"]
-    preflight_ok = bool(a.smoke or d_cached <= a.cached_tol)
+    d_ppl = abs(base_ppl - a.cached_ppl)
+    preflight_ok = bool(a.smoke or (d_cached <= a.cached_tol and d_ppl <= a.cached_ppl_tol))
     rep["preflight"] = {"projector_resid": proj_resid, "native_blankimg_mmlu_pct": pre_mmlu["acc_pct"],
                         "cached_mmlu": a.cached_mmlu, "delta": d_cached, "tol": a.cached_tol,
-                        "base_ppl": base_ppl, "ok": preflight_ok}
+                        "base_ppl": base_ppl, "cached_ppl": a.cached_ppl, "ppl_delta": d_ppl,
+                        "ppl_tol": a.cached_ppl_tol, "ok": preflight_ok}
     (out / "forgetting_locus.json").write_text(json.dumps(rep, indent=2))
     print(f"[forget][PRE] proj={proj_resid:.2e} MMLU={pre_mmlu['acc_pct']:.2f} base_ppl={base_ppl:.3f} "
-          f"ok={preflight_ok}", flush=True)
-    assert preflight_ok, f"PREFLIGHT FAIL: MMLU {pre_mmlu['acc_pct']} vs {a.cached_mmlu}"
+          f"(cached {a.cached_ppl}, |d|={d_ppl:.2f}) ok={preflight_ok}", flush=True)
+    assert preflight_ok, (f"PREFLIGHT FAIL: MMLU {pre_mmlu['acc_pct']} vs {a.cached_mmlu} (|d|{d_cached:.2f}) "
+                          f"or base_ppl {base_ppl:.2f} vs {a.cached_ppl} (|d|{d_ppl:.2f}) â€” wrong forward?")
     del base_model
     _delete_cache(PG1_REPO)
     torch.cuda.empty_cache()

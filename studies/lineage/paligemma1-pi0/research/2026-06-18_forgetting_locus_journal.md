@@ -81,6 +81,23 @@ Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws
 - Decision: complete the pre-registered 24-ft confirmation (cheap, ~90 min, full picture + heterogeneity),
   then report honestly incl. the confound. Open: the 24-ft run.
 
+## 2026-06-19 — RETRACTION: the sdpa speedup gave WRONG forwards (the probe finding is void)
+- The perf fix `attn_implementation="sdpa"` (commit c8a334b) is **incorrect for PaliGemma-1**. Caught at
+  the full-run preflight: base blank-image ppl = **36.83** under sdpa vs **22.426** under eager (and
+  FUNC's 22.43); MMLU also shifted (24.56 vs 22.81). PaliGemma's prefix-LM attention is bidirectional
+  over the image+prefix and causal over the suffix; sdpa mishandles that 4D mask → wrong logits → wrong
+  ppl. Eager is the FUNC-validated reference.
+- **Therefore the probe's COMPLEMENT-LOCUS finding and the "fullqk_rec = −21.66 coherence confound" are
+  RETRACTED** — they were computed on sdpa (wrong) forwards. The qualitative confound claim may or may
+  not survive on correct forwards; it must be re-measured under eager. The pre-unblind prediction reverts
+  to the original (weak complement-locus), NOT the sdpa-strengthened version.
+- Reverted to `attn_implementation="eager"` (correct). The smoke (eager, ~16 min / 3 ft incl. surgery)
+  implies eager ≈ ~2s/forward, so the first 24-ft timeout (7 ft in 7h) was most likely a transient
+  (HF throttle / hung download), not eager cost. **Next: an eager timing probe to measure definitively
+  before the full run; if eager is ~2s/forward, reduce surgery windows so the forward budget fits.**
+- Lesson banked: validate a perf/impl change against the FUNC-anchored base number (base_ppl ≈ 22.4)
+  in preflight BEFORE trusting any downstream contrast. The preflight caught it — process working.
+
 ## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
 - I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
   recovery was tiny (~0.01–0.02 ppl) even relative to the already-small q/k-attributable forgetting
