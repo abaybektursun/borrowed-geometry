@@ -1,0 +1,65 @@
+# forgetting-locus — live research journal
+
+> Lab-notebook (judgment trace), distinct from machine logs. Each entry: date · what changed · why ·
+> what's now open. **Created 2026-06-19 as a catch-up** (process miss: it should have been live from
+> day one per the dispositional-journals directive). Entries below are dated to the milestone they
+> record, not to creation. Live going forward — append at every milestone, never backfill in batch.
+
+Prereg: `2026-06-18_forgetting_locus_prereg.md` (frozen). Instrument: `infra/aws_pg/jobs/forgetting_locus.py`.
+
+## 2026-06-18 — froze the prereg
+- Question (from invariant_core-FUNC = U_unt LIVE/load-bearing + invariant_core = fine-tunes write
+  little to U_unt): when a fine-tune forgets, is the forgetting carried by ΔW's small U_unt-reading
+  (**core-locus**) or by the rewrite in the complement (**complement-locus**)? FUNC can't tell.
+- MDE: post-hoc weight surgery on the 24 cached PG1 fine-tunes — `W_surg = W_ft − ΔW QQᵀ` on q/k,
+  measure blank-image ppl recovery per unit ‖ΔW‖ removed, U_unt vs matched-random/bottom-σ. No retrain.
+- Decision rule frozen before any contrast (CORE iff U_unt recovers more efficiently than BOTH nulls,
+  paired bootstrap over fine-tunes lower-CI>0, and captures ≥1.5× the recoverable-forgetting fraction).
+- Froze at `d3d2a48`; weight-free dry-run 4 tests green.
+- Open: does the q/k surgery have a forgetting signal to recover at all (pre-mortem H_no-signal)?
+
+## 2026-06-18 — smoke #1 caught a loader/precision bug (fail-fast win)
+- The first GPU smoke aborted at the extraction-consistency assert (max 0.00157). Two real problems it
+  exposed: FUNC's `_load_full_pg1` hardcodes the BASE repo (can't load fine-tunes) **and** bf16
+  full-model weights differ from the canonical fp64 `_load_decoder` weights by bf16 roundoff — building
+  U_unt/ΔW from bf16 would diverge from FUNC's fp64 subspace.
+- Fix: repo-agnostic `_load_full`; build U_unt AND ΔW from fp64 decoder weights (FUNC-identical
+  subspace); keep the bf16 forward; one download per ft (decoder + full share cache). `cd715a2`.
+
+## 2026-06-18 — smoke #2 passed end-to-end (wiring validated; two real signals)
+- Full surgery→verdict path ran on 3 ft. Preflight clean (proj 1e-15, MMLU 22.81, base_ppl 23.07@8w).
+- **Real signal 1:** VL fine-tunes DO forget general LM ppl — vqav2 +43, gqa +6.4, ai2d +0.87. So
+  H_no-signal is not triggered; there is a forgetting signal to work with.
+- **Real signal 2:** U_unt removal fraction ≈ 0.000 (the consensus-untouched band carries ~0% of ΔW,
+  exactly as invariant_core predicts) — so the crux is precisely "does removing that *tiny* slice
+  recover disproportionate capability?"
+- Open: the smoke (3 layers, 8 windows) is wiring-only; need the full 18-layer / 120-window run.
+
+## 2026-06-19 — full run #1 TIMED OUT (perf), then fixed
+- The 24-ft run hit exit=137 (SIGKILL at the 420-min budget) with only 7/24 ft done in Pass 1 — ppl
+  never populated, surgery never ran. Diagnosis from the raw log: the reused `_ppl_blankimg` forward
+  used **eager** attention (FUNC needed it for hooks; this job patches WEIGHTS, not activations), ~tens
+  of minutes per ft over 120 windows.
+- Fix: `attn_implementation="sdpa"` (~5-10× the forward), pre-check ranking on `--n-precheck`=40 windows
+  (recompute the 120-window baseline only in the surgery pass), `--max-surgery`=10 cap (logged, no
+  silent truncation), per-phase timing. `c8a334b`. Dry-run still green.
+- base_ppl at 120 windows = **22.426**, exactly FUNC's 22.43 — strong instrument cross-check.
+- Open: confirm the real per-ft cost at production settings before re-launching 24 ft.
+
+## 2026-06-19 — timed probe launched (3 ft, production settings)
+- `results/forget_probe`: 3 ft, all 18 layers, 120/40 windows, k=32/128, sdpa — to measure per-ft time
+  and confirm sdpa works on PaliGemma-1 before the 24-ft run. [running]
+
+## 2026-06-19 — PREDICTION (logged BEFORE unblinding the full run)
+- I lean **weakly toward COMPLEMENT-LOCUS** (low confidence, ~55/45). Reasoning: the smoke's U_unt
+  recovery was tiny (~0.01–0.02 ppl) even relative to the already-small q/k-attributable forgetting
+  (full-qk recovery ~+1 of +43 whole-model), suggesting q/k — and within it U_unt — is not where the
+  bulk of forgetting lives. The forgetting looks concentrated outside q/k (v/o/mlp) and/or in the
+  complement. BUT the smoke is 8 windows / 3 layers (noisy), so this is a weak prior.
+- **What would flip me to CORE-LOCUS:** at k=128, 120 windows, U_unt recovery-per-removal-fraction
+  paired lower-CI > 0 vs BOTH nulls AND U_unt captures ≥1.5× the recoverable-forgetting fraction —
+  i.e. removing the tiny U_unt slice recovers as much base ppl as removing a much larger random slice.
+- Either result is mission-relevant: CORE-LOCUS → an invariant-core-protected anti-forgetting method;
+  COMPLEMENT-LOCUS → forgetting is localized away from the load-bearing core (and the q/k-attributable
+  share of general-ppl forgetting is itself small — a substantive fact about WHERE VL fine-tuning forgets).
+- Open: the full 24-ft run.
