@@ -184,3 +184,112 @@ change, so re-validated by a quick re-smoke not a redesign):**
   major: the result doc shows per-probe degradation magnitudes side-by-side (an energy-only hit is uniform).
 - **Gate 1 re-GREEN: 49/49** (incl. corr bounded/shift-invariant + the synthetic-waiver verdict branch).
 **Open.** Re-smoke validates the corr path on real weights → then FREEZE (commit + tag) → full MDE (24 ft).
+
+## 2026-06-19 — FROZEN @ 21ec9df; full MDE + Tier-2 launched
+
+All three §13 gates green → **prereg frozen at commit `21ec9df`** (status line + §13 updated; §6 rule + §11
+grid locked). The re-smoke confirmed the corr path: `pos-corr=0.886`(shuf −0.026), `pos_ex` bounded
+(+0.098 k8 → +0.200 k32, monotone, CI excludes 0, > θ), synthetic CIs bounded, verdict runs, exit-0.
+
+**PRE-UNBLIND PREDICTIONS (logged before the confirmation contrast — §9.0 anti-HARK).** With baseline
+pos-corr 0.886 (position strongly linearly present in the q/k residual) and BOS-sink 0.194, and given FUNC
+showed `U_unt` is a low-σ *input* subspace 24 fine-tunes route around: my prior is **H_pos or H_compound
+(pos+sink)** more likely than H_indu — addressing (position/BOS-routing) is the kind of task-invariant
+machinery every fine-tune needs and none rewrites, whereas induction-copy is more content-coupled. But the
+energy confound is severe (`U_unt` removes ~28-39% activation energy), so I assign real mass to **H_generic**
+(nothing beats the energy-matched null) — that would be the honest null and is a publishable boundary too.
+Least expected: H_indu alone. The synthetic posq is waived (floor), so H_pos rests on the energy-matched
+pos-corr excess; H_indu (if it appears) is corroborated by the working copy task. *Whatever lands is reported.*
+
+**Launched:** full Tier-1 MDE (`results/conserved_core`, 24 ft, k=8,32,128, 120 windows, ~2-4 GPU-h,
+self-gating on base-ppl 22.43 + the +49.1 replication assert + top-σ poscontrol); Tier-2 per-subject CPU
+re-analysis (`results/policy_subject_structure`, r7i, ~10 min). Banks already reproduce PCR exactly.
+
+## 2026-06-19 — Tier-2 = UNIFORM; Deliverable D written; Tier-1 full run executing
+
+- **Tier 2 DONE → UNIFORM erasure.** Subject re-derivation aligned to the banks **14042/14042** (fail-loud
+  gate). π0 ρ(per-subject cloze−floor gap, spatial proxy)=**+0.230** CI[−0.006,+0.367] (CI grazes 0 — a
+  non-significant hint that spatial/embodied subjects retain marginally more); π0.5 **+0.005** [−0.166,+0.196]
+  (flat). The deployed-policy content deletion is **not structured** by the physical-vs-abstract axis —
+  the honestly-null companion to PCR's uniform floor. F3 rendered; result-doc Tier-2 filled. *Exploratory.*
+- **Deliverable D written** (cite-verified): GATE3 (out-of-span side-adapter NO-WIN, in-span recovers best)
+  ↔ W15 (`f_perp(install)=0.81` out-of-span) reconcile as **different objects** — W15 = install-GRADIENT
+  diagnostic, GATE3 = frozen-adapter recovery design; the out-of-span diagnostic does NOT yield a practical
+  out-of-span adapter edge; both agree cheap in-span manipulation is insufficient (reinforce
+  cheap-backbone-reuse-DEAD). Firewall held (PG2/Gemma-2, no number crosses to PG1).
+- **Tier-1 full run** launched after a transient AWS G/P capacity crunch (4 failed launch attempts, $0 — no
+  instance ran; a backoff-retry loop landed it on g6e.8xlarge `i-00c6009a751e850a4`). Executing now; the
+  24-ft U_unt rebuild dominates the first ~1.5h (silent), then the self-gating preflight (base-ppl 22.43 →
+  +49.1 replication assert) → the energy-controlled contrast → verdict. Persistent Monitor + pg-watch armed.
+  **Awaiting unblind** — the §11 grid fills whatever lands; predictions are logged above.
+
+## 2026-06-19 — UNBLIND. Frozen verdict H_generic (a FALSE NEGATIVE); evidence = strong H_pos
+
+Full run done (exit-0, self-term). Wiring perfect: base ppl **22.4258** = FUNC exactly; `U_unt` k=128
+**Δppl +49.14** = FUNC exactly (replication gate); random +2.09 ≈ FUNC +2.1; top-σ +3651 (poscontrol valid).
+
+**Frozen verdict (§6 rule, reported faithfully): `H_generic`.** Raw metrics at L9 k=128 (base / U_unt / em):
+- **position-corr 0.933 → 0.096 → 0.804** — excess +0.708 [.677,.739], θ=0.043, CI excl 0, BH-sig, construct
+  ok, synthetic waived (posq floor). **The only failed conjunct: strict monotone** (ks=[0.638,0.752,0.708]).
+- induction-F1 0.841 → **0.754** → 0.291 — excess −0.462 (NEGATIVE): the energy-matched null destroys
+  induction, `U_unt` does NOT → induction is **not** the conserved function. (copy *task* +0.125 mild; the
+  residual F1 probe is decisive and OPPOSITE-signed.)
+- BOS-sink 0.190 → **0.641** → 0.022 — `U_unt`-ablation **collapses attention onto BOS**; em moves it away.
+  excess −0.619, CI excl 0, BH-sig; failed conjunct: strict monotone only.
+
+**Why H_generic is a FALSE NEGATIVE (no-rule-swap: report the rule + both readings).** The verdict's basis
+("energy/variance effect, not a function") is contradicted by its own data: the energy-matched null removes
+the SAME energy (0.46) and costs MORE ppl (+260 vs +49) yet **leaves position intact (0.804)** while `U_unt`
+craters it (0.096). The degradation is decisively position-SPECIFIC, not energy. The frozen rule returned
+H_generic ONLY because the **strict point-estimate monotone conjunct** failed on a tiny k32→k128 dip
+(0.752→0.708, both ≫ θ) — almost certainly because at k=128 the energy-matched null becomes so destructive
+(+260 ppl) it slightly narrows the gap, not because the position effect weakens.
+
+**Honest reading: `U_unt` computes POSITIONAL ADDRESSING** — ablating it (a) destroys linear position-
+decodability (0.93→0.10 vs em 0.80) and (b) collapses attention onto the BOS sink (0.19→0.64 vs em 0.02);
+pos+sink are almost certainly ONE function (positional addressing), two readouts. Induction explicitly
+excluded. Sided: both q & k carry position (k-dominant for ppl: +30.6 vs +4.3). **Verdict STANDS as frozen
+(H_generic); the interpretation is reported alongside it, monotone conjunct flagged as cause.** → critic next.
+
+## 2026-06-19 — RESULT-CRITIC folded (1 fatal + 6 major). H_pos SURVIVES; 4 corrections (a process win)
+
+5-dimension adversarial critic. The **energy-controlled position localization SURVIVES decisively** — em
+(0.46 energy, +260 ppl) AND random (low energy) both spare position while `U_unt` craters it (excess +0.71,
+**16× θ**, BH-sig); the energy/variance explanation is dead. But the critic caught real errors — folding all:
+
+1. **FATAL (struck): my "em becomes too destructive at k128 → narrows the gap" explanation is FALSE per
+   the JSON.** Decomposition: the dip Δexcess=−0.044 = Δem_raw(+0.030) − Δunt_raw(+0.074) — driven by
+   `U_unt`'s OWN raw position RISING (0.022→0.096, partial recovery), NOT by em (em_raw RISES at k128 =
+   LESS destructive). PPL-energy and the position readout decouple. **Replaced with the artifact-true read:
+   the k128 dip is within sampling noise (k32 CI [.725,.783] and k128 CI [.677,.739] OVERLAP) and reflects
+   SATURATION — position is already floored by k32 (unt_raw 0.022), so dims 33–128 can't degrade further;
+   L4/L13 are monotone-increasing.** The reading is *stronger* without the false mechanism. (A
+   narrative-ahead-of-data error of exactly the kind CLAUDE.md flags — caught + corrected, reported in full.)
+2. **MAJOR (downgraded): "pos+sink = ONE coupled function" was premature unification (the house failure
+   mode).** The sided arms DISSOCIATE: sink is ~2× key-loaded (k −0.43 vs q −0.21) while position is
+   symmetric (k 0.75 vs q 0.64). → "pos and sink are both key-side-loaded and co-move, but whether one
+   mechanism or two co-located ones is NOT resolved." Causal ordering (pos-loss→sink vs reverse) is a
+   hypothesis-to-kill; the cheap cached-weights test = clamp BOS mass post-ablation, re-read position.
+3. **MAJOR (disclosed): the induction evidence is internally CONTRADICTORY.** Wikitext induction-F1 says
+   `U_unt` does NOT carry induction (excess −0.462, em destroys it more); but the synthetic COPY task says
+   `U_unt` DOES destroy copy past em (+0.125, CI excludes 0) — copy is the canonical induction readout. My
+   "positional addressing, full stop" cherry-picked the wikitext null. → reframe "`U_unt` carries a
+   positional/addressing component em does not"; disclose the copy hit; an induction/copy-routing
+   contribution is NOT excluded. (posq synthetic was waived → the pre-registered pos-vs-copy
+   opposite-prediction discriminator is GONE; H_pos rests on the wikitext probe alone, RoPE-implicit confound noted.)
+4. **MAJOR (scope): DIAGNOSTIC-ONLY.** No transfer/intervention arm → fails the *practical* leg of
+   predictive∧novel∧practical (`project_success_criteria`). → labeled a **hypothesis-to-kill with a
+   diagnostic basis**, not a claimed program-bar win. Practical leg needs an intervention (transplant/freeze
+   `U_unt` during FT → faster re-acquisition of a position task; or steer along `U_unt`).
+5. **MINORS:** em is not positionally *inert* (~14% of position vs `U_unt`'s ~90% — say "largely preserved",
+   not "intact"); sink is a DIRECTION result (`U_unt` uniquely routes mass ONTO BOS; every other arm incl.
+   em routes it OFF), not a calibrated magnitude (em near 0 floor inflates |excess|); the frozen
+   `verdict.basis` string ("energy effect") is the §6 template and MISDESCRIBES the true trigger
+   (strict-monotone only) — corrected in the result doc, frozen label H_generic untouched; monotone-conjunct
+   brittleness (flips on a within-CI dip over 3 doses) flagged as a next-prereg process improvement.
+
+**Robust headline (post-critic): `U_unt` preferentially carries POSITION/ADDRESSING — an energy-controlled
+double-dissociation (ablating it destroys position-decodability + uniquely routes attention onto the BOS
+sink, while an equal-energy/higher-ppl null spares both).** The precise label (position vs co-located
+copy-routing) is under-determined; the result is diagnostic-only. Frozen verdict H_generic stands (monotone
+technicality). → regenerate result doc + index with the corrected framing; figures unchanged (verdict not flipped).
