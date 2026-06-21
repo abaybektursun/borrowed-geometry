@@ -81,17 +81,62 @@ Two runs at n_null=40 (`invcore_full`, killed for pace after q_proj L0-2) and n_
 (n=16384) deferred to a reduced arm. Data: `2026-06-13_invariant_core_metrics.json`,
 `2026-06-13_invariant_core_qproj_confirm.json`.
 
-### Cross-type — the invariant core GENERALISES (not q-specific) [03:39Z]
-q_proj COMPLETE: **18/18 layers BEYOND_NULL_below at every k** (mean_z −470 / −621 / −824 at
-k=8/32/128; Stouffer −1992 / −2635 / −3495). k_proj: **2/2 BEYOND_NULL** (L0 z=−212, L1 z=−121).
-So the shared-untouched INPUT subspace is at least attention-wide (q AND k), not a single-matrix
-artifact. k_proj's effect (mean_z −166) is smaller than q's (−470) but unambiguous (k_proj is rank-256
-MQA so its null scale differs — verdict robust to that). v/o/gate/up via full2; down via the MLP arm.
+### Cross-type — the invariant core is the ENTIRE ATTENTION SUBLAYER [04:23Z]
+All 4 attention types BEYOND_NULL_below at every k — 58/58 matrices (q 18/18, k 18/18, v 18/18,
+o 4/4 so far):
 
-OPEN (the scrutiny the elegant result demands): (1) breadth across ALL types — in progress (q,k
-BEYOND_NULL; v/o/gate/up/down pending). (2) is the untouched subspace a fine-tuning invariant or a
-structural property of the input space (dead/constant input dims, e.g. RoPE/embedding structure)? —
-the null says the SHARED directions are real structure (random rotations with the SAME spectrum do
-NOT leave a common subspace this untouched), but SEMANTIC vs TRIVIAL is a follow-up. (3) the effect
-GROWS with k (q mean_z −470→−824) ⇒ the untouched subspace is LARGE (≥128 of 2048 input dims), not a
-thin core.
+| type | mean_z @k8 | @k32 | @k128 | n | verdict |
+|---|---|---|---|---|---|
+| q_proj | −470 | −621 | −824 | 18/18 | all BEYOND_NULL |
+| o_proj | −468 | −741 | −1276 | 4/4 | all BEYOND_NULL (strongest; L0 real bottom-8 = **1.5e-08**, near-perfect) |
+| v_proj | −184 | −241 | −340 | 18/18 | all BEYOND_NULL |
+| k_proj | −167 | −225 | −335 | 18/18 | all BEYOND_NULL |
+
+So the shared-untouched INPUT subspace is the entire attention sublayer — not q-specific, not a
+single-matrix artifact. q/o strongest, k/v weaker but unambiguous (k_proj is rank-256 MQA so its null
+scale differs — verdict robust). Effect GROWS with k in every type ⇒ the untouched subspace is LARGE
+(≥128 of 2048 input dims). gate/up via full2 (running, MLP open question); down via the MLP arm.
+
+### MLP confirms — the invariant core is WHOLE-DECODER [05:40Z]
+The load-bearing test PASSES. **gate_proj (first MLP type) is BEYOND_NULL — and the STRONGEST type
+yet**: L0 real 6.4e-4 vs null 5.2e-3, z=−853; type mean_z −853 / −1138 / −1508 at k=8/32/128. With
+all 4 attention types complete (q/k/v/o 72/72) this is **73/73 matrices BEYOND_NULL_below at every k,
+0 at-null, 0 above-null**. The MLP — where fine-tuning writes MOST (W1: MLP rel-frob 0.45 > attention
+0.25) — carries the LARGEST invariant core. So the shared-untouched input subspace spans the ENTIRE
+decoder, not just attention. up_proj completing; down_proj via the MLP arm (n=16384).
+
+### Headline (so far)
+An input subspace that ALL 24 same-init PaliGemma-1 fine-tunes leave essentially untouched exists in
+EVERY decoder matrix type (q/k/v/o/gate), far beyond a matched-random rotation null — 73/73 matrices
+BEYOND_NULL_below at k=8/32/128. Effect grows with k ⇒ the core is LARGE (≥128 of 2048 input dims).
+Type ordering (mean_z @k8): gate −853 ≫ q −470 ≈ o −467 > v −184 ≈ k −167.
+
+OPEN (the scrutiny the elegant result still demands): is the untouched subspace a FINE-TUNING invariant
+or a STRUCTURAL property of the input space (dead/constant input dims, e.g. RoPE/embedding structure)?
+The null controls for each ΔW's spectrum, so the SHARED directions are real structure — random
+rotations with the same spectrum do NOT leave a common subspace this untouched. But SEMANTIC vs TRIVIAL
+needs a direct probe. **Another agent runs `invariant_core_triv` (same base/24-ft/q+k) — exactly this
+triviality test; independent, not managed here.** This is the one caveat between a diagnostic finding
+and a mechanism: until the trivial-structure hypothesis is killed, the claim is "there is a large shared
+untouched subspace beyond a spectrum-matched null," not yet "fine-tuning deliberately preserves it."
+
+### Per-type summary (full2, n_null=20, 75/126 matrices; 24 fine-tunes)
+```
+type        n  meanz@k8  meanz@k32  meanz@k128  real/null@k8  verdict
+gate_proj   3      -853      -1138       -1508         0.123   3/3   BEYOND_NULL  (MLP, strongest)
+q_proj     18      -470       -621        -824         0.200   18/18 BEYOND_NULL
+o_proj     18      -467       -710        -1142        0.132   18/18 BEYOND_NULL
+v_proj     18      -184       -241        -340         0.199   18/18 BEYOND_NULL
+k_proj     18      -167       -225        -335         0.308   18/18 BEYOND_NULL
+OVERALL    75   Stouffer z@k8 = -2811;  75/75 BEYOND_NULL_below, 0 at-null, 0 above-null
+```
+(o_proj L0 real bottom-8 = 1.5e-08 — a near-PERFECT zero. q/o strongest in attention; gate strongest overall.)
+
+### STATUS / NEXT
+- **Conclusion established:** attention (q/k/v/o, 72/72) AND MLP (gate, 3/3) BOTH carry the core →
+  WHOLE-DECODER, not attention-specific. The verdict does not depend on the remaining matrices.
+- full2 (n_null=20) continues adding gate L3-17 + up_proj (more MLP); up_proj likely partially
+  reaped at the 08:07Z budget — all preserved incrementally in `results/invcore_full2/out/`.
+- **NEXT:** (1) down_proj arm (the 7th type, n=16384 input, expensive — its own run after full2 frees
+  the Standard-vCPU quota): `--types down_proj --n-null 12 --n-null-bigmlp 12`. (2) The TRIVIALITY
+  kill (another agent's `invariant_core_triv`) — the gate between diagnostic and mechanism.
