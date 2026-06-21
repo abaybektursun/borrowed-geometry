@@ -1,0 +1,63 @@
+{
+  "spec": "research/2026-05-28_transfer_mechanism_spec.md",
+  "commit": "16f4cfa",
+  "N": 8000,
+  "ridge_lambda": 1000.0,
+  "goal_eps": 1.868,
+  "R2": {
+    "pretrained": {
+      "RTG": 0.0427,
+      "steps_to_end": 0.1058,
+      "goal_n_in_place": 0.5117,
+      "goal_dist_sum": 0.7007,
+      "joint_vel": 0.981,
+      "joint_pos": 0.9834,
+      "raw_cube_pos": 0.9811
+    },
+    "random": {
+      "RTG": 0.0303,
+      "steps_to_end": 0.092,
+      "goal_n_in_place": 0.468,
+      "goal_dist_sum": 0.6591,
+      "joint_vel": 0.9777,
+      "joint_pos": 0.9797,
+      "raw_cube_pos": 0.978
+    },
+    "shuffled": {
+      "RTG": 0.0383,
+      "steps_to_end": 0.109,
+      "goal_n_in_place": 0.4923,
+      "goal_dist_sum": 0.6827,
+      "joint_vel": 0.9802,
+      "joint_pos": 0.9825,
+      "raw_cube_pos": 0.9801
+    }
+  },
+  "gaps": {
+    "RTG": 0.0124,
+    "steps_to_end": 0.0138,
+    "goal_n_in_place": 0.0437,
+    "goal_dist_sum": 0.0416,
+    "joint_vel": 0.0033,
+    "joint_pos": 0.0037,
+    "raw_cube_pos": 0.0031
+  },
+  "dissociation_holds": false,
+  "variance": {
+    "candidate_control_quantity": "goal_n_in_place",
+    "spearman_R2_vs_success": {
+      "RTG": 0.1,
+      "steps_to_end": 0.2,
+      "goal_n_in_place": -0.4,
+      "goal_dist_sum": -0.4
+    },
+    "candidate_spearman": -0.4
+  },
+  "shuffle_null": -0.0169,
+  "verdict": "NULL",
+  "named_borrowed_geometry": "none \u2014 pretrained does not linearize control quantities beyond random",
+  "explains_plus59pt": false,
+  "raw_data": "raw.npz",
+  "figures_dir": "figures/",
+  "notes": "Double dissociation: control gaps vs trivial gaps. +59pt NOT explained by linear value-organization \u2192 mechanism is nonlinear/dynamics; escalate. Limits: linear probe only, fixed shared P + mean-pool, 5 seeds, NC1 attention_scaling=1.0 caveat."
+}
