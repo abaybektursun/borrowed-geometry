@@ -1,0 +1,58 @@
+{
+  "spec": "research/2026-05-27_head_ablation_map_spec.md",
+  "commit": "f46f6a6",
+  "n_states": 10000,
+  "tasks": [
+    {
+      "task": "cube",
+      "slice_layer": "L26",
+      "n_heads": 32,
+      "PR": 29.96268489222664,
+      "PR_frac": 0.9363339028820825,
+      "named_heads": [
+        {
+          "head": "L26.28",
+          "imp": 0.1592861426472664,
+          "z": 0.04391374071893682,
+          "rank": 17
+        }
+      ],
+      "spearman_rho_supervised": -0.05461876832843393,
+      "spearman_rho_rollout": 0.35960410557176964,
+      "top5_heads": [
+        "L26.1",
+        "L26.0",
+        "L26.18",
+        "L26.25",
+        "L26.31"
+      ],
+      "noop_imp": 0.0,
+      "ablate_all_imp": 2.1161625385284424,
+      "max_z": 2.5804434245297903
+    },
+    {
+      "task": "scene",
+      "slice_layer": "L24",
+      "n_heads": 32,
+      "PR": 30.20359769201429,
+      "PR_frac": 0.9438624278754466,
+      "named_heads": [],
+      "spearman_rho_supervised": null,
+      "spearman_rho_rollout": null,
+      "top5_heads": [
+        "L24.16",
+        "L24.29",
+        "L24.4",
+        "L24.5",
+        "L24.28"
+      ],
+      "noop_imp": 0.0,
+      "ablate_all_imp": 2.147570848464966,
+      "max_z": 2.9916299098432217
+    }
+  ],
+  "verdict": "DECOUPLED",
+  "raw_data": "raw.npz",
+  "figures_dir": "figures/",
+  "notes": "all legs ran"
+}

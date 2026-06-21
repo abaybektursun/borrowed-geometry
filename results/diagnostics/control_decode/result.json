@@ -1,0 +1,204 @@
+{
+  "spec": "research/2026-05-28_control_subspace_decode_spec.md",
+  "commit": "4f7c5e9",
+  "N": 8000,
+  "k": 5,
+  "seeds": [
+    {
+      "seed": 42,
+      "success": 96.0,
+      "group": "HIGH"
+    },
+    {
+      "seed": 1337,
+      "success": 88.0,
+      "group": "HIGH"
+    },
+    {
+      "seed": 101,
+      "success": 60.0,
+      "group": "HIGH"
+    },
+    {
+      "seed": 99,
+      "success": 38.0,
+      "group": "LOW"
+    },
+    {
+      "seed": 2024,
+      "success": 24.0,
+      "group": "LOW"
+    }
+  ],
+  "cca": {
+    "mean_high_pairs": 0.9402,
+    "control_over_chance": 4.18,
+    "matrix": [
+      [
+        1.0,
+        0.9189,
+        0.9367,
+        0.9523,
+        0.9475
+      ],
+      [
+        0.9189,
+        1.0,
+        0.9651,
+        0.9262,
+        0.9267
+      ],
+      [
+        0.9367,
+        0.9651,
+        1.0,
+        0.9485,
+        0.9418
+      ],
+      [
+        0.9523,
+        0.9262,
+        0.9485,
+        1.0,
+        0.9713
+      ],
+      [
+        0.9475,
+        0.9267,
+        0.9418,
+        0.9713,
+        1.0
+      ]
+    ]
+  },
+  "chance_random_subspace": 0.225,
+  "shuffle_null": 0.0199,
+  "named_decode": {
+    "variables": [
+      "joint_pos",
+      "joint_vel",
+      "gripper_pos",
+      "gripper_yaw",
+      "gripper_open",
+      "gripper_contact",
+      "cube0_pos",
+      "cube0_quat",
+      "cube0_yaw",
+      "cube1_pos",
+      "cube1_quat",
+      "cube1_yaw",
+      "d_grip_cube0",
+      "d_grip_cube1",
+      "d_cube0_goal",
+      "d_cube1_goal",
+      "d_cube0_cube1"
+    ],
+    "R2_per_seed": {
+      "42": [
+        0.0045,
+        0.8321,
+        0.0449,
+        -0.0003,
+        0.0171,
+        0.0182,
+        0.003,
+        0.0031,
+        0.0011,
+        0.0163,
+        0.0021,
+        0.001,
+        0.0866,
+        0.0416,
+        0.0243,
+        0.0158,
+        0.072
+      ],
+      "1337": [
+        0.0061,
+        0.8599,
+        0.0575,
+        -0.0021,
+        0.0178,
+        0.0133,
+        0.0001,
+        -0.0001,
+        -0.0003,
+        0.0079,
+        0.0015,
+        0.0016,
+        0.0055,
+        0.0052,
+        0.004,
+        0.0053,
+        0.0195
+      ],
+      "101": [
+        0.009,
+        0.8572,
+        0.0511,
+        0.0027,
+        0.004,
+        0.0101,
+        0.0046,
+        0.0005,
+        -0.0006,
+        0.0012,
+        0.0008,
+        -0.0004,
+        0.0134,
+        0.0139,
+        0.0081,
+        0.0046,
+        0.0362
+      ],
+      "99": [
+        0.0014,
+        0.8776,
+        0.0331,
+        -0.0033,
+        0.0215,
+        0.0169,
+        0.0046,
+        0.0019,
+        -0.0008,
+        0.0031,
+        0.0027,
+        0.0005,
+        0.0282,
+        0.0359,
+        0.0319,
+        0.0132,
+        0.0612
+      ],
+      "2024": [
+        0.0022,
+        0.8693,
+        0.0344,
+        -0.001,
+        0.0046,
+        0.0019,
+        0.0055,
+        0.0015,
+        0.0012,
+        0.0027,
+        0.0,
+        0.0004,
+        0.0314,
+        0.0379,
+        0.0278,
+        0.016,
+        0.0712
+      ]
+    },
+    "profile_spearman_mean": 0.8023,
+    "shared_high_R2_variables": [
+      "joint_vel"
+    ],
+    "positive_control_ok": true
+  },
+  "gate_passed": true,
+  "verdict": "SHARED_COMPUTATION",
+  "raw_data": "raw.npz",
+  "figures_dir": "figures/",
+  "notes": "Interface-invariant CCA on top-5 control-projections of the SAME 8000 cube states. control_cca/chance=4.18, shuffle=0.020, profile_spearman=0.80. DIVERGENT-in-H was interface reparametrization: seeds read the SAME task-info. Limits: linear CCA, 5 seeds (3 high), held-out R\u00b2."
+}

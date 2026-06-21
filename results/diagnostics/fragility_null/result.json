@@ -1,0 +1,223 @@
+{
+  "spec": "research/2026-05-28_fragility_null_spec.md",
+  "commit": "835bdfd",
+  "n_start_states": 50,
+  "n_draws": 3,
+  "cube": {
+    "base_success": 50.0,
+    "mean_drop_ablate": 0.1475000005448237,
+    "mean_drop_random": -0.0754166747792624,
+    "selectivity": -1.956,
+    "paired_diff_p": 0.0,
+    "degenerate_ratio": true,
+    "per_head": [
+      {
+        "head": "L26.0",
+        "drop_ablate": 0.47999998927116394,
+        "drop_random": -0.09333334863185883
+      },
+      {
+        "head": "L26.1",
+        "drop_ablate": 0.2800000011920929,
+        "drop_random": -0.0533333458006382
+      },
+      {
+        "head": "L26.2",
+        "drop_ablate": 0.05999999865889549,
+        "drop_random": -0.07999999821186066
+      },
+      {
+        "head": "L26.3",
+        "drop_ablate": 0.2199999988079071,
+        "drop_random": -0.08666667342185974
+      },
+      {
+        "head": "L26.4",
+        "drop_ablate": 0.1599999964237213,
+        "drop_random": -0.09333334118127823
+      },
+      {
+        "head": "L26.5",
+        "drop_ablate": 0.2800000011920929,
+        "drop_random": -0.1133333370089531
+      },
+      {
+        "head": "L26.6",
+        "drop_ablate": -0.05999999865889549,
+        "drop_random": -0.04666667431592941
+      },
+      {
+        "head": "L26.7",
+        "drop_ablate": 0.2199999988079071,
+        "drop_random": -0.060000013560056686
+      },
+      {
+        "head": "L26.8",
+        "drop_ablate": 0.18000000715255737,
+        "drop_random": -0.07999999821186066
+      },
+      {
+        "head": "L26.9",
+        "drop_ablate": 0.2199999988079071,
+        "drop_random": -0.0533333383500576
+      },
+      {
+        "head": "L26.10",
+        "drop_ablate": 0.3199999928474426,
+        "drop_random": -0.1066666692495346
+      },
+      {
+        "head": "L26.11",
+        "drop_ablate": 0.30000001192092896,
+        "drop_random": -0.08666668087244034
+      },
+      {
+        "head": "L26.12",
+        "drop_ablate": -0.03999999910593033,
+        "drop_random": -0.06666667759418488
+      },
+      {
+        "head": "L26.13",
+        "drop_ablate": -0.019999999552965164,
+        "drop_random": -0.08666667342185974
+      },
+      {
+        "head": "L26.14",
+        "drop_ablate": 0.25999999046325684,
+        "drop_random": -0.06666667759418488
+      },
+      {
+        "head": "L26.15",
+        "drop_ablate": 0.05999999865889549,
+        "drop_random": -0.1066666767001152
+      },
+      {
+        "head": "L26.16",
+        "drop_ablate": 0.2199999988079071,
+        "drop_random": -0.05999999865889549
+      },
+      {
+        "head": "L26.17",
+        "drop_ablate": 0.14000000059604645,
+        "drop_random": -0.06666668504476547
+      },
+      {
+        "head": "L26.18",
+        "drop_ablate": 0.5,
+        "drop_random": -0.006666678003966808
+      },
+      {
+        "head": "L26.19",
+        "drop_ablate": -0.03999999910593033,
+        "drop_random": -0.0533333383500576
+      },
+      {
+        "head": "L26.20",
+        "drop_ablate": -0.03999999910593033,
+        "drop_random": -0.09333334118127823
+      },
+      {
+        "head": "L26.21",
+        "drop_ablate": -0.03999999910593033,
+        "drop_random": -0.10000000149011612
+      },
+      {
+        "head": "L26.22",
+        "drop_ablate": 0.03999999910593033,
+        "drop_random": -0.08666668087244034
+      },
+      {
+        "head": "L26.23",
+        "drop_ablate": 0.20000000298023224,
+        "drop_random": -0.07333334535360336
+      },
+      {
+        "head": "L26.24",
+        "drop_ablate": 0.10000000149011612,
+        "drop_random": -0.1066666692495346
+      },
+      {
+        "head": "L26.25",
+        "drop_ablate": 0.4000000059604645,
+        "drop_random": -0.10000000894069672
+      },
+      {
+        "head": "L26.26",
+        "drop_ablate": -0.1599999964237213,
+        "drop_random": -0.013333342038094997
+      },
+      {
+        "head": "L26.27",
+        "drop_ablate": -0.07999999821186066,
+        "drop_random": -0.08666667342185974
+      },
+      {
+        "head": "L26.28",
+        "drop_ablate": -0.11999999731779099,
+        "drop_random": -0.0533333458006382
+      },
+      {
+        "head": "L26.29",
+        "drop_ablate": 0.4399999976158142,
+        "drop_random": -0.0533333458006382
+      },
+      {
+        "head": "L26.30",
+        "drop_ablate": -0.05999999865889549,
+        "drop_random": -0.1066666692495346
+      },
+      {
+        "head": "L26.31",
+        "drop_ablate": 0.30000001192092896,
+        "drop_random": -0.07333334535360336
+      }
+    ],
+    "dose_response": {
+      "heads": [
+        "L26.18",
+        "L26.29",
+        "L26.30"
+      ],
+      "norms": [
+        0.0,
+        0.5,
+        1.0,
+        2.0,
+        5.0
+      ],
+      "drops": [
+        [
+          0.0,
+          -0.10000000149011612,
+          -0.019999999552965164,
+          0.1599999964237213,
+          0.5
+        ],
+        [
+          0.0,
+          -0.019999999552965164,
+          0.0,
+          0.18000000715255737,
+          0.5
+        ],
+        [
+          0.0,
+          -0.019999999552965164,
+          -0.05999999865889549,
+          0.20000000298023224,
+          0.5
+        ]
+      ]
+    },
+    "fig17_C_rank_match": 0.625,
+    "zero_drop": 0.0,
+    "big_drop": 0.5
+  },
+  "scene": {
+    "ran": false
+  },
+  "verdict": "DISTRIBUTED_CONTROL",
+  "raw_data": "raw.npz",
+  "figures_dir": "figures/",
+  "notes": "selectivity=mean_h drop_ablate/mean_h drop_random; paired t over heads. fig17 C cross-check \u03c1=0.625. Reconciles the 3 prior probes' 'diffuse' reading: diffuse = genuine distributed control."
+}

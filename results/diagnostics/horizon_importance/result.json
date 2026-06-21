@@ -1,0 +1,72 @@
+{
+  "spec": "research/2026-05-27_horizon_importance_spec.md",
+  "commit": "2f5767e",
+  "phase0": {
+    "PR": {
+      "A": 31.998,
+      "B": 29.963,
+      "dV": 27.443,
+      "C": 21.668
+    },
+    "PR_frac": {
+      "A": 1.0,
+      "B": 0.936,
+      "dV": 0.858,
+      "C": 0.677
+    },
+    "L26.28_z": {
+      "A": 0.157,
+      "B": 0.044,
+      "dV": -1.107,
+      "C": 1.426
+    },
+    "L26.28_rank": {
+      "A": 17,
+      "B": 17,
+      "dV": 30,
+      "C": 4
+    },
+    "spearman": {
+      "A_B": -0.055,
+      "A_dV": 0.22,
+      "A_C": -0.221,
+      "B_dV": 0.579,
+      "B_C": 0.36,
+      "dV_C": 0.069
+    },
+    "verdict": "DISTRIBUTED",
+    "dV_is_valid_proxy": false,
+    "n_heads": 32,
+    "baseline_success": 63.33333333333333
+  },
+  "phase1": {
+    "ran": true,
+    "PR_of_k": {
+      "cube": {
+        "1": 19.69,
+        "5": 27.08,
+        "20": 26.64,
+        "100": 31.37,
+        "1000": 31.0
+      },
+      "scene": {
+        "1": 29.58,
+        "5": 28.92,
+        "20": 31.23,
+        "100": 31.79,
+        "1000": 31.59
+      }
+    },
+    "crossover_k": {
+      "cube": null,
+      "scene": null
+    },
+    "rho_divkmax_C": 0.57,
+    "verdict": "DISTRIBUTED_ACROSS_HORIZON",
+    "n_starts": 50,
+    "k_max": 1000
+  },
+  "raw_data": "raw.npz",
+  "figures_dir": "figures/",
+  "notes": "Phase 0: C rollout DIFFUSE (PR=21.7/32), L26.28 rank 4 z 1.43, \u0394V not a proxy (\u03c1_dV_C=0.07), A anti-correlates with control (\u03c1_A_C=-0.22). Phase 1: DISTRIBUTED_ACROSS_HORIZON"
+}
