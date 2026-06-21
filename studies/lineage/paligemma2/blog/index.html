@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Measure Is Not the Mechanism</title>
-<meta name="description" content="A fine-tuned model can keep everything our instruments measure and lose a capability they never check. How that happens — and why the shape of a weight update makes it predictable.">
+<title>Fine-Tuning the PaliGemma Lineages: Representation Preserved, Computation Rewritten, Capability Re-Priced</title>
+<meta name="description" content="A multi-instrument dissection of fine-tuning in two public PaliGemma lineages: the representational summaries are preserved, the computation is rewritten full-rank and entangled, and the behavioral 'deletion' is largely an interface re-pricing — content retained through a different readout, genuinely deleted only after the robot hop.">
 <meta name="color-scheme" content="light dark">
-<meta property="og:title" content="The Measure Is Not the Mechanism">
-<meta property="og:description" content="Fine-tuning rewrites what a model does while leaving what it holds intact — so our best instruments read green at the exact moment capability is gone.">
+<meta property="og:title" content="Fine-Tuning the PaliGemma Lineages: Preserved, Rewritten, Re-Priced">
+<meta property="og:description" content="One full-rank weight rewrite, read through every instrument the field trusts, gives a different verdict each time: representation preserved, computation rewritten, capability re-priced — the headline 'deletion' is largely a choice-letter readout collapse, with the content retained.">
 <meta property="og:type" content="article">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,23 +23,24 @@
 
   <header class="hero reveal">
     <p class="kicker"><span class="spark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Interpretability · Field notes</p>
-    <h1>The measure is not the mechanism</h1>
-    <p class="dek">Fine-tuning adapts a base model toward a production system. We test whether the
-    standard checks for "did it keep the original abilities" — features, geometry, output
-    distribution — catch what is lost. In one adaptation (SigLIP + Gemma&nbsp;2 → PaliGemma&nbsp;2),
-    representation-level instruments report the language model is preserved while a behavioral
-    capability falls to chance; a weight swap localizes the loss, and the weight-update geometry
-    accounts for why the instruments miss it (<em>n</em> = 1, an existence result). We then follow a
-    second base model down its full path into a deployed robot policy (PaliGemma&nbsp;1 → π0 → π0.5)
-    — a different model generation, where numbers are not comparable, only verdicts. The cheap checks
-    miss the loss there too, and the field's recipe for preserving the original abilities meets a
-    boundary. A closing set of relearning experiments then asks what "lost" means: after the
-    vision-language hop the ability is <em>stranded, not erased</em> — a few thousand practice
-    questions restore most of it while a random-weight control restores nothing — and after the
-    robot-policy hop it is erased outright. Which fate a checkpoint suffered is readable, at
-    discovery confidence, from the instruments the first act discredited: they track the surviving
-    <em>latent</em> ability. The checks were answering a different question.</p>
-    <p class="byline"><b>From the lab notebook</b><span class="sep">·</span><span>PaliGemma&nbsp;2 — SigLIP + Gemma&nbsp;2</span><span class="sep">·</span><span>~16&nbsp;min read</span><span class="sep">·</span><span>interactive</span></p>
+    <h1>Representation preserved, computation rewritten, capability re-priced</h1>
+    <p class="dek">Fine-tuning adapts a pretrained model toward a production system. We dissect two
+    public lineages — SigLIP + Gemma&nbsp;2 → PaliGemma&nbsp;2 (one hop, weight-diffable in depth)
+    and Gemma&nbsp;1 → PaliGemma&nbsp;1 → π0 → π0.5 (a base language model carried all the way into a
+    deployed robot policy, a different generation) — and read each through the instruments the field
+    uses to certify that adaptation "kept" the original abilities: features, geometry, output
+    distribution, weight-space structure, behavior, and relearnability. The result is not one finding
+    but several, and they do not all agree. The representational summaries are <em>preserved</em>; the
+    computation under them is <em>rewritten</em> — full-rank, out-of-span, and entangled with what the
+    fine-tune installs, so cheap weight-space reuse is irreducible. The headline behavioral
+    "deletion" is largely <em>interface-relative</em>: through a choice-letter readout the knowledge
+    reads as gone, but through a content readout on the same checkpoint ~85% is retained as recognition — and the
+    relearning that "restores" it re-prices the letter readout, not the knowledge. Only after the
+    robot hop, read through the policy's <em>own</em> interface, is the donor's free-standing
+    reasoning genuinely deleted — while the robot capability it was trained for stays intact. Numbers
+    are <em>n</em> = 1 per lineage and not comparable across generations; we carry verdicts across,
+    never numbers, and label every claim confirmatory or discovery.</p>
+    <p class="byline"><b>From the lab notebook</b><span class="sep">·</span><span>PaliGemma&nbsp;2 (Gemma&nbsp;2) + PaliGemma&nbsp;1 → π0 → π0.5 (Gemma&nbsp;1)</span><span class="sep">·</span><span>~22&nbsp;min read</span><span class="sep">·</span><span>interactive</span></p>
   </header>
 
   <noscript><p class="noscript">This article has interactive figures that need JavaScript.
@@ -49,12 +50,19 @@
     <p class="lead">Fine-tuning a pretrained model is the standard way to build a capable system. A
     common way to check that adaptation "preserved" the original abilities is to inspect
     representations<sup class="ref"><a href="#r-merchant">7</a>,<a href="#r-neyshabur">8</a>,<a href="#r-zhou">9</a></sup>:
-    are the features still present, is the internal geometry similar, are the outputs recoverable. We report one case where all three representation-level checks pass and a
-    behavioral capability is nonetheless absent, localize that loss causally, and account for it from
-    the structure of the weight update. The account has one through-line: those three checks are the cheap
-    ones people use to certify preservation, and on this one fine-tune they read green while the capability
-    is gone — the part of the change they rank by <em>magnitude</em> is not the part that carries the
-    function.</p>
+    are the features still present, is the internal geometry similar, are the outputs recoverable. We
+    take one fine-tune where all three of those checks pass, establish that a behavioral capability is
+    nonetheless absent, localize that loss causally, and read its mechanism off the weight update —
+    then follow a second base model down a real product trajectory and ask, with a relearning probe,
+    what "lost" even means. What comes back is <em>not</em> a single thesis but several distinct,
+    separately-testable claims, and two of them pull against each other: the cheap representational
+    checks miss a real functional change (so "looks preserved" cannot certify a capability); the
+    behavioral check that reads "gone" is itself <em>interface-bound</em> (a content readout on the
+    same weights says "kept"); the capability-bearing weight change is high-rank and entangled (so it
+    resists cheap grafting, freezing, or reuse); and there is a subspace <em>no</em> adaptation
+    touches that turns out to be load-bearing. We keep these apart on purpose — the part of the change
+    the cheap checks rank by <em>magnitude</em> is not the part that carries the function, but that is
+    one claim among several, not the whole story.</p>
 
     <p>Setup: take the Gemma&nbsp;2 language model, adapt it into the PaliGemma&nbsp;2 vision-language
     model, and measure free-standing factual question answering (MMLU-style four-way multiple choice)
@@ -110,7 +118,8 @@
     <b>25%</b> (chance on a balanced four-way item), down from <b>53%</b> for the pretrained backbone.
     The three representation-level instruments are a sparse-autoencoder feature comparison, a
     representational-similarity (subspace-overlap) measure, and a low-rank output graft; the behavioral
-    measure is multiple-choice accuracy.</figcaption>
+    measure is multiple-choice accuracy through a choice-letter readout — a content readout on the same
+    checkpoint retains ~85% (§2, §§14–16).</figcaption>
   </figure>
 
   <section class="reveal">
@@ -119,7 +128,7 @@
     measurement, run with controls. We take them one at a time.</p>
   </section>
 
-  <span class="section-label reveal">2 — The capability loss, localized to the decoder weights</span>
+  <span class="section-label reveal">2 — The behavioral drop, localized to the decoder weights</span>
   <section class="reveal">
     <p><strong>Behavioral result.</strong> On free-standing factual QA — MMLU, five-shot, all 14,042
     items, four-way multiple choice — the adapted language model scores <b>25.4%</b> (chance for a
@@ -130,6 +139,16 @@
     grounded-task anchor, not co-measured on the same axis. Scope: the capability axis here is a single
     construct — multiple-choice knowledge QA; the dissociation is established for that, not for reasoning
     or generation.)</p>
+
+    <p><strong>But "gone" through which readout?</strong> That 25% is a <em>choice-letter</em> score —
+    the model reads the question and four labelled options and emits an answer letter. Co-measuring the
+    <em>same</em> deleted checkpoint through a <em>content</em> readout (score the answer text directly,
+    no letters shown) finds <b>~85%</b> of the base's content still recoverable: at the moment of
+    deletion the choice-letter readout fell ~23 points while the content readout fell only ~6 (REPRICE,
+    sealed <em>n</em> = 7,453; developed in the dispositional act below). So the headline "deletion" is
+    mostly the <em>readout</em> collapsing, not the knowledge. We carry the letter-axis number through
+    Act&nbsp;I because the mechanism below is measured against it — but read "25%" as "the letter readout
+    is gone," and hold the question of what survives for §§14–16.</p>
 
     <p><strong>Real, or just un-elicited?</strong> A drop on a multiple-choice probe could be an
     elicitation artifact rather than a change in the weights. The before/after control settles it:
@@ -153,8 +172,8 @@
 
   <span class="section-label reveal">3 — Are the features still there?</span>
   <section class="reveal">
-    <p>Start with the obvious expectation. The adaptation rewrote the decoder's weights and erased the
-    knowledge ability — so surely it changed the <em>features</em> the model computes: dropped some
+    <p>Start with the obvious expectation. The adaptation rewrote the decoder's weights and abolished the
+    free-standing choice-letter score (§2) — so surely it changed the <em>features</em> the model computes: dropped some
     concepts, built new ones. That is the first thing you would check, and the first place "preserved"
     could break. The problem is knowing what to look at.</p>
 
@@ -442,7 +461,7 @@
     changed.</p>
   </section>
 
-  <span class="section-label reveal">8 — The measure is not the mechanism</span>
+  <span class="section-label reveal">8 — One mechanism, several claims — and where they pull apart</span>
   <section class="reveal">
     <p>Step back and look at what every instrument that read "preserved" has in common. The feature
     dictionary keeps the directions that explain the most activation variance. The geometry probe compares
@@ -451,9 +470,12 @@
     direction). The cheap checks we trust are, almost without exception, <strong>energy- or
     variance-ranked</strong>.</p>
 
-    <p>Stated carefully, and scoped to this fine-tune, the result is: <strong>the cheap checks read
-    "preserved" while the capability is gone, and the part of the change those checks rank by magnitude is
-    not the part that carries the function.</strong> The graft is the proof — keep the highest-energy
+    <p>Stated carefully, and scoped to this fine-tune, the first claim is: <strong>the cheap checks read
+    "preserved" while the behavioral score sits at chance, and the part of the change those checks rank by
+    magnitude is not the part that carries the function.</strong> (This is one claim of several — and the
+    one most in tension with the dispositional act: that "at chance" is a <em>choice-letter</em> readout,
+    and §§14–16 show a content readout on the same weights is largely intact. The blindness is real; what
+    the cheap checks miss is a functional <em>change</em>, not necessarily a vanished capability.) The graft is the proof — keep the highest-energy
     directions and you reproduce the model's <em>outputs</em> (KL closes 0.58 → 0.87) but install almost
     none of the <em>capability</em>; it returns only with a <strong>moderate-to-high-rank edit (≈ 512–1024
     of an effective ≈ 1440)</strong> inside the <em>specific</em> change-subspace — a random subspace of
@@ -506,16 +528,22 @@
     function on this kind of fine-tune, energy-biased methods inherit a blind spot: low-rank adapters,
     low-rank weight compression, and output-matching distillation keep the energy head — which reproduces
     the outputs — and can drop the capability, so they can pass an output-similarity or KL check while the
-    capability quietly fails<sup class="ref"><a href="#r-biderman">16</a></sup>. The corrective is to
-    measure by behavioral leverage instead of energy — a function-weighted (causal) measurement, not a
-    spectral one. And the load-bearing methodological point: a representation-level "preservation" check of
-    the cheap kind — features present, geometry overlapping, outputs recoverable — <strong>cannot, on its
-    own, certify that a capability survived this fine-tune.</strong> The certificate has to be behavioral or
-    causal.</p>
+    capability quietly fails<sup class="ref"><a href="#r-biderman">16</a></sup>. The corrective is darker
+    than "rank by behavioral leverage instead of energy": the rank-512 cliff above shows that <em>no</em>
+    low-rank ordering installs the capability — not energy, not gradient leverage, not whole-task loss, not
+    even an oracle reading each direction's realized contribution. There is no cheap certificate in
+    <em>any</em> basis, function-weighted included; the capability is irreducibly spread past ~512
+    directions. So the load-bearing methodological point is unconditional: a cheap preservation check — features
+    present, geometry overlapping, outputs recoverable, <em>or</em> a low-rank causal summary —
+    <strong>cannot, on its own, certify that a capability survived this fine-tune.</strong> The certificate
+    has to be the behavior itself.</p>
 
     <p><strong>What kind of destruction — by direct intervention, not inference.</strong> The dissociation
     so far is descriptive. A final set of weight-editing experiments pinned down what <em>kind</em> of loss
-    this is, and four contrasts converge. <b>Deletion, not suppression</b> — leaving the adapted weights
+    this is, and four contrasts converge. (All four are scored on the choice-letter readout, so they
+    characterize the loss of that <em>readout</em>: REPRICE (§§14–16) shows the underlying content is ~85%
+    retained on the same weights, so read "deletion" here as "the letter-readout collapse is real,
+    distributed, and not cheaply undone," not "the knowledge is erased.") <b>Deletion, not suppression</b> — leaving the adapted weights
     untouched and re-asking the exam 18 ways (reformatting, reframing, translating, worked examples) brings
     the knowledge back by at most a tenth of the gap, inside the base model's own formatting noise; only
     swapping the changed weights back to base restores it. <b>Distributed, not localized</b> — resetting
@@ -570,7 +598,12 @@
     artifact), and most of the install gradient — about <b>81%</b> — lies <em>outside</em> the part of
     that basis any in-place freeze can even see. So protecting what the old model knew would collide with
     installing what the new one needs: there is no separable subspace to insulate. (One more reason the
-    capability is hard to reuse cheaply — it is entangled with the forgetting, not parked beside it.)</p>
+    capability is hard to reuse cheaply — it is entangled with the forgetting, not parked beside it.) We
+    later tested this prediction in the most favorable form the theory allowed — delete a capability, then
+    try to recover it with a <em>frozen</em> backbone and a rank-64 side-adapter confined to the install's
+    <em>out-of-span</em> directions — and it recovered no better than an in-span or random adapter (no
+    measured advantage at a cheap budget; <span class="st">GATE3</span>), closing the last cheap-reuse
+    route the mechanism left open.</p>
 
     <div class="aside warn">
       <span class="tag">Scope — the cheap checks, one base model, one capability</span>
@@ -585,8 +618,14 @@
       The output-distribution faithfulness control (§3) validates the feature instrument with an output
       metric, so it is entangled with the "outputs recoverable" light, not independent evidence. The
       outer-product account and the vision/language asymmetry are hypotheses consistent with this case, not
-      established mechanisms. All numbers trace to committed computations (provenance below); citations are
-      verified at the claim level.
+      established mechanisms. <strong>One control we have not run still sits under the "cheap checks read
+      green" framing:</strong> adding a <em>random</em> ΔW of matched norm and effective rank to the base
+      and running all three representation instruments plus the behavioral probe. We argue from the
+      mechanism — a large random change would scramble the geometry and explode perplexity, tripping the
+      instruments — that the fine-tune's <em>preservation</em> of them is the structured, non-generic fact;
+      but that matched-random null is owed, not yet run, so "the cheap checks read green" is for now an
+      observation about this fine-tune, not a proven contrast against any large high-rank change. All
+      numbers trace to committed computations (provenance below); citations are verified at the claim level.
     </div>
 
     <div class="aside">
@@ -654,13 +693,26 @@
     knowledge QA against that model's own floor — at every step of the chain. The ability drains away as
     the model is carried toward deployment: the base model retains it fully; the vision-language model
     keeps only a small, statistically-detectable remnant; and <em>both</em> robot policies sit at the
-    chance floor. By the time the model ships as a policy, the free-standing exam knowledge — recoverable
+    chance floor. By the time the model ships as a policy, free-standing knowledge QA — read
     through the base interface — is essentially gone.</p>
 
     <p>It is a genuine loss, not a format trick: the same recovery battery from Act&nbsp;I (re-asking the
     exam 18 ways) brings back nothing, and fluency through the base interface collapses by many orders of
     magnitude. So the deletion we localized on one VLM is not a quirk of that model — it recurs on a
     different base, and follows the model all the way into a deployed policy.</p>
+
+    <p><strong>And what is gone is not the knowledge in particular.</strong> A model that had simply lost
+    the ability to read text at all would floor a knowledge exam too — facts intact or not — and no readout
+    to this point can tell the two apart. So we gave the policies a task that needs only <em>reading</em>:
+    a short passage and a four-way question whose answer is stated in it, about invented people no
+    pretraining could supply, scored through the same shell. The base reads it at 99.6%; π0 sits at the
+    reader floor, indistinguishable from a same-size random weight perturbation, and π0.5 only a sliver
+    above — reading and recall fall together. So what the deployed policy lost, read as a stand-alone text
+    model, is the free-standing <em>text faculty</em> itself, not facts specifically. (One scope limit
+    travels with every policy text readout here: each reads the backbone through a base-model shell that now
+    floors a task the base aces, so we cannot fully separate "the faculty is gone" from "this shell is the
+    wrong frame for a policy backbone"; §15's relearning — recovery only at a steep re-pricing — bounds that
+    confound without erasing it.)</p>
 
     <p><strong>With one honest cross-generation difference.</strong> On <em>this</em> base, the
     vision-language hop deletes the ability only <em>partially</em> — a small remnant survives above the
@@ -685,20 +737,24 @@
     free-standing ability where the naive fine-tune (π0) destroys it. It did not. π0.5 sits at the floor,
     statistically indistinguishable from π0, and the predicted gap between them does not appear; the policy
     that carries the <em>larger</em> backbone change of the two (π0.5's) is no less deleted than the
-    smaller. So on this readout the recipe did not produce the retention it was built for. We report this
-    as a clean predictive <em>boundary</em>: the recipe's promise — demonstrated for robot-task skills —
-    does not extend to free-standing text reasoning measured text-only, a readout its papers never claim.
-    "Sound from the recipe" is not "true in this readout."</p>
+    smaller. So on this readout the recipe did not produce text-reasoning retention. State it carefully,
+    though: the recipe was built to preserve <em>robot-task</em> skills, and on that axis it succeeds — π0.5
+    drives its benchmark intact (the function arm, §12) — while what it does not preserve is free-standing
+    text reasoning measured text-only, a readout its papers never claim. "Sound from the recipe" is not
+    "true in this readout"; this is a boundary on an axis the recipe never promised, not a failure of the
+    recipe at its job.</p>
 
     <p>Two honest limits travel with this. The measurement is <em>underpowered</em> — this base model has
     little exam headroom to start with, so while every point estimate and the fluency collapse say
     "deleted," the frozen rule cannot formally pin the policies below the retention threshold; we report
     the rule's verdict and do not relabel it after the fact. And at this point in the story "deleted" still meant only
     <em>inaccessible through the fixed base interface</em> — leaving open whether the knowledge was truly
-    erased or co-adapted into a form the base reader cannot decode. The relearning experiments of
-    §15 settle it: training the policies' <em>own</em> backbones on the exam recovers nothing a random
-    decoder doesn't, and the optimizer cannot even fit the training set. The loss is consumption, not
-    encoding drift.</p>
+    erased or co-adapted into a form the base reader cannot decode. We tested that escape directly:
+    reading each policy under its <em>own</em> co-adapted embedding — including π0.5's, which has moved
+    27% from base — the reasoning still does not surface, so the loss is not a base-reader blind spot.
+    The relearning experiments of §15 concur: training the policies' <em>own</em> backbones on the exam
+    recovers nothing a random decoder doesn't, and the optimizer cannot even fit the training set. The
+    loss is in the weights, not encoding drift.</p>
   </section>
 
   <span class="section-label reveal">11 — The same fingerprints in the weights</span>
@@ -756,7 +812,7 @@
     built. The robot policy is the lone strong extender among them. So "the second fine-tune builds on the
     first" is not a generic fact about adapting this model; it is something specific to this trajectory —
     though <em>what</em> makes it special (the task, the modality, or the sheer size of the change) is
-    exactly what the not-yet-run causal arm has to separate.</p>
+    exactly what a magnitude-controlled causal arm still has to separate.</p>
 
     <p><strong>What this is — and is not.</strong> This is geometry only: a statement about <em>where</em>
     in weight space the change points, not about what the policy <em>computes</em>. A backbone that is
@@ -768,7 +824,10 @@
     behaviorally, is gone. The section-1 lesson once more — the geometric measure and the functional
     outcome need not agree. There is also a confound we name rather than hide: the robot-policy change is
     far larger in magnitude than any of the two-dozen controls, so "uniquely aligned" and "uniquely large"
-    are not yet separated. Both are what the causal robot-task arm (still pending) is built to decide.</p>
+    are not yet separated — what a magnitude-controlled arm is built to decide. The <em>function</em> arm,
+    by contrast, has since run: the policy drives LIBERO-Spatial at 9/9 (an existence-grade readout), so the
+    capability it was fine-tuned for is intact and the backbone is functionally used — even while the base
+    model's free-standing reasoning, read behaviorally, is gone.</p>
   </section>
 
   <figure class="reveal">
@@ -782,7 +841,48 @@
     Gemma-1 generation; the task/modality/size of the change are not yet separated (causal arm pending).</em></figcaption>
   </figure>
 
-  <span class="section-label reveal">13 — The measure is not the mechanism — from base model to product</span>
+  <section class="reveal">
+    <p><strong>And a complement: a subspace every adaptation refuses to touch — and it is load-bearing.</strong>
+    The same family of fine-tunes answers a dual question. Take the input directions each fine-tune writes
+    into, and ask which directions <em>none</em> of them write. Across all 24 same-init PaliGemma-1
+    fine-tunes there is a shared input subspace left essentially untouched — below a matched-random rotation
+    null in every decoder matrix type (75/75 matrices beyond null, Stouffer <em>z</em> ≈ −2,811), large
+    (≥128 of 2,048 input dimensions), spanning the whole decoder. It is not the dead, unused part of the
+    space: it carries mid-strength singular directions the base actively uses, shared per-layer across the
+    query and key projections. And it is not an elegant-but-empty geometric artifact — that is a failure
+    mode this program has hit before, so a pre-registered causal test was run. Ablating the untouched
+    subspace from what attention reads raises the base model's perplexity by <b>+49</b> (22.4 → 71.6),
+    versus <b>+2.1</b> for a matched-random subspace and <b>+1.1</b> for the base's own low-energy subspace
+    — 24–44× more, paired-contrast confidence bounds far above zero (BH <em>p</em> ≈ 0), with a positive
+    control off the top of the scale confirming the near-zero nulls are real. So the rewrite is full-rank
+    and reaches every layer, yet it routes <em>around</em> a functionally live, shared core — present, used,
+    and conserved across every adaptation in the family. Is that core, then, where fine-tuning's forgetting
+    <em>lives</em> — could protecting it prevent forgetting? <em>No.</em> A post-hoc surgery test (remove
+    each fine-tune's reading of the core and watch general-competence perplexity recover) finds the
+    forgetting — large and robust (12 of 24 fine-tunes lose general text modeling; refcoco-seg by +42,000
+    perplexity) — sits overwhelmingly in the <em>complement</em> of the attention core: removing all of q/k
+    recovers under 12% of it for most tasks, and the core is not disproportionately efficient at recovering
+    even that. So the load-bearing core is preserved and routed around, but it is <em>not</em> the site of
+    the loss — a "protect the core" anti-forgetting method is not motivated; the lever, if any, is in the
+    value / output / MLP weights (consistent with §8's distributed forgetting). An honest null, not a win.
+    (Gemma-1 generation; geometry + two causal tests, discovery → confirmatory.)</p>
+
+    <p><strong>What the conserved core computes.</strong> A further pre-registered probe names it: the
+    untouched q/k subspace preferentially carries <em>positional addressing</em>. Ablating it against an
+    <em>energy-matched</em> null — a random subspace removing the same activation variance, which costs
+    several times more perplexity — craters the linear decodability of token position (correlation 0.93 →
+    ~0.10, while the equal-energy null leaves it near 0.80) and uniquely collapses attention onto the
+    begin-of-sequence sink (0.19 → 0.64), where every other ablation — the more-destructive null included —
+    moves attention <em>away</em>. An energy-controlled dissociation, not a variance artifact: the
+    low-energy core is load-bearing in a specific way. Two limits: <em>diagnostic only</em> (no
+    intervention shows the core is what keeps the adapted models working), and the precise label is
+    under-determined (a copy-routing probe disagrees at the margin; the cleanest position-vs-copy
+    discriminator was at floor on this captioner and waived). So the conserved core is now characterized —
+    addressing machinery the whole family routes around — but, per the surgery test above, still not the
+    site of the forgetting.</p>
+  </section>
+
+  <span class="section-label reveal">13 — The same claims, carried to a deployed product</span>
   <section class="reveal">
     <p>Put the two cases side by side. In depth, on one vision-language model, the cheap preservation
     checks read green while a capability was gone, and the change that removed it was high-rank,
@@ -820,7 +920,9 @@
   <section class="reveal">
     <p>Everything so far measures what a model can do <em>at the moment of measurement</em>. But "the
     capability is gone" hides a subscript. Ask instead: what is the best score reachable from this model
-    within a given <em>repair budget</em>? Three budgets were already measured. <b>Prompts</b>: the
+    within a given <em>repair budget</em> — what recent work calls the <em>elicitation budget</em>, the
+    trainable information needed to <em>surface</em> a latent capability rather than teach it from
+    scratch.<sup class="ref"><a href="#r-elicitation">21</a></sup> Three budgets were already measured. <b>Prompts</b>: the
     18-transform recovery battery returned nothing. <b>Zero-gradient edits</b>: rounding the weights to
     lower precision and injecting weight noise — the perturbations that resurrect "unlearned" knowledge
     elsewhere in the literature — also return nothing here (the one screening blip, 4-bit rounding, died
@@ -846,6 +948,29 @@
     competence too, so "the content was latent in these weights" rests on the information-budget argument,
     not a closed causal localization. And the contrast is matched-budget, matched-recipe — a
     relearning-cost comparison, not an upper bound on what a random decoder could ever learn.</p>
+
+    <p><strong>But re-priced <em>what</em> — the knowledge, or the readout?</strong> The relearning above
+    is scored on the <em>choice-letter</em> axis, the same axis whose collapse was the headline "deletion."
+    A sealed co-measurement (<b>REPRICE</b>, <em>n</em> = 7,453) reads the deleted checkpoint and the
+    relearning on two paired axes at once — choice-letter and content (score the answer text, no letters
+    shown). The two come apart sharply. At deletion, the letter axis fell ~23 points but the content axis
+    fell only ~6 — content <b>~85%</b> preserved. Under relearning, the letter axis recovers strongly
+    (<b>+80.7%</b> [74.4, 87.1] of the gap) while the content axis does <em>not</em> recover; it drifts
+    slightly <em>down</em> (<b>−49.4%</b> [−84.6, −22.2], CI entirely below zero), and item-level recovery
+    on the two axes is uncorrelated (concordance at the null). So "the fine-tune destroyed access, not the
+    knowledge" holds in a sharper, narrower sense than this section first suggested: what collapsed, and
+    what re-learns, is the choice-letter <em>readout</em>; the content was largely never gone, and the
+    "re-learning" re-prices the head, not the knowledge. The lineage's one practical reuse claim —
+    deleted-but-cheaply-relearnable capability — is, on the axis that scores content, re-pricing a readout.</p>
+
+    <p><strong>One honest ceiling on "the content is retained."</strong> The content axis is recognition
+    <em>among the four candidates</em> — ranking the right answer text, not producing it. A
+    construct-matched <em>generation</em> readout would be the stronger test, and we tried it: it is
+    construct-invalid here (<b>REEXPRESS</b>). Base Gemma-2-2b — before any fine-tuning — <em>recognizes</em>
+    ~52% of these answers but freely <em>produces</em> only ~17% (two blind judges, κ = 0.94), so a
+    production axis cannot carry a "usable-knowledge" claim for this model class; the grader-validity gate
+    killed it before it ran on the deleted checkpoint. "Content retained" therefore means retained
+    <em>recognition</em>, not demonstrated usable generation — a real limit, disclosed.</p>
 
     <p><strong>The re-entry channel is thin — and it is not the graft channel.</strong> Attach the
     correction at low rank and it still works: at matched adapter scale, recovery is flat from rank 64 up
@@ -886,6 +1011,11 @@
     carrying the larger weight change. (Scope: the 16k collapse is the frozen SAV-A verdict; the 64k
     recovery is the pre-registered SHARP-2 follow-up that resolves the open "slower beyond budget"
     question in the re-priced — not destroyed — direction.)</p>
+
+    <p>One caveat carries down the chain: these curves are scored on the <em>choice-letter</em> axis — the
+    same axis REPRICE re-cast on the single hop. So "stranded" (PaliGemma-1) and "re-priced" (π0) describe
+    the recoverability of the letter <em>readout</em>; the content axis (cloze) was co-measured only on the
+    PaliGemma-2 single hop, so whether chain content tracks the letter score is untested here.</p>
   </section>
 
   <figure class="reveal">
@@ -913,16 +1043,18 @@
     units, and all of the predictive gain lives in the three low-overlap units — between-regime
     separation, with no resolution inside the tight family. But the shape of it is the point: <b>the
     green lights of Act&nbsp;I were never certificates of present ability; they appear to be gauges of
-    restorable ability.</b> The instruments were answering the dispositional question while being quoted
-    on the manifest one.</p>
+    restorable ability.</b> (Restorable on the choice-letter axis — the axis the chain relearning measured;
+    whether overlap also gauges <em>content</em>-restorability is open, given REPRICE.) The instruments
+    were answering the dispositional question while being quoted on the manifest one.</p>
 
     <p>The practical reading now has two halves. For what a model can <em>do</em>, Act&nbsp;I stands
     un-softened: a "looks preserved" check cannot certify that an ability survived — the certificate has
-    to be behavioral or causal. For what a model can cheaply <em>become</em>: the lost ability survives
-    the first fine-tune as a latent, relearnable store — a vision-language-stage checkpoint is a
-    recoverable substrate at a few thousand examples, which makes keeping it cheap insurance — and is
-    <em>re-priced</em> by action co-training, far costlier to recover (~1–2 orders more data) but not
-    destroyed: π0 still recovers given enough examples. The boundary between those fates is readable, at
+    to be behavioral or causal. For what a model can cheaply <em>become</em>: the lost ability is not
+    erased but <em>latent</em> — present and elicitable rather than absent — and what the deployment chain
+    changes is its <em>elicitation budget</em>. At the vision-language stage that budget is small (a
+    recoverable substrate at a few thousand examples, which makes keeping it cheap insurance); action
+    co-training <em>re-prices</em> it ~1–2 orders steeper (π0 still recovers given enough examples —
+    re-priced, not destroyed). The boundary between cheap- and dear-to-elicit is readable, at
     discovery confidence, from one forward pass. <b>Every
     preservation claim needs two subscripts: at which level, and at what budget.</b></p>
   </section>
@@ -954,9 +1086,9 @@
   <hr class="dots reveal">
 
   <section class="reveal">
-    <p class="note">A longer treatment in progress — <em>The Measure Is Not the Mechanism</em> —
-    develops the prerequisites (layers, the SVD, attention, gradient descent) and the full results:
-    the dissociation across several workstreams and the weight-update derivation.</p>
+    <p class="note">A longer treatment in progress develops the prerequisites (layers, the SVD,
+    attention, gradient descent) and the full results: the several claims above across their workstreams,
+    the weight-update derivation, and the interface- and budget-relativity of "capability."</p>
   </section>
 
   <span class="section-label reveal">Appendix — every experiment we ran</span>
@@ -1017,19 +1149,34 @@
         <tr><td>W14-A3</td><td>Is there a <em>cheap</em> restoring edit? Untargeted low-rank graft, rank sweep + 13-transform format robustness (under the satisfied deletion gate).</td><td>Needs ~full rank (rank-1024, <b>1.3e9</b> params → R=0.62); format-fragile (worst-transform R 0.42 &lt; τ 0.5). <b>No cheap restore.</b></td><td class="st">confirmatory · n=1</td></tr>
         <tr><td>W15-install</td><td>Can the capability be <em>re-ordered</em> in instead of rank-added? Best rank-512 pick by energy / gradient-leverage / whole-task-loss / a realized-contribution oracle, vs a random-rotation null.</td><td>No ordering installs it — energy / leverage / whole-loss / oracle all R<sub>cap</sub> ≈ <b>0</b> at rank 512 (≤ the random-rotation null); the cliff is rank-tail, order-independent.</td><td class="st">confirmatory</td></tr>
         <tr><td>W15-retain</td><td>Are the forgetting and install subspaces <em>separable</em> (freeze one to protect it)? Overlap of the two carriers in the base weight's basis vs a magnitude control + a permuted null.</td><td>Entangled: overlap <b>0.34</b> ≫ permuted-null 0.12 and beyond the magnitude control (function-driven); install ≈81% out-of-span → no separable subspace to insulate.</td><td class="st">confirmatory</td></tr>
-        <tr class="grp"><td colspan="4">The dispositional layer — is the lost ability erased or stranded? (W16–W18)</td></tr>
+        <tr><td>GATE3</td><td>The boundary theory's one practical prediction: does a frozen-backbone rank-64 side-adapter in the install's <em>out-of-span</em> directions recover a deleted capability better than in-span / random? Matched budget, two deletion severities.</td><td><b>NO WIN</b>: at a cheap budget no adapter (in / out / random) recovers a reinit-deleted MMLU (all ~chance); where a ranking was visible (smoke, n=114) in-span was BEST, out-of-span WORST — opposite the prediction. Out-of-span is a diagnostic, not an adapter advantage; cheap-backbone reuse DEAD.</td><td class="st">null</td></tr>
+        <tr class="grp"><td colspan="4">The dispositional layer — is the lost ability erased or stranded? (W16–W18, SHARP, REPRICE)</td></tr>
         <tr><td>W16</td><td>Is the zero real, and do zero-gradient probes resurrect it? Continuous readouts (logprob margin / rank-AUC / Brier) + int8/int4 fake-quantization + 4σ×3-seed weight noise, two-stage screen→confirm on the sealed half.</td><td>Margin +1.70 nats over the random floor is <b>dispersion, not signal</b> (deleted decoder is calibrated-at-the-floor: Brier≈uniform, spread 5.5× tighter; rank-AUC ns); probes resurrect nothing (int4 screening spike dies at confirmation, ΔS −0.013, p=0.98). <span class="st">H_deletion stands</span>.</td><td class="st">confirmatory</td></tr>
         <tr><td>W17</td><td>Does the deleted capability <em>relearn</em>? Rank-512 adapter × up to 16k deduped QA examples vs three controls: random decoder (no-prior), retain-only text (displacement), shuffled labels (format).</td><td><b>+0.642</b> [0.60, 0.69] over the identically-budgeted random decoder (which never exits its training floor); displacement +0.602 / format +0.628 killed; rank-AUC +0.13 moves (content, not shape). <b>r≤64 learns nothing even at 16k</b> (discovery); n_half ≈ 8.4–10.4k. <span class="st">H_savings</span>.</td><td class="st">confirmatory</td></tr>
         <tr><td>W18</td><td>Deeper or shallower than <em>engineered</em> deletion? Same probe on a published RMU-unlearned 7B, own-normalized scales, ordinal verdict only.</td><td>Engineered reopens at <b>r=64 × 375 examples</b> (S=1.14, parity with base; r=512 S=0.93); incidental reopens at <b>r≤64 too</b> but needs ≫375 examples (S(1k)=0.019; ~10⁴, discovery). Deeper on the <b>data axis</b>, not rank (SHARP-1). <span class="st">H_deeper-than-engineered</span>. Kinship + probe-power scopes disclosed.</td><td class="st">confirmatory</td></tr>
+        <tr><td>SHARP-1</td><td>Is W17's "no recovery below rank 512" a true rank floor or a scale artifact? Clean α=r (scale 1) rank ladder r∈{64,128,256} × 3 seeds at 16k.</td><td>Recovery is <b>flat and BH-significant across r64→r512</b> (S 0.62 / 0.65 / 0.66 / 0.65); W17's r64 "dead" had run α=512 (scale 8, destabilized). Storage gate is <b>≤64</b> — an 8× tightening (sub-64 floor untested).</td><td class="st">corrected</td></tr>
+        <tr><td>SHARP-2</td><td>Was the chain's "consumed-to-floor" terminal, or a 16k-budget artifact? Extend π0 relearning to 64k × 3 seeds.</td><td>π0 recovers <b>S=0.36</b> at 64k (+0.238 vs random@64k, +0.211 vs its own 16k; both paired BH-sig); train-CE 1.23→0.91. <b>Re-priced ~55×, not destroyed</b> (SAV-A re-scoped at radius, not retracted).</td><td class="st">corrected</td></tr>
+        <tr><td>REPRICE</td><td>Does the relearning re-price the knowledge (H_know) or the choice-letter readout (H_head)? Co-measure the deleted checkpoint and the relearning on paired letter and content (cloze) axes; sealed confirmation.</td><td>At t=0 letter fell ~23 pts, content only ~6 (content <b>~85% preserved</b>); under relearning letter recovers <b>+80.7%</b> [74.4, 87.1] while content <b>−49.4%</b> [−84.6, −22.2] (CI below 0), concordance at the null. <span class="st">H_head</span> — re-pricing the readout, not the knowledge. <b>Qualifies W11-A / W14 / W17.</b></td><td class="st">confirmatory</td></tr>
+        <tr><td>REEXPRESS</td><td>Does "content retained" survive a construct-matched <em>generation</em> readout? Grader-validity gate on base Gemma-2-2b before any contrast.</td><td>Keystone <b>construct-invalid</b>: base <em>recognizes</em> ~52% but freely <em>produces</em> only ~17% (two blind judges, κ=0.94) — recognition ≠ usable generation. Production axis voided pre-freeze; the gap is banked as methodological (consistent-with the generative–discriminative gap).</td><td class="st">gate · pre-freeze</td></tr>
         <tr class="grp"><td colspan="4">The production chain — a different model (Gemma&nbsp;1, 18L): verdicts compare to the rows above, numbers do not</td></tr>
         <tr><td>E0/E1-π</td><td>Does PaliGemma-1's backbone load as Gemma-1, does π0's port align 1:1, are the geometry instruments calibrated? Init-family + port + 13 calibration gates.</td><td>All gates pass (init-family rel-Frob 0.32 vs wrong-base 1.33; 163/163 backbone keys; instrument nulls match closed forms).</td><td class="st">gate</td></tr>
         <tr><td>E2b-π</td><td>Does the robot-policy fine-tune build on or overwrite the vision-language fine-tune's directions? Signed overlap of ΔW₂ with ΔW₁'s top-r subspace vs a rotation null, per weight type.</td><td><b>Extends</b>: above the rotation null at every r; MLP + output/value projections positive (signed a +0.5 to +0.95); query/key sign-ambiguous. Geometry-only.</td><td class="st">discovery · geometry</td></tr>
         <tr><td>N5c-π</td><td>Is that "extend" special to this policy or generic? The same signed overlap for 24 other public fine-tunes of the same model.</td><td>π0 is the lone strong extender (a +0.67, rank 1/25); 21–22 of 24 siblings <em>oppose</em> → not architecture-intrinsic. Aliased {task, modality, size}; budget-confounded.</td><td class="st">discovery · geometry</td></tr>
-        <tr><td>XGEN-π</td><td>Do Act&nbsp;I's load-bearing verdicts recur on this different generation? Behavioral deletion (W11-A readout) + raw-ΔW structure (W12 readout), each vs this model's own null.</td><td>Structure (W12) <b>replicates</b> (raw-ΔW at its own null); deletion (W11-A) <b>incomplete</b> on Gemma-1 (a small remnant retained vs Act&nbsp;I's complete loss). Loss genuine + non-recoverable.</td><td class="st">confirmatory · mixed</td></tr>
-        <tr><td>VLAT-π</td><td>Does the knowledge-insulation recipe predict retention along base→PaliGemma-1→π0→π0.5? Free-standing QA per checkpoint; prediction registered before unblinding.</td><td><b>Boundary</b>: both π0 and π0.5 at the chance floor; the predicted recipe split does not appear; the larger ΔW (π0.5) is no less deleted. Underpowered; readout = base interface.</td><td class="st">confirmatory · boundary</td></tr>
+        <tr><td>XGEN-π</td><td>Do Act&nbsp;I's load-bearing verdicts recur on this different generation? Behavioral deletion (W11-A readout) + raw-ΔW structure (W12 readout), each vs this model's own null.</td><td>Structure (W12) <b>replicates</b> (raw-ΔW at its own null); deletion (W11-A) <b>incomplete</b> on Gemma-1 (a small remnant retained vs Act&nbsp;I's complete loss). Loss genuine; re-priced not destroyed (SHARP-2), and not knowledge-specific at the policy (RFP-π).</td><td class="st">confirmatory · mixed</td></tr>
+        <tr><td>VLAT-π</td><td>Does the knowledge-insulation recipe predict retention along base→PaliGemma-1→π0→π0.5? Free-standing QA per checkpoint; prediction registered before unblinding.</td><td><b>Boundary on a base-embed readout — corrected</b>: both π0 and π0.5 at floor, the predicted recipe split absent, larger-ΔW π0.5 no less deleted; but the base-embed readout cannot tell <em>deleted</em> from <em>co-adapted-away-from-base-embed</em> — resolved by OWN-EMBED (genuine deletion), <em>not</em> by SAV-A. Power-limited (16.6pp headroom). Recipe succeeds at its robot job (N5a).</td><td class="st">confirmatory · corrected</td></tr>
         <tr><td>SAV-A</td><td>Is the latent ability <em>conserved or consumed</em> along the chain? The W17 relearning ladder (rank-512 × 256–16k examples) at PaliGemma-1 / π0 / π0.5 vs a shared random-decoder ladder; savings = curve-AUC above random.</td><td>PaliGemma-1 <b>+0.399</b> [0.29, 0.51], half-recovery n≈2,891 — stranded-not-erased replicates cross-generation. π0 +0.047 (ns), π0.5 +0.009 (ns); π0's training CE <em>rises</em> with n, indistinguishable from random (no usable prior). <span class="st">COLLAPSED (consumed-to-floor)</span> at the 16k scope — but SHARP-2 extends π0 to 64k (S=0.36, +0.238 sig): <b>re-priced ~1–2 orders, not destroyed</b>.</td><td class="st">confirmatory</td></tr>
         <tr><td>SAV-B</td><td>Does <em>representation overlap</em> predict which checkpoints are recoverable? 13 units (10 public PaliGemma-1 fine-tunes + the chain); overlap vs L2/mode-connectivity baselines, leave-one-out R², permutation-tested.</td><td>Overlap orders the three regimes with <b>zero inversions</b> (family ≈0.83 / refcoco-seg 0.62 / policies ≈0.50); ΔLOO-R² <b>+0.808</b>, perm p=0.012; Frobenius distance saturated (340.0–341.2) and useless. All gain in the 3 low-overlap units — between-regime only.</td><td class="st">discovery · n=13</td></tr>
-        <tr><td>queued</td><td>Registered but not yet run — listed so the open work is visible.</td><td>A2 / P3 (10B external-validity seeds), Q5 (Gemma-Scope retrain), N5a / N6 (matched-FT causal arm), the π function arm (does the policy <em>use</em> the backbone), the SAV-B intermediate-distance sweep.</td><td class="st">queued</td></tr>
+        <tr><td>RFP-π</td><td>Is the deployed-policy deletion knowledge-specific, or is the backbone-as-text-model a dead reader? Same own-embed cloze/MCQ readout on a 4-way task whose answer is <em>in the prompt</em> (no stored fact), vs base / random-decoder floor / matched-random-ΔW null.</td><td><b>Not knowledge-specific</b>: base reads 99.6%; π0 at the reader floor (= generic-damage null, robust on all splits); π0.5 a sliver above (weak partial). Reading and recall die together; H_reader-intact falsified. Scope: text-shell readout (same limit binds the rows above).</td><td class="st">confirmatory · guardrail</td></tr>
+        <tr><td>XGEN-FPERP</td><td>Does W15's out-of-span install carrier + forget-install entanglement replicate on Gemma-1? Install-gradient f_perp + carrier overlap, each vs its own dimension-counting / permuted null (never transport numbers).</td><td><b>Generation-shared</b>: install carrier enriched on both gens (PG1 +0.020 [.008,.031], PG2 +0.129 [.114,.144]; ~6.5× attenuated, CIs exclude 0 — quantitative, NOT a boundary); entanglement (R-ANTI) replicates seed-stably (O 0.32 ≫ null 0.117). Also: W15's 0.81 had no dim-count null — this supplies it (PG2 reproduces 0.811).</td><td class="st">corrected · discovery</td></tr>
+        <tr><td>OWN-EMBED</td><td>Is the VLA deletion a base-readout artifact (co-adapted-away-from-base-embed) or genuine? Read each policy under its <em>own</em> tied embedding vs the base-embed shell, full split.</td><td>Genuine: own-embed recovers ~nothing over base-embed (π0 0.048 ~ 0.051; π0.5 0.074 vs 0.056) — even π0.5's <b>27%-moved</b> embed reads at floor. Confound closed toward deletion. (Absolute S&lt;θ inherits VLAT's ±0.06 power band; a recovered-then-overturned "embed absent" mis-read is logged.)</td><td class="st">corrected</td></tr>
+        <tr><td>N5a</td><td>Is the robot capability the fine-tune was <em>for</em> intact while text reasoning is deleted? π0.5 LIBERO-Spatial rollout via the official lerobot-eval harness on AWS.</td><td>Robot control <b>INTACT — 9/9 = 100% pc_success</b> (existence-grade; P(9/9|chance)≈0). "Preserves-target / rewrites-donor" measured on function, not geometry. ("Infra-blocked" was a version-drift, retracted.)</td><td class="st">corrected · existence</td></tr>
+        <tr class="grp"><td colspan="4">What fine-tuning leaves untouched — the invariant core (Gemma&nbsp;1, 24-fine-tune cloud)</td></tr>
+        <tr><td>invariant_core</td><td>Is there an input subspace <em>no</em> fine-tune writes — beyond a matched-random rotation null? Consensus bottom-eigvectors of ΔW over 24 same-init PaliGemma-1 fine-tunes.</td><td>Yes: <b>75/75 matrices beyond the null</b> (Stouffer z@k8 ≈ −2,811), large (≥128 of 2,048 input dims), spanning the whole decoder.</td><td class="st">discovery · geometry</td></tr>
+        <tr><td>invariant_core-TRIV</td><td>Is that untouched subspace dead-weight or actively used? Energy-weighted σ-readout + overlap with the base's top / bottom singular blocks.</td><td><b>Neither</b>: mid-σ (ratio 0.65→0.91, not ≈0), ~zero overlap with the base's most-used directions (below random), per-layer q/k-shared (114× random same-layer) but not one global subspace.</td><td class="st">discovery · geometry</td></tr>
+        <tr><td>invariant_core-FUNC</td><td>Is the untouched subspace functionally live? Pre-registered causal ablation x−QQᵀx on q/k vs matched-random and base-bottom-σ; blank-image wikitext perplexity.</td><td><b>LIVE</b>: Δppl <b>+49.1</b> (22.4→71.6) vs +2.1 (random) / +1.1 (bottom-σ) — 24–44×, paired-contrast CI ≫0, BH p≈0 at every k; L0 inert (circularity falsifier); top-σ positive control off-scale. Not an empty geometric artifact.</td><td class="st">confirmatory</td></tr>
+        <tr><td>invcore-forget</td><td>Is the load-bearing q/k core where fine-tuning's forgetting <em>lives</em> (so protecting it would prevent forgetting)? Post-hoc surgery W−ΔW·QQᵀ on q/k across 24 fine-tunes; per-subspace blank-image perplexity recovery, U_unt vs matched-random / bottom-σ.</td><td><b>COMPLEMENT-LOCUS</b>: VL fine-tuning forgets general LM competence (12/24 ft; refcoco-seg +42,365 ppl) but it lives in the <em>complement</em> of q/k (removing all q/k recovers &lt;12% for most tasks; share 2–59%); U_unt is not disproportionately efficient (frac 0.023 vs random 0.075 / bottom-σ 0.059). "Protect the core" not motivated; the lever is in v/o/mlp. Honest null (n_valid=4, low power; post-hoc, q/k only).</td><td class="st">confirmatory · complement</td></tr>
+        <tr><td>CC-π</td><td>What does that load-bearing q/k core actually <em>compute</em>? Pre-registered ablation vs an <em>energy-matched</em> null (same activation variance removed); read position-decodability, BOS-sink, induction.</td><td><b>Positional addressing</b> (energy-controlled double dissociation): ablation craters position-corr 0.93→~0.10 while the equal-energy null (costing several× more ppl) spares it ~0.80, and it uniquely collapses attention onto the BOS sink 0.19→0.64. Pos-vs-copy label under-determined (copy probe disagrees at the margin; posq synthetic floored, waived); diagnostic-only.</td><td class="st">diagnostic</td></tr>
+        <tr><td>queued</td><td>Registered but not yet run — listed so the open work is visible.</td><td>A2 / A6 / A7 (pre-registered secondary predictions, not consulted / not run), P3 (3rd 10B seed), Q5 (Gemma-Scope retrain at scale), Q2 (head-level localization), the <em>magnitude-controlled</em> robot-task causal arm (N5a answered existence; separating task / modality / size of the change is still open), the SAV-B intermediate-distance sweep, the sub-64 rank floor, and the <b>matched-random-ΔW null</b> under Act&nbsp;I's instruments.</td><td class="st">queued</td></tr>
       </tbody>
     </table>
   </div>
@@ -1166,13 +1313,13 @@
       <p><span class="lab">Result</span> <b>Extends</b>: ΔW₂ overlaps ΔW₁'s top directions above the rotation null at every scale, and where the sign resolves it is positive — concentrated in the per-token (MLP) weights and the output / value projections (signed overlap +0.5 to +0.95), with query / key sign-ambiguous. Geometry only — where the change points, not what the policy computes — and one base, one trajectory.</p></div>
     <div class="item"><span class="ws">N5c-π — is that "extend" special to this policy, or just what any fine-tune of this model does?</span>
       <p><span class="lab">Did</span> Ran the same signed-overlap measurement for 24 other public fine-tunes of the <em>same</em> vision-language model (each on a different task), and asked where the robot policy sits among them.</p>
-      <p><span class="lab">Result</span> The robot policy is the lone strong extender (signed overlap +0.67, rank 1 of 25); 21–22 of the 24 others <em>oppose</em> the directions the base fine-tune built. So "the second fine-tune builds on the first" is specific to this policy, not architecture-intrinsic — but it stays aliased across {task, modality, size of change}, and the policy's change is much larger than any sibling's (a budget confound), which only the not-yet-run causal arm can separate.</p></div>
+      <p><span class="lab">Result</span> The robot policy is the lone strong extender (signed overlap +0.67, rank 1 of 25); 21–22 of the 24 others <em>oppose</em> the directions the base fine-tune built. So "the second fine-tune builds on the first" is specific to this policy, not architecture-intrinsic — but it stays aliased across {task, modality, size of change}, and the policy's change is much larger than any sibling's (a budget confound), which only a magnitude-controlled causal arm can separate; the function arm has since run — robot control intact, 9/9 LIBERO-Spatial.</p></div>
     <div class="item"><span class="ws">XGEN-π — do Act&nbsp;I's verdicts recur on this different model generation?</span>
       <p><span class="lab">Did</span> Re-ran two of Act&nbsp;I's readouts on the base→PaliGemma-1 hop, each against this model's own null: the behavioral deletion (free-standing exam through the base interface) and the raw weight-change structure (enriched, or at the dimension-counting null).</p>
       <p><span class="lab">Result</span> <b>Mixed, honestly.</b> The structural verdict <em>replicates</em> — the raw change sits at its own null, as in Act&nbsp;I. The behavioral deletion is <em>incomplete</em> here: a small remnant of the exam ability survives above the floor (where Act&nbsp;I's loss was complete), though it is a genuine weight-level loss (the recovery battery brings back nothing). An earlier draft over-claimed a "dissociation" here; that confused two different out-of-span measures and was retracted — reported as it stands.</p></div>
     <div class="item"><span class="ws">VLAT-π — does the field's "don't forget" recipe predict what survives?</span>
       <p><span class="lab">Did</span> Measured free-standing exam ability through the base interface at each checkpoint of the full chain — base, PaliGemma-1, π0 (naive fine-tune), π0.5 (the knowledge-insulation recipe) — and registered, before unblinding, the prediction that π0.5 would retain where π0 deletes.</p>
-      <p><span class="lab">Result</span> A <b>boundary</b>: both robot policies sit at the chance floor, the predicted recipe split does not appear, and π0.5 — which carries the <em>larger</em> backbone change — is no less deleted than π0. So the recipe's promise (shown for robot-task skills) does not extend to free-standing text reasoning measured text-only. Two honest limits: the readout has little headroom on this base (underpowered to formally pin the policies below threshold, though every estimate and the fluency collapse say "deleted"), and "deleted" means inaccessible through the fixed base interface — a limit settled by SAV-A below: the loss is consumption, not co-adaptation.</p></div>
+      <p><span class="lab">Result</span> A <b>boundary</b>: both robot policies sit at the chance floor, the predicted recipe split does not appear, and π0.5 — which carries the <em>larger</em> backbone change — is no less deleted than π0. So the recipe's promise (shown for robot-task skills) does not extend to free-standing text reasoning measured text-only. Two honest limits: the readout has little headroom on this base (underpowered to formally pin the policies below threshold, though every estimate and the fluency collapse say "deleted"), and "deleted" means inaccessible through the fixed base interface — a limit settled by <b>OWN-EMBED</b>: read under each policy's <em>own</em> co-adapted embedding (π0.5's moved 27% from base), the reasoning still does not surface, so the loss is genuine deletion, not a base-reader blind spot.</p></div>
 
     <div class="grphead">The dispositional layer — relearning, depth, and the cheap gauge</div>
     <div class="item"><span class="ws">W16 — is the zero real, and does anything resurrect it for free?</span>
@@ -1191,6 +1338,87 @@
       <p><span class="lab">Did</span> For 13 checkpoints (10 public PaliGemma-1 task fine-tunes + the chain), computed layer-9 text-token representation overlap and weight-space baselines (L2 distance, mode-connectivity barrier), then tested — frozen analysis plan, leave-one-out R², permutation p — which predicts the relearning outcomes.</p>
       <p><span class="lab">Result</span> Overlap orders the three regimes with zero inversions (recoverable family ≈0.83, the lone intermediate task 0.62, the re-priced robot policies 0.49–0.51) and adds ΔLOO-R² +0.808 (perm p=0.012) where the weight-space model has <em>negative</em> out-of-sample R² — Frobenius distance is saturated at 340.0–341.2 across the whole family. Discovery-grade (n=13, all gain in the three low-overlap units; between-regime separation only): the "preserved" instruments of Act I read the dispositional layer.</p></div>
 
+    <div class="grphead">The interface and budget of "capability" — REPRICE, RE-EXPRESS, SHARP, GATE-3</div>
+    <div class="item"><span class="ws">REPRICE — is the relearning re-pricing the knowledge, or the choice-letter readout?</span>
+      <p><span class="lab">Did</span> Co-measured the deleted PaliGemma-2 checkpoint and its rank-512 relearning on two paired-per-item axes through the same blank-image forward: the choice-letter MCQ axis (W17's axis — read the answer letter) and a new content axis (score the answer text directly, length-normalized, no letters shown), against base Gemma-2-2b as the recovery ceiling. The primary statistic and thresholds were frozen on a discovery bucket before the sealed confirmation half (n=7,453).</p>
+      <p><span class="lab">Result</span> The axes dissociate. At deletion the letter axis fell ~23 points but the content axis only ~6 — <b>content ~85% preserved at t=0</b>. Under relearning the letter axis recovers <b>+80.7%</b> [74.4, 87.1] of the gap while the content axis does <em>not</em> recover, drifting to <b>−49.4%</b> [−84.6, −22.2] (CI entirely below zero); item-level recovery on the two axes is uncorrelated (concordance at the null). H_know falsified, <b>H_head supported</b>: the fine-tune's "deletion," and the relearning that "restores" it, are mostly about the choice-letter <em>readout</em>, not the knowledge. This <b>qualifies W11-A, W14 and W17</b> — the one practical reuse claim (deleted-but-relearnable) is, on the content axis, re-pricing a head. (Single lineage, single seed; the content axis is recognition among candidates, not free generation — see RE-EXPRESS.)</p></div>
+    <div class="item"><span class="ws">RE-EXPRESS — does "content retained" survive a generation readout?</span>
+      <p><span class="lab">Did</span> Built a construct-matched <em>generation</em> "use" readout (produce the answer, not rank it) and ran a grader-validity gate on base Gemma-2-2b before any deleted-checkpoint contrast: the production axis may carry a usable-knowledge claim only if the base's production ceiling reaches a fixed fraction of its recognition.</p>
+      <p><span class="lab">Result</span> The keystone is <b>construct-invalid</b> for this model class. Base Gemma-2-2b — before any fine-tuning — <em>recognizes</em> ~52% of these answers but freely <em>produces</em> only ~17% (two blind judges, Cohen's κ=0.94), far below the construct-strength floor, so the gate killed the generative axis before it ran on the deleted checkpoint. Banked, methodological yield: recognition-preserved does <em>not</em> imply knowledge-usable; the production&lt;recognition gap is consistent-with (not a novel instance of) the known generative–discriminative gap. The generative readout is withdrawn as a confirmatory "use" axis; "content retained" means retained recognition.</p></div>
+    <div class="item"><span class="ws">SHARP-1 — is the rank floor real, or an adapter-scale artifact?</span>
+      <p><span class="lab">Did</span> Re-ran the relearning rank ladder r∈{64,128,256} at the frozen scale (adapter α=r, scale 1), three seeds, 16k examples, with a guard that halts if any cell is mis-scaled — isolating rank from adapter scale for the first time.</p>
+      <p><span class="lab">Result</span> Recovery is <b>flat and BH-significant across the whole ladder</b> (S 0.62 / 0.65 / 0.66 at r64 / r128 / r256, matching r512's 0.65). W17's "no recovery below r512" was a scale confound — its r64 had run at α=512 (scale 8, destabilized, loss stuck at chance). The storage gate is <b>≤64</b>, an 8× tightening (the sub-64 floor is untested). Knock-on: collapses W18's rank-axis depth contrast, which now stands on the data axis only. (This correction was itself caught and re-corrected twice before it was clean — see the corrections ledger.)</p></div>
+    <div class="item"><span class="ws">SHARP-2 — was the robot policy's loss terminal, or just slow?</span>
+      <p><span class="lab">Did</span> Extended π0's relearning from the frozen 16k radius to 64k examples (three seeds), against the shared random-decoder ladder, with the train cross-entropy as an independent corroborator.</p>
+      <p><span class="lab">Result</span> <b>Slower, not terminal.</b> At 64k π0 recovers S=0.36 (+0.238 over random@64k, +0.211 over its own 16k value; both paired BH-significant) and its training loss finally fits (CE 1.23→0.91). SAV-A's "consumed-to-floor" was a 16k-radius artifact: the robot-policy text substrate survives co-training and is <b>re-priced ~55×</b>, not destroyed — pipelines can recycle it, just not cheaply.</p></div>
+    <div class="item"><span class="ws">GATE-3 — does the boundary theory buy a practical reuse method?</span>
+      <p><span class="lab">Did</span> Tested the boundary theory's one practical prediction. Deleted MMLU from base Gemma-2-2b (mid-layer reinit), then tried to recover it with a <em>frozen</em> backbone and a rank-64 side-adapter whose fixed projection directions sit in the install's <em>out-of-span</em> directions (bottom singular vectors of the intact weights) vs in-span (top) vs random — matched trainable capacity and budget, the only variable being which span the capacity occupies; two deletion severities.</p>
+      <p><span class="lab">Result</span> <b>No win.</b> At a cheap budget no adapter — in-span, out-of-span, or random — recovers the deleted capability (all at chance, robust across both severities). Where a ranking was visible (a small-n smoke), in-span recovered <em>best</em> and out-of-span <em>worst</em> — the opposite of the prediction. The install gradient being out-of-span is a diagnostic about where it points; it does not translate into an adapter-design advantage. Cheap-backbone reuse stays dead, now by the theory's own design.</p></div>
+
+    <div class="grphead">The production chain, completed — the donor / target dissociation</div>
+    <div class="item"><span class="ws">XGEN-FPERP — does the irreducible-reuse structure replicate on Gemma 1?</span>
+      <p><span class="lab">Did</span> Measured the W15 <em>install-gradient</em> out-of-span carrier (strictly not the raw-ΔW object) and the forget-install carrier overlap on the Gemma-1 hop, each against its own architecture-dependent dimension-counting / permuted null — comparing verdicts, never transporting the Gemma-2 number.</p>
+      <p><span class="lab">Result</span> <b>Generation-shared.</b> The install carrier is out-of-span-enriched on both generations (Gemma-1 +0.020 [.008, .031], Gemma-2 +0.129 [.114, .144]; ~6.5× attenuated on Gemma-1, but both CIs exclude zero — a quantitative difference, not a boundary), and the forget-install entanglement replicates seed-stably (overlap 0.32 ≫ permuted-null 0.117). So the high-rank, out-of-span, forget-entangled install carrier that makes cheap reuse irreducible is not Gemma-2-specific. (Also: W15's 0.81 was reported with no dimension-counting null; this arm supplies one and reproduces 0.811 on Gemma-2, validating the instrument. A point-estimate "PG1 at-null → boundary" mis-read was caught by the bootstrap CI before banking.)</p></div>
+    <div class="item"><span class="ws">OWN-EMBED — is the VLA deletion genuine, or a base-readout artifact?</span>
+      <p><span class="lab">Did</span> The disambiguation VLAT left open: read each robot policy's backbone under its <em>own</em> co-adapted (tied) embedding rather than the base-embed shell, full split — branch-gated on whether a separable own embedding even exists.</p>
+      <p><span class="lab">Result</span> <b>Genuine deletion.</b> Under their own embeddings the policies recover ~nothing over the base-embed readout (π0 0.048 vs 0.051; π0.5 0.074 vs 0.056), and even π0.5's embedding — which moved <b>27%</b> from base, the most room for hidden retained reasoning — reads at the floor. The "deleted vs co-adapted-away-from-base-embed" confound is closed toward genuine deletion. (Absolute S&lt;θ inherits VLAT's ±0.06 power band — the deletion <em>direction</em> rests on point estimates + the own≈base equivalence, not on formally pinning below threshold. A first readout asserted the own embedding was "absent" and was overturned three messages later by re-reading the checkpoint's own keys — see the corrections ledger.)</p></div>
+    <div class="item"><span class="ws">N5a — is the robot capability the policy was fine-tuned for intact?</span>
+      <p><span class="lab">Did</span> The function arm: ran π0.5 on LIBERO-Spatial (closed-loop robot control) via the official lerobot-eval harness on AWS, after first demonstrating the LIBERO/MuJoCo/EGL stack renders on the pg AMI (the earlier "infra-blocked" claim had been asserted without attempting).</p>
+      <p><span class="lab">Result</span> <b>Robot control fully intact — 9/9 = 100% success</b> on the three LIBERO-Spatial tasks (existence-grade: P(9/9 by chance)≈0). So the cross-modality fine-tune <em>overwrote the donor's free-standing text capability while installing and preserving the target robot capability</em> — the "preserves-target / rewrites-donor" dissociation, now on function, not geometry. (Existence-grade: 9 episodes on the easiest suite; a headline number comparable to the field's ~97.5% needs the full 4-suite × 10-task × 10-episode protocol. The "infra-blocked" assertion is retracted — the real obstacle was a fixable lerobot↔transformers version drift.)</p></div>
+
+    <div class="grphead">What fine-tuning leaves untouched — the invariant core (Gemma 1, 24 fine-tunes)</div>
+    <div class="item"><span class="ws">invariant_core — is there an input subspace no fine-tune writes?</span>
+      <p><span class="lab">Did</span> Across 24 same-init PaliGemma-1 fine-tunes, took each fine-tune's weight change, formed the consensus Gram, and read its bottom eigenvectors — the directions every fine-tune leaves alone. Compared the consensus bottom-eigenvalue to a matched-random rotation (same-spectrum Haar) null, per decoder matrix type, at several subspace sizes. Geometry only.</p>
+      <p><span class="lab">Result</span> A shared untouched input subspace exists in every matrix type — <b>75 of 75 matrices below the null</b> (Stouffer z@k=8 ≈ −2,811) — and the effect grows with subspace size, so the core is <em>large</em> (≥128 of 2,048 input dimensions) and spans the whole decoder. (Decision rule hardened on the offline gate; held at "large shared untouched subspace," not yet "deliberately preserved" — the program's elegant-but-empty failure mode was flagged and deferred to the two tests below.)</p></div>
+    <div class="item"><span class="ws">invariant_core-TRIV — is that subspace dead-weight or used?</span>
+      <p><span class="lab">Did</span> Characterized the untouched subspace: its energy-weighted base singular value relative to the global mean (≪1 = trivial/dead, ≈1 = fully used), its overlap with the base's most- and least-used singular blocks, and whether it is one global subspace or a per-layer object.</p>
+      <p><span class="lab">Result</span> <b>Neither dead nor most-used.</b> It sits on mid-strength singular directions (σ-ratio 0.65 → 0.91 across sizes, not ≈0), has ~zero overlap with the base's most-used directions (below random in 28–30 of 36 matrices), and is a <em>per-layer</em> object shared across the query and key projections (114× random for same-layer q-vs-k) but not one global residual subspace (cross-layer at random). Not the trivial null space.</p></div>
+    <div class="item"><span class="ws">invariant_core-FUNC — is the untouched subspace functionally live?</span>
+      <p><span class="lab">Did</span> Pre-registered causal ablation: remove the untouched subspace from what every layer's attention reads (x − QQᵀx on q and k), versus removing a matched-random subspace and the base's own bottom-σ subspace of the same size; measure blank-image wikitext perplexity, with a top-σ positive control to prove the readout has dynamic range. Rules frozen before unblinding.</p>
+      <p><span class="lab">Result</span> <b>Live.</b> Ablating the untouched subspace raises perplexity by <b>+49.1</b> (22.4 → 71.6) versus <b>+2.1</b> for matched-random and <b>+1.1</b> for bottom-σ — 24–44× more, paired-contrast confidence bounds far above zero, BH p≈0 at every size; the top-σ control is off the top of the scale (so the near-zero nulls are real, not a floor), and layer 0 is the lone inert layer (a circularity falsifier — the same selection rule applied there does not force a positive). So the full-rank rewrite routes <em>around</em> a functionally load-bearing, family-wide invariant core — settling the program's "elegant-but-empty" worry in the live direction.</p></div>
+    <div class="item"><span class="ws">invcore-forget — is the load-bearing core where forgetting lives?</span>
+      <p><span class="lab">Did</span> Post-hoc weight surgery: for each of 24 PaliGemma-1 fine-tunes, removed the fine-tune's reading of a subspace (W − ΔW·QQᵀ on q and k, keeping the base's) and measured how much blank-image wikitext perplexity recovers per subspace removed — the invariant core U_unt vs a matched-random subspace and the base's bottom-σ subspace. Removing <em>all</em> of q/k sets the maximum q/k-recoverable forgetting; a base-perplexity preflight anchor guards the forward.</p>
+      <p><span class="lab">Result</span> <b>COMPLEMENT-LOCUS.</b> VL fine-tuning catastrophically forgets general LM competence — 12 of 24 fine-tunes rise over base's 22.4 ppl (refcoco-seg +42,365, scicap +1,429, screen2words +191, vqav2 +33) — but that forgetting is overwhelmingly in the <em>complement</em> of the attention core: removing all of q/k recovers under 12% of it for most tasks (refcoco-seg 7.9%, vqav2 2.0%; task-dependent 2–59%), so the bulk lives in v/o/mlp/embeddings. And the core is not the efficient locus — U_unt captures a median 0.023 of the recoverable forgetting vs 0.075 (random) / 0.059 (bottom-σ), failing the pre-registered core-locus rule. So a q/k-core-protection anti-forgetting method is not motivated; the lever, if any, is in the complement (consistent with W14's distributed forgetting). Honest scope: low formal power (4 valid forgetters, outlier-dominated — the efficiency bootstrap is uninformative, so this is "core-locus not demonstrated," not "core is worse than nulls"); post-hoc surgery, not a training-time protected fine-tune; general LM perplexity, q/k only — the fine-tune's own capability and the v/o/mlp subspaces are not tested.</p></div>
+
+    <div class="grphead">Anchors, gates, sub-arms, and synthesis — the rest of the program, by code</div>
+    <div class="item"><span class="ws">A3 / A4 / A5 / A6 / A7 — the pre-registered prediction-grid anchors</span>
+      <p><span class="lab">Did / Result</span> The master spec registered five prediction-grid anchors; each is realized (or queued) above under its workstream. <b>A3</b> (LM rank prediction) → <b>W1</b>: ΔW is uniform full-rank across depth (language ≈0.24 vs vision ≈0.04 relative-Frobenius), which corrects the SAE "lower-LM is most rewritten" depth story — weight <em>magnitude</em> is uniform even where the functional locus is not. <b>A4</b> (weight-diff harness positive control): the zero-init→trained connector is correctly flagged maximally changed (eff-rank 735), validating the W1 ΔW instrument and its G1 controls. <b>A5</b> (Platonic surface-convergence) → <b>not supported</b> (= the W3 null above). <b>A6</b> (W2 functional-preservation) and <b>A7</b> (W6 PT-vs-Mix three-way drift) were pre-registered secondary predictions, not consulted / not run (queued).</p></div>
+    <div class="item"><span class="ws">legA / legB — the behavioral-closure arms (= W11-A / W11-B)</span>
+      <p><span class="lab">Did / Result</span> The two arms of the behavioral-closure workstream, reported above under their canonical codes: <b>legA = W11-A</b> (free-standing forgetting is genuine, the out-of-distribution confound rejected — the capability fails in PG2's native image-token forward while the base-decoder control recovers), and <b>legB = W11-B</b> (the SigLIP→Gemma connector is a diffuse re-basis across the top ~256 of 1152 directions, not a few "bridge" directions).</p></div>
+    <div class="item"><span class="ws">E2 — can weight-space rank tell a modality install from ordinary task tuning?</span>
+      <p><span class="lab">Did</span> Compared the rank/structure of the modality-install ΔW (base→PaliGemma) against an ordinary task-tuning ΔW on the same backbone.</p>
+      <p><span class="lab">Result</span> <b>No</b>: both are the same dense, depth-uniform, isotropic-in-span re-weighting, differing only ~2.2× in magnitude — rank is the wrong proxy for "how much was installed," which hands the cost question to the relearning and graft arms.</p></div>
+    <div class="item"><span class="ws">W12 PT→Mix secondary; GraftLM PT→Mix sub-arm; the second-task cliff</span>
+      <p><span class="lab">Did / Result</span> <b>W12 PT→Mix secondary:</b> the gain-enriched, in-span, no-new-direction <em>form</em> is stable across both training stages, but the gain enrichment is strongest at multimodal pretraining (18×) and weaker at instruction tuning. <b>GraftLM PT→Mix sub-arm:</b> the modality install has a larger head-concentrated low-rank head (58% vs 31% at rank-8) and ~3× the behavioural shift, while task tuning leans ~9× more on norm/gain changes — refining E2. <b>E4 capability readout (second task):</b> the KL≠capability cliff holds on <em>both</em> tasks — the rank-8 head closes ~58% of the KL gap but installs <b>0% of RefCOCO</b> and only <b>15% of TextVQA</b> capability; KL-closure is not capability on either.</p></div>
+    <div class="item"><span class="ws">Gates — MERGE-0, E0a/E0b, E1, E1.5, N5, W15-preflight</span>
+      <p><span class="lab">Did / Result</span> The setup and pre-run gates that licensed the measurements. <b>MERGE-0</b>: infra smoke — instrument/entities/pipeline importable, fp64 decompose reconstruction ~6e-16, layer-count asserts in place. <b>E0a/E0b/E1</b> (Gemma-1): init-family (rel-Frobenius 0.32 vs a wrong-base 1.33), 1:1 backbone load (163/163 keys), instrument freeze (13/13 calibration gates). <b>E1.5</b>: the 7.9 GB π0 backbone state-dict seals and round-trips; FT#2 is a modest edit (median 0.44) with its largest change at the last-layer MLP readout (L17). <b>N5</b>: the frozen pre-registration (tag <code>pi-n5c-prereg-v2</code>) that upgraded "&gt; rotation-null" to "&gt; unrelated same-init full-FT" and set the strict OUTSIDE→N5a escalation gate consulted by N5c. <b>W15-preflight</b>: all five carrier-gate checks passed at full n (energy@rank-512 installs exactly 0; the forgetting direction 0.48→0.29 reproduces; the backward instrument yields finite gradients across 182 matrices) before the verdict.</p></div>
+    <div class="item"><span class="ws">CONCEPTUAL / THEORY — the synthesis the program rests on</span>
+      <p><span class="lab">CONCEPTUAL</span> The five instruments are not synonyms for one thing: they form two blocks split by a representation/function fault line — distribution, geometry and features are preserved <em>together</em>; computation and capability are rewritten <em>together</em> — for the wide-fault language subsystem here (for narrow-fault perceptual lookup the seam nearly closes). And "capability" is never one number: it carries three subscripts — task × interface × budget, C<sub>T,R</sub>(M, b) — which is why the same weights read "gone" through a choice-letter interface and "kept" through a content one. Fault-line width is the program's own quantity.</p>
+      <p><span class="lab">THEORY</span> Most of the rewrite's shape falls out of gradient descent's outer-product update, ΔW = −η Σ<sub>t</sub> δ<sub>t</sub> x<sub>t</sub><sup>⊤</sup>: full-rank and depth-uniform is just accumulated diverse rank-1 terms (not high information content); the read side is forced in-span (built from the base's own activations, so no new feature directions); the capability lives in GD's own subspace (why a random subspace installs nothing); and a cotangent / multilinear stratification (gain / in-span routing / out-of-span) predicts the out-of-span install carrier the in-span reconstruction cannot supply — the f_perp object W15 and XGEN-FPERP measure. Derivation in §7.</p></div>
+
+  </div>
+
+  <span class="section-label reveal">Appendix — corrections and retractions</span>
+  <section class="reveal">
+    <p>A caught error is a result. Every load-bearing claim that a critic, a re-run, or an artifact check
+    overturned or re-scoped is kept here in full — none is quietly deleted. Pre-registration plus an
+    adversarial critic before belief is what surfaced most of these.</p>
+  </section>
+  <div class="exp-log reveal">
+    <div class="item"><span class="ws">W6 — cross-stage generalization WITHDRAWN</span><p>The PT→Mix diff-SAE claim was cut to enrichment-only on the RefCOCO/TextVQA probe; cross-stage generalization was never established (critic-hedged).</p></div>
+    <div class="item"><span class="ws">W3 / A5 — Platonic convergence NOT supported</span><p>The pre-registered cross-modal surface-convergence prediction failed (after-alignment ≤ an independent never-co-trained floor); this corrected an earlier SAE-depth reading. Reported as a null.</p></div>
+    <div class="item"><span class="ws">W13 — "survives the strongest adversary" RETRACTED → inconclusive</span><p>The v1 claim was overclaimed: the sparse-dictionary adversary shipped undercomplete on the load-bearing matrices and energy-biased, and a planted-behavioral positive control was never run. Re-run with a genuinely overcomplete dictionary it cannot behaviorally reconstruct ΔW at all, so it cannot adjudicate — method impotence, not the absence of a basis. The parameter-space sharpening stays open.</p></div>
+    <div class="item"><span class="ws">W16 — "retained-signal tail" RETRACTED → dispersion</span><p>The +1.70-nat margin elevation over the floor was read as retained signal in v1; the result-critic showed it is fully accounted for by a logit-dispersion difference (the deleted decoder is calibrated-at-the-floor). Margin statistics are dispersion-confounded; rank-AUC is the invariant readout. The deletion itself stands.</p></div>
+    <div class="item"><span class="ws">W17 / W18 rank floor — OVERTURNED by SHARP-1</span><p>"No recovery below rank 512" was an adapter-scale confound — the r64 cell had run at 8× scale and destabilized. At the frozen α=r scale, recovery is flat down to r64, so the storage gate is ≤64. This collapses W18's rank-axis depth contrast (W18 now stands on the data axis only). SHARP-1 itself was corrected twice — a first "fix" mis-diagnosed the scale convention — before it was clean, caught by self-audit + external review.</p></div>
+    <div class="item"><span class="ws">SAV-A "consumed-to-floor" — RE-SCOPED by SHARP-2 (not retracted)</span><p>The claim holds at the frozen 16k radius. But the asymptote is not floor — at 64k π0 recovers (S=0.36, +0.238 over random). The deployment reading flips from "robot co-training destroys the substrate" to "re-prices it ~55×."</p></div>
+    <div class="item"><span class="ws">XGEN — "boundary" headline CORRECTED → qualified replication</span><p>A director pass corrected an overstated cross-generation "dissociation / boundary": the deletion largely replicates on Gemma-1 (a borderline residual), and the raw-ΔW structure replicates W12. The error had conflated two different out-of-span objects (raw-ΔW vs the install gradient); the install-carrier arm was then run separately (XGEN-FPERP).</p></div>
+    <div class="item"><span class="ws">VLAT — "boundary" CORRECTED → inconclusive (readout confound)</span><p>The base-embed readout cannot tell deleted from co-adapted-away-from-base-embed, so π0.5 RETAIN was untested, not failed. Also corrected pre-freeze: the recipe had been mis-described as a frozen backbone (it is co-trained with a stop-gradient) and mis-attributed. Resolved later by OWN-EMBED.</p></div>
+    <div class="item"><span class="ws">OWN-EMBED — "own embedding absent" ASSERTED ×3, then OVERTURNED</span><p>A first readout reported the policies' own embedding unrecoverable and a salvage was proposed; re-reading the checkpoints' own keys showed the embedding survives as the tied lm_head. The instrument had the fact; the first readout missed the weight tie. Corrected before any readout was designed around the wrong conclusion; an n=114 smoke auto-verdict ("RETAINED") was also rejected as a small-n / wrong-floor artifact.</p></div>
+    <div class="item"><span class="ws">N5a — "INFRA-BLOCKED" RETRACTED</span><p>The claim that LIBERO/EGL could not run was asserted without attempting. It runs on the AWS AMI; the real obstacle was a fixable lerobot↔transformers version drift, dissolved by using lerobot's own eval harness. The function arm then ran — robot control intact, 9/9.</p></div>
+    <div class="item"><span class="ws">XGEN-FPERP — point-estimate "boundary" CAUGHT pre-bank</span><p>A crude ±0.02 threshold auto-labeled Gemma-1's install carrier "at-null" (→ a generation boundary). The matrix-bootstrap CI [+0.008, +0.031] excludes zero — weakly enriched, not at-null; the difference is quantitative (~6.5×), not a boundary. The point label is superseded by the CI.</p></div>
+    <div class="item"><span class="ws">REPRICE — qualifies W11-A / W14 / W17; in-process fixes</span><p>The headline (the "deletion" is largely a letter-readout collapse) qualifies three earlier confirmatory results. In process: the rank ladder was re-anchored to r512 before freeze (lower ranks recover ~0 on MCQ, leaving the cost statistic undefined); an 895-way hash collision and a PaliGemma trailing-newline windowing bug were caught by the offline gate; an automated-verdict code bug and an "r64 corrects W17" overclaim were softened post-audit (the r64↔W17 relationship is unresolved and not load-bearing — the r512 cells carry the verdict).</p></div>
+    <div class="item"><span class="ws">RE-EXPRESS — generative keystone WITHDRAWN pre-freeze</span><p>The construct-strength gate killed the generative "use" readout on control data before any confirmation; a matcher fix was forbidden as a favorite-hypothesis escape until a text-only forward legitimately flipped the failure class. The deleted-checkpoint confirmation was never unblinded.</p></div>
+    <div class="item"><span class="ws">invcore-forget — sdpa wrong-forward RETRACTED</span><p>An sdpa attention "speedup" silently produced wrong forwards (base perplexity 36.8 vs the correct 22.4), caught by the base-perplexity preflight anchor; a probe's COMPLEMENT finding computed under it was retracted and re-run under the correct (eager) forward, and a hard base-ppl gate now guards against forward-breaking changes. An adversarial critic then trimmed the unblind framing (the efficiency bootstrap is uninformative; "U_unt worse than nulls" is k-fragile; the refcoco-seg effect is shared by bottom-σ).</p></div>
   </div>
 
   <div class="refs-wrap reveal">
@@ -1236,22 +1464,29 @@
         <a href="https://arxiv.org/abs/2505.23705">arXiv:2505.23705</a></li>
       <li id="r-transfer"><b>Scaling Laws for Transfer.</b> Hernandez, Kaplan, Henighan &amp; McCandlish. 2021.
         <a href="https://arxiv.org/abs/2102.01293">arXiv:2102.01293</a></li>
+      <li id="r-elicitation"><b>Quantifying Elicitation of Latent Capabilities in Language Models.</b> Donoway, Joren, Sleight, Somani, Schulman, Michael, DeWeese, Perez, Roger &amp; Leike. NeurIPS 2025.
+        <a href="https://openreview.net/forum?id=Dkgx2pS4Ww">OpenReview</a></li>
     </ol>
   </div>
 
   <footer class="note reveal">
     <h2>Provenance</h2>
     <p>No number here is authored in prose; each traces to a committed computation in our research
-    repository. The measurements: text-QA 25% (chance for a balanced four-way item) vs 53% for the
-    pretrained backbone, with the loss localized to the decoder weights by a weight swap-back;
-    cross-model representation reuse of 0.93 (vision) vs 0.16 (language); 58% of the KL gap closed and
-    0 of the held-out task cases installed by a low-rank output graft; no new decodable features, from
-    a sparse-autoencoder comparison; a weight-change effective rank of ≈ 1440 of 2304; and the
-    outer-product account, derived. Free-standing text-QA is an ability the base model had and the
-    adaptation did not train; the finding is that representation-level proxies read it as preserved
-    while it was gone — forgetting the standard instruments miss. Results are <em>n</em> = 1: an
-    existence result, not a frequency or a law. Figure 4 is an illustrative random-vector demo computed
-    live (exact eigensolver); the real ΔW's spectrum is measured directly.</p>
+    repository, recomputed from its result tables at a freeze tag, never quoted from a prior summary.
+    The load-bearing measurements: free-standing text-QA at 25% (chance for a balanced four-way item)
+    vs 53% for the pretrained backbone through a choice-letter readout, the drop localized to the decoder
+    weights by a swap-back — but ~85% of the content retained through a content readout on the same
+    weights (REPRICE, sealed <em>n</em> = 7,453); cross-model representation reuse of 0.93 (vision) vs
+    0.16 (language); 58% of the KL gap closed and 0 of the held-out task cases installed by a low-rank
+    output graft; no new decodable features from a sparse-autoencoder comparison; a weight-change
+    effective rank of ≈ 1440 of 2304; forgetting and install carriers ≈81% out-of-span and entangled;
+    robot control intact at 9/9 while the donor's free-standing reasoning is deleted under the policy's
+    own readout; and the outer-product account, derived. The findings are several and do not all agree:
+    the cheap checks miss a real functional change, the behavioral "deletion" is largely an interface
+    re-pricing, the capability-bearing change resists cheap reuse, and a subspace no adaptation touches
+    is load-bearing. Results are <em>n</em> = 1 per lineage — existence results, not frequencies or
+    laws — and the two generations are compared by verdict, never by number. Figure 7 is an illustrative
+    random-vector demo computed live (exact eigensolver); the real ΔW's spectrum is measured directly.</p>
   </footer>
 </main>
 
