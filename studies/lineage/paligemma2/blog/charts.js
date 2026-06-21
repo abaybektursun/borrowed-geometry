@@ -43,8 +43,8 @@
       body:'A low-rank graft closes 58% of the KL gap between the adapted and base output distributions.',
       blind:'Blind to: how the outputs are produced. The same graft installs 0% of the task — matching the distribution does not require the computation.'},
     capability:{side:'does',title:'Capability — what it can do',
-      body:'Behavioral evaluation: free-standing factual questions, scored. 25% (chance for a balanced four-way item), down from 53% for the pretrained backbone. This is the only one of the four that reads computation — where ΔW acts.',
-      blind:'Harder to fool than a read-at-rest proxy: it exercises the ability (the score still depends on the eval format). The swap-back diagnostic localizes the loss to the decoder weights.'}
+      body:'Behavioral evaluation: free-standing factual questions, scored. Through a choice-letter readout: 25% (chance for a balanced four-way item), down from 53% for the pretrained backbone. This is the only one of the four that reads computation — where ΔW acts. But "capability" is interface-relative: on the same deleted checkpoint, a content readout (score the answer text, no letters shown) retains ~85% — the choice-letter readout collapsed, the knowledge mostly did not.',
+      blind:'Blind to: which interface you read through. The choice-letter axis reads "gone" while the content axis reads "kept"; the relearning that "restores" the letter score re-prices the readout, not the knowledge (REPRICE, sealed n=7453). The swap-back diagnostic still localizes the letter-readout loss to the decoder weights — but it is the readout that moved.'}
   };
   const el=document.getElementById('dashDetail');
   const tabs=[...document.querySelectorAll('.light')];
