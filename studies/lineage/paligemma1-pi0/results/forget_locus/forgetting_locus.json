@@ -1,0 +1,1123 @@
+{
+  "object": "forgetting_locus_v1",
+  "base_repo": "google/paligemma-3b-pt-224",
+  "base_sha": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "cloud_repos": [
+    "google/paligemma-3b-ft-ai2d-224",
+    "google/paligemma-3b-ft-aokvqa-da-224",
+    "google/paligemma-3b-ft-aokvqa-mc-224",
+    "google/paligemma-3b-ft-coco35l-224",
+    "google/paligemma-3b-ft-cococap-224",
+    "google/paligemma-3b-ft-docvqa-224",
+    "google/paligemma-3b-ft-gqa-224",
+    "google/paligemma-3b-ft-infovqa-224",
+    "google/paligemma-3b-ft-nlvr2-224",
+    "google/paligemma-3b-ft-ocrvqa-224",
+    "google/paligemma-3b-ft-okvqa-224",
+    "google/paligemma-3b-ft-refcoco-seg-224",
+    "google/paligemma-3b-ft-rsvqa-hr-224",
+    "google/paligemma-3b-ft-rsvqa-lr-224",
+    "google/paligemma-3b-ft-scicap-224",
+    "google/paligemma-3b-ft-science-qa-224",
+    "google/paligemma-3b-ft-screen2words-224",
+    "google/paligemma-3b-ft-stvqa-224",
+    "google/paligemma-3b-ft-tallyqa-224",
+    "google/paligemma-3b-ft-textcaps-224",
+    "google/paligemma-3b-ft-textvqa-224",
+    "google/paligemma-3b-ft-vizwizvqa-224",
+    "google/paligemma-3b-ft-vqav2-224",
+    "google/paligemma-3b-ft-widgetcap-224"
+  ],
+  "cloud_shas": {
+    "google/paligemma-3b-ft-ai2d-224": "939d52dc1bf4adaf9f42eeaddf062c6a43b51011",
+    "google/paligemma-3b-ft-aokvqa-da-224": "fd884d938754cc463502e905fe6a5e1fad36b8c2",
+    "google/paligemma-3b-ft-aokvqa-mc-224": "dcb4b6a584db31ceca192e6d4e5c80d5dc174cf4",
+    "google/paligemma-3b-ft-coco35l-224": "14de554c01678fcea4aa8f85df25f5c2538a241e",
+    "google/paligemma-3b-ft-cococap-224": "9fe608b5f2df6db522fab2278b227fefdd57572a",
+    "google/paligemma-3b-ft-docvqa-224": "c10c461e6cee48c331c48d73988256379ddddf88",
+    "google/paligemma-3b-ft-gqa-224": "40520adfba153b47476725a823bc88ce02aa6ad5",
+    "google/paligemma-3b-ft-infovqa-224": "aefded811fd656bdab5930033ba6fddb290e1746",
+    "google/paligemma-3b-ft-nlvr2-224": "b0c36daf57007283827c933eb7909ad6dba8a985",
+    "google/paligemma-3b-ft-ocrvqa-224": "e4fed15523486206a3259c37a2553e79caa6b3f9",
+    "google/paligemma-3b-ft-okvqa-224": "614f9c298e01ab96b48fdd37eeeeeeb85098e056",
+    "google/paligemma-3b-ft-refcoco-seg-224": "8eea83038c384d2a8606fef48c6fad373d3917d9",
+    "google/paligemma-3b-ft-rsvqa-hr-224": "7d8ecdf56132b4b266f581d21d9d701a02e0f536",
+    "google/paligemma-3b-ft-rsvqa-lr-224": "cda8d68dffbb03805d87c4a892b76ed8dd975a5d",
+    "google/paligemma-3b-ft-scicap-224": "9a1dc1500aadd719dbfcc3943bf5557be1bb2d38",
+    "google/paligemma-3b-ft-science-qa-224": "8deba6a15162e2a7163c5b8e720298fbf34d71f2",
+    "google/paligemma-3b-ft-screen2words-224": "8d9b3c4a0557622f2c8adc67c95f5481702b9370",
+    "google/paligemma-3b-ft-stvqa-224": "ad147a1980c26dd801ce95a814b43fc2f5b982b3",
+    "google/paligemma-3b-ft-tallyqa-224": "d378e5c641cfea77f2dca673014a1542f301e17e",
+    "google/paligemma-3b-ft-textcaps-224": "948915c6461a5a53bc226fb0d1dc352f86bcba90",
+    "google/paligemma-3b-ft-textvqa-224": "47d2afa7e967bfc979a9c76e6da6581c6214da34",
+    "google/paligemma-3b-ft-vizwizvqa-224": "370758b09f9705f110bad53e70997a46922a51d1",
+    "google/paligemma-3b-ft-vqav2-224": "3be74456fb73873c9f87f28d8dc96ac518b1fe3a",
+    "google/paligemma-3b-ft-widgetcap-224": "699e945728eecc03da0671dbf0e31dacc603de88"
+  },
+  "n_ft": 24,
+  "layers": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "k_grid": [
+    32,
+    128
+  ],
+  "seed": 1337,
+  "smoke": false,
+  "forget_min": 1.0,
+  "n_rand_draws": 3,
+  "surgery": {
+    "google/paligemma-3b-ft-refcoco-seg-224": {
+      "ppl_ft": 43563.87317230128,
+      "ppl_fullqk": 40130.04966067684,
+      "rec_full_qk": 3433.8235116244396,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 43704.08384834049,
+            "removal_frac": 0.001648998144035285
+          },
+          "bottom_sigma": {
+            "ppl": 43752.07689589739,
+            "removal_frac": 0.011191821765956674
+          },
+          "top_sigma": {
+            "ppl": 41660.3284943034,
+            "removal_frac": 0.04566575582785332
+          },
+          "random_band": [
+            {
+              "ppl": 43233.6207964895,
+              "removal_frac": 0.015810699918436553
+            },
+            {
+              "ppl": 43171.631960414365,
+              "removal_frac": 0.015587528357425443
+            },
+            {
+              "ppl": 43560.409245695984,
+              "removal_frac": 0.015509109638759823
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 44134.425476678545,
+            "removal_frac": 0.008256091431800634
+          },
+          "bottom_sigma": {
+            "ppl": 44031.61984095786,
+            "removal_frac": 0.045413562466609825
+          },
+          "top_sigma": {
+            "ppl": 40856.422579244834,
+            "removal_frac": 0.13459270618418728
+          },
+          "random_band": [
+            {
+              "ppl": 43424.07082421336,
+              "removal_frac": 0.06274672386346791
+            },
+            {
+              "ppl": 43181.013396874536,
+              "removal_frac": 0.061807481393696184
+            },
+            {
+              "ppl": 43366.59031717521,
+              "removal_frac": 0.06287330019638442
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-scicap-224": {
+      "ppl_ft": 1648.5416433073533,
+      "ppl_fullqk": 1272.0224357341272,
+      "rec_full_qk": 376.51920757322614,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 1548.1609295417961,
+            "removal_frac": 0.0024133044002889958
+          },
+          "bottom_sigma": {
+            "ppl": 1446.1701933409627,
+            "removal_frac": 0.013119781477701582
+          },
+          "top_sigma": {
+            "ppl": 3370.508207290849,
+            "removal_frac": 0.03679706016256962
+          },
+          "random_band": [
+            {
+              "ppl": 1639.125991649991,
+              "removal_frac": 0.01574212177170113
+            },
+            {
+              "ppl": 1616.461408173245,
+              "removal_frac": 0.01558620341789603
+            },
+            {
+              "ppl": 1628.1880690163703,
+              "removal_frac": 0.015764900892177216
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 1614.617963276761,
+            "removal_frac": 0.01400268230890813
+          },
+          "bottom_sigma": {
+            "ppl": 1193.8056765440178,
+            "removal_frac": 0.05269498626989384
+          },
+          "top_sigma": {
+            "ppl": 3342.9657327364876,
+            "removal_frac": 0.11225849982568054
+          },
+          "random_band": [
+            {
+              "ppl": 1873.5276712357634,
+              "removal_frac": 0.06257296929378171
+            },
+            {
+              "ppl": 1505.0960171387242,
+              "removal_frac": 0.06254572408748044
+            },
+            {
+              "ppl": 1580.6449258110144,
+              "removal_frac": 0.06246242696396212
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-screen2words-224": {
+      "ppl_ft": 224.26588823317493,
+      "ppl_fullqk": 105.07905160060012,
+      "rec_full_qk": 119.18683663257481,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 223.49197683823658,
+            "removal_frac": 0.0019596835683516303
+          },
+          "bottom_sigma": {
+            "ppl": 223.87842854530842,
+            "removal_frac": 0.012921665751257815
+          },
+          "top_sigma": {
+            "ppl": 189.60027738816018,
+            "removal_frac": 0.04980546129376474
+          },
+          "random_band": [
+            {
+              "ppl": 220.26888027821397,
+              "removal_frac": 0.01587778524261787
+            },
+            {
+              "ppl": 221.55470702955606,
+              "removal_frac": 0.015907046437671477
+            },
+            {
+              "ppl": 219.7555674289058,
+              "removal_frac": 0.0158708217342277
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 222.8142359016213,
+            "removal_frac": 0.00927315772796609
+          },
+          "bottom_sigma": {
+            "ppl": 221.73780561394517,
+            "removal_frac": 0.050934483327570036
+          },
+          "top_sigma": {
+            "ppl": 164.58921774389714,
+            "removal_frac": 0.12923323989270757
+          },
+          "random_band": [
+            {
+              "ppl": 210.54419397215065,
+              "removal_frac": 0.06245593447610429
+            },
+            {
+              "ppl": 210.38461911855296,
+              "removal_frac": 0.06386054924801993
+            },
+            {
+              "ppl": 211.22685612379087,
+              "removal_frac": 0.0630008528765614
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-vqav2-224": {
+      "ppl_ft": 63.93578018520069,
+      "ppl_fullqk": 63.09053784619984,
+      "rec_full_qk": 0.8452423390008548,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 63.86134961762141,
+            "removal_frac": 0.0010418479990229816
+          },
+          "bottom_sigma": {
+            "ppl": 63.81792452637697,
+            "removal_frac": 0.011744486589924058
+          },
+          "top_sigma": {
+            "ppl": 63.90846423683109,
+            "removal_frac": 0.04658564310837458
+          },
+          "random_band": [
+            {
+              "ppl": 63.811336164757975,
+              "removal_frac": 0.01570698755299471
+            },
+            {
+              "ppl": 63.82921519721304,
+              "removal_frac": 0.015662909398762557
+            },
+            {
+              "ppl": 63.882888333999425,
+              "removal_frac": 0.015604953601874626
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 63.79919606174953,
+            "removal_frac": 0.0064541505094563465
+          },
+          "bottom_sigma": {
+            "ppl": 63.68069755390569,
+            "removal_frac": 0.04738163407054023
+          },
+          "top_sigma": {
+            "ppl": 63.8539644620928,
+            "removal_frac": 0.13738038496610666
+          },
+          "random_band": [
+            {
+              "ppl": 63.75541800880929,
+              "removal_frac": 0.062343002749468364
+            },
+            {
+              "ppl": 63.72414635688934,
+              "removal_frac": 0.0624752810655083
+            },
+            {
+              "ppl": 63.779585717337454,
+              "removal_frac": 0.06256345088493316
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-infovqa-224": {
+      "ppl_ft": 33.912359729618046,
+      "ppl_fullqk": 33.65071753953449,
+      "rec_full_qk": 0.26164219008355616,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 33.88238128134972,
+            "removal_frac": 0.0011924644979850701
+          },
+          "bottom_sigma": {
+            "ppl": 33.898493380735495,
+            "removal_frac": 0.011562941374567998
+          },
+          "top_sigma": {
+            "ppl": 33.84280857151126,
+            "removal_frac": 0.05252499722006759
+          },
+          "random_band": [
+            {
+              "ppl": 33.91240374594492,
+              "removal_frac": 0.015653093067187793
+            },
+            {
+              "ppl": 33.89585722923861,
+              "removal_frac": 0.015599845754350094
+            },
+            {
+              "ppl": 33.90032685029948,
+              "removal_frac": 0.01605871877847905
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 33.86424195868258,
+            "removal_frac": 0.006879037100193567
+          },
+          "bottom_sigma": {
+            "ppl": 33.882006194078265,
+            "removal_frac": 0.04712361665560352
+          },
+          "top_sigma": {
+            "ppl": 33.787119590975834,
+            "removal_frac": 0.14503538841492147
+          },
+          "random_band": [
+            {
+              "ppl": 33.84853695601122,
+              "removal_frac": 0.06257787066860115
+            },
+            {
+              "ppl": 33.889292978779515,
+              "removal_frac": 0.0628100853456477
+            },
+            {
+              "ppl": 33.8751978779446,
+              "removal_frac": 0.06249986370186343
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-docvqa-224": {
+      "ppl_ft": 32.6488965909175,
+      "ppl_fullqk": 31.476339131824933,
+      "rec_full_qk": 1.1725574590925696,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 32.64738836404294,
+            "removal_frac": 0.0014358653790896288
+          },
+          "bottom_sigma": {
+            "ppl": 32.67614310709371,
+            "removal_frac": 0.012390319383341515
+          },
+          "top_sigma": {
+            "ppl": 32.45284570425712,
+            "removal_frac": 0.04309136649786799
+          },
+          "random_band": [
+            {
+              "ppl": 32.651620882861714,
+              "removal_frac": 0.0155005878820071
+            },
+            {
+              "ppl": 32.613994509850734,
+              "removal_frac": 0.015591775949702655
+            },
+            {
+              "ppl": 32.63528003459091,
+              "removal_frac": 0.015607145386921314
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 32.60967345359214,
+            "removal_frac": 0.008830549285431186
+          },
+          "bottom_sigma": {
+            "ppl": 32.535099487879656,
+            "removal_frac": 0.049828879279258366
+          },
+          "top_sigma": {
+            "ppl": 32.34360900509777,
+            "removal_frac": 0.1304046540221409
+          },
+          "random_band": [
+            {
+              "ppl": 32.55815655428326,
+              "removal_frac": 0.06247341130367427
+            },
+            {
+              "ppl": 32.53645951339948,
+              "removal_frac": 0.062159601379182666
+            },
+            {
+              "ppl": 32.573601594169446,
+              "removal_frac": 0.06235222440582186
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-textcaps-224": {
+      "ppl_ft": 29.015079233423627,
+      "ppl_fullqk": 28.45892145538836,
+      "rec_full_qk": 0.5561577780352671,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 28.999111783927674,
+            "removal_frac": 0.0012494690504183073
+          },
+          "bottom_sigma": {
+            "ppl": 28.983969546197493,
+            "removal_frac": 0.011274095211478574
+          },
+          "top_sigma": {
+            "ppl": 28.93960734964068,
+            "removal_frac": 0.05919736727366191
+          },
+          "random_band": [
+            {
+              "ppl": 29.014252979852632,
+              "removal_frac": 0.015612383003710255
+            },
+            {
+              "ppl": 29.015021761686832,
+              "removal_frac": 0.01578027345842419
+            },
+            {
+              "ppl": 29.011195786331232,
+              "removal_frac": 0.015652671663237184
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 28.99793754597503,
+            "removal_frac": 0.006857874363073764
+          },
+          "bottom_sigma": {
+            "ppl": 28.973097233641784,
+            "removal_frac": 0.045290928673487815
+          },
+          "top_sigma": {
+            "ppl": 28.876960163246938,
+            "removal_frac": 0.15414071948001168
+          },
+          "random_band": [
+            {
+              "ppl": 28.983646608561084,
+              "removal_frac": 0.06261322599428938
+            },
+            {
+              "ppl": 28.99892179903584,
+              "removal_frac": 0.06254537035186915
+            },
+            {
+              "ppl": 28.973096310809435,
+              "removal_frac": 0.06214872464665394
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-gqa-224": {
+      "ppl_ft": 29.20910141870318,
+      "ppl_fullqk": 28.72148095866701,
+      "rec_full_qk": 0.48762046003617243,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 29.192141771514702,
+            "removal_frac": 0.0008467251030828266
+          },
+          "bottom_sigma": {
+            "ppl": 29.210633628084,
+            "removal_frac": 0.011340519551734778
+          },
+          "top_sigma": {
+            "ppl": 29.118050080512443,
+            "removal_frac": 0.048099586333266886
+          },
+          "random_band": [
+            {
+              "ppl": 29.184374365189857,
+              "removal_frac": 0.015619436701770876
+            },
+            {
+              "ppl": 29.199552652347478,
+              "removal_frac": 0.015523596469220882
+            },
+            {
+              "ppl": 29.190463281661536,
+              "removal_frac": 0.015520695873083964
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 29.177341102279566,
+            "removal_frac": 0.004970997602045261
+          },
+          "bottom_sigma": {
+            "ppl": 29.158637496660045,
+            "removal_frac": 0.04596544837411355
+          },
+          "top_sigma": {
+            "ppl": 29.01204915522819,
+            "removal_frac": 0.14426794383065247
+          },
+          "random_band": [
+            {
+              "ppl": 29.12476686331992,
+              "removal_frac": 0.06263788680105288
+            },
+            {
+              "ppl": 29.159845640984834,
+              "removal_frac": 0.0625923164057684
+            },
+            {
+              "ppl": 29.135188994937245,
+              "removal_frac": 0.06229442724226127
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-rsvqa-hr-224": {
+      "ppl_ft": 29.170158321458448,
+      "ppl_fullqk": 29.01629783432128,
+      "rec_full_qk": 0.1538604871371696,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 29.162370059696016,
+            "removal_frac": 0.0007219798371076646
+          },
+          "bottom_sigma": {
+            "ppl": 29.162761228890933,
+            "removal_frac": 0.011931330988816135
+          },
+          "top_sigma": {
+            "ppl": 29.16013489951301,
+            "removal_frac": 0.04403199793873758
+          },
+          "random_band": [
+            {
+              "ppl": 29.15720152263729,
+              "removal_frac": 0.015475354879160203
+            },
+            {
+              "ppl": 29.164847727390207,
+              "removal_frac": 0.015666505803527492
+            },
+            {
+              "ppl": 29.1375158618282,
+              "removal_frac": 0.01570054517095645
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 29.166956381017446,
+            "removal_frac": 0.00395551763130743
+          },
+          "bottom_sigma": {
+            "ppl": 29.150975220556525,
+            "removal_frac": 0.04800864850945833
+          },
+          "top_sigma": {
+            "ppl": 29.13236071883531,
+            "removal_frac": 0.12962128772271314
+          },
+          "random_band": [
+            {
+              "ppl": 29.134249530937836,
+              "removal_frac": 0.06195034283588566
+            },
+            {
+              "ppl": 29.16506544848638,
+              "removal_frac": 0.062125966291448224
+            },
+            {
+              "ppl": 29.14199350225708,
+              "removal_frac": 0.06247986812514677
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-vizwizvqa-224": {
+      "ppl_ft": 27.49010022275269,
+      "ppl_fullqk": 27.227705178133515,
+      "rec_full_qk": 0.2623950446191756,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 27.479012969716766,
+            "removal_frac": 0.0010977732260826101
+          },
+          "bottom_sigma": {
+            "ppl": 27.47683998949703,
+            "removal_frac": 0.011970366541991214
+          },
+          "top_sigma": {
+            "ppl": 27.382812332006843,
+            "removal_frac": 0.048760700895541964
+          },
+          "random_band": [
+            {
+              "ppl": 27.482167146311568,
+              "removal_frac": 0.01556378133641178
+            },
+            {
+              "ppl": 27.482857746870817,
+              "removal_frac": 0.015629902252641055
+            },
+            {
+              "ppl": 27.475784713355882,
+              "removal_frac": 0.015645752904357397
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 27.480234891871984,
+            "removal_frac": 0.006546730289931428
+          },
+          "bottom_sigma": {
+            "ppl": 27.472169853369763,
+            "removal_frac": 0.0481508853196889
+          },
+          "top_sigma": {
+            "ppl": 27.369713093070448,
+            "removal_frac": 0.13598170721001165
+          },
+          "random_band": [
+            {
+              "ppl": 27.45982563075966,
+              "removal_frac": 0.06237189382631474
+            },
+            {
+              "ppl": 27.489359970264243,
+              "removal_frac": 0.06259997566856083
+            },
+            {
+              "ppl": 27.466846712218906,
+              "removal_frac": 0.06262841224841448
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-stvqa-224": {
+      "ppl_ft": 26.813334441167978,
+      "ppl_fullqk": 26.693083964526213,
+      "rec_full_qk": 0.12025047664176469,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 26.793571319573516,
+            "removal_frac": 0.0012019913793768682
+          },
+          "bottom_sigma": {
+            "ppl": 26.801532057791526,
+            "removal_frac": 0.01109802073928507
+          },
+          "top_sigma": {
+            "ppl": 26.771674798307888,
+            "removal_frac": 0.058083957603780136
+          },
+          "random_band": [
+            {
+              "ppl": 26.80837489668434,
+              "removal_frac": 0.015579783442551001
+            },
+            {
+              "ppl": 26.8038112803832,
+              "removal_frac": 0.015438773950506765
+            },
+            {
+              "ppl": 26.798607774210534,
+              "removal_frac": 0.015835259323744168
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 26.790690037208343,
+            "removal_frac": 0.006541202483960194
+          },
+          "bottom_sigma": {
+            "ppl": 26.781473263168152,
+            "removal_frac": 0.04520048305542115
+          },
+          "top_sigma": {
+            "ppl": 26.75970654111466,
+            "removal_frac": 0.15518263372594365
+          },
+          "random_band": [
+            {
+              "ppl": 26.79183820352172,
+              "removal_frac": 0.06273537200643815
+            },
+            {
+              "ppl": 26.802037378924556,
+              "removal_frac": 0.06252758473962475
+            },
+            {
+              "ppl": 26.78977342749042,
+              "removal_frac": 0.062391745181969376
+            }
+          ]
+        }
+      }
+    },
+    "google/paligemma-3b-ft-widgetcap-224": {
+      "ppl_ft": 26.48345191657152,
+      "ppl_fullqk": 25.714257735387154,
+      "rec_full_qk": 0.7691941811843677,
+      "k": {
+        "32": {
+          "U_unt": {
+            "ppl": 26.485536950569703,
+            "removal_frac": 0.0013922123593080084
+          },
+          "bottom_sigma": {
+            "ppl": 26.473522855003495,
+            "removal_frac": 0.012581368591279991
+          },
+          "top_sigma": {
+            "ppl": 26.289794535438215,
+            "removal_frac": 0.04893855326733613
+          },
+          "random_band": [
+            {
+              "ppl": 26.46733878757343,
+              "removal_frac": 0.015681055009027233
+            },
+            {
+              "ppl": 26.457350510220692,
+              "removal_frac": 0.015590603750631116
+            },
+            {
+              "ppl": 26.466081030775815,
+              "removal_frac": 0.01607542388268103
+            }
+          ]
+        },
+        "128": {
+          "U_unt": {
+            "ppl": 26.470323354015843,
+            "removal_frac": 0.00712372234223075
+          },
+          "bottom_sigma": {
+            "ppl": 26.469644760023236,
+            "removal_frac": 0.05106807564976136
+          },
+          "top_sigma": {
+            "ppl": 26.134558685112175,
+            "removal_frac": 0.13162201841932647
+          },
+          "random_band": [
+            {
+              "ppl": 26.412175240102993,
+              "removal_frac": 0.062686401440837
+            },
+            {
+              "ppl": 26.40974662395012,
+              "removal_frac": 0.06299206295821197
+            },
+            {
+              "ppl": 26.39789497297096,
+              "removal_frac": 0.06275631519542332
+            }
+          ]
+        }
+      }
+    }
+  },
+  "preflight": {
+    "projector_resid": 1.1102230246251565e-15,
+    "native_blankimg_mmlu_pct": 22.81,
+    "cached_mmlu": 25.49,
+    "delta": 2.6799999999999997,
+    "tol": 3.0,
+    "base_ppl": 22.42582860877315,
+    "cached_ppl": 22.43,
+    "ppl_delta": 0.004171391226851284,
+    "ppl_tol": 3.0,
+    "ok": true
+  },
+  "ppl_ft_precheck": {
+    "google/paligemma-3b-ft-ai2d-224": 21.18043807177638,
+    "google/paligemma-3b-ft-aokvqa-da-224": 23.354424906238705,
+    "google/paligemma-3b-ft-aokvqa-mc-224": 20.686764972373076,
+    "google/paligemma-3b-ft-coco35l-224": 21.364013718610526,
+    "google/paligemma-3b-ft-cococap-224": 22.657564417772164,
+    "google/paligemma-3b-ft-docvqa-224": 30.154670525678878,
+    "google/paligemma-3b-ft-gqa-224": 25.6672104211984,
+    "google/paligemma-3b-ft-infovqa-224": 30.74930664089854,
+    "google/paligemma-3b-ft-nlvr2-224": 21.140904677904942,
+    "google/paligemma-3b-ft-ocrvqa-224": 19.958020784230033,
+    "google/paligemma-3b-ft-okvqa-224": 21.95708206707768,
+    "google/paligemma-3b-ft-refcoco-seg-224": 42387.96481272961,
+    "google/paligemma-3b-ft-rsvqa-hr-224": 25.6311051179135,
+    "google/paligemma-3b-ft-rsvqa-lr-224": 21.546701943933474,
+    "google/paligemma-3b-ft-scicap-224": 1451.4103002890402,
+    "google/paligemma-3b-ft-science-qa-224": 21.98322314319778,
+    "google/paligemma-3b-ft-screen2words-224": 213.6523789625024,
+    "google/paligemma-3b-ft-stvqa-224": 24.077010238867775,
+    "google/paligemma-3b-ft-tallyqa-224": 23.371416008239322,
+    "google/paligemma-3b-ft-textcaps-224": 25.718754880731236,
+    "google/paligemma-3b-ft-textvqa-224": 19.77003313586481,
+    "google/paligemma-3b-ft-vizwizvqa-224": 24.347758516494757,
+    "google/paligemma-3b-ft-vqav2-224": 55.78631690175149,
+    "google/paligemma-3b-ft-widgetcap-224": 23.70142330841672
+  },
+  "base_ppl": 22.42582860877315,
+  "n_precheck": 40,
+  "whole_model_forgetting_precheck": {
+    "google/paligemma-3b-ft-ai2d-224": -1.2453905369967693,
+    "google/paligemma-3b-ft-aokvqa-da-224": 0.9285962974655568,
+    "google/paligemma-3b-ft-aokvqa-mc-224": -1.739063636400072,
+    "google/paligemma-3b-ft-coco35l-224": -1.0618148901626228,
+    "google/paligemma-3b-ft-cococap-224": 0.2317358089990158,
+    "google/paligemma-3b-ft-docvqa-224": 7.728841916905729,
+    "google/paligemma-3b-ft-gqa-224": 3.241381812425253,
+    "google/paligemma-3b-ft-infovqa-224": 8.32347803212539,
+    "google/paligemma-3b-ft-nlvr2-224": -1.2849239308682066,
+    "google/paligemma-3b-ft-ocrvqa-224": -2.467807824543115,
+    "google/paligemma-3b-ft-okvqa-224": -0.46874654169547014,
+    "google/paligemma-3b-ft-refcoco-seg-224": 42365.53898412084,
+    "google/paligemma-3b-ft-rsvqa-hr-224": 3.205276509140351,
+    "google/paligemma-3b-ft-rsvqa-lr-224": -0.8791266648396743,
+    "google/paligemma-3b-ft-scicap-224": 1428.984471680267,
+    "google/paligemma-3b-ft-science-qa-224": -0.44260546557536884,
+    "google/paligemma-3b-ft-screen2words-224": 191.22655035372927,
+    "google/paligemma-3b-ft-stvqa-224": 1.6511816300946265,
+    "google/paligemma-3b-ft-tallyqa-224": 0.9455873994661737,
+    "google/paligemma-3b-ft-textcaps-224": 3.2929262719580876,
+    "google/paligemma-3b-ft-textvqa-224": -2.6557954729083377,
+    "google/paligemma-3b-ft-vizwizvqa-224": 1.9219299077216085,
+    "google/paligemma-3b-ft-vqav2-224": 33.360488292978346,
+    "google/paligemma-3b-ft-widgetcap-224": 1.2755946996435732
+  },
+  "forgetting_all": [
+    "google/paligemma-3b-ft-refcoco-seg-224",
+    "google/paligemma-3b-ft-scicap-224",
+    "google/paligemma-3b-ft-screen2words-224",
+    "google/paligemma-3b-ft-vqav2-224",
+    "google/paligemma-3b-ft-infovqa-224",
+    "google/paligemma-3b-ft-docvqa-224",
+    "google/paligemma-3b-ft-textcaps-224",
+    "google/paligemma-3b-ft-gqa-224",
+    "google/paligemma-3b-ft-rsvqa-hr-224",
+    "google/paligemma-3b-ft-vizwizvqa-224",
+    "google/paligemma-3b-ft-stvqa-224",
+    "google/paligemma-3b-ft-widgetcap-224"
+  ],
+  "forgetting_surgered": [
+    "google/paligemma-3b-ft-refcoco-seg-224",
+    "google/paligemma-3b-ft-scicap-224",
+    "google/paligemma-3b-ft-screen2words-224",
+    "google/paligemma-3b-ft-vqav2-224",
+    "google/paligemma-3b-ft-infovqa-224",
+    "google/paligemma-3b-ft-docvqa-224",
+    "google/paligemma-3b-ft-textcaps-224",
+    "google/paligemma-3b-ft-gqa-224",
+    "google/paligemma-3b-ft-rsvqa-hr-224",
+    "google/paligemma-3b-ft-vizwizvqa-224",
+    "google/paligemma-3b-ft-stvqa-224",
+    "google/paligemma-3b-ft-widgetcap-224"
+  ],
+  "forgetting_dropped_over_cap": [],
+  "valid_forgetting_ft": [
+    "google/paligemma-3b-ft-refcoco-seg-224",
+    "google/paligemma-3b-ft-scicap-224",
+    "google/paligemma-3b-ft-screen2words-224",
+    "google/paligemma-3b-ft-docvqa-224"
+  ],
+  "verdict_by_k": {
+    "32": {
+      "rows": [
+        {
+          "ft": "google/paligemma-3b-ft-refcoco-seg-224",
+          "rec_full": 3433.8235116244396,
+          "rec_unt": -140.21067603920528,
+          "rem_unt": 0.001648998144035285,
+          "eff_unt": -85027.79493498633,
+          "frac_unt": -0.04083223134926809,
+          "rec_rand": 241.98583810133277,
+          "rem_rand": 0.01563577930487394,
+          "eff_rand": 15476.416837496654,
+          "frac_rand": 0.07047125086136313,
+          "rec_bots": -188.20372359611065,
+          "rem_bots": 0.011191821765956674,
+          "eff_bots": -16816.183060436993,
+          "frac_bots": -0.05480879345108715
+        },
+        {
+          "ft": "google/paligemma-3b-ft-scicap-224",
+          "rec_full": 376.51920757322614,
+          "rec_unt": 100.38071376555718,
+          "rem_unt": 0.0024133044002889958,
+          "eff_unt": 41594.717083156385,
+          "frac_unt": 0.26660184061402753,
+          "rec_rand": 20.616487027484556,
+          "rem_rand": 0.015697742027258127,
+          "eff_rand": 1313.3409245536932,
+          "frac_rand": 0.05475547226491765,
+          "rec_bots": 202.37144996639063,
+          "rem_bots": 0.013119781477701582,
+          "eff_bots": 15424.910110762266,
+          "frac_bots": 0.5374797510882179
+        },
+        {
+          "ft": "google/paligemma-3b-ft-screen2words-224",
+          "rec_full": 119.18683663257481,
+          "rec_unt": 0.7739113949383523,
+          "rem_unt": 0.0019596835683516303,
+          "eff_unt": 394.91650970432977,
+          "frac_unt": 0.006493262316577294,
+          "rec_rand": 3.7395033209496567,
+          "rem_rand": 0.015885217804839015,
+          "eff_rand": 235.40774617585132,
+          "frac_rand": 0.03137513694131905,
+          "rec_bots": 0.3874596878665102,
+          "rem_bots": 0.012921665751257815,
+          "eff_bots": 29.98527398286821,
+          "frac_bots": 0.003250859732614248
+        },
+        {
+          "ft": "google/paligemma-3b-ft-docvqa-224",
+          "rec_full": 1.1725574590925696,
+          "rec_unt": 0.001508226874562979,
+          "rem_unt": 0.0014358653790896288,
+          "eff_unt": 1.0503957380177444,
+          "frac_unt": 0.0012862711868552527,
+          "rec_rand": 0.015264781816381875,
+          "rem_rand": 0.015566503072877024,
+          "eff_rand": 0.9806172744718198,
+          "frac_rand": 0.013018365708231592,
+          "rec_bots": -0.02724651617620566,
+          "rem_bots": 0.012390319383341515,
+          "eff_bots": -2.199016452541001,
+          "frac_bots": -0.023236828152789598
+        }
+      ],
+      "eff_contrast_vs_rand": {
+        "n": 4,
+        "median": 79.78927099601219,
+        "lo": -100504.21177248299,
+        "hi": 40281.376158602696
+      },
+      "eff_contrast_vs_bots": {
+        "n": 4,
+        "median": 184.09032395601017,
+        "lo": -68211.61187454934,
+        "hi": 26169.80697239412
+      },
+      "median_frac_unt": 0.0038897667517162737,
+      "median_frac_rand": 0.043065304603118346,
+      "median_frac_bots": -0.009992984210087675
+    },
+    "128": {
+      "rows": [
+        {
+          "ft": "google/paligemma-3b-ft-refcoco-seg-224",
+          "rec_full": 3433.8235116244396,
+          "rec_unt": -570.5523043772628,
+          "rem_unt": 0.008256091431800634,
+          "eff_unt": -69106.8296772516,
+          "frac_unt": -0.16615656059368977,
+          "rec_rand": 239.98165954691407,
+          "rem_rand": 0.062475835151182844,
+          "eff_rand": 3841.1917018186596,
+          "frac_rand": 0.0698875928639052,
+          "rec_bots": -467.7466686565749,
+          "rem_bots": 0.045413562466609825,
+          "eff_bots": -10299.713196921826,
+          "frac_bots": -0.13621744596748303
+        },
+        {
+          "ft": "google/paligemma-3b-ft-scicap-224",
+          "rec_full": 376.51920757322614,
+          "rec_unt": 33.92368003059232,
+          "rem_unt": 0.01400268230890813,
+          "eff_unt": 2422.65583708994,
+          "frac_unt": 0.09009813934656914,
+          "rec_rand": -4.547894754480694,
+          "rem_rand": 0.06252704011507475,
+          "eff_rand": -72.7348479331622,
+          "frac_rand": -0.01207878552542691,
+          "rec_bots": 454.73596676333545,
+          "rem_bots": 0.05269498626989384,
+          "eff_bots": 8629.586967425385,
+          "frac_bots": 1.2077364384522071
+        },
+        {
+          "ft": "google/paligemma-3b-ft-screen2words-224",
+          "rec_full": 119.18683663257481,
+          "rec_unt": 1.451652331553646,
+          "rem_unt": 0.00927315772796609,
+          "eff_unt": 156.543474632782,
+          "frac_unt": 0.01217963638072509,
+          "rec_rand": 13.54733182834344,
+          "rem_rand": 0.06310577886689521,
+          "eff_rand": 214.67656483438574,
+          "frac_rand": 0.11366466474906706,
+          "rec_bots": 2.528082619229764,
+          "rem_bots": 0.050934483327570036,
+          "eff_bots": 49.63400930114771,
+          "frac_bots": 0.021211089166023024
+        },
+        {
+          "ft": "google/paligemma-3b-ft-docvqa-224",
+          "rec_full": 1.1725574590925696,
+          "rec_unt": 0.03922313732536509,
+          "rem_unt": 0.008830549285431186,
+          "eff_unt": 4.441755100113216,
+          "frac_unt": 0.03345092986378636,
+          "rec_rand": 0.09282403696677477,
+          "rem_rand": 0.06232841236289294,
+          "eff_rand": 1.4892732455036402,
+          "frac_rand": 0.07916374267800091,
+          "rec_bots": 0.11379710303784663,
+          "rem_bots": 0.049828879279258366,
+          "eff_bots": 2.2837580271490374,
+          "frac_bots": 0.09705034252727628
+        }
+      ],
+      "eff_contrast_vs_rand": {
+        "n": 4,
+        "median": -27.59030417349709,
+        "lo": -72948.02137907027,
+        "hi": 2495.3906850231024
+      },
+      "eff_contrast_vs_bots": {
+        "n": 4,
+        "median": -3102.38656663124,
+        "lo": -58807.11648032978,
+        "hi": 106.9094653316343
+      },
+      "median_frac_unt": 0.022815283122255725,
+      "median_frac_rand": 0.07452566777095306,
+      "median_frac_bots": 0.059130715846649654
+    }
+  },
+  "verdict_basis": {
+    "k": 128,
+    "n_valid": 4,
+    "n": 4,
+    "median": -27.59030417349709,
+    "lo": -72948.02137907027,
+    "hi": 2495.3906850231024,
+    "median_frac_unt": 0.022815283122255725
+  },
+  "verdict": "COMPLEMENT-LOCUS: across 4 forgetting fine-tunes, removing \u0394W's U_unt reading does NOT recover base competence more efficiently than matched-random / bottom-\u03c3 (eff contrast vs rand CI[-72948.02,2495.39]; U_unt frac 0.02 vs 0.07/0.06). The invariant core is load-bearing but NOT where general-competence forgetting lives."
+}
