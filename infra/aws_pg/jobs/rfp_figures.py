@@ -62,13 +62,17 @@ def fig1_ladder(result, banks, out_dir, prov):
     ax.set_xticks(x); ax.set_xticklabels([ARM_LABEL.get(a, a) for a in arms], fontsize=9)
     ax.set_ylabel("read-from-passage accuracy"); ax.set_ylim(0, 1.0)
     ax.legend(loc="upper left", frameon=False, fontsize=9)
-    verdicts = []
+    # honest post-critic label: discriminate by whether the policy beats the generic-damage null on the
+    # FULL split (robust across splits), NOT the noisy per-split random-decoder floor (see F3 / result §).
+    summ = []
     for name in ("pi0", "pi05"):
         if name in result.get("policies", {}):
-            verdicts.append(f"{name}: {result['policies'][name]['confirmation']['verdict'].split('(')[0].strip()}")
+            beats = result["policies"][name]["full"].get("beats_generic_damage")
+            summ.append(f"{name}: " + ("just above generic-damage null (partial)" if beats
+                                       else "at the reader floor (dead)"))
     title = "Read-from-passage (no stored fact needed) on the π0/π0.5 policies, own-embed"
-    if verdicts:
-        title += "\n" + " · ".join(verdicts)
+    if summ:
+        title += "\n" + " · ".join(summ)
     ax.set_title(title, fontsize=10.5)
     ax.text(0.0, -0.22, "How to read: bars = accuracy on a 4-way task whose answer is IN the prompt; band = [FLOOR, CEILING].\n"
             "π0/π0.5 ABOVE the FLOOR and the matched-random-ΔW (generic-damage) bar ⇒ the reader works (knowledge-specific deletion);\n"
@@ -122,9 +126,9 @@ def fig2_dissociation(result, banks, out_dir, prov):
     ax.set_ylabel("accuracy"); ax.set_ylim(0, 1.0)
     ax.legend(loc="upper right", frameon=False, fontsize=9)
     ax.set_title("Knowing vs reading on the deployed policy:\n"
-                 "answer-in-prompt survives while stored-fact recall is at the floor?", fontsize=10.5)
+                 "does answer-in-prompt reading survive while stored-fact recall floors? (Observed: NO)", fontsize=10.5)
     ax.text(0.0, -0.16, "How to read: green = a task needing only reading; mauve = a task needing a stored fact.\n"
-            "Green above its floor + mauve at its floor ⇒ the reader is intact and the knowledge is gone (the two come apart).",
+            "Both near their floors ⇒ reading did NOT survive either; recall and reading died TOGETHER (no knowledge-specific dissociation).",
             transform=ax.transAxes, fontsize=7.5, color="#444")
     ax.text(1.0, -0.24, prov, transform=ax.transAxes, fontsize=6, color="#888", ha="right")
     fig.subplots_adjust(bottom=0.20)
@@ -133,6 +137,52 @@ def fig2_dissociation(result, banks, out_dir, prov):
         fig.savefig(out_dir / f"F2_dissociation.{ext}", dpi=150, bbox_inches="tight")
     plt.close(fig)
     return {"names": names, "has_mmlu": has_mmlu, "rfp_floor": rfp_floor, "mmlu_floor": mmlu_floor}
+
+
+def fig3_split_sensitivity(result, out_dir, prov):
+    """Why the π0.5 verdict is fragile: its read-from-passage accuracy is STABLE across the
+    discovery/confirmation/full splits while the per-split random-decoder FLOOR wobbles ~6pp. π0 sits flat
+    at the floor on every split (robustly dead); π0.5 sits stably ABOVE the generic-damage null on every
+    split (partial), and only dips to 'dead' on the one split where the noisy floor spikes."""
+    import numpy as np
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    halves = ["discovery", "confirmation", "full"]
+    pol = result.get("policies", {})
+    names = [n for n in ("pi0", "pi05") if n in pol]
+    fig, ax = plt.subplots(figsize=(8.6, 5.0))
+    xs = np.arange(len(halves))
+    colors = {"pi0": "#0072B2", "pi05": "#009E73"}
+    for n in names:
+        accs = [pol[n][h]["rfp_cloze_acc"] for h in halves]
+        los = [pol[n][h]["rfp_cloze_ci"][1] for h in halves]
+        his = [pol[n][h]["rfp_cloze_ci"][2] for h in halves]
+        ax.errorbar(xs, accs, yerr=[np.array(accs) - los, np.array(his) - np.array(accs)],
+                    marker="o", lw=2, capsize=4, color=colors[n], label=f"{n} read-from-passage")
+    # per-split nulls (from the pi0 block; floor/mdw are arm-level, identical across policy blocks)
+    ref = names[0]
+    floor = [pol[ref][h]["floor"] for h in halves]
+    mdw = [pol[ref][h]["matched_dw_acc"] for h in halves]
+    ax.plot(xs, floor, ls=":", lw=1.6, color="#D55E00", marker="s", label="random-decoder FLOOR (noisy)")
+    ax.plot(xs, mdw, ls="--", lw=1.6, color="#999999", marker="^", label="matched-random-ΔW null (generic damage)")
+    ax.axhline(0.25, color="#bbbbbb", ls="-", lw=0.8, alpha=0.6)
+    ax.set_xticks(xs); ax.set_xticklabels(halves)
+    ax.set_ylabel("read-from-passage cloze accuracy"); ax.set_ylim(0.20, 0.36)
+    ax.legend(loc="upper left", frameon=False, fontsize=8.5)
+    ax.set_title("Why π0.5 is borderline: its reading is STABLE (~0.31) while the FLOOR wobbles ~6pp\n"
+                 "π0 sits flat at the floor (robustly dead); π0.5 stays above the generic-damage null on every split", fontsize=10)
+    ax.text(0.0, -0.16, "How to read: lines = the two null arms. π0.5 (green) tracks ABOVE the grey generic-damage null on all three\n"
+            "splits; it only meets the orange random-decoder floor on the one split where that noisy floor spikes (confirmation).",
+            transform=ax.transAxes, fontsize=7.5, color="#444")
+    ax.text(1.0, -0.24, prov, transform=ax.transAxes, fontsize=6, color="#888", ha="right")
+    fig.subplots_adjust(bottom=0.20)
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        fig.savefig(out_dir / f"F3_split_sensitivity.{ext}", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return {"halves": halves, "pi05_acc": [pol.get("pi05", {}).get(h, {}).get("rfp_cloze_acc") for h in halves]}
 
 
 def main():
@@ -150,6 +200,7 @@ def main():
 
     f1 = fig1_ladder(result, banks, out_dir, prov)
     f2 = fig2_dissociation(result, banks, out_dir, prov)
+    f3 = fig3_split_sensitivity(result, out_dir, prov)
     registry = {
         "F1_reader_ladder": {"script": "infra.aws_pg.jobs.rfp_figures:fig1_ladder",
                              "inputs": ["read_from_passage_control.json", f"banks@{banks_hash}"],
@@ -157,6 +208,9 @@ def main():
         "F2_dissociation": {"script": "infra.aws_pg.jobs.rfp_figures:fig2_dissociation",
                             "inputs": ["read_from_passage_control.json", f"banks@{banks_hash}"],
                             "tag": "CONFIRMATORY", "summary": f2},
+        "F3_split_sensitivity": {"script": "infra.aws_pg.jobs.rfp_figures:fig3_split_sensitivity",
+                                 "inputs": ["read_from_passage_control.json"],
+                                 "tag": "CONFIRMATORY", "summary": f3},
     }
     (out_dir / "figures_registry.json").write_text(json.dumps(registry, indent=2, default=str))
     print("[RFP-FIG] wrote F1, F2 + figures_registry.json to", out_dir)

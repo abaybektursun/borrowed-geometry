@@ -71,5 +71,37 @@ off that. My prediction for the full-run **confirmation half**:
   reading too (near generic damage), so the honest reading trends toward "little text ability of any kind
   survives," not "the knowledge specifically was erased." Stated in advance; the confirmation half decides.
 
-**2026-06-20 · FREEZE.** Four pre-freeze gates green → prereg frozen at tag `rfp-freeze-2026-06-20`.
-Launching the full confirmatory run next (all 7 arms, n=2000, full MMLU-recall dissociation, n_boot=1000).
+**2026-06-20 · FREEZE.** Four pre-freeze gates green → prereg frozen at tag `rfp-freeze-2026-06-20`
+(commit c178f23). Launching the full confirmatory run next (all 7 arms, n=2000, full MMLU-recall
+dissociation, n_boot=1000).
+
+**2026-06-20 · infra note.** First two full-run launches failed (`InsufficientInstanceCapacity` across
+g6e.8xlarge + p5.4xlarge, all AZs; 0 stuck instances, G quota free — genuine transient capacity). An
+autonomous retry-launch loop (8-type fallback, --detach + separate watch so a mid-run failure never
+relaunches) caught capacity on the first retry → g6e.8xlarge i-0fbd9982b04daaf9c.
+
+**2026-06-20 · UNBLIND (once).** Full run STATUS=0 (5551s). §11 grid filled in the result doc.
+- Controls all valid: base CEILING rfp_cloze 99.55% / MMLU 41.80%; FLOOR (random-dec) 26.90%/24.60%;
+  matched-random-ΔW null 23.45%; no-passage base 24.85% ≈ FLOOR (leaks=False); label-shuffle 24.50% ≈
+  chance; own-vs-base-embed NOT an artifact for either policy; MMLU π0 24.16% replicates PCR exactly.
+- **π0: H_reader-dead, robust on all 3 splits.** rfp_cloze 25.1% (conf 26.0%); rfp−null CI straddles 0
+  on every split → indistinguishable from generic damage. MMLU 24.16% at floor.
+- **π0.5: frozen-confirmation H_reader-dead but FRAGILE → honest H_partial-reader (weak).** rfp_cloze
+  stable ~31% across splits, beats the generic-damage null on all 3 (full rfp−null CI [0.048,0.106]); the
+  confirmation "dead" label is a noisy-floor artifact (per-split FLOOR swings 29.8/24.0/26.9). ~69 pp
+  below base either way.
+- **Reading and recall co-vary (die together); H_reader-intact FALSIFIED.** No knowledge-specific
+  dissociation. PCR's "deletion = specifically-erased knowledge" RETRACTED/QUALIFIED *within PCR's own
+  instrument* to "no free-standing text ability (recall or reading) survives in the backbone-as-text-model."
+
+**2026-06-20 · prediction outcome.** Logged pre-unblind: H_reader-dead/indeterminate ~0.70 for π0,
+QUALIFIED/RETRACTED headline. Both landed (I'd entered expecting H_reader-intact). 
+
+**2026-06-20 · critic fold.** Independent adversarial audit: SUPPORTED-WITH-QUALIFICATION. Recomputed the
+verdict by hand (consistent), confirmed controls, mandated the π0.5-fragility caveat (folded into the
+result). Figures regenerated post-critic (honest F1 title, corrected F2 caption, new F3 split-sensitivity
+panel). Scope limit recorded: the text-shell readout cannot separate "faculty gone" from "shell is OOD
+for a policy backbone" — but the same limit binds PCR, so the retraction holds within the instrument.
+Mission: a guardrail/diagnostic result (does NOT clear predictive∧novel∧practical); it protects the
+lineage's loudest claim from a confound and sharpens the next question (probe the policy's NATIVE forward,
+not a text-shell extraction).

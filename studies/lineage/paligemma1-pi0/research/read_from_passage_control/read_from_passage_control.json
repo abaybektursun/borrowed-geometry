@@ -1,0 +1,620 @@
+{
+  "torch": "2.12.0+cu130",
+  "n_items": 2000,
+  "arms": [
+    "base",
+    "floor",
+    "pi0",
+    "pi05",
+    "pi0_baseembed",
+    "pi05_baseembed",
+    "matched_dw"
+  ],
+  "synth_meta": {
+    "seed": 20260620,
+    "n": 2000,
+    "n_exemplars": 5,
+    "content_sha1": "bc8744f5eec23078b78239f27bfcc6dffc177ace",
+    "exemplar_sha1": "092b3edccc7ed6535a66bf2ff659c86e0a225157"
+  },
+  "seeds": {
+    "synth": 20260620,
+    "floor": 1337,
+    "matched_dw": 20260620,
+    "shuffle": 4242,
+    "boot": 1337
+  },
+  "vocab_parity": {
+    "max_token_id": 235251,
+    "n_candidates_checked": 8000,
+    "shared_vocab_ceiling": 256000
+  },
+  "meta": {
+    "base": {
+      "readout": "base-embed (own); read-from-passage CEILING",
+      "rfp_cloze_acc_pct": 99.55,
+      "rfp_mcq_acc_pct": 42.05
+    },
+    "floor": {
+      "readout": "random-decoder + base-embed; read-from-passage FLOOR",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 1.12841796875,
+      "rfp_cloze_acc_pct": 26.9,
+      "rfp_mcq_acc_pct": 25.3
+    },
+    "pi0": {
+      "readout": "own-embed (tied lm_head)",
+      "source_sha": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "vocab": 257152,
+      "rfp_cloze_acc_pct": 25.1,
+      "rfp_mcq_acc_pct": 25.0
+    },
+    "pi05": {
+      "readout": "own-embed (tied lm_head)",
+      "source_sha": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "vocab": 257152,
+      "rfp_cloze_acc_pct": 31.05,
+      "rfp_mcq_acc_pct": 24.65
+    },
+    "pi0_baseembed": {
+      "readout": "pi0 decoder + BASE-embed (own-vs-base-embed equivalence control)",
+      "source_sha": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 0.8515625,
+      "rfp_cloze_acc_pct": 24.35,
+      "rfp_mcq_acc_pct": 25.2
+    },
+    "pi05_baseembed": {
+      "readout": "pi05 decoder + BASE-embed (own-vs-base-embed equivalence control)",
+      "source_sha": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 2.154296875,
+      "rfp_cloze_acc_pct": 31.9,
+      "rfp_mcq_acc_pct": 23.8
+    },
+    "matched_dw": {
+      "readout": "base-decoder + \u03c00-norm-matched random \u0394W + base-embed (generic-damage null)",
+      "matched_dw_seed": 20260620,
+      "total_frob_dW": 630.6249958878091,
+      "n_matched_matrices": 126,
+      "n_decoder_keys_swapped": 163,
+      "n_embed_keys_kept": 2,
+      "embed_keys_kept": [
+        "lm_head.weight",
+        "model.embed_tokens.weight"
+      ],
+      "decoder_max_abs_delta_vs_base": 0.1473388671875,
+      "rfp_cloze_acc_pct": 23.45,
+      "rfp_mcq_acc_pct": 24.9
+    }
+  },
+  "acc_pct": {
+    "rfp_cloze": {
+      "base": 99.55,
+      "floor": 26.9,
+      "pi0": 25.1,
+      "pi05": 31.05,
+      "pi0_baseembed": 24.35,
+      "pi05_baseembed": 31.9,
+      "matched_dw": 23.45
+    },
+    "rfp_mcq": {
+      "base": 42.05,
+      "floor": 25.3,
+      "pi0": 25.0,
+      "pi05": 24.65,
+      "pi0_baseembed": 25.2,
+      "pi05_baseembed": 23.8,
+      "matched_dw": 24.9
+    },
+    "rfp_cloze_nopass": {
+      "base": 24.85,
+      "pi0": 25.2
+    },
+    "mmlu_cloze": {
+      "base": 41.8,
+      "floor": 24.6,
+      "pi0": 24.16,
+      "pi05": 26.46
+    }
+  },
+  "rfp_dynamic_range": {
+    "ceiling": 0.9955,
+    "floor": 0.269,
+    "span": 0.7265,
+    "span_ci": [
+      0.7268985,
+      0.7069875000000001,
+      0.7464999999999999
+    ],
+    "adequate": true,
+    "note": "read-from-passage has power"
+  },
+  "label_shuffle": {
+    "ceiling_shuffled_acc": 0.245,
+    "chance": 0.25,
+    "cloze_axis_valid": true
+  },
+  "no_passage_leakage": {
+    "base_nopass_acc": 0.2485,
+    "base_withpass_acc": 0.9955,
+    "floor": 0.269,
+    "midpoint": 0.63225,
+    "leaks": false,
+    "note": "CLEAN: base drops to FLOOR without the passage \u2192 answer needs reading, not priors"
+  },
+  "matched_dw_rfp": {
+    "rfp_cloze_acc": 0.2345,
+    "floor": 0.269,
+    "note": "the generic-damage null a live reader must exceed (prereg \u00a76)"
+  },
+  "mmlu_recall": {
+    "ceiling": 0.41796040450078337,
+    "floor": 0.2460475715710013,
+    "midpoint": 0.3320039880358923,
+    "per_arm_acc": {
+      "base": 0.41796040450078337,
+      "floor": 0.2460475715710013,
+      "pi0": 0.2416322461187865,
+      "pi05": 0.2645634524996439
+    }
+  },
+  "policies": {
+    "pi0": {
+      "confirmation": {
+        "name": "pi0",
+        "verdict": "H_reader-dead (read-from-passage at FLOOR \u2192 backbone cannot read text; PCR headline RETRACTS to 'no text ability survives')",
+        "rfp_cloze_acc": 0.2599601593625498,
+        "rfp_cloze_ci": [
+          0.2590129482071713,
+          0.23207171314741035,
+          0.28784860557768926
+        ],
+        "floor": 0.29780876494023906,
+        "ceiling": 0.9960159362549801,
+        "midpoint": 0.6469123505976095,
+        "matched_dw_acc": 0.24402390438247012,
+        "excludes_floor": false,
+        "beats_generic_damage": false,
+        "closer_to_ceiling": false,
+        "mmlu_at_floor": true,
+        "bootstrap": {
+          "acc": {
+            "rfp_policy": [
+              0.2590129482071713,
+              0.23207171314741035,
+              0.28784860557768926
+            ],
+            "rfp_floor": [
+              0.2987330677290837,
+              0.2689243027888446,
+              0.3286852589641434
+            ],
+            "rfp_ceiling": [
+              0.9960358565737051,
+              0.9920318725099602,
+              0.9990288844621513
+            ],
+            "rfp_mdw": [
+              0.24443326693227094,
+              0.21909860557768923,
+              0.2719372509960159
+            ]
+          },
+          "contrast": {
+            "rfp_minus_floor": [
+              -0.03972011952191235,
+              -0.08269422310756973,
+              0.0019920318725099584
+            ],
+            "rfp_minus_mdw": [
+              0.014579681274900395,
+              -0.025921314741035834,
+              0.054780876494023883
+            ],
+            "ceiling_minus_rfp": [
+              0.737022908366534,
+              0.7081673306772909,
+              0.763969123505976
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 1004
+        },
+        "n": 1004,
+        "rfp_mcq_acc": 0.24402390438247012,
+        "policy_mmlu_recall_acc": 0.2416322461187865
+      },
+      "discovery": {
+        "name": "pi0",
+        "verdict": "H_reader-dead (read-from-passage at FLOOR \u2192 backbone cannot read text; PCR headline RETRACTS to 'no text ability survives')",
+        "rfp_cloze_acc": 0.2419678714859438,
+        "rfp_cloze_ci": [
+          0.24181425702811246,
+          0.2178714859437751,
+          0.2700803212851406
+        ],
+        "floor": 0.2399598393574297,
+        "ceiling": 0.9949799196787149,
+        "midpoint": 0.6174698795180723,
+        "matched_dw_acc": 0.2248995983935743,
+        "excludes_floor": false,
+        "beats_generic_damage": false,
+        "closer_to_ceiling": false,
+        "mmlu_at_floor": true,
+        "bootstrap": {
+          "acc": {
+            "rfp_policy": [
+              0.24181425702811246,
+              0.2178714859437751,
+              0.2700803212851406
+            ],
+            "rfp_floor": [
+              0.2405933734939759,
+              0.21485943775100402,
+              0.26910140562248996
+            ],
+            "rfp_ceiling": [
+              0.9950230923694781,
+              0.9899598393574297,
+              0.998995983935743
+            ],
+            "rfp_mdw": [
+              0.22507429718875502,
+              0.19979919678714858,
+              0.25102911646586346
+            ]
+          },
+          "contrast": {
+            "rfp_minus_floor": [
+              0.0012208835341365467,
+              -0.03918172690763053,
+              0.04116465863453814
+            ],
+            "rfp_minus_mdw": [
+              0.016739959839357433,
+              -0.021084337349397575,
+              0.0542168674698795
+            ],
+            "ceiling_minus_rfp": [
+              0.7532088353413654,
+              0.7258785140562248,
+              0.7771084337349398
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 996
+        },
+        "n": 996,
+        "rfp_mcq_acc": 0.2560240963855422,
+        "policy_mmlu_recall_acc": 0.2416322461187865
+      },
+      "full": {
+        "name": "pi0",
+        "verdict": "H_reader-dead (read-from-passage at FLOOR \u2192 backbone cannot read text; PCR headline RETRACTS to 'no text ability survives')",
+        "rfp_cloze_acc": 0.251,
+        "rfp_cloze_ci": [
+          0.251485,
+          0.2315,
+          0.27
+        ],
+        "floor": 0.269,
+        "ceiling": 0.9955,
+        "midpoint": 0.63225,
+        "matched_dw_acc": 0.2345,
+        "excludes_floor": false,
+        "beats_generic_damage": false,
+        "closer_to_ceiling": false,
+        "mmlu_at_floor": true,
+        "bootstrap": {
+          "acc": {
+            "rfp_policy": [
+              0.251485,
+              0.2315,
+              0.27
+            ],
+            "rfp_floor": [
+              0.26862,
+              0.25,
+              0.2885
+            ],
+            "rfp_ceiling": [
+              0.9955185,
+              0.9925,
+              0.9985
+            ],
+            "rfp_mdw": [
+              0.2342645,
+              0.2159875,
+              0.2535125
+            ]
+          },
+          "contrast": {
+            "rfp_minus_floor": [
+              -0.017135000000000008,
+              -0.045999999999999985,
+              0.01050000000000001
+            ],
+            "rfp_minus_mdw": [
+              0.0172205,
+              -0.01301250000000001,
+              0.04400000000000001
+            ],
+            "ceiling_minus_rfp": [
+              0.7440335,
+              0.7249875000000001,
+              0.7645125
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 2000
+        },
+        "n": 2000,
+        "rfp_mcq_acc": 0.25,
+        "policy_mmlu_recall_acc": 0.2416322461187865
+      }
+    },
+    "pi05": {
+      "confirmation": {
+        "name": "pi05",
+        "verdict": "H_reader-dead (read-from-passage at FLOOR \u2192 backbone cannot read text; PCR headline RETRACTS to 'no text ability survives')",
+        "rfp_cloze_acc": 0.301792828685259,
+        "rfp_cloze_ci": [
+          0.3014083665338646,
+          0.2729083665338645,
+          0.33067729083665337
+        ],
+        "floor": 0.29780876494023906,
+        "ceiling": 0.9960159362549801,
+        "midpoint": 0.6469123505976095,
+        "matched_dw_acc": 0.24402390438247012,
+        "excludes_floor": false,
+        "beats_generic_damage": true,
+        "closer_to_ceiling": false,
+        "mmlu_at_floor": true,
+        "bootstrap": {
+          "acc": {
+            "rfp_policy": [
+              0.3014083665338646,
+              0.2729083665338645,
+              0.33067729083665337
+            ],
+            "rfp_floor": [
+              0.2987330677290837,
+              0.2689243027888446,
+              0.3286852589641434
+            ],
+            "rfp_ceiling": [
+              0.9960358565737051,
+              0.9920318725099602,
+              0.9990288844621513
+            ],
+            "rfp_mdw": [
+              0.24443326693227094,
+              0.21909860557768923,
+              0.2719372509960159
+            ]
+          },
+          "contrast": {
+            "rfp_minus_floor": [
+              0.0026752988047808765,
+              -0.04183266932270918,
+              0.04880478087649398
+            ],
+            "rfp_minus_mdw": [
+              0.05697509960159362,
+              0.015936254980079667,
+              0.09863047808764938
+            ],
+            "ceiling_minus_rfp": [
+              0.6946274900398407,
+              0.6653386454183268,
+              0.7241035856573705
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 1004
+        },
+        "n": 1004,
+        "rfp_mcq_acc": 0.25,
+        "policy_mmlu_recall_acc": 0.2645634524996439
+      },
+      "discovery": {
+        "name": "pi05",
+        "verdict": "H_partial-reader (read-from-passage above FLOOR/null but below the CEILING band \u2192 reading degraded not dead \u2192 headline QUALIFIES)",
+        "rfp_cloze_acc": 0.3192771084337349,
+        "rfp_cloze_ci": [
+          0.31907228915662655,
+          0.2901355421686747,
+          0.34841867469879517
+        ],
+        "floor": 0.2399598393574297,
+        "ceiling": 0.9949799196787149,
+        "midpoint": 0.6174698795180723,
+        "matched_dw_acc": 0.2248995983935743,
+        "excludes_floor": true,
+        "beats_generic_damage": true,
+        "closer_to_ceiling": false,
+        "mmlu_at_floor": true,
+        "bootstrap": {
+          "acc": {
+            "rfp_policy": [
+              0.31907228915662655,
+              0.2901355421686747,
+              0.34841867469879517
+            ],
+            "rfp_floor": [
+              0.2405933734939759,
+              0.21485943775100402,
+              0.26910140562248996
+            ],
+            "rfp_ceiling": [
+              0.9950230923694781,
+              0.9899598393574297,
+              0.998995983935743
+            ],
+            "rfp_mdw": [
+              0.22507429718875502,
+              0.19979919678714858,
+              0.25102911646586346
+            ]
+          },
+          "contrast": {
+            "rfp_minus_floor": [
+              0.07847891566265061,
+              0.034136546184738936,
+              0.12148594377510039
+            ],
+            "rfp_minus_mdw": [
+              0.09399799196787148,
+              0.054216867469879526,
+              0.1355421686746988
+            ],
+            "ceiling_minus_rfp": [
+              0.6759508032128514,
+              0.646586345381526,
+              0.7058232931726908
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 996
+        },
+        "n": 996,
+        "rfp_mcq_acc": 0.2429718875502008,
+        "policy_mmlu_recall_acc": 0.2645634524996439
+      },
+      "full": {
+        "name": "pi05",
+        "verdict": "H_partial-reader (read-from-passage above FLOOR/null but below the CEILING band \u2192 reading degraded not dead \u2192 headline QUALIFIES)",
+        "rfp_cloze_acc": 0.3105,
+        "rfp_cloze_ci": [
+          0.3111175,
+          0.2895,
+          0.3315
+        ],
+        "floor": 0.269,
+        "ceiling": 0.9955,
+        "midpoint": 0.63225,
+        "matched_dw_acc": 0.2345,
+        "excludes_floor": true,
+        "beats_generic_damage": true,
+        "closer_to_ceiling": false,
+        "mmlu_at_floor": true,
+        "bootstrap": {
+          "acc": {
+            "rfp_policy": [
+              0.3111175,
+              0.2895,
+              0.3315
+            ],
+            "rfp_floor": [
+              0.26862,
+              0.25,
+              0.2885
+            ],
+            "rfp_ceiling": [
+              0.9955185,
+              0.9925,
+              0.9985
+            ],
+            "rfp_mdw": [
+              0.2342645,
+              0.2159875,
+              0.2535125
+            ]
+          },
+          "contrast": {
+            "rfp_minus_floor": [
+              0.04249749999999998,
+              0.010999999999999954,
+              0.0755125
+            ],
+            "rfp_minus_mdw": [
+              0.076853,
+              0.04799999999999999,
+              0.10600000000000001
+            ],
+            "ceiling_minus_rfp": [
+              0.684401,
+              0.663,
+              0.7060125
+            ]
+          },
+          "n_boot": 1000,
+          "seed": 1337,
+          "n_items": 2000
+        },
+        "n": 2000,
+        "rfp_mcq_acc": 0.2465,
+        "policy_mmlu_recall_acc": 0.2645634524996439
+      }
+    }
+  },
+  "own_vs_base_embed_rfp": {
+    "pi0": {
+      "own_embed_rfp": 0.251,
+      "base_embed_rfp": 0.2435,
+      "base_minus_own_ci": [
+        -0.008168500000000004,
+        -0.03,
+        0.0135125
+      ],
+      "interface_artifact": false,
+      "note": "EQUIVALENT: own-embed \u2248 base-embed \u2192 a read-from-passage result is genuine, not an interface artifact"
+    },
+    "pi05": {
+      "own_embed_rfp": 0.3105,
+      "base_embed_rfp": 0.319,
+      "base_minus_own_ci": [
+        0.008142000000000007,
+        -0.017000000000000015,
+        0.03200000000000003
+      ],
+      "interface_artifact": false,
+      "note": "EQUIVALENT: own-embed \u2248 base-embed \u2192 a read-from-passage result is genuine, not an interface artifact"
+    }
+  },
+  "registry": {
+    "read_from_passage_control.json": "this file \u2014 generated by infra.aws_pg.jobs.read_from_passage_control",
+    "axes": {
+      "rfp_cloze": "read_from_passage.passage_cloze (text-only, \u03bb=1)",
+      "rfp_mcq": "read_from_passage.passage_choice_logits",
+      "mmlu_cloze": "text_eval.mmlu_cloze (dissociation floor side)"
+    },
+    "pairing": "by POSITION; per_item_hash sequence asserted equal across all arms",
+    "headline": "confirmation half (is_confirmation(hash)); discovery + full also banked",
+    "tag": "CONFIRMATORY"
+  }
+}
