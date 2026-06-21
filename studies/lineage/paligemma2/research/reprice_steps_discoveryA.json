@@ -1,0 +1,16 @@
+[
+ {"name": "preflight", "module": "infra.aws_pg.jobs.reprice_preflight",
+  "args": "--eval-split bucket"},
+ {"name": "cap_r512_n0", "module": "infra.aws_pg.jobs.reprice_cell",
+  "args": "--decoder pg --arm cap --rank 512 --n 0 --seed 1337 --eval-split bucket --lr 5e-6 --epochs 1 --batch 8 --warmup 0.03 --alpha 512"},
+ {"name": "cap_r512_n1000", "module": "infra.aws_pg.jobs.reprice_cell",
+  "args": "--decoder pg --arm cap --rank 512 --n 1000 --seed 1337 --eval-split bucket --lr 5e-6 --epochs 1 --batch 8 --warmup 0.03 --alpha 512"},
+ {"name": "cap_r512_n4000", "module": "infra.aws_pg.jobs.reprice_cell",
+  "args": "--decoder pg --arm cap --rank 512 --n 4000 --seed 1337 --eval-split bucket --lr 5e-6 --epochs 1 --batch 8 --warmup 0.03 --alpha 512"},
+ {"name": "cap_r512_n16000", "module": "infra.aws_pg.jobs.reprice_cell",
+  "args": "--decoder pg --arm cap --rank 512 --n 16000 --seed 1337 --eval-split bucket --lr 5e-6 --epochs 1 --batch 8 --warmup 0.03 --alpha 512"},
+ {"name": "shuffle_r512_n16000", "module": "infra.aws_pg.jobs.reprice_cell",
+  "args": "--decoder pg --arm shuffled --rank 512 --n 16000 --seed 1337 --eval-split bucket --lr 5e-6 --epochs 1 --batch 8 --warmup 0.03 --alpha 512"},
+ {"name": "cap_r64_n16000", "module": "infra.aws_pg.jobs.reprice_cell",
+  "args": "--decoder pg --arm cap --rank 64 --n 16000 --seed 1337 --eval-split bucket --lr 5e-6 --epochs 1 --batch 8 --warmup 0.03 --alpha 64"}
+]

@@ -57,11 +57,204 @@
       "real_over_null_ratio_median": 0.41122119420582603
     }
   },
-  "headline": "q_proj has a large consensus-untouched INPUT subspace: real bottom-k eigenvalue is ~5-165x BELOW the matched-random null at k=8, growing to ~thousands-x at k=128; z ranges -485 to -1850; 3/3 matrices BEYOND_NULL_below at every k. An invariant core FAR beyond null.",
+  "headline": "WHOLE-DECODER invariant core, very large. EVERY decoder matrix type tested (q/k/v/o attention + gate_proj MLP) BEYOND_NULL_below at every k \u2014 79/79 matrices, 0 at-null, 0 above-null, Stouffer z@k8=-3428. The MLP (gate_proj, where fine-tuning writes MOST per W1 rel-frob 0.45) is decisively the STRONGEST type across 7 layers (mean_z -1043/-1418/-1775 @k8/32/128, ~2x the strongest attention type). An input subspace ALL 24 same-init fine-tunes leave essentially untouched spans the entire decoder, real bottom-k eigenvalue 3-8x below a spectrum-matched rotation null. Effect grows with k => the untouched subspace is LARGE (>=128 of 2048 input dims).",
   "runs": {
     "invcore_full(n_null=40, killed for pace; q_proj L0-2 preserved)": "s3://pg-lineage-769063704696/results/invcore_full",
     "invcore_full2(n_null=20, all 6 input-2048 types)": "s3://pg-lineage-769063704696/results/invcore_full2 (RUNNING)",
     "invcore_mlp(gate/up/down)": "PENDING after full2"
   },
-  "status": "q_proj CONFIRMED; full 6-type + MLP coverage in progress"
+  "status": "WHOLE-DECODER confirmed solid (q/k/v/o + gate MLP 7 layers, 79/79 BEYOND_NULL); up_proj completing; down via MLP arm; TRIVIALITY-kill (another agent) is the open gate to mechanism",
+  "CONFIRMED_attention": {
+    "n_null_draws": 20,
+    "note": "full2 run; all 4 attention types",
+    "types": {
+      "k_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -166.7,
+          "beyond": 18,
+          "real_over_null_median": 0.3082
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -225.0,
+          "beyond": 18,
+          "real_over_null_median": 0.446
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -334.8,
+          "beyond": 18,
+          "real_over_null_median": 0.4901
+        }
+      },
+      "o_proj": {
+        "8": {
+          "n": 1,
+          "mean_z": -497.3,
+          "beyond": 1,
+          "real_over_null_median": 0.0
+        },
+        "32": {
+          "n": 1,
+          "mean_z": -851.3,
+          "beyond": 1,
+          "real_over_null_median": 0.0
+        },
+        "128": {
+          "n": 1,
+          "mean_z": -1325.2,
+          "beyond": 1,
+          "real_over_null_median": 0.0262
+        }
+      },
+      "q_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -469.5,
+          "beyond": 18,
+          "real_over_null_median": 0.1997
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -621.0,
+          "beyond": 18,
+          "real_over_null_median": 0.3533
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -823.7,
+          "beyond": 18,
+          "real_over_null_median": 0.4541
+        }
+      },
+      "v_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -184.1,
+          "beyond": 18,
+          "real_over_null_median": 0.1988
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -241.2,
+          "beyond": 18,
+          "real_over_null_median": 0.3658
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -339.9,
+          "beyond": 18,
+          "real_over_null_median": 0.4637
+        }
+      }
+    }
+  },
+  "CONFIRMED_all_types": {
+    "n_null_draws": 20,
+    "note": "full2; q/k/v/o attention + gate MLP (7 layers)",
+    "n_matrices": 79,
+    "types": {
+      "gate_proj": {
+        "8": {
+          "n": 7,
+          "mean_z": -1043.4,
+          "beyond": 7,
+          "real_over_null_median": 0.1166
+        },
+        "32": {
+          "n": 7,
+          "mean_z": -1418.2,
+          "beyond": 7,
+          "real_over_null_median": 0.2382
+        },
+        "128": {
+          "n": 7,
+          "mean_z": -1774.8,
+          "beyond": 7,
+          "real_over_null_median": 0.3864
+        }
+      },
+      "k_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -166.7,
+          "beyond": 18,
+          "real_over_null_median": 0.3082
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -225.0,
+          "beyond": 18,
+          "real_over_null_median": 0.446
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -334.8,
+          "beyond": 18,
+          "real_over_null_median": 0.4901
+        }
+      },
+      "o_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -466.5,
+          "beyond": 18,
+          "real_over_null_median": 0.1315
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -709.8,
+          "beyond": 18,
+          "real_over_null_median": 0.1738
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -1142.1,
+          "beyond": 18,
+          "real_over_null_median": 0.2527
+        }
+      },
+      "q_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -469.5,
+          "beyond": 18,
+          "real_over_null_median": 0.1997
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -621.0,
+          "beyond": 18,
+          "real_over_null_median": 0.3533
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -823.7,
+          "beyond": 18,
+          "real_over_null_median": 0.4541
+        }
+      },
+      "v_proj": {
+        "8": {
+          "n": 18,
+          "mean_z": -184.1,
+          "beyond": 18,
+          "real_over_null_median": 0.1988
+        },
+        "32": {
+          "n": 18,
+          "mean_z": -241.2,
+          "beyond": 18,
+          "real_over_null_median": 0.3658
+        },
+        "128": {
+          "n": 18,
+          "mean_z": -339.9,
+          "beyond": 18,
+          "real_over_null_median": 0.4637
+        }
+      }
+    }
+  }
 }

@@ -1,0 +1,102 @@
+{
+  "F1_reader_ladder": {
+    "script": "infra.aws_pg.jobs.rfp_figures:fig1_ladder",
+    "inputs": [
+      "read_from_passage_control.json",
+      "banks@19e2c86d9e33"
+    ],
+    "tag": "CONFIRMATORY",
+    "summary": {
+      "rfp_cloze": {
+        "base": [
+          0.9955,
+          0.9925,
+          0.9985
+        ],
+        "pi0": [
+          0.251,
+          0.2315,
+          0.27
+        ],
+        "pi05": [
+          0.3105,
+          0.2895,
+          0.3315
+        ],
+        "matched_dw": [
+          0.2345,
+          0.2159875,
+          0.2535125
+        ],
+        "floor": [
+          0.269,
+          0.25,
+          0.2885
+        ]
+      },
+      "rfp_mcq": {
+        "base": [
+          0.4205,
+          0.3975,
+          0.442
+        ],
+        "pi0": [
+          0.25,
+          0.2294875,
+          0.269
+        ],
+        "pi05": [
+          0.2465,
+          0.2275,
+          0.2660125
+        ],
+        "matched_dw": [
+          0.249,
+          0.2295,
+          0.268
+        ],
+        "floor": [
+          0.253,
+          0.234,
+          0.2730125
+        ]
+      }
+    }
+  },
+  "F2_dissociation": {
+    "script": "infra.aws_pg.jobs.rfp_figures:fig2_dissociation",
+    "inputs": [
+      "read_from_passage_control.json",
+      "banks@19e2c86d9e33"
+    ],
+    "tag": "CONFIRMATORY",
+    "summary": {
+      "names": [
+        "pi0",
+        "pi05"
+      ],
+      "has_mmlu": true,
+      "rfp_floor": 0.269,
+      "mmlu_floor": 0.2460475715710013
+    }
+  },
+  "F3_split_sensitivity": {
+    "script": "infra.aws_pg.jobs.rfp_figures:fig3_split_sensitivity",
+    "inputs": [
+      "read_from_passage_control.json"
+    ],
+    "tag": "CONFIRMATORY",
+    "summary": {
+      "halves": [
+        "discovery",
+        "confirmation",
+        "full"
+      ],
+      "pi05_acc": [
+        0.3192771084337349,
+        0.301792828685259,
+        0.3105
+      ]
+    }
+  }
+}

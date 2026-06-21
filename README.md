@@ -12,11 +12,18 @@ backs a number + CI + null).
 
 **Start here → [`studies/lineage/README.md`](studies/lineage/README.md)** (program map + verdict ledger + frontier).
 
-**State (2026-06-13): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
+**State (2026-06-21): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
 the cheap energy/variance-ranked instruments (features, geometry, output-KL) read "preserved" while a
 behavioural capability is gone; the loss is a full-rank, direction-specific weight rewrite they cannot
-see; and the deleted capability is **manifest-only — latent and cheaply re-learnable**, re-priced (not
-destroyed) even into a deployed robot policy. Conceptual master:
+see; and the deleted capability is **latent and cheaply re-learnable** (a *recoverability* axis). But
+*retention* is position-dependent in the lineage: after a **single** fine-tune the deletion is merely a
+readout **re-pricing** (content recognition retained ~85% — REPRICE), whereas **by the deployed robot
+policy the content recognition is genuinely erased** (cloze at the floor too, not just the letter
+readout — PCR, 2026-06-19) — a single-hop-vs-deployed dissociation. **That deployed "erasure" is NOT
+knowledge-specific, though: the same own-embed readout floors a no-stored-fact READING task too
+(read-from-passage / RFP, 2026-06-21 — base 99.6%, π0 at the reader floor, π0.5 a weak partial), so
+reading and recall die together; the deployed claim survives only as "no free-standing text ability
+survives in the backbone-as-text-model", not "the knowledge specifically was erased".** Conceptual master:
 [`studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md`](studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md).
 
 Two studies — **different Gemma generations; never diff across them:**
