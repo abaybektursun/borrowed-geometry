@@ -27,7 +27,10 @@ a full-rank, direction-specific weight rewrite those instruments cannot see; and
 is **cheaply re-learnable (latent/recoverable)**. *Retention*, though, is position-dependent: the
 single-hop deletion is a readout **re-pricing** (content recognition retained — REPRICE), but **by the
 deployed robot policy content recognition is genuinely erased** (cloze at floor, not just the MCQ-letter
-readout — OWN-EMBED + PCR) — a single-hop-vs-deployed dissociation. Verdict ledger + frontier below.
+readout — OWN-EMBED + PCR) — a single-hop-vs-deployed dissociation. **RFP (read-from-passage, 2026-06-21)
+qualifies this: the same own-embed shell floors a no-stored-fact reading task too → the deployed
+"erasure" is NOT knowledge-specific (reading and recall die together; π0 at the reader floor, π0.5 a weak
+partial; the same text-shell scope-limit binds PCR).** Verdict ledger + frontier below.
 
 > 📑 **Single source of truth → [`RESEARCH_INDEX.md`](RESEARCH_INDEX.md)** — the program-level code
 > registry (every A/W/E/N/XGEN/VLAT/GraftLM workstream + one-line verdict + authoritative doc), the
@@ -39,7 +42,7 @@ readout — OWN-EMBED + PCR) — a single-hop-vs-deployed dissociation. Verdict 
 | dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
 | [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17). |
-| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); free-standing text reasoning is **GENUINELY DELETED in the deployed policy** — VLAT's base-embed INCONCLUSIVE was resolved by **OWN-EMBED** (own-embed readout ≈ floor) and confirmed by **PCR** on the cloze *content* readout (policy cloze at floor, not just the MCQ-letter axis; π0 clean, π0.5 small residual — a single-hop-vs-deployed dissociation vs REPRICE's ~85%-retained single hop); the capability stays **re-learnable / storage-conserved** (SAV-A + SHARP-2, a separate recoverability axis). |
+| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); free-standing text reasoning is **GENUINELY DELETED in the deployed policy** — VLAT's base-embed INCONCLUSIVE was resolved by **OWN-EMBED** (own-embed readout ≈ floor) and confirmed by **PCR** on the cloze *content* readout (policy cloze at floor, not just the MCQ-letter axis; π0 clean, π0.5 small residual — a single-hop-vs-deployed dissociation vs REPRICE's ~85%-retained single hop); **but RFP (read-from-passage, 2026-06-21) shows this deployed deletion is NOT knowledge-specific — the same shell floors a no-stored-fact reading task too (base 99.6%; π0 25.1% at floor → reader-dead; π0.5 31.1% weak partial); reading and recall die together (H_reader-intact falsified);** the capability stays **re-learnable / storage-conserved** (SAV-A + SHARP-2, a separate recoverability axis). |
 
 > ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
 > Gemma-**1** (`gemma-2b`, 18L) — a *different model generation*. The two HF ids differ by one character.
@@ -81,7 +84,13 @@ own co-adapted embedding, π0/π0.5 ≈ floor → genuine, not a base-embed arti
 it on the **cloze *content* readout** REPRICE showed could read "deleted" while content survives —
 policy cloze sits at the floor too (π0 clean; π0.5 a small knowledge-specific residual; readout-hardness
 + own-vs-base-embed interface artifact both controlled), a **single-hop-vs-deployed dissociation**
-(REPRICE's Gemma-2 single hop retained ~85% cloze; the deployed policy retains ~0%). *Separately* —
+(REPRICE's Gemma-2 single hop retained ~85% cloze; the deployed policy retains ~0%). **⚠️ RFP
+(read-from-passage, 2026-06-21) qualifies the deployed claim: the SAME own-embed shell also floors a
+no-stored-fact READING task (base 99.6%; π0 25.1% at floor → H_reader-dead robust on all 3 splits;
+π0.5 31.1% → weak H_partial-reader), so the deployed "erasure" is NOT knowledge-specific — reading and
+recall die together (H_reader-intact FALSIFIED). It holds only as "no free-standing text ability survives
+in the backbone-as-text-model"; the text-shell scope-limit binds PCR equally. Diagnostic/guardrail, not a
+predictive∧novel∧practical win.** *Separately* —
 a distinct recoverability axis, not current readability — the latent text capability is **re-learnable /
 storage-conserved**: consumed to the 16k-radius floor after the robot hop but re-priceable beyond it
 (SAV-A + SHARP-2), and **representation overlap predicts latent relearnability** between regimes
