@@ -1,0 +1,58 @@
+# FAIRSCRATCH — live research journal
+
+Lab-notebook for the confirmatory prereg `2026-06-21_fair_scratch_access_prereg.md`. Append-only;
+each entry `date · what changed · why · what's open`. The pre-unblind **prediction** is logged at
+the recipe-freeze milestone (runbook step 3), *before* any confirmation read — the contemporaneous
+record against HARKing (research-spec #9). Numbers resolve to artifacts; never transcribe.
+
+---
+
+### 2026-06-21 · Implementation + freeze prep · worktree `science/fairscratch`
+
+**What changed.** Built the study substrate end-to-end on the laptop (control plane only):
+- Read + verified the W17 harness against the tree (not the prior summary). Confirmed the M2
+  confound is real and quantified from the W17 artifacts: `discovery_grid_bucket` banks
+  `random_cap_r512_n16000` last-epoch CE = **1.700** vs pg's **0.930** — the random arm never
+  entered the label-fitting regime at the W17 frozen recipe. That is exactly the gap this study
+  closes.
+- Two `w17_cell.py` passthroughs: `--decoder before` (intact `pg_before` for the §6.1 BEFORE-side
+  rejection gate — the spec under-specified the mechanism) and `--max-steps` (Contrast B
+  matched-train-CE). Core path unchanged.
+- Three PURE control-plane modules: `fairscratch_recipe.py` (§6.1 admissibility/rejection/selection
+  scorer), `fairscratch_unblind.py` (§6.0 preflight gate + §6.4 verdict aggregator), and
+  `fairscratch_offline_gate.py` (data-path validation). Plus `fairscratch_dryrun.py` (§9.0) and
+  `fairscratch_figures.py`.
+
+**Gates passed (the freeze conditions, §0).**
+- **§9.0 weight-free dry-run** — ALL PASS. The four named checks: s_text + paired-ΔS recover the
+  analytic ΔS (0.5000, CI brackets); §6.1 gates resolve admissible / unsafe / INDETERMINATE /
+  all-unsafe + the CE-tie→fewest-steps tiebreak; ladder nested + dedup audit exact; §6.4 verdict
+  map hits every row (HALT / INDETERMINATE / non-result / H_construction / H_access /
+  H_recipe-artifact / indeterminate).
+- **Offline data gate** (`memory/feedback_offline_gate_before_gpu`) — ALL PASS on live MMLU +
+  the full W17 controls (`controls_full.json`, S3-fetched, sha256 `eb50b5…` verified). Live MMLU
+  `test` reproduces controls' `item_hashes` **order-exact** (14,042 items — no dataset drift, so the
+  GPU cell's `assert per_item_hash == split_hashes` will hold); confirmation half = **7453** (matches
+  W17's banked `n_items`); dedup audit `99842/9` exact.
+- **§13 ledger** — re-verified line-by-line against the tree; every REUSED signature present at its
+  cited location; both `w17_cell` passthroughs present; all NEW modules exist.
+
+**Key parameter decisions (locked, no decision-rule change).**
+- pg reproduction (§6.0) at **α=1r=512** (W17 frozen recipe: lr 5e-6, 1 epoch, batch 8, warmup
+  0.03) — w17_cell defaults α=2r, so `--alpha 512` is explicit. Target = `cell_S.cap_16k.S_seed_mean`
+  ≈ **0.6455**, tolerance = W17 δ_eq@16k ≈ **0.1182** → gate band [0.527, 0.764].
+- §6.1 scratch search fixes **α=2r=1024** (generous to scratch ⇒ conservative for H_construction);
+  grid lr∈{5e-6,2e-5,5e-5,1e-4} × epochs∈{1,3,6}; admissible bar = CE ≤ min(ln4−0.30, 0.93+0.15)
+  ≈ **1.08**; rejection band = controls' `no_degradation_floor_bucket` = **0.5026**.
+
+**What's open.** GPU phases, gated in strict §9 order:
+1. §9.1 preflight — pg@16k/r512 ×3 seeds, confirmation, α=1r → reproduce W17 within δ_eq (HALT gate).
+2. §9.2 controls — BEFORE-side n=0 + shuffled rows.
+3. §9.3 recipe ladder (12 candidates, random arm, discovery) → admissible → BEFORE-side safety →
+   freeze the fair recipe (or INDETERMINATE). **Log the prediction here, before step 5.**
+4. §9.4 contrast C budget surface (discovery, secondary).
+5. §9.5 unblind once on the sealed confirmation half → mechanical §6.4 verdict.
+
+GPU capacity is the operational risk (a prior launch hit `InsufficientInstanceCapacity` on
+g6e.8xlarge + p5.4xlarge). Mitigation: the aws-pg cross-bucket/cross-AZ fallback + g6e.xlarge
+(same L40S, different pool) for the fanned-out cells; never wait on a dry pool.
