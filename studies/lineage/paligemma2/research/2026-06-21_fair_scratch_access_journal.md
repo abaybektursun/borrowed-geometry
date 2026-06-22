@@ -56,3 +56,18 @@ record against HARKing (research-spec #9). Numbers resolve to artifacts; never t
 GPU capacity is the operational risk (a prior launch hit `InsufficientInstanceCapacity` on
 g6e.8xlarge + p5.4xlarge). Mitigation: the aws-pg cross-bucket/cross-AZ fallback + g6e.xlarge
 (same L40S, different pool) for the fanned-out cells; never wait on a dry pool.
+
+---
+
+### 2026-06-21 · §9.1 preflight LAUNCHED · figures smoked
+
+- **Preflight pipeline launched** — 3 pg@16k/r512 cells (confirmation, α=1r=512, W17 frozen
+  recipe), one self-driving instance `i-01951769ad1e647e0` (`results/fairscratch_preflight`),
+  budget 150 min. `run_job.sh` syncs `out/` to S3 every 30 s → crash-resilient. The §6.0 gate
+  (run post-hoc via `fairscratch_unblind --mode preflight`): seed-mean S_pg within W17 δ_eq@16k
+  (0.1182) of the banked target 0.6455 → band [0.527, 0.764]; HALT on miss.
+- **Recipe-search manifest staged** on S3 (`results/fairscratch_recipe/steps.json`, 12 candidates,
+  lr{5e-6,2e-5,5e-5,1e-4}×ep{1,3,6}, random decoder, α=2r=1024, bucket eval) — launch-ready the
+  instant the preflight gate passes (NOT before — §9 strict order).
+- **Figures module** smoke-validated weight-free on synthetic JSON (F2 + F3 → PNG+PDF).
+- **What's open.** Await preflight completion → gate → (pass) launch recipe search; (fail) HALT.
