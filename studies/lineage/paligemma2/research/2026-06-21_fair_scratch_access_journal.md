@@ -71,3 +71,30 @@ g6e.8xlarge + p5.4xlarge). Mitigation: the aws-pg cross-bucket/cross-AZ fallback
   instant the preflight gate passes (NOT before — §9 strict order).
 - **Figures module** smoke-validated weight-free on synthetic JSON (F2 + F3 → PNG+PDF).
 - **What's open.** Await preflight completion → gate → (pass) launch recipe search; (fail) HALT.
+
+---
+
+### 2026-06-22 · §6.0 preflight PASS · §9.3 recipe search running
+
+- **§6.0 PREFLIGHT PASS** (instance `i-01951769ad1e647e0`, g6e.8xlarge, elapsed 6192s).
+  Reproduced pg@16k/r512 (α=1r, W17 recipe) on the sealed confirmation half:
+  per-seed S = 0.6424 / 0.6793 / 0.6521 → **seed-mean 0.6579** vs W17 banked **0.6455**;
+  |Δ|=0.0125 ≤ δ_eq@16k 0.1182. Harness is drift-free. Per-seed train CE ≈ 0.88–0.90 (W17
+  discovery 0.93). Adapters = 182 modules, **665M trainable** (r512 ⇒ ~full-decoder-scale
+  fine-tune; this is why a cell is slow). pg arm CE reference for §6.1 cond2 ≈ 0.89 ⇒ admissible
+  bar ≈ min(ln4−0.30=1.086, 0.89+0.15=1.04) ≈ **1.04**.
+- **Capacity battle (recorded honestly).** First recipe launch split into 2 pipelines (low-lr→G
+  bucket, high-lr→p5/P bucket) to parallelize. BOTH failed at launch: g6e.8xlarge + g6e.xlarge =
+  `VcpuLimitExceeded` (the preflight g6e.8xlarge was still draining the 32-vCPU G quota — gotcha
+  #13) AND `InsufficientInstanceCapacity`; p5.4xlarge = `InsufficientInstanceCapacity` (no H100).
+  Per the skill (never wait on a dry pool), **consolidated to ONE 12-candidate pipeline** on a
+  broad single-L40S type list (g6e.{xlarge,2xlarge,4xlarge,8xlarge} — different capacity pools,
+  all 1× L40S 48GB). Landed on **g6e.2xlarge** `i-087b921a4684f342b`.
+- **§9.3 recipe ladder running** — 12 candidates (lr{5e-6,2e-5,5e-5,1e-4}×ep{1,3,6}, random
+  decoder, n=16k, r512, α=2r=1024, bucket eval, seed 1337), ordered cheap→expensive (1-epoch
+  first ⇒ fast wiring validation + CE landscape). Budget 16h; incremental S3 bank every 30s;
+  pipeline aborts fail-loud on any cell failure (fast bug detection). `fairscratch_recipe.py`
+  selects post-hoc: admissible (CE ≤ 1.04) ∧ safe (BEFORE-side ≥ 0.5026) → lowest-CE.
+- **What's open.** Recipe ladder → admissible set → BEFORE-side safety wave (`--decoder before`,
+  admissible only) → freeze recipe + **log the pre-unblind prediction** → decision cells (scr*,
+  scr=CE) + contrast C → unblind.
