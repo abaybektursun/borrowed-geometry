@@ -98,3 +98,40 @@ g6e.8xlarge + p5.4xlarge). Mitigation: the aws-pg cross-bucket/cross-AZ fallback
 - **What's open.** Recipe ladder → admissible set → BEFORE-side safety wave (`--decoder before`,
   admissible only) → freeze recipe + **log the pre-unblind prediction** → decision cells (scr*,
   scr=CE) + contrast C → unblind.
+
+---
+
+### 2026-06-22 · §9.3 recipe ladder 10/12 + DISCOVERY CE landscape (sanity check)
+
+**Operational.** Recipe ladder reached 10/12 cells (all `ok`) on `i-087b921a…` at 13.6h. Cells run
+~25% slower than estimated (665M trainable r512 params); the in-instance `timeout 57600s` (16h,
+run_job.sh:54) would clip the last two 6-epoch candidates (`lr5e-5_ep6`, `lr1e-4_ep6`).
+**Recovered** by launching two parallel pipelines (RP1 `i-0821564a…`, RP2 `i-07eaa205…`,
+g6e.xlarge, 24-vCPU quota headroom): the 2 missing random cells **plus all 4 BEFORE-side safety
+cells** (`--decoder before`, 6-epoch, the §6.1 rejection gate for the admissible set). No cells
+lost; the ladder will be complete.
+
+**DISCOVERY CE landscape (bucket half — NOT the verdict; informs the pre-unblind prediction).**
+Random-decoder last-epoch train CE vs epochs (α=2r=1024, n=16k, r512):
+
+| epochs | random train CE | random bucket acc | (pg @ 1 epoch: CE 0.89, acc 41%) |
+|---|---|---|---|
+| 1 | ~1.72 (> ln4) | ~25% chance | only the 6-epoch row clears admissibility |
+| 3 | ~1.35 | ~25% chance | (CE bar ≈ min(ln4−0.30, 0.89+0.15) ≈ 1.04) |
+| 6 | **~0.12** | **~26% chance** | random MEMORIZES yet does NOT generalize |
+
+**Reading (discovery-side, hypothesis-to-kill).** The random decoder only enters the label-fitting
+regime at 6 epochs, where it drives train-CE to **0.12** (far *below* pg's 0.89 — it overfits the
+16k labels) **yet its held-out bucket accuracy stays at chance (~26%)**. pg reaches CE 0.89 in ONE
+epoch and gets **41%**. This is a textbook **construction** signature on discovery: equal-or-better
+label fit, far worse generalization ⇒ the pretrained init carries inductive structure the random
+decoder cannot reach at this budget. *This is a DISCOVERY observation; the H_construction/H_access
+verdict is decided ONLY on the sealed confirmation half by the decision cells (§9.5).*
+
+**Pivot.** Only the 6-epoch candidates are admissible (frozen impl: cond2 = `ce_rnd ≤ ce_pg+0.15`,
+one-sided — admits the overfit fits; the SAFETY gate handles over-aggression, NOT admissibility;
+prose "within 0.15 of" noted as one-sided in the frozen, dry-run-tested code). W17 found α=2r at 3
+epochs already degraded the intact decoder 8–16 pts → the 6-epoch BEFORE-side cells may all be
+UNSAFE → status `all-admissible-unsafe` (a meaningful outcome: scratch can fit labels only with
+instrument-breaking aggression). The 4 BEFORE-side cells (running) decide whether a fair recipe
+exists.
