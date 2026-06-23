@@ -184,3 +184,31 @@ catches up, while pg *rises* to 0.65 by n=16k. Serendipitous matched-train-CE po
 scratch reaches CE 0.942 ≈ pg's 0.89** yet gets **chance** acc (23.9%) — the access/construction
 discriminator (equal label-fit, worse readout) lands on **CONSTRUCTION**, not access. (DISCOVERY;
 the sealed confirmation read EC1/EC2 is in flight.)
+
+---
+
+### 2026-06-23 · UNBLIND + critic-before-belief (a caught gap = a process win)
+
+**Unblind (one read, all 3 scr* seeds + n0 + pg).** Sealed-half: S_pg=0.6579, **S_scr*=0.0525**
+(per-seed 0.059/0.065/0.033, acc ~26% ≈ FLOOR), **ΔS_A=0.6054 [0.5577, 0.6554], p=0.0005, BH-sig,
+7.4× δ_eq@16k (0.0814)**. Adapter-seed spread 0.032. Frozen verdict **INDETERMINATE-untrainable**
+(`all-admissible-unsafe`) → H_construction support. Pre-registered prediction (committed `83ce305`
+pre-read) **confirmed**. Result doc: `2026-06-23_fair_scratch_access_result.md`. F1/F2/F3 generated.
+
+**Critic pass (independent adversarial agent, verified from raw artifacts).** Verdict: central
+claim **SOUND** — all headline numbers reproduce byte-exact from the cells; aggregator
+deterministic; gate code + prereg byte-identical to the freeze tag; verdict label is the
+mechanically-correct branch; generation firewall intact; figures regenerated post-result (no
+desync). The instrument-artifact alternative (did the unsafe recipe break the scratch readout?) is
+convincingly rebutted: BEFORE-side 47.7% ≫ chance while scratch reads ~26% ≈ FLOOR under the SAME
+recipe — a uniform readout break would have collapsed BEFORE-side too.
+
+**Caught gap (blocker on wording, fixing now).** The pre-registered **≥2-decoder-draw control**
+(§5/§7/§8 threat #5) was NOT run: every random cell used `--decoder-seed -1` → the SAME FLOOR
+Gaussian draw (1337); only the *adapter* seed varied. So "seed-stable" covered adapter-seed
+stability only; draw-specificity was untested + undisclosed. **Closing it** (not just disclosing):
+launched draw-1338 confirmation cells (scr* lr5e-6/ep6 × 3 adapter seeds, `--decoder-seed 1338`,
+`i-02c2794…/i-0fac915…/i-0feb7c3…`). On completion: re-aggregate over 6 scr* cells (3 seeds × 2
+draws), update the result doc numbers + figures, finalize the §11 grid. Other should-fixes (soften
+"largely intact" → ~5-pt-degraded-but-≫chance; state Contrast B not-executed/a-fortiori; clarify the
+0.12≪0.89 CE comparison crosses recipes by design) applied to the result doc.
