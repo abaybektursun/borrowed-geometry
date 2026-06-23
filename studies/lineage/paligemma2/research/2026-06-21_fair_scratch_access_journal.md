@@ -166,3 +166,21 @@ degrade the intact instrument. The pretrained substrate is required for *reachab
 compute. W17's +0.64 thus SURVIVES its strongest control (it was not a crippled-recipe artifact).
 *If instead S_scr\* turns out large on the sealed half, this prediction is wrong and the verdict
 flips toward H_access/H_recipe-artifact.* Logged 2026-06-22, before launching the confirmation cells.
+
+---
+
+### 2026-06-22 · Contrast C (DISCOVERY budget surface) — scratch flat at ~0 across all budgets
+
+Scratch @ lr5e-6/ep6, discovery half, S_recover vs budget (the F1 access ladder, scratch line):
+
+| n | 0 | 64 | 256 | 1000 | 4000 | 16000 |
+|---|---|---|---|---|---|---|
+| scratch S_disc | ~0 | −0.050 | 0.047 | 0.012 | −0.056 | 0.041 |
+| scratch train CE | — | 1.234 | 1.160 | 1.076 | 0.942 | 0.119 |
+| (pg S_disc, W17 banked) | — | −0.02 | −0.03 | −0.02 | 0.33 | 0.65 |
+
+**Reading (discovery).** Scratch recovery is **flat at the FLOOR (~0) at every budget** — it never
+catches up, while pg *rises* to 0.65 by n=16k. Serendipitous matched-train-CE point: at **n=4000
+scratch reaches CE 0.942 ≈ pg's 0.89** yet gets **chance** acc (23.9%) — the access/construction
+discriminator (equal label-fit, worse readout) lands on **CONSTRUCTION**, not access. (DISCOVERY;
+the sealed confirmation read EC1/EC2 is in flight.)
