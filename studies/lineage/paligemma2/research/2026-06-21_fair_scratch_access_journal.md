@@ -135,3 +135,34 @@ epochs already degraded the intact decoder 8–16 pts → the 6-epoch BEFORE-sid
 UNSAFE → status `all-admissible-unsafe` (a meaningful outcome: scratch can fit labels only with
 instrument-breaking aggression). The 4 BEFORE-side cells (running) decide whether a fair recipe
 exists.
+
+---
+
+### 2026-06-22 · §9.3 recipe freeze RESULT + PRE-UNBLIND PREDICTION (logged before any confirmation read)
+
+**§6.1 recipe scorer ran** (`results/fairscratch/fairscratch_recipe.json`): **STATUS =
+`all-admissible-unsafe`, FROZEN = False, chosen = None** (`ce_pg=0.8902`, bar=1.0402, band=0.5026).
+- Admissible (CE ≤ 1.04): the three 6-epoch recipes — lr2e-5 (CE 0.115), lr5e-6 (0.119), lr5e-5 (1.021).
+- ALL UNSAFE on the intact BEFORE side: bucket acc 28.6 / 47.7 / 26.3 % (< 50.26% band). lr1e-4 ep6
+  diverged (CE 1.37, didn't fit). Every 1- and 3-epoch recipe never fit (CE 1.34–1.76 > 1.04).
+- ⇒ **No recipe is both fair-to-scratch (fits labels) AND instrument-safe.** Per §6.1, do NOT relax
+  the gate post-hoc → frozen confirmatory verdict heads to **INDETERMINATE-untrainable** (§1.4: a
+  lower bound on construction cost — the readout needs structure no cheap admissible+safe
+  from-scratch recipe installs).
+
+**Discovery readout (basis; firewall: NOT used for selection, which is train-CE only).** Every
+admissible scratch 6-epoch recipe gives discovery S_recover ≈ 0 (lr5e-6→**0.041**, lr2e-5→**0.081**,
+lr5e-5→−0.048) — chance, despite train-CE 0.12 ≪ pg's 0.89. pg recovers S≈0.65. The scratch arm
+MEMORIZES the labels yet does not generalize at all.
+
+**PRE-UNBLIND PREDICTION (contemporaneous; the contrast has NOT been read on the sealed half).**
+I predict **H_construction**. Specifically, the post-freeze exploratory confirmation arm — scratch
+at the *gentlest admissible* recipe (lr5e-6 ep6, the least instrument-damaging, before-side 47.7%
+≫ chance so the readout is largely intact) on the SEALED confirmation half — will give
+**S_scr\* ≈ 0** (within δ_eq of the FLOOR), vs the banked **S_pg = 0.658**. Reasoning: the random
+decoder cannot reconstruct the deleted text-QA computation at n=16k/r512 — it either fails to fit
+(≤3 epochs) or memorizes without generalizing (6 epochs), and its only label-fitting recipes also
+degrade the intact instrument. The pretrained substrate is required for *reachability*, not merely
+compute. W17's +0.64 thus SURVIVES its strongest control (it was not a crippled-recipe artifact).
+*If instead S_scr\* turns out large on the sealed half, this prediction is wrong and the verdict
+flips toward H_access/H_recipe-artifact.* Logged 2026-06-22, before launching the confirmation cells.
