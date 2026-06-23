@@ -212,3 +212,21 @@ launched draw-1338 confirmation cells (scr* lr5e-6/ep6 × 3 adapter seeds, `--de
 draws), update the result doc numbers + figures, finalize the §11 grid. Other should-fixes (soften
 "largely intact" → ~5-pt-degraded-but-≫chance; state Contrast B not-executed/a-fortiori; clarify the
 0.12≪0.89 CE comparison crosses recipes by design) applied to the result doc.
+
+---
+
+### 2026-06-23 · threat #5 CLOSED + finalization
+
+**Decoder-draw control closed.** Second Gaussian draw (1338) confirmation cells: S_scr* =
+−0.047 / 0.028 / −0.044 (acc ~24% ≈ FLOOR) — the second independent draw ALSO recovers chance, so
+scratch non-recovery is **not draw-specific**. Re-aggregated over the full pre-registered decision
+cell (**3 adapter seeds × 2 decoder draws = 6 scr* cells**): S_pg **0.6579**, S_scr* **0.0157**,
+**ΔS_A 0.6422 [0.5961, 0.6926], p_adj 5e-4, BH-sig**, δ_eq@16k **0.1611** (now includes draw
+variation), **ΔS_A 4.0× δ_eq**; scr* spread 0.112 < δ_eq → gap_stable. Verdict unchanged:
+**INDETERMINATE-untrainable (`all-admissible-unsafe`) → H_construction**.
+
+**Finalized.** Figures regenerated (post-addendum, no desync); result doc updated with the 6-cell
+numbers + the critic's should-fixes (#8 "largely intact"→~5-pt-degraded-but-≫chance; #9 Contrast B
+not-executed/a-fortiori; #11 CE-comparison crosses recipes by design); indices updated
+(paligemma2/README + RESEARCH_INDEX, label + own numbers). Compute ≈53 GPU-h (r512=665M trainable,
+~3–4× the prereg's 13–17 estimate — disclosed). **Study complete.**
