@@ -88,3 +88,45 @@ pre-unblind Excess>0 prediction. Banked as instrument behavior, not a result.
 
 **What's open.** smoke-2 (decoupled grids) to confirm the null reaches ~0.64 diverted mass → then the full
 24-ft MDE (`--bias-grid 1,2,3,4,5 --null-bias-grid 2,4,6,8,10,12 --n-ppl-seq 120 --n-synth 256`).
+
+---
+
+## 2026-06-24 — GPU smoke-2 (decoupled grids): the matched-mass null is feasible BUT reveals the
+## natural-vs-forced confound — and clarifies what the frozen verdict labels MEAN (pre-confirmation)
+
+**smoke-2** (`i-…`, 3 ft / k=8 — still INSTRUMENT_BROKEN-by-design, U_unt meaningless). The decoupled null
+grid WORKS: null b=12 → diverted mass **0.628 ≈ sink 0.639** (`mass_match_ok=True`). So the
+matched-attention-mass comparison is now achievable. **But** the null at matched mass is itself
+catastrophic: null b=12 → pos-corr **0.080**, Δppl **+305970**; at matched achieved mass (~0.63) the null
+craters position MORE than the sink (smoke pos Excess −0.13, null_self mediation 5.95).
+
+**The methodological point (valid instrument-level finding, independent of U_unt):** BOS is a NATURAL
+attractor — it reaches 0.64 mass at a GENTLE bias (sink b=4, Δppl +660) — whereas forcing a random text
+token to 0.64 needs a BRUTAL bias (null b=12, Δppl +3e5) that globally wrecks attention. So "match on
+achieved mass" and "match on injected bias" give opposite Excess signs, both confounded by the
+natural-vs-forced asymmetry. **No forced non-BOS sink is a clean match for the natural BOS sink.**
+
+**Why this is the answer taking shape, not a broken design — and why I run as FROZEN (no rule swap):**
+- The position readout under sink-induction with q/k INTACT shows attention **concentration/collapse onto a
+  single token destroys position-decodability** — and at matched achieved mass it is **target-agnostic**
+  (a random-token collapse craters position at least as much as the BOS collapse). This is a clean, novel,
+  VALID finding: position information in the residual requires *distributed* attention; collapsing it
+  anywhere destroys it.
+- The frozen §6 rule HANDLES this correctly without modification: at matched mass, if `null_self ≥ 0.5`
+  (the matched-mass null itself reproduces the crater) with Excess CI bracketing 0, the rule returns
+  **H_generic** — which here *means* "the position loss is mediated by attention **concentration**, NOT the
+  BOS token specifically." That is a legitimate verdict, not a failure. (If BOS turns out special — sink
+  craters more at matched mass — the rule returns H_sink-primary/compound. The rule discriminates.)
+- The **rich readout** is the **dose-response in achieved-mass space** (position-corr vs diverted mass, sink
+  curve vs null curve) — it shows whether the curves overlap (concentration-generic) or the sink curve sits
+  below (BOS-specific). The single matched-mass Excess is one slice of it; both are reported.
+- Honest scope to carry into the result: the matched-mass null is a MORE VIOLENT global intervention than
+  the sink at the same mass (b=12 vs b=4), so a NEGATIVE Excess (null worse) must be read as "concentration,
+  not BOS-specific" rather than "the sink protects position." The NECESSITY arm (ablate → suppress the
+  *naturally-formed* sink, vs the ablation reference) avoids the forced-attractor confound and corroborates.
+
+**Decision:** run the full 24-ft MDE exactly as frozen (the only change vs the freeze, the decoupled null
+grid, is committed instrument calibration). Grid `--bias-grid 1,2,3,4,5 --null-bias-grid 6,8,10,12` (sink
+brackets the ~0.64 ablation sink at b=4; null brackets it at b≈12). Predictions from smoke instrument-physics
+now lean **H_generic (concentration-mediated, not BOS-specific)** — a REVISION of my freeze-day H_compound
+lean, logged here BEFORE the real (24-ft) contrast. What's open: launch full; unblind; result + critic.
