@@ -75,11 +75,11 @@ def fig_f1(rep, out, sha):
                   f"[{h['ppl_excess']['lo']:+.2f},{h['ppl_excess']['hi']:+.2f}]", fontsize=8)
     axl.legend(fontsize=6, loc="best")
 
-    fig.suptitle(f"F1 · sink-order: is inducing the BOS sink SUFFICIENT to reproduce U_unt-ablation's "
-                 f"position/ppl damage? — verdict {rep['verdict']['named']}\n"
-                 f"How to read: the sink line (blue) BELOW the matched-mass null (orange) at the ablation "
-                 f"sink-mass (green dotted vline) ⇒ the sink is sink-specific, not generic disruption.",
-                 fontsize=9)
+    fig.suptitle(f"F1 · sink-order: does inducing attention concentration crater position? — verdict "
+                 f"{rep['verdict']['named']} (concentration, NOT BOS-specific)\n"
+                 f"How to read: BOTH the BOS sink (blue) and the non-BOS matched-mass null (orange) crater "
+                 f"position as mass concentrates ⇒ not BOS-exclusive. Matched-mass ranking is "
+                 f"violence-confounded (null needs a far larger bias; see result doc).", fontsize=9)
     _footer(axp, _prov(rep, sha))
     fig.tight_layout(rect=[0, 0.03, 1, 0.90])
     for ext in ("png", "pdf"):

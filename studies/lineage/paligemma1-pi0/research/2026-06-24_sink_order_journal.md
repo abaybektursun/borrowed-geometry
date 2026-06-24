@@ -130,3 +130,52 @@ grid, is committed instrument calibration). Grid `--bias-grid 1,2,3,4,5 --null-b
 brackets the ~0.64 ablation sink at b=4; null brackets it at b≈12). Predictions from smoke instrument-physics
 now lean **H_generic (concentration-mediated, not BOS-specific)** — a REVISION of my freeze-day H_compound
 lean, logged here BEFORE the real (24-ft) contrast. What's open: launch full; unblind; result + critic.
+
+---
+
+## 2026-06-24 — full 24-ft MDE: transient HF hang (recovered) → clean run → UNBLIND = H_generic
+
+**Infra.** First full launch failed on capacity (g6e G-quota held by a draining smoke instance; p5 dry) —
+retried after drain. The retry HUNG mid-build at ft 17/24 (`screen2words` HF download frozen at 33% for
+30+ min, log fresh but content frozen) — killed it, waited for the G-quota to free, relaunched; the restart
+cleared ft 17 (transient) and ran clean to exit-0 (~1 GPU-h, self-terminated, $0 idle). No code change; the
+hang was a one-off HF-CDN stall.
+
+**Positive control exact** (instrument sound): base ppl 22.4258 = FUNC; `U_unt`-ablation Δppl +49.14 /
+pos-corr 0.096 / sink 0.641 = conserved-core anchors exactly.
+
+**UNBLIND (24-ft, k=128, L9):** verdict **`H_generic`** — matches my smoke-2-revised prediction (freeze-day
+`H_compound` was wrong; the smoke instrument-physics correctly overturned it). The three arms:
+- **Sufficiency:** inducing the BOS sink (q/k intact) craters position 0.93→0.14 as BOS mass 0.19→0.63
+  (monotone), reproducing **94%** of the ablation crater.
+- **Specificity:** the matched-mass null (random text col) craters position **as much / more** (107%; Excess
+  −0.108 [−0.130,−0.085], negative) ⇒ **not BOS-specific — it's the attention CONCENTRATION**.
+- **Necessity:** suppressing the *naturally-formed* sink under ablation does **not** recover position
+  (0.096→0.076) ⇒ the position loss is **direct** (q/k geometry), sink not necessary.
+- **Synthesis:** pos and sink are **co-located but causally distinct** consequences of removing `U_unt`
+  (resolves the conserved-core caveat: NOT unified). Honest caveats: natural-vs-forced asymmetry (null
+  needs b=12 vs sink b=4 → more violent; the *ranking* at matched mass is confounded but the not-specific +
+  direct-loss conclusions survive via specificity-robustness + the clean necessity arm); ppl is a
+  sledgehammer (corroborative); DIAGNOSTIC-ONLY (no transfer; does not clear the program bar, as
+  pre-registered). Result doc: `2026-06-24_sink_order_result.md`; figures F1–F3. What's open: critic pass →
+  indexes → commit.
+
+---
+
+## 2026-06-24 — critic pass (SOUND-WITH-CAVEATS) → result doc narrowed → closeout
+
+Independent adversarial critic audited the verdict against the JSON. Confirmed: frozen §6 rule yields
+`H_generic` (only reachable branch given Excess CI entirely negative, med 0.944, null_self 1.073);
+positive control exact; basis-string correction legitimate. Three `major` findings folded in (the earlier
+draft over-reached): (1) the necessity arm is itself confounded (suppression = a 2nd +625-ppl hit) →
+demoted to corroborative; "direct loss" is now an inference, not a demonstration; (2) "two causally-distinct
+consequences / direct" over-claimed a near-tautology (the probe reads the q/k input U_unt is removed from)
+→ headline/verdict narrowed; "resolves" → "reframes"; (3) the specificity "as-much-or-more" ranking leans on
+the sign-flipping natural-vs-forced confound → restricted to the robust "non-BOS concentration also craters
+position → not BOS-exclusive." Minor fixes: §11 BH-sig → "no"+footnote; 94%-mediation annotated with its
+~12× ppl cost; F1 caption corrected; figures regenerated (post-critic). Net narrowed finding: **attention
+CONCENTRATION (any single token), not the BOS sink specifically, suffices to crater residual
+position-decodability; the sink is sufficient-but-not-necessary and non-exclusive — falsifying
+"position-carrying = the attention sink," reframing (not resolving) the conserved-core caveat. DIAGNOSTIC-
+ONLY.** Closeout: update RESEARCH_INDEX + lineage README frontier (conserved-core follow-up (a) DONE);
+commit per-file.
