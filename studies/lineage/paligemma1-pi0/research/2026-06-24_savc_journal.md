@@ -39,3 +39,21 @@ cached weights, every unit an independent self-terminating job (graceful degrada
 
 **What's open.** Write `savc_analyze.py` (pooled within-family analysis, reusing `savb.py`) + weight-free
 tests; dry-run gate; run the 6 new units (`savb_unit`, g6e.2xlarge fanout); unblind; result + critic.
+
+---
+
+## 2026-06-24 — scicap canary CLEAN; fanout underway (infra: g6e.2xlarge dry → serial on g6e.8xlarge)
+
+**Canary (scicap) validated the harness on a new ft** (i-09d5c9a2f3f30daad, g6e.8xlarge, ~1.2h, clean
+exit, unit JSON on S3): **overlap=0.6488, S(16k)=0.5204** [0.446,0.593], S(1k)=-0.0068, L2-base=388.3,
+LMC barrier=-4.02. A useful **gap-filler / low-end** point: overlap 0.649 sits just above the 0.62
+within-`F` cut, between refcoco-seg (0.615/S16 0.59) and the cluster (0.82-0.84/S16 0.74-0.90); its S16
+0.52 is below the cluster — consistent with a continuous overlap→S16 gradient (promising for
+within-family resolution; not unblinded until pooled).
+
+**Infra reality.** g6e.2xlarge is capacity-dry (the canary fell back to g6e.8xlarge), so the planned
+4-concurrent fanout on g6e.2xlarge isn't available — the fanout runs **serial on g6e.8xlarge** (32 vCPU =
+whole G-quota → 1 instance at a time), chained on completion. Recurring drain-friction: a finished
+g6e.8xlarge holds the quota ~5+ min while terminating, so each next launch waits for the drain. Graceful:
+every unit's `unit_*.json` lands independently on its own S3 prefix. Running vqav2, docvqa, screen2words,
+ai2d next (4 more; +scicap = 5 new), then the pooled within-family analysis.
