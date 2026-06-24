@@ -46,3 +46,45 @@ by clamped attention at 0..8) with `U_unt` intact, controlled by the matched-mas
 (the `_AttnBiasClamp` self_attn pre-hook) + weight-free tests; pass the dry-run gate; smoke on AWS pg
 (clamp-bite + base ppl); then the full MDE. Risk to watch: the `attention_mask` plumbing under
 transformers≥4.47 eager — the clamp-bite gate (measured BOS mass must move) is the fail-loud guard.
+
+---
+
+## 2026-06-24 — freeze committed (0e487fb) + GPU smoke-1 + instrument calibration (pre-confirmation)
+
+**Freeze.** Committed prereg + journal + `sink_clamp.py` + `sink_order.py` + `test_sink_order.py` at
+**`0e487fb`** after gate-1 (weight-free dry-run 15/15 GREEN) + gate-2 (reuse ledger verified line-by-line;
+45/45 reused-harness tests, no regression). Fixed a pre-commit **sign typo** in the prereg's Excess
+shorthand (the prose intent "Excess>0 ⇔ sink degrades more" was always correct; the algebra now reads
+`Excess = corr(matched-null) − corr(sink)`, the conserved-core sign convention — not a rule change).
+
+**GPU smoke-1** (`i-0387018bec4cc12e5`, g6e.8xlarge, 3 ft / k=8 — plumbing only, scientifically meaningless;
+verdict INSTRUMENT_BROKEN is EXPECTED since 3-ft U_unt can't reproduce the anchors). **Validated:** the
+additive-mask clamp **BITES** (`clamp_bite_ok=True`: sink induction raises text→BOS mass b=2→0.387,
+b=4→0.639 vs base 0.194), so the transformers≥4.47 eager `attention_mask` plumbing is exactly as assumed
+(the hook found a 4D kwarg mask and adding +b raised the BOS column's post-softmax mass); base-ppl wired
+(24.56 over 16 windows); probe construct-valid (L9 pos-corr 0.881 vs shuf −0.023); full forward/readout
+machinery ran clean to exit-0.
+
+**Two instrument findings the smoke surfaced → pre-confirmation calibration (on smoke/control data, before
+ANY real contrast — blind-protocol steps 2–3, NOT a post-unblind rule swap):**
+1. **The matched-mass null can't reach the sink's mass at EQUAL bias.** At b=4: sink BOS mass 0.639 but the
+   null's diverted mass only **0.078** — BOS is a far stronger attractor per unit logit-bias than a random
+   text column (softmax: a random col's baseline mass ≈0.001 vs BOS ≈0.19). Since "matched-attention-mass"
+   is matched on ACHIEVED mass (not bias), the null needs a HIGHER bias range. Fix: **decoupled the null
+   grid** (`--null-bias-grid`, default `2,4,6,8,10,12`) from the sink grid (`1,2,3,4,5`); the headline
+   picks the null level whose achieved diverted mass is closest to the sink's BOS mass, with a
+   `mass_match_ok` low-power flag (§2(iii)) if the closest is still >0.12 off. Softmax estimate: the null
+   reaches ~0.64 at b≈8 — smoke-2 confirms.
+2. **All-layer sink induction is a sledgehammer for global ppl** (b=4 sink Δppl ≈ **+660** vs U_unt-ablation
+   +49). Forcing 64% attention to BOS at every layer destroys ALL processing, not just addressing. ⇒ the
+   **position-decodability@L9 readout is the clean PRIMARY** (the matched-mass null at the same achieved mass
+   controls the generic-disruption confound for it); the **ppl readout overshoots and is corroborative
+   only** (its mediation fraction would be >1, nonsensical — `_mediation_pos` is position-only by design).
+   This is honest scope, recorded now; it does NOT change the §6 rule (position-Excess-driven).
+
+The smoke ALSO previewed the directional signal (NOT valid science — 3 ft): inducing the BOS sink craters
+position (b=4: sink pos 0.210 vs null pos 0.834) with a clean dose-response — consistent with my
+pre-unblind Excess>0 prediction. Banked as instrument behavior, not a result.
+
+**What's open.** smoke-2 (decoupled grids) to confirm the null reaches ~0.64 diverted mass → then the full
+24-ft MDE (`--bias-grid 1,2,3,4,5 --null-bias-grid 2,4,6,8,10,12 --n-ppl-seq 120 --n-synth 256`).

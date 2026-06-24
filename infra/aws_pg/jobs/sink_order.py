@@ -360,7 +360,13 @@ def main():
     ap.add_argument("--n-ppl-seq", type=int, default=120)
     ap.add_argument("--ppl-window", type=int, default=512)
     ap.add_argument("--n-synth", type=int, default=256)
-    ap.add_argument("--bias-grid", default="1,2,3,4", help="additive logit bias dose-response grid")
+    ap.add_argument("--bias-grid", default="1,2,3,4,5", help="SINK additive-bias dose-response grid")
+    ap.add_argument("--null-bias-grid", default="2,4,6,8,10,12",
+                    help="MATCHED-NULL bias grid — higher range: BOS is a far stronger attractor per "
+                         "unit bias than a random text col, so the null needs a bigger bias to reach the "
+                         "sink's achieved mass (smoke 2026-06-24: b=4 -> sink BOS 0.64 but null div 0.08)")
+    ap.add_argument("--mass-match-tol", type=float, default=0.12,
+                    help="|null div mass - sink BOS mass| above this at the headline => low-power flag")
     ap.add_argument("--suppress-bias", type=float, default=10.0)
     ap.add_argument("--ridge-lam", type=float, default=10.0)
     ap.add_argument("--seed", type=int, default=1337)
@@ -370,10 +376,12 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     grid = [float(x) for x in a.bias_grid.split(",")]
+    null_grid = [float(x) for x in a.null_bias_grid.split(",")]
     headline_layer = a.headline_layer
     probe_layers = [int(x) for x in a.probe_layers.split(",") if x.strip()]
     if a.smoke:
         grid = [2.0, 4.0]
+        null_grid = [4.0, 8.0, 12.0]          # confirm the null CAN reach the sink's ~0.64 mass
         a.n_ppl_seq = 16
         a.n_synth = 24
         probe_layers = [9]
@@ -394,8 +402,8 @@ def main():
     api = HfApi()
 
     rep = {"object": "sink_order_v1", "base_repo": PG1_REPO, "k": a.k, "headline_layer": headline_layer,
-           "probe_layers": probe_layers, "bias_grid": grid, "n_ppl_seq": a.n_ppl_seq,
-           "n_synth": a.n_synth, "seed": a.seed, "smoke": a.smoke,
+           "probe_layers": probe_layers, "bias_grid": grid, "null_bias_grid": null_grid,
+           "n_ppl_seq": a.n_ppl_seq, "n_synth": a.n_synth, "seed": a.seed, "smoke": a.smoke,
            "anchors": {"base_ppl": FUNC_BASE_PPL, "unt_dppl": CC_UNT_DPPL,
                        "abl_pos_band": ABL_POS_BAND, "abl_sink_band": ABL_SINK_BAND}}
 
@@ -464,46 +472,48 @@ def main():
     assert a.smoke or poscontrol_valid, f"POSITIVE-CONTROL FAIL (INSTRUMENT_BROKEN): {rep['positive_control']}"
     (out / "sink_order.json").write_text(json.dumps(rep, indent=2, default=str))
 
-    # ---- DOSE-RESPONSE over the bias grid: sink-induced + matched-null(seed_a) at each level.
-    dose = []
-    sink_arms, null_arms = {}, {}
+    # ---- DOSE-RESPONSE. SINK grid + (separate, higher) NULL grid — BOS is a far stronger attractor per
+    # unit bias than a random text col, so the null needs a bigger bias to reach the sink's achieved mass
+    # (smoke 2026-06-24). "matched-attention-mass" is matched on ACHIEVED mass, not bias.
+    sink_dose, null_dose, sink_arms, null_arms = [], [], {}, {}
     for b in grid:
         sp = _forward_arm(model, processor, device, layers, windows, probe_layers, dtype,
                           clamp=clamp, clamp_build=build_sink(b))
+        sink_arms[b] = sp
+        s_bos = float(np.mean([w["sink"][Lh] for w in sp if w["is_conf"]]))
+        sink_dose.append({"b": b, "sink_bos_mass": s_bos, "sink_pos_corr": _corr_conf(sp, probes[Lh], Lh),
+                          "sink_dppl": _ppl_from_pw(sp) - base_ppl})
+        print(f"[so][DOSE-sink] b={b} BOS={s_bos:.3f} pos={sink_dose[-1]['sink_pos_corr']:.3f} "
+              f"dppl={sink_dose[-1]['sink_dppl']:+.2f}", flush=True)
+    for b in null_grid:
         npw = _forward_arm(model, processor, device, layers, windows, probe_layers, dtype,
                            clamp=clamp, clamp_build=build_null(b, a.seed))
-        sink_arms[b], null_arms[b] = sp, npw
-        s_bos = float(np.mean([w["sink"][Lh] for w in sp if w["is_conf"]]))
+        null_arms[b] = npw
         n_div = float(np.mean([w["target_mass"][Lh] for w in npw if w["is_conf"]]))
-        s_corr = _corr_conf(sp, probes[Lh], Lh)
-        n_corr = _corr_conf(npw, probes[Lh], Lh)
-        s_ppl = _ppl_from_pw(sp)
-        n_ppl = _ppl_from_pw(npw)
-        dose.append({"b": b, "sink_bos_mass": s_bos, "null_div_mass": n_div,
-                     "sink_pos_corr": s_corr, "null_pos_corr": n_corr,
-                     "sink_dppl": s_ppl - base_ppl, "null_dppl": n_ppl - base_ppl})
-        print(f"[so][DOSE] b={b} sinkBOS={s_bos:.3f} nullDiv={n_div:.3f} | "
-              f"pos sink={s_corr:.3f} null={n_corr:.3f} | dppl sink={s_ppl-base_ppl:+.2f} "
-              f"null={n_ppl-base_ppl:+.2f}", flush=True)
-    rep["dose_response"] = dose
-    rep["clamp_bite_ok"] = bool(max(d["sink_bos_mass"] for d in dose) > base_bands[Lh]["sink_base"] + 0.05)
+        null_dose.append({"b": b, "null_div_mass": n_div, "null_pos_corr": _corr_conf(npw, probes[Lh], Lh),
+                          "null_dppl": _ppl_from_pw(npw) - base_ppl})
+        print(f"[so][DOSE-null] b={b} div={n_div:.3f} pos={null_dose[-1]['null_pos_corr']:.3f} "
+              f"dppl={null_dose[-1]['null_dppl']:+.2f}", flush=True)
+    rep["dose_response"] = {"sink": sink_dose, "null": null_dose}
+    rep["clamp_bite_ok"] = bool(max(d["sink_bos_mass"] for d in sink_dose) > base_bands[Lh]["sink_base"] + 0.05)
     (out / "sink_order.json").write_text(json.dumps(rep, indent=2, default=str))
-    print(f"[so] clamp_bite_ok={rep['clamp_bite_ok']} (max sink BOS mass "
-          f"{max(d['sink_bos_mass'] for d in dose):.3f} vs base {base_bands[Lh]['sink_base']:.3f})", flush=True)
+    print(f"[so] clamp_bite_ok={rep['clamp_bite_ok']} (max sink BOS "
+          f"{max(d['sink_bos_mass'] for d in sink_dose):.3f}; max null div "
+          f"{max(d['null_div_mass'] for d in null_dose):.3f})", flush=True)
 
-    # ---- HEADLINE level: sink level whose BOS mass closest to the ablation sink; null level whose
-    # diverted mass matches that sink BOS mass (matched-attention-mass).
-    sink_bos = [d["sink_bos_mass"] for d in dose]
-    hi_sink = SC.closest_level(sink_bos, abl_sink)
+    # ---- HEADLINE: sink level whose BOS mass closest to the ablation sink; null level whose diverted
+    # mass matches that sink BOS mass (matched-attention-mass). mass_match_ok flags the §2(iii) low-power.
+    hi_sink = SC.closest_level([d["sink_bos_mass"] for d in sink_dose], abl_sink)
     b_sink = grid[hi_sink]
-    target_div = dose[hi_sink]["sink_bos_mass"]
-    null_div = [d["null_div_mass"] for d in dose]
-    hi_null = SC.closest_level(null_div, target_div)
-    b_null = grid[hi_null]
+    target_div = sink_dose[hi_sink]["sink_bos_mass"]
+    hi_null = SC.closest_level([d["null_div_mass"] for d in null_dose], target_div)
+    b_null = null_grid[hi_null]
+    mass_match_ok = bool(abs(null_dose[hi_null]["null_div_mass"] - target_div) <= a.mass_match_tol)
     sink_h = sink_arms[b_sink]
     null_h = null_arms[b_null]
-    print(f"[so][HEAD] sink b={b_sink} (BOS {dose[hi_sink]['sink_bos_mass']:.3f}≈abl {abl_sink:.3f}); "
-          f"null b={b_null} (div {dose[hi_null]['null_div_mass']:.3f}≈sink {target_div:.3f})", flush=True)
+    print(f"[so][HEAD] sink b={b_sink} (BOS {target_div:.3f}≈abl {abl_sink:.3f}); "
+          f"null b={b_null} (div {null_dose[hi_null]['null_div_mass']:.3f}≈sink {target_div:.3f}) "
+          f"mass_match_ok={mass_match_ok}", flush=True)
 
     # second matched-null draw (seed_b) at the null headline level => θ.
     null_b_pw = _forward_arm(model, processor, device, layers, windows, probe_layers, dtype,
@@ -519,9 +529,10 @@ def main():
     mediation = _mediation_pos(base_pw, sink_h, abl_pw, probes[Lh], Lh, a.n_boot, a.seed)
     # the matched-null's OWN mediation fraction (to separate addressing-primary from generic).
     null_self = _mediation_pos(base_pw, null_h, abl_pw, probes[Lh], Lh, a.n_boot, a.seed)
-    monotone_pos = _monotone([d["sink_pos_corr"] - base_bands[Lh]["corr_clean"] for d in dose])  # degradation grows
-    rep["headline"] = {"b_sink": b_sink, "b_null": b_null, "sink_bos_mass": dose[hi_sink]["sink_bos_mass"],
-                       "null_div_mass": dose[hi_null]["null_div_mass"], "abl_sink_mass": abl_sink,
+    monotone_pos = _monotone([d["sink_pos_corr"] - base_bands[Lh]["corr_clean"] for d in sink_dose])  # deg grows
+    rep["headline"] = {"b_sink": b_sink, "b_null": b_null, "sink_bos_mass": target_div,
+                       "null_div_mass": null_dose[hi_null]["null_div_mass"], "abl_sink_mass": abl_sink,
+                       "mass_match_ok": mass_match_ok,
                        "pos_excess": pos_excess, "theta": theta, "ppl_excess": ppl_excess,
                        "mediation": mediation, "null_self_mediation": null_self,
                        "monotone_pos": monotone_pos}
