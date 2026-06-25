@@ -57,3 +57,23 @@ whole G-quota → 1 instance at a time), chained on completion. Recurring drain-
 g6e.8xlarge holds the quota ~5+ min while terminating, so each next launch waits for the drain. Graceful:
 every unit's `unit_*.json` lands independently on its own S3 prefix. Running vqav2, docvqa, screen2words,
 ai2d next (4 more; +scicap = 5 new), then the pooled within-family analysis.
+
+---
+
+## 2026-06-24 — all 5 units done → UNBLIND = H_between-regime-only (modal prediction)
+
+**5 new units** (scicap canary + vqav2 serial + docvqa/screen2words/ai2d pipeline, all g6e.8xlarge,
+clean): overlap/S16 = scicap 0.649/0.520, screen2words 0.738/0.733, vqav2 0.796/0.810, docvqa 0.831/0.883,
+ai2d 0.839/0.884. The empty 0.62–0.82 gap is **filled** (3 gap-fillers + 2 cluster).
+
+**UNBLIND (frozen §6, pooled n=18):** verdict **`H_between-regime-only`** — my MODAL pre-unblind prediction.
+- **Full-pool replicates SAV-B:** ρ=+0.711 [0.257,0.942], ΔLOO-R²=+0.857 (base −0.168→aug +0.689), perm
+  p=0.003. The gauge robustly separates regimes.
+- **Within-family (n=15) NO resolution:** ρ=+0.504 CI[−0.072,+0.893] (brackets 0), ΔLOO-R²=−1.973, p=0.90.
+- **Fragility (the load-bearing caveat):** scicap-leave-out FLIPS within-`F` ΔLOO-R² to +0.221 (p=0.032).
+  So a weak within-family gradient exists but is single-unit-dependent → not a robust triage tool. Frozen
+  primary (within-`F` all units) = H_between-regime-only; no rule swap (no-scicap was a pre-reg sensitivity).
+
+**Net:** the gauge triages REGIMES, not siblings — a coarse predictive∧novel instrument, but the practical
+fine-triage that would clear the bar is FALSIFIED. DIAGNOSTIC/BOUNDING. What's open: figures + critic +
+RESEARCH_INDEX/README + commit/PR.
