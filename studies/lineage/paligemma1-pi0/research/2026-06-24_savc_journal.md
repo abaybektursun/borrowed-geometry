@@ -77,3 +77,19 @@ ai2d 0.839/0.884. The empty 0.62–0.82 gap is **filled** (3 gap-fillers + 2 clu
 **Net:** the gauge triages REGIMES, not siblings — a coarse predictive∧novel instrument, but the practical
 fine-triage that would clear the bar is FALSIFIED. DIAGNOSTIC/BOUNDING. What's open: figures + critic +
 RESEARCH_INDEX/README + commit/PR.
+
+---
+
+## 2026-06-24 — critic (SOUND-WITH-CAVEATS) → result narrowed; verdict label unchanged
+
+Independent critic confirmed the verdict is mechanically faithful to the frozen §6 rule (all numbers
+reproduce; cut 0.62 + analyzer frozen in fb91949 before any unit existed → no rule swap). Three fixes
+(over-claimed null), all folded into the result + a robustness block in savc_metrics.json: (1) the frozen
+within-F ΔLOO-R²=−1.973 is a COLLINEARITY artifact (corr(overlap,l2)=−0.87, 88% scicap fold), NOT
+anti-signal → load-bearing read is overlap-only LOO=**+0.614** + Spearman ρ=0.504 **p=0.054**; (2)
+"falsified"/"confirmed null" → "not robustly resolvable at this power" (p=0.054 hint); (3) the within-family
+test is largely absence-of-evidence — 12/15 are the still-saturated cluster (ρ=0.12), the signal rides on 3
+single-seed gap-fillers. Verdict label **H_between-regime-only UNCHANGED** (fails the bootstrap-CI gate); F2
+regenerated with the overlap-only bar + collinearity note. Net: the gauge triages REGIMES robustly, a usable
+WITHIN-family triage is not demonstrated at this power — does NOT clear the practical bar. DIAGNOSTIC/BOUNDING.
+Closeout: RESEARCH_INDEX + README + commit/PR.
