@@ -109,8 +109,15 @@ storage-conserved**: consumed to the 16k-radius floor after the robot hop but re
 
 ## Current frontier (next, not yet run)
 
-The program located a boundary and built a validated gauge (representation overlap predicts latent
-relearnability). Open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
+The program located a boundary and built a gauge (representation overlap predicts latent relearnability).
+**SAV-C (2026-06-24) BOUNDED that gauge:** adding 5 PG1 fine-tunes to fill the empty overlap gap, the gauge
+**robustly separates regimes** (full-pool ρ=+0.711, ΔLOO-R²=+0.857, p=0.003 — replicates SAV-B at n=18) but
+a usable **WITHIN-family resolution is not robustly demonstrated** (`H_between-regime-only`: overlap-only LOO
++0.614, Spearman p=0.054, fails the bootstrap-CI gate; rides on 3 single-seed gap-fillers, the near-task
+cluster still saturated ρ=0.12). So the cheap gauge triages REGIMES, not siblings — the practical
+fine-triage that would clear the bar is **not supported at this power**
+([`paligemma1-pi0/research/2026-06-24_savc_result.md`](paligemma1-pi0/research/2026-06-24_savc_result.md)).
+Open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
 confound that SAV could only observe correlationally. Immediate prerequisite: a ~3 GPU-h **rank-floor
