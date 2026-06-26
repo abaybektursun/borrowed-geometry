@@ -105,6 +105,40 @@ long-prompt subjects; grad_batch 1 fits.)*
 **Open.** Full-grid CIs → gate decision (proceed to MDE if a k has CI>0, else INSTRUMENT-NULL) →
 record carrier-k → confirmation grid.
 
+## 2026-06-26 — CALIBRATION DONE: gate PASSES, carrier-k = 4 FROZEN (well-powered, n=1904)
+
+calib3 complete (3/3 steps ok). Full discovery grid (is_grid_subset, n=1904):
+
+**Anchor (replicates REPRICE):** MCQ deleted 24.05 ≈ chance vs ceiling 47.48 (deletion real); cloze
+deleted 33.61 vs ceiling 39.76 → **~85% cloze content retained** at the head-only deletion (REPRICE's
+number). Zero-delta + lobotomy-dynamic-range gates passed.
+
+**Validity sweep (contrast = emrand_cloze − content_cloze, paired bootstrap CI):**
+
+| k | content | emrand | contrast [CI] | drop_content | drop_emrand |
+|---|---|---|---|---|---|
+| **4** | 25.95 | 33.09 | 0.071 [.045,.099] | .077 | **.005** |
+| 8 | 25.68 | 32.62 | 0.069 [.042,.096] | .079 | .010 |
+| 16 | 24.05 | 31.46 | 0.074 [.048,.099] | .096 | .021 |
+| 32 | 26.00 | 29.83 | 0.038 [.012,.065] | .076 | .038 |
+| 64 | 24.26 | 28.26 | 0.040 [.015,.065] | .093 | .053 |
+
+**GATE PASSES at every k** (contrast CI excludes 0) — the content carrier removes cloze **reliably
+more than the energy-matched-random null**. **FROZEN carrier-k = 4** (smallest CI>0, and the cleanest:
+emrand removes ≈0 cloze (0.005) while content removes 7.7% → 15× specificity). So a **specific** but
+**diffuse** (modest-magnitude) cloze-content carrier EXISTS — mildly notable against W14/W15's
+distributed/no-separable-subspace priors; the magnitude caveat (≤~10% removable) keeps it consistent
+with "no thin channel". `carrier.pt` (k=4, 104 MB) saved to S3 `results/latmech-calib3/out/calib/`.
+
+Cell smokes (deleted, content+carrier+relearn n=64) ran clean → cell wiring validated end-to-end.
+
+**Launching the confirmation MDE grid** on the SEALED half (is_confirmation, n=7453): 5 conditions
+{deleted, random_floor, content, emrand, shrink_perturb} @ n=16000 × 3 seeds {1337,1338,1339}, recipe
+r512/α=r/lr5e-6/1ep/batch8/warmup0.03, as 3 per-seed pipelines. Then `latmech_unblind` → §6 verdict.
+**Pre-unblind expectation (logged):** the diffuse carrier (7.7% cloze removal, recoverable by 16k
+relearning) makes a LOW-POWER MDE likely → I expect RF_content ≈ RF_emrand (H-store not strongly
+supported at this carrier) is a live outcome; will report whatever lands, with the dynamic-range caveat.
+
 **Amendment (pre-confirmation, same day).** Found a code-spec gap while preparing the grid: the cell's
 `shrink_perturb` (H-basin arm) applied a single global σ, but prereg §5 requires it
 **magnitude-matched** to the content ablation. Fixed to per-matrix matching — perturb each decoder
