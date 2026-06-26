@@ -32,9 +32,22 @@ def _load_cells(cells_dir, split, arm):
     return by_key
 
 
+def _fetch_cells_s3(prefixes, dest):
+    """Download every cell_*.json under the given S3 prefixes into one local dir (I/O only; the
+    cells are spread across per-seed grid prefixes). Recursive sync filtered to cell_*.json."""
+    import subprocess
+    dest.mkdir(parents=True, exist_ok=True)
+    for pre in prefixes:
+        subprocess.run(["aws", "s3", "cp", pre, str(dest), "--recursive",
+                        "--exclude", "*", "--include", "cell_*.json",
+                        "--region", "us-east-1"], check=True)
+    return dest
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cells", required=True)
+    ap.add_argument("--cells", default="", help="local dir of cell_*.json (or use --cells-s3)")
+    ap.add_argument("--cells-s3", default="", help="comma-list of S3 prefixes to pull cell_*.json from")
     ap.add_argument("--split", default="confirmation", choices=["bucket", "confirmation"])
     ap.add_argument("--budget", type=int, default=16000)
     ap.add_argument("--arm", default="cap", choices=["cap", "shuffled"])
@@ -44,6 +57,9 @@ def main():
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.cells_s3:
+        args.cells = str(_fetch_cells_s3([p.strip() for p in args.cells_s3.split(",")], out / "cells"))
+    assert args.cells, "need --cells (local dir) or --cells-s3 (S3 prefixes)"
 
     from infra.pg import latmech as L
     from infra.pg import reprice_stats as RS
