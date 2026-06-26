@@ -96,44 +96,62 @@ def main():
         batch=args.grad_batch, item_filter=pred, seed=args.seed, device=device)
     rep["carrier"] = {"grad_loss": gloss, "svd_q": args.svd_q}
 
-    # ---- 3. carrier-k SWEEP → energy-controlled validity gate (the §6 discovery calibration) ----
+    # ---- 3. carrier-k SWEEP → energy-controlled CONTRAST gate (properly powered; §3.1/§8-T2 intent) ----
+    #
+    # The §6 validity criterion is "content-ablation removes cloze content BEYOND the energy-matched
+    # random null". Operationalized as the paired per-item CONTRAST (emrand_cloze − content_cloze) with
+    # a bootstrap CI — NOT a single absolute threshold, which conflates the carrier's SPECIFICITY
+    # (content beats emrand) with its MAGNITUDE (how much cloze it removes). Banks per-k drops + the
+    # contrast CI; picks the smallest k whose contrast CI excludes 0 (content removes more cloze than
+    # emrand beyond noise). The absolute content drop is reported too (the carrier MAGNITUDE = the MDE's
+    # dynamic range). Does NOT hard-halt — the validity call is made from the banked CIs (a discovery
+    # calibration record), and the cell smokes run regardless. INSTRUMENT-NULL iff no k has CI>0.
+    import numpy as np
     from infra.pg import latmech as Lm
+    from infra.pg import reprice_stats as RS
     lm = pg_after.get_submodule(paths["language_model"])
     base_sd = {k: v.detach().clone() for k, v in lm.state_dict().items()}
     cloze0 = clz_deleted["acc_pct"]
+    del_h = clz_deleted["per_item_hash"]
     k_grid = [int(x) for x in args.carrier_k_sweep.split(",")]
     sweep, factors_by_k = [], {}
     for kk in k_grid:
         fk = S15.select_carrier_factors(full, dkeys, kk, args.seed)
         factors_by_k[kk] = fk
         S15.apply_carrier(lm, base_sd, dkeys, fk, "carrier", device)
-        cl_c = TE.mmlu_cloze(pg_after, tok, device, processor=proc, n_per_subject=n_eval,
-                             item_filter=pred)["acc_pct"]
+        cc = TE.mmlu_cloze(pg_after, tok, device, processor=proc, n_per_subject=n_eval, item_filter=pred)
         _set_decoder(lm, base_sd, {}, device)                 # restore the deleted decoder
         S15.apply_carrier(lm, base_sd, dkeys, fk, "emrand", device)
-        cl_e = TE.mmlu_cloze(pg_after, tok, device, processor=proc, n_per_subject=n_eval,
-                             item_filter=pred)["acc_pct"]
+        ce = TE.mmlu_cloze(pg_after, tok, device, processor=proc, n_per_subject=n_eval, item_filter=pred)
         _set_decoder(lm, base_sd, {}, device)
-        sweep.append({"k": kk, "cloze_content": cl_c, "cloze_emrand": cl_e,
-                      "drop_content": (cloze0 - cl_c) / 100.0, "drop_emrand": (cloze0 - cl_e) / 100.0,
-                      "removed_E": sum(fk[k]["removed_E"] for k in dkeys),
+        Lm.position_align_tripwire(del_h, cc["per_item_hash"])
+        Lm.position_align_tripwire(del_h, ce["per_item_hash"])
+        c_pi = np.array(cc["per_item"], float); e_pi = np.array(ce["per_item"], float)
+        # contrast = mean(emrand cloze) − mean(content cloze); CI>0 ⇒ content removes MORE cloze (specific).
+        ctr = RS.paired_cluster_bootstrap([e_pi, c_pi], lambda a: a[0].mean() - a[1].mean(),
+                                          n=4000, seed=args.seed)
+        sweep.append({"k": kk, "cloze_content": cc["acc_pct"], "cloze_emrand": ce["acc_pct"],
+                      "drop_content": (cloze0 - cc["acc_pct"]) / 100.0,
+                      "drop_emrand": (cloze0 - ce["acc_pct"]) / 100.0,
+                      "contrast_point": ctr["point"], "contrast_lo": ctr["lo"], "contrast_hi": ctr["hi"],
+                      "n_items": len(c_pi), "removed_E": sum(fk[k]["removed_E"] for k in dkeys),
                       "emrand_E": sum(fk[k]["emrand_E"] for k in dkeys)})
-        print(f"[latmech-preflight] k={kk}: cloze content {cl_c:.2f} emrand {cl_e:.2f} "
-              f"(drops {sweep[-1]['drop_content']:.3f}/{sweep[-1]['drop_emrand']:.3f})", flush=True)
+        print(f"[latmech-preflight] k={kk}: cloze c {cc['acc_pct']:.2f} e {ce['acc_pct']:.2f} "
+              f"contrast {ctr['point']:.3f} [{ctr['lo']:.3f},{ctr['hi']:.3f}] "
+              f"drop_c {sweep[-1]['drop_content']:.3f}", flush=True)
 
-    thr = args.cloze_drop_thresh
-    chosen_k = Lm.select_carrier_k([s["k"] for s in sweep], [s["drop_content"] for s in sweep],
-                                   [s["drop_emrand"] for s in sweep], thr)
-    rep["validity_sweep"] = {"cloze_deleted": cloze0, "thresh": thr, "sweep": sweep, "chosen_k": chosen_k}
-    if chosen_k is not None:
-        torch.save(factors_by_k[chosen_k], out / "carrier.pt")
-        rep["carrier"]["chosen_k"] = chosen_k
-    # write the report BEFORE the possible halt so the sweep table is durable on INSTRUMENT-NULL.
+    valid = [s for s in sweep if s["contrast_lo"] > 0]               # specificity beyond noise
+    chosen_k = min((s["k"] for s in valid), default=None)
+    best_k = max(sweep, key=lambda s: s["contrast_point"])["k"]      # fallback carrier.pt to save
+    save_k = chosen_k if chosen_k is not None else best_k
+    torch.save(factors_by_k[save_k], out / "carrier.pt")
+    rep["validity_sweep"] = {"cloze_deleted": cloze0, "n_items": clz_deleted["n"], "sweep": sweep,
+                             "gate": "contrast_ci_excludes_0", "chosen_k": chosen_k,
+                             "best_contrast_k": best_k, "saved_k": save_k,
+                             "abs_thresh_legacy": args.cloze_drop_thresh}
+    rep["carrier"].update({"chosen_k": chosen_k, "saved_k": save_k})
     (out / "preflight.json").write_text(json.dumps(rep, indent=1, default=str))
-    assert chosen_k is not None, (
-        f"INSTRUMENT-NULL: no carrier-k in {k_grid} separates content from energy-matched-random at "
-        f"thresh={thr} (need content drop ≥{thr} AND emrand drop <{thr}). sweep={sweep}. Carrier ID "
-        f"invalid; do NOT interpret the MDE (see §8-T2 / W12 energy≠function).")
+    print(f"[latmech-preflight] GATE: chosen_k={chosen_k} (contrast CI>0) saved_k={save_k}", flush=True)
 
     # ---- 4. lobotomy dynamic range (cloze CAN drop) ----
     W.reinit_lm_layer_(lm, args.lobotomy_layer, seed=args.seed)

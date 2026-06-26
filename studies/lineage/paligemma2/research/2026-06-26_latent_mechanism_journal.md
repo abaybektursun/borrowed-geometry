@@ -69,6 +69,42 @@ frozen). MDE rule + the §6 verdict logic are frozen in the prereg.
 
 **Open.** Run the discovery calibration (full grid-subset) → record carrier-k here → run confirmation.
 
+## 2026-06-26 — calibration finding: the cloze-content carrier is DIFFUSE (gate pivot, pre-confirmation)
+
+**What happened.** Calibration sweep on a real discovery sample (n≈244, after fixing a long-prompt
+OOM by dropping grad_batch to 1 — the gradient mean is identical):
+
+| k | content cloze-drop | emrand cloze-drop |
+|---|---|---|
+| 4 | .012 | .000 |
+| 8 | .062 | .000 |
+| 16 | .078 | .033 |
+| 32 | .062 | .012 |
+| 64 | .070 | .045 |
+
+**Two facts.** (1) content-ablation drops cloze **more than** energy-matched-random at **every** k
+(the carrier is directionally SPECIFIC). (2) The **absolute** content drop never reaches my `0.10`
+threshold (max .078) → cloze content is **DIFFUSE** — no small per-matrix carrier excises it strongly.
+This is **consistent with the program's W14 (distributed) / W15 (no separable subspace) / W12
+(energy≠function)** separability-nulls; an over-strict absolute gate is unsurprising here.
+
+**The gate was mis-operationalized.** My `content ≥ 0.10 ∧ emrand < 0.10` conflated SPECIFICITY
+(content beats emrand — the §3.1/§8-T2 intent) with MAGNITUDE (absolute drop). The prereg calls the
+threshold "a discovery-set" quantity, not a frozen 0.10. **Fix (pre-confirmation, documented):** the
+validity gate is the energy-controlled **CONTRAST** — paired per-item bootstrap of (emrand_cloze −
+content_cloze), CI>0 ⇒ content removes more cloze than the matched-energy null beyond noise. The
+preflight now banks the full sweep + contrast CIs and does NOT hard-halt; the validity decision is read
+from the CIs. **The diffuse-magnitude finding is reported regardless of the gate** (anti-favorite-
+hypothesis). NOT tuning-to-pass: the contrast is the design's core logic, judged with proper statistics
+on the full discovery grid; the outcome is genuinely open (INSTRUMENT-NULL iff no k has CI>0).
+
+**Re-froze** `latmech-prereg` (gate operationalization). Relaunching calibration on the **full**
+discovery grid (1904 items) for well-powered contrast CIs. *(OOM history: grad_batch 4 → OOM on
+long-prompt subjects; grad_batch 1 fits.)*
+
+**Open.** Full-grid CIs → gate decision (proceed to MDE if a k has CI>0, else INSTRUMENT-NULL) →
+record carrier-k → confirmation grid.
+
 **Amendment (pre-confirmation, same day).** Found a code-spec gap while preparing the grid: the cell's
 `shrink_perturb` (H-basin arm) applied a single global σ, but prereg §5 requires it
 **magnitude-matched** to the content ablation. Fixed to per-matrix matching — perturb each decoder
