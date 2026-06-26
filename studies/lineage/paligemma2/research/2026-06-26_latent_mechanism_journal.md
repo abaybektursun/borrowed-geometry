@@ -1,0 +1,70 @@
+# LATMECH — live lab journal
+
+Format: `date · what changed · why · what's now open`. Predictions logged BEFORE unblinding
+(anti-HARKing). Prereg: `2026-06-26_latent_mechanism_prereg.md`. Companion code: `infra/pg/latmech.py`,
+`infra/aws_pg/jobs/_w15_shared.py` (+cloze_content_*/latmech_carrier/apply_carrier),
+`infra/aws_pg/jobs/latmech_{preflight,cell,unblind,offline,drytest}.py`,
+`infra/pg/tests/test_latmech.py`.
+
+---
+
+## 2026-06-26 — implementation + the three gates (§9.1/§9.2/§9.3 wiring)
+
+**What changed.** Implemented the whole workstream and ran the prereg gates on AWS `pg` (all
+remote; nothing runs on the laptop).
+
+- **§9.1 weight-free gate (CPU, r7i):** `test_latmech.py` — **27/27 passed.** Validates every pure
+  transform (project-out + removed-energy identity, energy-matched-random determinism, shrink-perturb,
+  the RF/MDE paired bootstrap lockstep, carrier-k gate, position tripwire, cloze λ-flip, and the
+  end-to-end H-store/basin/data/mixed verdicts).
+- **§9.2 offline gate (CPU, r7i):** real MMLU + gemma-2-2b tokenizer, no model — discovery/confirmation
+  split disjoint **and** covering (discovery-grid 1904 / confirmation 7453 — the 7453 matches REPRICE's
+  sealed half), ladder nested + train↔eval disjoint, degenerate filter dropped 9, cloze boundary
+  **200/200 clean prefixes** (the processor trailing-newline gotcha handled).
+- **§9.3 GPU preflight (L40S):** `PREFLIGHT_OK` — anchor reproduced (mcq_deleted 28.6 < ceiling 42.9,
+  cloze content preserved deleted≈ceiling), carrier built (∂cloze-CE/∂W over 182 matrices + SVD),
+  **dynamic-range ✓** (lobotomy drops cloze), **zero-delta ✓** (B=0 adapter init inert).
+
+**Why.** Prove LOGIC (§9.1) + DATA wiring (§9.2) + GPU WIRING (§9.3) before spending on the grid.
+
+**Carrier-k sweep (the §6 discovery calibration — first GPU pass, TINY caps n=28, NOISY):**
+
+| k | content cloze-drop | emrand cloze-drop | gate (content≥.10 ∧ emrand<.10) |
+|---|---|---|---|
+| 4 | .143 | .000 | pass |
+| 8 | .143 | .036 | pass |
+| 16 | .179 | .071 | pass |
+| 32 | .071 | .107 | fail (small-n noise) |
+| 64 | .179 | .107 | fail |
+| 128 | .179 | .143 | fail |
+
+A **small** content carrier (top-4…16 directions/matrix) drops cloze while the energy-matched-random
+subspace does not → cloze-content **is** isolable from generic same-energy damage → **the MDE is
+constructable** in the small-k regime. At large k the random null catches up (generic energy removal
+tanks cloze too — the §8-T2 / W12 *energy≠function* tension). These n=28 numbers are NOT the frozen
+carrier-k; the frozen k comes from the full discovery-grid (1904 items) calibration below.
+
+**Open.** Freeze, then full discovery calibration to freeze carrier-k, then the confirmation grid.
+
+---
+
+## 2026-06-26 — FREEZE (§9.0) + pre-unblind predictions (logged before any confirmation run)
+
+**What changed.** Committing the prereg + all companion code on `science/latent-mechanism`, tag
+`latmech-prereg` (SHA recorded at the commit). The reuse ledger (§13) was independently re-verified
+(all REUSED symbols present at ≤5-line offset; two module paths corrected to `infra/aws_pg/jobs/`).
+
+**Pre-unblind lean (anti-HARKing, §11), logged NOW before the sealed half is touched:**
+~45% H-store (content scaffold), ~30% H-mixed (content + basin), ~20% H-basin (SHARP-2 makes it live),
+~5% H-data. Reasoning carried from the prereg §11: REPRICE shows content is preserved + load-bearing
+for the head-refit at the head-only deletion (favours H-store there), but SHARP-2's
+"consumed-then-recovers-at-64k" is the H-basin signature, so a crossover across the Arm-2 spectrum is
+plausible — Arm-2 is built to detect it. Committing to report H-basin/H-mixed plainly if the MDE
+denominator (Δ_content − Δ_emrand) kills content privilege.
+
+**Frozen-on-discovery quantities (to be filled from the calibration, before confirmation):**
+carrier-k = ☐ (from the full discovery-grid sweep); validity-gate threshold = 0.10 (frozen);
+cloze λ = 1 (frozen); recipe = r512 / α=r / lr 5e-6 / 1 epoch / batch 8 / warmup 0.03 (W17/REPRICE,
+frozen). MDE rule + the §6 verdict logic are frozen in the prereg.
+
+**Open.** Run the discovery calibration (full grid-subset) → record carrier-k here → run confirmation.
