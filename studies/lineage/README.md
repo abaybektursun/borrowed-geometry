@@ -125,12 +125,24 @@ attention onto the BOS sink — an **energy-controlled double-dissociation** ⇒
 position / addressing**. The frozen verdict is `H_generic` (a strict-monotone false-negative — position
 saturates by k=32). Honest scope: the position-vs-copy label is under-determined (the posq synthetic was
 waived; the copy task leans induction), pos+sink are co-located-not-unified, and the finding is
-**DIAGNOSTIC-ONLY** — no transfer win was demonstrated. Cheap cached-weights next steps: (a) the
-sink-vs-position **causal-ordering clamp** (force BOS mass back post-ablation, re-read position); (b) a
-**practical arm** — does freezing/transplanting `U_unt` during a fine-tune speed re-acquisition of a
-position task past a matched-random null (the leg that would clear the program bar)? Companion
-(`conserved-core` Tier 2): the deployed-policy content erasure is **UNIFORM** across the 57 MMLU subjects
-(not structured by a physical-vs-abstract proxy).
+**DIAGNOSTIC-ONLY** — no transfer win was demonstrated. Companion (`conserved-core` Tier 2): the
+deployed-policy content erasure is **UNIFORM** across the 57 MMLU subjects (not structured by a
+physical-vs-abstract proxy).
+
+**Follow-up (a) DONE — the pos↔sink ordering, `sink-order` (2026-06-24).** The "co-located not unified"
+caveat is resolved by reframe: inducing a BOS sink with `U_unt` **intact** craters residual
+position-decodability (reproducing 94% of the ablation crater, monotone in induced mass), **but** a
+**non-BOS** concentration craters it just as well, and suppressing the natural sink under ablation does not
+recover it → frozen verdict **`H_generic`: it is attention CONCENTRATION (collapse onto any single token),
+not the BOS sink specifically, that destroys position-decodability** — *falsifying* "the conserved
+primitive's position-carrying = the attention sink"; the sink is a **non-exclusive, non-necessary**
+concomitant of broken addressing (critic SOUND-WITH-CAVEATS; the matched-mass *ranking* is confounded by a
+natural-vs-forced attractor asymmetry, and the "direct loss" reading is an inference, not a clean
+demonstration). DIAGNOSTIC-ONLY. Still open: (b) the **practical arm** — does freezing/transplanting `U_unt`
+during a fine-tune speed re-acquisition of a position task past a matched-random null (the leg that would
+clear the program bar)? — though `sink-order` weakens its motivation (the position-carrying is in the q/k
+geometry, and forgetting-locus already found q/k-protection unmotivated for general ppl).
+[`paligemma1-pi0/research/2026-06-24_sink_order_result.md`](paligemma1-pi0/research/2026-06-24_sink_order_result.md).
 
 ## Common discipline (inherited from `paligemma2/research/2026-05-26_paligemma_before_after_interp_spec.md`)
 

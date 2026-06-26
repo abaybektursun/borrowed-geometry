@@ -1,0 +1,235 @@
+{
+  "object": "sink_order_v1",
+  "base_repo": "google/paligemma-3b-pt-224",
+  "k": 128,
+  "headline_layer": 9,
+  "probe_layers": [
+    4,
+    9,
+    13
+  ],
+  "bias_grid": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+  ],
+  "null_bias_grid": [
+    6.0,
+    8.0,
+    10.0,
+    12.0
+  ],
+  "n_ppl_seq": 120,
+  "n_synth": 256,
+  "seed": 1337,
+  "smoke": false,
+  "anchors": {
+    "base_ppl": 22.4258,
+    "unt_dppl": 49.14,
+    "abl_pos_band": [
+      0.0,
+      0.3
+    ],
+    "abl_sink_band": [
+      0.4,
+      0.9
+    ]
+  },
+  "base_sha": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "n_ft": 24,
+  "cloud_repos": [
+    "google/paligemma-3b-ft-ai2d-224",
+    "google/paligemma-3b-ft-aokvqa-da-224",
+    "google/paligemma-3b-ft-aokvqa-mc-224",
+    "google/paligemma-3b-ft-coco35l-224",
+    "google/paligemma-3b-ft-cococap-224",
+    "google/paligemma-3b-ft-docvqa-224",
+    "google/paligemma-3b-ft-gqa-224",
+    "google/paligemma-3b-ft-infovqa-224",
+    "google/paligemma-3b-ft-nlvr2-224",
+    "google/paligemma-3b-ft-ocrvqa-224",
+    "google/paligemma-3b-ft-okvqa-224",
+    "google/paligemma-3b-ft-refcoco-seg-224",
+    "google/paligemma-3b-ft-rsvqa-hr-224",
+    "google/paligemma-3b-ft-rsvqa-lr-224",
+    "google/paligemma-3b-ft-scicap-224",
+    "google/paligemma-3b-ft-science-qa-224",
+    "google/paligemma-3b-ft-screen2words-224",
+    "google/paligemma-3b-ft-stvqa-224",
+    "google/paligemma-3b-ft-tallyqa-224",
+    "google/paligemma-3b-ft-textcaps-224",
+    "google/paligemma-3b-ft-textvqa-224",
+    "google/paligemma-3b-ft-vizwizvqa-224",
+    "google/paligemma-3b-ft-vqav2-224",
+    "google/paligemma-3b-ft-widgetcap-224"
+  ],
+  "base_ppl": 22.42582860877315,
+  "base_bands": {
+    "4": {
+      "corr_clean": 0.9545522269219201,
+      "corr_shuffle": 0.004564376876735041,
+      "sink_base": 0.19580299886209623
+    },
+    "9": {
+      "corr_clean": 0.9329496976998874,
+      "corr_shuffle": 0.01490326251136643,
+      "sink_base": 0.18953854670482023
+    },
+    "13": {
+      "corr_clean": 0.9032859975210432,
+      "corr_shuffle": 0.0367590783740418,
+      "sink_base": 0.19233441086752073
+    }
+  },
+  "positive_control": {
+    "dppl": 49.1382373986835,
+    "pos_corr": 0.0957523052443222,
+    "sink_mass": 0.6408795043826103,
+    "valid": true
+  },
+  "dose_response": {
+    "sink": [
+      {
+        "b": 1.0,
+        "sink_bos_mass": 0.28138021220053944,
+        "sink_pos_corr": 0.9129560018426728,
+        "sink_dppl": 4.05282071462835
+      },
+      {
+        "b": 2.0,
+        "sink_bos_mass": 0.38021960641656605,
+        "sink_pos_corr": 0.7985979055879306,
+        "sink_dppl": 18.88954307887214
+      },
+      {
+        "b": 3.0,
+        "sink_bos_mass": 0.49134990892239977,
+        "sink_pos_corr": 0.5022033529947784,
+        "sink_dppl": 83.48805723773707
+      },
+      {
+        "b": 4.0,
+        "sink_bos_mass": 0.6329924847398486,
+        "sink_pos_corr": 0.14237098438954185,
+        "sink_dppl": 589.3266660432678
+      },
+      {
+        "b": 5.0,
+        "sink_bos_mass": 0.7699399664998055,
+        "sink_pos_corr": -0.015529370596948722,
+        "sink_dppl": 3100.246262649263
+      }
+    ],
+    "null": [
+      {
+        "b": 6.0,
+        "null_div_mass": 0.18002775657389844,
+        "null_pos_corr": 0.6903777915556073,
+        "null_dppl": 89.19116831430759
+      },
+      {
+        "b": 8.0,
+        "null_div_mass": 0.33753308015210287,
+        "null_pos_corr": 0.23418658149225682,
+        "null_dppl": 3149.9341135679865
+      },
+      {
+        "b": 10.0,
+        "null_div_mass": 0.4922594412096909,
+        "null_pos_corr": 0.06625126183631831,
+        "null_dppl": 67824.9851801978
+      },
+      {
+        "b": 12.0,
+        "null_div_mass": 0.6296358736498016,
+        "null_pos_corr": 0.034397428739172314,
+        "null_dppl": 349244.7077796784
+      }
+    ]
+  },
+  "clamp_bite_ok": true,
+  "headline": {
+    "b_sink": 4.0,
+    "b_null": 12.0,
+    "sink_bos_mass": 0.6329924847398486,
+    "null_div_mass": 0.6296358736498016,
+    "abl_sink_mass": 0.6408795043826103,
+    "mass_match_ok": true,
+    "pos_excess": {
+      "contrast": -0.10797355565036953,
+      "lo": -0.12969271191288764,
+      "hi": -0.08468842874905559,
+      "p_le0": 1.0,
+      "n_windows": 56
+    },
+    "theta": 0.04344933561186564,
+    "ppl_excess": {
+      "contrast": -387380.9649657577,
+      "lo": -554867.4426420786,
+      "hi": -267216.851072159,
+      "p_le0": 1.0,
+      "n_windows": 56
+    },
+    "mediation": {
+      "fraction": 0.9443157855419455,
+      "lo": 0.9088024923534033,
+      "hi": 0.978106664715246
+    },
+    "null_self_mediation": {
+      "fraction": 1.0732860339246773,
+      "lo": 1.0323066240003107,
+      "hi": 1.1159598958681978
+    },
+    "monotone_pos": true
+  },
+  "copy": {
+    "base": 0.98828125,
+    "abl": 0.0390625,
+    "sink": 0.0,
+    "null": 0.0,
+    "excess": {
+      "contrast": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "p_le0": 1.0
+    }
+  },
+  "suppression": {
+    "pos_corr": 0.07587770688960595,
+    "dppl": 625.5394877514891,
+    "sink_mass": 0.0003193600740425089,
+    "abl_pos_corr": 0.0957523052443222,
+    "abl_dppl": 49.1382373986835,
+    "base_corr": 0.9329496976998874,
+    "pos_recovered": false,
+    "ppl_recovered": false
+  },
+  "verdict": {
+    "named": "H_generic",
+    "detail": {
+      "pos_excess": -0.10797355565036953,
+      "pos_ci": [
+        -0.12969271191288764,
+        -0.08468842874905559
+      ],
+      "theta": 0.04344933561186564,
+      "monotone_pos": true,
+      "bh": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "bh_sig_pos": false,
+      "mediation_fraction": 0.9443157855419455,
+      "mediation_ci": [
+        0.9088024923534033,
+        0.978106664715246
+      ],
+      "null_self_fraction": 1.0732860339246773,
+      "sink_specific": false
+    },
+    "basis": "the matched-mass null itself degrades position (107% of ablation) as much as the sink (Excess CI brackets 0) \u21d2 generic attention disruption, not sink-specific"
+  }
+}
