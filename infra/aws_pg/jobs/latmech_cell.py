@@ -117,15 +117,33 @@ def main():
             cond_info["emrand_E"] = sum(factors[k]["emrand_E"] for k in dkeys)
             del pg_before
         elif args.condition == "shrink_perturb":
+            # H-basin: per-matrix magnitude-MATCHED to the content ablation (§5). Load the carrier for
+            # each matrix's removed energy; perturb so ‖W'−W‖_F == sqrt(removed_E[k]) (λ from --sp-lam,
+            # default 1.0 → matched noise). Makes the basin move magnitude-comparable to content/emrand
+            # (not a free-energy artifact, §8-T3).
+            assert args.carrier, "shrink_perturb requires --carrier (per-matrix content magnitude match)"
+            cpath = args.carrier
+            if cpath.startswith("s3://"):
+                import subprocess
+                cpath = str(out / "carrier.pt")
+                subprocess.run(["aws", "s3", "cp", args.carrier, cpath, "--region", "us-east-1"],
+                               check=True)
+            cfac = torch.load(cpath, map_location="cpu")
             base_sd = {k: v.detach() for k, v in lm.state_dict().items()}
-            ov = {}
+            g = torch.Generator(device=device).manual_seed(args.seed)
+            ov, tot2 = {}, 0.0
             for k in dkeys:
                 Wm = lm.get_parameter(k).detach().float().to(device)
-                ov[k] = Lm.shrink_perturb(Wm, args.sp_lam, args.sp_sigma,
-                                          seed=args.seed).to(device).to(torch.bfloat16)
+                target_fro = float(cfac[k]["removed_E"]) ** 0.5
+                noise = torch.randn(Wm.shape, generator=g, device=device, dtype=torch.float32) * Wm.std()
+                cur = float(noise.norm())
+                if cur > 0:
+                    noise = noise * (target_fro / cur)
+                ov[k] = (args.sp_lam * Wm + noise).to(torch.bfloat16)
+                tot2 += target_fro ** 2
             from infra.aws_pg.jobs.e4_compress_curve import _set_decoder
             _set_decoder(lm, base_sd, ov, device)
-            cond_info.update({"sp_lam": args.sp_lam, "sp_sigma": args.sp_sigma})
+            cond_info.update({"sp_lam": args.sp_lam, "matched_total_fro": tot2 ** 0.5})
             del pg_before
         elif args.condition == "interp":
             floor = H.build_random_after(pg_before, paths, device, seed=args.decoder_seed)

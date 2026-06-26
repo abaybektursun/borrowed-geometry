@@ -68,3 +68,12 @@ cloze λ = 1 (frozen); recipe = r512 / α=r / lr 5e-6 / 1 epoch / batch 8 / warm
 frozen). MDE rule + the §6 verdict logic are frozen in the prereg.
 
 **Open.** Run the discovery calibration (full grid-subset) → record carrier-k here → run confirmation.
+
+**Amendment (pre-confirmation, same day).** Found a code-spec gap while preparing the grid: the cell's
+`shrink_perturb` (H-basin arm) applied a single global σ, but prereg §5 requires it
+**magnitude-matched** to the content ablation. Fixed to per-matrix matching — perturb each decoder
+matrix so `‖W'−W‖_F == sqrt(removed_E[k])` from the carrier (λ from `--sp-lam`, default 1.0). Re-froze
+`latmech-prereg` (tag moved forward). Legitimate: NO confirmation data has been touched. Initial freeze
+was `6b65d65`; the moved tag records the amended freeze SHA. Launched Phase-1 calibration+smoke pipeline
+(`results/latmech-calib`, p5→g6e): full discovery-grid carrier-k sweep + deleted/random_floor/content
+cell smokes (validate cell wiring before the ~18-GPU-h grid).
