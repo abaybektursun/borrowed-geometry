@@ -105,8 +105,8 @@ def main():
         prm = lm.get_parameter(k)
         prm.requires_grad_(True)
         train_params.append((k, prm))
-    if hasattr(model, "gradient_checkpointing_enable"):
-        model.gradient_checkpointing_enable()
+    # NO gradient checkpointing: full-decoder FT at small batch/seq fits the L40S (~15GB) without it,
+    # and reentrant checkpointing errors when no forward INPUT requires grad (only the weights do).
     model.train()
 
     wiki = [t for t in load_dataset(TE.WIKITEXT_REPO, TE.WIKITEXT_CONFIG)["train"]["text"]
