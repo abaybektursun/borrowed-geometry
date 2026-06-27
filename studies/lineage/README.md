@@ -117,12 +117,24 @@ a usable **WITHIN-family resolution is not robustly demonstrated** (`H_between-r
 cluster still saturated ρ=0.12). So the cheap gauge triages REGIMES, not siblings — the practical
 fine-triage that would clear the bar is **not supported at this power**
 ([`paligemma1-pi0/research/2026-06-24_savc_result.md`](paligemma1-pi0/research/2026-06-24_savc_result.md)).
-Open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
+**LATMECH (2026-06-26) executed the mechanism question on the Gemma-2 single hop** — *what sets re-entry
+cost when a deleted capability is re-learnable: content vs basin vs data?* A content-ablation × shrink-perturb
+MDE on the sealed half (n=7453 × 3 seeds) returns **H_store by the §6 rule** (Δ=RF(emrand)−RF(content)
++0.85/+0.86/+0.93) **but a top-σ de-confound collapses the claim**: removing the top-σ principal directions
+(no content gradient) reproduces the re-entry crater identically, while a **random σ-matched** removal (and
+the low-σ tail, and a magnitude-matched basin perturbation) all RECOVER. So *re-learnability is scaffolded by
+the top-σ PRINCIPAL subspace, not cloze-content specifically* (content↔top-σ overlap 0.35) — the energy-matched
+null never controlled the σ-profile (W12 *energy≠function*). **Diagnostic, not predictive∧novel∧practical.**
+([`paligemma2/research/2026-06-26_latent_mechanism_journal.md`](paligemma2/research/2026-06-26_latent_mechanism_journal.md) RESULT §.)
+
+Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
 confound that SAV could only observe correlationally. Immediate prerequisite: a ~3 GPU-h **rank-floor
 finder** (r32/r16/r8 at scale-1) to decide whether CONSUME's relearning probe needs a rank axis at
-all. Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
+all. A clean re-do of the LATMECH MDE would need a **σ-profile-matched** content null (content-gradient
+selection vs random selection *within the top-σ band*), since the energy-matched null is insufficient.
+Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
 
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
