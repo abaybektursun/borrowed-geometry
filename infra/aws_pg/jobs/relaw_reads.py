@@ -16,8 +16,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
+import shutil
 import subprocess
+
+
+def _free_hf_cache(unit, kind):
+    """Drop a model's HF cache snapshot after its decoder is extracted (only the decoder mattered) —
+    keeps peak disk at base + one model (the 200GB root cannot hold all 15 at once). Best-effort
+    cleanup, not science: rmtree is tolerant; the SVD/IO that matters already failed loud upstream."""
+    hub = os.environ.get("HF_HUB_CACHE") or os.path.expanduser("~/.cache/huggingface/hub")
+    name = ("models--google--" + unit) if kind != "chain" else ""
+    if name:
+        d = os.path.join(hub, name)
+        if os.path.isdir(d):
+            shutil.rmtree(d, ignore_errors=True)
 
 
 def main():
@@ -92,7 +106,8 @@ def main():
         Ub, Vb = truncated_svd(Wb)
         base_fac[k] = (Ub, Vb)
         base_fro2[k] = float((Wb ** 2).sum())
-    print(f"[RELAW-READS] base SVD cached (top-{r_max}).", flush=True)
+    _free_hf_cache(ent.repo_id.split("/")[-1], "n5c")     # base decoder tensors live in RAM now
+    print(f"[RELAW-READS] base SVD cached (top-{r_max}); base disk cache freed.", flush=True)
 
     def load_ft(unit):
         if by_unit[unit]["kind"] == "chain":
@@ -136,6 +151,7 @@ def main():
               f"R_dist={r_dist:.4f} R_prin@{r_max}={rprin[str(r_max)]:.4f} "
               f"R_prin@8={rprin['8']:.4f}", flush=True)
         del dec_u
+        _free_hf_cache(unit, by_unit[unit]["kind"])      # free disk before the next download
 
     rep = {"object": "relaw_reads_v1", "family": "sav_pg1", "generation": "gemma1_18L",
            "n_units": len(rows), "r_grid": r_grid, "base_repo": ent.repo_id,
