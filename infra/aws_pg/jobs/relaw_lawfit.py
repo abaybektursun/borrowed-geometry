@@ -42,15 +42,17 @@ def _heldout_lift(interior, held, r, read_key):
     read predicts the held-out fine-tune's G better than weight-distance alone."""
     import numpy as np
 
-    def fit_predict(cols_train, y_train, cols_held):
+    def fit_predict(cols_train, y_train, x_held):
+        """OLS (intercept + standardized predictors) on the interior; predict ONE held point.
+        x_held is the held point's 1-D feature vector (length = n predictors)."""
         mu = cols_train.mean(0)
         sd = cols_train.std(0)
         assert (sd > 0).all(), "constant predictor in held-out fit"
         Z = (cols_train - mu) / sd
         A = np.column_stack([np.ones(len(y_train)), Z])
         w, *_ = np.linalg.lstsq(A, y_train, rcond=None)
-        zh = (cols_held - mu) / sd
-        return w[0] + zh @ w[1:]
+        zh = (np.asarray(x_held, float) - mu) / sd            # (n_feat,)
+        return float(w[0] + zh @ w[1:])                       # scalar prediction
 
     gi = np.array([u["G"] for u in interior], float)
     gh = held["G"]
@@ -60,10 +62,10 @@ def _heldout_lift(interior, held, r, read_key):
     rh = held["R_prin"][str(r)] if read_key == "R_prin" else held[read_key]
     pred_base = fit_predict(di.reshape(-1, 1), gi, np.array([dh]))
     pred_aug = fit_predict(np.column_stack([di, ri]), gi, np.array([dh, rh]))
-    err_base = float((gh - pred_base[0]) ** 2)
-    err_aug = float((gh - pred_aug[0]) ** 2)
+    err_base = float((gh - pred_base) ** 2)
+    err_aug = float((gh - pred_aug) ** 2)
     return {"err_base": err_base, "err_aug": err_aug, "lift": err_base - err_aug,
-            "pred_base": float(pred_base[0]), "pred_aug": float(pred_aug[0]), "g_true": float(gh)}
+            "pred_base": pred_base, "pred_aug": pred_aug, "g_true": float(gh)}
 
 
 def main():
