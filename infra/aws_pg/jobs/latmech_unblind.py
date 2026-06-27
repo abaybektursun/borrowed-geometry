@@ -23,7 +23,7 @@ import pathlib
 def _load_cells(cells_dir, split, arm):
     """{(condition, n, seed): row} for cells matching split+arm."""
     by_key = {}
-    for p in sorted(pathlib.Path(cells_dir).glob("cell_*.json")):
+    for p in sorted(pathlib.Path(cells_dir).rglob("cell_*.json")):
         row = json.loads(p.read_text())
         if row["eval_split"] != split or row["arm"] != arm:
             continue
@@ -39,7 +39,7 @@ def _fetch_cells_s3(prefixes, dest):
     dest.mkdir(parents=True, exist_ok=True)
     for pre in prefixes:
         subprocess.run(["aws", "s3", "cp", pre, str(dest), "--recursive",
-                        "--exclude", "*", "--include", "cell_*.json",
+                        "--exclude", "*", "--include", "*cell_*.json",
                         "--region", "us-east-1"], check=True)
     return dest
 

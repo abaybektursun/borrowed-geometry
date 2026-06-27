@@ -20,7 +20,7 @@ import pathlib
 
 def _load_cells(cells_dir, split, arm="cap"):
     by = {}
-    for p in sorted(pathlib.Path(cells_dir).glob("cell_*.json")):
+    for p in sorted(pathlib.Path(cells_dir).rglob("cell_*.json")):
         r = json.loads(p.read_text())
         if r["eval_split"] != split or r["arm"] != arm:
             continue
@@ -28,10 +28,21 @@ def _load_cells(cells_dir, split, arm="cap"):
     return by
 
 
+def _fetch_cells_s3(prefixes, dest):
+    import subprocess
+    dest.mkdir(parents=True, exist_ok=True)
+    for pre in prefixes:
+        subprocess.run(["aws", "s3", "cp", pre, str(dest), "--recursive",
+                        "--exclude", "*", "--include", "*cell_*.json", "--region", "us-east-1"], check=True)
+    return dest
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cells", required=True)
+    ap.add_argument("--cells", default="")
+    ap.add_argument("--cells-s3", default="", help="comma-list of S3 prefixes to pull cell_*.json from")
     ap.add_argument("--metrics", default="", help="latmech_metrics.json (for the verdict in F1 title)")
+    ap.add_argument("--metrics-s3", default="", help="s3 path to latmech_metrics.json")
     ap.add_argument("--split", default="confirmation", choices=["bucket", "confirmation"])
     ap.add_argument("--budget", type=int, default=16000)
     ap.add_argument("--seed", type=int, default=1337, help="seed whose cells anchor the figures")
@@ -40,6 +51,13 @@ def main():
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.cells_s3:
+        args.cells = str(_fetch_cells_s3([p.strip() for p in args.cells_s3.split(",")], out / "cells"))
+    if args.metrics_s3:
+        import subprocess
+        args.metrics = str(out / "metrics.json")
+        subprocess.run(["aws", "s3", "cp", args.metrics_s3, args.metrics, "--region", "us-east-1"], check=True)
+    assert args.cells, "need --cells or --cells-s3"
 
     import numpy as np
     import matplotlib

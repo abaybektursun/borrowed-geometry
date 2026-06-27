@@ -139,6 +139,97 @@ r512/α=r/lr5e-6/1ep/batch8/warmup0.03, as 3 per-seed pipelines. Then `latmech_u
 relearning) makes a LOW-POWER MDE likely → I expect RF_content ≈ RF_emrand (H-store not strongly
 supported at this carrier) is a live outcome; will report whatever lands, with the dynamic-range caveat.
 
+## 2026-06-26 — UNBLIND (sealed half, n=7453, 3 seeds): verdict H_store BY RULE, but a CONFOUND
+
+Single formal unblind (`latmech_unblind`, frozen §6 rule). **Verdict = H_store, seed-stable**; MDE
+Δ=RF(emrand)−RF(content) = **+0.849 / +0.859 / +0.932** (seeds 1337/38/39), all CI ≫ 0; FDR family
+all exclude 0 (MDE, comp_matched, shrink_perturb).
+
+**RAW MCQ @16k (verified from cell artifacts — NOT just RF):**
+
+| | deleted | random_floor | content | emrand | shrink_perturb |
+|---|---|---|---|---|---|
+| MCQ% | 42.0/41.8/41.4 | 22.7/23.2/22.9 | **22.89/22.89/22.89** | 39.3/38.9/40.2 | 40.2/39.3/40.9 |
+| train loss | 0.48/0.35/0.91 | 1.39/1.42/1.36 | **1.37/1.32/1.39** | 1.13/0.60/0.72 | 1.04/0.27/0.84 |
+
+**Mechanism (from the raw numbers):** content-ablation → MCQ at the **from-scratch floor**, training
+loss **stuck at random-init level**, MCQ **identical across seeds** (adapter learned nothing, B≈0). This
+*is* the H_store prediction (remove the content → re-acquisition reverts to from-scratch). emrand +
+shrink-perturb re-learn to near-ceiling → the effect is NOT generic energy and NOT basin.
+
+**⚠️ CONFOUND (the elegant-result scrutiny, MANDATORY epistemics).** The content carrier (top-4 by
+**content-gradient**) very likely coincides with the **top-σ principal directions** of W (removed_E≈2718
+concentrated in 4 dirs/matrix). The energy-matched `emrand` removes the same energy from the **low-σ
+tail** — so the contrast controls ENERGY but **not the σ-profile**. The result may be *"removing the
+principal subspace breaks re-acquisition"* (a real but weaker/known claim, W12 energy≠function) rather
+than *"content-gradient-specific scaffold."* The pre-registered controls do NOT screen this.
+
+**Decisive de-confound (running):** a **top-σ ablation** — remove the top-4 by singular value (NOT by
+content gradient), same k, same per-matrix energy. If top-σ ablation ALSO tanks re-entry → it is
+principal-subspace removal (content-gradient selection incidental); if top-σ leaves re-entry intact while
+content tanks it → genuinely content-gradient-specific (H_store stands sharply). NO rule swap: the §6
+verdict is recorded as H_store; the de-confound + critic determine how it is CLAIMED (the bar is
+predictive∧novel∧practical, and a principal-removal artifact would not clear "novel").
+
+**Open.** top-σ control (3 cells) + adversarial critic → then the result doc (verdict + confound
+resolution + figures). GPU so far ≈ 37 GPU-h.
+
+## 2026-06-26 — adversarial critic: CONFOUNDED (leaning ARTIFACT); de-confound running
+
+Independent critic (general-purpose agent, read the code) verdict: **CONFOUNDED**, leaning ARTIFACT.
+- **MDE plumbing CORRECT** (sign, anchoring floor=random_floor/ceiling=deleted, pairing, bootstrap,
+  B=0 zero-delta adapter, apply_carrier off the deleted weights — all verified in code).
+- **The NULL is the flaw:** `energy_matched_random_idx` matches Σσ² but, excluding the carrier, draws
+  from the **low-σ tail**; the content carrier's 2718 energy sits in **4 high-σ principal directions**.
+  Energy matched (verified: removed_E 2718.3 vs emrand_E 2751.5, 1.2%), **σ-profile NOT** → the MDE
+  measures *principal-subspace removal* (W12 energy≠function), not content-gradient specificity.
+- **Trainability tell:** content MCQ **identical 22.89 across seeds** + loss stuck at random-init →
+  representational collapse (rank-512 adapter can't escape), the signature of a gutted principal
+  subspace, not a trainable "from-scratch blank slate."
+- **Minor:** `mde_verdict` is called with `mde_fdr_ok=True` hardcoded (FDR computed but not fed back);
+  immaterial here (Δ≫0) but a fidelity gap.
+- **Bar:** does NOT clear predictive∧novel∧practical as it stands — "removing each matrix's principal
+  directions breaks re-acquisition" is true but not novel and yields no content-insulation lever.
+
+**Adjudicators:** (1) **top-σ ablation** (running, `latmech_topsig` — remove top-4 BY σ): if it tanks
+re-entry like content ⇒ principal-removal (confounded); if it spares re-entry ⇒ content-specific.
+(2) gold-standard null (if needed): **random rotation WITHIN the top-σ span** (matches energy AND
+σ-profile, scrambles content selection). NO rule swap — the §6 verdict stays H_store; the de-confound
+sets how it is CLAIMED (almost certainly: H_store CONFOUNDED → not a clean predictive∧novel∧practical win,
+consistent with W12/W14/W15).
+
+**Open.** top-σ result → (likely) within-top-σ-random null → result doc.
+
+## 2026-06-26 — DE-CONFOUND: top-σ ablation reproduces the tank → H_store CONFOUNDED (principal removal)
+
+**top-σ ablation** (remove top-4 BY σ, no content gradient; s1337, n=16000, sealed half):
+MCQ **22.9** (= content 22.89 = random_floor 22.72), cloze **26.6** (≈ floor 26.2), train loss **1.36**
+(stuck at random-init). i.e. **identical to the content carrier in every respect.**
+
+| condition (s1337) | MCQ@16k | cloze | train loss | re-entry |
+|---|---|---|---|---|
+| deleted (ceiling) | 42.02 | 31.8 | 0.48 | full |
+| emrand (low-σ tail, energy-matched) | 39.27 | 30.1 | 1.13 | near-full |
+| shrink_perturb (basin) | 40.17 | 30.2 | 1.04 | near-full |
+| **content (content-gradient top-4)** | **22.89** | 26.0 | 1.37 | **floor** |
+| **top-σ (top-4 by σ)** | **22.9** | 26.6 | 1.36 | **floor** |
+| random_floor | 22.72 | 26.2 | 1.39 | floor (reference) |
+
+**Verdict on the claim: H_store (by the frozen §6 rule) is CONFOUNDED — it is PRINCIPAL-SUBSPACE
+REMOVAL, not content-gradient specificity.** Removing the top-σ principal directions of every decoder
+matrix destroys re-acquisition; the content-gradient selection picks ≈the same high-σ directions
+(content removed_E 2718 < top-σ 3725 ⇒ high-σ but not the absolute top). The pre-registered
+energy-matched null removed the **low-σ tail** (preserved re-entry), so it never tested principal
+removal — the W12 *energy ≠ function* trap, now confirmed on the re-entry axis. **No rule swap:** the §6
+verdict remains H_store; the de-confound sets the CLAIM. **Does NOT clear predictive∧novel∧practical**
+("removing principal directions breaks re-acquisition" is neither novel nor a content-insulation lever).
+Consistent with W12/W14/W15: cloze-content is NOT isolable as a low-rank carrier distinct from the
+principal subspace.
+
+**randspan (gold-standard null, running):** random σ-matched directions within the top-64 band at
+content's energy — expected to ALSO tank (confirming any high-σ-band removal breaks re-entry,
+content-agnostic). Then: result doc + figures + RESEARCH_INDEX row.
+
 **Amendment (pre-confirmation, same day).** Found a code-spec gap while preparing the grid: the cell's
 `shrink_perturb` (H-basin arm) applied a single global σ, but prereg §5 requires it
 **magnitude-matched** to the content ablation. Fixed to per-matrix matching — perturb each decoder
@@ -147,3 +238,83 @@ matrix so `‖W'−W‖_F == sqrt(removed_E[k])` from the carrier (λ from `--sp
 was `6b65d65`; the moved tag records the amended freeze SHA. Launched Phase-1 calibration+smoke pipeline
 (`results/latmech-calib`, p5→g6e): full discovery-grid carrier-k sweep + deleted/random_floor/content
 cell smokes (validate cell wiring before the ~18-GPU-h grid).
+
+---
+
+# RESULT (final, 2026-06-26) — LATMECH: re-learnability is scaffolded by the PRINCIPAL subspace; the H_store "content-specific" claim is CONFOUNDED
+
+*(Recorded in this journal as the canonical result — no standalone `*_result.md` snapshot, per the
+no-result-snapshot discipline. Every number recomputes from its S3 artifact at the cited prefix; freeze
+tag `latmech-prereg`. GPU ≈ 41 GPU-h total, all self-terminating, $0 idle.)*
+
+## Headline
+On the sealed confirmation half (n=7453, 3 seeds), the frozen §6 rule returns **H_store** (MDE
+Δ=RF(emrand)−RF(content) = **+0.849/+0.859/+0.932**, all CI≫0, seed-stable, FDR-passed). **But the
+de-confound shows this is PRINCIPAL-SUBSPACE dependence, not cloze-content specificity:** removing the
+top-σ principal directions (no content gradient) reproduces the re-entry collapse identically, while a
+**random σ-matched** removal within the same top-band **recovers**. So: *re-acquisition of the deleted
+MMLU capability is scaffolded by a small set of the decoder's top-σ principal directions* — remove them
+and 16k examples + an r512 adapter recover **nothing** (reverts to from-scratch); the content-gradient
+carrier merely overlaps those directions. **Diagnostic-grade — does NOT clear predictive∧novel∧practical.**
+
+## The decisive evidence (MCQ@16k re-entry; floor=random_floor 22.7, ceiling=deleted 42.0)
+| condition | construction | MCQ@16k | re-entry | role |
+|---|---|---|---|---|
+| deleted | content preserved (REPRICE) | 42.0 (×3 seeds) | full (RF=1) | ceiling |
+| content | project out top-4 by **content-gradient** | **22.89 (×3, identical)** | **floor (RF≈0)** | MDE target |
+| top-σ | project out top-4 by **σ** (no gradient) | **22.9** | **floor** | **de-confound** |
+| randspan | random σ-matched within top-64, content's energy | **38.5** | recover (RF≈0.81) | **gold-std null** |
+| emrand | energy-matched **low-σ tail** | 39.3 (×3) | recover (RF≈0.86) | preregistered null |
+| shrink_perturb | basin, magnitude-matched | 40.2 (×3) | recover (RF≈0.91) | H-basin arm |
+| random_floor | fully random decoder | 22.7 (×3) | floor | reference |
+
+- **content ≈ top-σ in every metric** (MCQ, cloze drop, stuck train-loss) ⇒ a pure-σ selection
+  reproduces the effect ⇒ the content gradient adds **no specificity beyond hitting principal directions**.
+- **content↔top-σ subspace overlap = 0.35 mean / 0.25 median** (`results/latmech-overlap`): the two are
+  *partially* coincident (share ~1 of 4 dirs) — both are high-σ/critical, neither identical nor disjoint.
+- **randspan RECOVERED** (corrects my pre-result prediction that it would tank): random σ-matched removal
+  within the top band recovers ⇒ it is the **specific top-few principal directions**, not the σ-band or
+  the energy, that are load-bearing.
+- **Basin ruled out** (shrink_perturb recovers, RF≈0.91) and **generic energy ruled out** (emrand
+  recovers). So among H_store/H_basin/H_data, the operative axis is **a specific principal subspace**.
+
+## §11 prediction grid (filled 1:1, whatever the result)
+| quantity | pre-unblind prediction (logged) | unblind value |
+|---|---|---|
+| carrier-k (frozen on discovery) | — | **4** (smallest contrast-CI>0) |
+| validity gate (content vs emrand cloze) | content beats emrand | PASS (contrast CI>0 all k) — but energy-, not σ-, matched |
+| MDE Δ_content−Δ_emrand on RF_MCQ(16k) | lean >0 (H-store), uncertain | **+0.849/+0.859/+0.932, CI≫0** |
+| seed-stability (3 seeds) | same sign | **yes (all +)** |
+| C_sp−C_deleted (shrink-perturb) | brackets 0 (H-store) | **−0.03..−0.13** (basin barely matters → ¬H-basin) |
+| competence-matched vs deleted | deleted cheaper | content RF−deleted ≈ **−0.99** |
+| cloze-during-relearning @ content-ablated | restores / floor | **floor** (cloze not restored) |
+| H-readout-only (consumed end) | — | **not run** (Arm-2 spectrum descoped) |
+| Arm-2 winning predictor (content vs basin) | content if H-store | **not run** |
+| Arm-4 Gemma-1 chain | sign matches / single-hop | **not run** |
+| **named verdict** | — | **H_store by rule; CONFOUNDED → principal-subspace; DIAGNOSTIC** |
+
+## Bar (predictive ∧ novel ∧ practical — all three required)
+- **Predictive:** partial — the rule predicted the MDE sign, but the *mechanism* is principal-removal,
+  not the content scaffold the prereg hypothesized.
+- **Novel:** **NO** — "removing a weight matrix's principal directions breaks re-acquisition" is expected.
+- **Practical:** **NO** — yields no content-insulation lever (you cannot cheaply insulate "the principal
+  subspace"; it carries the model). ⇒ **does not clear the bar.** A real, clean diagnostic dissociation
+  (re-learnability is principal-subspace-scaffolded; robust to tail/random/basin perturbation),
+  consistent with W12 *energy≠function* / W14 distributed / W15 no-separable-subspace.
+
+## Honest scope / what a clean H_store would have required
+- The pre-registered emrand null controls **energy** but not the **σ-profile** (§8-T2 was insufficient) —
+  the live lesson. A content-specificity claim needs the carrier to beat a **σ-profile-matched** null
+  *and* to be **distinct** from top-σ; here top-σ reproduces it and overlap is 0.35.
+- Single-seed for the top-σ/randspan de-confounds (the content effect was deterministic — identical
+  across 3 seeds — so 1 seed is adequate; a 3-seed replication of the de-confound is the cheap follow-up).
+- Arm-2 (deletion spectrum / law), Arm-3 (rank-constrained), Arm-4 (Gemma-1) were not reached — the MDE
+  confound makes them moot until the carrier is re-specified σ-profile-controlled.
+
+## Provenance
+Freeze `latmech-prereg`. Confirmation grid: `results/latmech-grid-s{1337,1338,1339}` (5 conds @ n=16000).
+Unblind: `results/latmech-unblind3/out/latmech_metrics.json`. De-confounds:
+`results/latmech-topsig` (top-σ), `results/latmech-randspan` (random σ-matched), `results/latmech-overlap`
+(subspace overlap). Calibration/carrier: `results/latmech-calib3` (carrier.pt @ k=4). Adversarial critic
+(general-purpose agent) flagged the σ-profile confound independently. All cells recompute from the cited
+S3 prefixes.
