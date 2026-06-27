@@ -112,3 +112,39 @@ craters MORE ⇒ H-spec. `randspan` kept as the band-recovery control. Amended
 computed between the two freezes ⇒ a clean pre-unblind logical fix, not a result-driven swap.
 - Arm-1 added compute: top-σ + randspan at seeds 1338,1339 (content/deleted/floor already 3-seed in the
   LATMECH grid; top-σ/randspan at 1337 exist). Lean: H-prin (content≈top-σ), seed-stable.
+
+### 2026-06-27 · UNBLIND: MDE = H-probe, Arm-1 = H-prin · the decisive results · open
+
+Reads at `relaw_reads2` (base PG1, 15 FT units, all r); lawfit at `relaw_lawfit3` (held-out
+`refcoco-seg`, n_perm 5000); Arm-1 at `relaw_arm1` (3 seeds). Recompute from these artifacts.
+
+**MDE (Q2 predictive) → H-probe.** No cheap static read is a robust out-of-sample predictor of
+re-learnability beyond weight-distance at the §6 bar.
+- `R_prin | R_dist`: **ΔLOO-R² = −1.054, perm-p = 0.95**, held-out lift −0.005. R_prin adds NOTHING
+  beyond weight-distance → effectively **H-dist**: principal-subspace survival ≈ "how big the FT was".
+  The SAV near-task family is **substrate-saturated** — R_prin ∈ [0.95, 1.00] (n5c all ≈0.998), R_dist
+  ∈ [0.003, 0.19]; both just track FT magnitude. within-family (overlap>0.62, n=14) ΔLOO-R² = −21.5
+  (catastrophic overfit; zero within-family resolution) — the SAV-C saturation lesson, now for weights.
+- `R_ovl | R_dist`: ΔLOO-R² = +0.218, perm-p = 0.022, held-out lift +0.009, FDR-pass — a real
+  **between-regime** signal (the activation gauge separates n5c≈0.83 from scicap/refcoco≈0.62), BUT it
+  is **not LOO-stable** ⇒ fails the robust-law bar. Replicates SAV-C "between-regime-only, coarse".
+- Spearman(read, G): R_prin +0.58 [CI 0.05, 0.89], R_ovl +0.64, R_dist −0.55 (bigger FT → less
+  re-learnable). r* frozen on interior = 512 (LOO-R² by r: 8:−0.63 … 512:+0.66; the apparent interior
+  fit is between-regime, killed by partialling R_dist). Partials "both unique" is a red herring: R_prin
+  beats the WEAKER R_ovl baseline (p=0.035) but not R_dist (p=0.95) — R_dist is the right baseline.
+- Positive control PASSES (planted predictor recovers ΔLOO +0.066, p=0.022 after scaling noise to
+  R_prin's saturated spread); permutation collapses the fit. So H-probe is VALID, not an instrument null.
+
+**Arm-1 (Q1 mechanism) → H-prin (seed-stable 3/3).** `RF_content − RF_topσ` CI = **[−0.001, +0.000]**
+(pooled), signs [−1,−1,−1]; per-seed RF: content {0.009, −0.015, 0.001} ≈ top-σ {0.010, −0.015, 0.001}.
+**Content ablation craters re-entry NO MORE than the same-rank pure-σ removal ⇒ the scaffold is the
+GENERIC top-σ principal subspace, not content-specific directions.** randspan is seed-UNSTABLE
+(RF 0.82/0.14/0.71) — vindicating the pre-unblind correction: `content−randspan` = [−0.60,−0.52] would
+have spuriously screamed "H-spec"; the corrected `content−topσ` gives the clean H-prin.
+
+**Program-bar status:** the PREDICTIVE leg FAILS (H-probe). So the "cheap a-priori reuse predictor" win
+is OUT. Standing contribution = (a) mechanism confirmed across seeds (H-prin: re-learnability rides the
+generic top-σ principal substrate; diagnostic/novel), (b) a clean NEGATIVE (weight-principal survival is
+NOT a within-family predictor; near-task FTs are substrate-saturated). Arm-3 (insulation) now decides
+whether there is still a PRACTICAL lever (protect the substrate during FT → preserve re-learnability).
+- Arm-3 triplet (standard/off/into @ 1337) launched; smoke confirmed the full-decoder-FT pipeline runs.
