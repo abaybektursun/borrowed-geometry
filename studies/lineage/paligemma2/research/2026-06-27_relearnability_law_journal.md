@@ -98,3 +98,17 @@ Three gates on remote `pg` CPU (`r7i.2xlarge`, `--no-weights`; nothing heavy run
 `paligemma-3b-ft-refcoco-seg-224`. FROZEN on tag `relaw-prereg`.
 - Open: execute decisive-first — preflight (reproduce LATMECH content RF≈0.01 / randspan≈0.82) → MDE
   (SAV `relaw_reads` + `relaw_lawfit`) → Arm-1 σ-gate → Arm-2/3/4 → unblind + critic + figures.
+
+### 2026-06-27 · pre-unblind Arm-1 rule correction (content vs top-σ, not randspan) · why · open
+
+A deeper critic pass on the Arm-1 rule (BEFORE running any added-seed contrast) found it logically
+mis-specified. The frozen denominator was `randspan` (random σ-energy-matched within the top-M=64 band) —
+but randspan matches σ-ENERGY over a wide band, so it typically misses the critical top-RANK directions
+(LATMECH seed 1337: content RF≈0.01 ≈ **top-σ RF≈0.01**, both crater; randspan RF≈0.82 recovers). So
+"content craters more than randspan" (−0.81) would have **mislabelled H-prin as H-spec**. The correct
+content-specificity discriminator is **content vs top-σ** (same rank): content ≈ top-σ ⇒ H-prin; content
+craters MORE ⇒ H-spec. `randspan` kept as the band-recovery control. Amended
+§0/§1.4/§1.5/§2.2/§2.5/§3.2/§5/§6/§11; tag `relaw-prereg` moved to the amendment commit. No contrast was
+computed between the two freezes ⇒ a clean pre-unblind logical fix, not a result-driven swap.
+- Arm-1 added compute: top-σ + randspan at seeds 1338,1339 (content/deleted/floor already 3-seed in the
+  LATMECH grid; top-σ/randspan at 1337 exist). Lean: H-prin (content≈top-σ), seed-stable.

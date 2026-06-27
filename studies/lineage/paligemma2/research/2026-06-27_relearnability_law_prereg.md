@@ -8,6 +8,17 @@
 - **Sealed held-out SAV member (named blind at freeze, alphabetical median of the 15 PG1 fine-tune
   units):** `paligemma-3b-ft-refcoco-seg-224`. Tested ONCE for the MDE held-out lift (§3.1/§6); never
   used to freeze r or the rules.
+- **⚠️ Pre-unblind correction to the Arm-1 rule (2026-06-27, BEFORE any Arm-1 contrast at the added
+  seeds was computed; logged in the journal).** The original frozen Arm-1 denominator was `randspan`
+  (random σ-energy-matched within the top-M band). A critic pass caught that randspan matches σ-*energy*
+  over a wide band, so it usually misses the critical top-*rank* directions — making "content craters
+  more than randspan" **mislabel H-prin as H-spec** (LATMECH at seed 1337: content RF≈0.01 ≈ top-σ
+  RF≈0.01, both crater; randspan RF≈0.82 recovers). The correct content-specificity discriminator is
+  **content vs top-σ** (same rank, content-selection vs σ-selection): H-spec iff content craters MORE
+  than top-σ; content ≈ top-σ ⇒ H-prin. `randspan` is retained as the **band-recovery control** (shows
+  the scaffold is the specific top-rank subspace, not diffuse band energy). This is a logical fix to a
+  mis-specified rule, made pre-unblind; **both** contrasts (content−top-σ AND content−randspan) are
+  reported. §3.2/§5/§6/§11 below reflect the corrected rule (tag moved to the correction commit).
 - **R_prin base = PG1 (`paligemma-3b-pt-224`)** (§2.1): R_prin/R_dist measure the TASK fine-tune's
   effect on PG1's principal substrate (PG1→ft), isolating within-family dynamic range — NOT the
   gemma-2b→ft chain, which is dominated by the shared PaliGemma-pretraining hop and would have near-zero
@@ -91,12 +102,12 @@ fine-tune (gradient-orthogonalised FT) **preserve** re-learnability past a match
 - **H-prin — generic principal substrate.** Re-learnability is set by the survival of the base model's
   **top-σ principal subspace** through the fine-tune (the dominant representational structure), *not* any
   capability-specific trace. Predictor `R_prin` (base→FT principal overlap) predicts G; ablating the
-  principal subspace craters G; the σ-matched content carrier ablation craters G **no more than**
-  σ-matched-random. *(LATMECH's leaning; the leading hypothesis.)*
+  principal subspace craters G; the content-carrier ablation craters G **no more than** the same-rank
+  **top-σ** ablation (content ≈ top-σ). *(LATMECH's leaning; the leading hypothesis.)*
 - **H-spec — capability-specific carrier.** Re-learnability is set by a **capability-specific** subspace
-  (the content directions that carry *that* capability). The σ-matched content carrier ablation craters G
-  **more than** σ-matched-random (CI-separated); a capability-specific read `R_spec` predicts G **beyond**
-  `R_prin`. *(The "huge" content-targeted version.)*
+  (the content directions that carry *that* capability). The content-carrier ablation craters G **more
+  than** the same-rank **top-σ** ablation (CI-separated); a capability-specific read `R_spec` predicts G
+  **beyond** `R_prin`. *(The "huge" content-targeted version.)*
 - **H-overlap — representation distance.** Re-learnability is set by **activation-space** overlap (SAV-B's
   L9 subspace gauge), which may be a downstream shadow of, or independent from, weight-space `R_prin`.
 - **H-dist — trivial magnitude (the boring baseline).** Re-learnability is just "the fine-tune moved
@@ -112,14 +123,14 @@ overlap) — Arm-2 partials them apart and reports `H-prin≈overlap` as a refin
 | Hypothesis | Killed by (primary readout + frozen rule) |
 |---|---|
 | **H-prin** | (a) `R_prin` does **not** beat `R_dist` out-of-sample (ΔLOO-R²(R_prin\|R_dist) perm-p ≥ 0.05, no held-out lift) on the SAV family [MDE]; **or** (b) ablating the principal subspace does **not** crater G past a matched null (it already did in LATMECH — top-σ RF≈0.01 vs randspan 0.82 — so this is a positive control here); **or** (c) `R_spec` beats `R_prin` (Arm-1+2) ⇒ H-spec. |
-| **H-spec** | The σ-matched content-carrier ablation craters re-entry **no more than** σ-matched-random (Arm-1: `RF_content − RF_randspan` CI ⊅ <0) **and** `R_spec` adds nothing over `R_prin` out-of-sample (ΔLOO-R²(R_spec\|R_prin) perm-p ≥ 0.05). *(LATMECH already hints this — randspan recovered, content↔top-σ overlap 0.35.)* |
+| **H-spec** | The content-carrier ablation craters re-entry **no more than** the same-rank top-σ ablation (Arm-1: `RF_content − RF_topσ` CI ⊅ <0) **and** `R_spec` adds nothing over `R_prin` out-of-sample (ΔLOO-R²(R_spec\|R_prin) perm-p ≥ 0.05). *(LATMECH already hints this — content≈top-σ both crater, content↔top-σ overlap 0.35.)* |
 | **H-overlap** | `R_prin` predicts G **with** `R_ovl` partialled out (ΔLOO-R²(R_prin\|R_ovl) perm-p < 0.05) ⇒ weight-principal carries signal beyond activation overlap (overlap is a shadow). Symmetric test reported. |
 | **H-dist** | Any cheap read beats `R_dist` out-of-sample (ΔLOO-R²(read\|R_dist) perm-p < 0.05 + held-out lift). |
 | **H-probe** | **Any** read with out-of-sample ΔLOO-R² over `R_dist` (perm-p < 0.05) **and** a held-out-family-member lift ⇒ a cheap predictor exists. |
 
 **Strong-inference check.** The MDE (§3.1) forces **opposite** predictions on one primary readout
 (ΔLOO-R²(R_prin\|R_dist) > 0 vs ≤ 0) for {H-prin/H-overlap} vs {H-probe/H-dist}. Arm-1 forces opposite
-signs on `RF_content − RF_randspan` for H-spec vs H-prin. Arm-3 forces opposite signs on
+signs on `RF_content − RF_topσ` for H-spec vs H-prin. Arm-3 forces opposite signs on
 `G_insulated − G_standard` for "causal substrate" vs "predictor-only". No result leaves the favourite
 (H-prin) unfalsified.
 
@@ -147,8 +158,9 @@ signs on `RF_content − RF_randspan` for H-spec vs H-prin. Arm-3 forces opposit
      `R_prin` vs the baseline `R_dist`; secondary `R_ovl`, `R_spec`. Statistic: **ΔLOO-R²(read | baseline)**
      with a permutation null (`savb.delta_loo_perm`).
    - **Arm-1 (mechanism gate, Gemma-2):** weight condition ∈ {`content` (content-gradient top-k),
-     `randspan` (σ-matched random, matched energy AND σ-profile), `deleted` (ref), `random_floor` (floor)};
-     contrast `RF_content − RF_randspan` on re-entry RF_MCQ(16k).
+     `top-σ` (top-k BY σ, content-agnostic — the discriminator), `randspan` (σ-energy-matched band —
+     recovery control), `deleted` (ref), `random_floor` (floor)};
+     contrast `RF_content − RF_topσ` (primary) on re-entry RF_MCQ(16k); `RF_content − RF_randspan` reported.
    - **Arm-3 (causal/practical, Gemma-2):** fine-tune mode ∈ {`standard`, `insulated` (gradients
      orthogonalised off the top-σ principal subspace), `anti-insulated` (gradients projected INTO the
      top-σ subspace — the magnitude-matched adversarial null)}; contrast `G_insulated − G_standard` and
@@ -194,8 +206,8 @@ signs on `RF_content − RF_randspan` for H-spec vs H-prin. Arm-3 forces opposit
    - **Predictive law:** `ΔLOO-R²(read | baseline)` (point) with a **permutation-null p** (`delta_loo_perm`,
      n_perm≥2000) and a **leave-one-fine-tune-out** sensitivity; plus the held-out-family-member OOS R².
      Spearman ρ(read, G) with bootstrap CI (`savb.boot_spearman`) as a secondary.
-   - **Arm-1:** `RF_content − RF_randspan` with **paired cluster bootstrap 95% CI** (`reprice_stats`,
-     clusters = items), across 3 seeds.
+   - **Arm-1:** `RF_content − RF_topσ` (primary discriminator) + `RF_content − RF_randspan` (reported)
+     with **paired cluster bootstrap 95% CI** (`reprice_stats`, clusters = items), across 3 seeds.
    - **Arm-3:** `G_insulated − G_standard` and `G_insulated − G_anti`, paired item bootstrap CI, 3 seeds.
    - **All G are recovery *fractions* (floor/ceiling-anchored), never raw accuracy** — the dispositional
      discipline. Headlines are the **sealed/held-out** estimates (§5).
@@ -220,15 +232,18 @@ This is the cheapest observation that forces the central predictive fork, on dat
 that `R_prin` is judged on the SAME pooled set + within-regime sensitivity, and a between-regime-only
 predictor is reported as such, not inflated to within-family.)*
 
-### §3.2 Arm-1 — the σ-matched mechanism gate (content-specific vs generic-principal; Gemma-2, reuses LATMECH)
-The control LATMECH lacked. On the LATMECH Gemma-2 single-hop deletion, contrast re-entry RF_MCQ(16k)
-under **`content`** (top-k by content-gradient) vs **`randspan`** (random selection **within the top-σ
-band**, matched energy AND σ-profile — `latmech_topsig --mode randspan`), with `deleted`/`random_floor`
-as ceiling/floor, **3 seeds** on the sealed half. **Decisive cut:** `RF_content − RF_randspan` CI < 0
-(content craters re-entry MORE than a σ-matched-random removal) ⇒ **H-spec** (content-specific) ⇒ define
-`R_spec`; CI brackets 0 ⇒ **H-prin** (generic principal). *(LATMECH's single-seed randspan recovered
-[RF 0.82] while content cratered [0.01], content↔top-σ overlap 0.35 — so H-prin is the logged lean; Arm-1
-is the seeded, sealed confirmation that settles it.)*
+### §3.2 Arm-1 — the σ-rank-matched mechanism gate (content-specific vs generic-principal; Gemma-2, reuses LATMECH)
+The control LATMECH lacked at multi-seed. On the LATMECH Gemma-2 single-hop deletion, contrast re-entry
+RF_MCQ(16k) under **`content`** (top-k by content-gradient, `latmech_cell --condition content`) vs the
+**`top-σ`** removal (top-k BY σ, content-agnostic, `latmech_topsig --mode topk`), with `deleted`/
+`random_floor` as ceiling/floor and **`randspan`** (random σ-energy-matched within the top-M band) as the
+band-recovery control, **3 seeds** on the sealed half. **Decisive cut (corrected, see §0):**
+`RF_content − RF_topσ` CI < 0 (content craters re-entry MORE than the same-rank pure-σ removal) ⇒
+**H-spec** (content-specific beyond magnitude) ⇒ define `R_spec`; CI brackets 0 (content ≈ top-σ) ⇒
+**H-prin** (generic principal substrate). The `randspan` recovery confirms the scaffold is the specific
+top-rank subspace, not diffuse band energy. *(LATMECH at seed 1337: content [RF 0.01] ≈ top-σ [RF 0.01],
+randspan recovered [0.82], content↔top-σ overlap 0.35 — H-prin is the logged lean; Arm-1 is the seeded,
+sealed confirmation of seed-stability.)*
 
 ### §3.3 Arm-2 — predictive-law replication + partials (Gemma-2 + cross-generation verdict)
 - **2a (cross-gen replication, verdict-level):** repeat the MDE law-fit independently on the Gemma-2
@@ -295,7 +310,8 @@ content". DISCOVERY/bounding.
 | **Positive: principal-ablation craters G** | LATMECH top-σ / content ablation (RF≈0.01) | the G instrument + the scaffold *necessity* HAVE dynamic range (already shown — re-used as the positive anchor) |
 | **Positive: planted predictor** | inject G = `R_prin` + noise on synthetic units; fit must recover it | the law-fit machinery can detect a real predictor (not impotent) |
 | **Null: weight-distance baseline `R_dist`** | pooled ‖ΔW‖_F | the predictor must beat *trivial magnitude* — the headline denominator |
-| **Null: σ-matched-random ablation `randspan`** | `latmech_topsig --mode randspan` (energy + σ-profile matched) | Arm-1 denominator — isolates content-specificity from principal removal |
+| **Denominator: top-σ ablation** | `latmech_topsig --mode topk` (top-k BY σ, content-agnostic, same rank) | Arm-1 discriminator — content craters MORE than top-σ ⇒ H-spec; content ≈ top-σ ⇒ H-prin |
+| **Band-recovery control: `randspan`** | `latmech_topsig --mode randspan` (σ-energy-matched within top-M) | confirms the scaffold is the specific top-RANK subspace (randspan recovers), not diffuse band energy |
 | **Null: anti-insulated FT** | gradients projected INTO the top-σ subspace, magnitude-matched | Arm-3 denominator — isolates "insulation" from "any matched gradient surgery" |
 | **Shuffle: permuted (read,G) pairing** | permute G across fine-tunes | the law collapses to chance under permutation (`delta_loo_perm`) — the predictive null |
 | **Shuffle: label-permuted relearning** | `relearn` on permuted answer labels (W17 control) | G reflects content re-acquisition, not format |
@@ -314,9 +330,11 @@ member + sealed items (#2).
   it is **leave-one-out stable** (does not depend on any single fine-tune flipping the sign). **H-probe
   SUPPORTED** iff no read clears this. Coarse/between-regime-only resolution (cf. SAV-C) ⇒ reported as a
   *bounding/triage* result, explicitly not within-family.
-- **Arm-1 (mechanism) rule.** **H-spec** iff `RF_content − RF_randspan` bootstrap CI **< 0** (entirely),
-  BH-FDR-surviving, seed-stable (same sign 3/3); else **H-prin**. No rule swap; mixed ⇒ `H-mixed` with
-  the dominant term named.
+- **Arm-1 (mechanism) rule (corrected, §0).** **H-spec** iff `RF_content − RF_topσ` bootstrap CI **< 0**
+  (entirely), BH-FDR-surviving, seed-stable (same sign 3/3); else **H-prin** (content ≈ top-σ). The
+  `randspan` band-recovery control is reported alongside (RF_randspan ≫ RF_topσ confirms the top-rank
+  specificity); `RF_content − RF_randspan` is also reported but is NOT the discriminator (it conflates
+  content-specificity with top-rank membership). No rule swap post-unblind; mixed ⇒ `H-mixed`.
 - **Arm-2b (partials).** `R_prin` is **fundamental over overlap** iff `ΔLOO-R²(R_prin|R_ovl)` perm-p <
   0.05 while `ΔLOO-R²(R_ovl|R_prin)` ≥ 0.05; symmetric ⇒ report `R_prin ≈ R_ovl` (same construct).
 - **Arm-3 (causal/practical) rule.** **Insulation WORKS** iff `G_insulated − G_standard` CI > 0 **AND**
@@ -428,7 +446,9 @@ member + sealed items (#2).
 | **MDE** ΔLOO-R²(R_prin\|R_dist) [perm-p] | *lean:* > 0 (a weight predictor exists), but SAV-C ⇒ between-regime-only is live | ☐ |
 | held-out SAV member OOS R²(R_prin) vs R²(R_dist) | R_prin ≥ R_dist | ☐ |
 | LOO stability of the law (sign) | stable | ☐ |
-| **Arm-1** RF_content − RF_randspan [CI] | < 0? *lean:* brackets 0 ⇒ **H-prin** (LATMECH: randspan recovered) | ☐ |
+| **Arm-1** RF_content − RF_topσ [CI] (discriminator) | *lean:* brackets 0 ⇒ **H-prin** (LATMECH: content≈top-σ, both crater) | ☐ |
+| Arm-1 RF_randspan (band-recovery control) | recovers (≫ RF_topσ) | ☐ |
+| Arm-1 RF_content − RF_randspan [CI] (reported, not discriminator) | < 0 (content & top-σ both crater) | ☐ |
 | Arm-1 seed-stability (3 seeds) | same sign 3/3 | ☐ |
 | **Arm-2b** ΔLOO-R²(R_prin\|R_ovl) / (R_ovl\|R_prin) | R_prin ≥ overlap (weight read ≥ activation), logged-uncertain | ☐ |
 | Arm-2a Gemma-2 law verdict | matches Gemma-1 (cross-gen replication) | ☐ |
