@@ -142,7 +142,11 @@ def main():
                   "spearman_R_prin": SB.boot_spearman(Rpw, Gw, n_boot=a.n_boot, seed=1337)}
 
     # ---- controls ----
-    planted = RL.planted_g(R_prin, slope=1.0, noise_sd=0.05, seed=2024)
+    # planted positive control: noise SCALED to R_prin's own spread (R_prin is near-saturated, std~1e-2;
+    # a fixed noise_sd=0.05 would swamp the signal and falsely fail the control). SNR≈3 ⇒ the machinery
+    # must recover a real predictor of THIS predictor's variance structure.
+    planted_noise = max(0.3 * float(R_prin.std()), 1e-6)
+    planted = RL.planted_g(R_prin, slope=1.0, noise_sd=planted_noise, seed=2024)
     planted_fit = SB.delta_loo_perm(Xd, R_prin, planted, n_perm=a.n_perm, seed=1337)
     instrument_ok = bool(planted_fit["delta"] > 0 and planted_fit["p_perm"] < 0.05)
     perm = np.random.default_rng(7).permutation(G.size)
@@ -172,9 +176,17 @@ def main():
     else:
         partial_verdict = "R_prin≈R_ovl_same_construct"
 
-    named = ("INSTRUMENT-NULL" if not instrument_ok
-             else "PREDICTOR-EXISTS" if verdicts["R_prin"]["predicts"]
-             else "H-probe")
+    # §6 naming: PREDICTOR-EXISTS only if the CANDIDATE weight read R_prin predicts; if instead the
+    # activation gauge R_ovl predicts but R_prin does not → H-overlap (the weight read is not the law);
+    # if neither beats distance → H-probe. INSTRUMENT-NULL only on a valid positive-control failure.
+    if not instrument_ok:
+        named = "INSTRUMENT-NULL"
+    elif verdicts["R_prin"]["predicts"]:
+        named = "PREDICTOR-EXISTS"
+    elif verdicts["R_ovl"]["predicts"]:
+        named = "H-overlap-only"
+    else:
+        named = "H-probe"
 
     grid = {
         "predictor_r": r_star,
