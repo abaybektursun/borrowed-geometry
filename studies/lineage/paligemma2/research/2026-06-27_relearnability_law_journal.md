@@ -1,0 +1,100 @@
+# RELAW — live research journal
+
+Lab-notebook for the re-learnability-law study (prereg `2026-06-27_relearnability_law_prereg.md`).
+Format per entry: `date · what changed · why · what's now open`. Predictions are logged BEFORE any
+unblind (anti-HARKing). Append at every milestone; never backfill in batch.
+
+---
+
+### 2026-06-27 · worktree + spec restore · why · open
+
+- Created worktree `../ntm-frozen-gemma-relaw`, branch `science/relearnability-law`, **branched from
+  `science/latent-mechanism`** (NOT main) because RELAW reuses the LATMECH code substrate
+  (`infra/pg/latmech.py`, `infra/aws_pg/jobs/latmech_*.py`) which is not yet merged to main.
+- **Incident (reported in full, per CLAUDE.md "a caught error is a win"):** while moving the prereg
+  into the new worktree, a `cp` with a bad relative path silently failed and the following `rm`
+  (correct absolute path) deleted the only (untracked, never-committed) copy of the prereg. Recovered
+  byte-for-byte from the in-session Read (512 lines) and **committed it immediately** (`4bb9705`) so an
+  untracked-file accident can never lose it again. Lesson folded: commit the draft prereg before any
+  file moves.
+- Open: implement → validate → freeze → execute.
+
+### 2026-06-27 · implementation (all NEW code written) · why · open
+
+NEW code (per §13 ledger), all `py_compile`-clean:
+- `infra/pg/relaw.py` — pure science core: `principal_survival` / `pooled_principal_survival` (the
+  read R_prin, built on raw `w15_carrier.svd_fp64` + `savb.subspace_overlap`; deliberately NOT
+  `savb.topk_right_basis`, which mean-centres — correct for activation rows, wrong for weight
+  matrices); `overlap_at_rank` (cached-SVD hot-loop primitive); `topk_subspace` + `project_grad` +
+  `insulated_update` (Arm-3 gradient surgery); law predicates `select_predictor_r` / `loo_sign_stable`
+  / `bh_fdr` / `law_verdict` / `planted_g`; `n_decoder_layers` (firewall).
+- `infra/pg/tests/test_relaw.py` — 24 weight-free tests (predictor identities, projector algebra,
+  law-fit lockstep, firewall).
+- Jobs: `relaw_reads` (SAV R_prin), `relaw_lawfit` (the MDE analytic core), `relaw_drytest`,
+  `relaw_offline`, `relaw_insulate_cell` (+`_unblind`), `relaw_figures`.
+
+**Design decisions made during implementation (logged for the record):**
+1. **R_prin subspace = block (top-r LEFT ∧ RIGHT)**, mean of left+right `subspace_overlap`. Arm-3's
+   `project_grad` protects EXACTLY this block (`U_r Uᵀ g V_r Vᵀ`), so the causal lever is the direct
+   complement of the predictor. The orthogonal split `‖into‖²+‖off‖²=‖g‖²` is the dry-run identity.
+2. **SAV base = `ENTITIES["L0_g1"]` (gemma-2b LM)** — the SAME base SAV-B used for the banked
+   `overlap`/`l2_base`, so R_prin / R_dist / R_ovl all sit on one footing (the gemma-2b ancestor; the
+   common chain root). Documented convention, not a confound.
+3. **Arm-3 anti-null is MAGNITUDE-MATCHED** to the insulated (`off`) step (`into` scaled to ‖off‖).
+   Without this, a small-r `into` makes near-zero updates and would trivially "preserve" re-entry,
+   breaking the `insulated>anti` test (T6). The matched anti slams the SAME step-size INTO the
+   subspace — the clean adversarial denominator.
+4. **MDE reads off the banked SAV-C pool** (`savc_metrics.json`, on disk): G=`S_16k`, R_ovl=`overlap`,
+   R_dist≈`l2_base` are already measured; only R_prin is NEW (SVD the FT decoders vs the shared
+   base, SVD'd once, truncated to top-r_max, reused across all units + all r). The MDE is therefore
+   CPU/SVD over an already-measured family — the cheapest decisive observation, as designed.
+5. **Held-out OOS lift** operationalised as the single-held-out-member squared-error reduction from
+   adding the read to the R_dist baseline (one point ⇒ R² ill-defined). Reported alongside the LOO +
+   perm-p, which carry the main weight (the held-out is a noisy secondary gate; flagged, T1).
+
+### 2026-06-27 · validation in progress · why · open
+
+- Local `py_compile`: all 9 new files clean.
+- Routed to remote `pg` CPU (`r7i.2xlarge`, `--no-weights`; NEVER run torch/models locally):
+  - `relaw_drytest` (weight-free logic gate, §9.1) — launched.
+  - `relaw_offline` (reproduce SAV-C banked within-family ΔLOO-R² from the real pool — the
+    "recompute a known number" gate for the law-fit wiring R_prin rides on, §9.2) — launched.
+  - `latmech_offline` (MMLU data wiring for Arm-1/3) — queued behind the r7i vCPU quota; launch after
+    the first two drain.
+- Open: confirm 3 gates green → re-verify §13 ledger at freeze → freeze `relaw-prereg`.
+
+**Pre-unblind predictions (logged NOW, before any contrast — §11):** ~50% H-prin + predictor-exists +
+insulation-works; ~25% predictor-only; ~20% between-regime-only/deflationary (SAV-C coarseness);
+~5% H-spec. The bar (predictive∧novel∧practical) is asserted only if MDE-predicts ∧ Arm-1-fixes-mechanism
+∧ Arm-3-insulation-works all land.
+
+### 2026-06-27 · CRITIC catch (pre-freeze): R_prin base = PG1, not gemma-2b · why · open
+
+Adversarial self-critic before freeze caught a material implementation error: `relaw_reads` initially
+used **gemma-2b (L0_g1)** as the R_prin base. But the SAV units are fine-tunes **of PG1**
+(`paligemma-3b-pt-224`), and gemma-2b→ft survival is dominated by the huge PaliGemma-pretraining hop
+(identical across all FTs) ⇒ **near-zero within-family variance** — it would be a between-regime
+separator by construction, defeating the entire point (beat SAV-C's between-regime-only verdict).
+Corrected to **base = PG1** (spec §2.1): `principal_survival(PG1→ft)` isolates the task fine-tune's
+effect on PG1's principal substrate → within-family dynamic range. R_dist recomputed PG1→ft (same base,
+fair partial); R_ovl stays the banked SAV-B gemma-2b activation gauge (the cross-instrument comparator).
+Base + every FT extracted by ONE loader (`extract_ft_decoder` → `_bare_decoder`) → one key convention,
+firewall 18L. **This is why the critic-before-freeze step exists.**
+
+### 2026-06-27 · validation GREEN + FREEZE · why · open
+
+Three gates on remote `pg` CPU (`r7i.2xlarge`, `--no-weights`; nothing heavy run locally):
+- **Weight-free dry-run** (`relaw_drytest`): exit=0, **22 tests passed**. (Gate caught a TEST bug first:
+  `full_rank_is_one` wrongly assumed an 8×6 matrix's top-6 subspaces both span — only square matrices do;
+  the science was correct, the test assumption wrong. Fixed + added a non-square guard test.)
+- **Offline** (`relaw_offline`): exit=0 — reproduced the banked SAV-C within-family ΔLOO-R²
+  (−1.9733823604389078 vs banked −1.9733823604389062, ~1e-14) → the law-fit pipeline wiring is correct
+  on real data; firewall 18/26 + pool sanity pass. (Note: within-family ΔLOO-R²(R_ovl) is strongly
+  NEGATIVE — SAV-C's "no within-family resolution"; this is the bar R_prin must beat.)
+- **MMLU data wiring** (`latmech_offline`): exit=0 — confirmation 7453 / grid 1904, splits
+  disjoint+cover, ladder nested + train↔eval disjoint, cloze boundary 100% clean (for Arm-1/3).
+
+**Held-out SAV member (named blind, alphabetical median of 15 FT units):**
+`paligemma-3b-ft-refcoco-seg-224`. FROZEN on tag `relaw-prereg`.
+- Open: execute decisive-first — preflight (reproduce LATMECH content RF≈0.01 / randspan≈0.82) → MDE
+  (SAV `relaw_reads` + `relaw_lawfit`) → Arm-1 σ-gate → Arm-2/3/4 → unblind + critic + figures.

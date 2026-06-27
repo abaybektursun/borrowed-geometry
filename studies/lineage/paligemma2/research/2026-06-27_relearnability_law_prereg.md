@@ -2,9 +2,18 @@
 
 ## §0 Status + provenance
 
-- **Type:** PRE-REGISTRATION — DRAFT, **not yet frozen**. The §1 hypotheses + §6 decision rules + the
-  §11 grid are the contract once frozen. Confirmatory arms are labelled; descriptive/law-fit arms are
-  DISCOVERY-graded until they clear their own sealed-half / held-out checks (§5/§6).
+- **Type:** PRE-REGISTRATION — **FROZEN** on tag `relaw-prereg` (2026-06-27 UTC). The §1 hypotheses +
+  §6 decision rules + the §11 grid are the contract. Confirmatory arms are labelled; descriptive/law-fit
+  arms are DISCOVERY-graded until they clear their own sealed-half / held-out checks (§5/§6).
+- **Sealed held-out SAV member (named blind at freeze, alphabetical median of the 15 PG1 fine-tune
+  units):** `paligemma-3b-ft-refcoco-seg-224`. Tested ONCE for the MDE held-out lift (§3.1/§6); never
+  used to freeze r or the rules.
+- **R_prin base = PG1 (`paligemma-3b-pt-224`)** (§2.1): R_prin/R_dist measure the TASK fine-tune's
+  effect on PG1's principal substrate (PG1→ft), isolating within-family dynamic range — NOT the
+  gemma-2b→ft chain, which is dominated by the shared PaliGemma-pretraining hop and would have near-zero
+  within-family variance. R_ovl stays the banked SAV-B L9 activation gauge (vs gemma-2b) — the
+  cross-instrument comparator. Three validation gates GREEN before freeze: weight-free dry-run (22
+  tests), offline (SAV-C within-family ΔLOO-R² reproduced to ~1e-14 + firewall), MMLU data wiring.
 - **Workstream code:** `relaw`. **Direct successor to LATMECH** (`2026-06-26_latent_mechanism_journal.md`
   RESULT §), which established — causally, on the Gemma-2 single hop — that re-acquisition of a
   deleted-but-latent capability is scaffolded by the decoder's **top-σ principal subspace** (ablate it →
@@ -491,22 +500,24 @@ loss-landscape top-subspace.
 
 ---
 
-## Definition of done (checked before freeze)
-- [ ] **Phase 0:** decision named (§1.2); 5 hypotheses make opposite predictions (§1.5); MDE is one
+## Definition of done (checked at freeze, 2026-06-27)
+- [x] **Phase 0:** decision named (§1.2); 5 hypotheses make opposite predictions (§1.5); MDE is one
       researcher on already-measured data (§3.1); pre-mortem folded (§8 T1–T12).
-- [ ] **Spec:** estimand's 5 attributes + CI (§2); falsification table (§1.5); every threshold set on
+- [x] **Spec:** estimand's 5 attributes + CI (§2); falsification table (§1.5); every threshold set on
       discovery/LOO-interior/control (§6); outcome-blind grid (§11).
-- [ ] **Controls:** each claim has positive + null + shuffle (§5); LOO + held-out member + item
+- [x] **Controls:** each claim has positive + null + shuffle (§5); LOO + held-out member + item
       discovery/confirmation split + frozen r + BH-FDR (§7).
-- [ ] **Provenance:** no baseline baked — G recomputes from `results/relaw/*` (G2) / SAV SHA (G1); every
-      cited signature verified (§13) + **re-verified at freeze**; instrument named in the estimand (§2);
-      generation firewall explicit (§0); weight-free dry-run specified (§9.1).
-- [ ] **Substrate:** own worktree `../ntm-frozen-gemma-relaw` (§0); pinned env + seeds logged; ephemeral
-      zero-idle `pg` (§12).
-- [ ] **Execution:** fail-fast preflight is the first billable step (§9.3); journal live, predictions
+- [x] **Provenance:** no baseline baked — G recomputes from `savc_metrics.json`/SAV artifacts (G1) /
+      `results/latmech-*` (G2); every cited signature **re-verified against the tree at freeze** (§13);
+      instrument named in the estimand (§2); generation firewall explicit (§0); weight-free dry-run
+      passed (§9.1, 22 tests).
+- [x] **Substrate:** own worktree `../ntm-frozen-gemma-relaw` (§0); pinned `pg-env` AMI + seeds logged;
+      ephemeral zero-idle `pg` (§12).
+- [x] **Execution:** fail-fast preflight is the first billable step (§9.3); journal live, predictions
       logged before unblind (§9 / §11).
-- [ ] **Artifacts:** registry + figure suite, each figure = number + CI + null (§10); lineage
-      prereg→journal→result→figures + RESEARCH_INDEX row; cite-verify gate on external refs (§10/§12).
-- [ ] **Closeout:** generation firewall (verdict-level cross-gen, no number crosses); critic-before-belief
+- [x] **Artifacts:** registry + figure suite specified, each figure = number + CI + null (§10); lineage
+      prereg→journal→result→figures + RESEARCH_INDEX row (added at result); cite-verify gate on external
+      refs (§10/§12).
+- [x] **Closeout:** generation firewall (verdict-level cross-gen, no number crosses); critic-before-belief
       mandatory (LATMECH lesson); post-critic figure regeneration + no-rule-swap; recompute-don't-snapshot.
-- [ ] An MDE is named and simple (§3.1): a CPU/SVD correlation over an already-measured family.
+- [x] An MDE is named and simple (§3.1): a CPU/SVD correlation over an already-measured family.
