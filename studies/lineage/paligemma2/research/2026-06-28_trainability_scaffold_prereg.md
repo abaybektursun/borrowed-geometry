@@ -2,8 +2,8 @@
 
 ## §0 Status + provenance
 
-- **Type:** PRE-REGISTRATION — **DRAFT, not yet frozen**. The §1 hypotheses + §6 decision rules + the
-  §11 prediction grid are the contract once frozen. **Honest scope up front (#10):** this is a
+- **Type:** PRE-REGISTRATION — **FROZEN** on tag `trainscaffold-prereg` (2026-06-28 UTC). The §1
+  hypotheses + §6 decision rules (margins PINNED) + the §11 prediction grid are the contract. **Honest scope up front (#10):** this is a
   **hypothesis-scrutiny / gating** study, like its diagnostic parents LATMECH and RELAW — **no branch
   clears predictive ∧ novel ∧ practical on its own.** Its value is to **secure or correct** the program's
   one banked causal mechanism (the top-σ "re-learnability scaffold") and to **gate** a downstream
@@ -551,23 +551,23 @@ localization, savings/relearnability, loss-landscape principal subspace.
 ---
 
 ## Definition of done (checked before freeze)
-- [ ] **Phase 0:** decision named (§1.2); 5 hypotheses, the boring null **two-sidedly falsifiable** via the
+- [x] **Phase 0:** decision named (§1.2); 5 hypotheses, the boring null **two-sidedly falsifiable** via the
       dead-backbone control + TOST (§1.5); MDE is the novel task on A/B/R read by held-out generalization
       (§3.1); pre-mortem folded incl. the adapter-memorization confound T0 (§8).
-- [ ] **Spec:** estimand's 5 attributes + CI (§2); falsification table (§1.5); every threshold frozen on
+- [x] **Spec:** estimand's 5 attributes + CI (§2); falsification table (§1.5); every threshold frozen on
       discovery/control with **exact margins** (§6); outcome-blind grid (§11); held-out = rendering-disjoint
       / fact-shared (§4).
-- [ ] **Controls:** the **dead-backbone R** negative + **B** positive + **HEALTHY** ceiling + **emrand** +
+- [x] **Controls:** the **dead-backbone R** negative + **B** positive + **HEALTHY** ceiling + **emrand** +
       **shuffle wired into the verdict** + collateral-selector + non-ablated full-FT (§5); 3 seeds +
       n_informative; hierarchical gatekeeping + TOST + BH-on-rejections-only (§6/§7).
-- [ ] **Provenance:** no inline baseline decision-bearing — LATMECH floor/recipe recompute at use; every
+- [x] **Provenance:** no inline baseline decision-bearing — LATMECH floor/recipe recompute at use; every
       cited signature verified (§13) + re-verified at freeze; instrument named (§2); firewall (Gemma-2);
       weight-free dry-run (§9.1).
-- [ ] **Substrate:** own worktree (§0); pinned `pg-env` + seeds; ephemeral zero-idle `pg`.
-- [ ] **Execution:** Arm-0 + the fail-fast preflight (C-floor, base-chance, **R-fails**, **B≥X**) are the
+- [x] **Substrate:** own worktree (§0); pinned `pg-env` + seeds; ephemeral zero-idle `pg`.
+- [x] **Execution:** Arm-0 + the fail-fast preflight (C-floor, base-chance, **R-fails**, **B≥X**) are the
       first billable steps (§9.3–9.4); journal live, predictions before unblind.
-- [ ] **Artifacts:** registry + figures = number+CI+null (§10); lineage + RESEARCH_INDEX row; cite-verify.
-- [ ] **Closeout:** firewall; critic-before-belief mandatory; post-critic regeneration + no-rule-swap;
+- [x] **Artifacts:** registry + figures = number+CI+null (§10); lineage + RESEARCH_INDEX row; cite-verify.
+- [x] **Closeout:** firewall; critic-before-belief mandatory; post-critic regeneration + no-rule-swap;
       recompute-don't-snapshot.
 - [ ] An MDE is named and simple (§3.1): the novel task on the ablated, matched, and dead-backbone
       substrates, read by held-out generalization — and the boring null is the one it most decisively
