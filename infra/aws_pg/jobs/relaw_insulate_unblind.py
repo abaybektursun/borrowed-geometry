@@ -40,9 +40,11 @@ def main():
 
     cdir = out / "cells"
     cdir.mkdir(exist_ok=True)
-    subprocess.run(["aws", "s3", "cp", a.cells_s3, str(cdir), "--recursive",
-                    "--exclude", "*", "--include", "*cell_insulate_*.json", "--region", "us-east-1"],
-                   check=True)
+    # --cells-s3 may be a comma-list of prefixes (one per mode/seed cell lives in its own job prefix).
+    for pre in [p.strip() for p in a.cells_s3.split(",") if p.strip()]:
+        subprocess.run(["aws", "s3", "cp", pre, str(cdir), "--recursive",
+                        "--exclude", "*", "--include", "*cell_insulate_*.json", "--region", "us-east-1"],
+                       check=True)
     _cp(a.floor_s3, out / "floor.json")
     _cp(a.ceiling_s3, out / "ceiling.json")
 
