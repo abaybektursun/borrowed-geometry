@@ -143,6 +143,23 @@ scaffold and fragile only to its *ablation* (the LATMECH crater). **A clean nega
 removal refinement; the cheap reuse-triage and the insulation recipe both fail.** Critic-audited (the
 genericity over-claim was caught and scoped). ([`paligemma2/research/2026-06-27_relearnability_law_journal.md`](paligemma2/research/2026-06-27_relearnability_law_journal.md) RESULT §.)
 
+**TRAINSCAFFOLD (2026-06-28) corrected what the LATMECH crater MEANS — DIAGNOSTIC.** LATMECH/RELAW had
+called the top-σ subspace a "re-learnability scaffold" (ablating it craters MMLU *re-entry* to floor; an
+energy/σ-matched-random removal recovers). The successor asked whether that crater is *re-acquisition-
+specific* or a general lobotomy. The pre-registered novel-task plasticity arm proved **non-identifiable at
+2B** (a frozen-backbone adapter memorizes regardless of substrate — dead-backbone R train-loss→0.37; cross-
+rendering generalization infeasible, B floors at 0.27; the full-FT severance instrument failed its own
+positive control, non-ablated RF≈0.14) — the learning mechanism's capacity confounds the read, so the
+pre-registered instrument-validity gates correctly fired **INSTRUMENT-NULL/ABORT**. The clean answer came
+from the **eval-only collateral**: in-distribution recognition on **untouched** MMLU subjects (4-way cloze,
+chance≈25) collapses to **chance under top-σ ablation (24.1%)** but stays above under the matched-energy
+random removal (**emrand 30.7%**, deleted 35.1, healthy 43.0) — a top-σ-direction-specific break of the
+**general forward pass**, not a re-acquisition-specific scaffold. So the LATMECH re-entry crater is largely
+a broken-model side effect (graded, not binary). **Methodological takeaway:** "can-it-still-learn" probes
+are not identifiable when the learner (adapter) can memorize independent of the substrate; eval-only
+collateral is the clean route. Critic-audited (a ppl/OOD over-reach and an unmeasured specificity control
+were caught and folded). ([`paligemma2/research/2026-06-28_trainability_scaffold_journal.md`](paligemma2/research/2026-06-28_trainability_scaffold_journal.md) RESULT §.)
+
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
