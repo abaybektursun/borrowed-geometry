@@ -20,6 +20,10 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--substrate", required=True, choices=["ablated", "deleted", "healthy"])
     ap.add_argument("--carrier", default="")
+    ap.add_argument("--emrand", action="store_true",
+                    help="ablated: apply the emrand (energy-matched random) factors — the top-σ SPECIFICITY "
+                         "control (prereg §6 step-3): if emrand keeps recognition INTACT while top-σ floors "
+                         "it, the forward-pass break is top-σ-SPECIFIC, not generic energy removal")
     ap.add_argument("--ppl-window", type=int, default=2048)
     args = ap.parse_args()
     out = pathlib.Path(args.out)
@@ -62,7 +66,8 @@ def main():
         model = pg_after
         lm = model.get_submodule(paths["language_model"])
         base_sd = {k: v.detach() for k, v in lm.state_dict().items()}
-        S15.apply_carrier(lm, base_sd, dkeys, factors, "carrier", device)
+        which = "emrand" if args.emrand else "carrier"
+        S15.apply_carrier(lm, base_sd, dkeys, factors, which, device)
         del pg_before
     torch.cuda.empty_cache()
     model.eval()
@@ -70,13 +75,14 @@ def main():
     ppl = TE.clean_text_perplexity(model, tok, device, window=args.ppl_window)
     # held-out-subject MMLU cloze (general recognition not deleted): cap subjects via n_per_subject.
     clz = TE.mmlu_cloze(model, tok, device, processor=proc, n_per_subject=4)
-    rep = {"object": "trainscaffold_collateral_v1", "substrate": args.substrate,
+    tag = args.substrate + ("_emrand" if args.emrand else "")
+    rep = {"object": "trainscaffold_collateral_v1", "substrate": args.substrate, "emrand": args.emrand,
            "wikitext_ppl": ppl if isinstance(ppl, (int, float)) else ppl.get("ppl", ppl),
            "mmlu_cloze_acc": clz["acc_pct"], "cloze_n": clz["n"], "torch": torch.__version__}
-    (out / f"collateral_{args.substrate}.json").write_text(json.dumps(rep, indent=1, default=str))
-    print(f"[TS-COLLATERAL] {args.substrate}: wikitext_ppl={rep['wikitext_ppl']} "
-          f"mmlu_cloze={clz['acc_pct']:.2f}")
-    print(f"TS_COLLATERAL_OK {args.substrate}")
+    (out / f"collateral_{tag}.json").write_text(json.dumps(rep, indent=1, default=str))
+    print(f"[TS-COLLATERAL] {tag}: wikitext_ppl={rep['wikitext_ppl']} "
+          f"mmlu_cloze={clz['acc_pct']:.2f} (in-distribution recognition; chance≈25)")
+    print(f"TS_COLLATERAL_OK {tag}")
 
 
 if __name__ == "__main__":
