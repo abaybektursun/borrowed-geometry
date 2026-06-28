@@ -36,3 +36,25 @@ mixed/UNRESOLVED/INSTRUMENT-NULL. No branch clears predictive∧novel∧practica
 study); H-readout / H-plasticity-loss are high-value *corrections* of the program's central mechanism.
 - Open: implement (core + facts gen + masked LM trainer + jobs + tests) → validate (dry-run + offline +
   critic) → execute (Arm-0 → preflight: C-floor + base-chance + R-fails + B≥X → MDE → Arm-1 → Arm-2).
+
+### 2026-06-28 · implemented + validated + execution underway · why · open
+
+- **Implemented** 11 NEW files (all py_compile): `trainscaffold.py` (grad-in-removed-dyad fraction +
+  joint-bootstrap RF_novel + the TOST/directional/shuffle-gated 4-way gatekeeping verdict), the
+  invented-knowledge battery generator (~16k facts, rendering-disjoint/fact-shared, balanced distractors),
+  the masked rank-r LM-loss trainer + the readout-agnostic cloze recognition scorer, the cell / graddiag /
+  reach (refill-blocked full-FT) / unblind / figures / drytest / offline jobs.
+- **Validation GREEN** (remote pg CPU): weight-free dry-run **18 tests pass**; offline gate — 16k battery
+  builds + passes structural validity, MMLU split (disc 6589 / conf 7453, disjoint + dedup), and the
+  **end-to-end RF_novel + 4-way verdict pipeline on planted cells** (GENERALIZES→H-capability,
+  AT_FLOOR→H-plasticity-loss, GO/NO-GO pass).
+- **GPU cell smoke (exit=0):** the full cell path runs end-to-end (ablated substrate build → masked-LM
+  train → cloze recognition; no boundary-assert, no OOM). At tiny scale (25 steps, lr 5e-6) nothing
+  learned (expected). Fixed a graddiag device bug (carrier loads CPU, grad on cuda).
+- **Recipe calibration RUNNING** (the §9.6 step, on the B/R controls before any sealed read): B_free
+  (matched DELETED +control, must reach the GO/NO-GO acc_B≥0.55) + R_free (dead-backbone −anchor, must
+  floor acc_R≤0.35) at lr 5e-5 / 3 epochs (the frozen MMLU lr 5e-6 is too weak for novel-FACT acquisition;
+  a stronger fact-learning recipe is calibrated on B/R, free=letter matched). The B−R gap IS the reviewer's
+  central test — does novel-knowledge acquisition require the BACKBONE (B≫R) or just the adapter (B≈R ⇒
+  INSTRUMENT-NULL / harder task). Decides the recipe + dynamic range before the MDE.
+- Open: read calibration → freeze recipe → MDE (A_free/HEALTHY_free + shuffle) → Arm-1 → Arm-2 → unblind.
