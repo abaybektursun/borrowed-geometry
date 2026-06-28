@@ -127,14 +127,29 @@ the top-σ PRINCIPAL subspace, not cloze-content specifically* (content↔top-σ
 null never controlled the σ-profile (W12 *energy≠function*). **Diagnostic, not predictive∧novel∧practical.**
 ([`paligemma2/research/2026-06-26_latent_mechanism_journal.md`](paligemma2/research/2026-06-26_latent_mechanism_journal.md) RESULT §.)
 
+**RELAW (2026-06-27) closed the predictive-law track that LATMECH opened — DEFLATIONARY.** It asked the
+program-bar question: does a cheap static weight read — **principal-subspace survival** R_prin (base→FT
+top-σ overlap) — PREDICT measured re-learnability, and is the top-σ substrate a CAUSAL insulation lever?
+**(Q2 predictive) H-probe:** across the banked SAV-18 fine-tune family, R_prin is a near-perfect monotone
+image of weight-distance (**corr −0.987**) — it measures *how big the fine-tune was*, not re-learnability;
+ΔLOO-R²(R_prin\|R_dist)=−1.05 (perm-p 0.95), no rank in {8..512} significant; the near-task family is
+substrate-saturated; R_ovl shows only a one-point-driven, non-LOO-stable between-regime signal (SAV-C
+replicated). **(Q1 mechanism) top-σ SUFFICIENCY** (Arm-1, 3 seeds, σ-rank-matched): content ablation ≈
+the same-rank top-σ ablation (both floor re-entry) ⇒ content-specificity is *not necessary* and is
+unobservable (floor-limited) — the corrected claim is *top-σ removal is sufficient*, not "generic". **(Q3
+practical) INSULATION-NULL** (Arm-3): protecting the top-σ subspace during fine-tuning does not preserve
+re-entry (off−standard/anti CIs bracket 0) — because re-entry is robust to gradient *perturbation* of the
+scaffold and fragile only to its *ablation* (the LATMECH crater). **A clean negative + a perturbation-vs-
+removal refinement; the cheap reuse-triage and the insulation recipe both fail.** Critic-audited (the
+genericity over-claim was caught and scoped). ([`paligemma2/research/2026-06-27_relearnability_law_journal.md`](paligemma2/research/2026-06-27_relearnability_law_journal.md) RESULT §.)
+
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
 confound that SAV could only observe correlationally. Immediate prerequisite: a ~3 GPU-h **rank-floor
 finder** (r32/r16/r8 at scale-1) to decide whether CONSUME's relearning probe needs a rank axis at
-all. A clean re-do of the LATMECH MDE would need a **σ-profile-matched** content null (content-gradient
-selection vs random selection *within the top-σ band*), since the energy-matched null is insufficient.
-Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
+all. (The σ-profile-matched LATMECH re-do is **DONE** — RELAW Arm-1 above: content ≈ top-σ, top-σ
+*sufficiency*.) Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
 
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
