@@ -89,3 +89,29 @@ has NO novel-task confound (it tests the ACTUAL deleted MMLU capability). The **
 recovery is expected-by-construction (pre-registered). Plus collateral (general-LM intact on the ablated
 backbone). Launching REACHABILITY: route-around rank ladder (512/1024/2048; 512 banked) + refill vs
 refill-blocked full-FT + non-ablated full-FT control.
+
+### 2026-06-28 · DECISIVE: COLLATERAL → H-lobotomy-total; LATMECH "scaffold" CORRECTED · why · open
+
+The collateral (general-LM integrity, eval-only, no training) **decisively answers the study's question**
+— and it is the boring null, landing hard:
+- **ablated (top-σ removed): wikitext ppl ≈ 9.5×10¹² ; MMLU cloze recognition = 24.1% (CHANCE).**
+- healthy: wikitext ppl ≈ 1.0×10⁵ (OOD text-forward baseline) ; MMLU cloze = 43.0% (INTACT).
+Two independent reads (catastrophic ppl + recognition collapsed to chance) ⇒ **the top-σ ablation TOTALLY
+BREAKS the general forward pass.** ⇒ **H-lobotomy-total.**
+
+**The LATMECH "top-σ scaffolds RE-LEARNABILITY" claim is CORRECTED (the creed's mandate — scrutinize the
+elegant unification, and it broke):** ablating the top-4 σ-directions per matrix removes the *dominant*
+singular structure (most of each matrix's Frobenius energy), which **lobotomizes the model generally** —
+so MMLU re-entry floors as a *side effect of a broken model*, NOT because top-σ specifically scaffolds
+re-acquisition of a capability. This also EXPLAINS LATMECH's own de-confound: randspan/emrand recovered
+(RF 0.82/0.86) precisely because they remove non-critical energy and do NOT lobotomize; top-σ is special
+because it is **critical to the general forward pass**, not because it is a re-learnability scaffold.
+
+This reframes the program's one banked causal mechanism: the top-σ principal subspace's role is **general
+(the model's dominant computation)**, not re-learnability-specific. The "scaffold" framing over-attributed
+a general-criticality effect to a capability-specific one. **A clean correction of the central claim.**
+
+- Corroboration in flight: route-around r1024 (does adding adapter capacity on top of a broken backbone
+  recover MMLU? expected NO — the forward is garbage). The novel-task arm INSTRUMENT-NULL + the full-FT
+  REACHABILITY instrument-null are *consistent with* a broken backbone (nothing learns through it).
+- Open: r1024 corroboration → RESULT § + §11 grid + figures + RESEARCH_INDEX/README.
