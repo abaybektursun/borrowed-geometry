@@ -20,11 +20,15 @@ The end-game for the thread is threefold (the third was discovered, not planned)
   W16–W18 + SAV + SHARP arc; the conceptual master is
   [`paligemma2/research/2026-05-31_conceptual_lessons.md`](paligemma2/research/2026-05-31_conceptual_lessons.md).
 
-**One-line state of the program (2026-06-19).** Both studies have run end-to-end. The cross-cutting
+**One-line state of the program (2026-06-23).** Both studies have run end-to-end. The cross-cutting
 finding: *the measure is not the mechanism* — the cheap, energy/variance-ranked instruments
 (features, geometry, output-KL) read "preserved" while a behavioural capability is gone; the loss is
 a full-rank, direction-specific weight rewrite those instruments cannot see; and the lost capability
-is **cheaply re-learnable (latent/recoverable)**. *Retention*, though, is position-dependent: the
+is **cheaply re-learnable (latent/recoverable) — but only from the pretrained substrate**: FAIRSCRATCH
+(2026-06-23) closes W17's under-trained-baseline confound — a *fairly-trained* from-scratch decoder
+recovers **chance** (sealed ΔS_A 0.64, 4× δ_eq, 3 seeds × 2 draws), so W17's +0.64 survives its
+strongest control and the recoverability is **reachability, not just compute** (`H_construction`).
+*Retention*, though, is position-dependent: the
 single-hop deletion is a readout **re-pricing** (content recognition retained — REPRICE), but **by the
 deployed robot policy content recognition is genuinely erased** (cloze at floor, not just the MCQ-letter
 readout — OWN-EMBED + PCR) — a single-hop-vs-deployed dissociation. **RFP (read-from-passage, 2026-06-21)
@@ -41,7 +45,7 @@ partial; the same text-shell scope-limit binds PCR).** Verdict ledger + frontier
 
 | dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
-| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17). |
+| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17), and **FAIRSCRATCH confirms that re-learnability is a property of the pretrained init: a fairly-trained from-scratch decoder recovers chance, so W17's +0.64 survives its strongest control (`H_construction`)**. |
 | [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); free-standing text reasoning is **GENUINELY DELETED in the deployed policy** — VLAT's base-embed INCONCLUSIVE was resolved by **OWN-EMBED** (own-embed readout ≈ floor) and confirmed by **PCR** on the cloze *content* readout (policy cloze at floor, not just the MCQ-letter axis; π0 clean, π0.5 small residual — a single-hop-vs-deployed dissociation vs REPRICE's ~85%-retained single hop); **but RFP (read-from-passage, 2026-06-21) shows this deployed deletion is NOT knowledge-specific — the same shell floors a no-stored-fact reading task too (base 99.6%; π0 25.1% at floor → reader-dead; π0.5 31.1% weak partial); reading and recall die together (H_reader-intact falsified);** the capability stays **re-learnable / storage-conserved** (SAV-A + SHARP-2, a separate recoverability axis). |
 
 > ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
@@ -68,8 +72,13 @@ direction-specific, no-cheap-repair** (W14) and the forgetting/install carriers 
 **Dispositional program (Gemma-2) — manifest vs latent.** The deletion is **real**, not a metric
 artifact and not shallow suppression (W16: `metric-induced (graded)` margin is dispersion, not signal;
 `H_deletion stands` against zero-gradient probes). But the capability is **latent** — it **re-learns
-cheaply** (W17: `H_savings`, content not erased). Incidental forgetting sits **deeper than engineered
-unlearning**, on the data axis (W18). SHARP refinements: the **trained re-entry channel is rank ≤ 64**
+cheaply** (W17: `H_savings`, content not erased); **FAIRSCRATCH (2026-06-23) closes W17's M2 confound
+— given its own fair, blind-frozen recipe a scale-matched from-scratch decoder still recovers chance
+(sealed ΔS_A 0.64, 4× δ_eq, 3 adapter seeds × 2 decoder draws), so the +0.64 survives its strongest
+control: warm-start buys *reachability*, not just compute (`H_construction`; frozen verdict
+INDETERMINATE-untrainable / `all-admissible-unsafe` — the random decoder fits the labels harder than
+pg yet generalizes to chance, and only via instrument-degrading recipes).** Incidental forgetting
+sits **deeper than engineered unlearning**, on the data axis (W18). SHARP refinements: the **trained re-entry channel is rank ≤ 64**
 (distinct from the ~512 data-free graft cliff — different channels), and the robot-policy substrate is
 **re-priced, not destroyed** (SHARP-2). Plan + journal: [`paligemma2/research/2026-06-09_dispositional_program_spec.md`](paligemma2/research/2026-06-09_dispositional_program_spec.md),
 [`…_dispositional_program_journal.md`](paligemma2/research/2026-06-09_dispositional_program_journal.md).

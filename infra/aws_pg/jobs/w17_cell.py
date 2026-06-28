@@ -93,7 +93,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--controls-s3", required=True, help="frozen w17_controls.json (s3:// or local)")
-    ap.add_argument("--decoder", choices=["pg", "random"], required=True)
+    ap.add_argument("--decoder", choices=["pg", "random", "before"], required=True,
+                    help="pg=released (deleted) decoder; random=scratch FLOOR build; "
+                         "before=intact pre-deletion decoder (§6.1 BEFORE-side positive control)")
     ap.add_argument("--arm", choices=["cap", "retain", "shuffled"], required=True)
     ap.add_argument("--rank", type=int, required=True)
     ap.add_argument("--n", type=int, required=True)
@@ -103,6 +105,9 @@ def main():
     ap.add_argument("--epochs", type=int, required=True)
     ap.add_argument("--batch", type=int, required=True)
     ap.add_argument("--warmup", type=float, required=True)
+    ap.add_argument("--max-steps", type=int, default=-1,
+                    help="-1 → epochs-driven (default); >0 → train to exactly this many "
+                         "steps regardless of epochs (Contrast B matched-train-CE arm)")
     ap.add_argument("--decoder-seed", type=int, default=-1,
                     help="-1 → controls' FLOOR decoder_seed (1337); 1338/1339 = the "
                          "DISCOVERY decoder-draw context cells (prereg §3)")
@@ -167,6 +172,9 @@ def main():
     if args.decoder == "pg":
         model = pg_after
         del pg_before
+    elif args.decoder == "before":
+        model = pg_before          # intact pre-deletion decoder (§6.1 BEFORE-side positive control)
+        del pg_after
     else:
         dseed = args.decoder_seed if args.decoder_seed > 0 else int(C["FLOOR"]["decoder_seed"])
         model = H.build_random_after(pg_before, paths, device, seed=dseed)
@@ -191,9 +199,11 @@ def main():
             sub = R.shuffle_labels(sub, seed=args.seed)
         if args.arm in ("cap", "shuffled"):
             examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
+            ms = args.max_steps if args.max_steps > 0 else None
             train_rep = R.train_adapter_qa(model, tok, device, examples, lr=args.lr,
                                            epochs=args.epochs, batch_size=args.batch,
                                            warmup_ratio=args.warmup, seed=args.seed,
+                                           max_steps=ms,
                                            micro_batch=2)   # math-equivalent accumulation
         else:  # retain: token/step-matched to the SAME-n cap cell, analytically
             cap_examples = [R.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
