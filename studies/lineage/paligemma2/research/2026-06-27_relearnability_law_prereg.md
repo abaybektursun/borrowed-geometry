@@ -440,22 +440,22 @@ member + sealed items (#2).
 
 ## §11 Pre-registered prediction grid (filled at unblind, whatever the result)
 
-| quantity | pre-unblind prediction (logged before sealed/held-out) | unblind value |
+| quantity | pre-unblind prediction (logged before sealed/held-out) | unblind value (recompute from artifacts) |
 |---|---|---|
-| predictor r (frozen on discovery) | — | ☐ |
-| **MDE** ΔLOO-R²(R_prin\|R_dist) [perm-p] | *lean:* > 0 (a weight predictor exists), but SAV-C ⇒ between-regime-only is live | ☐ |
-| held-out SAV member OOS R²(R_prin) vs R²(R_dist) | R_prin ≥ R_dist | ☐ |
-| LOO stability of the law (sign) | stable | ☐ |
-| **Arm-1** RF_content − RF_topσ [CI] (discriminator) | *lean:* brackets 0 ⇒ **H-prin** (LATMECH: content≈top-σ, both crater) | ☐ |
-| Arm-1 RF_randspan (band-recovery control) | recovers (≫ RF_topσ) | ☐ |
-| Arm-1 RF_content − RF_randspan [CI] (reported, not discriminator) | < 0 (content & top-σ both crater) | ☐ |
-| Arm-1 seed-stability (3 seeds) | same sign 3/3 | ☐ |
-| **Arm-2b** ΔLOO-R²(R_prin\|R_ovl) / (R_ovl\|R_prin) | R_prin ≥ overlap (weight read ≥ activation), logged-uncertain | ☐ |
-| Arm-2a Gemma-2 law verdict | matches Gemma-1 (cross-gen replication) | ☐ |
-| **Arm-3** G_insulated − G_standard [CI] | > 0 (insulation preserves re-learnability) — the practical bet | ☐ |
-| Arm-3 G_insulated − G_anti [CI] | > 0 (beyond generic surgery) | ☐ |
-| Arm-4 consumed-regime (π0) scaffold | substrate-scaffolded (preserved-substrate, not preserved-content) | ☐ |
-| **named verdict + program-bar (P∧N∧Pr?)** | — | ☐ |
+| predictor r (frozen on discovery) | — | r*=512 (interior LOO-R²; rule incoherent on saturated R_prin, but verdict r-robust) |
+| **MDE** ΔLOO-R²(R_prin\|R_dist) [perm-p] | *lean:* > 0 (a weight predictor exists), but SAV-C ⇒ between-regime-only is live | **−1.054 [p=0.95]** — R_prin does NOT beat distance; no r in {8..512} significant (best p≈0.18) |
+| held-out SAV member OOS R²(R_prin) vs R²(R_dist) | R_prin ≥ R_dist | R_prin lift **−0.005** (worse than distance) |
+| LOO stability of the law (sign) | stable | stable (but the fit is robustly NEGATIVE) |
+| **Arm-1** RF_content − RF_topσ [CI] (discriminator) | *lean:* brackets 0 ⇒ **H-prin** (LATMECH: content≈top-σ, both crater) | **[−0.001, +0.000] ⇒ H-prin** (top-σ *sufficiency*; H-spec UNOBSERVABLE — floor-limited, per critic) |
+| Arm-1 RF_randspan (band-recovery control) | recovers (≫ RF_topσ) | seed-UNSTABLE: RF 0.82 / 0.14 / 0.71 (the reason it is not the discriminator) |
+| Arm-1 RF_content − RF_randspan [CI] (reported, not discriminator) | < 0 (content & top-σ both crater) | [−0.60, −0.52] (would falsely read H-spec — NOT used) |
+| Arm-1 seed-stability (3 seeds) | same sign 3/3 | signs [−1,−1,−1]; but 2/3 are floor-degenerate ⇒ **1 informative seed (1337)** |
+| **Arm-2b** ΔLOO-R²(R_prin\|R_ovl) / (R_ovl\|R_prin) | R_prin ≥ overlap (weight read ≥ activation), logged-uncertain | R_prin\|R_ovl p=0.035 / R_ovl\|R_prin p=0.004 (both, vs WEAK baselines — red herring; neither beats R_dist) |
+| Arm-2a Gemma-2 law verdict | matches Gemma-1 (cross-gen replication) | **NOT TESTABLE** — Gemma-2 re-entry is robust to FT (no G dynamic range; Arm-3 RF 0.97–1.0); dedicated real-FT family deferred (DISCOVERY) |
+| **Arm-3** G_insulated − G_standard [CI] | > 0 (insulation preserves re-learnability) — the practical bet | **[−0.065, +0.048]** (brackets 0 ⇒ no benefit) |
+| Arm-3 G_insulated − G_anti [CI] | > 0 (beyond generic surgery) | **[−0.070, +0.043]** (brackets 0 ⇒ INSULATION-NULL; anti does not crater either) |
+| Arm-4 consumed-regime (π0) scaffold | substrate-scaffolded (preserved-substrate, not preserved-content) | verdict-level (banked): pi0/pi05 lowest G (0.15/0.07) ∧ lowest overlap (0.51/0.49) — between-regime-consistent |
+| **named verdict + program-bar (P∧N∧Pr?)** | — | **DIAGNOSTIC / DEFLATIONARY — bar NOT cleared** (Q2 H-probe, Q1 top-σ sufficiency, Q3 insulation-null) |
 
 **Pre-unblind lean (anti-HARKing, logged now):** ~50% **H-prin + predictor-exists + insulation-works**
 (the substrate IS the scaffold and a cheap weight read tracks it — the win), ~25% **predictor-only**
