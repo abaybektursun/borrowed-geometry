@@ -148,3 +148,38 @@ generic top-σ principal substrate; diagnostic/novel), (b) a clean NEGATIVE (wei
 NOT a within-family predictor; near-task FTs are substrate-saturated). Arm-3 (insulation) now decides
 whether there is still a PRACTICAL lever (protect the substrate during FT → preserve re-learnability).
 - Arm-3 triplet (standard/off/into @ 1337) launched; smoke confirmed the full-decoder-FT pipeline runs.
+
+### 2026-06-27 · CRITIC-before-belief (independent adversarial audit) → corrections folded · why · open
+
+An independent adversarial critic recomputed every headline number from the artifacts (reproduced the
+banked SAV-C ΔLOO to ~1e-13) and stress-tested both verdicts. Outcomes — **a real over-claim was caught
+on Arm-1; the MDE was hardened:**
+
+**MDE (H-probe) — DEFENSIBLE + strengthened.** New decisive fact: **corr(R_prin@512, R_dist) = −0.987**
+(Pearson) / −0.996 (Spearman) — R_prin is a near-perfect monotone image of R_dist, i.e. principal-subspace
+survival ≡ "how big the FT was" (collinearity, not mere saturation). The verdict survives EVERY r
+(swept ΔLOO-R²(R_prin|R_dist): +0.012 at r8/r16 … −1.05 at r512; **best-case perm-p ≈ 0.18, never <0.05**)
+— no r flips it. The r*-selection rule is incoherent (argmax interior LOO-R² over a near-constant R_prin
+picks r=512, the *worst* r on the full set) but is a process blemish only — verdict-robust. Honest framing
+to carry: **"no STRONG/robust within-family cheap predictor at n=15"** (the §7 power caveat stays attached;
+the planted control recovers only weakly, ΔLOO +0.066). R_ovl's between-regime signal is **one-point-driven**
+(removing the held-out refcoco-seg — itself the min-overlap unit — collapses ΔLOO +0.218→−0.035, p=0.38):
+report it as "fails the LOO-stable bar," NOT as "a real signal."
+
+**Arm-1 (H-prin) — NAMED VERDICT STANDS under the frozen rule, but the CLAIM is SCOPED DOWN (over-claim
+caught).** Three issues: (1) **floor effect** — RF_content ≈ RF_topσ ≈ 0 = the from-scratch FLOOR at all
+seeds (bit-identical at 1338/1339). H-spec can only show if content craters *below* top-σ, but top-σ
+already floors re-entry ⇒ **H-spec is UNOBSERVABLE here, not excluded.** (2) "seed-stable 3/3" overstates:
+2 of 3 seeds are bit-identical floor degeneracies ⇒ **1 informative seed (1337, diff −0.0007).** (3) the
+randspan→topσ rule swap was made with the seed-1337 contrast already visible (content−randspan(1337)=−0.81
+→H-spec; content−topσ(1337)≈0→H-prin) — the logic is sound and pre-dates the *added* seeds, but the
+"clean pre-unblind fix" framing is too generous; report as **"rule corrected after the seed-1337 contrast
+was known."** ⇒ **Corrected claim: "top-σ removal is SUFFICIENT to block re-entry; content-specificity is
+not NECESSARY and could not be tested at this rank (floor-limited)"** — NOT "the scaffold is generic, not
+content-specific."
+
+**Firewall INTACT** (no number crosses 18L↔26L). Caveat: Q1 (Gemma-2 mechanism) and Q2 (Gemma-1
+predictivity) are on different generations/probes; the within-gen cross-check (Arm-2a Gemma-2 law-fit) was
+**not run**, so the unified narrative spans the firewall **by analogy**, not a within-gen link — state this.
+base=PG1-vs-gemma-2b does not flip H-probe (the alternative reproduces R_ovl's non-robust between-regime
+signal). These corrections are folded into the RESULT § + §11 grid (post-critic, recompute-don't-snapshot).
