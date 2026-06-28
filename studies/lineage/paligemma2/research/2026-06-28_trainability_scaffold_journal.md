@@ -178,5 +178,10 @@ unmeasured specificity control were caught and folded).
   predictive∧novel∧practical (the prereg pre-committed this; a hypothesis-scrutiny/gating study).
 - **Not run / honestly scoped:** the 4-way novel-task verdict machinery (INSTRUMENT-NULL/ABORT, never
   reached a sealed verdict); the full-FT refill-blocked severance test (instrument under-powered); Arm-0
-  graddiag was weak/uninformative (DISCOVERY-only). r1024 route-around (does 2× adapter rank recover the
-  broken backbone) corroborating, expected to floor.
+  graddiag was weak/uninformative (DISCOVERY-only).
+- **Corroboration — LANDED (`ts-route-r1024`, exit=0):** the route-around test asked whether doubling the
+  banked-512 adapter rank to **1024** lets a content-ablated backbone re-acquire MMLU. The rank-1024 adapter
+  trains fine (final CE 1.378, 1.33B trainable params, removed_E 3726 ≈ emrand_E 3751) but **re-entry floors
+  at chance** — MCQ **22.9**, cloze **26.6** (4-way chance ≈ 25). So 2× adapter capacity does **not** route
+  around the broken backbone: consistent with the eval-only headline (a broken general forward pass, not a
+  capacity-limited re-acquisition bottleneck). Corroborating, verdict-independent.
