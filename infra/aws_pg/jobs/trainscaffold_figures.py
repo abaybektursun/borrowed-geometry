@@ -35,6 +35,7 @@ def main():
     ap.add_argument("--unblind", default="")
     ap.add_argument("--graddiag", default="")
     ap.add_argument("--reach", default="", help="comma list of reach cell jsons (s3)")
+    ap.add_argument("--collateral", default="", help="comma list of collateral_*.json (s3) — the headline ladder")
     ap.add_argument("--sha", default="")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
@@ -97,6 +98,35 @@ def main():
         fig.savefig(out / "F4_graddiag.pdf", bbox_inches="tight")
         plt.close(fig)
         made.append("F4_graddiag")
+
+    # ---- F0 (HEADLINE): collateral recognition ladder — the decisive forward-pass read ----
+    if a.collateral:
+        rows = []
+        for p in [x.strip() for x in a.collateral.split(",") if x.strip()]:
+            d = _load(p, out)
+            lab = ("emrand" if d.get("emrand") else d["substrate"])
+            rows.append((lab, float(d["mmlu_cloze_acc"])))
+        order = {"healthy": 0, "deleted": 1, "emrand": 2, "ablated": 3}
+        rows.sort(key=lambda r: order.get(r[0], 9))
+        cols = {"healthy": OK_GREEN, "deleted": OK_BLUE, "emrand": OK_GREY, "ablated": OK_ORANGE}
+        fig, ax = plt.subplots(figsize=(7, 4.5))
+        x = np.arange(len(rows))
+        ax.bar(x, [r[1] for r in rows], color=[cols.get(r[0], "#444") for r in rows], alpha=0.9)
+        ax.axhline(25, color="k", lw=0.9, ls="--", label="chance (4-way)")
+        for xi, (_, v) in zip(x, rows):
+            ax.text(xi, v + 0.5, f"{v:.1f}", ha="center", fontsize=9)
+        ax.set_xticks(x); ax.set_xticklabels([r[0] for r in rows])
+        ax.set_ylabel("in-distribution recognition (untouched-subject cloze, %)")
+        ax.set_title("TRAINSCAFFOLD F0 — top-σ ablation BREAKS the general forward pass\n"
+                     "only top-σ → chance (emrand at matched energy stays above) ⇒ "
+                     "LATMECH 're-learnability scaffold' = general-criticality")
+        ax.legend(fontsize=8)
+        ax.text(0.01, -0.14, "null = chance (25); emrand = matched-energy random removal (specificity). "
+                f"SHA {a.sha or '?'} · DIAGNOSTIC", transform=ax.transAxes, fontsize=6)
+        fig.savefig(out / "F0_collateral_ladder.png", bbox_inches="tight", dpi=150)
+        fig.savefig(out / "F0_collateral_ladder.pdf", bbox_inches="tight")
+        plt.close(fig)
+        made.append("F0_collateral_ladder")
 
     (out / "figures.json").write_text(json.dumps({"made": made, "sha": a.sha}, indent=1))
     print(f"[TS-FIGURES] OK — {made}")
