@@ -12,7 +12,7 @@ backs a number + CI + null).
 
 **Start here → [`studies/lineage/README.md`](studies/lineage/README.md)** (program map + verdict ledger + frontier).
 
-**State (2026-06-21): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
+**State (2026-06-28): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
 the cheap energy/variance-ranked instruments (features, geometry, output-KL) read "preserved" while a
 behavioural capability is gone; the loss is a full-rank, direction-specific weight rewrite they cannot
 see; and the deleted capability is **latent and cheaply re-learnable** (a *recoverability* axis). But
@@ -25,6 +25,26 @@ knowledge-specific, though: the same own-embed readout floors a no-stored-fact R
 reading and recall die together; the deployed claim survives only as "no free-standing text ability
 survives in the backbone-as-text-model", not "the knowledge specifically was erased".** Conceptual master:
 [`studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md`](studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md).
+
+**Mechanism of that recoverability — mapped, then deflated (2026-06-26 → 06-28; all three DIAGNOSTIC).**
+Three successor studies asked *how* the latent capability is re-learned, and whether the route is cheap to
+*predict* or *protect*. **LATMECH** localized re-acquisition to the decoder's **top-σ principal subspace**
+(ablate it → re-entry craters to the from-scratch floor; energy/σ-matched-random removals recover) — but
+the content-specific reading was confounded with generic principal removal. **RELAW** closed the
+predictive-law hope — *measured on the Gemma-1 SAV fine-tune family* (PG1/`gemma-2b`, 18L; the
+within-Gemma-2 law-fit (Arm-2a) was **not** run, so this transfers to the Gemma-2 capability **by analogy
+across the generation firewall**, not as a within-generation number): principal-subspace survival is a
+near-perfect monotone image of weight-distance (corr −0.987), so **no robust cheap static weight read
+predicts re-learnability** (n=15 FT units, low power) beyond *how big the fine-tune was*. And on Gemma-2,
+protecting the top-σ subspace during fine-tuning does **not** insulate the capability (re-entry is robust
+to gradient *perturbation*, fragile only to *ablation*). **TRAINSCAFFOLD** corrected what the
+crater *means*: top-σ ablation also collapses recognition on **untouched** subjects to chance (24.1% vs
+healthy 43.0; a matched-energy random removal stays above at 30.7) — it breaks the **general forward pass**
+(general-criticality), so the re-entry floor is largely a broken-model side effect, **not** a
+re-acquisition-specific scaffold. Net: the capability stays *latent and cheaply re-learnable*, but that
+recoverability is **neither cheaply predictable a-priori nor a localized switch one can protect or
+install** — the predictive∧novel∧practical bar stays uncleared. Map:
+[`studies/lineage/RESEARCH_INDEX.md`](studies/lineage/RESEARCH_INDEX.md).
 
 Two studies — **different Gemma generations; never diff across them:**
 

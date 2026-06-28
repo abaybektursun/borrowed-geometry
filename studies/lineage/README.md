@@ -117,12 +117,56 @@ a usable **WITHIN-family resolution is not robustly demonstrated** (`H_between-r
 cluster still saturated ρ=0.12). So the cheap gauge triages REGIMES, not siblings — the practical
 fine-triage that would clear the bar is **not supported at this power**
 ([`paligemma1-pi0/research/2026-06-24_savc_result.md`](paligemma1-pi0/research/2026-06-24_savc_result.md)).
-Open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
+**LATMECH (2026-06-26) executed the mechanism question on the Gemma-2 single hop** — *what sets re-entry
+cost when a deleted capability is re-learnable: content vs basin vs data?* A content-ablation × shrink-perturb
+MDE on the sealed half (n=7453 × 3 seeds) returns **H_store by the §6 rule** (Δ=RF(emrand)−RF(content)
++0.85/+0.86/+0.93) **but a top-σ de-confound collapses the claim**: removing the top-σ principal directions
+(no content gradient) reproduces the re-entry crater identically, while a **random σ-matched** removal (and
+the low-σ tail, and a magnitude-matched basin perturbation) all RECOVER. So *re-learnability is scaffolded by
+the top-σ PRINCIPAL subspace, not cloze-content specifically* (content↔top-σ overlap 0.35) — the energy-matched
+null never controlled the σ-profile (W12 *energy≠function*). **Diagnostic, not predictive∧novel∧practical.**
+([`paligemma2/research/2026-06-26_latent_mechanism_journal.md`](paligemma2/research/2026-06-26_latent_mechanism_journal.md) RESULT §.)
+
+**RELAW (2026-06-27) closed the predictive-law track that LATMECH opened — DEFLATIONARY.** It asked the
+program-bar question: does a cheap static weight read — **principal-subspace survival** R_prin (base→FT
+top-σ overlap) — PREDICT measured re-learnability, and is the top-σ substrate a CAUSAL insulation lever?
+**(Q2 predictive) H-probe:** across the banked SAV-18 fine-tune family, R_prin is a near-perfect monotone
+image of weight-distance (**corr −0.987**) — it measures *how big the fine-tune was*, not re-learnability;
+ΔLOO-R²(R_prin\|R_dist)=−1.05 (perm-p 0.95), no rank in {8..512} significant; the near-task family is
+substrate-saturated; R_ovl shows only a one-point-driven, non-LOO-stable between-regime signal (SAV-C
+replicated). **(Q1 mechanism) top-σ SUFFICIENCY** (Arm-1, 3 seeds, σ-rank-matched): content ablation ≈
+the same-rank top-σ ablation (both floor re-entry) ⇒ content-specificity is *not necessary* and is
+unobservable (floor-limited) — the corrected claim is *top-σ removal is sufficient*, not "generic". **(Q3
+practical) INSULATION-NULL** (Arm-3): protecting the top-σ subspace during fine-tuning does not preserve
+re-entry (off−standard/anti CIs bracket 0) — because re-entry is robust to gradient *perturbation* of the
+scaffold and fragile only to its *ablation* (the LATMECH crater). **A clean negative + a perturbation-vs-
+removal refinement; the cheap reuse-triage and the insulation recipe both fail.** Critic-audited (the
+genericity over-claim was caught and scoped). ([`paligemma2/research/2026-06-27_relearnability_law_journal.md`](paligemma2/research/2026-06-27_relearnability_law_journal.md) RESULT §.)
+
+**TRAINSCAFFOLD (2026-06-28) corrected what the LATMECH crater MEANS — DIAGNOSTIC.** LATMECH/RELAW had
+called the top-σ subspace a "re-learnability scaffold" (ablating it craters MMLU *re-entry* to floor; an
+energy/σ-matched-random removal recovers). The successor asked whether that crater is *re-acquisition-
+specific* or a general lobotomy. The pre-registered novel-task plasticity arm proved **non-identifiable at
+2B** (a frozen-backbone adapter memorizes regardless of substrate — dead-backbone R train-loss→0.37; cross-
+rendering generalization infeasible, B floors at 0.27; the full-FT severance instrument failed its own
+positive control, non-ablated RF≈0.14) — the learning mechanism's capacity confounds the read, so the
+pre-registered instrument-validity gates correctly fired **INSTRUMENT-NULL/ABORT**. The clean answer came
+from the **eval-only collateral**: in-distribution recognition on **untouched** MMLU subjects (4-way cloze,
+chance≈25) collapses to **chance under top-σ ablation (24.1%)** but stays above under the matched-energy
+random removal (**emrand 30.7%**, deleted 35.1, healthy 43.0) — a top-σ-direction-specific break of the
+**general forward pass**, not a re-acquisition-specific scaffold. So the LATMECH re-entry crater is largely
+a broken-model side effect (graded, not binary). **Methodological takeaway:** "can-it-still-learn" probes
+are not identifiable when the learner (adapter) can memorize independent of the substrate; eval-only
+collateral is the clean route. Critic-audited (a ppl/OOD over-reach and an unmeasured specificity control
+were caught and folded). ([`paligemma2/research/2026-06-28_trainability_scaffold_journal.md`](paligemma2/research/2026-06-28_trainability_scaffold_journal.md) RESULT §.)
+
+Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
 confound that SAV could only observe correlationally. Immediate prerequisite: a ~3 GPU-h **rank-floor
 finder** (r32/r16/r8 at scale-1) to decide whether CONSUME's relearning probe needs a rank axis at
-all. Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
+all. (The σ-profile-matched LATMECH re-do is **DONE** — RELAW Arm-1 above: content ≈ top-σ, top-σ
+*sufficiency*.) Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
 
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
