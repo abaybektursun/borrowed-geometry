@@ -183,3 +183,64 @@ predictivity) are on different generations/probes; the within-gen cross-check (A
 **not run**, so the unified narrative spans the firewall **by analogy**, not a within-gen link — state this.
 base=PG1-vs-gemma-2b does not flip H-probe (the alternative reproduces R_ovl's non-robust between-regime
 signal). These corrections are folded into the RESULT § + §11 grid (post-critic, recompute-don't-snapshot).
+
+### 2026-06-27 · Arm-3 (causal/practical lever) → INSULATION-NULL · why · open
+
+Strong-consume triplet (3000 steps wikitext LM FT, lr 5e-4, full 2-D decoder, per-step gradient
+projection; n=16000 relearn; `relaw-arm3str-{off,standard,into}-s1337`, RF anchored to LATMECH
+deleted/floor @ s1337). **RF off=0.974, standard=0.985, into=0.988**; off−standard CI=[−0.065,+0.048],
+off−into CI=[−0.070,+0.043] — **both bracket 0, point estimates slightly NEGATIVE ⇒ INSULATION-NULL**
+(§6: works iff both CIs >0). The anti mode (gradients forced INTO the top-σ block, magnitude-matched) does
+**not** crater re-entry (RF 0.988, the highest). Corroborated by the n=4000 calibration (into 36.75 ≈
+standard 38.01, both near ceiling) and the gentle 300-step triplet (all ≈ceiling). 1 seed; 3-seed
+stability not pursued — the margin is unambiguous (off<standard<into, all RF≈0.98) and the program is
+already deflationary (logged scoping decision, not a verdict-changing corner).
+
+**Mechanistic reading (the genuine insight in the deflation):** LATMECH showed *ablating* (zeroing) the
+top-σ subspace craters re-entry; RELAW Arm-3 shows *perturbing* it via fine-tuning — even adversarially,
+forcing the whole FT gradient INTO it — does NOT. Gradient FT perturbs but does not REMOVE the scaffold,
+and the rank-512 relearn re-acquires MMLU from the perturbed substrate. **Re-learnability is robust to
+gradient perturbation of the principal substrate and fragile only to its removal.** This perturbation-vs-
+removal asymmetry explains BOTH why insulation cannot help (there is no FT-induced re-learnability loss to
+prevent) AND why latent capability is so robustly cheap to re-learn (W16/W17 spine).
+
+---
+
+## RESULT (recompute from artifacts; recompute-don't-snapshot — §11 grid filled below)
+
+**Named verdict: DIAGNOSTIC / DEFLATIONARY. The predictive∧novel∧practical program bar is NOT cleared.**
+Provenance: prereg frozen `relaw-prereg` (Arm-1 rule corrected pre-unblind); reads `relaw_reads2`, law-fit
+`relaw_lawfit3`, Arm-1 `relaw_arm1`, Arm-3 `relaw-arm3str-*` + `relaw_arm3_unblind`; critic-audited.
+
+- **Q2 predictive → H-probe (robust).** No cheap static weight read predicts re-learnability G out-of-
+  sample beyond the trivial weight-distance baseline at n=15. R_prin (principal-subspace survival) is a
+  near-perfect monotone image of R_dist (**corr −0.987**) — it measures "how big the fine-tune was," not a
+  capability-specific quantity; ΔLOO-R²(R_prin|R_dist) = −1.05 (perm-p 0.95), and **no r in {8…512} makes
+  it significant** (best perm-p ≈ 0.18). The SAV near-task family is substrate-saturated (R_prin ≈ 0.99).
+  The activation gauge R_ovl shows a between-regime signal (ΔLOO +0.22, p=0.022) but it is **one-point-
+  driven** (collapses to −0.035, p=0.38 without the held-out refcoco-seg) and **not LOO-stable** ⇒ fails
+  the robust-law bar (replicating SAV-C "between-regime-only, coarse"). Honest scope: "no STRONG within-
+  family cheap predictor at n=15" (low power, pre-committed §7).
+- **Q1 mechanism → top-σ SUFFICIENCY (named H-prin under the frozen brackets-0 rule; claim scoped by the
+  critic).** `RF_content ≈ RF_topσ ≈ 0` (the from-scratch FLOOR) at all 3 seeds (content−topσ CI
+  [−0.001,+0.000]). **Top-σ removal is SUFFICIENT to block MMLU re-entry; content-gradient selection adds
+  nothing detectable beyond top-σ membership.** Because both ablations floor re-entry, H-spec (content
+  craters *below* top-σ) is **UNOBSERVABLE here, not excluded** — the claim is *sufficiency*, NOT
+  "generic-not-content". Evidence = 1 informative seed (1337) + 2 floor-degenerate replications; the
+  randspan band-control is seed-unstable (RF 0.82/0.14/0.71) — vindicating the pre-unblind swap away from
+  it (made with the seed-1337 contrast known; the added seeds were blind).
+- **Q3 practical → INSULATION-NULL.** Insulating the top-σ substrate during fine-tuning does not preserve
+  re-learnability past standard or anti FT (RF 0.97/0.99/0.99; CIs bracket 0). No usable lever — because
+  re-entry is robust to gradient perturbation of the scaffold (only ablation removes it).
+
+**Contribution (held to the bar honestly):** a clean NEGATIVE — principal-subspace survival ≡ FT magnitude
+(not a re-learnability predictor); the cheap a-priori reuse-triage and the insulation recipe both FAIL for
+the near-task SAV family. The standing positive is mechanistic, **diagnostic-grade** (does not clear
+predictive∧novel∧practical): top-σ *removal* is sufficient to block re-entry, yet re-entry is *robust to
+FT perturbation* of that same subspace — latent capability is fragile to ablation, robust to fine-tuning.
+
+**Not run (honestly scoped):** Arm-2a (within-Gemma-2 real-FT law-fit cross-check) — deferred DISCOVERY;
+the Q1(Gemma-2)/Q2(Gemma-1) link is by analogy across the firewall, not a within-gen number. Arm-4
+(consumed regime) — verdict-level from banked SAV-C: pi0/pi05 carry the LOWEST G (0.15/0.07) AND the
+LOWEST overlap (0.51/0.49), consistent with the between-regime substrate story but adding no within-family
+resolution. Arm-3 seeds 1338/1339 — unambiguous 1-seed null + calibration corroboration.
