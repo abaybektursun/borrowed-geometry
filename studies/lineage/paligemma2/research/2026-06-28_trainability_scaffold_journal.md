@@ -58,3 +58,34 @@ study); H-readout / H-plasticity-loss are high-value *corrections* of the progra
   central test — does novel-knowledge acquisition require the BACKBONE (B≫R) or just the adapter (B≈R ⇒
   INSTRUMENT-NULL / harder task). Decides the recipe + dynamic range before the MDE.
 - Open: read calibration → freeze recipe → MDE (A_free/HEALTHY_free + shuffle) → Arm-1 → Arm-2 → unblind.
+
+### 2026-06-28 · CALIBRATION → novel-task arm hits its pre-registered INSTRUMENT-NULL/ABORT gate · why · open
+
+The §9.6 calibration (on the B/R controls, pre-sealed) **decisively shows the novel-task TRAINABILITY arm
+is not identifiable at 2B — by EITHER route**, exactly as the §6 gates were designed to catch:
+- **Same-rendering recall is adapter-driven, backbone-independent (the reviewer's T0 confound, fatal):**
+  the rank-512 adapter fits the training facts REGARDLESS of backbone — R (random decoder) train-loss
+  **24.96 → 0.37**, even LOWER than B (deleted) at 1.78. A learning mechanism with this much capacity
+  memorizes arbitrary facts on a garbage backbone, so "A learns the novel task" carries no backbone
+  signal ⇒ **INSTRUMENT-NULL** (§6: R learns ⇒ no dynamic range).
+- **Cross-rendering generalization is infeasible (no ceiling):** at the strong recipe (lr 2e-4, 6 ep, 4k
+  and 16k), B's train-loss descends (7.8→2.2) yet held-out cross-rendering recognition stays at **chance**
+  (B 0.27, R 0.26). The matched backbone B fails GO/NO-GO (acc_B 0.27 ≪ 0.55) ⇒ **ABORT**. A 2B model +
+  rank-512 adapter memorizes the training surface but does not bind arbitrary entity→object facts abstractly
+  enough to recognize them through a different surface form.
+- Arm-0 graddiag: removed-dyad gradient fraction ≈0 (carrier ≈ emrand, ratio 1.58) — a weak, uninformative
+  prior (DISCOVERY-only); the MMLU gradient does not concentrate in the already-zeroed top-σ dyads.
+
+**This is the instrument-validity discipline working: the pre-registered gates flagged the arm INVALID
+before any sealed verdict.** It is also a genuine methodological finding — the reviewer's adapter-
+memorization confound is empirically FATAL, and the proposed escape (held-out generalization) is infeasible
+at this scale. **Any "can the ablated backbone learn a novel task" test is confounded by the learning
+mechanism's own capacity** (adapter or full-FT fits arbitrary novel content regardless of backbone health).
+
+**Pivot (within the frozen spec — Arm-2 was always part of it):** the mechanism question — is the top-σ
+re-entry FLOOR a fundamental SEVERANCE or a recipe-CAPACITY limit? — is carried by **REACHABILITY**, which
+has NO novel-task confound (it tests the ACTUAL deleted MMLU capability). The **refill-blocked full-FT**
+(update projected off the removed top-σ block each step) is the clean severance test; unconstrained full-FT
+recovery is expected-by-construction (pre-registered). Plus collateral (general-LM intact on the ablated
+backbone). Launching REACHABILITY: route-around rank ladder (512/1024/2048; 512 banked) + refill vs
+refill-blocked full-FT + non-ablated full-FT control.
