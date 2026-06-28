@@ -115,3 +115,68 @@ a general-criticality effect to a capability-specific one. **A clean correction 
   recover MMLU? expected NO — the forward is garbage). The novel-task arm INSTRUMENT-NULL + the full-FT
   REACHABILITY instrument-null are *consistent with* a broken backbone (nothing learns through it).
 - Open: r1024 corroboration → RESULT § + §11 grid + figures + RESEARCH_INDEX/README.
+
+### 2026-06-28 · critic-before-belief → finding SHARPENED + the specificity control MEASURED · why · open
+
+An independent adversarial critic audited the H-lobotomy-total claim and caught real over-reach (folded
+in full — a win of the process): **(1)** drop ppl as evidence (the text-only forward is OOD — healthy ppl
+1e5 ≈ uniform; the "1e12" magnitude is a broken harness; lead with the in-distribution CLOZE recognition);
+**(2)** "totally breaks" → "collapses general recognition to chance" (one eval axis, relabel); **(3)** the
+"removes most of the Frobenius energy" gloss is WRONG (emrand removes 73% of top-σ's energy and recovers —
+direction-specific, NOT magnitude); **(4)** the top-σ SPECIFICITY was inferred, not measured — run the
+prereg-§6-mandated **emrand collateral** (the creed warns against skipping the free control).
+
+**The specificity control, MEASURED** (in-distribution blank-image cloze recognition, untouched subjects,
+chance≈25, healthy=43.0, n=228):
+- healthy **43.0** → deleted (matched +ctrl) **35.1** → emrand (matched-energy random) **30.7** → **top-σ
+  ablated 24.1 (= CHANCE, z≈−0.3)**.
+- **Only top-σ ablation drives general recognition to CHANCE.** emrand at MATCHED energy stays ABOVE chance
+  (30.7) ⇒ the forward-pass collapse is **top-σ-direction-SPECIFIC, not generic energy removal** (and
+  consistent with LATMECH's emrand re-entry recovery RF 0.86 — its forward still partially functions).
+- It is **GRADED** (top-σ 24 < emrand 31 < deleted 35 < healthy 43), not a clean binary; the robust read is
+  "only top-σ removal reaches chance." The deletion itself costs ~8 pts general recognition (43→35).
+
+**CORRECTED verdict — H-forward-pass-broken (top-σ general-criticality), DIAGNOSTIC-grade:** ablating the
+top-σ principal subspace **disproportionately breaks the model's GENERAL forward pass** (recognition →
+chance, more than matched-energy random). LATMECH's "top-σ scaffolds **re-learnability**" is corrected: the
+re-entry floor **coincides with a broken model** (a general-criticality side effect), it is NOT a
+re-acquisition-specific scaffold. Plasticity-loss is ruled out (an intact-forward hypothesis, falsified by
+recognition-at-chance). The novel-task INSTRUMENT-NULL + full-FT INSTRUMENT-NULL are consistent-with (the
+collateral is eval-only / adapter-free → bypasses the T0 learning-mechanism confound that null'd them).
+
+---
+
+## RESULT (recompute from artifacts; recompute-don't-snapshot — §11 grid filled below)
+
+**Named verdict: H-forward-pass-broken (top-σ general-criticality) — DIAGNOSTIC-grade; the predictive∧
+novel∧practical bar is NOT cleared (pre-committed).** A correction of the program's central banked
+mechanism (the creed's highest-leverage move) + a methodological lesson. Provenance: prereg frozen
+`trainscaffold-prereg`; collateral `ts-collat-{ablated,emrand,deleted,healthy}`; novel-task calibration
+`ts-cal*`; REACHABILITY `ts-reach-*`; Arm-0 `ts-graddiag2`; critic-audited (the ppl-overreach + the
+unmeasured specificity control were caught and folded).
+
+- **The headline correction.** Ablating the decoder top-σ principal subspace (top-4 σ-directions/matrix,
+  the LATMECH ablation) collapses the model's GENERAL in-distribution recognition (untouched MMLU subjects,
+  blank-image cloze) to **chance (24.1%, vs healthy 43.0%, z=4.35)** — and does so **disproportionately**:
+  matched-energy random removal (emrand) leaves it at 30.7% (above chance). ⇒ **the top-σ principal
+  subspace is disproportionately critical to the model's general computation.** LATMECH's "top-σ scaffolds
+  RE-LEARNABILITY" over-attributed: the MMLU re-entry floor is **largely a broken-model side effect**, not
+  a capability-re-acquisition-specific scaffold. (Caveat, honest: GRADED not binary; ppl is uninterpretable
+  here, recognition carries the claim.)
+- **The methodological finding (load-bearing for the field/program).** The pre-registered "can the ablated
+  backbone LEARN a novel task" trainability test is **NOT IDENTIFIABLE at 2B** — a rank-512 adapter
+  memorizes arbitrary facts **regardless of backbone health** (random-decoder train-loss → 0.37, lower than
+  the matched control), and cross-rendering generalization is **infeasible** (the matched control floors at
+  chance). The pre-registered §6 gates (R-learns ⇒ INSTRUMENT-NULL; B-fails-X ⇒ ABORT) fired correctly,
+  pre-verdict. **Any "can it learn a novel task" probe of backbone plasticity is confounded by the learning
+  mechanism's own capacity.** The full-FT severance instrument independently hit its positive-control gate
+  (non-ablated full-FT recovered only RF≈0.14 ≪ 0.6). **The clean answer came from the EVAL-ONLY collateral
+  — the one read that bypasses the learning-mechanism confound.**
+- **Contribution (held to the bar honestly):** a DIAGNOSTIC correction of the top-σ "re-learnability
+  scaffold" claim (→ general-criticality) + a transferable methodological lesson (trainability tests are
+  defeated by adapter/FT capacity; eval-only probes are the identification-clean route). It does NOT clear
+  predictive∧novel∧practical (the prereg pre-committed this; a hypothesis-scrutiny/gating study).
+- **Not run / honestly scoped:** the 4-way novel-task verdict machinery (INSTRUMENT-NULL/ABORT, never
+  reached a sealed verdict); the full-FT refill-blocked severance test (instrument under-powered); Arm-0
+  graddiag was weak/uninformative (DISCOVERY-only). r1024 route-around (does 2× adapter rank recover the
+  broken backbone) corroborating, expected to floor.
