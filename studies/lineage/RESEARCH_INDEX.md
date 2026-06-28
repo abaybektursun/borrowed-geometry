@@ -94,7 +94,8 @@ structurally blind to it, and cheap weight-space reuse is irreducible.** Tiers:
 GATE-3 (a measured practical win) — FAILING
 │
 ├─ Cheap weight-space reuse of the LM substrate?
-│    DEAD — confirmed 4 ways (W13 necessity · GraftLM cliff · W14 distributed · W15 RANK-TAIL×ANTI).
+│    DEAD — confirmed 5 ways (W13 necessity · GraftLM cliff · W14 distributed · W15 RANK-TAIL×ANTI ·
+│    RELAW INSULATION-NULL: protecting the top-σ substrate during FT does not preserve re-entry).
 │    → STOP funding cheap-backbone install/insulation methods.
 │
 ├─ Does the boundary theory generalize? (gate-1, predictive)
@@ -108,7 +109,9 @@ GATE-3 (a measured practical win) — FAILING
 └─ Where a practical win could still be (parallel-path, not cheap-backbone):
      ├─ frozen-backbone + out-of-span side adapter (motivated by f_perp=0.81; π0.5-KI validates externally)
      ├─ patient + consistent distillation into a compact/parallel student (compression axis)
-     └─ predictive reuse-triage (needs a dynamic-range forgetting battery first)
+     └─ predictive reuse-triage — CLOSED (RELAW 2026-06-27: H-probe). No cheap weight read predicts
+        re-learnability beyond ‖ΔW‖ (R_prin≡distance, corr −0.987); the dynamic-range problem is the
+        killer (near-task family substrate-saturated; Gemma-2 re-entry robust to FT). Triage DEAD too.
 ```
 
 ## 5. Live open questions / next experiments (ordered)
