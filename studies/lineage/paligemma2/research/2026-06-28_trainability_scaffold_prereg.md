@@ -465,17 +465,17 @@ B ceiling = 1] scale, so the decision boundaries are structural, not data-tuned.
 
 | quantity | pre-unblind prediction (logged before sealed/held-out) | unblind value |
 |---|---|---|
-| Arm-0 removed-dyad gradient fraction (vs emrand) | *lean:* > emrand (loss routes through top-σ ⇒ capacity prior) | ☐ |
-| Preflight: C reproduces LATMECH floor | recompute ≤ floor band | ☐ |
-| Preflight: base ≈ chance (held-out probe) | ≈ 0.25 | ☐ |
-| **Dynamic-range gate:** R fails (both formats) | R AT FLOOR (else INSTRUMENT-NULL) | ☐ |
-| **GO/NO-GO:** B ≥ X (both formats) | passes (both trainers validated) | ☐ |
-| **MDE** A_free held-out RF_novel [CI] vs R/B | *lean:* GENERALIZES ≫ R (¬lobotomy) — but plasticity-loss is live | ☐ |
-| **Arm-1** A_letter held-out RF_novel [CI] | *lean:* if A_free generalizes, A_letter likely **AT FLOOR** ⇒ **H-readout** | ☐ |
-| emrand matched-null + shuffle twins | do NOT reproduce A (effect is top directions; real beats shuffle) | ☐ |
-| Collateral (ablated): wikitext-ppl + untouched cloze | intact (⇒ if A at floor, H-plasticity-loss not total) | ☐ |
-| **Arm-2** REACHABILITY: refill-blocked full-FT RF_MCQ + route-around ladder | *lean:* **H-capacity** (unconstrained recovers; refill-blocked may stay floored) | ☐ |
-| **named 4-way verdict** (+ severance gate on H-capability) | — | ☐ |
+| Arm-0 removed-dyad gradient fraction (vs emrand) | *lean:* > emrand (capacity prior) | ≈0 both (ratio 1.58) — **weak/uninformative**, DISCOVERY-only |
+| Preflight: C reproduces LATMECH floor | recompute ≤ floor band | floor recomputed 22.72 (banked); the ablated forward is broken so C floors |
+| Preflight: base ≈ chance (held-out probe) | ≈ 0.25 | N/A — novel-task arm aborted upstream |
+| **Dynamic-range gate:** R fails (both formats) | R AT FLOOR (else INSTRUMENT-NULL) | **R MEMORIZES the training** (loss→0.37) ⇒ **INSTRUMENT-NULL** (adapter-driven, backbone-independent) |
+| **GO/NO-GO:** B ≥ X (both formats) | passes (both trainers validated) | **FAILED** — B cross-rendering 0.27 ≪ 0.55 (generalization infeasible at 2B) ⇒ **ABORT** |
+| **MDE** A_free held-out RF_novel [CI] vs R/B | *lean:* GENERALIZES ≫ R | **not identifiable** (INSTRUMENT-NULL/ABORT) — never reached a sealed verdict |
+| **Arm-1** A_letter held-out RF_novel [CI] | *lean:* AT FLOOR ⇒ H-readout | not run (novel-task arm aborted) |
+| emrand matched-null + shuffle twins | do NOT reproduce A | N/A (novel-task aborted); **emrand measured on the COLLATERAL** (below) |
+| Collateral (ablated): wikitext-ppl + untouched cloze | intact (⇒ H-plasticity-loss not total) | **DECISIVE: recognition 24.1% = CHANCE** (healthy 43.0, emrand 30.7, deleted 35.1) ⇒ **forward pass BROKEN, top-σ-specific**; ppl OOD (dropped) |
+| **Arm-2** REACHABILITY: refill-blocked full-FT RF_MCQ + route-around ladder | *lean:* H-capacity | full-FT **INSTRUMENT-NULL** (non-ablated control RF≈0.14 ≪ 0.6); route-around r1024 corroborating (floor expected) |
+| **named 4-way verdict** (+ severance gate on H-capability) | — | **H-forward-pass-broken (top-σ general-criticality), DIAGNOSTIC** — LATMECH "scaffold" CORRECTED; bar NOT cleared |
 
 **Pre-unblind lean (anti-HARKing, logged now):** ~35% **H-readout** (A_free generalizes, A_letter at
 floor — top-σ holds the head-deleted backbone's residual letter-routing; REPRICE-consistent, the sharpest
