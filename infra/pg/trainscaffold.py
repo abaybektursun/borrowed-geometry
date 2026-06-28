@@ -54,9 +54,9 @@ def grad_in_removed_dyad_fraction(g, U, V, idx):
     BANKED carrier (svd_lowrank factors), idx the removed indices. fp64."""
     import torch
     g = torch.as_tensor(g, dtype=torch.float64)
-    U = torch.as_tensor(U, dtype=torch.float64)
-    V = torch.as_tensor(V, dtype=torch.float64)
-    idx = torch.as_tensor(idx, dtype=torch.long)
+    U = torch.as_tensor(U, dtype=torch.float64).to(g.device)     # carrier loads on CPU; unify to g's device
+    V = torch.as_tensor(V, dtype=torch.float64).to(g.device)
+    idx = torch.as_tensor(idx, dtype=torch.long).to(g.device)
     if idx.numel() == 0:
         return 0.0
     Ui = U[:, idx]                       # (m, k)
