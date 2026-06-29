@@ -169,6 +169,22 @@ are not identifiable when the learner (adapter) can memorize independent of the 
 collateral is the clean route. Critic-audited (a ppl/OOD over-reach and an unmeasured specificity control
 were caught and folded). ([`paligemma2/research/2026-06-28_trainability_scaffold_journal.md`](paligemma2/research/2026-06-28_trainability_scaffold_journal.md) RESULT §.)
 
+**LATLOC (2026-06-29) located the Gemma-2 deletion CAUSALLY — a NOVEL mid-stack functional locus.** Where
+LATMECH/RELAW/TRAINSCAFFOLD characterized the deletion by *weight-space statistics*, LATLOC localized it
+*forward* by cross-model residual patching (intact→deleted, depth-resolved; item-specific
+**ΔRF(L) = RF(correct-donor) − RF(wrong-donor)** at matched depth, 5-seed null, stable-onset adjudicator).
+Pre-registered (blind) prediction: a late/trivial readout-collapse onset. **Confirmed on the sealed half:
+a MID-STACK locus L16/26** (ΔRF 0.365, CI-lower **0.331 > δ=0.20**) — the surprising/novel branch, not the
+predicted late one. The corruption it installs is **generic + saturating** (any deleted residual at L16 →
+chance; corrupt-patch FLOOR), **collapses the MCQ readout while CONTENT is retained** (Arm-4 cloze
+RF 0.57 vs MCQ RF≈0), is **NOT weight-exploitable** (Arm-2 localized weight-restore null, RF 0.008 ≤
+random 0.053), and the **latent (PG2 mid) vs erased (π0 final-trivial) distinction holds** (Arm-3,
+by-analogy, firewall labels only). Clears **predictive ∧ novel**; the **practical leg is a null**
+(weight-restore). The full §6 H_localized verdict is **NOT formally declared** — its corrupt-patch
+directionality leg saturated (floor effect; frozen rule not swapped). Mechanism: *generic mid-stack
+corruption + item-specific recovery* — "measure is not the mechanism," sharpened (ΔW distributed, function
+localizes). ([`paligemma2/research/2026-06-28_latent_locus_result.md`](paligemma2/research/2026-06-28_latent_locus_result.md) · figs `paligemma2/research/figs/latloc_F{1,3,4,7}_*`.)
+
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe

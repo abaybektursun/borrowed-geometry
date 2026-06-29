@@ -70,14 +70,20 @@ SEED = 1337
 # BEFORE (decoder-reset PG2) + AFTER (PG2) — the W3 leak-gated build.
 # ===========================================================================
 
-def build_before_after(device, pg_key="PG"):
+def build_before_after(device, pg_key="PG", attn_impl="sdpa"):
     """Return (pg_after, pg_before, proc, paths, image_token_index, gate).
 
     AFTER = PG2 as released (pg_key="PG"=pt default, or "PG_mix" for the base→mix second-ΔW
     generality axis — same Gemma-2-2b architecture/interface, so the base swap is identical).
     BEFORE = a second PG2 with decoder reset to base gemma-2-2b.
     Fail-loud gates: swapped decoder DIFFERS from PG; vision_tower + projector + embed_tokens
-    BITWISE-IDENTICAL to PG (no leak); both forwards finite."""
+    BITWISE-IDENTICAL to PG (no leak); both forwards finite.
+
+    attn_impl: attention backend for the AFTER/BEFORE PaliGemma forwards. Default "sdpa"
+    (unchanged for existing residual-harvest callers, W9/W6 — they read mid-stack residuals,
+    not the prefix-LM read-out). Pass "eager" when SCORING the prefix-LM read-out (MMLU
+    MCQ/cloze logits) — sdpa mishandles PaliGemma's prefix-LM bidirectional mask and gives the
+    wrong logits/ppl (memory reference_paligemma_sdpa_wrong_forward; the latloc study §4)."""
     import numpy as np
     import torch
     from PIL import Image
@@ -92,7 +98,7 @@ def build_before_after(device, pg_key="PG"):
     proc = PaliGemmaProcessor.from_pretrained(repo)
 
     pg_after = PaliGemmaForConditionalGeneration.from_pretrained(
-        repo, torch_dtype=torch.bfloat16, device_map=device, attn_implementation="sdpa",
+        repo, torch_dtype=torch.bfloat16, device_map=device, attn_implementation=attn_impl,
     ).eval()
     paths = resolve_submodule_paths(pg_after)
     image_token_index = getattr(pg_after.config, "image_token_index", None)
@@ -102,7 +108,7 @@ def build_before_after(device, pg_key="PG"):
             f"config keys: {sorted(vars(pg_after.config).keys())}")
 
     pg_before = PaliGemmaForConditionalGeneration.from_pretrained(
-        repo, torch_dtype=torch.bfloat16, device_map=device, attn_implementation="sdpa",
+        repo, torch_dtype=torch.bfloat16, device_map=device, attn_implementation=attn_impl,
     ).eval()
     lm_before = pg_before.get_submodule(paths["language_model"])
 
