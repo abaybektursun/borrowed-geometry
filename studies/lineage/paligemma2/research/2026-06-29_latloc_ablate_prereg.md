@@ -282,9 +282,10 @@ Runbook (own worktree `../ntm-frozen-gemma-latablate`; preflight first):
 Launch (two SEQUENTIAL single-GPU pg runs; G-quota forces serial — `aws ec2 wait instance-terminated`
 between). The two runs MUST use DISTINCT `--s3-prefix` (else confirmation overwrites the discovery
 `V_full.npy` it loads):
+(run_job.sh appends `--out /work/out` automatically — do NOT pass it in `--args`):
 - discovery: `pg run infra.aws_pg.jobs.latablate_cell --s3-prefix results/latablate_disc
-  --args="--out /work/out --eval-split discovery" --type p5.4xlarge,g6e.8xlarge`
-- confirmation: `pg run ... --s3-prefix results/latablate_confirm --args="--out /work/out --eval-split
+  --args="--eval-split discovery" --type p5.4xlarge,g6e.8xlarge`
+- confirmation: `pg run ... --s3-prefix results/latablate_confirm --args="--eval-split
   confirmation --headline-k <k*> --frozen-v-prefix results/latablate_disc" --type p5.4xlarge,g6e.8xlarge`
 
 Fail-loud; `AblateHook` shape-mismatch RAISES; fp32 projection (B2); confirmation LOADS the frozen V (B1).

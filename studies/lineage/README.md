@@ -185,6 +185,24 @@ directionality leg saturated (floor effect; frozen rule not swapped). Mechanism:
 corruption + item-specific recovery* — "measure is not the mechanism," sharpened (ΔW distributed, function
 localizes). ([`paligemma2/research/2026-06-28_latent_locus_result.md`](paligemma2/research/2026-06-28_latent_locus_result.md) · figs `paligemma2/research/figs/latloc_F{1,3,4,7}_*`.)
 
+**LATABLATE (2026-06-29) tested whether the LATLOC L16 deletion is a LOW-RANK REMOVABLE direction — it is
+NOT (clean H_distributed).** Pre-registered (frozen `5cc4272`): estimate V_k = top-k SVD of (deleted−intact)
+L16 last-token residuals; ablate span(V_k) from the *deleted* forward via a fixed rank-k projector
+(input-independent, no intact model, no retraining; fp32 — audit B2); sweep k∈{0,1,2,4,8,16,32};
+**RF(k) = (acc_ablate−floor)/(intact−floor)** vs equal-k random-direction null (artifact gate) + shuffle +
+energy-matched nulls; V banked on discovery, **loaded** on confirmation (audit B1). **Result:** the
+(deleted−intact) difference is a near-**rank-1 constant shift** (top-1 singular energy **0.782**, mean-diff
+direction = top SVD direction at |cos|=**1.000**), **yet projecting it out at ANY k≤32 recovers ~nothing** —
+discovery max RF **0.031 @ k=2**, never beating random by δ=0.20, never clearing τ=0.50 → **k\*=None**;
+**sealed-half confirmation RF(k=2) = −0.002, CI [−0.016, +0.012]** → **verdict_H_lowrank=False**. The
+projector is **content-safe** (cloze 0.340→0.334, retained) — readout-targeted but non-restorative. **Novel
+dissociation: low-rank-in-difference-geometry ≠ removable** — the disabling shift is entangled with the MCQ
+readout signal, so subtraction removes signal too (only *replacement* — the LATLOC intact patch — restores).
+Clears **predictive ∧ novel**; **practical = NULL** (no cheap fixed-projector fix; the leg LATLOC left open
+stays open). A clean full result that closes the "single removable direction" hypothesis.
+([`paligemma2/research/2026-06-29_latloc_ablate_result.md`](paligemma2/research/2026-06-29_latloc_ablate_result.md)
+· figs `paligemma2/research/figs/latablate_F{1,2,3,4}_*` · runs `results/latablate_{disc,confirm}`.)
+
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe

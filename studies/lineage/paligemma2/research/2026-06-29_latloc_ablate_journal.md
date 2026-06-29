@@ -1,6 +1,6 @@
 # LATLOC-ABLATE — live journal
 
-Workstream `latablate`. Prereg: `2026-06-29_latloc_ablate_prereg.md` (DRAFT, not frozen). Follow-up to
+Workstream `latablate`. Prereg: `2026-06-29_latloc_ablate_prereg.md` (FROZEN at `5cc4272`). Follow-up to
 LATLOC (`2026-06-28_latent_locus_result.md`). Append at every milestone; never backfill in batch.
 
 Question: is the latloc L16 generic/saturating MMLU-MCQ deletion a LOW-RANK removable DIRECTION — a fixed
@@ -102,3 +102,18 @@ instances terminated, no stragglers (cost hygiene clean). Substrate is implement
 adversarially audited. The prereg is a REFINED DRAFT (still unfrozen). **Next gate = explicit go for the real
 two-run discovery→confirmation GPU experiment** (sequential single-GPU; discovery banks `V_full.npy`,
 confirmation loads it). No real-contrast data seen; the predictions logged above stand.
+
+## 2026-06-29 · FROZEN at 5cc4272 — execution begun
+Prereg + substrate frozen at commit `5cc4272` (branch `science/latablate`) before any real-contrast data. Discovery GPU run dispatched (`i-0e6c3119...`, g6e.8xlarge L40S — p5/H100 unavailable; s3 `results/latablate_disc`; budget 360min). Two-run sequential execution (G-quota): discovery banks V_full.npy + k-sweep → nominate k* → confirmation loads frozen V at k*. No corners.
+
+## 2026-06-29 · recoverable-ceiling reference — UNAVAILABLE from banked artifacts (honest omission)
+F1's optional latloc-recoverable-ceiling line = RF(correct-donor, L16). Checked both latloc banks (`results/latloc_disc`, `results/latloc_confirm2`): only ΔRF(L16) (0.365 conf / 0.419 disc), floor (0.232), and intact (0.452) were banked — NOT the correct-donor per-item array, and RF(wrong) isn't banked either, so RF(correct)=ΔRF+RF(wrong) is not recomputable. Per baseline discipline (recompute, never quote prose), F1 will OMIT --recoverable-ceiling (pass None); the load-bearing references (floor=0, intact=1, the three nulls) remain. Documented in the result doc.
+
+## 2026-06-29 · discovery IN PROGRESS — interim (exploratory half; confirmation untouched)
+Preflight: intact=0.476 deleted=0.240 gap=0.236 (clean). Harvest: 1904 residuals d=2304, V_full.npy sha=78fe4995. **Spectrum STEEP**: top-1 energy=0.782, mean·top1=1.000 → the (deleted−intact) difference is a near-rank-1 CONSTANT SHIFT (confirms the predicted 'common shift' / latloc generic finding in residual geometry). **But projecting it out barely restores MCQ**: real RF=+0.013/+0.031/+0.018 at k=1/2/4, rand≈0.002, beats_rand=False — the disabling direction is identifiable yet appears ENTANGLED with readout signal (projecting removes signal too). Leaning H_distributed (no low-rank fix), pending k=8/16/32. NO verdict yet; confirmation on the sealed half not run. Monitoring note: long background watches get reaped ~10-15min → re-launching per cycle.
+
+## 2026-06-29 · DISCOVERY COMPLETE (exit=0) — clean H_distributed; k*=None
+Full k-sweep RF_real (is_grid_subset n≈1904), V_full.npy sha=78fe4995, spectrum top-1 energy=0.782 mean·top1=1.000: k=1 +0.013[-0.020,+0.047] · k=2 +0.031[+0.006,+0.058] · k=4 +0.018 · k=8 +0.004 · k=16 -0.013 · k=32 +0.004. random≈0.00-0.01, shuffle≈0.01-0.11 (noise), energy≈0.02-0.11 — ALL small; beats_random=False at EVERY k; monotone=False. **k*=None (τ+random) and τ-only=None.** The (deleted−intact) difference is a near-rank-1 CONSTANT SHIFT (top-1 energy 0.78, mean·top1=1.0) yet projecting it out at ANY k≤32 does NOT restore MCQ (max RF 0.031 at k=2) → clean H_distributed: low-rank-in-difference-geometry ≠ removable; the disabling direction is entangled with readout signal. Confirmation will run at k_best=2 (discovery argmax) on the sealed half (held-out null + cloze). NOTE inefficiency for next time: k=0 ran 12 redundant floor evals (~38min wasted) — should short-circuit RF(k=0)≡0.
+
+## 2026-06-29 · CONFIRMATION COMPLETE (exit=0) — VERDICT: H_distributed (no low-rank fix)
+Sealed half (is_confirmation), frozen V loaded sha=78fe4995 (B1 verified, matches discovery), k_best=2: **RF(k=2)=-0.0019 CI[-0.0164,+0.0121]** — CI brackets 0; random null +0.000, margin=-0.0019; exceeds_tau=False (CI-lo -0.016 ≪ τ=0.50), beats_random_by_delta=False (margin ≪ δ=0.20) → **verdict_H_lowrank=False**. Cloze under the projector: floor=0.340 ablated=0.334 retained=True (Δ=-0.006, content NOT harmed — the projector is readout-targeted but does not restore MCQ). Preflight sealed: intact=0.449 deleted=0.232 gap=0.217. **FINAL VERDICT: H_distributed — the mid-stack L16 deletion is a near-rank-1 constant shift entangled with readout signal, NOT a removable direction; no cheap fixed-projector fix; practical leg stays open. Predicted∧Novel cleared; Practical=NULL. A clean full result.** Both GPU instances self-terminated; cost hygiene clean.

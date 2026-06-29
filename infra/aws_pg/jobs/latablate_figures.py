@@ -109,7 +109,7 @@ def fig_complete_sweep(disc, out, sha, recoverable=None):
     _footer(ax, f"F1 COMPLETE k-SWEEP · latablate {disc['eval_split']} · n_eval={disc['n_eval_items']} "
                 f"d={disc['d_model']} · real beats RANDOM (load-bearing) by δ; shuffle≈real⇒generic shift "
                 f"· SHA {sha} · DISCOVERY")
-    _save(fig, out, "F1_complete_k_sweep")
+    _save(fig, out, "latablate_F1_complete_k_sweep")
     plt.close(fig)
 
 
@@ -135,7 +135,7 @@ def fig_spectrum(disc, out, sha):
     ax.set_title(f"(deleted−intact) L16 spectrum — top-1 energy = {top1:.2f}", fontsize=10, pad=8)
     ax.legend(fontsize=7, loc="upper right")
     _footer(ax, f"F2 · latablate · steep spectrum ⇒ low-rank disabling direction · SHA {sha} · DISCOVERY")
-    _save(fig, out, "F2_singular_spectrum")
+    _save(fig, out, "latablate_F2_singular_spectrum")
     plt.close(fig)
 
 
@@ -161,7 +161,7 @@ def fig_headline(conf, out, sha):
     ax.legend(fontsize=7)
     _footer(ax, f"F3 · latablate confirmation · n_eval={conf['n_eval_items']} · "
                 f"CI-lower={c['rf_ci_lo']:.3f} vs τ={conf['tau_restore']} · SHA {sha} · CONFIRMATORY")
-    _save(fig, out, "F3_headline")
+    _save(fig, out, "latablate_F3_headline")
     plt.close(fig)
 
 
@@ -180,7 +180,7 @@ def fig_cloze(conf, out, sha):
     ax.set_title(f"Cloze under the projector: {keep} (Δ={delta_cloze:+.3f})", fontsize=9.5)
     _footer(ax, f"F4 · latablate cloze-under-projector · n_eval={conf['n_eval_items']} · "
                 f"SHA {sha} · CONFIRMATORY")
-    _save(fig, out, "F4_cloze_under_projector")
+    _save(fig, out, "latablate_F4_cloze_under_projector")
     plt.close(fig)
 
 
