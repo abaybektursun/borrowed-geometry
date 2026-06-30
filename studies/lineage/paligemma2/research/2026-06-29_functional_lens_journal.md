@@ -159,6 +159,7 @@ laxer — a degenerate SAE would fail the cosine floor.)
 User directive mid-investigation: work autonomously (decide, don't ask) AND carefully/slowly (rigor over
 speed). Both honored — verified the mechanism on the box before changing a frozen gate.
 
-<!-- re-freeze SHA: <filled at commit>. next: re-run discovery on the re-specified gate; read K*; log
-     predictions BEFORE the sealed confirmation. -->
+Re-freeze SHA: **ecf3c4d**.
+
+<!-- next: re-run discovery; read K*; log predictions BEFORE the sealed confirmation. -->
 
