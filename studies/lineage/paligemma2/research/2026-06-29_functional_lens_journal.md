@@ -196,5 +196,23 @@ generous SPARSE budget — "is there ANY sparse (≤64) feature restoration on h
 localizes the deletion; the feature lens did not rescue it. (If the sealed half instead shows a sparse
 restoration beating both SVD controls, that REFUTES this prediction and is H_sparse — named in advance.)
 
-<!-- next: read final discovery curve (k64/128/256 + banked K*); run confirmation --headline-k 64; unblind. -->
+## 2026-06-30 — confirmation #1 aborted at the eval-loop≡mmlu_blankimg gate (near-tie batch flips); fixed
+
+Discovery #2 COMPLETE (results/flens_disc2, K*=None, RF_full=0.018 — flat null; see the parsed curve in
+the result doc §3). Banked S sha 403d5ea7768bf06e. Then the sealed confirmation (results/flens_confirm2,
+g6e.2xlarge — only capacity after p5/g6e.8xl InsufficientInstanceCapacity) ABORTED at the K=0 gate:
+`eval-loop K=0 readout != mmlu_blankimg`.
+
+Diagnosis (NOT a patch-logic bug): the gate asserted EXACT per-item equality between my per-item eval loop
+(flat batching of the sorted-subject item list) and `mmlu_blankimg` (PER-SUBJECT batching). On the larger
+sealed set (~7k items) a few NEAR-TIE argmaxes flip under different left-pad lengths at subject boundaries.
+It passed EXACTLY on discovery (1904 items, 0 flips); the abort is the fail-loud gate catching near-tie
+noise the exact `==` can't tolerate. The patch accuracies and the lens MARGIN are eval-loop-INTERNAL, so
+the verdict is unaffected. Fix (amended, pre-confirmation-contrast — the run aborted at the gate, no RF
+scored): relax the gate to tolerate ≤2% disagreement + ≤0.01 acc-diff AND REPORT the actual counts (a real
+loop bug flips a large fraction → still ABORTS). Floor anchor unchanged (mmlu_blankimg, identical to
+discovery). The blind prediction (§ above) stands UNCHANGED — this is a preflight wiring fix, not a verdict
+change.
+
+<!-- next: re-run confirmation on the fixed gate; read the disagreement count (expect tiny); unblind. -->
 

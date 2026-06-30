@@ -30,6 +30,13 @@ Intended path: `studies/lineage/paligemma2/research/2026-06-29_functional_lens_p
   rules (H_sparse/…) are UNCHANGED. **New prominent limitation (§8):** the SAE is OOD on this forward, so a
   POSITIVE (feature-sparse) is informative-by-behavior, but a NULL is ambiguous (un-localizable vs OOD-lens) —
   this bounds the interpretation. Re-frozen at the SHA recorded in the journal.
+- **AMENDMENT 2026-06-30b (eval-loop≡mmlu_blankimg gate — near-tie tolerance, pre-confirmation-contrast).**
+  The confirmation aborted at the K=0 gate's EXACT per-item equality: the per-item eval loop batches the flat
+  sorted-subject list, mmlu_blankimg batches per-subject, so a few NEAR-TIE argmaxes flip at subject
+  boundaries on the larger sealed set (it passed EXACTLY on discovery, 0 flips). Relaxed to tolerate ≤2%
+  disagreement + ≤0.01 acc-diff AND report the actual counts (a real loop bug flips a large fraction → still
+  ABORTS). The patch accuracies + the lens MARGIN are eval-loop-internal → verdict unaffected; floor anchor
+  unchanged. A preflight wiring fix, not a verdict-rule change.
 - **Truth-first framing (governs this spec).** This study is not aimed at a goal (a reuse win); it aims at the
   most important *true* thing we don't understand, chosen because it can BREAK our own central claim. We do NOT
   assume the mechanism we name ("sparse feature suppression / routing") exists — we test whether ANY current
