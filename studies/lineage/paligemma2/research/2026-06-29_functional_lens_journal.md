@@ -118,5 +118,7 @@ Prereg §0 → FROZEN; §1.4/1.5, §2, §5, §6, §8, §10, §11, §13 all updat
 at the truth (does the network's own basis localize the rewrite the linear basis could not?), and the audit
 made the test able to answer honestly rather than flatter the hypothesis.
 
-<!-- freeze SHA: <filled at commit>. next: GPU discovery run; log predictions BEFORE the sealed confirmation. -->
+Freeze SHA: **f5504b2**. Discovery launched (i-0c01bb9f72e5c1ff3, g6e.8xlarge, results/flens_disc).
+
+<!-- next: read discovery K* + gates; log predictions BEFORE the sealed confirmation. -->
 
