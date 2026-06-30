@@ -203,6 +203,27 @@ stays open). A clean full result that closes the "single removable direction" hy
 ([`paligemma2/research/2026-06-29_latloc_ablate_result.md`](paligemma2/research/2026-06-29_latloc_ablate_result.md)
 · figs `paligemma2/research/figs/latablate_F{1,2,3,4}_*` · runs `results/latablate_{disc,confirm}`.)
 
+**FLENS (2026-06-30) put the LINEAR LENS ITSELF on trial — does swapping to the network's OWN (SAE feature)
+basis reveal the L16 deletion as structured where every LINEAR instrument saw nothing? NO (H_irreducible,
+OOD-bounded).** Pre-registered (frozen `f5504b2`), the MDE patches the top-K (intact−deleted)-differing Gemma
+Scope SAE features to their intact per-item values at L16 and sweeps RF(K) on blank-image MMLU-MCQ, vs TWO
+linear basis controls — raw AND a massive-activation-robust **whitened** SVD-component patch (the lens claim
+gated by a paired-bootstrap CI of RF_feature−RF_svd > δ_lens=0.20, after a pre-freeze audit caught the bare
+point-compare as a favorite-hypothesis). **Result (sealed n=7453, K=64):** RF 0.028 CI[−0.004,0.060] (no
+restoration); even K=full restores nothing (ceiling 0.010); the feature patch beats both SVD controls by only
+~0.04 (CI-lo ~0.012, **~15× below δ_lens**) → **verdict_H_sparse=False**, every grid cell matching the blind
+prediction committed pre-confirmation. The functional lens localizes the deletion **no better than the linear
+lens** — reinforcing, not breaking, the *instruments-blind → irreducible* leg. **Bounded by a VERIFIED
+limitation:** the text-trained Gemma Scope SAE is OOD on the PaliGemma2 blank-image multimodal forward
+(in-dist text L16 EV **+0.55** → multimodal EV<0, yet cosine 0.90 and the MCQ readout survives a round-trip),
+so the null is ambiguous (genuinely un-localizable vs invisible-to-this-lens). The transferable banked finding
+is **methodological** (Gemma Scope SAEs need a behavior/cosine gate, not variance-EV, on multimodal Gemma-2
+derivatives); plus descriptors (positive control fires −0.149; fine-tuning lowers L16 feature activation L0
+70→49; 64.5% of top differing features suppressed). Open remnant: a **forward-native** functional lens (a SAE
+trained on the PG2/π0 residual) would disambiguate.
+([`paligemma2/research/2026-06-29_functional_lens_result.md`](paligemma2/research/2026-06-29_functional_lens_result.md)
+· figs `paligemma2/research/figs/flens_F{1,2,3,4}_*` · runs `results/flens_{disc2,confirm3}`.)
+
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
