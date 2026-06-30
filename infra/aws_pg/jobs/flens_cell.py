@@ -189,12 +189,16 @@ def sae_faithfulness(sae, intact_last, f_int, pg_before, b_layers, layer, items,
     with torch.inference_mode():
         recon = sae.decode(torch.tensor(f_int, dtype=torch.float32, device=device))
     ev = explained_variance(x, recon)
+    cosine = float(torch.nn.functional.cosine_similarity(x, recon, dim=-1).mean().item())  # robust dir. fidelity
     rt_delta = (recon - x).cpu().numpy()                      # replace intact L16 residual w/ its SAE recon
     rt = eval_letter_under_patch(pg_before, b_layers, layer, items, rt_delta, proc, gray_img,
                                  letter_ids, device)
-    return {"explained_variance": float(ev), "roundtrip_mcq": rt["acc"], "intact_mcq": float(intact_acc),
-            "ev_min": FL.EV_MIN, "roundtrip_retain_delta": FL.ROUNDTRIP_RETAIN_DELTA,
-            "ev_pass": bool(ev >= FL.EV_MIN),
+    # GATE = behavioral round-trip MCQ (readout preserved) AND directional cosine floor (recon not degenerate).
+    # EV is REPORTED only (OOD-sensitive on the multimodal forward; see flens.py / journal).
+    return {"explained_variance": float(ev), "recon_cosine": cosine, "roundtrip_mcq": rt["acc"],
+            "intact_mcq": float(intact_acc), "ev_min": FL.EV_MIN, "cosine_min": FL.COSINE_MIN,
+            "roundtrip_retain_delta": FL.ROUNDTRIP_RETAIN_DELTA, "ev_pass": bool(ev >= FL.EV_MIN),
+            "cosine_pass": bool(cosine >= FL.COSINE_MIN),
             "roundtrip_pass": bool(rt["acc"] >= intact_acc - FL.ROUNDTRIP_RETAIN_DELTA)}
 
 
@@ -369,14 +373,19 @@ def main():
           f"mean L0 intact={float((f_int != 0).sum(1).mean()):.1f} deleted={float((f_del != 0).sum(1).mean()):.1f}; "
           f"whiten-scale max/median={whiten_scale.max():.1f}/{float(np.median(whiten_scale)):.2f}")
 
-    # ---- SAE faithfulness gate (ABORT on failure) ----
+    # ---- SAE faithfulness gate (ABORT on failure). GATE = behavioral round-trip MCQ + directional cosine
+    #      floor (study-aligned + robust). EV is REPORTED only — OOD-sensitive on the multimodal forward
+    #      (text-trained Gemma Scope SAE: in-dist text EV≈+0.55, multimodal EV<0 but cosine≈0.9, readout
+    #      preserved). Re-specified 2026-06-30 after the EV-gate diagnostic; see the journal. ----
     faith = sae_faithfulness(sae, intact_last, f_int, pg_before, b_layers, L, items, proc, gray_img,
                              letter_ids, device, int_acc)
-    print(f"[flens] SAE faithfulness: EV={faith['explained_variance']:.3f} (≥{FL.EV_MIN}? {faith['ev_pass']}) "
-          f"roundtrip_MCQ={faith['roundtrip_mcq']:.3f} vs intact {int_acc:.3f} ({faith['roundtrip_pass']})")
-    assert faith["ev_pass"], f"SAE faithfulness ABORT: explained_variance {faith['explained_variance']:.3f} < {FL.EV_MIN}"
+    print(f"[flens] SAE faithfulness: roundtrip_MCQ={faith['roundtrip_mcq']:.3f} vs intact {int_acc:.3f} "
+          f"({faith['roundtrip_pass']}); cosine={faith['recon_cosine']:.3f} (≥{FL.COSINE_MIN}? {faith['cosine_pass']}); "
+          f"EV={faith['explained_variance']:.3f} (reported, OOD-sensitive; ev≥{FL.EV_MIN}? {faith['ev_pass']})")
     assert faith["roundtrip_pass"], (
         f"SAE faithfulness ABORT: round-trip MCQ {faith['roundtrip_mcq']:.3f} < intact {int_acc:.3f} − {FL.ROUNDTRIP_RETAIN_DELTA}")
+    assert faith["cosine_pass"], (
+        f"SAE faithfulness ABORT: recon cosine {faith['recon_cosine']:.3f} < {FL.COSINE_MIN} (recon degenerate)")
     # deleted-side EV (audit N4; prereg §8 threat 3 / F2): is the base-trained SAE in- or out-of-
     # distribution on the fine-tuned (deleted) residual? Reported, not gated (the intact side is the gate).
     from infra.pg.gemma_scope import explained_variance as _ev

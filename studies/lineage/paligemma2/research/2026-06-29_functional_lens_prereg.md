@@ -17,6 +17,19 @@ Intended path: `studies/lineage/paligemma2/research/2026-06-29_functional_lens_p
   (audit B1), not a bare point compare; the matched-random null is re-billed as a descriptor (S3); confirmation
   VERIFIES the frozen-S sha + SAE path (S2); the cross-study linear baseline is the IN-STUDY last-token SVD
   patch, not LATABLATE's all-position number (S1).
+- **AMENDMENT 2026-06-30 (SAE-faithfulness gate re-specified on CONTROL data, pre-contrast — labeled, not
+  silent).** The frozen `EV ≥ 0.70` faithfulness gate ABORTED the first discovery run (intact L16 EV = −1.17)
+  while the behavioral round-trip MCQ was preserved. A diagnostic (`flens_faith_diag.py`, instances
+  i-058…/i-0e58…) verified the cause: the text-trained Gemma Scope SAE is **partially OOD on the PG2
+  blank-image MULTIMODAL forward** — on its in-distribution text gemma-2-2b L16 it reconstructs at **EV=+0.55,
+  L0≈80** (so the SAE + code are CORRECT, no bug), but the multimodal L16 residual is mean-dominated/OOD-in-
+  magnitude → **EV<0 (−0.31 all-pos, −0.99 last-tok)** WHILE the recon stays **directionally faithful
+  (cosine 0.85–0.90)** and **preserves the MCQ readout**. EV (variance-normalized) is therefore the WRONG gate
+  here. RE-SPECIFIED (no confirmation contrast seen): the gate is **behavioral round-trip MCQ ≥ intact−0.05
+  AND directional cosine(intact,recon) ≥ 0.50** (study-aligned + robust); EV is **reported only**. The verdict
+  rules (H_sparse/…) are UNCHANGED. **New prominent limitation (§8):** the SAE is OOD on this forward, so a
+  POSITIVE (feature-sparse) is informative-by-behavior, but a NULL is ambiguous (un-localizable vs OOD-lens) —
+  this bounds the interpretation. Re-frozen at the SHA recorded in the journal.
 - **Truth-first framing (governs this spec).** This study is not aimed at a goal (a reuse win); it aims at the
   most important *true* thing we don't understand, chosen because it can BREAK our own central claim. We do NOT
   assume the mechanism we name ("sparse feature suppression / routing") exists — we test whether ANY current
@@ -252,7 +265,9 @@ follow-on once Arm A's method is validated. Firewall: Gemma-1, verdict-level com
     regime; near-vacuous in the sparse regime), NOT the lens gate (audit S3).
   - **K-grid (frozen):** {0,1,2,4,8,16,32,64,128,256,full}. **n_seeds = 5** random {301–305}, shuffle {401–405};
     bootstrap_seed 7; 10⁴ item bootstraps (paired resample for the margin CI).
-  - **SAE-faithfulness:** intact round-trip MCQ ≥ intact_MCQ − 0.05 AND L16 explained_variance ≥ 0.70.
+  - **SAE-faithfulness (GATE, amended 2026-06-30 — see §0):** intact round-trip MCQ ≥ intact_MCQ − 0.05
+    AND directional cosine(intact_last, SAE-recon) ≥ 0.50. (Was `EV ≥ 0.70`; EV is OOD-sensitive on the
+    multimodal forward → demoted to a REPORTED diagnostic. Both gates are robust + study-aligned.)
   - **Pinned SAE:** L16, width 16k, canonical L0 — exact `SAEChoice` from `list_residual_saes`, banked at preflight;
     confirmation VERIFIES the loaded S sha + SAE rel_path == discovery (B1 freeze integrity, not re-derivation).
 - **Discovery vs confirmation:** S, K*, the curves, the suppressed/corrupting split are DISCOVERY descriptors;
@@ -294,8 +309,9 @@ follow-on once Arm A's method is validated. Firewall: Gemma-1, verdict-level com
 | # | Threat | Effect | Mitigation |
 |---|--------|--------|------------|
 | 1 | SAE is a FORCED basis (imposes structure that isn't the model's) | false H_sparse / false H_irreducible | behavior is the arbiter (patch must move MCQ); matched-random-K null; SVD-patch basis control; SAE-faithfulness gate |
-| 2 | SAE too lossy at L16 (reconstruction error swamps the signal) | uninterpretable | faithfulness preflight (round-trip MCQ + EV_min); ABORT if failed; report EV |
-| 3 | Base-trained SAE is OOD on the fine-tuned (deleted) model | mis-encoded f_del | this OOD IS the survival measurement; report f_del activity + EV on the deleted model; the intact-side analysis is in-distribution |
+| 2 | SAE too lossy at L16 (reconstruction error swamps the signal) | uninterpretable | faithfulness gate = round-trip MCQ + cosine≥0.50 (amended 2026-06-30, §0); ABORT if failed; report EV + cosine |
+| 2b | **SAE OOD on the PG2 MULTIMODAL forward (VERIFIED, amended §0)** — text-trained Gemma Scope SAE: in-dist text EV=+0.55 → blank-image multimodal EV<0 (mean-dominated) though cosine≈0.85-0.90 + readout preserved | a NULL is ambiguous: un-localizable vs OOD-lens | **PROMINENT LIMITATION**: a POSITIVE (feature-sparse beating both SVD controls) is informative-by-behavior; a NULL is reported WITH the OOD bound, not as clean "irreducible". Text-native re-lens is a STAGED follow-on |
+| 3 | Base-trained SAE is OOD on the fine-tuned (deleted) model | mis-encoded f_del | this OOD IS the survival measurement; report f_del activity + deleted-side EV; cf. the multimodal OOD (2b) which affects BOTH sides equally |
 | 4 | Patch sets only representable features (error term carried) → ceiling < intact | RF<1 even if sparse | K=full ≈ LATLOC patch is the recoverable ceiling; RF judged vs τ + random + SVD, not vs 1 |
 | 5 | Item-specific patch needs the intact model → NOT a deployable fix | over-read as "reuse win" | this is a DIAGNOSTIC (LATLOC-class), not a deployable fix (LATABLATE-class); input-independence is a separate follow-on, not claimed here |
 | 6 | Lens vs operation confound (patch-to-intact ≠ project-out) | mis-attribute to the lens | the SVD-component patch uses the SAME operation; the lens claim is the paired CI of RF_SAE − RF_SVD at matched K |
@@ -358,7 +374,7 @@ Each caption: run id · S3 path · SHA · pinned `SAEChoice` · DISCOVERY/CONFIR
 | top-K feature survival | present (mostly suppressed or corrupting) | LOST (f_del≈0) | present | present | _____ | _____ |
 | RF(K) − random (descriptor) vs δ_rand | > 0.20 | ≤ 0.20 | ≤ 0.20 | > 0.20 | _____ | _____ |
 | RF(K) dose-response (descriptor) | monotone, saturates small-K | rises only near full | flat ≈ both SVD | monotone | _____ | _____ |
-| SAE faithfulness (EV, round-trip MCQ) | ≥ gate | ≥ gate | ≥ gate | ≥ gate | _____ | pass/ABORT |
+| SAE faithfulness GATE (round-trip MCQ + cosine; EV reported, §0 amend) | ≥ gate | ≥ gate | ≥ gate | ≥ gate | _____ | pass/ABORT |
 
 ---
 

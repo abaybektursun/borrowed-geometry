@@ -128,30 +128,38 @@ def fig_complete_sweep(disc, out, sha):
 
 
 def fig_sae_fidelity(disc, out, sha):
-    """F2 — SAE fidelity at L16: explained_variance and the intact round-trip MCQ vs the gate
-    thresholds. The lens is only trusted if both clear the gate (else the run ABORTS)."""
+    """F2 — SAE faithfulness at L16. The GATES (study-aligned + robust): the intact round-trip MCQ
+    (readout preserved) and the directional cosine floor. EV is REPORTED only — it is OOD-sensitive on
+    the PG2 blank-image multimodal forward (text-trained Gemma Scope SAE: in-dist text EV≈+0.55, but the
+    multimodal residual is mean-dominated → EV<0 while cosine≈0.9 and the readout is preserved)."""
     import matplotlib.pyplot as plt
 
     f = disc["sae_faithfulness"]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.6, 3.8))
-    # EV panel
-    a1.bar([0], [f["explained_variance"]], width=0.5, color=C_REAL, label="explained variance")
-    a1.axhline(f["ev_min"], color=C_TAU, ls="--", lw=1, label=f"EV_min = {f['ev_min']}")
-    a1.set_ylim(0, 1.02)
-    a1.set_xticks([0]); a1.set_xticklabels(["L16 SAE"])
-    a1.set_ylabel("explained variance (intact residual)")
-    a1.set_title(f"EV = {f['explained_variance']:.3f}  ({'PASS' if f['ev_pass'] else 'ABORT'})", fontsize=9.5)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.0, 3.9))
+    # GATE panel: round-trip MCQ + cosine
+    a2_ok = f.get("cosine_pass", True)
+    a1.bar([0, 1], [f["intact_mcq"], f["roundtrip_mcq"]], width=0.5, color=[C_CEIL, C_REAL])
+    a1.axhline(f["intact_mcq"] - f["roundtrip_retain_delta"], color=C_TAU, ls="--", lw=1,
+               label=f"gate: intact − {f['roundtrip_retain_delta']}")
+    a1.set_xticks([0, 1]); a1.set_xticklabels(["intact MCQ", "SAE round-trip\nMCQ"])
+    a1.set_ylabel("blank-image MMLU-MCQ accuracy")
+    a1.set_title(f"round-trip MCQ = {f['roundtrip_mcq']:.3f}  ({'PASS' if f['roundtrip_pass'] else 'ABORT'})", fontsize=9.5)
     a1.legend(fontsize=7)
-    # round-trip MCQ panel
-    a2.bar([0, 1], [f["intact_mcq"], f["roundtrip_mcq"]], width=0.55, color=[C_CEIL, C_REAL])
-    a2.axhline(f["intact_mcq"] - f["roundtrip_retain_delta"], color=C_TAU, ls="--", lw=1,
-               label=f"intact − {f['roundtrip_retain_delta']}")
-    a2.set_xticks([0, 1]); a2.set_xticklabels(["intact MCQ", "SAE round-trip\nMCQ"])
-    a2.set_ylabel("blank-image MMLU-MCQ accuracy")
-    a2.set_title(f"round-trip = {f['roundtrip_mcq']:.3f}  ({'PASS' if f['roundtrip_pass'] else 'ABORT'})", fontsize=9.5)
-    a2.legend(fontsize=7)
-    fig.suptitle("F2 — SAE faithfulness gate at L16 (the lens is trustworthy)", fontsize=10)
-    _footer(a1, f"F2 · flens · SAE {disc['sae_choice']['rel_path']} · SHA {sha} · DISCOVERY")
+    # cosine + EV (reported) panel
+    cos = f.get("recon_cosine", float("nan"))
+    a2.bar([0], [cos], width=0.45, color=C_REAL, label="recon cosine (GATE)")
+    a2.axhline(f.get("cosine_min", 0.5), color=C_TAU, ls="--", lw=1, label=f"cosine_min = {f.get('cosine_min', 0.5)}")
+    a2.bar([1], [f["explained_variance"]], width=0.45, color=C_RAND, label="EV (reported, OOD-sensitive)")
+    a2.axhline(0, color="#000000", lw=0.6)
+    a2.set_xticks([0, 1]); a2.set_xticklabels(["recon\ncosine", "EV\n(reported)"])
+    a2.set_ylabel("directional fidelity / explained var")
+    a2.set_title(f"cosine = {cos:.3f} ({'PASS' if a2_ok else 'ABORT'});  EV = {f['explained_variance']:+.3f}", fontsize=9.5)
+    a2.legend(fontsize=6.5)
+    dev = f.get("deleted_explained_variance")
+    fig.suptitle("F2 — SAE faithfulness at L16: GATES = round-trip MCQ + cosine; EV reported (OOD)", fontsize=9.5)
+    _footer(a1, f"F2 · flens · SAE {disc['sae_choice']['rel_path']}"
+                + (f" · deleted-side EV={dev:.2f}" if dev is not None else "")
+                + f" · multimodal-OOD: EV<0 while cosine≈{cos:.2f} & readout preserved · SHA {sha} · DISCOVERY")
     _save(fig, out, "flens_F2_sae_fidelity")
     plt.close(fig)
 

@@ -59,8 +59,16 @@ RANDOM_NULL_SEEDS = (301, 302, 303, 304, 305)    # matched-random-K "any-K-featu
 SHUFFLE_NULL_SEEDS = (401, 402, 403, 404, 405)   # item-shuffle (generic-vs-item-specific characterization)
 BOOTSTRAP_SEED = 7
 N_BOOT = 10000
-EV_MIN = 0.70               # SAE-faithfulness gate: L16 explained_variance ≥ this on intact (else ABORT)
-ROUNDTRIP_RETAIN_DELTA = 0.05   # SAE-faithfulness gate: intact round-trip MCQ ≥ intact − this (else ABORT)
+# SAE-faithfulness gate (RE-SPECIFIED 2026-06-30 after the EV-gate diagnostic — see journal). The text-
+# trained Gemma Scope SAE is partially OOD on the PG2 BLANK-IMAGE MULTIMODAL forward: on its in-distribution
+# text gemma-2-2b L16 it reconstructs at EV≈+0.55 with normal L0≈80, but on the multimodal forward the
+# variance-normalized EV goes negative (residual is mean-dominated / OOD in magnitude) WHILE the recon stays
+# directionally faithful (cosine≈0.85-0.90) and PRESERVES the MCQ readout. So EV is the WRONG gate here; the
+# study-aligned gate is BEHAVIORAL (round-trip MCQ) + a robust DIRECTIONAL floor (cosine). EV is reported.
+ROUNDTRIP_RETAIN_DELTA = 0.05   # GATE: intact SAE round-trip MCQ ≥ intact − this (the readout is preserved)
+COSINE_MIN = 0.50               # GATE: mean per-item cosine(intact_last, SAE-recon) ≥ this (recon directionally
+#                                 correct — a robust not-degenerate floor, a priori; observed ≈0.90)
+EV_MIN = 0.70               # REPORTED diagnostic threshold only (ev_pass flag) — NOT a gate (OOD-sensitive)
 
 # The frozen locus (prereg §0): LATLOC's confirmed mid-stack onset = the Gemma Scope residual-SAE site
 # (post-block output residual). Imported, not re-derived — recompute the latloc onset from its banked

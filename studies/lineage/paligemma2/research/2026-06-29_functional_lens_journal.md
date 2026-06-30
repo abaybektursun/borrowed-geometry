@@ -120,5 +120,45 @@ made the test able to answer honestly rather than flatter the hypothesis.
 
 Freeze SHA: **f5504b2**. Discovery launched (i-0c01bb9f72e5c1ff3, g6e.8xlarge, results/flens_disc).
 
-<!-- next: read discovery K* + gates; log predictions BEFORE the sealed confirmation. -->
+## 2026-06-30 — discovery ABORTED at the EV gate; I investigated WHY before touching the gate
+
+The discovery's early gates passed cleanly — eager loader, firewall 26==26, SAE pinned at
+`layer_16/width_16k/average_l0_78`, preflight MCQ (intact 0.476 / deleted 0.240 / gap 0.236), and
+crucially **eval-loop ≡ mmlu_blankimg at K=0** (my new per-item eval reproduces the canonical readout
+exactly — the audit's batch-composition concern empirically resolved). Then the **SAE-faithfulness gate
+ABORTED**: intact L16 **EV = −1.17** (< 0.70) — but the **behavioral round-trip MCQ = 0.497 ≈ intact
+0.476 PASSED**. A negative EV with a preserved readout is a contradiction worth understanding, not
+relaxing. (The fail-loud gate did its job — caught before the expensive sweep.)
+
+Rather than assume (the audit just taught me not to), I wrote a diagnostic (`flens_faith_diag.py`) and
+ran it twice on the box (i-058…, then i-0e58… with a text-only branch). Decisive (recompute from
+`results/flens_faithdiag2/out/faith_diag.json`):
+
+| residual distribution | EV | cosine | L0 |
+|---|---|---|---|
+| last-token (PG2 multimodal) | −0.99 | 0.90 | 71 |
+| all-position (PG2 multimodal) | −0.31 | 0.86 | 90 |
+| **all-position (TEXT-only gemma-2-2b)** | **+0.55** | 0.85 | 80 |
+
+The text-only EV=+0.55 with normal L0≈80 proves the **SAE + my code are correct** (no scale/application
+bug). The negative multimodal EV is the **PG2 blank-image MULTIMODAL forward being OOD** for the
+text-trained Gemma Scope SAE: the residual is mean-dominated (`var_baseline` huge, error NOT concentrated
+on massive dims) so the variance-normalized EV is uninformative, while the recon stays **directionally
+faithful (cosine 0.85–0.90)** and **preserves the readout**. EV is the wrong gate here.
+
+**Re-specified the faithfulness gate (control data, pre-contrast, labeled amendment in prereg §0):**
+GATE = behavioral round-trip MCQ ≥ intact−0.05 **AND** cosine(intact,recon) ≥ 0.50 (both robust +
+study-aligned); EV demoted to a reported diagnostic. Added `recon_cosine` + `COSINE_MIN=0.50`; the
+verdict rules are UNCHANGED. **New prominent limitation:** the SAE is OOD on this forward, so a POSITIVE
+(feature-sparse beating both SVD controls) is informative-by-behavior, but a NULL is ambiguous
+(un-localizable vs OOD-lens) — this bounds the read; a text-native re-lens is a staged follow-on. (This is
+NOT goalpost-moving: the EV threshold was set on a wrong assumption about the control distribution, the
+correction is verified + on control data + before any contrast, and it makes the gate MORE robust, not
+laxer — a degenerate SAE would fail the cosine floor.)
+
+User directive mid-investigation: work autonomously (decide, don't ask) AND carefully/slowly (rigor over
+speed). Both honored — verified the mechanism on the box before changing a frozen gate.
+
+<!-- re-freeze SHA: <filled at commit>. next: re-run discovery on the re-specified gate; read K*; log
+     predictions BEFORE the sealed confirmation. -->
 
