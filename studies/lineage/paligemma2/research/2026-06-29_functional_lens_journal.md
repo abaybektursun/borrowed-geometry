@@ -214,5 +214,26 @@ loop bug flips a large fraction → still ABORTS). Floor anchor unchanged (mmlu_
 discovery). The blind prediction (§ above) stands UNCHANGED — this is a preflight wiring fix, not a verdict
 change.
 
-<!-- next: re-run confirmation on the fixed gate; read the disagreement count (expect tiny); unblind. -->
+## 2026-06-30 — UNBLIND: confirmation #3 (results/flens_confirm3) — H_irreducible, prediction held
+
+The fixed gate behaved exactly as diagnosed: eval-loop ≡ mmlu_blankimg within **6 of 7453 items** (0.08%,
+acc_diff 0.0003) — negligible near-tie noise, not a bug. B1 freeze integrity verified (S sha 403d5ea…
++ SAE path matched discovery). Faithfulness passed (round-trip 0.472, cosine 0.901; EV −1.218 reported).
+
+**Sealed verdict (K=64): H_sparse = False.** RF(64) = 0.028, CI [−0.004, 0.060] (no restoration); lens
+margin vs raw-SVD +0.043 (CI-lo +0.014), vs whitened-SVD +0.041 (CI-lo +0.012) — both ~15× below
+δ_lens=0.20; full-ceiling 0.010. **Every grid cell matched the H_irreducible column and the blind
+prediction committed at 85c7540. No post-unblind rule swap.**
+
+**Verdict: H_irreducible (OOD-bounded).** The SAE feature lens does NOT rescue localization — it localizes
+the deletion no better than the linear lens; even all features restore nothing. Reinforces, not breaks, the
+"instruments-blind → irreducible" leg. The honest banked findings: (1) the methodological result that
+text-trained Gemma Scope SAEs are OOD on the PaliGemma2 multimodal forward (EV<0, cosine 0.9, readout
+preserved); (2) the bounded null; (3) descriptors (positive control fires, L0 70→49, 64.5% suppressed). The
+genuine open remnant: a forward-NATIVE functional lens (SAE trained on the PG2/π0 residual) would
+disambiguate un-localizable vs OOD-lens. Result doc finalized; F1–F4 generated; closeout next.
+
+Truth landed where it landed, not where I hoped. The process worked: the audit caught a favorite-hypothesis
+gate (B1), the fail-loud gates caught a mis-specified faithfulness metric (→ a verified OOD finding) and a
+near-tie batch artifact, and the blind prediction held. A null, honestly bounded, is the result.
 
