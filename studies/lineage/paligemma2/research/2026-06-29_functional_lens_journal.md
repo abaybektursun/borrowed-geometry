@@ -161,5 +161,40 @@ speed). Both honored — verified the mechanism on the box before changing a fro
 
 Re-freeze SHA: **ecf3c4d**.
 
-<!-- next: re-run discovery; read K*; log predictions BEFORE the sealed confirmation. -->
+## 2026-06-30 — discovery #2 (results/flens_disc2): the feature lens does NOT rescue localization
+
+Discovery cleared every gate (re-specified faithfulness: round-trip MCQ 0.497 ✓, cosine 0.900 ✓, EV
+reported −1.17). Preliminary descriptors (recompute from the banked JSON, never from this prose):
+- **Positive control FIRES:** zeroing the top-64 differing features in the INTACT model drops MCQ
+  0.476 → 0.327 (−0.149) — the chosen features ARE causally relevant to the readout.
+- **Deleted model fires FEWER SAE features:** mean L0 intact 69.6 vs deleted 49.2 (the fine-tuning
+  reduced L16 feature activation — a descriptor worth a figure).
+- **The k-sweep is FLAT NULL.** RF_real ≈ 0 at every K (0.009/0.022/0.007/0.018/0.007/0.009 at
+  k=1..32), all CIs include 0, beats_rand=False throughout. The two SVD controls are also ≈ 0
+  (0.01–0.036). The feature patch shows **NO advantage over the linear basis** — at k=4/8 it sits BELOW
+  the SVD controls.
+- **The decisive number — K=full (ALL features → intact) RF = +0.018 (acc 0.244 ≈ chance/floor).** Even
+  setting EVERY SAE feature to its intact value restores essentially nothing. So the deletion's
+  readout-relevant change is NOT in the SAE feature dictionary — it lives in the residual's
+  SAE-orthogonal complement (reconciled with the preserved round-trip: the *difference* is in the SAE
+  error term, not the features).
+
+**This is a NULL for the hoped-for "lens rescues it."** The SAE feature lens localizes the deletion no
+better than the linear lens — it REINFORCES, not breaks, the "instruments-blind → irreducible" leg. Per
+§6 this maps to **H_irreducible** (features present, RF_feature ≈ RF_svd_raw ≈ RF_svd_white across the
+grid, no K≤64 reaches τ). **Bounded by the verified SAE-OOD caveat** (§0/§8): the change may be invisible
+to this text-trained, multimodal-OOD lens rather than provably un-localizable — a NULL is ambiguous here,
+exactly as pre-registered. Truth landed where it landed, not where I wanted.
+
+### BLIND PREDICTION for the sealed confirmation (logged BEFORE running it)
+Confirmation K decision (pre-specified for the discovery-null case): **K = 64** = K_small, the most
+generous SPARSE budget — "is there ANY sparse (≤64) feature restoration on held-out items?". I predict:
+- confirmation RF(64) CI-lo **< 0.50** (no restoration on the sealed half);
+- lens-margin CI-lo **≤ 0.20** vs BOTH raw and whitened SVD (no lens advantage);
+- beats_random **False**; **verdict_H_sparse = False**.
+→ predicted verdict **H_irreducible (OOD-bounded)**: no current decomposition (feature OR linear)
+localizes the deletion; the feature lens did not rescue it. (If the sealed half instead shows a sparse
+restoration beating both SVD controls, that REFUTES this prediction and is H_sparse — named in advance.)
+
+<!-- next: read final discovery curve (k64/128/256 + banked K*); run confirmation --headline-k 64; unblind. -->
 
