@@ -224,6 +224,33 @@ trained on the PG2/π0 residual) would disambiguate.
 ([`paligemma2/research/2026-06-29_functional_lens_result.md`](paligemma2/research/2026-06-29_functional_lens_result.md)
 · figs `paligemma2/research/figs/flens_F{1,2,3,4}_*` · runs `results/flens_{disc2,confirm3}`.)
 
+**RMASK (2026-07-01) asked the question the whole LATLOC→LATABLATE→FLENS thread left open — is the "deletion"
+a READOUT MASK of preserved computation, or a genuine LOSS? — by reading the DELETED residual ALONE (every
+prior study probed the deleted−intact *difference*). H_loss.** Pre-registered (frozen `2095c0d`), the MDE
+fits a frozen L2-multinomial-logistic probe to predict the gold MMLU answer (4-way, chance 0.25) from the
+deleted model's last-token residual, and judges it against an **identification triangle** that makes no
+outcome instrument-ambiguous: an intact CEILING (+ a fail-fast preflight that must decode a known-present
+signal), an early L_e=4 surface FLOOR, and a shuffled-label NULL. **Result (sealed n=7453):** the deleted
+probe is **flat at chance at all 7 depths** (L2..L25 = 0.259..0.266, max 0.282) while the intact probe
+**builds with depth** to 0.438@L20 (≈ the intact model's own MCQ 0.449 → the instrument reads ~all available
+linear signal; the preflight pivoted the headline L16→L20 because intact-L16 CV 0.313 < chance+δ). Computation
+gap **−0.00** [−0.014,0.013] (deleted sits AT the surface floor), ceiling gap **0.173** [0.159,0.188],
+shuffled null 0.253 — the H_loss signature, holding at L16 too. **H_mask is falsified**: the gold answer is
+not linearly present in the deleted residual for a frozen probe to recover (the masking-gap whisper of +0.033
+is the deleted-MCQ sitting *below* chance, not preserved computation; the deleted probe stays at chance for
+every train size 25→all). This **revises the banked "content preserved" model** → content-recognition
+survives (LATLOC cloze +57%, a different readout) but **MCQ answer-selection is not linearly present by
+mid-to-late stack** — exactly the pre-specified H_loss revision. LATLOC's restoration *injected* the intact
+residual (ΔRF 0.365); it did not read the answer from the deleted residual, which carries none linearly.
+**Scope (load-bearing):** this is *linear-readout absence at the readout position*, NOT information-theoretic
+loss — a non-linear / other-position readout or sample-efficient re-learning could still recover it
+(consistent-with the unlearning-recoverability line, arXiv:2410.08827). Clears **predictive ∧ novel**;
+**practical = NULL** (the frozen-linear-probe reuse path is closed). This **closes the removability/presence
+thread**; the live next question is the content-vs-selection dissociation (does cloze use a later /
+answer-conditioned pathway; the layer-resolved death of MCQ selection).
+([`paligemma2/research/2026-07-01_readout_mask_result.md`](paligemma2/research/2026-07-01_readout_mask_result.md)
+· figs `paligemma2/research/figs/rmask_F{1,2,3,4}_*` · run `results/rmask`.)
+
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
