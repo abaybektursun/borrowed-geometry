@@ -280,6 +280,175 @@ def mmlu_blank_ce(pg, enc, device):
 
 
 # ===========================================================================
+# Cloze-CONTENT MMLU CE (the content signal ∂(cloze-CE)/∂W) — LATMECH §2.3.
+# Same blank-image spine as mmlu_blank_*, but the CLOZE format text_eval.mmlu_cloze
+# scores: teacher-forced CE on the GOLD CHOICE TEXT (the answer-content the deletion
+# is claimed to preserve), not the choice LETTER. Feeds decoder_weight_grad to build
+# the content carrier the LATMECH MDE projects out.
+# ===========================================================================
+
+def cloze_content_batches(processor, n_per_subject, batch_size, device, n_shots=5,
+                          gray=128, max_subjects=None, item_filter=None):
+    """Blank-image 5-shot CLOZE teacher-forcing batches for the content gradient. Mirrors
+    mmlu_blank_batches' prompt spine (subject header + n_shots dev exemplars, VERBATIM item
+    order), but in cloze format: each test item's prompt = header + n_shots `_q_block_cloze`
+    exemplars (with the gold answer TEXT) + the test question's `_q_block_cloze` (ends at
+    'Answer:'); the SUFFIX is the test item's GOLD CHOICE TEXT, so the processor's `suffix=`
+    masks the prefix+image tokens (labels=-100) and the loss lands only on the correct-choice
+    continuation. Item selection (subject order + `item_filter` hash predicate = sha1(q[:64])[:12])
+    matches text_eval.mmlu_cloze EXACTLY → the carrier is computed on the same population the
+    cloze axis scores. Returns a list of proc-encoded batch dicts (input_ids/attention_mask/
+    pixel_values/labels). Fail-loud on an empty selection."""
+    import hashlib
+    import numpy as np
+    import torch
+    from collections import defaultdict
+    from datasets import load_dataset
+    from PIL import Image
+    from infra.pg.text_eval import MMLU_REPO, _subject_header, _q_block_cloze
+
+    ds = load_dataset(MMLU_REPO, "all")
+    shots_by_subj, test_by_subj = defaultdict(list), defaultdict(list)
+    for r in ds["dev"]:
+        shots_by_subj[r["subject"]].append(r)
+    for r in ds["test"]:
+        test_by_subj[r["subject"]].append(r)
+
+    gray_img = Image.fromarray(np.full((224, 224, 3), gray, dtype=np.uint8))
+    batches = []
+    subjects = sorted(test_by_subj)
+    if max_subjects:
+        subjects = subjects[:max_subjects]
+    for subj in subjects:
+        shots = shots_by_subj[subj][:n_shots]
+        assert len(shots) == n_shots, f"{subj}: only {len(shots)} dev shots (<{n_shots})"
+        prefix = _subject_header(subj) + "".join(
+            _q_block_cloze(s["question"], s["choices"][s["answer"]]) for s in shots)
+        rows = test_by_subj[subj][:n_per_subject] if n_per_subject else test_by_subj[subj]
+        if item_filter is not None:
+            rows = [r for r in rows if item_filter(
+                hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12])]
+        for start in range(0, len(rows), batch_size):
+            chunk = rows[start:start + batch_size]
+            prompts = [prefix + _q_block_cloze(r["question"]) for r in chunk]
+            suffixes = [str(r["choices"][int(r["answer"])]).strip() for r in chunk]
+            enc = processor(text=prompts, images=[gray_img] * len(chunk), suffix=suffixes,
+                            return_tensors="pt", padding="longest")
+            enc["pixel_values"] = enc["pixel_values"].to(torch.bfloat16)
+            batches.append(enc)
+    assert batches, "cloze_content_batches produced no batches (over-restrictive item_filter?)"
+    return batches
+
+
+def cloze_content_ce(pg, enc, device):
+    """−log P(gold choice-TEXT tokens | blank image, 5-shot cloze prompt) — the cloze-content
+    decision CE, grad-enabled (the loss_fn `decoder_weight_grad` consumes to build the content
+    carrier, LATMECH §2.3). Identical shift-by-one, suffix-masked LM loss as `refcoco_ce`: the
+    processor's `suffix=` set the labels (prefix+image=-100; gold continuation=targets). Returns
+    a scalar with a backward graph into the decoder weights."""
+    import torch
+    import torch.nn.functional as F
+    ii = enc["input_ids"].to(device)
+    am = enc["attention_mask"].to(device)
+    pv = enc["pixel_values"].to(device)
+    labels = enc["labels"].to(device)
+    logits = pg(input_ids=ii, attention_mask=am, pixel_values=pv).logits[:, :-1]
+    tgt = labels[:, 1:]
+    mask = tgt != -100
+    assert int(mask.sum()) > 0, "no gold-continuation tokens in cloze batch (suffix/labels broken)"
+    return F.cross_entropy(logits[mask].float(), tgt[mask])
+
+
+# ===========================================================================
+# LATMECH carrier build (once) + ablation apply — the §2.3 content carrier the
+# MDE projects out. Build uses cloze_content_ce; apply uses latmech.project_out.
+# ===========================================================================
+
+def latmech_carrier_factors(pg, proc, paths, dkeys, *, svd_q, grad_subjects,
+                            grad_per_subject, batch, item_filter, seed, device):
+    """Build the EXPENSIVE part ONCE (LATMECH §2.3, "build the instrument once"): the
+    per-decoder-matrix gradient G = ∂(cloze-content-CE)/∂W (one backward over `dkeys` via
+    decoder_weight_grad + cloze_content_ce on the DISCOVERY split), the top-`svd_q` SVD of each W
+    (svd_lowrank, deterministic SEED), and the content-sensitivity scores |u_dᵀ G v_d|
+    (w15_carrier.direction_scores). Returns ({key: {U,S,V (cpu fp32), scores (cpu fp64)}},
+    mean_grad_loss). `select_carrier_factors` slices this per carrier-k — so a carrier-k SWEEP
+    recomputes NEITHER the gradient NOR the SVD (the §6 discovery calibration is cheap)."""
+    import torch
+    from infra.pg import w15_carrier as Cc
+    lm = pg.get_submodule(paths["language_model"])
+    batches = cloze_content_batches(proc, grad_per_subject, batch, device,
+                                    max_subjects=grad_subjects, item_filter=item_filter)
+    grads, gloss = decoder_weight_grad(pg, paths, dkeys, batches, cloze_content_ce, device)
+    torch.manual_seed(SEED)
+    full = {}
+    for k in dkeys:
+        W = lm.get_parameter(k).detach().float().to(device)
+        qq = min(svd_q, min(W.shape))
+        U, S, V = torch.svd_lowrank(W, q=qq, niter=8)          # top-qq directions of W
+        scores = Cc.direction_scores(grads[k].to(device), U, V)
+        full[k] = {"U": U.cpu(), "S": S.cpu(), "V": V.cpu(), "scores": scores.cpu()}
+        del W, U, S, V
+        if device == "cuda":
+            torch.cuda.empty_cache()
+    print(f"[latmech] carrier factors over {len(full)} matrices (q={svd_q}), grad_loss={gloss:.4f}",
+          flush=True)
+    return full, gloss
+
+
+def select_carrier_factors(full, dkeys, carrier_k, seed):
+    """Slice the cached full SVD into the carrier + energy-matched-random factors at ONE carrier-k
+    (cheap, no model): the top-`carrier_k` directions by content score (w15_carrier.rank_select)
+    and an ENERGY-MATCHED RANDOM subset DISJOINT from them (latmech.energy_matched_random_idx).
+    Returns {key: {carrier:(U,S,V), emrand:(U,S,V), removed_E, emrand_E, n_dir, k}} — the carrier.pt
+    format apply_carrier consumes."""
+    from infra.pg import w15_carrier as Cc
+    from infra.pg import latmech as Lm
+    factors = {}
+    for k in dkeys:
+        U, S, V, scores = full[k]["U"], full[k]["S"], full[k]["V"], full[k]["scores"]
+        idx = Cc.rank_select(scores, carrier_k)
+        removed_E = Lm.removed_energy(S, idx)
+        em_idx, em_E = Lm.energy_matched_random_idx(S, removed_E, seed=seed, exclude=idx)
+        factors[k] = {
+            "carrier": (U[:, idx], S[idx], V[:, idx]),
+            "emrand": (U[:, em_idx], S[em_idx], V[:, em_idx]),
+            "removed_E": float(removed_E), "emrand_E": float(em_E),
+            "n_dir": int(S.numel()), "k": int(idx.numel()),
+        }
+    return factors
+
+
+def latmech_carrier(pg, proc, paths, dkeys, *, carrier_k, svd_q, grad_subjects,
+                    grad_per_subject, batch, item_filter, seed, device):
+    """Convenience: build factors + select at one carrier-k (the non-sweep path; the preflight
+    sweeps via latmech_carrier_factors + select_carrier_factors directly)."""
+    full, gloss = latmech_carrier_factors(
+        pg, proc, paths, dkeys, svd_q=svd_q, grad_subjects=grad_subjects,
+        grad_per_subject=grad_per_subject, batch=batch, item_filter=item_filter,
+        seed=seed, device=device)
+    return select_carrier_factors(full, dkeys, carrier_k, seed), gloss
+
+
+def apply_carrier(lm, base_sd, dkeys, factors, which, device):
+    """Project the cached `which` ∈ {'carrier','emrand'} subspace OUT of every decoder matrix:
+    W_abl = W − Σ_i σ_i u_i v_iᵀ over the cached factor directions, then strict-load via
+    _set_decoder (bf16 deploy, matching e4/eq1/reprice). `base_sd` = the (fresh, deleted) LM
+    state_dict; `lm` MUST be the unmodified deleted decoder (one cell = one fresh build), so the
+    subtraction is off the content-preserved weights. Returns the count of overridden matrices."""
+    import torch
+    from infra.pg import latmech as Lm
+    ov = {}
+    for k in dkeys:
+        U, S, V = factors[k][which]
+        U, S, V = U.to(device), S.to(device), V.to(device)
+        W = lm.get_parameter(k).detach().float().to(device)
+        idx = torch.arange(S.numel(), device=device)
+        ov[k] = Lm.project_out_subspace(W, U, S, V, idx).to(device).to(torch.bfloat16)
+    _set_decoder(lm, base_sd, ov, device)
+    return len(ov)
+
+
+# ===========================================================================
 # Eval (capability-readout path verbatim) — metric + <loc> emission.
 # ===========================================================================
 

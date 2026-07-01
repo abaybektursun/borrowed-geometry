@@ -20,11 +20,15 @@ The end-game for the thread is threefold (the third was discovered, not planned)
   W16–W18 + SAV + SHARP arc; the conceptual master is
   [`paligemma2/research/2026-05-31_conceptual_lessons.md`](paligemma2/research/2026-05-31_conceptual_lessons.md).
 
-**One-line state of the program (2026-06-19).** Both studies have run end-to-end. The cross-cutting
+**One-line state of the program (2026-06-23).** Both studies have run end-to-end. The cross-cutting
 finding: *the measure is not the mechanism* — the cheap, energy/variance-ranked instruments
 (features, geometry, output-KL) read "preserved" while a behavioural capability is gone; the loss is
 a full-rank, direction-specific weight rewrite those instruments cannot see; and the lost capability
-is **cheaply re-learnable (latent/recoverable)**. *Retention*, though, is position-dependent: the
+is **cheaply re-learnable (latent/recoverable) — but only from the pretrained substrate**: FAIRSCRATCH
+(2026-06-23) closes W17's under-trained-baseline confound — a *fairly-trained* from-scratch decoder
+recovers **chance** (sealed ΔS_A 0.64, 4× δ_eq, 3 seeds × 2 draws), so W17's +0.64 survives its
+strongest control and the recoverability is **reachability, not just compute** (`H_construction`).
+*Retention*, though, is position-dependent: the
 single-hop deletion is a readout **re-pricing** (content recognition retained — REPRICE), but **by the
 deployed robot policy content recognition is genuinely erased** (cloze at floor, not just the MCQ-letter
 readout — OWN-EMBED + PCR) — a single-hop-vs-deployed dissociation. **RFP (read-from-passage, 2026-06-21)
@@ -41,7 +45,7 @@ partial; the same text-shell scope-limit binds PCR).** Verdict ledger + frontier
 
 | dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
-| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17). |
+| [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17), and **FAIRSCRATCH confirms that re-learnability is a property of the pretrained init: a fairly-trained from-scratch decoder recovers chance, so W17's +0.64 survives its strongest control (`H_construction`)**. |
 | [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); free-standing text reasoning is **GENUINELY DELETED in the deployed policy** — VLAT's base-embed INCONCLUSIVE was resolved by **OWN-EMBED** (own-embed readout ≈ floor) and confirmed by **PCR** on the cloze *content* readout (policy cloze at floor, not just the MCQ-letter axis; π0 clean, π0.5 small residual — a single-hop-vs-deployed dissociation vs REPRICE's ~85%-retained single hop); **but RFP (read-from-passage, 2026-06-21) shows this deployed deletion is NOT knowledge-specific — the same shell floors a no-stored-fact reading task too (base 99.6%; π0 25.1% at floor → reader-dead; π0.5 31.1% weak partial); reading and recall die together (H_reader-intact falsified);** the capability stays **re-learnable / storage-conserved** (SAV-A + SHARP-2, a separate recoverability axis). |
 
 > ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
@@ -68,8 +72,13 @@ direction-specific, no-cheap-repair** (W14) and the forgetting/install carriers 
 **Dispositional program (Gemma-2) — manifest vs latent.** The deletion is **real**, not a metric
 artifact and not shallow suppression (W16: `metric-induced (graded)` margin is dispersion, not signal;
 `H_deletion stands` against zero-gradient probes). But the capability is **latent** — it **re-learns
-cheaply** (W17: `H_savings`, content not erased). Incidental forgetting sits **deeper than engineered
-unlearning**, on the data axis (W18). SHARP refinements: the **trained re-entry channel is rank ≤ 64**
+cheaply** (W17: `H_savings`, content not erased); **FAIRSCRATCH (2026-06-23) closes W17's M2 confound
+— given its own fair, blind-frozen recipe a scale-matched from-scratch decoder still recovers chance
+(sealed ΔS_A 0.64, 4× δ_eq, 3 adapter seeds × 2 decoder draws), so the +0.64 survives its strongest
+control: warm-start buys *reachability*, not just compute (`H_construction`; frozen verdict
+INDETERMINATE-untrainable / `all-admissible-unsafe` — the random decoder fits the labels harder than
+pg yet generalizes to chance, and only via instrument-degrading recipes).** Incidental forgetting
+sits **deeper than engineered unlearning**, on the data axis (W18). SHARP refinements: the **trained re-entry channel is rank ≤ 64**
 (distinct from the ~512 data-free graft cliff — different channels), and the robot-policy substrate is
 **re-priced, not destroyed** (SHARP-2). Plan + journal: [`paligemma2/research/2026-06-09_dispositional_program_spec.md`](paligemma2/research/2026-06-09_dispositional_program_spec.md),
 [`…_dispositional_program_journal.md`](paligemma2/research/2026-06-09_dispositional_program_journal.md).
@@ -117,12 +126,138 @@ a usable **WITHIN-family resolution is not robustly demonstrated** (`H_between-r
 cluster still saturated ρ=0.12). So the cheap gauge triages REGIMES, not siblings — the practical
 fine-triage that would clear the bar is **not supported at this power**
 ([`paligemma1-pi0/research/2026-06-24_savc_result.md`](paligemma1-pi0/research/2026-06-24_savc_result.md)).
-Open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
+**LATMECH (2026-06-26) executed the mechanism question on the Gemma-2 single hop** — *what sets re-entry
+cost when a deleted capability is re-learnable: content vs basin vs data?* A content-ablation × shrink-perturb
+MDE on the sealed half (n=7453 × 3 seeds) returns **H_store by the §6 rule** (Δ=RF(emrand)−RF(content)
++0.85/+0.86/+0.93) **but a top-σ de-confound collapses the claim**: removing the top-σ principal directions
+(no content gradient) reproduces the re-entry crater identically, while a **random σ-matched** removal (and
+the low-σ tail, and a magnitude-matched basin perturbation) all RECOVER. So *re-learnability is scaffolded by
+the top-σ PRINCIPAL subspace, not cloze-content specifically* (content↔top-σ overlap 0.35) — the energy-matched
+null never controlled the σ-profile (W12 *energy≠function*). **Diagnostic, not predictive∧novel∧practical.**
+([`paligemma2/research/2026-06-26_latent_mechanism_journal.md`](paligemma2/research/2026-06-26_latent_mechanism_journal.md) RESULT §.)
+
+**RELAW (2026-06-27) closed the predictive-law track that LATMECH opened — DEFLATIONARY.** It asked the
+program-bar question: does a cheap static weight read — **principal-subspace survival** R_prin (base→FT
+top-σ overlap) — PREDICT measured re-learnability, and is the top-σ substrate a CAUSAL insulation lever?
+**(Q2 predictive) H-probe:** across the banked SAV-18 fine-tune family, R_prin is a near-perfect monotone
+image of weight-distance (**corr −0.987**) — it measures *how big the fine-tune was*, not re-learnability;
+ΔLOO-R²(R_prin\|R_dist)=−1.05 (perm-p 0.95), no rank in {8..512} significant; the near-task family is
+substrate-saturated; R_ovl shows only a one-point-driven, non-LOO-stable between-regime signal (SAV-C
+replicated). **(Q1 mechanism) top-σ SUFFICIENCY** (Arm-1, 3 seeds, σ-rank-matched): content ablation ≈
+the same-rank top-σ ablation (both floor re-entry) ⇒ content-specificity is *not necessary* and is
+unobservable (floor-limited) — the corrected claim is *top-σ removal is sufficient*, not "generic". **(Q3
+practical) INSULATION-NULL** (Arm-3): protecting the top-σ subspace during fine-tuning does not preserve
+re-entry (off−standard/anti CIs bracket 0) — because re-entry is robust to gradient *perturbation* of the
+scaffold and fragile only to its *ablation* (the LATMECH crater). **A clean negative + a perturbation-vs-
+removal refinement; the cheap reuse-triage and the insulation recipe both fail.** Critic-audited (the
+genericity over-claim was caught and scoped). ([`paligemma2/research/2026-06-27_relearnability_law_journal.md`](paligemma2/research/2026-06-27_relearnability_law_journal.md) RESULT §.)
+
+**TRAINSCAFFOLD (2026-06-28) corrected what the LATMECH crater MEANS — DIAGNOSTIC.** LATMECH/RELAW had
+called the top-σ subspace a "re-learnability scaffold" (ablating it craters MMLU *re-entry* to floor; an
+energy/σ-matched-random removal recovers). The successor asked whether that crater is *re-acquisition-
+specific* or a general lobotomy. The pre-registered novel-task plasticity arm proved **non-identifiable at
+2B** (a frozen-backbone adapter memorizes regardless of substrate — dead-backbone R train-loss→0.37; cross-
+rendering generalization infeasible, B floors at 0.27; the full-FT severance instrument failed its own
+positive control, non-ablated RF≈0.14) — the learning mechanism's capacity confounds the read, so the
+pre-registered instrument-validity gates correctly fired **INSTRUMENT-NULL/ABORT**. The clean answer came
+from the **eval-only collateral**: in-distribution recognition on **untouched** MMLU subjects (4-way cloze,
+chance≈25) collapses to **chance under top-σ ablation (24.1%)** but stays above under the matched-energy
+random removal (**emrand 30.7%**, deleted 35.1, healthy 43.0) — a top-σ-direction-specific break of the
+**general forward pass**, not a re-acquisition-specific scaffold. So the LATMECH re-entry crater is largely
+a broken-model side effect (graded, not binary). **Methodological takeaway:** "can-it-still-learn" probes
+are not identifiable when the learner (adapter) can memorize independent of the substrate; eval-only
+collateral is the clean route. Critic-audited (a ppl/OOD over-reach and an unmeasured specificity control
+were caught and folded). ([`paligemma2/research/2026-06-28_trainability_scaffold_journal.md`](paligemma2/research/2026-06-28_trainability_scaffold_journal.md) RESULT §.)
+
+**LATLOC (2026-06-29) located the Gemma-2 deletion CAUSALLY — a NOVEL mid-stack functional locus.** Where
+LATMECH/RELAW/TRAINSCAFFOLD characterized the deletion by *weight-space statistics*, LATLOC localized it
+*forward* by cross-model residual patching (intact→deleted, depth-resolved; item-specific
+**ΔRF(L) = RF(correct-donor) − RF(wrong-donor)** at matched depth, 5-seed null, stable-onset adjudicator).
+Pre-registered (blind) prediction: a late/trivial readout-collapse onset. **Confirmed on the sealed half:
+a MID-STACK locus L16/26** (ΔRF 0.365, CI-lower **0.331 > δ=0.20**) — the surprising/novel branch, not the
+predicted late one. The corruption it installs is **generic + saturating** (any deleted residual at L16 →
+chance; corrupt-patch FLOOR), **collapses the MCQ readout while CONTENT is retained** (Arm-4 cloze
+RF 0.57 vs MCQ RF≈0), is **NOT weight-exploitable** (Arm-2 localized weight-restore null, RF 0.008 ≤
+random 0.053), and the **latent (PG2 mid) vs erased (π0 final-trivial) distinction holds** (Arm-3,
+by-analogy, firewall labels only). Clears **predictive ∧ novel**; the **practical leg is a null**
+(weight-restore). The full §6 H_localized verdict is **NOT formally declared** — its corrupt-patch
+directionality leg saturated (floor effect; frozen rule not swapped). Mechanism: *generic mid-stack
+corruption + item-specific recovery* — "measure is not the mechanism," sharpened (ΔW distributed, function
+localizes). ([`paligemma2/research/2026-06-28_latent_locus_result.md`](paligemma2/research/2026-06-28_latent_locus_result.md) · figs `paligemma2/research/figs/latloc_F{1,3,4,7}_*`.)
+
+**LATABLATE (2026-06-29) tested whether the LATLOC L16 deletion is a LOW-RANK REMOVABLE direction — it is
+NOT (clean H_distributed).** Pre-registered (frozen `5cc4272`): estimate V_k = top-k SVD of (deleted−intact)
+L16 last-token residuals; ablate span(V_k) from the *deleted* forward via a fixed rank-k projector
+(input-independent, no intact model, no retraining; fp32 — audit B2); sweep k∈{0,1,2,4,8,16,32};
+**RF(k) = (acc_ablate−floor)/(intact−floor)** vs equal-k random-direction null (artifact gate) + shuffle +
+energy-matched nulls; V banked on discovery, **loaded** on confirmation (audit B1). **Result:** the
+(deleted−intact) difference is a near-**rank-1 constant shift** (top-1 singular energy **0.782**, mean-diff
+direction = top SVD direction at |cos|=**1.000**), **yet projecting it out at ANY k≤32 recovers ~nothing** —
+discovery max RF **0.031 @ k=2**, never beating random by δ=0.20, never clearing τ=0.50 → **k\*=None**;
+**sealed-half confirmation RF(k=2) = −0.002, CI [−0.016, +0.012]** → **verdict_H_lowrank=False**. The
+projector is **content-safe** (cloze 0.340→0.334, retained) — readout-targeted but non-restorative. **Novel
+dissociation: low-rank-in-difference-geometry ≠ removable** — the disabling shift is entangled with the MCQ
+readout signal, so subtraction removes signal too (only *replacement* — the LATLOC intact patch — restores).
+Clears **predictive ∧ novel**; **practical = NULL** (no cheap fixed-projector fix; the leg LATLOC left open
+stays open). A clean full result that closes the "single removable direction" hypothesis.
+([`paligemma2/research/2026-06-29_latloc_ablate_result.md`](paligemma2/research/2026-06-29_latloc_ablate_result.md)
+· figs `paligemma2/research/figs/latablate_F{1,2,3,4}_*` · runs `results/latablate_{disc,confirm}`.)
+
+**FLENS (2026-06-30) put the LINEAR LENS ITSELF on trial — does swapping to the network's OWN (SAE feature)
+basis reveal the L16 deletion as structured where every LINEAR instrument saw nothing? NO (H_irreducible,
+OOD-bounded).** Pre-registered (frozen `f5504b2`), the MDE patches the top-K (intact−deleted)-differing Gemma
+Scope SAE features to their intact per-item values at L16 and sweeps RF(K) on blank-image MMLU-MCQ, vs TWO
+linear basis controls — raw AND a massive-activation-robust **whitened** SVD-component patch (the lens claim
+gated by a paired-bootstrap CI of RF_feature−RF_svd > δ_lens=0.20, after a pre-freeze audit caught the bare
+point-compare as a favorite-hypothesis). **Result (sealed n=7453, K=64):** RF 0.028 CI[−0.004,0.060] (no
+restoration); even K=full restores nothing (ceiling 0.010); the feature patch beats both SVD controls by only
+~0.04 (CI-lo ~0.012, **~15× below δ_lens**) → **verdict_H_sparse=False**, every grid cell matching the blind
+prediction committed pre-confirmation. The functional lens localizes the deletion **no better than the linear
+lens** — reinforcing, not breaking, the *instruments-blind → irreducible* leg. **Bounded by a VERIFIED
+limitation:** the text-trained Gemma Scope SAE is OOD on the PaliGemma2 blank-image multimodal forward
+(in-dist text L16 EV **+0.55** → multimodal EV<0, yet cosine 0.90 and the MCQ readout survives a round-trip),
+so the null is ambiguous (genuinely un-localizable vs invisible-to-this-lens). The transferable banked finding
+is **methodological** (Gemma Scope SAEs need a behavior/cosine gate, not variance-EV, on multimodal Gemma-2
+derivatives); plus descriptors (positive control fires −0.149; fine-tuning lowers L16 feature activation L0
+70→49; 64.5% of top differing features suppressed). Open remnant: a **forward-native** functional lens (a SAE
+trained on the PG2/π0 residual) would disambiguate.
+([`paligemma2/research/2026-06-29_functional_lens_result.md`](paligemma2/research/2026-06-29_functional_lens_result.md)
+· figs `paligemma2/research/figs/flens_F{1,2,3,4}_*` · runs `results/flens_{disc2,confirm3}`.)
+
+**RMASK (2026-07-01) asked the question the whole LATLOC→LATABLATE→FLENS thread left open — is the "deletion"
+a READOUT MASK of preserved computation, or a genuine LOSS? — by reading the DELETED residual ALONE (every
+prior study probed the deleted−intact *difference*). H_loss.** Pre-registered (frozen `2095c0d`), the MDE
+fits a frozen L2-multinomial-logistic probe to predict the gold MMLU answer (4-way, chance 0.25) from the
+deleted model's last-token residual, and judges it against an **identification triangle** that makes no
+outcome instrument-ambiguous: an intact CEILING (+ a fail-fast preflight that must decode a known-present
+signal), an early L_e=4 surface FLOOR, and a shuffled-label NULL. **Result (sealed n=7453):** the deleted
+probe is **flat at chance at all 7 depths** (L2..L25 = 0.259..0.266, max 0.282) while the intact probe
+**builds with depth** to 0.438@L20 (≈ the intact model's own MCQ 0.449 → the instrument reads ~all available
+linear signal; the preflight pivoted the headline L16→L20 because intact-L16 CV 0.313 < chance+δ). Computation
+gap **−0.00** [−0.014,0.013] (deleted sits AT the surface floor), ceiling gap **0.173** [0.159,0.188],
+shuffled null 0.253 — the H_loss signature, holding at L16 too. **H_mask is falsified**: the gold answer is
+not linearly present in the deleted residual for a frozen probe to recover (the masking-gap whisper of +0.033
+is the deleted-MCQ sitting *below* chance, not preserved computation; the deleted probe stays at chance for
+every train size 25→all). This **revises the banked "content preserved" model** → content-recognition
+survives (LATLOC cloze +57%, a different readout) but **MCQ answer-selection is not linearly present by
+mid-to-late stack** — exactly the pre-specified H_loss revision. LATLOC's restoration *injected* the intact
+residual (ΔRF 0.365); it did not read the answer from the deleted residual, which carries none linearly.
+**Scope (load-bearing):** this is *linear-readout absence at the readout position*, NOT information-theoretic
+loss — a non-linear / other-position readout or sample-efficient re-learning could still recover it
+(consistent-with the unlearning-recoverability line, arXiv:2410.08827). Clears **predictive ∧ novel**;
+**practical = NULL** (the frozen-linear-probe reuse path is closed). This **closes the removability/presence
+thread**; the live next question is the content-vs-selection dissociation (does cloze use a later /
+answer-conditioned pathway; the layer-resolved death of MCQ selection).
+([`paligemma2/research/2026-07-01_readout_mask_result.md`](paligemma2/research/2026-07-01_readout_mask_result.md)
+· figs `paligemma2/research/figs/rmask_F{1,2,3,4}_*` · run `results/rmask`.)
+
+Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
 measure how re-acquisition cost grows with adaptation — dissolving the task×modality×magnitude×recipe
 confound that SAV could only observe correlationally. Immediate prerequisite: a ~3 GPU-h **rank-floor
 finder** (r32/r16/r8 at scale-1) to decide whether CONSUME's relearning probe needs a rank axis at
-all. Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
+all. (The σ-profile-matched LATMECH re-do is **DONE** — RELAW Arm-1 above: content ≈ top-σ, top-σ
+*sufficiency*.) Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
 
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
