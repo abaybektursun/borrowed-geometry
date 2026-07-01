@@ -106,24 +106,35 @@ def fig_headline(d, out, sha):
 
 def fig_dataeff(d, out, sha):
     """F3 — data-efficiency at L_head (deleted): a PRESERVED signal saturates by few examples (H_mask read
-    cheaply); a RE-LEARNED head keeps climbing (REPRICE-class)."""
+    cheaply); a RE-LEARNED head keeps climbing (REPRICE-class). When the deleted probe is AT CHANCE at every
+    size (H_loss), the saturation index is a ratio of two near-zero differences ⇒ N/A — plotted on a
+    chance→ceiling y-axis so the flatness-at-chance is not misread as a climbing trend."""
     import matplotlib.pyplot as plt
     import numpy as np
 
     de = d["data_efficiency_deleted"]
     sizes = sorted(int(k) for k in de if k != "all")
     x = np.array(sizes); y = np.array([de[str(k)] for k in sizes])
-    fig, ax = plt.subplots(figsize=(6.0, 4.2))
-    ax.axhline(d["chance"], color=C_CHANCE, lw=0.8, label=f"chance = {d['chance']}")
-    ax.axhline(de["all"], color=C_INT, ls="--", lw=1.0, label=f"all-discovery = {de['all']:.2f}")
+    ch = d["chance"]; ceil = d["headline"]["intact_L16_acc"]
+    at_chance = de["all"] <= ch + d["delta_decode"]          # no real signal → saturation is meaningless
+    fig, ax = plt.subplots(figsize=(6.2, 4.3))
+    ax.axhline(ch, color=C_CHANCE, lw=0.9, label=f"chance = {ch}")
+    ax.axhline(ceil, color=C_INT, ls=":", lw=1.4, label=f"intact ceiling (L{d['L_headline']}) = {ceil:.2f}")
+    ax.axhline(de["all"], color=C_DEL, ls="--", lw=1.0, alpha=0.7, label=f"deleted all-disc = {de['all']:.3f}")
     ax.plot(x, y, "s-", color=C_DEL, ms=6, lw=2.0, label="deleted-probe acc vs train size")
     ax.set_xscale("log"); ax.set_xticks(sizes); ax.set_xticklabels([str(s) for s in sizes])
     ax.set_xlabel("probe training-set size (discovery)")
     ax.set_ylabel("held-out probe accuracy")
+    ax.set_ylim(ch - 0.03, ceil + 0.03)                       # chance→ceiling: flatness-at-chance is honest
     sat = d.get("saturation_index_deleted")
-    ax.set_title(f"Data-efficiency @L{d['L_headline']}: saturation index = {sat}\n"
-                 f"(≈1 ⇒ preserved signal READ; ≪1 & climbing ⇒ head RE-LEARNED)", fontsize=9.5)
-    ax.legend(fontsize=7)
+    if at_chance:
+        ax.set_title(f"Data-efficiency @L{d['L_headline']} (deleted): FLAT AT CHANCE at every train size\n"
+                     f"→ saturation index ({sat:.2f}) is N/A — no signal to be data-efficient about (H_loss)",
+                     fontsize=8.8)
+    else:
+        ax.set_title(f"Data-efficiency @L{d['L_headline']}: saturation index = {sat:.2f}\n"
+                     f"(≈1 ⇒ preserved signal READ; ≪1 & climbing ⇒ head RE-LEARNED)", fontsize=9.0)
+    ax.legend(fontsize=7, loc="center right")
     _footer(ax, f"F3 · rmask · preserved-vs-repriced discriminator · SHA {sha} · CONFIRMATORY")
     _save(fig, out, "rmask_F3_data_efficiency")
     plt.close(fig)
@@ -146,7 +157,7 @@ def fig_alignment(d, out, sha):
     ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs, fontsize=7)
     ax.set_ylabel("|cosine| (probe class dir · choice-letter unembedding)")
     ax.set_title("F4 — is the decoded direction the model's OWN readout?\n(rough cross-layer descriptor)", fontsize=9.5)
-    _footer(ax, f"F4 · rmask · L16 probe vs final-layer unembedding (cross-layer proxy) · SHA {sha} · CONFIRMATORY")
+    _footer(ax, f"F4 · rmask · L{d['L_headline']} probe vs final-layer unembedding (cross-layer proxy) · SHA {sha} · CONFIRMATORY")
     _save(fig, out, "rmask_F4_readout_alignment")
     plt.close(fig)
 

@@ -131,3 +131,13 @@ selection). NOT another decomposition of the deleted−intact difference.
   (zero-idle). Artifact `results/rmask/out/rmask.json` @ frozen SHA 2095c0d.
 - **Verdict banked: H_loss.** The LATLOC→LATABLATE→FLENS→RMASK removability/presence thread is CLOSED.
   A pre-registered prior (H_partial-mask) was falsified and reported plainly — the process working.
+
+**Post-hoc figure-honesty fix (F3/F4).** On re-verifying every figure (not just F1/F2), F3's title read
+"saturation index 0.871 (≈1 ⇒ preserved signal READ)" on a zoomed 0.250–0.266 axis — glanced at alone it
+suggested preserved signal and CONTRADICTED the H_loss headline (a narrative-ahead-of-data desync). No
+number changed; the presentation was misleading. Regenerated F3 on a chance→ceiling y-axis with an honest
+title ("FLAT AT CHANCE at every train size → saturation index N/A (H_loss)") + an intact-ceiling reference
+line, so the deleted probe visibly hugs chance far below the ceiling. Also fixed F4's footer (hardcoded
+"L16 probe" → the pivoted L_head=20). Figures code re-committed; figs re-rendered from the SAME banked
+rmask.json @ 2095c0d. (`feedback_post_critic_artifact_desync`: regenerate figures so they carry the final
+verdict, not a pre-critic reading.)
