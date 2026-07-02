@@ -43,6 +43,8 @@ def gram_update(G, grads):
     block). G is a d×d fp64 accumulator. Returns G (mutated). Pure — no model."""
     import torch
     grads = torch.as_tensor(grads, dtype=torch.float64)
+    if grads.device != G.device:                          # accumulate on G's device (GPU-Gram ok)
+        grads = grads.to(G.device)
     assert grads.ndim == 2, f"grads must be (n,d); got {tuple(grads.shape)}"
     assert G.shape == (grads.shape[1], grads.shape[1]), \
         f"G {tuple(G.shape)} vs grads d={grads.shape[1]}"

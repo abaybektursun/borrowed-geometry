@@ -108,7 +108,7 @@ def main():
     rep["gram_positions"] = npos
     bases, spectra = {}, {}
     for L in range(NL):
-        Q, evals = CC.topk_eigvecs(G[L], a.k_max)
+        Q, evals = CC.topk_eigvecs(G[L].cpu(), a.k_max)     # eigh on CPU (robust; frees GPU)
         bases[L] = Q.cpu()                                  # (d, k_max) fp64
         spectra[str(L)] = [float(x) for x in evals[:min(32, a.k_max)]]
     torch.save({"bases": bases,

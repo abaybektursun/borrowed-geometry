@@ -128,7 +128,8 @@ def capture_gram(policy, loss_fn, batches, d, n_prefix=None, n_layers=18):
     """G_L = Σ ∇_{h_L}ℓ ∇_{h_L}ℓᵀ over `batches`, all layers per backward. policy .eval() + params
     requiring grad. Returns ({L: G d×d fp64}, n_positions)."""
     import torch
-    G = {L: torch.zeros(d, d, dtype=torch.float64) for L in range(n_layers)}
+    dev = next(policy.parameters()).device                # accumulate the Gram on the policy's GPU
+    G = {L: torch.zeros(d, d, dtype=torch.float64, device=dev) for L in range(n_layers)}
     n_pos = 0
     for batch in batches:
         store = {}
