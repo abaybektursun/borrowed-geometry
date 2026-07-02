@@ -34,15 +34,6 @@ def _install():
                     "lerobot[libero,pi] @ git+https://github.com/huggingface/lerobot.git"], check=True)
 
 
-def _take(loader, n, device):
-    from infra.pg import ctrliface_lerobot as LR
-    out = []
-    it = iter(loader)
-    for _ in range(n):
-        out.append(LR.to_device(next(it), device))
-    return out
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -77,8 +68,19 @@ def main():
                 "delta_timestamps": dt})
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
-    grad_batches = _take(loader, a.n_grad_batches, "cuda")
-    proxy_batches = _take(loader, a.n_proxy_batches, "cuda")
+    # The policy PROCESSOR (make_pre_post_processors) tokenizes `task`→observation.language.tokens
+    # + normalizes + moves to device — REQUIRED before policy.forward (Gate-0b KeyError lesson).
+    from infra.pg import ctrliface_rollout_lerobot as RL
+    pre, _post = RL.load_processors(policy, dataset_stats=meta.stats)
+
+    def _take_pre(loader, n):
+        out, it = [], iter(loader)
+        for _ in range(n):
+            out.append(pre(next(it)))               # pre → normalized+tokenized batch on device
+        return out
+
+    grad_batches = _take_pre(loader, a.n_grad_batches)
+    proxy_batches = _take_pre(loader, a.n_proxy_batches)
 
     layers_dict = {str(L): layers[L] for L in range(len(layers))}
     loss_fn = LR.loss_fn_factory(policy)
