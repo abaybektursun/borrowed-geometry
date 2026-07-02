@@ -213,6 +213,20 @@ weight-analysis lineage" search.
   above the matched-random null yet ablating `S_text` preserves control (RF 1.22) ⇒ the text read is causally
   non-critical (matches PCR/RFP). **IFF-bar NOT cleared → diagnostic**, but names a real structure.
   `research/2026-07-01_control_interface_{spec,journal,result}.md`, tag `ctrliface-freeze-2026-07-01`.
+- **INHERIT — is the control read inherited? (2026-07-02, DONE/diagnostic).** Where did CTRLIFACE's
+  `S_action` come from — pretraining or robot-training? Transport the frozen π0.5 `S_action` bank into
+  **PaliGemma-1** and read the origin. **Verdict: INHERITED but distinct** — the read pre-existed in PG1
+  (transported `S_action` craters PG1 at L0: ppl +29 vs em +3, VQA craters at high k, robust across an
+  independent noise draw; **exploratory** because the forward transport gate went red — CKA is a weak
+  instrument, residual cumulativity — so the sealed forward was skipped, seal preserved), yet it is
+  **neither the VL computation** (G-reverse: ablating PG1's `S_vl` leaves π0.5 control intact at L0 & L14,
+  RF 0.95/1.10) **nor the conserved primitive `U_unt`** (Arm P: U_unt ablation preserves control RF 0.95;
+  overlap(`S_action`,`U_unt`) at/below the null band — near-orthogonal; robot-training also conserves
+  U_unt, ‖ΔW·U_unt‖ 0.21<0.25 random). Content pre-exists in the inherited directions (Arm C PG1 twin R²
+  0.77 vs 0.50). Distributed/high-dim + flow-noise-unstable directions ⇒ no cheap protection handle →
+  **IFF-bar NOT cleared → diagnostic.** Also names a method property: the flow-matching action-Gram is
+  noise-stochastic (top-16 subspace 36% reproducible → a subspace *family*).
+  `research/2026-07-02_inherit_{spec,journal,result}.md`, tag `inherit-freeze-2026-07-02`.
 - **Global index:** the program-level registry + decision tree + open questions lives at
   [`studies/lineage/RESEARCH_INDEX.md`](../RESEARCH_INDEX.md).
 - **Next (deferred, not yet run):** **VLAT own-/PG1-embed readout** (the decisive disambiguation —
