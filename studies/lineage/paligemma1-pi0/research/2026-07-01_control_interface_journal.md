@@ -1,0 +1,51 @@
+# CTRLIFACE — live research journal
+
+Lab-notebook for the control-interface study (prereg: `2026-07-01_control_interface_spec.md`).
+Append at every milestone, never backfill in batch. Each entry: date · what changed · why · what's open.
+Machine logs (`run.log`/`events.jsonl` on S3) are the execution trace; this is the *judgment* trace.
+
+Lineage firewall: PaliGemma-1 → π0/π0.5 (Gemma-**1**, 18L). No numbers/axes shared with the PG2 study.
+
+---
+
+## 2026-07-01 — freeze prep: decisions resolved, substrate built, dry-run + Gate-0a launched
+
+**What changed.**
+- Located the DRAFT prereg (was untracked → landed on `chore/land-untracked-2026-07-01`, merged to main as
+  PR #92). Created worktree `../ntm-frozen-gemma-ctrliface` (branch `science/ctrliface`) off main; the spec +
+  all six referenced infra files verified PRESENT there.
+- **Resolved the four Phase-0/2 open decisions** (spec § Freeze resolutions): primary policy
+  `lerobot/pi05_libero_finetuned` (the only in-lineage checkpoint with proven non-floor LIBERO success → P7
+  headroom; π0_base a contingent replication); discovery = {spatial, object}, sealed = {goal, libero_10};
+  Arms A+B this freeze, Arm C gated on H_interface; `S_text` primary = π0.5 own text forward, robustness
+  anchor = PaliGemma-1 backbone.
+- **Corrected the reuse ledger against the tree (principle #13) — two catches:**
+  1. `src/vla/action_losses/flow_matching.py` is a *standalone repo FlowMatchingHead*, NOT the deployed
+     policy's loss → citing it for `S_action` would measure the wrong controller. `S_action` gradient source
+     is now lerobot's OWN `PI05Policy` loss (Gate-0-pinned).
+  2. `w15_carrier.py`'s gradient-Gram is *weight-space* (`diag(UᵀGV)` on ΔW), NOT the activation-space
+     residual-stream Gram the `S(k,L)` estimator needs. The activation-Gram is therefore **NEW code**
+     (`ctrliface_core.py::grad_gram_topk` / `topk_eigvecs`), not reuse.
+- Built the NEW pure core `infra/pg/ctrliface_core.py` (grad-Gram top-k, mean-ablation projector re-pointed
+  to a decoder-layer output + prefix mask, removed-energy accounting, energy-matched-random rank,
+  principal-angle overlap + matched-random null, RF + frozen §6 verdict predicates) and its weight-free
+  dry-run test `infra/pg/tests/test_ctrliface_core.py` (12 tests). py_compile clean locally.
+- Built two pg job mains: `ctrliface_dryrun.py` (§9.1 weight-free gate) and `ctrliface_gate0a.py`
+  (introspection: enumerate lerobot policy classes, dump the checkpoint config + key set, run the
+  pi0_port compartment gate on the REAL checkpoint keys).
+- **Launched both on AWS pg** (`r7i.2xlarge`, `--no-weights`, CPU, Standard quota): `i-02bd57c…` (dryrun),
+  `i-09967427…` (gate0a). Zero idle — self-terminating.
+
+**Why.** The freeze criterion (spec Status) is binding: FROZEN only at the commit that passes the §9.1
+dry-run and records its content-hash here. The two reuse catches are exactly what principle #13's
+"verify the substrate against the tree, don't transcribe" is for — both would have silently shipped a gap.
+
+**What's open.**
+- Dry-run result (gates the freeze). Gate-0a result (resolves the runtime hook target + the loss API →
+  finalizes the rollout/grad wiring in `ctrliface_gate0b` + the discovery/rollout jobs).
+- **Prediction, logged BEFORE any contrast (anti-HARK):** I expect **H_interface** with a *moderate* `k*`
+  (order 10¹–10², not rank-1) — the deployed controller reads a real but not razor-thin backbone subspace —
+  and **H_disjoint** (S_action overlaps S_text at ≈ matched-random; text ablation preserves control),
+  because N5a+PCR/RFP already showed text could be overwritten while control survived. These are the
+  hypotheses-to-KILL, not favorites: a `k*` ≈ full rank → H_distributed, and overlap ≥ null or
+  S_text-ablation cratering control → H_shared, either of which I will report as it lands.

@@ -1,7 +1,12 @@
 # CTRLIFACE — the control interface: what a deployed robot policy reuses from its frozen-ish backbone
 
-**Status:** DRAFT pre-registration (Phase 0–1 complete; collaborative, pre-freeze). Not yet frozen — no
-freeze tag / SHA until the substrate (Phase 2) is built and the reuse ledger + dry-run gate pass.
+**Status:** PRE-REGISTRATION — Phase 0–1 complete, **the four Phase-0/2 open decisions are now RESOLVED**
+(§ Freeze resolutions), the reuse ledger is corrected + verified against the tree (§ Reuse ledger), and the
+substrate is under build in worktree `../ntm-frozen-gemma-ctrliface` (branch `science/ctrliface`).
+**FREEZE CRITERION (binding):** this pack is FROZEN — thresholds no longer editable — at the commit that
+(a) lands the substrate, (b) passes the weight-free dry-run gate (§9.1), and (c) records that gate's output
+hash in the journal. The freeze tag + SHA are stamped there. Everything before that commit is collaborative
+authoring; everything after runs autonomously (Phases 3–5, no human in the loop).
 **Lineage:** PaliGemma-1 → π0/π0.5 (Gemma-**1**, `gemma-2b`, **18L**). *All measurement within this lineage;
 the Gemma-1/Gemma-2 firewall forbids sharing numbers/axes with the PaliGemma-2 study.*
 **Parents:** `studies/lineage/RESEARCH_INDEX.md`; `paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`;
@@ -129,11 +134,16 @@ pathway — such that text could be overwritten while control was preserved?
   zero) — the `make_ablation_hook` / `random_basis` (QR-of-Gaussian null) pattern in
   `infra/pg/projector_ablation.py` (verified present), re-pointed from the PG2 multimodal projector to the
   π0 backbone layer output. *Gate 0 verifies the exact lerobot module where the expert reads the backbone.*
-- *Sensitivity-subspace estimator.* `S(k,L)` = top-`k` eigenvectors of the per-sample gradient Gram
-  `G_L = Σ ∇_{h_L} ℓ · ∇_{h_L} ℓ ᵀ` accumulated over positions×samples. `S_action`: `ℓ` = flow-matching
-  action loss (`src/vla/action_losses/flow_matching.py`, verified present) on demo actions. `S_text`: `ℓ` =
-  next-token CE on text (own-embed readout, reusing the OWN-EMBED/PCR substrate). Reuse the gradient-Gram
-  machinery of `infra/pg/w15_carrier.py` (verified present) — *Gate 0 verifies its top-k Gram surface.*
+- *Sensitivity-subspace estimator.* `S(k,L)` = top-`k` eigenvectors of the **activation-space** per-sample
+  gradient Gram `G_L = Σ ∇_{h_L} ℓ · ∇_{h_L} ℓ ᵀ` (a `d×d` matrix, `d`=backbone hidden) accumulated over
+  positions×samples. `S_action`: `ℓ` = **the deployed π0.5 policy's OWN flow-matching action loss**, obtained
+  from lerobot's `PI0Policy`/`PI05Policy.forward` on demo `(obs → action)` pairs — *Gate 0 pins the exact
+  loss entry point*; **NOT** `src/vla/action_losses/flow_matching.py`, which is a standalone repo re-implementation
+  (a different velocity head) and would measure the wrong controller (corrected at freeze, principle #13). `S_text`:
+  `ℓ` = next-token CE on text (own-embed readout, reusing the OWN-EMBED/PCR substrate). **The activation-space
+  gradient-Gram is NEW code** (`infra/pg/ctrliface_core.py::grad_gram_topk`): `w15_carrier.py`'s Gram is
+  *weight-space* (`diag(Uᵀ G V)` on ΔW in an SVD basis), a different object — reused only for its
+  cluster-bootstrap/utility spine, not the estimator (corrected at freeze).
 - *Rollout harness.* `infra/aws_pg/jobs/n5a_pi0_libero_eval.py` + `n5a_libero_probe.py` (verified present) —
   lerobot's own `[libero,pi]` eval (correct obs/action/normalization by construction, per N5a).
 - *Backbone/expert compartment gate.* `infra/pg/pi0_port.py::remap_backbone_lm` + `assert_18x7` (verified
@@ -276,12 +286,37 @@ P7→higher-baseline checkpoint); halt only on a genuinely unresolvable blocker,
 
 ---
 
-## Open decisions for you before we freeze (Phase 0–2 are collaborative)
-1. **Policy choice** — π0 (`pi0_base`, cleanest "frozen-ish backbone") vs a LIBERO-finetuned checkpoint with
-   higher baseline success (more headroom to crater). Dynamic range (P7) argues for the latter; cleanliness for
-   the former. Recommend: highest-baseline **in-lineage** LIBERO checkpoint as primary, π0_base as replication.
-2. **Suite split** — which LIBERO suites are discovery vs sealed (identify on Spatial+Object, seal Goal+Long?).
-3. **Scope of first cut** — Arms A+B now, Arm C (the practical training arm) gated on A; or fold Arm C into the
-   same freeze.
-4. **`S_text` definition** — π0's own text forward (primary) and/or the shared-lineage PaliGemma-1 backbone
-   (text alive) as the robustness anchor.
+## Freeze resolutions (the four Phase-0/2 decisions, RESOLVED 2026-07-01)
+Resolved autonomously per the spec's own recommendations + the pre-mortem (P7 dynamic-range is a hard gate:
+without baseline headroom there is no experiment, so the checkpoint with *proven* LIBERO success wins).
+
+1. **Policy — PRIMARY `lerobot/pi05_libero_finetuned`** (the only in-lineage checkpoint with a *proven,
+   non-floor* LIBERO success rate — N5a existence probe, recomputed as the real per-suite baseline at Gate 0;
+   satisfies P7 headroom). `lerobot/pi0_base` is a **replication contingent on clearing Gate-0 headroom** (it is
+   zero-shot on LIBERO — N5a pivoted away from it for exactly the obs/action/version reasons — so it is expected
+   to fail the headroom gate; if so, its exclusion is logged, not a data point). **T-π0.5-stopgrad disclosed:**
+   the interface is measured on π0.5; π0.5's co-train+stop-grad may shift it, so any π0 result is a *labelled
+   replication*, never pooled.
+2. **Suite split — discovery = {`libero_spatial`, `libero_object`}; sealed confirmation = {`libero_goal`,
+   `libero_10`}** (LIBERO-Long). Disjoint by construction; the analyst who tunes `k*`/`L` never sees the sealed
+   suites. If a suite has too few tasks for a task-cluster bootstrap, fall back to a within-suite sha1 `task_id`
+   bucket split (frozen rule, §4).
+3. **Scope — Arms A+B in THIS freeze; Arm C (practical training arm) is gated on Arm A confirming H_interface**
+   and is a separate downstream escalation (heavy). The MDE (Arm A) + mechanism (Arm B) are the frozen pack.
+4. **`S_text` — PRIMARY π0.5's own text forward** (own-embed readout, reusing the OWN-EMBED/PCR substrate);
+   **robustness anchor = the shared-lineage PaliGemma-1 backbone** (`paligemma-3b-pt-224`, text behaviourally
+   alive) to bound the "π0.5 text is floored" caveat (T-parity / P6). Overlap `o(S_action,S_text)` is well-defined
+   because both are subspaces of the same layer-`L` residual `R^d`.
+
+## Reuse ledger (NEW vs REUSED — verified against the tree at freeze, principle #13)
+| Component | Status | Location / source (verified) |
+|---|---|---|
+| Mean-ablation projector `out'=out−QQᵀ(out−h̄)` + QR-of-Gaussian random basis | **REUSED (math), NEW (re-point)** | `infra/pg/projector_ablation.py::make_ablation_hook,random_basis` (present) — math reused verbatim; **re-registered** on a backbone decoder-layer output + **prefix-position-masked** in NEW `ctrliface_core` |
+| Activation-space gradient-Gram `G_L=Σ∇_{h_L}ℓ∇_{h_L}ℓᵀ` → top-`k` eigvecs (`S_action`,`S_text`) | **NEW** | `infra/pg/ctrliface_core.py::grad_gram_topk` — **not** `w15_carrier` (that Gram is weight-space `diag(UᵀGV)`; different object) |
+| Principal-angle subspace overlap `o(A,B)` + matched-random overlap null | **NEW** | `infra/pg/ctrliface_core.py::principal_angle_overlap` (SVD of `AᵀB`; null = overlap of two `random_basis` draws) |
+| Energy-matched random subspace (scale a random basis to remove the same residual variance as `S_action`) | **NEW** | `infra/pg/ctrliface_core.py::energy_matched_random` |
+| `S_action` loss (flow-matching) gradient source | **REUSED (lerobot policy), Gate-0-pinned** | lerobot `PI05Policy.forward` loss — **NOT** `src/vla/action_losses/flow_matching.py` (wrong object; see §2) |
+| Backbone/expert compartment gate (18×7 spine, no expert-key leak) | **REUSED** | `infra/pg/pi0_port.py::remap_backbone_lm,assert_18x7` (present) |
+| LIBERO rollout env + obs/action/normalization | **REUSED (env), NEW (white-box driver)** | lerobot `[libero,pi]` eval stack (N5a-proven); NEW driver installs hooks + runs the rollout loop **in-process** (the N5a console-script path is black-box → cannot inject hooks; Gate-0 introspects the loadable policy object) |
+| Cluster/bootstrap CI utilities | **REUSED** | `infra/pg/diff_metrics.py::bootstrap_ci` + task-cluster bootstrap (present) |
+| pg launcher + job harness (ephemeral, self-terminating, S3 results) | **REUSED** | `infra/aws_pg/` (`pg run`, `run_job.sh`); NEW thin mains under `infra/aws_pg/jobs/ctrliface_*.py` |

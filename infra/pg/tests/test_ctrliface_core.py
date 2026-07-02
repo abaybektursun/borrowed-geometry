@@ -1,0 +1,196 @@
+"""Weight-free CPU dry-run gate for CTRLIFACE (frozen prereg §9.1 gate).
+
+NO model, NO datasets, NO GPU, NO lerobot — tiny planted tensors only, <1s on a CPU box.
+Proves the PURE logic (activation-Gram top-k eigen-recovery, the mean-ablation projector
+algebra + removed-energy accounting, energy-matched-random rank, principal-angle overlap
+rails + matched-random null centring, the prefix-masked layer hook on a tuple/tensor output,
+and the frozen §6 verdict predicates) BEFORE any GPU minute is spent. Distinct from the §9.0
+runtime preflight (which proves the WIRING on real weights + lerobot).
+
+Run (on a remote `pg` CPU instance — never locally; torch is a large lib):
+    python -m pytest infra/pg/tests/test_ctrliface_core.py -q
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from infra.pg import ctrliface_core as CC
+
+
+def _orthobasis(d, k, seed=0):
+    g = torch.Generator().manual_seed(seed)
+    return torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64)).Q[:, :k].contiguous()
+
+
+# ---------------------------------------------------------------------------
+# 1. Activation-Gram → top-k eigenvectors recovers a planted subspace.
+# ---------------------------------------------------------------------------
+def test_gram_topk_recovers_planted_subspace():
+    d, k = 16, 3
+    torch.manual_seed(0)
+    U = _orthobasis(d, k, seed=1)                      # the "true" S(k,L)
+    scales = torch.tensor([9.0, 4.0, 1.0], dtype=torch.float64)
+    # gradients that live in span(U) with the given per-direction energies
+    G = torch.zeros(d, d, dtype=torch.float64)
+    for j in range(k):
+        # a block of n gradient rows all along U[:,j], summing to scales[j] energy
+        rows = U[:, j].reshape(1, d) * scales[j].sqrt()
+        CC.gram_update(G, rows)
+    Q, evals = CC.topk_eigvecs(G, k)
+    # eigenvalues match planted energies (descending)
+    assert torch.allclose(evals, scales.sort(descending=True).values, atol=1e-9)
+    # recovered subspace == planted subspace (overlap 1)
+    ov, cos = CC.principal_angle_overlap(CC.orthonormalize(Q), U)
+    assert ov > 1 - 1e-9, ov
+    assert torch.allclose(cos, torch.ones(k, dtype=torch.float64), atol=1e-6)
+
+
+def test_gram_update_is_additive_and_psd():
+    d = 8
+    g = torch.Generator().manual_seed(3)
+    A = torch.randn(20, d, generator=g, dtype=torch.float64)
+    B = torch.randn(13, d, generator=g, dtype=torch.float64)
+    G1 = torch.zeros(d, d, dtype=torch.float64)
+    CC.gram_update(G1, A); CC.gram_update(G1, B)
+    G2 = torch.cat([A, B], 0).transpose(0, 1) @ torch.cat([A, B], 0)
+    assert torch.allclose(G1, G2, atol=1e-9)
+    _, evals = CC.topk_eigvecs(G1, d)
+    assert float(evals.min()) >= -1e-9                 # PSD
+
+
+# ---------------------------------------------------------------------------
+# 2. Mean-ablation projector algebra + removed energy.
+# ---------------------------------------------------------------------------
+def test_mean_ablation_removes_span_to_hbar():
+    d, k = 10, 2
+    Q = _orthobasis(d, k, seed=2)
+    hbar = torch.randn(d, dtype=torch.float64)
+    g = torch.Generator().manual_seed(4)
+    x = torch.randn(5, d, generator=g, dtype=torch.float64)
+    xp = CC.apply_mean_ablation(x, Q, hbar)
+    # the span(Q) component of the ablated x equals that of hbar (component replaced by h̄'s)
+    assert torch.allclose((xp - hbar) @ Q, torch.zeros(5, k, dtype=torch.float64), atol=1e-9)
+    # the complement is untouched
+    P_perp = torch.eye(d, dtype=torch.float64) - Q @ Q.transpose(0, 1)
+    assert torch.allclose(xp @ P_perp, x @ P_perp, atol=1e-9)
+
+
+def test_removed_energy_matches_projection():
+    d, k = 12, 3
+    Q = _orthobasis(d, k, seed=5)
+    hbar = torch.zeros(d, dtype=torch.float64)
+    g = torch.Generator().manual_seed(6)
+    X = torch.randn(7, d, generator=g, dtype=torch.float64)
+    e = CC.removed_energy(X, Q, hbar)
+    assert abs(e - float(((X @ Q) ** 2).sum())) < 1e-9
+
+
+def test_energy_matched_rank_roundtrip():
+    d = 100
+    trace_C = 500.0                                    # tr(C) over the activation set
+    # a rank-7 random subspace removes E ≈ 7·tr/d in expectation → recover 7
+    E_target = 7 * trace_C / d
+    assert CC.energy_matched_rank(E_target, trace_C, d) == 7
+    assert CC.energy_matched_rank(1e-9, trace_C, d) == 1          # clamp low
+    assert CC.energy_matched_rank(1e9, trace_C, d) == d           # clamp high
+
+
+def test_energy_matched_random_removes_matched_energy():
+    # a random subspace at the energy-matched rank removes ≈ E_target on isotropic data
+    d = 200
+    g = torch.Generator().manual_seed(7)
+    X = torch.randn(4000, d, generator=g, dtype=torch.float64)   # ~isotropic, tr(C)=Σ‖x‖²
+    hbar = X.mean(0)
+    trace_C = float((((X - hbar) ** 2).sum()).item())
+    E_target = trace_C * 0.10                                     # remove ~10% of the energy
+    Q, r_e = CC.energy_matched_random(d, E_target, trace_C, seed=11)
+    e = CC.removed_energy(X, Q, hbar)
+    assert 0.7 * E_target < e < 1.3 * E_target, (e, E_target, r_e)
+
+
+# ---------------------------------------------------------------------------
+# 3. Principal-angle overlap — rails + matched-random null centring.
+# ---------------------------------------------------------------------------
+def test_overlap_rails():
+    d, k = 20, 4
+    A = _orthobasis(d, k, seed=8)
+    ov_self, cos_self = CC.principal_angle_overlap(A, A)
+    assert ov_self > 1 - 1e-9
+    # an orthogonal-complement subspace → overlap 0
+    full = _orthobasis(d, 2 * k, seed=8)               # same seed head → A is its first k cols
+    assert torch.allclose(full[:, :k], A, atol=1e-9)
+    B = full[:, k:2 * k]
+    ov_orth, _ = CC.principal_angle_overlap(A, B)
+    assert ov_orth < 1e-9, ov_orth
+
+
+def test_matched_random_overlap_centres_on_analytic():
+    d, kA, kB = 256, 4, 6
+    samp = CC.matched_random_overlap(d, kA, kB, n_draws=400, seed=1)
+    # analytic chance overlap ≈ max(kA,kB)/d for small k
+    assert abs(float(samp.mean()) - max(kA, kB) / d) < 0.02, float(samp.mean())
+    assert float(samp.min()) >= 0.0 and float(samp.max()) <= 1.0
+
+
+# ---------------------------------------------------------------------------
+# 4. The prefix-masked layer ablation hook (tuple + tensor outputs).
+# ---------------------------------------------------------------------------
+def test_layer_hook_tuple_and_prefix_mask():
+    d, k, seq, npref = 8, 2, 6, 3
+    Q = _orthobasis(d, k, seed=9)
+    hbar = torch.randn(d, dtype=torch.float64)
+    hook = CC.make_layer_ablation_hook(Q, hbar, n_prefix=npref)
+    g = torch.Generator().manual_seed(10)
+    hs = torch.randn(1, seq, d, generator=g, dtype=torch.float64)
+    out = hook(None, None, (hs, "extra"))
+    assert isinstance(out, tuple) and out[1] == "extra"
+    hs2 = out[0]
+    # prefix positions ablated (span(Q) component == h̄'s), suffix untouched
+    assert torch.allclose((hs2[:, :npref] - hbar) @ Q, torch.zeros(1, npref, k, dtype=torch.float64), atol=1e-9)
+    assert torch.allclose(hs2[:, npref:], hs[:, npref:], atol=1e-9)
+    # bare-tensor output path
+    out_t = hook(None, None, hs)
+    assert torch.is_tensor(out_t) and out_t.shape == hs.shape
+
+
+def test_layer_hook_all_positions_when_no_prefix():
+    d, k, seq = 8, 2, 5
+    Q = _orthobasis(d, k, seed=12)
+    hbar = torch.zeros(d, dtype=torch.float64)
+    hook = CC.make_layer_ablation_hook(Q, hbar, n_prefix=None)
+    hs = torch.randn(1, seq, d, dtype=torch.float64)
+    hs2 = hook(None, None, hs)
+    assert torch.allclose(hs2 @ Q, torch.zeros(1, seq, k, dtype=torch.float64), atol=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# 5. Frozen §6 verdict predicates (the auditable decision rules).
+# ---------------------------------------------------------------------------
+def test_rf_control_and_dynamic_range_guard():
+    assert abs(CC.rf_control(0.9, 1.0, 0.0) - 0.9) < 1e-12
+    assert abs(CC.rf_control(0.0, 0.8, 0.0) - 0.0) < 1e-12
+    # no dynamic range (intact ≈ floor) must RAISE (P7 halt, not a silent NaN)
+    import pytest
+    with pytest.raises(AssertionError):
+        CC.rf_control(0.2, 0.25, 0.25)
+
+
+def test_interface_verdict_rule():
+    # crater + beats energy-null + monotone → H_interface
+    assert CC.interface_verdict(0.1, 0.5, tau_low=0.3, delta=0.3, monotone_ok=True) == "H_interface"
+    # no crater → H_distributed
+    assert CC.interface_verdict(0.6, 0.5, 0.3, 0.3, True) == "H_distributed"
+    # crater but gap doesn't beat energy-null (matched-random floors control too) → H_distributed
+    assert CC.interface_verdict(0.1, 0.2, 0.3, 0.3, True) == "H_distributed"
+    # crater + gap but non-monotone → H_distributed
+    assert CC.interface_verdict(0.1, 0.5, 0.3, 0.3, False) == "H_distributed"
+
+
+def test_disjoint_verdict_rule():
+    # overlap below null AND text-ablation preserves control → H_disjoint
+    assert CC.disjoint_verdict(0.02, 0.10, 0.9, tau_high=0.7) == "H_disjoint"
+    # overlap above null → H_shared
+    assert CC.disjoint_verdict(0.30, 0.10, 0.9, 0.7) == "H_shared"
+    # text-ablation craters control → H_shared
+    assert CC.disjoint_verdict(0.02, 0.10, 0.4, 0.7) == "H_shared"
