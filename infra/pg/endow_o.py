@@ -39,7 +39,8 @@ def orthogonal_procrustes(src, dst, center=True):
     A = torch.as_tensor(src, dtype=torch.float64)
     B = torch.as_tensor(dst, dtype=torch.float64)
     assert A.shape == B.shape and A.ndim == 2, f"paired (n,d) rows required: {A.shape} vs {B.shape}"
-    assert A.shape[0] >= A.shape[1], f"need n≥d paired rows to fit a d×d map ({A.shape[0]}<{A.shape[1]})"
+    # AᵀB is d×d for ANY n, so R=U Vᵀ is orthogonal even when n<d (underdetermined only on the
+    # data's null space — an arbitrary-but-orthogonal completion; the O-D guard catches spurious bite).
     if center:
         A = A - A.mean(0)
         B = B - B.mean(0)

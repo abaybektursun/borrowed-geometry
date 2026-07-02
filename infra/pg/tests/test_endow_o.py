@@ -90,10 +90,14 @@ def test_kv_branch_ablate_obeys_projector_contract():
     assert torch.allclose(kv2 @ Pc, kv @ Pc, atol=1e-9)
 
 
-def test_procrustes_rejects_unpaired_or_underdetermined():
+def test_procrustes_rejects_unpaired():
     with pytest.raises(AssertionError):
         EO.orthogonal_procrustes(torch.randn(5, 3, dtype=torch.float64),
                                  torch.randn(6, 3, dtype=torch.float64))   # unpaired n
-    with pytest.raises(AssertionError):
-        EO.orthogonal_procrustes(torch.randn(2, 4, dtype=torch.float64),
-                                 torch.randn(2, 4, dtype=torch.float64))   # n < d
+
+
+def test_procrustes_underdetermined_still_orthogonal():
+    # n < d is allowed: AᵀB is d×d, so R stays orthogonal (arbitrary on the unspanned complement).
+    R = EO.orthogonal_procrustes(torch.randn(3, 8, dtype=torch.float64),
+                                 torch.randn(3, 8, dtype=torch.float64))
+    assert R.shape == (8, 8) and EO.is_orthogonal(R)
