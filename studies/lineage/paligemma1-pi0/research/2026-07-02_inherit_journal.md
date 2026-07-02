@@ -332,3 +332,50 @@ readout is mis-scaled. Reported at the BLIND stage before any contrast; the raw-
    backward transport), **Arm O** + **Arm P-causal** (π0.5-native rollouts, sound rollout-RF),
    **Arm C** (descriptive). G-reverse is ELEVATED from budget-gated-secondary to a primary evidence
    arm. rollout_op (O/P) already running in parallel.
+
+## 2026-07-02 — DISCOVERY forward sweep (EXPLORATORY, discovery half n=4096): transported S_action IS load-bearing in PG1 — and the CKA gate is empirically CONTRADICTED
+
+**`results/inherit_disc` exit=0. EXPLORATORY (gate red → not confirmatory; the seal is untouched).
+Raw VQA score (gap = score_em − score_saction); ppl = blank-image wikitext (the sensitive channel).**
+
+**Result (recomputed from metrics.json):**
+| cell | S_action | redraw | em-random | gap(em−sa) | gap(em−redraw) |
+|---|---|---|---|---|---|
+| L0 k1 | 0.528 | 0.521 | 0.521 | −0.007 | +0.000 |
+| L0 k16 | 0.504 | 0.514 | 0.516 | +0.013 | +0.002 |
+| L0 k64 | 0.426 | 0.320 | 0.519 | **+0.093** | **+0.200** |
+| L0 k128 | 0.234 | 0.058 | 0.533 | **+0.298** | **+0.475** |
+| L14 k1..128 | 0.500–0.520 | ~0.51 | ~0.51 | ~0 | ~0 |
+
+**ppl collateral (L0, k=16):** base **20.8** → S_action **49.8 (+29)** vs em-random **24.0 (+3.2)** —
+**direction-specific, ≈9× beyond the energy-matched null.**
+
+**Reading (exploratory, honest):**
+1. **The transported S_action is genuinely load-bearing in PaliGemma-1 at L0**, direction-specifically
+   (beyond an energy-matched random subspace): ppl craters +29 vs +3 at k=16; VQA craters beyond
+   em-random at high k (+0.09 at k64, +0.30 at k128). → **points to H_inherited** — the directions
+   the π0.5 controller reads were already load-bearing in PG1 *before robot training*.
+2. **Distributed / high-dimensional, not a low-rank interface** — no VQA signal at k=1–16; the crater
+   GROWS with k. This mirrors CTRLIFACE's own H_distributed for π0.5 (a direction-specific but not
+   low-rank read) — the SAME structural signature appears in the PG1 origin.
+3. **L0-localized** — L14 is flat (S_action ≈ em-random at every k). The inherited read is the
+   EARLY-layer one; the mid-stack π0.5 bite (L14) does not correspond to a PG1-VL-load-bearing L14.
+4. **Family, not a specific draw** — the independent `saction_redraw` (46% overlapping with the frozen
+   bank at k128) craters PG1 at least as hard (0.058 vs 0.234 at L0/k128). So inheritance is a
+   property of the action-sensitivity subspace FAMILY — directly defeating the reproducibility threat.
+5. **Generically critical, not VL-specific** — the ppl crater (+29) shows S_action at L0 carries
+   general LM computation, echoing invariant_core-FUNC's U_unt result on the SAME PG1 model (U_unt
+   ablation +49 ppl vs random +2). This motivates Arm P (is S_action ≈ U_unt?).
+6. **The CKA transport gate is EMPIRICALLY CONTRADICTED (the key epistemic point).** If transport
+   were truly stale/invalid, transported S_action would behave like random — a null gap. Instead it
+   behaves *drastically* differently (ppl +29 vs +3; VQA crater at high k). So the direct forward
+   test proves transport CARRIES real, direction-specific structure; the frozen CKA gate (red) was
+   the WEAK instrument (pooled-residual CKA can't isolate layer-wise correspondence — residual
+   cumulativity), exactly as flagged at controls. **The frozen verdict stays H_stale-transport (no
+   rule-swap); the direct forward evidence is reported ALONGSIDE it as the more informative read (spec
+   §6: report both).** A successor should replace the CKA leg with the direct forward-effect test and
+   run the SEALED half (preserved here) for a confirmatory H_inherited claim.
+
+**Discipline:** this is the DISCOVERY half, always exploratory; the sealed confirmation half was NOT
+touched (the frozen red-gate pivot skipped `inherit_confirm`). No confirmatory forward claim is made.
+The transport-free arms (G-reverse, O, P) — now landing — carry the confirmatory weight.
