@@ -19,7 +19,6 @@ import subprocess
 import sys
 
 SEALED_SUITE_ENVS = {"goal": "libero_goal", "long": "libero_10"}
-L_SVL = 14                            # the π0.5 bite layer (asserted from CTRLIFACE controls.json)
 K_SVL = 16
 DELTA_FLOOR = 0.15
 
@@ -40,6 +39,7 @@ def _install():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--layer", type=int, default=14, help="S_vl estimation+ablation layer (14=pi05 bite; 0=fwd-inherit locus)")
     ap.add_argument("--n-grad-items", type=int, default=256)
     ap.add_argument("--tasks-per-suite", type=int, default=2)
     ap.add_argument("--n-episodes", type=int, default=6)
@@ -60,10 +60,11 @@ def main():
     from infra.pg import inherit_core as IC
     from infra.pg import inherit_pg1 as IP
 
+    L_SVL = int(a.layer)
     ctrl = json.loads(SH.fetch(SH.CTRLIFACE_CONTROLS, "/tmp/inherit/ctrliface_controls.json").read_text())
-    assert int(ctrl["L"]) == L_SVL, f"CTRLIFACE bite {ctrl['L']} != {L_SVL}"
     floor = float(ctrl["floor"])
-    rep = {"L": L_SVL, "k": K_SVL, "sealed_suites": list(SEALED_SUITE_ENVS)}
+    rep = {"L": L_SVL, "k": K_SVL, "sealed_suites": list(SEALED_SUITE_ENVS),
+           "note": "L=14 is the CTRLIFACE pi05 bite; L=0 is the forward-inheritance locus (disc)"}
 
     def _w():
         (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))

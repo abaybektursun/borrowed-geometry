@@ -379,3 +379,33 @@ Raw VQA score (gap = score_em − score_saction); ppl = blank-image wikitext (th
 **Discipline:** this is the DISCOVERY half, always exploratory; the sealed confirmation half was NOT
 touched (the frozen red-gate pivot skipped `inherit_confirm`). No confirmatory forward claim is made.
 The transport-free arms (G-reverse, O, P) — now landing — carry the confirmatory weight.
+
+## 2026-07-02 — G-REVERSE (transport-free, π0.5 rollout): control does NOT depend on PG1's VL-read (clean null at L14)
+
+**`results/inherit_svl` exit=0. S_vl estimated NATIVELY on PG1 (VL next-token CE gradient Gram,
+68,284 positions at L14), ablated in π0.5 SEALED-suite rollouts (goal + libero_10, 4 tasks × 6 ep).**
+
+**Result (recompute from metrics.json):** intact 0.833; **RF(S_vl ablation) = 1.10** [0.875, 1.75]
+(success 0.917 ≥ intact) ; RF(em-random, rank 17) = 1.05 [0.875, 1.5]; gap(em − svl) = −0.05
+[−0.25, 0]. **`bidirectional_inherit = False`** (gap ci_lo −0.25 ≯ δ 0.15).
+
+**Reading.** Ablating the directions that were VL-load-bearing in PaliGemma-1 (S_vl) does NOT harm
+π0.5 robot control — control is fully preserved, indistinguishable from an energy-matched random
+ablation. So **the control read and the VL read are DISSOCIATED**: the controller does NOT reuse
+PG1's VL-specific computation. This is consistent with (a) the forward ppl collateral — S_action at
+L0 is GENERICALLY critical, not VL-specific — and (b) the program's prior finding that the
+backbone-as-text-model does not survive the robot hop (PCR/RFP), and CTRLIFACE Axis-2 (S_action
+near-orthogonal to S_text).
+
+**Synthesis so far (forward exploratory + reverse confirmatory):** the π0.5 controller's backbone
+read is **inherited from pretraining** (forward: transported S_action is load-bearing in PG1 at L0,
+direction-specifically, both draws) but it is **NOT the VL task computation** (reverse: PG1's VL-read
+is dissociable from control). The controller runs on inherited GENERIC backbone structure, not an
+inherited VL-specific module.
+
+**Honest scope / caveat (load-bearing):** G-reverse was pinned at **L14** (the CTRLIFACE π0.5 bite
+layer) at freeze — BEFORE the forward sweep revealed the inheritance signal is at **L0** (L14 forward
+was flat). So this null is at L14 and is CONSISTENT with the flat forward-L14, but it does NOT test
+the L0 locus where inheritance appears. A **G-reverse at L0** is the pre-specified follow-up (running
+it next). Rollout power is low (4 tasks, wide CIs) — the qualitative bar (beats-null + preserved)
+applies, per the frozen §8 rollout-power row.
