@@ -169,16 +169,23 @@ def harvest_hbar_trace_multi(layers, forward_fn, batches, d, n_prefix=None):
     return res, n
 
 
-def proxy_deviation(layer, action_fn, batches, Q, hbar, n_prefix=None):
+def proxy_deviation(layer, action_fn, batches, Q, hbar, n_prefix=None, seed=0):
     """The cheap S-sweep proxy (no rollout): D = mean_batch ‖a_ablate − a_intact‖ where a_* is
     action_fn(batch) with / without the mean-ablation hook (span(Q)→h̄) on `layer`. Larger D ⇒
-    the ablated subspace matters more to the controller's output. Returns (D float, per_batch)."""
+    the ablated subspace matters more to the controller's output.
+
+    NOISE CONTROL (load-bearing for a flow-matching policy): π0.5's action sampler draws random
+    noise, so two bare calls differ even with NO ablation. We `torch.manual_seed(seed+i)` before
+    BOTH the intact and the ablated call of batch i, so the sampled noise is identical and the
+    deviation reflects ONLY the ablation. Returns (D float, per_batch)."""
     import torch
     per = []
     with torch.no_grad():
-        for batch in batches:
+        for i, batch in enumerate(batches):
+            torch.manual_seed(seed + i)
             a_intact = action_fn(batch).detach().double()
             h = layer.register_forward_hook(make_layer_ablation_hook(Q, hbar, n_prefix=n_prefix))
+            torch.manual_seed(seed + i)                      # SAME noise draw as the intact call
             a_ablate = action_fn(batch).detach().double()
             h.remove()
             per.append(float((a_ablate - a_intact).norm(dim=-1).mean().item()))
