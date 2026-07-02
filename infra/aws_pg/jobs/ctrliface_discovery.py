@@ -60,6 +60,11 @@ def main():
 
     policy = LR.load_policy()
     backbone, layers, d = LR.get_backbone(policy)
+    # The activation-space Gram needs only ∂loss/∂h_L (anchored by the capture hook), NOT param
+    # grads — freezing all params ~halves backward peak memory (no param-grad buffers), which lets
+    # discovery fit a 24 GB GPU. Validated by the frozen-net dry-run test.
+    for p in policy.parameters():
+        p.requires_grad_(False)
     meta = LR.dataset_meta(dataset)
     dt = LR.build_delta_timestamps(policy, meta)
     # Firewall note (post-freeze substrate): HuggingFaceVLA/libero is a COMBINED dataset whose
