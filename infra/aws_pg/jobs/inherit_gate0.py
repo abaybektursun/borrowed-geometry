@@ -75,20 +75,19 @@ def main():
     torch.save({L: uunt[L][0] for L in uunt}, out / "uunt_selected.pt")
     _w()
 
-    # --- C: PG1 loads (eager) ---
-    model, proc = IP.load_pg1()
+    # --- C: PG1 loads (eager) at the invcore-FUNC-pinned sha (exact instrument reproduction) ---
+    func = json.loads(SH.fetch(SH.INVCORE_FUNC_JSON, "/tmp/inherit/invcore_func.json").read_text())
+    pg1_sha = func["base_sha"]
+    model, proc = IP.load_pg1(sha=pg1_sha)
     layers = IP.decoder_layers(model)
     d_probe = int(model.get_input_embeddings().weight.shape[1])
     assert d_probe == IP.D, f"PG1 hidden {d_probe} != {IP.D}"
-    rep["pg1"] = {"repo": IP.PG1_REPO, "sha": getattr(model.config, "_commit_hash", None),
-                  "n_layers": len(layers), "d": d_probe,
-                  "attn": model.config.text_config._attn_implementation
-                  if hasattr(model.config.text_config, "_attn_implementation") else "eager-requested"}
+    rep["pg1"] = {"repo": IP.PG1_REPO, "sha": pg1_sha,
+                  "n_layers": len(layers), "d": d_probe}
     _w()
 
     # --- D: eager ppl gate vs the invcore-FUNC artifact ---
-    func = json.loads(SH.fetch(SH.INVCORE_FUNC_JSON, "/tmp/inherit/invcore_func.json").read_text())
-    ppl_ref = float(func["baseline"]["ppl"])
+    ppl_ref = float(func["capability_baseline"]["ppl"])
     pp = IP.ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)
     rep["ppl_gate"] = {"ppl": pp["ppl"], "ref": ppl_ref, "delta": pp["ppl"] - ppl_ref,
                        "n_windows": pp["n_windows"]}
