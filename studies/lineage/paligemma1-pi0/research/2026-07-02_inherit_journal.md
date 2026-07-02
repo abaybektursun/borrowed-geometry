@@ -267,3 +267,20 @@ action-sensitive subspaces, not one basis.**
 
 **Now FREEZING:** substrate code-complete + validated (dry-run 48/48, offline green, Gate-0 green,
 pi05_bank green); redraw arm wired into disc/confirm; every fork pre-resolved. Tag next.
+
+## 2026-07-02 — ✅ FROZEN (tag inherit-freeze-2026-07-02, UTC 2026-07-02T17:39:32Z)
+
+**Freeze gate met.** All four validation gates green: §9.1 weight-free dry-run 48/48 · §9.2 offline
+gate (real bank+data+splits, all 10 arm bases incl. `saction_redraw`) · Gate-0 (PG1 wiring, eager
+ppl Δ−0.005, hooks inert+teeth, U_unt valid, VQA range passes, power rule) · π0.5 re-bank (full
+spectrum + top-σ + CKA items + reproducibility). What is frozen: the design (Arm G MDE + Arms O/P/C
++ G-reverse), the estimand + instrument identity, the control trinity, the decision RULES, all 15
+Freeze-resolutions, and the code substrate (11 modules + 8 job mains, py_compiled). Thresholds
+(τ_pos/δ_G/alignment bound) are NOT frozen here — calibrated on control data at §9.4 (blind).
+
+**Now executing autonomously (Phases 3–5), §9 order:** (4) PG1 controls (blind → freeze thresholds +
+transport gate) → (5) discovery (S_action-in-PG1 sweep + redraw + ppl collateral) → (6) sealed
+unblind (Arm G diamond, fill grid) → (7) π0.5 cells (Arm O + Arm P-causal + G-reverse) → (8) Arm C
+probes → (9) figures + result doc + indices. GPU launches ride the us-east-1 capacity via
+retry-backoff; jobs self-terminate (zero idle). Every fork pre-resolved by the frozen rules + §9
+pivots. No human in the loop.

@@ -2,10 +2,16 @@
 
 ## §0 Status + provenance
 
-**Status:** PRE-FREEZE pre-registration. The executor completes Phase 2 (substrate: reuse-ledger
-verification, weight-free dry-run, Gate-0) and then freezes — tag `inherit-freeze-<date>` + SHA + UTC —
-before any contrast is computed. Author: research direction (this doc); execution: fully autonomous
-downstream (no human in the loop; every fork is pre-resolved below).
+**Status:** ✅ **FROZEN** 2026-07-02 (tag `inherit-freeze-2026-07-02`, **UTC 2026-07-02T17:39:32Z**).
+Phase-2 complete: reuse ledger verified line-by-line; weight-free §9.1 dry-run **48/48 green** (21
+INHERIT + 27 CTRLIFACE, `inherit_core.py`/`inherit_pg1.py`/`_inherit_shared.py` shas in
+`results/inherit_dryrun/out/dryrun.json`); §9.2 offline gate **green** (real bank + data + splits, all
+arm bases incl. `saction_redraw`); Gate-0 **green** (eager ppl 22.4205 vs invcore 22.4258 Δ−0.005;
+hooks inert+teeth; U_unt valid; VQA range 0.057 passes; power rule n=8192); π0.5 re-bank **green**
+(full spectrum + top-σ + CKA items; reproducibility measured). The DESIGN + decision RULES + code +
+all Freeze-resolutions below are what freeze locks; thresholds (τ_pos/δ_G/alignment bound) are
+calibrated on control data at §9.4 (blind). Everything from here runs autonomously (Phases 3–5).
+Author: research direction (this doc); execution: fully autonomous downstream (every fork pre-resolved).
 **Lineage:** PaliGemma-1 → π0.5 (Gemma-**1**, `gemma-2b` family, **18L**, d=2048). The Gemma-1/Gemma-2
 generation firewall applies: no number, axis, or chart in this study is shared with the PaliGemma-2
 study; cross-lineage comparisons are verdict-labels only.
@@ -363,17 +369,15 @@ gate.
 
 ## Freeze checklist (executor completes, then tags)
 
-- [ ] Reuse ledger re-grepped: `ctrliface_core.py` surfaces (Gram/top-k/projector/energy/overlap),
-      `ctrliface_pi05_hook.py`, `ctrliface_rollout*.py`, `projector_ablation.py` eval helpers,
-      `pi0_port.py` gates, invcore ppl job + U_unt basis path, N5a harness — each line verified
-      against the tree; NEW items (PG1 pre-hook adapter, transported-basis loader, S_vl Gram job,
-      mass-matched-tail builder, probe kit) confirmed absent and scoped.
-- [ ] CTRLIFACE V-bank located on S3; shapes + (k, L) coverage asserted; missing cells re-banked
-      π0.5-side with the frozen job.
-- [ ] Weight-free dry-run green (tiny-tensor suite extended); offline gate green.
-- [ ] Calibration recipes (not values) frozen; discovery/confirmation split enforced; journal opened
-      with this doc as entry one.
-- [ ] Tag `inherit-freeze-<date>`; record SHA + UTC here; then execute §9 in order, autonomously.
+- [x] Reuse ledger re-grepped line-by-line (journal entry 1): all REUSED surfaces present; NEW items
+      (PG1 pre-hook adapter, bank loader, S_vl Gram, mass-matched-tail builder, probe kit) built.
+- [x] CTRLIFACE V-bank located on S3; shapes + k-grid coverage asserted; the full-spectrum + top-σ +
+      CKA-items gap re-banked π0.5-side (`inherit_pi05_bank`, green).
+- [x] Weight-free dry-run green (48/48); offline gate green (with the `saction_redraw` arm).
+- [x] Calibration recipes (not values) frozen (§ Freeze-resolutions #7); split enforced (sha1);
+      journal opened with this doc as entry one; live since.
+- [x] **Tag `inherit-freeze-2026-07-02`; SHA recorded at tag; UTC 2026-07-02T17:39:32Z**; §9 executes
+      in order, autonomously.
 
 ---
 
