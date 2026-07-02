@@ -17,6 +17,7 @@ import torch
 
 from infra.pg import ctrliface_core as CC
 from infra.pg import ctrliface_run as CR
+from infra.pg import ctrliface_rollout as RO
 
 
 def _orthobasis(d, k, seed=0):
@@ -153,6 +154,61 @@ def test_layer_hook_tuple_and_prefix_mask():
     # bare-tensor output path
     out_t = hook(None, None, hs)
     assert torch.is_tensor(out_t) and out_t.shape == hs.shape
+
+
+def test_mean_replace_hook():
+    d, seq = 6, 4
+    hbar = torch.arange(d, dtype=torch.float64)
+    hook = CC.make_mean_replace_hook(hbar, n_prefix=2)
+    hs = torch.randn(1, seq, d, dtype=torch.float64)
+    out = hook(None, None, (hs, "x"))
+    assert isinstance(out, tuple) and out[1] == "x"
+    assert torch.allclose(out[0][:, :2], hbar.expand(1, 2, d))       # prefix replaced by h̄
+    assert torch.allclose(out[0][:, 2:], hs[:, 2:])                  # suffix untouched
+
+
+def test_install_ablation_kinds():
+    import torch.nn as nn
+    d, k, seq = 6, 2, 3
+    layers = nn.ModuleList([nn.Identity() for _ in range(4)])
+    bases = {L: _orthobasis(d, 4, seed=100 + L) for L in range(4)}   # d×kmax(4) per layer
+    hbars = {L: torch.zeros(d, dtype=torch.float64) for L in range(4)}
+    x = torch.randn(1, seq, d, dtype=torch.float64)
+    L = 1
+
+    # identity → no handles, output unchanged
+    hh = RO.install_ablation(layers, "identity", L, k, bases, hbars, d, seed=0)
+    assert hh == []
+    assert torch.allclose(layers[L](x), x)
+
+    # saction → span(Q) removed (h̄=0 ⇒ projection to 0)
+    hh = RO.install_ablation(layers, "saction", L, k, bases, hbars, d, seed=0)
+    out = layers[L](x)
+    for h in hh:
+        h.remove()
+    assert torch.allclose(out @ bases[L][:, :k], torch.zeros(1, seq, k, dtype=torch.float64), atol=1e-9)
+
+    # positive (mean-replace, h̄=0) → output all zeros
+    hh = RO.install_ablation(layers, "positive", L, k, bases, hbars, d, seed=0)
+    out = layers[L](x)
+    for h in hh:
+        h.remove()
+    assert torch.allclose(out, torch.zeros_like(x))
+
+    # shuffle → uses a DIFFERENT layer's basis at L (structure broken); still removes rank-k
+    hh = RO.install_ablation(layers, "shuffle", L, k, bases, hbars, d, seed=0)
+    out = layers[L](x)
+    for h in hh:
+        h.remove()
+    assert torch.allclose(out @ bases[(L + 2) % 4][:, :k], torch.zeros(1, seq, k, dtype=torch.float64), atol=1e-9)
+
+    # random_energy → runs, removes some rank (needs E_target + trace_C)
+    hh = RO.install_ablation(layers, "random_energy", L, k, bases, hbars, d, seed=0,
+                             E_target=1.0, trace_C=float(d))
+    out = layers[L](x)
+    for h in hh:
+        h.remove()
+    assert out.shape == x.shape
 
 
 def test_layer_hook_all_positions_when_no_prefix():

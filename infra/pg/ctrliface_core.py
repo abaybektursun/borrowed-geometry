@@ -122,6 +122,26 @@ def make_layer_ablation_hook(Q, hbar, n_prefix=None):
     return hook
 
 
+def make_mean_replace_hook(hbar, n_prefix=None):
+    """Positive-control hook: REPLACE the residual with h̄ on the (prefix) positions — the full-read
+    ablation (every direction removed → the backbone stream carries only its mean → control must
+    floor if the harness has teeth, spec §5). Handles tuple/tensor layer output."""
+    import torch
+
+    def hook(_module, _inp, out):
+        is_tuple = isinstance(out, tuple)
+        hs = out[0] if is_tuple else out
+        hh = hbar.to(hs.device).to(hs.dtype)
+        hs2 = hs.clone()
+        if n_prefix is None:
+            hs2[:] = hh
+        else:
+            hs2[:, :n_prefix, :] = hh
+        return (hs2, *out[1:]) if is_tuple else hs2
+
+    return hook
+
+
 # ===========================================================================
 # Principal-angle subspace overlap (Arm B) + matched-random overlap null.
 # ===========================================================================
