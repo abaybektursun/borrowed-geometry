@@ -156,8 +156,26 @@ trinity, the decision RULES, and the code substrate (Gate-0-pinned lerobot 0.5.2
 per §6/§9. This matches the skill: freeze locks the contract, not numbers seen after data.
 
 **Now executing autonomously (Phases 3–5).** Order: (1) discovery — Gram over `HuggingFaceVLA/libero`
-discovery-suite demos → `S_action(k,L)` + h̄/trace + proxy sweep → provisional (k*,L*); (2) controls — Gate-0/P7
+demos → `S_action(k,L)` + h̄/trace + proxy sweep → provisional (k*,L*); (2) controls — Gate-0/P7
 intact-reproduction + dead-backbone floor + control sweep on discovery suites → freeze thresholds; (3)
-confirmation — sealed goal+long, unblind once, fill the §11 grid. **GPU-capacity crunch in us-east-1 is the
-only gating factor** (all three need GPU); launching with a broad fallback list + backoff, jobs self-terminate
-(zero idle). Every fork is pre-resolved by the frozen rules + the §pre-mortem pivots — no human in the loop.
+confirmation — sealed goal+long, unblind once, fill the §11 grid. GPU launches ride the us-east-1 capacity
+via a broad fallback list; jobs self-terminate (zero idle). Every fork is pre-resolved by the frozen rules +
+the §pre-mortem pivots — no human in the loop.
+
+## 2026-07-01 (cont.) — execution: firewall relocated to rollout-suites (Gate-0c data reality)
+
+**What changed (post-freeze SUBSTRATE adjustment, decision rules UNCHANGED).**
+- First discovery launch got GPU (g6e.8xlarge — the earlier capacity crunch cleared). Caught (from Gate-0c's
+  episode schema, before wasting the run) that **`HuggingFaceVLA/libero` is a COMBINED dataset with NO
+  per-episode suite tag** — its `tasks` column holds natural-language task descriptions ("put the white mug on
+  the left plate…", 1693 episodes), not suite names. So the spec §4 demo-level spatial/object filter is not
+  realizable from this dataset.
+- **Resolution:** estimate `S_action` on **ALL demos** (it is a controller-wide subspace; the Gram consumes
+  demo ACTIONS via the flow-matching loss, not rollout success → no test-set leakage), and enforce the
+  discovery/confirmation firewall at the **ROLLOUT-suite level**: controls calibrate `τ_low/τ_high/δ` on the
+  spatial+object ENV rollouts; confirmation is sealed on goal+long ENV rollouts. The headline RF-gap +
+  monotone-RF(k) are determined by SEALED rollouts, with the proxy's (k*,L*) as anchors the sealed k-sweep
+  re-tests — so the blind holds on the decision. Killed the doomed run, relocated the filter (3 job mains),
+  relaunched. Disclosed here + in the spec's §Substrate-as-built; a T-validity limitation, not a rule swap.
+- Gate-0c CPU (redundant once discovery ran) also confirmed the episode schema above; its GPU
+  forward/grad/processor confirmation is now subsumed by the discovery GPU run's Stage-0.
