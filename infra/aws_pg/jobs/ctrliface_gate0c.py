@@ -1,19 +1,11 @@
-"""CTRLIFACE Gate 0c — DATA + PROCESSOR + ROLLOUT-API plumbing (§9.0 part 3, comprehensive).
+"""CTRLIFACE Gate 0c v3 — DATA + PROCESSOR + ROLLOUT-API plumbing (§9.0 part 3).
 
-π0.5's forward needs `observation.language.tokens`, produced by the lerobot PROCESSOR that
-tokenizes the `task` string (make_pre_post_processors). This job resolves the ENTIRE remaining
-recipe in one shot — dumping lerobot 0.5.2 SOURCE first (ground truth), then attempting the real
-recipe — so the discovery/rollout jobs copy an exact, verified path:
-  A. policy + backbone (d, 18 layers).
-  B. LeRobotDataset(HuggingFaceVLA/libero) + delta_timestamps (dump lerobot's resolver source +
-     policy delta indices) → one RAW batch (keys).
-  C. Build preprocessor via make_pre_post_processors; apply to the batch (keys AFTER → confirm
-     observation.language.tokens appears); forward → flow loss → grad-flow on backbone L9 →
-     n_prefix, d, grad_norm (the Gram wiring on REAL data).
-  D. select_action + determinism under a fixed seed; postprocessor.
-  E. Dump the eval ROLLOUT function source + env-factory signature (for the ablation-rollout harness).
+Resolves the full recipe in one job (write-as-you-go, fail-loud). v3 fixes: meta.tasks/episodes are
+pandas DataFrames (no `or []`); make_pre_post_processors takes the CONFIG (config.type); lerobot.scripts.eval
+is gone in 0.5.2 → search lerobot.envs.utils + lerobot.scripts.lerobot_eval for the rollout loop +
+observation preprocessing.
 
-  ./infra/aws_pg/pg run infra.aws_pg.jobs.ctrliface_gate0c --type g6e.8xlarge,p5.4xlarge \
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.ctrliface_gate0c --type g6e.8xlarge,g6e.4xlarge,p5.4xlarge \
       --no-weights --s3-prefix results/ctrliface_gate0c --budget-min 60
 """
 import argparse
@@ -39,7 +31,7 @@ def _install():
                     "lerobot[libero,pi] @ git+https://github.com/huggingface/lerobot.git"], check=True)
 
 
-def _src(obj, limit=8000):
+def _src(obj, limit=6000):
     return inspect.getsource(obj)[:limit]
 
 
@@ -50,17 +42,28 @@ def _get_submodule(root, dotted):
     return m
 
 
-def _find_and_dump(rep, key, modname, name_substrs):
-    """Dump source of module-level functions whose name matches any substr (rollout/eval API)."""
+def _dump_fns(modname, substrs):
+    """{fn_name: {sig, src}} for module-level functions whose name matches any substr."""
     if importlib.util.find_spec(modname) is None:
-        rep[key] = {modname: "MISSING"}
-        return
+        return "MISSING"
     m = importlib.import_module(modname)
-    d = {}
+    out = {}
     for n, obj in inspect.getmembers(m, inspect.isfunction):
-        if any(s in n.lower() for s in name_substrs):
-            d[n] = {"sig": str(inspect.signature(obj)), "src": _src(obj)}
-    rep[key] = {modname: d}
+        if any(s in n.lower() for s in substrs):
+            out[n] = {"sig": str(inspect.signature(obj)), "src": _src(obj)}
+    return out or "(no matching fns)"
+
+
+def _df_head(obj, n=3):
+    """Serialize a pandas DataFrame/Series (or dict/list) head for inspection."""
+    if hasattr(obj, "columns"):
+        return {"type": "DataFrame", "columns": list(obj.columns), "len": int(len(obj)),
+                "head": obj.head(n).to_dict(orient="records")}
+    if hasattr(obj, "to_dict"):
+        return {"type": "Series", "len": int(len(obj)), "head": dict(list(obj.items())[:n])}
+    if isinstance(obj, dict):
+        return {"type": "dict", "len": len(obj), "head": dict(list(obj.items())[:n])}
+    return {"type": str(type(obj)), "repr": str(obj)[:400]}
 
 
 def main():
@@ -78,37 +81,33 @@ def main():
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch
-    from lerobot.policies.pi05.modeling_pi05 import PI05Policy
 
-    # --- Stage E FIRST (source dumps = ground truth, cheap, no GPU) ---
-    _find_and_dump(rep, "eval_api", "lerobot.scripts.eval", ("rollout", "eval_policy", "eval_main"))
-    _find_and_dump(rep, "env_factory", "lerobot.envs.factory", ("make_env", "make_single"))
-    _find_and_dump(rep, "processor_factory", "lerobot.policies.factory",
-                   ("make_pre_post", "make_processor", "processor"))
-    from lerobot.policies.factory import make_pre_post_processors
-    rep["make_pre_post_sig"] = str(inspect.signature(make_pre_post_processors))
+    # --- Stage E FIRST: rollout / env / processor source (ground truth) ---
+    rep["rollout_search"] = {
+        "lerobot.envs.utils": _dump_fns("lerobot.envs.utils", ("rollout", "preprocess_observation", "add_envs_task")),
+        "lerobot.scripts.lerobot_eval": _dump_fns("lerobot.scripts.lerobot_eval", ("rollout", "eval_policy", "eval_main")),
+        "lerobot.envs.factory": _dump_fns("lerobot.envs.factory", ("make_env",)),
+    }
     _write()
 
-    # --- Stage A: policy + backbone ---
+    from lerobot.policies.pi05.modeling_pi05 import PI05Policy
     policy = PI05Policy.from_pretrained(POLICY_REPO).to("cuda").eval()
     cfg = policy.config
     backbone = _get_submodule(policy, BACKBONE_PATH)
     layers = backbone.layers
     d = int(next(layers[0].parameters()).shape[-1])
     rep["n_layers"], rep["d"] = len(layers), d
-    rep["policy_public_methods"] = [n for n in dir(policy)
-                                    if not n.startswith("_") and callable(getattr(policy, n))][:60]
     rep["obs_delta_indices"] = getattr(cfg, "observation_delta_indices", None)
     rep["act_delta_indices"] = getattr(cfg, "action_delta_indices", None)
     _write()
 
-    # --- Stage B: dataset + delta_timestamps + raw batch ---
+    # --- Stage B: dataset metadata (DataFrame-safe) + delta_timestamps + one raw batch ---
     from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata
     meta = LeRobotDatasetMetadata(a.dataset)
     rep["fps"] = meta.fps
     rep["dataset_feature_keys"] = list(meta.features.keys())
-    rep["n_tasks"] = len(getattr(meta, "tasks", []) or [])
-    rep["sample_tasks"] = list(getattr(meta, "tasks", []) or [])[:20]
+    rep["meta_tasks"] = _df_head(getattr(meta, "tasks", None))
+    rep["meta_episodes"] = _df_head(getattr(meta, "episodes", None))
     fps = meta.fps
     dt = {}
     if rep["act_delta_indices"] is not None:
@@ -118,6 +117,8 @@ def main():
             if k.startswith("observation"):
                 dt[k] = [i / fps for i in rep["obs_delta_indices"]]
     rep["delta_timestamps"] = dt
+    _write()
+
     ds = LeRobotDataset(a.dataset, delta_timestamps=dt or None)
     loader = torch.utils.data.DataLoader(ds, batch_size=2, shuffle=True, num_workers=2)
     raw = next(iter(loader))
@@ -125,9 +126,9 @@ def main():
                              for k, v in raw.items()}
     _write()
 
-    # --- Stage C: processor → forward → grad-flow on real data ---
-    pre, post = make_pre_post_processors(policy_cfg=policy, pretrained_path=POLICY_REPO,
-                                         dataset_stats=meta.stats)
+    # --- Stage C: processor (config!) → forward → grad-flow on real data ---
+    from lerobot.policies.factory import make_pre_post_processors
+    pre, post = make_pre_post_processors(cfg, pretrained_path=POLICY_REPO, dataset_stats=meta.stats)
     batch = pre(raw)
     rep["post_processor_batch_keys"] = {k: (list(v.shape) if torch.is_tensor(v) else str(type(v)))
                                         for k, v in batch.items()}
@@ -152,30 +153,27 @@ def main():
     assert hs.grad is not None and rep["real_forward"]["grad_finite"], "real-data grad bad"
     _write()
 
-    # --- Stage D: select_action + seed determinism ---
+    # --- Stage D: predict_action_chunk determinism under a fixed seed ---
     one = pre({k: (v[:1] if torch.is_tensor(v) else v[:1]) for k, v in raw.items()})
-    rep["select_action_sig"] = str(inspect.signature(policy.select_action))
+    fn = policy.predict_action_chunk if hasattr(policy, "predict_action_chunk") else policy.select_action
+    rep["proxy_action_method"] = fn.__name__
+    rep["proxy_action_sig"] = str(inspect.signature(fn))
     torch.manual_seed(0)
-    if hasattr(policy, "reset"):
-        policy.reset()
     with torch.no_grad():
-        a1 = policy.select_action(one)
+        a1 = fn(one)
     torch.manual_seed(0)
-    if hasattr(policy, "reset"):
-        policy.reset()
     with torch.no_grad():
-        a2 = policy.select_action(one)
-    rep["select_action"] = {"shape": list(a1.shape),
-                            "deterministic_under_seed": bool(torch.allclose(a1, a2)),
-                            "max_abs_diff": float((a1 - a2).abs().max().item())}
-    rep["has_predict_action_chunk"] = hasattr(policy, "predict_action_chunk")
+        a2 = fn(one)
+    rep["action_probe"] = {"shape": list(a1.shape),
+                           "deterministic_under_seed": bool(torch.allclose(a1, a2)),
+                           "max_abs_diff": float((a1 - a2).abs().max().item())}
     _write()
 
     print("GATE0C_OK", json.dumps({"n_prefix": rep["real_forward"]["n_prefix"], "d": rep["d"],
                                    "grad_norm": rep["real_forward"]["grad_norm"],
                                    "lang_tokens_after_pre": rep["has_language_tokens_after_pre"],
-                                   "select_action_deterministic": rep["select_action"]["deterministic_under_seed"],
-                                   "eval_api_fns": list(rep.get("eval_api", {}).get("lerobot.scripts.eval", {}).keys())},
+                                   "action_method": rep["proxy_action_method"],
+                                   "action_deterministic": rep["action_probe"]["deterministic_under_seed"]},
                                   default=str))
 
 

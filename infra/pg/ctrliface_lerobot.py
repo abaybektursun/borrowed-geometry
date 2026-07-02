@@ -64,14 +64,27 @@ def build_delta_timestamps(policy, meta):
 
 def _episodes_for_suites(meta, suites):
     """Episode indices whose task string matches any suite substring (the discovery/confirm
-    firewall). Returns a sorted list of episode ints, or None if the dataset carries no
-    per-episode task mapping (caller decides)."""
-    # LeRobotDatasetMetadata exposes .episodes (per-episode dict incl. 'tasks') in 0.5.x.
+    firewall). lerobot 0.5.x `meta.episodes` is a pandas DataFrame indexed by episode with a
+    per-row task column ('tasks' list or 'task' str). Returns a sorted list of episode ints, or
+    None if no per-episode task mapping is present (caller decides)."""
     eps = getattr(meta, "episodes", None)
     if eps is None:
         return None
     keep = []
-    for ep_idx, info in (eps.items() if hasattr(eps, "items") else enumerate(eps)):
+    # pandas DataFrame path (0.5.x)
+    if hasattr(eps, "iterrows"):
+        col = "tasks" if "tasks" in eps.columns else ("task" if "task" in eps.columns else None)
+        if col is None:
+            return None
+        for ep_idx, row in eps.iterrows():
+            val = row[col]
+            text = (" ".join(val) if isinstance(val, (list, tuple)) else str(val)).lower()
+            if any(s in text for s in suites):
+                keep.append(int(ep_idx))
+        return sorted(keep)
+    # dict/list fallback
+    items = eps.items() if hasattr(eps, "items") else enumerate(eps)
+    for ep_idx, info in items:
         tasks = info.get("tasks", []) if isinstance(info, dict) else []
         text = " ".join(tasks).lower() if tasks else ""
         if any(s in text for s in suites):
