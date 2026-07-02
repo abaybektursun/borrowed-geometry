@@ -59,7 +59,7 @@ def main():
     from infra.pg import ctrliface_lerobot as LR
     from infra.pg import ctrliface_core as CC
     from infra.pg import ctrliface_rollout_lerobot as RL
-    from infra.pg.ctrliface_core import make_mean_replace_hook
+    from infra.pg import ctrliface_pi05_hook as PH
 
     rep = {"suites": list(DISCOVERY_SUITE_ENVS), "tasks_per_suite": a.tasks_per_suite,
            "n_episodes": a.n_episodes, "seed": a.seed}
@@ -94,18 +94,14 @@ def main():
     from infra.pg.ctrliface_run import harvest_hbar_trace  # reuse activation capture
     # capture activations at L over a few batches to measure removed energy of S_action[:, :k]
     import itertools
-    acts = []
-
-    def _cap(_m, _i, o):
-        hs = (o[0] if isinstance(o, tuple) else o).detach().double().reshape(-1, d)
-        acts.append(hs.cpu()); return o
-    h = layers[L].register_forward_hook(_cap)
-    with torch.no_grad():
-        for b in itertools.islice(loader, 6):
-            b = LR.to_device(b, "cuda"); b = pre(b); policy.forward(b)
-    h.remove()
-    X = torch.cat(acts, 0)
-    E_target = CC.removed_energy(X, bases[L][:, :k].cpu(), hbars[L].cpu())
+    import numpy as np
+    from lerobot.envs.factory import make_env_pre_post_processors
+    from lerobot.scripts.lerobot_eval import rollout
+    # E_target(L,k) = removed energy of S_action(L,k) on discovery activations (energy-matched null).
+    # Activations captured via the compute_layer_complete monkeypatch (forward hooks don't fire).
+    pre_batches = [pre(b) for b in itertools.islice(loader, 6)]
+    Xd = PH.capture_activations(policy, lambda b: policy.forward(b), pre_batches, d, [L], n_prefix=None)
+    E_target = CC.removed_energy(Xd[L], bases[L][:, :k].cpu(), hbars[L].cpu())
     trace_C = traces[L]
     rep["E_target_Lk"] = E_target
     (out / "controls.json").write_text(json.dumps(rep, indent=2, default=str))
@@ -113,27 +109,19 @@ def main():
     # --- task list (discovery suites) ---
     tasks = [(env, tid) for env in DISCOVERY_SUITE_ENVS.values() for tid in range(a.tasks_per_suite)]
 
-    # --- floor: dead backbone (mean-replace ALL layers) ---
-    def _install_floor():
-        return [layers[i].register_forward_hook(make_mean_replace_hook(hbars[i], n_prefix=None))
-                for i in range(len(layers))]
+    # --- floor: dead backbone (mean-replace ALL layers, via the monkeypatch) ---
     floor_by_task = {}
     for env, tid in tasks:
-        # reuse eval_task machinery but with an all-layer floor hook via a custom install
-        from lerobot.envs.factory import make_env_pre_post_processors
-        from lerobot.scripts.lerobot_eval import rollout
         venv, cfg = RL.make_libero_vecenv(env, tid, n_envs=a.n_episodes)
         env_pre, env_post = make_env_pre_post_processors(cfg, policy.config)
-        handles = _install_floor()
         if hasattr(policy, "reset"):
             policy.reset()
         torch.manual_seed(a.seed)
-        r = rollout(venv, policy, env_pre, env_post, pre, post, seeds=[a.seed + i for i in range(a.n_episodes)])
-        for hh in handles:
-            hh.remove()
+        with PH.mean_replace_all(policy, hbars, n_prefix=None):
+            r = rollout(venv, policy, env_pre, env_post, pre, post,
+                        seeds=[a.seed + i for i in range(a.n_episodes)])
         venv.close()
         floor_by_task[f"{env}:{tid}"] = [float(x) for x in r["success"].any(dim=1).float().tolist()]
-    import numpy as np
     floor = float(np.mean(np.concatenate([np.asarray(v) for v in floor_by_task.values()])))
     rep["floor"] = floor
     rep["floor_by_task"] = floor_by_task

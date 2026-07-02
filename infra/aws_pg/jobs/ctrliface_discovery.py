@@ -96,42 +96,43 @@ def main():
     grad_batches = _take_pre(loader, a.n_grad_batches)
     proxy_batches = _take_pre(loader, a.n_proxy_batches)
 
-    layers_dict = {str(L): layers[L] for L in range(len(layers))}
+    from infra.pg import ctrliface_pi05_hook as PH
     loss_fn = LR.loss_fn_factory(policy)
     action_fn = LR.action_fn_factory(policy)
+    NL = len(layers)
 
-    # --- Stage 1: Gram (all layers, one backward each) + harvest ---
-    G, npos = CR.accumulate_gram_multi(policy, layers_dict, loss_fn, grad_batches, d, n_prefix=None)
-    hbar_trace, n_h = CR.harvest_hbar_trace_multi(layers_dict, loss_fn, grad_batches, d, n_prefix=None)
+    # --- Stage 1: Gram (all layers, one backward each, via the compute_layer_complete monkeypatch)
+    #     + h̄/trace. The forward-hook path does NOT work for π0.5's fused backbone+expert forward. ---
+    G, npos = PH.capture_gram(policy, loss_fn, grad_batches, d, n_prefix=None, n_layers=NL)
+    hbar_trace, n_h = PH.harvest_hbar_trace(policy, loss_fn, grad_batches, d, n_prefix=None, n_layers=NL)
     rep["gram_positions"] = npos
     bases, spectra = {}, {}
-    for L in range(len(layers)):
-        Q, evals = CC.topk_eigvecs(G[str(L)], a.k_max)
+    for L in range(NL):
+        Q, evals = CC.topk_eigvecs(G[L], a.k_max)
         bases[L] = Q.cpu()                                  # (d, k_max) fp64
-        spectra[str(L)] = [float(x) for x in evals[:min(32, a.k_max)]]   # top eigenvalues
+        spectra[str(L)] = [float(x) for x in evals[:min(32, a.k_max)]]
     torch.save({"bases": bases,
-                "hbar": {L: hbar_trace[str(L)][0].cpu() for L in range(len(layers))},
-                "trace": {L: hbar_trace[str(L)][1] for L in range(len(layers))},
+                "hbar": {L: hbar_trace[L][0].cpu() for L in range(NL)},
+                "trace": {L: hbar_trace[L][1] for L in range(NL)},
                 "d": d, "n_prefix": None}, out / "bases.pt")
     rep["eigval_spectra_top32"] = spectra
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
-    # --- Stage 2: proxy sweep (S_action vs equal-k random), all L × K_GRID ---
+    # --- Stage 2: proxy sweep (S_action vs equal-k random), all L × K_GRID (via ablate_residual) ---
     kmax = min(a.k_max, d)
     grid = {}
-    for L in range(len(layers)):
-        Q_full = bases[L].to("cuda")                        # (d, k_max)
-        hbar = hbar_trace[str(L)][0].to("cuda")
+    for L in range(NL):
+        Q_full = bases[L].to("cuda")
+        hbar = hbar_trace[L][0].to("cuda")
         row = {}
         for k in K_GRID:
             if k > kmax:
                 continue
-            Qs = Q_full[:, :k]
-            Ds, _ = CR.proxy_deviation(layers[L], action_fn, proxy_batches, Qs, hbar,
-                                       n_prefix=None, seed=a.seed)
+            Ds, _ = PH.proxy_deviation(policy, action_fn, proxy_batches, L, Q_full[:, :k], hbar,
+                                       seed=a.seed, n_prefix=None)
             Qr = CC.random_basis(d, k, a.seed * 991 + L * 17 + k, "cuda", torch.float64)
-            Dr, _ = CR.proxy_deviation(layers[L], action_fn, proxy_batches, Qr, hbar,
-                                       n_prefix=None, seed=a.seed)
+            Dr, _ = PH.proxy_deviation(policy, action_fn, proxy_batches, L, Qr, hbar,
+                                       seed=a.seed, n_prefix=None)
             row[str(k)] = {"D_saction": Ds, "D_random": Dr, "gap": Ds - Dr}
         grid[str(L)] = row
     rep["proxy_grid"] = grid

@@ -18,6 +18,7 @@ import torch
 from infra.pg import ctrliface_core as CC
 from infra.pg import ctrliface_run as CR
 from infra.pg import ctrliface_rollout as RO
+from infra.pg import ctrliface_pi05_hook as PH
 
 
 def _orthobasis(d, k, seed=0):
@@ -267,6 +268,39 @@ def test_interface_verdict_rule():
     assert CC.interface_verdict(0.1, 0.2, 0.3, 0.3, True) == "H_distributed"
     # crater + gap but non-monotone → H_distributed
     assert CC.interface_verdict(0.1, 0.5, 0.3, 0.3, False) == "H_distributed"
+
+
+def test_pi05_ablate_transform():
+    d, k, seq = 6, 2, 4
+    Q = _orthobasis(d, k, seed=20); hbar = torch.zeros(d, dtype=torch.float64)
+    prefix = torch.randn(1, seq, d, dtype=torch.float64); expert = torch.randn(1, 3, d, dtype=torch.float64)
+    tf = PH.make_ablate_transform(L_target=5, Q=Q, hbar=hbar)
+    out = tf(3, [prefix, expert])                       # non-target layer untouched
+    assert out[0] is prefix and out[1] is expert
+    out2 = tf(5, [prefix, expert])                      # target: prefix span(Q)→0 (h̄=0), expert intact
+    assert torch.allclose(out2[0] @ Q, torch.zeros(1, seq, k, dtype=torch.float64), atol=1e-9)
+    assert out2[1] is expert
+
+
+def test_pi05_capture_and_meanreplace_transforms():
+    d, seq = 5, 3
+    store = {}
+    h = torch.randn(1, seq, d, dtype=torch.float64, requires_grad=True)
+    out = PH.make_capture_transform(store)(7, [h, "exp"])
+    assert store[7] is h and out[0] is h and out[1] == "exp"
+    hbars = {L: torch.arange(d, dtype=torch.float64) for L in range(3)}
+    out2 = PH.make_mean_replace_transform(hbars)(1, [torch.randn(1, seq, d, dtype=torch.float64), "e"])
+    assert torch.allclose(out2[0], hbars[1].expand(1, seq, d)) and out2[1] == "e"
+
+
+def test_pi05_mean_accum_transform():
+    d = 4
+    acc = {0: {"sum": torch.zeros(d, dtype=torch.float64), "sq": 0.0, "n": 0}}
+    h = torch.randn(1, 3, d, dtype=torch.float64)
+    PH.make_mean_accum_transform(acc, d)(0, [h, None])
+    assert acc[0]["n"] == 3
+    assert torch.allclose(acc[0]["sum"], h.reshape(-1, d).sum(0), atol=1e-9)
+    assert abs(acc[0]["sq"] - float((h.reshape(-1, d) ** 2).sum())) < 1e-9
 
 
 def test_disjoint_verdict_rule():

@@ -79,24 +79,15 @@ def main():
     stats = RL.dataset_stats()
     pre, post = RL.load_processors(policy, dataset_stats=stats)
 
-    # cache discovery activations per layer (for energy-matched-null E_target per (L,k))
+    # cache discovery activations per layer (for energy-matched-null E_target per (L,k)) — via the
+    # compute_layer_complete monkeypatch (π0.5's fused forward bypasses layer-module forward hooks).
+    from infra.pg import ctrliface_pi05_hook as PH
     meta = LR.dataset_meta()
     dt = LR.build_delta_timestamps(policy, meta)
     loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=None, batch_size=2, seed=1)
-    Xcache = {L: [] for L in range(len(layers))}
-
-    def _mk(L):
-        def cap(_m, _i, o):
-            hs = (o[0] if isinstance(o, tuple) else o).detach().double().reshape(-1, d)
-            Xcache[L].append(hs.cpu()); return o
-        return cap
-    hs_handles = [layers[L].register_forward_hook(_mk(L)) for L in range(len(layers))]
-    with torch.no_grad():
-        for b in itertools.islice(loader, 6):
-            policy.forward(pre(LR.to_device(b, "cuda")))
-    for h in hs_handles:
-        h.remove()
-    Xcat = {L: torch.cat(Xcache[L], 0) for L in Xcache}
+    pre_batches = [pre(b) for b in itertools.islice(loader, 6)]
+    Xcat = PH.capture_activations(policy, lambda b: policy.forward(b), pre_batches, d,
+                                  list(range(len(layers))), n_prefix=None)
 
     def E_target(L, k):
         return CC.removed_energy(Xcat[L], bases[L][:, :k].cpu(), hbars[L].cpu())
