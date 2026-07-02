@@ -1,0 +1,156 @@
+# ENDOW — Phase-2 execution record (substrate · reuse ledger · dry-run gate · findings)
+
+**Status:** PRE-FREEZE. This is the executor's Phase-2 record for the program pre-registration
+`2026-07-02_endow_program_spec.md`. Per §0/§9 the author writes the contract; the executor completes
+Phase 2 (reuse-ledger re-grep, weight-free substrate + dry-runs, Gate-0 audits) and tags each
+workstream freeze `endow-<ws>-freeze-<date>` before that workstream's decisive contrast runs.
+Branch `science/endow`, worktree off the `science/inherit` tip (582ff5a). Nothing runs locally
+(tiny control plane); all compute → `pg` (r7i CPU for dry-runs, H100/L40S for GPU).
+
+Entry one = the spec. This journal is appended at every milestone, never backfilled.
+
+---
+
+## 1. Reuse-ledger re-grep — GREEN (freeze-checklist item #1)
+
+Every REUSED surface named in §3–§6 was re-grepped line-by-line against the `science/inherit` tip
+and confirmed present with its key symbol:
+
+| surface | symbol verified | used by |
+|---|---|---|
+| `infra/pg/ctrliface_core.py` | `apply_mean_ablation`, `orthonormalize`, `principal_angle_overlap`, `energy_matched_random`, `matched_random_overlap`, `rf_control` | O, F, J |
+| `infra/pg/inherit_core.py` | `make_pg1_pre_hook_ablate`, `validate_bank`, `consensus_gram`, `bottom_eigvecs`, bootstraps | O, F |
+| `infra/pg/inherit_pg1.py` | PG1 pre-hook adapter (13 defs) | O |
+| `infra/pg/ctrliface_pi05_hook.py` | `compute_layer_complete` monkeypatch, `ablate_residual`, `_patched` | O (Site-R base) |
+| `infra/pg/projector_ablation.py` | `load_eval_items`, `split_items`, `_cider_boot`, `random_basis` | O, J |
+| `infra/pg/pi0_port.py` | `remap_backbone_lm`, `assert_18x7` (compartment gate) | O, R |
+| `infra/aws_pg/jobs/savb_unit.py` + `sav_controls.py` + `sav_preflight.py` + `sav_recipe_search.py` | relearn probe + fair-recipe protocol | R |
+| `infra/aws_pg/jobs/invariant_core.py` | consensus Gram + **`--types` flag** | F, J |
+| `infra/aws_pg/jobs/invariant_core_func.py` | blank-image ppl instrument + eager gate | F, J |
+| `infra/aws_pg/jobs/ctrliface_stext.py` | native-Gram (LM-loss) estimation glue | F (S_lm) |
+| `infra/aws_pg/jobs/inherit_{controls,disc,confirm,svl}.py` | PG1 eval loaders / split / bootstraps / native-Gram | O, F |
+
+**Seal integrity (Gate-0 pre-check).** `inherit_disc.py` documents the sealed forward was *skipped*
+("gate red → sealed forward skipped; discovery-half look only … never the seal"); the INHERIT result
+verdict is H_stale-transport with the confirmation half preserved. ENDOW-O's premise (a spendable
+seal) holds at the ledger level. The item-level `events.jsonl` audit that **no** S_action-in-PG1
+contrast touched the confirmation half is a remote Gate-0 step (§3.6 threat "seal already burnt").
+
+## 2. NEW substrate — built + py_compile GREEN (weight-free)
+
+All NEW math lives in fresh `infra/pg/endow_*.py` modules that IMPORT the frozen reused primitives —
+the tagged INHERIT/CTRLIFACE files are **not** edited (clean firewall; nothing re-freezes upstream).
+
+| module | what it adds | dry-run suite |
+|---|---|---|
+| `infra/pg/endow_o.py` | orthogonal-Procrustes transport `R(L)` (returns the MAP, to rotate the V-bank `V'=Rᵀ·V`), `transport_basis`, `frob_rel_identity` (‖R−I‖_F genesis datum), Site-R KV-branch projector | `tests/test_endow_o.py` |
+| `infra/pg/endow_transplant.py` | R's 10 ladder/anchor cells as pure state-dict surgery (`build_cell`), `spec_matrix` (spectrum-preserving), `unt_hybrid` (base on U_unt span), 18×7 assert | `tests/test_endow_transplant.py` |
+| `infra/pg/endow_atlas.py` | F's axes: `effect_curve`, saturation-guarded `k90`, normalized `canonicity`, `participation_ratio`, threshold-free `two_kinds_law` | `tests/test_endow_atlas.py` |
+| `infra/pg/endow_writefrac.py` | J3 battery: `write_fraction` (R6 formula), matched-random null, layer-bootstrap, frozen `specialness` rule | `tests/test_endow_writefrac.py` |
+| `infra/aws_pg/jobs/endow_dryrun.py` | runs the four suites on r7i, writes `dryrun.json`, asserts green (the freeze gate) | — |
+
+All 9 files `py_compile` clean on the control plane. The suites cannot run locally (torch = large
+lib); the freeze gate is the remote dry-run:
+
+```
+./infra/aws_pg/pg run infra.aws_pg.jobs.endow_dryrun --type r7i.2xlarge --no-weights \
+    --s3-prefix results/endow_dryrun --budget-min 30            # --ws O|R|F|J to gate one workstream
+```
+
+Every test was traced by hand against the reused primitives' contracts (projector orthogonality,
+Procrustes exact-fit, spectrum preservation, projector algebra, bootstrap coverage) before compute.
+
+## 3. Findings (three simplifications, one load-bearing design fork)
+
+**Finding-1 (O, de-duplication — not a defect).** The spec calls the Procrustes math NEW.
+`infra/pg/decoder_alignment.py::procrustes_aligned_cosine` already implements the Schoenemann-1966
+SVD fit `R=U Vᵀ`, but returns an aligned-*cosine metric*, not the reusable transport MAP.
+`endow_o.orthogonal_procrustes` provides the map form (to rotate the bank) and cites the existing
+core in its docstring. No drift.
+
+**Finding-2 (F, simplification).** `U_unt-vo` / `U_unt-mlp` need **no new code**. `invariant_core.py`
+already accepts `--types v_proj,o_proj` (and `gate_proj,up_proj,down_proj`); its `_consensus_gram`
+computes ΔWᵀΔW per matrix type at any input site, with the matched-rotation existence null. The
+spec's contingent "NEW small extension" is unnecessary — the new-core cells are existing-job
+invocations. F's only genuinely-new code is the atlas axes (built) and the S_lm glue (reuses
+`ctrliface_stext` with the blank-image LM loss).
+
+**Finding-3 (O, feasibility-gated — as the spec anticipated).** Site-R (Arm O-C) needs lerobot's
+`compute_layer_complete` to expose the shared k/v the action expert reads as a hookable branch
+distinct from the backbone residual `out[0]`. That is not inspectable on the control plane — it is a
+true Gate-0 remote feasibility check on the live module. The pure projector (`kv_branch_ablate`) is
+built + tested; if the branch is not exposable → SKIP + disclose (frozen §3.2 rule; the origin
+verdict does not depend on O-C).
+
+**Finding-4 (R, LOAD-BEARING — needs the author's ruling before ENDOW-R freeze).** The reused relearn
+harness (`swap_back.swapback_state_dict` / `random_decoder_state_dict`) **always keeps base
+`embed_tokens` + `lm_head` + 1-D norms**, swapping only the 2-D decoder matrices. This collides with
+the §4.3 ladder, which needs embeddings to be *both* held fixed (a clean R0) *and* varied (the EMB
+cell):
+
+- **R0** compares {π0-backbone, scratch-fair, base}. `pi0_port` drops π0's embeddings, so the shell
+  gives π0 **base** embeddings. For R0 to isolate the *decoder* endowment, scratch-fair must also get
+  base embeddings — i.e. embeddings held fixed. Otherwise a random-embedding scratch floors for the
+  *embedding* reason, not the reachability reason → R0 confounded.
+- **The R1 ladder's EMB cell** ("EMB-only measures that interface itself") only has meaning if the
+  raw-random anchor has **random** (non-base) embeddings, so base embeddings are a real treatment.
+
+One raw-random anchor cannot be both. The transplant builder is built to support every resolution via
+`build_cell(..., random_anchor_embed=?)`, so this is a config choice, not a rewrite:
+
+- **(B) recommended — base embeddings a fixed shared interface** (`random_anchor_embed=False`): reuse
+  the existing swapback harness unchanged; R0 is clean (embeddings fixed, decoder isolated); the
+  cells are decoder-only. Cost: the EMB cell becomes ≡ raw-random and is dropped/re-scoped to "the
+  embedding interface, held fixed as a control." Simplest; no harness change; no R0 confound.
+- **(A) spec-literal — random-embedding anchor** (`random_anchor_embed=True`, the builder default):
+  keeps the EMB cell as a treatment, but requires (i) full-state-dict strict loading (not the base-
+  embed shell) and (ii) a *separate* base-embedding scratch for R0 to avoid the confound. More cells,
+  two scratch inits.
+
+**RESOLVED → option (B)** (ruled 2026-07-02). Base embeddings are a fixed shared interface across
+every cell; R0 isolates the decoder endowment with no embedding confound; the existing swapback
+harness is reused unchanged; the EMB cell is dropped from the ladder and re-scoped to "the embedding
+interface, held fixed as a control, not a treatment." `endow_transplant.build_cell` default is now
+`random_anchor_embed=False`; the flag is retained as the sole lever for design A should the EMB
+treatment ever be wanted back. Ladder cells under B: {RAND, ATTN, MLP, EARLY, MID, LATE, SPEC, UNT}
+(8 anchors+cells; EMB out). The §11 prediction grid rows R3/R4/R5 are unaffected (they never rode on
+EMB); the author's R4 "EMB alone insufficient" prediction is now a control observation, not a cell.
+
+## 4. Per-workstream freeze runbook (unchanged from §9; substrate now in place)
+
+For each ws ∈ {O, F, J, R}: **Gate-0 (remote: bank/artifact/seal audits, eager-ppl reproduces the
+invcore gate value, compartment load) → weight-free dry-run (`endow_dryrun --ws <ws>`, must be green)
+→ offline gate (pipeline minus model forward, real data+banks) → FREEZE (tag+SHA+UTC) → controls →
+calibrate+freeze thresholds → discovery → promote → journal predictions re-affirmed → sealed pass →
+result+figs+index.** Order: O ∥ F → J, with R throughout (Finding-4 resolved first).
+
+The GPU execution jobs (controls/disc/confirm for O; savb_unit + sav_* + the transplant driver for R;
+invariant_core `--types` + ctrliface_stext + the atlas sweeps for F; the banked recomputes + J3
+battery for J) are thin re-points of the named INHERIT/SAV/invcore jobs; they are authored in the
+execution phase against the now-frozen pure substrate and validated by their own offline gates before
+any GPU spend — none can be validated on the control plane, so they are not pre-written blind here.
+
+## 5. What we do NOT yet know (open, gated on remote)
+
+1. Whether the four dry-run suites are green on r7i (traced by hand + py_compile only; the `pg`
+   dispatch is the gate — one command, above).
+2. Site-R feasibility (Finding-3) — remote Gate-0 on the live lerobot module.
+3. The INHERIT `events.jsonl` item-level seal audit (§3.6 threat) — remote Gate-0.
+4. Every scientific result — nothing has been computed; this is substrate only.
+
+(Finding-4 is resolved → option B; ENDOW-R no longer blocked on a design ruling.)
+
+---
+
+## 6. Milestone log (appended live)
+
+- **2026-07-02 — dry-run gate GREEN (32/32 on real torch).** `endow_dryrun` on r7i.2xlarge (fuelos
+  acct 769063704696), `results/endow_dryrun_v2`: O 7/7 · R 11/11 · F 9/9 · J 5/5. First pass caught
+  a float-ULP bug in the J test (`mean([0.2]*18)=0.2000…4`), fixed, re-run green. The four NEW
+  modules are validated on real torch, not just py_compile.
+- **2026-07-02 — Gate-0 bank + seal recon GREEN (from artifacts, fuelos).** CTRLIFACE `bases.pt`
+  (38 MB), ctrliface confirm/controls, invcore-func, INHERIT `uunt_selected.pt` (8.4 MB) all present;
+  invcore scratch = 2592 ΔW objects. **Seal INTACT**: `results/inherit_confirm/out/` = 0 objects — the
+  sealed S_action-in-PG1 contrast never ran; the confirmation half is spendable by ENDOW-O.
+  (Process note: a first recon reported everything MISSING — a zsh `aws $P` word-split bug, skill
+  gotcha #2; corrected with inline flags. Verify from artifacts, not from a broken command.)
