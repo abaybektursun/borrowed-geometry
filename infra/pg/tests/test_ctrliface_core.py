@@ -234,6 +234,41 @@ def test_accumulate_gram_matches_autograd_on_frozen_net():
     assert torch.allclose(G, G_ref, atol=1e-9), (G - G_ref).abs().max()
 
 
+def test_accumulate_gram_multi_matches_per_layer():
+    import torch.nn as nn
+    d = 5
+    torch.manual_seed(7)
+    l0, l1, l2 = nn.Linear(d, d).double(), nn.Linear(d, d).double(), nn.Linear(d, d).double()
+    net = nn.Sequential(l0, l1, l2)
+    for p in net.parameters():
+        p.requires_grad_(False)
+    y = torch.randn(1, 3, d, dtype=torch.float64)
+    xs = [torch.randn(1, 3, d, dtype=torch.float64) for _ in range(2)]
+
+    def loss_fn(x):
+        return ((net(x) - y) ** 2).sum()
+
+    # multi-layer: both l0 and l1 grads from ONE backward per batch
+    Gm, npos = CR.accumulate_gram_multi(net, {"L0": l0, "L1": l1}, loss_fn, xs, d)
+    # per-layer reference
+    G0, _ = CR.accumulate_gram(net, l0, loss_fn, xs, d)
+    G1, _ = CR.accumulate_gram(net, l1, loss_fn, xs, d)
+    assert torch.allclose(Gm["L0"], G0, atol=1e-9)
+    assert torch.allclose(Gm["L1"], G1, atol=1e-9)
+    assert npos == 2 * 3
+
+
+def test_harvest_multi_matches_single():
+    import torch.nn as nn
+    d = 4
+    net, lin1, _ = _toy_frozen_net(d, seed=8)
+    xs = [torch.randn(1, 3, d, dtype=torch.float64) for _ in range(2)]
+    res, n = CR.harvest_hbar_trace_multi({"L0": lin1}, lambda x: net(x), xs, d)
+    hbar_s, trace_s, _ = CR.harvest_hbar_trace(lin1, lambda x: net(x), xs, d)
+    assert torch.allclose(res["L0"][0], hbar_s, atol=1e-9)
+    assert abs(res["L0"][1] - trace_s) < 1e-6
+
+
 def test_accumulate_gram_prefix_mask():
     d = 5
     net, lin1, lin2 = _toy_frozen_net(d, seed=1)

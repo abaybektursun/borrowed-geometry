@@ -74,6 +74,40 @@ def accumulate_gram(model, layer, loss_fn, batches, d, n_prefix=None):
     return G, n_pos
 
 
+def accumulate_gram_multi(model, layers, loss_fn, batches, d, n_prefix=None):
+    """Like accumulate_gram but for MANY layers in ONE backward per batch: register a capture hook
+    on every layer in `layers` (dict {name: module}), run forward+backward ONCE, and read each
+    layer's ∂loss/∂h from its retained grad. 18× cheaper than per-layer backward. Returns
+    ({name: G (d×d fp64)}, n_positions). Fail-loud if any layer's grad is None (wrong layer / no_grad)."""
+    import torch
+    G = {name: torch.zeros(d, d, dtype=torch.float64) for name in layers}
+    n_pos = 0
+    for batch in batches:
+        stores = {name: {} for name in layers}
+        handles = [layers[name].register_forward_hook(capture_grad_hook(stores[name]))
+                   for name in layers]
+        model.zero_grad(set_to_none=True)
+        with torch.enable_grad():
+            loss = loss_fn(batch)
+            assert loss.requires_grad, "loss does not require grad — backbone likely under no_grad"
+            loss.backward()
+        for h in handles:
+            h.remove()
+        batch_pos = None
+        for name in layers:
+            hs = stores[name]["h"]
+            assert hs.grad is not None, f"∂loss/∂h is None for layer {name}"
+            g = hs.grad
+            g = g[:, :n_prefix, :] if n_prefix is not None else g
+            g = g.reshape(-1, d).double()
+            assert torch.isfinite(g).all(), f"non-finite grad at layer {name}"
+            gram_update(G[name], g)
+            batch_pos = g.shape[0] if batch_pos is None else batch_pos
+        n_pos += batch_pos
+    assert n_pos > 0, "no positions accumulated"
+    return G, n_pos
+
+
 def harvest_hbar_trace(layer, forward_fn, batches, d, n_prefix=None):
     """One no-grad pass: mean prefix residual h̄_L (d,) and tr(C_L)=Σ‖h−h̄‖² over the same
     positions (the energy-match denominator + the RF/ablation target). forward_fn(batch) runs a
@@ -99,6 +133,40 @@ def harvest_hbar_trace(layer, forward_fn, batches, d, n_prefix=None):
     hbar = acc["sum"] / acc["n"]
     trace_C = acc["sq"] - acc["n"] * float((hbar ** 2).sum().item())   # Σ‖h‖² − n‖h̄‖²
     return hbar, trace_C, acc["n"]
+
+
+def harvest_hbar_trace_multi(layers, forward_fn, batches, d, n_prefix=None):
+    """Multi-layer h̄/trace in ONE no-grad forward per batch (hook every layer). Returns
+    {name: (hbar fp64, trace_C float)} + n_positions."""
+    import torch
+    acc = {name: {"sum": torch.zeros(d, dtype=torch.float64), "sq": 0.0, "n": 0} for name in layers}
+
+    def _mk(name):
+        def hook(_m, _i, out):
+            hs = _layer_hidden(out).detach().double()
+            hs = hs[:, :n_prefix, :] if n_prefix is not None else hs
+            flat = hs.reshape(-1, d)
+            acc[name]["sum"] += flat.sum(0).cpu()
+            acc[name]["sq"] += float((flat ** 2).sum().item())
+            acc[name]["n"] += flat.shape[0]
+            return out
+        return hook
+
+    handles = [layers[name].register_forward_hook(_mk(name)) for name in layers]
+    with torch.no_grad():
+        for batch in batches:
+            forward_fn(batch)
+    for h in handles:
+        h.remove()
+    res, n = {}, 0
+    for name in layers:
+        a = acc[name]
+        assert a["n"] > 0, f"harvest saw no positions for {name}"
+        hbar = a["sum"] / a["n"]
+        trace_C = a["sq"] - a["n"] * float((hbar ** 2).sum().item())
+        res[name] = (hbar, trace_C)
+        n = a["n"]
+    return res, n
 
 
 def proxy_deviation(layer, action_fn, batches, Q, hbar, n_prefix=None):

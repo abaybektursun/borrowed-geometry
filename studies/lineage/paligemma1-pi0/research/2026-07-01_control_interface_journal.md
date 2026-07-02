@@ -72,3 +72,20 @@ dry-run and records its content-hash here. The two reuse catches are exactly wha
 **What's open.** Gate-0a v2 → the real π0.5 module tree + policy class + config → then Gate-0b
 (GPU: hook fires + grad flows on real weights + reproduce N5a intact + positive control) + a
 π0.5-correct compartment gate. Freeze tag lands once Gate-0 confirms the wiring is real.
+
+## 2026-07-01 (cont.) — Gate-0a v2 GREEN: the π0.5 wiring is pinned
+
+**What changed — the discovery that unblocks the build (lerobot 0.5.2):**
+- Policy class = `lerobot.policies.pi05.modeling_pi05.PI05Policy` (`from_pretrained` / `forward` /
+  `select_action`); checkpoint `config.type = pi05`; 902 tensors.
+- Real runtime module tree (`layer_containers`): the **Gemma-1 backbone = `model.paligemma_with_expert.
+  paligemma.model.language_model` with 18 decoder layers** (confirms Gemma-1 18L lineage); action expert
+  = `model.paligemma_with_expert.gemma_expert.model` (18); SigLIP = `…vision_tower.vision_model.encoder`
+  (27). **Hook target for h_L = `policy.model.paligemma_with_expert.paligemma.model.language_model.layers[L]`.**
+- The `assert_18x7` failure was NOT a real schema mismatch — `pi0_port`'s prefix omits the leading `model.`
+  (`PI05Policy` wraps its net in `self.model`; `pi0_port` was verified on the bare `pi0_base` state-dict).
+  So the compartment gate needs prefix `model.paligemma_with_expert.paligemma.model.language_model.` for π0.5.
+
+**What's open.** Gate-0b (GPU): load PI05Policy, confirm the hook fires on `language_model.layers[L]` +
+h_L shape (→ n_prefix, d), confirm ∂(action loss)/∂h_L flows on real weights, and discover lerobot 0.5.2's
+in-process rollout API (for intact-success P7 + the positive control). Then freeze.
