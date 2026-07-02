@@ -42,8 +42,12 @@ def main():
     ap.add_argument("--n-episodes", type=int, default=8)
     ap.add_argument("--k-star", type=int, default=None)
     ap.add_argument("--L-star", type=int, default=None)
+    ap.add_argument("--k-grid", default="1,2,4,8,16,32,64,128", help="csv k-sweep points at L*")
+    ap.add_argument("--depth-stride", type=int, default=1, help="depth-profile every Nth layer")
     ap.add_argument("--seed", type=int, default=2026)
     a = ap.parse_args()
+    global K_GRID
+    K_GRID = tuple(int(x) for x in a.k_grid.split(","))
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
     _install()
@@ -125,9 +129,10 @@ def main():
         rf_by_k[str(k)] = cell
     rep["arm_a"] = {"rf_by_k": rf_by_k}
 
-    # --- Arm A, depth profile at k* ---
+    # --- Arm A, depth profile at k* (every depth-stride-th layer; L* always included) ---
     rf_by_L = {}
-    for L in range(len(layers)):
+    depth_layers = sorted(set(list(range(0, len(layers), a.depth_stride)) + [L_star]))
+    for L in depth_layers:
         sa = _roll("saction", L, k_star)
         rf_by_L[str(L)] = {"saction": CC.rf_cluster_bootstrap(sa, intact, floor, seed=a.seed)}
     rep["arm_a"]["rf_by_L"] = rf_by_L
