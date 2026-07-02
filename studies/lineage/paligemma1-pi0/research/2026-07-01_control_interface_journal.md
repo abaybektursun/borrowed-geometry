@@ -221,3 +221,32 @@ verdict). Provisional **L\*=14, k\*=16** (anchors the confirmation k-sweep; dept
 
 **Now running:** controls at L14/k16 (Gate-0/P7 intact reproduction + dead-backbone floor + control sweep →
 freeze `τ_low/τ_high/δ`), then sealed confirmation (unblind → §11 grid). Numbers recomputed from `metrics.json`.
+
+## 2026-07-02 — UNBLIND (Arm A, sealed confirmation): H_distributed, but direction-specific
+
+**Sealed rollout, goal + libero_10 (LIBERO-Long), unblind ONCE, `results/ctrliface_confirm/metrics.json`
+(exit=0). Frozen thresholds τ_low=0.163 / τ_high=0.9 / δ=0.312 (from controls, unchanged).**
+
+**Axis-1 verdict (frozen rule): `H_distributed`.** At k*=16, L*=14: RF_saction=0.65 (> τ_low ⇒ no crater)
+and gap ci-lo=0.095 (< δ ⇒ does not clear the null margin) ⇒ the low-rank-interface hypothesis is
+FALSIFIED at the frozen thresholds. Intact 0.833, dead-backbone floor 0.0.
+
+**But the RF(k) curve is a real, direction-specific, monotone dissociation — NOT a flat null (reported as
+a qualification, no post-hoc rule swap):**
+- `RF_saction(k)`: k=1→0.95, 4→0.85, 16→0.65, 64→0.40, 128→0.30 — ablating S_action progressively craters
+  control as more directions are removed (monotone_ok=True).
+- `RF_random_energy(k)`: ~1.0–1.05 at every k — the energy-matched random subspace does NOT crater control.
+- Gap (RF_random − RF_saction) at k*=16 = 0.40, **CI [0.095, 0.667], ci-lo > 0** — S_action beats the
+  energy-matched null.
+- Depth `RF(L)` at k=16 (S_action): diffuse — L0 0.50, L9 0.80, L12 0.75, **L14 0.65**, but L3 1.15 / L15
+  1.00 (some layers unaffected). Not sharply localized.
+
+**Reading (honest, recompute-from-artifact):** the π0.5 controller reads its Gemma-1 backbone through a
+subspace that is **direction-specific** (ablating S_action craters control while an energy-matched random
+subspace of the same rank does not; gap ci-lo>0) yet **high-dimensional / not low-rank** (no small k floors
+control — even k=128 only reaches RF 0.30; k=16 reaches 0.65). So there IS structure — a genuinely
+action-load-bearing, non-random read — but it is NOT a compressible low-rank "control interface" handle.
+This falsifies H_interface at the frozen bar (practical leg — "freeze a small subspace" — does not open),
+while NAMING the structure: a direction-specific, distributed backbone read. Exploratory-strong / verdict
+H_distributed. Arm B (S_text overlap + S_text→control) now running to test whether this read is disjoint
+from the text pathway.
