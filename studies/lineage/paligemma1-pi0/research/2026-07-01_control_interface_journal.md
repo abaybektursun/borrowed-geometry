@@ -250,3 +250,33 @@ This falsifies H_interface at the frozen bar (practical leg — "freeze a small 
 while NAMING the structure: a direction-specific, distributed backbone read. Exploratory-strong / verdict
 H_distributed. Arm B (S_text overlap + S_text→control) now running to test whether this read is disjoint
 from the text pathway.
+
+## 2026-07-02 — UNBLIND (Arm B, disjointness): H_shared (knife-edge) — tiny overlap, text-ablation preserves control
+
+**`results/ctrliface_confirm_b/metrics.json` (exit=0). Sealed goal+libero_10, L14/k16, seed 7.**
+
+**Axis-2 verdict (frozen rule): `H_shared`.** disjoint_verdict needs BOTH `o(S_action,S_text) < null` AND
+`RF_control(S_text) ≥ τ_high`. Result: overlap **0.011** vs matched-random null mean 0.0078 / **p95 0.0089**
+→ overlap is a HAIR ABOVE the null (0.011 > 0.0089) ⇒ first condition fails ⇒ H_shared. But:
+- the overlap is **negligibly tiny in absolute terms** (principal cosines 0.19→0.002; the two subspaces are
+  near-orthogonal); the H_shared is knife-edge, driven by 0.011 vs 0.009, not by a large overlap.
+- the CAUSAL cross-check PASSES: **`RF_control(S_text)` = 1.22** [1.05,1.5] — ablating the text-sensitivity
+  subspace does NOT harm control (success 0.917 ≥ intact 0.75) ⇒ the text pathway is NOT control-critical
+  (consistent with N5a/PCR/RFP: text deleted while control survives). depth `overlap_by_L` 0.010–0.027 vs
+  null 0.009 — uniformly just-above-chance.
+
+**Honest scope:** the strict frozen verdict is H_shared (overlap marginally above the matched-random null),
+but effect size is tiny and the causal test favors disjointness — S_action and S_text are near-orthogonal and
+the text read is separable from control. n=4 sealed tasks (wide CIs); the overlap-vs-null margin (0.002) is
+within noise. Reported per the frozen rule; the qualification is disclosed, not a rule swap.
+
+## 2026-07-02 — CTRLIFACE closeout: both arms unblinded
+
+**Full result.** Axis-1 **H_distributed** (direction-specific, monotone RF(k) crater 0.95→0.30 beating the
+energy-matched null, gap ci-lo 0.095>0 — but NO low-rank k*, τ_low unmet even at k=128). Axis-2 **H_shared**
+(knife-edge; tiny overlap 0.011 vs 0.009 null; but S_text ablation preserves control, RF 1.22). **IFF bar:
+NOT cleared** — the practical leg ("freeze a small backbone subspace") does not open (no low-rank handle).
+Verdict: **diagnostic / exploratory-strong** — names a *direction-specific but distributed* backbone read the
+π0.5 controller depends on, near-orthogonal to (but not below-chance-separated from) the text subspace, with
+the text read causally non-critical to control. Artifacts: `results/ctrliface_{discovery,controls,confirm,
+stext,confirm_b}`; result doc filled; figures + RESEARCH_INDEX/README next.
