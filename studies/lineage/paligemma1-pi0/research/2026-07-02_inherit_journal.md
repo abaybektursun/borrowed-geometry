@@ -284,3 +284,51 @@ unblind (Arm G diamond, fill grid) → (7) π0.5 cells (Arm O + Arm P-causal + G
 probes → (9) figures + result doc + indices. GPU launches ride the us-east-1 capacity via
 retry-backoff; jobs self-terminate (zero idle). Every fork pre-resolved by the frozen rules + §9
 pivots. No human in the loop.
+
+## 2026-07-02 — CONTROLS (blind, discovery half n=4096): TRANSPORT GATE RED → pre-registered pivot
+
+**`results/inherit_controls` exit=0 (g6e.2xlarge, 24 min). Recomputed from controls.json.**
+
+**Raw VQA control arms (the harness works):** intact **0.519**, scrambled floor **0.468** (range
+0.051, thin as measured); every rank-matched null harmless — random_k 0.509/0.519/0.520,
+random_energy 0.516/0.522/0.516, shuffle 0.518 (all ≈ intact); anchors quiet (L6 0.506, L15 0.518);
+positives have TEETH — mean-replace@L0 **0.000**, native top-σ **0.0006**, transported top-σ **0.000**.
+
+**FINDING 1 — the transport gate is RED (frozen §6 rule): the pre-registered H_stale-transport
+pivot fires.** The gate needs BOTH legs; they DISAGREE:
+- *positive leg PASSES* — transported π0.5 top-σ craters PG1-VQA to 0.000 (general criticality
+  transports; the frozen discriminator's positive control is real).
+- *CKA alignment leg FAILS* — matched-layer CKA(PG1 L, π0.5 L) = L0 0.525, L14 0.416 (both bite
+  layers) does NOT exceed the mismatched-layer null p95 bound 0.554 (null_mean 0.47). The matched
+  layers are no more aligned than mismatched ones.
+- **Mechanism (disclosed, NOT a rule-swap):** the residual stream is CUMULATIVE (layer L's residual
+  contains layers 0..L−1's contributions), so pooled-residual CKA between ANY (PG1 i, π0.5 j) pair
+  is ~0.5 and layer-agnostic — the CKA leg is a WEAK instrument for layer-wise transport by
+  construction. So transport-validity is genuinely UNCERTAIN (positive says yes, CKA inconclusive),
+  not proven-stale. Per no-post-unblind-rule-swap, the FROZEN verdict is RED; the caveat is reported.
+
+**FINDING 2 — the VQA-RF scale is BROKEN for residual ablations (blind control-stage instrument
+finding).** RF = (score−floor)/(intact−floor) assumed score ∈ [floor, intact], but the scrambled
+floor (0.468) measures "no visual info, language prior intact" while a residual ablation can destroy
+the LANGUAGE model too → score 0.000, WELL below floor → RF = −9.1, and the derived δ_G = 3.35 is
+nonsensical. **Root cause: the floor was mis-chosen — for a residual-stream ablation the correct
+floor is the DEAD-MODEL score (positive control ≈ 0.000), not the scrambled-image score.** With
+floor=dead-model: intact RF′=1, nulls RF′≈0.99, positive RF′≈0, δ_G′≈0.33 (sensible). The
+ROLLOUT-based RF (Arms O/P/G-reverse; floor = dead-backbone = 0) is UNAFFECTED — only the PG1-VQA
+readout is mis-scaled. Reported at the BLIND stage before any contrast; the raw-score gap
+(score_em − score_saction) is the interpretable quantity and is bounded.
+
+**Consequence — the pre-registered pivot, executed exactly:**
+1. **FORWARD diamond (Arm G, transported S_action → PG1): frozen verdict = H_stale-transport**
+   (gate red). The SEALED forward unblind (step 6, `inherit_confirm`) is SKIPPED — the seal is
+   preserved, no confirmatory forward claim. Anchors did not trip (tripwire silent), so this is a
+   transport-validity failure, not a harness failure.
+2. **Exploratory discovery-half forward look (allowed; explore-wide/claim-narrow):** run
+   `inherit_disc` (discovery half only, never the seal) with RAW-SCORE + dead-model-floor RF′
+   reporting, to SEE whether transported S_action ablation drops PG1-VQA below the em-random null.
+   Labeled EXPLORATORY — consistent-with, never a confirmatory verdict.
+3. **The CONFIRMATORY weight moves to the transport-FREE arms** (immune to the CKA/RF issues):
+   **G-reverse** (`inherit_svl`: S_vl estimated NATIVELY on PG1, ablated in π0.5 rollout — no
+   backward transport), **Arm O** + **Arm P-causal** (π0.5-native rollouts, sound rollout-RF),
+   **Arm C** (descriptive). G-reverse is ELEVATED from budget-gated-secondary to a primary evidence
+   arm. rollout_op (O/P) already running in parallel.

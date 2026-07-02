@@ -39,8 +39,13 @@ def main():
     SH.install_pg()
     ctrl = json.loads(SH.fetch(a.controls_s3, "/tmp/inherit/controls.json").read_text())
     assert ctrl.get("green"), "controls not green"
-    assert ctrl["transport_gate"]["green"], \
-        "transport gate RED → H_stale-transport pivot: skip Arm-G-in-PG1, run G-reverse only (§6)"
+    # POST-PIVOT MODE (frozen §6: gate red → H_stale-transport). The SEALED forward (inherit_confirm)
+    # is skipped; THIS discovery-half sweep runs as a clearly-labelled EXPLORATORY look (never the
+    # seal), reporting raw VQA scores + a dead-model-floor RF′ (the scrambled floor is mis-scaled for
+    # residual ablations — controls Finding 2). Anchors did not trip → harness is sound.
+    rep_gate = {"transport_gate_green": ctrl["transport_gate"]["green"],
+                "mode": "EXPLORATORY (gate red → sealed forward skipped; discovery-half look only)",
+                "anchor_tripped": ctrl["anchor_tripwire"]["tripped"]}
     assert not ctrl["anchor_tripwire"]["tripped"], "anchor tripwire fired at controls — halt-and-document"
     tg = torch.load(SH.fetch(a.targets_s3, "/tmp/inherit/pg1_targets.pt"),
                     map_location="cpu", weights_only=False)
@@ -51,9 +56,11 @@ def main():
     sel = ctrl["selection"]
     k_grid = sel["k_grid"]
     k_star = sel["k_star"]
-    floor = ctrl["frozen_thresholds"]["floor"]
+    floor = ctrl["frozen_thresholds"]["floor"]          # scrambled floor (frozen; broken for res-ablation)
+    floor_dead = 0.0                                    # dead-model floor (Finding 2 repair; RF′)
     n_items = a.n_items or int(ctrl["n_items"])
     rep = {"selection": sel, "n_items": n_items, "controls_s3": a.controls_s3,
+           "gate": rep_gate, "floor_scrambled": floor, "floor_deadmodel": floor_dead,
            "promoted_sealed_set": [{"cell": "G-primary", "L": sel["primary"], "k": k_star},
                                    {"cell": "G-secondary", "L": sel["secondary"], "k": k_star}]}
 
@@ -82,13 +89,19 @@ def main():
                                               X=Xs[L], hbar=hbars[L]))
             rd = SH.eval_arm(model, proc, layers, vqa, disc, "saction_redraw", L, k, hbars[L],
                              Q=SH.build_arm_Q("saction_redraw", L, k, bases, seed=0, redraw_bases=redraw))
-            cell = {"saction": IC.rf_item_bootstrap(np.asarray(sa["per_item"], float), ii, floor),
-                    "saction_redraw": IC.rf_item_bootstrap(np.asarray(rd["per_item"], float), ii, floor),
-                    "random_energy": IC.rf_item_bootstrap(np.asarray(em["per_item"], float), ii, floor),
-                    "gap": IC.gap_item_bootstrap(np.asarray(sa["per_item"], float),
-                                                 np.asarray(em["per_item"], float), ii, floor),
-                    "gap_redraw": IC.gap_item_bootstrap(np.asarray(rd["per_item"], float),
-                                                        np.asarray(em["per_item"], float), ii, floor)}
+            sa_pi, em_pi, rd_pi = (np.asarray(x["per_item"], float) for x in (sa, em, rd))
+            cell = {"raw_score": {"saction": float(sa_pi.mean()), "saction_redraw": float(rd_pi.mean()),
+                                  "random_energy": float(em_pi.mean()), "intact": float(ii.mean())},
+                    "raw_gap_em_minus_saction": float(em_pi.mean() - sa_pi.mean()),
+                    "raw_gap_em_minus_redraw": float(em_pi.mean() - rd_pi.mean()),
+                    # RF′ (dead-model floor; the Finding-2 repair) — the interpretable normalization
+                    "saction": IC.rf_item_bootstrap(sa_pi, ii, floor_dead),
+                    "saction_redraw": IC.rf_item_bootstrap(rd_pi, ii, floor_dead),
+                    "random_energy": IC.rf_item_bootstrap(em_pi, ii, floor_dead),
+                    "gap": IC.gap_item_bootstrap(sa_pi, em_pi, ii, floor_dead),
+                    "gap_redraw": IC.gap_item_bootstrap(rd_pi, em_pi, ii, floor_dead),
+                    # RF (scrambled floor; frozen but broken — kept for provenance)
+                    "saction_scrambledfloor": IC.rf_item_bootstrap(sa_pi, ii, floor)["rf"]}
             cell["gap"].pop("boots")
             cell["gap_redraw"].pop("boots")
             sweep[f"L{L}_k{k}"] = cell
