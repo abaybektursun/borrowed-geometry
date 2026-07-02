@@ -24,8 +24,14 @@ crater bar τ_low=0.163 is not met even at k=128, RF 0.30; gap ci-lo 0.095 < δ 
 profile is diffuse (early L0 + mid L9–14 matter; L3/L15 do not). By the frozen rule this is **H_distributed**:
 the low-rank-interface hypothesis is falsified.
 
-**Axis-2 (disjointness from the text pathway) — pending** (`confirm_b` running): overlap `o(S_action,S_text)`
-vs a matched-random null + does ablating `S_text` preserve control.
+**Axis-2 (disjointness from the text pathway) — `H_shared` by the strict rule, but near-orthogonal.**
+`o(S_action,S_text)` @ L14/k16 = **0.011**, a hair above the matched-random null (mean 0.008, p95 0.0089) —
+so NOT below-chance-separated ⇒ H_shared. Yet the subspaces are near-orthogonal in absolute terms (principal
+cosines 0.19→0.002) and the causal cross-check PASSES: ablating `S_text` leaves control intact (RF **1.22**
+[1.05,1.5], success 0.92 ≥ intact 0.75). So the text-sensitivity read is causally non-critical to control
+(matching N5a/PCR/RFP: text deleted while control survives), and geometrically almost-but-not-quite disjoint
+from S_action (the 0.002 margin above the null is within the n=4-task noise). Reported per the frozen rule;
+qualification disclosed, no post-unblind reinterpretation.
 
 **IFF-bar read (predictive ∧ novel ∧ practical):** the practical leg — "freeze a small backbone subspace and
 adapt the rest" — **does not open** (there is no low-rank handle; only the full/high-dim read is load-bearing).
@@ -39,8 +45,8 @@ does not clear the practical bar. Reported per the frozen rules (no post-unblind
 | 1 | H_interface vs H_distributed | `S_action` ablation craters control beyond energy-matched random (gap CI-lo > δ) at small `k*` | at k\*=16,L14: RF_saction **0.65** [0.38,0.91], RF_random_energy **1.05**; gap **0.40** [0.095,0.667] (ci-lo>0 ⇒ beats null) — BUT RF_saction 0.65 > τ_low 0.163 (no crater) & gap ci-lo 0.095 < δ 0.312 | **H_distributed** (direction-specific, not low-rank) |
 | 2 | Dimensionality `k*` | measurement — report the value | RF_saction(k) monotone: **0.95/0.85/0.65/0.40/0.30** at k=1/4/16/64/128 — NO k reaches τ_low (even k=128→0.30); random_energy ~1.0 throughout | high-dim / no low-rank `k*` |
 | 3 | Depth profile `RF(L)` | measurement — localized vs uniform | at k=16: L0 **0.50**, L9 0.80, L12 0.75, L14 **0.65**; L3 1.15, L15 1.00 (some layers unaffected) | diffuse, NOT localized |
-| 4 | H_disjoint vs H_shared (overlap) | `o(S_action,S_text)` < matched-random overlap CI | — (Arm B `confirm_b` running) | — |
-| 5 | H_disjoint causal cross-check | `RF_control(S_text)` high (ablating text dirs preserves control) | — (Arm B running) | — |
+| 4 | H_disjoint vs H_shared (overlap) | `o(S_action,S_text)` < matched-random overlap CI | overlap **0.011** vs matched-random null mean 0.008 / p95 **0.0089** — a hair ABOVE the null (cosines 0.19→0.002, near-orthogonal) | **H_shared** (knife-edge; overlap ≥ null by 0.002) |
+| 5 | H_disjoint causal cross-check | `RF_control(S_text)` high (ablating text dirs preserves control) | RF_control(S_text) **1.22** [1.05,1.5] (succ 0.92 ≥ intact 0.75) | ✅ text ablation preserves control |
 | 6 | Shuffle control | structure collapses to random floor under basis-shuffle | RF_shuffle **1.09** ≈ RF_random_k 1.0 (both preserve control) | consistent (≈ random) |
 | 7 | Arm C (if reached) | freeze-`S_action` ≥ freeze-random on task success at lower cost | NOT REACHED (gated on H_interface; the low-rank interface is falsified) | n/a |
 

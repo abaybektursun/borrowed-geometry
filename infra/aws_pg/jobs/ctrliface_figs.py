@@ -46,14 +46,26 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    import subprocess
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--metrics", required=True, help="local path to metrics.json (run_job syncs S3)")
+    ap.add_argument("--metrics", default=None, help="local metrics.json (else merge --confirm-s3 + --confirm-b-s3)")
+    ap.add_argument("--confirm-s3", default=None)
+    ap.add_argument("--confirm-b-s3", default=None)
     ap.add_argument("--run", default="ctrliface_confirm")
     ap.add_argument("--sha", default="unfrozen")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    m = json.loads(pathlib.Path(a.metrics).read_text())
+    if a.metrics:
+        m = json.loads(pathlib.Path(a.metrics).read_text())
+    else:
+        subprocess.run(["aws", "s3", "cp", a.confirm_s3, "/tmp/cf.json", "--region", "us-east-1"], check=True)
+        m = json.loads(pathlib.Path("/tmp/cf.json").read_text())      # arm_a (F1,F2) + floor/thresholds
+        if a.confirm_b_s3:
+            subprocess.run(["aws", "s3", "cp", a.confirm_b_s3, "/tmp/cfb.json", "--region", "us-east-1"], check=True)
+            m["arm_b"] = json.loads(pathlib.Path("/tmp/cfb.json").read_text()).get("arm_b", {})  # F3,F4
+        pathlib.Path("/tmp/merged.json").write_text(json.dumps(m))
+        a.metrics = "/tmp/merged.json"
     ih = hashlib.sha256(pathlib.Path(a.metrics).read_bytes()).hexdigest()[:10]
     floor = m.get("floor", 0.0)
     made = []
@@ -122,8 +134,10 @@ def main():
     tb = rb.get("twoby2")
     if tb:
         import numpy as np
-        M = np.array([[tb.get("saction_control", np.nan), tb.get("saction_text", np.nan)],
-                      [tb.get("stext_control", np.nan), tb.get("stext_text", np.nan)]], float)
+        def _f(x):
+            return float(x) if isinstance(x, (int, float)) else float("nan")   # "N/A" text cells → nan
+        M = np.array([[_f(tb.get("saction_control")), _f(tb.get("saction_text"))],
+                      [_f(tb.get("stext_control")), _f(tb.get("stext_text"))]], float)
         fig, ax = plt.subplots(figsize=(4.8, 4.2))
         im = ax.imshow(M, cmap="cividis", vmin=0, vmax=1)
         ax.set_xticks([0, 1], ["control", "text"]); ax.set_yticks([0, 1], ["ablate S_action", "ablate S_text"])
