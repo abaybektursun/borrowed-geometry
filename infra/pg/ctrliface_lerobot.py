@@ -107,10 +107,12 @@ def _episodes_for_suites(meta, suites):
 
 
 def build_loader(repo, delta_timestamps, suites=None, batch_size=2, shuffle=True,
-                 num_workers=2, seed=0):
+                 num_workers=2, seed=0, max_episodes=None):
     """A DataLoader over LeRobotDataset(repo), optionally filtered to `suites` (discovery/confirm
-    firewall). Returns (loader, n_episodes_used, filtered:bool). Fail-loud if a suite filter
-    matches zero episodes (naming drift → fix, don't silently use the whole set)."""
+    firewall) or capped to the first `max_episodes` (so LeRobotDataset downloads only those episode
+    files — the full HuggingFaceVLA/libero is 383 files / many GB; the Gram needs only a small demo
+    sample). Returns (loader, n_episodes_used, filtered:bool). Fail-loud if a suite filter matches
+    zero episodes."""
     import torch
     from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata
     meta = LeRobotDatasetMetadata(repo)
@@ -121,6 +123,10 @@ def build_loader(repo, delta_timestamps, suites=None, batch_size=2, shuffle=True
         assert episodes is not None and len(episodes) > 0, \
             f"suite filter {suites} matched no episodes (task naming drift — inspect meta.tasks)"
         filtered = True
+    if max_episodes is not None:                          # cap → download only these episode files
+        total = int(getattr(meta, "total_episodes", max_episodes))
+        pool = episodes if episodes is not None else list(range(total))
+        episodes = pool[:max_episodes]
     ds = LeRobotDataset(repo, delta_timestamps=delta_timestamps or None, episodes=episodes)
     g = torch.Generator().manual_seed(seed)
     loader = torch.utils.data.DataLoader(ds, batch_size=batch_size, shuffle=shuffle,

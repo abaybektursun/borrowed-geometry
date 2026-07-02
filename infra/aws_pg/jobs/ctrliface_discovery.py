@@ -39,9 +39,11 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--n-grad-batches", type=int, default=48)
-    ap.add_argument("--n-proxy-batches", type=int, default=16)
+    ap.add_argument("--n-proxy-batches", type=int, default=4)
     ap.add_argument("--batch-size", type=int, default=2)
     ap.add_argument("--k-max", type=int, default=128)
+    ap.add_argument("--proxy-k", type=int, default=16, help="single k for the cheap L-selection proxy")
+    ap.add_argument("--max-episodes", type=int, default=60, help="demo-episode cap (fast partial download)")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -77,9 +79,10 @@ def main():
     # controls calibrate thresholds on the spatial+object ENV rollouts; confirmation is sealed on
     # goal+long ENV rollouts. The frozen decision rules are unchanged.
     loader, n_ep, filtered = LR.build_loader(dataset, dt, suites=None,
-                                             batch_size=a.batch_size, seed=a.seed)
+                                             batch_size=a.batch_size, seed=a.seed,
+                                             max_episodes=a.max_episodes)
     rep.update({"d": d, "n_episodes_used": n_ep, "demo_suite_filter": "ALL (rollout-level firewall)",
-                "delta_timestamps": dt})
+                "max_episodes": a.max_episodes, "delta_timestamps": dt})
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
     # The policy PROCESSOR (make_pre_post_processors) tokenizes `task`→observation.language.tokens
@@ -118,34 +121,27 @@ def main():
     rep["eigval_spectra_top32"] = spectra
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
-    # --- Stage 2: proxy sweep (S_action vs equal-k random), all L × K_GRID (via ablate_residual) ---
-    kmax = min(a.k_max, d)
+    # --- Stage 2: MINIMAL proxy — single k across all 18 L (cheap L-selection) via ablate_residual.
+    # The full K_GRID×L proxy is ~2300 predict_action_chunk calls (too slow); the sealed confirmation
+    # k-sweep is the real k* determination (P3 fallback). This single-k L-sweep also DIAGNOSES whether
+    # the ablation reaches inference: D_saction≈D_random≈0 ⇒ the monkeypatch does not fire in the
+    # inference forward path (→ add forward-hook rollout ablation). k* provisional = proxy_k. ---
+    pk = min(a.proxy_k, d)
     grid = {}
     for L in range(NL):
-        Q_full = bases[L].to("cuda")
         hbar = hbar_trace[L][0].to("cuda")
-        row = {}
-        for k in K_GRID:
-            if k > kmax:
-                continue
-            Ds, _ = PH.proxy_deviation(policy, action_fn, proxy_batches, L, Q_full[:, :k], hbar,
-                                       seed=a.seed, n_prefix=None)
-            Qr = CC.random_basis(d, k, a.seed * 991 + L * 17 + k, "cuda", torch.float64)
-            Dr, _ = PH.proxy_deviation(policy, action_fn, proxy_batches, L, Qr, hbar,
-                                       seed=a.seed, n_prefix=None)
-            row[str(k)] = {"D_saction": Ds, "D_random": Dr, "gap": Ds - Dr}
-        grid[str(L)] = row
-    rep["proxy_grid"] = grid
-
-    # provisional candidate (PROXY only — the sealed rollout is the headline verdict)
-    def _peak_gap(L):
-        return max(v["gap"] for v in grid[str(L)].values())
-    L_star = max(range(len(layers)), key=_peak_gap)
-    ds_row = {int(k): grid[str(L_star)][k]["D_saction"] for k in grid[str(L_star)]}
-    dmax = max(ds_row.values())
-    k_star = min([k for k, v in ds_row.items() if v >= 0.8 * dmax], default=max(ds_row))
-    rep["provisional"] = {"L_star": L_star, "k_star": k_star, "peak_gap": _peak_gap(L_star),
-                          "note": "PROXY-only; sealed rollout confirms/overrides"}
+        Qs = bases[L][:, :pk].to("cuda")
+        Ds, _ = PH.proxy_deviation(policy, action_fn, proxy_batches, L, Qs, hbar, seed=a.seed, n_prefix=None)
+        Qr = CC.random_basis(d, pk, a.seed * 991 + L * 17, "cuda", torch.float64)
+        Dr, _ = PH.proxy_deviation(policy, action_fn, proxy_batches, L, Qr, hbar, seed=a.seed, n_prefix=None)
+        grid[str(L)] = {"D_saction": Ds, "D_random": Dr, "gap": Ds - Dr}
+    rep["proxy_grid_at_k"] = {"k": pk, "by_L": grid}
+    L_star = max(range(NL), key=lambda L: grid[str(L)]["gap"])
+    rep["provisional"] = {"L_star": L_star, "k_star": pk, "peak_gap": grid[str(L_star)]["gap"],
+                          "D_saction_Lstar": grid[str(L_star)]["D_saction"],
+                          "D_random_Lstar": grid[str(L_star)]["D_random"],
+                          "note": "MINIMAL proxy (single k); sealed rollout k-sweep is the headline; "
+                                  "D≈0 ⇒ ablation not reaching inference (needs forward-hook path)"}
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
     print("DISCOVERY_OK", json.dumps({"L_star": L_star, "k_star": k_star,

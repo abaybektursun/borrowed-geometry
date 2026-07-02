@@ -84,7 +84,8 @@ def main():
     from infra.pg import ctrliface_pi05_hook as PH
     meta = LR.dataset_meta()
     dt = LR.build_delta_timestamps(policy, meta)
-    loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=None, batch_size=2, seed=1)
+    loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=None, batch_size=2, seed=1,
+                                   max_episodes=40)
     pre_batches = [pre(b) for b in itertools.islice(loader, 6)]
     Xcat = PH.capture_activations(policy, lambda b: policy.forward(b), pre_batches, d,
                                   list(range(len(layers))), n_prefix=None)
