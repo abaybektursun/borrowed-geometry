@@ -91,7 +91,9 @@ def main():
     _write()
 
     from lerobot.policies.pi05.modeling_pi05 import PI05Policy
-    policy = PI05Policy.from_pretrained(POLICY_REPO).to("cuda").eval()
+    dev = "cuda" if torch.cuda.is_available() else "cpu"    # CPU box (Standard quota) gets E/B/processor;
+    rep["device"] = dev                                     # GPU stages (forward/grad/action) gated below
+    policy = PI05Policy.from_pretrained(POLICY_REPO).to(dev).eval()
     cfg = policy.config
     backbone = _get_submodule(policy, BACKBONE_PATH)
     layers = backbone.layers
@@ -135,46 +137,48 @@ def main():
     rep["has_language_tokens_after_pre"] = "observation.language.tokens" in batch
     _write()
 
-    from infra.pg.ctrliface_run import capture_grad_hook
-    store = {}
-    h = layers[PROBE_L].register_forward_hook(capture_grad_hook(store))
-    policy.zero_grad(set_to_none=True)
-    with torch.enable_grad():
-        fwd = policy.forward(batch)
-        loss = fwd[0] if isinstance(fwd, tuple) else (fwd["loss"] if isinstance(fwd, dict) else fwd)
-        assert loss.requires_grad, "real-batch loss has no grad"
-        loss.backward()
-    h.remove()
-    hs = store["h"]
-    rep["real_forward"] = {"loss": float(loss.item()), "h_L_shape": list(hs.shape),
-                           "n_prefix": int(hs.shape[1]), "d": int(hs.shape[-1]),
-                           "grad_finite": bool(torch.isfinite(hs.grad).all()),
-                           "grad_norm": float(hs.grad.norm().item())}
-    assert hs.grad is not None and rep["real_forward"]["grad_finite"], "real-data grad bad"
-    _write()
+    # GPU-only stages (forward/grad + action). On a CPU box (Standard-quota r7i during a GPU-capacity
+    # crunch) we still get the recipe above; the GPU confirmation runs when capacity returns.
+    rep["proxy_action_method"] = ("predict_action_chunk" if hasattr(policy, "predict_action_chunk")
+                                  else "select_action")
+    if dev == "cuda":
+        from infra.pg.ctrliface_run import capture_grad_hook
+        store = {}
+        h = layers[PROBE_L].register_forward_hook(capture_grad_hook(store))
+        policy.zero_grad(set_to_none=True)
+        with torch.enable_grad():
+            fwd = policy.forward(batch)
+            loss = fwd[0] if isinstance(fwd, tuple) else (fwd["loss"] if isinstance(fwd, dict) else fwd)
+            assert loss.requires_grad, "real-batch loss has no grad"
+            loss.backward()
+        h.remove()
+        hs = store["h"]
+        rep["real_forward"] = {"loss": float(loss.item()), "h_L_shape": list(hs.shape),
+                               "n_prefix": int(hs.shape[1]), "d": int(hs.shape[-1]),
+                               "grad_finite": bool(torch.isfinite(hs.grad).all()),
+                               "grad_norm": float(hs.grad.norm().item())}
+        assert hs.grad is not None and rep["real_forward"]["grad_finite"], "real-data grad bad"
+        _write()
 
-    # --- Stage D: predict_action_chunk determinism under a fixed seed ---
-    one = pre({k: (v[:1] if torch.is_tensor(v) else v[:1]) for k, v in raw.items()})
-    fn = policy.predict_action_chunk if hasattr(policy, "predict_action_chunk") else policy.select_action
-    rep["proxy_action_method"] = fn.__name__
-    rep["proxy_action_sig"] = str(inspect.signature(fn))
-    torch.manual_seed(0)
-    with torch.no_grad():
-        a1 = fn(one)
-    torch.manual_seed(0)
-    with torch.no_grad():
-        a2 = fn(one)
-    rep["action_probe"] = {"shape": list(a1.shape),
-                           "deterministic_under_seed": bool(torch.allclose(a1, a2)),
-                           "max_abs_diff": float((a1 - a2).abs().max().item())}
-    _write()
+        # Stage D: predict_action_chunk determinism under a fixed seed
+        one = pre({k: (v[:1] if torch.is_tensor(v) else v[:1]) for k, v in raw.items()})
+        fn = getattr(policy, rep["proxy_action_method"])
+        rep["proxy_action_sig"] = str(inspect.signature(fn))
+        torch.manual_seed(0)
+        with torch.no_grad():
+            a1 = fn(one)
+        torch.manual_seed(0)
+        with torch.no_grad():
+            a2 = fn(one)
+        rep["action_probe"] = {"shape": list(a1.shape),
+                               "deterministic_under_seed": bool(torch.allclose(a1, a2)),
+                               "max_abs_diff": float((a1 - a2).abs().max().item())}
+        _write()
 
-    print("GATE0C_OK", json.dumps({"n_prefix": rep["real_forward"]["n_prefix"], "d": rep["d"],
-                                   "grad_norm": rep["real_forward"]["grad_norm"],
+    print("GATE0C_OK", json.dumps({"device": dev, "d": rep["d"],
                                    "lang_tokens_after_pre": rep["has_language_tokens_after_pre"],
-                                   "action_method": rep["proxy_action_method"],
-                                   "action_deterministic": rep["action_probe"]["deterministic_under_seed"]},
-                                  default=str))
+                                   "real_forward": rep.get("real_forward", "SKIPPED (cpu)"),
+                                   "action_method": rep["proxy_action_method"]}, default=str))
 
 
 if __name__ == "__main__":
