@@ -140,3 +140,24 @@ S_text (Arm B). Then freeze (final dry-run green) → controls → discovery →
 **FREEZE** (tag + hash). Then execute on GPU when capacity returns: discovery (Gram → S_action) → controls
 (freeze thresholds) → confirmation (sealed, unblind once) → grid + figures. S_text/Arm-B (overlap +
 S_text→control) is corroboration, built after the Arm-A MDE lands.
+
+## 2026-07-01 (cont.) — ✅ FROZEN (tag ctrliface-freeze-2026-07-01)
+
+**Freeze gate met.** Weight-free §9.1 dry-run **23/23 green** on pg (`ctrliface_core.py` sha256
+`fa88419c0434…`, test sha in the dryrun.json artifact). The pure instrument logic — grad-Gram top-k,
+mean-ablation + mean-replace projectors, energy-matched-random rank, principal-angle overlap + matched-random
+null, RF + **task-cluster bootstrap + the decisive `gap_cluster_bootstrap` ci_lo**, the frozen
+`interface_verdict`/`disjoint_verdict` predicates, and the activation-grad-capture Gram (validated vs manual
+autograd on a frozen toy net) — is proven before any GPU contrast.
+
+**What is frozen:** the design (Arm-A MDE + Arm-B mechanism), the estimand + instrument identity, the control
+trinity, the decision RULES, and the code substrate (Gate-0-pinned lerobot 0.5.2 wiring). **Thresholds
+(`τ_low/τ_high/δ`) are NOT frozen here** — they are calibrated on control data at execution step 3 (blind),
+per §6/§9. This matches the skill: freeze locks the contract, not numbers seen after data.
+
+**Now executing autonomously (Phases 3–5).** Order: (1) discovery — Gram over `HuggingFaceVLA/libero`
+discovery-suite demos → `S_action(k,L)` + h̄/trace + proxy sweep → provisional (k*,L*); (2) controls — Gate-0/P7
+intact-reproduction + dead-backbone floor + control sweep on discovery suites → freeze thresholds; (3)
+confirmation — sealed goal+long, unblind once, fill the §11 grid. **GPU-capacity crunch in us-east-1 is the
+only gating factor** (all three need GPU); launching with a broad fallback list + backoff, jobs self-terminate
+(zero idle). Every fork is pre-resolved by the frozen rules + the §pre-mortem pivots — no human in the loop.

@@ -1,12 +1,13 @@
 # CTRLIFACE — the control interface: what a deployed robot policy reuses from its frozen-ish backbone
 
-**Status:** PRE-REGISTRATION — Phase 0–1 complete, **the four Phase-0/2 open decisions are now RESOLVED**
-(§ Freeze resolutions), the reuse ledger is corrected + verified against the tree (§ Reuse ledger), and the
-substrate is under build in worktree `../ntm-frozen-gemma-ctrliface` (branch `science/ctrliface`).
-**FREEZE CRITERION (binding):** this pack is FROZEN — thresholds no longer editable — at the commit that
-(a) lands the substrate, (b) passes the weight-free dry-run gate (§9.1), and (c) records that gate's output
-hash in the journal. The freeze tag + SHA are stamped there. Everything before that commit is collaborative
-authoring; everything after runs autonomously (Phases 3–5, no human in the loop).
+**Status:** ✅ **FROZEN** 2026-07-01 (tag `ctrliface-freeze-2026-07-01`). Four Phase-0/2 decisions RESOLVED
+(§ Freeze resolutions); reuse ledger corrected + verified against the tree (§ Reuse ledger); substrate as-built
+Gate-0-pinned (§ Substrate as-built) in worktree `../ntm-frozen-gemma-ctrliface` (branch `science/ctrliface`).
+**Freeze gate met:** weight-free §9.1 dry-run **23/23 green** on pg (`infra/pg/ctrliface_core.py` sha256
+`fa88419c0434…`, recorded in the journal). Thresholds (`τ_low/τ_high/δ`) are calibrated on **control data**
+during execution (§6/§9 step 3), not set here — the DESIGN + decision RULES + code are what freeze locks.
+Everything from here runs autonomously (Phases 3–5, no human in the loop); forks are pre-resolved by the
+frozen rules + the §pre-mortem pivots.
 **Lineage:** PaliGemma-1 → π0/π0.5 (Gemma-**1**, `gemma-2b`, **18L**). *All measurement within this lineage;
 the Gemma-1/Gemma-2 firewall forbids sharing numbers/axes with the PaliGemma-2 study.*
 **Parents:** `studies/lineage/RESEARCH_INDEX.md`; `paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`;
@@ -320,3 +321,34 @@ without baseline headroom there is no experiment, so the checkpoint with *proven
 | LIBERO rollout env + obs/action/normalization | **REUSED (env), NEW (white-box driver)** | lerobot `[libero,pi]` eval stack (N5a-proven); NEW driver installs hooks + runs the rollout loop **in-process** (the N5a console-script path is black-box → cannot inject hooks; Gate-0 introspects the loadable policy object) |
 | Cluster/bootstrap CI utilities | **REUSED** | `infra/pg/diff_metrics.py::bootstrap_ci` + task-cluster bootstrap (present) |
 | pg launcher + job harness (ephemeral, self-terminating, S3 results) | **REUSED** | `infra/aws_pg/` (`pg run`, `run_job.sh`); NEW thin mains under `infra/aws_pg/jobs/ctrliface_*.py` |
+
+## Substrate as-built — Gate-0-pinned facts (lerobot 0.5.2; verified on `lerobot/pi05_libero_finetuned`)
+Frozen against the tree + the loaded checkpoint at Gate-0a/0b/0c:
+- **Policy** `lerobot.policies.pi05.modeling_pi05.PI05Policy` (`config.type=pi05`). **Backbone hook target** =
+  `policy.model.paligemma_with_expert.paligemma.model.language_model.layers[L]` (**18 Gemma-1 layers, d=2048**);
+  action expert = `…gemma_expert.model` (18), SigLIP = `…vision_tower…encoder` (27). `n_prefix=None` (the backbone
+  stream IS the prefix — ablate all its positions).
+- **Inputs**: `observation.images.{image,image2}` (256²) + `observation.images.empty_camera_0` (224²) +
+  `observation.state` (8); **action 7-d × chunk 50**; obs single-frame. `observation.language.tokens` is produced
+  by the **processor** (`lerobot.policies.factory.make_pre_post_processors(policy.config, pretrained_path,
+  dataset_stats)`), NOT an input feature — the policy `forward`/`select_action`/`predict_action_chunk` require it.
+- **Demos** `HuggingFaceVLA/libero` (`LeRobotDataset` + `delta_timestamps={"action":[0..49]/fps}`).
+- **Rollout** = lerobot's OWN `lerobot.scripts.lerobot_eval.rollout(env, policy, env_pre, env_post, pre, post,
+  seeds)` (returns `success (n,seq) bool`) on a **hook-instrumented policy** — env via
+  `lerobot.envs.factory.make_env_config("libero", task=<suite>, task_ids=[…])` → `make_env(cfg, n_envs=n_episodes)`
+  + `make_env_pre_post_processors(env_cfg, policy.config)`. Per-episode success = `success.any(dim=1)`.
+- **Floor** = dead-backbone (mean-replace ALL 18 layers → no-backbone-info), measured, not assumed.
+- **Substrate modules** (all py_compiled; pure logic dry-run **23/23** green, core sha recorded at freeze in the
+  journal): `infra/pg/ctrliface_core.py` (grad-Gram top-k, mean-ablation + mean-replace hooks, energy-matched
+  random, principal-angle overlap + matched-random null, RF + task-cluster bootstrap + `gap_cluster_bootstrap` +
+  frozen verdict predicates), `ctrliface_run.py` (activation-grad capture → multi-layer Gram, h̄/trace harvest,
+  seeded action-deviation proxy), `ctrliface_rollout.py` (ablation-kind → hook install), `ctrliface_lerobot.py` +
+  `ctrliface_rollout_lerobot.py` (the single verified lerobot code path), jobs `ctrliface_{dryrun,gate0a,gate0b,
+  gate0c,discovery,controls,confirm,figs}.py`.
+- **Deferred to post-Arm-A** (corroboration, spec §3 Arm B): `S_text` estimation (backbone-as-text-model own-embed
+  CE grad-Gram) + the overlap/S_text→control arm. Arm A (the MDE) is the frozen headline; Arm B builds if Arm A
+  confirms H_interface.
+- **Execution note:** the real-weights forward/grad + processor→`observation.language.tokens` + the LIBERO rollout
+  wiring are confirmed by the **Stage-0 preflight of the first GPU job** (controls Gate-0/P7), fail-loud with the
+  §pre-mortem pivots (P1→H_distributed, P4→fix hook, P7→higher-baseline/halt). GPU launches ride the us-east-1
+  capacity crunch via a broad fallback list + backoff (never idle; jobs self-terminate).
