@@ -89,3 +89,26 @@ dry-run and records its content-hash here. The two reuse catches are exactly wha
 **What's open.** Gate-0b (GPU): load PI05Policy, confirm the hook fires on `language_model.layers[L]` +
 h_L shape (→ n_prefix, d), confirm ∂(action loss)/∂h_L flows on real weights, and discover lerobot 0.5.2's
 in-process rollout API (for intact-success P7 + the positive control). Then freeze.
+
+## 2026-07-01 (cont.) — Gate-0b: config pinned; a processor gap; substrate built ahead
+
+**What changed.**
+- **Gate-0b config (real weights):** inputs = `observation.images.{image,image2}` (256²) +
+  `empty_camera_0` (224²) + `observation.state` (8-dim); action 7-dim × **chunk 50**; backbone **d=2048,
+  18L**. Gate-0b's Stages A/B (config, module tree) landed; Stage C **crashed: `KeyError
+  observation.language.tokens`** — π0.5's `forward` needs tokenized language from lerobot's PROCESSOR
+  (`make_pre_post_processors`), not an input feature. Not a wiring bug — my synthetic batch skipped the
+  processor. So the REAL dataset batch + processor is the correct path (Gate-0c).
+- Rewrote **Gate-0c** comprehensive: dumps lerobot 0.5.2 eval/rollout/processor SOURCE (ground truth) then
+  runs the real recipe (dataset+delta_timestamps → preprocessor → forward → grad-flow on REAL data →
+  n_prefix; + rollout API). First launch **failed on GPU capacity** (g6e quota held by draining Gate-0b,
+  p5 InsufficientInstanceCapacity) — relaunched with broader fallback `g6e.8xlarge,g6e.4xlarge,p5.4xlarge`
+  (now booting). Never-wait: the launcher fails instantly on dry capacity; I just retried once drained.
+- **Built ahead (rollout-independent, all py_compiled + dry-run GREEN 21/21, core sha `288b1ee5`):**
+  shared lerobot bindings (`ctrliface_lerobot`), the discovery job (all-18-layer Gram + seeded proxy
+  sweep), and the confirmation statistics (`rf_cluster_bootstrap` + the decisive `gap_cluster_bootstrap`,
+  task-clustered). Everything that does not touch the live rollout API is done and validated.
+
+**What's open.** Gate-0c → processor recipe + `n_prefix` + the in-process rollout API. Then the LAST
+build: the ablation-rollout harness (env + hooked policy + success) → controls + confirmation jobs +
+S_text (Arm B). Then freeze (final dry-run green) → controls → discovery → sealed confirmation → grid.
