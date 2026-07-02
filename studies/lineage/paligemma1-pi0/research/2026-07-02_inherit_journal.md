@@ -428,3 +428,40 @@ scene-relevant content in PaliGemma-1 (which never saw robot state — it reads 
 image). **Mechanistic corroboration of inheritance:** the content is not built by robot-training; it
 pre-exists in the same directions in the pretrained model. Descriptive/exploratory (no confirmatory
 weight, per #7).
+
+## 2026-07-02 — ARM O (type) + ARM P (identity) + G-REVERSE at L0 — all arms landed
+
+**Arm O (`results/inherit_rollout_op`, type; L14 re-estimated full Gram) — INCONCLUSIVE/CONFOUNDED, one clean fact:**
+| k | mass frac | top-k RF | mass-tail RF |
+|---|---|---|---|
+| 4 | 0.221 | 0.9 | 0.0 |
+| 16 | 0.479 | 1.0 | 0.0 |
+| 64 | 0.769 | 0.4 | tail INFEASIBLE (top-64 mass > complement) |
+
+- **Clean fact — extreme spectral CONCENTRATION:** top-64 hold **77%** of the action-Gram mass
+  (top-16 = 48%). The read is spectrally top-heavy (a privileged-subspace signature at the mass level).
+- **Confound 1 (disclosed):** with mass this concentrated, a tail matching top-4's 22% mass needs
+  ~1982 trailing directions → the "tail" ablation removes nearly the whole residual → trivially RF 0.0,
+  while top-4/16 (4–16 dims) are harmless. Matched MASS ⇒ mismatched RANK; the instrument can't
+  separate H_privileged from H_spectral under this concentration. **Verdict: inconclusive.**
+- **Confound 2:** Arm O necessarily used the RE-ESTIMATED Gram (the frozen bank lacks a full spectrum);
+  its top-16 is harmless in π0.5 (RF 1.0) where the frozen bank's top-16 bit (CTRLIFACE RF 0.65) — the
+  flow-noise draw difference again (36% reproducibility).
+
+**Arm P (identity; U_unt q/k-input ablation, all 18 layers) — H_separate:**
+- **Causal:** RF(U_unt ablation) = **0.95** (preserved) vs RF(em-null) = 0.90; gap ci_lo −0.20 →
+  `causal_leg_pass = False`. U_unt is NOT control-critical → **H_separate** (the control read is not
+  the conserved addressing primitive; H_primitive-read needs both legs, causal fails).
+- **Weight-write (free diagnostic):** robot training writes LESS into U_unt than a random subspace
+  (mean ‖ΔW·U_unt‖/‖ΔW‖ **0.206** vs random **0.250**; at **L0** strikingly **0.028** vs 0.250). →
+  **U_unt is conserved through the ROBOT hop too** — the primitive all 24 PG1 fine-tunes avoid
+  (invariant_core) is also avoided by robot-training, most strongly at L0.
+
+**G-reverse at L0 (`results/inherit_svl_L0`) — NULL again, confirming the dissociation at the inheritance locus:**
+- S_vl estimated on PG1 at L0 (em_rank 96), ablated in π0.5 rollout: RF(S_vl) = **0.95** [0.83, 1.17]
+  (success 0.792 ≈ intact 0.833) vs RF(em) = 1.05; gap(em−svl) = +0.10, ci_lo −0.08 (crosses 0) →
+  `bidirectional_inherit = False`. So control does NOT depend on PG1's VL-read at L0 EITHER — the
+  dissociation (inherited generic structure ≠ VL computation) holds at both L0 and L14.
+
+**All arms landed → closeout: Arm P-geo overlap (weight-free) → figures → result doc (§11 grid 1:1) →
+RESEARCH_INDEX + both READMEs.**
