@@ -179,3 +179,20 @@ the §pre-mortem pivots — no human in the loop.
   relaunched. Disclosed here + in the spec's §Substrate-as-built; a T-validity limitation, not a rule swap.
 - Gate-0c CPU (redundant once discovery ran) also confirmed the episode schema above; its GPU
   forward/grad/processor confirmation is now subsumed by the discovery GPU run's Stage-0.
+
+## 2026-07-01 (cont.) — full study code-complete; discovery executing (capacity ridden out)
+
+**What changed.**
+- **GPU capacity crunch handled:** a retry-with-backoff launcher (fixed after hitting gotcha-17 — a
+  `pg run | tail` pipe swallowed the exit code, so `until` "succeeded" without retrying) landed discovery
+  on `g6e.2xlarge`. Memory optimization added so 24 GB GPUs qualify: freeze the policy params for the Gram
+  (only ∂loss/∂h_L is needed — the capture hook anchors it — so no param-grad buffers; validated by the
+  frozen-net dry-run test).
+- **Arm B built → the whole study is code-complete.** `ctrliface_stext` (π0.5 decoder → VLAT swap-back
+  text LM → text-CE grad-Gram → `S_text(k,L)`, same d=2048 space as `S_action`; corpus = LIBERO task
+  descriptions, self-contained) + `ctrliface_confirm_b` (principal-angle overlap `o(S_action,S_text)` vs a
+  matched-random null + `S_text`→control sealed rollout → `disjoint_verdict`, axis 2; P6 text cell dropped).
+- **Execution chain (autonomous, sequential, capacity-gated):** discovery (running) → controls (Gate-0/P7 +
+  freeze thresholds) → confirm-A (sealed, unblind once, §11 grid) → stext → confirm-b → figs → result doc.
+  Each GPU launch rides capacity via retry-backoff; all self-terminate (zero idle). I drive the chain on each
+  completion; fixes/pivots follow the frozen pre-mortem, never a stop.
