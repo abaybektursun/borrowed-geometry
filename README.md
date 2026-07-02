@@ -12,7 +12,7 @@ backs a number + CI + null).
 
 **Start here → [`studies/lineage/README.md`](studies/lineage/README.md)** (program map + verdict ledger + frontier).
 
-**State (2026-06-28): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
+**State (2026-07-02): both studies run end-to-end.** Headline — *the measure is not the mechanism*:
 the cheap energy/variance-ranked instruments (features, geometry, output-KL) read "preserved" while a
 behavioural capability is gone; the loss is a full-rank, direction-specific weight rewrite they cannot
 see; and the deleted capability is **latent and cheaply re-learnable from the pretrained substrate** (a
@@ -26,7 +26,13 @@ readout — PCR, 2026-06-19) — a single-hop-vs-deployed dissociation. **That d
 knowledge-specific, though: the same own-embed readout floors a no-stored-fact READING task too
 (read-from-passage / RFP, 2026-06-21 — base 99.6%, π0 at the reader floor, π0.5 a weak partial), so
 reading and recall die together; the deployed claim survives only as "no free-standing text ability
-survives in the backbone-as-text-model", not "the knowledge specifically was erased".** Conceptual master:
+survives in the backbone-as-text-model", not "the knowledge specifically was erased".** **CTRLIFACE
+(2026-07-01) asks the CONTROL counterpart — what the deployed π0.5 policy still READS from its backbone
+*for control*: ablating the rank-k action-sensitivity subspace `S_action` from the backbone residual during
+sealed LIBERO rollout craters robot success monotonically (0.95→0.30, k=1→128) beating an energy-matched
+random null (RF≈1.0), but no small k floors control ⇒ the backbone read is **direction-specific yet
+DISTRIBUTED — not a low-rank "control interface"** (`H_distributed`; diagnostic), and it is near-orthogonal
+to + causally separable from the text subspace (ablating `S_text` preserves control).** Conceptual master:
 [`studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md`](studies/lineage/paligemma2/research/2026-05-31_conceptual_lessons.md).
 
 **Mechanism of that recoverability — mapped, then deflated (2026-06-26 → 06-28; all three DIAGNOSTIC).**
