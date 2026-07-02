@@ -203,6 +203,16 @@ weight-analysis lineage" search.
     ft-task checkpoints); all gain in the 3 low-overlap units; L2 saturates within-family.
   - Journal: [`2026-06-11_sav_a_journal.md`](research/2026-06-11_sav_a_journal.md). Figures:
     `figures/sav_figures/`, `figures/savb_figures/`.
+- **CTRLIFACE — the control interface (2026-07-01, DONE/diagnostic).** What does the deployed π0.5 policy
+  reuse from its Gemma-1 backbone for CONTROL? Ablate the rank-k action-sensitivity subspace `S_action`
+  (activation-grad Gram of the flow-matching loss) from the backbone residual during sealed LIBERO rollout.
+  **Verdict `H_distributed`:** the read is **direction-specific** (S_action ablation craters `pc_success`
+  monotonically 0.95→0.30 as k=1→128, beating an energy-matched random subspace that stays ≈1.0; gap@k16
+  0.40, ci-lo 0.095>0) but **NOT low-rank** (no small k floors control; τ_low unmet even at k=128) and diffuse
+  in depth ⇒ no freezable "interface" handle. Arm B `H_shared` (knife-edge): `o(S_action,S_text)` 0.011 a hair
+  above the matched-random null yet ablating `S_text` preserves control (RF 1.22) ⇒ the text read is causally
+  non-critical (matches PCR/RFP). **IFF-bar NOT cleared → diagnostic**, but names a real structure.
+  `research/2026-07-01_control_interface_{spec,journal,result}.md`, tag `ctrliface-freeze-2026-07-01`.
 - **Global index:** the program-level registry + decision tree + open questions lives at
   [`studies/lineage/RESEARCH_INDEX.md`](../RESEARCH_INDEX.md).
 - **Next (deferred, not yet run):** **VLAT own-/PG1-embed readout** (the decisive disambiguation —
