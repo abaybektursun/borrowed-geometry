@@ -104,15 +104,23 @@ def _backbone_layers(policy):
 
 @contextlib.contextmanager
 def _patched(policy, transform):
+    """Monkeypatch compute_layer_complete so `transform(L, inputs_embeds)` runs on the residual
+    ENTERING backbone layer L (the list [prefix_residual, expert_residual]) BEFORE the layer computes.
+    We transform the INPUT (not the output): the residual entering layer L is consumed by layer L
+    (its K/V feed the joint attention → the action loss), so ∂loss/∂h_L is well-defined for ALL 18
+    layers — capturing the OUTPUT of the last layer gives None (the final backbone residual is not
+    consumed by the action loss). Ablating the input is also the correct residual-stream intervention
+    (it changes what layer L reads)."""
     import lerobot.policies.pi05.modeling_pi05 as M
     idx = {id(l): i for i, l in enumerate(_backbone_layers(policy))}
     orig = M.compute_layer_complete
 
     def patched(inputs_embeds, attention_mask, position_ids, adarms_cond, layers=None, rotary_emb=None):
-        out = orig(inputs_embeds, attention_mask, position_ids, adarms_cond,
-                   layers=layers, rotary_emb=rotary_emb)
         L = idx.get(id(layers[0]))
-        return transform(L, out) if L is not None else out
+        if L is not None:
+            inputs_embeds = transform(L, inputs_embeds)
+        return orig(inputs_embeds, attention_mask, position_ids, adarms_cond,
+                    layers=layers, rotary_emb=rotary_emb)
 
     M.compute_layer_complete = patched
     try:
