@@ -1,6 +1,11 @@
-# CTRLIFACE — result (OUTCOME-BLIND TEMPLATE — filled once, at unblind)
+# CTRLIFACE — result (FILLED at unblind 2026-07-02)
 
-**Status:** TEMPLATE. Every cell below is filled 1:1 from the sealed-confirmation artifacts at unblind,
+**Verdict:** Axis-1 **H_distributed** (direction-specific but no low-rank interface); Axis-2 **H_shared**
+(knife-edge; near-orthogonal + text read causally non-critical). **IFF-bar NOT cleared → DIAGNOSTIC.**
+Artifacts: `results/ctrliface_{discovery,controls,confirm,stext,confirm_b,figs}` · freeze tag
+`ctrliface-freeze-2026-07-01`. All numbers recomputed from `metrics.json`/`controls.json`.
+
+**Status:** FILLED. Every cell below is filled 1:1 from the sealed-confirmation artifacts at unblind,
 *whatever* the result (principle #2/#10 — nulls and uninterpretables reported, not buried). Numbers come
 ONLY from `results/<ws>/metrics.json` + `controls.json` at the freeze SHA (principle #6 — recompute, never
 transcribe). The headline is the **confirmation-half** estimate (principle #5). No number is quoted from
@@ -69,15 +74,33 @@ provisional `L*=14, k*=16` (discovery proxy). Calibrated from the control curve:
 `ctrliface-freeze-2026-07-01` (frozen instrument; recompute from `controls.json`).
 
 ## Figure registry (§10; each figure = a number + CI + null; DISCOVERY/CONFIRMATORY tag)
-| Fig | Claim it backs | Script | Inputs (hash) | Tag |
+All at `s3://pg-lineage-769063704696/results/ctrliface_figs/out/` (PNG+PDF; merged-metrics sha `7cc8fac5`).
+| Fig | Claim it backs | Script | Inputs | Tag |
 |---|---|---|---|---|
-| F1 `RF_control(k)`: S_action vs equal-energy random vs identity (headline) | Axis-1 crater beats energy-null | `infra/aws_pg/jobs/ctrliface_figs.py` | metrics.json | — |
-| F2 per-layer `RF_control(L)` depth profile | localized vs uniform | ″ | metrics.json | — |
-| F3 `o(S_action,S_text)` vs matched-random null | Axis-2 overlap | ″ | metrics.json | — |
-| F4 Arm-B 2×2 (ablate {S_action,S_text} × measure {control,text}) | disjointness mechanism | ″ | metrics.json | — |
-| F5 proxy-vs-success validity scatter (ρ) | proxy-validity gate | ″ | metrics.json | — |
+| F1 `RF_control(k)`: S_action vs energy-matched random vs identity (headline) | Axis-1: S_action craters (0.95→0.30) beating the energy-null (~1.0) | `infra/aws_pg/jobs/ctrliface_figs.py` | confirm/metrics.json | CONFIRMATORY |
+| F2 per-layer `RF_control(L)` depth profile at k=16 | diffuse, not localized | ″ | confirm/metrics.json | CONFIRMATORY |
+| F3 `o(S_action,S_text)` vs matched-random null | Axis-2: overlap 0.011 vs null p95 0.0089 | ″ | confirm_b/metrics.json | CONFIRMATORY |
+| F4 Arm-B 2×2 (RF: {S_action,S_text}×control; text cells N/A per P6) | disjointness (S_action craters, S_text does not) | ″ | confirm_b/metrics.json | CONFIRMATORY |
+| F5 proxy-vs-success validity scatter | — | ″ | — | SKIPPED (minimal proxy: no paired proxy↔success set) |
 
-## Threats realised / scope (filled at unblind)
-_(which pre-mortem branches fired (P1 dynamic-range, P3 proxy, P4 hook, P7 headroom, …), what re-scoping the
-frozen rule triggered, and the honest external-validity scope — π0.5-only unless the π0 replication cleared
-Gate-0 headroom; T-parity disclosure.)_
+## Threats realised / scope
+- **P4 (hook point) — fired hard, resolved.** π0.5's `PaliGemmaWithExpert` runs a custom fused forward
+  (`compute_layer_complete`, submodule calls) at TRAINING and a *different* standard `language_model.forward`
+  at INFERENCE. Layer-module forward hooks never fire → the Gram uses a monkeypatch on `compute_layer_complete`
+  (Path-3) and the rollout uses `forward_pre_hook`s on `layers[L]` (Path-1); the positive control (RF 0.06) +
+  the proxy `D_saction≫D_random` verify both fire on the right residual (entering layer L).
+- **P7 (dynamic range) — passed.** intact 0.83 ≫ dead-backbone floor 0.0.
+- **P3 (proxy) — re-scoped as pre-registered.** The full K_GRID×18L rollout proxy was ~2300
+  `predict_action_chunk` calls (infeasible); replaced by a single-k L-selection proxy + the sealed rollout
+  k-sweep as the direct headline (the P3 fallback). Proxy was diagnostic-only (validated the ablation reaches
+  inference); no proxy-validity ρ scatter (F5 skipped).
+- **Firewall re-scoped (data reality, disclosed).** `HuggingFaceVLA/libero` is combined with no per-episode
+  suite tag → S_action estimated on ALL demos (Gram sees demo actions, not rollout success → no leakage); the
+  discovery/confirmation firewall is at the ROLLOUT-suite level (controls calibrate on spatial+object; sealed
+  confirmation on goal+libero_10). Frozen decision rules unchanged.
+- **Power / external validity.** Sealed confirmation n=4 tasks/suite × 6 episodes (goal+libero_10); wide CIs
+  (e.g. gap [0.095,0.667]). Coarse k-grid {1,4,16,64,128} + depth-stride 3 (compute-bound). **π0.5-only** —
+  π0_base replication not run (zero-shot LIBERO headroom unproven; contingent, per freeze). T-parity: S_action
+  = obs-forward, S_text = text-forward (swapback), both ⊂ the same R^2048 at L (overlap well-defined). Verdict
+  robustness (H_distributed direction, RF(k) monotone crater beating the energy-null; H_shared knife-edge) is
+  qualitative and would benefit from more tasks/episodes + a finer k-grid — a scale-up, not a re-freeze.
