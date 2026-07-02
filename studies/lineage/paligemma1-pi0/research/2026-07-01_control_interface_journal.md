@@ -196,3 +196,28 @@ the §pre-mortem pivots — no human in the loop.
   freeze thresholds) → confirm-A (sealed, unblind once, §11 grid) → stext → confirm-b → figs → result doc.
   Each GPU launch rides capacity via retry-backoff; all self-terminate (zero idle). I drive the chain on each
   completion; fixes/pivots follow the frozen pre-mortem, never a stop.
+
+## 2026-07-02 — DISCOVERY landed (S_action estimated; proxy validates a real action subspace)
+
+**Integration arc — 8 GPU iterations, each a real π0.5/lerobot-0.5.2 issue diagnosed from the artifact/
+source and fixed at root; pure instrument green throughout (27 weight-free tests):** (1) combined dataset
+has no per-episode suite tag → firewall relocated to rollout-suites; (2) frozen params → `loss.requires_grad
+=False` → unfreeze; (3) joint forward runs `compute_layer_complete()` per layer (submodule calls, never
+`layer.forward()`) → forward hooks never fire (KeyError) → **monkeypatch `compute_layer_complete`**; (4) Gram
+CPU vs grads CUDA → device fix; (5) full 383-file download → `max_episodes` cap; (6) 2300-call proxy →
+minimal single-k L-sweep; (7) last-layer OUTPUT residual unused by the action loss (`∂ℓ/∂h_L`=None@L17) →
+capture/ablate the layer **INPUT** residual (consumed by all 18 layers); (8) the monkeypatch (Path-3 joint)
+does NOT fire at INFERENCE (`predict_action_chunk` = standard `language_model.forward`, Path-1) — proxy
+`D_saction=0` diagnosed it → the **rollout ablation installs BOTH** the monkeypatch (Path-3 Gram) + a
+`forward_pre_hook` on `layers[L]` (Path-1 inference), both ablating the residual ENTERING layer L.
+
+**RESULT (`results/ctrliface_discovery/metrics.json`, exit=0):** S_action estimated for all 18 layers
+(`bases.pt`; Gram over 77,440 positions × 60 demo episodes). Minimal proxy (rank-16 mean-ablation, seeded-
+noise action deviation): **`D_saction` ≫ `D_random`** across layers — peak L14 (0.588 vs 0.023, gap 0.565),
+L8 (0.628 vs 0.106); most layers gap 0.2–0.56. Ablating the rank-16 action-sensitivity subspace deviates
+the predicted action FAR more than a random rank-16 subspace ⇒ a **positive, H_interface-consistent** signal
+(EXPLORATORY — the action-deviation lens; the SEALED rollout RF gap vs an energy-matched null is the headline
+verdict). Provisional **L\*=14, k\*=16** (anchors the confirmation k-sweep; depth-profile re-tests all 18 L).
+
+**Now running:** controls at L14/k16 (Gate-0/P7 intact reproduction + dead-backbone floor + control sweep →
+freeze `τ_low/τ_high/δ`), then sealed confirmation (unblind → §11 grid). Numbers recomputed from `metrics.json`.
