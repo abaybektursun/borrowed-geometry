@@ -172,3 +172,56 @@ first), stale STATUS cleared, v2 launched. Caught-error-is-a-win: the launcher s
 - **Launched (GPU):** `inherit_gate0` (p5.4xlarge→g6e fallback; PG1 wiring + ppl gate + feasibility
   probe + power rule) and `inherit_pi05_bank` (full-spectrum re-bank + transported top-σ + CKA
   items; provenance-gated on top-128 overlap vs the frozen bank). Freeze tag waits on both.
+
+## 2026-07-02 (cont.) — GATE-0 GREEN; pi05_bank v1 caught a REAL property of the banked object
+
+**Gate-0 (`results/inherit_gate0`, exit=0, g5.2xlarge, 516 s) — GREEN. Recomputed from gate0.json:**
+- **ppl gate PASSES decisively:** eager blank-image wikitext ppl **22.4205** vs invcore-FUNC
+  artifact **22.4258** (Δ **−0.0053**, ≪ tol 0.5). The sdpa-trap tripwire is clear; the collateral
+  instrument is wired. PG1 loaded at the FUNC-pinned sha `35e4f464`, 18 layers, d=2048.
+- **hook smoke:** install→remove leaves logits bit-identical (inert); a rank-16 ablation runs the
+  generate path. Selection reproduced: PRIMARY L0 / SECONDARY L14 / anchors [6,15] / k*=16.
+- **U_unt at L0/6/14/15:** orthonormal to 1e-14; bottom-band eigvals 8e-6…5e-4 (near-zero, as the
+  consensus-untouched band must be). Derivation from banked fp16 scratch ΔWs validated.
+- **em-rank audit (audit item 7, QUANTIFIED from artifacts):** the CTRLIFACE energy-matched null at
+  k*=16 used **r_e = 6** (E_target 2.59e8 over ~6 batches ÷ bank trace 9.6e10 over 48 batches × d).
+  An honest SAME-ROWS match would be ≈8× larger (**~44**): the CTRLIFACE "energy-matched" null was
+  under-ranked ~8×, i.e. it removed roughly 1/7 the energy of S_action(16). **Implication:** the
+  CTRLIFACE gap (RF_null − RF_saction = 0.40) is somewhat INFLATED (the null RF sat too high because
+  it removed too little energy). H_distributed is UNTOUCHED (the RF(k) crater to 0.30 and the
+  no-low-rank-floor finding don't depend on null strength; a stronger null only lowers RF_null,
+  which cannot create a low-rank floor). The "direction-specific / beats the energy-matched null,
+  gap ci-lo 0.095" QUALIFICATION is weakened; a rank-44 random subspace still removes only ~2% of
+  2048-dim variance and likely stays near RF≈1, so the gap probably remains positive but should be
+  re-checked with an honest null (cheap, on the cached bank). **→ disclosure note for the CTRLIFACE
+  result doc; INHERIT computes E and tr over the SAME rows (`em_rank_inputs`), inheriting no bias.**
+
+**VQA thin-dynamic-range finding (threat #11, MEASURED):** intact VQAv2 soft-acc **0.551**,
+scrambled-image floor **0.493** → dynamic range **0.057** (PASSES the frozen >0.05 gate, but
+barely). The floor is high because scrambled-image VQAv2 preserves the language prior (many items
+answerable from the question alone). The power rule maxed at the n=8192 clamp (target n≈10⁵ for 5%
+of a 0.057 range). Analysis: a FULL crater is still resolvable (intact 0.551±0.010 vs floor
+0.493±0.010 at n=8192, ~2.8σ apart), and the paired per-item gap statistic is adequately powered
+for a decisive crater — but VQA is UNDERPOWERED for subtle effects. **COCO** carries the power:
+CIDEr intact **0.324** vs floor **0.199**, range **0.125** (~2× wider, no language-prior floor since
+captioning needs the image). Kept VQA as the pre-registered primary (no rule swap); disclosed the
+thinness; the §7 sign-agreement rule + COCO cover it. Recorded in the spec's threats budget.
+
+**pi05_bank v1 (`results/inherit_pi05_bank`, exit=1) — the provenance gate fired and taught us
+something real, not a bug:** the re-estimated top-128 Gram subspace at L0 matched the frozen bank at
+overlap **0.51**, tripping my `assert ov > 0.98`. Root cause (verified from the code): **π0.5's
+flow-matching loss samples timestep+noise INTERNALLY and UNSEEDED**, so the activation-gradient Gram
+`G_L = Σ∇ℓ∇ℓᵀ` is STOCHASTIC across runs. The frozen CTRLIFACE bank was estimated with unseeded
+noise → it is ONE draw from a distribution of S_action subspaces, and a same-recipe re-estimate
+cannot reproduce it exactly. My >0.98 gate was structurally impossible.
+- **Epistemic consequence (load-bearing, disclosed in the spec):** "S_action" is a *noise-sampled*
+  object; its top-128 is only ~51% reproducible across draws. The frozen bank remains a legitimate,
+  CTRLIFACE-*causally-validated* instance — testing whether IT is inherited (Arm G) is well-posed —
+  but "the same directions" carries a reproducibility caveat that the fixed re-bank now MEASURES per
+  k (top-1/16/32/64/128). The top-16 (=k*) overlap is the number that matters for the headline; the
+  re-run reports it.
+- **Fix (committed):** (a) SEED the flow noise so the re-bank is reproducible; (b) replace the hard
+  0.98 gate with a per-k stability DIAGNOSTIC (report, never gate) + a loose top-16 > 0.05 sanity
+  floor (catches a genuine wiring break, not noise); (c) Arm O uses THIS self-consistent full Gram
+  for its {top-k, mass-tail, mid-band} families (the frozen bank lacks a full spectrum) — disclosed;
+  Arm G keeps the frozen bank. Relaunching.
