@@ -20,6 +20,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--controls-s3", required=True)
     ap.add_argument("--targets-s3", required=True)
+    ap.add_argument("--full-bank-s3", required=True, help="re-bank full Gram (saction_redraw arm)")
     ap.add_argument("--n-items", type=int, default=None)
     ap.add_argument("--n-ppl-seq", type=int, default=60)
     ap.add_argument("--seed", type=int, default=2026)
@@ -46,6 +47,7 @@ def main():
     hbars = tg["hbars"]
     Xs = {L: v.double() for L, v in tg["Xs"].items()}
     bases, _h, _t = SH.load_bank()
+    redraw = SH.load_redraw_bases(a.full_bank_s3)          # independent 2nd draw (robustness leg)
     sel = ctrl["selection"]
     k_grid = sel["k_grid"]
     k_star = sel["k_star"]
@@ -78,11 +80,17 @@ def main():
             em = SH.eval_arm(model, proc, layers, vqa, disc, "random_energy", L, k, hbars[L],
                              Q=SH.build_arm_Q("random_energy", L, k, bases, seed=200,
                                               X=Xs[L], hbar=hbars[L]))
+            rd = SH.eval_arm(model, proc, layers, vqa, disc, "saction_redraw", L, k, hbars[L],
+                             Q=SH.build_arm_Q("saction_redraw", L, k, bases, seed=0, redraw_bases=redraw))
             cell = {"saction": IC.rf_item_bootstrap(np.asarray(sa["per_item"], float), ii, floor),
+                    "saction_redraw": IC.rf_item_bootstrap(np.asarray(rd["per_item"], float), ii, floor),
                     "random_energy": IC.rf_item_bootstrap(np.asarray(em["per_item"], float), ii, floor),
                     "gap": IC.gap_item_bootstrap(np.asarray(sa["per_item"], float),
-                                                 np.asarray(em["per_item"], float), ii, floor)}
+                                                 np.asarray(em["per_item"], float), ii, floor),
+                    "gap_redraw": IC.gap_item_bootstrap(np.asarray(rd["per_item"], float),
+                                                        np.asarray(em["per_item"], float), ii, floor)}
             cell["gap"].pop("boots")
+            cell["gap_redraw"].pop("boots")
             sweep[f"L{L}_k{k}"] = cell
             _w()
     rep["sweep_discovery"] = sweep

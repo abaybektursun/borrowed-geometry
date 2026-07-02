@@ -76,6 +76,8 @@ def main():
     for kind in SH.ARM_KINDS:
         if kind == "topsig_transported":
             Q = SH.build_arm_Q(kind, Lp, k, bases, seed=1, X=X, hbar=hbar, topsig_bank=bases)
+        elif kind == "saction_redraw":
+            Q = SH.build_arm_Q(kind, Lp, k, bases, seed=1, X=X, hbar=hbar, redraw_bases=bases)
         else:
             Q = SH.build_arm_Q(kind, Lp, k, bases, seed=1, X=X, hbar=hbar)
         kinds[kind] = None if Q is None else list(Q.shape)

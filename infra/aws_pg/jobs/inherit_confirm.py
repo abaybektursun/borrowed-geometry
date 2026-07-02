@@ -23,6 +23,7 @@ def main():
     ap.add_argument("--controls-s3", required=True)
     ap.add_argument("--targets-s3", required=True)
     ap.add_argument("--disc-s3", required=True)
+    ap.add_argument("--full-bank-s3", required=True, help="re-bank full Gram (saction_redraw arm)")
     ap.add_argument("--n-items", type=int, default=None)
     ap.add_argument("--n-coco", type=int, default=512)
     ap.add_argument("--seed", type=int, default=2026)
@@ -48,6 +49,7 @@ def main():
     hbars = tg["hbars"]
     Xs = {L: v.double() for L, v in tg["Xs"].items()}
     bases, _h, _t = SH.load_bank()
+    redraw = SH.load_redraw_bases(a.full_bank_s3)          # independent 2nd draw (robustness leg)
     sel = ctrl["selection"]
     thr = ctrl["frozen_thresholds"]
     k_grid, k_star = sel["k_grid"], sel["k_star"]
@@ -92,11 +94,18 @@ def main():
                 per_item_bank[f"em_L{L}_k{k}_s{s}"] = em["per_item"]
             per_item_bank[f"sa_L{L}_k{k}"] = sa["per_item"]
             em_mean = np.mean(np.stack(ems, 0), 0)          # per-item mean over the 3 draws
+            rd = SH.eval_arm(model, proc, layers, vqa, sealed, "saction_redraw", L, k, hbars[L],
+                             Q=SH.build_arm_Q("saction_redraw", L, k, bases, seed=0, redraw_bases=redraw))
+            per_item_bank[f"rd_L{L}_k{k}"] = rd["per_item"]
             cell = {"saction": IC.rf_item_bootstrap(np.asarray(sa["per_item"], float), ii, floor),
+                    "saction_redraw": IC.rf_item_bootstrap(np.asarray(rd["per_item"], float), ii, floor),
                     "random_energy_band": [IC.rf_item_bootstrap(e, ii, floor)["rf"] for e in ems],
-                    "gap": IC.gap_item_bootstrap(np.asarray(sa["per_item"], float), em_mean, ii, floor)}
+                    "gap": IC.gap_item_bootstrap(np.asarray(sa["per_item"], float), em_mean, ii, floor),
+                    "gap_redraw": IC.gap_item_bootstrap(np.asarray(rd["per_item"], float), em_mean,
+                                                        ii, floor)}
             p = IC.boot_p_gt(cell["gap"]["boots"], delta_G)
             cell["gap"].pop("boots")
+            cell["gap_redraw"].pop("boots")
             cell["p_gap_gt_delta"] = p
             curves[f"L{L}_k{k}"] = cell
             if k == k_star:

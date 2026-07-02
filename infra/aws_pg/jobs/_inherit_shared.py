@@ -22,7 +22,7 @@ INVCORE_FUNC_JSON = f"{S3_BUCKET}/results/invcore_func/out/invariant_core_func.j
 INVCORE_SCRATCH = f"{S3_BUCKET}/results/invcore_full2/out/scratch"
 N_FT = 24                     # invariant_core fine-tune cloud size (asserted on the file listing)
 
-ARM_KINDS = ("identity", "saction", "random_k", "random_energy", "shuffle",
+ARM_KINDS = ("identity", "saction", "saction_redraw", "random_k", "random_energy", "shuffle",
              "topsig_native", "topsig_transported", "positive", "floor")
 
 
@@ -42,6 +42,15 @@ def load_bank(workdir="/tmp/inherit"):
     p = fetch(CTRLIFACE_BANK, f"{workdir}/bases.pt")
     bundle = torch.load(p, map_location="cpu", weights_only=False)
     return validate_bank(bundle)
+
+
+def load_redraw_bases(full_bank_s3, workdir="/tmp/inherit"):
+    """The re-bank's full-Gram top-128 per layer — an INDEPENDENT same-recipe S_action draw, the
+    reproducibility robustness leg (`saction_redraw`). Returns {L: Q (d,128) fp64}."""
+    import torch
+    p = fetch(full_bank_s3, f"{workdir}/bases_full.pt")
+    full = torch.load(p, map_location="cpu", weights_only=False)["full"]
+    return {int(L): torch.as_tensor(full[L]["vecs"], dtype=torch.float64)[:, :128] for L in full}
 
 
 def resolve_selection(workdir="/tmp/inherit"):
@@ -80,9 +89,12 @@ def topsig_basis(X, hbar, k):
     return Q
 
 
-def build_arm_Q(kind, L, k, bases, seed, X=None, hbar=None, topsig_bank=None, n_layers=18):
+def build_arm_Q(kind, L, k, bases, seed, X=None, hbar=None, topsig_bank=None, redraw_bases=None,
+                n_layers=18):
     """The ablation basis for one PG1 arm. Returns Q (d,k′ fp64) or None (identity/positive/floor
-    are dedicated constructions). h̄ is ALWAYS the PG1-native target, supplied by the caller."""
+    are dedicated constructions). h̄ is ALWAYS the PG1-native target, supplied by the caller.
+    `redraw_bases` = an independent same-recipe re-estimate's top-k (the reproducibility robustness
+    leg); `topsig_bank` = the π0.5 activation-covariance top-σ (transported positive)."""
     import torch
     from infra.pg.ctrliface_core import energy_matched_random
     from infra.pg.inherit_core import slice_k
@@ -93,6 +105,9 @@ def build_arm_Q(kind, L, k, bases, seed, X=None, hbar=None, topsig_bank=None, n_
         return None
     if kind == "saction":
         return slice_k(bases[L], k)
+    if kind == "saction_redraw":
+        assert redraw_bases is not None, "saction_redraw needs the re-bank full-Gram top-k"
+        return slice_k(redraw_bases[L], k)
     if kind == "random_k":
         return random_basis(d, k, seed, "cpu", torch.float64)
     if kind == "random_energy":

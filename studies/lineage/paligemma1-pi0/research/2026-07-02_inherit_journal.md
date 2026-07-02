@@ -225,3 +225,45 @@ cannot reproduce it exactly. My >0.98 gate was structurally impossible.
   floor (catches a genuine wiring break, not noise); (c) Arm O uses THIS self-consistent full Gram
   for its {top-k, mass-tail, mid-band} families (the frozen bank lacks a full spectrum) — disclosed;
   Arm G keeps the frozen bank. Relaunching.
+
+## 2026-07-02 (cont.) — pi05_bank v2 GREEN; the S_action reproducibility is LOW (first-class finding)
+
+**`results/inherit_pi05_bank` exit=0 (g6e.4xlarge). Reproducibility of the frozen bank vs an
+independent same-recipe re-estimate (principal-angle overlap, mean/min over 18 layers):**
+
+| k | mean overlap | min | random-subspace floor (k/2048) |
+|---|---|---|---|
+| 1 | **0.124** | 0.000 | 0.0005 |
+| 16 (=k*) | **0.361** | 0.241 | 0.008 |
+| 32 | 0.387 | 0.267 | 0.016 |
+| 64 | 0.415 | 0.319 | 0.031 |
+| 128 | 0.461 | 0.387 | 0.062 |
+
+**Reading.** The activation-gradient Gram `G_L = Σ∇ℓ∇ℓᵀ` of a flow-matching policy is estimated under
+sampled (timestep, noise); at the discovery sample size (92,928 positions) its top-k eigvectors are
+only ~12–46% reproducible across draws — well above the random floor (so a real, enriched *subspace
+family* exists) but far from a canonical basis. The top-1 direction is near-non-reproducible (0.12,
+min 0.0). **This is a genuine property of the gradient-subspace instrument, not a bug — and it is
+itself a nameable structure: the control read is a noise-robust FAMILY of overlapping
+action-sensitive subspaces, not one basis.**
+
+**Consequences (all disclosed in the spec):**
+1. **Arm G stays well-posed** — the frozen bank's top-16 is a *specific, CTRLIFACE-causally-validated*
+   object (ablating it craters π0.5 control, RF 0.65, beats random). Testing whether THAT object is
+   inherited is meaningful regardless of reproducibility.
+2. **Asymmetric verdict scope:** a POSITIVE (transported directions crater PG1-VL beyond em-random)
+   is robust — real load-bearing directions predate the robot. A NULL is WEAKER — "this draw isn't
+   inherited" ≠ "the read is constructed" (another draw might transport). So H_constructed is
+   scoped: it requires the transport gate green AND is qualified by the draw-specificity.
+3. **The non-cop-out response — a REDRAW robustness arm (pre-freeze, exploratory):** I already hold a
+   SECOND independent draw (the re-bank full Gram, `bases_full.pt`). The diamond now also transports
+   the re-bank's top-k into PG1 (`saction_redraw`). If BOTH draws crater PG1-VL beyond em-random,
+   inheritance is a property of the *family* — a strictly stronger, draw-robust claim that directly
+   confronts the reproducibility threat instead of only disclosing it. Labeled exploratory; the
+   frozen-bank arm remains the pre-registered primary.
+4. **CTRLIFACE caveat (compounds the em-rank one):** CTRLIFACE's exact RF(k) values are draw-specific;
+   the PHENOMENON (a rank-16 action-sensitive subspace beats random) is likely draw-robust, but the
+   result doc conveys more basis-specificity than the instrument supports. Disclosure filed.
+
+**Now FREEZING:** substrate code-complete + validated (dry-run 48/48, offline green, Gate-0 green,
+pi05_bank green); redraw arm wired into disc/confirm; every fork pre-resolved. Tag next.
