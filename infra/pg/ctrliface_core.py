@@ -72,12 +72,14 @@ def apply_mean_ablation(x, Q, hbar):
     """out' = x − Q Qᵀ (x − h̄): mean-ablate the span(Q) component of x to h̄'s component.
     `x` is (..., d), `Q` is (d, k) orthonormal, `h̄` is (d,). Never zero (replace with h̄).
     Returns x' same shape/dtype as x. Pure — the projector_ablation.make_ablation_hook math,
-    kept here so the dry-run can test it without a hook. Computed in fp32 then cast back."""
+    kept here so the dry-run can test it without a hook. Computed in a dtype promoted to ≥fp32
+    (fp32 for a bf16/fp16 real hook — stability; fp64 for the fp64 dry-run — exactness), cast back."""
     import torch
     dt = x.dtype
-    xf = x.float()
-    Qf = Q.to(xf.dtype)
-    hf = hbar.to(xf.dtype)
+    cdt = torch.promote_types(dt, torch.float32)   # bf16/fp16/fp32 → fp32 ; fp64 → fp64
+    xf = x.to(cdt)
+    Qf = Q.to(cdt)
+    hf = hbar.to(cdt)
     coeff = (xf - hf) @ Qf              # (..., k)
     return (xf - coeff @ Qf.transpose(-1, -2)).to(dt)
 

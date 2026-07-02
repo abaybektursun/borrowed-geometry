@@ -16,6 +16,7 @@ import numpy as np
 import torch
 
 from infra.pg import ctrliface_core as CC
+from infra.pg import ctrliface_run as CR
 
 
 def _orthobasis(d, k, seed=0):
@@ -114,13 +115,13 @@ def test_energy_matched_random_removes_matched_energy():
 # ---------------------------------------------------------------------------
 def test_overlap_rails():
     d, k = 20, 4
-    A = _orthobasis(d, k, seed=8)
+    # A and B are disjoint orthonormal column-blocks of ONE orthonormal basis → mutually
+    # orthogonal by construction (can't rely on randn(d,k)/(d,2k) sharing columns: row-major fill).
+    full = _orthobasis(d, 2 * k, seed=8)
+    A = full[:, :k].contiguous()
+    B = full[:, k:2 * k].contiguous()
     ov_self, cos_self = CC.principal_angle_overlap(A, A)
     assert ov_self > 1 - 1e-9
-    # an orthogonal-complement subspace → overlap 0
-    full = _orthobasis(d, 2 * k, seed=8)               # same seed head → A is its first k cols
-    assert torch.allclose(full[:, :k], A, atol=1e-9)
-    B = full[:, k:2 * k]
     ov_orth, _ = CC.principal_angle_overlap(A, B)
     assert ov_orth < 1e-9, ov_orth
 
@@ -194,3 +195,74 @@ def test_disjoint_verdict_rule():
     assert CC.disjoint_verdict(0.30, 0.10, 0.9, 0.7) == "H_shared"
     # text-ablation craters control → H_shared
     assert CC.disjoint_verdict(0.02, 0.10, 0.4, 0.7) == "H_shared"
+
+
+# ---------------------------------------------------------------------------
+# 6. run-orchestration wiring (ctrliface_run) — the activation-gradient capture path,
+#    validated weight-free against manual autograd on a toy FROZEN nn.Module.
+# ---------------------------------------------------------------------------
+def _toy_frozen_net(d, seed=0):
+    import torch.nn as nn
+    torch.manual_seed(seed)
+    lin1, lin2 = nn.Linear(d, d).double(), nn.Linear(d, d).double()
+    net = nn.Sequential(lin1, lin2)
+    for p in net.parameters():
+        p.requires_grad_(False)                    # backbone FROZEN — the real regime
+    return net, lin1, lin2
+
+
+def test_accumulate_gram_matches_autograd_on_frozen_net():
+    d = 6
+    net, lin1, lin2 = _toy_frozen_net(d)
+    y = torch.randn(1, 3, d, dtype=torch.float64)
+    xs = [torch.randn(1, 3, d, dtype=torch.float64) for _ in range(2)]
+
+    def loss_fn(x):
+        return ((net(x) - y) ** 2).sum()
+
+    # capture-hook path (grad reaches the frozen layer's OUTPUT even though params are frozen)
+    G, npos = CR.accumulate_gram(net, lin1, loss_fn, xs, d, n_prefix=None)
+    assert npos == 2 * 3
+
+    # manual reference: anchor grad at h = lin1(x), backprop dL/dh
+    G_ref = torch.zeros(d, d, dtype=torch.float64)
+    for x in xs:
+        h = lin1(x).detach().requires_grad_(True)
+        (((lin2(h) - y) ** 2).sum()).backward()
+        g = h.grad.reshape(-1, d).double()
+        G_ref += g.transpose(0, 1) @ g
+    assert torch.allclose(G, G_ref, atol=1e-9), (G - G_ref).abs().max()
+
+
+def test_accumulate_gram_prefix_mask():
+    d = 5
+    net, lin1, lin2 = _toy_frozen_net(d, seed=1)
+    y = torch.randn(1, 4, d, dtype=torch.float64)
+    xs = [torch.randn(1, 4, d, dtype=torch.float64)]
+
+    def loss_fn(x):
+        return ((net(x) - y) ** 2).sum()
+
+    G, npos = CR.accumulate_gram(net, lin1, loss_fn, xs, d, n_prefix=2)
+    assert npos == 2                              # only the first 2 positions counted
+
+
+def test_harvest_hbar_trace_matches_manual():
+    d = 4
+    net, lin1, _ = _toy_frozen_net(d, seed=2)
+    xs = [torch.randn(1, 3, d, dtype=torch.float64) for _ in range(3)]
+    hbar, trace_C, n = CR.harvest_hbar_trace(lin1, lambda x: net(x), xs, d, n_prefix=None)
+    H = torch.cat([lin1(x).reshape(-1, d) for x in xs], 0).double()
+    assert n == H.shape[0]
+    assert torch.allclose(hbar, H.mean(0), atol=1e-9)
+    assert abs(trace_C - float(((H - H.mean(0)) ** 2).sum())) < 1e-6
+
+
+def test_proxy_deviation_positive_for_relevant_direction():
+    d = 5
+    net, lin1, _ = _toy_frozen_net(d, seed=3)
+    xs = [torch.randn(1, 3, d, dtype=torch.float64) for _ in range(2)]
+    hbar, _, _ = CR.harvest_hbar_trace(lin1, lambda x: net(x), xs, d)
+    Q = _orthobasis(d, 2, seed=9)                 # a real 2-dim subspace of the residual
+    D, per = CR.proxy_deviation(lin1, lambda x: net(x), xs, Q, hbar, n_prefix=None)
+    assert D > 0 and len(per) == 2 and all(p >= 0 for p in per)

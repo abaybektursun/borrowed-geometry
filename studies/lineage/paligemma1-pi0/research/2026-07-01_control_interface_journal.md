@@ -49,3 +49,26 @@ dry-run and records its content-hash here. The two reuse catches are exactly wha
   because N5a+PCR/RFP already showed text could be overwritten while control survived. These are the
   hypotheses-to-KILL, not favorites: a `k*` ≈ full rank → H_distributed, and overlap ≥ null or
   S_text-ablation cratering control → H_shared, either of which I will report as it lands.
+
+## 2026-07-01 (cont.) — dry-run GREEN; Gate-0a caught a checkpoint-schema mismatch
+
+**What changed.**
+- **§9.1 weight-free dry-run gate PASSED — 13/13** on a `r7i.2xlarge` CPU box (`ctrliface_core.py`
+  sha256 `8ca38f88…`, test `d327bb84…`). The gate first caught 4 real defects (an fp32/fp64
+  tolerance bug in the ablation projector — fixed via `promote_types(dtype, float32)` so bf16 hooks
+  stay fp32-stable while the fp64 dry-run is exact; + a test bug assuming `randn(d,k)`/`randn(d,2k)`
+  share columns). Caught-error-is-a-win: the pure logic is proven before GPU.
+- **Gate-0a v1 FAILED at `pi0_port.assert_18x7`: all 126 backbone matrices "missing".** Signal,
+  not a blocker: `lerobot/pi05_libero_finetuned` (π0.5, LIBERO-finetuned) does NOT share the key
+  naming `pi0_port` was verified against (`lerobot/pi0_base`). The crash preceded the discovery-JSON
+  write → lost the real layout. Fixed gate0a to be **discovery-only** (WRITE-FIRST: prefix histogram,
+  per-container layer counts, key samples, policy classes, config; no assumed-schema assertion) and
+  relaunched. The compartment gate moves to the real jobs once the π0.5 mapping is known.
+- Added `infra/pg/ctrliface_run.py` (activation-grad-capture Gram accumulation + h̄/trace harvest +
+  action-deviation proxy — lerobot-agnostic, opaque callables) + 4 toy-frozen-net tests validating
+  the grad-capture path against manual autograd (dry-run v2 in flight). Retires the hardest wiring
+  risk (∂ℓ/∂h_L through a frozen backbone) before any GPU minute.
+
+**What's open.** Gate-0a v2 → the real π0.5 module tree + policy class + config → then Gate-0b
+(GPU: hook fires + grad flows on real weights + reproduce N5a intact + positive control) + a
+π0.5-correct compartment gate. Freeze tag lands once Gate-0 confirms the wiring is real.

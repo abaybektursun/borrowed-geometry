@@ -96,35 +96,45 @@ def main():
     from collections import Counter
     pref = Counter(".".join(k.split(".")[:4]) for k in keyshapes)
     rep["prefix_histogram_top40"] = pref.most_common(40)
-    # sample keys per compartment
-    def _sample(sub, n=6):
+    # sample keys per compartment (broad substrings — the real naming is what we're learning)
+    def _sample(sub, n=12):
         return [k for k in keyshapes if sub in k][:n]
     rep["sample_language_model"] = _sample("language_model")
     rep["sample_gemma_expert"] = _sample("gemma_expert")
     rep["sample_vision_tower"] = _sample("vision_tower")
+    rep["sample_layers0"] = [k for k in keyshapes if ".layers.0." in k][:20]
+    rep["sample_layers1"] = [k for k in keyshapes if ".layers.1." in k][:6]
+    # every distinct layer-index seen under each *.layers.N.* container (→ #decoder layers)
+    import re
+    layer_containers = {}
+    for k in keyshapes:
+        m = re.search(r"(.*)\.layers\.(\d+)\.", k)
+        if m:
+            layer_containers.setdefault(m.group(1), set()).add(int(m.group(2)))
+    rep["layer_containers"] = {c: sorted(v)[-1] + 1 for c, v in layer_containers.items()}  # max idx+1
 
-    # 4. THE hard assertion — pi0_port compartment gate on the real keys.
+    # 4. Compartment structure — REPORT ONLY (this is a discovery job; the pi0_port gate assumes
+    # the pi0_base naming and π0.5-LIBERO may differ — do NOT hard-assert an assumed schema here).
     from infra.pg import pi0_port
-    # build a {key: tiny-shim} carrying .ndim so decoder_matrices/assert_18x7 work off headers
     class _Shim:
         def __init__(self, shape): self._shape = tuple(shape); self.ndim = len(shape)
     sd = {k: _Shim(v) for k, v in keyshapes.items()}
-    backbone = pi0_port.remap_backbone_lm(sd)              # asserts no gemma_expert leak
+    backbone = pi0_port.remap_backbone_lm(sd)              # (still asserts no gemma_expert leak — real)
     matrices = pi0_port.decoder_matrices(backbone)
-    ordered = pi0_port.assert_18x7(matrices)               # asserts full 18×7 spine
-    rep["compartment_gate"] = {
-        "backbone_keys": len(backbone),
-        "decoder_matrices": len(matrices),
-        "assert_18x7_ok": True,
-        "first_matrices": ordered[:6],
-        "backbone_prefix": pi0_port.BACKBONE_LM_PREFIX,
+    rep["compartment_report"] = {
+        "backbone_prefix_assumed": pi0_port.BACKBONE_LM_PREFIX,
+        "backbone_keys_under_assumed_prefix": len(backbone),
+        "decoder_matrices_matched": len(matrices),
+        "decoder_matrix_keys_sample": sorted(matrices)[:20],
+        "backbone_key_sample": sorted(backbone)[:20],
     }
 
-    (out / "gate0a.json").write_text(json.dumps(rep, indent=2, default=str))
+    (out / "gate0a.json").write_text(json.dumps(rep, indent=2, default=str))     # WRITE FIRST
     print("GATE0A_OK", json.dumps({"lerobot": rep["lerobot"],
                                    "policy_classes": list(rep["policy_classes"].keys()),
                                    "n_keys": rep["n_keys"],
-                                   "compartment_gate": rep["compartment_gate"]}, default=str))
+                                   "layer_containers": rep["layer_containers"],
+                                   "compartment_report": rep["compartment_report"]}, default=str))
 
 
 if __name__ == "__main__":
