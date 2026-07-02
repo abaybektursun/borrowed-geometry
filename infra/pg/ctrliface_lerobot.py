@@ -71,7 +71,21 @@ def _episodes_for_suites(meta, suites):
     if eps is None:
         return None
     keep = []
-    # pandas DataFrame path (0.5.x)
+    # HF datasets.Dataset path (0.5.2 — Gate-0c confirmed)
+    if hasattr(eps, "column_names"):
+        cols = eps.column_names
+        col = "tasks" if "tasks" in cols else ("task" if "task" in cols else None)
+        if col is None:
+            return None
+        has_epi = "episode_index" in cols
+        for i in range(len(eps)):
+            row = eps[i]
+            val = row[col]
+            text = (" ".join(val) if isinstance(val, (list, tuple)) else str(val)).lower()
+            if any(s in text for s in suites):
+                keep.append(int(row["episode_index"]) if has_epi else i)
+        return sorted(keep)
+    # pandas DataFrame path
     if hasattr(eps, "iterrows"):
         col = "tasks" if "tasks" in eps.columns else ("task" if "task" in eps.columns else None)
         if col is None:
