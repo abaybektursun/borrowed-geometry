@@ -55,14 +55,21 @@ def _dump_fns(modname, substrs):
 
 
 def _df_head(obj, n=3):
-    """Serialize a pandas DataFrame/Series (or dict/list) head for inspection."""
-    if hasattr(obj, "columns"):
+    """Serialize a pandas DataFrame / HF Dataset / Series / dict / list head for inspection."""
+    if obj is None:
+        return None
+    if hasattr(obj, "columns") and hasattr(obj, "head"):          # pandas DataFrame
         return {"type": "DataFrame", "columns": list(obj.columns), "len": int(len(obj)),
                 "head": obj.head(n).to_dict(orient="records")}
-    if hasattr(obj, "to_dict"):
+    if hasattr(obj, "column_names"):                              # HF datasets.Dataset
+        return {"type": "HFDataset", "columns": list(obj.column_names), "len": int(len(obj)),
+                "head": [obj[i] for i in range(min(n, len(obj)))]}
+    if hasattr(obj, "to_dict") and hasattr(obj, "items"):         # pandas Series
         return {"type": "Series", "len": int(len(obj)), "head": dict(list(obj.items())[:n])}
     if isinstance(obj, dict):
         return {"type": "dict", "len": len(obj), "head": dict(list(obj.items())[:n])}
+    if isinstance(obj, (list, tuple)):
+        return {"type": "list", "len": len(obj), "head": list(obj[:n])}
     return {"type": str(type(obj)), "repr": str(obj)[:400]}
 
 
