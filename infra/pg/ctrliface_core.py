@@ -200,6 +200,69 @@ def rf_control(success_ablate, success_intact, floor):
     return (float(success_ablate) - float(floor)) / denom
 
 
+def _rf_from_pooled(pool_ablate, pool_intact, floor):
+    import numpy as np
+    mi = float(np.mean(pool_intact))
+    denom = mi - floor
+    if denom <= 1e-9:
+        return float("nan")
+    return (float(np.mean(pool_ablate)) - floor) / denom
+
+
+def rf_cluster_bootstrap(ablate_by_task, intact_by_task, floor, n_boot=2000, seed=1337):
+    """Task-CLUSTER bootstrap 95% CI on RF_control (spec §2/§7: resample TASKS, not episodes).
+    `*_by_task` = {task_id: 1-D array of per-episode successes}. Point RF is on the full data; each
+    bootstrap resamples the task set with replacement, pools those tasks' episodes, recomputes RF.
+    Returns {rf, ci:[lo,hi], success_ablate, success_intact, n_tasks}."""
+    import numpy as np
+    tasks = sorted(set(ablate_by_task) & set(intact_by_task))
+    assert tasks, "no shared tasks between ablate and intact"
+    a_all = np.concatenate([np.asarray(ablate_by_task[t], float) for t in tasks])
+    i_all = np.concatenate([np.asarray(intact_by_task[t], float) for t in tasks])
+    point = _rf_from_pooled(a_all, i_all, floor)
+    rng = np.random.default_rng(seed)
+    boots = []
+    T = len(tasks)
+    for _ in range(n_boot):
+        samp = rng.integers(0, T, size=T)
+        pa = np.concatenate([np.asarray(ablate_by_task[tasks[j]], float) for j in samp])
+        pi = np.concatenate([np.asarray(intact_by_task[tasks[j]], float) for j in samp])
+        boots.append(_rf_from_pooled(pa, pi, floor))
+    boots = np.asarray([b for b in boots if np.isfinite(b)])
+    lo, hi = float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
+    return {"rf": point, "ci": [lo, hi], "success_ablate": float(a_all.mean()),
+            "success_intact": float(i_all.mean()), "n_tasks": T}
+
+
+def gap_cluster_bootstrap(saction_by_task, random_by_task, intact_by_task, floor,
+                          n_boot=2000, seed=1337):
+    """The DECISIVE H_interface statistic: task-cluster bootstrap of the gap
+    (RF_random_energy − RF_Saction). SAME resampled task set drives both RFs each draw (paired).
+    Returns {gap, ci:[lo,hi], ci_lo}. ci_lo > δ ⇒ S_action beats the energy-matched null (§6)."""
+    import numpy as np
+    tasks = sorted(set(saction_by_task) & set(random_by_task) & set(intact_by_task))
+    assert tasks, "no shared tasks across S_action/random/intact"
+
+    def _pool(by_task, js):
+        return np.concatenate([np.asarray(by_task[tasks[j]], float) for j in js])
+
+    idx = np.arange(len(tasks))
+    point = (_rf_from_pooled(_pool(random_by_task, idx), _pool(intact_by_task, idx), floor)
+             - _rf_from_pooled(_pool(saction_by_task, idx), _pool(intact_by_task, idx), floor))
+    rng = np.random.default_rng(seed)
+    T = len(tasks)
+    boots = []
+    for _ in range(n_boot):
+        js = rng.integers(0, T, size=T)
+        pi = _pool(intact_by_task, js)
+        g = (_rf_from_pooled(_pool(random_by_task, js), pi, floor)
+             - _rf_from_pooled(_pool(saction_by_task, js), pi, floor))
+        boots.append(g)
+    boots = np.asarray([b for b in boots if np.isfinite(b)])
+    lo, hi = float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
+    return {"gap": point, "ci": [lo, hi], "ci_lo": lo}
+
+
 def interface_verdict(rf_saction, rf_random_energy_lo_gap, tau_low, delta, monotone_ok):
     """Frozen §6 rule for Axis 1. `rf_saction` = RF under S_action ablation on the SEALED
     split; `rf_random_energy_lo_gap` = cluster-bootstrap CI-LOWER of (RF_random_energy −

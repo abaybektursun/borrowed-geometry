@@ -177,6 +177,31 @@ def test_rf_control_and_dynamic_range_guard():
         CC.rf_control(0.2, 0.25, 0.25)
 
 
+def test_rf_cluster_bootstrap_rails():
+    import numpy as np
+    tasks = [f"t{i}" for i in range(8)]
+    intact = {t: np.ones(5) for t in tasks}          # intact always succeeds
+    ablate0 = {t: np.zeros(5) for t in tasks}        # ablation always fails
+    r = CC.rf_cluster_bootstrap(ablate0, intact, floor=0.0, n_boot=300, seed=1)
+    assert abs(r["rf"] - 0.0) < 1e-9 and r["ci"][0] <= 0.0 <= r["ci"][1] + 1e-9
+    ablate1 = {t: np.ones(5) for t in tasks}         # ablation harmless
+    r1 = CC.rf_cluster_bootstrap(ablate1, intact, floor=0.0, n_boot=300, seed=1)
+    assert abs(r1["rf"] - 1.0) < 1e-9
+
+
+def test_gap_cluster_bootstrap_decisive():
+    import numpy as np
+    tasks = [f"t{i}" for i in range(10)]
+    intact = {t: np.ones(6) for t in tasks}
+    saction = {t: np.zeros(6) for t in tasks}        # S_action ablation craters control (RF=0)
+    randen = {t: np.ones(6) for t in tasks}          # energy-random preserves control (RF=1)
+    g = CC.gap_cluster_bootstrap(saction, randen, intact, floor=0.0, n_boot=300, seed=2)
+    assert abs(g["gap"] - 1.0) < 1e-9 and g["ci_lo"] > 0.3          # decisive: beats the null
+    # null case: S_action ablation == energy-random → gap ~0, CI straddles 0
+    g0 = CC.gap_cluster_bootstrap(intact, intact, intact, floor=0.0, n_boot=300, seed=2)
+    assert abs(g0["gap"]) < 1e-9
+
+
 def test_interface_verdict_rule():
     # crater + beats energy-null + monotone → H_interface
     assert CC.interface_verdict(0.1, 0.5, tau_low=0.3, delta=0.3, monotone_ok=True) == "H_interface"
