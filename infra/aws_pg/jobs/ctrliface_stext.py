@@ -51,10 +51,14 @@ def main():
     rep = {"k_max": a.k_max, "n_text": a.n_text, "corpus": "libero_task_descriptions"}
 
     # --- π0.5 decoder → text-runnable Gemma-1 shell (base embed/head, π0.5 decoder layers) ---
-    policy = LR.load_policy()
+    # Load the policy on CPU (we only need its decoder state_dict); the GPU is reserved for the
+    # swapback text model. Avoids the 24 GB OOM from holding policy + swapback on-GPU together.
+    policy = LR.load_policy(device="cpu")
     backbone, _layers, d = LR.get_backbone(policy)
     decoder_sd = {k: v.detach().cpu() for k, v in backbone.state_dict().items()}
-    del policy
+    del backbone, policy
+    import gc
+    gc.collect()
     torch.cuda.empty_cache()
     text_model, info = VS.load_swapback_model(decoder_sd, "cuda")
     # do NOT freeze — loss.requires_grad needs a grad-requiring param (see discovery note); the
