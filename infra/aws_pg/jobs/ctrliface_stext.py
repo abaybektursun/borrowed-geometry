@@ -55,7 +55,10 @@ def main():
     # swapback text model. Avoids the 24 GB OOM from holding policy + swapback on-GPU together.
     policy = LR.load_policy(device="cpu")
     backbone, _layers, d = LR.get_backbone(policy)
-    decoder_sd = {k: v.detach().cpu() for k, v in backbone.state_dict().items()}
+    # EXCLUDE embed_tokens/lm_head — the swapback keeps the BASE Gemma-1 embed/head as the fixed
+    # readout instrument and swaps only the decoder matrices+norms (vlat_swapback contract).
+    decoder_sd = {k: v.detach().cpu() for k, v in backbone.state_dict().items()
+                  if not any(e in k for e in ("embed_tokens", "lm_head"))}
     del backbone, policy
     import gc
     gc.collect()
