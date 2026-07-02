@@ -112,3 +112,31 @@ in-process rollout API (for intact-success P7 + the positive control). Then free
 **What's open.** Gate-0c → processor recipe + `n_prefix` + the in-process rollout API. Then the LAST
 build: the ablation-rollout harness (env + hooked policy + success) → controls + confirmation jobs +
 S_text (Arm B). Then freeze (final dry-run green) → controls → discovery → sealed confirmation → grid.
+
+## 2026-07-01 (cont.) — rollout API pinned; the whole GPU pipeline is code-complete
+
+**What changed.**
+- **Gate-0c source dumps (CPU, ran before the metadata crash) pinned the rollout API (lerobot 0.5.2):**
+  `lerobot.scripts.lerobot_eval.rollout(env, policy, env_pre, env_post, pre, post, seeds)` →
+  `{success:(n,seq)bool, done, reward, action}`; `lerobot.envs.factory.make_env_config("libero",
+  task=…, task_ids=[…])` → `make_env(cfg, n_envs)` → `make_env_pre_post_processors(env_cfg, policy.config)`;
+  policy processors via `make_pre_post_processors(policy.config, pretrained_path, dataset_stats)`.
+  **Reusing lerobot's own rollout with a HOOK-instrumented policy** is the clean path (correct
+  obs/action/normalization by construction — the N5a lesson). `predict_action_chunk` exists (proxy target);
+  obs single-frame; action chunk 50. Two more benign 0c bugs fixed (config-not-policy processor arg;
+  `meta.tasks`/`episodes` are HF `Dataset`s, not DataFrames).
+- **Built the whole GPU pipeline (code-complete, all py_compiled):** `ctrliface_rollout_lerobot`
+  (make_libero_vecenv + eval_task: install ablation → lerobot `rollout` → per-episode `success.any(seq)`);
+  `ctrliface_controls` (Gate-0/P7 intact-reproduction + dead-backbone floor + control sweep on the
+  DISCOVERY suites → **freeze τ_low/τ_high/δ** from control data); `ctrliface_confirm` (Arm-A MDE: sealed
+  goal+long, k-sweep {S_action / energy-matched-random / identity} at L* + depth profile at k* + the
+  decisive `gap_cluster_bootstrap` ci_lo → frozen `interface_verdict`). Energy-matched null uses
+  per-(L,k) removed-energy from cached discovery activations.
+- **GPU capacity crunch in us-east-1** (g6e/p5 dry across all AZs) → Gate-0c moved to CPU (r7i, Standard
+  quota); the GPU forward/grad confirmation + the whole execution wait for capacity to return (retry with a
+  broad fallback list + backoff). All jobs self-terminate → zero idle spend throughout.
+
+**What's open.** Final dry-run (validates the mean-replace + ablation-kind tests → the freeze gate) →
+**FREEZE** (tag + hash). Then execute on GPU when capacity returns: discovery (Gram → S_action) → controls
+(freeze thresholds) → confirmation (sealed, unblind once) → grid + figures. S_text/Arm-B (overlap +
+S_text→control) is corroboration, built after the Arm-A MDE lands.
