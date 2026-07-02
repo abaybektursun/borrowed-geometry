@@ -24,6 +24,8 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    # pytest is not guaranteed in the AMI; ensure it (idempotent, cheap). numpy/torch are baked.
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pytest"], check=True)
     rep = {"suites": {}, "sha256": {}}
     for f in HASHED:
         rep["sha256"][f] = hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()

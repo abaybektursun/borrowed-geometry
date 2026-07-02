@@ -48,11 +48,20 @@ def main():
     SH.install_pg()
 
     # --- A: bank + selection ---
-    bases, _pi_hbars, _pi_traces = SH.load_bank()
+    bases, _pi_hbars, pi_traces = SH.load_bank()
     sel = SH.resolve_selection()
     rep["bank"] = {"layers": len(bases), "shape": list(bases[0].shape)}
     rep["selection"] = sel
     assert max(sel["k_grid"]) <= bases[0].shape[1]
+    # audit item 7: the em-rank the CTRLIFACE controls/confirm jobs ACTUALLY used — E_target from a
+    # small activation capture over tr(C) from the 48-batch bank (mixed rows). Recorded here from
+    # the artifacts verbatim so the CTRLIFACE disclosure can quote a number, not a suspicion.
+    cc = json.loads(pathlib.Path("/tmp/inherit/ctrliface_controls.json").read_text())
+    from infra.pg.ctrliface_core import energy_matched_rank
+    r_e_used = energy_matched_rank(cc["E_target_Lk"], pi_traces[int(cc["L"])], 2048)
+    rep["ctrliface_em_rank_audit"] = {"E_target_Lk": cc["E_target_Lk"],
+                                      "bank_trace_L": pi_traces[int(cc["L"])],
+                                      "k_intended": int(cc["k"]), "r_e_used": int(r_e_used)}
     _w()
 
     # --- B: U_unt at the selected layers ---
