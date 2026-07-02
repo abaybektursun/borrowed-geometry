@@ -80,7 +80,7 @@ def main():
     # cache discovery activations per layer (for energy-matched-null E_target per (L,k))
     meta = LR.dataset_meta()
     dt = LR.build_delta_timestamps(policy, meta)
-    loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=LR.DISCOVERY_SUITES, batch_size=2, seed=1)
+    loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=None, batch_size=2, seed=1)
     Xcache = {L: [] for L in range(len(layers))}
 
     def _mk(L):

@@ -88,8 +88,7 @@ def main():
     # NOT valid (grad vs activation). Measure directly on a few demo batches:
     meta = LR.dataset_meta()
     dt = LR.build_delta_timestamps(policy, meta)
-    loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=LR.DISCOVERY_SUITES,
-                                   batch_size=2, seed=a.seed)
+    loader, _, _ = LR.build_loader(LR.DATASET_REPO, dt, suites=None, batch_size=2, seed=a.seed)
     from infra.pg.ctrliface_run import harvest_hbar_trace  # reuse activation capture
     # capture activations at L over a few batches to measure removed energy of S_action[:, :k]
     import itertools

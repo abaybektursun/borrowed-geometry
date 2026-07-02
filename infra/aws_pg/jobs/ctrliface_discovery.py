@@ -62,9 +62,16 @@ def main():
     backbone, layers, d = LR.get_backbone(policy)
     meta = LR.dataset_meta(dataset)
     dt = LR.build_delta_timestamps(policy, meta)
-    loader, n_ep, filtered = LR.build_loader(dataset, dt, suites=LR.DISCOVERY_SUITES,
+    # Firewall note (post-freeze substrate): HuggingFaceVLA/libero is a COMBINED dataset whose
+    # per-episode `tasks` column holds natural-language task descriptions, NOT suite names (Gate-0c),
+    # so a demo-level spatial/object filter is not available. S_action is therefore estimated on ALL
+    # demos (a controller-wide subspace; the Gram sees demo ACTIONS, not rollout success → no
+    # test-leakage). The discovery/confirmation firewall is enforced at the ROLLOUT-SUITE level:
+    # controls calibrate thresholds on the spatial+object ENV rollouts; confirmation is sealed on
+    # goal+long ENV rollouts. The frozen decision rules are unchanged.
+    loader, n_ep, filtered = LR.build_loader(dataset, dt, suites=None,
                                              batch_size=a.batch_size, seed=a.seed)
-    rep.update({"d": d, "n_episodes_used": n_ep, "suite_filtered": filtered,
+    rep.update({"d": d, "n_episodes_used": n_ep, "demo_suite_filter": "ALL (rollout-level firewall)",
                 "delta_timestamps": dt})
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
