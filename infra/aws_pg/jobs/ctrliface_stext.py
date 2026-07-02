@@ -36,6 +36,8 @@ def main():
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
     _install()
+    import os
+    os.environ["TORCHDYNAMO_DISABLE"] = "1"
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch
@@ -55,8 +57,8 @@ def main():
     del policy
     torch.cuda.empty_cache()
     text_model, info = VS.load_swapback_model(decoder_sd, "cuda")
-    for p in text_model.parameters():
-        p.requires_grad_(False)                        # activation-grad Gram only
+    # do NOT freeze — loss.requires_grad needs a grad-requiring param (see discovery note); the
+    # text model is 2.5B so param grads fit easily. h_L.grad still flows to layers[L].
     layers = text_model.model.layers
     assert len(layers) == 18, f"swapback layers {len(layers)} != 18"
     rep["d"], rep["swapback_info"] = d, {k: str(v) for k, v in info.items()}

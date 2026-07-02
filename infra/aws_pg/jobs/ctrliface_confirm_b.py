@@ -52,6 +52,8 @@ def main():
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
     _install()
+    import os
+    os.environ["TORCHDYNAMO_DISABLE"] = "1"
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch

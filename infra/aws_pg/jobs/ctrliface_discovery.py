@@ -47,6 +47,8 @@ def main():
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
     _install()
+    import os
+    os.environ["TORCHDYNAMO_DISABLE"] = "1"   # eager forward; skip lerobot's compiled-matmul triton autotune
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch
@@ -60,11 +62,11 @@ def main():
 
     policy = LR.load_policy()
     backbone, layers, d = LR.get_backbone(policy)
-    # The activation-space Gram needs only ∂loss/∂h_L (anchored by the capture hook), NOT param
-    # grads — freezing all params ~halves backward peak memory (no param-grad buffers), which lets
-    # discovery fit a 24 GB GPU. Validated by the frozen-net dry-run test.
-    for p in policy.parameters():
-        p.requires_grad_(False)
+    # NOTE: do NOT freeze params. PI05Policy.forward's flow-matching loss only requires grad when
+    # some param does (freezing → loss.requires_grad=False; the hook's requires_grad injection does
+    # not propagate through the policy's forward the way it does for a plain nn.Module). The graph
+    # still connects h_L → loss (the "frozen-ish" backbone is in the forward graph), so h_L.grad is
+    # well-defined. Needs a ≥48 GB GPU for the backward (param grads). torch-compile disabled below.
     meta = LR.dataset_meta(dataset)
     dt = LR.build_delta_timestamps(policy, meta)
     # Firewall note (post-freeze substrate): HuggingFaceVLA/libero is a COMBINED dataset whose
