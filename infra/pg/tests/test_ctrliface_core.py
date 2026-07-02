@@ -293,6 +293,18 @@ def test_pi05_capture_and_meanreplace_transforms():
     assert torch.allclose(out2[0], hbars[1].expand(1, seq, d)) and out2[1] == "e"
 
 
+def test_pi05_pre_hook_ablate_and_replace():
+    d, k, seq = 6, 2, 4
+    Q = _orthobasis(d, k, seed=21); hbar = torch.zeros(d, dtype=torch.float64)
+    hs = torch.randn(1, seq, d, dtype=torch.float64)
+    out = PH.make_pre_hook_ablate(Q, hbar)(None, (hs, "pos"))       # ablate the layer INPUT (args[0])
+    assert torch.allclose(out[0] @ Q, torch.zeros(1, seq, k, dtype=torch.float64), atol=1e-9)
+    assert out[1] == "pos"                                          # trailing args preserved
+    hb = torch.arange(d, dtype=torch.float64)
+    out2 = PH.make_pre_hook_replace(hb)(None, (hs,))
+    assert torch.allclose(out2[0], hb.expand(1, seq, d))
+
+
 def test_pi05_mean_accum_transform():
     d = 4
     acc = {0: {"sum": torch.zeros(d, dtype=torch.float64), "sq": 0.0, "n": 0}}

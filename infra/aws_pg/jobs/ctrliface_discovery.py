@@ -144,7 +144,7 @@ def main():
                                   "D≈0 ⇒ ablation not reaching inference (needs forward-hook path)"}
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
-    print("DISCOVERY_OK", json.dumps({"L_star": L_star, "k_star": k_star,
+    print("DISCOVERY_OK", json.dumps({"L_star": L_star, "k_star": pk,
                                       "gram_positions": npos, "n_episodes": n_ep,
                                       "peak_gap": rep["provisional"]["peak_gap"]}, default=str))
 

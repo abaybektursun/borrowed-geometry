@@ -79,6 +79,36 @@ def make_mean_replace_transform(hbars, n_prefix=None):
     return tf
 
 
+def make_pre_hook_ablate(Q, hbar, n_prefix=None):
+    """forward_PRE_hook for a standard decoder layer (Path-1 inference `language_model.forward`):
+    mean-ablate span(Q)→h̄ on the layer INPUT hidden_states (args[0]) — the residual ENTERING layer L,
+    the SAME point S_action[L] characterizes. Returns modified positional args."""
+    def hook(_module, args):
+        hs = args[0]
+        Qd, hd = Q.to(hs.device), hbar.to(hs.device)
+        if n_prefix is None:
+            hs2 = apply_mean_ablation(hs, Qd, hd)
+        else:
+            hs2 = hs.clone()
+            hs2[:, :n_prefix, :] = apply_mean_ablation(hs[:, :n_prefix, :], Qd, hd)
+        return (hs2,) + tuple(args[1:])
+    return hook
+
+
+def make_pre_hook_replace(hbar, n_prefix=None):
+    """forward_PRE_hook: REPLACE the layer input residual with h̄ (positive/floor, Path-1)."""
+    def hook(_module, args):
+        hs = args[0]
+        hd = hbar.to(hs.device).to(hs.dtype)
+        hs2 = hs.clone()
+        if n_prefix is None:
+            hs2[:] = hd
+        else:
+            hs2[:, :n_prefix, :] = hd
+        return (hs2,) + tuple(args[1:])
+    return hook
+
+
 def make_mean_replace_at_transform(L_target, hbar, n_prefix=None):
     """REPLACE out[0] with h̄ at ONE layer (the full-read positive control at L_target)."""
     def tf(L, out):
@@ -180,19 +210,41 @@ def harvest_hbar_trace(policy, forward_fn, batches, d, n_prefix=None, n_layers=1
     return res, n
 
 
+@contextlib.contextmanager
 def ablate_residual(policy, L_target, Q, hbar, n_prefix=None):
-    """Context manager: mean-ablate h_L at layer L_target for the duration (rollout / proxy)."""
-    return _patched(policy, make_ablate_transform(L_target, Q, hbar, n_prefix))
+    """Mean-ablate the residual entering layer L_target for the duration — installs BOTH paths so the
+    ablation fires whether the forward is the joint training path (Path-3 compute_layer_complete →
+    monkeypatch) or the standard inference path (Path-1 language_model.forward → forward_pre_hook on
+    layers[L]). Idempotent (re-projecting an already-projected residual is a no-op)."""
+    layers = _backbone_layers(policy)
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(_patched(policy, make_ablate_transform(L_target, Q, hbar, n_prefix)))
+        h = layers[L_target].register_forward_pre_hook(make_pre_hook_ablate(Q, hbar, n_prefix))
+        stack.callback(h.remove)
+        yield
 
 
+@contextlib.contextmanager
 def mean_replace_all(policy, hbars, n_prefix=None):
-    """Context manager: dead-backbone floor — replace h_L with h̄ at every layer."""
-    return _patched(policy, make_mean_replace_transform(hbars, n_prefix))
+    """Dead-backbone floor — replace h_L with h̄ at EVERY layer (both paths)."""
+    layers = _backbone_layers(policy)
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(_patched(policy, make_mean_replace_transform(hbars, n_prefix)))
+        for i in range(len(layers)):
+            h = layers[i].register_forward_pre_hook(make_pre_hook_replace(hbars[i], n_prefix))
+            stack.callback(h.remove)
+        yield
 
 
+@contextlib.contextmanager
 def mean_replace_at(policy, L_target, hbar, n_prefix=None):
-    """Context manager: full-read positive control — replace h_L with h̄ at L_target only."""
-    return _patched(policy, make_mean_replace_at_transform(L_target, hbar, n_prefix))
+    """Full-read positive control — replace h_L with h̄ at L_target only (both paths)."""
+    layers = _backbone_layers(policy)
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(_patched(policy, make_mean_replace_at_transform(L_target, hbar, n_prefix)))
+        h = layers[L_target].register_forward_pre_hook(make_pre_hook_replace(hbar, n_prefix))
+        stack.callback(h.remove)
+        yield
 
 
 def proxy_deviation(policy, action_fn, batches, L, Q, hbar, seed=0, n_prefix=None):
