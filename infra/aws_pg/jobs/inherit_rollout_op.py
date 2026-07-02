@@ -161,16 +161,25 @@ def main():
         vecs = torch.as_tensor(full[L_bite]["vecs"], dtype=torch.float64)    # (d,d)
         total_mass = float(evals.sum())
         arm_o = {}
+        rep["arm_o"] = {"by_k": arm_o, "verdict": None}          # write progressively (survive a crash)
         for k in ARM_O_KGRID:
             topk_mass = float(evals[:k].sum())
             families = {"topk": vecs[:, :k]}
-            j, tmass, _ = IC.mass_matched_tail(evals, k)
-            families["tail"] = vecs[:, j:]                       # trailing block (matched mass)
-            lo, hi, mmass, _ = IC.mass_matched_mid(evals, k)
-            families["mid"] = vecs[:, lo:hi]
-            cell = {"captured_mass_frac": topk_mass / total_mass,
-                    "tail_start": j, "mid": [lo, hi], "tail_dims": vecs.shape[1] - j,
-                    "mid_dims": hi - lo}
+            cell = {"captured_mass_frac": topk_mass / total_mass}
+            # a mass-matched tail/mid may be INFEASIBLE — top-k already holds > the complement/mid
+            # mass (spectral concentration, itself H_privileged-consistent). Record + skip, no crash.
+            if topk_mass <= float(evals[k:].sum()):
+                j, tmass, _ = IC.mass_matched_tail(evals, k)
+                families["tail"] = vecs[:, j:]
+                cell.update(tail_start=j, tail_dims=int(vecs.shape[1] - j))
+            else:
+                cell["tail_infeasible"] = f"top-{k} mass {topk_mass:.3g} > complement {float(evals[k:].sum()):.3g}"
+            if k < (vecs.shape[1] // 2) and topk_mass <= float(evals[vecs.shape[1] // 2:].sum()):
+                lo, hi, mmass, _ = IC.mass_matched_mid(evals, k)
+                families["mid"] = vecs[:, lo:hi]
+                cell.update(mid=[int(lo), int(hi)], mid_dims=int(hi - lo))
+            else:
+                cell["mid_infeasible"] = True
             byfam = {}
             for fam, Q in families.items():
                 def mk(Qf=Q):
@@ -178,15 +187,20 @@ def main():
                 bt = _roll(policy, pre, post, L_bite, Q, hbar_L, mk, a.seed, tasks, a.n_episodes)
                 byfam[fam] = bt
                 cell[fam] = rf(bt)
-            cell["gap_tail_minus_topk"] = CC.gap_cluster_bootstrap(
-                byfam["topk"], byfam["tail"], intact, floor, seed=a.seed)  # RF(tail)−RF(topk)
+            if "tail" in byfam:                                  # decisive contrast (matched mass)
+                cell["gap_tail_minus_topk"] = CC.gap_cluster_bootstrap(
+                    byfam["topk"], byfam["tail"], intact, floor, seed=a.seed)  # RF(tail)−RF(topk)
             arm_o[f"k{k}"] = cell
             _w()
-        # verdict: H_privileged iff top-k craters BELOW the mass-matched tail at matched mass
-        privileged = any(arm_o[f"k{k}"]["gap_tail_minus_topk"]["ci_lo"] > DELTA_O_FLOOR
-                         for k in ARM_O_KGRID)
-        rep["arm_o"] = {"by_k": arm_o,
-                        "verdict": "H_privileged" if privileged else "H_spectral"}
+        # verdict: H_privileged iff top-k craters BELOW a FEASIBLE mass-matched tail (gap ci_lo>δ_O);
+        # infeasible tails (top-k mass > complement) are themselves concentration evidence, noted.
+        feasible = [k for k in ARM_O_KGRID if "gap_tail_minus_topk" in arm_o.get(f"k{k}", {})]
+        privileged = any(arm_o[f"k{k}"]["gap_tail_minus_topk"]["ci_lo"] > DELTA_O_FLOOR for k in feasible)
+        rep["arm_o"]["verdict"] = "H_privileged" if privileged else "H_spectral"
+        rep["arm_o"]["feasible_k"] = feasible
+        rep["arm_o"]["concentration_note"] = (
+            "mass-matched tail INFEASIBLE at k where top-k mass > complement — the Gram is top-heavy "
+            "(spectral concentration), consistent with a privileged-subspace read")
         _w()
 
     # ---------------- Arm P-causal ----------------
