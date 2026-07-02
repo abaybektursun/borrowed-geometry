@@ -409,3 +409,22 @@ was flat). So this null is at L14 and is CONSISTENT with the flat forward-L14, b
 the L0 locus where inheritance appears. A **G-reverse at L0** is the pre-specified follow-up (running
 it next). Rollout power is low (4 tasks, wide CIs) — the qualitative bar (beats-null + preserved)
 applies, per the frozen §8 rollout-power row.
+
+## 2026-07-02 — ARM C (content probes, descriptive/exploratory): the inherited directions preferentially carry scene content in PG1
+
+**`results/inherit_probes` exit=0 (after 2 transient infra retries — HF httpx, apt mirror). Ridge
+R² of the 8-dim robot state (joints+gripper) on the L14 residual, held-out-episode split.**
+
+| model | S_action R² | random-k R² | full R² |
+|---|---|---|---|
+| π0.5 | 0.974 | 0.961 | 0.996 |
+| PG1 twin (transported S_action, same robot images) | **0.766** | **0.498** | — |
+
+**Reading (exploratory).** In **π0.5**, scene state decodes ~equally from S_action and random-k
+(0.974 vs 0.961) — the robot policy's residual is saturated with proprioceptive state, so 16 random
+directions already capture it (no S_action-specificity). In the **PG1 twin**, S_action beats random-k
+by **+0.27** (0.766 vs 0.498): the SAME directions the controller reads already preferentially encode
+scene-relevant content in PaliGemma-1 (which never saw robot state — it reads the scene from the
+image). **Mechanistic corroboration of inheritance:** the content is not built by robot-training; it
+pre-exists in the same directions in the pretrained model. Descriptive/exploratory (no confirmatory
+weight, per #7).
