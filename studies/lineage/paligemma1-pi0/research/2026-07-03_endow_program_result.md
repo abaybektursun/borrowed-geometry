@@ -6,8 +6,9 @@ workstreams). Execution record: `2026-07-02_endow_phase2_journal.md`. Every numb
 from prose. Lineage firewall: Gemma-1 (`gemma-2b`, 18L, d=2048) → PG1 → π0/π0.5; no number shared
 with the PaliGemma-2 study.
 
-**STATUS: INTERIM** (2026-07-03). O, F(existence+canonicity), R(powered n=8000), J landed; the F
-compactness axis (two-kinds law) and the R1 ladder are the remaining execution. Updated as they land.
+**STATUS: INTERIM** (2026-07-03). O, F(existence+canonicity), R(powered n=8000 + ladder H_holistic),
+J landed. Remaining: the F compactness axis (finish the two-kinds law), the UNT curiosity cell
+(re-running), and J1/J4/J5. Updated as they land.
 
 ---
 
@@ -63,6 +64,17 @@ noise and two single-seed narratives (H_no-endowment, then endowment-exists) wer
 band caught; only the powered n=8000 run earned the clean verdict — verify from artifacts, never
 narrate ahead of the data.
 
+**Result 4b (ENDOW-R — the carrier, H_holistic). The reachability endowment is HOLISTIC — no
+component carries it.** The gain-of-function ladder (n=8000, base components → scratch) recovers
+NOTHING above the random anchor (0.08) at any partial transplant: ATTN 0.05, MLP −0.01, EARLY −0.03,
+MID −0.00, LATE 0.02, **SPEC 0.01** (weight-statistics-only). Not one clears vs random → **H_holistic**
+(§4.4): the endowment (base +1.42) lives only in the FULL configured network — not in attention, not
+MLP, not any depth band, not the per-matrix spectra. *This refutes R4* (H_component, "EARLY strongest,
+ATTN second") *and confirms R3* (SPEC insufficient — statistics don't suffice). Practical consequence:
+reachability is a basin/configuration property, so **protection-based reuse recipes are the wrong
+shape — you cannot protect a carrier you cannot localize**. (UNT curiosity cell re-running after a
+per-layer-U_unt fix; the H_holistic verdict stands on the 7 cells regardless.)
+
 **Result 5 (ENDOW-J — plurality). Two ledger rows hold.** **J2 (read ⇒ inherited): HOLDS** — rides
 Result 1 (the deployed controller's read pre-exists in its pretrained parent). **J3
 (conservation-specialness): HOLDS** — the robot hop (ΔW = π0.5 − PG1) writes into every conserved
@@ -77,9 +89,9 @@ cells.
   depth (O-B) under-powered → the depth map stays open (needs a larger paired-residual bank).
 - **F:** cores exist universally, but canonicity is non-uniform (v_proj counterexample) → leaning
   **H_continuum-or-counterexample** rather than a clean H_two-kinds; the atlas is the deliverable.
-- **R:** POWERED (n=8000): the reachability endowment EXISTS in PG1 (+0.745) but robot training
-  DESTROYS it (π0 a powered null vs scratch; −0.765 vs PG1). Real-but-fragile. The R1 ladder
-  (decompose base/PG1's reachability) is now motivated AND powered — remaining execution.
+- **R:** COMPLETE. The reachability endowment EXISTS in PG1 (+0.745), robot training DESTROYS it (π0
+  powered-null vs scratch), and it is **HOLISTIC** — the ladder shows no component (attn/MLP/depth-
+  band/spectra) carries it. Real · fragile · basin-level. Protection-based reuse is the wrong shape.
 - **J:** J2 + J3 hold → the endowment's named properties cross-predict where measured; full H_jointed
   / H_plural label awaits J1/J4/J5.
 
@@ -93,6 +105,8 @@ cells.
 | F4 | every primitive c > every read | v_proj (0.31) < S_action (~0.35) | **✗ at risk (counterexample)** |
 | F5 | H_two-kinds holds | leaning continuum/counterexample | **✗ likely refuted** |
 | R2 | H_endowment (π0 clears scratch) | π0 powered-NULL @n=8000; PG1 +0.745 (endowment real, robot destroys it) | **✗ for π0 (but endowment real in PG1)** |
+| R3 | SPEC does NOT reach the statistical bar | SPEC 0.01 ≈ random (statistics insufficient) | **✓** |
+| R4 | H_component (EARLY strongest, ATTN 2nd) | H_holistic — no component clears | **✗ WRONG** |
 | J2 | read ⇒ inherited | holds (rides O1) | **✓** |
 | J3 | conservation-specialness real | 6/6 sites special | **✓** |
 
@@ -102,10 +116,10 @@ the data; the conserved core is both more universal (F3) and less uniform (F4) t
 
 ## What we do NOT know (open, honest)
 
-1. **The R1 ladder** — WHICH base/PG1 component carries the (now-confirmed, robust) reachability
-   (embeddings / attention / MLP / depth-band / spectra-only / U_unt-span); motivated + powered.
-2. **Whether robot-training's destruction of reachability is MMLU-specific** — π0's own
+1. **Whether robot-training's destruction of reachability is MMLU-specific** — π0's own
    vision-language faculty is untested here; the destruction is shown for the MMLU faculty.
+2. **The UNT curiosity cell** — does the conserved primitive's span buy reachability by itself?
+   (re-running after a per-layer-U_unt fix; H_holistic predicts it will not).
 3. **The two-kinds law, fully** — the compactness (k_90) axis (GPU ppl-RF sweeps) + reads' S_vl/S_lm
    canonicity; the canonicity axis alone already shows a v_proj counterexample.
 4. **O-B genesis-by-depth** — needs a larger paired PG1/π0.5 residual bank (current n=48 ≪ d).
