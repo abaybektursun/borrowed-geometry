@@ -231,3 +231,10 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   Powered resolution needs larger n (seed variance is a small-train-set artifact) → n=8000 run
   dispatched. The ladder is motivated by the robust base ceiling, but a partial-init cell will inherit
   the same seed noise at small n → run at the powered budget.
+- **2026-07-03 — ENDOW-J RESULT: J3 conservation_special — 6/6 sites (the boring branch is
+  REJECTED).** The robot hop (ΔW = π0.5 − PG1) writes into every conserved core U_unt-<site> STRICTLY
+  LESS than into a matched-random span: unt-frac 0.185–0.209 vs chance 0.250 (√(k/d)), non-overlapping
+  CIs at q/k/v/o/gate/up. The conservation is genuinely SPECIAL, not generic low-write → J3's frozen
+  killer does not fire; the invariant-core reading stands. §11 J3 (specialness real) **HOLDS**.
+  J-ledger so far: J2 (read⇒inherited) HOLDS (rides O), J3 (specialness) HOLDS; J1/J4/J5 pending the
+  F atlas + criticality cells. (Generalizes INHERIT R6 from q/k to all 6 sites, frame-clean.)
