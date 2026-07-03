@@ -6,9 +6,8 @@ workstreams). Execution record: `2026-07-02_endow_phase2_journal.md`. Every numb
 from prose. Lineage firewall: Gemma-1 (`gemma-2b`, 18L, d=2048) → PG1 → π0/π0.5; no number shared
 with the PaliGemma-2 study.
 
-**STATUS: INTERIM** (2026-07-03). O, F(existence+canonicity), J landed; R at n=1000 landed
-(underpowered) with a powered n=8000 run in flight; the F compactness axis (two-kinds law) and the
-R1 ladder are the remaining execution. This doc is updated as they land.
+**STATUS: INTERIM** (2026-07-03). O, F(existence+canonicity), R(powered n=8000), J landed; the F
+compactness axis (two-kinds law) and the R1 ladder are the remaining execution. Updated as they land.
 
 ---
 
@@ -50,15 +49,19 @@ capability-read** — a named counterexample on the canonicity clause. So cores 
 differ in kind: sharp MLP primitives vs a family-valued v-core. *Caveat:* the full two-kinds-law
 verdict awaits the compactness (k_90) axis (GPU ppl-RF sweeps) + reads' S_vl/S_lm canonicity.
 
-**Result 4 (ENDOW-R — potential, UNDERPOWERED). The reachability signal is seed-dominated at
-n=1000.** Frozen SAV relearn probe (r512), 3-seed band: base S_recover [0.88,0.99,1.06]=0.98 (stable),
-random [0.03,−0.03,0.07]=0.02 (stable), but **π0-vs-scratch per-seed [+0.05,+0.18,−0.13]** straddles
-0 (worst CI-lo −0.22) → neither a powered null nor a clear positive → **UNDERPOWERED** (§4.4). *What
-is robust:* base ≫ random (the probe works; pretraining DOES carry reachability), and π0 < PG1 in both
-measured seeds (consistent-sign hint that robot training erodes reachability). *Process (creed):* two
-single-seed narratives (H_no-endowment, then endowment-exists) were seed artifacts the band caught —
-no favorite hypothesis survived. A powered n=8000 run is in flight; the MMLU-scope caveat (π0 came
-from a weak-MMLU parent) is disclosed.
+**Result 4 (ENDOW-R — potential, POWERED). The reachability endowment is REAL but FRAGILE: it exists
+in PG1 and robot training DESTROYS it.** Frozen SAV relearn probe (r512) at the powered budget
+(n_train=8000): base S_recover 1.42, random 0.03, **PG1 0.77 [0.70,0.86]**, **π0 0.01 [−0.07,0.09]**.
+**PG1-vs-scratch = +0.745 [0.64,0.86]** (robust) ⇒ reachability-without-content EXISTS in-lineage — a
+VL-pretrained backbone re-learns MMLU far faster than a fair-scratch init, though MMLU was never its
+task (this KILLS the "MMLU-never-in-lineage" confound). **π0-vs-scratch = −0.02 [−0.10,+0.07]** = a
+POWERED null (CI width 0.17 ≪ base-ceiling G 1.39) ⇒ π0 re-learns MMLU no better than random.
+**π0-vs-PG1 = −0.765 [−0.89,−0.65]** ⇒ robot fine-tuning ERASED the reachability. So the endowment is
+real (PG1) but fragile: robot training destroys not just the *content* (known — deployed policies are
+text-dead) but the *re-learnability itself*. *Process (creed):* at n=1000 this was seed-dominated
+noise and two single-seed narratives (H_no-endowment, then endowment-exists) were artifacts the seed
+band caught; only the powered n=8000 run earned the clean verdict — verify from artifacts, never
+narrate ahead of the data.
 
 **Result 5 (ENDOW-J — plurality). Two ledger rows hold.** **J2 (read ⇒ inherited): HOLDS** — rides
 Result 1 (the deployed controller's read pre-exists in its pretrained parent). **J3
@@ -74,8 +77,9 @@ cells.
   depth (O-B) under-powered → the depth map stays open (needs a larger paired-residual bank).
 - **F:** cores exist universally, but canonicity is non-uniform (v_proj counterexample) → leaning
   **H_continuum-or-counterexample** rather than a clean H_two-kinds; the atlas is the deliverable.
-- **R:** n=1000 UNDERPOWERED; pretraining carries reachability (robust), π0 erodes it (hint) →
-  awaiting the powered n=8000 verdict before adjudicating H_endowment / component / holistic.
+- **R:** POWERED (n=8000): the reachability endowment EXISTS in PG1 (+0.745) but robot training
+  DESTROYS it (π0 a powered null vs scratch; −0.765 vs PG1). Real-but-fragile. The R1 ladder
+  (decompose base/PG1's reachability) is now motivated AND powered — remaining execution.
 - **J:** J2 + J3 hold → the endowment's named properties cross-predict where measured; full H_jointed
   / H_plural label awaits J1/J4/J5.
 
@@ -88,7 +92,7 @@ cells.
 | F3 | vo exists, mlp does NOT | ALL exist; MLP strongest (z −900+) | **✗ WRONG (refuted)** |
 | F4 | every primitive c > every read | v_proj (0.31) < S_action (~0.35) | **✗ at risk (counterexample)** |
 | F5 | H_two-kinds holds | leaning continuum/counterexample | **✗ likely refuted** |
-| R2 | H_endowment (π0 clears scratch) | underpowered at n=1000 (seed-dominated) | premature / pending |
+| R2 | H_endowment (π0 clears scratch) | π0 powered-NULL @n=8000; PG1 +0.745 (endowment real, robot destroys it) | **✗ for π0 (but endowment real in PG1)** |
 | J2 | read ⇒ inherited | holds (rides O1) | **✓** |
 | J3 | conservation-specialness real | 6/6 sites special | **✓** |
 
@@ -98,10 +102,10 @@ the data; the conserved core is both more universal (F3) and less uniform (F4) t
 
 ## What we do NOT know (open, honest)
 
-1. **R at power** — whether π0's backbone re-learns MMLU faster than fair-scratch (n=8000 in flight;
-   n=1000 underpowered).
-2. **The R1 ladder** — which base component carries re-learnability (motivated by the robust base
-   ceiling; run pending the powered R0).
+1. **The R1 ladder** — WHICH base/PG1 component carries the (now-confirmed, robust) reachability
+   (embeddings / attention / MLP / depth-band / spectra-only / U_unt-span); motivated + powered.
+2. **Whether robot-training's destruction of reachability is MMLU-specific** — π0's own
+   vision-language faculty is untested here; the destruction is shown for the MMLU faculty.
 3. **The two-kinds law, fully** — the compactness (k_90) axis (GPU ppl-RF sweeps) + reads' S_vl/S_lm
    canonicity; the canonicity axis alone already shows a v_proj counterexample.
 4. **O-B genesis-by-depth** — needs a larger paired PG1/π0.5 residual bank (current n=48 ≪ d).

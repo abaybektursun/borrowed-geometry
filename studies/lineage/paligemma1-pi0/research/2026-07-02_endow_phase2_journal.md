@@ -231,6 +231,17 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   Powered resolution needs larger n (seed variance is a small-train-set artifact) → n=8000 run
   dispatched. The ladder is motivated by the robust base ceiling, but a partial-init cell will inherit
   the same seed noise at small n → run at the powered budget.
+- **2026-07-03 — ENDOW-R POWERED VERDICT (n=8000): reachability EXISTS in PG1 and robot training
+  DESTROYS it.** At the higher budget the signal separates cleanly: base S=1.42, random 0.03,
+  **PG1 0.77 [0.70,0.86]**, **π0 0.01 [−0.07,0.09]**. **PG1-vs-scratch +0.745 [0.64,0.86]** (robust,
+  huge) ⇒ reachability-without-content EXISTS in-lineage (a VL backbone re-learns MMLU far faster than
+  scratch — MMLU-never-in-lineage confound KILLED). **π0-vs-scratch −0.02 [−0.10,+0.07]** = a POWERED
+  null (width 0.17 ≪ ceiling 1.39) ⇒ π0 re-learns MMLU no better than random. **π0-vs-PG1 −0.765
+  [−0.89,−0.65]** ⇒ robot fine-tuning ERASED the reachability. Net: the reachability endowment is REAL
+  but FRAGILE — robot training destroys not just the content (known: text-dead) but the
+  re-learnability itself. §11 R2 (H_endowment for π0) WRONG (π0 powered-null); but the endowment
+  exists (PG1) → the ladder (decompose base/PG1's reachability) is well-motivated AND powered. The
+  n=1000 seed-noise is resolved; verify-from-artifacts + the seed band earned this clean verdict.
 - **2026-07-03 — ENDOW-J RESULT: J3 conservation_special — 6/6 sites (the boring branch is
   REJECTED).** The robot hop (ΔW = π0.5 − PG1) writes into every conserved core U_unt-<site> STRICTLY
   LESS than into a matched-random span: unt-frac 0.185–0.209 vs chance 0.250 (√(k/d)), non-overlapping
