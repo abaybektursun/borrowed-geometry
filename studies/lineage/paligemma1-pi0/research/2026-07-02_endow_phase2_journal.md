@@ -220,3 +220,14 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   band (seed 1339 running). **The R1 ladder is NOT moot** — base has huge reachability (+1.0 gate) to
   decompose. Process note (creed): the elegant single-seed "H_no-endowment" did not survive a second
   seed + the PG1 control — verify from artifacts, never narrate ahead of the data.
+- **2026-07-03 — ENDOW-R VERDICT (3-seed band, n=1000): UNDERPOWERED — the reachability signal is
+  SEED-DOMINATED at this budget.** base S per-seed [0.88,0.99,1.06]=0.98 (stable), random
+  [0.03,−0.03,0.07]=0.02 (stable), but PG1 [0.26,−0.00] and π0 [0.08,0.15,−0.07] are wild.
+  **π0-vs-scratch per-seed [+0.05,+0.18,−0.13]** straddles 0, worst ci_lo −0.22 → neither a powered
+  null nor a positive → **UNDERPOWERED** (spec §4.4). BOTH prior single-seed narratives
+  (H_no-endowment @1337, endowment-exists @1338) were seed artifacts — the band caught it (three near-
+  premature verdicts; the creed held). ROBUST facts: base ≫ random (instrument works; pretraining DOES
+  carry reachability) and π0<PG1 in both seeds (consistent-sign hint that robot training erodes it).
+  Powered resolution needs larger n (seed variance is a small-train-set artifact) → n=8000 run
+  dispatched. The ladder is motivated by the robust base ceiling, but a partial-init cell will inherit
+  the same seed noise at small n → run at the powered budget.
