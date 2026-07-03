@@ -111,8 +111,14 @@ def main():
         (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
     _w()
 
-    def run_probe(dec):
-        model, swap_info = SB.load_swapback_model(dec, device)
+    def run_probe(name, dec):
+        if name == "base":                               # the ceiling IS base — load it directly
+            model = AutoModelForCausalLM.from_pretrained(  # (swap-shell asserts decoder≠base → no-op guard)
+                ent.repo_id, revision=ent.revision, torch_dtype=torch.bfloat16,
+                device_map=device, attn_implementation="eager")
+            swap_info = {"base_direct": True}
+        else:
+            model, swap_info = SB.load_swapback_model(dec, device)
         R.attach_adapters(model.model, rank=fr["rank_primary"], seed=a.seed,
                           alpha=float(fr["rank_primary"]) * fr["alpha_mult"])
         model.to(device)
@@ -130,7 +136,7 @@ def main():
                 "per_item": ev["per_item"], "swap": {k: v for k, v in swap_info.items()}}
 
     for name, dec in inits.items():
-        rep["results"][name] = run_probe(dec)
+        rep["results"][name] = run_probe(name, dec)
         r = rep["results"][name]
         print(f"[R0] {name}: S={r['S_recover']:.4f} [{r['S_boot']['lo95']:.4f},{r['S_boot']['hi95']:.4f}] "
               f"acc={r['acc_pct']:.2f} CE={r['train_ce_last']:.3f}", flush=True)
