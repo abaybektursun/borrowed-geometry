@@ -187,3 +187,14 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   arbitrary Procrustes → L14 flat, not promoted) — the depth-genesis map stays open pending more
   paired PG1/π0.5 residuals; O-C Site-R is feasibility-gated, not run. First confirmatory workstream
   verdict + a J2 ledger input (read ⇒ inherited: HOLDS).
+- **2026-07-03 — ENDOW-F RESULT: the conserved core is UNIVERSAL across projection types.** New-core
+  existence (invariant_core consensus + matched-rotation null on cached 24-FT ΔWs, CPU) at every
+  site: `U_unt-qk` (q, z≈−400+ reproduce-control), `U_unt-vo` (v z=−186, o z=−492), `U_unt-mlp`
+  (gate z=−919, up z=−842) — ALL BEYOND_NULL_below. H_absent REJECTED for every candidate; the
+  conserved core is **not q/k-special** — it is a universal property of how fine-tuning writes into
+  the backbone, and the MLP cores are the STRONGEST. §11 prediction F3 ("mlp does NOT exist")
+  **WRONG** (a blind-prediction miss — the unification is stronger than the author guessed). Fills
+  the J-ledger "conserved-by-FT-family" column (all exist) and gives ENDOW-F three new atlas objects.
+  *Engineering:* r=2048 projections (q/o/gate/up) make the null Haar-QR the bottleneck (v_proj was
+  fast only because MQA v is [256,2048], r=256) → fixed with 6 representative layers + n_null 20
+  (z is astronomical, detection robust).
