@@ -22,18 +22,13 @@ import pathlib
 
 
 def _extract_decoder(name):
-    """(bare decoder sd, source_sha) for an init. base → None (use base shell directly)."""
-    import torch
-    from huggingface_hub import HfApi, hf_hub_download
-    from safetensors.torch import load_file
-    from infra.pg import pi0_port
-    from infra.pg.entities import ENTITIES
-    api = HfApi()
-    if name == "pi0":
-        repo = ENTITIES["PI0"].repo_id
-        sd = load_file(hf_hub_download(repo, "model.safetensors"))
-        return pi0_port.remap_backbone_lm(sd), api.model_info(repo).sha
-    raise ValueError(name)
+    """(bare decoder sd, source_sha) for an init — pi0 (robot policy) or pg1 (pre-robot VL backbone).
+    Both normalized to bare-decoder keys (the PG1-vs-pi0 disambiguation of the MMLU-scope confound)."""
+    from infra.aws_pg.jobs.vlat_retention import _bare_decoder
+    from infra.aws_pg.jobs.vlat_retention import _extract_decoder as vlat_extract
+    key = {"pi0": "pi0", "pg1": "PG1"}[name]
+    dec, sha = vlat_extract(key, "cpu", None)
+    return _bare_decoder(dec), sha
 
 
 def main():
@@ -95,6 +90,8 @@ def main():
         inits["base"] = dec_base
     if "random" in want or "scratch" in want:
         inits["random"] = _bare_decoder(SW.random_decoder_state_dict(base_lm_sd, a.seed))
+    if "pg1" in want:
+        inits["pg1"], _sha = _extract_decoder("pg1")
     if "pi0" in want:
         inits["pi0"], _sha = _extract_decoder("pi0")
 
@@ -160,8 +157,12 @@ def main():
     res = rep["results"]
     if "base" in res and "random" in res:
         rep["instrument_gate"] = gap_boot(res["base"]["per_item"], res["random"]["per_item"])
-    if "pi0" in res and ("scratch" in want or "random" in res):
+    if "pi0" in res and "random" in res:
         rep["R0_pi0_vs_scratch"] = gap_boot(res["pi0"]["per_item"], res["random"]["per_item"])
+    if "pg1" in res and "random" in res:                 # disambiguate the MMLU-scope confound
+        rep["pg1_vs_scratch"] = gap_boot(res["pg1"]["per_item"], res["random"]["per_item"])
+    if "pi0" in res and "pg1" in res:
+        rep["pi0_vs_pg1"] = gap_boot(res["pi0"]["per_item"], res["pg1"]["per_item"])
     rep["green"] = True
     _w()
     print("R0_OK", json.dumps({"instrument_gate": rep.get("instrument_gate"),

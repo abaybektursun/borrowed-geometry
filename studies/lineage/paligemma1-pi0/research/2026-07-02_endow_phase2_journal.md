@@ -198,3 +198,14 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   *Engineering:* r=2048 projections (q/o/gate/up) make the null Haar-QR the bottleneck (v_proj was
   fast only because MQA v is [256,2048], r=256) → fixed with 6 representative layers + n_null 20
   (z is astronomical, detection robust).
+- **2026-07-03 — ENDOW-R RESULT (discovery, seed 1337): H_no-endowment for MMLU reachability
+  (powered null).** Frozen SAV relearn probe (r512, n_train=1000) on the confirmation half:
+  base-ceiling S_recover **0.884**, random(scratch) **0.025**, π0 **0.075**. Instrument gate
+  G(base vs random) **+0.86 [0.75,0.98]** (probe works). **R0 G(π0 vs scratch) +0.05 [−0.04,+0.14]**
+  — CI brackets 0, width 0.18 ≪ ceiling 0.86 = a POWERED null. π0's robot-trained backbone re-learns
+  MMLU **no faster than random scratch** → §11 R2 (H_endowment) **WRONG**; the §4.1 frozen pivot makes
+  the R1 ladder MOOT (no endowment to decompose). **CONFOUND being resolved:** π0 came from PG1 (weak
+  MMLU), so this could be "no reachability endowment" OR "MMLU never in this lineage" — a confirmation
+  seed (1338) adds PG1 (pre-robot) to disambiguate (PG1>scratch & π0≈scratch ⇒ robot training
+  destroyed reachability; PG1≈scratch ⇒ MMLU never reachable). Also a SCOPE note: R0 tests the MMLU
+  faculty; π0's own (vision-language) faculty is untested here.
