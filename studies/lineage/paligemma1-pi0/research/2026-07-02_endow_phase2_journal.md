@@ -154,3 +154,25 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   sealed S_action-in-PG1 contrast never ran; the confirmation half is spendable by ENDOW-O.
   (Process note: a first recon reported everything MISSING — a zsh `aws $P` word-split bug, skill
   gotcha #2; corrected with inline flags. Verify from artifacts, not from a broken command.)
+
+## 7. Execution milestones (appended live)
+
+- **2026-07-02 — ENDOW-F FIRST RESULT: `U_unt-vo` EXISTS.** `endow_f_newcore` on cached ΔWs (CPU):
+  the v/o projection consensus core is BEYOND the rotation null at ALL 18 layers (median z=−186,
+  range −148…−232). q_proj reproduce-control reproduced `U_unt-qk` (z≈−400+) → pipeline validated.
+  The conserved-core property is **not q/k-special** (matches prediction F3). o/gate/up in flight.
+  *Engineering:* first version was ~30 min/layer (432 sequential ΔW downloads) → rewrote with bulk
+  parallel prefetch + BLAS threading + n_null 64 → **39 min/type** (validated on v_proj).
+- **2026-07-02 — ENDOW-O instrument FROZEN (confirmatory-grade, n=4096).** `endow_o_controls`:
+  dead-model floor **measured = 0.0** (all-layer mean-replace; intact 0.522); **direct-forward
+  transport gate GREEN** (rf_topsig_transported 0.0 ≤ τ_pos 0.10 — the CKA-replacement that upgrades
+  INHERIT's origin from exploratory to confirmatory); frozen **δ_O = 0.332**; Procrustes R(L14)
+  orthogonal + guard null_ok ✓. *Caveat (disclosed):* the pi05 bank has only **48** paired
+  residuals (n≪d=2048) → the Procrustes fit is underdetermined → **O-B (genesis-by-depth) is
+  under-powered** (transported_overlap_saction 0.06); O-A (the L0 origin MDE) is unaffected.
+- **2026-07-02 — ENDOW-O disc validated + promotion bug fixed.** Disc smoke (GPU) confirmed the L0
+  origin read is DISTRIBUTED (craters at k128: RF 0.40, gap_lo **+0.42**, ppl +31; flat at k16) and
+  L14 flat for both identity and Procrustes (O-B not promoted, as expected). Caught + fixed: promote
+  the discovery-*cleared* (VQA,k) cells, not the fixed CTRLIFACE k* (spec §3.3). Full disc → sealed
+  chained via a GPU capacity-retry loop (us-east-1 GPU capacity is intermittent; retry-then-watch
+  handles the drain window without idle).
