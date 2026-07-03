@@ -100,32 +100,33 @@ def main():
             _w()
         return curve, pvals
 
-    curves, cell_p = {}, {}
+    # one full k-curve per unique (layer, transport) lane; verdict reads each promoted (L,k) cell
+    lanes = {}
     for cell in promoted:
-        key = cell["cell"]
-        curves[key], pv = cell_curve(cell["L"], cell["transport"])
-        cell_p[key] = pv[k_star]
-    rep["curves_sealed"] = curves
+        lane = f"L{cell['L']}_{cell['transport']}"
+        if lane not in lanes:
+            lanes[lane], _ = cell_curve(cell["L"], cell["transport"])
+    rep["curves_sealed"] = lanes
 
-    # BH over the promoted family at k*
-    keys = list(cell_p)
-    adj = IC.bh_adjust([cell_p[k] for k in keys])
-    bh = {keys[i]: adj[i] for i in range(len(keys))}
-
-    def monotone(curve):
-        ks = [k for k in k_grid]
+    def monotone(curve, ks):
+        ks = sorted(ks)
         return all(curve[f"k{ks[i]}"]["saction"]["rf"] >= curve[f"k{ks[i + 1]}"]["saction"]["rf"] - 0.05
                    for i in range(len(ks) - 1))
 
+    # BH over the promoted (L,k) family
+    fam = [(cell, f"L{cell['L']}_{cell['transport']}") for cell in promoted]
+    adj = IC.bh_adjust([lanes[lane][f"k{cell['k']}"]["p_gap_gt_delta"] for cell, lane in fam])
+    id_ks = [cell["k"] for cell in promoted if cell["transport"] == "identity" and cell["L"] == sel["primary"]]
     verd = {}
-    for cell in promoted:
-        key = cell["cell"]
-        gap_lo = curves[key][f"k{k_star}"]["gap"]["ci_lo"]
-        clears = bool(gap_lo > delta_O and bh[key] < 0.05 and monotone(curves[key]))
-        verd[key] = {"gap_ci_lo": gap_lo, "bh_p": bh[key], "monotone": monotone(curves[key]),
-                     "clears": clears, "transport": cell["transport"], "L": cell["L"]}
-    aligned = any(v["clears"] and v["transport"] == "identity" and v["L"] == sel["primary"]
-                  for v in verd.values())
+    for i, (cell, lane) in enumerate(fam):
+        c = lanes[lane][f"k{cell['k']}"]
+        clears = bool(c["gap"]["ci_lo"] > delta_O and adj[i] < 0.05)
+        verd[f"{cell['cell']}_L{cell['L']}_k{cell['k']}"] = {
+            "gap_ci_lo": c["gap"]["ci_lo"], "bh_p": adj[i], "clears": clears,
+            "transport": cell["transport"], "L": cell["L"], "k": cell["k"]}
+    id_mono = monotone(lanes.get(f"L{sel['primary']}_identity", {}), id_ks) if id_ks else False
+    aligned = id_mono and any(v["clears"] and v["transport"] == "identity" and v["L"] == sel["primary"]
+                              for v in verd.values())
     rotated = (not aligned) and guard_null_ok and any(
         v["clears"] and v["transport"] == "procrustes" for v in verd.values())
     if aligned:
@@ -135,8 +136,9 @@ def main():
     else:
         label = "H_constructed(L14)_or_unconfirmed"
     rep["verdict"] = {"cells": verd, "origin": label}
-    rep["law_instance_L0_rf_by_k"] = {str(k): curves["O-A"][f"k{k}"]["saction"]["rf"] for k in k_grid} \
-        if "O-A" in curves else {}
+    id_lane = lanes.get(f"L{sel['primary']}_identity", {})
+    rep["law_instance_L0_rf_by_k"] = {str(k): id_lane[f"k{k}"]["saction"]["rf"] for k in k_grid} \
+        if id_lane else {}
     rep["green"] = True
     _w()
     print("O_SEALED_OK", json.dumps(rep["verdict"], default=str))

@@ -101,14 +101,16 @@ def main():
             _w()
     rep["sweep_discovery"] = sweep
 
-    # promotion: O-A always; O-B iff the Procrustes cell clears the em-null on discovery at k*
-    promoted = [{"cell": "O-A", "L": Lp, "k": k_star, "transport": "identity"}]
-    ob = sweep[f"L{Ls}_k{k_star}"].get("gap_procrustes")
-    ob_clears = bool(ob and ob["ci_lo"] > delta_O)
-    if ob_clears:
-        promoted.append({"cell": "O-B", "L": Ls, "k": k_star, "transport": "procrustes"})
+    # promotion (spec §3.3): the (readout, k) cells that CLEAR the em-null on the discovery half —
+    # NOT the fixed CTRLIFACE k* (the L0 origin read is DISTRIBUTED: it bites at high k, not k16).
+    promoted = [{"cell": "O-A", "L": Lp, "k": k, "transport": "identity"}
+                for k in k_grid if sweep[f"L{Lp}_k{k}"]["gap"]["ci_lo"] > delta_O]
+    ob_ks = [k for k in k_grid
+             if (sweep[f"L{Ls}_k{k}"].get("gap_procrustes") or {}).get("ci_lo", -9) > delta_O]
+    promoted += [{"cell": "O-B", "L": Ls, "k": k, "transport": "procrustes"} for k in ob_ks]
     rep["promoted_sealed_set"] = promoted
-    rep["ob_procrustes_clears_disc"] = ob_clears
+    rep["ob_procrustes_clears_disc"] = bool(ob_ks)
+    assert promoted, "no O-A cell cleared on discovery — origin read not detectable at this floor (halt)"
 
     # anchors tripwire recheck (identity S_action at the no-bite layers)
     for L in sel["anchors"]:
