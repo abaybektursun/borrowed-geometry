@@ -15,23 +15,29 @@ ledger to reuse.
 """
 import argparse
 import json
+import os
 import pathlib
+import subprocess
 
-from infra.aws_pg.jobs._inherit_shared import INVCORE_SCRATCH, N_FT, fetch
+from infra.aws_pg.jobs._inherit_shared import INVCORE_SCRATCH, N_FT
 from infra.aws_pg.jobs.invariant_core import (_bottom_topk_eigs, _consensus_gram, _null_band,
                                               _spectrum_normsq, _verdict)
 
 
+def _prefetch_type(typ, workdir):
+    """Bulk-parallel download ALL of one type's cached ΔWs (24 FTs × 18 layers) in ONE aws s3 cp
+    --recursive (the CLI parallelizes) — NOT 432 sequential single-file cp (the q_proj slowness)."""
+    subprocess.run(["aws", "s3", "cp", f"{INVCORE_SCRATCH}/", str(workdir), "--recursive",
+                    "--exclude", "*", "--include", f"{typ}__*", "--region", "us-east-1",
+                    "--only-show-errors"], check=True)
+
+
 def _load_deltas(typ, L, workdir):
-    """The 24 cached fp16 ΔW matrices for (type, layer) → fp64 torch tensors [out, in]."""
+    """The 24 cached fp16 ΔW matrices for (type, layer) from LOCAL disk (pre-fetched) → fp64 tensors."""
     import numpy as np
     import torch
-    out = []
-    for i in range(N_FT):
-        p = fetch(f"{INVCORE_SCRATCH}/{typ}__L{L}__{i}.npy", f"{workdir}/{typ}__L{L}__{i}.npy")
-        out.append(torch.as_tensor(np.load(p).astype(np.float64)))
-        p.unlink()                                    # free disk — one type×layer is up to 24×134MB fp64
-    return out
+    return [torch.as_tensor(np.load(f"{workdir}/{typ}__L{L}__{i}.npy").astype(np.float64))
+            for i in range(N_FT)]
 
 
 def main():
@@ -40,7 +46,7 @@ def main():
     ap.add_argument("--types", default="q_proj", help="ONE type per job (pg map fans out)")
     ap.add_argument("--layers", default="all")
     ap.add_argument("--k-grid", default="8,32,128")
-    ap.add_argument("--n-null", type=int, default=128)
+    ap.add_argument("--n-null", type=int, default=64)
     ap.add_argument("--k-existence", type=int, default=8, help="the k at which the existence verdict is read")
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
@@ -49,6 +55,9 @@ def main():
     work = pathlib.Path("/tmp/endow_f")
     work.mkdir(parents=True, exist_ok=True)
 
+    ncpu = str(os.cpu_count() or 8)                       # let numpy/LAPACK use every core (QR/eigh)
+    for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ.setdefault(v, ncpu)
     import numpy as np
     types = [t for t in a.types.split(",") if t]
     layers = list(range(18)) if a.layers == "all" else [int(x) for x in a.layers.split(",")]
@@ -62,6 +71,8 @@ def main():
 
     ke = str(a.k_existence)
     for typ in types:
+        _prefetch_type(typ, work)                        # ONE bulk parallel download for all 18 layers
+        print(f"[F-NEWCORE] {typ}: prefetched ΔWs", flush=True)
         per_layer = {}
         for L in layers:
             deltas = _load_deltas(typ, L, str(work))
@@ -77,7 +88,7 @@ def main():
             per_layer[str(L)] = {"n": n, "real_bot": real_bot, "verdict": verdict,
                                  "bottom_eig_min": float(np.clip(w_full, 0.0, None)[:max(k_grid)].mean())}
             print(f"[F-NEWCORE] {typ} L{L}: k{a.k_existence} {verdict[ke]['verdict']} "
-                  f"z={verdict[ke]['z']:.1f} p={verdict[ke]['p_lower']:.4f}")
+                  f"z={verdict[ke]['z']:.1f} p={verdict[ke]['p_lower']:.4f}", flush=True)
             rep["per_type"][typ] = {"per_layer": per_layer}
             _w()
         # existence: a core EXISTS iff a strict majority of layers land BEYOND_NULL_below at k_existence
@@ -88,6 +99,8 @@ def main():
             "layers_below": below, "exists": bool(exists),
             "median_z": float(np.median([per_layer[str(L)]["verdict"][ke]["z"] for L in layers]))}
         _w()
+        for f in work.glob(f"{typ}__*"):                 # free disk before the next type's prefetch
+            f.unlink()
 
     if "q_proj" in types:                              # reproduce-control gate
         qex = rep["per_type"]["q_proj"]["existence"]
