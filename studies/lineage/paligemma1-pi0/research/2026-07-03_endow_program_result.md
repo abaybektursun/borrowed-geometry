@@ -6,9 +6,9 @@ workstreams). Execution record: `2026-07-02_endow_phase2_journal.md`. Every numb
 from prose. Lineage firewall: Gemma-1 (`gemma-2b`, 18L, d=2048) → PG1 → π0/π0.5; no number shared
 with the PaliGemma-2 study.
 
-**STATUS: INTERIM** (2026-07-03). O, F(existence+canonicity), R(powered n=8000 + ladder H_holistic),
-J landed. Remaining: the F compactness axis (finish the two-kinds law), the UNT curiosity cell
-(re-running), and J1/J4/J5. Updated as they land.
+**STATUS** (2026-07-03). All four workstream MDEs landed: O (confirmed), F (existence+canonicity),
+R (powered + full 8-cell ladder H_holistic + UNT), J (J2+J3). Remaining refinements: the F compactness
+axis (to fully settle the two-kinds law) and J1/J4/J5. Updated as they land.
 
 ---
 
@@ -72,8 +72,10 @@ MID −0.00, LATE 0.02, **SPEC 0.01** (weight-statistics-only). Not one clears v
 MLP, not any depth band, not the per-matrix spectra. *This refutes R4* (H_component, "EARLY strongest,
 ATTN second") *and confirms R3* (SPEC insufficient — statistics don't suffice). Practical consequence:
 reachability is a basin/configuration property, so **protection-based reuse recipes are the wrong
-shape — you cannot protect a carrier you cannot localize**. (UNT curiosity cell re-running after a
-per-layer-U_unt fix; the H_holistic verdict stands on the 7 cells regardless.)
+shape — you cannot protect a carrier you cannot localize**. The **UNT** curiosity cell closes it: even
+the conserved primitive's span (the universal subspace every fine-tune preserves and specially avoids)
+recovers ≈ random (G −0.027 [−0.11,+0.06]) — the conserved core is real and special but is NOT the
+reachability carrier. R5 ("UNT does not clear alone") LANDED. All 8 cells in → H_holistic confirmed.
 
 **Result 5 (ENDOW-J — plurality). Two ledger rows hold.** **J2 (read ⇒ inherited): HOLDS** — rides
 Result 1 (the deployed controller's read pre-exists in its pretrained parent). **J3
@@ -107,6 +109,7 @@ cells.
 | R2 | H_endowment (π0 clears scratch) | π0 powered-NULL @n=8000; PG1 +0.745 (endowment real, robot destroys it) | **✗ for π0 (but endowment real in PG1)** |
 | R3 | SPEC does NOT reach the statistical bar | SPEC 0.01 ≈ random (statistics insufficient) | **✓** |
 | R4 | H_component (EARLY strongest, ATTN 2nd) | H_holistic — no component clears | **✗ WRONG** |
+| R5 | UNT does not clear alone (necessary-ish, not sufficient) | UNT ≈ random (G −0.03) | **✓** |
 | J2 | read ⇒ inherited | holds (rides O1) | **✓** |
 | J3 | conservation-specialness real | 6/6 sites special | **✓** |
 
@@ -118,8 +121,6 @@ the data; the conserved core is both more universal (F3) and less uniform (F4) t
 
 1. **Whether robot-training's destruction of reachability is MMLU-specific** — π0's own
    vision-language faculty is untested here; the destruction is shown for the MMLU faculty.
-2. **The UNT curiosity cell** — does the conserved primitive's span buy reachability by itself?
-   (re-running after a per-layer-U_unt fix; H_holistic predicts it will not).
 3. **The two-kinds law, fully** — the compactness (k_90) axis (GPU ppl-RF sweeps) + reads' S_vl/S_lm
    canonicity; the canonicity axis alone already shows a v_proj counterexample.
 4. **O-B genesis-by-depth** — needs a larger paired PG1/π0.5 residual bank (current n=48 ≪ d).

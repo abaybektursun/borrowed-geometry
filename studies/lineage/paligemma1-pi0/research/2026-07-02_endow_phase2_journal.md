@@ -254,6 +254,15 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   build_cell wants a single U_unt basis but the ladder passed a per-layer dict; fix + re-run UNT alone
   (does the conserved primitive's span buy reachability?). The H_holistic verdict stands on the 7
   cells regardless.
+- **2026-07-03 — ENDOW-R UNT curiosity cell (fixed, re-run): the conserved primitive does NOT carry
+  reachability alone.** UNT (base q/k restricted to the U_unt span + base embeddings) S=0.055,
+  **G vs random −0.027 [−0.11,+0.06]** ≈ random, does not clear. So even the universal subspace every
+  fine-tune preserves (F new-core) and specially avoids overwriting (J3) is NOT the reachability
+  carrier. Completes the 8-cell ladder → **H_holistic confirmed** (nothing clears). §11 R5 ("UNT does
+  not clear alone — necessary-ish, not sufficient") **LANDED** (a prediction HIT). Cross-workstream
+  tie: the conserved core is real+special but orthogonal to reachability — reachability is a separate,
+  holistic property. ENDOW-R is now COMPLETE: real (PG1) · fragile (robot destroys) · holistic (no
+  component, incl. the conserved primitive, carries it).
 - **2026-07-03 — ENDOW-J RESULT: J3 conservation_special — 6/6 sites (the boring branch is
   REJECTED).** The robot hop (ΔW = π0.5 − PG1) writes into every conserved core U_unt-<site> STRICTLY
   LESS than into a matched-random span: unt-frac 0.185–0.209 vs chance 0.250 (√(k/d)), non-overlapping
