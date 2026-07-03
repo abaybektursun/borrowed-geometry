@@ -227,6 +227,29 @@ weight-analysis lineage" search.
   **IFF-bar NOT cleared → diagnostic.** Also names a method property: the flow-matching action-Gram is
   noise-stochastic (top-16 subspace 36% reproducible → a subspace *family*).
   `research/2026-07-02_inherit_{spec,journal,result}.md`, tag `inherit-freeze-2026-07-02`.
+- **ENDOW — the pretrained endowment (2026-07-03, DONE).** One program, four separately-executed
+  workstreams naming what the pretrained backbone contributes that an untrained (or robot-trained)
+  network does not. **(O — origin, CONFIRMATORY):** replacing INHERIT's failed CKA gate with a
+  **direct forward-effect gate** (transported top-σ craters PG1 to the measured dead-model floor,
+  green) and spending INHERIT's preserved seal ONCE — transported `S_action` at **L0** clears on the
+  sealed half (n=8120): gap(em−S_action) ci-lo **0.533** ≫ δ_O 0.332, **BH p 5e-4**, RF(k) monotone →
+  **`H_inherited-aligned(L0)`** (the deployed controller runs pretraining-made structure); distributed
+  (no compact handle); O-B genesis-by-depth under-powered (pi05 residual bank n=48≪d). **(F — form):**
+  the invariant-core conserved subspace is **UNIVERSAL** across every projection (q z≈−400, v −186,
+  o −492, gate −919, up −842; all beyond the matched-rotation null) — NOT q/k-special (**F3 refuted**);
+  but canonicity is **non-uniform** (gate/up 0.85, o/q 0.72/0.67, **v 0.31 ≈ read**) → a named
+  **counterexample** to the two-kinds law. **(R — potential):** at power (relearn n=8000)
+  reachability-without-content is **REAL** (PG1 re-learns MMLU **+0.745** over scratch — the
+  MMLU-never-in-lineage confound killed) but **FRAGILE** (robot training drives π0 to scratch-level,
+  −0.765 vs PG1 → destroys the *re-learnability*, not just the content) and **HOLISTIC** (the 8-cell
+  gain-of-function ladder — attn/MLP/depth-band/spectra/UNT — all ≈ random → **`H_holistic`**; no
+  component, not even the conserved primitive, carries it; **R4 refuted, R3+R5 landed**). **(J —
+  plurality):** J2 (read⇒inherited) + J3 (conservation-specialness: robot hop avoids every core below
+  chance, 6/6 sites) both HOLD. **Practical:** reachability is a basin property → protection-based
+  reuse is the wrong shape. **5/10 blind predictions missed** (F3/F4/F5/R2/R4) + 3 R self-corrections
+  the seed band caught. *Remaining polish:* F compactness axis + J1/J4/J5.
+  `research/2026-07-02_endow_program_spec.md`, `research/2026-07-02_endow_phase2_journal.md`,
+  `research/2026-07-03_endow_program_result.md`, branch `science/endow`.
 - **Global index:** the program-level registry + decision tree + open questions lives at
   [`studies/lineage/RESEARCH_INDEX.md`](../RESEARCH_INDEX.md).
 - **Next (deferred, not yet run):** **VLAT own-/PG1-embed readout** (the decisive disambiguation —
