@@ -145,10 +145,14 @@ def build_cell(cell, base_sd, seed=1337, U_unt=None, random_anchor_embed=False):
         return {k: v.detach().clone() for k, v in base_sd.items()}
 
     # UNT needs the primitive span as an input projector, applied per q/k matrix (its in-dim = d).
-    P_U = None
+    # U_unt may be a single basis (applied to every q/k layer) OR a per-layer dict {L: (in,k)}.
+    P_U, P_U_by_layer = None, None
     if cell == "UNT":
-        assert U_unt is not None, "UNT cell needs the U_unt basis (in_dim, k)"
-        P_U = projector_from_basis(U_unt)
+        assert U_unt is not None, "UNT cell needs the U_unt basis (in_dim, k) or per-layer dict"
+        if isinstance(U_unt, dict):
+            P_U_by_layer = {int(L): projector_from_basis(U) for L, U in U_unt.items()}
+        else:
+            P_U = projector_from_basis(U_unt)
 
     out = {}
     for k, w in base_sd.items():
@@ -166,7 +170,8 @@ def build_cell(cell, base_sd, seed=1337, U_unt=None, random_anchor_embed=False):
         if _copy_matrix(cell, k):
             out[k] = w.detach().clone()
         elif cell == "UNT" and is_qk(k):
-            out[k] = unt_hybrid(w, random_like(w, wseed), P_U)
+            P = P_U_by_layer[layer_of(k)] if P_U_by_layer is not None else P_U
+            out[k] = unt_hybrid(w, random_like(w, wseed), P)
         else:
             out[k] = random_like(w, wseed)
     assert_ladder_cell(out)

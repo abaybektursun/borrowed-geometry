@@ -242,6 +242,18 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   re-learnability itself. §11 R2 (H_endowment for π0) WRONG (π0 powered-null); but the endowment
   exists (PG1) → the ladder (decompose base/PG1's reachability) is well-motivated AND powered. The
   n=1000 seed-noise is resolved; verify-from-artifacts + the seed band earned this clean verdict.
+- **2026-07-03 — ENDOW-R LADDER: H_holistic — reachability is configuration-level, NO component
+  carries it.** Gain-of-function transplant ladder (n=8000, base components → scratch): base 1.42,
+  RAND anchor 0.08, and EVERY partial cell ≈ 0 (≤ anchor): ATTN 0.05, MLP −0.01, EARLY −0.03, MID
+  −0.00, LATE 0.02, SPEC 0.01. Not one clears vs random → **H_holistic** (spec §4.4): the reachability
+  endowment lives only in the FULL configured network — not attention, not MLP, not any depth band,
+  not the weight statistics (SPEC). §11 R4 (H_component, "EARLY strongest") **WRONG**; R3 (SPEC
+  insufficient) **RIGHT**. Complete R story: reachability is REAL (PG1 +0.745), FRAGILE (robot
+  destroys it), HOLISTIC (basin property) — protection-based reuse recipes are the wrong shape (you
+  cannot protect a component you cannot localize). *Bug:* the UNT cell (curiosity slice) errored —
+  build_cell wants a single U_unt basis but the ladder passed a per-layer dict; fix + re-run UNT alone
+  (does the conserved primitive's span buy reachability?). The H_holistic verdict stands on the 7
+  cells regardless.
 - **2026-07-03 — ENDOW-J RESULT: J3 conservation_special — 6/6 sites (the boring branch is
   REJECTED).** The robot hop (ΔW = π0.5 − PG1) writes into every conserved core U_unt-<site> STRICTLY
   LESS than into a matched-random span: unt-frac 0.185–0.209 vs chance 0.250 (√(k/d)), non-overlapping
