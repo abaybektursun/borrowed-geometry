@@ -176,3 +176,14 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   the discovery-*cleared* (VQA,k) cells, not the fixed CTRLIFACE k* (spec §3.3). Full disc → sealed
   chained via a GPU capacity-retry loop (us-east-1 GPU capacity is intermittent; retry-then-watch
   handles the drain window without idle).
+- **2026-07-03 — ENDOW-O RESULT: H_inherited-aligned(L0) CONFIRMED (seal spent once).** The sealed
+  confirmation half (n=8120, INHERIT's preserved seal) clears at O-A (L0, k128, identity transport):
+  gap(em−S_action) **ci_lo = 0.533** ≫ δ_O 0.332, **BH p = 0.0005**, RF(k) monotone non-increasing
+  [1.02,1.01,0.99,0.84,0.45]. **The π0.5 controller's backbone read at L0 is INHERITED from
+  pretraining — now CONFIRMATORY**, not exploratory: ENDOW-O replaced INHERIT's failed CKA gate with
+  the direct-forward-effect gate (green) and spent the seal. §11 prediction O1 (H_inherited-aligned)
+  **LANDED**. Caveats (disclosed): the read is DISTRIBUTED (bites at k128, no compact handle —
+  H_distributed, as INHERIT found); **O-B genesis-by-depth is under-powered** (pi05 bank n=48 ≪ d →
+  arbitrary Procrustes → L14 flat, not promoted) — the depth-genesis map stays open pending more
+  paired PG1/π0.5 residuals; O-C Site-R is feasibility-gated, not run. First confirmatory workstream
+  verdict + a J2 ledger input (read ⇒ inherited: HOLDS).
