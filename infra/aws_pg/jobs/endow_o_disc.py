@@ -125,7 +125,7 @@ def main():
     rep["ppl_collateral"] = {"base": pp_base["ppl"], "saction_L0": pp_sa["ppl"]}
     rep["green"] = True
     _w()
-    print("O_DISC_OK", json.dumps({"promoted": promoted, "ob_clears": ob_clears}, default=str))
+    print("O_DISC_OK", json.dumps({"promoted": promoted, "ob_clears": bool(ob_ks)}, default=str))
 
 
 if __name__ == "__main__":
