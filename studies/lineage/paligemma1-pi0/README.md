@@ -213,6 +213,43 @@ weight-analysis lineage" search.
   above the matched-random null yet ablating `S_text` preserves control (RF 1.22) ⇒ the text read is causally
   non-critical (matches PCR/RFP). **IFF-bar NOT cleared → diagnostic**, but names a real structure.
   `research/2026-07-01_control_interface_{spec,journal,result}.md`, tag `ctrliface-freeze-2026-07-01`.
+- **INHERIT — is the control read inherited? (2026-07-02, DONE/diagnostic).** Where did CTRLIFACE's
+  `S_action` come from — pretraining or robot-training? Transport the frozen π0.5 `S_action` bank into
+  **PaliGemma-1** and read the origin. **Verdict: INHERITED but distinct** — the read pre-existed in PG1
+  (transported `S_action` craters PG1 at L0: ppl +29 vs em +3, VQA craters at high k, robust across an
+  independent noise draw; **exploratory** because the forward transport gate went red — CKA is a weak
+  instrument, residual cumulativity — so the sealed forward was skipped, seal preserved), yet it is
+  **neither the VL computation** (G-reverse: ablating PG1's `S_vl` leaves π0.5 control intact at L0 & L14,
+  RF 0.95/1.10) **nor the conserved primitive `U_unt`** (Arm P: U_unt ablation preserves control RF 0.95;
+  overlap(`S_action`,`U_unt`) at/below the null band — near-orthogonal; robot-training also conserves
+  U_unt, ‖ΔW·U_unt‖ 0.21<0.25 random). Content pre-exists in the inherited directions (Arm C PG1 twin R²
+  0.77 vs 0.50). Distributed/high-dim + flow-noise-unstable directions ⇒ no cheap protection handle →
+  **IFF-bar NOT cleared → diagnostic.** Also names a method property: the flow-matching action-Gram is
+  noise-stochastic (top-16 subspace 36% reproducible → a subspace *family*).
+  `research/2026-07-02_inherit_{spec,journal,result}.md`, tag `inherit-freeze-2026-07-02`.
+- **ENDOW — the pretrained endowment (2026-07-03, DONE).** One program, four separately-executed
+  workstreams naming what the pretrained backbone contributes that an untrained (or robot-trained)
+  network does not. **(O — origin, CONFIRMATORY):** replacing INHERIT's failed CKA gate with a
+  **direct forward-effect gate** (transported top-σ craters PG1 to the measured dead-model floor,
+  green) and spending INHERIT's preserved seal ONCE — transported `S_action` at **L0** clears on the
+  sealed half (n=8120): gap(em−S_action) ci-lo **0.533** ≫ δ_O 0.332, **BH p 5e-4**, RF(k) monotone →
+  **`H_inherited-aligned(L0)`** (the deployed controller runs pretraining-made structure); distributed
+  (no compact handle); O-B genesis-by-depth under-powered (pi05 residual bank n=48≪d). **(F — form):**
+  the invariant-core conserved subspace is **UNIVERSAL** across every projection (q z≈−400, v −186,
+  o −492, gate −919, up −842; all beyond the matched-rotation null) — NOT q/k-special (**F3 refuted**);
+  but canonicity is **non-uniform** (gate/up 0.85, o/q 0.72/0.67, **v 0.31 ≈ read**) → a named
+  **counterexample** to the two-kinds law. **(R — potential):** at power (relearn n=8000)
+  reachability-without-content is **REAL** (PG1 re-learns MMLU **+0.745** over scratch — the
+  MMLU-never-in-lineage confound killed) but **FRAGILE** (robot training drives π0 to scratch-level,
+  −0.765 vs PG1 → destroys the *re-learnability*, not just the content) and **HOLISTIC** (the 8-cell
+  gain-of-function ladder — attn/MLP/depth-band/spectra/UNT — all ≈ random → **`H_holistic`**; no
+  component, not even the conserved primitive, carries it; **R4 refuted, R3+R5 landed**). **(J —
+  plurality):** J2 (read⇒inherited) + J3 (conservation-specialness: robot hop avoids every core below
+  chance, 6/6 sites) both HOLD. **Practical:** reachability is a basin property → protection-based
+  reuse is the wrong shape. **5/10 blind predictions missed** (F3/F4/F5/R2/R4) + 3 R self-corrections
+  the seed band caught. *Remaining polish:* F compactness axis + J1/J4/J5.
+  `research/2026-07-02_endow_program_spec.md`, `research/2026-07-02_endow_phase2_journal.md`,
+  `research/2026-07-03_endow_program_result.md`, branch `science/endow`.
 - **Global index:** the program-level registry + decision tree + open questions lives at
   [`studies/lineage/RESEARCH_INDEX.md`](../RESEARCH_INDEX.md).
 - **Next (deferred, not yet run):** **VLAT own-/PG1-embed readout** (the decisive disambiguation —
