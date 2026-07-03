@@ -238,3 +238,13 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   killer does not fire; the invariant-core reading stands. §11 J3 (specialness real) **HOLDS**.
   J-ledger so far: J2 (read⇒inherited) HOLDS (rides O), J3 (specialness) HOLDS; J1/J4/J5 pending the
   F atlas + criticality cells. (Generalizes INHERIT R6 from q/k to all 6 sites, frame-clean.)
+- **2026-07-03 — ENDOW-F atlas, canonicity axis: the cores are NOT a uniform class (candidate
+  two-kinds-law counterexample).** Normalized canonicity c (k_can=16, 3 subsample-consensus draws):
+  gate 0.86, up 0.85, o 0.72, q 0.67, **v 0.31**; reference read S_action ~0.35 (INHERIT R8). MLP/q/o
+  cores are crisp canonical primitives (c ≫ read), consistent with two-kinds; but **v_proj's core
+  (0.31) is no more canonical than the S_action read (~0.35)** → a NAMED counterexample on the
+  canonicity clause. So conserved cores EXIST universally (F new-core) yet are NOT uniformly canonical
+  — the MLP cores are sharp primitives, v_proj's is family-valued like a read. Full two-kinds-law
+  verdict awaits the compactness (k_90) axis (GPU ppl-RF sweeps) + reads' S_vl/S_lm canonicity; on the
+  canonicity axis alone the strict law (every primitive > every read) already has a v_proj
+  counterexample → leaning H_continuum-or-counterexample (§11 F5 "law holds" at risk).
