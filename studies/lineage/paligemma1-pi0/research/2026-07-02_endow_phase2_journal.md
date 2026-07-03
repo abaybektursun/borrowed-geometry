@@ -209,3 +209,14 @@ any GPU spend — none can be validated on the control plane, so they are not pr
   seed (1338) adds PG1 (pre-robot) to disambiguate (PG1>scratch & π0≈scratch ⇒ robot training
   destroyed reachability; PG1≈scratch ⇒ MMLU never reachable). Also a SCOPE note: R0 tests the MMLU
   faculty; π0's own (vision-language) faculty is untested here.
+- **2026-07-03 — ENDOW-R CORRECTION (seed 1338 + PG1): the endowment EXISTS; my single-seed
+  H_no-endowment was PREMATURE.** Seed 1338 (base 0.99, random −0.03, PG1 0.26, π0 0.15):
+  **PG1-vs-scratch +0.29 [0.21,0.38]** (robust) ⇒ reachability-without-content EXISTS in-lineage,
+  and MMLU IS reachable here (the "never-in-lineage" confound is REJECTED). **π0-vs-scratch flipped
+  to +0.18 [0.08,0.27]** (seed 1337 was +0.05 null) ⇒ the π0 point is SEED-UNSTABLE at n=1000 — the
+  exact reason the spec mandates a 3-seed band; do not bank on one seed. **π0-vs-PG1 −0.11
+  [−0.21,−0.02]** ⇒ robot training ERODES reachability but does not eliminate it. Net corrected read:
+  the endowment exists (PG1), robot training partially degrades it (π0<PG1), π0-vs-scratch needs the
+  band (seed 1339 running). **The R1 ladder is NOT moot** — base has huge reachability (+1.0 gate) to
+  decompose. Process note (creed): the elegant single-seed "H_no-endowment" did not survive a second
+  seed + the PG1 control — verify from artifacts, never narrate ahead of the data.
