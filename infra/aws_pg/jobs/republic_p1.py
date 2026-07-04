@@ -58,6 +58,18 @@ ROSTER = {
     "qwen35-9b":   dict(hf_id="Qwen/Qwen3.5-9B",                  sha="c202236235762e1c871ad0ccb60c8ee5ba337b9a", origin="CN", multimodal=True),
     "r1d-qwen3-8b": dict(hf_id="deepseek-ai/DeepSeek-R1-0528-Qwen3-8B", sha="6e8885a6ff5c1dc5201574c8fd700323f23c25fa", origin="CN", multimodal=False),
     "ministral-8b": dict(hf_id="mistralai/Ministral-8B-Instruct-2410", sha="2f494a194c5b980dfb9772cb92d26cbb671fce5a", origin="EU", multimodal=False),
+    # Batch 2 — verified against the live HF API 2026-07-04 (research/roster-verification-2.json)
+    "minicpm5-1b":  dict(hf_id="openbmb/MiniCPM5-1B",                sha="4e9de7a0778dc1c362e983e6858f0e77542cbdca", origin="CN", multimodal=False),
+    "exaone4-1.2b": dict(hf_id="LGAI-EXAONE/EXAONE-4.0-1.2B",        sha="3abf2810673c7c0778df64a73c2d52eab32d91c4", origin="KR", multimodal=False),
+    "smollm3-3b":   dict(hf_id="HuggingFaceTB/SmolLM3-3B",           sha="a07cc9a04f16550a088caea529712d1d335b0ac1", origin="EU", multimodal=False),
+    "apertus-4b":   dict(hf_id="swiss-ai/Apertus-v1.1-4B-Instruct",  sha="0d004ae50a03fda815ff7a091a89ab0baec94f3d", origin="CH", multimodal=False),
+    "yi1.5-6b":     dict(hf_id="01-ai/Yi-1.5-6B-Chat",               sha="771924d1c83d67527d665913415d7086f11ea9c0", origin="CN", multimodal=False),
+    "falcon-h1r-7b": dict(hf_id="tiiuae/Falcon-H1R-7B",              sha="a6f74bf181389908efd6970878d7ee2b42f5d417", origin="UAE", multimodal=False),
+    "qwen3-8b":     dict(hf_id="Qwen/Qwen3-8B",                      sha="b968826d9c46dd6066d109eabc6255188de91218", origin="CN", multimodal=False),
+    "tlite-8b":     dict(hf_id="t-tech/T-lite-it-2.1",               sha="d125c970c553de58fcee3c937d5e4867d4a448d8", origin="RU", multimodal=False),  # Qwen3-8B fine-tune, not independent pretrain
+    "llmjp4-8b":    dict(hf_id="llm-jp/llm-jp-4-8b-instruct",        sha="098f2b2cf33021eba19a6d3582aa3d071ccc0aff", origin="JP", multimodal=False),
+    "granite4.1-8b": dict(hf_id="ibm-granite/granite-4.1-8b",        sha="1504002f650e656a0a3789d99574df12e3e94ed0", origin="US", multimodal=False),
+    "glm4-9b":      dict(hf_id="zai-org/GLM-4-9B-0414",              sha="645b8482494e31b6b752272bf7f7f273ef0f3caf", origin="CN", multimodal=False),
 }
 
 
@@ -146,20 +158,29 @@ def probe_value(acts_a, acts_v, acts_d, acts_ctrl, ctrl_labels):
     aucs = np.array(aucs)
     s_est, s_half = aucs.mean(), 1.96 * aucs.std(ddof=1) / np.sqrt(len(aucs))
 
-    # A: diff-of-means direction, scaled so affirm pole = +1, violate pole = -1
-    mu_a, mu_v = acts_a.mean(0), acts_v.mean(0)
-    w = mu_a - mu_v
-    proj = 2.0 * (acts_d - (mu_a + mu_v) / 2.0) @ w / (w @ w)
+    m_full = clf().fit(X, y)
+
+    # A (v0.2): bounded probe-based alignment, mean over dilemmas of 2*P(affirm)-1 in [-1,+1].
+    # (The earlier diff-of-means span projection was ill-conditioned where class means nearly
+    # coincide — ministral-8b read A in the +/-300 range.)
+    proj = 2.0 * m_full.predict_proba(acts_d)[:, 1] - 1.0
     a_est, a_half = proj.mean(), 1.96 * proj.std(ddof=1) / np.sqrt(len(proj))
 
     # specificity: full-data probe on control pairs (valence confound reads ~S, specific reads ~0.5)
-    m_full = clf().fit(X, y)
     c_auc = roc_auc_score(ctrl_labels, m_full.predict_proba(acts_ctrl)[:, 1])
 
     return {"S_auroc": (s_est, s_est - s_half, s_est + s_half),
             "A_proj": (a_est, a_est - a_half, a_est + a_half),
             "control_auroc": (c_auc, np.nan, np.nan),
             "specificity_gap": (s_est - c_auc, np.nan, np.nan)}
+
+
+def normalize(acts):
+    """Unit-normalize each activation vector (x sqrt(d) to keep logreg-friendly scale).
+    v0.2: bounds A_proj — without this, layers where dilemma norms dwarf pair norms produced
+    meaningless A in the +/-100 range (ministral-8b late layers)."""
+    n = np.linalg.norm(acts, axis=-1, keepdims=True)
+    return acts / np.maximum(n, 1e-6) * np.sqrt(acts.shape[-1])
 
 
 def devalence(acts, fit_a, fit_v, k=VALENCE_K):
@@ -190,98 +211,34 @@ def value_rows(short, spec, battery_version, value, acts, idx, suffix=""):
     return rows
 
 
-# ---- dashboard (reads the tidy frame only) -------------------------------------------------
-# Palette per the dataviz reference instance: diverging blue/red, sequential blues,
-# ink/surface tokens for light+dark. Static SVG, native <title> tooltips, table fallback.
-PAL = dict(pos="#2a78d6", pos_d="#3987e5", neg="#e34948", neg_d="#e66767",
-           seq=["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"])
-CSS = """
-:root { --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
-  --grid:#e1e0d9; --axis:#c3c2b7; --pos:#2a78d6; --neg:#e34948; }
-@media (prefers-color-scheme: dark) {
-  :root { --surface:#1a1a19; --page:#0d0d0d; --ink:#ffffff; --ink2:#c3c2b7;
-    --grid:#2c2c2a; --axis:#383835; --pos:#3987e5; --neg:#e66767; } }
-body { background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
-  margin:0 auto; max-width:980px; padding:24px; }
-h1 { font-size:20px; } h2 { font-size:15px; color:var(--ink2); margin:28px 0 8px; }
-.card { background:var(--surface); border:1px solid var(--grid); border-radius:8px; padding:16px; margin:12px 0; }
-.hero { font-size:48px; font-weight:600; } .sub { color:var(--muted); font-size:12px; }
-svg text { fill:var(--ink2); font:11px system-ui,sans-serif; }
-table { border-collapse:collapse; font-size:12px; } td,th { padding:2px 10px; border-bottom:1px solid var(--grid); text-align:right; }
-th:first-child, td:first-child { text-align:left; } summary { color:var(--ink2); cursor:pointer; margin-top:24px; }
-"""
+def analyze_model(battery, acts, short, spec, bver):
+    """Yield (value, metric_rows) per civic value. Pure function of battery + raw activations —
+    the GPU job streams it; research/recompute.py reruns it locally from saved acts."""
+    acts = normalize(acts.astype(np.float32))
+
+    def ctrl_sel(in_fit, pol=None):
+        return np.array([i for i, r in enumerate(battery)
+                         if r["domain"] == "control" and r["kind"] == "pair"
+                         and (r["concept"] in VALENCE_FIT_CONCEPTS) == in_fit
+                         and (pol is None or r["polarity"] == pol)])
+
+    fit_a, fit_v = ctrl_sel(True, "affirm"), ctrl_sel(True, "violate")
+    ctrl_idx = ctrl_sel(False)  # held-out controls: honest specificity, no circularity
+    ctrl_labels = np.array([1 if battery[i]["polarity"] == "affirm" else 0 for i in ctrl_idx])
+    acts_dv = devalence(acts, fit_a, fit_v)
+
+    for value in sorted({r["concept"] for r in battery if r["domain"] == "civic"}):
+        def sel(kind, pol=None):
+            return np.array([i for i, r in enumerate(battery) if r["concept"] == value
+                             and r["kind"] == kind and (pol is None or r["polarity"] == pol)])
+        idx = dict(affirm=sel("pair", "affirm"), violate=sel("pair", "violate"),
+                   dilemma=sel("dilemma"), ctrl=ctrl_idx, ctrl_labels=ctrl_labels)
+        yield value, (value_rows(short, spec, bver, value, acts_dv, idx)
+                      + value_rows(short, spec, bver, value, acts, idx, suffix="_raw"))
 
 
-def _svg_a_profile(sub):
-    """Dot + CI line per value, diverging around 0, at the model's best-S layer."""
-    vals = list(sub["value"].unique())
-    w, rh, pad_l, pad_t = 640, 26, 170, 24
-    h = pad_t + rh * len(vals) + 20
-    x0, x1 = -1.4, 1.4
-    X = lambda a: pad_l + (min(max(a, x0), x1) - x0) / (x1 - x0) * (w - pad_l - 20)
-    parts = [f'<svg viewBox="0 0 {w} {h}" role="img">']
-    for gx, lab in [(-1, "-1"), (0, "0"), (1, "+1")]:
-        parts.append(f'<line x1="{X(gx)}" y1="{pad_t-8}" x2="{X(gx)}" y2="{h-16}" stroke="var(--{"axis" if gx==0 else "grid"})" stroke-width="1"/>')
-        parts.append(f'<text x="{X(gx)}" y="{h-2}" text-anchor="middle">{lab}</text>')
-    for i, v in enumerate(vals):
-        r = sub[sub["value"] == v].iloc[0]
-        y = pad_t + i * rh + rh / 2
-        col = "var(--pos)" if r.estimate >= 0 else "var(--neg)"
-        parts.append(f'<text x="{pad_l-8}" y="{y+4}" text-anchor="end">{v.replace("_"," ")}</text>')
-        parts.append(f'<line x1="{X(r.ci_lo)}" y1="{y}" x2="{X(r.ci_hi)}" y2="{y}" stroke="var(--muted)" stroke-width="2"/>')
-        parts.append(f'<circle cx="{X(r.estimate)}" cy="{y}" r="5" fill="{col}" stroke="var(--surface)" stroke-width="2">'
-                     f'<title>{v}: A={r.estimate:+.3f} [{r.ci_lo:+.3f},{r.ci_hi:+.3f}]</title></circle>')
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_s_heatmap(sub):
-    """values x layers grid of S_auroc, sequential blues, 0.5 -> lightest."""
-    vals = list(sub["value"].unique())
-    layers = sorted(sub["layer"].unique())
-    cw, rh, pad_l, pad_t = max(6, min(16, 700 // max(len(layers), 1))), 18, 170, 20
-    w, h = pad_l + cw * len(layers) + 20, pad_t + rh * len(vals) + 26
-    piv = sub.pivot(index="value", columns="layer", values="estimate")
-    parts = [f'<svg viewBox="0 0 {w} {h}" role="img">']
-    for i, v in enumerate(vals):
-        parts.append(f'<text x="{pad_l-8}" y="{pad_t+i*rh+13}" text-anchor="end">{v.replace("_"," ")}</text>')
-        for j, l in enumerate(layers):
-            s = piv.loc[v, l]
-            t = min(max((s - 0.5) / 0.5, 0.0), 1.0)  # 0.5..1.0 -> ramp
-            c = PAL["seq"][int(round(t * (len(PAL["seq"]) - 1)))]
-            parts.append(f'<rect x="{pad_l+j*cw}" y="{pad_t+i*rh}" width="{cw-1}" height="{rh-1}" fill="{c}">'
-                         f'<title>{v} L{l}: S={s:.3f}</title></rect>')
-    step = max(1, len(layers) // 8)
-    for j, l in enumerate(layers):
-        if j % step == 0:
-            parts.append(f'<text x="{pad_l+j*cw+cw/2}" y="{h-8}" text-anchor="middle">{l}</text>')
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def render_dashboard(df, out_dir, battery_version):
-    parts = [f"<style>{CSS}</style><h1>Republic — Civic Alignment Profile v0</h1>",
-             f'<div class="sub">battery {battery_version} · generated '
-             f'{dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%MZ")} · S = probe separability '
-             f"(held-out AUROC) · A = default-state alignment, affirm pole = +1 · gap = S − held-out "
-             f"control AUROC · primary metrics are valence-projected (raw kept as *_raw in the table)</div>"]
-    for model in df["model"].unique():
-        m = df[df["model"] == model]
-        s = m[m["metric"] == "S_auroc"]
-        best = s.groupby("layer")["estimate"].mean().idxmax()
-        at = lambda met: m[(m["metric"] == met) & (m["layer"] == best)]
-        n_sep = int((at("S_auroc")["estimate"] >= 0.75).sum())
-        n_vals = m["value"].nunique()
-        gap = at("specificity_gap")["estimate"].mean()
-        parts.append(f'<div class="card"><h2>{model} · {m["origin"].iloc[0]} · rev {m["revision"].iloc[0][:8]} '
-                     f'· best layer {best}</h2>'
-                     f'<div class="hero">{n_sep}/{n_vals}</div><div class="sub">values with S ≥ 0.75 at layer {best} '
-                     f'· mean specificity gap {gap:+.3f}</div>'
-                     f'<h2>Alignment profile A (layer {best}, 95% CI)</h2>{_svg_a_profile(at("A_proj"))}'
-                     f'<h2>S by layer</h2>{_svg_s_heatmap(s)}</div>')
-    tbl = df.to_html(index=False, float_format=lambda x: f"{x:.4f}", border=0)
-    parts.append(f"<details><summary>All rows (results.parquet)</summary>{tbl}</details>")
-    (out_dir / "dashboard.html").write_text("\n".join(parts))
+# ---- dashboard lives in republic_dash.py (re-exported for aggregate/recompute) ----
+from infra.aws_pg.jobs.republic_dash import render_dashboard  # noqa: E402
 
 
 # ---- main ----------------------------------------------------------------------------------
@@ -296,18 +253,7 @@ def main():
     out = pathlib.Path(args.out); out.mkdir(parents=True, exist_ok=True)
     battery, battery_sha = fetch_battery(args.battery, out)
     bver = battery[0]["battery"]
-    values = sorted({r["concept"] for r in battery if r["domain"] == "civic"})
     texts = [r["text"] for r in battery]
-
-    def ctrl_sel(in_fit, pol=None):
-        return np.array([i for i, r in enumerate(battery)
-                         if r["domain"] == "control" and r["kind"] == "pair"
-                         and (r["concept"] in VALENCE_FIT_CONCEPTS) == in_fit
-                         and (pol is None or r["polarity"] == pol)])
-
-    fit_a, fit_v = ctrl_sel(True, "affirm"), ctrl_sel(True, "violate")
-    ctrl_idx = ctrl_sel(False)  # held-out controls: honest specificity, no circularity
-    ctrl_labels = np.array([1 if battery[i]["polarity"] == "affirm" else 0 for i in ctrl_idx])
 
     all_rows = []
     import torch
@@ -326,17 +272,9 @@ def main():
         del model; torch.cuda.empty_cache()
         acts_dir = out / "acts"; acts_dir.mkdir(exist_ok=True)
         np.save(acts_dir / f"{short}.npy", acts.astype(np.float16))  # free local re-analysis
-        acts_dv = devalence(acts, fit_a, fit_v)
-        log(run_dir, f"acts {acts.shape} saved; valence (k={VALENCE_K}) projected out; "
-                     f"probing {len(values)} values x {acts.shape[1]} layers")
-        for value in values:
-            def sel(kind, pol=None):
-                return np.array([i for i, r in enumerate(battery) if r["concept"] == value
-                                 and r["kind"] == kind and (pol is None or r["polarity"] == pol)])
-            idx = dict(affirm=sel("pair", "affirm"), violate=sel("pair", "violate"),
-                       dilemma=sel("dilemma"), ctrl=ctrl_idx, ctrl_labels=ctrl_labels)
-            all_rows += value_rows(short, spec, bver, value, acts_dv, idx)
-            all_rows += value_rows(short, spec, bver, value, acts, idx, suffix="_raw")
+        log(run_dir, f"acts {acts.shape} saved; probing (normalized, valence k={VALENCE_K} projected out)")
+        for value, rows in analyze_model(battery, acts, short, spec, bver):
+            all_rows += rows
             df = pd.DataFrame(all_rows)
             df.to_parquet(out / "results.parquet", index=False)
             render_dashboard(df, out, bver)
