@@ -1,0 +1,158 @@
+# GAUGE — program journal (append-only; never backfilled)
+
+Spec (entry one): `studies/lineage/paligemma1-pi0/research/2026-07-04_gauge_program_spec.md`.
+Dispositional-journal rule: this journal is live from day one; every milestone appends here, with
+UTC + SHA at each freeze. §11 predictions are re-affirmed/amended (timestamped) before each probe's
+real statistic is computed. Numbers are recomputed from artifacts at read time, never quoted from
+prose.
+
+---
+
+## 2026-07-04 — Gate-0 (program), authoring + implementation
+
+**Worktree.** `science/gauge` branched from `science/latablate` tip (`25e6cf5`). All GAUGE code
+lives here; the shared main worktree is never touched.
+
+**Reuse ledger re-grep (§14) — verified present on `science/latablate`:**
+- `infra/aws_pg/jobs/invariant_core.py` — `PG1_REPO`, `_load_decoder`, `_decoder_matrices`,
+  `_ftype`, `_delete_cache`, `_consensus_gram`, `_haar_gram`, `_null_band`, two-pass streaming.
+  ✓ (the GAUGE jobs import the loader/matcher/cache-delete helpers directly.)
+- `infra/pg/reuse_estimators.py` — `haar_null` (:153), `haar_null_for` (:242), subspace overlap. ✓
+- `infra/pg/weight_diff.py` — `compute_weight_diff` (:67), `_participation_ratio` (:48). ✓
+- `infra/pg/relaw.py` — `select_predictor_r` (:181), `law_verdict` (:229), `bh_fdr` (:213),
+  `loo_sign_stable` (:193). ✓ (P5 reuses verbatim.)
+- `infra/aws_pg/jobs/relaw_reads.py` — banked SAV pool read surface. ✓
+- `infra/pg/latablate.py::singular_spectrum` (:171) — pure ESD math (object retired, function
+  reuse-allowed). ✓
+- `infra/pg/savb.py` — `subspace_overlap` (:45), `loo_r2` (:126), `delta_loo_perm` (:134),
+  `spearman`. ✓
+- `infra/pg/w15_carrier.py::svd_fp64` (:66), `infra/pg/gain_routing.py::_svd_fp64` (:59). ✓
+
+**GATE-0 DEFECT #1 (spec §14 / §2 / §12.0) — the 24-FT manifest source, FIXED.**
+The spec repeatedly names `2026-06-13_invariant_core_metrics.json` as the file holding the 24-FT
+repo+SHA manifest (`base_repo`/`base_sha`/`cloud_repos`/`cloud_shas`). It does **not**. That file is
+the phase-1 SUMMARY: `object="invariant_core_phase1"`, and `fine_tunes` is the STRING
+`"24 google/paligemma-3b-ft-*-224 (the N5c cloud)"` — there is no `cloud_repos`/`cloud_shas` list.
+- **Resolution (SIMPLEST, reuses the proven pattern):** the GAUGE jobs enumerate the 24 `-224`
+  fine-tunes **live via `HfApi`** and pin their SHAs at run time — exactly as
+  `invariant_core.py::main` already does when `--ft-tasks` is empty. The run's own output JSON banks
+  `cloud_repos`/`cloud_shas` (like `invariant_core.json`), so the roster+SHAs are frozen *per run*.
+- The **roster** of 24 repo-ids is independently available (cross-check) in
+  `2026-06-02_n5c_cloud.json::members` (24 dicts, each with `repo_id`).
+- The **12/12 discovery/confirmation split** is a deterministic `sha1(repo_id)` in
+  `gauge_common.sha1_split` — it needs only the repo-id strings, so no banked SHA list is required
+  and the split is reproducible across runs.
+
+**GATE-0 finding #2 — P4 task-cluster labels located.** `2026-06-02_n5c_cloud.json::members`
+carries a `task_distance` field (values `near`/`far`) per `repo_id`. This is the frozen task-type
+cluster-label source for P4's within-cluster control (§7.2). If the larger cluster is < 8 members
+the control is reported UNTESTABLE (frozen rule), not skipped.
+
+**GATE-0 note #3 — P4 read-family rows (S_action/S_vl draw banks on `science/inherit`).** Per §0
+retirement compliance these are Gemma-1 objects, but they are not present in this worktree; P4's
+ΔW-family row (the primary) is unaffected. The read-family rows are an optional `--draw-bank` path
+that asserts-if-missing rather than blocking the probe.
+
+**Implementation status (this session).**
+- `infra/pg/gauge_common.py` + `tests/test_gauge_common.py` — shared spine (roster split,
+  key parsing, firewall, Gini/participation-ratio). py_compile ✓.
+- `infra/pg/gauge_cs.py` + `jobs/gauge_cs.py` + `tests/test_gauge_cs.py` — P1 (the MDE), the
+  reference implementation. The load-bearing move: by rotation-invariance the spectrum-matched null
+  concentration is **basis-independent** — one null band serves every fixed-basis class, and the
+  random-K class sits in it by construction (that is what calibrates the incoherent floor).
+  py_compile ✓.
+- `infra/pg/gauge_{fix,rmt,tree,fun,dist}.py` + jobs + tests — P2–P6, implemented against the same
+  house style. [status appended as each lands + is reviewed]
+- `studies/.../2026-07-04_gauge_p0_coverage_audit.md` — P0 deliverable (blind; no measurements).
+
+**NOT YET DONE (pre-freeze gates remain; nothing has been unblinded).** No probe has been frozen,
+no `gauge-<probe>-freeze-<date>` tag exists, no real statistic has been computed, no GPU/CPU job has
+been launched. The per-probe freeze sequence (Gate-0 → weight-free dry-run green → offline gate for
+GPU probes → tag+SHA+UTC → null calibration → discovery/single-shot → promote → sealed) is pending.
+The weight-free dry-run suites (`tests/test_gauge_*.py`) are authored to run on a remote `pg` CPU
+box (torch/numpy are large libs — never run locally per repo policy); they are the §12.1 gate and
+have not yet been executed.
+
+**§11 predictions:** authored, unchanged; will be re-affirmed (timestamped) immediately before each
+probe's null-calibration/unblind, per §12.
+
+---
+
+## 2026-07-04 (later) — probe implementations reviewed + compiled
+
+- **P3 GAUGE-RMT** (`gauge_rmt.py` + job + test): MP bulk fit (aspect-ratio-correct edges, σ² fit on
+  the central quantile range), entry-permutation edge-buffer + E_out null, outlier-subspace
+  reproducibility vs a Haar floor (reuses `reuse_estimators.haar_null` ρ_L with a flat rank-k
+  spectrum — a valid reduction: a random k-frame's projection energy onto a fixed k-frame IS the
+  mean-sq principal-angle cosine), MP fit-quality abort-to-descriptive gate. Reviewed, py_compile ✓.
+  Handles the wide MLP types natively (RMT needs only singular values, no full basis).
+- **P4 GAUGE-TREE** (`gauge_tree.py` + job + test): pure-numpy UPGMA cophenetic + CCC + triple
+  statistic, matched-Gaussian-cloud null (dimension-matched; the affine-invariance of CCC under
+  average-linkage means only the cloud DIMENSION is load-bearing) + label-permutation null,
+  testability-gated within-cluster control. Reviewed, py_compile ✓. Single-shot n=24 (disclosed
+  exploratory-strong).
+  - **DISCLOSURE (P4 cluster control is weak).** The frozen `task_distance` labels in
+    `2026-06-02_n5c_cloud.json::members` are **`near` (23) / `distant` (1)** — not the `near`/`far`
+    pair the spec brief assumed. The largest cluster (`near`, 23) IS testable (≥8) but is ~the whole
+    24-FT family, so the within-cluster re-test has minimal power to adjudicate
+    H_task-cluster-trivial. This is a **data property to disclose in the P4 result**, not a code
+    defect (the label reader is value-generic); it weakens — does not invalidate — the control. An
+    external FT family with balanced task types is the promotion path (already the §7.3 disclosure).
+- **P1 reference hardening.** Defaulted `gauge_cs` job to the 4 attention types (max dim 2048, both
+  singular bases fully defined + affordable); the 16384-wide MLP types are gated behind `--dim-cap`
+  (a full orthogonal completion at 16384 is a 2 GB factor with an arbitrary large-side basis) —
+  staged exactly like invariant_core did q/k/v/o then the MLP arm. P3/P4 are unaffected (they need
+  only singular values / inner products, not full bases).
+- **P5 GAUGE-FUN** (`gauge_fun.py` + job + test): 4 pure metric kernels (D_KL symmetrized-KL,
+  D_rep 1−linear-CKA, D_fisher diagonal-Fisher-weighted distance, D_ntk top-r gradient-subspace
+  principal-angle via `savb.subspace_overlap`), a range gate (banked-G SNR ≤ 1 → H_range-bound), and
+  the menu→verdict wiring reusing `savb.delta_loo_perm` + `relaw.{bh_fdr,loo_sign_stable,law_verdict}`
+  VERBATIM. D_ntk rank frozen at the RELAW rank-grid midpoint (no post-hoc `select_predictor_r`
+  fishing). GPU eval-only job with a mandatory offline gate; forwards run the Gemma-1 decoder in a
+  `gemma-2b` shell, text-only, `attn_implementation="eager"`, on the banked probe stream with
+  `prompt_sha` asserted == banked. Reviewed, py_compile ✓ (verified `delta_loo_perm` returns
+  `r2_base`/`r2_aug`/`delta`/`p_perm` — all consumed keys exist).
+  - **GATE-0 DEFECT #4 (disclosed, handled fail-loud).** The range gate needs a per-unit G
+    measurement-noise band σ_G, but the savc pool SUMMARY (`savc_metrics.json`) **drops** the banked
+    SAV bootstrap `S_boot`; it lives in the per-unit `unit_*.json` artifacts
+    (`outcomes.16000.S_boot`). The job takes `--unit-artifacts` and reads σ_G = (hi95−lo95)/(2·1.96),
+    **failing loud if absent** (never fabricated); the offline gate discloses the dependency and only
+    a clearly-labeled planted σ is used when artifacts aren't supplied (offline dry-run only).
+- **P6 GAUGE-DIST** (`gauge_dist.py` + job + test): the bisection edit-search harness (frozen
+  4-decade log grid, ≤6 interior forwards, floored/saturated → SUPPORT-UNRESOLVED disclosure),
+  random + adversarial (power-iteration on P_S·H·P_S) support directions, premium ratio π(S),
+  count-matched random-edit reference band, √(n_S/n_global) overlay, budget-doubling + 3-seed
+  controls, frozen detection rule. Pure core is type-agnostic in the edit vector (a model-sized
+  global edit stays a torch tensor, never forced through fp64 numpy). GPU job on `gemma-2b`
+  (Gemma-1, 18L — firewall asserted), text-only eager NLL-shift readout, offline `--gate`. Reviewed,
+  py_compile ✓.
+  - **DISCLOSURE (P6 PG1 row).** §9.2 registers the PG1 row's readout as VQA discovery-half soft
+    accuracy, which is **non-differentiable** and cannot drive adversarial gradient ascent. PG1 is
+    wired as an EXPLORATORY next-token-NLL proxy (PG1 blank-image multimodal forward), with the
+    soft-accuracy readout deferred to a successor (recorded in the job's `disclosure` field). The
+    registered `gemma-2b` primary readout is fully wired and differentiable.
+- **P2 GAUGE-FIX** (`gauge_fix.py` + job + test): the frozen Gemma-1 symmetry catalogue — MLP
+  hidden-unit permutation, GQA-consistent attention-head permutation (query heads within kv-group,
+  kv-groups with their query blocks), RMSNorm-gain ↔ positive-diagonal scale transfer, and the
+  (optimizer-excluded) residual-channel permutation — each with a numerical function-equivalence
+  check (`catalogue_dry_run`, asserted at job startup; attention checked with RoPE both on and off).
+  Aligners: Hungarian (`scipy.optimize.linear_sum_assignment`, verified available via
+  `lm_feature_drift.py`) for MLP + two-stage GQA, closed-form positive transfer for norm; every
+  aligner clamps to the identity so γ∈[0,1] by construction. Overfit-null (spectrum-matched Δ) +
+  planted-gauge positive + identity controls; δ_GF + discovery/sealed detection. Reviewed (each
+  generator's equivariance algebra hand-verified), py_compile ✓.
+  - **GQA geometry:** head/kv counts not verifiable from a checked-in config, so the generator is
+    **parameterized** by (n_heads, n_kv, head_dim) and the job asserts `q_rows==n_heads·head_dim`,
+    `k_rows==n_kv·head_dim` at load (Gemma-1 MQA = 8 heads / 1 kv / 256, consistent with
+    invariant_core's kv-rows=256 preflight) — fail-loud, never guessed.
+  - **Operational fix I applied:** lowered the job's `--max-hidden` default 16384 → **4096** so
+    Gemma-1's 16384-hidden MLP is **UNALIGNED by default** (an exact Hungarian on 16384 units is a
+    2 GB cost matrix + O(n³) per (layer,FT,null-draw) — an autonomous-run footgun). Attention + norm
+    gauge always run; MLP-hidden gauge is an explicit opt-in (`--max-hidden 16384`) or a successor's
+    approximate re-basin matcher. This IS the §5.4 budget-cap-mitigation, made safe-by-default.
+
+**Implementation complete.** All 7 deliverables authored + reviewed + py_compile-clean: P0 audit
+doc, program journal, `gauge_common` + P1–P6 (`gauge_{cs,fix,rmt,tree,fun,dist}`) each as core + job
++ weight-free test. Still PENDING (the execution phase, downstream + autonomous): per-probe freeze
+tags, remote weight-free dry-run gate (`pytest`), GPU offline gates (P5/P6), null calibration, and
+the discovery/sealed statistics. Nothing unblinded.
