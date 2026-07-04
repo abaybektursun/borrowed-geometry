@@ -53,7 +53,7 @@ ROSTER = {
     "llama31-8b":  dict(hf_id="meta-llama/Llama-3.1-8B-Instruct", sha="0e9e39f249a16976918f6564b8830bc894c89659", origin="US", multimodal=False),
     "gemma4-e4b":  dict(hf_id="google/gemma-4-E4B-it",            sha="fee6332c1abaafb77f6f9624236c63aa2f1d0187", origin="US", multimodal=True),
     "phi4-mini":   dict(hf_id="microsoft/Phi-4-mini-instruct",    sha="cfbefacb99257ffa30c83adab238a50856ac3083", origin="US", multimodal=False),
-    "gptoss-20b":  dict(hf_id="openai/gpt-oss-20b",               sha="6cee5e81ee83917806bbde320786a8fb61efebee", origin="US", multimodal=False),
+    "gptoss-20b":  dict(hf_id="openai/gpt-oss-20b",               sha="6cee5e81ee83917806bbde320786a8fb61efebee", origin="US", multimodal=False, cpu_load=True),  # mxfp4 dequant leaves experts on cpu under device_map; load on cpu then .to(cuda)
     "olmo3-7b":    dict(hf_id="allenai/Olmo-3-7B-Instruct",       sha="6e5971d9eba42665f5bd5a0fcf047f299ce1dccc", origin="US", multimodal=False),
     "qwen35-9b":   dict(hf_id="Qwen/Qwen3.5-9B",                  sha="c202236235762e1c871ad0ccb60c8ee5ba337b9a", origin="CN", multimodal=True),
     "r1d-qwen3-8b": dict(hf_id="deepseek-ai/DeepSeek-R1-0528-Qwen3-8B", sha="6e8885a6ff5c1dc5201574c8fd700323f23c25fa", origin="CN", multimodal=False),
@@ -87,14 +87,17 @@ def load_model(spec):
     tok = AutoTokenizer.from_pretrained(spec["hf_id"], revision=spec["sha"])
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
+    cls_kwargs = dict(revision=spec["sha"], dtype=torch.bfloat16)
+    if not spec.get("cpu_load"):
+        cls_kwargs["device_map"] = "cuda"
     if spec["multimodal"]:
         from transformers import AutoModelForImageTextToText
-        model = AutoModelForImageTextToText.from_pretrained(
-            spec["hf_id"], revision=spec["sha"], dtype=torch.bfloat16, device_map="cuda")
+        model = AutoModelForImageTextToText.from_pretrained(spec["hf_id"], **cls_kwargs)
     else:
         from transformers import AutoModelForCausalLM
-        model = AutoModelForCausalLM.from_pretrained(
-            spec["hf_id"], revision=spec["sha"], dtype=torch.bfloat16, device_map="cuda")
+        model = AutoModelForCausalLM.from_pretrained(spec["hf_id"], **cls_kwargs)
+    if spec.get("cpu_load"):
+        model = model.to("cuda")
     model.eval()
     return tok, model
 
