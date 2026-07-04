@@ -198,13 +198,24 @@ def main():
     L0 = layers[0]
     ident = _layer_gammas(base_bundles[L0], base_bundles[L0], a.n_heads, a.n_kv, a.head_dim, a.max_hidden, np)
     rep["identity_check"] = ident
-    planted_ft = GF.planted_gauge_mlp(base_bundles[L0], seed=a.seed, noise=0.0)
-    pr = GF.mlp_align(base_bundles[L0], planted_ft)
-    rep["planted_gauge_positive"] = {"gamma_mlp": GF.gauge_fraction(pr["aligned2"], pr["raw2"]),
-                                     "note": "known hidden-unit permutation, noise=0 ⇒ γ must recover ≈1"}
-    print(f"[gauge-fix] identity γ={ident} planted γ_mlp="
-          f"{rep['planted_gauge_positive']['gamma_mlp']:.4f}", flush=True)
-    assert rep["planted_gauge_positive"]["gamma_mlp"] > 0.99, "planted positive failed: aligner has no teeth"
+    # planted-gauge positive: only run the MLP Hungarian control when MLP is actually ALIGNED (hidden
+    # ≤ max_hidden). At the default cap Gemma-1's 16384 MLP is UNALIGNED everywhere else, so aligning
+    # a 16384 planted permutation here is inconsistent AND a memory/time hog (2 GB cost matrix +
+    # O(n³)); the aligner's teeth are already proven weight-free (test_gauge_fix::test_mlp/attn_align_
+    # recovers_planted_*). When UNALIGNED, record that the positive control is deferred to the suite.
+    hidden0 = base_bundles[L0]["gate_proj"].shape[0]
+    if hidden0 <= a.max_hidden:
+        planted_ft = GF.planted_gauge_mlp(base_bundles[L0], seed=a.seed, noise=0.0)
+        pr = GF.mlp_align(base_bundles[L0], planted_ft)
+        gmlp = GF.gauge_fraction(pr["aligned2"], pr["raw2"])
+        rep["planted_gauge_positive"] = {"gamma_mlp": gmlp, "ran": True,
+                                         "note": "known hidden-unit permutation, noise=0 ⇒ γ≈1"}
+        assert gmlp > 0.99, "planted positive failed: aligner has no teeth"
+    else:
+        rep["planted_gauge_positive"] = {"gamma_mlp": None, "ran": False,
+                                         "note": f"MLP UNALIGNED (hidden {hidden0} > max_hidden "
+                                                 f"{a.max_hidden}); aligner teeth proven weight-free"}
+    print(f"[gauge-fix] identity γ={ident} planted={rep['planted_gauge_positive']}", flush=True)
 
     # ---- per-FT real γ (per layer) + overfit-null band (matched to the first FT's ΔW spectrum, once). ----
     real = {r: {s: [] for s in SUBSYS} for r in repos}       # per-FT per-subsystem per-layer γ (None-filtered)
