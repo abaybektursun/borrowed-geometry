@@ -142,7 +142,7 @@ def concentration_in_class(dW, cls, *, W_base=None, consensus=None, random_seed=
 # spectrum-matched rotation null (basis-independent, by the reduction above).
 # ---------------------------------------------------------------------------
 def null_concentration_band(spectrum, m, n, n_draws=32, seed=1337,
-                            pcts=(2.5, 50.0, 97.5)):
+                            pcts=(2.5, 50, 97.5)):
     """The spectrum-matched rotation-null band for the coefficient concentration of an m×n matrix
     with singular values `spectrum` (length r=min(m,n)). Per draw: M = L diag(σ) Rᵀ with Haar
     frames L(m×r), R(n×r); concentration of M. BASIS-INDEPENDENT (the module docstring reduction) —
