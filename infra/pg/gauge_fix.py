@@ -308,6 +308,7 @@ def _block_row_cost(Wf, Wb, block):
 
 def _block_col_cost(Wf, Wb, block):
     """cost[i,j] = ‖Wf col-block i − Wb col-block j‖²_F over column-blocks of `block` contiguous cols."""
+    import numpy as np
     return _block_row_cost(np.asarray(Wf, float).T, np.asarray(Wb, float).T, block)
 
 
