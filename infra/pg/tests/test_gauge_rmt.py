@@ -80,7 +80,10 @@ def test_ks_small_for_mp_bulk_large_for_heavy_tail():
 # ---------------------------------------------------------------------------
 def test_planted_spike_detected_above_buffered_edge():
     m, n, k = 300, 250, 3
-    A, _U, _V = _spiked(m, n, sigma=1.0, spike=25.0, k=k, seed=2)
+    # spike must sit CLEARLY above the MP bulk edge (σ_edge ≈ √m+√n ≈ 33 for a unit-σ 300×250
+    # Gaussian); a 25-magnitude spike is at the BBP borderline (energy grazed 0.05). 80 ≫ edge ⇒
+    # three unambiguous outliers carrying ~20% Frobenius energy.
+    A, _U, _V = _spiked(m, n, sigma=1.0, spike=80.0, k=k, seed=2)
     res = RMT.analyze_matrix(A, n_perm=3, seed=7)
     assert res["n_out"] >= k                         # the k planted directions clear the edge
     assert res["e_out"] > 0.05                        # and carry real Frobenius energy

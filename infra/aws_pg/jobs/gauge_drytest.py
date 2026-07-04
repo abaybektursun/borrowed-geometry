@@ -53,8 +53,11 @@ def main():
     for suite in SUITES:
         assert pathlib.Path(suite).exists(), f"missing suite {suite} (code package incomplete)"
         proc = subprocess.run([sys.executable, "-m", "pytest", suite, "-q", "--no-header",
-                               "-p", "no:cacheprovider"], capture_output=True, text=True)
-        tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-8:])
+                               "--tb=short", "-p", "no:cacheprovider"], capture_output=True, text=True)
+        full = proc.stdout + proc.stderr
+        # full log per suite so a truncated 8-line tail never hides a traceback (the fix-suite lesson).
+        (out / (pathlib.Path(suite).stem + ".log")).write_text(full)
+        tail = "\n".join(full.splitlines()[-8:])
         ok = proc.returncode == 0
         results[suite] = {"returncode": proc.returncode, "ok": ok, "tail": tail}
         all_ok = all_ok and ok
