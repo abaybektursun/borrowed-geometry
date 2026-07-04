@@ -76,6 +76,19 @@ have not yet been executed.
 **§11 predictions:** authored, unchanged; will be re-affirmed (timestamped) immediately before each
 probe's null-calibration/unblind, per §12.
 
+### 2026-07-04 ~22:42Z — weight-free dry-run gate (§12.1) GREEN
+
+Ran `gauge_drytest` on r7i.4xlarge (CPU, `--no-weights`), py3.12 / numpy 2.4.6 / scipy 1.17.1.
+**All 7 suites pass (111 tests).** The gate earned its keep across 3 iterations:
+- **Real core bug caught:** `gauge_fix._block_col_cost` (a module-level fn) used `np.asarray` with no
+  inner `import numpy` and no closure scope → `NameError: 'np'` in EVERY `mlp_align`/`attn_align`
+  call (8 fix tests). This also broke the real P2 job. Fixed (commit after the gate's 2nd run). An
+  AST closure-aware scan of all 13 modules confirmed no other missing-inner-import bugs (the other
+  `np`-uses are closures over an enclosing `import numpy as np`, or explicit `np` parameters).
+- **2 test-calibration fixes:** P3 planted spike 25→80 (25 sat at the MP/BBP bulk edge σ≈33; energy
+  grazed 0.05); P6 adversarial power-iteration 60→300 steps, tol 1e-3→5e-3 (edge-gap convergence).
+Nothing frozen or unblinded — this gate only proves the pure logic before any weight/GPU spend.
+
 ---
 
 ## 2026-07-04 (later) — probe implementations reviewed + compiled
