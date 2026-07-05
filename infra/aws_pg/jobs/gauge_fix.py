@@ -44,13 +44,16 @@ from infra.aws_pg.jobs.invariant_core import (PG1_REPO, PROJ, _load_decoder, _de
 SUBSYS = ("attn", "mlp", "pooled")          # P2 promoted family: pooled + per-subsystem rows (≤3)
 
 
-def _layer_bundle(sd, layer, np):
-    """Pull one decoder layer's weight bundle: the 7 projection matrices (fp64) + the two RMSNorm
-    EFFECTIVE gains (Gemma RMSNorm gain = 1 + weight). Fail loud on any missing key — a missing norm
-    means a Gemma-2 (4-norm) layer slipped the firewall."""
+def _layer_bundle(sd, layer, np, keep_types=PROJ):
+    """Pull one decoder layer's weight bundle: the `keep_types` projection matrices (fp64) + the two
+    RMSNorm EFFECTIVE gains (Gemma RMSNorm gain = 1 + weight). `keep_types` defaults to all 7 but the
+    job restricts it to the ALIGNED types — when the 16384-wide MLP is UNALIGNED (§5.4) its matrices
+    are never read into a bundle, cutting per-layer fp64 memory ~13× (a 16384×2048 matrix is 268 MB;
+    holding all 18 layers' gate/up/down was ~16 GB and OOM'd a 128 GB box). Fail loud on any missing
+    key — a missing norm means a Gemma-2 (4-norm) layer slipped the firewall."""
     pre = f"layers.{layer}."
     b = {}
-    for t in PROJ:
+    for t in keep_types:
         key = f"{pre}{'self_attn' if t[0] in 'qkvo' else 'mlp'}.{t}.weight"
         assert key in sd, f"missing {key}"
         b[t] = sd[key].to("cpu").double().numpy()
@@ -106,7 +109,9 @@ def _layer_gammas(base, ft, n_heads, n_kv, head_dim, max_hidden, np):
     {subsys: γ or None}."""
     attn = _attn_gamma(base, ft, n_heads, n_kv, head_dim, np)
     g_attn = GF.gauge_fraction(attn["aligned2"], attn["raw2"])
-    if base["gate_proj"].shape[0] > max_hidden:
+    # MLP is UNALIGNED unless its matrices are present in the bundle (kept only when hidden ≤
+    # max_hidden) — the bundle omits them otherwise, so a missing key IS the UNALIGNED signal.
+    if "gate_proj" not in base or base["gate_proj"].shape[0] > max_hidden:
         return {"attn": g_attn, "mlp": None, "pooled": None}
     mlp = _mlp_gamma(base, ft, np)
     pooled = GF.gauge_fraction(attn["aligned2"] + mlp["aligned2"], attn["raw2"] + mlp["raw2"])
@@ -120,7 +125,8 @@ def _null_ft(base, ft, seed, np):
     on this pair measures how much γ pure assignment over-fitting extracts from a structureless change of
     the same magnitude (§5.3 overfit null)."""
     nft = {}
-    for i, t in enumerate(PROJ):
+    keep = [t for t in PROJ if t in base]          # only the ALIGNED types are in the bundle
+    for i, t in enumerate(keep):
         nft[t] = base[t] + GF.spectrum_matched_null(ft[t] - base[t], seed + i)
     nft["in_gain"] = base["in_gain"].copy()
     nft["post_gain"] = base["post_gain"].copy()
@@ -177,7 +183,14 @@ def main():
     n_layers = GC.assert_gemma1(list(w_base.keys()))
     layers = ([int(x) for x in a.layers.split(",") if x.strip()] if a.layers.strip()
               else list(range(n_layers)))
-    base_bundles = {L: _layer_bundle(w_base, L, np) for L in layers}
+    # Only bundle the ALIGNED types: attention always; MLP (gate/up/down) only when hidden ≤
+    # max_hidden (else UNALIGNED, §5.4). Skipping the 16384-wide MLP keeps base_bundles ~1.2 GB
+    # instead of ~16 GB (which OOM'd a 128 GB box), and _null_ft then never builds MLP nulls.
+    hidden = w_base["layers.0.mlp.gate_proj.weight"].shape[0]
+    align_mlp = hidden <= a.max_hidden
+    keep_types = PROJ if align_mlp else ("q_proj", "k_proj", "v_proj", "o_proj")
+    print(f"[gauge-fix] hidden={hidden} align_mlp={align_mlp} keep_types={keep_types}", flush=True)
+    base_bundles = {L: _layer_bundle(w_base, L, np, keep_types) for L in layers}
     # geometry assertion (fail loud, never guess the GQA grouping).
     q0, k0 = base_bundles[layers[0]]["q_proj"], base_bundles[layers[0]]["k_proj"]
     assert q0.shape[0] == a.n_heads * a.head_dim, f"q rows {q0.shape[0]} != n_heads*head_dim"
@@ -203,8 +216,7 @@ def main():
     # a 16384 planted permutation here is inconsistent AND a memory/time hog (2 GB cost matrix +
     # O(n³)); the aligner's teeth are already proven weight-free (test_gauge_fix::test_mlp/attn_align_
     # recovers_planted_*). When UNALIGNED, record that the positive control is deferred to the suite.
-    hidden0 = base_bundles[L0]["gate_proj"].shape[0]
-    if hidden0 <= a.max_hidden:
+    if align_mlp:
         planted_ft = GF.planted_gauge_mlp(base_bundles[L0], seed=a.seed, noise=0.0)
         pr = GF.mlp_align(base_bundles[L0], planted_ft)
         gmlp = GF.gauge_fraction(pr["aligned2"], pr["raw2"])
@@ -213,7 +225,7 @@ def main():
         assert gmlp > 0.99, "planted positive failed: aligner has no teeth"
     else:
         rep["planted_gauge_positive"] = {"gamma_mlp": None, "ran": False,
-                                         "note": f"MLP UNALIGNED (hidden {hidden0} > max_hidden "
+                                         "note": f"MLP UNALIGNED (hidden {hidden} > max_hidden "
                                                  f"{a.max_hidden}); aligner teeth proven weight-free"}
     print(f"[gauge-fix] identity γ={ident} planted={rep['planted_gauge_positive']}", flush=True)
 
@@ -228,7 +240,7 @@ def main():
         if ridx == 0:
             GC.assert_gemma1(list(_decoder_matrices(w_base, w_ft).keys()))     # firewall
         for L in layers:
-            ftb = _layer_bundle(w_ft, L, np)
+            ftb = _layer_bundle(w_ft, L, np, keep_types)
             g = _layer_gammas(base_bundles[L], ftb, a.n_heads, a.n_kv, a.head_dim, a.max_hidden, np)
             for s in SUBSYS:
                 if g[s] is not None:
