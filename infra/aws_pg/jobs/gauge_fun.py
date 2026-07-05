@@ -124,7 +124,9 @@ def _probe_stream(banked_sha):
     from datasets import load_dataset
     from infra.pg import savb as SB
     from infra.pg import text_eval as TE
-    wiki = load_dataset(TE.WIKITEXT_REPO, TE.WIKITEXT_CONFIG)["test"]["text"]
+    # split="test" (matches text_eval + the working P6 loader) — loads ONLY the test split rather
+    # than the full DatasetDict (all splits), the lighter/more-reliable hub path.
+    wiki = load_dataset(TE.WIKITEXT_REPO, TE.WIKITEXT_CONFIG, split="test")["text"]
     prompts, sha = SB.wiki_prompts(wiki)
     assert sha == banked_sha, f"probe-stream sha drift: reconstructed {sha} != banked {banked_sha}"
     return prompts
