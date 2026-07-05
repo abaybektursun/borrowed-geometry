@@ -36,12 +36,13 @@ from infra.aws_pg.jobs.invariant_core import (PG1_REPO, PROJ, _load_decoder, _de
 N5C_META = ("studies/lineage/paligemma1-pi0/research/2026-06-02_n5c_cloud.json")
 
 
-def _task_labels(repos):
+def _task_labels(repos, meta_path):
     """Per-FT task-type cluster labels (the P4 within-cluster control, §7.2), read from the frozen
-    N5c roster metadata `members[*].task_distance` and aligned to the live `repos` order. RAISES if a
-    live-enumerated repo is absent from the frozen roster (family drift — must fail loud, never
-    silently drop the control)."""
-    p = pathlib.Path(__file__).resolve().parents[3] / N5C_META
+    N5c roster metadata `members[*].task_distance` and aligned to the live `repos` order. `meta_path`
+    is a LOCAL path the caller has already materialised (the pg code package ships only infra/, so a
+    studies/ file must be fetched from S3 first — done in main). RAISES if a live-enumerated repo is
+    absent from the frozen roster (family drift — must fail loud, never silently drop the control)."""
+    p = pathlib.Path(meta_path)
     assert p.exists(), f"N5c roster metadata not found at {p}"
     meta = json.loads(p.read_text())
     m = {d["repo_id"]: d["task_distance"] for d in meta["members"]}
@@ -82,6 +83,11 @@ def main():
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--draw-bank", default="", help="optional .npz of banked S_action/S_vl orthonormal "
                     "draws (read-family rows, §7.2); missing ⇒ asserts loud, ΔW rows unaffected")
+    # The pg code package ships only infra/, so the studies/ roster metadata (task_distance cluster
+    # labels) must come from S3 at run time. Default = the uploaded copy; local path also accepted.
+    ap.add_argument("--cluster-meta",
+                    default="s3://pg-lineage-769063704696/meta/2026-06-02_n5c_cloud.json",
+                    help="n5c_cloud.json (s3:// or local) — members[*].task_distance cluster labels")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -103,7 +109,15 @@ def main():
                             and m.id.split("/")[-1].startswith("paligemma-3b-ft-"))})
     shas = {r: api.model_info(r).sha for r in repos}
     base_sha = api.model_info(PG1_REPO).sha
-    labels = _task_labels(repos)            # Gate-0 frozen task-type labels, aligned to repos
+    # materialise the cluster-label metadata locally (fetch from S3 if needed — studies/ is not in
+    # the code package), then read the Gate-0-frozen task-type labels aligned to `repos`.
+    meta_local = a.cluster_meta
+    if a.cluster_meta.startswith("s3://"):
+        import subprocess
+        meta_local = str(out / "n5c_cloud.json")
+        subprocess.run(["aws", "s3", "cp", a.cluster_meta, meta_local, "--region", "us-east-1"],
+                       check=True)
+    labels = _task_labels(repos, meta_local)   # Gate-0 frozen task-type labels, aligned to repos
     n_ft = len(repos)
     print(f"[gauge-tree] base={PG1_REPO}@{base_sha[:8]} n_ft={n_ft} types={want_types} "
           f"labels={sorted(set(labels))}", flush=True)
