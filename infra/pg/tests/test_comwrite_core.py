@@ -225,7 +225,11 @@ def test_project_grad_residual_bf16_grad_partitions_in_fp32():
     residue = CC.project_grad_residual(off16.float(), U, "q_proj", "into").norm()
     assert float(residue) < 0.02 * float(g32.norm())
     into16 = CC.project_grad_residual(g16, U, "q_proj", "into")
-    assert torch.allclose((into16.float() + off16.float()), g16.float(), atol=1e-2)
+    # into16 and off16 are each independently bf16-rounded (≈0.8% ulp), so the sum can
+    # differ from g by ~2 ulps per element — bound the RELATIVE Frobenius error instead
+    # (a wrong-side/wrong-basis projection errs at O(1), two decades above this).
+    rel = float((into16.float() + off16.float() - g16.float()).norm() / g16.float().norm())
+    assert rel < 0.02, rel
 
 
 def test_project_grad_residual_rejects_unknown_mode():
