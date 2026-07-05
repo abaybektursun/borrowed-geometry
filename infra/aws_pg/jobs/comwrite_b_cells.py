@@ -107,6 +107,10 @@ def main():
     ap.add_argument("--n-cross", type=int, default=400)
     ap.add_argument("--n-ppl-seq", type=int, default=120)
     ap.add_argument("--roll", type=int, default=7)
+    ap.add_argument("--offline", action="store_true",
+                    help="the §10 offline gate: full pipeline minus model-forward, on CPU — "
+                         "artifact fetches, item alignment, every cell BUILT + strict-loaded "
+                         "+ leak-asserted + booked; ppl gate and evals skipped")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -172,7 +176,9 @@ def main():
     gold = gold_fns()
 
     # --- models: PG1 (base, eager, pinned sha) + the donor FT; decoders to CPU fp32-safe sds. ---
-    model, proc = IP.load_pg1(sha=anat["base_sha"])
+    device = "cpu" if a.offline else "cuda"
+    rep["offline"] = bool(a.offline)
+    model, proc = IP.load_pg1(device=device, sha=anat["base_sha"])
     paths = resolve_submodule_paths(model)
     lm = model.get_submodule(paths["language_model"])
     base_lm_sd = {k: v.detach().clone().cpu() for k, v in lm.state_dict().items()}
@@ -193,10 +199,13 @@ def main():
     assert anat["base_sha"] == func["base_sha"], \
         (f"provenance fork: anatomy base sha {anat['base_sha'][:8]} != invcore-FUNC "
          f"{func['base_sha'][:8]} — the ppl reference was measured on different weights")
-    pp = IP.ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)
-    rep["ppl_gate"] = {"ppl": pp["ppl"], "ref": func["capability_baseline"]["ppl"]}
-    assert abs(pp["ppl"] - float(func["capability_baseline"]["ppl"])) <= PPL_TOL, \
-        f"base ppl gate RED: {pp['ppl']:.3f} vs {func['capability_baseline']['ppl']:.3f}"
+    if a.offline:
+        rep["ppl_gate"] = "OFFLINE_SKIPPED (GPU instrument; gated in the GPU run)"
+    else:
+        pp = IP.ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)
+        rep["ppl_gate"] = {"ppl": pp["ppl"], "ref": func["capability_baseline"]["ppl"]}
+        assert abs(pp["ppl"] - float(func["capability_baseline"]["ppl"])) <= PPL_TOL, \
+            f"base ppl gate RED: {pp['ppl']:.3f} vs {func['capability_baseline']['ppl']:.3f}"
     ident_sd, _ = CS.build_decoder("identity", base_lm_sd, ft_lm_sd, bases,
                                    excluded=excluded, roll=a.roll)
     assert all(torch.equal(ident_sd[k], base_lm_sd[k]) for k in base_lm_sd), \
@@ -217,6 +226,12 @@ def main():
         assert all(torch.equal(vt_now[k].detach().cpu(), vt_orig[k]) for k in vt_orig), \
             f"{tag}: LEAK — vision tower changed"
         r = {"book_totals": {k: v for k, v in book.items() if k != "per_key"}}
+        if a.offline:
+            rep["readouts"][tag] = r
+            print(f"[comwrite-b][offline] {tag}: built+loaded+leak-asserted "
+                  f"inj={r['book_totals']['total_injected_fro2']:.3e}", flush=True)
+            _w()
+            continue
         r["donor"] = IP.eval_pg1(model, proc, donor_task, rows_cache[a.donor], "cuda")
         for slug in cross_slugs:
             r[f"cross_{slug}"] = IP.eval_pg1(model, proc, tasks[DONORS[slug]],
@@ -234,8 +249,13 @@ def main():
     lm.load_state_dict({k: v.to(dev) for k, v in base_lm_sd.items()}, strict=True)
     rep["green"] = True
     _w()
-    print("BCELLS_OK", json.dumps({t: {"donor": v["donor"]["score"], "ppl": v["ppl"]["ppl"]}
-                                   for t, v in rep["readouts"].items()}))
+    if a.offline:
+        print("BCELLS_OFFLINE_OK", json.dumps(
+            {t: v["book_totals"]["total_injected_fro2"] for t, v in rep["readouts"].items()}))
+    else:
+        print("BCELLS_OK", json.dumps({t: {"donor": v["donor"]["score"],
+                                           "ppl": v["ppl"]["ppl"]}
+                                       for t, v in rep["readouts"].items()}))
 
 
 if __name__ == "__main__":
