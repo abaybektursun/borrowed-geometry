@@ -109,3 +109,45 @@ Arm-B cell-eval job + Arm-C probe driver (post-A3 — they consume k* and the ba
   independent bf16 roundings exceed 1e-2 on O(1) entries); re-bounded as relative
   Frobenius error at `2c5d52c`. Code state at this entry: `main..science/comwrite` =
   d6822fd…2c5d52c, all py_compile + remote suites green, fleet idle.
+
+## 2026-07-05 — entry 3: §9 lit gate RUN (claim-level); pre-freeze re-scoping applied
+
+Claim-level verification pass (web, method-section-level — never titles). All four §9-named
+works are REAL: Damirchi et al. arXiv:2512.22511 ("Decomposing Task Vectors for Refined
+Model Editing"); "Shared LoRA Subspaces for almost Strict Continual Learning"
+arXiv:2602.06043; "Model Merging in the Essential Subspace" arXiv:2602.20208; "Fine-tuning
+Happens in Tiny Subspaces" Zhang et al. ACL 2023 arXiv:2305.17446.
+
+**Leg verdicts (frozen scoping, applied mechanically per §9):**
+- Leg (a) causal identity adjudication — **CONSISTENT-WITH** (no relabel). Damirchi 2025
+  substantially anticipates the shared/unique surgery design (shared-only / unique-only
+  cells, cross-task + general-knowledge readouts, CLIP/Flux/LLaMA-2) and reads shared =
+  transferable skill. **Mandatory pre-label: if Arm B lands H_shared-skill, that branch is
+  predicted-by Damirchi** — the novel axes are damage-carrier / format-interface /
+  entangled adjudication with the ppl-damage cell, on a 24-FT same-base VLM family with a
+  consensus eigen-subspace + LOO discipline. Also cite: TALL-masks arXiv:2405.07813,
+  SafeLoRA arXiv:2405.16833 (projection surgery separating damage from task — precedent for
+  the H_damage-carrier branch's practical reading), Gueta arXiv:2302.04863.
+- Leg (b) channel sufficiency — **CONSISTENT-WITH** (no relabel). No prior full-weight
+  gradient projection into a FROZEN basis from other parties' fine-tuning deltas found; but
+  qualitative sufficiency is anticipated in prompt space (IPT arXiv:2110.07867) and LoRA
+  space (EigenLoRAx arXiv:2502.04700). **Mandatory pre-label: a positive C verdict is
+  reported as an EXTENSION of IPT/EigenLoRAx-type sufficiency to full-weight frozen
+  third-party consensus bases**, never as a new phenomenon. GaLore arXiv:2403.03507 =
+  mechanics precedent only (self-derived subspace).
+- Leg (c) paired anatomy (avoid-U_unt ∧ concentrate-U_wr, incl. the hop row) —
+  **NOT-ADDRESSED** as the specific joint claim; the looser conserved-basis theme must cite
+  "Pretraining Induces a Reusable Spectral Basis…" arXiv:2605.07302 and Subspace-Boosted
+  Merging arXiv:2506.16506 (rank collapse of merged experts ↔ U_wr existence, already
+  scoped not-novel).
+- Three of the four named works are Dec 2025–Feb 2026 — concurrent-work framing is
+  appropriate in the result doc, but they precede this freeze and are cited.
+
+**Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
+HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
+n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
+(steps 2000, lr 1e-4, batch 4, momentum 0.9, SGD); instrument gate = (i) C's own
+unconstrained cell shows G = best-ckpt − step-0 with CI-lo > 0 (self-reference per §6's
+own full-FT-vs-adapter threat row) AND (ii) the artifact's pg1 S_recover CI-lo > 0
+recomputed from `endow_r_r0_n8k/out/metrics.json` (the reference instrument's premise that
+PG1 is relearnable). No cross-instrument number is imported as a threshold (firewall rule).
