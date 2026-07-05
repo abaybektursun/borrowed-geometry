@@ -119,6 +119,39 @@ omission. P2's MLP-hidden gauge is UNALIGNED by default regardless (§5.4).
 r7i flaky, so probes run as a **server-side pipeline** (one self-terminating instance, sequential
 steps) per the aws-pg NEVER-MISS guidance — not laptop-tethered concurrent launches.
 
+### 2026-07-05 02:32:57Z — FREEZE: P1–P4 weight-space battery
+
+All four CPU probes' real-weight wiring validated on 3-FT smokes: **cs** (`GAUGE_CS_OK`; per-cell
+q/k/v/o output, random-K correctly flat, consensus inflated-by-construction at n=3), **rmt**
+(`GAUGE_RMT_OK`; MP bulk fit + fit-quality gate firing on the MLP types), **tree** (`GAUGE_TREE_OK`;
+CCC + both nulls + task-cluster labels; at n=3 real≈null≈1 → detect=False, the null-cloud
+calibration working), **fix** (`GAUGE_FIX_OK`; catalogue function-preserving on the real arch, MQA
+geometry 8/1/256, identity γ_attn=0, planted-skip, `promoted=[]`). Pre-freeze engineering fixes (all
+smoke-caught; **none touch the frozen decision rules or estimands**): cs `p50` key; cs per-cell
+pooled null (`null_band_pooled`, ~15× faster and §4.3-correct — the band is per (matrix-type,class),
+not per FT); fix planted-control guard + attention-only bundling (two r7i.4xlarge OOMs on the
+16384-wide MLP); tree S3 cluster-metadata fetch (pg ships only `infra/`).
+
+**FROZEN at SHA `cd96496966b5089a8d5546c3d4626c3bb2779711`, UTC `2026-07-05T02:32:57Z` — tags
+`gauge-{cs,rmt,tree,fix}-freeze-2026-07-04`.**
+- **Roster (frozen, explicit `--ft-tasks`):** the 24 `n5c_cloud.json` FTs
+  (ai2d, aokvqa-da/mc, coco35l, cococap, docvqa, gqa, infovqa, nlvr2, ocrvqa, okvqa, refcoco-seg,
+  rsvqa-hr/lr, scicap, science-qa, screen2words, stvqa, tallyqa, textcaps, textvqa, vizwizvqa,
+  vqav2, widgetcap) — reproducible, identical across probes, no live-enumeration drift.
+- **Split:** deterministic `sha1(repo_id)` 12/12 (`gauge_common.sha1_split`), computed at each job's
+  Gate-0.
+- **Scope (frozen):** attention types q/k/v/o (well-defined two-sided bases, affordable). The
+  16384-wide MLP is a **disclosed staged extension** (opt-in `--dim-cap`/`--types`/`--max-hidden`),
+  never silently omitted; P2's MLP-hidden gauge is UNALIGNED by default (§5.4).
+- **Decision rules frozen in code before any real statistic:** δ_CS/δ_GF/δ_RMT/δ_UM formulas;
+  discovery_clear/detection predicates; BH q=0.10; MP fit-quality abort gate; the pooled-null and
+  cached-basis math.
+- **§11 predictions re-affirmed, UNCHANGED:** G1 (P1 no-detection, base-SVD largest sub-threshold,
+  random-K flat), G3 (P2 H_coordinates-physical), G5 (P3 DETECTION — a reproducible small-energy
+  outlier family), G6 (P4 H_flat-family), G10 (program tally = 1, P3).
+
+Full pipeline launching: `results/gauge_full` (cs→rmt→tree→fix, 24 FTs, attention scope).
+
 ---
 
 ## 2026-07-04 (later) — probe implementations reviewed + compiled
