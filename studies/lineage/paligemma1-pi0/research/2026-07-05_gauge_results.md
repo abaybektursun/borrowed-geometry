@@ -68,9 +68,19 @@ unchanged**; re-adjudicating them with the corrected rule (PR-excess ci_hi < 0) 
 cells detections — but see the caveat above: they are the shared-**energy**-basis, not a hidden
 incoherent basis. Fixed in code (commit); the science (the banked Gini/PR excesses) is untouched.
 
-**R5 (P5 GAUGE-FUN).** [PENDING — GPU eval-only over the SAV pool. Range gate uses a disclosed
-conservative σ_G proxy, GATE-0: S_boot unbanked; robust since the observed G spread std 0.106 on
-[0.52, 0.90] dwarfs any accuracy-SE noise.]
+**R5 (P5 GAUGE-FUN — H_deflation-deepens).** The correctly-typed function-space attack on the RELAW
+deflation FAILS. Over the 15-unit SAV pool, all four frozen menu metrics show large *apparent*
+ΔLOO-R²(M | R_dist) — **D_KL +0.70, D_rep +1.03, D_fisher +2.18, D_ntk +2.13** (perm-p 0.002–0.042,
+all BH-pass at q=0.10) — but **none is LOO-stable** (dropping a single fine-tune flips the sign), so
+by the frozen RELAW law-verdict (perm-p<.05 ∧ FDR ∧ lift>0 ∧ **LOO-stable**) **all four fail**. The
+apparent power is single-unit-driven overfitting at n=15, not a law. The range gate does **not** fire
+(SNR = std(G) 0.109 / σ_G 0.030 = 3.65, range intact) so the verdict is meaningful — G was powered.
+*Reachability is not cheaply predictable in EITHER weight-space (RELAW) or function-space (here): the
+practical reuse-triage leg stays closed, now with a wider certificate spanning both spaces.* Caveats:
+n=15 LOO is fragile (that fragility IS the finding — no stable law survives it); σ_G is a disclosed
+conservative proxy (S_boot unbanked, GATE-0) but the range conclusion is robust (SNR 3.65 ≫ 1); the
+probe stream is the banked one (prompt_sha asserted). **Matches G8** — the row the author most wanted
+to be wrong about, and was not.
 
 **R6 (P6 GAUGE-DIST).** [PENDING — GPU; gemma-2b next-token-NLL edit-distance profile.]
 
@@ -85,8 +95,8 @@ conservative σ_G proxy, GATE-0: S_boot unbanked; robust since the observed G sp
 | G4 | P2 π0-hop row | γ small there too | [not run — exploratory row] | — |
 | G5 | P3 | DETECTION: reproducible small-energy outlier family above MP bulk | H_non-MP (no MP bulk); subspaces reproducible (different readout) | ✗ (framing void) |
 | G6 | P4 | H_flat-family | detection-grade ultrametricity (CCC 0.90); exploratory, likely star | ✗ (caveated) |
-| G7 | P5 range gate | range intact | G spread std 0.106 (intact) — proxy noise band | ✓ (proxy) |
-| G8 | P5 | no metric clears ΔLOO-R² (deflation deepens) | [PENDING] | pending |
+| G7 | P5 range gate | range intact | SNR 3.65 (intact); disclosed σ_G proxy | ✓ (proxy) |
+| G8 | P5 | no metric clears ΔLOO-R² (deflation deepens) | all 4 metrics loo-UNSTABLE → H_deflation-deepens | ✓ |
 | G9 | P6 | adversarial ≪ random; NO locality premium | [PENDING] | pending |
 | G10 | program tally | exactly 1 detection (P3) | [PENDING full tally] | pending |
 
