@@ -89,6 +89,36 @@ Ran `gauge_drytest` on r7i.4xlarge (CPU, `--no-weights`), py3.12 / numpy 2.4.6 /
   grazed 0.05); P6 adversarial power-iteration 60→300 steps, tol 1e-3→5e-3 (edge-gap convergence).
 Nothing frozen or unblinded — this gate only proves the pure logic before any weight/GPU spend.
 
+### 2026-07-04 ~23:00–01:00Z — real-weight WIRING smokes (3 FTs) + engineering fixes
+
+Before committing to full 24-FT streams I smoke each probe's real-weight path on 3 FTs
+(vqav2/ai2d/gqa). The smokes caught bugs the weight-free gate structurally cannot (job wiring,
+memory, real-shape performance) — exactly their purpose:
+- **`cs` `KeyError: 'p50'`** — the null band emitted `p50.0` (float pct) but the job read `p50`;
+  the weight-free tests never referenced `p50`. Fixed (int pct key).
+- **`fix` OOM (SIGKILL 137)** on r7i.4xlarge — the planted-gauge positive control ran a full
+  16384-hidden Hungarian (2 GB cost matrix) even though real MLP is UNALIGNED at the default
+  `max_hidden`. Guarded the control by `max_hidden` (teeth already proven weight-free); full runs use
+  r7i.8xlarge. Real-arch catalogue dry-run + identity (attn γ=0.0) + MQA geometry (8/1/256) all
+  validated at job startup.
+- **`cs` performance** — the per-FT null band (48 Haar-QRs of 2048² per FT) projected to ~17 h at
+  24 FTs. Re-reading §4.3, the null is specified **per (matrix-type, class) cell**, not per FT — so
+  per-FT was both slower and over-granular. Replaced with `null_band_pooled` (draws cycle over the
+  discovery FTs' real spectra, once per cell) + cached base-SVD / random-K bases (FT-independent).
+  ~15× faster; weight-free tests added for both. Re-validated via the smoke pipeline.
+
+**Compute-scope decision (full runs).** CPU is the constraint: an exact 16384-wide Hungarian (P2)
+and 16384-wide `svdvals` × 24 FTs × perms (P3) are many-hour operations. Following the invariant_core
+precedent (which staged q/k/v/o first, the MLP arm separately) and the spec's own §4.3/§5.4
+budget-cap disclosures, the full runs scope P1/P3/P4/P2 to the **four attention types (q/k/v/o)** —
+well-defined bases, affordable, the primary result. The 16384-wide MLP is a **disclosed staged
+extension** (opt-in `--dim-cap 16384` / `--types …gate,up,down` / `--max-hidden 16384`), not a silent
+omission. P2's MLP-hidden gauge is UNALIGNED by default regardless (§5.4).
+
+**Orchestration.** The Standard On-Demand vCPU quota + 3–7 min instance drain make >1 concurrent
+r7i flaky, so probes run as a **server-side pipeline** (one self-terminating instance, sequential
+steps) per the aws-pg NEVER-MISS guidance — not laptop-tethered concurrent launches.
+
 ---
 
 ## 2026-07-04 (later) — probe implementations reviewed + compiled
