@@ -46,7 +46,7 @@ partial; the same text-shell scope-limit binds PCR).** Verdict ledger + frontier
 | dir | model · **generation** · base (layers) | status | what it studies |
 |---|---|---|---|
 | [`paligemma2/`](paligemma2/) | **PaliGemma 2** · Gemma-**2** · `google/gemma-2-2b` (**26L**) → `paligemma2-3b/10b-{pt,mix}` | **DONE** — single-hop dissection (A1, W1–W15) + the dispositional program (W16–W18, SHARP); status table in [`paligemma2/README.md`](paligemma2/README.md) | The in-depth before/after dissection. Vision tower **translated** (reusable frozen), LM **re-written** (re-weighted, not augmented — W4/W9). Free-standing text-QA **deleted** while features/geometry read preserved (W11-A); the rewrite is full-rank, direction-specific, entangled (W12/W14/W15). The deletion is **manifest only** — the capability is latent and cheaply re-learnable (W16/W17), and **FAIRSCRATCH confirms that re-learnability is a property of the pretrained init: a fairly-trained from-scratch decoder recovers chance, so W17's +0.64 survives its strongest control (`H_construction`)**. |
-| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); free-standing text reasoning is **GENUINELY DELETED in the deployed policy** — VLAT's base-embed INCONCLUSIVE was resolved by **OWN-EMBED** (own-embed readout ≈ floor) and confirmed by **PCR** on the cloze *content* readout (policy cloze at floor, not just the MCQ-letter axis; π0 clean, π0.5 small residual — a single-hop-vs-deployed dissociation vs REPRICE's ~85%-retained single hop); **but RFP (read-from-passage, 2026-06-21) shows this deployed deletion is NOT knowledge-specific — the same shell floors a no-stored-fact reading task too (base 99.6%; π0 25.1% at floor → reader-dead; π0.5 31.1% weak partial); reading and recall die together (H_reader-intact falsified);** the capability stays **re-learnable / storage-conserved** (SAV-A + SHARP-2, a separate recoverability axis). |
+| [`paligemma1-pi0/`](paligemma1-pi0/) | **PaliGemma 1 → π0 → π0.5** · Gemma-**1** · `google/gemma-2b` (**18L**) → `paligemma-3b-pt-224` → `lerobot/pi0_base` | **DONE (Tier-1 geometry + cross-gen + lineage savings)** — E2b/N5C, XGEN, VLAT, SAV-A/B; Tier-2 function arm deferred. Status in [`paligemma1-pi0/README.md`](paligemma1-pi0/README.md) §8 | The lineage followed into a deployed robot policy. π0 geometrically **extends** PG1's directions (unique among 24 siblings — N5C); the PG2 structural verdict **replicates** cross-generation (XGEN, qualified — `H_retain`); free-standing text reasoning is **GENUINELY DELETED in the deployed policy** — VLAT's base-embed INCONCLUSIVE was resolved by **OWN-EMBED** (own-embed readout ≈ floor) and confirmed by **PCR** on the cloze *content* readout (policy cloze at floor, not just the MCQ-letter axis; π0 clean, π0.5 small residual — a single-hop-vs-deployed dissociation vs REPRICE's ~85%-retained single hop); **but RFP (read-from-passage, 2026-06-21) shows this deployed deletion is NOT knowledge-specific — the same shell floors a no-stored-fact reading task too (base 99.6%; π0 25.1% at floor → reader-dead; π0.5 31.1% weak partial); reading and recall die together (H_reader-intact falsified);** the capability stays **re-learnable / storage-conserved** (SAV-A + SHARP-2, a separate recoverability axis). **CTRLIFACE (2026-07-01, DONE/diagnostic):** what the deployed π0.5 policy reuses from its backbone for CONTROL — ablating the rank-k action-sensitivity subspace `S_action` (activation-grad Gram of the flow-matching loss) from the backbone residual during sealed LIBERO rollout craters `pc_success` MONOTONICALLY (0.95→0.30, k=1→128) beating an energy-matched-random null (RF≈1.0; gap ci-lo 0.095>0) yet **no small k floors control** ⇒ **`H_distributed`** (direction-specific but NOT a low-rank interface; no freezable handle); `S_text` is near-orthogonal + causally non-critical (ablating it preserves control, RF 1.22 ⇒ Axis-2 `H_shared` knife-edge). IFF-bar not cleared → diagnostic. **INHERIT (2026-07-02, DONE/diagnostic):** is that `S_action` read inherited from pretraining or built by robot-training? Transporting the frozen `S_action` bank into **PaliGemma-1** shows it is **INHERITED** — load-bearing in PG1 at L0 before any robot training (ppl +29 vs em +3; robust across an independent noise draw; *exploratory* — the forward CKA transport gate went red, a weak instrument, so the sealed forward was skipped) — **but a distinct subspace: NOT the VL computation** (G-reverse: ablating PG1's `S_vl` leaves π0.5 control intact, RF 0.95/1.10 at L0/L14) **and NOT the conserved primitive `U_unt`** (U_unt ablation preserves control RF 0.95; `S_action`⟂`U_unt` near-orthogonal; robot-training conserves U_unt too). The inherited content pre-exists in the same directions (Arm C PG1-twin R² 0.77 vs 0.50). Distributed/high-dim + flow-noise-unstable (top-16 subspace 36% reproducible → a subspace *family*) ⇒ no cheap handle → diagnostic. **ENDOW (2026-07-03, DONE):** the pretrained endowment named along four axes. **Origin CONFIRMED** — swapping INHERIT's weak CKA leg for a direct forward-effect gate (green) and spending the preserved seal once, transported `S_action` at L0 clears on the sealed half (gap ci-lo 0.533, BH p 5e-4) → `H_inherited-aligned(L0)`, the deployed controller runs pretraining-made structure. **Form:** the invariant-core conserved subspace is UNIVERSAL across every projection (q/k/v/o/gate/up all beyond the rotation null — F3 "mlp has no core" refuted) but NON-uniform in canonicity (MLP cores crisp 0.85, v_proj 0.31 ≈ read → a two-kinds-law counterexample). **Potential:** at power (relearn n=8000) reachability-without-content is REAL (PG1 re-learns MMLU +0.745 over scratch) but FRAGILE (robot training drives π0 to scratch-level, −0.765 vs PG1 → destroys the re-learnability, not just the content) and HOLISTIC (the 8-cell gain-of-function ladder shows no component — not even the conserved primitive — carries it → `H_holistic`). **Plurality:** read⇒inherited and conservation-is-special (robot hop avoids every core below chance, 6/6) both hold. 5/10 blind predictions missed; practical read — reachability is a basin property, so protection-based reuse is the wrong shape. |
 
 > ⚠️ **Generation firewall.** `paligemma2/` is Gemma-**2** (`gemma-2-2b`, 26L); `paligemma1-pi0/` is
 > Gemma-**1** (`gemma-2b`, 18L) — a *different model generation*. The two HF ids differ by one character.
@@ -202,6 +202,54 @@ Clears **predictive ∧ novel**; **practical = NULL** (no cheap fixed-projector 
 stays open). A clean full result that closes the "single removable direction" hypothesis.
 ([`paligemma2/research/2026-06-29_latloc_ablate_result.md`](paligemma2/research/2026-06-29_latloc_ablate_result.md)
 · figs `paligemma2/research/figs/latablate_F{1,2,3,4}_*` · runs `results/latablate_{disc,confirm}`.)
+
+**FLENS (2026-06-30) put the LINEAR LENS ITSELF on trial — does swapping to the network's OWN (SAE feature)
+basis reveal the L16 deletion as structured where every LINEAR instrument saw nothing? NO (H_irreducible,
+OOD-bounded).** Pre-registered (frozen `f5504b2`), the MDE patches the top-K (intact−deleted)-differing Gemma
+Scope SAE features to their intact per-item values at L16 and sweeps RF(K) on blank-image MMLU-MCQ, vs TWO
+linear basis controls — raw AND a massive-activation-robust **whitened** SVD-component patch (the lens claim
+gated by a paired-bootstrap CI of RF_feature−RF_svd > δ_lens=0.20, after a pre-freeze audit caught the bare
+point-compare as a favorite-hypothesis). **Result (sealed n=7453, K=64):** RF 0.028 CI[−0.004,0.060] (no
+restoration); even K=full restores nothing (ceiling 0.010); the feature patch beats both SVD controls by only
+~0.04 (CI-lo ~0.012, **~15× below δ_lens**) → **verdict_H_sparse=False**, every grid cell matching the blind
+prediction committed pre-confirmation. The functional lens localizes the deletion **no better than the linear
+lens** — reinforcing, not breaking, the *instruments-blind → irreducible* leg. **Bounded by a VERIFIED
+limitation:** the text-trained Gemma Scope SAE is OOD on the PaliGemma2 blank-image multimodal forward
+(in-dist text L16 EV **+0.55** → multimodal EV<0, yet cosine 0.90 and the MCQ readout survives a round-trip),
+so the null is ambiguous (genuinely un-localizable vs invisible-to-this-lens). The transferable banked finding
+is **methodological** (Gemma Scope SAEs need a behavior/cosine gate, not variance-EV, on multimodal Gemma-2
+derivatives); plus descriptors (positive control fires −0.149; fine-tuning lowers L16 feature activation L0
+70→49; 64.5% of top differing features suppressed). Open remnant: a **forward-native** functional lens (a SAE
+trained on the PG2/π0 residual) would disambiguate.
+([`paligemma2/research/2026-06-29_functional_lens_result.md`](paligemma2/research/2026-06-29_functional_lens_result.md)
+· figs `paligemma2/research/figs/flens_F{1,2,3,4}_*` · runs `results/flens_{disc2,confirm3}`.)
+
+**RMASK (2026-07-01) asked the question the whole LATLOC→LATABLATE→FLENS thread left open — is the "deletion"
+a READOUT MASK of preserved computation, or a genuine LOSS? — by reading the DELETED residual ALONE (every
+prior study probed the deleted−intact *difference*). H_loss.** Pre-registered (frozen `2095c0d`), the MDE
+fits a frozen L2-multinomial-logistic probe to predict the gold MMLU answer (4-way, chance 0.25) from the
+deleted model's last-token residual, and judges it against an **identification triangle** that makes no
+outcome instrument-ambiguous: an intact CEILING (+ a fail-fast preflight that must decode a known-present
+signal), an early L_e=4 surface FLOOR, and a shuffled-label NULL. **Result (sealed n=7453):** the deleted
+probe is **flat at chance at all 7 depths** (L2..L25 = 0.259..0.266, max 0.282) while the intact probe
+**builds with depth** to 0.438@L20 (≈ the intact model's own MCQ 0.449 → the instrument reads ~all available
+linear signal; the preflight pivoted the headline L16→L20 because intact-L16 CV 0.313 < chance+δ). Computation
+gap **−0.00** [−0.014,0.013] (deleted sits AT the surface floor), ceiling gap **0.173** [0.159,0.188],
+shuffled null 0.253 — the H_loss signature, holding at L16 too. **H_mask is falsified**: the gold answer is
+not linearly present in the deleted residual for a frozen probe to recover (the masking-gap whisper of +0.033
+is the deleted-MCQ sitting *below* chance, not preserved computation; the deleted probe stays at chance for
+every train size 25→all). This **revises the banked "content preserved" model** → content-recognition
+survives (LATLOC cloze +57%, a different readout) but **MCQ answer-selection is not linearly present by
+mid-to-late stack** — exactly the pre-specified H_loss revision. LATLOC's restoration *injected* the intact
+residual (ΔRF 0.365); it did not read the answer from the deleted residual, which carries none linearly.
+**Scope (load-bearing):** this is *linear-readout absence at the readout position*, NOT information-theoretic
+loss — a non-linear / other-position readout or sample-efficient re-learning could still recover it
+(consistent-with the unlearning-recoverability line, arXiv:2410.08827). Clears **predictive ∧ novel**;
+**practical = NULL** (the frozen-linear-probe reuse path is closed). This **closes the removability/presence
+thread**; the live next question is the content-vs-selection dissociation (does cloze use a later /
+answer-conditioned pathway; the layer-resolved death of MCQ selection).
+([`paligemma2/research/2026-07-01_readout_mask_result.md`](paligemma2/research/2026-07-01_readout_mask_result.md)
+· figs `paligemma2/research/figs/rmask_F{1,2,3,4}_*` · run `results/rmask`.)
 
 Still open: **CONSUME** — a controlled *re-pricing law*: fine-tune `pt_224` factorially
 (action co-training / shuffled-action / magnitude-matched VLM / KI stop-gradient), checkpoint, and
