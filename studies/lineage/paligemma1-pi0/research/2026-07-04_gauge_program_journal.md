@@ -175,6 +175,50 @@ before any sealed statistic was seen (only the discovery stage was visible, and 
 results cannot tune the frozen sealed predicate). cs+rmt will be **re-run under a re-freeze tag**
 `gauge-{cs,rmt}-freeze2-2026-07-04`; fix+tree stand from the first run. Disclosed, not smoothed.
 
+### 2026-07-05 — EXECUTION COMPLETE (all 6 probes) + program adjudication
+
+Full results + the §11 grid + the §10 tally are in `2026-07-05_gauge_results.md` (numbers recomputed
+from artifacts under `s3://…/results/gauge_{full,cs_sealed,fun,dist}/out/`). Verdicts:
+- **P1 GAUGE-CS** — **H_no-hidden-basis** (incoherent axis: random-K + entry FLAT). A real shared
+  structure IS confirmed out-of-sample (consensus energy basis, sealed p=0.000), but it is
+  energy-coherent (= invariant_core's), not a hidden incoherent basis.
+- **P2 GAUGE-FIX** — **H_coordinates-physical** (γ=0 disc+sealed; no architecture-gauge component).
+- **P3 GAUGE-RMT** — **H_non-MP** (MP fit rejects 100% → abort-to-descriptive; spectra are not a
+  noise pile). Top subspaces reproducible beyond the Haar floor (the same shared component).
+- **P4 GAUGE-TREE** — detection-grade ultrametricity (CCC 0.90 ≫ cloud-null 0.72) but exploratory-
+  strong (n=24 single-shot, weak 23/24 cluster control) and most parsimoniously a **star topology**
+  from the shared component (triple≈0). Excluded from the tally by design.
+- **P5 GAUGE-FUN** — **H_deflation-deepens**: all 4 function-space metrics have large ΔLOO-R² but
+  are LOO-UNSTABLE → no stable predictor; reachability not cheaply predictable in either space.
+- **P6 GAUGE-DIST** — **H_no-premium**: adversarial ε* ≪ random (direction-specific) but the
+  locality premium clears only 1/3 supports (< the ≥2 rule) → un-editability is not locality; the
+  QEC frame is pruned.
+
+**Program tally (§10) = 0 detections of a structure hidden from the current instruments →
+H_intrinsic over the covered scope.** The weight-space "distributed/full-rank" reading is a property
+of the object across {basis-incoherence, entry, architecture-gauge, RMT bulk/outlier, ultrametric
+geometry, function-space divergence, edit-locality}; the one real structure (a shared low-index
+heavy-tailed energy component) is confirmed out-of-sample but already instrument-visible. §11 grid:
+G0/G1/G2/G3/G7/G8/G9 ✓, G5/G6/G10 ✗ (P3 not MP; P4 not flat; tally 0 not 1). No output asserted at
+the predictive∧novel∧practical bar (explore arm by construction).
+
+**Engineering bugs caught + fixed during execution (all disclosed, none altered a frozen rule).**
+Weight-free gate: `_block_col_cost` missing `import numpy` (degenerate aligner). Real-weight smokes:
+cs `p50` band key; cs per-FT→per-cell null (§4.3-correct + ~15×); fix planted-control OOM +
+attention-only bundling (2× r7i.4xlarge OOM); tree S3 cluster-metadata (pg ships only `infra/`).
+Job gaps: cs/rmt SEALED confirmation was unimplemented (added, reused scratch). GPU: P5
+hf_online_setup-before-transformers ordering (wikitext offline 401); P6 full-graph→per-window
+backward + full-D vector CPU-offload (44 GB OOM → ~14 GB, fits g6e). Adjudication: the cs secondary
+(participation-ratio) sign check was **degenerate** (required PR-excess>0, but concentration lowers
+PR) — corrected to PR-excess<0; the banked excesses are unchanged, the MDE conclusion is robust
+either way (random-K flat). Data gaps: P5 `S_boot` (G noise band) unbanked → disclosed conservative
+σ_G proxy (range intact at SNR 3.65 regardless).
+
+**Scope disclosures (frozen).** Weight-space probes = attention types q/k/v/o (16384-MLP a staged
+opt-in). P4 single-shot exploratory. P5 σ_G proxy + text-shell. P6 bf16-precision floor on small ε*,
+single model. P4 read-family (S_action/S_vl) rows not run (not in worktree). All parked frames (§13)
+stand; scale/coarse-graining remains the named uncovered axis (G0).
+
 ---
 
 ## 2026-07-04 (later) — probe implementations reviewed + compiled

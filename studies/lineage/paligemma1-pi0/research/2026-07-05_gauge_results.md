@@ -1,7 +1,7 @@
 # GAUGE — results + program adjudication (LIVING; finalized at closeout)
 
-**Status:** IN PROGRESS. P0 (audit) + P2/P3/P4 landed and adjudicated; P1 sealed-confirmation
-re-running; P5/P6 (GPU) running. Numbers are recomputed from each probe's `metrics.json` artifact in
+**Status:** COMPLETE — all 6 probes (P0–P6) landed and adjudicated; program tally + §11 grid filled.
+Numbers are recomputed from each probe's `metrics.json` artifact in
 `s3://pg-lineage-769063704696/results/gauge_{full,cs_sealed,dist,fun}/out/`; never quoted from prose.
 Frozen at `cd96496` (P1–P4) / re-freeze `gauge-cs-freeze2-2026-07-05` (cs sealed); attention scope
 (q/k/v/o) for the weight-space probes; 24-FT roster, deterministic 12/12 split. Caveats follow each
@@ -82,7 +82,43 @@ conservative proxy (S_boot unbanked, GATE-0) but the range conclusion is robust 
 probe stream is the banked one (prompt_sha asserted). **Matches G8** — the row the author most wanted
 to be wrong about, and was not.
 
-**R6 (P6 GAUGE-DIST).** [PENDING — GPU; gemma-2b next-token-NLL edit-distance profile.]
+**R6 (P6 GAUGE-DIST — H_no-premium).** The minimal function-changing edit is strongly
+**direction-specific but not locality-specific**. Adversarial ε* is far below random ε* at every
+support (ε*_adv/ε*_rand = 0.005 single-matrix, 0.022 single-layer, 0.001 band3, 0.004 global) — the
+function collapses under a tiny *targeted* edit but resists a random one, replicating the program's
+direction-specificity in the edit-norm currency. But the **locality premium** π(S)=ε*_adv(S)/ε*_adv
+(global) is **not** robust: only single_layer (π≈44.8) is 3-seed-consistent; single_matrix (π≈7.7)
+and band3 (π≈1.0) are not — 1 of 3 localized supports, below the frozen ≥2 rule → **no premium
+detected**. *Un-editability is not a locality phenomenon; the QEC / "locality premium" frame is
+retired from the vocabulary (a real pruning of the theory space).* **Matches G9.** Caveats: gemma-2b
+bf16 forward floors sub-bf16 edits (a resolution limit on small ε*, disclosed); single model / this
+stream; single_layer's lone (seed-consistent) premium is a texture the ≥2 rule correctly does not
+promote.
+
+## §10 program tally + the H_instrument-bound vs H_intrinsic call
+
+**Detection count over P1, P2, P3, P5, P6 = 0** structures *hidden from the current instruments*
+(P4 is exploratory-strong by design, excluded from the tally). P2/P3/P5/P6 are outright nulls
+(coordinates-physical / non-MP / deflation-deepens / no-premium). P1's consensus cells *do* fire the
+frozen detection rule (corrected), and P3/P4 corroborate them — but all three name the **same
+shared, energy-coherent component that invariant_core already sees**, i.e. *not* "something no
+current instrument could see by construction" (the §1 bar for H_instrument-bound). So:
+
+**→ H_intrinsic over the covered scope.** The weight-space "distributed / full-rank / entangled"
+reading is a property of the object, not of the instruments, across every larger-invariance axis we
+could probe: basis-incoherence (P1 random-K flat), the neuron/entry basis (flat), the exact
+architecture gauge (P2 γ=0), spectral bulk/outlier (P3 non-MP, no reproducible outlier family beyond
+the shared top directions), hierarchical family geometry (P4 — tree-like only as a star around the
+shared component), the correctly-typed function-space rulers (P5 no stable predictor), and edit
+locality (P6 no premium). The one real structure — a shared, low-index, heavy-tailed **energy**
+component the family moves along — is confirmed out-of-sample (P1-sealed) but is energy-coherent and
+already instrument-visible. **Net:** the residual labels are re-issued as *measured properties with a
+named coverage list*, upgrading every prior "distributed" verdict from "our tools saw nothing" to
+"tools with invariance groups {incoherence, entry, architecture-gauge, RMT bulk/outlier, ultrametric
+geometry, function-space divergence, edit-locality} see nothing hidden" — the materially stronger,
+honestly-scoped claim §1 sought. No GAUGE output is asserted at the predictive∧novel∧practical bar
+(the program is explore-arm by construction); the certificate de-funds weight-space basis-hunting and
+keeps function-space / replacement interventions as the frontier.
 
 ## §11 prediction grid (filled 1:1 from artifacts; a null is a finding in the same register)
 
@@ -97,8 +133,8 @@ to be wrong about, and was not.
 | G6 | P4 | H_flat-family | detection-grade ultrametricity (CCC 0.90); exploratory, likely star | ✗ (caveated) |
 | G7 | P5 range gate | range intact | SNR 3.65 (intact); disclosed σ_G proxy | ✓ (proxy) |
 | G8 | P5 | no metric clears ΔLOO-R² (deflation deepens) | all 4 metrics loo-UNSTABLE → H_deflation-deepens | ✓ |
-| G9 | P6 | adversarial ≪ random; NO locality premium | [PENDING] | pending |
-| G10 | program tally | exactly 1 detection (P3) | [PENDING full tally] | pending |
+| G9 | P6 | adversarial ≪ random; NO locality premium | adv/rand 0.001–0.02 ✓; premium 1/3 supports → no premium ✓ | ✓ |
+| G10 | program tally | exactly 1 detection (P3) | 0 hidden-structure detections (P3 = H_non-MP, not the predicted MP-outlier) | ✗ |
 
 ## Emerging synthesis (hypothesis-to-kill, not yet asserted)
 
