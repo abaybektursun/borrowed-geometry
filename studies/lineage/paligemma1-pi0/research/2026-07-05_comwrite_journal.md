@@ -168,6 +168,25 @@ matched-random spans, layer-bootstrap, EXPLORATORY (n=1 hop); seed = 1337.
 all types, MLP strongest; C1 residual CCC falls into the null band; C2 NOT rank-1,
 saturation at k≈16–32; C3 origin overlap above floor but modest; C4 hop row ABOVE chance.
 
+## 2026-07-05 — entry 5: Gate-0 COMPLETE (all stages green)
+
+- CPU stages (`results/comwrite_gate0_cpu2`): ledger 26/26; roster 24 FTs live-pinned ==
+  GAUGE artifact (zero drift), 12/12 split agrees; items 3×2048 streamed + FRESH salted
+  halves banked (`items_{vqav2,textvqa,cococap}.json`); ENDOW-R n8k artifact banked
+  (sha256 recorded). One re-run was needed: the first attempt died at 90-min budget INSIDE
+  the π0 stage (items streaming consumed most of the budget) and an earlier attempt
+  FileNotFound'd on the N5C roster path (`studies/` never ships in the pg code tarball) —
+  fixed by re-pinning the roster from the GAUGE S3 artifact, which is what the spec said
+  to do anyway.
+- π0 stage (`results/comwrite_gate0_pi0`): remap + assert_18x7 ok @ sha 25c379b5.
+- GPU stage (`results/comwrite_gate0_gpu`): **ppl gate delta 0.000** (22.4258 vs the
+  invcore-FUNC artifact value — exact instrument reproduction, eager); donor dynamic
+  range GREEN ×3 with non-overlapping 95% CIs (vqav2 base 0.564 → ft 0.936; textvqa 0.128
+  → 0.829; cococap CIDEr 0.356 → 1.306). Source: gate0.json artifacts at the prefixes
+  above. No backup-roster pivot fired.
+- **Arm A launched** post-freeze-tag at `results/comwrite_a_anatomy` (r7i.8xlarge, full
+  roster, n_null=64, hop + origin enabled).
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
