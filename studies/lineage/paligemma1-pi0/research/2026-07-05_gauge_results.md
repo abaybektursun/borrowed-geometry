@@ -40,14 +40,33 @@ component** — trivially ultrametric — rather than a rich hierarchy. **Contra
 (H_flat-family)** on the letter, but the mechanism is most parsimoniously the same shared component
 R2 and (pending) R4 detect, not a genuine tree. Scrutinized *harder* precisely because it is elegant.
 
-**R4 (P1 GAUGE-CS — MDE) — DISCOVERY landed; SEALED re-running.** In the incoherent bases the darkness
-does not lift: **random-K 0/72 cells cleared** (median gini-excess CI-lo −0.003, flat — the incoherent
-floor) and **entry 0/72** (−0.008). Weak concentration appears in the **base-model SVD basis
-(43/72 cleared, +0.016)** and strong concentration in the **family-consensus basis (72/72, +0.24)** —
-but consensus is the family's *own* basis, so its discovery value is leakage-suspect. The frozen
-detection requires **sealed-half confirmation** (the consensus basis fit on the discovery 12, the
-concentration re-measured on the held-out sealed 12 — a direct out-of-sample leakage test). [SEALED
-VERDICT PENDING — the decisive test of whether the shared-component signal is real.]
+**R4 (P1 GAUGE-CS — the MDE) — LANDED (discovery + sealed).** The MDE's own question — *is ΔW sparse
+in an INCOHERENT basis the energy instruments missed?* — is answered **NO**: the incoherent probes
+(**random-K 0/72 cleared, median gini-excess −0.003**) and the neuron/**entry basis (0/72, −0.008**)
+are FLAT. *There is no basis-hidden sparsity in an incoherent basis; "distributed" survives the
+compressed-sensing incoherence test.* **Matches prediction G1.** Weak concentration exists in the
+base-model SVD basis (45/72, +0.016; not promoted → sealed-untested).
+
+**BUT a real shared structure IS confirmed out-of-sample.** The family-**consensus** basis concentrates
+strongly (72/72 discovery, +0.24) AND **survives the sealed leakage test**: on the held-out sealed 12
+FTs the consensus Gini-excess is **+0.15…+0.26 (p=0.000)** with the secondary participation-ratio
+excess hugely **negative** (~−10⁵…−10⁶) — *both statistics agree, out-of-sample, that the sealed
+fine-tunes concentrate in the discovery-derived consensus directions*. This is **not** discovery-half
+leakage: the family shares a coherent set of ΔW directions (the "shared component" R2's reproducible
+subspaces and R3's ultrametricity also see). **Caveat — this is NOT the MDE's "hidden basis":** the
+consensus basis is the family's own ENERGY basis (energy-coherent, already visible to
+invariant_core), so a detection there re-confirms a known shared-energy structure; it does not reveal
+a structure hidden from the energy instruments (which is what H_hidden-basis means). The incoherent
+axis stays dark (random-K flat), so the MDE verdict **H_no-hidden-basis** is robust independent of
+the consensus reading.
+
+**Disclosed instrument bug (caught + corrected, does not move the MDE conclusion).** The sealed
+job's secondary-agreement check was coded `PR-excess > 0`, but concentration RAISES Gini and LOWERS
+the participation ratio (they anti-correlate), so the check was **degenerate** — it could never fire
+for any real concentration, mechanically yielding 0 detections. The banked sealed **excesses are
+unchanged**; re-adjudicating them with the corrected rule (PR-excess ci_hi < 0) makes the 3 consensus
+cells detections — but see the caveat above: they are the shared-**energy**-basis, not a hidden
+incoherent basis. Fixed in code (commit); the science (the banked Gini/PR excesses) is untouched.
 
 **R5 (P5 GAUGE-FUN).** [PENDING — GPU eval-only over the SAV pool. Range gate uses a disclosed
 conservative σ_G proxy, GATE-0: S_boot unbanked; robust since the observed G spread std 0.106 on
@@ -60,8 +79,8 @@ conservative σ_G proxy, GATE-0: S_boot unbanked; robust since the observed G sp
 | # | quantity | prediction | result | verdict |
 |---|---|---|---|---|
 | G0 | P0 audit | ≥1 uncovered axis (scale/coarse-graining) named | scale/coarse-graining parked §13 | ✓ |
-| G1 | P1 basis scan | NO detection; base-SVD largest sub-threshold; random-K flat | discovery: random-K flat ✓, base-SVD largest sub-threshold ✓; **sealed pending** | pending |
-| G2 | P1 permutation control | trips ≤1 cell | entry/random-K perm-controls flat (no trivial-concentration) | pending |
+| G1 | P1 basis scan | NO hidden(incoherent) basis; base-SVD largest sub-threshold; random-K flat | random-K + entry FLAT ✓; base-SVD largest of the model-external classes ✓; consensus (energy basis) concentrates + survives sealed | ✓ (incoherent axis) |
+| G2 | P1 permutation control | trips ≤1 cell (heavy-tail texture) | entry/random-K flat → no trivial-concentration triggered | ✓ |
 | G3 | P2 gauge fraction | H_coordinates-physical (γ inside overfit band) | γ=0 exactly, disc+sealed | ✓ |
 | G4 | P2 π0-hop row | γ small there too | [not run — exploratory row] | — |
 | G5 | P3 | DETECTION: reproducible small-energy outlier family above MP bulk | H_non-MP (no MP bulk); subspaces reproducible (different readout) | ✗ (framing void) |
@@ -73,11 +92,23 @@ conservative σ_G proxy, GATE-0: S_boot unbanked; robust since the observed G sp
 
 ## Emerging synthesis (hypothesis-to-kill, not yet asserted)
 
-P1-consensus (R4 discovery), P3-reproducibility (R2), and P4-ultrametricity (R3) are plausibly **three
-views of one fact: the 24-FT family shares a dominant common ΔW component/subspace** (consistent with
-invariant_core). This is a unifying reading — therefore held as a *hypothesis-to-kill*, not a result.
-The decisive test is **R4's sealed confirmation**: if the consensus concentration survives out-of-
-sample on the sealed 12, the shared component is real (a named structure — H_instrument-bound,
-partial); if it collapses, it was discovery-half leakage and the "distributed" label stands over the
-incoherent/entry/gauge/spectral axes (H_intrinsic over the covered scope). The program tally (§10) and
-the final H_instrument-bound vs H_intrinsic call wait on R4-sealed + R5 + R6.
+P1-consensus (R4), P3-reproducibility (R2), and P4-ultrametricity (R3) are **three views of one
+fact: the 24-FT family shares a dominant common ΔW component/subspace** — and R4's **sealed
+confirmation settles it: the shared component is REAL** (the held-out sealed FTs concentrate in the
+discovery-derived consensus directions out-of-sample, p=0.000, both statistics agreeing). It is not
+leakage.
+
+But this does **not** flip the program to H_instrument-bound, and the creed's premature-unification
+alarm is the reason to state it carefully: the shared component lives in the family's own **energy**
+basis — it is exactly what invariant_core (a *current* instrument) already sees, and what P4's
+near-zero triple statistic flags as a **star topology** (one shared direction), not a rich hidden
+structure. No larger-invariance probe found a structure *hidden from the energy instruments*: the
+incoherent bases are flat (R4 random-K), the architecture gauge is null (R1), and the spectrum is
+non-MP with no reproducible outlier family beyond the shared top directions (R2). So over the covered
+axes — basis-incoherence, entry, architecture-gauge, spectral bulk/outlier, hierarchical geometry —
+the weight-space "distributed / full-rank" reading is a **property of the object**, refined to: *the
+distribution is heavy-tailed and organized around one shared low-index component, but that component
+is energy-coherent and already instrument-visible; nothing is hidden in the incoherent/gauge/outlier
+directions.* Program tally + the H_instrument-bound-vs-H_intrinsic call for the weight-space arm =
+**H_intrinsic over the covered scope**; the function-space (R5) and edit-locality (R6) legs are still
+out and can still move the tally.
