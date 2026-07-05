@@ -104,3 +104,8 @@ Arm-B cell-eval job + Arm-C probe driver (post-A3 — they consume k* and the ba
 - **Adjudicator precedence + damage-guard = executor-resolved §5.3 clarifications**, made
   pre-freeze and visible in module docstrings + tests; the full flag dict is always
   reported so mixtures stay visible.
+- **Post-fix dry-run gate GREEN** (`results/comwrite_dryrun3`): 51/51 (core 19, surgery 14,
+  adjudicate 18) — one intermediate red was the new bf16 test's own per-element atol (two
+  independent bf16 roundings exceed 1e-2 on O(1) entries); re-bounded as relative
+  Frobenius error at `2c5d52c`. Code state at this entry: `main..science/comwrite` =
+  d6822fd…2c5d52c, all py_compile + remote suites green, fleet idle.
