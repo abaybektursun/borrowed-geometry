@@ -245,6 +245,8 @@ def _metrics_for_unit(base_cap, unit_cap, base_sketch_vec, unit_sketch_vec, r_nt
 # ===========================================================================
 
 def _offline(a, out):
+    from infra.pg import diff_harvest as H
+    H.hf_online_setup()                       # before datasets import (offline-cache gotcha)
     import numpy as np
     from infra.pg import relaw as RL
     doc = _load_pool(a.pool, out)
@@ -294,6 +296,11 @@ def _offline(a, out):
 # ===========================================================================
 
 def _real(a, out):
+    # hf_online_setup FIRST — BEFORE importing transformers/datasets, else those cache
+    # HF_DATASETS_OFFLINE at import and load_dataset later fails offline (LocalEntryNotFoundError;
+    # reference_pg_hf_online_before_transformers). This is why the wikitext probe stream 401'd.
+    from infra.pg import diff_harvest as H
+    H.hf_online_setup()
     import numpy as np
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -310,8 +317,6 @@ def _real(a, out):
     R_dist = np.array([float(u["l2_base"]) for u in units], float)
     g_sigmas, g_sigma_src = _read_g_sigmas(units, a.unit_artifacts, a.g_sigma_floor)
 
-    from infra.pg import diff_harvest as H
-    H.hf_online_setup()
     assert torch.cuda.is_available(), "GAUGE-FUN real path needs a GPU"
     device = "cuda"
     prompts = _probe_stream(banked_sha)
