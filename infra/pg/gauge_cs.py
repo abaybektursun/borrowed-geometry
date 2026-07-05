@@ -253,6 +253,18 @@ def median_excess_ci(excesses, n_boot=2000, seed=1337):
             "ci_hi": float(np.percentile(meds, 97.5))}
 
 
+def bootstrap_p_le(excesses, delta, n_boot=2000, seed=1337):
+    """One-sided bootstrap p that the family-median excess does NOT exceed `delta` (i.e. the fraction
+    of bootstrap-over-FT medians ≤ delta). Small p ⇒ the median excess is confidently above δ_CS.
+    Feeds the BH-FDR step over the ≤3 promoted cells at the sealed-confirmation stage (§4.4)."""
+    import numpy as np
+    e = np.asarray(excesses, dtype=np.float64)
+    assert e.size >= 1, "no excesses for bootstrap p"
+    rng = np.random.default_rng(seed)
+    meds = np.array([np.median(rng.choice(e, e.size, replace=True)) for _ in range(n_boot)])
+    return float((np.sum(meds <= delta) + 1) / (n_boot + 1))
+
+
 def discovery_clear(ci_lo, delta_cs, perm_ci_lo):
     """§4.4 Discovery-clear: the cell's median-excess CI-lo > δ_CS AND the entry-permutation control
     for that cell does NOT itself clear (perm_ci_lo ≤ δ_CS). If the permutation control also clears,

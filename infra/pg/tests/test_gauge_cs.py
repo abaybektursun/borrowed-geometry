@@ -133,6 +133,14 @@ def test_discovery_clear_and_trivial_gate():
     assert CS.discovery_clear(ci_lo=0.01, delta_cs=0.05, perm_ci_lo=0.0) is False
 
 
+def test_bootstrap_p_le():
+    # excesses clearly above delta → small p (median rarely ≤ delta); clearly below → large p.
+    hi = [0.30, 0.28, 0.33, 0.31, 0.29]
+    lo = [0.01, -0.01, 0.02, 0.00, 0.005]
+    assert CS.bootstrap_p_le(hi, delta=0.05, n_boot=1000) < 0.05
+    assert CS.bootstrap_p_le(lo, delta=0.05, n_boot=1000) > 0.5
+
+
 def test_detection_predicate():
     assert CS.detection(sealed_ci_lo=0.2, delta_cs=0.05, bh_ok=True, secondary_sign_agrees=True) is True
     assert CS.detection(sealed_ci_lo=0.2, delta_cs=0.05, bh_ok=False, secondary_sign_agrees=True) is False

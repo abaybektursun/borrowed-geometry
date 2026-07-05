@@ -20,6 +20,7 @@ import pathlib
 
 from infra.pg import gauge_common as GC
 from infra.pg import gauge_cs as CS
+from infra.pg import relaw as RL          # bh_fdr for the sealed-confirmation BH step (§4.4)
 # REUSED streaming spine (invariant_core.py): base/ft decoder load, matrix matching, cache delete.
 from infra.aws_pg.jobs.invariant_core import (PG1_REPO, PROJ, _load_decoder, _decoder_matrices,
                                               _ftype, _delete_cache)
@@ -173,12 +174,62 @@ def main():
     rep["per_cell"] = per_cell
     rep["n_discovery_cleared"] = len(cleared_cells)
     rep["promoted"] = [{"type": c["type"], "layer": c["layer"], "class": c["class"]} for c in promoted]
-    rep["note"] = ("sealed-half confirmation + L1 recovery leg run per §4.4 only for promoted cells; "
-                   "0 promoted ⇒ H_no-hidden-basis certified over the scanned classes at this family")
+
+    # ---- SEALED confirmation of the promoted cells (§4.4): recompute their excess on the SEALED 12
+    #      FTs (out-of-sample — the consensus basis is fit on discovery only, so this is the leakage
+    #      test), then DETECTION = sealed CI-lo > δ_CS under BH(q=0.10) over the ≤3 promoted cells,
+    #      secondary (PR) agreeing in sign. Reuses the in-run scratch (no re-download). ----
+    sealed_records, sealed_p, sealed_meta = [], [], []
+    for cell in promoted:
+        t, layer, cls = cell["type"], cell["layer"], cell["class"]
+        key = f"layers.{layer}.{'self_attn' if t[0] in 'qkvo' else 'mlp'}.{t}.weight"
+
+        def _ld(r):
+            f = scratch / f"{t}__L{layer}__{disc_idx[r]}.npy"
+            return np.load(f).astype(np.float64) if f.exists() else None
+        disc_A = [A for A in (_ld(r) for r in discovery) if A is not None]
+        m0, n0 = disc_A[0].shape
+        seed_cell = (a.seed * 1_000_003 + hash(f"{t}|{layer}") % 1_000_000) % (2 ** 31)
+        U_cons, V_cons = CS.consensus_bases(disc_A)                 # discovery-only (leakage guard)
+        U_bsvd, V_bsvd = CS.svd_bases(base_np[key])
+        rand_bases = [(CS.random_ortho(m0, seed_cell + 2 * j + 1),
+                       CS.random_ortho(n0, seed_cell + 2 * j + 2)) for j in range(a.n_random)]
+        cell_kw = dict(base_svd_bases=(U_bsvd, V_bsvd), consensus=(U_cons, V_cons), random_bases=rand_bases)
+        band = CS.null_band_pooled([np.linalg.svd(A, compute_uv=False) for A in disc_A],
+                                   m0, n0, a.n_null, seed_cell)
+        delta_cs = float(band["gini"]["p97.5"] - band["gini"]["p50"])
+        g_exc, p_exc = [], []
+        for r in confirmation:
+            A = _ld(r)
+            if A is None:
+                continue
+            cr = CS.concentration_in_class(A, cls, **cell_kw)
+            g_exc.append(CS.excess(cr["gini"], band["gini"]["p50"]))
+            p_exc.append(CS.excess(cr["pr"], band["pr"]["p50"]))
+        sci, sec = CS.median_excess_ci(g_exc), CS.median_excess_ci(p_exc)
+        sealed_p.append(CS.bootstrap_p_le(g_exc, delta_cs))
+        sealed_meta.append((cell, sci, sec, delta_cs, len(g_exc)))
+    reject = RL.bh_fdr(sealed_p, q=0.10).tolist() if sealed_p else []
+    for i, (cell, sci, sec, delta_cs, n_seal) in enumerate(sealed_meta):
+        det = CS.detection(sci["ci_lo"], delta_cs, bool(reject[i]), sec["ci_lo"] > 0)
+        sealed_records.append({**cell, "n_sealed": n_seal, "sealed_gini_excess": sci,
+                               "sealed_pr_excess_secondary": sec, "delta_cs": delta_cs,
+                               "bh_p": sealed_p[i], "bh_ok": bool(reject[i]), "detection": det})
+        print(f"[gauge-cs][SEALED] {cell['type']} L{cell['layer']} {cell['class']}: "
+              f"sealed CI-lo={sci['ci_lo']:+.4f} δ={delta_cs:.4f} p={sealed_p[i]:.3f} "
+              f"bh_ok={bool(reject[i])} → DETECTION={det}", flush=True)
+    n_detect = sum(1 for r in sealed_records if r["detection"])
+    rep["sealed_confirmation"] = sealed_records
+    rep["n_detections"] = n_detect
+    rep["verdict"] = ("H_hidden-basis (≥1 confirmed detection)" if n_detect >= 1 else
+                      "H_no-hidden-basis (0 confirmed detections over the scanned classes at n=24/12-12)")
+    rep["note"] = ("detection = discovery-clear ∧ sealed CI-lo>δ_CS ∧ BH(q=.10) ∧ secondary-sign; "
+                   "consensus cells test family-basis structure OUT-OF-SAMPLE (leakage guard)")
     (out / "gauge_cs.json").write_text(json.dumps(rep, indent=2))
     print("=" * 78)
     print(f"GAUGE_CS_OK n_ft={len(repos)} n_cells={len(per_cell)} "
-          f"discovery_cleared={len(cleared_cells)} promoted={len(promoted)}")
+          f"discovery_cleared={len(cleared_cells)} promoted={len(promoted)} detections={n_detect} "
+          f"verdict={rep['verdict']}")
 
 
 if __name__ == "__main__":

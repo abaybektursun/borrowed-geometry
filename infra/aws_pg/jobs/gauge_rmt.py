@@ -24,6 +24,7 @@ import pathlib
 from infra.pg import gauge_common as GC
 from infra.pg import gauge_cs as CS
 from infra.pg import gauge_rmt as RMT
+from infra.pg import relaw as RL          # bh_fdr for the sealed-confirmation BH step (§6.2)
 # REUSED streaming spine (invariant_core.py): base/ft decoder load, matrix matching, cache delete.
 from infra.aws_pg.jobs.invariant_core import (PG1_REPO, PROJ, _load_decoder, _decoder_matrices,
                                               _ftype, _delete_cache)
@@ -181,7 +182,46 @@ def main():
               f"L_ov={entry['left']['overlap']:.4f}(p95={entry['left']['haar_p95']:.4f}) "
               f"R_ov={entry['right']['overlap']:.4f} beats={entry['beats_floor']}", flush=True)
 
+    # ---- SEALED confirmation of promoted matrix-type rows (§6.2): recompute E_out excess on the
+    #      SEALED 12 FTs at each promoted type's representative (largest-discovery-CI-lo) cell;
+    #      DETECTION = sealed CI-lo > δ_RMT ∧ BH(q=.10) over the ≤3 rows ∧ outlier-subspace overlap
+    #      beats the Haar floor. Reuses the in-run scratch (no re-download). Suppressed when the MP
+    #      fit-quality gate has fired (abort_to_descriptive ⇒ edge/outlier machinery not interpreted).
+    sealed_rows, sealed_p, sealed_meta = [], [], []
+    repro_by_type = {e["type"]: e for e in repro}
+    if not abort_descriptive:
+        for t in promoted_types:
+            cells_t = [c for c in per_cell if c["type"] == t
+                       and RMT.discovery_clear_rmt(c["e_out_excess"]["ci_lo"], delta_rmt)]
+            cell = max(cells_t, key=lambda c: c["e_out_excess"]["ci_lo"])
+            layer = cell["layer"]
+            exc = []
+            for r in confirmation:
+                A = _load(t, layer, disc_idx[r])
+                if A is None:
+                    continue
+                seed_m = (a.seed * 1_000_003 + hash(f"{t}|{layer}|{r}") % 1_000_000) % (2 ** 31)
+                res = RMT.analyze_matrix(A, n_perm=a.n_perm, seed=seed_m,
+                                         q_lo=a.q_lo, q_hi=a.q_hi, buf_pct=a.buf_pct)
+                exc.append(CS.excess(res["e_out"], res["e_out_perm_median"]))
+            sci = CS.median_excess_ci(exc)
+            sealed_p.append(CS.bootstrap_p_le(exc, delta_rmt))
+            sealed_meta.append((t, layer, sci, bool(repro_by_type.get(t, {}).get("beats_floor", False))))
+        reject = RL.bh_fdr(sealed_p, q=0.10).tolist() if sealed_p else []
+        for i, (t, layer, sci, beats) in enumerate(sealed_meta):
+            det = RMT.detection_rmt(sci["ci_lo"], delta_rmt, bool(reject[i]), beats)
+            sealed_rows.append({"type": t, "layer": layer, "sealed_e_out_excess": sci,
+                                "delta_rmt": delta_rmt, "bh_p": sealed_p[i], "bh_ok": bool(reject[i]),
+                                "overlap_beats_floor": beats, "detection": det})
+            print(f"[gauge-rmt][SEALED] {t} L{layer}: sealed CI-lo={sci['ci_lo']:+.4f} "
+                  f"δ={delta_rmt:.5f} p={sealed_p[i]:.3f} bh_ok={bool(reject[i])} "
+                  f"beats_floor={beats} → DETECTION={det}", flush=True)
+    n_detect = sum(1 for r in sealed_rows if r["detection"])
+    rep_verdict = ("H_non-MP (fit-quality gate fired; descriptive only)" if abort_descriptive else
+                   ("H_bulk+outliers (≥1 confirmed reproducible outlier family)" if n_detect >= 1 else
+                    "H_all-bulk (0 confirmed outlier detections over q/k/v/o at n=24/12-12)"))
     rep.update({"per_cell": per_cell, "delta_rmt": delta_rmt,
+                "sealed_confirmation": sealed_rows, "n_detections": n_detect, "verdict": rep_verdict,
                 "mp_fit_frac_reject": frac_reject, "abort_to_descriptive": abort_descriptive,
                 "promoted_types": promoted_types, "reproducibility": repro,
                 "note": ("δ_RMT = pooled discovery permutation E_out band half-width (pre-real). "
@@ -192,7 +232,8 @@ def main():
     (out / "gauge_rmt.json").write_text(json.dumps(rep, indent=2))
     print("=" * 78)
     print(f"GAUGE_RMT_OK n_ft={len(repos)} n_cells={len(per_cell)} delta_rmt={delta_rmt:.5f} "
-          f"promoted={promoted_types} abort_descriptive={abort_descriptive}")
+          f"promoted={promoted_types} detections={n_detect} abort_descriptive={abort_descriptive} "
+          f"verdict={rep_verdict}")
 
 
 if __name__ == "__main__":
