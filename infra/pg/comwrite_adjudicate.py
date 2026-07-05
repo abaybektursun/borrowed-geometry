@@ -97,8 +97,13 @@ def predicates(*, s_base, s_ft, s_shared, s_resid, score_band,
     gain_shared = float(s_shared) - float(s_base)
     gain_resid = float(s_resid) - float(s_base)
 
-    damage_carried = bool(float(dppl_shared) >= frac * float(f_ppl)
-                          and beyond(dppl_shared, ppl_band))
+    # Damage is an INCREASE in capped-log ppl: both the FT and the shared cell must sit
+    # above the band's UPPER edge. Without the F_ppl guard the ≥frac·F_ppl conjunct is
+    # vacuous when the FT carries no damage (f_ppl≈0 ⇒ threshold≈0), and a two-sided
+    # `beyond` would fire damage-carried on a ppl IMPROVEMENT.
+    damage_carried = bool(float(f_ppl) > float(ppl_band[1])
+                          and float(dppl_shared) >= frac * float(f_ppl)
+                          and float(dppl_shared) > float(ppl_band[1]))
     task_carried = bool(gain_resid >= frac * gain_ft and beyond(gain_resid, score_band))
     n_cross_gains = sum(gain_beyond(e, b)
                         for e, b in zip(cross_score_effects, cross_score_bands))
@@ -139,8 +144,10 @@ def label(flags):
         return "H_damage_entangled"
     if f["n_cross_gains"] >= 2:
         return "H_shared_skill"
-    if f["generic"]:
-        return "H_interface"
+    if f["generic"] and f["n_cross_gains"] == 0:
+        return "H_interface"                    # §5.3: WITHOUT cross-task score gains —
+                                                # exactly one gain is an unlicensed mixture
+
     if not f["shared_moves"] and f["energy_median_ok"]:
         return "H_inert"
     return "H_mixed"

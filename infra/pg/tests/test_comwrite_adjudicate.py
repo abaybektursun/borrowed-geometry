@@ -89,6 +89,25 @@ def test_h_mixed_reachable():
     assert r["label"] == "H_mixed"
 
 
+def test_one_cross_gain_is_a_mixture_not_interface():
+    """§5.3: H_interface requires generic movement WITHOUT cross-task score gains —
+    exactly one gain is an unlicensed pattern and must stay H_mixed."""
+    r = CA.adjudicate(**_quiet(cross_score_effects=[0.05, 0.0]))
+    assert r["label"] == "H_mixed" and r["flags"]["n_cross_gains"] == 1
+
+
+def test_damage_carried_needs_the_ft_to_carry_damage():
+    """f_ppl inside the band (or a ppl IMPROVEMENT) must never fire the damage branch —
+    the ≥frac·F_ppl conjunct is vacuous at f_ppl≈0 and inverted at f_ppl<0."""
+    near_zero = CA.adjudicate(**_quiet(s_ft=0.70, s_resid=0.62, f_ppl=0.02,
+                                       dppl_shared=0.06))
+    assert not near_zero["flags"]["damage_carried"]
+    improving = CA.adjudicate(**_quiet(s_ft=0.70, s_resid=0.62, f_ppl=-0.15,
+                                       dppl_shared=-0.06))
+    assert not improving["flags"]["damage_carried"]
+    assert improving["label"] != "H_damage_carrier"
+
+
 # ---------------------------------------------------------------------------
 # frozen precedence on co-occurring antecedents (mutual exclusivity of the primary).
 # ---------------------------------------------------------------------------

@@ -136,6 +136,23 @@ def test_shuffle_uses_the_rolled_layer_basis():
         _cell("shuffle", roll=18)                              # maps every pair to itself
 
 
+def test_shuffle_support_matches_shared_under_exclusions():
+    """The structure control must inject EXACTLY where the shared cell does: excluded
+    TARGETS get 0 (like shared), and an excluded SOURCE layer is rolled past to the next
+    included layer of the same type."""
+    ex = [(9, "q_proj"), (4, "v_proj")]
+    bases = {lt: U for lt, U in BASES.items() if lt not in set(ex)}
+    sh, _ = CS.build_decoder("shuffle", BASE, FT, bases, excluded=ex, roll=7)
+    # excluded target (4, v_proj): zero injection, same as shared.
+    kv = "model.layers.4.self_attn.v_proj.weight"
+    assert torch.equal(sh[kv], BASE[kv])
+    # target (2, q_proj) rolls to (9, q_proj) which is EXCLUDED → advances to (16, q_proj).
+    assert CS.shuffle_source(2, "q_proj", bases, 7) == (16, "q_proj")
+    kq = "model.layers.2.self_attn.q_proj.weight"
+    want = BASE[kq] + CS.project_delta(FT[kq] - BASE[kq], BASES[(16, "q_proj")], "q_proj")
+    assert torch.allclose(sh[kq], want, atol=1e-5)
+
+
 def test_excluded_pair_carries_no_commons():
     ex = [(4, "v_proj")]
     bases = {lt: U for lt, U in BASES.items() if lt != (4, "v_proj")}

@@ -93,6 +93,7 @@ def main():
 
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
+    from infra.aws_pg.jobs import _inherit_shared as SH
 
     # --- ledger: the §3 re-grep, mechanized. A missing symbol fails HERE, not mid-run. ---
     if "ledger" in stages:
@@ -145,11 +146,12 @@ def main():
         print(f"[gate0] items ok {[(s, v['n']) for s, v in rep['items'].items()]}", flush=True)
 
     # --- endow_r: the Arm-C probe config + reference band, read from the artifact. ---
-    if "endow_r" in stages and a.endow_r_s3:
-        import subprocess
-        dst = out / "endow_r_metrics.json"
-        subprocess.run(["aws", "s3", "cp", a.endow_r_s3, str(dst), "--region", "us-east-1",
-                        "--only-show-errors"], check=True)
+    if "endow_r" in stages:
+        assert a.endow_r_s3, \
+            "endow_r stage requested without --endow-r-s3 — a silent skip would stamp " \
+            "Gate-0 green with the Arm-C reference wiring unverified (drop the stage " \
+            "explicitly via --stages if Arm C is deferred)"
+        dst = SH.fetch(a.endow_r_s3, out / "endow_r_metrics.json")
         er = json.loads(dst.read_text())
         assert er, "empty ENDOW-R artifact"
         rep["endow_r"] = {"s3": a.endow_r_s3,
@@ -173,11 +175,12 @@ def main():
     if "gpu" in stages:
         import numpy as np
         import torch
-        from infra.aws_pg.jobs import _inherit_shared as SH
+        from huggingface_hub import HfApi
         from infra.pg import inherit_pg1 as IP
         from infra.pg.projector_ablation import _content_hash, load_eval_items, build_tasks
         from transformers import PaliGemmaForConditionalGeneration
 
+        SH.install_pg()             # pycocoevalcap etc. — the CIDEr path needs it
         func = json.loads(SH.fetch(SH.INVCORE_FUNC_JSON,
                                    "/tmp/comwrite/invcore_func.json").read_text())
         pg1_sha = func["base_sha"]
@@ -199,8 +202,10 @@ def main():
             disc_rows = [rows[i] for i in sp["disc_idx"]][: a.range_n]
             base_res = IP.eval_pg1(model, proc, task, disc_rows, "cuda")
             ft_repo = f"google/paligemma-3b-ft-{slug}-224"
+            ft_sha = (rep.get("roster", {}).get("shas", {}).get(ft_repo)
+                      or HfApi().model_info(ft_repo).sha)     # pinned, and recorded either way
             ft = PaliGemmaForConditionalGeneration.from_pretrained(
-                ft_repo, torch_dtype=torch.bfloat16, device_map="cuda",
+                ft_repo, revision=ft_sha, torch_dtype=torch.bfloat16, device_map="cuda",
                 attn_implementation="eager").eval()
             ft_res = IP.eval_pg1(ft, proc, task, disc_rows, "cuda")
             del ft
@@ -209,7 +214,7 @@ def main():
                       and ft_res["ci95"][0] > base_res["ci95"][1])
             rep["range"][slug] = {"base": base_res["score"], "base_ci": base_res["ci95"],
                                   "ft": ft_res["score"], "ft_ci": ft_res["ci95"],
-                                  "range_ok": ok}
+                                  "ft_sha": ft_sha, "range_ok": ok}
             print(f"[gate0] range {slug}: base={base_res['score']:.4f} "
                   f"ft={ft_res['score']:.4f} ok={ok}", flush=True)
             _w()

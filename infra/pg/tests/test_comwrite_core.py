@@ -211,6 +211,23 @@ def test_project_grad_residual_output_side_for_down():
         CC.project_grad_residual(g, torch.eye(6)[:, :2], "down_proj", "into")  # wrong side
 
 
+def test_project_grad_residual_bf16_grad_partitions_in_fp32():
+    """The deployed dtype: bf16 grads (the Arm-C trainer) must not leak the partition —
+    the projection is computed internally in fp32 (a bf16 projection leaves ~0.3% RMS
+    in-span residue in the 'off' output, an accumulating bias over SGD steps)."""
+    g32 = torch.randn(64, 128, generator=torch.Generator().manual_seed(4))
+    U = torch.linalg.qr(torch.randn(128, 8, generator=torch.Generator().manual_seed(5)))[0]
+    g16 = g32.to(torch.bfloat16)
+    off16 = CC.project_grad_residual(g16, U, "q_proj", "off")
+    assert off16.dtype == torch.bfloat16
+    # the in-span residue of 'off' must sit at the fp32→bf16 ROUNDING floor of the output
+    # (isotropic, ∝√(k/d)·round-off), far below a systematic bf16-projection leak.
+    residue = CC.project_grad_residual(off16.float(), U, "q_proj", "into").norm()
+    assert float(residue) < 0.02 * float(g32.norm())
+    into16 = CC.project_grad_residual(g16, U, "q_proj", "into")
+    assert torch.allclose((into16.float() + off16.float()), g16.float(), atol=1e-2)
+
+
 def test_project_grad_residual_rejects_unknown_mode():
     g = torch.randn(4, 4)
     U = torch.eye(4)[:, :2]

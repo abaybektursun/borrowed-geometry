@@ -196,13 +196,14 @@ def abs_cos(u, v):
 
 def subspace_overlap(U1, U2):
     """‖U1ᵀU2‖²_F / k ∈ [0,1] for two orthonormal (d,k) bases — 1 = identical span, Haar
-    floor = k/d. The A1 LOO-stability / LOO↔disc-12 and A4 origin-overlap statistic."""
+    floor = k/d. Delegates to gauge_rmt.subspace_overlap (the ONE in-repo /k-normalised
+    implementation) after a same-shape assert (the A1 statistics compare equal-k bases)."""
     import numpy as np
-    A = np.asarray(U1, dtype=np.float64)
-    B = np.asarray(U2, dtype=np.float64)
+    from infra.pg.gauge_rmt import subspace_overlap as _rmt_overlap
+    A = np.asarray(U1)
+    B = np.asarray(U2)
     assert A.shape == B.shape, f"basis shape mismatch {A.shape} vs {B.shape}"
-    k = A.shape[1]
-    return float(((A.T @ B) ** 2).sum()) / k
+    return _rmt_overlap(A, B)
 
 
 # ---------------------------------------------------------------------------
@@ -214,18 +215,23 @@ def project_grad_residual(g, U, mtype, mode):
     """Project a weight-gradient g (out,in) onto/off span(U) on the residual-facing side:
       input side:  into = g·(UUᵀ),  output side: into = (UUᵀ)·g,  off = g − into.
     into and off are Frobenius-orthogonal ⇒ ‖into‖² + ‖off‖² = ‖g‖² (the §10.1 dry-run
-    partition identity). Runs in g's dtype/device; U cast to match (relaw convention)."""
+    partition identity). The projection is computed in fp32 REGARDLESS of g's dtype and
+    cast back: a bf16 projection leaks ~0.3% RMS in-span residue per step, which over
+    10³ momentum-SGD steps rebuilds exactly the channel the 'off' cell must avoid (a
+    per-step accumulating bias toward H_channel-not-necessary). Returned in g's
+    dtype/device."""
     import torch
     g = torch.as_tensor(g)
-    Ub = torch.as_tensor(U).to(dtype=g.dtype, device=g.device)
+    g32 = g.to(torch.float32)
+    Ub = torch.as_tensor(U).to(dtype=torch.float32, device=g.device)
     d = residual_dim(tuple(g.shape), mtype)
     assert Ub.shape[0] == d, f"U{tuple(Ub.shape)} does not face d={d} of {mtype}"
     if residual_side(mtype) == "input":
-        into = (g @ Ub) @ Ub.transpose(0, 1)
+        into = (g32 @ Ub) @ Ub.transpose(0, 1)
     else:
-        into = Ub @ (Ub.transpose(0, 1) @ g)
+        into = Ub @ (Ub.transpose(0, 1) @ g32)
     if mode == "into":
-        return into
+        return into.to(g.dtype)
     if mode == "off":
-        return g - into
+        return (g32 - into).to(g.dtype)
     raise ValueError(f"project_grad_residual mode must be 'into'/'off', got {mode!r}")

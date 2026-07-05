@@ -21,22 +21,20 @@ band from the artifact, never from prose (§0 provenance rule).
       --no-weights --s3-prefix results/comwrite_c_into --budget-min 300 --args "\
       --cell into@0 --k 16 --anatomy-s3 s3://pg-lineage-769063704696/results/comwrite_a_anatomy/out \
       --endow-r-s3 s3://pg-lineage-769063704696/results/endow_r_r0/out/metrics.json \
+      --recipe-binding 'frozen at gate0 from <artifact key path>' \
       --n-train 16000 --steps 1500 --lr 2e-4 --batch 8"
+
+OPEN pre-freeze item (journal 2026-07-05): the §6 instrument gate needs a LIKE-FOR-LIKE
+PG1 reference band — endow_r_r0's default artifact has no pg1 init row and uses an
+adapter-relearn on a swap-shell (different instrument). Binding is resolved at Gate-0
+(either an ENDOW-R pg1 re-run, or the gate re-based on this arm's own unconstrained cell
+with the change journaled BEFORE freeze); until then Arm C must not freeze.
 """
 import argparse
 import json
 import pathlib
-import subprocess
 
 from infra.pg.gauge_common import PROJ, layer_index, matrix_type
-
-
-def _s3_get(uri, dst):
-    dst = pathlib.Path(dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["aws", "s3", "cp", uri, str(dst), "--region", "us-east-1",
-                    "--only-show-errors"], check=True)
-    return dst
 
 
 def main():
@@ -48,6 +46,11 @@ def main():
     ap.add_argument("--anatomy-s3", required=True)
     ap.add_argument("--endow-r-s3", required=True,
                     help="the ENDOW-R artifact (reference band; banked verbatim)")
+    ap.add_argument("--recipe-binding", required=True,
+                    help="REQUIRED disclosure: how this cell's {n_train,steps,lr,batch} bind "
+                         "to the ENDOW-R artifact (e.g. 'frozen at gate0 from <key path>' or "
+                         "'UNBOUND: <reason>'). Recorded verbatim; a job with no stated "
+                         "binding must not run (§6 frozen-config rule + §10.0).")
     ap.add_argument("--n-train", type=int, default=16000)
     ap.add_argument("--steps", type=int, default=1500)
     ap.add_argument("--lr", type=float, default=2e-4)
@@ -75,16 +78,18 @@ def main():
     from infra.pg.entities import resolve_submodule_paths
     from infra.pg.projector_ablation import random_basis
 
-    anat = json.loads(_s3_get(f"{a.anatomy_s3}/metrics.json",
-                              out / "anatomy_metrics.json").read_text())
+    from infra.aws_pg.jobs import _inherit_shared as SH
+    anat = json.loads(SH.fetch(f"{a.anatomy_s3}/metrics.json",
+                               out / "anatomy_metrics.json").read_text())
     assert int(anat["k_star"]) == a.k, f"--k {a.k} != anatomy k*={anat['k_star']}"
-    er_dst = _s3_get(a.endow_r_s3, out / "endow_r_metrics.json")   # banked verbatim (§0)
+    SH.fetch(a.endow_r_s3, out / "endow_r_metrics.json")           # banked verbatim (§0)
     excluded = {(int(L), t) for L, t in anat["excluded_lt"]}
     grid = [(m["layer"], m["type"]) for m in anat["per_matrix"]]
 
     rep = {"object": "comwrite_c_probe_v1", "cell": a.cell, "k": a.k, "seed": a.seed,
            "steps": a.steps, "lr": a.lr, "batch": a.batch, "n_train": a.n_train,
            "anatomy_s3": a.anatomy_s3, "endow_r_s3": a.endow_r_s3,
+           "recipe_binding": a.recipe_binding,
            "excluded_lt": sorted(excluded), "base_sha": anat["base_sha"]}
 
     def _w():
@@ -103,22 +108,28 @@ def main():
             dkeys[k] = (layer_index(k), matrix_type(k))
     assert len(dkeys) == 18 * 7, f"expected 126 trainable matrices, got {len(dkeys)}"
 
-    # per-key constraint basis (full-24 U_wr from the bank; or the seeded equal-k random span).
-    bases = {}
+    # per-key constraint basis (full-24 U_wr from the bank; or the seeded equal-k random
+    # span). fp32 on device — the partition must not leak through a bf16 basis. A1-excluded
+    # (L,t) carry NO commons: in the into-cells their gradient is ZEROED (no channel there
+    # — leaving them free would inflate G(into) toward G(unconstrained) and fake
+    # channel-sufficiency); in the off-cell they are unconstrained (off of nothing = g).
+    bases, zeroed = {}, set()
     if mode != "unconstrained":
         for k, (L, t) in dkeys.items():
             if (L, t) in excluded:
-                continue                            # no commons there — gradient unconstrained
+                if mode in ("into", "into_random"):
+                    zeroed.add(k)
+                continue
             if mode == "into_random":
-                d = 2048
-                U = random_basis(d, a.k, 100003 * (draw + 1) + 7 * L + PROJ.index(t),
-                                 device, torch.bfloat16)
+                U = random_basis(2048, a.k, 100003 * (draw + 1) + 7 * L + PROJ.index(t),
+                                 device, torch.float32)
             else:
-                f = _s3_get(f"{a.anatomy_s3}/scratch/ufull__{t}__L{L}.npy",
-                            out / f"bank/ufull__{t}__L{L}.npy")
-                U = torch.from_numpy(np.load(f)[:, : a.k]).to(device).to(torch.bfloat16)
+                f = SH.fetch(f"{a.anatomy_s3}/scratch/ufull__{t}__L{L}.npy",
+                             out / f"bank/ufull__{t}__L{L}.npy")
+                U = torch.from_numpy(np.load(f)[:, : a.k].astype(np.float32)).to(device)
             bases[k] = U
     rep["n_constrained"] = len(bases)
+    rep["n_zeroed_excluded"] = len(zeroed)
 
     for p in model.parameters():
         p.requires_grad_(False)
@@ -176,10 +187,13 @@ def main():
         if mode != "unconstrained":
             with torch.no_grad():
                 for k, prm in train_params:
-                    if prm.grad is None or k not in bases:
+                    if prm.grad is None:
                         continue
-                    prm.grad.copy_(CC.project_grad_residual(
-                        prm.grad, bases[k], dkeys[k][1], mode_pg).to(prm.grad.dtype))
+                    if k in zeroed:
+                        prm.grad.zero_()
+                    elif k in bases:
+                        prm.grad.copy_(CC.project_grad_residual(
+                            prm.grad, bases[k], dkeys[k][1], mode_pg).to(prm.grad.dtype))
         opt.step()
         losses.append(float(loss.item()))
         if step % a.eval_every == 0 or step == a.steps:

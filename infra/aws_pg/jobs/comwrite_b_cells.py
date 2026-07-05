@@ -22,23 +22,59 @@ Adjudication (§5.3) happens downstream on the banked metrics, not here.
 import argparse
 import json
 import pathlib
-import subprocess
 
 from infra.aws_pg.jobs.comwrite_gate0 import DONORS, PPL_TOL
-
-
-def _s3_get(uri, dst):
-    dst = pathlib.Path(dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["aws", "s3", "cp", uri, str(dst), "--region", "us-east-1",
-                    "--only-show-errors"], check=True)
-    return dst
 
 
 def _parse_cell(spec):
     """'em_random@2' → ('em_random', 2); 'shared' → ('shared', 0)."""
     name, _, draw = spec.partition("@")
     return name, int(draw or 0)
+
+
+def gold_fns():
+    """Per-donor gold-answer accessors for the NLL instrument (dataset schemas verified
+    against the wired task builders: vqav2 = transfer_a1 rows with `answers`; textvqa =
+    battery majority target_fn; cococap = the first COCO reference caption)."""
+    from collections import Counter
+    from infra.pg import battery_tasks as BT
+    return {"vqav2": lambda r: Counter(x["answer"] for x in r["answers"]).most_common(1)[0][0],
+            "textvqa": BT.TEXTVQA_TASK.target_fn,
+            "cococap": lambda r: BT._coco_caps(r)[0]}
+
+
+def nll_eval(model, proc, task, rows, gold_fn, device, batch_size=16):
+    """Teacher-forced mean per-token NLL (nats) of the GOLD answer given (image, prompt) —
+    the §5.3 cross-task NLL-texture instrument (the C7 H_interface signature adjudicates on
+    it; scores alone cannot see a format re-pricing). Uses the processor's suffix path (the
+    intended PaliGemma teacher-forcing API); labels are popped so no internal loss runs."""
+    import numpy as np
+    import torch
+    from infra.pg.diff_metrics import bootstrap_ci
+    per_item = []
+    for start in range(0, len(rows), batch_size):
+        batch = rows[start:start + batch_size]
+        images = [task.image_fn(r).convert("RGB") for r in batch]
+        prompts = [task.prompt_fn(r) for r in batch]
+        suffixes = [str(gold_fn(r)) for r in batch]
+        assert all(s.strip() for s in suffixes), "empty gold answer — NLL undefined"
+        inp = proc(text=prompts, images=images, suffix=suffixes, return_tensors="pt",
+                   padding="longest").to(device)
+        inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
+        labels = inp.pop("labels")
+        with torch.inference_mode():
+            logits = model(**inp).logits
+        lp = torch.log_softmax(logits[:, :-1].float(), dim=-1)
+        tgt = labels[:, 1:]
+        mask = tgt != -100
+        tok_nll = -lp.gather(-1, tgt.clamp_min(0).unsqueeze(-1)).squeeze(-1)
+        for i in range(len(batch)):
+            assert bool(mask[i].any()), "no suffix tokens in labels — processor drift"
+            per_item.append(float(tok_nll[i][mask[i]].mean()))
+    arr = np.asarray(per_item, dtype=float)
+    ci = bootstrap_ci(arr, stat="mean")
+    return {"nll": float(arr.mean()), "ci95": [ci["lo"], ci["hi"]], "n": len(per_item),
+            "per_item": per_item}
 
 
 def rows_for(task, wanted_hashes, n_stream):
@@ -69,8 +105,6 @@ def main():
     ap.add_argument("--k", type=int, required=True, help="k*; asserted == anatomy k_star")
     ap.add_argument("--n-items", type=int, default=800, help="items per readout task")
     ap.add_argument("--n-cross", type=int, default=400)
-    ap.add_argument("--n-stream", type=int, default=4096,
-                    help="re-stream window; must cover Gate-0's --n-items window")
     ap.add_argument("--n-ppl-seq", type=int, default=120)
     ap.add_argument("--roll", type=int, default=7)
     a = ap.parse_args()
@@ -89,9 +123,11 @@ def main():
     from infra.pg.entities import resolve_submodule_paths
     from infra.pg.projector_ablation import build_tasks
 
+    SH.install_pg()                 # pycocoevalcap etc. — NOT on the pg-env AMI (CIDEr path)
+
     # --- the Arm-A artifact: roster, k*, excluded pairs, this donor's LOO bases. ---
-    anat = json.loads(_s3_get(f"{a.anatomy_s3}/metrics.json",
-                              out / "anatomy_metrics.json").read_text())
+    anat = json.loads(SH.fetch(f"{a.anatomy_s3}/metrics.json",
+                               out / "anatomy_metrics.json").read_text())
     assert int(anat["k_star"]) == a.k, f"--k {a.k} != anatomy k*={anat['k_star']}"
     roster = anat["roster"]
     donor_repo = f"google/paligemma-3b-ft-{a.donor}-224"
@@ -102,8 +138,8 @@ def main():
     for L, t in grid:
         if (L, t) in excluded:
             continue
-        f = _s3_get(f"{a.anatomy_s3}/scratch/loo__{t}__L{L}__{donor_idx}.npy",
-                    out / f"bank/loo__{t}__L{L}.npy")
+        f = SH.fetch(f"{a.anatomy_s3}/scratch/loo__{t}__L{L}__{donor_idx}.npy",
+                     out / f"bank/loo__{t}__L{L}.npy")
         U = np.load(f).astype(np.float32)[:, : a.k]
         bases[(L, t)] = torch.from_numpy(U)
     rep = {"object": "comwrite_b_cells_v1", "donor": a.donor, "donor_idx": donor_idx,
@@ -114,19 +150,26 @@ def main():
     def _w():
         (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
-    # --- items: the Gate-0 banked halves (FRESH comwrite seals), aligned by content hash. ---
+    # --- items: the Gate-0 banked halves (FRESH comwrite seals), aligned by content hash.
+    # Rows are model-independent → streamed ONCE here, reused by every cell. The re-stream
+    # window is the bank's own length (the window Gate-0 verifiably streamed). ---
     tasks = {t.name: t for t in build_tasks()}
-    halves = {}
+    halves, rows_cache, rep["realized_n"] = {}, {}, {}
     for slug, tname in DONORS.items():
-        it = json.loads(_s3_get(f"{a.gate0_s3}/items_{slug}.json",
-                                out / f"items_{slug}.json").read_text())
+        it = json.loads(SH.fetch(f"{a.gate0_s3}/items_{slug}.json",
+                                 out / f"items_{slug}.json").read_text())
         sealed = set(it["sealed_idx"])
         pick = [h for i, h in enumerate(it["hashes"])
                 if (i in sealed) == (a.half == "sealed")]
         n = a.n_items if slug == a.donor else a.n_cross
+        assert len(pick) >= n, \
+            f"{slug} {a.half} half has {len(pick)} items < requested {n} — re-gate or lower n"
         halves[slug] = pick[:n]
+        rows_cache[slug] = rows_for(tasks[tname], halves[slug], len(it["hashes"]))
+        rep["realized_n"][slug] = len(rows_cache[slug])
     donor_task = tasks[DONORS[a.donor]]
     cross_slugs = [s for s in DONORS if s != a.donor]
+    gold = gold_fns()
 
     # --- models: PG1 (base, eager, pinned sha) + the donor FT; decoders to CPU fp32-safe sds. ---
     model, proc = IP.load_pg1(sha=anat["base_sha"])
@@ -136,7 +179,8 @@ def main():
     vt_orig = {k: v.detach().clone().cpu()
                for k, v in model.get_submodule(paths["vision_tower"]).state_dict().items()}
     ft = PaliGemmaForConditionalGeneration.from_pretrained(
-        donor_repo, torch_dtype=torch.bfloat16, device_map="cpu",
+        donor_repo, revision=anat["shas"][donor_repo],   # the EXACT sha the LOO bases used
+        torch_dtype=torch.bfloat16, device_map="cpu",
         attn_implementation="eager").eval()
     ft_lm_sd = {k: v.detach().clone()
                 for k, v in ft.get_submodule(resolve_submodule_paths(ft)["language_model"])
@@ -146,6 +190,9 @@ def main():
     # --- instrument gates BEFORE any contrast (§2): base ppl vs artifact; identity bitwise. ---
     func = json.loads(SH.fetch(SH.INVCORE_FUNC_JSON,
                                "/tmp/comwrite/invcore_func.json").read_text())
+    assert anat["base_sha"] == func["base_sha"], \
+        (f"provenance fork: anatomy base sha {anat['base_sha'][:8]} != invcore-FUNC "
+         f"{func['base_sha'][:8]} — the ppl reference was measured on different weights")
     pp = IP.ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)
     rep["ppl_gate"] = {"ppl": pp["ppl"], "ref": func["capability_baseline"]["ppl"]}
     assert abs(pp["ppl"] - float(func["capability_baseline"]["ppl"])) <= PPL_TOL, \
@@ -170,12 +217,12 @@ def main():
         assert all(torch.equal(vt_now[k].detach().cpu(), vt_orig[k]) for k in vt_orig), \
             f"{tag}: LEAK — vision tower changed"
         r = {"book_totals": {k: v for k, v in book.items() if k != "per_key"}}
-        r["donor"] = IP.eval_pg1(model, proc, donor_task,
-                                 rows_for(donor_task, halves[a.donor], a.n_stream), "cuda")
+        r["donor"] = IP.eval_pg1(model, proc, donor_task, rows_cache[a.donor], "cuda")
         for slug in cross_slugs:
             r[f"cross_{slug}"] = IP.eval_pg1(model, proc, tasks[DONORS[slug]],
-                                             rows_for(tasks[DONORS[slug]], halves[slug],
-                                                      a.n_stream), "cuda")
+                                             rows_cache[slug], "cuda")
+            r[f"nll_{slug}"] = nll_eval(model, proc, tasks[DONORS[slug]],
+                                        rows_cache[slug], gold[slug], "cuda")
         r["ppl"] = IP.ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)
         rep["readouts"][tag] = r
         print(f"[comwrite-b] {tag}: donor={r['donor']['score']:.4f} "

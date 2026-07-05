@@ -81,9 +81,25 @@ def _rand_basis(d, k, seed):
 
 
 def _seed_for(base_seed, L, mtype):
-    import hashlib
-    h = int(hashlib.sha1(f"{L}.{mtype}".encode()).hexdigest()[:8], 16)
-    return (int(base_seed) * 1000003 + h) % (2 ** 31)
+    """Deterministic per-(L,t) seed — endow_transplant's sha1 recipe (never hash())."""
+    from infra.pg.endow_transplant import _seed_for as _et_seed
+    return _et_seed(base_seed, f"{L}.{mtype}")
+
+
+def shuffle_source(L, t, bases, roll, n_layers=N_LAYERS):
+    """The shuffle cell's source pair for target (L,t): layer (L+roll)%18, same type,
+    advancing past A1-excluded layers until an INCLUDED one is found — so the shuffle
+    cell's injection SUPPORT matches the shared cell's exactly (a control that writes
+    where the treatment never does would test the wrong thing). Returns the source (L,t)
+    key into `bases`. RAISES if the roll cannot leave the target (roll≡0 mod 18 with a
+    single included layer) — a degenerate control, never silently identity."""
+    for j in range(1, n_layers):
+        src = ((L + int(roll) * j) % n_layers, t)
+        if src == (L, t):
+            continue
+        if src in bases:
+            return src
+    raise AssertionError(f"shuffle: no included source layer for {(L, t)} at roll {roll}")
 
 
 # ---------------------------------------------------------------------------
@@ -143,23 +159,21 @@ def build_decoder(cell, base_dec, ft_dec, bases, *, excluded=(), seed=1337, roll
             inj = dW - shared
         elif cell == "ft":
             inj = dW
+        elif (L, t) in excluded:
+            inj = torch.zeros_like(dW)          # no commons here (§8): every null injects 0 too
         elif cell in ("em_random", "random"):
-            if k_lt == 0:
-                inj = torch.zeros_like(dW)
+            d = CC.residual_dim(tuple(dW.shape), t)
+            R = _rand_basis(d, k_lt, _seed_for(seed, L, t))
+            pr = project_delta(dW, R, t)
+            if cell == "random":
+                inj = pr
             else:
-                d = CC.residual_dim(tuple(dW.shape), t)
-                R = _rand_basis(d, k_lt, _seed_for(seed, L, t))
-                pr = project_delta(dW, R, t)
-                if cell == "random":
-                    inj = pr
-                else:
-                    pr2 = float((pr ** 2).sum())
-                    assert pr2 > 0, f"{key}: zero random capture (degenerate ΔW?)"
-                    inj = pr * (cap2 / pr2) ** 0.5      # energy-matched to the captured ΔW energy
+                pr2 = float((pr ** 2).sum())
+                assert pr2 > 0, f"{key}: zero random capture (degenerate ΔW?)"
+                inj = pr * (cap2 / pr2) ** 0.5      # energy-matched to the captured ΔW energy
         elif cell == "shuffle":
-            src = ((L + int(roll)) % n_layers, t)
-            assert src != (L, t), f"shuffle roll {roll} maps {(L, t)} to itself"
-            inj = project_delta(dW, bases[src], t) if src in bases else torch.zeros_like(dW)
+            src = shuffle_source(L, t, bases, roll, n_layers)
+            inj = project_delta(dW, bases[src], t)
         out[key] = (Wb + inj).to(w.dtype)
         inj2 = float((inj ** 2).sum())
         book["per_key"][key] = {"L": L, "type": t, "k": k_lt, "fro2": fro2,

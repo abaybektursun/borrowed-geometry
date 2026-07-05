@@ -24,7 +24,6 @@ try/except; the hop is skipped ONLY via the explicit --no-hop pivot (§10.3, dis
       --args "--ft-tasks <the frozen 24 slugs, comma-sep>"
 """
 import argparse
-import hashlib
 import json
 import pathlib
 
@@ -32,9 +31,10 @@ from infra.pg.gauge_common import PROJ, sha1_split
 
 
 def _det_seed(base_seed, tag):
-    """Deterministic per-(tag) seed — sha1, NEVER hash() (process-salted, breaks re-runs)."""
-    return (int(base_seed) * 1_000_003
-            + int(hashlib.sha1(str(tag).encode()).hexdigest()[:8], 16)) % (2 ** 31)
+    """Deterministic per-(tag) seed — endow_transplant's sha1 recipe, NEVER hash()
+    (process-salted, breaks re-runs)."""
+    from infra.pg.endow_transplant import _seed_for
+    return _seed_for(base_seed, str(tag))
 
 K_REF = 16          # the frozen reference k for the A1 existence verdict + LOO stability
 Z_MARGIN = 3.0      # invariant_core convention: beyond-band needs BOTH the percentile cut and |z|≥3
@@ -199,7 +199,8 @@ def main():
             # top-k mean; we band the SHARE directly from the same _null_band draws).
             seed_m = _det_seed(a.seed, f"{t}|{L}")
             _nb, nt_band, _s = _null_band(spectra[(t, L)], d, list(k_grid), a.n_null, seed_m)
-            prof = CC.eig_profile(G)                     # ONE eigendecomposition serves all k
+            wG, VG = np.linalg.eigh(G)                   # ONE eigendecomposition serves A1+U_full
+            prof = np.clip(wG, 0.0, None)[::-1]
             tr = float(prof.sum())
             shares = {int(k): float(prof[:k].sum()) / tr for k in k_grid}
             n_ft = len(dws)
@@ -210,11 +211,11 @@ def main():
                 band = {"mean": b["mean"] * k / n_ft, "std": b["std"] * k / n_ft,
                         "p99.5": b["p99.5"] * k / n_ft}
                 a1[int(k)] = _existence(shares[int(k)], band)
-            kr = min(K_REF, max(k_grid))
+            kr = max([k for k in k_grid if k <= K_REF] or [min(k_grid)])   # a grid member ≤ 16
             exists = a1[kr]["beyond"]
 
-            # mean-direction cosine (H_star-rank1 comparator). One eigh serves U_full AND top-1.
-            U_full_lt = CC.u_wr(G, k_top)
+            # mean-direction cosine (H_star-rank1 comparator). The SAME eigh serves U_full.
+            U_full_lt = VG[:, ::-1][:, :k_top].copy()
             np.save(scratch / f"ufull__{t}__L{L}.npy", U_full_lt.astype(np.float32))
             mcos = CC.abs_cos(U_full_lt[:, 0], CC.mean_direction(dws, t))
 
@@ -284,10 +285,12 @@ def main():
                         R.append(dws[i] - (dws[i] @ Ui) @ Ui.T)
                     else:
                         R.append(dws[i] - Ui @ (Ui.T @ dws[i]))
+            dflat = [dW.ravel() for dW in dws]           # views — np.dot avoids the 256MB
+            rflat = [Ri.ravel() for Ri in R]             # elementwise-product temporaries
             for i in range(n):
                 for j in range(i, n):
-                    G_raw[i, j] = G_raw[j, i] = G_raw[i, j] + float((dws[i] * dws[j]).sum())
-                    G_res[i, j] = G_res[j, i] = G_res[i, j] + float((R[i] * R[j]).sum())
+                    G_raw[i, j] = G_raw[j, i] = G_raw[i, j] + float(np.dot(dflat[i], dflat[j]))
+                    G_res[i, j] = G_res[j, i] = G_res[i, j] + float(np.dot(rflat[i], rflat[j]))
 
             if not lt_excluded:
                 U_full = np.load(scratch / f"ufull__{t}__L{L}.npy").astype(np.float64)[:, :k_use]
@@ -316,16 +319,23 @@ def main():
         print(f"[comwrite-a] pass3 {t} done", flush=True)
 
     # A2 verdict: intact vs residual family tree under the SAME nulls (frozen rule §4-A2).
+    # Three-way on the residual: inside BOTH bands → star confirmed; beyond BOTH → tree
+    # structure beyond the commons; beyond exactly ONE → AMBIGUOUS, logged as such (never
+    # collapsed into the narrative-friendly star branch).
     tree_raw = GT.ccc_with_nulls(GT.gram_to_distance(G_raw), n_null=a.n_null_tree, seed=a.seed)
     tree_res = GT.ccc_with_nulls(GT.gram_to_distance(G_res), n_null=a.n_null_tree,
                                  seed=a.seed + 17)
-    star = bool(GT.beats_both(tree_raw) and not GT.beats_both(tree_res))
-    rep["a2"] = {"intact": tree_raw, "residual": tree_res,
-                 "verdict": ("H_star_topology_CONFIRMED (residual CCC inside null band; "
-                             "R3 re-scoped)" if star else
-                             "tree_structure_beyond_commons (exploratory object, logged)"
-                             if GT.beats_both(tree_res) else
-                             "intact_family_not_tree_like (A2 premise absent)")}
+    res_beats = int(tree_res["beats_cloud"]) + int(tree_res["beats_perm"])
+    if not GT.beats_both(tree_raw):
+        verdict = "intact_family_not_tree_like (A2 premise absent)"
+    elif res_beats == 0:
+        verdict = "H_star_topology_CONFIRMED (residual CCC inside both null bands; R3 re-scoped)"
+    elif res_beats == 2:
+        verdict = "tree_structure_beyond_commons (exploratory object, logged)"
+    else:
+        verdict = ("AMBIGUOUS_ONE_NULL (residual beats exactly one null — star NOT "
+                   "confirmed, structure NOT established; logged)")
+    rep["a2"] = {"intact": tree_raw, "residual": tree_res, "verdict": verdict}
 
     # A5 layer-bootstrap per type (endow_writefrac convention) — the J3 companion row.
     if a5:
