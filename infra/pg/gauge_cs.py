@@ -101,8 +101,16 @@ def consensus_bases(dW_list):
     return UL[:, ::-1], VR[:, ::-1]
 
 
-def concentration_in_class(dW, cls, *, W_base=None, consensus=None, random_seed=None, n_random=8):
+def concentration_in_class(dW, cls, *, W_base=None, base_svd_bases=None, consensus=None,
+                           random_bases=None, random_seed=None, n_random=8):
     """Concentration of one ΔW in one basis class. Dispatches the class-specific basis then projects.
+
+    PERFORMANCE: base_svd and random_k bases are FT-INDEPENDENT (W_base and the seeded Haar frames
+    do not vary across fine-tunes of the same matrix). Callers streaming many FTs of one (type,layer)
+    MUST precompute them ONCE and pass `base_svd_bases=(U,V)` / `random_bases=[(U,V),...]` — otherwise
+    a full 2048² SVD + K QRs are redundantly recomputed per FT (~12× at the 24-FT family). When the
+    precomputed bases are absent the function falls back to building them (used by the weight-free
+    tests on tiny matrices).
       entry     — identity bases (M_B = ΔW itself).
       base_svd  — singular bases of W_base (requires W_base).
       dW_svd    — ΔW's own singular bases (reference; concentration maximal — M_B = diag(σ)).
@@ -115,8 +123,8 @@ def concentration_in_class(dW, cls, *, W_base=None, consensus=None, random_seed=
     if cls == "entry":
         return concentration(A)
     if cls == "base_svd":
-        assert W_base is not None, "base_svd needs W_base"
-        U_B, V_B = svd_bases(W_base)
+        U_B, V_B = base_svd_bases if base_svd_bases is not None else svd_bases(
+            W_base if W_base is not None else _need("base_svd", "W_base"))
         return concentration(coeffs(A, U_B, V_B))
     if cls == "dW_svd":
         U_B, V_B = svd_bases(A)
@@ -126,16 +134,21 @@ def concentration_in_class(dW, cls, *, W_base=None, consensus=None, random_seed=
         U_B, V_B = consensus
         return concentration(coeffs(A, U_B, V_B))
     if cls == "random_k":
-        assert random_seed is not None, "random_k needs a base seed"
+        if random_bases is None:
+            assert random_seed is not None, "random_k needs precomputed random_bases or a base seed"
+            random_bases = [(random_ortho(m, random_seed + 2 * j),
+                             random_ortho(n, random_seed + 2 * j + 1)) for j in range(n_random)]
         gs, ps = [], []
-        for j in range(n_random):
-            U_B = random_ortho(m, random_seed + 2 * j)
-            V_B = random_ortho(n, random_seed + 2 * j + 1)
+        for U_B, V_B in random_bases:
             c = concentration(coeffs(A, U_B, V_B))
             gs.append(c["gini"])
             ps.append(c["pr"])
         return {"gini": float(np.mean(gs)), "pr": float(np.mean(ps))}
     raise ValueError(f"unknown basis class {cls!r}")
+
+
+def _need(cls, arg):
+    raise AssertionError(f"{cls} needs {arg} (or a precomputed basis)")
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +185,37 @@ def null_concentration_band(spectrum, m, n, n_draws=32, seed=1337,
         return {"mean": float(v.mean()), "std": float(v.std()), "n": int(v.size),
                 **{f"p{p}": float(np.percentile(v, p)) for p in pcts},
                 "samples": v.tolist()}
+    return {"gini": _stat(gvals), "pr": _stat(pvals)}
+
+
+def null_band_pooled(spectra, m, n, n_draws=48, seed=1337, pcts=(2.5, 50, 97.5)):
+    """Per-CELL spectrum-matched null band — the §4.3 form (the band is built PER (matrix-type,
+    class), NOT per FT). Each of `n_draws` draws uses one discovery FT's REAL spectrum, round-robin
+    over `spectra`, with fresh Haar frames L(m×r), R(n×r); concentration of M = L diag(σ) Rᵀ. The
+    band therefore reflects the cell's actual spectral distribution at a cost of `n_draws` QRs TOTAL
+    (not n_draws × n_FT — the earlier per-FT null was ~n_FT× slower and finer-grained than the spec
+    asks). Basis-independent (rotation invariance) ⇒ one band per cell serves every fixed class.
+    Same {gini, pr} band format as null_concentration_band."""
+    import numpy as np
+    specs = [np.asarray(s, dtype=np.float64) for s in spectra]
+    assert specs, "no spectra for the pooled null band"
+    r = min(m, n)
+    for s in specs:
+        assert s.shape[0] == r, f"spectrum length {s.shape[0]} != min(m,n)={r}"
+    rng = np.random.default_rng(seed)
+    gvals = np.empty(n_draws, dtype=np.float64)
+    pvals = np.empty(n_draws, dtype=np.float64)
+    for i in range(n_draws):
+        sig = specs[i % len(specs)]
+        L, _ = np.linalg.qr(rng.standard_normal((m, r)))
+        R, _ = np.linalg.qr(rng.standard_normal((n, r)))
+        M = (L * sig[None, :]) @ R.T
+        c = concentration(M)
+        gvals[i], pvals[i] = c["gini"], c["pr"]
+
+    def _stat(v):
+        return {"mean": float(v.mean()), "std": float(v.std()), "n": int(v.size),
+                **{f"p{p}": float(np.percentile(v, p)) for p in pcts}, "samples": v.tolist()}
     return {"gini": _stat(gvals), "pr": _stat(pvals)}
 
 

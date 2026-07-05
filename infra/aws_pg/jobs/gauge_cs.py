@@ -119,8 +119,19 @@ def main():
                 f"basis classes need the economy-basis MLP variant; raise --dim-cap to opt in")
             U_cons, V_cons = CS.consensus_bases([A for A, _ in disc_dws])   # discovery-only
             Wb = base_np[key]
+            # cell-level objects, computed ONCE (FT-independent — §4.3 null is per (type,class), and
+            # base-SVD / random-K bases do not vary across fine-tunes): the pooled null band over the
+            # discovery FTs' real spectra, the base-SVD bases, and the K seeded Haar probe bases.
+            seed_cell = (a.seed * 1_000_003 + hash(f"{t}|{layer}") % 1_000_000) % (2 ** 31)
+            disc_specs = [np.linalg.svd(A, compute_uv=False) for A, _ in disc_dws]
+            band = CS.null_band_pooled(disc_specs, m0, n0, a.n_null, seed_cell)
+            U_bsvd, V_bsvd = CS.svd_bases(Wb)
+            rand_bases = [(CS.random_ortho(m0, seed_cell + 2 * j + 1),
+                           CS.random_ortho(n0, seed_cell + 2 * j + 2)) for j in range(a.n_random)]
+            cell_kw = dict(base_svd_bases=(U_bsvd, V_bsvd), consensus=(U_cons, V_cons),
+                           random_bases=rand_bases)
 
-            # per-class per-FT excess on discovery + sealed; null band is per-FT (its own spectrum).
+            # per-class per-FT excess vs the shared cell null-band median (§4.2 ĉ_B summand).
             def _excesses(repo_ids):
                 acc = {c: {"g": [], "p": []} for c in FIXED_CLASSES}
                 perm = {c: {"g": [], "p": []} for c in FIXED_CLASSES}
@@ -128,16 +139,10 @@ def main():
                     A = _load(disc_idx[r])
                     if A is None:
                         continue
-                    m, n = A.shape
-                    sig = np.linalg.svd(A, compute_uv=False)
-                    seed_m = (a.seed * 1_000_003 + hash(f"{t}|{layer}|{r}") % 1_000_000) % (2 ** 31)
-                    band = CS.null_concentration_band(sig, m, n, a.n_null, seed_m)
-                    Ap = CS.permute_entries(A, seed_m + 1)
+                    Ap = CS.permute_entries(A, seed_cell + hash(r) % 9973 + 1)
                     for c in FIXED_CLASSES:
-                        kw = dict(W_base=Wb, consensus=(U_cons, V_cons),
-                                  random_seed=seed_m + 7, n_random=a.n_random)
-                        cr = CS.concentration_in_class(A, c, **kw)
-                        cp = CS.concentration_in_class(Ap, c, **kw)
+                        cr = CS.concentration_in_class(A, c, **cell_kw)
+                        cp = CS.concentration_in_class(Ap, c, **cell_kw)
                         acc[c]["g"].append(CS.excess(cr["gini"], band["gini"]["p50"]))
                         acc[c]["p"].append(CS.excess(cr["pr"], band["pr"]["p50"]))
                         perm[c]["g"].append(CS.excess(cp["gini"], band["gini"]["p50"]))

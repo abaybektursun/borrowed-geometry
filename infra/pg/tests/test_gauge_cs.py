@@ -158,6 +158,47 @@ def test_l1_recovers_sparse_below_energy_truncation():
     assert CS.energy_truncation_error(xd, k=k) < 1.0
 
 
+def test_null_band_pooled_matches_single_spectrum():
+    # pooling one spectrum reproduces the single-spectrum band (same machinery); pooling several
+    # spectra gives a band bracketing their individual medians.
+    rng = np.random.default_rng(7)
+    A = rng.standard_normal((40, 25))
+    sig = np.linalg.svd(A, compute_uv=False)
+    single = CS.null_concentration_band(sig, 40, 25, n_draws=200, seed=3)
+    pooled = CS.null_band_pooled([sig], 40, 25, n_draws=200, seed=3)
+    assert abs(single["gini"]["mean"] - pooled["gini"]["mean"]) < 0.02
+    # pooled over 3 different-scale spectra still yields a valid band (scale-invariant gini).
+    b = CS.null_band_pooled([sig, 2 * sig, 0.5 * sig], 40, 25, n_draws=150, seed=1)
+    assert b["gini"]["p2.5"] <= b["gini"]["p50"] <= b["gini"]["p97.5"]
+
+
+def test_null_band_pooled_wrong_length_raises():
+    with pytest.raises(AssertionError):
+        CS.null_band_pooled([np.ones(10)], 40, 25, n_draws=5)   # 10 != min(40,25)=25
+
+
+def test_precomputed_bases_match_on_the_fly():
+    # passing precomputed base-SVD + random bases gives IDENTICAL concentration to building them
+    # inline (the job caches per (type,layer); the tests build on the fly) — same seeds ⇒ same result.
+    rng = np.random.default_rng(8)
+    A = rng.standard_normal((32, 24))
+    Wb = rng.standard_normal((32, 24))
+    U, V = CS.svd_bases(Wb)
+    on_fly = CS.concentration_in_class(A, "base_svd", W_base=Wb)
+    cached = CS.concentration_in_class(A, "base_svd", base_svd_bases=(U, V))
+    assert on_fly["gini"] == pytest.approx(cached["gini"], rel=1e-12)
+    rb = [(CS.random_ortho(32, 5 + 2 * j), CS.random_ortho(24, 6 + 2 * j)) for j in range(4)]
+    c_seed = CS.concentration_in_class(A, "random_k", random_seed=5, n_random=4)   # builds 5,6,7,8...
+    c_cache = CS.concentration_in_class(A, "random_k", random_bases=rb)
+    assert c_seed["gini"] == pytest.approx(c_cache["gini"], rel=1e-12)
+
+
+def test_base_svd_without_basis_or_wbase_raises():
+    A = np.random.default_rng(0).standard_normal((10, 8))
+    with pytest.raises(AssertionError):
+        CS.concentration_in_class(A, "base_svd")            # neither W_base nor precomputed bases
+
+
 def test_energy_truncation_error_bounds():
     x = np.array([3.0, 0.0, 0.0, 0.0])
     assert CS.energy_truncation_error(x, k=1) == pytest.approx(0.0, abs=1e-12)   # 1-sparse, k=1
