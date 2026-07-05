@@ -31,7 +31,13 @@ Run (real; p5.4xlarge H100 first, g6e L40S fallback):
 import argparse
 import json
 import math
+import os
 import pathlib
+
+# The global-support edit is full-D (~1.98B params); several full-D vectors (base copy, grads,
+# flat_grad, fp32 direction+edit) coexist on the GPU. expandable_segments cuts allocator
+# fragmentation; the real headroom comes from running on an 80 GB H100 (p5) not a 44 GB L40S.
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 from infra.pg import gauge_common as GC
 from infra.pg import gauge_dist as GD
