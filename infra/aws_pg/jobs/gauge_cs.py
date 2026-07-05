@@ -180,7 +180,7 @@ def main():
     #      test), then DETECTION = sealed CI-lo > δ_CS under BH(q=0.10) over the ≤3 promoted cells,
     #      secondary (PR) agreeing in sign. Reuses the in-run scratch (no re-download). ----
     sealed_records, sealed_p, sealed_meta = [], [], []
-    for cell in promoted:
+    for cell in (promoted if confirmation else []):     # sealed needs a non-empty held-out half
         t, layer, cls = cell["type"], cell["layer"], cell["class"]
         key = f"layers.{layer}.{'self_attn' if t[0] in 'qkvo' else 'mlp'}.{t}.weight"
 

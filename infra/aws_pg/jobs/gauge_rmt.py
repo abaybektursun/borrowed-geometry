@@ -189,7 +189,7 @@ def main():
     #      fit-quality gate has fired (abort_to_descriptive ⇒ edge/outlier machinery not interpreted).
     sealed_rows, sealed_p, sealed_meta = [], [], []
     repro_by_type = {e["type"]: e for e in repro}
-    if not abort_descriptive:
+    if not abort_descriptive and confirmation:          # sealed needs a non-empty held-out half
         for t in promoted_types:
             cells_t = [c for c in per_cell if c["type"] == t
                        and RMT.discovery_clear_rmt(c["e_out_excess"]["ci_lo"], delta_rmt)]
