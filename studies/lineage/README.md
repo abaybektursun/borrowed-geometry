@@ -259,6 +259,25 @@ finder** (r32/r16/r8 at scale-1) to decide whether CONSUME's relearning probe ne
 all. (The σ-profile-matched LATMECH re-do is **DONE** — RELAW Arm-1 above: content ≈ top-σ, top-σ
 *sufficiency*.) Deferred: the π **Tier-2 function arm** (N5a matched-budget robot FT); Q5; P3 third 10B seed.
 
+**GAUGE (2026-07-05) asked whether the residual labels are the OBJECT or the INSTRUMENTS — the object,
+over the covered scope.** The program's biggest surprises ("distributed", "full-rank", "entangled",
+"no-predictor-beyond-‖ΔW‖", "holistic") are all *negative shapes* minted by instruments coherent with
+one basis/invariance family. GAUGE re-measured the 24-FT PG1 ΔW family (Gemma-1, attention scope) with
+six probes carrying LARGER invariance groups. Every one came back null-or-known: P1 no basis-hidden
+sparsity in an *incoherent* basis (random-K + entry flat; a real shared component exists but is the
+energy-coherent one invariant_core already sees, confirmed out-of-sample by a sealed leakage test),
+P2 no architecture-gauge component (γ=0), P3 the spectra are *not* an MP noise-pile (non-MP; top
+subspaces reproducible = the same shared component), P4 tree-like only as a *star* around that
+component, P5 the correctly-typed function-space rulers give *no LOO-stable* reachability predictor
+(the RELAW deflation deepens in both spaces), P6 edit-fragility is *direction*-specific but *not*
+locality-specific (QEC frame pruned). **Program tally = 0 structures hidden from the current
+instruments ⇒ H_intrinsic over the covered scope**: the distributed/full-rank reading is a property of
+the object across {incoherence, entry, architecture-gauge, RMT bulk/outlier, ultrametric geometry,
+function-space divergence, edit-locality}, upgrading "our tools saw nothing" to "tools with these
+seven invariance groups see nothing hidden." Diagnostic/explore-arm (not asserted at the bar); it
+de-funds weight-space basis-hunting and keeps function-space/replacement interventions as the
+frontier. `paligemma1-pi0/research/2026-07-05_gauge_results.md` · spec+journal `2026-07-04_gauge_*`.
+
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
 asked *what it computes*: ablating `U_unt` (vs an **energy-matched null** that removes the same activation
