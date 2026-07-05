@@ -27,9 +27,15 @@ from infra.aws_pg.jobs.comwrite_gate0 import DONORS, PPL_TOL
 
 
 def _parse_cell(spec):
-    """'em_random@2' → ('em_random', 2); 'shared' → ('shared', 0)."""
+    """'shared_k8@1' → ('shared', 8, 1); 'em_random@2' → ('em_random', None, 2);
+    'shared' → ('shared', None, 0). A _k<k> suffix overrides k* for that cell — the §5.1
+    vqav2 rank ladder (base+shared(k) for k in the ladder)."""
     name, _, draw = spec.partition("@")
-    return name, int(draw or 0)
+    k = None
+    if "_k" in name:
+        name, _, ks = name.rpartition("_k")
+        k = int(ks)
+    return name, k, int(draw or 0)
 
 
 def gold_fns():
@@ -138,14 +144,17 @@ def main():
     donor_idx = roster.index(donor_repo)
     excluded = {(int(L), t) for L, t in anat["excluded_lt"]}
     grid = [(m["layer"], m["type"]) for m in anat["per_matrix"]]
-    bases = {}
+    k_max = max([a.k] + [k for _n, k, _d in cells if k is not None])
+    bases_full = {}
     for L, t in grid:
         if (L, t) in excluded:
             continue
         f = SH.fetch(f"{a.anatomy_s3}/scratch/loo__{t}__L{L}__{donor_idx}.npy",
                      out / f"bank/loo__{t}__L{L}.npy")
-        U = np.load(f).astype(np.float32)[:, : a.k]
-        bases[(L, t)] = torch.from_numpy(U)
+        U = np.load(f).astype(np.float32)
+        assert U.shape[1] >= k_max, f"bank basis {U.shape} < k_max={k_max}"
+        bases_full[(L, t)] = torch.from_numpy(U[:, :k_max].copy())
+    bases = {lt: U[:, : a.k] for lt, U in bases_full.items()}      # the k* default grid
     rep = {"object": "comwrite_b_cells_v1", "donor": a.donor, "donor_idx": donor_idx,
            "half": a.half, "k": a.k, "cells": a.cells, "excluded_lt": sorted(excluded),
            "n_bases": len(bases), "anatomy_s3": a.anatomy_s3, "base_sha": anat["base_sha"],
@@ -215,9 +224,12 @@ def main():
 
     # --- the cells. Each: build → strict-load → leak asserts → three readout families. ---
     dev = next(model.parameters()).device
-    for name, draw in cells:
-        tag = f"{name}@{draw}"
-        cell_sd, book = CS.build_decoder(name, base_lm_sd, ft_lm_sd, bases,
+    for name, k_ov, draw in cells:
+        k_cell = k_ov if k_ov is not None else a.k
+        tag = f"{name}@{draw}" if k_ov is None else f"{name}_k{k_cell}@{draw}"
+        bases_c = bases if k_ov is None else {lt: U[:, :k_cell]
+                                              for lt, U in bases_full.items()}
+        cell_sd, book = CS.build_decoder(name, base_lm_sd, ft_lm_sd, bases_c,
                                          excluded=excluded, seed=1337 + draw, roll=a.roll)
         missing, unexpected = lm.load_state_dict(
             {k: v.to(dev) for k, v in cell_sd.items()}, strict=True)
