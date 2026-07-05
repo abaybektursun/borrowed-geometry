@@ -54,3 +54,53 @@ the spec's required branch base). No arm is frozen yet; nothing here is a result
 Open items before any freeze: dry-run green; Gate-0 run (needs GPU stage);
 Arm-B cell-eval job + Arm-C probe driver (post-A3 — they consume k* and the banked bases);
 §9 claim-level lit pass; §12 predictions re-affirmed at freeze.
+
+## 2026-07-05 — entry 2: dry-run green; Arm-A smoke green; B/C drivers; 5-finder review + fix pass
+
+- **Dry-run gate (§10.1) GREEN** on r7i (`results/comwrite_dryrun`): 47/47 across the three
+  suites (core 18, surgery 13, adjudicate 16). Module sha256s banked in `dryrun.json`.
+- **Arm-A pipeline smoke GREEN** (`results/comwrite_a_smoke`, r7i.4xlarge; 3 FTs
+  {vqav2,textvqa,cococap} × {q_proj,down_proj} × L0-1, --no-hop --no-origin-g2b): full
+  PASS 1/2/3 executed, `metrics.json` complete (A1 verdicts, A2 both-null tree stats, A3
+  ladder → k*, A4 origin rows), basis bank synced to S3. Numbers carry NO scientific
+  weight (n=3); the wiring observation: the NEW output-side Gram runs, and A1 existence
+  cleared its Haar band at every smoke cell.
+- **Arm B/C drivers implemented** (`comwrite_b_cells.py`, `comwrite_c_probe.py`) — GPU
+  compositions of the tested pure parts; they consume the anatomy artifact (roster, k*,
+  excluded pairs, banked LOO/full bases) + the Gate-0 item bank. Runnable only post-A3,
+  post-freeze.
+- **Five-finder code review + fix pass** (commit `5b4bcbb`). Confirmed + fixed:
+  (1) donor FT loaded UNPINNED in B → ΔW could silently desync from the banked LOO bases
+  (now pinned to the anatomy sha; + a base-sha provenance assert vs the invcore-FUNC
+  artifact); (2) gradient projection ran in bf16 → per-step in-span leak biasing the
+  off-cell toward H_channel-not-necessary (projection now fp32-internal, tested at bf16);
+  (3) cross-task NLL was never measured → H_interface (prediction C7's signature) could
+  die by instrument omission (teacher-forced gold-answer NLL instrument added to B);
+  (4) A1-excluded pairs were left unconstrained in C's into-cells → inflated
+  channel-sufficiency (now zeroed); (5) `pycocoevalcap` absent from the AMI → every CIDEr
+  eval would crash (SH.install_pg() added to B + Gate-0 GPU stage); (6) damage_carried
+  fired on f_ppl≈0 or ppl improvements (FT-damage guard + one-sided rule added — a
+  pre-freeze tightening of §5.3's literal text, journaled here); (7) one cross-task gain
+  labeled H_interface (now requires zero gains; one gain = H_mixed); (8) A2 collapsed the
+  beats-one-null middle case into the star branch (now three-way with AMBIGUOUS_ONE_NULL);
+  (9) shuffle's injection support differed from shared under exclusions (source now rolls
+  past excluded layers; excluded targets inject 0); (10) Gate-0's endow_r stage silently
+  no-opped without --endow-r-s3 (now fail-loud); plus efficiency/reuse: rows streamed once
+  per job (was per-cell ≈9×), single eigh per (L,t), no 256MB pairwise temporaries in
+  PASS 3, SH.fetch/_seed_for/gauge_rmt.subspace_overlap deduplicated, kr KeyError on
+  coarse grids fixed, item-half size asserts + realized-n disclosure added.
+- **Declined findings** (with reasons): deleting `consensus_gram`/`topk_trace_share`
+  (definitional, tested API; the job's term-sum is the LOO-required form); c_probe's
+  d=2048 constant (architecture constant, guarded by the projection assert).
+- **OPEN pre-freeze items:** (i) **Arm-C reference-band binding** — endow_r_r0's default
+  artifact has NO pg1 init row and its statistic is an adapter-relearn on a swap-shell
+  (not like-for-like with C's full-weight PG1 probe). Resolution at Gate-0: an ENDOW-R
+  pg1 re-run, or re-basing the instrument gate on C's own unconstrained cell —
+  whichever, journaled BEFORE the C freeze. The job now refuses to run without an
+  explicit --recipe-binding disclosure. (ii) Gate-0 has no RefCOCO-seg evaluator
+  compatibility check — acceptable only while the backup-roster pivot is unused; add
+  before any donor swap. (iii) §9 lit gate + §12 re-affirmation still pending (freeze
+  blockers by checklist).
+- **Adjudicator precedence + damage-guard = executor-resolved §5.3 clarifications**, made
+  pre-freeze and visible in module docstrings + tests; the full flag dict is always
+  reported so mixtures stay visible.
