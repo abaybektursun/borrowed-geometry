@@ -152,6 +152,29 @@ not per FT); fix planted-control guard + attention-only bundling (two r7i.4xlarg
 
 Full pipeline launching: `results/gauge_full` (cs→rmt→tree→fix, 24 FTs, attention scope).
 
+### 2026-07-05 ~03:1xZ — full run in progress; SEALED-confirmation implementation gap found + fixed
+
+The full run's **cs (P1) discovery result** (24 FTs, 12/12 split) landed:
+- **random_k 0/72 cleared, median gini-excess CI-lo −0.003** (flat — the incoherent floor);
+- **entry 0/72, −0.008** (flat);
+- **base_svd 43/72 cleared, +0.016** (weak concentration in the base model's coordinates);
+- **consensus 72/72, +0.24** (strong — but the family's OWN basis; leakage-suspect until the
+  out-of-sample sealed test). Promotion took the top-3 consensus cells.
+
+**Implementation gap (caught here, fixed).** The cs and rmt JOBS computed the discovery stage +
+promotion but did **not** run the §4.4/§6.2 **sealed-half confirmation** — so their outputs were
+"discovery texture," not detections (§2). This is a spec-required stage my job scaffolding omitted
+(a corner I will not cut). **fix already runs its sealed pass; tree is single-shot (no sealed).** I
+implemented the sealed confirmation in cs + rmt (reusing the in-run scratch — the consensus basis is
+fit on the discovery 12 and the concentration re-measured on the held-out sealed 12, i.e. the direct
+**leakage test**; detection = sealed CI-lo > δ under BH(q=.10) + the secondary/overlap gate).
+
+**Integrity.** The change ADDS the missing implementation of an already-frozen rule; it does NOT
+alter any decision threshold (δ_CS/δ_RMT), predicate, estimand, roster, or split. It was written
+before any sealed statistic was seen (only the discovery stage was visible, and the discovery
+results cannot tune the frozen sealed predicate). cs+rmt will be **re-run under a re-freeze tag**
+`gauge-{cs,rmt}-freeze2-2026-07-04`; fix+tree stand from the first run. Disclosed, not smoothed.
+
 ---
 
 ## 2026-07-04 (later) — probe implementations reviewed + compiled
