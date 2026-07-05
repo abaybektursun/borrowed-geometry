@@ -143,6 +143,31 @@ Happens in Tiny Subspaces" Zhang et al. ACL 2023 arXiv:2305.17446.
 - Three of the four named works are Dec 2025–Feb 2026 — concurrent-work framing is
   appropriate in the result doc, but they precede this freeze and are cited.
 
+## 2026-07-05 — entry 4: ARM A FREEZE (comwrite-a-freeze-2026-07-05)
+
+Checklist (spec freeze list, per arm): §3 ledger re-grepped ✓ (manual + gate0 26-symbol
+mechanical, `results/comwrite_gate0_cpu2`); Gate-0 items needed by A ✓ (roster+SHAs
+re-pinned from the GAUGE artifact `gauge_full/out/cs/gauge_cs.json`, LIVE HfApi cross-pin
+clean, 12/12 split agrees; π0 sd 18×7 asserted @ sha 25c379b5, `results/comwrite_gate0_pi0`);
+weight-free dry-runs green ✓ (51/51, `comwrite_dryrun3`); lit gate run + re-scoping applied ✓
+(entry 3); journal open since entry 1 ✓.
+
+**Frozen Arm-A analysis parameters** (recorded pre-run; all in `comwrite_a_anatomy.py` at
+the tagged SHA): roster = the 24 GAUGE repos in sorted order; k_grid = 1,2,4,8,16,32,64,128;
+A1 existence = top-k trace share > Haar-band p99.5 AND z ≥ 3 at k_ref = 16 (types failing →
+excluded from surgery, listed); n_null = 64 Haar draws per (L,t); mean-direction cosine on
+the top-1 eigvec; LOO stability at k_loo = 16 vs the k/d floor; A3 sealed ladder = mean
+sealed-half energy capture in the discovery basis, k* = smallest k reaching ≥0.9 of the
+k=128 pooled value; A2 = GAUGE-TREE CCC + triple on the LOO-residual family at k*,
+n_null_tree = 200, three-way verdict (inside-both → star; beyond-both → structure;
+beyond-one → AMBIGUOUS); A4 = overlap vs residual-side top-k* eigenspace of W_PG1 and
+W_gemma-2b vs k/d floor; A5 = energy-fraction of the π0 hop into U_wr(k*) vs 8
+matched-random spans, layer-bootstrap, EXPLORATORY (n=1 hop); seed = 1337.
+
+**§12 re-affirmed before Arm-A unblind** (C0–C4 verbatim as authored in the spec): C0 yes
+all types, MLP strongest; C1 residual CCC falls into the null band; C2 NOT rank-1,
+saturation at k≈16–32; C3 origin overlap above floor but modest; C4 hop row ABOVE chance.
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
