@@ -199,7 +199,9 @@ def main():
             # top-k mean; we band the SHARE directly from the same _null_band draws).
             seed_m = _det_seed(a.seed, f"{t}|{L}")
             _nb, nt_band, _s = _null_band(spectra[(t, L)], d, list(k_grid), a.n_null, seed_m)
-            shares = {int(k): CC.topk_trace_share(G, k) for k in k_grid}
+            prof = CC.eig_profile(G)                     # ONE eigendecomposition serves all k
+            tr = float(prof.sum())
+            shares = {int(k): float(prof[:k].sum()) / tr for k in k_grid}
             n_ft = len(dws)
             a1 = {}
             for k in k_grid:
@@ -211,9 +213,10 @@ def main():
             kr = min(K_REF, max(k_grid))
             exists = a1[kr]["beyond"]
 
-            # mean-direction cosine (H_star-rank1 comparator).
-            U1 = CC.u_wr(G, 1)
-            mcos = CC.abs_cos(U1[:, 0], CC.mean_direction(dws, t))
+            # mean-direction cosine (H_star-rank1 comparator). One eigh serves U_full AND top-1.
+            U_full_lt = CC.u_wr(G, k_top)
+            np.save(scratch / f"ufull__{t}__L{L}.npy", U_full_lt.astype(np.float32))
+            mcos = CC.abs_cos(U_full_lt[:, 0], CC.mean_direction(dws, t))
 
             # A3: sealed capture in the DISCOVERY basis.
             G_disc = terms[disc_idx[0]].copy()
@@ -235,7 +238,6 @@ def main():
             pair = [CC.subspace_overlap(loo[i], loo[j])
                     for i in range(n_ft) for j in range(i + 1, n_ft)]
             loo_disc = [CC.subspace_overlap(U_disc[:, :k_loo], Ui) for Ui in loo]
-            np.save(scratch / f"ufull__{t}__L{L}.npy", CC.u_wr(G, k_top).astype(np.float32))
 
             per_matrix.append({
                 "type": t, "layer": L, "d": int(d), "n_ft": n_ft,
