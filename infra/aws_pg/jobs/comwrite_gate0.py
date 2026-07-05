@@ -25,7 +25,7 @@ import json
 import pathlib
 
 PPL_TOL = 0.5                       # inherit_gate0 convention (spec §2 ppl instrument)
-N5C_JSON = "studies/lineage/paligemma1-pi0/research/2026-06-02_n5c_cloud.json"
+GAUGE_CS_S3 = "s3://pg-lineage-769063704696/results/gauge_full/out/cs/gauge_cs.json"
 
 # donor slug → (eval task name in projector_ablation.build_tasks, FT repo slug). Frozen §5.1
 # primary roster; backups coco35l / refcoco-seg are §10.3 pivots, not defaults.
@@ -80,6 +80,8 @@ def main():
     ap.add_argument("--range-n", type=int, default=200, help="discovery slice for the range check")
     ap.add_argument("--n-ppl-seq", type=int, default=120)
     ap.add_argument("--endow-r-s3", default="", help="s3 uri of the ENDOW-R metrics json (Arm C)")
+    ap.add_argument("--gauge-s3", default=GAUGE_CS_S3,
+                    help="the GAUGE artifact holding roster+shas+12/12 split")
     ap.add_argument("--seed", type=int, default=2026)
     a = ap.parse_args()
     stages = set(a.stages.split(","))
@@ -105,25 +107,34 @@ def main():
         _w()
         print(f"[gate0] ledger ok ({len(LEDGER)} symbols)", flush=True)
 
-    # --- roster: N5c members + live SHA pin + the GAUGE 12/12 split. ---
+    # --- roster: re-pinned from the GAUGE artifact (§10.0) + LIVE HfApi cross-pin;
+    # any drift fails loud (§8 S3/manifest-drift threat). ---
     if "roster" in stages:
         from huggingface_hub import HfApi
         from infra.pg.gauge_common import sha1_split
         from infra.aws_pg.jobs.invariant_core import PG1_REPO
-        members = json.loads(pathlib.Path(N5C_JSON).read_text())["members"]
-        repos = sorted(m["repo_id"] if isinstance(m, dict) else m for m in members)
+        gauge = json.loads(SH.fetch(a.gauge_s3, out / "gauge_cs.json").read_text())
+        repos = sorted(gauge["cloud_repos"])
         assert len(repos) == 24 and len(set(repos)) == 24, f"roster must be 24, got {len(repos)}"
         assert all(r.startswith("google/paligemma-3b-ft-") and r.endswith("-224") for r in repos)
         api = HfApi()
         shas = {r: api.model_info(r).sha for r in repos}
+        drift = {r: (shas[r], gauge["cloud_shas"][r]) for r in repos
+                 if shas[r] != gauge["cloud_shas"][r]}
+        assert not drift, f"FT sha drift vs the GAUGE artifact: {drift}"
+        base_sha = api.model_info(PG1_REPO).sha
+        assert gauge["base_repo"] == PG1_REPO and base_sha == gauge["base_sha"], \
+            f"base drift: live {base_sha[:8]} vs GAUGE {gauge['base_sha'][:8]}"
         disc, seal = sha1_split(repos)
+        assert disc == sorted(gauge["discovery"]) and seal == sorted(gauge["confirmation"]), \
+            "sha1 12/12 split disagrees with the GAUGE artifact"
         rep["roster"] = {"repos": repos, "shas": shas, "base_repo": PG1_REPO,
-                         "base_sha": api.model_info(PG1_REPO).sha,
-                         "discovery": disc, "sealed": seal}
+                         "base_sha": base_sha, "discovery": disc, "sealed": seal,
+                         "gauge_s3": a.gauge_s3}
         for slug in DONORS:
             assert f"google/paligemma-3b-ft-{slug}-224" in repos, f"donor {slug} not in roster"
         _w()
-        print(f"[gate0] roster ok (24 FTs pinned; donors {sorted(DONORS)})", flush=True)
+        print(f"[gate0] roster ok (24 FTs pinned vs GAUGE; donors {sorted(DONORS)})", flush=True)
 
     # --- items: per-donor streamed items + FRESH salted halves. ---
     if "items" in stages:
