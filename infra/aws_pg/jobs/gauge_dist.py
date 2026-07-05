@@ -175,10 +175,13 @@ class _Editor:
         return math.sqrt(f2)
 
     def apply(self, edit_flat):
+        # edit_flat lives in HOST RAM (full-D ~1.98B fp32 = 8 GB — kept off the GPU); each matrix's
+        # slice is moved to the GPU transiently so peak GPU memory is model+grads+one slice, not
+        # several coexisting 8 GB full-D vectors (which OOM'd both a 44 GB L40S and forced 80 GB).
         import torch
         with torch.no_grad():
             for _name, p, b, o, k, s in self.entries:
-                p.data = b + edit_flat[o:o + k].view(s).to(p.dtype)
+                p.data = b + edit_flat[o:o + k].view(s).to(device=p.device, dtype=p.dtype)
 
     def restore(self):
         import torch
@@ -195,7 +198,7 @@ class _Editor:
         gs = []
         for _name, p, _b, _o, _k, _s in self.entries:
             g = p.grad if p.grad is not None else torch.zeros_like(p)
-            gs.append(g.reshape(-1).float())
+            gs.append(g.reshape(-1).float().cpu())     # to HOST — the full-D grad never sits on GPU
         return torch.cat(gs)
 
 
@@ -207,11 +210,11 @@ def _random_dir(D, ranges, seed, device):
     gauge_dist.random_support_direction)."""
     import torch
     g = torch.Generator().manual_seed(int(seed))
-    d = torch.zeros(D, dtype=torch.float32)
+    d = torch.zeros(D, dtype=torch.float32)             # HOST fp32 full-D direction (kept off GPU)
     for lo, hi in ranges:
         d[lo:hi] = torch.randn(hi - lo, generator=g)
     d = d / d.norm()
-    return d.to(device)
+    return d                                            # stays on host; apply() moves slices to GPU
 
 
 def _adv_dir(grad_readout, D, ranges, seed, n_steps, probe_norm, base_norm, device):
@@ -219,13 +222,13 @@ def _adv_dir(grad_readout, D, ranges, seed, n_steps, probe_norm, base_norm, devi
     gauge_dist.adversarial_support_direction): power-iteration on the support-restricted curvature at a
     fixed probe radius, re-confined to the support each step."""
     import torch
-    mask = torch.zeros(D, dtype=torch.bool, device=device)
+    mask = torch.zeros(D, dtype=torch.bool)             # HOST — the full-D vectors stay off the GPU
     for lo, hi in ranges:
         mask[lo:hi] = True
     d = _random_dir(D, ranges, seed, device)
     radius = float(probe_norm) * float(base_norm)
     for _ in range(int(n_steps)):
-        g = grad_readout(radius * d).to(device)
+        g = grad_readout(radius * d)                    # returns a HOST fp32 full-D grad
         g = torch.where(mask, g, torch.zeros_like(g))
         nrm = g.norm()
         if float(nrm) == 0.0:
