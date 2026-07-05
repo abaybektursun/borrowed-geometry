@@ -211,7 +211,11 @@ def main():
         sealed_meta.append((cell, sci, sec, delta_cs, len(g_exc)))
     reject = RL.bh_fdr(sealed_p, q=0.10).tolist() if sealed_p else []
     for i, (cell, sci, sec, delta_cs, n_seal) in enumerate(sealed_meta):
-        det = CS.detection(sci["ci_lo"], delta_cs, bool(reject[i]), sec["ci_lo"] > 0)
+        # secondary (participation-ratio) AGREES with Gini on concentration when it is confidently
+        # NEGATIVE: concentration raises Gini but LOWERS PR (they are anti-correlated), so the earlier
+        # check `sec ci_lo > 0` was degenerate (could never fire for a real concentration). Corrected:
+        # PR-excess ci_hi < 0 ⇒ effective participation dropped ⇒ concentrated, same as Gini > δ.
+        det = CS.detection(sci["ci_lo"], delta_cs, bool(reject[i]), sec["ci_hi"] < 0)
         sealed_records.append({**cell, "n_sealed": n_seal, "sealed_gini_excess": sci,
                                "sealed_pr_excess_secondary": sec, "delta_cs": delta_cs,
                                "bh_p": sealed_p[i], "bh_ok": bool(reject[i]), "detection": det})
