@@ -77,22 +77,32 @@ def _windows(tok, n_windows, window):
 # ---------------------------------------------------------------------------
 def _nll_gemma2b(model, device, windows, grad):
     """Mean next-token NLL over the frozen stream via the gemma-2b TEXT-ONLY forward. Returns a torch
-    scalar (with autograd if `grad`) = nll_sum / n_tok. Shifted LM loss, fp32 logits, summed over all
-    windows (small stream, so one graph is cheap)."""
+    scalar = nll_sum / n_tok. When `grad`, the backward is done PER WINDOW and gradients ACCUMULATE in
+    the model's .grad (the caller reads them via editor.flat_grad); the returned value is detached.
+    Per-window backward bounds the autograd graph to ONE 256-token window — the full 4096-token graph
+    over the 1.98B-param decoder OOMs a 44 GB GPU. Shifted LM loss, fp32 logits."""
     import torch
-    ctx = torch.enable_grad() if grad else torch.no_grad()
-    total = None
-    n_tok = 0
-    with ctx:
+    n_tok = sum(int(w[1].numel()) - 1 for w in windows)
+    assert n_tok > 0, "NLL saw no tokens"
+    if not grad:
+        total = 0.0
+        with torch.no_grad():
+            for _wtext, wids in windows:
+                inp = wids.unsqueeze(0).to(device)
+                logits = model(input_ids=inp).logits[0].float()
+                tgt = inp[0, 1:]
+                total += float(torch.nn.functional.cross_entropy(logits[:-1], tgt, reduction="sum"))
+        return torch.tensor(total / n_tok)
+    total = 0.0
+    with torch.enable_grad():
         for _wtext, wids in windows:
             inp = wids.unsqueeze(0).to(device)
-            logits = model(input_ids=inp).logits[0].float()          # (T, V)
-            tgt = inp[0, 1:]                                          # predict next token
-            loss = torch.nn.functional.cross_entropy(logits[:-1], tgt, reduction="sum")
-            total = loss if total is None else total + loss
-            n_tok += int(tgt.numel())
-    assert n_tok > 0, "NLL saw no tokens"
-    return total / n_tok
+            logits = model(input_ids=inp).logits[0].float()
+            tgt = inp[0, 1:]
+            loss = torch.nn.functional.cross_entropy(logits[:-1], tgt, reduction="sum") / n_tok
+            loss.backward()                                          # accumulates into model .grad
+            total += float(loss.detach())
+    return torch.tensor(total)                                       # detached; grads already set
 
 
 def _nll_pg1(model, processor, device, windows, grad, blank):
@@ -366,7 +376,7 @@ def _run(model_name, out, n_windows, window, n_delta_seeds):
     def grad_readout(edit_flat):
         editor.apply(edit_flat)
         editor.zero_grad()
-        nll_fn(windows, grad=True).backward()
+        nll_fn(windows, grad=True)                            # per-window backward accumulates .grad
         g = editor.flat_grad()
         editor.restore()
         return g                                              # dΔL/dedit (full-D torch)
