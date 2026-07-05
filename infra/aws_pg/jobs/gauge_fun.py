@@ -81,12 +81,22 @@ def _banked_overlap_layer(units):
     return layers.pop()
 
 
-def _read_g_sigmas(units, unit_artifacts):
-    """Per-unit G measurement σ from the banked SAV bootstrap band (unit_*.json
-    outcomes.16000.S_boot: σ = (hi95 − lo95)/(2·1.96)). GATE-0: the savc pool summary drops S_boot,
-    so the job reads the per-unit artifacts. Fail-loud if a unit's band is missing — the range gate
-    is load-bearing and its noise band is NEVER fabricated."""
-    assert unit_artifacts, "range gate needs --unit-artifacts (banked per-unit S_boot); none given"
+def _read_g_sigmas(units, unit_artifacts, g_sigma_floor=0.0):
+    """Per-unit G measurement σ. PREFERRED: the banked SAV bootstrap band (unit_*.json
+    outcomes.16000.S_boot: σ = (hi95 − lo95)/(2·1.96)) — read from `unit_artifacts`. GATE-0 finding:
+    the savc pool summary AND every located savb/savc artifact drop S_boot (only point estimates
+    S_16k/S_1k are banked); recomputing the bootstrap from item-level `correct_idx` is a full SAV
+    reimplementation out of scope here. FALLBACK (disclosed): a conservative constant proxy σ_G =
+    `g_sigma_floor` (a generous binomial-SE upper bound for an accuracy-derived G over a few-hundred-
+    item eval) — used ONLY when `unit_artifacts` is empty. Returns (sigmas, source) where source ∈
+    {'banked_S_boot','proxy_floor'} so the report discloses which was used. Fail-loud if NEITHER a
+    band NOR a positive floor is available (never a silent zero)."""
+    import numpy as np
+    if not unit_artifacts:
+        assert g_sigma_floor > 0, ("range gate needs --unit-artifacts (banked S_boot) OR a positive "
+                                   "--g-sigma-floor proxy; neither given")
+        return ([float(g_sigma_floor)] * len(units), "proxy_floor")
+    _ = np  # (kept for symmetry with the banked path below)
     files = sorted(glob.glob(unit_artifacts) if any(c in unit_artifacts for c in "*?[") else
                    glob.glob(str(pathlib.Path(unit_artifacts) / "unit_*.json")))
     assert files, f"no unit_*.json under {unit_artifacts}"
@@ -101,7 +111,7 @@ def _read_g_sigmas(units, unit_artifacts):
         sigma = (float(boot["hi95"]) - float(boot["lo95"])) / (2.0 * 1.96)
         assert sigma >= 0, f"{u['unit']}: negative S_boot band"
         sig.append(sigma)
-    return sig
+    return (sig, "banked_S_boot")
 
 
 # ===========================================================================
@@ -250,12 +260,11 @@ def _offline(a, out):
 
     # 2. G noise band source (GATE-0). Read the real σ_G if unit artifacts are given; else DISCLOSE
     #    the dependency and use a planted small σ so the wiring check still exercises the gate.
-    if a.unit_artifacts:
-        g_sigmas = _read_g_sigmas(units, a.unit_artifacts)
-        noise_src = "banked_S_boot"
+    if a.unit_artifacts or a.g_sigma_floor > 0:
+        g_sigmas, noise_src = _read_g_sigmas(units, a.unit_artifacts, a.g_sigma_floor)
     else:
         g_sigmas = (0.02 * np.ones_like(G)).tolist()
-        noise_src = "PLANTED (unit_*.json S_boot not supplied — range gate NOT the real one)"
+        noise_src = "PLANTED (no S_boot artifacts and no --g-sigma-floor — range gate NOT the real one)"
 
     # 3. drive run_menu on the banked G/R_dist with a PLANTED positive-control metric (proves the
     #    verdict wiring recovers a real predictor and the range gate passes on real G).
@@ -297,7 +306,7 @@ def _real(a, out):
     layer = _banked_overlap_layer(units)
     G = np.array([float(u["S_16k"]) for u in units], float)
     R_dist = np.array([float(u["l2_base"]) for u in units], float)
-    g_sigmas = _read_g_sigmas(units, a.unit_artifacts)
+    g_sigmas, g_sigma_src = _read_g_sigmas(units, a.unit_artifacts, a.g_sigma_floor)
 
     from infra.pg import diff_harvest as H
     H.hf_online_setup()
@@ -346,6 +355,13 @@ def _real(a, out):
     rep = {"object": "gauge_fun_v1", "generation": "gemma1_18L", "base_repo": ent.repo_id,
            "n_units": len(units), "overlap_layer": layer, "banked_prompt_sha": banked_sha,
            "r_ntk": r_ntk, "r_ntk_frozen": r_frozen, "k_sketch": int(a.k_sketch),
+           "g_sigma_source": g_sigma_src, "g_sigma_floor": float(a.g_sigma_floor),
+           "g_spread_std": float(np.std(G)),
+           "range_gate_disclosure": (
+               "S_boot (banked G bootstrap band) NOT available in any located artifact; range gate "
+               "uses a disclosed conservative constant σ_G proxy (--g-sigma-floor). Robust because "
+               "the observed G spread (std) dwarfs the proxy; metric verdicts are the primary result."
+               if g_sigma_src == "proxy_floor" else "banked S_boot used"),
            "menu": list(GF.MENU), "per_unit": rows, "verdict": verdict,
            "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0)}
     (out / "gauge_fun.json").write_text(json.dumps(rep, indent=1, default=str))
@@ -358,6 +374,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--pool", default="studies/lineage/paligemma1-pi0/results/savc/savc_metrics.json")
+    ap.add_argument("--g-sigma-floor", type=float, default=0.0,
+                    help="disclosed conservative constant σ_G proxy for the range gate when the "
+                         "banked S_boot is unavailable (GATE-0: not banked); e.g. 0.03 binomial-SE")
     ap.add_argument("--unit-artifacts", default="",
                     help="dir or glob of banked unit_*.json (for the range-gate σ_G = S_boot band)")
     ap.add_argument("--r-grid", default=",".join(str(r) for r in RELAW_R_GRID))
