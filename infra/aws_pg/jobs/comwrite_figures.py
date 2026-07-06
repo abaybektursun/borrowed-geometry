@@ -40,6 +40,8 @@ def main():
     ap.add_argument("--a-s3", default="", help=".../comwrite_a_anatomy/out")
     ap.add_argument("--b-s3", default="", help="comma list of B out prefixes (disc first)")
     ap.add_argument("--c-s3", default="", help="comma list of C out prefixes")
+    ap.add_argument("--loc-s3", default="",
+                    help="comma list of location sub-arm out prefixes (F-B3)")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -243,6 +245,39 @@ def main():
                 ax[j].set(xscale="log", xlabel="k", title=f"F-B2 {panel}")
             _footer(fig, f"F-B2 {donor}")
             _save(fig, f"F-B2_ladder_{donor}_{half}")
+
+    # ---------------- F-B3: location sub-arm (partial-surgery groups) ----------------
+    LOC = [_fetch_json(f"{p}/metrics.json", f"/tmp/comwrite/fig_l{i}.json")
+           for i, p in enumerate([x for x in a.loc_s3.split(",") if x])]
+    if LOC:
+        full_b = next((b for b in B if b["donor"] == LOC[0]["donor"]
+                       and b["half"] == LOC[0]["half"]), None)
+        fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
+        groups = ["+".join(t.split("_")[0] for t in PROJ
+                           if t not in {t2 for _L, t2 in m["excluded_lt"]})
+                  for m in LOC]
+        xs = np.arange(len(LOC))
+        for j, (panel, fn) in enumerate((
+                ("donor score", lambda r: r["donor"]["score"]),
+                ("blank-image ppl", lambda r: r["ppl"]["ppl"]))):
+            sh = [fn(m["readouts"]["shared@0"]) for m in LOC]
+            re_ = [fn(m["readouts"]["residual@0"]) for m in LOC]
+            ax[j].bar(xs - 0.17, sh, width=0.34, color=CB["shared"], label="base+shared(group)")
+            ax[j].bar(xs + 0.17, re_, width=0.34, color=CB["residual"],
+                      label="base+residual(group)")
+            if full_b:
+                ax[j].axhline(fn(full_b["readouts"]["shared@0"]), ls="--",
+                              color=CB["shared"], alpha=0.6, label="full-grid shared")
+                ax[j].axhline(fn(full_b["readouts"]["identity@0"]), ls=":",
+                              color=CB["base"], label="base")
+            ax[j].set_xticks(xs)
+            ax[j].set_xticklabels(groups, fontsize=7)
+            ax[j].set(title=f"F-B3 {panel} ({LOC[0]['donor']} {LOC[0]['half']})")
+            ax[j].legend(fontsize=7)
+        _footer(fig, "F-B3")
+        _save(fig, "F-B3_location")
+    else:
+        skipped.append("F-B3 (no loc metrics)")
 
     # ---------------- F-C1: savings per constraint cell ----------------
     if C:
