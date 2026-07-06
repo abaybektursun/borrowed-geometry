@@ -17,15 +17,17 @@ SUITES = {
     "core": "infra/pg/tests/test_comwrite_core.py",
     "surgery": "infra/pg/tests/test_comwrite_surgery.py",
     "adjudicate": "infra/pg/tests/test_comwrite_adjudicate.py",
+    "b_analysis": "infra/pg/tests/test_comwrite_b_analysis.py",
 }
 HASHED = ("infra/pg/comwrite_core.py", "infra/pg/comwrite_surgery.py",
-          "infra/pg/comwrite_adjudicate.py") + tuple(SUITES.values())
+          "infra/pg/comwrite_adjudicate.py",
+          "infra/aws_pg/jobs/comwrite_b_analysis.py") + tuple(SUITES.values())
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--suites", default="core,surgery,adjudicate")
+    ap.add_argument("--suites", default="core,surgery,adjudicate,b_analysis")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
