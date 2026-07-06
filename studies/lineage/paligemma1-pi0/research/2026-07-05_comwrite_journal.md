@@ -209,6 +209,36 @@ saturation at k≈16–32; C3 origin overlap above floor but modest; C4 hop row 
   dry-run gate re-run post-change; run 2 launched with a 24 h budget and a
   larger-instance preference list.
 
+## 2026-07-06 — entry 7: post-A execution runbook (mechanical; frozen order §10)
+
+Arm-A run 2 in flight (`results/comwrite_a_anatomy2`, i-0eea36b5cac15ecb4, 24 h budget).
+On its GREEN metrics.json (k* = K, bases banked in `out/scratch/`), execute IN ORDER
+(A2/A5 verdicts are read at closeout, never before the B/C freezes):
+
+1. **B offline gate** (CPU): `pg run infra.aws_pg.jobs.comwrite_b_cells --type r7i.4xlarge
+   --no-weights --s3-prefix results/comwrite_b_offline --budget-min 90 --args "--donor vqav2
+   --half disc --offline --k K --cells identity,shared,residual,ft,em_random@0,em_random@1,em_random@2,random@0,shuffle@0
+   --anatomy-s3 s3://pg-lineage-769063704696/results/comwrite_a_anatomy2/out
+   --gate0-s3 s3://pg-lineage-769063704696/results/comwrite_gate0_cpu2/out"`.
+2. **B freeze tag** `comwrite-b-freeze-<date>` after: offline gate green; δ recipe (in
+   `comwrite_b_analysis.py` docstring, entry 6 above) re-affirmed; §12 C5–C8 re-affirmed.
+3. **B discovery** (GPU, g6e.8xlarge,p5.4xlarge; ~3 jobs):
+   - vqav2 (full ladder): cells `identity,ft,shared_k1,shared_k2,shared_k4,shared_k8,shared_k16,shared_k32,shared_k64,shared_k128,shared,residual,em_random@0,em_random@1,em_random@2,random@0,shuffle@0` (`shared` w/o suffix = k*), budget 420.
+   - textvqa + cococap: cells `identity,ft,shared,residual,em_random@0,em_random@1,em_random@2`, budget 300 each.
+   All with `--half disc` + the two artifact prefixes above.
+4. **C instrument gate + cells** (GPU, any time post-A): cells `unconstrained@0` first
+   (the gate), then `into@0,off@0,into_random@0,into_random@1,into_random@2`;
+   `--k K --n-train 8000 --steps 2000 --lr 1e-4 --batch 4
+   --endow-r-s3 s3://pg-lineage-769063704696/results/endow_r_r0_n8k/out/metrics.json
+   --recipe-binding "budget n_train=8000 from endow_r_r0_n8k artifact; mechanics = trainscaffold_reach frozen defaults (steps 2000, lr 1e-4, batch 4, SGD m=0.9); gate = self-referenced unconstrained CI-lo>0 ∧ artifact pg1 S_recover CI-lo>0 (entry 3 binding)"`.
+   C freeze tag `comwrite-c-freeze-<date>` before dispatch; C9 re-affirmed.
+5. **Discovery adjudication** (`comwrite_b_analysis`, disc only) → promote ≤8 label-critical
+   cells → **sealed pass once** per donor (`--half sealed`, promoted cells only) → re-run
+   `comwrite_b_analysis` with both halves (BH within the promoted family, confirm()).
+6. **Figures** (`comwrite_figures` with a/b/c prefixes), **closeout**: numbered Results doc
+   (`2026-07-XX_comwrite_result.md`), §12 grid filled 1:1, critic audit + post-critic figure
+   regeneration, RESEARCH_INDEX + both READMEs in the same commit.
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
