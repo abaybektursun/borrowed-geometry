@@ -327,6 +327,34 @@ Promoted sealed set (≤8/donor, staged pre-unblind): identity, ft, shared, resi
 em_random×3 per donor. dryrun5 (incl. the BH suite) GREEN before any sealed adjudication.
 F-A1/2/3 figures rendered from the A artifact (`results/comwrite_figs_a`).
 
+## 2026-07-06 — entry 11: B SEALED CONFIRMATION + BH (the Arm-B result)
+
+Sealed pass: vqav2+textvqa via the sealed pipeline (`results/comwrite_b_sealed/out/`);
+cococap via a standalone relaunch (`results/comwrite_b_sealed_cococap/out`) after the
+pipeline box's donor-FT HF download stalled ~45 min at 0% (box killed, journal-disclosed;
+the fresh box fetched instantly — infra flake, no data touched). Adjudication:
+`results/comwrite_b_verdicts_full/out/metrics.json` (both halves; BH q=0.10 over the
+promoted sealed score legs; dryrun5's b_analysis suite was green first).
+
+| donor | disc | sealed | stands | BH |
+|---|---|---|---|---|
+| vqav2 | H_damage_carrier | **H_damage_carrier** | **YES** | task_carried_score p=.0025 ✓ |
+| textvqa | H_shared_skill | **H_mixed** | NO (ncross 2→1 on sealed) | — |
+| cococap | H_shared_skill | **H_shared_skill** | **YES** | cross gains p=.0005/.0015 ✓✓ |
+
+**Family label: NONE on sealed** (1-1-1; the frozen ≥2 rule withholds it — the discovery
+family label H_shared_skill did NOT survive; per-donor labels are the result, and the
+no-rule-swap clause makes textvqa's sealed H_mixed the reported label with its disc label
+as exploratory texture). Sealed key numbers: vqav2 gains ft .324 / sh .260 / re .189,
+dppl sh .248 vs ft .360; textvqa ncross fell to 1 (its vqav2-cross gain missed the band);
+cococap sh .731 ≈ ft .742 with both cross gains standing.
+**Reading (per-donor, all under the k*=128 LOO decomposition):** the common write carries
+task-general VL capability (cococap, confirmed; textvqa, texture) and — exactly where the
+fine-tune damages the LM — it carries that damage too, SEPARABLY from the task (vqav2
+confirmed: base+residual keeps 59% of the task gain at 9% of the damage). The §5.3
+practical flag fires: the subtract-the-commons surgery recipe earns a confirmatory
+successor (flagged, NOT asserted — per spec).
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
