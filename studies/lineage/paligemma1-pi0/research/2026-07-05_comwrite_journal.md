@@ -272,6 +272,35 @@ All numbers from `out/metrics.json` at that prefix (126/126 cells; 24-FT roster;
   banked bases carry exactly 128 columns); the vqav2 ladder's shared_k128 ≡ the k* shared
   cell (dispatched once as `shared`).
 
+## 2026-07-06 — entry 9: ARM B + ARM C FREEZE (comwrite-b/c-freeze-2026-07-06)
+
+**B freeze checklist:** ledger ✓; Gate-0 ✓ (items halves banked + hashed, donor ranges
+green, ppl instrument exact); dry-runs green ✓ (51/51 + the b_analysis suite dispatched at
+`comwrite_dryrun5`, gate: must be green before any SEALED adjudication runs); **offline
+gate GREEN** (`results/comwrite_b_offline`: identity injects 0.0 bitwise; shared 423.64 +
+residual 1051.40 = ft 1475.04 additivity; em draws ×3 all energy-matched at 423.64;
+unscaled random 92.10 = ft·128/2048 exactly chance; shuffle 139.11; and shared/ft = 0.287
+independently reproduces A3's sealed 0.286 capture at k*=128); δ/band recipe frozen (entry
+6 + `comwrite_b_analysis.py` docstring: em-envelope bands, capped-log₁₀ ppl cap=1e4,
+energy_ok rule, BH q=0.10 on sealed score legs); lit-gate re-scoping applied ✓ (entry 3:
+H_shared-skill branch pre-labeled predicted-by Damirchi).
+**§12 re-affirmed for B (C5–C8 verbatim):** C5 H_damage-entangled primary; C6 I non-zero
+subadditive on score, ≈additive on damage; C7 no cross-score gains, NLL texture moves;
+C8 damage strongest in v/o+MLP surgery. (C8's location sub-arm: DEFERRED-DISCLOSED — the
+frozen budget prioritizes the primary four-cell contrast ×3 donors + ladder; the
+attention/MLP/v-o partial surgeries run only if budget remains after the sealed pass, else
+C8 scores UNRUN.)
+**C freeze checklist:** instrument binding resolved (entry 3); k_C = k* = 128 (A3);
+recipe = budget n_train=8000 from `endow_r_r0_n8k` + trainscaffold mechanics (steps 2000,
+lr 1e-4, batch 4, SGD m=0.9); full-24 U_wr basis (probe task outside the family);
+into-cells zero excluded pairs (none exist — excluded set is EMPTY); fp32 projections.
+**§12 re-affirmed for C (C9 verbatim):** into-U_wr(k*) recovers ≥ half of unconstrained
+savings and beats into-random; author confidence genuinely low.
+Tags: `comwrite-b-freeze-2026-07-06`, `comwrite-c-freeze-2026-07-06`. Execution: two
+server-side pipelines (NEVER-MISS orchestration) — B discovery (vqav2 ladder 16 cells +
+textvqa 7 + cococap 7) on g6e.8xlarge; C (unconstrained + into + off + into-random×3) on
+p5.4xlarge (P quota — concurrent with B's G quota).
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
