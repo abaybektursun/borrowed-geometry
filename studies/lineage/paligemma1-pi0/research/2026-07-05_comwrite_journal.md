@@ -187,6 +187,28 @@ saturation at k≈16–32; C3 origin overlap above floor but modest; C4 hop row 
 - **Arm A launched** post-freeze-tag at `results/comwrite_a_anatomy` (r7i.8xlarge, full
   roster, n_null=64, hop + origin enabled).
 
+## 2026-07-06 — entry 6: Arm-A run 1 budget-killed at 67/126; performance restart (freeze2)
+
+- The first full Arm-A run (`results/comwrite_a_anatomy`) hit its 12 h budget mid-PASS-2
+  (exit 137, 67/126 matrices; capacity fallback had landed it on r7i.4xlarge). Cost
+  drivers, measured from the wall-clock: (i) the sequential Haar null band — 64 draws ×
+  24 QRs of 2048² per (L,t) ≈ 10–15 min each; (ii) `mean_direction`'s full SVD of
+  16384×2048 MLP matrices; (iii) full eigendecompositions where only top-128 eigvecs are
+  needed.
+- **Fixes (computational ONLY — every frozen statistical parameter unchanged: n_null=64,
+  k-grid, z≥3+p99.5 rule, k* selector, seeds, roster):** process-parallel null draws
+  (deterministic `SeedSequence(seed_m).spawn` per-draw seeds, single-threaded BLAS per
+  worker, same `_haar_gram` construction); `mean_direction` via the residual-side Gram
+  top-eigvec (mathematically identical to the SVD direction); `u_wr` via scipy
+  subset-eigh (top-k only). The null RNG STREAM differs from run 1's sequential stream —
+  disclosed; no verdict of run 1 was banked.
+- **Disclosure:** run 1's partial PASS-2 output (67 cells' A1 shares/z, all beyond-band)
+  was visible in logs before the restart. A1 is weight-space descriptive with frozen
+  label rules; no §12 row was scored; no rule was changed in response.
+- Re-tagged **comwrite-a-freeze2-2026-07-06** at the fixed SHA (GAUGE freeze2 precedent);
+  dry-run gate re-run post-change; run 2 launched with a 24 h budget and a
+  larger-instance preference list.
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults

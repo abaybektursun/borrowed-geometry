@@ -80,14 +80,16 @@ def gram_minus(G, term):
 
 def u_wr(G, k):
     """The top-k eigenvectors of a consensus Gram, DESCENDING eigenvalue order — the U_wr
-    basis (d,k), fp64 orthonormal columns. The mirror of invariant_core's bottom-k U_unt."""
+    basis (d,k), fp64 orthonormal columns. The mirror of invariant_core's bottom-k U_unt.
+    scipy subset solver (top-k only, ~4× cheaper than a full eigh at k≪d)."""
     import numpy as np
+    from scipy.linalg import eigh
     G = np.asarray(G, dtype=np.float64)
     d = G.shape[0]
     assert G.shape == (d, d), f"Gram must be square, got {G.shape}"
     assert 1 <= k <= d, f"k={k} outside [1, {d}]"
-    w, V = np.linalg.eigh(G)                    # ascending
-    return V[:, ::-1][:, :k].copy()
+    _w, V = eigh(G, subset_by_index=[d - k, d - 1])     # ascending within the subset
+    return V[:, ::-1].copy()
 
 
 def eig_profile(G):
@@ -170,7 +172,8 @@ def k_star(ladder, frac=0.9):
 def mean_direction(dW_list, mtype):
     """The residual-facing top singular direction of the family MEAN of unit-Frobenius ΔWs —
     the H_star-rank1 comparator (d,). If the family is a rank-1 star, U_wr's top eigvec
-    aligns with this."""
+    aligns with this. Computed as the top eigenvector of the mean matrix's residual-facing
+    Gram (identical to the SVD singular vector, at d² eigh cost instead of a full m×n SVD)."""
     import numpy as np
     assert dW_list, "empty ΔW list"
     M = None
@@ -180,8 +183,8 @@ def mean_direction(dW_list, mtype):
         assert fro > 0, "zero ΔW in mean direction"
         M = A / fro if M is None else M + A / fro
     M /= len(dW_list)
-    U, _s, Vh = np.linalg.svd(M, full_matrices=False)
-    return Vh[0].copy() if residual_side(mtype) == "input" else U[:, 0].copy()
+    G = M.T @ M if residual_side(mtype) == "input" else M @ M.T
+    return u_wr(G, 1)[:, 0].copy()
 
 
 def abs_cos(u, v):

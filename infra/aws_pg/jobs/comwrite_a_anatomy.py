@@ -36,6 +36,37 @@ def _det_seed(base_seed, tag):
     from infra.pg.endow_transplant import _seed_for
     return _seed_for(base_seed, str(tag))
 
+
+def _null_top_draw(args):
+    """One Haar-Gram null draw's TOP-k eigenvalue means (worker; single-threaded BLAS —
+    the draws are process-parallel, the per-draw QRs must not oversubscribe)."""
+    spectra, n, k_grid, seed = args
+    import numpy as np
+    from threadpoolctl import threadpool_limits
+    from infra.aws_pg.jobs.invariant_core import _haar_gram
+    with threadpool_limits(limits=1):
+        rng = np.random.default_rng(seed)
+        G0 = _haar_gram(spectra, n, rng)
+        w = np.clip(np.linalg.eigvalsh(G0), 0.0, None)
+    return {int(k): float(w[-min(int(k), w.size):].mean()) for k in k_grid}
+
+
+def null_top_band(pool, spectra, n, k_grid, n_null, seed):
+    """The A1 Haar band for the TOP-k statistic, n_null draws in parallel over `pool`.
+    Statistically identical to invariant_core._null_band's top output (same _haar_gram
+    construction, deterministic spawned seeds); parallel because 64 draws × 24 QRs per
+    (L,t) dominated the sequential run (the 2026-07-06 exit-137 restart, journal entry 6)."""
+    import numpy as np
+    seeds = [int(s.generate_state(1)[0] % (2 ** 31))
+             for s in np.random.SeedSequence(seed).spawn(n_null)]
+    draws = pool.map(_null_top_draw, [(spectra, n, k_grid, s) for s in seeds])
+    band = {}
+    for k in k_grid:
+        v = np.asarray([d[int(k)] for d in draws], dtype=np.float64)
+        band[str(k)] = {"mean": float(v.mean()), "std": float(v.std()),
+                        "p99.5": float(np.percentile(v, 99.5)), "n": int(v.size)}
+    return band
+
 K_REF = 16          # the frozen reference k for the A1 existence verdict + LOO stability
 Z_MARGIN = 3.0      # invariant_core convention: beyond-band needs BOTH the percentile cut and |z|≥3
 
@@ -58,6 +89,8 @@ def main():
     ap.add_argument("--k-loo", type=int, default=K_REF)
     ap.add_argument("--kstar-frac", type=float, default=0.9)
     ap.add_argument("--n-null", type=int, default=32, help="Haar draws per (L,t) for the A1 band")
+    ap.add_argument("--null-procs", type=int, default=0,
+                    help="processes for the parallel null band (0 ⇒ cpu_count)")
     ap.add_argument("--n-null-tree", type=int, default=200, help="A2 tree null draws")
     ap.add_argument("--n-rand-hop", type=int, default=8, help="A5 matched-random spans per (L,t)")
     ap.add_argument("--seed", type=int, default=1337)
@@ -77,7 +110,7 @@ def main():
     from huggingface_hub import HfApi
 
     from infra.aws_pg.jobs.invariant_core import (
-        PG1_REPO, _decoder_matrices, _delete_cache, _ftype, _load_decoder, _null_band,
+        PG1_REPO, _decoder_matrices, _delete_cache, _ftype, _load_decoder,
         _spectrum_normsq)
     from infra.pg import comwrite_core as CC
     from infra.pg import endow_writefrac as EW
@@ -183,6 +216,9 @@ def main():
         return [np.load(scratch / f"{t}__L{L}__{i}.npy").astype(np.float64)
                 for i in range(len(repos))]
 
+    import multiprocessing as mp
+    import os
+    pool = mp.Pool(a.null_procs or os.cpu_count())
     per_matrix = []
     pooled_ladder = {int(k): [] for k in k_grid}
     for t in want_types:
@@ -198,7 +234,7 @@ def main():
             # A1: top-k trace share vs the Haar band (share = mean-top-k·k/trace ↔ invariant_core
             # top-k mean; we band the SHARE directly from the same _null_band draws).
             seed_m = _det_seed(a.seed, f"{t}|{L}")
-            _nb, nt_band, _s = _null_band(spectra[(t, L)], d, list(k_grid), a.n_null, seed_m)
+            nt_band = null_top_band(pool, spectra[(t, L)], d, k_grid, a.n_null, seed_m)
             wG, VG = np.linalg.eigh(G)                   # ONE eigendecomposition serves A1+U_full
             prof = np.clip(wG, 0.0, None)[::-1]
             tr = float(prof.sum())
@@ -257,6 +293,8 @@ def main():
             (out / "metrics.json").write_text(json.dumps(
                 {**rep, "per_matrix": per_matrix}, indent=2))
 
+    pool.close()
+    pool.join()
     ladder_mean = {str(k): float(np.mean(v)) for k, v in pooled_ladder.items() if v}
     kstar = CC.k_star({int(k): v for k, v in ladder_mean.items()}, frac=a.kstar_frac)
     excluded = [[m["layer"], m["type"]] for m in per_matrix if not m["exists_at_kref"]]
