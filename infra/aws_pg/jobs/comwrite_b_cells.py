@@ -113,6 +113,10 @@ def main():
     ap.add_argument("--n-cross", type=int, default=400)
     ap.add_argument("--n-ppl-seq", type=int, default=120)
     ap.add_argument("--roll", type=int, default=7)
+    ap.add_argument("--surgery-types", default="",
+                    help="§5.1 location sub-arm: comma list of matrix types to KEEP in the "
+                         "surgery; all other (L,t) pairs are moved to `excluded` (no commons "
+                         "there: shared→0, residual→ΔW). Empty ⇒ full 18×7.")
     ap.add_argument("--offline", action="store_true",
                     help="the §10 offline gate: full pipeline minus model-forward, on CPU — "
                          "artifact fetches, item alignment, every cell BUILT + strict-loaded "
@@ -144,6 +148,10 @@ def main():
     donor_idx = roster.index(donor_repo)
     excluded = {(int(L), t) for L, t in anat["excluded_lt"]}
     grid = [(m["layer"], m["type"]) for m in anat["per_matrix"]]
+    if a.surgery_types:
+        keep = {t.strip() for t in a.surgery_types.split(",")}
+        assert keep <= {t for _L, t in grid}, f"unknown type in --surgery-types {keep}"
+        excluded |= {(L, t) for L, t in grid if t not in keep}
     k_max = max([a.k] + [k for _n, k, _d in cells if k is not None])
     bases_full = {}
     for L, t in grid:
