@@ -87,9 +87,20 @@ ABOVE the matched-random span at every type (e.g. q .147 [.115,.190] vs .0625; d
 LESS than chance. One anatomy, two named subspaces, opposite hop behavior: avoid-the-core ∧
 ride-the-commons.
 
-**R8 (write-channel sufficiency — Arm C).** [PENDING — cells running; instrument gate =
-self-referenced unconstrained savings CI-lo>0 ∧ the ENDOW-R n8k pg1-premise, per journal
-entry 3.]
+**R8 (write-channel test — INSTRUMENT-NULL).** The frozen §6 gate failed at its first
+condition: the unconstrained reference cell's held-out savings G = +0.22 MMLU points,
+paired-item bootstrap CI [−4.39, +5.04] (n=456) — CI-lo ≤ 0. The reference premise holds
+(ENDOW-R n8k pg1 S_recover 0.775, CI [0.697, 0.857], recomputed from
+`endow_r_r0_n8k/out/metrics.json`), so the failure is C's own instrument: full-weight
+letter-CE training on PG1's full multimodal forward learns its training set (CE 1.72→1.26)
+without lifting PG1's near-chance held-out blank-image MMLU (26.10 → 26.32) — the
+TRAINSCAFFOLD memorization signature on an LM the VL fine-tune had already damaged
+(forgetting_locus). Per the frozen pivot the arm stopped (remaining cells killed, budget
+not rolled, ~1.5 of the 25–40 budgeted GPU-h spent). **The write-channel question (is U_wr
+the base's preferred channel for NEW learning?) is UNADJUDICABLE at this instrument — no
+H_channel-* label is concluded in either direction.** Caveat: a successor needs a probe
+with dynamic range on PG1 (e.g. the adapter-r512 swap-shell instrument that gave ENDOW-R
+its range, wired to consensus-basis projection).
 
 ## What we do not know
 
@@ -115,8 +126,8 @@ entry 3.]
 | C6 | I subadditive on score, ≈additive on damage | I POSITIVE on score; ≈additive damage | **half** |
 | C7 | no cross-score gains; NLL texture moves | cococap cross gains CONFIRMED sealed | **miss** |
 | C8 | damage strongest in v/o+MLP surgery | location sub-arm UNRUN (deferred, entry 9) | **unrun** |
-| C9 | into-U_wr recovers ≥½ unconstrained, beats random | [pending Arm C] | — |
-| C10 | damage-entangled + recipe-or-base; surgery recipe does not clear | vqav2 sealed carrier + separable; recipe FLAGGED for successor | **miss(better)** |
+| C9 | into-U_wr recovers ≥½ unconstrained, beats random | gate failed: G(uncon)=+0.22 [−4.4,+5.0] | **INSTRUMENT-NULL** |
+| C10 | damage-entangled + recipe-or-base; surgery recipe does not clear | vqav2 sealed CARRIER (separable) — better than predicted; C contributed nothing (null instrument); recipe FLAGGED for successor | **miss(better)** |
 
 Author's grid: 2 hits, 3 halves, 4 misses, 1 unrun, 1 pending — the misses are uniformly in
 the direction of MORE structure and MORE separability than predicted.
