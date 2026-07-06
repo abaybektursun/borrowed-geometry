@@ -118,17 +118,77 @@ def main():
 
     rep = {"object": "comwrite_b_analysis_v1", "k_star": k_star, "ppl_cap": PPL_CAP,
            "disc": {}, "sealed": {}, "confirm": {}}
+    rep["_sealed_raw"] = {}
     for tag, uris in (("disc", a.disc_s3), ("sealed", a.sealed_s3)):
         for i, uri in enumerate(x for x in uris.split(",") if x):
             m = _fetch(f"{uri}/metrics.json", f"/tmp/comwrite/ba_{tag}{i}.json")
             v = donor_verdict(m, A, k_star)
             rep[tag][m["donor"]] = v
+            if tag == "sealed":
+                rep["_sealed_raw"][m["donor"]] = m
             print(f"[b-analysis] {tag} {m['donor']}: {v['verdict']['label']} "
                   f"(energy_ok={v['energy_ok']}, cap_frac={v['cap_frac']:.3f})", flush=True)
 
+    # sealed confirmation (§5.3) + BH-FDR q=0.10 over the promoted sealed family (§7):
+    # every SCORE-legged load-bearing inequality gets a per-item one-sided bootstrap p
+    # (p that the effect does NOT clear its band edge); relaw.bh_fdr rejects at q=0.10.
+    # ppl legs have no per-item data (corpus instrument) → threshold checks, disclosed.
+    import numpy as np
+    from infra.pg.relaw import bh_fdr
+    rng = np.random.default_rng(1337)
+
+    def _boot_p(cell_items, ident_items, edge, n_boot=2000):
+        c = np.asarray(cell_items, float)
+        b = np.asarray(ident_items, float)
+        assert c.size == b.size > 0, "per-item misalignment in bootstrap p"
+        idx = rng.integers(0, c.size, size=(n_boot, c.size))
+        effs = c[idx].mean(1) - b[idx].mean(1)
+        return float((np.sum(effs <= edge) + 1) / (n_boot + 1))
+
+    bh_tests = []          # (donor, name, p)
+    for donor, sv in rep["sealed"].items():
+        m = rep["_sealed_raw"][donor]
+        rd = m["readouts"]
+        ident, ft, shared, resid = (rd["identity@0"], rd["ft@0"], rd["shared@0"],
+                                    rd["residual@0"])
+        f = sv["verdict"]["flags"]
+        lab = sv["verdict"]["label"]
+        sb_hi = sv["bands"]["score"][1]
+        if lab in ("H_damage_carrier",) and ident["donor"]["per_item"]:
+            # task-carried-by-residual's score leg: gain_resid beyond the band's upper edge
+            # AND ≥ frac·gain_ft (the second conjunct is a point inequality, already in flags).
+            bh_tests.append((donor, "task_carried_score",
+                             _boot_p(resid["donor"]["per_item"],
+                                     ident["donor"]["per_item"], sb_hi)))
+        if lab == "H_shared_skill":
+            cross_names = sorted(k[6:] for k in ident if k.startswith("cross_"))
+            for s, b in zip(cross_names, sv["bands"]["cross"]):   # SAME sorted order as
+                e = f"cross_{s}"                                  # donor_verdict's bands
+                if shared[e].get("per_item") and ident[e].get("per_item"):
+                    bh_tests.append((donor, f"cross_gain_{s}",
+                                     _boot_p(shared[e]["per_item"],
+                                             ident[e]["per_item"], b[1])))
+        if lab == "H_entangled" and ident["donor"]["per_item"]:
+            bh_tests.append((donor, "ft_differs_score",
+                             _boot_p(ft["donor"]["per_item"],
+                                     ident["donor"]["per_item"], sb_hi)))
+    if bh_tests:
+        rej = bh_fdr([p for _d, _n, p in bh_tests], q=0.10)
+        rep["bh"] = [{"donor": d, "test": n, "p": p, "bh_pass": bool(r)}
+                     for (d, n, p), r in zip(bh_tests, rej)]
+    else:
+        rep["bh"] = []
+    # a donor's label stands only if EVERY load-bearing score leg survives BH.
+    bh_fail = {d for (d, _n, _p), r in zip(bh_tests, rej) if not r} if bh_tests else set()
+
     for donor, dv in rep["disc"].items():
         if donor in rep["sealed"]:
-            rep["confirm"][donor] = CA.confirm(dv["verdict"], rep["sealed"][donor]["verdict"])
+            c = CA.confirm(dv["verdict"], rep["sealed"][donor]["verdict"])
+            if donor in bh_fail:
+                c["stands"] = False
+                c["result_label"] = c["sealed_label"] + " (BH-failed score leg)"
+            rep["confirm"][donor] = c
+    rep.pop("_sealed_raw", None)
     labels = [v["verdict"]["label"] for v in (rep["sealed"] or rep["disc"]).values()]
     rep["family"] = CA.family_label(labels)
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
