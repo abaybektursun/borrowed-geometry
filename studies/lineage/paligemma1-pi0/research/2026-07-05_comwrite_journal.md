@@ -367,6 +367,27 @@ successor (flagged, NOT asserted — per spec).
 - Result doc DRAFTED at `2026-07-06_comwrite_result.md` (A+B sections final incl. the §12
   grid rows C0–C8; R8/C9/C10 pending Arm C; draft-status line removed at closeout).
 
+## 2026-07-06 — entry 13: ARM C — INSTRUMENT-NULL (the frozen §6 pivot fires)
+
+The unconstrained reference cell completed
+(`results/comwrite_c_cells/out/unconstrained/metrics.json`): held-out blank-image MMLU
+step-0 26.10 (n=456; PG1's LM is near the 25% chance floor — forgetting_locus's damage,
+re-observed), best-checkpoint 26.32 @ step 1500; **G = +0.22 pts, paired-item bootstrap CI
+[−4.39, +5.04] → CI-lo ≤ 0 ⇒ gate condition (i) FAILS.** Train-CE fell 1.72 → 1.26 — the
+probe learns its training set while held-out stays flat: the TRAINSCAFFOLD memorization
+signature, disclosed as the identification reading. Condition (ii) — the ENDOW-R n8k pg1
+premise — HOLDS (S_recover 0.775, boot CI [0.697, 0.857], recomputed from that artifact):
+PG1 is relearnable under the REFERENCE instrument (adapter r512 on the text swap-shell);
+it is C's full-weight-on-full-multimodal-MMLU instrument that lacks dynamic range at this
+frozen recipe. **Verdict: INSTRUMENT-NULL — the arm reports and stops (§6); the write-
+channel question (C9) is UNADJUDICABLE at this instrument; no H_channel-* label is
+concluded in either direction; the origin axis takes NO evidence from C.** Per §13 the
+remaining budget does not roll: the pipeline box was killed mid-into-cell (its partial
+data is discarded as uninterpretable under a null instrument; ~1.5 GPU-h spent of the
+25–40 budgeted). §12: C9 scores INSTRUMENT-NULL; C10's "practical surgery recipe does not
+clear this round" is met in the letter (nothing cleared FROM C) while B's vqav2 carrier
+result flags the surgery successor independently.
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
