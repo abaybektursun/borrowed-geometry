@@ -301,6 +301,32 @@ server-side pipelines (NEVER-MISS orchestration) — B discovery (vqav2 ladder 1
 textvqa 7 + cococap 7) on g6e.8xlarge; C (unconstrained + into + off + into-random×3) on
 p5.4xlarge (P quota — concurrent with B's G quota).
 
+## 2026-07-06 — entry 10: B DISCOVERY unblind + calibrated bands RECORDED (pre-sealed)
+
+B discovery pipeline GREEN 3/3 (`results/comwrite_b_disc/out/{vqav2,textvqa,cococap}`).
+Formal adjudication (`results/comwrite_b_verdicts_disc`, frozen rules, disc half only) —
+**recorded BEFORE the sealed pass is read** (the sealed pipeline is running on a separate
+instance; no sealed number has been fetched):
+
+| donor | disc label | em score band | em ppl band | key numbers (disc) |
+|---|---|---|---|---|
+| vqav2 | **H_damage_carrier** | [.0842,.1546] | [−.0001,.0021] | gains ft .315 / sh .269 / re .178; dppl sh .248 / ft .360 (sh = 69% of FT damage); ncross=1 |
+| textvqa | **H_shared_skill** | [.0324,.0932] | [−.0056,−.0052] | gains ft .614 / sh .512 / re .339; NO FT damage (f_ppl −.008); ncross=2 |
+| cococap | **H_shared_skill** | [.0744,.1577] | [−.0072,−.0061] | gains ft .743 / sh .708 / re .461; no damage; ncross=2 |
+
+Family label (≥2 rule): **H_shared_skill (robust)** — the branch the §9 lit gate
+pre-labeled predicted-by Damirchi (entry 3); the novel texture is the DONOR-GRADED mixture:
+the damage-carrier pattern appears exactly where the FT itself carries LM damage (vqav2),
+and the em-random null is far from trivial (an energy-matched random 128-dim projection of
+ΔW alone lifts the donor +.08–.15 — the band floor the real cells must clear, and do).
+Interaction terms: SUPERadditive on donor score (vqav2 +.132, textvqa +.236, cococap
++.426 — shared and residual overlap in function; C6's "subadditive" sign is a miss),
+≈additive-to-mildly-subadditive on damage (vqav2 −.078). vqav2 ladder: donor gain AND
+damage grow monotonically with k (k=1 already gives +.165 score / ppl 28.3).
+Promoted sealed set (≤8/donor, staged pre-unblind): identity, ft, shared, residual,
+em_random×3 per donor. dryrun5 (incl. the BH suite) GREEN before any sealed adjudication.
+F-A1/2/3 figures rendered from the A artifact (`results/comwrite_figs_a`).
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
