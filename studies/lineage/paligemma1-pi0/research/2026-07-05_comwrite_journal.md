@@ -355,6 +355,18 @@ confirmed: base+residual keeps 59% of the task gain at 9% of the damage). The §
 practical flag fires: the subtract-the-commons surgery recipe earns a confirmatory
 successor (flagged, NOT asserted — per spec).
 
+## 2026-07-06 — entry 12: C pipeline LAUNCHED; C8 location sub-arm queued post-C
+
+- Arm-C pipeline running (`results/comwrite_c_cells`, i-0f129789fc957c248, 6 cells
+  {unconstrained, into, off, into_random×3}, 18 h budget).
+- The DEFERRED C8 location sub-arm (entry 9) fits the frozen B GPU budget (~1 GPU-h; §13
+  allows 20–35 for B, ~17 spent) → queued to run right after C frees the GPU: vqav2 disc,
+  cells shared+residual, three type-groups via the new `--surgery-types`
+  (q,k,v,o / gate,up,down / v,o) — the partial-surgery pairs ride the excluded-pairs rule
+  (shared→0, residual→ΔW off-group), exactly §5.1's sub-arm.
+- Result doc DRAFTED at `2026-07-06_comwrite_result.md` (A+B sections final incl. the §12
+  grid rows C0–C8; R8/C9/C10 pending Arm C; draft-status line removed at closeout).
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
