@@ -239,6 +239,39 @@ On its GREEN metrics.json (k* = K, bases banked in `out/scratch/`), execute IN O
    (`2026-07-XX_comwrite_result.md`), §12 grid filled 1:1, critic audit + post-critic figure
    regeneration, RESEARCH_INDEX + both READMEs in the same commit.
 
+## 2026-07-06 — entry 8: ARM A UNBLIND (run 2 GREEN, `results/comwrite_a_anatomy2`, exit 0)
+
+All numbers from `out/metrics.json` at that prefix (126/126 cells; 24-FT roster; n_null=64).
+
+- **A1 existence:** 126/126 (L,t) cells beyond the Haar band (z ≈ +300…+590) — the commons
+  exists at EVERY type including the five never-verdicted ones (v/o/gate/up/down).
+  Excluded set EMPTY. Mean share@16 by type: q .216, k .229, v .230, o .186, gate .155,
+  up .166, down .130 — attention ≥ MLP. **C0: existence yes (hit); "MLP strongest" (miss —
+  MLP is weakest).**
+- **A3 / k*:** pooled sealed out-of-sample capture 0.034 (k=1) → 0.286 (k=128), chance
+  k/2048; the frozen ≥0.9-of-k128 selector fires only at k=128 ⇒ **k* = 128**. Not rank-1
+  (C2 hit) but NO saturation by k=128 (C2's "saturates at k≈16–32" miss) — the common
+  write is high-dimensional/diffuse, though 4.6× chance out-of-sample at k=128. Per-cell
+  top-1 mean-direction cosines are high (type means .64–.96), so the TOP direction is
+  star-like while the energy beyond it keeps accumulating.
+- **A2 star test:** intact CCC 0.8946 (beats cloud δ_UM .7063 AND perm δ_UM .1267 —
+  GAUGE-R3's tree-likeness replicates); LOO-residual family CCC 0.9017 ALSO beats both ⇒
+  **verdict: tree_structure_beyond_commons — H_star-topology KILLED (C1 miss).** The
+  family's hierarchical geometry does NOT live in the star around U_wr; logged as the
+  exploratory object the frozen rule names.
+- **A4 origin:** overlap(U_wr(128), base top-128) ≈ .15–.21 vs floor .0625, and nearly
+  identical for W_PG1 vs W_gemma-2b ⇒ above-floor-but-modest (**C3 hit**: geometry-funneled,
+  not geometry-determined; the funnel predates VL alignment).
+- **A5 hop row (EXPLORATORY, n=1):** π0-hop energy into U_wr(128) above the matched-random
+  mean at EVERY type with non-overlapping CIs (e.g. q .147 [.115,.190] vs rand .0625;
+  down .094 [.087,.100]) ⇒ **C4 hit** — the robot hop RIDES the commons while (ENDOW-J3)
+  avoiding U_unt: the two-sided anatomy row lands.
+- §12 rows C0–C4 scored at closeout exactly as above (2 hits, 1 half, 2 misses on the
+  A-side — the grids keep working).
+- **Downstream consequence:** k_C = k* = 128 for Arm C; B's k* cells run at k=128 (the
+  banked bases carry exactly 128 columns); the vqav2 ladder's shared_k128 ≡ the k* shared
+  cell (dispatched once as `shared`).
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults
