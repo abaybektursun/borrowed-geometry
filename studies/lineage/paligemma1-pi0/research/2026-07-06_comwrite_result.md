@@ -29,7 +29,7 @@ projection {into, off} U_wr(k*) vs into-random. Artifacts:
 ## Results (numbered; caveats follow each claim)
 
 **R1 (existence, all 7 types).** The consensus top-k concentration clears its matched Haar
-band at ALL 126 (L,t) cells (z from +300 to +590 at k_ref=16; excluded set empty) —
+band at ALL 126 (L,t) cells (z from +211 to +1505 at k_ref=16; excluded set empty) —
 including v/o/gate/up/down, which invariant_core had never verdicted. Attention types
 concentrate hardest (share@16: q .216, k .229, v .230, o .186) and MLP least (gate .155,
 up .166, down .130). Caveat: concentration is a weight-space descriptive; function is
@@ -40,8 +40,8 @@ only at the grid maximum: sealed-half out-of-sample capture in the discovery bas
 monotonically 0.034 (k=1) → 0.286 (k=128) — 4.6× the k/d chance floor with no plateau ⇒
 **k\* = 128**. The rank-1 star hypothesis is dead twice over: (i) capture keeps growing past
 every candidate knee; (ii) the GAUGE-R3 tree-likeness does NOT collapse when the commons is
-removed — intact-family CCC 0.8946 and LOO-residual-family CCC 0.9017 BOTH beat both nulls
-(cloud δ_UM .706, perm δ_UM .127) ⇒ the family's hierarchical geometry lives substantially
+removed — intact-family CCC 0.8946 beats both its nulls (cloud δ_UM .706, perm δ_UM .127)
+and LOO-residual-family CCC 0.9017 beats both its own (cloud δ_UM .715, perm δ_UM .169) ⇒ the family's hierarchical geometry lives substantially
 OUTSIDE U_wr (logged as a new exploratory object). Caveat: per-cell top-1 mean-direction
 cosines are high (.64–.96 by type), so the single strongest direction IS near-common; it is
 the tail beyond it that stays fat.
@@ -56,7 +56,7 @@ geometry that exists BEFORE any vision-language alignment.
 k*=128 (LOO basis per donor):
 - **vqav2 → H_damage_carrier, CONFIRMED sealed** (BH p=.0025). The vqav2 FT damages LM ppl
   (22.43→51.35, capped-log damage .360); base+shared reproduces 69% of that damage (.248)
-  while carrying 83% of the donor gain; **base+residual keeps 59% of the task at 9% of the
+  while carrying 80% of the donor gain; **base+residual keeps 58% of the task at 9% of the
   damage** (sealed: gains ft .324 / shared .260 / residual .189). Damage and task are
   SEPARABLE where damage exists.
 - **cococap → H_shared_skill, CONFIRMED sealed** (cross gains BH p=.0005/.0015).
@@ -67,11 +67,11 @@ k*=128 (LOO basis per donor):
 - **No family label** — the sealed per-donor labels split 1-1-1 and the frozen ≥2 rule
   withholds one. Caveats: the H_shared_skill branch was pre-labeled predicted-by Damirchi
   (arXiv:2512.22511) at the lit gate; the energy-matched random null is itself strongly
-  non-trivial (em cells lift the donor +.08–.15 and their band is what all claims clear);
+  non-trivial (em cells lift the donor +.06–.12 and their band is what all claims clear);
   3 donors, this family, this base.
 
 **R5 (the damage rides where damage exists).** Only the vqav2 FT of the three donors
-carries LM-ppl damage at all (textvqa f_ppl −.008, cococap +.011 — within their bands); the
+carries LM-ppl damage at all (textvqa f_ppl −.008 is a ppl improvement; cococap +.011 is marginal — ppl 23.01 vs 22.43, slightly above its em band but failing the frozen one-sided damage guard, damage_carried = false); the
 damage-carrier identity appears exactly and only there. The forgetting-locus complement is
 donor-CONDITIONAL, not a family constant.
 
@@ -146,7 +146,9 @@ the direction of MORE structure and MORE separability than predicted.
 ## Compute realized
 
 ≈ 15.5 GPU-h (B discovery ≈ 5.5, B sealed ≈ 6.5 incl. the relaunch, location ≈ 1.5, C ≈
-1.7 before the gate stopped it, Gate-0 GPU ≈ 0.3) + ≈ 28 CPU-core-box-h (two anatomy runs,
+1.5 before the gate stopped it, Gate-0 GPU ≈ 0.3; B figures = instance-hours incl. boot/
+weight-sync — eval wall-clock is lower; journal entry 12's "~17 spent" was the budget-minute
+sum, corrected here) + ≈ 28 CPU-core-box-h (two anatomy runs,
 gate0 stages, dry-runs, verdicts, figures) — inside the §13 envelope (45–75 GPU-h budgeted;
 the C abort returned ~25 GPU-h per the no-roll rule). Figures:
 `results/comwrite_figs_final/out/` (F-A1..3, F-B1×3, F-B2, F-B3, F-C1).

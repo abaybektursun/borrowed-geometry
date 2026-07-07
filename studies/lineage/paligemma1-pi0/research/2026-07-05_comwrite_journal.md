@@ -266,8 +266,8 @@ All numbers from `out/metrics.json` at that prefix (126/126 cells; 24-FT roster;
   mean at EVERY type with non-overlapping CIs (e.g. q .147 [.115,.190] vs rand .0625;
   down .094 [.087,.100]) ⇒ **C4 hit** — the robot hop RIDES the commons while (ENDOW-J3)
   avoiding U_unt: the two-sided anatomy row lands.
-- §12 rows C0–C4 scored at closeout exactly as above (2 hits, 1 half, 2 misses on the
-  A-side — the grids keep working).
+- §12 rows C0–C4 scored at closeout exactly as above (2 hits, 2 halves, 1 miss on the
+  A-side — critic-corrected tally; the grids keep working).
 - **Downstream consequence:** k_C = k* = 128 for Arm C; B's k* cells run at k=128 (the
   banked bases carry exactly 128 columns); the vqav2 ladder's shared_k128 ≡ the k* shared
   cell (dispatched once as `shared`).
@@ -351,7 +351,7 @@ cococap sh .731 ≈ ft .742 with both cross gains standing.
 **Reading (per-donor, all under the k*=128 LOO decomposition):** the common write carries
 task-general VL capability (cococap, confirmed; textvqa, texture) and — exactly where the
 fine-tune damages the LM — it carries that damage too, SEPARABLY from the task (vqav2
-confirmed: base+residual keeps 59% of the task gain at 9% of the damage). The §5.3
+confirmed: base+residual keeps 58% of the task gain at 9% of the damage (critic-corrected from 59%)). The §5.3
 practical flag fires: the subtract-the-commons surgery recipe earns a confirmatory
 successor (flagged, NOT asserted — per spec).
 
@@ -412,3 +412,19 @@ unconstrained cell shows G = best-ckpt − step-0 with CI-lo > 0 (self-reference
 own full-FT-vs-adapter threat row) AND (ii) the artifact's pg1 S_recover CI-lo > 0
 recomputed from `endow_r_r0_n8k/out/metrics.json` (the reference instrument's premise that
 PG1 is relearnable). No cross-instrument number is imported as a threshold (firewall rule).
+
+## 2026-07-06 — entry 15: CRITIC AUDIT + post-critic pass (closing act)
+
+Adversarial critic verified EVERY load-bearing number in the result doc against its S3
+artifact (R8's bootstrap CI reproduced bit-exact; all four freeze tags verified in git).
+**All headline verdicts stand** (labels, BH passes, k*, INSTRUMENT-NULL, star-kill).
+Seven prose/derived-number defects found + fixed in the doc and this journal: R1 z-range
+was a stale carry-over (+300…+590 → +211…+1505); R4's percentages half-mixed (83→80%,
+59→58% sealed); R5's "within their bands" replaced with the artifact-true one-sided-guard
+wording (cococap f_ppl is marginally above its em band but fails the frozen damage guard);
+R4's em-lift range widened to cover textvqa (+.06–.12); R2's null δ_UMs now quoted
+per-family; compute-realized reconciled (C ≈ 1.5 GPU-h; B figures = instance-hours, entry
+12's "~17" was a budget-minute sum); entry 8's A-side tally corrected (2 hits, 2 halves,
+1 miss). Figures re-rendered post-critic (`results/comwrite_figs_final2`) per the
+post-critic-regeneration rule — figure inputs are artifacts, not prose, so panels are
+unchanged; re-render is the compliance act. WORKSTREAM CLOSED.
