@@ -290,7 +290,7 @@ Origin: geometry-funneled-not-determined, and the funnel predates VL alignment (
 W_PG1 and raw gemma-2b). The pi0 robot hop RIDES the commons above chance at every matrix type while
 avoiding the conserved core U_unt (ENDOW-J3) — the anatomy's two-sided row. Identity (four-cell LOO
 surgery, sealed + BH): per-donor and donor-GRADED — vqav2 H_damage_carrier CONFIRMED (the shared part
-carries 69% of the fine-tune's LM-ppl damage and 83% of its task gain; base+residual keeps 59% of the
+carries 69% of the fine-tune's LM-ppl damage and 80% of its task gain; base+residual keeps 58% of the
 task at 9% of the damage — separable, exactly where damage exists), cococap H_shared_skill CONFIRMED
 (shared ≈ the FT itself + cross-task gains; predicted-by Damirchi 2512.22511 per the lit gate), textvqa
 H_mixed on sealed; NO family label (1-1-1 under the frozen ≥2 rule). Location: the damage concentrates
