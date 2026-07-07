@@ -1,7 +1,6 @@
 # COMWRITE — what the common write carries (result)
 
-**Status: DRAFT-IN-EXECUTION — Arms A and B final; Arm C running (this line is removed at
-closeout).** Spec: `2026-07-05_comwrite_spec.md`. Freeze tags: `comwrite-a-freeze-2026-07-05`,
+**Status: CLOSED 2026-07-06.** Spec: `2026-07-05_comwrite_spec.md`. Freeze tags: `comwrite-a-freeze-2026-07-05`,
 `comwrite-a-freeze2-2026-07-06` (disclosed perf-only restart), `comwrite-b-freeze-2026-07-06`,
 `comwrite-c-freeze-2026-07-06`. Journal: `2026-07-05_comwrite_journal.md`. Every number below
 is recomputed from the named S3 artifact, never from prose.
@@ -102,14 +101,26 @@ H_channel-* label is concluded in either direction.** Caveat: a successor needs 
 with dynamic range on PG1 (e.g. the adapter-r512 swap-shell instrument that gave ENDOW-R
 its range, wired to consensus-basis projection).
 
+**R9 (where the damage lives in the commons — the location sub-arm; vqav2, discovery
+half).** Splitting the k*=128 surgery by matrix-type group: the MLP-commons alone carries
+donor 0.785 at ppl 30.19 (capped-log damage .130 — 52% of the full-commons .248), while
+attention-only (0.695 @ 23.37) and v/o-only (0.658 @ 23.29) are nearly damage-free (~.02
+each). The complements sharpen it: **base + (ΔW − MLP-commons) keeps 94% of the donor gain
+at ppl 26.05** (vs the FT's 51.35) — removing just the MLP part of the common write removes
+most of the collateral damage. Caveats: one donor, discovery half only, no sealed pass
+(run inside the leftover frozen B budget, disclosed at entry 9/12); the §12-C8 prediction
+("v/o+MLP") is HALF right — MLP yes, v/o no.
+
 ## What we do not know
 
 - Whether subtract-the-commons surgery survives as a fine-tune-without-forgetting recipe on
   held-out FTs and other bases — R4 flags the confirmatory successor; it is NOT asserted.
 - Why the family tree survives commons removal (the new exploratory object) — nothing here
   identifies what carries the hierarchy.
-- The location sub-arm (attention-only vs MLP-only vs v/o surgery) — DEFERRED-DISCLOSED at
-  the B freeze (entry 9); §12-C8 scores UNRUN unless post-C budget allows.
+- Whether R9's MLP-damage localization survives a sealed pass and other donors (one-donor,
+  discovery-only).
+- A write-channel instrument with dynamic range on PG1 (R8's INSTRUMENT-NULL leaves C9's
+  question fully open).
 - Anything beyond this family/base: 24 same-recipe Google FTs of one 3B VLM (the
   recipe-or-base confound is named in §8; the hop row is the only cross-recipe evidence).
 
@@ -125,12 +136,20 @@ its range, wired to consensus-basis projection).
 | C5 | B primary = H_damage-entangled | vqav2 H_damage_CARRIER (separable); others no-damage | **miss** |
 | C6 | I subadditive on score, ≈additive on damage | I POSITIVE on score; ≈additive damage | **half** |
 | C7 | no cross-score gains; NLL texture moves | cococap cross gains CONFIRMED sealed | **miss** |
-| C8 | damage strongest in v/o+MLP surgery | location sub-arm UNRUN (deferred, entry 9) | **unrun** |
+| C8 | damage strongest in v/o+MLP surgery | MLP-commons carries the damage (.130/.248); v/o ≈ damage-free | **half** |
 | C9 | into-U_wr recovers ≥½ unconstrained, beats random | gate failed: G(uncon)=+0.22 [−4.4,+5.0] | **INSTRUMENT-NULL** |
 | C10 | damage-entangled + recipe-or-base; surgery recipe does not clear | vqav2 sealed CARRIER (separable) — better than predicted; C contributed nothing (null instrument); recipe FLAGGED for successor | **miss(better)** |
 
-Author's grid: 2 hits, 3 halves, 4 misses, 1 unrun, 1 pending — the misses are uniformly in
+Author's grid: 2 hits, 4 halves, 4 misses, 1 instrument-null — the misses are uniformly in
 the direction of MORE structure and MORE separability than predicted.
+
+## Compute realized
+
+≈ 15.5 GPU-h (B discovery ≈ 5.5, B sealed ≈ 6.5 incl. the relaunch, location ≈ 1.5, C ≈
+1.7 before the gate stopped it, Gate-0 GPU ≈ 0.3) + ≈ 28 CPU-core-box-h (two anatomy runs,
+gate0 stages, dry-runs, verdicts, figures) — inside the §13 envelope (45–75 GPU-h budgeted;
+the C abort returned ~25 GPU-h per the no-roll rule). Figures:
+`results/comwrite_figs_final/out/` (F-A1..3, F-B1×3, F-B2, F-B3, F-C1).
 
 ## Synthesis (hypothesis-to-kill, §8 row 1)
 

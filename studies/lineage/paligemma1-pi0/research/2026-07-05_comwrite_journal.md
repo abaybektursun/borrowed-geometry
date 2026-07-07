@@ -388,6 +388,22 @@ data is discarded as uninterpretable under a null instrument; ~1.5 GPU-h spent o
 clear this round" is met in the letter (nothing cleared FROM C) while B's vqav2 carrier
 result flags the surgery successor independently.
 
+## 2026-07-06 — entry 14: location sub-arm (C8) + CLOSEOUT
+
+- Location pipeline GREEN 3/3 (`results/comwrite_b_loc/out/{attn,mlp,vo}`; vqav2 disc,
+  k*=128, shared+residual per group via `--surgery-types`). **The damage lives in the
+  MLP-commons:** mlp-shared donor .785 @ ppl 30.19 (dppl .130 of the full-commons .248);
+  attn-shared .695 @ 23.37 and vo-shared .658 @ 23.29 (~.02 each). Complement:
+  base+(ΔW−MLP-commons) = donor .827 @ ppl 26.05 — 94% of the gain at a sixth of the FT's
+  damage (disc-only, one donor, disclosed). §12-C8 = HALF (MLP yes, v/o no).
+- Final figures rendered (`results/comwrite_figs_final`): F-A1/2/3, F-B1×3, F-B2, F-B3,
+  F-C1.
+- Result doc finalized (`2026-07-06_comwrite_result.md`, status CLOSED): R1–R9, §12 grid
+  filled 1:1 (2 hits, 4 halves, 4 misses, 1 instrument-null), compute realized ≈15.5 GPU-h.
+- RESEARCH_INDEX + studies/lineage/README updated in the closeout commit (same commit as
+  this entry, per the registry-drift rule). Critic audit + post-critic figure regeneration
+  follow as the last act before the workstream is called done.
+
 **Arm-C reference-band binding RESOLVED (pre-freeze):** `endow_r_r0_n8k` (the powered run)
 HAS the pg1 init row (inits base/random/pg1/pi0, n_train=8000). Frozen binding: budget
 n_train=8000 read from that artifact; mechanics = trainscaffold_reach frozen defaults

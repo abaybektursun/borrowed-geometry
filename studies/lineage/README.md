@@ -278,6 +278,30 @@ seven invariance groups see nothing hidden." Diagnostic/explore-arm (not asserte
 de-funds weight-space basis-hunting and keeps function-space/replacement interventions as the
 frontier. `paligemma1-pi0/research/2026-07-05_gauge_results.md` · spec+journal `2026-07-04_gauge_*`.
 
+**COMWRITE (2026-07-06) named what the common write carries — and corrected GAUGE's star reading.**
+GAUGE proved every PG1 fine-tune writes into a shared ΔW component; COMWRITE defined it once
+(`U_wr(L,t;k)` = top-k of the residual-facing consensus Gram, LOO discipline, the o/down output-side
+variant new) and adjudicated its identity causally. Anatomy: the commons exists at all 126 decoder
+matrices beyond a matched Haar band, is HIGH-dimensional (sealed out-of-sample capture still growing at
+k*=128, 4.6x chance) — and **GAUGE-P4's "tree-like only as a star around the shared component" is
+CORRECTED: removing the commons (LOO, per FT) leaves the family exactly as tree-like (CCC 0.902 vs
+0.895, both beyond both nulls) — the hierarchy lives OUTSIDE the commons** (new exploratory object).
+Origin: geometry-funneled-not-determined, and the funnel predates VL alignment (overlap identical for
+W_PG1 and raw gemma-2b). The pi0 robot hop RIDES the commons above chance at every matrix type while
+avoiding the conserved core U_unt (ENDOW-J3) — the anatomy's two-sided row. Identity (four-cell LOO
+surgery, sealed + BH): per-donor and donor-GRADED — vqav2 H_damage_carrier CONFIRMED (the shared part
+carries 69% of the fine-tune's LM-ppl damage and 83% of its task gain; base+residual keeps 59% of the
+task at 9% of the damage — separable, exactly where damage exists), cococap H_shared_skill CONFIRMED
+(shared ≈ the FT itself + cross-task gains; predicted-by Damirchi 2512.22511 per the lit gate), textvqa
+H_mixed on sealed; NO family label (1-1-1 under the frozen ≥2 rule). Location: the damage concentrates
+in the MLP-commons (attn/v-o commons nearly damage-free); removing just the MLP-commons keeps 94% of
+the gain at a sixth of the damage (disc-only). The write-channel arm (constrained training into U_wr)
+returned INSTRUMENT-NULL (the full-weight MMLU probe has no dynamic range on PG1; frozen pivot, arm
+stopped). Blind grid: 2 hits / 4 halves / 4 misses / 1 null — every miss toward MORE structure and MORE
+separability than predicted. Practical flag (not asserted): subtract-the-(MLP-)commons as a
+fine-tune-without-forgetting candidate -> confirmatory successor.
+`paligemma1-pi0/research/2026-07-06_comwrite_result.md` · spec/journal `2026-07-05_comwrite_*`.
+
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
 asked *what it computes*: ablating `U_unt` (vs an **energy-matched null** that removes the same activation
