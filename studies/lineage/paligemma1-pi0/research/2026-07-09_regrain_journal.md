@@ -786,3 +786,49 @@ falsified at L14: the sink is the one thing the dictionary gets right.
 landed. But it landed through a threshold of +19,541, so the prediction is **a hollow hit**: right about
 the label, wrong about what the label would mean. The second half of R10 (block configs still fail at
 L14) was **not tested** — I4 promoted no block config, so the recipe fell back to m=1.
+
+---
+
+## E16 — 2026-07-09 · The galleries, and a self-correction from my own eyeball
+
+`regrain_gallery/out/metrics.json` (12 distinct images, deduped on image bytes — VQA content hashes
+include the *question*, so consecutive discovery items repeat images).
+
+**F-C4 (presence) is a strong NEGATIVE result.** The per-patch |z_j| maps of the top handle atoms at
+L0 are **spatially incoherent** — nothing like the BSF paper's DINOv3 blocks, which fire on coherent
+object parts. Expected, on reflection: L0 is the residual *entering* layer 0, i.e. the patch embedding
+before any attention. There is no object-part structure there yet to detect, only a projection of
+SigLIP features. Consistent with R1b: B\* is a high-energy basis of the patch-embedding distribution,
+not a concept detector.
+
+**I then over-read the figure, and the measurement corrected me.** Looking at F-C4 I claimed the two
+highest-effect atoms (8327, 9639) "fire in a near-identical spatial pattern across all ten images —
+that is a positional signal, not a content signal." So I measured it: decompose each atom's firing
+variance `A[i,p]` into the share explained by patch position alone (`position_share`) and by the
+per-image mean (`image_share`), plus the mean pairwise Pearson r between images' 256-vectors.
+
+| atom | single-atom effect | position_share | image_share | mean pairwise r |
+|---|---|---|---|---|
+| **8327** | 0.0378 | **0.2959** | 0.0409 | **0.2544** |
+| **9639** | 0.0306 | **0.3578** | 0.0542 | **0.3370** |
+| 6727 | 0.0288 | 0.1025 | 0.0273 | 0.0235 |
+| 10234 | 0.0198 | 0.0964 | 0.0562 | 0.0187 |
+| 9524 | 0.0198 | 0.1022 | 0.1183 | 0.0299 |
+| 9526 | 0.0126 | 0.1193 | 0.0444 | 0.0475 |
+| 4327 | 0.0108 | 0.0740 | 0.1078 | 0.0022 |
+| 1180 | 0.0072 | 0.1126 | 0.0479 | 0.0398 |
+
+**The two highest-effect atoms do carry 3–5× more position-locked structure than the rest** (0.30/0.36
+vs 0.07–0.12; cross-image r 0.25/0.34 vs ≤0.05). But `position_share` is only ≈1/3 — they are
+**partially** positional, not positional detectors, and ~65 % of their firing variance is
+image×position interaction, i.e. content. **My visual claim was overstated.**
+
+And the trend across atoms is **not established**: Spearman(effect, position_share) = **0.515,
+p = 0.192**; Spearman(effect, cross-image r) = 0.479, p = 0.230, at n = 8. Descriptive contrast only.
+No claim.
+
+**F-E2's null did real work** (see the R14 correction). The B\*-union's contribution geometry looks
+sharply low-dimensional against a null built from **mixed-stream** rows (stable rank 1.607 vs 6.563),
+but the *real* statistic is unchanged on **image-token** rows (1.619) while the null collapses to
+2.061. The margin was mostly the image-vs-text partition, not within-concept geometry. §14's rule that
+no geometry panel ships without its own matched null is what caught it.

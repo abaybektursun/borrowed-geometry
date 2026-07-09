@@ -693,7 +693,34 @@ additive counterpart.
 frozen statistic). The magnitude comparison — which the rule did not use — supports the prediction's
 *intent*. Recorded as a lesson about the operationalization, not as a rescue of the prediction.
 
-*(Gallery panels F-C4 / F-E2 render at closeout.)*
+### R19 — The galleries: the handle atoms are not concept detectors (and a self-correction)
+
+`regrain_gallery/out/metrics.json`, 12 distinct images. DESCRIPTIVE.
+
+**F-C4 is a negative result.** The per-patch |z_j| presence maps of the top handle atoms at L0 are
+**spatially incoherent** — nothing like the BSF paper's DINOv3 blocks, which fire on coherent object
+parts. On reflection this is what L0 must look like: it is the residual *entering* layer 0, a projection
+of SigLIP patch features before any attention, so there is no object-part structure there to detect.
+Consistent with R1b — B\* is a high-energy basis of the patch-embedding distribution, not a concept
+detector.
+
+**A self-correction.** Reading F-C4 by eye, the two highest-effect atoms appeared to fire identically on
+every image — a positional signal. Measured (variance of |z_j| decomposed into a patch-position term and
+a per-image term, plus mean pairwise correlation between images' 256-vectors):
+
+| atom | effect | position_share | mean pairwise r |
+|---|---|---|---|
+| **8327** | 0.0378 | **0.296** | **0.254** |
+| **9639** | 0.0306 | **0.358** | **0.337** |
+| other six | ≤ 0.029 | 0.074 – 0.119 | ≤ 0.048 |
+
+The two highest-effect atoms carry **3–5× more position-locked structure** than the rest — but
+`position_share` ≈ 1/3, so they are **partially** positional, not positional detectors; ~65 % of their
+variance is image×position interaction. **The visual impression overstated it.** And the trend across
+atoms is not established: Spearman(effect, position_share) = 0.515, **p = 0.192** (n = 8). Descriptive
+contrast; no claim.
+
+**F-E2's null did real work** — see the correction folded into R14.
 
 
 ---
