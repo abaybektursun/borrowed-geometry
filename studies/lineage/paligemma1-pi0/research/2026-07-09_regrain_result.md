@@ -1,12 +1,28 @@
-# REGRAIN — results: the compact handle, the corrected instrument, and a null that could not fail
+# REGRAIN — results: the compact handle is an energy effect, and two of our nulls could not fail
 
 **Status:** IN EXECUTION (this document is written as arms land; every number is recomputed from
 its `metrics.json` and cited inline). Spec `2026-07-09_regrain_spec.md` (+ pre-freeze amendments
-§0.5 A1–A6); journal `2026-07-09_regrain_journal.md` (E0–…); branch `science/regrain`.
+§0.5 A1–A7); journal `2026-07-09_regrain_journal.md` (E0–…); branch `science/regrain`.
 Freeze tag: `regrain-C-freeze-2026-07-09`.
 
 Parent: GRAIN, closed 2026-07-09. Model: PaliGemma-1 (`google/paligemma-3b-pt-224`, 18L, d=2048),
 sha `35e4f464…`, **eager** attention. All numbers PG1. No Gemma-2 contrast.
+
+**Summary.** The sealed adjudication of GRAIN's compact-handle lead returns `H_no-atom-handle` (R1).
+B\* — 25 dictionary atoms — beat every rank-matched null decisively and beat the read's own top-25
+eigendirections by 3.5×, yet the verdict flipped on one clause whose control had **saturated**:
+energy-matching B\*'s 25 % energy removal costs rank 512, which returns RF exactly 0.0000, a dead
+model. The clause was not retro-fixed. Instead the control the situation called for was run on the
+discovery half, and it settled the mechanism: **union-energy-matched random atom unions reproduce
+B\*'s damage** (0.358 vs 0.326; B\*/control = 0.91). At the embedding site the ablation effect is a
+function of *how much residual energy is removed*, not *which directions are removed* (R1b). So the
+verdict is right, and it was right for the wrong reason — both facts stand. Around it: `H_sign-fix`
+is **refuted** (signed codes are 69× worse in Δppl, R11); the atom-set agreement across independent
+re-estimations is exactly what the shared subspace predicts (`H_subspace-explains`, R5); and the
+distortion frontier shows that **R² is not a scalar property of a forward** — at matched fidelity the
+corruption's geometry swings the behavioural cost by orders of magnitude (R10). Three of this
+program's own methods are bounded as a result, and three claims in GRAIN's result doc are corrected
+against artifacts (R2, R3, R5).
 
 ---
 
