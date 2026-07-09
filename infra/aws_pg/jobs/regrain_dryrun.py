@@ -8,10 +8,13 @@ REGRAIN suite) and fails loud on any red test. Freeze is blocked until this job 
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
-SUITES = ("infra/pg/tests/test_grain_bsf.py", "infra/pg/tests/test_regrain_core.py")
+SUITES = ("infra/pg/tests/test_grain_bsf.py", "infra/pg/tests/test_regrain_core.py",
+          "infra/pg/tests/test_regrain_job_invariants.py")
+PASSED_RE = re.compile(r"(\d+) passed")
 
 
 def main():
@@ -31,16 +34,21 @@ def main():
         slug = pathlib.Path(suite).stem
         (out / f"pytest_{slug}.log").write_text(proc.stdout + "\n---STDERR---\n" + proc.stderr)
         tail = proc.stdout.strip().splitlines()[-12:]
-        summary["suites"][slug] = {"returncode": proc.returncode, "tail": tail}
+        m = PASSED_RE.search(proc.stdout)
+        summary["suites"][slug] = {"returncode": proc.returncode, "tail": tail,
+                                   "n_passed": int(m.group(1)) if m else 0}
         print(f"\n===== {suite} (rc={proc.returncode}) =====")
         print(proc.stdout[-6000:])
         if proc.returncode != 0:
             print(proc.stderr[-3000:])
         rc_all |= proc.returncode
+    summary["n_passed_total"] = sum(v["n_passed"] for v in summary["suites"].values())
     summary["green"] = rc_all == 0
     (out / "metrics.json").write_text(json.dumps(summary, indent=2))
     assert rc_all == 0, f"dry-run suites RED (rc={rc_all}) — freeze blocked"
-    print("REGRAIN_DRYRUN_OK")
+    print("REGRAIN_DRYRUN_OK", json.dumps(
+        {k: v["n_passed"] for k, v in summary["suites"].items()}
+        | {"total": summary["n_passed_total"]}))
 
 
 if __name__ == "__main__":

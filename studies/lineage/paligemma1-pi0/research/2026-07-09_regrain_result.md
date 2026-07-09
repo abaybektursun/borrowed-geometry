@@ -770,8 +770,8 @@ contrast; no claim.
 
 ## Provenance
 
-Artifacts under `s3://pg-lineage-769063704696/results/`: `regrain_dryrun` (17/17 inherited + 53
-new), `regrain_offline`, `regrain_gate0`, `regrain_c_disc`, `regrain_c_sealed`, `regrain_c_energy`,
+Artifacts under `s3://pg-lineage-769063704696/results/`: `regrain_dryrun` (17/17 inherited + 62
+new = 79 passed), `regrain_dryrun2` (the same suites + 34 job-invariant cases = 113 passed), `regrain_offline`, `regrain_gate0`, `regrain_c_disc`, `regrain_c_sealed`, `regrain_c_energy`,
 `regrain_pipeA` (`c_energy` · `harvest` · `i_factorial` · `i_frontier`), `regrain_pipeB`
 (`h_stream` · `b_blocks` · `f_steer`), `regrain_d`, `regrain_e`, `regrain_g`, `regrain_figs`.
 Every dictionary banked with its config + data-manifest sha. No baseline number in this document is
@@ -789,4 +789,4 @@ was that `green` was written *before* the last statement in all fifteen jobs, so
 could not report its own failure — the same shape as the saturating `em_reproduces` control (R1) and
 the two-sided stream rule caught pre-freeze (A7). `green` is now the last statement each job
 executes, both drivers now halt on a nonzero `STATUS`, and
-`infra/pg/tests/test_regrain_job_invariants.py` pins the invariant structurally. See journal E17.
+`infra/pg/tests/test_regrain_job_invariants.py` pins the invariant structurally (34 cases, run green on `regrain_dryrun2` — not merely asserted). See journal E17.

@@ -879,6 +879,11 @@ Fixes, all pre-existing-artifact-preserving:
 4. New `infra/pg/tests/test_regrain_job_invariants.py` pins both invariants structurally
    (green-is-last; no `try/except` in job science), parameterised over every `regrain_*.py` job, so
    the next job to copy the old template fails at test time rather than at hour six of a GPU run.
+   It is wired into the dry-run job and **run**, not asserted: `results/regrain_dryrun2`,
+   `STATUS exit=0`, **113 passed** (17 inherited `test_grain_bsf` + 62 `test_regrain_core` + 34
+   invariant cases). That also settles a number I had been quoting from memory — the result doc said
+   "17/17 inherited + 53 new" while the index said "79 weight-free tests"; the artifact says 17 + 62
+   = 79. Both documents now cite the run.
 
 The reconciler did its job. I nearly did not do mine — the artifacts were green, the results were
 already written up, and the tempting read was "green artifact, complete results, stale exit code."
