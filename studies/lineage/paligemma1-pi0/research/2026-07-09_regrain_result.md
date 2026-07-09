@@ -52,7 +52,7 @@ blank-image wikitext ppl at **n_seq = 120, frozen program-wide** (GRAIN's T3 ran
 Δppl values are not comparable and are never quoted here). `grain|`-salted item halves REUSED after
 a clean sealed-exposure audit (1246 discovery / 1154 sealed VQA items).
 
-**Six pre-freeze amendments (§0.5)** were forced by auditing the draft spec against the banked GRAIN
+**Seven pre-freeze amendments (§0.5)** were forced by auditing the draft spec against the banked GRAIN
 *artifacts* rather than its prose. Two changed a verdict's meaning, and both are reported below as
 results in their own right (A1, A3). Two more (A4, A5) corrected factual claims the draft made about
 its own parent.
@@ -776,3 +776,17 @@ new), `regrain_offline`, `regrain_gate0`, `regrain_c_disc`, `regrain_c_sealed`, 
 (`h_stream` · `b_blocks` · `f_steer`), `regrain_d`, `regrain_e`, `regrain_g`, `regrain_figs`.
 Every dictionary banked with its config + data-manifest sha. No baseline number in this document is
 quoted from prose.
+
+**Audit note (a third signal that could not fail).** Two prefixes — `regrain_offline` and
+`regrain_c_disc` — carry `STATUS exit=1`. Both died on a stale dict key inside their trailing
+summary `print`, *after* writing a complete `green: True` artifact (`mdl["0.2"]` after the key
+became `"0.20"`; `rho_is_binding` after the rename to `rho_stopped_before_cap`). Both artifacts were
+verified complete against their final sections before this document was trusted: `c_disc` carries
+`bstar` (25 atoms), `median_seed 0`, `delta_C`, `em_span`, `nulls` and 13 `promoted_cells`;
+`offline` carries `adjudication_smoke`. Every consumer exited `0`, and `c_sealed` re-derives its
+constructions from the artifact behind asserts. **No result in this document changes.** The defect
+was that `green` was written *before* the last statement in all fifteen jobs, so a completion flag
+could not report its own failure — the same shape as the saturating `em_reproduces` control (R1) and
+the two-sided stream rule caught pre-freeze (A7). `green` is now the last statement each job
+executes, both drivers now halt on a nonzero `STATUS`, and
+`infra/pg/tests/test_regrain_job_invariants.py` pins the invariant structurally. See journal E17.

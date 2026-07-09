@@ -1,6 +1,6 @@
 # REGRAIN — execution journal
 
-Spec: `2026-07-09_regrain_spec.md` (with pre-freeze amendments §0.5 A1–A6).
+Spec: `2026-07-09_regrain_spec.md` (with pre-freeze amendments §0.5 A1–A7).
 Branch: `science/regrain`, worktree `../ntm-frozen-gemma-regrain`, based on `science/grain` tip
 (85f520b). Parent: GRAIN, closed 2026-07-09 (`grain-closeout-2026-07-09`).
 
@@ -832,3 +832,54 @@ sharply low-dimensional against a null built from **mixed-stream** rows (stable 
 but the *real* statistic is unchanged on **image-token** rows (1.619) while the null collapses to
 2.061. The margin was mostly the image-vs-text partition, not within-concept geometry. §14's rule that
 no geometry panel ships without its own matched null is what caught it.
+---
+
+## E17 — 2026-07-09 · Ops closeout found a status signal that could not fail
+
+`pg reconcile` flagged `results/regrain_c_disc` and `results/regrain_offline` as **FAILED**. Both
+had `STATUS exit=1`. Both had already written `green: True` artifacts that downstream jobs consumed
+and that this workstream's headline results rest on. That combination should not be possible, so I
+pulled the tracebacks rather than assume the reconciler was noisy.
+
+```
+regrain_offline.py:206   mdl_20pct = mdl["0.2"]["total"]                    -> KeyError: '0.2'
+regrain_c_disc.py:307    rep["reference"]["rho_is_binding"]                 -> KeyError: 'rho_is_binding'
+```
+
+Both are **stale keys in the final summary `print(...)`**, from my own mid-run renames
+(`f"{frac:.2f}"` turned `"0.2"` into `"0.20"`; `rho_is_binding` became `rho_stopped_before_cap`).
+Both crashed *after* `rep["green"] = True; _w()` had already written the artifact.
+
+**Scientific impact: none, and I verified that rather than asserting it.** Both artifacts reached
+their final section — `c_disc` has all 27 keys including `bstar` (25 atoms), `median_seed 0`,
+`delta_C`, `em_span`, `nulls`, and 13 `promoted_cells`; `offline` has all 10 including
+`adjudication_smoke`. Every consumer exited clean (`c_sealed`, `c_energy`, `e_atlas`, `f_steer`,
+`gallery` all `exit=0`), and `c_sealed` re-derives its constructions from the artifact behind
+asserts. Of 14 S3 prefixes, exactly these two are nonzero; both pipelines are `exit=0`.
+
+**Process impact: real, and worse than the two bugs.** I audited the other twelve jobs and found the
+same shape in *every one of them* — `green = True; _w()` followed by a summary print that indexes
+`rep` with string literals. Nothing enforced that green meant *survived*. Two jobs happened to hold a
+stale key; the other twelve were one rename away from the same silent state. And the drivers
+(`regrain_drive_cpu.sh`, `regrain_drive2.sh`) gate the next arm on exactly that flag, so a
+green-but-dead producer would have released a sealed-half consumer against it.
+
+This is the same failure family as the saturating `em_reproduces` clause in R1 and the two-sided
+`adjudicate_stream` rule I caught pre-freeze (A7): **a decision signal wired so that it cannot report
+the failure it exists to report.** There, a control that could only pass; here, a completion flag that
+could only be green.
+
+Fixes, all pre-existing-artifact-preserving:
+
+1. Corrected both stale keys.
+2. **`green` is now the last statement every job executes** (AST-verified reorder across all 15
+   jobs; only `_w()` and an immediate `return` may follow it).
+3. `wait_for_green` / `wait_green` in both drivers now poll `STATUS` too: a nonzero exit halts the
+   driver loudly instead of being masked by a green flag.
+4. New `infra/pg/tests/test_regrain_job_invariants.py` pins both invariants structurally
+   (green-is-last; no `try/except` in job science), parameterised over every `regrain_*.py` job, so
+   the next job to copy the old template fails at test time rather than at hour six of a GPU run.
+
+The reconciler did its job. I nearly did not do mine — the artifacts were green, the results were
+already written up, and the tempting read was "green artifact, complete results, stale exit code."
+The exit code was right and the flag was wrong.

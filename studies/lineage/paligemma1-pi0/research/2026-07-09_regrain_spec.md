@@ -46,11 +46,13 @@ pointers); verified at Gate-0. Never the shared main worktree.
 
 ---
 
-## §0.5 Pre-freeze amendments (A1–A6) — authored 2026-07-09 from the parent ARTIFACTS
+## §0.5 Pre-freeze amendments (A1–A7) — authored 2026-07-09 from the parent ARTIFACTS
 
 The draft above was audited against the banked GRAIN artifacts (not its result prose) before any
-freeze tag. Six load-bearing claims did not survive. Each amendment is stated with the artifact
-that forced it. **All six are pre-freeze**; none is a post-unblind rule change.
+freeze tag. Six load-bearing claims did not survive (A1–A6). A7 has a different provenance: it came
+from reviewing my own adjudicator code before Arm H ran, not from the artifacts. Each amendment is
+stated with the artifact
+that forced it. **All seven are pre-freeze**; none is a post-unblind rule change.
 
 **A1 — Arm D's canonicity threshold is RETIRED; the rule becomes a canonicity-matched surrogate
 null.** `grain_s_atlas/out/metrics.json` gives, for S_action: `jaccard_mean` 0.60 against a
