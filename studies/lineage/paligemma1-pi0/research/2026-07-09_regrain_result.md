@@ -461,6 +461,16 @@ land.)*
   independent pre-flight review of the pipeline jobs; disclosed rather than silently changed.
 - The energy ladder (R1b) is discovery-side and exploratory. It does not re-adjudicate R1, and the
   sealed half was not re-opened to test it.
+- **Arm I's dictionaries are not GRAIN's.** They are trained on 1M rows/site (vs 200k) *and* on
+  √d-normalized activations (`x_scale` = 0.4775 at L0, the paper's `E‖x‖₂ = √d`), which GRAIN did not
+  apply. The normalization is applied identically to every config, so it cannot confound the
+  factorial's moved variables (code sign, block size) — but Arm I's absolute FVU/Δppl are **not**
+  comparable to GRAIN's, and no such comparison is made. The only cross-study number quoted is the
+  *direction* of the gate outcome, and even that is qualified by the band-variance finding (R11).
+- Arm C used the **GRAIN** m=1 dictionary (200k rows, no √d normalization) for seed 0, and retrained
+  seeds 1–2 with the identical GRAIN recipe. Arm C and Arm I therefore measure different
+  dictionaries by construction; this is intentional (Arm C's MDE rides the *banked, already-faithful*
+  dictionary, per spec §4) and is why the C0 re-gate was run.
 
 ## Provenance
 
