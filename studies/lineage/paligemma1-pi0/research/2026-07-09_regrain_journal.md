@@ -414,3 +414,60 @@ dictionary fails its own text splice gate **while reconstructing no worse**
 `em_reproduces` clause in `adjudicate_atom_handle` is deliberately **left alone** — it fired, and its
 verdict is the verdict of record. Arm B keeps the same (unchanged) adjudicator so B and C stay
 comparable, and merely *reports* the informative off-target ratio beside the frozen clause.
+
+---
+
+## E10 — 2026-07-09 · I1 harvest GREEN; I2 factorial run 1 → **Grassmann arm INVALID (my bug)**
+
+**Harvest (I1).** 1,000,000 rows/site at both L0 and L14, realized mix exactly 800k VL : 200k text.
+`x_scale` = 0.4775 (L0), 0.1836 (L14). 440 text windows. 5 disjoint S_vl draws banked.
+**Firewall verified directly**: widening the VQA stream from 2400 to 8000 items yields 4078
+discovery / 3922 sealed, and **0 of GRAIN's 1154 sealed hashes appear in the widened discovery set**
+— the split is a hash rule, so it is index-independent by construction, and the assert proves it.
+
+**I2 run 1: the Grassmannian arm is a bug, not a result.** All four `grass_b*` configs report
+held-out FVU **8.75 → 18.01** (reconstruction *worse than the mean*) and `mean_block_l0` **3365.7**
+against `k_blk = 96`.
+
+Root cause, mine: I made Grassmannian selection **per-sample** (correctly — the paper's App. D says
+so) but left the house BatchTopK **inference threshold** in the encode path. That threshold is
+learned as the smallest selected block norm. Under *batch-level* selection that is a valid global
+cutoff. Under *per-sample* selection it is the smallest k-th-largest norm **across rows**, which is
+far below the typical row's cutoff — so the thresholded forward admitted ~3366 blocks instead of 96
+and the decode overshot by ≈ W/d. **A Grassmannian BSF has no threshold to learn; Π_ℓ is a hard
+count.** Fixed: `encode` ignores `use_threshold` entirely, the trainer's threshold EMA is deleted,
+and a positive sentinel is left only so `load_bank_any`'s BatchTopK guard still passes. Two tests
+pin it.
+
+**Second bug, inherited.** `em_band`'s cosine was summed over 20480 rows and divided by 20000 (the
+last slice over-reads `Xho`), producing `cosine_recon = 1.0043` — an impossible value. It comes
+straight from `grain_train.py`. `E_t` and `tr` are ratios and were unaffected, so `r_e` and the em
+bands are correct; only the reported cosine was wrong. Fixed with an assert.
+
+**The vanilla 2×2 is UNAFFECTED and already answers the sign question.** It rides the
+house-validated `BlockTopKSAE` path (`mean_block_l0` 93.0 / 96, dead-latent fraction 0.163 for
+rectified and 0.000 for signed — the `f != 0` fix working). At L0, 1M rows, matched everything:
+
+| config | FVU | ΔVQA | Δppl | rotated-error Δppl | gate |
+|---|---|---|---|---|---|
+| vanilla_rect_m1 | **0.0151** | −0.0100 | **2.308** | 1.471 | fail (ppl by 0.31) |
+| vanilla_sign_m1 | 0.0459 | **−0.2917** | **159.50** | 3.882 | fail |
+| vanilla_rect_m4 | 0.0285 | −0.1800 | 4.336 | 2.193 | fail (vqa) |
+| vanilla_sign_m4 | 0.0623 | −0.2900 | 11.576 | 5.517 | fail |
+
+**H_sign-fix is refuted, and hard.** Signed codes do not restore splice faithfulness — they destroy
+it. At m=1 the signed code is 3× worse in FVU and **69× worse in Δppl** (159.5 vs 2.31) than the
+rectified code trained on identical data with an identical protocol. At m=4 signed is worse on both
+legs. Rectification was not the cause of the block class's behavioural failure; removing it makes
+everything worse. **This is exactly the direction the planted-circle diagnostic warned about (E1):
+with a learned `b_dec`, the paper's cone restriction is not what binds this instrument.**
+
+Also note `vanilla_rect_m1` now fails its gate by **0.31 ppl** (Δppl 2.308 vs an em-ppl band of
+1.503 ± 0.461 → threshold 2.003) — while GRAIN's dictionary, trained on 5× less data, *passed* at
+Δppl 3.489 against a band of 1.995 ± 1.608. The splice got **better** (2.31 vs 3.49) and the verdict
+got **worse**, because the em-ppl band's half-width shrank from 1.61 to 0.46. Third independent
+demonstration that the v2 gate's verdict is a property of the band's seed variance as much as of the
+featurizer (cf. E3, E6).
+
+Re-running I2 with the fix. The **frontier (I3) is unaffected** — it uses the GRAIN banked m=1
+dictionary, not the factorial's.

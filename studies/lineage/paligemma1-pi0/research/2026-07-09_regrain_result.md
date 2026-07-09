@@ -331,6 +331,83 @@ across directions the dictionary barely uses, rather than concentrating on the a
 drives — consistent with COMWRITE's MLP-commons being a distinct, low-usage subspace, and with the
 invariant-core picture in which adaptation lives *outside* the heavily-used core.
 
+### R10 — **The distortion frontier: reconstruction fidelity R² does not determine behavioural cost**
+
+`regrain_pipeA/out/i_frontier/frontier.json`. The BSF paper's App. G.1 protocol adapted from a
+*frozen probe* to the **live forward**: four corruption families applied at the L0 hook, each swept
+and reported against its realized `R²(x, x') = 1 − ‖x'−x‖²/‖x−x̄‖²` (the paper's definition,
+verbatim). 200 discovery items, blank-image ppl at n_seq=120.
+
+| family | level | R² | ΔVQA | Δppl |
+|---|---|---|---|---|
+| gauss | σ = 0.2·rms | 0.9439 | **+0.003** | +0.45 |
+| em_abl | rank 128 | 0.9362 | −0.048 | **+26.8** |
+| quant | Δ = 0.8·rms | 0.9546 | **−0.213** | +0.68 |
+| gauss | σ = 0.4·rms | 0.7758 | −0.117 | +3.90 |
+| em_abl | rank 512 | 0.7225 | −0.620 | **+33,090** |
+| rot_err | α = 1 | 0.9734 | −0.002 | +2.13 |
+| **m=1 true splice (anchor)** | — | **0.9734** | **−0.010** | **+3.489** |
+
+**At matched R², the corruption's geometry changes the behavioural cost by orders of magnitude.**
+Isotropic Gaussian noise at R² = 0.944 costs +0.45 ppl; a rank-128 low-rank removal at R² = 0.936
+costs +26.8. At R² ≈ 0.72–0.78 the gap is +3.9 ppl (Gaussian) versus **+33,090** (rank-512 removal).
+Per-coordinate quantization is the mirror image: it breaks **VQA** at R² = 0.955 while leaving ppl
+untouched (+0.68).
+
+Read off as tolerance curves ("the R² at which each readout first loses 5 % of its clean value"):
+
+| family | VQA breaks at R² | ppl breaks at R² |
+|---|---|---|
+| quant | 0.9546 | 0.8721 |
+| gauss | 0.7758 | 0.7758 |
+| em_abl | 0.9362 | 0.9867 |
+| rot_err | 0.5748 | 0.9734 |
+
+**R5 is a MISS as stated and a stronger result than stated.** I predicted "the PG1 forward tolerates
+R² ≈ 0.9 corruption at L0 before VQA moves". There is **no single tolerance**: it ranges from 0.955
+(quantization) to 0.776 (Gaussian) to 0.575 (rotated error) for the *same* readout on the *same*
+forward. **R² is not a scalar property of the forward, so it cannot rank featurizers** — which is
+precisely the axis the paper's frozen-probe protocol uses to place them (Fig. 6). Two featurizers
+that reconstruct equally well can differ arbitrarily in what they do to the network. This is the
+sharpest available statement of why a **forward-splice behavioural gate** is a new and necessary
+criterion for this instrument class (§15 leg (a)).
+
+The anchor makes the same point locally: the m=1 splice and its own rotated-error null sit at the
+**identical** R² = 0.9734 and differ by **1.36 ppl** (3.489 vs 2.126) — the direction-carried
+component of the reconstruction error. At that same R², a rank-64 energy-matched removal costs
++4.29 ppl.
+
+### R11 — Arm I run 1: **H_sign-fix is refuted** (the Grassmannian arm was a bug, and is re-running)
+
+`regrain_pipeA/out/i_factorial/gates.json` (run 1). The **vanilla 2×2** rides the house-validated
+`BlockTopKSAE` path (`mean_block_l0` 93.0 / 96) and is valid. All four configs share identical data
+(1M L0 rows), steps, batch, LR, init protocol and √d normalization; only the code's **sign** and the
+**block size** move.
+
+| config | FVU | ΔVQA | Δppl | rotated-error Δppl |
+|---|---|---|---|---|
+| **vanilla_rect_m1** | **0.0151** | −0.0100 | **2.308** | 1.471 |
+| **vanilla_sign_m1** | 0.0459 | **−0.2917** | **159.50** | 3.882 |
+| vanilla_rect_m4 | 0.0285 | −0.1800 | 4.336 | 2.193 |
+| vanilla_sign_m4 | 0.0623 | −0.2900 | 11.576 | 5.517 |
+
+**Signed codes do not restore splice faithfulness — they destroy it.** At m=1 the signed code is 3×
+worse in held-out FVU and **69× worse in Δppl** (159.5 vs 2.31) than the rectified code. At m=4 it is
+worse on both legs. **Rectification was not the cause of the block class's behavioural failure**;
+removing it makes every metric worse. R3 (`H_sign-fix`) is a **MISS**, in the direction the
+planted-circle diagnostic predicted once `b_dec` was found to be learned (R6).
+
+*(The four Grassmannian configs in run 1 were invalidated by an inference-threshold bug of mine —
+`mean_block_l0` 3366 against `k_blk` 96, FVU 8.75–18.01. A Grassmannian BSF has no threshold to
+learn: Π_ℓ is a hard per-sample count. Fixed, pinned by two tests, and re-running. Until it lands,
+`H_class-boundary` is **not** claimed — no signed b ≤ 4 config has yet had a fair trial.)*
+
+A third instrument fact, independent of both: `vanilla_rect_m1` **fails** its gate by 0.31 ppl
+(Δppl 2.308 vs an em-ppl band of 1.503 ± 0.461 → threshold 2.003), while GRAIN's dictionary, trained
+on 5× less data, **passed** at Δppl 3.489 against a band of 1.995 ± 1.608. The splice got *better* and
+the verdict got *worse*, because the band's half-width shrank from 1.61 to 0.46. **The v2 em-calibrated
+gate's verdict is as much a property of the band's seed variance as of the featurizer** (cf. R3).
+
 *(Sections for Arms I, B, D-final, E, F, H and the Arm-C energy diagnostic are appended as they
 land.)*
 
