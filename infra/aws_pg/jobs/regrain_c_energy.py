@@ -117,31 +117,85 @@ def main():
                           "E_union": removed_energy(Xe, GB.union_Q(Wd, 1, energy_core), hbar)}
     _w()
 
-    # ---- rank-AND-energy-matched random unions (the control the em-span could not be) ----
+    # ---- an ENERGY LADDER of rank-matched nulls (the control the em-span could not be) ----
     #
-    # Rejection-sampling a 25-atom union on its TOTAL removed energy does not converge: B*'s atoms
-    # sit at a median energy percentile of 0.97 (5 of 25 above the 99th), so a union drawn from any
-    # pool broad enough to sample freely lands far below E_b (measured: 0/4000 within ±5%).
-    # Instead, match the per-atom energy MARGINAL decile-by-decile — the same construction A2 uses
-    # for usage, applied to the nuisance that actually drove selection. The realized union energy is
-    # then reported, not assumed.
+    # Two facts, both measured, shape this:
+    #   (i)  rejection-sampling a 25-atom union on its TOTAL removed energy does not converge —
+    #        B*'s atoms sit at a median energy percentile of 0.97 and 0/4000 random unions landed
+    #        within ±5% of E_b;
+    #   (ii) matching each atom's MARGINAL energy (the A2 construction, applied to the right
+    #        nuisance) still lands at E/E_b ≈ 0.55, because B*'s atoms are mutually CORRELATED in a
+    #        way that inflates their span's captured energy: E_b / Σ_j e_j = 1.139, whereas a set of
+    #        near-orthogonal atoms of the same marginal energies captures ≈ Σ_j e_j.
+    #
+    # So the ladder carries three rank-25 nulls, each reported with its realized E/E_b:
+    #   marginal_matched   per-atom energy marginal matched, correlation structure NOT matched
+    #   union_matched      the union's removed energy matched to ±5% (random subset of the top-M
+    #                      energy atoms, M searched per seed) — the control the em-span should be
+    #   energy_core        the top-25 atoms by energy outright (no alignment, no causal screen)
     active_mask = torch.zeros(atom_energy.numel(), dtype=torch.bool)
     active_mask[active] = True
     strata_e = RC.usage_strata(atom_energy, active_mask, n_strata=N_STRATA)
-    matched = []
+    ladder = {}
+
+    def _E(atoms):
+        return removed_energy(Xe, GB.union_Q(Wd, 1, list(atoms)), hbar)
+
+    marg = []
     for i in range(3):
         pick = RC.usage_matched_union(bstar, strata_e, seed=4242 + i)
-        E = removed_energy(Xe, GB.union_Q(Wd, 1, pick), hbar)
-        matched.append({"atoms": pick, "E_union": E, "E_ratio": E / E_b})
-    ratios = [m["E_ratio"] for m in matched]
-    rep["energy_matched_unions"] = {
-        "construction": f"energy-stratified ({N_STRATA} strata on log removed energy), "
-                        "the A2 machinery applied to the RIGHT nuisance",
-        "n_strata": N_STRATA, "draws": matched, "E_ratios": ratios,
-        "mean_E_ratio": float(np.mean(ratios))}
+        E = _E(pick)
+        marg.append({"atoms": pick, "E_union": E, "E_ratio": E / E_b,
+                     "union_over_sum": E / float(atom_energy[pick].sum())})
+    ladder["marginal_matched"] = marg
+
+    def draw_from_topM(M, seed):
+        """25 atoms drawn from the M highest-energy active atoms (B* excluded)."""
+        pool = [x for x in order_e[:M] if x not in set(bstar)]
+        if len(pool) < k:
+            return None
+        g2 = torch.Generator().manual_seed(seed)
+        return [pool[i] for i in torch.randperm(len(pool), generator=g2)[:k].tolist()]
+
+    uni = []
+    for i in range(3):
+        seed = 909 + i
+        grid = [25, 30, 40, 60, 100, 200, 400, 800, 1600, 3200, len(order_e)]
+        grid = [m for m in grid if m >= k + len(bstar)]
+        pts = [(m, _E(draw_from_topM(m, seed))) for m in grid]
+        pts = [(m, e) for m, e in pts if e is not None]
+        lo_m = max([m for m, e in pts if e >= E_b] or [grid[0]])
+        hi_m = min([m for m, e in pts if e < E_b] or [grid[-1]])
+        best = min(pts, key=lambda p: abs(p[1] - E_b))
+        for _ in range(10):                                   # bisect on M
+            mid = (lo_m + hi_m) // 2
+            if mid in (lo_m, hi_m):
+                break
+            pick = draw_from_topM(mid, seed)
+            E = _E(pick)
+            if abs(E - E_b) < abs(best[1] - E_b):
+                best = (mid, E)
+            if E >= E_b:
+                lo_m = mid
+            else:
+                hi_m = mid
+        M, E = best
+        pick = draw_from_topM(M, seed)
+        uni.append({"atoms": pick, "M": M, "E_union": E, "E_ratio": E / E_b,
+                    "union_over_sum": E / float(atom_energy[pick].sum())})
+    ladder["union_matched"] = uni
+    rep["energy_ladder"] = {
+        "E_bstar_union": E_b,
+        "bstar_union_over_sum": E_b / float(atom_energy[bstar].sum()),
+        "marginal_matched_E_ratios": [m["E_ratio"] for m in marg],
+        "union_matched_E_ratios": [u["E_ratio"] for u in uni],
+        "union_matched_M": [u["M"] for u in uni],
+        "energy_core_E_ratio": rep["energy_core"]["E_union"] / E_b,
+        "draws": ladder}
     _w()
-    assert all(0.6 <= r <= 1.6 for r in ratios), \
-        f"energy-stratified unions did not land near E_b (ratios {ratios}) — report and halt"
+    ur = [u["E_ratio"] for u in uni]
+    assert all(0.85 <= r <= 1.15 for r in ur), \
+        f"union-matched search failed to bracket E_b (ratios {ur}) — report and halt"
 
     # ---- behaviour on the DISCOVERY half ----
     sha, _ = RS.pinned_pg1_sha("/tmp/regrain")
@@ -176,20 +230,31 @@ def main():
     e_full = cell("full_read", slice_k(V, RS.K_READ))
     e_b = cell("bstar", Qb)
     e_core = cell("energy_core", GB.union_Q(Wd, 1, energy_core))
-    e_match = [cell(f"energy_matched_{i}", GB.union_Q(Wd, 1, m["atoms"]))
-               for i, m in enumerate(matched)]
+    e_marg = [cell(f"marginal_matched_{i}", GB.union_Q(Wd, 1, m["atoms"]))
+              for i, m in enumerate(marg)]
+    e_uni = [cell(f"union_matched_{i}", GB.union_Q(Wd, 1, u["atoms"]))
+             for i, u in enumerate(uni)]
 
-    em_mean = float(np.mean(e_match))
+    dC = float(cd["delta_C"]["value"])
+    m_mean, u_mean = float(np.mean(e_marg)), float(np.mean(e_uni))
     rep["headline"] = {
-        "effect_full_read": e_full, "effect_bstar": e_b, "effect_energy_core": e_core,
-        "effect_energy_matched_mean": em_mean, "effect_energy_matched": e_match,
-        "bstar_over_energy_matched": (e_b / em_mean) if em_mean > 1e-6 else None,
-        "energy_core_reproduces_bstar": bool(abs(e_core - e_b) <= float(cd["delta_C"]["value"])),
-        "energy_matched_reproduces_bstar": bool(em_mean >= e_b - float(cd["delta_C"]["value"])),
-        "reading": ("If the energy-matched random unions reproduce B*, then B* is the high-energy "
-                    "core of the embedding residual and its causal effect is an energy effect. If "
-                    "they do not, B* carries direction-specific causal load that neither the "
-                    "saturated em-span nor the low-energy rank-matched unions could reveal.")}
+        "effect_full_read": e_full, "effect_bstar": e_b,
+        "effect_energy_core": e_core,
+        "effect_marginal_matched_mean": m_mean, "effect_marginal_matched": e_marg,
+        "effect_union_matched_mean": u_mean, "effect_union_matched": e_uni,
+        "E_ratio_union_matched": [u["E_ratio"] for u in uni],
+        "E_ratio_marginal_matched": [m["E_ratio"] for m in marg],
+        "E_ratio_energy_core": rep["energy_ladder"]["energy_core_E_ratio"],
+        "bstar_over_union_matched": (e_b / u_mean) if u_mean > 1e-6 else None,
+        "union_matched_reproduces_bstar": bool(u_mean >= e_b - dC),
+        "energy_core_reproduces_bstar": bool(e_core >= e_b - dC),
+        "delta_C_from_c_disc": dC,
+        "reading": ("If the UNION-energy-matched random unions reproduce B*'s effect, then B* is "
+                    "the high-energy core of the embedding residual and its causal effect is an "
+                    "energy effect. If they do not, B* carries direction-specific causal load that "
+                    "neither the saturated em-span (rank 512) nor the low-energy rank-matched "
+                    "unions could reveal — and the compact-handle question is OPEN, not closed. "
+                    "This job adjudicates nothing: it is DISCOVERY-only and EXPLORATORY.")}
     rep["green"] = True
     _w()
     print("C_ENERGY_OK", json.dumps(rep["headline"], default=str))
