@@ -228,7 +228,41 @@ of magnitude more distinct tokens, where `½·|D|·log₂N / N` is small. Arm I'
 across block dimensions at this corpus size is reading the dictionary's parameter count as much as
 the code's structure**, and I4's selection is scoped accordingly.
 
-*(Sections for Arms I, B, D-final, E, F, G, H are appended as they land.)*
+### R9 — Arm G: fine-tuning's consensus write is *less* concentrated in the dictionary than the task is
+
+EXPLORATORY. `regrain_g/out/metrics.json`. COMWRITE's anatomy is verified to sit on the **same**
+base model and sha as REGRAIN (`google/paligemma-3b-pt-224`, `35e4f464…`), so the bridge is
+same-model. Its estimand is `U_wr(L,t;k)` = the top-k eigenvectors of the residual-facing consensus
+Gram over 24 PG1 fine-tunes, output side (`o_proj` / `down_proj`), banked as (2048,128) leave-one-out
+bases.
+
+**Site, and why.** Arm G runs at **L14 only, structurally**: the L0 dictionary featurizes the
+residual *entering* layer 0 — the embedding output — which no decoder `down_proj`/`o_proj` write can
+reach. A damage footprint there would be zero by construction, not by measurement. The L14
+dictionary sees writes from layers < 14, so `U_wr` is read at layer 13.
+
+Footprints over the 16,384 L14 atoms (top-8 share of the normalized footprint; a perfectly flat
+footprint gives 8/16384 = 0.000488):
+
+| footprint | top-8 share | vs Haar |
+|---|---|---|
+| Haar random 128-subspace | 0.000725 | 1.0× |
+| **consensus write, `down_proj`** | **0.001842** [0.00157, 0.00213] | **2.54×** |
+| consensus write, `o_proj` | 0.001775 [0.00158, 0.00195] | 2.45× |
+| **task activation footprint** | **0.041592** [0.02698, 0.04579] | **57×** |
+
+So the write **is** structured — 2.5× more concentrated than a Haar subspace, with a leave-one-out
+spread of only 7.7e-5 across four LOO draws — but it is **22.6× less concentrated than the task's own
+activation footprint**, and its top-8 atoms are **disjoint** from the task's top-8 (∅ overlap).
+
+**R11 is a MISS.** I predicted the damage footprint would be *more* concentrated than the task
+footprint. It is markedly less. The reading (exploratory): fine-tuning's consensus write spreads
+across directions the dictionary barely uses, rather than concentrating on the atoms the task
+drives — consistent with COMWRITE's MLP-commons being a distinct, low-usage subspace, and with the
+invariant-core picture in which adaptation lives *outside* the heavily-used core.
+
+*(Sections for Arms I, B, D-final, E, F, H and the Arm-C energy diagnostic are appended as they
+land.)*
 
 ---
 
