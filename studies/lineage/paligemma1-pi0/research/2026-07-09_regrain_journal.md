@@ -254,3 +254,79 @@ but the record should show it did not bite in the direction I predicted.
 (`r_e = 512`). So B\* is not a set of low-energy directions that happen to matter; it is a
 low-rank, very high-energy object. Whether its damage exceeds what removing that much energy does
 *at all* is exactly what the sealed `em_span` cell decides. Frozen and promoted; sealed pass next.
+
+---
+
+## E7 — 2026-07-09 · **Arm C2 SEALED UNBLIND (the MDE). Verdict: `H_no-atom-handle`.**
+
+`regrain_c_sealed`, 400 sealed items, touched once. ppl instrument reproduced the invcore artifact
+exactly before any cell was read (22.4258, Δ=0.0). Identity-hook cell equalled intact bitwise.
+Intact 0.5408, dead floor 0.0000, δ_C = 0.02938.
+
+| cell | RF | RF CI95 | effect | Δppl |
+|---|---|---|---|---|
+| full_read (k=128) | 0.5116 | [0.435, 0.591] | 0.4884 | +1744.4 |
+| **B\*** (25 atoms) | **0.7134** | [0.635, 0.797] | **0.2866** | **+1749.8** |
+| rand_uniform ×3 | 1.006 / 0.988 / 1.000 | — | ≈ 0.00 | +29.1 / +10.2 / +1.5 |
+| rand_usage ×3 (A2) | 0.972 / 0.957 / 0.969 | — | ≈ 0.03 | +114.4 / +13.0 / +97.7 |
+| em_span (rank 512) | **0.0000** | [0.000, 0.000] | 1.0000 | **+18578.6** |
+| equal_rank_span (k=25) | 0.9183 | [0.857, 0.981] | 0.0817 | +81.1 |
+
+**Gaps** (null − B\*), rule `CI-lo > δ_C = 0.0294`, BH q=0.10:
+
+| gap | value | CI-lo | p_BH | passes |
+|---|---|---|---|---|
+| uniform − B\* | +0.2845 | **+0.2052** | 0.0007 | ✅ |
+| usage-matched − B\* | +0.2527 | **+0.1742** | 0.0007 | ✅ |
+| equal-rank read span − B\* | +0.2049 | +0.1139 | 0.0007 | ✅ |
+| em_span − B\* | **−0.7134** | −0.7966 | 1.0000 | ✗ |
+
+ρ clears (0.2866 ≥ 0.2442). Rank efficiency **3.51×** over the read's own top-25 eigendirections.
+
+**The verdict fired on ONE clause, and that clause is broken.** Every other condition passed
+decisively. `compact` failed only because
+`em_reproduces = (effect_em ≥ effect_bstar − δ_C) = (1.0000 ≥ 0.2572)` is TRUE. But the em-span
+control returned **RF exactly 0.0000 and Δppl +18,579** — a dead model. The inequality
+`effect_em ≥ effect_bstar − δ` treats *"a random subspace of the same energy reproduced B\*"* and
+*"a random subspace of the same energy obliterated the network"* as the same event. In this regime
+the control carries **no information about B\***.
+
+This is an instrument defect I inherited from `adjudicate_grain` and re-froze into
+`adjudicate_atom_handle` without noticing it could saturate. The failure mode is general and worth
+naming: **the energy-matched random-subspace null is invalid for low-rank, high-energy objects.**
+Matching 25% of the residual energy costs rank 512; at that rank *every* random subspace is fatal,
+so the null cannot be beaten and cannot be failed — it can only saturate.
+
+**No post-unblind rule swap.** `H_no-atom-handle` is the verdict of record. The sealed half is
+touched once and is not touched again. What the rule cannot deliver, I will not retrofit.
+
+**What the sealed numbers *do* establish, independent of the broken clause:**
+
+1. B\*'s effect is real, replicable and nulled at **rank grain**: it beats matched-count random-atom
+   unions by +0.28 (uniform) and +0.25 (usage-matched), CI-lo far above δ_C, BH p = 0.0007.
+2. B\* beats the read's **own** top-25 eigendirections by **3.5×** at equal rank.
+3. B\* nevertheless recovers only **59%** of the full read's effect (0.2866 / 0.4884), so it is not
+   a *complete* handle even setting the em clause aside.
+4. **B\* is not selective in any useful sense.** Ablating 25 atoms raises blank-image ppl from 22.4
+   to ≈1772 (**Δppl +1749.8**) — statistically indistinguishable from ablating the *entire* 128-dim
+   read span (+1744.4) — while the random unions cost only +1.5 to +114. The frozen A3 clause
+   compares B\* to the full read (itself catastrophic) and therefore reports `selective = True`; the
+   *informative* comparison is to the random-union band, against which B\* is **15–1000× more
+   destructive off-target**.
+
+**The mechanism I now suspect, and the test for it.** span(B\*) is rank 25 and holds 25.0% of the
+residual energy. Its atoms were chosen by alignment-then-causal-effect — and causal effect at the
+embedding site may be nothing more than *energy*. If so, B\* is the **high-energy core of the
+embedding residual**, not a task-specific control surface; it beats random unions because random
+atoms carry little energy, and it destroys ppl because the high-energy core carries everything.
+A2's usage-matched null did not test this: I matched on mean |activation|, and the nuisance was
+**removed energy**.
+
+The control the situation calls for — rank-matched **and** energy-matched random-atom unions, plus
+the pure "energy core" (top-25 atoms by removed energy, no alignment, no causal screen) — is neither
+the saturated em-span nor the low-energy uniform/usage unions. It runs next as
+`regrain_c_energy`, **DISCOVERY-only, EXPLORATORY, adjudicating nothing**.
+
+**§16 scoring so far: R1 = MISS** (I predicted `H_atom-handle` CONFIRMED). R13's selectivity leg
+technically passes as frozen but the frozen comparator was the wrong one — recorded as a
+qualified hit at best, and argued down in the result doc.

@@ -1,4 +1,5 @@
 [
+  {"name": "c_energy", "module": "infra.aws_pg.jobs.regrain_c_energy", "args": "--cdisc-s3 s3://pg-lineage-769063704696/results/regrain_c_disc/out"},
   {"name": "harvest", "module": "infra.aws_pg.jobs.regrain_harvest", "args": ""},
   {"name": "i_factorial", "module": "infra.aws_pg.jobs.regrain_i_factorial", "args": "--harvest-s3 /work/out/harvest"},
   {"name": "i_frontier", "module": "infra.aws_pg.jobs.regrain_i_frontier", "args": "--harvest-s3 /work/out/harvest"}
