@@ -12,10 +12,12 @@ sealed half is touched once and is not touched again). This job runs the control
 actually calls for, on the DISCOVERY half, labelled EXPLORATORY, to find the MECHANISM:
 
   energy_core        the top-|B*| atoms by REMOVED ENERGY alone (no alignment, no causal screen)
-  energy_matched_k   random |B*|-atom unions from the same dictionary, resampled until their
-                     union's removed energy matches B*'s (±5%) — rank-matched AND energy-matched,
-                     which neither the em-span (rank 512) nor the uniform/usage unions (low energy)
-                     are
+  energy_matched_k   random |B*|-atom unions whose per-atom removed-energy MARGINAL is matched to
+                     B*'s, stratum by stratum — rank-matched AND energy-matched, which neither the
+                     em-span (rank 512) nor the uniform/usage unions (low energy) are.
+                     (Rejection-sampling the union's total energy does not converge: B*'s atoms sit
+                     at a median energy percentile of 0.97, and 0 of 4000 random unions landed
+                     within ±5% of E_b. Measured, not assumed.)
 
 The reading it adjudicates: is B* a task-specific control surface, or simply the high-energy core
 of the embedding residual — a set of directions selected, implicitly, for the energy they carry?
