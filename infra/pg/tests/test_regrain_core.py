@@ -88,20 +88,22 @@ def test_block_quality_counts_negative_only_signed_latents_as_alive():
     d, W = 8, 4
     torch.manual_seed(1)
     ae = GB.BlockTopKSAE(d, W, m=1, k_blk=2, signed=True)
-    with torch.no_grad():                       # force latent 0 strictly negative, latent 1 positive
+    with torch.no_grad():                       # latent 0 strictly negative, latent 1 positive
         ae.encoder.weight.zero_()
         ae.encoder.weight[0, 0] = -1.0
         ae.encoder.weight[1, 0] = 1.0
         ae.encoder.bias.zero_()
         ae.b_dec.zero_()
         ae.threshold.fill_(0.01)
-    X = torch.zeros(16, d)
-    X[:, 0] = 1.0                               # → latent 0 code = −1, latent 1 code = +1
-    q = GB.block_quality(ae, X, "cpu", n_tokens=16)
-    # 2 of 4 latents fire (one negative, one positive); the other 2 never fire
+    g = torch.Generator().manual_seed(2)
+    X = torch.randn(64, d, generator=g)         # needs real variance: block_quality asserts den > 0
+    X[:, 0] = torch.rand(64, generator=g) + 1.0  # → latent 0 code < 0, latent 1 code > 0, always
+    q = GB.block_quality(ae, X, "cpu", n_tokens=32)
+    # 2 of 4 latents fire (one only-negative, one only-positive); the other 2 never fire
     assert q["dead_latent_frac"] == pytest.approx(0.5), q
     f = ae.encode(X, use_threshold=True)
     assert float(f[:, 0].max()) < 0 and float(f[:, 1].min()) > 0
+    assert bool((f[:, 2:] == 0).all())
 
 
 def test_grassmann_charts_orthonormal_at_init_and_after_retraction():
@@ -711,8 +713,11 @@ def test_scaled_ae_is_transparent_in_original_units():
 
 def test_bank_roundtrip_blocktopk_signed_and_scaled(tmp_path):
     d, W = 16, 32
+    # the trainer records x_scale in cfg; save_bank_any RAISES if the arg disagrees, so the bank
+    # can never be written at a scale the featurizer was not trained at.
     ae, cfg = GB.train_block_sae(torch.randn(500, d), m=2, seed=0, device="cpu", dict_size=W,
-                                 r_active=4, steps=60, lr=1e-3, batch=64, warmup=10, signed=True)
+                                 r_active=4, steps=60, lr=1e-3, batch=64, warmup=10, signed=True,
+                                 x_scale=2.5)
     ae.threshold.fill_(0.01)
     p = tmp_path / "b.pt"
     RC.save_bank_any(ae, cfg, {"fvu": 0.1}, p, "sha", x_scale=2.5)
@@ -721,6 +726,8 @@ def test_bank_roundtrip_blocktopk_signed_and_scaled(tmp_path):
     assert isinstance(back, RC.ScaledAE) and back.x_scale == 2.5
     x = torch.randn(4, d)
     assert torch.allclose(back.encode(x), ae.encode(2.5 * x))
+    with pytest.raises(AssertionError):
+        RC.save_bank_any(ae, cfg, {}, tmp_path / "bad.pt", "sha", x_scale=1.0)
 
 
 def test_bank_roundtrip_grassmann(tmp_path):
