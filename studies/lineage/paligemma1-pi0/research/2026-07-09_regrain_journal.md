@@ -715,3 +715,74 @@ posting the best ΔVQA (E13): they under-serve text tokens. **Exploratory** — 
 
 **Seed canonicity** (Hungarian match of the top-512 used atoms across m=1 seeds): mean |cos| **0.2266**
 against a Haar floor of **0.0687** — 3.3× chance. The m=1 dictionaries agree modestly across seeds.
+
+---
+
+## E15 — 2026-07-09 · Arm H: `H_mixture` fires, **and its own evidence does not support it**
+
+`regrain_pipeB/out/h_stream/metrics.json`. Recipe = `vanilla_rect_m1` (I4 promoted nothing).
+L14, 1M rows: 200k pure-text, 800k pure-VL. Three dictionaries, same recipe, same steps.
+
+| arm | FVU (own) | FVU on text | FVU on VL | ΔVQA | Δppl | rot-err Δppl | direction-carried | vqa_ok | ppl_ok |
+|---|---|---|---|---|---|---|---|---|---|
+| pure_text | 0.1281 | **0.0880** | **0.8512** | **−0.4100** | **+7.379** | 2.600 | +4.78 | ✅ | ✅ |
+| pure_vl | 0.1052 | 0.4035 | 0.0923 | −0.0767 | +141.47 | 12.846 | +128.6 | ❌ | ❌ |
+| mixed | 0.1067 | 0.1670 | 0.0943 | −0.0483 | **+16.587** | 3.718 | +12.87 | ❌ | ❌ |
+
+**Frozen verdict: `H_mixture`** — the pure-text dictionary passes the text splice gate, so the 4:1 mix
+was the problem and per-stream is the recipe; L14 re-enters Arm B's scope.
+
+**Now look at how it passed.**
+
+| arm | Δppl | its own ppl threshold | margin |
+|---|---|---|---|
+| pure_text | +7.379 | **+19,540.743** | passes by 19,533 |
+| mixed | +16.587 | +6.868 | fails by 9.7 |
+| pure_vl | +141.47 | +9.427 | fails by 132 |
+
+`pure_text`'s em-ppl band is **+10,649.9 ± 8,890.8**. It is that large because the band is
+energy-matched to the dictionary's reconstruction error *on the mixed holdout*, and a text-only
+dictionary reconstructs image tokens catastrophically (**FVU on VL = 0.8512**). Its ΔVQA threshold is
+likewise −0.6272, so a **−0.41** VQA collapse also "passes". **The pure-text dictionary could have done
+2,600× the text-ppl damage and still cleared its gate.**
+
+This is **R12's pathology in its most extreme form, and the fifth independent demonstration of it**
+(E3, E6, E10, E13, here). `H_mixture` is the verdict of record — the rule was in code before the run
+and is not being swapped — but **the verdict is not supported by its own evidence.**
+
+**The counterfactual that matters.** Judged against a *neutral* reference — the **mixed** dictionary's
+own ppl threshold, +6.868 — the pure-text dictionary's Δppl of **+7.379 would FAIL, narrowly.**
+
+**What the absolute numbers do support.** Per-stream training genuinely helps the text stream:
+Δppl **16.587 → 7.379**, a 2.2× reduction. But it buys that by destroying the visual stream
+(ΔVQA −0.0483 → **−0.4100**; FVU on VL 0.094 → **0.851**). **A dictionary that cannot reconstruct image
+tokens is not a usable featurizer for a multimodal forward.** "Per-stream is the recipe" is not a
+recipe. The honest statement is that the L14 text collapse is *partly* a data-mix problem and cannot be
+fixed by per-stream training without abandoning the other stream.
+
+**A7 never got to run.** Its one-sided `H_prior-mismatch` clause fires only if the pure-text dictionary
+*fails* its own text gate. It "passed" via the broken band. For the record, its reconstruction advantage
+on text is real and large: **FVU on text 0.0880 vs the mixed dictionary's 0.1670** — nearly 2× better —
+which is exactly the input A7 was designed to read correctly had the behavioural leg gone the other way.
+
+**GRAIN's L14 text collapse replicates.** Mixed m=1 at L14: GRAIN **+15.97** (n_seq=60, 200k rows,
+no √d normalization); REGRAIN **+16.587** (n_seq=120, 1M rows, √d-normalized). Different instrument,
+different corpus, same collapse.
+
+**H3 — the error anatomy, and the attention-sink hypothesis is dead.**
+
+| position type | n | relative splice error | cosine(x̂, x) | mean activation norm |
+|---|---|---|---|---|
+| image | 20,000 | 0.2914 | 0.9552 | 227.68 |
+| text | 20,000 | 0.2388 | 0.9700 | 270.90 |
+| **BOS** | 3,387 | **0.0120** | **0.9999** | **2615.36** |
+
+BOS tokens carry ~10× the activation norm of content tokens and are reconstructed **essentially
+perfectly** (cosine 0.9999, relative error 1.2 %). **The splice error is carried by content tokens, not
+by the attention-sink/BOS tokens.** The "sink corruption drives the ppl collapse" hypothesis is
+falsified at L14: the sink is the one thing the dictionary gets right.
+
+**R10 scoring.** I predicted "`H_mixture` at m=1 (pure-text dict passes the text splice)". The label
+landed. But it landed through a threshold of +19,541, so the prediction is **a hollow hit**: right about
+the label, wrong about what the label would mean. The second half of R10 (block configs still fail at
+L14) was **not tested** — I4 promoted no block config, so the recipe fell back to m=1.

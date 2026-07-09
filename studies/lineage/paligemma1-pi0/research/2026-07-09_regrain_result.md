@@ -455,12 +455,18 @@ that exists at matched fidelity**: em-random ablation is low-rank **removal**, w
 R² = 0.987, while isotropic noise survives to R² = 0.776. So the "benign equal-energy perturbation"
 the band is meant to represent is in fact the worst case of that energy.
 
+Arm H supplies the extreme case (R16): a **text-only** dictionary reconstructs image tokens so badly
+(FVU on VL = 0.851) that its em-ppl threshold inflates to **+19,540.7**. Its actual damage is +7.379.
+**It could have done 2,600× the damage and still passed** — and on that basis the frozen rule declared
+`H_mixture`.
+
 > **Instrument result.** The em-calibrated splice-ppl gate is not a neutral reference. Its threshold
 > scales with the featurizer's own error energy, evaluated through the harshest available corruption
-> geometry. This is the fourth independent demonstration in this study that the v2 gate's verdict is a
-> property of its band rather than of the featurizer (cf. R3, R11), and the first showing the band is
-> *systematically mis-shaped* rather than merely noisy. It bounds every `INSTRUMENT-NULL` /
-> `grain1_only` verdict GRAIN issued under it.
+> geometry, so it grows without bound as a featurizer gets worse. This is the fifth independent
+> demonstration in this study that the v2 gate's verdict is a property of its band rather than of the
+> featurizer (R3, R11, R16, and twice in the journal), and the first showing the band is *systematically
+> mis-shaped* rather than merely noisy. **It bounds every `INSTRUMENT-NULL` / `grain1_only` verdict GRAIN
+> issued under it, and REGRAIN's own `H_class-boundary` (R11) and `H_mixture` (R16).**
 
 ### R13 — **The paper's MDL claim reproduces on a multimodal LM; its interior optimum does not**
 
@@ -557,7 +563,62 @@ text ppl leg (R11): they under-serve text tokens. **Exploratory — no causal te
 Seed canonicity (Hungarian match of the top-512 used atoms across m=1 seeds): mean |cos| **0.2266**
 against a Haar floor of **0.0687**.
 
-*(Sections for Arms B, F, H are appended as they land.)*
+### R16 — Arm H: `H_mixture` fires, and its own evidence does not support it
+
+`regrain_pipeB/out/h_stream/metrics.json`. L14, 1M rows (200k pure-text, 800k pure-VL), recipe
+`vanilla_rect_m1` (I4 promoted nothing). Three dictionaries, one recipe.
+
+| arm | FVU on text | FVU on VL | ΔVQA | Δppl | its own ppl threshold |
+|---|---|---|---|---|---|
+| **pure_text** | **0.0880** | **0.8512** | **−0.4100** | **+7.379** | **+19,540.7** |
+| pure_vl | 0.4035 | 0.0923 | −0.0767 | +141.47 | +9.427 |
+| mixed | 0.1670 | 0.0943 | −0.0483 | **+16.587** | +6.868 |
+
+**Frozen verdict: `H_mixture`.** The pure-text dictionary passes the text splice gate ⇒ the 4:1 mix was
+the problem; per-stream is the recipe.
+
+**But it passed by 19,533 ppl of margin.** Its em-ppl band (+10,649.9 ± 8,890.8) is that large because
+the band is energy-matched to the dictionary's reconstruction error on the *mixed* holdout, and a
+text-only dictionary reconstructs image tokens catastrophically (FVU on VL = 0.851). Its ΔVQA threshold
+is likewise −0.6272, so a −0.41 VQA collapse also "passes". **The verdict of record stands** (the rule
+was in code before the run; nothing is swapped) **but it is not supported by its own evidence.**
+
+**The counterfactual.** Against a *neutral* reference — the mixed dictionary's own ppl threshold,
++6.868 — the pure-text dictionary's Δppl of **+7.379 would fail, narrowly.**
+
+**What the absolute numbers do support.** Per-stream training genuinely helps the text stream
+(Δppl 16.587 → 7.379, a 2.2× reduction), but buys it by destroying the visual stream (ΔVQA −0.048 →
+−0.410; FVU on VL 0.094 → 0.851). **A dictionary that cannot reconstruct image tokens is not a usable
+featurizer for a multimodal forward.** "Per-stream is the recipe" is not a recipe. The L14 text collapse
+is *partly* a data-mix problem, and it cannot be fixed this way without abandoning the other stream.
+
+**A7 never got to run.** Its one-sided `H_prior-mismatch` clause fires only if the pure-text dictionary
+*fails* its own text gate; it "passed" via the broken band. For the record its reconstruction advantage
+on text is real: **FVU on text 0.0880 vs the mixed dictionary's 0.1670**, nearly 2× better — exactly the
+input A7 was designed to read correctly.
+
+**GRAIN's L14 collapse replicates.** Mixed m=1 at L14: GRAIN **+15.97** (n_seq=60, 200k rows, no √d
+normalization); REGRAIN **+16.587** (n_seq=120, 1M rows, √d-normalized). Different instrument, different
+corpus, same collapse.
+
+**H3 — the attention-sink hypothesis is falsified.** Per-position-type splice error of the mixed
+dictionary:
+
+| position type | n | relative error | cosine(x̂, x) | mean activation norm |
+|---|---|---|---|---|
+| image | 20,000 | 0.2914 | 0.9552 | 227.68 |
+| text | 20,000 | 0.2388 | 0.9700 | 270.90 |
+| **BOS** | 3,387 | **0.0120** | **0.9999** | **2615.36** |
+
+BOS tokens carry ~10× the activation norm of content tokens and are reconstructed essentially perfectly.
+**The splice error lives in content tokens, not in the attention-sink token.** The sink is the one thing
+the dictionary gets right.
+
+**R10 = hollow hit.** I predicted `H_mixture` at m=1. The label landed — through a threshold of +19,541.
+Right about the label, wrong about what the label would mean. R10's second half (block configs still fail
+at L14) was **not tested**: I4 promoted no block config.
+
+*(Sections for Arms B and F are appended as they land.)*
 
 
 ---

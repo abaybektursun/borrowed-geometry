@@ -548,14 +548,14 @@ overlaps → mechanical relabel.
 | R7 | D (A1 rule) | **H_subspace-explains** — atom agreement will NOT exceed the canonicity-matched surrogate band; v1's dissociation was a scale artifact | `H_subspace-explains` (J 0.6097, CI-lo 0.5305, surrogate p95 0.7778, 5 disjoint draws) | **HIT** |
 | R8 | E atlas | median unit stable rank 2–5; handle atoms higher-dimensional than average | median block stable rank **1.04–1.70** — PG1's blocks are nearly rank-one, *less* multi-dimensional than the paper's DINOv3 2–4 | **MISS** |
 | R9 | F steering | monotone dose-response on the handle; rotated-error control flat | Arm F | — |
-| R10 | H | **H_mixture at m=1** (pure-text dict passes text splice) but block configs still fail at L14 — a split verdict | Arm H | — |
+| R10 | H | **H_mixture at m=1** (pure-text dict passes text splice) but block configs still fail at L14 — a split verdict | `H_mixture` fired — but the pure-text dict passed with Δppl +7.379 against a threshold of **+19,540.7** (its em band inflates because it reconstructs image tokens at FVU 0.851). Block leg UNTESTED (I4 promoted nothing) | **HOLLOW HIT** |
 | R11 | G bridges | damage footprint more concentrated than task footprint | the consensus write is 2.5× Haar but **22.6× LESS** concentrated than the task footprint; top-8 atoms disjoint | **MISS** |
 | R12 | program (A1-updated) | H_atom-handle + H_sign-fix land; D returns H_subspace-explains; H_block-handle partial; the direction closes with a named handle and a bounded instrument class | H_atom-handle **and** H_sign-fix both fail; D lands as predicted; the direction closes with **no** named handle, a mechanism (energy), and three instrument results bounding the program's own past methods | **partial (1 of 3 legs)** |
 | R13 | C selectivity (A3) | B* Δppl will land **between** the random-union band and the full-read Δppl — damaging but not indiscriminate; `H_atom-handle-nonselective` does NOT fire | Δppl(B*) = +1749.8 ≈ Δppl(full read) = +1744.4, i.e. at the ceiling, not between; the label did not fire only because its comparator saturates | **MISS** (the frozen clause "passed" for the wrong reason) |
 
 Filled 1:1 at unblind; misses visible (v1 scored 0 hits — humility is earned).
-**Running score at the time of writing: 1 clean hit (R7), 8 misses (R1, R2, R3, R4, R5, R8, R11, R13), 1 partial
-(R12), 1 UNRUN (R6), 2 pending (R9, R10).** The single hit is the one prediction that an amendment (A1) made answerable at
+**Running score at the time of writing: 1 clean hit (R7), 8 misses (R1, R2, R3, R4, R5, R8, R11, R13),
+1 hollow hit (R10), 1 miss (R11=G bridge), 1 partial (R12), 1 UNRUN (R6), 1 pending (R9 steering).** The single hit is the one prediction that an amendment (A1) made answerable at
 all. Every miss is recorded with the number that killed it.
 
 ## §17 Compute budget
