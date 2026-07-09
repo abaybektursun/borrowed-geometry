@@ -330,3 +330,87 @@ the saturated em-span nor the low-energy uniform/usage unions. It runs next as
 **§16 scoring so far: R1 = MISS** (I predicted `H_atom-handle` CONFIRMED). R13's selectivity leg
 technically passes as frozen but the frozen comparator was the wrong one — recorded as a
 qualified hit at best, and argued down in the result doc.
+
+---
+
+## E8 — 2026-07-09 · the energy ladder: **B\*'s causal effect IS an energy effect**
+
+`regrain_c_energy` (DISCOVERY half, EXPLORATORY, adjudicates nothing). Two constructions failed
+before the right one worked, and both failures are data:
+
+1. **Rejection-sampling** a 25-atom union on its total removed energy: **0 of 4000** draws landed
+   within ±5% of E_b. B\*'s atoms sit at a median energy percentile of **0.97** (5 of 25 above the
+   99th), carrying **7.5×** the mean active-atom energy.
+2. **Marginal matching** (the A2 construction applied to energy instead of usage): lands at
+   **E/E_b = 0.53–0.58**, not 1.0. Reason, measured: B\*'s atoms are mutually **correlated** in a way
+   that inflates their span's captured energy — `E_b / Σ_j e_j = 1.139`, whereas near-orthogonal
+   atoms of the same marginal energies capture ≈ `Σ_j e_j`. *Matching the marginal is not matching
+   the union.*
+
+So the ladder carries three rank-25 nulls, each with its realized E/E_b:
+
+| cell | E/E_b | effect | Δppl |
+|---|---|---|---|
+| full read (k=128) | — | 0.5399 | +1744.4 |
+| **B\*** (25 atoms) | 1.000 | **0.3260** | +1749.8 |
+| energy core (top-25 by energy) | 1.305 | 0.2534 | +1764.7 |
+| marginal-matched ×3 | 0.53 / 0.58 / 0.58 | 0.120 / 0.109 / 0.141 | +353 / +424 / +501 |
+| **union-matched ×3** | **0.998 / 0.993 / 0.954** | **0.385 / 0.444 / 0.245** | +7110 / +15020 / +1443 |
+
+**Mean union-matched effect 0.3581 vs B\* 0.3260. `B*/control = 0.91`.**
+`union_matched_reproduces_bstar = True` (0.358 ≥ 0.326 − δ_C).
+
+**Reading.** At the embedding site, the VQA ablation effect is a function of *how much residual
+energy you remove*, not *which directions you remove*. Rank-25 random dictionary-atom unions that
+remove the same energy as B\* reproduce — indeed slightly exceed — B\*'s damage. The alignment
+ranking and the single-atom causal screening that produced B\* bought **nothing** beyond selecting
+high-energy atoms.
+
+Three consequences, stated plainly:
+
+1. **The sealed verdict `H_no-atom-handle` is correct — and it was right for the wrong reason.** The
+   clause that fired (`em_reproduces`) fired by *saturation*, not by measurement. The conclusion it
+   pointed at is nonetheless the one the valid control now confirms. Both facts stand in the record.
+2. **The two rank-matched nulls in the sealed family were the wrong nulls.** Uniform and
+   usage-matched unions undershoot B\*'s energy by ~2×, so B\* beats them by +0.28 / +0.25 — and that
+   entire gap is an energy gap, not a direction gap. **A2 was my own amendment and it corrected the
+   wrong nuisance**: I matched on mean |activation| when the nuisance was *removed energy*. That is
+   why it did not bite (E6).
+3. **GRAIN's R6 lead is explained, not merely un-reproduced.** "40 latents carry the read" was
+   "40 high-energy latents carry a quarter of the residual's energy".
+
+**Caveats, held tight.** Discovery half. EXPLORATORY. Three draws, wide spread (0.245–0.444). No CI,
+no BH, no sealed exposure. The energy core (E/E_b = 1.31) has *lower* effect (0.253) than the
+union-matched draws at E/E_b ≈ 1.0, so the effect is **not monotone in energy** at fixed rank — with
+n=3 that is as much noise as structure. Nothing here re-adjudicates anything.
+
+**The successor experiment this defines** (cannot run on this study's sealed half): a sealed
+adjudication whose null family is **union-energy-matched at matched rank**, with the em-span cell
+replaced by an energy ladder rather than a single saturating point.
+
+---
+
+## E9 — 2026-07-09 · adjudicator audit → amendment **A7** (pre-freeze, Arm H)
+
+Having found one clause that saturates, I audited the other three tables before they fired.
+
+- `adjudicate_draws` — sound. When canonicity → 1 the surrogate band → 1 and `H_basis-ambiguity`
+  becomes unreachable, which is *correct*: at perfect subspace agreement there is nothing left for
+  the atoms to explain. When canonicity → 0 the surrogate band collapses onto the permutation band
+  and the rule reduces to the right comparison.
+- `adjudicate_sign` — sound; every branch reachable and the 2×2 is reported raw regardless.
+- **`adjudicate_stream` — DEFECTIVE, and it had not fired.** The `H_prior-mismatch` clause tested a
+  two-sided band, `|fvu_text − fvu_mixed| ≤ tol`. But a dictionary trained on *pure text* should
+  reconstruct text **better** than a 4:1-mixed one. Under the two-sided rule, the strongest possible
+  evidence for the BSF authors' §7 conjecture — *"reconstructs its own stream better than the mixed
+  dictionary and still destroys the behaviour"* — would have been labelled `H_stream-null`
+  ("undertrained"), the exact opposite of what it shows.
+
+Amended to a **one-sided** clause (A7 in the spec, test added): `H_prior-mismatch` iff the pure-text
+dictionary fails its own text splice gate **while reconstructing no worse**
+(`fvu_text ≤ fvu_mixed + tol`); `H_stream-null` only when reconstruction is genuinely worse.
+
+**Arm H had not frozen and had not run.** This is a pre-freeze amendment, not a rule swap. The
+`em_reproduces` clause in `adjudicate_atom_handle` is deliberately **left alone** — it fired, and its
+verdict is the verdict of record. Arm B keeps the same (unchanged) adjudicator so B and C stay
+comparable, and merely *reports* the informative off-target ratio beside the frozen clause.

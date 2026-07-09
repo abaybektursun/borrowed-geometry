@@ -106,6 +106,59 @@ touched once and is not touched again.
    band, against which B\* is **15–1000× more destructive off-target**. A3 was the right amendment
    and the wrong comparator; both are on the record.
 
+### R1b — The mechanism: **B\*'s causal effect is an energy effect**
+
+EXPLORATORY, DISCOVERY half, adjudicates nothing. `regrain_c_energy/out/metrics.json`.
+
+Two constructions failed before the right one worked, and both failures are data:
+
+- **Rejection sampling** a 25-atom union on its total removed energy: **0 of 4000** draws within
+  ±5 % of E_b. B\*'s atoms sit at a median energy percentile of **0.97** (5 of 25 above the 99th) and
+  carry **7.5×** the mean active-atom energy.
+- **Marginal matching** (the A2 construction, applied to energy rather than usage) lands at
+  **E/E_b = 0.53–0.58**, not 1.0. Measured reason: B\*'s atoms are mutually **correlated** in a way
+  that inflates their span's captured energy — `E_b / Σ_j e_j = 1.139`, whereas near-orthogonal atoms
+  of the same marginal energies capture ≈ `Σ_j e_j`. **Matching the marginal is not matching the
+  union.**
+
+The resulting rank-25 energy ladder, each cell with its realized E/E_b:
+
+| cell | E/E_b | effect | Δppl |
+|---|---|---|---|
+| full read (k=128) | — | 0.5399 | +1744.4 |
+| **B\*** (25 atoms) | 1.000 | **0.3260** | +1749.8 |
+| energy core (top-25 by energy) | 1.305 | 0.2534 | +1764.7 |
+| marginal-matched ×3 | 0.53 / 0.58 / 0.58 | 0.120 / 0.109 / 0.141 | +353 / +424 / +501 |
+| **union-energy-matched ×3** | **0.998 / 0.993 / 0.954** | **0.385 / 0.444 / 0.245** | +7110 / +15020 / +1443 |
+
+**Mean union-matched effect 0.3581 against B\*'s 0.3260; B\*/control = 0.91.** The valid control
+*reproduces* — indeed slightly exceeds — B\*'s damage.
+
+**At the embedding site, the VQA ablation effect is a function of how much residual energy is
+removed, not of which directions are removed.** The alignment ranking and the single-atom causal
+screening that produced B\* bought nothing beyond selecting high-energy atoms.
+
+Three consequences:
+
+1. **The sealed verdict `H_no-atom-handle` is correct — and it was right for the wrong reason.** The
+   clause that fired (`em_reproduces`) fired by *saturation*, not by measurement. The valid control
+   now independently confirms the conclusion it pointed at. Both facts stand.
+2. **The two rank-matched nulls in the sealed family were the wrong nulls.** Uniform and
+   usage-matched unions undershoot B\*'s energy by ~2×, so B\* beats them by +0.28 / +0.25 — and that
+   entire gap is an *energy* gap, not a *direction* gap. A2 was my own amendment and it matched the
+   wrong nuisance (mean |activation| instead of removed energy). That is why it did not bite.
+3. **GRAIN's R6 lead is explained, not merely un-reproduced** (see R2): "40 latents carry the read"
+   was "40 high-energy latents carry a quarter of the residual's energy".
+
+Caveats held tight: discovery half, exploratory, three draws with a wide spread (0.245–0.444), no CI,
+no BH, no sealed exposure. The energy core (E/E_b = 1.31) has *lower* effect (0.253) than the
+union-matched draws at E/E_b ≈ 1.0, so the effect is **not monotone in energy** at fixed rank — at
+n=3 that is as much noise as structure.
+
+**The successor this defines** (it cannot run on this study's sealed half): a sealed adjudication
+whose null family is **union-energy-matched at matched rank**, with the em-span cell replaced by an
+energy *ladder* rather than a single saturating point.
+
 ### R2 — GRAIN's R6 headline does not reproduce
 
 R6 reported a 40-latent union reaching effect **0.60** against a full-read (k=128) effect of
@@ -268,14 +321,15 @@ land.)*
 
 ## What we do not know
 
-- Whether B\* is a task-specific control surface or simply the **high-energy core of the embedding
-  residual**. The sealed em-span control cannot say (it saturated), and neither the uniform nor the
-  usage-matched unions test it (both are low-energy). `regrain_c_energy` runs the rank-**and**-energy
-  matched control on the **discovery** half, labelled EXPLORATORY, adjudicating nothing.
-- Whether a *valid* energy-matched control at rank 25 would leave any of B\*'s effect unexplained.
-  This is the successor experiment; it cannot be run on the sealed half of this study.
+- Whether a **sealed** union-energy-matched adjudication would leave *any* of B\*'s effect
+  unexplained. R1b says it would not, on discovery, at n=3. That is a strong hint, not a verdict.
+- Whether the effect is monotone in removed energy at fixed rank. The energy core carries 1.31× B\*'s
+  energy and does *less* damage; the union-matched draws span 0.245–0.444. n=3 cannot separate noise
+  from structure.
+- Whether the same energy story holds at **L14**, where the residual is not the embedding output.
+  Arm B and Arm H probe that site with different instruments.
 - Whether the seed that failed the m=1 gate (R3) would have produced a different B\*.
-- Everything Arms I, B, D, E, F, G, H answer, until they land.
+- Everything Arms I, B, D-final, E, F, H answer, until they land.
 
 ---
 
