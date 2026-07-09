@@ -328,6 +328,53 @@ def log2_binom(n, k):
                  / math.log(2.0))
 
 
+@torch.no_grad()
+def mdl_spectra(ae, X, device="cpu", micro=2048):
+    """Collect Eq. 6's three empirical inputs in ONE chunked pass — never materializing the
+    (N, W) code matrix (at N=20k, W=16384 that is 1.3GB in fp32):
+
+      p_g            per-block firing rate                       (G,)
+      σ²_gj          eigenvalues of cov(z_g | g active)          (G, b)
+      λ_a            eigenvalues of cov(r), r = x − x̂            (d,)
+      var_ref        tr(cov(x))/d, the distortion reference scale
+
+    At b=1 the per-block covariance is the scalar conditional second moment, so its single
+    "eigenvalue" is E[z_g² | active]. For b>1 we accumulate the b×b conditional Gram per block
+    and eigendecompose it batched."""
+    G, b, d = ae.n_blocks, ae.m, X.shape[1]
+    n = X.shape[0]
+    fired = torch.zeros(G, dtype=torch.float64)
+    gram = torch.zeros(G, b, b, dtype=torch.float64)
+    r_sum = torch.zeros(d, dtype=torch.float64)
+    r_gram = torch.zeros(d, d, dtype=torch.float64)
+    x_sq = torch.zeros(d, dtype=torch.float64)
+    x_sum = torch.zeros(d, dtype=torch.float64)
+    for s in range(0, n, micro):
+        x = X[s:s + micro].to(device).float()
+        f = ae.encode(x, use_threshold=True)
+        rec = ae.decode(f)
+        r = (x - rec).double().cpu()
+        r_sum += r.sum(0)
+        r_gram += r.transpose(0, 1) @ r
+        xd = x.double().cpu()
+        x_sum += xd.sum(0)
+        x_sq += (xd ** 2).sum(0)
+        zb = f.double().cpu().reshape(-1, G, b)                 # (n_i, G, b)
+        act = zb.norm(dim=2) > 0                                # (n_i, G)
+        fired += act.double().sum(0)
+        gram += torch.einsum("ngi,ngj->gij", zb, zb)            # zeros where inactive
+    assert float(fired.sum()) > 0, "no block ever fired"
+    p_g = fired / n
+    cnt = fired.clamp_min(1.0).reshape(G, 1, 1)
+    code_eigs = torch.linalg.eigvalsh(gram / cnt).clamp_min(0.0)          # (G, b)
+    r_mean = r_sum / n
+    r_cov = r_gram / n - torch.outer(r_mean, r_mean)
+    residual_eigs = torch.linalg.eigvalsh((r_cov + r_cov.T) / 2).clamp_min(0.0)
+    var_ref = float((x_sq / n - (x_sum / n) ** 2).mean())
+    return {"block_fire_rates": p_g, "block_code_eigs": code_eigs,
+            "residual_eigs": residual_eigs, "var_ref": var_ref, "n_tokens": int(n)}
+
+
 def grassmann_free_params(n_blocks, block_dim, d):
     """G·b·(d−b): the free parameters of G points on the Grassmannian Gr(b, d) (paper Eq. 6)."""
     return int(n_blocks) * int(block_dim) * (int(d) - int(block_dim))
@@ -536,24 +583,36 @@ def surrogate_at_canonicity(V, target_c, d, seed, tol=2e-3, max_iter=60):
     return best[1], best[0]
 
 
-def top_aligned_atoms(decoder_weight, V, top_n):
-    """The atom-set readout Arm D compares across draws: the top_n unit-normed decoder columns by
-    ‖u_jᵀ V‖² (the m=1 case of grain_bsf.block_alignment, computed without the per-block loop)."""
+def unit_decoder(decoder_weight):
+    """Column-normalized fp64 decoder — hoisted out of the per-draw loop (it is a 2048×16384
+    fp64 normalization; recomputing it inside a 64-draw null costs more than the null)."""
     Wt = torch.as_tensor(decoder_weight, dtype=torch.float64)
+    return Wt / Wt.norm(dim=0, keepdim=True)
+
+
+def top_aligned_atoms(decoder_weight, V, top_n, already_unit=False):
+    """The atom-set readout Arm D compares across draws: the top_n unit-normed decoder columns by
+    ‖u_jᵀ V‖² (the m=1 case of grain_bsf.block_alignment, without the per-block loop)."""
+    U = torch.as_tensor(decoder_weight, dtype=torch.float64) if already_unit \
+        else unit_decoder(decoder_weight)
     Vd = torch.as_tensor(V, dtype=torch.float64)
-    score = ((Wt / Wt.norm(dim=0, keepdim=True)).transpose(0, 1) @ Vd).pow(2).sum(1)
+    score = (U.transpose(0, 1) @ Vd).pow(2).sum(1)
     return torch.topk(score, int(top_n)).indices.tolist()
 
 
 def canonicity_matched_jaccard_null(decoder_weight, V, target_c, d, top_n, n_draws, seed):
-    """The A1 null band: for each draw, build a surrogate V' at the OBSERVED canonicity and score
-    Jaccard(top_aligned(V), top_aligned(V')). Returns (values fp64 (n_draws,), realized c's)."""
-    base = top_aligned_atoms(decoder_weight, V, top_n)
+    """The A1 null band: for each draw, build a surrogate partner V' of V at the OBSERVED
+    canonicity and score Jaccard(top_aligned(V), top_aligned(V')). Returns (values, realized c's).
+
+    `V` MUST be the same rank the atom sets are read from — canonicity and alignment have to be
+    measured on one subspace, or the null is matched to a quantity the readout never used."""
+    U = unit_decoder(decoder_weight)
+    base = top_aligned_atoms(U, V, top_n, already_unit=True)
     vals = torch.empty(n_draws, dtype=torch.float64)
     cs = []
     for i in range(n_draws):
         Vp, c = surrogate_at_canonicity(V, target_c, d, seed * 7919 + i)
-        vals[i] = jaccard(base, top_aligned_atoms(decoder_weight, Vp, top_n))
+        vals[i] = jaccard(base, top_aligned_atoms(U, Vp, top_n, already_unit=True))
         cs.append(float(c))
     return vals, cs
 

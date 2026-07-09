@@ -282,6 +282,56 @@ def test_mdl_residual_is_transmitted_not_a_budget():
     assert math.isfinite(out["total"]) and out["residual"] > out["code"]
 
 
+def test_mdl_spectra_matches_a_dense_reference():
+    """The chunked collector must equal the obvious (memory-hungry) computation."""
+    d, W, m = 12, 8, 2
+    torch.manual_seed(4)
+    ae = GB.BlockTopKSAE(d, W, m=m, k_blk=2)
+    ae.threshold.fill_(0.02)
+    g = torch.Generator().manual_seed(5)
+    X = torch.randn(400, d, generator=g)
+    spec = RC.mdl_spectra(ae, X, micro=64)
+
+    with torch.no_grad():
+        f = ae.encode(X, use_threshold=True)
+        r = (X - ae.decode(f)).double()
+    zb = f.double().reshape(-1, W // m, m)
+    act = zb.norm(dim=2) > 0
+    assert torch.allclose(spec["block_fire_rates"], act.double().mean(0), atol=1e-9)
+    gram = torch.einsum("ngi,ngj->gij", zb, zb) / act.double().sum(0).clamp_min(1).reshape(-1, 1, 1)
+    assert torch.allclose(spec["block_code_eigs"], torch.linalg.eigvalsh(gram).clamp_min(0.0),
+                          atol=1e-8)
+    rc = r - r.mean(0)
+    ref = torch.linalg.eigvalsh(rc.T @ rc / X.shape[0]).clamp_min(0.0)
+    assert torch.allclose(spec["residual_eigs"], ref, atol=1e-7)
+    assert spec["var_ref"] == pytest.approx(float(X.double().var(0, unbiased=False).mean()),
+                                            abs=1e-9)
+    assert spec["n_tokens"] == 400
+
+
+def test_mdl_spectra_feeds_mdl_bits_per_token():
+    d, W, m = 12, 8, 2
+    torch.manual_seed(6)
+    ae = GB.BlockTopKSAE(d, W, m=m, k_blk=2)
+    ae.threshold.fill_(0.02)
+    spec = RC.mdl_spectra(ae, torch.randn(300, d), micro=64)
+    out = RC.mdl_bits_per_token(
+        n_blocks=ae.n_blocks, k_blk=ae.k_blk, n_tokens=spec["n_tokens"],
+        block_fire_rates=spec["block_fire_rates"], block_code_eigs=spec["block_code_eigs"],
+        residual_eigs=spec["residual_eigs"], delta=0.10 * spec["var_ref"],
+        dict_free_params=RC.free_decoder_params(ae.n_blocks, ae.m, d))
+    assert math.isfinite(out["total"]) and out["total"] > 0
+
+
+def test_unit_decoder_hoist_does_not_change_top_aligned_atoms():
+    d, W, k = 32, 40, 3
+    g = torch.Generator().manual_seed(7)
+    Wd = torch.randn(d, W, generator=g, dtype=torch.float64)
+    V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
+    assert RC.top_aligned_atoms(Wd, V, 6) == \
+        RC.top_aligned_atoms(RC.unit_decoder(Wd), V, 6, already_unit=True)
+
+
 def test_mdl_wider_blocks_trade_support_against_code():
     """The paper's core MDL mechanism: at fixed active rank ℓ·b, growing b shrinks the support
     term (fewer, larger blocks to name) while the code term stays put — so the optimum is
