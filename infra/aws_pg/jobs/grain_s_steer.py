@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--gdisc-s3", required=True)
     ap.add_argument("--dicts-s3", required=True)
+    ap.add_argument("--gates-s3", default=None)
     ap.add_argument("--harvest-s3", required=True)
     ap.add_argument("--gate0-s3", required=True)
     ap.add_argument("--n-items", type=int, default=200)
@@ -43,7 +44,7 @@ def main():
 
     GS.install_pg()
     disc = json.loads(GS.fetch(f"{a.gdisc_s3}/g_disc.json", "/tmp/grain/g_disc.json").read_text())
-    gates = json.loads(GS.fetch(f"{a.dicts_s3}/gates.json", "/tmp/grain/gates.json").read_text())
+    gates = json.loads(GS.fetch(f"{a.gates_s3 or a.dicts_s3}/gates.json", "/tmp/grain/gates.json").read_text())
     meta = json.loads(GS.fetch(f"{a.harvest_s3}/harvest_meta.json",
                                "/tmp/grain/harvest_meta.json").read_text())
     m_star = gates.get("m_star")

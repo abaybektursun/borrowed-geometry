@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--read", required=True, choices=("saction", "svl"))
     ap.add_argument("--gdisc-s3", required=True)
     ap.add_argument("--dicts-s3", required=True)
+    ap.add_argument("--gates-s3", default=None)
     ap.add_argument("--harvest-s3", required=True)
     ap.add_argument("--gate0-s3", required=True)
     ap.add_argument("--n-sealed-items", type=int, default=400)
@@ -65,7 +66,7 @@ def main():
     V = banks[a.read]["V"]
     assert banks[a.read]["L"] == L
 
-    gates = json.loads(GS.fetch(f"{a.dicts_s3}/gates.json", "/tmp/grain/gates.json").read_text())
+    gates = json.loads(GS.fetch(f"{a.gates_s3 or a.dicts_s3}/gates.json", "/tmp/grain/gates.json").read_text())
     ae_med, _c, _q, msha = GB.load_dict_bank(GS.fetch(
         f"{a.dicts_s3}/{GS.dict_bank_name(gates['site'], m_star, med_s)}", "/tmp/grain/d_med.pt"))
     assert msha == gates["manifest_sha"]

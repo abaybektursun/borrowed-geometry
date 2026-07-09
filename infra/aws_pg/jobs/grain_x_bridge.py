@@ -27,6 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--dicts-primary-s3", required=True)
+    ap.add_argument("--gates-primary-s3", default=None)
     ap.add_argument("--dicts-secondary-s3", required=True)
     ap.add_argument("--gdisc-s3", required=True)
     ap.add_argument("--gate0-s3", required=True)
@@ -59,7 +60,8 @@ def main():
     med_s = int(disc.get("median_seed", 0))
     dicts, m_star_by, L_by = {}, {}, {}
     for site_name, s3 in (("primary", a.dicts_primary_s3), ("secondary", a.dicts_secondary_s3)):
-        gates = json.loads(GS.fetch(f"{s3}/gates.json", f"/tmp/grain/gx_{site_name}.json").read_text())
+        gsrc = a.gates_primary_s3 if (site_name == "primary" and a.gates_primary_s3) else s3
+        gates = json.loads(GS.fetch(f"{gsrc}/gates.json", f"/tmp/grain/gx_{site_name}.json").read_text())
         m_star = gates.get("m_star")
         assert m_star, f"{site_name}: no m* — X UNRUN upstream"
         seed = med_s if gates["configs"].get(f"m{m_star}_s{med_s}", {}).get("gate_pass") else 0

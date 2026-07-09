@@ -31,6 +31,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--train-primary-s3", required=True)
+    ap.add_argument("--gates-primary-s3", default=None)
     ap.add_argument("--train-secondary-s3", required=True)
     ap.add_argument("--harvest-s3", required=True)
     ap.add_argument("--n-usage-rows", type=int, default=60000)
@@ -59,7 +60,8 @@ def main():
     dicts = {}                      # (site_name, seed) → ae
     gates_by_site = {}
     for site_name, s3 in (("primary", a.train_primary_s3), ("secondary", a.train_secondary_s3)):
-        gates = json.loads(GS.fetch(f"{s3}/gates.json", f"/tmp/grain/gates_{site_name}.json").read_text())
+        gsrc = a.gates_primary_s3 if (site_name == "primary" and a.gates_primary_s3) else s3
+        gates = json.loads(GS.fetch(f"{gsrc}/gates.json", f"/tmp/grain/gates_{site_name}.json").read_text())
         gates_by_site[site_name] = gates
         m_star = gates.get("m_star")
         if not m_star:

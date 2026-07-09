@@ -183,3 +183,42 @@ pipeline instance (`results/grain_t`), p5.4xlarge-first/g6e fallback, budget 660
   boundary. No science rule touched — same grid, same gates, same frozen δ_splice rule.
 - Relaunch: `results/grain_t2` pipeline = train_primary → train_secondary, with
   `--harvest-s3 s3://…/grain_t/out/harvest` (the banked T1 artifact).
+
+## E6 — 2026-07-09 · T3 v1 verdict at the primary site + a labeled instrument re-freeze
+
+**The v1 frozen rule fired INSTRUMENT-NULL at L0** (grain_t2/out/train_primary/gates.json):
+all four configs failed T3. Reported plainly, and the artifact was read before any
+interpretation:
+
+| cfg | FVU | cos(x̂,x) | ΔVQA (em-band mean±hw) | Δppl | verdict v1 |
+|---|---|---|---|---|---|
+| m1  | 0.014 | 0.986 | −0.010 (−0.007±0.009) ✓ | +2.87 ✗ | fail (ppl only) |
+| m4  | 0.023 | 0.972 | −0.075 (+0.007±0.014) ✗ | +5.56 ✗ | fail |
+| m8  | 0.028 | 0.961 | −0.125 (−0.012±0.011) ✗ | +6.61 ✗ | fail |
+| m16 | 0.033 | 0.950 | −0.233 (−0.019±0.006) ✗ | +7.76 ✗ | fail |
+
+Two distinct things are in this table:
+1. The m>1 VQA failures look GENUINE (4–10× outside the em-noise band, monotone in m) — the
+   candidate finding "block-quantized reconstruction at L0 loses behavior FVU cannot see".
+2. The ppl leg is a CONSTRUCT MISMATCH: the frozen rule compared a lossy featurizer splice to
+   the ±0.5 *instrument-reproduction* tolerance (whose referent is the SAME model re-measured),
+   with no matched null. Whether Δppl=+2.9 at 1.3% residual energy is unfaithfulness or the
+   unavoidable cost of ANY equal-energy perturbation at L0 is an unmeasured cell — the em-ppl
+   band was never taken. Declaring "the PG1 stream resists featurization" on this leg would be
+   the narrative running ahead of the data (FVU 0.014 says the opposite about reconstruction).
+
+**Labeled re-freeze (T3-v2), frozen HERE, BEFORE the diagnostic is run** (the
+instrument-validity-gate discipline: diagnose before re-scoping; sealed data untouched — T3
+is a discovery-side instrument gate; the v1 verdict stays reported):
+- ppl leg v2: Δppl_splice ≤ em_ppl_mean + max(em_ppl_halfwidth, 0.5), with em_ppl_* measured
+  under the SAME three energy-matched random spans (seeds 500–502, config's r_e) with the
+  same n_seq=60 ppl instrument. The 0.5 floor keeps the house tolerance as minimum slack.
+- VQA leg unchanged. Pass = both. If the em-ppl band comes back tight (≈0), the splice is
+  genuinely worse than benign equal-energy noise and INSTRUMENT-NULL STANDS (v1 ≡ v2).
+- Per-site fork (amending E1 #2, before the secondary run): if the primary yields no m*,
+  the SECONDARY runs its own full grid with site-local m* selection — §11.3's "block class
+  is unfaithful HERE" is a per-site verdict; L0 (the embedding layer) must not collapse the
+  L14 program.
+- Prediction (blind, before the diagnostic): em-ppl band ≈ +2–5 at r_e≈27–63 (L0 = embeddings;
+  any 27-dim removal should hurt rare-token prediction), so m1 passes v2 and m>1 still fail
+  on the VQA leg → pivot_v2 = grain1_only at L0.

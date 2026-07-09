@@ -43,6 +43,9 @@ def main():
     ap.add_argument("--mstar", type=int, default=None, help="secondary only: the primary's m*")
     ap.add_argument("--mstar-from", default=None,
                     help="secondary only: path/URI of the primary's gates.json to read m* from")
+    ap.add_argument("--full-grid", action="store_true",
+                    help="secondary only: run the full grid with SITE-LOCAL m* selection "
+                         "(the journal E6 per-site fork when the primary yields no m*)")
     ap.add_argument("--n-gate-items", type=int, default=200)
     ap.add_argument("--n-ppl-seq", type=int, default=60)
     ap.add_argument("--steps", type=int, default=4000)
@@ -80,13 +83,13 @@ def main():
     rep = {"object": "grain_train_v2", "site": a.site, "L": L, "n_train": int(Xtr.shape[0]),
            "n_holdout": int(Xho.shape[0]), "manifest_sha": meta["manifest_sha"],
            "steps": a.steps, "configs": {}}
-    if a.site == "secondary":
+    if a.site == "secondary" and not a.full_grid:
         if a.mstar_from is not None:
             pg = json.loads(GS.fetch(a.mstar_from, "/tmp/grain/primary_gates.json").read_text())
             assert pg.get("m_star"), \
                 f"primary pivot={pg.get('pivot')} — secondary grid has no m* (halt)"
             a.mstar = int(pg["m_star"])
-        assert a.mstar is not None, "--mstar or --mstar-from required for the secondary site"
+        assert a.mstar is not None, "--mstar/--mstar-from/--full-grid required for secondary"
 
     def _w():
         (out / "gates.json").write_text(json.dumps(rep, indent=2, default=str))
@@ -126,7 +129,7 @@ def main():
         _w()
         return cid
 
-    first_round = [(m, 0) for m in M_GRID] if a.site == "primary" \
+    first_round = [(m, 0) for m in M_GRID] if (a.site == "primary" or a.full_grid) \
         else [(1, 0), (a.mstar, 0), (a.mstar, 1), (a.mstar, 2)]
     for m, s in first_round:
         train_config(m, s)
@@ -203,17 +206,23 @@ def main():
         r_e = energy_matched_rank(E_target, trace, IP.D)
         r_key = int(round(r_e / 8.0) * 8) or 1
         if r_key not in em_cache:
-            deltas = []
+            deltas, ppl_deltas = [], []
             for s in range(3):
                 Qem, _ = energy_matched_random(IP.D, E_target, trace, 500 + s, "cpu",
                                                torch.float64)
                 r = IP.eval_pg1(model, proc, gate_ctx["vqa"], gate_ctx["gate_rows"], "cuda",
                                 ctx=IP.ablate_at(layers, L, Qem, hbar))
                 deltas.append(r["score"] - gate_ctx["intact"]["score"])
-            em_cache[r_key] = deltas
-        d = em_cache[r_key]
-        return {"r_e": r_e, "deltas": d, "mean": float(np.mean(d)),
-                "halfwidth": float((max(d) - min(d)) / 2)}, cos, E_target / max(trace, 1e-12)
+                with IP.ablate_at(layers, L, Qem, hbar):
+                    pem = IP.ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)["ppl"]
+                ppl_deltas.append(pem - gate_ctx["base_ppl"])
+            em_cache[r_key] = (deltas, ppl_deltas)
+        d, pd = em_cache[r_key]
+        return ({"r_e": r_e, "deltas": d, "mean": float(np.mean(d)),
+                 "halfwidth": float((max(d) - min(d)) / 2)},
+                {"deltas": pd, "mean": float(np.mean(pd)),
+                 "halfwidth": float((max(pd) - min(pd)) / 2)},
+                cos, E_target / max(trace, 1e-12))
 
     def gate_banked(cid):
         cell = rep["configs"][cid]
@@ -223,7 +232,7 @@ def main():
         assert msha == meta["manifest_sha"]
         ae = ae.to("cuda").eval()
         mem(f"gate_start {cid}")
-        band, cos, fvu_energy = em_band(ae)
+        band, pband, cos, fvu_energy = em_band(ae)
         spliced = IP.eval_pg1(model, proc, gate_ctx["vqa"], gate_ctx["gate_rows"], "cuda",
                               ctx=GB.splice_at(layers, L, ae))
         with GB.splice_at(layers, L, ae):
@@ -235,12 +244,14 @@ def main():
         dppl = splice_ppl - gate_ctx["base_ppl"]
         delta_splice = band["halfwidth"]
         vqa_ok = dvqa >= band["mean"] - max(delta_splice, 0.01)
-        ppl_ok = abs(dppl) <= GS.PPL_TOL
+        # T3-v2 ppl leg (journal E6): em-calibrated, house tol as the minimum slack.
+        ppl_ok = dppl <= pband["mean"] + max(pband["halfwidth"], GS.PPL_TOL)
         cell.update({"state": "ok", "cosine_recon": cos, "recon_energy_frac": fvu_energy,
                      "splice_vqa": spliced["score"], "delta_vqa": dvqa,
                      "splice_ppl": splice_ppl, "delta_ppl": dppl, "em_band": band,
+                     "em_ppl_band": pband, "t3_rule": "v2",
                      "delta_splice": delta_splice, "gate_pass": bool(vqa_ok and ppl_ok),
-                     "gate_parts": {"vqa_ok": bool(vqa_ok), "ppl_ok": bool(ppl_ok)}})
+                     "gate_parts": {"vqa_ok": bool(vqa_ok), "ppl_ok_v2": bool(ppl_ok)}})
         mem(f"gate_done {cid}")
         _w()
 
@@ -249,8 +260,8 @@ def main():
     for m, s in first_round:
         gate_banked(f"m{m}_s{s}")
 
-    # ====================== m* selection + extra seeds (primary only) ======================
-    if a.site == "primary":
+    # ============== m* selection + extra seeds (primary, or secondary --full-grid) ==============
+    if a.site == "primary" or a.full_grid:
         passing = {m: rep["configs"][f"m{m}_s0"] for m in M_GRID
                    if rep["configs"][f"m{m}_s0"].get("gate_pass")}
         m_gt1 = {m: c for m, c in passing.items() if m > 1}
