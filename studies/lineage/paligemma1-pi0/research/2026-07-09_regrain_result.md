@@ -344,6 +344,13 @@ land.)*
 - Arm D's provisional verdict is from 3 banked draws in the offline gate; the adjudicated result
   uses 5 disjoint draws and a pair bootstrap.
 - GRAIN's Δppl values (n_seq=60) are never compared to REGRAIN's (n_seq=120).
+- The per-site `h̄` and `tr(C)` are accumulated over **all** forward positions (padding included)
+  while the banked training rows are attention-masked. This asymmetry is GRAIN's convention,
+  inherited deliberately: the em-band reproduction (`regrain_core`/`_regrain_shared.em_span`)
+  depends on reproducing it exactly. With VQA prompts, padding is <2 % of positions. Surfaced by an
+  independent pre-flight review of the pipeline jobs; disclosed rather than silently changed.
+- The energy ladder (R1b) is discovery-side and exploratory. It does not re-adjudicate R1, and the
+  sealed half was not re-opened to test it.
 
 ## Provenance
 
