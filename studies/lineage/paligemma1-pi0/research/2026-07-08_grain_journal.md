@@ -162,3 +162,24 @@ higher-dim than text). No prediction edited; the grid stands as authored.
 **T-FREEZE**: tag `grain-T-freeze-2026-07-08` at the commit carrying this entry. Executing
 §11.2 order: T pipeline (harvest → train_primary → train_secondary) as ONE server-side
 pipeline instance (`results/grain_t`), p5.4xlarge-first/g6e fallback, budget 660 min.
+
+## E5 — 2026-07-09 · T pipeline run 1: harvest GREEN; train OOM → root cause + fix
+
+- **T1 harvest GREEN** (results/grain_t/out/harvest): 200k rows/site at the exact 4:1 VL:text
+  mix (160k/40k), site_stats (exact h̄/trace), 3 S_vl draws (~26.4k grad positions each),
+  manifest d10a74da…. The drift tripwires (item stream + split vs the gate0 bank) held.
+- **train_primary CUDA OOM** at the first config's training loop (43 GiB live).
+  Root cause found by re-reading the house source: dictionary_learning's
+  `remove_gradient_parallel_to_decoder_directions` is decorated `@th.no_grad()`; the grain_bsf
+  port dropped the decorator, so the in-place update on `.grad` made gradients
+  graph-connected and per-step autograd graph accumulated on persistent state (~15MB/step ×
+  ~2.5k steps ≈ the observed 43GiB). Values are IDENTICAL with/without the decorator — which
+  is exactly why the 1200-step CPU m=1 equivalence tests stayed green (tiny d; memory-only
+  divergence). Fix: `@torch.no_grad()` restored (house-exact); the equivalence property is
+  untouched.
+- Defense-in-depth added to grain_train (v2): trainings and the PG1 model never coexist on
+  the GPU (train-then-gate phase separation with unload/reload between extra-seed rounds),
+  chunked em-band encodes, `expandable_segments`, and cuda-memory prints at every phase
+  boundary. No science rule touched — same grid, same gates, same frozen δ_splice rule.
+- Relaunch: `results/grain_t2` pipeline = train_primary → train_secondary, with
+  `--harvest-s3 s3://…/grain_t/out/harvest` (the banked T1 artifact).

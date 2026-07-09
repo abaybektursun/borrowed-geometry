@@ -134,8 +134,12 @@ def _geometric_median(points, max_iter=100, tol=1e-5):
     return guess
 
 
+@torch.no_grad()
 def _remove_parallel_grad_(weight, grad):
-    """Remove the gradient component parallel to each decoder column (house util, dim=0)."""
+    """Remove the gradient component parallel to each decoder column (house util, dim=0).
+    The @no_grad is LOAD-BEARING (house-exact): without it the in-place op on .grad makes the
+    gradient graph-connected and persistent optimizer state drags an ever-growing autograd
+    graph across steps (~15MB/step → the 2026-07-09 43GiB OOM at d=2048/W=16384)."""
     normed = weight / (weight.norm(dim=0, keepdim=True) + 1e-6)
     parallel = (grad * normed).sum(dim=0)
     grad -= parallel.unsqueeze(0) * normed
