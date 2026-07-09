@@ -287,3 +287,29 @@ it failed would be gate-shopping.
 the one frozen in code pre-T (alignment top-16 latents → singles → chunk-8 cumulative unions
 to 64); S2(S_action) per E1 #11 + E7 fallback. §13 re-affirmed before the G unblind — P4–P6
 now adjudicate as UNRUN-vs-prediction at closeout; no prediction edited.
+
+## E9 — 2026-07-09 · execution complete → CLOSEOUT
+
+- **G descriptive @L0** (grain_gdisc_saction): intact 0.5917, dead floor 0.0, full-read (k=128)
+  0.29 → effect 0.51; top single latents 0.079/0.053/0.043; 40-latent cumulative union reaches
+  0.60 ≥ full-read 0.52 at ~1/3 the rank (DESCRIPTIVE — no capacity null was run; a sealed+
+  nulled successor cell exists free on cached banks).
+- **S2 descriptive** (grain_s_atlas): the two banked S_action draws pick top-8 aligned grain-1
+  latents at Jaccard 0.6 vs permutation-null p95 0.0 (13,918 active latents); shared set
+  {8327, 9524, 9639, 9949, 10234, 13411} — which CONTAINS the behaviorally strongest screening
+  latents. Subspace canonicity (k16) 0.55. P7's direction, unadjudicated (2 draws).
+- **Figures** (grain_figs): F-T1 frontier (headline), F-G1d descriptive screening, F-S2
+  canonicity; all pivot-cancelled figures recorded SKIPPED, no silent holes. Committed to
+  `research/figs/grain_F_*.png`.
+- **Critic audit before writing the result doc:** every headline number re-read from its
+  metrics.json in-session (gates_p/gates_s/t3diag/gdisc/atlas); Jaccard recomputed by hand
+  (|∩|=6, |∪|=10); effect_full recomputed (1−0.29/0.5917=0.5099 ✓); R5's scale wording
+  corrected from "GPU-h scale" to the spec's frozen training budget. The v1→v2 gate history is
+  reported in full in the result doc — the caught mis-calibration is part of the result, not
+  smoothed over.
+- **Ledger discipline:** RESEARCH_INDEX §5 entry 9 + §6 code registry + the README narrative
+  entry written in the SAME closeout commit as the result doc (the COMWRITE desync lesson).
+- **Ops closeout:** all grain registry entries `pg ack`ed; fleet empty ($0 GPU spend);
+  realized compute ≈ 2.5 GPU-h (g6e.8xlarge) + ~0.5 CPU-h across
+  grain_{dryrun×4,offline,gate0×2,t,t2,t3diag,ts2,gdisc_saction,s_atlas,figs}.
+- Tag `grain-closeout-2026-07-09` on the closeout commit. Execution complete.
