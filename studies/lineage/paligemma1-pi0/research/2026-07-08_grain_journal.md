@@ -249,3 +249,41 @@ Readings:
 **Next (per the E6 per-site fork):** train_secondary --full-grid at L14 with SITE-LOCAL m*
 under the v2-native gate (results/grain_ts2). The block-grain adjudication (Arm G confirmatory)
 now rides on the L14/S_vl read iff the secondary gates pass.
+
+## E8 — 2026-07-09 · L14 full grid UNBLIND: INSTRUMENT-NULL at the secondary site
+
+results/grain_ts2/out/gates.json (v2-native gates, same frozen rule):
+
+| cfg | FVU | cos | ΔVQA (em deltas) | Δppl (em-ppl deltas) | verdict |
+|---|---|---|---|---|---|
+| m1  | 0.070 | 0.969 | −0.055 ✓ (−0.002…−0.053) | **+15.97** ✗ (3.0…3.7) | fail |
+| m4  | 0.079 | 0.965 | −0.047 ✓ | **+24.90** ✗ (3.4…4.3) | fail |
+| m8  | 0.082 | 0.963 | −0.118 ✗ | **+31.13** ✗ | fail |
+| m16 | 0.093 | 0.959 | −0.165 ✗ | **+41.67** ✗ | fail |
+
+Reading: at L14 the splice is VL-adequate (m1/m4 inside the em-VQA band) but its TEXT-stream
+fidelity collapses — Δppl 4–10× beyond the em-calibrated benign band, monotone in m and FVU.
+Not a wiring artifact (bitwise-inert hook; the same splice passes VQA; dose-response tracks
+FVU; L0 numbers were 5–15× smaller at similar energy). The frozen v2 rule adjudicates
+**INSTRUMENT-NULL at L14**: no faithful dictionary of EITHER grain at the mid-stack site at
+this budget/mix (4:1 VL:text, 200k rows, W=16384, 4000 steps). No second re-freeze — the em-ppl
+calibration is construct-sound and the splice genuinely fails it; removing the ppl leg because
+it failed would be gate-shopping.
+
+**Program topology under the frozen pivots (§11.3):**
+- G(S_action@L0): grain-1-only DESCRIPTIVE (the m1@L0 dict is v2-faithful) — runs.
+- G(S_vl@L14): UNRUN (no faithful dictionary).
+- S1 atlas: UNRUN at both sites (no faithful m* dictionary anywhere).
+- S2: S_vl UNRUN; S_action DESCRIPTIVE at grain-1 latents (E7 fallback; m=1 blocks = latents).
+- S3 steering: UNRUN (no faithful block to steer).
+- X bridges: UNRUN (both sites lack m*).
+- Headline deliverable = the faithfulness FRONTIER (F-T1): in-distribution training fixes
+  reconstruction (FVU 0.014–0.093 everywhere) but behavioral splice-fidelity at block grain
+  fails at BOTH sites, and even 1-D grain fails at mid-stack on the text stream — the spec's
+  pre-registered "resists featurization at this budget" branch, now with an em-calibrated
+  instrument and a two-site, two-stream anatomy of WHERE it fails.
+
+**G-FREEZE** (covers the remaining runnable arms): the descriptive grain-1 screening recipe is
+the one frozen in code pre-T (alignment top-16 latents → singles → chunk-8 cumulative unions
+to 64); S2(S_action) per E1 #11 + E7 fallback. §13 re-affirmed before the G unblind — P4–P6
+now adjudicate as UNRUN-vs-prediction at closeout; no prediction edited.
