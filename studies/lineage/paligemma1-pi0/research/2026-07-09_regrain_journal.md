@@ -630,3 +630,88 @@ including the rectified m=1 reference GRAIN called faithful. So "no signed b≤4
 What *is* asymmetric: the signed/Grassmannian configs miss the ppl leg by 1.8–148 ppl, while `rect_m1`
 misses by 0.31. Arm B's certificate is therefore about **this gate at this budget**, not about the
 block-featurizer class.
+
+---
+
+## E14 — 2026-07-09 · Arm E: `H_tiling` leg 1 **fails its frozen rule**, and B\* is an image-token object
+
+`regrain_e/out/metrics.json` (CPU, banks only).
+
+**C3 — the handle's geometry. The frozen rule does not land.**
+
+| statistic | value |
+|---|---|
+| stable rank of the B\* decoder matrix | **8.5693** |
+| frozen leg-1 rule | ≤ 8 → **FAILS** (by 0.57) |
+| Haar band, 25 random UNIT columns | p05 20.161 · median 20.809 · p95 21.265 |
+| beats the Haar band | **yes**, decisively (8.57 ≪ 20.16) |
+
+**R2 = MISS.** I predicted `stable_rank(B*) ≤ 8`; it is 8.5693. The rule was frozen pre-registration
+and it fails. It fails *narrowly*, and the atoms nevertheless span something far lower-dimensional
+than 25 generic unit columns — but the frozen threshold is the frozen threshold.
+
+**And the geometry claim is confounded by E8.** The Haar band is matched on **count**, not on
+**energy**. B\* was selected (implicitly) for removed energy, and high-energy dictionary atoms align
+with the residual's dominant principal directions — which are, by construction, few. So *"B\*'s atoms
+span a low-dimensional structure"* is exactly what one expects if B\* is the high-energy core, and is
+**not** independent evidence of a tiled concept manifold. The control this needs is the stable rank of
+the **union-energy-matched** atom sets from `regrain_c_energy` — not computed here. Recorded as the
+successor, not claimed.
+
+The contribution-PCA of the B\*-union is nevertheless strikingly low-dimensional against its own
+matched-noise null (coordinate-shuffled rows through the same featurizer):
+
+| statistic | real | matched-noise null |
+|---|---|---|
+| stable rank | **1.607** | 6.563 |
+| participation ratio | 2.293 | 12.368 |
+| effective rank | 3.463 | 16.105 |
+
+Top-3 principal contributions carry ≈92 % of the variance (spectrum 87.9 / 27.5 / 14.1 / 3.5 / …).
+
+**B\* is an image-token object.** Position-type purity of the 25 atoms: median image purity **1.000**
+(min 0.778), text purity ≤ 0.222, BOS 0.000. Firing rate median 0.0497. So the atoms that carry the
+sealed VQA read fire on **image tokens** — and yet ablating them costs +1749.8 blank-image ppl (R1),
+because the mean-ablation projector removes span(B\*) at **every** position and those directions hold
+25 % of the whole residual's energy. The two facts are consistent, and together they say: B\* is the
+high-energy core of the **visual** embedding stream, and removing it takes the language stream with it.
+
+**The atlas — and R8 = MISS.** Per-block rank triplet medians (b=1 blocks are 1-D by construction and
+serve as the sanity row):
+
+| dict | b | live blocks | stable rank | participation | effective rank | utilization | matched-noise null (sr) |
+|---|---|---|---|---|---|---|---|
+| vanilla_rect_m4 | 4 | 3375 | 1.313 | 1.611 | 1.894 | 0.474 | 1.918 |
+| vanilla_sign_m4 | 4 | 4096 | 1.702 | 2.338 | 2.818 | 0.704 | 2.763 |
+| grass_b2 | 2 | 7871 | 1.039 | 1.078 | 1.174 | 0.587 | 1.450 |
+| grass_b3 | 3 | 4884 | 1.048 | 1.096 | 1.220 | 0.407 | 1.670 |
+| grass_b4 | 4 | 3495 | 1.064 | 1.128 | 1.291 | 0.323 | 1.667 |
+
+I predicted median unit stable rank **2–5** (the paper's DINOv3 value saturates at 2–4). Measured:
+**1.04–1.70**. **R8 = MISS.** On PG1's L0 multimodal residual, learned blocks are very nearly
+rank-one — *less* multi-dimensional than the paper finds on DINOv3 patch activations. Every real
+value sits **below** its matched-noise null (e.g. grass_b4: 1.064 vs 1.667), so the blocks are more
+rank-one than shuffled data would produce — the geometry is real, it is just low.
+
+Utilization falls with b (0.587 → 0.407 → 0.323 for the Grassmannian at b=2,3,4), the same direction
+the paper reports (Fig. 22) but steeper.
+
+**A descriptive finding I did not expect: the code's sign reorganizes what the dictionary buys.**
+Blocks that fire >80 % on one position type, out of live blocks:
+
+| dict | image-pure | text-pure | live |
+|---|---|---|---|
+| m1_s0 (rectified, GRAIN recipe) | 2810 | 10159 | 14182 |
+| vanilla_rect_m1 | 1283 | 10670 | 13501 |
+| **vanilla_sign_m1** | **3** | **14273** | 16384 |
+| **grass_b1** | **5518** | **688** | 16304 |
+| grass_b3 | 1699 | 783 | 4884 |
+
+The rows are ≈76 % image tokens and ≈24 % text tokens, yet the **signed vanilla** dictionary allocates
+essentially *all* capacity to text-pure atoms (3 image-pure of 16,384), while the **Grassmannian**
+allocates the other way (5518 image-pure, 688 text-pure). Same data, same steps, same active rank.
+This is a plausible mechanistic thread for why the Grassmannian configs fail the *text* ppl leg while
+posting the best ΔVQA (E13): they under-serve text tokens. **Exploratory** — no causal test was run.
+
+**Seed canonicity** (Hungarian match of the top-512 used atoms across m=1 seeds): mean |cos| **0.2266**
+against a Haar floor of **0.0687** — 3.3× chance. The m=1 dictionaries agree modestly across seeds.

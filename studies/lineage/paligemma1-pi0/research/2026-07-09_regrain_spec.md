@@ -540,13 +540,13 @@ overlaps → mechanical relabel.
 | # | quantity | prediction | result | verdict |
 |---|---|---|---|---|
 | R1 | C atom-handle | **CONFIRMED** — B* ≤ 48 atoms clears sealed + nulls (the R6 lead is real) | `H_no-atom-handle` (25 atoms; beat both rank-matched nulls but the em clause fired — and the union-energy-matched control then showed B*'s effect IS an energy effect) | **MISS** |
-| R2 | C tiling leg 1 | stable-rank(B*) ≤ 8 (the atoms tile something low-dimensional) | Arm E | — |
+| R2 | C tiling leg 1 | stable-rank(B*) ≤ 8 (the atoms tile something low-dimensional) | **8.5693** — fails the frozen rule by 0.57; beats the Haar band (20.16) but that band is count-matched, not energy-matched, and R1b shows B* is energy-selected | **MISS** |
 | R3 | I sign-fix | **H_sign-fix** — signed m=4 passes the L0 splice gate; rectification was the cause | signed is 3× worse in FVU and 69× worse in Δppl at m=1; worse on both legs at m=4 | **MISS** (refuted) |
 | R4 | I Grassmannian | b=3 is the best block config (the paper's optimum transfers) | MDL minimum is at the grid edge **b=4** (825.3 vs 895.9 bits/token); the paper's *interior* optimum does not transfer, though the monotone 'structure shortens description' claim reproduces cleanly | **MISS** |
 | R5 | I frontier | the PG1 forward tolerates R²≈0.9 corruption at L0 before VQA moves | there is **no single tolerance**: VQA breaks at R² 0.955 / 0.776 / 0.575 for quant / gauss / rot_err. R² is not a scalar property of the forward | **MISS** (and a stronger result) |
 | R6 | B block-handle | PARTIAL — blocks cover B* (collapse ≤4, tiling leg 2 lands) but the block-union sealed rule clears only at one read | UNRUN — I4 promoted nothing; Arm B closed with its certificate without touching the sealed half | **UNRUN** |
 | R7 | D (A1 rule) | **H_subspace-explains** — atom agreement will NOT exceed the canonicity-matched surrogate band; v1's dissociation was a scale artifact | `H_subspace-explains` (J 0.6097, CI-lo 0.5305, surrogate p95 0.7778, 5 disjoint draws) | **HIT** |
-| R8 | E atlas | median unit stable rank 2–5; handle atoms higher-dimensional than average | Arm E | — |
+| R8 | E atlas | median unit stable rank 2–5; handle atoms higher-dimensional than average | median block stable rank **1.04–1.70** — PG1's blocks are nearly rank-one, *less* multi-dimensional than the paper's DINOv3 2–4 | **MISS** |
 | R9 | F steering | monotone dose-response on the handle; rotated-error control flat | Arm F | — |
 | R10 | H | **H_mixture at m=1** (pure-text dict passes text splice) but block configs still fail at L14 — a split verdict | Arm H | — |
 | R11 | G bridges | damage footprint more concentrated than task footprint | the consensus write is 2.5× Haar but **22.6× LESS** concentrated than the task footprint; top-8 atoms disjoint | **MISS** |
@@ -554,8 +554,8 @@ overlaps → mechanical relabel.
 | R13 | C selectivity (A3) | B* Δppl will land **between** the random-union band and the full-read Δppl — damaging but not indiscriminate; `H_atom-handle-nonselective` does NOT fire | Δppl(B*) = +1749.8 ≈ Δppl(full read) = +1744.4, i.e. at the ceiling, not between; the label did not fire only because its comparator saturates | **MISS** (the frozen clause "passed" for the wrong reason) |
 
 Filled 1:1 at unblind; misses visible (v1 scored 0 hits — humility is earned).
-**Running score at the time of writing: 1 clean hit (R7), 6 misses (R1, R3, R4, R5, R11, R13), 1 partial
-(R12), 1 UNRUN (R6), 3 pending (R2, R8, R9, R10).** The single hit is the one prediction that an amendment (A1) made answerable at
+**Running score at the time of writing: 1 clean hit (R7), 8 misses (R1, R2, R3, R4, R5, R8, R11, R13), 1 partial
+(R12), 1 UNRUN (R6), 2 pending (R9, R10).** The single hit is the one prediction that an amendment (A1) made answerable at
 all. Every miss is recorded with the number that killed it.
 
 ## §17 Compute budget

@@ -488,7 +488,76 @@ grid edge b = 4. **R4 = MISS** (I predicted b=3 would win). At N = 1M the dictio
 and no longer dominant (it was 1477 at N = 200k, R8), so unlike the offline-gate ranking this one is
 meaningful.
 
-*(Sections for Arms B, E, F, H are appended as they land.)*
+### R14 — Arm E: `H_tiling` leg 1 **fails its frozen rule**, and B\*'s low dimensionality is confounded by R1b
+
+`regrain_e/out/metrics.json`.
+
+| statistic | value |
+|---|---|
+| stable rank of the B\* decoder matrix | **8.5693** |
+| frozen leg-1 rule | ≤ 8 → **FAILS** (by 0.57) |
+| Haar band (25 random UNIT columns) | p05 20.161 · median 20.809 · p95 21.265 |
+
+**R2 = MISS.** The rule was frozen pre-registration and it fails, narrowly. The atoms *do* span
+something far lower-dimensional than 25 generic unit columns (8.57 vs 20.16) — but that comparison is
+**matched on count, not on energy**, and R1b showed B\* is an energy-selected object. High-energy
+dictionary atoms align with the residual's dominant principal directions, which are few by
+construction. **"B\*'s atoms span a low-dimensional structure" is what one expects if B\* is the
+high-energy core, and is not independent evidence of a tiled concept manifold.** The control this
+needs — stable rank of the *union-energy-matched* atom sets — was not run. Recorded as the successor.
+
+The B\*-union's contribution-PCA is nevertheless sharply low-dimensional against its own
+matched-noise null (coordinate-shuffled rows through the same featurizer, App.-E design):
+
+| statistic | real | matched-noise null |
+|---|---|---|
+| stable rank | **1.607** | 6.563 |
+| participation ratio | 2.293 | 12.368 |
+| effective rank | 3.463 | 16.105 |
+
+**B\* is an image-token object.** Position purity of the 25 atoms: median image purity **1.000** (min
+0.778), text ≤ 0.222, BOS 0.000. Yet ablating them costs **+1749.8** blank-image ppl (R1), because the
+projector removes span(B\*) at *every* position and those directions hold 25 % of the whole residual's
+energy. B\* is the high-energy core of the **visual** embedding stream, and removing it takes the
+language stream with it.
+
+### R15 — The atlas: PG1's learned blocks are nearly rank-one, and the code's sign reorganizes what the dictionary buys
+
+Per-block rank triplet medians, each beside its matched-noise null:
+
+| dict | b | live | stable rank | participation | effective rank | utilization | null (sr) |
+|---|---|---|---|---|---|---|---|
+| vanilla_rect_m4 | 4 | 3375 | 1.313 | 1.611 | 1.894 | 0.474 | 1.918 |
+| vanilla_sign_m4 | 4 | 4096 | 1.702 | 2.338 | 2.818 | 0.704 | 2.763 |
+| grass_b2 | 2 | 7871 | 1.039 | 1.078 | 1.174 | 0.587 | 1.450 |
+| grass_b3 | 3 | 4884 | 1.048 | 1.096 | 1.220 | 0.407 | 1.670 |
+| grass_b4 | 4 | 3495 | 1.064 | 1.128 | 1.291 | 0.323 | 1.667 |
+
+**R8 = MISS.** I predicted a median unit stable rank of 2–5 (the paper's DINOv3 value saturates at
+2–4). Measured: **1.04–1.70**. On PG1's L0 multimodal residual, learned blocks are very nearly
+rank-one — *less* multi-dimensional than the paper finds on DINOv3 patch activations. Every real value
+sits **below** its matched-noise null, so the geometry is real; it is simply low. Utilization falls
+with b (0.587 → 0.407 → 0.323 at b = 2, 3, 4), the direction the paper reports (Fig. 22) but steeper.
+
+**Descriptive, and unexpected.** Blocks firing >80 % on one position type (rows are ≈76 % image
+tokens, ≈24 % text):
+
+| dict | image-pure | text-pure | live |
+|---|---|---|---|
+| vanilla_rect_m1 | 1283 | 10670 | 13501 |
+| **vanilla_sign_m1** | **3** | **14273** | 16384 |
+| **grass_b1** | **5518** | **688** | 16304 |
+| grass_b3 | 1699 | 783 | 4884 |
+
+Same data, same steps, same active rank: the **signed vanilla** dictionary allocates essentially all
+capacity to text-pure atoms (3 image-pure of 16,384) while the **Grassmannian** allocates the other
+way. A plausible mechanistic thread for why the Grassmannian configs post the best ΔVQA and fail the
+text ppl leg (R11): they under-serve text tokens. **Exploratory — no causal test was run.**
+
+Seed canonicity (Hungarian match of the top-512 used atoms across m=1 seeds): mean |cos| **0.2266**
+against a Haar floor of **0.0687**.
+
+*(Sections for Arms B, F, H are appended as they land.)*
 
 
 ---
