@@ -393,39 +393,103 @@ The anchor makes the same point locally: the m=1 splice and its own rotated-erro
 component of the reconstruction error. At that same R², a rank-64 energy-matched removal costs
 +4.29 ppl.
 
-### R11 — Arm I run 1: **H_sign-fix is refuted** (the Grassmannian arm was a bug, and is re-running)
+### R11 — Arm I: **`H_sign-fix` refuted**, **`H_class-boundary`** (scoped), and GRAIN's "block class is VQA-unfaithful" does not survive the corrected instrument
 
-`regrain_pipeA/out/i_factorial/gates.json` (run 1). The **vanilla 2×2** rides the house-validated
-`BlockTopKSAE` path (`mean_block_l0` 93.0 / 96) and is valid. All four configs share identical data
-(1M L0 rows), steps, batch, LR, init protocol and √d normalization; only the code's **sign** and the
-**block size** move.
+`regrain_i_factorial/out/gates.json`. Eight configs on 1M L0 rows; identical steps, batch, LR, init
+protocol and √d normalization — only the code's **sign** and the **block dimension** move. The
+Grassmannian arm's `mean_block_l0` is now exactly `k_blk` (96 / 48 / 32 / 24).
 
-| config | FVU | ΔVQA | Δppl | rotated-error Δppl |
-|---|---|---|---|---|
-| **vanilla_rect_m1** | **0.0151** | −0.0100 | **2.308** | 1.471 |
-| **vanilla_sign_m1** | 0.0459 | **−0.2917** | **159.50** | 3.882 |
-| vanilla_rect_m4 | 0.0285 | −0.1800 | 4.336 | 2.193 |
-| vanilla_sign_m4 | 0.0623 | −0.2900 | 11.576 | 5.517 |
+| config | b | FVU | ΔVQA | Δppl | rot-err Δppl | direction-carried Δppl | vqa_ok | ppl_ok |
+|---|---|---|---|---|---|---|---|---|
+| vanilla_rect_m1 | 1 | **0.0151** | −0.0100 | **+2.308** | 1.471 | +0.84 | ✅ | ❌ |
+| vanilla_sign_m1 | 1 | 0.0459 | −0.2917 | +159.50 | 3.882 | **+155.6** | ❌ | ❌ |
+| vanilla_rect_m4 | 4 | 0.0285 | −0.1800 | +4.336 | 2.193 | +2.14 | ❌ | ✅ |
+| vanilla_sign_m4 | 4 | 0.0623 | −0.2900 | **+11.576** | 5.517 | +6.06 | ❌ | **✅** |
+| grass_b1 | 1 | 0.0217 | −0.0067 | +5.627 | 2.713 | +2.91 | ✅ | ❌ |
+| grass_b2 | 2 | 0.0235 | −0.0200 | +6.602 | 2.943 | +3.66 | ❌ | ❌ |
+| **grass_b3** | 3 | 0.0258 | **−0.0017** | +8.002 | 3.132 | +4.87 | ✅ | ❌ |
+| grass_b4 | 4 | 0.0261 | −0.0200 | +8.435 | 3.285 | +5.15 | ❌ | ❌ |
 
-**Signed codes do not restore splice faithfulness — they destroy it.** At m=1 the signed code is 3×
-worse in held-out FVU and **69× worse in Δppl** (159.5 vs 2.31) than the rectified code. At m=4 it is
-worse on both legs. **Rectification was not the cause of the block class's behavioural failure**;
-removing it makes every metric worse. R3 (`H_sign-fix`) is a **MISS**, in the direction the
+**(a) `H_sign-fix` is refuted.** In the vanilla 2×2, signed codes do not restore splice faithfulness —
+they destroy it. At m=1 the signed code is 3× worse in FVU and **69× worse in Δppl** (159.5 vs 2.31),
+with **+155.6 ppl of direction-carried damage**. At m=4 it is worse on both legs. Rectification was
+never the cause of the block class's behavioural failure. **R3 = MISS**, in the direction the
 planted-circle diagnostic predicted once `b_dec` was found to be learned (R6).
 
-*(The four Grassmannian configs in run 1 were invalidated by an inference-threshold bug of mine —
-`mean_block_l0` 3366 against `k_blk` 96, FVU 8.75–18.01. A Grassmannian BSF has no threshold to
-learn: Π_ℓ is a hard per-sample count. Fixed, pinned by two tests, and re-running. Until it lands,
-`H_class-boundary` is **not** claimed — no signed b ≤ 4 config has yet had a fair trial.)*
+**(b) GRAIN's R3 does not survive the corrected instrument.** GRAIN reported *"at L0 the BLOCK class
+is behaviourally unfaithful, VQA damage monotone in m (−0.075 → −0.233)"*. At the **same block
+dimension b = 4**, the Grassmannian BSF damages VQA by **−0.0200** against the rectified block-TopK's
+**−0.1800** — a **9× difference** — and `grass_b3` posts **ΔVQA = −0.0017**, the best of all eight
+configs, better than the grain-1 dictionary (−0.0100). **"The block class is VQA-unfaithful at L0,
+monotone in m" is a property of GRAIN's specific rectified, free-decoder, batch-TopK block instrument
+— not of block grain.** GAUGE's block-sparsity hole is therefore *not* closed by GRAIN's instrument
+failure.
 
-A third instrument fact, independent of both: `vanilla_rect_m1` **fails** its gate by 0.31 ppl
-(Δppl 2.308 vs an em-ppl band of 1.503 ± 0.461 → threshold 2.003), while GRAIN's dictionary, trained
-on 5× less data, **passed** at Δppl 3.489 against a band of 1.995 ± 1.608. The splice got *better* and
-the verdict got *worse*, because the band's half-width shrank from 1.61 to 0.46. **The v2 em-calibrated
-gate's verdict is as much a property of the band's seed variance as of the featurizer** (cf. R3).
+**(c) What remains is the text stream, and it is now at L0 too.** Every corrected block config passes
+or nearly passes the VQA leg and misses the ppl leg by large margins (grass_b1 +1.79 over threshold,
+grass_b3 +3.85, grass_b4 +4.28). GRAIN found this dissociation at L14 and attributed L0's failure to
+VQA; with the rectification artefact removed, **both sites show the same shape: VL-adequate,
+text-broken.** Offered as a description, not a unification — `rect_m1`'s ppl failure is knife-edge
+(+0.31), and R12 bounds what any ppl verdict here can carry.
 
-*(Sections for Arms I, B, D-final, E, F, H and the Arm-C energy diagnostic are appended as they
-land.)*
+**(d) `H_class-boundary` fires, and must be scoped.** No signed b ≤ 4 config passes at L0, so the
+frozen rule returns `H_class-boundary` and `promoted_to_arm_b = []`; Arm B closes with its certificate
+**without touching the sealed half**. But **no config passes at all**, including the rectified m=1
+reference GRAIN called faithful. "No signed config passes" is therefore **not** evidence that signed
+configs are specially excluded. What *is* asymmetric: the signed/Grassmannian configs miss the ppl leg
+by 1.8–148 ppl, while `rect_m1` misses by 0.31. **Arm B's certificate is about this gate at this
+budget, not about the block-featurizer class.**
+
+### R12 — **The em-calibrated ppl gate rewards a worse reconstruction**
+
+One line from R11's table settles it: the config with the **lowest** Δppl (`vanilla_rect_m1`, +2.308)
+**FAILS** the ppl leg, while a config with **5× the Δppl** (`vanilla_sign_m4`, +11.576) **PASSES** it.
+
+The mechanism is structural, not accidental. Each config's em-ppl band is energy-matched to *its own*
+reconstruction error, so `rect_m1` (r_e = 28) is judged against a band of 1.503 ± 0.461 → threshold
+2.003, while `sign_m4` (r_e = 119) is judged against 20.766 ± 1.699 → threshold 22.465. **A featurizer
+that reconstructs worse buys itself a more lenient gate.**
+
+And the frontier (R10) identifies the band's yardstick as the **most ppl-damaging corruption geometry
+that exists at matched fidelity**: em-random ablation is low-rank **removal**, which breaks ppl at
+R² = 0.987, while isotropic noise survives to R² = 0.776. So the "benign equal-energy perturbation"
+the band is meant to represent is in fact the worst case of that energy.
+
+> **Instrument result.** The em-calibrated splice-ppl gate is not a neutral reference. Its threshold
+> scales with the featurizer's own error energy, evaluated through the harshest available corruption
+> geometry. This is the fourth independent demonstration in this study that the v2 gate's verdict is a
+> property of its band rather than of the featurizer (cf. R3, R11), and the first showing the band is
+> *systematically mis-shaped* rather than merely noisy. It bounds every `INSTRUMENT-NULL` /
+> `grain1_only` verdict GRAIN issued under it.
+
+### R13 — **The paper's MDL claim reproduces on a multimodal LM; its interior optimum does not**
+
+Eq. 6 at δ = 0.20·var_ref, N = 1M tokens (bits/token):
+
+| config | b | total | support | code | residual | dictionary |
+|---|---|---|---|---|---|---|
+| **grass_b4** | 4 | **825.3** | 208.9 | 121.6 | 161.1 | 333.7 |
+| grass_b3 | 3 | 895.9 | 279.5 | 124.4 | 158.1 | 333.9 |
+| vanilla_rect_m4 | 4 | 911.0 | 208.9 | 196.5 | 171.2 | 334.4 |
+| vanilla_sign_m4 | 4 | 958.4 | 208.9 | 142.3 | 272.8 | 334.4 |
+| grass_b2 | 2 | 1034.0 | 420.9 | 131.3 | 147.8 | 334.1 |
+| grass_b1 | 1 | 1480.4 | 845.3 | 162.3 | 138.6 | 334.2 |
+| vanilla_rect_m1 | 1 | 1502.6 | 845.3 | 223.8 | 99.0 | 334.4 |
+| vanilla_sign_m1 | 1 | 1594.4 | 845.3 | 174.4 | 240.2 | 334.4 |
+
+**Block structure shortens the description**, monotonically in b, by exactly the mechanism the paper
+names: the **support** term collapses (845 → 209 bits) because naming ℓ of G blocks is cheaper than
+naming ℓ·b of G·b atoms. Two further replications: the Grassmannian beats the free-decoder vanilla at
+matched b (825.3 vs 911.0) at essentially identical dictionary cost — tied orthonormal charts code
+more cheaply (121.6 vs 196.5) — and signed codes pay a larger residual (240.2 vs 99.0 at b=1).
+
+The paper's **interior** optimum b ∈ [2,4] does **not** reproduce: at our G / ℓ the minimum sits at the
+grid edge b = 4. **R4 = MISS** (I predicted b=3 would win). At N = 1M the dictionary term is 334 bits
+and no longer dominant (it was 1477 at N = 200k, R8), so unlike the offline-gate ranking this one is
+meaningful.
+
+*(Sections for Arms B, E, F, H are appended as they land.)*
+
 
 ---
 
