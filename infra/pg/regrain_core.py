@@ -745,6 +745,75 @@ def stable_rank_haar_band(d, n_cols, n_draws, seed):
     return out
 
 
+def participation_ratio(eigs):
+    """(Σλ)² / Σλ² — the paper's C.4 triplet member. 1 for a rank-one block, b when the block's
+    b dimensions are used evenly."""
+    lam = torch.as_tensor(eigs, dtype=torch.float64).flatten()
+    s2 = float((lam ** 2).sum())
+    assert s2 > 0, "zero spectrum has no participation ratio"
+    return float(lam.sum()) ** 2 / s2
+
+
+def effective_rank(eigs):
+    """exp(spectral entropy) of a PSD spectrum — the third C.4 statistic. 1 for rank-one."""
+    lam = torch.as_tensor(eigs, dtype=torch.float64).flatten().clamp_min(0.0)
+    tot = float(lam.sum())
+    assert tot > 0, "zero spectrum has no effective rank"
+    p = lam / tot
+    p = p[p > 0]
+    return float(torch.exp(-(p * torch.log(p)).sum()))
+
+
+def rank_triplet(eigs):
+    """(stable rank, participation ratio, effective rank) of a per-block CODE covariance spectrum.
+    stable rank of a covariance = Σλ / λ_max (the ‖·‖²_F/‖·‖²₂ of the underlying matrix)."""
+    lam = torch.as_tensor(eigs, dtype=torch.float64).flatten().clamp_min(0.0)
+    lmax = float(lam.max())
+    assert lmax > 0, "zero spectrum"
+    return {"stable_rank": float(lam.sum()) / lmax,
+            "participation_ratio": participation_ratio(lam),
+            "effective_rank": effective_rank(lam)}
+
+
+@torch.no_grad()
+def shuffled_null_rows(X, seed):
+    """The App.-E-style MATCHED-NOISE control: shuffle every activation COORDINATE independently
+    across tokens. Per-coordinate marginals (and hence the total variance) are preserved exactly;
+    every cross-coordinate correlation — i.e. all the geometry — is destroyed. Rank statistics
+    recomputed through the SAME trained featurizer on these rows are the floor a geometry claim
+    must beat; they are not an analytic guess."""
+    g = torch.Generator().manual_seed(int(seed))
+    Y = X.clone()
+    n = Y.shape[0]
+    for j in range(Y.shape[1]):
+        Y[:, j] = Y[torch.randperm(n, generator=g), j]
+    return Y
+
+
+def hungarian_seed_canonicity(W_a, W_b):
+    """Mean |cosine| of a maximum-weight one-to-one matching between two dictionaries' unit
+    decoder columns (the seed-canonicity statistic). Falls back to a greedy matching if scipy is
+    absent — the Haar floor is computed the same way, so the comparison stays like-for-like."""
+    A = unit_decoder(W_a)
+    B = unit_decoder(W_b)
+    C = (A.transpose(0, 1) @ B).abs()                       # (Wa, Wb)
+    try:
+        from scipy.optimize import linear_sum_assignment
+        r, c = linear_sum_assignment(-C.numpy())
+        return float(C[r, c].mean())
+    except ImportError:
+        used = torch.zeros(C.shape[1], dtype=torch.bool)
+        tot, k = 0.0, 0
+        for i in range(C.shape[0]):
+            row = C[i].clone()
+            row[used] = -1.0
+            j = int(row.argmax())
+            used[j] = True
+            tot += float(C[i, j])
+            k += 1
+        return tot / k
+
+
 # ===========================================================================
 # Planted-manifold toy (BSF App. F / the spec §3 signed-vs-rectified diagnostic), weight-free.
 # ===========================================================================
