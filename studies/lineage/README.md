@@ -278,6 +278,57 @@ seven invariance groups see nothing hidden." Diagnostic/explore-arm (not asserte
 de-funds weight-space basis-hunting and keeps function-space/replacement interventions as the
 frontier. `paligemma1-pi0/research/2026-07-05_gauge_results.md` · spec+journal `2026-07-04_gauge_*`.
 
+**COMWRITE (2026-07-06) named what the common write carries — and corrected GAUGE's star reading.**
+GAUGE proved every PG1 fine-tune writes into a shared ΔW component; COMWRITE defined it once
+(`U_wr(L,t;k)` = top-k of the residual-facing consensus Gram, LOO discipline, the o/down output-side
+variant new) and adjudicated its identity causally. Anatomy: the commons exists at all 126 decoder
+matrices beyond a matched Haar band, is HIGH-dimensional (sealed out-of-sample capture still growing at
+k*=128, 4.6x chance) — and **GAUGE-P4's "tree-like only as a star around the shared component" is
+CORRECTED: removing the commons (LOO, per FT) leaves the family exactly as tree-like (CCC 0.902 vs
+0.895, both beyond both nulls) — the hierarchy lives OUTSIDE the commons** (new exploratory object).
+Origin: geometry-funneled-not-determined, and the funnel predates VL alignment (overlap identical for
+W_PG1 and raw gemma-2b). The pi0 robot hop RIDES the commons above chance at every matrix type while
+avoiding the conserved core U_unt (ENDOW-J3) — the anatomy's two-sided row. Identity (four-cell LOO
+surgery, sealed + BH): per-donor and donor-GRADED — vqav2 H_damage_carrier CONFIRMED (the shared part
+carries 69% of the fine-tune's LM-ppl damage and 80% of its task gain; base+residual keeps 58% of the
+task at 9% of the damage — separable, exactly where damage exists), cococap H_shared_skill CONFIRMED
+(shared ≈ the FT itself + cross-task gains; predicted-by Damirchi 2512.22511 per the lit gate), textvqa
+H_mixed on sealed; NO family label (1-1-1 under the frozen ≥2 rule). Location: the damage concentrates
+in the MLP-commons (attn/v-o commons nearly damage-free); removing just the MLP-commons keeps 94% of
+the gain at a sixth of the damage (disc-only). The write-channel arm (constrained training into U_wr)
+returned INSTRUMENT-NULL (the full-weight MMLU probe has no dynamic range on PG1; frozen pivot, arm
+stopped). Blind grid: 2 hits / 4 halves / 4 misses / 1 null — every miss toward MORE structure and MORE
+separability than predicted. Practical flag (not asserted): subtract-the-(MLP-)commons as a
+fine-tune-without-forgetting candidate -> confirmatory successor.
+`paligemma1-pi0/research/2026-07-06_comwrite_result.md` · spec/journal `2026-07-05_comwrite_*`.
+
+**GRAIN (2026-07-09) asked whether "distributed / no compact handle" is a property of the reads or of
+the GRAIN we measured at — and the answer stopped one gate earlier than the question.** GAUGE's coverage
+certificate had a named hole: every sparsity scan is blind to group/block sparsity by construction, so a
+concept that is a dense low-dim block, sparsely active, reads "distributed" to every instrument we had
+run. GRAIN built the missing instrument — the program's first in-house featurizer, a block-sparse TopK
+dictionary trained on PG1's own multimodal residual stream (m=1 reduces bit-for-bit to the house
+BatchTopK SAE; 17/17 weight-free equivalence suite), grain m the single moved variable at matched active
+rank. The instrument trains beautifully (FVU 0.014–0.093, cosine 0.95–0.99 at both sites — the FLENS
+lesson confirmed: the OOD failure was training-distribution, not impossibility) **and then fails its own
+behavioral faithfulness gates in a structured, site- and stream-dependent way**: at L0 (the sealed
+S_action locus) block-grain splices damage VQA monotonically in m (−0.075→−0.233 vs a ±0.02
+energy-matched band) while 1-D grain is benign; at L14 BOTH grains collapse the TEXT stream (splice
+Δppl +16…+42 vs em +3–6) while staying VL-adequate. So the confirmatory block-grain adjudication of the
+distributed verdicts is **UNRUN — the grain escape is neither confirmed nor closed**, but it is now
+bounded: the natural constructive instrument for it fails its faithfulness precondition at this
+budget/mix, and we know exactly where (block grain at the embedding layer; the text stream at
+mid-stack). Two labeled instrument corrections were part of the result (the v1 splice-ppl gate was
+unpassable by ANY equal-energy perturbation — the em-calibrated T3-v2 re-freeze was frozen blind and
+its prediction landed). Descriptive residue for a cheap cached-bank successor: 40 grain-1 latents carry
+≥ the full k=128 read-span ablation effect at L0 (no null yet), and the two independent S_action draws
+agree on their top-8 aligned latents at Jaccard 0.6 against a permutation null of ~0 while agreeing only
+0.55 at subspace grain — the first constructive hint that family-valuedness is partly coordinate
+ambiguity inside shared structure (P7's direction, unadjudicated). Blind grid: 0 hits / 3 misses /
+1 partial / 6 UNRUN. ~2.5 GPU-h.
+`paligemma1-pi0/research/2026-07-09_grain_result.md` · spec/journal `2026-07-08_grain_*` ·
+figures `paligemma1-pi0/research/figs/grain_F_*.png`.
+
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
 asked *what it computes*: ablating `U_unt` (vs an **energy-matched null** that removes the same activation
