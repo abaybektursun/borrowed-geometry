@@ -15,6 +15,20 @@ wait_for() {   # wait_for <s3-key> <label>
   echo "[cpu] $2 present"
 }
 
+# A job's JSON artifact exists from its FIRST write, long before it is finished (every REGRAIN job
+# checkpoints incrementally). Waiting on file existence therefore starts the consumer against a
+# half-written producer. Wait on the producer's own `green` flag instead.
+wait_for_green() {   # wait_for_green <s3-json> <label>
+  echo "[cpu] waiting for $2 to go GREEN ($1)"
+  while true; do
+    if aws s3 cp "$1" /tmp/_green.json --profile fuelos --region us-east-1 >/dev/null 2>&1 \
+       && python3 -c "import json,sys; sys.exit(0 if json.load(open('/tmp/_green.json')).get('green') else 1)" 2>/dev/null; then
+      echo "[cpu] $2 GREEN"; return 0
+    fi
+    sleep 120
+  done
+}
+
 run_job() {    # run_job <prefix> <module> <budget> <args>
   local prefix="$1" module="$2" budget="$3" args="$4"
   aws s3 rm "${B}/results/${prefix}/STATUS" --profile fuelos --region us-east-1 >/dev/null 2>&1 || true
@@ -32,12 +46,17 @@ run_job() {    # run_job <prefix> <module> <budget> <args>
 HARVEST="${B}/results/regrain_pipeA/out/harvest"
 FACT="${B}/results/regrain_pipeA/out/i_factorial"
 
-# Arm D needs only the 5 S_vl draws from the harvest step
-wait_for "${HARVEST}/svl_draws5.pt" "harvest svl_draws5"
-run_job regrain_d infra.aws_pg.jobs.regrain_d_draws 120 "--harvest-s3 ${HARVEST}"
+# Arm D needs only the 5 S_vl draws from the harvest step (skip if already green)
+if ! (aws s3 cp "${B}/results/regrain_d/out/metrics.json" /tmp/_d.json --profile fuelos --region us-east-1 >/dev/null 2>&1 \
+      && python3 -c "import json,sys; sys.exit(0 if json.load(open('/tmp/_d.json')).get('green') else 1)" 2>/dev/null); then
+  wait_for "${HARVEST}/svl_draws5.pt" "harvest svl_draws5"
+  run_job regrain_d infra.aws_pg.jobs.regrain_d_draws 120 "--harvest-s3 ${HARVEST}"
+else
+  echo "[cpu] regrain_d already GREEN — skipping"
+fi
 
-# Arm E (atlas + C3 geometry) needs the factorial's banks
-wait_for "${FACT}/gates.json" "i_factorial gates"
+# Arm E (atlas + C3 geometry) needs the factorial's banks AND its gates to be final
+wait_for_green "${FACT}/gates.json" "i_factorial"
 run_job regrain_e infra.aws_pg.jobs.regrain_e_atlas 180 \
   "--harvest-s3 ${HARVEST} --cdisc-s3 ${B}/results/regrain_c_disc/out --factorial-s3 ${FACT}"
 
