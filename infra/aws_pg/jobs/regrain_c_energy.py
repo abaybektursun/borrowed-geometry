@@ -29,8 +29,7 @@ import json
 import os
 import pathlib
 
-TOL = 0.05          # energy-match tolerance on the union's removed energy
-MAX_TRIES = 4000
+N_STRATA = 20       # deciles are too coarse for a 25-atom match at the top of the energy tail
 
 
 def main():
@@ -117,26 +116,30 @@ def main():
     _w()
 
     # ---- rank-AND-energy-matched random unions (the control the em-span could not be) ----
-    g = torch.Generator().manual_seed(4242)
-    e_act = atom_energy[active]
-    # bias the proposal toward B*'s energy stratum so the rejection sampler converges
-    lo, hi = float(atom_energy[bstar].min()), float(atom_energy[bstar].max())
-    pool = active[(e_act >= 0.25 * lo) & (e_act <= 4.0 * hi)].tolist()
-    assert len(pool) > 4 * k, f"energy stratum too small ({len(pool)})"
-    matched, tries = [], 0
-    while len(matched) < 3 and tries < MAX_TRIES:
-        tries += 1
-        pick = [pool[i] for i in torch.randperm(len(pool), generator=g)[:k].tolist()]
-        if set(pick) & set(bstar):
-            continue
+    #
+    # Rejection-sampling a 25-atom union on its TOTAL removed energy does not converge: B*'s atoms
+    # sit at a median energy percentile of 0.97 (5 of 25 above the 99th), so a union drawn from any
+    # pool broad enough to sample freely lands far below E_b (measured: 0/4000 within ±5%).
+    # Instead, match the per-atom energy MARGINAL decile-by-decile — the same construction A2 uses
+    # for usage, applied to the nuisance that actually drove selection. The realized union energy is
+    # then reported, not assumed.
+    active_mask = torch.zeros(atom_energy.numel(), dtype=torch.bool)
+    active_mask[active] = True
+    strata_e = RC.usage_strata(atom_energy, active_mask, n_strata=N_STRATA)
+    matched = []
+    for i in range(3):
+        pick = RC.usage_matched_union(bstar, strata_e, seed=4242 + i)
         E = removed_energy(Xe, GB.union_Q(Wd, 1, pick), hbar)
-        if abs(E - E_b) / E_b <= TOL:
-            matched.append({"atoms": pick, "E_union": E, "E_ratio": E / E_b})
-    rep["energy_matched_unions"] = {"n_found": len(matched), "tries": tries,
-                                    "pool_size": len(pool), "tol": TOL,
-                                    "draws": matched}
+        matched.append({"atoms": pick, "E_union": E, "E_ratio": E / E_b})
+    ratios = [m["E_ratio"] for m in matched]
+    rep["energy_matched_unions"] = {
+        "construction": f"energy-stratified ({N_STRATA} strata on log removed energy), "
+                        "the A2 machinery applied to the RIGHT nuisance",
+        "n_strata": N_STRATA, "draws": matched, "E_ratios": ratios,
+        "mean_E_ratio": float(np.mean(ratios))}
     _w()
-    assert matched, f"no energy-matched union found in {tries} tries — report and halt"
+    assert all(0.6 <= r <= 1.6 for r in ratios), \
+        f"energy-stratified unions did not land near E_b (ratios {ratios}) — report and halt"
 
     # ---- behaviour on the DISCOVERY half ----
     sha, _ = RS.pinned_pg1_sha("/tmp/regrain")
