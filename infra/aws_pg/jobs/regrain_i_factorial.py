@@ -167,17 +167,23 @@ def main():
     em_cache = {}
 
     def em_band(ae):
+        # `Xho[s:s+4096]` on the last iteration over-reads past n_e (Xho has 100k rows), so the
+        # inherited `cos /= n_e` averaged 20480 summands over 20000 — producing cosine 1.0043, an
+        # impossible value, in the first factorial run. E_t/tr are ratios and were unaffected.
         n_e = min(20000, Xho.shape[0])
         E_t = tr = cos = 0.0
+        seen = 0
         hb = hbar.to("cuda").float()
         with torch.inference_mode():
             for s in range(0, n_e, 4096):
-                xe = Xho[s:s + 4096].to("cuda").float()
+                xe = Xho[s:min(s + 4096, n_e)].to("cuda").float()
+                seen += xe.shape[0]
                 rc = ae.decode(ae.encode(xe, use_threshold=True))
                 E_t += float(((xe - rc) ** 2).sum())
                 tr += float(((xe - hb) ** 2).sum())
                 cos += float(torch.nn.functional.cosine_similarity(xe, rc, dim=1).sum())
-        cos /= n_e
+        assert seen == n_e, f"em_band read {seen} rows, expected {n_e}"
+        cos /= seen
         r_e = int(energy_matched_random(IP.D, E_t, tr, 500, "cpu", torch.float64)[1])
         r_key = int(round(r_e / 8.0) * 8) or 1
         if r_key not in em_cache:

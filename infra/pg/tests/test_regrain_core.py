@@ -162,6 +162,32 @@ def test_grassmann_gamma_is_positive_and_log_parameterised():
     assert float(ae.gamma) > 0
 
 
+def test_grassmann_ignores_the_threshold_at_inference():
+    """A Grassmannian BSF has NO inference threshold: Π_ℓ is a hard per-sample count at train AND
+    inference. The house BatchTopK threshold (smallest selected block norm) is only a valid global
+    cutoff under BATCH-level selection; under per-sample selection it is the smallest k-th-largest
+    norm across rows, and a thresholded forward admits far more than ℓ blocks. Measured on the
+    first factorial run: mean_block_l0 = 3365.7 against k_blk = 96, held-out FVU 8.75."""
+    d, W, b, k = 32, 16, 2, 3
+    ae = RC.GrassmannBSF(d, W, b, k_blk=k)
+    g = torch.Generator().manual_seed(9)
+    x = torch.randn(12, d, generator=g)
+    for th in (-1.0, 0.0, 1e-6, 1e6):        # any threshold, including a pathological one
+        with torch.no_grad():
+            ae.threshold.fill_(th)
+        for ut in (True, False):
+            f = ae.encode(x, use_threshold=ut)
+            assert torch.equal((ae.block_norms(f) > 0).sum(1), torch.full((12,), k)), (th, ut)
+
+
+def test_grassmann_trainer_leaves_a_positive_threshold_sentinel():
+    """`load_bank_any` asserts a positive threshold (it guards the BatchTopK banks). The Grassmann
+    trainer must therefore leave a positive sentinel even though `encode` never reads it."""
+    ae, cfg = RC.train_grassmann_bsf(torch.randn(300, 16), b=2, seed=0, device="cpu", dict_size=16,
+                                     r_active=4, steps=40, lr=1e-3, batch=64, warmup=5)
+    assert float(ae.threshold) > 0 and cfg["threshold"] > 0
+
+
 def test_grassmann_selection_is_per_sample_not_batch_flattened():
     """Paper App. D: 'Selection is per-sample.' Every row must activate EXACTLY k_blk blocks —
     a batch-flattened top-(k·batch) would let one row take slots from another."""

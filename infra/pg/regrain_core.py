@@ -114,14 +114,21 @@ class GrassmannBSF(nn.Module):
         return z.reshape(z.shape[0], self.n_blocks, self.b).norm(dim=2)
 
     def encode(self, x, return_active=False, use_threshold=True):
+        """PER-SAMPLE Π_ℓ at BOTH training and inference (paper App. D). `use_threshold` is accepted
+        for interface compatibility and DELIBERATELY IGNORED.
+
+        Why: the house BatchTopK learns an inference threshold as the smallest selected block norm
+        seen during batch-level selection — a valid global cutoff *because* selection is
+        batch-level. Under PER-SAMPLE selection that same statistic is the smallest k-th-largest
+        norm across rows, which is far below the typical row's cutoff, so a thresholded forward
+        admits vastly more than ℓ blocks. Measured on the first factorial run: `mean_block_l0`
+        = 3365.7 against `k_blk` = 96, giving held-out FVU 8.75 (reconstruction worse than the
+        mean) and a decode that overshoots by ≈ W/d. The paper's Π_ℓ is a hard count; a Grassmannian
+        BSF has no threshold to learn."""
         z = self.gamma * ((x - self.b_dec) @ self.charts)            # (n, W), signed
         norms = self.block_norms(z)
-        if use_threshold:
-            keep = norms > self.threshold
-        else:
-            # PER-SAMPLE Π_ℓ (paper App. D), not the house batch-flattened top-(k·batch)
-            idx = norms.topk(self.k_blk, dim=1, sorted=False).indices
-            keep = torch.zeros_like(norms, dtype=torch.bool).scatter_(1, idx, True)
+        idx = norms.topk(self.k_blk, dim=1, sorted=False).indices
+        keep = torch.zeros_like(norms, dtype=torch.bool).scatter_(1, idx, True)
         f = z * keep.repeat_interleave(self.b, dim=1).to(z.dtype)
         if return_active:
             return f, f.abs().sum(0) > 0, z
@@ -169,15 +176,6 @@ def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE,
                 assert g0 > 0, f"degenerate gamma init ({g0})"
                 ae.log_gamma.fill_(math.log(g0))
         f, _active, _z = ae.encode(x, return_active=True, use_threshold=False)
-        if step > 1000:
-            with torch.no_grad():
-                sel = ae.block_norms(f)
-                live = sel[sel > 0]
-                min_act = live.min().float() if live.numel() else torch.tensor(0.0, device=device)
-                if ae.threshold < 0:
-                    ae.threshold.fill_(float(min_act))
-                else:
-                    ae.threshold.mul_(0.999).add_(0.001 * float(min_act))
         x_hat = ae.decode(f)
         loss = (x - x_hat).pow(2).sum(dim=-1).mean()
         assert torch.isfinite(loss), f"non-finite loss at step {step} (b={b}, seed={seed})"
@@ -192,6 +190,10 @@ def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE,
         last_loss = float(loss.item())
     with torch.no_grad():                       # final retraction: charts leave training ON the manifold
         _batched_orthonormalize_(ae.charts.data, b)
+        # A Grassmannian BSF has NO inference threshold (selection is a hard per-sample Π_ℓ). The
+        # buffer is set positive only so `load_bank_any`'s "has a learned threshold" assert — which
+        # guards the BatchTopK banks — still passes. It is never read by `encode`.
+        ae.threshold.fill_(1.0)
     ae = ae.to("cpu").eval()
     cfg = {"kind": "grassmann", "m": int(b), "b": int(b), "k_blk": int(k_blk),
            "dict_size": int(dict_size), "activation_dim": int(d), "r_active": int(r_active),
