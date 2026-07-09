@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--f-s3", default=None)
     ap.add_argument("--g-s3", default=None)
     ap.add_argument("--gallery-s3", default=None)
+    ap.add_argument("--ce-s3", default=None, help="regrain_c_energy (the energy ladder)")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -86,6 +87,7 @@ def main():
     bb = load(a.b_s3, "metrics.json")
     ff = load(a.f_s3, "metrics.json")
     gg = load(a.g_s3, "metrics.json")
+    ce = load(a.ce_s3, "metrics.json")
 
     # ---------------- F-C1: the program headline ----------------
     if cs:
@@ -477,28 +479,45 @@ def main():
         skip("regrain_F_G1_bridge_footprints", "regrain_g artifact absent")
 
     # ---------------- F-S1: the synthesis dashboard (the §1 tree with landed verdicts) --------
+    def _f(v, yes, no):
+        return None if v is None else (yes if v else no)
+
     verdicts = [
-        ("Arm C · atom handle (MDE)", (cs or {}).get("verdict")),
-        ("Arm I · sign / class boundary", (fac or {}).get("sign_verdict")),
-        ("Arm B · block grain", (bb or {}).get("verdict")),
-        ("Arm D · draw agreement", ((dd or {}).get("headline") or {}).get("verdict")),
-        ("Arm H · L14 stream", (hh or {}).get("verdict")),
-        ("Arm F · steering", ((ff or {}).get("dose_response") or {}).get("monotone")),
-        ("Arm G · bridge (R11)", ((gg or {}).get("headline") or {})
-         .get("write_more_concentrated_than_task")),
+        ("Arm C · atom handle (MDE)", (cs or {}).get("verdict"),
+         "sealed, 400 items, touched once"),
+        ("Arm C · mechanism (exploratory)",
+         _f(((ce or {}).get("headline") or {}).get("union_matched_reproduces_bstar"),
+            "energy effect — the union-energy-matched null reproduces B*", "direction-carried"),
+         "discovery half; adjudicates nothing"),
+        ("Arm I · sign / class boundary", (fac or {}).get("sign_verdict"),
+         "vanilla 2×2 + Grassmannian b=1..4"),
+        ("Arm B · block grain", (bb or {}).get("verdict"), "gated on I4"),
+        ("Arm D · draw agreement", ((dd or {}).get("headline") or {}).get("verdict"),
+         "S_vl, 5 disjoint draws"),
+        ("Arm H · L14 stream", (hh or {}).get("verdict"), "per-stream dictionaries"),
+        ("Arm F · steering", _f(((ff or {}).get("dose_response") or {}).get("monotone"),
+                                "monotone dose-response", "no monotone dose-response"),
+         "contribution-PCA coordinates"),
+        ("Arm G · bridge (R11)", _f(((gg or {}).get("headline") or {})
+                                    .get("write_more_concentrated_than_task"),
+                                    "write MORE concentrated than task",
+                                    "write LESS concentrated than task"),
+         "exploratory; L14 only (structural)"),
     ]
-    fig, ax = plt.subplots(figsize=(9.2, 4.4))
+    fig, ax = plt.subplots(figsize=(11.2, 5.0))
     ax.axis("off")
-    ax.set_title("F-S1 · REGRAIN synthesis — landed verdicts (UNRUN is shown, never imputed)",
-                 fontsize=11)
-    for i, (name, v) in enumerate(verdicts):
-        y = 1.0 - i * 0.135
-        txt = "UNRUN" if v is None else str(v)
-        col = CB["grey"] if v is None else (CB["green"] if txt not in ("False",) else CB["red"])
-        ax.text(0.02, y, name, fontsize=9, va="center")
-        ax.text(0.58, y, txt, fontsize=9, va="center", color=col, fontweight="bold")
+    ax.set_title("F-S1 · REGRAIN synthesis — landed verdicts\n"
+                 "(a verdict is neither good nor bad; UNRUN is shown, never imputed)", fontsize=11)
+    for i, (name, v, note) in enumerate(verdicts):
+        y = 0.96 - i * 0.122
+        landed = v is not None
+        ax.text(0.01, y, name, fontsize=9, va="center",
+                color=CB["black"] if landed else CB["grey"])
+        ax.text(0.40, y, "UNRUN" if not landed else str(v), fontsize=9, va="center",
+                color=CB["grey"] if not landed else CB["blue"], fontweight="bold")
+        ax.text(0.40, y - 0.045, note, fontsize=6.2, va="center", color=CB["grey"])
     save(fig, "regrain_F_S1_synthesis", "SYNTHESIS", "regrain_figs",
-         {n: str(v) for n, v in verdicts})
+         {n: str(v) for n, v, _ in verdicts})
 
     (out / "figure_registry.json").write_text(json.dumps(
         {"registry": registry, "skipped": skipped, "sha": a.sha,
