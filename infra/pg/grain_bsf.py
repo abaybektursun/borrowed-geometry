@@ -270,7 +270,9 @@ def block_quality(ae, X, device, n_tokens=20000, seed=1337, micro=8192):
             rec = ae.decode(f)
             num += float(((x - rec) ** 2).sum().item())
             den += float(((x - mu.to(device)) ** 2).sum().item())
-            fired_lat |= (f > 0).any(0).cpu()
+            # `f != 0`, not `f > 0`: a SIGNED latent that only ever fires negative is ALIVE.
+            # Identical to the v1 path for rectified codes, where f ≥ 0 everywhere.
+            fired_lat |= (f != 0).any(0).cpu()
             sel_blk = ae.block_norms(f) > 0
             fired_blk |= sel_blk.any(0).cpu()
             l0_sum += float(sel_blk.float().sum().item())

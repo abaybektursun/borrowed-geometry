@@ -82,6 +82,28 @@ def test_signed_flag_defaults_false_and_v1_behaviour_unchanged():
 # ===========================================================================
 # Grassmannian charts.
 # ===========================================================================
+def test_block_quality_counts_negative_only_signed_latents_as_alive():
+    """`f > 0` would call a signed latent that only ever fires NEGATIVE 'dead'. Descriptive, but it
+    would mis-report every signed config in the factorial and the atlas."""
+    d, W = 8, 4
+    torch.manual_seed(1)
+    ae = GB.BlockTopKSAE(d, W, m=1, k_blk=2, signed=True)
+    with torch.no_grad():                       # force latent 0 strictly negative, latent 1 positive
+        ae.encoder.weight.zero_()
+        ae.encoder.weight[0, 0] = -1.0
+        ae.encoder.weight[1, 0] = 1.0
+        ae.encoder.bias.zero_()
+        ae.b_dec.zero_()
+        ae.threshold.fill_(0.01)
+    X = torch.zeros(16, d)
+    X[:, 0] = 1.0                               # → latent 0 code = −1, latent 1 code = +1
+    q = GB.block_quality(ae, X, "cpu", n_tokens=16)
+    # 2 of 4 latents fire (one negative, one positive); the other 2 never fire
+    assert q["dead_latent_frac"] == pytest.approx(0.5), q
+    f = ae.encode(X, use_threshold=True)
+    assert float(f[:, 0].max()) < 0 and float(f[:, 1].min()) > 0
+
+
 def test_grassmann_charts_orthonormal_at_init_and_after_retraction():
     """Charts are stored fp32 (the encoder runs fp32), so the QR retraction — exact in fp64 —
     lands at fp32 orthonormality (~1e-7). 1e-8 would test the storage dtype, not the retraction."""
