@@ -106,4 +106,18 @@ they stand as candidate-novel. A positive S3 lands as an *extension* of BSF mani
 
 - Dry-run attempt 1: FAILED on a job-glue bug (`cwd=/opt/repo` — the code tree lands at
   `/opt/pg/repo`). Fixed; the pytest suite itself never ran. Relaunched.
-- (pending: dry-run green, offline green — recorded below when they land)
+- Dry-run attempt 2 (i-0c51ee9620c348b4d): the four m=1 exact-reduction gates all GREEN —
+  init bit-identical to the house BatchTopKSAE, encode/decode bit-identical in both modes,
+  trainer step-mirror exact at 30 steps and through the threshold-EMA boundary at 1200 steps.
+  Block-norm selection tests GREEN. The planted-structure control FAILED **informatively**:
+  block recovery 0.773 (≫ Haar, ≥0.5 — the instrument finds planted blocks as single units)
+  but the spec's expectation "m=1 at matched rank fragments them" is FALSE at the span level
+  on the toy — the span of the top-4 aligned m=1 atoms captures the planted 4-dim subspace at
+  0.792, matching the block. Fragmentation is real only at UNIT granularity (a single atom is
+  geometrically capped at 1/m_true of the subspace; a single block covers it).
+  **Pre-freeze control revision (this entry is the record):** the asserted control becomes
+  {recovery ≫ 3×Haar-p95, recovery ≥ 0.5, best-single-block > best-single-atom}; the
+  matched-rank span contrast is demoted to a reported diagnostic. Note what the toy
+  foreshadows: the real G1 grain-1 comparator may match B\* — that outcome is pre-registered
+  as H_sparse-not-block (§5.2) and prediction P5 may well miss. No science rule touched.
+- (pending: dry-run attempt 3 green, offline green — recorded below when they land)
