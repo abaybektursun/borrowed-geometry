@@ -120,4 +120,45 @@ they stand as candidate-novel. A positive S3 lands as an *extension* of BSF mani
   matched-rank span contrast is demoted to a reported diagnostic. Note what the toy
   foreshadows: the real G1 grain-1 comparator may match B\* — that outcome is pre-registered
   as H_sparse-not-block (§5.2) and prediction P5 may well miss. No science rule touched.
-- (pending: dry-run attempt 3 green, offline green — recorded below when they land)
+- Dry-run attempt 3: 16/17 (one fp32-literal assert in the TEST fixed). Attempt 4
+  (i-0b81bbceeb8a2e2e8): **GREEN, 17/17** — the §11.1 suite is banked at
+  `results/grain_dryrun/out/pytest.log`.
+- Offline gate (i-02488c915277eb4ea): **GREEN** — sites resolved from artifacts
+  (primary L0, secondary L14), grain| halves on 256 real streamed items (145/111),
+  micro block-dict trained at real d=2048 (FVU 0.44, threshold learned), alignment vs the
+  REAL S_action bank + support spread + both adjudicators + bank round-trip all exercised.
+  `results/grain_offline/out/metrics.json`.
+- Ops note (twice bitten): always `aws s3 rm .../STATUS` before relaunching into the same
+  prefix (stale-marker false positive, skill gotcha 7); Standard-quota holds one r7i.4xlarge
+  at a time — sequenced launches with a 75s retry loop.
+
+## E4 — 2026-07-09 (UTC) · Gate-0 GREEN → T-FREEZE
+
+Gate-0 run 1 (i-0641f72ed399c2993) exposed one wiring vestige: §G checked the superseded
+`comwrite_a_anatomy/` prefix (no k_star key) and a comwrite-items file X never consumes.
+Corrected to the LIVE `comwrite_a_anatomy2/` artifact (k_star=128, full 126-pair grid,
+excluded_lt=[], LOO banks (2048,128) fp32, base_sha matching the GRAIN pin) and re-run.
+
+Gate-0 run 2 (i-0ad87b9162e241a01, g6e.8xlarge; p5 dry across AZs): **GREEN, all sections.**
+- ledger: all REUSED imports + all 17 NEW grain_bsf surfaces present; dictionary_learning
+  from the AMI bake (pg-env-v1) — the pin is the AMI id (no `__version__` attr; git install).
+- sites resolved from artifacts: primary L0 (endow_o_controls selection), secondary L14
+  (inherit_svl metrics). Banks (2048,128) both, orthonormal.
+- S_action draws found: 2 (ctrliface bases.pt + inherit_pi05_bank redraw) → S2(S_action)
+  DESCRIPTIVE branch active per E1 #11.
+- item halves banked + hashed: VQA 2400 (1246 disc / 1154 sealed), COCO 1024 (491/533),
+  salt `grain|`.
+- PG1 pinned sha `35e4f464…` (invcore-FUNC); **ppl gate Δ = 0.0 exactly** (22.4258…, the
+  instrument reproduced bit-for-bit); dead floor (replace-at) = 0.0 at BOTH sites; intact
+  0.6285 → dynamic range 0.628; scramble reference 0.559 (scramble is weak on VQA soft-acc —
+  exactly why the dead floor is the RF convention).
+- splice glue pass-through: bitwise no-op on real logits.
+- X-arm feasible: anatomy2 + LOO scratch + sha match.
+
+**§13 re-affirmed before the T unblind** (P1: both grains pass T3 at ≥1 config; P2: m*=8,
+blocks cost nothing at matched active rank; P3: median block stable rank 2–5, image blocks
+higher-dim than text). No prediction edited; the grid stands as authored.
+
+**T-FREEZE**: tag `grain-T-freeze-2026-07-08` at the commit carrying this entry. Executing
+§11.2 order: T pipeline (harvest → train_primary → train_secondary) as ONE server-side
+pipeline instance (`results/grain_t`), p5.4xlarge-first/g6e fallback, budget 660 min.
