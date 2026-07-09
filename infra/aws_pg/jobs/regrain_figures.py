@@ -223,36 +223,46 @@ def main():
 
     # ---------------- F-I2: the distortion frontier (the decision-relevant figure) ------------
     if fr:
-        fig, axs = plt.subplots(1, 2, figsize=(12.4, 4.6))
+        fig, axs = plt.subplots(1, 2, figsize=(12.8, 4.8))
         fam_col = {"quant": CB["blue"], "gauss": CB["orange"], "em_abl": CB["green"],
                    "rot_err": CB["purple"]}
-        for ax, fld, lab in ((axs[0], "dvqa", "ΔVQA"), (axs[1], "dppl", "Δppl")):
+        # Δppl spans 10 orders of magnitude (a rank-512 removal costs +33,090; a rot_err at α=8
+        # costs 1.4e18). A linear axis renders every informative point as a flat line at zero.
+        # symlog keeps the near-zero regime readable AND shows the blow-up. The R²<0.45 tail is
+        # off-scale for every readout and is cropped, with the crop stated in the caption.
+        R2_MIN = 0.55
+        for ax, fld, lab in ((axs[0], "dvqa", "ΔVQA"), (axs[1], "dppl", "Δppl  (symlog)")):
             for fam, col in fam_col.items():
-                pts = sorted([p for p in fr["points"] if p["family"] == fam],
-                             key=lambda p: p["r2"])
+                pts = sorted([p for p in fr["points"] if p["family"] == fam
+                              and p["r2"] >= R2_MIN], key=lambda p: p["r2"])
                 if pts:
-                    ax.plot([p["r2"] for p in pts], [p[fld] for p in pts], "-o", ms=4,
+                    ax.plot([p["r2"] for p in pts], [p[fld] for p in pts], "-o", ms=4.5,
                             color=col, label=fam)
             anc = fr.get("m1_splice_anchor")
             if anc:
-                ax.plot(anc["r2"], anc[fld], "*", ms=15, color=CB["red"],
+                ax.plot(anc["r2"], anc[fld], "*", ms=16, color=CB["red"], zorder=5,
                         label="m=1 true splice")
             if fac:
                 for cid, c in fac["configs"].items():
                     if "recon_energy_frac" in c and "splice" in c:
-                        ax.plot(1.0 - c["recon_energy_frac"], c["splice"][fld], "s", ms=4.6,
-                                color=CB["black"], alpha=0.8)
-                        ax.annotate(cid, (1.0 - c["recon_energy_frac"], c["splice"][fld]),
-                                    fontsize=5.4, xytext=(2, 2), textcoords="offset points")
+                        r2c = 1.0 - c["recon_energy_frac"]
+                        if r2c >= R2_MIN:
+                            ax.plot(r2c, c["splice"][fld], "s", ms=4.6, color=CB["black"],
+                                    alpha=0.85, zorder=4)
+                            ax.annotate(cid, (r2c, c["splice"][fld]), fontsize=5.2,
+                                        xytext=(3, 3), textcoords="offset points")
             ax.axhline(0, color=CB["grey"], lw=0.7)
             ax.set_xlabel(r"realized reconstruction fidelity $R^2(x, x')$")
             ax.set_ylabel(lab)
-            ax.invert_xaxis()
-            ax.legend(fontsize=7)
-        fig.suptitle("F-I2 · distortion frontier of the PG1 forward "
-                     "(App. G.1 protocol on the LIVE forward, not a frozen probe)")
-        save(fig, "regrain_F_I2_frontier", "CONFIRMATORY", "regrain_i_frontier",
-             fr.get("tolerance", {}))
+            ax.set_xlim(1.005, R2_MIN)
+            ax.legend(fontsize=7, loc="lower left")
+        axs[1].set_yscale("symlog", linthresh=1.0)
+        tol = fr.get("tolerance", {})
+        fig.suptitle("F-I2 · distortion frontier of the PG1 forward — at matched $R^2$ the "
+                     "corruption GEOMETRY sets the behavioural cost\n"
+                     "(App. G.1 protocol on the LIVE forward, not a frozen probe; "
+                     "$R^2<%.2f$ cropped)" % R2_MIN, fontsize=9.5)
+        save(fig, "regrain_F_I2_frontier", "CONFIRMATORY", "regrain_i_frontier", tol)
     else:
         skip("regrain_F_I2_frontier", "regrain_i_frontier artifact absent")
 
