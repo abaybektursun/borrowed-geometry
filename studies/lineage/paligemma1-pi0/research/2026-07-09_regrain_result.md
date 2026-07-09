@@ -636,7 +636,52 @@ best ΔVQA in the whole grid (grass_b3: −0.0017). **GAUGE's block-sparsity hol
 successor that would close it needs a gate whose reference does not inflate with the featurizer's own
 error.
 
-*(Arm F appended when it lands.)*
+### R18 — Arm F: the frozen dose-response rule fails, because I chose the wrong statistic — and a real, sign-asymmetric direction effect is underneath it
+
+`regrain_pipeB/out/f_steer/metrics.json`. EXPLORATORY (Arm C confirmed no handle). Traversal
+`x' = x + α·σ_k·v_k` along the top contribution-PCA coordinates of the B\*-union, at every position;
+σ₁ = 9.434. Controls: three matched-norm random unit directions, and the same v₁ rotated by the
+program's Haar rotation.
+
+**Frozen rule:** monotone iff `|ρ(|α|, answer-shift)| ≥ 0.8` on PC1 **and every control** `|ρ| < 0.5`.
+
+| sweep | ρ(\|α\|, shift) | max ΔVQA | max shift |
+|---|---|---|---|
+| **pc1** | **+0.964** | **−0.5733** | **0.6067** |
+| pc2 | +0.929 | −0.0300 | 0.0917 |
+| pc1_rotated (same vector, rotated) | **+1.000** | −0.0833 | 0.2033 |
+| rand0 / rand1 / rand2 | +0.964 / +0.929 / +0.893 | −0.023 / −0.058 / −0.052 | ≤ 0.187 |
+
+**`monotone: False`.** Not because PC1 fails — it passes at ρ = 0.964 — but because **every control also
+passes**, up to ρ = 1.000. The rule is satisfied by any perturbation: adding a large vector to the
+residual at every position makes the answer distribution drift monotonically with ‖α‖ regardless of
+*which* vector. **My frozen statistic could not fail**, in the same family of error as R1's `em_reproduces`
+and R12's band. I did not swap it; the verdict of record is `monotone: False`.
+
+**Underneath it is a real effect the statistic cannot see.** At matched magnitude (α = +3σ₁ ⇒ a vector of
+norm 28.3, ≈21 % of the residual's typical norm):
+
+| direction | ΔVQA at +3σ |
+|---|---|
+| **PC1 of the B\*-union's contributions** | **−0.5733** (VQA 0.623 → **0.050**) |
+| the *same vector*, Haar-rotated | −0.0833 |
+| matched random unit directions | −0.023 … −0.058 |
+
+PC1 is **7–25× more damaging than any matched-norm control**, and the effect is **sign-asymmetric**:
+α = −3σ₁ costs only −0.0317 while α = +3σ₁ costs −0.5733. PC2 is inert (max ΔVQA −0.030). So the
+B\*-union's leading contribution coordinate is a *signed, direction-specific* control surface — the
+rotated-vector control isolates the direction (not the norm) as the cause.
+
+This sits beside R1b rather than against it: R1b concerns **removing** energy (ablation), where direction
+does not matter; Arm F concerns **adding** along a specific axis, where it plainly does. The two
+interventions are not the same object, and this study did not test whether the ablation asymmetry has an
+additive counterpart.
+
+**R9 = MISS** (I predicted a monotone dose-response with flat controls; the controls were not flat by the
+frozen statistic). The magnitude comparison — which the rule did not use — supports the prediction's
+*intent*. Recorded as a lesson about the operationalization, not as a rescue of the prediction.
+
+*(Gallery panels F-C4 / F-E2 render at closeout.)*
 
 
 ---
