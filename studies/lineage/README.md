@@ -329,6 +329,42 @@ ambiguity inside shared structure (P7's direction, unadjudicated). Blind grid: 0
 `paligemma1-pi0/research/2026-07-09_grain_result.md` · spec/journal `2026-07-08_grain_*` ·
 figures `paligemma1-pi0/research/figs/grain_F_*.png`.
 
+**REGRAIN (2026-07-09) finished what GRAIN started, and the answer is a clean negative with a
+mechanism — plus three instrument results that bound the program's own past methods.** Before writing
+code it re-read GRAIN's *artifacts* (not its prose) and found six load-bearing claims in its own draft
+spec that did not survive; all six became pre-freeze amendments, and a seventh came from auditing
+REGRAIN's adjudicators mid-flight. **The MDE** — a sealed, nulled adjudication of the "compact handle"
+lead on the sealed L0 read — returned **`H_no-atom-handle`**. B\* (25 dictionary atoms) beat
+matched-count random-atom unions decisively (+0.28 uniform, +0.25 usage-matched, BH p = 0.0007) and beat
+the read's *own* top-25 eigendirections by 3.5×; the verdict flipped on a single clause, `em_reproduces`,
+**and that clause is broken**: energy-matching B\*'s 25 % residual-energy removal costs rank 512, which
+returns RF exactly 0.0000 (a dead model), and the inequality cannot tell "the control reproduced B\*"
+from "the control obliterated the network". The verdict of record stands — *no post-unblind rule swap* —
+and the control the situation called for was then run on the discovery half: **union-energy-matched**
+rank-25 random atom unions reach effect 0.358 against B\*'s 0.326. **B\*'s causal effect is an energy
+effect.** At the embedding site the damage depends on *how much* residual energy you remove, not *which*
+directions; the alignment ranking and causal screening that produced B\* bought nothing. So
+`H_no-atom-handle` is right, and it was right for the wrong reason — both facts are in the record.
+GRAIN's descriptive residue is thereby explained rather than merely un-reproduced: "40 latents carry the
+read" was "40 high-energy latents carry a quarter of the residual's energy", and its "atoms agree,
+subspaces disagree" dissociation dissolves once the two agreements are put on a common scale (Arm D, 5
+disjoint draws, canonicity-matched surrogate null: **`H_subspace-explains`**). On the instrument side,
+**H_sign-fix is refuted** — signed codes destroy splice faithfulness rather than restoring it (69× worse
+Δppl at m=1 on identical data) — and the **distortion frontier**, measured on the *live forward* rather
+than the paper's frozen probe, shows that at matched reconstruction fidelity the corruption's *geometry*
+changes behavioural cost by orders of magnitude (Gaussian at R²=0.944 → +0.45 ppl; a rank-512 removal at
+R²=0.723 → +33,090). **R² is not a scalar property of a forward and cannot rank featurizers** — which is
+exactly the axis the BSF paper uses to place them, and the sharpest statement of why a forward-splice
+behavioural gate is a necessary new criterion for this class. Three transferable methods results fall
+out: the energy-matched random-*subspace* null is invalid for low-rank, high-energy objects (it
+saturates — bounding CTRLIFACE/ENDOW/GRAIN uses of it); matching an atom set's per-atom energy *marginal*
+is not matching its *union's* energy (B\*'s atoms are correlated, E/Σe = 1.139); and the v2 em-calibrated
+splice gate's verdict rides its band's seed variance (a *better* splice earned a *worse* verdict when the
+half-width shrank). REGRAIN also falsified its own prediction from the paper's cone argument: with a
+**learned** `b_dec`, a rectified featurizer holds a planted circle in one block, so the cone restriction
+is not what binds this instrument.
+`paligemma1-pi0/research/2026-07-09_regrain_result.md` · spec/journal `2026-07-09_regrain_{spec,journal}.md`.
+
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
 subspace `U_unt` that all 24 PG1 fine-tunes route around and that is load-bearing (+49 ppl). conserved-core
 asked *what it computes*: ablating `U_unt` (vs an **energy-matched null** that removes the same activation
