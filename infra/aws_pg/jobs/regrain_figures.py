@@ -36,6 +36,8 @@ def main():
     ap.add_argument("--h-s3", default=None)
     ap.add_argument("--b-s3", default=None)
     ap.add_argument("--f-s3", default=None)
+    ap.add_argument("--g-s3", default=None)
+    ap.add_argument("--gallery-s3", default=None)
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -83,6 +85,7 @@ def main():
     hh = load(a.h_s3, "metrics.json")
     bb = load(a.b_s3, "metrics.json")
     ff = load(a.f_s3, "metrics.json")
+    gg = load(a.g_s3, "metrics.json")
 
     # ---------------- F-C1: the program headline ----------------
     if cs:
@@ -390,6 +393,97 @@ def main():
                if bb else "regrain_b artifact absent")
         skip("regrain_F_B1_block_adjudication", why)
         skip("regrain_F_B2_tiling_leg2", why)
+
+    # ---------------- F-I4: utilization panel (paper Fig. 22 analog) ----------------
+    if ee and ee.get("atlas"):
+        cids = [c for c, v in ee["atlas"].items()
+                if v.get("rank_triplet") and v.get("utilization_eff_over_b") is not None]
+        if cids:
+            fig, ax = plt.subplots(figsize=(7.6, 4.2))
+            bs = [ee["atlas"][c]["b"] for c in cids]
+            ut = [ee["atlas"][c]["utilization_eff_over_b"] for c in cids]
+            ax.plot(bs, ut, "o", ms=8, color=CB["blue"])
+            for b_, u_, c in zip(bs, ut, cids):
+                ax.annotate(c, (b_, u_), fontsize=6, xytext=(4, 3), textcoords="offset points")
+            ax.axhline(1.0, color=CB["grey"], ls="--", lw=1, label="full occupancy")
+            ax.set_xlabel("block dimension b")
+            ax.set_ylabel("utilization  (effective rank / b)")
+            ax.set_ylim(0, 1.08)
+            ax.legend(fontsize=7)
+            ax.set_title("F-I4 · how much of each block's allotted dimension is used")
+            save(fig, "regrain_F_I4_utilization", "DESCRIPTIVE", "regrain_e_atlas",
+                 {"cids": cids})
+        else:
+            skip("regrain_F_I4_utilization", "no b>1 dictionary with a rank triplet")
+    else:
+        skip("regrain_F_I4_utilization", "regrain_e_atlas artifact absent")
+
+    # ---------------- F-H2: error anatomy by position type ----------------
+    if hh and hh.get("error_anatomy_by_position_type"):
+        an = hh["error_anatomy_by_position_type"]
+        ks = list(an)
+        fig, axs = plt.subplots(1, 2, figsize=(10, 3.8))
+        axs[0].bar(range(len(ks)), [an[k]["rel_err"] for k in ks], color=CB["red"])
+        axs[0].set_ylabel("relative splice error  ‖x̂−x‖ / ‖x‖")
+        axs[1].bar(range(len(ks)), [an[k]["cosine"] for k in ks], color=CB["blue"])
+        axs[1].set_ylabel("cosine(x̂, x)")
+        for ax in axs:
+            ax.set_xticks(range(len(ks)))
+            ax.set_xticklabels(ks, fontsize=8)
+        fig.suptitle("F-H2 · L14 splice-error anatomy by position type")
+        save(fig, "regrain_F_H2_error_anatomy", "DESCRIPTIVE", "regrain_h", an)
+    else:
+        skip("regrain_F_H2_error_anatomy", "regrain_h error anatomy absent")
+
+    # ---------------- F-G1: the bridge footprints ----------------
+    if gg and gg.get("write_footprint"):
+        w = gg["write_footprint"]
+        fig, ax = plt.subplots(figsize=(7.4, 4.2))
+        names = ["Haar null"] + [f"write · {m}" for m in w] + ["task footprint"]
+        vals = [gg["haar_null"]["mean"]] + [w[m]["top8_share_mean"] for m in w] \
+            + [gg["task_footprint"]["top8_share"]]
+        cols = [CB["grey"]] + [CB["blue"]] * len(w) + [CB["orange"]]
+        ax.bar(range(len(vals)), vals, color=cols)
+        ax.errorbar(len(vals) - 1, gg["task_footprint"]["top8_share"],
+                    yerr=[[gg["task_footprint"]["top8_share"] - gg["task_footprint"]["ci95"][0]],
+                          [gg["task_footprint"]["ci95"][1] - gg["task_footprint"]["top8_share"]]],
+                    fmt="none", ecolor=CB["black"], capsize=4)
+        ax.axhline(8.0 / gg["dictionary"]["n_atoms"], color=CB["red"], ls=":", lw=1,
+                   label="perfectly flat (8/W)")
+        ax.set_yscale("log")
+        ax.set_xticks(range(len(names)))
+        ax.set_xticklabels(names, rotation=22, ha="right", fontsize=7.5)
+        ax.set_ylabel("top-8 share of the footprint (log)")
+        ax.legend(fontsize=7)
+        ax.set_title("F-G1 · fine-tuning's consensus write vs the task, in the L%d dictionary "
+                     "(EXPLORATORY)" % gg["dictionary"]["site"])
+        save(fig, "regrain_F_G1_bridge_footprints", "EXPLORATORY", "regrain_g", gg["headline"])
+    else:
+        skip("regrain_F_G1_bridge_footprints", "regrain_g artifact absent")
+
+    # ---------------- F-S1: the synthesis dashboard (the §1 tree with landed verdicts) --------
+    verdicts = [
+        ("Arm C · atom handle (MDE)", (cs or {}).get("verdict")),
+        ("Arm I · sign / class boundary", (fac or {}).get("sign_verdict")),
+        ("Arm B · block grain", (bb or {}).get("verdict")),
+        ("Arm D · draw agreement", ((dd or {}).get("headline") or {}).get("verdict")),
+        ("Arm H · L14 stream", (hh or {}).get("verdict")),
+        ("Arm F · steering", ((ff or {}).get("dose_response") or {}).get("monotone")),
+        ("Arm G · bridge (R11)", ((gg or {}).get("headline") or {})
+         .get("write_more_concentrated_than_task")),
+    ]
+    fig, ax = plt.subplots(figsize=(9.2, 4.4))
+    ax.axis("off")
+    ax.set_title("F-S1 · REGRAIN synthesis — landed verdicts (UNRUN is shown, never imputed)",
+                 fontsize=11)
+    for i, (name, v) in enumerate(verdicts):
+        y = 1.0 - i * 0.135
+        txt = "UNRUN" if v is None else str(v)
+        col = CB["grey"] if v is None else (CB["green"] if txt not in ("False",) else CB["red"])
+        ax.text(0.02, y, name, fontsize=9, va="center")
+        ax.text(0.58, y, txt, fontsize=9, va="center", color=col, fontweight="bold")
+    save(fig, "regrain_F_S1_synthesis", "SYNTHESIS", "regrain_figs",
+         {n: str(v) for n, v in verdicts})
 
     (out / "figure_registry.json").write_text(json.dumps(
         {"registry": registry, "skipped": skipped, "sha": a.sha,
