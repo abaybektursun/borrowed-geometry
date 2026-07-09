@@ -160,7 +160,8 @@ def _lr_schedule(warmup_steps):
 
 
 def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, steps=STEPS,
-                    lr=LR, batch=BATCH, warmup=WARMUP, signed=False, freeze_b_dec=False):
+                    lr=LR, batch=BATCH, warmup=WARMUP, signed=False, freeze_b_dec=False,
+                    x_scale=1.0):
     """Train ONE block-TopK dictionary on activation rows X (N, d) CPU (any float dtype).
 
     Frozen recipe = the W9 train_diff_sae config with the house trainer semantics; only m moves
@@ -183,7 +184,9 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
     idx_g = torch.Generator().manual_seed(seed + 1)
     last_loss = None
     for step in range(steps):
-        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float()
+        # x_scale = the paper's √d input normalization (E‖x‖₂ = √d), applied in fp32 AFTER the
+        # fp16 gather so no precision is lost. x_scale=1.0 reproduces the v1 recipe bit-for-bit.
+        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float() * float(x_scale)
         if step == 0:
             ae.b_dec.data = _geometric_median(x).to(ae.b_dec.dtype)
             if freeze_b_dec:
@@ -242,7 +245,8 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
            "activation_dim": int(d), "r_active": int(r_active), "steps": int(steps),
            "lr": float(lr), "batch": int(batch), "warmup": int(warmup), "seed": int(seed),
            "signed": bool(signed), "freeze_b_dec": bool(freeze_b_dec), "n_tokens": int(N),
-           "final_loss": last_loss, "threshold": float(ae.threshold.item())}
+           "x_scale": float(x_scale), "final_loss": last_loss,
+           "threshold": float(ae.threshold.item())}
     return ae, cfg
 
 

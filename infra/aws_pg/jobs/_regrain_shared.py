@@ -62,6 +62,23 @@ TOP8 = 8
 K_CAN = 16
 
 
+def load_shards_stream(prefix_s3, meta, site_key, workdir="/tmp/regrain/shards"):
+    """REGRAIN shards carry a per-row `stream` provenance (0 = VL forward, 1 = blank-image text
+    forward) beside `labels`, so Arm H selects pure-text / pure-VL rows without storing anything
+    twice. Returns (X fp16, labels int8, stream int8)."""
+    import torch
+    Xs, Ls, Ss = [], [], []
+    for name in meta["shards"][site_key]:
+        blob = torch.load(fetch(f"{prefix_s3}/{name}", f"{workdir}/{name}"),
+                          map_location="cpu", weights_only=False)
+        Xs.append(blob["X"])
+        Ls.append(blob["labels"])
+        Ss.append(blob["stream"])
+    X, lab, st = torch.cat(Xs, 0), torch.cat(Ls, 0), torch.cat(Ss, 0)
+    assert X.shape[0] == lab.shape[0] == st.shape[0] == meta["n_rows"][site_key]
+    return X, lab, st
+
+
 def load_v2_gates(workdir="/tmp/regrain"):
     """The v2 (em-calibrated) gate artifact for the L0 grid. Fail-loud if it is not the
     re-adjudicated object (guards against silently reading the v1 gates)."""

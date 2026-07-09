@@ -142,7 +142,7 @@ class GrassmannBSF(nn.Module):
 
 
 def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, steps=4000,
-                        lr=1e-4, batch=2048, warmup=500, qr_every=QR_EVERY):
+                        lr=1e-4, batch=2048, warmup=500, qr_every=QR_EVERY, x_scale=1.0):
     """Train ONE Grassmannian BSF. Identical data/steps/batch/LR protocol to train_block_sae
     (the §5 confound control): only the featurizer class moves. Fail-loud on non-finite loss."""
     assert r_active % b == 0, f"r_active {r_active} not divisible by b={b}"
@@ -156,7 +156,7 @@ def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE,
     idx_g = torch.Generator().manual_seed(seed + 1)
     last_loss = None
     for step in range(steps):
-        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float()
+        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float() * float(x_scale)
         if step == 0:
             ae.b_dec.data = _geometric_median(x).to(ae.b_dec.dtype)
             with torch.no_grad():
@@ -197,6 +197,7 @@ def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE,
            "dict_size": int(dict_size), "activation_dim": int(d), "r_active": int(r_active),
            "steps": int(steps), "lr": float(lr), "batch": int(batch), "warmup": int(warmup),
            "seed": int(seed), "n_tokens": int(N), "final_loss": last_loss, "signed": True,
+           "x_scale": float(x_scale), "qr_every": int(qr_every),
            "gamma": float(ae.gamma.item()), "threshold": float(ae.threshold.item())}
     return ae, cfg
 
@@ -272,7 +273,14 @@ def decoder_matrix(ae):
 
 
 def save_bank_any(ae, cfg, quality, path, data_manifest_sha, x_scale=1.0):
+    """Bank a featurizer of either kind. `x_scale` must agree with the trainer's cfg — a mismatch
+    would silently splice at the wrong scale, so it RAISES."""
     inner = ae.ae if isinstance(ae, ScaledAE) else ae
+    if "x_scale" in cfg:
+        assert abs(float(cfg["x_scale"]) - float(x_scale)) < 1e-9, \
+            f"x_scale mismatch: cfg {cfg['x_scale']} vs arg {x_scale}"
+    if isinstance(ae, ScaledAE):
+        assert abs(ae.x_scale - float(x_scale)) < 1e-9, "ScaledAE wraps a different x_scale"
     payload = {"state_dict": inner.state_dict(), "cfg": {**cfg, "x_scale": float(x_scale)},
                "quality": quality, "data_manifest_sha": str(data_manifest_sha)}
     torch.save(payload, path)
@@ -329,7 +337,7 @@ def log2_binom(n, k):
 
 
 @torch.no_grad()
-def mdl_spectra(ae, X, device="cpu", micro=2048):
+def mdl_spectra(ae, X, device="cpu", micro=2048, x_scale=1.0):
     """Collect Eq. 6's three empirical inputs in ONE chunked pass — never materializing the
     (N, W) code matrix (at N=20k, W=16384 that is 1.3GB in fp32):
 
@@ -350,7 +358,10 @@ def mdl_spectra(ae, X, device="cpu", micro=2048):
     x_sq = torch.zeros(d, dtype=torch.float64)
     x_sum = torch.zeros(d, dtype=torch.float64)
     for s in range(0, n, micro):
-        x = X[s:s + micro].to(device).float()
+        # MDL is computed in the featurizer's OWN (√d-normalized) units: the code, the residual
+        # and var_ref must share a scale or the water level δ = frac·var_ref is meaningless.
+        # Pass the INNER featurizer with the site's x_scale, never a ScaledAE.
+        x = X[s:s + micro].to(device).float() * float(x_scale)
         f = ae.encode(x, use_threshold=True)
         rec = ae.decode(f)
         r = (x - rec).double().cpu()
@@ -431,11 +442,12 @@ def haar_rotation(d, seed, device="cpu", dtype=torch.float32):
     return Q.to(device=device, dtype=dtype)
 
 
-def rotate_error(x, x_hat, Q):
-    """x + Q(x̂ − x): identical per-token error NORM (Q orthogonal), destroyed error DIRECTION.
-    The §2 first-class control wherever a splice is judged."""
+def rotate_error(x, x_hat, Q, alpha=1.0):
+    """x + α·Q(x̂ − x): at α=1 the per-token error NORM is identical (Q orthogonal) and the error
+    DIRECTION destroyed — the §2 first-class control wherever a splice is judged. α scales the
+    corruption for the distortion frontier's rotated-error family (Arm I3)."""
     e = (x_hat - x)
-    return x + e @ Q.transpose(0, 1).to(e.dtype)
+    return x + float(alpha) * (e @ Q.transpose(0, 1).to(e.dtype))
 
 
 def r2_of(x, x_corrupt, x_mean):
@@ -461,13 +473,13 @@ def quantize_step(x, step):
 # ---------------------------------------------------------------------------
 # PG1 pre-hooks for the corruption families (residual ENTERING layers[L], all positions).
 # ---------------------------------------------------------------------------
-def make_pre_hook_rotated_splice(ae, Q):
-    """The rotated-error NULL for a featurizer: splice x + Q(x̂(x) − x)."""
+def make_pre_hook_rotated_splice(ae, Q, alpha=1.0):
+    """The rotated-error NULL for a featurizer: splice x + α·Q(x̂(x) − x). α=1 is the null."""
     def hook(_module, args, kwargs):
         hs, rebuild = _split_hidden(args, kwargs)
         flat = hs.reshape(-1, hs.shape[-1]).float()
         rec = ae.decode(ae.encode(flat, use_threshold=True))
-        out = rotate_error(flat, rec, Q.to(flat.device, flat.dtype))
+        out = rotate_error(flat, rec, Q.to(flat.device, flat.dtype), alpha=alpha)
         return rebuild(out.reshape(hs.shape).to(hs.dtype))
     return hook
 

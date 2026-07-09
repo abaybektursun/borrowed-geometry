@@ -365,6 +365,61 @@ def test_rotate_error_preserves_per_row_error_norm_exactly():
     assert not torch.allclose(out, x_hat, atol=1e-6)
 
 
+def test_rotate_error_alpha_scales_the_error_norm():
+    d = 32
+    g = torch.Generator().manual_seed(11)
+    x = torch.randn(8, d, generator=g, dtype=torch.float64)
+    x_hat = x + 0.3 * torch.randn(8, d, generator=g, dtype=torch.float64)
+    Q = RC.haar_rotation(d, seed=2, dtype=torch.float64)
+    base = (RC.rotate_error(x, x_hat, Q) - x).norm(dim=1)
+    for al in (0.5, 2.0, 4.0):
+        got = (RC.rotate_error(x, x_hat, Q, alpha=al) - x).norm(dim=1)
+        assert torch.allclose(got, al * base, atol=1e-10)
+    assert torch.allclose(RC.rotate_error(x, x_hat, Q, alpha=0.0), x)
+
+
+def test_x_scale_default_reproduces_the_v1_recipe_bitwise():
+    X = torch.randn(300, 16)
+    a1 = GB.train_block_sae(X, m=2, seed=3, device="cpu", dict_size=32, r_active=4, steps=60,
+                            lr=1e-3, batch=64, warmup=10)[0]
+    a2 = GB.train_block_sae(X, m=2, seed=3, device="cpu", dict_size=32, r_active=4, steps=60,
+                            lr=1e-3, batch=64, warmup=10, x_scale=1.0)[0]
+    assert torch.equal(a1.decoder.weight, a2.decoder.weight)
+
+
+def test_x_scale_changes_training_and_is_banked():
+    X = torch.randn(300, 16)
+    kw = dict(m=2, seed=3, device="cpu", dict_size=32, r_active=4, steps=60, lr=1e-3,
+              batch=64, warmup=10)
+    a1, c1 = GB.train_block_sae(X, x_scale=1.0, **kw)
+    a2, c2 = GB.train_block_sae(X, x_scale=0.4, **kw)
+    assert c1["x_scale"] == 1.0 and c2["x_scale"] == 0.4
+    assert not torch.equal(a1.decoder.weight, a2.decoder.weight)
+
+
+def test_mdl_spectra_x_scale_rescales_var_ref_quadratically():
+    d = 12
+    torch.manual_seed(8)
+    ae = GB.BlockTopKSAE(d, 8, m=2, k_blk=2)
+    ae.threshold.fill_(0.02)
+    X = torch.randn(200, d)
+    s1 = RC.mdl_spectra(ae, X, micro=64, x_scale=1.0)
+    s2 = RC.mdl_spectra(ae, X, micro=64, x_scale=3.0)
+    assert s2["var_ref"] == pytest.approx(9.0 * s1["var_ref"], rel=1e-6)
+
+
+def test_save_bank_any_raises_on_x_scale_mismatch(tmp_path):
+    d, W = 8, 8
+    ae, cfg = GB.train_block_sae(torch.randn(100, d), m=1, seed=0, device="cpu", dict_size=W,
+                                 r_active=2, steps=30, lr=1e-3, batch=32, warmup=5, x_scale=0.5)
+    ae.threshold.fill_(0.01)
+    with pytest.raises(AssertionError):
+        RC.save_bank_any(ae, cfg, {}, tmp_path / "x.pt", "sha", x_scale=0.9)
+    RC.save_bank_any(ae, cfg, {}, tmp_path / "ok.pt", "sha", x_scale=0.5)
+    back, cfg2, _q, _s = RC.load_bank_any(tmp_path / "ok.pt")
+    assert isinstance(back, RC.ScaledAE) and back.x_scale == 0.5
+
+
 def test_r2_of_matches_definition():
     g = torch.Generator().manual_seed(4)
     x = torch.randn(64, 8, generator=g, dtype=torch.float64)
