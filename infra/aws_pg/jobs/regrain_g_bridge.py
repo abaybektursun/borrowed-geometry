@@ -38,7 +38,9 @@ N_BOOT = 2000
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--harvest-s3", required=True)
+    ap.add_argument("--harvest-s3", default=None,
+                    help="defaults to the GRAIN L14 harvest — Arm G needs only the site's usage, "
+                         "not the expanded row count, so it does not wait on I1")
     ap.add_argument("--writer-layer", type=int, default=13)
     ap.add_argument("--n-usage-rows", type=int, default=30000)
     a = ap.parse_args()
@@ -80,10 +82,13 @@ def main():
 
     banks = RS.load_read_banks("/tmp/regrain")
     Ls = banks["svl"]["L"]
-    meta = json.loads(RS.fetch(f"{a.harvest_s3}/harvest_meta.json",
+    harvest = a.harvest_s3 or RS.GRAIN_HARVEST
+    meta = json.loads(RS.fetch(f"{harvest}/harvest_meta.json",
                                "/tmp/regrain/harvest_meta.json").read_text())
     key = f"L{Ls}"
-    X, labs, _st = RS.load_shards_stream(a.harvest_s3, meta, key, workdir="/tmp/regrain/shards")
+    # `load_shards` (no per-row stream) — Arm G reads usage only, so GRAIN's shards suffice.
+    X, labs = RS.load_shards(harvest, meta, key, workdir="/tmp/regrain/shards")
+    rep["harvest"] = harvest
 
     nm = RS.dict_bank_name("secondary", 1, 0)
     ae, _c, _q, _m = GB.load_dict_bank(RS.fetch(f"{RS.GRAIN_DICTS_L14}/{nm}",
