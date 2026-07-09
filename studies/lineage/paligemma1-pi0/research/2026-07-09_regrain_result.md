@@ -512,14 +512,26 @@ construction. **"B\*'s atoms span a low-dimensional structure" is what one expec
 high-energy core, and is not independent evidence of a tiled concept manifold.** The control this
 needs — stable rank of the *union-energy-matched* atom sets — was not run. Recorded as the successor.
 
-The B\*-union's contribution-PCA is nevertheless sharply low-dimensional against its own
-matched-noise null (coordinate-shuffled rows through the same featurizer, App.-E design):
+The B\*-union's contribution-PCA looks sharply low-dimensional against its matched-noise null
+(coordinate-shuffled rows through the same featurizer, App.-E design) — **on the mixed stream**:
 
-| statistic | real | matched-noise null |
-|---|---|---|
-| stable rank | **1.607** | 6.563 |
-| participation ratio | 2.293 | 12.368 |
-| effective rank | 3.463 | 16.105 |
+| statistic | real | matched-noise null (mixed rows) | matched-noise null (**image rows only**) |
+|---|---|---|---|
+| stable rank | **1.607 / 1.659** | 6.563 | **2.394** |
+| participation ratio | 2.293 / 2.377 | 12.368 | 2.973 |
+| effective rank | 3.463 / 3.464 | 16.105 | 3.937 |
+| top-3 variance share | 0.926 | — | 0.911 |
+
+**And that apparent 4× margin is mostly an artifact of the null's population, not of the geometry.** The
+*real* statistic is essentially identical whether computed on 8192 mixed-stream rows (Arm E, 1.607) or on
+image-token rows only (the gallery, 1.659). The *null* is what moves: coordinate-shuffling **mixed** rows
+destroys the strong image-vs-text partition and yields contributions spread over ~6.6 dimensions, whereas
+shuffling within the homogeneous image-token population — the population where B\* actually fires
+(median image purity 1.000) — yields only ~2.4.
+
+**Restricted to the right population, the geometry claim nearly vanishes**: stable rank 1.659 vs a null of
+2.394, top-3 variance share 0.926 vs 0.911. Caught because §14 requires every geometry panel to ship with
+its own matched null (F-E2), and the null killed most of the claim.
 
 **B\* is an image-token object.** Position purity of the 25 atoms: median image purity **1.000** (min
 0.778), text ≤ 0.222, BOS 0.000. Yet ablating them costs **+1749.8** blank-image ppl (R1), because the
