@@ -222,3 +222,30 @@ is a discovery-side instrument gate; the v1 verdict stays reported):
 - Prediction (blind, before the diagnostic): em-ppl band ≈ +2–5 at r_e≈27–63 (L0 = embeddings;
   any 27-dim removal should hurt rare-token prediction), so m1 passes v2 and m>1 still fail
   on the VQA leg → pivot_v2 = grain1_only at L0.
+
+## E7 — 2026-07-09 · T3-v2 diagnostic UNBLIND (grain_t3diag, i-017458854a7198448)
+
+The E6 blind prediction landed. em-ppl bands under the SAME energy-matched spans:
+
+| cfg | Δppl_splice | em-ppl band (mean±hw) | ppl-v2 | VQA leg | v1 → v2 |
+|---|---|---|---|---|---|
+| m1  | +2.87 | +1.82 ± 1.51 | ✓ (≤3.33) | ✓ | fail → **PASS** |
+| m4  | +5.56 | +3.27 ± 0.46 | ✗ (>3.77) | ✗ | fail → fail |
+| m8  | +6.61 | +4.45 ± 2.38 | ✓ | ✗ | fail → fail |
+| m16 | +7.76 | +5.61 ± 2.29 | ✓ | ✗ | fail → fail |
+
+Readings:
+1. The v1 ppl bar (±0.5) was empirically unpassable at L0 by ANY equal-energy perturbation
+   (benign em-noise alone costs +1.8…+5.6 ppl) — construct mismatch confirmed; the v2
+   re-freeze was necessary, not cosmetic.
+2. **pivot_v2 = grain1_only at L0**: grain-1 is FAITHFUL at the embedding site (in-distribution
+   training does defuse the FLENS OOD failure — P1's premise — but only at 1-D grain there);
+   the BLOCK class is behaviorally unfaithful at L0 with the VQA damage MONOTONE in m
+   (−0.075/−0.125/−0.233 vs an em band of ±0.02). §11.3 leaf: "block class unfaithful HERE —
+   a real bound on the BSF program's transfer" (to the embedding layer of a multimodal LM).
+   G(S_action@L0) will run grain-1-only DESCRIPTIVE; no sealed block verdict at L0.
+3. P1 and P2 are already partial misses at L0 (recorded now, finalized per-site at closeout).
+
+**Next (per the E6 per-site fork):** train_secondary --full-grid at L14 with SITE-LOCAL m*
+under the v2-native gate (results/grain_ts2). The block-grain adjudication (Arm G confirmatory)
+now rides on the L14/S_vl read iff the secondary gates pass.
