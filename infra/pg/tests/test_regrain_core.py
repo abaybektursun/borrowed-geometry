@@ -83,19 +83,33 @@ def test_signed_flag_defaults_false_and_v1_behaviour_unchanged():
 # Grassmannian charts.
 # ===========================================================================
 def test_grassmann_charts_orthonormal_at_init_and_after_retraction():
+    """Charts are stored fp32 (the encoder runs fp32), so the QR retraction — exact in fp64 —
+    lands at fp32 orthonormality (~1e-7). 1e-8 would test the storage dtype, not the retraction."""
     d, W, b = 32, 24, 3
+    ATOL = 1e-6
     ae = RC.GrassmannBSF(d, W, b, k_blk=2)
+    assert ae.charts.dtype == torch.float32
     for blk in range(ae.n_blocks):
-        U = ae.charts[:, blk * b:(blk + 1) * b]
-        I = U.T.double() @ U.double()
-        assert torch.allclose(I, torch.eye(b, dtype=torch.float64), atol=1e-8)
+        U = ae.charts.detach()[:, blk * b:(blk + 1) * b]
+        assert torch.allclose(U.T.double() @ U.double(),
+                              torch.eye(b, dtype=torch.float64), atol=ATOL)
     with torch.no_grad():
         ae.charts.add_(0.3 * torch.randn_like(ae.charts))    # push off the manifold
         RC._batched_orthonormalize_(ae.charts.data, b)
     for blk in range(ae.n_blocks):
-        U = ae.charts[:, blk * b:(blk + 1) * b]
-        I = U.T.double() @ U.double()
-        assert torch.allclose(I, torch.eye(b, dtype=torch.float64), atol=1e-8)
+        U = ae.charts.detach()[:, blk * b:(blk + 1) * b]
+        assert torch.allclose(U.T.double() @ U.double(),
+                              torch.eye(b, dtype=torch.float64), atol=ATOL)
+
+
+def test_batched_orthonormalize_chunking_is_exact():
+    """Chunk boundaries must not change the result (the d=2048 memory guard)."""
+    d, W, b = 16, 24, 2
+    g = torch.Generator().manual_seed(1)
+    A = torch.randn(d, W, generator=g)
+    one = RC._batched_orthonormalize_(A.clone(), b, chunk=1000)
+    many = RC._batched_orthonormalize_(A.clone(), b, chunk=2)
+    assert torch.allclose(one, many, atol=1e-6)
 
 
 def test_grassmann_decode_is_gamma_times_sum_of_projections():
@@ -119,31 +133,60 @@ def test_grassmann_decode_is_gamma_times_sum_of_projections():
 # ===========================================================================
 # The planted-manifold diagnostic: signed holds the circle, rectified shatters it.
 # ===========================================================================
-def test_planted_circle_signed_holds_rectified_shatters():
+def _train_circle(X, signed, freeze_b_dec, steps=1400):
+    return GB.train_block_sae(X, m=2, seed=0, device="cpu", dict_size=32, r_active=2,
+                              steps=steps, lr=3e-3, batch=256, warmup=100,
+                              signed=signed, freeze_b_dec=freeze_b_dec)[0]
+
+
+def test_planted_circle_signed_holds_rectified_shatters_at_a_pinned_apex():
+    """The BSF cone argument (App. D §2.3), isolated: with the code's apex PINNED at the data's
+    geometric median, a rectified block's non-negative cone spans <180° of the planted plane, so
+    a full circle cannot live in one block. A signed block spans the whole plane."""
     d, n = 48, 4000
     X, U = RC.gen_planted_circle(d, n, seed=17, noise=0.01)
+    sgn = _train_circle(X, signed=True, freeze_b_dec=True)
+    rct = _train_circle(X, signed=False, freeze_b_dec=True)
 
-    # steps MUST exceed grain_bsf.THRESHOLD_START_STEP (1000) or the learned threshold stays at
-    # its -1.0 sentinel and threshold-mode encode keeps EVERY block — the shatter statistic would
-    # be identically n_blocks for both arms and the test would be vacuous.
-    assert GB.THRESHOLD_START_STEP < 1400
-    sgn, _ = GB.train_block_sae(X, m=2, seed=0, device="cpu", dict_size=32, r_active=2,
-                                steps=1400, lr=3e-3, batch=256, warmup=100, signed=True)
-    rct, _ = GB.train_block_sae(X, m=2, seed=0, device="cpu", dict_size=32, r_active=2,
-                                steps=1400, lr=3e-3, batch=256, warmup=100, signed=False)
-    assert float(sgn.threshold) > 0 and float(rct.threshold) > 0, "threshold never learned"
+    assert RC.b_dec_offset_ratio(sgn, X) < 0.2 and RC.b_dec_offset_ratio(rct, X) < 0.2
     n_sgn = RC.blocks_covering_usage(sgn, X)
     n_rct = RC.blocks_covering_usage(rct, X)
     assert n_sgn <= 2, f"signed BSF should hold the circle in ~1 block, used {n_sgn}"
     assert n_rct >= 3, f"rectified BSF must shatter the circle (cone restriction), used {n_rct}"
     assert n_rct > n_sgn
 
-    # the signed code's busiest block should also SPAN the planted plane
-    ov, _ = principal_angle_overlap(GB.block_subspace(sgn.decoder.weight.detach(), 2, 0), U)
     best = max(principal_angle_overlap(GB.block_subspace(sgn.decoder.weight.detach(), 2, b), U)[0]
                for b in range(sgn.n_blocks))
-    assert best > 0.9, f"signed block should span the planted plane; best overlap {best:.3f}"
-    assert ov <= best
+    assert best > 0.9, f"a signed block should span the planted plane; best overlap {best:.3f}"
+
+
+def test_learned_b_dec_defeats_the_cone_restriction_for_one_manifold():
+    """MEASURED, and load-bearing for H_sign-fix: with b_dec FREE the trainer moves the apex off
+    the data, widening the rectified cone until ONE block covers the whole circle. So the paper's
+    cone argument does not by itself imply that rectification must shatter a curved factor in the
+    real instrument (where b_dec is learned). Recorded, not asserted away."""
+    d, n = 48, 4000
+    X, _U = RC.gen_planted_circle(d, n, seed=17, noise=0.01)
+    rct_free = _train_circle(X, signed=False, freeze_b_dec=False)
+    rct_pinned = _train_circle(X, signed=False, freeze_b_dec=True)
+
+    off_free = RC.b_dec_offset_ratio(rct_free, X)
+    off_pinned = RC.b_dec_offset_ratio(rct_pinned, X)
+    assert off_free > off_pinned, (off_free, off_pinned)
+    assert RC.blocks_covering_usage(rct_free, X) < RC.blocks_covering_usage(rct_pinned, X)
+
+
+def test_freeze_b_dec_actually_pins_the_parameter():
+    d = 16
+    g = torch.Generator().manual_seed(2)
+    X = torch.randn(300, d, generator=g)
+    ae = GB.train_block_sae(X, m=2, seed=1, device="cpu", dict_size=16, r_active=2, steps=40,
+                            lr=1e-2, batch=64, warmup=5, freeze_b_dec=True)[0]
+    assert ae.b_dec.requires_grad is False
+    free = GB.train_block_sae(X, m=2, seed=1, device="cpu", dict_size=16, r_active=2, steps=40,
+                              lr=1e-2, batch=64, warmup=5, freeze_b_dec=False)[0]
+    assert free.b_dec.requires_grad is True
+    assert not torch.allclose(ae.b_dec, free.b_dec)
 
 
 # ===========================================================================
@@ -322,18 +365,35 @@ def test_surrogate_rejects_impossible_target():
         RC.surrogate_at_canonicity(V, -0.5, d, seed=1)     # below the θ=π/2 floor
 
 
-def test_canonicity_matched_jaccard_null_saturates_at_high_canonicity():
-    """At target c → 1 the surrogate ≈ V, so the atom sets coincide → Jaccard → 1. At a low c the
-    null must fall well below 1. This is the band Arm D's rule is compared against."""
+def test_canonicity_matched_jaccard_null_is_monotone_in_canonicity():
+    """The property Arm D's rule depends on: the surrogate Jaccard band RISES with the matched
+    canonicity, so comparing the observed J against the band AT THE OBSERVED canonicity is the
+    like-for-like test. (It does NOT saturate at 1 for a generic dictionary even at c≈1: with
+    closely-spaced alignment scores a few-degree subspace tilt reshuffles the top-n. That is a
+    property of the readout, and it is exactly what the null is there to absorb.)"""
     d, W, k = 64, 96, 4
     g = torch.Generator().manual_seed(4)
     Wd = torch.randn(d, W, generator=g, dtype=torch.float64)
     V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
-    hi, _ = RC.canonicity_matched_jaccard_null(Wd, V, 0.995, d, top_n=8, n_draws=4, seed=1)
-    lo, _ = RC.canonicity_matched_jaccard_null(Wd, V, 0.10, d, top_n=8, n_draws=8, seed=1)
-    assert float(hi.min()) > 0.8
-    assert float(lo.mean()) < float(hi.mean())
-    assert 0.0 <= float(lo.min()) and float(hi.max()) <= 1.0
+    means = []
+    for c in (0.10, 0.50, 0.90, 0.995):
+        vals, cs = RC.canonicity_matched_jaccard_null(Wd, V, c, d, top_n=8, n_draws=12, seed=1)
+        assert all(abs(x - c) < 5e-3 for x in cs), cs
+        assert 0.0 <= float(vals.min()) and float(vals.max()) <= 1.0
+        means.append(float(vals.mean()))
+    assert all(means[i] < means[i + 1] for i in range(len(means) - 1)), means
+    assert means[0] < 0.3 and means[-1] > 0.5
+
+
+def test_canonicity_matched_jaccard_null_is_exactly_one_at_zero_tilt():
+    """Sanity anchor: a surrogate built at θ→0 IS V, so its atom set is V's → Jaccard 1.0."""
+    d, W, k = 64, 96, 4
+    g = torch.Generator().manual_seed(4)
+    Wd = torch.randn(d, W, generator=g, dtype=torch.float64)
+    V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
+    base = RC.top_aligned_atoms(Wd, V, 8)
+    Vp, _c = RC.surrogate_at_canonicity(V, 1.0, d, seed=1, tol=1e-9, max_iter=80)
+    assert GB.jaccard(base, RC.top_aligned_atoms(Wd, Vp, 8)) == 1.0
 
 
 def test_top_aligned_atoms_agrees_with_block_alignment_at_m1():

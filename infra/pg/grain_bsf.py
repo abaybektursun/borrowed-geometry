@@ -160,7 +160,7 @@ def _lr_schedule(warmup_steps):
 
 
 def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, steps=STEPS,
-                    lr=LR, batch=BATCH, warmup=WARMUP, signed=False):
+                    lr=LR, batch=BATCH, warmup=WARMUP, signed=False, freeze_b_dec=False):
     """Train ONE block-TopK dictionary on activation rows X (N, d) CPU (any float dtype).
 
     Frozen recipe = the W9 train_diff_sae config with the house trainer semantics; only m moves
@@ -186,6 +186,12 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
         x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float()
         if step == 0:
             ae.b_dec.data = _geometric_median(x).to(ae.b_dec.dtype)
+            if freeze_b_dec:
+                # Pin the code's apex at the data's geometric median. With a LEARNED b_dec a
+                # rectified block's non-negative cone can be widened arbitrarily by moving its
+                # apex away from the data, which defeats the BSF cone argument for a single
+                # manifold (measured, dry-run suite). Freezing isolates the cone restriction.
+                ae.b_dec.requires_grad_(False)          # Adam skips params whose .grad stays None
         f, active, code = ae.encode(x, return_active=True, use_threshold=False)
         if step > THRESHOLD_START_STEP:
             with torch.no_grad():
@@ -235,8 +241,8 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
     cfg = {"kind": "blocktopk", "m": int(m), "k_blk": int(k_blk), "dict_size": int(dict_size),
            "activation_dim": int(d), "r_active": int(r_active), "steps": int(steps),
            "lr": float(lr), "batch": int(batch), "warmup": int(warmup), "seed": int(seed),
-           "signed": bool(signed), "n_tokens": int(N), "final_loss": last_loss,
-           "threshold": float(ae.threshold.item())}
+           "signed": bool(signed), "freeze_b_dec": bool(freeze_b_dec), "n_tokens": int(N),
+           "final_loss": last_loss, "threshold": float(ae.threshold.item())}
     return ae, cfg
 
 

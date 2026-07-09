@@ -681,15 +681,34 @@ def gen_planted_circle(d, n_samples, seed, noise=0.02):
 
 
 def blocks_covering_usage(ae, X, frac=0.90, micro=4096):
-    """How many blocks carry `frac` of all block-selections on X — the shatter statistic.
-    Signed b=2 on a planted circle → ~1; rectified m=2 → ≥3 (the cone restriction)."""
+    """How many blocks carry `frac` of all per-token block selections on X — the shatter statistic.
+
+    Selection is the PER-ROW top-k_blk of the pre-selection block norms: threshold-free and
+    batch-size-free. (The deployment `use_threshold=True` path would make this statistic depend
+    on a learned scalar, and on an under-trained featurizer the -1.0 sentinel keeps EVERY block —
+    the statistic would be identically n_blocks and the diagnostic vacuous.)"""
     counts = torch.zeros(ae.n_blocks, dtype=torch.float64)
     with torch.inference_mode():
         for s in range(0, X.shape[0], micro):
             x = X[s:s + micro].float()
-            f = ae.encode(x, use_threshold=True)
-            counts += (ae.block_norms(f) > 0).double().sum(0)
+            _f, _active, code = ae.encode(x, return_active=True, use_threshold=False)
+            norms = ae.block_norms(code)                       # (n, n_blocks), pre-selection
+            idx = norms.topk(ae.k_blk, dim=1).indices          # per-row, not batch-flattened
+            counts += torch.bincount(idx.reshape(-1), minlength=ae.n_blocks).double()
     total = float(counts.sum())
     assert total > 0, "no block ever fired — degenerate featurizer"
     cum = torch.sort(counts, descending=True).values.cumsum(0) / total
     return int((cum >= frac).nonzero()[0].item()) + 1
+
+
+def b_dec_offset_ratio(ae, X):
+    """‖b_dec − mean(X)‖ / std-radius of X. The cone-restriction escape hatch: a RECTIFIED block's
+    non-negative cone has apex at b_dec, so pushing b_dec away from the data widens the cone's
+    angular coverage of the data without bound. ≈0 → apex inside the data (cone argument bites);
+    ≫1 → apex outside (a single block can cover a curved manifold despite rectification)."""
+    X = torch.as_tensor(X, dtype=torch.float64)
+    mu = X.mean(0)
+    radius = float((X - mu).norm(dim=1).mean())
+    assert radius > 0, "degenerate data (zero radius)"
+    inner = ae.ae if isinstance(ae, ScaledAE) else ae
+    return float((inner.b_dec.detach().double() - mu).norm()) / radius
