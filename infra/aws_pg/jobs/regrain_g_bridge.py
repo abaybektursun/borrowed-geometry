@@ -177,9 +177,11 @@ def main():
             set(write["down_proj"]["top8_atoms"]) &
             set(int(i) for i in np.argsort(np.where(livem, task, -1))[::-1][:TOPK])),
         "R11_prediction": "damage footprint MORE concentrated than task footprint"}
+    print("REGRAIN_G_OK", json.dumps(rep["headline"], default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
     rep["green"] = True
     _w()
-    print("REGRAIN_G_OK", json.dumps(rep["headline"], default=str))
 
 
 if __name__ == "__main__":

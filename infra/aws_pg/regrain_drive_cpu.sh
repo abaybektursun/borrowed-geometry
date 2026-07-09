@@ -19,8 +19,17 @@ wait_for() {   # wait_for <s3-key> <label>
 # checkpoints incrementally). Waiting on file existence therefore starts the consumer against a
 # half-written producer. Wait on the producer's own `green` flag instead.
 wait_for_green() {   # wait_for_green <s3-json> <label>
+  # Producers write results incrementally, so file-existence is NOT completion: `green` is.
+  # But `green` alone is not health either -- a job can write green and then die on a later
+  # statement. So poll BOTH: green => done; a nonzero STATUS => fail loud, never proceed.
+  local base="${1%%/out/*}"
   echo "[cpu] waiting for $2 to go GREEN ($1)"
   while true; do
+    if aws s3 cp "$base/STATUS" /tmp/_status.txt --profile fuelos --region us-east-1 >/dev/null 2>&1 \
+       && ! grep -q 'exit=0' /tmp/_status.txt; then
+      echo "[cpu] FATAL: $2 exited nonzero ($(cat /tmp/_status.txt)) -- halting driver" >&2
+      exit 1
+    fi
     if aws s3 cp "$1" /tmp/_green.json --profile fuelos --region us-east-1 >/dev/null 2>&1 \
        && python3 -c "import json,sys; sys.exit(0 if json.load(open('/tmp/_green.json')).get('green') else 1)" 2>/dev/null; then
       echo "[cpu] $2 GREEN"; return 0

@@ -74,9 +74,11 @@ def main():
             "constructive instrument for block grain fails behavioural splice-faithfulness at "
             "this budget/mix, so no block-union claim — positive or negative — can be made "
             "about the sealed read. Arm B's budget does not roll (spec §6).")
+        print("REGRAIN_B_CERTIFICATE", json.dumps({"sign_verdict": fg.get("sign_verdict")}))
+        # green written LAST: a crash after this point must not leave a green
+        # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
         rep["green"] = True
         _w()
-        print("REGRAIN_B_CERTIFICATE", json.dumps({"sign_verdict": fg.get("sign_verdict")}))
         return
 
     cid = promoted[0]

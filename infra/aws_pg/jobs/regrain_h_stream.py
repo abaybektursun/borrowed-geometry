@@ -257,14 +257,16 @@ def main():
                         "rel_err": float((err.norm(dim=1) / xs.norm(dim=1).clamp_min(1e-6)).mean()),
                         "cosine": float(torch.nn.functional.cosine_similarity(xs, rc, dim=1).mean())}
     rep["error_anatomy_by_position_type"] = anat
-    rep["green"] = True
-    _w()
     print("REGRAIN_H_OK", json.dumps(
         {"verdict": verdict, "pure_text_dppl": g_text["delta_ppl"],
          "pure_vl_dppl": g_vl["delta_ppl"], "mixed_dppl": g_mixed["delta_ppl"],
          "fvu_text": rep["arms"]["pure_text"]["fvu_on_text"],
          "fvu_mixed_on_text": rep["arms"]["mixed"]["fvu_on_text"],
          "anatomy": {k: round(v["rel_err"], 4) for k, v in anat.items()}}, default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

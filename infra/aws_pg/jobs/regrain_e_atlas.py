@@ -218,13 +218,15 @@ def main():
                                                     if float(evals_n.sum()) > 0 else None)}}
         _w()
 
-    rep["green"] = True
-    _w()
     print("REGRAIN_E_OK", json.dumps(
         {"n_dicts": len(atlas),
          "c3_stable_rank": rep.get("c3_geometry", {}).get("stable_rank_bstar_decoders"),
          "c3_haar_p05": rep.get("c3_geometry", {}).get("stable_rank_haar_band", {}).get("p05"),
          "seed_canonicity": rep.get("seed_canonicity", {}).get("mean")}, default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

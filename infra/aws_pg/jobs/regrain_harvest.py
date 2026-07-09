@@ -233,10 +233,12 @@ def main():
     torch.save(draws, out / "svl_draws5.pt")
     rep["svl_draws"] = {"n": len(draws), "n_pos": {str(k): draws[k]["n_pos"] for k in draws},
                         "disjoint_items_per_draw": a.n_svl_draw_items}
-    rep["green"] = True
-    _w()
     print("REGRAIN_HARVEST_OK", json.dumps({"n_rows": rep["n_rows"], "mix": rep["mix_realized"],
                                             "x_scale": rep["x_scale"]}, default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

@@ -186,12 +186,14 @@ def main():
         "rule": "monotone iff |rho(|alpha|, shift)| >= 0.8 on pc1 AND all controls |rho| < 0.5",
         "pc1_rho": pc1, "max_control_rho": ctrl,
         "monotone": bool(abs(pc1) >= 0.8 and ctrl < 0.5), "label": label}
-    rep["green"] = True
-    _w()
     print("REGRAIN_F_OK", json.dumps({"label": label, "pc1_rho": pc1, "max_ctrl_rho": ctrl,
                                       "monotone": rep["dose_response"]["monotone"],
                                       "max_dvqa_pc1": rep["profiles"]["pc1"]["max_dvqa"]},
                                      default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

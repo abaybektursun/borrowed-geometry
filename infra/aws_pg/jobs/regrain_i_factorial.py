@@ -264,14 +264,16 @@ def main():
     rep["arm_b_status"] = "runs" if ranked else "certificate (no gate-passing block config)"
     rep["mdl_ranking_20pct"] = {n: rep["configs"][n]["mdl"]["0.20"]["total"]
                                 for n, k, b, W, s in grid}
-    rep["green"] = True
-    _w()
     print("I_FACTORIAL_OK", json.dumps(
         {"sign_verdict": verdict, "gates": {n: passed(n) for n, k, b, W, s in grid},
          "promoted": rep["promoted_to_arm_b"],
          "dvqa": {n: round(rep["configs"][n]["splice"]["dvqa"], 4) for n, k, b, W, s in grid},
          "dppl": {n: round(rep["configs"][n]["splice"]["dppl"], 3) for n, k, b, W, s in grid}},
         default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

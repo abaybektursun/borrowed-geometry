@@ -145,9 +145,11 @@ def main():
                        "jaccard_cilo": svl["jaccard_cilo"],
                        "permutation_p95": svl["permutation_p95"],
                        "surrogate_p95": svl["surrogate_p95"]}
+    print("REGRAIN_D_OK", json.dumps(rep["headline"], default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
     rep["green"] = True
     _w()
-    print("REGRAIN_D_OK", json.dumps(rep["headline"], default=str))
 
 
 if __name__ == "__main__":

@@ -200,12 +200,14 @@ def main():
     assert labels["atom_handle_smoke"] in RC.C_LABELS and labels["draws_real"] in RC.D_LABELS
     assert labels["sign_smoke"] in RC.I_LABELS and labels["stream_smoke"] in RC.H_LABELS
     rep["adjudication_smoke"] = labels
-    rep["green"] = True
     _w()
     print("REGRAIN_OFFLINE_OK", json.dumps(
-        {"fvu": q["fvu"], "n_active": n_active, "mdl_20pct": mdl["0.2"]["total"],
+        {"fvu": q["fvu"], "n_active": n_active, "mdl_20pct": mdl["0.20"]["total"],
          "svl_jaccard": jac_mean, "canonicity": c_obs, "perm_p95": perm_p95,
          "surrogate_p95": surro_p95, "provisional_d": verdict_d}, default=str))
+    # green written LAST: a crash on the summary line must not leave a green artifact.
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

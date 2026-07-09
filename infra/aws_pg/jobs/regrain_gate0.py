@@ -261,14 +261,16 @@ def main():
     # Gate-0 greenness is a PROGRAM property. A failing C0 re-gate is an Arm-C finding
     # (§12 pivot: retrain from banked shards, one retry, else INSTRUMENT-DRIFT) — recorded
     # here, never silently fatal.
-    rep["green"] = True
-    _w()
     print("REGRAIN_GATE0_OK", json.dumps(
         {"sites": rep["sites"], "ppl": rep["ppl_gate"]["ppl"], "dyn": dyn,
          "c0_gate_pass": rep["c0_gate"]["gate_pass"], "c0_dvqa": dvqa, "c0_dppl": dppl,
          "rot_dvqa": rep["c0_gate"]["rotated_error_null"]["dvqa"],
          "sealed_clean": clean, "seeds_to_retrain": rep["c0_banks"]["seeds_to_retrain"]},
         default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

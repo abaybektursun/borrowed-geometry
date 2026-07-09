@@ -193,8 +193,6 @@ def main():
                               "gap_ci": gaps["span_minus_bstar"]["ci"]}
     rep["rho_check"] = {"effect_bstar": eff["bstar"], "rho_times_full": rho * eff["full_read"],
                         "clears_rho": bool(eff["bstar"] >= rho * eff["full_read"])}
-    rep["green"] = True
-    _w()
     print("C_SEALED_OK", json.dumps(
         {"verdict": verdict, "eff_bstar": eff["bstar"], "eff_full": eff["full_read"],
          "eff_rand_uniform": float(np.mean([eff[f"rand_uniform_{i}"] for i in range(3)])),
@@ -203,6 +201,10 @@ def main():
          "gap_usg_cilo": gaps["usage_minus_bstar"]["ci_lo"], "delta_C": delta_C,
          "selective": rep["selectivity"]["selective"], "dppl_bstar": dppl_bstar,
          "dppl_full": dppl_full}, default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

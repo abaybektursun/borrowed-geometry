@@ -255,9 +255,11 @@ def main():
                     "neither the saturated em-span (rank 512) nor the low-energy rank-matched "
                     "unions could reveal — and the compact-handle question is OPEN, not closed. "
                     "This job adjudicates nothing: it is DISCOVERY-only and EXPLORATORY.")}
+    print("C_ENERGY_OK", json.dumps(rep["headline"], default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
     rep["green"] = True
     _w()
-    print("C_ENERGY_OK", json.dumps(rep["headline"], default=str))
 
 
 if __name__ == "__main__":

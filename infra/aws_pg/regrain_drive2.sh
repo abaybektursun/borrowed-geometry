@@ -14,8 +14,15 @@ B=s3://pg-lineage-769063704696
 RC=0
 
 wait_green() {  # wait_green <s3-json> <label>
+  # `green` => the producer finished its science. A nonzero STATUS => it died; fail loud.
+  local base="${1%%/out/*}"
+
   echo "[d2] waiting for $2 to go GREEN"
   while true; do
+    if aws s3 cp "$base/STATUS" /tmp/_s2.txt --profile fuelos --region us-east-1 >/dev/null 2>&1 \
+       && ! grep -q 'exit=0' /tmp/_s2.txt; then
+      echo "FATAL: $2 exited nonzero ($(cat /tmp/_s2.txt)) -- halting driver" >&2; exit 1
+    fi
     if aws s3 cp "$1" /tmp/_g2.json --profile fuelos --region us-east-1 >/dev/null 2>&1 \
        && python3 -c "import json,sys;sys.exit(0 if json.load(open('/tmp/_g2.json')).get('green') else 1)" 2>/dev/null; then
       echo "[d2] $2 GREEN"; return 0

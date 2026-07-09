@@ -299,13 +299,16 @@ def main():
         **{f"rand_usage_{i}": {"atoms": nulls["usage_matched"][i]} for i in range(3)},
         "em_span": {"seed": 900, "r_e": int(r_e)},
         "equal_rank_span": {"k": r_bstar}}
-    rep["green"] = True
-    _w()
     print("C_DISC_OK", json.dumps(
         {"median_seed": med_s, "bstar_len": r_bstar, "stop_n": per_seed[str(med_s)]["stop_n"],
          "eff_full_disc": eff_full_disc, "bstar_eff_disc": per_seed[str(med_s)]["bstar_effect_disc"],
-         "delta_C": delta_C, "screen_se": se_screen, "rho_binding": rep["reference"]["rho_is_binding"],
+         "delta_C": delta_C, "screen_se": se_screen,
+         "rho_stopped_before_cap": rep["reference"]["rho_stopped_before_cap"],
          "n_cells": len(rep["promoted_cells"])}, default=str))
+    # `green` is written LAST, after every statement that can raise. A job that crashes on its
+    # summary line must not leave a green artifact -- the drivers gate on `green`.
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":

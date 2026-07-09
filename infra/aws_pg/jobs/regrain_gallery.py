@@ -217,9 +217,11 @@ def main():
         fig.savefig(out / f"regrain_F_E2_two_resolution.{ext}", dpi=170, bbox_inches="tight")
     plt.close(fig)
 
+    print("REGRAIN_GALLERY_OK", json.dumps(rep["contribution_pca"], default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
     rep["green"] = True
     _w()
-    print("REGRAIN_GALLERY_OK", json.dumps(rep["contribution_pca"], default=str))
 
 
 if __name__ == "__main__":

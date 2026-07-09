@@ -167,11 +167,13 @@ def main():
                             "vqa_90": first_break(f, "vqa", 0.90),
                             "ppl_95": first_break(f, "ppl", 0.95)}
                         for f in ("quant", "gauss", "em_abl", "rot_err")}
-    rep["green"] = True
-    _w()
     print("I_FRONTIER_OK", json.dumps({"tolerance": rep["tolerance"],
                                        "m1_anchor": rep["m1_splice_anchor"],
                                        "n_points": len(rep["points"])}, default=str))
+    # green written LAST: a crash after this point must not leave a green
+    # artifact -- the drivers gate on `green` (regrain_drive*.sh wait_for_green).
+    rep["green"] = True
+    _w()
 
 
 if __name__ == "__main__":
