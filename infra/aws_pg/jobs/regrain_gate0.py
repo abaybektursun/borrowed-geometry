@@ -187,16 +187,20 @@ def main():
     Xr = cap[0].float()
     ae_dev = ae_m1.to("cuda").eval()
     Q = RC.haar_rotation(IP.D, RS.ROT_SEED, device="cuda", dtype=torch.float32)
-    orth_err = float((Q.T @ Q - torch.eye(IP.D, device="cuda")).abs().max())
+    # exactness of the rotation is an fp64 property; the OPERATIONAL claim is that the fp32 hook
+    # preserves each row's error norm, which is measured directly on real activations below.
+    Qd = Q.double()
+    orth_err = float((Qd.T @ Qd - torch.eye(IP.D, device="cuda", dtype=torch.float64)).abs().max())
     with torch.inference_mode():
         xr = Xr.to("cuda")
         rec = ae_dev.decode(ae_dev.encode(xr, use_threshold=True))
         rot = RC.rotate_error(xr, rec, Q)
     n_true = (rec - xr).norm(dim=1)
     n_rot = (rot - xr).norm(dim=1)
-    norm_err = float((n_true - n_rot).abs().max() / n_true.mean().clamp_min(1e-9))
-    assert orth_err < 1e-4, f"Haar rotation not orthogonal ({orth_err:.2e})"
-    assert norm_err < 1e-4, f"rotated-error changes the error norm ({norm_err:.2e})"
+    norm_err = float(((n_true - n_rot).abs() / n_true.clamp_min(1e-6)).max())
+    del Qd
+    assert orth_err < 1e-8, f"Haar rotation not orthogonal in fp64 ({orth_err:.2e})"
+    assert norm_err < 1e-3, f"rotated-error changes the per-row error norm ({norm_err:.2e})"
     rep["rotated_error_hook"] = {"haar_orth_err": orth_err, "rel_norm_err": norm_err,
                                  "seed": RS.ROT_SEED, "n_rows": int(Xr.shape[0])}
     _w()
