@@ -50,7 +50,9 @@ def main():
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
     any_t1 = False
     for site, mark in (("primary", "o"), ("secondary", "s")):
-        g = load(f"grain_train_{site}/out/gates.json", f"gates_{site}.json")
+        rel = ("grain_t3diag/out/gates.json" if site == "primary"
+               else "grain_ts2/out/gates.json")
+        g = load(rel, f"gates_{site}.json")
         if not g:
             continue
         any_t1 = True
@@ -90,7 +92,7 @@ def main():
     # ---------------- F-G1 headline + F-G2 support, per read ----------------
     for read in ("saction", "svl"):
         sealed = load(f"grain_g_sealed_{read}/out/metrics.json", f"sealed_{read}.json")
-        disc = load(f"grain_g_disc_{read}/out/g_disc.json", f"gdisc_{read}.json")
+        disc = load(f"grain_gdisc_{read}/out/g_disc.json", f"gdisc_{read}.json")
         if not sealed or sealed.get("verdict") == "UNRUN" or "rf" not in sealed:
             status[f"F_G1_{read}"] = f"SKIPPED ({(sealed or {}).get('verdict', 'missing')})"
             continue
@@ -162,6 +164,28 @@ def main():
         fig.savefig(out / f"F_G2_{read}_support.png", dpi=180)
         plt.close(fig)
         status[f"F_G2_{read}"] = "ok"
+
+    # ---------------- F-G1d: descriptive grain-1 screening (E8 pivot) ----------------
+    dsc = load("grain_gdisc_saction/out/g_disc.json", "gdisc_saction_d.json")
+    if dsc and dsc.get("grain1_descriptive"):
+        d = dsc["grain1_descriptive"]
+        fig, ax = plt.subplots(figsize=(7, 4.5))
+        xs = [c["n_latents"] for c in d["curve"]]
+        ys = [c["effect"] for c in d["curve"]]
+        ax.plot(xs, ys, "o-", color=OI["purple"], label="grain-1 cumulative unions")
+        ax.axhline(dsc["reference"]["effect_full_screen"], color=OI["black"], linestyle="--",
+                   linewidth=1, label=f"full read (k=128): {dsc['reference']['effect_full_screen']:.3f}")
+        ax.set_xlabel("ablated grain-1 latents (alignment→effect order)")
+        ax.set_ylabel("discovery effect (1 − RF, dead-floor)")
+        ax.set_title("F-G1d S_action@L0 — DESCRIPTIVE (no null; no sealed pass — E8 pivot)")
+        ax.legend(fontsize=8)
+        style(ax)
+        fig.tight_layout()
+        fig.savefig(out / "F_G1d_saction_descriptive.png", dpi=180)
+        plt.close(fig)
+        status["F_G1d"] = "ok"
+    else:
+        status["F_G1d"] = "SKIPPED"
 
     # ---------------- F-S1 atlas ----------------
     atlas = load("grain_s_atlas/out/metrics.json", "atlas.json")
