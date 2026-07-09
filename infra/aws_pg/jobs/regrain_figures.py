@@ -218,26 +218,35 @@ def main():
         names = [n for n in ("vanilla_rect_m1", "vanilla_sign_m1", "vanilla_rect_m4",
                              "vanilla_sign_m4") if n in cells]
         if names:
-            fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
-            for ax, fld, lab in ((axs[0], "dvqa", "ΔVQA"), (axs[1], "dppl", "Δppl")):
+            fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.6))
+            for ax, fld, leg, lab in ((axs[0], "dvqa", "vqa_ok", "ΔVQA"),
+                                      (axs[1], "dppl", "ppl_ok", "Δppl  (symlog)")):
                 for i, n in enumerate(names):
                     c = cells[n]
-                    ax.bar(i, c["splice"][fld],
-                           color=CB["green"] if c["gate_pass"] else CB["red"], alpha=0.85)
+                    # colour by THIS panel's leg, not the overall gate — the two legs disagree
+                    ok = c["gate_parts"][leg]
+                    ax.bar(i, c["splice"][fld], color=CB["green"] if ok else CB["red"],
+                           alpha=0.85, label=("leg passes" if ok else "leg fails")
+                           if i == 0 or (ok != cells[names[0]]["gate_parts"][leg]
+                                         and i == 1) else None)
                     ax.plot(i, c["rotated_error_null"][fld], "D", color=CB["black"], ms=6,
-                            label="rotated-error null" if i == 0 else None)
+                            zorder=4, label="rotated-error null" if i == 0 else None)
                     band = c["em_vqa_band"] if fld == "dvqa" else c["em_ppl_band"]
                     ax.errorbar(i, band["mean"], yerr=band["halfwidth"], fmt="_",
-                                color=CB["purple"], capsize=6,
-                                label="em band" if i == 0 else None)
+                                color=CB["purple"], capsize=7, lw=1.8, zorder=5,
+                                label="em band (this config's own)" if i == 0 else None)
                 ax.set_xticks(range(len(names)))
                 ax.set_xticklabels([n.replace("vanilla_", "") for n in names], rotation=20,
                                    fontsize=8)
                 ax.set_ylabel(lab)
                 ax.axhline(0, color=CB["grey"], lw=0.7)
-                ax.legend(fontsize=7)
-            fig.suptitle("F-I1 · sign × block-size attribution — verdict: %s"
-                         % fac.get("sign_verdict"))
+                ax.legend(fontsize=6.6, loc="best")
+            # Δppl spans 2.3 → 159.5; a linear axis hides the R12 story, namely that sign_m4's bar
+            # sits BELOW its own band (leg passes) while rect_m1's sits ABOVE (leg fails).
+            axs[1].set_yscale("symlog", linthresh=1.0)
+            fig.suptitle("F-I1 · sign × block-size attribution — verdict: %s\n"
+                         "each band is energy-matched to that config's OWN reconstruction error"
+                         % fac.get("sign_verdict"), fontsize=10)
             save(fig, "regrain_F_I1_attribution_2x2", "CONFIRMATORY", "regrain_i_factorial",
                  fac.get("attribution_2x2", {}))
         else:
