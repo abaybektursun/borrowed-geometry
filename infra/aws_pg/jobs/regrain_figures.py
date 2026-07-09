@@ -270,24 +270,29 @@ def main():
     if dd and "svl" in dd:
         s = dd["svl"]
         fig, ax = plt.subplots(figsize=(7.6, 4.4))
-        ax.axhline(s["permutation_p95"], color=CB["grey"], ls="--", lw=1.2,
+        ax.axhline(s["permutation_p95"], color=CB["grey"], ls="--", lw=1.4,
                    label="permutation null p95 (= %.3f)" % s["permutation_p95"])
         ax.axhline(s["surrogate_p95"], color=CB["purple"], ls="-.", lw=1.4,
-                   label="canonicity-matched SURROGATE p95 (A1)")
-        ax.axhspan(0, s["surrogate_p95"], color=CB["purple"], alpha=0.08)
-        ax.scatter(range(len(s["jaccard_pairs"])), s["jaccard_pairs"], color=CB["blue"], s=42,
+                   label="canonicity-matched SURROGATE p95 (A1) = %.3f" % s["surrogate_p95"])
+        ax.axhspan(0, s["surrogate_p95"], color=CB["purple"], alpha=0.07)
+        # the decisive comparison: the observed MEAN sits on the surrogate MEAN
+        ax.axhline(s["surrogate_mean"], color=CB["purple"], ls="-", lw=1.0, alpha=0.75,
+                   label="surrogate null MEAN = %.3f" % s["surrogate_mean"])
+        ax.scatter(range(len(s["jaccard_pairs"])), s["jaccard_pairs"], color=CB["blue"], s=44,
                    label="observed pairwise Jaccard", zorder=3)
-        ax.axhline(s["jaccard_mean"], color=CB["blue"], lw=1.1, label="mean")
+        ax.axhline(s["jaccard_mean"], color=CB["blue"], lw=1.4,
+                   label="observed MEAN = %.3f" % s["jaccard_mean"])
         if s.get("jaccard_cilo") is not None:
             ax.axhline(s["jaccard_cilo"], color=CB["red"], ls=":", lw=1.3,
-                       label="J CI-lo (the rule's input)")
+                       label="J CI-lo = %.3f (the rule's input)" % s["jaccard_cilo"])
         ax.set_xlabel("draw pair")
         ax.set_ylabel("top-8 aligned-atom Jaccard")
         ax.set_ylim(0, 1.02)
         ax.set_title("F-D1 · S_vl, %d draws · canonicity(k=%d)=%.3f · verdict: %s"
                      % (s["n_draws"], dd["k_readout"], s["canonicity_at_readout_rank"],
                         s["verdict"]))
-        ax.legend(fontsize=7.2, loc="upper right")
+        ax.legend(fontsize=6.8, loc="center left", bbox_to_anchor=(1.01, 0.5),
+                  framealpha=0.95)
         save(fig, "regrain_F_D1_draw_agreement", "CONFIRMATORY", "regrain_d", s)
     else:
         skip("regrain_F_D1_draw_agreement", "regrain_d artifact absent")
