@@ -148,6 +148,49 @@ def main():
     else:
         skip("regrain_F_C2_dose_curve", "regrain_c_disc artifact absent")
 
+    # ---------------- F-C1b: the energy ladder (the mechanism behind R1) ----------------
+    if ce and ce.get("cells") and ce.get("headline"):
+        cells, h = ce["cells"], ce["headline"]
+        el = ce["energy_ladder"]
+        groups = [("full_read", [("full_read", None)], CB["black"], "full read (k=128)"),
+                  ("bstar", [("bstar", 1.0)], CB["red"], "B* (25 atoms)"),
+                  ("energy_core", [("energy_core", el["energy_core_E_ratio"])], CB["purple"],
+                   "energy core (top-25 by energy)"),
+                  ("marg", [(f"marginal_matched_{i}", r) for i, r in
+                            enumerate(el["marginal_matched_E_ratios"])], CB["orange"],
+                   "marginal-energy-matched ×3"),
+                  ("uni", [(f"union_matched_{i}", r) for i, r in
+                           enumerate(el["union_matched_E_ratios"])], CB["blue"],
+                   "UNION-energy-matched ×3  (the valid null)")]
+        fig, ax = plt.subplots(figsize=(8.6, 4.8))
+        x = 0
+        for _, members, col, lab in groups:
+            first = True
+            for name, ratio in members:
+                if name not in cells:
+                    continue
+                ax.bar(x, cells[name]["effect"], color=col, alpha=0.9,
+                       label=lab if first else None)
+                if ratio is not None:
+                    ax.text(x, cells[name]["effect"] + 0.012, f"E/E$_b$\n{ratio:.2f}",
+                            ha="center", fontsize=5.8, color=CB["grey"])
+                first = False
+                x += 1
+            x += 0.6
+        ax.axhline(cells["bstar"]["effect"], color=CB["red"], ls="--", lw=1.1,
+                   label="B* effect = %.3f" % cells["bstar"]["effect"])
+        ax.axhline(h["effect_union_matched_mean"], color=CB["blue"], ls=":", lw=1.3,
+                   label="union-matched MEAN = %.3f" % h["effect_union_matched_mean"])
+        ax.set_xticks([])
+        ax.set_ylabel("ablation effect  (1 − RF), discovery half")
+        ax.set_title("F-C1b · the energy ladder — at MATCHED union energy, random atoms reproduce "
+                     "B*\n(B*/control = %.2f)  EXPLORATORY · adjudicates nothing"
+                     % h["bstar_over_union_matched"], fontsize=10)
+        ax.legend(fontsize=7, loc="upper right")
+        save(fig, "regrain_F_C1b_energy_ladder", "EXPLORATORY", "regrain_c_energy", h)
+    else:
+        skip("regrain_F_C1b_energy_ladder", "regrain_c_energy artifact absent")
+
     # ---------------- F-C3: handle geometry vs the Haar band ----------------
     if ee and "c3_geometry" in ee:
         g = ee["c3_geometry"]
