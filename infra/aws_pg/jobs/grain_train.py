@@ -36,6 +36,8 @@ def main():
     ap.add_argument("--gate0-s3", required=True)
     ap.add_argument("--site", required=True, choices=("primary", "secondary"))
     ap.add_argument("--mstar", type=int, default=None, help="secondary only: the primary's m*")
+    ap.add_argument("--mstar-from", default=None,
+                    help="secondary only: path/URI of the primary's gates.json to read m* from")
     ap.add_argument("--n-gate-items", type=int, default=200)
     ap.add_argument("--n-ppl-seq", type=int, default=60)
     ap.add_argument("--steps", type=int, default=4000)
@@ -195,7 +197,12 @@ def main():
             rep["m_star"] = None
             rep["pivot"] = "instrument_null"  # §11.3: program-wide INSTRUMENT-NULL
     else:
-        assert a.mstar is not None, "--mstar required for the secondary site"
+        if a.mstar_from is not None:
+            pg = json.loads(GS.fetch(a.mstar_from, "/tmp/grain/primary_gates.json").read_text())
+            assert pg.get("m_star"), \
+                f"primary pivot={pg.get('pivot')} — secondary grid has no m* (halt)"
+            a.mstar = int(pg["m_star"])
+        assert a.mstar is not None, "--mstar or --mstar-from required for the secondary site"
         gate_config(1, 0)
         for seed in (0, 1, 2):
             gate_config(a.mstar, seed)

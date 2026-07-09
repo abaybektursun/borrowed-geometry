@@ -1,0 +1,109 @@
+# GRAIN execution journal
+
+Spec: `2026-07-08_grain_spec.md`. Branch `science/grain` (worktree off `science/comwrite` tip
+`104a725`, per §0 branch-base rule). This journal is live from before the first freeze
+(house rule: journals always-on); every milestone appends; no post-unblind rule swaps.
+
+## E1 — 2026-07-08 · authoring-time frozen resolutions (pre-freeze, before any GPU stage)
+
+The spec leaves several operationalizations to the executor; each is resolved HERE, before
+Gate-0 and before any discovery number is seen. These are freeze-level commitments.
+
+1. **Stats tooling (§3 "one chosen at Gate-0 by fit"):** `inherit_core.rf_item_bootstrap` /
+   `gap_item_bootstrap` (paired per-item, dead-floor RF) + `boot_p_gt` + `bh_adjust`, with
+   `diff_metrics.bootstrap_ci` for raw score CIs. Chosen because GRAIN's cells are per-item
+   VQA scores paired by content hash — exactly the INHERIT battery shape.
+2. **T2 grid split across sites (§4 is silent):** PRIMARY site (L0) carries the full grid
+   m∈{1,4,8,16}@seed0 + seeds{1,2} for m=1 and m\*; SECONDARY site trains {m=1@0, m\*@{0,1,2}}
+   with m\* inherited from the primary (never re-selected). Rationale: m\* is one program-level
+   instrument choice; the secondary site needs seed bands (S1) and a faithful dict (G-secondary),
+   not its own selection.
+3. **δ_splice rule (§4 T3.1 "ΔVQA within δ_splice, calibrated as the em-noise band half-width"):**
+   per config, E_recon = Σ‖x−x̂‖² on held-out rows; em-random ablation at the energy-matched rank,
+   3 seeds, same slice → band of ΔVQA values. Gate passes iff
+   ΔVQA_splice ≥ em_mean − max(halfwidth, 0.01) AND |Δppl| ≤ 0.5 (house tol). This reads
+   "within the em-noise band" as *the splice harms no more than an equal-energy benign
+   perturbation, with one half-width (floored at 1pp) of slack*. All components logged per
+   config so the rule is re-adjudicable.
+4. **Text-stream harvest rows (§4 T1):** from blank-image wikitext forwards, only text+BOS
+   positions are banked (blank-image tokens are a degenerate constant patch); VL forwards bank
+   all non-pad positions. h̄/trace side-channel measured over the VL stream only (the eval-task
+   distribution — the ENDOW harvest convention), including pad positions exactly as the house
+   capture hook does.
+5. **Greedy construction (§5.1 "greedy by single-block effect"):** rank the top-16 aligned
+   blocks by single-block ablation effect, grow the union in that fixed order evaluating each
+   cumulative union, stop at ≥ρ·ΔRF(full) or 8 blocks. No re-evaluation-per-step greedy.
+6. **Grain-1 comparator (§5.1):** symmetric recipe — top-16 latents by per-latent alignment
+   ‖w_lᵀV‖², screened singly, cumulative unions in chunks of m\* latents (union sizes step in
+   lock-step with the block unions) up to rank(B\*); the sealed comparator = the top-rank(B\*)
+   latents in that order.
+7. **δ_G (§5.2):** half-width (max−min)/2 of the 3 random-block-union RF values on discovery;
+   draws sampled uniformly from ACTIVE blocks (usage freq > 0) of the median-seed dictionary;
+   the same 3 block sets are reused verbatim as the sealed random-union cells.
+8. **Seed-median union (§5.3 threat table):** B\* recomputed per m\* seed; the sealed-adjudicated
+   union is the one with the MEDIAN discovery effect; the other seeds' unions are reported at
+   discovery + cross-seed block Jaccard.
+9. **em-span cell (§5.1 "em-random span at rank(B\*)"):** the house energy-matched construction
+   with E_target = removed_energy(X, span(B\*), h̄) over a fixed 20k-row sample — rank set by
+   energy (the ENDOW convention), recorded with seed so the sealed job reconstructs it exactly.
+10. **BH family (§8):** per read, the promoted sealed gaps {rand−B\*, em−B\*, span−B\*,
+    rand−grain1}, q=0.10; the verdict's bh_pass = adjusted p of (rand−B\*) ≤ q.
+11. **S2 draws (§6 S2 + Gate-0 §C):** S_vl = 3 fresh Grams on disjoint discovery COCO subsets
+    (T1 stage 2; the inherit_svl estimator verbatim) → ADJUDICATED. S_action has only the two
+    banked draws (ctrliface bases.pt + inherit_pi05_bank redraw); re-estimation needs the π0.5
+    lerobot stack (out of GRAIN budget) → S_action S2 = DESCRIPTIVE, adjudication pre-recorded
+    UNRUN unless Gate-0 locates a third draw. Jaccard "CI-lo" over 3 draws = the MIN pairwise
+    value (a real bootstrap over 3 pairs is vacuous); frozen as `jaccard_cilo_rule: min-pair`.
+    Subspace canonicity recomputed at k_can=16 (the ENDOW-F convention);
+    `low_canonicity_max = 0.5` frozen in `adjudicate_s2`.
+12. **S3 (§6):** α grid ±{0.5,1,2}σ; target = top-single-effect block of B\*; controls = 3
+    usage-matched (freq within ×2) random blocks, top-pc traversal; task = COCO captions
+    (spec §3 Variable); readouts = CIDEr + caption-shift rate vs the α=0 splice baseline;
+    signature = shift monotone in |α| on both sides AND real@2σ > max control@2σ; saturation
+    (>0.98 shift everywhere) → SUPPORT-UNRESOLVED.
+13. **X2 (§7):** the U_wr write basis tested = donor-LOO o_proj/down_proj at L(secondary)−1,
+    k = the anatomy artifact's own k\*; L0 has no upstream writers so X2 runs at the secondary
+    site only. X1 uses GRAIN's own vqa discovery slice (not COMWRITE's halves) — the footprint
+    is measured on GRAIN's item distribution; labels-only exploratory register.
+14. **Artifact format:** per-block tables land as JSON, not parquet (pandas/pyarrow not pinned
+    on the AMI) — a disclosed §12 substitution.
+15. **Adjudicator freezes (in code, `grain_bsf.py`):** em_reproduces ⇔ effect_em ≥ effect_B\*−δ_G;
+    grain1_matches ⇔ effect_grain1 ≥ effect_B\*−δ_G; capacity ⇔ mean random-union effect ≥
+    ρ·effect_full; H_oblique bound = 25% of active blocks (spec value).
+
+## E2 — 2026-07-08 · §10 lit gate (claim-level, run before freeze)
+
+All five instrument-class refs verified at claim level (mapping, not just ID):
+
+- **arXiv:2606.25234** Fel et al., *Structuring Sparsity: Block-Sparse Featurizers Capture
+  Visual Concept Manifolds* — block-sparse featurizers, vision, open code. Mapping HOLDS.
+- **arXiv:2606.06333** Dalili & Mahdavi, *Subspace-Aware Sparse Autoencoders (SASA)* —
+  decoder subspaces + Top-s group gating on LMs; proves 1-D decoders fragment ≥2-D features.
+  Mapping HOLDS. (SASA adds nuclear-norm rank adaptation; GRAIN's contiguous-block TopK is the
+  simpler fixed-m instance — consistent-with, not predicted-by.)
+- **arXiv:2405.14860** Engels et al., *Not All Language Model Features Are Linear* —
+  multi-dimensional SAE features. Mapping HOLDS.
+- **arXiv:2604.28119** Bhalla, Fel et al., *Do Sparse Autoencoders Capture Concept Manifolds?*
+  — SAEs mix global-subspace and local-tiling solutions ("dilution"). Mapping HOLDS.
+- **arXiv:2506.03093** Costa, Fel et al., *From Flat to Hierarchical: Extracting Sparse
+  Representations with Matching Pursuit* — MP-SAE hierarchies. Mapping HOLDS.
+
+Two ADDITIONAL instrument-class precedents surfaced by the gate (added to the ledger; the
+instrument class was already labeled not-novel, so no re-scoping of claims is needed):
+- **arXiv:2601.20028** *Decomposing multimodal embedding spaces with group-sparse autoencoders*
+  — group-sparse dictionaries on multimodal embeddings (decomposition only, no causal grain
+  adjudication).
+- **arXiv:2506.18141** *Sparse Feature Coactivation Reveals Causal Semantic Modules in LLMs* —
+  ablating SAE-feature modules changes outputs predictably (module discovery via coactivation;
+  not a grain re-adjudication of a *sealed causally-confirmed distributed* read).
+
+Novelty legs (a) grain adjudication of a sealed distributed causal read, (b) canonicity-as-
+basis-ambiguity re-read, (c) damage-block bridge: no publication found covering any leg;
+they stand as candidate-novel. A positive S3 lands as an *extension* of BSF manifold steering
+(2606.25234) to a multimodal LM stream, per §10.
+
+## E3 — 2026-07-08 · weight-free dry-run + offline gate
+
+- Dry-run attempt 1: FAILED on a job-glue bug (`cwd=/opt/repo` — the code tree lands at
+  `/opt/pg/repo`). Fixed; the pytest suite itself never ran. Relaunched.
+- (pending: dry-run green, offline green — recorded below when they land)

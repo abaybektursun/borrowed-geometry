@@ -231,7 +231,6 @@ def main():
     steer = load("grain_s_steer/out/metrics.json", "steer.json")
     if steer and steer.get("curves"):
         fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-        alphas = sorted(float(x) for x in steer["alphas"]) + [0.0]
         for tag, curve in steer["curves"].items():
             xs = sorted(float(x) for x in curve)
             real = tag.startswith("real")

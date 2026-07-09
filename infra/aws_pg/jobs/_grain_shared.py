@@ -22,10 +22,22 @@ from infra.aws_pg.jobs._inherit_shared import (  # noqa: F401  (re-exported for 
     CTRLIFACE_BANK,
     INVCORE_FUNC_JSON,
     S3_BUCKET,
-    fetch,
     install_pg,
     load_bank,
 )
+from infra.aws_pg.jobs._inherit_shared import fetch as _s3_fetch
+
+
+def fetch(uri, dst):
+    """S3 URIs download via the house fetch; plain paths (pipeline-local step outputs, e.g.
+    /work/out/<step>/…) resolve directly — the single-instance pipeline chains steps through
+    the local disk, not through the 30s S3 streamer (a sync race, never rely on it)."""
+    import pathlib
+    if str(uri).startswith("s3://"):
+        return _s3_fetch(uri, dst)
+    p = pathlib.Path(uri)
+    assert p.exists(), f"local artifact missing: {p}"
+    return p
 
 SVL_OUT = f"{S3_BUCKET}/results/inherit_svl/out"
 ENDOW_O_CONTROLS = f"{S3_BUCKET}/results/endow_o_controls/out/controls.json"

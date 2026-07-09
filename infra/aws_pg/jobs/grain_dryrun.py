@@ -24,7 +24,7 @@ def main():
     proc = subprocess.run(
         [sys.executable, "-m", "pytest", "infra/pg/tests/test_grain_bsf.py", "-v", "-x",
          "--tb=short"],
-        cwd="/opt/repo", capture_output=True, text=True)
+        cwd="/opt/pg/repo", capture_output=True, text=True)
     (out / "pytest.log").write_text(proc.stdout + "\n---STDERR---\n" + proc.stderr)
     summary = {"returncode": proc.returncode,
                "tail": proc.stdout.strip().splitlines()[-15:]}
