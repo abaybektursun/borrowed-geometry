@@ -355,14 +355,26 @@ than the paper's frozen probe, shows that at matched reconstruction fidelity the
 changes behavioural cost by orders of magnitude (Gaussian at R²=0.944 → +0.45 ppl; a rank-512 removal at
 R²=0.723 → +33,090). **R² is not a scalar property of a forward and cannot rank featurizers** — which is
 exactly the axis the BSF paper uses to place them, and the sharpest statement of why a forward-splice
-behavioural gate is a necessary new criterion for this class. Three transferable methods results fall
-out: the energy-matched random-*subspace* null is invalid for low-rank, high-energy objects (it
-saturates — bounding CTRLIFACE/ENDOW/GRAIN uses of it); matching an atom set's per-atom energy *marginal*
-is not matching its *union's* energy (B\*'s atoms are correlated, E/Σe = 1.139); and the v2 em-calibrated
-splice gate's verdict rides its band's seed variance (a *better* splice earned a *worse* verdict when the
-half-width shrank). REGRAIN also falsified its own prediction from the paper's cone argument: with a
-**learned** `b_dec`, a rectified featurizer holds a planted circle in one block, so the cone restriction
-is not what binds this instrument.
+behavioural gate is a necessary new criterion for this class. Two of GRAIN's own conclusions fall with the
+corrected instrument: at block dimension b=4 the **Grassmannian** BSF damages VQA by −0.020 against the
+rectified block-TopK's −0.180, and the best ΔVQA of all eight configs (−0.0017) belongs to a *block*
+featurizer — so **"the block class is VQA-unfaithful at L0, monotone in m" was a property of GRAIN's
+rectified batch-TopK instrument, not of block grain, and GAUGE's block-sparsity hole stays open.** What
+remains is the *text* stream, now at L0 as well as L14. The paper's **MDL claim reproduces** on a
+multimodal LM (block structure shortens the description monotonically, 1502.6 → 825.3 bits/token, by the
+support term collapsing 845 → 209) though its *interior* optimum b∈[2,4] does not transfer. **Four
+transferable methods results** fall out: the energy-matched random-*subspace* null is invalid for
+low-rank, high-energy objects (it saturates — bounding CTRLIFACE/ENDOW/GRAIN uses of it); matching an atom
+set's per-atom energy *marginal* is not matching its *union's* energy (B\*'s atoms are correlated, E/Σe =
+1.139); the v2 em-calibrated splice gate's verdict rides its band's seed variance; and **that same gate
+rewards a worse reconstruction** — the config with the lowest Δppl (+2.31) *fails* the ppl leg while one
+with 5× the Δppl (+11.58) *passes*, because each band is energy-matched to its own error and the band's
+yardstick (low-rank removal) is the most ppl-damaging geometry there is. REGRAIN also falsified its own
+prediction from the paper's cone argument: with a **learned** `b_dec`, a rectified featurizer holds a
+planted circle in one block, so the cone restriction is not what binds this instrument. Its own frozen
+`H_tiling` rule failed too (stable rank 8.5693 > 8), and the low-dimensionality that survives is
+confounded by the energy result — a count-matched Haar band cannot separate "tiled manifold" from
+"dominant principal directions".
 `paligemma1-pi0/research/2026-07-09_regrain_result.md` · spec/journal `2026-07-09_regrain_{spec,journal}.md`.
 
 **The conserved primitive — named (2026-06-19, `conserved-core`).** invariant_core-FUNC found a q/k input
