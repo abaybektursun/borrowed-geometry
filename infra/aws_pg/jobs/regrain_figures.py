@@ -183,10 +183,11 @@ def main():
                    label="union-matched MEAN = %.3f" % h["effect_union_matched_mean"])
         ax.set_xticks([])
         ax.set_ylabel("ablation effect  (1 − RF), discovery half")
+        ax.set_ylim(0, max(c["effect"] for c in cells.values()) * 1.22)
         ax.set_title("F-C1b · the energy ladder — at MATCHED union energy, random atoms reproduce "
                      "B*\n(B*/control = %.2f)  EXPLORATORY · adjudicates nothing"
                      % h["bstar_over_union_matched"], fontsize=10)
-        ax.legend(fontsize=7, loc="upper right")
+        ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5), framealpha=0.95)
         save(fig, "regrain_F_C1b_energy_ladder", "EXPLORATORY", "regrain_c_energy", h)
     else:
         skip("regrain_F_C1b_energy_ladder", "regrain_c_energy artifact absent")
