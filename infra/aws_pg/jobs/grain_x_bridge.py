@@ -59,17 +59,21 @@ def main():
     disc = json.loads(GS.fetch(f"{a.gdisc_s3}/g_disc.json", "/tmp/grain/g_disc.json").read_text())
     med_s = int(disc.get("median_seed", 0))
     dicts, m_star_by, L_by = {}, {}, {}
+    rep["site_unrun"] = {}
     for site_name, s3 in (("primary", a.dicts_primary_s3), ("secondary", a.dicts_secondary_s3)):
         gsrc = a.gates_primary_s3 if (site_name == "primary" and a.gates_primary_s3) else s3
         gates = json.loads(GS.fetch(f"{gsrc}/gates.json", f"/tmp/grain/gx_{site_name}.json").read_text())
         m_star = gates.get("m_star")
-        assert m_star, f"{site_name}: no m* — X UNRUN upstream"
+        if not m_star:                 # §11.3 per-site pivot: no faithful block dict HERE
+            rep["site_unrun"][site_name] = gates.get("pivot")
+            continue
         seed = med_s if gates["configs"].get(f"m{m_star}_s{med_s}", {}).get("gate_pass") else 0
         ae, _c, _q, _m = GB.load_dict_bank(GS.fetch(
             f"{s3}/{GS.dict_bank_name(gates['site'], m_star, seed)}", f"/tmp/grain/xd_{site_name}.pt"))
         dicts[site_name] = ae
         m_star_by[site_name] = m_star
         L_by[site_name] = gates["L"]
+    assert dicts, "no site has a faithful block dictionary — X UNRUN"
     sites = sorted(set(L_by.values()))
     rep["sites"] = L_by
     _w()
@@ -179,6 +183,7 @@ def main():
         _w()
 
     # --- X2: U_wr write-basis footprint at the secondary site ---
+    assert "secondary" in dicts, "X2 needs the secondary block dictionary"
     Ls = L_by["secondary"]
     m2 = m_star_by["secondary"]
     W2 = dicts["secondary"].decoder.weight.detach()

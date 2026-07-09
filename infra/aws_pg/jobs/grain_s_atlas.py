@@ -160,9 +160,18 @@ def main():
         _w()
 
     # S_action (descriptive if <3 draws): bases.pt + bases_full.pt at the primary site.
+    # Pivot fallback (journal E7): if the primary has no faithful m* dictionary, the block
+    # sets come from the FAITHFUL grain-1 dictionary (m=1 blocks = single latents; labeled).
+    sa_dict = None
     if ("primary", 0) in dicts:
-        ae = dicts[("primary", 0)]
-        m_star = gates_by_site["primary"]["m_star"]
+        sa_dict = (dicts[("primary", 0)], gates_by_site["primary"]["m_star"], "m_star_blocks")
+    elif gates_by_site["primary"]["configs"].get("m1_s0", {}).get("gate_pass"):
+        name = GS.dict_bank_name(gates_by_site["primary"]["site"], 1, 0)
+        ae1, _c, _q, _m = GB.load_dict_bank(GS.fetch(f"{a.train_primary_s3}/{name}",
+                                                     f"/tmp/grain/{name}"))
+        sa_dict = (ae1, 1, "grain1_latents (no faithful m* at L0 — E7 pivot)")
+    if sa_dict is not None:
+        ae, m_star, sa_label = sa_dict
         Wd = ae.decoder.weight.detach()
         Lp = gates_by_site["primary"]["L"]
         from infra.aws_pg.jobs._inherit_shared import load_bank, load_redraw_bases
@@ -183,7 +192,7 @@ def main():
             align = GB.block_alignment(Wd, m_star, V)
             sets.append(torch.topk(align, TOP8).indices.tolist())
         entry = {"n_draws": len(draws_sa), "adjudicated": len(draws_sa) >= 3, "sets": sets,
-                 "n_active": n_active}
+                 "n_active": n_active, "dictionary": sa_label, "m": int(m_star)}
         if len(draws_sa) >= 2:
             jm, jv = GB.pairwise_jaccard(sets)
             null = GB.jaccard_null(n_active, TOP8, N_NULL, seed=5)
