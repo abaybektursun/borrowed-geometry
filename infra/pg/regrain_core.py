@@ -707,14 +707,27 @@ H_LABELS = ("H_mixture", "H_prior-mismatch", "H_stream-null")
 
 
 def adjudicate_stream(*, pure_text_passes_text_gate, pure_text_fvu, mixed_fvu, fvu_tol=0.02):
-    """The frozen §11.2 rule.
-      pure-text dict passes the text splice gate at L14        → H_mixture
-      it fails while its FVU matches the mixed dict's (±tol)   → H_prior-mismatch
-      it fails AND reconstructs worse                          → H_stream-null (undertrained; the
-                                                                 anatomy cannot adjudicate)"""
+    """The frozen §11.2 rule (amended pre-freeze, A7 — see below).
+
+      pure-text dict passes the text splice gate at L14           → H_mixture
+      it fails while reconstructing NO WORSE than the mixed dict  → H_prior-mismatch
+      it fails AND reconstructs genuinely worse                   → H_stream-null (undertrained;
+                                                                    the anatomy cannot adjudicate)
+
+    A7. The first draft tested `|fvu_text − fvu_mixed| ≤ tol`, a two-sided band. But a dictionary
+    trained on pure text should reconstruct text *better* than a 4:1-mixed one. Under the two-sided
+    rule, the strongest possible evidence for the BSF authors' language-mismatch conjecture —
+    "reconstructs its own stream better than the mixed dictionary does, and still destroys the
+    behaviour" — would have been labelled `H_stream-null` ("undertrained"), the exact opposite of
+    what it shows. The clause is one-sided: what H_prior-mismatch needs is that reconstruction is
+    not the excuse, i.e. `fvu_text ≤ fvu_mixed + tol`.
+
+    Caught by auditing this table BEFORE Arm H ran, after the em-span clause in
+    `adjudicate_atom_handle` was found to saturate. Arm H was not frozen and had not executed.
+    """
     if pure_text_passes_text_gate:
         return "H_mixture"
-    if abs(float(pure_text_fvu) - float(mixed_fvu)) <= fvu_tol:
+    if float(pure_text_fvu) <= float(mixed_fvu) + fvu_tol:
         return "H_prior-mismatch"
     return "H_stream-null"
 

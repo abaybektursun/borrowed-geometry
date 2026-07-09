@@ -666,6 +666,22 @@ def test_adjudicate_stream_all_labels_reachable():
     assert set(RC.H_LABELS) == {"H_mixture", "H_prior-mismatch", "H_stream-null"}
 
 
+def test_adjudicate_stream_a7_better_reconstruction_is_prior_mismatch_not_stream_null():
+    """A7: a pure-text dictionary that reconstructs text MUCH BETTER than the mixed one and still
+    breaks the text splice is the STRONGEST evidence for the language-mismatch conjecture. A
+    two-sided |Δfvu| ≤ tol band would have labelled it 'undertrained' — the exact opposite."""
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=False, pure_text_fvu=0.030,
+                                mixed_fvu=0.070) == "H_prior-mismatch"
+    # and genuinely worse reconstruction still reaches H_stream-null
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=False, pure_text_fvu=0.120,
+                                mixed_fvu=0.070) == "H_stream-null"
+    # the boundary is one-sided at mixed + tol
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=False, pure_text_fvu=0.0899,
+                                mixed_fvu=0.070, fvu_tol=0.02) == "H_prior-mismatch"
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=False, pure_text_fvu=0.0901,
+                                mixed_fvu=0.070, fvu_tol=0.02) == "H_stream-null"
+
+
 # ===========================================================================
 # Structure statistics.
 # ===========================================================================

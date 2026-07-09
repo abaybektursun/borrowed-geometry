@@ -104,6 +104,21 @@ own spec assigned to the adjudicated branch) and reports **S_action at n=2 DESCR
 
 **A6 — cross-references.** §0 and §12 cite "§10" for the BSF claim-level quotes; they live in §15.
 
+**A7 — Arm H's FVU clause is one-sided (added 2026-07-09, before Arm H froze or ran).** The draft's
+`H_prior-mismatch` clause tested `|fvu_text − fvu_mixed| ≤ tol`, a two-sided band. But a dictionary
+trained on *pure text* should reconstruct text **better** than a 4:1-mixed one. Under the two-sided
+rule the strongest possible evidence for the BSF authors' §7 language-mismatch conjecture —
+*"reconstructs its own stream better than the mixed dictionary and still destroys the behaviour"* —
+would have been labelled `H_stream-null` ("undertrained"), the exact opposite of what it shows. The
+clause becomes one-sided: `H_prior-mismatch` iff the pure-text dictionary fails its own text splice
+gate **while reconstructing no worse** (`fvu_text ≤ fvu_mixed + tol`); `H_stream-null` only when
+reconstruction is genuinely worse.
+
+Found by auditing every remaining adjudicator after the sealed pass revealed that
+`adjudicate_atom_handle`'s `em_reproduces` clause can **saturate** (a rank-512 energy-matched
+control kills the model, and the clause reads that as "the control reproduced B\*"). The em clause is
+**not** retro-fixed — it fired, and the verdict of record stands. This one had not fired.
+
 Consequences for §16: R7 is re-opened under the A1 rule (author's blind prediction becomes
 `H_subspace-explains`); R13 is added for A3's selectivity leg. No other prediction is edited.
 

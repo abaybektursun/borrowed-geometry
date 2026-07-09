@@ -279,10 +279,25 @@ def main():
                      and adj["usage_minus_bstar"] <= RS.BH_Q),
         dppl_bstar=ppl["bstar"] - base_ppl, dppl_full=ppl["full_read"] - base_ppl,
         dppl_rand_band_hi=dppl_hi)
+    # The frozen A3 clause compares Δppl(B*) to the FULL READ, which is itself catastrophic at this
+    # site, so it reports `selective` on almost any input. The informative comparator is the
+    # random-union band. Reported beside the frozen clause, never in place of it (Arm C used the
+    # same adjudicator, so both arms stay comparable).
+    rand_mean = float(np.mean(rand_dppl))
     rep.update({"rf": rf, "effects": eff, "gaps": gaps, "verdict": verdict,
                 "selectivity": {"dppl_bstar": ppl["bstar"] - base_ppl,
                                 "dppl_full": ppl["full_read"] - base_ppl,
-                                "dppl_rand_band_hi": dppl_hi},
+                                "dppl_rand_band_hi": dppl_hi,
+                                "frozen_clause_selective": bool(
+                                    (ppl["bstar"] - base_ppl) <= (ppl["full_read"] - base_ppl)
+                                    + dppl_hi),
+                                "dppl_random_unions": rand_dppl,
+                                "dppl_random_mean": rand_mean,
+                                "bstar_over_random_dppl": ((ppl["bstar"] - base_ppl) / rand_mean)
+                                if abs(rand_mean) > 1e-9 else None,
+                                "note": "the frozen clause's comparator (full read) saturates at "
+                                        "this site; bstar_over_random_dppl is the informative "
+                                        "off-target ratio"},
                 "green": True})
     _w()
     print("REGRAIN_B_OK", json.dumps({"config": cid, "verdict": verdict,
