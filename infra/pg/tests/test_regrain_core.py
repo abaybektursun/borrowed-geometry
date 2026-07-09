@@ -1,0 +1,524 @@
+"""REGRAIN weight-free dry-run suite (spec §3 / freeze checklist) — tiny tensors, CPU, no model.
+
+Mandatory pre-freeze gates:
+  * signed-path PARITY: signed m=1 on non-negative pre-activations ≡ rectified m=1 (and the two
+    differ in general — the flag is not a no-op).
+  * Grassmannian charts orthonormal at init AND after retraction; decode = γ·Σ Π_ℓ.
+  * the planted-manifold DIAGNOSTIC reproduced weight-free: signed b=2 holds a planted circle in
+    ~one block; rectified m=2 SHATTERS it across ≥3 (the cone restriction, BSF App. D/F).
+  * MDL estimator on synthetic spectra (closed forms) + the infeasible branch.
+  * rotated-error hook NORM-exactness; Haar rotation orthogonality.
+  * A2 usage-matched unions; A1 canonicity-matched surrogates (closed form cross-check).
+  * every adjudicator label reachable; guard rails RAISE.
+
+Runs on the remote CPU box (pg r-family). Never on the laptop.
+"""
+import math
+
+import pytest
+import torch
+
+from infra.pg import grain_bsf as GB
+from infra.pg import regrain_core as RC
+from infra.pg.ctrliface_core import principal_angle_overlap
+from infra.pg.endow_atlas import normalized_canonicity
+
+
+# ===========================================================================
+# Signed path: parity on the non-negative cone, and non-triviality off it.
+# ===========================================================================
+def _nonneg_pre_sae(d, W, k, seed, signed):
+    """An SAE whose pre-activations are non-negative for non-negative x: encoder weight ≥ 0,
+    bias 0, b_dec 0 → pre = |E| x ≥ 0, so relu is the identity and signed ≡ rectified."""
+    torch.manual_seed(seed)
+    ae = GB.BlockTopKSAE(d, W, m=1, k_blk=k, signed=signed)
+    with torch.no_grad():
+        ae.encoder.weight.abs_()
+        ae.encoder.bias.zero_()
+        ae.b_dec.zero_()
+        ae.threshold.fill_(0.05)
+    return ae
+
+
+def test_signed_parity_on_nonnegative_cone():
+    d, W, k = 16, 64, 4
+    rect = _nonneg_pre_sae(d, W, k, seed=11, signed=False)
+    sign = _nonneg_pre_sae(d, W, k, seed=11, signed=True)
+    x = torch.rand(32, d)                                  # x ≥ 0 → pre ≥ 0
+    assert torch.equal(sign.encode(x, use_threshold=False), rect.encode(x, use_threshold=False))
+    assert torch.equal(sign.encode(x, use_threshold=True), rect.encode(x, use_threshold=True))
+    assert torch.equal(sign.decode(sign.encode(x)), rect.decode(rect.encode(x)))
+
+
+def test_signed_differs_from_rectified_in_general():
+    d, W, k = 16, 64, 4
+    torch.manual_seed(3)
+    rect = GB.BlockTopKSAE(d, W, m=1, k_blk=k, signed=False)
+    torch.manual_seed(3)
+    sign = GB.BlockTopKSAE(d, W, m=1, k_blk=k, signed=True)
+    rect.threshold.fill_(0.05)
+    sign.threshold.fill_(0.05)
+    g = torch.Generator().manual_seed(5)
+    x = torch.randn(32, d, generator=g)                    # sign-symmetric → relu bites
+    assert not torch.equal(sign.encode(x, use_threshold=False),
+                           rect.encode(x, use_threshold=False))
+
+
+def test_signed_flag_defaults_false_and_v1_behaviour_unchanged():
+    """The v1 bank contract: a dict constructed without `signed` is rectified, and its encode is
+    bit-identical to the pre-REGRAIN code path (relu ∘ encoder)."""
+    d, W, k = 16, 64, 4
+    torch.manual_seed(7)
+    ae = GB.BlockTopKSAE(d, W, m=1, k_blk=k)
+    assert ae.signed is False
+    g = torch.Generator().manual_seed(9)
+    x = torch.randn(8, d, generator=g)
+    expected = torch.nn.functional.relu(ae.encoder(x - ae.b_dec))
+    f = ae.encode(x, use_threshold=False)
+    assert torch.equal(f[f > 0], expected[f > 0])
+    assert float(f.min()) >= 0.0
+
+
+# ===========================================================================
+# Grassmannian charts.
+# ===========================================================================
+def test_grassmann_charts_orthonormal_at_init_and_after_retraction():
+    d, W, b = 32, 24, 3
+    ae = RC.GrassmannBSF(d, W, b, k_blk=2)
+    for blk in range(ae.n_blocks):
+        U = ae.charts[:, blk * b:(blk + 1) * b]
+        I = U.T.double() @ U.double()
+        assert torch.allclose(I, torch.eye(b, dtype=torch.float64), atol=1e-8)
+    with torch.no_grad():
+        ae.charts.add_(0.3 * torch.randn_like(ae.charts))    # push off the manifold
+        RC._batched_orthonormalize_(ae.charts.data, b)
+    for blk in range(ae.n_blocks):
+        U = ae.charts[:, blk * b:(blk + 1) * b]
+        I = U.T.double() @ U.double()
+        assert torch.allclose(I, torch.eye(b, dtype=torch.float64), atol=1e-8)
+
+
+def test_grassmann_decode_is_gamma_times_sum_of_projections():
+    d, W, b = 32, 8, 2
+    ae = RC.GrassmannBSF(d, W, b, k_blk=1)
+    with torch.no_grad():
+        ae.threshold.fill_(-1.0)                     # keep every block above threshold
+        ae.b_dec.copy_(torch.randn(d))
+        ae.gamma.fill_(1.0)
+    x = torch.randn(4, d)
+    z = (x - ae.b_dec) @ ae.charts
+    # one-block reconstruction must equal the orthogonal projection onto that chart
+    keep = torch.zeros_like(z)
+    keep[:, 0:b] = z[:, 0:b]
+    rec = ae.decode(keep) - ae.b_dec
+    U = ae.charts[:, 0:b]
+    proj = (x - ae.b_dec) @ U @ U.T
+    assert torch.allclose(rec, proj, atol=1e-5)
+
+
+# ===========================================================================
+# The planted-manifold diagnostic: signed holds the circle, rectified shatters it.
+# ===========================================================================
+def test_planted_circle_signed_holds_rectified_shatters():
+    d, n = 48, 4000
+    X, U = RC.gen_planted_circle(d, n, seed=17, noise=0.01)
+
+    # steps MUST exceed grain_bsf.THRESHOLD_START_STEP (1000) or the learned threshold stays at
+    # its -1.0 sentinel and threshold-mode encode keeps EVERY block — the shatter statistic would
+    # be identically n_blocks for both arms and the test would be vacuous.
+    assert GB.THRESHOLD_START_STEP < 1400
+    sgn, _ = GB.train_block_sae(X, m=2, seed=0, device="cpu", dict_size=32, r_active=2,
+                                steps=1400, lr=3e-3, batch=256, warmup=100, signed=True)
+    rct, _ = GB.train_block_sae(X, m=2, seed=0, device="cpu", dict_size=32, r_active=2,
+                                steps=1400, lr=3e-3, batch=256, warmup=100, signed=False)
+    assert float(sgn.threshold) > 0 and float(rct.threshold) > 0, "threshold never learned"
+    n_sgn = RC.blocks_covering_usage(sgn, X)
+    n_rct = RC.blocks_covering_usage(rct, X)
+    assert n_sgn <= 2, f"signed BSF should hold the circle in ~1 block, used {n_sgn}"
+    assert n_rct >= 3, f"rectified BSF must shatter the circle (cone restriction), used {n_rct}"
+    assert n_rct > n_sgn
+
+    # the signed code's busiest block should also SPAN the planted plane
+    ov, _ = principal_angle_overlap(GB.block_subspace(sgn.decoder.weight.detach(), 2, 0), U)
+    best = max(principal_angle_overlap(GB.block_subspace(sgn.decoder.weight.detach(), 2, b), U)[0]
+               for b in range(sgn.n_blocks))
+    assert best > 0.9, f"signed block should span the planted plane; best overlap {best:.3f}"
+    assert ov <= best
+
+
+# ===========================================================================
+# MDL.
+# ===========================================================================
+def test_water_filling_closed_forms():
+    lam = torch.tensor([1.0, 1.0, 1.0, 1.0], dtype=torch.float64)
+    bits, theta = RC.water_filling_bits(lam, distortion=2.0)     # θ = 0.5
+    assert abs(theta - 0.5) < 1e-6
+    assert abs(bits - 4 * 0.5 * math.log2(2.0)) < 1e-6
+    assert RC.water_filling_bits(lam, distortion=4.0)[0] == 0.0  # D ≥ Σλ → describe nothing
+    assert RC.water_filling_bits(lam, distortion=8.0)[0] == 0.0
+    assert RC.water_filling_bits(lam, distortion=0.0)[0] == float("inf")
+
+
+def test_water_filling_monotone_in_distortion():
+    lam = torch.tensor([4.0, 2.0, 1.0, 0.25], dtype=torch.float64)
+    ds = [0.1, 0.5, 1.0, 2.0, 4.0]
+    bits = [RC.water_filling_bits(lam, d)[0] for d in ds]
+    assert all(bits[i] >= bits[i + 1] for i in range(len(bits) - 1)), bits
+
+
+def test_water_filling_ignores_coords_below_water_level():
+    """Coordinates with λ_i < θ contribute 0 bits (they are pure distortion)."""
+    lam = torch.tensor([10.0, 1e-6], dtype=torch.float64)
+    bits, theta = RC.water_filling_bits(lam, distortion=1.0)
+    assert theta > 1e-6
+    assert abs(bits - 0.5 * math.log2(10.0 / theta)) < 1e-6
+
+
+def test_log2_binom():
+    assert abs(RC.log2_binom(5, 2) - math.log2(10)) < 1e-9
+    assert RC.log2_binom(7, 0) == pytest.approx(0.0, abs=1e-9)
+    with pytest.raises(AssertionError):
+        RC.log2_binom(3, 4)
+
+
+def test_mdl_feasible_and_infeasible_branches():
+    kw = dict(n_blocks=1024, k_blk=8, code_variances=[1.0] * 32,
+              input_variance_per_token=100.0, dict_params=2048 * 16384,
+              corpus_tokens=1_000_000)
+    ok = RC.mdl_bits_per_token(residual_energy_per_token=1.0, distortion_frac=0.10, **kw)
+    assert ok["feasible"] and math.isfinite(ok["total"])
+    assert ok["support"] == pytest.approx(RC.log2_binom(1024, 8))
+    assert ok["total"] > ok["support"]
+    bad = RC.mdl_bits_per_token(residual_energy_per_token=50.0, distortion_frac=0.10, **kw)
+    assert not bad["feasible"] and bad["total"] == float("inf")   # residual alone busts the budget
+
+
+def test_mdl_total_decreases_with_looser_distortion():
+    kw = dict(n_blocks=512, k_blk=4, code_variances=[2.0] * 16, residual_energy_per_token=1.0,
+              input_variance_per_token=100.0, dict_params=1000, corpus_tokens=10_000)
+    loose = RC.mdl_bits_per_token(distortion_frac=0.30, **kw)["total"]
+    tight = RC.mdl_bits_per_token(distortion_frac=0.05, **kw)["total"]
+    assert tight > loose
+
+
+# ===========================================================================
+# Rotated error + corruptions.
+# ===========================================================================
+def test_haar_rotation_is_orthogonal_and_seeded():
+    Q = RC.haar_rotation(24, seed=5, dtype=torch.float64)
+    assert torch.allclose(Q.T @ Q, torch.eye(24, dtype=torch.float64), atol=1e-10)
+    assert torch.equal(Q, RC.haar_rotation(24, seed=5, dtype=torch.float64))
+    assert not torch.equal(Q, RC.haar_rotation(24, seed=6, dtype=torch.float64))
+
+
+def test_rotate_error_preserves_per_row_error_norm_exactly():
+    d = 32
+    g = torch.Generator().manual_seed(2)
+    x = torch.randn(16, d, generator=g, dtype=torch.float64)
+    x_hat = x + 0.3 * torch.randn(16, d, generator=g, dtype=torch.float64)
+    Q = RC.haar_rotation(d, seed=1, dtype=torch.float64)
+    out = RC.rotate_error(x, x_hat, Q)
+    assert torch.allclose((out - x).norm(dim=1), (x_hat - x).norm(dim=1), atol=1e-10)
+    # direction destroyed: the rotated error is not the original error
+    assert not torch.allclose(out, x_hat, atol=1e-6)
+
+
+def test_r2_of_matches_definition():
+    g = torch.Generator().manual_seed(4)
+    x = torch.randn(64, 8, generator=g, dtype=torch.float64)
+    mu = x.mean(0)
+    assert RC.r2_of(x, x, mu) == pytest.approx(1.0)
+    assert RC.r2_of(x, mu.expand_as(x), mu) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_quantize_uniform_error_bounded_and_converges():
+    g = torch.Generator().manual_seed(6)
+    x = torch.randn(100, 5, generator=g)
+    lo, hi = x.min(0).values, x.max(0).values
+    coarse = RC.quantize_uniform(x, 2, lo, hi)
+    fine = RC.quantize_uniform(x, 12, lo, hi)
+    assert (fine - x).abs().max() < (coarse - x).abs().max()
+    scale = (hi - lo) / (2 ** 12 - 1)
+    assert ((fine - x).abs() <= scale / 2 + 1e-6).all()
+
+
+# ===========================================================================
+# A2 — usage-matched unions.
+# ===========================================================================
+def test_usage_strata_partitions_active_atoms():
+    scale = torch.rand(200).double() + 0.01
+    active = torch.zeros(200, dtype=torch.bool)
+    active[:150] = True
+    st = RC.usage_strata(scale, active, n_strata=10)
+    assert int(st[active].min()) >= 0 and int(st[active].max()) <= 9
+    assert (st[~active] == -1).all()
+    counts = torch.bincount(st[active], minlength=10)
+    assert int(counts.min()) >= 10, counts        # deciles of 150 → ~15 each
+
+
+def test_usage_matched_union_matches_stratum_and_excludes_bstar():
+    scale = torch.linspace(0.01, 1.0, 200).double()
+    active = torch.ones(200, dtype=torch.bool)
+    st = RC.usage_strata(scale, active, n_strata=10)
+    bstar = [3, 55, 120, 190]
+    picked = RC.usage_matched_union(bstar, st, seed=1)
+    assert len(set(picked)) == len(picked)
+    assert not (set(picked) & set(bstar))
+    for a, p in zip(bstar, picked):
+        assert int(st[a]) == int(st[p])
+
+
+def test_usage_matched_union_fails_loud_on_exhausted_stratum():
+    scale = torch.ones(4).double()
+    active = torch.ones(4, dtype=torch.bool)
+    st = torch.zeros(4, dtype=torch.long)          # all one stratum
+    with pytest.raises(AssertionError):
+        RC.usage_matched_union([0, 1, 2, 3, 0], st, seed=1)   # 5 picks from a 4-atom stratum
+
+
+def test_usage_matched_union_rejects_inactive_bstar_atom():
+    st = torch.tensor([-1, 0, 0, 0], dtype=torch.long)
+    with pytest.raises(AssertionError):
+        RC.usage_matched_union([0], st, seed=1)
+
+
+def test_uniform_random_union_size_and_exclusion():
+    u = RC.uniform_random_union(list(range(100)), 8, seed=2, exclude=[0, 1, 2])
+    assert len(u) == 8 and len(set(u)) == 8
+    assert not (set(u) & {0, 1, 2})
+    with pytest.raises(AssertionError):
+        RC.uniform_random_union([1, 2], 8, seed=2)
+
+
+# ===========================================================================
+# A1 — canonicity-matched surrogates.
+# ===========================================================================
+def test_surrogate_hits_target_canonicity_and_matches_closed_form():
+    d, k = 128, 8
+    g = torch.Generator().manual_seed(3)
+    V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
+    for target in (0.20, 0.55, 0.80):
+        Vp, c = RC.surrogate_at_canonicity(V, target, d, seed=1)
+        assert abs(c - target) < 5e-3, (target, c)
+        o, _ = principal_angle_overlap(V, Vp)
+        assert abs(normalized_canonicity(o, k, d) - c) < 1e-9
+        # closed form: overlap = cos²θ ⇒ c = (cos²θ − k/d)/(1 − k/d)
+        floor = k / d
+        assert abs(o - (target * (1 - floor) + floor)) < 1e-2
+
+
+def test_surrogate_canonicity_is_monotone_in_target():
+    d, k = 64, 4
+    g = torch.Generator().manual_seed(8)
+    V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
+    cs = [RC.surrogate_at_canonicity(V, t, d, seed=2)[1] for t in (0.1, 0.4, 0.7, 0.95)]
+    assert all(cs[i] < cs[i + 1] for i in range(len(cs) - 1)), cs
+
+
+def test_surrogate_rejects_impossible_target():
+    d, k = 32, 4
+    V = torch.linalg.qr(torch.randn(d, k, dtype=torch.float64))[0]
+    with pytest.raises(AssertionError):
+        RC.surrogate_at_canonicity(V, -0.5, d, seed=1)     # below the θ=π/2 floor
+
+
+def test_canonicity_matched_jaccard_null_saturates_at_high_canonicity():
+    """At target c → 1 the surrogate ≈ V, so the atom sets coincide → Jaccard → 1. At a low c the
+    null must fall well below 1. This is the band Arm D's rule is compared against."""
+    d, W, k = 64, 96, 4
+    g = torch.Generator().manual_seed(4)
+    Wd = torch.randn(d, W, generator=g, dtype=torch.float64)
+    V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
+    hi, _ = RC.canonicity_matched_jaccard_null(Wd, V, 0.995, d, top_n=8, n_draws=4, seed=1)
+    lo, _ = RC.canonicity_matched_jaccard_null(Wd, V, 0.10, d, top_n=8, n_draws=8, seed=1)
+    assert float(hi.min()) > 0.8
+    assert float(lo.mean()) < float(hi.mean())
+    assert 0.0 <= float(lo.min()) and float(hi.max()) <= 1.0
+
+
+def test_top_aligned_atoms_agrees_with_block_alignment_at_m1():
+    d, W, k = 32, 40, 3
+    g = torch.Generator().manual_seed(6)
+    Wd = torch.randn(d, W, generator=g, dtype=torch.float64)
+    Wd = Wd / Wd.norm(dim=0, keepdim=True)
+    V = torch.linalg.qr(torch.randn(d, k, generator=g, dtype=torch.float64))[0]
+    mine = RC.top_aligned_atoms(Wd, V, 6)
+    theirs = torch.topk(GB.block_alignment(Wd, 1, V), 6).indices.tolist()
+    assert mine == theirs
+
+
+# ===========================================================================
+# Adjudicators — every label reachable, guards raise.
+# ===========================================================================
+_C_OK = dict(effect_bstar=0.60, effect_full=0.50, effect_em=0.05,
+             effect_rand_uniform_mean=0.05, effect_rand_usage_mean=0.08,
+             gap_uniform_cilo=0.20, gap_usage_cilo=0.15, delta_C=0.05, rho=0.5, bh_pass=True,
+             dppl_bstar=3.0, dppl_full=6.0, dppl_rand_band_hi=1.0)
+
+
+def test_adjudicate_atom_handle_all_labels_reachable():
+    assert RC.adjudicate_atom_handle(**_C_OK) == "H_atom-handle"
+    # over-damaging off-target → nonselective
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "dppl_bstar": 20.0}) \
+        == "H_atom-handle-nonselective"
+    # usage-matched null explains it away (uniform still passes) → not compact
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "gap_usage_cilo": 0.0,
+                                        "effect_rand_usage_mean": 0.40}) == "H_capacity-artifact"
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "gap_usage_cilo": 0.0}) == "H_no-atom-handle"
+    # em-span reproduces B* → not compact
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "effect_em": 0.60}) == "H_no-atom-handle"
+    # BH fails → not compact
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "bh_pass": False}) == "H_no-atom-handle"
+    assert set(RC.C_LABELS) == {"H_atom-handle", "H_atom-handle-nonselective",
+                                "H_capacity-artifact", "H_no-atom-handle"}
+
+
+def test_adjudicate_atom_handle_requires_both_nulls():
+    """A2's whole point: passing the uniform null is not enough."""
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "gap_usage_cilo": 0.04}) == "H_no-atom-handle"
+    assert RC.adjudicate_atom_handle(**{**_C_OK, "gap_uniform_cilo": 0.04}) == "H_no-atom-handle"
+
+
+def test_adjudicate_atom_handle_guard_raises_without_dynamic_range():
+    with pytest.raises(AssertionError):
+        RC.adjudicate_atom_handle(**{**_C_OK, "effect_full": 0.0})
+
+
+def test_adjudicate_draws_all_labels_reachable():
+    assert RC.adjudicate_draws(jaccard_cilo=0.9, permutation_p95=0.0, surrogate_p95=0.6) \
+        == "H_basis-ambiguity"
+    assert RC.adjudicate_draws(jaccard_cilo=0.5, permutation_p95=0.0, surrogate_p95=0.6) \
+        == "H_subspace-explains"
+    assert RC.adjudicate_draws(jaccard_cilo=0.0, permutation_p95=0.0, surrogate_p95=0.6) \
+        == "H_genuinely-family"
+    assert set(RC.D_LABELS) == {"H_basis-ambiguity", "H_subspace-explains", "H_genuinely-family"}
+
+
+def test_adjudicate_draws_guard_raises_on_inverted_nulls():
+    with pytest.raises(AssertionError):
+        RC.adjudicate_draws(jaccard_cilo=0.5, permutation_p95=0.7, surrogate_p95=0.2)
+
+
+def test_adjudicate_draws_boundary_is_strict():
+    """J exactly at the surrogate band is NOT basis-ambiguity (the rule must not round up)."""
+    assert RC.adjudicate_draws(jaccard_cilo=0.6, permutation_p95=0.0, surrogate_p95=0.6) \
+        == "H_subspace-explains"
+
+
+def test_adjudicate_sign_all_labels_reachable():
+    assert RC.adjudicate_sign(signed_m4_pass=True, rectified_m4_pass=False,
+                              any_signed_small_b_pass=True) == "H_sign-fix"
+    assert RC.adjudicate_sign(signed_m4_pass=False, rectified_m4_pass=False,
+                              any_signed_small_b_pass=False) == "H_class-boundary"
+    assert RC.adjudicate_sign(signed_m4_pass=True, rectified_m4_pass=True,
+                              any_signed_small_b_pass=True) == "H_grain-cost"
+    assert set(RC.I_LABELS) == {"H_sign-fix", "H_class-boundary", "H_grain-cost"}
+
+
+def test_adjudicate_stream_all_labels_reachable():
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=True, pure_text_fvu=0.09,
+                                mixed_fvu=0.07) == "H_mixture"
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=False, pure_text_fvu=0.071,
+                                mixed_fvu=0.070) == "H_prior-mismatch"
+    assert RC.adjudicate_stream(pure_text_passes_text_gate=False, pure_text_fvu=0.30,
+                                mixed_fvu=0.070) == "H_stream-null"
+    assert set(RC.H_LABELS) == {"H_mixture", "H_prior-mismatch", "H_stream-null"}
+
+
+# ===========================================================================
+# Structure statistics.
+# ===========================================================================
+def test_stable_rank_known_cases():
+    I = torch.eye(10, dtype=torch.float64)
+    assert RC.stable_rank(I) == pytest.approx(10.0)
+    rank1 = torch.ones(10, 4, dtype=torch.float64)
+    assert RC.stable_rank(rank1) == pytest.approx(1.0, abs=1e-9)
+    with pytest.raises(AssertionError):
+        RC.stable_rank(torch.zeros(4, 3, dtype=torch.float64))
+
+
+def test_stable_rank_haar_band_is_near_n_cols_and_not_degenerate():
+    band = RC.stable_rank_haar_band(512, 16, n_draws=8, seed=1)
+    assert 12.0 < float(band.mean()) < 16.0            # unit columns, not an orthonormal basis
+    assert float(band.std()) > 0.0
+
+
+# ===========================================================================
+# √d scaling + unified bank IO.
+# ===========================================================================
+def test_sqrt_d_scale_normalizes_mean_norm():
+    d = 64
+    g = torch.Generator().manual_seed(1)
+    X = 7.5 * torch.randn(1000, d, generator=g)
+    s = RC.sqrt_d_scale(X, d)
+    assert abs(float((s * X).norm(dim=1).mean()) - math.sqrt(d)) < 1e-3 * math.sqrt(d)
+
+
+def test_scaled_ae_is_transparent_in_original_units():
+    d, W = 16, 32
+    torch.manual_seed(2)
+    inner = GB.BlockTopKSAE(d, W, m=1, k_blk=4)
+    inner.threshold.fill_(0.05)
+    s = 3.0
+    wrapped = RC.ScaledAE(inner, s)
+    x = torch.randn(8, d)
+    assert torch.allclose(wrapped.encode(x), inner.encode(s * x))
+    f = wrapped.encode(x)
+    assert torch.allclose(wrapped.decode(f), inner.decode(f) / s)
+    assert wrapped.m == inner.m and wrapped.n_blocks == inner.n_blocks
+    # decoder DIRECTIONS untouched by scaling → geometry is invariant
+    assert torch.equal(RC.decoder_matrix(wrapped), RC.decoder_matrix(inner))
+
+
+def test_bank_roundtrip_blocktopk_signed_and_scaled(tmp_path):
+    d, W = 16, 32
+    ae, cfg = GB.train_block_sae(torch.randn(500, d), m=2, seed=0, device="cpu", dict_size=W,
+                                 r_active=4, steps=60, lr=1e-3, batch=64, warmup=10, signed=True)
+    ae.threshold.fill_(0.01)
+    p = tmp_path / "b.pt"
+    RC.save_bank_any(ae, cfg, {"fvu": 0.1}, p, "sha", x_scale=2.5)
+    back, cfg2, _q, sha = RC.load_bank_any(p)
+    assert sha == "sha" and cfg2["signed"] is True and cfg2["x_scale"] == 2.5
+    assert isinstance(back, RC.ScaledAE) and back.x_scale == 2.5
+    x = torch.randn(4, d)
+    assert torch.allclose(back.encode(x), ae.encode(2.5 * x))
+
+
+def test_bank_roundtrip_grassmann(tmp_path):
+    d, W, b = 24, 12, 3
+    ae, cfg = RC.train_grassmann_bsf(torch.randn(400, d), b=b, seed=0, device="cpu", dict_size=W,
+                                     r_active=3, steps=60, lr=1e-3, batch=64, warmup=10)
+    assert cfg["kind"] == "grassmann" and cfg["signed"] is True
+    ae.threshold.fill_(0.01)
+    p = tmp_path / "g.pt"
+    RC.save_bank_any(ae, cfg, {"fvu": 0.2}, p, "sha2")
+    back, cfg2, _q, _s = RC.load_bank_any(p)
+    assert isinstance(back, RC.GrassmannBSF) and cfg2["b"] == b
+    x = torch.randn(4, d)
+    assert torch.allclose(back.encode(x), ae.encode(x), atol=1e-6)
+    assert RC.decoder_matrix(back).shape == (d, W)
+
+
+def test_grain_bsf_load_dict_bank_rejects_grassmann(tmp_path):
+    d, W, b = 24, 12, 3
+    ae, cfg = RC.train_grassmann_bsf(torch.randn(200, d), b=b, seed=0, device="cpu", dict_size=W,
+                                     r_active=3, steps=40, lr=1e-3, batch=64, warmup=10)
+    ae.threshold.fill_(0.01)
+    p = tmp_path / "g.pt"
+    RC.save_bank_any(ae, cfg, {}, p, "sha")
+    with pytest.raises(AssertionError):
+        GB.load_dict_bank(p)
+
+
+# ===========================================================================
+# Trainer parity: the signed flag must not perturb the rectified code path.
+# ===========================================================================
+def test_train_block_sae_rectified_unchanged_by_the_signed_refactor():
+    """The v1 recipe must reproduce bit-for-bit: same seed, same data, signed=False."""
+    X = torch.randn(400, 16)
+    a1, c1 = GB.train_block_sae(X, m=2, seed=5, device="cpu", dict_size=32, r_active=4,
+                                steps=80, lr=1e-3, batch=64, warmup=10)
+    a2, c2 = GB.train_block_sae(X, m=2, seed=5, device="cpu", dict_size=32, r_active=4,
+                                steps=80, lr=1e-3, batch=64, warmup=10, signed=False)
+    assert torch.equal(a1.decoder.weight, a2.decoder.weight)
+    assert c1["final_loss"] == c2["final_loss"] and c1["signed"] is False

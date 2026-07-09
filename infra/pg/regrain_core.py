@@ -1,0 +1,695 @@
+"""REGRAIN core — the corrected featurizer class + the pure logic GRAIN lacked
+(studies/lineage/paligemma1-pi0/research/2026-07-09_regrain_spec.md §3, §5, §7).
+
+Everything here is unit-testable weight-free (infra/pg/tests/test_regrain_core.py); the PG1
+forward lives in the jobs. `grain_bsf` is REUSED unchanged for m=1 (the house BatchTopKSAE
+equivalence contract) — this module only ADDS:
+
+  * SIGNED codes (BSF App. D: "no more ReLU involved") — the §5 attribution factorial's moved
+    variable. `grain_bsf.BlockTopKSAE(signed=True)` is the vanilla arm; `GrassmannBSF` is the
+    paper's own workhorse (tied encoder, per-block orthonormal charts, QR retraction, scalar γ).
+  * MDL at a frozen distortion (paper Eq. 5-6): support bits + reverse-water-filled code bits +
+    amortized dictionary bits. Descriptive/selection only — never a gate.
+  * The ROTATED-ERROR null: splice x + Q(x̂ − x) with Q a seeded Haar rotation. Identical error
+    NORM, destroyed error DIRECTION. Separates direction-carried from energy-carried damage.
+  * The DISTORTION FRONTIER corruptions (App. G.1 adapted to the live forward): uniform
+    quantization / Gaussian / energy-matched-ablation / rotated-error, each reported at its
+    realized R².
+  * The AMENDED nulls + adjudicators (spec §0.5):
+      A2  usage-matched random-atom unions (matched on the nuisance selection used)
+      A1  canonicity-matched surrogate subspaces → the Jaccard null Arm D actually needs
+      A3  the selectivity clause (off-target ppl) inside the atom-handle table
+
+Design rules (CLAUDE.md): NO try/except hiding — a wrong assumption RAISES with a trace.
+"""
+from __future__ import annotations
+
+import contextlib
+import math
+
+import torch
+import torch.nn as nn
+
+from infra.pg.ctrliface_core import orthonormalize, principal_angle_overlap
+from infra.pg.endow_atlas import normalized_canonicity
+from infra.pg.grain_bsf import _geometric_median, _lr_schedule, jaccard
+from infra.pg.inherit_core import _split_hidden
+
+# Frozen factorial defaults (spec §5.2).
+W_DICT = 16384
+R_ACTIVE = 96
+QR_EVERY = 20                      # Grassmannian retraction period (paper App. D)
+
+
+# ===========================================================================
+# The Grassmannian block-sparse featurizer (paper App. D) — signed by construction.
+# ===========================================================================
+def _batched_orthonormalize_(charts, b, chunk=512):
+    """In-place per-block QR retraction of a (d, W) chart matrix with contiguous b-column blocks.
+    Each block's b columns are re-orthonormalized in fp64. Chunked over blocks: at d=2048,
+    W=16384, b=4 the whole batch is a 268MB fp64 tensor before Q — chunking bounds the peak.
+    Fail-loud on a rank-deficient block (a collapsed chart is a finding, not a fallback)."""
+    d, W = charts.shape
+    assert W % b == 0, f"W={W} not divisible by b={b}"
+    assert charts.is_contiguous(), "charts must be contiguous — reshape below must be a VIEW"
+    G = W // b
+    blocks = charts.reshape(d, G, b)
+    for s in range(0, G, chunk):
+        sub = blocks[:, s:s + chunk, :].permute(1, 0, 2).double()    # (g, d, b)
+        Q, R = torch.linalg.qr(sub)
+        rdiag = R.diagonal(dim1=-2, dim2=-1)
+        assert float(rdiag.abs().min()) > 1e-9, \
+            f"rank-deficient chart block (min |R_ii|={float(rdiag.abs().min())})"
+        # QR sign convention: force R_ii > 0 so the retraction is continuous across steps.
+        Q = Q * torch.sign(rdiag).unsqueeze(1)                       # (g,1,b) broadcast over d
+        blocks[:, s:s + chunk, :] = Q.permute(1, 0, 2).to(charts.dtype)
+    return charts
+
+
+class GrassmannBSF(nn.Module):
+    """Block-sparse featurizer on the Grassmannian (paper App. D).
+
+    charts  U ∈ R^{d×W}, contiguous b-column blocks, each block ORTHONORMAL (QR retraction).
+    encode  z = Uᵀ(x − b_dec)              (tied encoder; SIGNED — no ReLU)
+            keep top-k_blk blocks by ‖z_block‖₂ = ‖Π_ℓ (x − b_dec)‖  (training: batch-flattened
+            top-(k_blk·batch), mirroring the house BatchTopK selection semantics)
+    decode  x̂ = b_dec + γ · U z_sparse      (γ a learned scalar: the sum of non-orthogonal
+            block projections overshoots; γ compensates — the paper's scalar gain)
+
+    b=1 reduces to a signed, tied-encoder, unit-norm-atom TopK dictionary (the frontier's
+    1-D leg), NOT to the house rectified BatchTopKSAE.
+    """
+
+    def __init__(self, activation_dim, dict_size, b, k_blk):
+        super().__init__()
+        assert dict_size % b == 0, f"dict_size {dict_size} not divisible by b={b}"
+        n_blocks = dict_size // b
+        assert 1 <= k_blk <= n_blocks, f"k_blk={k_blk} outside [1, {n_blocks}]"
+        self.activation_dim = int(activation_dim)
+        self.dict_size = int(dict_size)
+        self.m = int(b)                       # `m` name kept: every block-grain surface reads .m
+        self.b = int(b)
+        self.n_blocks = int(n_blocks)
+        self.k_blk = int(k_blk)
+        self.signed = True
+        self.register_buffer("threshold", torch.tensor(-1.0, dtype=torch.float32))
+        self.charts = nn.Parameter(torch.randn(activation_dim, dict_size))
+        with torch.no_grad():
+            _batched_orthonormalize_(self.charts.data, b)
+        self.gamma = nn.Parameter(torch.tensor(1.0))
+        self.b_dec = nn.Parameter(torch.zeros(activation_dim))
+
+    def block_norms(self, z):
+        return z.reshape(z.shape[0], self.n_blocks, self.b).norm(dim=2)
+
+    def encode(self, x, return_active=False, use_threshold=True):
+        z = (x - self.b_dec) @ self.charts                          # (n, W), signed
+        norms = self.block_norms(z)
+        if use_threshold:
+            keep = norms > self.threshold
+        else:
+            flat = norms.flatten()
+            n_keep = self.k_blk * x.shape[0]
+            assert n_keep <= flat.numel(), f"k_blk·batch {n_keep} > {flat.numel()} block slots"
+            top = flat.topk(n_keep, sorted=False)
+            keep = (torch.zeros_like(flat, dtype=torch.bool)
+                    .scatter_(0, top.indices, True).reshape(norms.shape))
+        f = z * keep.repeat_interleave(self.b, dim=1).to(z.dtype)
+        if return_active:
+            return f, f.abs().sum(0) > 0, z
+        return f
+
+    def decode(self, f):
+        return self.gamma * (f @ self.charts.transpose(0, 1)) + self.b_dec
+
+    def forward(self, x, output_features=False):
+        f = self.encode(x)
+        x_hat = self.decode(f)
+        return (x_hat, f) if output_features else x_hat
+
+    @property
+    def decoder_weight(self):
+        """(d, W) — the block-subspace surface every geometry function consumes."""
+        return self.charts
+
+
+def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, steps=4000,
+                        lr=1e-4, batch=2048, warmup=500, qr_every=QR_EVERY):
+    """Train ONE Grassmannian BSF. Identical data/steps/batch/LR protocol to train_block_sae
+    (the §5 confound control): only the featurizer class moves. Fail-loud on non-finite loss."""
+    assert r_active % b == 0, f"r_active {r_active} not divisible by b={b}"
+    N, d = X.shape
+    k_blk = r_active // b
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    ae = GrassmannBSF(d, dict_size, b, k_blk).to(device)
+    opt = torch.optim.Adam(ae.parameters(), lr=lr, betas=(0.9, 0.999))
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=_lr_schedule(warmup))
+    idx_g = torch.Generator().manual_seed(seed + 1)
+    last_loss = None
+    for step in range(steps):
+        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float()
+        if step == 0:
+            ae.b_dec.data = _geometric_median(x).to(ae.b_dec.dtype)
+        f, _active, _z = ae.encode(x, return_active=True, use_threshold=False)
+        if step > 1000:
+            with torch.no_grad():
+                sel = ae.block_norms(f)
+                live = sel[sel > 0]
+                min_act = live.min().float() if live.numel() else torch.tensor(0.0, device=device)
+                if ae.threshold < 0:
+                    ae.threshold.fill_(float(min_act))
+                else:
+                    ae.threshold.mul_(0.999).add_(0.001 * float(min_act))
+        x_hat = ae.decode(f)
+        loss = (x - x_hat).pow(2).sum(dim=-1).mean()
+        assert torch.isfinite(loss), f"non-finite loss at step {step} (b={b}, seed={seed})"
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(ae.parameters(), 1.0)
+        opt.step()
+        opt.zero_grad()
+        sched.step()
+        if (step + 1) % qr_every == 0:
+            with torch.no_grad():
+                _batched_orthonormalize_(ae.charts.data, b)
+        last_loss = float(loss.item())
+    with torch.no_grad():                       # final retraction: charts leave training ON the manifold
+        _batched_orthonormalize_(ae.charts.data, b)
+    ae = ae.to("cpu").eval()
+    cfg = {"kind": "grassmann", "m": int(b), "b": int(b), "k_blk": int(k_blk),
+           "dict_size": int(dict_size), "activation_dim": int(d), "r_active": int(r_active),
+           "steps": int(steps), "lr": float(lr), "batch": int(batch), "warmup": int(warmup),
+           "seed": int(seed), "n_tokens": int(N), "final_loss": last_loss, "signed": True,
+           "gamma": float(ae.gamma.item()), "threshold": float(ae.threshold.item())}
+    return ae, cfg
+
+
+# ===========================================================================
+# √d input normalization (paper §3.1) + a unified bank loader.
+# ===========================================================================
+def sqrt_d_scale(X, d):
+    """s = √d / E‖x‖ over the training rows — the paper's input normalization, as ONE scalar.
+    Applied uniformly to every config, so it cannot confound the §5 factorial's moved variable."""
+    X = torch.as_tensor(X)
+    n = min(100_000, X.shape[0])
+    mean_norm = float(X[:n].float().norm(dim=1).mean())
+    assert mean_norm > 0, "zero-norm activation block"
+    return math.sqrt(float(d)) / mean_norm
+
+
+class ScaledAE(nn.Module):
+    """Presents a featurizer trained on s·x in the ORIGINAL activation units, so every existing
+    hook / union / alignment surface consumes it unchanged:  encode(x) := ae.encode(s·x),
+    decode(f) := ae.decode(f)/s. Decoder DIRECTIONS are untouched (only their scale), so all
+    subspace geometry (union_Q, block_alignment, stable_rank) is invariant to s."""
+
+    def __init__(self, ae, x_scale):
+        super().__init__()
+        self.ae = ae
+        self.x_scale = float(x_scale)
+        assert self.x_scale > 0
+
+    # --- structural passthroughs (the surfaces every geometry function reads) ---
+    @property
+    def m(self):
+        return self.ae.m
+
+    @property
+    def n_blocks(self):
+        return self.ae.n_blocks
+
+    @property
+    def k_blk(self):
+        return self.ae.k_blk
+
+    @property
+    def dict_size(self):
+        return self.ae.dict_size
+
+    @property
+    def threshold(self):
+        return self.ae.threshold
+
+    def block_norms(self, z):
+        return self.ae.block_norms(z)
+
+    def encode(self, x, **kw):
+        return self.ae.encode(x * self.x_scale, **kw)
+
+    def decode(self, f):
+        return self.ae.decode(f) / self.x_scale
+
+    def forward(self, x, output_features=False):
+        f = self.encode(x)
+        x_hat = self.decode(f)
+        return (x_hat, f) if output_features else x_hat
+
+
+def decoder_matrix(ae):
+    """The (d, W) column-dictionary of ANY featurizer in this program (BlockTopKSAE, GrassmannBSF,
+    or a ScaledAE wrapping either) — the single surface the geometry code consumes."""
+    inner = ae.ae if isinstance(ae, ScaledAE) else ae
+    if isinstance(inner, GrassmannBSF):
+        return inner.charts.detach()
+    return inner.decoder.weight.detach()
+
+
+def save_bank_any(ae, cfg, quality, path, data_manifest_sha, x_scale=1.0):
+    inner = ae.ae if isinstance(ae, ScaledAE) else ae
+    payload = {"state_dict": inner.state_dict(), "cfg": {**cfg, "x_scale": float(x_scale)},
+               "quality": quality, "data_manifest_sha": str(data_manifest_sha)}
+    torch.save(payload, path)
+    return payload
+
+
+def load_bank_any(path):
+    """Load a BlockTopKSAE or GrassmannBSF bank, re-wrapping the √d scale if one was banked.
+    Returns (ae eval CPU — possibly ScaledAE, cfg, quality, manifest_sha)."""
+    payload = torch.load(path, map_location="cpu", weights_only=False)
+    cfg = payload["cfg"]
+    kind = cfg.get("kind", "blocktopk")
+    if kind == "grassmann":
+        inner = GrassmannBSF(cfg["activation_dim"], cfg["dict_size"], cfg["b"], cfg["k_blk"])
+    elif kind == "blocktopk":
+        from infra.pg.grain_bsf import BlockTopKSAE
+        inner = BlockTopKSAE(cfg["activation_dim"], cfg["dict_size"], cfg["m"], cfg["k_blk"],
+                             signed=cfg.get("signed", False))
+    else:
+        raise AssertionError(f"unknown bank kind {kind!r} at {path}")
+    inner.load_state_dict(payload["state_dict"])
+    inner.eval()
+    assert float(inner.threshold.item()) > 0, f"banked dict has no learned threshold ({path})"
+    s = float(cfg.get("x_scale", 1.0))
+    ae = ScaledAE(inner, s).eval() if s != 1.0 else inner
+    return ae, cfg, payload["quality"], payload["data_manifest_sha"]
+
+
+# ===========================================================================
+# MDL at a frozen distortion (paper Eq. 5-6). Selection + description; NEVER a gate.
+# ===========================================================================
+def water_filling_bits(variances, distortion):
+    """Reverse water-filling rate for an independent-Gaussian source with per-coordinate
+    variances λ_i at total squared-error distortion D:
+
+        R = Σ_i max(0, ½ log₂(λ_i / θ))   with θ solving   Σ_i min(θ, λ_i) = D.
+
+    Returns (bits, theta). D ≥ Σλ_i → 0 bits (describe nothing, distortion covers the source).
+    D ≤ 0 → +inf (lossless of a continuous source). Bisection on θ; pure fp64."""
+    lam = torch.as_tensor(variances, dtype=torch.float64).flatten()
+    assert lam.numel() >= 1 and float(lam.min()) >= 0.0, "variances must be non-negative"
+    D = float(distortion)
+    total = float(lam.sum())
+    if D <= 0.0:
+        return float("inf"), 0.0
+    if D >= total:
+        return 0.0, float(lam.max())
+    lo, hi = 0.0, float(lam.max())
+    for _ in range(200):                                   # bisection: Σ min(θ,λ) is ↑ in θ
+        mid = 0.5 * (lo + hi)
+        if float(torch.clamp(lam, max=mid).sum()) < D:
+            lo = mid
+        else:
+            hi = mid
+    theta = 0.5 * (lo + hi)
+    assert theta > 0, "degenerate water level"
+    bits = float((0.5 * torch.log2(torch.clamp(lam / theta, min=1.0))).sum())
+    return bits, theta
+
+
+def log2_binom(n, k):
+    """log₂ C(n, k) via lgamma — the support cost of naming which ℓ of G blocks fired."""
+    assert 0 <= k <= n, f"C({n},{k}) undefined"
+    return float((math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1))
+                 / math.log(2.0))
+
+
+def mdl_bits_per_token(*, n_blocks, k_blk, code_variances, residual_energy_per_token,
+                       input_variance_per_token, distortion_frac, dict_params,
+                       corpus_tokens, dict_bits_per_param=32):
+    """Description length (bits/token) of the featurized stream at a FROZEN distortion.
+
+      distortion budget  D_tot = distortion_frac · input_variance_per_token   (per token)
+      the residual is NOT transmitted — it IS distortion; it consumes the budget first
+      remaining budget   D_code = D_tot − residual_energy_per_token           (≥0 else infeasible)
+      bits/token = log₂C(G, ℓ)                       [support: which blocks fired]
+                 + waterfill(code_variances, D_code) [the active coefficients]
+                 + d·W·bits / corpus_tokens          [amortized dictionary]
+
+    `code_variances` = per-active-slot variance of the code values (length r_active = ℓ·b).
+    Returns a dict; `total` is +inf when the residual alone exceeds the distortion budget
+    (that config CANNOT reach the frozen distortion — a finding, reported, never imputed)."""
+    D_tot = float(distortion_frac) * float(input_variance_per_token)
+    D_code = D_tot - float(residual_energy_per_token)
+    support = log2_binom(int(n_blocks), int(k_blk))
+    dict_bits = float(dict_params) * float(dict_bits_per_param) / float(corpus_tokens)
+    if D_code <= 0.0:
+        return {"total": float("inf"), "support": support, "code": float("inf"),
+                "dictionary": dict_bits, "theta": 0.0, "feasible": False,
+                "D_tot": D_tot, "D_code": D_code}
+    code, theta = water_filling_bits(code_variances, D_code)
+    return {"total": support + code + dict_bits, "support": support, "code": code,
+            "dictionary": dict_bits, "theta": theta, "feasible": True,
+            "D_tot": D_tot, "D_code": D_code}
+
+
+# ===========================================================================
+# Rotated-error null + the distortion-frontier corruptions.
+# ===========================================================================
+def haar_rotation(d, seed, device="cpu", dtype=torch.float32):
+    """A seeded Haar-distributed orthogonal d×d matrix (QR of a Gaussian, sign-fixed so the
+    distribution is exactly Haar). Exact: QᵀQ = I to fp round-off."""
+    g = torch.Generator(device="cpu").manual_seed(int(seed))
+    A = torch.randn(d, d, generator=g, dtype=torch.float64)
+    Q, R = torch.linalg.qr(A)
+    Q = Q * torch.sign(torch.diagonal(R)).unsqueeze(0)
+    return Q.to(device=device, dtype=dtype)
+
+
+def rotate_error(x, x_hat, Q):
+    """x + Q(x̂ − x): identical per-token error NORM (Q orthogonal), destroyed error DIRECTION.
+    The §2 first-class control wherever a splice is judged."""
+    e = (x_hat - x)
+    return x + e @ Q.transpose(0, 1).to(e.dtype)
+
+
+def r2_of(x, x_corrupt, x_mean):
+    """Realized reconstruction R² = 1 − ‖x' − x‖² / ‖x − x̄‖² over the row block (fp64)."""
+    x = torch.as_tensor(x, dtype=torch.float64)
+    xc = torch.as_tensor(x_corrupt, dtype=torch.float64)
+    mu = torch.as_tensor(x_mean, dtype=torch.float64)
+    num = float(((xc - x) ** 2).sum())
+    den = float(((x - mu) ** 2).sum())
+    assert den > 0, "degenerate activation block (zero variance)"
+    return 1.0 - num / den
+
+
+def quantize_uniform(x, n_bits, lo, hi):
+    """Per-coordinate uniform scalar quantization to n_bits over the frozen range [lo, hi]
+    (the App. G.1 corruption family; ranges measured once on the harvest, never per batch)."""
+    assert n_bits >= 1
+    levels = 2 ** int(n_bits) - 1
+    scale = (hi - lo).clamp_min(1e-12) / levels
+    q = torch.round((x.clamp(min=lo, max=hi) - lo) / scale)
+    return q * scale + lo
+
+
+def gaussian_corrupt(x, sigma, seed):
+    g = torch.Generator(device="cpu").manual_seed(int(seed))
+    n = torch.randn(x.shape, generator=g, dtype=torch.float64).to(x.device, x.dtype)
+    return x + float(sigma) * n
+
+
+# ---------------------------------------------------------------------------
+# PG1 pre-hooks for the corruption families (residual ENTERING layers[L], all positions).
+# ---------------------------------------------------------------------------
+def make_pre_hook_rotated_splice(ae, Q):
+    """The rotated-error NULL for a featurizer: splice x + Q(x̂(x) − x)."""
+    def hook(_module, args, kwargs):
+        hs, rebuild = _split_hidden(args, kwargs)
+        flat = hs.reshape(-1, hs.shape[-1]).float()
+        rec = ae.decode(ae.encode(flat, use_threshold=True))
+        out = rotate_error(flat, rec, Q.to(flat.device, flat.dtype))
+        return rebuild(out.reshape(hs.shape).to(hs.dtype))
+    return hook
+
+
+def make_pre_hook_quantize(n_bits, lo, hi):
+    def hook(_module, args, kwargs):
+        hs, rebuild = _split_hidden(args, kwargs)
+        flat = hs.reshape(-1, hs.shape[-1]).float()
+        out = quantize_uniform(flat, n_bits, lo.to(flat.device), hi.to(flat.device))
+        return rebuild(out.reshape(hs.shape).to(hs.dtype))
+    return hook
+
+
+def make_pre_hook_gaussian(sigma, seed):
+    def hook(_module, args, kwargs):
+        hs, rebuild = _split_hidden(args, kwargs)
+        flat = hs.reshape(-1, hs.shape[-1]).float()
+        g = torch.Generator(device=flat.device).manual_seed(int(seed))
+        out = flat + float(sigma) * torch.randn(flat.shape, generator=g, device=flat.device,
+                                                dtype=flat.dtype)
+        return rebuild(out.reshape(hs.shape).to(hs.dtype))
+    return hook
+
+
+@contextlib.contextmanager
+def hook_at(layers, L, hook):
+    h = layers[L].register_forward_pre_hook(hook, with_kwargs=True)
+    yield
+    h.remove()
+
+
+# ===========================================================================
+# A2 — usage-matched random-atom unions (matched on the nuisance selection used).
+# ===========================================================================
+def usage_strata(scale, active_mask, n_strata=10):
+    """Decile strata of log(scale) over ACTIVE atoms. `scale` = per-latent mean |activation|
+    (grain_bsf.block_usage()['latent_mean_act']) — the quantity B*'s causal screening is
+    confounded with. Returns (stratum_id per atom, int64, −1 for inactive)."""
+    scale = torch.as_tensor(scale, dtype=torch.float64)
+    active = torch.as_tensor(active_mask, dtype=torch.bool)
+    assert scale.shape == active.shape and bool(active.any()), "bad usage inputs"
+    out = torch.full(scale.shape, -1, dtype=torch.long)
+    v = torch.log(scale[active].clamp_min(1e-12))
+    qs = torch.quantile(v, torch.linspace(0, 1, n_strata + 1, dtype=torch.float64))
+    # interior boundaries only → bucketize yields ids in [0, n_strata-1]
+    out[active] = torch.bucketize(v, qs[1:-1].contiguous(), right=False)
+    return out
+
+
+def usage_matched_union(bstar, strata, seed, exclude=()):
+    """One usage-matched random-atom union: for each B* atom draw a DIFFERENT atom from the same
+    usage decile (without replacement). Fail-loud if a stratum cannot supply a partner."""
+    g = torch.Generator().manual_seed(int(seed))
+    taken = set(int(b) for b in bstar) | set(int(e) for e in exclude)
+    picked = []
+    for atom in bstar:
+        s = int(strata[int(atom)])
+        assert s >= 0, f"B* atom {atom} is inactive — cannot usage-match"
+        pool = torch.nonzero(strata == s).flatten().tolist()
+        pool = [p for p in pool if p not in taken]
+        assert pool, f"usage stratum {s} exhausted (|B*|={len(bstar)})"
+        pick = pool[int(torch.randint(len(pool), (1,), generator=g))]
+        picked.append(pick)
+        taken.add(pick)
+    return picked
+
+
+def uniform_random_union(active_atoms, size, seed, exclude=()):
+    """The spec's count-matched uniform null (kept alongside the usage-matched one)."""
+    g = torch.Generator().manual_seed(int(seed))
+    pool = [int(a) for a in active_atoms if int(a) not in set(int(e) for e in exclude)]
+    assert len(pool) >= size, f"active pool {len(pool)} < union size {size}"
+    perm = torch.randperm(len(pool), generator=g)[:size]
+    return [pool[i] for i in perm.tolist()]
+
+
+# ===========================================================================
+# A1 — canonicity-matched surrogate subspaces → the Jaccard null Arm D needs.
+# ===========================================================================
+def surrogate_at_canonicity(V, target_c, d, seed, tol=2e-3, max_iter=60):
+    """A surrogate partner V' of the orthonormal draw V (d,k) whose NORMALIZED canonicity with V
+    equals `target_c`. Construction: V'(θ) = orthonormalize(cosθ·V + sinθ·R), R a fixed random
+    Gaussian block. c(θ) is monotone ↓ in θ ∈ (0, π/2] — bisected to `tol`.
+
+    This is the null Arm D's label actually needs: it holds the SUBSPACE agreement fixed at the
+    observed value and asks whether the ATOM sets still agree more than that alone implies."""
+    V = torch.as_tensor(V, dtype=torch.float64)
+    d_, k = V.shape
+    assert d_ == d, f"V lives in R^{d_}, not R^{d}"
+    g = torch.Generator().manual_seed(int(seed))
+    R = torch.randn(d, k, generator=g, dtype=torch.float64)
+    R = R - V @ (V.transpose(0, 1) @ R)                 # push R into V's complement
+    R = orthonormalize(R)
+
+    def c_of(theta):
+        Vp = orthonormalize(math.cos(theta) * V + math.sin(theta) * R)
+        o, _ = principal_angle_overlap(V, Vp)
+        return normalized_canonicity(o, k, d), Vp
+
+    lo, hi = 1e-6, math.pi / 2                            # c(lo)≈1, c(hi)≈0
+    c_hi, V_hi = c_of(hi)
+    assert c_hi <= target_c + 0.05, f"target_c {target_c} below the θ=π/2 floor {c_hi:.4f}"
+    best = None
+    for _ in range(max_iter):
+        mid = 0.5 * (lo + hi)
+        c, Vp = c_of(mid)
+        best = (c, Vp)
+        if abs(c - target_c) < tol:
+            return Vp, c
+        if c > target_c:                                  # too aligned → rotate further out
+            lo = mid
+        else:
+            hi = mid
+    return best[1], best[0]
+
+
+def top_aligned_atoms(decoder_weight, V, top_n):
+    """The atom-set readout Arm D compares across draws: the top_n unit-normed decoder columns by
+    ‖u_jᵀ V‖² (the m=1 case of grain_bsf.block_alignment, computed without the per-block loop)."""
+    Wt = torch.as_tensor(decoder_weight, dtype=torch.float64)
+    Vd = torch.as_tensor(V, dtype=torch.float64)
+    score = ((Wt / Wt.norm(dim=0, keepdim=True)).transpose(0, 1) @ Vd).pow(2).sum(1)
+    return torch.topk(score, int(top_n)).indices.tolist()
+
+
+def canonicity_matched_jaccard_null(decoder_weight, V, target_c, d, top_n, n_draws, seed):
+    """The A1 null band: for each draw, build a surrogate V' at the OBSERVED canonicity and score
+    Jaccard(top_aligned(V), top_aligned(V')). Returns (values fp64 (n_draws,), realized c's)."""
+    base = top_aligned_atoms(decoder_weight, V, top_n)
+    vals = torch.empty(n_draws, dtype=torch.float64)
+    cs = []
+    for i in range(n_draws):
+        Vp, c = surrogate_at_canonicity(V, target_c, d, seed * 7919 + i)
+        vals[i] = jaccard(base, top_aligned_atoms(decoder_weight, Vp, top_n))
+        cs.append(float(c))
+    return vals, cs
+
+
+# ===========================================================================
+# Frozen adjudicators (spec §4 as amended, §5.5, §7 as amended).
+# Every label reachable — enforced by the dry-run suite.
+# ===========================================================================
+C_LABELS = ("H_atom-handle", "H_atom-handle-nonselective", "H_capacity-artifact",
+            "H_no-atom-handle")
+
+
+def adjudicate_atom_handle(*, effect_bstar, effect_full, effect_em, effect_rand_uniform_mean,
+                           effect_rand_usage_mean, gap_uniform_cilo, gap_usage_cilo, delta_C, rho,
+                           bh_pass, dppl_bstar, dppl_full, dppl_rand_band_hi):
+    """The frozen §4 table (A2 + A3 amended). Effects are RF drops (1 − RF, dead-floor convention).
+
+      compact = effect(B*) ≥ ρ·effect(full)                       [NON-BINDING, reported]
+                AND gap(uniform-random − B*) CI-lo > δ_C
+                AND gap(usage-matched − B*) CI-lo > δ_C           [A2: the nuisance-matched null]
+                AND the em-random span does NOT reproduce B* (within δ_C)
+                AND BH survives
+      compact ∧ Δppl(B*) ≤ Δppl(full) + rand_ppl_band  → H_atom-handle
+      compact ∧ otherwise                              → H_atom-handle-nonselective   [A3]
+      ¬compact ∧ EITHER random band craters (≥ρ·full)  → H_capacity-artifact
+      else                                             → H_no-atom-handle
+    """
+    assert effect_full > 0, "full-read effect ≤ 0 — no dynamic range (UNRUN upstream, not here)"
+    em_reproduces = effect_em >= effect_bstar - delta_C
+    compact = ((effect_bstar >= rho * effect_full)
+               and (gap_uniform_cilo > delta_C) and (gap_usage_cilo > delta_C)
+               and (not em_reproduces) and bool(bh_pass))
+    if compact:
+        selective = dppl_bstar <= dppl_full + dppl_rand_band_hi
+        return "H_atom-handle" if selective else "H_atom-handle-nonselective"
+    if max(effect_rand_uniform_mean, effect_rand_usage_mean) >= rho * effect_full:
+        return "H_capacity-artifact"
+    return "H_no-atom-handle"
+
+
+D_LABELS = ("H_basis-ambiguity", "H_subspace-explains", "H_genuinely-family")
+
+
+def adjudicate_draws(*, jaccard_cilo, permutation_p95, surrogate_p95):
+    """The frozen §7 rule (A1). Ordered, three reachable labels:
+
+      J_cilo > surrogate_p95                    → H_basis-ambiguity   (atoms agree MORE than an
+                                                                       equal-canonicity subspace)
+      permutation_p95 < J_cilo ≤ surrogate_p95  → H_subspace-explains (shared span explains it)
+      J_cilo ≤ permutation_p95                  → H_genuinely-family  (differ at every grain)
+    """
+    assert surrogate_p95 >= permutation_p95 - 1e-9, \
+        (f"surrogate null {surrogate_p95} below the permutation null {permutation_p95} — a "
+         "matched-canonicity partner cannot agree LESS than an independent one; check inputs")
+    if jaccard_cilo > surrogate_p95:
+        return "H_basis-ambiguity"
+    if jaccard_cilo > permutation_p95:
+        return "H_subspace-explains"
+    return "H_genuinely-family"
+
+
+I_LABELS = ("H_sign-fix", "H_class-boundary", "H_grain-cost")
+
+
+def adjudicate_sign(*, signed_m4_pass, rectified_m4_pass, any_signed_small_b_pass):
+    """The frozen §5.5 rule.
+      signed-m4 passes ∧ rectified-m4 fails            → H_sign-fix (rectification was the cause)
+      no signed b≤4 config passes at L0                → H_class-boundary
+      else                                             → H_grain-cost (block grain costs behavior
+                                                          for a reason the code's sign does not
+                                                          explain)"""
+    if signed_m4_pass and not rectified_m4_pass:
+        return "H_sign-fix"
+    if not any_signed_small_b_pass:
+        return "H_class-boundary"
+    return "H_grain-cost"
+
+
+H_LABELS = ("H_mixture", "H_prior-mismatch", "H_stream-null")
+
+
+def adjudicate_stream(*, pure_text_passes_text_gate, pure_text_fvu, mixed_fvu, fvu_tol=0.02):
+    """The frozen §11.2 rule.
+      pure-text dict passes the text splice gate at L14        → H_mixture
+      it fails while its FVU matches the mixed dict's (±tol)   → H_prior-mismatch
+      it fails AND reconstructs worse                          → H_stream-null (undertrained; the
+                                                                 anatomy cannot adjudicate)"""
+    if pure_text_passes_text_gate:
+        return "H_mixture"
+    if abs(float(pure_text_fvu) - float(mixed_fvu)) <= fvu_tol:
+        return "H_prior-mismatch"
+    return "H_stream-null"
+
+
+# ===========================================================================
+# Structure statistics (Arm C3 / Arm E): stable rank of an atom set + its Haar band.
+# ===========================================================================
+def stable_rank(M):
+    """‖M‖²_F / ‖M‖²₂ — the H_tiling leg-1 statistic on the B* decoder matrix (d, |B*|)."""
+    M = torch.as_tensor(M, dtype=torch.float64)
+    fro2 = float((M ** 2).sum())
+    assert fro2 > 0, "zero matrix has no stable rank"
+    return fro2 / float(torch.linalg.svdvals(M)[0]) ** 2
+
+
+def stable_rank_haar_band(d, n_cols, n_draws, seed):
+    """Matched null for stable_rank: n_cols random UNIT columns in R^d (NOT an orthonormal basis —
+    that would have stable rank exactly n_cols and make the band degenerate). The dictionary's
+    decoder columns are unit-norm but not mutually orthogonal, so this is the right match.
+    A generic such set in high d has stable rank ≈ n_cols; 'tiling' means a value FAR BELOW the
+    band, which is reported beside the ≤8 rule rather than replacing it."""
+    out = torch.empty(n_draws, dtype=torch.float64)
+    for i in range(n_draws):
+        g = torch.Generator().manual_seed(int(seed) * 104729 + i)
+        M = torch.randn(d, int(n_cols), generator=g, dtype=torch.float64)
+        M = M / M.norm(dim=0, keepdim=True)
+        out[i] = stable_rank(M)
+    return out
+
+
+# ===========================================================================
+# Planted-manifold toy (BSF App. F / the spec §3 signed-vs-rectified diagnostic), weight-free.
+# ===========================================================================
+def gen_planted_circle(d, n_samples, seed, noise=0.02):
+    """A curved 1-D manifold (a circle) embedded in a random 2-plane of R^d. The paper's reading:
+    a SIGNED code holds it in ONE 2-D block; a RECTIFIED code cannot (nonneg coefficients span
+    only a <180° cone of a block's columns) and must SHATTER it across ≥3 blocks.
+    Returns (X (n,d) fp32, U (d,2) fp64 orthonormal — the planted plane)."""
+    g = torch.Generator().manual_seed(int(seed))
+    U = orthonormalize(torch.randn(d, 2, generator=g, dtype=torch.float64))
+    t = torch.rand(n_samples, generator=g, dtype=torch.float64) * (2 * math.pi)
+    coords = torch.stack([torch.cos(t), torch.sin(t)], dim=1)              # (n, 2)
+    X = coords @ U.transpose(0, 1)
+    X += noise * torch.randn(n_samples, d, generator=g, dtype=torch.float64)
+    return X.float(), U
+
+
+def blocks_covering_usage(ae, X, frac=0.90, micro=4096):
+    """How many blocks carry `frac` of all block-selections on X — the shatter statistic.
+    Signed b=2 on a planted circle → ~1; rectified m=2 → ≥3 (the cone restriction)."""
+    counts = torch.zeros(ae.n_blocks, dtype=torch.float64)
+    with torch.inference_mode():
+        for s in range(0, X.shape[0], micro):
+            x = X[s:s + micro].float()
+            f = ae.encode(x, use_threshold=True)
+            counts += (ae.block_norms(f) > 0).double().sum(0)
+    total = float(counts.sum())
+    assert total > 0, "no block ever fired — degenerate featurizer"
+    cum = torch.sort(counts, descending=True).values.cumsum(0) / total
+    return int((cum >= frac).nonzero()[0].item()) + 1
