@@ -116,11 +116,11 @@ def test_grassmann_decode_is_gamma_times_sum_of_projections():
     d, W, b = 32, 8, 2
     ae = RC.GrassmannBSF(d, W, b, k_blk=1)
     with torch.no_grad():
-        ae.threshold.fill_(-1.0)                     # keep every block above threshold
         ae.b_dec.copy_(torch.randn(d))
-        ae.gamma.fill_(1.0)
+        ae.log_gamma.fill_(0.0)                      # γ = 1
+    assert float(ae.gamma) == pytest.approx(1.0)
     x = torch.randn(4, d)
-    z = (x - ae.b_dec) @ ae.charts
+    z = (x - ae.b_dec) @ ae.charts                   # γ=1 ⇒ this is the code
     # one-block reconstruction must equal the orthogonal projection onto that chart
     keep = torch.zeros_like(z)
     keep[:, 0:b] = z[:, 0:b]
@@ -128,6 +128,27 @@ def test_grassmann_decode_is_gamma_times_sum_of_projections():
     U = ae.charts[:, 0:b]
     proj = (x - ae.b_dec) @ U @ U.T
     assert torch.allclose(rec, proj, atol=1e-5)
+
+
+def test_grassmann_gamma_is_positive_and_log_parameterised():
+    ae = RC.GrassmannBSF(16, 8, 2, k_blk=1)
+    with torch.no_grad():
+        ae.log_gamma.fill_(-3.0)
+    assert float(ae.gamma) == pytest.approx(math.exp(-3.0))
+    assert float(ae.gamma) > 0
+
+
+def test_grassmann_selection_is_per_sample_not_batch_flattened():
+    """Paper App. D: 'Selection is per-sample.' Every row must activate EXACTLY k_blk blocks —
+    a batch-flattened top-(k·batch) would let one row take slots from another."""
+    d, W, b, k = 24, 12, 2, 2
+    ae = RC.GrassmannBSF(d, W, b, k_blk=k)
+    g = torch.Generator().manual_seed(3)
+    x = torch.randn(9, d, generator=g)
+    x[0] *= 100.0                                    # a row that would hog batch-level slots
+    f = ae.encode(x, use_threshold=False)
+    active_per_row = (ae.block_norms(f) > 0).sum(1)
+    assert torch.equal(active_per_row, torch.full((9,), k))
 
 
 # ===========================================================================
@@ -192,29 +213,22 @@ def test_freeze_b_dec_actually_pins_the_parameter():
 # ===========================================================================
 # MDL.
 # ===========================================================================
-def test_water_filling_closed_forms():
-    lam = torch.tensor([1.0, 1.0, 1.0, 1.0], dtype=torch.float64)
-    bits, theta = RC.water_filling_bits(lam, distortion=2.0)     # θ = 0.5
-    assert abs(theta - 0.5) < 1e-6
-    assert abs(bits - 4 * 0.5 * math.log2(2.0)) < 1e-6
-    assert RC.water_filling_bits(lam, distortion=4.0)[0] == 0.0  # D ≥ Σλ → describe nothing
-    assert RC.water_filling_bits(lam, distortion=8.0)[0] == 0.0
-    assert RC.water_filling_bits(lam, distortion=0.0)[0] == float("inf")
+def test_rate_bits_closed_forms_smooth_and_clipped():
+    lam = torch.tensor([4.0, 4.0], dtype=torch.float64)
+    assert RC.rate_bits(lam, 1.0, smooth=False) == pytest.approx(2 * 0.5 * math.log2(4.0))
+    assert RC.rate_bits(lam, 1.0, smooth=True) == pytest.approx(2 * 0.5 * math.log2(5.0))
+    # clipped drops sub-δ eigenvalues entirely; smooth keeps a small positive contribution
+    tiny = torch.tensor([1e-9], dtype=torch.float64)
+    assert RC.rate_bits(tiny, 1.0, smooth=False) == 0.0
+    assert 0.0 < RC.rate_bits(tiny, 1.0, smooth=True) < 1e-8
+    with pytest.raises(AssertionError):
+        RC.rate_bits(lam, 0.0)
 
 
-def test_water_filling_monotone_in_distortion():
+def test_rate_bits_monotone_decreasing_in_delta():
     lam = torch.tensor([4.0, 2.0, 1.0, 0.25], dtype=torch.float64)
-    ds = [0.1, 0.5, 1.0, 2.0, 4.0]
-    bits = [RC.water_filling_bits(lam, d)[0] for d in ds]
-    assert all(bits[i] >= bits[i + 1] for i in range(len(bits) - 1)), bits
-
-
-def test_water_filling_ignores_coords_below_water_level():
-    """Coordinates with λ_i < θ contribute 0 bits (they are pure distortion)."""
-    lam = torch.tensor([10.0, 1e-6], dtype=torch.float64)
-    bits, theta = RC.water_filling_bits(lam, distortion=1.0)
-    assert theta > 1e-6
-    assert abs(bits - 0.5 * math.log2(10.0 / theta)) < 1e-6
+    bits = [RC.rate_bits(lam, d) for d in (0.1, 0.5, 1.0, 2.0, 4.0)]
+    assert all(bits[i] > bits[i + 1] for i in range(len(bits) - 1)), bits
 
 
 def test_log2_binom():
@@ -224,24 +238,59 @@ def test_log2_binom():
         RC.log2_binom(3, 4)
 
 
-def test_mdl_feasible_and_infeasible_branches():
-    kw = dict(n_blocks=1024, k_blk=8, code_variances=[1.0] * 32,
-              input_variance_per_token=100.0, dict_params=2048 * 16384,
-              corpus_tokens=1_000_000)
-    ok = RC.mdl_bits_per_token(residual_energy_per_token=1.0, distortion_frac=0.10, **kw)
-    assert ok["feasible"] and math.isfinite(ok["total"])
-    assert ok["support"] == pytest.approx(RC.log2_binom(1024, 8))
-    assert ok["total"] > ok["support"]
-    bad = RC.mdl_bits_per_token(residual_energy_per_token=50.0, distortion_frac=0.10, **kw)
-    assert not bad["feasible"] and bad["total"] == float("inf")   # residual alone busts the budget
+def test_dictionary_param_counts_match_the_paper():
+    # Grassmannian: G·b·(d−b) free params of G points on Gr(b, d); free decoder: G·b·d
+    assert RC.grassmann_free_params(4096, 4, 2048) == 4096 * 4 * (2048 - 4)
+    assert RC.free_decoder_params(4096, 4, 2048) == 4096 * 4 * 2048
+    assert RC.grassmann_free_params(10, 1, 5) < RC.free_decoder_params(10, 1, 5)
+
+
+def _mdl_kw(G=1024, b=2, ell=8, d=64, N=1_000_000, sigma=1.0, lam=0.01):
+    return dict(n_blocks=G, k_blk=ell, n_tokens=N,
+                block_fire_rates=torch.full((G,), ell / G, dtype=torch.float64),
+                block_code_eigs=torch.full((G, b), sigma, dtype=torch.float64),
+                residual_eigs=torch.full((d,), lam, dtype=torch.float64),
+                dict_free_params=RC.grassmann_free_params(G, b, d))
+
+
+def test_mdl_matches_eq6_term_by_term():
+    G, b, ell, d, N, sigma, lam, delta = 1024, 2, 8, 64, 1_000_000, 1.0, 0.01, 0.05
+    out = RC.mdl_bits_per_token(delta=delta, **_mdl_kw(G, b, ell, d, N, sigma, lam))
+    assert out["support"] == pytest.approx(RC.log2_binom(G, ell))
+    # code: Σ_g p_g Σ_j ½log2(1+σ²/δ) = ℓ · b · ½log2(1+σ²/δ)
+    assert out["code"] == pytest.approx(ell * b * 0.5 * math.log2(1 + sigma / delta))
+    # residual: d · ½log2(1+λ/δ)
+    assert out["residual"] == pytest.approx(d * 0.5 * math.log2(1 + lam / delta))
+    assert out["dictionary"] == pytest.approx(
+        0.5 * RC.grassmann_free_params(G, b, d) * math.log2(N) / N)
+    assert out["expected_active_blocks"] == pytest.approx(ell)
+    assert out["total"] == pytest.approx(out["support"] + out["code"] + out["residual"]
+                                         + out["dictionary"])
 
 
 def test_mdl_total_decreases_with_looser_distortion():
-    kw = dict(n_blocks=512, k_blk=4, code_variances=[2.0] * 16, residual_energy_per_token=1.0,
-              input_variance_per_token=100.0, dict_params=1000, corpus_tokens=10_000)
-    loose = RC.mdl_bits_per_token(distortion_frac=0.30, **kw)["total"]
-    tight = RC.mdl_bits_per_token(distortion_frac=0.05, **kw)["total"]
-    assert tight > loose
+    kw = _mdl_kw()
+    assert RC.mdl_bits_per_token(delta=0.30, **kw)["total"] \
+        < RC.mdl_bits_per_token(delta=0.05, **kw)["total"]
+
+
+def test_mdl_residual_is_transmitted_not_a_budget():
+    """Eq. 5 has FOUR terms: a config with a huge residual is still describable — it just pays
+    more residual bits. It must never return +inf (the estimator I first wrote did)."""
+    kw = _mdl_kw(lam=1e6)
+    out = RC.mdl_bits_per_token(delta=0.01, **kw)
+    assert math.isfinite(out["total"]) and out["residual"] > out["code"]
+
+
+def test_mdl_wider_blocks_trade_support_against_code():
+    """The paper's core MDL mechanism: at fixed active rank ℓ·b, growing b shrinks the support
+    term (fewer, larger blocks to name) while the code term stays put — so the optimum is
+    interior. Verified here at the estimator level."""
+    d, N, delta = 64, 10 ** 6, 0.05
+    thin = RC.mdl_bits_per_token(delta=delta, **_mdl_kw(G=4096, b=1, ell=16, d=d, N=N))
+    wide = RC.mdl_bits_per_token(delta=delta, **_mdl_kw(G=2048, b=2, ell=8, d=d, N=N))
+    assert wide["support"] < thin["support"]
+    assert wide["code"] == pytest.approx(thin["code"])          # ℓ·b = 16 both ways
 
 
 # ===========================================================================
@@ -274,15 +323,18 @@ def test_r2_of_matches_definition():
     assert RC.r2_of(x, mu.expand_as(x), mu) == pytest.approx(0.0, abs=1e-12)
 
 
-def test_quantize_uniform_error_bounded_and_converges():
+def test_quantize_step_matches_the_paper_and_bounds_error_by_half_a_step():
+    """App. G.1: x_q = Δ·round(x/Δ). Error ≤ Δ/2 everywhere; no clipping."""
     g = torch.Generator().manual_seed(6)
-    x = torch.randn(100, 5, generator=g)
-    lo, hi = x.min(0).values, x.max(0).values
-    coarse = RC.quantize_uniform(x, 2, lo, hi)
-    fine = RC.quantize_uniform(x, 12, lo, hi)
-    assert (fine - x).abs().max() < (coarse - x).abs().max()
-    scale = (hi - lo) / (2 ** 12 - 1)
-    assert ((fine - x).abs() <= scale / 2 + 1e-6).all()
+    x = torch.randn(200, 5, generator=g, dtype=torch.float64)
+    for step in (0.05, 0.5, 2.0):
+        xq = RC.quantize_step(x, step)
+        assert ((xq - x).abs() <= step / 2 + 1e-9).all()
+        assert torch.allclose(xq / step, torch.round(xq / step))    # lands on the lattice
+    assert RC.r2_of(x, RC.quantize_step(x, 0.01), x.mean(0)) \
+        > RC.r2_of(x, RC.quantize_step(x, 1.0), x.mean(0))
+    with pytest.raises(AssertionError):
+        RC.quantize_step(x, 0.0)
 
 
 # ===========================================================================

@@ -69,12 +69,19 @@ def _batched_orthonormalize_(charts, b, chunk=512):
 class GrassmannBSF(nn.Module):
     """Block-sparse featurizer on the Grassmannian (paper App. D).
 
-    charts  U ∈ R^{d×W}, contiguous b-column blocks, each block ORTHONORMAL (QR retraction).
-    encode  z = Uᵀ(x − b_dec)              (tied encoder; SIGNED — no ReLU)
-            keep top-k_blk blocks by ‖z_block‖₂ = ‖Π_ℓ (x − b_dec)‖  (training: batch-flattened
-            top-(k_blk·batch), mirroring the house BatchTopK selection semantics)
-    decode  x̂ = b_dec + γ · U z_sparse      (γ a learned scalar: the sum of non-orthogonal
-            block projections overshoots; γ compensates — the paper's scalar gain)
+    charts  U ∈ R^{d×W}, contiguous b-column blocks, each block ORTHONORMAL (QR retraction
+            every `qr_every` steps — the paper: "projecting every 20 steps suffices").
+    encode  z = γ · Uᵀ(x − b_dec)          (tied encoder; SIGNED — App. D: "no more ReLU involved")
+            Π_ℓ retains the k_blk blocks of largest ‖z_g‖₂. Selection is PER-SAMPLE, as the
+            paper specifies ("Selection is per-sample; batch-level variants in the spirit of
+            BatchTopK are a natural extension we leave to future work") — this is the ONE place
+            the Grassmannian arm departs from the house BatchTopK convention, on purpose.
+    decode  x̂ = b_dec + U z_sparse          (γ already applied in the code, as in Eq. 4)
+
+    γ is a single positive scalar shared across blocks, carried as log γ so it stays positive
+    (paper App. D); it compensates the energy lost by tying encoder and decoder.
+    b_dec is a house addition (geometric-median init); the paper's decoder has no bias. Signed
+    codes are apex-invariant, so this cannot flatter the signed arm — disclosed in §15.
 
     b=1 reduces to a signed, tied-encoder, unit-norm-atom TopK dictionary (the frontier's
     1-D leg), NOT to the house rectified BatchTopKSAE.
@@ -96,31 +103,32 @@ class GrassmannBSF(nn.Module):
         self.charts = nn.Parameter(torch.randn(activation_dim, dict_size))
         with torch.no_grad():
             _batched_orthonormalize_(self.charts.data, b)
-        self.gamma = nn.Parameter(torch.tensor(1.0))
+        self.log_gamma = nn.Parameter(torch.tensor(0.0))       # γ = exp(log_gamma) > 0
         self.b_dec = nn.Parameter(torch.zeros(activation_dim))
+
+    @property
+    def gamma(self):
+        return torch.exp(self.log_gamma)
 
     def block_norms(self, z):
         return z.reshape(z.shape[0], self.n_blocks, self.b).norm(dim=2)
 
     def encode(self, x, return_active=False, use_threshold=True):
-        z = (x - self.b_dec) @ self.charts                          # (n, W), signed
+        z = self.gamma * ((x - self.b_dec) @ self.charts)            # (n, W), signed
         norms = self.block_norms(z)
         if use_threshold:
             keep = norms > self.threshold
         else:
-            flat = norms.flatten()
-            n_keep = self.k_blk * x.shape[0]
-            assert n_keep <= flat.numel(), f"k_blk·batch {n_keep} > {flat.numel()} block slots"
-            top = flat.topk(n_keep, sorted=False)
-            keep = (torch.zeros_like(flat, dtype=torch.bool)
-                    .scatter_(0, top.indices, True).reshape(norms.shape))
+            # PER-SAMPLE Π_ℓ (paper App. D), not the house batch-flattened top-(k·batch)
+            idx = norms.topk(self.k_blk, dim=1, sorted=False).indices
+            keep = torch.zeros_like(norms, dtype=torch.bool).scatter_(1, idx, True)
         f = z * keep.repeat_interleave(self.b, dim=1).to(z.dtype)
         if return_active:
             return f, f.abs().sum(0) > 0, z
         return f
 
     def decode(self, f):
-        return self.gamma * (f @ self.charts.transpose(0, 1)) + self.b_dec
+        return (f @ self.charts.transpose(0, 1)) + self.b_dec
 
     def forward(self, x, output_features=False):
         f = self.encode(x)
@@ -151,6 +159,15 @@ def train_grassmann_bsf(X, b, seed, device, dict_size=W_DICT, r_active=R_ACTIVE,
         x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float()
         if step == 0:
             ae.b_dec.data = _geometric_median(x).to(ae.b_dec.dtype)
+            with torch.no_grad():
+                # γ init: least-squares gain of the (non-orthogonal) sum of block projections,
+                # so reconstruction of the average activation is unbiased at step zero (App. D).
+                y = x - ae.b_dec
+                f0 = ae.encode(x, use_threshold=False)          # γ=1 at init (log_gamma=0)
+                Py = f0 @ ae.charts.transpose(0, 1)
+                g0 = float((y * Py).sum() / Py.pow(2).sum().clamp_min(1e-12))
+                assert g0 > 0, f"degenerate gamma init ({g0})"
+                ae.log_gamma.fill_(math.log(g0))
         f, _active, _z = ae.encode(x, return_active=True, use_threshold=False)
         if step > 1000:
             with torch.no_grad():
@@ -287,69 +304,71 @@ def load_bank_any(path):
 # ===========================================================================
 # MDL at a frozen distortion (paper Eq. 5-6). Selection + description; NEVER a gate.
 # ===========================================================================
-def water_filling_bits(variances, distortion):
-    """Reverse water-filling rate for an independent-Gaussian source with per-coordinate
-    variances λ_i at total squared-error distortion D:
+def rate_bits(variances, delta, smooth=True):
+    """Gaussian rate-distortion code length of a spectrum {λ_i} at water level δ (paper Eq. 6):
 
-        R = Σ_i max(0, ½ log₂(λ_i / θ))   with θ solving   Σ_i min(θ, λ_i) = D.
+        smooth (the paper's own evaluation):  Σ_i ½ log₂(1 + λ_i/δ)
+        clipped (Eq. 6 as literally written):  Σ_i ½ (log₂(λ_i/δ))_+
 
-    Returns (bits, theta). D ≥ Σλ_i → 0 bits (describe nothing, distortion covers the source).
-    D ≤ 0 → +inf (lossless of a continuous source). Bisection on θ; pure fp64."""
+    The paper: "We evaluate each water-filling term with the smooth Gaussian rate ½ log₂(1+σ²/δ),
+    which agrees with the clipped form wherever σ² ≫ δ but removes the discontinuity an eigenvalue
+    would otherwise introduce as it crosses δ." δ is the water level ITSELF, not a total budget."""
     lam = torch.as_tensor(variances, dtype=torch.float64).flatten()
     assert lam.numel() >= 1 and float(lam.min()) >= 0.0, "variances must be non-negative"
-    D = float(distortion)
-    total = float(lam.sum())
-    if D <= 0.0:
-        return float("inf"), 0.0
-    if D >= total:
-        return 0.0, float(lam.max())
-    lo, hi = 0.0, float(lam.max())
-    for _ in range(200):                                   # bisection: Σ min(θ,λ) is ↑ in θ
-        mid = 0.5 * (lo + hi)
-        if float(torch.clamp(lam, max=mid).sum()) < D:
-            lo = mid
-        else:
-            hi = mid
-    theta = 0.5 * (lo + hi)
-    assert theta > 0, "degenerate water level"
-    bits = float((0.5 * torch.log2(torch.clamp(lam / theta, min=1.0))).sum())
-    return bits, theta
+    assert float(delta) > 0, "water level δ must be positive"
+    if smooth:
+        return float((0.5 * torch.log2(1.0 + lam / float(delta))).sum())
+    return float(torch.clamp(0.5 * torch.log2(lam / float(delta)), min=0.0).sum())
 
 
 def log2_binom(n, k):
-    """log₂ C(n, k) via lgamma — the support cost of naming which ℓ of G blocks fired."""
+    """log₂ C(n, ℓ) via lgamma — the support cost of naming which ℓ of G blocks fired."""
     assert 0 <= k <= n, f"C({n},{k}) undefined"
     return float((math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1))
                  / math.log(2.0))
 
 
-def mdl_bits_per_token(*, n_blocks, k_blk, code_variances, residual_energy_per_token,
-                       input_variance_per_token, distortion_frac, dict_params,
-                       corpus_tokens, dict_bits_per_param=32):
-    """Description length (bits/token) of the featurized stream at a FROZEN distortion.
+def grassmann_free_params(n_blocks, block_dim, d):
+    """G·b·(d−b): the free parameters of G points on the Grassmannian Gr(b, d) (paper Eq. 6)."""
+    return int(n_blocks) * int(block_dim) * (int(d) - int(block_dim))
 
-      distortion budget  D_tot = distortion_frac · input_variance_per_token   (per token)
-      the residual is NOT transmitted — it IS distortion; it consumes the budget first
-      remaining budget   D_code = D_tot − residual_energy_per_token           (≥0 else infeasible)
-      bits/token = log₂C(G, ℓ)                       [support: which blocks fired]
-                 + waterfill(code_variances, D_code) [the active coefficients]
-                 + d·W·bits / corpus_tokens          [amortized dictionary]
 
-    `code_variances` = per-active-slot variance of the code values (length r_active = ℓ·b).
-    Returns a dict; `total` is +inf when the residual alone exceeds the distortion budget
-    (that config CANNOT reach the frozen distortion — a finding, reported, never imputed)."""
-    D_tot = float(distortion_frac) * float(input_variance_per_token)
-    D_code = D_tot - float(residual_energy_per_token)
+def free_decoder_params(n_blocks, block_dim, d):
+    """G·b·d: an untied/unconstrained decoder (the Vanilla / Block featurizer)."""
+    return int(n_blocks) * int(block_dim) * int(d)
+
+
+def mdl_bits_per_token(*, n_blocks, k_blk, n_tokens, block_fire_rates, block_code_eigs,
+                       residual_eigs, delta, dict_free_params, smooth=True):
+    """Description length in bits/token at a FROZEN distortion δ — the paper's Eq. 5 / Eq. 6:
+
+        L_δ(x) = log₂C(G, ℓ)                                       [support: which blocks fired]
+               + Σ_g p_g Σ_{j≤b} ½ log₂(1 + σ²_gj/δ)               [code, conditional on active]
+               + Σ_{a≤d}        ½ log₂(1 + λ_a/δ)                  [residual — TRANSMITTED]
+               + ½ · (free dictionary params) · log₂(N) / N        [dictionary, amortized]
+
+      block_fire_rates  p_g, (G,)      — per-block firing rate; Σ_g p_g ≈ ℓ
+      block_code_eigs   σ²_gj, (G, b)  — eigenvalues of cov(z_g | block g active)
+      residual_eigs     λ_a, (d,)      — eigenvalues of cov(r), r = x − zD
+      delta             δ = (1 − R²_target) · var_ref, var_ref = tr(cov(x))/d
+
+    The residual is a TRANSMITTED term, not a distortion budget the residual may bust: every
+    config is describable at every δ, and coarser reconstruction simply costs more residual bits.
+    """
+    p = torch.as_tensor(block_fire_rates, dtype=torch.float64).flatten()
+    eigs = torch.as_tensor(block_code_eigs, dtype=torch.float64)
+    assert eigs.ndim == 2 and eigs.shape[0] == p.numel(), \
+        f"block_code_eigs {tuple(eigs.shape)} vs {p.numel()} blocks"
+    assert float(delta) > 0 and int(n_tokens) > 1
     support = log2_binom(int(n_blocks), int(k_blk))
-    dict_bits = float(dict_params) * float(dict_bits_per_param) / float(corpus_tokens)
-    if D_code <= 0.0:
-        return {"total": float("inf"), "support": support, "code": float("inf"),
-                "dictionary": dict_bits, "theta": 0.0, "feasible": False,
-                "D_tot": D_tot, "D_code": D_code}
-    code, theta = water_filling_bits(code_variances, D_code)
-    return {"total": support + code + dict_bits, "support": support, "code": code,
-            "dictionary": dict_bits, "theta": theta, "feasible": True,
-            "D_tot": D_tot, "D_code": D_code}
+    per_block = (0.5 * torch.log2(1.0 + eigs / float(delta))).sum(dim=1) if smooth \
+        else torch.clamp(0.5 * torch.log2(eigs / float(delta)), min=0.0).sum(dim=1)
+    code = float((p * per_block).sum())
+    residual = rate_bits(residual_eigs, delta, smooth=smooth)
+    dictionary = 0.5 * float(dict_free_params) * math.log2(float(n_tokens)) / float(n_tokens)
+    return {"total": support + code + residual + dictionary, "support": support, "code": code,
+            "residual": residual, "dictionary": dictionary, "delta": float(delta),
+            "expected_active_blocks": float(p.sum())}
 
 
 # ===========================================================================
@@ -383,20 +402,13 @@ def r2_of(x, x_corrupt, x_mean):
     return 1.0 - num / den
 
 
-def quantize_uniform(x, n_bits, lo, hi):
-    """Per-coordinate uniform scalar quantization to n_bits over the frozen range [lo, hi]
-    (the App. G.1 corruption family; ranges measured once on the harvest, never per batch)."""
-    assert n_bits >= 1
-    levels = 2 ** int(n_bits) - 1
-    scale = (hi - lo).clamp_min(1e-12) / levels
-    q = torch.round((x.clamp(min=lo, max=hi) - lo) / scale)
-    return q * scale + lo
-
-
-def gaussian_corrupt(x, sigma, seed):
-    g = torch.Generator(device="cpu").manual_seed(int(seed))
-    n = torch.randn(x.shape, generator=g, dtype=torch.float64).to(x.device, x.dtype)
-    return x + float(sigma) * n
+def quantize_step(x, step):
+    """x_q = Δ·round(x/Δ) — the App. G.1 corruption family, verbatim ("we uniformly quantize the
+    normalized patch activations per patch, x_q = Δ round(x/Δ), and sweep Δ"). A step-size sweep,
+    NOT a min/max range quantizer: no clipping, and the sweep is scale-free once Δ is expressed
+    in units of the activation RMS."""
+    assert float(step) > 0
+    return float(step) * torch.round(x / float(step))
 
 
 # ---------------------------------------------------------------------------
@@ -413,12 +425,11 @@ def make_pre_hook_rotated_splice(ae, Q):
     return hook
 
 
-def make_pre_hook_quantize(n_bits, lo, hi):
+def make_pre_hook_quantize(step):
     def hook(_module, args, kwargs):
         hs, rebuild = _split_hidden(args, kwargs)
         flat = hs.reshape(-1, hs.shape[-1]).float()
-        out = quantize_uniform(flat, n_bits, lo.to(flat.device), hi.to(flat.device))
-        return rebuild(out.reshape(hs.shape).to(hs.dtype))
+        return rebuild(quantize_step(flat, step).reshape(hs.shape).to(hs.dtype))
     return hook
 
 
