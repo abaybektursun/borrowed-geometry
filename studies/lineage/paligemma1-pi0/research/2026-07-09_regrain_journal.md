@@ -471,3 +471,78 @@ featurizer (cf. E3, E6).
 
 Re-running I2 with the fix. The **frontier (I3) is unaffected** — it uses the GRAIN banked m=1
 dictionary, not the factorial's.
+
+---
+
+## E11 — 2026-07-09 · I3 the distortion frontier: **R² is not a scalar property of the forward**
+
+`regrain_pipeA/out/i_frontier/frontier.json`. Four corruption families at L0, each swept and reported
+against its realized `R²(x,x')` — the paper's App. G.1 definition verbatim, but applied to the **live
+forward** instead of a frozen probe.
+
+At **matched R²**, the corruption's geometry sets the behavioural cost:
+
+| R² ≈ | family | ΔVQA | Δppl |
+|---|---|---|---|
+| 0.944 | gaussian (σ = 0.2·rms) | +0.003 | **+0.45** |
+| 0.936 | em-ablation (rank 128) | −0.048 | **+26.8** |
+| 0.955 | quantization (Δ = 0.8·rms) | **−0.213** | +0.68 |
+| 0.776 | gaussian (σ = 0.4·rms) | −0.117 | +3.90 |
+| 0.723 | em-ablation (rank 512) | −0.620 | **+33,090** |
+
+Tolerance, read as "the R² at which each readout first loses 5 % of its clean value":
+
+| family | VQA | ppl |
+|---|---|---|
+| quantization | 0.955 | 0.872 |
+| gaussian | 0.776 | 0.776 |
+| em-ablation | 0.936 | 0.987 |
+| rotated error | 0.575 | 0.973 |
+
+**There is no single tolerance.** VQA's break point moves from 0.955 to 0.776 to 0.575 depending only
+on *which* corruption you apply, at the *same* readout on the *same* forward. Isotropic noise is
+nearly free; low-rank **removal** is catastrophic; per-coordinate quantization breaks VQA while
+leaving ppl alone. **R² cannot rank featurizers** — and that is exactly the axis the paper's
+frozen-probe protocol (Fig. 6) uses to place them. This is the sharpest available statement of why a
+**forward-splice behavioural gate** is a new and necessary criterion for this instrument class
+(§15 leg (a)), and it is a result the frozen-probe protocol *cannot* produce, because a probe never
+sees the corruption propagate.
+
+The anchor sharpens it locally: the m=1 true splice and its own rotated-error null sit at the
+**identical** R² = 0.9734 and differ by **1.36 ppl** (3.489 vs 2.126). Same fidelity, same error norm,
+different direction — different cost.
+
+**R5 = MISS.** I predicted "the forward tolerates R² ≈ 0.9 before VQA moves". The truth is that the
+question is malformed.
+
+## E12 — 2026-07-09 · Arm D ADJUDICATED on 5 disjoint S_vl draws: **`H_subspace-explains`**
+
+`regrain_d/out/metrics.json`. 5 draws → 10 pairs, pair bootstrap.
+
+| quantity | value |
+|---|---|
+| pairwise Jaccard | 0.60, 0.45, 0.60, 0.45, 0.78, 0.78, 0.60, 0.60, 0.78, 0.45 |
+| observed **mean** | **0.6097** |
+| J CI-lo (p2.5) | 0.5305 |
+| permutation null p95 | 0.0000 |
+| canonicity at the readout's rank (k=128) | 0.3604 |
+| **canonicity-matched surrogate null** | **p95 0.7778, mean 0.5853** |
+
+`J_cilo = 0.5305 < surrogate_p95 = 0.7778` ⇒ **`H_subspace-explains`**. And the number that carries
+it: the observed mean (0.6097) sits essentially **on** the surrogate mean (0.5853). Two independent
+re-estimations of the read select the same atoms precisely as often as two random subspaces of the
+same canonicity do. There is no residual coordinate structure to name.
+
+**R7 = HIT** — the only clean hit so far, and the one prediction that an amendment (A1) made
+answerable at all. The draft's rule could not have produced it: its agreement leg (`J ≥ 2·null_p95`)
+is vacuous at `null_p95 = 0`, and its canonicity threshold was not even well-defined without naming a
+rank (these same draws give 0.3604 at k=128 and 0.6200 at k=16).
+
+S_action stays **DESCRIPTIVE at n=2** (A5b, fired in advance): single pair Jaccard 0.60, canonicity
+0.4999, surrogate p95 0.778 — same direction, no verdict.
+
+**Cross-arm lead, recorded not claimed.** Five atoms are shared across all five S_vl draws
+`{1649, 3265, 3571, 4298, 6150}`; two of them (`3265`, `6150`) are also in Arm G's top-8
+consensus-write atoms, from the same 16,384-atom dictionary (hypergeometric p ≈ 3e-6). **Confounded**:
+both rankings favour high-energy, high-usage atoms, and E8 shows how completely energy drives every
+ranking at this scale.
