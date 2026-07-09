@@ -209,34 +209,51 @@ So **1.36 ppl of the m=1 splice's 3.49 is carried by the error's direction**, an
 what any equal-energy corruption costs. The v2 gate passes m=1 largely because the em-ppl band is
 wide (half-width 1.61), not because the splice is behaviourally inert.
 
-### R5 — Arm D: the atom-set agreement is exactly what the shared subspace predicts
+### R5 — **Arm D (ADJUDICATED): the atom-set agreement is exactly what the shared subspace predicts**
 
-*(Provisional — from the offline gate on the 3 banked S_vl draws; the arm re-runs with 5 disjoint
-draws and a pair bootstrap. `regrain_offline/out/metrics.json::arm_d_dryrun_on_svl`.)*
+`regrain_d/out/metrics.json`. **S_vl, 5 disjoint-item re-estimation draws** (10 pairs), pair
+bootstrap. Atom sets read from the L14 m=1 dictionary; canonicity measured at the **same rank the
+atoms are read from** (k=128).
 
 GRAIN's R7 read "atoms agree far beyond chance (Jaccard 0.60 vs permutation null 0.00) while
 subspaces disagree (canonicity 0.55)" as a dissociation. It is not one. `normalized_canonicity` is
-already referenced to its chance floor `k/d` **and** to the ceiling 1, so 0.55 and 0.60 live on the
-*same* [chance → 1] scale and are indistinguishable. The comparison never typechecked.
+already referenced to its chance floor `k/d` **and** to the ceiling 1, so the two numbers live on the
+*same* [chance → 1] scale. The comparison never typechecked.
 
 The A1 rule asks the question the label actually names — *do the atoms agree more than an
-equal-canonicity subspace predicts?* — with a **canonicity-matched surrogate null**:
+equal-canonicity subspace predicts?* — via a **canonicity-matched surrogate null**:
 
 | quantity | value |
 |---|---|
-| observed mean pairwise Jaccard (3 draws) | 0.611 |
-| permutation null p95 | 0.000 |
-| **canonicity-matched surrogate null p95** | **0.778** (mean 0.566) |
-| canonicity at the readout's rank (k=128) | 0.357 |
+| pairwise Jaccard (10 pairs) | 0.60, 0.45, 0.60, 0.45, 0.78, 0.78, 0.60, 0.60, 0.78, 0.45 |
+| **observed mean** | **0.6097** |
+| J CI-lo (pair bootstrap, p2.5) | 0.5305 |
+| permutation null p95 | 0.0000 (mean 0.0003) |
+| canonicity at the readout's rank (k=128) | 0.3604 |
+| **canonicity-matched surrogate null** | **p95 0.7778, mean 0.5853** (realized c = 0.3594) |
 
-`J_cilo = 0.455 < surrogate_p95 = 0.778` ⇒ **`H_subspace-explains`**. The atom agreement (0.611) is
-almost exactly what a subspace of the same canonicity produces by itself (0.566).
+`J_cilo = 0.5305 < surrogate_p95 = 0.7778` ⇒ **`H_subspace-explains`**.
+
+The observed atom agreement (**0.6097**) is almost exactly the surrogate mean (**0.5853**): two
+independent re-estimations of the S_vl read select the same atoms *precisely as often as two
+random subspaces of the same canonicity do*. There is no residual coordinate structure to name.
 
 Two further facts kill the draft spec's version of this rule outright: its agreement leg
 (`J ≥ 2 × null_p95`) is **vacuous** at `null_p95 = 0.000`, and canonicity is **rank-dependent** —
-the same draws give 0.357 at k=128 and 0.639 at k=16 — so a bare "canonicity < 0.7" threshold is not
-even well-defined without naming a rank. The draft's 0.7 also sat *above* the already-observed
-0.5515, while the parent's implemented threshold was 0.5.
+these same draws give **0.3604 at k=128** and **0.6200 at k=16** — so a bare "canonicity < 0.7"
+threshold is not even well-defined without naming a rank. The draft's 0.7 also sat *above* the
+already-observed 0.5515, while the parent's implemented threshold was 0.5.
+
+**S_action stays DESCRIPTIVE at n=2** (A5b): a third draw needs the π0.5 *action* loss, which the
+reused VL-loss Gram cannot supply. Its single pair gives Jaccard 0.60 against a surrogate p95 of
+0.778 at canonicity 0.4999 — same direction, no verdict.
+
+Five atoms are shared across **all five** S_vl draws: `{1649, 3265, 3571, 4298, 6150}`.
+**Exploratory cross-arm observation:** two of them (`3265`, `6150`) are also in Arm G's top-8
+consensus-write atoms (R9), drawn from the same 16,384-atom L14 dictionary. Under a hypergeometric
+null that overlap has p ≈ 3e-6. It is **confounded**, though: both rankings favour high-energy,
+high-usage atoms, and R1b shows how strongly energy drives every ranking at this scale. Recorded as
+a lead, not a finding.
 
 ### R6 — The BSF cone argument does not imply shattering in an instrument with a learned offset
 
