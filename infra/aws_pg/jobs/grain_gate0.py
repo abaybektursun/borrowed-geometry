@@ -149,14 +149,19 @@ def main():
     rep["splice_glue"] = {"passthrough_bitwise_noop": True}
     _w()
 
-    # --- G: COMWRITE anatomy artifacts present (X-arm) ---
-    anat_ok = subprocess.run(["aws", "s3", "ls", f"{GS.COMWRITE_ANATOMY}/metrics.json",
-                              "--region", "us-east-1"], capture_output=True).returncode == 0
-    gate0_ok = subprocess.run(["aws", "s3", "ls", f"{GS.COMWRITE_GATE0}/items_vqav2.json",
-                               "--region", "us-east-1"], capture_output=True).returncode == 0
-    rep["comwrite_x_feasible"] = {"anatomy": anat_ok, "gate0_items": gate0_ok}
-    if not (anat_ok and gate0_ok):
-        rep["comwrite_x_feasible"]["note"] = "X-arm cells UNRUN (artifact missing) — disclosed"
+    # --- G: COMWRITE anatomy artifacts present (X-arm needs metrics.json k_star/excluded_lt
+    # + the donor LOO scratch bases; X1 items are GRAIN's own — journal E1 #13) ---
+    anat = json.loads(GS.fetch(f"{GS.COMWRITE_ANATOMY}/metrics.json",
+                               "/tmp/grain/anatomy.json").read_text())
+    assert "k_star" in anat and "excluded_lt" in anat and "per_matrix" in anat, \
+        f"anatomy artifact schema drift: {sorted(anat.keys())[:8]}"
+    assert anat["base_sha"] == sha, "anatomy base sha != GRAIN pin — provenance fork"
+    loo_ok = subprocess.run(["aws", "s3", "ls",
+                             f"{GS.COMWRITE_ANATOMY}/scratch/loo__down_proj__L0__0.npy",
+                             "--region", "us-east-1"], capture_output=True).returncode == 0
+    assert loo_ok, "anatomy LOO scratch missing — X-arm infeasible"
+    rep["comwrite_x_feasible"] = {"anatomy2": True, "k_star": int(anat["k_star"]),
+                                  "excluded_n": len(anat["excluded_lt"]), "loo_scratch": True}
 
     rep["green"] = True
     _w()

@@ -41,8 +41,9 @@ def fetch(uri, dst):
 
 SVL_OUT = f"{S3_BUCKET}/results/inherit_svl/out"
 ENDOW_O_CONTROLS = f"{S3_BUCKET}/results/endow_o_controls/out/controls.json"
-COMWRITE_ANATOMY = f"{S3_BUCKET}/results/comwrite_a_anatomy/out"
-COMWRITE_GATE0 = f"{S3_BUCKET}/results/comwrite_gate0/out"
+# comwrite_a_anatomy2 is the LIVE anatomy artifact (k_star=128, full 126-pair grid, LOO banks
+# (2048,128) fp32); comwrite_a_anatomy/ is the superseded first run (no k_star key).
+COMWRITE_ANATOMY = f"{S3_BUCKET}/results/comwrite_a_anatomy2/out"
 FULL_BANK = f"{S3_BUCKET}/results/inherit_pi05_bank/out/bases_full.pt"   # S_action redraw (draw 2)
 
 K_READ = 128                       # the frozen read-bank rank (full-read ablation cell)
