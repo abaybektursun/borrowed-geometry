@@ -618,7 +618,25 @@ the dictionary gets right.
 Right about the label, wrong about what the label would mean. R10's second half (block configs still fail
 at L14) was **not tested**: I4 promoted no block config.
 
-*(Sections for Arms B and F are appended as they land.)*
+### R17 — Arm B: closed with a certificate, sealed half never touched
+
+`regrain_pipeB/out/b_blocks/metrics.json`. `verdict: UNRUN`. I4 promoted no gate-passing block (b>1)
+featurizer at L0, so Arm B **exits before loading the model** and never reads a sealed item. Its budget
+does not roll (spec §6).
+
+The certificate as the job wrote it: *"the natural constructive instrument for block grain fails
+behavioural splice-faithfulness at this budget/mix, so no block-union claim — positive or negative — can
+be made about the sealed read."*
+
+**That wording predates R12 and must be qualified.** What actually happened is that **the gate rejected
+every config, including the rectified m=1 reference GRAIN called faithful** (R11), and the gate itself is
+systematically mis-shaped (R12). So the certificate is a statement about **the em-calibrated splice gate
+at this budget**, not about the block-featurizer class. Indeed the corrected block featurizers post the
+best ΔVQA in the whole grid (grass_b3: −0.0017). **GAUGE's block-sparsity hole remains open**, and the
+successor that would close it needs a gate whose reference does not inflate with the featurizer's own
+error.
+
+*(Arm F appended when it lands.)*
 
 
 ---
