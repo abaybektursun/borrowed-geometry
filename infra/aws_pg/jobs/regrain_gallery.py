@@ -79,7 +79,21 @@ def main():
     rows, hashes = IP.load_items(vqa, it["stream_window"])
     assert hashes == it["hashes"], "item-stream drift — halt"
     split = RS.grain_split(hashes, name="grain_vqa")
-    items = [rows[i] for i in split["disc_idx"]][: a.n_images]
+    # VQA content hashes include the QUESTION, so consecutive discovery items often share an image.
+    # Dedupe on the resized image's bytes so the gallery shows n_images DISTINCT images.
+    import hashlib as _hl
+    items, seen = [], set()
+    for i in split["disc_idx"]:
+        im = vqa.image_fn(rows[i]).convert("RGB").resize((224, 224))
+        h = _hl.sha1(im.tobytes()).hexdigest()
+        if h in seen:
+            continue
+        seen.add(h)
+        items.append(rows[i])
+        if len(items) >= a.n_images:
+            break
+    assert len(items) == a.n_images, f"only {len(items)} distinct images in the discovery half"
+    rep["n_distinct_images"] = len(items)
     image_id = model.config.image_token_index
 
     # capture the entering-L0 residual, keep the image-token rows, per image
