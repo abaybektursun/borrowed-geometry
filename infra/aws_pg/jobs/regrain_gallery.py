@@ -136,6 +136,37 @@ def main():
         "top3_variance_share_null": float(evn[:3].sum() / evn.sum())}
     _w()
 
+    # ---- Is a handle atom a POSITION detector or a CONTENT detector? ----
+    # A[i, p] = |z_j| for image i at patch p. Decompose the total variance of A into the part
+    # explained by the patch-position mean (position_share) and by the per-image mean
+    # (image_share). A pure positional atom fires the same way on every image: position_share → 1.
+    # Also report the mean pairwise Pearson r between images' 256-vectors.
+    fa_g = f.abs().cpu().numpy()
+    n_img = len(items)
+    pos = {}
+    for at in top_atoms:
+        A = fa_g[:, at].reshape(n_img, GRID * GRID)
+        tot = float(A.var())
+        if tot <= 0:
+            continue
+        pos_share = float(A.mean(0).var() / tot)
+        img_share = float(A.mean(1).var() / tot)
+        Ac = A - A.mean(1, keepdims=True)
+        sd = Ac.std(1, keepdims=True)
+        Z = Ac / np.where(sd > 0, sd, 1.0)
+        R = (Z @ Z.T) / (GRID * GRID)
+        iu = np.triu_indices(n_img, 1)
+        pos[str(at)] = {"position_share": pos_share, "image_share": img_share,
+                        "mean_pairwise_r_across_images": float(R[iu].mean()),
+                        "single_atom_effect": singles[str(at)]}
+    rep["positional_vs_content"] = {
+        "n_images": n_img, "per_atom": pos,
+        "reading": ("position_share = Var_p(mean_i |z|) / Var(|z|): the fraction of an atom's "
+                    "firing variance explained by patch POSITION alone. A content detector fires "
+                    "differently on different images (low position_share, low cross-image r); a "
+                    "positional atom fires the same way on every image (both -> 1).")}
+    _w()
+
     fa = f.cpu().numpy()
     n_img = len(items)
 
