@@ -197,3 +197,60 @@ N_SEALED=400, n_seq=120, EM_SEEDS=(500,501,502), em-span seed 900, δ_C = the **
 random-union band half-widths, BH q=0.10 over the four gap statistics, and
 `regrain_core.adjudicate_atom_handle` with its four reachable labels. The screen-slice bootstrap SE
 of `effect` is written to the artifact **before** B\* is selected (A4).
+
+---
+
+## E6 — 2026-07-09 · Arm C1 discovery unblind (screening only; sealed half untouched)
+
+`regrain_c_disc` (g6e.8xlarge, ~0.5 GPU-h). Everything below is DISCOVERY-side.
+
+**A5a confirmed and repaired.** Seed 0 is the GRAIN bank (FVU 0.01424); seeds 1 and 2 were
+retrained from the banked shards and reproduce it (FVU **0.01422 / 0.01430**).
+
+**The m=1 splice sits ON the em-ppl band edge, and seed noise flips the gate.** Re-gated at the
+program-frozen n_seq=120:
+
+| seed | ΔVQA | Δppl | v2 gate |
+|---|---|---|---|
+| 0 | −0.010 | 3.489 | PASS |
+| 1 | +0.005 | 3.480 | PASS |
+| 2 | −0.005 | **3.613** | **FAIL** |
+
+GRAIN's "grain-1 is faithful at L0" (R3) is therefore **seed-fragile**: the same recipe at a
+different seed fails its own gate. Recorded as an instrument fact; C proceeds on the 2 passing
+seeds as the frozen rule requires.
+
+**A4 vindicated, twice.** The screen-slice bootstrap SE of `effect` is **0.0424** (journaled
+before B\* was fixed). And the dose curve is **still non-monotone under nesting** at n_screen=320,
+even though span(n) ⊂ span(n+1) — seed 0: 20→0.227, 24→0.214; 40→0.517, 44→0.431, 48→0.528. The
+44-atom dip is ≈2 SE. Mean-ablation damage on a greedy-decoded discrete readout is simply not a
+monotone function of the ablated span at this item count.
+
+**GRAIN's R6 headline does not reproduce.** R6 reported a 40-latent union reaching effect 0.60
+against a full-read (k=128) effect of 0.52 — "exceeding the full read at ~1/3 the rank". Measured
+here at per-atom granularity on 2× the items: **40 atoms → 0.517** against **eff_full_screen =
+0.517**. It *matches* the full read; it does not exceed it. The v1 "exceeds" was a noise excursion
+on a chunk-of-8 curve at n=160 (SE ≈ 0.06).
+
+**B\* = 25 atoms** (median seed 0; ρ stopped the greedy before the 48 cap). Discovery effect 0.326
+vs eff_full_disc 0.540. Seed 1's B\* is 23 atoms. **All 16 atoms of GRAIN's v1 screened pool lie
+inside B\***.
+
+**The null bands, and a prediction of mine that failed.** On discovery, RF under 25-atom unions:
+
+| null | RF draws | band half-width |
+|---|---|---|
+| uniform random | 0.918 / 0.977 / 0.971 | 0.0294 |
+| **usage-matched (A2)** | 0.935 / 0.921 / 0.945 | 0.0119 |
+
+δ_C = 0.0294 (the wider band, as frozen). I introduced the usage-matched null (A2) expecting it to
+be the *stronger* null — that high-usage atoms would explain part of B\*'s damage. **They do not**:
+the usage-matched unions damage slightly *less* than uniform ones. A2 was still the right control
+to run — it was cheap, it was the sharp version of the question, and its answer is informative —
+but the record should show it did not bite in the direction I predicted.
+
+**The em-span cell is the real test.** span(B\*) is rank 25 yet removes **E/tr = 68.17M/272.60M =
+25.0%** of the residual energy — energy-matching it needs a **rank-512** random subspace
+(`r_e = 512`). So B\* is not a set of low-energy directions that happen to matter; it is a
+low-rank, very high-energy object. Whether its damage exceeds what removing that much energy does
+*at all* is exactly what the sealed `em_span` cell decides. Frozen and promoted; sealed pass next.
