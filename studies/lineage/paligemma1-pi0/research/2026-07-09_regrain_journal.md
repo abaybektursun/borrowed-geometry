@@ -64,3 +64,136 @@ disjoint draws** and reports S_action at n=2 descriptive-only — §12's pivot, 
 
 **Blind predictions re-affirmed pre-execution:** §16 grid as amended (R7 → `H_subspace-explains`,
 R13 added). Recorded here before any REGRAIN job runs.
+
+---
+
+## E1 — 2026-07-09 · weight-free dry-runs: 67/67 green, and the toy corrected my own instrument
+
+`regrain_dryrun` (r7i.4xlarge). Suite 1 = the inherited GRAIN suite: **17/17 still green** after the
+signed-path refactor — the `signed=False` default preserves the v1 bank contract bit-for-bit
+(explicitly asserted by `test_train_block_sae_rectified_unchanged_by_the_signed_refactor`).
+Suite 2 = 53 new tests.
+
+Round 1 was 3 red. Two were test calibration (fp32 chart storage cannot hit 1e-8 orthonormality;
+the surrogate Jaccard null does not saturate at 1 for a generic dictionary). **The third was a
+substantive error in my own diagnostic**, and it changes a prior:
+
+> I asserted, from the paper's cone argument, that a *rectified* BSF must shatter a planted
+> circle across ≥3 blocks while a *signed* one holds it in one. Measured: the rectified featurizer
+> held it in **one** block. Cause: `b_dec` is a **learned** parameter. A non-negative cone has its
+> apex at `b_dec`; pushing the apex off the data widens the cone's angular coverage without
+> bound, so one rectified block can cover a whole curved factor.
+
+The paper's §2.3 argument ("a ReLU … would restrict each block to a cone rather than the full
+subspace") is stated about the code, and is *exactly right about the code*. It does not by itself
+imply shattering in an instrument whose decoder carries a free offset. Added `freeze_b_dec` and
+`b_dec_offset_ratio`; the diagnostic now asserts the cone claim at a **pinned apex** (rectified
+shatters, ≥3 blocks; signed holds it in 1, best block spans the planted plane at overlap >0.9) and
+separately **records** the escape hatch (free apex → rectified uses 1 block).
+
+**This lowers my prior on R3 (H_sign-fix).** GRAIN's rectified BlockTopKSAE has a learned `b_dec`.
+Recorded before Arm I runs; R3 is NOT edited (§16 stands as frozen).
+
+Also caught: `blocks_covering_usage` originally rode on the learned threshold, whose `-1.0`
+sentinel on an under-trained dictionary keeps *every* block — the statistic would have been
+identically `n_blocks` for both arms and the test vacuous. Now per-row top-k_blk, threshold-free.
+
+## E2 — 2026-07-09 · claim-level read of the BSF paper (arXiv:2606.25234v1) → 3 more corrections
+
+Read the PDF in full. Every §15 citation verified against the source, not the spec's prose.
+**Three of my implementations were wrong** and are fixed:
+
+1. **MDL.** Eq. 5 has **four** terms and the residual is **transmitted** at water level δ, not a
+   budget the residual can bust. Eq. 6 (App. C.2) gives it exactly:
+   `log₂C(G,ℓ) + Σ_g p_g Σ_j ½log₂(1+σ²_gj/δ) + Σ_a ½log₂(1+λ_a/δ) + ½·Gk(d−k)·log₂N/N`,
+   evaluated with the smooth Gaussian rate. My first estimator returned `+inf` for lossy configs.
+2. **Quantization.** App. G.1 sweeps a **step size**, `x_q = Δ·round(x/Δ)`, and feeds the result
+   to a **frozen linear probe** — it never splices reconstructions into the forward pass. (This is
+   precisely what makes REGRAIN's forward-splice gate a *new* criterion for this class, §15 leg (a).)
+   I had written a min/max range quantizer.
+3. **Grassmannian.** App. D: selection is **per-sample** ("batch-level variants … we leave to
+   future work"); γ is one positive scalar carried as `log γ`, initialised so reconstruction of the
+   average activation is unbiased at step zero; QR re-projection **every 20 steps**. I had used the
+   house batch-flattened TopK.
+
+Verified verbatim and quotable: "no more ReLU involved" + `E‖x‖₂ = √d` (App. D); the cone argument
+(§2.3); b∈[2,4] MDL optimum (§3.3, C.3); stable rank saturates 2–4 (§3.4, Fig. 8); the
+language-mismatch conjecture (§7) *with* its `Bhalla et al. 2026b` / `Lubana et al. 2025` pointers
+— the exact successor class Arm H promotes; tiling as "the predictable optimum of a mismatched
+prior" (App. F).
+
+**Load-bearing scope correction.** The paper's **Vanilla BSF is `Π_k(xW + b)` — already signed.**
+GRAIN's rectified block-TopK was never the paper's vanilla; it is the house BatchTopK lifted to
+blocks. So **H_sign-fix is a question about the house instrument, not a replication of the paper's**.
+Folded into §15's scoping.
+
+## E3 — 2026-07-09 · Gate-0 GREEN (`regrain_gate0`, g6e.8xlarge)
+
+Every §12.0 item passed, from artifacts:
+
+- Sites L0 / L14. `ppl_gate` **22.4258 vs invcore ref 22.4258, Δ = 0.0** at the program-frozen
+  n_seq=120 (eager path correct; the sdpa trap is not live).
+- **Sealed-exposure audit CLEAN**, three independent ways: no `grain_g_sealed*` prefix exists in
+  S3; `grain_gdisc_saction` ran in `grain1_descriptive` mode with no `promoted_cells`; the grain|
+  halves rebuild bit-exactly from the live stream (1246 disc / 1154 sealed). → **REUSE the grain|
+  halves** (§2), no re-salt.
+- **A5a confirmed empirically**: `m1_seeds_present = [0]`. Seeds 1,2 will be retrained.
+  `gate_pass_v2 = true`, `gate_pass_v1 = false` — the v2 artifact is the only valid source.
+- Rotated-error hook: Haar orthogonality error **7.2e-9** (fp64), per-row relative error-norm
+  error **1.8e-7** on 2152 real L0 rows. The null is exact.
+- Dead floor at L0 = **0.0**; intact 0.6285; dynamic range 0.6285.
+
+**C0 re-gate PASSES — and the rotated-error null is already a result.** At n_seq=120 on 200
+discovery items:
+
+| cell | ΔVQA | Δppl |
+|---|---|---|
+| true splice (m=1) | −0.0100 | **+3.489** |
+| rotated-error null (same error norm, destroyed direction) | −0.0017 | **+2.126** |
+| em-random band | −0.0072 ± 0.0092 | +1.995 ± 1.608 |
+
+The gate passes (`Δppl 3.489 ≤ 1.995 + max(1.608, 0.5) = 3.602`) by a margin of **0.11 ppl**. Two
+readings, both journaled now: (i) the m=1 splice's damage is partly **direction-carried** — rotating
+the error at identical norm recovers 1.36 ppl of the 3.49; (ii) the v2 gate passes m=1 largely
+because the em-ppl band is **wide** (halfwidth 1.61). GRAIN's Δppl numbers (n_seq=60) are not
+comparable to these and are never quoted.
+
+## E4 — 2026-07-09 · offline gate GREEN (`regrain_offline`, r7i.8xlarge) — A1 lands provisionally
+
+Full pipeline minus the PG1 forward, on real banks/shards/dictionary.
+
+- Banked m=1 FVU reproduces (0.01385 recomputed vs 0.01424 banked). 13,797 active atoms of 16,384.
+- `union_Q` orthonormality error 4.4e-16; em-span rank arithmetic exact.
+- My top-24 alignment pool **contains all 16** of GRAIN's screened atoms (v1 used TOP_ALIGN=16) —
+  a stability cross-check, never a selection input.
+- **MDL (Eq. 6) on the real spectra**, per token, at N=200k: the **dictionary term dominates**
+  (1477 bits) over support (845), residual (44–472) and code (225–418). At our corpus size the MDL
+  ranking is dictionary-amortization-limited — the paper trains on orders of magnitude more tokens.
+  Arm I's harvest expansion to ≈1M rows cuts the dictionary term to ≈334 bits/token. **Recorded as
+  a bound on what I4's MDL selection can mean.**
+- **Arm D machinery on the REAL S_vl draws (3):** observed Jaccard mean **0.611** (pairs 0.600 /
+  0.455 / 0.778), permutation-null p95 **0.000**, canonicity at the readout rank (k=128) **0.357**.
+  The **canonicity-matched surrogate null**: p95 **0.778**, mean **0.566**.
+  → `J_cilo = 0.455 < surrogate_p95 = 0.778` ⇒ **`H_subspace-explains`** (provisional; the arm
+  re-runs with 5 draws + a pair bootstrap).
+
+  **The atom-set agreement (0.611) is almost exactly what an equal-canonicity subspace predicts
+  (0.566).** The v1 "agree at atom grain, disagree at subspace grain" reading has no residue once
+  the two agreements are put on a common scale and the null is matched. A1 was necessary.
+
+- Also observed (descriptive): stable rank of the top-8 aligned atoms = **3.358** against a Haar
+  band of [7.14, 7.52] — the aligned atoms span something markedly lower-dimensional than random
+  unit columns. This is H_tiling leg 1's direction, on a *pseudo*-B\* and on discovery. Not a result.
+
+**A rank fact worth recording:** canonicity is rank-dependent — the same S_vl draws give 0.357 at
+k=128 and 0.639 at k=16. A bare "canonicity < 0.7" threshold (the draft's) is not even well-defined
+without naming the rank. The A1 rule measures canonicity at the rank the atom readout uses.
+
+## E5 — 2026-07-09 · Arm C FREEZE
+
+Tag `regrain-C-freeze-2026-07-09`. Frozen in code before any discovery number is read:
+ρ=0.5 (gates |B\*| only, never pass/fail), CAP_ATOMS=48, TOP_ALIGN=24, N_SCREEN=320, N_DISC=640,
+N_SEALED=400, n_seq=120, EM_SEEDS=(500,501,502), em-span seed 900, δ_C = the **wider** of the two
+random-union band half-widths, BH q=0.10 over the four gap statistics, and
+`regrain_core.adjudicate_atom_handle` with its four reachable labels. The screen-slice bootstrap SE
+of `effect` is written to the artifact **before** B\* is selected (A4).
