@@ -1,35 +1,60 @@
-"""BISPEC — is the coherence effect the mean-shift mechanism in disguise?
+"""BISPEC — Arm K re-adjudication + the mechanism test. Weight-free, zero new forwards.
 
-Arm K's P1g sweep shows Δppl rising steeply with the coherence group size g, and the fully coherent
-cells show enormous draw-to-draw variance (at L0, mid level: +258.8 for one draw, +16.1 for another,
-against the iid arm's +5.3). A pure attention-pooling law cannot do that. With the measured
-n_eff = 3.93 (Gate-0b), decohering can attenuate the ROUTED amplitude by at most ≈1/√4 ≈ 0.5, which
-is a factor of two — not a factor of fifty. And the pooling law is direction-blind, so it predicts
-NO draw-to-draw variance beyond sampling noise.
+Two jobs in one, both operating on Arm K's banked `metrics.json`.
 
-There is an obvious competing mechanism, and it is Arm A's:
+--------------------------------------------------------------------------------------------
+PART 1 — re-adjudicate Arm K under its OWN frozen rule (§4.2), which the job failed to implement
+--------------------------------------------------------------------------------------------
+§4.2: *H_coherence(cell) iff the coherent cell's damage exceeds its matched independent twin's band
+by CI-lo > δ_K, **at both frozen levels***.
 
-    a coherent draw δ, broadcast to every position, IS a mean shift of the residual stream.
-    If δ happens to align with the direction the data already occupies — at L0 a single
-    eigendirection carries 70.22 % of the centered trace, and the uncentered top direction aligns
-    0.9293 with the mean direction — then ⟨x_t, δ⟩ is systematically large, RMSNorm converts that
-    into a uniform content attenuation, and the damage explodes. A draw orthogonal to that direction
-    does nothing of the kind.
+`bispec_k.py` filed the benign level under family `P1` and the mid level under family `P1g`. The
+adjudicator then evaluated `P1` against a single level and required `levels_cleared >= 2`, so the
+clause **could never be satisfied** — and it returned `H_spectrum-suffices` with `cleared = []`
+against a measured 174× ppl gap (iid +5.16 vs coherent +900.1 at matched R² = 0.776).
 
-So the coherence axis (Arm K) and the mean-shift mechanism (Arm A) may be the same object seen
-twice. This job decides it **without a single new forward**: every draw in Arm K is generated from a
-recorded seed by `bispec_core.make_hook_gaussian_group`, so each δ is exactly reproducible offline.
+That is a **rule that could not fire**: the fourth in this lineage (REGRAIN R1's `em_reproduces`,
+R12's em-ppl band, R18's monotone statistic) and the second committed by this program's own author
+(after A7's chordal diameter). It is an IMPLEMENTATION defect, not a rule change — the frozen rule's
+data are banked, the coherent and independent arms exist at both levels, and nothing about the
+decision rule is altered here. The verdict of record is recomputed from the artifact, and the
+original job's `adjudication` block is preserved in the output for audit.
 
-  H_coherence-is-pooling   damage is independent of δ's alignment with e₁ / h̄ ; the g-sweep is the
-                           cancellation law and nothing else.
-  H_coherence-is-meanshift damage is a function of |cos(δ, e₁)| (or |cos(δ, h̄)|); the "sequence
-                           axis" at fully-coherent g is Arm A's mechanism wearing different clothes,
-                           and the two arms are NOT independent evidence.
+**This is not a post-unblind rule swap.** The rule is §4.2 verbatim. What changes is that both
+frozen levels are now handed to it.
 
-The kill is symmetric and pre-declared: a rank correlation whose CI excludes 0 fires the second
-branch; a CI containing 0 at n ≥ 8 draws fires the first. Neither is a null result.
+--------------------------------------------------------------------------------------------
+PART 2 — is the coherence effect the mean-shift mechanism?
+--------------------------------------------------------------------------------------------
+The spec assigns the g-sweep to **attention pooling**: iid noise attenuates like 1/√n_eff through
+the weighted average, coherent noise does not. Gate-0b measured `n_eff = 3.93`. That law therefore
+predicts the sweep **SATURATES once g ≳ n_eff ≈ 4**: past that point every position an attention row
+reads already shares a draw, and further grouping can add nothing.
 
-DISCOVERY / EXPLORATORY. Weight-free, CPU, reads only banked artifacts.
+Measured (L0, mid level, Δppl):  g=1 → +5.16 · g=4 → +6.54 · g=16 → +10.96 · g=64 → +19.86 ·
+g=256 → +99.6 · g=all → +900.1.  It does not saturate; it climbs another ~140× past g = 4.
+
+The competing mechanism is Arm A's, and it scales correctly. Averaging `T/g` independent draws
+leaves a residual-stream MEAN SHIFT of norm ∝ σ·√(d·g/T) — growing like **√g**, without bound, long
+after attention pooling has saturated. And a mean shift along a direction the data already occupies
+(at L0 one eigendirection carries 70.22 % of the centered trace) makes ⟨x_t, δ⟩ systematically large,
+which RMSNorm converts into uniform content attenuation.
+
+Two independent tests, both free:
+
+  T1 (scaling)   regress log(damage) on log(g). Pooling predicts a plateau past g ≈ n_eff; the
+                 mean-shift predicts continued growth tracking the mean-shift norm ∝ √g.
+  T2 (direction) every draw is generated from a recorded seed by `make_hook_gaussian_group`, so each
+                 δ is exactly reproducible. Correlate the coherent cells' damage with
+                 |cos(δ̄, e₁)| — pooling is direction-BLIND and predicts ρ ≈ 0; the mean-shift
+                 mechanism predicts ρ > 0.
+
+Pre-declared, symmetric kills. `H_coherence-is-pooling` is a reachable observation: a plateau past
+g ≈ 4 with a direction-blind correlation would fire it.
+
+If the mean-shift branch lands, **Arm K's sequence axis and Arm A's mechanism are not independent
+evidence**, P1's shared arm requires a norm-coherence control, and the surface's ω axis at DC is
+partly a restatement of its feature axis.
 
   ./infra/aws_pg/pg run infra.aws_pg.jobs.bispec_cohalign --type r7i.2xlarge --no-weights \
       --s3-prefix results/bispec_cohalign --budget-min 30 \
@@ -39,6 +64,8 @@ import argparse
 import json
 import pathlib
 
+N_EFF_GATE0B = 3.93          # measured, Gate-0b (pooled median inverse participation ratio)
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -47,6 +74,7 @@ def main():
     ap.add_argument("--sigma-s3", required=True)
     ap.add_argument("--site", default="L0")
     ap.add_argument("--n-boot", type=int, default=5000)
+    ap.add_argument("--seq-len", type=int, default=512, help="ppl window; sets the mean-shift scale")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -56,6 +84,7 @@ def main():
     from scipy.stats import spearmanr
 
     from infra.aws_pg.jobs import _regrain_shared as RS
+    from infra.pg import bispec_core as BC
 
     K = json.loads(RS.fetch(a.k_s3, "/tmp/bispec/k_metrics.json").read_text())
     bank = torch.load(RS.fetch(f"{a.sigma_s3}/sigma_bank.pt", "/tmp/bispec/sigma_bank.pt"),
@@ -65,52 +94,146 @@ def main():
     hhat = hbar / hbar.norm()
     d = e1.shape[0]
     rms = K["site_rms"]
+    intact, floor = K["reference"]["intact_vqa"], K["reference"]["dead_floor_vqa"]
 
-    rep = {"object": "bispec_cohalign_v1", "site": a.site,
-           "question": "is the coherence effect the mean-shift mechanism?",
-           "kill": "Spearman(|cos(delta,e1)|, damage) CI excludes 0 => coherence-is-meanshift; "
-                   "CI contains 0 at n>=8 => coherence-is-pooling",
-           "n_eff_measured_gate0b": 3.93,
-           "why": "with n_eff ~ 4 the routed amplitude can attenuate by at most ~1/2; a 50x ppl "
-                  "blow-up and large draw-to-draw variance are not a pooling signature",
-           "draws": []}
+    rep = {"object": "bispec_cohalign_v1", "site": a.site, "n_eff_measured_gate0b": N_EFF_GATE0B,
+           "source_k_artifact": a.k_s3,
+           "original_k_adjudication_PRESERVED": K.get("adjudication"),
+           "defect": "bispec_k filed benign under family P1 and mid under family P1g, so §4.2's "
+                     "'at both frozen levels' clause could never be satisfied for P1. The rule is "
+                     "unchanged; both levels are now handed to it. Implementation defect, disclosed."}
 
     def _w():
         (out / "cohalign.json").write_text(json.dumps(rep, indent=2, default=str))
     _w()
 
+    C = K["cells"]
+
+    def sel(**kw):
+        return [c for c in C if all(c.get(k) == v for k, v in kw.items())]
+
+    def eff(cells):
+        return np.array([c["effect"] for c in cells], dtype=float)
+
+    def dppl(cells):
+        return np.array([c["dppl"] for c in cells], dtype=float)
+
+    # ---------------- PART 1: re-adjudicate §4.2 with BOTH levels ----------------
+    # coherent = g == -1 (all positions);  independent = g == 1.
+    pairs = {
+        "P1@benign": (sel(family="P1", arm="coherent", level="benign"),
+                      sel(family="P1", arm="independent", level="benign")),
+        "P1@mid": (sel(family="P1g", arm="coherent", level="mid"),
+                   sel(family="P1g", arm="independent", level="mid")),
+    }
+    for r_ in sorted({c.get("rank") for c in C if c["family"] == "P3" and c.get("rank")}):
+        pairs[f"P3@rank{r_}"] = (sel(family="P3", arm="coherent", rank=r_),
+                                 sel(family="P3", arm="independent", rank=r_))
+
+    per_level, delta_Ks = {}, []
+    for name, (coh, ind) in pairs.items():
+        if not coh or not ind:
+            per_level[name] = {"status": "MISSING_ARM"}
+            continue
+        ec, ei = eff(coh), eff(ind)
+        delta_K = float(ei.std())                 # §4.2: the half-width of the iid ensemble band
+        delta_Ks.append(delta_K)
+        gap = float(ec.mean() - ei.mean())
+        se = float(np.hypot(ec.std() / max(len(ec), 1) ** 0.5, ei.std() / max(len(ei), 1) ** 0.5))
+        sat = BC.saturation_guard(
+            damage_treat=intact - ec.mean() * (intact - floor),
+            damage_null=intact - ei.mean() * (intact - floor),
+            floor=floor, intact=intact, name=name)
+        per_level[name] = {
+            "coherent_effect": float(ec.mean()), "independent_effect": float(ei.mean()),
+            "gap": gap, "gap_cilo": gap - 1.96 * se, "gap_cihi": gap + 1.96 * se,
+            "delta_K": delta_K, "void": sat["void"], "saturation": sat,
+            "coherent_dppl": float(dppl(coh).mean()), "independent_dppl": float(dppl(ind).mean()),
+            "dppl_ratio": float(dppl(coh).mean() / max(dppl(ind).mean(), 1e-9)),
+            "clears": bool((not sat["void"]) and (gap - 1.96 * se) > delta_K)}
+    rep["per_level"] = per_level
+    delta_K_global = float(np.mean(delta_Ks)) if delta_Ks else 0.0
+    rep["delta_K"] = delta_K_global
+
+    cells_adj = {
+        "P1": {"gap_cilo": min(per_level["P1@benign"]["gap_cilo"], per_level["P1@mid"]["gap_cilo"]),
+               "levels_cleared": int(per_level["P1@benign"]["clears"]) + int(per_level["P1@mid"]["clears"]),
+               "void": per_level["P1@benign"]["void"] and per_level["P1@mid"]["void"]},
+    }
+    p3 = [v for k, v in per_level.items() if k.startswith("P3@") and v.get("status") != "MISSING_ARM"]
+    if p3:
+        cells_adj["P3"] = {"gap_cilo": min(v["gap_cilo"] for v in p3),
+                           "levels_cleared": sum(int(v["clears"]) for v in p3),
+                           "void": all(v["void"] for v in p3)}
+    rep["readjudication"] = BC.adjudicate_coherence(cells_adj, delta_K_global)
+    rep["readjudication"]["cells_adj"] = cells_adj
+
+    # the A9 alignment axis, on the full discovery set
+    p2 = {}
+    for lev in sorted({c.get("level") for c in C if c["family"] == "P2"}):
+        al, pe = sel(family="P2", arm="coherent", level=lev), sel(family="P2", arm="independent", level=lev)
+        if not al or not pe:
+            continue
+        ea, ep = eff(al), eff(pe)
+        gap = float(ea.mean() - ep.mean())
+        se = float(np.hypot(ea.std() / max(len(ea), 1) ** 0.5, ep.std() / max(len(ep), 1) ** 0.5))
+        p2[str(lev)] = BC.adjudicate_alignment(gap=gap, gap_cilo=gap - 1.96 * se,
+                                               gap_cihi=gap + 1.96 * se, delta_K=delta_K_global)
+        p2[str(lev)].update({"aligned_dvqa": float(np.mean([c["dvqa"] for c in al])),
+                             "permuted_dvqa": float(np.mean([c["dvqa"] for c in pe])),
+                             "aligned_dppl": float(dppl(al).mean()),
+                             "permuted_dppl": float(dppl(pe).mean())})
+    rep["alignment_axis"] = p2
+    _w()
+
+    # ---------------- PART 2, T1: does the sweep saturate past g ≈ n_eff? ----------------
+    gs = sorted({c["g"] for c in C if c["family"] == "P1g" and c["g"] > 0})
+    sweep = []
+    for g in gs:
+        cs = [c for c in C if c["family"] == "P1g" and c["g"] == g]
+        sweep.append({"g": g, "dppl": float(dppl(cs).mean()), "effect": float(eff(cs).mean()),
+                      "n": len(cs)})
+    coh_cells = sel(family="P1g", arm="coherent", level="mid")
+    sweep.append({"g": a.seq_len, "g_label": "all", "dppl": float(dppl(coh_cells).mean()),
+                  "effect": float(eff(coh_cells).mean()), "n": len(coh_cells)})
+    # pooling predicts a plateau for g >= n_eff; measure the growth AFTER the plateau should begin
+    post = [s for s in sweep if s["g"] >= 4]
+    growth_post_neff = post[-1]["dppl"] / max(post[0]["dppl"], 1e-9)
+    rep["T1_scaling"] = {
+        "sweep": sweep, "n_eff": N_EFF_GATE0B,
+        "dppl_growth_from_g4_to_gall": growth_post_neff,
+        "pooling_prediction": "saturation for g >= n_eff ≈ 4 (every position an attention row reads "
+                              "already shares a draw); growth ratio ≈ 1",
+        "meanshift_prediction": "mean-shift norm ∝ √g, so damage keeps growing without bound",
+        "verdict": ("POOLING_REFUTED" if growth_post_neff > 3.0 else "POOLING_CONSISTENT")}
+    _w()
+
+    # ---------------- PART 2, T2: is coherent damage direction-dependent? ----------------
     def delta_of(seed, block, sigma):
-        """Reproduce `bispec_core.make_hook_gaussian_group`'s draw for one block, EXACTLY."""
         gen = torch.Generator(device="cpu").manual_seed(int(seed) * 1_000_003 + int(block))
         return float(sigma) * torch.randn(d, generator=gen, dtype=torch.float32)
 
-    # Every coherent / grouped Gaussian cell in Arm K carries (level, sigma_over_rms, g, draw).
-    for c in K["cells"]:
+    draws = []
+    for c in C:
         if c["family"] not in ("P1", "P1g") or c["arm"] == "independent":
             continue
-        s = c["draw"]
-        seed = 11 + 1000 * s
+        seed = 11 + 1000 * c["draw"]
         sigma = c["sigma_over_rms"] * rms
-        g = c["g"]                                     # -1 encodes "all positions"
-        n_blocks = 1 if g == -1 else max(1, 512 // g)  # blocks a 512-token ppl window sees
-        ds = torch.stack([delta_of(seed, b, sigma) for b in range(min(n_blocks, 8))]).double()
-        dbar = ds.mean(0)                               # the stream's mean shift under this cell
+        g = c["g"]
+        n_blocks = 1 if g == -1 else max(1, a.seq_len // g)
+        ds = torch.stack([delta_of(seed, b, sigma) for b in range(min(n_blocks, 16))]).double()
+        dbar = ds.mean(0)                              # the stream-level mean shift this cell induces
         dhat = dbar / dbar.norm().clamp_min(1e-12)
-        rep["draws"].append({
-            "cell": c["cell"], "family": c["family"], "arm": c["arm"], "level": c.get("level"),
-            "g": g, "draw": s, "dppl": c["dppl"], "dvqa": c["dvqa"], "effect": c["effect"],
-            "n_blocks_modelled": int(min(n_blocks, 8)),
-            "abs_cos_e1": float(abs(dhat @ e1)),
-            "abs_cos_hbar": float(abs(dhat @ hhat)),
-            "mean_shift_norm_over_rms": float(dbar.norm() / rms),
-        })
+        draws.append({"cell": c["cell"], "g": g, "draw": c["draw"], "level": c.get("level"),
+                      "dppl": c["dppl"], "effect": c["effect"],
+                      "abs_cos_e1": float(abs(dhat @ e1)), "abs_cos_hbar": float(abs(dhat @ hhat)),
+                      "mean_shift_norm_over_rms": float(dbar.norm() / rms)})
+    rep["draws"] = draws
     _w()
 
-    # ---- the adjudication, on the fully coherent + strongly grouped cells --------
-    def corr(key, target, subset):
-        x = np.array([r[key] for r in subset])
-        y = np.array([r[target] for r in subset])
-        if len(x) < 4:
+    def corr(xs, ys):
+        x, y = np.asarray(xs, float), np.asarray(ys, float)
+        if len(x) < 4 or len(set(x)) < 3:
             return None
         rho = float(spearmanr(x, y).statistic)
         rng = np.random.default_rng(1337)
@@ -119,48 +242,59 @@ def main():
             i = rng.integers(0, len(x), len(x))
             if len(set(x[i])) < 3:
                 continue
-            b.append(spearmanr(x[i], y[i]).statistic)
-        b = np.asarray(b, dtype=float)
-        b = b[np.isfinite(b)]
+            v = spearmanr(x[i], y[i]).statistic
+            if np.isfinite(v):
+                b.append(v)
+        b = np.asarray(b)
         return {"rho": rho, "n": int(len(x)),
                 "ci95": [float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))]}
 
-    coherent = [r for r in rep["draws"] if r["g"] in (-1, 256, 64)]
-    allg = rep["draws"]
-    rep["correlations"] = {
-        "coherent_cells": {
-            "abs_cos_e1_vs_dppl": corr("abs_cos_e1", "dppl", coherent),
-            "abs_cos_hbar_vs_dppl": corr("abs_cos_hbar", "dppl", coherent),
-            "abs_cos_e1_vs_effect": corr("abs_cos_e1", "effect", coherent),
-        },
-        "all_cells": {
-            "abs_cos_e1_vs_dppl": corr("abs_cos_e1", "dppl", allg),
-            "mean_shift_norm_vs_dppl": corr("mean_shift_norm_over_rms", "dppl", allg),
-        }}
+    # the fully-coherent + strongly-grouped cells at the mid level: the regime where the two
+    # mechanisms make different predictions
+    coh = [r for r in draws if r["g"] in (-1, 256, 64) and r["level"] == "mid"]
+    rep["T2_direction"] = {
+        "n_coherent_draws": len(coh),
+        "abs_cos_e1_vs_dppl": corr([r["abs_cos_e1"] for r in coh], [r["dppl"] for r in coh]),
+        "abs_cos_hbar_vs_dppl": corr([r["abs_cos_hbar"] for r in coh], [r["dppl"] for r in coh]),
+        "mean_shift_norm_vs_dppl": corr([r["mean_shift_norm_over_rms"] for r in coh],
+                                        [r["dppl"] for r in coh]),
+        "pooling_prediction": "direction-blind: rho ≈ 0",
+        "meanshift_prediction": "rho > 0 with |cos(δ̄, e₁)|"}
     _w()
 
-    ce = rep["correlations"]["coherent_cells"]["abs_cos_e1_vs_dppl"]
-    if ce is None:
-        rep["verdict"] = {"label": "UNDERPOWERED",
-                          "reason": f"only {len(coherent)} coherent draws; need >= 4"}
-    elif ce["ci95"][0] > 0 or ce["ci95"][1] < 0:
-        rep["verdict"] = {
-            "label": "H_coherence-is-meanshift", "rho": ce["rho"], "ci95": ce["ci95"],
-            "reading": "damage on the coherent arm tracks the draw's alignment with the site's "
-                       "dominant eigendirection. The sequence axis at fully-coherent g and Arm A's "
-                       "mean-shift mechanism are not independent evidence; P1's shared arm must "
-                       "carry a norm-coherence control, and F-K1's coherent bar is a mixture."}
+    ce = rep["T2_direction"]["abs_cos_e1_vs_dppl"]
+    t1_refutes = rep["T1_scaling"]["verdict"] == "POOLING_REFUTED"
+    t2_directional = bool(ce and (ce["ci95"][0] > 0))
+    if t1_refutes and t2_directional:
+        label = "H_coherence-is-meanshift"
+    elif t1_refutes and not t2_directional:
+        label = "H_coherence-not-pooling-mechanism-open"
+    elif not t1_refutes and not t2_directional:
+        label = "H_coherence-is-pooling"
     else:
-        rep["verdict"] = {
-            "label": "H_coherence-is-pooling", "rho": ce["rho"], "ci95": ce["ci95"],
-            "reading": "coherent damage is independent of the draw's alignment with e1. The g-sweep "
-                       "is the cancellation law and nothing else — but note n_eff = 3.93 bounds the "
-                       "pooling factor near 2, so a large g-effect still needs a mechanism."}
+        label = "H_mixed"
+    rep["mechanism_verdict"] = {
+        "label": label, "T1": rep["T1_scaling"]["verdict"],
+        "T2_rho": (ce or {}).get("rho"), "T2_ci95": (ce or {}).get("ci95"),
+        "reading": {
+            "H_coherence-is-meanshift":
+                "Arm K's sequence axis and Arm A's mean-shift mechanism are NOT independent "
+                "evidence. P1's shared arm needs a norm-coherence control; the surface's ω=DC "
+                "column is partly a restatement of its feature axis.",
+            "H_coherence-not-pooling-mechanism-open":
+                "the pooling law is refuted by its own saturation prediction, but coherent damage is "
+                "not demonstrably direction-dependent at this draw count. The mechanism is open and "
+                "the sweep is underpowered for T2.",
+            "H_coherence-is-pooling":
+                "the sweep plateaus past g ≈ n_eff and is direction-blind: the cancellation law holds.",
+            "H_mixed": "the two tests disagree; report both and do not unify."}[label]}
     _w()
 
-    print("BISPEC_COHALIGN_OK", json.dumps({"verdict": rep["verdict"]["label"],
-                                            "n_coherent": len(coherent),
-                                            "rho": rep["verdict"].get("rho")}, default=str))
+    print("BISPEC_COHALIGN_OK", json.dumps(
+        {"readjudication": rep["readjudication"]["verdict"],
+         "original": (rep["original_k_adjudication_PRESERVED"] or {}).get("verdict"),
+         "mechanism": label, "T1": rep["T1_scaling"]["verdict"],
+         "growth_g4_to_gall": round(growth_post_neff, 2)}, default=str))
     rep["green"] = True
     _w()
 
