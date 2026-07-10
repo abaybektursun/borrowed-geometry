@@ -49,9 +49,13 @@ import pathlib
 # matched-norm random controls, drove VQA to exactly 0.0000 and Dppl to 1e120, and H_mean-shift
 # fired on a dead grid. REGRAIN R18's +3sigma is norm 28.3 = 21% of the residual norm; the top rung
 # here reproduces that.
-ALPHAS = (-0.21, -0.15, -0.10, -0.05, -0.02, 0.02, 0.05, 0.10, 0.15, 0.21)   # x mean ||x||
-TOP_ALPHA = 0.21
+# REGRAIN R18's own grid, in ITS OWN units: alpha * sigma_1 * v_1, where v_1 is PC1 of the
+# B*-union's CONTRIBUTION cloud and sigma_1 = 9.4337 is the std of the cloud's projection on it
+# (regrain_pipeB/out/f_steer/metrics.json::pca.sigma[0]). alpha=+3 gives a vector of norm 28.3.
+ALPHAS = (-3.0, -2.0, -1.0, -0.5, -0.25, 0.25, 0.5, 1.0, 2.0, 3.0)
+TOP_ALPHA = 3.0
 GAIN_FRAC_CEILING = 1.25       # a matched null must REPRODUCE the collapse, not exceed it
+N_PCA_ROWS = 40000
 N_RAND = 3
 N_ITEMS = 160
 GAIN_FRAC_THRESHOLD = 0.8       # frozen (spec §6)
@@ -65,6 +69,7 @@ def main():
     ap.add_argument("--harvest-s3", required=True)
     ap.add_argument("--site", default="L0")
     ap.add_argument("--n-items", type=int, default=N_ITEMS)
+    ap.add_argument("--cdisc-s3", required=True, help="regrain_c_disc/out — the B* atom list")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -77,12 +82,13 @@ def main():
     from infra.aws_pg.jobs import _regrain_shared as RS
     from infra.aws_pg.jobs.bispec_gate0 import bispec_split
     from infra.pg import bispec_core as BC
+    from infra.pg import grain_bsf as GB
     from infra.pg import inherit_pg1 as IP
     from infra.pg import regrain_core as RC
 
     RS.install_pg()
     L = int(a.site[1:])
-    rep = {"object": "bispec_a_v1", "site": a.site, "alphas_frac_of_residual_norm": list(ALPHAS),
+    rep = {"object": "bispec_a_v1", "site": a.site, "alphas_over_contribution_sigma1": list(ALPHAS),
            "label": "DISCOVERY / EXPLORATORY",
            "precedence": "H_mean-shift tested FIRST — cheapest, strongest, and the author's own "
                          "favourite (B7); it gets the first chance to win",
@@ -118,21 +124,52 @@ def main():
     meta = json.loads(RS.fetch(f"{a.harvest_s3}/harvest_meta.json",
                                "/tmp/bispec/harvest_meta.json").read_text())
     shard0 = meta["shards"][a.site][0]
+    # f_steer built the contribution PCA on 40k rows; reproduce that sample size.
     X = torch.load(RS.fetch(f"{a.harvest_s3}/{shard0}", f"/tmp/bispec/shards/{shard0}"),
-                   map_location="cpu", weights_only=False)["X"][:8192].double()
+                   map_location="cpu", weights_only=False)["X"][:N_PCA_ROWS].double()
     d = X.shape[1]
 
-    # the traversal direction: the site's top eigendirection (the L0 object R18's PC1 tracks)
-    v1 = basis[:, 0].clone()
-    sigma1 = float(spec[0].sqrt())                       # reported, no longer the amplitude scale
-    xnorm = float(X.norm(dim=1).mean())                  # the scale the perturbation is measured in
-    rep["amplitude_scale"] = {
-        "mean_residual_norm": xnorm, "sqrt_lambda1": sigma1,
-        "top_alpha_frac_of_residual_norm": TOP_ALPHA,
-        "top_alpha_vector_norm": TOP_ALPHA * xnorm,
-        "regrain_R18_reference": {"vector_norm_at_plus3sigma": 28.3, "frac_of_residual_norm": 0.21},
-        "note": "alpha is a FRACTION of the mean residual norm. The first launch scaled by "
-                "sqrt(lambda1)=88.8 and saturated every cell, including the random controls."}
+    # ---- R18's ACTUAL direction, rebuilt: PC1 of the B*-union's contribution cloud -------------
+    # Two earlier launches traversed the wrong vector. The first used sqrt(lambda1)=88.8 as the
+    # amplitude scale and saturated every cell including the random controls; the second corrected
+    # the scale but still traversed e1, the top eigendirection of Sigma, where a 21%-of-norm
+    # perturbation moves VQA by ~0.02. R18's v1 is PC1 of the CONTRIBUTION cloud of the B*-union --
+    # a different vector in a different basis -- and its sigma1 = 9.4337 is the std of the cloud's
+    # projection on it. Rebuilt here exactly as regrain_f_steer built it.
+    cd = json.loads(RS.fetch(f"{a.cdisc_s3}/c_disc.json", "/tmp/bispec/c_disc.json").read_text())
+    bstar = [int(x) for x in cd["bstar"]]
+    med_s = int(cd["median_seed"])
+    assert int(cd["L"]) == L, f"B* lives at L{cd['L']}, not {a.site}"
+    nm = RS.dict_bank_name("primary", 1, med_s)
+    src = f"{RS.GRAIN_DICTS_L0}/{nm}" if med_s == 0 else f"{a.cdisc_s3}/{nm}"
+    ae, _c, _q, _m = GB.load_dict_bank(RS.fetch(src, f"/tmp/bispec/{nm}"))
+    ae = ae.to("cuda").eval()
+    Db = RC.decoder_matrix(ae)[:, bstar].float().cuda()
+    with torch.inference_mode():
+        xs = X[:N_PCA_ROWS].float().cuda()
+        fcode = ae.encode(xs, use_threshold=True)
+        contrib = fcode[:, bstar] @ Db.T
+        fired = contrib.abs().sum(1) > 0
+        Cc = contrib[fired].double()
+        mu = Cc.mean(0)
+        _U, S, Vh = torch.linalg.svd(Cc - mu, full_matrices=False)
+        v1 = Vh[0].cpu().clone()
+        sigma1 = float(S[0] / max(1, Cc.shape[0] - 1) ** 0.5)
+    del xs, fcode, contrib, Cc, _U, S, Vh
+    torch.cuda.empty_cache()
+    xnorm = float(X.norm(dim=1).mean())
+    rep["direction_source"] = {
+        "object": "PC1 of the B*-union contribution cloud (regrain_f_steer construction, verbatim)",
+        "bstar_len": len(bstar), "median_seed": med_s, "n_fired_rows": int(fired.sum()),
+        "sigma1": sigma1, "regrain_f_steer_sigma1": 9.433703479082313,
+        "top_alpha_vector_norm": TOP_ALPHA * sigma1,
+        "regrain_R18_vector_norm_at_plus3sigma": 28.3,
+        "mean_residual_norm": xnorm,
+        "sqrt_lambda1_of_Sigma": float(spec[0].sqrt()),
+        "cos_with_Sigma_e1": float(abs(v1 @ basis[:, 0]) / v1.norm()),
+        "note": "the amplitude scale is sigma1 of the CONTRIBUTION coordinate, not sqrt(lambda1) of "
+                "Sigma; the two differ by ~9.4x and the earlier runs saturated on the latter."}
+    assert abs(sigma1 - 9.4337) < 1.5, f"sigma1 {sigma1} does not reproduce f_steer's 9.4337"
     # A2(iii): the cross-term telemetry that makes H_mean-shift testable
     tele = BC.cross_term_telemetry(X, v1)
     hb_dir = hbar / hbar.norm()
@@ -181,7 +218,7 @@ def main():
     dirs += [(f"rand{i}", r) for i, r in enumerate(rand_dirs)]
     for name, v in dirs:
         for al in ALPHAS:
-            amp = al * xnorm
+            amp = al * sigma1
             hk, vv = BC.make_hook_traverse(v, amp)
             cell("A1_dose", name, al, lambda h=hk: h, amp_abs=abs(amp))
 
@@ -189,7 +226,7 @@ def main():
     # c_t(α) = ‖x_t + α σ₁ v₁‖ / ‖x_t‖, computed from the banked rows and applied as a pure rescale.
     # No direction information survives this hook — only the per-token norm trajectory does.
     for al in ALPHAS:
-        amp = al * xnorm
+        amp = al * sigma1
         gains = BC.gains_for_alpha(X, v1, amp)          # (n_rows,) — the empirical gain distribution
         gmean = float(gains.mean())
 
