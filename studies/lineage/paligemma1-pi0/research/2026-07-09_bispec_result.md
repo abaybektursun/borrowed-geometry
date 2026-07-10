@@ -326,7 +326,71 @@ a direction the data already fully occupies.
 The alignment axis exists but only above a quantization step where the lattice structure matters.
 At Δ = 0.4·rms the corruption's marginals are the whole story; at Δ = 0.8·rms they are not.
 
-### R11 — Arm S (the surface) — *in execution*
+### R11 — **Arm S: the surface. The sequence axis REVERSES SIGN by feature band, and energy does not order deletion damage**
+
+`results/bispec_s/out/metrics.json`, L0, 140 cells, 160 discovery items, n_seq = 120. Bands are the
+frozen Σ quantile bands, ranks **[1, 10, 575, 880, 582]**. Per-token injected energy is matched across
+bands (the coefficient vector is normalized to the unit sphere; without that the injected energy would
+have been σ²·k and the surface would have measured band *rank*).
+
+**S1 — the finite-radius disclosure has teeth.** At the upper amplitude (‖δ_t‖ = 0.4·‖x_t‖) **48 of 60**
+add-cells are dead or saturated (Δppl reaches **1.96e11** in band4 × dc). That is a floor, not a
+surface, and no coefficient computed across it means anything. At the lower amplitude
+(‖δ_t‖ = 0.2·‖x_t‖) only **3 of 60** are dead. **Everything below reads the 0.2 surface.**
+
+**S2 — the readouts are substantially, but not disjointly, supported.** `support_overlap` (frozen
+formula, within-sign, q = 0.75) at amp 0.2 = **0.40**. §14's **B5 predicted < 0.3 and MISSES** — the
+VQA and ppl surfaces share 2 of their 5 darkest cells. (At amp 0.4 the coefficient reads 0.80, but it
+is computed over dead cells and is not reported as a result.)
+
+**S3 — the sequence coordinate reverses sign between the full space and a low-rank band.**
+
+| add, amp 0.2 | dc (coherent) | sin1 | sin4 | white (incoherent) |
+|---|---|---|---|---|
+| band1 Δppl | 4.79 | 9.92 | 4.83 | **2236** |
+| band1 ΔVQA | −0.060 | −0.144 | −0.021 | −0.040 |
+| band4 Δppl | **67.5** | 13.0 | 7.19 | 1.31 |
+| band4 ΔVQA | **−0.177** | −0.035 | −0.015 | +0.003 |
+
+In the **full space** (Arm K's P1) coherent noise costs far more than incoherent noise. Inside
+**band1** (rank 10, the 50–80 % energy shell) incoherent noise costs **467×** more on ppl than
+coherent noise (2236 vs 4.79). In **band4** (the 99–100 % tail) the ordering flips back: coherent
+costs 52× more than incoherent (67.5 vs 1.31).
+
+> **The sequence axis is not a property of the perturbation. It is a property of the (band × sign)
+> cell it sits in.** Which is exactly the conditionality Arm S was built to map, and exactly the
+> `H_conditional` landing §4.3 named as "the most informative of all."
+
+**S4 — a clean readout dissociation in one cell.** `band1 × white` at amp 0.2 raises blank-image ppl
+from 22.43 to **2258** while moving VQA by only **−0.040**. A perturbation can destroy the language
+model and leave the visual question-answering path essentially intact.
+
+**S5 — the delete-side sequence coordinate is nearly inert where the energy lives.** At matched
+mean-square (`DEL_MS_TARGET = 0.25`), the dc/sin/white spread on ppl is **1.22× / 1.36× / 1.40×** in
+bands 0–2, rising to 5.6× and 9.3× only in bands 3–4 where the absolute damage is 0.1–4 ppl. Combined
+with A5's structural separation of ω_add and ω_del, this says the two signs' sequence coordinates are
+not merely different objects — one of them barely exists.
+
+**S6 — energy does not order deletion damage at band grain.**
+
+| band | rank | energy removed | Δppl (full deletion) | ΔVQA |
+|---|---|---|---|---|
+| band0 | 1 | **0.7022** | +517.9 | −0.192 |
+| band1 | 10 | 0.0999 | +311.4 | −0.398 |
+| **band2** | 575 | **0.1479** | **+3487.2** | **−0.577** (at the dead floor) |
+| band3 | 880 | 0.0400 | +96.9 | −0.244 |
+| band4 | 582 | 0.0100 | +28.4 | −0.158 |
+
+Removing the single direction that carries **70.2 %** of the centered residual trace costs **7× less
+ppl** than removing the 575 directions that carry **14.8 %**. Neither energy nor rank alone orders the
+damage.
+
+This does **not** contradict REGRAIN R1b. R1b is a *matched-energy, matched-rank* statement: among
+rank-25 subspaces removing the same energy, direction does not matter (and R4 above shows that
+ensemble genuinely had room to differ). S6 is an *unmatched* comparison across ranks and energies, and
+it establishes the complementary fact: **across cells, energy is not a sufficient statistic for
+deletion damage.** The two results together bound the energy law precisely — it holds *within* a
+level set and fails *across* them.
 
 ### R12 — **Arm A: R18's direction survives the mean-shift null, and it is NOT Arm K's object**
 
@@ -411,8 +475,8 @@ re-running.
 | B2 | K/P1g | fit exponent ∈ [−0.6,−0.4]; **measured n_eff 10²-ish** | n_eff pooled median **3.93**; the sweep does not saturate past g≈4, so the pooling law itself is refuted | **MISS** (both legs) |
 | B3 | K/P2 | permuted quant loses ≥ half its VQA damage | permuted is **3.1× worse** at Δ=0.8; inert at Δ=0.4; the cell was mis-named (A9) | **MISS** |
 | B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | shared/per-token = **1.6×** (r64), **2.0×** (r128); both clear on ppl | **HIT, small** |
-| B5 | S | disjoint support; overlap < 0.3 | pending | — |
-| B6 | S named rows | U_unt row separates from its band twin | in execution (V1) | — |
+| B5 | S | disjoint support; overlap < 0.3 | **0.40** at the interpretable amplitude (0.80 at the saturated one, not reported) | **MISS**, narrowly |
+| B6 | S named rows | U_unt row separates from its band twin | in execution (V1 banks the row) | — |
 | B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | `gain_frac = 0.0042`. The gain cell reproduces **0.4 %** of the collapse | **MISS** (the author's own lead, refuted) |
 | B8 | W | **H_stratified** | in execution | — |
 | B9 | V2 | **H_thin-ball** — 25%-energy diameter < 0.3× unconstrained | energy ratio **0.8864** ⇒ `H_isotropy` | **MISS** |
