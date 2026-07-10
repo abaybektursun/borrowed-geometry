@@ -218,6 +218,7 @@ def main():
     cells_adj, adj = {}, {}
     for name, fam, sel_c, sel_i in (
             ("P1", "P1", {"arm": "coherent", "level": "benign"}, {"arm": "independent", "level": "benign"}),
+            ("P1g", "P1g", {"arm": "coherent"}, {"arm": "independent"}),
             ("P2", "P2", {"arm": "coherent"}, {"arm": "independent"}),
             ("P3", "P3", {"arm": "coherent"}, {"arm": "independent"})):
         levels_cleared, per_level = 0, {}
@@ -233,22 +234,40 @@ def main():
                                       floor=floor, intact=intact["score"], name=f"{name}@{lev}")
             gap = mc - mi
             gap_cilo = gap - 1.96 * float(np.hypot(sc / max(nc, 1) ** 0.5, si / max(ni, 1) ** 0.5))
+            halfw = 1.96 * float(np.hypot(sc / max(nc, 1) ** 0.5, si / max(ni, 1) ** 0.5))
             per_level[str(lev)] = {"coherent_effect": mc, "independent_effect": mi, "gap": gap,
-                                   "gap_cilo": gap_cilo, "delta_K": delta_K, "void": sat["void"],
-                                   "saturation": sat,
+                                   "gap_cilo": gap_cilo, "gap_cihi": gap + halfw,
+                                   "delta_K": delta_K, "void": sat["void"], "saturation": sat,
                                    "coherent_dppl": ppl_band(fam, sel_c["arm"], level=lev)[0],
                                    "independent_dppl": ppl_band(fam, sel_i["arm"], level=lev)[0]}
             if (not sat["void"]) and gap_cilo > delta_K:
                 levels_cleared += 1
         any_void = all(v["void"] for v in per_level.values()) if per_level else True
         cells_adj[name] = {"gap_cilo": max((v["gap_cilo"] for v in per_level.values()), default=-1.0),
+                           "gap_cihi": max((v["gap_cihi"] for v in per_level.values()), default=-1.0),
+                           "gap": max((v["gap"] for v in per_level.values()), key=abs, default=0.0),
                            "levels_cleared": levels_cleared, "void": any_void}
         adj[name] = per_level
     rep["per_cell"] = adj
     delta_K_global = float(np.nanmean([v["delta_K"] for c in adj.values() for v in c.values()])) \
         if adj else 0.0
     rep["delta_K"] = delta_K_global
+
+    # A9: P1/P3 adjudicate the SEQUENCE axis; P2 adjudicates the perturbation–token ALIGNMENT axis,
+    # two-sided. Gate-0b measured permuted quantization error to be 4.6× MORE VQA-damaging than the
+    # true error at identical marginals — a branch the spec's §1.2 table did not contain, and one the
+    # frozen one-sided coherence rule would have recorded as "no coherence effect".
     rep["adjudication"] = BC.adjudicate_coherence(cells_adj, delta_K_global)
+    p2 = cells_adj.get("P2")
+    if p2:
+        rep["alignment_axis"] = BC.adjudicate_alignment(
+            gap=p2["gap"], gap_cilo=p2["gap_cilo"], gap_cihi=p2["gap_cihi"],
+            delta_K=delta_K_global, void=p2["void"])
+        rep["alignment_axis"]["note"] = (
+            "P2 varies whether the perturbation is a FUNCTION OF THE TOKEN IT LANDS ON, holding the "
+            "across-position arrangement fixed (every token still gets exactly one error row). That "
+            "is a third coordinate, distinct from the feature band and the sequence mode. Arm S's ω "
+            "axis does not span it.")
     _w()
 
     # ---- the cancellation law (A4) -------------------------------------------

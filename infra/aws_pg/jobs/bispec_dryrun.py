@@ -291,6 +291,25 @@ def main():
     }
     check("armK_branches_reachable", all(v["verdict"] == k for k, v in kb.items()),
           got={k: v["verdict"] for k, v in kb.items()})
+    # A9: P2 must NOT be able to swing the sequence-axis verdict.
+    with_p2 = BC.adjudicate_coherence(
+        {"P1": {"gap_cilo": 0.9, "levels_cleared": 2}, "P3": {"gap_cilo": 0.8, "levels_cleared": 2},
+         "P2": {"gap_cilo": -9.0, "levels_cleared": 0}}, 0.1)
+    check("armK_p2_excluded_from_sequence_axis",
+          with_p2["verdict"] == "H_coherence" and with_p2["excluded_from_axis"] == ["P2"],
+          verdict=with_p2["verdict"], excluded=with_p2["excluded_from_axis"])
+    # A9: the alignment axis is two-sided and its THREE branches are reachable, including the branch
+    # Gate-0b actually observed (aligned corruption strictly LESS damaging than its shuffled twin).
+    al = {
+        "aligned_more_damaging": BC.adjudicate_alignment(gap=0.5, gap_cilo=0.4, gap_cihi=0.6, delta_K=0.1),
+        "aligned_LESS_damaging": BC.adjudicate_alignment(gap=-0.5, gap_cilo=-0.6, gap_cihi=-0.4, delta_K=0.1),
+    }
+    inert = BC.adjudicate_alignment(gap=0.0, gap_cilo=-0.05, gap_cihi=0.05, delta_K=0.1)
+    check("alignment_axis_two_sided",
+          all(v["verdict"] == "H_alignment-matters" and v["sign"] == k for k, v in al.items())
+          and inert["verdict"] == "H_alignment-inert",
+          got={k: (v["verdict"], v.get("sign")) for k, v in al.items()}, inert=inert["verdict"],
+          note="the observed Gate-0b branch (permuted quant 4.6x worse) must be expressible")
 
     # Arm A — all four branches reachable
     base = dict(gain_frac_threshold=0.8, rand_asym_hi=0.05)

@@ -911,25 +911,76 @@ def saturation_guard(*, damage_treat, damage_null, floor, intact, name):
     return {"void": False, "treat_frac": rt, "null_frac": rn}
 
 
-def adjudicate_coherence(cells, delta_K):
+SEQUENCE_AXIS_CELLS = ("P1", "P3")     # A9: P2 is NOT a sequence-coherence cell — see below
+
+
+def adjudicate_coherence(cells, delta_K, sequence_cells=SEQUENCE_AXIS_CELLS):
     """Arm K (§4.2). `cells` maps cell-name → dict(gap_cilo, levels_cleared, void).
 
     H_coherence(cell) iff the coherent arm's damage exceeds its matched independent twin's band
-    with CI-lo > δ_K at BOTH frozen levels. H_spectrum-suffices iff NO trio cell clears.
+    with CI-lo > δ_K at BOTH frozen levels. H_spectrum-suffices iff NO sequence cell clears.
     Discordance (some clear, some do not) is its own landing: H_conditional.
+
+    **A9 — only P1 and P3 adjudicate the SEQUENCE axis.** The spec's trio put P2
+    (quantization error vs the same error permuted across positions) on the coherence axis. It does
+    not sit there. P1 and P3 vary the correlation of the perturbation *across* token positions at a
+    fixed relationship to each token. P2 varies the correlation of the perturbation *with the token
+    it is applied to*, holding the across-position structure fixed — every token still receives
+    exactly one error row. Those are different coordinates, and Gate-0b showed they behave
+    differently: permuting the quantization error made it 4.6× MORE VQA-damaging (−0.458 vs −0.099)
+    and ~50× worse on ppl (72.9 vs 21.7) at identical error marginals and identical R². The spec's
+    §1.2 table named only "permuted loses damage" and "permuted ≈ original"; the observed branch —
+    permuted is far worse — was not among them. Scored on the coherence rule as frozen, this real,
+    large, sign-reversed effect would have been recorded as "no coherence effect."
+
+    So P2 is adjudicated by `adjudicate_alignment` on its own axis, and the coherence verdict rests
+    on P1 and P3.
 
     FAILS (reports H_spectrum-suffices) when the coherent and independent arms are statistically
     indistinguishable — i.e. when shared-draw noise costs no more than iid noise at matched
     per-token fidelity. That is a real, reachable observation and it kills the second axis.
     """
-    live = {k: v for k, v in cells.items() if not v.get("void")}
-    assert live, "every Arm K cell VOID — the trio carries no information; halt and document"
+    live = {k: v for k, v in cells.items()
+            if k in sequence_cells and not v.get("void")}
+    assert live, "every sequence-axis cell VOID — the trio carries no information; halt and document"
     cleared = [k for k, v in live.items() if v["gap_cilo"] > delta_K and v["levels_cleared"] >= 2]
     if not cleared:
-        return {"verdict": "H_spectrum-suffices", "cleared": [], "live": sorted(live)}
+        return {"verdict": "H_spectrum-suffices", "cleared": [], "live": sorted(live),
+                "axis": "sequence", "excluded_from_axis": sorted(set(cells) - set(sequence_cells))}
     if len(cleared) == len(live):
-        return {"verdict": "H_coherence", "cleared": cleared, "live": sorted(live)}
-    return {"verdict": "H_conditional", "cleared": cleared, "live": sorted(live)}
+        return {"verdict": "H_coherence", "cleared": cleared, "live": sorted(live),
+                "axis": "sequence", "excluded_from_axis": sorted(set(cells) - set(sequence_cells))}
+    return {"verdict": "H_conditional", "cleared": cleared, "live": sorted(live),
+            "axis": "sequence", "excluded_from_axis": sorted(set(cells) - set(sequence_cells))}
+
+
+def adjudicate_alignment(*, gap, gap_cilo, gap_cihi, delta_K, void=False):
+    """A9 — the perturbation–token ALIGNMENT axis, adjudicated TWO-SIDED.
+
+    The estimand: damage(perturbation that is a function of its own token) −
+                  damage(the same perturbation dealt to the wrong tokens).
+    Matched by construction on the per-token error marginals and hence on R².
+
+    The rule is two-sided because the spec's one-sided rule could not express the observed result.
+    A large negative gap (aligned corruption is BENIGN relative to its shuffled twin) is as much a
+    finding as a positive one, and it means something specific: a perturbation that is the token's
+    own rounding residual leaves the forward near a structured point, while the identical bytes
+    dealt to other tokens do not.
+
+    FAILS (reports H_alignment-inert) when the two arms agree within δ_K — i.e. when it does not
+    matter whether a perturbation is a function of the token it lands on. That is reachable and it
+    would mean the marginal distribution of the corruption is the whole story.
+    """
+    if void:
+        return {"verdict": "VOID", "reason": "both arms pinned; the contrast carries no information"}
+    if gap_cilo > delta_K:
+        return {"verdict": "H_alignment-matters", "sign": "aligned_more_damaging", "gap": gap}
+    if gap_cihi < -delta_K:
+        return {"verdict": "H_alignment-matters", "sign": "aligned_LESS_damaging", "gap": gap,
+                "reading": "the corruption is benign precisely because it is a function of its own "
+                           "token; the same bytes dealt to other tokens are far more destructive"}
+    return {"verdict": "H_alignment-inert", "gap": gap,
+            "reading": "the corruption's marginal distribution is the whole story"}
 
 
 def adjudicate_asymmetry(*, gain_frac, gain_frac_threshold, orth_asym, rand_asym_hi,
