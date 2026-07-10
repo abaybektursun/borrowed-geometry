@@ -78,6 +78,9 @@ def main():
     ap.add_argument("--ppl-window", type=int, default=512)
     ap.add_argument("--ft-tasks", default="")
     ap.add_argument("--n-sigma-windows", type=int, default=40)
+    ap.add_argument("--repaired", action="store_true",
+                    help="V1r: scope-matched ppl anchor + pure-projection transport (see §V1r below)")
+    ap.add_argument("--all-layers", type=int, default=18)
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -112,8 +115,12 @@ def main():
     _w()
 
     api = HfApi()
-    print("[v1] building U_unt from the consensus q_proj Gram over the ft cloud ...", flush=True)
-    U_unt, repos, shas, base_sha = _build_u_unt(api, [k], [L], a.ft_tasks)
+    # V1r: build U_unt at EVERY layer in one pass. The consensus Gram is accumulated per layer
+    # anyway, so the all-layer wiring anchor costs nothing extra — and without it the ppl clause
+    # compares a 1-layer ablation against FUNC's ALL-LAYER +49.14 constant (bug 1).
+    want = list(range(a.all_layers)) if a.repaired else [L]
+    print(f"[v1] building U_unt at layers {want} from the consensus q_proj Gram ...", flush=True)
+    U_unt, repos, shas, base_sha = _build_u_unt(api, [k], want, a.ft_tasks)
     U = torch.as_tensor(np.asarray(U_unt[(L, k)]), dtype=torch.float64)     # (2048,k) in q_proj-INPUT space
     rep["u_unt"] = {"n_ft": len(repos), "base_sha": base_sha[:12], "shape": list(U.shape)}
     # bank IMMEDIATELY: the consensus Gram is the expensive half of this job and a later crash
@@ -191,8 +198,31 @@ def main():
         X, y = stack([w for w in pw if w["is_conf"]])
         return P.corr_score(y, P.linear_predict(w_pos, X))
 
+    # ---- V1r wiring anchor: reproduce FUNC's ALL-LAYER Δppl (+49.14 ± 10) --------------------
+    if a.repaired:
+        Qall = {LL: torch.as_tensor(np.asarray(U_unt[(LL, k)]), dtype=torch.float64) for LL in want}
+        _pw, ppl_all = run(lambda: _InputProject(layers, Qall, dev, mdtype), "wiring/all-layers")
+        rep["wiring_anchor"] = {
+            "n_layers": len(want), "dppl_all_layers": ppl_all - base_ppl,
+            "func_anchor": FUNC_UNT_DPPL_K128, "band": 10.0,
+            "reproduces": bool(abs((ppl_all - base_ppl) - FUNC_UNT_DPPL_K128) < 10.0),
+            "why": "conserved_core's _InputProject ablates EVERY layer in Q_by_layer, and the 49.14 "
+                   "constant is FUNC's all-layer number. The first V1 run gated a SINGLE-layer "
+                   "ablation (+7.465) against it — a cross-object comparison, the same failure A1 "
+                   "removed from the spec."}
+        _w()
+        print(f"[v1] all-layer wiring anchor: Δppl={ppl_all-base_ppl:+.3f} "
+              f"(FUNC {FUNC_UNT_DPPL_K128})", flush=True)
+
     # ---- the activation Gram at the q/k input → U_unt's removed energy + the native em null ----
-    Gq = (Xd.astype(np.float64).T @ Xd.astype(np.float64)) / Xd.shape[0]
+    # V1r: the parent builds its em null on the ALL-POSITION q_proj-input Gram (_activation_grams),
+    # not on the text-block probe features. Using the text-only Gram gave an em null 200x gentler
+    # than the parent's (+1.2 ppl vs +260) — a second cross-object slip.
+    if a.repaired:
+        from infra.aws_pg.jobs.conserved_core import _activation_grams
+        Gq = _activation_grams(model, processor, dev, layers, windows, [L])[L]
+    else:
+        Gq = (Xd.astype(np.float64).T @ Xd.astype(np.float64)) / Xd.shape[0]
     trG = float(np.trace(Gq))
     e_unt = float(np.einsum("ai,ab,bi->", U.numpy(), Gq, U.numpy()) / trG)
     ev, V = np.linalg.eigh(Gq)                       # ascending
@@ -207,10 +237,17 @@ def main():
         print(f"[v1][native] {name}: pos={native[name]['pos_corr']:.4f} "
               f"dppl={native[name]['dppl']:+.3f}", flush=True)
     native["beyond_energy_excess"] = native["em_matched"]["pos_corr"] - native["U_unt"]["pos_corr"]
-    port_ok = (abs(pos_base - CC_POS_BASE) < POS_TOL
-               and abs(native["U_unt"]["pos_corr"] - CC_POS_UNT) < POS_TOL
-               and abs(native["em_matched"]["pos_corr"] - CC_POS_EM) < POS_TOL
-               and abs(native["U_unt"]["dppl"] - FUNC_UNT_DPPL_K128) < 10.0)
+    # A1's object is POSITION-decodability. The ppl clause is a wiring check and, in V1r, it is
+    # applied at the scope it was measured at (all layers) rather than at L9.
+    pos_clauses = (abs(pos_base - CC_POS_BASE) < POS_TOL
+                   and abs(native["U_unt"]["pos_corr"] - CC_POS_UNT) < POS_TOL
+                   and abs(native["em_matched"]["pos_corr"] - CC_POS_EM) < POS_TOL)
+    if a.repaired:
+        port_ok = pos_clauses and rep["wiring_anchor"]["reproduces"]
+    else:
+        port_ok = pos_clauses and abs(native["U_unt"]["dppl"] - FUNC_UNT_DPPL_K128) < 10.0
+    rep["port_clauses"] = {"position_anchors": bool(pos_clauses),
+                           "ppl_anchor_scope": "all-layers" if a.repaired else "L9-only (MIS-SCOPED)"}
     native["port_certified"] = bool(port_ok)
     rep["v1a_native"] = native
     _w()
@@ -269,8 +306,15 @@ def main():
                                  "differ and no beyond-energy claim is testable at this (k, E)"}
     _w()
 
+    # V1r bug 2: the transport identity requires a PURE PROJECTION on the residual side.
+    # make_hook_band_deletion removes UUᵀ(x − h̄), so x' − h̄ ⊥ span(U) but x' ⊥̸ span(U) — it leaves
+    # P·h̄ behind. _InputProject does x − QQᵀx. Different operators, so z' ⊥ span(U) never held, and
+    # transport_identity_check correctly reported holds=False (native pos 0.117 vs transport 0.864).
+    zero_h = torch.zeros_like(hbar_r)
+
     def res_del(Q):
-        return lambda: BC.hook_at(layers, L, BC.make_hook_band_deletion(Q.float(), hbar_r.float(), "dc"))
+        h = zero_h if a.repaired else hbar_r
+        return lambda: BC.hook_at(layers, L, BC.make_hook_band_deletion(Q.float(), h.float(), "full"))
 
     pw, ppl = run(res_del(Ures), "transport/U_res")
     trans["U_res"] = {"pos_corr": pos_of(pw), "ppl": ppl, "dppl": ppl - base_ppl}
