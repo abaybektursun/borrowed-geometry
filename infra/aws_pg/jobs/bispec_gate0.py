@@ -101,10 +101,11 @@ def main():
     assert hashes == it["hashes"], "item-stream drift — halt"
     old = RS.grain_split(hashes, name="grain_vqa")
     new = bispec_split(hashes, name="bispec_vqa")
-    n_moved = int((old["held"] != new["held"]).sum())
+    # enforce_split returns disc_mask / disc_idx / conf_idx — there is no `held` key.
+    n_moved = int((old["disc_mask"] != new["disc_mask"]).sum())
     rep["items"] = {"n_total": len(hashes),
-                    "grain_disc": int((~old["held"]).sum()), "grain_sealed": int(old["held"].sum()),
-                    "bispec_disc": int((~new["held"]).sum()), "bispec_sealed": int(new["held"].sum()),
+                    "grain_disc": old["n_disc"], "grain_sealed": old["n_conf"],
+                    "bispec_disc": new["n_disc"], "bispec_sealed": new["n_conf"],
                     "n_reassigned_by_resalt": n_moved,
                     "regrain_sealed_exposure": "regrain_c_sealed touched 400 grain|-sealed items once "
                                                "(REGRAIN R1); inherited rule §(iv) => re-salt. Confirmed, "
