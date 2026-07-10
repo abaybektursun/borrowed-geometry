@@ -303,6 +303,30 @@ def main():
     check("band_profile_planted", prof[2] > 0.999, profile=[round(p, 4) for p in prof])
     check("lazy_reference_is_band_energy",
           BC.lazy_training_reference(bands) == bands["band_energy"])
+    # A Haar-random dW profiles onto the DIMENSION fractions, not the energy fractions. Without this
+    # reference, "the write avoids the data's top band" is a restatement of "most dimensions are not
+    # the top one" -- bands 2-4 hold 2037 of 2048 dims at the real L0.
+    rnd_ref = BC.random_write_reference(bands)
+    check("random_write_reference_is_dimension_fraction",
+          abs(sum(rnd_ref) - 1.0) < 1e-9
+          and all(abs(rnd_ref[b] - (bands["band_slices"][b][1] - bands["band_slices"][b][0]) / D) < 1e-12
+                  for b in range(len(rnd_ref))),
+          rnd_ref=[round(x, 4) for x in rnd_ref], ntk_ref=[round(x, 4) for x in bands["band_energy"]])
+    gen = torch.Generator().manual_seed(21)
+    dW_rand = torch.randn(D, 40, generator=gen, dtype=torch.float64)
+    prof_rand = BC.band_profile(dW_rand, bands)
+    check("random_dW_lands_on_random_reference",
+          max(abs(prof_rand[b] - rnd_ref[b]) for b in range(len(rnd_ref))) < 0.06,
+          profile=[round(x, 4) for x in prof_rand], reference=[round(x, 4) for x in rnd_ref])
+    # ... and it must be SEPARABLE from the NTK reference (they are different curves)
+    check("ntk_and_random_references_differ",
+          max(abs(bands["band_energy"][b] - rnd_ref[b]) for b in range(len(rnd_ref))) > 0.2)
+    # the structure adjudicator must be able to report BOTH branches
+    iso = BC.adjudicate_write_structure({"m": list(rnd_ref)}, rnd_ref)
+    stru = BC.adjudicate_write_structure({"m": [1.0] + [0.0] * (len(rnd_ref) - 1)}, rnd_ref)
+    check("write_structure_branches_reachable",
+          iso["verdict"] == "H_write-isotropic" and stru["verdict"] == "H_write-structured",
+          got=(iso["verdict"], stru["verdict"]))
     S = torch.rand(5, 3).numpy()
     check("overlap_self_is_one", abs(BC.support_overlap(S, S) - 1.0) < 1e-9)
     check("form_alignment_self_is_one", abs(BC.form_alignment(Sigma, Sigma) - 1.0) < 1e-9)

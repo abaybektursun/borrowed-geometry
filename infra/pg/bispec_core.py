@@ -900,6 +900,44 @@ def band_profile(M, bands):
     return out
 
 
+def random_write_reference(bands):
+    """The reference profile of a HAAR-RANDOM ΔW: energy splits by DIMENSION, not by variance.
+
+        profile_random(b) = rank(b) / d
+
+    This is the null Arm W was missing, and without it `H_offset` is uninterpretable. At L0 the band
+    ranks are [1, 10, 575, 880, 582], so a random write already places ≈99.5 % of its Frobenius energy
+    in bands 2–4 — exactly where the measured consensus write sits. "The write avoids the data's top
+    eigendirection" is only a finding if a random write does not avoid it *by the same margin*.
+
+    Two distinct questions, two distinct references:
+      vs `lazy_training_reference` (band ENERGY)     — is the write DATA-ALIGNED?   (NTK / lazy)
+      vs `random_write_reference`  (band DIMENSION)  — is the write STRUCTURED at all?
+    """
+    d = int(bands["basis"].shape[0])
+    return [(hi - lo) / d for lo, hi in bands["band_slices"]]
+
+
+def adjudicate_write_structure(profiles, random_ref, tol=0.05):
+    """Is the consensus write distinguishable from a Haar-random ΔW in the input eigenbasis?
+
+    H_write-structured  iff some band's profile departs the random reference by more than `tol`.
+    H_write-isotropic   iff every band matches the random reference within `tol` — in which case the
+                        write carries no information about the data's eigenbasis at all, and the
+                        `lazy_training_reference` comparison says only that 2037 of 2048 dimensions
+                        are not the top one.
+
+    FAILS (reports H_write-isotropic) when the measured profile lies on the dimension-counting curve.
+    That is a reachable observation and it would void the H_offset reading entirely.
+    """
+    dev = {k: [p[b] - random_ref[b] for b in range(len(random_ref))] for k, p in profiles.items()}
+    worst = {k: max(abs(x) for x in v) for k, v in dev.items()}
+    structured = {k: bool(v > tol) for k, v in worst.items()}
+    return {"verdict": "H_write-structured" if any(structured.values()) else "H_write-isotropic",
+            "per_matrix_worst_dev_vs_random": worst, "structured": structured,
+            "random_reference": random_ref, "tol": tol}
+
+
 def lazy_training_reference(bands):
     """The parameter-free NTK/lazy-training null: write density ∝ data covariance, i.e. the write's
     band profile equals the band's ENERGY fraction. H_ntk-aligned iff Ω's profile tracks this

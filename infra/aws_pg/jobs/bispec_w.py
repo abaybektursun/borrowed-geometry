@@ -215,12 +215,15 @@ def main():
             for b in range(len(bb["band_slices"])):
                 U = BC.band_projector(bb, b)
                 prof.append(float(torch.einsum("ai,ab,bi->", U, Om, U)) / tot)
-            profiles[f"L{L}/{t}"] = {"profile": prof, "reference": bb["band_energy"],
-                                     "space": space,
-                                     "sigma_h_alignment": None}
+            rnd = BC.random_write_reference(bb)
+            profiles[f"L{L}/{t}"] = {"profile": prof, "ntk_reference": bb["band_energy"],
+                                     "random_reference": rnd, "space": space,
+                                     "enrichment_vs_random": [prof[b] / max(rnd[b], 1e-12)
+                                                              for b in range(len(rnd))]}
             prof_flat[(f"L{L}", t)] = prof
             print(f"[w] L{L} {t}: profile={[round(x,4) for x in prof]} "
-                  f"ref={[round(x,4) for x in bb['band_energy']]}", flush=True)
+                  f"ntk_ref={[round(x,4) for x in bb['band_energy']]} "
+                  f"rand_ref={[round(x,4) for x in rnd]}", flush=True)
     rep["profiles"] = profiles
     _w()
 
@@ -241,6 +244,19 @@ def main():
         verdicts[space] = {"per_layer": per_layer,
                            "consistent": len(labels) == 1,
                            "labels": sorted(labels)}
+    # the null Arm W was missing: is the write distinguishable from a Haar-random dW at all?
+    struct = {}
+    for L in want_L:
+        for space, types in (("attn", ATTN_TYPES), ("mlp", MLP_TYPES)):
+            rnd = BC.random_write_reference(bands[space][L])
+            sl = {f"L{L}/{t}": prof_flat[(f"L{L}", t)] for t in types}
+            struct[f"L{L}/{space}"] = BC.adjudicate_write_structure(sl, rnd)
+    rep["structure_vs_random_write"] = struct
+    rep["structure_summary"] = {
+        "any_structured": any(v["verdict"] == "H_write-structured" for v in struct.values()),
+        "reading": "bands 2-4 hold 2037 of 2048 dimensions, so a Haar-random dW already places ~99.5% "
+                   "of its energy there. 'The write avoids the data's top eigendirection' is only a "
+                   "finding if a RANDOM write does not avoid it by the same margin."}
     rep["verdicts"] = verdicts
     # H_stratified at the program level iff attn and mlp land differently anywhere
     attn_lbls = set(verdicts["attn"]["labels"])
