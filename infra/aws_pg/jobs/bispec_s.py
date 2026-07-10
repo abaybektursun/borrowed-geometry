@@ -183,12 +183,14 @@ def main():
                 sigma = amp * rms
                 for s in range(N_DRAWS):
                     def rr(sg=sigma, Uu=Ug, m=mode, f=freq, ss=s):
+                        # mirror the hook exactly: unit-norm coefficients, scaled by sigma*sqrt(d)
                         gen = torch.Generator().manual_seed(3 + 1000 * ss)
-                        G = torch.randn(X.shape[0], Uu.shape[1], generator=gen).cuda()
-                        return X + sg * (G @ Uu.transpose(0, 1))
+                        G = torch.randn(X.shape[0], Uu.shape[1], generator=gen)
+                        G = (G / G.norm(dim=1, keepdim=True).clamp_min(1e-12)).cuda()
+                        return X + sg * (d ** 0.5) * (G @ Uu.transpose(0, 1))
                     cell(name, mode, freq, "add", amp, s,
                          lambda sg=sigma, Uu=Ug, m=mode, f=freq, ss=s:
-                             BC.make_hook_band_noise(Uu, sg, 3 + 1000 * ss, m, freq=f),
+                             BC.make_hook_band_noise(Uu, sg, 3 + 1000 * ss, m, freq=f, d_total=d),
                          rr if mode == "white" else None,
                          band_rank=int(U.shape[1]))
 

@@ -397,25 +397,39 @@ def make_hook_subspace_removal(U_shared, hbar, per_token, seed, d, k, pool=None)
 # ===========================================================================
 # Arm S — the bi-spectral cells.
 # ===========================================================================
-def make_hook_band_noise(U_band, sigma, seed, mode, freq=None):
-    """ADD side: δ_t = c_t · σ · U_band g_t, power confined to feature band span(U_band) and the
+def make_hook_band_noise(U_band, sigma, seed, mode, freq=None, d_total=None):
+    """ADD side: δ_t = c_t · σ√d · U_band ĝ_t, power confined to feature band span(U_band) and the
     sequence mode `mode` ∈ {dc, sin, white}.
 
       dc     → one coefficient draw g, broadcast (coherent)
       sin    → one draw g, modulated by the unit-mean-square envelope c_t
       white  → an independent draw g_t per token (incoherent)
 
+    **Per-token energy is matched ACROSS BANDS.** The coefficient vector is normalized to the unit
+    sphere before injection, so ‖δ_t‖ = σ·√d regardless of the band's rank. Without this the
+    injected energy would be σ²·k, and at L0 the bands have ranks [1, 10, 575, 880, 582] — the
+    surface would have measured band RANK (a 582× energy spread) rather than where the energy sits,
+    which is the entire point of the instrument. Caught by a live cell reporting realized
+    R² = 0.9999 for a rank-1 band at an amplitude that should have been substantial.
+
+    `d_total` is the ambient dimension (defaults to `U_band.shape[0]`), so σ is in the same units as
+    the Gaussian family's σ·rms convention: per-token energy = d·σ²·rms².
+
     Band purity is EXACT by construction (δ_t ∈ span(U_band)); the dry-run asserts it numerically
     anyway, because that is the assert whose failure would void the cell.
     """
     trk = _PositionTracker()
     k = U_band.shape[1]
+    d_amb = int(d_total if d_total is not None else U_band.shape[0])
+    scale = float(sigma) * math.sqrt(d_amb)
     cache = {}
 
     def _coef(idx, device):
+        """A unit-norm coefficient vector in the band — so ‖δ_t‖ does not depend on the band rank."""
         if idx not in cache:
             gen = torch.Generator(device="cpu").manual_seed(int(seed) * 1_000_003 + int(idx))
-            cache[idx] = torch.randn(k, generator=gen, dtype=torch.float32)
+            g = torch.randn(k, generator=gen, dtype=torch.float32)
+            cache[idx] = g / g.norm().clamp_min(1e-12)
         return cache[idx].to(device)
 
     def hook(_module, args, kwargs):
@@ -429,7 +443,7 @@ def make_hook_band_noise(U_band, sigma, seed, mode, freq=None):
         else:
             G = _coef(0, hs.device).unsqueeze(0).expand(T, k)
             c = envelope(mode, pos, freq=freq).to(hs.device, torch.float32)
-        delta = float(sigma) * (G @ U.transpose(0, 1)) * c.unsqueeze(1)
+        delta = scale * (G @ U.transpose(0, 1)) * c.unsqueeze(1)
         return rebuild((hs.float() + delta.unsqueeze(0)).to(hs.dtype))
 
     hook.tracker = trk

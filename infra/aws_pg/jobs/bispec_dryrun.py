@@ -141,6 +141,20 @@ def main():
         pur = BC.band_purity(d_.double(), U)
         check(f"band_purity_b{b}", pur > 1.0 - BC.LEAK_TOL, purity=pur, k=U.shape[1])
 
+    # 1f2. per-token INJECTED ENERGY must not depend on the band's rank. Without the unit-sphere
+    # normalization the energy is sigma^2 * k, and at L0 the band ranks are [1,10,575,880,582] --
+    # the surface would measure band rank, not where the energy sits.
+    en = {}
+    for b in range(len(bands["band_slices"])):
+        U = BC.band_projector(bands, b)
+        h = BC.make_hook_band_noise(U, sigma=1.0, seed=3, mode="dc", d_total=D)
+        dlt = _run(layers, h, [torch.zeros(1, 6, D)])[0][0]
+        en[b] = float((dlt ** 2).sum(-1).mean())
+    spread_e = max(en.values()) / min(en.values())
+    check("band_noise_energy_matched_across_ranks", spread_e < 1.02,
+          per_band_energy={k: round(v, 3) for k, v in en.items()}, want=float(D), spread=spread_e,
+          ranks=[hi - lo for lo, hi in bands["band_slices"]])
+
     # 1g. envelopes carry unit mean-square (so every ω has matched per-token energy)
     pos = torch.arange(512)
     for mode, freq in (("dc", None), ("sin", 1.0), ("sin", 4.0)):
