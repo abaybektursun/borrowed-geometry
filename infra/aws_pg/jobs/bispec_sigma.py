@@ -144,28 +144,55 @@ def main():
         assert all(p["leak_ok"] for p in purity), f"{key}: injector band leak ≥ 1% — cells VOID"
 
         # ---- the level-set dispersion frontier at the REAL Σ (V2/V3 calibration) ----
+        # A8: the ladder is built from THIS site's reachable range. R1b's "rank 25, E = 25%" is an
+        # L0 statement; at a flatter site E_max(25) can sit below 0.25 and the regime simply does
+        # not exist there. Refusing it is correct; silently clamping it would not be.
         eig = torch.linalg.eigh(Sigma)          # (evals asc, evecs) — computed ONCE, reused per draw
+        E_max = BC.max_removable_energy(Sigma, REAL_K, eig=eig)
+        ladder = [E for E in LEVELSET_E if E <= 0.95 * E_max] + [round(0.95 * E_max, 5)]
+        deg = 180.0 / 3.141592653589793
+
         haar_ref = BC.haar_frames(d, REAL_K, N_LEVELSET_DRAWS, seed=77)
         ref_disp = BC.grassmann_diameter(haar_ref)
+        ref_edisp = BC.energy_dispersion(haar_ref, Sigma)
         haar_E = [BC.removed_energy_fraction(Q, Sigma) for Q in haar_ref]
+
         frontier = []
-        for E in LEVELSET_E:
+        for E in ladder:
             frames, realized = [], []
             for s in range(N_LEVELSET_DRAWS):
                 Q, Er = BC.sample_level_set(Sigma, REAL_K, E, seed=200 + s, eig=eig)
                 frames.append(Q)
                 realized.append(Er)
             disp = BC.grassmann_diameter(frames)
-            frontier.append({"target_E": E, "realized_E": realized,
-                             "diameter": disp["diameter"], "mean_chordal": disp["mean_chordal"],
-                             "mean_max_angle_deg": disp["mean_max_angle"] * 180 / 3.14159265,
-                             "ratio_to_unconstrained": disp["diameter"] / ref_disp["diameter"]})
-            print(f"[sigma] {key} level-set E={E}: diam={disp['diameter']:.4f} "
-                  f"ratio={frontier[-1]['ratio_to_unconstrained']:.4f}", flush=True)
+            edisp = BC.energy_dispersion(frames, Sigma)
+            frontier.append({
+                "target_E": E, "realized_E": realized,
+                # the spec's statistic (B9) — reported, and expected to saturate
+                "chordal_diameter": disp["diameter"], "chordal_mean": disp["mean_chordal"],
+                "chordal_ratio_to_unconstrained": disp["diameter"] / ref_disp["diameter"],
+                "mean_min_angle_deg": disp["mean_min_angle"] * deg,
+                "mean_max_angle_deg": disp["mean_max_angle"] * deg,
+                # the A7 statistic — dispersion of the REMOVED-ENERGY operator
+                "energy_mean_distance": edisp["mean_distance"],
+                "energy_mean_alignment": edisp["mean_alignment"],
+                "energy_ratio_to_unconstrained": (edisp["mean_distance"] / ref_edisp["mean_distance"]
+                                                  if ref_edisp["mean_distance"] > 0 else float("nan")),
+            })
+            f = frontier[-1]
+            print(f"[sigma] {key} level-set E={E}: chordal_ratio={f['chordal_ratio_to_unconstrained']:.4f} "
+                  f"min_angle={f['mean_min_angle_deg']:.1f}deg "
+                  f"energy_align={f['energy_mean_alignment']:.4f} "
+                  f"energy_ratio={f['energy_ratio_to_unconstrained']:.4f}", flush=True)
         site["levelset_frontier"] = {
             "rank": REAL_K, "n_draws": N_LEVELSET_DRAWS,
-            "unconstrained_diameter": ref_disp["diameter"],
-            "unconstrained_mean_chordal": ref_disp["mean_chordal"],
+            "E_max_at_rank": E_max, "ladder": ladder,
+            "unconstrained_chordal_diameter": ref_disp["diameter"],
+            "unconstrained_chordal_mean": ref_disp["mean_chordal"],
+            "unconstrained_min_angle_deg": ref_disp["mean_min_angle"] * deg,
+            "unconstrained_max_angle_deg": ref_disp["mean_max_angle"] * deg,
+            "unconstrained_energy_mean_distance": ref_edisp["mean_distance"],
+            "unconstrained_energy_mean_alignment": ref_edisp["mean_alignment"],
             "haar_removed_energy_mean": sum(haar_E) / len(haar_E),
             "frontier": frontier}
 
@@ -180,10 +207,11 @@ def main():
     torch.save(banked, out / "sigma_bank.pt")
     print("BISPEC_SIGMA_OK", json.dumps(
         {k: {"band_ranks": v["primary"]["band_ranks"],
+             "top1_share_of_trace": v["primary"]["top_eigs"][0] / v["primary"]["trace"],
              "bos_rows": v["n_rows_bos"],
              "uncentered_top1_mean_alignment": v["sensitivity"]["top1_alignment_with_mean_direction"],
-             "levelset_ratio_at_25pct": [f["ratio_to_unconstrained"] for f in v["levelset_frontier"]["frontier"]
-                                         if f["target_E"] == 0.25]}
+             "E_max_at_rank25": v["levelset_frontier"]["E_max_at_rank"],
+             "ladder": v["levelset_frontier"]["ladder"]}
          for k, v in rep["sites"].items()}, default=str))
     rep["green"] = True
     _w()

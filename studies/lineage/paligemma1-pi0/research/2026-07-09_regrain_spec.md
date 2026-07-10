@@ -46,86 +46,6 @@ pointers); verified at Gate-0. Never the shared main worktree.
 
 ---
 
-## §0.5 Pre-freeze amendments (A1–A7) — authored 2026-07-09 from the parent ARTIFACTS
-
-The draft above was audited against the banked GRAIN artifacts (not its result prose) before any
-freeze tag. Six load-bearing claims did not survive (A1–A6). A7 has a different provenance: it came
-from reviewing my own adjudicator code before Arm H ran, not from the artifacts. Each amendment is
-stated with the artifact
-that forced it. **All seven are pre-freeze**; none is a post-unblind rule change.
-
-**A1 — Arm D's canonicity threshold is RETIRED; the rule becomes a canonicity-matched surrogate
-null.** `grain_s_atlas/out/metrics.json` gives, for S_action: `jaccard_mean` 0.60 against a
-permutation `null_p95` of **0.0**, and `subspace_canonicity_kcan16` **0.5515**. But
-`endow_atlas.normalized_canonicity` is `(o − k/d)/(1 − k/d)` — canonicity is *already* referenced
-to its chance floor and to the ceiling 1. Jaccard 0.60 sits on the same [chance, 1] scale. So the
-two agreements are **0.60 vs 0.55** — indistinguishable. GRAIN's "agree at atom grain, disagree at
-subspace grain" reading compared a null-referenced number to a ceiling-referenced one; the
-dissociation is an artifact of the comparison, not a finding. Two further defects: (i) the draft's
-`canonicity < 0.7` sits *above* the already-observed 0.5515, while the parent's implemented rule
-(`grain_bsf.adjudicate_s2`, `low_canonicity_max=0.5`) would have returned `H_genuinely-family` —
-freezing 0.7 after seeing 0.55 is an accommodation, not a calibration; (ii) `Jaccard ≥ 2 × null_p95`
-is vacuous when `null_p95 = 0.0`. **New frozen rule** (§7), three labels, all reachable: build
-surrogate partners `V'` of a draw `V` at *matched* canonicity, and measure their top-8 aligned-atom
-Jaccard band. `H_basis-ambiguity` iff `J_cilo > surrogate_p95` (atoms agree **more** than an
-equal-canonicity subspace predicts); elif `J_cilo > permutation_p95` → **`H_subspace-explains`**
-(new: atom agreement is exactly what the shared subspace implies); else `H_genuinely-family`.
-
-**A2 — Arm C's null must be matched on the nuisance that selection used.** B* is chosen by
-alignment ranking → single-atom causal effect. A *count*-matched uniform random-atom union is not
-matched on usage or activation magnitude, so its gap partly measures "atoms that fire and matter vs
-atoms drawn uniformly from 13,918 active latents" — true by construction, and not a compact-handle
-claim. A **usage-matched** random-atom union null (decile-stratified on log mean |activation|, 3
-draws) joins the cell family. Frozen: B* must beat **both** bands.
-
-**A3 — Arm C gains an off-target (selectivity) readout.** `grain_gdisc_saction/out/g_disc.json`:
-the 64-atom cumulative union reaches effect **0.820** against a full-read (k=128) effect of
-**0.5099**; the 40-atom point (0.5967) already exceeds it. A union that destroys *more*
-read-fidelity than ablating the entire read span is as consistent with general stream damage as
-with compact control of the read. Blank-image ppl (n_seq=120) is therefore measured for **every**
-C2 cell. Frozen: if Δppl(B\*) exceeds Δppl(full read) beyond the random-union ppl band, the label is
-`H_atom-handle-nonselective` and the handle claim is scoped as over-damaging.
-
-**A4 — the screening statistic's noise floor is measured; the greedy rule becomes granular.** The
-banked dose curve is **non-monotone under nesting**: n=40 → 0.5967, n=48 → 0.4918, though the n=48
-span *contains* the n=40 span. At n_screen=160 the per-item bootstrap SE of `effect` is ≈0.06, so
-the 0.105 reversal is inside noise. C1 raises n_screen to 320, adds atoms **one at a time** (not in
-chunks of 8), and journals the screen-slice SE before B\* is fixed. **ρ=0.5 is disclosed as
-NON-BINDING** — the banked curve clears `ρ·eff_full` by n=24. The binding rule is the null gap.
-
-**A5 — banked-seed and draw reality.** (a) §4's "3 v1 seeds exist" is **false at the artifact**:
-`grain_t2/out/train_primary/` holds only `dict_primary_m{1,4,8,16}_s0.pt` — the v1 `instrument_null`
-pivot fired before the extra-seed round ever ran. Arm C therefore **retrains m=1 seeds 1,2** from
-the banked shards (pre-mortem (i)), and C0 re-verifies seed 0 against `grain_t3diag/out/gates.json`
-(the v2 gate artifact, `gate_pass=true`), **not** `grain_t2/.../gates.json` (v1, `gate_pass=false`).
-(b) §7's third S_action draw requires the π0.5 **action** loss (lerobot/pi0.5 stack), which the
-"REUSED Gram machinery" (`inherit_pg1.accumulate_gram_pre`, a VL-loss Gram) cannot supply. Arm D
-therefore **adjudicates on S_vl with 5 disjoint-item draws** (that same machinery, the read GRAIN's
-own spec assigned to the adjudicated branch) and reports **S_action at n=2 DESCRIPTIVE-only** — the
-§12 pivot, fired in advance rather than discovered mid-run.
-
-**A6 — cross-references.** §0 and §12 cite "§10" for the BSF claim-level quotes; they live in §15.
-
-**A7 — Arm H's FVU clause is one-sided (added 2026-07-09, before Arm H froze or ran).** The draft's
-`H_prior-mismatch` clause tested `|fvu_text − fvu_mixed| ≤ tol`, a two-sided band. But a dictionary
-trained on *pure text* should reconstruct text **better** than a 4:1-mixed one. Under the two-sided
-rule the strongest possible evidence for the BSF authors' §7 language-mismatch conjecture —
-*"reconstructs its own stream better than the mixed dictionary and still destroys the behaviour"* —
-would have been labelled `H_stream-null` ("undertrained"), the exact opposite of what it shows. The
-clause becomes one-sided: `H_prior-mismatch` iff the pure-text dictionary fails its own text splice
-gate **while reconstructing no worse** (`fvu_text ≤ fvu_mixed + tol`); `H_stream-null` only when
-reconstruction is genuinely worse.
-
-Found by auditing every remaining adjudicator after the sealed pass revealed that
-`adjudicate_atom_handle`'s `em_reproduces` clause can **saturate** (a rank-512 energy-matched
-control kills the model, and the clause reads that as "the control reproduced B\*"). The em clause is
-**not** retro-fixed — it fired, and the verdict of record stands. This one had not fired.
-
-Consequences for §16: R7 is re-opened under the A1 rule (author's blind prediction becomes
-`H_subspace-explains`); R13 is added for A3's selectivity leg. No other prediction is edited.
-
----
-
 ## §1 Question, hypotheses, falsification, MDE
 
 **The direction's central question, stated once.** The program's capability reads carry causal
@@ -286,34 +206,25 @@ machinery before adjudicating.
 ## §4 Arm C — the compact handle at atom grain (the MDE; banked artifacts)
 
 1. **C0 gate.** Re-run the splice + identity gates for the banked v1 m=1 dictionary on a fresh
-   discovery slice (drift check); re-verify bank sha against the harvest manifest. Gate artifact
-   is `grain_t3diag/out/gates.json` (the v2 rule, `m1_s0.gate_pass=true`) — **never**
-   `grain_t2/out/train_primary/gates.json` (v1 rule, `gate_pass=false`) [A5a].
-   Seeds 1,2 are **retrained** from the banked shards (they do not exist) [A5a].
-2. **C1 re-screen (discovery).** The greedy rule re-executed from scratch at **per-atom**
-   granularity, n_screen=320, cap 48 atoms [A4]; the screen-slice bootstrap SE of `effect` is
-   journaled **before** B* is fixed. B* journaled per seed. The banked 40-latent list is compared
-   as a stability cross-check (overlap reported), never used for selection.
-3. **C2 sealed pass (once, ≤12 cells):** intact; dead floor; full-read k=128 ablation;
-   ablate(span(B*)); **uniform** equal-count random-atom unions ×3; **usage-matched** random-atom
-   unions ×3 [A2]; em-random span at rank(B*); equal-rank top read-span directions; identity.
-   **Blank-image ppl (n_seq=120) is measured for every cell** [A3].
+   discovery slice (drift check); re-verify bank sha against `grain_t2` manifest.
+2. **C1 re-screen (discovery).** The frozen greedy rule from v1 (alignment ranking → single-atom
+   causal screening → greedy union, cap 48 atoms) re-executed from scratch; B* journaled. The
+   banked 40-latent list is compared as a stability cross-check (overlap reported), never used
+   for selection.
+3. **C2 sealed pass (once, ≤9 cells):** intact; dead floor; full-read k=128 ablation;
+   ablate(span(B*)); equal-count random-atom unions ×3; em-random span at rank(B*); equal-rank
+   top read-span directions; identity.
 4. **C3 geometry (CPU, banked):** stable rank of the B* decoder matrix (H_tiling leg 1);
    effect-vs-atoms-added dose curve (published regardless); position-type purity of B* atoms.
-5. **Frozen rules.** δ_C = the **wider** of the two random-union band half-widths (discovery).
-   **H_atom-handle** iff sealed [RF_intact − RF(B*)] ≥ ρ·[RF_intact − RF(full read)] AND
-   gap(uniform-random band − B*) CI-lo > δ_C AND gap(**usage-matched** band − B*) CI-lo > δ_C [A2]
-   AND em-span does not reproduce it, under BH. ρ=0.5 is **NON-BINDING** on the banked curve and
-   is reported as such; the gap rules bind [A4]. **Selectivity [A3]:** if Δppl(B*) exceeds
-   Δppl(full read) beyond the random-union ppl band, the label is `H_atom-handle-nonselective`
-   and the handle claim is scoped as over-damaging. **H_tiling leg 1** iff stable-rank(B*
+5. **Frozen rules.** δ_C = random-union band half-width (discovery). **H_atom-handle** iff sealed
+   [RF_intact − RF(B*)] ≥ ρ·[RF_intact − RF(full read)] AND gap(random-union band − B*) CI-lo >
+   δ_C AND em-span does not reproduce it, under BH. **H_tiling leg 1** iff stable-rank(B*
    decoders) ≤ 8. If H_atom-handle lands, the closeout files a **labeled correction pass** on
    ENDOW-O's "no compact handle" caveat (the verdict itself stands; its grain-scope narrows).
 
-**Threats:** selection-overfit (sealed pass + same-dictionary random unions, uniform AND
-usage-matched); dictionary luck (seed 0 banked + seeds 1,2 retrained — B* recomputed per seed,
-verdict on the seed-median union, matching reported); ρ arbitrariness (full dose curve published;
-the gap rule is ρ-free); **screen noise** (SE journaled pre-selection; per-atom granularity) [A4].
+**Threats:** selection-overfit (sealed pass + same-dictionary random unions); dictionary luck
+(3 v1 seeds exist — B* recomputed per seed, verdict on the seed-median union, matching reported);
+ρ arbitrariness (full dose curve published; the gap rule is ρ-free).
 
 ---
 
@@ -355,33 +266,14 @@ frozen ≤4 for the leg to land)? Frozen rules otherwise unchanged (union rule, 
 random-block band, H_oblique diagnostic, sealed BH). If I ends H_class-boundary, B closes with
 the certificate and its budget does not roll.
 
-## §7 Arm D — draw agreement, adjudicated [rewritten by A1 + A5b]
+## §7 Arm D — draw agreement, adjudicated
 
-**Read.** Adjudication runs on **S_vl**, with **5 disjoint-item re-estimation draws** computed by
-the REUSED `inherit_pg1.accumulate_gram_pre` (the VL-loss Gram — the machinery the spec names, and
-GRAIN's own adjudicated branch). **S_action is reported at n=2, DESCRIPTIVE-only**: a third draw
-needs the π0.5 action loss, which that machinery cannot supply [A5b]. Atom sets come from the
-site's gate-passing m=1 dictionary; atom-alignment is a *reconstruction*-basis use, not a splice
-use, so the L14 splice pivot does not bind it (disclosed).
-
-**Why the v1 rule is retired [A1].** Canonicity is already chance-and-ceiling normalized
-(`(o − k/d)/(1 − k/d)`), so the banked 0.55 is **not** "low subspace agreement" against a Jaccard
-of 0.60 — the two live on the same scale and are indistinguishable. And a `≥2× null_p95` rule is
-vacuous at `null_p95 = 0.0`.
-
-**Frozen rule (three labels, all reachable).** For each draw pair, build **surrogate partners** of
-`V` at *matched* canonicity (`regrain_core.surrogate_at_canonicity`) and measure their top-8
-aligned-atom Jaccard → `surrogate_p95`. Let `J_cilo` be the pair-bootstrap CI-lower of the mean
-pairwise Jaccard (n≥3 draws; at n=2 the single pair value, descriptive).
-
-- **`H_basis-ambiguity`** iff `J_cilo > surrogate_p95` — the atoms agree **more** than an
-  equal-canonicity subspace predicts: genuine coordinate structure beyond the shared span.
-- **`H_subspace-explains`** iff `permutation_p95 < J_cilo ≤ surrogate_p95` — atom agreement is
-  exactly what the shared subspace implies; there is no extra sparse-coordinate structure.
-- **`H_genuinely-family`** iff `J_cilo ≤ permutation_p95` — the reads differ at every grain.
-
-Reported with per-pair values, both null bands, and the shared-atom list (the candidate *named*
-carriers, handed to Arm E).
+Third S_action draw estimated on disjoint discovery items (REUSED Gram machinery; S_vl likewise
+if its banked draws < 3). Frozen rule: **H_basis-ambiguity** iff the mean pairwise top-8-aligned
+atom-set Jaccard across ≥3 draws beats the permutation-null band at ≥2× AND the recomputed
+subspace canonicity (k_can=16) stays below 0.7 (the "disagree as subspaces" clause, calibrated
+against the banked parent value at Gate-0). Reported with per-pair values and the shared-atom
+list (the candidate *named* carriers, handed to Arm E).
 
 ## §8 Arm E — atlas + internal geometry (descriptive, matched-null disciplined)
 
@@ -541,27 +433,20 @@ overlaps → mechanical relabel.
 
 | # | quantity | prediction | result | verdict |
 |---|---|---|---|---|
-| R1 | C atom-handle | **CONFIRMED** — B* ≤ 48 atoms clears sealed + nulls (the R6 lead is real) | `H_no-atom-handle` (25 atoms; beat both rank-matched nulls but the em clause fired — and the union-energy-matched control then showed B*'s effect IS an energy effect) | **MISS** |
-| R2 | C tiling leg 1 | stable-rank(B*) ≤ 8 (the atoms tile something low-dimensional) | **8.5693** — fails the frozen rule by 0.57; beats the Haar band (20.16) but that band is count-matched, not energy-matched, and R1b shows B* is energy-selected | **MISS** |
-| R3 | I sign-fix | **H_sign-fix** — signed m=4 passes the L0 splice gate; rectification was the cause | signed is 3× worse in FVU and 69× worse in Δppl at m=1; worse on both legs at m=4 | **MISS** (refuted) |
-| R4 | I Grassmannian | b=3 is the best block config (the paper's optimum transfers) | MDL minimum is at the grid edge **b=4** (825.3 vs 895.9 bits/token); the paper's *interior* optimum does not transfer, though the monotone 'structure shortens description' claim reproduces cleanly | **MISS** |
-| R5 | I frontier | the PG1 forward tolerates R²≈0.9 corruption at L0 before VQA moves | there is **no single tolerance**: VQA breaks at R² 0.955 / 0.776 / 0.575 for quant / gauss / rot_err. R² is not a scalar property of the forward | **MISS** (and a stronger result) |
-| R6 | B block-handle | PARTIAL — blocks cover B* (collapse ≤4, tiling leg 2 lands) but the block-union sealed rule clears only at one read | UNRUN — I4 promoted nothing; Arm B closed with its certificate without touching the sealed half | **UNRUN** |
-| R7 | D (A1 rule) | **H_subspace-explains** — atom agreement will NOT exceed the canonicity-matched surrogate band; v1's dissociation was a scale artifact | `H_subspace-explains` (J 0.6097, CI-lo 0.5305, surrogate p95 0.7778, 5 disjoint draws) | **HIT** |
-| R8 | E atlas | median unit stable rank 2–5; handle atoms higher-dimensional than average | median block stable rank **1.04–1.70** — PG1's blocks are nearly rank-one, *less* multi-dimensional than the paper's DINOv3 2–4 | **MISS** |
-| R9 | F steering | monotone dose-response on the handle; rotated-error control flat | PC1 ρ=0.964 **but every control also ρ≥0.89** ⇒ `monotone: False`. My frozen statistic (Spearman of \|α\| vs shift) cannot fail. Underneath: PC1 at +3σ costs ΔVQA −0.573 vs −0.083 for the *same vector rotated* — a real, sign-asymmetric direction effect the statistic could not see | **MISS** |
-| R10 | H | **H_mixture at m=1** (pure-text dict passes text splice) but block configs still fail at L14 — a split verdict | `H_mixture` fired — but the pure-text dict passed with Δppl +7.379 against a threshold of **+19,540.7** (its em band inflates because it reconstructs image tokens at FVU 0.851). Block leg UNTESTED (I4 promoted nothing) | **HOLLOW HIT** |
-| R11 | G bridges | damage footprint more concentrated than task footprint | the consensus write is 2.5× Haar but **22.6× LESS** concentrated than the task footprint; top-8 atoms disjoint | **MISS** |
-| R12 | program (A1-updated) | H_atom-handle + H_sign-fix land; D returns H_subspace-explains; H_block-handle partial; the direction closes with a named handle and a bounded instrument class | H_atom-handle **and** H_sign-fix both fail; D lands as predicted; the direction closes with **no** named handle, a mechanism (energy), and three instrument results bounding the program's own past methods | **partial (1 of 3 legs)** |
-| R13 | C selectivity (A3) | B* Δppl will land **between** the random-union band and the full-read Δppl — damaging but not indiscriminate; `H_atom-handle-nonselective` does NOT fire | Δppl(B*) = +1749.8 ≈ Δppl(full read) = +1744.4, i.e. at the ceiling, not between; the label did not fire only because its comparator saturates | **MISS** (the frozen clause "passed" for the wrong reason) |
+| R1 | C atom-handle | **CONFIRMED** — B* ≤ 48 atoms clears sealed + nulls (the R6 lead is real) | — | — |
+| R2 | C tiling leg 1 | stable-rank(B*) ≤ 8 (the atoms tile something low-dimensional) | — | — |
+| R3 | I sign-fix | **H_sign-fix** — signed m=4 passes the L0 splice gate; rectification was the cause | — | — |
+| R4 | I Grassmannian | b=3 is the best block config (the paper's optimum transfers) | — | — |
+| R5 | I frontier | the PG1 forward tolerates R²≈0.9 corruption at L0 before VQA moves (roomier than v1's gate implied) | — | — |
+| R6 | B block-handle | PARTIAL — blocks cover B* (collapse ≤4, tiling leg 2 lands) but the block-union sealed rule clears only at one read | — | — |
+| R7 | D | **H_basis-ambiguity** holds at 3 draws | — | — |
+| R8 | E atlas | median unit stable rank 2–5; handle atoms higher-dimensional than average | — | — |
+| R9 | F steering | monotone dose-response on the handle; rotated-error control flat | — | — |
+| R10 | H | **H_mixture at m=1** (pure-text dict passes text splice) but block configs still fail at L14 — a split verdict | — | — |
+| R11 | G bridges | damage footprint more concentrated than task footprint | — | — |
+| R12 | program | H_atom-handle + H_sign-fix + H_basis-ambiguity land; H_block-handle partial; the direction closes with a named handle and a bounded instrument class | — | — |
 
 Filled 1:1 at unblind; misses visible (v1 scored 0 hits — humility is earned).
-**Final score, recounted from the rows above (13 predictions): 1 clean hit (R7),
-9 misses (R1, R2, R3, R4, R5, R8, R9, R11, R13), 1 hollow hit (R10), 1 partial (R12), 1 UNRUN (R6).**
-The single hit is the one prediction that an amendment (A1) made answerable at all. Every miss is
-recorded with the number that killed it. (An earlier draft of this line said "8 misses ... 1 miss
-(R11=G bridge) ... 1 pending (R9 steering)" — it double-counted R11 and had not folded in R9's
-landed verdict. The rows, not the summary, are the record.)
 
 ## §17 Compute budget
 

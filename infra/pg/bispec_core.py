@@ -533,31 +533,65 @@ def sample_level_set(Sigma, k, target_E, seed, tol=1e-4, t_lo=-30.0, t_hi=30.0, 
 
 
 def principal_angles(Qa, Qb):
-    """The k principal angles (radians, ascending) between two orthonormal k-frames."""
+    """The k principal angles (radians, ASCENDING) between two orthonormal k-frames.
+
+    `svdvals` returns cosines in DESCENDING order and `arccos` is decreasing, so `arccos(s)` is
+    already ascending in angle. (An earlier version flipped `s` first, which silently reversed the
+    order — so `th[-1]`, documented as the largest angle, was returning the smallest. Caught when
+    Gate-0a reported an implausible "largest principal angle" of 77.9° between Haar draws, where
+    the largest must sit at ≈90° and the SMALLEST at ≈77°.)
+
+    th[0]  — the smallest angle: how nearly the two frames share a direction.
+    th[-1] — the largest angle: how nearly one frame has a direction orthogonal to the other.
+    """
     Qa = torch.as_tensor(Qa, dtype=torch.float64)
     Qb = torch.as_tensor(Qb, dtype=torch.float64)
     s = torch.linalg.svdvals(Qa.transpose(0, 1) @ Qb).clamp(-1.0, 1.0)
-    return torch.arccos(s.flip(0))
+    return torch.arccos(s)
 
 
 def grassmann_diameter(frames):
     """Mandatory dispersion telemetry (spec §9, applied program-wide from day one).
 
     Returns the pairwise chordal-distance distribution and the diameter (max), plus the mean
-    largest principal angle. A null ensemble that reports a diameter near zero cannot have tested
-    direction-dependence, whatever its energy matching says.
+    smallest and largest principal angles. A null ensemble that reports a diameter near zero
+    cannot have tested direction-dependence, whatever its energy matching says.
+
+    CAUTION (A7): in high ambient dimension the chordal diameter ‖sinΘ‖_F over k angles saturates
+    at √k regardless of how hard an energy constraint binds, because it counts DIRECTIONS the
+    draws are free in and does not weight them by whether the data lives there. Read it beside
+    `energy_dispersion`, never alone. The mean SMALLEST angle is the chordal-side statistic that
+    does move under the constraint.
     """
-    dists, max_angles = [], []
+    dists, min_angles, max_angles = [], [], []
     for i in range(len(frames)):
         for j in range(i + 1, len(frames)):
             th = principal_angles(frames[i], frames[j])
             dists.append(float(torch.sin(th).norm()))
+            min_angles.append(float(th[0]))
             max_angles.append(float(th[-1]))
+    if not dists:
+        return {"chordal": [], "diameter": 0.0, "mean_chordal": 0.0, "n_pairs": 0}
     dd = torch.tensor(dists, dtype=torch.float64)
-    return {"chordal": dists, "diameter": float(dd.max()) if len(dists) else 0.0,
-            "mean_chordal": float(dd.mean()) if len(dists) else 0.0,
-            "mean_max_angle": float(torch.tensor(max_angles).mean()) if max_angles else 0.0,
+    return {"chordal": dists, "diameter": float(dd.max()), "mean_chordal": float(dd.mean()),
+            "mean_min_angle": float(torch.tensor(min_angles).mean()),
+            "mean_max_angle": float(torch.tensor(max_angles).mean()),
             "n_pairs": len(dists)}
+
+
+def max_removable_energy(Sigma, k, eig=None):
+    """E_max(k) = the energy fraction removed by the TOP-k eigendirections — the ceiling of the
+    level-set ladder at rank k.
+
+    A8: the spec's V2 regime ("rank 25, E = 25 %") is an L0 statement. It is inherited from
+    REGRAIN R1b, whose B* lives at the embedding site. At L14 the spectrum is flatter and
+    E_max(25) < 0.25, so the regime does not exist there and the sampler correctly refuses it.
+    Every site's ladder is therefore built from its OWN reachable range.
+    """
+    Sigma = torch.as_tensor(Sigma, dtype=torch.float64)
+    evals = eig[0] if eig is not None else torch.linalg.eigvalsh(0.5 * (Sigma + Sigma.transpose(0, 1)))
+    ev = evals.flip(0).clamp_min(0.0)                 # descending
+    return float(ev[:k].sum() / ev.sum())
 
 
 def haar_frames(d, k, n, seed):
@@ -568,6 +602,77 @@ def haar_frames(d, k, n, seed):
         Q, _ = torch.linalg.qr(torch.randn(d, k, generator=gen, dtype=torch.float64))
         out.append(Q)
     return out
+
+
+# ---------------------------------------------------------------------------
+# A7 — the energy-weighted level-set metric.
+#
+# Gate-0a measured the CHORDAL Grassmann diameter of the energy-constrained rank-25 ensemble at
+# the real L0 Σ and got 0.996× the unconstrained diameter — at E = 25 %, where the spec predicted
+# a thin ball (B9: ratio < 0.3). That is not a fat level set. It is a statistic that cannot report
+# thinness, and it is the FIFTH such statistic in this lineage.
+#
+# Why it saturates: ‖sinΘ‖_F over 25 principal angles in d = 2048. To reach E = 25 % the tilt only
+# needs to pull a small component of each frame onto the top few eigendirections; the remaining
+# ~24 directions stay near-orthogonal between draws, so ‖sinΘ‖_F ≈ √24 ≈ 4.9 against a maximum of
+# √25 = 5.0 no matter how strongly the constraint binds. The chordal metric counts DIMENSIONS the
+# draws are free in; it does not weight them by whether anything lives there.
+#
+# R1b's claim was never about dimensions. It was: *at matched removed energy, WHICH directions are
+# removed does not matter.* The thin-ball explanation of it is: matched-energy subspaces are forced
+# to remove THE SAME ENERGY, so they had no room to differ in what they removed. The statistic that
+# adjudicates that is the alignment of the REMOVED-ENERGY OPERATORS, not the angle between frames.
+# ---------------------------------------------------------------------------
+def removed_energy_operator(Q, Sigma):
+    """R_Q = P_Q Σ P_Q, the PSD operator whose trace is the energy that ablating span(Q) removes.
+
+    Returned in the compact (Q, M) form with M = QᵀΣQ (k×k); never materialized as d×d.
+    """
+    Q = torch.as_tensor(Q, dtype=torch.float64)
+    Sigma = torch.as_tensor(Sigma, dtype=torch.float64)
+    return Q, Q.transpose(0, 1) @ Sigma @ Q
+
+
+def energy_alignment(Qa, Qb, Sigma):
+    """cos∠(R_a, R_b) = ⟨R_a, R_b⟩_F / (‖R_a‖_F ‖R_b‖_F) ∈ [0, 1] — Cauchy–Schwarz, so a genuine
+    cosine between the two removed-energy operators.
+
+    1 ⇒ the two subspaces remove the same energy in the same directions (no room to differ).
+    ≈0 ⇒ they remove energy from disjoint parts of the spectrum.
+
+    Computed entirely in k×k: with C = QaᵀQb,
+        ⟨R_a, R_b⟩_F = tr(M_a C M_b Cᵀ),   ‖R_a‖_F = ‖M_a‖_F.
+    """
+    Qa, Ma = removed_energy_operator(Qa, Sigma)
+    Qb, Mb = removed_energy_operator(Qb, Sigma)
+    C = Qa.transpose(0, 1) @ Qb
+    num = float(torch.trace(Ma @ C @ Mb @ C.transpose(0, 1)))
+    den = float(torch.linalg.matrix_norm(Ma) * torch.linalg.matrix_norm(Mb))
+    assert den > 0, "degenerate removed-energy operator"
+    return num / den
+
+
+def energy_dispersion(frames, Sigma):
+    """The A7 dispersion telemetry: the pairwise energy-DISTANCE distribution D = 1 − alignment.
+
+    Reported alongside `grassmann_diameter` for every subspace-null ensemble in every arm. Where
+    the two disagree, the disagreement is the finding: the chordal metric measures how many
+    directions the null was free in, the energy metric measures whether that freedom touched
+    anything the model reads.
+    """
+    d_list, a_list = [], []
+    for i in range(len(frames)):
+        for j in range(i + 1, len(frames)):
+            al = energy_alignment(frames[i], frames[j], Sigma)
+            a_list.append(al)
+            d_list.append(1.0 - al)
+    if not d_list:
+        return {"alignments": [], "distances": [], "mean_distance": 0.0, "diameter": 0.0, "n_pairs": 0}
+    dd = torch.tensor(d_list, dtype=torch.float64)
+    return {"alignments": a_list, "distances": d_list,
+            "mean_distance": float(dd.mean()), "diameter": float(dd.max()),
+            "mean_alignment": float(torch.tensor(a_list, dtype=torch.float64).mean()),
+            "n_pairs": len(d_list)}
 
 
 # ===========================================================================

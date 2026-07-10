@@ -191,10 +191,39 @@ def main():
           constrained=disp["diameter"], unconstrained=ref["diameter"])
     check("principal_angles_self_zero",
           float(BC.principal_angles(frames[0], frames[0]).max()) < 1e-6)
+    # angles must come back ASCENDING (the Gate-0a bug: a flipped `s` reversed them, so `th[-1]`
+    # documented as the largest angle was returning the smallest)
+    th = BC.principal_angles(BC.haar_frames(D, 8, 2, seed=31)[0], BC.haar_frames(D, 8, 2, seed=31)[1])
+    check("principal_angles_ascending", bool((th[1:] >= th[:-1] - 1e-12).all()) and float(th[-1]) >= float(th[0]),
+          first_deg=float(th[0]) * 57.2958, last_deg=float(th[-1]) * 57.2958)
     # the top-k eigenbasis must remove exactly the top-k cumulative energy
     Etop = BC.removed_energy_fraction(Qtrue[:, :8], Sigma)
     check("removed_energy_topk", abs(Etop - float(bands["cum"][7])) < 1e-8,
           got=Etop, want=float(bands["cum"][7]))
+    check("E_max_is_topk_energy",
+          abs(BC.max_removable_energy(Sigma, 8) - float(bands["cum"][7])) < 1e-10)
+
+    # A7: the two dispersion metrics disagree, and the disagreement is the point. Build a spectrum
+    # with one dominant direction (like the real L0), constrain the ensemble to a high energy, and
+    # show the CHORDAL diameter barely moves while the ENERGY alignment jumps.
+    Sig1, _Q1, _e1 = _planted_sigma(D, seed=4)
+    ev1 = torch.zeros(D, dtype=torch.float64)
+    ev1[0] = 0.70
+    ev1[1:] = 0.30 / (D - 1)
+    Sig1 = (_Q1 * ev1) @ _Q1.transpose(0, 1)
+    eig1 = torch.linalg.eigh(Sig1)
+    tight = [BC.sample_level_set(Sig1, 8, 0.30, seed=300 + s, eig=eig1)[0] for s in range(5)]
+    haar5 = BC.haar_frames(D, 8, 5, seed=41)
+    ch_t, ch_h = BC.grassmann_diameter(tight), BC.grassmann_diameter(haar5)
+    en_t, en_h = BC.energy_dispersion(tight, Sig1), BC.energy_dispersion(haar5, Sig1)
+    chordal_ratio = ch_t["diameter"] / ch_h["diameter"]
+    energy_ratio = en_t["mean_distance"] / en_h["mean_distance"]
+    check("chordal_metric_saturates_energy_metric_does_not",
+          chordal_ratio > 0.85 and energy_ratio < chordal_ratio,
+          chordal_ratio=chordal_ratio, energy_ratio=energy_ratio,
+          constrained_energy_alignment=en_t["mean_alignment"],
+          haar_energy_alignment=en_h["mean_alignment"],
+          note="B9's chordal statistic cannot report thinness in high ambient dim")
 
     # ---------------------------------------------------------------- 3. profile / surface math
     check("bands_cover_spectrum",
