@@ -70,6 +70,10 @@ SEED = 1337
 
 def main():
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    # HF's Xet transfer backend stalls indefinitely on this instance class: two separate
+    # runs wedged inside huggingface_hub.file_download.xet_get at "Fetching 3 files: 33%",
+    # log fresh but byte-count frozen for ~50 min. Force the plain HTTP path.
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--u-layer", type=int, default=9)
