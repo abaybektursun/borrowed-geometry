@@ -1,4 +1,4 @@
-# BISPEC — results: the susceptibility surface has three axes, not two, and the energy law survives its own kill-test
+# BISPEC — results: three axes, not two; the big "coherence" effect is a mean shift; R18's direction is not
 
 **Status:** IN EXECUTION. Written as arms land; every number is recomputed from its `metrics.json`
 and cited inline. Spec `2026-07-09_bispec_spec.md` (+ `§0.5` pre-freeze amendments A1–A9); journal
@@ -38,11 +38,32 @@ integrity arm and Gate-0 returned four results that reshape the question.
    **0.063** at L0) — but **not across sites** (|Δ| = **0.280** at E/E_max = 0.70). The elegant
    universal form is refuted; the per-site form survives and costs zero forwards.
 
+5. **The two "axes" the spec named are not independent, and the two "leads" are not the same object.**
+   Arm K's headline — coherent noise costs 174× the ppl of independent noise at matched fidelity — is
+   **not attention pooling** (the measured `n_eff = 3.93` demands saturation past `g ≈ 4`; the sweep
+   climbs a further 137.7×) and is **not direction-blind** (coherent draws of identical energy span
+   110×, independent draws 1.23×). Arm K's own mean-shift-free coherent arm — `P3`-shared, which
+   removes a fixed subspace rather than adding a fixed vector — buys only **1.6–2.0×**. So sequence
+   coherence *per se* is worth about a factor of two, and the rest of the "sequence axis" is a
+   **stream mean shift**, i.e. a statement about the feature axis.
+   Yet **Arm A refutes the mean shift for its own object**: the gain-matched null reproduces 0.4 % of
+   R18's collapse, and R18's direction is nearly **orthogonal** to Σ's top eigendirection
+   (`|cos| = 0.1273`). Two mechanisms, two directions. The program was one measurement from unifying
+   them wrongly.
+
 Two structural facts underwrite all of it. At **L0 a single eigendirection carries 70.22 % of the
 centered residual trace**, so the surface's feature axis is one direction, then nine, then hundreds.
 And at both sites the **uncentered** top eigendirection aligns 0.93–0.95 with the mean direction —
-which is why Σ had to be centered (A2), or the (top band × DC) cell would have been Arm A's
-mean-shift mechanism in disguise.
+which is why Σ had to be centered (A2), or the (top band × DC) cell would have been the mean-shift
+mechanism in disguise.
+
+**Six rules in this program could not fail, and three of them were the author's own.** A7's chordal
+diameter (saturates at √k); Arm K's "both frozen levels" (the levels were filed under different family
+keys); Arm A's gain-match `≥ 0.8` (one-sided and unbounded above — a null that annihilates the model
+"reproduces the collapse"); and Arm A's `H_boundary` (unreachable because its enabling measurement was
+never taken). Every one was a **one-sided threshold with no over-shoot guard**, the same shape as
+REGRAIN's `em_reproduces`, its em-ppl band, and its monotone rule. Every adjudicator now VOIDs on
+saturation, over-shoot, and dead controls, and the weight-free dry-run (53/53) replays each event.
 
 ---
 
@@ -305,11 +326,80 @@ a direction the data already fully occupies.
 The alignment axis exists but only above a quantization step where the lattice structure matters.
 At Δ = 0.4·rms the corruption's marginals are the whole story; at Δ = 0.8·rms they are not.
 
-### R11 — Arm S (the surface) — *pending*
+### R11 — Arm S (the surface) — *in execution*
 
-### R12 — Arm A (the asymmetric direction) — *pending*
+### R12 — **Arm A: R18's direction survives the mean-shift null, and it is NOT Arm K's object**
+
+`results/bispec_a/out/metrics.json` (160 discovery items) and `results/bispec_a3/out/a3.json`.
+
+Two launches were void before this one. The first scaled α by `√λ₁ = 88.8`, making `3σ₁` a vector of
+norm 266 against a mean residual norm of ~135; every cell, **including all three matched-norm random
+controls**, drove VQA to exactly 0.0000 and `H_mean-shift` fired on a dead grid. The second corrected
+the scale but still traversed `e₁`, where a 21%-of-norm perturbation moves VQA by ≈0.02 — VOID on the
+new over-shoot guard (`gain_frac = 2.14 > 1.25`). The error was the **direction**: R18 traverses PC1
+of the B\*-union's **contribution cloud** (σ₁ = 9.4337), not `e₁` of Σ (√λ₁ = 88.8). Rebuilt exactly
+as `regrain_f_steer` built it, with an assert that σ₁ reproduces 9.4337.
+
+**The replication.** σ₁ = 9.4337 (f_steer: 9.4337); the +3σ vector has norm **28.30** (R18: 28.3).
+
+| direction | ΔVQA @ +3σ | ΔVQA @ −3σ | R18 |
+|---|---|---|---|
+| **pc1** | **−0.4958** | −0.0292 | −0.5733 / −0.0317 |
+| pc1_rotated (same vector, Haar) | −0.0271 | −0.0042 | −0.0833 |
+| random ×3 | −0.025 … −0.042 | −0.096 … +0.025 | −0.023 … −0.058 |
+| **gain_matched (the mean-shift null)** | **+0.0021** | +0.0521 | — |
+
+> **`H_mean-shift` is REFUTED.** The gain-matched rescale — a pure per-token norm change carrying no
+> direction information — reproduces **0.4 %** of the collapse (`gain_frac = 0.0042` against a 0.8
+> threshold). R18's "direction-specific, sign-asymmetric control surface" is not a normalization
+> artifact. It is 18× stronger than the *same vector rotated* and 17× asymmetric in sign.
+
+> **And it is not Arm K's object.** `|cos(v₁, e₁)| = 0.1273`: R18's direction is nearly orthogonal to
+> Σ's top eigendirection. The mean-shift mechanism that explains Arm K's coherence effect (R10a–c)
+> **does not** explain Arm A's asymmetric direction. Two mechanisms, two directions, one program that
+> was one measurement away from unifying them wrongly.
+
+**The mechanism is unresolved, and the routing rule could not have resolved it.** §6 sends a surviving
+asymmetry to `H_boundary` iff the curve is kinked AND damage tracks a manifold proxy
+(`proxy_rho_cilo > 0`). **A3 was never implemented**; the job passed `-1`, so `H_boundary` was
+structurally unreachable and the rule routed to `H_cubic` by default on two crude shape scores
+(`cubic 1.4253` vs `kink 0.8824`). Fourth unreachable branch in this program.
+
+`H_cubic` is the **verdict of record** and is not swapped. `bispec_a3` supplies the missing
+measurement, free, from banked rows — and it **fails its own specificity check**:
+
+| | ⟨x,v₁⟩ mean | std | frac positive |
+|---|---|---|---|
+| L0, 40k rows | **−38.53** | 14.63 | **0.0028** |
+
+The operating point sits ≈2.6 std on the negative side of the hyperplane ⟨x, v₁⟩ = 0. The traversal
+walks toward it: the crossing fraction `f(α) = P[⟨x,v₁⟩ + α σ₁ > 0]` runs **0.000 (−3σ) → 0.011 (+1σ)
+→ 0.045 (+2σ) → 0.226 (+3σ)** while damage runs −0.029 → −0.017 → −0.038 → −0.496. The shape is what a
+one-sided boundary predicts, and it explains the sign asymmetry for free (−α never crosses).
+
+But `f(α)` is **monotone in α**, so it correlates with any growing damage curve. Measured:
+
+| direction | ρ(f, \|damage\|) | CI95 |
+|---|---|---|
+| pc1 | +0.514 | [−0.153, +0.924] |
+| **pc1_rotated (a CONTROL)** | **+0.665** | **[+0.127, +0.959]** |
+| rand0 / rand1 / rand2 | −0.343 / +0.119 / +0.056 | all contain 0 |
+
+The proxy is significant for a **control** and not for `pc1`. It is tracking |α|, not the manifold.
+Verdict `H_boundary_NOT_SUPPORTED`, and the honest statement is stronger: **this proxy adjudicates
+nothing**, by exactly the failure mode it was written to check first.
+
+**What Arm A establishes.** R18's direction is real, direction-specific, sign-asymmetric, and clean of
+the mean-shift confound — the strongest form of lead 1 the program can currently assert. Its
+mechanism (smooth odd-order vs one-sided boundary) is **open**, and the successor needs a proxy that
+is not monotone in α (e.g. dictionary FVU of the perturbed point, or the crossing fraction restricted
+to α > 0 with a matched-monotone null) plus sealed items.
 
 ### R13 — Arm W (the write–read–data triangle) — *in execution*
+
+A first run died at fine-tune 6/24 with `No space left on device`: 24 × ~12 GB fp32 snapshots overflow
+the root volume. `invariant_core` deletes each snapshot after use; this job did not. Fixed and
+re-running.
 
 ---
 
@@ -323,18 +413,19 @@ At Δ = 0.4·rms the corruption's marginals are the whole story; at Δ = 0.8·rm
 | B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | shared/per-token = **1.6×** (r64), **2.0×** (r128); both clear on ppl | **HIT, small** |
 | B5 | S | disjoint support; overlap < 0.3 | pending | — |
 | B6 | S named rows | U_unt row separates from its band twin | in execution (V1) | — |
-| B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | first run VOID (grid saturated: α was 200% of the residual norm); re-running. Arm K's independent evidence already favours the mean shift | pending |
+| B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | `gain_frac = 0.0042`. The gain cell reproduces **0.4 %** of the collapse | **MISS** (the author's own lead, refuted) |
 | B8 | W | **H_stratified** | in execution | — |
 | B9 | V2 | **H_thin-ball** — 25%-energy diameter < 0.3× unconstrained | energy ratio **0.8864** ⇒ `H_isotropy` | **MISS** |
 | B10 | V3 | direction-dependence reappears at E ≤ 5% | the ball closes at **high** E/E_max (0.95), not low E | **MISS (inverted)** |
 | B11 | V1 | positive control re-detects, gate green first try | in execution | — |
-| B12 | program | both axes live; lead 1 = mean-shift; lead 2 = stratified offset; headline = the surface | the surface has **three** axes; the third was unpredicted; and the DC column of the second is largely the mean shift, so the two "axes" are not independent | partially resolved |
+| B12 | program | both axes live; lead 1 = mean-shift; lead 2 = stratified offset; headline = the surface | three axes, not two; the sequence axis's DC column IS the mean shift (so the first two are not independent); lead 1 is **not** the mean shift and is nearly orthogonal to it; the headline is the mechanism separation, not the surface | **MISS**, and the most informative one |
 
-Misses stay visible. Of the seven legs resolved so far, **four are misses** (B2, B3, B9, B10) and
-B10 is inverted: direction-dependence returns at *high* E/E_max, where the level set degenerates —
-not at low E, where it is fattest. B1 is the sharpest: its magnitude prediction lands and its own
-frozen rule rejects it, because the effect it predicted is carried by draw-to-draw variance rather
-than by a stable mean.
+Misses stay visible. Of the nine legs resolved, **six are misses** (B2, B3, B7, B9, B10, B12). B10 is
+inverted: direction-dependence returns at *high* E/E_max, where the level set degenerates — not at low
+E, where it is fattest. B1 is the sharpest: its magnitude prediction lands and its own frozen rule
+rejects it, because the effect is carried by draw-to-draw variance rather than by a stable mean. B7 is
+the most valuable: the author's own favoured lead was refuted by the control built to give it the
+first chance to win.
 
 ---
 
