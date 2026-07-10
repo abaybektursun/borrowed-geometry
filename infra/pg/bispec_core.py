@@ -181,15 +181,47 @@ def envelope(mode, positions, freq=None):
     raise ValueError(f"unknown sequence mode {mode!r}")
 
 
-def deletion_envelope(mode, positions, freq=None):
-    """The DELETE-side ω: a per-position removal fraction c_t ∈ [0,1] with matched MEAN-SQUARE
-    (so total removed energy matches across modes). dc → c_t = 1; sin/white → rescaled to the
-    same mean-square, clamped into [0,1] and the realized removed energy REPORTED, never assumed.
+DEL_MS_TARGET = 0.25       # frozen mean-square of the delete-side envelope in the ω_del contrast
+
+
+def deletion_envelope(mode, positions, freq=None, seed=0, ms_target=DEL_MS_TARGET):
+    """The DELETE-side ω: a per-position removal FRACTION c_t ∈ [0, 1].
+
+    A5 asked for the modulated delete modes to be matched on mean-square to `dc`. That is
+    **unsatisfiable** as originally written: a removal fraction is bounded above by 1, so no
+    modulated envelope can reach the mean-square of `c ≡ 1` (full removal). The frozen resolution:
+
+      "full"   c_t = 1              — the canonical band deletion. NOT part of the ω_del contrast;
+                                      reported as its own row, at its own removed energy.
+      "dc"     c_t = √ms_target     — a CONSTANT partial removal at the frozen mean-square.
+      "sin"    a low-frequency envelope, rescaled to `ms_target`, clamped to [0,1].
+      "white"  an iid per-position fraction (|N(0,1)| keyed to the ABSOLUTE position, so it is
+               stable across the prefill/decode boundary), rescaled to `ms_target`, clamped.
+
+    So `dc`, `sin` and `white` share a mean-square by construction and differ only in how the
+    removal is distributed across positions — which is exactly the ω_del coordinate. The REALIZED
+    removed energy is measured per cell and reported; it is never assumed to be matched, because
+    clamping can shave the tail of the white envelope.
     """
+    n = len(positions)
+    if mode == "full":
+        return torch.ones(n, dtype=torch.float64)
     if mode == "dc":
-        return torch.ones(len(positions), dtype=torch.float64)
-    c = envelope(mode, positions, freq=freq).abs()
-    c = c / math.sqrt(float((c ** 2).mean()))
+        return torch.full((n,), math.sqrt(ms_target), dtype=torch.float64)
+    if mode.startswith("sin"):
+        assert freq is not None, "sinusoidal delete envelope needs freq"
+        t = torch.as_tensor(positions, dtype=torch.float64)
+        c = 0.5 * (1.0 + torch.cos(2.0 * math.pi * float(freq) * t / 512.0))
+    elif mode == "white":
+        c = torch.stack([
+            torch.randn(1, generator=torch.Generator(device="cpu").manual_seed(
+                int(seed) * 1_000_003 + int(p)), dtype=torch.float64)[0].abs()
+            for p in torch.as_tensor(positions).tolist()])
+    else:
+        raise ValueError(f"unknown delete-side mode {mode!r}")
+    ms = float((c ** 2).mean())
+    assert ms > 0, "degenerate delete envelope"
+    c = c * math.sqrt(ms_target / ms)
     return c.clamp(0.0, 1.0)
 
 
@@ -404,13 +436,21 @@ def make_hook_band_noise(U_band, sigma, seed, mode, freq=None):
     return hook
 
 
-def make_hook_band_deletion(U_band, hbar, mode, freq=None):
+def make_hook_band_deletion(U_band, hbar, mode, freq=None, seed=0):
     """DELETE side: x'_t = x_t − c_t · U U ᵀ (x_t − h̄), with c_t the delete-side ω (A5).
 
-    The realized removed energy Σ_t c_t²‖Uᵀ(x_t−h̄)‖² is measured per cell and matched across
-    modes by rescaling c; it is never assumed.
+    `mode="full"` is the canonical band deletion (c ≡ 1). `dc` / `sin` / `white` share a frozen
+    mean-square and differ only in how the removal is distributed across positions — the ω_del
+    coordinate. The realized removed energy is measured per cell, never assumed.
     """
     trk = _PositionTracker()
+    cache = {}
+
+    def _env(pos, device, dtype):
+        key = (int(pos[0]), int(pos[-1]), len(pos))
+        if key not in cache:
+            cache[key] = deletion_envelope(mode, pos, freq=freq, seed=seed)
+        return cache[key].to(device, dtype)
 
     def hook(_module, args, kwargs):
         hs, rebuild = _split_hidden(args, kwargs)
@@ -419,7 +459,7 @@ def make_hook_band_deletion(U_band, hbar, mode, freq=None):
         x = hs.float()
         U = U_band.to(x.device, x.dtype)
         hb = hbar.to(x.device, x.dtype)
-        c = deletion_envelope(mode, pos, freq=freq).to(x.device, x.dtype)
+        c = _env(pos, x.device, x.dtype)
         comp = ((x - hb) @ U) @ U.transpose(0, 1)
         return rebuild((x - c.view(1, T, 1) * comp).to(hs.dtype))
 

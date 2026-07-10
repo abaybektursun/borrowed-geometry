@@ -148,13 +148,34 @@ def main():
         ms = float((c ** 2).mean())
         check(f"envelope_ms_{mode}{freq or ''}", abs(ms - 1.0) < 0.02, mean_square=ms)
 
-    # 1h. dc deletion removes exactly the band component and nothing else
+    # 1h. FULL deletion removes exactly the band component and nothing else
     U = BC.band_projector(bands, 0)
     x = torch.randn(1, 8, D)
-    h = BC.make_hook_band_deletion(U, hbar, mode="dc")
+    h = BC.make_hook_band_deletion(U, hbar, mode="full")
     y = _run(layers, h, [x])[0]
     resid = ((y.double() - x.double()) + ((x.double() @ U) @ U.T)).abs().max()
-    check("deletion_dc_exact", float(resid) < 1e-4, max_resid=float(resid))
+    check("deletion_full_exact", float(resid) < 1e-4, max_resid=float(resid))
+
+    # 1h2. the ω_del contrast: dc/sin/white share the frozen mean-square and stay inside [0,1].
+    # ("full" is c=1 and is deliberately NOT mean-square-matched to them — a removal fraction is
+    # bounded by 1, so nothing modulated can reach the mean-square of full removal.)
+    pos = torch.arange(512)
+    ms = {}
+    for mode, freq in (("dc", None), ("sin", 1.0), ("white", None)):
+        c = BC.deletion_envelope(mode, pos, freq=freq, seed=17)
+        ms[mode] = float((c ** 2).mean())
+        assert float(c.min()) >= 0.0 and float(c.max()) <= 1.0, f"{mode} envelope left [0,1]"
+    check("delete_envelope_ms_matched",
+          all(abs(v - BC.DEL_MS_TARGET) < 0.02 for v in ms.values()),
+          realized_ms={k: round(v, 4) for k, v in ms.items()}, target=BC.DEL_MS_TARGET)
+    check("delete_envelope_full_is_one",
+          float(BC.deletion_envelope("full", pos).min()) == 1.0)
+    # white must actually vary across positions; dc must not
+    cw = BC.deletion_envelope("white", pos, seed=17)
+    cd = BC.deletion_envelope("dc", pos)
+    check("delete_envelope_white_varies_dc_does_not",
+          float(cw.std()) > 0.05 and float(cd.std()) < 1e-12,
+          white_std=float(cw.std()), dc_std=float(cd.std()))
 
     # 1i. per-token subspace removal really differs per token; shared really does not
     Ush = torch.linalg.qr(torch.randn(D, K, dtype=torch.float64))[0]

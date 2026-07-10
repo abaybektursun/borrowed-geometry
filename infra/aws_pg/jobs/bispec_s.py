@@ -39,7 +39,9 @@ import os
 import pathlib
 
 MODES_ADD = (("dc", None), ("sin", 1.0), ("sin", 4.0), ("white", None))
-MODES_DEL = (("dc", None), ("sin", 1.0), ("white", None))
+# "full" is the canonical band deletion (c=1), reported as its own row. dc/sin/white share a
+# frozen mean-square (BC.DEL_MS_TARGET) and form the omega_del contrast (A5).
+MODES_DEL = (("full", None), ("dc", None), ("sin", 1.0), ("white", None))
 AMPS = (0.2, 0.4)            # × activation rms — the finite-radius disclosure (two points, never a Hessian)
 N_DRAWS = 3
 N_ITEMS = 160
@@ -195,15 +197,17 @@ def main():
         Ug = U.float().cuda()
         for mode, freq in MODES_DEL:
             cell(name, mode, freq, "delete", 1.0, 0,
-                 lambda Uu=Ug, m=mode, f=freq: BC.make_hook_band_deletion(Uu, hb32, m, freq=f),
-                 (lambda Uu=Ug: X - ((X - hb32) @ Uu) @ Uu.transpose(0, 1)) if mode == "dc" else None,
+                 lambda Uu=Ug, m=mode, f=freq: BC.make_hook_band_deletion(Uu, hb32, m, freq=f, seed=17),
+                 (lambda Uu=Ug: X - ((X - hb32) @ Uu) @ Uu.transpose(0, 1)) if mode == "full" else None,
                  band_rank=int(U.shape[1]),
-                 removed_energy=BC.removed_energy_fraction(U, Sigma))
+                 removed_energy=BC.removed_energy_fraction(U, Sigma),
+                 envelope_ms=(1.0 if mode == "full" else BC.DEL_MS_TARGET),
+                 in_omega_del_contrast=(mode != "full"))
         # the level-set twin of a named row, deleted the same way (the beyond-energy comparison)
         for i, T in enumerate(twins.get(name, [])):
             Tg = T.float().cuda()
-            cell(f"{name}_twin{i}", "dc", None, "delete", 1.0, i,
-                 lambda Tt=Tg: BC.make_hook_band_deletion(Tt, hb32, "dc"),
+            cell(f"{name}_twin{i}", "full", None, "delete", 1.0, i,
+                 lambda Tt=Tg: BC.make_hook_band_deletion(Tt, hb32, "full"),
                  None, band_rank=int(T.shape[1]),
                  removed_energy=BC.removed_energy_fraction(T, Sigma), is_twin=True)
 
