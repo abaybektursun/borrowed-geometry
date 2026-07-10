@@ -300,10 +300,57 @@ interpreted. `bispec_v1r` is that repair, and it changes nothing about the decis
 measured at, uses the parent's `_activation_grams` Gram for the em null, and performs the residual
 deletion as a **pure projection** (`h̄ = 0`). The original verdict and artifact are preserved.
 
-**Consequence for this document, stated plainly.** Until V1r lands, every Arm S / Arm A cell above is
-**DESCRIPTIVE**, exactly as the spec's pivot table requires. Arm K's sealed result (R13) does not
-depend on V1: it is a within-instrument matched-pair contrast whose anchors (identity hook exact,
-ppl 22.4258286, `gauss_iid` R² 0.9439) were certified at Gate-0.
+### R9b — **V1r: the gate is GREEN.** The scope bug is proven, and an exact subspace transport does not transport the intervention
+
+`results/bispec_v1r/out/v1.json`. `U_unt` rebuilt at **all 18 layers** in the same Gram pass; em null
+built on the parent's all-position `_activation_grams` Gram; residual deletion performed as a **pure
+projection** (`h̄ = 0`).
+
+| repaired clause | measured | anchor |
+|---|---|---|
+| **all-18-layer wiring anchor** | Δppl **49.138** | FUNC **49.14** |
+| `E(U_unt)` on the parent's Gram | **0.4636** | `conserved_core` 0.464 |
+| baseline / `U_unt` / em pos-corr | 0.9329 / 0.1173 / **0.7300** | 0.933 / 0.096 / 0.804 |
+| beyond-energy excess | **+0.6127** | +0.708 |
+
+The wiring anchor lands at **49.138 against 49.14**. That settles the diagnosis beyond argument: the
+constant is FUNC's all-layer number, and V1's single-layer +7.465 was never comparable to it. Fixing
+the em Gram also moved `E(U_unt)` from 0.5175 to **0.4636**, matching the parent.
+
+**`V1_GREEN`. `port_certified = True`, `transport_certified = True`. Surface cells may be interpreted.**
+
+**The residual-site instrument re-detects beyond-energy position-criticality.** Deleting
+`span(D_γ U_unt)` (E = 0.1035, E/E_max = 0.119) drives position-corr **0.9329 → 0.4723**, while three
+level-set twins at the **same measured removed energy** land at **0.894 / 0.906 / 0.900**. Excess
+**+0.4278**, far past the 0.10 band. The twins' energy-alignment to `U_res` is **0.008** — they had
+ample room to differ and did not.
+
+> **But `transport_identity_holds` is still FALSE** (native pos-corr 0.1173 vs transport 0.4723,
+> |Δ| = 0.355 > 0.10), and the prediction was mine, and it was too strong.
+>
+> **Orthogonality transports exactly.** `x′ ⊥ span(D_γ U) ⟹ z′ ⊥ span(U)`, by the identity, and the
+> per-token rms drops out. **The ablation does not transport.** The native cell computes
+> `z − UUᵀz`, leaving the rest of `z` untouched. The transported cell computes
+> `γ ⊙ (x − P_{D_γU} x)/rms(x′)`, which lands in the *same* complement at a *different point*, and
+> removes a different amount of energy in its own metric (**0.1035** on the residual vs **0.4636** on
+> the q/k-input Gram).
+>
+> ***An exact subspace transport does not transport the intervention.*** This bounds every
+> "carry a named subspace to another site and ablate it there" move in this program — including
+> Arm S's named rows (F-S3) and §5.1's `U_unt` row. The subspace maps exactly; the operator does not.
+
+Making the identity a **checkable prediction** rather than an assumption is the only reason this is a
+result instead of a silent contamination of every named-row claim.
+
+**V1b, disclosed rather than claimed.** `conserved_core`'s "+49.14 vs +260" is an all-layer pair. At
+matched (L9-only) scope the ordering is `U_unt` +7.465 vs em +1.147 — `U_unt` is the *more* damaging
+arm. The direction clause therefore compares across scopes and **is not adjudicated**; it is reported
+with its scope attached. That is the same class of error as bug 1, and it is named rather than scored.
+
+**Consequence for this document.** With V1r green, Arm S and Arm A cells are interpretable as
+measurements, subject to the transport bound above for any named row. Arm K's sealed result (R13)
+never depended on V1: it is a within-instrument matched-pair contrast whose anchors (identity hook
+exact, ppl 22.4258286, `gauss_iid` R² 0.9439) were certified at Gate-0.
 
 ### R10 — **Arm K: the sequence axis is real and small. The large "coherence" effect is a mean shift**
 
@@ -572,12 +619,12 @@ re-running.
 | B3 | K/P2 | permuted quant loses ≥ half its VQA damage | permuted is **3.1× worse** at Δ=0.8; inert at Δ=0.4; the cell was mis-named (A9) | **MISS** |
 | B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | shared/per-token = **1.6×** (r64), **2.0×** (r128); the ONLY cell to clear the sealed CI (gap +7.60 ppl, CI-lo +5.28, BH p 1.2e−10) | **HIT — and the program's only sealed-confirmed result** |
 | B5 | S | disjoint support; overlap < 0.3 | **0.40** at the interpretable amplitude (0.80 at the saturated one, not reported) | **MISS**, narrowly |
-| B6 | S named rows | U_unt row separates from its band twin | at the residual site, U_res deletion costs +120.8 ppl vs level-set twins at matched energy costing +2.2/+3.2/+2.3 (twin alignment 0.008) — separates on **ppl**; on **position** it does not (excess +0.060 < 0.10) | **partial** |
+| B6 | S named rows | U_unt row separates from its band twin | with a PURE-projection transport it separates decisively on position (0.4723 vs twins 0.894/0.906/0.900, excess +0.4278; twin alignment 0.008) | **HIT** — but see the transport bound: the subspace transports, the ablation does not |
 | B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | `gain_frac = 0.0042`. The gain cell reproduces **0.4 %** of the collapse | **MISS** (the author's own lead, refuted) |
 | B8 | W | **H_stratified** | in execution | — |
 | B9 | V2 | **H_thin-ball** — 25%-energy diameter < 0.3× unconstrained | energy ratio **0.8864** ⇒ `H_isotropy` | **MISS** |
 | B10 | V3 | direction-dependence reappears at E ≤ 5% | the ball closes at **high** E/E_max (0.95), not low E | **MISS (inverted)** |
-| B11 | V1 | positive control re-detects, gate green first try | the beyond-energy dissociation re-detects (excess +0.6476 vs +0.708) but the gate returns `V1_PORT_MISS` on a cross-object ppl clause; and the transport identity is refuted | **MISS** — the control re-detects, the gate does not |
+| B11 | V1 | positive control re-detects, gate green first try | the control re-detects on the first try (excess +0.6476); the GATE fails on a cross-object ppl clause of the author's own making, and passes only after repair (V1r wiring anchor 49.138 vs 49.14) | **MISS** — "green first try" fails; the positive control itself never did |
 | B12 | program | both axes live; lead 1 = mean-shift; lead 2 = stratified offset; headline = the surface | three axes, not two; the sequence axis's DC column IS the mean shift (so the first two are not independent); lead 1 is **not** the mean shift and is nearly orthogonal to it; the headline is the mechanism separation, not the surface | **MISS**, and the most informative one |
 
 Misses stay visible. Of the nine legs resolved, **six are misses** (B2, B3, B7, B9, B10, B12). B10 is
