@@ -240,15 +240,26 @@ def main():
             print(f"[d0] house {name} E/Emax={r}: disp={disp['mean_distance']:.4f}", flush=True)
         return {"E_max": E_max, "curve": rows}
 
+    def curve_gaps(model_c, house_c):
+        """Per-rung |model − house| over rungs the tilt CERTIFIED (target_missed rungs are
+        excluded and COUNTED — a rung the sampler could not reach is not evidence)."""
+        gaps, missed = [], 0
+        for m, h in zip(model_c["curve"], house_c["curve"]):
+            if m.get("target_missed"):
+                missed += 1
+                continue
+            gaps.append(abs(m["energy_mean_distance"] - h["energy_mean_distance"]))
+        assert gaps, "every rung missed its tilt target — no comparable curve"
+        return gaps, missed
+
     # (1) verification legs at L0/L14 — model curve vs house curve, residuals disclosed
     verify = {}
     for name, lam, Sig in (("L0", lam_l0, Sigma.double()), ("L14", lam_l14, bank14["Sigma"].double())):
         model_c = AB.bingham_dispersion_curve(lam, BINGHAM_K, E_GRID, n_draws=4, seed=50)
         house_c = house_curve(Sig, name)
-        gaps = [abs(m["energy_mean_distance"] - h["energy_mean_distance"])
-                for m, h in zip(model_c["curve"], house_c["curve"])]
+        gaps, missed = curve_gaps(model_c, house_c)
         verify[name] = {"model": model_c, "house": house_c, "abs_gaps": gaps,
-                        "max_gap": max(gaps)}
+                        "max_gap": max(gaps), "n_rungs_missed": missed}
         rep["bingham_verify"] = verify
         _w()
 
@@ -268,12 +279,13 @@ def main():
     print("[d0] L8 prediction journaled + uploaded; NOW sampling the L8 house curve", flush=True)
 
     house_l8 = house_curve(bank8["Sigma"].double(), "L8")
-    gaps = [abs(m["energy_mean_distance"] - h["energy_mean_distance"])
-            for m, h in zip(pred_l8["curve"], house_l8["curve"])]
+    gaps, missed_l8 = curve_gaps(pred_l8, house_l8)
     cgaps = [abs(c["energy_mean_distance"] - h["energy_mean_distance"])
-             for c, h in zip(const_baseline, house_l8["curve"])]
+             for c, h, m in zip(const_baseline, house_l8["curve"], pred_l8["curve"])
+             if not m.get("target_missed")]
     rep["rn"] = {"prediction": pred_l8, "sampled_L8": house_l8, "abs_gaps": gaps,
-                 "constant_gaps": cgaps,
+                 "constant_gaps": cgaps, "n_rungs_missed": missed_l8,
+                 "constant_baseline": const_baseline,
                  "adjudication": AF.adjudicate_rn(gap=max(gaps), model_gap=max(gaps),
                                                   constant_gap=max(cgaps))}
     print(f"[d0] R-N: {rep['rn']['adjudication']['verdict']} gap={max(gaps):.4f} "

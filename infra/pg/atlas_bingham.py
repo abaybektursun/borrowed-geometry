@@ -195,10 +195,11 @@ def energy_of_theta(spectrum, theta, k, n_draws=4, seed=11, n_sweeps=20):
     return sum(es) / len(es), es
 
 
-def fit_theta_for_energy(spectrum, k, target_E, theta_hi=None, tol=0.01, seed=11):
-    """Monotone bisection on θ for E(θ) = target. θ = 0 is Haar (E = k·⟨λ⟩/tr); θ → ∞ → top-k.
-    RAISES if the target is below the Haar energy (negative tilts are out of the ladder's scope
-    here — every ladder rung sits above Haar for these spectra) or unreachable at θ_hi."""
+def fit_theta_for_energy(spectrum, k, target_E, theta_hi=None, tol=0.015, seed=11):
+    """Monotone bisection on θ for E(θ) = target. θ = 0 is Haar; θ → ∞ → top-k. Returns
+    (theta, E_real, saturated): near the E_max ceiling the required tilt grows steeply, and a
+    rung the MH chain cannot certify within the growth budget comes back `saturated=True` — the
+    CALLER must flag and count that rung, never score it silently (one-sided-threshold rule)."""
     lam = torch.as_tensor(spectrum, dtype=torch.float64)
     E_haar = float(k * lam.mean() / lam.sum())
     assert target_E > E_haar - 0.005, f"target {target_E} below Haar {E_haar}: negative-tilt regime, out of scope"
@@ -206,22 +207,24 @@ def fit_theta_for_energy(spectrum, k, target_E, theta_hi=None, tol=0.01, seed=11
     hi = theta_hi if theta_hi is not None else 4.0 / max(float(lam.max()), 1e-12)
     E_hi, _ = energy_of_theta(lam, hi, k, seed=seed)
     grow = 0
-    while E_hi < target_E:
+    while E_hi < target_E and grow < 14:
         hi *= 4.0
         E_hi, _ = energy_of_theta(lam, hi, k, seed=seed)
         grow += 1
-        assert grow < 8, f"target {target_E} unreachable (E({hi}) = {E_hi})"
+    if E_hi < target_E:
+        return hi, E_hi, True
     for _ in range(24):
         mid = 0.5 * (lo + hi)
         E_mid, _ = energy_of_theta(lam, mid, k, seed=seed)
         if abs(E_mid - target_E) < tol:
-            return mid, E_mid
+            return mid, E_mid, False
         if E_mid < target_E:
             lo = mid
         else:
             hi = mid
     mid = 0.5 * (lo + hi)
-    return mid, energy_of_theta(lam, mid, k, seed=seed)[0]
+    E_mid, _ = energy_of_theta(lam, mid, k, seed=seed)
+    return mid, E_mid, abs(E_mid - target_E) > 3 * tol
 
 
 def bingham_dispersion_curve(spectrum, k, E_over_Emax_grid, n_draws=8, seed=200, n_sweeps=30):
@@ -239,16 +242,18 @@ def bingham_dispersion_curve(spectrum, k, E_over_Emax_grid, n_draws=8, seed=200,
     rows = []
     for r in E_over_Emax_grid:
         target = r * E_max
-        theta, E_real = fit_theta_for_energy(lam, k, target, seed=seed)
+        theta, E_real, saturated = fit_theta_for_energy(lam, k, target, seed=seed)
         frames = [sample_grassmann_bingham(lam, theta, k, seed=seed + 7000 + 1000 * s,
                                            n_sweeps=n_sweeps) for s in range(n_draws)]
         disp = energy_dispersion(frames, Sigma_diag)
         realized = [removed_energy_fraction(V, Sigma_diag) for V in frames]
         rows.append({"E_over_Emax": r, "target_E": target, "theta": theta,
                      "mc_energy_at_theta": E_real, "realized_E": realized,
+                     "target_missed": bool(saturated),
                      "energy_mean_distance": disp["mean_distance"],
                      "energy_mean_alignment": disp["mean_alignment"], "n_draws": n_draws})
-    return {"k": k, "d": d, "E_max_analytic": E_max, "curve": rows}
+    return {"k": k, "d": d, "E_max_analytic": E_max, "curve": rows,
+            "n_rungs_missed": sum(1 for r_ in rows if r_["target_missed"])}
 
 
 # ---------------------------------------------------------------------------

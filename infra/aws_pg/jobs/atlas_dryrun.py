@@ -142,8 +142,8 @@ def bingham_grassmann_energy_monotone_and_mixing():
     m_mh = (mh ** 2).mean(0)
     err = float((m_rej - m_mh).abs().max())
     assert err < 0.05, f"MH-Gibbs k=1 disagrees with the exact rejection sampler ({err})"
-    th, er = fit_theta_for_energy(lam, 4, 0.5, tol=0.03, seed=2)
-    assert abs(er - 0.5) < 0.05, f"θ-fit missed its target ({er})"
+    th, er, sat = fit_theta_for_energy(lam, 4, 0.5, tol=0.03, seed=2)
+    assert not sat and abs(er - 0.5) < 0.05, f"θ-fit missed its target ({er}, sat={sat})"
 
 
 @check
