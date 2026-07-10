@@ -164,3 +164,33 @@ sampling). Every §6 rule branch constructed, including each failure branch. Off
   `atlas_check_freeze.py` PASSES for all six. L8 pipeline relaunched (`results/atlas_l8`).
 - Order of execution ahead (spec §9 strict order): L8 (Gate-0e) → D0 (CPU) → T → B/W/X → M-fit
   → M-freeze → M-sealed → unblind.
+
+## E7 — 2026-07-10 — Gate-0e (L8) + ARM D0 GREEN; P6 and P9 both MISS
+
+- **Gate-0e:** L8 harvest (1M rows, regrain recipe verbatim) + Σ bank in 458 s
+  (`results/atlas_l8`). L8: band ranks [57, 264, 654, 686, 387], top-1 share **0.1648**
+  (L0 0.7022 / L14 0.1031 — mid-stack sits between), E_max(25) = 0.3982.
+- **D0 execution repairs (each journaled as caught):** hf_online_setup import-order (house
+  gotcha); the PARENT fp32/fp64 draw inconsistency in bispec_k (hook injected fp32 randn, its
+  realized-R² row used the fp64 randn of the same seed — Δr² up to 2.1e-3; ATLAS verifies the
+  banked invariant bit-exactly on the fp64 path, |Δ| < 1e-6 all six banked values, and regresses
+  on the fp32 vector the model actually saw); the fully-tied one-sided regressor and the
+  near-ceiling Bingham rungs (flag + count, never score).
+- **R-B1 verdict: `H_neither-orders`** (grid P6 = `H_one-boundary-lead` **MISSES**). All NINE
+  banked coherent draws land with ⟨δ̄,v₁⟩₊ = 0 — every draw is on the boundary's dead side, so
+  the one-sided term cannot carry Arm K's 110× spread; τ_e1 = −0.152 (e₁ does not order it
+  either). The spread's carrier is OUTSIDE both candidate directions; the residual decomposition
+  is banked for the successor.
+- **R-N verdict: `H_deviates`** (grid P9 = `H_maxent-sufficient` **MISSES**): max gap 0.302 ≫
+  0.10, and the constant baseline (L0/L14 site-average) beats the max-ent model at 0.030. The
+  measured surprise: **L8's house dispersion curve is nearly identical to L14's** (≤ 0.015
+  everywhere) while L0 differs strongly — the per-site level-set curve looks mid-stack-stable,
+  which is why the "null's null" constant wins. The max-ent (Bingham) ensemble is genuinely more
+  dispersed/less dispersed than the house tilt ensemble in a profile banked per rung; caveat for
+  the result doc: near-ceiling rungs are where MH mixing is least certain (mixing guard passed at
+  D-suite scale; flagged rungs counted).
+- **Corpus manifest:** 261 rows, 37 exclusions (all with reasons), hash in
+  `results/atlas_d0/out/atlas_corpus.json`. d_eff calibration + family sweep banked (R-D/P11
+  adjudicated at result time from the table).
+- Launching **Arm T** (the MDE) next; predictions P1–P5 journal via the driver's
+  pre-unblind block (n_eff(L14) measured before any L14 cell).
