@@ -43,7 +43,15 @@ import json
 import os
 import pathlib
 
-ALPHAS = (-3.0, -2.0, -1.0, -0.5, -0.25, 0.25, 0.5, 1.0, 2.0, 3.0)
+# Amplitude in units of the MEAN RESIDUAL NORM, not of sqrt(lambda1).
+# The first launch used alpha * sqrt(lambda1) with sqrt(lambda1)=88.8, so 3*sigma1 was a vector of
+# norm 266 -- about 200% of the residual's typical norm. Every direction, including all three
+# matched-norm random controls, drove VQA to exactly 0.0000 and Dppl to 1e120, and H_mean-shift
+# fired on a dead grid. REGRAIN R18's +3sigma is norm 28.3 = 21% of the residual norm; the top rung
+# here reproduces that.
+ALPHAS = (-0.21, -0.15, -0.10, -0.05, -0.02, 0.02, 0.05, 0.10, 0.15, 0.21)   # x mean ||x||
+TOP_ALPHA = 0.21
+GAIN_FRAC_CEILING = 1.25       # a matched null must REPRODUCE the collapse, not exceed it
 N_RAND = 3
 N_ITEMS = 160
 GAIN_FRAC_THRESHOLD = 0.8       # frozen (spec §6)
@@ -74,7 +82,7 @@ def main():
 
     RS.install_pg()
     L = int(a.site[1:])
-    rep = {"object": "bispec_a_v1", "site": a.site, "alphas_over_sigma1": list(ALPHAS),
+    rep = {"object": "bispec_a_v1", "site": a.site, "alphas_frac_of_residual_norm": list(ALPHAS),
            "label": "DISCOVERY / EXPLORATORY",
            "precedence": "H_mean-shift tested FIRST — cheapest, strongest, and the author's own "
                          "favourite (B7); it gets the first chance to win",
@@ -116,7 +124,15 @@ def main():
 
     # the traversal direction: the site's top eigendirection (the L0 object R18's PC1 tracks)
     v1 = basis[:, 0].clone()
-    sigma1 = float(spec[0].sqrt())
+    sigma1 = float(spec[0].sqrt())                       # reported, no longer the amplitude scale
+    xnorm = float(X.norm(dim=1).mean())                  # the scale the perturbation is measured in
+    rep["amplitude_scale"] = {
+        "mean_residual_norm": xnorm, "sqrt_lambda1": sigma1,
+        "top_alpha_frac_of_residual_norm": TOP_ALPHA,
+        "top_alpha_vector_norm": TOP_ALPHA * xnorm,
+        "regrain_R18_reference": {"vector_norm_at_plus3sigma": 28.3, "frac_of_residual_norm": 0.21},
+        "note": "alpha is a FRACTION of the mean residual norm. The first launch scaled by "
+                "sqrt(lambda1)=88.8 and saturated every cell, including the random controls."}
     # A2(iii): the cross-term telemetry that makes H_mean-shift testable
     tele = BC.cross_term_telemetry(X, v1)
     hb_dir = hbar / hbar.norm()
@@ -165,7 +181,7 @@ def main():
     dirs += [(f"rand{i}", r) for i, r in enumerate(rand_dirs)]
     for name, v in dirs:
         for al in ALPHAS:
-            amp = al * sigma1
+            amp = al * xnorm
             hk, vv = BC.make_hook_traverse(v, amp)
             cell("A1_dose", name, al, lambda h=hk: h, amp_abs=abs(amp))
 
@@ -173,7 +189,7 @@ def main():
     # c_t(α) = ‖x_t + α σ₁ v₁‖ / ‖x_t‖, computed from the banked rows and applied as a pure rescale.
     # No direction information survives this hook — only the per-token norm trajectory does.
     for al in ALPHAS:
-        amp = al * sigma1
+        amp = al * xnorm
         gains = BC.gains_for_alpha(X, v1, amp)          # (n_rows,) — the empirical gain distribution
         gmean = float(gains.mean())
 
@@ -188,16 +204,27 @@ def main():
              and abs(c["alpha"] - al) < 1e-9]
         return m[0] if m else float("nan")
 
-    pc1_plus, pc1_minus = dv("A1_dose", "pc1", 3.0), dv("A1_dose", "pc1", -3.0)
-    gain_plus = dv("A2_gain_matched", "gain", 3.0)
-    rand_plus = [dv("A1_dose", f"rand{i}", 3.0) for i in range(N_RAND)]
-    rand_minus = [dv("A1_dose", f"rand{i}", -3.0) for i in range(N_RAND)]
+    pc1_plus, pc1_minus = dv("A1_dose", "pc1", TOP_ALPHA), dv("A1_dose", "pc1", -TOP_ALPHA)
+    gain_plus = dv("A2_gain_matched", "gain", TOP_ALPHA)
+    rand_plus = [dv("A1_dose", f"rand{i}", TOP_ALPHA) for i in range(N_RAND)]
+    rand_minus = [dv("A1_dose", f"rand{i}", -TOP_ALPHA) for i in range(N_RAND)]
     rand_asym = [abs(p - m) for p, m in zip(rand_plus, rand_minus)]
     rand_asym_hi = float(np.max(rand_asym))
 
     collapse = abs(pc1_plus)
     gain_frac = abs(gain_plus) / collapse if collapse > 1e-9 else 0.0
-    orth_asym = abs(dv("A1_dose", "pc1_orthogonalized", 3.0) - dv("A1_dose", "pc1_orthogonalized", -3.0))
+    orth_asym = abs(dv("A1_dose", "pc1_orthogonalized", TOP_ALPHA)
+                    - dv("A1_dose", "pc1_orthogonalized", -TOP_ALPHA))
+
+    # saturation guards: a cell at the dead-model floor carries no direction information, and a
+    # CONTROL at the floor makes the "inside the random band" clause vacuous.
+    dead = lambda x: (intact["score"] + x) <= floor + 0.02 * (intact["score"] - floor)
+    n_sat = sum(1 for c in rep["cells"] if dead(c["dvqa"]))
+    controls_sat = all(dead(x) for x in rand_plus + rand_minus)
+    grid_sat = n_sat > 0.5 * len(rep["cells"])
+    rep["saturation"] = {"n_cells_at_floor": n_sat, "n_cells": len(rep["cells"]),
+                         "controls_saturated": bool(controls_sat), "grid_saturated": bool(grid_sat),
+                         "floor": floor, "intact": intact["score"]}
 
     # curve shape: kink score (second difference at the largest |α|) vs cubic score (odd-order fit)
     als = np.array(sorted(ALPHAS))
@@ -217,9 +244,11 @@ def main():
         "kink_score": kink_score, "cubic_score": cubic_score}
     rep["adjudication"] = BC.adjudicate_asymmetry(
         gain_frac=gain_frac, gain_frac_threshold=GAIN_FRAC_THRESHOLD,
+        gain_frac_ceiling=GAIN_FRAC_CEILING,
         orth_asym=orth_asym, rand_asym_hi=rand_asym_hi,
         kink_score=kink_score, cubic_score=cubic_score,
-        proxy_rho=0.0, proxy_rho_cilo=-1.0)          # A3 proxy folded in by bispec_figures if run
+        proxy_rho=0.0, proxy_rho_cilo=-1.0,          # A3 proxy folded in by bispec_figures if run
+        grid_saturated=grid_sat, controls_saturated=controls_sat)
     _w()
 
     print("BISPEC_A_OK", json.dumps({"verdict": rep["adjudication"]["verdict"],

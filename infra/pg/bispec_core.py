@@ -1011,7 +1011,8 @@ def adjudicate_alignment(*, gap, gap_cilo, gap_cihi, delta_K, void=False):
 
 
 def adjudicate_asymmetry(*, gain_frac, gain_frac_threshold, orth_asym, rand_asym_hi,
-                         kink_score, cubic_score, proxy_rho, proxy_rho_cilo):
+                         kink_score, cubic_score, proxy_rho, proxy_rho_cilo,
+                         gain_frac_ceiling=1.25, grid_saturated=False, controls_saturated=False):
     """Arm A (§6), precedence frozen: the mean-shift null is tested FIRST because it is the
     cheapest and the strongest competitor — and because it is the author's own favoured mechanism
     (§14 B7), which is precisely why it must be given the first chance to win.
@@ -1024,7 +1025,32 @@ def adjudicate_asymmetry(*, gain_frac, gain_frac_threshold, orth_asym, rand_asym
     FAILS (reports H_mean-shift, killing lead 1) when a pure per-token rescale — carrying NO
     direction information at all — reproduces the collapse. That single observation would
     demote R18's "direction-specific control surface" to a normalization artifact.
+
+    **The over-shoot guard (added after the first Arm A launch).** `gain_frac >= 0.8` is one-sided
+    and unbounded above. A gain cell that OBLITERATES the model "reproduces the collapse" trivially,
+    and so does every control — which is exactly what happened: at α = 3σ₁ with σ₁ = √λ₁ = 88.8 the
+    perturbation had norm 266 ≈ 200 % of the residual's typical norm, every direction (including all
+    three matched-norm random controls) drove VQA to exactly 0.0000, `orth_asym` and `rand_asym_hi`
+    were both floored to 0.0, and `H_mean-shift` fired on a dead grid.
+
+    A matched null must REPRODUCE, not exceed. `gain_frac` is now required to land inside
+    [threshold, ceiling], and a saturated grid or saturated controls return VOID. This is the third
+    one-sided threshold in this program that could not fail; all three lacked an over-shoot guard.
     """
+    if grid_saturated:
+        return {"verdict": "VOID", "reason": "the dose grid is saturated: cells sit at the dead-model "
+                                             "floor, so no direction can be distinguished from any "
+                                             "other. Re-scale the amplitude and re-run."}
+    if controls_saturated:
+        return {"verdict": "VOID", "reason": "the matched-norm random controls are themselves at the "
+                                             "floor: the control band carries no information "
+                                             "(orth_asym <= rand_asym_hi is vacuous)."}
+    if gain_frac > gain_frac_ceiling:
+        return {"verdict": "VOID", "reason": f"the gain-matched null OVER-SHOOTS (gain_frac="
+                                             f"{gain_frac:.3f} > {gain_frac_ceiling}): it does more "
+                                             f"damage than the effect it is meant to reproduce, so it "
+                                             f"is not a matched null. Same failure family as "
+                                             f"REGRAIN R1's saturated em_reproduces clause."}
     if gain_frac >= gain_frac_threshold and orth_asym <= rand_asym_hi:
         return {"verdict": "H_mean-shift", "why": "gain-matched rescale reproduces the collapse and "
                                                   "the orthogonalized traversal's asymmetry is inside "
