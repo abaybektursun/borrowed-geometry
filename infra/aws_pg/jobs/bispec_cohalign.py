@@ -168,6 +168,53 @@ def main():
     rep["readjudication"] = BC.adjudicate_coherence(cells_adj, delta_K_global)
     rep["readjudication"]["cells_adj"] = cells_adj
 
+    # §4.2 says "δ_K **per readout**". The job scored only the VQA-effect scale. The ppl readout has
+    # its own band and its own test, and the rule is applied to it here, unchanged.
+    ppl_levels, ppl_dKs = {}, []
+    for name, (coh, ind) in pairs.items():
+        if not coh or not ind:
+            continue
+        pc, pi = dppl(coh), dppl(ind)
+        dK = float(pi.std())
+        ppl_dKs.append(dK)
+        gap = float(pc.mean() - pi.mean())
+        se = float(np.hypot(pc.std() / max(len(pc), 1) ** 0.5, pi.std() / max(len(pi), 1) ** 0.5))
+        ppl_levels[name] = {"coherent_dppl": float(pc.mean()), "independent_dppl": float(pi.mean()),
+                            "gap": gap, "gap_cilo": gap - 1.96 * se, "delta_K_ppl": dK,
+                            "clears": bool((gap - 1.96 * se) > dK)}
+    dK_ppl = float(np.mean(ppl_dKs)) if ppl_dKs else 0.0
+    cells_ppl = {
+        "P1": {"gap_cilo": min(ppl_levels["P1@benign"]["gap_cilo"], ppl_levels["P1@mid"]["gap_cilo"]),
+               "levels_cleared": int(ppl_levels["P1@benign"]["clears"]) + int(ppl_levels["P1@mid"]["clears"]),
+               "void": False}}
+    p3p = [v for kk, v in ppl_levels.items() if kk.startswith("P3@")]
+    if p3p:
+        cells_ppl["P3"] = {"gap_cilo": min(v["gap_cilo"] for v in p3p),
+                           "levels_cleared": sum(int(v["clears"]) for v in p3p), "void": False}
+    rep["readjudication_ppl"] = BC.adjudicate_coherence(cells_ppl, dK_ppl)
+    rep["readjudication_ppl"]["per_level"] = ppl_levels
+    rep["readjudication_ppl"]["delta_K_ppl"] = dK_ppl
+
+    # ---- T3: the mean-shift-free coherence control, already inside Arm K ----------
+    # P1's shared arm ADDS the same vector at every position -> it induces a stream MEAN SHIFT.
+    # P3's shared arm REMOVES the same subspace at every position -> equally coherent across the
+    # sequence, but a projection toward h̄ induces NO mean shift. If sequence coherence per se were
+    # the driver, both should be large. Their ratio isolates the mean shift.
+    p1_ratio = per_level["P1@mid"]["dppl_ratio"]
+    p3_ratios = [v["dppl_ratio"] for kk, v in per_level.items() if kk.startswith("P3@")]
+    rep["T3_meanshift_free_control"] = {
+        "P1_shared_add_dppl_ratio": p1_ratio,
+        "P3_shared_removal_dppl_ratio": p3_ratios,
+        "P3_mean": float(np.mean(p3_ratios)) if p3_ratios else None,
+        "isolation": float(p1_ratio / np.mean(p3_ratios)) if p3_ratios else None,
+        "logic": "P1-shared and P3-shared are BOTH fully coherent across the sequence. P1-shared "
+                 "adds a constant vector (a mean shift); P3-shared removes a fixed subspace toward "
+                 "h̄ (no mean shift). Sequence coherence per se buys the P3 ratio; the excess is the "
+                 "mean shift.",
+        "reading": ("coherence per se is worth ~%.1fx on ppl; adding a coherent constant is worth "
+                    "~%.0fx. The gap is the mean-shift mechanism." % (float(np.mean(p3_ratios)), p1_ratio))
+        if p3_ratios else None}
+
     # the A9 alignment axis, on the full discovery set
     p2 = {}
     for lev in sorted({c.get("level") for c in C if c["family"] == "P2"}):
@@ -265,17 +312,22 @@ def main():
     ce = rep["T2_direction"]["abs_cos_e1_vs_dppl"]
     t1_refutes = rep["T1_scaling"]["verdict"] == "POOLING_REFUTED"
     t2_directional = bool(ce and (ce["ci95"][0] > 0))
-    if t1_refutes and t2_directional:
+    t3 = rep["T3_meanshift_free_control"]
+    # T3 fires when the mean-shift-free coherent arm (P3) buys an order of magnitude less than the
+    # mean-shift-inducing coherent arm (P1) at matched coherence.
+    t3_isolates = bool(t3.get("isolation") and t3["isolation"] > 10.0)
+    if t1_refutes and (t2_directional or t3_isolates):
         label = "H_coherence-is-meanshift"
-    elif t1_refutes and not t2_directional:
+    elif t1_refutes:
         label = "H_coherence-not-pooling-mechanism-open"
-    elif not t1_refutes and not t2_directional:
+    elif not t2_directional and not t3_isolates:
         label = "H_coherence-is-pooling"
     else:
         label = "H_mixed"
     rep["mechanism_verdict"] = {
         "label": label, "T1": rep["T1_scaling"]["verdict"],
         "T2_rho": (ce or {}).get("rho"), "T2_ci95": (ce or {}).get("ci95"),
+        "T3_isolation": t3.get("isolation"), "T3_fires": t3_isolates,
         "reading": {
             "H_coherence-is-meanshift":
                 "Arm K's sequence axis and Arm A's mean-shift mechanism are NOT independent "
@@ -291,9 +343,11 @@ def main():
     _w()
 
     print("BISPEC_COHALIGN_OK", json.dumps(
-        {"readjudication": rep["readjudication"]["verdict"],
+        {"readjudication_vqa": rep["readjudication"]["verdict"],
+         "readjudication_ppl": rep["readjudication_ppl"]["verdict"],
          "original": (rep["original_k_adjudication_PRESERVED"] or {}).get("verdict"),
          "mechanism": label, "T1": rep["T1_scaling"]["verdict"],
+         "T3_isolation": t3.get("isolation"),
          "growth_g4_to_gall": round(growth_post_neff, 2)}, default=str))
     rep["green"] = True
     _w()

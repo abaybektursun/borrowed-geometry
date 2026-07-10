@@ -116,11 +116,17 @@ def main():
     U_unt, repos, shas, base_sha = _build_u_unt(api, [k], [L], a.ft_tasks)
     U = torch.as_tensor(np.asarray(U_unt[(L, k)]), dtype=torch.float64)     # (2048,k) in q_proj-INPUT space
     rep["u_unt"] = {"n_ft": len(repos), "base_sha": base_sha[:12], "shape": list(U.shape)}
+    # bank IMMEDIATELY: the consensus Gram is the expensive half of this job and a later crash
+    # must not discard it (it did, once, on a bf16/float32 dtype mismatch in _InputProject).
+    torch.save({"U_unt_qk": U, "layer": L, "k": k, "base_sha": base_sha}, out / "u_unt.pt")
     _w()
 
     processor = AutoProcessor.from_pretrained(PG1_REPO, revision=base_sha)
     model = _load_full_pg1(base_sha, dev)
     layers = _decoder_layers(model)
+    # _InputProject multiplies the layer's own activations, which are bf16 here. conserved_core
+    # passes `next(model.parameters()).dtype`; hardcoding float32 raises deep inside q_proj.
+    mdtype = next(model.parameters()).dtype
     windows = _wikitext_windows(processor, a.n_ppl_seq, a.ppl_window)
     rep["n_windows"] = len(windows)
 
@@ -196,7 +202,7 @@ def main():
 
     native = {"removed_energy": {"U_unt": e_unt, "em_matched": float(e_em)}}
     for name, Q in (("U_unt", U), ("em_matched", Qem)):
-        pw, ppl = run(lambda Qq=Q: _InputProject(layers, {L: Qq}, dev, torch.float32), f"native/{name}")
+        pw, ppl = run(lambda Qq=Q: _InputProject(layers, {L: Qq}, dev, mdtype), f"native/{name}")
         native[name] = {"pos_corr": pos_of(pw), "ppl": ppl, "dppl": ppl - base_ppl}
         print(f"[v1][native] {name}: pos={native[name]['pos_corr']:.4f} "
               f"dppl={native[name]['dppl']:+.3f}", flush=True)
