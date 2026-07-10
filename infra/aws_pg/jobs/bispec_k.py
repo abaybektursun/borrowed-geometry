@@ -96,15 +96,23 @@ def main():
                       map_location="cpu", weights_only=False)[a.site]
     hbar = bank["hbar"]
     front = json.loads(RS.fetch(a.frontier_s3, "/tmp/bispec/frontier.json").read_text())
-    gauss_pts = sorted([p for p in front["points"] if p["family"] == "gauss"], key=lambda p: -p["r2"])
+    gauss_pts = [p for p in front["points"] if p["family"] == "gauss"]
     assert len(gauss_pts) >= 2, "frontier has no gauss family — cannot read the matched levels"
-    # the two frozen levels: the most benign measured point, and the mid point nearest R² ≈ 0.78
-    benign = gauss_pts[0]
+    # The two frozen levels, chosen by TARGET R² on the REGRAIN frontier — not by rank order.
+    # `gauss_pts[0]` (the highest-R² point, σ=0.01·rms, R²=0.9999) is not a benign perturbation, it
+    # is no perturbation: a first launch measured ΔVQA +0.0017 / Δppl +0.02 there, and the pair would
+    # have been VOIDed by the saturation guard as "both arms indistinguishable from intact".
+    # BENIGN := the frontier's R² ≈ 0.94 point (REGRAIN R10's σ=0.2·rms, where VQA has NOT yet moved
+    #           but the perturbation is real);  MID := its R² ≈ 0.78 point (σ=0.4·rms).
+    benign = min(gauss_pts, key=lambda p: abs(p["r2"] - 0.94))
     mid = min(gauss_pts, key=lambda p: abs(p["r2"] - 0.78))
+    assert abs(benign["r2"] - mid["r2"]) > 0.05, "the two frozen levels collapsed onto one point"
     levels = {"benign": benign["level"], "mid": mid["level"]}
     rep["frozen_levels"] = {"source": a.frontier_s3, "benign": benign, "mid": mid,
-                            "note": "σ in units of the activation rms; read from the REGRAIN frontier "
-                                    "artifact, never from its prose"}
+                            "targets": {"benign_r2": 0.94, "mid_r2": 0.78},
+                            "note": "σ in units of the activation rms; the levels are selected by "
+                                    "TARGET R² from the REGRAIN frontier artifact, never from its "
+                                    "prose and never by rank order"}
     _w()
 
     # ---- model, items, floors -------------------------------------------------
