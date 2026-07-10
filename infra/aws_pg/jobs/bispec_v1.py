@@ -315,6 +315,11 @@ def main():
                       "port_certified": bool(port_ok), "transport_certified": bool(transport_ok)}
     _w()
 
+    # Bank the bases so Arm S's named rows do not require rebuilding the 24-fine-tune consensus
+    # Gram (the expensive half of this job). U_res is the exact residual-space transport.
+    torch.save({"U_unt_qk": U, "U_unt_residual": Ures, "gamma": gamma,
+                "hbar_residual": hbar_r, "layer": L, "k": k}, out / "named_rows.pt")
+
     print("BISPEC_V1_OK", json.dumps(
         {"verdict": verdict, "port": port_ok, "transport": transport_ok,
          "native_excess": native["beyond_energy_excess"],
