@@ -421,6 +421,59 @@ geometry, and forgetting-locus already found q/k-protection unmotivated for gene
   any structurally-new feature is invisible to a frozen text-SAE. The thread therefore TRAINS
   its own instruments (Delta-Crosscoder, Diff-SAE) when the question is "new vs re-weighted".
 
+### BISPEC — the susceptibility surface has three axes, and the biggest one was a mean shift (2026-07-10)
+
+REGRAIN's frontier proved that behavioural cost is not a function of perturbation size. BISPEC asked
+what it *is* a function of, proposing two coordinates: where in feature space the perturbation's power
+sits, and whether it is coherent or independent across token positions. The program measured that
+surface and adjudicated the two leads inside it. It found **three** coordinates, and it found that the
+two it started with are not independent.
+
+**The confirmatory result is narrow and it is clean.** On the sealed half, touched once, exactly one
+cell clears: removing *one shared random subspace* at every position costs **+7.60 ppl** more than
+removing an *independent subspace per token* at matched rank and per-token energy (CI-lo +5.28,
+BH p = 1.2e−10). A ratio of about two. That cell is the one coherent arm that induces **no mean
+shift**.
+
+The effect that looked like the headline — coherent Gaussian noise costing **174×** the ppl of iid
+noise at matched fidelity — **does not survive its own confidence interval**, on either half. Its
+three draws, at identical per-token energy, give Δppl of 2624, 24 and 52. That 110× spread is not
+noise: attention pooling, the mechanism the spec assigned, is *direction-blind* and predicts no spread
+at all, and with the **measured** `n_eff = 3.93` it must saturate once the coherence group exceeds ~4
+positions. The sweep climbs another 137.7× past that point. What scales that way is the **stream mean
+shift** a shared additive draw induces, whose norm grows like √g without bound. So the "sequence axis"
+is, in its loud part, a statement about the feature axis.
+
+**And then the same mechanism was refuted where it was expected to win.** Arm A reproduced REGRAIN
+R18's asymmetric direction exactly (σ₁ = 9.4337, +3σ vector norm 28.30, ΔVQA −0.4958) and tested it
+against a gain-matched null — a pure per-token rescale carrying no direction information at all, the
+author's own favoured explanation, given the first chance to win by design. It reproduces **0.4 %** of
+the collapse. R18's direction is nearly orthogonal to the residual covariance's top eigendirection
+(`|cos| = 0.1273`). Two mechanisms, two directions; the program was one measurement away from
+unifying them wrongly.
+
+Three instrument results transfer beyond this study. The **chordal Grassmann diameter cannot
+adjudicate energy-matched subspace nulls** — it saturates at √k in high ambient dimension, reading
+0.9962 where the energy-weighted metric reads 0.8864; the adjudicating object is the alignment of the
+removed-energy operators. Measured that way, **REGRAIN R1b's energy law survives its own kill-test**:
+at its operating point the level set is genuinely fat, so "direction-free at matched energy" was not a
+keyhole artifact. It gains a precise domain: the law holds *within* a level set and fails *across*
+them — deleting the single direction carrying 70.2 % of the trace costs 7× less perplexity than
+deleting the 575 directions carrying 14.8 %. And the dispersion of any energy-matched rank-k null is a
+function of `E/E_max(k)` alone *within a site* (spread ÷ range = 0.063 across a 32× rank span), so one
+cheap calibration curve tells a future study, with **zero forwards**, whether its null has room to
+falsify anything. That law's elegant site-free form was pre-registered with a kill condition and hit
+it.
+
+**The uncomfortable finding is about the program, not the model.** Six rules here could not fail, and
+three were written by this study: a diameter that saturates, a "both frozen levels" clause whose levels
+were filed under different keys, and a matched-null threshold that was one-sided and unbounded above —
+so a null that annihilated the model (Δppl = 1e120, every random control at VQA = 0) "reproduced the
+collapse." Each has the identical shape as REGRAIN's `em_reproduces`, its em-ppl band, and its monotone
+rule: **a floor with no ceiling.** Every adjudicator now voids on saturation, over-shoot and dead
+controls, and the weight-free dry-run replays each event. Six of nine resolved blind predictions are
+misses, including the program's own headline.
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +
