@@ -475,7 +475,109 @@ spec's §9 ("BH q=0.10 within Arm K's promoted sealed family") and the implement
 recorded rather than papered over. The clearing cell's p is 1.2e−10, so no reasonable multiplicity
 correction changes it; the two failing ppl legs (p = 0.170, 0.204) fail before and after correction.
 
-### E8.1 — what the program actually is, in one paragraph
+---
+
+## E9 — the gate: `V1_PORT_MISS`, then `V1_GREEN`, and two bugs of mine
+
+V1 landed **`V1_PORT_MISS`** with `transport_identity_holds = False`, against a native leg that
+reproduced `conserved_core` on every position anchor (0.9329 / 0.1173 / 0.7649; beyond-energy excess
+**+0.6476** vs the parent's +0.708). The control re-detected. The **gate** failed.
+
+**Bug 1 — the ppl clause was cross-object, and I wrote it.** `conserved_core`'s `_InputProject`
+registers on `q_proj` **and** `k_proj` of **every layer in `Q_by_layer`**, and
+`FUNC_UNT_DPPL_K128 = 49.14` is FUNC's **all-layer** number. V1 ablated **L9 alone** (+7.465). I gated
+a one-layer ablation against a multi-layer anchor — *the exact cross-object comparison amendment A1
+was written to remove from §8*, reintroduced one amendment later, by the amendment that named it.
+A second slip compounded it: the em null was built on the **text-block probe features** where the
+parent uses the **all-position** `q_proj`-input Gram, making mine ~200× gentler (+1.2 ppl vs +260).
+
+**V1r settles it to three decimals.** All-18-layer `U_unt` ablation: **Δppl = 49.138** against
+**49.14**. `E(U_unt)` on the parent's Gram: **0.4636** against **0.464**. `port_certified = True`,
+`transport_certified = True`, **`V1_GREEN`**.
+
+**Bug 2 — the transport identity is refuted, by the check written to catch it.**
+`make_hook_band_deletion` removes `UUᵀ(x − h̄)`, so `x′ − h̄ ⊥ span(U)` but **`x′ ⊥̸ span(U)`** — it
+leaves `P·h̄` behind. `_InputProject` performs a *pure* projection. Repairing the operator moved the
+transported position-corr from 0.8641 to **0.4723**, but `holds` is **still False** (native 0.1173).
+
+The prediction was too strong, and its failure is the finding:
+
+> **Orthogonality transports exactly; the ablation does not.** `x′ ⊥ span(D_γU) ⟹ z′ ⊥ span(U)`, with
+> the per-token rms dropping out. But the native cell computes `z − UUᵀz` (rest of `z` untouched),
+> while the transported cell computes `γ ⊙ (x − P_{D_γU}x)/rms(x′)` — the same complement, a
+> *different point*, and a different removed energy in its own metric (**0.1035** on the residual vs
+> **0.4636** on the q/k-input Gram).
+>
+> **An exact subspace transport does not transport the intervention.**
+
+This bounds every "carry a named subspace to another site and ablate it there" move this program
+makes, including Arm S's named rows and §5.1's `U_unt` row. It is a *result* only because the
+identity was written as a **checkable prediction**. Asserted, it would have contaminated every
+named-row claim silently.
+
+The residual-site instrument nonetheless does its job: `U_res` deletion drives pos-corr
+0.9329 → 0.4723 while three level-set twins at the **same measured removed energy** sit at
+0.894 / 0.906 / 0.900 (excess **+0.4278**), with twin energy-alignment to `U_res` of **0.008** — ample
+room to differ, and they did not.
+
+**V1b is not adjudicated.** `conserved_core`'s "+49.14 vs +260" is an all-layer pair; at matched
+L9-only scope the ordering inverts (`U_unt` +7.465 vs em +1.147). Same class of error as bug 1, named
+rather than scored.
+
+---
+
+## E10 — Arm W had no matched null, and its headline evaporates without one
+
+W computed all 25 profiles and then died in `json.dump` (tuple keys echoed into the verdict). The
+science was intact in the log:
+
+| L9 | band0 | band1 | band2 | band3 | band4 |
+|---|---|---|---|---|---|
+| `q_proj` write profile | **0.0027** | 0.0031 | 0.2097 | 0.3937 | 0.3908 |
+| NTK reference (band energy) | **0.6284** | 0.1719 | 0.1498 | 0.0400 | 0.0100 |
+
+The consensus write puts essentially **nothing** on the direction carrying 63 % of the input variance.
+A spectacular `H_offset` — the lazy-training prediction destroyed.
+
+Then: bands 2–4 hold **2037 of 2048 dimensions**. A Haar-random ΔW places ≈99.5 % of its Frobenius
+energy there *by construction*. L0 `gate_proj` measures `[0.0033, 0.0478, 0.2792, 0.3476, 0.3220]`
+against `rank/d = [0.0005, 0.0049, 0.2810, 0.4300, 0.2840]`. Nearly the same curve.
+
+**Two questions need two references**, and Arm W shipped with one:
+
+* vs **band energy** (`lazy_training_reference`) → *is the write DATA-ALIGNED?* (NTK / lazy)
+* vs **band dimension** (`random_write_reference`) → *is the write STRUCTURED AT ALL?*
+
+"The write avoids the data's top eigendirection" is a finding only if a **random** write does not
+avoid it by the same margin. `adjudicate_write_structure` now carries `H_write-isotropic` as a
+**reachable branch that voids the `H_offset` reading outright**, and the dry-run (57/57) pins that a
+Haar-random ΔW lands on the dimension fractions `[0.0148, 0.035, 0.107, 0.335, 0.508]` and that the
+two references are separable.
+
+Eighth rule in this program that could not mean what it said; **fifth that was mine**. Caught by
+reading a profile against a *rank column* rather than against its intended reference — the same move
+that caught A7 (reading a diameter against an ambient dimension) and A9 (reading a permutation
+against its own marginals).
+
+---
+
+## E11 — ops: the HF Xet wedge
+
+Two jobs (`bispec_v1` run 1, `bispec_w` run 2) stalled indefinitely inside
+`huggingface_hub.file_download.xet_get`, printing `Fetching 3 files: 33%` and never advancing. The
+wedge presents as a **healthy** job: instance `running`, 30 s log streamer keeps `job.log` seconds
+fresh, `STATUS` never appears, instance never dies. `pg watchdog` cannot see it — it is neither
+COMPLETE, FAILED, nor STALLED. It burns the full `--budget-min`.
+
+Detected by comparing *log-content progress* against wall clock: W sat at 21/24 for ~50 min while a
+sibling job raced 0 → 20. `HF_HUB_DISABLE_XET=1` forces the plain HTTP path; both jobs then ran
+normally. Recorded in `memory/reference_hf_xet_wedge.md`.
+
+---
+
+---
+
+## E12 — closing: what the program actually is, in one paragraph
 
 The spec proposed a two-axis surface and two leads, and expected the axes to be independent and the
 leads to be different. It got: a **third** axis nobody named (perturbation–token alignment); the loud
@@ -484,3 +586,21 @@ part of the second axis being the only thing that survives a sealed confidence i
 leads turning out to be genuinely different objects, with the author's favoured explanation for lead 1
 refuted by the control built to give it the first chance to win. Six of nine resolved predictions are
 misses. That is the grid earning its keep.
+
+And the finding with the longest half-life is about the instruments, not the model. **Eight rules in
+this program could not fail or could not mean what they said, and five were the author's own**: a
+diameter that saturates at √k; a "both frozen levels" clause whose levels lived under different family
+keys; a matched-null threshold that was one-sided and unbounded above, so a null that annihilated the
+model "reproduced the collapse"; a routing branch whose enabling measurement was never taken; a ppl
+anchor that compared a one-layer ablation to an all-layer constant; and a write profile with no
+random-ΔW reference, so "the write avoids the data's top eigendirection" could not be distinguished
+from "2037 of 2048 dimensions are not the top one."
+
+Four of those share one shape — **a floor with no ceiling**. Two share another — **a comparison across
+objects**. Both shapes were named in this program's own charter, by REGRAIN, three studies earlier.
+The lesson is not that one must be more careful. It is that *the rule's shape decides whether care is
+possible*: a threshold with no ceiling will eventually be satisfied by an instrument that has stopped
+measuring, and a constant lifted from another study's table will eventually be compared to something
+it never described. Every adjudicator here now VOIDs on saturation, over-shoot, and dead controls; the
+weight-free dry-run replays each event; and every "matched" null now ships beside the realized
+coordinate that proves it matched.
