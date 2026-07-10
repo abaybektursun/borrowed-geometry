@@ -44,21 +44,29 @@ def replay_r1_saturated_em_null():
 
 @check
 def replay_a7_chordal_vs_energy():
+    """The banked event (BISPEC R3): at L0's E = 25 % (E/E_max ≈ 0.30) on a spectrum whose top
+    eigendirection carries ~70 % of the trace, the chordal diameter read 0.9962× unconstrained
+    while the energy metric read 0.8864. Reproduced in miniature at the SAME regime — a
+    dominant-λ₁ spectrum, moderate E/E_max — where the tilt only pulls a small component of each
+    frame onto e₁ and the chordal metric cannot see it."""
     import torch
 
     from infra.pg.bispec_core import (energy_dispersion, grassmann_diameter, haar_frames,
                                       max_removable_energy, sample_level_set)
-    d, k = 128, 8
-    lam = torch.tensor([0.55 ** i for i in range(d)], dtype=torch.float64)
+    d, k = 256, 8
+    tail = torch.tensor([0.8 ** i for i in range(d - 1)], dtype=torch.float64)
+    lam = torch.cat([torch.tensor([0.70], dtype=torch.float64),
+                     0.30 * tail / tail.sum()])
     Sigma = torch.diag(lam)
     E_max = max_removable_energy(Sigma, k)
-    frames = [sample_level_set(Sigma, k, 0.85 * E_max, seed=300 + s)[0] for s in range(5)]
+    frames = [sample_level_set(Sigma, k, 0.30 * E_max, seed=300 + s)[0] for s in range(5)]
     ref = haar_frames(d, k, 5, seed=77)
     ch_ratio = grassmann_diameter(frames)["diameter"] / grassmann_diameter(ref)["diameter"]
     en_ratio = (energy_dispersion(frames, Sigma)["mean_distance"]
                 / energy_dispersion(ref, Sigma)["mean_distance"])
-    assert ch_ratio > 0.8, f"chordal should saturate high ({ch_ratio})"
-    assert en_ratio < ch_ratio - 0.1, f"energy metric must separate where chordal cannot ({en_ratio} vs {ch_ratio})"
+    assert ch_ratio > 0.9, f"chordal should saturate high in the banked regime ({ch_ratio})"
+    assert en_ratio < ch_ratio - 0.05, \
+        f"energy metric must separate where chordal cannot ({en_ratio} vs {ch_ratio})"
 
 
 @check
@@ -108,16 +116,32 @@ def bingham_moments_vs_quadrature_and_importance():
 
 
 @check
-def bingham_grassmann_energy_monotone():
+def bingham_grassmann_energy_monotone_and_mixing():
     import torch
 
-    from infra.pg.atlas_bingham import energy_of_theta, fit_theta_for_energy
+    from infra.pg.atlas_bingham import (energy_of_theta, fit_theta_for_energy,
+                                        sample_grassmann_bingham, sample_vector_bingham)
     lam = torch.tensor([0.6 ** i for i in range(40)], dtype=torch.float64)
     e0, _ = energy_of_theta(lam, 0.0, 4, n_draws=3, seed=1, n_sweeps=8)
     e_haar = float(4 * lam.mean() / lam.sum())
     assert abs(e0 - e_haar) < 0.05, f"θ=0 must be Haar ({e0} vs {e_haar})"
-    e1, _ = energy_of_theta(lam, 3.0, 4, n_draws=3, seed=1, n_sweeps=8)
-    assert e1 > e0 + 0.05, "energy must increase with θ"
+    # the tilt must beat ~4·(d−k) dims of Grassmann entropy: θ=3 shifts log-density by only ~6
+    # nats on Gr(4,40) and measurably moves nothing (D-suite round 1); θ=40 is a real tilt
+    e1, _ = energy_of_theta(lam, 40.0, 4, n_draws=3, seed=1, n_sweeps=12)
+    assert e1 > e0 + 0.05, f"energy must increase with θ ({e0} → {e1})"
+    # MIXING GUARD: doubling the sweeps must not move the strong-tilt energy materially
+    e1b, _ = energy_of_theta(lam, 40.0, 4, n_draws=3, seed=1, n_sweeps=24)
+    assert abs(e1b - e1) < 0.06, f"under-mixed MH-Gibbs at strong tilt ({e1} vs {e1b})"
+    # EXACTNESS GUARD: MH-within-Gibbs at k=1 vs the rejection sampler at moderate tilt
+    a12 = -torch.linspace(0.0, 6.0, 12, dtype=torch.float64)
+    gen = torch.Generator().manual_seed(8)
+    rej = torch.stack([sample_vector_bingham(a12, gen) for _ in range(2500)])
+    mh = torch.stack([sample_grassmann_bingham(a12 / 1.0, 1.0, 1, seed=900 + i, n_sweeps=25)[:, 0]
+                      for i in range(600)])
+    m_rej = (rej ** 2).mean(0)
+    m_mh = (mh ** 2).mean(0)
+    err = float((m_rej - m_mh).abs().max())
+    assert err < 0.05, f"MH-Gibbs k=1 disagrees with the exact rejection sampler ({err})"
     th, er = fit_theta_for_energy(lam, 4, 0.5, tol=0.03, seed=2)
     assert abs(er - 0.5) < 0.05, f"θ-fit missed its target ({er})"
 
@@ -173,7 +197,8 @@ def postrope_injection_is_exact():
     post = rope_rotate(pre, pos, sign=+1.0)
     assert float((post - v.unsqueeze(0)).abs().max()) < 1e-6, \
         "counter-rotated pre-RoPE injection must land as a position-independent post-RoPE shift"
-    assert abs(float(pre.norm(dim=1).max()) - float(v.norm())) < 1e-9, "rotation must preserve norm"
+    assert abs(float(pre.norm(dim=1).max()) - float(v.norm())) < 1e-5, \
+        "rotation must preserve norm (fp32 hook output)"
 
 
 @check
@@ -183,11 +208,15 @@ def retention_curves():
     from infra.pg.atlas_core import dirichlet_retention, measured_retention, rope_freqs
     om = rope_freqs(256)
     T = 271
-    vals = [dirichlet_retention(float(om[i]), T) for i in (127, 96, 64, 32, 16, 8, 1, 0)]
-    assert vals[-1] == 1.0
-    lobe = [v for v, i in zip(vals, (127, 96, 64, 32, 16, 8, 1, 0)) if float(om[i]) < 2 * math.pi / T]
-    assert all(lobe[i] <= lobe[i + 1] + 1e-12 for i in range(len(lobe) - 1)), \
-        "retention must be monotone within the first lobe"
+    assert dirichlet_retention(0.0, T) == 1.0
+    # iteration order (127, 96, ..., 0) is ASCENDING ω (HF plane index inverts frequency), so
+    # retention must DECREASE along it within the first lobe
+    idxs = (127, 96, 64, 32, 16, 8, 1, 0)
+    vals = [dirichlet_retention(float(om[i]), T) for i in idxs]
+    lobe = [v for v, i in zip(vals, idxs) if float(om[i]) < 2 * math.pi / T]
+    assert len(lobe) >= 2, "need at least two planes inside the first lobe"
+    assert all(lobe[i] >= lobe[i + 1] - 1e-12 for i in range(len(lobe) - 1)), \
+        "retention must fall as ω rises within the first lobe"
     W = torch.full((5, T), 1.0 / T, dtype=torch.float64)
     m = measured_retention(float(om[16]), W, torch.arange(T))
     assert abs(m - dirichlet_retention(float(om[16]), T)) < 1e-9, \
@@ -297,7 +326,7 @@ def conjugated_transport_closes_first_order():
     x = 5.0 * torch.randn(20, d, generator=gen, dtype=torch.float64)
     U, _ = torch.linalg.qr(torch.randn(d, k, generator=gen, dtype=torch.float64))
     g = 0.2 * torch.randn(d, generator=gen, dtype=torch.float64)
-    delta, tel = conjugated_removal_delta(x, U, g, newton_steps=1)
+    delta, tel = conjugated_removal_delta(x, U, g, newton_steps=2)
     assert tel["in_span_after_mean"] < 0.02, \
         f"the conjugated carry must empty span(U) at the post-norm point ({tel})"
     z = gemma_rmsnorm(x + delta, g)
@@ -368,7 +397,9 @@ def branches_rb1_rb2():
     d9 = np.array([0.02, 0.03, 0.01, 0.5, 1.2, 3.0, 0.04, 0.9, 2.1])
     v1p = np.array([0.0, 0.0, 0.0, 0.4, 0.9, 2.0, 0.0, 0.7, 1.5])
     e1a = np.array([0.5, 0.1, 0.9, 0.2, 0.3, 0.15, 0.7, 0.25, 0.35])
-    nrm = np.ones(9)
+    # norms vary slightly (as real draws do); an all-tied regressor is a DEGENERATE input the
+    # estimator correctly refuses (fail-loud), so the test must not construct one
+    nrm = np.linspace(1.0, 1.08, 9)
     assert adjudicate_rb1(damages=d9, v1_overlap_pos=v1p, e1_overlap_abs=e1a,
                           norms=nrm)["verdict"] == "H_one-boundary-lead"
     assert adjudicate_rb1(damages=e1a, v1_overlap_pos=v1p, e1_overlap_abs=e1a,

@@ -39,10 +39,12 @@ MAX_REJECT = 200_000
 # Vector Bingham on the sphere (diagonal A), exact rejection sampler.
 # ---------------------------------------------------------------------------
 def _envelope_b(a, nu):
-    """Kent's optimal ACG tuning: b solves Σ 1/(b − 2aᵢ) = 1 over the (shifted, ≤0) spectrum a.
-    Monotone in b on (0, ∞) — bisection. `nu` = ambient dimension of the sphere's space."""
+    """Kent-style ACG tuning: b solves Σ 1/(b − 2aᵢ) = 1 over the (shifted, ≤0) spectrum a.
+    Monotone-decreasing in b — bisection. `nu` is kept for signature clarity; the BRACKET must be
+    sized by len(a) (the sum has len(a) terms — bracketing by the subspace dimension fails for
+    constrained calls with k > ~10, caught in the first D-suite round)."""
     a = torch.as_tensor(a, dtype=torch.float64)
-    lo, hi = 1e-9, float(nu) + 2.0 * float(-a.min()) + 10.0
+    lo, hi = 1e-9, float(a.shape[0]) + 2.0 * float(-a.min()) + 10.0
 
     def f(b):
         return float((1.0 / (b - 2.0 * a)).sum()) - 1.0
@@ -104,11 +106,65 @@ def sample_vector_bingham(a, gen, Q_perp=None, b=None):
 
 
 # ---------------------------------------------------------------------------
-# Matrix Bingham on Gr(k, d): Gibbs over columns.
+# Matrix Bingham on Gr(k, d): Metropolis-within-Gibbs over columns.
+#
+# The Kent rejection constant e^((b−ν)/2)·(ν/b)^(ν/2) EXPLODES at strong tilt in high subspace
+# dimension (measured: log M ≈ 42 at θ·λ ∈ [−40, 0], ν = 37 — acceptance ~e⁻⁴², the sampler
+# starves; third D-suite round). A column update does not need an independent exact draw — any
+# kernel leaving the column conditional invariant makes the Gibbs sweep exact — so each column
+# takes a short MH chain: ACG independence proposals (well-matched body) + geodesic random-walk
+# moves at two step sizes (symmetric on the sphere, robust at any concentration). At θ = 0 the
+# ACG proposal is uniform and q̃ ≡ 1, so every proposal accepts and the sweep is exactly Haar.
 # ---------------------------------------------------------------------------
+def _q_tilde(z, om_inv, Q_perp):
+    """zᵀ(PΩP)⁺z via Woodbury (Ω diagonal; small (k−1)-system)."""
+    if Q_perp is None or Q_perp.shape[1] == 0:
+        return float((z ** 2 * om_inv).sum())
+    oz = om_inv * z
+    QtOz = Q_perp.transpose(0, 1) @ oz
+    S = Q_perp.transpose(0, 1) @ (om_inv.unsqueeze(1) * Q_perp)
+    alpha = torch.linalg.solve(S, -QtOz)
+    return float(z @ (om_inv * (z + Q_perp @ alpha)))
+
+
+def _mh_column(z, a, gen, Q_perp, om_inv, nu, n_indep=4, geo_angles=(0.3, 0.08, 0.3, 0.08)):
+    """MH chain on the column conditional p(z) ∝ exp(zᵀAz) on sphere(S), S = null(Q_perp)."""
+    import math as _m
+    s = float((a * z ** 2).sum())
+    q = _q_tilde(z, om_inv, Q_perp)
+    d = a.shape[0]
+    for _ in range(n_indep):
+        g = torch.randn(d, generator=gen, dtype=torch.float64) / om_inv.sqrt()
+        if Q_perp is not None:
+            g = g - Q_perp @ (Q_perp.transpose(0, 1) @ g)
+        z2 = g / g.norm().clamp_min(1e-300)
+        s2 = float((a * z2 ** 2).sum())
+        q2 = _q_tilde(z2, om_inv, Q_perp)
+        la = (s2 - s) + 0.5 * nu * (_m.log(q2) - _m.log(q))
+        if float(torch.rand(1, generator=gen).log()) < la:
+            z, s, q = z2, s2, q2
+    for ang in geo_angles:
+        g = torch.randn(d, generator=gen, dtype=torch.float64)
+        if Q_perp is not None:
+            g = g - Q_perp @ (Q_perp.transpose(0, 1) @ g)
+        u = g - (z @ g) * z
+        un = u.norm()
+        if float(un) < 1e-12:
+            continue
+        u = u / un
+        z2 = z * _m.cos(ang) + u * _m.sin(ang)
+        z2 = z2 / z2.norm()
+        s2 = float((a * z2 ** 2).sum())
+        if float(torch.rand(1, generator=gen).log()) < (s2 - s):
+            z, s = z2, s2
+            q = _q_tilde(z, om_inv, Q_perp)
+    return z
+
+
 def sample_grassmann_bingham(spectrum, theta, k, seed, n_sweeps=30, V0=None):
-    """One frame V (d×k, orthonormal, in the EIGENBASIS coordinates) from
-    p(V) ∝ exp(θ Σᵢ λᵢ ‖Vᵢ·‖²) after `n_sweeps` Gibbs sweeps from a Haar start."""
+    """One frame V (d×k, orthonormal, in the EIGENBASIS coordinates) with stationary law
+    p(V) ∝ exp(θ Σᵢ λᵢ ‖Vᵢ·‖²), after `n_sweeps` Metropolis-within-Gibbs sweeps from a Haar
+    start. Deterministic in `seed`."""
     lam = torch.as_tensor(spectrum, dtype=torch.float64)
     d = lam.shape[0]
     a_full = theta * lam
@@ -119,10 +175,12 @@ def sample_grassmann_bingham(spectrum, theta, k, seed, n_sweeps=30, V0=None):
     else:
         V = V0.clone()
     b = _envelope_b(a, d - k + 1)
+    om_inv = 1.0 - 2.0 * a / b
+    nu = d - k + 1
     for _ in range(n_sweeps):
         for j in range(k):
             others = torch.cat([V[:, :j], V[:, j + 1:]], dim=1)
-            V[:, j] = sample_vector_bingham(a, gen, Q_perp=others, b=b)
+            V[:, j] = _mh_column(V[:, j].clone(), a, gen, others, om_inv, nu)
     return V
 
 

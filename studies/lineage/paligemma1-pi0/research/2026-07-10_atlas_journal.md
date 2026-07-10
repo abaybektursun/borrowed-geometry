@@ -82,5 +82,53 @@ recorded here AND in the spec §0.5 with the same ID.
   masquerade as H_radial-active at the ceiling branch — which is exactly the branch that must not
   be inflatable.
 
-Next: implement `atlas_core.py` / `atlas_fit.py` / `atlas_bingham.py` + drivers, weight-free
-D-suite on pg r7i CPU (never local), then freeze gate0 arm.
+## E3 — 2026-07-10 — implementation complete; D-suite launched; §0.5 checklist disposition
+
+- Commit `6e96f55` (science/atlas): pure modules (`atlas_core`, `atlas_fit`, `atlas_bingham`),
+  all arm drivers (`atlas_{gate0,harvest,d0,t,b,w,x,m_fit,m_sealed,dryrun}`), shared glue
+  (`_atlas_shared`), control-plane freeze check (`scripts/atlas_check_freeze.py`). AM-1..6
+  appended to the spec as §0.5.1 (dated).
+- §0.5 checklist disposition: (1) RoPE → Gate-0d, blocking T-2/T-3, per AM-4; (2) draw
+  reconstruction → `atlas_d0` asserts recon-R² vs banked realized R² < 1e-3 per draw;
+  (3) corpus manifest → `atlas_d0` builds `atlas_corpus.json` with counted exclusions;
+  (4) L8 Σ/harvest absent on S3 → VERIFIED (Gate-0e slot live); (5) D-suite → launched on
+  r7i.2xlarge (`results/atlas_dryrun`), 20 checks incl. the four historical replays, Bingham
+  moment cross-checks, and every §6 rule branch (each failure branch constructed).
+- Design decisions worth recording:
+  * Post-RoPE channel injection implemented EXACTLY as pre-RoPE injection of the
+    counter-rotated vector (no monkeypatch; certified by Gate-0d + a dry-run identity).
+  * T-2 ladder read on ω (plane index INVERTS frequency in the HF convention); the gauge-
+    retained row-mean component is the harmless part, so damage rises with ω; M2's K-channel
+    live energy = ε²(1 − retention²).
+  * Arm B clamp = cap-at-zero (gelu(x)<0 for mildly negative x makes set-to-−∞ change the clean
+    forward; capping makes identity-at-α=0 exact by construction).
+  * Arm X carry: closed-form constrained least-squares Δ = argmin_{Δ⊥x̂}‖JΔ + UUᵀφ(x)‖ per
+    token (+1 Newton step); exactness is impossible in general ((I−P)φ(x) leaves the RMSNorm
+    image manifold) — the residual is the R-X estimand, telemetry banked.
+  * Bingham sampler: exact Gibbs with projected-ACG envelope + Woodbury (no dense complement
+    eigendecompositions), moment-checked two independent ways.
+- pg control-plane venv created at worktree root (`.pgvenv`, boto3 only — launcher tooling).
+
+## E4 — 2026-07-10 — D-suite GREEN (24/24, round 6); five instrument defects caught pre-GPU
+
+The offline gate ran six rounds on r7i.2xlarge (`results/atlas_dryrun`). Defects the suite caught
+before any GPU forward — each fixed, none reachable by a reviewer reading the code:
+
+1. **A7 replay regime.** The chordal-saturation event only reproduces in the banked regime
+   (dominant-λ₁ spectrum, E/E_max ≈ 0.3); at 0.85·E_max the constraint genuinely binds chordal.
+   The replay now mirrors L0's shape.
+2. **ACG envelope bracket.** `_envelope_b` bracketed the root by the subspace dimension; the sum
+   has d terms — constrained calls with k > ~10 failed to bracket. Bracket now sized by len(a).
+3. **Kent rejection starves at strong tilt.** Measured log rejection-constant ≈ 42 at
+   θλ ∈ [−40, 0], ν = 37 → acceptance ~e⁻⁴². Column updates replaced by Metropolis-within-Gibbs
+   (ACG independence + geodesic random-walk mixture) — exact invariance, no rejection constant.
+   Two new guards: k=1 MH vs the exact rejection sampler (max moment err < 0.05, PASSES) and a
+   sweep-doubling mixing check at strong tilt (PASSES). θ=0 remains exactly Haar by construction.
+4. **Retention check direction.** HF plane index INVERTS frequency; the first check asserted
+   monotonicity the wrong way. (The T-2 driver had already been corrected to read ρ on ω.)
+5. **Sealed-selection cap violation.** The coverage-repair phase could push a (sub-band × mode)
+   pair past the ≤4 cap; the grammar check caught it; repair now maintains the cap invariant.
+   Also: `kendall_tau_b` vectorized (the 9! exact enumeration was ~3 min/call in pure Python).
+
+Bingham moment checks pass BOTH independent references (d=3 quadrature; d=50 importance
+sampling). Every §6 rule branch constructed, including each failure branch. Offline gate: GREEN.

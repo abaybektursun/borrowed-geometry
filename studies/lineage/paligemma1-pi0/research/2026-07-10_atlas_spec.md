@@ -54,6 +54,33 @@ Code surfaces verified against the tree on 2026-07-10 (re-verify at freeze; line
 | MQA layout: `num_key_value_heads == 1`, `k_proj.shape[0] == v_proj.shape[0] == 256` | `2026-05-31_start_experiments_spec.md` §audit item 3; re-assert in Gate-0 |
 | Σ banks at L0/L14 (1M rows, fp64, centered + uncentered, BOS-excluded) | `results/bispec_sigma/out/sigma.json` |
 
+### §0.5.1 Pre-freeze amendments (2026-07-10, executor; full rationale in the journal E1–E2)
+
+- **AM-1 (artifact-name correction).** `results/bispec_gate0b` does not exist; the pooled n_eff
+  lives at `results/bispec_gate0/out/gate0.json` (`n_eff.pooled_median`). Drivers point there.
+- **AM-2 (R-T4 leg B rule replaced — the frozen rule could not fire).** An exact permutation test
+  on the ordering of 3 tercile statistics has min p = 1/6 > 0.05. Leg B is adjudicated on the
+  per-window statistic instead: Spearman ρ between per-window n_eff and the per-window
+  shared-minus-iid damage gap over the 120 ppl windows, permutation p ≤ 0.05 with ρ > 0.
+  Terciles remain descriptive (F-T4).
+- **AM-3 (R-B1 draw set defined).** "The 9 banked coherent draws" := the nine fully-coherent
+  (g = all) P1 cells with seed formula `manual_seed(11 + 1000·ss)`: 3 @ benign (discovery),
+  3 @ mid (discovery), 3 @ mid (sealed) — 6 distinct δ̄ vectors, 9 (δ̄, damage) pairs; Kendall
+  τ-b handles the positive-part ties.
+- **AM-4 (§0.5-1 sequencing).** The RoPE reproduction requires a GPU forward; per-arm freeze
+  mechanics honour "verify before tagging" at the arm grain: Gate-0 runs under the gate0 tag;
+  the T arm's tag is created only after Gate-0d passes.
+- **AM-5 (freeze-assert mechanics).** The code tarball carries no `.git`/`studies/`; the driver
+  half of freeze-or-refuse asserts sha256(`infra/aws_pg/jobs/atlas_spec_frozen.md`) against
+  `infra/aws_pg/jobs/atlas_freeze.json` for its arm; the git half
+  (`scripts/atlas_check_freeze.py`) runs on the control plane before every launch. Tag→commit
+  pairs are journaled (a manifest cannot contain its own commit).
+- **AM-6 (T-1 matched twin).** The radial field carries a ~0.82·ε DC component (mean(x̂)
+  alignment); BISPEC proved coherent-DC injections carry the mean-shift mechanism. The
+  ADJUDICATED tangential twin is therefore coherence-matched (one shared draw, orthogonalized
+  per token); iid tangential and Haar-iid are support rows. Radial runs as ± (outward/inward),
+  damage_radial = mean of the signed rows. Realized ‖δ̄‖ banked per cell.
+
 Items the executor must verify before tagging (each has a §9 pre-mortem response):
 
 1. **RoPE convention.** Reproduce one attention layer's output by manually applying HF Gemma's

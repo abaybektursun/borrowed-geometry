@@ -296,23 +296,19 @@ def spearman(a, b):
 
 
 def kendall_tau_b(a, b):
+    """Vectorized τ-b (the exact permutation test enumerates 9! = 362 880 permutations; a
+    pure-Python pair loop costs minutes per call — this is the O(n²)-numpy version)."""
     a = np.asarray(a, float)
     b = np.asarray(b, float)
     n = len(a)
-    conc = disc = ta = tb = 0
-    for i in range(n):
-        for j in range(i + 1, n):
-            da, db = a[i] - a[j], b[i] - b[j]
-            if da == 0 and db == 0:
-                ta += 1; tb += 1
-            elif da == 0:
-                ta += 1
-            elif db == 0:
-                tb += 1
-            elif da * db > 0:
-                conc += 1
-            else:
-                disc += 1
+    iu = np.triu_indices(n, 1)
+    da = np.sign(a[:, None] - a[None, :])[iu]
+    db = np.sign(b[:, None] - b[None, :])[iu]
+    ta = int((da == 0).sum())
+    tb = int((db == 0).sum())
+    prod = da * db
+    conc = int((prod > 0).sum())
+    disc = int((prod < 0).sum())
     n0 = n * (n - 1) / 2
     den = math.sqrt((n0 - ta) * (n0 - tb))
     assert den > 0, "degenerate tau (one variable fully tied)"
@@ -449,34 +445,42 @@ def select_sealed(cands, pred_m2, pred_m0, n=SEALED_N_REGISTERED):
     of indices into `cands`."""
     dis = np.abs(np.asarray(pred_m2) - np.asarray(pred_m0))
     order = list(np.argsort(-dis, kind="stable"))
+
+    def bm_of(i):
+        return (cands[i]["subband"], cands[i]["mode"])
+
     chosen, bandmode = [], {}
     for i in order:
-        c = cands[i]
-        bm = (c["subband"], c["mode"])
-        if bandmode.get(bm, 0) >= COVERAGE_MAX_BANDMODE:
+        if bandmode.get(bm_of(i), 0) >= COVERAGE_MAX_BANDMODE:
             continue
         chosen.append(i)
-        bandmode[bm] = bandmode.get(bm, 0) + 1
+        bandmode[bm_of(i)] = bandmode.get(bm_of(i), 0) + 1
         if len(chosen) == n:
             break
 
     def axis_vals(axis):
         return sorted({str(c[axis]) for c in cands})
 
+    # coverage repair MAINTAINS the (sub-band × mode) cap — the first D-suite run constructed a
+    # repair that silently violated it (the check exists precisely to catch this)
     for axis in ("sign", "mode", "channel", "rt"):
         for val in axis_vals(axis):
             have = [i for i in chosen if str(cands[i][axis]) == val]
             pool = [i for i in order if str(cands[i][axis]) == val and i not in chosen]
-            while len(have) < min(COVERAGE_MIN, len(have) + len(pool)):
+            while len(have) < COVERAGE_MIN and pool:
                 inc = pool.pop(0)
-                # evict the lowest-disagreement chosen cell whose axis value is over-represented
+                if bandmode.get(bm_of(inc), 0) >= COVERAGE_MAX_BANDMODE:
+                    continue
                 surplus = [j for j in reversed(chosen)
                            if len([k for k in chosen if str(cands[k][axis]) == str(cands[j][axis])])
                            > COVERAGE_MIN and j not in have]
                 if not surplus:
                     break
-                chosen.remove(surplus[0])
+                out_j = surplus[0]
+                chosen.remove(out_j)
+                bandmode[bm_of(out_j)] -= 1
                 chosen.append(inc)
+                bandmode[bm_of(inc)] = bandmode.get(bm_of(inc), 0) + 1
                 have.append(inc)
     return chosen[:n]
 

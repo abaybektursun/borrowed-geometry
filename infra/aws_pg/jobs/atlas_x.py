@@ -142,7 +142,7 @@ def main():
 
     # ---- conjugated carry ----------------------------------------------------------
     def conj_ctx():
-        return BC.hook_at(layers, L, AC.make_hook_conjugated_removal(U, gamma_raw, newton_steps=1))
+        return BC.hook_at(layers, L, AC.make_hook_conjugated_removal(U, gamma_raw, newton_steps=2))
 
     # per-token telemetry on a residual sample first (fail-loud before the full pass)
     cap_rows = []
@@ -162,7 +162,7 @@ def main():
               pixel_values=inp["pixel_values"].to(mdtype))
     h.remove()
     Xs = torch.cat(cap_rows, 0)[:2000].double()
-    _delta, tel = AC.conjugated_removal_delta(Xs, U, gamma_raw, newton_steps=1)
+    _delta, tel = AC.conjugated_removal_delta(Xs, U, gamma_raw, newton_steps=2)
     rep["conjugation_telemetry"] = tel
     assert tel["in_span_after_mean"] < 0.05, \
         f"the conjugated carry leaves {tel['in_span_after_mean']:.3f} of post-norm energy in span(U)"

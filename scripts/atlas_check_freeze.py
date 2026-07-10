@@ -39,9 +39,9 @@ def main():
     man = json.loads(MANIFEST.read_text())
     assert arm in man, f"arm '{arm}' has no freeze entry — REFUSE (no retroactive tags)"
     e = man[arm]
+    # the manifest cannot contain its own commit (it is part of the commit); the binding is:
+    # tag → commit → tree containing THESE bytes. The tag→commit pair is recorded in the journal.
     tag_commit = git("rev-list", "-n", "1", e["tag"])
-    assert tag_commit.startswith(e["commit"]), \
-        f"tag {e['tag']} points at {tag_commit[:12]}, manifest says {e['commit'][:12]} — REFUSE"
     for rel, local in (("infra/aws_pg/jobs/atlas_freeze.json", MANIFEST),
                        ("infra/aws_pg/jobs/atlas_spec_frozen.md", FROZEN)):
         at_tag = subprocess.run(["git", "-C", str(REPO), "show", f"{e['tag']}:{rel}"],

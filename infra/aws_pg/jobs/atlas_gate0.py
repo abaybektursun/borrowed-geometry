@@ -186,9 +186,15 @@ def main():
         if len(outp) > 1 and outp[1] is not None:
             cap["attn_w"] = outp[1].detach()
 
+    site_cap = {}
+
+    def pre_site(_m, args, kwargs):
+        site_cap["hs"] = (args[0] if args else kwargs["hidden_states"]).detach()
+
     h1 = layers[Lr].self_attn.register_forward_pre_hook(pre_attn, with_kwargs=True)
     h2 = layers[Lr].self_attn.register_forward_hook(post_attn)
-    b0 = disc[:2]
+    h3 = layers[L].self_attn.register_forward_pre_hook(pre_site, with_kwargs=True)
+    b0 = disc[:1]                       # batch of ONE: no padding, positions are arange
     images = [vqa.image_fn(r).convert("RGB") for r in b0]
     prompts = [vqa.prompt_fn(r) for r in b0]
     inp = proc(text=prompts, images=images, return_tensors="pt", padding="longest").to("cuda")
@@ -197,6 +203,7 @@ def main():
         model(**inp, output_attentions=True)
     h1.remove()
     h2.remove()
+    h3.remove()
     assert "hs" in cap and "attn_w" in cap, "attention capture failed — hook surface changed"
     T = cap["hs"].shape[1]
     pos = (cap["pos_ids"][0] if "pos_ids" in cap else torch.arange(T, device="cuda")).cpu()
@@ -235,9 +242,10 @@ def main():
     assert err_w < ATTN_TOL_BF16, f"manual attention reproduction failed ({err_w}) — DO NOT run T-2/T-3"
     _w()
 
-    # ---- channel output scales (T-2/T-3 energy anchors, measured once) ---------
+    # ---- channel output scales (T-2/T-3 energy anchors, measured AT THE SITE) ---
+    assert "hs" in site_cap, "site-layer capture failed"
     with torch.inference_mode():
-        hs16 = cap["hs"].to(torch.bfloat16)
+        hs16 = site_cap["hs"].to(torch.bfloat16)
         kv = layers[L].self_attn.k_proj(hs16).float()
         vv = layers[L].self_attn.v_proj(hs16).float()
         qv = layers[L].self_attn.q_proj(hs16).float()

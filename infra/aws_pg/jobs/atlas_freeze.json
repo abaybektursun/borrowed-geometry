@@ -1,0 +1,12 @@
+{
+  "gate0": {
+    "tag": "atlas-freeze-gate0-2026-07-10",
+    "spec_sha256": "0e2a439ce0de86fb7b8523784b6def736a37d90a7d448ae8ddb1724e49622def",
+    "utc": "2026-07-10T22:08:00Z"
+  },
+  "d0": {
+    "tag": "atlas-freeze-d0-2026-07-10",
+    "spec_sha256": "0e2a439ce0de86fb7b8523784b6def736a37d90a7d448ae8ddb1724e49622def",
+    "utc": "2026-07-10T22:08:00Z"
+  }
+}
