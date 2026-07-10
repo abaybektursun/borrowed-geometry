@@ -449,10 +449,128 @@ def fig_a1(out, adat):
     plt.close(fig)
 
 
+def fig_v2_positive_control(out, v1):
+    """F-V2 · The figure that licenses every other panel."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    n, t = v1["v1a_native"], v1["v1a_transport"]
+    b = v1["baseline"]
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.4))
+
+    ax = axes[0]
+    names = ["baseline", "U_unt", "energy-matched null"]
+    vals = [b["pos_corr"], n["U_unt"]["pos_corr"], n["em_matched"]["pos_corr"]]
+    anch = [v1["artifact_anchors"]["pos_base"], v1["artifact_anchors"]["pos_unt"],
+            v1["artifact_anchors"]["pos_em"]]
+    x = np.arange(3)
+    ax.bar(x - 0.18, vals, 0.34, color=CB["blue"], label="BISPEC (this run)")
+    ax.bar(x + 0.18, anch, 0.34, color=CB["grey"], alpha=0.8, label="conserved_core (parent)")
+    ax.axhline(b["pos_corr_shuffle"], color=CB["vermillion"], ls="--", lw=1.0,
+               label=f"shuffled-label floor ({b['pos_corr_shuffle']:.3f})")
+    ax.set_xticks(x); ax.set_xticklabels(names, fontsize=7.5)
+    ax.set_ylabel("position-decodability (corr)")
+    ax.set_title("native (q/k input, L9): the beyond-energy dissociation re-detects\n"
+                 f"excess = {n['beyond_energy_excess']:+.4f}  (parent +0.708)", fontsize=8.8)
+    ax.legend(fontsize=6.6); ax.grid(alpha=0.2, axis="y")
+
+    ax = axes[1]
+    tw = t["em_twins"]["pos_corr"]
+    ax.bar([0], [b["pos_corr"]], 0.5, color=CB["grey"], label="baseline")
+    ax.bar([1], [t["U_res"]["pos_corr"]], 0.5, color=CB["vermillion"], label="delete span(D_γ U_unt)")
+    ax.bar([2 + i for i in range(len(tw))], tw, 0.5, color=CB["sky"],
+           label="level-set twins @ SAME removed energy")
+    ax.set_xticks([0, 1] + [2 + i for i in range(len(tw))])
+    ax.set_xticklabels(["baseline", "U_res"] + [f"twin{i}" for i in range(len(tw))], fontsize=7)
+    ax.set_ylabel("position-decodability (corr)")
+    ax.set_title(f"transport (residual, pure projection): excess = {t['beyond_energy_excess']:+.4f}\n"
+                 f"E = {t['removed_energy_of_transported_U']:.4f}, twin energy-alignment "
+                 f"{t['twins']['energy_alignment_to_U_res'][0]:.3f}", fontsize=8.8)
+    ax.legend(fontsize=6.6); ax.grid(alpha=0.2, axis="y")
+
+    ok = v1["verdict"]["label"]
+    wa = v1.get("wiring_anchor", {})
+    fig.suptitle(f"F-V2 · The positive control: {ok}", fontsize=11, y=1.03)
+    fig.text(0.005, -0.14,
+             "How to read: LEFT — U_unt is the conserved q/k subspace conserved_core named a "
+             "position/addressing primitive. Ablating it destroys position-decodability; an "
+             "energy-matched null removing the SAME activation energy does not. Blue must land on "
+             "grey.\nRIGHT — the same subspace carried to the residual stream by the exact transport "
+             "orth(D_γ U). Its three level-set twins remove the SAME measured energy and their "
+             "energy-alignment to U_res is ~0.008, so they had ample room to differ. They did not.\n"
+             + (f"Wiring anchor (all 18 layers): Δppl = {wa.get('dppl_all_layers', float('nan')):.3f} "
+                f"against FUNC's {wa.get('func_anchor')}. The first run gated a ONE-layer ablation "
+                f"(+7.465) against that all-layer constant — a cross-object comparison.\n" if wa else "")
+             + "Outcome legend: blue on grey and the twins flat ⇒ the instrument re-detects "
+               "beyond-energy criticality and every surface cell may be interpreted. Twins matching "
+               "U_res ⇒ the null had no room to differ and nothing is licensed.",
+             fontsize=7, va="top")
+    _footer(fig, "results/bispec_v1r/out/v1.json")
+    _save(fig, out, "FV2_positive_control")
+    plt.close(fig)
+
+
+def fig_w1(out, w):
+    """F-W1 · Where fine-tuning writes, against BOTH references."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    keys = [k for k in w["profiles"] if k.endswith("q_proj") or k.endswith("gate_proj")]
+    keys.sort(key=lambda k: (int(k.split("/")[0][1:]), k.split("/")[1]))
+    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.6))
+    nb = len(w["profiles"][keys[0]]["profile"])
+    x = np.arange(nb)
+
+    ax = axes[0]
+    for k in keys:
+        p = w["profiles"][k]
+        ls = "-" if "q_proj" in k else "--"
+        ax.plot(x, p["profile"], ls + "o", ms=3.5, lw=1.0, label=k)
+    p0 = w["profiles"][keys[0]]
+    ax.plot(x, p0["ntk_reference"], "-", color=CB["vermillion"], lw=2.2,
+            label="NTK / lazy reference (band ENERGY)")
+    ax.plot(x, p0["random_reference"], "-", color=CB["grey"], lw=2.2,
+            label="Haar-random ΔW (band DIMENSION)")
+    ax.set_yscale("log")
+    ax.set_xticks(x); ax.set_xticklabels([f"band{b}" for b in range(nb)])
+    ax.set_ylabel("fraction of ‖ΔW‖²_F")
+    ax.set_title("the write vs its two references (log scale)", fontsize=9)
+    ax.legend(fontsize=5.6, ncol=2); ax.grid(alpha=0.25, which="both")
+
+    ax = axes[1]
+    for k in keys:
+        p = w["profiles"][k]
+        ls = "-" if "q_proj" in k else "--"
+        ax.plot(x, p["enrichment_vs_random"], ls + "s", ms=3.5, lw=1.0, label=k)
+    ax.axhline(1.0, color=CB["grey"], lw=2.0, label="a random ΔW (enrichment = 1)")
+    ax.set_yscale("log")
+    ax.set_xticks(x); ax.set_xticklabels([f"band{b}" for b in range(nb)])
+    ax.set_ylabel("profile ÷ random reference")
+    ax.set_title("enrichment over chance: 4.5–251× on the data's top band", fontsize=9)
+    ax.legend(fontsize=5.6, ncol=2); ax.grid(alpha=0.25, which="both")
+
+    fig.suptitle("F-W1 · Fine-tuning writes toward the data's principal axes — and 200× less than "
+                 "lazy training predicts", fontsize=10.5, y=1.03)
+    fig.text(0.005, -0.14,
+             "How to read: LEFT — the red curve is the parameter-free lazy-training/NTK prediction "
+             "(write density ∝ data covariance). Every measured profile sits far BELOW it on band0: "
+             "H_offset. The grey curve is what a Haar-random ΔW gives — energy splits by DIMENSION, "
+             "and bands 2–4 hold 2037 of 2048 dims. Without grey, 'the write avoids the top band' is "
+             "a restatement of 'most dimensions are not the top one'.\n"
+             "RIGHT — the same profiles divided by grey. Every matrix, every layer, is ENRICHED on "
+             "band0 (4.5–251×): H_write-structured. The write is data-aligned in direction and far "
+             "less concentrated than lazy training demands.\n"
+             "Outcome legend: profiles on red ⇒ H_ntk-aligned (theory earns a predictive win). "
+             "Profiles on grey ⇒ H_write-isotropic (the write carries no information about the "
+             "eigenbasis and H_offset is vacuous). Between them ⇒ what landed.",
+             fontsize=7, va="top")
+    _footer(fig, "results/bispec_w/out/metrics.json")
+    _save(fig, out, "FW1_write_vs_two_references")
+    plt.close(fig)
+
+
 def fig_syn(out, landed):
     """F-SYN · the lesson-board: every branch, the landed ones lit."""
     import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(11.5, 6.4))
+    fig, ax = plt.subplots(figsize=(13.6, 9.2))
     ax.axis("off")
     y = 1.0
     ax.text(0.0, y, "F-SYN · what each branch taught — landed branches in bold", fontsize=12, weight="bold")
@@ -464,9 +582,10 @@ def fig_syn(out, landed):
             ax.text(0.03, y, ("● " if lit else "○ ") + label, fontsize=8.4,
                     weight="bold" if lit else "normal",
                     color=CB["black"] if lit else CB["grey"])
-            ax.text(0.34, y, lesson, fontsize=7.6, color=CB["black"] if lit else CB["grey"], wrap=True)
-            y -= 0.038
-        y -= 0.018
+            ax.text(0.40, y, lesson[:118] + ("…" if len(lesson) > 118 else ""),
+                    fontsize=7.0, color=CB["black"] if lit else CB["grey"], va="center")
+            y -= 0.034
+        y -= 0.016
     _footer(fig, "assembled from every arm's metrics.json")
     _save(fig, out, "FSYN_lesson_board")
     plt.close(fig)
@@ -482,6 +601,8 @@ def main():
     ap.add_argument("--s-s3", default="")
     ap.add_argument("--a-s3", default="")
     ap.add_argument("--coh-s3", default="")
+    ap.add_argument("--v1r-s3", default="")
+    ap.add_argument("--w-s3", default="")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -519,6 +640,12 @@ def main():
     adat = load(a.a_s3, "a")
     if adat and adat.get("cells"):
         fig_a1(out, adat); rendered.append("FA1_meanshift_refuted")
+    v1r = load(a.v1r_s3, "v1r")
+    if v1r:
+        fig_v2_positive_control(out, v1r); rendered.append("FV2_positive_control")
+    wdat = load(a.w_s3, "w")
+    if wdat and wdat.get("profiles"):
+        fig_w1(out, wdat); rendered.append("FW1_write_vs_two_references")
 
     # the lesson board — only branches whose artifact exists are lit
     landed = {}
@@ -558,21 +685,52 @@ def main():
                                              "collapse; the direction is primitive and nearly orthogonal "
                                              "to Sigma's e1 — a DIFFERENT object from Arm K's", gf < 0.8),
         ]
-    if kk:
-        v = kk.get("adjudication", {}).get("verdict")
-        landed["Arm K (sequence axis)"] = [
-            ("H_coherence", "a second axis exists; every energy-matched band in program history "
-                            "gets a principled re-reading", v == "H_coherence"),
-            ("H_spectrum-suffices", "the frontier's spread is fully spectral; the surface collapses "
-                                    "to one axis", v == "H_spectrum-suffices"),
-            ("H_conditional", "the coherence axis is readout- or geometry-conditional", v == "H_conditional"),
+    if kk and coh:
+        vv = coh["readjudication"]["verdict"]
+        vp = coh["readjudication_ppl"]["verdict"]
+        landed["Arm K (sequence axis) — verdict of record, PER READOUT"] = [
+            (f"VQA: {vv}", "on the VQA readout no sequence cell clears the frozen rule", True),
+            (f"ppl: {vp} (cleared: {coh['readjudication_ppl']['cleared']})",
+             "on ppl, P3 clears -- and P3 is the coherent arm that induces NO mean shift", True),
+            ("sealed: P3 @ rank128 on ppl", "gap +7.60, CI-lo +5.28, BH p 1.2e-10 -- the program's "
+                                            "only sealed-confirmed cell", True),
+            ("P1's 174x", "does NOT survive its own sealed CI (CI-lo -484.6): carried by draw variance",
+             False),
         ]
-        av = kk.get("alignment_axis", {}).get("verdict")
-        landed["A9 (alignment axis — a coordinate the spec never named)"] = [
-            ("H_alignment-matters", "whether a perturbation is a function of its own token changes "
-                                    "behaviour at matched marginals", av == "H_alignment-matters"),
-            ("H_alignment-inert", "the corruption's marginal distribution is the whole story",
-             av == "H_alignment-inert"),
+        al = coh.get("alignment_axis", {})
+        rows = []
+        for lev, v in sorted(al.items()):
+            rows.append((f"Δ={lev}: {v['verdict']}",
+                         f"aligned ΔVQA {v['aligned_dvqa']:+.3f} vs permuted {v['permuted_dvqa']:+.3f} "
+                         f"at identical marginals", v["verdict"] == "H_alignment-matters"))
+        landed["A9 (alignment axis — a coordinate the spec never named)"] = rows
+    if v1r:
+        vv = v1r["verdict"]["label"]
+        landed["Arm V1 (the program gate)"] = [
+            ("V1_GREEN", "the instrument re-detects beyond-energy criticality; surface cells may be "
+                         "interpreted", vv == "V1_GREEN"),
+            ("V1_TRANSPORT_MISS", "probe port certified, residual-site instrument blind", vv == "V1_TRANSPORT_MISS"),
+            ("V1_PORT_MISS", "the ported probe does not reproduce the parent", vv == "V1_PORT_MISS"),
+        ]
+        th = v1r["v1a_transport"]["transport_identity_check"]["holds"]
+        landed["the transport identity (a checkable prediction)"] = [
+            ("identity holds", "the transported ablation reproduces the native cell on the probe", th),
+            ("orthogonality transports, the ABLATION does not",
+             "an exact subspace transport does not transport the intervention — this bounds every "
+             "named-row claim in the program", not th),
+        ]
+    if wdat:
+        any_struct = wdat["structure_summary"]["any_structured"]
+        landed["Arm W (the write–read–data triangle)"] = [
+            ("H_ntk-aligned", "lazy training lands on real third-party fine-tunes", False),
+            ("H_offset (vs the NTK reference)", "adaptation writes off the data's principal axes — "
+                                                "0.0027 of the write on a band holding 63% of the "
+                                                "data's variance", True),
+            ("H_write-structured (vs a random ΔW)", "and yet it is enriched 4.5–251× on that same "
+                                                    "band over chance: data-aligned in direction, "
+                                                    "200× short of the lazy prediction", any_struct),
+            ("H_write-isotropic", "the write would carry no information about the eigenbasis and "
+                                  "H_offset would be vacuous", not any_struct),
         ]
     if landed:
         fig_syn(out, landed); rendered.append("FSYN_lesson_board")
