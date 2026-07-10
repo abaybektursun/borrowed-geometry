@@ -146,11 +146,62 @@ predetermined.
 half. The exposure audit is still executed and its finding recorded, but it is a **confirmation of
 a known fact**, not a decision point.
 
-**Instrument bug caught pre-run (recorded, not an amendment).** The level-set sampler's first
-form, `Q(t) = orth((I + tΣ)Q₀)`, is **not monotone in `t`**: `span((I + tΣ)Q₀) → span(ΣQ₀)` as
-`|t| → ∞` for *either* sign, so the bisection would have returned off-constraint subspaces while
-reporting success. Replaced with the matrix-power tilt `Q(t) = orth(Σ^t Q₀)`, monotone by
-construction. Caught by the weight-free dry-run before a single draw was banked.
+**A7 — the V2 statistic cannot report thinness; the metric is re-weighted by energy.**
+Gate-0a measured, at the real L0 Σ: the energy-constrained rank-25 ensemble's **chordal Grassmann
+diameter is 0.9962×** the unconstrained one at E = 25 % (B9 predicted < 0.3). That is not a fat
+level set — it is `‖sinΘ‖_F` over 25 angles in d = 2048 saturating at √25 no matter how hard the
+constraint binds, because it counts the directions the draws are *free* in and never asks whether
+the data lives there. R1b's claim was never about dimensions: it was that *at matched removed
+energy, which directions are removed does not matter*.
+*Frozen:* V2/V3 adjudicate on the alignment of the **removed-energy operators** `R_Q = P_Q Σ P_Q`
+(a true cosine by Cauchy–Schwarz, computed in k×k). The chordal diameter is still reported; where
+the two disagree, the disagreement is the finding. At L0's E=25 % they read 0.9962 vs **0.8864**;
+at L14's E=25 %, 0.8728 vs **0.0350**. Fifth "statistic that cannot fail" in this lineage, and the
+first that was the author's own.
+
+**A8 — V2's regime is L0-specific; ladders are built per site from the reachable range.**
+`E_max(25)`, the maximum energy *any* 25 directions can remove, is **0.8362 at L0** but **0.3072 at
+L14**. The spec's "rank 25, E = 25 %" is inherited from R1b, whose B\* lives at the embedding site;
+at L14 it does not exist and the sampler correctly refuses it (fail-loud, no green artifact).
+*Frozen:* every site's ladder is built from `reachable_energy_range(Σ, k)`. The analytic ceiling is
+attained only by the exact top-k eigenbasis — a single point with zero dispersion — so the top rung
+sits at 0.95 × the numerically reachable max, and both numbers are banked rather than one being
+silently clamped to the other.
+
+**A9 — P2 is not a coherence cell; it measures a third coordinate.**
+Gate-0b measured `quant_permuted` to be **4.6× MORE** VQA-damaging than `quant_true` (−0.4583 vs
+−0.0990) and ~50× worse on ppl (72.949 vs 21.711), at **identical error marginals** and identical
+R². §14's B3 predicted permuted quantization would *lose* ≥ half its damage. §1.2's P2 row named
+only "permuted loses damage" and "permuted ≈ original"; the observed branch was in neither, and the
+frozen one-sided coherence rule would have recorded this large real effect as *"no coherence
+effect."*
+The diagnosis: **P1 and P3** vary the perturbation's correlation *across* token positions at a
+fixed relationship to each token; **P2** varies its correlation *with the token it lands on*,
+holding the across-position arrangement fixed. Different coordinates. The true quantization error is
+the token's own rounding residual, so `x + e(x)` lands on the quantization lattice — a structured,
+benign point; the same bytes dealt to other tokens are generic bounded noise.
+*Frozen:* `SEQUENCE_AXIS_CELLS = (P1, P3)` adjudicate the sequence axis. P2 is adjudicated
+**two-sided** by `adjudicate_alignment` on its own axis. Arm S discloses that ω does not span it.
+**The program's "bi-spectral" framing is incomplete: there are at least three coordinates**, and the
+third was found by a Gate-0 smoke cell rather than by the theory.
+
+**Two instrument bugs caught pre-run (recorded, not amendments).**
+(i) The level-set sampler's first form, `Q(t) = orth((I + tΣ)Q₀)`, is **not monotone in `t`**:
+`span((I + tΣ)Q₀) → span(ΣQ₀)` as `|t| → ∞` for *either* sign, so the bisection would have returned
+off-constraint subspaces while reporting success. Replaced by the matrix-power tilt.
+(ii) The matrix power itself then collapses numerically on a steep spectrum: with `λ₂/λ₁ = 0.055`,
+at `t = 30` the QR of a numerically rank-1 matrix returns `e₁` plus 24 columns of round-off and
+`E(30)` reports **0.7099** — exactly λ₁'s share of the trace. Replaced by **orthogonal (subspace)
+iteration**, which now reaches 0.97838 against an analytic 0.97838 on the dry-run's planted
+spectrum. Also fixed: `principal_angles` returned angles **descending**, so `grassmann_diameter`'s
+"max angle" was the minimum (caught because Gate-0a reported a 77.9° "largest principal angle"
+between Haar draws, where the largest must sit at ≈90°), and `removed_energy_fraction` had
+transposed einsum subscripts. All three are now pinned by dry-run invariants.
+
+**Predictions already resolved at Gate-0** (filled in §14, not hidden here): **B9 misses** —
+`H_isotropy` at R1b's operating point, so the energy law is *strengthened*, not explained away.
+**B2's n_eff sub-prediction misses** — measured pooled median **3.93**, not "10²-ish". **B3 misses**
+in the opposite direction, and its cell was mis-named.
 
 **Signals that can fail (§9 discipline, made binding).** Every adjudicator in
 `bispec_core.py` carries an explicit `saturation_guard` that returns **VOID** when both arms are

@@ -189,9 +189,95 @@ Spent from the §15 protected curiosity slice, which is what that slice is for.
 
 ---
 
-## E4 — Gate-0b (GPU) and the level-set law
+## E4 — Gate-0b (GPU): green, and its smoke broke a hypothesis and a name
 
-`bispec_gate0` (g6e.8xlarge) and `bispec_levelset_law` (r7i.4xlarge) in flight, in different quota
-buckets so they do not contend.
+`results/bispec_gate0/out/gate0.json`, g6e.xlarge, L0, 64 discovery items, n_seq=24 smoke ppl.
+
+**Instrument gates, all green.** The ppl instrument reproduces the invcore-FUNC artifact to
+**2.9e-5** (22.4258286 vs 22.4258). The band edges reproduce from the banked Σ. The **identity hook
+is an exact no-op** — realized R² = 1.0, ΔVQA = 0.0000 — so no later "damage" number contains the
+hook's own footprint. `gauss_iid` lands at realized R² = **0.9439**, reproducing REGRAIN R10's
+gauss σ=0.2 point exactly. The `bispec|` re-salt (A6) moved 1200 items across the halves.
+
+| cell | realized R² | ΔVQA | ppl(n_seq=24) |
+|---|---|---|---|
+| identity | 1.0000 | +0.0000 | 20.987 |
+| gauss_iid (g=1) | 0.9439 | +0.0104 | 21.933 |
+| gauss_g16 | — | +0.0417 | 22.248 |
+| gauss_shared (g=all) | — | +0.0521 | **23.215** |
+| quant_true | 0.9546 | −0.0990 | 21.711 |
+| **quant_permuted** | — | **−0.4583** | **72.949** |
+| band0_noise_dc | — | +0.0000 | 20.970 |
+| **band0_delete_dc** | — | −0.1198 | **550.576** |
+
+*(Smoke: n=64 items, n_seq=24. Not a cell, not adjudicated. Directions only.)*
+
+### E4.1 — the cancellation law is already visible, and B2's n_eff misses
+
+ppl rises monotonically with the coherence group size: **21.933 (g=1) → 22.248 (g=16) → 23.215
+(g=all)**. The sequence axis is alive on the ppl readout.
+
+But the measured attention pool is tiny. **n_eff (inverse participation ratio of the attention rows,
+layers ≥ L, seq_len 271): pooled median 3.93, mean 8.0.** §14's **B2 predicted "measured n_eff
+10²-ish" and MISSES by a factor of ~25.** PG1's attention is dominated by the BOS sink (REGRAIN R16:
+BOS carries ~10× the activation norm), so the routed path can attenuate iid noise by only ≈1/√4.
+This bounds the whole coherence effect *in advance*: the shared-vs-iid ppl gap cannot be large,
+because there is very little pooling for decoherence to exploit. The measured law will be fit
+against 3.93, not against an assumed 10² — which is exactly what pre-mortem (ii) demanded and why
+`n_eff` is measured rather than assumed.
+
+### E4.2 — add/delete asymmetry, on the first cell that touched it
+
+Adding noise inside band 0 (the single top eigendirection, 70.22 % of the trace) does essentially
+nothing: ΔVQA +0.0000, ppl 20.970 vs the identity's 20.987. **Deleting** the same rank-1 band costs
+ppl **550.576** — a 26× blow-up — while moving VQA only −0.1198.
+
+Two readouts, one cell, opposite magnitudes: the ppl surface and the VQA surface are already not the
+same object. And the add/delete asymmetry on an identical band is the concrete reason A5 refused to
+put ω_add and ω_del on one axis.
+
+### E4.3 — **A9: P2 was never a coherence cell.** The spec named a coordinate it did not vary.
+
+`quant_permuted` is **4.6× MORE** VQA-damaging than `quant_true` (−0.4583 vs −0.0990) and ~50×
+worse on ppl (72.949 vs 21.711) — **at identical error marginals** (the dry-run asserts the sorted
+error values are bit-identical) and therefore at identical R².
+
+§14's **B3 predicted "permuted quant loses ≥ half its VQA damage (coherence carries it)". It gains
+4.6×.** More importantly, §1.2's P2 row named only two branches — *permuted loses damage* and
+*permuted ≈ original*. The observed branch was not among them, and scored on the frozen one-sided
+coherence rule this large, real, sign-reversed effect would have been recorded as **"no coherence
+effect."** That is the same failure family as REGRAIN R1/R12/R18: a rule that cannot express what
+happened.
+
+The diagnosis is that P2 does not vary sequence coherence at all:
+
+* **P1 and P3** vary the correlation of the perturbation **across token positions**, at a fixed
+  relationship to each token (a Gaussian draw is not a function of the token it lands on).
+* **P2** varies the correlation of the perturbation **with the token it lands on**, holding the
+  across-position arrangement fixed — every token still receives exactly one error row.
+
+Those are different coordinates. The mechanism is plain once stated: the true quantization error is
+the token's own rounding residual, so `x + e(x)` lands exactly on the quantization lattice — a
+structured, benign point. The same error bytes dealt to the wrong tokens are generic bounded noise.
+
+**A9 (frozen):** `SEQUENCE_AXIS_CELLS = (P1, P3)` adjudicate the sequence axis. P2 is adjudicated by
+`adjudicate_alignment`, **two-sided**, on its own axis — perturbation–token alignment. Arm S carries
+the disclosure that its ω coordinate does not span this axis. The program's "bi-spectral" framing is
+therefore **incomplete: there are at least three coordinates**, and the third was found by a smoke
+cell, not by the theory.
+
+This is the program's own charter working: the framework's kill-tests led, and one of them fired.
+
+---
+
+## E5 — Arm V1 (the program gate) and the level-set law
+
+`bispec_v1` (g6e.xlarge; rebuilds `U_unt` from the 24-fine-tune consensus q_proj Gram) and
+`bispec_levelset_law` (r7i.4xlarge) in flight.
+
+**Ops.** Two self-inflicted errors, both named in the `aws-pg` skill and both corrected: piping
+`pg run` through `tail` swallowed its exit code (gotcha 17), so one stale log was read as a fresh
+result; and relaunching `g6e.8xlarge` back-to-back hit the 3–7 min G-quota drain window (gotcha 13).
+3B jobs now launch on `g6e.xlarge` (4 vCPU) per the skill's own guidance.
 
 *(status: in flight — results appended on landing)*
