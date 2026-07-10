@@ -473,7 +473,8 @@ def removed_energy_fraction(Q, Sigma):
     return float(torch.einsum("ai,ab,bi->", Q, Sigma, Q) / torch.diagonal(Sigma).sum())
 
 
-def sample_level_set(Sigma, k, target_E, seed, tol=1e-4, t_lo=-30.0, t_hi=30.0, max_iter=100, eig=None):
+def sample_level_set(Sigma, k, target_E, seed, tol=1e-4, t_lo=-30.0, t_hi=30.0, max_iter=100,
+                     eig=None, n_steps=48):
     """Draw a rank-k subspace with removed-energy fraction EXACTLY target_E (to `tol`).
 
     Rejection sampling on the energy constraint is hopeless here — REGRAIN R1b measured 0 of 4000
@@ -495,6 +496,15 @@ def sample_level_set(Sigma, k, target_E, seed, tol=1e-4, t_lo=-30.0, t_hi=30.0, 
     That residual randomness is exactly what V2 measures: if the level set is a thin shell, the
     tilted draws collapse together regardless of their independent starts, and R1b's
     "direction-free at matched energy" was measured inside a keyhole.
+
+    NOTE on conditioning — why the tilt is applied as ORTHOGONAL ITERATION rather than one power.
+    Forming `Σ^t Q₀` in one shot and orthonormalizing collapses numerically: at the real L0 spectrum
+    λ₂/λ₁ = 0.055, so at t = 30 every subdominant weight is ~1e-38 and the QR of a numerically
+    rank-1 matrix returns e₁ plus 24 columns of round-off. `E(30)` then reports 0.7099 — exactly
+    λ₁'s share of the trace — instead of approaching E_max(25) = 0.836. Splitting the same total
+    tilt into `n_steps` small steps with a QR between each (subspace iteration) keeps all k
+    directions at unit scale and converges properly. `Q_of` stays continuous in t because `n_steps`
+    is fixed, so the bisection remains valid.
     """
     Sigma = torch.as_tensor(Sigma, dtype=torch.float64)
     d = Sigma.shape[0]
@@ -502,34 +512,84 @@ def sample_level_set(Sigma, k, target_E, seed, tol=1e-4, t_lo=-30.0, t_hi=30.0, 
         evals, evecs = torch.linalg.eigh(0.5 * (Sigma + Sigma.transpose(0, 1)))
     else:
         evals, evecs = eig
-    lam = (evals.clamp_min(1e-300) / evals.max()).log()          # log λ, normalized so max = 0
+    ev = evals.clamp_min(0.0)
+    lam = (ev / ev.max()).clamp_min(1e-300).log()                # log λ, normalized so max = 0
+    tr = float(ev.sum())
     gen = torch.Generator(device="cpu").manual_seed(int(seed))
     Q0, _ = torch.linalg.qr(torch.randn(d, k, generator=gen, dtype=torch.float64))
-    C0 = evecs.transpose(0, 1) @ Q0                              # Q₀ in the eigenbasis
+    A0 = evecs.transpose(0, 1) @ Q0                              # Q₀'s coefficients in the eigenbasis
 
-    def Q_of(t):
-        u = float(t) * lam
-        u = u - u.max()                                          # QR is scale-invariant → safe exp
-        M = evecs @ (u.exp().unsqueeze(1) * C0)
-        Q, _ = torch.linalg.qr(M)
-        return Q
+    def _A_of(t):
+        s = float(t) / n_steps
+        A = A0
+        for _ in range(n_steps):
+            u = s * lam
+            u = u - u.max()                                      # QR is scale-invariant → safe exp
+            A, _ = torch.linalg.qr(u.exp().unsqueeze(1) * A)
+        return A
+
+    def _E_of_A(A):
+        # E = Σ_i λ_i ‖A_i·‖² / tr(Σ) — the removed energy depends only on the eigen-row norms
+        return float((ev * (A ** 2).sum(1)).sum() / tr)
+
+    def _Q_of_A(A):
+        return evecs @ A
 
     lo, hi = float(t_lo), float(t_hi)
-    E_lo, E_hi = removed_energy_fraction(Q_of(lo), Sigma), removed_energy_fraction(Q_of(hi), Sigma)
+    A_lo, A_hi = _A_of(lo), _A_of(hi)
+    E_lo, E_hi = _E_of_A(A_lo), _E_of_A(A_hi)
     assert E_lo <= target_E <= E_hi, (
-        f"target_E={target_E} outside the reachable tilt range at k={k}: "
-        f"E({lo})={E_lo:.6f} .. E({hi})={E_hi:.6f}")
+        f"target_E={target_E} outside the NUMERICALLY REACHABLE tilt range at k={k}: "
+        f"E({lo})={E_lo:.6f} .. E({hi})={E_hi:.6f} "
+        f"(analytic E_max = {float(ev.flip(0)[:k].sum() / tr):.6f}; the level set degenerates to a "
+        f"point as E → E_max, so near-maximal rungs are not samplable)")
     for _ in range(max_iter):
         mid = 0.5 * (lo + hi)
-        E = removed_energy_fraction(Q_of(mid), Sigma)
+        A = _A_of(mid)
+        E = _E_of_A(A)
         if abs(E - target_E) < tol:
-            return Q_of(mid), E
+            return _Q_of_A(A), E
         if E < target_E:
             lo = mid
         else:
             hi = mid
-    Q = Q_of(0.5 * (lo + hi))
-    return Q, removed_energy_fraction(Q, Sigma)
+    A = _A_of(0.5 * (lo + hi))
+    return _Q_of_A(A), _E_of_A(A)
+
+
+def reachable_energy_range(Sigma, k, eig=None, t_lo=-30.0, t_hi=30.0, n_steps=48):
+    """(E_min, E_max_reachable, E_max_analytic) for the level-set sampler at rank k.
+
+    A8: every site's ladder is built from THIS. The analytic ceiling `E_max` is attained only by
+    the exact top-k eigenbasis — a single point with zero dispersion — so the samplable ladder must
+    stop short of it. Returning the reachable range explicitly is what lets the ladder be chosen
+    from data rather than from the spec's L0-specific "E = 25 %".
+    """
+    Sigma = torch.as_tensor(Sigma, dtype=torch.float64)
+    evals, _ = eig if eig is not None else torch.linalg.eigh(0.5 * (Sigma + Sigma.transpose(0, 1)))
+    ev = evals.clamp_min(0.0)
+    E_analytic = float(ev.flip(0)[:k].sum() / ev.sum())
+    lo_Q, E_lo = sample_level_set_raw(Sigma, k, t_lo, seed=0, eig=eig, n_steps=n_steps)
+    hi_Q, E_hi = sample_level_set_raw(Sigma, k, t_hi, seed=0, eig=eig, n_steps=n_steps)
+    return E_lo, E_hi, E_analytic
+
+
+def sample_level_set_raw(Sigma, k, t, seed, eig=None, n_steps=48):
+    """The tilt at a FIXED t (no bisection) — used to probe the reachable range."""
+    Sigma = torch.as_tensor(Sigma, dtype=torch.float64)
+    d = Sigma.shape[0]
+    evals, evecs = eig if eig is not None else torch.linalg.eigh(0.5 * (Sigma + Sigma.transpose(0, 1)))
+    ev = evals.clamp_min(0.0)
+    lam = (ev / ev.max()).clamp_min(1e-300).log()
+    gen = torch.Generator(device="cpu").manual_seed(int(seed))
+    A, _ = torch.linalg.qr(torch.randn(d, k, generator=gen, dtype=torch.float64))
+    A = evecs.transpose(0, 1) @ A
+    s = float(t) / n_steps
+    for _ in range(n_steps):
+        u = s * lam
+        u = u - u.max()
+        A, _ = torch.linalg.qr(u.exp().unsqueeze(1) * A)
+    return evecs @ A, float((ev * (A ** 2).sum(1)).sum() / float(ev.sum()))
 
 
 def principal_angles(Qa, Qb):

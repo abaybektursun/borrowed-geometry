@@ -148,8 +148,11 @@ def main():
         # L0 statement; at a flatter site E_max(25) can sit below 0.25 and the regime simply does
         # not exist there. Refusing it is correct; silently clamping it would not be.
         eig = torch.linalg.eigh(Sigma)          # (evals asc, evecs) — computed ONCE, reused per draw
-        E_max = BC.max_removable_energy(Sigma, REAL_K, eig=eig)
-        ladder = [E for E in LEVELSET_E if E <= 0.95 * E_max] + [round(0.95 * E_max, 5)]
+        E_min_r, E_max_r, E_max_analytic = BC.reachable_energy_range(Sigma, REAL_K, eig=eig)
+        # The analytic ceiling is attained only by the exact top-k eigenbasis — a single point with
+        # zero dispersion. The samplable ladder must stop short of it, so the top rung is placed at
+        # 95% of the NUMERICALLY REACHABLE max, and both numbers are banked.
+        ladder = sorted({E for E in LEVELSET_E if E <= 0.95 * E_max_r} | {round(0.95 * E_max_r, 5)})
         deg = 180.0 / 3.141592653589793
 
         haar_ref = BC.haar_frames(d, REAL_K, N_LEVELSET_DRAWS, seed=77)
@@ -186,7 +189,8 @@ def main():
                   f"energy_ratio={f['energy_ratio_to_unconstrained']:.4f}", flush=True)
         site["levelset_frontier"] = {
             "rank": REAL_K, "n_draws": N_LEVELSET_DRAWS,
-            "E_max_at_rank": E_max, "ladder": ladder,
+            "E_max_analytic": E_max_analytic, "E_max_reachable": E_max_r, "E_min_reachable": E_min_r,
+            "ladder": ladder,
             "unconstrained_chordal_diameter": ref_disp["diameter"],
             "unconstrained_chordal_mean": ref_disp["mean_chordal"],
             "unconstrained_min_angle_deg": ref_disp["mean_min_angle"] * deg,
@@ -210,7 +214,8 @@ def main():
              "top1_share_of_trace": v["primary"]["top_eigs"][0] / v["primary"]["trace"],
              "bos_rows": v["n_rows_bos"],
              "uncentered_top1_mean_alignment": v["sensitivity"]["top1_alignment_with_mean_direction"],
-             "E_max_at_rank25": v["levelset_frontier"]["E_max_at_rank"],
+             "E_max_analytic": v["levelset_frontier"]["E_max_analytic"],
+             "E_max_reachable": v["levelset_frontier"]["E_max_reachable"],
              "ladder": v["levelset_frontier"]["ladder"]}
          for k, v in rep["sites"].items()}, default=str))
     rep["green"] = True

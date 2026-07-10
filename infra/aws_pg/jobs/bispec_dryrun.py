@@ -203,6 +203,21 @@ def main():
     check("E_max_is_topk_energy",
           abs(BC.max_removable_energy(Sigma, 8) - float(bands["cum"][7])) < 1e-10)
 
+    # A8/conditioning: on a STEEP spectrum, a large positive tilt must still converge to the top-k
+    # subspace. The one-shot matrix power collapses to rank 1 here (lambda2/lambda1 ** t underflows);
+    # subspace iteration does not. Planted L0-like spectrum: one direction at 70% of the trace.
+    Sig_steep, Qs, _ = _planted_sigma(D, seed=9)
+    evs = torch.zeros(D, dtype=torch.float64)
+    evs[0] = 0.70
+    evs[1:] = 0.30 * torch.tensor([1.0 / (i + 1) ** 2 for i in range(D - 1)], dtype=torch.float64)
+    evs[1:] = evs[1:] / evs[1:].sum() * 0.30
+    Sig_steep = (Qs * evs) @ Qs.transpose(0, 1)
+    eig_s = torch.linalg.eigh(Sig_steep)
+    E_lo_r, E_hi_r, E_an = BC.reachable_energy_range(Sig_steep, 8, eig=eig_s)
+    check("subspace_iteration_reaches_topk", E_hi_r > 0.98 * E_an,
+          E_max_reachable=E_hi_r, E_max_analytic=E_an, E_min_reachable=E_lo_r,
+          note="one-shot Sigma^t QR would stall at lambda1's share (0.70); subspace iteration must not")
+
     # A7: the two dispersion metrics disagree, and the disagreement is the point. Build a spectrum
     # with one dominant direction (like the real L0), constrain the ensemble to a high energy, and
     # show the CHORDAL diameter barely moves while the ENERGY alignment jumps.
