@@ -270,14 +270,64 @@ This is the program's own charter working: the framework's kill-tests led, and o
 
 ---
 
-## E5 — Arm V1 (the program gate) and the level-set law
+## E5 — the level-set law: the rank leg holds, the site leg dies
 
-`bispec_v1` (g6e.xlarge; rebuilds `U_unt` from the 24-fine-tune consensus q_proj Gram) and
-`bispec_levelset_law` (r7i.4xlarge) in flight.
+`results/bispec_levelset_law/out/levelset_law.json`, r7i.4xlarge, green. 5 ranks × 7 E/E_max rungs
+× 2 sites, 6 draws each. The hypothesis and its kill were declared in the job's own docstring before
+it ran: *dispersion depends only on E/E_max(k), not separately on E, on k, or on the site*; kill =
+*curves separate by rank or site at matched E/E_max*.
 
-**Ops.** Two self-inflicted errors, both named in the `aws-pg` skill and both corrected: piping
+Energy-ratio (constrained mean distance ÷ Haar mean distance), by E/E_max:
+
+| site | k | 0.05 | 0.15 | 0.30 | 0.50 | 0.70 | 0.85 | 0.95 |
+|---|---|---|---|---|---|---|---|---|
+| L0 | 8 | 0.998 | 0.974 | 0.894 | 0.704 | 0.424 | 0.167 | 0.015 |
+| L0 | 25 | 0.997 | 0.973 | 0.887 | 0.681 | 0.379 | 0.115 | 0.003 |
+| L0 | 64 | 0.999 | 0.974 | 0.886 | 0.674 | 0.366 | 0.104 | 0.002 |
+| L0 | 128 | 1.003 | 0.982 | 0.898 | 0.687 | 0.374 | 0.107 | 0.002 |
+| L0 | 256 | 1.013 | 0.995 | 0.912 | 0.703 | 0.389 | 0.117 | 0.002 |
+| L14 | 8 | 1.000 | 0.974 | 0.870 | 0.624 | 0.315 | 0.079 | 0.013 |
+| L14 | 25 | 1.002 | 0.976 | 0.832 | 0.504 | 0.144 | 0.022 | 0.009 |
+| L14 | 64 | 0.985 | 0.995 | 0.863 | 0.485 | 0.099 | 0.017 | 0.006 |
+| L14 | 128 | 0.940 | 1.001 | 0.885 | 0.475 | 0.082 | 0.014 | 0.005 |
+| L14 | 256 | 0.781 | 0.965 | 0.938 | 0.526 | 0.088 | 0.012 | 0.004 |
+
+**The rank leg holds.** Within L0, the worst spread across k (a 32× span, 8 → 256) is **0.0629**
+against a curve range of 0.9963 — a ratio of **0.063**, and **0.029** once the smallest rank (k=8)
+is dropped. Within L14 the ratio is 0.237.
+
+**The site leg dies.** At matched E/E_max the two sites' rank-median curves agree at both ends
+(0.999 vs 0.985 at 0.05; 0.002 vs 0.006 at 0.95) and diverge in the middle: **|Δ| = 0.280 at
+E/E_max = 0.70**, 0.183 at 0.50. The pre-declared kill fires on the site axis.
+
+**What lands.** The strong, elegant form — *a universal function of E/E_max* — is **refuted**. The
+surviving statement is narrower and still useful: *within a site*, the dispersion of an
+energy-matched rank-k subspace null is a function of `E/E_max(k)` alone, essentially independent of
+rank across a 32× span. So one cheap CPU calibration curve per site tells you, at any rank, whether
+a planned em-null has room to falsify anything — **with zero forwards** — but the curve must be
+measured per site, not assumed universal.
+
+Recorded as-is. Premature unification is this program's named house failure mode (the rank-≈10²
+"storage constant"; the "point of no return"), and the elegance of the universal form is precisely
+why it was given a kill condition in advance. It hit it.
+
+`E_max(k)` (reachable), banked: L0 {8: 0.790, 25: 0.836, 64: 0.869, 128: 0.891, 256: 0.916};
+L14 {8: 0.233, 25: 0.307, 64: 0.396, 128: 0.483, 256: 0.591}.
+
+---
+
+## E6 — Arm V1 (the program gate), in flight
+
+`bispec_v1` on g6e.xlarge, rebuilding `U_unt` from the 24-fine-tune consensus q_proj Gram. Its
+transport leg carries a checkable prediction (§ the A1 identity): after residual deletion of
+`span(D_γ U_unt)` the q_proj input is orthogonal to `span(U_unt)`, so the position probe read at
+that same site must reproduce the native ablation's position-corr. If the two legs disagree, the
+identity is wrong and `transport_identity_check` says so.
+
+**Ops.** Three self-inflicted errors, all named in the `aws-pg` skill, all corrected: piping
 `pg run` through `tail` swallowed its exit code (gotcha 17), so one stale log was read as a fresh
-result; and relaunching `g6e.8xlarge` back-to-back hit the 3–7 min G-quota drain window (gotcha 13).
-3B jobs now launch on `g6e.xlarge` (4 vCPU) per the skill's own guidance.
+result; relaunching `g6e.8xlarge` back-to-back hit the 3–7 min G-quota drain window (gotcha 13); and
+a CPU relaunch collided with the Standard-quota vCPU held by the law job. 3B jobs now launch on
+`g6e.xlarge` (4 vCPU) per the skill's own guidance, and every launch preserves its exit code.
 
 *(status: in flight — results appended on landing)*
