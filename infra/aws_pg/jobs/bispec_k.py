@@ -46,6 +46,7 @@ N_DRAWS = 3
 G_SWEEP = (1, 4, 16, 64, 256, None)      # None = fully coherent (one draw, all positions)
 QUANT_LEVELS = (0.4, 0.8)                # × activation rms
 SUBSPACE_RANKS = (64, 128)               # kept below the rank-512 dead-model regime (REGRAIN R1)
+N_POOL = 512                             # per-token subspace pool; >= max window length used here
 N_ITEMS = 200
 
 
@@ -185,6 +186,10 @@ def main():
                     note="identical error marginals; only the error's alignment to its own token moves")
 
     # ---- P3 : subspace removal, decohered ------------------------------------
+    # The per-token arm draws its frames from a precomputed pool (one batched QR on device). A fresh
+    # QR per token per forward costs ~60k QRs of (2048×k) on the ppl pass alone. The pool is indexed
+    # by absolute position, so frames are independent across any window shorter than N_POOL and
+    # repeat with period N_POOL beyond it — reported per cell.
     hb64 = hbar.double().cuda()
     for r_ in SUBSPACE_RANKS:
         for s in range(N_DRAWS):
@@ -193,11 +198,15 @@ def main():
                     lambda Q=Qsh: BC.make_hook_subspace_removal(Q, hbar, False, 0, d, r_), s,
                     lambda Q=Qsh.cuda(): apply_mean_ablation(X.double(), Q, hb64).float(),
                     rank=r_)
+            pool = BC.pertoken_subspace_pool(d, r_, N_POOL, 9 + s, device="cuda")
             measure(f"P3_r{r_}_pertoken", "P3", "independent",
-                    lambda ss=s: BC.make_hook_subspace_removal(None, hbar, True, 9 + ss, d, r_), s,
-                    None, rank=r_,
-                    note="an independent random rank-k subspace per token; matched rank, matched "
+                    lambda p=pool: BC.make_hook_subspace_removal(None, hbar, True, 0, d, r_, pool=p), s,
+                    None, rank=r_, n_pool=N_POOL,
+                    note="an independent random rank-k subspace per token, drawn from a pool of "
+                         f"{N_POOL} frames indexed by absolute position; matched rank, matched "
                          "per-token removed energy in expectation (realized value measured)")
+            del pool
+            torch.cuda.empty_cache()
 
     # ---- rotated-error anchor -------------------------------------------------
     measure("rot_err_a1", "anchor", "rotated", lambda: RC.make_pre_hook_gaussian(0.0, 1), 0, None,

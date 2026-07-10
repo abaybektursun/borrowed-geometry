@@ -237,22 +237,30 @@ def make_hook_gaussian_group(sigma, seed, g, d):
     prefill/decode boundary and identical for the same block in every batch.
     """
     trk = _PositionTracker()
+    cache = {}
 
-    def _draw_for_block(bidx, device, dtype):
-        gen = torch.Generator(device="cpu").manual_seed(int(seed) * 1_000_003 + int(bidx))
-        return (float(sigma) * torch.randn(d, generator=gen, dtype=torch.float64)).to(device, dtype)
+    def _draws_for_blocks(uniq, device):
+        """One randn per DISTINCT block id, cached across forwards so a coherent draw stays the
+        same vector for the whole run (and across the prefill/decode boundary)."""
+        out = []
+        for u in uniq:
+            if u not in cache:
+                gen = torch.Generator(device="cpu").manual_seed(int(seed) * 1_000_003 + int(u))
+                cache[u] = float(sigma) * torch.randn(d, generator=gen, dtype=torch.float32)
+            out.append(cache[u])
+        return torch.stack(out).to(device)
 
     def hook(_module, args, kwargs):
         hs, rebuild = _split_hidden(args, kwargs)
         B, T, D = hs.shape
+        if float(sigma) == 0.0:
+            return None                                   # exact no-op: the identity anchor
         pos = trk.positions(T)
         block = torch.zeros_like(pos) if g is None else (pos // int(g))
-        uniq = torch.unique(block)
-        delta = torch.empty(T, D, device=hs.device, dtype=torch.float32)
-        for u in uniq.tolist():
-            delta[block == u] = _draw_for_block(u, hs.device, torch.float32)
-        out = hs.float() + delta.unsqueeze(0)
-        return rebuild(out.to(hs.dtype))
+        uniq, inv = torch.unique(block, return_inverse=True)
+        draws = _draws_for_blocks(uniq.tolist(), hs.device)      # (n_uniq, D)
+        delta = draws[inv.to(hs.device)]                          # (T, D) — one gather, no loop
+        return rebuild((hs.float() + delta.unsqueeze(0)).to(hs.dtype))
 
     hook.tracker = trk
     return hook
@@ -295,12 +303,31 @@ def make_hook_quant_permuted(step, seed, permute):
     return hook
 
 
-def make_hook_subspace_removal(U_shared, hbar, per_token, seed, d, k):
+def pertoken_subspace_pool(d, k, n_pool, seed, device="cuda", dtype=torch.float32):
+    """A pool of `n_pool` independent orthonormal rank-k frames, built ONCE with a batched QR.
+
+    Why a pool. The faithful construction — a fresh QR per token per forward — costs ~60 000 QRs of
+    (2048×128) on the 120-window ppl pass and never finishes. The pool is precomputed on device in
+    one batched call and indexed by absolute position, so position p uses frame `p mod n_pool`.
+
+    DISCLOSURE (frozen): the per-token subspaces are independent across any window shorter than
+    `n_pool`, and repeat with period `n_pool` beyond it. Since the contrast P3 draws is between
+    *adjacent-token independence* and *whole-sequence sharing*, a period of 512 is
+    indistinguishable from true per-token independence for the sequence lengths this program uses
+    (VQA prompts ≈ 271 tokens; ppl windows ≤ 512). `n_pool` is reported per cell.
+    """
+    gen = torch.Generator(device="cpu").manual_seed(int(seed))
+    A = torch.randn(n_pool, d, k, generator=gen, dtype=torch.float32)
+    Q, _ = torch.linalg.qr(A.to(device))
+    return Q.to(dtype)
+
+
+def make_hook_subspace_removal(U_shared, hbar, per_token, seed, d, k, pool=None):
     """P3: rank-k subspace removal, decohered.
 
       per_token=False → one shared random subspace, removed at every position  (the classical
                         em-null: x − QQᵀ(x − h̄))
-      per_token=True  → an INDEPENDENT random rank-k subspace per token
+      per_token=True  → an INDEPENDENT random rank-k subspace per token, drawn from `pool`
 
     Matched rank by construction; the realized per-token removed energy is measured and reported
     (it is matched in expectation, not exactly — a random k-subspace captures k/d of the trace in
@@ -311,6 +338,8 @@ def make_hook_subspace_removal(U_shared, hbar, per_token, seed, d, k):
     measurable (spec §1.2, Arm K row 3).
     """
     trk = _PositionTracker()
+    if per_token:
+        assert pool is not None, "per-token removal needs a precomputed subspace pool"
 
     def hook(_module, args, kwargs):
         hs, rebuild = _split_hidden(args, kwargs)
@@ -323,14 +352,10 @@ def make_hook_subspace_removal(U_shared, hbar, per_token, seed, d, k):
             Q = U_shared.to(x.device, x.dtype)
             out = x - (z @ Q) @ Q.transpose(0, 1)
         else:
-            out = torch.empty_like(x)
-            for j, p in enumerate(pos.tolist()):
-                gen = torch.Generator(device="cpu").manual_seed(int(seed) * 7919 + int(p))
-                A = torch.randn(d, k, generator=gen, dtype=torch.float64)
-                Q, _ = torch.linalg.qr(A)
-                Q = Q.to(x.device, x.dtype)
-                zt = z[:, j, :]
-                out[:, j, :] = x[:, j, :] - (zt @ Q) @ Q.transpose(0, 1)
+            P = pool.to(x.device, x.dtype)                       # (n_pool, D, k)
+            Qt = P[(pos % P.shape[0]).to(x.device)]              # (T, D, k)
+            coeff = torch.einsum("btd,tdk->btk", z, Qt)
+            out = x - torch.einsum("btk,tdk->btd", coeff, Qt)
         return rebuild(out.to(hs.dtype))
 
     hook.tracker = trk
@@ -353,10 +378,13 @@ def make_hook_band_noise(U_band, sigma, seed, mode, freq=None):
     """
     trk = _PositionTracker()
     k = U_band.shape[1]
+    cache = {}
 
-    def _coef(idx, device, dtype):
-        gen = torch.Generator(device="cpu").manual_seed(int(seed) * 1_000_003 + int(idx))
-        return torch.randn(k, generator=gen, dtype=torch.float64).to(device, dtype)
+    def _coef(idx, device):
+        if idx not in cache:
+            gen = torch.Generator(device="cpu").manual_seed(int(seed) * 1_000_003 + int(idx))
+            cache[idx] = torch.randn(k, generator=gen, dtype=torch.float32)
+        return cache[idx].to(device)
 
     def hook(_module, args, kwargs):
         hs, rebuild = _split_hidden(args, kwargs)
@@ -364,11 +392,10 @@ def make_hook_band_noise(U_band, sigma, seed, mode, freq=None):
         pos = trk.positions(T)
         U = U_band.to(hs.device, torch.float32)
         if mode == "white":
-            G = torch.stack([_coef(int(p), hs.device, torch.float32) for p in pos.tolist()])
+            G = torch.stack([_coef(int(p), hs.device) for p in pos.tolist()])
             c = torch.ones(T, device=hs.device, dtype=torch.float32)
         else:
-            g0 = _coef(0, hs.device, torch.float32)
-            G = g0.unsqueeze(0).expand(T, k)
+            G = _coef(0, hs.device).unsqueeze(0).expand(T, k)
             c = envelope(mode, pos, freq=freq).to(hs.device, torch.float32)
         delta = float(sigma) * (G @ U.transpose(0, 1)) * c.unsqueeze(1)
         return rebuild((hs.float() + delta.unsqueeze(0)).to(hs.dtype))

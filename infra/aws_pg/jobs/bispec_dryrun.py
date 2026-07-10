@@ -158,13 +158,29 @@ def main():
 
     # 1i. per-token subspace removal really differs per token; shared really does not
     Ush = torch.linalg.qr(torch.randn(D, K, dtype=torch.float64))[0]
+    pool = BC.pertoken_subspace_pool(D, K, 8, seed=9, device="cpu")
+    check("pool_frames_orthonormal",
+          float((torch.einsum("nik,nil->nkl", pool, pool)
+                 - torch.eye(K).expand(8, K, K)).abs().max()) < 1e-5)
     for per_token, want_equal in ((False, True), (True, False)):
-        h = BC.make_hook_subspace_removal(Ush, hbar, per_token, seed=9, d=D, k=K)
+        h = BC.make_hook_subspace_removal(Ush, hbar, per_token, seed=9, d=D, k=K,
+                                          pool=pool if per_token else None)
         x = torch.ones(1, 4, D)
         y = _run(layers, h, [x])[0][0]
         rows_equal = bool(torch.allclose(y[0], y[1], atol=1e-5))
         check(f"subspace_removal_pertoken={per_token}", rows_equal == want_equal,
               rows_equal=rows_equal)
+    # the pool's DISCLOSED period: position p uses frame p mod n_pool, so rows p and p+n_pool match
+    h = BC.make_hook_subspace_removal(None, hbar, True, 0, D, K, pool=pool)
+    x = torch.ones(1, 12, D)
+    y = _run(layers, h, [x])[0][0]
+    check("pool_period_is_n_pool",
+          torch.allclose(y[0], y[8], atol=1e-5) and not torch.allclose(y[0], y[1], atol=1e-5),
+          n_pool=8, note="frames repeat with period n_pool; n_pool=512 >= every window this program uses")
+    # the pooled removal must leave each token orthogonal to ITS OWN frame (hbar = 0 here)
+    resid = max(float((y[t] @ pool[t % 8]).abs().max()) for t in range(12))
+    check("pool_removal_is_a_projection", resid < 1e-4, max_resid=resid,
+          note="y_t must be orthogonal to the frame used at position t")
 
     # 1j. gain-match reproduces the traversal's per-token norm change, carrying no direction
     x = torch.randn(1, 8, D)
