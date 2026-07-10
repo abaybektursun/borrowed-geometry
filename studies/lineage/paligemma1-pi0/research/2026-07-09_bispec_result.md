@@ -459,7 +459,49 @@ mechanism (smooth odd-order vs one-sided boundary) is **open**, and the successo
 is not monotone in α (e.g. dictionary FVU of the perturbed point, or the crossing fraction restricted
 to α > 0 with a matched-monotone null) plus sealed items.
 
-### R13 — Arm W (the write–read–data triangle) — *in execution*
+### R13 — **The sealed pass: exactly one cell confirms, and it is the mean-shift-free one**
+
+`results/bispec_k_sealed/out/metrics.json`. The `bispec|` sealed half (A6), 200 items, **touched
+once**. §4.2's promoted trio at the level of larger discovery separation: P1@mid, P3@rank128, P2@Δ0.8
+— six cell-types, three draws each, adjudicated **per readout** (§4.2's "δ_K per readout").
+
+| sealed test | coherent | independent | gap | CI-lo | δ_K | BH p | verdict |
+|---|---|---|---|---|---|---|---|
+| **P3@r128 · ppl** | +14.98 | +7.39 | **+7.596** | **+5.282** | 0.2533 | **1.2e−10** | **CLEARS** (BH thr 0.0333) |
+| P1@mid · ppl | +900.1 | +5.16 | +894.98 | −484.6 | 0.4426 | 0.204 | fails |
+| P2@0.8 · ppl | +0.68 | +19.56 | −18.88 | −45.8 | 23.82 | 0.170 | fails |
+| P1@mid · VQA | effect 4.652 | 1.455 | — | — | — | — | **VOID** |
+| P2@0.8 · VQA | effect 2.386 | 6.220 | — | — | — | — | **VOID** |
+| P3@r128 · VQA | 0.4318 | 0.3182 | +0.1136 | −0.5096 | 0.2497 | 0.721 | fails |
+
+*(BH over the 6-member family computed offline from the artifact's gap/SE by a two-sided normal
+approximation; the job emits CIs, not p-values, and that is disclosed rather than papered over.)*
+
+The two VOIDs are the saturation guard doing its work: on the effect scale **1.0 is the
+patch-scrambled dead floor**, and the treated arms sit at **4.65** and **6.22** — far past it. A
+comparison between two arms below the floor carries no information, which is precisely the event that
+broke REGRAIN R1's `em_reproduces`.
+
+> **The confirmatory result of BISPEC is narrow and clean: the sequence axis is real, and it is
+> small.** The only cell that survives a sealed CI is `P3` — one shared random subspace removed at
+> every position versus an independent subspace per position, at matched rank and per-token removed
+> energy. It costs **+7.60 ppl** more than its decohered twin (CI-lo +5.28, BH p = 1.2e−10), a ratio
+> of about **2×**. `P3` is exactly the coherent arm that induces **no mean shift**.
+>
+> The 174× P1 effect — the one that looked like the headline — **does not survive its own sealed
+> confidence interval** (CI-lo −484.6), because it is carried by draw-to-draw variance in *which*
+> direction the coherent draw points. That variance is the mean-shift signature, not noise to be
+> averaged away.
+
+So the discovery half and the sealed half tell the same story from opposite ends: strip the mean
+shift and the sequence axis is worth a factor of two, robustly and significantly. Leave it in and you
+get a huge, unstable number that no frozen rule will confirm.
+
+### R14 — Arm W (the write–read–data triangle) — *in execution*
+
+A first run died at fine-tune 6/24 with `No space left on device`: 24 × ~12 GB fp32 snapshots overflow
+the root volume. `invariant_core` deletes each snapshot after use; this job did not. Fixed and
+re-running (21/24 at the time of writing).
 
 A first run died at fine-tune 6/24 with `No space left on device`: 24 × ~12 GB fp32 snapshots overflow
 the root volume. `invariant_core` deletes each snapshot after use; this job did not. Fixed and
@@ -471,10 +513,10 @@ re-running.
 
 | # | quantity | prediction | result | verdict |
 |---|---|---|---|---|
-| B1 | K/P1 | shared ≫ iid on ppl (≥10× at matched R²); VQA gap smaller | 174× on the mean, but CI-lo −484.6; the weakest coherent draw still beats the strongest iid by 4.2× | **HIT on magnitude, FAILS its own frozen rule** |
+| B1 | K/P1 | shared ≫ iid on ppl (≥10× at matched R²); VQA gap smaller | 174× on the mean; CI-lo −484.6 on BOTH halves; VQA leg VOID (arm below the dead floor) | **HIT on magnitude, FAILS its own frozen rule, on the sealed half too** |
 | B2 | K/P1g | fit exponent ∈ [−0.6,−0.4]; **measured n_eff 10²-ish** | n_eff pooled median **3.93**; the sweep does not saturate past g≈4, so the pooling law itself is refuted | **MISS** (both legs) |
 | B3 | K/P2 | permuted quant loses ≥ half its VQA damage | permuted is **3.1× worse** at Δ=0.8; inert at Δ=0.4; the cell was mis-named (A9) | **MISS** |
-| B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | shared/per-token = **1.6×** (r64), **2.0×** (r128); both clear on ppl | **HIT, small** |
+| B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | shared/per-token = **1.6×** (r64), **2.0×** (r128); the ONLY cell to clear the sealed CI (gap +7.60 ppl, CI-lo +5.28, BH p 1.2e−10) | **HIT — and the program's only sealed-confirmed result** |
 | B5 | S | disjoint support; overlap < 0.3 | **0.40** at the interpretable amplitude (0.80 at the saturated one, not reported) | **MISS**, narrowly |
 | B6 | S named rows | U_unt row separates from its band twin | in execution (V1 banks the row) | — |
 | B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | `gain_frac = 0.0042`. The gain cell reproduces **0.4 %** of the collapse | **MISS** (the author's own lead, refuted) |
