@@ -172,11 +172,13 @@ def main():
                  if c["family"] == "P3" and c["arm"] == arm and c.get("rank") == r_]
             if len(v) >= 2:
                 sweep.append(fam(v, f"P3_r{r_}_{arm}", "subspace removal"))
-    um = [c for c in ce_art["cells"] if "union" in c.get("cell", "").lower()] if \
-        isinstance(ce_art.get("cells"), list) else []
+    ce_cells = ce_art.get("cells", {})
+    um = [v["dppl"] for k, v in ce_cells.items() if k.startswith("union_matched")]
     if len(um) >= 2:
-        sweep.append(fam([c.get("effect", c.get("dppl")) for c in um], "R1b_union_matched",
-                         "energy-matched union"))
+        sweep.append(fam(um, "R1b_union_matched_dppl", "energy-matched union (delete)"))
+    mm = [v["dppl"] for k, v in ce_cells.items() if k.startswith("marginal_matched")]
+    if len(mm) >= 2:
+        sweep.append(fam(mm, "R1b_marginal_matched_dppl", "marginal-matched union (delete)"))
     rep["deff_sweep"] = sweep
     _w()
 
