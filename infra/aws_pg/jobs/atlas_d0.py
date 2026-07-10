@@ -107,9 +107,14 @@ def main():
     _w()
 
     # ================= R-B1: regenerate the 9 coherent draws (AM-3) =================
-    def coherent_delta(ss, sigma_abs):
+    def coherent_delta(ss, sigma_abs, dtype=torch.float32):
+        """The banked coherent draw. PARENT INCONSISTENCY, verified here: bispec_k's hook injected
+        the FP32 randn from seed 11+1000·ss, but its realized-R² row used the FP64 randn from the
+        same seed — different vectors of the same law (Δr² up to ~2e-3). The fp64 path reproduces
+        the banked invariant bit-exactly; the fp32 path is the vector the model actually saw and
+        is the R-B1 regressor."""
         gen = torch.Generator(device="cpu").manual_seed(11 + 1000 * ss)
-        return sigma_abs * torch.randn(d, generator=gen, dtype=torch.float32).double()
+        return (sigma_abs * torch.randn(d, generator=gen, dtype=dtype)).double()
 
     lv = k_art["frozen_levels"]
     lev_sigma = {"benign": lv["benign"]["level"] * rms, "mid": lv["mid"]["level"] * rms}
@@ -123,11 +128,19 @@ def main():
                     continue
                 delta = coherent_delta(int(c["draw"]), lev_sigma[c["level"]])
                 if c.get("realized_r2") is not None:
-                    r2 = RC.r2_of(X, X + delta.unsqueeze(0), xbar)
-                    recon.append({"cell": c["cell"], "half": half, "banked_r2": c["realized_r2"],
-                                  "recon_r2": r2, "abs_diff": abs(r2 - c["realized_r2"])})
-                    assert abs(r2 - c["realized_r2"]) < 1e-3, \
-                        f"draw reconstruction failed for {c['cell']}: {r2} vs {c['realized_r2']}"
+                    delta64 = coherent_delta(int(c["draw"]), lev_sigma[c["level"]],
+                                             dtype=torch.float64)
+                    r2_exact = RC.r2_of(X, X + delta64.unsqueeze(0), xbar)
+                    r2_hook = RC.r2_of(X, X + delta.unsqueeze(0), xbar)
+                    recon.append({"cell": c["cell"], "half": half, "draw": int(c["draw"]),
+                                  "banked_r2": c["realized_r2"],
+                                  "recon_r2_fp64_row_path": r2_exact,
+                                  "recon_r2_fp32_hook_path": r2_hook,
+                                  "exact_diff": abs(r2_exact - c["realized_r2"]),
+                                  "fp32_fp64_draw_gap": abs(r2_hook - r2_exact)})
+                    assert abs(r2_exact - c["realized_r2"]) < 1e-6, \
+                        f"seed-formula reconstruction failed for {c['cell']}: " \
+                        f"{r2_exact} vs banked {c['realized_r2']}"
                 draws.append({"cell": c["cell"], "half": half, "draw": int(c["draw"]),
                               "level": c["level"], "dppl": c["dppl"],
                               "log1p_dppl": math.log1p(max(c["dppl"], -0.99)),
