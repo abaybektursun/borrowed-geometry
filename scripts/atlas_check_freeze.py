@@ -50,7 +50,7 @@ def main():
     assert sha(FROZEN.read_bytes()) == e["spec_sha256"], "frozen spec copy hash mismatch — REFUSE"
     assert sha(SPEC.read_bytes()) == e["spec_sha256"], \
         "working-tree spec differs from the frozen copy — REFUSE (amend requires a new dated tag)"
-    print(f"FREEZE_OK arm={arm} tag={e['tag']} commit={e['commit'][:12]} "
+    print(f"FREEZE_OK arm={arm} tag={e['tag']} commit={tag_commit[:12]} "
           f"spec={e['spec_sha256'][:12]}")
 
 
