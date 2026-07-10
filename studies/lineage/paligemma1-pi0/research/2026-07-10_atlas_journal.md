@@ -132,3 +132,35 @@ before any GPU forward — each fixed, none reachable by a reviewer reading the 
 
 Bingham moment checks pass BOTH independent references (d=3 quadrature; d=50 importance
 sampling). Every §6 rule branch constructed, including each failure branch. Offline gate: GREEN.
+
+## E5 — 2026-07-10 — FREEZE (gate0, d0) + Gate-0/L8 launch
+
+- **Freeze record (spec §0):** `atlas-freeze-gate0-2026-07-10` and `atlas-freeze-d0-2026-07-10`,
+  both at commit `e6c7257b797245a598878aee5ec9e394b309c485`, spec sha256
+  `0e2a439ce0de86fb7b8523784b6def736a37d90a7d448ae8ddb1724e49622def`
+  (= `2026-07-10_atlas_spec.md` including §0.5.1 AM-1..6), UTC 2026-07-10T22:08Z.
+  `scripts/atlas_check_freeze.py` PASSES for both arms. No retroactive tags.
+- Launching: `atlas_gate0` (standalone GPU, `results/atlas_gate0`) and the Gate-0e L8 pipeline
+  (`atlas_harvest --sites L8` → `bispec_sigma --sites L8`, one instance, `results/atlas_l8`) in
+  parallel — both are Gate-0 components (§3.2). Arm D0 launches after the L8 Σ bank lands.
+  T/B/W/X/M tags are created only after Gate-0d passes (AM-4).
+- Capacity note: p5.4xlarge dry in all 6 AZs; g6e.8xlarge = the whole 32-vCPU G quota, so GPU
+  jobs run single-lane. The L8 launch deferred behind Gate-0 (relaunched on quota release).
+
+## E6 — 2026-07-10 — GATE-0 GREEN (round 2); arms t/b/w/x/m tagged
+
+- **Round 1 failure was a tolerance mis-spec, not a convention miss:** cos-table err 0.00195 =
+  bf16 half-ULP (the model casts its rotary table to bf16); a wrong FREQUENCY convention errs at
+  O(1). Gate repaired to be table-precision-aware; the binding live check is (ii).
+- **Gate-0 anchors (`results/atlas_gate0/out/gate0.json`):** base_ppl **22.42582860877315** vs
+  invcore-FUNC 22.4258 (Δ ≈ 3e-9 of the recomputed anchor); identity hooks (σ=0 gaussian, radial
+  ε=0, tangential ε=0, k_proj zero-δ) ALL exactly ΔVQA = 0; gauss_iid R² reproduces the frontier
+  row; MQA asserts pass (kv_heads=1, k/v width 256, 8 heads × 256, rope_θ=10000); `atlas|`
+  re-salt moved 1168 items; **Gate-0d: attention-pattern reproduction max err 0.0158 < 0.02 →
+  RoPE convention CERTIFIED** (counter-rotated pre-RoPE injection = exact post-RoPE shift).
+- **Freeze record:** arms t, b, w, x, m_fit, m_sealed tagged
+  `atlas-freeze-{t,b,w,x,m-fit,m-sealed}-2026-07-10` at commit
+  `530d07cc82385e896a0e00645056ce0183bb2824`, same spec sha (`0e2a439ce0de…`).
+  `atlas_check_freeze.py` PASSES for all six. L8 pipeline relaunched (`results/atlas_l8`).
+- Order of execution ahead (spec §9 strict order): L8 (Gate-0e) → D0 (CPU) → T → B/W/X → M-fit
+  → M-freeze → M-sealed → unblind.
