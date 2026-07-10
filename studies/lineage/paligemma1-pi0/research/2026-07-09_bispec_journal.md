@@ -331,3 +331,107 @@ a CPU relaunch collided with the Standard-quota vCPU held by the law job. 3B job
 `g6e.xlarge` (4 vCPU) per the skill's own guidance, and every launch preserves its exit code.
 
 *(status: in flight — results appended on landing)*
+
+---
+
+## E7 — Arm K, and the pattern I did not want to find
+
+Arm K landed green with a 174× ppl gap and printed **`H_spectrum-suffices`, cleared = []**.
+
+The verdict was mine, not the model's. `bispec_k` filed the benign level under family `P1` and the
+mid level under `P1g`, so §4.2's *"at both frozen levels"* clause could never be satisfied for P1:
+`levels_cleared` maxed at 1 against a threshold of 2. And §4.2 says *"δ_K **per readout**"* — the job
+scored only the VQA-effect scale. Both are implementation defects against a rule that never changed;
+both were re-run offline against the banked cells with the original adjudication preserved for audit.
+
+Re-adjudicated correctly, the verdict of record is still **`H_spectrum-suffices` on VQA** and
+**`H_conditional` on ppl (cleared = [P3])**. P1@mid does not clear on ppl *despite* its 174× mean gap,
+because the coherent arm's three draws are **2624.17 / 23.82 / 52.42** — a 110× spread at identical
+per-token energy. The mean was never the statistic. The spread is the finding.
+
+### E7.1 — the mechanism the spec assigned is refuted by its own prediction
+
+Attention pooling with the **measured** n_eff = 3.93 must saturate once g ≳ 4: past that point every
+position an attention row reads already shares a draw. Measured Δppl:
+
+| g | 1 | 4 | 16 | 64 | 256 | all |
+|---|---|---|---|---|---|---|
+| Δppl | +5.16 | +6.54 | +10.96 | +19.86 | +99.60 | +900.1 |
+
+It climbs a further **137.7×** past g = 4. And pooling is **direction-blind**: at fixed per-token
+energy it predicts every coherent draw to do the same damage. The coherent arm's draw-to-draw spread
+is **110.1×**; the independent arm's is **1.23×**, and the coherent spread grows monotonically with g
+(1.36 → 2.45 → 4.47 → 16 → 110), exactly as a stream mean-shift norm grows like √g.
+
+### E7.2 — Arm K contained its own mean-shift-free control, and nobody had looked
+
+`P1`-shared **adds** the same vector at every position — a mean shift of the residual stream.
+`P3`-shared **removes** the same subspace at every position — equally coherent along the sequence,
+but a projection toward `h̄` shifts no mean.
+
+| coherent arm | Δppl ratio vs its matched independent twin |
+|---|---|
+| P3-shared, rank 64 (no mean shift) | **1.6×** |
+| P3-shared, rank 128 (no mean shift) | **2.0×** |
+| P1-shared, mid (mean shift) | **174×** (mean); ≥ **4.2×** even weakest-coherent vs strongest-iid |
+
+Every coherent draw beats every independent draw (exact one-sided p = 1/20), so the separation does
+not rest on the catastrophic draw. Conservatively — weakest coherent draw against the mean-shift-free
+P3 ratio — the mean-shift excess is **2.36×**; on the means it is 97×.
+
+**Mechanism verdict `H_coherence-is-meanshift`.** So: *sequence coherence per se is worth about a
+factor of two on ppl and nothing detectable on VQA. The rest of the "coherence axis" is the mean
+shift, which is Arm A's mechanism.* Arm K and Arm A are **not independent evidence**, and the
+surface's ω = DC column is partly a restatement of its feature axis. The premise is directly measured:
+at L0, `frac_positive(⟨x_t, e₁⟩) = 1.000` — every token projects positively on the top
+eigendirection, cross-term mean 59.82, alignment 0.8204 with the mean direction.
+
+### E7.3 — three rules of mine that could not fail
+
+This is the entry that matters most.
+
+| rule | how it could not fail | caught by |
+|---|---|---|
+| A7 · chordal Grassmann diameter | saturates at √k in d = 2048 regardless of the constraint | Gate-0a calibration |
+| Arm K · §4.2 "both frozen levels" | benign and mid filed under different families ⇒ `levels_cleared` ≤ 1 vs threshold 2 | a 174× gap labelled `H_spectrum-suffices` |
+| Arm A · gain-match `≥ 0.8` | one-sided, unbounded above: a null that **annihilates** the model "reproduces the collapse" | `gain_frac = 3.26`, Δppl = 1e120, all three random controls at VQA = 0 |
+
+All three are **one-sided thresholds with no over-shoot guard**. REGRAIN diagnosed this family three
+times in its own instruments (`em_reproduces`, the em-ppl band, the monotone rule) and wrote the
+lesson into this program's charter; I then reproduced it three more times while building the program
+meant to be careful about it. Every adjudicator now VOIDs on saturation, over-shoot, and dead
+controls, and the dry-run replays each event.
+
+The corollary is uncomfortable and worth stating plainly: **the failure mode is not carelessness, it
+is the shape of the rule.** A threshold with a floor and no ceiling will eventually be satisfied by
+an instrument that has stopped measuring.
+
+### E7.4 — Arm A: two wrong vectors, and the guard that caught the second
+
+Run 1 scaled α by `√λ₁ = 88.8`, making `3σ₁` a vector of norm 266 against a mean residual norm of
+~135. Every cell — including all three matched-norm random controls — drove VQA to exactly 0.0000.
+`H_mean-shift` fired on a dead grid.
+
+Run 2 rescaled α to fractions of the residual norm (top rung 21%, matching R18's 28.3/135). Verdict
+**VOID** on the new over-shoot guard (`gain_frac = 2.14 > 1.25`). Correct refusal — and the
+magnitudes explain it: at 21% of norm, `e₁` moves VQA by ≈ 0.02. Nothing collapses.
+
+The error was the **direction**, not only the scale. R18 traverses **PC1 of the B\*-union's
+contribution cloud** (σ₁ = 9.4337, banked in `regrain_pipeB/out/f_steer/metrics.json::pca.sigma[0]`),
+not `e₁` of the residual covariance (√λ₁ = 88.8). Different vector, different basis, scales 9.4×
+apart. Arm A now rebuilds R18's `v₁` exactly as `regrain_f_steer` did — B\* atom list from
+`regrain_c_disc`, m=1 dictionary at the median gate-passing seed, contribution cloud over 40k L0 rows,
+SVD — with an assert that refuses to run unless σ₁ reproduces 9.4337, and `cos(v₁, e₁)` banked so the
+relationship between R18's direction and the site's dominant eigendirection is *measured*. Arm K's
+mean-shift result makes that number the interesting one.
+
+### E7.5 — Arm S: the delete-side ω was unsatisfiable as specified
+
+`deletion_envelope("white")` raised by construction. Underneath the typo was a design defect: A5 asked
+the modulated delete modes to be mean-square-matched to `dc`, but a removal fraction lives in [0,1],
+so nothing modulated can reach the mean-square of `c ≡ 1`. Frozen: `full` (c = 1) is the canonical
+band deletion and stands outside the ω contrast; `dc`/`sin`/`white` share `DEL_MS_TARGET = 0.25` and
+differ only in how the removal is distributed across positions. White's realized mean-square is
+**0.2342**, not 0.25, because clamping shaves its tail — measured and reported, as A5 promised.
+
+Dry-run now **52/52**.
