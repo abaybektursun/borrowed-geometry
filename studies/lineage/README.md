@@ -465,14 +465,33 @@ cheap calibration curve tells a future study, with **zero forwards**, whether it
 falsify anything. That law's elegant site-free form was pre-registered with a kill condition and hit
 it.
 
-**The uncomfortable finding is about the program, not the model.** Six rules here could not fail, and
-three were written by this study: a diameter that saturates, a "both frozen levels" clause whose levels
-were filed under different keys, and a matched-null threshold that was one-sided and unbounded above —
-so a null that annihilated the model (Δppl = 1e120, every random control at VQA = 0) "reproduced the
-collapse." Each has the identical shape as REGRAIN's `em_reproduces`, its em-ppl band, and its monotone
-rule: **a floor with no ceiling.** Every adjudicator now voids on saturation, over-shoot and dead
-controls, and the weight-free dry-run replays each event. Six of nine resolved blind predictions are
-misses, including the program's own headline.
+Arm W closes the triangle with two references instead of one. Against the parameter-free lazy-training
+curve, the consensus write over 24 fine-tunes puts **0.0027** of its energy on the direction carrying
+63 % of the input variance — lazy training is refuted on real fine-tunes. But bands 2–4 hold 2037 of
+2048 dimensions, so a random ΔW puts ~99.5 % of its energy there too; measured against *that*
+reference, the write is **enriched 4.5–251×** on the data's top band. Both are true, and the arm
+shipped with only the first: fine-tuning writes toward the data's principal axes, and two orders of
+magnitude less than theory demands.
+
+**The uncomfortable finding is about the program, not the model.** Eight rules here could not fail or
+could not mean what they said, and **five were written by this study**: a diameter that saturates at
+√k; a "both frozen levels" clause whose levels were filed under different keys; a matched-null
+threshold that was one-sided and unbounded above, so a null that annihilated the model (Δppl = 1e120,
+every random control at VQA = 0) "reproduced the collapse"; a routing branch whose enabling
+measurement was never taken; a positive-control anchor that compared a one-layer ablation to an
+all-layer constant — *the very cross-object error the amendment beside it had just diagnosed*; and a
+write profile with no random-ΔW reference. Four share one shape, **a floor with no ceiling**; two
+share another, **a comparison across objects**. Both were named in this program's charter by REGRAIN,
+three studies earlier.
+
+The lesson is not that one must be more careful. It is that **the rule's shape decides whether care is
+possible**: a threshold with no ceiling will eventually be satisfied by an instrument that has stopped
+measuring, and a constant lifted from another study's table will eventually be compared to something
+it never described. Every adjudicator now voids on saturation, over-shoot and dead controls; every
+matched null ships beside the realized coordinate that proves it matched; the weight-free dry-run
+(57/57) replays each event. Eight of twelve resolved blind predictions are misses, including the
+program's own headline — and the one prediction the gate was supposed to make trivially, that the
+positive control would re-detect, was right about the control and wrong about the gate.
 
 ## How studies are organized
 

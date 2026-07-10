@@ -10,6 +10,7 @@
     "FS1_surface",
     "FA1_meanshift_refuted",
     "FV2_positive_control",
+    "FW1_write_vs_two_references",
     "FSYN_lesson_board"
   ],
   "skipped_missing_artifact": []

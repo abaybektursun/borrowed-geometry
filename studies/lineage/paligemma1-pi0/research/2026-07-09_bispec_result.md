@@ -38,7 +38,13 @@ integrity arm and Gate-0 returned four results that reshape the question.
    **0.063** at L0) — but **not across sites** (|Δ| = **0.280** at E/E_max = 0.70). The elegant
    universal form is refuted; the per-site form survives and costs zero forwards.
 
-5. **The two "axes" the spec named are not independent, and the two "leads" are not the same object.**
+5. **The write is data-aligned in direction and 200× short of the lazy-training prediction.** Against
+   the NTK reference (band energy) the consensus write over 24 fine-tunes puts 0.0027 of its energy on
+   the direction carrying 63 % of the input variance — `H_offset`, everywhere. Against a **Haar-random
+   ΔW** (band dimension) the same write is **enriched 4.5–251×** on that band — `H_write-structured`,
+   everywhere. Both are true, and the arm shipped with only the first reference.
+
+6. **The two "axes" the spec named are not independent, and the two "leads" are not the same object.**
    Arm K's headline — coherent noise costs 174× the ppl of independent noise at matched fidelity — is
    **not attention pooling** (the measured `n_eff = 3.93` demands saturation past `g ≈ 4`; the sweep
    climbs a further 137.7×) and is **not direction-blind** (coherent draws of identical energy span
@@ -58,14 +64,15 @@ which is why Σ had to be centered (A2), or the (top band × DC) cell would have
 mechanism in disguise.
 
 **Eight rules in this program could not fail or could not mean what they said, and five were the
-author's own.** A7's chordal
-diameter (saturates at √k); Arm K's "both frozen levels" (the levels were filed under different family
-keys); Arm A's gain-match `≥ 0.8` (one-sided and unbounded above — a null that annihilates the model
-"reproduces the collapse"); Arm A's `H_boundary` (unreachable because its enabling measurement was
-never taken); and V1's own ppl clause (a one-layer ablation gated against FUNC's **all-layer**
-anchor — the cross-object comparison A1 was written to remove, reintroduced one amendment later).
-and Arm W's write profile, which had **no random-ΔW reference**, so "the write avoids the data's top
-eigendirection" could not be distinguished from "2037 of 2048 dimensions are not the top one."
+author's own.** A7's chordal diameter (saturates at √k regardless of the constraint); Arm K's "both
+frozen levels" clause (the levels were filed under different family keys, so it maxed at 1 against a
+threshold of 2 — returning `H_spectrum-suffices` against a 174× gap); Arm A's gain-match `≥ 0.8`
+(one-sided and unbounded above, so a null that *annihilated* the model "reproduced the collapse");
+Arm A's `H_boundary` (structurally unreachable — its enabling measurement was never taken); V1's ppl
+clause (a one-layer ablation gated against FUNC's **all-layer** constant — the cross-object comparison
+A1 was written to remove, reintroduced one amendment later, by the amendment that named it); and
+Arm W's write profile, which shipped with **no random-ΔW reference**, so "the write avoids the data's
+top eigendirection" could not be distinguished from "2037 of 2048 dimensions are not the top one."
 Four share one shape — **a floor with no ceiling**. Two share another — **a comparison across
 objects**. Both shapes were named in this program's own charter, by REGRAIN, three studies earlier.
 Every adjudicator now VOIDs on saturation, over-shoot and dead controls; every matched null ships
