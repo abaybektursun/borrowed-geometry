@@ -1,0 +1,113 @@
+{
+  "registry": {
+    "regrain_F_C1_sealed_handle": {
+      "script": "regrain_figures.py",
+      "tag": "CONFIRMATORY",
+      "run": "regrain_c_sealed"
+    },
+    "regrain_F_C2_dose_curve": {
+      "script": "regrain_figures.py",
+      "tag": "DISCOVERY",
+      "run": "regrain_c_disc"
+    },
+    "regrain_F_C1b_energy_ladder": {
+      "script": "regrain_figures.py",
+      "tag": "EXPLORATORY",
+      "run": "regrain_c_energy"
+    },
+    "regrain_F_C3_handle_geometry": {
+      "script": "regrain_figures.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_e_atlas"
+    },
+    "regrain_F_I1_attribution_2x2": {
+      "script": "regrain_figures.py",
+      "tag": "CONFIRMATORY",
+      "run": "regrain_i_factorial"
+    },
+    "regrain_F_I3_landscape_mdl": {
+      "script": "regrain_figures.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_i_factorial"
+    },
+    "regrain_F_I2_frontier": {
+      "script": "regrain_figures.py",
+      "tag": "CONFIRMATORY",
+      "run": "regrain_i_frontier"
+    },
+    "regrain_F_D1_draw_agreement": {
+      "script": "regrain_figures.py",
+      "tag": "CONFIRMATORY",
+      "run": "regrain_d"
+    },
+    "regrain_F_E1_atlas": {
+      "script": "regrain_figures.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_e_atlas"
+    },
+    "regrain_F_H1_stream_anatomy": {
+      "script": "regrain_figures.py",
+      "tag": "CONFIRMATORY",
+      "run": "regrain_h"
+    },
+    "regrain_F_F1_steering": {
+      "script": "regrain_figures.py",
+      "tag": "EXPLORATORY",
+      "run": "regrain_f"
+    },
+    "regrain_F_B1_block_adjudication": {
+      "script": "regrain_figures.py",
+      "tag": "SKIPPED",
+      "run": "n/a"
+    },
+    "regrain_F_B2_tiling_leg2": {
+      "script": "regrain_figures.py",
+      "tag": "SKIPPED",
+      "run": "n/a"
+    },
+    "regrain_F_I4_utilization": {
+      "script": "regrain_figures.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_e_atlas"
+    },
+    "regrain_F_H2_error_anatomy": {
+      "script": "regrain_figures.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_h"
+    },
+    "regrain_F_G1_bridge_footprints": {
+      "script": "regrain_figures.py",
+      "tag": "EXPLORATORY",
+      "run": "regrain_g"
+    },
+    "regrain_F_S1_synthesis": {
+      "script": "regrain_figures.py",
+      "tag": "SYNTHESIS",
+      "run": "regrain_figs"
+    },
+    "regrain_F_C4_presence_gallery": {
+      "script": "regrain_gallery.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_gallery"
+    },
+    "regrain_F_E2_two_resolution": {
+      "script": "regrain_gallery.py",
+      "tag": "DESCRIPTIVE",
+      "run": "regrain_gallery"
+    }
+  },
+  "skipped": [
+    {
+      "figure": "regrain_F_B1_block_adjudication",
+      "reason": "Arm B closed with the I4 certificate (no gate-passing block featurizer)"
+    },
+    {
+      "figure": "regrain_F_B2_tiling_leg2",
+      "reason": "Arm B closed with the I4 certificate (no gate-passing block featurizer)"
+    }
+  ],
+  "sha": "437c1862839d54fa9aec04ddfa6c9d6cbd8d86b6",
+  "n_rendered": 17,
+  "n_skipped": 2,
+  "note": "F-C4 / F-E2 come from regrain_gallery.py (they need PG1 forwards). F-B1 / F-B2 are explicit SKIPPED placeholders: Arm B closed with the I4 certificate and never touched the sealed half."
+}

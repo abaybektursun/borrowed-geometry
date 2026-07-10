@@ -66,9 +66,13 @@ class BlockTopKSAE(nn.Module):
              inference (use_threshold=True): keep blocks with n_b > threshold — at m=1
              identical to the house z·(z > threshold).
     decode:  x̂ = D·z_sparse + b_dec (unit-norm decoder columns).
+
+    `signed=True` (REGRAIN §5, BSF App. D: "no more ReLU involved") drops the rectification:
+    the code is z = E(x − b_dec) and block selection ranks ‖z_block‖₂ of the SIGNED coefficients.
+    Default False → every v1 bank loads and behaves bit-for-bit as before.
     """
 
-    def __init__(self, activation_dim, dict_size, m, k_blk):
+    def __init__(self, activation_dim, dict_size, m, k_blk, signed=False):
         super().__init__()
         assert dict_size % m == 0, f"dict_size {dict_size} not divisible by m={m}"
         n_blocks = dict_size // m
@@ -78,6 +82,7 @@ class BlockTopKSAE(nn.Module):
         self.m = int(m)
         self.n_blocks = int(n_blocks)
         self.k_blk = int(k_blk)
+        self.signed = bool(signed)
         self.register_buffer("threshold", torch.tensor(-1.0, dtype=torch.float32))
         # construction ORDER mirrors the house class exactly (same RNG consumption → identical
         # m=1 init under the same manual_seed): decoder first, unit-normed, encoder = decoderᵀ.
@@ -93,8 +98,9 @@ class BlockTopKSAE(nn.Module):
         return z.reshape(z.shape[0], self.n_blocks, self.m).norm(dim=2)
 
     def encode(self, x, return_active=False, use_threshold=True):
-        post_relu = nn.functional.relu(self.encoder(x - self.b_dec))
-        norms = self.block_norms(post_relu)
+        pre = self.encoder(x - self.b_dec)
+        code = pre if self.signed else nn.functional.relu(pre)
+        norms = self.block_norms(code)
         if use_threshold:
             keep = norms > self.threshold
         else:
@@ -104,9 +110,9 @@ class BlockTopKSAE(nn.Module):
             top = flat.topk(n_keep, sorted=False)
             keep = (torch.zeros_like(flat, dtype=torch.bool)
                     .scatter_(0, top.indices, True).reshape(norms.shape))
-        f = post_relu * keep.repeat_interleave(self.m, dim=1).to(post_relu.dtype)
+        f = code * keep.repeat_interleave(self.m, dim=1).to(code.dtype)
         if return_active:
-            return f, f.sum(0) > 0, post_relu
+            return f, f.abs().sum(0) > 0, code
         return f
 
     def decode(self, f):
@@ -154,19 +160,22 @@ def _lr_schedule(warmup_steps):
 
 
 def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, steps=STEPS,
-                    lr=LR, batch=BATCH, warmup=WARMUP):
+                    lr=LR, batch=BATCH, warmup=WARMUP, signed=False, freeze_b_dec=False,
+                    x_scale=1.0):
     """Train ONE block-TopK dictionary on activation rows X (N, d) CPU (any float dtype).
 
     Frozen recipe = the W9 train_diff_sae config with the house trainer semantics; only m moves
-    across the T2 grid. Returns (ae on CPU eval mode, cfg dict). Fail-loud on non-finite loss
-    (divergence → the §3 intercurrent-event rule: one retry at next seed, then FAILED, in the job).
+    across the T2 grid (REGRAIN §5 additionally moves `signed`, holding data/steps/batch/LR/init
+    protocol identical — the attribution factorial's confound control). Returns (ae on CPU eval
+    mode, cfg dict). Fail-loud on non-finite loss (divergence → the §3 intercurrent-event rule:
+    one retry at next seed, then FAILED, in the job).
     """
     assert r_active % m == 0, f"r_active {r_active} not divisible by m={m}"
     N, d = X.shape
     k_blk = r_active // m
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
-    ae = BlockTopKSAE(d, dict_size, m, k_blk).to(device)
+    ae = BlockTopKSAE(d, dict_size, m, k_blk, signed=signed).to(device)
     opt = torch.optim.Adam(ae.parameters(), lr=lr, betas=(0.9, 0.999))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=_lr_schedule(warmup))
     since_fired = torch.zeros(dict_size, dtype=torch.long, device=device)
@@ -175,10 +184,18 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
     idx_g = torch.Generator().manual_seed(seed + 1)
     last_loss = None
     for step in range(steps):
-        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float()
+        # x_scale = the paper's √d input normalization (E‖x‖₂ = √d), applied in fp32 AFTER the
+        # fp16 gather so no precision is lost. x_scale=1.0 reproduces the v1 recipe bit-for-bit.
+        x = X[torch.randint(0, N, (batch,), generator=idx_g)].to(device).float() * float(x_scale)
         if step == 0:
             ae.b_dec.data = _geometric_median(x).to(ae.b_dec.dtype)
-        f, active, post_relu = ae.encode(x, return_active=True, use_threshold=False)
+            if freeze_b_dec:
+                # Pin the code's apex at the data's geometric median. With a LEARNED b_dec a
+                # rectified block's non-negative cone can be widened arbitrarily by moving its
+                # apex away from the data, which defeats the BSF cone argument for a single
+                # manifold (measured, dry-run suite). Freezing isolates the cone restriction.
+                ae.b_dec.requires_grad_(False)          # Adam skips params whose .grad stays None
+        f, active, code = ae.encode(x, return_active=True, use_threshold=False)
         if step > THRESHOLD_START_STEP:
             with torch.no_grad():
                 sel_norms = ae.block_norms(f)
@@ -199,9 +216,12 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
         dead = since_fired >= DEAD_TOKEN_THRESHOLD
         if bool(dead.any()):
             k_aux = min(top_k_aux, int(dead.sum()))
-            aux_latents = torch.where(dead[None], post_relu, -torch.inf)
-            aux_acts, aux_idx = aux_latents.topk(k_aux, sorted=False)
-            aux_full = torch.zeros_like(post_relu).scatter_(-1, aux_idx, aux_acts)
+            # rank dead latents by magnitude (|code| for signed; code itself is ≥0 rectified),
+            # then gather the SIGNED values — house-exact when signed=False.
+            rank_by = torch.where(dead[None], code.abs(), -torch.inf)
+            aux_idx = rank_by.topk(k_aux, sorted=False).indices
+            aux_acts = code.gather(-1, aux_idx)
+            aux_full = torch.zeros_like(code).scatter_(-1, aux_idx, aux_acts)
             recon_aux = ae.decoder(aux_full)
             res = e.detach()
             l2_aux = (res.float() - recon_aux.float()).pow(2).sum(dim=-1).mean()
@@ -221,10 +241,11 @@ def train_block_sae(X, m, seed, device, dict_size=W_DICT, r_active=R_ACTIVE, ste
             _unit_norm_decoder_(ae.decoder.weight)
         last_loss = float(loss.item())
     ae = ae.to("cpu").eval()
-    cfg = {"m": int(m), "k_blk": int(k_blk), "dict_size": int(dict_size),
+    cfg = {"kind": "blocktopk", "m": int(m), "k_blk": int(k_blk), "dict_size": int(dict_size),
            "activation_dim": int(d), "r_active": int(r_active), "steps": int(steps),
            "lr": float(lr), "batch": int(batch), "warmup": int(warmup), "seed": int(seed),
-           "n_tokens": int(N), "final_loss": last_loss,
+           "signed": bool(signed), "freeze_b_dec": bool(freeze_b_dec), "n_tokens": int(N),
+           "x_scale": float(x_scale), "final_loss": last_loss,
            "threshold": float(ae.threshold.item())}
     return ae, cfg
 
@@ -249,7 +270,9 @@ def block_quality(ae, X, device, n_tokens=20000, seed=1337, micro=8192):
             rec = ae.decode(f)
             num += float(((x - rec) ** 2).sum().item())
             den += float(((x - mu.to(device)) ** 2).sum().item())
-            fired_lat |= (f > 0).any(0).cpu()
+            # `f != 0`, not `f > 0`: a SIGNED latent that only ever fires negative is ALIVE.
+            # Identical to the v1 path for rectified codes, where f ≥ 0 everywhere.
+            fired_lat |= (f != 0).any(0).cpu()
             sel_blk = ae.block_norms(f) > 0
             fired_blk |= sel_blk.any(0).cpu()
             l0_sum += float(sel_blk.float().sum().item())
@@ -549,10 +572,15 @@ def save_dict_bank(ae, cfg, quality, path, data_manifest_sha):
 
 
 def load_dict_bank(path):
-    """Load + validate a banked dictionary. Returns (ae eval CPU, cfg, quality, manifest_sha)."""
+    """Load + validate a banked BlockTopKSAE. Returns (ae eval CPU, cfg, quality, manifest_sha).
+    `signed` defaults False for v1 banks (written before the flag existed) — bit-for-bit reuse.
+    Grassmannian banks (cfg['kind']=='grassmann') load via regrain_core.load_bank_any."""
     payload = torch.load(path, map_location="cpu", weights_only=False)
     cfg = payload["cfg"]
-    ae = BlockTopKSAE(cfg["activation_dim"], cfg["dict_size"], cfg["m"], cfg["k_blk"])
+    assert cfg.get("kind", "blocktopk") == "blocktopk", \
+        f"{path} is a '{cfg['kind']}' bank — use regrain_core.load_bank_any"
+    ae = BlockTopKSAE(cfg["activation_dim"], cfg["dict_size"], cfg["m"], cfg["k_blk"],
+                      signed=cfg.get("signed", False))
     ae.load_state_dict(payload["state_dict"])
     ae.eval()
     assert float(ae.threshold.item()) > 0, f"banked dict has no learned threshold ({path})"
