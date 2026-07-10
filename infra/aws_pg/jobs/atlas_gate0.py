@@ -212,11 +212,19 @@ def main():
     if "cos" in cap:
         om = AC.rope_freqs(head_dim, base=rope_theta)
         th = pos.double().unsqueeze(1) * om.unsqueeze(0)
-        ours = torch.cat([th.cos(), th.cos()], dim=1).float()
-        theirs = cap["cos"][0].float().cpu() if cap["cos"].dim() == 3 else cap["cos"].float().cpu()
-        err_cos = float((ours - theirs).abs().max())
-        rep["rope_convention"] = {"cos_max_err_fp32": err_cos}
-        assert err_cos < ROPE_TOL_FP32, f"cos table mismatch {err_cos} — wrong frequency convention"
+        ours = torch.cat([th.cos(), th.cos()], dim=1)
+        theirs = cap["cos"][0].cpu() if cap["cos"].dim() == 3 else cap["cos"].cpu()
+        # the model's table is cast to the MODEL dtype (bf16 here: half-ULP at 1.0 = 0.0039); a
+        # wrong FREQUENCY convention errs at O(1), so the gate is table-precision-aware: compare
+        # against our fp64 table quantized to the captured dtype, and bound by the dtype's ULP
+        ulp = {torch.bfloat16: 4e-3, torch.float16: 5e-4, torch.float32: 1e-4,
+               torch.float64: 1e-9}[theirs.dtype]
+        err_raw = float((ours - theirs.double()).abs().max())
+        err_cast = float((ours.to(theirs.dtype).double() - theirs.double()).abs().max())
+        rep["rope_convention"] = {"cos_table_dtype": str(theirs.dtype),
+                                  "cos_max_err_raw": err_raw, "cos_max_err_after_cast": err_cast,
+                                  "cos_tol_ulp": ulp}
+        assert err_raw < ulp, f"cos table mismatch {err_raw} > {ulp} — wrong frequency convention"
     else:
         rep["rope_convention"] = {"cos_max_err_fp32": None,
                                   "note": "position_embeddings not passed as kwarg on this "
