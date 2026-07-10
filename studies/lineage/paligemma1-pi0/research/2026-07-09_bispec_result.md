@@ -222,9 +222,88 @@ The weight-free dry-run is **49/49 green** and now pins each of these, plus the 
 chordal metric saturates where the energy metric does not, plus the reachability and mutual
 exclusivity of every §1.2 branch — including the A9 branch the spec never wrote.
 
-### R9 — Arm V1 (the program gate) — *in execution*
+### R9 — Arm V1 (the program gate) — *in execution*; the probe port is certified
 
-### R10 — Arm K (the MDE) — *in execution*
+A first V1 run crashed on a bf16/float32 dtype mismatch inside `_InputProject` **after** rebuilding
+the 24-fine-tune consensus Gram. Before it died it certified the probe port:
+baseline **pos_corr = 0.9329** against `conserved_core`'s **0.933**, shuffled-label control 0.0148,
+and ppl 22.4258. `U_unt` is now banked immediately after the Gram build so a later crash cannot
+discard the expensive half of the job. Re-running.
+
+### R10 — **Arm K: the sequence axis is real and small. The large "coherence" effect is a mean shift**
+
+`results/bispec_k/out/metrics.json` (200 discovery items, `bispec|` half, n_seq=120) and
+`results/bispec_cohalign/out/cohalign.json` (re-adjudication + mechanism, zero new forwards).
+
+**Verdicts of record.** VQA readout: **`H_spectrum-suffices`**. ppl readout: **`H_conditional`**,
+cleared = [P3].
+
+**Two implementation defects in the frozen rule, both disclosed, neither a rule swap.**
+(i) `bispec_k` filed the benign level under family `P1` and the mid level under `P1g`, so §4.2's
+*"at both frozen levels"* clause could never be satisfied for P1 — `levels_cleared` maxed at 1
+against a threshold of 2. (ii) §4.2 says *"δ_K **per readout**"*; the job scored only the VQA-effect
+scale. Both are re-run offline against the banked cells, with the original adjudication block
+preserved for audit. **The rule is unchanged.** It is the fourth "statistic that could not fire" in
+this lineage and the second authored by this program.
+
+**The data** (L0, matched per-token energy ⇒ matched realized R²):
+
+| pair | coherent | independent | Δppl ratio | clears (ppl) |
+|---|---|---|---|---|
+| P1 @ benign (R²=0.944) | +2.72 | +0.74 | 3.7× | **yes** |
+| P1 @ mid (R²=0.776) | +900.1 | +5.16 | 174× | **no** (CI-lo −484.6) |
+| P3 @ rank 64 | +4.50 | +2.89 | 1.6× | **yes** |
+| P3 @ rank 128 | +14.98 | +7.39 | 2.0× | **yes** |
+
+P1@mid fails its own rule despite a 174× mean gap, because the coherent arm's three draws are
+**2624.17 / 23.82 / 52.42** — a 110× spread at identical per-token energy. The mean is not the
+statistic; the spread is the finding.
+
+> **R10a — the spec's mechanism for the sequence axis is refuted by its own prediction.**
+> Attention pooling with the **measured** `n_eff = 3.93` must SATURATE once `g ≳ 4`: past that point
+> every position an attention row reads already shares a draw. Measured Δppl:
+> `+5.16 (g=1) · +6.54 (g=4) · +10.96 (g=16) · +19.86 (g=64) · +99.60 (g=256) · +900.1 (g=all)`.
+> It climbs a further **137.7×** past `g = 4`. Pooling cannot do that.
+
+> **R10b — pooling is direction-blind; the effect is not.** At fixed per-token energy, pooling
+> predicts every coherent draw to do the same damage. The coherent arm's draw-to-draw spread is
+> **110.1×**; the independent arm's is **1.23×**. The spread grows monotonically with g
+> (1.36× → 2.45× → 4.47× → 16× → 110× at g = 4, 16, 64, 256, all), exactly as the stream mean-shift
+> norm grows like √g. (This is the test that carries the claim; the rank correlation with
+> `|cos(δ̄, e₁)|` is underpowered at n = 9: ρ = 0.33, CI [−0.40, 0.87].)
+
+> **R10c — Arm K contains its own mean-shift-free coherence control, and it is small.**
+> `P1`-shared **adds** the same vector at every position — a stream mean shift. `P3`-shared
+> **removes** the same subspace at every position — equally coherent along the sequence, but a
+> projection toward `h̄` induces **no mean shift**. Sequence coherence per se buys **1.6–2.0×** on
+> ppl (both ranks clear their frozen rule). Adding a coherent *constant* buys 174× on the mean, and
+> ≥ 4.2× even comparing the **weakest** coherent draw to the **strongest** iid draw (exact one-sided
+> p = 1/20; every coherent draw beats every independent draw).
+
+**Mechanism verdict: `H_coherence-is-meanshift`.** Conservatively — using the weakest coherent draw
+rather than the unstable mean — the mean-shift excess over mean-shift-free coherence is **2.36×**;
+on the means it is 97×. Either way:
+
+> **Arm K's "sequence axis" and Arm A's mean-shift mechanism are not independent evidence.** A shared
+> additive draw is a mean shift. The surface's `ω = DC` column is therefore partly a restatement of
+> its feature axis, `P1`'s shared arm requires a norm-coherence control, and the honest statement of
+> the second axis is **P3's**: coherence along the sequence, *holding the mean fixed*, is worth about
+> a factor of two on ppl and nothing detectable on VQA.
+
+The premise is directly measured at L0 (Arm A telemetry): `frac_positive(⟨x_t, e₁⟩) = 1.000` — every
+token has a strictly positive projection on the top eigendirection — with cross-term mean 59.82 and
+alignment 0.8204 with the mean direction. A coherent draw that lands near `e₁` is a mean shift along
+a direction the data already fully occupies.
+
+### R10d — A9 confirmed on the discovery set, and it is amplitude-gated
+
+| Δ (× rms) | aligned ΔVQA | permuted ΔVQA | aligned Δppl | permuted Δppl | verdict |
+|---|---|---|---|---|---|
+| 0.4 | −0.013 | −0.014 | −0.00 | +0.23 | `H_alignment-inert` |
+| 0.8 | −0.147 | **−0.450** | +0.68 | **+19.56** | `H_alignment-matters` (aligned **less** damaging) |
+
+The alignment axis exists but only above a quantization step where the lattice structure matters.
+At Δ = 0.4·rms the corruption's marginals are the whole story; at Δ = 0.8·rms they are not.
 
 ### R11 — Arm S (the surface) — *pending*
 
@@ -238,21 +317,24 @@ exclusivity of every §1.2 branch — including the A9 branch the spec never wro
 
 | # | quantity | prediction | result | verdict |
 |---|---|---|---|---|
-| B1 | K/P1 | shared ≫ iid on ppl (≥10× at matched R²); VQA gap smaller | in execution | — |
-| B2 | K/P1g | fit exponent ∈ [−0.6,−0.4]; **measured n_eff 10²-ish** | n_eff pooled median **3.93** | **MISS** (n_eff leg) |
-| B3 | K/P2 | permuted quant loses ≥ half its VQA damage | permuted is **4.6× worse**; the cell was mis-named (A9) | **MISS** |
-| B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | in execution | — |
+| B1 | K/P1 | shared ≫ iid on ppl (≥10× at matched R²); VQA gap smaller | 174× on the mean, but CI-lo −484.6; the weakest coherent draw still beats the strongest iid by 4.2× | **HIT on magnitude, FAILS its own frozen rule** |
+| B2 | K/P1g | fit exponent ∈ [−0.6,−0.4]; **measured n_eff 10²-ish** | n_eff pooled median **3.93**; the sweep does not saturate past g≈4, so the pooling law itself is refuted | **MISS** (both legs) |
+| B3 | K/P2 | permuted quant loses ≥ half its VQA damage | permuted is **3.1× worse** at Δ=0.8; inert at Δ=0.4; the cell was mis-named (A9) | **MISS** |
+| B4 | K/P3 | per-token subspaces ≪ shared at matched rank+energy | shared/per-token = **1.6×** (r64), **2.0×** (r128); both clear on ppl | **HIT, small** |
 | B5 | S | disjoint support; overlap < 0.3 | pending | — |
 | B6 | S named rows | U_unt row separates from its band twin | in execution (V1) | — |
-| B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | pending | — |
+| B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | first run VOID (grid saturated: α was 200% of the residual norm); re-running. Arm K's independent evidence already favours the mean shift | pending |
 | B8 | W | **H_stratified** | in execution | — |
 | B9 | V2 | **H_thin-ball** — 25%-energy diameter < 0.3× unconstrained | energy ratio **0.8864** ⇒ `H_isotropy` | **MISS** |
 | B10 | V3 | direction-dependence reappears at E ≤ 5% | the ball closes at **high** E/E_max (0.95), not low E | **MISS (inverted)** |
 | B11 | V1 | positive control re-detects, gate green first try | in execution | — |
-| B12 | program | both axes live; lead 1 = mean-shift; lead 2 = stratified offset; headline = the surface | the surface has **three** axes; the third was unpredicted | partially resolved |
+| B12 | program | both axes live; lead 1 = mean-shift; lead 2 = stratified offset; headline = the surface | the surface has **three** axes; the third was unpredicted; and the DC column of the second is largely the mean shift, so the two "axes" are not independent | partially resolved |
 
-Misses stay visible. Three have landed and three are misses — B10 inverted (direction-dependence
-returns at *high* E/E_max, where the level set degenerates, not at low E where it is fattest).
+Misses stay visible. Of the seven legs resolved so far, **four are misses** (B2, B3, B9, B10) and
+B10 is inverted: direction-dependence returns at *high* E/E_max, where the level set degenerates —
+not at low E, where it is fattest. B1 is the sharpest: its magnitude prediction lands and its own
+frozen rule rejects it, because the effect it predicted is carried by draw-to-draw variance rather
+than by a stable mean.
 
 ---
 
