@@ -604,3 +604,30 @@ measuring, and a constant lifted from another study's table will eventually be c
 it never described. Every adjudicator here now VOIDs on saturation, over-shoot, and dead controls; the
 weight-free dry-run replays each event; and every "matched" null now ships beside the realized
 coordinate that proves it matched.
+
+---
+
+## E13 — post-closeout audit note (2026-07-10, reviewing session; disclosed, nothing backdated)
+
+An independent audit of the closed workstream against the tree found three items:
+
+1. **Freeze tags were never created.** Spec §0 requires per-arm `bispec-<arm>-freeze-<date>`
+   tags + SHA + UTC; no such tag exists and no freeze SHA was journaled. What DID hold: the
+   §0.5 amendments and every adjudication rule were committed in code before their runs, the
+   sealed half was touched once, and the journal is contemporaneous — so the blind is
+   reconstructible from the commit history, but through archaeology rather than through the
+   anchor the spec promised. **No retroactive tags are created** (that would fabricate freeze
+   provenance); this note is the record. Successor rule: the driver refuses to launch an arm
+   whose freeze tag does not exist — the same could-not-fail repair this program applied to
+   its adjudicators, applied to its own process.
+2. **Index/result tally desync, fixed in this commit.** The RESEARCH_INDEX entry said "Six
+   rules … THREE the author's own" while the result doc + journal closeout say eight/five.
+   The index now mirrors the authority doc (the enumerated six are the sharpest instances).
+   Same defect class as the COMWRITE registry desync and REGRAIN E17.
+3. **Stale B8 grid row, fixed in this commit.** The §14 grid still read "in execution" for B8
+   after R14 landed and the miss-tally already counted it.
+
+Verified before edit: sealed table values (P3 gap +7.596, CI-lo +5.282, BH p 1.2e-10), the P1
+draw triplet, n_eff = 3.93, Arm A's gain_frac = 0.0042 and |cos(v1,e1)| = 0.1273, V1r's wiring
+anchor 49.138, and Arm W's dual-reference numbers — all reproduce from the result doc's cited
+artifacts. No verdict changes.

@@ -674,7 +674,7 @@ re-running.
 | B5 | S | disjoint support; overlap < 0.3 | **0.40** at the interpretable amplitude (0.80 at the saturated one, not reported) | **MISS**, narrowly |
 | B6 | S named rows | U_unt row separates from its band twin | with a PURE-projection transport it separates decisively on position (0.4723 vs twins 0.894/0.906/0.900, excess +0.4278; twin alignment 0.008) | **HIT** — but see the transport bound: the subspace transports, the ablation does not |
 | B7 | A | **H_mean-shift** — gain cell reproduces ≥0.8 of the collapse | `gain_frac = 0.0042`. The gain cell reproduces **0.4 %** of the collapse | **MISS** (the author's own lead, refuted) |
-| B8 | W | **H_stratified** | in execution | — |
+| B8 | W | **H_stratified** | `H_offset` everywhere on the frozen sign rule (every profile below the NTK curve); the stratification is real but lives in the ENRICHMENT (L0 attention 250x/202x/217x vs MLP 6.8x), which a sign-reading rule cannot see | **MISS** |
 | B9 | V2 | **H_thin-ball** — 25%-energy diameter < 0.3× unconstrained | energy ratio **0.8864** ⇒ `H_isotropy` | **MISS** |
 | B10 | V3 | direction-dependence reappears at E ≤ 5% | the ball closes at **high** E/E_max (0.95), not low E | **MISS (inverted)** |
 | B11 | V1 | positive control re-detects, gate green first try | the control re-detects on the first try (excess +0.6476); the GATE fails on a cross-object ppl clause of the author's own making, and passes only after repair (V1r wiring anchor 49.138 vs 49.14) | **MISS** — "green first try" fails; the positive control itself never did |
