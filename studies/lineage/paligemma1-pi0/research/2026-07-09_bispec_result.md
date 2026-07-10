@@ -1,7 +1,7 @@
 # BISPEC — results: three axes, not two; the big "coherence" effect is a mean shift; R18's direction is not
 
-**Status:** IN EXECUTION. Written as arms land; every number is recomputed from its `metrics.json`
-and cited inline. Spec `2026-07-09_bispec_spec.md` (+ `§0.5` pre-freeze amendments A1–A9); journal
+**Status:** COMPLETE. Every arm landed; every number is recomputed from its `metrics.json` and cited
+inline. Spec `2026-07-09_bispec_spec.md` (+ `§0.5` pre-freeze amendments A1–A9); journal
 `2026-07-09_bispec_journal.md` (E0–…); branch `science/bispec`, based on the `science/regrain` tip
 `1c96bd3`.
 
@@ -57,17 +57,20 @@ And at both sites the **uncentered** top eigendirection aligns 0.93–0.95 with 
 which is why Σ had to be centered (A2), or the (top band × DC) cell would have been the mean-shift
 mechanism in disguise.
 
-**Seven rules in this program could not fail or could not mean what they said, and four were the
+**Eight rules in this program could not fail or could not mean what they said, and five were the
 author's own.** A7's chordal
 diameter (saturates at √k); Arm K's "both frozen levels" (the levels were filed under different family
 keys); Arm A's gain-match `≥ 0.8` (one-sided and unbounded above — a null that annihilates the model
 "reproduces the collapse"); Arm A's `H_boundary` (unreachable because its enabling measurement was
 never taken); and V1's own ppl clause (a one-layer ablation gated against FUNC's **all-layer**
 anchor — the cross-object comparison A1 was written to remove, reintroduced one amendment later).
-The first four were **one-sided thresholds with no over-shoot guard**, the same shape as
-REGRAIN's `em_reproduces`, its em-ppl band, and its monotone rule; the last is the `f_perp`
-object-conflation, committed by the amendment that named it. Every adjudicator now VOIDs on
-saturation, over-shoot, and dead controls, and the weight-free dry-run (53/53) replays each event.
+and Arm W's write profile, which had **no random-ΔW reference**, so "the write avoids the data's top
+eigendirection" could not be distinguished from "2037 of 2048 dimensions are not the top one."
+Four share one shape — **a floor with no ceiling**. Two share another — **a comparison across
+objects**. Both shapes were named in this program's own charter, by REGRAIN, three studies earlier.
+Every adjudicator now VOIDs on saturation, over-shoot and dead controls; every matched null ships
+beside the realized coordinate that proves it matched; and the weight-free dry-run (**57/57**) replays
+each event.
 
 ---
 
@@ -598,11 +601,54 @@ So the discovery half and the sealed half tell the same story from opposite ends
 shift and the sequence axis is worth a factor of two, robustly and significantly. Leave it in and you
 get a huge, unstable number that no frozen rule will confirm.
 
-### R14 — Arm W (the write–read–data triangle) — *in execution*
+### R14 — **Arm W: fine-tuning writes where the data varies — just 200× less than lazy training says**
 
-A first run died at fine-tune 6/24 with `No space left on device`: 24 × ~12 GB fp32 snapshots overflow
-the root volume. `invariant_core` deletes each snapshot after use; this job did not. Fixed and
-re-running (21/24 at the time of writing).
+`results/bispec_w/out/metrics.json`. 24 PG1 fine-tunes, 5 layers × 5 matrix types, each ΔW profiled
+in **its own input space** (`q/k/v_proj` against the post-`input_layernorm` Gram; `gate/up_proj`
+against the post-`post_attention_layernorm` Gram), so the "post-norm vs pre-norm" threat is closed by
+construction rather than by disclosure.
+
+**Two references, because the arm shipped with one and one is not enough.**
+
+| matrix | band0 profile | NTK ref (band **energy**) | random ref (band **dimension**) | enrichment vs random |
+|---|---|---|---|---|
+| L0 `q_proj` | 0.2450 | 0.5515 | 0.0010 | **250.9×** |
+| L0 `gate_proj` | 0.0033 | 0.6119 | 0.0005 | 6.8× |
+| L9 `q_proj` | **0.0027** | **0.6284** | 0.0005 | **5.5×** |
+| L9 `gate_proj` | 0.0089 | 0.5102 | 0.0020 | 4.5× |
+| L17 `q_proj` | 0.0050 | 0.6327 | 0.0005 | 10.2× |
+
+Read against the **NTK / lazy-training** reference — write density ∝ data covariance, a parameter-free
+curve — the consensus write puts essentially nothing on the direction carrying 63 % of the input
+variance. Frozen verdict **`H_offset`** at every layer and every matrix type. **Lazy training is
+refuted on real third-party fine-tunes.**
+
+But bands 2–4 hold **2037 of 2048 dimensions**, so a **Haar-random ΔW** already places ≈99.5 % of its
+Frobenius energy there. Without that second reference, `H_offset` is a restatement of
+*"most dimensions are not the top one."*
+
+Read against the random reference, the write is **enriched 4.5–251× on the top band**, at every layer
+and matrix type: **`H_write-structured`** everywhere (worst deviation 0.244 at L0 `q_proj`, 0.0517 at
+L9 `gate_proj`, all above the 0.05 tolerance).
+
+> **Both statements are true and they are not in tension.** *Fine-tuning's consensus write is
+> data-aligned in direction — it prefers the data's top eigendirections by one to two orders of
+> magnitude over chance — while being one to two orders of magnitude LESS concentrated there than the
+> lazy-training prediction demands.* This is REGRAIN R9's "2.54× Haar but 22.6× less concentrated than
+> the task footprint," resolved in the eigenbasis and given numbers.
+
+**Stratification is real but not what §14's B8 predicted.** The frozen `adjudicate_write` rule scores
+the *sign* of the top-band departure from the NTK curve; every profile is below it, so the verdict is
+`H_offset` for both spaces and **B8's `H_stratified` misses**. The stratification lives in the
+*enrichment*: at L0, attention types are enriched **250×/202×/217×** (q/k/v) against MLP's **6.8×** —
+a 30-fold difference in how sharply the write concentrates on the data's principal axes. At L9–L17
+the two spaces converge (4.5–10×). The rule could not see it because it reads a sign, not a ratio.
+
+**The triangle, stated with its caveat.** Σ's energy is in band0. Ω's *excess over chance* is in
+band0. But Ω's *mass* is in bands 2–4, and Arm S's delete-side damage peaks in band2 (+3487 ppl at
+rank 575) rather than band0 (+517.9 at rank 1). So Ω sits closer to H than to Σ in mass, and closer to
+Σ than to chance in direction. Three forms, no clean alignment — reported as the measurement it is,
+not as the unification it was hoped to be.
 
 A first run died at fine-tune 6/24 with `No space left on device`: 24 × ~12 GB fp32 snapshots overflow
 the root volume. `invariant_core` deletes each snapshot after use; this job did not. Fixed and
@@ -627,7 +673,8 @@ re-running.
 | B11 | V1 | positive control re-detects, gate green first try | the control re-detects on the first try (excess +0.6476); the GATE fails on a cross-object ppl clause of the author's own making, and passes only after repair (V1r wiring anchor 49.138 vs 49.14) | **MISS** — "green first try" fails; the positive control itself never did |
 | B12 | program | both axes live; lead 1 = mean-shift; lead 2 = stratified offset; headline = the surface | three axes, not two; the sequence axis's DC column IS the mean shift (so the first two are not independent); lead 1 is **not** the mean shift and is nearly orthogonal to it; the headline is the mechanism separation, not the surface | **MISS**, and the most informative one |
 
-Misses stay visible. Of the nine legs resolved, **six are misses** (B2, B3, B7, B9, B10, B12). B10 is
+Misses stay visible. Of the **twelve** legs resolved, **eight are misses** (B2, B3, B5, B7, B8, B9,
+B10, B11) and B12 is a miss in the most informative way available. B10 is
 inverted: direction-dependence returns at *high* E/E_max, where the level set degenerates — not at low
 E, where it is fattest. B1 is the sharpest: its magnitude prediction lands and its own frozen rule
 rejects it, because the effect is carried by draw-to-draw variance rather than by a stable mean. B7 is
