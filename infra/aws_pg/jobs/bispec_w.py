@@ -232,7 +232,9 @@ def main():
         per_layer = {}
         for L in want_L:
             ref = bands[space][L]["band_energy"]
-            sl = {k: v for k, v in sub.items() if k[0] == f"L{L}"}
+            # adjudicate_write echoes its profile keys into the verdict; tuple keys are not
+            # JSON-serializable and killed the final dump AFTER every profile had been computed.
+            sl = {f"{k[0]}/{k[1]}": v for k, v in sub.items() if k[0] == f"L{L}"}
             if sl:
                 per_layer[f"L{L}"] = BC.adjudicate_write(sl, ref)
         labels = {v["verdict"] for v in per_layer.values()}
