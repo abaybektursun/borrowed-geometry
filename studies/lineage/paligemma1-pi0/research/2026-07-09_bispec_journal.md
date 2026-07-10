@@ -1,0 +1,197 @@
+# BISPEC — execution journal
+
+Live from first freeze (dispositional-journals-always-on). Spec: `2026-07-09_bispec_spec.md`
+(+ `§0.5` pre-freeze amendments A1–A6). Branch `science/bispec`, worktree
+`../ntm-frozen-gemma-bispec`, based on the `science/regrain` tip (`1c96bd3`).
+
+Every number below resolves to an artifact. Nothing is quoted from prose, including from this
+journal's own earlier entries.
+
+---
+
+## E0 — the artifact audit (pre-freeze)
+
+The draft spec was audited against banked artifacts rather than against its parents' prose. Six
+defects, folded into `§0.5` as amendments A1–A6. Two of them (A1, A2) would have silently
+corrupted the program's central claims.
+
+**What the audit verified and kept.** REGRAIN R1b (B\* is rank 25, removes 25.0 % of the residual
+trace; union-energy-matched controls reproduce its damage at B\*/control = 0.91), R9 (consensus
+write 2.54× Haar but 22.6× *less* concentrated than the task footprint, top-8 disjoint), R10 (at
+matched R² ≈ 0.94, isotropic Gaussian costs +0.45 ppl while a rank-128 removal costs +26.8), R18
+(PC1 at +3σ costs −0.5733 VQA vs −0.0317 at −3σ; matched-norm controls 7–25× weaker). BISPEC's
+framing — that B_r is not a function of ‖δ‖ and that the live candidates are a feature coordinate
+and a sequence coordinate — rests on these and they hold.
+
+**A1 (the serious one).** §8's V1 gate, which licenses every other panel, asked the instrument to
+re-detect `U_unt`'s beyond-energy criticality **on ppl**. The `conserved_core` artifact establishes
+that criticality on **position-decodability** (0.933 → 0.096 vs the energy-matched null's 0.804 at
+matched removed energy 0.464/0.459). On ppl the same artifact records the *opposite* ordering:
+`U_unt` +49.14, energy-twin +260. The gate as written fires backwards, and §3's instrument identity
+contains no position probe at all. Split into V1a (position, primary) + V1b (ppl, direction
+recomputed). This is `reference_fperp_two_objects` re-committed, one program later.
+
+**A2.** Σ is never defined in the spec, yet its eigenbasis is the y-axis of F-S1, F-S2, F-S3,
+F-W1 and the Arm W profile. Frozen: centered, BOS-excluded. Under an uncentered second moment the
+top eigendirection ≈ the mean direction, so (top band × DC) — exactly where B5 predicts the ppl
+dark cells — would be Arm A's mean-shift mechanism in disguise; and REGRAIN R16 puts BOS at 10× the
+content-token norm, enough to define the top band by itself. The uncentered convention is retained
+as a frozen sensitivity row with two falsifying diagnostics.
+
+**A3.** The cited "Mathematical synthesis — journal-recorded 2026-07-09" parent exists in no branch
+and no worktree. The cancellation law it was supposed to supply is stated twice in the spec, in
+mutually inconsistent form (§1.1's `1/n_eff` vs B2/F-K2's slope of −½ — the variance and amplitude
+scales of the same law). Derived from scratch in `bispec_core`'s module docstring; the phantom
+parent is cited nowhere.
+
+**A4.** `damage(g)` has a `g`-independent direct-path term, because the pre-hook site puts δ_t on
+the skip connection into the readout at its own position. A bare power law is misspecified.
+
+**A5.** ω means the noise envelope on the add side and the per-position removal fraction on the
+delete side; P3's decoherence is a third object. No cross-sign overlap coefficient is defined.
+
+**A6.** REGRAIN already touched its sealed half (R1: 400 items, once). Its own spec §(iv) freezes
+"any exposure → re-salt." The audit is executed but its outcome is predetermined: re-salt `bispec|`.
+
+---
+
+## E1 — instrument bug caught before it could run (level-set sampler)
+
+The first form of the level-set tilt, `Q(t) = orth((I + tΣ)Q₀)`, was written on the intuition that
+`t > 0` pulls toward high-energy eigendirections and `t < 0` toward low. It does not:
+`span((I + tΣ)Q₀) → span(ΣQ₀)` as `|t| → ∞` for **either** sign, because the span is invariant to
+the sign of a scalar multiple. `E(t)` is therefore non-monotone and the bisection would have
+returned off-constraint subspaces **while reporting success** — a sampler whose failure mode is
+silent.
+
+Replaced with the matrix-power tilt `Q(t) = orth(Σ^t Q₀)`, monotone by construction because `Σ^t`
+inverts the spectrum for `t < 0` rather than merely rescaling it. Implemented in log-space with a
+max-subtraction, since `λ^t` under/overflows at the tail for the tilts this program needs.
+
+Recorded because the class of error matters more than the instance: this is the fourth
+"statistic/instrument that could not fail" in this lineage, and the first caught **before** it
+produced a number.
+
+---
+
+## E2 — weight-free dry-run: 40/40 green
+
+`results/bispec_dryrun/out/dryrun.json`, r7i.2xlarge, CPU, no weights. One real bug surfaced and
+was fixed: `removed_energy_fraction` had transposed einsum subscripts
+(`tr(QᵀΣQ)` is `einsum("ai,ab,bi->")`), which raised rather than silently mis-measuring — the
+level-set frontier would otherwise have been computed against a broadcast error.
+
+Load-bearing results from the suite:
+
+| check | result | why it matters |
+|---|---|---|
+| `fit_recovers_planted` | `a = 0.2020` (true 0.20), `p = 0.5045 [0.500, 0.509]` (true 0.5) | the A4 two-term fit is identified |
+| `bare_powerlaw_is_biased` | `p_bare = 0.218` | the spec's own fit would have missed B2's predicted band `[0.4, 0.6]` with the truth at its exact centre, and reported "flatter than −½ ⇒ structured routing" |
+| `guard_would_have_caught_regrain_R1` | VOID | replaying R1's `em_reproduces` event, the saturation guard fires |
+| `level_set_dispersion_nondegenerate` | constrained 2.674 vs unconstrained 2.695 | **the sampler does not collapse dispersion by construction**, so `H_thin-ball` is a reachable observation and not an artifact — the thing most worth checking about my own instrument |
+| `coherence_across_decode` | δ identical at prefill pos 0 and decode pos 4 | coherence survives the KV-cache boundary; without the position tracker a "coherent" cell would silently decohere at the first generated token |
+| `armK/armA/armW/armV branches_reachable` | every §1.2 branch reachable, mutually exclusive | §12.1's adjudicator-reachability requirement |
+| `band_purity_b0..b4` | 0.99999999999 … | pre-mortem (iii), on planted spectra; re-asserted on **real** activations in `bispec_sigma` |
+| `matched_per_token_energy` | spread 1.040 across g ∈ {all, 4, 1} | the matched-fidelity premise of the entire coherence contrast |
+
+The `bare_powerlaw_is_biased` row is worth restating plainly: had A4 not been made, Arm K's
+headline sweep would have produced a wrong exponent from correct data, and the wrongness would have
+been invisible — the curve fits fine, it just answers a different question.
+
+---
+
+## E3 — Gate-0a: Σ, the frozen bands, and the level-set frontier at the real spectrum
+
+`bispec_sigma` on r7i.4xlarge, weight-free, streaming the 20 banked REGRAIN harvest shards
+(1 M rows × 2048 dims per site, L0 + L14). Computes both Σ conventions in one pass, freezes the
+band edges at cumulative-energy quantiles {50, 80, 95, 99, 100} %, re-asserts injector band purity
+on **real** activations, and measures the level-set dispersion frontier at rank 25 across
+E ∈ {3, 5, 10, 25} % — V2/V3's calibration, banked before any behavioural cell is read.
+
+It took three runs. Both failures were the instrument refusing to lie, and both produced amendments.
+
+**Failure 1 → A8.** `sample_level_set` asserted at L14: `target_E = 0.25` is outside the reachable
+range at rank 25, because **E_max(25) = 0.3072** there — the maximum energy *any* 25 directions can
+remove. §8's regime ("rank 25, E = 25 %") is inherited from R1b, whose B\* lives at L0. It is an
+L0 statement and does not exist at L14. Ladders are now built per site from that site's own
+`reachable_energy_range`.
+
+**Failure 2 → the conditioning fix.** The top rung then asserted at L0: the matrix-power tilt
+`Q(t) = orth(Σ^t Q₀)` collapses numerically on a steep spectrum. With `λ₂/λ₁ = 0.055`, at `t = 30`
+every subdominant weight is ~1e-38, the QR of a numerically rank-1 matrix returns `e₁` plus 24
+columns of round-off, and `E(30)` reports **0.7099** — precisely λ₁'s 0.7022 share of the trace —
+instead of approaching `E_max(25) = 0.836`. Replaced by **orthogonal (subspace) iteration**: the
+same total tilt in `n_steps` small steps with a QR between each. Dry-run invariant added; it now
+reaches 0.97838 against an analytic 0.97838.
+
+### E3.1 — the spectra (banked, 1M rows/site)
+
+| site | λ₁ share of trace | band ranks {50,80,95,99,100}% | E_max(25) | uncentered top₁ vs mean-dir |
+|---|---|---|---|---|
+| **L0** | **0.7022** | [1, 10, 575, 880, 582] | 0.8362 | 0.9293 |
+| **L14** | 0.1031 | [145, 602, 761, 385, 155] | 0.3072 | 0.9463 |
+
+Two things follow immediately. **A2 was necessary**: at both sites the uncentered top eigendirection
+aligns ≈0.93–0.95 with the mean direction, so an uncentered Σ would have made the (top band × DC)
+cell — the cell B5 predicts is darkest for ppl — a restatement of Arm A's mean-shift mechanism.
+And **L0's feature axis is nearly degenerate**: a *single* direction carries 70 % of the centered
+residual variance, so its "top band" has rank 1.
+
+### E3.2 — V2/V3: the level set at R1b's operating point is FAT, and B9 misses
+
+Rank 25, 8 draws per rung, dispersion measured two ways.
+
+| site | E | E/E_max | chordal ratio | mean min angle | **energy ratio** |
+|---|---|---|---|---|---|
+| L0 | 0.03 | 0.036 | 0.9998 | 77.9° | 0.9989 |
+| L0 | 0.10 | 0.120 | 0.9993 | 76.7° | 0.9828 |
+| **L0** | **0.25** | **0.299** | 0.9962 | 68.2° | **0.8864** |
+| L0 | 0.794 | 0.950 | 0.8519 | 2.5° | **0.0031** |
+| L14 | 0.05 | 0.163 | 0.9977 | 74.0° | 0.9690 |
+| L14 | 0.10 | 0.326 | 0.9894 | 59.2° | 0.8002 |
+| **L14** | **0.25** | **0.814** | 0.8728 | 5.8° | **0.0350** |
+| L14 | 0.292 | 0.950 | 0.6710 | 0.1° | 0.0089 |
+
+**The frozen rule (`thin_fraction = 0.30`) returns `H_isotropy` at L0's R1b operating point**
+(energy ratio 0.8864). §14's **B9 predicted `H_thin-ball` (< 0.3) and MISSES.** R1b's
+"direction-free at matched energy" was *not* measured inside a keyhole; the constrained ensemble has
+genuine room to differ and did not. The energy law is **strengthened**, not explained away. The ball
+does close, but only at E/E_max = 0.95 (alignment 0.9969, min angle 2.5°) — that is V3's domain of
+validity, measured rather than argued.
+
+**A7, and why the spec's statistic could not have found this.** The chordal Grassmann diameter reads
+0.9962 at L0's E=0.25 and 0.8728 at L14's E=0.25 — an order of magnitude less separation than the
+energy metric's 0.8864 vs 0.0350, in exactly the regime that matters. `‖sinΘ‖_F` over 25 angles in
+d = 2048 saturates at √25 no matter how hard the constraint binds, because it counts the directions
+the draws are *free* in and never asks whether the data lives there. The adjudicating object is the
+alignment of the **removed-energy operators** `R_Q = P_Q Σ P_Q`. Fifth "statistic that cannot fail"
+in this lineage; the first that was mine, and it was caught by a calibration run before any
+behavioural cell existed — which is precisely what §8 was for.
+
+### E3.3 — the observation Arm V did not go looking for
+
+The *same nominal regime* — rank 25, E = 25 % — is fat at L0 and thin at L14. What differs is not
+the energy fraction but its position relative to the site's ceiling: E/E_max = 0.299 at L0 against
+0.814 at L14. Rescaled by E/E_max the two frontiers nearly coincide (0.886 at 0.299 vs 0.800 at
+0.326; 0.0031 at 0.950 vs 0.0089 at 0.950).
+
+That suggests a law with no name yet: **the dispersion of a rank-k, energy-E subspace ensemble
+depends to leading order only on E/E_max(k)** — not separately on E, on k, or on the site. It is
+computable from the covariance spectrum alone, with **zero forwards**. If true it tells any study,
+before it spends a GPU-hour, whether its energy-matched subspace null has room to falsify anything,
+and it bounds every em-null this program has issued (CTRLIFACE, ENDOW, GRAIN, REGRAIN).
+
+It is a **hypothesis-to-kill**, not a finding. `bispec_levelset_law` tests it where it can fail:
+5 ranks × 7 E/E_max rungs × 2 sites, with a pre-declared collapse statistic (worst within-rung
+spread ÷ range the curve traverses) and a named kill — *curves separate by rank or site at matched
+E/E_max ⇒ the rank-25 coincidence*. Unreachable rungs are recorded `UNREACHABLE`, never imputed.
+Spent from the §15 protected curiosity slice, which is what that slice is for.
+
+---
+
+## E4 — Gate-0b (GPU) and the level-set law
+
+`bispec_gate0` (g6e.8xlarge) and `bispec_levelset_law` (r7i.4xlarge) in flight, in different quota
+buckets so they do not contend.
+
+*(status: in flight — results appended on landing)*
