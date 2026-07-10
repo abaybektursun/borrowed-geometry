@@ -556,9 +556,12 @@ overlaps → mechanical relabel.
 | R13 | C selectivity (A3) | B* Δppl will land **between** the random-union band and the full-read Δppl — damaging but not indiscriminate; `H_atom-handle-nonselective` does NOT fire | Δppl(B*) = +1749.8 ≈ Δppl(full read) = +1744.4, i.e. at the ceiling, not between; the label did not fire only because its comparator saturates | **MISS** (the frozen clause "passed" for the wrong reason) |
 
 Filled 1:1 at unblind; misses visible (v1 scored 0 hits — humility is earned).
-**Running score at the time of writing: 1 clean hit (R7), 8 misses (R1, R2, R3, R4, R5, R8, R11, R13),
-1 hollow hit (R10), 1 miss (R11=G bridge), 1 partial (R12), 1 UNRUN (R6), 1 pending (R9 steering).** The single hit is the one prediction that an amendment (A1) made answerable at
-all. Every miss is recorded with the number that killed it.
+**Final score, recounted from the rows above (13 predictions): 1 clean hit (R7),
+9 misses (R1, R2, R3, R4, R5, R8, R9, R11, R13), 1 hollow hit (R10), 1 partial (R12), 1 UNRUN (R6).**
+The single hit is the one prediction that an amendment (A1) made answerable at all. Every miss is
+recorded with the number that killed it. (An earlier draft of this line said "8 misses ... 1 miss
+(R11=G bridge) ... 1 pending (R9 steering)" — it double-counted R11 and had not folded in R9's
+landed verdict. The rows, not the summary, are the record.)
 
 ## §17 Compute budget
 

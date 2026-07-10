@@ -885,6 +885,14 @@ Fixes, all pre-existing-artifact-preserving:
    "17/17 inherited + 53 new" while the index said "79 weight-free tests"; the artifact says 17 + 62
    = 79. Both documents now cite the run.
 
+**A third drift, found in the same sweep.** §16's running-score line read "8 misses ... 1 miss
+(R11=G bridge) ... 1 pending (R9 steering)" — it double-counted R11 and never folded in R9's landed
+verdict. Recounting from the table rows: **1 clean hit (R7), 9 misses, 1 hollow hit (R10), 1 partial
+(R12), 1 UNRUN (R6)** over 13 predictions. The rows were right the whole time; the summary sentence
+had drifted off them. Same lesson as the test count ("53 new" in one doc, "79" in another, 62 in the
+artifact): **a prose tally is a narrative, and narratives drift off their artifacts.** Both are now
+recomputed from the source rather than restated.
+
 The reconciler did its job. I nearly did not do mine — the artifacts were green, the results were
 already written up, and the tempting read was "green artifact, complete results, stale exit code."
 The exit code was right and the flag was wrong.
