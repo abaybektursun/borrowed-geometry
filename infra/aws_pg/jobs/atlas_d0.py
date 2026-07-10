@@ -38,6 +38,10 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    # BEFORE any torch/transformers/huggingface_hub import: HF_HUB_OFFLINE is frozen into a
+    # module constant at first import (reference_pg_hf_online_before_transformers)
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
     import numpy as np
     import torch
 
@@ -198,8 +202,6 @@ def main():
     # ================= MQA K-read / band overlap (weights + Σ) =================
     from infra.aws_pg.jobs.invariant_core import PG1_REPO, _load_decoder
     from huggingface_hub import HfApi
-    from infra.pg.diff_harvest import hf_online_setup
-    hf_online_setup()
     sha = HfApi().model_info(PG1_REPO).sha
     w = _load_decoder(PG1_REPO, sha)
     Wk = w["layers.0.self_attn.k_proj.weight"].double()          # (256, 2048)
