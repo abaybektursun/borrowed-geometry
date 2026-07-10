@@ -281,49 +281,172 @@ def fig_k1(out, k):
     plt.close(fig)
 
 
-def fig_k2(out, k):
-    """F-K2 · The cancellation law: damage vs coherence group size, fit against MEASURED n_eff."""
+def fig_k2(out, k, coh=None):
+    """F-K2 · The g-sweep does not saturate past the measured n_eff, and its damage is
+    direction-dependent — so it is not attention pooling."""
     import matplotlib.pyplot as plt
     import numpy as np
-    law = k.get("cancellation_law")
-    if not law:
+    cells = [c for c in k["cells"] if c["family"] == "P1g"]
+    if not cells:
         return False
-    fig, ax = plt.subplots(figsize=(7.4, 4.6))
-    g = np.array(law["g"], dtype=float)
-    y = np.array(law["damage_mean"], dtype=float)
-    ax.plot(g, y, "o", color=CB["blue"], ms=6, label="measured damage (effect)")
-    gg = np.logspace(0, np.log10(g.max()), 100)
-    ax.plot(gg, law["a"] + law["b"] * gg ** (-law["p"]), "-", color=CB["blue"],
-            label=f"two-term fit  a + b·g^(−p):  a={law['a']:.3f}, p={law['p']:.3f} "
-                  f"[{law['p_ci95'][0]:.3f}, {law['p_ci95'][1]:.3f}]")
-    ax.axhline(law["a"], color=CB["vermillion"], ls="--", lw=1.0,
-               label=f"direct-path floor a = {law['a']:.3f} (the skip connection; no g can average it away)")
-    ax.plot(gg, y[0] * gg ** (-0.5), ":", color=CB["grey"], label="ideal attention pool, slope −½")
-    ax.plot(gg, y[0] * gg ** (-law["p_bare_powerlaw"]), "-.", color=CB["orange"],
-            label=f"the spec's BARE power law: p={law['p_bare_powerlaw']:.3f}  (A4: biased toward 0)")
+    gs = sorted({(512 if c["g"] == -1 else c["g"]) for c in cells})
+    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.6))
+
+    ax = axes[0]
+    for g in gs:
+        raw = -1 if g == 512 else g
+        v = [c["dppl"] for c in cells if c["g"] == raw]
+        ax.plot([g] * len(v), v, "o", color=CB["blue"], ms=5, alpha=0.75,
+                label="per-draw Δppl" if g == gs[0] else None)
+        ax.plot([g], [np.mean(v)], "_", color=CB["black"], ms=18, mew=2,
+                label="mean" if g == gs[0] else None)
+    ax.axvline(3.93, color=CB["vermillion"], ls="--", lw=1.2,
+               label="measured n_eff = 3.93 (Gate-0b)")
+    ax.axvspan(3.93, gs[-1] * 1.3, color=CB["vermillion"], alpha=0.07)
+    ax.text(6, ax.get_ylim()[1] * 0.02 if ax.get_ylim()[1] > 0 else 1,
+            "attention pooling predicts a PLATEAU in this region\n(every position an attention row "
+            "reads already shares a draw)", fontsize=6.6, color=CB["vermillion"], va="bottom")
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlabel("coherence group size g   (512 = all positions)")
+    ax.set_ylabel("Δppl")
+    ax.set_title("the sweep climbs 137.7× PAST the plateau it should have reached", fontsize=8.8)
+    ax.legend(fontsize=6.5, loc="upper left"); ax.grid(alpha=0.25, which="both")
+
+    ax = axes[1]
+    spreads, xs = [], []
+    for g in gs:
+        raw = -1 if g == 512 else g
+        v = np.array([c["dppl"] for c in cells if c["g"] == raw], float)
+        if len(v) >= 2 and v.min() > 0:
+            xs.append(g); spreads.append(v.max() / v.min())
+    ax.plot(xs, spreads, "s-", color=CB["purple"], ms=6, label="coherent-arm draw spread (max/min)")
+    ax.axhline(1.0, color=CB["black"], ls=":", lw=0.9,
+               label="pooling is DIRECTION-BLIND ⇒ spread = sampling noise")
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlabel("coherence group size g")
-    ax.set_ylabel("behavioural damage (effect)")
-    ax.legend(fontsize=6.5, loc="best")
-    ax.grid(alpha=0.25, which="both")
-    ax.set_title("F-K2 · The routed component of iid noise attenuates like g^(−p); the direct "
-                 "component does not attenuate at all", fontsize=9.5, loc="left")
-    fig.text(0.005, -0.14,
-             "How to read: the perturbation reaches the readout by two paths. The SKIP CONNECTION "
-             "carries δ_t straight into the readout at token t — that term is matched across every g "
-             "by construction, so it is a floor (dashed). Everything above the floor is ROUTED through "
-             "attention, where iid noise averages down and coherent noise does not.\n"
-             "Slope −½ means attention pools like an ideal average of n_eff independent samples; "
-             "flatter means structured routing. Gate-0b measured n_eff (inverse participation ratio of "
-             "the attention rows) at a pooled median of 3.93 — not the 10² of prediction B2 — because "
-             "PG1's attention is dominated by the BOS sink. There is very little pooling for "
-             "decoherence to exploit, which bounds this whole effect in advance.\n"
-             "The orange curve is what the spec's own bare power-law fit would have reported (A4).",
+    ax.set_ylabel("draw-to-draw damage spread")
+    ax.set_title("identical per-token energy, 110× spread at g=all\n(iid arm: 1.23×)", fontsize=8.8)
+    ax.legend(fontsize=6.5); ax.grid(alpha=0.25, which="both")
+
+    t3 = (coh or {}).get("T3_meanshift_free_control", {})
+    iso = t3.get("isolation_conservative")
+    fig.suptitle("F-K2 · The coherence effect is NOT attention pooling. It is a stream mean shift.",
+                 fontsize=11, y=1.03)
+    fig.text(0.005, -0.13,
+             "How to read: LEFT — with the measured n_eff = 3.93, attention pooling can only attenuate "
+             "iid noise while g < n_eff. Past g ≈ 4 every position an attention row reads already "
+             "shares a draw, so the curve must flatten. It rises another 137.7×. RIGHT — pooling is "
+             "direction-blind: at fixed per-token energy every coherent draw should do the same damage. "
+             "The coherent draws span 110× (2624 / 24 / 52) while the iid draws span 1.23×.\n"
+             "The mechanism that scales this way is the stream MEAN SHIFT: averaging T/g independent "
+             "draws leaves a mean of norm ∝ √g, growing without bound long after pooling saturates.\n"
+             "Arm K's own mean-shift-free control: P3-shared removes a fixed SUBSPACE at every position "
+             "(equally coherent, no mean shift) and buys only 1.6–2.0×"
+             + (f"; conservative isolation = {iso:.2f}×." if iso else "."),
              fontsize=7, va="top")
-    _footer(fig, "results/bispec_k/out/metrics.json")
-    _save(fig, out, "FK2_cancellation_law")
+    _footer(fig, "results/bispec_k/out/metrics.json + results/bispec_cohalign/out/cohalign.json")
+    _save(fig, out, "FK2_coherence_is_meanshift")
     plt.close(fig)
     return True
+
+
+def fig_s1(out, sdat, amp=0.2):
+    """F-S1 · The susceptibility surface, at the amplitude where it is still a surface."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    C = sdat["cells"]; ref = sdat["reference"]
+    intact, floor = ref["intact_vqa"], ref["dead_floor_vqa"]
+    dead = lambda c: (intact + c["dvqa"]) <= floor + 0.02 * (intact - floor) or c["ppl"] > 1e4
+    rows = [f"band{i}" for i in range(len(sdat["bands"]["ranks"]))]
+    ranks = sdat["bands"]["ranks"]
+    fig, axes = plt.subplots(2, 2, figsize=(12.4, 7.6))
+    for j, sign in enumerate(("add", "delete")):
+        sub = [c for c in C if c["sign"] == sign and (sign == "delete" or c["amp_over_rms"] == amp)]
+        modes = sorted({c["mode"] for c in sub})
+        for i, ro in enumerate(("dvqa", "dppl")):
+            ax = axes[i][j]
+            M = np.array([[np.mean([c[ro] for c in sub if c["row"] == b and c["mode"] == m] or [np.nan])
+                           for m in modes] for b in rows])
+            Dm = np.array([[any(dead(c) for c in sub if c["row"] == b and c["mode"] == m)
+                            for m in modes] for b in rows])
+            V = np.abs(M)
+            if ro == "dppl":
+                V = np.log10(np.clip(V, 1e-3, None))
+            im = ax.imshow(V, cmap="magma", aspect="auto")
+            for r in range(len(rows)):
+                for cc in range(len(modes)):
+                    ax.text(cc, r, ("%.3f" % M[r, cc]) if ro == "dvqa" else ("%.3g" % M[r, cc]),
+                            ha="center", va="center", fontsize=6,
+                            color="white" if V[r, cc] > np.nanmedian(V) else "black")
+                    if Dm[r, cc]:
+                        ax.add_patch(plt.Rectangle((cc - .5, r - .5), 1, 1, fill=False,
+                                                   hatch="///", edgecolor=CB["sky"], lw=0))
+            ax.set_xticks(range(len(modes))); ax.set_xticklabels(modes, fontsize=7)
+            ax.set_yticks(range(len(rows)))
+            ax.set_yticklabels([f"{b}\n(rank {r})" for b, r in zip(rows, ranks)], fontsize=6.5)
+            ax.set_title(f"{sign}  ·  {'ΔVQA' if ro=='dvqa' else 'log10 |Δppl|'}", fontsize=9)
+            plt.colorbar(im, ax=ax, fraction=0.04)
+    fig.suptitle("F-S1 · The sequence axis reverses sign by feature band: in band1 (rank 10) "
+                 "INCOHERENT noise costs 467× more ppl than coherent;\nin band4's tail the ordering "
+                 "flips back. Hatched = dead/saturated cell.", fontsize=10, y=1.02)
+    fig.text(0.005, -0.06,
+             f"How to read: add-side is shown at the amplitude ‖δ‖ = {amp}·‖x‖, where only 3/60 cells "
+             "are dead. At 0.4·‖x‖, 48/60 are dead and the surface is a floor — the finite-radius "
+             "disclosure with teeth. Delete-side: 'full' is c=1 (canonical); dc/sin/white share a "
+             "mean-square and form the ω_del contrast, which is nearly inert (1.2–1.4× spread) in "
+             "bands 0–2.\nOutcome legend: dark cells in the same places on both readouts ⇒ shared "
+             "support; dark in different places ⇒ H_disjoint-support. Measured overlap = 0.40 (B5 "
+             "predicted < 0.3).",
+             fontsize=7, va="top")
+    _footer(fig, "results/bispec_s/out/metrics.json")
+    _save(fig, out, "FS1_surface")
+    plt.close(fig)
+
+
+def fig_a1(out, adat):
+    """F-A1 · R18's direction survives the mean-shift null."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    cells = [c for c in adat["cells"] if c["family"] == "A1_dose"]
+    gain = [c for c in adat["cells"] if c["family"] == "A2_gain_matched"]
+    fig, ax = plt.subplots(figsize=(8.2, 4.8))
+    styles = {"pc1": (CB["vermillion"], "o-", 2.0),
+              "pc1_rotated": (CB["blue"], "s--", 1.2),
+              "pc1_orthogonalized": (CB["green"], "^--", 1.2)}
+    for dn, (c, st, lw) in styles.items():
+        d = sorted([x for x in cells if x["direction"] == dn], key=lambda x: x["alpha"])
+        if d:
+            ax.plot([x["alpha"] for x in d], [x["dvqa"] for x in d], st, color=c, lw=lw, ms=4, label=dn)
+    for i in range(3):
+        d = sorted([x for x in cells if x["direction"] == f"rand{i}"], key=lambda x: x["alpha"])
+        if d:
+            ax.plot([x["alpha"] for x in d], [x["dvqa"] for x in d], ":", color=CB["grey"], lw=0.9,
+                    label="matched-norm random ×3" if i == 0 else None)
+    g = sorted(gain, key=lambda x: x["alpha"])
+    ax.plot([x["alpha"] for x in g], [x["dvqa"] for x in g], "D-", color=CB["purple"], lw=1.6, ms=4,
+            label="gain-matched null (pure rescale, NO direction)")
+    ax.axhline(0, color=CB["black"], lw=0.6)
+    ax.set_xlabel("α  (× σ₁ = 9.4337, the contribution-coordinate std)")
+    ax.set_ylabel("ΔVQA")
+    gf = adat["asymmetry"]["gain_reproduces_fraction"]
+    ax.set_title(f"F-A1 · The gain-matched null reproduces {gf*100:.1f}% of the collapse — "
+                 "H_mean-shift is refuted", fontsize=9.8, loc="left")
+    ax.legend(fontsize=6.6); ax.grid(alpha=0.25)
+    cos = adat["direction_source"]["cos_with_Sigma_e1"]
+    fig.text(0.005, -0.16,
+             "How to read: the solid red curve is REGRAIN R18's direction (PC1 of the B*-union's "
+             "contribution cloud), reproduced here at σ₁ = 9.4337 and a +3σ vector norm of 28.30. "
+             "The purple diamonds are a PURE PER-TOKEN RESCALE matched to that traversal's norm change "
+             "— it carries no direction information at all.\n"
+             "Outcome legend: purple tracking red ⇒ H_mean-shift (R18's effect is a normalization "
+             f"artifact and every steering claim needs a norm-coherence control). Purple flat ⇒ the "
+             f"effect is direction-primitive. Measured: gain_frac = {gf:.4f} against a 0.8 threshold.\n"
+             f"And |cos(v₁, e₁)| = {cos:.4f}: R18's direction is nearly ORTHOGONAL to Σ's top "
+             "eigendirection, so it is not the object that drives Arm K's coherence effect either.",
+             fontsize=7, va="top")
+    _footer(fig, "results/bispec_a/out/metrics.json")
+    _save(fig, out, "FA1_meanshift_refuted")
+    plt.close(fig)
 
 
 def fig_syn(out, landed):
@@ -356,6 +479,9 @@ def main():
     ap.add_argument("--law-s3", default="")
     ap.add_argument("--k-s3", default="")
     ap.add_argument("--v1-s3", default="")
+    ap.add_argument("--s-s3", default="")
+    ap.add_argument("--a-s3", default="")
+    ap.add_argument("--coh-s3", default="")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -382,10 +508,17 @@ def main():
     if law:
         fig_v1b_law(out, law); rendered.append("FV1b_levelset_law")
     kk = load(a.k_s3, "k")
+    coh = load(a.coh_s3, "coh")
     if kk:
         fig_k1(out, kk); rendered.append("FK1_coherence_trio")
-        if fig_k2(out, kk):
-            rendered.append("FK2_cancellation_law")
+        if fig_k2(out, kk, coh):
+            rendered.append("FK2_coherence_is_meanshift")
+    sdat = load(a.s_s3, "s")
+    if sdat:
+        fig_s1(out, sdat); rendered.append("FS1_surface")
+    adat = load(a.a_s3, "a")
+    if adat and adat.get("cells"):
+        fig_a1(out, adat); rendered.append("FA1_meanshift_refuted")
 
     # the lesson board — only branches whose artifact exists are lit
     landed = {}
@@ -404,6 +537,26 @@ def main():
             ("universal in E/E_max", "one spectrum-only calculation would bound every em-null ever run", False),
             ("rank-free, site-dependent", f"holds across k=8…256 (spread/range {cs['ratio']:.2f} pooled); "
                                           "the site leg dies — one calibration curve per site, zero forwards", True),
+        ]
+    if coh:
+        mv = coh.get("mechanism_verdict", {}).get("label")
+        landed["Arm K mechanism (A-K cross-check)"] = [
+            ("H_coherence-is-pooling", "the cancellation law holds; the sweep plateaus past n_eff",
+             mv == "H_coherence-is-pooling"),
+            ("H_coherence-is-meanshift", "the sequence axis's DC column IS a stream mean shift; "
+                                         "Arm K and Arm A are not independent evidence",
+             mv == "H_coherence-is-meanshift"),
+            ("mechanism-open", "pooling refuted, but direction-dependence not established",
+             mv == "H_coherence-not-pooling-mechanism-open"),
+        ]
+    if adat and adat.get("asymmetry"):
+        gf = adat["asymmetry"]["gain_reproduces_fraction"]
+        landed["Arm A (lead 1: R18's asymmetric direction)"] = [
+            ("H_mean-shift", "R18's effect is a normalization artifact; every steering claim needs a "
+                             "norm-coherence control", gf >= 0.8),
+            ("survives the mean-shift null", f"the gain-matched rescale reproduces {gf*100:.1f}% of the "
+                                             "collapse; the direction is primitive and nearly orthogonal "
+                                             "to Sigma's e1 — a DIFFERENT object from Arm K's", gf < 0.8),
         ]
     if kk:
         v = kk.get("adjudication", {}).get("verdict")

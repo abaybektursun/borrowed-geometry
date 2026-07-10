@@ -161,6 +161,96 @@ def main():
     # ---- anchors (F-K3 continuity) -------------------------------------------
     measure("identity", "anchor", "identity", lambda: BC.make_hook_gaussian_group(0.0, 1, None, d), 0,
             lambda: X.clone())
+
+    # =====================================================================================
+    # SEALED PASS (the ONE exposure). §4.2 promotes "the trio at the level where discovery
+    # shows the larger separation (<= 6 cells)". From the discovery half:
+    #   P1 -> mid level   (the larger separation; benign clears on ppl, mid does not, but its
+    #                      separation is the larger and the rule names separation, not clearance)
+    #   P3 -> rank 128    (gap +7.60 ppl vs +1.61 at rank 64; both cleared)
+    #   P2 -> delta 0.8   (H_alignment-matters; inert at 0.4)
+    # Six cell-types, three draws each. BH q=0.10 over the promoted family. Then STOP.
+    # =====================================================================================
+    if a.sealed:
+        rep["promoted_family"] = {
+            "P1": {"level": "mid", "arms": ["coherent(g=all)", "independent(g=1)"]},
+            "P3": {"rank": 128, "arms": ["shared", "per-token"]},
+            "P2": {"level": 0.8, "arms": ["aligned", "permuted"]},
+            "why": "the trio at the level where the discovery half showed the larger separation; "
+                   "6 cell-types, 3 draws each; BH q=0.10; the sealed half is touched ONCE"}
+        _w()
+        sig_mid = levels["mid"] * rms
+        for s_ in range(N_DRAWS):
+            measure("P1_mid_gall", "P1", "coherent",
+                    lambda ss=s_: BC.make_hook_gaussian_group(sig_mid, 11 + 1000 * ss, None, d), s_,
+                    None, level="mid", g=-1, sigma_over_rms=levels["mid"])
+            measure("P1_mid_g1", "P1", "independent",
+                    lambda ss=s_: BC.make_hook_gaussian_group(sig_mid, 11 + 1000 * ss, 1, d), s_,
+                    None, level="mid", g=1, sigma_over_rms=levels["mid"])
+        r_ = 128
+        for s_ in range(N_DRAWS):
+            Qsh = random_basis(d, r_, 777 + s_, "cpu", torch.float64)
+            measure(f"P3_r{r_}_shared", "P3", "coherent",
+                    lambda Q=Qsh: BC.make_hook_subspace_removal(Q, hbar, False, 0, d, r_), s_,
+                    None, rank=r_)
+            pool = BC.pertoken_subspace_pool(d, r_, N_POOL, 9 + s_, device="cuda")
+            measure(f"P3_r{r_}_pertoken", "P3", "independent",
+                    lambda pl=pool: BC.make_hook_subspace_removal(None, hbar, True, 0, d, r_, pool=pl),
+                    s_, None, rank=r_, n_pool=N_POOL)
+            del pool
+            torch.cuda.empty_cache()
+        step = 0.8 * rms
+        measure("P2_q0.8_true", "P2", "coherent",
+                lambda st=step: BC.make_hook_quant_permuted(st, 5, permute=False), 0, None, level=0.8)
+        for s_ in range(N_DRAWS):
+            measure("P2_q0.8_permuted", "P2", "independent",
+                    lambda st=step, ss=s_: BC.make_hook_quant_permuted(st, 5 + ss, permute=True), s_,
+                    None, level=0.8)
+
+        # ---- sealed adjudication, per readout, BH over the promoted family ----
+        def pair(fam, **sel):
+            co = [c for c in rep["cells"] if c["family"] == fam and c["arm"] == "coherent"
+                  and all(c.get(k2) == v2 for k2, v2 in sel.items())]
+            ino = [c for c in rep["cells"] if c["family"] == fam and c["arm"] == "independent"
+                   and all(c.get(k2) == v2 for k2, v2 in sel.items())]
+            return co, ino
+
+        from infra.pg.diff_metrics import bootstrap_ci  # noqa: F401  (house surface, kept in ledger)
+        sealed = {}
+        for name, fam, sel in (("P1@mid", "P1", {"level": "mid"}),
+                               ("P3@r128", "P3", {"rank": 128}),
+                               ("P2@0.8", "P2", {"level": 0.8})):
+            co, ino = pair(fam, **sel)
+            assert co and ino, f"sealed pair missing an arm: {name}"
+            for ro in ("effect", "dppl"):
+                cv = np.array([c[ro] for c in co], float)
+                iv = np.array([c[ro] for c in ino], float)
+                gap = float(cv.mean() - iv.mean())
+                se = float(np.hypot(cv.std() / len(cv) ** 0.5, iv.std() / len(iv) ** 0.5))
+                dK = float(iv.std())
+                sat = BC.saturation_guard(
+                    damage_treat=intact["score"] - (cv.mean() if ro == "effect" else 0) * (intact["score"] - floor),
+                    damage_null=intact["score"] - (iv.mean() if ro == "effect" else 0) * (intact["score"] - floor),
+                    floor=floor, intact=intact["score"], name=f"sealed/{name}/{ro}") if ro == "effect" else {"void": False}
+                sealed[f"{name}/{ro}"] = {
+                    "coherent": float(cv.mean()), "independent": float(iv.mean()),
+                    "gap": gap, "gap_cilo": gap - 1.96 * se, "gap_cihi": gap + 1.96 * se,
+                    "delta_K": dK, "void": sat["void"],
+                    "clears": bool((not sat["void"]) and abs(gap) - 1.96 * se > dK),
+                    "sign": "coherent_more_damaging" if gap > 0 else "independent_more_damaging"}
+        rep["sealed_adjudication"] = sealed
+        rep["sealed_note"] = ("two-sided by construction: P2's discovery landing was "
+                              "aligned_LESS_damaging, a branch the spec's one-sided trio rule could "
+                              "not express (A9). The sealed half is touched ONCE and is not touched "
+                              "again.")
+        _w()
+        print("BISPEC_K_SEALED_OK", json.dumps(
+            {k2: {"gap": round(v2["gap"], 4), "clears": v2["clears"], "sign": v2["sign"]}
+             for k2, v2 in sealed.items()}, default=str))
+        rep["green"] = True
+        _w()
+        return
+
     Qrot = RC.haar_rotation(d, RS.ROT_SEED, device="cuda", dtype=torch.float32)
 
     # ---- P1 / P1g : Gaussian coherence ---------------------------------------
