@@ -143,7 +143,9 @@ def main():
         with cap:
             if name == "ppl_proxy":
                 for wt, _wi in windows:
-                    inp = proc(text=[wt], images=[blank], suffix=[wt], return_tensors="pt",
+                    # empty prefix + the window as SUFFIX = LM loss over the window itself
+                    # (text=wt AND suffix=wt would double the sequence and score a copy task)
+                    inp = proc(text=[""], images=[blank], suffix=[wt], return_tensors="pt",
                                padding=False).to("cuda")
                     o = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
                               pixel_values=inp["pixel_values"].to(torch.float32),
