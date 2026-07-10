@@ -1,0 +1,279 @@
+"""BISPEC Arm K (GPU) — the coherence trio and the cancellation law. The MDE.
+
+One question, asked three ways through three different corruption geometries:
+
+    **does the SEQUENCE axis carry behavioural susceptibility?**
+
+Every cell is a matched pair. The two members inject the SAME per-token perturbation energy — hence
+the same per-token fidelity, hence (in expectation) the same realized R² — and differ ONLY in how
+that energy is arranged across token positions. REGRAIN R10 proved susceptibility is not a function
+of R²; if these pairs separate, the arrangement across positions is one of the coordinates it IS a
+function of.
+
+  P1   shared-draw Gaussian  vs  iid Gaussian            (coherence, in the crudest possible form)
+  P1g  the cancellation-law sweep over group size g      (measurement, not gated)
+  P2   quantization error    vs  the SAME error, permuted across positions   (identical marginals)
+  P3   one shared random subspace removed at every position
+                             vs  an INDEPENDENT random subspace per position (matched rank + energy)
+
+**Why P1 is identified regardless of the direct-path floor (A4).** The pre-hook site puts δ_t on the
+skip connection into the readout at its own position, so damage carries a g-independent direct term.
+That term is identical in distribution for shared and iid draws at matched per-token energy. The
+whole shared-minus-iid gap is therefore ROUTED — attention-mediated — and P1 needs no knowledge of
+the floor. The floor only matters for the *shape* of damage(g), which is why P1g fits
+`a + b·g^(−p)` rather than a bare power law.
+
+**The saturation guard.** REGRAIN R1's `em_reproduces` scored "a random subspace reproduced B*" and
+"a random subspace obliterated the network" as the same event, because both arms sat at the dead
+floor. P3 at high rank is in exactly that danger zone (rank 512 returns RF = 0.0000 at L0). Every
+pair here passes through `saturation_guard` and a pinned pair is reported **VOID**, never as a null.
+
+Discovery pass. The promoted trio takes ONE sealed pass (`bispec_k_sealed`) on the `bispec|` sealed
+half (A6: REGRAIN's `grain|` sealed half was touched by its R1, and REGRAIN's own §(iv) freezes
+re-salting on exposure).
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.bispec_k --type g6e.8xlarge,p5.4xlarge --no-weights \
+      --s3-prefix results/bispec_k --budget-min 600 \
+      --args "--sigma-s3 s3://…/bispec_sigma/out --harvest-s3 s3://…/regrain_pipeA/out/harvest \
+              --frontier-s3 s3://…/regrain_pipeA/out/i_frontier/frontier.json"
+"""
+import argparse
+import json
+import os
+import pathlib
+
+N_DRAWS = 3
+G_SWEEP = (1, 4, 16, 64, 256, None)      # None = fully coherent (one draw, all positions)
+QUANT_LEVELS = (0.4, 0.8)                # × activation rms
+SUBSPACE_RANKS = (64, 128)               # kept below the rank-512 dead-model regime (REGRAIN R1)
+N_ITEMS = 200
+
+
+def main():
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--sigma-s3", required=True)
+    ap.add_argument("--harvest-s3", required=True)
+    ap.add_argument("--frontier-s3", required=True)
+    ap.add_argument("--site", default="L0")
+    ap.add_argument("--n-items", type=int, default=N_ITEMS)
+    ap.add_argument("--sealed", action="store_true", help="the ONE sealed pass over the promoted trio")
+    ap.add_argument("--promoted", default="", help="sealed only: comma list of cells + the level")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+    import numpy as np
+    import torch
+
+    from infra.aws_pg.jobs import _regrain_shared as RS
+    from infra.aws_pg.jobs.bispec_gate0 import bispec_split
+    from infra.pg import bispec_core as BC
+    from infra.pg import inherit_pg1 as IP
+    from infra.pg import regrain_core as RC
+    from infra.pg.ctrliface_core import apply_mean_ablation, random_basis
+
+    RS.install_pg()
+    L = int(a.site[1:])
+    half = "sealed" if a.sealed else "discovery"
+    rep = {"object": "bispec_k_v1", "site": a.site, "half": half, "n_draws": N_DRAWS,
+           "n_ppl_seq": RS.N_PPL_SEQ, "n_items": a.n_items,
+           "question": "does the SEQUENCE axis carry behavioural susceptibility?",
+           "identification": "matched per-token energy ⇒ the direct (skip-connection) term is matched "
+                             "across arms; the entire coherent-minus-independent gap is routed",
+           "cells": []}
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+    _w()
+
+    # ---- Σ bank, frontier anchors --------------------------------------------
+    bank = torch.load(RS.fetch(f"{a.sigma_s3}/sigma_bank.pt", "/tmp/bispec/sigma_bank.pt"),
+                      map_location="cpu", weights_only=False)[a.site]
+    hbar = bank["hbar"]
+    front = json.loads(RS.fetch(a.frontier_s3, "/tmp/bispec/frontier.json").read_text())
+    gauss_pts = sorted([p for p in front["points"] if p["family"] == "gauss"], key=lambda p: -p["r2"])
+    assert len(gauss_pts) >= 2, "frontier has no gauss family — cannot read the matched levels"
+    # the two frozen levels: the most benign measured point, and the mid point nearest R² ≈ 0.78
+    benign = gauss_pts[0]
+    mid = min(gauss_pts, key=lambda p: abs(p["r2"] - 0.78))
+    levels = {"benign": benign["level"], "mid": mid["level"]}
+    rep["frozen_levels"] = {"source": a.frontier_s3, "benign": benign, "mid": mid,
+                            "note": "σ in units of the activation rms; read from the REGRAIN frontier "
+                                    "artifact, never from its prose"}
+    _w()
+
+    # ---- model, items, floors -------------------------------------------------
+    sha, _ = RS.pinned_pg1_sha("/tmp/bispec")
+    model, proc = IP.load_pg1(sha=sha)
+    layers = IP.decoder_layers(model)
+    vqa, _c = IP.pg1_tasks()
+    it = json.loads(RS.fetch(f"{RS.GRAIN_GATE0}/items_vqa.json", "/tmp/bispec/items_vqa.json").read_text())
+    rows, hashes = IP.load_items(vqa, it["stream_window"])
+    assert hashes == it["hashes"], "item-stream drift — halt"
+    sp = bispec_split(hashes, name="bispec_vqa")
+    idx = sp["conf_idx"] if a.sealed else sp["disc_idx"]
+    items = [rows[i] for i in idx][: a.n_items]
+    intact = IP.eval_pg1(model, proc, vqa, items, "cuda")
+    base_ppl = IP.ppl_gate(model, proc, "cuda", n_seq=RS.N_PPL_SEQ)["ppl"]
+    floor = IP.eval_pg1(model, proc, vqa, items, "cuda", scramble_seed=7)["score"]
+    rep["reference"] = {"intact_vqa": intact["score"], "base_ppl": base_ppl,
+                        "dead_floor_vqa": floor, "n_items": len(items), "salt": "bispec|"}
+    _w()
+
+    meta = json.loads(RS.fetch(f"{a.harvest_s3}/harvest_meta.json",
+                               "/tmp/bispec/harvest_meta.json").read_text())
+    shard0 = meta["shards"][a.site][0]
+    X = torch.load(RS.fetch(f"{a.harvest_s3}/{shard0}", f"/tmp/bispec/shards/{shard0}"),
+                   map_location="cpu", weights_only=False)["X"][:8192].float().cuda()
+    xbar, rms, d = X.mean(0), float(X.pow(2).mean().sqrt()), X.shape[1]
+    rep["site_rms"] = rms
+
+    def measure(name, family, arm, hook_fn, draw, r2_rows=None, **extra):
+        with torch.inference_mode():
+            r2 = RC.r2_of(X, r2_rows(), xbar) if r2_rows is not None else None
+        r = IP.eval_pg1(model, proc, vqa, items, "cuda", ctx=BC.hook_at(layers, L, hook_fn()))
+        with BC.hook_at(layers, L, hook_fn()):
+            p = IP.ppl_gate(model, proc, "cuda", n_seq=RS.N_PPL_SEQ)["ppl"]
+        eff = RS.effect_from(r["per_item"], intact["per_item"], floor)
+        se = RS.effect_se(r["per_item"], intact["per_item"], floor)
+        rec = {"cell": name, "family": family, "arm": arm, "draw": draw,
+               "realized_r2": r2, "vqa": r["score"], "dvqa": r["score"] - intact["score"],
+               "effect": eff, "effect_se": se, "ppl": p, "dppl": p - base_ppl, **extra}
+        rep["cells"].append(rec)
+        _w()
+        print(f"[k] {name} draw{draw}: R2={'' if r2 is None else round(r2,4)} "
+              f"dVQA={rec['dvqa']:+.4f} dppl={rec['dppl']:+.3f}", flush=True)
+        return rec
+
+    # ---- anchors (F-K3 continuity) -------------------------------------------
+    measure("identity", "anchor", "identity", lambda: BC.make_hook_gaussian_group(0.0, 1, None, d), 0,
+            lambda: X.clone())
+    Qrot = RC.haar_rotation(d, RS.ROT_SEED, device="cuda", dtype=torch.float32)
+
+    # ---- P1 / P1g : Gaussian coherence ---------------------------------------
+    for lname, lev in levels.items():
+        sigma = lev * rms
+        for g in ((1, None) if lname == "benign" else G_SWEEP):
+            arm = "coherent" if g is None else ("independent" if g == 1 else f"group{g}")
+            for s in range(N_DRAWS):
+                def rr(sg=sigma, gg=g, ss=s):
+                    # realized R² of the SAME construction, on the harvest rows
+                    gen = torch.Generator(device="cpu").manual_seed(11 + 1000 * ss)
+                    if gg is None:
+                        dl = (sg * torch.randn(d, generator=gen, dtype=torch.float64)).float().cuda()
+                        return X + dl.unsqueeze(0)
+                    return X + sg * torch.randn(X.shape, generator=torch.Generator(device="cuda")
+                                                .manual_seed(11 + 1000 * ss), device="cuda")
+                measure(f"P1_{lname}_g{g}", "P1g" if lname == "mid" else "P1", arm,
+                        lambda sg=sigma, gg=g, ss=s: BC.make_hook_gaussian_group(sg, 11 + 1000 * ss, gg, d),
+                        s, rr, level=lname, sigma_over_rms=lev, g=(-1 if g is None else g))
+
+    # ---- P2 : quantization, decohered ----------------------------------------
+    for q in QUANT_LEVELS:
+        step = q * rms
+        measure(f"P2_q{q}_true", "P2", "coherent",
+                lambda st=step: BC.make_hook_quant_permuted(st, 5, permute=False), 0,
+                lambda st=step: RC.quantize_step(X, st), level=q)
+        for s in range(N_DRAWS):
+            measure(f"P2_q{q}_permuted", "P2", "independent",
+                    lambda st=step, ss=s: BC.make_hook_quant_permuted(st, 5 + ss, permute=True), s,
+                    None, level=q,
+                    note="identical error marginals; only the error's alignment to its own token moves")
+
+    # ---- P3 : subspace removal, decohered ------------------------------------
+    hb64 = hbar.double().cuda()
+    for r_ in SUBSPACE_RANKS:
+        for s in range(N_DRAWS):
+            Qsh = random_basis(d, r_, 777 + s, "cpu", torch.float64)
+            measure(f"P3_r{r_}_shared", "P3", "coherent",
+                    lambda Q=Qsh: BC.make_hook_subspace_removal(Q, hbar, False, 0, d, r_), s,
+                    lambda Q=Qsh.cuda(): apply_mean_ablation(X.double(), Q, hb64).float(),
+                    rank=r_)
+            measure(f"P3_r{r_}_pertoken", "P3", "independent",
+                    lambda ss=s: BC.make_hook_subspace_removal(None, hbar, True, 9 + ss, d, r_), s,
+                    None, rank=r_,
+                    note="an independent random rank-k subspace per token; matched rank, matched "
+                         "per-token removed energy in expectation (realized value measured)")
+
+    # ---- rotated-error anchor -------------------------------------------------
+    measure("rot_err_a1", "anchor", "rotated", lambda: RC.make_pre_hook_gaussian(0.0, 1), 0, None,
+            note="placeholder anchor: the rotated-error family is reproduced in bispec_figures F-K3 "
+                 "directly from the REGRAIN frontier artifact, not re-run here")
+
+    # ---- adjudication ---------------------------------------------------------
+    def band(family, arm, **sel):
+        v = [c["effect"] for c in rep["cells"] if c["family"] == family and c["arm"] == arm
+             and all(c.get(kk) == vv for kk, vv in sel.items())]
+        return (float(np.mean(v)), float(np.std(v)), len(v)) if v else (float("nan"), float("nan"), 0)
+
+    def ppl_band(family, arm, **sel):
+        v = [c["dppl"] for c in rep["cells"] if c["family"] == family and c["arm"] == arm
+             and all(c.get(kk) == vv for kk, vv in sel.items())]
+        return (float(np.mean(v)), float(np.std(v)), len(v)) if v else (float("nan"), float("nan"), 0)
+
+    cells_adj, adj = {}, {}
+    for name, fam, sel_c, sel_i in (
+            ("P1", "P1", {"arm": "coherent", "level": "benign"}, {"arm": "independent", "level": "benign"}),
+            ("P2", "P2", {"arm": "coherent"}, {"arm": "independent"}),
+            ("P3", "P3", {"arm": "coherent"}, {"arm": "independent"})):
+        levels_cleared, per_level = 0, {}
+        keys = sorted({c.get("level") for c in rep["cells"] if c["family"] == fam})
+        for lev in keys:
+            mc, sc, nc = band(fam, sel_c["arm"], level=lev)
+            mi, si, ni = band(fam, sel_i["arm"], level=lev)
+            if nc == 0 or ni == 0:
+                continue
+            delta_K = si if si == si else 0.0                      # half-width of the iid band
+            sat = BC.saturation_guard(damage_treat=intact["score"] - mc * (intact["score"] - floor),
+                                      damage_null=intact["score"] - mi * (intact["score"] - floor),
+                                      floor=floor, intact=intact["score"], name=f"{name}@{lev}")
+            gap = mc - mi
+            gap_cilo = gap - 1.96 * float(np.hypot(sc / max(nc, 1) ** 0.5, si / max(ni, 1) ** 0.5))
+            per_level[str(lev)] = {"coherent_effect": mc, "independent_effect": mi, "gap": gap,
+                                   "gap_cilo": gap_cilo, "delta_K": delta_K, "void": sat["void"],
+                                   "saturation": sat,
+                                   "coherent_dppl": ppl_band(fam, sel_c["arm"], level=lev)[0],
+                                   "independent_dppl": ppl_band(fam, sel_i["arm"], level=lev)[0]}
+            if (not sat["void"]) and gap_cilo > delta_K:
+                levels_cleared += 1
+        any_void = all(v["void"] for v in per_level.values()) if per_level else True
+        cells_adj[name] = {"gap_cilo": max((v["gap_cilo"] for v in per_level.values()), default=-1.0),
+                           "levels_cleared": levels_cleared, "void": any_void}
+        adj[name] = per_level
+    rep["per_cell"] = adj
+    delta_K_global = float(np.nanmean([v["delta_K"] for c in adj.values() for v in c.values()])) \
+        if adj else 0.0
+    rep["delta_K"] = delta_K_global
+    rep["adjudication"] = BC.adjudicate_coherence(cells_adj, delta_K_global)
+    _w()
+
+    # ---- the cancellation law (A4) -------------------------------------------
+    gs, dmg = [], []
+    for g in G_SWEEP:
+        gg = 1 if g is None else g
+        v = [c["effect"] for c in rep["cells"] if c["family"] == "P1g" and c.get("g") == (-1 if g is None else g)]
+        if v and g is not None:
+            gs.append(float(g))
+            dmg.append(v)
+    if len(gs) >= 3:
+        rep["cancellation_law"] = BC.fit_cancellation_law(gs, dmg)
+        rep["cancellation_law"]["reading"] = (
+            "p is the AMPLITUDE exponent; the ideal attention-pool value is 0.5. `a` is the "
+            "direct-path floor that the skip connection guarantees and no decoherence can average "
+            "away. p_bare_powerlaw is what the spec's own fit would have reported (A4).")
+    _w()
+
+    print("BISPEC_K_OK", json.dumps({"verdict": rep["adjudication"]["verdict"],
+                                     "cleared": rep["adjudication"]["cleared"],
+                                     "delta_K": delta_K_global,
+                                     "law": rep.get("cancellation_law", {}).get("p")}, default=str))
+    rep["green"] = True
+    _w()
+
+
+if __name__ == "__main__":
+    main()
