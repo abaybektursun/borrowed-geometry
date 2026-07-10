@@ -468,9 +468,9 @@ def gains_for_alpha(x, v, alpha):
 def removed_energy_fraction(Q, Sigma):
     """E(Q) = tr(Qᵀ Σ Q) / tr(Σ) — the fraction of the (centered) residual trace that projecting
     out span(Q) removes."""
-    Q = torch.as_tensor(Q, dtype=torch.float64)
-    Sigma = torch.as_tensor(Sigma, dtype=torch.float64)
-    return float(torch.einsum("ij,jk,ik->", Q, Sigma, Q) / torch.diagonal(Sigma).sum())
+    Q = torch.as_tensor(Q, dtype=torch.float64)          # (d, k)
+    Sigma = torch.as_tensor(Sigma, dtype=torch.float64)  # (d, d)
+    return float(torch.einsum("ai,ab,bi->", Q, Sigma, Q) / torch.diagonal(Sigma).sum())
 
 
 def sample_level_set(Sigma, k, target_E, seed, tol=1e-4, t_lo=-30.0, t_hi=30.0, max_iter=100, eig=None):
