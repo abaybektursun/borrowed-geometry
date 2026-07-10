@@ -543,17 +543,30 @@ def grammar_cell_descriptor(cell, env):
 def adjudicate_rb1(*, damages, v1_overlap_pos, e1_overlap_abs, norms):
     """R-B1 (zero forwards). FAILS H_one-boundary when τ_e1 wins with the same margin
     (`H_two-mechanisms-confirmed` — the reading built to be overturned is STRENGTHENED) or when
-    neither orders (`H_neither-orders`, the residual regression is banked for the successor)."""
-    tau_v1, p_v1 = perm_p_tau(damages, v1_overlap_pos)
-    tau_e1, _ = perm_p_tau(damages, e1_overlap_abs)
-    tau_nrm, _ = perm_p_tau(damages, norms)
+    neither orders (`H_neither-orders`, the residual regression is banked for the successor).
+
+    A fully-tied one-sided regressor (every banked draw on the dead side of the boundary,
+    ⟨δ̄,v₁⟩₊ ≡ 0) is a REACHABLE, informative landing, not an error: the boundary term predicts no
+    differential damage among these draws, so it cannot carry their spread — τ_v1 := 0, p := 1."""
+
+    def _tau(a, b):
+        if np.unique(np.asarray(b, float)).size < 2:
+            return 0.0, 1.0, True
+        t, p = perm_p_tau(a, b)
+        return t, p, False
+
+    tau_v1, p_v1, v1_degen = _tau(damages, v1_overlap_pos)
+    tau_e1, _, e1_degen = _tau(damages, e1_overlap_abs)
+    tau_nrm, _, nrm_degen = _tau(damages, norms)
     if tau_v1 >= 0.6 and p_v1 <= 0.05 and tau_v1 > max(tau_e1, tau_nrm):
         v = "H_one-boundary-lead"
     elif tau_e1 >= 0.6 and tau_e1 > max(tau_v1, tau_nrm):
         v = "H_two-mechanisms-confirmed"
     else:
         v = "H_neither-orders"
-    return {"verdict": v, "tau_v1": tau_v1, "p_v1": p_v1, "tau_e1": tau_e1, "tau_norm": tau_nrm}
+    return {"verdict": v, "tau_v1": tau_v1, "p_v1": p_v1, "tau_e1": tau_e1, "tau_norm": tau_nrm,
+            "v1_regressor_degenerate": v1_degen, "e1_regressor_degenerate": e1_degen,
+            "norm_regressor_degenerate": nrm_degen}
 
 
 def adjudicate_rw(*, dfit, rho_lamrho, dfit_shuffle):

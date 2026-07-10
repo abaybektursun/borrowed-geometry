@@ -407,6 +407,10 @@ def branches_rb1_rb2():
     r = adjudicate_rb1(damages=np.array([1, 2, 1, 2, 1, 2, 1, 2, 1.5]), v1_overlap_pos=v1p,
                        e1_overlap_abs=e1a, norms=nrm)
     assert r["verdict"] == "H_neither-orders"
+    # the fully-tied one-sided regressor (every draw on the boundary's dead side) is a REACHABLE
+    # landing (live D0 hit it) — must adjudicate, not crash
+    rd = adjudicate_rb1(damages=d9, v1_overlap_pos=np.zeros(9), e1_overlap_abs=e1a, norms=nrm)
+    assert rd["v1_regressor_degenerate"] and rd["tau_v1"] == 0.0 and rd["verdict"] != "H_one-boundary-lead"
     f = lambda **kw: adjudicate_rb2(**{**dict(recovered_frac=0.7, identity_dev=0.01,
                                               seed_noise=0.02, random_clamp_recovered=0.05), **kw})["verdict"]
     assert f() == "H_dormant-gate"
