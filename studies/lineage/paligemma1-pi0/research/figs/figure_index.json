@@ -1,0 +1,16 @@
+{
+  "object": "bispec_figures_v1",
+  "rendered": [
+    "F0_program_map",
+    "FV1_levelset_dispersion",
+    "FS0_feature_axis",
+    "FV1b_levelset_law",
+    "FK1_coherence_trio",
+    "FK2_coherence_is_meanshift",
+    "FS1_surface",
+    "FA1_meanshift_refuted",
+    "FV2_positive_control",
+    "FSYN_lesson_board"
+  ],
+  "skipped_missing_artifact": []
+}
