@@ -435,3 +435,52 @@ differ only in how the removal is distributed across positions. White's realized
 **0.2342**, not 0.25, because clamping shaves its tail — measured and reported, as A5 promised.
 
 Dry-run now **52/52**.
+
+### E7.6 — Arm S: the bands were not energy-matched either
+
+A live Arm S cell reported realized **R² = 0.9999** for `add band0 white a=0.4`, an amplitude that
+should have been substantial. `make_hook_band_noise` drew `G ~ N(0, I_k)` and scaled by σ, so per-token
+injected energy was **σ²·k** — and at L0 the band ranks are [1, 10, 575, 880, 582]. The bands differed
+in injected energy by **582×**, and the surface's feature axis would have been a proxy for band *rank*.
+Fixed by normalizing the coefficient vector to the unit sphere. Dry-run 53/53: per-token energy is
+64.0 in every band across ranks 1…33.
+
+That is the **second** time a "matched" null was not matched (after Arm A's α scale), and both were
+caught by a **realized coordinate** — R² here, ΔVQA there — not by inspection. Reporting realized
+coordinates per cell is not bookkeeping.
+
+---
+
+## E8 — the sealed pass, and what it confirmed
+
+`results/bispec_k_sealed/out/metrics.json`. The `bispec|` sealed half, 200 items, **touched once**.
+Promoted per §4.2: P1@mid, P3@rank128, P2@Δ0.8 — six cell-types, three draws, per readout.
+
+**Exactly one cell clears, and it is `P3` on ppl**: gap **+7.596**, CI-lo **+5.282**, δ_K 0.2533,
+BH p = 1.2e−10 against a threshold of 0.0333. A ratio of ~2×.
+
+Two VQA legs came back **VOID**, and the guard was right to void them: on the effect scale 1.0 *is*
+the patch-scrambled dead floor, and the treated arms sat at **4.65** (P1@mid coherent) and **6.22**
+(P2@0.8 permuted). Comparing two arms below the floor is the exact event that broke REGRAIN R1's
+`em_reproduces`. Written into the guard months later by that lesson, it fired.
+
+And P1@mid — the 174× effect — **fails its own sealed CI** (CI-lo −484.6), for the same reason it
+failed on discovery: its coherent draws span 110×. The confirmatory half says what the mechanism tests
+said: strip the mean shift and the sequence axis is worth a factor of two, robustly. Leave it in and
+you get a large unstable number that no frozen rule will confirm.
+
+**BH disclosure.** The job emits CIs, not p-values; the BH pass over the 6-member family was computed
+offline from the artifact's gap/SE by a two-sided normal approximation. That is a gap between the
+spec's §9 ("BH q=0.10 within Arm K's promoted sealed family") and the implementation, and it is
+recorded rather than papered over. The clearing cell's p is 1.2e−10, so no reasonable multiplicity
+correction changes it; the two failing ppl legs (p = 0.170, 0.204) fail before and after correction.
+
+### E8.1 — what the program actually is, in one paragraph
+
+The spec proposed a two-axis surface and two leads, and expected the axes to be independent and the
+leads to be different. It got: a **third** axis nobody named (perturbation–token alignment); the loud
+part of the second axis turning out to be a restatement of the first (mean shift); the small, quiet
+part of the second axis being the only thing that survives a sealed confidence interval; and the two
+leads turning out to be genuinely different objects, with the author's favoured explanation for lead 1
+refuted by the control built to give it the first chance to win. Six of nine resolved predictions are
+misses. That is the grid earning its keep.
