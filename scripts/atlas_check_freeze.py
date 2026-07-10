@@ -42,11 +42,19 @@ def main():
     # the manifest cannot contain its own commit (it is part of the commit); the binding is:
     # tag → commit → tree containing THESE bytes. The tag→commit pair is recorded in the journal.
     tag_commit = git("rev-list", "-n", "1", e["tag"])
-    for rel, local in (("infra/aws_pg/jobs/atlas_freeze.json", MANIFEST),
-                       ("infra/aws_pg/jobs/atlas_spec_frozen.md", FROZEN)):
-        at_tag = subprocess.run(["git", "-C", str(REPO), "show", f"{e['tag']}:{rel}"],
-                                check=True, capture_output=True).stdout
-        assert sha(at_tag) == sha(local.read_bytes()), f"{rel} drifted since {e['tag']} — REFUSE"
+    # the contract binds THIS ARM's manifest entry + the frozen spec bytes. Whole-file manifest
+    # equality is wrong: later arms are ALLOWED to add entries (per-arm freeze, spec §0) and must
+    # not invalidate earlier tags. Any change to an EXISTING arm's entry still refuses.
+    man_at_tag = json.loads(subprocess.run(
+        ["git", "-C", str(REPO), "show", f"{e['tag']}:infra/aws_pg/jobs/atlas_freeze.json"],
+        check=True, capture_output=True).stdout)
+    assert man_at_tag.get(arm) == e, \
+        f"arm '{arm}' manifest entry drifted since {e['tag']} — REFUSE"
+    spec_at_tag = subprocess.run(
+        ["git", "-C", str(REPO), "show", f"{e['tag']}:infra/aws_pg/jobs/atlas_spec_frozen.md"],
+        check=True, capture_output=True).stdout
+    assert sha(spec_at_tag) == sha(FROZEN.read_bytes()), \
+        f"frozen spec copy drifted since {e['tag']} — REFUSE"
     assert sha(FROZEN.read_bytes()) == e["spec_sha256"], "frozen spec copy hash mismatch — REFUSE"
     assert sha(SPEC.read_bytes()) == e["spec_sha256"], \
         "working-tree spec differs from the frozen copy — REFUSE (amend requires a new dated tag)"
