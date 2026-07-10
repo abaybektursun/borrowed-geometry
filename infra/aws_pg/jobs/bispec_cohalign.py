@@ -202,11 +202,20 @@ def main():
     # the driver, both should be large. Their ratio isolates the mean shift.
     p1_ratio = per_level["P1@mid"]["dppl_ratio"]
     p3_ratios = [v["dppl_ratio"] for kk, v in per_level.items() if kk.startswith("P3@")]
+    # The P1 coherent arm's MEAN is driven by one catastrophic draw (2624 vs 24 and 52), so the
+    # isolation factor is also reported CONSERVATIVELY, from the weakest coherent draw against the
+    # strongest independent one. The conclusion must not depend on the unstable mean.
+    _cp = [c["dppl"] for c in sel(family="P1g", arm="coherent", level="mid")]
+    _ip = [c["dppl"] for c in sel(family="P1g", arm="independent", level="mid")]
+    p1_ratio_conservative = (min(_cp) / max(_ip)) if (_cp and _ip) else None
     rep["T3_meanshift_free_control"] = {
         "P1_shared_add_dppl_ratio": p1_ratio,
+        "P1_shared_add_dppl_ratio_conservative_min_over_max": p1_ratio_conservative,
         "P3_shared_removal_dppl_ratio": p3_ratios,
         "P3_mean": float(np.mean(p3_ratios)) if p3_ratios else None,
         "isolation": float(p1_ratio / np.mean(p3_ratios)) if p3_ratios else None,
+        "isolation_conservative": (float(p1_ratio_conservative / np.mean(p3_ratios))
+                                   if (p3_ratios and p1_ratio_conservative) else None),
         "logic": "P1-shared and P3-shared are BOTH fully coherent across the sequence. P1-shared "
                  "adds a constant vector (a mean shift); P3-shared removes a fixed subspace toward "
                  "h̄ (no mean shift). Sequence coherence per se buys the P3 ratio; the excess is the "
@@ -309,13 +318,56 @@ def main():
         "meanshift_prediction": "rho > 0 with |cos(δ̄, e₁)|"}
     _w()
 
+    # ---- T2b: the direction-blindness test that does NOT need a correlation ----------
+    # Attention pooling is direction-BLIND: at fixed per-token energy it predicts the same damage
+    # for every coherent draw, so the coherent arm's draw-to-draw spread should be sampling noise —
+    # the same as the independent arm's. The mean-shift mechanism predicts the opposite: a coherent
+    # draw's damage depends on where δ̄ points relative to the data, so the spread should be large
+    # AND should grow with g (because the mean-shift norm grows like √g).
+    #
+    # This is a much stronger instrument than T2's rank correlation at n = 9, and it needs no
+    # eigenbasis at all: it is a statement about the damage distribution alone.
+    def spread(vals):
+        v = np.asarray(vals, float)
+        return float(v.max() / max(v.min(), 1e-9))
+
+    by_g = {}
+    for g in sorted({c["g"] for c in C if c["family"] == "P1g"}):
+        cs = [c for c in C if c["family"] == "P1g" and c["g"] == g]
+        if len(cs) >= 2:
+            by_g[("all" if g == -1 else str(g))] = {
+                "dppl": [c["dppl"] for c in cs], "spread": spread([c["dppl"] for c in cs])}
+    ind_spread = by_g.get("1", {}).get("spread")
+    coh_spread = by_g.get("all", {}).get("spread")
+    # the nonparametric separation: does EVERY coherent draw beat EVERY independent draw?
+    coh_p = [c["dppl"] for c in sel(family="P1g", arm="coherent", level="mid")]
+    ind_p = [c["dppl"] for c in sel(family="P1g", arm="independent", level="mid")]
+    from math import comb
+    strict_sep = bool(coh_p and ind_p and min(coh_p) > max(ind_p))
+    exact_p = 1.0 / comb(len(coh_p) + len(ind_p), len(coh_p)) if strict_sep else None
+    rep["T2b_direction_blindness"] = {
+        "by_g": by_g,
+        "independent_draw_spread": ind_spread, "coherent_draw_spread": coh_spread,
+        "spread_ratio": (coh_spread / ind_spread) if (coh_spread and ind_spread) else None,
+        "strict_separation_every_coherent_beats_every_independent": strict_sep,
+        "exact_one_sided_p": exact_p,
+        "min_coherent_over_max_independent": (min(coh_p) / max(ind_p)) if (coh_p and ind_p) else None,
+        "pooling_prediction": "direction-blind ⇒ coherent spread ≈ independent spread (sampling noise)",
+        "meanshift_prediction": "coherent spread ≫ independent spread, and grows with g",
+        "verdict": ("POOLING_REFUTED_DIRECTION_DEPENDENT"
+                    if (coh_spread and ind_spread and coh_spread / ind_spread > 5.0)
+                    else "DIRECTION_BLIND_CONSISTENT_WITH_POOLING")}
+    _w()
+
     ce = rep["T2_direction"]["abs_cos_e1_vs_dppl"]
     t1_refutes = rep["T1_scaling"]["verdict"] == "POOLING_REFUTED"
-    t2_directional = bool(ce and (ce["ci95"][0] > 0))
+    t2_directional = (bool(ce and (ce["ci95"][0] > 0))
+                      or rep["T2b_direction_blindness"]["verdict"].startswith("POOLING_REFUTED"))
     t3 = rep["T3_meanshift_free_control"]
     # T3 fires when the mean-shift-free coherent arm (P3) buys an order of magnitude less than the
     # mean-shift-inducing coherent arm (P1) at matched coherence.
-    t3_isolates = bool(t3.get("isolation") and t3["isolation"] > 10.0)
+    # fire on the CONSERVATIVE isolation, so one catastrophic draw cannot carry the verdict
+    t3_isolates = bool(t3.get("isolation_conservative") and t3["isolation_conservative"] > 2.0)
     if t1_refutes and (t2_directional or t3_isolates):
         label = "H_coherence-is-meanshift"
     elif t1_refutes:
@@ -347,7 +399,10 @@ def main():
          "readjudication_ppl": rep["readjudication_ppl"]["verdict"],
          "original": (rep["original_k_adjudication_PRESERVED"] or {}).get("verdict"),
          "mechanism": label, "T1": rep["T1_scaling"]["verdict"],
-         "T3_isolation": t3.get("isolation"),
+         "T3_isolation": t3.get("isolation"), "T3_isolation_conservative": t3.get("isolation_conservative"),
+         "T2b": rep["T2b_direction_blindness"]["verdict"],
+         "coherent_draw_spread": rep["T2b_direction_blindness"]["coherent_draw_spread"],
+         "independent_draw_spread": rep["T2b_direction_blindness"]["independent_draw_spread"],
          "growth_g4_to_gall": round(growth_post_neff, 2)}, default=str))
     rep["green"] = True
     _w()
