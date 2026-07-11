@@ -233,3 +233,25 @@ prediction_constant (recomputed from `bispec_k_sealed`) = **2.028**.
   P3 half-hit (K ≈ 0 ✓; Q > V misses — V ≥ Q at no-range amplitudes), P4 miss, P5 HIT (leg B),
   P6 miss (E7), P9 miss (E7). BISPEC's pattern repeats: the misses are the most informative rows.
 - Next: Arms B → W → X as ONE server-side pipeline (single-lane GPU quota; NEVER-MISS rule).
+
+## E9 — 2026-07-11 — Arm B run 1: reservoir map + A9 mechanism landed; R-B2 VOID-instrument
+## (the guard worked); the ONE pre-specified re-run dispatched
+
+- **The dormant-gate reservoir exists and v₁ flips it** (the census map ships regardless of the
+  clamp verdict): dormant units L0–L3 = 947 / 334 / 108 / 258 (of 16384 per layer); flipped by
+  +3σ₁·v₁ = **372 / 75 / 24 / 36**.
+- **R-B2 run 1: `VOID-instrument`** — identity-at-α=0 dev 0.0556 ≫ 2×seed-noise (~0.006). Root
+  cause: the 48-item census undersampled the eval distribution; units "dormant on census" fire on
+  unseen eval tokens, so cap-at-zero altered the clean forward. THE pre-specified single re-run
+  runs the census over the FULL 200-item eval set (α=0 cap = no-op on the VQA readout by
+  construction; decode-time tokens are the disclosed residual, still adjudicated by the identity
+  cell). Run-1 recovered_frac 0.131 / random 0.059 recorded for audit, NOT scored.
+- **C-1/C-2 (A9 mechanism, exploratory): the mechanism class is FINE-GRAINED ERROR–TOKEN
+  DEPENDENCE, not lattice landing.** log(1+Δppl): true e(x) **0.519** · sign-flipped −e(x)
+  **0.915** · within-⟨x⟩-quantile shuffle **2.680** · fully permuted **2.204**. −e(x) is OFF the
+  quantization lattice yet stays 2.4× more benign than permuted (kills the lattice-landing
+  reading); the quantile-shuffle is as bad as full permutation (kills coarse-marginal alignment).
+  What protects the forward is the perturbation being a fine-grained function of its own token.
+- Arm W run 1 halted on an over-strict exact band-rank assert (fp32 capture vs banked bf16 drifts
+  quantile cuts 2–5 %); guard made precision-aware (gross-drift still halts), disclosed.
+- Pipeline `atlas_bwx2` = [b (re-run), w, x] dispatched.
