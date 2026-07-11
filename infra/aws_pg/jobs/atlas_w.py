@@ -146,6 +146,24 @@ def main():
         for m in mods.values():
             m.weight.grad = None
         cap = AC.GradNormCapture({k: v for k, v in mods.items()})
+        # per-proxy input Grams accumulated on the SAME tokens the gradient sees — Cauchy–Schwarz
+        # (ρ ≤ 1) only holds with same-token accounting; normalizing the VQA proxy's gradient by
+        # the wikitext Gram let ρ escape to 1e274 (caught by the accounting assert, run 2)
+        gram_p = {("attn", L): None for L in want_L}
+        gram_p.update({("mlp", L): None for L in want_L})
+
+        def mk_gp(space, L):
+            def pre_hook(_m, args):
+                with torch.no_grad():                      # grad-enabled pass: keep the Gram
+                    x = args[0].detach().reshape(-1, args[0].shape[-1]).double()
+                    g = (x.transpose(0, 1) @ x).cpu()
+                gram_p[(space, L)] = g if gram_p[(space, L)] is None else gram_p[(space, L)] + g
+            return pre_hook
+
+        gh = []
+        for L in want_L:
+            gh.append(layers[L].self_attn.q_proj.register_forward_pre_hook(mk_gp("attn", L)))
+            gh.append(layers[L].mlp.gate_proj.register_forward_pre_hook(mk_gp("mlp", L)))
         n_batches = 0
         with cap:
             if name == "ppl_proxy":
@@ -173,11 +191,15 @@ def main():
                               labels=inp["labels"])
                     o.loss.backward()
                     n_batches += 1
+        for h in gh:
+            h.remove()
         res = {}
         for (L, t), m in mods.items():
             assert m.weight.grad is not None, f"no grad for L{L}/{t}"
+            space = "attn" if t in ATTN_TYPES else "mlp"
             res[(L, t)] = {"nabla": m.weight.grad.double().cpu().clone(),
-                           "sum_g2": cap.sum_g2[(L, t)], "n_pos": cap.n_pos[(L, t)]}
+                           "sum_g2": cap.sum_g2[(L, t)], "n_pos": cap.n_pos[(L, t)],
+                           "gram_sum": gram_p[(space, L)]}
             m.weight.grad = None
         print(f"[w] proxy {name}: {n_batches} backward batches", flush=True)
         return res
@@ -186,6 +208,13 @@ def main():
 
     # ---- ρ per mode, λρ profiles, the R-W fit ------------------------------------
     rng = np.random.default_rng(4242)
+
+    def coef_sq_of(res_lt, bb):
+        """Σ_t (y_tᵀu_i)² on the PROXY'S OWN tokens: diag(Uᵀ (Σ y yᵀ) U) in the banded basis."""
+        Mp = torch.as_tensor(res_lt["gram_sum"], dtype=torch.float64)
+        U = bb["basis"]
+        return (U * (Mp @ U)).sum(0).clamp_min(0.0)
+
     rw = {}
     rho_bank = {}
     for pname, res in proxies.items():
@@ -195,9 +224,8 @@ def main():
             for t in ATTN_TYPES + MLP_TYPES:
                 space = "attn" if t in ATTN_TYPES else "mlp"
                 bb = bands[(space, L)]["bb"]
-                n = bands[(space, L)]["n"]
                 lam = bb["spectrum"].clamp_min(0)
-                coef_sq = (lam * n)
+                coef_sq = coef_sq_of(res[(L, t)], bb)
                 rho = AC.rho_per_mode(res[(L, t)]["nabla"], bb["basis"], coef_sq,
                                       res[(L, t)]["sum_g2"])
                 rho_bank[pname][f"L{L}/{t}"] = {"rho_top8": rho[:8].tolist(),
@@ -220,10 +248,9 @@ def main():
                 for t in ATTN_TYPES + MLP_TYPES:
                     space = "attn" if t in ATTN_TYPES else "mlp"
                     bb = bands[(space, L)]["bb"]
-                    n = bands[(space, L)]["n"]
                     lam = bb["spectrum"].clamp_min(0)
-                    coef_sq = (lam * n)
-                    rho = AC.rho_per_mode(proxies[pname][(L, t)]["nabla"], bb["basis"], coef_sq,
+                    rho = AC.rho_per_mode(proxies[pname][(L, t)]["nabla"], bb["basis"],
+                                          coef_sq_of(proxies[pname][(L, t)], bb),
                                           proxies[pname][(L, t)]["sum_g2"])
                     perm = torch.as_tensor(rng.permutation(len(rho)))
                     pts_sh.extend(AC.band_aggregate(lam * rho[perm], bb["band_slices"]))
@@ -249,9 +276,9 @@ def main():
             for t in ATTN_TYPES + MLP_TYPES:
                 space = "attn" if t in ATTN_TYPES else "mlp"
                 bb = bands[(space, L)]["bb"]
-                n = bands[(space, L)]["n"]
                 lam = bb["spectrum"].clamp_min(0)
-                rho = AC.rho_per_mode(proxies[p][(L, t)]["nabla"], bb["basis"], lam * n,
+                rho = AC.rho_per_mode(proxies[p][(L, t)]["nabla"], bb["basis"],
+                                      coef_sq_of(proxies[p][(L, t)], bb),
                                       proxies[p][(L, t)]["sum_g2"])
                 bank_out[f"{p}/L{L}/{t}"] = {"rho": rho, "lam": lam,
                                              "sum_g2": proxies[p][(L, t)]["sum_g2"]}
