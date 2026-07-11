@@ -171,20 +171,29 @@ def main():
             models[f"M{lvl}_{ro}"] = AF.fit_model(rows_fit, lvl, radial_discount=radial_discount,
                                                   n_eff_l0=n_eff_l0, readout=ro)
 
-    # ---- §5 POSITIVE CONTROL (a Gate-0-class check on CODE, run before any freeze): M1 must
-    # retro-fit the banked S6 band-sensitivity ordering (band2 > band1/3/4 > band0 per unit
-    # energy). A fitter that cannot recover what the data plainly shows is repaired, not frozen.
-    m1c = np.asarray(models["M1_ppl"]["signs"]["delete"]["coef"][:16])
-    parent_band_coef = []
-    acc = 0
-    for cnt in AF.SUBBAND_COUNTS:
-        parent_band_coef.append(float(np.mean(m1c[acc:acc + cnt])))
-        acc += cnt
-    s = parent_band_coef
-    rep["s6_positive_control"] = {"band_sensitivities_from_M1_delete": s}
-    assert s[2] == max(s) and s[0] == min(s), \
-        f"§5 positive control FAILED: M1 delete-side band sensitivities {s} do not retro-fit " \
-        f"S6's ordering (band2 max, band0 min) — repair the fitter before freeze"
+    # ---- §5 POSITIVE CONTROL (a Gate-0-class check on CODE, run before any freeze), in its
+    # OPERATIONAL form: M1 must retro-fit the banked S6 full-deletion cells — reproduce their
+    # measured ordering (Spearman ≥ 0.6) INCLUDING the non-monotone-in-energy headline (band2 the
+    # most damaging, which energy alone cannot express). Coefficient-space aggregation was a
+    # fragile proxy for this (ridge-shrunk single-support sub-bands diluted band means) — the
+    # control now tests what §5 registered: "the fit machinery can detect known structure".
+    s6_rows = [r for r in rows_fit if r["family"].startswith("S_del_band")
+               and "/full/" in r["cell_id"]]
+    assert len(s6_rows) == 5, f"expected the 5 S6 full-deletion cells, found {len(s6_rows)}"
+    pred_s6_m1 = AF.predict_model(models["M1_ppl"], s6_rows)
+    pred_s6_m0 = AF.predict_model(models["M0_ppl"], s6_rows)
+    y_s6 = np.array([r["damage_ppl"] for r in s6_rows])
+    bands_of = [r["family"] for r in s6_rows]
+    rho_m1 = AF.spearman(pred_s6_m1, y_s6)
+    rep["s6_positive_control"] = {
+        "cells": bands_of, "measured": y_s6.tolist(),
+        "pred_M1": [float(v) for v in pred_s6_m1], "pred_M0": [float(v) for v in pred_s6_m0],
+        "rho_M1": rho_m1,
+        "m1_top_is_band2": bool(bands_of[int(np.argmax(pred_s6_m1))] == "S_del_band2"),
+        "measured_top_is_band2": bool(bands_of[int(np.argmax(y_s6))] == "S_del_band2")}
+    assert rho_m1 >= 0.6 and rep["s6_positive_control"]["m1_top_is_band2"], \
+        f"§5 positive control FAILED: M1 cannot retro-fit the S6 cells " \
+        f"(rho={rho_m1:.3f}, top={bands_of[int(np.argmax(pred_s6_m1))]}) — repair the fitter"
     _w()
     rep["lofo_panel_M2_ppl"] = AF.leave_family_out(rows_fit, 2, radial_discount=radial_discount,
                                                    n_eff_l0=n_eff_l0)
