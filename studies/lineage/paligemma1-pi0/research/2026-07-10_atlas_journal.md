@@ -402,3 +402,17 @@ was never swapped; the tag→commit→spec-sha chain verifies.
   cell (directionally consistent with M2's failure mode; verdict robust); D-suite defect count
   5 (+1 performance); Newton-refinement count fixed at two.
 - Figures regenerated post-critic (`results/atlas_figs_final`, re-run after this entry).
+
+## E15 — 2026-07-11 — result doc expanded to the teaching edition (director request)
+
+The result doc was restructured with a pedagogical layer: a Part-I foundations section
+(residual stream/cells, readouts + the log(1+Δppl) scale, Σ/bands, energy matching, the T1/T2
+symmetry math, sealed+adversarial logic, the model ladder, and the statistics toolbox incl.
+Spearman/bootstrap/permutation/BH/d_eff), a "what to care about most" section (R7+R8 as the
+headline pair, R1's inversion boundary, R3's transport tool, R10's site-stability — each with
+the why), and per-result three-layer structure (claim → why interesting → what's underneath).
+Register: Physics-of-LM (define before use; intuition beside every formal object; caveats after
+the claim; single-variable-contrast framing). **No number, verdict, caveat, or disclosure
+changed from the critic-verified (E14) closeout** — the confirmatory content is a strict
+superset; the E14 corrections (canonical census, V-channel seed band, 8.5e-3 draw gap,
+rank-not-value M3≡M2, d_eff map, vacuous BH, compute estimate) are all carried verbatim.
