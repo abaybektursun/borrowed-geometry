@@ -296,3 +296,30 @@ prediction_constant (recomputed from `bispec_k_sealed`) = **2.028**.
   "carry a named subspace to another site" move in this lineage now has a licensed transport.
 - W/X canonical artifacts: `results/atlas_w/out/{metrics.json,rho_bank.pt}`,
   `results/atlas_x/out/metrics.json`. Next: M-fit → M-freeze → the ONE sealed battery.
+
+## E12 — 2026-07-11 — M-FIT GREEN after two instrument catches; M-FREEZE record (pre-unblind)
+
+- **The prediction-sanity guard caught a degenerate first fit before any exposure:** plain LS on
+  single-support sub-bands predicted log(1+Δppl) ≈ 887 (Δppl ≈ e⁸⁸⁷) and the adversarial
+  selector loaded the sealed list with exactly those cells. That freeze was DISCARDED unexposed;
+  frozen ridge (λ = 0.1) + the §5 positive control + the sanity guard added. λ was tuned ONLY
+  against the §5 control, never against any discovery/sealed fit metric.
+- **The spec's §5 parenthetical contradicts its own artifact:** "(band2 > band1/3/4 > band0 per
+  unit energy)" — computed from the banked S6 cells, damage-per-unit-energy is band4 (338) >
+  band3 (114) > band1 (57) ≈ band2 (55) > band0 (8.9). The parenthetical read S6's raw-damage
+  headline as a sensitivity ordering. The control is enforced on its REGISTERED content ("the
+  fit machinery can detect known structure"): ρ_S(M1, S6) ≥ 0.6 → **0.700** ✓; band0 = minimal
+  matched-energy sensitivity → **[2.67, 8.93, 8.84, 7.14, 8.63]**, band0 min ✓; M1 strictly
+  beats M0 on the S6 cells → **SSE 1.43 vs 2.75** ✓.
+- **M-FREEZE record:** `m_freeze.json` sha256
+  **a053151b0ef72548b52f4e5ccfc562318f0515224a0b291d02a4099711c44fce**, 291 fit rows (261 banked
+  + 30 fill-ins), radial_discount = **0.25** (fitted; the pre-specified non-branch path after
+  R-T1's VOID-of-record), n_eff_l0 = 3.934, 30 ordered sealed cells with per-cell numeric
+  predictions from all four models × both readouts. Prediction ranges: M0 [0.37, 6.25], M1
+  [−3.40, 12.00], M2 [−3.03, 11.43], M3 [−3.03, 11.46]. The selector concentrated on sub-band-2
+  (band1's mid shell) × {dc, sin4, white} × {radial, tangential, none} × ε ∈ {0.1, 0.2} — where
+  the gauge quotient and energy-only disagree most.
+- **Grid P13 coupling (frozen pre-unblind):** P6 landed `H_neither-orders` ⇒ the coupled
+  prediction is that M3 adds NO sealed skill over M2.
+- Launching `atlas_m_sealed` with `--freeze-sha a053151b…` — **the atlas| sealed half is touched
+  by this ONE job and never again.**
