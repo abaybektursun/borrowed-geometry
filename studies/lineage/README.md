@@ -493,6 +493,43 @@ matched null ships beside the realized coordinate that proves it matched; the we
 program's own headline — and the one prediction the gate was supposed to make trivially, that the
 positive control would re-detect, was right about the control and wrong about the gate.
 
+### ATLAS — the symmetries verify, the metric they imply doesn't predict, energy does (2026-07-11)
+
+BISPEC left a surface sampled cell by cell; ATLAS wrote the object down and made it stake sealed
+predictions. The theory block registered three exact invariances and five hypotheses-to-kill; the
+model family ran from an energy-only spline (M0) to a gauge-quotient banded metric (M2) plus a
+boundary term (M3), all frozen — parameters and per-cell numeric predictions — before a single
+sealed forward. Thirty never-run cells were then chosen *to maximize M2−M0 disagreement*.
+
+**The incumbent won on adversarial ground.** On the 20 valid sealed cells the energy model ranks
+damage at ρ_S = 0.695 while the gauge model reads 0.179 (Δρ = −0.517, CI [−0.994, −0.090]) —
+`H_energy-sufficient`, the strongest form of REGRAIN R1b's law ever measured. The loss mechanism
+is the finding: the gauge model carried band-1's banked full-band catastrophe onto the band's
+interior sub-bands, and the interior does almost nothing — **band sensitivity does not distribute
+over a band's energy shells**. Whatever carries it is direction-structure finer than any
+energy-shell refinement — the same unnamed carrier as Arm K's 110× coherent-draw spread, which
+ATLAS also showed is NOT the R18 boundary direction (all nine banked draws sit at
+⟨δ̄,v₁⟩₊ = 0) and NOT the dormant-gate reservoir (450 strictly-dormant gates at L0, 125 flipped
+by the traversal, capping them recovers 10.7 % of the collapse with an exact identity control).
+
+The symmetries themselves are real and now live-verified: radial-outward injection is inert at
+every amplitude (with a new sign-asymmetric boundary — inward motion past a token's norm inverts
+the token, Δppl ~1e165); a coherent post-RoPE key shift, injected exactly as the counter-rotated
+pre-RoPE vector, moves nothing. And the transport connection they imply is the study's tool win:
+**conjugating an ablation through the RMSNorm Jacobian closes 95.4 % of the V1r identity gap**
+(0.355 → 0.016) at 1/800th the ppl collateral — every cross-site subspace move in this lineage
+now has a licensed carry. Two more scoping results: the coherence transport factor is neither
+√n_eff nor a site constant (it vanishes outright at L14, ratio 0.981, while staying
+pooling-ordered within L0), and mid-stack level-set dispersion curves are site-stable (L8 equals
+L14 to 0.014 despite different spectra — the max-ent ensemble misses by 0.30 where the constant
+site-average lands at 0.03; whatever explains the stability is a new invariant candidate). The
+write law's premise verified while the law died: the data's top mode is gradient-starved
+(ρ₁ ≤ 2·10⁻³ everywhere, as derived), yet λρ predicts the banked write profile no better than λ.
+A9's mechanism got assigned by the curiosity slice: fine-grained error–token dependence, not
+lattice landing. Eight of fourteen registered predictions missed; as in BISPEC, the misses carry
+the program. Result `2026-07-11_atlas_result.md` · journal E0–E14 (critic pass
+PASS-WITH-CORRECTIONS, headline recomputed exactly from the artifact).
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +

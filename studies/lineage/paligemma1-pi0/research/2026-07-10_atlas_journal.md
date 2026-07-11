@@ -369,3 +369,36 @@ the ordered backups — far under the >10 VOID-battery ceiling), 20 scored. No t
 Misses stay visible: 8 of 14 rows miss, and as in BISPEC the misses carry the program — P12's
 miss IS the headline (energy sufficiency on adversarial ground), P4/P6/P7's misses retire two
 proposed mechanisms cleanly, and P10's hit delivers the transport tool.
+
+## E14 — 2026-07-11 — CRITIC PASS (adversarial artifact verification): PASS-WITH-CORRECTIONS
+
+An independent critic recomputed every load-bearing number from the primary artifacts before any
+registry update. **The confirmatory spine verified clean**: the R-M headline recomputes exactly
+(ρ_M0 0.695368, Δρ −0.5168597, CI [−0.99368, −0.08968]); the adjudication follows the frozen §6
+table with no branch ambiguity; the freeze-hash chain (m_freeze sha `a053151b…` = m_fit
+`freeze_hash` = sealed `freeze_sha`) and per-cell sealed predictions are bit-identical to the
+freeze; the single VOID is rank 0 and the scored 20 follow the frozen order exactly; both
+pre-unblind prediction files exist with pre-metric upload timestamps; the R-T1 VOID-of-record
+was never swapped; the tag→commit→spec-sha chain verifies.
+
+**Corrections applied to the result doc (verdicts unchanged by all of them):**
+- **BLOCKER (F6):** the R6/E10 census + control numbers quoted the VOIDed run 1. Canonical
+  (54 280-row census, identity 0.0): dormant **450/96/27/109**, flipped **125/12/6/10**
+  (n_flipped_total = 153), random-clamp ≈ 0.04. E10's sentence above therefore carries RUN-1
+  numbers (947/…; 372/…) — superseded HERE, per the append-only journal convention. The run-1
+  over-count is itself informative: a 13 008-row census misses positives and inflates "dormant".
+- F7: T-3's V channel is not "within ±0.06" (per-seed +0.14/+0.32/−0.05; inside its own seed
+  band). F8: the parent fp32/fp64 draw gap reaches 8.5×10⁻³ (mid draw 2), not 2.1×10⁻³.
+- F9: the d_eff family map corrected against its artifact — union-matched reads **2.66** (LOW;
+  spec T4's banked "25–37" motivation does not survive the calibrated instrument),
+  marginal-matched 65.9, P1_mid 0.73, P1_benign 4.60.
+- F11: M3 ≡ M2 only in RANK (per-cell |Δpred| ≤ 0.031); Δρ = 0.000 is the registered statistic.
+- F12: R-B1's nine pairs are effectively six on the ppl readout (sealed rows re-measure the same
+  windows bit-identically); disclosed in R5.
+- F10/F15–F19 (reporting): registries committed WITH the corrected doc; BH disclosed as
+  vacuously satisfied (CIs, no p-values emitted); compute restated as ≈6–8 L40S instance-h
+  estimated (per-stage GPU-h logging = a spec-promise miss, disclosed); 3/6 Bingham rungs
+  uncertified on L8 and L14 legs stated with counts; the sealed VOID was M2's highest-predicted
+  cell (directionally consistent with M2's failure mode; verdict robust); D-suite defect count
+  5 (+1 performance); Newton-refinement count fixed at two.
+- Figures regenerated post-critic (`results/atlas_figs_final`, re-run after this entry).
