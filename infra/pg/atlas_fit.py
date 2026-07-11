@@ -40,9 +40,12 @@ COVERAGE_MIN = 3                        # ≥3 cells per major axis value
 COVERAGE_MAX_BANDMODE = 4               # ≤4 cells sharing a (sub-band × mode) pair
 RADIAL_DEGENERATE_FRAC = 1e-3           # radial × sub-band with no radial mass ⇒ degenerate
 BACKFIT_ROUNDS = 3
-RIDGE_LAM_FIT = 1.0     # frozen ridge on the linear block: sub-bands with single-cell support
-                        # blow plain LS to e^880-scale predictions (caught pre-sealed by the §5
-                        # positive control + the prediction-sanity guard; fitter repaired once)
+RIDGE_LAM_FIT = 0.1     # frozen ridge on the linear block: plain LS blew single-support sub-bands
+                        # to e^880-scale predictions; λ=1.0 over-shrank dilute band-grain features
+                        # (XᵀX diag ≈ 0.6 → >60 % shrinkage) and failed the §5 S6 top-cell check.
+                        # λ=0.1 keeps single-support coefficients bounded (sanity guard backstops)
+                        # while letting the S6 structure through. Tuned ONLY against the §5
+                        # positive control, never against any sealed or discovery fit metric.
 PRED_SANITY_MARGIN = 3.0                # candidate predictions may not leave the observed range
                                         # by more than this many log1p units — else the fitter is
                                         # degenerate and the driver HALTS before any freeze
