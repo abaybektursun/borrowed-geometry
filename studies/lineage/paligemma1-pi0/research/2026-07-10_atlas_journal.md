@@ -270,3 +270,29 @@ prediction_constant (recomputed from `bispec_k_sealed`) = **2.028**.
   gradient by the wikitext-pass Grams breaks Cauchy–Schwarz (ρ → 1e274). Repair: per-proxy
   input Grams accumulated on the SAME tokens as the gradient (same-token accounting), no-grad
   hooks. Pipeline `atlas_wx` = [w, x] dispatched.
+- (Laptop crash overnight; fleet was empty, all landed results durable on S3; `atlas_wx`
+  relaunched on resume — the NEVER-MISS design held: zero idle spend, zero lost artifacts.)
+
+## E11 — 2026-07-11 — ARMS W AND X GREEN. P8 misses with its premise confirmed; P10 HITS
+
+- **R-W: `H_other-order` on BOTH proxies** (grid **P8 MISSES**): Δfit = −0.021 (ppl proxy) /
+  −0.027 (vqa proxy) — λρ fits the banked Ω profile no better than λ; shuffled-ρ control clean
+  (+0.09/+0.06 — no pairing information). Both fits are NEGATIVE (ρ_S(Ω, λρ) ≈ −0.72): the
+  write's profile ordering anti-tracks data variance across the 125 (band × layer × type) points
+  — the H_offset shape, now quantified against the gradient's own visibility.
+- **T6's mechanistic premise CONFIRMS even as its law misses:** the top-mode error-coefficient
+  correlation ρ₁ ∈ [2e-6, 1.8e-3] across ALL 5 layers × {q_proj, gate_proj} × both proxies —
+  the data's top mode is gradient-starved on the frozen base exactly as derived (the batch-mean
+  error is ≈ 0 for a calibrated model). What the law is missing is everything BELOW the top
+  mode: Ω/λ is the named residual object; the per-mode ρ map (`rho_bank.pt`) is a new artifact —
+  the first task-visibility map of PG1's input modes.
+- **R-X: `H_connection` — grid P10 HITS.** The frame carry reproduces the banked V1r identity
+  gap to five decimals (0.35503 live vs 0.35503 banked); the Jacobian-conjugated carry lands at
+  pos-corr 0.1009 vs native 0.1173 → **gap 0.0163, closure 95.4 %** (band ≤ 0.10). Telemetry:
+  span(U) energy after the carry 7e-4; per-token off-manifold residual 0.13 mean (disclosed —
+  (I−P)φ(x) leaves the RMSNorm image, the carry hits its reachable projection). The conjugated
+  carry is also ~800× gentler on ppl (+123 vs the frame deletion's +95 337) while reproducing
+  the native position effect: it carries the OPERATOR, not a superset deletion. Every
+  "carry a named subspace to another site" move in this lineage now has a licensed transport.
+- W/X canonical artifacts: `results/atlas_w/out/{metrics.json,rho_bank.pt}`,
+  `results/atlas_x/out/metrics.json`. Next: M-fit → M-freeze → the ONE sealed battery.
