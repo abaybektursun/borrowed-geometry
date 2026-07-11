@@ -170,6 +170,22 @@ def main():
         for ro in ("ppl", "vqa"):
             models[f"M{lvl}_{ro}"] = AF.fit_model(rows_fit, lvl, radial_discount=radial_discount,
                                                   n_eff_l0=n_eff_l0, readout=ro)
+
+    # ---- §5 POSITIVE CONTROL (a Gate-0-class check on CODE, run before any freeze): M1 must
+    # retro-fit the banked S6 band-sensitivity ordering (band2 > band1/3/4 > band0 per unit
+    # energy). A fitter that cannot recover what the data plainly shows is repaired, not frozen.
+    m1c = np.asarray(models["M1_ppl"]["signs"]["delete"]["coef"][:16])
+    parent_band_coef = []
+    acc = 0
+    for cnt in AF.SUBBAND_COUNTS:
+        parent_band_coef.append(float(np.mean(m1c[acc:acc + cnt])))
+        acc += cnt
+    s = parent_band_coef
+    rep["s6_positive_control"] = {"band_sensitivities_from_M1_delete": s}
+    assert s[2] == max(s) and s[0] == min(s), \
+        f"§5 positive control FAILED: M1 delete-side band sensitivities {s} do not retro-fit " \
+        f"S6's ordering (band2 max, band0 min) — repair the fitter before freeze"
+    _w()
     rep["lofo_panel_M2_ppl"] = AF.leave_family_out(rows_fit, 2, radial_discount=radial_discount,
                                                    n_eff_l0=n_eff_l0)
     _w()
@@ -184,6 +200,19 @@ def main():
         cand_rows.append({"sign": c["sign"], "descriptor_vec": AF.descriptor_vector(
             {k: dd.get(k, 0.0) for k in AF.DESCRIPTOR_FIELDS}, fr)})
     pred = {f"M{l}": AF.predict_model(models[f"M{l}_ppl"], cand_rows) for l in (0, 1, 2, 3)}
+    # prediction-sanity guard: a candidate prediction outside the OBSERVED damage range by more
+    # than the frozen margin means the fitter is extrapolating degenerately (the e^887 event,
+    # caught before the first freeze was ever used) — HALT, never freeze a broken instrument
+    y_obs = np.array([r["damage_ppl"] for r in rows_fit if not r.get("void")])
+    for l in (0, 1, 2, 3):
+        pmax, pmin = float(np.max(pred[f"M{l}"])), float(np.min(pred[f"M{l}"]))
+        assert pmax <= y_obs.max() + AF.PRED_SANITY_MARGIN and \
+            pmin >= y_obs.min() - AF.PRED_SANITY_MARGIN, \
+            f"M{l} candidate predictions escape the observed range " \
+            f"([{pmin:.2f}, {pmax:.2f}] vs obs [{y_obs.min():.2f}, {y_obs.max():.2f}]) — " \
+            f"degenerate fit; repair before freeze"
+    rep["prediction_sanity"] = {f"M{l}": [float(np.min(pred[f'M{l}'])), float(np.max(pred[f'M{l}']))]
+                                for l in (0, 1, 2, 3)}
     order = AF.select_sealed(cands, pred["M2"], pred["M0"])
     sealed_list = []
     for rank, i in enumerate(order):

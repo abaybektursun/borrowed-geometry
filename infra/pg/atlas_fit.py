@@ -40,6 +40,12 @@ COVERAGE_MIN = 3                        # ≥3 cells per major axis value
 COVERAGE_MAX_BANDMODE = 4               # ≤4 cells sharing a (sub-band × mode) pair
 RADIAL_DEGENERATE_FRAC = 1e-3           # radial × sub-band with no radial mass ⇒ degenerate
 BACKFIT_ROUNDS = 3
+RIDGE_LAM_FIT = 1.0     # frozen ridge on the linear block: sub-bands with single-cell support
+                        # blow plain LS to e^880-scale predictions (caught pre-sealed by the §5
+                        # positive control + the prediction-sanity guard; fitter repaired once)
+PRED_SANITY_MARGIN = 3.0                # candidate predictions may not leave the observed range
+                                        # by more than this many log1p units — else the fitter is
+                                        # degenerate and the driver HALTS before any freeze
 
 
 # ===========================================================================
@@ -214,7 +220,8 @@ def fit_model(rows, level, *, radial_discount=1.0, n_eff_l0=3.93, readout="ppl")
         for _ in range(BACKFIT_ROUNDS if X.shape[1] else 1):
             resid = y - pava_predict(bx, by, log_e)
             if X.shape[1]:
-                coef, *_ = np.linalg.lstsq(X, resid, rcond=None)
+                A = X.T @ X + RIDGE_LAM_FIT * np.eye(X.shape[1])
+                coef = np.linalg.solve(A, X.T @ resid)
                 bx, by = pava_fit(log_e, y - X @ coef)
         spec["signs"][sign] = {"iso_x": bx.tolist(), "iso_y": by.tolist(),
                                "coef": coef.tolist(), "n": len(sub)}
