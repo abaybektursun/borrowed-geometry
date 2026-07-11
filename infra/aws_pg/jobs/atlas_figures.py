@@ -34,10 +34,13 @@ def _fetch_json(RS, uri, name):
 
 
 def _finish(fig, out, name, how_to_read, provenance):
-    fig.text(0.01, 0.012, f"how to read: {how_to_read}", fontsize=7.5, color="#444444")
-    fig.text(0.99, 0.012, provenance, fontsize=6.5, color="#888888", ha="right")
+    # reserve a real footer band so captions never collide with axis labels
+    fig.tight_layout(rect=(0, 0.075, 1, 0.94))
+    fig.text(0.01, 0.030, f"how to read: {how_to_read}", fontsize=7.5, color="#444444",
+             wrap=True)
+    fig.text(0.99, 0.006, provenance, fontsize=6.5, color="#888888", ha="right")
     for ext in ("png", "pdf"):
-        fig.savefig(out / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+        fig.savefig(out / f"{name}.{ext}", dpi=200)
     print(f"[figs] wrote {name}", flush=True)
 
 
@@ -73,30 +76,47 @@ def main():
     cells = t_art["cells"]
 
     # ================= F-T1 — the MDE =================
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.8))
+    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.1))
+    DEAD_CAP = 1e3          # dead cells (Δppl → 1e165) drawn at a capped open marker, labeled
+
+    def arm_rows(arm, e, ro, extra=None):
+        return [(min(c.get(ro), DEAD_CAP) if ro == "log1p_dppl" else c.get(ro),
+                 bool(c.get("saturated_dead")))
+                for c in cells if c["family"] == "T1" and c["arm"] == arm and c["eps"] == e
+                and c.get(ro) is not None and (extra is None or extra(c))]
+
     for ax, ro, lab in ((axes[0], "log1p_dppl", "log(1+Δppl)"), (axes[1], "effect", "VQA effect (1−RF)")):
         eps_all = sorted({c["eps"] for c in cells if c["family"] == "T1"})
-        for arm, col, mk, name in (("radial", C_BLUE, "o", "radial (±, mean)"),
-                                   ("tangential_coherent", C_ORANGE, "s", "tangential, coherence-matched twin"),
-                                   ("tangential_iid", C_GREEN, "^", "tangential iid"),
-                                   ("haar_iid", C_GRAY, "x", "Haar iid (matched-energy null)")):
+        series = (("radial", C_BLUE, "o", "radial OUT (+x̂)", lambda c: c.get("sign_dir") == "out"),
+                  ("radial", C_SKY, "v", "radial IN (−x̂)", lambda c: c.get("sign_dir") == "in"),
+                  ("tangential_coherent", C_ORANGE, "s", "tangential, coherence-matched twin", None),
+                  ("tangential_iid", C_GREEN, "^", "tangential iid", None),
+                  ("haar_iid", C_GRAY, "x", "Haar iid (matched-energy null)", None))
+        for arm, col, mk, name, extra in series:
             xs, ys = [], []
             for e in eps_all:
-                v = [c.get(ro) for c in cells if c["family"] == "T1" and c["arm"] == arm
-                     and c["eps"] == e and c.get(ro) is not None]
-                if not v:
+                rows = arm_rows(arm, e, ro, extra)
+                if not rows:
                     continue
+                vals = [v for v, _ in rows]
                 xs.append(e)
-                ys.append(np.mean(v))
-                ax.scatter([e] * len(v), v, s=14, color=col, alpha=0.45, marker=mk)
+                ys.append(np.mean(vals))
+                for v, dead in rows:
+                    ax.scatter([e], [v], s=26 if dead else 14, color=col, alpha=0.6, marker=mk,
+                               facecolors="none" if dead else col)
             if xs:
-                ax.plot(xs, ys, color=col, lw=2, marker=mk, ms=5, label=name)
+                ax.plot(xs, ys, color=col, lw=1.8, marker=mk, ms=5, label=name)
         ax.set_xlabel("per-token amplitude ε (× rms)")
         ax.set_ylabel(lab)
         ax.set_xscale("log")
+        if ro == "log1p_dppl":
+            ax.set_yscale("symlog", linthresh=0.5)
+            ax.axhline(DEAD_CAP, color="#999999", lw=0.8, ls=":")
+            ax.text(0.105, DEAD_CAP, "dead cells capped here (open markers)", fontsize=6.5,
+                    va="bottom", color="#666666")
         ax.axvspan(0.35, 0.45, color="#000000", alpha=0.05, lw=0)
-        ax.text(0.4, ax.get_ylim()[1], "0.4: disclosed row,\nnot adjudicated", fontsize=6.5,
-                ha="center", va="top", color="#666666")
+        ax.text(0.4, ax.get_ylim()[0], "0.4: disclosed,\nnot adjudicated", fontsize=6.5,
+                ha="center", va="bottom", color="#666666")
     adj = t_art["rt1"]["ppl"]["adjudication"]
     r = t_art["rt1"]["ppl"]["ratio_by_eps"]
     axes[0].legend(fontsize=7, loc="upper left")
@@ -223,16 +243,19 @@ def main():
                           (axes[1], "L14 (verification)", ver["L14"]),
                           (axes[2], "L8 (HELD OUT — predicted before sampled)",
                            {"model": rn["prediction"], "house": rn["sampled_L8"]})):
-        xs = [r["E_over_Emax"] for r in blk["model"]["curve"]]
-        ax.plot(xs, [r["energy_mean_distance"] for r in blk["model"]["curve"]],
-                color=C_VERM, lw=2, marker="o", ms=4, label="max-ent (Bingham) prediction")
+        mc = blk["model"]["curve"]
+        xs = [r["E_over_Emax"] for r in mc]
+        ax.plot(xs, [r["energy_mean_distance"] for r in mc],
+                color=C_VERM, lw=2, ls="-", label="max-ent (Bingham) prediction")
+        for r in mc:
+            missed = r.get("target_missed")
+            ax.scatter([r["E_over_Emax"]], [r["energy_mean_distance"]], s=30, marker="o",
+                       color=C_VERM, facecolors="none" if missed else C_VERM, zorder=3)
+        if any(r.get("target_missed") for r in mc):
+            ax.text(0.98, 0.62, "open circles: tilt could not\ncertify the rung (excluded\nfrom the gap, counted)",
+                    fontsize=6.2, ha="right", transform=ax.transAxes, color="#8a4a00")
         ax.plot(xs, [r["energy_mean_distance"] for r in blk["house"]["curve"]],
                 color=C_BLUE, lw=2, marker="s", ms=4, label="house level-set sampler")
-        if name.startswith("L8"):
-            ax.plot(xs, [r["energy_mean_distance"] for r in rn["constant_gaps"] and
-                         d0_art["rn"]["prediction"]["curve"]], alpha=0)  # keep axes aligned
-            cb = [c["energy_mean_distance"] for c in
-                  json.loads(json.dumps(d0_art["rn"]["prediction"]["curve"]))]  # placeholder
         ax.set_xlabel("E / E_max (rank 25)")
         ax.set_title(name, fontsize=9)
     # constant baseline on the L8 panel (the null's null)
