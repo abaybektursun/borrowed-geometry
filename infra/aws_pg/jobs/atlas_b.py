@@ -89,7 +89,12 @@ def main():
         return BC.hook_at(layers, L, hook)
 
     # ---- census: clean vs +3σ traversal ------------------------------------------
-    census_rows = items[:N_CENSUS_ITEMS]
+    # THE pre-specified re-run repair (R-B2 VOID-instrument, run 1): a 48-item census
+    # undersampled the eval distribution — "dormant" units fired on unseen eval tokens and the
+    # cap-at-zero clamp carried a 0.056 footprint at α=0. The census now runs over the FULL eval
+    # item set, making the α=0 cap a no-op on the VQA readout by construction (decode-time
+    # tokens remain the disclosed residual; the identity cell still adjudicates it).
+    census_rows = items
 
     def census_pass(ctx):
         cen = AC.GateCensus(layers)
