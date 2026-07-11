@@ -255,3 +255,18 @@ prediction_constant (recomputed from `bispec_k_sealed`) = **2.028**.
 - Arm W run 1 halted on an over-strict exact band-rank assert (fp32 capture vs banked bf16 drifts
   quantile cuts 2–5 %); guard made precision-aware (gross-drift still halts), disclosed.
 - Pipeline `atlas_bwx2` = [b (re-run), w, x] dispatched.
+
+## E10 — 2026-07-11 — Arm B re-run GREEN: R-B2 = `H_elsewhere` (P7 misses, causally clean)
+
+- The census-over-eval-set repair is exact: **identity-at-α=0 dev = 0.0** (bit-level no-op).
+  Census n = 54 280 rows/layer.
+- **R-B2: recovered_frac = 0.107 ≤ 0.25 → `H_elsewhere`** (random-clamp control ≈ 0.06 ✓ below
+  ceiling). Capping the +3σ₁-flipped dormant-gate population (372/75/24/36 units at L0–L3)
+  recovers ~11 % of the v₁ collapse: **the boundary is NOT layer-local MLP gating** — T5b's
+  substrate hypothesis is refuted by the clamp built to confirm it; attention/later layers are
+  the successor's territory; the reservoir map ships. Grid **P7 MISSES**.
+- Arm B canonical artifact: `results/atlas_b/out/metrics.json` (copied from the pipeline step).
+- Arm W run 2 crashed at the ρ accounting assert (designed to fail): normalizing the VQA proxy's
+  gradient by the wikitext-pass Grams breaks Cauchy–Schwarz (ρ → 1e274). Repair: per-proxy
+  input Grams accumulated on the SAME tokens as the gradient (same-token accounting), no-grad
+  hooks. Pipeline `atlas_wx` = [w, x] dispatched.
