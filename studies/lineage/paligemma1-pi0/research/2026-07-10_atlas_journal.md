@@ -323,3 +323,49 @@ prediction_constant (recomputed from `bispec_k_sealed`) = **2.028**.
   prediction is that M3 adds NO sealed skill over M2.
 - Launching `atlas_m_sealed` with `--freeze-sha a053151b…` — **the atlas| sealed half is touched
   by this ONE job and never again.**
+
+## E13 — 2026-07-11 — THE SEALED BATTERY (one exposure) + UNBLINDING
+
+`results/atlas_m_sealed/out/metrics.json`. 21 cells run, 1 VOID (dead/saturated, replaced from
+the ordered backups — far under the >10 VOID-battery ceiling), 20 scored. No threshold moved.
+
+- **R-M ppl (headline): `H_energy-sufficient`.** Δρ = **−0.517** (CI [−0.994, −0.090]),
+  ρ_M0 = **0.695**, ρ_M1 = 0.161, ρ_M2 = 0.179, ρ_M3 = 0.179. Energy-only survives 20 cells
+  CHOSEN ADVERSARIALLY to break it — and the gauge-quotient model is strictly worse at this
+  grain. Per the frozen branch: *the strongest form of the R1b law ever measured; the gauge
+  structure is scoped to the symmetry theorems themselves.*
+- **R-M vqa (secondary): `H_neither`** (ρ 0.24 / 0.29) — at these amplitudes the VQA readout's
+  sealed cells sit near its noise floor (intact 0.575, floor 0.515); the anomaly-set reading
+  applies at readout scope.
+- **The mechanism of M2's loss is itself a finding:** M2 carried band1's banked catastrophe
+  (white-noise +2236 Δppl at FULL band grain) onto band1's interior sub-bands (predicted
+  log-damage ≈ 10–11); measured sub-band cells do 0.1–1.8. **Band sensitivity does not
+  distribute uniformly over a band's energy shells** — the banked band1 effect is carried by
+  structure finer than the 16-sub-band grammar (direction-specific, exactly the Arm-K
+  coherent-draw spread phenomenon). The 20 sealed cells + M2 residuals are banked as the
+  best-characterized anomaly set in the lineage, each tagged by descriptor.
+- **P13's coupled prediction HITS exactly:** M3 ≡ M2 on every sealed cell (Δρ(M3−M2) = 0.000) —
+  frozen pre-unblind as "M3 adds no sealed skill iff P6 landed H_neither-orders."
+
+### §11 grid, filled 1:1 at unblinding
+
+| # | prediction | result | verdict |
+|---|---|---|---|
+| P1 | R-T1 ratio ≤ 0.15 (H_radial-gauge) | verdict-of-record VOID-no-range (mis-shaped range guard, disclosed); measured ratios 0.100/0.115 at ε=0.1/0.2 | **VOID of record; second reading lands in the predicted region** |
+| P2 | ladder ρ ≥ 0.9 monotone | H_graded, ρ_S(ω,damage)=0.408 | **MISS** |
+| P3 | K ≤ noise; Q > V | K ≈ 0 ✓ (theorem live-verified); V ≥ Q at no-range amplitude | **half-HIT** |
+| P4 | L14 ratio ≈ √n_eff(L14), excludes L0 const | ratio 0.981 CI (0.965,0.998) — excludes BOTH | **MISS (H_neither)** |
+| P5 | leg B ordering, p ≤ 0.05 | ρ=0.283, perm p=0.0011 (AM-2 statistic) | **HIT** |
+| P6 | τ_v1 ≥ 0.7 one-boundary | H_neither-orders (⟨δ̄,v₁⟩₊ ≡ 0 on all 9 draws) | **MISS** |
+| P7 | recovered_frac ≥ 0.5 dormant-gate | 0.107 (identity exact, controls clean) → H_elsewhere | **MISS** |
+| P8 | Δfit ≥ 0.15 (visible variance) | Δfit −0.021/−0.027 → H_other-order; ρ₁ ∈ [2e-6, 2e-3] (premise confirmed) | **MISS (premise HIT)** |
+| P9 | Bingham gap ≤ 0.10 | gap 0.302; constant baseline 0.030 → H_deviates | **MISS** |
+| P10 | closure ≥ 0.5, gap ≤ 0.10 | closure **0.954**, gap 0.0163 → H_connection | **HIT** |
+| P11 | d_eff n=8 within ×2 at PR∈{1,4,32} | calibration table green (n=8 factor-2 ok; n=3 wide as designed) | **HIT** |
+| P12 | Δρ_ppl CI-lo > 0, ρ_M2 ≥ 0.7 (H_metric) | Δρ −0.517 CI-hi −0.090; ρ_M0 0.695 → **H_energy-sufficient** | **MISS — the informative one** |
+| P13 | M3 adds skill iff P6 | P6 missed; M3−M2 sealed Δρ = 0.000 | **HIT (coupled)** |
+| P14 | C-1 ≈ permuted (lattice) | C-1 (0.92) ≈ true (0.52) ≪ permuted (2.20); C-2 (2.68) ≈ permuted | **MISS on C-1's reading — mechanism = fine-grained dependence; C-2 refines it** |
+
+Misses stay visible: 8 of 14 rows miss, and as in BISPEC the misses carry the program — P12's
+miss IS the headline (energy sufficiency on adversarial ground), P4/P6/P7's misses retire two
+proposed mechanisms cleanly, and P10's hit delivers the transport tool.
