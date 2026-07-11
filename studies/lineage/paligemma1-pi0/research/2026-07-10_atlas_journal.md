@@ -194,3 +194,42 @@ sampling). Every §6 rule branch constructed, including each failure branch. Off
   adjudicated at result time from the table).
 - Launching **Arm T** (the MDE) next; predictions P1–P5 journal via the driver's
   pre-unblind block (n_eff(L14) measured before any L14 cell).
+
+## E8 — 2026-07-11 — ARM T GREEN. The MDE data, a mis-shaped range guard (no-swap), and a
+## vanished coherence premium at L14
+
+Pre-unblind block (driver-written + uploaded BEFORE the L14 cells, §9.3): n_eff(L14, pooled
+median layers ≥ 14, fresh measurement) = **2.301** ⇒ prediction_law √n_eff = **1.517**;
+prediction_constant (recomputed from `bispec_k_sealed`) = **2.028**.
+
+- **R-T1 verdict of record: `VOID-no-range`** (frozen rule). **Rule mis-shape, disclosed under
+  no-swap:** the rule's range floor is 3× "seed-noise" where seed-noise was measured as the STD
+  ACROSS TANGENTIAL DRAWS — but that spread is direction-variance physics (draws at ε=0.2 span
+  1.37→6.83 Δppl, the Arm-K spread phenomenon), not instrument noise, and the floor missed by
+  0.02 (1.443 vs 1.468) while every tangential draw at ε=0.2 did real damage and the identity
+  anchor is exactly 0. **Disclosed second reading (not the verdict): ratio_rt ≈ 0.100 / 0.115 at
+  ε = 0.1 / 0.2 — the H_radial-gauge region.** Both readings ship; M2's radial discount follows
+  the frozen m_fit mapping for a non-branch verdict (fitted on discovery, pre-specified).
+- **The ε=0.4 disclosed row is a finding on its own:** radial OUTWARD stays inert everywhere
+  (+0.21 Δppl at ε=0.4!) while radial INWARD obliterates (Δppl ~1e165, dead flag) and tangential
+  saturates (+649/+73/+21). Mechanism visible in the construction: inward radial at ε√d·rms
+  INVERTS every token whose norm is below the threshold — a sign-asymmetric radial boundary the
+  T1 gauge predicts nothing about (the gauge is about the normed READ, and outward-inert is
+  exactly its signature; the skip path's damage is carried by norm SHRINKAGE, not growth).
+- **R-T2: `H_graded`** (ρ_S(ω, damage) = 0.408; the deviation-from-retention profile is banked).
+  Channel amplitudes (κ = 0.2·rms_ch) left the whole channel family in a low-damage regime —
+  T-3's triple (V, Q, K) all within ±0.06 Δppl of zero; the K-gauge THEOREM CHECK passes on the
+  live forward (K post-RoPE coherent ≈ 0 at matched energy, the instrument's designed-to-fail
+  signal did not fire).
+- **R-T4 leg A: `H_neither`** (grid P4 **MISSES**): measured L14 shared/per-token ratio =
+  **0.981**, CI (0.965, 0.998) — excludes BOTH √n_eff(L14) = 1.517 AND the L0 constant 2.028.
+  **At L14 the coherence premium is GONE** (ratio ≈ 1), where L0's sealed premium was 2.03.
+- **R-T4 leg B (AM-2): PASSES** — per-window Spearman(n_eff, shared−iid gap) = **0.283**,
+  perm p = **0.0011** (n = 120 windows). Within L0, attention pooling DOES order the coherence
+  gap; across sites the factor is neither √n_eff nor constant. The two legs together say the
+  transport factor has within-site attention structure and across-site structure that neither
+  frozen model names — the leg-A residual is the successor's number.
+- Grid so far: P1 pending-second-reading (record: VOID), P2 miss (H_graded, ρ 0.41 < 0.9),
+  P3 half-hit (K ≈ 0 ✓; Q > V misses — V ≥ Q at no-range amplitudes), P4 miss, P5 HIT (leg B),
+  P6 miss (E7), P9 miss (E7). BISPEC's pattern repeats: the misses are the most informative rows.
+- Next: Arms B → W → X as ONE server-side pipeline (single-lane GPU quota; NEVER-MISS rule).
