@@ -143,6 +143,21 @@ banked the hard way in the same window: always `aws s3 rm` the stale STATUS befo
 added to the type ladder — it dodges the 32-vCPU quota drain that blocked back-to-back
 g6e.8xlarge launches.
 
+## E3e — 2026-07-12 — GATE-0 GREEN (run 6)
+
+`SPECTER_GATE0_OK` at results/specter_gate0 (g6e.4xlarge, 212 s job): base_ppl 22.42583 vs the
+invcore-FUNC anchor 22.4258 (drift 3e-5, tol 1e-2); model sha re-asserted; MQA asserts pass;
+`specter|` re-salt audit green (sealed ∩ operator = ∅, split moved vs `atlas|`); zero-delta
+injector identity BIT-LEVEL exact; differentiation path resolved = **torch.func** (jvp/vjp);
+FD wiring (fp32): gated ppl leg max rel 8.87e-3 at h=1 (tol 1e-2), vqa rows reported ungated
+(max 0.124 at h=0.25 — the E3d floor); jvp↔vjp consistency green; memory smoke: one full H_dc
+matvec over the 12-item half-batch at T≈771 peaks at **12.04 GiB** (fits every instance class in
+the ladder); channel rms at the site banked beside the ATLAS values. Two no-science iterations
+disclosed: run 5 completed every stage and crashed on a stale summary-print key (green correctly
+NOT written — the write-last discipline held); run 4 = the per-loss FD freeze. gpu_seconds
+per-stage emitted (the §0 mandate's first live artifact). Arm O (L0) launched
+(budget 420 min, results/specter_o).
+
 ## E3c — 2026-07-12 — Gate-0 run 2: fp32 wiring CERTIFIED on ppl; a real quartic on the
 ## few-token vqa readout (measured, then step shrunk)
 
