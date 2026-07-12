@@ -245,16 +245,18 @@ def main():
             SS.clean_forward(item0, d)                    # zero the shared holder (stale-probe bug)
         h3.remove()
         hs16 = site_cap["hs"].to(torch.bfloat16)
-        ch = {"k": float(layers[L].self_attn.k_proj(hs16).float().pow(2).mean().sqrt()),
-              "v": float(layers[L].self_attn.v_proj(hs16).float().pow(2).mean().sqrt()),
-              "q": float(layers[L].self_attn.q_proj(hs16).float().pow(2).mean().sqrt())}
+        with torch.no_grad():
+            ch = {"k": float(layers[L].self_attn.k_proj(hs16).float().pow(2).mean().sqrt()),
+                  "v": float(layers[L].self_attn.v_proj(hs16).float().pow(2).mean().sqrt()),
+                  "q": float(layers[L].self_attn.q_proj(hs16).float().pow(2).mean().sqrt())}
         rep["channel_rms_at_site"] = {"measured": ch,
                                       "atlas_banked": g0.get("channel_rms_at_site")}
     _w()
 
     SS.assert_gpu_seconds(rep)
     print("SPECTER_GATE0_OK", json.dumps({"base_ppl": base_ppl, "path": path,
-                                          "fd_max_rel": rep["fd_check"]["max_rel"],
+                                          "fd_max_rel_ppl": rep["fd_check"]["max_rel_ppl"],
+                                          "fd_max_rel_vqa": rep["fd_check"]["max_rel_vqa"],
                                           "peak_gib": rep["memory_smoke"]["peak_gib"]}))
     rep["green"] = True
     _w()
