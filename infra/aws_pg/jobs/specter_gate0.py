@@ -157,17 +157,33 @@ def main():
             rep["path_resolution_error_func"] = repr(e)
             path = "manual"
         rep["diff_path"] = path
-        fd_rows = []
-        for i in range(FD_PROBES):
-            item = item0 if i % 2 == 0 else item_v
-            delta = _probe(i, item["T"])
-            q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=1.0)
-            fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd, "rel": rel})
-            print(f"[gate0] FD probe {i} ({item['loss']}): rel={rel:.2e}", flush=True)
-        rep["fd_check"] = {"rows": fd_rows, "tol": SC.FD_REL_TOL,
-                           "max_rel": max(r["rel"] for r in fd_rows)}
-        assert rep["fd_check"]["max_rel"] <= SC.FD_REL_TOL, \
-            f"FD wiring check failed on path={path}: {rep['fd_check']['max_rel']}"
+        # frozen amplitude ladder: the KL must clear the bf16 noise floor while staying in the
+        # quadratic regime; a pass at ANY rung certifies the wiring (the rung is reported)
+        rep["fd_check"] = {"tol": SC.FD_REL_TOL, "ladder": {}}
+        fd_pass_amp = None
+        for amp in (1.0, 2.0, 4.0):            # ×(0.05·rms) probe scale
+            fd_rows = []
+            for i in range(FD_PROBES):
+                item = item0 if i % 2 == 0 else item_v
+                delta = _probe(i, item["T"]) * amp
+                q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=1.0)
+                fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd,
+                                "rel": rel})
+                print(f"[gate0] FD amp={amp} probe {i} ({item['loss']}): rel={rel:.2e}",
+                      flush=True)
+            mx = max(r["rel"] for r in fd_rows)
+            rep["fd_check"]["ladder"][str(amp)] = {"rows": fd_rows, "max_rel": mx}
+            _w()
+            if mx <= SC.FD_REL_TOL:
+                fd_pass_amp = amp
+                break
+        rep["fd_check"]["pass_amp"] = fd_pass_amp
+        rep["fd_check"]["max_rel"] = (rep["fd_check"]["ladder"][str(fd_pass_amp)]["max_rel"]
+                                      if fd_pass_amp else
+                                      min(v["max_rel"] for v in
+                                          rep["fd_check"]["ladder"].values()))
+        assert fd_pass_amp is not None, \
+            f"FD wiring check failed at every ladder rung on path={path} — halt"
     _w()
 
     # ---- jvp↔vjp consistency at the full 257k vocab (live §0.5-3) ------------------
