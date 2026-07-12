@@ -189,6 +189,25 @@ while the ppl operator's spikes are real and stable, the live weight shifts towa
 H_scale-separation — making Arm M's sealed rematch (R-M1) and Arm H's boundary hunt the
 decisive remaining reads. Nothing here touches them: their rules are frozen.
 
+## E8 — 2026-07-12 — M-fit v1 caught DEGENERATE at inspection: the guard-clean corpus rule
+## was not enforced in code (fixed to spec; re-frozen before any sealed forward)
+
+M-fit v1 (343 candidates, 30 selected) produced pathological frozen predictions — top selected
+cells (ordinary V-channel / sub-band-15 dc cells at α=0.2) carried M4_ppl ≈ 50–102 predicted
+log-damage. Root cause read from the corpus scatter: I fed the link calibration the SATURATED
+Arm S cells (log-damage 65–1182 — dead-model mean-NLL readings on a different effective scale),
+and at q ≈ 3e-8 the corpus contains both damage≈1 (random band cells) and damage≈10²–10³
+(spike-aligned cells) — PAVA monotonizes the contradiction into absurd link values. The spec's
+OWN §4.3 inclusion rule ("L0, n_seq=120, guard-clean; every exclusion counted") forbids those
+rows; the code failed to implement it. Fix = code-to-spec (no rule change): saturated_ppl /
+saturated_dead cells excluded and COUNTED. v1's m_freeze.json is superseded by v2 BEFORE any
+sealed item was touched (the sealed battery has not run); v1 is retained in S3 version history.
+Also noted for the result doc: the PRED-SANITY margin was inert in v1 exactly because the
+saturated corpus rows inflated the observed range it references — with the guard-clean corpus
+the guard has teeth again. The deeper scientific content stands regardless: q (any quadratic
+functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
+its sealed rematch with this fact on the record.
+
 ## E7 — 2026-07-12 — ARM S GREEN: the spikes are causally REAL and quadratically LAWLESS
 
 `SPECTER_S_OK` (g6e.4xlarge, 1032 s). Promotion: 8 spikes pooled across modes at L0
