@@ -76,11 +76,13 @@ def main():
         base_ppl = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
         assert abs(base_ppl - SS.FUNC_BASE_PPL) < SS.PPL_TOL
 
-    def proxy_loss(delta_fn):
-        """Mean NLL over the proxy windows with δ = delta_fn(T) installed; differentiable."""
+    def proxy_loss(delta_fn, subset=None):
+        """Mean NLL over proxy windows with δ = delta_fn(T) installed; differentiable.
+        `subset` (list of items) = the per-step minibatch; None = the full 32 (init/final)."""
         import torch
+        its = subset if subset is not None else items
         tot = 0.0
-        for it in items:
+        for it in its:
             holder["delta"] = delta_fn(it["T"])
             logits = it["forward_fn"]()[0]
             lab = it["labels"].to(logits.device)
@@ -88,7 +90,7 @@ def main():
             lse = torch.logsumexp(logits[live].float(), dim=-1)
             nll = lse - logits[live].float().gather(1, lab[live].unsqueeze(1)).squeeze(1)
             tot = tot + (nll * it["loss_w"][live]).sum()
-        return tot / len(items)
+        return tot / len(its)
 
     with torch.no_grad():
         clean_nll = float(proxy_loss(lambda T: torch.zeros(T, d, device=dev)))
@@ -115,22 +117,22 @@ def main():
                     theta = theta.requires_grad_(True)
                     opt = torch.optim.Adam([theta], lr=0.05 * rms)
                     lr_halvings, down_run, prev = 0, 0, None
-                    init_dam = None
+                    if fam == "coherent":
+                        def dfn(T, th=theta):
+                            v = SC.project_coherent(th, eps_abs)
+                            return v.unsqueeze(0).expand(T, d)
+                    else:
+                        def dfn(T, th=theta):
+                            f = SC.project_pertoken_energy(th, eps_abs)
+                            assert T <= f.shape[0], f"field shorter than item ({T})"
+                            return f[:T]
+                    with torch.no_grad():
+                        init_dam = max(float(proxy_loss(dfn)) - clean_nll, 1e-9)
                     for step in range(N_STEPS):
                         opt.zero_grad(set_to_none=True)
-                        if fam == "coherent":
-                            def dfn(T, th=theta):
-                                v = SC.project_coherent(th, eps_abs)
-                                return v.unsqueeze(0).expand(T, d)
-                        else:
-                            def dfn(T, th=theta):
-                                f = SC.project_pertoken_energy(th, eps_abs)
-                                assert T <= f.shape[0], f"field shorter than item ({T})"
-                                return f[:T]
-                        loss = proxy_loss(dfn)
+                        mb = [items[(step * 8 + j) % len(items)] for j in range(8)]
+                        loss = proxy_loss(dfn, subset=mb)
                         dam = float(loss) - clean_nll
-                        if init_dam is None:
-                            init_dam = max(dam, 1e-9)
                         (-loss).backward()
                         opt.step()
                         if prev is not None and dam < prev:
