@@ -155,6 +155,40 @@ energy is ~300× ppl's at the top of the spectrum. Next: specter_c (C-1 MDE + C-
 C-3 waits on L14), specter_o L8/L14 pass, specter_s — C on r7i, the two GPU arms on
 concurrent g6e.4xlarge slots.
 
+## E5 — 2026-07-12 — ARM C: the MDE kills favourite #1; the reversal is non-quadratic; the
+## spikes are NEW structure. (Two instrument defects caught from the rows and fixed first.)
+
+Run 1 of specter_c produced verdicts whose ROWS failed inspection, and both defects are
+reported in full: (i) the C-1 ppl leg ran on n=3 — the mid-level discovery coherent draws live
+under family "P1g" (the g-sweep's g=None rung), not "P1", so the filter missed them; an n=3
+exact-permutation leg has min p = 1/6 and CANNOT fire — a signals-that-cannot-fail violation
+that the leg-size assert now guards (expected 6 disc + 3 sealed, enforced). (ii) C-4
+self-contaminated: u_dc had been banked into the library, so 9/10 "identifications" were
+spikes matching u_dc itself. u_dc is this program's own measurement — excluded from the
+identification library; the spike↔u_dc alignments (0.28–0.50 across modes) are kept as a
+DESCRIPTIVE operator-internal-alignment row (they do say the modes share a common top
+component). Re-run (run 2) on the frozen construction:
+
+- **R-C1 (MDE) = H_spike-not-carrier.** τ_ppl = 0.200 (6 unique vectors, exact p = 0.360),
+  τ_vqa = −0.087 (9 draws, exact p = 0.660); span guard passed (regressor span 15.8×, primary
+  u_dc regressor). u_dc IS a stable, split-half-surviving, held-out-generalizing spike of
+  H_dc(L0, ppl) — and it does NOT order the banked coherent-draw damage spread. Prediction P4
+  (favourite #1, med credence) is a MISS, scored as information. Weight routes to Arm H and
+  the vqa H_field reading per the frozen branch.
+- **R-C2 = H_reversal-nonquadratic.** band1 white/dc per-direction ratio 0.56 (rule needed
+  ≥ 30×); band4 dc/white 2.54 (< 3). The S3 band×mode reversal is NOT a quadratic-order fact —
+  a clean, large statement bounding every quadratic account of the sequence axis.
+- **R-C4 = H_new-structure, all 10 probes.** Zero identifications against the named library
+  at 3× matched-rank Haar p95 (nulls ~0.036 vectors / rank-scaled subspaces). P7 (u_dc ~
+  mean-dir/γ family) — MISS. The stable spike set ships with its constructive handle (the
+  eigvec bank) as successor material.
+- R-C3 = PENDING-L14 (by design; adjudicates when the L8/L14 operator pass lands).
+
+Program-level: with C-1 and C-2 both landing on the "quadratic order does not carry it" side
+while the ppl operator's spikes are real and stable, the live weight shifts toward
+H_scale-separation — making Arm M's sealed rematch (R-M1) and Arm H's boundary hunt the
+decisive remaining reads. Nothing here touches them: their rules are frozen.
+
 ## E3d — 2026-07-12 — Gate-0 run 3: the FD error is TWO-TERM; per-loss protocol frozen
 
 Run 3 (fp32, uniform h=0.25) completed the error model: symmetric-FD error = quartic·h² +
