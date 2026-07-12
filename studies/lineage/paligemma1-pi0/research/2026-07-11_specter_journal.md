@@ -208,6 +208,24 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E15 — 2026-07-12 — CLOSEOUT: program complete
+
+Execution complete end-to-end per the frozen §9 order: D-suite (21/21) → freeze (9 arm tags @
+90dfba4) → Gate-0 → O(L0) → C-1 (MDE) → C-2/C-3/C-4 → S → H → O(L8/L14) → K → B → M-fit v2 →
+M-sealed (ONE exposure) → zero-forward unblind → critic fold (E14) → post-critic figure
+regeneration (12/12) → result doc `2026-07-12_specter_result.md` → BOTH registries updated
+(RESEARCH_INDEX entry 13 + lineage README narrative). Verdict summary: R-M1 ppl
+`H_operator-predicts` (Δρ +0.649 [+0.341, +0.802]) / vqa `H_neither`; R-O1 ppl `H_spikes` at
+L0+L14, L8 spike-free, vqa `H_field`; R-O2 key `H_theorem-verified` (2.3e-5), radial
+`H_skip-share-measured` (0.196); R-C1 `H_spike-not-carrier`; R-C2 `H_reversal-nonquadratic`;
+R-C3 `H_dial-miss`; R-C4 L0 `H_new-structure` + L14 ≡ band-1; R-S1 5/8 real, r_quad ≈ 0;
+R-H1 `H_boundary-dominated` (G 7×10²–9×10³, witnesses banked); R-K1 `H_core-generic` + U_wr
+stiff; R-B1 `H_no-collapse` + λ₁-dominance + common whitening β ≈ 3/4. Grid: 6 HIT / 8 MISS —
+both favourites among the dead, by their pre-named killers. Realized compute ≈ 9.3 single-GPU
+job-hours (L40S class) + r7i CPU jobs; fleet empty at close ($0 idle). Deliverable banks for
+successors: the operator bank (eigvecs/eigvals × site × mode × loss), the library bank, the
+Arm-H witness directions, the rho/task-visibility inputs — all content-hashed on S3.
+
 ## E14 — 2026-07-12 — CRITIC FOLD (before belief): 10 findings, all folded; two corrections
 ## of my own earlier entries
 
