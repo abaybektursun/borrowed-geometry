@@ -421,6 +421,115 @@ geometry, and forgetting-locus already found q/k-protection unmotivated for gene
   any structurally-new feature is invisible to a frozen text-SAE. The thread therefore TRAINS
   its own instruments (Delta-Crosscoder, Diff-SAE) when the question is "new vs re-weighted".
 
+### BISPEC — the susceptibility surface has three axes, and the biggest one was a mean shift (2026-07-10)
+
+REGRAIN's frontier proved that behavioural cost is not a function of perturbation size. BISPEC asked
+what it *is* a function of, proposing two coordinates: where in feature space the perturbation's power
+sits, and whether it is coherent or independent across token positions. The program measured that
+surface and adjudicated the two leads inside it. It found **three** coordinates, and it found that the
+two it started with are not independent.
+
+**The confirmatory result is narrow and it is clean.** On the sealed half, touched once, exactly one
+cell clears: removing *one shared random subspace* at every position costs **+7.60 ppl** more than
+removing an *independent subspace per token* at matched rank and per-token energy (CI-lo +5.28,
+BH p = 1.2e−10). A ratio of about two. That cell is the one coherent arm that induces **no mean
+shift**.
+
+The effect that looked like the headline — coherent Gaussian noise costing **174×** the ppl of iid
+noise at matched fidelity — **does not survive its own confidence interval**, on either half. Its
+three draws, at identical per-token energy, give Δppl of 2624, 24 and 52. That 110× spread is not
+noise: attention pooling, the mechanism the spec assigned, is *direction-blind* and predicts no spread
+at all, and with the **measured** `n_eff = 3.93` it must saturate once the coherence group exceeds ~4
+positions. The sweep climbs another 137.7× past that point. What scales that way is the **stream mean
+shift** a shared additive draw induces, whose norm grows like √g without bound. So the "sequence axis"
+is, in its loud part, a statement about the feature axis.
+
+**And then the same mechanism was refuted where it was expected to win.** Arm A reproduced REGRAIN
+R18's asymmetric direction exactly (σ₁ = 9.4337, +3σ vector norm 28.30, ΔVQA −0.4958) and tested it
+against a gain-matched null — a pure per-token rescale carrying no direction information at all, the
+author's own favoured explanation, given the first chance to win by design. It reproduces **0.4 %** of
+the collapse. R18's direction is nearly orthogonal to the residual covariance's top eigendirection
+(`|cos| = 0.1273`). Two mechanisms, two directions; the program was one measurement away from
+unifying them wrongly.
+
+Three instrument results transfer beyond this study. The **chordal Grassmann diameter cannot
+adjudicate energy-matched subspace nulls** — it saturates at √k in high ambient dimension, reading
+0.9962 where the energy-weighted metric reads 0.8864; the adjudicating object is the alignment of the
+removed-energy operators. Measured that way, **REGRAIN R1b's energy law survives its own kill-test**:
+at its operating point the level set is genuinely fat, so "direction-free at matched energy" was not a
+keyhole artifact. It gains a precise domain: the law holds *within* a level set and fails *across*
+them — deleting the single direction carrying 70.2 % of the trace costs 7× less perplexity than
+deleting the 575 directions carrying 14.8 %. And the dispersion of any energy-matched rank-k null is a
+function of `E/E_max(k)` alone *within a site* (spread ÷ range = 0.063 across a 32× rank span), so one
+cheap calibration curve tells a future study, with **zero forwards**, whether its null has room to
+falsify anything. That law's elegant site-free form was pre-registered with a kill condition and hit
+it.
+
+Arm W closes the triangle with two references instead of one. Against the parameter-free lazy-training
+curve, the consensus write over 24 fine-tunes puts **0.0027** of its energy on the direction carrying
+63 % of the input variance — lazy training is refuted on real fine-tunes. But bands 2–4 hold 2037 of
+2048 dimensions, so a random ΔW puts ~99.5 % of its energy there too; measured against *that*
+reference, the write is **enriched 4.5–251×** on the data's top band. Both are true, and the arm
+shipped with only the first: fine-tuning writes toward the data's principal axes, and two orders of
+magnitude less than theory demands.
+
+**The uncomfortable finding is about the program, not the model.** Eight rules here could not fail or
+could not mean what they said, and **five were written by this study**: a diameter that saturates at
+√k; a "both frozen levels" clause whose levels were filed under different keys; a matched-null
+threshold that was one-sided and unbounded above, so a null that annihilated the model (Δppl = 1e120,
+every random control at VQA = 0) "reproduced the collapse"; a routing branch whose enabling
+measurement was never taken; a positive-control anchor that compared a one-layer ablation to an
+all-layer constant — *the very cross-object error the amendment beside it had just diagnosed*; and a
+write profile with no random-ΔW reference. Four share one shape, **a floor with no ceiling**; two
+share another, **a comparison across objects**. Both were named in this program's charter by REGRAIN,
+three studies earlier.
+
+The lesson is not that one must be more careful. It is that **the rule's shape decides whether care is
+possible**: a threshold with no ceiling will eventually be satisfied by an instrument that has stopped
+measuring, and a constant lifted from another study's table will eventually be compared to something
+it never described. Every adjudicator now voids on saturation, over-shoot and dead controls; every
+matched null ships beside the realized coordinate that proves it matched; the weight-free dry-run
+(57/57) replays each event. Eight of twelve resolved blind predictions are misses, including the
+program's own headline — and the one prediction the gate was supposed to make trivially, that the
+positive control would re-detect, was right about the control and wrong about the gate.
+
+### ATLAS — the symmetries verify, the metric they imply doesn't predict, energy does (2026-07-11)
+
+BISPEC left a surface sampled cell by cell; ATLAS wrote the object down and made it stake sealed
+predictions. The theory block registered three exact invariances and five hypotheses-to-kill; the
+model family ran from an energy-only spline (M0) to a gauge-quotient banded metric (M2) plus a
+boundary term (M3), all frozen — parameters and per-cell numeric predictions — before a single
+sealed forward. Thirty never-run cells were then chosen *to maximize M2−M0 disagreement*.
+
+**The incumbent won on adversarial ground.** On the 20 valid sealed cells the energy model ranks
+damage at ρ_S = 0.695 while the gauge model reads 0.179 (Δρ = −0.517, CI [−0.994, −0.090]) —
+`H_energy-sufficient`, the strongest form of REGRAIN R1b's law ever measured. The loss mechanism
+is the finding: the gauge model carried band-1's banked full-band catastrophe onto the band's
+interior sub-bands, and the interior does almost nothing — **band sensitivity does not distribute
+over a band's energy shells**. Whatever carries it is direction-structure finer than any
+energy-shell refinement — the same unnamed carrier as Arm K's 110× coherent-draw spread, which
+ATLAS also showed is NOT the R18 boundary direction (all nine banked draws sit at
+⟨δ̄,v₁⟩₊ = 0) and NOT the dormant-gate reservoir (450 strictly-dormant gates at L0, 125 flipped
+by the traversal, capping them recovers 10.7 % of the collapse with an exact identity control).
+
+The symmetries themselves are real and now live-verified: radial-outward injection is inert at
+every amplitude (with a new sign-asymmetric boundary — inward motion past a token's norm inverts
+the token, Δppl ~1e165); a coherent post-RoPE key shift, injected exactly as the counter-rotated
+pre-RoPE vector, moves nothing. And the transport connection they imply is the study's tool win:
+**conjugating an ablation through the RMSNorm Jacobian closes 95.4 % of the V1r identity gap**
+(0.355 → 0.016) at 1/800th the ppl collateral — every cross-site subspace move in this lineage
+now has a licensed carry. Two more scoping results: the coherence transport factor is neither
+√n_eff nor a site constant (it vanishes outright at L14, ratio 0.981, while staying
+pooling-ordered within L0), and mid-stack level-set dispersion curves are site-stable (L8 equals
+L14 to 0.014 despite different spectra — the max-ent ensemble misses by 0.30 where the constant
+site-average lands at 0.03; whatever explains the stability is a new invariant candidate). The
+write law's premise verified while the law died: the data's top mode is gradient-starved
+(ρ₁ ≤ 2·10⁻³ everywhere, as derived), yet λρ predicts the banked write profile no better than λ.
+A9's mechanism got assigned by the curiosity slice: fine-grained error–token dependence, not
+lattice landing. Eight of fourteen registered predictions missed; as in BISPEC, the misses carry
+the program. Result `2026-07-11_atlas_result.md` · journal E0–E14 (critic pass
+PASS-WITH-CORRECTIONS, headline recomputed exactly from the artifact).
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +
