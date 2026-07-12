@@ -208,6 +208,25 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E11 — 2026-07-12 — ARM K: H_core-generic (favourite #2 dead) — and fine-tuning WRITES stiff
+
+`SPECTER_K_OK`: R-K1 = **H_core-generic**. The completion instrument validated (completion↔
+direct-quadform ρ = 0.927 on 32 probes); the K-FAC gate FAILED informatively (ρ = 0.103 ≪ 0.8
+→ the pre-specified direct-subsample de-scope; the Kronecker independence approximation does
+not hold on this architecture at these layers — an instrument result in its own right).
+Stiffness quantiles vs matched-rank Haar bands (F̄_dc(L0, ppl) via the gated completion):
+U_unt_residual q̄ = 0.601 vs band [0.459, 0.541] — SIGNIFICANTLY above (p ≈ 0) but far from
+the top-quartile the stiff-core hypothesis required → H_core-generic as frozen, reported as a
+WEAK stiffness enrichment; P8 (favourite #2) MISS. The inversion worth naming: **U_wr — the
+consensus WRITE subspaces — are strongly stiff** (o_proj q̄ = 0.802, down_proj 0.750, both far
+above band), while task footprint (0.397) and v₁ (0.916 inside its wide rank-1 band, p = 0.16)
+are generic. Fine-tuning WRITES into curvature-stiff directions; what it CONSERVES is barely
+enriched — curvature does not explain conservation (the data-side visibility/starvation account
+gets the strongest license yet, exactly the frozen branch's reading). Instrument note: the
+first K emission hit atlas_fit.bh_pass's thresh>0 boundary with resampled p = 0 exactly;
+repaired on our side with the (count+1)/(n+1) permutation convention and re-emitted (verdicts
+unchanged — deterministic seeds).
+
 ## E10 — 2026-07-12 — O(L8/L14) + final Arm C: mid-stack is spike-FREE; the dial misses at
 ## both sites; the L14 spikes are BAND-1 objects
 
