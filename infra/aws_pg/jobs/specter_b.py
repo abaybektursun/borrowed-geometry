@@ -180,6 +180,11 @@ def main():
         bank = torch.load(SS.fetch(f"{SS.SPECTER_O}/operator_bank.pt",
                                    "/tmp/specter/operator_bank.pt"),
                           map_location="cpu", weights_only=False)
+        bank2 = torch.load(SS.fetch(f"{SS.S3_BUCKET}/results/specter_o_l8l14/out/operator_bank.pt",
+                                    "/tmp/specter/operator_bank2.pt"),
+                           map_location="cpu", weights_only=False)
+        bank2.pop("_meta", None)
+        bank.update(bank2)
         fits = {}
         for key in bank:
             site = key.split("/")[0]
