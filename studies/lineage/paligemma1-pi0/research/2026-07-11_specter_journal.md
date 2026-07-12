@@ -127,6 +127,25 @@ round-trip is lossless), tolerance unchanged at 1e-2. jvp↔vjp consistency also
 Operator-batch builders made dtype-aware (pixel_values follow the model dtype). No frozen §6
 rule touched; this is Gate-0 instrument wiring. Relaunching Gate-0.
 
+## E3c — 2026-07-12 — Gate-0 run 2: fp32 wiring CERTIFIED on ppl; a real quartic on the
+## few-token vqa readout (measured, then step shrunk)
+
+Run 2 (fp32 FD): every ppl probe passed at rel ∈ [3.0e-3, 8.9e-3] (tol 1e-2) — the
+jvp→H_out→(vjp) wiring is correct, and run 1's failure is fully attributed to the bf16
+differencing floor (E3b), which is now measured and reported per run. The vqa probes read
+rel ∈ {0.011 (dc), 0.082 (dc), 0.107 (sin4), 0.509 (sin4)} — a genuine symmetric-FD QUARTIC
+residual: the vqa-CE loss reads ~1–5 answer tokens, so higher-order terms do not average out
+the way they do across 511 ppl positions, and the sin4 envelope's √2 local amplitude makes it
+worst. Two consequences: (i) instrument — the FD step is shrunk to h_rel = 0.25 (quartic ×1/16;
+fp32 floor far below), tolerance unchanged; (ii) science, banked for the record — the vqa
+readout is measurably NON-quadratic already at 0.05·rms coherent probes, which sharpens the
+stakes of R-M1's rematch (whether the exactly-measured quadratic form sets damage at 0.1–0.2·rms
+behavioural amplitudes is exactly what H_energy-sufficient-again would answer). Also green in
+run 2 before the halt: ppl anchor, `specter|` salt audit (zero sealed∩operator overlap),
+bit-level injector identity. Units repair committed in the same window: λ·T quadratic
+predictions use the realized item length (~771 incl. the 256-token image prefix + BOS), banked
+as `bank[_meta].T_mean_*`; the 512-token window constant was wrong by 1.5×. Relaunching (run 3).
+
 Frozen protocol details bound in code (E4 will carry Arm O's realized numbers): operator
 batches A=24/loss (A1/A2 = 12+12), B=12, wikitext windows T=512 (invcore construction) + VQA
 teacher-forced majority answers, discovery half only; Lanczos m=72 (restart m=144 once),
