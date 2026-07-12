@@ -348,7 +348,7 @@ def lanczos(matvec, d, m=LANCZOS_M, seed=0, device="cpu"):
     evals, S = evals[idx], S[:, idx]
     beta_last = betas[n_done - 1] if len(betas) >= n_done else 0.0
     resid = (beta_last * S[-1, :].abs()).double()
-    evecs = (Q[:, :n_done].double() @ S).float()
+    evecs = (Q[:, :n_done].double() @ S.to(Q.device)).float()
     evecs = evecs / evecs.norm(dim=0, keepdim=True).clamp_min(1e-12)
     return {"evals": evals, "evecs": evecs, "resid": resid,
             "alphas": alphas, "betas": betas, "m": n_done}
