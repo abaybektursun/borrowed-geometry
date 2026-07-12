@@ -208,6 +208,21 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E9 — 2026-07-12 — ARM H GREEN: H_boundary-dominated at G ≈ 10³–10⁴
+
+`SPECTER_H_OK` (g6e.4xlarge, 4335 s; run 2 — run 1 OOMed holding 8 backward graphs, fixed to
+per-item accumulation). Every (family × α) row lands H_boundary-dominated, adjudicated on the
+max-G row (coherent@0.1) as frozen: standard-battery re-measured damage of the found directions
+(the number of record) = 1388–1603 log-units vs matched-energy Bingham-typical 0.15–1.97 →
+**G ∈ [745, 9033]**; Q-ratio (found / own quadratic prediction along the found direction) ∈
+[171, 512]. The optimizer improves ~2×10⁴ over its own inits on the proxy; witness directions
+banked (witness_directions.pt — the exceptional set is now CONSTRUCTIVE). P11 (G > 2,
+H_boundary-dominated, med) HIT. Program synthesis at this point: the quadratic atlas measures
+cleanly and its spikes are causally real (E7), but behavioural damage at standard amplitudes is
+governed by boundary structure the quadratic form does not see (C-1, C-2, r_quad≈0, G≈10³⁻⁴) —
+the strongest constructive evidence for H_scale-separation yet; R-M1 remains the sealed
+registered adjudication.
+
 ## E8b — 2026-07-12 — M-fit v2 GREEN: the sealed rematch is frozen and sharp
 
 v2 (guard-clean corpus: 261 atlas + 20 atlas-sealed-disclosed + 56 specter_s; 40 saturated
