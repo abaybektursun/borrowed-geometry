@@ -193,7 +193,7 @@ def build_ppl_item(model, proc, device, wdict, install, holder):
     from infra.aws_pg.jobs.invariant_core_func import _locate_text_block
     inp = proc(text=[wdict["text"]], images=[wdict["blank"]], return_tensors="pt",
                padding=False).to(device)
-    inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
+    inp["pixel_values"] = inp["pixel_values"].to(next(model.parameters()).dtype)
     in_ids = inp["input_ids"][0]
     win_ids = wdict["win_ids"]
     n_text = int(win_ids.shape[0])
@@ -227,7 +227,7 @@ def build_vqa_item(model, proc, device, row, task, install, holder):
     ans = majority_answer(row)
     inp = proc(text=[prompt], images=[img], suffix=[ans], return_tensors="pt",
                padding=False).to(device)
-    inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
+    inp["pixel_values"] = inp["pixel_values"].to(next(model.parameters()).dtype)
     labels = inp["labels"][0].cpu()
     T = int(inp["input_ids"].shape[1])
     live = labels != -100

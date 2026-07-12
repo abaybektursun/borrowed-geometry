@@ -109,6 +109,24 @@ to match the manifest before any launch; no retroactive tag ever pointed anywher
 
 Gate-0 launched (p5.4xlarge→g6e fallback, results/specter_gate0).
 
+## E3b — 2026-07-12 — Gate-0 run 1 HALT: the FD differencing floor at bf16 (instrument finding)
+
+Gate-0 run 1 (g6e; p5 had no capacity) halted at the FD wiring check — the halt working as
+designed, and the failure pattern is itself a measurement: ppl probes showed rel ≈ 0.96
+DECREASING with probe amplitude (0.96 @ amp2 → ~0.87–0.93 @ amp4), i.e. q_fd = q + constant.
+Diagnosis: the symmetric-KL finite difference DIFFERENCES two bf16 forwards; any input change
+flips rounding decisions along the whole forward, every logit deviation contributes POSITIVE
+KL, and the resulting additive rounding-KL floor (~1e-3/token scale) exceeds the true quadratic
+signal (~4e-5 at 0.05·rms probes) by ~25×. The floor is a property of the DIFFERENCING method,
+not of the AD wiring: jvp/vjp compute exact derivatives along ONE forward and carry no
+differencing term. Repair (pre-registered response class "thresholds above the measured
+floor"): Gate-0 now (i) MEASURES and reports the bf16 differencing floor (one probe, ungated) —
+this is the production noise floor the spec requires thresholds to sit above — and (ii)
+certifies the wiring on an fp32 forward (same code path, dtype-independent; bf16↔fp32 weight
+round-trip is lossless), tolerance unchanged at 1e-2. jvp↔vjp consistency also moved to fp32.
+Operator-batch builders made dtype-aware (pixel_values follow the model dtype). No frozen §6
+rule touched; this is Gate-0 instrument wiring. Relaunching Gate-0.
+
 Frozen protocol details bound in code (E4 will carry Arm O's realized numbers): operator
 batches A=24/loss (A1/A2 = 12+12), B=12, wikitext windows T=512 (invcore construction) + VQA
 teacher-forced majority answers, discovery half only; Lanczos m=72 (restart m=144 once),

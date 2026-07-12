@@ -137,6 +137,11 @@ def main():
     rms = rep["identity"]["site_rms"]
 
     # ---- differentiation-path resolution + FD wiring check ------------------------
+    # The FD check DIFFERENCES two forwards, so at bf16 it carries an additive rounding-KL
+    # floor (~1e-3/token — measured below and reported as the production noise floor). The
+    # WIRING is certified on an fp32 forward: same code path, dtype-independent; AD itself
+    # (jvp/vjp along ONE forward) has no differencing floor. First Gate-0 run halted exactly
+    # here — journal E3b.
     with tm.stage("fd_check"):
         vqa_row = rows[disc_idx[0]]
         item_v = SS.build_vqa_item(model, proc, "cuda", vqa_row, vqa, install, holder)
@@ -157,44 +162,42 @@ def main():
             rep["path_resolution_error_func"] = repr(e)
             path = "manual"
         rep["diff_path"] = path
-        # frozen amplitude ladder: the KL must clear the bf16 noise floor while staying in the
-        # quadratic regime; a pass at ANY rung certifies the wiring (the rung is reported)
-        rep["fd_check"] = {"tol": SC.FD_REL_TOL, "ladder": {}}
-        fd_pass_amp = None
-        for amp in (1.0, 2.0, 4.0):            # ×(0.05·rms) probe scale
-            fd_rows = []
-            for i in range(FD_PROBES):
-                item = item0 if i % 2 == 0 else item_v
-                delta = _probe(i, item["T"]) * amp
-                q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=1.0)
-                fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd,
-                                "rel": rel})
-                print(f"[gate0] FD amp={amp} probe {i} ({item['loss']}): rel={rel:.2e}",
-                      flush=True)
-            mx = max(r["rel"] for r in fd_rows)
-            rep["fd_check"]["ladder"][str(amp)] = {"rows": fd_rows, "max_rel": mx}
-            _w()
-            if mx <= SC.FD_REL_TOL:
-                fd_pass_amp = amp
-                break
-        rep["fd_check"]["pass_amp"] = fd_pass_amp
-        rep["fd_check"]["max_rel"] = (rep["fd_check"]["ladder"][str(fd_pass_amp)]["max_rel"]
-                                      if fd_pass_amp else
-                                      min(v["max_rel"] for v in
-                                          rep["fd_check"]["ladder"].values()))
-        assert fd_pass_amp is not None, \
-            f"FD wiring check failed at every ladder rung on path={path} — halt"
+        # (i) the bf16 differencing floor, MEASURED (reported, not gated): q_fd − q at amp 1
+        q_b, qfd_b, rel_b = SC.fd_directional_check(item0, _probe(0, item0["T"]), path=path,
+                                                    h_rel=1.0)
+        rep["bf16_fd_floor"] = {"q": q_b, "q_fd": qfd_b, "rel": rel_b,
+                                "kl_floor_estimate": (qfd_b - q_b) / 2.0,
+                                "note": "additive rounding-KL per differenced forward pair; "
+                                        "production thresholds sit above this floor"}
+        print(f"[gate0] bf16 FD floor: q={q_b:.3e} q_fd={qfd_b:.3e}", flush=True)
+        # (ii) the wiring certification on the fp32 forward
+        model.float()
+        item0_f = SS.build_ppl_item(model, proc, "cuda", wins[0], install, holder)
+        item_v_f = SS.build_vqa_item(model, proc, "cuda", vqa_row, vqa, install, holder)
+        fd_rows = []
+        for i in range(FD_PROBES):
+            item = item0_f if i % 2 == 0 else item_v_f
+            delta = _probe(i, item["T"])
+            q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=1.0)
+            fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd, "rel": rel})
+            print(f"[gate0] FD fp32 probe {i} ({item['loss']}): rel={rel:.2e}", flush=True)
+        rep["fd_check"] = {"rows": fd_rows, "tol": SC.FD_REL_TOL, "dtype": "fp32",
+                           "max_rel": max(r["rel"] for r in fd_rows)}
+        assert rep["fd_check"]["max_rel"] <= SC.FD_REL_TOL, \
+            f"FD wiring check failed on fp32 path={path}: {rep['fd_check']['max_rel']}"
     _w()
 
-    # ---- jvp↔vjp consistency at the full 257k vocab (live §0.5-3) ------------------
+    # ---- jvp↔vjp consistency at the full 257k vocab (live §0.5-3; still fp32) -------
     with tm.stage("jvp_vjp_consistency"):
-        delta = _probe(0, item0["T"])
-        q_jvp = SC.ggn_quadform(item0, delta, path=path)
-        w = SC.ggn_vp_item(item0, delta, path=path)
+        delta = _probe(0, item0_f["T"])
+        q_jvp = SC.ggn_quadform(item0_f, delta, path=path)
+        w = SC.ggn_vp_item(item0_f, delta, path=path)
         q_vjp = float((delta.double() * w.double()).sum())
         rel = abs(q_jvp - q_vjp) / max(abs(q_jvp), 1e-30)
-        rep["jvp_vjp"] = {"q_jvp": q_jvp, "q_vjp": q_vjp, "rel": rel}
+        rep["jvp_vjp"] = {"q_jvp": q_jvp, "q_vjp": q_vjp, "rel": rel, "dtype": "fp32"}
         assert rel < 5e-2, f"jvp↔vjp inconsistency {rel} — Fisher/vjp wiring bug"
+        model.bfloat16()                       # production dtype restored (lossless round trip)
+        item0 = SS.build_ppl_item(model, proc, "cuda", wins[0], install, holder)
     _w()
 
     # ---- memory smoke: one full H_dc matvec on the half-batch ---------------------
