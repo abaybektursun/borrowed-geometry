@@ -119,8 +119,14 @@ def main():
                          "sign": c["sign"], "desc": desc, "sb16": sb16,
                          "damage_ppl": e["measured_log1p_dppl"],
                          "damage_vqa": e["measured_vqa_effect"]})
+        n_guard_dirty = 0
         for c in s_metrics["cells"]:
             if c["family"] != "spike" or "log1p_dppl" not in c:
+                continue
+            if c.get("saturated_ppl") or c.get("saturated_dead"):
+                # §4.3 inclusion rule: GUARD-CLEAN only — an obliterated cell's mean-NLL
+                # readout is not on the behavioural damage scale (E8); counted, never silent
+                n_guard_dirty += 1
                 continue
             al = abs(c.get("alpha", 0.1))
             desc = {k: 0.0 for k in AF.DESCRIPTOR_FIELDS}
@@ -136,6 +142,7 @@ def main():
         rep["corpus_counts"] = {}
         for r in rows:
             rep["corpus_counts"][r["source"]] = rep["corpus_counts"].get(r["source"], 0) + 1
+        rep["corpus_excluded"] = {"specter_s_guard_dirty_saturated": n_guard_dirty}
     _w()
 
     # ---- q values + links -------------------------------------------------------------
