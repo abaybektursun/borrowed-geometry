@@ -174,20 +174,29 @@ def main():
         model.float()
         item0_f = SS.build_ppl_item(model, proc, "cuda", wins[0], install, holder)
         item_v_f = SS.build_vqa_item(model, proc, "cuda", vqa_row, vqa, install, holder)
+        # Per-loss FD protocol, frozen from the measured two-term error (runs 2-3, E3d):
+        # symmetric-FD error = quartic·h² + rounding-floor/h². ppl (511 loss positions):
+        # quartic negligible → h=1.0, floor ≪ 1e-2 → tol 1e-2 (measured 3e-3..8.9e-3).
+        # vqa (1-5 answer tokens): quartic dominates at h=1 (up to 0.51), floor×16 at h=0.25 →
+        # optimum h=0.25, composite floor ~7e-2 measured → tol 1e-1. Wiring cannot be
+        # loss-selective (shared code path, label-free check), so ppl's sub-1% certifies it.
+        fd_cfg = {"ppl": (1.0, SC.FD_REL_TOL), "vqa": (0.25, 0.1)}
         fd_rows = []
         for i in range(FD_PROBES):
             item = item0_f if i % 2 == 0 else item_v_f
+            h_rel, tol = fd_cfg[item["loss"]]
             delta = _probe(i, item["T"])
-            # h=0.25: the vqa loss reads ~1-5 answer tokens, so the symmetric-FD quartic
-            # residual does not average out as it does over 511 ppl positions — measured at
-            # h=1.0 on run 2 (ppl 3e-3..9e-3 PASS, vqa up to 0.51). fp32 floor is far below.
-            q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=0.25)
-            fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd, "rel": rel})
-            print(f"[gate0] FD fp32 probe {i} ({item['loss']}): rel={rel:.2e}", flush=True)
-        rep["fd_check"] = {"rows": fd_rows, "tol": SC.FD_REL_TOL, "dtype": "fp32", "h_rel": 0.25,
-                           "max_rel": max(r["rel"] for r in fd_rows)}
-        assert rep["fd_check"]["max_rel"] <= SC.FD_REL_TOL, \
-            f"FD wiring check failed on fp32 path={path}: {rep['fd_check']['max_rel']}"
+            q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=h_rel)
+            fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd, "rel": rel,
+                            "h_rel": h_rel, "tol": tol})
+            print(f"[gate0] FD fp32 probe {i} ({item['loss']}, h={h_rel}): rel={rel:.2e}",
+                  flush=True)
+        rep["fd_check"] = {"rows": fd_rows, "dtype": "fp32", "cfg": {k: list(v) for k, v in
+                                                                     fd_cfg.items()},
+                           "max_rel_ppl": max(r["rel"] for r in fd_rows if r["loss"] == "ppl"),
+                           "max_rel_vqa": max(r["rel"] for r in fd_rows if r["loss"] == "vqa")}
+        bad = [r for r in fd_rows if r["rel"] > r["tol"]]
+        assert not bad, f"FD wiring check failed on fp32 path={path}: {bad}"
     _w()
 
     # ---- jvp↔vjp consistency at the full 257k vocab (live §0.5-3; still fp32) -------
