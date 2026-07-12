@@ -106,7 +106,8 @@ def main():
             return hook
         handles = [layers[L].register_forward_pre_hook(_mk(L), with_kwargs=True)
                    for L in range(18)]
-        wins = SS.wikitext_windows(proc, N_WIN)
+        wins = SS.wikitext_windows(proc, N_WIN, verify_proc=True)
+        rep["n_windows_dropped_unlocatable"] = wins[-1]["n_dropped_unlocatable"]
         import contextlib as _ctx
 
         @_ctx.contextmanager

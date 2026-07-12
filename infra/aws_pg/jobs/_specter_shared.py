@@ -151,14 +151,27 @@ def emit_family(rep, family_name, pvals, labels, q=0.10):
 # ---------------------------------------------------------------------------
 # Operator batches (spec §4.1) — B=1 forwards, no padding, manifests content-hashed.
 # ---------------------------------------------------------------------------
-def wikitext_windows(proc, n_windows, window=512, skip=0, gray=128):
+def _find_token_block(hay, needle):
+    """First index of `needle` as a contiguous block in `hay`, or None (no exceptions —
+    the verified-window data boundary below counts misses instead of raising)."""
+    n = needle.shape[0]
+    for pos in range(hay.shape[0] - n + 1):
+        if bool((hay[pos:pos + n] == needle).all()):
+            return pos
+    return None
+
+
+def wikitext_windows(proc, n_windows, window=512, skip=0, gray=128, verify_proc=False):
     """The invcore-FUNC window stream (same corpus walk, same text-block location), returned as
     construction dicts instead of scored. `skip` windows are consumed first (so batch B is
-    disjoint from batch A by construction)."""
+    disjoint from batch A by construction). `verify_proc=True` additionally runs the processor
+    and drops windows whose exact token block does not survive the tokenize→decode→retokenize
+    round trip (rare deep-corpus boundary effect; every drop counted in the returned dicts'
+    shared meta) — needed by consumers that walk far past the ppl gate's first 120 windows."""
     import torch
     from datasets import load_dataset
 
-    from infra.aws_pg.jobs.invariant_core_func import _blank_image, _locate_text_block
+    from infra.aws_pg.jobs.invariant_core_func import _blank_image
     tok = proc.tokenizer
     ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")
     text = "\n\n".join(t for t in ds["text"] if t.strip())
@@ -166,6 +179,7 @@ def wikitext_windows(proc, n_windows, window=512, skip=0, gray=128):
     blank = _blank_image(gray)
     out = []
     n_done = 0
+    n_dropped = 0
     for start in range(0, ids.size(0), window):
         if len(out) >= n_windows:
             break
@@ -179,8 +193,14 @@ def wikitext_windows(proc, n_windows, window=512, skip=0, gray=128):
         n_done += 1
         if n_done <= skip:
             continue
+        if verify_proc:
+            inp = proc(text=[window_text], images=[blank], return_tensors="pt", padding=False)
+            if _find_token_block(inp["input_ids"][0].cpu(), win_ids) is None:
+                n_dropped += 1
+                continue
         out.append({"text": window_text, "win_ids": win_ids, "blank": blank,
-                    "hash": hashlib.sha1(window_text.encode()).hexdigest()})
+                    "hash": hashlib.sha1(window_text.encode()).hexdigest(),
+                    "n_dropped_unlocatable": n_dropped})
     assert len(out) == n_windows, f"corpus exhausted: {len(out)} < {n_windows}"
     return out
 
