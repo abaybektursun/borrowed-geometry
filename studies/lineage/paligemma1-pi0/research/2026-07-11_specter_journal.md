@@ -208,6 +208,18 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E8b — 2026-07-12 — M-fit v2 GREEN: the sealed rematch is frozen and sharp
+
+v2 (guard-clean corpus: 261 atlas + 20 atlas-sealed-disclosed + 56 specter_s; 40 saturated
+cells excluded, counted): 343 candidates, 30 selected, per-cell predictions frozen in
+m_freeze.json v2. The adversarial selection concentrated exactly where the measured operator's
+kernel/channel claims stick their necks out against energy: rank-0 = FULL deletion of sub-band
+0 (removes 70% of residual energy; M0 predicts 6.25, M4 predicts ≈ 0.0 from the measured
+per-direction coldness), then k_low/q channel cells at both amplitudes (M4 ≈ 0.01–0.04 from
+the measured channel censuses + the RoPE-gauge kernel vs M0 ≈ 3.1). Frozen prediction ranges:
+M4 ∈ [−0.02, 2.61], M0 ∈ [1.68, 6.25] — both models spread, maximally disagreeing; the sealed
+battery (LAST GPU event) adjudicates R-M1.
+
 ## E7 — 2026-07-12 — ARM S GREEN: the spikes are causally REAL and quadratically LAWLESS
 
 `SPECTER_S_OK` (g6e.4xlarge, 1032 s). Promotion: 8 spikes pooled across modes at L0
