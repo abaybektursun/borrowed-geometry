@@ -23,7 +23,6 @@ N_STEPS = 40
 N_PROXY = 32
 ALPHAS = (0.1, 0.2)
 N_NULL = 4
-T_BAR = 512
 
 
 def main():
@@ -221,11 +220,11 @@ def main():
                 dvec = f["delta"].float().to(dev)
                 qn = SC.mode_quadform(items[:8], dvec, "dc", path=path) / \
                     float(dvec.norm() ** 2)
-                dnll = 0.5 * float(dvec.norm() ** 2) * qn * T_BAR
+                dnll = 0.5 * float(dvec.norm() ** 2) * qn * T_field
             else:
                 fields = [f["delta"].float().to(dev)[:it["T"]] for it in items[:8]]
                 qraw = SC.field_quadform(items[:8], fields, path=path)
-                dnll = 0.5 * qraw * T_BAR
+                dnll = 0.5 * qraw * T_field
             pred = math.log1p(base_ppl * (math.exp(min(dnll, 30.0)) - 1.0))
             typical = float(np.mean(nulls))
             G = dam / max(typical, 1e-9)

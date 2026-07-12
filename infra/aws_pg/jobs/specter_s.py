@@ -27,7 +27,6 @@ ALPHA_ADJ = 0.1
 N_BINGHAM = 4
 N_VQA_ITEMS = 200
 PROMOTE_DEDUP = 0.9
-T_BAR = 512
 
 
 def main():
@@ -102,13 +101,17 @@ def main():
         rep["promoted"] = [{"key": p["key"], "idx": p["idx"], "eval": p["eval"]}
                            for p in promoted]
         assert promoted, "no stable spikes to promote — Arm S has no subjects (report + close)"
+        # λ is normalized over the FULL item length (image prefix + text): use the banked
+        # realized T, never the 512-token text window
+        T_bar = bank["_meta"]["T_mean_ppl"]
+        rep["T_bar"] = T_bar
         # quadratic predictions journaled BEFORE any behavioural forward (§9.3)
         preds = []
         for i, p in enumerate(promoted):
             row = {"spike": i, "eval": p["eval"]}
             for al in ALPHAS:
                 eps_abs = al * rms * math.sqrt(d)
-                dnll = 0.5 * (eps_abs ** 2) * p["eval"] * T_BAR
+                dnll = 0.5 * (eps_abs ** 2) * p["eval"] * T_bar
                 dppl = base_ppl_anchor * (math.exp(min(dnll, 30.0)) - 1.0)
                 row[f"pred_log1p_dppl@{al}"] = math.log1p(dppl)
             preds.append(row)

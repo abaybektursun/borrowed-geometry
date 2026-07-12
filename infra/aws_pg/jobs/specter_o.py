@@ -402,6 +402,9 @@ def main():
             _w()
 
     with tm.stage("save_bank"):
+        bank["_meta"] = {"T_mean_ppl": sum(it["T"] for it in items["ppl"]) / len(items["ppl"]),
+                         "T_mean_vqa": sum(it["T"] for it in items["vqa"]) / len(items["vqa"]),
+                         "sites": sites, "diff_path": path}
         bank_hash = SS.save_operator_bank(out / "operator_bank.pt", bank)
         lib_hash = SS.save_operator_bank(out / "library_bank.pt", lib) if lib else None
         rep["bank_sha256"] = bank_hash
