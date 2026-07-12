@@ -240,8 +240,10 @@ def main():
                                    for _ in range(2000)])
             means = np.array([np.searchsorted(np.sort(haar_q), haar_q[idx]).mean() / len(haar_q)
                               for idx in null_means])
-            p_hi = float((means >= qbar).mean())
-            p_lo = float((means <= qbar).mean())
+            # (count+1)/(n+1): a resampled p is never exactly 0 (the parent bh_pass has a
+            # thresh>0 boundary that voids p=0 families — and 0 is statistically wrong anyway)
+            p_hi = float(((means >= qbar).sum() + 1) / (len(means) + 1))
+            p_lo = float(((means <= qbar).sum() + 1) / (len(means) + 1))
             return {"name": name, "rank": k, "qbar_quantile": qbar,
                     "haar_p05": float(np.quantile(means, 0.05)),
                     "haar_p95": float(np.quantile(means, 0.95)),
