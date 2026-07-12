@@ -189,6 +189,28 @@ while the ppl operator's spikes are real and stable, the live weight shifts towa
 H_scale-separation — making Arm M's sealed rematch (R-M1) and Arm H's boundary hunt the
 decisive remaining reads. Nothing here touches them: their rules are frozen.
 
+## E7 — 2026-07-12 — ARM S GREEN: the spikes are causally REAL and quadratically LAWLESS
+
+`SPECTER_S_OK` (g6e.4xlarge, 1032 s). Promotion: 8 spikes pooled across modes at L0
+(u_dc = spike0; evals 6.2e-5 → 5.7e-6; calibrated α_cal 0.031 → 0.103·rms). R-S1 as frozen
+(BH family 8×2, p emitted): **ppl leg 5/8 H_behaviourally-real** (spikes 0,1,2,3,5) — P9 (≥5
+of 8, med credence) HIT; vqa leg 5/8. The magnitudes are not marginal: at the matched-energy
+adjudication rung the spike cells read log(1+Δppl) ∈ [38, 1182] against Bingham em-null bands
+below 1.0 and rotated controls below 1.3. Caveat, reported not re-ruled: the three ppl
+H_not-direction-specific rows fire on the strict rotated-inside-band clause against a 4-draw
+band while the spike/rotated damage ratio is ~10³ — the frozen band is narrow, the verdicts
+stand as frozen, and the ratios are in the artifact for the result doc's caveat section.
+**r_quad = 0 for 7/8 spikes** (spike7: 0.05): even at 0.5·α_cal (≈ 0.016–0.05·rms) measured
+damage exceeds the operator's quadratic prediction by 1–3 orders — the quadratic-validity
+radius along spike directions is BELOW the smallest sampled rung, and P10's "< 0.2·rms"
+(med-high) is trivially hit for the wrong reason (the truth is much smaller still). Wild
+sign-asymmetry and amplitude non-monotonicity in the saturated rows (e.g. spike7: −1·α_cal
+saturates at mean-NLL 128 while +2·α_cal reads 20) — boundary-flavoured geometry, exactly what
+Arm H hunts. Program picture after O/C/S: the operator names REAL causal directions (S), which
+are NEW structure (C-4), but its quadratic magnitudes do not govern behavioural amplitudes
+(C-1, C-2, r_quad) — the H_scale-separation world, with R-M1's sealed rematch as the decisive
+registered read.
+
 ## E6 — 2026-07-12 — Arm S run 1: the spikes OBLITERATE at the frozen grid amplitudes
 ## (instrument overflow → saturation-safe readout + per-spike calibrated ladder; amendment,
 ## pre-unblind for this arm)
