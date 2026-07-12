@@ -189,6 +189,27 @@ while the ppl operator's spikes are real and stable, the live weight shifts towa
 H_scale-separation — making Arm M's sealed rematch (R-M1) and Arm H's boundary hunt the
 decisive remaining reads. Nothing here touches them: their rules are frozen.
 
+## E6 — 2026-07-12 — Arm S run 1: the spikes OBLITERATE at the frozen grid amplitudes
+## (instrument overflow → saturation-safe readout + per-spike calibrated ladder; amendment,
+## pre-unblind for this arm)
+
+Arm S's first spike cell (top H_dc spike, +0.05·rms coherent traversal) drove mean NLL past
+709 and the parent ppl instrument crashed on `math.exp` — the model is OBLITERATED at the
+lowest rung of the frozen α grid. This is itself a substantive reading: the operator's own
+quadratic prediction ½λ₁ε²T̄ ≈ 250 nats at α=0.05 SAID so (the pre-journaled prediction rows
+were capped at dnll=30), i.e. spike-aligned directions respond ~150× hotter per unit energy
+than the random-direction grammar cells the α grid was inherited from (λ₁/mean-direction =
+6.19e-5 / (trace/d = 4.0e-7) ≈ 154). Repairs, decided and executed before this arm wrote any
+cell number: (i) saturation-safe ppl readout program-wide for perturbed forwards
+(`safe_ppl_gate`: mean-NLL based; log(1+Δppl) → mean_nll exactly for mean_nll ≥ 30; dead cells
+become measurements with a `saturated_ppl` flag — Arm H's found-max directions and Arm M's
+adversarially-selected cells inherit it via `SpecterCellRunner`); (ii) per-spike CALIBRATED
+amplitude ladder: α_i solves ½λ_i(α·rms·√d)²T̄ = 1, rungs ±{0.5, 1, 2}·α_i (adjudication +
+nulls + rotated control at the 1·α_i rung, matched energy), plus the frozen 0.05 rung kept as
+a saturation-DOCUMENTATION row (safe readout). R-S1's rule and r_quad's 2×-band rule are
+unchanged; only the sampled amplitudes moved to where the estimands are measurable. The L8
+confirmatory battery and Arm H's re-measure switched to the safe readout in the same commit.
+
 ## E3d — 2026-07-12 — Gate-0 run 3: the FD error is TWO-TERM; per-loss protocol frozen
 
 Run 3 (fp32, uniform h=0.25) completed the error model: symmetric-FD error = quartic·h² +

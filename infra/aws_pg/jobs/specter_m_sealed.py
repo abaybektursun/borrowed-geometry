@@ -78,8 +78,8 @@ def main():
         base_ppl = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
         assert abs(base_ppl - SS.FUNC_BASE_PPL) < SS.PPL_TOL
         rep["reference"] = {"intact_vqa": intact["score"], "floor": floor, "base_ppl": base_ppl}
-        from infra.aws_pg.jobs._atlas_shared import CellRunner
-        runner = CellRunner(model, proc, vqa_task, sealed_rows, intact, floor, base_ppl, rep, _w)
+        runner = SS.SpecterCellRunner(model, proc, vqa_task, sealed_rows, intact, floor,
+                                      base_ppl, rep, _w)
         env = {"L": 0, "layers": layers, "basis": bands["basis"], "sb_slices": sb,
                "hbar": torch.as_tensor(sig["hbar"]), "rms": rms, "d": d,
                "channel_rms": g0["channel_rms_at_site"]["measured"],

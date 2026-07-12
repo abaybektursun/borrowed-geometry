@@ -22,8 +22,9 @@ import math
 import os
 import pathlib
 
-ALPHAS = (0.05, 0.1, 0.2)
-ALPHA_ADJ = 0.1
+SPEC_ALPHA_DOC = 0.05          # the frozen-grid rung, kept as the saturation-documentation row
+LADDER = (0.5, 1.0, 2.0)       # ×α_i, the per-spike calibrated ladder (½·λ_i·ε²·T̄ = 1 at rung 1)
+TARGET_DNLL = 1.0
 N_BINGHAM = 4
 N_VQA_ITEMS = 200
 PROMOTE_DEDUP = 0.9
@@ -105,21 +106,31 @@ def main():
         # realized T, never the 512-token text window
         T_bar = bank["_meta"]["T_mean_ppl"]
         rep["T_bar"] = T_bar
-        # quadratic predictions journaled BEFORE any behavioural forward (§9.3)
+        # AMENDMENT (journal E6, pre-unblind for this arm — it crashed before writing any cell
+        # number): the frozen α-grid {0.05,0.1,0.2}·rms was inherited from random-direction
+        # grammar cells; on spike-ALIGNED directions the operator's own quadratic prediction
+        # says those amplitudes obliterate the model (½λ₁ε²T ≈ 250 nats at α=0.05 — measured:
+        # mean NLL > 709, the parent instrument overflowed). Per spike i the ladder is
+        # calibrated to the quadratic boundary: α_i solves ½·λ_i·(α·rms·√d)²·T̄ = 1, rungs
+        # {0.5,1,2}·α_i (±), plus the frozen 0.05 rung as a saturation-documentation row.
+        # r_quad's rule is unchanged (largest rung within 2× of the prediction on log-damage).
         preds = []
         for i, p in enumerate(promoted):
-            row = {"spike": i, "eval": p["eval"]}
-            for al in ALPHAS:
+            a_cal = math.sqrt(2.0 * TARGET_DNLL / (p["eval"] * T_bar)) / (rms * math.sqrt(d))
+            alphas = [round(r * a_cal, 6) for r in LADDER] + [SPEC_ALPHA_DOC]
+            row = {"spike": i, "eval": p["eval"], "alpha_cal": a_cal, "alphas": alphas}
+            for al in alphas:
                 eps_abs = al * rms * math.sqrt(d)
                 dnll = 0.5 * (eps_abs ** 2) * p["eval"] * T_bar
-                dppl = base_ppl_anchor * (math.exp(min(dnll, 30.0)) - 1.0)
-                row[f"pred_log1p_dppl@{al}"] = math.log1p(dppl)
+                mean_nll_pred = math.log(base_ppl_anchor) + dnll
+                row[f"pred_log1p_dppl@{al}"] = SS.safe_log1p_dppl(mean_nll_pred,
+                                                                  base_ppl_anchor)
             preds.append(row)
         rep["quadratic_predictions"] = preds
         (out / "pre_unblind_s.json").write_text(json.dumps(
             {"row": "P9/P10", "predictions": preds,
-             "rule": ">=5 of 8 behaviourally real (med); r_quad < 0.2rms for majority"},
-            indent=2))
+             "rule": ">=5 of 8 behaviourally real (med); r_quad rule unchanged on the "
+                     "calibrated ladder"}, indent=2))
     _w()
 
     # ---- eval scaffold (CellRunner) ------------------------------------------------
@@ -137,8 +148,8 @@ def main():
         base_ppl = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
         assert abs(base_ppl - SS.FUNC_BASE_PPL) < SS.PPL_TOL
         rep["reference"] = {"intact_vqa": intact["score"], "floor": floor, "base_ppl": base_ppl}
-        from infra.aws_pg.jobs._atlas_shared import CellRunner
-        runner = CellRunner(model, proc, vqa_task, disc_rows, intact, floor, base_ppl, rep, _w)
+        runner = SS.SpecterCellRunner(model, proc, vqa_task, disc_rows, intact, floor, base_ppl,
+                                      rep, _w)
     _w()
 
     # ---- cells ----------------------------------------------------------------------
@@ -172,20 +183,23 @@ def main():
             gR = torch.randn(d, generator=gen, dtype=torch.float64)
             rot = (gR - (gR @ u) * u)
             rot = (rot / rot.norm()).float()               # same-norm rotated control
-            for al in ALPHAS:
-                for sign in (+1, -1):
+            prow = rep["quadratic_predictions"][i]
+            a_cal = prow["alpha_cal"]
+            alpha_adj = prow["alphas"][1]                  # the 1.0·α_i rung — adjudicated
+            for al in prow["alphas"]:
+                doc_rung = abs(al - SPEC_ALPHA_DOC) < 1e-12
+                for sign in ((+1, -1) if not doc_rung else (+1,)):
                     eps_abs = al * rms * math.sqrt(d)
-                    name = f"spike{i}/a{sign * al}"
-                    runner.run(name, dir_cell_ctx(sign * u.float(), eps_abs),
+                    runner.run(f"spike{i}/a{sign * al}", dir_cell_ctx(sign * u.float(), eps_abs),
                                family="spike", arm="spike", draw=i,
-                               skip_vqa=(abs(al - ALPHA_ADJ) > 1e-9),
-                               alpha=sign * al, spike=i)
-            eps_adj = ALPHA_ADJ * rms * math.sqrt(d)
+                               skip_vqa=(abs(al - alpha_adj) > 1e-12),
+                               alpha=sign * al, spike=i, doc_rung=doc_rung)
+            eps_adj = alpha_adj * rms * math.sqrt(d)
             for s, nv in enumerate(nulls):
                 runner.run(f"spike{i}/null{s}", dir_cell_ctx(nv, eps_adj),
-                           family="spike", arm="bingham_null", draw=s, alpha=ALPHA_ADJ, spike=i)
+                           family="spike", arm="bingham_null", draw=s, alpha=alpha_adj, spike=i)
             runner.run(f"spike{i}/rotated", dir_cell_ctx(rot, eps_adj),
-                       family="spike", arm="rotated", draw=0, alpha=ALPHA_ADJ, spike=i)
+                       family="spike", arm="rotated", draw=0, alpha=alpha_adj, spike=i)
     _w()
 
     # ---- R-S1 + r_quad ---------------------------------------------------------------
@@ -197,7 +211,8 @@ def main():
                     (alpha is None or abs(c.get("alpha", 9) - alpha) < 1e-9)]
         rs1, pvals, labels = {}, [], []
         for i in range(len(promoted)):
-            sp_cell = sel(i, "spike", ALPHA_ADJ)[0]
+            alpha_adj = rep["quadratic_predictions"][i]["alphas"][1]
+            sp_cell = sel(i, "spike", alpha_adj)[0]
             nul = sel(i, "bingham_null")
             rot = sel(i, "rotated")[0]
             for ro, key in (("ppl", "log1p_dppl"), ("vqa", "effect")):
@@ -234,14 +249,14 @@ def main():
         rquad = {}
         for i, prow in enumerate(rep["quadratic_predictions"]):
             best = 0.0
-            for al in ALPHAS:
+            for al in prow["alphas"]:
                 cs = [c for c in sel(i, "spike", al) + sel(i, "spike", -al)]
                 if not cs:
                     continue
                 meas = float(np.mean([c["log1p_dppl"] for c in cs]))
                 predv = prow[f"pred_log1p_dppl@{al}"]
                 if abs(meas - predv) <= math.log(2.0) and predv > 0:
-                    best = al
+                    best = max(best, al)
             rquad[f"spike{i}"] = best
         rep["r_quad"] = rquad
         n_real = sum(1 for k, v in rs1.items() if v["verdict"] == "H_behaviourally-real")
@@ -261,8 +276,8 @@ def main():
                 for ss in range(3):
                     hook = BC.make_hook_gaussian_group(0.1 * rms, 21 + 1000 * ss, g, d)
                     with BC.hook_at(layers, 8, hook):
-                        pv = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
-                    vals.append(math.log1p(max(pv - base_ppl, -0.99)))
+                        pv = SS.safe_ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)
+                    vals.append(SS.safe_log1p_dppl(pv["mean_nll"], base_ppl))
                 res[arm] = vals
             ratio = float(np.mean(res["coherent"]) / max(np.mean(res["iid"]), 1e-12))
             rep["l8_battery"] = {"registered_prediction_R_L8": pred_R,

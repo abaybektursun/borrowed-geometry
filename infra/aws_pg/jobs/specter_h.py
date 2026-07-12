@@ -195,8 +195,8 @@ def main():
                 hook = _FieldHook(fld)
                 ctx = lambda h=hook: BC.hook_at(layers, L, h)
             with ctx():
-                p = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
-            dam = math.log1p(max(p - base_ppl, -0.99))
+                pg_res = SS.safe_ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)
+            dam = SS.safe_log1p_dppl(pg_res["mean_nll"], base_ppl)
             # matched-energy null typical
             nulls = []
             for s in range(N_NULL):
@@ -213,8 +213,8 @@ def main():
                 else:
                     nhook = BC.make_hook_gaussian_group(f["alpha"] * rms, 1900 + s, 1, d)
                 with BC.hook_at(layers, L, nhook):
-                    pn = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
-                nulls.append(math.log1p(max(pn - base_ppl, -0.99)))
+                    pn = SS.safe_ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)
+                nulls.append(SS.safe_log1p_dppl(pn["mean_nll"], base_ppl))
             # quadratic prediction along the found direction: live quadform (discovery items)
             if f["family"] == "coherent":
                 dvec = f["delta"].float().to(dev)

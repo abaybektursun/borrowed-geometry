@@ -253,6 +253,84 @@ def batch_manifest(items_meta):
     return hashlib.sha256(blob).hexdigest()
 
 
+def safe_log1p_dppl(mean_nll, base_ppl):
+    """log(1 + (e^nll − base)) without overflow: exactly nll for nll ≥ 30 (error < 1e-12)."""
+    import math
+    if mean_nll >= 30.0:
+        return float(mean_nll)
+    return math.log1p(max(math.exp(mean_nll) - base_ppl, -0.99))
+
+
+def safe_ppl_gate(model, proc, device, n_seq=N_PPL_SEQ, _cache={}):
+    """The blank-image wikitext instrument with a SATURATION-SAFE readout: same windows, same
+    text-block location, same shifted-CE as `_ppl_blankimg`, but returns mean_nll and never
+    exponentiates an obliterated model into an OverflowError (Arm S's first spike cell measured
+    mean NLL > 709 — a legitimate reading the parent instrument cannot represent). Windows are
+    built once per (proc id, n_seq) and cached."""
+    import contextlib
+
+    import torch
+    key = (id(proc), n_seq)
+    if key not in _cache:
+        _cache[key] = wikitext_windows(proc, n_seq)
+
+    @contextlib.contextmanager
+    def _noop():
+        yield
+    nll_sum, n_tok = 0.0, 0
+    for wd in _cache[key]:
+        item = build_ppl_item(model, proc, device, wd, _noop, {})
+        with torch.no_grad():
+            logits = item["forward_fn"]()[0]
+        lab = item["labels"].to(logits.device)
+        live = lab != -100
+        lse = torch.logsumexp(logits[live].float(), dim=-1)
+        nll = lse - logits[live].float().gather(1, lab[live].unsqueeze(1)).squeeze(1)
+        nll_sum += float(nll.sum())
+        n_tok += int(live.sum())
+    mean_nll = nll_sum / n_tok
+    import math
+    return {"mean_nll": mean_nll, "n_tokens": n_tok,
+            "ppl": math.exp(min(mean_nll, 30.0)), "saturated": bool(mean_nll >= 30.0)}
+
+
+class SpecterCellRunner:
+    """The _atlas_shared.CellRunner contract with the saturation-safe ppl leg (mean-NLL readout;
+    dead cells are measurements, not crashes). Same record fields plus mean_nll/saturated_ppl."""
+
+    def __init__(self, model, proc, task, items, intact, floor, base_ppl, rep, writer,
+                 n_ppl_seq=N_PPL_SEQ):
+        self.model, self.proc, self.task = model, proc, task
+        self.items, self.intact, self.floor, self.base_ppl = items, intact, floor, base_ppl
+        self.rep, self._w, self.n_ppl_seq = rep, writer, n_ppl_seq
+
+    def run(self, name, ctx_factory, *, family, arm, draw=0, skip_vqa=False, **extra):
+        from infra.pg import inherit_pg1 as IP
+        r = None if skip_vqa else IP.eval_pg1(self.model, self.proc, self.task, self.items,
+                                              "cuda", ctx=ctx_factory())
+        with ctx_factory():
+            pg = safe_ppl_gate(self.model, self.proc, "cuda", n_seq=self.n_ppl_seq)
+        rec = {"cell": name, "family": family, "arm": arm, "draw": draw,
+               "ppl": pg["ppl"], "mean_nll": pg["mean_nll"],
+               "saturated_ppl": pg["saturated"],
+               "dppl": pg["ppl"] - self.base_ppl,
+               "log1p_dppl": safe_log1p_dppl(pg["mean_nll"], self.base_ppl), **extra}
+        if r is not None:
+            from infra.aws_pg.jobs._regrain_shared import effect_from, effect_se
+            span = self.intact["score"] - self.floor
+            assert span > 1e-3, "no dynamic range vs the dead floor — halt"
+            rec.update({"vqa": r["score"], "dvqa": r["score"] - self.intact["score"],
+                        "effect": effect_from(r["per_item"], self.intact["per_item"], self.floor),
+                        "effect_se": effect_se(r["per_item"], self.intact["per_item"], self.floor),
+                        "saturated_dead": bool((r["score"] - self.floor) / span < 0.02)})
+        self.rep.setdefault("cells", []).append(rec)
+        self._w()
+        print(f"[specter] {name} draw{draw}: log1p_dppl={rec['log1p_dppl']:+.3f}"
+              + (f" dVQA={rec['dvqa']:+.4f}" if r is not None else "")
+              + (" SATURATED" if rec["saturated_ppl"] else ""), flush=True)
+        return rec
+
+
 def clean_forward(item, d, device="cuda"):
     """Forward with the injector's delta EXPLICITLY zeroed. The holder is shared across probes,
     so a bare item['forward_fn']() after operator work would silently carry the LAST probe field
