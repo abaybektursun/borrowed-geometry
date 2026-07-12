@@ -66,6 +66,36 @@ decided now, before any tag exists):
 - **A6 (base tip).** science/specter branched at 40883fc (= c176cfb + one docs-only commit);
   §0's own recompute rule followed.
 
+## E2b — 2026-07-11 — D-suite iterations (caught defects, reported in full)
+
+Run 1 (r7i, results/specter_dryrun): 7/20 green, then `spectral_completion_vs_dense` failed with
+relative errors ~1e9–1e12 — root cause `lam[-kernel_dim:] = 0.0` at `kernel_dim=0` zeroes the
+ENTIRE planted spectrum (`-0 == 0`), so the dense reference was the zero operator. Fixture bug,
+not instrument bug; fixed with an explicit `if kernel_dim > 0`. Same run also confirmed the
+**load-bearing platform fact**: `torch.func.jvp/vjp` composes with the hook-injected forward
+under `torch.no_grad` on this stack — BOTH differentiation paths matched the dense GGN
+(`ggn_paths_vs_dense` green), so §0.5-1's primary path is viable and the manual double-backprop
+fallback is verified beside it.
+
+Run 2: 11/20 green, then `all_rule_branches_construct` caught a REAL rule defect:
+`adjudicate_rb1_collapse`'s peel-off scan broke at the first NON-violating layer from L0 and
+returned None on a planted mid-stack outlier. Frozen semantics repaired: peel-off = the highest
+layer violating the collapse against the top-layer reference. This is exactly the "construct
+every failure branch before any GPU" discipline paying — the defective rule would have
+mis-reported Arm B's headline.
+
+Desk-review catches folded in the same window (each committed before any GPU launch):
+(i) stale-probe-delta bug class — a shared injector holder kept the LAST probe field, so
+"clean" forwards in Arm O's radial-census capture, Arm K's Σ_y harvest, and Gate-0's channel-rms
+capture would have been silently perturbed; `clean_forward()` (explicit zeroing) is now the one
+sanctioned clean-forward path. (ii) Arm H's per-token field was sized to the 512-token text
+window but the L0 site sequence is ~771 positions (256 image tokens + BOS + text) — the field
+family would have crashed its first forward; field now sized to the realized max T. (iii)
+Gate-0's FD check got a frozen 3-rung amplitude ladder (0.05/0.1/0.2·rms) so the KL clears the
+bf16 noise floor without weakening the 1e-2 tolerance; the passing rung is reported.
+(iv) planted-kernel tolerance sized to fp32 matmul roundoff. (v) `.pgvenv` must be symlinked
+into fresh worktrees (launch-blocking; memory note written).
+
 Frozen protocol details bound in code (E3 will carry Arm O's realized numbers): operator
 batches A=24/loss (A1/A2 = 12+12), B=12, wikitext windows T=512 (invcore construction) + VQA
 teacher-forced majority answers, discovery half only; Lanczos m=72 (restart m=144 once),
