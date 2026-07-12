@@ -39,6 +39,8 @@ def main():
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--with-l8l14", action="store_true",
+                    help="merge the results/specter_o_l8l14 operator pass (second C run)")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -68,11 +70,24 @@ def main():
         lib = torch.load(SS.fetch(f"{SS.SPECTER_O}/library_bank.pt",
                                   "/tmp/specter/library_bank.pt"),
                          map_location="cpu", weights_only=False)
+        if a.with_l8l14:
+            o2 = json.loads(SS.fetch(f"{SS.S3_BUCKET}/results/specter_o_l8l14/out/metrics.json",
+                                     "/tmp/specter/o2_metrics.json").read_text())
+            assert o2.get("green"), "L8/L14 operator pass not green"
+            bank2 = torch.load(SS.fetch(f"{SS.S3_BUCKET}/results/specter_o_l8l14/out/operator_bank.pt",
+                                        "/tmp/specter/operator_bank2.pt"),
+                               map_location="cpu", weights_only=False)
+            bank_extra = bank2
+            o_metrics_dial_extra = o2.get("dial", {})
+        else:
+            bank_extra, o_metrics_dial_extra = {}, {}
         bk = json.loads(SS.fetch(SS.BISPEC_K, "/tmp/specter/bispec_k.json").read_text())
         bks = json.loads(SS.fetch(SS.BISPEC_K_SEALED, "/tmp/specter/bispec_ks.json").read_text())
         at = json.loads(SS.fetch(SS.ATLAS_T, "/tmp/specter/atlas_t.json").read_text())
         bs = json.loads(SS.fetch(f"{SS.S3_BUCKET}/results/bispec_s/out/metrics.json",
                                  "/tmp/specter/bispec_s.json").read_text())
+        bank.update(bank_extra)
+        o_metrics.setdefault("dial", {}).update(o_metrics_dial_extra)
     _w()
 
     # =======================================================================

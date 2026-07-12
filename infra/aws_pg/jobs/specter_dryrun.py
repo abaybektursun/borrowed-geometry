@@ -231,7 +231,8 @@ def _planted_operator(d=96, spikes=((0, 50.0), (1, 20.0)), bulk=1.0, kernel_dim=
     lam = torch.full((d,), bulk, dtype=torch.float64)
     for i, v in spikes:
         lam[i] = v
-    lam[-kernel_dim:] = 0.0
+    if kernel_dim > 0:                      # NB: lam[-0:] would zero EVERYTHING
+        lam[-kernel_dim:] = 0.0
     H = Q @ torch.diag(lam) @ Q.transpose(0, 1)
     return H, Q, lam
 
