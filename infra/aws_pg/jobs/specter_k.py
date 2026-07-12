@@ -66,6 +66,13 @@ def main():
         bank = torch.load(SS.fetch(f"{SS.SPECTER_O}/operator_bank.pt",
                                    "/tmp/specter/operator_bank.pt"),
                           map_location="cpu", weights_only=False)
+        # the L14 rows live in the second operator pass — required (KFAC_LAYERS = (0, 14))
+        bank2 = torch.load(SS.fetch(f"{SS.S3_BUCKET}/results/specter_o_l8l14/out/operator_bank.pt",
+                                    "/tmp/specter/operator_bank2.pt"),
+                           map_location="cpu", weights_only=False)
+        bank2.pop("_meta", None)
+        bank.update(bank2)
+        assert "L14/dc/ppl" in bank, "L14 operator rows missing — run the L8/L14 pass first"
         lib = torch.load(SS.fetch(f"{SS.SPECTER_O}/library_bank.pt",
                                   "/tmp/specter/library_bank.pt"),
                          map_location="cpu", weights_only=False)
