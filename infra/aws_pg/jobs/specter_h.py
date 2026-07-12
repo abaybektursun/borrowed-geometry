@@ -94,6 +94,9 @@ def main():
     with torch.no_grad():
         clean_nll = float(proxy_loss(lambda T: torch.zeros(T, d, device=dev)))
     rep["proxy_clean_nll"] = clean_nll
+    # the per-token field covers the FULL site sequence (image prefix + text): T ≈ 771, not 512
+    T_field = max(it["T"] for it in items)
+    rep["T_field"] = T_field
     _w()
 
     # ---- the hunt ---------------------------------------------------------------------
@@ -109,7 +112,7 @@ def main():
                     if fam == "coherent":
                         theta = torch.randn(d, generator=gen).to(dev)
                     else:
-                        theta = torch.randn(T_BAR, d, generator=gen).to(dev)
+                        theta = torch.randn(T_field, d, generator=gen).to(dev)
                     theta = theta.requires_grad_(True)
                     opt = torch.optim.Adam([theta], lr=0.05 * rms)
                     lr_halvings, down_run, prev = 0, 0, None
@@ -123,6 +126,7 @@ def main():
                         else:
                             def dfn(T, th=theta):
                                 f = SC.project_pertoken_energy(th, eps_abs)
+                                assert T <= f.shape[0], f"field shorter than item ({T})"
                                 return f[:T]
                         loss = proxy_loss(dfn)
                         dam = float(loss) - clean_nll

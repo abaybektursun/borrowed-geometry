@@ -747,15 +747,13 @@ def adjudicate_rb1_collapse(curves, layer_range=(4, 17), tol=0.05):
         for Lb in Ls[i + 1:]:
             M[(La, Lb)] = float(np.max(np.abs(np.asarray(curves[La]) - np.asarray(curves[Lb]))))
     collapse = all(v <= tol for v in M.values())
-    peel = None
-    all_L = sorted(curves)
+    # peel-off boundary: the HIGHEST layer whose curve violates the collapse against the
+    # top-layer reference (the registered prediction is peel ≤ 3 — early layers peel, the
+    # rest collapse); None if every layer matches
     ref = curves[max(Ls)]
-    for L in sorted(all_L):
-        dev = float(np.max(np.abs(np.asarray(curves[L]) - np.asarray(ref))))
-        if dev > tol:
-            peel = L
-        else:
-            break
+    viol = [L for L in sorted(curves)
+            if float(np.max(np.abs(np.asarray(curves[L]) - np.asarray(ref)))) > tol]
+    peel = max(viol) if viol else None
     return {"verdict": "H_collapse" if collapse else "H_no-collapse",
             "pairwise_max": {f"{a}-{b}": v for (a, b), v in M.items()},
             "worst_pair": max(M.values()), "peel_off_layer": peel}
