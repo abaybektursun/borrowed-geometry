@@ -61,9 +61,11 @@ def main():
         prov_o = f"operator_bank {o_m.get('bank_sha256', '')[:12]} | specter_o green={o_m.get('green')}"
         c_m = _fetch_json(f"{SS.S3_BUCKET}/results/specter_c/out/metrics.json", "fc.json")
         art = {"o": o_m, "c": c_m}
-        for nm in ("s", "h", "k", "b", "m_sealed"):
+        for nm in ("s", "h", "k", "b", "m_sealed", "m_unblind"):
             art[nm] = _fetch_json(f"{SS.S3_BUCKET}/results/specter_{nm}/out/metrics.json",
                                   f"f{nm}.json")
+        # the battery's rows live in m_sealed; the R-M1 statistics in the unblind artifact
+        art["m_sealed"]["rm1"] = art["m_unblind"]["rm1"]
 
     # ---- F-O1: spectrum panorama -------------------------------------------------------
     with tm.stage("F-O1"):

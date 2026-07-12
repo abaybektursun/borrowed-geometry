@@ -208,6 +208,35 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E13 — 2026-07-12 — SEALED UNBLINDING (R-M1): the operator PREDICTS on ppl where energy
+## carries ZERO information; vqa lands H_neither
+
+The battery ran ONCE on the `specter|` sealed half (20 scored + 1 VOID from the registered 30;
+every row durable in results/specter_m_sealed/out/metrics.json). Its in-job statistics crashed
+on a reachable estimator corner: BOTH frozen links' predictions are CONSTANT across the 20
+scored cells (the isotone links are flat over the selected region — the adversarial selection
+concentrated cells exactly where energy says "same damage everywhere"), and the parent
+fail-loud spearman asserts on all-tied input. Completion, executed as a ZERO-FORWARD
+adjudication-only job (specter_m_unblind; touched-once respected — no cell re-measured):
+ρ(all-tied, ·) := 0 — a constant predictor carries zero ordering information; same convention
+inside the pair bootstrap. Unblinded once:
+
+- **R-M1 ppl (headline): H_operator-predicts.** Δρ = +0.649, 10k-bootstrap CI [+0.341, +0.802];
+  ρ_M4 = 0.649 (perm p = 0.0013, BH-pass at q = 0.10); ρ_M0 = 0 — M0's ppl predictions are
+  all-tied on the scored set, i.e. **the energy law carries literally zero rank information on
+  the adversarial cells while the measured operator orders them at ρ = 0.65**. P12 HIT.
+- **R-M1 vqa: H_neither.** ρ_M4 = 0.267 (p = 0.120, BH-fail), ρ_M0 = 0 (tied) — the vqa anomaly
+  set v2, consistent with the vqa operator's H_field character (E4) and E3c's few-token
+  sensitivity.
+
+Realized program world (assembled from frozen branches, no forced unification): the measured
+quadratic operator IS predictive machinery on the primary readout at grammar amplitudes
+(R-M1 ppl) and its spikes are causally real (R-S1) — while the carrier hypothesis is false
+(R-C1), the sequence-axis reversal is non-quadratic (R-C2), the dial misses (R-C3), and the
+extreme-amplitude regime is boundary-dominated at G ≈ 10³–10⁴ (R-H1). The quadratic atlas
+governs generic directions; a non-quadratic exceptional set governs the extremes; conservation
+is not curvature-positioned (R-K1) but fine-tuning's writes are stiff.
+
 ## E12 — 2026-07-12 — ARM B GREEN: no 18-layer collapse; λ₁-dominance is the responsible
 ## feature; a COMMON sublinear whitening exponent
 
