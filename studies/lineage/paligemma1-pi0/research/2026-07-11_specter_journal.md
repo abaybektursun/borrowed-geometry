@@ -96,7 +96,20 @@ bf16 noise floor without weakening the 1e-2 tolerance; the passing rung is repor
 (iv) planted-kernel tolerance sized to fp32 matmul roundoff. (v) `.pgvenv` must be symlinked
 into fresh worktrees (launch-blocking; memory note written).
 
-Frozen protocol details bound in code (E3 will carry Arm O's realized numbers): operator
+## E3 — 2026-07-12 UTC — D-suite GREEN (21/21) → FREEZE
+
+D-suite run 3: all 21 checks green (`SPECTER_DRYRUN_OK`, results/specter_dryrun). Freeze
+executed per §0: frozen spec copy `infra/aws_pg/jobs/specter_spec_frozen.md`, manifest
+`specter_freeze.json`, spec sha256 `03c80852712898e691ad62a0cfe2831e13a10122964d724f3adc5159f8bab75b`,
+tags `specter-freeze-{gate0,o,c,k,s,h,m_fit,m_sealed,b}-2026-07-12` all at commit `90dfba4`
+on `science/specter`. `scripts/specter_check_freeze.py` green for gate0/o/m_sealed (run per-arm
+before every launch). One mechanical hiccup, disclosed: the UTC date rolled to 07-12 between
+manifest generation and tagging — first tag batch (dated 07-11) deleted UNPUSHED and recreated
+to match the manifest before any launch; no retroactive tag ever pointed anywhere but 90dfba4.
+
+Gate-0 launched (p5.4xlarge→g6e fallback, results/specter_gate0).
+
+Frozen protocol details bound in code (E4 will carry Arm O's realized numbers): operator
 batches A=24/loss (A1/A2 = 12+12), B=12, wikitext windows T=512 (invcore construction) + VQA
 teacher-forced majority answers, discovery half only; Lanczos m=72 (restart m=144 once),
 convergence = top-8 residuals ≤ 0.1·λ₁; held-out Rayleigh on stable clusters within top-16;
