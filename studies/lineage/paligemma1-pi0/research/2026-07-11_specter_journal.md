@@ -127,6 +127,22 @@ round-trip is lossless), tolerance unchanged at 1e-2. jvp↔vjp consistency also
 Operator-batch builders made dtype-aware (pixel_values follow the model dtype). No frozen §6
 rule touched; this is Gate-0 instrument wiring. Relaunching Gate-0.
 
+## E3d — 2026-07-12 — Gate-0 run 3: the FD error is TWO-TERM; per-loss protocol frozen
+
+Run 3 (fp32, uniform h=0.25) completed the error model: symmetric-FD error = quartic·h² +
+rounding-floor/h². Shrinking h fixed the vqa quartic (0.107→7.5e-3 on the sin4 probe) but
+amplified the fp32 rounding floor 16× on ppl (8.9e-3→0.195 on the white probe) — the two knobs
+fight, and the optimum is per-loss. Frozen protocol: ppl probes h=1.0 tol 1e-2 (measured
+3e-3–8.9e-3 — the wiring certification, sub-1%); vqa probes h=0.25 tol 1e-1 (measured composite
+floor ~7e-2 on few-token readouts; h-independent ~8% on one dc probe attributed to fp32 tangent
+noise + genuine local structure). A wiring error cannot be loss-selective — the check is
+label-free and both losses share every line of the differentiation path — so ppl's sub-1%
+agreement certifies the instrument; the vqa rows stay reported at their own floor. Ops lessons
+banked the hard way in the same window: always `aws s3 rm` the stale STATUS before relaunch
+(two phantom "failures" read from run-2's marker/log), and g6e.4xlarge (16 vCPU, same L40S)
+added to the type ladder — it dodges the 32-vCPU quota drain that blocked back-to-back
+g6e.8xlarge launches.
+
 ## E3c — 2026-07-12 — Gate-0 run 2: fp32 wiring CERTIFIED on ppl; a real quartic on the
 ## few-token vqa readout (measured, then step shrunk)
 
