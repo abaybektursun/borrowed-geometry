@@ -178,10 +178,13 @@ def main():
         for i in range(FD_PROBES):
             item = item0_f if i % 2 == 0 else item_v_f
             delta = _probe(i, item["T"])
-            q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=1.0)
+            # h=0.25: the vqa loss reads ~1-5 answer tokens, so the symmetric-FD quartic
+            # residual does not average out as it does over 511 ppl positions — measured at
+            # h=1.0 on run 2 (ppl 3e-3..9e-3 PASS, vqa up to 0.51). fp32 floor is far below.
+            q, qfd, rel = SC.fd_directional_check(item, delta, path=path, h_rel=0.25)
             fd_rows.append({"probe": i, "loss": item["loss"], "q": q, "q_fd": qfd, "rel": rel})
             print(f"[gate0] FD fp32 probe {i} ({item['loss']}): rel={rel:.2e}", flush=True)
-        rep["fd_check"] = {"rows": fd_rows, "tol": SC.FD_REL_TOL, "dtype": "fp32",
+        rep["fd_check"] = {"rows": fd_rows, "tol": SC.FD_REL_TOL, "dtype": "fp32", "h_rel": 0.25,
                            "max_rel": max(r["rel"] for r in fd_rows)}
         assert rep["fd_check"]["max_rel"] <= SC.FD_REL_TOL, \
             f"FD wiring check failed on fp32 path={path}: {rep['fd_check']['max_rel']}"
