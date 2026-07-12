@@ -199,10 +199,10 @@ def main():
         bank.update(bank2)
         fits = {}
         for key in bank:
+            if not key.endswith("/dc/ppl") or key.startswith("_"):
+                continue                       # filter BEFORE parsing (the '_meta' crash)
             site = key.split("/")[0]
             L = int(site[1:])
-            if not key.endswith("/dc/ppl"):
-                continue
             fe = np.asarray(bank[key]["evals_A1"][:64], float)
             se = np.asarray(spectra[L][:64], float)
             ok = (fe > 0) & (se > 0)
