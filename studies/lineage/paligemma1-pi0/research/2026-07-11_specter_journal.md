@@ -127,6 +127,34 @@ round-trip is lossless), tolerance unchanged at 1e-2. jvp↔vjp consistency also
 Operator-batch builders made dtype-aware (pixel_values follow the model dtype). No frozen §6
 rule touched; this is Gate-0 instrument wiring. Relaunching Gate-0.
 
+## E4 — 2026-07-12 — ARM O (L0) GREEN: the operator family measured (run 2; run 1 died on a
+## CPU-tridiagonal/CUDA-Krylov device mismatch the CPU-only D-suite could not exercise)
+
+`SPECTER_O_OK` (g6e.4xlarge, 8978 s job): 9 Lanczos estimates (m=72, full reorth), traces,
+censuses, gap rows, library + u_dc banked (operator_bank.pt + library_bank.pt, content-hashed).
+Realized structure at L0, per-unit-per-token-energy units:
+
+| mode | loss | top-2 evals | n_stable (R-O1) | trace | spectrum PR |
+|---|---|---|---|---|---|
+| dc   | ppl | 6.19e-5, 3.20e-5 | **2** | 8.23e-4 | 147 |
+| sin1 | ppl | 2.70e-5, 1.84e-5 | 1 | 6.57e-4 | 144 |
+| sin4 | ppl | 3.23e-5, 1.50e-5 | 3 | 5.47e-4 | 68 |
+| white| ppl | 1.74e-5, 0.98e-5 | 3 | 3.27e-4 | 107 |
+| dc   | vqa | 1.84e-2, 1.64e-2 | **0** | 3.72e-2 | 8.9 |
+| sin1 | vqa | 3.34e-2, 3.19e-2 | 0 | 6.67e-2 | 7.8 |
+| sin4 | vqa | 3.30e-2, 3.15e-2 | 0 | 6.02e-2 | 7.6 |
+| white| vqa | 1.60e-2, 1.53e-2 | 0 | 2.85e-2 | 7.3 |
+
+Readings (pre-C-1, no unblinding touched): (1) the ppl operator has STABLE extreme structure in
+every mode — R-O1 lands H_spikes on the primary readout, and u_dc exists (stable) for the MDE;
+(2) the vqa operator has NO stable average spikes in any mode — H_field on the vqa loss
+(item-conditional metric; its A1/A2 top eigenvalues disagreed ~4×, PR collapses to ~8 vs
+~70–150 on ppl) — consistent with E3c's few-token sensitivity and pre-registered as a reachable
+landing; (3) the quadratic coherence dial R(L0, ppl) = 2.51; (4) vqa susceptibility per unit
+energy is ~300× ppl's at the top of the spectrum. Next: specter_c (C-1 MDE + C-2 + C-4;
+C-3 waits on L14), specter_o L8/L14 pass, specter_s — C on r7i, the two GPU arms on
+concurrent g6e.4xlarge slots.
+
 ## E3d — 2026-07-12 — Gate-0 run 3: the FD error is TWO-TERM; per-loss protocol frozen
 
 Run 3 (fp32, uniform h=0.25) completed the error model: symmetric-FD error = quartic·h² +
