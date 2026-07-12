@@ -461,3 +461,53 @@ tangential twin (construction-matched reference); key-coherent census bulk = Haa
 Arm S promotion = stable spikes pooled over (mode, loss) at L0, dedup |⟨u,u'⟩|>0.9, top-8 by
 λ; Arm H adjudicated on the max-G row; Arm B rungs r·E_max(25), r ∈ {.05,.1,.2,.3,.5,.7},
 5 draws.
+
+## E16 — 2026-07-12 — POST-CLOSEOUT AUDIT (author-side verification pass; two prose corrections)
+
+Independent audit of the closed program against artifacts (S3, fuelos profile), by the spec
+author. Verified clean:
+
+- **Headline recomputed bit-exact from the sealed rows** (`specter_m_sealed/out/metrics.json` →
+  own Spearman implementation): ρ_M4 = 0.648888 (artifact match < 1e-9); M0_ppl constant = one
+  value 3.122431 across all 20 scored cells; CI [0.3408, 0.8022] read from
+  `specter_m_unblind`; independent 20k MC permutation p = 0.00075, consistent with the
+  artifact's 0.0013 (different draw count/seed).
+- **The ρ(all-tied):=0 completion is blind-safe and verdict-neutral**: the in-job statistic
+  FAILED LOUD on the all-tied corner (no silent number); the completion depends only on
+  prediction-side facts journaled pre-battery (m-freeze v2 per-cell numbers); the convention
+  commit (ef3c470) precedes the unblind commit (9deb691); ρ_M4 = 0.649 at p ≈ 1e-3 is
+  convention-free and `H_energy-sufficient-again` cannot fire for a flat predictor under any
+  completion.
+- **The flat-M0 story is a fitted fact, not a selection artifact**: the scored set spans BOTH
+  grammar amplitudes (17 at 0.1, 3 at 0.2; q_m0 ∈ {0.01, 0.04}, a 4× energy spread) and the
+  frozen isotone link maps both to the same 3.122431 — the corpus's damage–energy relation is
+  non-monotone over this range, so PAVA pooled the levels. Verified from the sealed rows'
+  `q_m0`/`pred` fields.
+- **Arm K and Arm C artifacts match every quoted number** (q̄ 0.6013 / 0.8020 / 0.7502 /
+  0.3968 / 0.9165; K-FAC gate ρ = 0.1026 n = 32; completion fidelity 0.9267; τ_ppl 0.200,
+  τ_vqa −0.087, span 63.0047).
+- **Post-critic regeneration executed in order**: critic fold ee2cbb7 at 07:50:33 → figures
+  re-uploaded 07:51:43 → registries dea23aa 07:53:35 → closeout 5c37cd5 07:54:12. Nine freeze
+  tags @ 90dfba4; per-stage gpu_seconds present in the fetched artifacts.
+
+Two corrections applied (result doc R12 + caveats; RESEARCH_INDEX entry 13):
+"both frozen links' predictions are CONSTANT" read as *M4-and-M0 both constant* — impossible
+given ρ_M4 = 0.649; it meant M0's two per-readout links. Rewritten as "M0's predictions are
+CONSTANT on the scored set, on both readout links," with the amplitude-pooling fact added
+(17×0.1 + 3×0.2 → one pooled prediction). No verdict, number, or figure changes.
+
+Composition note for the record (no doc edit; both statements already stand in their own
+scopes): SPECTER's sealed headline COMPOSES with ATLAS's rather than reversing it. ATLAS R7:
+across wide energy ranges, per-token energy orders damage (ρ = 0.695) and the fitted gauge
+sketch does not. SPECTER R12: the grammar's entire amplitude range sits inside ONE effective
+energy level set (the isotone link is flat there), and inside that level set the MEASURED
+operator orders damage (ρ = 0.649) where energy is silent by construction. Together: energy
+law ACROSS level sets, operator ordering WITHIN a level set — the two-regime picture R1b/S6
+first bounded, now with both regimes carrying a sealed instrument.
+
+Successor rule (spec-author checklist, third occurrence of the class): every rank/correlation
+statistic in a frozen rule must define its degenerate-input completion (all-tied, n < 3,
+zero-variance) AT FREEZE, and the D-suite must construct that corner. The ρ(all-tied) corner
+was the author's spec gap here, as the em-saturation corner was REGRAIN's and the range-guard
+reference was ATLAS's. Executor handling this time (fail-loud → zero-forward completion job →
+disclosure in caveats) is the template.

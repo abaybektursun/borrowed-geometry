@@ -124,8 +124,10 @@ quadforms). [specter_k]
 H_operator-predicts).** On 20 valid never-run cells selected adversarially to maximize
 |M4 − M0| rank disagreement (1 VOID from the registered 30; sealed half touched once):
 Δρ = +0.649, 10k-bootstrap CI [+0.341, +0.802], ρ_M4 = 0.649 (perm p = 0.0013, BH-pass),
-ρ_M0 = 0.000 — both frozen links' predictions are CONSTANT on the scored set (the isotone
-energy link is flat exactly where the selection concentrated), so the energy law carries zero
+ρ_M0 = 0.000 — M0's predictions are CONSTANT on the scored set, on both readout links (the
+scored set spans both grammar amplitudes — 17 cells at 0.1, 3 at 0.2, a 4× energy spread — and
+the isotone energy link assigns the two levels one pooled value: within the guard-clean corpus
+this entire energy range sits inside a single effective level set of the energy law), so the energy law carries zero
 rank information where the measured operator orders the cells at ρ = 0.65 (P12 hit). The vqa
 leg lands H_neither (ρ_M4 = 0.267, p = 0.120, BH-fail) — the vqa anomaly set, consistent with
 R4's H_field. M4 has zero fitted directional parameters: every directional claim in it is a
@@ -189,7 +191,7 @@ p = 0 (use (c+1)/(n+1); E11).
 One model (PG1); operator claims are batch-averaged quadratic statements at three sites from
 12+12-item halves; the vqa FD rows are reported at their measured composite floor (max 0.124),
 gated on the ppl leg; Arm S's "not-direction-specific" rows ride a 4-draw null band; the sealed
-adjudication uses the disclosed ρ(all-tied) := 0 domain completion (both links constant on the
+adjudication uses the disclosed ρ(all-tied) := 0 domain completion (M0 constant on the
 scored set — itself a finding about energy's flatness there); Arm K reports at the
 direct-subsample scope (K-FAC gate failed at ρ = 0.103); Arm B's convention is NOT ATLAS-R10's
 (rank-25 level-set dispersion vs their two-site statistic) — R13 bounds our convention only;
