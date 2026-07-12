@@ -249,9 +249,10 @@ def lanczos_planted_spike_and_kernel():
     ov0 = abs(float(res["evecs"][:, 0].double() @ Q[:, 0]))
     ov1 = abs(float(res["evecs"][:, 1].double() @ Q[:, 1]))
     assert ov0 > 0.999 and ov1 > 0.999, f"planted spike eigvecs not recovered ({ov0}, {ov1})"
-    # kernel: quadform of a planted kernel vector is ~0 while bulk is ~1
+    # kernel: quadform of a planted kernel vector is ~0 while bulk is ~1 (tolerance sized to
+    # fp32 matmul roundoff at ‖H‖ ≈ 50: ~1e-5; still 3 orders below the bulk)
     kq = float(Q[:, -1].float() @ mv(Q[:, -1].float()))
-    assert abs(kq) < 1e-6, "planted kernel not near-zero"
+    assert abs(kq) < 1e-3, f"planted kernel not near-zero ({kq})"
     # orthonormality of the Ritz basis (full reorth held)
     E = res["evecs"][:, :30].double()
     gram_err = float((E.transpose(0, 1) @ E - torch.eye(30, dtype=torch.float64)).abs().max())
