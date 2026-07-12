@@ -206,7 +206,7 @@ def main():
 
         h3 = layers[L].self_attn.register_forward_pre_hook(pre_site, with_kwargs=True)
         with torch.no_grad():
-            item0["forward_fn"]()
+            SS.clean_forward(item0, d)                    # zero the shared holder (stale-probe bug)
         h3.remove()
         hs16 = site_cap["hs"].to(torch.bfloat16)
         ch = {"k": float(layers[L].self_attn.k_proj(hs16).float().pow(2).mean().sqrt()),

@@ -234,7 +234,7 @@ def main():
                 for i, itx in enumerate(A):
                     h = layers[L].register_forward_pre_hook(_cap(i), with_kwargs=True)
                     with torch.no_grad():
-                        itx["forward_fn"]()
+                        SS.clean_forward(itx, d)          # zero the shared holder (stale-probe bug)
                     h.remove()
                 rad_fields = [eps_probe * xcache[i] / xcache[i].norm(dim=-1, keepdim=True)
                               for i in range(len(A))]

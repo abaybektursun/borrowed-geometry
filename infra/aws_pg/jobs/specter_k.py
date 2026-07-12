@@ -120,7 +120,7 @@ def main():
             hooks.append(layers[L].mlp.gate_proj.register_forward_pre_hook(_mk(f"mlp/L{L}")))
         with torch.no_grad():
             for it in items[:12]:
-                it["forward_fn"]()
+                SS.clean_forward(it, d)                   # zero the shared holder (stale-probe bug)
         for h in hooks:
             h.remove()
         for k in grams:

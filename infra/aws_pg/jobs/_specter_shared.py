@@ -253,6 +253,16 @@ def batch_manifest(items_meta):
     return hashlib.sha256(blob).hexdigest()
 
 
+def clean_forward(item, d, device="cuda"):
+    """Forward with the injector's delta EXPLICITLY zeroed. The holder is shared across probes,
+    so a bare item['forward_fn']() after operator work would silently carry the LAST probe field
+    into a 'clean' capture — this is the one sanctioned way to run a clean forward on an
+    operator item."""
+    import torch
+    item["holder"]["delta"] = torch.zeros(item["T"], d, device=device)
+    return item["forward_fn"]()
+
+
 # ---------------------------------------------------------------------------
 # The operator bank — the first-class deliverable other programs consume.
 # ---------------------------------------------------------------------------
