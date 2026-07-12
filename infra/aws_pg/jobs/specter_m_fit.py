@@ -96,6 +96,9 @@ def main():
     chan_census = o_metrics["channel_census"]["L0/ppl"]
     sb = [tuple(x) for x in corpus["subband_slices"]]
     rmass = corpus["radial_mass_by_subband"]
+    sig = SS.load_sigma_bank("L0", workdir="/tmp/specter")
+    spectrum_l0 = torch.as_tensor(sig["spectrum"], dtype=torch.float64)   # REAL spectrum: the
+    # delete-cell descriptor's removed-energy term depends on it (a flat fake would distort it)
     _w()
 
     # ---- corpus rows (each with q_M0, q_M4, damages) --------------------------------
@@ -111,7 +114,7 @@ def main():
             c = e["cell"]
             desc, sb16 = AF.grammar_cell_descriptor(c, {
                 "d": 2048, "sb_slices": sb, "radial_mass_by_sb": rmass,
-                "retention_by_channel": {}, "spectrum": torch.tensor([1.0] * 2048)})
+                "retention_by_channel": {}, "spectrum": spectrum_l0})
             rows.append({"cell_id": f"atlas_sealed/{e['key']}", "source": "atlas_sealed_disclosed",
                          "sign": c["sign"], "desc": desc, "sb16": sb16,
                          "damage_ppl": e["measured_log1p_dppl"],
@@ -191,7 +194,7 @@ def main():
             k = e["reason"]
             rep["grammar"]["excluded_reasons"][k] = rep["grammar"]["excluded_reasons"].get(k, 0) + 1
         env = {"d": 2048, "sb_slices": sb, "radial_mass_by_sb": rmass,
-               "retention_by_channel": {}, "spectrum": torch.tensor([1.0] * 2048)}
+               "retention_by_channel": {}, "spectrum": spectrum_l0}
         preds = []
         for c in cands:
             desc, sb16 = AF.grammar_cell_descriptor(c, env)
