@@ -31,22 +31,31 @@ SWAP_R = (1, 8, 64)
 
 
 def dispersion_curve(spectrum, evecs, rungs=RUNGS, k=RANK, n_draws=N_DRAWS, seed0=500):
-    """The house level-set dispersion curve from a spectrum (frames sampled in the eigenbasis —
-    Σ is diagonal there, exact)."""
+    """The house level-set dispersion curve from a spectrum. Everything runs in ASCENDING
+    eigenvalue order (the eigh convention max_removable_energy flips internally — passing a
+    descending spectrum silently computes E_max from the BOTTOM-k, the run-2 bug). Rung targets
+    are clamped into the sampler's numerically reachable range (flat deep-layer spectra have
+    narrow ranges); realized targets returned beside the curve."""
     import torch
 
-    from infra.pg.bispec_core import energy_dispersion, max_removable_energy, sample_level_set
-    lam = torch.as_tensor(spectrum, dtype=torch.float64).clamp_min(0)
-    Sigma_diag = torch.diag(lam)
-    eig = (lam, torch.eye(lam.shape[0], dtype=torch.float64))
-    E_max = max_removable_energy(Sigma_diag, k, eig=(lam, eig[1]))
-    curve = []
+    from infra.pg.bispec_core import (energy_dispersion, max_removable_energy,
+                                      sample_level_set, sample_level_set_raw)
+    lam_asc = torch.as_tensor(spectrum, dtype=torch.float64).clamp_min(0).sort().values
+    d_ = lam_asc.shape[0]
+    Sigma_diag = torch.diag(lam_asc)
+    eig = (lam_asc, torch.eye(d_, dtype=torch.float64))
+    E_max = max_removable_energy(Sigma_diag, k, eig=(lam_asc, None))
+    _, E_lo = sample_level_set_raw(Sigma_diag, k, -30.0, seed=0, eig=eig)
+    _, E_hi = sample_level_set_raw(Sigma_diag, k, 30.0, seed=0, eig=eig)
+    curve, realized = [], []
     for r in rungs:
-        frames = [sample_level_set(Sigma_diag, k, r * E_max, seed=seed0 + s, eig=eig)[0]
+        target = min(max(r * E_max, E_lo * 1.02), E_hi * 0.999)
+        frames = [sample_level_set(Sigma_diag, k, target, seed=seed0 + s, eig=eig)[0]
                   for s in range(n_draws)]
         disp = energy_dispersion(frames, Sigma_diag)
         curve.append(disp["mean_distance"])
-    return curve, E_max
+        realized.append(target)
+    return curve, E_max, realized
 
 
 def main():
@@ -141,14 +150,16 @@ def main():
 
     # ---- curves + collapse + peel-off ------------------------------------------------
     with tm.stage("curves"):
-        curves, emax = {}, {}
+        curves, emax, realized_t = {}, {}, {}
         for L in range(18):
-            c, em = dispersion_curve(spectra[L], None)
+            c, em, rt = dispersion_curve(spectra[L], None)
             curves[L] = c
             emax[L] = em
+            realized_t[L] = rt
             print(f"[b] L{L}: curve={[round(x, 4) for x in c]} E_max={em:.3f}", flush=True)
         rep["curves"] = {str(L): curves[L] for L in curves}
         rep["E_max_rank25"] = {str(L): emax[L] for L in emax}
+        rep["realized_targets"] = {str(L): realized_t[L] for L in realized_t}
         rep["rb1"] = SC.adjudicate_rb1_collapse(curves)
         print(f"[b] R-B1 {rep['rb1']['verdict']} peel={rep['rb1']['peel_off_layer']}",
               flush=True)
@@ -165,7 +176,7 @@ def main():
         for r in SWAP_R:
             hy = spectra[out_L].clone()
             hy[:r] = spectra[ref_L][:r]
-            c_hy, _ = dispersion_curve(hy, None)
+            c_hy, _, _ = dispersion_curve(hy, None)
             rows_h[f"top{r}_from_L{ref_L}_into_L{out_L}"] = {
                 "curve": c_hy,
                 "dev_to_ref": float(np.max(np.abs(np.asarray(c_hy) -
