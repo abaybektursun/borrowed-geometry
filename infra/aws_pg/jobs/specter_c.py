@@ -102,13 +102,16 @@ def main():
         u_dc = u_dc / u_dc.norm()
 
         def _coherent_cells(metrics):
+            # the 6 unique discovery vectors live under TWO families: (P1, benign) and the
+            # g-sweep's fully-coherent rung (P1g, g=None → arm 'coherent', mid) — verified
+            # against the parent artifact's cell taxonomy (E5)
             return [c for c in metrics["cells"]
-                    if c.get("family") == "P1" and c.get("arm") == "coherent"]
+                    if c.get("family") in ("P1", "P1g") and c.get("arm") == "coherent"]
 
         disc_cells = _coherent_cells(bk)
         sealed_cells = _coherent_cells(bks)
-        assert disc_cells and sealed_cells, \
-            f"P1 coherent cells missing (disc={len(disc_cells)}, sealed={len(sealed_cells)})"
+        assert len(disc_cells) == 6, f"expected the 6 unique discovery coherent draws, got {len(disc_cells)}"
+        assert len(sealed_cells) == 3, f"expected 3 sealed coherent draws, got {len(sealed_cells)}"
         rows = []
         for src, cells in (("disc", disc_cells), ("sealed", sealed_cells)):
             for c in cells:
@@ -234,7 +237,9 @@ def main():
         haar = haar / haar.norm(dim=1, keepdim=True)
         vec_objs, sub_objs = {}, {}
         for name, ten in lib.items():
-            if not isinstance(ten, torch.Tensor):
+            if not isinstance(ten, torch.Tensor) or name == "u_dc":
+                # u_dc is THIS program's own measurement — a probe, never a library object
+                # (the first run self-identified every spike with it; E5)
                 continue
             t = ten.double()
             if t.dim() == 1 or (t.dim() == 2 and t.shape[1] == 1):
@@ -268,6 +273,10 @@ def main():
             census[pname] = row
         rep["c4_census"] = census
         rep["c4_haar_p95"] = nulls
+        # operator-INTERNAL alignment (descriptive, not identification): every spike vs u_dc
+        u0 = lib["u_dc"].double()
+        u0 = u0 / u0.norm()
+        rep["c4_udc_alignment"] = {p: abs(float(u @ u0)) for p, u in probes.items()}
         adjs = {}
         for pname, row in census.items():
             adjs[pname] = SC.adjudicate_rc4(row, nulls)
