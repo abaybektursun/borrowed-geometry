@@ -208,6 +208,28 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E14 — 2026-07-12 — CRITIC FOLD (before belief): 10 findings, all folded; two corrections
+## of my own earlier entries
+
+An independent artifact-vs-doc verification of the result document returned 10 discrepancies;
+every one is folded into the doc and none moves a frozen verdict. The two that correct MY OWN
+earlier journal prose (the narrative-ahead-of-artifact failure mode, caught): (i) E6 attributed
+run-1's exp-overflow crash to "the first spike cell (spike0, +0.05·rms)" — the crash preceded
+the cell's log line, so the failing cell is unidentifiable; the final battery shows saturation
+at the 0.05 rung is spike-DEPENDENT (spikes 2/4/6 read mean NLL 799–972 there; spike0 reads
+37.3), and E6's "½λ₁ε²T̄ ≈ 250 nats" figure used the pre-calibration formula and is not
+artifact-derivable — the banked prediction for spike0@0.05 is 2.57 nats total (pred_log1p 5.61)
+vs ≈34 measured (13× non-quadratic). (ii) E5/doc quoted the C-1 span guard as 15.8× — that is
+the benign-level-only span; the banked guard statistic is 63.0×. Also folded: the R9 damage
+ranges restated exactly per verdict class ([37.7, 688] for the five real rows; [4.8, 1182]
+overall), the measured/pred ratio at calibrated rungs (0.5×–400×, spike-dependent), spike7's
+not-direction-specific row at only 3.8× rotated ratio, G-range 7×10²–9×10³, u_dc ≤ 0.072,
+"4.6 orders" for R2, and the S-family BH emission defect (normal-approx p underflow → parent
+bh_pass boundary; verdicts unaffected; disclosed in the doc — the K family was re-emitted
+corrected on S3 before this fold, my stale local copy notwithstanding). Post-critic artifact
+regeneration: the figure suite re-rendered after these folds (no figure-displayed number
+changed; regeneration run regardless per the house post-critic rule).
+
 ## E13 — 2026-07-12 — SEALED UNBLINDING (R-M1): the operator PREDICTS on ppl where energy
 ## carries ZERO information; vqa lands H_neither
 
