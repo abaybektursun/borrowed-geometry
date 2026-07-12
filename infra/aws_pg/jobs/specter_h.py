@@ -76,21 +76,20 @@ def main():
         base_ppl = IP.ppl_gate(model, proc, dev, n_seq=SS.N_PPL_SEQ)["ppl"]
         assert abs(base_ppl - SS.FUNC_BASE_PPL) < SS.PPL_TOL
 
+    def item_nll(it, delta_fn):
+        """One window's weighted NLL with δ = delta_fn(T) installed; differentiable."""
+        holder["delta"] = delta_fn(it["T"])
+        logits = it["forward_fn"]()[0]
+        lab = it["labels"].to(logits.device)
+        live = lab != -100
+        lse = torch.logsumexp(logits[live].float(), dim=-1)
+        nll = lse - logits[live].float().gather(1, lab[live].unsqueeze(1)).squeeze(1)
+        return (nll * it["loss_w"][live]).sum()
+
     def proxy_loss(delta_fn, subset=None):
-        """Mean NLL over proxy windows with δ = delta_fn(T) installed; differentiable.
-        `subset` (list of items) = the per-step minibatch; None = the full 32 (init/final)."""
-        import torch
+        """Mean NLL over proxy windows (no_grad callers only — one graph per item otherwise)."""
         its = subset if subset is not None else items
-        tot = 0.0
-        for it in its:
-            holder["delta"] = delta_fn(it["T"])
-            logits = it["forward_fn"]()[0]
-            lab = it["labels"].to(logits.device)
-            live = lab != -100
-            lse = torch.logsumexp(logits[live].float(), dim=-1)
-            nll = lse - logits[live].float().gather(1, lab[live].unsqueeze(1)).squeeze(1)
-            tot = tot + (nll * it["loss_w"][live]).sum()
-        return tot / len(its)
+        return sum(float(item_nll(it, delta_fn)) for it in its) / len(its)
 
     with torch.no_grad():
         clean_nll = float(proxy_loss(lambda T: torch.zeros(T, d, device=dev)))
@@ -131,9 +130,12 @@ def main():
                     for step in range(N_STEPS):
                         opt.zero_grad(set_to_none=True)
                         mb = [items[(step * 8 + j) % len(items)] for j in range(8)]
-                        loss = proxy_loss(dfn, subset=mb)
-                        dam = float(loss) - clean_nll
-                        (-loss).backward()
+                        acc = 0.0
+                        for it in mb:                     # per-item backward: ONE graph at a time
+                            l_i = item_nll(it, dfn) / len(mb)
+                            (-l_i).backward()
+                            acc += float(l_i)
+                        dam = acc - clean_nll
                         opt.step()
                         if prev is not None and dam < prev:
                             down_run += 1
