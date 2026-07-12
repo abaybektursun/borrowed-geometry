@@ -208,6 +208,24 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E12 — 2026-07-12 — ARM B GREEN: no 18-layer collapse; λ₁-dominance is the responsible
+## feature; a COMMON sublinear whitening exponent
+
+`SPECTER_B_OK` (g6e.2xlarge, 697 s; three instrument iterations disclosed: a deep-corpus
+window failing the token-block round trip → verified windows with counted drops (1 dropped);
+the sampler fed a DESCENDING spectrum → bottom-k E_max (ascending-convention fix + reachable-
+range clamping); a `_meta` bank key parsed as a layer). R-B1 = **H_no-collapse**: pairwise
+max|Δ| = 0.172 over L4–17 (tol 0.05; even L4–15 reaches 0.089) — under OUR frozen convention
+(rank-25 level-set energy-dispersion on r·E_max rungs) the 18-layer family does NOT collapse;
+deviation grows toward the TOP of the stack (L17 vs L14 = 0.116; L0 vs L14 = 0.040) — P13
+(collapse on 4–17, peel ≤ 3) misses on both halves. The hybrid-spectrum sensitivity NAMES the
+responsible feature: swapping λ₁ alone from L14 into L17 cuts the deviation 0.116 → 0.049
+(below tol) — top-eigenvalue dominance sets the dispersion curve. Whitening (F̄ top-64 vs Σ,
+log–log): slopes 0.797 [0.66, 1.08] (L0), 0.638 [0.45, 1.29] (L8), 0.834 [0.67, 1.31] (L14) —
+the CIs overlap on a COMMON SUBLINEAR exponent ≈ 0.7–0.8, against the registered "no single
+exponent survives" (P14 informative miss): behavioural susceptibility grows roughly as
+Σ^(3/4) at every measured site.
+
 ## E11 — 2026-07-12 — ARM K: H_core-generic (favourite #2 dead) — and fine-tuning WRITES stiff
 
 `SPECTER_K_OK`: R-K1 = **H_core-generic**. The completion instrument validated (completion↔
