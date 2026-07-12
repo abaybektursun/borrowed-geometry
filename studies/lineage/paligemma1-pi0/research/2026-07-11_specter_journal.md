@@ -208,6 +208,23 @@ the guard has teeth again. The deeper scientific content stands regardless: q (a
 functional) is demonstrably NON-FUNCTIONAL on the corpus (same q, damages 1 vs 10³) — M4 enters
 its sealed rematch with this fact on the record.
 
+## E10 — 2026-07-12 — O(L8/L14) + final Arm C: mid-stack is spike-FREE; the dial misses at
+## both sites; the L14 spikes are BAND-1 objects
+
+O(L8/L14) green (11829 s): **L8 has ZERO stable spikes in any mode with near-flat ladders**
+(spectrum PR 498–980 on ppl) despite 2.4× L0's trace — mid-stack susceptibility is bulk-like;
+**L14 recovers stable spikes** (3 at dc, top eval 6.6e-6, PR 315). Spikes live at the ends of
+the stack, not the middle — a new mapped fact of the operator family. Final Arm C (with the
+merged banks; one launcher-quoting iteration disclosed — `pg run --args` needs a
+space-containing token): **R-C3 = H_dial-miss**: R(L0)=2.51 vs behavioural 1.30 (miss 1.21),
+R(L14)=1.42 vs 0.98 (miss 0.44, just past the ±0.4 band) — the quadratic dial OVER-predicts
+coherence damage at both sites (P6 miss; the non-quadratic component damps the coherent mode's
+behavioural advantage). **R-C4 (19 probes): 5 identifications — every one an L14 spike
+identifying with the BAND-1 projector** (0.29–0.43 overlap, 3.0–4.5× Haar p95) while unaligned
+with u_dc (≤ 0.07): the L14 spike family lives in Σ's band-1 shell (the 10-dimensional slab
+under the top eigendirection) — a genuine naming; L0's spikes remain new structure. C-1/C-2
+unchanged on re-run (same frozen rows).
+
 ## E9 — 2026-07-12 — ARM H GREEN: H_boundary-dominated at G ≈ 10³–10⁴
 
 `SPECTER_H_OK` (g6e.4xlarge, 4335 s; run 2 — run 1 OOMed holding 8 backward graphs, fixed to
