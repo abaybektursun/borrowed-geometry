@@ -329,3 +329,53 @@ gain; randA = matched-rank random k_stiff projection, randB = its complement):
   VOID-range does NOT fire). Prediction: 5–7 VOID.
 
 Launching Arm C SEALED (18 FTs, ONCE).
+
+## E11 — 2026-07-13 — Arm C SEALED unblind: the MDE headline (R-C = H_partial, but the substructure is the finding)
+
+`results/carry_c_sealed` (green, 18 FTs run once; 12 scored, 6 VOID = exactly the 6 predicted
+range-failers). **R-C(sealed) = H_partial, Δcarry = +0.113, CI [+0.086, +0.161]** (excludes 0).
+median gf_stiff 0.758, median gf_flat 0.890.
+
+**The unanimous asymmetry (the real result, beyond the frozen H_flat/H_stiff thresholds):**
+across ALL 12 scoring FTs, without exception —
+- **`stiff_beats_band = TRUE` (12/12):** the stiff component recovers MORE gain than a matched-
+  rank (679-dim) RANDOM subspace of Q's own eigenvectors.
+- **`flat_beats_band = FALSE` (12/12):** the flat component recovers LESS gain than a matched-
+  rank (1369-dim) random subspace.
+
+So the **direction-specific carrying lives entirely in the stiff mass** — it is functionally
+ENRICHED relative to a random subspace of the same rank — while the flat mass is functionally
+DEPLETED relative to its random match. The raw Δcarry is only +0.113 (small, but significantly
+positive) because flat holds 65 % of the write ENERGY vs stiff's 35 %, so flat's raw gain
+fraction (0.89) still edges stiff's (0.76). The stiff DIRECTIONS matter functionally out of all
+proportion to their energy. The frozen rule lands H_partial precisely because both directional
+branches require a clause the data denies (H_flat needs flat to beat its band — it doesn't;
+H_stiff needs Δcarry ≤ −0.2 — it's positive).
+
+**This reconciles the program.** SPECTER R11 (writes concentrate in stiff DIRECTIONS, quantile
+0.80) + CARRY E9 (writes are chance-level stiff by ENERGY, 0.35) + CARRY E11 (the stiff component
+carries the direction-specific FUNCTION, 12/12) are one coherent picture: fine-tuning writes into
+moderately-stiff directions that are energy-light but function-heavy, and the function rides those
+stiff directions. **It BOUNDS S10:** Dom-SGD showed the top-curvature component carries zero
+function PER STEP; on ACCUMULATED fine-tune deltas the stiff component carries MORE than random,
+not zero — S10's per-step lesson does not transfer to accumulated writes (the S10.C0/C3 transfer
+caveat, now empirically settled on the falsifying side).
+
+**Unblind vs the E10 sealed prediction:**
+- **P1 (authored favourite H_flat-carries, Δcarry ≥ +0.3): MISS — killed.** Δcarry is +0.113,
+  small and positive, and flat does NOT beat its band. My favourite is dead at its own named
+  killer. The E10 hedge ("H_partial, CI covering 0") is half-right: H_partial ✓ but the CI
+  EXCLUDES 0 (the energy imbalance makes flat's raw gain-fraction significantly higher) — that
+  part of the hedge is a MISS too. Reported plainly.
+- **P2 (stability): HIT.** stiff_beats_band TRUE, flat_beats_band FALSE (both persisted discovery
+  → sealed exactly), Δcarry +0.113 ∈ the predicted [−0.1, +0.15]. The discovery substructure
+  replicated on the sealed half unanimously.
+- **VOIDs: 6 (predicted 5–7): HIT.**
+
+**IFF-bar read (not forced):** the substructure is predictive (stiff enrichment is 12/12,
+sealed) and novel (it bounds S10 on accumulated writes; the energy-vs-function dissociation is
+new) — but the stiff subspace is 679-dim (a third of the model), NOT a compact handle, so
+"protect the stiff directions" is a transfer rule to TEST, not a cheap practical win. Likely
+DIAGNOSTIC at the predictive∧novel∧practical bar; a genuine mechanism finding regardless. The
+per-FT residual decomposition (the non-additivity, gf_stiff+gf_flat ∈ [0.45, 1.6]) is banked as
+the successor's object.
