@@ -276,9 +276,32 @@ def main():
         restore = {k: v.to(dev) for k, v in base_lm_sd.items()}
         lm.load_state_dict(restore, strict=True)
 
+        # R-C adjudication on the banked cells (house style: the verdict lives in the
+        # artifact). band_stiff_max = max gain_frac over the 3 randA (k_stiff projection)
+        # draws; band_flat_max = max over the 3 randB (complement) draws. Only range-passing
+        # FTs enter `rows`; n_void = n_sealed_total − len(rows) (the discovery pool is the
+        # frozen 6, the sealed pool the frozen 18 — n_sealed_total = the pool size).
+        rows = []
+        for slug, frow in rep["cells"].items():
+            if not frow.get("range_ok"):
+                continue
+            rows.append({
+                "ft": slug, "gf_stiff": frow["stiff"]["gain_frac"],
+                "gf_flat": frow["flat"]["gain_frac"],
+                "band_stiff_max": max(frow[f"randA@{s}"]["gain_frac"]
+                                      for s in range(CC.N_RAND_SEEDS)),
+                "band_flat_max": max(frow[f"randB@{s}"]["gain_frac"]
+                                     for s in range(CC.N_RAND_SEEDS))})
+        n_total = len(pool)
+        rep["rc"] = CC.adjudicate_rc(rows, n_sealed_total=n_total)
+        print(f"[carry-c] R-C ({a.half}): {rep['rc']['verdict']} "
+              f"Δcarry={rep['rc'].get('dcarry', 'n/a')}", flush=True)
+
     CS.assert_gpu_seconds(rep)
     summary = ({"discovery_fts": rep.get("discovery_fts")} if a.phase == "assign"
-               else {s: rep["cells"][s].get("range_ok") for s in rep.get("cells", {})})
+               else {"verdict": rep.get("rc", {}).get("verdict"),
+                     "range_ok": {s: rep["cells"][s].get("range_ok")
+                                  for s in rep.get("cells", {})}})
     print("CARRY_C_OK", json.dumps(summary))
     rep["green"] = True
     _w()
