@@ -379,3 +379,47 @@ new) — but the stiff subspace is 679-dim (a third of the model), NOT a compact
 DIAGNOSTIC at the predictive∧novel∧practical bar; a genuine mechanism finding regardless. The
 per-FT residual decomposition (the non-additivity, gf_stiff+gf_flat ∈ [0.45, 1.6]) is banked as
 the successor's object.
+
+## E12 — 2026-07-13 — Arm E GREEN: R-E = H_families-escape (the operator does NOT unify error families; but the literature picture replicates)
+
+`results/carry_e` (green after 2 driver fixes: CS.GRAIN_DICTS_L0 was undefined; BC.hook_at is
+itself a @contextmanager, not a removable handle). Predictions journaled in
+`pre_unblind_e.json` BEFORE the battery (§9.3). 8 families at L0, headline amplitude 0.8×rms.
+
+| family | q_pred (operator) | spike_align | damage log(1+Δppl) | Lᵖ exp |
+|---|---|---|---|---|
+| quant (coherent) | 2.67e-4 | 0.0017 | **0.453** (most benign) | — (non-mono) |
+| rotated_error | 2.25e-4 | 0.0009 | 0.577 | 1.07 |
+| quant_incoherent | 3.88e-4 | 0.0012 | 0.680 | 1.16 |
+| quant_signflip | 2.65e-4 | 0.0018 | 0.913 | 1.5 |
+| sae_error | 1.45e-4 | 0.0008 | 1.351 | 0.0 (fixed, not amp-scaled) |
+| quant_perm | 2.71e-4 | 0.0017 | 2.024 | **2.60** |
+| quant_qshuffle | 2.65e-4 | 0.0018 | 2.648 | **2.52** |
+| gaussian_iid | **4.63e-3** | 0.0009 | **8.340** (most malignant) | 1.78 |
+
+**R-E = H_families-escape, ρ = 0.238** (< 0.5), span 18.4×, shuffle p-value 0.29. The measured
+operator does NOT govern structured-error benignity. It gets the ONE outlier right — gaussian_iid
+has 18× the q_pred of the structured families and IS the most damaging (8.34) — but across the
+structured (quant-variant) families q_pred is nearly CONSTANT (~2.6e-4) while measured damage
+spans 0.45→2.65, so the operator cannot order them. This is the strongest possible scoping of the
+SPECTER atlas: the operator predicts sealed-cell damage (SPECTER R12, Δρ +0.65) but does NOT
+predict which structured errors are benign.
+
+**And it is exactly the bound S3 predicts.** The qualitative literature picture REPLICATES on PG1:
+coherent quantization is the most benign corruption (0.45); DECOHERING it (permute/shuffle) makes
+it 4–6× worse (2.0/2.65) with **super-quadratic growth (Lᵖ 2.6 / 2.52 > 2)**; SAE reconstruction
+error is malignant relative to its matched norm (1.35, S14). The decohered/feature-structured
+families are p>2 — beyond the quadratic operator's reach (S3.C3: "for p=2 the response is a
+quadratic form … which cannot privilege the many feature directions superposition requires; p>2
+lifts this constraint"). So the operator escapes NOT because it is wrong but because
+structured-error benignity is a super-quadratic phenomenon a quadratic form cannot see. **P8
+(H_operator-unifies, ρ ≥ 0.8, quantization-benign-because-low-spike-alignment): MISS** — spike
+alignment is uniformly ~0.001, it differentiates nothing.
+
+**QuaRot sub-row (S18): incoherence-processing INCREASED quantization damage** (raw 0.453 →
+incoherent 0.680, reduction −0.227). **P9 (incoherence reduces damage): MISS** — the opposite of
+S18's weight-quantization benefit, applied to ACTIVATION quantization error on the multimodal
+forward. A cross-domain datum: Hadamard-rotating the error into the incoherent frame makes it
+MORE damaging here, reported against S18's mechanism.
+
+Launching Arm W2 (sink/gauge controls + the Hadamard rotation certificate).
