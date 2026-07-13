@@ -1,4 +1,4 @@
-# CARRY — result: the direction-specific carrying of fine-tuning's write lives in the stiff mass — energy-light, function-heavy — bounding S10 on accumulated writes; plus the literature-anchored controls
+# CARRY — result: the direction-specific carrying of fine-tuning's write lives in the stiff mass — energy-light, function-heavy — a same-spirit counterpoint to S10 on accumulated writes; plus the literature-anchored controls
 
 **One sentence.** We split each of 24 PaliGemma-1 fine-tuning writes into its high-curvature
 (stiff) and low-curvature (flat) projections onto the SPECTER susceptibility operator and let the
@@ -14,7 +14,7 @@ certified, PG1's activations are non-isoperimetric, and no attention head is a �
 **Status.** CONFIRMATORY where marked (sealed / frozen rules); DISCOVERY elsewhere. Freeze tags
 `carry-freeze-<arm>-2026-07-13` @ commit `c7d7515b`, spec sha256
 `e6b78a4a0f612bd695d859613e2443815ebe1d7f9e32da93eac955b2585098ad`; D-suite 18/18
-(`results/carry_dryrun4`); journal `2026-07-12_carry_journal.md` (E1–E15). Every number recomputed
+(`results/carry_dryrun4`); journal `2026-07-12_carry_journal.md` (E1–E16). Every number recomputed
 from its named artifact under `s3://pg-lineage-769063704696/results/carry_*`.
 
 ---
@@ -149,7 +149,6 @@ hygiene on S8/S9/S12/S13/S15/S17/S18); S23 ⟂ S24 flagged non-independent.
 
 ## The prediction grid (P1–P16; filled 1:1)
 
-*(P14/P15 PENDING B2; P16 assessed at close.)*
 | # | prediction (credence) | outcome |
 |---|---|---|
 | P1 | R-C sealed H_flat-carries Δcarry ≥ +0.3 (med, favourite) | **MISS — killed** (H_partial, +0.113; flat doesn't beat band) |
@@ -165,16 +164,16 @@ hygiene on S8/S9/S12/S13/S15/S17/S18); S23 ⟂ S24 flagged non-independent.
 | P11 | R-W2 rotation passes fp tolerance (high, theorem) | **HIT** (rel 4e-9, A4 validated) |
 | P12 | R-D2 near-zero intruders (med-high) | **HIT** (H_full-FT-clean) |
 | P13 | Arm L zero refutations (med-high) | **HIT** (0 refutations across ~139 votes) |
-| P14 | B2 κ-bridge near-noise until κ ≈ √D (med) | PENDING |
-| P15 | B2 targeted witness installs (med-low) | PENDING |
+| P14 | B2 κ-bridge near-noise until κ ≈ √D (med) | **HIT** (near-noise to E[cos]≈0.45, then steep to witness +1391) |
+| P15 | B2 targeted witness installs (med-low) | **HIT** (yes-rate 0.43 vs base/null 0.22) |
 | P16 | ≥ 1 SPECTER/ATLAS claim RE-SCOPED (med) | HIT — R-E scopes the operator atlas; R-P scopes the weak spikes |
 
-Landed tally: HIT P2,P7,P11,P12,P13,P16; MISS P1,P3,P4,P8,P9,P10; VOID P5,P6. **The favourite
+Final tally: **8 HIT** (P2,P7,P11,P12,P13,P14,P15,P16), **6 MISS** (P1,P3,P4,P8,P9,P10), **2 VOID** (P5,P6). **The favourite
 (P1) died at its named killer; the heavy miss rate is the no-favorite-confirmation creed under
 load.**
 
 ## What we do not know
-*(finalized at close with B2.)* Chief open item: whether "protect the stiff directions" is a
+Chief open item: whether "protect the stiff directions" is a
 usable transfer rule — the stiff subspace is 679-dim (a third of the model), so it is not a compact
 protection handle; the per-FT non-additive residual decomposition is the successor's object.
 
