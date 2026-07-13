@@ -241,3 +241,21 @@ uniformly content-clean either. **P3 (≥6/8 sink_frac ≤ 0.3, med-high) is a M
 the honest reading is a λ-graded map, not a wholesale verdict. This protects SPECTER's u_dc-based
 readings (u_dc is content-positioned) while disclosing that the lower-curvature spikes ride the
 sink. Loss-side attribution banked as the secondary diagnostic.
+
+## E8 — 2026-07-13 — Arm D2 GREEN: R-D2 = H_full-FT-clean (S6 replicates; P12 HIT)
+
+`results/carry_d2` (r7i CPU, ~1h; 24 FTs × 126 (L,t) residual-side Grams, top-10 ft vs full
+base eigvecs). **R-D2 verdict = H_full-FT-clean:** median intruder count = 0 at EVERY ε ∈
+{0.6, 0.7, 0.8, 0.9}. S6's central claim — full fine-tuning (unlike LoRA) introduces no intruder
+dimensions — replicates on our 24-FT PG1 corpus: the post-FT top singular vectors align with the
+pretrained frame. The conserved-core account gains an independent spectral witness. **P12 (near-
+zero intruders, med-high) is a HIT.**
+
+- Instrument validated by the null: the entry-shuffled base gives **10/10 intruders** at every
+  ε (an unstructured base shares nothing with the ft vectors) vs the real bases' median 0 —
+  the census cleanly separates structure from noise.
+- Disclosed tail: per-FT intruder totals (summed over 126 (L,t)) have a right tail growing with
+  the strictness of ε (max 47 at 0.6 → 434 at 0.9); a few FTs do introduce intruders at the
+  strictest threshold, but the corpus MEDIAN is 0 throughout, so the median-based verdict is
+  robust. (The tail FTs are candidates to cross-reference against U_unt's complement, per the
+  H_intruders-present branch's note — but that branch did not fire.)
