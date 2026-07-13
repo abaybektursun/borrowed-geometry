@@ -38,12 +38,14 @@ def main():
         (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
     def load(prefix, name="metrics.json"):
+        # instance-role S3 (no --profile — that only exists on the laptop control plane);
+        # returns None on a missing arm so a figure is skipped, not a fail-loud crash
         import subprocess
         p = out / f"_{prefix.replace('/', '_')}_{name}"
         r = subprocess.run(["aws", "s3", "cp",
                             f"{CS.S3_BUCKET}/results/{prefix}/out/{name}", str(p),
-                            "--profile", "fuelos", "--region", "us-east-1",
-                            "--only-show-errors"], capture_output=True, text=True)
+                            "--region", "us-east-1", "--only-show-errors"],
+                           capture_output=True, text=True)
         if r.returncode != 0 or not p.exists():
             return None
         return json.loads(p.read_text())
