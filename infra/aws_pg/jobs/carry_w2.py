@@ -88,20 +88,39 @@ def main():
         rep["base_vqa"] = base_vqa
     _w()
 
-    def coord_hook(mod_coords, values):
-        vv = None if values is None else torch.as_tensor(values)
+    # S17's exact null operates on the MASSIVE ACTIVATIONS — the huge (coord, position) entries,
+    # not the coord across all positions. Per sink coord, the massive site is where |x| exceeds
+    # half its max; the massive VALUE is the mean over the harvest at those sites (≈ constant, so
+    # mean-substitution should be ≈ identity — S17's finding). Content positions are untouched.
+    thresh = {c: 0.5 * float(Xrows[:, c].abs().max()) for c in coords}
+    hbar_massive = {c: float(Xrows[Xrows[:, c].abs() > thresh[c], c].mean()) for c in coords}
 
+    def massive_hook(mode):
         def hook(_m, args, kwargs):
             hs, rebuild = _split_hidden(args, kwargs)
             x = hs.float().clone()
-            if vv is None:                                    # rms-preserving zero
-                nrm0 = x.norm(dim=-1, keepdim=True)
-                x[..., mod_coords] = 0.0
-                nrm1 = x.norm(dim=-1, keepdim=True).clamp_min(1e-9)
-                x = x * (nrm0 / nrm1)
-            else:
-                for j, c in enumerate(mod_coords):
-                    x[..., c] = float(vv[j])
+            for c in coords:
+                site = x[..., c].abs() > thresh[c]           # the massive positions
+                if mode == "meansub":
+                    x[..., c] = torch.where(site, torch.full_like(x[..., c], hbar_massive[c]),
+                                            x[..., c])
+                else:                                        # zero / rms both zero the massive
+                    if mode == "rms":
+                        nrm0 = x.norm(dim=-1, keepdim=True)
+                    x[..., c] = torch.where(site, torch.zeros_like(x[..., c]), x[..., c])
+                    if mode == "rms":
+                        x = x * (nrm0 / x.norm(dim=-1, keepdim=True).clamp_min(1e-9))
+            return rebuild(x.to(hs.dtype))
+        return hook
+
+    def band_hook(pick):
+        # matched control: mean-substitute NON-sink (small) coords at ALL positions with their
+        # global mean — the generic-substitution floor (small coords ⇒ small change)
+        def hook(_m, args, kwargs):
+            hs, rebuild = _split_hidden(args, kwargs)
+            x = hs.float().clone()
+            for c in pick:
+                x[..., c] = float(hbar_L[c])
             return rebuild(x.to(hs.dtype))
         return hook
 
@@ -114,9 +133,11 @@ def main():
 
     # ---- sink triple + the seed band ----------------------------------------------------
     with tm.stage("sink_triple"):
-        mean_sub = damage_at(coord_hook(coords, [hbar_L[c] for c in coords]))
-        zero = damage_at(coord_hook(coords, [0.0] * len(coords)))
-        rms_pres = damage_at(coord_hook(coords, None))
+        mean_sub = damage_at(massive_hook("meansub"))       # S17's exact null
+        zero = damage_at(massive_hook("zero"))
+        rms_pres = damage_at(massive_hook("rms"))
+        rep["sink_massive"] = {"thresh": {str(c): thresh[c] for c in coords},
+                               "hbar_massive": {str(c): hbar_massive[c] for c in coords}}
         # seed band: mean-sub of matched non-sink coords (|activation| below median), 3 draws
         low_coords = [int(i) for i in (med_abs < med_abs.median()).nonzero().flatten()
                       if int(i) not in coords]
@@ -124,7 +145,7 @@ def main():
         for s in range(3):
             gen = np.random.default_rng(s)
             pick = list(gen.choice(low_coords, size=len(coords), replace=False))
-            band_draws.append(damage_at(coord_hook(pick, [hbar_L[c] for c in pick])))
+            band_draws.append(damage_at(band_hook(pick)))
         band_vals = [abs(bd["log1p_dppl"]) for bd in band_draws]
         seed_band = max(max(band_vals), 1e-6)
         rep["sink_triple"] = {"mean_sub": mean_sub, "zero": zero, "rms_preserving": rms_pres,
@@ -145,10 +166,16 @@ def main():
             b = _ppl_batch(proc, wdict, model)
             capr = IP.harvest(layers, lambda bb: model(**bb).logits, [b], [L], x_cap=4096)
             real_mag.append(float(capr[L][2].abs()[:, coords].max()))
-            T = b["input_ids"].shape[1]
             gen = torch.Generator(device="cpu").manual_seed(123 + wi)
             rb = dict(b)
-            rb["input_ids"] = torch.randint(0, vocab, (1, T), generator=gen).to(dev)
+            # preserve the <image> placeholder tokens (else features/tokens mismatch); only
+            # the TEXT tokens are randomized — the S16 input-agnosticity test is on the text
+            img_id = model.config.image_token_index
+            ids = b["input_ids"].clone()
+            text_mask = ids[0] != img_id
+            n_txt = int(text_mask.sum())
+            ids[0, text_mask] = torch.randint(0, vocab, (n_txt,), generator=gen).to(dev)
+            rb["input_ids"] = ids
             caprr = IP.harvest(layers, lambda bb: model(**bb).logits, [rb], [L], x_cap=4096)
             rand_mag.append(float(caprr[L][2].abs()[:, coords].max()))
         rep["random_token"] = {
