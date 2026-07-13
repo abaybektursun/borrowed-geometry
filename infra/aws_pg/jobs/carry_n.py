@@ -171,7 +171,7 @@ def _run_cd(rep, scope, wd, CS, CC, tm, _w, torch):
             mask[0] = True
             for p in (inp["input_ids"][0] == bos_id).nonzero(as_tuple=True)[0].tolist():
                 mask[p] = True
-            sink_masks.append(mask)
+            sink_masks.append(mask.cpu())          # att_all is on CPU — index must match device
             att_all.append([atr.float().cpu() for atr in atts])
         # attn_sink_frac[L,h] = mean over items, query positions of mass on sink keys
         rows = []
