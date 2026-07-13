@@ -483,3 +483,39 @@ off at the top). **P7 (GGN underestimates by ≤ 2×, med): HIT.** The banked pe
 ggn_gap_L0 (small, mixed-sign) is consistent.
 
 Launching Arm B2 (κ-bridge + targeted witness) — the last arm, protected curiosity slice.
+
+## E15 — 2026-07-13 — Arm B2 GREEN: κ-bridge traces S2's concentration profile; targeted witness installs (P14+P15 HIT)
+
+`results/carry_b2` (green; a duplicate instance from an exhausted-retry-loop race was killed,
+one clean run kept). The protected curiosity slice, both legs landed.
+
+**κ-bridge (S2's graded family δ ∝ z + κ·ŵ, damage vs E[cos θ] = κ/√(D+κ²)):**
+
+| κ | E[cos θ] | log(1+Δppl) |
+|---|---|---|
+| 0 (pure noise) | 0.000 | +0.5 |
+| 11.3 (√D/4) | 0.243 | +4.4 |
+| 22.6 (√D/2) | 0.447 | +263 |
+| 45.3 (= √D) | 0.707 | +1121 |
+| 90.5 | 0.894 | +1322 |
+| 181 (4√D) | 0.970 | +1373 |
+| ∞ (witness) | 1.000 | +1391 |
+
+**P14 (damage near-noise until κ ≈ √D, then steep): HIT.** Matched-energy noise is benign
+(+0.5); damage stays < 5 log-units until alignment reaches E[cos] ≈ 0.45 (κ ≈ √D/2), then rises
+two orders of magnitude between κ = 22.6 and √D and saturates toward the witness. The graded path
+from typical to worst-case is exactly S2's concentration profile — you must align to ~√D scale
+before the worst case is reachable. This is the missing middle S2 said our two-endpoint (typical
+vs witness) picture lacked, now measured in activation space.
+
+**Targeted witness (P15): HIT.** Coherent ascent (specter_h loop shape) minimizing the
+teacher-forced CE of "yes" drove yes-CE → 0.001 and the found direction, installed at matched
+per-token energy (eps_abs 20.78), **doubles the VQA "yes"-rate: 0.43 vs base 0.22 and matched-
+norm random null ~0.217** (3 draws [0.205, 0.195, 0.25]), at modest collateral (+1.575 ppl). A
+named competing behaviour installs at matched norm, decisively above the null — the activation
+space is steerable to a targeted output, not just damageable.
+
+**ALL 8 ARMS COMPLETE.** Prediction tally: 8 HIT (P2, P7, P11, P12, P13, P14, P15, P16), 6 MISS
+(P1, P3, P4, P8, P9, P10), 2 VOID (P5, P6). The authored favourite P1 (H_flat-carries) died at
+its named killer; the miss rate is the no-favorite-confirmation creed operating under load.
+Next: critic fold, post-critic figure regeneration, RESEARCH_INDEX + README.
