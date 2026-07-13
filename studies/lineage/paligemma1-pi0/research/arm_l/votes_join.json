@@ -1,0 +1,637 @@
+{
+ "votes": [
+  {
+   "vote_idx": 0,
+   "S": 20,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Verbatim S20.C1 quote ('does not even hold for simplistic transformer models... weight-sharing dimension') from Sec 3.2 of arXiv:2311.00636; checks the claim's 'independence assumption' gloss and predicted-by-direction tagging"
+  },
+  {
+   "vote_idx": 1,
+   "S": 20,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Verifies S20.C0's expand/reduce two-flavours + Propositions 1-2 exactness quote (arXiv:2311.00636); flags C0's 'exactly two flavours'/'EXACT only for' phrasings as mild overreach"
+  },
+  {
+   "vote_idx": 2,
+   "S": 20,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Same S20.C0 target: abstract + Prop 1/2 quotes verbatim, expand/reduce setting definitions, and the same two C0 phrasing overreaches"
+  },
+  {
+   "vote_idx": 3,
+   "S": 20,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Same S20.C0 target: abstract sentence + Props 1-2 with quoted conditions, setting taxonomy parenthetical, 'exactly two flavours'/'EXACT only for' sharpenings"
+  },
+  {
+   "vote_idx": 4,
+   "S": 24,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "OpenReview XfO8npR1fb: S24.C0's abstract quote verbatim, its (single-head, arbitrary seq length, dim=1) parenthetical, the Figure-6 'per author rebuttal' quote, and its hypothesis-to-kill import"
+  },
+  {
+   "vote_idx": 5,
+   "S": 24,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Same S24.C0 target: verbatim abstract sentence, dim=1 setting via two reviewers, rebuttal Figure-6 quote, weight-vs-activation-Fisher distinction and hypothesis-to-kill framing"
+  },
+  {
+   "vote_idx": 6,
+   "S": 20,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Verbatim S20.C1 Sec-3.2 quote with antecedent check ('it' = K-FAC exactness); confirms sequence = weight-sharing dimension and the claim's novelty bounding to rho 0.10"
+  },
+  {
+   "vote_idx": 7,
+   "S": 24,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Verifies S24.C1: 'GGN provides a poorer approximation... Figure 5' quote verbatim, GPT2-124M-only validation, functional-Hessian mechanism sentence, and reviewer iw5q caveat quoted inside C1"
+  },
+  {
+   "vote_idx": 8,
+   "S": 24,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S24.C0 from the primary PDF: abstract quote incl. condition-number/attention-sinks sentence, Sec 3.3 lines 335-346, Figure 6 sink->spectrum GPT-2 verification, 'per author rebuttal' attribution"
+  },
+  {
+   "vote_idx": 9,
+   "S": 22,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Verbatim S22.C1 quote 'ratio of outliers to bulk in the spectrum of the Fisher information matrix is predictive of misclassification' (arXiv:2008.11865); checks C1's weight/logit-space characterization and 'closest published precedent' superlative"
+  },
+  {
+   "vote_idx": 10,
+   "S": 24,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S24.C1: Sec 4.3 heading + Figure 5 caption (GGN worse in Transformers, GPT2-124M pretraining), functional-Hessian = Hessian minus GGN gloss, reviewer iw5q caveat verbatim"
+  },
+  {
+   "vote_idx": 11,
+   "S": 20,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S20.C1 quote verbatim via ar5iv grep with antecedent check; Appendix B independence-assumption sentence confirms C1's gloss; predicts-direction-not-magnitude tagging checked"
+  },
+  {
+   "vote_idx": 12,
+   "S": 22,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S22.C1: abstract quote verbatim + Theorem 8.1/Lemma 8.1 closed-form FIM spectrum; confirms C1's weight/logit-space scoping and consistent-with tag"
+  },
+  {
+   "vote_idx": 13,
+   "S": 24,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S24.C1: rebuttal quote verbatim ('GGN provides a poorer approximation... Figure 5'), GPT2-124M-only setup, mechanism quote, iw5q caveat \u2014 all four load-bearing elements of C1"
+  },
+  {
+   "vote_idx": 14,
+   "S": 22,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S22.C0: both spliced quote parts verbatim (Sec 6.1 title 'C outliers attributable to Gclass...' + Sec 1.6 bulk/C(C-1)/C-1/1 pattern) and the knockout attributions in C0"
+  },
+  {
+   "vote_idx": 15,
+   "S": 22,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Same S22.C0 target: hierarchy quote verbatim, three-way knockout attribution, weight-space delta, count-vs-C import; notes C0's quote is a spliced summary"
+  },
+  {
+   "vote_idx": 16,
+   "S": 23,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C0: Sec 4.1/Fig 4 quote verbatim (removing softmax homogenizes Hessian block entries; query two OOM smaller than value), single-block GPT-2 at init setup per C0's (Fig 1, Fig 4, section 4.1) citation"
+  },
+  {
+   "vote_idx": 17,
+   "S": 22,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "Same S22.C0 target: Sec 6.1 heading + Sec 1.6 pattern quotes verbatim; flags C0's parenthetical mis-splice (whole-spectrum pattern attached to G_cross) as non-load-bearing defect"
+  },
+  {
+   "vote_idx": 18,
+   "S": 23,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C1: eq. (5) O(X^6) Q/K vs O(X^2) V exponents read directly, Fig 3 sigma^2/sigma^5 CE-loss transfer, supporting quote verbatim in the 'Data heterogeneity' paragraph"
+  },
+  {
+   "vote_idx": 19,
+   "S": 22,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S22.C1: abstract quote verbatim + Theorem 8.1 closed-form outlier/bulk ratio; checks C1's consistent-with tag, novelty bound, and 'closest published precedent' superlative"
+  },
+  {
+   "vote_idx": 20,
+   "S": 23,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C0: supporting quote verbatim p.8, single-block GPT-2-at-init setup, 'Softmax makes the Hessian block-heterogenous' causal attribution, linear-attention Kronecker collapse (Remark 4.1)"
+  },
+  {
+   "vote_idx": 21,
+   "S": 23,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C1: eq. (5) exponents (Q/K O(X^6), V O(X^2)), Gauss-Newton terminology, sigma^2/sigma^5 empirical transfer quote \u2014 C1's parenthetical checked exactly"
+  },
+  {
+   "vote_idx": 22,
+   "S": 23,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C0: verbatim Sec 4.1 quote incl. two-orders-of-magnitude sentence, Fig 1 caption, softmax causal heading, Theorem 3.1 Kronecker structure of value vs query/key blocks"
+  },
+  {
+   "vote_idx": 23,
+   "S": 11,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C0: abstract hypothesis quote ('outlier-driven rescaling') verbatim + C0's validation configs (2B/120B, MoE-7B-A2B/1.2T, MoE-24B-A3B/500B) + its RMSNorm-denominator gain-control / gauge-in-direction mapping"
+  },
+  {
+   "vote_idx": 24,
+   "S": 23,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C2: one-hot-attention-row quote verbatim (2nd/3rd central moments zero), priority claim sentence, Remark 3.1 central-moment identity; re-derives the collapse restricted to query-key part as C2 states"
+  },
+  {
+   "vote_idx": 25,
+   "S": 23,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C1: eq. (5) exponents verified from ICLR 2025 camera-ready PDF, sigma^2/sigma^5 measured exponents incl. the sigma^5-not-sigma^6 nuance C1 reports, Fig 3 caption"
+  },
+  {
+   "vote_idx": 26,
+   "S": 11,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C0: abstract quote verbatim + exact model/token configs from full text (the claim's most falsifiable part) + RMSNorm gain-control mechanism grounding; 'a hypothesis the authors validate' scoping"
+  },
+  {
+   "vote_idx": 27,
+   "S": 11,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C0: abstract quote + attention/residual sink definitions, all three model configs verified, gauge-in-direction/load-bearing-in-radius framing traced to the paper's rescale-factor finding"
+  },
+  {
+   "vote_idx": 28,
+   "S": 23,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C2: supporting quote verbatim in Sec 3.2, priority sentence, Remark 3.1 M2/M3 identity, one-hot collapse re-derived; C2's sink-head extrapolation checked as falsifiable-prediction framing"
+  },
+  {
+   "vote_idx": 29,
+   "S": 11,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C1: both halves of C1's quote verbatim (removing normalization / directly clipping outliers degrade); checks C1's naive-clipping-vs-RMS-preserving-ablation recommendation for frozen PaliGemma-1"
+  },
+  {
+   "vote_idx": 30,
+   "S": 23,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S23.C2: verbatim one-hot quote + priority claim + Remark 3.1; confirms GN query-key blocks identically zero for one-hot rows, matching C2's 'collapse' reading"
+  },
+  {
+   "vote_idx": 31,
+   "S": 11,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C1: quote verbatim as abstract conclusion (1); RMS-denominator mechanism confirmed; training-time-only scope nuance checked against C1's proposed frozen-model test"
+  },
+  {
+   "vote_idx": 32,
+   "S": 11,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C2: both quote halves verbatim ('0.006 vs. 1' RMSNorm weights; rescale factors not contributors); flags Gemma (1+w) RMSNorm parameterization for C2's read-the-gamma check"
+  },
+  {
+   "vote_idx": 33,
+   "S": 11,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C2: both quoted phrases verbatim (abstract conclusion (2) + Sec 3.3 0.006-vs-1 with dim-304 support); 'consistent-with (arguably predicted-by)' hedge checked"
+  },
+  {
+   "vote_idx": 34,
+   "S": 17,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C0: 'setting them to their mean values does not hurt the model' quote verbatim + every Table 3 number in C0 (5.47->inf zero vs 5.47 mean; 13B 4.88->5729; acc 71.94->37.50)"
+  },
+  {
+   "vote_idx": 35,
+   "S": 11,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C1: both quote halves verbatim in abstract; training-time-vs-inference scope qualification checked against C1's explicit proposal of the frozen-model naive-vs-norm-matched comparison"
+  },
+  {
+   "vote_idx": 36,
+   "S": 17,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C0: supporting quote + all Table 3 intervention numbers verbatim (mean-substitution harmless, zeroing catastrophic), 'fixed but important biases' conclusion"
+  },
+  {
+   "vote_idx": 37,
+   "S": 11,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S11.C2: intro point (2) and abstract rescale-factor sentence verbatim incl. 0.006 figure with Sec 3.3 per-dimension support; Gemma (1+weight) parameterization caveat for C2's proposed check"
+  },
+  {
+   "vote_idx": 38,
+   "S": 17,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C1: dims 1415/2533, top 2622.0 vs median 0.2, 2556.8+/-141.0 across inputs, 'first appear in layer 2... until layer 30' and 'fewer than 10' quotes \u2014 C1's numbers verified against Tables 1-2"
+  },
+  {
+   "vote_idx": 39,
+   "S": 17,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C0: abstract quote verbatim + exact Table 3 numbers for 7B and 13B; zero-vs-mean asymmetry mapped to C0's LATABLATE predicted-by framing"
+  },
+  {
+   "vote_idx": 40,
+   "S": 17,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C1: unprimed re-fetch reproduced all C1 numbers (2622.0/0.2, 2556.8+/-141.0, dims 1415/2533, layer 2-30); 'tiny-variance' gloss checked as relative-CV reading"
+  },
+  {
+   "vote_idx": 41,
+   "S": 17,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C2: 'Our findings extend the observations from attention sinks (Xiao et al., 2023b)' quote verbatim + attention-concentration/implicit-bias mechanism and token loci (start + delimiter tokens)"
+  },
+  {
+   "vote_idx": 42,
+   "S": 17,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C2: same quote verbatim; abstract concentration-of-attention sentence, Sec 4.1 title, token loci; C2's bracketed gauge-coupling inference checked as program-marked interpretation"
+  },
+  {
+   "vote_idx": 43,
+   "S": 17,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C1: every number verified verbatim (dims, Table 1 2622.0 vs 0.2, Table 2 2556.8+/-141.0, both quote sentences); input-agnostic-coordinates reading confirmed as the paper's own"
+  },
+  {
+   "vote_idx": 44,
+   "S": 16,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S16.C0: 'acts more like key biases, storing extra attention scores... not contribute to the value computation' quote verbatim (arXiv 2410.10781); checks C0's 'functionally inert' gloss and key-bias import"
+  },
+  {
+   "vote_idx": 45,
+   "S": 16,
+   "claims": [
+    1
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S16.C1: 'sigmoid attention without normalization, attention sinks do not emerge in LMs up to 1B parameters' quote verbatim with the paper's 'at least partially' and 1B hedges C1 preserves"
+  },
+  {
+   "vote_idx": 46,
+   "S": 17,
+   "claims": [
+    2
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S17.C2: quote verbatim in introduction; maps each C2 component (concentration, implicit bias, more-than-token-0, softmax coupling) to exact paper text"
+  },
+  {
+   "vote_idx": 47,
+   "S": 16,
+   "claims": [
+    0
+   ],
+   "refuted": false,
+   "confidence": "high",
+   "basis": "S16.C0: quote verbatim in abstract; K-bias-vs-zero-value causal experiment supporting C0's key-bias framing; critiques C0's dropped 'could be' hedge and 'functionally inert' wording"
+  }
+ ],
+ "per_source_tally": {
+  "S0": 0,
+  "S1": 0,
+  "S2": 0,
+  "S3": 0,
+  "S4": 0,
+  "S5": 0,
+  "S6": 0,
+  "S7": 0,
+  "S8": 0,
+  "S9": 0,
+  "S10": 0,
+  "S11": 9,
+  "S12": 0,
+  "S13": 0,
+  "S14": 0,
+  "S15": 0,
+  "S16": 3,
+  "S17": 9,
+  "S18": 0,
+  "S19": 0,
+  "S20": 6,
+  "S21": 0,
+  "S22": 6,
+  "S23": 9,
+  "S24": 6
+ },
+ "per_claim_tally": {
+  "S0.C0": 0,
+  "S0.C1": 0,
+  "S0.C2": 0,
+  "S0.C3": 0,
+  "S1.C0": 0,
+  "S1.C1": 0,
+  "S1.C2": 0,
+  "S1.C3": 0,
+  "S1.C4": 0,
+  "S2.C0": 0,
+  "S2.C1": 0,
+  "S2.C2": 0,
+  "S2.C3": 0,
+  "S2.C4": 0,
+  "S3.C0": 0,
+  "S3.C1": 0,
+  "S3.C2": 0,
+  "S3.C3": 0,
+  "S3.C4": 0,
+  "S4.C0": 0,
+  "S4.C1": 0,
+  "S4.C2": 0,
+  "S4.C3": 0,
+  "S4.C4": 0,
+  "S5.C0": 0,
+  "S5.C1": 0,
+  "S5.C2": 0,
+  "S5.C3": 0,
+  "S5.C4": 0,
+  "S6.C0": 0,
+  "S6.C1": 0,
+  "S6.C2": 0,
+  "S6.C3": 0,
+  "S7.C0": 0,
+  "S7.C1": 0,
+  "S7.C2": 0,
+  "S7.C3": 0,
+  "S7.C4": 0,
+  "S8.C0": 0,
+  "S8.C1": 0,
+  "S8.C2": 0,
+  "S8.C3": 0,
+  "S8.C4": 0,
+  "S9.C0": 0,
+  "S9.C1": 0,
+  "S9.C2": 0,
+  "S9.C3": 0,
+  "S9.C4": 0,
+  "S10.C0": 0,
+  "S10.C1": 0,
+  "S10.C2": 0,
+  "S10.C3": 0,
+  "S10.C4": 0,
+  "S11.C0": 3,
+  "S11.C1": 3,
+  "S11.C2": 3,
+  "S11.C3": 0,
+  "S11.C4": 0,
+  "S12.C0": 0,
+  "S12.C1": 0,
+  "S12.C2": 0,
+  "S12.C3": 0,
+  "S12.C4": 0,
+  "S13.C0": 0,
+  "S13.C1": 0,
+  "S13.C2": 0,
+  "S13.C3": 0,
+  "S13.C4": 0,
+  "S14.C0": 0,
+  "S14.C1": 0,
+  "S14.C2": 0,
+  "S14.C3": 0,
+  "S14.C4": 0,
+  "S15.C0": 0,
+  "S15.C1": 0,
+  "S15.C2": 0,
+  "S15.C3": 0,
+  "S15.C4": 0,
+  "S16.C0": 2,
+  "S16.C1": 1,
+  "S16.C2": 0,
+  "S16.C3": 0,
+  "S16.C4": 0,
+  "S17.C0": 3,
+  "S17.C1": 3,
+  "S17.C2": 3,
+  "S17.C3": 0,
+  "S17.C4": 0,
+  "S18.C0": 0,
+  "S18.C1": 0,
+  "S18.C2": 0,
+  "S18.C3": 0,
+  "S18.C4": 0,
+  "S19.C0": 0,
+  "S19.C1": 0,
+  "S19.C2": 0,
+  "S19.C3": 0,
+  "S19.C4": 0,
+  "S20.C0": 3,
+  "S20.C1": 3,
+  "S20.C2": 0,
+  "S20.C3": 0,
+  "S20.C4": 0,
+  "S21.C0": 0,
+  "S21.C1": 0,
+  "S21.C2": 0,
+  "S21.C3": 0,
+  "S21.C4": 0,
+  "S22.C0": 3,
+  "S22.C1": 3,
+  "S22.C2": 0,
+  "S22.C3": 0,
+  "S22.C4": 0,
+  "S23.C0": 3,
+  "S23.C1": 3,
+  "S23.C2": 3,
+  "S23.C3": 0,
+  "S23.C4": 0,
+  "S24.C0": 3,
+  "S24.C1": 3,
+  "S24.C2": 0,
+  "S24.C3": 0,
+  "S24.C4": 0
+ },
+ "unattributed": []
+}

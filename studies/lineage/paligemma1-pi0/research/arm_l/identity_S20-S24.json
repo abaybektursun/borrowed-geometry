@@ -1,0 +1,307 @@
+{
+  "_meta": {
+    "task": "CARRY Arm L — identity confirmation + verbatim-quote verification, registry sources S20-S24",
+    "registry": "studies/lineage/paligemma1-pi0/research/2026-07-12_lit_registry.md (sections ### S20 - ### S24)",
+    "date": "2026-07-12",
+    "method": "Full texts fetched (S20: arXiv native HTML v2; S21: arXiv native HTML v2; S22: ar5iv + jmlr.org v21 listing for the journal ref; S23: arXiv PDF v2 via pdftotext, arXiv HTML/ar5iv unavailable for this source; S24: OpenReview forum page via real-browser fetch after the site's bot challenge cleared — curl and WebFetch both 403'd on the challenge; the submission PDF itself remains challenge-gated, so S24 paper-text claims are verified against the abstract + reviews + author rebuttals carried on the forum page). Quotes checked as normalized substrings (unicode quotes/dashes mapped, whitespace collapsed, arXiv-HTML MathML token duplication and pdftotext glyph drops allowed); failures adjudicated by manual diff against the located source passage. Votes are adversarial: each claim description was checked against source context for overreach, wrong attribution, and condition mismatches.",
+    "verbatim_labels": {
+      "verbatim": "exact modulo unicode/whitespace/math-rendering normalization",
+      "near_verbatim": "wording deviations beyond normalization (noted), content preserved"
+    }
+  },
+  "S20": {
+    "identity": {
+      "confirmed": true,
+      "title": "Kronecker-Factored Approximate Curvature for Modern Neural Network Architectures",
+      "authors": "Runa Eschenhagen, Alexander Immer, Richard E. Turner, Frank Schneider, Philipp Hennig",
+      "venue": "NeurIPS 2023 (arXiv Comments: 'NeurIPS 2023')",
+      "arxiv": "2311.00636 (v1 2023-11-01, v2 2024-01-11)",
+      "registry_header_match": "Exact: title, 'Eschenhagen et al.', NeurIPS 2023, and both registry dates (v1 2023-11-01, v2 2024-01-11) confirmed against the arXiv abs page.",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim (three segments, '[...]' join marked; segment 1 is the abstract exactness sentence; Propositions 1 and 2 match the paper's statements exactly modulo math rendering — the paper punctuates 'Proposition 1.' where the registry prints 'Proposition 1:')",
+        "located": "Segment 1: Abstract. Propositions 1 and 2: Sections 3.2 (K-FAC-expand) and 3.3 (K-FAC-reduce)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Exactly-two-flavours framing matches the paper's expand/reduce dichotomy ('we can identify the setting we are in simply by looking at the form of the loss'; expand = loss with N*R terms, reduce = loss with N terms after aggregation over the shared dimension — both characterizations verified verbatim in Sections 3.2/3.3). Prop 1 conditions (deep linear network per Eq. 8, Gaussian likelihood with p.d. covariance) and Prop 2's additional scaled-sum-aggregation condition are as quoted. The PaliGemma-1-satisfies-none application and the consistent-with tagging of the rho-0.10 result are registry commentary, labeled as import.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 3.2 (discussion following the expand-setting exactness statement); elaborated in Appendix B.3.1 (K-FAC for self-attention) as the quote itself says",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact: exactness fails 'even ... for simplistic transformer models since the dot-product attention mechanism in transformers directly correlates elements across the weight-sharing dimension'. Context check: the 'simplistic transformer model' the paper analyzes is a softmax-free dot-product attention f(X) = XW_Q^T W_K X^T X W_V^T ('we ignore the softmax function'), so the correlation mechanism is attributed to dot-product attention itself, softmax not required — this makes the registry's PREDICTS-the-direction reading conservative rather than overreaching. Novelty-bounding to the quantitative measurement is a correct self-limitation.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim (the '50-75%' is an en-dash in source, normalized)",
+        "located": "Abstract (also echoed with different wording in the Section 1 contributions: 'in 50-75% of the steps of a first-order reference method ... almost equivalent decrease in wall-clock time')",
+        "vote": {
+          "refuted": false,
+          "evidence": "Adversarially probed the 'NO quantitative measurement of Kronecker approximation error against the exact GGN/Fisher on any nonlinear network' assertion: the only approximation-error visualization in the paper (Figures 1-2) is for a single layer within a DEEP LINEAR network in the expand/reduce settings; the attention analysis (Appendix B.3.1) is analytic and uses the softmax-free simplification; Figures 3-4 are training curves (GNN ogbg-molpcba, ViT ImageNet) with no fidelity metric; 'relative error'/'Frobenius' do not occur. The claim survives. The fidelity-vs-optimization-utility decoupling is a fair reading.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract (also the Section 4/5 experimental summary)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. The registry's caveat that the insensitivity is measured on TRAINING outcomes, not curvature fidelity, is verified: the GNN/ViT comparisons are steps/wall-clock to a validation target (Figures 3-4); no fidelity comparison between the two flavours exists in the paper. The no-license-for-interchangeability-in-fidelity note is sound.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract; cost analysis in the complexity discussion (Section 3.3 / Appendix)",
+        "vote": {
+          "refuted": false,
+          "evidence": "The registry's per-layer cost expressions verified exactly against the paper's stated complexities for the input-side Kronecker factor: O(N R P_in^2) for K-FAC-expand vs O(N P_in (P_in + R)) for K-FAC-reduce — the registry's 'reduce avoids the factor-R blowup in the quadratic term' is precisely what these expressions say. Wide ResNet marginal-likelihood use case confirmed in the quote. Tangential tag appropriate.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S21": {
+    "identity": {
+      "confirmed": true,
+      "title": "Attention Sinks Induce Gradient Sinks: Massive Activations as Gradient Regulators in Transformers",
+      "authors": "Yihong Chen, Zhouchen Lin, Quanming Yao",
+      "venue": "arXiv preprint (no venue on abs page; 29 pages, 14 figures, 7 tables)",
+      "arxiv": "2603.17771 (v1 2026-03-18, v2 2026-05-06)",
+      "registry_header_match": "Confirmed: both registry dates (v1 2026-03-18, v2 2026-05-06) exact; authors match the dispatch's 'Chen, Lin, Yao'. Minor: the registry header truncates the title, dropping the subtitle ': Massive Activations as Gradient Regulators in Transformers'.",
+      "discrepancies": [
+        "Registry title omits the subtitle ': Massive Activations as Gradient Regulators in Transformers' (cosmetic truncation, same paper)"
+      ]
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim (abstract sentence; source italicizes 'gradient sinks')",
+        "located": "Abstract; R_GS definition = Eq. (3) at the post-RMSNorm attention input (Section 3.1); the ~40x number in the V-scale mechanism-verification discussion (Figure 6)",
+        "vote": {
+          "refuted": false,
+          "evidence": "All quantitative readings check: R_GS^l(s;T_e) is the token-s gradient norm over the mean of the other early-token gradient norms at the post-RMSNorm attention input; the baseline median R_GS(0) is 'roughly 40.3' — stated for the 0.3B model (Figure 6 caption: 'Gradient sinks in the 0.3B baseline and V-scale models'); the baselines are 'LlamaForCausalLM baselines that we pretrain from scratch on the C4 dataset at scales ranging from 0.1B to 1B parameters' — exactly the registry's 'scratch-trained 0.3B LLaMA-style baseline'. 'Under causal masking' is in the quoted abstract sentence. The token-position-stratified-null import is registry commentary, labeled.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim (abstract sentence)",
+        "located": "Abstract; formal statement = Theorem 2 'Activation-dependent compression under RMSNorm' (Section 4)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Theorem 2's bound verified exactly as the registry states it: ||J_rms(x)||_op <= ||gamma||_inf / rms(x), with rms(x) = sqrt(||x||^2/d + eps); the source draws precisely the adaptive-regulator conclusion quoted. The link to the banked Fisher-eigenvalue ~ variance^0.75 sublinearity is the registry's own mechanism-candidate hypothesis and is correctly labeled falsifiable-on-own-infra; the source contains no Fisher-spectrum claim.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim (abstract, second sentence)",
+        "located": "Abstract (framing/premise); the backward-pass thesis is the paper's stated perspective ('We study this relationship from the perspective of backpropagation')",
+        "vote": {
+          "refuted": false,
+          "evidence": "The gauge-in-function / not-gauge-in-training-dynamics dichotomy is a faithful reading: the source's premise is exactly that the forward role of large residual norms is indirect (sublayers see normalized inputs) while the paper's whole contribution is their backward-pass (Jacobian) role. The registry's extension — Fisher/GN involves the same Jacobians, so the gauge claim must not be extended to curvature without the RMSNorm-Jacobian correction — is registry inference, correctly labeled as a refinement/bound rather than a source claim.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim",
+        "located": "V-scale forward-phenomena discussion (Figure 7: baseline vs V-scale at 0.3B and 1B); the R_GS drop 40.3 -> 5.6 in the adjacent mechanism-verification passage (Figure 6)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Dissociation verified: V-scale 'adjusts backpropagated gradients on the value path' (abstract), massive activations suppressed while 'attention sinks are preserved' (abstract) and per the quote 'in several layers even slightly strengthens it'; median R_GS(0) drop 'from roughly 40.3 in the baseline to 5.6' explicitly in the 0.3B V-scale model — all three registry numbers exact. One precision note: the source describes the post-intervention gradient sink as 'remains present but is substantially weaker', matching the registry's 'weakens' (not 'eliminates'). The interventional-existence-proof import is registry framing on top of the source's preserved/improved downstream evals, labeled.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim (source appends a citation marker '[28]' after 'setting', elided without ellipsis — benign)",
+        "located": "Section on multi-key Needle-in-a-Haystack (Table 2, 1B models, mean retrieval accuracy over 5 seeds)",
+        "vote": {
+          "refuted": false,
+          "evidence": "PTQ settings verified exactly: SmoothQuant (W8A8), BitsAndBytes (W4A16), GPTQ (W4A16), AWQ (W4A16) plus bfloat16, context lengths 1024-8192; Table 2 shows V-scale > baseline in every quantization x context cell, largest gap at 8192 bfloat16 (48.32 -> 62.00). Registry's list 'SmoothQuant W8A8, BNB, GPTQ, AWQ W4A16' matches. The scope caveat (obtained by retraining, outside the frozen-model regime) is correct and load-bearing.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S22": {
+    "identity": {
+      "confirmed": true,
+      "title": "Traces of Class/Cross-Class Structure Pervade Deep Learning Spectra",
+      "authors": "Vardan Papyan",
+      "venue": "JMLR 21(252):1-64, 2020 (verified on jmlr.org v21 listing, paper 20-933; the arXiv abs page carries no journal-ref line)",
+      "arxiv": "2008.11865 (v1 2020-08-27)",
+      "registry_header_match": "Exact: title, author, arXiv v1 date 2020-08-27, and the JMLR 21(252):1-64 2020 reference all confirmed.",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "near_verbatim (segment 1) + verbatim (segments 2-3). Segment 1 is the Section 6.1 heading 'C outliers attributable to G_class, C^2 outliers attributable to G_cross and bulk attributable to G_within' — the registry prepends 'The' (not in source) and flattens the subscripts; sole occurrence in the paper, content exact otherwise. Segments 2-3 are the Section 1.6 bulleted pattern list, verbatim with bullets flattened.",
+        "located": "Segment 1: Section 6.1 heading. Segments 2-3: Section 1.6 'A pattern covering all cases' (the Figure-1 pattern: a bulk; C(C-1) eigenvalue outliers, referred to as C^2 outliers, which 'may appear either as separated spikes or ... a mini-bulk'; C-1 outliers at still larger amplitudes; a single isolated outlier larger still)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Counts and attributions verified: Section 6.1 attributes C outliers to G_class, C^2 outliers to G_cross, bulk to G_within, exactly as claimed; the Section 1.6 pattern supplies the registry's hierarchy with the arithmetic closing (C(C-1) + (C-1) + 1 = C^2), and the mini-bulk naming is the source's own. Two phrasing notes, not refutations: (a) the registry's parenthetical '(bulk, C(C-1) minibulk, C-1 larger outliers, 1 top outlier)' lists the FULL pattern of the spectrum — the bulk itself is attributed to G_within, not part of the ~C^2 G_cross set; (b) 'three-level hierarchy' is the source's Papyan-2019 gradient-structure language, which Section 1.5 says this work extends to all fundamental quantities. The weights-vs-activation-space delta and the count-outliers-vs-C null are registry commentary, labeled.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract (the theorem is the multinomial-logistic-regression result the abstract announces with 'we prove')",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. The registry's CONSISTENT-WITH (not predicted-by) tagging and its explicit object contrast (weight/logit-space Fisher outlier/bulk ratio predicting misclassification in logistic regression, vs activation-space curvature ranking perturbation damage in a frozen VLM) is a correct, self-limiting reading; the novelty-bounding sentence follows. Import of the outlier/bulk ratio as a comparison baseline is commentary.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "near_verbatim (segment 1) + verbatim (segment 2). Segment 1 source reads 'Notice how knocking out G eliminates the outliers in the spectrum; the outliers in the Hessian are attributable to G' — the registry drops the leading 'Notice how' and capitalizes 'Knocking' without brackets. Segment 2 source: 'indicating that the bulk originates largely from E' (mid-sentence capitalization in registry).",
+        "located": "Section 5 'Decomposing Hessian into two components: Hess = G + E' and Section 5.1 'Outliers attributable to G, bulk attributable to E' (Figure 4 knockout experiments)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Decomposition verified: the paper uses the generalized Gauss-Newton decomposition (following Sagun et al.) Hess = G + E, and Section 5.1's knockout experiments show exactly the quoted attributions (knocking out G removes outliers; knocking out E shrinks the bulk). The registry's instrument-validation reading (matrix-free GN/Fisher captures the outlier structure) and the under-counted-bulk caution both follow directly. Falsifiability route (compute both, knock out G) matches the source's own methodology.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract, contribution (iii); the deficiency evidence is Figure 11 (spectra of G^l vs G_KFAC^l vs G_CFAC^l at layer l=8)",
+        "vote": {
+          "refuted": false,
+          "evidence": "The 'structurally deficient — fails to represent the class/cross-class second-moment structure' gloss is supported by Figure 11's stated reading: 'outliers in the spectrum of G_KFAC do not align well with outliers in the spectrum of G^l' while 'the C and C^2 outliers in the spectrum of G_CFAC do align well with corresponding outliers'. PREDICTED-BY anchoring for the K-FAC-fails direction (not the rho-0.10 magnitude) is the same self-limitation pattern as S20.C1 and is correct. CFAC-as-candidate-baseline is commentary.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim (segment 1 from the abstract contribution (ii); segment 2 from the body H_class^l eigenvalue-ratio discussion: 'This implies the deepnet finds features whose class means are increasingly closer to orthogonal'; '...' join marked)",
+        "located": "Segment 1: Abstract. Segment 2: depth-resolved analysis of H_class^l eigenvalue ratios (whisker plots of second-largest/smallest eigenvalue vs depth)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both segments exact and in the stated meaning: the ratio between second-largest and smallest eigenvalue of the per-layer class term decreases with depth, i.e. class means orthogonalize. The registry's use as CONSISTENT-WITH framing for its ends-heavy depth profile plus a concrete measurable (class-mean orthogonality vs layer) is commentary on top of a correctly-read source claim.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S23": {
+    "identity": {
+      "confirmed": true,
+      "title": "What Does It Mean to Be a Transformer? Insights from a Theoretical Hessian Analysis",
+      "authors": "Weronika Ormaniec, Felix Dangel, Sidak Pal Singh",
+      "venue": "ICLR 2025 (PDF running header: 'Published as a conference paper at ICLR 2025'; the arXiv abs page itself does not carry the venue)",
+      "arxiv": "2410.10986 (v1 2024-10-14, v2 2025-03-17)",
+      "registry_header_match": "Exact: title, 'Ormaniec et al.', both version dates, and ICLR 2025 publication all confirmed. Note for the registry's independence bookkeeping: two of three authors (Ormaniec, Singh) also author S24.",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 4.1 (empirical validation on a single-block GPT-2 Transformer at initialization, next-token prediction; Figures 1a and 4)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Two-orders-of-magnitude query-vs-value gap and the linear-attention homogenization are in the quote; 'single-block GPT-2 Transformer at initialization' verified verbatim. Mechanistic middle verified against Theorems 3.1/3.2: Ho(WV,WV) = (2/(L dV)) M1^T M1 (x) I_dV is an exact Kronecker product and the paper says the value diagonal 'block is structurally identical to an MLP's outer-product Hessian'; the query/key and mixed blocks carry the softmax-derivative matrices Z1 (Thm 3.1) and Z2/Z1 (Thm 3.2) sandwiched between Kronecker factors. One caveat: 'not Kronecker-factorable' is the registry's inference — the paper's own wording is that those blocks 'display similar Kronecker structures, but with varying weight matrices'; the inference (a sandwich A^T Z B is not itself a Kronecker product) is mathematically sound but should not be cited as the paper's phrasing. Linear-attention-as-null import is commentary.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 3.2 (Dependence on the data; eq. (5) and surrounding text); empirical transfer in Figure 3 (CE loss, single GPT-2 block, digit-addition next-token task)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Eq. (5) verified: outer-product Hessian query/key diagonal blocks O(X^6) vs value O(X^2) (the quote's per-weight cubic-vs-linear statement squared); Figure 3 caption 'Empirical verification with a CE loss confirms derived growth rates w.r.t. magnitude sigma of X from eq. (5)'; the source states the full Hessian's value block follows the sigma^2 trend and the query block follows the functional Hessian's sigma^5 trend (the sigma^6 outer-product trend being suppressed) — exactly the registry's parenthetical. Precision note the registry already respects: what transfers empirically for the query block is the sigma^5 (functional) exponent, not the O(X^6) outer-product exponent. The weight-space-vs-activation-space contrast-baseline framing and the importable sigma-sweep are commentary.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim",
+        "located": "End of Section 3.2, paragraph 'Influence of the attention moment matrices on the Hessian', immediately before Section 3.3; priority sentence follows directly: 'To the best of our knowledge, our work is the first one to notice the relationship between the self-attention Hessian and self-attention moments.'",
+        "vote": {
+          "refuted": false,
+          "evidence": "DOWNSTREAM-CRITICAL CHECK (Arm N(c) zero-QK-curvature prediction) PASSES with conditions recorded. Exact source statement and its conditions: (i) setting is the paper's closed-form single self-attention layer feeding a square loss (Theorems 3.1/3.2), analyzed in an 'orthogonal setting with a fixed input sequence and studying the influence of varying attention scores'; (ii) the statement is per-token-row — 'some tokens attend to only one token (attention row is a one-hot vector)' — and says the query-key contribution DIMINISHES because the second and third central moment matrices of one-hot attention distributions equal zero (exact zero is of the moment matrices; the QK-block statement is a vanishing data-dependent contribution, not a theorem that the full QK Hessian block is exactly zero); (iii) the complementary source statement is that the query-key outer-product Hessian dominates when attention scores are highly dispersed. The registry's 'sink-dominated heads (near-one-hot rows onto the sink token) contribute approximately zero query-key curvature' is its own extrapolation from (ii) — correctly framed as a concrete falsifiable prediction to test, not as the paper's claim. Priority-claim quote verified verbatim.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim (pdftotext drops the delta-XY glyphs; sentence otherwise exact)",
+        "located": "Section 3.2 (functional-Hessian data-dependence discussion after eq. (5)); the zero-block statement is Theorem 3.2: 'the functional Hessian w.r.t. the value weight matrix Hf(WV, WV) is zero'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Theorem 3.2 verified: Hf(WV,WV) = 0, so with H = Ho + Hf the full Hessian equals the outer-product part exactly on the value diagonal block — the registry's GN=Hessian-for-value-parameters inference is sound within the paper's decomposition. Query/key functional terms O(X^5) consistent with eq. (5) and the sigma^5 empirical trend. The GN-validity-scope caveat for the registry's own instrument is commentary, correctly derived.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 4.3 'Other common design choices' (layer-norm placement discussion; Figure 3b Pre-LN vs Figure 3a without LN)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Section placement verified (Q4 sits between the 4.3 heading and Section 5); the source states Pre-LN 'addresses the data heterogeneity across Hessian blocks' and Figure 3b shows the trend-exponent gap between query and value blocks shrinking vs fig. 3a — exactly the registry's reading. The transfer to pre-RMSNorm Gemma/PaliGemma and the flat-mid-stack interpretation are registry commentary, labeled consistent-with.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S24": {
+    "identity": {
+      "confirmed": true,
+      "title": "Cracking the Hessian: Closed-Form Hessian Spectra for Fundamental Neural Networks",
+      "authors": "Sidak Pal Singh, Weronika Ormaniec, Thomas Hofmann",
+      "venue": "ICLR 2026 submission #23672, OpenReview forum XfO8npR1fb; Decision: Reject (Program Chairs, 26 Jan 2026, modified 05 Feb 2026)",
+      "url": "https://openreview.net/forum?id=XfO8npR1fb (submitted 20 Sept 2025, modified 11 Feb 2026; PDF challenge-gated at fetch time, forum page carries abstract + 4 official reviews + meta-review + author rebuttals + decision)",
+      "registry_header_match": "Same submission (forum ID, submission date 2025-09-20, last-modified 2026-02-11, and decision date 2026-01-26 all match the registry header exactly) but the registry's TITLE is wrong: the actual submission title is 'Cracking the Hessian: Closed-Form Hessian Spectra for Fundamental Neural Networks', not 'Closed-Form Hessian Spectra for Self-Attention'. The registry title reads as a paraphrase of the self-attention contribution, not the paper's name. Authors (not named in the registry header): Singh, Ormaniec, Hofmann — two of three overlap with S23 (Ormaniec, Singh), so S23 and S24 are NOT independent sources for Hessian-structure claims.",
+      "discrepancies": [
+        "Registry header title 'Closed-Form Hessian Spectra for Self-Attention' does not match the submission's actual title 'Cracking the Hessian: Closed-Form Hessian Spectra for Fundamental Neural Networks' — fix before flipping S24 to verified-complete",
+        "Not in the header but relevant to source-independence: S24 shares two authors (Ormaniec, Singh) with S23"
+      ]
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim (abstract sentence, including the `paired' backtick styling)",
+        "located": "Abstract (on the forum page); the embedded rebuttal quote verified verbatim against the authors' official comment: 'Specifically, in Section 3.3 (lines 335-346), we discuss a link between attention sinks and loss Hessian eigenvalues of the self-attention model; we empirically verify this connection in a full Transformer in Figure 6.' (the registry's '...' elides 'of the self-attention model', marked)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Scope descriptors verified from the forum: abstract claims closed-form eigenvalues for 'a single self-attention layer with arbitrary sequence length'; the embedding-dim=1 and single-head restrictions are confirmed by the reviewer summary ('a single-head self-attention layer with arbitrary sequence length and embedding dim=1') and by a reviewer weakness the authors do not dispute ('embedding dimension d=1 and single-head attention'). Condition-number sensitivity to query/key norms and attention sinks is in the quoted abstract sentence; the sink-to-outlier Figure-6 verification is per the rebuttal (paper PDF gated, not independently checked). The registry's weight-Hessian-vs-activation-Fisher no-overlap note and hypothesis-to-kill framing are correct and appropriately conservative.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim (source: the authors' official rebuttal comment, which attributes the hypothesis to manuscript lines 347-354; the registry cites it as the paper's stated hypothesis, consistent with the rebuttal's own attribution)",
+        "located": "Author rebuttal (Official Comment); mechanism sentence verified verbatim in the same rebuttal thread: 'This leads to a larger contribution from the functional Hessian and a weaker contribution from the GGN.' (summarized in manuscript lines 462-466 per the authors); reviewer caveat verbatim from an official review's weaknesses: 'the claim that GGN provides worse approximations for Transformers than MLPs (Section 4.3) is based only on GPT2 experiments with limited analysis of the underlying mechanisms'",
+        "vote": {
+          "refuted": false,
+          "evidence": "GPT2-124M-only validation confirmed by the reviewer summary ('GPT2-124M pre-training on OpenWebText') and the quoted weakness; Figure 5 as the validating experiment is in the quote itself. The registry's distinction — GGN-approximates-H-poorly does not contradict GN-ranks-perturbation-damage — is logically correct and stated as such. The named-gap import (softmax functional-Hessian term) matches the rebuttal's stated mechanism. Reviewer caveat carried in the registry, as required.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim (two reviewer-weakness passages from the same official review, stitched with '...' marked; both found exactly, including '(1/D)tr(H)' and 'on the order of 10^(-3) to 10^(-5)')",
+        "located": "Official review weaknesses (paired-structure practical-implications item + Figure-3 approximation item); the data-decorrelation-most-critical statement verified verbatim in the author rebuttal: 'the data decorrelation assumption is the most critical, as its violation leads to a significantly larger deviation' (re Appendix D.3.2, Figure 3a/3b assumption split); GPT-2 persistence per the authors ('the Transformer-related Hessian insights also hold in the GPT-2 setup') and the reviewer summary ('paired structure persistence')",
+        "vote": {
+          "refuted": false,
+          "evidence": "All components verified including the contested-at-review quote, found verbatim with its typos in a reviewer's Questions section: 'roughly ~10 eigenvalue outliers is observed in teh complete Hessian spectrum across a variety of models, neigher the top-2 paired eigenvalues does not add up to the Hessian trace'. One framing note: that passage is posed as a question to the authors, not a formal weakness — the registry's 'Contested at review' label is fair but slightly stronger than the source's register. The neither-predicted-by-nor-contradicting tag and the trace-linked-pairing structural-null import are correct, self-limiting readings.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim (abstract continuation, immediately following the C0 sentence)",
+        "located": "Abstract; the added-justification phrase verified verbatim in the author rebuttal: 'we now provide preliminary justification for the correlation of the largest eigenvalue with the squared spectral norm of the weights in linear networks'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Depths/widths/parametrizations and GPT2-124M/OpenWebText scope confirmed by the reviewer summary ('Tested empirically on deeper linear networks with varying depths/widths/dims/parametrizations, and GPT2-124M pre-training on OpenWebText'). One boundary the registry should not be read past: per the rebuttal, for two-layer ReLU networks the squared FROBENIUS norm correlates strongest (spectral-norm correlation 0.25-0.75 for the first weight matrix) — the spectral-norm headline is the linear-network/GPT-2 finding. The registry's implied-exponent contrast with its own variance^0.75 scaling is commentary in different objects/spaces, labeled as a baseline comparison.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim ('Decision: Reject' — the Paper Decision note by Program Chairs, 26 Jan 2026)",
+        "located": "Paper Decision note on the forum (26 Jan 2026, 02:52, modified 05 Feb 2026)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Every status fact verified against the forum: ratings 6/4/4/4 (one 'marginally above', three 'marginally below' the acceptance threshold); confidences 2/2/3/3; both confidence descriptors end with 'Math/other details were not carefully checked.', exactly the registry's parenthetical; the reviewer scope summary 'single-head self-attention layer with arbitrary sequence length and embedding dim=1' verbatim; exact-result scope (two-layer linear/ReLU with scalar input + single self-attention layer) per the abstract; transformer-scale evidence correlational on GPT2-124M per the reviewer summary. The treat-every-import-as-hypothesis-to-kill instruction follows from the reject status and is the correct posture.",
+          "confidence": "high"
+        }
+      }
+    }
+  }
+}

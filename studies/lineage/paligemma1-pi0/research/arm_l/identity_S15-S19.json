@@ -1,0 +1,188 @@
+{
+  "arm": "L",
+  "task": "identity confirmation + verbatim-quote verification + adversarial claim votes, registry sources S15-S19",
+  "registry": "studies/lineage/paligemma1-pi0/research/2026-07-12_lit_registry.md",
+  "date": "2026-07-12",
+  "method": "arXiv abs page (identity metadata) + arXiv full-text HTML (latest version) fetched and searched locally as exact strings; normalization allowed: NFKC, curly-quote/dash folding, whitespace collapse, sub/superscript spacing; LaTeX math compared against HTML alttext; venue claims not stated on arXiv checked against a second source",
+  "fetched": {
+    "S15": ["https://arxiv.org/abs/2406.04093", "https://arxiv.org/html/2406.04093 (v1)"],
+    "S16": ["https://arxiv.org/abs/2410.10781", "https://arxiv.org/html/2410.10781 (v2)"],
+    "S17": ["https://arxiv.org/abs/2402.17762", "https://arxiv.org/html/2402.17762 (v2)"],
+    "S18": ["https://arxiv.org/abs/2404.00456", "https://arxiv.org/html/2404.00456 (v2)", "https://openreview.net/pdf?id=dfqsW38v1X (venue)"],
+    "S19": ["https://arxiv.org/abs/2506.08010", "https://arxiv.org/html/2506.08010 (v5)"]
+  },
+  "sources": {
+    "S15": {
+      "identity": {
+        "status": "confirmed",
+        "arxiv_id": "2406.04093",
+        "fetched_title": "Scaling and evaluating sparse autoencoders",
+        "fetched_authors": "Leo Gao, Tom Dupre la Tour, Henk Tillman, Gabriel Goh, Rajan Troll, Alec Radford, Ilya Sutskever, Jan Leike, Jeffrey Wu",
+        "fetched_dates": "Submitted 6 Jun 2024 (v1 only)",
+        "venue": "arXiv preprint (OpenAI); no venue stated on arXiv page",
+        "discrepancies": [
+          "registry section label for S15.C1 is WRONG: the sentence lives in Section 4.1 (Downstream loss), not Section 2.3 (TopK activation function); it is the unique occurrence in the paper",
+          "registry section label for S15.C2b ('we train a 16 million latent autoencoder...') is imprecise: the sentence is in the Abstract, not Section 1"
+        ]
+      },
+      "quotes": [
+        {"claim": "S15.C0", "fragment": "However, the end goal of autoencoders is not to improve the sparsity-reconstruction frontier (which degenerates in the limit)", "status": "verbatim", "location": "Section 4 (Evaluation)", "notes": "source inserts footnote 8 inside the parenthesis before it closes; elision unmarked but content exact"},
+        {"claim": "S15.C0", "fragment": "An autoencoder with non-zero reconstruction error may not succeed at modeling the features most relevant for behavior (Braun et al., 2024).", "status": "verbatim", "location": "Section 4.1 (Downstream loss), opening sentence"},
+        {"claim": "S15.C1", "fragment": "We find that k-sparse autoencoders improve more on downstream loss than on MSE over prior methods (Figure 5a).", "status": "verbatim", "location": "Section 4.1 (Downstream loss) -- registry says Section 2.3, WRONG", "notes": "k is italic math in source"},
+        {"claim": "S15.C2", "fragment": "For example, when our 16 million latent autoencoder is substituted into GPT-4, we get a language modeling loss corresponding to 10% of the pretraining compute of GPT-4.", "status": "verbatim", "location": "Section 4.1 (Downstream loss)"},
+        {"claim": "S15.C2", "fragment": "we train a 16 million latent autoencoder on GPT-4 activations for 40 billion tokens", "status": "verbatim", "location": "Abstract -- registry says Section 1, imprecise"},
+        {"claim": "S15.C3", "fragment": "Scaling laws sometimes include an irreducible loss term e, such that y=αx^β+e (Henighan et al., 2020).", "status": "verbatim", "location": "Section 3.1.3 (Irreducible loss)", "notes": "math verified via alttext: y=\\alpha x^{\\beta}+e"},
+        {"claim": "S15.C3", "fragment": "including an irreducible loss term substantially improves the quality of our fits", "status": "verbatim", "location": "Section 3.1.3 (Irreducible loss)"},
+        {"claim": "S15.C4", "fragment": "A major drawback of the L1 penalty is that it tends to shrink all activations toward zero (Tibshirani, 1996).", "status": "verbatim", "location": "Section 5.1 (TopK prevents activation shrinkage), opening sentence; section title matches registry", "notes": "L1 is subscripted in source (renders 'L 1')"},
+        {"claim": "S15.C4", "fragment": "TopK is not impacted by activation shrinkage", "status": "verbatim", "location": "Section 5.1"}
+      ],
+      "votes": [
+        {"claim": "S15.C0", "refuted": false, "confidence": "high", "evidence": "Source continues '...but rather to find [useful features]' and evaluates by substituting reconstructed activations into the forward pass measuring KL/cross-entropy (Section 4.1) -- exactly the reading claimed. The claim's self-limitation (no quantitative magnitude, no matched perturbation control in the source) checks out: Section 4.1 reports downstream-loss numbers but no matched-null perturbation arm."},
+        {"claim": "S15.C1", "refuted": false, "confidence": "high", "evidence": "Sentence exists and asserts exactly the ordinal MSE-vs-downstream divergence claimed. Only defect is the registry's section attribution (4.1, not 2.3)."},
+        {"claim": "S15.C2", "refuted": false, "confidence": "high", "evidence": "Both fragments verbatim; 16M latents / 40B tokens / GPT-4 / 10%-compute-equivalent loss all in source. Registry's 'behaviorally very lossy' gloss is a fair reading of a 90%-compute-equivalent degradation."},
+        {"claim": "S15.C3", "refuted": false, "confidence": "medium-high", "evidence": "Registry says fits 'require' an irreducible term; source says scaling laws 'sometimes include' one and that including it 'substantially improves the quality of our fits'. Slightly stronger than source wording but supported by the fit-quality statement; not an inversion."},
+        {"claim": "S15.C4", "refuted": false, "confidence": "high", "evidence": "Both fragments verbatim in Section 5.1; shrinkage-as-L1-bias and TopK immunity are stated as claimed. Section title 'TopK prevents activation shrinkage' matches the registry parenthetical."}
+      ],
+      "verdict": "identity confirmed; quotes 9/9 verbatim (2 section-label errors in registry); 0 claims refuted"
+    },
+    "S16": {
+      "identity": {
+        "status": "confirmed",
+        "arxiv_id": "2410.10781",
+        "fetched_title": "When Attention Sink Emerges in Language Models: An Empirical View",
+        "fetched_authors": "Xiangming Gu, Tianyu Pang, Chao Du, Qian Liu, Fengzhuo Zhang, Cunxiao Du, Ye Wang, Min Lin",
+        "fetched_dates": "v1 14 Oct 2024; v2 2 Mar 2025",
+        "venue": "ICLR 2025 (Spotlight) -- stated in arXiv comments",
+        "discrepancies": [
+          "registry header omits the subtitle ': An Empirical View' from the full title (cosmetic)"
+        ]
+      },
+      "quotes": [
+        {"claim": "S16.C0", "fragment": "Most importantly, we find that attention sink acts more like key biases, storing extra attention scores, which could be non-informative and not contribute to the value computation.", "status": "verbatim", "location": "Abstract"},
+        {"claim": "S16.C1", "fragment": "After relaxing such dependence by replacing softmax attention with other attention operations, such as sigmoid attention without normalization, attention sinks do not emerge in LMs up to 1B parameters.", "status": "verbatim", "location": "Abstract"},
+        {"claim": "S16.C2", "fragment": "the l2-norm of h_1^l is significantly larger than that of other tokens h_{t!=1}", "status": "verbatim", "location": "Section 3.1 (The first token acts as biases), LLaMA3-8B / Figure 2 discussion", "notes": "math symbols rendered as unicode in registry; source continues 'in Figure 2 (Top)'"},
+        {"claim": "S16.C2", "fragment": "attention sink still exists when the inputs are random tokens instead of natural language", "status": "verbatim", "location": "Section 3.3 (Attention sink under different inputs), Table 1 discussion"},
+        {"claim": "S16.C3", "fragment": "as long as there are key biases k*_{l,h}, attention sink disappears on the first token but on the biases", "status": "verbatim", "location": "Section 7.3 (Attention biases), 'LMs need key biases' paragraph", "notes": "source grammar is as quoted; meaning (sink relocates onto the biases) confirmed by surrounding text"},
+        {"claim": "S16.C4", "fragment": "We highlight that attention sink emerges after effective optimization on sufficient training data.", "status": "verbatim", "location": "Abstract"},
+        {"claim": "S16.C4", "fragment": "The sink position is highly correlated with the loss function and data distribution.", "status": "verbatim", "location": "Abstract"}
+      ],
+      "votes": [
+        {"claim": "S16.C0", "refuted": false, "confidence": "medium-high", "evidence": "Verbatim abstract sentence. One hedge to carry: source says 'could be non-informative', while the registry asserts 'functionally inert'; Section 7.3 (K-biases experiments, 'completely non-informative and not contribute to the value computation') supports the stronger reading, and the registry names the correct falsifier (value-path contribution). Not an over-claim once the falsifier is kept attached."},
+        {"claim": "S16.C1", "refuted": false, "confidence": "high", "evidence": "Verbatim; abstract also states the phenomenon '(at least partially) stems from tokens' inner dependence on attention scores as a result of softmax normalization', matching the registry's '(at least partially) caused by softmax's sum-to-one normalization'."},
+        {"claim": "S16.C2", "refuted": false, "confidence": "high", "evidence": "Both fragments verbatim. 'Key/value norms are small' is separately in source ('the l2-norm of keys and values of the first token is significantly smaller than that of other tokens'). Random-token persistence (Table 1) supports input-agnosticity; note source ALSO shows the sink disappears for repeated-token inputs in Mistral/LLaMA -- a boundary condition on 'input-agnostic' worth carrying into any imported null."},
+        {"claim": "S16.C3", "refuted": false, "confidence": "high", "evidence": "Verbatim. The 'value-only biases do not' clause is explicitly supported: V biases were run as a control ('As a control, we also consider only adding value biases (V biases)') and a table caption states 'Value biases cannot affect attention sink'."},
+        {"claim": "S16.C4", "refuted": false, "confidence": "high", "evidence": "Both fragments verbatim (abstract). The LR parenthetical checks out in Section 4/Appendix D.1: 'with smaller learning rates, attention sink tends to emerge after more optimization steps and be less obvious' and Table 9 shows this holds even compensating with more steps."}
+      ],
+      "verdict": "identity confirmed (subtitle omitted in header); quotes 7/7 verbatim; 0 claims refuted"
+    },
+    "S17": {
+      "identity": {
+        "status": "confirmed",
+        "arxiv_id": "2402.17762",
+        "fetched_title": "Massive Activations in Large Language Models",
+        "fetched_authors": "Mingjie Sun, Xinlei Chen, J. Zico Kolter, Zhuang Liu",
+        "fetched_dates": "v1 27 Feb 2024; v2 14 Aug 2024",
+        "venue": "COLM 2024 (stated in arXiv comments; registry says only '2024', no conflict)",
+        "discrepancies": []
+      },
+      "quotes": [
+        {"claim": "S17.C0", "fragment": "Setting them to their mean values does not hurt the model, suggesting their role is equivalent to simple constant biases.", "status": "near-verbatim (unmarked leading trim)", "location": "Section 1 (Introduction)", "notes": "source: 'Further, setting them to their mean values does not hurt the model, suggesting their role is equivalent to simple constant biases.' Registry drops 'Further, ' and capitalizes 'Setting' without ellipsis; content unaffected"},
+        {"claim": "S17.C1", "fragment": "These activations are also extremely rare, often numbering fewer than 10 among tens of millions of total activations.", "status": "verbatim", "location": "Section 1 (Introduction)"},
+        {"claim": "S17.C1", "fragment": "In LLaMA2-7B, massive activations first appear in layer 2 and remain nearly constant values until layer 30.", "status": "verbatim", "location": "Section 2.1 (Which Layers?)"},
+        {"claim": "S17.C2", "fragment": "Our findings extend the observations from 'attention sinks' (Xiao et al., 2023b)-we demonstrate that LLMs allocate excessive attention to more than just the first token", "status": "verbatim", "location": "Section 1 (Introduction)"},
+        {"claim": "S17.C3", "fragment": "almost determined by these few massive activations", "status": "verbatim", "location": "Appendix B.2 (Attention LayerNorm)", "notes": "full clause: 'the denominator is almost determined by these few massive activations'"},
+        {"claim": "S17.C3", "fragment": "The large denominator will push all normal values to zero while preserving the outlier nature.", "status": "near-verbatim (unmarked truncation)", "location": "Appendix B.2 (Attention LayerNorm)", "notes": "source sentence ends '...preserving the outlier nature of massive activations.' Registry truncates after 'nature' and adds a period"},
+        {"claim": "S17.C4", "fragment": "Notably, in GPT-2 with explicit attention biases, massive activations disappear, as compared to the default GPT-2 and one with a sink token.", "status": "verbatim", "location": "Section 4.3 (Explicit Attention Biases Eliminate Massive Activations)"}
+      ],
+      "special_care_W2": {
+        "what_was_set_to_mean": "The massive activations themselves (the few scalar coordinates, e.g. dims 1415/2533 at the sink-token positions in LLaMA2-7B), manually overwritten in the hidden state at the single layer where they first appear (layer 2 for LLaMA2-7B, layer 4 for 13B); the altered hidden state is then fed onward and all later computation is unmodified. Means are empirical, computed over 100 sequences from RedPajama.",
+        "what_happened": "Table 3 verified digit-for-digit: LLaMA2-7B Original WikiText 5.47 / C4 7.85 / PG-19 8.57 / mean zero-shot 68.95%; Set-to-mean 5.47 / 7.86 / 8.59 / 68.94%; Set-to-zero inf/inf/inf / 36.75%. LLaMA2-13B Original 4.88 / 71.94%; Set-to-mean 4.88 / 71.92%; Set-to-zero WikiText 5729 (C4 5526, PG-19 4759) / 37.50%. All registry numbers match.",
+        "matched_control_in_source": "'an equal number of activations-those with average magnitudes close to the median magnitude-are similarly set to zero. We find this leads to no performance drop.' (Section 3) -- a median-magnitude-matched zeroing control exists in the source and is the natural companion arm for W2's reproduction.",
+        "variance_note": "Registry's 'mean 2556.8 +/- 141.0' matches Table 2; source body text calls the second number the standard deviation while the Table 2 caption says 'mean and variance' -- source-internal wording ambiguity, registry follows the body-text (std) reading."
+      },
+      "votes": [
+        {"claim": "S17.C0", "refuted": false, "confidence": "high", "evidence": "Every number in the claim reproduces Table 3 exactly (see special_care_W2). 'Replacing them with their empirical means' is the correct object: the source adjusts the massive activations to empirical means computed on 100 RedPajama sequences, intervening once at the emergence layer. The constant-bias reading is the source's own ('their role is equivalent to simple constant biases'). No inversion found."},
+        {"claim": "S17.C1", "refuted": false, "confidence": "high", "evidence": "Dims 1415 and 2533 confirmed (Figure 1, Section 2.2); top magnitude 2622.0 vs median 0.2 confirmed (Table 1); mean 2556.8 with 141.0 spread confirmed (Table 2); layer 2 emergence and near-constancy to layer 30 verbatim (Section 2.1). 'Fixed, input-agnostic coordinates' matches 'two fixed feature dimensions' + 'values largely stay constant' in source."},
+        {"claim": "S17.C2", "refuted": false, "confidence": "high", "evidence": "Verbatim; source Sections 4.1-4.2 show attention concentration on massive-activation tokens (start plus first period/newline delimiter tokens) and frame it as implicit attention bias -- exactly the extension-of-attention-sinks reading claimed."},
+        {"claim": "S17.C3", "refuted": false, "confidence": "high", "evidence": "Appendix B.2 states the LayerNorm denominator is 'almost determined by these few massive activations' and that normalization pushes normal values to zero while preserving outlier structure (Figure 33 shows both RMSNorm and LayerNorm trajectories). Registry's disentanglement warning is its own inference, marked as such."},
+        {"claim": "S17.C4", "refuted": false, "confidence": "high", "evidence": "Verbatim (Section 4.3). k'/v' concatenated with K/V confirmed (Eq. 3: 'are each concatenated with the key and value matrices K/V'). Matched convergence perplexity 3.04 for all three GPT-2 variants confirmed in Appendix B.4 ('they have the same perplexity on the validation split constructed from OpenWebText2: 3.04')."}
+      ],
+      "verdict": "identity confirmed; quotes 7/7 located (5 verbatim, 2 near-verbatim with unmarked trim/truncation, content preserved); Table 3 numbers digit-exact; 0 claims refuted"
+    },
+    "S18": {
+      "identity": {
+        "status": "confirmed",
+        "arxiv_id": "2404.00456",
+        "fetched_title": "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs",
+        "fetched_authors": "Saleh Ashkboos, Amirkeivan Mohtashami, Maximilian L. Croci, Bo Li, Pashmina Cameron, Martin Jaggi, Dan Alistarh, Torsten Hoefler, James Hensman",
+        "fetched_dates": "v1 30 Mar 2024; v2 29 Oct 2024",
+        "venue": "NeurIPS 2024 -- NOT stated on the arXiv page (comments say only '21 pages, 7 figures'); confirmed via OpenReview dfqsW38v1X / ISTA research record (38th Conference on Neural Information Processing Systems)",
+        "discrepancies": [
+          "venue required a second source; arXiv page alone does not confirm NeurIPS 2024"
+        ]
+      },
+      "quotes": [
+        {"claim": "S18.C0", "fragment": "The computational invariance theorem (Ashkboos et al., 2024, Theorem 1) states that the weights and between-block activations in a transformer can be transformed using an orthogonal matrix with no change to the model output.", "status": "verbatim", "location": "Section 3.4 (Computational Invariance), opening sentence", "notes": "the cited Theorem 1 is SliceGPT's (Ashkboos et al., 2024), adopted by QuaRot"},
+        {"claim": "S18.C1", "fragment": "QuaRot rotates LLMs in a way that removes outliers from the hidden state without changing the output, making quantization easier.", "status": "verbatim", "location": "Abstract"},
+        {"claim": "S18.C2", "fragment": "Our 4-bit quantized LLaMa2-70B model has losses of at most 0.47 WikiText-2 perplexity and retains 99% of the zero-shot performance.", "status": "verbatim", "location": "Abstract (arXiv abs page spelling 'LLaMa2-70B'; the v2 HTML body restyles it 'Llama 2-70B')"},
+        {"claim": "S18.C3", "fragment": "QuaRot can provide lossless 6 and 8 bit Llama-2 models without any calibration data using round-to-nearest quantization.", "status": "near-verbatim (unmarked leading trim)", "location": "Abstract", "notes": "source: 'We also show that QuaRot can provide lossless 6 and 8 bit LLaMa2 models...'; registry drops 'We also show that' and restyles 'LLaMa2'->'Llama-2'"},
+        {"claim": "S18.C4", "fragment": "We insert a Hadamard operation into the feed-forward network, before the down-projection matrix", "status": "near-verbatim (one word dropped)", "location": "Section 4, Stage 1b (inline quote inside claim text)", "notes": "source: 'We first insert a Hadamard operation into...'"},
+        {"claim": "S18.C4", "fragment": "we use online head-wise Hadamard rotation to rotate both the queries and keys", "status": "verbatim", "location": "Section 4, Stage 1d (Key Rotation)"}
+      ],
+      "special_care_W2": {
+        "theorem_statement": "Section 3.4 verbatim: 'The computational invariance theorem (Ashkboos et al., 2024, Theorem 1) states that the weights and between-block activations in a transformer can be transformed using an orthogonal matrix with no change to the model output.'",
+        "rmsnorm_precondition_exact": "Section 3.4, immediately after the sketch: 'This applies despite the fact that RMSNorm is applied between the two blocks, so long as no re-scaling happens in the RMSNorm block (and in practice, we absorb any re-scaling into adjacent weight matrices first).' The gamma-folding is operationalized in Section 4 Stage 1a: 'the linear parts of LayerNorm or RMSNorm are fused into adjacent weight matrices' / Figure 3 caption: 'The RMSNorm scaling (diag(alpha)) has been absorbed into the weight matrices'; and Stage 2b runs 'RMSNorm (without scaling)' in FP32.",
+        "commutation_identity": "Equation 5 alttext matches the registry's parenthetical exactly: RMSNorm(X) = RMSNorm(X Q^T) Q (\\textrm{RMSNorm}(X)=\\textrm{RMSNorm}(XQ^{\\top})Q).",
+        "flag_for_W2": "The registry claim text says 'via RMSNorm scale invariance' but does NOT spell out the no-rescaling precondition. The invariance is exact ONLY after the RMSNorm scale parameters (gamma) are folded into adjacent weight matrices; applying Q to a model with live gamma breaks output preservation. Any W2 gauge certificate must fold gamma first."
+      },
+      "votes": [
+        {"claim": "S18.C0", "refuted": false, "confidence": "high", "evidence": "Theorem sentence verbatim (Section 3.4); Eq. 5 identity matches the registry's rendering symbol-for-symbol. CAVEAT (not a refutation): the claim omits the explicit precondition 'so long as no re-scaling happens in the RMSNorm block' with gamma absorbed into adjacent weights first -- the claim's 'via RMSNorm scale invariance' gestures at it but downstream use must make gamma-folding explicit (see special_care_W2.flag_for_W2). The registry's bounds framing (basis is gauge, functional inertness is not established by QuaRot) is faithful: the paper claims output preservation, not direction inertness."},
+        {"claim": "S18.C1", "refuted": false, "confidence": "high", "evidence": "Abstract sentence verbatim; 'without any channels identified for retention in higher precision' also in abstract. The mu-incoherence definition cited in the claim matches Eq. 4 alttext exactly: max(W) <= mu ||W||_F / sqrt(mn). The claim's caveat that rotation preserves covariance/Fisher eigenstructure is the registry's own annotation, correctly labeled as living at a different level than the paper's coordinate-outlier claim."},
+        {"claim": "S18.C2", "refuted": false, "confidence": "high", "evidence": "Verbatim from the arXiv abstract. The mechanism-hypothesis and reference-arm imports are marked as registry proposals, not source claims -- no misattribution."},
+        {"claim": "S18.C3", "refuted": false, "confidence": "high", "evidence": "Numbers verified against tables: QuaRot-RTN INT4 Llama2-7B perplexity 8.37 with FP16 baseline 5.47 (Table 3, 'WikiText-2 Perplexity and zero-shot accuracy of QuaRot... with Round-to-Nearest'); SmoothQuant RTN 83.12 on 7B (Table 1, WikiText-2 4-bit). Registry table attributions correct. 'The paper never runs a norm-matched control' -- checked: no norm- or statistically-matched perturbation arm exists in the paper, so the registry's remaining-novelty statement stands."},
+        {"claim": "S18.C4", "refuted": false, "confidence": "medium-high", "evidence": "Both quotes located; Stage 1d confirms the head-wise online rotation exists because RoPE 'prevents us from directly fusing the Hadamard matrix into W_q and W_k', i.e., applied to post-RoPE queries/keys (a Pre-RoPE-caching alternative is mentioned and not used) -- supports the registry's 'head-wise post-RoPE' reading and the site-map import. Two micro-defects: inline quote drops 'first' ('We first insert...'), and the literal 'known to suffer from outliers' sentence is about KEY vectors (Stage 1d); values are covered by the intro bullet 'remove outlier features in keys and values' -- registry's pairing of the phrase with both is a slight compression, not an inversion."}
+      ],
+      "verdict": "identity confirmed (venue via OpenReview, not arXiv); quotes 6/6 located (4 verbatim, 2 near-verbatim trims); invariance precondition extracted verbatim and flagged for Arm W2; 0 claims refuted"
+    },
+    "S19": {
+      "identity": {
+        "status": "confirmed",
+        "arxiv_id": "2506.08010",
+        "fetched_title": "Vision Transformers Don't Need Trained Registers",
+        "fetched_authors": "Nick Jiang, Amil Dravid, Alexei Efros, Yossi Gandelsman",
+        "fetched_dates": "v1 9 Jun 2025; v5 25 Oct 2025",
+        "venue": "NeurIPS 2025 (spotlight) -- stated in arXiv comments",
+        "discrepancies": []
+      },
+      "quotes": [
+        {"claim": "S19.C0", "fragment": "a sparse set of neurons is responsible for concentrating high-norm activations on outlier tokens, leading to irregular attention patterns and degrading downstream visual processing", "status": "verbatim", "location": "Abstract"},
+        {"claim": "S19.C0", "fragment": "just five MLP neurons exhibit consistently high contributions at the top outlier patch", "status": "verbatim", "location": "Section 3.1, 'A small, consistent set of neurons activate highly on outlier positions' paragraph (layer 6 analysis)"},
+        {"claim": "S19.C0", "fragment": "Figure 2 shows that outliers appear after the MLP of layer 6 in OpenCLIP.", "status": "verbatim", "location": "Section 3.1 (How do outliers emerge in ViTs?)"},
+        {"claim": "S19.C1", "fragment": "To test this, we zero-out the 10 register neurons in OpenCLIP ViT-B/16 and observe a drop in IN1k zero-shot performance from 70.4% to 55.6%.", "status": "verbatim", "location": "Section 6.2 (Empirical validation on OpenCLIP), 'Lack of Sink Ruins Performance' item", "notes": "source adds the matched control: zeroing a random set of 10 neurons over three trials causes no such drop"},
+        {"claim": "S19.C2", "fragment": "If both u1,u2 in ker(W_in^(2)T) cap ker(W_head^T) and a token x_s is aligned with u1, i.e., x_s^(0)=beta*u1 for some beta>0, then x_s becomes an attention sink and the attention layer has no contribution to the model's output.", "status": "verbatim", "location": "Section 6.1, Proposition 1 (Register neuron induces attention sink and no-op attention)", "notes": "math verified via alttext: u_{1},u_{2}\\in\\ker(W_{\\text{in}}^{(2)\\top})\\cap\\ker(W^{\\top}_{\\text{head}}), x^{(0)}_{s}=\\beta u_{1}, \\beta>0"},
+        {"claim": "S19.C3", "fragment": "the contribution of register neurons is equivalent to the attention mechanism with explicit bias terms", "status": "verbatim", "location": "Section 6.1, Corollary 1 (Register neuron induces implicit attention bias)", "notes": "main-text Corollary 1 wording matches exactly (modulo sentence-initial capitalization); the Appendix A.1 restatement inserts 'augmented' ('equivalent to the attention mechanism augmented with explicit bias terms')"},
+        {"claim": "S19.C4", "fragment": "Adding a test-time register to the image encoder of a VLM preserves performance on several multimodal benchmarks", "status": "verbatim", "location": "Section 5.x (VLM experiments lead-in)"},
+        {"claim": "S19.C4", "fragment": "adding a test-time register removes outliers and results in more interpretable text-to-vision attribution", "status": "verbatim", "location": "Section 5.x (VLM interpretability paragraph, Figure 6 discussion)"}
+      ],
+      "votes": [
+        {"claim": "S19.C0", "refuted": false, "confidence": "high", "evidence": "All three fragments verbatim. '~5-10' is a fair span: 5 = layer-6 top-contributor count, 10 = the zeroed register-neuron set, both for OpenCLIP ViT-B/16; note the count is model-scale-dependent (the LLaVA CLIP ViT-L/14 encoder uses 100 register neurons out of 100K), so the detection instrument imports, the specific count does not. 'Image-independent' matches 'consistent set of neurons... across images' and 'not position-specific'. CLIP and DINOv2 named in abstract."},
+        {"claim": "S19.C1", "refuted": false, "confidence": "high", "evidence": "Zeroing quote verbatim with numbers 70.4->55.6 confirmed; relocation preservation confirmed in Table 3 (OpenCLIP ViT-B/16 zero-shot 71.3 -> 71.3 with test-time register) and Table 2 linear probing 'maintains or improves'. The registry's movable-not-removable synthesis is exactly what the pair of interventions shows; the source even supplies the random-10-neuron matched control for the zeroing arm."},
+        {"claim": "S19.C2", "refuted": false, "confidence": "high", "evidence": "Proposition 1 statement matches symbol-for-symbol via alttext, including the kernel-intersection condition and the beta>0 alignment premise. Registry's 'amplified MLP-output row' gloss for u2 matches the Proposition's premise that ||u2|| >> ||(W_out^(1))_{j,:}|| for other rows. Calling it an 'exact analytical gauge condition' is interpretation, correctly framed as an importable test rather than a source claim."},
+        {"claim": "S19.C3", "refuted": false, "confidence": "high", "evidence": "Corollary 1 verbatim in main text; it explicitly cites Sun et al. (2024) explicit-bias attention, so the registry's bridge from register neurons to the S17 attention-bias framing is the source's own. The prediction about sink directions appearing in invariant subspaces is registry inference, marked as such."},
+        {"claim": "S19.C4", "refuted": false, "confidence": "high", "evidence": "Both fragments verbatim; Table 6 confirms Avg. 46.2 -> 46.2 over exactly eight VLMEvalKit benchmarks (HallusionBench, MMVet, MMMU_VAL, OCRBench, MMStar, MathVista, AI2D, MMBenchv1.1) on LLaVA-Llama-3-8B with CLIP ViT-L/14 encoder. Registry description matches; per-benchmark deltas are nonzero in both directions (e.g., 28.6->29.4, 68.5->68.0) with the average exactly preserved -- 'exactly preserved' is true of the average, as the registry states."}
+      ],
+      "verdict": "identity confirmed; quotes 8/8 verbatim; 0 claims refuted"
+    }
+  },
+  "totals": {
+    "identities_confirmed": 5,
+    "quote_fragments_checked": 37,
+    "quote_fragments_located": 37,
+    "verbatim_under_allowed_normalization": 33,
+    "near_verbatim_unmarked_trims": ["S17.C0 (drops leading 'Further,')", "S17.C3b (truncates 'of massive activations')", "S18.C3 (drops leading 'We also show that')", "S18.C4a-inline (drops 'first')"],
+    "registry_location_errors": ["S15.C1 quote is in Section 4.1, not Section 2.3", "S15.C2b quote is in the Abstract, not Section 1"],
+    "claims_voted": 25,
+    "claims_refuted": 0,
+    "fetch_failed": []
+  }
+}

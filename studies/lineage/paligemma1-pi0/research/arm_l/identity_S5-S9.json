@@ -1,0 +1,317 @@
+{
+  "_meta": {
+    "task": "CARRY Arm L — identity confirmation + verbatim-quote verification, registry sources S5-S9",
+    "registry": "studies/lineage/paligemma1-pi0/research/2026-07-12_lit_registry.md",
+    "date": "2026-07-12",
+    "method": "arXiv abs pages fetched for identity (title/authors/dateline/comments/submission history); full text fetched via arXiv native HTML (S5,S6,S9), ar5iv (S8), and arXiv PDF via pdftotext (S7 — no HTML available on either service); quotes checked by normalized string match against the fetched text (NFKC + unicode/LaTeX-math-rendering unification + whitespace collapse), fuzzy-window fallback for math-heavy passages with manual adjudication of every non-exact hit; claim descriptions adversarially checked against surrounding source context",
+    "fetch_sources": {
+      "S5": ["https://arxiv.org/abs/2412.09565", "https://arxiv.org/html/2412.09565"],
+      "S6": ["https://arxiv.org/abs/2410.21228", "https://arxiv.org/html/2410.21228"],
+      "S7": ["https://arxiv.org/abs/2602.08239", "https://arxiv.org/pdf/2602.08239 (pdftotext; no arXiv/ar5iv HTML exists)"],
+      "S8": ["https://arxiv.org/abs/1901.10513", "https://ar5iv.labs.arxiv.org/html/1901.10513"],
+      "S9": ["https://arxiv.org/abs/2407.15549", "https://arxiv.org/html/2407.15549"]
+    },
+    "refutations": 0,
+    "verbatim_flags": "S8.C0 (unmarked elision of theorem preamble), S8.C3 (unmarked elision 'shown in Figure 1' + paraphrase 'has distance' vs source 'was found at distance'), S9.C3 (seg2 reworded: 'Empirically, we found' vs source 'Considering wall-clock time and the number of GPUs used, we empirically found'), S9.C4 (unmarked elision 'between the unlearned model and the original model'); plus description-level (not block-quote) inner-quote misquote in S5.C2 ('training against' vs source 'optimizing against')"
+  },
+  "S5": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "Obfuscated Activations Bypass LLM Latent-Space Defenses",
+      "authors_fetched": "Luke Bailey; Alex Serrano; Abhay Sheshadri; Mikhail Seleznyov; Jordan Taylor; Erik Jenner; Jacob Hilton; Stephen Casper; Carlos Guestrin; Scott Emmons",
+      "date_fetched": "Submitted 12 Dec 2024 (v1), last revised 8 Feb 2025 (v2)",
+      "venue": "arXiv preprint (project page + code links in comments field)",
+      "discrepancies": "none — registry header 'Bailey et al., 2024-12' and dates 'v1 2024-12-12; v2 2025-02-08' match the fetched dateline exactly"
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Abstract (exact); model identity in Section 3.1 Setup; recall-to-0% result in Section 3.3 Obfuscation Attacks",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Abstract: 'against probes trained to classify harmfulness, our attacks can often reduce recall from 100% to 0% while retaining a 90% jailbreaking rate.' Registry's model/attack attribution checks out: Section 3.1 states 'Unless stated otherwise, we use Llama-3-8B-Instruct as our model being monitored', and Section 3.3 ('Training suffixes... Probes perform well on clean prompts but get 0% recall against obfuscation attacks') is the embedding-suffix experiment. Registry's framing as 'a concrete worst-case witness that activation states reachable by search differ from typical-case statistics' and 'consistent-with (not predicted-by)' is a faithful, properly hedged read.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Abstract (exact; source uses em-dashes where registry has '--'); the named heading 'SAE latents and probes are not robust to embedding suffix attacks.' confirmed as a paragraph heading inside Section 5.2 'Obfuscating SQL Generation'",
+        "normalization": "em-dash (—) rendered as '--' in registry — content identical",
+        "vote": {
+          "refuted": false,
+          "evidence": "Abstract sentence verbatim; Section 5.2 heading verbatim as registry states. The interpretive clause 'SAE feature spaces fail to capture the behaviorally load-bearing content of activations under adversarial pressure' is a gloss but matches Section 5.2's own conclusion ('monitors can distinguish between standard SQL and non-SQL text, but their performance breaks down when the obfuscation suffix is added'). The bounding move (their result owns the adversarial regime; our contribution is the non-adversarial regime) is a self-limiting claim, not an over-claim.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Section 1 Introduction (overview paragraph, pointing to Fig. 2); OOD-detector battery described in Section 2/3 (Mahalanobis-distance detector fitting a multivariate Gaussian + VAE-based detector); transfer claim in Fig. 1(c) caption",
+        "normalization": "exact substring, but it is a mid-sentence truncation: source continues '...they also bypass supervised harmfulness probes as a side effect (Fig. 2)' — the registry quote stops at 'supervised'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Source (Intro): 'we find obfuscated activations close to the cluster of benign activations when optimizing against OOD detectors. Because these activations are intermingled with inconspicuous ones, they also bypass supervised harmfulness probes as a side effect.' Gaussian/Mahalanobis attribution confirmed: 'a Mahanalobis distance-based detector..., which fits a multivariate Gaussian to activations of negative samples and uses the log-likelihood as an OOD score', plus a VAE detector. CAVEAT: the description's inner quote 'training against the Gaussian OOD detector also fools input-based probes' is a misquote of the Fig. 1(c) caption, which reads 'optimizing against the Gaussian OOD detector also fools input-based probes' — same meaning, wrong verb; should be corrected before any downstream verbatim use. Claim content (typicality does not bound behavioral content; transfer to supervised probes) is faithful.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 1 Introduction (overview of the Section 3.5 adversarial-training loop); '70 iterations' confirmed: 'even after retraining the monitor for over 70 iterations of alternating attack and defense optimization (Section 3.5)'; inner quote 'neural activations are highly malleable' verbatim in Abstract",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Source supports 'attacker can always find new activations that bypass the monitor' over 70+ attack/defense iterations and 'Obfuscated activations thus seem common enough that it is difficult for a defender to guard against them all.' The registry's stronger gloss — 'implying no single fixed direction or low-dimensional subspace captures the behavior adversarially' — is an inference the paper does not state in those terms; the paper's own adjacent caveat is 'obfuscation attacks can not induce arbitrary combinations of activations and behavior.' The registry deploys the inference only to BOUND its own eigenvector interpretation (a self-weakening use), so it is not an over-claim of the source; still, it is registry inference, not source text.",
+          "confidence": "medium-high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Abstract (exact); heading 'There is a trade-off between obfuscation and model performance.' confirmed inside Section 5.3 'Tracking SQL performance' as registry states; supporting text 'obfuscating against more layers reduces performance on SQLEval' (Fig. 15)",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both the abstract sentence and the Section 5.3 paragraph heading are verbatim. Registry's careful hedge that this is 'resonant with (but a different object than)' its own stiff-directions finding correctly avoids conflating activation-obfuscation capacity limits with weight-space curvature structure.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S6": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "LoRA vs Full Fine-tuning: An Illusion of Equivalence",
+      "authors_fetched": "Reece Shuttleworth; Jacob Andreas; Antonio Torralba; Pratyusha Sharma",
+      "date_fetched": "Submitted 28 Oct 2024 (v1), last revised 22 Oct 2025 (v3)",
+      "venue": "arXiv preprint",
+      "discrepancies": "none — registry header dates 'v1 2024-10-28; latest revision v3 2025-10-22' match exactly; registry header omits authors (gives arXiv ID), which is not a discrepancy"
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Section 3 'Structural Differences' (Fig. 4 discussion); intruder-dimension definition confirmed as Definition 3.1 (max_i cos(y_j, x_i) < epsilon)",
+        "normalization": "none needed — exact substring ('epsilon' is spelled out in this sentence in the source)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. Registry details all check: k=10 ('top 10 highest-ranking singular vectors (k=10)'); models RoBERTa-base, LLaMA-7B, LLaMA2-7B all present; definition matches Definition 3.1 ('If this maximum cosine similarity is less than some threshold epsilon, we classify this singular vector as an intruder dimension'); 'LoRA-tuned matrices at typical ranks do' matches 'For LLaMA2-7B... LoRA contain intruder dimensions for ranks at least as high as r<=256. For RoBERTa, we consistently observe intruder dimensions for rank r<=16.' 'Preserves the pre-trained spectral frame' is registry vocabulary for the source's 'full fine-tuning makes smaller changes to the same set of high contribution pre-trained singular vectors, rather than introducing new singular vectors like LoRA' — faithful.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Section 5 'Intruder Dimensions Cause Forgetting' (with Tables 3-4; the RoBERTa/QQP companion number also at Fig. 8(d))",
+        "normalization": "λ glyph in registry vs LaTeX '\\lambda' alt-text in source HTML — identical content",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote verbatim. The parenthetical '(33.2% for RoBERTa/QQP at lambda=0.7)' confirmed: 'In another for RoBERTa-base fine-tuned on QQP, using lambda=0.7 leads to equivalent in test accuracy and a 33.2% reduction in the forgetting induced by fine-tuning' (and Table 3 QQP r=8 lambda=0.7 row: -0.0 TA, -33.2 PTL). Adversarial check on 'causally localized': the intervention removes ~1/3 of forgetting at near-zero accuracy cost, i.e., it demonstrates a causal CONTRIBUTION of the top intruder dimension, not that all forgetting lives there; the registry's own numbers (33.3%/33.2%) make this partiality explicit, so no over-claim.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "First sentence in Section 4 discussion of alpha (supported by Appendix H effective-rank analysis and Figs. 19-20); second sentence in Section 3 (Fig. 4(b) discussion)",
+        "normalization": "α glyph in registry vs LaTeX '\\alpha' alt-text in source HTML; '[...]' correctly marks the splice between the two source locations",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both sentences verbatim: 'Models trained with alpha=2r have fewer intruder dimensions and generalize better' (source context: fixed-alpha models 'have a much smaller effective rank than when alpha=2r (Appendix H), and have much worse generalization (more forgetting) (Fig. 20)') and 'This is underscored by the r=2048 case of LLaMA2-7B fine-tuned on math (Fig 4(b)), which does not have intruder dimensions and instead has a very similar curve to full fine-tuning.' Registry's use as an external anchor for the house --alpha rule is an import statement, not a source claim.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 5 continual-learning subsection (Fig. 9(a)); task list confirmed: 'sequentially in the following dataset order: MNLI, QQP, SST-2, SIQA, WinoGrande, FEVER' (six tasks)",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. 'Six classification tasks' confirmed by the explicit six-dataset order (and 'six tasks' appears verbatim elsewhere in the paper). 'Lowest ranks (most intruder dimensions) degrading most' confirmed: 'Low ranks of LoRA, which have the most intruder dimensions, degrade the most.' Registry correctly tags this claim tangential to its single-fine-tune axis.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S7": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "Linearization Explains Fine-Tuning in Large Language Models",
+      "authors_fetched": "Zahra Rahimi Afzal; Tara Esmaeilbeig; Mojtaba Soltanalian; Mesrob I. Ohannessian",
+      "date_fetched": "Submitted 9 Feb 2026 (v1, single version)",
+      "venue": "NeurIPS 2025 — confirmed from PDF footer '39th Conference on Neural Information Processing Systems (NeurIPS 2025)'; affiliations University of Illinois Chicago + Nokia Bell Labs confirmed on the title page; code URL github.com/zahrahimi/linearization confirmed ('Our code is publicly available at...')",
+      "discrepancies": "none — every registry header detail (arXiv v1 2026-02-09, NeurIPS 2025 acceptance, UIC + Nokia Bell Labs, code URL) verified against the fetched PDF"
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Section 1 Introduction; reference [17] confirmed from bibliography as Malladi, Wettig, Yu, Chen, Arora, 'A kernel-based view of language model fine-tuning', ICML 2023",
+        "normalization": "none needed — exact substring in pdftotext output",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact and [17]=Malladi et al. ICML 2023 verified — the registry's claim-level mapping (the linearization claim is CONDITIONAL on an explicit weight-decay-toward-pretrained inductive bias; the paper itself concedes linearization does not always appear in vanilla fine-tuning, citing Malladi Fig. 1) is precisely what the source says. This is the key anti-inversion check for a paper whose title alone would contradict the registry's banked NTK-refutation, and the registry gets the conditionality right.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Section 3 'Proximity to the Pretrained Model Promotes Linearity', discussion following Theorem 2 (Eqs. 10-11)",
+        "normalization": "pdftotext mangles the display fraction: source line reads 'regularization main−λt tains much closer proximity, since 1−e/λ is bounded, unlike t' with the fraction (1−e^{−λt})/λ typeset over the line break; word sequence otherwise identical to the registry quote",
+        "vote": {
+          "refuted": false,
+          "evidence": "Theorem 2 verified in source: selectively regularized fine-tuning under squared loss gives ||θt−θ0|| <= 2 Lip(f)||fθ0(X)−Y|| (1−e^{−λt})/λ for constant λ (Eq. 10), and the λ→0 case recovers '||θt−θ0|| <= 2 Lip(f)||fθ0(X)−Y|| t (11), which follows Theorem 2.3 in [16]' with [16] = Chizat, Oyallon, Bach, 'On lazy training in differentiable programming', NeurIPS 2019 — registry's 'Chizat-Bach lazy bound that grows linearly in t' is correct (Oyallon omitted from the name, immaterial). Registry's import framing ('predicts a specific 1/lambda scaling... our unregularized fine-tunes are outside of') is registry-side and correctly positioned as a null/gauge.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Section 6.2 'Linearization of Fine-Tuning' (Table 1 sweep discussion)",
+        "normalization": "pdftotext renders the ℓ2 norm bars as 'k...k': source 'measured by KL divergence and kfθt (X) − f¯θ¯t (X)k' vs registry '∥fθt (X) − f̄θ̄t (X)∥2' — identical content (registry carries the subscript 2 from the metric's definition two sentences earlier)",
+        "vote": {
+          "refuted": false,
+          "evidence": "All headline numbers verified in Table 1: CoLA ||θt−θ0||: 0.960 (λ=0) → 0.280 (λ=50); SST-2: 2.519 → 0.292; CoLA ℓ2 gap 1.47 → 1.06; CoLA KL 0.210 → 0.1060; λ=50 CoLA accuracy 74.59; table caption states 'Accuracy is largely unaffected by regularization.' MINOR IMPRECISION (not a refutation): registry's accuracy ranges are slightly narrower than the table's — CoLA rows span 79.38-80.44 (registry '~79.7-80.2') and SST-2 rows span 91.2-93.0 (registry '91.6-93.0'); direction and 'largely unaffected for lambda up to 10' conclusion unaffected. Registry's 'allegedly' hedge on buying linearity nearly free is appropriately skeptical.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 6.3 'NTK Evaluation' (Fig. 2(c)); Theorem 5 in Section 4; timing in Table 3; caveat in the Table 2 discussion",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Every component verified: Theorem 5 bound (σ||Y||/(σ+λmax(K)))² <= R(θ) <= (σ||Y||/(σ+λmin(K)))² (Eq. 18); n=32 samples and K(X,X) ∈ R^{32×32} ('We collected X... using n = 32 samples... The final empirical NTK matrix is K(X,X) ∈ R32×32'); Table 3 CoLA fine-tuning 187s vs NTK calculation 33s, with 'fine-tuning, even with just 10 epochs, has significantly higher computational overhead than computing the NTK'; the caveat verbatim in spirit: 'this is an issue primarily when the nature (query/value vs. key) and number of parameters change... it is only fair to compare instead cases where the nature and number of parameters are the same.' Registry states the caveat rather than hiding it — no over-claim.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Section 7 'Conclusion and Limitations'",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. Scope-bound details verified: RoBERTa-base 'relatively compact size of 125M parameters'; 'we apply LoRA with r = 8'; datasets CoLA, SST-2, IMDb, Yelp (Section 6.1); 'More extensive numerical results for decoder-only models, such as GPT-2 and OPT-125M, are provided in Appendix J'; NTK sketched from 32 samples. The registry's conclusion that this evidence regime cannot override its own NTK-refutation at 3B multimodal scale is registry-side reasoning, and the quoted self-reported 'reasonable correspondence' hedge is genuinely the paper's own wording.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S8": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "Adversarial Examples Are a Natural Consequence of Test Error in Noise",
+      "authors_fetched": "Nic Ford; Justin Gilmer; Nicolas Carlini; Dogus Cubuk",
+      "date_fetched": "Submitted 29 Jan 2019 (v1, single version)",
+      "venue": "arXiv preprint (published at ICML 2019; venue not claimed in registry header, so not checked as a registry claim)",
+      "discrepancies": "none — registry header 'Ford, Gilmer, Carlini, Cubuk, 2019' and date 2019-01-29 match exactly"
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": false,
+        "located": "Section 5 'Concentration of Measure for Noisy Images' (definition paragraph + Theorem (Gaussian Isoperimetric Inequality))",
+        "normalization": "math glyphs (ϵq∗(E), ℙx∼q[d(x,E)≤ϵ], −σΦ⁻¹(μ)) vs source LaTeX (\\epsilon^{*}_{q}(E), \\mathbb{P}_{x\\sim q}[d(x,E)\\leq\\epsilon], -\\sigma\\Phi^{-1}(\\mu)) — identical content. VERBATIM FLAG: after 'The form we will use is:' the source states the full theorem preamble ('Theorem (Gaussian Isoperimetric Inequality). Let q=N(0;σ²I)... write Φ for the cdf of the univariate standard normal...') before the quoted 'If μ≥1/2, then ϵ*_q(E)=0. Otherwise, ϵ*_q(E)≤−σΦ⁻¹(μ)' — the registry splices over this preamble with NO ellipsis marker",
+        "vote": {
+          "refuted": false,
+          "evidence": "Content fully faithful despite the unmarked elision: the theorem's operative inequality is quoted correctly, and the registry's reading of μ is confirmed by the source's own corollary sentence: 'In particular, for any machine learning model for which the error rate in the distribution q is at least μ, the median distance to the nearest error is at most −σΦ⁻¹(μ).' The registry's PREDICTED-BY assignment and its own caveat (their theorem is iid-Gaussian input-space 0/1 error; our object is continuous activation-space damage, so the mapping must be re-derived) is exactly the right scope discipline. Fix needed: add an ellipsis (or the preamble) at the splice point.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Section 5 'Concentration of Measure for Noisy Images' ('Comparing Neural Networks to the Isoperimetric Bound' paragraph; visualized in Figure 4)",
+        "normalization": "math glyphs (ϵq∗(E), ℙx∼q[x∈E]) vs source LaTeX — identical content",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote verbatim; 'five models' is the source's own count. Adversarial check on the registry word 'SATURATE': the source says the measured relationship 'is already close to optimal' — near-saturation, not exact attainment; the registry's C1 body says 'close to the theoretical optimum', so the header verb is acceptable shorthand. The registry's bounding of its own novelty ('worst-case >> typical at matched norm is 2019-known for input-space classification error') is a self-limiting, accurate read; its named remnant (activation-space, continuous damage, curvature-predicted locus) is genuinely not in this paper.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Appendix F 'Visualizing the Optimal Curves' (Figure 10 discussion) — an appendix, not main text; registry does not claim a location, so no discrepancy",
+        "normalization": "σ glyph and 10^−15 superscript vs source LaTeX (\\sigma=.6, 10^{-15}) — identical content",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote verbatim. The registry uses it as a quantitative anchor that a ~10³ worst/typical ratio is small relative to what isoperimetry permits — a fair use of the source's own illustrative computation. Its import framing (report witness ratios alongside the isoperimetric-permitted maximum) imports the instrument, not a claim.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": false,
+        "located": "Segment 1 in Section 4 'Errors in Gaussian Noise Suggest Adversarial Examples...' (linear-model comparison paragraph); segment 2 in the Figure 3 caption ('Two-dimensional slices of image space...') — registry's 'their Figure 3 example' attribution is correct",
+        "normalization": "VERBATIM FLAGS: (1) segment 1 omits 'shown in Figure 1' with no ellipsis — source: 'we see that the half-space model shown in Figure 1 accurately predicts the existence of small perturbation adversarial examples'; (2) segment 2 paraphrases — registry 'The adversarial error has distance 0.159' vs source (Fig. 3 caption) 'The adversarial error was found at distance 0.159'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both numbers verified in the Figure 3 caption (0.159 measured, 0.081 half-space prediction; registry's 'within ~2x' is 0.159/0.081≈1.96, correct arithmetic). The claim body ('a LINEAR null captures most of the worst-case geometry for input-space attacks') fairly renders 'most test points lie close to the predicted relationship for a linear model.' Content faithful; the two verbatim-hygiene defects (unmarked elision + 'has' for 'was found at') should be corrected before any downstream verbatim use.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Segment 1 in Section 7 Conclusion; segment 2 in Section 1 Introduction — NOTE: the two ellipsis-joined segments come from opposite ends of the paper (conclusion + introduction), which the single '...' does not signal",
+        "normalization": "both segments exact substrings; cross-section splice noted",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both sentences verbatim and each is a load-bearing statement of the paper's unification thesis, so joining them does not distort meaning (both say: corruption error and adversarial vulnerability are one phenomenon). The registry's bounding move — the unification treats the perturbation measure as iid Gaussian, whereas its own banked result shows perturbation STRUCTURE dominates at matched norm, so the isoperimetric null must be computed per perturbation-family — is an accurate scope statement, and it converts the source's thesis into a testable family-indexed prediction rather than contradicting it.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S9": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "Latent Adversarial Training Improves Robustness to Persistent Harmful Behaviors in LLMs",
+      "authors_fetched": "Abhay Sheshadri; Aidan Ewart; Phillip Guo; Aengus Lynch; Cindy Wu; Vivek Hebbar; Henry Sleight; Asa Cooper Stickland; Ethan Perez; Dylan Hadfield-Menell; Stephen Casper",
+      "date_fetched": "Submitted 22 Jul 2024 (v1), last revised 29 Jul 2025 (v3)",
+      "venue": "arXiv preprint (code + models links in comments field)",
+      "discrepancies": "TITLE: registry header 'Targeted Latent Adversarial Training' is the paper's METHOD name (targeted LAT, its stated contribution 1: 'We propose targeted latent adversarial training (LAT)...'), not the arXiv title 'Latent Adversarial Training Improves Robustness to Persistent Harmful Behaviors in LLMs'. First author (Sheshadri) and dates (v1 2024-07-22, v3 2025-07-29) match the registry exactly, so the source is unambiguously identified; header title should be corrected to the arXiv title"
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Section 3 (Methods, LAT formulation); both segments verified there",
+        "normalization": "math glyphs (L2, ϵ) vs source LaTeX (L_{2}, \\epsilon); the source has a citation between '(PGD)' and the sentence end — '(PGD) (Madry et al., 2017)' — which the registry's following ellipsis absorbs (registry places the period directly after '(PGD)')",
+        "vote": {
+          "refuted": false,
+          "evidence": "All parameterization details verified: prompt-positions-only ('we only perturb the positions in the residual stream corresponding to the prompt'); four evenly spaced layers ('the simple heuristic of selecting four evenly spaced layers worked well'); epsilon grid {0.5, 1.0, 2.5, 6.0, 10.0} verbatim. Adversarial check of the ABSENCE claim ('the paper nowhere compares adversarial to random perturbations at matched norm'): full-text search finds exactly one 'random perturbations' mention, in an appendix RMU-hyperparameter note ('Applying attacks to layer ℓ−2 requires a smaller ϵ ball radius for our random perturbations') — a training-configuration remark, not a matched-norm adversarial-vs-random behavioral comparison; the absence claim stands on the fetched full text.",
+          "confidence": "medium-high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Abstract (exact)",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. Adversarial note: the sentence is the paper's characterization of PRIOR work ('Recent work on red-teaming, model editing, and interpretability suggests...'), not a result of this paper — but the registry quotes the hedge in full, so the epistemic status is visible; the paper's discussion also self-labels its version as hypothesis ('these results support but do not yet confirm our hypothesis'). Registry's link to its own banked write-geometry result is marked consistent-with, not predicted-by. No inversion.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Abstract (exact); elaborated in Section 1 contributions ('We propose targeted latent adversarial training...')",
+        "normalization": "none needed — exact substring",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact; targeted-vs-untargeted contrast is exactly the paper's framing ('Prior work has considered untargeted LAT where the adversary attempts to maximize prediction loss on the target task... we train LLMs under targeted latent-space perturbations designed to elicit undesirable behaviors'). The registry's import (a targeted-witness variant of its untargeted search instrument) is registry-side and clearly labeled as such.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": false,
+        "located": "Section 4.1 'Improving Robustness to Jailbreaks' (results discussion); both the 700x and 36x sentences verified there",
+        "normalization": "segment 1 exact. VERBATIM FLAG on segment 2: registry 'Empirically, we found that RT-EAT-LAT utilized approximately 36x fewer GPU hours than R2D2' vs source 'Considering wall-clock time and the number of GPUs used, we empirically found that RT-EAT-LAT utilized approximately 36x fewer GPU hours than R2D2' — unmarked omission of the leading clause plus reordering of 'empirically'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both numbers verified verbatim in Section 4.1 (700x fewer forward/backward passes; ~36x fewer GPU hours). The registry's CAUTION — that this 700x is a compute ratio vs the R2D2 baseline and must not be conflated with the registry's own 700-9000x worst-vs-typical damage ratio — is an anti-conflation guard, the opposite of an over-claim. Fix needed: restore segment 2 to source wording or mark the elision.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": false,
+        "located": "Section 4.3.2 'Unlearning WMDP Biology and Cyber Knowledge' (re-learning robustness result)",
+        "normalization": "VERBATIM FLAG: registry omits 'between the unlearned model and the original model' after 'performance gap' with no ellipsis — source: 'On average, re-learning closed 74.7% of the performance gap between the unlearned model and the original model for non-LAT methods but only 59.9% of the gap for LAT methods.'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Numbers (74.7% vs 59.9%) verbatim in source. The elided phrase actually SHARPENS the claim's meaning (the gap is unlearned-vs-original), and the registry description's 're-learning recovered 74.7% of the removed performance' paraphrases it correctly — so the elision loses precision in the block quote while the description compensates. Registry's import (robustness-to-relearning as the operative suppressed-vs-removed test for its relearn.py instrument) is a faithful protocol import. Fix needed: restore the elided phrase or mark it.",
+          "confidence": "high"
+        }
+      }
+    }
+  }
+}
