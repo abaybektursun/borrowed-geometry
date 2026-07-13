@@ -259,3 +259,30 @@ zero intruders, med-high) is a HIT.**
   strictest threshold, but the corpus MEDIAN is 0 throughout, so the median-based verdict is
   robust. (The tail FTs are candidates to cross-reference against U_unt's complement, per the
   H_intruders-present branch's note — but that branch did not fire.)
+
+## E9 — 2026-07-13 — Arm C assignment GREEN; the frozen discovery/sealed split
+
+`results/carry_c_assign` (green, g6e.8xlarge). Assignment battery: each of 24 FTs, full-write
+(`ft`) swap-shell read on all 4 wired tasks (discovery half, 200 items), gain task := argmax|gain|.
+
+- **18/24 range-pass** (full-write gain ≥ 3× its paired-item SE); range_finding = "sufficient".
+  The 6 that FAIL are exactly the semantically-distant fine-tunes whose write does not transfer
+  to any wired readout: refcoco-seg (−0.565), scicap (−0.565), nlvr2 (−0.465), screen2words
+  (−0.215), rsvqa-hr (−0.075), rsvqa-lr (+0.049, just under 3×SE) — the A1 transfer-scope
+  limitation, exactly as disclosed. These 6 sit in the sealed pool and will VOID at scoring
+  (counted; 6 ≤ 9 so R-C VOID-range does NOT fire — 12 sealed FTs will score).
+- **Assignment worked:** 18 FTs → textvqa (ANLS text-reading, the readout most sensitive to VL
+  writes), the caption FTs coco35l/cococap → coco_captions (gain +0.71/+0.77), the range-failing
+  ones → vqav2/refcoco (negative). The battery routed each write to the task it most affects.
+- **FROZEN discovery (6, smallest |gain| among passing):** science-qa (+0.082), widgetcap
+  (+0.130), aokvqa-mc (+0.175), ai2d (+0.178), tallyqa (+0.192), gqa (+0.192).
+- **FROZEN sealed (18):** the remaining 18 (incl. the 6 range-failing).
+- **Pre-registration datum (energy, not function):** stiff_energy_fraction = ‖P_stiff ΔW‖²/‖ΔW‖²
+  is **0.339–0.381 (median 0.352) across all 24 FTs**, vs the 679/2048 = 0.332 chance floor —
+  a ~6% relative enrichment, essentially chance. By ENERGY the writes are NOT stiff-concentrated
+  and this is remarkably uniform. (Consistent with SPECTER R11's U_wr stiffness-QUANTILE 0.80
+  only if the write sits in the moderately-stiff band, not the extreme-stiff top-679 — the two
+  measure different things.) If function tracked energy, flat (65% of energy) would carry; the
+  MDE tests whether it does. Prediction (P1) journaled at E10 BEFORE the sealed unblind.
+
+Launching Arm C discovery (6 FTs, rule rehearsal; sealed prediction journaled after).
