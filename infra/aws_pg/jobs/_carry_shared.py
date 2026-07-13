@@ -79,7 +79,8 @@ FREEZE_MANIFEST = _JOBS_DIR / "carry_freeze.json"
 
 WIRED_TASKS = ("vqav2", "textvqa", "coco_captions", "refcoco")
 N_ITEMS_TASK = 200            # items per readout per half (spec §4.1)
-N_STREAM = 2048               # stream window per task at Gate-0 (comwrite precedent)
+N_STREAM = 1500               # stream window per task at Gate-0 (below refcoco's 1975-item
+                              # eval split; > 4× the 400/task the two halves need)
 STIFF_METRIC_KEY = "L0/dc/ppl"   # A2: the single frozen stiffness metric
 
 
