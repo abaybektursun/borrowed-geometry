@@ -286,3 +286,46 @@ zero intruders, med-high) is a HIT.**
   MDE tests whether it does. Prediction (P1) journaled at E10 BEFORE the sealed unblind.
 
 Launching Arm C discovery (6 FTs, rule rehearsal; sealed prediction journaled after).
+
+## E10 — 2026-07-13 — Arm C DISCOVERY read + SEALED PREDICTION (journaled BEFORE the sealed unblind, §9.3)
+
+`results/carry_c_disc` (green), 6 discovery FTs, all range-passing. **R-C(disc) = H_partial,
+Δcarry = +0.022, CI [−0.030, +0.131]** (covers 0). Per-FT (gain_frac = component gain / full
+gain; randA = matched-rank random k_stiff projection, randB = its complement):
+
+| FT | full gain | gf_stiff | gf_flat | randA_max | randB_max |
+|---|---|---|---|---|---|
+| science-qa | +0.082 | 0.306 | 0.306 | 0.122 | 0.571 |
+| widgetcap | +0.130 | 0.256 | 0.269 | 0.231 | 0.654 |
+| aokvqa-mc | +0.175 | 0.209 | 0.240 | 0.129 | 0.494 |
+| ai2d | +0.178 | 0.281 | 0.444 | 0.172 | 0.604 |
+| tallyqa | +0.192 | 0.556 | 0.656 | 0.331 | 0.977 |
+| gqa | +0.192 | 0.815 | 0.756 | 0.526 | 1.038 |
+
+**The substructure (the real finding, beyond the flat/stiff frozen thresholds):**
+1. **Δcarry ≈ 0** in RAW gain-fraction terms — flat's slight edge (median 0.375 vs stiff 0.294)
+   is a DIMENSION effect (flat = 1369 dims / 65% energy vs stiff 679 dims / 35%), not a
+   functional one. So the frozen H_flat/H_stiff thresholds (|Δcarry| ≥ 0.2 AND median gf ≥ 0.6)
+   are not met → H_partial (correct).
+2. **Against matched-rank random nulls the axis is NOT symmetric:** `stiff_beats_band = TRUE`
+   (stiff recovers more than a random 679-dim subspace) but `flat_beats_band = FALSE` (flat
+   recovers LESS than a random 1369-dim subspace). The direction-specific carrying lives in the
+   STIFF component; the flat component is functionally DEPLETED relative to its random match.
+   The write is stiff-enriched in FUNCTION even though it is chance-level in ENERGY (E9) — the
+   two-measurement reconciliation, now on the behavioural side.
+3. **Non-additive:** gf_stiff + gf_flat ranges 0.45 (aokvqa-mc, subadditive — need both) to 1.57
+   (gqa, superadditive — either half suffices). The stiff/flat decomposition is not a linear
+   partition of the gain.
+
+**SEALED PREDICTION (frozen before launching the sealed 18, no-rule-swap):**
+- **P1 (primary):** the sealed R-C lands **H_partial**, Δcarry small and CI covering 0 (my
+  authored P1 favourite "H_flat-carries Δcarry ≥ +0.3" is heading for a MISS — discovery says
+  neither component dominates in raw terms). Credence high that it stays H_partial.
+- **P2 (stability):** the discovery direction persists — sealed Δcarry ∈ roughly [−0.1, +0.15],
+  `stiff_beats_band = TRUE`, `flat_beats_band = FALSE` on the ~12 scoring sealed FTs. Credence
+  med-high.
+- **Expected VOIDs:** 6 of the 18 sealed FTs (refcoco-seg, scicap, nlvr2, screen2words, rsvqa-hr,
+  rsvqa-lr) fail the range guard on the sealed half too → ~12 scored, 6 VOID (≤ 9, so R-C
+  VOID-range does NOT fire). Prediction: 5–7 VOID.
+
+Launching Arm C SEALED (18 FTs, ONCE).
