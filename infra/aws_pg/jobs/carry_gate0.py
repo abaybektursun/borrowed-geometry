@@ -101,16 +101,18 @@ def main():
         for tname in CS.WIRED_TASKS:
             rows = load_eval_items(tasks[tname], CS.N_STREAM)
             hashes = [_content_hash(tasks[tname], r) for r in rows]
-            held = CS.carry_split(hashes, name=f"carry_{tname}")
+            split = CS.carry_split(hashes, name=f"carry_{tname}")   # enforce_split → dict
+            sealed_idx = split["conf_idx"].tolist()
             (out / f"items_carry_{tname}.json").write_text(json.dumps(
-                {"hashes": hashes,
-                 "sealed_idx": [i for i, h in enumerate(held) if h]}))
-            # re-salt audit: the carry| split must be ~independent of the comwrite| split
+                {"hashes": hashes, "sealed_idx": sealed_idx}))
+            # re-salt audit: the carry| SEALED mask must be ~independent of the comwrite| one
+            held_mask = np.zeros(len(hashes), dtype=bool)
+            held_mask[sealed_idx] = True
             cw = np.array([int(_hl.sha1(f"comwrite|{h}".encode()).hexdigest(), 16) % 2 == 1
                            for h in hashes])
-            agree = float((cw == np.asarray(held)).mean())
+            agree = float((cw == held_mask).mean())
             rep.setdefault("resalt_audit", {})[tname] = {
-                "n": len(hashes), "n_sealed": int(np.asarray(held).sum()),
+                "n": len(hashes), "n_sealed": len(sealed_idx),
                 "agreement_vs_comwrite_salt": agree}
             assert 0.4 < agree < 0.6, \
                 f"{tname}: carry| split correlates with comwrite| ({agree:.3f}) — salt bug"

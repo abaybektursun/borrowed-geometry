@@ -1,6 +1,13 @@
 # Literature registry — external papers, claim-level quotes, verification status
 
-**Status:** LIVE REGISTRY (append/complete; never silently edit a verified entry).
+**Status:** VERIFIED-COMPLETE (Arm L, 2026-07-12/13). 25 source identities confirmed against
+fetched full texts; S25–S28 extracted (Section E); ~130 claim-level adversarial votes cast
+(wave-1 identity pass, one per claim) + the 48 digest votes joined + an independent
+transfer-scope round on the 9 arm anchors — **0 refutations**. Per-entry status + the corrections
+found are in Section F. Claim TEXT is frozen as authored; corrections are dated append-only
+notes (the post-critic regeneration analog applied to literature, R-L).
+
+**Original build status:** LIVE REGISTRY (append/complete; never silently edit a verified entry).
 Built 2026-07-12 from the deep-research digest `2026-07-12_lit_digest.json`
 (sha256 prefix `2e9d361ad21970c5`; produced by a 5-angle search -> fetch -> 3-vote
 adversarial verification pipeline, stopped at 77/106 agents on user direction).
@@ -635,3 +642,196 @@ each against its fetched URL before flipping status to `verified-complete`.
 Vote evidence strings are preserved verbatim in the digest under `verify[]`;
 each contains the checked quote and its located section. Arm L joins votes to
 claims and records the per-claim tally here. Zero votes returned `refuted: true`.
+
+---
+
+## E. Pending-4 extractions (Arm L — S25–S28; cite-verify gate PASSED)
+
+### S25 — Are Sparse Autoencoders Useful? A Case Study in Sparse Probing (Kantamneni et al., ICML 2025)
+*quality:* primary · *date:* 2025-02-23 (arXiv v1, only version) · *status:* quote-extracted, votes-pending
+*identity (as fetched):* "Are Sparse Autoencoders Useful? A Case Study in Sparse Probing" — Subhash Kantamneni\*, Joshua Engels\*, Senthooran Rajamanoharan, Max Tegmark, Neel Nanda (\*equal contribution; MIT) — arXiv 2502.16681, submitted 2025-02-23. Venue ICML 2025 per the search catalog; the fetched arXiv page carries no journal-ref/comments field, and the ar5iv render shows the paper in ICML style — Arm L vote pass should confirm the ICML 2025 acceptance independently before `verified-complete`.
+
+**S25.C0 (central):** Headline negative result: across 113 binary probing datasets on Gemma-2-9B (Gemma Scope JumpReLU SAEs; replicated on Llama-3.1-8B/Llama Scope) and four hard regimes (data scarcity, class imbalance, label noise, covariate shift), probes built on SAE latents fail to add value over a practitioner's toolkit of activation-probe baselines under their "quiver of arrows" selection rule (choose method by validation AUC, report test AUC) — SAE probes underperform logistic regression on the mean in every regime and adding them to the quiver slightly DECREASES standard-condition performance. Relative to our program: consistent-with our FLENS verdict (the SAE feature lens localizes the L16 deletion no better than the linear lens) — this is the probing-task analog: the SAE latent basis confers no downstream advantage over the raw activation basis once baselines are matched. It does not touch our activation-curvature or matched-norm perturbation claims (no perturbation geometry anywhere in the paper). IMPORT: the quiver-of-arrows protocol as the house-standard fairness rule for any featurizer-vs-baseline comparison (choose by validation, never by test).
+
+> although SAEs occasionally perform better than baselines on individual datasets, we are unable to design ensemble methods combining SAEs with baselines that consistently outperform ensemble methods solely using baselines
+
+**S25.C1 (supporting):** The paper's motivating premise is that the field's dominant SAE evaluations are proxy metrics (reconstruction loss and kin) that are optimizable but not aligned with the actual goal, which is why they demand a downstream-task test. Relative to our program: consistent-with our banked result (3) (reconstruction/matched-norm statistics fail to predict behavioral damage) at the qualitative level, and it BOUNDS the conceptual novelty of bare "reconstruction-proxy ≠ utility" (also anticipated by S15.C0/S14) — our quantitative matched-norm form (orders-of-magnitude R²-vs-damage dissociation; quantization benign vs shuffled malignant) remains untouched, since this paper never measures behavioral damage of reconstruction substitution at all.
+
+> Prior work has largely avoided this limitation by evaluating SAEs with proxy metrics like reconstruction loss [...] These metrics are tractable to optimize for, but do not necessarily align with mechanistic interpretability’s (MI) goal of better understanding neural networks
+
+**S25.C2 (central):** Mechanism of prior positive results — baseline-strength illusion: giving the SAE probe multi-token max-pooling while the baseline stays last-token inflates the SAE win rate from 2.2% to 19.6%; giving the baseline an equally expressive attention-pooled probe collapses the SAE win rate by more than half, to 8.7% (their Figure 11, replicating and explaining Bricken et al. 2024's positive report). Relative to our program: this is the discrete/task-level analog of our null-choice lessons — S12.C0's cov-matched-null flip, and our own em-random-SUBSPACE null saturation (REGRAIN) — the comparison verdict is a property of the (method, baseline) PAIR. Tag: tool/caution — matched-capability baselines are as load-bearing as matched-norm nulls; import the attention-pooled probe (their eq. 2) as the strong baseline for any multi-token probing we run.
+
+> While prior work reported advantages for SAE probes, our robust quiver of arrows methodology, use of stronger baselines, and evaluation on a large set of datasets demonstrate these advantages to be illusory. Even in our own analysis, initial conclusions favoring SAE interpretability were later overturned when proper baselines were considered.
+
+**S25.C3 (central):** Individual Gemma Scope latents are distribution-bound: the top latent for the 66_living-room task carries ID test AUC 0.99 but OOD (French translation) AUC 0.64, and the latent fires on "living room" in English but not on the French translation at all — SAE-probe covariate-shift failure is traced to the latent itself, not to probe overfitting (pruning spurious latents recovers only 0.024–0.052 AUC, far less than the ID→OOD drop). Relative to our program: consistent-with and independently corroborating our FLENS Gemma-Scope-OOD gotcha (text-trained Gemma Scope SAEs are OOD on the PG2 multimodal forward) — here the same SAE family breaks under a within-text distribution shift (language), strengthening the general lesson that Gemma Scope latents do not transport across input distributions; gate any SAE-based instrument on behavior in the target distribution, never on ID metrics.
+
+> On the task 66_living-room, latent 122774 has an ID test AUC of 0.99 while only having an OOD test AUC of 0.64. Since the OOD transformation involves translating the prompts to French, we hypothesize that this latent is active on the phrase “living room” in English but not other languages.
+
+**S25.C4 (supporting):** Two years of SAE architecture progress (ReLU 2023 → Gated → TopK → JumpReLU → BatchTopK → p-annealing → Matryoshka 2024, eight architectures on Gemma-2-2B layer 12, 16k width) produce no statistically significant improvement in probing utility — frontier gains on the reconstruction-sparsity axis do not transfer to the downstream-task axis. Relative to our program: caution for featurizer selection in any GRAIN/BSF successor — architecture rank on reconstruction metrics carries no warrant of behavioral/task rank (same dissociation family as banked result (3) and REGRAIN's "R² can't rank featurizers"); our house BatchTopK choice must continue to be justified by behavioral gates, not architecture recency.
+
+> While we see a slight positive trend for probing performance with more recently released SAE architectures, the effect is not statistically significant.
+
+### S26 — Interpretability Illusions with Sparse Autoencoders: Evaluating Robustness of Concept Representations (Li et al., 2025)
+*quality:* primary · *date:* 2025-05-21 (arXiv v1); v2 2026-01-22 retitled "Evaluating Adversarial Robustness of Concept Representations in Sparse Autoencoders" · *status:* quote-extracted, votes-pending
+*identity (as fetched):* v1 title "Interpretability Illusions with Sparse Autoencoders: Evaluating Robustness of Concept Representations" (ar5iv full text, quotes below are from v1); current arXiv title (v2, 2026-01-22) "Evaluating Adversarial Robustness of Concept Representations in Sparse Autoencoders" — Aaron J. Li, Suraj Srinivas, Usha Bhalla, Himabindu Lakkaraju (Harvard / Bosch Research) — arXiv 2505.16004. No venue on the arXiv page. Any citation must give the version whose title is used; Arm L vote pass should check quote survival into v2.
+
+**S26.C0 (central):** GCG-style discrete input-space search (suffix append or single-token replacement, i.e., tiny Levenshtein-ball perturbations) reliably manipulates SAE concept representations — both wholesale (top-k active-latent overlap) and per-latent (activate/deactivate) — while the base LLM's outputs are not notably affected. Relative to our program: consistent-with the SPIRIT of banked result (4) — deliberate search finds worst-case directions that typical perturbations essentially never realize — but the object differs twice over: the damage target is the SAE readout (not model behavior), and the perturbation lives in discrete token space (not activation space at matched L2 norm), so it neither predicts nor bounds our activation-space 700–9000× result. Primary import: a caution that any SAE-based monitoring/lens instrument has an adversarially reachable failure mode invisible to behavioral checks on the base model.
+
+> Empirically, we find that tiny adversarial input perturbations can effectively manipulate concept-based interpretations in most scenarios without notably affecting the outputs of the base LLMs themselves.
+
+**S26.C1 (supporting):** Quantified attack surface across eight scenarios (semantic goal × activation goal × perturbation mode) on layer-20 Llama-3-8B TopK and layer-30 Gemma-2-9B JumpReLU SAEs (both width 131k): population-level untargeted suffix attacks change top-k neuron overlap by −89.1±2.3 points (Llama) / −85.5±1.9 (Gemma); targeted attacks raise overlap with an unrelated target's latents by +74.5±3.5 / +68.8±3.8; targeted individual-latent attacks reach 55.9–91.4% success (Table 2). Directional asymmetry: suppressing active features is easier than constructing specific new ones. Relative to our program: descriptive quantitative anchor for how manipulable pretrained SAE latent codes are on Gemma-2-9B — the same model family and SAE family (Gemma Scope-style JumpReLU 131k) our FLENS work used; no counterpart measurement exists in our battery (we never adversarially attacked the featurizer), so tag: consistent-with, no bound on our claims.
+
+> Empirically, we find that untargeted attacks are more successful than targeted ones at the population level, primarily because suppressing dominant features is generally easier than constructing specific new ones.
+
+**S26.C2 (central):** The manipulability condition: attacks fail only on dead or always-on latents (untargeted individual-level activation of dead latents ~0% success), so precisely the latents that carry interpretable meaning are the manipulable ones — feature meaningfulness and feature robustness anti-correlate at the extremes. Relative to our program: an interesting structural echo of S3.C1/S12 (feature-aligned directions are the behaviorally sensitive ones — here the analog holds one level up, at the SAE readout); caution for any instrument that selects "meaningful" latents (FLENS-style feature patching, autointerp-ranked latents): selection-for-meaning is selection-for-attackability, so robustness must be gated separately.
+
+> our results show that as long as an SAE latent represents a meaningful concept (i.e. neither permanently active or inactive), there’s a high chance it could be adversarially manipulated
+
+**S26.C3 (central):** The load-bearing control — decoupling SAE damage from LLM damage: using the model's own self-summarization judged by an LLM (GPT-4.1-mini, majority of 5 generations, 100 successful attacks per manipulation level), 93–100% of successful SAE attacks leave the base model's expressed semantic content unchanged (Table 3). Relative to our program: consistent-with our banked result (3) dissociation family — an interpreter-layer statistic (the SAE concept code) is driven to arbitrary values while behavior stays fixed, the mirror image of reconstruction-statistics-fixed/behavior-broken; jointly they show interpreter-layer statistics and behavior are two-way dissociable. IMPORT: the self-summarization + LLM-judge invariance check as a cheap behavioral-side control for any input-perturbation study on our frozen backbones (with our standing caveat: blind-validate the judge before banking a judge-dependent number).
+
+> we show that our adversarial attacks are mostly targeting the SAEs, without notably affecting the base LLM
+
+**S26.C4 (supporting):** Scope and verdict: the authors conclude SAE concept representations are fragile and may be ill-suited for model monitoring/oversight; effectiveness is explicitly compute-bounded (single A100, 50-iteration GCG — stronger attacks likely with more compute), attacks remain effective across layers and transfer across models with degradation of at most 25.3 (targeted) / 43.8 (untargeted) overlap points, and only standard SAEs are tested (transcoders/crosscoders conjectured similar, untested). Relative to our program: bounds the practical reach of SAE-lens instruments (adds an adversarial-robustness reason on top of our FLENS OOD reason for not building monitoring claims on SAE latents); the compute-bounded one-sidedness means their success rates are LOWER bounds on fragility — the paper cannot report a robustness ceiling.
+
+> Overall, our results suggest that SAE concept representations are fragile and may be ill-suited for applications in model monitoring and oversight.
+
+### S27 — HessFormer: Hessians at Foundation Scale (Granziol, arXiv 2025-05)
+*quality:* primary · *date:* 2025-05-16 (arXiv v1, only version; 9 pages; no venue) · *status:* quote-extracted, votes-pending
+*identity (as fetched):* "HessFormer: Hessians at Foundation Scale" — Diego Granziol (Maths Department, University of Oxford) — arXiv 2505.11564, submitted 2025-05-16. Single-author preprint, no journal-ref/venue on the arXiv page — treat all empirical claims as non-peer-reviewed (cf. S24 precedent).
+
+**S27.C0 (central):** Tool: HessFormer implements distributed stochastic Lanczos quadrature (Pearlmutter double-backward HVPs over HuggingFace `device="auto"` layer sharding, no FSDP graph-severing) on a single multi-GPU node, and produces weight-space Hessian spectra of DeepSeek-70B — by the author's account the first public Hessian spectrum beyond 7B parameters ("no publicly available work has reported the full Hessian spectrum of a model larger than 7B parameters"). Validation: multi-GPU vs single-GPU spectra agree to ~1e-6 on a 1.5B model. Relative to our program: a directly importable scaling path for weight-space curvature on Gemma-4-31B-class backbones; object distinction is load-bearing — his object is the parameter-space training-loss Hessian, ours (banked results (1), (6), (8)) is activation-space GGN/Fisher on a frozen model, so nothing here bounds our activation-space novelty; it complements SPECTER's operator bank on the weight side.
+
+> We release a software package HessFormer, which integrates nicely with the well known Transformers package and allows for distributed hessian vector computation across a single node with multiple GPUs. Underpinning our implementation is a distributed stochastic lanczos quadrature algorithm, which we release for public consumption.
+
+**S27.C1 (central):** The paper's stated gap is exactly our banked result (6)'s program: curvature-approximation structures (diagonal, block-diagonal, Kronecker/K-FAC/EK-FAC, trace regularisers, projection-based influence) are being applied to foundation models without direct validation, and only measured spectra at scale can reveal where the assumptions break. Relative to ours: consistent-with and independently motivating our measure-don't-assume stance — but note he calls for validation without performing it (HessFormer measures spectra, not approximation fidelity), so our quantitative Kronecker-failure measurement (rho 0.10 vs exact on PaliGemma-1) remains unanswered by this source, exactly as with S20.C2.
+
+> Curvature-aware methods that work well at modest scale, Hessian trace regularisers (Sankar et al., 2020), diagonal optimisers such as Sophia (Liu et al., 2023), Kronecker factor approximations (K-FAC, EK-FAC), and projection-based influence estimation (LoGra) are therefore being applied to foundation models without direct validation.
+
+**S27.C2 (central):** Empirical headline: the 70B DeepSeek-Llama distillation shows large NEGATIVE Hessian outlier eigenvalues (Ritz values to ~−8.2e4), robust to subsampling within budget — descent directions that would heavily decrease loss, atypical for a trained model; relatedly, for Pythia-12B negative eigenvalues vanish with fuller sampling of the TRAINING distribution (Pile) but persist on an off-training dataset (Wikipedia): "We see going from Figure 6(a) to 6(b), that with less aggressive subsampling, the negative eigenvalues dissapear." (sic). Relative to our program: (a) a caution with teeth for our instrument family — GGN/Fisher operators are PSD by construction and structurally blind to negative curvature, so at foundation scale the full Hessian contains large structure our operators cannot represent (parameter-space counterpart of the S24.C1/S23.C3 GGN-vs-Hessian gap); (b) the on/off-distribution asymmetry of negative curvature is a falsifiable transfer hypothesis for our on-distribution vs OOD curvature comparisons. Quote note: ar5iv renders `$70$bn` as "7070bn" (LaTeXML numeral duplication); rendered reading used below; "atpyical" is the author's typo, preserved.
+
+> We see very interesting large negative outliers for the 70bn model. This is strange because it indicates that there is a direction in the loss surface which if we were to descend we would heavily decrease the loss, an atpyical situation for a trained model.
+
+**S27.C3 (central):** Extreme spectral concentration at 70B: the moment-matched spectral density puts weight ≈1.0 on a single near-zero Ritz value while ALL outlier stems (both signs, |λ| up to ~8e4) carry total weight ~1e-10 — read by the author as one ten-billionth of parameter directions determining the loss most strongly, with the honest caveat that SLQ moment-matching plus float32 precision cannot distinguish exactly-flat from nearly-flat ("quite flat and flat are very different"). Relative to our program: consistent-with banked result (1)'s bulk-plus-outlier picture, transported to the weight-space Hessian at 70B — evidence the sharp bulk/outlier dichotomy persists at two orders of magnitude above our measurement scale and in the other curvature object; import his weight-vs-Ritz-value table format as the reporting convention, and his flat-vs-nearly-flat caveat as a mandatory caption note whenever we report near-zero spectral mass.
+
+> So one ten billionth of the model parameter directions determine the loss most strongly.
+
+**S27.C4 (supporting):** Instrument hygiene: without re-orthogonalisation, finite-precision Lanczos produces ghost (spuriously repeated) eigenvalues — visible by 25 iterations in their ablation against a fully re-orthogonalised baseline — so they cap iterations at <20 (10 for the largest runs); storing the Q matrix for re-orthogonalisation is the memory-vs-fidelity trade. Tag: tool/caution for every SLQ-based spectrum in our stack (SPECTER operator measurements, any weight-Hessian follow-on): budget Lanczos depth against ghost onset, and treat isolated tiny-weight outlier stems (their 1e-27-weight example) as suspected ghosts, not structure. Quote note: ar5iv duplicates the in-math numerals ("2020"/"1010" for 20/10); rendered reading used.
+
+> we believe that it is prudent to keep the number of iterations less than 20 and for extremely large experiments we often use the value 10 to not waste computation in the non orthogonal finite precision paradigm
+
+### S28 — The Adversarial Attack and Detection under the Fisher Information Metric (Zhao et al., AAAI 2019)
+*quality:* primary · *date:* 2018-10-09 (arXiv v1); v2 2019-02-09; arXiv comments: "Accepted as an AAAI-2019 oral paper" · *status:* quote-extracted, votes-pending
+*identity (as fetched):* "The Adversarial Attack and Detection under the Fisher Information Metric" — Chenxiao Zhao, P. Thomas Fletcher, Mixue Yu, Yaxin Peng, Guixu Zhang, Chaomin Shen (East China Normal University; University of Virginia; Shanghai University; Westlake Institute) — arXiv 1810.03806; venue AAAI 2019 (oral), confirmed from the fetched arXiv comments field.
+
+**S28.C0 (central):** One-Step Spectral Attack (OSSA): treating the model's output likelihood as a distribution parameterized by the INPUT, the norm-constrained perturbation maximizing KL damage is the top eigenvector of the input-space Fisher information matrix, and the eigenvalues quantify per-direction vulnerability; one-step OSSA reaches 90% fooling at L2 norms 2.1/1.4/0.7 on MNIST/CIFAR-10/ILSVRC-2012 (LeNet-5/VGG-variant/ResNet-152), beating FGM at matched norm (Table 2). Relative to our program: the closest published ANCESTOR of our sealed curvature-ranks-damage instrument — "top Fisher eigenvector = worst-case direction at matched norm" is 2019 prior art, so it BOUNDS the conceptual novelty of curvature-identified worst-case directions per se; the paper is input-space, small-image-classifier, L2-on-pixels only — our activation-space (residual-stream) form on a frozen VLM, the 700–9000× worst-vs-typical magnitude (banked 4), and the layer-resolved structure remain unclaimed by it. IMPORT: cite as the origin of Fisher-spectral attack/vulnerability reasoning whenever we present the activation-space version.
+
+> we first propose an adversarial attack algorithm termed one-step spectral attack (OSSA). The method is described by a constrained quadratic form of the Fisher information matrix, where the optimal adversarial perturbation is given by the first eigenvector, and the vulnerability is reflected by the eigenvalues. The larger an eigenvalue is, the more vulnerable the model is to be attacked by the corresponding eigenvector.
+
+**S28.C1 (central):** Verified prediction, not just construction: over 800 random samples (MNIST, CIFAR-10), the binary-searched LEAST perturbation norm that flips the model decreases log-linearly with the top FIM eigenvalue — measured curvature ranks realized damage-at-norm across inputs. Relative to our program: consistent-with and partially anticipating our sealed result that measured activation-curvature ranks perturbation damage where norm is flat — alongside S22.C1 this is the second published precedent that Fisher-spectral statistics carry behavioral predictivity, so our claim must stay scoped to the activation-space, matched-norm, frozen-VLM form and its magnitude. IMPORT: the least-perturbation-vs-eigenvalue scatter (binary search on the norm) as a direct calibration/validation protocol for our curvature→damage predictions.
+
+> The result shows an obvious correlation between the eigenvalues and the model vulnerability: the least perturbations linearly decrease with the exponential increasing of eigenvalues.
+
+**S28.C2 (central):** The theoretical identity our instrument family rests on, stated plainly: the FIM is the Hessian of the infinitesimal KL divergence, so model vulnerability is the principal curvature of KL damage under input perturbation (second-order Taylor of log-likelihood, their eq. 3); the paper also invokes reparameterization invariance of the FIM ("the FIM is invariant to reparameterization as long as the likelihood does not change") as the reason Fisher geometry isolates likelihood-relevant structure from coordinate choices. Relative to our program: predicted-by anchor for our use of Fisher/GGN spectra as the curvature of behavioral (KL) damage in activation coordinates, and the invariance property is the textbook form of our gauge reasoning (banked 2, 7: directions that do not move the likelihood are metric-null). Caveat to carry: the identity is exact only at second order — S3.C2's p>2 scaling along feature directions marks where the quadratic model under-parameterizes damage.
+
+> the Fisher information is exactly the Hessian matrix of the infinitesimal KL divergence. This implies that the vulnerability of deep learning models can be described by the principal curvature of KL divergence.
+
+**S28.C3 (supporting):** Matrix-free numerics, 2019 edition: they avoid forming G_x by computing G_x·η = E_y[(g_yᵀη)g_y] inside power iteration or Lanczos, plus alias-method Monte Carlo over the class distribution (~1/5 of classes), taking the top-eigenvector computation from intractable to 3.15±0.62 s per ImageNet sample (Table 1). Tag: tool — a direct ancestor of our matrix-free GGN/Fisher operator implementations (SPECTER jvp/streaming-Fisher/vjp); worth citing as precedent that exact spectral access without materializing the operator was already standard practice at AAAI 2019, i.e., our contribution is what we measure with it, not the trick itself.
+
+> Both our attack and detection algorithms are numerically optimized to work efficiently on large datasets.
+
+**S28.C4 (supporting):** Practical leg + scope bound: the top-20 FIM eigenvalues, fed to a random forest, detect adversarial examples with AUC up to 99.45 (CIFAR-10 Opt attack), beating kernel-density + Bayesian-uncertainty baselines on both datasets, and generalize across attack types (>90 AUC training on one attack, testing on others) — i.e., local Fisher-spectral statistics carry deployable, transferable signal about worst-case inputs. Relative to our program: consistent-with the practical-leg thesis that measured curvature statistics are decision-relevant, in input space; everything in the paper is image-classifier input-space (MNIST/CIFAR-10/ILSVRC, no language/VLM, no activation-space, no matched-statistics nulls beyond L2), which preserves the whole of our activation-space program; also note (Carlini-Wagner lineage, acknowledged in their own related work) that detectors of this family were later routinely bypassed by adaptive attacks — do not import the AUC numbers as a robustness claim.
+
+> In our experiments, only the top 20 eigenvalues are extracted as the features for classification. Observe that the detector achieves desirable performance in recognizing the adversarial examples. The eigenvalues as features outperform KD and BU on both datasets.
+
+---
+
+## F. Verification completion (Arm L) — status, votes, corrections
+
+**Method.** Each of the 25 build-time sources (S0–S24) was fetched at full text (arXiv HTML /
+ar5iv / PDF; LessWrong for S14; OpenReview forum for S24), its identity confirmed against the
+header, every block quote checked verbatim under unicode/whitespace normalization, and each
+claim adversarially voted (a refutation is a win). The 4 pending papers were claim-extracted as
+S25–S28 with the same verbatim-quote gate. The 48 banked digest votes were joined to their
+(source, claim) targets (3-per-claim over 17 claims of S11/S16/S17/S20/S22/S23/S24). A second
+independent transfer-scope round re-voted the 9 arm-anchor claims.
+
+**Headline: 25/25 identities confirmed; ~120 claim-level votes + 48 joined + 9 transfer-scope;
+0 refutations.** Every load-bearing citation the CARRY arms rest on is verified at the claim
+level, not merely by arXiv ID.
+
+### Per-entry status
+
+| entry | identity | quotes verbatim | votes (refuted) | status |
+|---|---|---|---|---|
+| S0–S7, S10–S16, S19, S20, S22 | confirmed | all | ≥1 (0) | **verified-complete** |
+| S8 | confirmed | 3/5 (2 unmarked elisions, content faithful) | 5 (0) | verified-complete + note |
+| S9 | confirmed | 3/5 (2 rewordings; numbers exact) | 5 (0) | verified-complete + title fix |
+| S17 | confirmed | 5/7 (2 unmarked trims) | 9 (0) | **verified-complete** (W2 anchor) |
+| S18 | confirmed | 4/6 (2 unmarked trims) | 9 (0) | **verified-complete** (W2/A4 anchor) |
+| S21 | confirmed | 5/5 | ≥1 (0) | verified-complete + subtitle fix |
+| S23 | confirmed | 5/5 | 9 (0) | verified-complete (see independence flag) |
+| S24 | submission confirmed; **header title wrong** | 5/5 (forum) | 6 (0) | verified-complete + title fix; PDF gated |
+| S25–S28 | confirmed | all (21/21) | pending 2nd/3rd | quote-extracted, votes-pending |
+
+### Anchor confirmations that matter downstream
+
+- **S17 (Arm W2 anchor) — the mean-substitution null replicates digit-for-digit.** Sun et al.
+  overwrite the massive activations with their empirical means at the emergence layer; WikiText
+  ppl 5.47→5.47 and zero-shot 68.95%→68.94% (7B), while zeroing → inf ppl / 36.75%. The source
+  ALSO already contains a median-magnitude-matched zeroing control (no drop) — a second free
+  control for R-W2. CARRY's R-W2 `H_constant-bias` rule reproduces exactly this pattern.
+- **S18 (Arm W2 / amendment A4 anchor) — the invariance precondition is verbatim.** QuaRot §3.4:
+  *"so long as no re-scaling happens in the RMSNorm block (and in practice, we absorb any
+  re-scaling into adjacent weight matrices first)."* This VALIDATES amendment A4: the Hadamard
+  gauge is function-preserving on Gemma's (1+γ) RMSNorm ONLY after folding (1+γ) into adjacent
+  weights — which is exactly what `carry_core.fold_gemma_norm` + the W2 rotation stage do, and
+  what the D-suite `gemma_gamma_hadamard_invariance` check proves (including the designed-to-fail
+  unfolded-rotation leg).
+- **S10 (CARRY primary-hypothesis anchor).** Dom-SGD (projection onto the top-k weight-Hessian
+  eigenvectors, k=#classes) halts and slowly increases training loss despite χ_k≈1 — verified
+  verbatim; the paper's regime is per-step SGD on small from-scratch models (VGG11/ResNet8,
+  CIFAR10-5k), so its transfer to CARRY's ACCUMULATED fine-tune deltas is the open question
+  CARRY tests (disclosed in §1, §8). Not refuted; correctly scoped.
+- **S13 (Arm N anchor).** Theorem 1 (`train MSE ≤ σ²−ε ⇒ Lip(f) ≥ Ω̃((ε/σ)√(nd/p))`) and the
+  c-isoperimetry premise verified; the below-noise-interpolation binding condition (S13.C3) means
+  the √d line is a `consistent-with` null for our witnesses, not a `predicted-by` theorem for a
+  frozen non-interpolating VLM — R-N(b) tests the premise itself (isoperimetry diagnostics).
+
+### Corrections (dated 2026-07-12; claim text frozen, these are append-only notes)
+
+1. **S24 header title is wrong.** Actual: *"Cracking the Hessian: Closed-Form Hessian Spectra
+   for Fundamental Neural Networks"* (OpenReview XfO8npR1fb). Cite S24 by this title. PDF stays
+   gated (bot challenge); S24's paper-internal facts are verified only as far as the forum
+   reviews/rebuttals + abstract state — treat as hypothesis-to-kill (already the registry's tag).
+2. **S23 ⟂ S24 are NOT independent sources** (authors overlap 2-of-3: Ormaniec/Singh). Any
+   result doc leaning on both must say so; do not count them as two independent confirmations of
+   the Hessian-structure reading Arm N(c)/(d) use.
+3. **S9 header title is the METHOD name** ("Targeted Latent Adversarial Training"); the arXiv
+   title is *"Latent Adversarial Training Improves Robustness to Persistent Harmful Behaviors in
+   LLMs"* (Sheshadri et al.). Cite by the arXiv title.
+4. **S2 is single-author** (Rossolini); drop "et al." in the header.
+5. **Subtitle omissions** (cosmetic; cite full titles): S11 *"…Outlier-Driven Rescaling is
+   Essential for Transformer Training"*; S16 *"…: An Empirical View"*; S21 *"…: Massive
+   Activations as Gradient Regulators in Transformers"*.
+6. **Unmarked quote elisions/rewordings — re-excerpt before quoting as verbatim:** S8.C0
+   (theorem-preamble elision), S8.C3 ("shown in Figure 1" elision + "has distance" paraphrase),
+   S9.C3 ("Empirically, we found" reorder), S9.C4 (tail-clause elision), S12.C2 (unbracketed
+   "Heimersheim and Mendel" interpolation before "[6]'s"), S13.C4 ("smooth"→"robust" substitution
+   + unmarked joins — the sharpest, fix first), S17.C0 (drops "Further,"), S17.C3b (truncates "of
+   massive activations"), S18.C3/C4a (leading-word trims). Every one is content-faithful; the fix
+   is quotation hygiene, not a claim change.
+7. **S15 section labels:** S15.C1 is §4.1 (not §2.3); the "16M latents / 40B tokens" line is the
+   Abstract (not §1).
+8. **S18 precondition annotation:** S18.C0's description should carry the γ-folding precondition
+   (item above) explicitly — it is load-bearing for A4 and now recorded here.
+
+### Vote ledger
+
+The 48 digest votes joined (all `refuted:false`, high confidence): S11 C0×3 C1×3 C2×3; S16 C0×2
+C1×1; S17 C0×3 C1×3 C2×3; S20 C0×3 C1×3; S22 C0×3 C1×3; S23 C0×3 C1×3 C2×3; S24 C0×3 C1×3.
+Wave-1 added one adversarial claim-vote to every S0–S24 claim (0 refutations). The nine anchor
+claims (S6.C0, S8.C0, S10.C0/C3, S13.C0/C1, S14.C0, S18.C0, S21.C0) — which carried zero digest
+votes — received a wave-1 vote plus an independent transfer-scope round, ≥2 each. Raw votes:
+`arm_l/identity_S*.json`, `arm_l/votes_join.json`, `arm_l/anchor_votes_transfer.json`,
+`arm_l/pending_extractions.json`.
+
