@@ -519,3 +519,26 @@ space is steerable to a targeted output, not just damageable.
 (P1, P3, P4, P8, P9, P10), 2 VOID (P5, P6). The authored favourite P1 (H_flat-carries) died at
 its named killer; the miss rate is the no-favorite-confirmation creed operating under load.
 Next: critic fold, post-critic figure regeneration, RESEARCH_INDEX + README.
+
+## E16 — 2026-07-13 — critic fold + result-doc R12/grid; the headline survived its sharpest attack
+
+Independent critic (`2026-07-12_carry_critic.md`): **13 CONFIRMED-OK, 2 minor number ERRORs, 1
+framing OVERCLAIM** — every R1–R11 headline reproduces from its S3 artifact.
+
+- **The MDE headline survived the sharpest attack.** The critic independently recomputed the
+  randA/randB rank-asymmetry concern: it does NOT undermine "stiff functionally enriched." Each
+  comparison is internally rank-matched (stiff 679 vs randA 679; flat 1369 vs randB 1369); the
+  ~2% energy imbalance works AGAINST the flat-depletion finding, not for it; stiff > randA and
+  flat < randB are logically dual. Hard checks: "12/12 unanimous" is EXACTLY true (stiff beats
+  even randA_MIN 12/12 — no max-cherry-pick); flat is below randB median 11/12 and below randB
+  min 9/12 — the depletion is genuine.
+- **Folded (post-critic regeneration):** (1) R1 "472× the L0 median" was the ABSOLUTE activation;
+  corrected to "472 (35.8× the L0 median)" — the L9 1106× IS a median-ratio, so the sentence was
+  internally inconsistent. (2) R4 "top-3 spikes sink_frac ≤ 0.10" → "≤ 0.11" (one is 0.105).
+  (3) "bounds S10" softened to "same-spirit accumulated-writes counterpoint" with the explicit
+  weight-Hessian-vs-activation-GN space caveat (R8 bridges GN/Hessian only at the top eigenpair
+  in activation space, ratio 0.76 — related but not identical objects). Journal entries E6 (472×)
+  and E11 (bounds-S10) are append-only history; the corrections live in the result doc.
+- Result doc R12 (B2) + the full §11 grid filled: 8 HIT / 6 MISS / 2 VOID.
+
+Remaining: post-critic figure regeneration, RESEARCH_INDEX + README.

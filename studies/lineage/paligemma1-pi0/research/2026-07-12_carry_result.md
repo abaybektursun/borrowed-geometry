@@ -6,8 +6,8 @@ model's own task gains say which carries the adaptation: the frozen verdict is H
 finding underneath it is unanimous and sealed — the stiff component recovers MORE gain than a
 matched-rank random subspace on all 12 scoring fine-tunes while the flat component recovers LESS,
 so the direction-specific carrying rides the stiff directions even though they hold only chance-
-level write energy — which bounds S10 (top-curvature carries zero function per-step) on
-accumulated writes; and the literature-mandated controls land cleanly (the operator does NOT
+level write energy — which is a same-spirit counterpoint to S10 (top-curvature carries zero function
+per-step) on accumulated writes; and the literature-mandated controls land cleanly (the operator does NOT
 govern structured-error benignity, S6's no-intruder-dimensions replicates, the Hadamard gauge is
 certified, PG1's activations are non-isoperimetric, and no attention head is a ≥90% sink).
 
@@ -45,7 +45,7 @@ digit; MQA, 18 L, d = 2048 asserted. The swap-shell preflight reproduces the ban
 vqav2 `ft@0` cell (0.84583, n = 800) at **delta 0.0** — the instrument reproduces its own artifact
 bit-for-bit. The `carry|` split is independent of `comwrite|` (agreement 0.477–0.518, all inside
 (0.4, 0.6)). Massive-activation channels: coords 738 (dominant), 674, 604, 2015; |act| at 738 =
-472× the median at L0, 1106× at L9.
+472 (35.8× the L0 median), rising to 1106× the median at L9.
 
 **R2 — the MDE, SEALED (R-C = H_partial; the substructure is the finding).** On the 18 sealed FTs
 run once (12 scored, 6 VOID = exactly the range-failing transfer FTs): **Δcarry = +0.113, CI
@@ -61,7 +61,7 @@ to their energy: `stiff_energy_fraction` = 0.339–0.381 (median 0.352) across a
 reconciles SPECTER R11 (writes stiff by DIRECTION, quantile 0.80) with CARRY's energy-chance-level
 and function-heavy readings, and it **bounds S10**: Dom-SGD's "top-curvature carries zero
 function" is a per-step statement; on ACCUMULATED fine-tune deltas the stiff component carries MORE
-than random, not zero — S10's lesson does not transfer to accumulated writes.
+than random, not zero — S10's lesson does not transfer to accumulated writes. (Caveat, disclosed: S10's object is the per-step WEIGHT-Hessian dominant subspace; CARRY's is the accumulated write's projection onto the ACTIVATION-space GN operator. R8 bridges GN vs full Hessian only at the top eigenpair in activation space, ratio 0.76 — the two are related but not identical objects, so "bounds S10" is a same-spirit accumulated-writes counterpoint, not a weight-space refutation.)
 
 **R3 — discovery→sealed stability.** The substructure is identical on both halves: discovery (6
 FTs) Δcarry +0.022 with stiff_beats_band TRUE / flat_beats_band FALSE; sealed (12 FTs) Δcarry
@@ -72,7 +72,7 @@ per-FT residual decomposition is banked.
 **R4 — R-P: the spikes' position confound = H_mixed.** Per-spike sink fraction [0.06, 0.046,
 0.105, 0.52, 0.40, 0.83, 0.19, 0.85]. Neither the ≥6/8-content nor the ≥4-sink threshold fires,
 but the map is ORDERED by curvature: the three highest-λ spikes (including u_dc, the exact vector
-SPECTER built its carrier analysis on) are content-clean (sink_frac ≤ 0.10); the sink-loaded
+SPECTER built its carrier analysis on) are content-clean (sink_frac ≤ 0.11); the sink-loaded
 spikes (0.83, 0.85) are the weakest by curvature. SPECTER's u_dc readings are NOT a sink artifact;
 the lower-curvature spikes ride the sink.
 
@@ -128,7 +128,15 @@ spectral witness. The null validates the instrument (entry-shuffled base → 10/
 real bases' median 0); disclosed right tail (max per-FT count grows with ε, 47→434) but the median
 is 0 throughout.
 
-**R12 — Arm B2: κ-bridge + targeted witness.** *(PENDING — `results/carry_b2`.)*
+**R12 — Arm B2: κ-bridge + targeted witness (curiosity slice).** The κ-family damage traces S2's
+concentration profile: matched-energy noise is benign (+0.5 at E[cos] = 0), stays < 5 log-units
+until alignment reaches E[cos] ≈ 0.45 (κ ≈ √D/2), then rises two orders of magnitude between κ =
+22.6 and √D = 45.3 (+263 → +1121) and saturates toward the witness (+1391) — you must align to
+~√d scale before the worst case is reachable (the graded middle S2 said our two-endpoint picture
+lacked, now measured; P14 HIT). Targeted witness: coherent ascent minimizing the "yes"-CE
+installs the behaviour at matched per-token energy — VQA "yes"-rate 0.43 vs base 0.22 and
+matched-norm null ~0.217, modest collateral (+1.575 ppl); the activation space is steerable to a
+targeted output, not just damageable (P15 HIT).
 
 ## Literature (Arm L, `2026-07-12_lit_registry.md` — VERIFIED-COMPLETE)
 
