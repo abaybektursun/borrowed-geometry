@@ -530,6 +530,43 @@ lattice landing. Eight of fourteen registered predictions missed; as in BISPEC, 
 the program. Result `2026-07-11_atlas_result.md` · journal E0–E14 (critic pass
 PASS-WITH-CORRECTIONS, headline recomputed exactly from the artifact).
 
+### SPECTER — the operator itself: it predicts where energy is blind, its spikes are real and new, and the extremes belong to the boundary (2026-07-12)
+
+Every study since GRAIN probed the susceptibility form one behavioural cell at a time; SPECTER
+computed it directly — matrix-free Fisher/GGN at residual sites L0/L8/L14, resolved by sequence
+mode (dc/sin1/sin4/white) and readout, Lanczos top-64 with split-half + held-out spike
+discipline — and made the measurement face a sealed rematch. **The sealed headline (one
+exposure, fresh `specter|` half, 20 adversarially-selected never-run cells): the measured
+operator PREDICTS — Δρ = +0.649 CI [+0.341, +0.802], ρ_M4 = 0.649 (p = 0.0013) vs ρ_M0 = 0.000
+— on exactly the cells where the energy law's frozen link is CONSTANT, i.e. energy carries zero
+rank information (ppl leg; vqa lands `H_neither`, its operator being item-conditional with no
+stable average spikes at all).** M4 has zero fitted directions: every directional claim is a
+measurement (band traces, channel censuses, the 0.196 radial skip-share, the 2.3e-5-verified
+key-gauge kernel). Around that win, the quadratic account is bounded on every other frozen
+read: u_dc — a real, stable, causally-validated spike — does NOT carry the banked 110×
+coherent-draw spread (τ ≤ 0.20; the MDE killing the author's favourite); the S3 band reversal
+is wholly non-quadratic (0.56 vs the required 30×); the coherence dial over-predicts at both
+sites; r_quad ≈ 0 along spikes (behavioural damage runs 0.5×–400× the quadratic predictions,
+spike-dependent); and constrained ascent CONSTRUCTS the boundary — witness directions at
+matched per-token energy doing 7×10²–9×10³ × Bingham-typical damage (banked). The naming
+yield: L0's spikes identify with NOTHING the lineage has named (new structure; eigvec bank
+shipped); L14's spikes are **band-1 objects** (3.0–4.5× Haar overlap with Σ's second energy
+shell); L8 has no stable spikes at all — spikes live at the stack's ends; susceptibility
+scales as a common sublinear power of data variance (F̄ ≈ Σ^0.75 at all three sites, CIs
+overlapping); and CORE⟂SPIKE lands `H_core-generic` — the conserved core is only weakly
+stiffness-enriched (q̄ 0.601 vs band [0.459, 0.541]) while **fine-tuning's consensus WRITE
+subspaces are strongly stiff (q̄ 0.75–0.80)** — curvature does not explain conservation, and
+K-FAC's independence approximation fails outright here (ρ = 0.103; de-scoped as
+pre-specified). Instrument results banked for every successor: the bf16 KL-differencing floor
+(certify wiring at fp32), obliteration-as-measurement (mean-NLL readout),
+guard-clean link corpora, ρ(constant) := 0, the exact-p=0 BH boundary. 6 of 14 registered
+predictions hit; the misses carry the mechanism story, as usual. Spec
+`2026-07-11_specter_spec.md` (frozen @ 90dfba4, tags `specter-freeze-*-2026-07-12`) · journal
+`2026-07-11_specter_journal.md` (E1–E14, critic fold E14) · result
+`2026-07-12_specter_result.md` · code `infra/pg/specter_core.py` + `infra/aws_pg/jobs/specter_*`
+· D-suite 21/21 · banks `results/specter_{gate0,o,o_l8l14,c,k,s,h,m_fit,m_sealed,m_unblind,b,figures}`
+(operator/library/witness banks content-hashed) · ≈ 9.3 realized single-GPU-hours.
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +
