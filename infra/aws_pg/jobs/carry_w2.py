@@ -285,12 +285,11 @@ def _rotate_model(model, H, proc):
         if getattr(m, "bias", None) is not None:
             m.bias.data = (m.bias.data.float() @ Hd)
 
-    # embeddings (rows are residual vectors)
-    emb = lm.get_submodule("model.embed_tokens") if _has(lm, "model.embed_tokens") \
-        else lm.get_submodule("embed_tokens")
-    # decouple a tied lm_head BEFORE any fold touches it
+    # embeddings (rows are residual vectors) — HF standard APIs (version-robust)
+    emb = model.get_input_embeddings()
     head = model.get_output_embeddings()
-    assert head is not None, "no output embeddings on the model"
+    assert emb is not None and head is not None, "missing input/output embeddings"
+    # decouple a tied lm_head BEFORE any fold touches it
     tied = head.weight.data_ptr() == emb.weight.data_ptr()
     if tied:
         head.weight = nn.Parameter(emb.weight.data.float().clone())
@@ -306,9 +305,14 @@ def _rotate_model(model, H, proc):
         rot_write(lyr.self_attn.o_proj)
         rot_write(lyr.mlp.down_proj)
 
-    # final norm folds into the (now-decoupled) lm_head, then rotate the head's read side
-    final_norm = lm.get_submodule("model.norm") if _has(lm, "model.norm") \
-        else lm.get_submodule("norm")
+    # final norm folds into the (now-decoupled) lm_head, then rotate the head's read side.
+    # Find the top-level decoder norm robustly: an RMSNorm of the same type as a layer's
+    # input_layernorm whose module name ends in ".norm" (not "*_layernorm").
+    ln_type = type(layers[0].input_layernorm)
+    finals = [(n, mod) for n, mod in model.named_modules()
+              if isinstance(mod, ln_type) and n.split(".")[-1] == "norm"]
+    assert len(finals) == 1, f"expected 1 final norm, found {[n for n, _ in finals]}"
+    final_norm = finals[0][1]
     fold(final_norm, [head])
     rot_read(head)
 
