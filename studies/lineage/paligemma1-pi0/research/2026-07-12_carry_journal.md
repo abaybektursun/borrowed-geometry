@@ -164,3 +164,31 @@ verbatim; sha256 recorded in `carry_freeze.json` for all 11 arms {gate0, l, p, n
 c_disc, c_sealed, e, w2, d2, b2}; per-arm tags `carry-freeze-<arm>-2026-07-12` on the freeze
 commit. No §0.5 amendments after this line. Every frozen-arm driver asserts the manifest sha
 before launch and refuses on mismatch.
+
+## E5 — 2026-07-13 — execution begins; Arm N(a,b) GREEN (offline leg)
+
+Post-freeze execution, strict §9 order. Launched Gate-0 (GPU, preflight running) plus the two
+gate-independent CPU legs in parallel: Arm N(a,b) and Arm D2.
+
+**Arm N(a,b)** (`results/carry_n_ab`, green): the theorem ruler (F-N1 data banked) + the
+isoperimetry diagnostics on banked PG1 activation rows (REGRAIN harvest, ~100k rows/site).
+
+- **R-N(b) verdict: H_non-isoperimetric on EVERY population.** L0 all-rows: thin-shell
+  CV ratio **62.8×** the Gaussian reference (Bubeck–Sellke 1/√(2d)), Lipschitz-functional
+  **ĉ = 11.3** (both ≫ the 2× fail line). L0 text-only: CV 18.0×, ĉ 1.87. L14 all: CV 39.0×,
+  ĉ 45.4. L14 text: CV 6.9×, ĉ 0.38. The massive-activation outlier coordinates (the sink
+  channels) destroy thin-shell concentration exactly as S13.C1's "named threat to isoperimetry"
+  anticipated. **Consequence:** the √d ≈ 45 Lipschitz worst/typical line is NOT binding for our
+  witnesses — the premise it rests on fails on PG1 activations. P4 prediction (PG1 passes both
+  diagnostics, med) is a **MISS**, and P5 (witnesses stay ≥ 10× above the binding 45× line,
+  high — conditional on P4) is **VOID** by its own condition: with the line not binding there is
+  nothing to sit above. This is a genuine finding — PG1's activation geometry violating S13's
+  premise BOUNDS S13's applicability to transformer activations, and it is the honest reason the
+  witness excess is not theorem-anchored. Text-only rows are markedly closer to isoperimetric
+  than image+text (L14 text ĉ = 0.38 passes the tail leg; the CV still fails), localizing the
+  violation to the multimodal/image residual — itself a lead.
+- The ruler (F-N1) and ggn_gap_L0 are banked for the descriptive overlays.
+
+Note: the isoperimetry diagnostics were the D-suite's two-sided design in action — the same
+`lipschitz_tail_chat`/`thin_shell_cv` that PASS on synthetic Gaussian rows (D-suite) FAIL on
+real PG1 rows. The instrument can report both.
