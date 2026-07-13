@@ -195,18 +195,12 @@ def main():
                 seeds = range(3) if (name in MULTIDRAW and mult == 1.0) else [0]
                 dmgs, dvqas = [], []
                 for s in seeds:
-                    import contextlib
-
-                    @contextlib.contextmanager
-                    def ctx(nm=name, mm=mult, ss=s):
-                        h = BC.hook_at(layers, 0, make_hook(nm, mm, ss))
-                        yield
-                        h.remove()
-                    with ctx():
+                    # BC.hook_at is itself a @contextmanager (fresh one per `with`)
+                    with BC.hook_at(layers, 0, make_hook(name, mult, s)):
                         pg = CS.safe_ppl_gate(model, proc, dev, n_seq=a.n_ppl_seq)
                     dmgs.append(CS.safe_log1p_dppl(pg["mean_nll"], base_ppl))
                     if mult == 1.0:
-                        with ctx():
+                        with BC.hook_at(layers, 0, make_hook(name, mult, s)):
                             vq = IP.eval_pg1(model, proc, tasks["vqav2"], vqa_rows, dev)
                         dvqas.append(vq["score"] - base_vqa)
                 cells[f"{name}@{mult}"] = {

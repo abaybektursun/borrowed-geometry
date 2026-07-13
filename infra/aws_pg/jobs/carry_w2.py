@@ -202,10 +202,11 @@ def main():
 
 @contextlib.contextmanager
 def _ctx(layers, L, hook):
+    # bispec_core.hook_at is already a @contextmanager — delegate to it (do NOT treat its
+    # return as a removable handle)
     from infra.pg.bispec_core import hook_at
-    h = hook_at(layers, L, hook)
-    yield
-    h.remove()
+    with hook_at(layers, L, hook):
+        yield
 
 
 def _ppl_batch(proc, wdict, model):
