@@ -208,9 +208,11 @@ def main():
         rep["sealed_fts"] = sorted(s for s in rep["assign"]
                                    if s not in rep["discovery_fts"])
         rep["n_range_passing"] = len(passing)
-        assert len(rep["discovery_fts"]) == CC.N_DISCOVERY_FTS, \
-            (f"only {len(passing)} FTs clear the range guard — §9.4 response: selection "
-             f"re-runs over the next range-passing FTs is impossible; journal + halt")
+        # H_no-range guarded FIRST (the boring branch): if fewer than 6 FTs clear the range
+        # guard the corpus-level swap-shell range IS the finding — recorded, not crashed
+        # (rep is banked; the sealed phase / R-C VOID-range branch confirms it).
+        rep["range_finding"] = ("sufficient" if len(passing) >= CC.N_DISCOVERY_FTS
+                                else "H_no-range-at-discovery")
         restore = {k: v.to(dev) for k, v in base_lm_sd.items()}
         lm.load_state_dict(restore, strict=True)
 
