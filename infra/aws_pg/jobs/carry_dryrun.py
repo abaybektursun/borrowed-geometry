@@ -271,10 +271,12 @@ def re_branches_and_lp_exponent():
     r = CC.adjudicate_re(pred=pred, meas=half, labels=[f"f{i}" for i in range(8)],
                          n_shuffle=2000)
     assert r["verdict"] == "H_partial" and 0.5 <= r["rho"] < 0.8, r
-    anti = 80.0 / (1.0 + pred) + rng.normal(0, 0.1, 8)
+    # strong anti-correlation with span ≥ 10× (100/(0.5+pred) spans 13.3–200 = 15×, so it
+    # clears the range guard and reaches the ρ<0.5 branch instead of VOID-ing on span)
+    anti = 100.0 / (0.5 + pred) + rng.normal(0, 0.05, 8)
     r = CC.adjudicate_re(pred=pred, meas=anti, labels=[f"f{i}" for i in range(8)],
                          n_shuffle=2000)
-    assert r["verdict"] == "H_families-escape", r
+    assert r["verdict"] == "H_families-escape" and r["span_ratio"] >= 10.0, r
     # Lᵖ exponent: quadratic family reads p≈2; degenerate inputs return None
     amps = np.array([0.05, 0.1, 0.2, 0.4])
     assert abs(CC.lp_growth_exponent(amps, 3.0 * amps ** 2) - 2.0) < 1e-6
