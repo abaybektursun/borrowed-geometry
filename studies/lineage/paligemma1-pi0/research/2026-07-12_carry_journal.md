@@ -458,3 +458,28 @@ sink coords is present — indeed 3.2× LARGER — on uniform-random text tokens
 exactly S16's finding.
 
 Launching Arm N(c,d) (sink-head QK curvature S23; GGN vs full-Hessian S24).
+
+## E14 — 2026-07-13 — Arm N(c,d) GREEN: no ≥90%-sink heads (S23 VOID, measured); GGN≈0.76×Hessian (P7 hit)
+
+`results/carry_n_cd` (green after 2 driver fixes: hf_online_setup() missing; sink mask device
+mismatch vs CPU-stored attentions). 144 heads censused (18L × 8h).
+
+**R-N(c) = VOID-no-sink-heads (a MEASURED negative, not an absence).** Max attention-to-sink
+fraction across all 144 heads = **0.528** (median 0.214); NONE reach the ≥ 0.9 sink-head
+threshold. PaliGemma's prefix-LM attends BIDIRECTIONALLY over the 256 image + prompt tokens, so
+attention never concentrates ≥ 90% on a single sink position — unlike the causal-LM sink S23/S21
+analyze. So S23's one-hot-collapse prediction has no test bed here, and CARRY measures exactly
+WHY: this is the causal-vs-prefix transfer caveat Arm L flagged for S21/S23, now quantified (the
+most sink-focused head, L3h4, attends 0.53 to sink, not ~1.0). The head census ships as the
+deliverable. P6 (sink-heads ≤ 0.1× median QK curvature) is therefore UNTESTABLE on this
+architecture (VOID), reported as such; the QK curvatures are uniformly tiny (~1e-8, median
+9.5e-9) with no strong sink dependence.
+
+**R-N(d) = descriptive, GGN/Hessian top-eigenpair ratio = 0.759.** top-eig(GGN) = 6.18e-5,
+top-eig(full Hessian) = 8.14e-5 (matrix-free Lanczos m=24 on each at L0/dc). The GGN
+UNDERESTIMATES the top Hessian eigenvalue by 1.3× — a modest 24% gap, so the GGN is a reasonable
+proxy for the top Hessian eigenvalue on this stack (the SPECTER operator, being GGN, is not badly
+off at the top). **P7 (GGN underestimates by ≤ 2×, med): HIT.** The banked per-probe SPECTER
+ggn_gap_L0 (small, mixed-sign) is consistent.
+
+Launching Arm B2 (κ-bridge + targeted witness) — the last arm, protected curiosity slice.
