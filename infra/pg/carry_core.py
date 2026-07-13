@@ -434,7 +434,10 @@ def adjudicate_re(*, pred, meas, labels, n_shuffle=10_000, seed=1337):
                            "amplitude choice is the finding"}
     sh = shuffle_null_rho(pred, meas, n_shuffle=n_shuffle, seed=seed)
     out.update({"rho": sh["rho_obs"], "shuffle_p95": sh["p95"], "p_value": sh["p_value"]})
-    if sh["rho_obs"] >= RE_RHO_HI and sh["p95"] <= RE_SHUFFLE_MAX:
+    # "shuffle ≤ 0.3" (§6 R-E) read as the label-shuffle p-value: at n≈8 families the
+    # null's p95 is ~0.6, so a p95 reading could never fire — the p-value reading is the
+    # only one that can both pass and fail (journal E3 interpretation note, pre-freeze).
+    if sh["rho_obs"] >= RE_RHO_HI and sh["p_value"] <= RE_SHUFFLE_MAX:
         return {**out, "verdict": "H_operator-unifies",
                 "reading": "four external results and two of ours land in one mechanism "
                            "figure"}

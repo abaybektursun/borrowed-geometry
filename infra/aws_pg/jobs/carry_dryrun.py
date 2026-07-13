@@ -251,6 +251,8 @@ def re_branches_and_lp_exponent():
     r = CC.adjudicate_re(pred=pred, meas=meas, labels=[f"f{i}" for i in range(8)],
                          n_shuffle=2000)
     assert r["verdict"] == "H_operator-unifies", r
+    assert r["p_value"] < 0.05 and r["shuffle_p95"] > 0.3, \
+        "n=8 shuffle null sanity: p tiny, p95 large (the E3 interpretation note's premise)"
     r = CC.adjudicate_re(pred=pred, meas=np.ones(8) * 5 + rng.normal(0, 0.01, 8),
                          labels=[f"f{i}" for i in range(8)], n_shuffle=200)
     assert r["verdict"] == "VOID-no-range", r                  # span < 10× ⇒ VOID

@@ -104,3 +104,35 @@ N(a,b) are genuinely offline (CPU) as the spec's run order assumes.
 Arm L launched (control-plane web work, wave 1: identity confirmation × 25 + pending-4
 extraction + the 48-vote→claim join; wave 2 casts the remaining 27 votes once the join lands).
 Working files under `research/arm_l/`; registry updated only from those files.
+
+## E3 — 2026-07-12 — implementation notes (pre-freeze); D-suite + scope launched
+
+- **R-E "shuffle ≤ 0.3" interpretation fixed (pre-freeze).** At n ≈ 8 families the
+  label-shuffle Spearman null has p95 ≈ 0.6, so a "null p95 ≤ 0.3" reading could never
+  fire — a branch that cannot pass violates the signals-that-cannot-fail law in the
+  opposite direction. The only reading on which H_operator-unifies can both pass AND fail
+  is: label-shuffle **p-value** ≤ 0.3 (with ρ ≥ 0.8 carrying the strength). Frozen in
+  `carry_core.adjudicate_re`; the D-suite asserts the premise (p tiny while p95 > 0.3 on a
+  perfect ranking at n = 8).
+- **A5 addendum (corpus tasks).** `eval_pg1`'s corpus (CIDEr) path returns no per-item
+  vector, and the instrument-identity clause forbids forking the decode loop. The range
+  guard for corpus-assigned FTs therefore uses the CONSERVATIVE unpaired SE
+  √(SE_cell² + SE_base²) from each cell's resampled CI — it can only over-VOID, never
+  under-VOID, and VOIDs are counted + disclosed. `carry_core.cider_paired_gain` ships +
+  D-suite-tested for any banked-candidate re-analysis.
+- Implementation status: `carry_core.py`, `_carry_shared.py`, `carry_scope.py`,
+  `carry_dryrun.py`, `carry_offline.py`, `carry_gate0.py`, `carry_c.py`, freeze scripts —
+  committed at 211688c (+ this fix). Arms P/N/E/W2/D2/B2 drivers in authoring.
+- Launched (CPU, pre-freeze): `results/carry_dryrun` (i-0bab29a68c9d5b8b6),
+  `results/carry_scope` (i-06ecdeb11bbb8d68d).
+- Arm L: wave-1 complete — 25/25 identities confirmed, ~120 quote checks, **0 claim
+  refutations**; registry defects found (S24 wrong title; S13.C4 paraphrase-as-quote;
+  S12.C2 unmarked interpolation; S9 header title = method name; assorted unmarked trims;
+  S15 section labels; S23/S24 author overlap = not-independent flag). Pending-4 extracted
+  as S25–S28 (S26 retitled in v2 — recorded). Vote join: 48/48 attributed (3-per-claim
+  over 17 claims of 7 sources). Wave-2: the remaining 27 votes = the 9 arm-anchor claims
+  (S10.C0, S10.C3, S13.C0, S13.C1, S21.C0, S18.C0, S8.C0, S14.C0, S6.C0) × 3 votes
+  (wave-1 identity vote + two independent wave-2 rounds) — the frozen mechanical
+  completion of the digest's stopped 75-vote plan. Bonus for Arm W2: S17's source
+  contains a median-magnitude-matched zeroing control and the S18 γ-folding precondition
+  is verbatim — both anchor A4/W2's design.
