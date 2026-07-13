@@ -67,6 +67,7 @@ COMWRITE_GATE0 = f"{S3_BUCKET}/results/comwrite_gate0_cpu2/out"
 COMWRITE_B_DISC = f"{S3_BUCKET}/results/comwrite_b_disc/out"
 GAUGE_CS = f"{S3_BUCKET}/results/gauge_full/out/cs/gauge_cs.json"
 REGRAIN_HARVEST = f"{S3_BUCKET}/results/regrain_pipeA/out/harvest"
+GRAIN_DICTS_L0 = f"{S3_BUCKET}/results/grain_t2/out/train_primary"   # dict_primary_m1_s0.pt = m=1
 ATLAS_GATE0 = f"{S3_BUCKET}/results/atlas_gate0/out"
 BISPEC_SIGMA = f"{S3_BUCKET}/results/bispec_sigma/out"
 CARRY_SCOPE = f"{S3_BUCKET}/results/carry_scope/out"
