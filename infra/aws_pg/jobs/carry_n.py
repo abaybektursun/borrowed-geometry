@@ -32,6 +32,8 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()          # cd leg streams wikitext + loads the gated PG1 (needs HF online)
     import torch
 
     from infra.aws_pg.jobs import _carry_shared as CS
