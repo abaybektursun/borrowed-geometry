@@ -264,10 +264,13 @@ def re_branches_and_lp_exponent():
     r = CC.adjudicate_re(pred=pred, meas=np.ones(8) * 5 + rng.normal(0, 0.01, 8),
                          labels=[f"f{i}" for i in range(8)], n_shuffle=200)
     assert r["verdict"] == "VOID-no-range", r                  # span < 10× ⇒ VOID
-    half = np.concatenate([pred[:4] * 10 + 1, rng.uniform(1, 80, 4)])
+    # a DETERMINISTIC partial ranking (ρ≈0.76, span 71× > 10×): fixed rank permutation
+    # so the branch cannot flip on an RNG draw (the run-2 misfire: seed-7 "half" landed
+    # ρ=0.83 ≥ 0.8 → H_operator-unifies; a test verdict must not depend on the seed)
+    half = np.array([2.0, 0.0, 1.0, 5.0, 3.0, 7.0, 4.0, 6.0]) * 10 + 1
     r = CC.adjudicate_re(pred=pred, meas=half, labels=[f"f{i}" for i in range(8)],
                          n_shuffle=2000)
-    assert r["verdict"] in ("H_partial", "H_families-escape"), r
+    assert r["verdict"] == "H_partial" and 0.5 <= r["rho"] < 0.8, r
     anti = 80.0 / (1.0 + pred) + rng.normal(0, 0.1, 8)
     r = CC.adjudicate_re(pred=pred, meas=anti, labels=[f"f{i}" for i in range(8)],
                          n_shuffle=2000)
