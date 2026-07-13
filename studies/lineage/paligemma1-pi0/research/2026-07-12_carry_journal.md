@@ -192,3 +192,25 @@ isoperimetry diagnostics on banked PG1 activation rows (REGRAIN harvest, ~100k r
 Note: the isoperimetry diagnostics were the D-suite's two-sided design in action — the same
 `lipschitz_tail_chat`/`thin_shell_cv` that PASS on synthetic Gaussian rows (D-suite) FAIL on
 real PG1 rows. The instrument can report both.
+
+## E6 — 2026-07-13 — Gate-0 GREEN (instrument certified)
+
+`results/carry_gate0` (g6e.8xlarge; two prior small-instance attempts OOM'd streaming 4
+datasets — all GPU arms pinned to the 128GB workhorse henceforth; one refcoco N_STREAM fix
+2048→1500 since refcoco's eval split has 1975 unique items):
+
+- **ppl anchor exact:** 22.42582860877315 = the invcore-FUNC ref to the digit; MQA (1 KV head),
+  18L d=2048 all asserted.
+- **swap-shell wiring preflight = PERFECT:** the banked COMWRITE vqav2 ft@0 cell (score 0.84583,
+  n=800) reproduced at **delta 0.0** through the CARRY surgery pipeline (LOO bases at k*, full
+  ΔW install). The instrument reproduces its own artifact bit-for-bit — R1 clean.
+- **carry| re-salt audit:** agreement vs the comwrite| salt = 0.477 / 0.508 / 0.491 / 0.518
+  across the 4 tasks — all inside (0.4, 0.6): the carry| discovery/sealed split is independent
+  of COMWRITE's, no leakage.
+- **γ-sink readout (S11/S17 on PG1):** the massive-activation channels are coords 738 (dominant),
+  674, 604, 2015. |act| at coord 738: **472× at L0, 2976× at L9 (1106× the median), 2912 at L17**
+  — the outlier grows with depth, peaking mid-stack. This is the S17 massive-activation / S11
+  residual-sink structure, measured on PG1; it is the same object N(a,b) found breaks isoperimetry
+  and the object Arm W2 will mean-substitute (S17's null). Sink layer for W2 = L9 (max ratio).
+
+Firing Arm P (position-stratify the SPECTER spikes; strict order: P before C discovery).
