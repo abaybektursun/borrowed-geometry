@@ -210,13 +210,21 @@ def rn_branches_and_isoperimetry_two_sided():
     tails = CC.lipschitz_tail_chat(X, n_func=16, seed=0)
     r = CC.adjudicate_rn_b(cv=cv, cv_ref=cv_ref, c_hat=tails["c_hat"])
     assert r["verdict"] == "H_isoperimetric-enough", r
-    # heavy-tailed: one massive-activation coordinate (the S17 threat) — must FAIL
+    # designed-to-fail leg 1 — one massive coordinate (the S17 threat): breaks the
+    # thin-shell CV (norm bimodality) while linear-functional tails stay Gaussian
     Y = X.copy()
     Y[:, 0] *= 40.0
     cvy = CC.thin_shell_cv(np.linalg.norm(Y, axis=1))
     ty = CC.lipschitz_tail_chat(Y, n_func=16, seed=0)
+    assert cvy / cv_ref > 2.0, "the massive coordinate must break the thin shell"
     ry = CC.adjudicate_rn_b(cv=cvy, cv_ref=cv_ref, c_hat=ty["c_hat"])
     assert ry["verdict"] == "H_non-isoperimetric", ry
+    # designed-to-fail leg 2 — a scale MIXTURE (heavy-tailed rows): the TAIL diagnostic
+    # itself must fail too, else ĉ would be a statistic that cannot fail
+    s = np.where(rng.uniform(size=n) < 0.1, 3.0, 0.2)
+    Z = X * s[:, None]
+    tz = CC.lipschitz_tail_chat(Z, n_func=16, seed=0)
+    assert tz["c_hat"] > 2.0, f"scale-mixture tails must exceed 2× Gaussian: {tz['c_hat']}"
     # R-N(c) branches
     rows_ok = [{"attn_sink_frac": 0.95, "qk_curv": 0.01}] + \
               [{"attn_sink_frac": 0.1, "qk_curv": 1.0}] * 9

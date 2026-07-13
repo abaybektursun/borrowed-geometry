@@ -244,8 +244,13 @@ def main():
                     del cell_sd
                     res = _eval_cell(model, proc, task, rows)
                     pg = CS.safe_ppl_gate(model, proc, "cuda", n_seq=a.n_ppl_seq)
+                    span = bres["score"] - floor_res[tname]["score"]
+                    assert span > 1e-3, f"{tname}: no dynamic range vs the dead floor"
                     frow[tag] = {**_gain(res, bres), "score": res["score"],
                                  "ci95": res["ci95"],
+                                 "saturated_dead":
+                                     bool((res["score"] - floor_res[tname]["score"])
+                                          / span < 0.02),
                                  "injected_fro2": book["total_injected_fro2"],
                                  "total_fro2": book["total_fro2"],
                                  "log1p_dppl": CS.safe_log1p_dppl(pg["mean_nll"],

@@ -329,15 +329,16 @@ def thin_shell_cv(norms):
 def lipschitz_tail_chat(X, n_func=64, seed=1337, min_tail=50):
     """Isoperimetry diagnostic (b): the empirical concentration constant ĉ such that the
     worst observed tail of 64 random 1-Lipschitz linear functionals matches
-    P[|f−Ef| ≥ t] = 2exp(−d t²/(2ĉ)) on √d-normalized rows (S13's premise with L=1).
-    Gaussian data ⇒ ĉ ≈ 1; heavy-tailed/outlier-coordinate data ⇒ ĉ ≫ 1. Rows are
-    rescaled so E‖x‖² = d (scale recorded by the caller). Tail read at the largest t with
-    ≥ min_tail exceedances (finite-sample floor)."""
+    P[|f−Ef| ≥ t] = 2exp(−d t²/(2ĉ)) (S13's c-isoperimetry with L=1). The definition's
+    d·t² exponent presumes UNIT-scale covariates — rows are rescaled so E‖x‖² = 1
+    (Bubeck–Sellke normalization; a √d-scale normalization here would be wrong by a
+    factor of d). Gaussian data ⇒ ĉ ≲ 1; heavy-tailed (scale-mixture) data ⇒ ĉ ≫ 1.
+    Tail read at the largest t with ≥ min_tail exceedances (finite-sample floor)."""
     import numpy as np
     X = np.asarray(X, dtype=np.float64)
     n, d = X.shape
     assert n >= 10_000, "tail diagnostic needs ≥ 10k rows"
-    scale = math.sqrt(d / float((X ** 2).sum(axis=1).mean()))
+    scale = math.sqrt(1.0 / float((X ** 2).sum(axis=1).mean()))
     Xs = X * scale
     rng = np.random.default_rng(seed)
     chats = []
