@@ -423,3 +423,38 @@ forward. A cross-domain datum: Hadamard-rotating the error into the incoherent f
 MORE damaging here, reported against S18's mechanism.
 
 Launching Arm W2 (sink/gauge controls + the Hadamard rotation certificate).
+
+## E13 — 2026-07-13 — Arm W2 GREEN: rotation certificate PASSES (A4 validated); S17 direction holds, S16 confirmed
+
+`results/carry_w2` (green after 3 driver fixes: hook_at-as-contextmanager; S17-faithful
+mean-substitution targeting the MASSIVE POSITIONS with the massive-value mean, not a global
+across-position mean; image-token preservation in random_token). Sink layer L9 (max
+max/median ratio), coords [738, 674, 2015, 604, 50, 1699, 1967, 1741].
+
+**Rotation gauge certificate (A4) = H_instrument-certified.** On the SAME fp32 model, unrotated
+vs Hadamard-rotated-after-(1+γ)-fold: u_dc quadform 6.61e-5 → 6.61e-5 (**rel 3.57e-6**), full
+blank-image ppl 2.99 → 2.99 (**rel 4.0e-9**). The gauge is function-preserving to fp tolerance —
+S18's computational invariance applies to Gemma's (1+γ) RMSNorm ONCE the scale is folded into
+adjacent weights (exactly what Arm L verified verbatim in S18 §3.4), on the full multimodal
+model end-to-end. The D-suite's tiny-block proof scales. **P11 (covariance check passes at fp
+tolerance): HIT.**
+
+**Sink triple (S17's exact null, now faithful):** mean-substitution of the massive activations
+with their massive-value mean is **near-harmless** — ppl −0.411, VQA +0.002 (no change) — while
+zeroing them craters VQA (**dvqa −0.565** = to the floor) at ppl +1.150, and rms-preserving
++0.981. So S17's central pattern (mean-substitution ≈ identity, zeroing harmful) REPRODUCES on
+PG1 in DIRECTION, most cleanly on VQA. But the frozen H_constant-bias rule (|mean-sub| ≤ 2× band
+AND zero ≥ 10× band) lands **H_deviates**: the seed band (mean-sub of matched random small
+coords) is tiny (0.0276), so the small sink mean-sub residual (0.411) is 14.9× it — above the 2×
+ceiling — even though it is negligible in absolute ppl terms. zero/band = 41.7 (≥ 10× ✓).
+**P10 (H_constant-bias reproduces, high): MISS on the strict threshold**, but S17's qualitative
+finding holds (mean-substitution near-harmless); the quantitative difference is that PG1's sink
+at L9 is MILDER than S17's LLaMA — zeroing costs only +1.15 ppl (VQA-fatal but not ppl-fatal),
+not the inf-ppl obliteration S17 reports. A cross-architecture datum, reported.
+
+**Random-token persistence (S16) = confirmed input-agnostic.** The massive activation at the
+sink coords is present — indeed 3.2× LARGER — on uniform-random text tokens (magnitude 9632 vs
+2964 on real text). The sink is a content-free structural feature, present on nonsense input,
+exactly S16's finding.
+
+Launching Arm N(c,d) (sink-head QK curvature S23; GGN vs full-Hessian S24).
