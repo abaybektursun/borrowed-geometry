@@ -136,3 +136,31 @@ Working files under `research/arm_l/`; registry updated only from those files.
   completion of the digest's stopped 75-vote plan. Bonus for Arm W2: S17's source
   contains a median-magnitude-matched zeroing control and the S18 γ-folding precondition
   is verbatim — both anchor A4/W2's design.
+
+## E4 — 2026-07-12 — pre-freeze gates GREEN; FREEZE
+
+All three freeze preconditions met on remote CPU:
+- **D-suite** (`results/carry_dryrun4`): 18/18 checks green — every §6 rule branch constructed
+  (incl. VOID/failure branches), the two-sided isoperimetry legs (Gaussian passes, massive-coord
+  + scale-mixture fail), the (1+γ)/Hadamard proof with its designed-to-fail unfolded leg, and
+  the historical replays (R-T1 range-guard, saturated em-null VOID, all-tied ρ:=0). Three
+  earlier rounds each caught a real test-construction gap (isoperimetry scale off by d; a
+  seed-fragile RE partial verdict; an anti-corr span 8× < guard) — the D-suite worked.
+- **carry_scope** (`results/carry_scope`): the stiffness metric = the L0/dc/ppl gated spectral
+  completion (2 spikes); dense Q materialization matches the closed-form functional to
+  < 1e-8; **k_stiff = 679** (top 679 of 2048 eigvecs hold 50% of tr(Q); eval_at_k banked). Q
+  bank content-hashed. Roster (24), excluded_lt = [] (CARRY splits every 18×7 pair). Promoted
+  spikes resolvable. Gate-0 reproduction target banked.
+- **carry_offline** (`results/carry_offline`): all 9 cells built + strict-loaded + vision-tower
+  leak-asserted on the REAL vqav2 FT; **stiff+flat ≡ ft to 2.2% rel** (bf16 cast noise, under
+  the 5% gate); energy partition exact (stiff 519 + flat 956 = ft 1475; randA 489 + randB 986 =
+  1475 per seed). Pre-registration datum (NOT a result — no behavior yet): the 679-dim stiff
+  subspace captures ~35% of write energy, the 1369-dim flat complement ~65%, and random
+  k_stiff subspaces ~33% ≈ chance (679/2048) — i.e. by ENERGY the write is not stiff-concentrated
+  at this split. Whether it is stiff-concentrated by FUNCTION is exactly the Δcarry question.
+
+**FREEZE executed** (`scripts/carry_do_freeze.py`): `carry_spec_frozen.md` = the authored spec
+verbatim; sha256 recorded in `carry_freeze.json` for all 11 arms {gate0, l, p, n, c_assign,
+c_disc, c_sealed, e, w2, d2, b2}; per-arm tags `carry-freeze-<arm>-2026-07-12` on the freeze
+commit. No §0.5 amendments after this line. Every frozen-arm driver asserts the manifest sha
+before launch and refuses on mismatch.
