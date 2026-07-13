@@ -567,6 +567,42 @@ predictions hit; the misses carry the mechanism story, as usual. Spec
 · D-suite 21/21 · banks `results/specter_{gate0,o,o_l8l14,c,k,s,h,m_fit,m_sealed,m_unblind,b,figures}`
 (operator/library/witness banks content-hashed) · ≈ 9.3 realized single-GPU-hours.
 
+### CARRY — the write's function rides its stiff directions, which are energy-light; plus the literature-anchored controls (2026-07-13)
+
+SPECTER measured that fine-tuning writes into stiff (high-curvature) directions and left open
+whether that stiff concentration IS the adaptation or its exhaust. CARRY splits each of the 24
+banked PG1 writes into its stiff (top 679/2048 eigvectors of the L0/dc/ppl operator, 50% of the
+curvature trace) and flat (1369-dim complement) components, installs each alone through the
+COMWRITE swap-shell, and lets the task gains say which carries. The sealed verdict is H_partial —
+Δcarry = +0.113 [+0.086, +0.161] — but the finding underneath is unanimous: on all 12 scoring
+fine-tunes the **stiff** component recovers MORE gain than a matched-rank random subspace while the
+**flat** component recovers LESS, so the direction-specific carrying rides the stiff directions
+even though they hold only chance-level write energy (median stiff_energy_fraction 0.352 vs 0.332
+floor). The stiff directions are energy-light and function-heavy: this reconciles SPECTER's
+"writes are stiff by direction" with "writes are chance-level stiff by energy," and it is a
+same-spirit counterpoint to S10 (Dom-SGD's per-step "top-curvature carries zero function" does not
+transfer to accumulated activation-space writes — related, not identical, objects). The authored
+favourite (flat-carries) died at its named killer. Around that MDE, every control the 2026-07-12
+literature scan mandated ran under one freeze: the operator does NOT govern structured-error
+benignity (H_families-escape, ρ 0.24 — the strongest scoping of the SPECTER atlas, and exactly
+S3's super-quadratic bound, quant benign / decohered-quant Lᵖ > 2 / SAE malignant all replicated);
+S6's no-intruder-dimensions replicates on 24 full fine-tunes (H_full-FT-clean); the Hadamard gauge
+on Gemma's (1+γ) RMSNorm is certified function-preserving to fp tolerance (rel 4e-9, S18/A4);
+PG1's activations are non-isoperimetric (the massive-activation outliers break S13's premise, so
+the √d worst/typical line is not binding); no PaliGemma head is a ≥90% sink (its prefix-LM is
+bidirectional, so S23's collapse is untestable — measured, not assumed); S17's mean-substitution
+is near-harmless and S16's sink is input-agnostic; and the κ-bridge traces S2's concentration
+profile while a targeted witness installs a "yes" behaviour at matched norm. The literature
+registry is verified-complete (25 identities + 4 extractions, ~140 adversarial votes, zero
+refutations). §11 grid 8 hit / 6 miss / 2 void; a critic fold confirmed 13 of 13 recomputed
+headlines and found the MDE survives its sharpest attack (the stiff/flat rank-asymmetry is not a
+confound). IFF-bar: predictive + novel but the 679-dim stiff subspace is no compact protection
+handle → DIAGNOSTIC, a genuine mechanism finding. Spec `2026-07-12_carry_spec.md` (frozen @
+c7d7515b, tags `carry-freeze-*-2026-07-13`, sha `e6b78a4a…`) · journal `2026-07-12_carry_journal.md`
+(E1–E16) · result `2026-07-12_carry_result.md` · critic `2026-07-12_carry_critic.md` · registry
+`2026-07-12_lit_registry.md` · code `infra/pg/carry_core.py` + `infra/aws_pg/jobs/carry_*` ·
+D-suite 18/18 · banks `results/carry_*` · 13-figure suite.
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +

@@ -1,0 +1,214 @@
+{
+  "_meta": {
+    "task": "CARRY Arm L — identity confirmation + verbatim-quote verification, registry sources S0-S4",
+    "registry": "studies/lineage/paligemma1-pi0/research/2026-07-12_lit_registry.md",
+    "date": "2026-07-12",
+    "method": "arXiv abs pages fetched for identity (title/authors/dateline/comments/journal-ref); full text fetched via ar5iv (S0,S1,S4) and arXiv native HTML (S2,S3); quotes checked by normalized string match against the fetched text (NFKC + unicode/LaTeX math-rendering unification), then claim descriptions adversarially checked against surrounding source context",
+    "fetch_sources": {
+      "S0": ["https://arxiv.org/abs/2402.11867", "https://ar5iv.labs.arxiv.org/html/2402.11867"],
+      "S1": ["https://arxiv.org/abs/2210.05643", "https://ar5iv.labs.arxiv.org/html/2210.05643"],
+      "S2": ["https://arxiv.org/abs/2601.14519", "https://arxiv.org/html/2601.14519"],
+      "S3": ["https://arxiv.org/abs/2606.24964", "https://arxiv.org/html/2606.24964"],
+      "S4": ["https://arxiv.org/abs/2305.12827", "https://ar5iv.labs.arxiv.org/html/2305.12827"]
+    },
+    "refutations": 0
+  },
+  "S0": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "LoRA Training in the NTK Regime has No Spurious Local Minima",
+      "authors_fetched": "Uijeong Jang; Jason D. Lee; Ernest K. Ryu",
+      "date_fetched": "Submitted 19 Feb 2024 (v1), last revised 28 May 2024 (v3)",
+      "venue": "arXiv preprint (cs.LG, math.OC); ICML template keywords visible in full text, no acceptance statement on arXiv page",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Abstract (restated at Section 3 opening; formal statement Theorem 3.1: rank-r solution with r(r+1)/2 <= KN)",
+        "normalization": "registry unicode 'r≲√N' vs source LaTeX 'r\\lesssim\\sqrt{N}' — identical content",
+        "vote": {"refuted": false, "evidence": "Abstract states '(i) full fine-tuning (without LoRA) admits a low-rank solution of rank r\\lesssim\\sqrt{N}'; Section 3 opens 'full fine-tuning in the NTK regime admits a low-rank solution of rank r\\lesssim\\sqrt{N}', formalized as Theorem 3.1 (r(r+1)/2 <= KN). Registry reads it as the lazy-regime prediction of low-rank FT structure and explicitly separates the conditional theorem from its applicability to real fine-tunes — faithful, no inversion.", "confidence": "high"}
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Abstract (restated Section 1 intro with the formal condition r(r+1)/2 > KN; formal statement Theorem 4.1, Section 4)",
+        "normalization": "registry 'r≳√N' vs source 'r\\gtrsim\\sqrt{N}' — identical content",
+        "vote": {"refuted": false, "evidence": "Verified Theorem 4.1: 'Assume L̂_λ(δ) has a global minimizer ... and r(r+1)/2 > KN. Consider the perturbed loss function L̂_{λ,P} ... P ∈ S_+^{(m+n)}'; Section 4 intro: 'no spurious local minima if the LoRA parameterization uses rank r≳√N and if we consider an ε-perturbed loss'. Registry's parenthetical (Theorem 4.1 condition r(r+1)/2 > KN, for a generically perturbed loss) matches the source exactly, including the perturbed-loss scoping.", "confidence": "high"}
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Section 2, Observation 2.1 (attributed to Malladi et al. (2023))",
+        "normalization": "inline citation parenthetical '(Schick & Schütze, 2021; Gao et al., 2021)' after 'prompt-based fine-tuning' elided without ellipsis marks; text otherwise verbatim",
+        "vote": {"refuted": false, "evidence": "Source: 'Observation 2.1 (Malladi et al. (2023)). When prompt-based fine-tuning (Schick & Schütze, 2021; Gao et al., 2021) is used, fine-tuning a pre-trained language model stays within the NTK regime. Motivated by this empirical observation, we define linearized losses L̂(δ)=1/N Σ ℓ(f_{W0}(X_i)+⟨∇f_{W0}(X_i),δ⟩...)'. Registry's reading — empirical premise formalized via first-order Taylor expansion around pretrained weights, support scoped to prompt-based LM fine-tuning citing Malladi et al. 2023 — is exactly what the source shows. No over-claim.", "confidence": "high"}
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 4, discussion paragraph immediately following Theorem 4.1",
+        "normalization": "source reads '...where no perturbation is used and P=0 is set deterministically, Theorem 4.1 does not apply' — registry elides 'is set deterministically' without ellipsis; content identical",
+        "vote": {"refuted": false, "evidence": "Verified the surrounding context: the theorem uses a PSD perturbation P ∈ S_+^{(m+n)}, and the very next sentence is 'However, we can nevertheless interpret the result of Theorem 4.1 to show that LoRA fine-tuning generically has no spurious local minima.' Registry's bound — the guarantee does NOT apply to the practical unperturbed (P=0) setup and the authors only claim it holds generically — is the source's own statement, not an adversarial stretch.", "confidence": "high"}
+      }
+    }
+  },
+  "S1": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "A Kernel-Based View of Language Model Fine-Tuning",
+      "authors_fetched": "Sadhika Malladi; Alexander Wettig; Dingli Yu; Danqi Chen; Sanjeev Arora",
+      "date_fetched": "Submitted 11 Oct 2022 (v1), last revised 6 Jun 2023 (v4)",
+      "venue": "ICML 2023 (arXiv comments: 'Accepted at ICML 2023')",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Abstract",
+        "vote": {"refuted": false, "evidence": "Quote is the abstract's headline sentence. Registry's conditional scoping verified in body: Definition 5.3 'Natural Task in the Infinite-Width Limit' and Theorem 5.5 ('Assume the downstream task Ξ is natural in the infinite-width limit... stable, non-trivial') exist as stated; experiments use pre-trained RoBERTa-base (125M) with k∈{16,64} in main text and k=512 in Appendix A. Registry's 'validated on RoBERTa-base (125M), few-shot k in {16,64,512}' checks out. The claimed regime is prompt-based masked-word prediction, exactly as the registry scopes it.", "confidence": "high"}
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Section 6 (Experiments), summary sentence for Table 1",
+        "vote": {"refuted": false, "evidence": "Source: 'We find that the eNTK can consistently solve 12 out of 14 tasks comparably to prompt-based fine-tuning, out of which 8 induce kernel behavior during fine-tuning. Our results show that FT optimization dynamics depend on the downstream task and the inclusion of a meaningful prompt.' Registry's dissociation reading (kernel-regression accuracy parity does NOT imply kernel dynamics: 12 solvable vs 8 kernel-behaved) is arithmetic on the source's own sentence. Holds.", "confidence": "high"}
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Section 6.3 'Tasks without Kernel Behavior', opening sentence; no-prompt gap in Section 6.1 (Figure 1/Table 6)",
+        "vote": {"refuted": false, "evidence": "Quote verbatim at Section 6.3. The description's 16% figure verified at Section 6.1: 'In the standard FT setting, K^(SGD) and SGD-FT demonstrate a gap of up to 16% absolute on tasks that exhibit only a 3% gap in the prompt-based setting' (Figure 1/Table 6). One gloss to note: the registry's failure-mode taxonomy '(weak prompt signal, task hardness)' — Section 6.3 attributes failures to prompt naturalness (TREC prompt 'provides insufficient signal', ungrammatical/unnatural label-word placement for MNLI/SNLI/QNLI/MPQA), i.e., 'weak prompt signal' is accurate but 'task hardness' is the registry's own paraphrase (nearest source support: 'a deeper mystery around the fine-tuning dynamics when solving entailment tasks', Section 6.2). Core mapping holds; not an inversion.", "confidence": "high"}
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 7, Theorem 7.2 (informal version of Theorem D.5)",
+        "normalization": "'...' in registry quote covers source's '(Definition 3.3)' and 'on a downstream task Ξ with N examples'; source typo 'probabililty' normalized to 'probability'; trailing 'for all i,j∈[N]' dropped; script-K unicode vs LaTeX \\mathcal{K} rendering",
+        "vote": {"refuted": false, "evidence": "Theorem 7.2 verified verbatim with the noted elisions. Proof sketch confirms the mechanism the registry names: 'LoRA causes ∇_B f(ξ;θ) to be a random projection of ∇_W f(ξ;θ)'; the companion IntrinsicDimension result (Theorem D.2) uses k ≥ Θ(log N/ε²) with i.i.d. Gaussian Π — a JL-style, direction-agnostic random-projection argument, supporting the registry's 'direction-AGNOSTIC' characterization. Registry correctly notes its own result cuts against the mechanism's applicability, not the theorem (which is conditional on kernel behavior: 'if SGD FT exhibits kernel behavior, then so does SGD-LoRA FT').", "confidence": "high"}
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Section 3.2 (Kernel Behavior definition, property 2 'Fixed Features'); formal version Definition C.3; numeric threshold in Section 6",
+        "vote": {"refuted": false, "evidence": "Source defines kernel behavior by exactly the two properties the registry names: 'Linearization: The change of the network can be well-approximated by its first order Taylor expansion' and 'Fixed Features: The gradient at step t is approximately the same as before training'. Threshold verified in Section 6: 'We say that Fixed Features is satisfied if the average element-wise distance between the kernels before and after fine-tuning are less than 2.0' (with the authors' caveat that thresholds were selected manually for presentation). Registry's import (an operational lazy-regime test) is faithful.", "confidence": "high"}
+      }
+    }
+  },
+  "S2": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "How Worst-Case Are Adversarial Attacks? Linking Adversarial and Perturbation Robustness",
+      "authors_fetched": "Giulio Rossolini (single author)",
+      "date_fetched": "Submitted 20 Jan 2026 (v1), last revised 25 Jan 2026 (v2)",
+      "venue": "arXiv preprint (cs.LG, cs.AI); no venue stated",
+      "discrepancies": [
+        "Registry S2 header says 'Rossolini et al.' — the paper has a SINGLE author (Giulio Rossolini); the catalog line (section C) has it right ('Rossolini, Jan 2026')",
+        "Registry section header uses the short title; full title includes the subtitle 'Linking Adversarial and Perturbation Robustness' (catalog line has the full title)"
+      ]
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Section 1 (Introduction), footnote 1 attached to the Figure 1 discussion",
+        "normalization": "source 'T=700{,}000' (LaTeX comma grouping) vs registry 'T=700,000'; '10^{-6}' vs '10−6'; trailing citation '(Plait, 2008)' dropped; the source's grammatical slip 'corresponds a probability' is preserved in the registry quote",
+        "vote": {"refuted": false, "evidence": "Footnote verified verbatim. One directional nuance checked: the registry description says matching adversarial misclassification 'requires on the order of T=700,000 trials'; the source's surrounding text is stronger — 'Even for very large T, misclassification rate under ε-random perturbations remains substantially lower than that induced by adversarial attacks, becoming comparable only at large ε' — i.e., at adversarial-magnitude ε even 700k draws do NOT match. The registry's reading is therefore conservative (understates atypicality); its use of the claim (worst-case >> typical at matched norm, per-draw probability ~1e-6) is preserved, not inverted.", "confidence": "high"}
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Section 4, 'On the role of κ' paragraph",
+        "normalization": "'κ∗=D1/4' in registry vs source 'κ^{*}=D^{1/4}' — superscript rendering only",
+        "vote": {"refuted": false, "evidence": "Quote verbatim. Description's formulas verified in source: Appendix B derives E[cos(θ)] ≈ κ/√(D+κ²) from ξ=κv+z, z~N(0,I) with projection to the norm-r sphere; Section 4 states 'values of κ on the order of √D already induce a strongly directional perturbation distribution' (regime boundary) and proposes κ*=D^{1/4} as the conservative reference. κ=0 uniform-on-sphere and κ→∞ adversarial-direction limits match the Introduction's construction. Registry's 'importable graded null family' framing is a faithful instrument import.", "confidence": "high"}
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Section 6.2 (Benchmarking Adversarial Attacks / 'Dynamics of R̄ with κ' discussion of Table 1 and Figure 3)",
+        "normalization": "registry quote starts mid-sentence, dropping the leading clause 'As discussed in Section 4,'; 'ℓp-sphere' vs source '\\ell_{p}-sphere' rendering",
+        "vote": {"refuted": false, "evidence": "Quote verbatim after the leading-clause trim. All four numbers in the description verified against Table 1 (ImageNet-Val, ℓ∞ ε=8/255 column group; columns k_{R̄=0.25}↓, R̄_{κ*}↑, ASR↑): ResNet-50 PGD-20 = 165 / 0.031 / 1.000 (registry: ASR 1.000, risk 0.031 at κ*, κ~165 to reach 0.25 — exact); ResNet-50 DN = 26 / 0.178 / 0.995 (registry: DN risk 0.178 at same κ* — exact). Registry's inference (worst-case-ness is search-procedure-dependent; report witness typicality, not a single ratio) follows the source's own comparison. Holds.", "confidence": "high"}
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 1 (Introduction)",
+        "vote": {"refuted": false, "evidence": "Quote verbatim in the Introduction. The description's third element ('adversarial perturbations primarily exploit brittle failure modes with limited relevance under realistic perturbation distributions') verified nearly verbatim in Section 6.2: 'this gap highlights that standard adversarial attacks primarily exploit brittle failure modes, which have limited relevance under realistic perturbation distributions (Fawzi et al., 2018; Carlini et al., 2019)'. Registry's framing import (typical-risk families vs corner-case witnesses on one concentration axis) is a fair use of the source's adjudication rule.", "confidence": "high"}
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Abstract (closing sentence); experimental scope in Section 6.1 and Appendix C",
+        "vote": {"refuted": false, "evidence": "Quote verbatim. Adversarial scope sweep of the full fetched text: 0 hits for 'activation', 'latent', 'language model', 'LLM', 'residual stream', 'VLM' — the paper is input-space image classification only, confirming the registry's scope bound. Setup verified: 2,000 ImageNet-Val samples with ResNet-50, WideResNet-101, VGG-16, ViT-B (Section 6.1); CIFAR-10 with ResNet-32 and VGG-16 (Appendix C) — matches the registry's model list. One nuance: the paper DOES touch loss curvature once (PGN's Hessian-based regularization, and 'This questions the connection between stable loss curvature and robustness to statistically broad noisy perturbations'), but this concerns an attack's regularizer, not perturbation risk predicted from measured curvature — the registry's 'no connection of perturbation risk to measured loss curvature' survives with that reading.", "confidence": "high"}
+      }
+    }
+  },
+  "S3": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "Evidence for feature-specific error correction in LLMs",
+      "authors_fetched": "Francisco Ferreira da Silva; Stefan Heimersheim",
+      "date_fetched": "Submitted 23 Jun 2026 (v1, only version)",
+      "venue": "arXiv preprint (cs.LG); 13 pages, 11 figures; no venue stated",
+      "discrepancies": [
+        "Registry header renders the title as 'Evidence for feature-specific error correction / activation plateaus' — the '/ activation plateaus' suffix is a registry-side descriptor, not part of the fetched title ('...error correction in LLMs')"
+      ]
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Abstract (restated in Section 1 Introduction; 'activation plateaus' term anchored to prior work in Section 2 Related Work)",
+        "normalization": "registry '--' vs source em-dash '—'",
+        "vote": {"refuted": false, "evidence": "Quote verbatim in abstract. Section 2 confirms the plateau construct ('in-distribution activations of LLMs are resistant to perturbations..., a phenomenon known as activation plateaus', citing Heimersheim & Mendel 2024 etc.). Registry's gloss 'behavioral damage is not a smooth function of perturbation norm near the on-distribution point' is a fair reading of plateau-then-rise; no over-claim.", "confidence": "high"}
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Abstract (continuation of the same sentence as C0); design detail in Section 1/3 (L² response vs perturbation along direction d, pure vs mixture at the same perturbation scale)",
+        "normalization": "curly quotes around 'pure' vs straight quotes",
+        "vote": {"refuted": false, "evidence": "Quote verbatim. Adversarial check of the registry's 'at matched perturbation norm' framing: the paper models the response as a function of the L^p-norm of the perturbation's decomposition into feature components and compares pure vs two-direction-mixture response curves over the same perturbation sweep — the pure>mixture comparison is precisely a matched-perturbation-size comparison (p=2 is basis-invariant, so any pure/mixture difference at matched norm is the p>2 signal). Registry reading holds.", "confidence": "high"}
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Abstract (restated in Section 1 contributions with the measured value p≈2.3 for contrastive directions)",
+        "normalization": "registry keeps LaTeX '$p>2$'/'$p\\approx2$'; source renders p>2 / p≈2",
+        "vote": {"refuted": false, "evidence": "Quote verbatim. Source contributions section adds 'We measure p≈2.3 for contrastive directions across models. MELBO and SAE directions ... likewise yield p>2, albeit with smaller values. PCA and random directions yield p≈2, consistent with them not being privileged.' Registry's implication (quadratic/Hessian-Fisher damage model adequate for generic/control directions, under-parameterizes feature-aligned damage) matches the paper's own framing of what p>2 vs p≈2 means. Holds.", "confidence": "high"}
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Abstract (restated in Section 1: 'The p=2 case reduces to a basis-invariant quadratic form... p>2 breaks this invariance')",
+        "vote": {"refuted": false, "evidence": "Quote verbatim. Registry casts it as 'a theoretical expressivity bound on any activation-Hessian/Gauss-Newton curvature description under superposition' — that is exactly the source's argument (a quadratic form has at most d_model nonzero eigenvalues, cannot privilege more directions than dimensions; p>2 lifts the constraint). No inversion.", "confidence": "high"}
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Abstract (model list repeated in Section 1 with citations)",
+        "vote": {"refuted": false, "evidence": "Quote verbatim; the six-model list including Gemma-2-9B confirmed in both abstract and introduction. Registry's transfer inference (plausible and directly testable on Gemma-lineage frozen backbones) is flagged as its own extrapolation, not attributed to the paper. Holds.", "confidence": "high"}
+      }
+    }
+  },
+  "S4": {
+    "identity": {
+      "confirmed": true,
+      "title_fetched": "Task Arithmetic in the Tangent Space: Improved Editing of Pre-Trained Models",
+      "authors_fetched": "Guillermo Ortiz-Jimenez; Alessandro Favero; Pascal Frossard",
+      "date_fetched": "Submitted 22 May 2023 (v1), last revised 21 Nov 2023 (v3)",
+      "venue": "NeurIPS 2023 (arXiv journal reference: 'Advances in Neural Information Processing Systems 36 (NeurIPS 2023)')",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": true,
+        "located": "Section 3 'Task arithmetic is not a consequence of linear fine-tuning' — first half after the Figure 2 (non-linear advantage) discussion, second half in the Table 1 (task addition) discussion",
+        "normalization": "citation brackets '[26]' (after 'non-linear advantage') and '[87]' (after 'Wortsman et al.') elided; the '[...]' join spans intervening text including 'Yet, this observation is not enough to rule out that task arithmetic can be explained by linearizing the network function.'",
+        "vote": {"refuted": false, "evidence": "Both quote halves verified verbatim: 'This non-linear advantage [26] is a clear sign that fine-tuning has not happened in a linear regime as expected by Wortsman et al. [87]' and 'The results in Table 1 confirm that task arithmetic in CLIP models does not stem from the combination of their linear components only.' Description verified: 'the single-task performance of f_lin(·;θ*) is significantly lower than that of f(·;θ*) for ViTs of all sizes.' Adversarial note on the join: the elided text is a caveat that the single-task observation ALONE does not settle the task-arithmetic question — but the second quoted half is the paper's subsequent confirmation from Table 1, so the registry's combined reading (fine-tuning is non-lazy AND task arithmetic is not purely linear) is the paper's own conclusion, not a splice-induced over-claim. The novelty-bounding note (qualitative lazy-refutation on vision-language FT published 2023) is accurate.", "confidence": "high"}
+      },
+      "C1": {
+        "quote_verbatim": true,
+        "located": "Abstract; supporting numbers in Section 3, Table 1 (task addition) and Table 2 (task negation)",
+        "vote": {"refuted": false, "evidence": "Quote verbatim in abstract. All seven numbers in the description verified: Table 1 absolute task-addition accuracy — Non-lin. FT 71.4 / 75.5 / 85.1 vs Linear. FT 76.5 / 81.3 / 88.5 for ViT-B/32, B/16, L/14 (registry pairs each correctly, linearized higher); Table 2 task negation minimum target accuracy ViT-B/32 — Non-lin. 24.0 vs Linear. FT 10.9 (lower is better for negation; registry reads direction correctly). The 'decouples is-FT-lazy from is-linearized-editing-useful' framing accurately reflects the paper's structure (Section 3 shows non-lazy; Section 5 shows linearized FT improves editing).", "confidence": "high"}
+      },
+      "C2": {
+        "quote_verbatim": true,
+        "located": "Section 6.2 'Weight disentanglement emerges during pre-training' (conclusion of the Table 3 random-init experiment)",
+        "vote": {"refuted": false, "evidence": "Quote verbatim. Context verified: 'The results in Table 3 reveal that task arithmetic is not achievable on randomly initialized ViTs. Indeed, adding task vectors obtained from a random initialization does not result in significant improvements in multi-task accuracy over random chance.' — exactly the registry's supporting fact. 'Weight disentanglement is the crucial factor' is the abstract's own claim, and the abstract phrases it as 'distinct directions in weight space govern separate, localized regions in function space' (registry adds 'spatially', consistent with the paper's spatial-localization terminology in Section 6). No over-claim.", "confidence": "high"}
+      },
+      "C3": {
+        "quote_verbatim": true,
+        "located": "Section 6.1 'Eigenfunction localization' — the quote is the paper's informal ('Intuitively, ...') statement of Proposition 1 (formal statement and proof deferred to Appendix C); local-energy result in the Figure 6 discussion",
+        "vote": {"refuted": false, "evidence": "Quote verbatim (source sentence begins 'Intuitively, if each task...'; registry starts at 'if each task', a leading-word trim). Registry attributes it to Proposition 1 — correct: the source continues 'Based on Proposition 1, it is natural to examine whether the NTK of CLIP models displays eigenfunctions localized in each task domain'. Empirical half verified: local energy defined as E_loc(x)=Σ_ρ φ_ρ²(x), and 'Notably, the local energy of the eigenfunctions that the predictor uses to represent the RESISC45 task is significantly higher for points belonging to the training dataset' (Figure 6, ViT-B/32 on RESISC45 vs Cars control). Registry's 'structural analogue, not the same object' hedge keeps the mapping honest.", "confidence": "high"}
+      },
+      "C4": {
+        "quote_verbatim": true,
+        "located": "Main text discussion of linearized fine-tuning results (paragraph following Figure 5, citing the JVP efficiency of standard frameworks); longer discussion in Appendix B 'Computational complexity'",
+        "normalization": "source '\\mathcal{O}(1)' vs registry 'O(1)' — math-font rendering only",
+        "vote": {"refuted": false, "evidence": "Quote verbatim: 'thanks to the efficiency of the Jacobian-vector product implementations in most deep learning frameworks [61], training and inference in linearized neural networks only require an O(1) increase in computational costs with respect to their non-linear counterparts (see Appendix B for a longer discussion)'. Appendix B quantifies the constant ('inference with a linearized model usually takes around two or three times more'), consistent with the registry's 'O(1) constant-factor overhead' and its practical-importability reading. Holds.", "confidence": "high"}
+      }
+    }
+  }
+}

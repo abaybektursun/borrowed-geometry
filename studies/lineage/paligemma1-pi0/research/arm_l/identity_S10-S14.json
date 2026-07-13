@@ -1,0 +1,307 @@
+{
+  "_meta": {
+    "task": "CARRY Arm L — identity confirmation + verbatim-quote verification, registry sources S10-S14",
+    "registry": "studies/lineage/paligemma1-pi0/research/2026-07-12_lit_registry.md (sections ### S10 - ### S14)",
+    "date": "2026-07-12",
+    "method": "Full texts fetched (S10: arXiv PDF v3 via pdftotext; S11: arXiv native HTML v1; S12: ar5iv v2; S13: ar5iv v4 + arXiv abs v1 abstract; S14: GreaterWrong mirror of the LessWrong post). Quotes checked as normalized substrings (unicode quotes/dashes/epsilon variants mapped, whitespace collapsed, ar5iv math-duplication artifacts and pdftotext subscript flattening allowed); failures adjudicated by manual diff against the located source passage. Votes are adversarial: each claim description was checked against source context for overreach, sign errors, and condition mismatches.",
+    "verbatim_labels": {
+      "verbatim": "exact modulo unicode/whitespace/math-rendering normalization",
+      "verbatim_transliterated": "faithful ASCII transliteration of LaTeX math",
+      "verbatim_v1_only": "exact against arXiv v1; later revision changed the sentence",
+      "near_verbatim": "wording deviations beyond normalization (noted), content preserved",
+      "not_verbatim_paraphrase": "condensed/word-substituted rendering presented as a quote"
+    }
+  },
+  "S10": {
+    "identity": {
+      "confirmed": true,
+      "title": "Does SGD really happen in tiny subspaces?",
+      "authors": "Minhak Song, Kwangjun Ahn, Chulhee Yun",
+      "venue": "ICLR 2025 (arXiv Comments: 'Published at ICLR 2025')",
+      "arxiv": "2405.16002 (v1 2024-05-25, v2 2025-03-03, v3 2025-03-11)",
+      "registry_header_match": "Exact: title, author order (Song, Ahn, Yun = arXiv order; note the PDF title block typographically lists Ahn's affiliation column first, but arXiv author order matches the registry), venue, and both registry dates (v1 2024-05-25, v3 2025-03-11) confirmed.",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim (pdftotext flattens the g_t subscript to 'gt', matching the registry's rendering; line-wrap whitespace only)",
+        "located": "Section 3.1 (Dom-SGD experiments), immediately after the Figure-1 setup paragraph; v3 PDF p.4-5",
+        "vote": {
+          "refuted": false,
+          "evidence": "All quantitative readings check: Dom-SGD projects each update onto the dominant subspace = top-k eigenvectors of the training-loss Hessian w.r.t. weights, k = number of classes (k=10 MNIST-5k/CIFAR10-5k, k=2 SST2-1k; Definition 2 and Figure-2 caption). chi_k(grad L(theta_t)) 'reaches and stays near 1' (Figure 3), explicitly framed as the Gur-Ari et al. 2018 observation. 'fails to further decrease the training loss ... even slowly increases the loss in long run' verbatim. The paper itself names the alignment 'spurious'. The registry's Dom/Bulk-projection import and the bounds-interpretation tagging are commentary, correctly labeled.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 3.3 'Bulk subspace is where the learning happens' (Bulk-SGD: theta_{t+1} <- theta_t - eta P_k-perp(theta_t) g_t)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Source defines Bulk-SGD as discarding the dominant (majority-norm) component and shows it trains as effectively as SGD; 'despite removing the majority of the original update component' is in the quote. Registry's 'existence proof that a small-norm component in low-curvature directions carries essentially all learning progress' is a faithful reading; 'consistent-with' tag (not predicted-by) is appropriately conservative.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim",
+        "located": "Conclusion/summary of Section 4 (mechanisms); GF-regime switching evidence in Section 4.1 Figure 4 + Appendix D.3",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both regime mechanisms stated as quoted. The registry's specific gloss 'disappears within steps of switching SGD to full-batch GD and reappears on switching back' is directly supported: 'the alignment disappears as soon as we switch to GD ... chi_k quickly becomes 0' (Fig. 4) and 'the alignment quickly reappears when switching GD back to SGD' (Section 4.1/D.3). The 'per-step alignment statistics can be optimizer-noise artifacts' import is a fair methodological transfer, labeled as caution/control.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 4.3 (ill-conditioned-valley landscape picture)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Valley-shape quote verbatim. Appendix D.5 ('Distance from \"switching\" step') confirms both sub-quotes: 'weights do not move far from the switching step for Dom-SGD' and 'Dom-GD shows near-zero movement, suggesting it gets stuck at the bottom of the valley'. The registry's tension framing against its own result (5) is explicitly hedged ('Not a direct contradiction ... weight-Hessian eigenspaces vs activation-space GN/Fisher directions are different objects'), which matches the source's scope.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract (final sentence); Table 1 + Section 5 for the numbers",
+        "vote": {
+          "refuted": false,
+          "evidence": "Scope facts verified: main text uses categorical MSE loss (cross-entropy in Appendix C.1); architectures MLP-3L/CNN-3L/2-layer Transformer on MNIST-5k/CIFAR10-5k/SST2-1k (first 5000/5000/1000 samples; k=10/10/2); Appendix C.2 adds VGG11 and ResNet8 but still on CIFAR10-5k with MSE, so 'all experiments are small-scale from-scratch classification' survives; the string 'fine-tun' does not occur in the paper (no fine-tuning-from-pretrained setting). Switching thresholds verified: 'training accuracy reaches around 53% for CNN on CIFAR10-5k, and 69% for Transformer on SST2-1k'. Table 1 verified: 'Training Transformer on SST2-1k using GD and Adam', Adam(+m) Mean Dom-LR 0.0004 (0.0101), Mean Bulk-LR 2.6639 (1.2480) — exactly the registry's numbers.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S11": {
+    "identity": {
+      "confirmed": true,
+      "title": "A Unified View of Attention and Residual Sinks: Outlier-Driven Rescaling is Essential for Transformer Training",
+      "authors": "Zihan Qiu, Zeyu Huang, Kaiyue Wen, Peng Jin, Bo Zheng, Yuxin Zhou, Haofeng Huang, Zekun Wang, Xiao Li, Huaqing Zhang, Yang Xu, Haoran Lian, Siqi Zhang, Rui Men, Jianwei Zhang, Ivan Titov, Dayiheng Liu, Jingren Zhou, Junyang Lin",
+      "venue": "arXiv preprint (v1 only)",
+      "arxiv": "2601.22966 (v1 2026-01-30)",
+      "registry_header_match": "Confirmed: 'Qiu et al.' matches first author of 19; date 2026-01-30 matches v1. Minor: the registry header truncates the title, dropping the subtitle tail 'is Essential for Transformer Training'.",
+      "discrepancies": [
+        "Registry title omits 'is Essential for Transformer Training' (cosmetic truncation, same paper)"
+      ]
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract (hypothesis statement) / Introduction",
+        "vote": {
+          "refuted": false,
+          "evidence": "Validation-scope numbers all appear in the source: main ablations on 'a 2B-parameter model trained on 120B tokens'; Table (deployment/scaling section) rows 'MoE-7B-A2B, 1.2T tokens' and '24B-A3B, 500B tokens'. Intro claims validation across full/linear/hybrid attention at 1B/7B/24B params. Note the paper's intro says 'datasets ranging from 120B to 1T tokens' while its own table says 1.2T for MoE-7B-A2B — an internal inconsistency of the source, not a registry error; the registry's specific triples match the table. The 'gauge in direction but load-bearing in radius' reading is registry commentary, labeled as such.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract (findings sentence); expanded in Sections 3.1-3.2",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact. Registry's inference — naive clipping changes the RMS denominator so an RMS-preserving ablation control is needed — follows from the source's mechanism (outliers act through normalization denominators; Section 3.2 shows clipping to 10/1000 degrades loss). The claim correctly reads this as bounding a strong '~gauge' interpretation rather than refuting it.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim (both segments; the '...' join between them is marked in the registry)",
+        "located": "Section 2 (empirical analysis of residual sinks / RMSNorm weights); the 0.006-vs-1 sentence ends '...act primarily as rescale factors rather than direct contributors to the normalized output'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both segments found verbatim, in the stated meaning: learned RMSNorm gamma on outlier-prone dimensions ~0.006 vs mean ~1, and final output contributions of sinks significantly smaller than non-outliers. 'Immediately checkable by reading Gemma RMSNorm gamma at sink dimensions' is a registry import, correctly labeled. The 'arguably predicted-by' hedge is defensible given the rescale-factor-not-contributor sentence.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim",
+        "located": "Section 2 (residual-sink characterization), immediately after 'These outliers appear in a fixed set of dimensions across the vast majority of tokens, exhibiting activations that are orders of magnitude larger than typical values'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both the quote and the registry's paraphrase ('fixed set of dimensions with persistently large activations across the vast majority of tokens') are directly backed by adjacent source sentences. The connection to LATABLATE's rank-1 constant shift is registry commentary, tagged consistent-with.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim",
+        "located": "Abstract (mitigation sentence); PreAffine/GatedNorm defined in Sections 3.3-3.4; 2800->640 in Section 3.3 text + Table 1 row (19)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact; method names PreAffine ('Fusing Outliers into Parameters') and GatedNorm ('Explicitly Enabling Rescaling') confirmed. One precision note: the 2800->640 max-activation drop is specifically the PreAffine result ('After adding PreAffine, the maximum activation in the network decreases from 2800 to 640', Table 1 row 19); GatedNorm reaches 430 (row 20). The registry parenthetical attaches 640 after naming both methods — mild conflation, does not change the claim's substance. 'Training-time intervention, not runnable on our frozen model' is a correct scope note.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S12": {
+    "identity": {
+      "confirmed": true,
+      "title": "Investigating Sensitive Directions in GPT-2: An Improved Baseline and Comparative Analysis of SAEs",
+      "authors": "Daniel J. Lee, Stefan Heimersheim",
+      "venue": "NeurIPS 2024 ATTRIB and SciForDL workshops (arXiv Comments field)",
+      "arxiv": "2410.12555 (v1 2024-10-16, v2 2024-11-18)",
+      "registry_header_match": "Exact: title, authors, both version dates, and workshop attribution all confirmed; the registry's own caveat that the 'TMLR 04/2025' attribution was not verifiable from the arXiv page remains correct (arXiv lists only the NeurIPS 2024 workshops).",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim (2 of 2 segments; segment 1 from the Abstract, segment 2 from Section 3 results; the '[...]' elision is marked)",
+        "located": "Abstract; Section 3 'Developing a Better Baseline' (layer-variance sentence precedes the Layer-6 discussion)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Setup verified: perturbations at GPT2-small Layer 6 resid_pre (chosen to match Braun et al.'s e2e focus), ~2M tokens; the layer-dependence caveat ('considerable variance depending on the layer') is in the source. Registry's characterization of the improved baselines as 'difference of two cov-matched or two real activations' matches the definitions exactly: cov-random mixture d = x1_cov-random - x2_cov-random; real mixture d = x1_real - x2_real. The prior-art bound on 'null choice flips structured-perturbation verdicts' is a fair consistent-with reading; the note that the registry's own quantization result has the opposite sign and is unanswered here is accurate (the paper only studies SAE-error and feature directions).",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim (3 of 3 segments; epsilon glyph normalized — paper uses \\epsilon where registry prints ε; elisions marked)",
+        "located": "Section 4 (SAE(x) vs isotropic, Figure 2) and Section 3 (cov-random mixture vs isotropic; isotropy-logits hypothesis)",
+        "vote": {
+          "refuted": false,
+          "evidence": "The null hierarchy isotropic < cov-random mixture <= real mixture / SAE(x) is as described; the mechanism sentence ('isotropy reduces the influence of perturbations on the model's logits') is quoted exactly. The registry's contrast — descriptive null hierarchy vs its own predictive curvature instrument — is a correct characterization; the paper offers no direction-ranking predictor.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "near_verbatim (segment 1 verbatim modulo math rendering of -x^base; segment 2 has a registry interpolation: the paper's bullet reads '[6]'s sensitive direction baselines were flawed...' and the registry expanded the citation marker to 'Heimersheim and Mendel [6]'s' without brackets marking the insertion)",
+        "located": "Segment 1: Section 3 (Figure-1 discussion). Segment 2: Section 1 'Our contribution', first bullet. Reference [6] verified as Stefan Heimersheim and Jake Mendel, '[Interim research report] Activation plateaus & sensitive directions in GPT2', LessWrong 2024 — the interpolated names are correct",
+        "vote": {
+          "refuted": false,
+          "evidence": "Claim substance fully supported: directions containing -x_base cause systematically greater output change ('On average, perturbation directions that include the negative original activation...'), the source itself attributes the earlier flawed baseline to this ('the paper's perturbation directions use ... x^target - x^base, which includes the negative of the original activation'), and the proposed fix (cov-random mixture excluding x_base) is as stated. The registry's hard rule import (never include -x in a matched null) follows directly. Only defect is the unmarked citation-name interpolation in the quote — content-faithful but should be bracketed.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim (segment 1 from Abstract; segment 2 verbatim except the registry drops the trailing parenthetical '(see Figure 3(a) from [10])' and closes with a period — unmarked truncation, benign)",
+        "located": "Abstract; Section 4 (e2e SAE discussion)",
+        "vote": {
+          "refuted": false,
+          "evidence": "The registry's premise that e2e SAEs are 'trained explicitly to minimize output-KL rather than reconstruction error' is verified in the source: 'End-to-end SAEs aim to identify functionally important features by minimizing the KL divergence between the output logits of the original activations and those of the SAE-reconstructed activations' (Braun et al. as [10]). The negative result and the isotropy hypothesis are quoted correctly. The extension-of-bound framing (evaluation-by-behavioral-training also fails to certify potency) is a fair consistent-with reading.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim (both segments; ar5iv renders the L0 subscript as duplicated math glyphs, normalized; elision marked)",
+        "located": "Segment 1: Abstract. Segment 2: Section 4 (Figure 3a discussion; the sign reversal is quantified as 'For perturbation lengths below ~50, lower L0 results in greater KL ... except for L0 = 21.0 or 27.5 e2e SAEs')",
+        "vote": {
+          "refuted": false,
+          "evidence": "L0-dependence and the e2e short-vs-long-scale reversal are as described. The registry's word 'monotone' for local SAEs is a gloss — the source shows a consistent lower-L0-greater-KL ordering in Figure 3a's left plot but does not use the word or prove strict monotonicity; mild sharpening, flagged, not substance-changing. The acknowledged mean-KL limitation is verified: 'relying solely on the mean as a summary statistic might oversimplify the complexity of sensitive directions ... the overall shape of the curve ... could be another important feature'.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S13": {
+    "identity": {
+      "confirmed": true,
+      "title": "A Universal Law of Robustness via Isoperimetry",
+      "authors": "Sébastien Bubeck, Mark Sellke",
+      "venue": "NeurIPS 2021 (Outstanding Paper); arXiv v1 2021-05-26, last revised v4 2022-12-23",
+      "arxiv": "2105.12806 (v1 2021-05-26, v2 2021-06-07, v3 2021-10-22, v4 2022-12-23)",
+      "registry_header_match": "Confirmed: title, authors, v1 date, and last-revised date all match. The NeurIPS 2021 Outstanding Paper attribution is consistent with the venue record (not stated on the arXiv abs page itself).",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim (first two abstract sentences, exact against both v1 and v4 abstracts; the bracketed '[Formal statement: ...]' is an annotation, not part of the quote, and matches Theorem 1 exactly)",
+        "located": "Abstract; formal statement = Theorem 1 (informal version of Theorem 4)",
+        "vote": {
+          "refuted": false,
+          "evidence": "PRIMARY DOWNSTREAM CHECK PASSES. Theorem 1 verified in full: assumptions (1) F admits a Lipschitz parametrization by p real parameters each of size at most poly(n,d); (2) covariate distribution satisfies isoperimetry (or is a mixture thereof); (3) noise level sigma^2 = E^mu[Var[y|x]] > 0; conclusion, w.h.p. simultaneously for all f in F: (1/n) sum_i (f(x_i)-y_i)^2 <= sigma^2 - eps  =>  Lip(f) >= Omega-tilde((eps/sigma) sqrt(nd/p)). This is exactly the registry's stated bound including the eps/sigma factor and the below-noise-level condition. The 'p ~ nd for O(1)-Lipschitz interpolation, factor d more than p ~ n for mere interpolation' reading matches the abstract ('smooth interpolation requires d times more parameters than mere interpolation') plus the classical p >= n premise in the abstract's first sentence. The novelty-confinement instruction (existence of witnesses is predicted-by; only magnitude/layer-structure/curvature-alignment remain novel) is a correct and appropriately self-limiting consequence.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim_transliterated (faithful ASCII transliteration of the LaTeX definition; source: 'A probability measure mu on R^d satisfies c-isoperimetry if for any bounded L-Lipschitz f: R^d -> R, and any t >= 0, P[|f(x) - E[f]| >= t] <= 2 e^{-d t^2 / (2 c L^2)}', Eq. (1.2))",
+        "located": "Section 1 Introduction, isoperimetry definition, Eq. (1.2); followed by 'isoperimetry states that the output of any Lipschitz function is O(1)-subgaussian under suitable rescaling'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Definition matches exactly including the constant structure (2c L^2 in the exponent denominator, d in the numerator). The registry's 'typical deviations scale as L/sqrt(d) while worst-case is L' is the correct reading of the tail bound (st.dev ~ sqrt(c/d) L), matching the source's O(1)-subgaussian framing. sqrt(2048) ~ 45 arithmetic checks. Caution note, not a refutation: 'massive-activation outlier dimensions are the named threat to isoperimetry' — the THREAT NAMING is the registry's own inference about its PG1 setting; the paper never discusses activations or outlier dimensions (its closest remark is that smaller-scale mixture components behave as larger effective dimension). The sentence sits in the 'Import for us' portion so it is labeled commentary, but a reader could misparse 'named' as sourced — recommend rewording to 'our named threat'. The 'testable premise' framing (verify isoperimetry of PG1 activations before using the sqrt(d) null) is exactly the right falsifiability posture.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim_v1_only (exact against the arXiv v1 abstract including 'two-layers neural networks'; the v4 abstract reads 'verifying isoperimetry (or a mixture thereof)' and 'two-layer neural networks' — the registry quote silently omits the v4 parenthetical and uses the v1 plural)",
+        "located": "Abstract (v1 wording); v4 adds the mixture extension, which also appears in Theorem 1 assumption 2",
+        "vote": {
+          "refuted": false,
+          "evidence": "Claim substance verified and version-robust: universality over smoothly parametrized classes with poly-size weights + isoperimetric covariates, with the two-layer/Gaussian case previously conjectured by Bubeck, Li and Nagaraj. The v4 mixture extension only broadens the claimed universality, so quoting v1 does not overstate anything. One boundary the registry does not mention but should not be read past: Related Work states the paper does NOT prove the BLN conjecture as posed (BLN allowed arbitrary weights; this paper assumes polynomial weights) — the registry says 'conjectured in prior work', not 'proved their conjecture', so no misstatement. The answerable-with-our-infra isoperimetry test on cached PG1 activations is correctly flagged as the binding condition for transfer.",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim (sentence located exactly; note its literal continuation in the source is 'sqrt(nd/p)' — the informal summary sentence drops the eps/sigma factor — while the registry's bracketed annotation '[Omega-tilde(eps/sigma * sqrt(nd/p))]' substitutes the FORMAL Theorem-1 bound; annotation is accurate to the theorem but is not the literal continuation of the quoted sentence)",
+        "located": "Section 1, sentence immediately preceding Theorem 1: 'any function in this class that fits the data below the noise level must have (Euclidean) Lipschitz constant of order at least sqrt(nd/p)'",
+        "vote": {
+          "refuted": false,
+          "evidence": "The binding-condition reading is verified at both the theorem and the mechanism level: the bound's premise is (1/n) sum (f(x_i)-y_i)^2 <= sigma^2 - eps (fitting strictly below noise), the bound scales with eps, and Section 4's proof route is explicit — 'a lemma showing that, to optimize beyond the noise level one must necessarily correlate with the noise part of the labels' — matching the registry's 'via forced correlation with label noise'. The downstream discipline (result (4) tagged consistent-with not predicted-by; any use as a null for result (5) must first establish the below-noise-fitting regime) is exactly what the theorem's conditions require. This is the most load-bearing correct reading in the S13 block.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "not_verbatim_paraphrase (segment 1) + near_verbatim (segment 2). Segment 1 source: 'in the [MMS+18] experiments, smooth models with accuracy below the noise level are attained with a number of parameters somewhere in the range 2x10^5 - 3x10^6 parameters (possibly even larger depending on the interpretation of the noise level), while the law of robustness would predict any such model must have at least nd parameters, and this latter quantity should be somewhere in the range 10^6 - 10^7' — registry substitutes 'robust' for 'smooth', drops the hedge parenthetical and the nd clause, and compresses without ellipses. Segment 2 source: '...we arrive at the tantalizing possibility that robust models for ImageNet do not exist yet simply because we are a couple orders of magnitude off in the current scale of neural networks trained for this task' — registry drops 'a', 'the', and the tail 'of neural networks trained for this task' without ellipsis.",
+        "located": "Section 1.1 (numerical discussion following Theorem 1): MNIST comparison to [MMS+18] with n = 6x10^4, d = 28^2 = 784; ImageNet speculation paragraph ('the law of robustness predicts that to obtain good robust models on ImageNet one would need at least 10^10 - 10^11 parameters ... current neural networks trained robustly ... 10^8 - 10^9')",
+        "vote": {
+          "refuted": false,
+          "evidence": "Claim content verified in full: MNIST n = 6x10^4, d = 784 explicit in source; parameter range 2x10^5 - 3x10^6 vs predicted 10^6 - 10^7 (effective dimension 15-150) exact; ImageNet 10^10 - 10^11 speculation exact; 'couple orders of magnitude off' exact in substance. The 'smooth'->'robust' substitution in segment 1 is contextually defensible ([MMS+18] = adversarially-robustly-trained models, and the paper equates robustness with smoothness throughout) but it is a word substitution inside quotation marks and both segments carry unmarked elisions — the QUOTES fail the strict verbatim gate and should be re-excerpted or marked as paraphrase before any downstream doc cites them as quotations. The claim text itself ('order-of-magnitude agreement', 'no layer-resolved or activation-space version offered') is accurate.",
+          "confidence": "high"
+        }
+      }
+    }
+  },
+  "S14": {
+    "identity": {
+      "confirmed": true,
+      "title": "SAE reconstruction errors are (empirically) pathological",
+      "authors": "wesg (Wes Gurnee)",
+      "venue": "LessWrong post, 29 Mar 2024 16:37 UTC (LW karma 108, AF 53, 16 comments at fetch time)",
+      "url": "https://www.lesswrong.com/posts/rZPiuFxESMxCDHe4B/sae-reconstruction-errors-are-empirically-pathological (verified via GreaterWrong mirror of the same post ID)",
+      "registry_header_match": "Exact: title, author (Gurnee), date 2024-03-29, quality tag 'blog' appropriate.",
+      "discrepancies": []
+    },
+    "claims": {
+      "C0": {
+        "quote_verbatim": "verbatim",
+        "located": "Results section (headline KL comparison); the epsilon-random substitution definition verified verbatim in 'Intervention Types': 'ϵ-random substitution: xϵ is a random vector with ∥xϵ−x∥2=∥xSAE−x∥2=ϵ'",
+        "vote": {
+          "refuted": false,
+          "evidence": "Both magnitudes verified (2.2x-4.5x residual-stream; 0.9x-1.7x attention-out, the latter re-confirmed in the 'Replication with Attention SAEs' section, which also notes a larger fraction of the attention-SAE gap is norm-driven). The registry's sign-contrast note (its own quantization result is MORE benign than matched null, opposite direction) and the joint moral (matched-norm random is an inadequate null in both directions) are correct readings not contradicted by the post. Novelty-bounding of 'reconstruction fidelity != behavioral fidelity' to 2024-03 is appropriate.",
+          "confidence": "high"
+        }
+      },
+      "C1": {
+        "quote_verbatim": "verbatim",
+        "located": "Results section, SAE-norm substitution control (rescale x to the SAE reconstruction's norm, keep direction)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact; the control isolates direction from norm shrinkage exactly as the registry describes ('a known problem with SAEs' = feature suppression/shrinkage, referenced elsewhere in the post). Importable-control framing is apt.",
+          "confidence": "high"
+        }
+      },
+      "C2": {
+        "quote_verbatim": "verbatim",
+        "located": "TL;DR / summary ('SAEs empirically make non-random pathological errors ... consistently on a bad part of the ϵ-ball'); open-mechanism status verified in Concluding Thoughts: 'Why is this happening? I am still not sure yet!' (the registry's parenthetical quote is exact)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Anisotropic-ball reading correct. The registry's magnitude comparison (post's ~2-4.5x structured-error factor vs its own 700-9000x adversarial witnesses, placing SAE errors between random-typical and worst-case) is arithmetic on its own banked numbers plus the post's, coherently framed; the proposed unification test (align SAE error vectors with GN/Fisher top eigenvectors) targets exactly the mechanism the post leaves open, including the post's own first hypothesis ('ϵ-random is a bad baseline because activation space is not isotropic').",
+          "confidence": "high"
+        }
+      },
+      "C3": {
+        "quote_verbatim": "verbatim",
+        "located": "Results section, KL-distribution figure discussion (distribution-wide shift vs outlier tokens)",
+        "vote": {
+          "refuted": false,
+          "evidence": "Quote exact and the registry's use (pathology not an attention-sink/BOS/outlier-token artifact) is a faithful reading of the figure claim. Connection to its result (7) is labeled commentary.",
+          "confidence": "high"
+        }
+      },
+      "C4": {
+        "quote_verbatim": "verbatim",
+        "located": "Experiments and Results opening ('...on 2 million tokens (16k sequences of length 128). I also replicate the basic results on these Attention SAEs.')",
+        "vote": {
+          "refuted": false,
+          "evidence": "Scope bound verified: GPT2-small only; Joseph Bloom residual-stream SAEs at 32x expansion; the 'one other SAE family on the same model' = attention-head z-vector SAEs (basic replication). Open-replication flag supported by the post's own hedge 'Assuming others replicate, these results suggest...'. The registry's carve-out (VLM/multimodal case unanswered; its FLENS OOD finding and R^2-vs-damage quantification on a frozen VLM remain its own) is correct — the post contains no multimodal or VLM content.",
+          "confidence": "high"
+        }
+      }
+    }
+  }
+}
