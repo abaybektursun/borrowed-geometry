@@ -21,3 +21,86 @@ freeze tag.
 - Status: NOT yet frozen. §0.5 executor items 1–5 open. No tags exist.
 - Next: infra recon (comwrite_surgery / inherit_pg1 / atlas_core / bispec_core +
   SPECTER banks on S3), then §0.5 items 1–3 via CPU artifact reads.
+
+## E2 — 2026-07-12 — recon complete; §0.5 pre-freeze amendments A1–A6 (dated, pre-tag)
+
+Recon: read `comwrite_surgery.py`, `comwrite_core.py`, `inherit_pg1.py`, `specter_core.py`,
+`_specter_shared.py`, `specter_k.py`, `comwrite_b_cells.py`, the SPECTER result doc, and four
+independent artifact-map sweeps (SPECTER banks, COMWRITE corpus, pg launcher, ATLAS/BISPEC
+utilities). Every §0.5 item now has a concrete resolution; one spec defect found and repaired.
+
+**A1 (repairs a spec defect — §0.5-3 / §2 population).** The spec's per-FT "own measured-gain
+task" is not executable as written: COMWRITE wired eval harnesses for only 3 donor tasks; the
+repo's full wired menu is 4 (`projector_ablation.build_tasks`: vqav2 soft-acc, textvqa ANLS,
+coco_captions CIDEr-D, refcoco acc@0.5). 21/24 FT-native tasks have no harness, and authoring
+21 new instruments would be unvalidated new-instrument scope the spec's instrument-identity
+clause forbids. Repair (frozen here, before any gain is seen): an **assignment battery** —
+for each of the 24 FTs, the full-write swap-shell cell (`ft`) is read on ALL 4 wired harnesses
+on the discovery item half; the FT's **gain task := argmax |gain|** over the 4 (gain = ft-cell
+score − base score, same items). Assignment is frozen after the battery, before any component
+cell runs. The range guard then fires per-FT on the ASSIGNED task (≥ 3× construction-matched
+seed noise, per §2/§6, sealed items at scoring). Scope disclosure carried to the result doc:
+for ≤ 21/24 FTs the gain readout is a TRANSFER readout on an assigned harness, not the FT's
+native task; FTs whose write does not transfer to any wired harness VOID at the range guard —
+the §2 intercurrent-event rule handles exactly this, and the > 9/18 VOID branch stays live.
+Winner's-curse note: argmax over 4 readouts inflates the discovery-half assignment gain; the
+sealed gain_frac is computed on fresh sealed items under the frozen assignment, so the sealed
+estimand is unbiased given assignment.
+
+**A2 (§0.5-1 resolved — the stiffness metric, single-metric scope).** `results/specter_k`'s
+validated stiffness object is the **gated spectral completion of F̄ at (site L0, mode dc, loss
+ppl)** — fidelity ρ = 0.927 against direct residual-field quadforms (`completion_fidelity` in
+`specter_k/out/metrics.json`); the weight-space Kronecker (Σ_y⊗F̄) pullback is the object the
+K-FAC gate KILLED (ρ = 0.103) and is not used anywhere in CARRY. Q is materialized densely
+(2048², fp64) from the banked ingredients exactly as `specter_k.completion_env` builds them:
+spikes U, λ from `operator_bank.pt["L0/dc/ppl"]` (`evecs_A1` at the `spikes[:8]` indices) +
+`band_bulk_from_traces(traces_sb, sb_slices, U, λ, sigma_basis_L0)`; then
+Q = UΛUᵀ + P⊥·B·diag(bulk_b per slice)·Bᵀ·P⊥, eigh → 2048 eigenpairs. **stiff = top eigvecs
+holding 50 % of tr(Q); flat = complement; k_stiff recorded.** The SAME 2048-dim U_stiff serves
+all 18×7 (L,t) pairs via `project_delta`'s residual-facing side convention (input side
+q/k/v/gate/up, output side o/down — `comwrite_core.RESIDUAL_SIDE`). Coverage decision: **no
+extra operator pass.** The metric is single-site (L0) by construction and the residual stream
+is the shared coordinate system all 126 matrices face; per-layer metrics would change the
+question (18 different splits), not complete this one. Disclosed as single-metric scope in §8's
+threat row. The L14/dc/ppl completion (from `specter_o_l8l14`) is used ONLY as an F-C2 overlay
+diagnostic, never for the split.
+
+**A3 (§0.5-2 resolved — Arm P recompute battery REQUIRED).** The operator bank stores only
+position-aggregated quantities (`mode_matvec`/`fisher_quad_from_tangent` sum out the token
+axis before banking). The pre-approved recompute battery runs: for each of the 8 promoted
+spikes (`specter_s/out/metrics.json["promoted"]` → eigvecs from the operator bank), on the
+SPECTER operator ppl batch construction (24 wikitext windows, `build_ppl_item`, injector at
+L0), (i) masked quadforms q(δ·1_sink), q(δ·1_content), q(δ) with the cross term reported
+(q_total − q_sink − q_content), and (ii) the loss-position additive attribution (per-position
+terms of `fisher_quad_from_tangent`, exactly additive). **sink_frac := q(δ·1_sink)/q(δ)**
+(injection-side, primary; the R-P thresholds 0.3/0.7 read on it). Sink-position set, frozen
+rule: positions whose mean received-attention mass (averaged over heads and items at L0's
+self-attention, telemetry pass on the same batch) is ≥ 10× the uniform share 1/T, plus always
+the first sequence position and the BOS token position. Telemetry is selection-only (blind to
+curvature — mirrors the R-N(c) circularity guard).
+
+**A4 (§0.5-4 groundwork — Gemma (1+γ) rotation gauge).** Gemma RMSNorm computes
+x/rms(x)·(1+γ). The D-suite proves on a tiny PG1-like decoder block that folding diag(1+γ)
+into the adjacent (residual-facing) weights and rotating the residual stream by Hadamard H
+(QuaRot/S18 computational invariance) is function-preserving to fp tolerance; only then does
+Arm W2's GPU check (banked-statistic invariance under the rotated gauge) run. A failure in the
+D-suite is wiring; a failure on GPU after a green D-suite adjudicates per R-W2.
+
+**A5 (Arm C realized cell grid).** Per FT on its assigned task: {ft, stiff (=`shared` cell
+with bases U_stiff), flat (=`residual` cell with U_stiff), randA_s/randB_s for 3 seeds
+(=`shared`/`residual` with a matched-rank random k_stiff-subset of Q's OWN eigvecs — the
+"matched-rank random eigenspace split of the SAME ΔW")} = 9 cells; base score once per task
+per half. Discovery: assignment battery (24 FTs × 4 harnesses, ft cell) + 9-cell grid on the
+6 discovery FTs. Sealed: 9-cell grid on the 18 sealed FTs, once. Split-rank parity assert:
+rank(U_rand) = k_stiff per (L,t) side. The spec's "≈ 24 FTs × 6 cells" budget line becomes
+≈ 24×9 + 96 assignment readouts at 200 items each — realized GPU estimate ≈ 12–13 H100-h,
+inside the §12 Arm-C line + margin. Item counts: 200/task discovery, sealed half once.
+
+**A6 (Arm N(b) substrate exists).** Banked activation rows for isoperimetry: REGRAIN harvest
+shards (`results/regrain_pipeA/out/harvest`, fp16 (rows, 2048) residual-entry rows, ~1M/site,
+sites L0 + L14, position + stream labels) + ATLAS L8 harvest (`results/atlas_gate0/out`).
+N(a,b) are genuinely offline (CPU) as the spec's run order assumes.
+
+Arm L launched (control-plane web work, wave 1: identity confirmation × 25 + pending-4
+extraction + the 48-vote→claim join; wave 2 casts the remaining 27 votes once the join lands).
+Working files under `research/arm_l/`; registry updated only from those files.
