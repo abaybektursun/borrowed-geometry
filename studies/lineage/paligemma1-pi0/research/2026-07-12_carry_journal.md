@@ -214,3 +214,30 @@ datasets — all GPU arms pinned to the 128GB workhorse henceforth; one refcoco 
   and the object Arm W2 will mean-substitute (S17's null). Sink layer for W2 = L9 (max ratio).
 
 Firing Arm P (position-stratify the SPECTER spikes; strict order: P before C discovery).
+
+## E7 — 2026-07-13 — Arm P GREEN: R-P = H_mixed (the dominant spikes are content-clean)
+
+`results/carry_p` (green). Per-spike sink_frac (injection-side, A3 rule: L0 received-attention
+≥ 10× uniform ∪ {pos0, BOS}), 8 promoted spikes ordered by λ:
+
+| spike | mode | λ (q_full) | sink_frac | cross |
+|---|---|---|---|---|
+| #0 = u_dc | dc | 6.22e-5 | **0.060** | +0.241 |
+| #1 | dc | 3.46e-5 | **0.105** | +0.206 |
+| #2 | sin4 | 4.71e-5 | 0.046 | +0.028 |
+| #3 | sin1 | 1.62e-5 | 0.520 | +0.113 |
+| #4 | sin4 | 1.71e-5 | 0.402 | −0.016 |
+| #5 | sin4 | 1.33e-5 | 0.827 | +0.018 |
+| #6 | white | 1.16e-5 | 0.188 | −0.174 |
+| #7 | white | 6.10e-6 | 0.847 | −0.054 |
+
+**R-P verdict = H_mixed** (4/8 ≤ 0.3, threshold 6; 2/8 ≥ 0.7, threshold 4 — neither fires).
+The per-spike map is the finding, and it is ORDERED by curvature: the **three highest-λ spikes
+(u_dc #0, #1, #2 — including the exact u_dc vector SPECTER built its carrier analysis on) are
+content-clean** (sink_frac ≤ 0.10), while the sink-loaded spikes (#5, #7 at 0.83/0.85) are the
+weakest by curvature. So SPECTER's spike claims are NOT re-scoped where they matter — the
+dominant curvature structure is content-positioned, not a sink artifact — but they are not
+uniformly content-clean either. **P3 (≥6/8 sink_frac ≤ 0.3, med-high) is a MISS**, informatively:
+the honest reading is a λ-graded map, not a wholesale verdict. This protects SPECTER's u_dc-based
+readings (u_dc is content-positioned) while disclosing that the lower-curvature spikes ride the
+sink. Loss-side attribution banked as the secondary diagnostic.
