@@ -174,3 +174,43 @@ write** (o=0.50 with U_wr), not the sensitive subspace (o=0.05 with U_sus). It l
 high-curvature directions (excess_within>0, consistent with CARRY "writes are stiff") but is
 emphatically **not** U_sus. The elegant H_identity is disconfirmed by the very null built to kill it.
 This matches the pre-registered prediction (M0.5). The sealed confirmation now re-tests at r*=5.
+
+---
+
+## M2 — sealed confirmation + arms (conflux_conf @ i-0ea65151; results/conflux_conf)
+
+**Headline (single sealed test at r*=5): `o(U_bb^conf,U_sus)` = 0.0574, verdict H_shell_top_ambiguous,
+seed-stable.** excess_within CI **[+0.0105, +0.0523]** (beats the decisive null), excess_haar CI
+**[+0.0111, +0.0526]**. Partners: U_wr=**0.4439**, U_unt=0.0454 → excess_partner=**−0.387**. Energy
+null 0.0076 (excess_energy +0.050). Cross-half 12/12 U_bb stability 0.264. The confirmation ladder
+reproduces discovery rung-for-rung. No winner's curse (o_real 0.057 ≥ discovery 0.052).
+
+Arms: **C** bb_carrier=0.065 (not the carrier), sus_carrier=0.404 (U_sus partly is), triple=0.055.
+**N** off-U_sus energy 0.943, sink-mass 0.093 (residual is write, not sink). **B** ρ(off-U_bb,gain)=
+−0.42 vs ρ(off-U_sus,gain)=−0.245 (backbone predicts ≥ susceptibility; n=12, suggestive). **D** L0
+excess +0.054 (max), L7 +0.004 (min), L16 +0.030 — early+late, bounded by L0-only Q. **T4 sink
+quotient**: excess_within +0.056 after removing massive-activation coords → not a gauge artifact.
+
+**Bootstrap-bias note (caught + reported):** the full-sample point excess (0.054) sits just above the
+FT-resampled bootstrap CI upper (0.052) — the mean-projector overlap is downward-biased under FT
+resampling; the CI is the conservative interval (CI-lo +0.011 > 0 regardless). Fixed the fig-2
+errorbar to center on the bootstrap median (a negative-yerr crash on the first figures run).
+
+### Prediction grid (filled at unblinding) — 7/8 exact, r* landed lower
+
+| Readout | Predicted | Landed (sealed) |
+|---|---|---|
+| excess_haar CI-lo > 0? | YES | **YES** [+0.011,+0.053] |
+| excess_within CI-lo > 0? | weak YES | **YES** [+0.011,+0.052] |
+| excess_partner CI-lo > 0? | NO | **NO** (−0.387) |
+| r* | 20 or 50 | **5** (near miss) |
+| VOID rungs | 679 (maybe 350) | **679 only** |
+| Verdict | H_shell_top_ambiguous | **H_shell_top_ambiguous** ✓ |
+| Arm C: U_bb the carrier? | NO | **NO** (0.065) |
+| Arm B: backbone predicts ≥ susceptibility? | comparable/weak | **backbone slightly better** |
+
+**CONFLUX closeout.** The shared fine-tune backbone is the consensus **write**, not the sensitive
+subspace; it leans weakly toward the top-few sensitive directions but is a write-shaped object. The
+H_identity unification is disconfirmed. The result clarifies HANDLE's "distinct backbone" as a
+Q-projection artifact (see result R9). Boundary/diagnostic — does not clear the IFF bar; reported as a
+boundary. Full writeup: `2026-07-14_conflux_result.md`.

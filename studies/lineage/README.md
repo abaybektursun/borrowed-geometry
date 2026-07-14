@@ -635,6 +635,36 @@ journal `2026-07-13_handle_journal.md` · result `2026-07-14_handle_result.md` �
 `infra/pg/handle_core.py` + `infra/aws_pg/jobs/handle_*` · D-suite 27/27 + offline gate (stiff-cell
 energy rel_err 7e-9) · banks `results/handle_*` · 15-figure suite.
 
+### CONFLUX — the shared backbone is the consensus write, not the sensitive subspace (2026-07-14)
+HANDLE found a shared backbone every fine-tune routes through, and SPECTER measured, on the frozen
+base with no labels, the subspace the model is most sensitive in. CONFLUX asked the one question that
+would either snap them (plus CARRY) into one object or draw a boundary: **is the backbone `U_bb` the
+sensitive subspace `U_sus`, beyond shared energy?** It is a single cached-weights overlap on CPU — but
+the design carried a confound that two independent surveys and HANDLE's own R8 flagged: HANDLE's
+backbone census is built by *projecting ΔW onto Q's top-20 eigvectors*, so using it would make
+`o(U_bb,U_sus)` circular; and CARRY had shown the shared stiff shell is a **curvature** phenomenon
+holding only chance-level ΔW-energy, so the spec's activation-energy null controls the wrong axis. Two
+pre-freeze amendments fixed it: `U_bb` is the **raw** mean-projector of the 24 FTs' top-r left-SVD
+o_proj ΔW (no Q-projection — non-circular), and the decisive null is the **within-stiff** matched-rank
+draw (does `U_bb` align with the *top* of the stiff shell vs a random stiff direction). The preflight
+reproduced HANDLE's `haar_p95` bit-exact (Δ 3.5e-18). Sealed verdict at r*=5: **`H_shell_top_ambiguous`**
+(seed-stable). `o(U_bb,U_sus)`=**0.057** beats the Haar floor (excess CI [+.011,+.053]) and the
+within-stiff null (excess CI [+.011,+.052], surviving the sink quotient +.056), so the backbone *does*
+lean weakly toward the top-few sensitive directions (consistent with CARRY's "writes are stiff") — but
+`o(U_bb,U_wr)`=**0.44** ≫ 0.057, so **the backbone is the consensus write**, not the sensitive subspace.
+The elegant `H_identity` unification is disconfirmed by the very null built to test it. The result also
+**clarifies HANDLE's "distinct backbone"**: its overlap-0.037 with U_wr was an artifact of the
+Q-projection (which strips the write-aligned energy → circular with U_sus and artificially orthogonal to
+U_wr); the raw shared write is simply U_wr, moderately stiff and weakly top-leaning, not a new third
+structure. Arms: U_bb is not the coherent-damage carrier (0.065; U_sus partly is, 0.40); its off-U_sus
+residual is write-shaped, not sink-shaped (9%); off-U_bb energy tracks the banked gain slightly better
+than off-U_sus (ρ −0.42 vs −0.25, n=12, suggestive). 7/8 pre-registered predictions exact (r* landed
+lower — 5, not 20/50). IFF-bar not cleared → a clean boundary, a win of the measurement. Spec
+`2026-07-14_conflux_spec.md` · journal `2026-07-14_conflux_journal.md` (amendments A1–A4) · result
+`2026-07-14_conflux_result.md` · branch `science/conflux` · code `infra/pg/conflux_core.py` +
+`test_conflux_core.py` + `infra/aws_pg/jobs/conflux_{disc,conf,figures}.py` · banks `results/conflux_*`
+· 6-figure suite · CPU-only, no GPU.
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +

@@ -97,10 +97,14 @@ def main():
     ax.fill_between(ks, lo, hi, color=C["within"], alpha=0.2, label="95% FT-bootstrap CI")
     che = conf["headline"].get("excess_within_ci")
     if che:
-        ax.errorbar([rstar], [conf["headline"]["excess_within_point"]],
-                    yerr=[[conf["headline"]["excess_within_point"] - che["ci95"][0]],
-                          [che["ci95"][1] - conf["headline"]["excess_within_point"]]],
-                    fmt="*", color=C["rstar"], ms=16, capsize=4, label="confirmation r* (sealed)")
+        # center on the bootstrap median (yerr ≥ 0 by construction); the full-sample point can sit
+        # just outside the resampled CI (mean-projector bootstrap bias), so plot it separately.
+        med = che["median"]
+        ax.errorbar([rstar], [med],
+                    yerr=[[max(0.0, med - che["ci95"][0])], [max(0.0, che["ci95"][1] - med)]],
+                    fmt="*", color=C["rstar"], ms=16, capsize=4, label="confirmation r* (sealed, boot median)")
+        ax.plot([rstar], [conf["headline"]["excess_within_point"]], "x", color=C["rstar"],
+                ms=10, label="confirmation r* (full-sample point)")
     ax.set_xscale("log"); ax.set_xticks(ks); ax.set_xticklabels(ks)
     ax.set_xlabel("rank r"); ax.set_ylabel("excess_within = o(U_bb,U_sus) − within-stiff null")
     ax.set_title("Does U_bb align with the sensitive TOP beyond a random stiff direction?")
