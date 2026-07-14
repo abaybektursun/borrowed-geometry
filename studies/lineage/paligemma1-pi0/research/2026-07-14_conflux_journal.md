@@ -134,3 +134,43 @@ elegant H_identity is a hypothesis-to-kill). My model, with reasoning:
 
 If H_identity *does* land (U_bb beats within-stiff AND beats U_wr/U_unt), that is the surprising
 unification — and it will have survived the null built to kill it, so it earns the claim.
+
+---
+
+## M1 — discovery scan (conflux_disc @ i-08f3f75c, 2026-07-14; results/conflux_disc)
+
+Gates all green: DRY-RUN 19/19; **PREFLIGHT haar_p95 Δ=3.5e-18 (bit-exact) + core_uwr Δ=1.5e-5
+(fp16)** — the overlap wiring reproduces HANDLE exactly and the scratch ΔW equals HANDLE's data.
+Controls: wiring `o(U_sus,U_sus)=1.0000000026` ✓; split-half raw-U_bb stability 0.158 (r20) / 0.243
+(r50) — a real shared object (≫ 0.010 Haar floor) but **far more diffuse than HANDLE's Q-projected
+census (0.83)**, exactly as the raw non-circular estimator predicts.
+
+Frozen split (12/12, sha1): disc=[ai2d,coco35l,infovqa,nlvr2,okvqa,rsvqa-hr,rsvqa-lr,science-qa,
+stvqa,textcaps,vizwizvqa,vqav2]; conf=[aokvqa-da,aokvqa-mc,cococap,docvqa,gqa,ocrvqa,refcoco-seg,
+scicap,screen2words,tallyqa,textvqa,widgetcap].
+
+**Discovery ladder** `o(U_bb,U_sus)` vs within-stiff null (both o(U_bb,·)); excess_within = diff:
+
+| r | o(U_bb,U_sus) | within-null | excess_within | void |
+|---|---|---|---|---|
+| 5 | 0.052 | 0.0026 | +0.050 | no |
+| 10 | 0.042 | 0.0058 | +0.036 | no |
+| 20 | 0.033 | 0.0123 | +0.021 | no |
+| 50 | 0.040 | 0.0308 | +0.009 | no |
+| 150 | 0.092 | 0.0887 | +0.003 | no |
+| 350 | 0.202 | 0.1954 | +0.006 | no |
+| 679 | 0.356 | 0.356 | 0 | **VOID** (whole shell) |
+
+**r\* = 5** (smallest rung clearing within-stiff excess CI-lo > 0; CI [+0.0078, +0.0478]).
+excess_haar CI [+0.0084, +0.0476] (beats the random floor). So U_bb *does* lean toward the sensitive
+TOP beyond a random stiff frame — strongest at low rank, decaying to ~0 by r=150.
+
+**The decider — reference partners at r=5:** `o(U_bb, U_wr)` = **0.501**, `o(U_bb, U_unt)` = 0.0035.
+So **excess_partner = 0.052 − 0.501 = −0.449** (U_wr is a ~10× better partner than U_sus). The energy
+null (0.0027) and Haar floor (0.0025) are both beaten too, so the top-lean is not an energy artifact.
+
+**Discovery landscape verdict: H_shell_top_ambiguous** — the shared backbone is the **consensus
+write** (o=0.50 with U_wr), not the sensitive subspace (o=0.05 with U_sus). It leans slightly toward
+high-curvature directions (excess_within>0, consistent with CARRY "writes are stiff") but is
+emphatically **not** U_sus. The elegant H_identity is disconfirmed by the very null built to kill it.
+This matches the pre-registered prediction (M0.5). The sealed confirmation now re-tests at r*=5.
