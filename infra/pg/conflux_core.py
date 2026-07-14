@@ -222,25 +222,39 @@ def ladder_ks(k_stiff):
     return _lk(k_stiff)
 
 
+BOOT_MAX_R = 150                                # never bootstrap rungs above this (r=350 SVD ≈ 40min/rung)
+
+
 def overlap_ladder(dW_list, evecs, k_stiff, partners, ks=None, n_null=N_NULL, n_boot=N_BOOT,
-                   seed=SEED, boot=True):
-    """The full rung ladder → {rung: rung_overlap(...)} + the ks used."""
+                   seed=SEED, boot=True, boot_max_r=BOOT_MAX_R):
+    """The full rung ladder → {rung: rung_overlap(...)} + the ks used. Bootstrap runs ASCENDING and
+    stops after the FIRST clearing rung (r* is the smallest clearing rung, so higher-rung CIs are
+    never needed); it is also capped at r ≤ boot_max_r (the r=350 SVD-per-draw is ~40 min/rung and
+    r* is expected ≤ 50). Rungs above the first clear / above the cap are point-only (descriptive)."""
     ks = tuple(ks) if ks is not None else ladder_ks(k_stiff)
-    return {"ks": list(ks),
-            "rungs": {int(r): rung_overlap(dW_list, evecs, k_stiff, r, partners, n_null, n_boot,
-                                           seed, boot) for r in ks}}
+    rungs, cleared = {}, False
+    for r in ks:                                                # ascending
+        do_boot = bool(boot and not cleared and int(r) <= int(boot_max_r))
+        rg = rung_overlap(dW_list, evecs, k_stiff, r, partners, n_null, n_boot, seed, do_boot)
+        rungs[int(r)] = rg
+        ci = rg.get("excess_within_ci", {}).get("ci95")
+        if (not rg["void"]) and ci and ci[0] > 0.0:
+            cleared = True                                      # first clearing rung → stop bootstrapping
+    return {"ks": list(ks), "rungs": rungs}
 
 
 # ===========================================================================
 # r* selection (discovery) and the frozen verdict (confirmation).
 # ===========================================================================
 def select_rstar(disc_ladder, r_default=R_DEFAULT):
-    """Smallest non-VOID rung with within-stiff excess CI-lo > 0 (journal A2); else r_default."""
-    for r in disc_ladder["ks"]:
+    """Smallest non-VOID rung with within-stiff excess CI-lo > 0 (journal A2); else r_default (clamped
+    to a rung actually present on the ladder)."""
+    ks = [int(r) for r in disc_ladder["ks"]]
+    for r in ks:
         rg = disc_ladder["rungs"][int(r)]
         if (not rg["void"]) and rg.get("excess_within_ci", {}).get("ci95", [0])[0] > 0.0:
             return int(r)
-    return int(r_default)
+    return int(r_default) if int(r_default) in ks else int(ks[0])
 
 
 def adjudicate_conflux(rung):
@@ -262,7 +276,12 @@ def adjudicate_conflux(rung):
     if within_lo <= 0.0:
         return {"verdict": "H_shell", "haar_lo": haar_lo, "within_lo": within_lo,
                 "reading": "U_bb overlaps U_sus only as much as a random stiff-shell frame — shell, not top"}
-    partner_ok = partner is not None and partner > 0.0
+    if partner is None:                                        # partners not banked at this rank (r>128)
+        return {"verdict": "H_top_partner_untested", "haar_lo": haar_lo, "within_lo": within_lo,
+                "excess_partner": None,
+                "reading": "U_bb beats the stiff shell (top-aligned), but U_wr/U_unt are unavailable at "
+                           "this rank so the distinct-from-writes test could not run"}
+    partner_ok = partner > 0.0
     return {"verdict": "H_identity" if partner_ok else "H_shell_top_ambiguous",
             "haar_lo": haar_lo, "within_lo": within_lo, "excess_partner": partner,
             "reading": ("U_bb aligns with the sensitive TOP beyond a random stiff frame AND beyond "
@@ -284,7 +303,7 @@ def per_layer_overlap(dW_by_layer, evecs, k_stiff, r, n_null=N_NULL, seed=SEED):
     out = {}
     for L, dW_list in dW_by_layer.items():
         U_bb = ubb_basis([ft_left_subspace(dW, r) for dW in dW_list], r)
-        ws = [overlap(U_bb, within_stiff_null(evecs, r, k_stiff, seed + L * 97 + j)) for j in range(n_null)]
+        ws = [overlap(U_bb, within_stiff_null(evecs, r, k_stiff, seed + L * 1000 + j)) for j in range(n_null)]
         out[int(L)] = {"o_real": float(overlap(U_bb, U_sus)),
                        "within_null_median": float(np.median(ws)),
                        "haar_mean": float(r) / float(d)}

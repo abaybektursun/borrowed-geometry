@@ -125,7 +125,10 @@ def main():
     U_sus20 = CX.usus_basis(evecs, 20)
     rep["controls"] = {"wiring_sus_self": CX.overlap(U_sus20, U_sus20),
                        "ubb_splithalf_stability": stability}
-    assert abs(rep["controls"]["wiring_sus_self"] - 1.0) < 1e-10, "wiring control failed"
+    # banked Q eigvecs are fp32 → self-overlap = 1 ± ~1e-4 (fp32 orthonormality); a real wiring
+    # break would be O(0.1). Tolerance separates the two.
+    assert abs(rep["controls"]["wiring_sus_self"] - 1.0) < 1e-3, \
+        f"wiring control failed: o(U_sus,U_sus)={rep['controls']['wiring_sus_self']}"
     print(f"[conflux-disc] controls: split-half U_bb stability {stability}", flush=True); _w()
 
     # ---- stage 3: discovery overlap ladder ----
