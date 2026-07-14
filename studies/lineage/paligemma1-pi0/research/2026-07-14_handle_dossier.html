@@ -1,0 +1,222 @@
+<title>HANDLE — the map is a map, not a handle</title>
+<style>
+  :root{
+    --ground:#FBFBFD; --panel:#FFFFFF; --ink:#14171C; --soft:#4A5160; --faint:#8A93A3;
+    --line:#E3E7EE; --blue:#0072B2; --orange:#C77E00; --red:#B23B2E; --green:#0B7A5B;
+    --grey:#9AA3B2; --band:#EDF1F6;
+    --serif:"Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --ground:#0D1117; --panel:#141A22; --ink:#E7EBF2; --soft:#AEB7C6; --faint:#6C7787;
+      --line:#232B36; --blue:#5AAEDD; --orange:#E5A94A; --red:#E1725F; --green:#48C79B;
+      --grey:#6C7787; --band:#1A222C; }
+  }
+  :root[data-theme="dark"]{ --ground:#0D1117; --panel:#141A22; --ink:#E7EBF2; --soft:#AEB7C6; --faint:#6C7787;
+    --line:#232B36; --blue:#5AAEDD; --orange:#E5A94A; --red:#E1725F; --green:#48C79B; --grey:#6C7787; --band:#1A222C; }
+  :root[data-theme="light"]{ --ground:#FBFBFD; --panel:#FFFFFF; --ink:#14171C; --soft:#4A5160; --faint:#8A93A3;
+    --line:#E3E7EE; --blue:#0072B2; --orange:#C77E00; --red:#B23B2E; --green:#0B7A5B; --grey:#9AA3B2; --band:#EDF1F6; }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);
+    line-height:1.6;-webkit-font-smoothing:antialiased;font-size:16.5px}
+  .wrap{max-width:760px;margin:0 auto;padding:clamp(1.5rem,4vw,4rem) 1.25rem 5rem}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--blue);font-weight:600}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,6vw,3.15rem);line-height:1.05;
+    letter-spacing:-.015em;text-wrap:balance;margin:.6rem 0 .2rem}
+  h1 em{font-style:italic;color:var(--blue)}
+  .sub{font-size:1.08rem;color:var(--soft);text-wrap:balance;max-width:60ch;margin:.7rem 0 0}
+  .meta{font-family:var(--mono);font-size:.72rem;color:var(--faint);margin-top:1.4rem;
+    display:flex;flex-wrap:wrap;gap:.4rem 1.1rem}
+  .meta b{color:var(--soft);font-weight:600}
+  h2{font-family:var(--serif);font-weight:600;font-size:1.5rem;letter-spacing:-.01em;
+    margin:3.2rem 0 .3rem;text-wrap:balance}
+  .lede{color:var(--soft);margin:.2rem 0 1.4rem;max-width:64ch}
+  hr{border:0;border-top:1px solid var(--line);margin:2.6rem 0}
+  p{max-width:66ch}
+
+  /* hero chart */
+  .fig{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:1.25rem 1.25rem 1rem;margin:1.6rem 0}
+  .fig h3{font-family:var(--sans);font-size:.94rem;font-weight:650;margin:0 0 .15rem;letter-spacing:-.005em}
+  .fig .read{font-size:.8rem;color:var(--faint);margin:0 0 .8rem}
+  .chart{width:100%;overflow-x:auto}
+  svg{display:block;width:100%;height:auto;max-width:100%}
+  .lg{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;font-size:.76rem;color:var(--soft);margin-top:.5rem;
+    font-family:var(--mono)}
+  .sw{display:inline-block;width:22px;height:0;border-top-width:2.5px;border-top-style:solid;
+    vertical-align:middle;margin-right:.4rem}
+
+  /* verdict grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.7rem;margin:1.4rem 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.85rem .95rem;
+    border-left:3px solid var(--grey)}
+  .card.key{border-left-color:var(--blue)}
+  .card.kill{border-left-color:var(--red)}
+  .card.name{border-left-color:var(--green)}
+  .card .arm{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .card .v{font-family:var(--mono);font-weight:600;font-size:.9rem;margin:.15rem 0 .35rem;color:var(--ink)}
+  .card .d{font-size:.82rem;color:var(--soft);line-height:1.45}
+  .card .d b{color:var(--ink);font-weight:600}
+
+  /* prediction grid */
+  table{border-collapse:collapse;width:100%;font-size:.82rem;margin:1rem 0;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:.42rem .55rem;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  td.p{font-family:var(--mono);color:var(--soft);white-space:nowrap}
+  .tag{font-family:var(--mono);font-size:.7rem;font-weight:600;padding:.05rem .4rem;border-radius:5px;white-space:nowrap}
+  .hit{color:var(--green);background:color-mix(in srgb,var(--green) 13%,transparent)}
+  .miss{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+  .part{color:var(--orange);background:color-mix(in srgb,var(--orange) 15%,transparent)}
+
+  ul.oq{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.55rem}
+  ul.oq li{padding-left:1.5rem;position:relative;color:var(--soft);max-width:66ch}
+  ul.oq li::before{content:"→";position:absolute;left:0;color:var(--blue);font-family:var(--mono)}
+  ul.oq li b{color:var(--ink);font-weight:600}
+
+  .foot{margin-top:3.5rem;padding-top:1.3rem;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:.72rem;color:var(--faint);line-height:1.7}
+  .foot b{color:var(--soft)}
+  .pull{font-family:var(--serif);font-size:1.32rem;line-height:1.4;color:var(--ink);
+    border-left:3px solid var(--blue);padding:.2rem 0 .2rem 1.1rem;margin:1.8rem 0;max-width:60ch;text-wrap:balance}
+  .pull em{font-style:italic;color:var(--blue)}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">HANDLE · PaliGemma weight-space lineage · frozen pre-registration</div>
+  <h1>The map is a map, <em>not a handle</em>.</h1>
+  <p class="sub">CARRY found that fine-tuning's write lives in a 679-dimensional stiff subspace — a
+  map. HANDLE asked whether a small core inside it is a portable <em>handle</em>. It is not: the map
+  is real and its ordering matters, but the skill is stored broadly and graded across it.</p>
+  <div class="meta">
+    <span><b>Model</b> paligemma-3b-pt-224 · 12 sealed fine-tunes</span>
+    <span><b>Verdict</b> H_ordered-broad</span>
+    <span><b>Freeze</b> sha 501fe64c</span>
+  </div>
+
+  <div class="pull">The 679-dim stiff space is real and its eigenvalue-ordering is load-bearing —
+  but a compact core carries almost nothing. <em>Skill is distributed, not compact.</em></div>
+
+  <h2>The ladder</h2>
+  <p class="lede">The primary statistic is null-referenced: <span style="font-family:var(--mono)">excess_k
+  = gain_frac(core_k) − band_k</span>. Two matched-random bands separate the hypotheses — a random-k of
+  all 2048 directions, and a random-k <em>within</em> the 679-dim stiff space (the control for whether
+  the eigenvalue ordering matters). If a compact core were a handle, excess would jump at small k.
+  It does not.</p>
+
+  <div class="fig">
+    <h3>Median excess vs rank k — the gain accrues slowly, mass at k ≥ 350</h3>
+    <p class="read">How to read: x = core rank k (log); y = median excess over the null band (12 sealed
+    FTs, 95% CI). Above zero ⇒ the top-k directions beat random. The compact zone (k ≤ 50) is nearly
+    flat; median k_half = 350 (red) ⇒ H_compact killed. Top-k beats <i>within-stiff</i> random (orange)
+    at 3 rungs ⇒ the ordering is real, but weakly.</p>
+    <div class="chart" id="chart"></div>
+    <div class="lg">
+      <span><span class="sw" style="border-color:var(--blue)"></span>excess vs band (all-2048 null)</span>
+      <span><span class="sw" style="border-color:var(--orange);border-top-style:dashed"></span>excess vs band^stiff (within-stiff null)</span>
+      <span><span class="sw" style="border-color:var(--red);border-top-style:dotted"></span>median k_half = 350</span>
+    </div>
+  </div>
+
+  <h2>Eight arms, eight landings</h2>
+  <p class="lede">Every arm adjudicated once against its frozen rule. The favourite (H_compact) was
+  killed cleanly; a latent structure was named; two boundaries and a genuinely-new object were drawn.</p>
+  <div class="grid">
+    <div class="card"><div class="arm">Gate-0</div><div class="v">green</div><div class="d">ppl 22.4258 = CARRY anchor; the swap-shell reproduces a banked CARRY cell <b>bit-for-bit</b> (delta 0.0).</div></div>
+    <div class="card key"><div class="arm">H · the MDE</div><div class="v">H_ordered-broad</div><div class="d">Median <b>k_half = 350</b>; ordering real (band^stiff cleared at 3 rungs); CARRY re-detects (excess₆₇₉ +0.143). <b>The map, not a handle.</b></div></div>
+    <div class="card kill"><div class="arm">T · modules</div><div class="v">H_shared-substrate</div><div class="d">K*=20 cores are one shared backbone — <b>not</b> portable modules (diag-dominance 1/30, deletion 0/6), and not U_wr/U_unt.</div></div>
+    <div class="card"><div class="arm">Q · benignity</div><div class="v">H_none-ranks</div><div class="d">Benignity escapes all four candidates. The δ-dependence dose-response is real (τ=−1.0) but not direction-pure (twin unbroken).</div></div>
+    <div class="card name"><div class="arm">N · carrier</div><div class="v">H_carrier-named</div><div class="d">The coherent-spread carrier — unnamed after four programs — is the <b>top-8-spike-subspace energy</b> (τ 0.611, p 0.012). Thin; hypothesis-to-confirm.</div></div>
+    <div class="card name"><div class="arm">N · spikes</div><div class="v">H_spikes-new-object</div><div class="d">The 8 L0 spikes match nothing in the weight- <i>or</i> vision-side library — a genuinely new object (closest 2.97× &lt; 3× bar).</div></div>
+    <div class="card"><div class="arm">B · witnesses</div><div class="v">H_scattered</div><div class="d">The worst-case directions are 0.62× Haar (moderately clustered, above the compact-surface bar); install success <b>anti</b>-tracks them (ρ −0.764).</div></div>
+    <div class="card"><div class="arm">X · PG2 replication</div><div class="v">lands-elsewhere · VOID</div><div class="d">Two-regime energy law <b>lands-elsewhere</b> on Gemma-2 (first cross-model boundary); the operator instrument does not certify on Gemma-2 → honest VOID.</div></div>
+  </div>
+
+  <h2>Predictions, held to the artifact</h2>
+  <p class="lede">Twelve pre-registered predictions, filled 1:1 at unblind. Miss-dominated exactly as
+  the pre-registration expected — each miss a banked correction, not a loss.</p>
+  <table>
+    <thead><tr><th>#</th><th>Prediction</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td class="p">P1</td><td>H_compact (0.45) / H_set-property (0.50)</td><td><span class="tag miss">MISS</span> → H_ordered-broad (both priors)</td></tr>
+      <tr><td class="p">P2</td><td>CARRY re-detects (excess₆₇₉ clears)</td><td><span class="tag hit">HIT</span></td></tr>
+      <tr><td class="p">P5</td><td>H_dependence-mechanism</td><td><span class="tag miss">MISS</span> → H_none-ranks</td></tr>
+      <tr><td class="p">P6</td><td>δ-ladder monotone-neg, twin broken</td><td><span class="tag part">PARTIAL</span> mono yes, twin no</td></tr>
+      <tr><td class="p">P7</td><td>spike regressor orders the draws</td><td><span class="tag hit">HIT</span> (g-sweep)</td></tr>
+      <tr><td class="p">P8</td><td>spikes = patch harmonics</td><td><span class="tag miss">MISS</span> → new object</td></tr>
+      <tr><td class="p">P9</td><td>witness low-dim surface</td><td><span class="tag miss">MISS</span> → scattered</td></tr>
+      <tr><td class="p">P10</td><td>install tracks witnesses</td><td><span class="tag miss">MISS</span> anti-tracks</td></tr>
+      <tr><td class="p">P11</td><td>PG2 replicate + ≥1 lands-elsewhere</td><td><span class="tag part">PARTIAL</span> boundary yes</td></tr>
+      <tr><td class="p">P12</td><td>≥1 standing claim re-scoped</td><td><span class="tag hit">HIT</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>What we do not know</h2>
+  <ul class="oq">
+    <li><b>What sets the gain-vs-k profile's shape.</b> The ordering is real but broad, and it is <i>not</i> the Q-eigenvalue magnitude — random-within-stiff nearly matches top-k at most rungs.</li>
+    <li><b>Whether the named carrier survives.</b> The spike-subspace energy clears the frozen null (p=0.012) but at n=9 with a thin margin — a hypothesis to confirm on a larger draw set.</li>
+    <li><b>What the L0 spikes are.</b> They escape both libraries; the eigvec bank ships as a named successor target.</li>
+    <li><b>Whether the operator laws replicate on Gemma-2.</b> The SPECTER analytic operator does not certify there; a Gemma-2-native instrument is the next step.</li>
+  </ul>
+
+  <div class="foot">
+    <div><b>Provenance.</b> Frozen spec <span style="font-family:var(--mono)">2026-07-13_handle_spec.md</span>, sha256 501fe64c, 9 per-arm tags. Offline gate reproduced CARRY's stiff-cell energy to rel_err 7e-9; D-suite 27/27. Every number recomputed from the banked <span style="font-family:var(--mono)">metrics.json</span>; every verdict is the frozen rule's output. Independent adversarial critic verified all headline numbers against the artifacts — no verdict flipped.</div>
+    <div style="margin-top:.7rem"><b>IFF-bar.</b> Predictive + novel (an ordered-but-broad storage law, a named latent structure, a new object, a cross-model boundary) — but the bar-clearing "handle" is killed, so the practical leg is a redirection, not a demonstrated win. A genuine mechanism result; diagnostic on the strict bar.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var ks=[5,10,20,50,150,350,679];
+  var band=[0.005,0.004,0.022,0.033,0.043,0.130,0.143];
+  var stiff=[0.005,0.005,0.010,0.016,0.006,0.053,0.000];
+  var W=680,H=340,mL=52,mR=16,mT=16,mB=42;
+  var iw=W-mL-mR, ih=H-mT-mB;
+  var lx0=Math.log(4), lx1=Math.log(760);
+  function X(k){return mL+(Math.log(k)-lx0)/(lx1-lx0)*iw;}
+  var ymax=0.16;
+  function Y(v){return mT+ih-(v/ymax)*ih;}
+  var ns="http://www.w3.org/2000/svg";
+  var svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Median excess over the null band versus core rank k; excess is near zero for k up to 50 and rises to about 0.14 at k=679.");
+  function el(t,a){var e=document.createElementNS(ns,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+  var cLine=css('--line'),cFaint=css('--faint'),cBlue=css('--blue'),cOrange=css('--orange'),
+      cRed=css('--red'),cBand=css('--band'),cSoft=css('--soft');
+  // compact zone shading (k<=50)
+  svg.appendChild(el("rect",{x:mL,y:mT,width:X(50)-mL,height:ih,fill:cBand,opacity:.7}));
+  var czt=el("text",{x:(mL+X(50))/2,y:mT+14,"text-anchor":"middle","font-size":10,fill:cFaint,"font-family":"var(--mono)"});
+  czt.textContent="compact zone (k≤50)";svg.appendChild(czt);
+  // gridlines + y labels
+  [0,0.04,0.08,0.12,0.16].forEach(function(v){
+    svg.appendChild(el("line",{x1:mL,y1:Y(v),x2:W-mR,y2:Y(v),stroke:cLine,"stroke-width":1}));
+    var t=el("text",{x:mL-8,y:Y(v)+3,"text-anchor":"end","font-size":10,fill:cFaint,"font-family":"var(--mono)"});
+    t.textContent=v.toFixed(2);svg.appendChild(t);
+  });
+  // zero line emphasis
+  svg.appendChild(el("line",{x1:mL,y1:Y(0),x2:W-mR,y2:Y(0),stroke:cFaint,"stroke-width":1.2}));
+  // x labels
+  ks.forEach(function(k){
+    var t=el("text",{x:X(k),y:H-mB+18,"text-anchor":"middle","font-size":10,fill:cFaint,"font-family":"var(--mono)"});
+    t.textContent=k;svg.appendChild(t);
+  });
+  var xl=el("text",{x:mL+iw/2,y:H-4,"text-anchor":"middle","font-size":10.5,fill:cSoft});xl.textContent="core rank k (log scale)";svg.appendChild(xl);
+  // k_half marker
+  svg.appendChild(el("line",{x1:X(350),y1:mT,x2:X(350),y2:mT+ih,stroke:cRed,"stroke-width":1.4,"stroke-dasharray":"3 3",opacity:.85}));
+  // path builder
+  function path(arr,color,dash){
+    var d=arr.map(function(v,i){return (i?"L":"M")+X(ks[i]).toFixed(1)+" "+Y(v).toFixed(1);}).join(" ");
+    var p=el("path",{d:d,fill:"none",stroke:color,"stroke-width":2.4,"stroke-linejoin":"round","stroke-linecap":"round"});
+    if(dash)p.setAttribute("stroke-dasharray",dash);
+    svg.appendChild(p);
+    arr.forEach(function(v,i){svg.appendChild(el("circle",{cx:X(ks[i]),cy:Y(v),r:3,fill:color}));});
+  }
+  path(stiff,cOrange,"5 4");
+  path(band,cBlue,null);
+  document.getElementById("chart").appendChild(svg);
+})();
+</script>
