@@ -80,7 +80,8 @@ def main():
     ax.set_xlabel("rank r (ladder rung; grey = VOID by saturation)")
     ax.set_ylabel("rank-normalised subspace overlap")
     ax.set_title("Does the fine-tune backbone U_bb coincide with the sensitive subspace U_sus?")
-    ax.legend(fontsize=7, loc="upper left"); ax.grid(alpha=0.2)
+    ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.01, 1))  # outside — never hide U_wr points
+    ax.grid(alpha=0.2)
     _footer(fig, prov); _save(fig, out, "fig1_overlap_ladder"); plt.close(fig)
 
     # ---- Panel 2: energy adjudication — excess vs within-stiff null with CI + c_sat ----
