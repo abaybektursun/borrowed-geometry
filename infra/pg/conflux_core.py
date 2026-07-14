@@ -316,7 +316,8 @@ def residual_characterisation(U_bb, U_sus, massive_coords=MASSIVE_COORDS):
     Qr, _ = np.linalg.qr(R) if np.linalg.norm(R) > 1e-12 else (np.zeros_like(A), None)
     Qr = Qr[:, :r]
     coord_energy = (Qr ** 2).sum(axis=1)                       # per-coordinate energy of the residual
-    sink_mass = float(coord_energy[list(massive_coords)].sum() / max(coord_energy.sum(), 1e-30))
+    mc = [int(c) for c in massive_coords if int(c) < coord_energy.shape[0]]   # in-range only (synthetic d<2048)
+    sink_mass = float(coord_energy[mc].sum() / max(coord_energy.sum(), 1e-30)) if mc else 0.0
     return {"off_sus_energy_frac": off_frac, "sink_mass_frac": sink_mass,
             "residual_rank_energy": float(coord_energy.sum())}
 
@@ -355,9 +356,11 @@ def sink_quotient_overlap(dW_list, evecs, k_stiff, r, massive_coords=MASSIVE_COO
     every frame and re-orthonormalising — if the coincidence survives, it is not an artifact of the
     one dominant direction (spec §5, threat T4)."""
     import numpy as np
+    mc = [int(c) for c in massive_coords if int(c) < int(np.asarray(evecs).shape[0])]
+
     def _quotient(U):
         V = np.asarray(U, dtype=np.float64).copy()
-        V[list(massive_coords), :] = 0.0
+        V[mc, :] = 0.0
         Q, _ = np.linalg.qr(V)
         return Q[:, :V.shape[1]]
     U_bb = _quotient(ubb_basis([ft_left_subspace(dW, r) for dW in dW_list], r))
