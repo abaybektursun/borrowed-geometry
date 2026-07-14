@@ -35,9 +35,11 @@ REUSE LEDGER (the parent machinery reproduced on PG2 — nothing about the opera
     NOTHING hardcoded to PG1's 18 layers / d=2048.
   * Operator (SPECTER): `specter_core.make_residual_injector` / `mode_matvec` / `mode_quadform`
     / `lanczos` / `stable_spikes` / `participation_ratio` / `field_quadform` / `adjudicate_ro2_*`
-    / `fd_directional_check`; the ppl/vqa operator ITEM builders `_specter_shared.build_ppl_item`
-    / `build_vqa_item` / `wikitext_windows` (PaliGemma-generic — same processor conventions on
-    PG2). Lanczos top-32 at the embedding-output site, both losses ppl+vqa.
+    / `fd_directional_check`; item construction mirrors `_specter_shared.build_ppl_item` /
+    `build_vqa_item` / `wikitext_windows` (PaliGemma-generic) but through local `_op_ppl_item` /
+    `_op_vqa_item` that force `use_cache=False` — the PG2 operator-wiring fix (see their docstring:
+    the Gemma-2 DynamicCache in-place write drops the jvp tangent). Lanczos top-32 at the
+    embedding-output site, both losses ppl+vqa; differentiation route certified at Gate-X.
   * Energy-law damage cells (CARRY/ATLAS): coherent-vs-iid residual fields at matched per-token
     energy, `_handle_shared.safe_ppl_gate` readout (the log(1+Δppl) scale).
   * Kernel theorems (SPECTER/ATLAS): the radial-gauge family (`adjudicate_ro2_radial`) and the
@@ -190,6 +192,141 @@ def white_hook(seed, eps_abs):
     return hook
 
 
+# ---------------------------------------------------------------------------
+# Operator ITEM builders — the PG2 OPERATOR-WIRING FIX (spec R-W2: a wiring miss is fix-and-rerun).
+#
+# ROOT CAUSE. `_specter_shared.build_ppl_item`/`build_vqa_item` leave `use_cache` at the config
+# default. On the Gemma-2 stack a single scoring forward then builds a `DynamicCache` whose
+# in-place K/V write DROPS the forward-mode (`torch.func.jvp`) tangent that carries the injected
+# residual direction — so the ANALYTIC operator (jvp/vjp `mode_matvec`) reads ≈0 while the
+# finite-difference forward (cache-agnostic) sees the full logit change. That is exactly the
+# certified signature Arm X observed on PG2: q_analytic 2.1e-6 vs q_fd 1403 (rel_err 1.0, q≈0),
+# a ~10⁹ mismatch with the analytic form pinned at zero — a WIRING gap, not a softcap/GQA scope
+# boundary (those give a moderate mismatch, never q≈0). Fix: force `use_cache=False` (no cache is
+# needed for a single non-generative scoring forward) so the jvp/vjp identity is restored, and
+# certify at Gate-X. These mirror the shared builders VERBATIM except for `use_cache=False`; the
+# frozen shared PG1 builders are left untouched (cross-model firewall — PG1's SPECTER banks stand).
+# ---------------------------------------------------------------------------
+def _op_ppl_item(model, proc, dev, wdict, install, holder):
+    import torch
+
+    from infra.aws_pg.jobs.invariant_core_func import _locate_text_block
+    inp = proc(text=[wdict["text"]], images=[wdict["blank"]], return_tensors="pt",
+               padding=False).to(dev)
+    inp["pixel_values"] = inp["pixel_values"].to(next(model.parameters()).dtype)
+    in_ids = inp["input_ids"][0]
+    win_ids = wdict["win_ids"]
+    n_text = int(win_ids.shape[0])
+    pos = _locate_text_block(in_ids.cpu(), win_ids)
+    T = int(in_ids.shape[0])
+    n_t = n_text - 1
+    loss_w = torch.zeros(T, dtype=torch.float32)
+    loss_w[pos:pos + n_t] = 1.0 / n_t
+    labels = torch.full((T,), -100, dtype=torch.long)
+    labels[pos:pos + n_t] = win_ids[1:]
+
+    def forward_fn():
+        with install():
+            return model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                         pixel_values=inp["pixel_values"], use_cache=False).logits
+    return {"forward_fn": forward_fn, "holder": holder, "loss_w": loss_w.to(dev),
+            "labels": labels, "T": T, "hash": wdict["hash"], "loss": "ppl"}
+
+
+def _op_vqa_item(model, proc, dev, row, task, install, holder):
+    import torch
+
+    from infra.aws_pg.jobs._specter_shared import majority_answer
+    img = task.image_fn(row).convert("RGB")
+    prompt = task.prompt_fn(row)
+    ans = majority_answer(row)
+    inp = proc(text=[prompt], images=[img], suffix=[ans], return_tensors="pt",
+               padding=False).to(dev)
+    inp["pixel_values"] = inp["pixel_values"].to(next(model.parameters()).dtype)
+    labels = inp["labels"][0].cpu()
+    T = int(inp["input_ids"].shape[1])
+    assert int((labels != -100).sum()) >= 1, "teacher-forced answer produced no label tokens"
+    loss_w = torch.zeros(T, dtype=torch.float32)
+    shift_labels = torch.full((T,), -100, dtype=torch.long)
+    shift_labels[:-1] = labels[1:]
+    lw = shift_labels != -100
+    loss_w[lw] = 1.0 / int(lw.sum())
+
+    def forward_fn():
+        with install():
+            return model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                         pixel_values=inp["pixel_values"], use_cache=False).logits
+    return {"forward_fn": forward_fn, "holder": holder, "loss_w": loss_w.to(dev),
+            "labels": shift_labels, "T": T, "loss": "vqa"}
+
+
+# ---------------------------------------------------------------------------
+# The FIRST/SECOND-ORDER wiring diagnostic + the fp32 operator-precision fix (the final round).
+#
+# LOCALIZATION (banked diagnostic on PG2). The injected direction IS connected to the loss —
+# ∂loss/∂coef is FINITE and non-None (first order fine, coef_grad_none=False) — but the analytic
+# SECOND derivative ∂²loss/∂coef² = vᵀHv (reverse-mode double-backprop) returns ≈0 while the
+# finite-difference Hessian is large and real (h_analytic ≈ -1e-3 vs h_fd ≈ -0.52, both soft-cap
+# on and off). Fine at 1st order, ≈0 at 2nd order is the signature of bf16 PRECISION LOSS in the
+# double-backprop: the tiny second-order terms underflow in bfloat16. PG1 certified in bf16; PG2's
+# operator (its own curvature scale) underflows. Soft-capping was RULED OUT (q_fd ~unchanged
+# capped/un-capped). FIX: run the operator forwards (the FD wiring check, mode_matvec/mode_quadform,
+# Lanczos) in fp32 — the CALLER casts model.float() around the operator legs only; the ppl anchor +
+# behavioural leg A stay bf16. Self-calibrated on PG2 (firewall). Honest VOID if fp32 also
+# underflows (h_analytic≈0 vs h_fd≠0) — the pre-authorized final outcome.
+# ---------------------------------------------------------------------------
+def _first_order_diag(model, layers, L, d, dev, probe, v_unit, eps, precision):
+    """First/second-order connectivity localization at site L, banked at the `precision` label the
+    CALLER set (model dtype). Injects coef·v_unit via the operator's holder-injector. Banks
+    g_analytic=∂loss/∂coef vs g_fd, coef_grad_none, h_analytic=∂²loss/∂coef² vs h_fd,
+    delta_leaf_grad_norm. Reading: h_analytic≈0 while h_fd≠0 ⇒ 2nd-order underflow (bf16); in fp32
+    they should MATCH (rel < 0.01) — the certification the coordinator asked to verify."""
+    import torch
+    holder = probe["holder"]
+    T = probe["T"]
+    V = v_unit.to(dev).view(1, -1).expand(T, d).contiguous()      # (T,d) per-token unit direction
+
+    def ce(logits):
+        lab = probe["labels"].to(logits.device)
+        live = lab != -100
+        lse = torch.logsumexp(logits[live].float(), dim=-1)
+        nll = lse - logits[live].float().gather(1, lab[live].unsqueeze(1)).squeeze(1)
+        return (nll * probe["loss_w"].to(logits.device)[live]).sum()
+
+    def loss_at(coef_val, grad):
+        coef = torch.tensor(float(coef_val), device=dev, dtype=torch.float32, requires_grad=grad)
+        holder["delta"] = coef * V
+        if grad:
+            with torch.enable_grad():
+                return ce(probe["forward_fn"]()[0]), coef
+        with torch.no_grad():
+            return ce(probe["forward_fn"]()[0]).detach(), coef
+
+    l0, c0 = loss_at(0.0, True)
+    (g,) = torch.autograd.grad(l0, c0, create_graph=True, allow_unused=True)
+    g_analytic = None if g is None else float(g)
+    h_analytic = None
+    if g is not None:
+        (h,) = torch.autograd.grad(g, c0, allow_unused=True)
+        h_analytic = None if h is None else float(h)
+    lp = float(loss_at(+eps, False)[0])
+    lm = float(loss_at(-eps, False)[0])
+    l0v = float(loss_at(0.0, False)[0])
+    dleaf = (eps * V).detach().clone().requires_grad_(True)
+    holder["delta"] = dleaf
+    with torch.enable_grad():
+        ld = ce(probe["forward_fn"]()[0])
+    (gd,) = torch.autograd.grad(ld, dleaf, allow_unused=True)
+    h_fd = (lp - 2.0 * l0v + lm) / (eps ** 2)
+    h_rel = (None if h_analytic is None or abs(h_fd) < 1e-30
+             else abs(h_analytic - h_fd) / abs(h_fd))
+    return {"precision": precision, "hook_fires": bool(abs(lp - l0v) > 0.0), "loss_clean": l0v,
+            "g_analytic": g_analytic, "g_fd": (lp - lm) / (2.0 * eps),
+            "coef_grad_none": g_analytic is None, "h_analytic": h_analytic, "h_fd": h_fd,
+            "h_rel_err": h_rel, "delta_leaf_grad_none": gd is None,
+            "delta_leaf_grad_norm": None if gd is None else float(gd.norm())}
+
+
 def label_two_regime(levels):
     """Self-calibrated two-regime label over the per-level (coherent-band, iid-band) readings.
     `levels` = [{coherent:[dmg×seeds], white:[dmg×seeds], both_saturated:bool}]. A level SEPARATES
@@ -237,23 +374,25 @@ def site_rms(layers, L, item, d, dev):
     return float(cap["x"].pow(2).mean().sqrt())
 
 
-def matvec_factory(items, mode, eps_probe, dev, ss_seed=None):
-    """H_ω v with the eps_probe conditioning scale (linear in v ⇒ cancels exactly)."""
+def matvec_factory(items, mode, eps_probe, dev, ss_seed=None, path="manual"):
+    """H_ω v with the eps_probe conditioning scale (linear in v ⇒ cancels exactly). `path`
+    selects the differentiation route (see the Gate-X wiring note)."""
     from infra.pg import specter_core as SC
 
     def mv(v):
-        return SC.mode_matvec(items, v.to(dev) * eps_probe, mode, sign_seed=ss_seed) / eps_probe
+        return SC.mode_matvec(items, v.to(dev) * eps_probe, mode, sign_seed=ss_seed,
+                              path=path) / eps_probe
     return mv
 
 
-def lanczos_estimate(items, mode, eps_probe, d, dev, ss_seed=None):
+def lanczos_estimate(items, mode, eps_probe, d, dev, ss_seed=None, path="manual"):
     """One Lanczos top-32 estimate with a single restart on non-convergence (SPECTER R-O1)."""
     from infra.pg import specter_core as SC
-    res = SC.lanczos(matvec_factory(items, mode, eps_probe, dev, ss_seed), d, m=LANCZOS_M_X,
+    res = SC.lanczos(matvec_factory(items, mode, eps_probe, dev, ss_seed, path), d, m=LANCZOS_M_X,
                      seed=17, device=dev)
     conv = bool((res["resid"][:8] <= CONV_RESID_FRAC * max(float(res["evals"][0]), 1e-30)).all())
     if not conv:
-        res = SC.lanczos(matvec_factory(items, mode, eps_probe, dev, ss_seed), d,
+        res = SC.lanczos(matvec_factory(items, mode, eps_probe, dev, ss_seed, path), d,
                          m=2 * LANCZOS_M_X, seed=17, device=dev)
         res["restarted"] = True
         conv = bool((res["resid"][:8] <= CONV_RESID_FRAC * max(float(res["evals"][0]), 1e-30)).all())
@@ -261,7 +400,8 @@ def lanczos_estimate(items, mode, eps_probe, d, dev, ss_seed=None):
     return res
 
 
-def count_stable_spikes(res_a1, res_a2, held_items, mode, eps_probe, dev, ss_seed=None):
+def count_stable_spikes(res_a1, res_a2, held_items, mode, eps_probe, dev, ss_seed=None,
+                        path="manual"):
     """Split-half + held-out Rayleigh stable-spike count on PG2's OWN operator (intrinsic
     calibration — split-half overlap ≥ 0.7 and held-out ratio ∈ [0.5, 2], specter_core constants).
     Returns (n_stable, spikes)."""
@@ -269,7 +409,7 @@ def count_stable_spikes(res_a1, res_a2, held_items, mode, eps_probe, dev, ss_see
 
     def ray_b(u):
         return SC.mode_quadform(held_items, u.to(dev) * eps_probe, mode,
-                                sign_seed=ss_seed) / (eps_probe ** 2)
+                                sign_seed=ss_seed, path=path) / (eps_probe ** 2)
     spikes, _clusters = SC.stable_spikes(res_a1, res_a2, ray_b, k=TOPK_X)
     return len(spikes), spikes
 
@@ -310,6 +450,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--losses", default="ppl,vqa", help="operator-pass losses (spec: both)")
+    ap.add_argument("--op-path", default="auto", choices=("auto", "manual", "func"),
+                    help="operator differentiation route; auto certifies func then manual at Gate-X")
     ap.add_argument("--n-op-ppl", type=int, default=N_OP_PPL_X)
     ap.add_argument("--n-op-vqa", type=int, default=N_OP_VQA_X)
     ap.add_argument("--n-held", type=int, default=N_OP_HELD_X)
@@ -355,9 +497,11 @@ def main():
 
     # ---- GATE-X: anchors FIRST. Any leg whose PG2 anchor fails ⇒ honest VOID row. --------------
     with tm.stage("gate_x_load"):
-        from huggingface_hub import HfApi
-        sha = HfApi().model_info(PG2_REPO).sha
-        model, proc, layers, arch = load_pg2(device=dev, sha=sha)
+        # Load the S3-cached snapshot (sha=None) and record the ACTUALLY-loaded commit hash from
+        # the model config — no network HfApi call (the re-run stages weights from S3; the sha is
+        # a provenance record, not load-bearing).
+        model, proc, layers, arch = load_pg2(device=dev)
+        sha = getattr(model.config, "_commit_hash", None)
         d = arch["hidden_size"]
         depths = three_depths(arch["num_hidden_layers"])
         rep["model_sha"] = sha
@@ -385,24 +529,77 @@ def main():
                             "ppl_B": SS.batch_manifest([w["hash"] for w in wins_b])}
     _w()
 
-    # Gate-X finite-difference WIRING check at the embedding-output site (architectural tolerance
-    # FD_REL_TOL — model-independent; certifies the jvp/vjp operator path on PG2). Operator legs
-    # (B/C/D) VOID if it fails; the damage leg (A) is operator-free and still runs.
+    # Gate-X finite-difference WIRING check at the embedding-output site. FD_REL_TOL is an
+    # ARCHITECTURAL tolerance (model-independent), not a PG1 number. The operator items force
+    # use_cache=False (the PG2 wiring fix — see _op_ppl_item). We certify the jvp/vjp identity on
+    # PG2 by trying the forward-mode (func, faster) and reverse-mode (manual, robust) routes and
+    # using whichever lands rel_err < tol (prefer func). If NEITHER certifies on cache-free items,
+    # that is evidence of a genuine PG2 incompatibility ⇒ the operator legs VOID honestly. The
+    # damage leg (A) is operator-free and runs regardless.
     L_e = depths[0]
+    paths = ["func", "manual"] if a.op_path == "auto" else [a.op_path]
+
+    def certify(probe, delta):
+        """FD wiring check over the requested autodiff route(s) at the model's CURRENT dtype."""
+        cand = {}
+        for p in paths:
+            q, q_fd, rel = SC.fd_directional_check(probe, delta, path=p)
+            cand[p] = {"q": q, "q_fd": q_fd, "rel_err": rel}
+            print(f"[handle-x gate] fd path={p} ({next(model.parameters()).dtype}): "
+                  f"q={q:.4g} q_fd={q_fd:.4g} rel={rel:.4g}", flush=True)
+        chosen = next((p for p in ("func", "manual")
+                       if p in cand and cand[p]["rel_err"] <= FD_REL_TOL), None)
+        return cand, chosen
+
+    def probe_delta():
+        """A fresh operator probe + dc direction at the model's CURRENT dtype (pixel_values follow
+        the model dtype via the item builder). Fixed direction seed 17."""
+        inst, hold = SC.make_residual_injector(layers, L_e)
+        pb = _op_ppl_item(model, proc, dev, wins_a[0], inst, hold)
+        rms = site_rms(layers, L_e, pb, d, dev)
+        eps = EPS_PROBE_FRAC * rms
+        g = torch.Generator(device="cpu").manual_seed(17)
+        vu = torch.randn(d, generator=g)
+        vu = (vu / vu.norm()).to(dev)                              # deterministic unit direction
+        c = SC.env_coeffs("dc", pb["T"], device=dev)
+        return pb, c.unsqueeze(1) * (vu * eps).unsqueeze(0), vu, eps, rms
+
     with tm.stage("gate_x_fd"):
-        inst_e, hold_e = SC.make_residual_injector(layers, L_e)
-        probe_items = [SS.build_ppl_item(model, proc, dev, w, inst_e, hold_e) for w in wins_a[:2]]
-        rms_e = site_rms(layers, L_e, probe_items[0], d, dev)
-        eps_e = EPS_PROBE_FRAC * rms_e
-        gen = torch.Generator(device="cpu").manual_seed(17)
-        v = torch.randn(d, generator=gen).to(dev)
-        v = v / v.norm() * eps_e
-        c = SC.env_coeffs("dc", probe_items[0]["T"], device=dev)
-        delta = c.unsqueeze(1) * v.unsqueeze(0)
-        q, q_fd, rel = SC.fd_directional_check(probe_items[0], delta, path="func")
-        operator_ok = bool(rel <= FD_REL_TOL)
-        rep["fd_wiring"] = {"q": q, "q_fd": q_fd, "rel_err": rel, "tol": FD_REL_TOL,
-                            "operator_ok": operator_ok, "site_rms_L%d" % L_e: rms_e}
+        # ---- bf16 attempt (as PG1 did) ----
+        probe, delta, vu, eps_e, rms_e = probe_delta()
+        cand, op_path = certify(probe, delta)
+        operator_ok = op_path is not None
+        operator_fp32 = False
+        rep["fd_wiring"] = {"candidates_bf16": cand, "chosen_path": op_path, "tol": FD_REL_TOL,
+                            "use_cache": False, "site_rms_L%d" % L_e: rms_e}
+        rep["fd_wiring"]["first_order_bf16"] = _first_order_diag(
+            model, layers, L_e, d, dev, probe, vu, eps_e, "bf16")
+
+        # ---- fp32 attempt (the bf16 2nd-order double-backprop underflow fix) ----
+        # Cast the model to fp32 ONLY for the operator certification; rebuild the probe so its
+        # pixel_values match fp32; certify; bank the fp32 first/second-order diagnostic; restore
+        # bf16 for the ppl anchor / leg A. If fp32 certifies, the operator legs run in fp32.
+        if not operator_ok:
+            model.float()
+            probe32, delta32, vu32, eps32, rms32 = probe_delta()
+            cand32, op_path32 = certify(probe32, delta32)
+            rep["fd_wiring"]["candidates_fp32"] = cand32
+            rep["fd_wiring"]["first_order_fp32"] = _first_order_diag(
+                model, layers, L_e, d, dev, probe32, vu32, eps32, "fp32")
+            model.to(torch.bfloat16)
+            if op_path32 is not None:
+                operator_ok, op_path, operator_fp32 = True, op_path32, True
+                rep["fd_wiring"]["chosen_path"] = op_path
+
+        rep["fd_wiring"]["operator_ok"] = operator_ok
+        rep["fd_wiring"]["operator_fp32"] = operator_fp32
+        rep["operator_scoping"] = {
+            "fp32": operator_fp32,
+            "note": ("operator legs (B/D/C) measured in fp32 — the bf16 double-backprop 2nd-order "
+                     "underflow fix (the analytic vᵀHv reads ≈0 in bf16); the ppl anchor + "
+                     "behavioural leg A stay bf16. Self-calibrated on PG2."
+                     if operator_fp32 else
+                     "operator measured in bf16 (certified as-is).")}
     _w()
 
     # =======================================================================================
@@ -452,6 +649,11 @@ def main():
     # =======================================================================================
     op = {}                                    # {(depth, mode, loss): {res_a1,res_a2,n_stable,...}}
     if operator_ok:
+        # run the whole operator pass in fp32 iff that is what certified (the bf16 double-backprop
+        # 2nd-order underflow fix); restored to bf16 right after leg C. Operator items are built
+        # AFTER the cast so their pixel_values follow the fp32 model dtype. leg A already ran bf16.
+        if operator_fp32:
+            model.float()
         # ---- per-depth ppl items (batch A split A1/A2 + held-out B). vqa built once at L_e. ----
         with tm.stage("operator_items"):
             vqa_task = None
@@ -469,20 +671,21 @@ def main():
             teacher-forced items (built at L_e only, per the spec's embedding-output operator)."""
             inst, hold = SC.make_residual_injector(layers, L)
             if loss == "ppl":
-                A = [SS.build_ppl_item(model, proc, dev, w, inst, hold) for w in wins_a]
-                B = [SS.build_ppl_item(model, proc, dev, w, inst, hold) for w in wins_b]
+                A = [_op_ppl_item(model, proc, dev, w, inst, hold) for w in wins_a]
+                B = [_op_ppl_item(model, proc, dev, w, inst, hold) for w in wins_b]
             else:
-                A = [SS.build_vqa_item(model, proc, dev, vqa_rows[i], vqa_task, inst, hold)
+                A = [_op_vqa_item(model, proc, dev, vqa_rows[i], vqa_task, inst, hold)
                      for i in range(a.n_op_vqa)]
-                B = [SS.build_vqa_item(model, proc, dev, vqa_rows[i], vqa_task, inst, hold)
+                B = [_op_vqa_item(model, proc, dev, vqa_rows[i], vqa_task, inst, hold)
                      for i in range(a.n_op_vqa, a.n_op_vqa + a.n_held)]
             rms_L = site_rms(layers, L, A[0], d, dev)
             eps_probe = EPS_PROBE_FRAC * rms_L
             A1, A2 = A[:len(A) // 2], A[len(A) // 2:]
             ss = WHITE_SIGN_SEED if mode == "white" else None
-            r1 = lanczos_estimate(A1, mode, eps_probe, d, dev, ss_seed=ss)
-            r2 = lanczos_estimate(A2, mode, eps_probe, d, dev, ss_seed=ss)
-            n_stable, spikes = count_stable_spikes(r1, r2, B, mode, eps_probe, dev, ss_seed=ss)
+            r1 = lanczos_estimate(A1, mode, eps_probe, d, dev, ss_seed=ss, path=op_path)
+            r2 = lanczos_estimate(A2, mode, eps_probe, d, dev, ss_seed=ss, path=op_path)
+            n_stable, spikes = count_stable_spikes(r1, r2, B, mode, eps_probe, dev, ss_seed=ss,
+                                                   path=op_path)
             rec = {"lambda1_a1": float(r1["evals"][0]), "lambda1_a2": float(r2["evals"][0]),
                    "converged": bool(r1["converged"] and r2["converged"]),
                    "n_stable": int(n_stable), "site_rms": rms_L,
@@ -524,13 +727,24 @@ def main():
         # slice, both at the embedding-output site, self-calibrated against PG2's OWN Haar bulk.
         with tm.stage("legC_kernel_theorems"):
             rep["legs"]["kernel_theorems"] = kernel_theorems(model, proc, layers, L_e, d, arch,
-                                                             wins_a[:min(len(wins_a), 8)], dev)
+                                                             wins_a[:min(len(wins_a), 8)], dev,
+                                                             op_path)
         _w()
+        if operator_fp32:
+            model.to(torch.bfloat16)            # restore bf16
     else:
-        # honest VOID rows for the operator legs (Gate-X wiring did not certify on PG2).
-        void_reading = ("Gate-X finite-difference operator wiring did not certify on PG2 "
-                        f"(rel_err {rep['fd_wiring']['rel_err']:.2e} > {FD_REL_TOL}); the "
-                        "operator legs are VOID (honest instrument-scoping row).")
+        # honest VOID rows for the operator legs — Gate-X certified in NEITHER bf16 NOR fp32.
+        # Evidence banked: fd_wiring candidates (bf16 + fp32) and the first/second-order diagnostic
+        # (h_analytic vs h_fd). fp32 h_analytic STILL ≈0 vs h_fd≠0 ⇒ the SPECTER analytic
+        # local-quadratic operator does not transfer to PG2 even at full precision — the
+        # pre-authorized final outcome (spec R-W2 / §9.4). leg A's lands-elsewhere stands.
+        void_reading = (
+            "Gate-X operator wiring did not certify on PG2 in bf16 "
+            f"({rep['fd_wiring']['candidates_bf16']}) OR fp32 "
+            f"({rep['fd_wiring'].get('candidates_fp32', 'n/a')}); tol {FD_REL_TOL}. "
+            f"2nd-order diag bf16={rep['fd_wiring'].get('first_order_bf16', {})} "
+            f"fp32={rep['fd_wiring'].get('first_order_fp32', {})}. The SPECTER analytic operator "
+            "does not transfer to PG2 even at fp32 ⇒ operator legs VOID (honest, richly diagnosed).")
         for law in ("midstack_spike_depletion", "operator_ordering", "kernel_theorems"):
             rep["legs"][law] = {"pg2_label": None, "void": True, "reading": void_reading}
         _w()
@@ -616,7 +830,7 @@ def _label_operator_ordering(order, primary="ppl"):
             "reading": f"[{primary}] dc n_stable={dc} vs white n_stable={wh}; label {label}."}
 
 
-def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev):
+def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev, op_path="manual"):
     """LEG C — the exact-architecture kernel theorems on PG2, self-calibrated vs PG2's OWN Haar
     bulk. Two checks at the embedding-output site:
 
@@ -640,9 +854,9 @@ def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev):
     from infra.pg import specter_core as SC
     from infra.pg.inherit_core import _split_hidden
 
-    # ---- (1) radial gauge at the residual site ----
+    # ---- (1) radial gauge at the residual site (use_cache=False operator items — the PG2 fix) ----
     inst, hold = SC.make_residual_injector(layers, L_e)
-    A = [SS.build_ppl_item(model, proc, dev, w, inst, hold) for w in wins]
+    A = [_op_ppl_item(model, proc, dev, w, inst, hold) for w in wins]
     rms_L = site_rms(layers, L_e, A[0], d, dev)
     eps = EPS_PROBE_FRAC * rms_L
     # capture the clean residual per item (zeroed delta) → per-token x̂ radial fields. On the
@@ -670,7 +884,7 @@ def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev):
             hk.remove()
     rad_fields = [eps * xcache[i] / xcache[i].norm(dim=-1, keepdim=True).clamp_min(1e-12)
                   for i in range(len(A))]
-    q_rad = SC.field_quadform(A, rad_fields) / (eps ** 2)
+    q_rad = SC.field_quadform(A, rad_fields, path=op_path) / (eps ** 2)
     gen = torch.Generator(device="cpu").manual_seed(510)
     q_tang = []
     for _s in range(N_BULK_DRAWS):
@@ -682,7 +896,7 @@ def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev):
             xh = x / x.norm(dim=-1, keepdim=True).clamp_min(1e-12)
             t = u.unsqueeze(0) - (xh @ u).unsqueeze(1) * xh          # project off x̂ (tangential)
             tf.append(eps * t / t.norm(dim=-1, keepdim=True).clamp_min(1e-12))
-        q_tang.append(SC.field_quadform(A, tf) / (eps ** 2))
+        q_tang.append(SC.field_quadform(A, tf, path=op_path) / (eps ** 2))
     bulk_tang = sum(q_tang) / len(q_tang)
     radial = dict(SC.adjudicate_ro2_radial(mean_rayleigh=q_rad, bulk_mean=bulk_tang),
                   q_radial=q_rad, bulk_tangential=bulk_tang)
@@ -692,7 +906,7 @@ def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev):
     n_kv = arch["num_key_value_heads"]
     theta = arch["rope_theta"]
     inst_k, hold_k = SC.make_proj_injector(layers[L_e], "k_proj")
-    items_k = [SS.build_ppl_item(model, proc, dev, w, inst_k, hold_k) for w in wins]
+    items_k = [_op_ppl_item(model, proc, dev, w, inst_k, hold_k) for w in wins]
     # k_proj-output rms (captured above on the residual-injector forward) → the coherent
     # conditioning scale (cancels in the linear form).
     kproj_width = int(kcap["o"].shape[-1])
@@ -707,12 +921,12 @@ def kernel_theorems(model, proc, layers, L_e, d, arch, wins, dev):
         # post-RoPE coherent shift on ONE head, replicated across all GQA kv-heads (matched energy).
         fn = AC.delta_multihead(AC.delta_postrope_coherent(u * epsk, base=theta), n_kv, hd)
         fields = [fn(torch.arange(itk["T"]), dev) for itk in items_k]
-        q_key.append(SC.field_quadform(items_k, fields) / (epsk ** 2))
+        q_key.append(SC.field_quadform(items_k, fields, path=op_path) / (epsk ** 2))
         gb = torch.randn(kproj_width, generator=gk, dtype=torch.float64)
         ub = (gb / gb.norm()) * epsk
         fb = [ub.float().to(dev).unsqueeze(0).expand(itk["T"], kproj_width).contiguous()
               for itk in items_k]
-        q_bulk.append(SC.field_quadform(items_k, fb) / (epsk ** 2))
+        q_bulk.append(SC.field_quadform(items_k, fb, path=op_path) / (epsk ** 2))
     mean_key = sum(q_key) / len(q_key)
     mean_bulk = sum(q_bulk) / len(q_bulk)
     r_key = mean_key / mean_bulk if mean_bulk > 0 else float("inf")

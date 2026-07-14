@@ -302,10 +302,13 @@ def main():
     _w()
 
     # ---- d_eff on the witness damage family (B-2) --------------------------------------------
+    from infra.pg.atlas_core import d_eff_from_damages
     fam_log1p = [banked_log1p[k] for k in WITNESS_KEYS] + dose_damages_log1p
-    fam_raw = [math.expm1(x) for x in fam_log1p]                 # d_eff_log_damage re-applies log1p
-    d_eff_full = SC.d_eff_log_damage(fam_raw)
-    d_eff_wit = SC.d_eff_log_damage([math.expm1(banked_log1p[k]) for k in WITNESS_KEYS])
+    # d_eff on the log1p family DIRECTLY: d_eff_log_damage(expm1(x)) == d_eff_from_damages(x), but
+    # expm1 OVERFLOWS for adversarial witnesses whose log1p_dppl ~10^3 (Python float e^709 caps).
+    # The log convention is the ATLAS-R12 one either way; this just skips the overflowing round-trip.
+    d_eff_full = d_eff_from_damages(fam_log1p)
+    d_eff_wit = d_eff_from_damages([banked_log1p[k] for k in WITNESS_KEYS])
     # B-2c (lead ratification): "d_eff of W" is the 4-witness family (the spec's estimand); the
     # augmented family conflates a same-direction dose axis with witness-set dimensionality. With
     # only 4 SPECTER witnesses d_eff ≤ 4 always, so the d_eff ≤ 10 clause is NON-BINDING and the

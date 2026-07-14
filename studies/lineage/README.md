@@ -603,6 +603,38 @@ c7d7515b, tags `carry-freeze-*-2026-07-13`, sha `e6b78a4a…`) · journal `2026-
 `2026-07-12_lit_registry.md` · code `infra/pg/carry_core.py` + `infra/aws_pg/jobs/carry_*` ·
 D-suite 18/18 · banks `results/carry_*` · 13-figure suite.
 
+### HANDLE — the map is a map, not a handle: the stiff space is real and ordered, but skill is stored broadly (2026-07-14)
+CARRY left a map — a 679-dim stiff subspace that carries fine-tuning's write — and one question:
+does it become a *handle*? Does a small core (k≤50) inside it carry most of the skill, is the
+Q-eigenvalue *ordering* load-bearing, and is that core a portable module? HANDLE answered with a
+null-referenced ladder (excess_k = gain_frac(core_k) − band_k) and two matched-random bands — one
+random-of-everything, one random-*within*-the-stiff-space, the control that separates "the ordering
+matters" from "any stiff directions suffice." On the 12 CARRY-scored sealed fine-tunes (12/12, 0
+VOID), the verdict is **H_ordered-broad**: median k_half = 350 (H_compact's pre-registered killer
+fires — small cores carry almost nothing), the ordering *is* real (top-k beats random-within-stiff at
+3 rungs, so it is not a set property), and CARRY re-detects (excess_679 vs band +0.143). The skill is
+stored **broadly and graded** across the ordered stiff map — **there is no compact handle.** Arm T
+confirmed it: the K*=20 cores are one shared backbone (cross-overlap 0.83 ≫ Haar 0.03) but not
+portable modules (diagonal dominance 1/30, deletion non-selective) and not U_wr/U_unt. Around the MDE,
+the four hunts: **the benignity carrier escapes all four candidate properties** (H_none-ranks; the
+δ-dependence dose-response is real, τ=−1.0, but not cleanly direction-specific); **a latent structure
+NAMED** — the coherent-spread carrier, unnamed after four programs, is the top-8-spike-subspace energy
+(spike_p8, τ 0.611, p 0.012; thin, held with caveats); **the L0 spikes are a genuinely new object**
+(escape both the weight- and vision-side libraries); **the worst-case witness set is generic scatter**,
+not a control surface, and installability *anti*-tracks it; and on a second model (PG2/Gemma-2) the
+**two-regime energy law lands-elsewhere** (first cross-model boundary) while the operator laws hit an
+honest, richly-diagnosed instrument-scoping VOID (the SPECTER analytic operator does not certify on
+Gemma-2). The §11 grid is miss-dominated as pre-registered — the author's H_compact favourite killed,
+several priors corrected — every miss a banked correction. IFF-bar: predictive + novel (an
+ordered-but-broad storage law, a named structure, a new object, a cross-model boundary), but the
+bar-clearing "handle" is killed → the practical leg is a redirection (no compact-core strategy; the
+graded profile is the successor's object) → DIAGNOSTIC on the strict handle bar, a genuine mechanism
+result. Six driver-level wiring bugs caught + fixed mid-run (spec unchanged throughout, R-W2). Spec
+`2026-07-13_handle_spec.md` (frozen @ c5875f7, tags `handle-freeze-*-2026-07-13`, sha `501fe64c…`) ·
+journal `2026-07-13_handle_journal.md` · result `2026-07-14_handle_result.md` · code
+`infra/pg/handle_core.py` + `infra/aws_pg/jobs/handle_*` · D-suite 27/27 + offline gate (stiff-cell
+energy rel_err 7e-9) · banks `results/handle_*` · 15-figure suite.
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +

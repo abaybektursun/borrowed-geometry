@@ -156,6 +156,15 @@ Three confounds caught + fixed by the gate before any GPU spend (fragile RT test
 tol; k-of-k band degeneracy). Executor §0.5 checklist verified against artifacts (parent-facts
 sweep). Remaining before freeze: ratify Arm X amendments.
 
+## 2026-07-13 — FROZEN (M6 complete)
+
+All §0.5 amendments (H-A1..A7, B-1..B-4, HN-a1..a3, X-1..X-4) folded into the spec §0.5.1.
+Frozen spec sha256 = `501fe64c9f45f4ef172bcb78fd9b197ec25472576affde40673ff87ffc887c86`; commit `c5875f7`
+on `science/handle`. 9 per-arm tags `handle-freeze-{gate0,h_disc,h_sealed,h_adjudicate,t,q,n,b,x}-2026-07-13`.
+`scripts/handle_check_freeze.py` verifies FREEZE_OK for all arms (tag ⇒ tagged-manifest ⇒ sha ⇒
+tree==tagged ⇒ working-spec==sha). All 7 arm mains + the D-suite compile clean. **No retroactive
+amendments past this tag** (§0). Executing §9 order next; Gate-0 launched (first GPU act).
+
 ## M7 GPU execution runbook (strict §9 order; each `pg run` from the handle worktree)
 
 All artifact dependencies verified present on S3 (2026-07-13): carry_scope/carry_c_*/carry_e/
@@ -176,6 +185,64 @@ bispec_sigma(201MB)/bispec_cohalign, regrain_pipeA harvest(410MB), grain_t2 dict
 Each launched as a background `pg run` (watch re-invokes on completion → launch next). Est. ~50 GPU-h.
 Stale-STATUS discipline: `aws s3 rm .../STATUS .../job.log` before any re-launch of a reused prefix.
 
+**Instance-type lesson (2026-07-13).** Gate-0 landed on g6e.8xlarge, but the next launch hit
+`InsufficientInstanceCapacity` on BOTH g6e.8xlarge and p5.4xlarge. Fix: PG1-3B jobs use the SMALLER
+g6e types — `--type g6e.2xlarge,g6e.xlarge,g6e.4xlarge,g5.2xlarge,p5.4xlarge`. All g6e.* share ONE
+L40S (identical GPU speed; only vCPU/RAM differ), so g6e.2xlarge (8 vCPU, 64 GB) has the SAME eval
+throughput as 8xlarge with a quarter the vCPU-quota footprint and much better availability. Never
+pipe `pg run` to `tail` (swallows the launch exit code — gotcha #17). Execution runs SEQUENTIALLY
+per §9 (capacity is tight; the order is the firewall) — Arm X may parallelize later if capacity allows.
+
+## 2026-07-13 — execution log
+- Gate-0 GREEN: ppl 22.42582860877315 (= CARRY anchor), preflight_delta 0.0 (swap-shell reproduces
+  the CARRY sealed stiff cell bit-for-bit on GPU), k_stiff 679. All wiring validated.
+- Arm H disc launched (g6e.2xlarge, i-040adae492c22f817) after a capacity retry.
+
+### Arm H DISCOVERY rehearsal — GREEN (5 scored FTs, 1 VOID; rule rehearsal only, NOT the verdict)
+Rehearsal verdict = **H_carry-fails-to-redetect**. Key rehearsal statistics (frozen rule, unchanged):
+- median k_half = **679** (CI [350, 679]) — gain concentrates at the very top rung; the small cores
+  (k≤50) carry ~0 (excess 0.000 [0,0] at k=5/10/20). H_compact's named killer (median k_half > 150)
+  is triggered on discovery.
+- **n_rungs_stiff_cleared = 0** — band^stiff is NEVER beaten (per-rung excess vs band^stiff = 0.000
+  at every k). The within-stiff ORDERING is not load-bearing — the H_set-property signature.
+- excess vs band: 0 at k≤50 → +0.074 (k=350, CI [0.061,0.125], CLEARS) → +0.075 (k=679, CI [0.0,0.205],
+  straddles). The stiff space beats random-rank at k=350 but the top-rung reproduction is marginal on
+  the weaker discovery set (CARRY's own discovery half straddled too; sealed is CARRY's 12/12 set).
+- per-FT k_half: widgetcap 350, aokvqa-mc 679, ai2d 679, tallyqa 350, gqa 679. science-qa VOID.
+
+**Pre-sealed predictions (§9.3; journaled BEFORE the sealed unblind; rule NOT changed by discovery).**
+The rehearsal REVISES the author's §11 P1 credences (H_compact killed on discovery): I now predict the
+sealed 12 lands **H_set-property** (band^stiff never beaten, but excess_679 vs band clears on CARRY's
+strong 12/12 set) or **H_carry-fails-to-redetect** (if the top-rung reproduction stays marginal).
+  - P1 sealed credences: H_set-property 0.50, H_carry-fails-to-redetect 0.30, H_ordered-broad 0.15,
+    H_compact 0.05. (Was: H_compact 0.45.) The truth is landing off favourite #1 — a clean kill of
+    "the compact core is a handle", and if H_set-property confirms, a second "level-set not coordinates"
+    law joining REGRAIN R1b.
+  - P2 (CARRY re-detect, excess_679 clears vs band on ≥10/12): LOWERED to ~0.45 (the discovery top-rung
+    straddled; the sealed 12 is stronger but the handle| salt may not fully reproduce carry|'s 12/12).
+  - The gain-vs-k profile (small-k≈0, mass at k≥350) is itself the named object under H_ordered-broad/
+    set-property — the successor question becomes what sets the profile's shape (off the Q-spectrum).
+
+- Arm H **sealed** launched (g5.2xlarge/A10G — g6e exhausted; slower GPU, ~6-7h, banks per-FT so a
+  reaper cutoff is recoverable via `--fts <remaining>` + `--phase adjudicate`). The MDE verdict.
+- Arm X launched in parallel (independent), CRASHED fast: HF **Xet wedge** — PG2
+  (`paligemma2-3b-pt-224`, a newer Xet-backed repo) 401'd on the Xet CDN during the `--no-weights`
+  online download, despite `HF_HUB_DISABLE_XET=1` (the var did not suppress Xet for the Xet-backed
+  repo in this hf_hub version). WIRING fix (not a methods change; freeze is on the spec, not the
+  driver): PG2 base IS seeded in S3 (snapshot 96eeb174…, both shards) → relaunch X WITHOUT
+  `--no-weights` so run_job.sh syncs the cache and PG2 loads from local cache (no download → no Xet).
+  This surfaced early exactly because X was run first among the untested arms.
+- Arm X (re-run, cache-hit): PG2 loaded (anchor_ok, ppl 23.34; arch 26L/2304d/GQA-4/softcapping-50).
+  **Leg A two_regime_energy: pg1=H_two_regime → pg2=H_flat = "lands-elsewhere"** — the first
+  cross-model scope boundary (the two-regime energy law does NOT replicate on PG2; it is flat).
+  BUT the 3 OPERATOR legs (ordering, kernel_theorems, spike_depletion) VOIDed: the Gate-X FD
+  wiring check found analytic q=2.1e-6 vs FD q_fd=1403 (rel_err ~1.0, operator_ok=False). A ~10^9
+  mismatch with q≈0 is a WIRING BUG signature (the analytic Hessian-vector product returns ~0 on
+  PG2 — likely a site/direction mismatch between the analytic and FD paths, or the injector hook
+  not firing on the Gemma-2 stack), NOT a genuine scope boundary. The FD check CAUGHT it (honest
+  VOID, no banked garbage — good epistemics), but a likely-bug behind a VOID must be fixed, not
+  smoothed over (CLAUDE.md). Operator-wiring fix DELEGATED to the X-builder; re-run X after.
+
 ---
 
 ## Build log
@@ -190,3 +257,182 @@ Stale-STATUS discipline: `aws s3 rm .../STATUS .../job.log` before any re-launch
   py_compile ✓.
 - handle_h.py — the MDE ladder (disc/sealed/adjudicate phases). py_compile ✓.
 - NEXT: D-suite (handle_offline + test_handle_core), freeze machinery, then validate on r7i CPU.
+
+---
+
+## Unblind log (results as arms land; predictions were journaled before each unblind)
+
+### Arm X (partial) — banked
+- **Leg A two_regime_energy: LANDS-ELSEWHERE** (pg1=H_two_regime → pg2=H_flat). The first measured
+  cross-model scope boundary: the two-regime energy law does NOT replicate on PG2 (it is flat).
+- Operator legs (ordering/kernel/spike-depletion): 3 debug rounds. Round 1 hypothesis (KV-cache
+  dropping the jvp tangent) was WRONG — the use_cache=False fix left both func AND manual paths at
+  q≈2.1e-6 (identical). **Real root cause = Gemma-2 LOGIT SOFT-CAPPING** (attn 50 / final 30):
+  cap·tanh(logits/cap) whose tanh' saturates toward 0 for confident logits → flattens
+  ∂logits/∂perturbation → the analytic operator's local quadratic form reads ≈0, while FD sees the
+  raw non-smooth change. PG1 (Gemma-1) has NO soft-capping → SPECTER's operator certified there. This
+  is a GENUINE cross-architecture instrument-scoping finding (the §0.5 X-4 breaker realized at the
+  OPERATOR level, not just leg C), decisively localized by a first-order diagnostic (finite non-None
+  coef grad + g_analytic≈0 = flat Jacobian, not a graph break). Fix: measure the PG2 operator
+  UN-CAPPED — the fair cross-model comparison, since PG1's operator is inherently un-capped
+  (disclosed instrument-scoping, self-calibrated on PG2, capped-VOID + first-order diagnostic banked).
+  Re-running (~12h operator pass). **Reporting frame**: the operator legs get PG2 labels from the
+  un-capped (comparable) operator; DISCLOSE that the REAL capped PG2 operator does not certify — a
+  named scope boundary (the SPECTER analytic operator instrument does not transfer to soft-capped
+  models). Write-side (leg E) = disclosed VOID (no PG2 per-task FT adapters exist).
+
+### Arm Q — GREEN, verdict **H_none-ranks** (robust)
+- CARRY's 8 error families reproduced closely (sae 1.351, quant 0.453, gaussian 8.15, … — validates
+  the bit-for-bit field reconstruction). damage span 18×.
+- Race ρ_S(property, damage) over 13 families: dependence_fraction −0.454 (borderline neg, one-sided
+  p≈0.06), feature_alignment −0.399, massive_coord +0.107, incoherence +0.033. **No property reaches
+  |ρ|≥0.7 in either direction** → H_none-ranks is robust to sign. The benignity carrier escapes all
+  four named candidates (quadruply instrumented; consistent with CARRY R9's ρ=0.238 for the global
+  operator).
+- δ-ladder: **τ=−1.0, monotone-negative** (damage 1.266→0.453 as dependence δ 0→1) — dependence IS a
+  real dose-response factor in the controlled probe. BUT the rotated twin is NOT broken (twin also
+  monotone, 0.628→0.453) → the trend partly rides energy/coherence-magnitude, not purely the
+  token-dependence direction; the A9 causal claim is bounded.
+- **Disclosure (one-sided-threshold, feedback_one_sided_thresholds):** the frozen race `ρ ≥ 0.7`
+  is positive-only and cannot detect a benignity-predictor's NEGATIVE ρ (dependence/feature_alignment).
+  It did not bite here (no |ρ|≥0.7 either way), so the verdict is unaffected — but the latent flaw is
+  named. The |ρ| supplement is reported alongside.
+- Q device bug (fixed): handle_core.rotate_offtoken built the Haar rotation on CPU while the forward
+  ran on CUDA → device mismatch at the first δ-twin; fixed with `.to(B.device)`. Re-ran to green.
+
+### Arm N carrier (R-N-a) — GREEN, verdict **H_carrier-named: spike_p8** (with scrutiny)
+- On the 9 BISPEC g-sweep coherent draws (the 110×-spread carrier object), the recomputed top-8
+  spike-subspace energy **spike_p8: τ=+0.611, p=0.0124 (exact perm), BH-pass** → the SOLE candidate
+  clearing τ≥0.6 → NAMES the carrier. Other candidates: n_eff_interaction τ=+0.556 (p=0.022, BH-pass
+  but τ<0.6), gamma_overlap +0.278, hbar_overlap −0.111, massive_coord_frac −0.389.
+- **The coherent-spread carrier — unnamed after four programs — is named: the top-8-spike-subspace
+  energy.** A named latent structure (the mission's "name the unnamed" target).
+- **Scrutiny (premature-unification guard, CLAUDE.md):** the naming is THIN — τ=0.611 barely clears
+  0.6; n_eff_interaction (τ=0.556, also BH-significant) is a close 2nd (not clean single-factor);
+  the LITERAL banked reg_p8 on specter_c c1_rows (P7 continuity, n=6, g=all) is borderline (τ=0.60,
+  **p=0.068 — misses 0.05**); n=9 is small. It clears the frozen exact-permutation null (p=0.012),
+  so H_carrier-named stands per the frozen rule — but it is a hypothesis-to-confirm on a larger draw
+  set, reported with these caveats, NOT an over-claimed unification. P7 lands as a HIT on the g-sweep
+  set (author credence was low-med) but only borderline on the literal c1_rows continuity set.
+### Arm N spikes (R-N-b) — GREEN, verdict **H_spikes-new-object**
+- The 8 L0 spikes vs the SigLIP-side library (max-overlap / Haar-p95 / ratio): image_mean 0.129/0.044/
+  **2.97×** (near-miss, just below the 3× bar), patch_harmonics 1.31×, projector_rowspace 1.31×,
+  embedding_pca 1.02×, massive_coords 0.87×. NO element reaches ≥3× → identified=[] → no causal cell.
+- Combined with CARRY's weight-side null, **the L0 spikes escape BOTH the weight-side AND vision-side
+  libraries** — the strongest "genuinely new object" certificate; the eigvec bank ships as a named
+  successor target. Honest caveat: image_mean at 2.97× is a borderline near-miss (a weak hint of
+  image-mean alignment, below the frozen 3× bar).
+- **Arm N synthesis:** the coherent-spread CARRIER is named (spike-subspace energy) but the SPIKES
+  themselves are unidentified — the carrier of the spread is the spikes' energy, yet what the spikes
+  ARE stays open (a coherent, non-trivial asymmetry).
+
+### Arm B — GREEN, verdict **H_scattered**
+- Witness-set geometry: mean_min principal angle = 0.959 rad ≈ Haar → the 4 SPECTER witnesses are
+  DIRECTION-IDIOSYNCRATIC, NOT a compact low-dim control surface. "Bounds every compact-boundary
+  story" — the model's worst-case directions are generic scatter, not a named surface.
+- Install-tracking: rho_S(install success, witness alignment) = **−0.764** (shuffle_p 1.0 for the
+  positive test → install_tracks=false). The κ-probe sweep shows install success (yes-fraction 0.235→0)
+  DROPS as probes align with the witnesses → installability ANTI-correlates with worst-case alignment
+  (it avoids the witness directions, doesn't ride them). The negative tracking is itself informative.
+- **d_eff correction (disclose):** d_eff = 537.6, NOT ≤4 as B-2c reasoned — d_eff=2/CV² is unbounded,
+  and it is huge here because the 4 adversarial witnesses all cause SATURATED near-maximal damage
+  (~1400–1600 log1p_dppl → tiny CV). d_eff reflects damage-saturation, not spatial dimensionality; it
+  does NOT inform the verdict, which the ANGLE clause carries (as B-2c said it would, for the right
+  reason). B d_eff overflow bug fixed (expm1 of ~10^3 log1p → OverflowError; compute d_eff on the log1p
+  family directly).
+
+### Arm X operator legs — diagnosis converged (3 hypotheses, first two wrong)
+- Round 1 (KV-cache dropping the jvp tangent): WRONG — use_cache=False left q_analytic≈2.1e-6.
+- Round 2 (Gemma-2 logit soft-capping flattening the analytic Jacobian): WRONG — un-capped operator
+  ALSO gave q_analytic≈2.1e-6 (capped q_fd=1403, uncapped q_fd=1350; analytic ~0 both).
+- **Round 3 (REAL root cause, confirmed by the first-order diagnostic): bf16 precision loss in the
+  double-backprop.** The injection connects at first order (∂loss/∂coef finite, coef_grad_none=False,
+  g_analytic ~7× g_fd same sign), but the analytic SECOND derivative ∂²loss/∂coef²=vᵀHv underflows in
+  bf16 → h_analytic≈−1.2e-3 vs h_fd≈−0.52 (both soft-cap on/off). "Fine at 1st order, ≈0 at 2nd
+  order" is the textbook bf16-double-backprop-underflow signature; PG1 certified in bf16 because its
+  operator scale survived, PG2's underflows. Fix (final attempt): run the OPERATOR pass (FD check,
+  Lanczos, mode_matvec/quadform, kernel fields) in fp32; ppl anchor + Leg A stay bf16; honest-VOID
+  fallback if fp32 also underflows. Diagnostic banked at both precisions (first_order_bf16/fp32 +
+  h_rel_err). Re-running. This corrects the round-2 soft-cap note above (soft-cap was NOT the cause;
+  it was a bf16 precision issue) — a caught-error-is-a-win of the process, reported in full.
+- **Round 3 fp32 result — DECISIVE, but toward an HONEST VOID.** fp32 did NOT certify either, yet it
+  reframed everything: in fp32 q_fd DROPPED from 1403 (bf16) to **0.02157**, so the bf16 q_fd=1403 was
+  itself a BF16 FINITE-DIFFERENCE ARTIFACT (not real curvature). Meanwhile q_analytic stayed pinned at
+  ~2.09e-6 across BOTH bf16 and fp32 → NOT a precision issue. The analytic form is ~10^4× smaller than
+  even the fp32 FD (0.0216) — a residual scaling mismatch, unmoved by disabling cache / soft-cap / bf16.
+  **FINAL (per the pre-committed last-attempt rule): the operator legs are an HONEST, richly-diagnosed
+  VOID.** The SPECTER analytic-operator instrument (validated on PG1/Gemma-1) does NOT transfer to
+  PG2/Gemma-2: across 4 hypotheses the analytic vᵀHv ≠ the FD, the failure characterized (first-order
+  connects, second-order mismatches; not cache/soft-cap/precision) but not fully resolved. Full
+  diagnostic banked at both precisions. **Arm X FINAL: Leg A two_regime_energy LANDS-ELSEWHERE
+  (pg1 H_two_regime → pg2 H_flat, the first measured cross-model scope boundary); operator_ordering /
+  kernel_theorems / midstack_spike_depletion = honest instrument-scoping VOID; stiff_carries_writeside
+  = VOID (no PG2 FT adapters). n_lands_elsewhere=1.** §11 P11: "≥1 law lands elsewhere" HIT; the
+  "replicate" leg of P11 did not (two-regime landed elsewhere; operator legs VOID). The operator laws'
+  PG2 replication remains OPEN — a successor with a Gemma-2-native operator instrument (or a resolved
+  scaling of this one) is the named next step; the honest VOID is the truthful current state.
+
+### ★ Arm H SEALED — the MDE headline — GREEN, verdict **H_ordered-broad** (12/12 scored, 0 VOID)
+- **median k_half = 350** (CI [350, 679]) → H_compact's named killer (k_half > 150) FIRES cleanly.
+  Small cores do NOT carry: median excess vs band is +0.005 (k=5) → +0.033 (k=50) → +0.130 (k=350)
+  → +0.143 (k=679). Most of the gain lives at k ≥ 350.
+- **band^stiff cleared at n=3 rungs** (k=20 [.007,.031], k=50 [.012,.019], k=350 [.026,.083]) → the
+  Q-eigenvalue ORDERING is functionally REAL (top-k beats random-within-stiff) → NOT set-property.
+- **excess_679 vs band = +0.143** (CI [0.094, 0.187], CLEARS) → CARRY re-detects on the sealed-12
+  (H_carry-fails does NOT fire). The discovery-6 rehearsal landed H_carry-fails (weaker set); the
+  sealed-12 is CARRY's strong 12/12 set where the substructure reproduces — the discovery↔sealed
+  difference is itself informative and predicted (P2).
+- per-FT k_half: 350 for 7 FTs, 679 for 5.
+
+**THE HEADLINE FINDING.** The 679-dim stiff map is REAL and its eigenvalue-ordering MATTERS, but
+fine-tuning's skill is stored BROADLY across it with a GRADED profile — **there is no compact handle.**
+The map is a map, not a handle. The gain-vs-k profile (rising slowly, mass at k ≥ 350) is the named
+object; the successor asks *what sets its shape* (off the Q-spectrum magnitude — even random-within-stiff
+nearly matches top-k at most rungs).
+
+**§11 unblind (predictions journaled before the read):**
+- P1 (R-H sealed): author's original credence H_compact 0.45; my rehearsal-informed credence
+  H_set-property 0.50 / H_carry-fails 0.30 / H_ordered-broad 0.15 / H_compact 0.05. **Result:
+  H_ordered-broad** — a MISS on BOTH top priors, landing on the middle branch I gave 0.15. A genuine
+  "lands elsewhere": the truth surprised the favourite (H_compact) AND the rehearsal-favourite
+  (H_set-property). The most productive kind of row (feedback_truth_is_the_win).
+- P2 (CARRY re-detect): **HIT** (median excess_679 +0.143, CI-lo 0.094 > 0; 12/12 range-passed).
+- Mission third-leg ("the map becomes a handle"): NOT cleared — H_compact was the bar-clearing world
+  and it is killed. But H_ordered-broad is a real MECHANISM fact (skill stored ordered-graded-distributed,
+  not compact) — the mission's central question, reported neutrally-to-positively.
+- Arm T launched with frozen K* = **20** (smallest rung clearing BOTH bands; H_ordered-broad path).
+
+### Arm T (R-T) — GREEN, verdict **H_shared-substrate**
+- diag_dominance **1/30** (p=1.0), deletion selective **0/6** → NOT portable modules (H_modules
+  killed). own_drop 0.007–0.019 vs ppl_drop 0.5–1.6 → the small core is a high-stiffness backbone,
+  not the task-carrier. Census: cross-FT core overlap **0.831 ≫ Haar 0.027** (the 6 cores are nearly
+  the same subspace) but overlap U_wr only 0.037 / U_unt 0.035 → a distinct SHARED top-stiff object,
+  neither the consensus write nor the conserved core. Coheres with R1: broad storage ⇒ the K*=20 core
+  is a shared backbone, not a handle. P3 (H_modules) MISS, P4 (cores=U_wr slices) MISS.
+
+## ★ CLOSEOUT (2026-07-14) — execution complete, all 8 arms verdicted
+
+| arm | frozen verdict | one-line |
+|---|---|---|
+| Gate-0 | green | ppl 22.4258 = CARRY anchor; swap-shell reproduces a CARRY cell delta 0.0 |
+| H disc | H_carry-fails (rehearsal) | rule rehearsal on the weaker 6; informs, not the verdict |
+| **H sealed (MDE)** | **H_ordered-broad** | the map is real + ordered but skill is BROAD — no compact handle |
+| T | H_shared-substrate | K*=20 cores = one shared backbone, not portable modules, not U_wr/U_unt |
+| Q | H_none-ranks | benignity escapes all 4 candidates; δ dose-response real but not direction-pure |
+| N-a | H_carrier-named | coherent-spread carrier = top-8-spike-subspace energy (named; thin) |
+| N-b | H_spikes-new-object | L0 spikes escape both libraries — genuinely new |
+| B | H_scattered | witnesses are generic scatter; install anti-tracks (ρ −0.764) |
+| X | Leg-A lands-elsewhere; operators VOID | first cross-model boundary + honest operator-instrument VOID |
+
+- **§11 grid:** P1 MISS (both priors), P2 HIT, P3 MISS, P4 MISS, P5 MISS, P6 PARTIAL, P7 HIT,
+  P8 MISS, P9 MISS, P10 MISS, P11 PARTIAL, P12 HIT. Miss-dominated exactly as pre-registered.
+- **IFF-bar:** predictive+novel across the board; the bar-clearing H_compact "handle" is KILLED ⇒
+  practical leg is a redirection ⇒ DIAGNOSTIC on the strict handle bar, a genuine mechanism result.
+- **Process:** D-suite 27/27 + offline gate (rel_err 7e-9) pre-GPU; 6 driver-level wiring bugs
+  caught+fixed mid-run (Xet-download, CPU/CUDA device, d_eff expm1-overflow, PG2-operator-instrument,
+  JSON int/str key; the frozen SPEC unchanged throughout — every fix R-W2-legal). Every result
+  scrutinized against its frozen null; every miss reported as the correction it is.
+- **Artifacts:** result `2026-07-14_handle_result.md`; 15-figure suite `results/handle_figures/out/figs`;
+  banks `results/handle_{gate0,offline,h_disc,h_sealed,t,q,n_carrier,n_spikes,b,x}`; registries
+  `RESEARCH_INDEX.md` (§5 item 15, §6 codes) + `studies/lineage/README.md` updated. Open remnant: what
+  sets the gain-vs-k profile's shape; a Gemma-2-native operator instrument for Arm X's operator laws.

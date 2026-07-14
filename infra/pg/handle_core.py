@@ -283,8 +283,10 @@ def select_kstar(rh, ks):
     the set-property module definition)."""
     if rh["verdict"] == "H_set-property":
         return KSTAR_SETPROP
+    pr_all = rh["per_rung"]
     for k in ks:
-        pr = rh["per_rung"][k]
+        # robust to int keys (fresh in-memory rh) AND string keys (rh re-loaded from JSON)
+        pr = pr_all.get(k, pr_all.get(str(k)))
         if _cleared(pr["excess_band"]) and _cleared(pr["excess_stiff"]):
             return int(k)
     return KSTAR_SETPROP
@@ -409,7 +411,7 @@ def rotate_offtoken(R_off, seed):
     d = B.shape[1]
     gen = torch.Generator(device="cpu").manual_seed(int(seed))
     Q, _ = torch.linalg.qr(torch.randn(d, d, generator=gen, dtype=torch.float64))
-    return B @ Q.transpose(0, 1)
+    return B @ Q.transpose(0, 1).to(B.device)   # Q is CPU-generated (RNG); move to B's device
 
 
 def monotone_negative(deltas, damages, tol=0.0):
