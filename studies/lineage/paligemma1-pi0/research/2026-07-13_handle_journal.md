@@ -436,3 +436,19 @@ nearly matches top-k at most rungs).
   banks `results/handle_{gate0,offline,h_disc,h_sealed,t,q,n_carrier,n_spikes,b,x}`; registries
   `RESEARCH_INDEX.md` (§5 item 15, §6 codes) + `studies/lineage/README.md` updated. Open remnant: what
   sets the gain-vs-k profile's shape; a Gemma-2-native operator instrument for Arm X's operator laws.
+
+### Critic pass (§9.6 critic-before-belief) — DONE
+Independent adversarial critic verified every headline number against the 10 banked `metrics.json`
+and re-derived every §6 verdict from the frozen `handle_core.py`. Bottom line: **"unusually
+disciplined" — every verdict is the frozen rule's output on the banked numbers; NO fabricated/
+misquoted headline number; NO verdict flips; all four flagged confounds (R3 one-sided threshold,
+R6 d_eff saturation, R8 census construction, R7 operator VOID) disclosed.** Post-critic fold (5
+prose-precision corrections, all verdict-neutral, applied to the result doc + RESEARCH_INDEX):
+(1) R7 ratio DIRECTION inverted — the FD is ~10⁴× the analytic vᵀHv (fp32), not the reverse (the
+analytic is the smaller); (2) R4 disambiguate n — spike_p8 named on the n=9 g-sweep, c1_rows
+continuity is n=6; (3) R6 "0.959 ≈ Haar" → "0.62× Haar, above the compact-surface bar" (witnesses
+moderately clustered, just not enough to clear the ≪-Haar bar); (4) R8 own-drop low end 0.0017
+(gqa), not 0.007; (5) R7 soften "2nd-order doesn't connect" — the fp32 scalar 2nd-derivative
+connects to ~9%, only the operator quadratic form fails (localizes the failure to the wiring).
+Critic named R4 the thinnest genuine result (already labeled hypothesis-to-confirm) — no
+favourite-inflation, no premature unification. HANDLE execution + closeout COMPLETE.

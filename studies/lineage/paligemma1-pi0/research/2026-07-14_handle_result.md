@@ -62,8 +62,9 @@ a benignity-predictor's negative ρ; it did not bite — no |ρ|≥0.7 either wa
 behind the 110× draw-to-draw damage spread of coherent activation corruptions, *unnamed after four
 programs* — is the **top-8-spike-subspace energy** (`spike_p8`): τ = +0.611, exact-permutation
 p = 0.012, BH-pass, the sole candidate clearing τ≥0.6. Held to the bar with scrutiny: the margin is
-thin (n_eff_interaction τ=0.556 is a close, also-significant 2nd; the literal banked regressor on
-the SPECTER c1_rows set is borderline p=0.068; n=9). A named structure that clears the frozen null —
+thin — the naming rests on the **n=9** g-sweep family, τ only 0.011 over the 0.6 bar; n_eff_interaction
+τ=0.556 is a close, also-significant 2nd; and the literal banked regressor on the SEPARATE SPECTER
+c1_rows continuity set (**n=6**) is borderline (p=0.068). A named structure that clears the frozen null —
 reported as a hypothesis-to-confirm on a larger draw set, not an over-unification. `[handle_n_carrier]`
 
 **R5 (a genuinely new object — `H_spikes-new-object`).** The 8 L0 spikes match *nothing* in the
@@ -74,8 +75,9 @@ certificate. Arm N's asymmetry: the *carrier* of the coherent spread is named (t
 yet *what the spikes are* stays open. `[handle_n_spikes]`
 
 **R6 (the worst cases are scatter — `H_scattered`).** SPECTER's adversarial witness directions are
-**direction-idiosyncratic** (mean smallest principal angle 0.959 rad ≈ Haar), not a compact
-low-dim control surface — bounding every compact-boundary story. Install-tracking: install success
+**direction-idiosyncratic** (mean smallest principal angle 0.959 rad = 0.62× the Haar band 1.553 —
+moderately clustered but ABOVE the ≪-Haar compact-surface bar of 0.5×), not a compact low-dim control
+surface — bounding every compact-boundary story. Install-tracking: install success
 **anti**-correlates with witness alignment (ρ = −0.764; yes-rate 0.235→0 as probes align with the
 witnesses) — installability avoids the worst-case structure, it does not ride it. (Disclosed: with
 only 4 SPECTER witnesses, the d_eff clause is non-binding; the angle clause carries the verdict.)
@@ -86,9 +88,12 @@ only 4 SPECTER witnesses, the d_eff clause is non-binding; the angle clause carr
 cross-model scope boundary, which no amount of PG1 work could supply. The three *operator* laws
 (ordering, kernel theorems, mid-stack spike depletion) are an **honest, richly-diagnosed VOID**: the
 SPECTER analytic-operator instrument (validated on Gemma-1) does not certify on Gemma-2 — the
-analytic vᵀHv is ~10⁴× the finite-difference across four ruled-out hypotheses (KV-cache,
-soft-capping, bf16 precision, a residual scaling mismatch); the first-order gradient connects but
-the second-order does not. The operator laws' PG2 replication remains open (a Gemma-2-native
+**finite-difference is ~10⁴× the analytic** vᵀHv (fp32: analytic 2.09e-6 vs FD 0.0216; ~6.6e8× in
+bf16, where the bf16 FD is itself an artifact) across four ruled-out hypotheses (KV-cache,
+soft-capping, bf16 precision, a residual scaling mismatch); the first-order gradient connects and
+even the fp32 scalar second-derivative connects (~9 % off), but the operator's v-projection
+quadratic form does not certify — the failure is localized to the operator wiring, not an absence
+of curvature. The operator laws' PG2 replication remains open (a Gemma-2-native
 operator instrument is the named next step). Write-side = VOID (no PG2 per-task FT adapters exist).
 `[results/handle_x]`
 
@@ -96,12 +101,16 @@ operator instrument is the named next step). Write-side = VOID (no PG2 per-task 
 are **one shared object, not portable task-specific modules**. Own-core beats other-core on the own
 task in only **1 of 30** ordered discovery pairs (p_diag = 1.0 — the opposite of module structure);
 deletion is **non-selective on 0/6** FTs (removing the K*=20 core drops the own-task gain a trivial
-0.007–0.019 while dropping ppl 0.5–1.6 — the small core is not what carries the task, it is a
+0.002–0.019 while dropping ppl 0.5–1.6 — the small core is not what carries the task, it is a
 high-stiffness backbone). The core census: pairwise cross-FT overlap **0.831 ≫ Haar 0.027** (the 6
 cores are nearly the *same* subspace), yet that shared object overlaps COMWRITE's consensus write
 **U_wr only 0.037** and the conserved core **U_unt 0.035** — so it is **neither** U_wr **nor** U_unt,
 but a distinct shared top-stiff substrate every adaptation writes to. This reinforces R1: with skill
-stored broadly, the small "core" is a shared backbone, not a handle. `[results/handle_t]`
+stored broadly, the small "core" is a shared backbone, not a handle. *(Disclosed confound: the
+0.831 cross-overlap is partly construction-driven — every K*=20 core is projected onto the SAME top-20
+Q eigvectors, so the cores share that 20-dim subspace by definition, and the within-679-stiff Haar
+null understates the chance floor; the ROBUST, confound-free R-T evidence is the diagonal dominance
+1/30 and deletion 0/6, both of which cannot be inflated by the shared projection.)* `[results/handle_t]`
 
 ## §11 prediction grid (filled 1:1 at unblind)
 
