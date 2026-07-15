@@ -46,7 +46,9 @@ def main():
     stage(f"loaded PG1 eager sha={sha[:8]} base_ppl_anchor={base_ppl:.5f}")
 
     # ---- STAGE 0: preflight (Principle #12) ----
-    clean_ppl = IP.ppl_gate(model, proc, "cuda", n_seq=64)["ppl"]
+    # n_seq=120 EXACTLY reproduces the invcore-FUNC anchor instrument (a.n_ppl_seq default=120);
+    # a smaller n_seq scores different windows and lands off-anchor (caught: n_seq=64 → 21.36).
+    clean_ppl = IP.ppl_gate(model, proc, "cuda", n_seq=120)["ppl"]
     rep["preflight"] = {"clean_ppl_gate": clean_ppl, "base_ppl_anchor": base_ppl,
                         "ppl_abs_err": abs(clean_ppl - base_ppl)}
     assert abs(clean_ppl - base_ppl) < 0.5, f"eager forward off-anchor: {clean_ppl} vs {base_ppl}"
@@ -69,10 +71,12 @@ def main():
     clean_ppl_pw, _ = RS.ppl_per_window(model, proc, ppl_disc, sub_install, sub_holder, collect_mse=False)
     clean_vqa_acc = float(np.mean(clean_vqa))
     clean_ppl_disc = float(np.exp(sum(s for s, _ in clean_ppl_pw) / sum(n for _, n in clean_ppl_pw)))
+    vqa_has_range = clean_vqa_acc > 0.30       # NON-fatal: a weak base VQA lets the VQA leg VOID at
     rep["preflight"].update({"passthrough_transparent": True, "clean_vqa_acc": clean_vqa_acc,
+                             "vqa_has_range": bool(vqa_has_range),   # the range guard, not kill the ppl MDE
                              "clean_ppl_disc_windows": clean_ppl_disc})
-    assert clean_vqa_acc > 0.30, f"base pt-224 has no VQA range: acc={clean_vqa_acc}"
-    stage(f"preflight passthrough transparent · clean_vqa={clean_vqa_acc:.4f} · "
+    stage(f"preflight passthrough transparent · clean_vqa={clean_vqa_acc:.4f} "
+          f"({'range OK' if vqa_has_range else 'WEAK — VQA leg may VOID'}) · "
           f"clean_ppl(disc-windows)={clean_ppl_disc:.4f}")
     dump()
 
