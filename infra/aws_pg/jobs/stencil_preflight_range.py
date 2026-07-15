@@ -128,7 +128,7 @@ def main():
     rep["preflight"] = pf
     _w()
     print("[stencil] preflight OK:", json.dumps({k: (pf[k] if k != "banked_q" else pf[k]["metric_key"])
-          for k in ("ppl", "zero_delta_identity", "traj_equiv", "banked_q")}, default=str), flush=True)
+          for k in ("ppl", "zero_delta_identity", "trainer", "banked_q")}, default=str), flush=True)
 
     # ---- RANGE GUARD --------------------------------------------------------------------
     # smaller battery + 2 checkpoints for the probe (the range signal is coarse; discovery uses full)
