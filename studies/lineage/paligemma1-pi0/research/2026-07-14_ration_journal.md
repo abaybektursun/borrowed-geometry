@@ -106,6 +106,66 @@ has the most leverage. Fixed in `ration_disc.pick_bbar`, `ration_conf` (headroom
   L0 → sink → oracle band-LOO → discovery sweep → freeze (δ_range, b̄*_ppl, b̄*_vqa). Predictions will
   be logged HERE from the discovery-only output BEFORE the confirmation job launches (§11 ritual).
 
+## 2026-07-14 · Discovery landed (run 4) + two more confounds + contemporaneous prediction
+
+Discovery run 4 completed clean (exit 0) after the preflight + `ppl_goodness` fixes. Preflight was
+**bit-exact** (clean ppl 22.42583 = FUNC anchor, |Δ|=0.0000, n_seq=120), passthrough transparent,
+**base VQA 0.576** (ample range), Σ_x over 130,900 rows, sink = **1** Σ_x eigendirection (coord 738
+dominates), oracle max-band Δnll **+0.96** (real per-band structure). I examined the FULL discovery
+sweep (discovery-only, no confirmation leak) — it is decisive and exposed two more confounds.
+
+### The discovery signal (ppl leg, matched to the ppl-mode Q — already clean)
+At the clean quantization-dominated budgets (b̄ = 2, 3, 4), **variance (energy) beats susceptibility
+on BOTH behavior AND reconstruction MSE**:
+
+| b̄ | susc ppl-loss | var ppl-loss | susc MSE | var MSE |
+|---|---|---|---|---|
+| 2 | **9.03** | 2.32 | **27541** | 2470 |
+| 3 | 0.97 | 0.70 | 4913 | 1022 |
+| 4 | 2.04 | 0.71 | 1490 | 681 |
+
+Susceptibility allocation **starves high-energy / low-sensitivity directions** (Q ranks by curvature,
+not variance) → catastrophic reconstruction (MSE 10× variance) → behavior dies. **The two-regime
+dissociation — susceptibility wins behavior WHILE losing MSE — appears NOWHERE**; the two axes track
+together (variance wins both where quantization dominates; they converge at fine budgets where the
+clip floor dominates). **Mechanism:** compression allocation creates *unmatched* perturbations (a
+starved high-energy direction gets a LARGE error there), violating the two-regime law's
+matched-perturbation premise. So the map is a **diagnostic** (predicts damage at matched size) not a
+**prescription** (cannot allocate a real resource better than energy). → **H_energy-suffices**, the
+exact boundary the spec named. On VQA, variance also wins decisively (var@4b preserves VQA to −0.01;
+susceptibility destroys it).
+
+### Two confounds caught in the discovery data (both fixed pre-unblind, `493898f`)
+1. **Mirror-sign bug** (`ration_conf`): `variance_mse − susceptibility_mse` is negative when variance
+   wins → would have false-fired `halt-miswired`. Fixed to `susceptibility_mse − variance_mse` (>0 =
+   mirror holds). At b=2 the mirror HOLDS cleanly (var MSE 2470 ≪ susc 27541) — the positive control
+   passes; the quantiser is correctly wired.
+2. **VQA clip confound**: ±4σ ranges calibrated on blank-image ppl activations catastrophically clip
+   real-image VQA (uniform destroys VQA even at 8 bits), which fooled the argmax-headroom rule into
+   b̄*_vqa=8 (a clip artifact, not allocation leverage). Fixed: Σ_x now calibrated on a MIX of ppl
+   windows + 256 real-image VQA items (representative-set calibration). Variance (the winner) was
+   robust to this either way — the fix sharpens the VQA b̄* and the uniform/susceptibility numbers,
+   not the direction. Re-running discovery (run 5) with the mix.
+
+### Contemporaneous PREDICTION (logged BEFORE the confirmation job — §11 ritual)
+Based on the discovery-only pattern (not on any sealed data):
+
+| Readout | Prediction |
+|---|---|
+| Range guard: sensitive b̄* exists? | **Yes** (ppl obliterates by b̄=2; VQA has range post-mix) |
+| L* | **L0** (fixed, A-RATION-1) |
+| Mirror: variance beats susceptibility on MSE? | **Yes** (Eckart-Young; b=2 var MSE ≪ susc MSE) |
+| Primary E (susc − sink-aware) CI-lo > 0? | **No** — susc LOSES (E strongly negative) |
+| Susc beats naive variance? | **No** — susc loses to variance too |
+| Susc vs oracle (headroom fraction) | susc captures ~0.5 of headroom (beats uniform, not variance) |
+| **Verdict** | **H_energy-suffices** — the two-regime map is diagnostic-only; it does NOT transfer to a compression-allocation prescription. A complete, mechanistically-explained boundary. |
+| Arm K (KV machinery-reach) | variance ≫ uniform on KV too (energy axis dominates compression) |
+
+This is a **win of the measurement**: the prediction that RATION would earn the practical gate does
+NOT land; the result CORRECTS that prior and draws the precise boundary of the map's reach (a truth
+we did not have — `feedback_truth_is_the_win`). Reported in the plain register, neither spun nor
+softened. Confirmation will test this on the sealed half at the frozen (L0, b̄*).
+
 **Reuse verified (file:line, grepped not transcribed):** `inherit_pg1.load_pg1` /
 `decoder_layers` / `eval_pg1` / `pg1_tasks` / `load_items` (`inherit_pg1.py:35,47,141,150,177`),
 `inherit_core._split_hidden` (`inherit_core.py:70`), `_specter_shared.{build_ppl_item,build_vqa_item,
