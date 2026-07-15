@@ -665,6 +665,38 @@ lower — 5, not 20/50). IFF-bar not cleared → a clean boundary, a win of the 
 `test_conflux_core.py` + `infra/aws_pg/jobs/conflux_{disc,conf,figures}.py` · banks `results/conflux_*`
 · 6-figure suite · CPU-only, no GPU.
 
+### RATION — the susceptibility map predicts damage but cannot spend a budget; energy does (2026-07-14)
+
+The first **causal** test of the two-regime law. SPECTER showed the susceptibility operator Q predicts
+behavioral damage *where energy is flat* (a diagnostic). RATION asks whether that map can spend a real
+resource — compression bits — better than the energy axis everyone uses. At layer L0 the residual is
+replaced by a quantised reconstruction `x̂ = R·Q_b(Rᵀx)`; only the pair (basis R, importance w) differs
+between policies, so the quantiser, budget, and eval are identical and the map's contribution is
+isolated. Forward-only, PG1, one GPU, sealed 50/50 split, nothing trained.
+
+**Answer: it cannot — anywhere.** On the sealed half at the frozen (L0, b̄*=2), allocating by
+susceptibility preserves *less* behavior than the strong energy rival (item-paired excess
+E(susc−sink-aware) = **−6.17**, CI **[−6.24, −6.10]**; it loses to naive variance too, −6.23). The
+mirror positive control HOLDS — variance is MSE-optimal (susc MSE 21103 ≫ var MSE 2121) — so behavior
+*and* reconstruction both favor energy, and the two-regime *dissociation* (susceptibility wins behavior
+while losing MSE) appears nowhere. The mechanism is exact: Q's high-sensitivity directions carry LOW
+energy (Q ⊥ energy — the very content of SPECTER's "predicts where energy is blind"), so a Q-informed
+budget starves the high-energy directions → 10× worse reconstruction → behavior dies. Compression
+creates *large, unmatched* perturbations, which the local quadratic susceptibility does not govern —
+reconstruction (energy) does. Corroboration: susceptibility loses at **all 18 layers** (Arm L); even a
+*measured-damage* oracle starves energy and is catastrophic at moderate budgets (Arm O, ppl-loss 45 at
+b̄=4) — so *no* importance axis beats energy for compression; and the quantiser machinery reaches the
+KV cache, where energy (variance) again dominates (Arm K). The VQA transfer leg's frozen b̄*=8 landed
+in the clip-dominated regime (mirror invalid → `halt-miswired`), disclosed as a selection-rule
+limitation; its allocation signal is in the rate–distortion curve (variance wins at b̄=4). Sealed
+reproduces discovery to the digit. **The two-regime susceptibility operator is a diagnostic of
+matched-perturbation damage, not a prescription for allocating a budget.** IFF-bar not cleared → a
+precise, mechanistically-explained boundary — a win of the measurement (`feedback_truth_is_the_win`).
+Spec `2026-07-14_ration_spec.md` · journal `2026-07-14_ration_journal.md` (amendments A-RATION-1..5) ·
+result `2026-07-14_ration_result.md` · branch `science/ration` · code `infra/pg/ration_core.py` +
+`infra/aws_pg/jobs/ration_{disc,conf,layer,kv,figures,dryrun,offline}.py` + `_ration_shared.py` · banks
+`results/ration_{disc,run}` · 6-figure suite · one GPU (L40S), forward-only.
+
 ## How studies are organized
 
 Each per-model study folder contains research artifacts only (`research/` for docs + preregs +
