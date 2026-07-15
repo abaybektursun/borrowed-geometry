@@ -70,10 +70,28 @@ def load_q_bank(workdir):
 # ===========================================================================
 # Data splits (ppl windows + VQA items), aligned by content hash.
 # ===========================================================================
+def _window_locatable(proc, w):
+    """True if build_ppl_item can anchor this window's text block after the image prefix. A few
+    wikitext windows tokenize differently in-context (PaliGemma boundary-merge quirk,
+    reference_paligemma_text_trailing_newline) and are not locatable — a data-quality drop, not
+    error-hiding (build_ppl_item would fail-loud on them). Non-asserting rightmost block search."""
+    import torch
+    inp = proc(text=[w["text"]], images=[w["blank"]], return_tensors="pt", padding=False)
+    hay = inp["input_ids"][0].cpu()
+    win = w["win_ids"]
+    n = int(win.shape[0])
+    for i in range(hay.shape[0] - n, -1, -1):
+        if torch.equal(hay[i:i + n], win):
+            return True
+    return False
+
+
 def wikitext_split(proc):
-    """N_PPL blank-image wikitext windows, split by hash into (discovery, confirmation)."""
+    """N_PPL blank-image wikitext windows, filtered to build_ppl_item-locatable ones, then split by
+    hash into (discovery, confirmation). Filtering BEFORE the split keeps ppl_disc identical to the
+    frozen-banks run (disc was all-locatable); it only drops malformed windows from the conf half."""
     from infra.aws_pg.jobs._specter_shared import wikitext_windows
-    wins = wikitext_windows(proc, N_PPL)
+    wins = [w for w in wikitext_windows(proc, N_PPL) if _window_locatable(proc, w)]
     held = ration_split([w["hash"] for w in wins], name="ration_ppl")
     disc = [w for w, h in zip(wins, held) if not h]
     conf = [w for w, h in zip(wins, held) if h]
