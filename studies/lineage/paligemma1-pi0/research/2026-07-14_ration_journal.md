@@ -197,6 +197,57 @@ rate–distortion curve (variance wins at b=4–8), not the single b̄*=8 point.
 (H_energy-suffices) is robust across the entire grid on both readouts; the frozen b̄* selections are
 honored (no post-hoc swap, `feedback_no_post_unblind_rule_swap`).
 
+## 2026-07-14 · UNBLINDED — confirmation landed (sealed half). Verdict: H_energy-suffices.
+
+Pipeline `ration_run` (conf→layer→kv) complete on one instance. The sealed confirmation reproduces
+discovery to the digit. **Prediction (@ `46f86e9`) LANDED.**
+
+### §11 prediction grid — filled at unblinding
+| Readout | Prediction | Landed (sealed) |
+|---|---|---|
+| Sensitive b̄* exists? | Yes | **Yes** — ppl obliterates by b̄=2 (uniform loss 8.84) |
+| L* | L0 | **L0** |
+| Mirror: variance beats susceptibility on MSE? | Yes | **Yes at b=2,3,4** (var MSE 2121<21103, etc.); INVERTS at b=6,8 (clip regime) |
+| Primary E (susc − sink-aware) CI-lo > 0? | No (susc loses) | **No** — E=**−6.17** CI **[−6.24,−6.10]** (excludes 0) |
+| Susc beats naive variance? | No | **No** — E=−6.23 CI [−6.30,−6.16] |
+| Susc vs oracle headroom fraction | ~0.5 (superseded) | **0.026** — susc captures ~2.6% of the (contaminated) headroom |
+| **Verdict (ppl, matched)** | **H_energy-suffices** | **H_energy-suffices** ✓ (mirror holds at b̄*=2) |
+| Arm K (KV) | variance ≫ uniform | **Yes** — variance@2b 0.62 vs uniform 2.01; energy dominates KV compression |
+
+### Sealed confirmation sweep (ppl-loss / vqa-loss / MSE)
+| policy | b2 | b3 | b4 | b6 | b8 |
+|---|---|---|---|---|---|
+| susceptibility | 8.77/.53/21103 | 1.30/.53/2644 | 0.82/.08/1781 | 1.77/.02/506 | 1.19/.02/435 |
+| variance | 2.54/.34/2121 | 0.28/.04/1025 | 0.23/.03/760 | 0.22/.04/676 | 0.22/.03/667 |
+| sink-aware var | 2.60/.35/2127 | 0.28/.03/1026 | 0.22/.03/760 | 0.22/.04/676 | 0.22/.03/667 |
+| oracle | 6.05/.53/5967 | 6.00/.53/5920 | **45.27**/.53/11739 | 0.87/.20/997 | 0.88/.03/466 |
+
+### Verdicts (per readout)
+- **PPL (matched primary): H_energy-suffices — SEALED, CLEAN.** susceptibility loses to sink-aware
+  (E=−6.17, CI excludes 0) AND to naive variance (E=−6.23); the mirror positive control HOLDS at the
+  MDE budget (var MSE 2121 ≪ susc MSE 21103). The two-regime map does NOT transfer to a compression
+  prescription.
+- **VQA (transfer): halt-miswired at frozen b̄*=8** — mirror=−232<0 because at 8 bits CLIPPING (not
+  quantization) dominates MSE, so variance is not Eckart-Young-optimal there (the mirror holds only in
+  the quantization-dominated regime, b≤4). NOT a wiring bug; the frozen (contaminated) oracle-headroom
+  rule landed b̄*_vqa in the clip regime, where the VQA E is null (+0.007, straddles 0). The VQA
+  ALLOCATION signal lives in the curve (variance beats susceptibility at b=4: 0.03 vs 0.08), which
+  corroborates the ppl finding. Honored the frozen b̄* (no post-hoc swap); reported as a disclosed
+  limitation of the selection rule.
+- **Arm L (transfer): susceptibility loses at ALL 18 layers** (E_ppl<0, CI excludes 0 everywhere;
+  strongest L0 −6.17, L4 −4.63). The L0-Q map transfers as a prescription NOWHERE.
+- **Arm O (oracle): even MEASURED-damage allocation fails** (oracle ppl-loss 45.27 at b=4) — no
+  importance axis beats energy for compression.
+- **Arm K (KV): variance dominates KV-cache compression** (variance ≪ uniform/magnitude at every KV
+  budget) — the machinery reaches KV; energy is the right axis there too.
+
+**This is a win of the measurement** (`feedback_truth_is_the_win`): the "it will earn the practical
+gate" prior did NOT land; the result CORRECTS it and draws the precise, mechanistically-explained
+boundary — the two-regime susceptibility map is a **diagnostic** (matched-perturbation damage
+predictor), not a **prescription** (compression-budget allocator), because importance ⊥ energy and
+compression creates unmatched perturbations governed by reconstruction. IFF practical-bar NOT cleared
+→ a bounded, complete truth. Adversarial critic auditing the headline before it is banked.
+
 **Reuse verified (file:line, grepped not transcribed):** `inherit_pg1.load_pg1` /
 `decoder_layers` / `eval_pg1` / `pg1_tasks` / `load_items` (`inherit_pg1.py:35,47,141,150,177`),
 `inherit_core._split_hidden` (`inherit_core.py:70`), `_specter_shared.{build_ppl_item,build_vqa_item,
