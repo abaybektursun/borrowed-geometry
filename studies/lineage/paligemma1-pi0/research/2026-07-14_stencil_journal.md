@@ -256,3 +256,30 @@ Three crash→fix cycles, each a genuine bug, plus infra realities:
 Now running on g6e.xlarge (L40S 48GB, i-0978af99dfcef9114) with all fixes. Each bug cost a few
 GPU-minutes on a small box — the phased runbook's whole point (catch these before the ~10–28 GPU-h
 Q-banking fleet). Full-FT ceiling deferred to a 2nd probe once big-GPU capacity returns.
+
+---
+
+## Entry 7 — 2026-07-15 · Phase A LANDED (preflight validated; range verdict = provisional VOID on the GAIN axis)
+
+Phase A ran clean end-to-end on L40S (a 5th fix — a leftover `traj_equiv` print key — then exit 0).
+**Preflight fully validated** (numbers, not narrative): ppl **22.4258 == FUNC anchor** (rel 2.6e-7);
+fixed-basis zero-delta identity **byte-exact** (max|Δ|=0.0); banked Q **L0/dc/ppl k_stiff=679**;
+blank-image trainer runs (loss 1.016). The measurement pipeline is mechanically sound.
+
+**Range probe (free-LoRA@150, professional_law, --no-full-ft):**
+- **Forgetting range: STRONG** — composite **0.255** (≫ δ_forget=0.02). Fine-tuning the shared decoder
+  on one MMLU subject wrecks ~25% of the held-out battery (VQA/COCO/broad-MMLU/ppl). Big collateral.
+- **Task-gain range: marginal** — **0.014** (< δ_gain=0.03), base_acc **0.257** (≈ chance). At n≈767
+  eval items SE≈1.6pt, so +1.4pt is within noise. The adapter forgets a lot but does not
+  generalize-gain on held-out subject questions.
+- **Provisional verdict: VOID-no-range** (gain axis). Matches the COMWRITE T1 flag ("MMLU has no range
+  on PG1"), now quantified: it's specifically the *generalization-gain* axis that's dead, not forgetting.
+
+**This is the anticipated recipe/task fork, not a final answer.** Before banking VOID (which ends the
+program), the epistemics require exploring: (a) is it this SUBJECT (professional_law is hard) — probe
+the other 3 discovery subjects; (b) is it the RECIPE (lr 2e-4 / 6ep may destroy more than it learns —
+the huge forget/tiny gain asymmetry hints at this) — try a gentler recipe; (c) is it the 0-shot-train
+/ 5-shot-eval GENERALIZATION gap — the adapter memorizes training but doesn't transfer. Running a
+multi-subject diagnostic next. If gain stays < δ across subjects+recipes, VOID is a robust, complete
+boundary (report neutrally: "at deployable low ranks, base-PG1 MMLU adaptation forgets without
+generalizing — the tradeoff the map would arbitrate has no gain axis to stand on").
