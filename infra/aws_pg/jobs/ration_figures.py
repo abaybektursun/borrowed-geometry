@@ -59,7 +59,7 @@ def main():
     grid = rate["budget_grid"]
     foot = f"RATION · PG1 L0 · b̄*_ppl={fr['bstar_ppl']} b̄*_vqa={fr['bstar_vqa']} · CONFIRMATORY sealed half"
 
-    def curve(ax, readout, policies, marker_bstar):
+    def curve(ax, readout, policies, marker_bstar, logy=False):
         for p in policies:
             xs, ys, los, his = [], [], [], []
             for b in grid:
@@ -67,16 +67,18 @@ def main():
                 xs.append(b); ys.append(c["E"]); los.append(c["ci_lo"]); his.append(c["ci_hi"])
             ax.plot(xs, ys, "-o", color=COL[p], label=LAB[p], lw=1.6, ms=4)
             ax.fill_between(xs, los, his, color=COL[p], alpha=0.15)
+        if logy:                                             # ppl loss spans 0.2→40+ (oracle starves)
+            ax.set_yscale("symlog", linthresh=0.1)
         if marker_bstar is not None:
             ax.axvline(marker_bstar, color="k", ls=":", lw=1, alpha=0.6)
             ax.text(marker_bstar, ax.get_ylim()[1], " b̄*", fontsize=8, va="top")
         ax.set_xlabel("average bits  b̄"); ax.axhline(0, color="k", lw=0.5, alpha=0.3)
-        ax.set_ylabel(f"{readout} behavior loss  (clean − policy)")
+        ax.set_ylabel(f"{readout} behavior loss  (clean − policy)" + ("  [symlog]" if logy else ""))
 
     # ---- Fig 1: headline rate-distortion (both readouts, all policies) ----
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
     for ax, ro, bs in ((axes[0], "ppl", fr["bstar_ppl"]), (axes[1], "vqa", fr["bstar_vqa"])):
-        curve(ax, ro, list(COL), bs)
+        curve(ax, ro, list(COL), bs, logy=(ro == "ppl"))
         ax.set_title(f"{ro.upper()}: behavior lost vs bit budget, per allocation policy")
     axes[0].legend(fontsize=6, ncol=2, loc="upper right")
     fig.suptitle("RATION headline — does allocating bits by susceptibility preserve behavior "
@@ -90,11 +92,12 @@ def main():
         xs = grid
         axes[0].plot(xs, [sweep[p][str(b)]["ppl_loss"]["E"] for b in xs], "-o", color=COL[p], label=LAB[p], ms=4)
         axes[1].plot(xs, [sweep[p][str(b)]["mse"] for b in xs], "-o", color=COL[p], label=LAB[p], ms=4)
-    axes[0].set_title("behavior loss (ppl) — susceptibility should win"); axes[0].set_xlabel("b̄")
-    axes[0].set_ylabel("ppl behavior loss"); axes[0].legend(fontsize=7)
-    axes[1].set_title("reconstruction MSE — variance MUST win (Eckart-Young)"); axes[1].set_xlabel("b̄")
+    axes[0].set_title("behavior loss (ppl) by allocation policy"); axes[0].set_xlabel("b̄")
+    axes[0].set_ylabel("ppl behavior loss  [symlog]"); axes[0].set_yscale("symlog", linthresh=0.1)
+    axes[0].legend(fontsize=7)
+    axes[1].set_title("reconstruction MSE (variance is MSE-optimal, Eckart-Young)"); axes[1].set_xlabel("b̄")
     axes[1].set_ylabel("residual MSE"); axes[1].set_yscale("log")
-    fig.suptitle("RATION mirror — the two axes disagree: reconstruction ≠ damage, made causal", fontsize=11)
+    fig.suptitle("RATION mirror — do behavior and reconstruction agree or dissociate?", fontsize=11)
     _save(fig, out, "fig2_mirror", foot)
     plt.close(fig)
 
