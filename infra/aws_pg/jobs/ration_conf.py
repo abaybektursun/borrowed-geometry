@@ -99,7 +99,7 @@ def main():
         E_sa = RC.paired_excess(raw["susceptibility"][s][gk], raw["sink_aware_variance"][s][gk])
         E_nv = RC.paired_excess(raw["susceptibility"][s][gk], raw["variance"][s][gk])
         uni = sweep["uniform"][s][f"{readout}_loss"]
-        orc = {"E": sweep["oracle"][s][f"{readout}_loss"]["E"] - uni["E"]}
+        orc = {"E": uni["E"] - sweep["oracle"][s][f"{readout}_loss"]["E"]}   # uniform − oracle > 0
         dr = fr[f"delta_range_{readout}"]
         rnd = sweep["random"][s][f"{readout}_loss"]["E"]
         random_saturated = bool(abs(rnd) < dr and abs(uni["E"]) < dr)

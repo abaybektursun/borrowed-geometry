@@ -74,6 +74,38 @@ Q-projection circularity (`conflux_result.md:88-92`) does **not** apply. `MASSIV
 - Budget grid `b̄ ∈ {2,3,4,6,8}`, `b_max=16` (spec §3).
 - Discovery/confirmation: 50/50 by content-hash (the `carry_split` salt, re-salted `ration|`).
 
+## 2026-07-14 · Freeze + gates green
+
+- **D-suite** (`ration_dryrun`, r7i CPU): **12/12 green** (26.8 s). Caught two real threshold bugs
+  mid-build — the ±K_SIGMA·σ clip makes b_max *near*-lossless (rel≈6e-5), not exact; the EXACT
+  identity is the passthrough path (spec=None). Lesson folded: the GPU preflight uses passthrough for
+  hook transparency, b_max for a near-lossless check. Every §6 verdict branch + the two designed-to-fail
+  guard replays (VOID dominates a positive floor; halt-miswired precedes the hypotheses) constructed.
+- **Offline gate** (`ration_offline`, r7i CPU, no forward): **6/6 green** on the REAL banked operator.
+  `carry_q_bank.pt` loads d=2048, **k_stiff=679** (matches spec), evals descending in [1.9e-7, 6.2e-5]
+  (≈320× dynamic range → ±4 bits of water-fill spread). Sink detection recovers all 4 planted
+  directions; all 7 policies × 5 budgets build specs holding b̄; adjudicate integrates; split 0.497.
+- **FREEZE `ration-v1` @ `aa2924e`** (2026-07-14 19:39 -0500), branch `science/ration` off
+  `science/conflux`. Code + spec + journal committed. No retroactive edits after this SHA.
+### A-RATION-5 (b̄* selection + oracle-headroom sign) — caught in the pre-launch re-read
+A critical-read of the jobs before spending GPU caught two issues (the "validate/fix confounds" step):
+(a) **oracle-headroom sign**: headroom = **uniform_loss − oracle_loss** (POSITIVE when the informed
+ceiling beats uniform); I had it inverted, which would have failed the `headroom > δ_range` gate and
+falsely VOID-ed. (b) **b̄* rule**: the spec's "smallest budget with uniform loss ≥ δ_range" resolves to
+the *most aggressive* budget (b=2) under the monotone loss(b̄), risking saturation + poor discrimination.
+→ **b̄* := the budget with the LARGEST oracle-over-uniform headroom among budgets with a measurable
+uniform loss** (off the benign plateau) — the spec's own Arm-O "largest oracle-over-uniform headroom"
+criterion, repurposed from L-selection (moot, L=L0) to budget-selection; policy-agnostic (uniform +
+oracle, never susceptibility → no firewall leak), and it targets the budget where the allocation axis
+has the most leverage. Fixed in `ration_disc.pick_bbar`, `ration_conf` (headroom sign), and the
+`adjudicate_ration` docstring. Caught pre-unblind, no results seen → a legitimate pre-freeze amendment.
+
+- **Discovery launched** (`ration_disc`, p5.4xlarge H100 → g6e fallback, budget 110 min). Preflight
+  embedded: clean ppl must match base_ppl anchor 22.42583 (±0.5, eager) through the passthrough hook;
+  passthrough must be byte-identical to no-hook on VQA; base VQA must have range (>0.30). Then Σ_x at
+  L0 → sink → oracle band-LOO → discovery sweep → freeze (δ_range, b̄*_ppl, b̄*_vqa). Predictions will
+  be logged HERE from the discovery-only output BEFORE the confirmation job launches (§11 ritual).
+
 **Reuse verified (file:line, grepped not transcribed):** `inherit_pg1.load_pg1` /
 `decoder_layers` / `eval_pg1` / `pg1_tasks` / `load_items` (`inherit_pg1.py:35,47,141,150,177`),
 `inherit_core._split_hidden` (`inherit_core.py:70`), `_specter_shared.{build_ppl_item,build_vqa_item,

@@ -121,29 +121,31 @@ def main():
         dump()
     rep["discovery_sweep"] = sweep
 
-    # ---- STAGE 6: FREEZE selections ----
+    # ---- STAGE 6: FREEZE selections (A-RATION-5) ----
     # δ_range = MULT × SE of the uniform loss at the FINEST budget (the measurement noise floor).
     dr_ppl = RC.DELTA_RANGE_MULT * sweep["uniform"]["8"]["ppl_loss"]["se"]
     dr_vqa = RC.DELTA_RANGE_MULT * sweep["uniform"]["8"]["vqa_loss"]["se"]
 
-    def pick_bbar(readout, dr):
-        for b in RC.BUDGET_GRID:                          # smallest budget with measurable uniform loss
-            if sweep["uniform"][str(b)][f"{readout}_loss"]["E"] >= dr:
-                return b
-        return None
-    bstar_ppl, bstar_vqa = pick_bbar("ppl", dr_ppl), pick_bbar("vqa", dr_vqa)
+    def headroom(readout, b):                             # POSITIVE when the oracle beats uniform
+        return (sweep["uniform"][str(b)][f"{readout}_loss"]["E"]
+                - sweep["oracle"][str(b)][f"{readout}_loss"]["E"])
 
-    # oracle headroom (ppl) at b̄*_ppl: oracle_loss − uniform_loss (the range-guard ceiling)
-    head_ppl = None
-    if bstar_ppl is not None:
-        head_ppl = (sweep["oracle"][str(bstar_ppl)]["ppl_loss"]["E"]
-                    - sweep["uniform"][str(bstar_ppl)]["ppl_loss"]["E"])
+    def pick_bbar(readout, dr):
+        # b̄* := the budget with the LARGEST oracle-over-uniform headroom AMONG budgets with a
+        # measurable uniform loss (off the benign plateau) — the budget where the allocation axis has
+        # the most leverage (the spec's Arm-O criterion, repurposed to budget since L=L0 is fixed).
+        cands = [(headroom(readout, b), b) for b in RC.BUDGET_GRID
+                 if sweep["uniform"][str(b)][f"{readout}_loss"]["E"] >= dr]
+        return max(cands)[1] if cands else None
+    bstar_ppl, bstar_vqa = pick_bbar("ppl", dr_ppl), pick_bbar("vqa", dr_vqa)
+    head_ppl = headroom("ppl", bstar_ppl) if bstar_ppl is not None else None
+    head_vqa = headroom("vqa", bstar_vqa) if bstar_vqa is not None else None
     rep["freeze"] = {"L_star": RS.L_STAR, "delta_range_ppl": dr_ppl, "delta_range_vqa": dr_vqa,
                      "bstar_ppl": bstar_ppl, "bstar_vqa": bstar_vqa,
-                     "oracle_headroom_ppl_at_bstar": head_ppl,
+                     "oracle_headroom_ppl_at_bstar": head_ppl, "oracle_headroom_vqa_at_bstar": head_vqa,
                      "sink_dirs": rep["sink_dirs"], "n_sink_dirs": rep["n_sink_dirs"]}
     stage(f"FREEZE δ_range ppl={dr_ppl:.4f}/vqa={dr_vqa:.4f} · b̄*_ppl={bstar_ppl} b̄*_vqa={bstar_vqa} "
-          f"· oracle_headroom_ppl={head_ppl}")
+          f"· headroom ppl={head_ppl}/vqa={head_vqa}")
 
     # ---- bank the frozen ingredients (confirmation loads THIS) ----
     torch.save({"Q_evecs": banks["Q_evecs"], "Q_evals": banks["Q_evals"],

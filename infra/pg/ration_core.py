@@ -292,7 +292,8 @@ def adjudicate_ration(*, E_vs_sinkaware, E_vs_naive, uniform_loss, oracle_headro
       E_vs_sinkaware : paired-excess dict (susceptibility − sink-aware-variance goodness); floor ci_lo>0.
       E_vs_naive     : paired-excess dict (susceptibility − naive-variance goodness).
       uniform_loss   : {E(=mean loss), se, ci_lo, ci_hi} of uniform-vs-clean behavior loss.
-      oracle_headroom: {E} oracle_loss − uniform_loss (ceiling; must exceed delta_range).
+      oracle_headroom: {E} uniform_loss − oracle_loss (POSITIVE when the informed ceiling beats
+                       uniform; the range-guard ceiling — must exceed delta_range or → VOID-no-range).
       delta_range    : the frozen sensitive-regime threshold (= MULT·SE(uniform loss) on discovery).
       random_saturated: bool — random-allocation loss ≈ uniform ≈ 0 at b̄* (saturation → VOID).
       mirror_mse_excess: {val} variance_MSE − susceptibility_MSE (must be >0 else the quantiser is
