@@ -129,9 +129,10 @@ def make_fixed_adapter(base_linear, U_policy, rank, alpha):
             self.base = base
             for p in self.base.parameters():
                 p.requires_grad_(False)
+            dev = base.weight.device                             # place A/B on the model's device
             # A pinned: a buffer (excluded from the trainable set + optimizer, persisted for exact ΔW).
-            self.register_buffer("A", U.to(torch.float32).contiguous())
-            self.B = nn.Parameter(torch.zeros(r, in_d))          # trained; zero-delta at step 0
+            self.register_buffer("A", U.to(torch.float32).to(dev).contiguous())
+            self.B = nn.Parameter(torch.zeros(r, in_d, device=dev))   # trained; zero-delta at step 0
             self.scale = a_scale / r
             self.rank = r
 
@@ -400,7 +401,8 @@ def attach_free_lora(lm, rank, alpha, seed=SEED):
         parent = lm.get_submodule(parent_name) if parent_name else lm
         base = getattr(parent, leaf)
         sub_seed = int(hashlib.sha1(f"{seed}:free_lora:{n}".encode()).hexdigest()[:8], 16)
-        setattr(parent, leaf, RL.make_adapter(base, rank, sub_seed, alpha))
+        # relearn.make_adapter creates A/B on CPU — move the new adapter onto the model's device.
+        setattr(parent, leaf, RL.make_adapter(base, rank, sub_seed, alpha).to(base.weight.device))
     trainable = sum(p.numel() for p in lm.parameters() if p.requires_grad)
     return {"n_modules": len(names), "trainable_params": int(trainable), "names": names,
             "arm": "free_lora", "rank": rank, "alpha": alpha}
