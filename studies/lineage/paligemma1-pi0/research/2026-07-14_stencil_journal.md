@@ -233,3 +233,26 @@ exists. Fix committed; Phase A re-launching.
 VOID-no-range → write the boundary (a complete landing). Phases C/D jobs deferred until the gate
 resolves (not built speculatively — a VOID would moot them, and context is reserved for driving the
 execution + interpreting results across phases).
+
+---
+
+## Entry 6 — 2026-07-15 · GPU preflight caught 3 real bugs + a capacity/OOM lesson (the gate earns its keep)
+
+The GPU preflight is validating what the CPU offline gate structurally cannot (real model forward).
+Three crash→fix cycles, each a genuine bug, plus infra realities:
+
+1. **A-STENCIL-8** (already logged) — relearn's text-only forward is OOD for the VLM PG1; training now
+   uses the blank-image `mmlu_blankimg` forward.
+2. **Adapter device placement** (fixed, 4209eab) — `make_fixed_adapter` created `A`/`B` on CPU while
+   the model is on CUDA (`load_pg1` device_map=cuda) → `mat2 on cpu` mismatch in the adapter forward.
+   Now placed on `base.weight.device`; `attach_free_lora` `.to(device)`s relearn's adapter too.
+3. **A10G is too small** — after moving up from a capacity-crunched g6e/p5, the free-LoRA probe fit the
+   A10G-24GB pool but OOM'd in the PG1 ppl forward (full 257k-vocab logits + eager attention need the
+   L40S-48GB class where every reused instrument was validated). **Lesson: PG1 forwards need ≥48GB.**
+4. **GPU capacity crunch** — all g6e.8xlarge/4xlarge/2xlarge/12xlarge + p5.4xlarge were dry across all
+   AZs. Resolved by adding **g6e.xlarge** (1×L40S 48GB at 4 vCPU — a distinct capacity pool, in-quota),
+   which launched. Added a `--no-full-ft` free-LoRA-only mode (a valid range signal) for tight-GPU runs.
+
+Now running on g6e.xlarge (L40S 48GB, i-0978af99dfcef9114) with all fixes. Each bug cost a few
+GPU-minutes on a small box — the phased runbook's whole point (catch these before the ~10–28 GPU-h
+Q-banking fleet). Full-FT ceiling deferred to a 2nd probe once big-GPU capacity returns.
