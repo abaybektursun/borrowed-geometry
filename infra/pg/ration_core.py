@@ -283,6 +283,12 @@ def loss_ci(good_clean, good_policy, seed=SEED, n_boot=N_BOOT):
     return paired_excess(good_clean, good_policy, seed=seed, n_boot=n_boot)   # mean(clean − policy)
 
 
+def ppl_goodness(per_window):
+    """Per-window goodness = −mean-NLL (higher better) for the paired bootstrap. per_window is a list
+    of [Σnll, n_tok] per window."""
+    return [-(s / max(n, 1)) for s, n in per_window]
+
+
 # ===========================================================================
 # adjudicate_ration — the spec §6 frozen verdict order (applied once on confirmation).
 # ===========================================================================

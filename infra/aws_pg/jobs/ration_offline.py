@@ -84,6 +84,15 @@ def main():
     assert v["verdict"] == "H_prescriptive", v
     ok("adjudicate_integration", verdict=v["verdict"])
 
+    # 5b. the harness-math functions the JOBS call by name resolve + run (catches module-attribution
+    #     bugs that py_compile + import cannot see — e.g. RC.ppl_goodness must exist on ration_core).
+    pw = [[3.0 * i, 10] for i in range(1, 40)]              # synthetic per-window [Σnll, n_tok]
+    g = RC.ppl_goodness(pw)
+    assert len(g) == len(pw) and g[0] > g[-1], "ppl_goodness wrong"
+    lc = RC.loss_ci(g, [x - 0.1 for x in g])
+    assert set(lc) >= {"E", "ci_lo", "ci_hi", "se", "n"}, lc
+    ok("harness_math_functions", ppl_goodness=True, loss_ci=True)
+
     # 6. the split is balanced on synthetic hashes
     import hashlib
     hashes = [hashlib.sha1(f"item{i}".encode()).hexdigest() for i in range(2000)]

@@ -193,11 +193,6 @@ def vqa_per_item(model, proc, task, rows, sub_install, device="cuda", n=None):
     return r["per_item"]
 
 
-def ppl_goodness(per_window):
-    """Per-window goodness = −mean-NLL (higher better) for the paired bootstrap."""
-    return [-(s / max(n, 1)) for s, n in per_window]
-
-
 def run_cell(name, b_bar, banks, model, proc, task, ppl_windows, vqa_rows, layers, L=L_STAR,
              do_vqa=True, n_vqa=N_VQA_CELL, precomputed_basis=None):
     """One policy cell at one budget: ppl per-window + MSE (+ optional VQA per-item), all under the
