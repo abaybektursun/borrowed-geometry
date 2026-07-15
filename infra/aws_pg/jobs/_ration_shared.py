@@ -118,7 +118,8 @@ def accumulate_sigma(model, proc, layers, windows, vqa_rows=None, task=None, L=L
         st["sum"] += x.sum(0)
         st["abs"] += x.abs().sum(0)
         st["n"] += x.shape[0]
-        return x.shape[0]
+        # NB: a forward_pre_hook must return None (or a new-args tuple). Returning a scalar would
+        # replace the layer inputs — a capture hook never modifies, so return nothing.
 
     h = layers[L].register_forward_pre_hook(hook, with_kwargs=True)
     try:

@@ -344,6 +344,32 @@ def substitutor_passthrough_and_substitute():
     assert holder.get("mse_cnt", 0) > 0, "MSE accumulator did not record"
 
 
+@check
+def capture_prehook_is_transparent():
+    """A Σ_x capture forward_pre_hook must NOT modify the forward — it returns None. Returning a value
+    would REPLACE the layer inputs (the run-5 bug: `return x.shape[0]` corrupted the forward)."""
+    import torch
+
+    class Blk(torch.nn.Module):
+        def forward(self, hidden_states):
+            return hidden_states * 2.0                       # non-identity → corruption is visible
+
+    layers = [Blk()]
+    state = {"n": 0}
+
+    def hook(_m, args, kwargs):
+        hs = args[0] if args else kwargs["hidden_states"]
+        state["n"] += hs.reshape(-1, hs.shape[-1]).shape[0]
+        # returns None → transparent (the capture pattern of _ration_shared.accumulate_sigma)
+
+    h = layers[0].register_forward_pre_hook(hook, with_kwargs=True)
+    x = torch.randn(1, 5, 8)
+    out = layers[0](x)
+    h.remove()
+    assert torch.equal(out, x * 2.0), "capture pre-hook corrupted the forward (returned non-None?)"
+    assert state["n"] == 5, "capture pre-hook did not accumulate row count"
+
+
 def main():
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
