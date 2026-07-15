@@ -94,16 +94,22 @@ def vqa_task_and_split():
 # ===========================================================================
 # Σ_x capture at L0 (blank-image ppl windows) → banks.
 # ===========================================================================
-def accumulate_sigma(model, proc, layers, windows, L=L_STAR, device="cuda"):
+N_SIGMA_VQA = 256                  # VQA items mixed into the Σ_x calibration (real-image ranges)
+
+
+def accumulate_sigma(model, proc, layers, windows, vqa_rows=None, task=None, L=L_STAR, device="cuda"):
     """(gram=Σxxᵀ, sum_x, absmean_sum, n) of the entering residual at layers[L], fp64 on device then
-    to CPU. Full-rank when n ≫ d (160 windows × ~512 tokens ≫ 2048)."""
+    to CPU. Calibrated on a MIX of blank-image ppl windows AND (if given) real-image VQA items so the
+    ±K_SIGMA·σ quantiser ranges fit BOTH modalities — the text-relevant ranges (which drive ppl) are
+    preserved; the image-relevant ranges widen to fit VQA, removing the blank-vs-real clip confound.
+    Standard representative-set calibration. Full-rank when n ≫ d."""
     import torch
 
-    from infra.aws_pg.jobs._specter_shared import build_ppl_item
+    from infra.aws_pg.jobs._specter_shared import build_ppl_item, build_vqa_item
     from infra.pg.inherit_core import _split_hidden
     st = {"gram": torch.zeros(D, D, dtype=torch.float64, device=device),
           "sum": torch.zeros(D, dtype=torch.float64, device=device),
-          "abs": torch.zeros(D, dtype=torch.float64, device=device), "n": 0}
+          "abs": torch.zeros(D, dtype=torch.float64, device=device), "n": 0, "n_ppl": 0, "n_vqa": 0}
 
     def hook(_m, args, kwargs):
         hs, _ = _split_hidden(args, kwargs)
@@ -112,6 +118,7 @@ def accumulate_sigma(model, proc, layers, windows, L=L_STAR, device="cuda"):
         st["sum"] += x.sum(0)
         st["abs"] += x.abs().sum(0)
         st["n"] += x.shape[0]
+        return x.shape[0]
 
     h = layers[L].register_forward_pre_hook(hook, with_kwargs=True)
     try:
@@ -119,10 +126,18 @@ def accumulate_sigma(model, proc, layers, windows, L=L_STAR, device="cuda"):
             item = build_ppl_item(model, proc, device, wd, contextlib.nullcontext, {})
             with torch.no_grad():
                 item["forward_fn"]()
+        st["n_ppl"] = st["n"]
+        if vqa_rows and task is not None:
+            for row in vqa_rows[:N_SIGMA_VQA]:
+                item = build_vqa_item(model, proc, device, row, task, contextlib.nullcontext, {})
+                with torch.no_grad():
+                    item["forward_fn"]()
+            st["n_vqa"] = st["n"] - st["n_ppl"]
     finally:
         h.remove()
     assert st["n"] > D, f"Σ_x rank-deficient: n={st['n']} ≤ d={D}"
-    return {"gram": st["gram"].cpu(), "sum": st["sum"].cpu(), "abs": st["abs"].cpu(), "n": st["n"]}
+    return {"gram": st["gram"].cpu(), "sum": st["sum"].cpu(), "abs": st["abs"].cpu(),
+            "n": st["n"], "n_ppl": st["n_ppl"], "n_vqa": st["n_vqa"]}
 
 
 def build_banks(qb, sigma_state, seed=1337):
@@ -273,12 +288,12 @@ def oracle_band_damage(banks, model, proc, task, ppl_windows, vqa_rows, layers, 
 # Per-layer Σ_x (Arm L) — one pass, 18 residual-capture hooks, so the layer sweep gives every
 # policy layer-matched quantiser ranges (fair test of whether the L0-Q BASIS transfers upward).
 # ===========================================================================
-def accumulate_sigma_all_layers(model, proc, layers, windows, device="cuda"):
-    """Return {L: {gram, sum, abs, n}} for every decoder layer, captured in ONE forward pass over the
-    blank-image ppl windows. Grams accumulate on-device fp64, moved to CPU at the end."""
+def accumulate_sigma_all_layers(model, proc, layers, windows, vqa_rows=None, task=None, device="cuda"):
+    """Return {L: {gram, sum, abs, n}} for every decoder layer, captured in ONE pass over the ppl
+    windows + (if given) VQA items — the same MIX calibration as accumulate_sigma, at every layer."""
     import torch
 
-    from infra.aws_pg.jobs._specter_shared import build_ppl_item
+    from infra.aws_pg.jobs._specter_shared import build_ppl_item, build_vqa_item
     from infra.pg.inherit_core import _split_hidden
     nL = len(layers)
     st = {L: {"gram": torch.zeros(D, D, dtype=torch.float64, device=device),
@@ -301,6 +316,11 @@ def accumulate_sigma_all_layers(model, proc, layers, windows, device="cuda"):
             item = build_ppl_item(model, proc, device, wd, contextlib.nullcontext, {})
             with torch.no_grad():
                 item["forward_fn"]()
+        if vqa_rows and task is not None:
+            for row in vqa_rows[:N_SIGMA_VQA]:
+                item = build_vqa_item(model, proc, device, row, task, contextlib.nullcontext, {})
+                with torch.no_grad():
+                    item["forward_fn"]()
     finally:
         for h in hs:
             h.remove()

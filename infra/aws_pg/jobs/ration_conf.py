@@ -103,7 +103,9 @@ def main():
         dr = fr[f"delta_range_{readout}"]
         rnd = sweep["random"][s][f"{readout}_loss"]["E"]
         random_saturated = bool(abs(rnd) < dr and abs(uni["E"]) < dr)
-        mirror = {"val": raw["variance"][s]["mse"] - raw["susceptibility"][s]["mse"]}
+        # mirror holds (variance is MSE-optimal) when variance_mse < susceptibility_mse, i.e. the
+        # excess susceptibility_mse − variance_mse is POSITIVE. adjudicate halts if val ≤ 0.
+        mirror = {"val": raw["susceptibility"][s]["mse"] - raw["variance"][s]["mse"]}
         verdict = RC.adjudicate_ration(E_vs_sinkaware=E_sa, E_vs_naive=E_nv, uniform_loss=uni,
                                        oracle_headroom=orc, delta_range=dr,
                                        random_saturated=random_saturated, mirror_mse_excess=mirror)

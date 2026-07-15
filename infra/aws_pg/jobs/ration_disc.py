@@ -80,11 +80,12 @@ def main():
           f"clean_ppl(disc-windows)={clean_ppl_disc:.4f}")
     dump()
 
-    # ---- STAGE 2: Σ_x + banks ----
-    sig = RS.accumulate_sigma(model, proc, layers, ppl_disc)
+    # ---- STAGE 2: Σ_x + banks (MIX calibration: ppl windows + real-image VQA items) ----
+    sig = RS.accumulate_sigma(model, proc, layers, ppl_disc, vqa_rows=vqa_disc, task=task)
     banks = RS.build_banks(RS.load_q_bank("/tmp/ration"), sig)
     rep["sigma_n_rows"] = sig["n"]
-    stage(f"Σ_x accumulated over {sig['n']} residual rows at L0")
+    rep["sigma_n_ppl"], rep["sigma_n_vqa"] = sig["n_ppl"], sig["n_vqa"]
+    stage(f"Σ_x accumulated over {sig['n']} rows at L0 (ppl {sig['n_ppl']} + vqa {sig['n_vqa']})")
 
     # ---- STAGE 3: sink detection ----
     sink_dirs = RS.detect_sink(banks)

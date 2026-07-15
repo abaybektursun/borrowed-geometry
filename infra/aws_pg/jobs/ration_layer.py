@@ -50,8 +50,8 @@ def main():
     rep["freeze"] = fr
     stage(f"loaded banks; per-layer Σ_x pass over {len(ppl_disc)} windows")
 
-    # per-layer Σ_x in ONE pass, on discovery windows (ranges must not peek at confirmation)
-    sig_all = RS.accumulate_sigma_all_layers(model, proc, layers, ppl_disc)
+    # per-layer Σ_x in ONE pass, MIX calibration (ppl + VQA), discovery only (no confirmation peek)
+    sig_all = RS.accumulate_sigma_all_layers(model, proc, layers, ppl_disc, vqa_rows=vqa_disc, task=task)
 
     # clean reference (passthrough at each layer is identical — one clean pass suffices)
     sub_i0, sub_h0 = RC.make_residual_substitutor(layers, 0)
