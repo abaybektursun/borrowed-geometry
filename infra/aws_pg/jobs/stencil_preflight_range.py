@@ -29,6 +29,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--subjects", type=int, default=1, help="discovery subjects to probe for range")
+    ap.add_argument("--no-full-ft", action="store_true", help="skip full-FT (fits 24GB A10G; free-LoRA range signal)")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -146,10 +147,13 @@ def main():
     rep["base_subject_acc"] = {s: base_subj[s]["acc"] for s in base_subj}
     _w()
 
+    probe_arms = [("free_lora", PROBE_RANK)]
+    if not a.no_full_ft:
+        probe_arms.append(("full_ft", 0))
     cells = []
     for s in roster["discovery"][:a.subjects]:
         tr_rows, _, evh = SS.subject_train_eval(mmlu[s]["test"])
-        for arm, rank in (("free_lora", PROBE_RANK), ("full_ft", 0)):
+        for arm, rank in probe_arms:
             SS.reset_model(model, snap)
             with timer.stage(f"cell_{arm}_{s}"):
                 cell = SS.adapt_and_eval(
