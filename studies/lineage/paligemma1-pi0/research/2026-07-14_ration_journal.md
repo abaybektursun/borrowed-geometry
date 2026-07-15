@@ -166,6 +166,37 @@ NOT land; the result CORRECTS that prior and draws the precise boundary of the m
 we did not have — `feedback_truth_is_the_win`). Reported in the plain register, neither spun nor
 softened. Confirmation will test this on the sealed half at the frozen (L0, b̄*).
 
+## 2026-07-14 · Discovery FROZEN (run 6, mix-calibrated) + oracle-ceiling finding
+
+Run 6 (mix Σ_x over 199,851 rows = 130,900 ppl + 68,951 VQA; hook-return bug fixed) completed clean.
+**FREEZE:** L*=L0, b̄*_ppl=**2**, b̄*_vqa=**8**, δ_range ppl=0.0628/vqa=0.0719, sink=1 Σ_x eigendir,
+banks + selections written to `results/ration_disc/out/ration_banks.pt`. Verdict prediction (logged
+@ `46f86e9`) stands: **H_energy-suffices**.
+
+**PPL (matched primary) — variance beats susceptibility at EVERY budget** (susc/var ppl-loss):
+b2 8.79/2.53 · b3 1.32/0.27 · b4 0.83/0.22 · b6 1.80/0.21 · b8 1.22/0.21. Mirror holds at the MDE
+budget (b=2: susc MSE 21200 ≫ var MSE 2098). **VQA (post-mix, now clean)** — variance preserves VQA
+(loss 0.02–0.03 for b≥4) while susceptibility is worse at aggressive budgets (susc 0.119 vs var 0.031
+at b=4); uniform (coord basis) still ~0.45 (energy concentrates in the eigenbasis, not coord axes).
+
+**New finding — the oracle is a mis-specified ceiling (Arm O):** allocating by MEASURED per-band
+Δbehavior ALSO starves energy (oracle@4b ppl-loss **44.69**, worse than uniform). So the failure is
+NOT specific to the Q map — *any* importance/sensitivity axis (Q eigenvalues OR measured damage)
+fails for compression, because it ignores reconstruction, and reconstruction (energy) governs
+behavior under the LARGE, unmatched perturbations compression creates. **Mechanistic core:** the Q
+operator's high-sensitivity directions carry LOW energy (SPECTER's "Q predicts damage where energy is
+flat" ⇒ Q ⊥ energy), so a Q-informed bit budget starves the high-energy directions → catastrophic
+reconstruction → behavior dies. Consequence: the "susceptibility-captures-X%-of-oracle-headroom"
+metric is void (variance beats the oracle); variance is near the true behavioral ceiling. This is a
+DEEPER, cleaner boundary than the spec anticipated — reported as the finding, not spun.
+
+**b̄* caveats (disclosed, verdict-robust):** b̄*_ppl=2 is the max-discrimination clean-regime budget
+(mirror holds, susc obliterated). b̄*_vqa=8 is a WEAK-discrimination point (the contaminated
+oracle-headroom rule picked it; susc/var both preserve VQA there) — so the VQA HEADLINE is the full
+rate–distortion curve (variance wins at b=4–8), not the single b̄*=8 point. The verdict
+(H_energy-suffices) is robust across the entire grid on both readouts; the frozen b̄* selections are
+honored (no post-hoc swap, `feedback_no_post_unblind_rule_swap`).
+
 **Reuse verified (file:line, grepped not transcribed):** `inherit_pg1.load_pg1` /
 `decoder_layers` / `eval_pg1` / `pg1_tasks` / `load_items` (`inherit_pg1.py:35,47,141,150,177`),
 `inherit_core._split_hidden` (`inherit_core.py:70`), `_specter_shared.{build_ppl_item,build_vqa_item,
