@@ -1,0 +1,196 @@
+# STENCIL — execution journal
+
+Living lab journal for the STENCIL pre-registration (`2026-07-14_stencil_spec.md`). Append at every
+milestone; never batch. Predictions logged **before** any unblind (§11). Truth-is-the-win register
+(`feedback_truth_is_the_win`): a VOID / H_energy-suffices lands in the same plain prose as a win.
+
+Base: `main` @ 94a34a3 (RATION merge). Worktree `../ntm-frozen-gemma-stencil`, branch `science/stencil`.
+
+---
+
+## Entry 1 — 2026-07-15 · spec understood, reused surfaces verified, pre-freeze amendments
+
+Read the spec end-to-end and verified every REUSED surface against the tree (not the ledger prose):
+
+- `relearn.py` — `make_adapter` is `W·x + (α/r)·(x@Bᵀ)@Aᵀ` with **A (out_d×r) the residual/output
+  factor, B (r×in_d)**; init B=0 ⇒ zero-delta at step 0; `attach_adapters` targets ALL 2-D linears.
+  `train_adapter_qa` = CE on the single answer-letter token (MMLU QA), seed-deterministic. ✓
+- `comwrite_core.py` — `RESIDUAL_SIDE` (o_proj/down_proj = **output**-side, residual_dim=out_d=2048);
+  `energy_fraction` (output-side `cap=‖UᵀΔW‖²/‖ΔW‖²` → a fixed-basis pin A=U gives 1 by construction);
+  `project_grad_residual` (Arm O; partition `‖into‖²+‖off‖²=‖g‖²`); `subspace_overlap` (T3). ✓
+- `inherit_pg1.py` — `load_pg1` (PG1 pt-224, bf16, **eager**, 18 layers d=2048); `pg1_tasks()` returns
+  **only (vqav2, coco_captions)**; `eval_pg1` (per-item VQA / corpus CIDEr under a hook ctx);
+  `accumulate_gram_pre` + `_ration_shared.accumulate_sigma_all_layers` (Σ_x at all 18 layers, 1 pass);
+  `ppl_gate`. ✓
+- `ration_core.py` — the (R,w) policy builders, `finalize_sigma`/`_sigma_eig` (Σ_x eigenbasis),
+  `paired_excess` (paired two-sided bootstrap = the E_adapt estimator), `adjudicate_ration` (branch-order
+  template). Q read from `carry_q_bank.pt` = **L0-only, dc/ppl, full d×d evecs materialized densely** via
+  `carry_core.materialize_q` (spectral completion of SPECTER's top-k spikes + subband bulk). ✓
+- `specter_core.py` — the matrix-free GGN operator (`make_residual_injector`, Fisher-logits products,
+  `lanczos`); SPECTER measured **only sites L0/L8/L14**. So no 18-layer Q bank exists yet. ✓
+- `text_eval.py` — `mmlu_blankimg` (PG1 in-dist 5-shot MMLU, per-subject + per_item + `item_filter`),
+  `clean_text_perplexity`, `mmlu_accuracy`. ✓
+- `battery_tasks.bootstrap_S_ci` (normalized S, independent resample). ✓
+
+### Load-bearing prior flag (T1 risk, from memory `reference_comwrite_instrument`)
+"full-weight MMLU probe has NO range on PG1 (INSTRUMENT-NULL)." PG1 (`paligemma-3b-pt-224`) is a
+**base, non-instruction-tuned** VLM → MMLU behavior may sit near-floor. This makes discovery's
+**task-gain range guard load-bearing**, and **VOID-no-range a live, legitimate landing** (§1.4). Not
+a reason to contort the design — a reason to run discovery honestly and re-pick tasks if needed.
+
+### Pre-freeze amendments (decided autonomously per `feedback_autonomous_research_specs`; documented, executed)
+
+- **A-STENCIL-1 (what "adaptation task" is).** `pg1_tasks()` (VQAv2/COCO) are open-ended/generation and
+  **cannot** be trained by relearn's 4-choice QA trainer. So the **adaptation tasks are MMLU subjects**
+  (relearn's native domain): fine-tune on a subject's rows; **task-gain** = held-out accuracy of that
+  subject (`mmlu_blankimg` + `item_filter`). The **forgetting battery** = { broad-MMLU (held-out
+  subjects) · VQAv2 (bounded) · COCO-CIDEr (bounded) · wikitext-ppl }. `pg1_tasks()` feeds the battery,
+  not the adaptation. This preserves every cited surface and the estimand.
+- **A-STENCIL-2 (paired estimator).** `E_adapt` uses `ration_core.paired_excess` (paired-cell two-sided
+  bootstrap), matching §7's "paired (task,seed) bootstrap" and RATION precedent; `bootstrap_S_ci` kept
+  for frontier normalization if a normalized S is wanted.
+- **A-STENCIL-3 (per-layer Q, shared o/down).** `U_sus^L` = the per-layer **layer-input** Q eigenbasis
+  (SPECTER dc/ppl operator, the RATION injection surface where Q⊥energy was established), applied to
+  BOTH `o_proj` and `down_proj` at layer L (both write the same 2048-dim residual). "Per matrix" in §2
+  = applied on each matrix's residual-facing (output) side.
+- **A-STENCIL-4 (high-rank ladder = the materialized-Q basis).** Materialized Q = top-k spikes +
+  subband completion; "top-r Q eigvecs" beyond k_stiff are completion directions. The ladder {5..679}
+  is faithful to the RATION-banked object; the discriminating regime is small r; high-r corroborates
+  where the sus/energy distinction washes out. `subspace_overlap(U_sus,U_energy)` re-checked per
+  (layer, rank).
+- **A-STENCIL-5 (fixed-basis pin, exact).** Output-side matrices: pin `A=U_policy[:,:r]` (out_d×r,
+  frozen), train `B` (init 0 ⇒ zero-delta start), `scale=α/r` with `α=r ⇒ scale=1`. Targets =
+  `o_proj`/`down_proj` across 18 layers ONLY (residual writers), NOT relearn's full 2-D scope.
+  free-LoRA uses the **same o/down scope** (fair reference); full-FT trains all decoder weights (ceiling).
+- **A-STENCIL-6 (bounded battery for fleet economy).** Forgetting evals bounded per cell (VQAv2 n≈200,
+  MMLU-broad bounded, ppl N≈120, COCO bounded); sizes + composite weights frozen on discovery.
+
+### Execution posture (phased, VOID-gated — honors "execute fully" without burning the fleet on a dead axis)
+1. implement + offline-validate (control plane + one cheap offline job);
+2. preflight + measure/bank Q (L1–17) & Σ_x (one GPU job);
+3. **discovery** — range guards + frontier scan → freeze r*, τ*, weights, layer-set. *This settles
+   VOID-no-range; if VOID, that is the complete answer and the confirmation fleet is not spent.*
+4. if range exists → confirmation + corroboration fleet (the large, authorized spend).
+
+---
+
+## Entry 2 — 2026-07-15 · Q-measurement recipe verified; revised range-gated ordering; new confound flags
+
+Mapped (verified, file:line) how the L0 Q was built and how to reproduce it at L1–17:
+- `carry_q_bank.pt` = **dense materialization of the SPECTER dc/ppl operator** via
+  `carry_core.materialize_q(U, lam, bulk, basis, sb)` (Q = UΛUᵀ + (I−UUᵀ)·B·diag(bulk)·Bᵀ·(I−UUᵀ)),
+  then `carry_core.stiff_split` (50%-trace k). **Realized L0: k_stiff=679, only 8 stable spikes.**
+- The operator bank exists **only at L0/L8/L14** (`specter_o` Arm-O). L1–17 must be measured fresh:
+  per layer — (a) harvest Σ (activation covariance) → `bispec_core.eig_bands` basis + `subband_slices`;
+  (b) GPU dc/ppl operator: 2×Lanczos(m=72) A1/A2 + `stable_spikes` + 16×8 Hutchinson sub-band traces;
+  (c) `band_bulk_from_traces`; (d) `materialize_q` + `stiff_split`; (e) bank the L-keyed split.
+- **Cost:** minimal dc/ppl path ≈ 0.4–0.7 GPU-h/layer → **~8–13 GPU-h for L1–17** + 17 cheap Σ harvests.
+
+**Two correctness traps to avoid (agent-flagged, load-bearing):**
+- `_carry_shared.load_completion_env` **hard-wires L0's Σ basis + sb for every key** (only correct for
+  L0; the L14 use was a non-load-bearing overlay). STENCIL pairs each layer's traces with **its own**
+  Σ basis + sb. → write a per-layer completion, do NOT call load_completion_env verbatim.
+- `bispec_sigma` Σ bank covers only L0/L14 → STENCIL harvests Σ at all 18 layers itself.
+
+**New confound flag — F-STENCIL-A (the completion bulk lives in the Σ eigenbasis).** Beyond the ~8
+spikes, Q's eigenvectors are Σ-subband directions ordered by per-subband susceptibility bulk. The
+Q⊥energy content is that high-susceptibility sub-bands need not be high-**energy** sub-bands (RATION's
+finding). Consequence: **the sus-vs-energy contrast has range where susceptibility reorders Σ's
+sub-bands away from energy order — measured per (layer,rank) by `contrast_range()`**. r* MUST be
+chosen where `subspace_overlap(U_sus,U_energy) ≪ 1`. If NO rank on any needed layer has contrast
+range, that is itself informative (the L0 Q⊥energy premise does not transfer up-stack) — a reported
+boundary, not a forced null. The energy arm uses the **centered** covariance C_x (RATION convention);
+the Q-completion basis uses the **uncentered** Σ (SPECTER/bispec convention) — both from one harvest.
+
+### Revised execution ordering (range-gated — front-load the cheap decisive test)
+The discovery **range guards** (full-FT gain range + unconstrained forgetting range, spec §5) use
+**full-FT / free-LoRA, which need NO Q bank**. So the load-bearing VOID-no-range question (sharp on
+PG1 per the COMWRITE T1 flag) is settled **first, cheaply**, before the ~10–28 GPU-h Q-banking:
+
+- **Phase A** (control-plane + 1 small GPU job): implement · offline gate · **preflight
+  (ppl≈22.43, zero-delta identity) + range-guard probe** (full-FT & free-LoRA on candidate MMLU
+  subjects → task-gain + forgetting battery). *Settles VOID-no-range.*
+- **Phase B** (~10–28 GPU-h, only if range exists): measure/bank Q(L1–17) + Σ_x + 7 policy bases;
+  `subspace_overlap(U_sus,U_energy)` contrast-range table.
+- **Phase C** (frontier scan on discovery tasks): freeze r*, τ*, composite weights, layer-set;
+  log §11 predictions before unblind.
+- **Phase D** (large): unblind confirmation E_adapt + corroboration arms R/N/L/G/W/O.
+
+This is faithful to the spec's runbook (§9) and VOID branches (§1.4) — a VOID at Phase A is a
+COMPLETE program landing (the axis has no room to move), not a skip. If range exists, all phases run.
+
+`stencil_core.py` written + py_compiles. Next: weight-free dry-run tests (the §9 logic gate).
+
+---
+
+## Entry 3 — 2026-07-15 · confound audit (goal step 2); the dominant risk is subspace-level Q⊥energy
+
+Adversarial pass over T1–T9 + my amendments + the implementation. Findings, most load-bearing first:
+
+- **C5 (DOMINANT) — RATION established Q⊥energy at the ALLOCATION level; STENCIL needs it at the
+  SUBSPACE level.** RATION's "random-λ ≈ uniform vs true-λ catastrophe" is about the eigenVALUE
+  water-filling *in* the Q eigenbasis — not that the top-r Q eigenVECTORS span a different subspace
+  than the top-r Σ eigenvectors. The materialized Q is UΛUᵀ + Σ-basis bulk: only the ~8 spikes are
+  genuinely off the Σ eigenbasis; the rest are Σ-directions **re-ordered by per-subband
+  susceptibility**. So the sus/energy *subspace* contrast has range iff high-susceptibility
+  sub-bands ≠ high-variance sub-bands (plausibly true — RATION's finding — but NOT guaranteed, and
+  strongest at small r where the spikes dominate). **This is measured in-run by `contrast_range()`
+  per (layer, rank); r* is chosen where `subspace_overlap(U_sus,U_energy) ≪ 1`. If overlap ≈ 1 at all
+  useful ranks, the honest landing is "the susceptibility ordering yields no distinct top-subspace
+  from energy" — a real boundary (the map is diagnostic at the allocation level but not separable as
+  a subspace), NOT a forced null.** Does not confound the primary contrast (both arms use the same
+  per-layer bank); it bounds whether the contrast *can* discriminate. Logged to the §11 grid.
+- **C3 — composite-forgetting weights must be blind to the contrast (garden-path).** FROZEN RULE:
+  **equal weights over the battery components that show forgetting range on discovery** (a component
+  is dropped iff its base value is degenerate or it shows no discovery forgetting range); never tuned
+  to maximize the sus−energy gap. Chosen on discovery tasks only, blind to confirmation. Implemented
+  as `weights = {c: 1.0 for retained c}`.
+- **C1 — scale asymmetry fixed-basis vs free-LoRA.** Fixed-basis A columns are unit-norm; relearn's
+  free-LoRA A~N(0,1/r) columns have norm ≈√(out_d/r). Same lr ⇒ different effective step. Does NOT
+  confound the PRIMARY contrast (sus/energy both unit-norm A, identical scale/lr) — it only means
+  free-LoRA (a *reference*, not the target) may sit at a different effective lr on the frontier.
+  Disclosed; free-LoRA read as an envelope, not a matched arm.
+- **C6 — full-FT bf16 instability.** AdamW on bf16 decoder params (no fp32 master) can under-update.
+  full-FT is the ceiling/range signal, not the primary; free-LoRA (fp32 adapter masters) is the clean
+  unconstrained reference. Range guard reads `max(full_ft, free_lora)` gain/forget. If full-FT is
+  unstable it is disclosed and free-LoRA carries the range signal. (fp32-cast decoder is the fallback.)
+- **C7 — MMLU near-chance on PG1 base ⇒ small/noisy task-gain.** Eval-half ~90 items → binomial SE
+  ~5%; a 3–5pt gain is ~1 SE. Mitigation: adequate eval sets + ≥3 seeds + paired; discovery checks
+  power; feeds VOID-no-range honestly (the COMWRITE T1 flag lives here).
+- **C8 — iso-gain interpolation under non-monotone trajectories.** `interp_forget_at_gain` sorts by
+  gain and takes the max-forget branch on gain-ties (conservative, applied identically to all arms);
+  the full trajectory (Fig 6) is always reported so the reader sees raw curves, not just the point.
+- **C4/C9/C10 — checked, benign.** Per-layer Q shared o/down is identical across arms (no contrast
+  confound); broad-MMLU probe is subject-disjoint from adaptation (build_roster asserts); the banks
+  job will carry carry_scope's materialization-fidelity gate (`vᵀQv == closed-form < 1e-8`).
+
+**Two legitimate pre-primary boundaries exist** (VOID-no-range at Phase A · no-contrast-range at
+Phase B); both are complete, informative landings per the epistemics — not failures. The primary
+E_adapt is a real test only if both gates pass. Explore widely, claim narrowly.
+
+---
+
+## Entry 4 — 2026-07-15 · build state; offline gate caught 5 real bugs (the gate works)
+
+**Implemented (control-plane, py_compiles):**
+- `infra/pg/stencil_core.py` — fixed-basis adapter (A=U_policy pinned buffer, B trained), 7 policy-basis
+  builders, composite forgetting, iso-gain interpolation, natural-write census, contrast-range gate,
+  `adjudicate_stencil`, reference-arm attach (free-LoRA o/down scope, full-FT decoder blocks),
+  `train_with_trajectory` (frozen relearn recipe + checkpoint hook), `detach_adapters`.
+- `infra/pg/tests/test_stencil_core.py` — 24 weight-free dry-run tests (§9 logic gate).
+- `infra/aws_pg/jobs/_stencil_shared.py` — PG1 load, MMLU subject roster + splits, bounded forgetting
+  battery, `adapt_and_eval` driver, snapshot/reset (fleet-wide between-cell reset).
+- `infra/aws_pg/jobs/stencil_offline.py` — the offline gate (CPU).
+- `infra/aws_pg/jobs/stencil_preflight_range.py` — preflight + range guard (GPU).
+
+**Offline gate caught 5 real bugs** (exactly its job; each fixed): (1) degenerate-basis fallback never
+fired (strict orthonormal assert raised before the guard → pre-check the arm's source finiteness);
+(2)+(3) fp32-A / fp32-projection tolerances too tight vs double refs; (4) `.numpy()` on a grad param
+(→ `.detach()`); (5) test leading-dot vs mock naming. Also hardened `build_roster` to size-sorted
+(robust to the row-count threshold). Re-running to green.
+
+**Execution state:** Phase A pending offline-green. Phases B (Q banking, ~10–28 GPU-h), C (discovery),
+D (confirm+corroboration) are GATED on the Phase-A range result — not written speculatively, since a
+VOID-no-range landing (a live risk on base PG1) makes them scientifically moot. The banks-job template
+is mapped (`specter_o.py:98-206` + `carry_core.materialize_q`/`stiff_split`); it will validate by
+reproducing the banked L0 Q before measuring L1–17.
