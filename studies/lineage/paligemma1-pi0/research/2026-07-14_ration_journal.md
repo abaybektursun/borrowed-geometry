@@ -248,6 +248,33 @@ predictor), not a **prescription** (compression-budget allocator), because impor
 compression creates unmatched perturbations governed by reconstruction. IFF practical-bar NOT cleared
 → a bounded, complete truth. Adversarial critic auditing the headline before it is banked.
 
+## 2026-07-14 · Adversarial critic — headline SURVIVES; execution closeout
+
+An independent adversarial agent audited the ppl `H_energy-suffices` headline against the artifacts
+(critic-before-belief, Principle #9), instructed to REFUTE. Every number reconciled from source:
+- **Firewall clean** — δ_range (3.0×SE(uniform@8 discovery)=0.0628, reproduced to 1e-12), b̄*
+  (policy-agnostic argmax-headroom; susceptibility never in the selector), sink, oracle_w all from
+  discovery; conf loads the frozen banks. No sealed number touches any selection.
+- **Paired E** correct: −6.1727 = −(8.7711−2.5984) on the 149 conf windows, item-paired, CI excludes
+  0 by ~174 SE; frozen branch order, applied once.
+- **Mirror** holds at b̄*=2 by ~9× (+18982) and gates the verdict (branch 2, before the H-branches).
+- **Mechanism isolated by the `random` control** (NEW leverage from the audit): same Q basis, shuffled
+  λ → MSE 5692 ≈ uniform 5800, vs susceptibility 21103 → the catastrophe is the λ-ORDERING
+  anti-aligned with energy, NOT the rotation and NOT a quantiser bug. Q ⊥ energy read directly.
+- **Oracle** strengthens (no importance axis beats energy); range guard passed on a genuinely
+  sensitive regime (uniform 8.84 vs variance 2.54, 6.3-nat spread; random not saturated).
+
+**Verdict: the ppl headline SURVIVES; nothing to re-run or re-scope.** Two disclosures folded into the
+result doc R7 + limitations: (i) the VQA `halt-miswired` LABEL is a misnomer — it is the benign
+clip-dominated regime (the mirror is a valid bug-detector only at b≤4); (ii) the refutation is of
+susceptibility as a **standalone** compression axis — a within-level-set energy+susceptibility HYBRID
+is untested and is the honest boundary of "diagnostic, not prescription."
+
+**Execution complete, end-to-end.** Freeze `ration-v1` → D-suite 13/13 → offline gate 6/6 → preflight
+bit-exact → discovery/freeze (6 runs, every failure instrument-not-science, all regression-guarded) →
+sealed confirmation → arms R/M/S/L/O/K → 6-figure suite → adversarial critic → result +
+RESEARCH_INDEX + README. Fleet clean ($0 idle); nothing trained; ~a few GPU-h on one L40S.
+
 **Reuse verified (file:line, grepped not transcribed):** `inherit_pg1.load_pg1` /
 `decoder_layers` / `eval_pg1` / `pg1_tasks` / `load_items` (`inherit_pg1.py:35,47,141,150,177`),
 `inherit_core._split_hidden` (`inherit_core.py:70`), `_specter_shared.{build_ppl_item,build_vqa_item,

@@ -65,14 +65,19 @@ susceptibility on **both** behavior and reconstruction — the two-regime *disso
 wins behavior while losing MSE) appears **nowhere**. The quantiser is correctly wired (the control
 passes); the axes simply agree.
 
-**R3 — the mechanism: importance ⊥ energy, so importance-allocation starves reconstruction.** Q ranks
-directions by curvature, not variance, and SPECTER already showed Q predicts damage *where energy is
-flat* — i.e. Q's high-sensitivity directions carry **low energy**. A Q-informed budget therefore gives
-few bits (large quantisation error) to high-**energy**/low-sensitivity directions, producing 10× worse
-reconstruction (R2). Under compression the perturbations are **large and unmatched** (you choose the
-error size per direction), and the local quadratic susceptibility does not govern them — **reconstruction
-(energy) does**. This is the precise boundary of the two-regime law's reach: valid for matched
-(small) perturbations, silent for the unmatched (large) perturbations that resource allocation creates.
+**R3 — the mechanism: importance ⊥ energy, so importance-allocation starves reconstruction, and the
+`random` control isolates it to the ORDERING.** Q ranks directions by curvature, not variance, and
+SPECTER already showed Q predicts damage *where energy is flat* — i.e. Q's high-sensitivity directions
+carry **low energy**. A Q-informed budget therefore gives few bits (large quantisation error) to
+high-**energy**/low-sensitivity directions, producing 10× worse reconstruction (R2). The isolation is
+clean: the **random** control uses the *same* Q eigenbasis but *shuffles* the eigenvalues, and it
+reconstructs fine — MSE **5692 ≈ uniform 5800** — whereas susceptibility (same basis, *true* λ order)
+gives **21103**. So the catastrophe is neither the rotation nor a quantiser bug; it is the
+**λ-ordering being anti-aligned with in-basis energy** — Q ⊥ energy, read directly off the data. Under
+compression the perturbations are **large and unmatched** (you choose the error size per direction),
+and the local quadratic susceptibility does not govern them — **reconstruction (energy) does**. This is
+the precise boundary of the two-regime law's reach: valid for matched (small) perturbations, silent for
+the unmatched (large) perturbations that resource allocation creates.
 
 **R4 — the map transfers as a prescription NOWHERE up the stack (Arm L).** Applying the L0-Q basis at
 each of the 18 layers, the ppl excess E(susc − sink-aware) is **negative at every layer** (CI excludes
@@ -92,14 +97,17 @@ preserves VQA to ≤0.02). Honest scope: no KV-Q is banked, so this demonstrates
 *machinery* reaching the high-value long-context-memory setting; the map-transfer to KV is a follow-up.
 
 **R7 — the VQA transfer leg: a disclosed selection limitation, corroborating in the curve.** At the
-frozen b̄*_vqa=8 the VQA verdict is `halt-miswired` — the mirror **inverts** (var MSE > susc MSE)
-because at 8 bits **clipping**, not quantisation, dominates MSE, so variance is not Eckart-Young-optimal
-there (the mirror holds at b≤4 and inverts at b≥6 — Fig 2). The frozen (oracle-contaminated)
-headroom rule landed b̄*_vqa in this clip regime, where the VQA excess is null (+0.007, CI straddles 0 —
-both policies preserve VQA at 8 bits). The VQA **allocation** signal lives in the curve: at b̄=4 variance
+frozen b̄*_vqa=8 the adjudicator returns the label `halt-miswired`, but that label is a **misnomer here**:
+the mirror positive control is a valid wiring-bug detector only in the quantisation-dominated regime
+(b≤4, where it holds: +18982/+1619/+1021 at b=2/3/4), and it **inverts** at b≥6 (−170/−232) not because
+the quantiser is broken but because at fine budgets **clipping**, not the quantisation step, dominates
+MSE, so variance is no longer Eckart-Young-optimal (Fig 2). The frozen (oracle-contaminated) headroom
+rule landed b̄*_vqa=8 in this clip regime, where the VQA excess is null (+0.007, CI straddles 0 — both
+policies preserve VQA at 8 bits). The VQA **allocation** signal lives in the curve: at b̄=4 variance
 beats susceptibility on VQA (loss 0.03 vs 0.08). We honor the frozen b̄* (no post-hoc swap) and report
-the VQA leg as corroborating the ppl finding through the rate–distortion curve, with the single-point
-b̄*=8 verdict disclosed as instrument-invalid in the clip regime.
+the VQA leg as **clip-regime-invalid at the single point b̄*=8** (not a wiring bug) that corroborates the
+ppl finding through the rate–distortion curve. The mirror-as-bug-detector should be gated to b≤4 in the
+successor spec.
 
 **Robustness.** The sealed confirmation reproduces discovery to the digit (susc/var ppl-loss at b̄=2:
 8.77/2.54 sealed vs 8.79/2.53 discovery). Sink = 1 Σ_x eigendirection (coord 738 dominant), so
@@ -130,9 +138,15 @@ winning). (2) The oracle is a mis-specified ceiling (importance-weighted, ignore
 δ_range 0.063 establishes range independently). (3) Weights stay full precision — this is an
 activation-allocation-axis result, not a claim about weight compression or beating production
 quantisers (GPTQ/QuaRot/KIVI); the weight-space pullback of Q is the named follow-up. (4) PG1 only;
-no PG2 number enters. (5) A susceptibility×energy *hybrid* allocation (protect high-energy AND
-high-sensitivity) is unrun and is the natural next question — but note the oracle result (R5) bounds
-how much a behavior-informed axis can add over pure energy.
+no PG2 number enters. (5) **The precise scope of the refutation** (the honest boundary,
+per the adversarial critic): what is decisively dead is susceptibility as a **standalone** compression
+axis — pure water-fill by λ vs energy. A **within-level-set hybrid** — protect high-energy directions
+first, then break energy ties by susceptibility — is *untested*, and is the one setting where the
+two-regime law's matched-perturbation premise actually holds (perturbations are matched *within* an
+energy level set). It does not rescue the pre-registered H_prescriptive (the map cannot spend a budget
+on its own), but "diagnostic, not prescription" is bounded to the standalone axis; the hybrid is the
+natural successor — though the oracle result (R5) bounds how much *any* behavior-informed axis can add
+over pure energy.
 
 ---
 
