@@ -194,3 +194,27 @@ D (confirm+corroboration) are GATED on the Phase-A range result — not written 
 VOID-no-range landing (a live risk on base PG1) makes them scientifically moot. The banks-job template
 is mapped (`specter_o.py:98-206` + `carry_core.materialize_q`/`stiff_split`); it will validate by
 reproducing the banked L0 Q before measuring L1–17.
+
+---
+
+## Entry 5 — 2026-07-15 · offline gate GREEN; Phase A (preflight+range) launched; banks job implemented
+
+- **Offline gate GREEN** (`results/stencil_offline`, exit 0, 3.5 min CPU): 21/21 dry-run tests + real
+  MMLU roster/splits/battery plumbing. Roster (28 eligible subjects): discovery = {professional_law,
+  professional_psychology, high_school_psychology, high_school_macroeconomics}; sealed-confirm =
+  {moral_scenarios, miscellaneous, elementary_mathematics, moral_disputes}; broad-MMLU probe =
+  {prehistory, philosophy, high_school_biology, nutrition, professional_accounting,
+  professional_medicine}. professional_law: 755 train + 779 eval examples. Census wiring correct
+  (planted-energy fraction = 1.0; others at chance floor). Committed @ 1415cf4.
+- **Phase A launched** (`results/stencil_prerange`, g6e.8xlarge L40S, --subjects 2): preflight
+  (ppl≈anchor, banked-Q, zero-delta identity, trajectory-trainer≡relearn) + the range guard
+  (free-LoRA@150 + full-FT on 2 discovery subjects → task-gain + forgetting frontier). **This
+  settles VOID-no-range** before any Q banking. Weight sync done (3m17s); Python running.
+- **Phase-B banks job implemented** (`stencil_banks.py`, committed fd4d45b; NOT yet run — gated on
+  range): Q@L1–17 via the SPECTER dc/ppl operator recipe + Σ_x + policy bases + closed-form
+  fidelity gate + L0-reproduction self-check.
+
+**Awaiting the pivotal range result.** PROCEED → banks(L0 self-check → L1–17) → discovery → confirm.
+VOID-no-range → write the boundary (a complete landing). Phases C/D jobs deferred until the gate
+resolves (not built speculatively — a VOID would moot them, and context is reserved for driving the
+execution + interpreting results across phases).
