@@ -456,22 +456,26 @@ def attach_arm(lm, arm, banks, rank, alpha, seed=SEED):
 
 
 # ===========================================================================
-# Trajectory trainer — relearn.train_adapter_qa's FROZEN recipe with checkpoint evals, so the
-# iso-competence forgetting interpolation (§6, T5) reads forgetting along the training curve.
-# Amendment A-STENCIL-7: identical optimizer/schedule/CE/seed to relearn.train_adapter_qa; a
-# checkpoint hook is the ONLY addition. Equivalence to the frozen trainer (checkpoints=[]) is
-# asserted at preflight against relearn.train_adapter_qa on the same inputs.
+# Trajectory trainer — relearn.train_adapter_qa's FROZEN optimizer/schedule/CE/seed with checkpoint
+# evals (for the iso-gain interpolation, §6/T5) AND the PG1-correct forward.
+# Amendment A-STENCIL-8: PG1 is a VLM — the in-distribution forward carries a BLANK gray image (256
+# image tokens), IDENTICAL to the eval instrument `text_eval.mmlu_blankimg` (full processor, left-pad,
+# logits_to_keep=1, CE on the single answer-letter token). relearn.train_adapter_qa's TEXT-ONLY
+# forward is correct for its pure-LM host (gemma-2-2b) but is OOD for PG1 and would mismatch the
+# eval forward. Everything else (AdamW + cosine-warmup, seed-determinism, CE target) is verbatim.
 # ===========================================================================
-def train_with_trajectory(model, tokenizer, device, examples, *, lr, epochs, batch_size,
+def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_size,
                           warmup_ratio, seed, max_steps=None, micro_batch=None,
-                          checkpoint_steps=(), eval_fn=None):
-    """The relearn.train_adapter_qa loop (verbatim recipe: AdamW + cosine-warmup, CE on the single
-    answer-letter token, deterministic in `seed`), with an optional `eval_fn(model, step)->dict`
-    called after the optimizer step at each `checkpoint_steps` step (model set back to train() after).
+                          checkpoint_steps=(), eval_fn=None, gray=128):
+    """The relearn recipe (AdamW + cosine-warmup, CE on the answer-letter token, deterministic in
+    `seed`) on the PG1 blank-image in-distribution forward (matches `mmlu_blankimg`), with an optional
+    `eval_fn(model, step)->dict` called after the optimizer step at each `checkpoint_steps` step.
     Returns the relearn stats dict PLUS 'trajectory': [{step, **eval_fn(...)}]."""
     import math
 
+    import numpy as np
     import torch
+    from PIL import Image
 
     from infra.pg import relearn as RL
 
@@ -483,11 +487,14 @@ def train_with_trajectory(model, tokenizer, device, examples, *, lr, epochs, bat
             return 0.5 * (1.0 + math.cos(math.pi * min(1.0, p)))
         return torch.optim.lr_scheduler.LambdaLR(opt, f)
 
-    letters = RL.letter_token_ids(tokenizer)
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    orig_side = tokenizer.padding_side
-    tokenizer.padding_side = "left"
+    tok = proc.tokenizer
+    letters = RL.letter_token_ids(tok)
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+    orig_side = tok.padding_side
+    tok.padding_side = "left"                                   # -1 is the real last token (mmlu_blankimg)
+    gray_img = Image.fromarray(np.full((224, 224, 3), gray, dtype=np.uint8))
+    img_dtype = next(model.parameters()).dtype
 
     prompts = [e["prompt"] for e in examples]
     targets = [letters[e["answer_idx"]] for e in examples]
@@ -513,18 +520,18 @@ def train_with_trajectory(model, tokenizer, device, examples, *, lr, epochs, bat
             step_loss = 0.0
             for ms in range(0, len(idx), mb):
                 midx = idx[ms:ms + mb]
-                enc = tokenizer([prompts[i] for i in midx], return_tensors="pt",
-                                padding=True, add_special_tokens=True).to(device)
-                pos = enc["attention_mask"].long().cumsum(-1) - 1
-                pos = pos.masked_fill(enc["attention_mask"] == 0, 1)
+                inp = proc(text=[prompts[i] for i in midx], images=[gray_img] * len(midx),
+                           return_tensors="pt", padding="longest").to(device)
+                inp["pixel_values"] = inp["pixel_values"].to(img_dtype)
                 tgt = torch.tensor([targets[i] for i in midx], device=device)
-                last = model(**enc, position_ids=pos, logits_to_keep=1).logits[:, -1, :]
+                last = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                             pixel_values=inp["pixel_values"], logits_to_keep=1).logits[:, -1, :]
                 loss = (torch.nn.functional.cross_entropy(last.float(), tgt)
                         * (len(midx) / len(idx)))
                 assert torch.isfinite(loss), f"non-finite loss at step {step} — HALT"
                 loss.backward()
                 step_loss += float(loss.item())
-                tokens_seen += int(enc["attention_mask"].sum().item())
+                tokens_seen += int(inp["attention_mask"].sum().item())
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
@@ -539,7 +546,7 @@ def train_with_trajectory(model, tokenizer, device, examples, *, lr, epochs, bat
         if done:
             break
     model.eval()
-    tokenizer.padding_side = orig_side
+    tok.padding_side = orig_side
     last_ep = losses[-n_batches:] if len(losses) >= n_batches else losses
     return {"steps": step, "final_loss": losses[-1] if losses else None,
             "mean_loss_last_epoch": sum(last_ep) / len(last_ep) if last_ep else None,

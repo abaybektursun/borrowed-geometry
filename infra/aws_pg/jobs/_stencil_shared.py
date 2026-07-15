@@ -231,7 +231,7 @@ def adapt_and_eval(model, proc, device, *, arm, banks, rank, alpha, subject_rows
                 "forgetting": comp["composite"], "per_component": comp["per_component"], "battery": batt}
 
     stats = SC.train_with_trajectory(
-        model, proc.tokenizer, device, examples, lr=recipe["lr"], epochs=recipe["epochs"],
+        model, proc, device, examples, lr=recipe["lr"], epochs=recipe["epochs"],
         batch_size=recipe["batch_size"], warmup_ratio=recipe["warmup_ratio"], seed=seed,
         max_steps=total, micro_batch=recipe.get("micro_batch"), checkpoint_steps=cps, eval_fn=_eval)
     return {"arm": arm, "rank": rank, "alpha": alpha,

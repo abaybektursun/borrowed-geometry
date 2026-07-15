@@ -214,6 +214,21 @@ reproducing the banked L0 Q before measuring L1–17.
   range): Q@L1–17 via the SPECTER dc/ppl operator recipe + Σ_x + policy bases + closed-form
   fidelity gate + L0-reproduction self-check.
 
+### Amendment A-STENCIL-8 (2026-07-15) — PG1 trains on the BLANK-IMAGE forward (GPU bug + design fix)
+
+Phase A crashed in preflight: `ValueError: Image features and image tokens do not match, tokens: 0,
+features: 256`. Root cause was a preflight bug (tokenizer-only ids + pixel_values), but it exposed a
+**real design issue**: `relearn.train_adapter_qa` does a **text-only** forward (correct for its pure-LM
+host gemma-2-2b), while every STENCIL eval (`mmlu_blankimg`, VQA, the battery) uses the **blank-image
+in-distribution** forward. Training and eval on *different* forwards would break the task-gain signal.
+**Fix:** `train_with_trajectory` now uses the PG1 blank-image forward **identical to `mmlu_blankimg`**
+(full processor, gray-128 image, left-pad, `logits_to_keep=1`, CE on the answer-letter token) — so
+train and eval share one forward. The frozen relearn recipe (AdamW + cosine-warmup + seed) is
+unchanged; only the forward modality is PG1-corrected. The preflight traj-equiv-vs-relearn check is
+retired (the forwards deliberately differ) and replaced by a blank-image-trainer sanity gate. This is
+the class of bug the offline gate cannot catch (no model forward) — exactly why the GPU preflight
+exists. Fix committed; Phase A re-launching.
+
 **Awaiting the pivotal range result.** PROCEED → banks(L0 self-check → L1–17) → discovery → confirm.
 VOID-no-range → write the boundary (a complete landing). Phases C/D jobs deferred until the gate
 resolves (not built speculatively — a VOID would moot them, and context is reserved for driving the
