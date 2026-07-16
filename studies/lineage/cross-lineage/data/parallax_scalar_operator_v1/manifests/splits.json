@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "task_counts": {
+    "rel_a_spatial_selection_operator_scalar_v1": {
+      "confirmation_eval": 8
+    }
+  },
+  "total_items": 8
+}
