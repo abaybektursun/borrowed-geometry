@@ -58,6 +58,7 @@ def build_report(root: Path) -> dict[str, Any]:
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
     pi_freeze_path = cross / "config/parallax_pi_sidecar_freeze_v1.json"
+    g1_freeze_path = cross / "config/parallax_g1_freeze_v1.json"
     required_preflight = [
         root / "infra/vast/parallax/parallax_entities.py",
         root / "infra/vast/parallax/parallax_tasks.py",
@@ -65,6 +66,11 @@ def build_report(root: Path) -> dict[str, Any]:
         root / "infra/vast/parallax/parallax_towers.py",
         root / "infra/vast/parallax/parallax_adjudicate.py",
         root / "infra/vast/parallax/preflight.py",
+        root / "infra/vast/parallax/g1_common.py",
+        root / "infra/vast/parallax/g1_core.py",
+        root / "infra/vast/parallax/g1_pi.py",
+        root / "infra/vast/parallax/g1_adjudicate.py",
+        root / "infra/vast/parallax/g1_sequence.py",
         root / "infra/vast/parallax_run.py",
     ]
 
@@ -302,6 +308,25 @@ def build_report(root: Path) -> dict[str, Any]:
         not pi_freeze_errors,
         {"manifest": str(pi_freeze_path.relative_to(root)), "errors": pi_freeze_errors},
         "The incompatible native pi wrapper dependency must remain isolated and content-frozen before G1.",
+    )
+    g1_freeze = _json_or_none(g1_freeze_path)
+    g1_freeze_errors: list[str] = []
+    if g1_freeze is None or g1_freeze.get("status") != "FROZEN_BEFORE_G1":
+        g1_freeze_errors.append("G1 freeze missing or not frozen")
+    else:
+        row = g1_freeze.get("anchor_contract", {})
+        path = root / str(row.get("path", ""))
+        if not path.is_file() or sha256_file(path) != row.get("sha256"):
+            g1_freeze_errors.append("G1 anchor contract missing or SHA mismatch")
+        for module in g1_freeze.get("entry_points", {}).values():
+            module_path = root / (str(module).replace(".", "/") + ".py")
+            if not module_path.is_file():
+                g1_freeze_errors.append(f"G1 entry point missing: {module}")
+    check(
+        "g1_runner_frozen",
+        not g1_freeze_errors,
+        {"manifest": str(g1_freeze_path.relative_to(root)), "errors": g1_freeze_errors},
+        "Both firewalled G1 runtimes and their paired adjudicator must be frozen before H100 science.",
     )
     check(
         "executable_preflight_entrypoints",

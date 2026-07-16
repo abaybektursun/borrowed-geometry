@@ -77,3 +77,30 @@ reports and altered effective SSH access. Any H100 input uses a key registered
 before instance creation, and the key is revoked during cleanup. The preflight
 re-hashes every local model file; its output returns by direct SSH and must be
 verified on the durable volume before the smoke can turn green.
+
+## Frozen G1 sequence
+
+The first scientific action is one sequential, stop-on-error G1 sequence on the
+same Vast H100 that passed its instance-bound preflight. The sequence runs the
+primary core rail, the isolated native pi rail, the supporting core rail, and
+only then the paired adjudicator. Core and pi subprocesses receive mutually
+exclusive `PYTHONPATH` values; neither runtime can see the other's packages.
+
+```bash
+python -m infra.vast.parallax.g1_sequence \
+  --root /workspace/parallax/source \
+  --matrix /workspace/parallax/source/studies/lineage/cross-lineage/config/parallax_matrix.yaml \
+  --anchors /workspace/parallax/source/studies/lineage/cross-lineage/config/parallax_g1_anchors_v1.yaml \
+  --cache-root /workspace/.hf_home/hub \
+  --task-root /workspace/parallax/tasks/parallax_tasks_v1 \
+  --core-site /workspace/parallax/runtime/core/site-packages \
+  --pi-site /workspace/parallax/runtime/pi/site-packages \
+  --instance-id "$VAST_CONTAINER_ID" \
+  --output-dir /workspace/parallax/results/paired-g1
+```
+
+Any failed hook, strict weight load, cache contract, prompt/image contract, or
+preprocessing comparison stops the sequence and still produces a hashed failure
+packet. A green result licenses only the registered shared-SigLIP bridge. It
+does not merge the Gemma-1 primary lineage and Gemma-2 supporting lineage, and
+it never compares their raw language weights or logits.
