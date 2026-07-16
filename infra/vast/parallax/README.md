@@ -7,6 +7,34 @@ one all-region, on-demand H100.
 
 ## Refusal boundary
 
+As of execution freeze v6, every older manual launch path is revoked. Research
+compute is `NO_GO` until the lifecycle live rehearsal is green. The guarded
+launcher selects the live offer itself; it does not accept offer IDs from a
+caller, and future H100 scopes therefore use the literal cheapest suitable
+all-region H100 visible at the moment of creation.
+
+Every created instance gets two provider-side guards in its on-start command:
+a 90-second bootstrap orphan guard and an absolute runtime TTL. The cheap
+persistent-volume gateway must then arm a detached supervisor before the local
+launcher releases ownership. While the job runs, atomic artifacts are mirrored
+to the volume every 0.5--5 seconds and an independent process watches a
+heartbeat that does not share the artifact-copy thread.
+
+The terminal ordering is fixed:
+
+1. Verify required sentinels and a content-addressed manifest on the volume.
+2. Request worker `STOP` so compute billing ends.
+3. Request worker `DESTROY` to remove scratch storage.
+4. Fsync the lifecycle receipt to the volume.
+5. Destroy the gateway from its per-instance API key.
+
+If durability is unproven, the system never destroys the only copy: it stops
+the worker and preserves its disk. If the supervisor hangs or dies, the
+detached watchdog stops the worker and destroys the gateway. If both control
+processes fail, the provider guards act without a laptop or account-wide API
+key. An unexpected Python exception requests `STOP` immediately rather than
+waiting for either fallback.
+
 - The market audit is read-only and writes a sanitized decision record.
 - H100-local disk is disposable scratch. The persistent Vast volume is the
   system of record for large artifacts.

@@ -1,0 +1,591 @@
+"""The only authorized PARALLAX Vast launcher.
+
+This launcher fails closed: both instances receive provider-native TTL guards,
+the detached volume-gateway supervisor must arm successfully, and any bootstrap
+failure tears down every created instance before returning.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .artifacts import atomic_json, sha256_file
+from .lifecycle_supervisor import LifecycleError, validate_runtime_contract
+
+
+LIFECYCLE_SOURCE_FILES = (
+    "infra/__init__.py",
+    "infra/vast/__init__.py",
+    "infra/vast/parallax/__init__.py",
+    "infra/vast/parallax/artifacts.py",
+    "infra/vast/parallax/lifecycle_supervisor.py",
+)
+
+
+def _run(arguments: list[str], *, input_bytes: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(arguments, input=input_bytes, check=check, capture_output=True)
+
+
+def _json_output(completed: subprocess.CompletedProcess[bytes]) -> Any:
+    text = completed.stdout.decode("utf-8").strip()
+    if not text:
+        return None
+    return json.loads(text)
+
+
+def ttl_onstart(*, action: str, seconds: int) -> str:
+    if action not in {"stop", "destroy"}:
+        raise ValueError(action)
+    if seconds <= 0:
+        raise ValueError("TTL must be positive")
+    method = "PUT" if action == "stop" else "DELETE"
+    data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
+    return (
+        "env | grep -E '^(CONTAINER_ID|CONTAINER_API_KEY)=' >> /etc/environment; "
+        f"nohup bash -c 'sleep {seconds}; "
+        f"curl -fsS --retry 6 --retry-all-errors -H \"Authorization: Bearer $CONTAINER_API_KEY\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"' "
+        ">/tmp/parallax-ttl-guard.log 2>&1 </dev/null &"
+    )
+
+
+def bootstrap_guard_onstart(*, action: str, seconds: int, armed_path: str = "/tmp/parallax-lifecycle-armed") -> str:
+    """Provider-side cleanup if the local launcher disappears before arming."""
+    if action not in {"stop", "destroy"}:
+        raise ValueError(action)
+    if not 30 <= seconds <= 300:
+        raise ValueError("bootstrap orphan grace must be between 30 and 300 seconds")
+    if not armed_path.startswith("/tmp/") or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-_/" for character in armed_path):
+        raise ValueError("unsafe bootstrap sentinel path")
+    method = "PUT" if action == "stop" else "DELETE"
+    data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
+    return (
+        f"nohup bash -c 'sleep {seconds}; test -f {armed_path} && exit 0; "
+        f"curl -fsS --retry 6 --retry-all-errors -H \"Authorization: Bearer $CONTAINER_API_KEY\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"' "
+        ">/tmp/parallax-bootstrap-guard.log 2>&1 </dev/null &"
+    )
+
+
+def _vast(*arguments: str, check: bool = True) -> Any:
+    completed = _run(["vastai", *arguments, "--raw"], check=check)
+    if completed.returncode != 0:
+        return None
+    return _json_output(completed)
+
+
+def _show_instance(instance_id: int) -> dict[str, Any] | None:
+    payload = _vast("show", "instance", str(instance_id), check=False)
+    if payload is None:
+        return None
+    if isinstance(payload, list):
+        return payload[0] if payload else None
+    if isinstance(payload, dict) and isinstance(payload.get("instances"), dict):
+        return payload["instances"]
+    return payload if isinstance(payload, dict) else None
+
+
+def _rows(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        return [row for row in payload if isinstance(row, dict)]
+    raise LifecycleError("Vast market query did not return a row list")
+
+
+def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any]:
+    """Select live offers inside the launcher; callers cannot inject offer ids."""
+    volumes = _rows(_vast("show", "volumes"))
+    matches = [row for row in volumes if int(row.get("id", -1)) == volume_id]
+    if len(matches) != 1 or int(matches[0].get("machine_id", 0)) <= 0:
+        raise LifecycleError(f"persistent volume {volume_id} was not found uniquely")
+    machine_id = int(matches[0]["machine_id"])
+    gateway_query = (
+        f"machine_id={machine_id} num_gpus=1 rentable=true rented=false "
+        f"disk_space>={int(spec['gateway_disk_gb'])}"
+    )
+    gateways = _rows(
+        _vast("search", "offers", gateway_query, "--limit", "100", "--storage", str(spec["gateway_disk_gb"]), "--order", "dph_total")
+    )
+    gateways.sort(key=lambda row: (float(row.get("dph_total", float("inf"))), -float(row.get("reliability", 0))))
+    if not gateways:
+        raise LifecycleError("no rentable gateway exists on the persistent-volume machine")
+    gateway = gateways[0]
+    if spec.get("h100_research_authorized") is True:
+        worker_query = (
+            "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
+            f"reliability>=0.98 disk_space>={int(spec['h100_disk_gb'])} duration>=4 "
+            "rentable=true rented=false"
+        )
+        worker_rule = "literal_cheapest_suitable_h100_all_regions_at_query_time"
+    else:
+        worker_query = (
+            f"num_gpus=1 reliability>=0.95 disk_space>={int(spec['h100_disk_gb'])} "
+            "rentable=true rented=false"
+        )
+        worker_rule = "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"
+    workers = _rows(
+        _vast("search", "offers", worker_query, "--limit", "100", "--storage", str(spec["h100_disk_gb"]), "--order", "dph_total")
+    )
+    workers = [row for row in workers if int(row.get("id", -1)) != int(gateway["id"])]
+    if spec.get("h100_research_authorized") is not True:
+        workers = [row for row in workers if "H100" not in str(row.get("gpu_name", "")).upper()]
+    workers.sort(key=lambda row: (float(row.get("dph_total", float("inf"))), -float(row.get("reliability", 0))))
+    if not workers:
+        raise LifecycleError("no distinct suitable worker offer exists")
+    worker = workers[0]
+    public_fields = ("id", "machine_id", "gpu_name", "num_gpus", "gpu_ram", "reliability", "dph_total", "geolocation")
+    sanitize = lambda row: {key: row[key] for key in public_fields if key in row}
+    return {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "provider": "vast.ai",
+        "mutation": "none_read_only",
+        "volume_id": volume_id,
+        "all_regions": True,
+        "gateway_query": gateway_query,
+        "worker_query": worker_query,
+        "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+        "worker_selection_rule": worker_rule,
+        "gateway_candidate_count": len(gateways),
+        "worker_candidate_count": len(workers),
+        "selected_gateway": sanitize(gateway),
+        "selected_worker": sanitize(worker),
+    }
+
+
+def wait_ready(instance_id: int, *, timeout_seconds: int, poll_seconds: float = 2.0) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout_seconds
+    terminal = {"exited", "unknown", "offline"}
+    while time.monotonic() < deadline:
+        row = _show_instance(instance_id)
+        status = (row or {}).get("actual_status")
+        if status == "running":
+            return row or {}
+        if status in terminal:
+            raise LifecycleError(f"instance {instance_id} entered terminal bootstrap state {status}")
+        time.sleep(poll_seconds)
+    raise LifecycleError(f"instance {instance_id} did not become ready before bootstrap timeout")
+
+
+def _ssh_base(row: dict[str, Any], key: Path) -> list[str]:
+    host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+    port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
+    return [
+        "ssh", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10", "-p", str(port), f"root@{host}",
+    ]
+
+
+def _scp_base(row: dict[str, Any], key: Path) -> list[str]:
+    host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+    port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
+    return [
+        "scp", "-q", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null", "-P", str(port),
+    ]
+
+
+def _register_ephemeral_ssh_key(private_key: Path) -> int:
+    _run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "parallax-guarded-lifecycle", "-f", str(private_key)])
+    public_value = private_key.with_suffix(private_key.suffix + ".pub").read_text(encoding="utf-8").strip()
+    _run(["vastai", "create", "ssh-key", public_value, "--raw"])
+    keys = _vast("show", "ssh-keys")
+    matches = [row for row in keys if row.get("public_key") == public_value]
+    if len(matches) != 1:
+        raise LifecycleError("ephemeral SSH key was not uniquely registered")
+    return int(matches[0]["id"])
+
+
+def _create_instance(offer_id: int, arguments: list[str]) -> dict[str, Any]:
+    payload = _vast("create", "instance", str(offer_id), *arguments)
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        raise LifecycleError(f"Vast instance creation failed for offer {offer_id}")
+    if not isinstance(payload.get("new_contract"), int) or not payload.get("instance_api_key"):
+        raise LifecycleError("Vast create response lacks instance id or per-instance key")
+    return payload
+
+
+def _normalized_lifecycle_archive(root: Path, output: Path) -> None:
+    with tarfile.open(output, "w:gz", format=tarfile.PAX_FORMAT) as archive:
+        for relative in LIFECYCLE_SOURCE_FILES:
+            path = root / relative
+            info = archive.gettarinfo(str(path), arcname=relative)
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            info.mtime = 0
+            with path.open("rb") as handle:
+                archive.addfile(info, handle)
+
+
+def _render(value: Any, replacements: dict[str, str]) -> Any:
+    if isinstance(value, dict):
+        return {key: _render(child, replacements) for key, child in value.items()}
+    if isinstance(value, list):
+        return [_render(child, replacements) for child in value]
+    if isinstance(value, str):
+        rendered = value
+        for token, replacement in replacements.items():
+            rendered = rendered.replace("{" + token + "}", replacement)
+        if "{" in rendered or "}" in rendered:
+            raise LifecycleError(f"unresolved lifecycle runtime placeholder: {rendered}")
+        return rendered
+    return value
+
+
+def _write_remote_secret(ssh: list[str], path: str, value: str) -> None:
+    command = f"umask 077; mkdir -p {shlex_quote(str(Path(path).parent))}; cat > {shlex_quote(path)}; chmod 600 {shlex_quote(path)}"
+    _run([*ssh, command], input_bytes=(value + "\n").encode("utf-8"))
+
+
+def shlex_quote(value: str) -> str:
+    import shlex
+
+    return shlex.quote(value)
+
+
+def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    if spec.get("schema_version") != 1 or spec.get("status") != "FROZEN":
+        raise LifecycleError("lifecycle launch spec is not frozen")
+    if spec.get("provider") != "vast.ai" or spec.get("direct_vast_create_forbidden") is not True:
+        raise LifecycleError("lifecycle spec does not enforce guarded Vast launch")
+    orphan_grace = int(spec.get("policy", {}).get("bootstrap_orphan_grace_seconds", 0))
+    if not 30 <= orphan_grace <= 120:
+        raise LifecycleError("bootstrap orphan guard must stop paid compute within 120 seconds")
+    plant = spec.get("required_plant", {})
+    plant_path = root / plant.get("path", "")
+    if not plant_path.is_file() or sha256_file(plant_path) != plant.get("sha256"):
+        raise LifecycleError("required lifecycle plant receipt is missing or changed")
+    plant_payload = json.loads(plant_path.read_text(encoding="utf-8"))
+    if plant_payload.get("status") != "GREEN":
+        raise LifecycleError("lifecycle plants are not green")
+    for name, binding in spec.get("implementation", {}).items():
+        bound_path = root / str(binding.get("path", ""))
+        if not bound_path.is_file() or sha256_file(bound_path) != binding.get("sha256"):
+            raise LifecycleError(f"frozen lifecycle implementation changed: {name}")
+    if not spec.get("implementation"):
+        raise LifecycleError("lifecycle spec does not bind its implementation")
+    if spec.get("h100_research_authorized") is True:
+        from .lifecycle_launch_packet import validate_lifecycle_launch_packet
+
+        binding = spec.get("required_launch_packet", {})
+        packet_path = root / str(binding.get("path", ""))
+        if not packet_path.is_file() or sha256_file(packet_path) != binding.get("sha256"):
+            raise LifecycleError("research lifecycle spec lacks its exact GO launch packet")
+        validate_lifecycle_launch_packet(packet_path, repo_root=root, verify_evidence=True)
+    return spec
+
+
+def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> dict[str, Any]:
+    binding = spec.get("authorized_job_spec", {})
+    bound_path = root / str(binding.get("path", ""))
+    if bound_path.resolve() != job_spec_path.resolve():
+        raise LifecycleError("job spec path is not authorized by lifecycle freeze")
+    if not bound_path.is_file() or sha256_file(bound_path) != binding.get("sha256"):
+        raise LifecycleError("authorized job spec is missing or changed")
+    job_spec = json.loads(bound_path.read_text(encoding="utf-8"))
+    if job_spec.get("schema_version") != 1 or job_spec.get("status") != "FROZEN":
+        raise LifecycleError("job spec is not frozen")
+    if job_spec.get("scope") != spec.get("scope"):
+        raise LifecycleError("job scope is not authorized by lifecycle freeze")
+    if spec.get("h100_research_authorized") is not True and job_spec.get("uses_gpu") is not False:
+        raise LifecycleError("non-research lifecycle scope cannot run a GPU workload")
+    return job_spec
+
+
+def launch(
+    *,
+    root: Path,
+    spec_path: Path,
+    job_spec_path: Path,
+    volume_id: int,
+    output: Path,
+) -> dict[str, Any]:
+    spec = validate_frozen_spec(root, spec_path)
+    job_spec = validate_job_spec(root, spec, job_spec_path)
+    run_id = str(job_spec["run_id"])
+    market = select_live_offers(spec=spec, volume_id=volume_id)
+    market_path = output.with_name(output.stem + ".market.json")
+    atomic_json(market_path, market)
+    gateway_offer_id = int(market["selected_gateway"]["id"])
+    h100_offer_id = int(market["selected_worker"]["id"])
+    created: list[int] = []
+    ssh_key_id: int | None = None
+    with tempfile.TemporaryDirectory(prefix="parallax-guarded-launch-") as temporary:
+        temporary_path = Path(temporary)
+        private_key = temporary_path / "lifecycle-key"
+        try:
+            ssh_key_id = _register_ephemeral_ssh_key(private_key)
+            policy = spec["policy"]
+            bootstrap_orphan_grace = int(policy["bootstrap_orphan_grace_seconds"])
+            gateway_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"]) + 300
+            h100_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"])
+            gateway_create = _create_instance(
+                gateway_offer_id,
+                [
+                    "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
+                    "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
+                    "--label", f"parallax-guard-{run_id}", "--onstart-cmd",
+                    ttl_onstart(action="destroy", seconds=gateway_ttl) + " "
+                    + bootstrap_guard_onstart(action="destroy", seconds=bootstrap_orphan_grace),
+                ],
+            )
+            gateway_id = int(gateway_create["new_contract"])
+            created.append(gateway_id)
+            h100_create = _create_instance(
+                h100_offer_id,
+                [
+                    "--image", str(spec["image"]), "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
+                    "--label", f"parallax-h100-{run_id}", "--onstart-cmd",
+                    ttl_onstart(action="stop", seconds=h100_ttl) + " "
+                    + bootstrap_guard_onstart(action="stop", seconds=bootstrap_orphan_grace),
+                ],
+            )
+            h100_id = int(h100_create["new_contract"])
+            created.append(h100_id)
+            gateway_row = wait_ready(gateway_id, timeout_seconds=int(policy["bootstrap_timeout_seconds"]))
+            h100_row = wait_ready(h100_id, timeout_seconds=int(policy["bootstrap_timeout_seconds"]))
+            gateway_ssh = _ssh_base(gateway_row, private_key)
+            archive = temporary_path / "lifecycle.tar.gz"
+            _normalized_lifecycle_archive(root, archive)
+            remote_bootstrap = f"/tmp/parallax-lifecycle-{run_id}"
+            _run([*gateway_ssh, f"mkdir -p {shlex_quote(remote_bootstrap)} /opt/parallax-lifecycle"])
+            _run([*_scp_base(gateway_row, private_key), str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
+            _run([*gateway_ssh, f"tar -C /opt/parallax-lifecycle -xzf {remote_bootstrap}/lifecycle.tar.gz"])
+            gateway_secret = f"{remote_bootstrap}/gateway-instance.key"
+            h100_secret = f"{remote_bootstrap}/h100-instance.key"
+            remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
+            _write_remote_secret(gateway_ssh, gateway_secret, str(gateway_create["instance_api_key"]))
+            _write_remote_secret(gateway_ssh, h100_secret, str(h100_create["instance_api_key"]))
+            _write_remote_secret(gateway_ssh, remote_ssh_key, private_key.read_text(encoding="utf-8"))
+            h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
+            h100_port = str(h100_row.get("ssh_port") or h100_row.get("machine_dir_ssh_port"))
+            volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
+            replacements = {
+                "RUN_ID": run_id,
+                "H100_HOST": h100_host,
+                "H100_PORT": h100_port,
+                "H100_SSH_KEY": remote_ssh_key,
+                "VOLUME_RUN_ROOT": volume_run_root,
+            }
+            rendered_job = _render(job_spec["runtime"], replacements)
+            runtime_contract = {
+                "schema_version": 1,
+                "status": "FROZEN_RUNTIME",
+                "run_id": run_id,
+                "policy": {
+                    "maximum_runtime_seconds": int(policy["maximum_runtime_seconds"]),
+                    "mirror_interval_seconds": float(policy["mirror_interval_seconds"]),
+                    "heartbeat_timeout_seconds": float(policy["heartbeat_timeout_seconds"]),
+                    "final_sync_attempts": int(policy["final_sync_attempts"]),
+                    "final_sync_settle_seconds": float(policy["final_sync_settle_seconds"]),
+                    "required_sentinels": rendered_job["required_sentinels"],
+                },
+                "teardown": {
+                    "durability_before_destroy": True,
+                    "stop_on_unproven_durability": True,
+                    "h100_api_key_scope": "per_instance_only",
+                },
+                "h100": {
+                    "instance_id": h100_id,
+                    "ssh_host": h100_host,
+                    "ssh_port": int(h100_port),
+                    "ssh_private_key_file": remote_ssh_key,
+                    "instance_api_key_file": h100_secret,
+                },
+                "gateway": {
+                    "instance_id": gateway_id,
+                    "volume_run_root": volume_run_root,
+                    "instance_api_key_file": gateway_secret,
+                    "self_destroy": True,
+                },
+                "job": rendered_job["job"],
+                "artifacts": {"roots": rendered_job["artifact_roots"]},
+                "source": {
+                    "frozen_spec_sha256": sha256_file(spec_path),
+                    "job_spec_sha256": sha256_file(job_spec_path),
+                },
+            }
+            validate_runtime_contract(runtime_contract)
+            runtime_path = temporary_path / "runtime-contract.json"
+            atomic_json(runtime_path, runtime_contract)
+            remote_contract = f"{remote_bootstrap}/runtime-contract.json"
+            _run([*_scp_base(gateway_row, private_key), str(runtime_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_contract}"])
+            supervisor_command = (
+                f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
+                f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_supervisor "
+                f"supervise --contract {shlex_quote(remote_contract)} "
+                f">{shlex_quote(volume_run_root + '/lifecycle/supervisor.log')} 2>&1 </dev/null &"
+            )
+            _run([*gateway_ssh, supervisor_command])
+            armed = False
+            for _ in range(15):
+                check = _run([*gateway_ssh, f"test -f {shlex_quote(volume_run_root + '/lifecycle/heartbeat.json')}"], check=False)
+                if check.returncode == 0:
+                    armed = True
+                    break
+                time.sleep(1)
+            if not armed:
+                raise LifecycleError("detached lifecycle supervisor did not arm")
+            h100_ssh = _ssh_base(h100_row, private_key)
+            _run([*h100_ssh, "touch /tmp/parallax-lifecycle-armed"])
+            _run([*gateway_ssh, "touch /tmp/parallax-lifecycle-armed"])
+            packet = {
+                "schema_version": 1,
+                "status": "SUPERVISOR_ARMED",
+                "run_id": run_id,
+                "gateway_instance_id": gateway_id,
+                "h100_instance_id": h100_id,
+                "ephemeral_ssh_key_id": ssh_key_id,
+                "volume_run_root": volume_run_root,
+                "runtime_contract_sha256": sha256_file(runtime_path),
+                "market_receipt": str(market_path),
+                "market_receipt_sha256": sha256_file(market_path),
+                "gateway_hourly_price": market["selected_gateway"].get("dph_total"),
+                "worker_hourly_price": market["selected_worker"].get("dph_total"),
+                "secrets_logged": False,
+                "local_controller_required_after_arm": False,
+            }
+            atomic_json(output, packet)
+            created.clear()  # Detached supervisor and TTL guards own teardown now.
+            return packet
+        finally:
+            for instance_id in reversed(created):
+                _vast("destroy", "instance", str(instance_id), check=False)
+            if created and ssh_key_id is not None:
+                _vast("delete", "ssh-key", str(ssh_key_id), check=False)
+            private_key.unlink(missing_ok=True)
+            private_key.with_suffix(private_key.suffix + ".pub").unlink(missing_ok=True)
+
+
+def inspect_persisted_run(
+    *,
+    root: Path,
+    spec_path: Path,
+    volume_id: int,
+    run_id: str,
+    output_dir: Path,
+) -> dict[str, Any]:
+    """Re-attach, verify, and retrieve a run under short provider guards."""
+    spec = validate_frozen_spec(root, spec_path)
+    if not run_id or any(char not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for char in run_id):
+        raise LifecycleError("unsafe persisted run id")
+    market = select_live_offers(spec=spec, volume_id=volume_id)
+    gateway_offer_id = int(market["selected_gateway"]["id"])
+    instance_id: int | None = None
+    ssh_key_id: int | None = None
+    output_dir.mkdir(parents=True, exist_ok=True)
+    atomic_json(output_dir / "inspection-market.json", market)
+    with tempfile.TemporaryDirectory(prefix="parallax-guarded-inspect-") as temporary:
+        temporary_path = Path(temporary)
+        private_key = temporary_path / "inspection-key"
+        try:
+            ssh_key_id = _register_ephemeral_ssh_key(private_key)
+            onstart = ttl_onstart(action="destroy", seconds=300) + " " + bootstrap_guard_onstart(
+                action="destroy",
+                seconds=int(spec["policy"]["bootstrap_orphan_grace_seconds"]),
+            )
+            created = _create_instance(
+                gateway_offer_id,
+                [
+                    "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
+                    "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
+                    "--label", f"parallax-inspect-{run_id}", "--onstart-cmd", onstart,
+                ],
+            )
+            instance_id = int(created["new_contract"])
+            row = wait_ready(instance_id, timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]))
+            ssh = _ssh_base(row, private_key)
+            scp = _scp_base(row, private_key)
+            archive = temporary_path / "lifecycle.tar.gz"
+            _normalized_lifecycle_archive(root, archive)
+            _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
+            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
+            _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])
+            volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
+            _run([
+                *ssh,
+                f"PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_supervisor "
+                f"verify-volume --run-root {shlex_quote(volume_run_root)}",
+            ])
+            remote_files = (
+                "lifecycle/receipt.json",
+                "lifecycle/manifest.json",
+                "lifecycle/reattach-verification.json",
+            )
+            for relative in remote_files:
+                _run([*scp, f"root@{host}:{volume_run_root}/{relative}", str(output_dir / Path(relative).name)])
+            verification = json.loads((output_dir / "reattach-verification.json").read_text(encoding="utf-8"))
+            if verification.get("status") != "GREEN":
+                raise LifecycleError(f"persisted run verification failed: {verification.get('errors')}")
+            packet = {
+                "schema_version": 1,
+                "status": "GREEN",
+                "run_id": run_id,
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "reattach_verification_sha256": sha256_file(output_dir / "reattach-verification.json"),
+                "receipt_sha256": sha256_file(output_dir / "receipt.json"),
+                "manifest_sha256": sha256_file(output_dir / "manifest.json"),
+            }
+            atomic_json(output_dir / "inspection.json", packet)
+            return packet
+        finally:
+            if instance_id is not None:
+                _vast("stop", "instance", str(instance_id), check=False)
+                _vast("destroy", "instance", str(instance_id), check=False)
+            if ssh_key_id is not None:
+                _vast("delete", "ssh-key", str(ssh_key_id), check=False)
+            private_key.unlink(missing_ok=True)
+            private_key.with_suffix(private_key.suffix + ".pub").unlink(missing_ok=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    launch_parser = subparsers.add_parser("launch")
+    launch_parser.add_argument("--root", type=Path, required=True)
+    launch_parser.add_argument("--spec", type=Path, required=True)
+    launch_parser.add_argument("--job-spec", type=Path, required=True)
+    launch_parser.add_argument("--volume-id", type=int, required=True)
+    launch_parser.add_argument("--output", type=Path, required=True)
+    inspect_parser = subparsers.add_parser("inspect")
+    inspect_parser.add_argument("--root", type=Path, required=True)
+    inspect_parser.add_argument("--spec", type=Path, required=True)
+    inspect_parser.add_argument("--volume-id", type=int, required=True)
+    inspect_parser.add_argument("--run-id", required=True)
+    inspect_parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "launch":
+        packet = launch(
+            root=args.root.resolve(),
+            spec_path=args.spec.resolve(),
+            job_spec_path=args.job_spec.resolve(),
+            volume_id=args.volume_id,
+            output=args.output.resolve(),
+        )
+    else:
+        packet = inspect_persisted_run(
+            root=args.root.resolve(),
+            spec_path=args.spec.resolve(),
+            volume_id=args.volume_id,
+            run_id=args.run_id,
+            output_dir=args.output_dir.resolve(),
+        )
+    print(json.dumps(packet, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

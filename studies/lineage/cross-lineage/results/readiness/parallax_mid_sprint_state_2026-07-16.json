@@ -2,7 +2,7 @@
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
   "program": "parallax",
-  "status": "PILOT_CAUGHT_OPTIMIZER_SCALE_CONFOUND_MICROGATE_REQUIRED",
+  "status": "LIFECYCLE_LIVE_REHEARSAL_REQUIRED_ALL_RESEARCH_COMPUTE_REVOKED",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -12,7 +12,10 @@
     "provider": "vast_ai_only",
     "gpu_contract": "literal_cheapest_suitable_H100_all_regions_at_rental_time",
     "active_instances": 0,
-    "legacy_mlops_reuse": false
+    "legacy_mlops_reuse": false,
+    "automatic_lifecycle_required": true,
+    "h100_research_authorized": false,
+    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v6.json"
   },
   "causal_rails": {
     "primary": {
@@ -133,11 +136,12 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
+    "prove_the_detached_durability_and_teardown_lifecycle_on_one_cheap_non_h100_worker",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_PAIRED_SCIENCE_PILOT_REHEARSAL_RED_FROM_LR_1E_3_INSTABILITY"
+  "launch_authorization": "NO_GO_ALL_RESEARCH_COMPUTE_UNTIL_LIVE_LIFECYCLE_REHEARSAL_GREEN"
 }

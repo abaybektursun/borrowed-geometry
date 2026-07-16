@@ -1,0 +1,454 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from infra.vast.parallax.guarded_launch import (
+    bootstrap_guard_onstart,
+    launch,
+    select_live_offers,
+    ttl_onstart,
+    validate_frozen_spec,
+)
+from infra.vast.parallax.lifecycle_planted_gate import run as run_plants
+from infra.vast.parallax.lifecycle_launch_packet import validate_lifecycle_launch_packet
+from infra.vast.parallax.launch_packet import LaunchPacketError
+from infra.vast.parallax.lifecycle_supervisor import (
+    LifecycleError,
+    LifecyclePolicy,
+    GatewayBackend,
+    vast_instance_action,
+    verify_persisted_run,
+    watchdog,
+)
+
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def test_lifecycle_plants_all_green(tmp_path: Path):
+    packet = run_plants(tmp_path / "plants.json")
+    assert packet["status"] == "GREEN"
+    assert len(packet["cases"]) == 7
+    assert all(row["status"] == "GREEN" for row in packet["cases"].values())
+
+
+def test_ttl_onstart_uses_only_per_instance_environment_key():
+    stop = ttl_onstart(action="stop", seconds=60)
+    destroy = ttl_onstart(action="destroy", seconds=90)
+    assert "$CONTAINER_API_KEY" in stop and "$CONTAINER_ID" in stop
+    assert "state" in stop and "stopped" in stop
+    assert "-X PUT" in stop
+    assert "-X DELETE" in destroy
+    assert "VAST_API_KEY" not in stop + destroy
+    assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
+    assert subprocess.run(["bash", "-n", "-c", destroy], check=False).returncode == 0
+
+
+def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
+    stop = bootstrap_guard_onstart(action="stop", seconds=90)
+    destroy = bootstrap_guard_onstart(action="destroy", seconds=90)
+    assert "parallax-lifecycle-armed" in stop + destroy
+    assert "$CONTAINER_API_KEY" in stop + destroy and "$CONTAINER_ID" in stop + destroy
+    assert "VAST_API_KEY" not in stop + destroy
+    assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
+    assert subprocess.run(["bash", "-n", "-c", destroy], check=False).returncode == 0
+
+
+def test_runtime_policy_rejects_slow_mirroring_and_path_escape():
+    contract = {
+        "schema_version": 1,
+        "status": "FROZEN_RUNTIME",
+        "run_id": "test",
+        "policy": {
+            "maximum_runtime_seconds": 10,
+            "mirror_interval_seconds": 6,
+            "heartbeat_timeout_seconds": 20,
+            "final_sync_attempts": 2,
+            "final_sync_settle_seconds": 0,
+            "required_sentinels": ["../result.json"],
+        },
+        "teardown": {
+            "durability_before_destroy": True,
+            "stop_on_unproven_durability": True,
+            "h100_api_key_scope": "per_instance_only",
+        },
+    }
+    with pytest.raises(LifecycleError):
+        LifecyclePolicy.from_contract(contract)
+
+
+def _watchdog_contract(tmp_path: Path) -> tuple[dict, Path]:
+    secret = tmp_path / "instance.key"
+    secret.write_text("per-instance-secret\n")
+    secret.chmod(0o600)
+    gateway_secret = tmp_path / "gateway.key"
+    gateway_secret.write_text("gateway-instance-secret\n")
+    gateway_secret.chmod(0o600)
+    run_root = tmp_path / "run"
+    contract = {
+        "schema_version": 1,
+        "status": "FROZEN_RUNTIME",
+        "run_id": "watchdog-test",
+        "policy": {
+            "maximum_runtime_seconds": 10,
+            "mirror_interval_seconds": 1,
+            "heartbeat_timeout_seconds": 3,
+            "final_sync_attempts": 2,
+            "final_sync_settle_seconds": 0,
+            "required_sentinels": ["result/result.json"],
+        },
+        "teardown": {
+            "durability_before_destroy": True,
+            "stop_on_unproven_durability": True,
+            "h100_api_key_scope": "per_instance_only",
+        },
+        "h100": {
+            "instance_id": 123,
+            "ssh_host": "127.0.0.1",
+            "ssh_port": 22,
+            "ssh_private_key_file": str(secret),
+            "instance_api_key_file": str(secret),
+        },
+        "gateway": {
+            "instance_id": 456,
+            "instance_api_key_file": str(gateway_secret),
+            "self_destroy": True,
+            "volume_run_root": str(run_root),
+        },
+        "job": {"execution_site": "h100", "cwd": "/tmp", "command": ["true"]},
+        "artifacts": {"roots": [{"remote_root": "/tmp/output", "durable_prefix": "result"}]},
+    }
+    contract_path = tmp_path / "contract.json"
+    contract_path.write_text(json.dumps(contract))
+    return contract, contract_path
+
+
+def test_watchdog_stops_h100_when_supervisor_never_heartbeats(tmp_path: Path):
+    contract, contract_path = _watchdog_contract(tmp_path)
+    clock = {"value": 0.0}
+    actions = []
+
+    def monotonic():
+        return clock["value"]
+
+    def sleep(seconds):
+        clock["value"] += seconds
+
+    def action(**kwargs):
+        actions.append(kwargs)
+        return {"status": "DESTROYED" if kwargs["action"] == "destroy" else "STOPPED"}
+
+    packet = watchdog(
+        contract,
+        contract_path,
+        action=action,
+        monotonic=monotonic,
+        wall_time=lambda: clock["value"],
+        sleep=sleep,
+    )
+    assert packet["status"] == "H100_STOP_REQUESTED_DISK_PRESERVED"
+    assert actions == [
+        {"instance_id": 123, "api_key": "per-instance-secret", "action": "stop"},
+        {"instance_id": 456, "api_key": "gateway-instance-secret", "action": "destroy"},
+    ]
+
+
+def test_watchdog_exits_without_api_call_after_supervisor_completion(tmp_path: Path):
+    contract, contract_path = _watchdog_contract(tmp_path)
+    complete = Path(contract["gateway"]["volume_run_root"]) / "lifecycle/complete.marker"
+    complete.parent.mkdir(parents=True)
+    complete.write_text("DURABLE_AND_DESTROYED\n")
+    packet = watchdog(
+        contract,
+        contract_path,
+        action=lambda **_kwargs: pytest.fail("watchdog must not call API after completion"),
+    )
+    assert packet["status"] == "EXIT_GREEN_SUPERVISOR_COMPLETE"
+
+
+class _HTTPResponse:
+    def __init__(self, payload: bytes = b'{"success":true}'):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self):
+        return self.payload
+
+
+def test_vast_instance_action_uses_per_instance_bearer_and_correct_methods():
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append((request, timeout))
+        return _HTTPResponse()
+
+    with patch("infra.vast.parallax.lifecycle_supervisor.urllib.request.urlopen", side_effect=urlopen):
+        assert vast_instance_action(instance_id=12, api_key="instance-only", action="stop")["status"] == "STOPPED"
+        assert vast_instance_action(instance_id=12, api_key="instance-only", action="destroy")["status"] == "DESTROYED"
+    stop, destroy = requests
+    assert stop[0].method == "PUT"
+    assert json.loads(stop[0].data) == {"state": "stopped"}
+    assert destroy[0].method == "DELETE" and destroy[0].data is None
+    assert stop[0].get_header("Authorization") == "Bearer instance-only"
+    assert destroy[0].get_header("Authorization") == "Bearer instance-only"
+    assert stop[1] == destroy[1] == 10
+
+
+def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
+    key = tmp_path / "instance.key"
+    key.write_text("instance-only\n")
+    key.chmod(0o600)
+    backend = object.__new__(GatewayBackend)
+    backend.instance_id = 777
+    backend.api_key_file = key
+    actions = []
+
+    def action(**kwargs):
+        actions.append(kwargs["action"])
+        return {"status": "STOPPED" if kwargs["action"] == "stop" else "DESTROYED"}
+
+    with patch("infra.vast.parallax.lifecycle_supervisor.vast_instance_action", side_effect=action):
+        packet = backend.destroy_h100()
+    assert packet["status"] == "DESTROYED"
+    assert actions == ["stop", "destroy"]
+
+
+def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path):
+    remote_root = tmp_path / "remote"
+    remote_root.mkdir()
+    remote = remote_root / "result.json"
+    remote.write_text('{"generation":1}\n')
+    ssh_key = tmp_path / "ssh.key"
+    api_key = tmp_path / "api.key"
+    for path in (ssh_key, api_key):
+        path.write_text("secret\n")
+        path.chmod(0o600)
+    run_root = tmp_path / "volume-run"
+    contract = {
+        "schema_version": 1,
+        "status": "FROZEN_RUNTIME",
+        "run_id": "mirror-test",
+        "policy": {
+            "maximum_runtime_seconds": 10,
+            "mirror_interval_seconds": 1,
+            "heartbeat_timeout_seconds": 3,
+            "final_sync_attempts": 2,
+            "final_sync_settle_seconds": 0,
+            "required_sentinels": ["result/result.json"],
+        },
+        "teardown": {
+            "durability_before_destroy": True,
+            "stop_on_unproven_durability": True,
+            "h100_api_key_scope": "per_instance_only",
+        },
+        "h100": {
+            "instance_id": 1,
+            "ssh_host": "worker",
+            "ssh_port": 22,
+            "ssh_private_key_file": str(ssh_key),
+            "instance_api_key_file": str(api_key),
+        },
+        "gateway": {
+            "instance_id": 2,
+            "instance_api_key_file": str(api_key),
+            "volume_run_root": str(run_root),
+        },
+        "job": {"execution_site": "h100", "cwd": "/tmp", "command": ["true"]},
+        "artifacts": {"roots": [{"remote_root": str(remote_root), "durable_prefix": "result"}]},
+    }
+    contract_path = tmp_path / "contract.json"
+    contract_path.write_text(json.dumps(contract))
+    backend = GatewayBackend(contract, contract_path)
+
+    def scan():
+        stat = remote.stat()
+        return [{
+            "remote": str(remote),
+            "relative": remote.name,
+            "prefix": "result",
+            "bytes": stat.st_size,
+            "mtime_ns": stat.st_mtime_ns,
+        }]
+
+    backend._scan = scan
+
+    def copy_run(arguments, **_kwargs):
+        source = arguments[-2].split(":", 1)[1]
+        shutil.copyfile(source, arguments[-1])
+        return subprocess.CompletedProcess(arguments, 0, b"", b"")
+
+    with patch("infra.vast.parallax.lifecycle_supervisor.subprocess.run", side_effect=copy_run):
+        assert backend.mirror_once()["copied_count"] == 0
+        assert backend.mirror_once()["copied_count"] == 1
+    durable = run_root / "artifacts/result/result.json"
+    assert durable.read_bytes() == remote.read_bytes()
+    proof = backend.prove_durability(job_exit_code=0)
+    assert proof["status"] == "GREEN" and proof["entry_count"] == 1
+    backend.write_receipt({
+        "status": "DURABLE_AND_DESTROYED",
+        "run_id": "mirror-test",
+        "durability": {"status": "GREEN"},
+        "teardown": {"status": "DESTROYED"},
+    })
+    reattached = verify_persisted_run(run_root)
+    assert reattached["status"] == "GREEN" and reattached["volume_reattach_verified"] is True
+
+
+def test_frozen_lifecycle_spec_binds_implementation_hashes():
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
+    validate_frozen_spec(ROOT, spec)
+
+
+def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
+    payload = json.loads(source.read_text())
+    payload["h100_research_authorized"] = True
+    candidate = tmp_path / "research-spec.json"
+    candidate.write_text(json.dumps(payload))
+    with pytest.raises(LifecycleError, match="exact GO launch packet"):
+        validate_frozen_spec(ROOT, candidate)
+
+
+def test_lifecycle_big_run_packet_requires_every_live_control(tmp_path: Path):
+    lifecycle = {
+        "provider": "vast.ai",
+        "launcher": "infra.vast.parallax.guarded_launch",
+        "direct_vast_create_forbidden": True,
+        "h100_api_key_scope": "per_instance_only",
+        "local_controller_required_after_arm": False,
+        "maximum_mirror_interval_seconds": 1,
+        "maximum_idle_gpu_seconds_after_durable_result": 5,
+        "maximum_bootstrap_orphan_seconds": 90,
+    }
+    for name in (
+        "weight_free_plants", "continuous_mirror", "detached_watchdog", "provider_ttl_guard",
+        "bootstrap_orphan_guard", "durability_before_destroy", "stop_preserves_disk", "live_rehearsal",
+    ):
+        lifecycle[name] = {"status": "GREEN"}
+    payload = {"lifecycle": lifecycle}
+    with patch("infra.vast.parallax.lifecycle_launch_packet.validate_launch_packet", return_value=payload):
+        assert validate_lifecycle_launch_packet(tmp_path / "packet.yaml") is payload
+        lifecycle["live_rehearsal"] = {"status": "RED"}
+        with pytest.raises(LaunchPacketError, match="live_rehearsal"):
+            validate_lifecycle_launch_packet(tmp_path / "packet.yaml")
+
+
+def test_launcher_itself_selects_cheapest_distinct_live_offers():
+    spec = {"gateway_disk_gb": 10, "h100_disk_gb": 100, "h100_research_authorized": False}
+
+    def vast(*args):
+        if args[:2] == ("show", "volumes"):
+            return [{"id": 44, "machine_id": 9}]
+        query = args[2]
+        if "machine_id=9" in query:
+            return [
+                {"id": 2, "gpu_name": "T4", "dph_total": 0.2, "reliability": 0.99},
+                {"id": 1, "gpu_name": "T4", "dph_total": 0.1, "reliability": 0.99},
+            ]
+        return [
+            {"id": 1, "gpu_name": "T4", "dph_total": 0.01, "reliability": 0.99},
+            {"id": 3, "gpu_name": "H100 PCIe", "dph_total": 0.02, "reliability": 0.99},
+            {"id": 4, "gpu_name": "RTX 3060", "dph_total": 0.03, "reliability": 0.99},
+        ]
+
+    with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
+        receipt = select_live_offers(spec=spec, volume_id=44)
+    assert receipt["selected_gateway"]["id"] == 1
+    assert receipt["selected_worker"]["id"] == 4
+    assert receipt["all_regions"] is True
+
+
+def test_research_market_selection_is_h100_only_and_cost_sorted():
+    spec = {"gateway_disk_gb": 10, "h100_disk_gb": 100, "h100_research_authorized": True}
+
+    def vast(*args):
+        if args[:2] == ("show", "volumes"):
+            return [{"id": 44, "machine_id": 9}]
+        if "machine_id=9" in args[2]:
+            return [{"id": 1, "gpu_name": "T4", "dph_total": 0.1, "reliability": 0.99}]
+        assert "H100" in args[2]
+        return [
+            {"id": 8, "gpu_name": "H100 SXM", "dph_total": 2.0, "reliability": 0.999},
+            {"id": 7, "gpu_name": "H100 PCIe", "dph_total": 1.8, "reliability": 0.99},
+        ]
+
+    with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
+        receipt = select_live_offers(spec=spec, volume_id=44)
+    assert receipt["selected_worker"]["id"] == 7
+    assert receipt["worker_selection_rule"] == "literal_cheapest_suitable_h100_all_regions_at_query_time"
+
+
+def _launch_spec_and_job():
+    spec = {
+        "image": "test-image",
+        "gateway_disk_gb": 10,
+        "h100_disk_gb": 100,
+        "volume_mount": "/volume",
+        "policy": {
+            "bootstrap_timeout_seconds": 60,
+            "bootstrap_orphan_grace_seconds": 30,
+            "maximum_runtime_seconds": 60,
+            "mirror_interval_seconds": 1,
+            "heartbeat_timeout_seconds": 3,
+            "final_sync_attempts": 2,
+            "final_sync_settle_seconds": 0,
+        },
+    }
+    job = {
+        "run_id": "unit-launch",
+        "runtime": {
+            "job": {"execution_site": "h100", "cwd": "/tmp", "command": ["true"]},
+            "artifact_roots": [{"remote_root": "/tmp/output", "durable_prefix": "result"}],
+            "required_sentinels": ["result/result.json"],
+        },
+    }
+    market = {
+        "selected_gateway": {"id": 10, "dph_total": 0.1},
+        "selected_worker": {"id": 20, "dph_total": 0.2},
+    }
+    return spec, job, market
+
+
+def test_bootstrap_failure_destroys_every_created_instance_and_key(tmp_path: Path):
+    spec, job, market = _launch_spec_and_job()
+    vast_calls = []
+
+    def register(private_key):
+        private_key.write_text("PRIVATE\n")
+        private_key.with_suffix(".pub").write_text("PUBLIC\n")
+        return 99
+
+    def create(offer_id, _arguments):
+        if offer_id == 10:
+            return {"new_contract": 101, "instance_api_key": "gateway-key", "success": True}
+        raise LifecycleError("planted worker create failure")
+
+    with (
+        patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
+        patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
+        patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._register_ephemeral_ssh_key", side_effect=register),
+        patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
+        patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
+        pytest.raises(LifecycleError, match="planted worker"),
+    ):
+        launch(
+            root=ROOT,
+            spec_path=tmp_path / "spec.json",
+            job_spec_path=tmp_path / "job.json",
+            volume_id=44,
+            output=tmp_path / "launch.json",
+        )
+    assert ("destroy", "instance", "101") in vast_calls
+    assert ("delete", "ssh-key", "99") in vast_calls
