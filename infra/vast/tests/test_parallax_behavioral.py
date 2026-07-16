@@ -191,3 +191,25 @@ def test_calibration_runner_does_not_parse_confirmation_for_integrity_audit() ->
     assert "iter_confirmation" not in source
     assert "_validate_frozen_task_audit" in source
     assert "bank.iter_discovery" in source
+
+
+def test_confirmation_freeze_cannot_read_item_manifest() -> None:
+    source = (
+        Path(__file__).resolve().parents[3]
+        / "infra/vast/parallax/behavioral_freeze_confirmation.py"
+    ).read_text(encoding="utf-8")
+    assert "items.jsonl" not in source
+    assert "iter_discovery" not in source
+    assert "iter_confirmation" not in source
+    assert '"confirmation_items_read_before_freeze": 0' in source
+
+
+def test_confirmation_runner_has_only_sealed_task_access() -> None:
+    source = (
+        Path(__file__).resolve().parents[3] / "infra/vast/parallax/behavioral_confirm.py"
+    ).read_text(encoding="utf-8")
+    assert "iter_discovery" not in source
+    assert "iter_confirmation" in source
+    assert "FROZEN_FOR_CONFIRMATION" in source
+    assert "confirmation_runner_sha256" in source
+    assert '"lineage_firewall": freeze["lineage_firewall"]' in source
