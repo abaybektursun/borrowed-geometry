@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:09:00Z",
+  "program": "parallax",
+  "stage": "gateway_control_v3_bounded_container_key_readiness",
+  "status": "RED_INJECTED_CONTAINER_KEY_ABSENT",
+  "scientific_claim": false,
+  "H100_created": false,
+  "gpu_work_executed": false,
+  "gateway": {
+    "instance_id": 45107935,
+    "dph_total": 0.10014814814814815,
+    "relay_ssh": "GREEN_REAL_PROXY_CONNECTION",
+    "container_key_readiness_seconds": 30,
+    "container_key_extraction": "RED_NEVER_APPEARED_IN_ETC_ENVIRONMENT",
+    "per_instance_STOP": "UNTESTED",
+    "teardown": "account_controller_destroy_in_finally"
+  },
+  "interpretation": {
+    "racy_read_hypothesis": "FALSIFIED",
+    "environment_key_source": "UNAVAILABLE_ON_THIS_VAST_BASE_IMAGE_PATH",
+    "provider_guard_impact": "existing CONTAINER_API_KEY-dependent TTLs are not counted as proven",
+    "documented_replacement": "regenerate the per-instance key from authorized_keys and VAST_CONTAINERLABEL per official Vast documentation"
+  },
+  "billing": {
+    "observed_usd": 0.002,
+    "billed_hours": 0.020,
+    "rate_dph": 0.0987,
+    "source": "vastai show invoices --only_charges --raw"
+  },
+  "authorization": {
+    "one_shot_claim_consumed": true,
+    "automatic_retry_authorized": false
+  },
+  "bound_raw_evidence": {
+    "result_sha256": "36b68dc903c224e548a926db3fa1ef501dfc3e03192633b4c654696723adfdc6",
+    "market_sha256": "f80e92df8b36056f4908ba70ada3ca2911d6e6270c587ecba73a2a6ffb8d5ebb",
+    "claim_sha256": "8dc7e8d2371af813598fb8ec39c1e264f0160fad472cba28397e0f234be85e32"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "promotion": "REFUSED_DOCUMENTED_CREDENTIAL_REGENERATION_REDESIGN_ONLY"
+}

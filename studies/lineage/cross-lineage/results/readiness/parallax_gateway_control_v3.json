@@ -1,0 +1,21 @@
+{
+  "account_destroy_requested_in_finally": true,
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v3_claim.json",
+  "container_key_extracted": "PENDING",
+  "failure": {
+    "message": "container-injected per-instance API key readiness timed out",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work": false,
+  "instance_id": 45107935,
+  "per_instance_STOP": "PENDING",
+  "relay_ssh": "GREEN",
+  "schema_version": 1,
+  "stage": "vast_gateway_control_probe",
+  "status": "RED"
+}

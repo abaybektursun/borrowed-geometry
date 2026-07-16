@@ -55,6 +55,22 @@ def _json_output(completed: subprocess.CompletedProcess[bytes]) -> Any:
         return text
 
 
+def _regenerated_instance_credential_shell() -> str:
+    """Official Vast fallback when CONTAINER_API_KEY is absent."""
+    return (
+        'instance_label="${VAST_CONTAINERLABEL:-}"; test -n "$instance_label"; '
+        'instance_id="${instance_label#C.}"; case "$instance_id" in *[!0-9]*|"") exit 70;; esac; '
+        'test -s /root/.ssh/authorized_keys; '
+        'authorized_hash=$(md5sum /root/.ssh/authorized_keys | cut -d" " -f1); '
+        'label_hash=$(printf %s "$instance_label" | md5sum | cut -d" " -f1); '
+        'instance_api_key="${authorized_hash}${label_hash}"'
+    )
+
+
+def _persist_instance_label_onstart() -> str:
+    return 'umask 077; env | grep -E "^VAST_CONTAINERLABEL=" >> /etc/environment; '
+
+
 def ttl_onstart(*, action: str, seconds: int) -> str:
     if action not in {"stop", "destroy"}:
         raise ValueError(action)
@@ -63,11 +79,11 @@ def ttl_onstart(*, action: str, seconds: int) -> str:
     method = "PUT" if action == "stop" else "DELETE"
     data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
     return (
-        "env | grep -E '^(CONTAINER_ID|CONTAINER_API_KEY)=' >> /etc/environment; "
-        f"nohup bash -c 'sleep {seconds}; until "
+        _persist_instance_label_onstart()
+        + f"nohup bash -c 'sleep {seconds}; {_regenerated_instance_credential_shell()}; until "
         f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 "
-        f"-H \"Authorization: Bearer $CONTAINER_API_KEY\" "
-        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"; "
+        f"-H \"Authorization: Bearer $instance_api_key\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$instance_id/\"; "
         "do sleep 5; done' "
         ">/tmp/parallax-ttl-guard.log 2>&1 </dev/null &"
     )
@@ -94,13 +110,13 @@ def bootstrap_guard_onstart(
     method = "PUT" if action == "stop" else "DELETE"
     data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
     return (
-        f"nohup bash -c 'sleep {seconds}; while true; do "
+        f"nohup bash -c 'sleep {seconds}; {_regenerated_instance_credential_shell()}; while true; do "
         f"test -f {armed_path} && exit 0; now=$(date +%s); lease=0; "
         f"test -f {lease_path} && lease=$(stat -c %Y {lease_path}); "
         f"test $((now-lease)) -le {lease_timeout_seconds} && sleep 5 && continue; "
         f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 "
-        f"-H \"Authorization: Bearer $CONTAINER_API_KEY\" "
-        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\" && exit; "
+        f"-H \"Authorization: Bearer $instance_api_key\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$instance_id/\" && exit; "
         "sleep 5; done' "
         ">/tmp/parallax-bootstrap-guard.log 2>&1 </dev/null &"
     )
@@ -121,10 +137,10 @@ def prearm_deadline_onstart(
     method = "PUT" if action == "stop" else "DELETE"
     data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
     return (
-        f"nohup bash -c 'sleep {seconds}; test -f {armed_path} && exit 0; until "
+        f"nohup bash -c 'sleep {seconds}; {_regenerated_instance_credential_shell()}; test -f {armed_path} && exit 0; until "
         f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 "
-        f"-H \"Authorization: Bearer $CONTAINER_API_KEY\" {data} -X {method} "
-        f"\"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"; do sleep 5; done' "
+        f"-H \"Authorization: Bearer $instance_api_key\" {data} -X {method} "
+        f"\"https://console.vast.ai/api/v0/instances/$instance_id/\"; do sleep 5; done' "
         ">/tmp/parallax-prearm-deadline.log 2>&1 </dev/null &"
     )
 
@@ -371,22 +387,24 @@ def _validated_bootstrap_ssh_key(spec: dict[str, Any]) -> Path:
     return _validated_registered_ssh_key(spec, role="bootstrap")
 
 
-def _read_remote_instance_api_key(
-    ssh: list[str], *, timeout_seconds: float = 30.0, poll_seconds: float = 1.0
-) -> str:
-    """Wait for Vast's on-start environment write without exposing the key."""
-    command = "set -eu; test -f /etc/environment && . /etc/environment; test -n \"${CONTAINER_API_KEY:-}\"; printf %s \"$CONTAINER_API_KEY\""
-    deadline = time.monotonic() + timeout_seconds
-    while True:
-        completed = _run([*ssh, command], check=False)
-        value = completed.stdout.decode("utf-8", errors="strict").strip()
-        if completed.returncode == 0 and len(value) >= 16 and not any(
-            character.isspace() for character in value
-        ):
-            return value
-        if time.monotonic() >= deadline:
-            raise LifecycleError("container-injected per-instance API key readiness timed out")
-        time.sleep(min(poll_seconds, max(0.0, deadline - time.monotonic())))
+def _regenerate_remote_instance_api_key(ssh: list[str], *, instance_id: int) -> str:
+    """Regenerate and retrieve the documented restricted key without logging it."""
+    if instance_id <= 0:
+        raise ValueError("instance_id must be positive")
+    expected_label = f"C.{instance_id}"
+    command = (
+        "set -eu; test -f /etc/environment; . /etc/environment; "
+        f'test "${{VAST_CONTAINERLABEL:-}}" = "{expected_label}"; '
+        + _regenerated_instance_credential_shell()
+        + '; printf %s "$instance_api_key"'
+    )
+    completed = _run([*ssh, command], check=False)
+    value = completed.stdout.decode("utf-8", errors="strict").strip()
+    if completed.returncode != 0 or len(value) != 64 or any(
+        character not in "0123456789abcdef" for character in value
+    ):
+        raise LifecycleError("could not regenerate the documented per-instance API key")
+    return value
 
 
 def _create_instance(offer_id: int, arguments: list[str]) -> dict[str, Any]:
@@ -606,6 +624,28 @@ def _wait_account_zero(*, timeout_seconds: float = 30.0) -> dict[str, Any]:
     }
 
 
+def _wait_instance_stopped(instance_id: int, *, timeout_seconds: float = 180.0) -> dict[str, Any]:
+    """Observe the provider-side guard; this function never performs STOP itself."""
+    deadline = time.monotonic() + timeout_seconds
+    observations = 0
+    last_status: str | None = None
+    while True:
+        row = _show_instance(instance_id)
+        observations += 1
+        if isinstance(row, dict):
+            last_status = str(row.get("actual_status") or row.get("cur_state") or "")
+            intended = str(row.get("intended_status") or "")
+            if last_status == "stopped" or intended == "stopped":
+                return {
+                    "status": "STOPPED",
+                    "operator": "provider_side_regenerated_key_deadline",
+                    "observations": observations,
+                }
+        if time.monotonic() >= deadline:
+            raise LifecycleError(f"provider-side STOP was not observed; last status={last_status}")
+        time.sleep(2)
+
+
 def _claim_one_shot_authorization(*, root: Path, spec_path: Path, spec: dict[str, Any], mode: str) -> Path:
     """Consume a frozen paid authorization exactly once, before any market mutation."""
     authorization = spec.get("one_shot_authorization", {})
@@ -726,8 +766,16 @@ def launch(
             gateway_secret = f"{remote_bootstrap}/gateway-instance.key"
             h100_secret = f"{remote_bootstrap}/h100-instance.key"
             remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
-            _write_remote_secret(gateway_ssh, gateway_secret, _read_remote_instance_api_key(gateway_ssh))
-            _write_remote_secret(gateway_ssh, h100_secret, _read_remote_instance_api_key(h100_bootstrap_ssh))
+            _write_remote_secret(
+                gateway_ssh,
+                gateway_secret,
+                _regenerate_remote_instance_api_key(gateway_ssh, instance_id=gateway_id),
+            )
+            _write_remote_secret(
+                gateway_ssh,
+                h100_secret,
+                _regenerate_remote_instance_api_key(h100_bootstrap_ssh, instance_id=h100_id),
+            )
             _write_remote_secret(gateway_ssh, remote_ssh_key, relay_key.read_text(encoding="utf-8"))
             h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
             h100_port = str(h100_row.get("ssh_port") or h100_row.get("machine_dir_ssh_port"))
@@ -874,7 +922,7 @@ def probe_gateway_controls(
     atomic_json(output, progress)
     try:
         policy = spec["policy"]
-        onstart = ttl_onstart(action="destroy", seconds=300) + " " + bootstrap_guard_onstart(
+        onstart = ttl_onstart(action="stop", seconds=120) + " " + bootstrap_guard_onstart(
             action="destroy",
             seconds=int(policy["bootstrap_orphan_grace_seconds"]),
         )
@@ -902,14 +950,13 @@ def probe_gateway_controls(
             raise LifecycleError("dedicated registered relay key was rejected by Vast SSH")
         progress["relay_ssh"] = "GREEN"
         atomic_json(output, progress)
-        instance_key = _read_remote_instance_api_key(bootstrap_ssh)
-        progress["container_key_extracted"] = "GREEN_NOT_LOGGED"
+        progress["container_key_extracted"] = "PROVIDER_SIDE_REGENERATION_ARMED"
         atomic_json(output, progress)
         lease.close()
         lease = None
-        stopped = vast_instance_action(instance_id=instance_id, api_key=instance_key, action="stop")
+        stopped = _wait_instance_stopped(instance_id)
         if stopped.get("status") != "STOPPED":
-            raise LifecycleError("container-injected API key failed live STOP proof")
+            raise LifecycleError("provider-side regenerated key failed live STOP proof")
         packet = {**progress,
             "status": "GREEN",
             "per_instance_STOP": stopped,

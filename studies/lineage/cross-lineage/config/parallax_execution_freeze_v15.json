@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:10:30Z",
+  "program": "parallax",
+  "status": "FROZEN_NO_PAID_COMPUTE_CREDENTIAL_SOURCE_REDESIGN",
+  "scope": "official_vast_instance_key_regeneration_offline_only",
+  "supersedes": "parallax_execution_freeze_v14.json",
+  "reason": "control v3 proved the injected environment key is absent and therefore invalidated the same source used by provider-side guards",
+  "authorization": {
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "research_compute_authorized": false
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v14.json", "sha256": "906aa1f1bbf3368756f3c41223fa0cb1e26100d5a879bff9ca6bd5f6d704289e"},
+    "control_v3_audit": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v3_red.json", "sha256": "e18ce15ababe0979e1e341d3713598681ac1633cfe53ee2a50525c1aa9f064c7"},
+    "locked_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v9.json", "sha256": "b21524234cba274e6b3907d6487b4a6f8549d0b8821f14a600cd0f3728ba48f8"}
+  },
+  "live_verdict": {
+    "registered_relay_key": "GREEN_THREE_TIMES",
+    "injected_environment_key": "RED_ABSENT_AFTER_BOUNDED_WAIT",
+    "container_key_STOP": "UNTESTED",
+    "local_controller_cleanup": "GREEN_ACCOUNT_ZERO",
+    "provider_side_guard": "UNPROVEN_DEPENDENCY_INVALIDATED"
+  },
+  "next_authorized_action": "IMPLEMENT_AND_PLANT_OFFICIAL_KEY_REGENERATION_NO_PAID_COMPUTE"
+}

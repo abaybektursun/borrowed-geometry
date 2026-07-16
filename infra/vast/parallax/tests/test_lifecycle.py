@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -16,7 +17,9 @@ from infra.vast.parallax.guarded_launch import (
     _claim_one_shot_authorization,
     _json_output,
     _normalized_lifecycle_archive,
-    _read_remote_instance_api_key,
+    _regenerate_remote_instance_api_key,
+    _regenerated_instance_credential_shell,
+    _wait_instance_stopped,
     _validate_live_control_evidence,
     _validated_bootstrap_ssh_key,
     _validated_registered_ssh_key,
@@ -53,10 +56,12 @@ def test_lifecycle_plants_all_green(tmp_path: Path):
     assert all(row["status"] == "GREEN" for row in packet["cases"].values())
 
 
-def test_ttl_onstart_uses_only_per_instance_environment_key():
+def test_ttl_onstart_regenerates_only_the_documented_per_instance_key():
     stop = ttl_onstart(action="stop", seconds=60)
     destroy = ttl_onstart(action="destroy", seconds=90)
-    assert "$CONTAINER_API_KEY" in stop and "$CONTAINER_ID" in stop
+    assert "VAST_CONTAINERLABEL" in stop and "/root/.ssh/authorized_keys" in stop
+    assert "authorized_hash" in stop and "label_hash" in stop
+    assert "CONTAINER_API_KEY" not in stop and "CONTAINER_ID" not in stop
     assert "state" in stop and "stopped" in stop
     assert "-X PUT" in stop
     assert "-X DELETE" in destroy
@@ -72,7 +77,9 @@ def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
     stop = bootstrap_guard_onstart(action="stop", seconds=90)
     destroy = bootstrap_guard_onstart(action="destroy", seconds=90)
     assert "parallax-lifecycle-armed" in stop + destroy
-    assert "$CONTAINER_API_KEY" in stop + destroy and "$CONTAINER_ID" in stop + destroy
+    assert "VAST_CONTAINERLABEL" in stop + destroy
+    assert "/root/.ssh/authorized_keys" in stop + destroy
+    assert "CONTAINER_API_KEY" not in stop + destroy
     assert "VAST_API_KEY" not in stop + destroy
     assert "--retry-max-time 15" in stop + destroy
     assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
@@ -168,35 +175,57 @@ def test_paid_authorization_claim_is_atomic_and_one_shot(tmp_path: Path):
         _claim_one_shot_authorization(root=tmp_path, spec_path=spec_path, spec=spec, mode="launch")
 
 
-def test_container_injected_instance_key_is_read_without_putting_secret_in_argv():
-    completed = subprocess.CompletedProcess([], 0, b"instance-secret-value", b"")
+def test_documented_instance_key_is_regenerated_without_putting_secret_in_argv():
+    secret = b"a" * 64
+    completed = subprocess.CompletedProcess([], 0, secret, b"")
     with patch("infra.vast.parallax.guarded_launch._run", return_value=completed) as run:
-        assert _read_remote_instance_api_key(["ssh", "worker"]) == "instance-secret-value"
+        assert _regenerate_remote_instance_api_key(["ssh", "worker"], instance_id=123) == secret.decode()
     command = run.call_args.args[0][-1]
-    assert "CONTAINER_API_KEY" in command
-    assert "instance-secret-value" not in " ".join(run.call_args.args[0])
+    assert 'VAST_CONTAINERLABEL:-}" = "C.123"' in command
+    assert "/root/.ssh/authorized_keys" in command and "md5sum" in command
+    assert secret.decode() not in " ".join(run.call_args.args[0])
 
 
-def test_container_key_read_waits_through_onstart_race_without_logging_secret():
-    missing = subprocess.CompletedProcess([], 1, b"", b"not ready")
-    ready = subprocess.CompletedProcess([], 0, b"instance-secret-value", b"")
+def test_documented_shell_regeneration_matches_two_md5_concatenation(tmp_path: Path):
+    import hashlib
+
+    authorized = tmp_path / "authorized_keys"
+    authorized.write_bytes(b"ssh-ed25519 AAAATEST first\nssh-ed25519 AAAATEST2 second\n")
+    fragment = _regenerated_instance_credential_shell().replace(
+        "/root/.ssh/authorized_keys", str(authorized)
+    )
+    completed = subprocess.run(
+        ["bash", "-c", fragment + '; printf %s "$instance_api_key"'],
+        env={"PATH": os.environ["PATH"], "VAST_CONTAINERLABEL": "C.123"},
+        capture_output=True,
+        check=True,
+    )
+    expected = hashlib.md5(authorized.read_bytes()).hexdigest() + hashlib.md5(b"C.123").hexdigest()
+    assert completed.stdout.decode() == expected
+
+
+def test_documented_key_regeneration_rejects_bad_length_or_label_failure():
+    bad = subprocess.CompletedProcess([], 1, b"short", b"label mismatch")
     with (
-        patch("infra.vast.parallax.guarded_launch._run", side_effect=[missing, ready]) as run,
-        patch("infra.vast.parallax.guarded_launch.time.sleep") as sleep,
+        patch("infra.vast.parallax.guarded_launch._run", return_value=bad),
+        pytest.raises(LifecycleError, match="could not regenerate"),
     ):
-        value = _read_remote_instance_api_key(["ssh", "worker"], timeout_seconds=5)
-    assert value == "instance-secret-value"
-    assert run.call_count == 2 and sleep.call_count == 1
-    assert "instance-secret-value" not in " ".join(run.call_args.args[0])
+        _regenerate_remote_instance_api_key(["ssh", "worker"], instance_id=123)
 
 
-def test_container_key_read_has_a_hard_readiness_deadline():
-    missing = subprocess.CompletedProcess([], 1, b"", b"not ready")
+def test_provider_stop_observer_never_issues_a_mutating_action():
     with (
-        patch("infra.vast.parallax.guarded_launch._run", return_value=missing),
-        pytest.raises(LifecycleError, match="readiness timed out"),
+        patch(
+            "infra.vast.parallax.guarded_launch._show_instance",
+            side_effect=[{"actual_status": "running"}, {"actual_status": "stopped"}],
+        ),
+        patch("infra.vast.parallax.guarded_launch.time.sleep"),
+        patch("infra.vast.parallax.guarded_launch.vast_instance_action") as action,
     ):
-        _read_remote_instance_api_key(["ssh", "worker"], timeout_seconds=0)
+        packet = _wait_instance_stopped(123, timeout_seconds=10)
+    assert packet["status"] == "STOPPED"
+    assert packet["operator"] == "provider_side_regenerated_key_deadline"
+    action.assert_not_called()
 
 
 def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: Path):
@@ -488,12 +517,12 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v8.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v11.json"
     validate_frozen_spec(ROOT, spec)
 
 
 def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v8.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v11.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
@@ -503,7 +532,7 @@ def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v8.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v11.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["policy"]["maximum_worker_prearm_seconds"] = 120
@@ -763,7 +792,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
         patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=relay),
-        patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="INSTANCE-SECRET-VALUE"),
+        patch("infra.vast.parallax.guarded_launch._regenerate_remote_instance_api_key", return_value="a" * 64),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", side_effect=ready),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
@@ -815,8 +844,10 @@ def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
         patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
-        patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="INSTANCE-SECRET-VALUE"),
-        patch("infra.vast.parallax.guarded_launch.vast_instance_action", return_value={"status": "STOPPED", "attempts": 1}),
+        patch(
+            "infra.vast.parallax.guarded_launch._wait_instance_stopped",
+            return_value={"status": "STOPPED", "operator": "provider_side_regenerated_key_deadline"},
+        ),
         patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
         patch(
             "infra.vast.parallax.guarded_launch._wait_account_zero",
@@ -863,8 +894,10 @@ def test_gateway_control_probe_fails_closed_if_account_is_not_zero(tmp_path: Pat
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
         patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
-        patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="SECRET"),
-        patch("infra.vast.parallax.guarded_launch.vast_instance_action", return_value={"status": "STOPPED"}),
+        patch(
+            "infra.vast.parallax.guarded_launch._wait_instance_stopped",
+            return_value={"status": "STOPPED", "operator": "provider_side_regenerated_key_deadline"},
+        ),
         patch("infra.vast.parallax.guarded_launch._vast"),
         patch(
             "infra.vast.parallax.guarded_launch._wait_account_zero",
