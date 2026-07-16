@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:35:50Z",
+  "program": "parallax",
+  "status": "FROZEN_AFTER_V9_PREWORKER_RED_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v36.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "gateway_destroyed": true,
+    "worker_created": false,
+    "H100_created": false,
+    "job_started": false
+  },
+  "bound_artifacts": {
+    "v9_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v9_red.json",
+      "sha256": "a5e90feb7bc0fa3f0b2a086005e5be1ad210d50472a88d741d6d74180270ee93"
+    }
+  },
+  "audit_conclusion": {
+    "root_cause": "105-byte local SSH ControlPath exceeded host Unix socket limit",
+    "billing_containment": "GREEN",
+    "worker_cost": 0,
+    "data_risk": false,
+    "normal_completion": "UNTESTED"
+  },
+  "promotion_boundary": "NO_RETRY_UNTIL_FIXED_SHORT_CONTROLPATH_IS_TESTED_AND_REFROZEN",
+  "next_action": "LOCAL_SHORT_CONTROLPATH_FIX_ONLY"
+}
