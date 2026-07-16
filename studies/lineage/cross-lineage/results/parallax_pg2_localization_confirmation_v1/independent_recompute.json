@@ -1,0 +1,62 @@
+{
+  "branch": "no_g2; only a separately frozen 0.001 fresh-panel rescue can reopen localization",
+  "calibration_sha256": "959cd6410e67718e526967e59e917824e9f11daa24485c42e72672465325593c",
+  "claim_boundary": "void_at_new_0.0003_localization_calibration_not_a_reversal_of_prior_0.001_pg2_range",
+  "config_sha256": "02287f6c791da3c2079a2293f9875db46d39b275ad09184fc91cdbc94fcd45aa",
+  "confirmation_sha256": "01d3ce8d89f2f6e3cbd20dc22e19b5c8f7321820f45d524fe5ed8cc64545438b",
+  "created_utc": "2026-07-16T10:27:49.622776+00:00",
+  "frozen_mde_nats": 0.021652735769748688,
+  "prior_green_amplitude": 0.001,
+  "schema_version": 1,
+  "selected_amplitude": 0.0003,
+  "status": "GREEN_INDEPENDENT_RECOMPUTE",
+  "verdict": {
+    "frozen_mde_nats": 0.021652735769748688,
+    "full_prefix_replication_green": false,
+    "gates": {
+      "full_rotated": {
+        "effect_over_mde": 0.40150940357809783,
+        "mean_effect_nats": 0.008693777024745941,
+        "negative_familywise_lower": -0.02330238352296874,
+        "negative_green": false,
+        "positive_familywise_lower": -0.0059278831467963755,
+        "positive_green": false
+      },
+      "full_white": {
+        "effect_over_mde": 0.3204725548752813,
+        "mean_effect_nats": 0.0069391075521707535,
+        "negative_familywise_lower": -0.01685871302615851,
+        "negative_green": false,
+        "positive_familywise_lower": -0.002941440651193261,
+        "positive_green": false
+      },
+      "image": {
+        "effect_over_mde": 0.4056018878383693,
+        "mean_effect_nats": 0.008782390505075455,
+        "negative_familywise_lower": -0.020619562815409154,
+        "negative_green": false,
+        "positive_familywise_lower": -0.0030309156165458265,
+        "positive_green": false
+      },
+      "image_minus_prompt": {
+        "effect_over_mde": 0.2613312797792016,
+        "mean_effect_nats": 0.005658537149429321,
+        "negative_familywise_lower": -0.020825304137542845,
+        "negative_green": false,
+        "positive_familywise_lower": -0.009460275853052737,
+        "positive_green": false
+      },
+      "prompt": {
+        "effect_over_mde": 0.1442706080591677,
+        "mean_effect_nats": 0.0031238533556461334,
+        "negative_familywise_lower": -0.014629442361183465,
+        "negative_green": false,
+        "positive_familywise_lower": -0.008063679293263702,
+        "positive_green": false
+      }
+    },
+    "items": 32,
+    "semantic_claim_licensed": false,
+    "status": "VOID_NO_FULL_PREFIX_REPLICATION"
+  }
+}

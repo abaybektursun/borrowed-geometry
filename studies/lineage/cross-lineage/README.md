@@ -36,8 +36,13 @@ Executed state on 2026-07-16:
   layer 0: primary PaliGemma-1 is `NO_RANGE`, while supporting PaliGemma-2 is
   `GREEN_DIRECTIONAL_RANGE` after beating both matched-energy nulls by its own frozen MDE;
 - the primary prediction fleet is canceled at that site. The supporting result licenses only a
-  limited, locally validated G2/localization test—not a shared operator atlas or a cross-Gemma raw
-  comparison.
+  limited, locally validated localization test—not a shared operator atlas or a cross-Gemma raw
+  comparison;
+- that PG2-only prefix-position localization assay is `VOID_NO_FULL_PREFIX_REPLICATION` at its
+  independently selected `0.0003` amplitude: the full-prefix positive control failed both frozen
+  null gates, so no image-slot or prompt/BOS location claim and no G2 escalation is licensed;
+- this VOID does not reverse the earlier PG2 green result at `0.001`. One separately frozen
+  `0.001` rescue on a wholly fresh panel is the only licensed way to reopen localization.
 
 The result packet, independent recomputation, and visual gate are under
 [`results/parallax_graft_discovery_v1`](results/parallax_graft_discovery_v1/).
@@ -47,3 +52,8 @@ and [`results/parallax_behavioral_confirmation_v1`](results/parallax_behavioral_
 The latter also contains a provenance audit correcting “items read” to 128 metadata rows parsed and
 32 images/items evaluated; the result remains sealed, but the other 96 rows cannot be reused as a
 new confirmation reserve.
+The PG2 localization calibration, frozen arms, sealed confirmation, independent recomputation,
+result memo, and visual are under
+[`results/parallax_pg2_localization_calibration_v1`](results/parallax_pg2_localization_calibration_v1/)
+and
+[`results/parallax_pg2_localization_confirmation_v1`](results/parallax_pg2_localization_confirmation_v1/).
