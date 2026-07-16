@@ -293,3 +293,27 @@ container pulls/builds, dependency resolution, model/data downloads, archive wor
 checksums, training, inference, or local VMs. AWS work may use only the explicit `fuelos` profile;
 GPU science remains on Vast.ai unless explicitly changed. Heavy cleanup is treated separately from
 research and must not destroy Docker state that predates this incident without user approval.
+
+The user subsequently confirmed that local Docker state was not used and explicitly authorized
+full deletion. `Docker.raw` was deleted, recovering approximately 11 GiB (free space rose from
+175 MiB to 11 GiB). Docker remains disabled for this project.
+
+## 2026-07-16 23:21 UTC — exact Vast base image inspected on bounded AWS CPU
+
+Status: `GREEN_BASE_INVENTORY_NO_GPU_MODEL_OR_DATA`
+
+The exact stock image was pulled and inspected on an ephemeral AWS `t3a.medium` using only the
+`fuelos` profile. The payload was gated on an S3 release bound to the EC2 instance ID and written
+only after an independent EventBridge termination schedule was armed. Logs streamed to versioned,
+non-public S3; terminal status and hashes were durable before shutdown. The successful run exited
+zero and PARALLAX-tagged AWS instances returned to zero.
+
+The base is Linux/amd64, 3,676,586,047 uncompressed bytes, Python 3.12.3. It already contains
+Pillow 12.2.0, NumPy 2.4.6, and PyYAML 6.0.3, plus bash, pip, rsync, git, curl, wget, and sha256sum.
+It does not contain Torch, Transformers, PEFT, or safetensors; `ssh` is also absent. Therefore a
+supplement cannot omit Torch, but it can omit the already-present Pillow/NumPy/PyYAML and the
+unrelated analysis/data stack. The next cloud-only test is the smallest functional Torch +
+Transformers + PEFT + safetensors closure against this exact base, followed by a CPU import/model
+class smoke and exact compressed-size measurement. No H100 is authorized yet.
+
+Evidence: `results/readiness/parallax_aws_runtime_base_inspect_v3/`.

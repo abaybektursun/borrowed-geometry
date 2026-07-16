@@ -1,0 +1,133 @@
+[
+    {
+        "Id": "sha256:3f33013963ca14ca6de4018cc4fc1300d325d0487a63fc5f0d144aa29fe6ad63",
+        "RepoTags": [],
+        "RepoDigests": [
+            "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-06-15T13:35:25.946264925Z",
+        "Container": "",
+        "ContainerConfig": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": null,
+            "Cmd": null,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": null,
+            "OnBuild": null,
+            "Labels": null
+        },
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/opt/instance-tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "IMAGE_TYPE=vast",
+                "DATA_DIRECTORY=/workspace",
+                "WORKSPACE=/workspace",
+                "PIP_BREAK_SYSTEM_PACKAGES=1",
+                "DEBIAN_FRONTEND=noninteractive",
+                "PYTHONUNBUFFERED=1",
+                "TCLLIBPATH=/usr/lib/tcltk/default",
+                "NVIDIA_DRIVER_CAPABILITIES=all",
+                "UV_CACHE_DIR=/.uv/cache",
+                "UV_NO_CACHE=1",
+                "UV_LINK_MODE=copy",
+                "UV_PYTHON_BIN_DIR=/.uv/python_bin",
+                "UV_PYTHON_INSTALL_DIR=/.uv/python_install",
+                "PYTHON_VERSION=3.12"
+            ],
+            "Cmd": null,
+            "ArgsEscaped": true,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "/opt/instance-tools/bin/entrypoint.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "maintainer": "Vast.ai Inc <contact@vast.ai>",
+                "org.opencontainers.image.description": "Base image suitable for Vast.ai.",
+                "org.opencontainers.image.source": "https://github.com/vastai/",
+                "org.opencontainers.image.version": "24.04"
+            },
+            "Shell": [
+                "/bin/bash",
+                "-c",
+                "umask 002 && /bin/bash -c \"$@\"",
+                "-"
+            ]
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 3676586047,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/c1aaa045104398b6a4ece7542c7afd119297fac0f77f647659f58fd4741b9c9e/diff:/var/lib/docker/overlay2/892e4086320152577772e08c4304cc397f49f0b8647d6bc394b472c3b74eb31a/diff:/var/lib/docker/overlay2/dd628e8c08472df9d8dca3403cf10f99bd1bc7bfddcf708d0648eecc9805c5a8/diff:/var/lib/docker/overlay2/74dfcf1095b27e22c2d29893ea1b83c28ca145618565cd95bb810a7634b0f4d3/diff:/var/lib/docker/overlay2/9683c7b3172cd6670ab0165f3214f8a1845389a284197b5ab1e42a8cd93db898/diff:/var/lib/docker/overlay2/62f2f46c2354795d910125b82b6744110ea6e3a63f85f3d147573b788d82f0a5/diff:/var/lib/docker/overlay2/87e0b7c0e46704421cd1bd2b7a2d8ef1721fb978140a2ad48fbbc34004dcc83c/diff:/var/lib/docker/overlay2/1452ad29f0fffa51ad60dc6c590d43c14999793bd1d28cdf76e9f04262b7e943/diff:/var/lib/docker/overlay2/c3a7627874523d14a894cdf8a323c2489064ad37dd5408dba9186f46c98cd544/diff:/var/lib/docker/overlay2/b7bf324ea9d9ee467511fb30315bb1ff5cfa59a287b8711a565b48fdb22511d3/diff:/var/lib/docker/overlay2/5aae5fffaa100fd41ad627de24831414a38767371e4c97e4546b742659ed32d4/diff:/var/lib/docker/overlay2/a46fdf4371de0a0fa70da1c060623efa21c0aeb73926c6832aa9d36e7c26b308/diff:/var/lib/docker/overlay2/31d1db5b430fe279188446b91d7f5de99e3ce4e3d5fa505ab3227c4fd3a381cf/diff:/var/lib/docker/overlay2/23778133b6d986130c2a6071e4b5c465f3e2d590f8f472879f62fd542dd0bc92/diff:/var/lib/docker/overlay2/e52b3537b1b87178402c0d37a6be79f84fb8ff10c41d0487148a92b8b3b285b8/diff:/var/lib/docker/overlay2/390ac54128512b05fc0af589fa210377607a215697c2861b69bf364e61059a28/diff:/var/lib/docker/overlay2/cb65a4ae734e5de2f175206b72962a1889e959e0546b579040a67f12cdb795ca/diff:/var/lib/docker/overlay2/1d802cf973ec845ed180dbaa0914c4e13cd1abf7b5c5425f17906425b8452b6f/diff:/var/lib/docker/overlay2/7d4037e97f0bcae051ea34c77c7f579111368e381761d7467c90505ca52505c6/diff:/var/lib/docker/overlay2/ce2d9ce802056f472afecc03f4aa7063ce437c8d71fdec9b87e09380f50a14b1/diff:/var/lib/docker/overlay2/e67abfb34c62ae69e06181be92fd8de012d1206ed4a0afa7c71cec2b9a8360ea/diff:/var/lib/docker/overlay2/c64c0167fe9c701d655015442f28bf90b2085b8eeab017eff6d1d0ecf32f1dde/diff:/var/lib/docker/overlay2/99aea64e4f432949eb8a19fa57dac03af2126c8800f7c5f9ecc49a20b066bdf8/diff:/var/lib/docker/overlay2/f9b6a742c371ff228a1e0b178cc7ce82a92300b7140a54eea65541af3c277871/diff:/var/lib/docker/overlay2/34e05441968a8108568af25f39777b42dd39ed174a83525c3a30bf7b33569e74/diff:/var/lib/docker/overlay2/0d81a2c796d31a2e1ad866fdd0b01308ec3ae73e2fdc49cbe642acf6502d635e/diff:/var/lib/docker/overlay2/219aac64a244290033b13ed33cd3c56c65b49bf26a77a0a9a1fdd60c2e641392/diff:/var/lib/docker/overlay2/7c939f8a327ba5fa25263619fc5e12fae84900c283f99357ccbe43bdb6f0b3f0/diff:/var/lib/docker/overlay2/2fff62dbdb1a9784e94d130e63be10be1d1189012ef99790965cfdb92aeecb91/diff",
+                "MergedDir": "/var/lib/docker/overlay2/493f2524c3349eea7b345dd7625b6856755e13753ec874a95cee74b021914d5f/merged",
+                "UpperDir": "/var/lib/docker/overlay2/493f2524c3349eea7b345dd7625b6856755e13753ec874a95cee74b021914d5f/diff",
+                "WorkDir": "/var/lib/docker/overlay2/493f2524c3349eea7b345dd7625b6856755e13753ec874a95cee74b021914d5f/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:98effb2dfe85d4c431f97d90482075f19e5fc3a57c2dd423d8bdfd4813620043",
+                "sha256:7e6f190098b936c196f1fdad1e82e8fee6b1427cb3454bbe3f8ab9aa2739076e",
+                "sha256:3850a8e8944b8c41c2a33cedcd92ff85571a6debad1af2adaa91d8bdfa4c1a58",
+                "sha256:af8fa40b5de64e1536d8db2ec840a83e142b5fc317113a34de1ac35b7bd660c1",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:c55f1b5cf4cc97c299c5b1346116a3b2bcea257de4b8fc1e86b03dba59f2ae1d",
+                "sha256:d73b21c1e862ba79c0616de1bde48214a196a51905e8f2f86cb421f982173cf7",
+                "sha256:9f1351a73fa23a966d4c1856ec413fd0c41ffde541871bef7f7700ec730c63ab",
+                "sha256:3ea530145cb62d3b120fb8c7d572c63f36b9c12206dcdeb054d9e4952488a52f",
+                "sha256:34a283ea97a21e73b33644ff97ff4d329898abf0760a5d4fd44b7c0fd70b8f96",
+                "sha256:71f7f766f64f019605f60a7c17cbcac5ab0fa32b3a4279b25301701dbe031098",
+                "sha256:55fa30bcdb41516179818dc2f7a35de19e68c5cfda8be776fd6030f48b1f38eb",
+                "sha256:1a30ec02f8ba00a81146c260287dbb5dc05dbf10ab16993abfb97106c69a2441",
+                "sha256:2e4b29eff3af1429cfe3041fb88f7a844d70ce801cd6f049fa8aa827bc9bb4a4",
+                "sha256:2914ef57a52e9a85b29f52fdce9520b3786ef6c13f28f7854e5e0a252b1edc15",
+                "sha256:b1888ad3cda6bcfc4b820f94d13c31c0b5bc12e44b007faa44a92b1a5a26b008",
+                "sha256:98d1e7e29bb866072ffe6bd9b2e3f63ab843939c75a0324d94cf47cd3a9aabda",
+                "sha256:cb8206f837f65eabc9965af785895dbc871072ed3df43b0e6c28d8bec811cad2",
+                "sha256:74e620e37eba08b72497d3a10aa26452b84b7f34bccba00813006d1a193a65e1",
+                "sha256:443de13af05d91aa319180f93e3ff99fe1f784dc473740a0dbd4f3d8f5912c93",
+                "sha256:d9b03d729d618850f017d05358278f22c8ad1816cf77a35de1c6cf49c99324ec",
+                "sha256:fbd086c10ce54b96cf765bcfee7c3b6bde6c097fd95e7c71f19fc9dad46fba06",
+                "sha256:5c666510a78b703dbe89b9edf58e3526af32e507b8845a9d9ad55046b528485a",
+                "sha256:027e48720edc14de0544e295f89c5fff4cdab15723c9838772a866a46d926ccf",
+                "sha256:447b0490942ee914228a8af4d523986f641bdd52f3128ae8f308eddb4ac6b82a",
+                "sha256:42e122f81080051739e4c7673ec8b689b2d395b0c44446f836b4842527318bd6",
+                "sha256:de0bdef0a58cd13f67e3deb47a10881cafde42f2f4ead69085f72789714ea647",
+                "sha256:39207f46dee77cddd19574532644c66983d8082bcd224ed8292e8911fe03b637",
+                "sha256:105640b2a669a151e87ac57ae478bf4e6fef37d90981e19696a71e765d1fc525",
+                "sha256:0d1003785f1fd0d498920323d67a34aa079ac486a60032822a741d51e5298139"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]
