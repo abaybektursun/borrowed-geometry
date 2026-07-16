@@ -42,9 +42,13 @@ BROAD_MMLU_SUBJECTS = 6            # held-out subjects for the broad-MMLU forget
 BROAD_MMLU_PER_SUBJECT = 24        # items per broad subject
 BATTERY_COMPONENTS = ("mmlu_broad", "vqav2", "coco_cider", "wikitext_ppl")
 
-# ---- default training recipe (frozen; overridable per job) ---------------------------------------
-RECIPE = {"lr": 2e-4, "epochs": 8, "batch_size": 16, "warmup_ratio": 0.1, "micro_batch": 8}
+# ---- default training recipe (A-STENCIL-9: gentle lr — aggressive lr catastrophically destabilizes
+# PG1 [composite forget 64-80]; gentle lr cleanly learns [+14pt gain]). Overridable per job. --------
+RECIPE = {"lr": 5e-5, "epochs": 12, "batch_size": 16, "warmup_ratio": 0.1, "micro_batch": 8}
 CHECKPOINT_FRACS = (0.25, 0.5, 0.75, 1.0)   # eval task-gain + forgetting at these fractions of training
+# A-STENCIL-9: the forgetting composite is the MULTIMODAL collateral (capabilities orthogonal to text-
+# MMLU adaptation); broad-MMLU transfers + text-ppl improves under MMLU fine-tuning, masking collateral.
+MULTIMODAL_COMPONENTS = ("vqav2", "coco_cider")
 
 
 # ===========================================================================

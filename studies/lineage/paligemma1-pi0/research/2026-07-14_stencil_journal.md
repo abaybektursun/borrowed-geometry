@@ -283,3 +283,35 @@ the huge forget/tiny gain asymmetry hints at this) — try a gentler recipe; (c)
 multi-subject diagnostic next. If gain stays < δ across subjects+recipes, VOID is a robust, complete
 boundary (report neutrally: "at deployable low ranks, base-PG1 MMLU adaptation forgets without
 generalizing — the tradeoff the map would arbitrate has no gain axis to stand on").
+
+---
+
+## Entry 8 — 2026-07-15 · Diagnostic: the GAIN AXIS IS ALIVE, and the range regime is recipe-dependent (two corrections to the spec's premise)
+
+Diagnostic (3 subjects × 2 recipes, free-LoRA@150, exit 0). Two spec-premise corrections, both landing
+elsewhere than the prior — the experiment succeeding by drawing the real boundary:
+
+**Correction 1 — the recipe is load-bearing (the spec assumed one fixed recipe).** lr=2e-4/6ep
+*catastrophically destabilizes* PG1 on some subjects (composite forget **64–80** — the wikitext-ppl
+component blew up), while lr=5e-5/12ep *cleanly learns*: elementary_mathematics **+0.141 eval-gain**
+(base 0.184→0.325), hs_psychology +0.031, professional_law +0.023. train-gain is high everywhere
+(+0.28…+0.52) → the adapter DOES learn; generalization depends on subject+recipe. **Gain axis ALIVE.**
+
+**Correction 2 — the equal-weighted forgetting composite is confounded (my C3 flag, now measured).**
+The gentle recipe's composite forgetting is NEGATIVE (−0.10) — because fine-tuning on an MMLU subject
+**transfers** to broad-MMLU (improves it) and **improves** text-ppl. Those mask the real collateral.
+The clean collateral the map should arbitrate is the capabilities ORTHOGONAL to text adaptation — the
+**multimodal** ones (VQAv2, COCO). Base battery: {mmlu_broad 0.206, vqav2 0.547, coco 0.466, ppl 21.76}.
+
+**Decision (autonomous, documented):**
+- **PROCEED** — the gain axis is alive; the map has something to test IF a {gain + multimodal-collateral}
+  regime exists.
+- **Amendment A-STENCIL-9:** default recipe → lr=5e-5, epochs=12 (the clean-learning regime; the
+  aggressive lr is a destabilizer, not an adapter). Forgetting composite → **multimodal collateral
+  {vqav2, coco_cider}** (drop broad-MMLU [transfers] and wikitext-ppl [improves]) — frozen on discovery.
+- **Gate before the ~10–28 GPU-h Q-banking:** diag-v2 (running, `results/stencil_diag2`) captures
+  per-component + multimodal forgetting + the trajectory on the gain-bearing subjects. It confirms
+  whether VQA/COCO actually degrade at a gain regime. If YES → bank Q → discovery → confirmation. If
+  the multimodal capabilities DON'T forget under gentle text adaptation → VOID-on-collateral (a real
+  boundary: "the map has no forgetting to arbitrate because low-rank text adaptation of PG1 gains
+  without multimodal collateral"). Either way, complete + mechanistically legible.
