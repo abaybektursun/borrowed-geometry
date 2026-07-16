@@ -1,0 +1,37 @@
+{
+  "consumed_v1_confirmation_rows_parsed": 32,
+  "consumed_v1_items_jsonl_sha256": "289326f55d992de59e23c265610b8baf67a3a51886b857e29039973f4aef2040",
+  "consumed_v1_overlap": {
+    "image_hashes": 0,
+    "item_ids": 0,
+    "source_identities": 0
+  },
+  "content_manifest_sha256": "f4a027bb492ec44f5ec01108f9c4f69d288766c4b78f3794e311dc070c48f203",
+  "cross_split_image_hashes": 0,
+  "cross_split_source_identities": 0,
+  "errors": [],
+  "items_jsonl_sha256": "11871f195b00f580d9f8cf6e27fe5b1176e9b9fa1c1e6d61f456047f6bb2e1a2",
+  "rescue_metadata_rows_parsed": 48,
+  "schema_version": 1,
+  "split_counts": {
+    "confirmation_eval": 32,
+    "discovery_eval": 16
+  },
+  "status": "GREEN",
+  "target_balance": {
+    "confirmation_eval": {
+      "A": 8,
+      "B": 8,
+      "C": 8,
+      "D": 8
+    },
+    "discovery_eval": {
+      "A": 4,
+      "B": 4,
+      "C": 4,
+      "D": 4
+    }
+  },
+  "unique_image_hashes": 48,
+  "unique_item_ids": 48
+}
