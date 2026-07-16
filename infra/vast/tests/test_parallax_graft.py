@@ -130,3 +130,15 @@ def test_shuffled_feature_control_reverses_only_patch_axis_and_counts_calls() ->
         observed = projector(hidden)
     assert torch.equal(observed, hidden[:, [3, 2, 1, 0], :])
     assert counts == {"calls": 1, "tokens": 4}
+
+
+def test_gateway_rehearsal_cannot_read_scientific_task_bank() -> None:
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[3] / "infra/vast/parallax/graft_gateway_rehearsal.py").read_text(
+        encoding="utf-8"
+    )
+    assert "FrozenTaskBank" not in source
+    assert "iter_discovery" not in source
+    assert '"discovery_items_read": 0' in source
+    assert '"confirmation_items_read": 0' in source
