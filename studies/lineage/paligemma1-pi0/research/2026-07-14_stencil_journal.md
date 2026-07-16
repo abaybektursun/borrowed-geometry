@@ -480,3 +480,32 @@ corrected is the experiment succeeding.
 axis than energy/random (novel, predictive: high behavioral leverage ≠ task-learning leverage); (iii)
 the PG1 adaptation regime (recipe-dependence + multimodal collateral vs text transfer). The *prescriptive*
 practical gate is NOT earned — reported plainly. Next: figures + result doc + index registration.
+
+---
+
+## Entry 15 — 2026-07-16 · CLOSEOUT (program fully executed)
+
+Deliverables complete:
+- **Figures** (`results/stencil_figs`, green, 6 panels): headline frontier, rank-efficiency, collateral,
+  learning curves, **the mid-stack contrast map** (fig5b — the headline first-class finding), **arm
+  task-gain** (fig7b — Q is the worst adapt axis).
+- **Result doc** `2026-07-16_stencil_result.md` (Question→Setup→R1–R4→verdict→caveats→provenance).
+- **Index registration**: RESEARCH_INDEX.md + README.md both updated (they drift — updated together).
+
+**On the deferred corroboration arms (N/W/O).** The primary + the RANDOM null are decisive, and the
+random null already controls the T2 (LoRA-parameterization-artifact) threat: **random uses the identical
+fixed-basis parameterization and BEATS susceptibility** (0.031 > 0.022), so the "Q is a poor adapt axis"
+verdict is a genuine SUBSPACE fact, not a parameterization artifact (else random would be equally poor).
+The contrast map covers the per-layer axis (Arm L), the discovery rank scan covers Arm R, and the
+task-gain ordering covers the leverage-efficiency mechanism (Arm G). Arms N (natural-write census),
+W (write-basis u_wr), and O (projected-FT) would corroborate a decisive primary, not overturn it —
+disclosed in the result doc §5 as deferred.
+
+**STENCIL, executed end-to-end.** Verdict `H_subspace-agnostic`: the two-regime susceptibility map is
+diagnostic, not prescriptive — and adapting in the top-Q subspace is *worse* than energy or random.
+Two novel-∧-predictive by-products survive (the mid-stack + L0 Q⊥energy separability map; the PG1
+adaptation regime). The prescriptive IFF-bar is NOT cleared; the diagnostic boundary + the by-products
+are the contributions — reported in the plain truth-is-the-win register. Bug log: the phased runbook
+caught every failure cheaply (5 offline, 5 GPU-preflight/device/memory/hash/post-processing) before the
+fleet spend; the one avoidable cost was ~7 GPU-h lost to a post-loop-save bug on the first confirmation
+(fixed: incremental save). ~15 GPU-h total on L40S, self-terminating, ~$0 idle.
