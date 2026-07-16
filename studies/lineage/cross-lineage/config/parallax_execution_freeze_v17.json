@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:26:00Z",
+  "program": "parallax",
+  "status": "FROZEN_NO_PAID_COMPUTE_SCOPED_GATEWAY_KEY_REDESIGN",
+  "scope": "short_lived_scoped_lifecycle_key_offline_implementation_only",
+  "supersedes": "parallax_execution_freeze_v16.json",
+  "reason": "control v4 falsified autonomous teardown using the regenerated per-instance key",
+  "authorization": {
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "api_key_creation_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "research_compute_authorized": false
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v16.json", "sha256": "ab0bd8b2c62da094ed4f5ca6608d97af07db90a741cdacbf2952f5de4e687a7e"},
+    "control_v4_audit": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v4_red.json", "sha256": "e1a5edb9bba5936bf05d0fb765274c731148273147abe158389dcc5a924a0a33"},
+    "locked_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v10.json", "sha256": "5430610d1af60b52236719b556c87608b03df396b89f10ab52ba51da77752473"}
+  },
+  "live_verdict": {
+    "registered_relay_key": "GREEN_FOUR_TIMES",
+    "self_issued_restricted_key_STOP": "RED",
+    "local_controller_cleanup": "GREEN_ACCOUNT_ZERO",
+    "all_diagnostic_cost_usd": 0.009
+  },
+  "next_authorized_action": "IMPLEMENT_SCOPED_KEY_GATEWAY_FIRST_DEADMEN_OFFLINE_ONLY"
+}
