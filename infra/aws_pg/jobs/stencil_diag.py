@@ -97,39 +97,56 @@ def main():
                 trn = SS.subject_accuracy(m, proc, device, d["tr_hashes"])["acc"]
                 batt = SS.battery_probe(m, proc, device, bctx)
                 comp = SC.composite_forgetting(base_battery, batt, weights)
-                return {"eval_acc": ev, "train_acc": trn, "forgetting": comp["composite"]}
+                # multimodal-collateral composite = the capabilities ORTHOGONAL to text-MMLU adaptation
+                # (VQA/COCO); broad-MMLU transfers + text-ppl improves, so they mask real forgetting.
+                mm = SC.composite_forgetting(base_battery, batt, {"vqav2": 1.0, "coco_cider": 1.0})
+                return {"eval_acc": ev, "train_acc": trn, "forgetting": comp["composite"],
+                        "forget_mm": mm["composite"], "battery": batt,
+                        "per_component": comp["per_component"]}
 
             with tm.stage(f"{s}/lr{rc['lr']}"):
                 stats = SC.train_with_trajectory(
                     model, proc, device, examples, lr=rc["lr"], epochs=rc["epochs"],
                     batch_size=rc["batch_size"], warmup_ratio=rc["warmup_ratio"], seed=SS.SEED,
-                    max_steps=total, micro_batch=rc["micro_batch"], checkpoint_steps=[total], eval_fn=_eval)
+                    max_steps=total, micro_batch=rc["micro_batch"],
+                    checkpoint_steps=[max(1, total // 3), max(2, 2 * total // 3), total], eval_fn=_eval)
             fin = stats["trajectory"][-1] if stats["trajectory"] else {}
             cell = {"subject": s, "lr": rc["lr"], "epochs": rc["epochs"], "rank": rc["rank"],
                     "base_eval_acc": d["base_eval"], "base_train_acc": d["base_train"],
                     "adapted_eval_acc": fin.get("eval_acc"), "adapted_train_acc": fin.get("train_acc"),
                     "eval_gain": (fin.get("eval_acc", 0) - d["base_eval"]),
                     "train_gain": (fin.get("train_acc", 0) - d["base_train"]),
-                    "forgetting": fin.get("forgetting"), "final_loss": stats["final_loss"],
-                    "n_eval": d["n_eval"], "steps": stats["steps"]}
+                    "forgetting": fin.get("forgetting"), "forget_mm": fin.get("forget_mm"),
+                    "adapted_battery": fin.get("battery"), "per_component": fin.get("per_component"),
+                    "trajectory": [{k: t.get(k) for k in ("step", "eval_acc", "forgetting", "forget_mm", "per_component")}
+                                   for t in stats["trajectory"]],
+                    "final_loss": stats["final_loss"], "n_eval": d["n_eval"], "steps": stats["steps"]}
             cells.append(cell)
             print(f"[diag] {s} lr{rc['lr']} ep{rc['epochs']}: base_eval={d['base_eval']:.3f} "
                   f"eval_gain={cell['eval_gain']:+.4f} train_gain={cell['train_gain']:+.4f} "
-                  f"forget={cell['forgetting']:+.4f}", flush=True)
+                  f"forget_composite={cell['forgetting']:+.4f} forget_MM(vqa+coco)={cell['forget_mm']:+.4f} "
+                  f"per_comp={cell['per_component']}", flush=True)
             _w()
 
-    # verdict: does the gain axis exist anywhere?
+    # verdict: is there a regime with BOTH generalization gain AND multimodal collateral forgetting?
     best_eval_gain = max((c["eval_gain"] for c in cells), default=0.0)
     best_train_gain = max((c["train_gain"] for c in cells), default=0.0)
+    # a cell "usable for STENCIL" needs gain>δ AND positive multimodal forgetting at some checkpoint
+    usable = [c for c in cells if c["eval_gain"] > 0.03
+              and max((t.get("forget_mm") or -9 for t in c["trajectory"]), default=-9) > 0.02]
+    best_mm = max((c.get("forget_mm") or -9 for c in cells), default=-9)
     rep["diagnosis"] = {
-        "best_eval_gain": best_eval_gain, "best_train_gain": best_train_gain,
+        "best_eval_gain": best_eval_gain, "best_train_gain": best_train_gain, "best_forget_mm_final": best_mm,
         "gain_axis_alive": bool(best_eval_gain > 0.03),
-        "memorizes_not_generalizes": bool(best_train_gain > 0.10 and best_eval_gain < 0.03),
+        "n_usable_cells": len(usable),
+        "usable_cells": [{"subject": c["subject"], "lr": c["lr"], "gain": c["eval_gain"],
+                          "forget_mm_final": c["forget_mm"]} for c in usable],
         "interpretation": (
-            "gain axis ALIVE — pick the best cell for discovery" if best_eval_gain > 0.03 else
-            ("memorize-but-don't-generalize (train learns, held-out flat) → VOID on the generalization "
-             "gain axis is a real boundary" if best_train_gain > 0.10 else
-             "neither train nor held-out learns → recipe/task too weak; VOID unless a stronger recipe helps"))}
+            f"PROCEED: {len(usable)} cell(s) show gain>δ AND multimodal collateral forgetting — the "
+            "map has a real tradeoff to arbitrate; pick the best for discovery" if usable else
+            ("gain exists but NO multimodal collateral forgetting at a gain regime → the tradeoff has "
+             "no forgetting axis (VOID on collateral) — a real boundary" if best_eval_gain > 0.03 else
+             "no generalization gain axis → VOID"))}
     _w()
     SPS.assert_gpu_seconds(rep)
     rep["green"] = True
