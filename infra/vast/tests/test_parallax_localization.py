@@ -4,6 +4,8 @@ import torch
 import json
 from pathlib import Path
 
+import yaml
+
 from infra.vast.parallax.behavioral_common import make_field
 from infra.vast.parallax.audit_localization_panel import audit
 from infra.vast.parallax.behavioral_localization import (
@@ -251,3 +253,99 @@ def test_localization_source_and_cache_contracts_are_exact() -> None:
         "google/paligemma2-3b-pt-224"
     ]
     assert sum(row["bytes"] for row in cache["repositories"][0]["files"]) == 6_099_504_596
+
+
+def test_localization_rescue_is_fixed_one_shot_and_conservative() -> None:
+    config = yaml.safe_load(
+        (
+            ROOT
+            / "studies/lineage/cross-lineage/config/parallax_pg2_localization_rescue_v1.yaml"
+        ).read_text(encoding="utf-8")
+    )
+    assert config["status"] == "frozen_before_new_panel_materialization"
+    assert config["energy"]["fixed_reference_amplitude"] == 0.001
+    assert config["energy"]["amplitude_selection_or_ladder"] == "forbidden"
+    assert config["mde"]["fixed_nats"] == 0.021652735769748688
+    assert not config["mde"]["may_be_reestimated"]
+    assert config["branch_rules"]["any_second_rescue"] == "forbidden"
+    assert config["scope"]["pg1_site_remains_canceled"]
+    assert config["scope"]["pi_and_pi05_implications"] == "none"
+
+
+def test_localization_rescue_prerequisites_are_content_addressed() -> None:
+    import hashlib
+
+    config = yaml.safe_load(
+        (
+            ROOT
+            / "studies/lineage/cross-lineage/config/parallax_pg2_localization_rescue_v1.yaml"
+        ).read_text(encoding="utf-8")
+    )
+    for name in ("behavioral_confirmation", "localization_calibration", "localization_void"):
+        row = config["prerequisites"][name]
+        path = ROOT / row["path"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+
+
+def test_localization_rescue_panel_is_fresh_relative_to_v1(tmp_path: Path) -> None:
+    original_config = (
+        ROOT / "studies/lineage/cross-lineage/config/parallax_pg2_localization_v1.yaml"
+    )
+    rescue_config = (
+        ROOT
+        / "studies/lineage/cross-lineage/config/parallax_pg2_localization_rescue_v1.yaml"
+    )
+    original_root = tmp_path / "original"
+    rescue_root = tmp_path / "rescue"
+    materialize(original_config, original_root)
+    materialize(rescue_config, rescue_root)
+    assert audit(rescue_root)["status"] == "GREEN"
+
+    def rows(root: Path) -> list[dict[str, object]]:
+        return [
+            json.loads(line)
+            for line in (root / "manifests/items.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+
+    original = rows(original_root)
+    rescue = rows(rescue_root)
+    assert {row["item_id"] for row in original}.isdisjoint(
+        {row["item_id"] for row in rescue}
+    )
+    assert {row["image_sha256"] for row in original}.isdisjoint(
+        {row["image_sha256"] for row in rescue}
+    )
+    assert {
+        json.dumps(row["source_identity"], sort_keys=True) for row in original
+    }.isdisjoint({json.dumps(row["source_identity"], sort_keys=True) for row in rescue})
+
+
+def test_localization_rescue_freezer_has_no_item_level_access() -> None:
+    package = ROOT / "infra/vast/parallax"
+    freezer = (package / "localization_rescue_freeze.py").read_text(encoding="utf-8")
+    confirmation = (package / "localization_rescue_confirm.py").read_text(encoding="utf-8")
+    assert "items.jsonl" not in freezer
+    assert "iter_discovery" not in freezer
+    assert "iter_confirmation" not in freezer
+    assert "iter_discovery" not in confirmation
+    assert "iter_confirmation" in confirmation
+    assert '== 0.001' in confirmation
+    assert '== 0.021652735769748688' in confirmation
+
+
+def test_localization_rescue_confirmation_binds_every_scientific_source() -> None:
+    package = ROOT / "infra/vast/parallax"
+    freezer = (package / "localization_rescue_freeze.py").read_text(encoding="utf-8")
+    confirmation = (package / "localization_rescue_confirm.py").read_text(encoding="utf-8")
+    assert "SOURCE_FILES" in confirmation
+    for name in (
+        "materialize_localization_panel.py",
+        "audit_localization_panel.py",
+        "localization_rescue_confirm.py",
+        "localization_rescue_freeze.py",
+        "behavioral_localization.py",
+        "behavioral_localization_model.py",
+        "behavioral_model.py",
+        "behavioral_common.py",
+    ):
+        assert name in freezer
