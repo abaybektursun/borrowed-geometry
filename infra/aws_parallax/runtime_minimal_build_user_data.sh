@@ -76,44 +76,22 @@ RUN python3 -m pip install --no-cache-dir --no-deps \
       einops==0.8.2 \
       'tokenizers>=0.22.0,<=0.23.0' \
       'regex>=2025.10.22'
-RUN python3 - <<'PY'
-import json
-import torch
-import transformers
-import peft
-import safetensors
-from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
-from peft import LoraConfig, TaskType
-from safetensors.torch import load_file, save_file
-
-x = torch.tensor([1.0, 2.0], requires_grad=True)
-(x.square().sum()).backward()
-assert x.grad is not None
-print(json.dumps({
-    "torch": torch.__version__,
-    "torch_cuda": torch.version.cuda,
-    "transformers": transformers.__version__,
-    "peft": peft.__version__,
-    "safetensors": safetensors.__version__,
-    "cpu_autograd": True,
-    "paligemma_class_import": PaliGemmaForConditionalGeneration.__name__,
-    "auto_processor_import": AutoProcessor.__name__,
-    "lora_config_import": LoraConfig.__name__,
-    "task_type_import": TaskType.__name__,
-}, sort_keys=True))
-PY
 RUN mkdir -p /opt/parallax-runtime-metadata && \
     python3 -m pip list --format=freeze > /opt/parallax-runtime-metadata/pip-freeze.txt && \
-    (python3 -m pip check > /opt/parallax-runtime-metadata/pip-check.txt 2>&1 || true)
+    (python3 -m pip check > /opt/parallax-runtime-metadata/pip-check.txt 2>&1 || true) && \
+    printf '%s\n' \
+      'status=VOID_NO_NVIDIA_RUNTIME' \
+      'reason=torch_cuda_wheel_requires_nvidia_runtime_injected_shared_libraries' \
+      'adjudicator=cheap_non_h100_vast_cuda13_runtime_probe' \
+      > /opt/parallax-runtime-metadata/cpu-smoke.txt
 DOCKERFILE
 
 timeout --signal=KILL 2100 docker build --platform linux/amd64 --pull \
   --label "org.opencontainers.image.revision=${RUN_ID}" -t "$IMAGE" /tmp/parallax-build
 
 docker image inspect "$IMAGE" > /tmp/image-inspect.json
-docker run --rm --platform linux/amd64 --entrypoint /bin/bash "$IMAGE" -lc \
-  'python3 -c "import torch,transformers,peft,safetensors; from transformers import AutoProcessor,PaliGemmaForConditionalGeneration; print(torch.__version__,torch.version.cuda,transformers.__version__,peft.__version__,safetensors.__version__)"' \
-  > /tmp/cpu-smoke.txt
+docker run --rm --platform linux/amd64 --entrypoint /bin/cat "$IMAGE" \
+  /opt/parallax-runtime-metadata/cpu-smoke.txt > /tmp/cpu-smoke.txt
 docker run --rm --platform linux/amd64 --entrypoint /bin/cat "$IMAGE" \
   /opt/parallax-runtime-metadata/pip-freeze.txt > /tmp/pip-freeze.txt
 docker run --rm --platform linux/amd64 --entrypoint /bin/cat "$IMAGE" \
@@ -128,4 +106,3 @@ done
 sha256sum /tmp/image-inspect.json /tmp/cpu-smoke.txt /tmp/pip-freeze.txt /tmp/pip-check.txt /tmp/push.log > /tmp/SHA256SUMS
 aws s3 cp /tmp/SHA256SUMS "s3://${BUCKET}/${PREFIX}/SHA256SUMS" --region "$REGION"
 echo "RESULTS_DURABLE image=${IMAGE}"
-
