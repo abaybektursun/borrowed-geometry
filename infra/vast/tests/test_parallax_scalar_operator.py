@@ -181,3 +181,15 @@ def test_scalar_freezer_has_no_item_level_access_and_confirmation_is_sealed() ->
         "scalar_operator_confirm.py",
     ):
         assert name in freezer
+
+
+def test_scalar_gateway_rehearsal_has_no_scientific_panel_access() -> None:
+    source = (
+        ROOT / "infra/vast/parallax/scalar_operator_gateway_rehearsal.py"
+    ).read_text(encoding="utf-8")
+    assert "FrozenTaskBank" not in source
+    assert "iter_discovery" not in source
+    assert "iter_confirmation" not in source
+    assert '"operator_panel_metadata_rows_parsed": 0' in source
+    assert '"operator_panel_items_evaluated": 0' in source
+    assert "evaluate_scalar_operator" in source
