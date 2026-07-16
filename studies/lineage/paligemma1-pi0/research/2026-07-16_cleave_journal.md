@@ -343,3 +343,107 @@ a CUDA state-dict raises — loudly, which is the point.
 
 **Tally so far: five defects, all mine, none in the model, all caught before a single fleet
 GPU-hour was spent on a number anyone would report.** That is what the phased runbook is for.
+
+---
+
+## Entry 6 — 2026-07-16 · **THE RESOLUTION GATE LANDS: the map's top-r is not a well-defined object**
+
+The L0 pilot is green (`results/cleave_qcert_pilot`, exit=0). This is the first substantive CLEAVE
+result and it is a large one — it lands **elsewhere** than the design assumed, corrects a prior the
+whole lineage has been carrying, and it inverted a piece of my own code.
+
+### The measurement
+
+Three **independent** measurements of Q at L0 (disjoint operator-item draws × Lanczos seeds ×
+Hutchinson trace seeds; independence guard fired correctly: `max_rel_eval_spread = 0.254`, so the
+repeats genuinely differ and the gate is not vacuous). `n_spikes = [2, 2, 2]`; fidelity ~1.3e-15;
+`k_stiff` = 648 / 733 across reps.
+
+**How much of `U_sus`'s top-r span reproduces across independent measurements:**
+
+| rank r | mean pairwise overlap | Haar floor r/d | certified (≥0.90)? |
+|---|---|---|---|
+| 5 | **0.395** | 0.0024 | ✗ |
+| 10 | 0.249 | 0.0049 | ✗ |
+| **20** | **0.186** | 0.0098 | ✗ |
+| 50 | 0.245 | 0.0244 | ✗ |
+| 150 | 0.484 | 0.0732 | ✗ |
+| 350 | **0.914** | 0.171 | ✓ |
+| 679 | **0.974** | 0.332 | ✓ |
+
+### R-CLEAVE-1 (result). Stability RISES with rank; "the top-20 Q directions" does not reproduce.
+
+At **r=20 — the exact rank STENCIL froze as r\*** — three independent measurements of the same
+operator agree on **18.6%** of the subspace. It is not noise (18.6% is ~19× the 0.98% chance floor —
+there IS signal), but it is nowhere near a reproducible object. The map only becomes reproducible as a
+**broad** subspace: 0.91 at r=350, 0.97 at r=679 — i.e. at the scale of the stiff/soft split itself
+(`k_stiff` ≈ 648–733).
+
+### The mechanism, and it is structural — not a noisy measurement
+
+`carry_core.materialize_q` builds Q by **spectral completion**: a few Lanczos spikes **plus one bulk
+scalar per Σ sub-band**. So eigenvalues *within* a sub-band are **degenerate**, and their eigenvectors
+are **exchangeable** — Q genuinely expresses no preference among directions inside a band. A small r
+cuts *inside* a band and therefore selects an **arbitrary** slice of it; a large r contains *whole*
+bands and so spans a well-defined subspace.
+
+The numbers confirm this precisely: **at r=5 the overlap is 0.395 ≈ 2/5** — exactly the **2**
+reproducible spikes out of the 5 requested directions, with the other 3 arbitrary. The prediction
+"only the spikes are stable, the rest of the top band is exchangeable" is quantitatively right.
+
+So the honest statement is not "the operator is under-resolved and a finer one would sharpen it"
+(STENCIL's caveat). It is: **at low rank, `U_sus` is not under-measured — it is under-DEFINED.** The
+map's resolution *is* the sub-band structure plus a couple of spikes. Asking it for "the top 20
+directions" asks a question the object does not answer.
+
+### R-CLEAVE-2. The banked L0 map does not reproduce either
+
+The `--validate-l0` self-check against the authoritative `carry_q_bank.pt` (the bank STENCIL and
+RATION used):
+
+```
+overlap(measured, banked)  @8: 0.26  @20: 0.135  @50: 0.131  @150: 0.29  @350: 0.42  @679: 0.575
+```
+
+A freshly measured L0 Q agrees with the banked L0 Q **13.5% at r=20**. Same recipe, same layer, same
+model — different operator items. This is the same fact from the other side, and it means the specific
+`U_sus[:, :20]` used downstream in this lineage is substantially draw-dependent.
+
+### What this costs, and what it does not
+
+- It **bounds every low-rank map arm in the lineage**, including STENCIL's r\*=20 — and it *explains*
+  STENCIL's R2 rather than overturning it. "Adapting into the top-20 Q directions learns worst" is now
+  legible as: those 20 directions are largely an arbitrary slice of a degenerate band, so the arm was
+  never writing into "the map" in the first place. (STENCIL's headline — that Q is not prescriptive —
+  is *unaffected*: an object you cannot reproducibly identify cannot prescribe anything either.)
+- It does **not** touch **Q ⊥ energy**, which replicates strongly here: overlap(U_sus, U_energy) ≈
+  **0.0007** at every rank at L0 — *below* the Haar floor (0.0024 at r=5), i.e. more orthogonal than
+  chance. STENCIL R3's L0 = 0.001 is confirmed. The two objects genuinely differ; it is the *fine
+  ranking within* Q that is undefined, not Q's separation from Σₓ.
+- CLEAVE's own design **survives**: map claims simply move to the certified ranks (350/679 at L0),
+  which is exactly what §5's "map arms run only within the certified-resolved range" was written for.
+  The certification is doing its job — this is the gate paying for the whole 16 GPU-h.
+
+### Three code corrections the data forced (all committed)
+
+1. **`resolved_ladder` had the certification inverted.** I coded it as a *ceiling* (`r <= certified_max`)
+   on the spectral intuition that the top directions resolve best and the tail degrades. The data says
+   the opposite. A ceiling rule would have kept **precisely the unresolved low ranks** and dropped the
+   resolved high ones — it would have run every map arm exactly where the map isn't defined. Now the
+   certified set is a **set**, and banks carry `certified_ranks`; merge and protect take the
+   **intersection across layers** (the intervention projects at all 18 at once).
+2. **`r*` must be selected from certified ranks only** — the knee of the null's curve restricted to the
+   certified set, with a loud assert if too few certified ranks exist to locate one (in which case the
+   finding *is* that the map is not resolved enough to prescribe, and that gets reported, not worked
+   around).
+3. **A vacuity guard**: at r=d two full bases overlap 1.0 *by construction* and the Haar floor is 1.0
+   too — a rank whose chance level already clears the tolerance **cannot fail**, so it no longer
+   certifies (`feedback_one_sided_thresholds`, the house failure mode, caught prospectively this time).
+
+Also fixed: `decoder_sd`'s default silently changed from a CPU clone to "whatever device the model is
+on" when I added the GPU path, handing callers CUDA tensors that then met CPU bases inside
+`build_decoder`. Default restored to an explicit CPU clone.
+
+**Now running:** the certification sweep for L1–17, sharded 3-ways (32/32 vCPU; the 4th shard is
+queued to launch the moment quota frees). The per-layer certified sets decide where — and whether —
+CLEAVE's map arms can make a claim at all.
