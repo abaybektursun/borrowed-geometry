@@ -16,7 +16,7 @@ from infra.vast.parallax.launch_packet import (
 from infra.vast.parallax.offers import H100Policy, rank_h100_offers, rank_volume_bundles
 from infra.vast.parallax.genealogy_audit import _same_except
 from infra.vast.parallax.image_smoke import expected_versions
-from infra.vast.parallax.storage_rehearsal import GO_PHRASE
+from infra.vast.parallax.storage_rehearsal import GO_PHRASE, _contract_id, parse_vast_output
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -146,3 +146,22 @@ def test_environment_lock_is_exact_and_parallax_only() -> None:
 
 def test_storage_rehearsal_requires_exact_go_phrase() -> None:
     assert GO_PHRASE == "REHEARSE_15GB"
+
+
+def test_vast_mutation_parser_handles_documented_cli_forms() -> None:
+    assert parse_vast_output(
+        read_only=False,
+        stdout="Created. {'success': True, 'new_contract': 123}\n",
+        stderr="",
+    ) == {"success": True, "new_contract": 123}
+    assert parse_vast_output(
+        read_only=False,
+        stdout="Started. {'success': True, 'new_contract': 456}\nInstance launched successfully: 456\n",
+        stderr="",
+    ) == {"success": True, "new_contract": 456}
+    with pytest.raises(RuntimeError, match="failed"):
+        parse_vast_output(read_only=False, stdout="failed with error 404", stderr="")
+
+
+def test_volume_contract_id_parses_vast_volume_name() -> None:
+    assert _contract_id({"success": True, "volume_name": "V.45040105"}, "volume_name") == 45040105

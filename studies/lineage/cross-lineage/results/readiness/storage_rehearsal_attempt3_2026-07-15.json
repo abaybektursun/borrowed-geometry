@@ -1,0 +1,24 @@
+{
+  "cleanup_errors": [],
+  "cleanup_status": "GREEN",
+  "created_utc": "2026-07-16T01:28:40.196140+00:00",
+  "elapsed_seconds": 0.4,
+  "events": [
+    {
+      "elapsed_seconds": 0.398,
+      "operation": "create volume",
+      "success": true,
+      "utc": "2026-07-16T01:28:40.595773+00:00"
+    }
+  ],
+  "failure": {
+    "message": "Vast response has no contract ID: {'success': True, 'volume_name': 'V.45040105'}",
+    "type": "RuntimeError"
+  },
+  "machine_id": 45990,
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "status": "RED_REHEARSAL",
+  "volume_offer_id": 32178476,
+  "volume_size_gb": 15
+}

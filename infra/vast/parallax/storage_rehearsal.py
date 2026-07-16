@@ -9,9 +9,10 @@ No research data is involved.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
-import os
+import re
 import subprocess
 import tempfile
 import time
@@ -35,7 +36,8 @@ class VastMutation:
 
     def call(self, arguments: list[str], *, timeout: int = 120) -> Any:
         # Never add --explain/--curl: those surfaces can echo the credential URL.
-        command = ["vastai", *arguments, "--raw"]
+        read_only = arguments[0] in {"search", "show"}
+        command = ["vastai", *arguments, *(["--raw"] if read_only else [])]
         started = time.monotonic()
         completed = subprocess.run(
             command,
@@ -44,7 +46,11 @@ class VastMutation:
             text=True,
             timeout=timeout,
         )
-        payload = json.loads(completed.stdout) if completed.stdout.strip() else None
+        payload = parse_vast_output(
+            read_only=read_only,
+            stdout=completed.stdout,
+            stderr=completed.stderr,
+        )
         self.events.append(
             {
                 "utc": datetime.now(timezone.utc).isoformat(),
@@ -88,12 +94,31 @@ class VastMutation:
         raise TimeoutError(f"gateway did not become SSH-ready: {last}")
 
 
+def parse_vast_output(*, read_only: bool, stdout: str, stderr: str) -> Any:
+    stdout = stdout.strip()
+    stderr = stderr.strip()
+    combined = (stdout + "\n" + stderr).lower()
+    if any(marker in combined for marker in ("failed with error", "failed to", "error occurred")):
+        raise RuntimeError(f"Vast command failed: {(stdout or stderr)[:500]}")
+    if read_only:
+        if not stdout:
+            raise RuntimeError("Vast read command returned an empty response")
+        return json.loads(stdout)
+    # Vast CLI 0.5.0's mutation --raw path can emit an empty body. Its stable
+    # human form contains the API dict after Created/Started.
+    match = re.search(r"(?:Created|Started)\.\s*(\{.*?\})(?:\n|$)", stdout)
+    return ast.literal_eval(match.group(1)) if match else stdout
+
+
 def _contract_id(payload: Any, key: str) -> int:
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise RuntimeError(f"Vast create failed: {payload}")
-    for candidate in (key, "new_contract", "id"):
+    for candidate in (key, "new_contract", "volume_name", "id"):
         if candidate in payload:
-            return int(payload[candidate])
+            value = str(payload[candidate])
+            if value.startswith("V."):
+                value = value[2:]
+            return int(value)
     raise RuntimeError(f"Vast response has no contract ID: {payload}")
 
 
@@ -105,6 +130,12 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
     volume_offer = bundle["volume"]
     machine_id = int(volume_offer["machine_id"])
     vast = VastMutation()
+    baseline_volumes = {
+        int(row["id"]) for row in vast.call(["show", "volumes"])
+    }
+    baseline_instances = {
+        int(row["id"]) for row in vast.call(["show", "instances"])
+    }
     volume_id: int | None = None
     instance_ids: list[int] = []
     cleanup_errors: list[str] = []
@@ -136,10 +167,10 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
                     "--size",
                     "15",
                     "--name",
-                    "parallax-rehearsal-delete-me",
+                    "parallax_rehearsal_delete_me",
                 ]
             )
-            volume_id = _contract_id(created_volume, "new_contract")
+            volume_id = _contract_id(created_volume, "volume_name")
 
             for attempt in (1, 2):
                 gateway = vast.best_gateway(machine_id)
@@ -202,6 +233,27 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
                     vast.call(["destroy", "instance", str(instance_id)])
                 except Exception as error:  # cleanup must continue for all resources
                     cleanup_errors.append(f"instance {instance_id}: {error}")
+            try:
+                current_instances = vast.call(["show", "instances"])
+                orphan_instances = [
+                    int(row["id"])
+                    for row in current_instances
+                    if int(row["id"]) not in baseline_instances
+                    and str(row.get("label", "")).startswith("parallax-volume-rehearsal-")
+                ]
+                for orphan_id in orphan_instances:
+                    vast.call(["destroy", "instance", str(orphan_id)])
+                remaining_instances = vast.call(["show", "instances"])
+                remaining_orphans = [
+                    int(row["id"])
+                    for row in remaining_instances
+                    if int(row["id"]) not in baseline_instances
+                    and str(row.get("label", "")).startswith("parallax-volume-rehearsal-")
+                ]
+                if remaining_orphans:
+                    cleanup_errors.append(f"orphan rehearsal instances remain: {remaining_orphans}")
+            except Exception as error:
+                cleanup_errors.append(f"account-level instance cleanup verification: {error}")
             if volume_id is not None:
                 last_error: Exception | None = None
                 for _ in range(6):
@@ -214,6 +266,30 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
                         time.sleep(5)
                 if last_error is not None:
                     cleanup_errors.append(f"volume {volume_id}: {last_error}")
+
+            # Recovery net: a provider response-format change must never hide a
+            # newly created rehearsal volume from cleanup.
+            try:
+                current_volumes = vast.call(["show", "volumes"])
+                orphan_ids = [
+                    int(row["id"])
+                    for row in current_volumes
+                    if int(row["id"]) not in baseline_volumes
+                    and row.get("label") == "parallax_rehearsal_delete_me"
+                ]
+                for orphan_id in orphan_ids:
+                    vast.call(["delete", "volume", str(orphan_id)])
+                remaining = vast.call(["show", "volumes"])
+                remaining_orphans = [
+                    int(row["id"])
+                    for row in remaining
+                    if int(row["id"]) not in baseline_volumes
+                    and row.get("label") == "parallax_rehearsal_delete_me"
+                ]
+                if remaining_orphans:
+                    cleanup_errors.append(f"orphan rehearsal volumes remain: {remaining_orphans}")
+            except Exception as error:
+                cleanup_errors.append(f"account-level volume cleanup verification: {error}")
 
         result["elapsed_seconds"] = round(time.monotonic() - started, 3)
         if failure is not None:
