@@ -774,12 +774,12 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_authorizes_only_one_v10_non_h100_launch():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json"
+def test_current_spec_authorizes_only_one_v11_non_h100_launch():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     require_paid_authorization(spec, mode="launch")
     assert spec["lifecycle_worker_kind"] == "non_h100"
@@ -791,7 +791,7 @@ def test_current_spec_authorizes_only_one_v10_non_h100_launch():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -803,6 +803,7 @@ def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path
     }
     payload["policy"]["maximum_worker_prearm_seconds"] = 120
     payload["policy"]["maximum_prearm_worker_cost_usd"] = 1.0
+    payload["policy"]["maximum_worker_hard_stop_seconds"] = 210
     payload["one_shot_authorization"] = {
         "id": "unit-future-launch",
         "claim_paths": {"launch": "studies/lineage/cross-lineage/results/readiness/claims/unit.json"},
