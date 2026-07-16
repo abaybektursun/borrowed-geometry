@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T23:10:00Z",
+  "program": "parallax",
+  "status": "FROZEN_JOURNALED_DURABILITY_LEDGER_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v49.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "verified_result": {
+    "v13_normal_path": "GREEN",
+    "v13_independent_volume_reattach": "GREEN",
+    "seconds_from_durable_manifest_to_stop_confirmation": 0.643195,
+    "final_account_instances": 0,
+    "current_vast_instances": 0
+  },
+  "compliance_closed": {
+    "narrative_research_journal": "CURRENT",
+    "bounded_local_small_artifact_retrieval": "GREEN_PLANTED",
+    "append_only_fsynced_upload_journal": "GREEN_PLANTED",
+    "two_manifest_generation_rotation": "GREEN_PLANTED_WHEN_PRIOR_EXISTS",
+    "reattach_receipt_binding_verification": "GREEN_PLANTED",
+    "account_zero_after_inspection": "GREEN_PLANTED"
+  },
+  "bound_artifacts": {
+    "current_revoked_lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json",
+      "sha256": "65f405c3baab25d58883066f46b0e3985d889be1eaf079629a5b3d77afd8e45a"
+    },
+    "research_journal": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-16_parallax_research_journal.md",
+      "sha256": "ee179683bdf9a5a5713d71ad1892063a07030e0abc294faf0ed7bad8bff786c4"
+    },
+    "runtime_image_registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pytorch_2_13_cuda13_registry_v1.json",
+      "sha256": "ff591796b4fd3d20f29287b39a692add3b4d498416641409bf1d716a0c0e9d60"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "206130445669007ac0873cd2893a8005a5980c57f0df4a01b2f978099b5de4ce"
+    },
+    "supervisor": {
+      "path": "infra/vast/parallax/lifecycle_supervisor.py",
+      "sha256": "e8a840ba0ff885acdd6eb893ae274803714ce20e0a3905890c481b090af68674"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_lifecycle.py",
+      "sha256": "d99d16320807a315cc001c64377b0ad1658b227f12483d03e972a9ab83c43f48"
+    },
+    "v13_green_evidence": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_green.json",
+      "sha256": "35ae49a4f5b905b8e3bae2a0feacd886e6df450151018a5a0f04d4575611c852"
+    }
+  },
+  "verification": {
+    "parallax_vast_tests": "107 passed",
+    "current_spec_validation": "GREEN",
+    "explicit_revoked_launch_plant": "GREEN_REFUSED",
+    "vast_active_instances": 0
+  },
+  "next_action": "STATICALLY_FREEZE_CHEAP_NON_H100_EXACT_RUNTIME_IMAGE_PROBE",
+  "promotion_boundary": "NO_H100_NO_MODEL_NO_DATA_NO_SCIENCE_UNTIL_CHEAP_RUNTIME_PROBE_IS_GREEN"
+}

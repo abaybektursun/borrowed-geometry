@@ -18,6 +18,8 @@ from infra.vast.parallax.guarded_launch import (
     BootstrapLease,
     _claim_one_shot_authorization,
     _expected_manifest_errors,
+    _local_artifact_retrieval_plan,
+    _retrieve_local_artifacts,
     _json_output,
     _run_idempotent_ssh,
     _normalized_lifecycle_archive,
@@ -672,15 +674,25 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
     assert refused["status"] == "UNPROVEN"
     assert refused["unexpected_artifacts"] == ["result/unexpected.bin"]
     extra.unlink()
-    assert backend.prove_durability(job_exit_code=0)["status"] == "GREEN"
+    final_proof = backend.prove_durability(job_exit_code=0)
+    assert final_proof["status"] == "GREEN"
+    assert (backend.state_root / "manifest.previous.json").is_file()
+    journal_lines = (backend.state_root / "upload-journal.jsonl").read_text().splitlines()
+    assert len(journal_lines) == 1
+    assert json.loads(journal_lines[0])["event"] == "COPY_COMMITTED"
     backend.write_receipt({
         "status": "DURABLE_AND_DESTROYED",
         "run_id": "mirror-test",
-        "durability": {"status": "GREEN"},
+        "durability": final_proof,
         "teardown": {"status": "DESTROYED"},
     })
     reattached = verify_persisted_run(run_root)
     assert reattached["status"] == "GREEN" and reattached["volume_reattach_verified"] is True
+    with (backend.state_root / "upload-journal.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write('{"event":"TAMPER"}\n')
+    tampered = verify_persisted_run(run_root)
+    assert tampered["status"] == "RED"
+    assert "receipt does not bind the upload journal" in tampered["errors"]
 
 
 def test_final_mirror_copies_atomic_output_on_first_post_exit_observation(tmp_path: Path):
@@ -769,6 +781,93 @@ def test_expected_manifest_comparison_rejects_missing_extra_or_changed_bytes(tmp
     ]
 
 
+def test_local_artifact_plan_prioritizes_required_and_leaves_large_bytes_on_volume(tmp_path: Path):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"entries": [
+        {"path": "result/required.json", "bytes": 7, "sha256": "a" * 64},
+        {"path": "result/optional.json", "bytes": 5, "sha256": "b" * 64},
+        {"path": "result/weights.safetensors", "bytes": 50, "sha256": "c" * 64},
+    ]}))
+    plan = _local_artifact_retrieval_plan(
+        manifest_path=manifest,
+        required_artifacts=["result/required.json"],
+        maximum_file_bytes=10,
+        maximum_total_bytes=12,
+    )
+    assert [row["path"] for row in plan["selected"]] == [
+        "result/required.json", "result/optional.json"
+    ]
+    assert plan["selected_bytes"] == 12
+    assert plan["skipped"] == [{
+        "path": "result/weights.safetensors", "bytes": 50, "reason": "PER_FILE_LIMIT"
+    }]
+
+
+@pytest.mark.parametrize("path", ["../escape.json", "/absolute.json", "result/has space.json"])
+def test_local_artifact_plan_rejects_unsafe_required_paths(tmp_path: Path, path: str):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"entries": [
+        {"path": "result/safe.json", "bytes": 1, "sha256": "a" * 64}
+    ]}))
+    with pytest.raises(LifecycleError, match="unsafe local artifact"):
+        _local_artifact_retrieval_plan(
+            manifest_path=manifest,
+            required_artifacts=[path],
+            maximum_file_bytes=10,
+            maximum_total_bytes=10,
+        )
+
+
+def test_local_artifact_retrieval_is_atomic_and_hash_verified(tmp_path: Path):
+    content = b'{"status":"GREEN"}\n'
+    digest = __import__("hashlib").sha256(content).hexdigest()
+    plan = {
+        "required_artifacts": ["result/probe.json"],
+        "selected": [{"path": "result/probe.json", "bytes": len(content), "sha256": digest}],
+        "skipped": [],
+        "maximum_file_bytes": 100,
+        "maximum_total_bytes": 100,
+    }
+
+    def run(arguments, **_kwargs):
+        Path(arguments[-1]).write_bytes(content)
+        return subprocess.CompletedProcess(arguments, 0, b"", b"")
+
+    with patch("infra.vast.parallax.guarded_launch._run", side_effect=run):
+        receipt = _retrieve_local_artifacts(
+            plan=plan,
+            scp=["scp"],
+            host="gateway",
+            volume_run_root="/volume/run",
+            output_dir=tmp_path / "inspection",
+            copy_timeout_seconds=5,
+        )
+    assert receipt["status"] == "GREEN"
+    assert (tmp_path / "inspection/artifacts/result/probe.json").read_bytes() == content
+    assert not (tmp_path / "inspection/artifacts/result/.probe.json.partial").exists()
+
+    bad_content = b"wrong"
+    def bad_run(arguments, **_kwargs):
+        Path(arguments[-1]).write_bytes(bad_content)
+        return subprocess.CompletedProcess(arguments, 0, b"", b"")
+
+    with patch(
+        "infra.vast.parallax.guarded_launch._run",
+        side_effect=bad_run,
+    ):
+        refused = _retrieve_local_artifacts(
+            plan=plan,
+            scp=["scp"],
+            host="gateway",
+            volume_run_root="/volume/run",
+            output_dir=tmp_path / "bad-inspection",
+            copy_timeout_seconds=5,
+        )
+    assert refused["status"] == "RED"
+    assert refused["required_missing"] == ["result/probe.json"]
+    assert not (tmp_path / "bad-inspection/artifacts/result/probe.json").exists()
+
+
 def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
     now = __import__("time").time()
     (tmp_path / "guardian-heartbeat.json").write_text(json.dumps({
@@ -788,7 +887,7 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json"
     validate_frozen_spec(ROOT, spec)
 
 
@@ -821,7 +920,7 @@ def test_v28_historically_authorized_one_exact_stock_image_v13_plant():
 
 
 def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     policy = spec["policy"]
     assert policy["maximum_provider_loading_seconds"] == 300
@@ -844,7 +943,7 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -1053,6 +1152,8 @@ def _launch_spec_and_job():
             "mirror_interval_seconds": 1,
             "heartbeat_timeout_seconds": 5,
             "artifact_copy_timeout_seconds": 5,
+            "maximum_local_inspection_file_bytes": 10_000_000,
+            "maximum_local_inspection_artifact_bytes": 50_000_000,
             "maximum_finalization_seconds": 5,
             "final_sync_attempts": 2,
             "final_sync_settle_seconds": 0,
@@ -1060,6 +1161,7 @@ def _launch_spec_and_job():
     }
     job = {
         "run_id": "unit-launch",
+        "required_local_artifacts": ["result/result.json"],
         "runtime": {
             "job": {"execution_site": "h100", "cwd": "/tmp", "command": ["true"]},
             "artifact_roots": [{"remote_root": "/tmp/output", "durable_prefix": "result"}],
@@ -1376,8 +1478,10 @@ def test_volume_inspection_persists_and_enforces_account_zero_after_gateway_clea
     spec["paid_inspection_authorized"] = True
     spec["authorized_job_spec"] = {"path": "job.json", "sha256": "ignored-by-mock"}
     spec["policy"]["inspection_deadman_seconds"] = 180
+    result_bytes = b"1234567"
+    result_sha256 = __import__("hashlib").sha256(result_bytes).hexdigest()
     job["expected_artifacts"] = {
-        "result/result.json": {"bytes": 7, "sha256": "a" * 64}
+        "result/result.json": {"bytes": len(result_bytes), "sha256": result_sha256}
     }
     spec_path = tmp_path / "spec.json"
     spec_path.write_text("{}\n")
@@ -1418,6 +1522,8 @@ def test_volume_inspection_persists_and_enforces_account_zero_after_gateway_clea
             destination.write_text(json.dumps(manifest))
         elif is_scp and destination.name == "receipt.json":
             destination.write_text(json.dumps({"status": "DURABLE_AND_DESTROYED"}))
+        elif is_scp and destination.name == ".result.json.partial":
+            destination.write_bytes(result_bytes)
         return completed
 
     with (

@@ -326,6 +326,28 @@ def _atomic_text(path: Path, value: str) -> None:
     os.replace(temporary, path)
 
 
+def _atomic_bytes(path: Path, value: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with temporary.open("wb") as handle:
+        handle.write(value)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+    """Append one complete, fsynced event without rewriting prior journal history."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = (json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.write(descriptor, encoded)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def _read_secret(path: Path) -> str:
     stat = path.stat()
     if stat.st_mode & 0o077:
@@ -401,6 +423,7 @@ class GatewayBackend:
         self.artifact_root = self.volume_root / "artifacts"
         self.state_root = self.volume_root / "lifecycle"
         self.receipt_path = self.state_root / "receipt.json"
+        self.upload_journal_path = self.state_root / "upload-journal.jsonl"
         self.heartbeat_path = self.state_root / "heartbeat.json"
         self.complete_path = self.state_root / "complete.marker"
         self.job_log = self.volume_root / "job.log"
@@ -558,7 +581,24 @@ class GatewayBackend:
             digest = sha256_file(partial)
             os.replace(partial, destination)
             self._synced[remote] = (size, mtime, digest)
-            copied.append({"path": str(destination.relative_to(self.volume_root)), "bytes": size, "sha256": digest})
+            copied_row = {
+                "path": str(destination.relative_to(self.volume_root)),
+                "bytes": size,
+                "sha256": digest,
+            }
+            _append_jsonl(
+                self.upload_journal_path,
+                {
+                    "schema_version": 1,
+                    "event": "COPY_COMMITTED",
+                    "run_id": self.policy.run_id,
+                    "final_pass": final,
+                    "remote_path": remote,
+                    **copied_row,
+                    "wall_time_unix": time.time(),
+                },
+            )
+            copied.append(copied_row)
         return {
             "final": final,
             "copied": copied,
@@ -576,10 +616,51 @@ class GatewayBackend:
         manifest = ArtifactManifest(self.artifact_root, self.policy.run_id)
         manifest.add(*files)
         manifest_path = self.state_root / "manifest.json"
+        previous_manifest_path = self.state_root / "manifest.previous.json"
+        if manifest_path.is_file():
+            _atomic_bytes(previous_manifest_path, manifest_path.read_bytes())
         manifest.write(manifest_path)
         errors = ArtifactManifest.verify(manifest_path, self.artifact_root)
         if errors:
             return {"status": "UNPROVEN", "manifest_errors": errors, "job_exit_code": job_exit_code}
+        journal_errors: list[str] = []
+        committed: dict[str, dict[str, Any]] = {}
+        if not self.upload_journal_path.is_file():
+            journal_errors.append("upload journal missing")
+        else:
+            try:
+                for line_number, line in enumerate(
+                    self.upload_journal_path.read_text(encoding="utf-8").splitlines(), start=1
+                ):
+                    row = json.loads(line)
+                    if (
+                        row.get("event") == "COPY_COMMITTED"
+                        and row.get("run_id") == self.policy.run_id
+                    ):
+                        committed[str(row.get("path"))] = row
+            except (OSError, ValueError) as error:
+                journal_errors.append(f"upload journal invalid: {type(error).__name__}")
+        expected_paths = set(self.contract.get("expected_artifacts") or {})
+        journal_files = (
+            [path for path in files if path.relative_to(self.artifact_root).as_posix() in expected_paths]
+            if expected_paths
+            else files
+        )
+        for path in journal_files:
+            relative = path.relative_to(self.artifact_root).as_posix()
+            journal_path = "artifacts/" + relative
+            binding = committed.get(journal_path)
+            if not binding or (
+                int(binding.get("bytes", -1)) != path.stat().st_size
+                or str(binding.get("sha256", "")) != sha256_file(path)
+            ):
+                journal_errors.append(f"upload journal lacks exact commit: {relative}")
+        if journal_errors:
+            return {
+                "status": "UNPROVEN",
+                "upload_journal_errors": journal_errors,
+                "job_exit_code": job_exit_code,
+            }
         expected = self.contract.get("expected_artifacts")
         if expected is not None:
             actual = {
@@ -607,6 +688,11 @@ class GatewayBackend:
             "job_exit_code": job_exit_code,
             "manifest": str(manifest_path),
             "manifest_sha256": sha256_file(manifest_path),
+            "previous_manifest_sha256": (
+                sha256_file(previous_manifest_path) if previous_manifest_path.is_file() else None
+            ),
+            "upload_journal": str(self.upload_journal_path),
+            "upload_journal_sha256": sha256_file(self.upload_journal_path),
             "entry_count": len(files),
             "total_bytes": manifest.total_bytes,
         }
@@ -875,6 +961,8 @@ def run_gateway(contract_path: Path) -> dict[str, Any]:
 def verify_persisted_run(run_root: Path) -> dict[str, Any]:
     """Verify a run after the volume has been detached and re-attached."""
     manifest_path = run_root / "lifecycle/manifest.json"
+    previous_manifest_path = run_root / "lifecycle/manifest.previous.json"
+    upload_journal_path = run_root / "lifecycle/upload-journal.jsonl"
     receipt_path = run_root / "lifecycle/receipt.json"
     errors: list[str] = []
     if not manifest_path.is_file():
@@ -894,6 +982,19 @@ def verify_persisted_run(run_root: Path) -> dict[str, Any]:
             errors.append(f"manifest verification error: {type(error).__name__}")
     if receipt.get("durability", {}).get("status") != "GREEN":
         errors.append("receipt durability is not GREEN")
+    durability = receipt.get("durability", {})
+    if manifest_path.is_file() and durability.get("manifest_sha256") != sha256_file(manifest_path):
+        errors.append("receipt does not bind the current manifest")
+    expected_previous_sha256 = durability.get("previous_manifest_sha256")
+    if expected_previous_sha256 is not None and (
+        not previous_manifest_path.is_file()
+        or sha256_file(previous_manifest_path) != expected_previous_sha256
+    ):
+        errors.append("receipt does not bind the previous manifest generation")
+    if not upload_journal_path.is_file():
+        errors.append("upload journal missing after reattach")
+    elif durability.get("upload_journal_sha256") != sha256_file(upload_journal_path):
+        errors.append("receipt does not bind the upload journal")
     if receipt.get("teardown", {}).get("status") not in {
         "DESTROYED",
         "STOPPED_AFTER_DESTROY_FAILURE",
@@ -905,6 +1006,12 @@ def verify_persisted_run(run_root: Path) -> dict[str, Any]:
         "run_id": receipt.get("run_id"),
         "volume_reattach_verified": True,
         "manifest_sha256": sha256_file(manifest_path) if manifest_path.is_file() else None,
+        "previous_manifest_sha256": (
+            sha256_file(previous_manifest_path) if previous_manifest_path.is_file() else None
+        ),
+        "upload_journal_sha256": (
+            sha256_file(upload_journal_path) if upload_journal_path.is_file() else None
+        ),
         "receipt_sha256": sha256_file(receipt_path) if receipt_path.is_file() else None,
         "errors": errors,
     }

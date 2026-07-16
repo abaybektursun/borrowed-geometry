@@ -1,0 +1,207 @@
+# PARALLAX research journal
+
+This is the append-only narrative journal for PARALLAX. Machine-readable freezes, manifests,
+receipts, raw logs, and result packets remain authoritative; this file records why decisions changed,
+which confounds were found, and what is or is not licensed next.
+
+Journal policy:
+
+- Never rewrite an earlier entry to make a later result look anticipated.
+- Mark reconstructed entries as backfilled and cite the committed evidence used to reconstruct them.
+- Record mechanical changes before the next paid experiment.
+- Keep discovery, pilot, confirmation, and lifecycle evidence visibly distinct.
+- A result may redirect the next experiment but may not silently change a frozen estimand.
+- No absence of an entry grants launch authority. Only a current content-hashed freeze can do that.
+
+## 2026-07-16 22:55 UTC — journal established and provenance backfill
+
+Status: `BACKFILLED_FROM_COMMITTED_EVIDENCE`
+
+This journal was created after the user correctly noticed that PARALLAX had no single designated
+narrative notebook. The program did preserve immutable specs, receipts, result memos, manifests,
+execution freezes, and Git history, but that is not a substitute for a chronological explanation of
+mechanical changes and decisions. The entries below reconstruct the state from those artifacts. They
+must not be read as contemporaneous notes.
+
+### Scientific frame and lineage boundary
+
+The program contains two related but non-identical lineages, not one chain across two models:
+
+1. Primary: `SigLIP + Gemma 1 -> PaliGemma 1 -> pi0` (`pi0.5` remains optional).
+2. Supporting: `SigLIP + Gemma 2 -> PaliGemma 2-pt -> PaliGemma 2-mix`.
+
+Both parent-to-fused jumps are part of the design: the SigLIP and Gemma contributions to each
+PaliGemma generation must be measured rather than treating PaliGemma as the starting point. The
+primary lineage carries the main mechanistic claim. The PaliGemma 2 lineage tests a generation
+boundary and replication. Direct comparisons of raw weight coordinates across the two language
+models are not licensed; comparison is through normalized effects and lineage-native verdicts.
+
+Authoritative design:
+
+- `research/2026-07-15_parallax_spec.md`
+- `research/2026-07-15_parallax_design_audit.md`
+- `config/parallax_matrix.yaml`
+- `config/parallax_launch_packet.template.yaml`
+
+### Results reconstructed through the current sprint
+
+1. G0 genealogy is green at the honest `coordinate-compatible public parent` level.
+2. G1 forward parity is green on both causal rails.
+3. The shared-SigLIP graft discovery branch is `VOID_NO_NATIVE_RANGE`; this is not evidence for or
+   against shared causal structure.
+4. Behavioral calibration differs by lineage at the tested layer-0 site:
+   - PaliGemma 1: `NO_RANGE`.
+   - PaliGemma 2: `GREEN_DIRECTIONAL_RANGE`.
+5. PaliGemma 2 localization adjudicated `DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE`.
+6. The attempted PaliGemma 2 scalar operator failed its identity test and adjudicated
+   `REDESIGN_KL_QUADRATIC_IDENTITY`; operator-dependent claims remain unlicensed.
+7. The task bank is mechanically green: eight tasks and 4,096 items with discovery/confirmation
+   separation.
+8. Weight-free training plants, the real zero/one-update gate, restore/resume mechanics, and resource
+   mechanics are green. These are mechanical gates, not scientific findings.
+
+Current compact state packet:
+
+- `results/readiness/parallax_mid_sprint_state_2026-07-16.json`
+
+### Training pilot confound
+
+The first full PaliGemma 1 pilot completed mechanically but is scientifically red because optimizer
+scale is confounded. At learning rate `0.001`, the objective moved from `0.702474` at step 0 to
+`158.225` at step 2; maximum gradient norm was `2683.353`. The final objective was `1.86563` and the
+held-out gain was `-0.01383`. This is optimizer explosion, not evidence of `NO_RANGE` and not a
+lineage result.
+
+The run itself used about 69.39 seconds, but staging the approximately 11.715 GB PaliGemma 1 cache
+from the machine-local volume gateway to the H100 took about 924 paid seconds. That staging path is
+an MLOps confound and is forbidden for the next H100 launch. The next scientific blocker is a tiny
+train-only optimizer-scale bracket at learning rates `[3e-4, 1e-4, 3e-5, 1e-5]`, followed by a clean
+pilot at the selected scale. It is not promotion-eligible and reads no confirmation data.
+
+Bindings:
+
+- `config/parallax_training_optimizer_scale_gate_v1.yaml`
+- `config/parallax_training_optimizer_scale_source_contract_v1.json`
+- `infra/vast/parallax/training_optimizer_scale_gate.py`
+
+### Vast lifecycle result and zero-idle mechanism
+
+The v13 lifecycle plant is green on the normal path and under independent exact-volume reattachment.
+Three artifacts totaling 2,752,640 bytes were manifested and verified. STOP was confirmed 0.643195
+seconds after the durable manifest; STOP and DESTROY each succeeded on their first attempt. The
+final account audit contained zero active instances.
+
+The mechanism is deliberately redundant:
+
+1. A cheap same-machine volume gateway runs a detached guardian with a narrowly scoped Vast key.
+2. The worker has non-renewable provider-side pre-arm and hard-stop deadlines.
+3. The supervisor continuously mirrors stable atomic artifacts to the persistent volume.
+4. The supervisor proves size and SHA-256 before issuing STOP, then DESTROY.
+5. A local bootstrap reaper covers loss of the launcher before the remote guardian is armed.
+6. Independent reattachment re-verifies the receipt and durable manifest.
+7. Every paid path now requires a final account-zero audit.
+
+Evidence:
+
+- `results/readiness/parallax_lifecycle_live_v13_green.json`
+- `config/parallax_execution_freeze_v48.json`
+
+All paid launch, inspection, control, H100, GPU-work, and science permissions were revoked after the
+green proof. There are currently zero Vast instances.
+
+### PG launcher audit: adopted invariants, rejected mechanisms
+
+The older AWS `pg` tool was inspected only as inspiration. Four invariants transfer cleanly:
+
+- teardown authority independent of the worker process;
+- a durable active-run record that survives the local controller;
+- periodic artifact checkpointing while the job is alive;
+- terminal state remains actionable until results are handled.
+
+EventBridge, S3, EC2 tags, AMIs, and EBS semantics do not transfer to Vast. Vast continues to use its
+machine-local persistent volume, gateway guardian, scoped endpoint key, and exact receipts.
+
+### Mechanical fix: bounded local retrieval after volume reattachment
+
+Audit found that independent reattachment copied lifecycle receipts and verified the volume
+manifest, but did not retrieve the manifest-listed result bytes themselves. This would leave small
+terminal outputs durable but inconveniently stranded on the Vast volume.
+
+The launcher now:
+
+- requires paid inspection jobs to declare `required_local_artifacts`;
+- plans retrieval only from safe, unique manifest-relative paths;
+- prioritizes required artifacts;
+- caps each local file at 10,000,000 bytes and total retrieval at 50,000,000 bytes;
+- leaves larger artifacts on the persistent volume with explicit skip reasons;
+- copies to `.partial`, verifies exact bytes and SHA-256, then atomically promotes locally;
+- marks inspection red if any selected or required retrieval fails;
+- still refuses success unless Vast returns to zero active instances.
+
+Planted tests cover traversal, unsafe names, duplicate or missing paths, file/total limits, hash and
+size mismatch, atomic publication, green retrieval, and account-nonzero cleanup. The complete
+PARALLAX Vast test suite is green: 107 passed.
+
+Frozen revoked baseline:
+
+- `config/parallax_vast_lifecycle_spec_v31.json`
+- `config/parallax_execution_freeze_v49.json`
+
+### Runtime-image staging decision
+
+No H100 may be used to discover whether a runtime image works. The exact public candidate is:
+
+`pytorch/pytorch@sha256:db80a41f8428644cebcb3d75b0b62df334ab6c0e75785951eb25f48bfbd42407`
+
+Registry metadata establishes Linux/amd64, PyTorch 2.13.0, CUDA 13.0, and 3,037,857,720 compressed
+bytes. It does not establish the required commands or Python imports. The next permitted experiment
+is therefore a cheap non-H100, no-GPU, no-model, no-data compatibility probe under the full v13
+lifecycle. If it fails, no automatic paid retry occurs. If it passes, missing non-Torch dependencies
+will be bundled off-H100 before any optimizer microgate. Direct H100 staging from the volume gateway
+is not allowed.
+
+Registry evidence:
+
+- `results/readiness/parallax_pytorch_2_13_cuda13_registry_v1.json`
+
+### Current decision
+
+`NO-GO_H100`. The immediate order is:
+
+1. keep this journal current;
+2. freeze and statically validate the cheap exact-image compatibility probe;
+3. execute it once on the cheapest suitable non-H100 Vast offer;
+4. inspect and retrieve its small result under bounded exact verification;
+5. build and test any missing dependency bundle off-H100;
+6. only then consider a separately frozen PaliGemma 1 optimizer-scale H100 microgate;
+7. use the selected scale in a clean pilot before paired fusion science.
+
+No big run is authorized.
+
+## 2026-07-16 23:08 UTC — durability journal requirement closed
+
+Status: `GREEN_MECHANICAL_NO_PAID_RUN`
+
+The separate section 12.5 requirement for a local upload journal and two retained manifest
+generations was audited after the narrative journal was established. Exact artifact manifests and
+mirror-pass receipts existed, but there was no dedicated append-only upload ledger and no explicit
+manifest rotation. This was a real compliance gap.
+
+The gateway supervisor now appends one fsynced JSONL `COPY_COMMITTED` event after each artifact has
+been copied, size-checked, SHA-256 hashed, and atomically promoted on the persistent volume.
+Durability remains `UNPROVEN` unless the journal contains an exact path/size/hash commit for every
+manifested artifact. Before a new current manifest is written, any existing current manifest is
+atomically retained as `manifest.previous.json`. On independent reattachment, the receipt must bind
+the current manifest, previous generation when present, and upload journal. A planted journal
+tamper turns reattachment red.
+
+The complete PARALLAX Vast test suite remains green at 107 passed. A command-line attempt to launch
+through the current baseline was also planted and refused with `paid Vast launch is revoked`; Vast
+reported zero active instances afterward.
+
+Current frozen revoked baseline:
+
+- `config/parallax_vast_lifecycle_spec_v32.json`
+
+Decision remains `NO-GO_H100`. The next possible paid action is still only a separately frozen,
+cheap non-H100 exact-runtime-image probe.

@@ -50,8 +50,20 @@ SCOPED_LIFECYCLE_PERMISSIONS = {
 }
 
 
-def _run(arguments: list[str], *, input_bytes: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(arguments, input=input_bytes, check=check, capture_output=True)
+def _run(
+    arguments: list[str],
+    *,
+    input_bytes: bytes | None = None,
+    check: bool = True,
+    timeout_seconds: float | None = None,
+) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        arguments,
+        input=input_bytes,
+        check=check,
+        capture_output=True,
+        timeout=timeout_seconds,
+    )
 
 
 def _run_idempotent_ssh(
@@ -924,6 +936,16 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         maximum_cost = float(spec.get("policy", {}).get("maximum_inspection_cost_usd", 0))
         if maximum_cost <= 0 or frozen_cost > maximum_cost + 1e-9:
             raise LifecycleError("frozen inspection ceiling exceeds maximum inspection cost")
+        maximum_file_bytes = int(
+            spec.get("policy", {}).get("maximum_local_inspection_file_bytes", 0)
+        )
+        maximum_total_bytes = int(
+            spec.get("policy", {}).get("maximum_local_inspection_artifact_bytes", 0)
+        )
+        if not 1 <= maximum_file_bytes <= 50_000_000:
+            raise LifecycleError("paid inspection must bind a bounded local per-file limit")
+        if not maximum_file_bytes <= maximum_total_bytes <= 100_000_000:
+            raise LifecycleError("paid inspection must bind a bounded local total-artifact limit")
         _validate_live_control_evidence(root, spec)
         _validate_scoped_key_binding(root, spec)
     plant = spec.get("required_plant", {})
@@ -1040,6 +1062,16 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         raise LifecycleError(
             "job must guarantee atomic artifact publication and no writers after foreground exit"
         )
+    local_artifacts = job_spec.get("required_local_artifacts")
+    if spec.get("paid_inspection_authorized") is True:
+        if not isinstance(local_artifacts, list) or not local_artifacts:
+            raise LifecycleError("paid inspection requires declared local artifacts")
+    if local_artifacts is not None:
+        if not isinstance(local_artifacts, list) or not local_artifacts:
+            raise LifecycleError("required_local_artifacts must be a nonempty list")
+        normalized = [_safe_local_artifact_path(value).as_posix() for value in local_artifacts]
+        if len(normalized) != len(set(normalized)):
+            raise LifecycleError("required_local_artifacts contains duplicates")
     if job_spec.get("scope") == "lifecycle_live_rehearsal_only":
         expected = job_spec.get("expected_artifacts")
         if not isinstance(expected, dict) or not expected:
@@ -1079,6 +1111,166 @@ def _expected_manifest_errors(manifest_path: Path, expected: dict[str, Any]) -> 
     if unexpected:
         errors.append("unexpected artifacts: " + ", ".join(unexpected))
     return errors
+
+
+def _safe_local_artifact_path(value: object) -> Path:
+    """Return a conservative manifest-relative path safe for scp and local materialization."""
+    text = str(value)
+    path = Path(text)
+    allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/"
+    if (
+        not text
+        or text.startswith("/")
+        or path.is_absolute()
+        or ".." in path.parts
+        or "." in path.parts
+        or any(character not in allowed for character in text)
+    ):
+        raise LifecycleError(f"unsafe local artifact path: {text!r}")
+    return path
+
+
+def _local_artifact_retrieval_plan(
+    *,
+    manifest_path: Path,
+    required_artifacts: list[str],
+    maximum_file_bytes: int,
+    maximum_total_bytes: int,
+) -> dict[str, Any]:
+    """Select bounded manifest entries, prioritizing explicitly required local results."""
+    if not 1 <= maximum_file_bytes <= 50_000_000:
+        raise LifecycleError("local artifact per-file limit must be in [1, 50000000]")
+    if not maximum_file_bytes <= maximum_total_bytes <= 100_000_000:
+        raise LifecycleError("local artifact total limit must cover one file and be <= 100000000")
+    if not manifest_path.is_file():
+        raise LifecycleError("durable manifest unavailable for local artifact retrieval")
+    if not isinstance(required_artifacts, list) or not required_artifacts:
+        raise LifecycleError("inspection requires at least one declared local artifact")
+    required = [str(_safe_local_artifact_path(value).as_posix()) for value in required_artifacts]
+    if len(required) != len(set(required)):
+        raise LifecycleError("required local artifacts contain duplicates")
+
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    raw_entries = payload.get("entries")
+    if not isinstance(raw_entries, list) or not raw_entries:
+        raise LifecycleError("durable manifest has no entries for local retrieval")
+    entries: dict[str, dict[str, Any]] = {}
+    for raw in raw_entries:
+        if not isinstance(raw, dict):
+            raise LifecycleError("durable manifest contains a malformed entry")
+        relative = _safe_local_artifact_path(raw.get("path")).as_posix()
+        if relative in entries:
+            raise LifecycleError(f"durable manifest contains duplicate path: {relative}")
+        try:
+            size = int(raw.get("bytes", -1))
+        except (TypeError, ValueError) as error:
+            raise LifecycleError(f"invalid durable artifact size: {relative}") from error
+        digest = str(raw.get("sha256", ""))
+        if size < 0 or len(digest) != 64 or any(
+            character not in "0123456789abcdef" for character in digest
+        ):
+            raise LifecycleError(f"invalid durable artifact binding: {relative}")
+        entries[relative] = {"path": relative, "bytes": size, "sha256": digest}
+
+    missing = sorted(set(required) - set(entries))
+    if missing:
+        raise LifecycleError("required local artifacts absent from durable manifest: " + ", ".join(missing))
+    oversized_required = sorted(
+        relative for relative in required if entries[relative]["bytes"] > maximum_file_bytes
+    )
+    if oversized_required:
+        raise LifecycleError(
+            "required local artifacts exceed the per-file limit: " + ", ".join(oversized_required)
+        )
+    required_bytes = sum(entries[relative]["bytes"] for relative in required)
+    if required_bytes > maximum_total_bytes:
+        raise LifecycleError("required local artifacts exceed the total retrieval limit")
+
+    selected = [entries[relative] for relative in required]
+    selected_set = set(required)
+    skipped: list[dict[str, Any]] = []
+    total_bytes = required_bytes
+    for relative in sorted(set(entries) - selected_set):
+        row = entries[relative]
+        if row["bytes"] > maximum_file_bytes:
+            skipped.append({"path": relative, "bytes": row["bytes"], "reason": "PER_FILE_LIMIT"})
+        elif total_bytes + row["bytes"] > maximum_total_bytes:
+            skipped.append({"path": relative, "bytes": row["bytes"], "reason": "TOTAL_LIMIT"})
+        else:
+            selected.append(row)
+            total_bytes += row["bytes"]
+    return {
+        "required_artifacts": required,
+        "selected": selected,
+        "skipped": skipped,
+        "selected_bytes": total_bytes,
+        "maximum_file_bytes": maximum_file_bytes,
+        "maximum_total_bytes": maximum_total_bytes,
+    }
+
+
+def _retrieve_local_artifacts(
+    *,
+    plan: dict[str, Any],
+    scp: list[str],
+    host: str,
+    volume_run_root: str,
+    output_dir: Path,
+    copy_timeout_seconds: float,
+) -> dict[str, Any]:
+    """Atomically retrieve and verify the bounded artifact plan from the durable volume."""
+    retrieved: list[dict[str, Any]] = []
+    errors: list[str] = []
+    local_root = output_dir / "artifacts"
+    for row in plan["selected"]:
+        relative = _safe_local_artifact_path(row["path"])
+        destination = local_root / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        temporary = destination.with_name(f".{destination.name}.partial")
+        try:
+            completed = _run(
+                [
+                    *scp,
+                    f"root@{host}:{volume_run_root}/artifacts/{relative.as_posix()}",
+                    str(temporary),
+                ],
+                check=False,
+                timeout_seconds=copy_timeout_seconds,
+            )
+            if completed.returncode != 0:
+                errors.append(f"copy failed: {relative.as_posix()} returncode={completed.returncode}")
+                continue
+            actual_bytes = temporary.stat().st_size if temporary.is_file() else -1
+            if actual_bytes != row["bytes"]:
+                errors.append(
+                    f"size mismatch: {relative.as_posix()} expected={row['bytes']} actual={actual_bytes}"
+                )
+                continue
+            actual_sha256 = sha256_file(temporary)
+            if actual_sha256 != row["sha256"]:
+                errors.append(f"sha256 mismatch: {relative.as_posix()}")
+                continue
+            os.replace(temporary, destination)
+            retrieved.append(dict(row))
+        except (OSError, subprocess.TimeoutExpired) as error:
+            errors.append(f"copy error: {relative.as_posix()} type={type(error).__name__}")
+        finally:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+    retrieved_paths = {row["path"] for row in retrieved}
+    required_missing = sorted(set(plan["required_artifacts"]) - retrieved_paths)
+    return {
+        "status": "GREEN" if not errors and not required_missing else "RED",
+        "retrieved": retrieved,
+        "retrieved_bytes": sum(row["bytes"] for row in retrieved),
+        "required_missing": required_missing,
+        "errors": errors,
+        "skipped": plan["skipped"],
+        "maximum_file_bytes": plan["maximum_file_bytes"],
+        "maximum_total_bytes": plan["maximum_total_bytes"],
+    }
 
 
 def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
@@ -1781,6 +1973,8 @@ def inspect_persisted_run(
             remote_files = (
                 "lifecycle/receipt.json",
                 "lifecycle/manifest.json",
+                "lifecycle/manifest.previous.json",
+                "lifecycle/upload-journal.jsonl",
                 "lifecycle/reattach-verification.json",
                 "lifecycle/guardian.log",
                 "lifecycle/guardian-heartbeat.json",
@@ -1796,10 +1990,18 @@ def inspect_persisted_run(
                 "job.log",
             )
             copied_files = []
+            copy_timeout_seconds = float(spec["policy"]["artifact_copy_timeout_seconds"])
             for relative in remote_files:
                 exists = _run([*ssh, f"test -f {shlex_quote(volume_run_root + '/' + relative)}"], check=False)
                 if exists.returncode == 0:
-                    _run([*scp, f"root@{host}:{volume_run_root}/{relative}", str(output_dir / Path(relative).name)])
+                    _run(
+                        [
+                            *scp,
+                            f"root@{host}:{volume_run_root}/{relative}",
+                            str(output_dir / Path(relative).name),
+                        ],
+                        timeout_seconds=copy_timeout_seconds,
+                    )
                     copied_files.append(relative)
             verification_path = output_dir / "reattach-verification.json"
             verification = (
@@ -1811,9 +2013,32 @@ def inspect_persisted_run(
             expected_errors = _expected_manifest_errors(
                 manifest_file, authorized_job.get("expected_artifacts", {})
             )
+            local_plan = _local_artifact_retrieval_plan(
+                manifest_path=manifest_file,
+                required_artifacts=authorized_job.get("required_local_artifacts", []),
+                maximum_file_bytes=int(
+                    spec["policy"]["maximum_local_inspection_file_bytes"]
+                ),
+                maximum_total_bytes=int(
+                    spec["policy"]["maximum_local_inspection_artifact_bytes"]
+                ),
+            )
+            local_retrieval = _retrieve_local_artifacts(
+                plan=local_plan,
+                scp=scp,
+                host=host,
+                volume_run_root=volume_run_root,
+                output_dir=output_dir,
+                copy_timeout_seconds=copy_timeout_seconds,
+            )
+            atomic_json(output_dir / "local-artifact-retrieval.json", local_retrieval)
             inspection_status = (
                 "GREEN"
-                if verification.get("status") == "GREEN" and not expected_errors
+                if (
+                    verification.get("status") == "GREEN"
+                    and not expected_errors
+                    and local_retrieval["status"] == "GREEN"
+                )
                 else "RED"
             )
             packet = {
@@ -1830,6 +2055,10 @@ def inspect_persisted_run(
                 "verification_errors": verification.get("errors", []),
                 "expected_artifact_errors": expected_errors,
                 "expected_artifact_count": len(authorized_job.get("expected_artifacts", {})),
+                "local_artifact_retrieval": local_retrieval,
+                "local_artifact_retrieval_sha256": sha256_file(
+                    output_dir / "local-artifact-retrieval.json"
+                ),
                 "reattach_verification_sha256": sha256_file(verification_path) if verification_path.is_file() else None,
                 "receipt_sha256": sha256_file(output_dir / "receipt.json") if (output_dir / "receipt.json").is_file() else None,
                 "manifest_sha256": sha256_file(output_dir / "manifest.json") if (output_dir / "manifest.json").is_file() else None,

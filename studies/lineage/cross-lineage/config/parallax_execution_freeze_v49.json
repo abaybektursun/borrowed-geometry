@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T22:45:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_BOUNDED_LOCAL_RETRIEVAL_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v48.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "verified_result": {
+    "normal_path": "GREEN",
+    "independent_volume_reattach": "GREEN",
+    "exact_artifact_count": 3,
+    "exact_total_bytes": 2752640,
+    "seconds_from_durable_manifest_to_stop_confirmation": 0.643195,
+    "worker_stop": "STOPPED_ONE_ATTEMPT",
+    "worker_destroy": "DESTROYED_ONE_ATTEMPT",
+    "final_account_instances": 0
+  },
+  "new_local_retrieval_invariants": {
+    "required_small_artifacts": "DECLARED_IN_JOB_SPEC",
+    "source_of_truth": "PERSISTENT_VOLUME_MANIFEST",
+    "publication": "ATOMIC_AFTER_EXACT_SIZE_AND_SHA256",
+    "per_file_limit_bytes": 10000000,
+    "total_limit_bytes": 50000000,
+    "large_artifacts": "REMAIN_ON_PERSISTENT_VOLUME",
+    "inspection_account_zero": "REQUIRED"
+  },
+  "bound_artifacts": {
+    "post_retrieval_lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v31.json",
+      "sha256": "4cea5b424523edcceacb91b94a0848a0384f980494351526c781fe08ef266084"
+    },
+    "v13_green_evidence": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_green.json",
+      "sha256": "35ae49a4f5b905b8e3bae2a0feacd886e6df450151018a5a0f04d4575611c852"
+    },
+    "launcher_with_bounded_local_retrieval": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "9f39a762e62f01d385cea338838a0dc83233c4d1e1a5130b7e9f88762661f72c"
+    },
+    "lifecycle_tests": {
+      "path": "infra/vast/parallax/tests/test_lifecycle.py",
+      "sha256": "a5feadd7aa2db6bd00cb74d504f2f409496be2419bece04fcf5dc755a9582b65"
+    }
+  },
+  "verification": {
+    "parallax_lifecycle_test_suite": "107 passed",
+    "current_spec_validation": "GREEN",
+    "launch_authorization": "REVOKED",
+    "inspection_authorization": "REVOKED",
+    "control_authorization": "REVOKED",
+    "vast_active_instances": 0
+  },
+  "pg_inspiration_adopted": [
+    "external_reaper_independent_of_worker_process",
+    "durable_active_run_state",
+    "periodic_artifact_checkpointing",
+    "terminal_results_remain_actionable_until_verified"
+  ],
+  "pg_mechanisms_rejected_as_provider_specific": [
+    "eventbridge_scheduler",
+    "s3_as_primary_artifact_store",
+    "ec2_tags_as_registry",
+    "ami_and_ebs_assumptions"
+  ],
+  "required_before_any_future_paid_mutation": [
+    "freeze_a_new_one_shot_scope",
+    "bind_current_implementation_hashes",
+    "bind_v13_green_lifecycle_evidence",
+    "declare_required_local_artifacts",
+    "run_no_gpu_model_and_data_contract_tests",
+    "run_tiny_smoke_before_any_big_run",
+    "requery_and_choose_literal_cheapest_suitable_all_region_H100",
+    "preserve_continuous_artifact_mirroring_and_subsecond_post_durability_STOP_path"
+  ],
+  "next_action": "FREEZE_AND_RUN_A_CHEAP_NON_H100_EXACT_RUNTIME_IMAGE_PROBE",
+  "promotion_boundary": "NO_H100_OR_SCIENCE_BEFORE_GREEN_RUNTIME_IMAGE_PROBE_AND_CONFOUND_CHECKS"
+}
