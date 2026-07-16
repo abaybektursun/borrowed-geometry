@@ -50,10 +50,18 @@ python -m infra.vast.parallax_run \
   --matrix studies/lineage/cross-lineage/config/parallax_matrix.yaml \
   --lock infra/vast/parallax/requirements.lock \
   --cache-root /parallax/cache/huggingface \
-  --durable-root /parallax \
+  --transfer-receipt /workspace/parallax/evidence/inbound-transfer.json \
+  --model-cache-manifest /workspace/parallax/evidence/model_cache_2026-07-15.json \
+  --instance-id "$VAST_CONTAINER_ID" \
   --output /parallax/evidence/h100-preflight.json \
   --require-h100
 ```
 
 It has a hard 30-minute ceiling, performs no science, and contains no download
 path. A cache miss is a refusal, not a reason to install on the H100.
+
+Vast volumes are machine-local. The cheapest all-region H100 is therefore fed
+from the volume through a temporary cheap same-machine gateway and Vast's
+instance-to-instance copy. The preflight re-hashes every copied model file; its
+output is copied back and verified on the durable volume before the smoke can
+turn green.

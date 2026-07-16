@@ -72,6 +72,11 @@
       },
       "status": "GREEN"
     },
+    "intermachine_durable_transfer": {
+      "detail": "A cross-machine Vast copy must preserve representative bytes in both directions before the all-region H100 can use remote durable storage.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/intermachine_transfer_rehearsal_2026-07-15.json",
+      "status": "RED"
+    },
     "isolated_worktree": {
       "detail": "PARALLAX must remain isolated from all active lineage worktrees.",
       "evidence": {
@@ -124,11 +129,12 @@
       "status": "GREEN"
     }
   },
-  "created_utc": "2026-07-16T02:49:31.280889+00:00",
-  "decision": "GO_H100_PREFLIGHT_ONLY",
+  "created_utc": "2026-07-16T02:53:35.177067+00:00",
+  "decision": "NO_GO_H100",
   "program": "parallax",
   "red_checks": [
-    "h100_image_smoke"
+    "h100_image_smoke",
+    "intermachine_durable_transfer"
   ],
   "schema_version": 1
 }

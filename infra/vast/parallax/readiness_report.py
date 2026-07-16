@@ -51,6 +51,7 @@ def build_report(root: Path) -> dict[str, Any]:
     durable_active_path = cross / "results/readiness/durable_volume_active_2026-07-15.json"
     runtime_bundle_path = cross / "results/readiness/runtime_bundle_2026-07-15.json"
     model_cache_path = cross / "results/readiness/model_cache_2026-07-15.json"
+    transfer_rehearsal_path = cross / "results/readiness/intermachine_transfer_rehearsal_2026-07-15.json"
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     required_preflight = [
         root / "infra/vast/parallax/parallax_entities.py",
@@ -73,6 +74,7 @@ def build_report(root: Path) -> dict[str, Any]:
     durable_active = _json_or_none(durable_active_path)
     runtime_bundle = _json_or_none(runtime_bundle_path)
     model_cache = _json_or_none(model_cache_path)
+    transfer_rehearsal = _json_or_none(transfer_rehearsal_path)
     checks: dict[str, dict[str, Any]] = {}
 
     def check(name: str, green: bool, evidence: Any, detail: str) -> None:
@@ -280,6 +282,19 @@ def build_report(root: Path) -> dict[str, Any]:
         ),
         str(model_cache_path.relative_to(root)),
         "Every exact pinned model byte must be downloaded and verified on the durable Vast volume before H100 time starts.",
+    )
+    check(
+        "intermachine_durable_transfer",
+        bool(
+            transfer_rehearsal
+            and transfer_rehearsal.get("status") == "GREEN"
+            and transfer_rehearsal.get("provider") == "vast.ai"
+            and transfer_rehearsal.get("forward_sha256") == transfer_rehearsal.get("source_sha256")
+            and transfer_rehearsal.get("reverse_sha256") == transfer_rehearsal.get("source_sha256")
+            and transfer_rehearsal.get("cleanup_status") == "GREEN"
+        ),
+        str(transfer_rehearsal_path.relative_to(root)),
+        "A cross-machine Vast copy must preserve representative bytes in both directions before the all-region H100 can use remote durable storage.",
     )
 
     red = [name for name, row in checks.items() if row["status"] != "GREEN"]

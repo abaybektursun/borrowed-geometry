@@ -287,6 +287,8 @@ def test_preflight_is_no_science_and_hard_capped() -> None:
     assert "NO_SCIENCE_PREFLIGHT" in text
     assert "huggingface_hub" not in text
     assert "snapshot_download" not in text
+    assert "REMOTE_VAST_GATEWAY_RECEIPT" in text
+    assert "local_cache_sha256_verification" in text
 
 
 def test_download_inventory_excludes_duplicate_weight_formats() -> None:
