@@ -55,6 +55,37 @@ def canonical_storage_equal(left: Any, right: Any) -> tuple[bool, str]:
     return torch.equal(left.to(canonical), right.to(canonical)), str(canonical)
 
 
+def displacement_sums(left: Any, right: Any, *, chunk_elements: int = 4_000_000) -> dict[str, float]:
+    """Accumulate fp64 summary statistics without materializing a full fp32 copy."""
+    import torch
+
+    if left.shape != right.shape:
+        raise ValueError("displacement tensors must have equal shapes")
+    flat_left = left.reshape(-1)
+    flat_right = right.reshape(-1)
+    totals = {"difference_sq": 0.0, "parent_sq": 0.0, "child_sq": 0.0, "dot": 0.0}
+    for start in range(0, flat_left.numel(), chunk_elements):
+        stop = min(start + chunk_elements, flat_left.numel())
+        parent = flat_left[start:stop].float()
+        child = flat_right[start:stop].float()
+        difference = child - parent
+        totals["difference_sq"] += float(torch.sum(difference * difference, dtype=torch.float64))
+        totals["parent_sq"] += float(torch.sum(parent * parent, dtype=torch.float64))
+        totals["child_sq"] += float(torch.sum(child * child, dtype=torch.float64))
+        totals["dot"] += float(torch.sum(parent * child, dtype=torch.float64))
+    return totals
+
+
+def displacement_metrics(sums: dict[str, float]) -> dict[str, float]:
+    parent_norm = math.sqrt(sums["parent_sq"])
+    child_norm = math.sqrt(sums["child_sq"])
+    difference_norm = math.sqrt(sums["difference_sq"])
+    return {
+        "relative_l2_to_parent": difference_norm / max(parent_norm, 1e-30),
+        "cosine": sums["dot"] / max(parent_norm * child_norm, 1e-30),
+    }
+
+
 class TensorSet:
     def __init__(self, snapshot: Path):
         self.snapshot = snapshot
@@ -113,6 +144,7 @@ def compare_edge(
                 "elements": element_count,
             }
             if left.shape == right.shape:
+                aligned_right = right
                 if torch.equal(left, right):
                     row["verdict"] = "EXACT"
                 else:
@@ -126,6 +158,7 @@ def compare_edge(
                 and right.shape[1:] == left.shape[1:]
             ):
                 prefix = right[: left.shape[0]]
+                aligned_right = prefix
                 if torch.equal(left, prefix):
                     row["verdict"] = "EXACT_PREFIX_EXPANSION"
                 else:
@@ -136,6 +169,11 @@ def compare_edge(
                     )
             else:
                 row["verdict"] = "SHAPE_MISMATCH"
+                aligned_right = None
+            if aligned_right is not None:
+                sums = displacement_sums(left, aligned_right)
+                row["displacement_sums"] = sums
+                row["displacement"] = displacement_metrics(sums)
             rows.append(row)
 
     counts: dict[str, int] = {}
@@ -144,10 +182,16 @@ def compare_edge(
         verdict = row["verdict"]
         counts[verdict] = counts.get(verdict, 0) + 1
         elements[verdict] = elements.get(verdict, 0) + int(row.get("elements", 0))
+    global_sums = {"difference_sq": 0.0, "parent_sq": 0.0, "child_sq": 0.0, "dot": 0.0}
+    for row in rows:
+        for name, value in row.get("displacement_sums", {}).items():
+            global_sums[name] += float(value)
     return {
         "mapped_candidate_count": len(rows),
         "verdict_counts": counts,
         "element_counts": elements,
+        "global_displacement_sums": global_sums,
+        "global_displacement": displacement_metrics(global_sums),
         "rows": rows,
     }
 
@@ -175,11 +219,12 @@ def run(cache_manifest: Path) -> dict[str, Any]:
         for name, (parent, child, mapper) in definitions.items()
     }
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": "GREEN_INSTRUMENT_COMPLETE",
         "mode": "EXACT_CPU_TENSOR_EQUALITY_PREMAPPED_WITH_LOWER_PRECISION_STORAGE_ADJUDICATION",
         "mechanical_revision": "v1 exact-byte results preserved; v2 resolves only observed bf16/fp32 storage crossings by a frozen lower-precision cast",
+        "registered_extension": "v3 adds the spec-predeclared displacement map using threshold-free fp64 accumulated relative L2 and cosine",
         "claim_boundary": "Exact equality establishes retained bytes under the registered map; changed tensors do not by themselves identify training mechanism or causal contribution.",
         "edges": edges,
     }

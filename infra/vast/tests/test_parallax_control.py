@@ -38,6 +38,8 @@ from infra.vast.parallax.download_inventory import _required
 from infra.vast.parallax.populate_cache import ACK, populate
 from infra.vast.parallax.genealogy_weights import (
     canonical_storage_equal,
+    displacement_metrics,
+    displacement_sums,
     gemma_to_paligemma,
     paligemma_to_pi,
     siglip_to_paligemma,
@@ -326,3 +328,13 @@ def test_weight_genealogy_storage_cast_is_narrow_and_planted() -> None:
     changed = child.clone()
     changed[0] += 0.5
     assert canonical_storage_equal(parent, changed) == (False, "torch.bfloat16")
+
+
+def test_weight_genealogy_displacement_fixture() -> None:
+    import torch
+
+    parent = torch.tensor([3.0, 4.0])
+    child = torch.tensor([0.0, 4.0])
+    metrics = displacement_metrics(displacement_sums(parent, child, chunk_elements=1))
+    assert metrics["relative_l2_to_parent"] == pytest.approx(0.6)
+    assert metrics["cosine"] == pytest.approx(0.8)
