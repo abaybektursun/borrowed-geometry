@@ -377,6 +377,37 @@ def test_adjudicate_protective_requires_every_leg():
         assert v["verdict"] == "H_diagnostic-only", f"{over} still returned {v['verdict']}"
 
 
+def test_paired_boot_small_n_and_sign():
+    """The primary estimator must run at CLEAVE's real n (9 cells) — the item-level estimator
+    asserts n≥10 and would refuse a perfectly valid cell-paired design."""
+    a = [0.20, 0.22, 0.18, 0.25, 0.21, 0.19, 0.23, 0.20, 0.22]      # off-random forgetting
+    b = [0.10, 0.11, 0.09, 0.12, 0.10, 0.09, 0.11, 0.10, 0.11]      # off-sus forgetting
+    r = CL.paired_boot(a, b)
+    assert r["n"] == 9 and r["small_n"] is True and r["insufficient"] is False
+    assert r["E"] > 0 and r["ci_lo"] > 0, "a clean paired separation must clear the floor"
+    flat = CL.paired_boot(b, b)
+    assert flat["ci_lo"] <= 0 <= flat["ci_hi"], "identical arms must not clear the floor"
+
+
+def test_paired_boot_insufficient_is_not_a_null():
+    r = CL.paired_boot([0.1, 0.2], [0.0, 0.1], min_n=3)
+    assert r["insufficient"] is True and r["ci_lo"] is None
+    assert CL.clears_floor(r) is False, "missing evidence must never read as evidence"
+
+
+def test_clears_floor_handles_none():
+    assert CL.clears_floor({"ci_lo": 0.01}) is True
+    assert CL.clears_floor({"ci_lo": -0.01}) is False
+    assert CL.clears_floor({"ci_lo": None}) is False
+    assert CL.clears_floor(None) is False
+
+
+def test_adjudicate_survives_an_insufficient_contrast():
+    """An insufficient E_protect must land H_diagnostic-only, not raise on a None comparison."""
+    v = CL.adjudicate_cleave(**_base_kwargs(E_protect={"ci_lo": None, "insufficient": True}))
+    assert v["verdict"] == "H_diagnostic-only"
+
+
 ALL = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 

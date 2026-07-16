@@ -221,6 +221,40 @@ def rho_reachable(policy_curves, rho, tol=1e-9):
     return {"reachable": bool(ok_all), "rho": float(rho), "per_policy": out}
 
 
+def paired_boot(a, b, seed=SEED, n_boot=10000, min_n=3):
+    """Paired-cell bootstrap of mean(a − b) with a two-sided 95% CI — the CLEAVE primary estimator.
+
+    Small-n-safe (n ≥ `min_n`): `ration_core.paired_excess` asserts n ≥ 10 items, but CLEAVE pairs by
+    (task, seed) CELLS — the sealed grid is 9–25 cells, not 10+ items — so the item-level estimator
+    would refuse to run on a perfectly valid design. Same statistic, cell-level. `small_n` is carried
+    on the result so no downstream reader can mistake a 9-cell CI for an item-level one.
+
+    Returns E=None + insufficient=True when fewer than `min_n` pairs survive — the caller must not
+    silently treat that as a null result."""
+    import numpy as np
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    assert a.shape == b.shape and a.ndim == 1, f"unpaired inputs {a.shape} vs {b.shape}"
+    if a.size < min_n:
+        return {"E": None, "ci_lo": None, "ci_hi": None, "n": int(a.size), "insufficient": True}
+    diff = a - b
+    rng = np.random.default_rng(int(seed))
+    boots = diff[rng.integers(0, diff.size, size=(n_boot, diff.size))].mean(1)
+    lo, hi = np.percentile(boots, [2.5, 97.5])
+    return {"E": float(diff.mean()), "ci_lo": float(lo), "ci_hi": float(hi),
+            "se": float(boots.std(ddof=1)), "n": int(diff.size),
+            "small_n": bool(diff.size < 10), "insufficient": False}
+
+
+def clears_floor(excess):
+    """True iff a paired-excess dict has a numeric CI strictly above 0. An insufficient/absent
+    contrast (ci_lo None) does NOT clear — it is missing evidence, never evidence of an effect."""
+    if not excess:
+        return False
+    lo = excess.get("ci_lo")
+    return lo is not None and float(lo) > 0
+
+
 def protective_frontier(cells, policy):
     """One policy's (retention, forgetting) frontier pooled over cells → sorted [{rank, retention,
     forgetting}]. The headline figure's curve; `up-and-left` (high retention, low forgetting) is better."""
@@ -397,9 +431,11 @@ def adjudicate_cleave(*, E_protect, specificity, mechanism_confirms,
                        "subspace-indifferent; this is a property of removing ANY structured "
                        "subspace, not of the susceptibility map (spec §6 saturation guard).")
         return r
-    # 4. H_diagnostic-only — neither prescriptive reading survives its null.
-    protective = (E_protect["ci_lo"] > 0 and specificity["ci_lo"] > 0 and bool(mechanism_confirms))
-    if (E_protect["ci_lo"] <= 0) and (not targeting_wins):
+    # 4. H_diagnostic-only — neither prescriptive reading survives its null. `clears_floor` treats an
+    # insufficient contrast (ci_lo None) as NOT clearing: missing evidence is never evidence.
+    e_clears = clears_floor(E_protect)
+    protective = e_clears and clears_floor(specificity) and bool(mechanism_confirms)
+    if (not e_clears) and (not targeting_wins):
         r["verdict"] = "H_diagnostic-only"
         r["reason"] = ("off-sus is no better than off-random at equal task cost (E_protect ci_lo ≤ 0) "
                        "AND writing into U_sus does not beat U_energy → the map predicts damage but "
@@ -426,7 +462,7 @@ def adjudicate_cleave(*, E_protect, specificity, mechanism_confirms,
     # E_protect cleared its floor but a corroborating leg did not — the map does not cleave cleanly.
     r["verdict"] = "H_diagnostic-only"
     r["reason"] = ("E_protect cleared its floor but the corroborating legs did not (specificity "
-                   f"ci_lo={specificity['ci_lo']:.4g} and/or the mechanism census does not put the "
+                   f"ci_lo={specificity.get('ci_lo')} and/or the mechanism census does not put the "
                    "task gradient in U_energy) → the forgetting-reduction is not specific to the "
                    "susceptibility map; the map remains diagnostic (spec §6.3, §1.4 falsification).")
     return r
