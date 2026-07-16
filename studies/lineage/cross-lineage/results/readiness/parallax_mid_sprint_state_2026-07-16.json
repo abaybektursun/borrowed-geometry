@@ -2,7 +2,7 @@
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
   "program": "parallax",
-  "status": "MECHANICAL_GATE_GREEN_REHEARSAL_REQUIRED",
+  "status": "RESOURCE_SUBGATES_GREEN_FULL_PILOT_CELL_REQUIRED",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -11,7 +11,7 @@
   "compute": {
     "provider": "vast_ai_only",
     "gpu_contract": "literal_cheapest_suitable_H100_all_regions_at_rental_time",
-    "active_instances": 2,
+    "active_instances": 0,
     "legacy_mlops_reuse": false
   },
   "causal_rails": {
@@ -89,6 +89,18 @@
       "status": "GREEN_MECHANICAL_ONLY",
       "scope": "PaliGemma1_primary_and_PaliGemma2_supporting_zero_then_one_update",
       "evidence": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json"
+    },
+    {
+      "id": "primary_volume_restore_resume",
+      "status": "GREEN_MECHANICAL_ONLY",
+      "scope": "PG1_step1_volume_delete_restore_two_fresh_process_exact_step2",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_restore_durability_v1.json"
+    },
+    {
+      "id": "primary_h100_resource_probe",
+      "status": "GREEN_MECHANICAL_ONLY",
+      "scope": "PG1_one_update_peak_CUDA_and_transfer_projection",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_resource_probe_v1.json"
     }
   ],
   "closed_not_missing": [
@@ -115,10 +127,9 @@
   ],
   "next_legal_path": [
     "run_one_PILOT_MECHANICAL_H100_training_restore_cell",
-    "measure_runtime_memory_bytes_and_upload_rate",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_VOLUME_RESTORE_RESUME_REHEARSAL_INCOMPLETE"
+  "launch_authorization": "NO_GO_FULL_PILOT_CELL_EVALUATION_ADJUDICATION_AND_FIGURE_INCOMPLETE"
 }

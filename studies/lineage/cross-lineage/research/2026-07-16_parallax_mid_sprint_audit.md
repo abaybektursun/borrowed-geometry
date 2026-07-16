@@ -87,6 +87,14 @@ the import closure, added an isolated extracted-bundle import smoke, passed all 
 then passed the full H100 preflight over 21 model files / 17.815 GB. This is the test-first process
 working as intended, not a hidden retry of the model experiment.
 
-The remaining compute prerequisite is one primary-lineage upload/delete/restore/resume rehearsal
-from the persistent Vast volume, including measured bytes and transfer rate. Until that is GREEN,
-the paired perception MDE remains NO-GO. Modal, AWS, and all legacy MLOps remain excluded.
+The primary-lineage storage and resource subgates are now GREEN. The step-1 checkpoint was uploaded,
+the H100 original deleted, and the volume copy restored byte-exactly in 6.930 seconds. Two fresh PG1
+processes then produced identical step-2 trainable, optimizer, frozen-weight, and update-metric
+states. A separate resource-only probe measured 12.033 GB peak CUDA reservation, 12.04% of the
+99.952 GB H100 pool. Upload and restore throughput are banked, and all paid instances and ephemeral
+keys were removed afterward.
+
+This does not yet complete the frozen artifact-rehearsal stage. That stage also requires one full
+pilot cell to train through its frozen schedule, evaluate after checkpoint write, mechanically
+adjudicate, and render a figure stub from the frozen result. Those pieces remain NO-GO prerequisites
+for the paired perception MDE. Modal, AWS, and all legacy MLOps remain excluded.
