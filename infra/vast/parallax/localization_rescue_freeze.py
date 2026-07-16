@@ -21,6 +21,7 @@ SOURCE_FILES = (
     "infra/vast/parallax/parallax_tasks.py",
     "infra/vast/parallax/materialize_localization_panel.py",
     "infra/vast/parallax/audit_localization_panel.py",
+    "infra/vast/parallax/audit_localization_rescue_panel.py",
     "infra/vast/parallax/localization_rescue_confirm.py",
     "infra/vast/parallax/localization_rescue_freeze.py",
     "infra/vast/parallax/behavioral_localization.py",

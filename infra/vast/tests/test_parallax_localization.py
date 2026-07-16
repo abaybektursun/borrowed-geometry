@@ -8,6 +8,7 @@ import yaml
 
 from infra.vast.parallax.behavioral_common import make_field
 from infra.vast.parallax.audit_localization_panel import audit
+from infra.vast.parallax.audit_localization_rescue_panel import audit as audit_rescue
 from infra.vast.parallax.behavioral_localization import (
     adjudicate_localization,
     equal_total_energy_rms,
@@ -300,6 +301,13 @@ def test_localization_rescue_panel_is_fresh_relative_to_v1(tmp_path: Path) -> No
     materialize(original_config, original_root)
     materialize(rescue_config, rescue_root)
     assert audit(rescue_root)["status"] == "GREEN"
+    rescue_audit = audit_rescue(rescue_root, original_root)
+    assert rescue_audit["status"] == "GREEN"
+    assert rescue_audit["consumed_v1_overlap"] == {
+        "item_ids": 0,
+        "image_hashes": 0,
+        "source_identities": 0,
+    }
 
     def rows(root: Path) -> list[dict[str, object]]:
         return [
@@ -341,6 +349,7 @@ def test_localization_rescue_confirmation_binds_every_scientific_source() -> Non
     for name in (
         "materialize_localization_panel.py",
         "audit_localization_panel.py",
+        "audit_localization_rescue_panel.py",
         "localization_rescue_confirm.py",
         "localization_rescue_freeze.py",
         "behavioral_localization.py",
