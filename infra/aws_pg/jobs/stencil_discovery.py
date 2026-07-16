@@ -77,7 +77,10 @@ def main():
 
     with tm.stage("base_refs"):
         bctx = SS.make_battery_ctx(proc, roster)
-        weights_all = {c: 1.0 for c in SS.BATTERY_COMPONENTS}
+        # A-STENCIL-9: forgetting = MULTIMODAL collateral (VQA/COCO); broad-MMLU transfers + ppl
+        # improves under text-MMLU adaptation (diag: broad −0.3…−0.6, VQA/COCO degrade). The scan's
+        # 'forgetting' is this multimodal composite; the frozen weights are re-derived post-scan.
+        weights_all = {c: 1.0 for c in SS.MULTIMODAL_COMPONENTS}
         base_battery = SS.battery_probe(model, proc, device, bctx)
         base_subj = {}
         for s in disc_subjects:
@@ -144,12 +147,15 @@ def main():
             fixed_maxgain[arm] = max(gs)
     tau_star = TAU_Q * min(fixed_maxgain.values()) if fixed_maxgain else None
 
-    # composite weights: equal over components with forgetting range on discovery
-    comp_mag = {c: np.mean([abs(cell["final_per_component"].get(c, 0.0)) for cell in cells
-                            if cell["arm"] in ("full_ft", "free_lora")])
-                for c in SS.BATTERY_COMPONENTS}
-    retained = [c for c in SS.BATTERY_COMPONENTS if comp_mag[c] >= FORGET_COMP_FLOOR]
-    weights = {c: 1.0 for c in (retained or list(SS.BATTERY_COMPONENTS))}
+    # composite weights: equal over MULTIMODAL components that DEGRADE (positive mean forgetting) on
+    # discovery — the real collateral (A-STENCIL-9; broad-MMLU/ppl are dropped: they transfer/improve,
+    # not forget). Use the mean (signed), NOT abs, so an improving component is never retained.
+    comp_mean = {c: float(np.mean([cell["final_per_component"].get(c, 0.0) for cell in cells
+                                   if cell["arm"] in ("full_ft", "free_lora")]) or 0.0)
+                 for c in SS.MULTIMODAL_COMPONENTS}
+    retained = [c for c in SS.MULTIMODAL_COMPONENTS if comp_mean[c] >= FORGET_COMP_FLOOR]
+    weights = {c: 1.0 for c in (retained or list(SS.MULTIMODAL_COMPONENTS))}
+    rep["component_mean_forgetting"] = comp_mean
 
     # range guards
     ft_gain = max([frontier["full_ft"][rank]["gain"] for rank in ranks
