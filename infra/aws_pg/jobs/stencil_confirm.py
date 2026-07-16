@@ -123,6 +123,20 @@ def main():
     rep["cells"] = cells
 
     # ---- paired excesses over the (subject, seed) cells reaching τ* ------------------------
+    import numpy as np
+
+    def _paired_boot(a, b, seed=1337, n_boot=10000):
+        """Paired-cell bootstrap of mean(a−b) with a two-sided 95% CI — small-n-safe (n≥3) local
+        version (ration_core.paired_excess asserts n≥10; marginal subjects may not all reach τ*)."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        diff = a - b
+        rng = np.random.default_rng(seed)
+        boots = diff[rng.integers(0, diff.size, size=(n_boot, diff.size))].mean(1)
+        lo, hi = np.percentile(boots, [2.5, 97.5])
+        return {"E": float(diff.mean()), "ci_lo": float(lo), "ci_hi": float(hi),
+                "se": float(boots.std(ddof=1)), "n": int(diff.size),
+                "small_n": bool(diff.size < 10)}
+
     def paired(a_arm, b_arm):
         keys = [k for k in forget_at_tau[a_arm]
                 if forget_at_tau[a_arm][k] is not None and forget_at_tau[b_arm].get(k) is not None]
@@ -130,8 +144,8 @@ def main():
             return {"E": None, "ci_lo": None, "ci_hi": None, "n": len(keys), "insufficient": True}
         ga = [forget_at_tau[a_arm][k] for k in keys]      # forgetting of arm A
         gb = [forget_at_tau[b_arm][k] for k in keys]      # forgetting of arm B
-        # paired_excess returns mean(A − B); we want mean(other − sus) → A=other, B=sus
-        return {**RC.paired_excess(ga, gb), "n": len(keys)}
+        # mean(A − B); we want mean(other − sus) → A=other, B=sus (>0 ⇒ sus forgets less ⇒ map wins)
+        return _paired_boot(ga, gb)
 
     E_adapt = paired("energy", "susceptibility")           # forget(energy) − forget(sus) > 0 ⇒ map wins
     sus_vs_random = paired("random", "susceptibility")
