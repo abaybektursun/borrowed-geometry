@@ -59,7 +59,7 @@ def build_report(root: Path) -> dict[str, Any]:
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
     pi_freeze_path = cross / "config/parallax_pi_sidecar_freeze_v1.json"
-    g1_freeze_path = cross / "config/parallax_g1_freeze_v2.json"
+    g1_freeze_path = cross / "config/parallax_g1_freeze_v3.json"
     required_preflight = [
         root / "infra/vast/parallax/parallax_entities.py",
         root / "infra/vast/parallax/parallax_tasks.py",
@@ -324,6 +324,10 @@ def build_report(root: Path) -> dict[str, Any]:
             module_path = root / (str(module).replace(".", "/") + ".py")
             if not module_path.is_file():
                 g1_freeze_errors.append(f"G1 entry point missing: {module}")
+        for name, artifact in g1_freeze.get("runner_artifacts", {}).items():
+            artifact_path = root / str(artifact.get("path", ""))
+            if not artifact_path.is_file() or sha256_file(artifact_path) != artifact.get("sha256"):
+                g1_freeze_errors.append(f"G1 runner artifact missing or SHA mismatch: {name}")
     check(
         "g1_runner_frozen",
         not g1_freeze_errors,

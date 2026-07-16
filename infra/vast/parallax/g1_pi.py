@@ -82,7 +82,10 @@ def _inner_targets(policy: Any) -> dict[str, Any]:
     paligemma = policy.model.paligemma_with_expert.paligemma.model
     return {
         "vision_l0": paligemma.vision_tower.vision_model.encoder.layers[0],
-        "language_l0": paligemma.language_model.layers[0],
+        # LeRobot's coupled PaliGemma+expert path calls compute_layer_complete,
+        # which invokes layer.mlp directly and deliberately bypasses the whole
+        # decoder layer's __call__. Hook an actually executed language module.
+        "language_l0_mlp": paligemma.language_model.layers[0].mlp,
     }
 
 

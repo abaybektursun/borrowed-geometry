@@ -1,0 +1,40 @@
+{
+  "created_utc": "2026-07-16T06:58:35.845272+00:00",
+  "entries": [
+    {
+      "bytes": 1502,
+      "path": "01_primary_core.stderr.log",
+      "sha256": "623fe03f54abb54e19f857984a8a18b1d1e824549b5ca9d62a3458c6ce2b98cd"
+    },
+    {
+      "bytes": 113,
+      "path": "01_primary_core.stdout.log",
+      "sha256": "ed3f1e3f4a7a62cd75242520b281d47e3e195ec63b691c240d4e10a993c0b4f2"
+    },
+    {
+      "bytes": 1403,
+      "path": "02_pi_sidecar.stderr.log",
+      "sha256": "cf38f600e5764624c82b8ea9b8415e5f17ef3198eabe137fa42f9536fd5f96e1"
+    },
+    {
+      "bytes": 0,
+      "path": "02_pi_sidecar.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1146,
+      "path": "execution.json",
+      "sha256": "d3cc7f790666e01dbdda4fed825973811ce0a57ae3416a98a3cd6bbb0a0f1818"
+    },
+    {
+      "bytes": 9849,
+      "path": "primary-core.json",
+      "sha256": "3c550c169dcf292c241e6c8abc6c66d080abfe0bcb69e2d0349784107d724ee9"
+    }
+  ],
+  "entry_count": 6,
+  "root_name": "paired-g1-v1",
+  "schema_version": 1,
+  "stage_id": "paired_g1",
+  "total_bytes": 14013
+}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -13,13 +14,13 @@ from infra.vast.parallax.g1_common import (
     identity_replay,
     tensor_fingerprint,
 )
-from infra.vast.parallax.g1_pi import pi05_prompt
+from infra.vast.parallax.g1_pi import _inner_targets, pi05_prompt
 from infra.vast.parallax.g1_sequence import runtime_environment
 
 
 ROOT = Path(__file__).resolve().parents[3]
 ANCHORS = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_anchors_v2.yaml"
-FREEZE = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_freeze_v2.json"
+FREEZE = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_freeze_v3.json"
 
 
 def _fp(token: str, shape: list[int] | None = None) -> dict[str, object]:
@@ -148,6 +149,28 @@ def test_pi_runner_uses_native_discriminated_config_dispatch() -> None:
     source = (ROOT / "infra/vast/parallax/g1_pi.py").read_text(encoding="utf-8")
     assert "PreTrainedConfig.from_pretrained(snapshot" in source
     assert "config = Config.from_pretrained(snapshot" not in source
+
+
+def test_pi_identity_hook_targets_an_actually_invoked_language_submodule() -> None:
+    vision = object()
+    language_mlp = object()
+    paligemma = SimpleNamespace(
+        vision_tower=SimpleNamespace(
+            vision_model=SimpleNamespace(encoder=SimpleNamespace(layers=[vision]))
+        ),
+        language_model=SimpleNamespace(layers=[SimpleNamespace(mlp=language_mlp)]),
+    )
+    policy = SimpleNamespace(
+        model=SimpleNamespace(
+            paligemma_with_expert=SimpleNamespace(
+                paligemma=SimpleNamespace(model=paligemma)
+            )
+        )
+    )
+    assert _inner_targets(policy) == {
+        "vision_l0": vision,
+        "language_l0_mlp": language_mlp,
+    }
 
 
 def test_all_planted_paired_g1_checks_green() -> None:
