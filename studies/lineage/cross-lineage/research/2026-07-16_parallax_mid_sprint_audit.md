@@ -94,7 +94,21 @@ states. A separate resource-only probe measured 12.033 GB peak CUDA reservation,
 99.952 GB H100 pool. Upload and restore throughput are banked, and all paid instances and ephemeral
 keys were removed afterward.
 
-This does not yet complete the frozen artifact-rehearsal stage. That stage also requires one full
-pilot cell to train through its frozen schedule, evaluate after checkpoint write, mechanically
-adjudicate, and render a figure stub from the frozen result. Those pieces remain NO-GO prerequisites
-for the paired perception MDE. Modal, AWS, and all legacy MLOps remain excluded.
+The frozen full pilot has now run once, and it did exactly what a pilot should do: it stopped the
+science program from inheriting a bad optimizer scale. Execution, checkpointing, evaluation order,
+RNG isolation, zero-delta attachment, frozen-parameter identity, deterministic figure replay, and
+upload/delete/restore durability all passed. The H100 run took 69.39 seconds and read zero
+confirmation items. All six checkpoints are hash-verified on persistent Vast volume 45042496; after
+upload, the H100 copies were deleted and the final 87.49 MB checkpoint was restored byte-exactly.
+
+The registered mechanical verdict is `RED_OBJECTIVE_NOT_MOVING`, but the trace is not an interpretable
+task-range miss. At learning rate 1e-3, the fixed anchor objective rose from 0.70 to 158 by the second
+snapshot, and gradient norm exceeded 2,600. Held-out candidate probability collapsed toward the
+uniform 1/3 distribution. The final objective remained 1.16 above baseline. This is a sharply
+diagnosed optimizer-scale confound, not evidence that PG1 cannot learn the task.
+
+Therefore paired science remains NO-GO. The next legal action is a tiny, frozen learning-rate bracket
+with an early explosion stop, followed by one clean repeat of the non-promotion pilot only if the
+bracket passes. No PG2 training or paired MDE is licensed by this result. The literal cheapest
+suitable all-region Vast.ai H100 was used ($1.7611/hour at rental time), both paid instances were
+destroyed afterward, and Modal, AWS, and all legacy MLOps remain excluded.

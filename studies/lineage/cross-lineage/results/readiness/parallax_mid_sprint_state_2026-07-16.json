@@ -2,7 +2,7 @@
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
   "program": "parallax",
-  "status": "RESOURCE_SUBGATES_GREEN_FULL_PILOT_CELL_REQUIRED",
+  "status": "PILOT_CAUGHT_OPTIMIZER_SCALE_CONFOUND_MICROGATE_REQUIRED",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -101,6 +101,12 @@
       "status": "GREEN_MECHANICAL_ONLY",
       "scope": "PG1_one_update_peak_CUDA_and_transfer_projection",
       "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_resource_probe_v1.json"
+    },
+    {
+      "id": "primary_full_pilot_artifact_rehearsal",
+      "status": "GREEN_EXECUTION_RED_OPTIMIZER_SCALE_CONFOUND",
+      "scope": "PG1_16_step_nonpromotion_pilot_with_post_checkpoint_behavior_and_volume_restore",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_pilot_durability_v1.json"
     }
   ],
   "closed_not_missing": [
@@ -116,6 +122,7 @@
     "Q_curve_claims"
   ],
   "scientifically_missing": [
+    "tiny_optimizer_scale_bracket_and_clean_full_pilot_rehearsal",
     "within_lineage_fusion_factorial_in_both_rails",
     "two_seed_G3_task_range_in_both_fused_bases",
     "paired_instrumented_anchor_fine_tunes",
@@ -126,10 +133,11 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "run_one_PILOT_MECHANICAL_H100_training_restore_cell",
+    "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
+    "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_FULL_PILOT_CELL_EVALUATION_ADJUDICATION_AND_FIGURE_INCOMPLETE"
+  "launch_authorization": "NO_GO_PAIRED_SCIENCE_PILOT_REHEARSAL_RED_FROM_LR_1E_3_INSTABILITY"
 }
