@@ -206,6 +206,7 @@ def main():
                                "sigma_n": int(st["n"])}
         print(f"[banks] L{L}: k_stiff={k_stiff} n_spikes={n_spikes} "
               f"overlap@50={cr.get(50):.4f} fid={fid}", flush=True)
+        torch.save(banks, out / "stencil_banks.pt")     # incremental save — a late crash keeps done layers
         _w()
 
     # ---- L0 recipe self-check (measured vs banked) ----------------------------------------

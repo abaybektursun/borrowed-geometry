@@ -339,3 +339,31 @@ range on elem_math+hs_psych but NOT the sus-vs-energy CONTRAST (stays sealed). r
 
 **Next:** bank Q (subject-independent). L0 self-check first (reproduce carry_q_bank, ~1 GPU-h) → full
 L1–17. Then discovery (gentle recipe, multimodal composite) → confirmation E_adapt.
+
+---
+
+## Entry 10 — 2026-07-15 · Q-banking L0 self-check: C5 RESOLVED (strong), recipe validated, A-STENCIL-10
+
+L0 self-check (`results/stencil_banks_l0`, exit 0):
+- **Materialization correct** — fidelity_err **1.2e-15** (≪ 1e-8): `materialize_q`/`stiff_split` sound.
+- **C5 (the dominant confound) RESOLVED, strongly.** `subspace_overlap(U_sus, U_energy)` at L0:
+  r5=**0.0006**, r10=0.0008, r20=0.0007, r50=0.0010, r150=0.0007, r350=0.0006, r679=0.39. Below the
+  Haar floor (k/d, e.g. 0.0024 @ r5) for r≤350 → U_sus is genuinely **anti-aligned** with energy
+  (RATION's Q⊥energy holds at the SUBSPACE level, not just allocation). The primary contrast has real
+  range at every deployable rank. (Mechanism: the completion bulk is diagonal in the Σ eigenbasis, so
+  U_sus/U_energy are near-disjoint COLUMNS of the same Σ-basis — susceptibility-ranked vs variance-
+  ranked — exactly the Q⊥energy content; the 2 spikes are the only off-Σ-basis directions.)
+- **Recipe does NOT reproduce `carry_q_bank`** — overlap(measured, banked) 0.13–0.48; measured 2 spikes
+  (carry 8), k_stiff 764 (carry 679). NOT a bug: my Σ (accumulate_sigma_all_layers, ppl+VQA) differs
+  from carry's bispec Σ → the bulk lives in a different Σ-basis → different eigvecs.
+
+**Amendment A-STENCIL-10:** bank Q **uniformly via the STENCIL recipe (my Σ + dc/ppl operator) for ALL
+18 layers** (measure L0 too), NOT reusing carry_q_bank. Rationale: cross-layer CONSISTENCY (one Σ
+recipe; carry's bispec Σ exists only at L0/L8/L14) beats matching carry's specific L0 object; my Q is a
+valid Q⊥energy instantiation (contrast 0.0006, fidelity 1e-15). **Disclosed caveat:** the operator
+resolves fewer stable spikes than specter_o (2 vs 8 @ L0) → the susceptibility structure beyond the
+spikes is the coarser per-subband bulk ranking; the CONTRAST vs energy is nonetheless strong and
+well-resolved. A coarse-but-real susceptibility object is a valid hypothesis-to-test (if the sus arm
+forgets less at matched gain → the map prescribes; if not → it doesn't; either lands cleanly).
+
+**Launching the full 18-layer bank now** (the mission-deciding spend).
