@@ -774,17 +774,31 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_revokes_every_paid_mode_after_v11_red():
+def test_v25_baseline_revokes_every_paid_mode_after_v11_red():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     assert spec["lifecycle_worker_kind"] == "non_h100"
     assert spec["h100_research_authorized"] is False
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="inspect")
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="control")
+
+
+def test_v26_authorizes_exactly_one_v12_non_h100_normal_path_plant():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
+    spec = validate_frozen_spec(ROOT, spec_path)
+    require_paid_authorization(spec, mode="launch")
+    assert spec["lifecycle_worker_kind"] == "non_h100"
+    assert spec["h100_research_authorized"] is False
+    assert spec["one_shot_authorization"]["id"].endswith("normal-path")
+    assert spec["authorized_job_spec"]["path"].endswith("job_v12.json")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
     with pytest.raises(LifecycleError, match="revoked"):
@@ -803,7 +817,7 @@ def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
