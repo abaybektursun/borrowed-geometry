@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import torch
+import json
 from pathlib import Path
 
 from infra.vast.parallax.behavioral_common import make_field
@@ -13,6 +14,7 @@ from infra.vast.parallax.behavioral_localization import (
     total_energy_audit,
 )
 from infra.vast.parallax.materialize_localization_panel import materialize
+from infra.vast.parallax.localization_preflight import canonical_sha256
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -177,3 +179,46 @@ def test_localization_gateway_rehearsal_has_no_scientific_panel_access() -> None
     assert '"discovery_items_read": 0' in source
     assert '"confirmation_metadata_rows_parsed": 0' in source
     assert '"confirmation_items_evaluated": 0' in source
+
+
+def test_localization_preflight_is_pg2_only_no_science_and_instance_bound() -> None:
+    source = (ROOT / "infra/vast/parallax/localization_preflight.py").read_text(encoding="utf-8")
+    assert "MAX_PREFLIGHT_MINUTES = 20" in source
+    assert '"mode": "NO_SCIENCE_PG2_LOCALIZATION_PREFLIGHT"' in source
+    assert '"destination_instance_id": instance_id' in source
+    assert '"science_items_evaluated": 0' in source
+    assert '"confirmation_items_evaluated": 0' in source
+    assert "len(repositories) != 1" in source
+    assert "snapshot_download" not in source
+    assert "huggingface_hub" not in source
+
+
+def test_localization_source_and_cache_contracts_are_exact() -> None:
+    config_root = ROOT / "studies/lineage/cross-lineage/config"
+    source = json.loads(
+        (config_root / "parallax_pg2_localization_source_contract_v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    for row in source["entries"]:
+        path = ROOT / row["path"]
+        assert path.stat().st_size == row["bytes"]
+        import hashlib
+
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+    assert source["runtime_archive"] == {
+        "bytes": 3_017_704_443,
+        "sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+    }
+    cache = json.loads(
+        (config_root / "parallax_pg2_localization_cache_contract_v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert cache["content_manifest_sha256"] == canonical_sha256(
+        {"repositories": cache["repositories"]}
+    )
+    assert [row["repo"] for row in cache["repositories"]] == [
+        "google/paligemma2-3b-pt-224"
+    ]
+    assert sum(row["bytes"] for row in cache["repositories"][0]["files"]) == 6_099_504_596
