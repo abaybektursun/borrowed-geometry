@@ -58,7 +58,7 @@ def build_report(root: Path) -> dict[str, Any]:
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
     pi_freeze_path = cross / "config/parallax_pi_sidecar_freeze_v1.json"
-    g1_freeze_path = cross / "config/parallax_g1_freeze_v1.json"
+    g1_freeze_path = cross / "config/parallax_g1_freeze_v2.json"
     required_preflight = [
         root / "infra/vast/parallax/parallax_entities.py",
         root / "infra/vast/parallax/parallax_tasks.py",

@@ -90,7 +90,7 @@ exclusive `PYTHONPATH` values; neither runtime can see the other's packages.
 python -m infra.vast.parallax.g1_sequence \
   --root /workspace/parallax/source \
   --matrix /workspace/parallax/source/studies/lineage/cross-lineage/config/parallax_matrix.yaml \
-  --anchors /workspace/parallax/source/studies/lineage/cross-lineage/config/parallax_g1_anchors_v1.yaml \
+  --anchors /workspace/parallax/source/studies/lineage/cross-lineage/config/parallax_g1_anchors_v2.yaml \
   --cache-root /workspace/.hf_home/hub \
   --task-root /workspace/parallax/tasks/parallax_tasks_v1 \
   --core-site /workspace/parallax/runtime/core/site-packages \

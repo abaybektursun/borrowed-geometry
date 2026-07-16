@@ -18,8 +18,8 @@ from infra.vast.parallax.g1_sequence import runtime_environment
 
 
 ROOT = Path(__file__).resolve().parents[3]
-ANCHORS = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_anchors_v1.yaml"
-FREEZE = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_freeze_v1.json"
+ANCHORS = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_anchors_v2.yaml"
+FREEZE = ROOT / "studies/lineage/cross-lineage/config/parallax_g1_freeze_v2.json"
 
 
 def _fp(token: str, shape: list[int] | None = None) -> dict[str, object]:
@@ -96,6 +96,15 @@ def test_g1_freeze_binds_anchor_bytes() -> None:
     freeze = json.loads(FREEZE.read_text(encoding="utf-8"))
     assert freeze["status"] == "FROZEN_BEFORE_G1"
     assert freeze["anchor_contract"]["sha256"] == sha256_file(ANCHORS)
+
+
+def test_g1_v2_makes_paligemma_image_marker_explicit_only_on_processor_path() -> None:
+    import yaml
+
+    anchors = yaml.safe_load(ANCHORS.read_text(encoding="utf-8"))
+    assert anchors["prompts"]["paligemma"].startswith("<image>")
+    assert not anchors["prompts"]["pi0"].startswith("<image>")
+    assert not anchors["prompts"]["pi05_task"].startswith("<image>")
 
 
 def test_tensor_fingerprint_is_deterministic_and_finite() -> None:
