@@ -145,6 +145,23 @@ def subject_train_eval(subject_rows, salt=TRAIN_FRAC_SALT):
     return train, evl, ev_hashes
 
 
+def splittable(subject_rows, salt=TRAIN_FRAC_SALT, minhalf=40):
+    """True if a subject's rows split into non-degenerate train/eval halves. Some MMLU subjects
+    (moral_scenarios/moral_disputes) share a fixed 64-char question prefix → qa_item_hash collides for
+    every row → both the split AND the item_filter degenerate. Such subjects are skipped."""
+    from infra.pg.relearn import qa_item_hash
+    tr = ev = 0
+    for r in subject_rows:
+        h = qa_item_hash(r["question"])
+        if int(hashlib.sha1(f"{salt}|{h}".encode()).hexdigest(), 16) % 2 == 0:
+            tr += 1
+        else:
+            ev += 1
+    # also require the item hashes to be DISTINCT enough that the eval filter can separate items
+    n_distinct = len({qa_item_hash(r["question"]) for r in subject_rows})
+    return tr >= minhalf and ev >= minhalf and n_distinct >= minhalf
+
+
 def train_examples(subject_rows, eval_hashes):
     """relearn.format_qa examples from a subject's train rows, deduped against the eval-half hashes
     (contamination firewall). Returns (examples, dedup_audit)."""

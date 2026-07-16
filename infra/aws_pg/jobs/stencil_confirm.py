@@ -27,6 +27,7 @@ def main():
     ap.add_argument("--banks-s3", default="results/stencil_banks/out/stencil_banks.pt")
     ap.add_argument("--disc-s3", default="results/stencil_disc/out/stencil_disc.json")
     ap.add_argument("--subjects", type=int, default=4)
+    ap.add_argument("--subject-list", default="", help="explicit confirm subjects (overrides roster)")
     ap.add_argument("--seeds", default="1337,2024,7")
     ap.add_argument("--arms", default=",".join(CONF_ARMS))
     a = ap.parse_args()
@@ -81,7 +82,13 @@ def main():
             SS.fetch(f"{SS.S3_BUCKET}/{a.banks_s3}", "/tmp/stencil/banks.pt"),
             map_location="cpu", weights_only=False).items()}
         snap = SS.snapshot_base(model)
-    conf_subjects = roster["confirm"][:a.subjects]
+    cand = ([x.strip() for x in a.subject_list.split(",")] if a.subject_list
+            else roster["confirm"])
+    # skip subjects whose [:64]-hash collides (degenerate train/eval split, e.g. moral_scenarios)
+    conf_subjects = [s for s in cand if SS.splittable(mmlu[s]["test"])][:a.subjects]
+    skipped = [s for s in cand if not SS.splittable(mmlu[s]["test"])]
+    assert conf_subjects, f"no splittable confirm subjects among {cand} (all skipped: {skipped})"
+    rep["skipped_unsplittable"] = skipped
     rep["confirmation_subjects"] = conf_subjects
     _w()
 
