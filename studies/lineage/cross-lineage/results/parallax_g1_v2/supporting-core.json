@@ -1,0 +1,455 @@
+{
+  "anchor_config_sha256": "3a19dcf5fe2c971c179e3ee651fc858007ac017b051cc10947f02cb16fe78c63",
+  "cache_gate_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "comparison_scope": "WITHIN_LINEAGE_PLUS_REGISTERED_SHARED_SIGLIP_ONLY",
+  "created_utc": "2026-07-16T07:09:40.248872+00:00",
+  "instance_id": 45058681,
+  "lineage": "pg2",
+  "outputs": {
+    "fused": {
+      "attention": [
+        "eager",
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 256,
+            "finite": true,
+            "l2": 79.49410247802734,
+            "mean": -3.5089073181152344,
+            "sample_sha256_float32": "3611497af6561b7413bf177411312bce6bb5d2ee9e0408adf404d5c83160e797",
+            "sample_values": 256,
+            "shape": [
+              1,
+              256
+            ],
+            "std": 3.5174400806427
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0": 1,
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "image_token_count": 256,
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          },
+          "token_count": 292,
+          "token_ids_sha256": "3204b650fb3aaa1fd73cb1ed19f8109e940a50a9a4f229c37608bb5f9b91402d"
+        },
+        "real": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 256,
+            "finite": true,
+            "l2": 90.20916748046875,
+            "mean": -4.0082783699035645,
+            "sample_sha256_float32": "702acbc587c988a59dc9d8b22a9227cbf8ef4fff24dff6279b14b43f1d8ec748",
+            "sample_values": 256,
+            "shape": [
+              1,
+              256
+            ],
+            "std": 3.965043306350708
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0": 1,
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "image_token_count": 256,
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          },
+          "token_count": 292,
+          "token_ids_sha256": "3204b650fb3aaa1fd73cb1ed19f8109e940a50a9a4f229c37608bb5f9b91402d"
+        }
+      },
+      "image_token_index": 257152,
+      "language_layers": 26,
+      "language_width": 2304,
+      "load": {
+        "parameters": 3032242416,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1024,
+          "finite": true,
+          "l2": 0.6250213980674744,
+          "mean": 0.002436223439872265,
+          "sample_sha256_float32": "b424b17be20b4e99b6c5e5b95bd380cb279b0581d7ffdcb478eea24abc0a0fa6",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.01937938667833805
+        }
+      },
+      "prompt_sha256": "2a9f1c9b3202b166345c7fa7af846c5974423b099c116717237ce1b09aa0575d",
+      "repo_type": "paligemma_fused",
+      "snapshot": "/workspace/.hf_home/hub/models--google--paligemma2-3b-pt-224/snapshots/96eeb174da13ca1a2b247e4d0867436296c36420",
+      "use_cache": false,
+      "vision_num_image_tokens": 256,
+      "vision_patch_size": 14
+    },
+    "language_parent": {
+      "anchor": {
+        "device_type": "cuda",
+        "dtype": "torch.bfloat16",
+        "elements": 256,
+        "finite": true,
+        "l2": 157.97703552246094,
+        "mean": 2.5965957641601562,
+        "sample_sha256_float32": "b928c4e9096411934b12d0693f83070219ed14ba7179cb94bb52374b028d496c",
+        "sample_values": 256,
+        "shape": [
+          1,
+          256
+        ],
+        "std": 9.526015281677246
+      },
+      "attention": [
+        "eager"
+      ],
+      "identity": {
+        "exact": true,
+        "hook_counts": {
+          "language_l0": 1
+        },
+        "max_abs": 0.0,
+        "shape_equal": true,
+        "status": "GREEN"
+      },
+      "load": {
+        "parameters": 2614341888,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1024,
+          "finite": true,
+          "l2": 1.837369680404663,
+          "mean": -0.0008568518096581101,
+          "sample_sha256_float32": "c2ab8f080133543277c22583a9aed36d34199111670eb9fe384023f1cf70555b",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.05741140618920326
+        }
+      },
+      "prompt_sha256": "c5288c4e65a439f23d855c7924a0d4c315679c56b6a568b7d9c7dd00f0ca7e80",
+      "repo_type": "standalone_language_parent",
+      "snapshot": "/workspace/.hf_home/hub/models--google--gemma-2-2b/snapshots/c5ebcd40d208330abc697524c919956e692655cf",
+      "token_count": 17,
+      "token_ids_sha256": "4e51c0d1489eb3ec53eed86db8b17fd6ac7a85a90817bcd57a052279e99972f8",
+      "use_cache": false
+    },
+    "mix": {
+      "attention": [
+        "eager",
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 256,
+            "finite": true,
+            "l2": 18.562665939331055,
+            "mean": -1.0866317749023438,
+            "sample_sha256_float32": "be5baa3005ffb8fc58a030d1d618a637db6869425c765735698e043650c339ea",
+            "sample_values": 256,
+            "shape": [
+              1,
+              256
+            ],
+            "std": 0.4064701795578003
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0": 1,
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "image_token_count": 256,
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          },
+          "token_count": 292,
+          "token_ids_sha256": "3204b650fb3aaa1fd73cb1ed19f8109e940a50a9a4f229c37608bb5f9b91402d"
+        },
+        "real": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 256,
+            "finite": true,
+            "l2": 30.223857879638672,
+            "mean": -1.852888584136963,
+            "sample_sha256_float32": "d1ef3741e019462be79cc0c9a9b49198a98e7bdc19060e3ec6648afa44f86370",
+            "sample_values": 256,
+            "shape": [
+              1,
+              256
+            ],
+            "std": 0.3675476312637329
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0": 1,
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "image_token_count": 256,
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          },
+          "token_count": 292,
+          "token_ids_sha256": "3204b650fb3aaa1fd73cb1ed19f8109e940a50a9a4f229c37608bb5f9b91402d"
+        }
+      },
+      "image_token_index": 257152,
+      "language_layers": 26,
+      "language_width": 2304,
+      "load": {
+        "parameters": 3032242416,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1024,
+          "finite": true,
+          "l2": 0.629464864730835,
+          "mean": 0.002345335204154253,
+          "sample_sha256_float32": "b0987fdc197f60e1fe2a0edf1dbf25dbee6f31c137d365d025cef817af28e090",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.019530460238456726
+        }
+      },
+      "prompt_sha256": "2a9f1c9b3202b166345c7fa7af846c5974423b099c116717237ce1b09aa0575d",
+      "repo_type": "paligemma_fused",
+      "snapshot": "/workspace/.hf_home/hub/models--google--paligemma2-3b-mix-224/snapshots/8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78",
+      "use_cache": false,
+      "vision_num_image_tokens": 256,
+      "vision_patch_size": 14
+    },
+    "siglip": {
+      "attention": [
+        "eager",
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 4608,
+            "finite": true,
+            "l2": 125.75606536865234,
+            "mean": 0.015066936612129211,
+            "sample_sha256_float32": "dce48c9cf1aa3fa49a17dfc0c6037d259f95adcbbf0b2eb5daaa8f538833594d",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              4,
+              1152
+            ],
+            "std": 1.8525004386901855
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          },
+          "patch_tokens": 256
+        },
+        "real": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 4608,
+            "finite": true,
+            "l2": 125.48506927490234,
+            "mean": 0.017190758138895035,
+            "sample_sha256_float32": "1e710341237cd399da40cfd8a1e9f373fdae0af87f30419456fa250cf0115854",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              4,
+              1152
+            ],
+            "std": 1.848489761352539
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          },
+          "patch_tokens": 256
+        }
+      },
+      "load": {
+        "parameters": 877360306,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1,
+          "finite": true,
+          "l2": 4.71875,
+          "mean": 4.71875,
+          "sample_sha256_float32": "19f9cd38f734c59ed797384ca2643846932b1c50078b9bcd86d42f20ef05fa43",
+          "sample_values": 1,
+          "shape": [
+            1
+          ],
+          "std": 0.0
+        }
+      },
+      "repo_type": "standalone_siglip_parent_candidate",
+      "snapshot": "/workspace/.hf_home/hub/models--google--siglip-so400m-patch14-224/snapshots/d04cf29fca7b6374f74d8bea1969314492266b5e",
+      "use_cache": false
+    }
+  },
+  "provider": "vast.ai",
+  "runtime_role": "core",
+  "schema_version": 1,
+  "status": "GREEN"
+}
