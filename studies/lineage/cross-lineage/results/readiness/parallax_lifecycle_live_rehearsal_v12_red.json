@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:34:57Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v12",
+  "status": "GREEN_BILLABLE_CLOCK_FAIL_CLOSED_RED_PROVIDER_LOADING_EXCEEDED_600_SECONDS",
+  "scientific_claim": false,
+  "promotion": "REFUSED",
+  "gpu_work_executed": false,
+  "authorization": {
+    "one_shot_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v12_launch.json",
+      "sha256": "b4c118715e37fbcbe8c5f3fb0b2d45e3d79b910fee41089c92c79d80b31e62ef"
+    }
+  },
+  "market": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v12_launch.market.json",
+    "sha256": "19bc4a3ce4a304175c40d0c8c65a90c1a49874601dc0959141984a2734c9051e",
+    "gateway_instance_id": 45120030,
+    "gateway_machine_id": 45990,
+    "gateway_dph_total": 0.10014814814814815,
+    "worker_instance_id": 45120048,
+    "worker_machine_id": 139074,
+    "worker_gpu": "RTX 3060 Ti",
+    "worker_dph_total": 0.049444444444444444
+  },
+  "live_guardian_receipt": {
+    "status": "STOPPED",
+    "reason": "provider_loading_timeout",
+    "worker_id": 45120048,
+    "provider_status": "loading",
+    "billing_phase": "provider_loading_unbilled",
+    "billable_clock_started": true,
+    "billable_elapsed_seconds": 22.31828391365707,
+    "stop_attempts": 1
+  },
+  "live_result": {
+    "local_reaper_before_gateway": "GREEN",
+    "gateway_guardian_before_worker": "GREEN",
+    "initial_ambiguous_interval_counted_as_billable": "GREEN_22_318_SECONDS_RETAINED",
+    "confirmed_loading_paused_billable_clock": "GREEN_LIVE",
+    "provider_loading_ceiling": "GREEN_STOP_AT_600_SECONDS",
+    "guardian_STOP": "GREEN_FIRST_ATTEMPT",
+    "supervisor_started": false,
+    "execution_released": false,
+    "job_started": false,
+    "artifacts_expected": 3,
+    "completed_artifacts": 0,
+    "final_active_instances": 0
+  },
+  "failure": {
+    "type": "LifecycleError",
+    "message": "instance 45120048 never accepted SSH before bootstrap timeout; attempts=0; last_error=instance never entered running state",
+    "root_cause": "the selected host could not pull and initialize vastai/base-image:cuda-13.1.2-auto within the separately frozen 600-second Loading window",
+    "interpretation": "the billable clock redesign is live-correct; the remaining blocker is image distribution/bootstrap, not timeout accounting or teardown control"
+  },
+  "cost": {
+    "frozen_rental_ceiling_excluding_variable_bandwidth_usd": 0.059583333333333335,
+    "exact_invoice_available": false,
+    "loading_active_rental_claim": "Vast documents Loading as unbilled",
+    "note": "gateway control time and variable bandwidth may still be charged; no lower amount is asserted as exact"
+  },
+  "controls_that_worked": [
+    "one-shot authorization prevented retry",
+    "initial ambiguous provider interval was conservatively retained",
+    "confirmed Loading paused rather than reset the billable clock",
+    "provider-loading ceiling stopped the worker without job release",
+    "launcher destroyed the stopped worker and gateway",
+    "Vast account returned to zero"
+  ],
+  "forbidden_next_move": "DO_NOT_INCREASE_LOADING_TIMEOUT_AND_RETRY_THE_SAME_IMAGE_BLINDLY",
+  "required_redesign": "use a cache-qualified or substantially smaller SSH-capable lifecycle image and prove its exact runtime contract locally/read-only before any paid validation",
+  "H100_and_science_boundary": "STILL_FROZEN"
+}

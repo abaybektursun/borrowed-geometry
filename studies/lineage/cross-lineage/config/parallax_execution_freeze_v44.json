@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:34:57Z",
+  "program": "parallax",
+  "status": "FROZEN_AFTER_V12_IMAGE_LOADING_RED_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v43.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "job_started": false,
+    "completed_artifacts": 0,
+    "H100_created": false
+  },
+  "bound_artifacts": {
+    "v12_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v12_red.json",
+      "sha256": "9263596eb20cd86f6dedd1fcdf2bf0a36410f12a2380ae83743b7e1fa1c153b3"
+    }
+  },
+  "audit_conclusion": {
+    "separate_loading_clock": "GREEN_LIVE",
+    "cumulative_billable_clock": "GREEN_LIVE",
+    "provider_loading_timeout": "GREEN_FAIL_CLOSED",
+    "normal_result_teardown": "UNTESTED_NO_JOB_STARTED",
+    "billing_containment": "GREEN_ACCOUNT_ZERO",
+    "same_image_timeout_extension": "REFUSED"
+  },
+  "promotion_boundary": "NO_PAID_RETRY_H100_OR_SCIENCE_UNTIL_IMAGE_DISTRIBUTION_STRATEGY_CHANGES_AND_IS_SEPARATELY_AUDITED",
+  "next_action": "LOCAL_AND_READ_ONLY_CACHE_QUALIFIED_IMAGE_REDESIGN_ONLY"
+}
