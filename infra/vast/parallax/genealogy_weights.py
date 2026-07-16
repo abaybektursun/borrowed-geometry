@@ -1,0 +1,174 @@
+"""Exact, pre-mapped tensor ancestry assay for the two PARALLAX rails."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from contextlib import ExitStack
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from .artifacts import atomic_json
+
+
+PI_ROOT = "paligemma_with_expert.paligemma.model."
+
+
+def siglip_to_paligemma(key: str) -> str | None:
+    # The public SigLIP repository also contains a text tower.  It is not a
+    # candidate parent of PaliGemma and must never enter the denominator.
+    return f"vision_tower.{key}" if key.startswith("vision_model.") else None
+
+
+def gemma_to_paligemma(key: str) -> str | None:
+    return f"language_model.{key}" if key.startswith("model.") else None
+
+
+def paligemma_to_pi(key: str) -> str | None:
+    if key.startswith("language_model.model."):
+        suffix = key.removeprefix("language_model.model.")
+        return f"{PI_ROOT}language_model.{suffix}"
+    if key.startswith(("vision_tower.", "multi_modal_projector.")):
+        return f"{PI_ROOT}{key}"
+    return None
+
+
+def identity(key: str) -> str:
+    return key
+
+
+class TensorSet:
+    def __init__(self, snapshot: Path):
+        self.snapshot = snapshot
+        self.stack = ExitStack()
+        self.handles: list[Any] = []
+        self.locations: dict[str, int] = {}
+
+    def __enter__(self) -> "TensorSet":
+        from safetensors import safe_open
+
+        for path in sorted(self.snapshot.glob("*.safetensors")):
+            handle = self.stack.enter_context(safe_open(path, framework="pt", device="cpu"))
+            index = len(self.handles)
+            self.handles.append(handle)
+            for key in handle.keys():
+                if key in self.locations:
+                    raise ValueError(f"duplicate tensor key: {key}")
+                self.locations[key] = index
+        if not self.handles:
+            raise FileNotFoundError(f"no safetensors in {self.snapshot}")
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.stack.close()
+
+    def tensor(self, key: str):
+        return self.handles[self.locations[key]].get_tensor(key)
+
+
+def compare_edge(
+    parent_snapshot: Path,
+    child_snapshot: Path,
+    mapper: Callable[[str], str | None],
+) -> dict[str, Any]:
+    import torch
+
+    rows: list[dict[str, Any]] = []
+    with TensorSet(parent_snapshot) as parent, TensorSet(child_snapshot) as child:
+        candidates = [(key, mapper(key)) for key in sorted(parent.locations)]
+        candidates = [(key, mapped) for key, mapped in candidates if mapped is not None]
+        for parent_key, child_key in candidates:
+            assert child_key is not None
+            if child_key not in child.locations:
+                rows.append({"parent_key": parent_key, "child_key": child_key, "verdict": "MISSING"})
+                continue
+            left = parent.tensor(parent_key)
+            right = child.tensor(child_key)
+            element_count = math.prod(left.shape)
+            row = {
+                "parent_key": parent_key,
+                "child_key": child_key,
+                "parent_shape": list(left.shape),
+                "child_shape": list(right.shape),
+                "parent_dtype": str(left.dtype),
+                "child_dtype": str(right.dtype),
+                "elements": element_count,
+            }
+            if left.shape == right.shape:
+                row["verdict"] = "EXACT" if torch.equal(left, right) else "CHANGED"
+            elif (
+                left.ndim >= 1
+                and right.ndim == left.ndim
+                and right.shape[0] > left.shape[0]
+                and right.shape[1:] == left.shape[1:]
+            ):
+                row["verdict"] = (
+                    "EXACT_PREFIX_EXPANSION"
+                    if torch.equal(left, right[: left.shape[0]])
+                    else "CHANGED_PREFIX_EXPANSION"
+                )
+            else:
+                row["verdict"] = "SHAPE_MISMATCH"
+            rows.append(row)
+
+    counts: dict[str, int] = {}
+    elements: dict[str, int] = {}
+    for row in rows:
+        verdict = row["verdict"]
+        counts[verdict] = counts.get(verdict, 0) + 1
+        elements[verdict] = elements.get(verdict, 0) + int(row.get("elements", 0))
+    return {
+        "mapped_candidate_count": len(rows),
+        "verdict_counts": counts,
+        "element_counts": elements,
+        "rows": rows,
+    }
+
+
+def run(cache_manifest: Path) -> dict[str, Any]:
+    cache = json.loads(cache_manifest.read_text(encoding="utf-8"))
+    if cache.get("status") != "GREEN":
+        raise ValueError("model cache manifest is not GREEN")
+    snapshots = {row["repo"]: Path(row["snapshot"]) for row in cache["repositories"]}
+    definitions = {
+        "siglip_to_pg1": ("google/siglip-so400m-patch14-224", "google/paligemma-3b-pt-224", siglip_to_paligemma),
+        "gemma1_to_pg1": ("google/gemma-2b", "google/paligemma-3b-pt-224", gemma_to_paligemma),
+        "pg1_to_pi0": ("google/paligemma-3b-pt-224", "lerobot/pi0_base", paligemma_to_pi),
+        "pg1_to_pi05": ("google/paligemma-3b-pt-224", "lerobot/pi05_base", paligemma_to_pi),
+        "siglip_to_pg2": ("google/siglip-so400m-patch14-224", "google/paligemma2-3b-pt-224", siglip_to_paligemma),
+        "gemma2_to_pg2": ("google/gemma-2-2b", "google/paligemma2-3b-pt-224", gemma_to_paligemma),
+        "pg2_pt_to_mix": ("google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224", identity),
+    }
+    edges = {
+        name: {
+            "parent_repo": parent,
+            "child_repo": child,
+            **compare_edge(snapshots[parent], snapshots[child], mapper),
+        }
+        for name, (parent, child, mapper) in definitions.items()
+    }
+    return {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "status": "GREEN_INSTRUMENT_COMPLETE",
+        "mode": "EXACT_CPU_TENSOR_EQUALITY_PREMAPPED",
+        "claim_boundary": "Exact equality establishes retained bytes under the registered map; changed tensors do not by themselves identify training mechanism or causal contribution.",
+        "edges": edges,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache-manifest", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    report = run(args.cache_manifest)
+    atomic_json(args.output, report)
+    print(json.dumps({"output": str(args.output), "status": report["status"]}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

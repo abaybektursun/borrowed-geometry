@@ -36,6 +36,11 @@ from infra.vast.parallax.parallax_towers import key_role, replacement_plan
 from infra.vast.parallax.preflight import MAX_PREFLIGHT_MINUTES
 from infra.vast.parallax.download_inventory import _required
 from infra.vast.parallax.populate_cache import ACK, populate
+from infra.vast.parallax.genealogy_weights import (
+    gemma_to_paligemma,
+    paligemma_to_pi,
+    siglip_to_paligemma,
+)
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -290,3 +295,22 @@ def test_model_cache_population_requires_gateway_acknowledgement(tmp_path: Path)
     assert ACK == "POPULATE_DURABLE_CACHE_ON_GATEWAY"
     with pytest.raises(PermissionError, match="refusing cache mutation"):
         populate(tmp_path / "missing.json", tmp_path / "cache", acknowledge="no")
+
+
+def test_weight_genealogy_key_maps_are_frozen_before_value_reads() -> None:
+    assert siglip_to_paligemma("vision_model.encoder.layers.0.weight") == (
+        "vision_tower.vision_model.encoder.layers.0.weight"
+    )
+    assert siglip_to_paligemma("text_model.encoder.layers.0.weight") is None
+    assert gemma_to_paligemma("model.layers.0.mlp.down_proj.weight") == (
+        "language_model.model.layers.0.mlp.down_proj.weight"
+    )
+    assert paligemma_to_pi("language_model.model.layers.0.mlp.down_proj.weight") == (
+        "paligemma_with_expert.paligemma.model.language_model.layers.0.mlp.down_proj.weight"
+    )
+    assert paligemma_to_pi("vision_tower.vision_model.post_layernorm.weight") == (
+        "paligemma_with_expert.paligemma.model.vision_tower.vision_model.post_layernorm.weight"
+    )
+    assert paligemma_to_pi("multi_modal_projector.linear.weight") == (
+        "paligemma_with_expert.paligemma.model.multi_modal_projector.linear.weight"
+    )
