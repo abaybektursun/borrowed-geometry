@@ -319,7 +319,22 @@ def _target_grid(model):
     return out
 
 
-def attach_grad_projection(model, banks, policy, rank, seed=SEED):
+def policy_bases_by_layer(banks, policy, rank, seed=SEED, n_layers=N_LAYERS, device=None):
+    """{layer: U_P[:, :rank]} — the per-layer residual-space basis, built ONCE. Same per-layer
+    sub-seed recipe as `off_bases` (an independent draw per layer for the nulls)."""
+    import hashlib
+
+    from infra.pg import stencil_core as SC
+    out = {}
+    for L in range(n_layers):
+        assert L in banks, f"no bank for layer {L}"
+        sub = int(hashlib.sha1(f"{seed}:{policy}:L{L}".encode()).hexdigest()[:8], 16)
+        U = SC.build_policy_basis(policy, banks[L], rank, seed=sub)
+        out[L] = U.to(device).float() if device is not None else U
+    return out
+
+
+def attach_grad_projection(model, bases_by_layer):
     """Register a tensor hook on every grid weight that projects its gradient OFF `span(U_P)` on the
     residual-facing side (`comwrite_core.project_grad_residual(..., mode='off')` — the surface the
     spec names). Returns (handles, info); call `.remove()` on every handle to detach.
@@ -329,44 +344,38 @@ def attach_grad_projection(model, banks, policy, rank, seed=SEED):
     gradients can re-acquire in-span components. `project_iterate_off` closes that hole after each
     step; the two are used together."""
     from infra.pg import comwrite_core as CW
-    from infra.pg import stencil_core as SC
     grid = _target_grid(model)
     params = dict(model.named_parameters())
-    handles, bases = [], {}
+    handles = []
     for n, (L, t) in grid.items():
-        assert L in banks, f"no bank for layer {L}"
-        if L not in bases:
-            bases[L] = SC.build_policy_basis(policy, banks[L], rank, seed=seed)
-        U = bases[L]
+        assert L in bases_by_layer, f"no basis for layer {L}"
+        U = bases_by_layer[L]
         handles.append(params[n].register_hook(
             lambda g, U=U, t=t: CW.project_grad_residual(g, U, t, "off")))
-    return handles, {"policy": policy, "rank": int(rank), "n_params": len(grid),
-                     "layers": sorted(bases)}
+    return handles, {"n_params": len(grid), "layers": sorted(bases_by_layer)}
 
 
-def project_iterate_off(model, base_weights, banks, policy, rank, seed=SEED):
+def project_iterate_off(model, base_weights, bases_by_layer, grid=None):
     """Project the ACCUMULATED update off `span(U_P)` exactly: W ← W_base + (ΔW − proj_{U_P}ΔW) for
     every grid weight, with ΔW = W − W_base. Called after each optimizer step (projected AdamW).
 
     This is the constraint-set projection that makes "trained in the complement" *true* rather than
-    approximate (A-CLEAVE-6). `base_weights` = {param_name: W_base tensor} captured before training.
-    Returns the mean in-span energy removed (0 when the hook already sufficed — reported, because a
-    number that is always 0 is a signal that cannot fail)."""
+    approximate (A-CLEAVE-6). `base_weights` = {param_name: W_base} captured before training (kept on
+    the param's device). Returns the mean in-span energy it REMOVED — reported rather than assumed to
+    be zero, because a number that is always 0 is a signal that cannot fail: it is precisely the size
+    of the hole AdamW's elementwise preconditioning opens in the spec's stated method."""
     import torch
 
     from infra.pg import comwrite_surgery as CS
-    from infra.pg import stencil_core as SC
-    grid = _target_grid(model)
-    bases, removed = {}, []
+    grid = grid or _target_grid(model)
+    removed = []
     with torch.no_grad():
         params = dict(model.named_parameters())
         for n, (L, t) in grid.items():
-            if L not in bases:
-                bases[L] = SC.build_policy_basis(policy, banks[L], rank, seed=seed)
             p = params[n]
-            Wb = base_weights[n].to(p.device, torch.float32)
+            Wb = base_weights[n].to(torch.float32)      # stored in the model's dtype; fp32 to project
             dW = p.detach().to(torch.float32) - Wb
-            into = CS.project_delta(dW, bases[L].to(p.device), t)
+            into = CS.project_delta(dW, bases_by_layer[L], t).to(dW.device)
             fro2 = float((dW ** 2).sum())
             removed.append(float((into ** 2).sum()) / fro2 if fro2 > 0 else 0.0)
             p.copy_((Wb + (dW - into)).to(p.dtype))

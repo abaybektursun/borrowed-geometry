@@ -468,11 +468,17 @@ def attach_arm(lm, arm, banks, rank, alpha, seed=SEED):
 # ===========================================================================
 def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_size,
                           warmup_ratio, seed, max_steps=None, micro_batch=None,
-                          checkpoint_steps=(), eval_fn=None, gray=128):
+                          checkpoint_steps=(), eval_fn=None, gray=128, post_step=None):
     """The relearn recipe (AdamW + cosine-warmup, CE on the answer-letter token, deterministic in
     `seed`) on the PG1 blank-image in-distribution forward (matches `mmlu_blankimg`), with an optional
     `eval_fn(model, step)->dict` called after the optimizer step at each `checkpoint_steps` step.
-    Returns the relearn stats dict PLUS 'trajectory': [{step, **eval_fn(...)}]."""
+    Returns the relearn stats dict PLUS 'trajectory': [{step, **eval_fn(...)}].
+
+    `post_step(model, step)->dict|None` (CLEAVE, A-CLEAVE-6) runs after EVERY optimizer step, before
+    the next forward — the hook a constrained-training arm needs to project the iterate back onto its
+    constraint set (AdamW's elementwise preconditioning does not preserve linear subspaces, so a
+    gradient-only projection is not enough). Default None ⇒ this function's behaviour is byte-identical
+    to STENCIL's; its returns are collected into 'post_step_log'."""
     import math
 
     import numpy as np
@@ -511,7 +517,7 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
 
     model.train()
     step, tokens_seen, loss_tokens = 0, 0, 0
-    losses, trajectory = [], []
+    losses, trajectory, post_log = [], [], []
     done = False
     for _ep in range(epochs if max_steps is None else 10 ** 9):
         order = torch.randperm(len(examples), generator=g).tolist()
@@ -539,6 +545,10 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
             opt.zero_grad(set_to_none=True)
             losses.append(step_loss)
             step += 1
+            if post_step is not None:                 # A-CLEAVE-6: re-project the iterate
+                pl = post_step(model, step)
+                if pl is not None:
+                    post_log.append({"step": step, **pl})
             if step in cps and eval_fn is not None:
                 trajectory.append({"step": step, **eval_fn(model, step)})
                 model.train()
@@ -553,7 +563,7 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
     return {"steps": step, "final_loss": losses[-1] if losses else None,
             "mean_loss_last_epoch": sum(last_ep) / len(last_ep) if last_ep else None,
             "tokens_seen": tokens_seen, "loss_tokens": loss_tokens, "n_examples": len(examples),
-            "trajectory": trajectory,
+            "trajectory": trajectory, "post_step_log": post_log,
             "recipe": {"lr": lr, "epochs": epochs, "batch_size": batch_size,
                        "warmup_ratio": warmup_ratio, "seed": int(seed),
                        "max_steps": max_steps, "micro_batch": micro_batch}}
