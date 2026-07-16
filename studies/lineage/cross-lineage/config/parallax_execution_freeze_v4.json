@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T14:42:00Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "scope": "execution_order_only_post_mechanical_subgates",
+  "supersedes": "parallax_execution_freeze_v3.json",
+  "reason": "v3 completed its authorized subgates; updated audit artifacts require a new content binding before the remaining full pilot cell",
+  "preserves": [
+    "all_estimands",
+    "all_arm_definitions",
+    "all_adjudication_thresholds",
+    "frozen_candidate_order",
+    "confirmation_firewall",
+    "lineage_firewall",
+    "big_run_definition_and_launch_packet"
+  ],
+  "artifacts": {
+    "truth_sprint_v3": {
+      "path": "studies/lineage/cross-lineage/config/parallax_truth_sprint_v3.yaml",
+      "sha256": "9e51af5f9495eb7e3627e2c6938fd448d1ecc36fb4ca4a686c4cd8276804afdc"
+    },
+    "pilot_config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v1.yaml",
+      "sha256": "d6987a5b82f1f2aa1c54681acbe2e8184f7298a7907356ac13288ff892eadd6c"
+    },
+    "mid_sprint_audit": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-16_parallax_mid_sprint_audit.md",
+      "sha256": "b0b53875cfa5d92ac8cb0baa874e6256d340bfc80be1bb16786cf06cb5c5f404"
+    },
+    "machine_readable_state": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_mid_sprint_state_2026-07-16.json",
+      "sha256": "afdd592c464b62a2c334e3bb2fbd1a1e1cfc53d6490ab79f3c84690aaf56d598"
+    },
+    "real_gate_durability": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_real_gate_durability_v1.json",
+      "sha256": "bad8cf861ed62c15d3691be63b9f15dc25db6e0146469c6bda0e7666f700bc33"
+    },
+    "restore_durability": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_restore_durability_v1.json",
+      "sha256": "1c3c85b959bc3bb0fa8e1924bfcac2eae25f8018bd9abd3c206b85cf95a4d20a"
+    },
+    "resource_durability": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_resource_durability_v1.json",
+      "sha256": "dcec38626df677faf7a47a8012d01d1de924273b414a3c872d6086288c81b5d5"
+    }
+  },
+  "completed_gates": {
+    "weight_free_plants": "GREEN",
+    "two_lineage_real_forward_gate": "GREEN_MECHANICAL_ONLY",
+    "primary_volume_delete_restore_resume": "GREEN_MECHANICAL_ONLY",
+    "primary_peak_CUDA_and_transfer_projection": "GREEN_MECHANICAL_ONLY"
+  },
+  "next_authorized_action": "RUN_ONE_PG1_PILOT_MECHANICAL_ARTIFACT_CELL",
+  "authorization": {
+    "h100_launch_authorized": true,
+    "provider": "vast.ai",
+    "gpu": "H100",
+    "market": "all_regions",
+    "offer_rule": "literal_cheapest_suitable_offer_at_rental_time",
+    "maximum_cells": 1,
+    "maximum_wall_minutes": 30,
+    "lineage": "pg1_pi",
+    "task": "vr_a_beans_balanced",
+    "promotion_eligible": false,
+    "scientific_claim": false,
+    "confirmation_items_read": 0,
+    "forbidden": ["modal", "aws", "legacy_mlops"]
+  },
+  "post_cell_requirements": [
+    "upload_all_checkpoints_and_result_to_vast_volume",
+    "delete_H100_artifacts_then_restore_final_checkpoint_by_hash",
+    "render_deterministic_figure_stub_from_frozen_result",
+    "bank_runtime_memory_and_transfer_projection",
+    "issue_new_execution_amendment_before_any_paired_science_cell"
+  ],
+  "paired_task_range_mde_authorized": false
+}

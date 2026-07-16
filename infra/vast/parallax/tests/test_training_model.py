@@ -13,7 +13,9 @@ import yaml
 
 from infra.vast.parallax.parallax_tasks import ConfirmationFirewallError, DiscoveryTaskBank
 from infra.vast.parallax.training_common import TrainingGateError
+from infra.vast.parallax.training_common import deterministic_batches
 from infra.vast.parallax.training_model import select_split_stratified
+from infra.vast.parallax.training_pilot_figure import render as render_pilot_figure
 from infra.vast.parallax.training_transfer_bundle import build as build_transfer_bundle
 
 
@@ -89,6 +91,8 @@ def test_new_training_surface_has_no_legacy_provider_imports():
         ROOT / "infra/vast/parallax/training_transfer_bundle.py",
         ROOT / "infra/vast/parallax/training_restore_rehearsal.py",
         ROOT / "infra/vast/parallax/training_resource_probe.py",
+        ROOT / "infra/vast/parallax/training_pilot_cell.py",
+        ROOT / "infra/vast/parallax/training_pilot_figure.py",
     ]
     forbidden = {"modal", "boto3", "infra.pg", "infra.aws_pg"}
     observed = set()
@@ -169,6 +173,81 @@ def test_resource_probe_bundle_imports_outside_worktree(tmp_path: Path):
     environment["PYTHONPATH"] = str(extracted)
     completed = subprocess.run(
         [sys.executable, "-c", "import infra.vast.parallax.training_resource_probe"],
+        cwd=extracted,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_pilot_schedule_and_figure_stub_are_frozen_and_deterministic(tmp_path: Path):
+    config = yaml.safe_load(
+        (ROOT / "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v1.yaml").read_text()
+    )
+    assert config["status"] == "frozen_before_h100"
+    assert config["lineage"] == {
+        "id": "pg1_pi",
+        "role": "primary",
+        "checkpoint_role": "fused",
+        "promotion_eligible": False,
+    }
+    assert config["optimizer"]["snapshots"] == [0, 1, 2, 4, 8, 16]
+    schedule = deterministic_batches(item_count=96, batch_size=6, steps=16, seed=17)
+    assert schedule == deterministic_batches(item_count=96, batch_size=6, steps=16, seed=17)
+    assert sorted(index for batch in schedule for index in batch) == list(range(96))
+
+    result = tmp_path / "pilot.json"
+    result.write_text(
+        json.dumps(
+            {
+                "label": "PILOT_MECHANICAL_NOT_PROMOTION_ELIGIBLE",
+                "mechanical_adjudication": {"verdict": "GREEN_MECHANICAL", "thresholds": {}},
+                "snapshots": [
+                    {
+                        "step": 0,
+                        "objective": 2.0,
+                        "evaluation": {"summary": {"vr_a_beans_balanced": {"mean_target_probability": 0.3}}},
+                    },
+                    {
+                        "step": 1,
+                        "objective": 1.0,
+                        "evaluation": {"summary": {"vr_a_beans_balanced": {"mean_target_probability": 0.6}}},
+                    },
+                ],
+            },
+            sort_keys=True,
+        )
+    )
+    first = tmp_path / "first.svg"
+    second = tmp_path / "second.svg"
+    render_pilot_figure(result, first)
+    render_pilot_figure(result, second)
+    assert first.read_bytes() == second.read_bytes()
+    assert b"NOT PROMOTION ELIGIBLE" in first.read_bytes()
+
+
+def test_pilot_bundle_imports_outside_worktree(tmp_path: Path):
+    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v1.json"
+    bundle = tmp_path / "pilot-bundle.tar.gz"
+    receipt = tmp_path / "pilot-receipt.json"
+    packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
+    assert packet["confirmation_manifest_included"] is False
+    assert packet["confirmation_image_included"] is False
+    assert packet["selected_image_count"] == 120
+    extracted = tmp_path / "pilot-extracted"
+    extracted.mkdir()
+    with tarfile.open(bundle, "r:gz") as archive:
+        archive.extractall(extracted, filter="data")
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = str(extracted)
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import infra.vast.parallax.training_pilot_cell; import infra.vast.parallax.training_pilot_figure",
+        ],
         cwd=extracted,
         env=environment,
         capture_output=True,
