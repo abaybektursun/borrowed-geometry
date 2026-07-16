@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--conf-s3", default="")
     ap.add_argument("--disc-metrics", default="")
     ap.add_argument("--conf-metrics", default="")
+    ap.add_argument("--banks-metrics", default="")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -59,6 +60,7 @@ def main():
     conf = load(a.conf_s3)
     disc_m = load(a.disc_metrics)
     conf_m = load(a.conf_metrics)
+    banks_m = load(a.banks_metrics)
     rep = {"object": "stencil_figures_v1", "panels": [], "skipped": [], "gpu_seconds": {"total": 0.0}}
 
     def _w():
@@ -164,6 +166,45 @@ def main():
             _save(fig, "fig8_cross_task_replication")
     else:
         rep["skipped"].append("fig8_cross_task_replication (no per-subject E_adapt)")
+
+    # --- panel 5b: THE MID-STACK CONTRAST MAP (headline first-class finding) ----------------
+    pl = (banks_m or {}).get("per_layer") if banks_m else None
+    if pl:
+        layers = sorted(int(k) for k in pl)
+        ov = [pl[str(L)].get("contrast_overlap", {}).get("50") for L in layers]
+        fig, ax = plt.subplots(figsize=(8, 4))
+        colors = [OI["vermillion"] if (o is not None and o < 0.1) else
+                  (OI["yellow"] if (o is not None and o < 0.4) else OI["skyblue"]) for o in ov]
+        ax.bar(layers, [o if o is not None else 0 for o in ov], color=colors)
+        ax.axhline(0.1, ls="--", color="#444", lw=1, label="strong-contrast threshold (0.1)")
+        ax.set_xlabel("decoder layer"); ax.set_ylabel("subspace_overlap(U_sus, U_energy) @ r=50")
+        ax.set_title("STENCIL: WHERE Q⊥energy holds — mid-stack + L0 separability\n"
+                     "(low = susceptibility subspace distinct from energy; high = they coincide)")
+        ax.set_xticks(layers); ax.legend(fontsize=7); ax.grid(alpha=0.25, axis="y")
+        _foot(ax, f"banks={a.banks_metrics}  |  0=orthogonal, 1=identical span")
+        _save(fig, "fig5b_contrast_map")
+    else:
+        rep["skipped"].append("fig5b_contrast_map (no banks metrics)")
+
+    # --- panel 7b: arm task-gain (the R2 mechanism: Q is the worst adapt axis) ---------------
+    if conf_cells:
+        import numpy as np
+        by = {}
+        for c in conf_cells:
+            by.setdefault(c["arm"], []).append(max(c["gains"]) if c.get("gains") else None)
+        arms_o = [a2 for a2 in ("susceptibility", "energy", "random") if a2 in by]
+        if arms_o:
+            fig, ax = plt.subplots(figsize=(5, 4))
+            means = [np.nanmean([x for x in by[a2] if x is not None]) for a2 in arms_o]
+            ax.bar(range(len(arms_o)), means, color=[ARM_COLOR[a2] for a2 in arms_o])
+            tau = (disc or {}).get("tau_star")
+            if tau is not None:
+                ax.axhline(tau, ls="--", color="#000", lw=1, label=f"τ*={tau:.3f}")
+            ax.set_xticks(range(len(arms_o))); ax.set_xticklabels([ARM_LABEL[a2] for a2 in arms_o], fontsize=8)
+            ax.set_ylabel("mean max task-gain"); ax.legend(fontsize=7); ax.grid(alpha=0.25, axis="y")
+            ax.set_title("Q is the WORST adaptation axis\n(susceptibility < energy < random; scale-matched)")
+            _foot(ax, f"conf={a.conf_metrics}  |  high-Q ≠ task-gradient-aligned")
+            _save(fig, "fig7b_arm_task_gain")
 
     rep["green"] = True
     _w()
