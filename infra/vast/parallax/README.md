@@ -1,0 +1,38 @@
+# PARALLAX on Vast.ai
+
+This is a new, self-contained execution stack for PARALLAX. It does not import,
+build on, or modify the repository's Modal or AWS MLOps. The only compute
+provider is Vast.ai and the only accelerator selected by this control plane is
+one all-region, on-demand H100.
+
+## Refusal boundary
+
+- The market audit is read-only and writes a sanitized decision record.
+- H100-local disk is disposable scratch. The persistent Vast volume is the
+  system of record for large artifacts.
+- A 15 GB disposable volume rehearsal must prove create, attach, write,
+  checksum, detach/re-attach, restore, and delete behavior before the durable
+  research volume is created.
+- The first two truth-sprint stages form a hard six-H100-hour preflight
+  envelope. Crossing hour six requires a valid, content-hashed `GO` packet.
+- Startup installs nothing. Any package or CUDA mismatch is a failed image and
+  stops before a model or dataset is loaded.
+
+## Local read-only audit
+
+```bash
+python -m infra.vast.parallax.live_audit \
+  --output studies/lineage/cross-lineage/results/readiness/vast_market.json
+```
+
+The command searches every region and chooses the lowest current Vast
+`dph_total` among verified, reliable, available one-H100 offers with at least
+500 GB scratch. The offer is always re-queried immediately before creation;
+offer IDs are observations, never configuration.
+
+## Immutable image
+
+The Dockerfile pins the upstream PyTorch image by OCI digest and every
+PARALLAX top-level dependency exactly. The built image is not launchable until
+its digest, full `pip freeze`, `pip check`, H100 smoke output, and PG1/PG2 model
+contract checks are captured in readiness evidence.

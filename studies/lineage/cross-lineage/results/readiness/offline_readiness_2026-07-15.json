@@ -1,0 +1,87 @@
+{
+  "checks": {
+    "checkpoint_revisions_pinned": {
+      "detail": "Every referenced checkpoint must be a full commit SHA before weights download.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/genealogy_config_2026-07-15.json",
+      "status": "GREEN"
+    },
+    "design_files_present": {
+      "detail": "All design and refusal artifacts exist and are content-addressed.",
+      "evidence": {
+        "launch_template_sha256": "7c1739ebb24627ef5c9e9b64560d809b5bb0ff1334085ffe1c69ded1d9ba9545",
+        "matrix_sha256": "75c5068485fd29f6fb10bf4cffbc7a64f5a145bdcbef6bc2370057cf74f82ba8",
+        "spec_sha256": "bbe99bc8efc543e936f83c81d8043207752f7a4f8f3001c10c4e9182ea147df4"
+      },
+      "status": "GREEN"
+    },
+    "design_frozen": {
+      "detail": "Freeze only after all offline confound and mechanics gates are green.",
+      "evidence": {
+        "matrix_status": "design_not_frozen",
+        "required_tag": "parallax-design-v1"
+      },
+      "status": "RED"
+    },
+    "durable_store_rehearsal": {
+      "detail": "A disposable volume must survive destroy/re-attach with exact bytes and leave no paid resources.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/storage_rehearsal_2026-07-15.json",
+      "status": "RED"
+    },
+    "h100_image_smoke": {
+      "detail": "Requires the built image on the actual selected H100; CPU resolution is not enough.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/image_h100_smoke_2026-07-15.json",
+      "status": "RED"
+    },
+    "immutable_image_recipe": {
+      "detail": "The PARALLAX-only base is digest-pinned and all top-level dependencies are exact.",
+      "evidence": {
+        "dockerfile_sha256": "f426ea05568c16e2777f7bb559331a595fcfc22573b7411324f8d180c5ecf978",
+        "requirements_sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b",
+        "top_level_pin_count": 17
+      },
+      "status": "GREEN"
+    },
+    "isolated_worktree": {
+      "detail": "PARALLAX must remain isolated from all active lineage worktrees.",
+      "evidence": {
+        "branch": "science/parallax",
+        "root": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax"
+      },
+      "status": "GREEN"
+    },
+    "launch_template_refuses": {
+      "detail": "The distributed template must never authorize compute.",
+      "evidence": "studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml",
+      "status": "GREEN"
+    },
+    "live_vast_market": {
+      "detail": "A current all-region H100 and an accessible persistent-volume bundle are visible; both must be re-queried at creation.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/vast_market_2026-07-15.json",
+      "status": "GREEN"
+    },
+    "task_and_data_manifests": {
+      "detail": "Frozen task/data manifests must be materialized and pass split, balance, target, and contamination audits.",
+      "evidence": {
+        "confound_audit": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json",
+        "content_manifest": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/content.json",
+        "data": "studies/lineage/cross-lineage/config/data",
+        "tasks": "studies/lineage/cross-lineage/config/tasks"
+      },
+      "status": "GREEN"
+    },
+    "weight_free_genealogy": {
+      "detail": "Both SigLIP+Gemma fusion shells and the declared pi backbone pass config-only checks; ancestry remains scoped as unproven.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/genealogy_config_2026-07-15.json",
+      "status": "GREEN"
+    }
+  },
+  "created_utc": "2026-07-16T01:24:16.825965+00:00",
+  "decision": "NO_GO_H100",
+  "program": "parallax",
+  "red_checks": [
+    "h100_image_smoke",
+    "durable_store_rehearsal",
+    "design_frozen"
+  ],
+  "schema_version": 1
+}

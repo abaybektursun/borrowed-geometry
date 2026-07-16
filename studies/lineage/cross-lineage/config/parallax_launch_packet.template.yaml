@@ -1,0 +1,125 @@
+# Copy per big stage, fill from measured artifacts, canonicalize, hash, and sign.
+# The future orchestrator must reject `go: false`, missing fields, or failed evidence paths.
+schema_version: 1
+program: parallax
+stage_id: REQUIRED
+created_utc: REQUIRED
+
+freeze:
+  design_tag: parallax-design-v1
+  design_sha: REQUIRED
+  arm_tag: REQUIRED_BEFORE_CONFIRMATION_OR_NOT_APPLICABLE
+  spec_sha256: REQUIRED
+  matrix_sha256: REQUIRED
+  code_sha: REQUIRED
+
+big_run_trigger:
+  expected_h100_hours: REQUIRED
+  expected_output_gb: REQUIRED
+  expected_cells: REQUIRED
+  triggered_by: []  # one or more of h100_hours_gt_6, output_gb_gt_100, cells_gt_8
+
+science:
+  question: REQUIRED
+  estimand: REQUIRED
+  population: REQUIRED
+  treatment_and_contrast: REQUIRED
+  strongest_rival: REQUIRED
+  outcome_branches: REQUIRED
+  claim_scope: REQUIRED
+  minimum_decisive_experiment_result: REQUIRED_ARTIFACT_PATH
+
+range:
+  positive_control:
+    status: REQUIRED_GREEN
+    evidence: REQUIRED_ARTIFACT_PATH
+  null_control:
+    status: REQUIRED_GREEN
+    evidence: REQUIRED_ARTIFACT_PATH
+  floor_ceiling:
+    status: REQUIRED_GREEN
+    evidence: REQUIRED_ARTIFACT_PATH
+  treatment_contrast:
+    status: REQUIRED_GREEN
+    evidence: REQUIRED_ARTIFACT_PATH
+  power_or_precision:
+    unit: REQUIRED
+    target: REQUIRED
+    discovery_estimate: REQUIRED
+    evidence: REQUIRED_ARTIFACT_PATH
+
+confounds:
+  applicable_arm_checklist: REQUIRED
+  rows:
+    # Repeat one row per applicable question from spec section 11.1.
+    - question: REQUIRED
+      status: BLOCK_OR_CONTROL_OR_SCOPE_REDUCTION
+      response: REQUIRED
+      evidence: REQUIRED_ARTIFACT_PATH
+  unresolved_count: 0
+
+mechanics:
+  weight_free_tests: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  planted_fixtures: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  identity_reconstruction: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  real_forward_smoke: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  deterministic_seed_replay: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  interruption_resume: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+
+one_cell_rehearsal:
+  cell_id: REQUIRED
+  training_or_intervention: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  evaluation: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  adjudication: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  figure_stub: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  upload_checksum: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  remote_restore: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+
+numerics:
+  attention_path: REQUIRED
+  use_cache: REQUIRED
+  model_dtype: REQUIRED
+  optimizer_master_dtype: REQUIRED
+  update_floor: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  finite_nan_overflow: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  peak_memory_gb: REQUIRED_MEASURED
+  h100_identity: REQUIRED_ARTIFACT_PATH
+
+resources:
+  measured_pilot:
+    h100_hours_per_cell: REQUIRED
+    output_gb_per_cell: REQUIRED
+    upload_gb_per_hour: REQUIRED
+    peak_local_disk_gb: REQUIRED
+  projection:
+    cells: REQUIRED
+    h100_hours: REQUIRED
+    output_gb: REQUIRED
+    local_peak_gb: REQUIRED
+    contingency_fraction: 0.30
+    disk_fraction_after_stage: REQUIRED_LT_0_80
+  wall_time_limit_hours: REQUIRED
+  byte_limit_gb: REQUIRED
+
+analysis:
+  confirmation_unread: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  adjudicator_all_branches: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  exclusion_rules_executable: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  multiplicity_family: REQUIRED
+  figure_registry_stub: REQUIRED_ARTIFACT_PATH
+
+stop_rules:
+  proceed: REQUIRED_MACHINE_READABLE_RULE
+  redesign: REQUIRED_MACHINE_READABLE_RULE
+  void: REQUIRED_MACHINE_READABLE_RULE
+  abort: REQUIRED_MACHINE_READABLE_RULE
+  overrun_pause_fraction: 1.25
+
+review:
+  recomputed_by: REQUIRED
+  reviewed_utc: REQUIRED
+  packet_sha256: REQUIRED_AFTER_CANONICALIZATION
+  decision: NO_GO  # must become exactly GO
+  rationale: REQUIRED
+
+go: false  # future orchestrator requires true AND review.decision == GO

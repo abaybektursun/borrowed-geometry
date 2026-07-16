@@ -1,0 +1,56 @@
+{
+  "confirmation_seal_sha256": "939181b2fb42ae420955add9a4c4a7b20c9a287767cd0a0757e47d06ec18230b",
+  "data_config_sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a",
+  "items_jsonl_sha256": "a193a82a738fc0fe82775e1b0713299496f213067653858cd41967ebebbc2c7a",
+  "payload_policy": "local_payload_ignored_manifest_tracked",
+  "schema_version": 1,
+  "split_summary": {
+    "iface_a_permuted_abcd": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "iface_b_nonce_output_codes": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "new_a_nonce_fact_binding": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "new_b_image_nonce_binding": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "rel_a_spatial_selection": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "rel_b_relation_comparison": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "vr_a_beans_balanced": {
+      "confirmation_eval": 96,
+      "discovery_eval": 96,
+      "train": 192
+    },
+    "vr_b_fashion_category": {
+      "confirmation_eval": 160,
+      "discovery_eval": 160,
+      "train": 320
+    }
+  },
+  "status": "GREEN_MATERIALIZED",
+  "task_config_sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854",
+  "total_image_bytes": 49935395,
+  "total_images": 2560,
+  "total_items": 4096,
+  "unique_image_hashes": 2048,
+  "unique_item_ids": 4096
+}
