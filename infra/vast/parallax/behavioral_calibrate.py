@@ -11,7 +11,6 @@ from typing import Any
 import yaml
 
 from .artifacts import atomic_json, sha256_file
-from .audit_task_bank import audit as audit_task_bank
 from .behavioral_common import BehavioralGateError, select_amplitude, select_target_stratified, sign_flip_mde
 from .behavioral_model import (
     assert_parameter_versions,
@@ -49,6 +48,21 @@ def _validate_hour6(root: Path, config: dict[str, Any]) -> dict[str, str]:
     return {"path": str(path), "sha256": sha256_file(path)}
 
 
+def _validate_frozen_task_audit(task_root: Path) -> dict[str, str]:
+    """Validate banked integrity evidence without parsing sealed confirmation rows."""
+    audit_path = task_root / "manifests/audit.json"
+    content_path = task_root / "manifests/content.json"
+    audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    content = json.loads(content_path.read_text(encoding="utf-8"))
+    if audit.get("status") != "GREEN" or audit.get("errors"):
+        raise BehavioralGateError("frozen task-bank audit is not green")
+    if audit.get("items_jsonl_sha256") != content.get("items_jsonl_sha256"):
+        raise BehavioralGateError("frozen task audit does not bind the current item manifest")
+    if audit.get("content_manifest_sha256") != sha256_file(content_path):
+        raise BehavioralGateError("frozen task audit does not bind the current content manifest")
+    return {"path": str(audit_path), "sha256": sha256_file(audit_path)}
+
+
 def run(
     *,
     root: Path,
@@ -77,9 +91,7 @@ def run(
     if config.get("status") != "frozen_before_calibration":
         raise BehavioralGateError("behavioral MDE config is not frozen")
     hour6 = _validate_hour6(root, config)
-    task_audit = audit_task_bank(task_root)
-    if task_audit.get("status") != "GREEN":
-        raise BehavioralGateError(f"task bank audit failed: {task_audit.get('errors')}")
+    task_audit = _validate_frozen_task_audit(task_root)
     bank = FrozenTaskBank(task_root / "manifests/items.jsonl", task_root / "manifests/confirmation.sha256")
     panel = select_target_stratified(
         bank.iter_discovery(task_id=config["panel"]["task_id"]),
@@ -213,6 +225,7 @@ def run(
             "config_sha256": sha256_file(config_path),
             "matrix_sha256": sha256_file(matrix),
             "task_content_sha256": sha256_file(task_root / "manifests/content.json"),
+            "task_audit": task_audit,
             "confirmation_seal_file_sha256": sha256_file(task_root / "manifests/confirmation.sha256"),
             "cache_manifest_sha256": gate.get("content_manifest_sha256"),
         },

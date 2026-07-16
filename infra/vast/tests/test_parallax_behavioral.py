@@ -181,3 +181,13 @@ def test_gateway_rehearsal_cannot_read_scientific_task_bank() -> None:
     assert '"discovery_items_read": 0' in source
     assert '"confirmation_items_read": 0' in source
     assert 'for lineage in ("pg1_pi", "pg2")' in source
+
+
+def test_calibration_runner_does_not_parse_confirmation_for_integrity_audit() -> None:
+    source = (
+        Path(__file__).resolve().parents[3] / "infra/vast/parallax/behavioral_calibrate.py"
+    ).read_text(encoding="utf-8")
+    assert "audit_task_bank" not in source
+    assert "iter_confirmation" not in source
+    assert "_validate_frozen_task_audit" in source
+    assert "bank.iter_discovery" in source
