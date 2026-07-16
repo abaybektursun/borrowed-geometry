@@ -137,7 +137,7 @@
       "status": "GREEN"
     }
   },
-  "created_utc": "2026-07-16T03:36:57.660106+00:00",
+  "created_utc": "2026-07-16T03:38:11.787027+00:00",
   "decision": "GO_H100_PREFLIGHT_ONLY",
   "program": "parallax",
   "red_checks": [
