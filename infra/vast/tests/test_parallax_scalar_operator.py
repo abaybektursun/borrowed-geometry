@@ -193,3 +193,19 @@ def test_scalar_gateway_rehearsal_has_no_scientific_panel_access() -> None:
     assert '"operator_panel_metadata_rows_parsed": 0' in source
     assert '"operator_panel_items_evaluated": 0' in source
     assert "evaluate_scalar_operator" in source
+
+
+def test_scalar_h100_preflight_is_stage_specific_zero_science_and_instance_bound() -> None:
+    source = (ROOT / "infra/vast/parallax/scalar_operator_preflight.py").read_text(
+        encoding="utf-8"
+    )
+    assert "audit_scalar_operator_panel" in source
+    assert "localization_preflight" not in source
+    assert '"science_items_evaluated": 0' in source
+    assert '"confirmation_items_evaluated": 0' in source
+    assert '"destination_instance_id": instance_id' in source
+    assert '"stage": STAGE' in source
+    assert "require_h100=True" in source
+    assert "len(prior_roots) != 2" in source
+    assert "prior_panel_overlap" in source
+    assert "runtime archive hash mismatch" in source
