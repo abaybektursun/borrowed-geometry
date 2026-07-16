@@ -24,10 +24,7 @@ from .artifacts import atomic_json, sha256_file
 
 
 GO_PHRASE = "REHEARSE_15GB"
-BASE_IMAGE = (
-    "pytorch/pytorch:2.13.0-cuda13.0-cudnn9-runtime@"
-    "sha256:3f84073b96298532482772073d00a19f94c9cde20bb5321a8452cdb0ab05e020"
-)
+BASE_IMAGE = "ubuntu:24.04@sha256:52df9b1ee71626e0088f7d400d5c6b5f7bb916f8f0c82b474289a4ece6cf3faf"
 
 
 class VastMutation:
@@ -92,6 +89,50 @@ class VastMutation:
                 raise RuntimeError(f"gateway entered terminal status: {status}")
             time.sleep(5)
         raise TimeoutError(f"gateway did not become SSH-ready: {last}")
+
+    def scp_to(self, instance: dict[str, Any], source: Path, remote_path: str) -> None:
+        self._scp(instance, str(source), f"root@{instance['ssh_host']}:{remote_path}")
+
+    def scp_from(self, instance: dict[str, Any], remote_path: str, destination: Path) -> None:
+        self._scp(instance, f"root@{instance['ssh_host']}:{remote_path}", str(destination))
+
+    def _scp(self, instance: dict[str, Any], source: str, destination: str) -> None:
+        identity = Path.home() / ".ssh/id_rsa"
+        if not identity.is_file():
+            raise FileNotFoundError(f"Vast SSH identity is missing: {identity}")
+        started = time.monotonic()
+        completed = subprocess.run(
+            [
+                "scp",
+                "-q",
+                "-i",
+                str(identity),
+                "-P",
+                str(instance["ssh_port"]),
+                "-o",
+                "StrictHostKeyChecking=no",
+                "-o",
+                "UserKnownHostsFile=/dev/null",
+                "-o",
+                "ConnectTimeout=30",
+                source,
+                destination,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        if completed.returncode != 0:
+            raise RuntimeError(f"SCP failed: {completed.stderr.strip()[:500]}")
+        self.events.append(
+            {
+                "utc": datetime.now(timezone.utc).isoformat(),
+                "operation": "scp",
+                "elapsed_seconds": round(time.monotonic() - started, 3),
+                "success": True,
+            }
+        )
 
 
 def parse_vast_output(*, read_only: bool, stdout: str, stderr: str) -> Any:
@@ -196,18 +237,12 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
                 )
                 instance_id = _contract_id(created_instance, "new_contract")
                 instance_ids.append(instance_id)
-                vast.wait_instance(instance_id)
+                instance = vast.wait_instance(instance_id)
 
                 if attempt == 1:
-                    vast.call(
-                        ["copy", f"local:{fixture}", f"C.{instance_id}:/volume/parallax-fixture.bin"],
-                        timeout=300,
-                    )
+                    vast.scp_to(instance, fixture, "/volume/parallax-fixture.bin")
                 restored = root / f"restored-{attempt}.bin"
-                vast.call(
-                    ["copy", f"C.{instance_id}:/volume/parallax-fixture.bin", f"local:{restored}"],
-                    timeout=300,
-                )
+                vast.scp_from(instance, "/volume/parallax-fixture.bin", restored)
                 if sha256_file(restored) != expected_sha:
                     raise AssertionError(f"restore checksum mismatch on attach {attempt}")
 
