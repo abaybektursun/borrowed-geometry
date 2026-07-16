@@ -98,15 +98,25 @@ def test_new_training_surface_has_no_legacy_provider_imports():
 
 
 def test_transfer_bundle_excludes_confirmation_payload(tmp_path: Path):
-    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v1.json"
+    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v2.json"
     bundle = tmp_path / "bundle.tar.gz"
     receipt = tmp_path / "receipt.json"
     packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
     assert packet["confirmation_manifest_included"] is False
     assert packet["confirmation_image_included"] is False
     assert packet["selected_image_count"] == 6
+    assert packet["isolated_import_smoke"] == {
+        "status": "GREEN",
+        "modules": [
+            "infra.vast.parallax.training_real_gate_preflight",
+            "infra.vast.parallax.training_real_gate",
+        ],
+        "repo_worktree_on_sys_path": False,
+    }
     with tarfile.open(bundle, "r:gz") as archive:
         names = archive.getnames()
     assert not any("confirmation_eval" in name or name.endswith("/items.jsonl") for name in names)
     assert not any(name.endswith("/audit.json") or name.endswith("/content.json") for name in names)
     assert "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl" in names
+    assert "infra/vast/parallax/dag.py" in names
+    assert "infra/vast/parallax/launch_packet.py" in names

@@ -5,7 +5,11 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
+import subprocess
+import sys
 import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +25,13 @@ PACKAGE_INIT_PATHS = (
     "infra/__init__.py",
     "infra/vast/__init__.py",
     "infra/vast/parallax/__init__.py",
+    "infra/vast/parallax/dag.py",
+    "infra/vast/parallax/launch_packet.py",
+)
+
+IMPORT_SMOKE_MODULES = (
+    "infra.vast.parallax.training_real_gate_preflight",
+    "infra.vast.parallax.training_real_gate",
 )
 
 
@@ -34,6 +45,37 @@ def _normalized_add(archive: tarfile.TarFile, root: Path, relative: str) -> None
     info.mtime = 0
     with path.open("rb") as handle:
         archive.addfile(info, handle)
+
+
+def _isolated_import_smoke(bundle: Path) -> dict[str, Any]:
+    """Prove the archive contains the runtime import closure, outside the repo tree."""
+    with tempfile.TemporaryDirectory(prefix="parallax-training-transfer-smoke-") as temporary:
+        extracted = Path(temporary)
+        with tarfile.open(bundle, "r:gz") as archive:
+            archive.extractall(extracted, filter="data")
+        command = [
+            sys.executable,
+            "-c",
+            ";".join(f"import {module}" for module in IMPORT_SMOKE_MODULES),
+        ]
+        environment = dict(os.environ)
+        environment["PYTHONPATH"] = str(extracted)
+        completed = subprocess.run(
+            command,
+            cwd=extracted,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout).strip()
+            raise TrainingGateError(f"isolated transfer-bundle import smoke failed: {detail}")
+    return {
+        "status": "GREEN",
+        "modules": list(IMPORT_SMOKE_MODULES),
+        "repo_worktree_on_sys_path": False,
+    }
 
 
 def build(*, root: Path, contract_path: Path, output: Path, receipt: Path) -> dict[str, Any]:
@@ -77,6 +119,7 @@ def build(*, root: Path, contract_path: Path, output: Path, receipt: Path) -> di
             with tarfile.open(mode="w", fileobj=compressed, format=tarfile.PAX_FORMAT) as archive:
                 for relative in sorted(entries):
                     _normalized_add(archive, root, relative)
+    import_smoke = _isolated_import_smoke(output)
     manifest_entries = [
         {
             "path": relative,
@@ -96,6 +139,7 @@ def build(*, root: Path, contract_path: Path, output: Path, receipt: Path) -> di
         "entries": manifest_entries,
         "selected_item_ids": [row["item_id"] for row in selected],
         "selected_image_count": len(image_entries),
+        "isolated_import_smoke": import_smoke,
         "confirmation_manifest_included": False,
         "confirmation_image_included": False,
     }
