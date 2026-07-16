@@ -10,7 +10,8 @@
     "provider": "vast.ai",
     "h100_research_launch_authorized": false,
     "gpu_science_authorized": false,
-    "one_cheap_non_h100_lifecycle_rehearsal_authorized": true,
+    "one_cheapest_suitable_h100_lifecycle_only_rehearsal_authorized": true,
+    "lifecycle_rehearsal_gpu_work_authorized": false,
     "manual_offer_id_injection_authorized": false,
     "direct_vast_instance_creation_authorized": false,
     "only_launcher": "infra.vast.parallax.guarded_launch",
@@ -26,11 +27,11 @@
   "bound_artifacts": {
     "lifecycle_spec": {
       "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json",
-      "sha256": "10a3d1ad82115f8dc7f2a5e27463792ae22e2f0efc36bcfa24584498596357f3"
+      "sha256": "495125dfca7e5b1d8ace9b3b8eac6c895cfe2c5bd0967b017a8c6d091cf80b6a"
     },
     "live_rehearsal_job": {
-      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v3.json",
-      "sha256": "0865b8a2d26eae4cc1c2886d4fdaccd70a42b7a4d890cb7d6dddead7f345bc24"
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v4.json",
+      "sha256": "9c40818ed389a1e1bc751664356f4dfb0170cb93a693ab8d471cf9d32a358e1a"
     },
     "weight_free_plants": {
       "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v1.json",
@@ -54,7 +55,11 @@
     "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v2_red.json",
     "sha256": "3cf4a3d84a4abdd8c298ee96c2673158be3689886637b6e2b4941b83cc5b0c82"
   },
-  "next_authorized_action": "RUN_ONE_CHEAP_NON_H100_LIVE_LIFECYCLE_REHEARSAL_V3",
+  "failed_live_attempt_v3": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v3_red.json",
+    "sha256": "e5b68521737bfdbcc74d3d18aa5751c9db0a56c2f9991ec6a9913941cb80def1"
+  },
+  "next_authorized_action": "RUN_ONE_CHEAPEST_SUITABLE_H100_LIFECYCLE_ONLY_REHEARSAL_V4_NO_GPU_WORK",
   "optimizer_scale_microgate_authorized": false,
   "full_pilot_repeat_authorized": false,
   "paired_science_authorized": false

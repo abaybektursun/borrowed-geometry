@@ -125,13 +125,18 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     if not gateways:
         raise LifecycleError("no rentable gateway exists on the persistent-volume machine")
     gateway = gateways[0]
-    if spec.get("h100_research_authorized") is True:
+    lifecycle_h100 = spec.get("lifecycle_worker_kind") == "h100"
+    if spec.get("h100_research_authorized") is True or lifecycle_h100:
         worker_query = (
             "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
             f"reliability>=0.98 disk_space>={int(spec['h100_disk_gb'])} duration>=4 "
             "rentable=true rented=false"
         )
-        worker_rule = "literal_cheapest_suitable_h100_all_regions_at_query_time"
+        worker_rule = (
+            "literal_cheapest_suitable_h100_all_regions_at_query_time"
+            if spec.get("h100_research_authorized") is True
+            else "literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time"
+        )
     else:
         minimum_reliability = float(spec.get("nonresearch_min_reliability", 0.98))
         worker_query = (
@@ -143,7 +148,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         _vast("search", "offers", worker_query, "--limit", "100", "--storage", str(spec["h100_disk_gb"]), "--order", "dph_total")
     )
     workers = [row for row in workers if int(row.get("id", -1)) != int(gateway["id"])]
-    if spec.get("h100_research_authorized") is not True:
+    if spec.get("h100_research_authorized") is not True and not lifecycle_h100:
         workers = [row for row in workers if "H100" not in str(row.get("gpu_name", "")).upper()]
     workers.sort(key=lambda row: (float(row.get("dph_total", float("inf"))), -float(row.get("reliability", 0))))
     if not workers:
