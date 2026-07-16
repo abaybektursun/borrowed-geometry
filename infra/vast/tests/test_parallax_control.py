@@ -40,6 +40,8 @@ from infra.vast.parallax.genealogy_weights import (
     canonical_storage_equal,
     displacement_metrics,
     displacement_sums,
+    triadic_displacement_metrics,
+    triadic_displacement_sums,
     gemma_to_paligemma,
     paligemma_to_pi,
     siglip_to_paligemma,
@@ -338,3 +340,17 @@ def test_weight_genealogy_displacement_fixture() -> None:
     metrics = displacement_metrics(displacement_sums(parent, child, chunk_elements=1))
     assert metrics["relative_l2_to_parent"] == pytest.approx(0.6)
     assert metrics["cosine"] == pytest.approx(0.8)
+
+
+def test_shared_parent_displacement_fixture() -> None:
+    import torch
+
+    parent = torch.tensor([0.0, 0.0])
+    pg1 = torch.tensor([1.0, -1.0])
+    pg2 = torch.tensor([2.0, -2.0])
+    metrics = triadic_displacement_metrics(
+        triadic_displacement_sums(parent, pg1, pg2, chunk_elements=1)
+    )
+    assert metrics["displacement_cosine"] == pytest.approx(1.0)
+    assert metrics["pg2_to_pg1_displacement_norm_ratio"] == pytest.approx(2.0)
+    assert metrics["sign_agreement_nonzero_union"] == pytest.approx(1.0)

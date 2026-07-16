@@ -86,6 +86,45 @@ def displacement_metrics(sums: dict[str, float]) -> dict[str, float]:
     }
 
 
+def triadic_displacement_sums(
+    parent: Any, first: Any, second: Any, *, chunk_elements: int = 4_000_000
+) -> dict[str, float | int]:
+    import torch
+
+    if parent.shape != first.shape or parent.shape != second.shape:
+        raise ValueError("triadic displacement tensors must have equal shapes")
+    vectors = [tensor.reshape(-1) for tensor in (parent, first, second)]
+    totals: dict[str, float | int] = {
+        "first_sq": 0.0,
+        "second_sq": 0.0,
+        "dot": 0.0,
+        "nonzero_union": 0,
+        "same_sign": 0,
+    }
+    for start in range(0, vectors[0].numel(), chunk_elements):
+        stop = min(start + chunk_elements, vectors[0].numel())
+        base, left, right = [vector[start:stop].float() for vector in vectors]
+        first_delta = left - base
+        second_delta = right - base
+        totals["first_sq"] += float(torch.sum(first_delta * first_delta, dtype=torch.float64))
+        totals["second_sq"] += float(torch.sum(second_delta * second_delta, dtype=torch.float64))
+        totals["dot"] += float(torch.sum(first_delta * second_delta, dtype=torch.float64))
+        nonzero = (first_delta != 0) | (second_delta != 0)
+        totals["nonzero_union"] += int(nonzero.sum())
+        totals["same_sign"] += int(((torch.sign(first_delta) == torch.sign(second_delta)) & nonzero).sum())
+    return totals
+
+
+def triadic_displacement_metrics(sums: dict[str, float | int]) -> dict[str, float]:
+    first_norm = math.sqrt(float(sums["first_sq"]))
+    second_norm = math.sqrt(float(sums["second_sq"]))
+    return {
+        "displacement_cosine": float(sums["dot"]) / max(first_norm * second_norm, 1e-30),
+        "pg2_to_pg1_displacement_norm_ratio": second_norm / max(first_norm, 1e-30),
+        "sign_agreement_nonzero_union": float(sums["same_sign"]) / max(int(sums["nonzero_union"]), 1),
+    }
+
+
 class TensorSet:
     def __init__(self, snapshot: Path):
         self.snapshot = snapshot
@@ -196,6 +235,48 @@ def compare_edge(
     }
 
 
+def compare_shared_siglip_displacements(
+    parent_snapshot: Path, pg1_snapshot: Path, pg2_snapshot: Path
+) -> dict[str, Any]:
+    totals: dict[str, float | int] = {
+        "first_sq": 0.0,
+        "second_sq": 0.0,
+        "dot": 0.0,
+        "nonzero_union": 0,
+        "same_sign": 0,
+    }
+    compared = 0
+    missing: list[str] = []
+    with (
+        TensorSet(parent_snapshot) as parent,
+        TensorSet(pg1_snapshot) as pg1,
+        TensorSet(pg2_snapshot) as pg2,
+    ):
+        for parent_key in sorted(parent.locations):
+            child_key = siglip_to_paligemma(parent_key)
+            if child_key is None:
+                continue
+            if child_key not in pg1.locations or child_key not in pg2.locations:
+                missing.append(parent_key)
+                continue
+            base = parent.tensor(parent_key)
+            first = pg1.tensor(child_key)
+            second = pg2.tensor(child_key)
+            if base.shape != first.shape or base.shape != second.shape:
+                raise ValueError(f"shared SigLIP shape mismatch: {parent_key}")
+            row = triadic_displacement_sums(base, first, second)
+            for name, value in row.items():
+                totals[name] += value
+            compared += 1
+    return {
+        "compared_tensor_count": compared,
+        "missing_parent_keys": missing,
+        "sums": totals,
+        "metrics": triadic_displacement_metrics(totals),
+        "claim_boundary": "Descriptive common-parent displacement in registered tensor coordinates; activation and graft tests remain necessary for functional parentage.",
+    }
+
+
 def run(cache_manifest: Path) -> dict[str, Any]:
     cache = json.loads(cache_manifest.read_text(encoding="utf-8"))
     if cache.get("status") != "GREEN":
@@ -218,13 +299,20 @@ def run(cache_manifest: Path) -> dict[str, Any]:
         }
         for name, (parent, child, mapper) in definitions.items()
     }
+    shared_siglip = compare_shared_siglip_displacements(
+        snapshots["google/siglip-so400m-patch14-224"],
+        snapshots["google/paligemma-3b-pt-224"],
+        snapshots["google/paligemma2-3b-pt-224"],
+    )
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": "GREEN_INSTRUMENT_COMPLETE",
         "mode": "EXACT_CPU_TENSOR_EQUALITY_PREMAPPED_WITH_LOWER_PRECISION_STORAGE_ADJUDICATION",
         "mechanical_revision": "v1 exact-byte results preserved; v2 resolves only observed bf16/fp32 storage crossings by a frozen lower-precision cast",
         "registered_extension": "v3 adds the spec-predeclared displacement map using threshold-free fp64 accumulated relative L2 and cosine",
+        "registered_triadic_extension": "v4 adds the spec-predeclared common-SigLIP displacement cosine, norm ratio, and sign agreement with no threshold",
+        "shared_siglip_displacement": shared_siglip,
         "claim_boundary": "Exact equality establishes retained bytes under the registered map; changed tensors do not by themselves identify training mechanism or causal contribution.",
         "edges": edges,
     }
