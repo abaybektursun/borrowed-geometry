@@ -1,0 +1,25 @@
+{
+  "created_utc": "2026-07-16T21:54:06.476423+00:00",
+  "entries": [
+    {
+      "bytes": 128,
+      "path": "live-plant/result.json",
+      "sha256": "3d7fea1fe366afc0330a4bc696da49b7b7a9b5ac4f3eb0c1262f8a70c161bbce"
+    },
+    {
+      "bytes": 1376256,
+      "path": "live-plant/step-0.bin",
+      "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"
+    },
+    {
+      "bytes": 1376256,
+      "path": "live-plant/step-1.bin",
+      "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"
+    }
+  ],
+  "entry_count": 3,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-lifecycle-live-v13",
+  "total_bytes": 2752640
+}

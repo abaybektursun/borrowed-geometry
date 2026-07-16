@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 72.38485683687031,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-lifecycle-live-v13",
+  "status": "WATCHING",
+  "wall_time_unix": 1784238848.8661356,
+  "worker_id": 45121595
+}

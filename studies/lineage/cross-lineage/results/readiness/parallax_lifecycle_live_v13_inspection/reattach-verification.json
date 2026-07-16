@@ -1,0 +1,9 @@
+{
+  "errors": [],
+  "manifest_sha256": "54d57b61885a8b2b474d944f26a858eb96ed7e49ece6be07aca2b786fa254696",
+  "receipt_sha256": "836752da8ec25cd11679d69a80e8cecde682517fb5b4183f797d4310e4827223",
+  "run_id": "parallax-lifecycle-live-v13",
+  "schema_version": 1,
+  "status": "GREEN",
+  "volume_reattach_verified": true
+}
