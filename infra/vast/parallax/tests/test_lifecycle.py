@@ -19,6 +19,7 @@ from infra.vast.parallax.guarded_launch import (
     _claim_one_shot_authorization,
     _expected_manifest_errors,
     _json_output,
+    _run_idempotent_ssh,
     _normalized_lifecycle_archive,
     _semantic_lifecycle_ready_command,
     _regenerate_remote_instance_api_key,
@@ -50,6 +51,7 @@ from infra.vast.parallax.lifecycle_supervisor import (
     vast_instance_action,
     verify_persisted_run,
     watchdog,
+    wait_for_execution_release,
 )
 from infra.vast.parallax.storage_rehearsal import VastMutation, rehearse
 
@@ -60,7 +62,7 @@ ROOT = Path(__file__).resolve().parents[4]
 def test_lifecycle_plants_all_green(tmp_path: Path):
     packet = run_plants(tmp_path / "plants.json")
     assert packet["status"] == "GREEN"
-    assert len(packet["cases"]) == 8
+    assert len(packet["cases"]) == 9
     assert all(row["status"] == "GREEN" for row in packet["cases"].values())
 
 
@@ -131,6 +133,34 @@ def test_bootstrap_lease_reports_renewal_failure():
         with pytest.raises(LifecycleError, match="renewal failed"):
             lease.assert_healthy()
         lease.close()
+
+
+def test_idempotent_arm_marker_retries_transient_ssh_only_within_bound():
+    failed = subprocess.CompletedProcess([], 255, b"", b"transient")
+    green = subprocess.CompletedProcess([], 0, b"", b"")
+    with (
+        patch("infra.vast.parallax.guarded_launch._run", side_effect=[failed, green]) as run,
+        patch("infra.vast.parallax.guarded_launch.time.sleep"),
+    ):
+        assert _run_idempotent_ssh(["ssh", "worker"], "touch /tmp/armed").returncode == 0
+    assert run.call_count == 2
+
+
+def test_execution_release_gate_never_starts_on_timeout(tmp_path: Path):
+    clock = {"now": 0.0}
+
+    def sleep(seconds):
+        clock["now"] += seconds
+
+    assert wait_for_execution_release(
+        tmp_path / "missing.marker",
+        timeout_seconds=5,
+        monotonic=lambda: clock["now"],
+        sleep=sleep,
+    ) is False
+    marker = tmp_path / "released.marker"
+    marker.touch()
+    assert wait_for_execution_release(marker, timeout_seconds=5) is True
 
 
 def test_cleanup_parser_tolerates_vast_non_json_output():
@@ -716,24 +746,24 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v21.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_authorizes_only_one_cheap_non_h100_launch():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json"
+def test_current_spec_authorizes_only_one_v8_volume_inspection():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v21.json"
     spec = validate_frozen_spec(ROOT, spec_path)
-    require_paid_authorization(spec, mode="launch")
+    require_paid_authorization(spec, mode="inspect")
     assert spec["lifecycle_worker_kind"] == "non_h100"
     assert spec["h100_research_authorized"] is False
     with pytest.raises(LifecycleError, match="revoked"):
-        require_paid_authorization(spec, mode="inspect")
+        require_paid_authorization(spec, mode="launch")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="control")
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v21.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -1035,6 +1065,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     lifecycle_key = tmp_path / "lifecycle.key"
     lifecycle_key.write_text("scoped-key\n")
     vast_calls = []
+    run_calls = []
     creation_order = []
     guardian_started = False
     _MockLocalReaper.armed = False
@@ -1050,6 +1081,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
 
     def run(arguments, **_kwargs):
         nonlocal guardian_started
+        run_calls.append(arguments)
         if any("lifecycle_guardian" in str(value) for value in arguments):
             guardian_started = True
         return subprocess.CompletedProcess(arguments, 0, b"", b"")
@@ -1095,13 +1127,22 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
             output=output,
         )
 
-    assert packet["status"] == "SUPERVISOR_ARMED"
+    assert packet["status"] == "SUPERVISOR_RELEASED"
     assert packet["account_ssh_key_mutations"] == 0
     assert packet["bootstrap_ssh_public_key_id"] == 77
     assert packet["relay_ssh_public_key_id"] == 88
     assert packet["scoped_lifecycle_api_key_id"] == 99
     assert creation_order == [10, 20]
     assert guardian_started is True
+    supervisor_index = next(
+        index for index, arguments in enumerate(run_calls)
+        if any("lifecycle_supervisor" in str(value) for value in arguments)
+    )
+    release_index = next(
+        index for index, arguments in enumerate(run_calls)
+        if any("execution-release.marker" in str(value) for value in arguments)
+    )
+    assert supervisor_index < release_index
     assert packet["local_bootstrap_reaper"]["status"] == "HANDED_OFF_TO_REMOTE_GUARDIAN"
     assert output.is_file()
     assert vast_calls == []

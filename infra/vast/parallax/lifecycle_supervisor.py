@@ -44,6 +44,7 @@ class LifecyclePolicy:
     final_sync_attempts: int
     final_sync_settle_seconds: float
     required_sentinels: tuple[str, ...]
+    execution_release_timeout_seconds: float = 30.0
 
     @classmethod
     def from_contract(cls, contract: dict[str, Any]) -> "LifecyclePolicy":
@@ -63,6 +64,9 @@ class LifecyclePolicy:
             final_sync_attempts=int(policy["final_sync_attempts"]),
             final_sync_settle_seconds=float(policy["final_sync_settle_seconds"]),
             required_sentinels=tuple(str(value) for value in policy["required_sentinels"]),
+            execution_release_timeout_seconds=float(
+                policy.get("execution_release_timeout_seconds", 30.0)
+            ),
         )
         if parsed.maximum_runtime_seconds <= 0 or parsed.maximum_runtime_seconds > 24 * 60 * 60:
             raise LifecycleError("maximum runtime must be in (0, 24h]")
@@ -80,6 +84,8 @@ class LifecyclePolicy:
             raise LifecycleError("final sync settle must be in [0, 2] seconds")
         if not parsed.required_sentinels:
             raise LifecycleError("at least one durable result sentinel is required")
+        if not 5 <= parsed.execution_release_timeout_seconds <= 60:
+            raise LifecycleError("execution release timeout must be in [5, 60] seconds")
         for sentinel in parsed.required_sentinels:
             path = PurePosixPath(sentinel)
             if path.is_absolute() or ".." in path.parts:
@@ -678,7 +684,12 @@ def watchdog(
     receipt_path = root / "watchdog.json"
     api_key_file = Path(h100["instance_api_key_file"])
     started = monotonic()
-    hard_deadline = started + policy.maximum_runtime_seconds + policy.heartbeat_timeout_seconds
+    hard_deadline = (
+        started
+        + policy.execution_release_timeout_seconds
+        + policy.maximum_runtime_seconds
+        + policy.heartbeat_timeout_seconds
+    )
     while True:
         if complete_path.is_file():
             packet = {"status": "EXIT_GREEN_SUPERVISOR_COMPLETE", "run_id": policy.run_id}
@@ -729,6 +740,22 @@ def watchdog(
         sleep(min(policy.mirror_interval_seconds, 2.0))
 
 
+def wait_for_execution_release(
+    marker: Path,
+    *,
+    timeout_seconds: float,
+    monotonic=time.monotonic,
+    sleep=time.sleep,
+) -> bool:
+    """Wait for the launcher's explicit phase-two release under a hard bound."""
+    deadline = monotonic() + timeout_seconds
+    while not marker.is_file():
+        if monotonic() >= deadline:
+            return False
+        sleep(min(0.1, max(0.0, deadline - monotonic())))
+    return True
+
+
 def run_gateway(contract_path: Path) -> dict[str, Any]:
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
     policy = validate_runtime_contract(contract)
@@ -741,7 +768,11 @@ def run_gateway(contract_path: Path) -> dict[str, Any]:
             raise LifecycleError(f"supervisor already owns run {policy.run_id}") from error
         backend = GatewayBackend(contract, contract_path)
         backend.probe_worker_ssh()
-        backend.heartbeat({"status": "ARMING", "run_id": policy.run_id, "wall_time_unix": time.time()})
+        backend.heartbeat({
+            "status": "ARMED_WAITING_RELEASE",
+            "run_id": policy.run_id,
+            "wall_time_unix": time.time(),
+        })
         watchdog_log = lock_path.parent / "watchdog.log"
         with watchdog_log.open("ab", buffering=0) as log:
             subprocess.Popen(
@@ -752,11 +783,16 @@ def run_gateway(contract_path: Path) -> dict[str, Any]:
                 start_new_session=True,
             )
         heartbeat_stop = threading.Event()
+        execution_released = threading.Event()
 
         def heartbeat_worker() -> None:
             while not heartbeat_stop.wait(min(policy.mirror_interval_seconds, 1.0)):
                 backend.heartbeat(
-                    {"status": "RUNNING", "run_id": policy.run_id, "wall_time_unix": time.time()}
+                    {
+                        "status": "RUNNING" if execution_released.is_set() else "ARMED_WAITING_RELEASE",
+                        "run_id": policy.run_id,
+                        "wall_time_unix": time.time(),
+                    }
                 )
 
         heartbeat_thread = threading.Thread(
@@ -766,7 +802,26 @@ def run_gateway(contract_path: Path) -> dict[str, Any]:
         )
         heartbeat_thread.start()
         try:
-            packet = supervise(policy, backend)
+            release_marker = backend.state_root / "execution-release.marker"
+            if wait_for_execution_release(
+                release_marker,
+                timeout_seconds=policy.execution_release_timeout_seconds,
+            ):
+                execution_released.set()
+                packet = supervise(policy, backend)
+            else:
+                teardown = backend.stop_h100(reason="execution_release_timeout")
+                packet = {
+                    "schema_version": 1,
+                    "run_id": policy.run_id,
+                    "status": "STOPPED_EXECUTION_NEVER_RELEASED_DISK_PRESERVED",
+                    "job_exit_code": None,
+                    "durability": {"status": "UNPROVEN", "reason": "execution_release_timeout"},
+                    "teardown": teardown,
+                    "mirror_passes": [],
+                    "elapsed_seconds": policy.execution_release_timeout_seconds,
+                }
+                backend.write_receipt(packet)
         finally:
             heartbeat_stop.set()
             heartbeat_thread.join(timeout=2.0)

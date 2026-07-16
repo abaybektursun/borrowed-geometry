@@ -8,7 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from .artifacts import atomic_json
-from .lifecycle_supervisor import LifecycleError, LifecyclePolicy, supervise
+from .lifecycle_supervisor import (
+    LifecycleError,
+    LifecyclePolicy,
+    supervise,
+    wait_for_execution_release,
+)
 
 
 class FakeJob:
@@ -178,6 +183,21 @@ def run(output: Path) -> dict[str, Any]:
         "events": internal_failure.events,
     }
 
+    release_clock = {"value": 0.0}
+
+    def release_sleep(seconds: float) -> None:
+        release_clock["value"] += seconds
+
+    released = wait_for_execution_release(
+        output.parent / "intentionally-missing-execution-release.marker",
+        timeout_seconds=5,
+        monotonic=lambda: release_clock["value"],
+        sleep=release_sleep,
+    )
+    cases["missing_execution_release_never_starts_job"] = {
+        "status": "GREEN" if released is False and release_clock["value"] >= 5 else "RED"
+    }
+
     unsafe_contract = {
         "schema_version": 1,
         "status": "FROZEN_RUNTIME",
@@ -221,6 +241,7 @@ def run(output: Path) -> dict[str, Any]:
             "handled_supervisor_exceptions_stop_immediately": True,
             "exact_complete_first_pass_stops_without_redundant_sync": True,
             "incomplete_exact_set_never_licenses_destroy": True,
+            "missing_phase_two_release_never_starts_job": True,
         },
     }
     atomic_json(output, packet)

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:21:16Z",
+  "program": "parallax",
+  "stage": "lifecycle_v8_volume_inspection_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_CHEAP_GATEWAY_INSPECTION",
+  "scientific_claim": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "tests": {
+    "lifecycle_subsystem": "90 passed",
+    "weight_free_state_machine_plants": "GREEN_9_OF_9",
+    "two_phase_execution_release": "GREEN_LOCAL_ONLY",
+    "missing_release_never_starts_job": "GREEN",
+    "missing_post_arm_heartbeat_stops": "GREEN"
+  },
+  "bound_inputs": {
+    "inspection_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v21.json",
+      "sha256": "0ce3a9d36e0a41d909d3200ea63800a4dc6074f660f2ce6d2533c44091cd7670"
+    },
+    "job_spec_with_exact_expected_bytes": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v8.json",
+      "sha256": "f8ecceabd658c4627727b405b6b68eb13f7855257552cbf86cabb2f588a9b95f"
+    },
+    "v8_red_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v8_red.json",
+      "sha256": "264dbe31aaf70eaa4e8b5068294c53372e73bdc359a5e7cfb9f1f2ff928e1c5c"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v8_inspection_preflight.json",
+      "sha256": "d9e684332ad3e70d1e2d619ba7ca6b554f4d8f8659be7b5e709edc0c89ca1171"
+    }
+  },
+  "inspection_scope": {
+    "run_id": "parallax-lifecycle-live-v8",
+    "creates_gateway_only": true,
+    "creates_worker": false,
+    "H100": false,
+    "gpu_work": false,
+    "expected_artifact_count": 3,
+    "retrieves_terminal_and_failure_logs": true
+  },
+  "cost_bounds": {
+    "gateway_price_ceiling_dph": 0.15,
+    "inspection_deadman_seconds": 180,
+    "destroy_deadman_seconds": 210,
+    "bootstrap_plus_destroy_ceiling_seconds": 510,
+    "absolute_ceiling_usd": 0.02125,
+    "selected_gateway_dph_at_preflight": 0.10014814814814815
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_inspect.json",
+    "exists_before_inspection": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_GATEWAY_ONLY_V8_VOLUME_INSPECTION",
+  "non_promotion_clause": "inspection can diagnose and verify historical bytes but cannot turn the red v8 launch handoff green"
+}

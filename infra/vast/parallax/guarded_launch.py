@@ -54,6 +54,28 @@ def _run(arguments: list[str], *, input_bytes: bytes | None = None, check: bool 
     return subprocess.run(arguments, input=input_bytes, check=check, capture_output=True)
 
 
+def _run_idempotent_ssh(
+    ssh: list[str],
+    command: str,
+    *,
+    attempts: int = 3,
+    retry_seconds: float = 1.0,
+) -> subprocess.CompletedProcess[bytes]:
+    """Retry a side-effect-safe marker command across transient SSH loss."""
+    if not 2 <= attempts <= 5:
+        raise ValueError("idempotent SSH attempts must be in [2, 5]")
+    completed: subprocess.CompletedProcess[bytes] | None = None
+    for attempt in range(1, attempts + 1):
+        completed = _run([*ssh, command], check=False)
+        if completed.returncode == 0:
+            return completed
+        if attempt < attempts:
+            time.sleep(retry_seconds)
+    raise LifecycleError(
+        f"idempotent SSH marker failed after {attempts} attempts; returncode={completed.returncode}"
+    )
+
+
 def _json_output(completed: subprocess.CompletedProcess[bytes]) -> Any:
     text = completed.stdout.decode("utf-8").strip()
     if not text:
@@ -517,7 +539,7 @@ def _semantic_lifecycle_ready_command(
             "launch-registry.json": ["GUARDIAN_ARMED_WORKER_ABSENT"],
         }
     elif kind == "supervisor":
-        rules = {"heartbeat.json": ["ARMING", "RUNNING"]}
+        rules = {"heartbeat.json": ["ARMED_WAITING_RELEASE"]}
     else:
         raise ValueError(kind)
     script = (
@@ -1262,6 +1284,9 @@ def launch(
                     "final_sync_attempts": int(policy["final_sync_attempts"]),
                     "final_sync_settle_seconds": float(policy["final_sync_settle_seconds"]),
                     "required_sentinels": rendered_job["required_sentinels"],
+                    "execution_release_timeout_seconds": float(
+                        policy.get("supervisor_arm_timeout_seconds", 30)
+                    ),
                 },
                 "teardown": {
                     "durability_before_destroy": True,
@@ -1318,14 +1343,28 @@ def launch(
                 time.sleep(1)
             if not armed:
                 raise LifecycleError("detached lifecycle supervisor did not arm")
-            _run([*h100_bootstrap_ssh, "touch /tmp/parallax-lifecycle-armed"])
-            _run([*gateway_ssh, f"touch /tmp/parallax-lifecycle-armed {shlex_quote(volume_run_root + '/lifecycle/armed.marker')}"])
+            _run_idempotent_ssh(
+                h100_bootstrap_ssh,
+                "touch /tmp/parallax-lifecycle-armed",
+            )
+            _run_idempotent_ssh(
+                gateway_ssh,
+                "touch "
+                + " ".join(
+                    shlex_quote(path)
+                    for path in (
+                        "/tmp/parallax-lifecycle-armed",
+                        volume_run_root + "/lifecycle/armed.marker",
+                        volume_run_root + "/lifecycle/execution-release.marker",
+                    )
+                ),
+            )
             for lease in leases:
                 lease.close()
             leases.clear()
             packet = {
                 "schema_version": 1,
-                "status": "SUPERVISOR_ARMED",
+                "status": "SUPERVISOR_RELEASED",
                 "run_id": run_id,
                 "gateway_instance_id": gateway_id,
                 "h100_instance_id": h100_id,

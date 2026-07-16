@@ -86,11 +86,13 @@ def test_guardian_stops_on_stale_supervisor_heartbeat(tmp_path: Path):
     assert packet["reason"] == "stale_supervisor_heartbeat"
 
 
-def test_guardian_hard_runtime_survives_missing_heartbeat_file(tmp_path: Path):
+def test_guardian_stops_after_arm_when_supervisor_heartbeat_never_appears(tmp_path: Path):
     clock = Clock()
     current = policy(tmp_path)
     current.state_root.mkdir(parents=True)
-    (current.state_root / "armed.marker").touch()
+    armed = current.state_root / "armed.marker"
+    armed.touch()
+    os.utime(armed, (0, 0))
     packet = run_guardian(
         current,
         list_instances=lambda _key: [{"id": 123, "label": current.worker_label}],
@@ -99,7 +101,7 @@ def test_guardian_hard_runtime_survives_missing_heartbeat_file(tmp_path: Path):
         wall_time=clock.wall,
         sleep=clock.sleep,
     )
-    assert packet["reason"] == "hard_runtime"
+    assert packet["reason"] == "missing_supervisor_heartbeat"
 
 
 def test_guardian_races_supervisor_on_durable_normal_stop_intent(tmp_path: Path):

@@ -181,6 +181,10 @@ def run_guardian(
                 age = wall_time() - supervisor_heartbeat.stat().st_mtime
                 if age > policy.heartbeat_timeout_seconds:
                     reason = "stale_supervisor_heartbeat"
+            else:
+                armed_age = wall_time() - armed.stat().st_mtime
+                if armed_age > policy.heartbeat_timeout_seconds:
+                    reason = "missing_supervisor_heartbeat"
         if reason is not None:
             stopped = action(instance_id=worker_id, api_key=key, action="stop")
             packet = {

@@ -1,0 +1,120 @@
+{
+  "cases": {
+    "destroy_failure_is_visible": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_final",
+        "durability_proved",
+        "destroy",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "exact_artifacts_retry_only_while_incomplete": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_final",
+        "durability_unproven",
+        "mirror_final",
+        "durability_proved",
+        "destroy",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "failed_job_salvaged_then_destroyed": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_final",
+        "durability_proved",
+        "destroy",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "missing_execution_release_never_starts_job": {
+      "status": "GREEN"
+    },
+    "success_durable_before_destroy": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_final",
+        "durability_proved",
+        "destroy",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "timeout_stops_without_waiting_for_upload": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "stop:hard_runtime_deadline",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "unexpected_exception_stops_immediately": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "stop:supervisor_exception",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "unproven_durability_stops_and_preserves_disk": {
+      "events": [
+        "job_started",
+        "heartbeat",
+        "mirror_live",
+        "heartbeat",
+        "mirror_final",
+        "durability_unproven",
+        "mirror_final",
+        "durability_unproven",
+        "stop:durability_unproven",
+        "receipt"
+      ],
+      "status": "GREEN"
+    },
+    "unsafe_contract_refused": {
+      "status": "GREEN"
+    }
+  },
+  "invariants": {
+    "destroy_requires_green_durability": true,
+    "detached_watchdog_required": true,
+    "endpoint_scoped_lifecycle_API_key_only_on_remote_machines": true,
+    "exact_complete_first_pass_stops_without_redundant_sync": true,
+    "handled_supervisor_exceptions_stop_immediately": true,
+    "hard_deadline_stops_before_any_blocking_salvage": true,
+    "incomplete_exact_set_never_licenses_destroy": true,
+    "job_failure_still_salvages": true,
+    "missing_phase_two_release_never_starts_job": true,
+    "provider_native_TTL_required": true,
+    "unproven_durability_stops_compute_and_preserves_disk": true
+  },
+  "schema_version": 1,
+  "stage": "vast_lifecycle_weight_free_plants",
+  "status": "GREEN"
+}
