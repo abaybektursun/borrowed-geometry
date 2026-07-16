@@ -122,6 +122,23 @@ def validate_runtime_contract(contract: dict[str, Any]) -> LifecyclePolicy:
         prefixes.add(prefix.as_posix())
     if any(sentinel.split("/", 1)[0] not in prefixes for sentinel in policy.required_sentinels):
         raise LifecycleError("every sentinel must belong to a declared durable prefix")
+    expected = contract.get("expected_artifacts")
+    if expected is not None:
+        if not isinstance(expected, dict) or not expected:
+            raise LifecycleError("expected_artifacts must be a nonempty exact-byte map")
+        for relative, binding in expected.items():
+            path = PurePosixPath(str(relative))
+            if path.is_absolute() or ".." in path.parts or not path.parts:
+                raise LifecycleError("unsafe expected artifact path")
+            if path.parts[0] not in prefixes or not isinstance(binding, dict):
+                raise LifecycleError("expected artifact is outside the declared roots")
+            digest = str(binding.get("sha256", ""))
+            if int(binding.get("bytes", -1)) < 0 or len(digest) != 64 or any(
+                character not in "0123456789abcdef" for character in digest
+            ):
+                raise LifecycleError("invalid expected artifact byte binding")
+        if not set(policy.required_sentinels).issubset(expected):
+            raise LifecycleError("every sentinel must have an exact expected byte binding")
     h100 = contract.get("h100", {})
     gateway = contract.get("gateway", {})
     if int(h100.get("instance_id", 0)) <= 0 or int(gateway.get("instance_id", 0)) <= 0:
@@ -214,16 +231,23 @@ def _supervise_inner(policy: LifecyclePolicy, backend: SupervisorBackend) -> dic
     # Continuous mirroring is the durability mechanism. Final sync is only a
     # bounded salvage window; it must never strand an idle paid accelerator.
     finalization_deadline = backend.monotonic() + policy.maximum_finalization_seconds
+    durability: dict[str, Any] | None = None
     for _ in range(policy.final_sync_attempts):
         if backend.monotonic() >= finalization_deadline:
             break
         mirrors.append(
             backend.mirror_once(final=True, deadline_monotonic=finalization_deadline)
         )
+        # Exact durability is a teardown license. Once it is proven there is
+        # no reason to spend another paid second on a redundant mirror pass.
+        durability = backend.prove_durability(job_exit_code=job_exit_code)
+        if durability.get("status") == "GREEN":
+            break
         if policy.final_sync_settle_seconds:
             remaining = max(0.0, finalization_deadline - backend.monotonic())
             backend.sleep(min(policy.final_sync_settle_seconds, remaining))
-    durability = backend.prove_durability(job_exit_code=job_exit_code)
+    if durability is None:
+        durability = backend.prove_durability(job_exit_code=job_exit_code)
     durability_proven = backend.monotonic()
     if durability.get("status") == "GREEN":
         teardown = backend.destroy_h100()
@@ -550,6 +574,27 @@ class GatewayBackend:
         errors = ArtifactManifest.verify(manifest_path, self.artifact_root)
         if errors:
             return {"status": "UNPROVEN", "manifest_errors": errors, "job_exit_code": job_exit_code}
+        expected = self.contract.get("expected_artifacts")
+        if expected is not None:
+            actual = {
+                str(path.relative_to(self.artifact_root)): {
+                    "bytes": path.stat().st_size,
+                    "sha256": sha256_file(path),
+                }
+                for path in files
+            }
+            mismatches = sorted(
+                relative for relative, binding in expected.items()
+                if actual.get(relative) != binding
+            )
+            unexpected = sorted(set(actual) - set(expected))
+            if mismatches or unexpected:
+                return {
+                    "status": "UNPROVEN",
+                    "job_exit_code": job_exit_code,
+                    "expected_artifact_mismatches": mismatches,
+                    "unexpected_artifacts": unexpected,
+                }
         os.sync()
         return {
             "status": "GREEN",

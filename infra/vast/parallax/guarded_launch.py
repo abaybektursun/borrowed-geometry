@@ -386,7 +386,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         minimum_reliability = float(spec.get("nonresearch_min_reliability", 0.98))
         worker_query = (
             f"num_gpus=1 reliability>={minimum_reliability:g} disk_space>={int(spec['h100_disk_gb'])} "
-            "rentable=true rented=false"
+            "rentable=true rented=false static_ip=true direct_port_count>=2"
         )
         worker_rule = "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"
     workers = _rows(
@@ -787,6 +787,15 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         frozen_ceiling_cost = float(spec.get("worker_price_ceiling_dph", 0)) * prearm_seconds / 3600
         if maximum_prearm_cost <= 0 or frozen_ceiling_cost > maximum_prearm_cost + 1e-9:
             raise LifecycleError("frozen worker ceiling exceeds the maximum pre-arm cost")
+        minimum_hard_stop = (
+            prearm_seconds
+            + int(spec.get("policy", {}).get("maximum_runtime_seconds", 0))
+            + int(spec.get("policy", {}).get("maximum_finalization_seconds", 0))
+            + int(spec.get("policy", {}).get("heartbeat_timeout_seconds", 0))
+        )
+        hard_stop = int(spec.get("policy", {}).get("maximum_worker_hard_stop_seconds", 0))
+        if not minimum_hard_stop <= hard_stop <= minimum_hard_stop + 30:
+            raise LifecycleError("worker hard STOP must tightly cover only the frozen lifecycle windows")
         if int(spec.get("authorized_volume_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
@@ -1095,7 +1104,8 @@ def launch(
         try:
             policy = spec["policy"]
             gateway_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"]) + 300
-            h100_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"])
+            guardian_hard_seconds = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"])
+            worker_hard_stop_seconds = int(policy["maximum_worker_hard_stop_seconds"])
             gateway_arguments = [
                 "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
                 "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
@@ -1103,7 +1113,7 @@ def launch(
             ]
             h100_arguments = [
                 "--image", str(spec["image"]), "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
-                "--cancel-unavail", "--label", f"parallax-h100-{run_id}",
+                "--cancel-unavail", "--label", f"parallax-worker-{run_id}",
                 "--onstart-cmd", _persist_instance_label_onstart(),
             ]
 
@@ -1159,13 +1169,13 @@ def launch(
                 "schema_version": 1,
                 "status": "FROZEN_GUARDIAN",
                 "run_id": run_id,
-                "worker_label": f"parallax-h100-{run_id}",
+                "worker_label": f"parallax-worker-{run_id}",
                 "state_root": f"{volume_run_root}/lifecycle",
                 "api_key_file": lifecycle_secret,
                 "discovery_timeout_seconds": int(policy["bootstrap_timeout_seconds"]),
                 "prearm_timeout_seconds": int(policy.get("maximum_worker_prearm_seconds", 120)),
                 "heartbeat_timeout_seconds": int(policy["heartbeat_timeout_seconds"]),
-                "hard_runtime_seconds": h100_ttl,
+                "hard_runtime_seconds": guardian_hard_seconds,
                 "poll_seconds": 1.0,
             }
             from .lifecycle_guardian import GuardianPolicy
@@ -1214,7 +1224,7 @@ def launch(
                 scoped_deadman_command(
                     instance_id=h100_id,
                     key_path=h100_local_secret,
-                    seconds=h100_ttl,
+                    seconds=worker_hard_stop_seconds,
                     action="stop",
                 ) + " " + scoped_deadman_command(
                     instance_id=h100_id,
@@ -1273,6 +1283,7 @@ def launch(
                 },
                 "job": rendered_job["job"],
                 "artifacts": {"roots": rendered_job["artifact_roots"]},
+                "expected_artifacts": job_spec.get("expected_artifacts"),
                 "source": {
                     "frozen_spec_sha256": sha256_file(spec_path),
                     "job_spec_sha256": sha256_file(job_spec_path),

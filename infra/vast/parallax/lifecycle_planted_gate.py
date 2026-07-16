@@ -37,12 +37,15 @@ class FakeBackend:
         exit_code: int | None,
         exit_after_polls: int = 1,
         durability_green: bool = True,
+        durability_green_after_proofs: int = 1,
         destroy_green: bool = True,
         mirror_error: bool = False,
     ):
         self.exit_code = exit_code
         self.exit_after_polls = exit_after_polls
         self.durability_green = durability_green
+        self.durability_green_after_proofs = durability_green_after_proofs
+        self.durability_proofs = 0
         self.destroy_green = destroy_green
         self.mirror_error = mirror_error
         self.clock = 0.0
@@ -65,8 +68,10 @@ class FakeBackend:
         return {"final": final, "copied_count": 1}
 
     def prove_durability(self, *, job_exit_code: int) -> dict[str, Any]:
-        self.events.append("durability_proved" if self.durability_green else "durability_unproven")
-        return {"status": "GREEN" if self.durability_green else "UNPROVEN", "job_exit_code": job_exit_code}
+        self.durability_proofs += 1
+        green = self.durability_green and self.durability_proofs >= self.durability_green_after_proofs
+        self.events.append("durability_proved" if green else "durability_unproven")
+        return {"status": "GREEN" if green else "UNPROVEN", "job_exit_code": job_exit_code}
 
     def destroy_h100(self) -> dict[str, Any]:
         self.events.append("destroy")
@@ -109,8 +114,24 @@ def run(output: Path) -> dict[str, Any]:
     cases["success_durable_before_destroy"] = {
         "status": "GREEN" if success_packet["status"] == "DURABLE_AND_DESTROYED"
         and success.events.index("durability_proved") < success.events.index("destroy")
-        and success.events.index("destroy") < success.events.index("receipt") else "RED",
+        and success.events.index("destroy") < success.events.index("receipt")
+        and success.events.count("mirror_final") == 1 else "RED",
         "events": success.events,
+    }
+
+    incomplete_first_pass = FakeBackend(
+        exit_code=0,
+        durability_green=True,
+        durability_green_after_proofs=2,
+    )
+    incomplete_packet = supervise(_policy(), incomplete_first_pass)
+    cases["exact_artifacts_retry_only_while_incomplete"] = {
+        "status": "GREEN" if incomplete_packet["status"] == "DURABLE_AND_DESTROYED"
+        and incomplete_first_pass.events.count("mirror_final") == 2
+        and incomplete_first_pass.events.index("durability_unproven")
+        < incomplete_first_pass.events.index("durability_proved")
+        < incomplete_first_pass.events.index("destroy") else "RED",
+        "events": incomplete_first_pass.events,
     }
 
     failed_job = FakeBackend(exit_code=7, exit_after_polls=1)
@@ -198,6 +219,8 @@ def run(output: Path) -> dict[str, Any]:
             "provider_native_TTL_required": True,
             "endpoint_scoped_lifecycle_API_key_only_on_remote_machines": True,
             "handled_supervisor_exceptions_stop_immediately": True,
+            "exact_complete_first_pass_stops_without_redundant_sync": True,
+            "incomplete_exact_set_never_licenses_destroy": True,
         },
     }
     atomic_json(output, packet)

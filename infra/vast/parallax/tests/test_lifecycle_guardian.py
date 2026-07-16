@@ -31,7 +31,7 @@ def policy(tmp_path: Path, **overrides) -> GuardianPolicy:
     secret.chmod(0o600)
     values = {
         "run_id": "test-run",
-        "worker_label": "parallax-h100-test-run",
+        "worker_label": "parallax-worker-test-run",
         "state_root": tmp_path / "state",
         "api_key_file": secret,
         "discovery_timeout_seconds": 30,
@@ -54,7 +54,7 @@ def test_guardian_stops_discovered_worker_if_supervisor_never_arms(tmp_path: Pat
 
     packet = run_guardian(
         policy(tmp_path),
-        list_instances=lambda _key: [{"id": 123, "label": "parallax-h100-test-run"}],
+        list_instances=lambda _key: [{"id": 123, "label": "parallax-worker-test-run"}],
         action=action,
         monotonic=clock.monotonic,
         wall_time=clock.wall,

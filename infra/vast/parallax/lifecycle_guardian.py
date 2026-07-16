@@ -42,7 +42,7 @@ class GuardianPolicy:
             hard_runtime_seconds=int(contract["hard_runtime_seconds"]),
             poll_seconds=float(contract["poll_seconds"]),
         )
-        if not parsed.run_id or parsed.worker_label != f"parallax-h100-{parsed.run_id}":
+        if not parsed.run_id or parsed.worker_label != f"parallax-worker-{parsed.run_id}":
             raise LifecycleError("guardian label is not bound to run_id")
         if not parsed.state_root.is_absolute() or not parsed.api_key_file.is_absolute():
             raise LifecycleError("guardian paths must be absolute")

@@ -60,7 +60,7 @@ ROOT = Path(__file__).resolve().parents[4]
 def test_lifecycle_plants_all_green(tmp_path: Path):
     packet = run_plants(tmp_path / "plants.json")
     assert packet["status"] == "GREEN"
-    assert len(packet["cases"]) == 7
+    assert len(packet["cases"]) == 8
     assert all(row["status"] == "GREEN" for row in packet["cases"].values())
 
 
@@ -558,6 +558,12 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
         },
         "job": {"execution_site": "h100", "cwd": "/tmp", "command": ["true"]},
         "artifacts": {"roots": [{"remote_root": str(remote_root), "durable_prefix": "result"}]},
+        "expected_artifacts": {
+            "result/result.json": {
+                "bytes": remote.stat().st_size,
+                "sha256": __import__("hashlib").sha256(remote.read_bytes()).hexdigest(),
+            }
+        },
     }
     contract_path = tmp_path / "contract.json"
     contract_path.write_text(json.dumps(contract))
@@ -588,6 +594,13 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
     assert durable.read_bytes() == remote.read_bytes()
     proof = backend.prove_durability(job_exit_code=0)
     assert proof["status"] == "GREEN" and proof["entry_count"] == 1
+    extra = run_root / "artifacts/result/unexpected.bin"
+    extra.write_bytes(b"unexpected")
+    refused = backend.prove_durability(job_exit_code=0)
+    assert refused["status"] == "UNPROVEN"
+    assert refused["unexpected_artifacts"] == ["result/unexpected.bin"]
+    extra.unlink()
+    assert backend.prove_durability(job_exit_code=0)["status"] == "GREEN"
     backend.write_receipt({
         "status": "DURABLE_AND_DESTROYED",
         "run_id": "mirror-test",
@@ -703,15 +716,16 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_refreezes_every_paid_action_after_v7_red():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json"
+def test_current_spec_authorizes_only_one_cheap_non_h100_launch():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json"
     spec = validate_frozen_spec(ROOT, spec_path)
-    with pytest.raises(LifecycleError, match="revoked"):
-        require_paid_authorization(spec, mode="launch")
+    require_paid_authorization(spec, mode="launch")
+    assert spec["lifecycle_worker_kind"] == "non_h100"
+    assert spec["h100_research_authorized"] is False
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
     with pytest.raises(LifecycleError, match="revoked"):
@@ -719,7 +733,7 @@ def test_current_spec_refreezes_every_paid_action_after_v7_red():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -829,6 +843,30 @@ def test_launcher_itself_selects_cheapest_distinct_live_offers():
     assert receipt["all_regions"] is True
 
 
+def test_nonresearch_worker_uses_same_direct_connectivity_gate_as_h100():
+    spec = {
+        "gateway_disk_gb": 10,
+        "h100_disk_gb": 10,
+        "h100_research_authorized": False,
+        "lifecycle_worker_kind": "non_h100",
+        "nonresearch_min_reliability": 0.99,
+    }
+    queries = []
+
+    def vast(*args):
+        if args[:2] == ("show", "volumes"):
+            return [{"id": 44, "machine_id": 9}]
+        queries.append(args[2])
+        if "machine_id=9" in args[2]:
+            return [{"id": 1, "gpu_name": "T4", "dph_total": 0.1, "reliability": 0.99}]
+        return [{"id": 2, "gpu_name": "RTX 3060", "dph_total": 0.05, "reliability": 0.999}]
+
+    with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
+        receipt = select_live_offers(spec=spec, volume_id=44)
+    assert "static_ip=true" in receipt["worker_query"]
+    assert "direct_port_count>=2" in receipt["worker_query"]
+
+
 def test_research_market_selection_is_h100_only_and_cost_sorted():
     spec = {"gateway_disk_gb": 10, "h100_disk_gb": 100, "h100_research_authorized": True}
 
@@ -895,6 +933,7 @@ def _launch_spec_and_job():
             "bootstrap_orphan_grace_seconds": 30,
             "maximum_runtime_seconds": 60,
             "maximum_worker_prearm_seconds": 30,
+            "maximum_worker_hard_stop_seconds": 100,
             "scoped_stop_proof_seconds": 5,
             "mirror_interval_seconds": 1,
             "heartbeat_timeout_seconds": 5,
