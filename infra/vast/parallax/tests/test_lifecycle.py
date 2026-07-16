@@ -20,6 +20,7 @@ from infra.vast.parallax.guarded_launch import (
     _validated_bootstrap_ssh_key,
     _validated_registered_ssh_key,
     launch,
+    probe_gateway_controls,
     require_paid_authorization,
     prearm_deadline_onstart,
     select_live_offers,
@@ -464,21 +465,22 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v3.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_active_lifecycle_freeze_revokes_all_paid_launches():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v3.json"
+def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
+    require_paid_authorization(spec, mode="control")
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v3.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json"
     payload = json.loads(source.read_text())
     payload["h100_research_authorized"] = True
     candidate = tmp_path / "research-spec.json"
@@ -720,3 +722,50 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert creation_order == [10, 20]
     assert output.is_file()
     assert vast_calls == []
+
+
+def test_gateway_control_probe_proves_relay_get_stop_then_account_cleanup(tmp_path: Path):
+    spec, _job, market = _launch_spec_and_job()
+    spec["paid_control_probe_authorized"] = True
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text("{}\n")
+    claim = tmp_path / "claim.json"
+    claim.write_text("{}\n")
+    output = tmp_path / "control.json"
+    vast_calls = []
+
+    class Lease:
+        def __init__(self, _ssh):
+            pass
+
+        def close(self):
+            pass
+
+    completed = subprocess.CompletedProcess([], 0, b"", b"")
+    with (
+        patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
+        patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap"),
+        patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay"),
+        patch("infra.vast.parallax.guarded_launch._create_instance", return_value={"new_contract": 303}),
+        patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
+        patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
+        patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
+        patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="INSTANCE-SECRET-VALUE"),
+        patch("infra.vast.parallax.guarded_launch.vast_instance_probe", return_value={"status": "GREEN", "attempts": 1}),
+        patch("infra.vast.parallax.guarded_launch.vast_instance_action", return_value={"status": "STOPPED", "attempts": 1}),
+        patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
+    ):
+        packet = probe_gateway_controls(
+            root=ROOT,
+            spec_path=spec_path,
+            volume_id=44,
+            output=output,
+        )
+
+    assert packet["status"] == "GREEN"
+    assert packet["relay_ssh"] == "GREEN"
+    assert packet["per_instance_STOP"]["status"] == "STOPPED"
+    assert ("destroy", "instance", "303") in vast_calls
+    assert output.is_file()

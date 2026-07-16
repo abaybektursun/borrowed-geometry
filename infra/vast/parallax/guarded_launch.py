@@ -22,7 +22,12 @@ from pathlib import Path
 from typing import Any
 
 from .artifacts import atomic_json, sha256_file
-from .lifecycle_supervisor import LifecycleError, validate_runtime_contract
+from .lifecycle_supervisor import (
+    LifecycleError,
+    validate_runtime_contract,
+    vast_instance_action,
+    vast_instance_probe,
+)
 
 
 LIFECYCLE_SOURCE_FILES = (
@@ -451,6 +456,13 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one dedicated registered relay key")
+    if spec.get("paid_control_probe_authorized") is True:
+        if int(spec.get("authorized_volume_id", 0)) <= 0:
+            raise LifecycleError("paid control probe must bind one persistent volume")
+        if float(spec.get("gateway_price_ceiling_dph", 0)) <= 0:
+            raise LifecycleError("paid control probe must bind a gateway price ceiling")
+        if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
+            raise LifecycleError("paid control probe must bind one dedicated registered relay key")
     plant = spec.get("required_plant", {})
     plant_path = root / plant.get("path", "")
     if not plant_path.is_file() or sha256_file(plant_path) != plant.get("sha256"):
@@ -464,7 +476,11 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError(f"frozen lifecycle implementation changed: {name}")
     if not spec.get("implementation"):
         raise LifecycleError("lifecycle spec does not bind its implementation")
-    for mode, field in (("launch", "paid_launch_authorized"), ("inspect", "paid_inspection_authorized")):
+    for mode, field in (
+        ("launch", "paid_launch_authorized"),
+        ("inspect", "paid_inspection_authorized"),
+        ("control", "paid_control_probe_authorized"),
+    ):
         if spec.get(field) is True:
             authorization = spec.get("one_shot_authorization", {})
             claim_path = authorization.get("claim_paths", {}).get(mode)
@@ -499,7 +515,11 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
 
 
 def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
-    field = {"launch": "paid_launch_authorized", "inspect": "paid_inspection_authorized"}.get(mode)
+    field = {
+        "launch": "paid_launch_authorized",
+        "inspect": "paid_inspection_authorized",
+        "control": "paid_control_probe_authorized",
+    }.get(mode)
     if field is None:
         raise ValueError(mode)
     if spec.get(field) is not True:
@@ -518,6 +538,13 @@ def _enforce_market_budget(spec: dict[str, Any], market: dict[str, Any]) -> None
     gateway_ceiling = float(spec.get("gateway_price_ceiling_dph", 0))
     if worker_ceiling <= 0 or worker > worker_ceiling:
         raise LifecycleError(f"selected worker price {worker:g}/h exceeds frozen ceiling {worker_ceiling:g}/h")
+    if gateway_ceiling <= 0 or gateway > gateway_ceiling:
+        raise LifecycleError(f"selected gateway price {gateway:g}/h exceeds frozen ceiling {gateway_ceiling:g}/h")
+
+
+def _enforce_gateway_budget(spec: dict[str, Any], market: dict[str, Any]) -> None:
+    gateway = float(market["selected_gateway"].get("dph_total", float("inf")))
+    gateway_ceiling = float(spec.get("gateway_price_ceiling_dph", 0))
     if gateway_ceiling <= 0 or gateway > gateway_ceiling:
         raise LifecycleError(f"selected gateway price {gateway:g}/h exceeds frozen ceiling {gateway_ceiling:g}/h")
 
@@ -751,6 +778,117 @@ def launch(
                 _vast("destroy", "instance", str(instance_id), check=False)
 
 
+def probe_gateway_controls(
+    *,
+    root: Path,
+    spec_path: Path,
+    volume_id: int,
+    output: Path,
+) -> dict[str, Any]:
+    """Prove relay SSH and per-instance API control without renting an H100."""
+    spec = validate_frozen_spec(root, spec_path)
+    require_paid_authorization(spec, mode="control")
+    _validate_paid_target(spec, volume_id=volume_id)
+    authorization_claim = _claim_one_shot_authorization(
+        root=root, spec_path=spec_path, spec=spec, mode="control"
+    )
+    market = select_live_offers(spec=spec, volume_id=volume_id)
+    _enforce_gateway_budget(spec, market)
+    gateway_offer_id = int(market["selected_gateway"]["id"])
+    bootstrap_key = _validated_bootstrap_ssh_key(spec)
+    relay_key = _validated_registered_ssh_key(spec, role="relay")
+    instance_id: int | None = None
+    lease: BootstrapLease | None = None
+    market_path = output.with_name(output.stem + ".market.json")
+    atomic_json(market_path, market)
+    try:
+        policy = spec["policy"]
+        onstart = ttl_onstart(action="destroy", seconds=300) + " " + bootstrap_guard_onstart(
+            action="destroy",
+            seconds=int(policy["bootstrap_orphan_grace_seconds"]),
+        )
+        created = _create_instance(
+            gateway_offer_id,
+            [
+                "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]),
+                "--ssh", "--direct", "--cancel-unavail", "--link-volume", str(volume_id),
+                "--mount-path", str(spec["volume_mount"]), "--label", "parallax-control-probe",
+                "--onstart-cmd", onstart,
+            ],
+        )
+        instance_id = int(created["new_contract"])
+        row = wait_ssh(
+            instance_id,
+            bootstrap_key,
+            timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
+        )
+        bootstrap_ssh = _ssh_base(row, bootstrap_key)
+        lease = BootstrapLease(bootstrap_ssh)
+        relay = _run([*_ssh_base(row, relay_key), "true"], check=False)
+        if relay.returncode != 0:
+            raise LifecycleError("dedicated registered relay key was rejected by Vast SSH")
+        remote_get = _run(
+            [
+                *bootstrap_ssh,
+                "set -eu; test -f /etc/environment && . /etc/environment; "
+                "curl -fsS --connect-timeout 3 --max-time 10 "
+                "-H \"Authorization: Bearer $CONTAINER_API_KEY\" "
+                "\"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\" >/dev/null",
+            ],
+            check=False,
+        )
+        if remote_get.returncode != 0:
+            raise LifecycleError("container-injected API key failed remote read-only probe")
+        instance_key = _read_remote_instance_api_key(bootstrap_ssh)
+        local_get = vast_instance_probe(instance_id=instance_id, api_key=instance_key)
+        if local_get.get("status") != "GREEN":
+            raise LifecycleError("container-injected API key failed local read-only probe")
+        lease.close()
+        lease = None
+        stopped = vast_instance_action(instance_id=instance_id, api_key=instance_key, action="stop")
+        if stopped.get("status") != "STOPPED":
+            raise LifecycleError("container-injected API key failed live STOP proof")
+        packet = {
+            "schema_version": 1,
+            "status": "GREEN",
+            "stage": "vast_gateway_control_probe",
+            "instance_id": instance_id,
+            "gpu_work": False,
+            "relay_ssh": "GREEN",
+            "remote_read_only_API_probe": "GREEN",
+            "local_read_only_API_probe": local_get,
+            "per_instance_STOP": stopped,
+            "authorization_claim": str(authorization_claim),
+            "authorization_claim_sha256": sha256_file(authorization_claim),
+            "market_receipt": str(market_path),
+            "market_receipt_sha256": sha256_file(market_path),
+            "gateway_dph_total": market["selected_gateway"].get("dph_total"),
+            "account_destroy_requested_in_finally": True,
+        }
+        atomic_json(output, packet)
+        return packet
+    except Exception as error:
+        atomic_json(
+            output,
+            {
+                "schema_version": 1,
+                "status": "RED",
+                "stage": "vast_gateway_control_probe",
+                "instance_id": instance_id,
+                "gpu_work": False,
+                "failure": {"type": type(error).__name__, "message": str(error)[:1000]},
+                "authorization_claim": str(authorization_claim),
+                "account_destroy_requested_in_finally": True,
+            },
+        )
+        raise
+    finally:
+        if lease is not None:
+            lease.close()
+        if instance_id is not None:
+            _vast("destroy", "instance", str(instance_id), check=False)
+
+
 def inspect_persisted_run(
     *,
     root: Path,
@@ -874,6 +1012,11 @@ def main() -> int:
     launch_parser.add_argument("--job-spec", type=Path, required=True)
     launch_parser.add_argument("--volume-id", type=int, required=True)
     launch_parser.add_argument("--output", type=Path, required=True)
+    control_parser = subparsers.add_parser("control-probe")
+    control_parser.add_argument("--root", type=Path, required=True)
+    control_parser.add_argument("--spec", type=Path, required=True)
+    control_parser.add_argument("--volume-id", type=int, required=True)
+    control_parser.add_argument("--output", type=Path, required=True)
     inspect_parser = subparsers.add_parser("inspect")
     inspect_parser.add_argument("--root", type=Path, required=True)
     inspect_parser.add_argument("--spec", type=Path, required=True)
@@ -886,6 +1029,13 @@ def main() -> int:
             root=args.root.resolve(),
             spec_path=args.spec.resolve(),
             job_spec_path=args.job_spec.resolve(),
+            volume_id=args.volume_id,
+            output=args.output.resolve(),
+        )
+    elif args.command == "control-probe":
+        packet = probe_gateway_controls(
+            root=args.root.resolve(),
+            spec_path=args.spec.resolve(),
             volume_id=args.volume_id,
             output=args.output.resolve(),
         )

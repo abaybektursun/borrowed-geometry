@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:35:00Z",
+  "program": "parallax",
+  "stage": "gateway_control_v1_preauthorization",
+  "status": "GREEN_AUTHORIZE_ONE_SUBCENT_CONTROL_PROBE",
+  "scientific_claim": false,
+  "H100_authorized": false,
+  "gpu_work_authorized": false,
+  "local_tests": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 58,
+    "failed": 0
+  },
+  "account_preflight": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "bootstrap_key_id": 694010,
+    "dedicated_relay_key_id": 1100765
+  },
+  "cost_boundary": {
+    "gateway_price_ceiling_dph": 0.15,
+    "provider_TTL_seconds": 300,
+    "maximum_ceiling_cost_usd": 0.0125
+  },
+  "questions_settled_by_this_probe_only": [
+    "does the pre-registered relay key cross Vast SSH proxy",
+    "does the container-injected per-instance key pass remote GET",
+    "does it pass controller GET",
+    "does it STOP its live instance"
+  ],
+  "hard_boundary": "one cheap volume gateway; no H100 creation, model access, CUDA use, science, inspection, or retry"
+}
