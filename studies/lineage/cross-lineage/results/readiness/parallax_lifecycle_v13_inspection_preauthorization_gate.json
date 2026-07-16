@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:57:11Z",
+  "program": "parallax",
+  "stage": "lifecycle_v13_volume_inspection_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_CHEAP_GATEWAY_INSPECTION",
+  "scientific_claim": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "tests": {
+    "lifecycle_subsystem": "100 passed",
+    "frozen_spec_validation": "GREEN",
+    "paid_launch_revoked": true,
+    "paid_inspection_one_shot": true,
+    "inspection_claim_absent": true
+  },
+  "bound_inputs": {
+    "inspection_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v29.json",
+      "sha256": "a8ccfa7b1e992b36145c4439b62b39707058646bf2475152c3744b6046601680"
+    },
+    "job_spec_with_exact_expected_bytes": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v13.json",
+      "sha256": "4a6f338ca8bbd5a6becb7c7eef7dbf01efadf1e99ff88078bebfc4b59888142b"
+    },
+    "provisional_release_evidence": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_release_provisional.json",
+      "sha256": "07b2ba4fd91804a549a77db6533da5ac7fc527da24d22832013cd201a21e2fdc"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v13_inspection_market_preflight.json",
+      "sha256": "47eb02035a26bdcf49e8298338f66ee3c7bffd4750094ccd327412854e8fdd76"
+    }
+  },
+  "inspection_scope": {
+    "run_id": "parallax-lifecycle-live-v13",
+    "creates_gateway_only": true,
+    "creates_worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "expected_artifact_count": 3,
+    "retrieves_terminal_and_failure_logs": true,
+    "verifies_stop_before_destroy_evidence": true
+  },
+  "cost_bounds": {
+    "gateway_price_ceiling_dph": 0.15,
+    "selected_gateway_dph_at_preflight": 0.10014814814814815,
+    "bootstrap_timeout_seconds": 300,
+    "inspection_deadman_seconds": 180,
+    "destroy_deadman_seconds": 210,
+    "bootstrap_plus_destroy_ceiling_seconds": 510,
+    "frozen_absolute_ceiling_usd": 0.02125,
+    "selected_offer_ceiling_usd": 0.014188
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v13_inspect.json",
+    "exists_before_inspection": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_GATEWAY_ONLY_V13_VOLUME_INSPECTION",
+  "promotion_rule": "Only exact artifact bytes plus a green terminal lifecycle receipt and account-zero can promote the lifecycle mechanism; inspection failure cannot trigger a retry."
+}
