@@ -1,0 +1,53 @@
+{
+  "all_regions": true,
+  "created_utc": "2026-07-16T20:30:30.997646+00:00",
+  "excluded_worker_machine_ids": [
+    27179,
+    27182,
+    45392,
+    59378
+  ],
+  "excluded_worker_offer_ids": [
+    40179473
+  ],
+  "gateway_candidate_count": 1,
+  "gateway_query": "machine_id=45990 num_gpus=1 rentable=true rented=false disk_space>=10",
+  "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+  "mutation": "none_read_only",
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "selected_gateway": {
+    "cuda_max_good": 13.1,
+    "direct_port_count": 124,
+    "dph_total": 0.10014814814814815,
+    "driver_version": "590.48.01",
+    "geolocation": "Norway, NO",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 32178464,
+    "machine_id": 45990,
+    "num_gpus": 1,
+    "reliability": 0.9981131,
+    "static_ip": false,
+    "verification": "verified"
+  },
+  "selected_worker": {
+    "cuda_max_good": 12.8,
+    "direct_port_count": 49,
+    "dph_total": 0.06770370370370371,
+    "driver_version": "570.169",
+    "geolocation": "New Zealand, NZ",
+    "gpu_name": "RTX 3060 laptop",
+    "gpu_ram": 12288,
+    "id": 36048954,
+    "machine_id": 40568,
+    "num_gpus": 1,
+    "reliability": 0.9970351,
+    "static_ip": true,
+    "verification": "verified"
+  },
+  "volume_id": 45042496,
+  "worker_candidate_count": 93,
+  "worker_query": "num_gpus=1 reliability>=0.99 disk_space>=10 rentable=true rented=false static_ip=true direct_port_count>=2",
+  "worker_selection_rule": "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"
+}

@@ -511,22 +511,38 @@ def wait_ssh(
     )
 
 
-def _ssh_base(row: dict[str, Any], key: Path) -> list[str]:
+def _ssh_base(
+    row: dict[str, Any], key: Path, *, control_path: Path | None = None
+) -> list[str]:
     host = str(row.get("ssh_host") or row.get("public_ipaddr"))
     port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
-    return [
+    command = [
         "ssh", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10", "-p", str(port), f"root@{host}",
+        "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10",
     ]
+    if control_path is not None:
+        command.extend([
+            "-o", "ControlMaster=auto", "-o", "ControlPersist=60",
+            "-o", f"ControlPath={control_path}",
+        ])
+    return [*command, "-p", str(port), f"root@{host}"]
 
 
-def _scp_base(row: dict[str, Any], key: Path) -> list[str]:
+def _scp_base(
+    row: dict[str, Any], key: Path, *, control_path: Path | None = None
+) -> list[str]:
     host = str(row.get("ssh_host") or row.get("public_ipaddr"))
     port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
-    return [
+    command = [
         "scp", "-q", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null", "-P", str(port),
+        "-o", "UserKnownHostsFile=/dev/null",
     ]
+    if control_path is not None:
+        command.extend([
+            "-o", "ControlMaster=auto", "-o", "ControlPersist=60",
+            "-o", f"ControlPath={control_path}",
+        ])
+    return [*command, "-P", str(port)]
 
 
 def _semantic_lifecycle_ready_command(
@@ -1139,7 +1155,9 @@ def launch(
                 "--onstart-cmd", _persist_instance_label_onstart(),
             ]
 
-            def create_and_wait(offer_id: int, arguments: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+            def create_and_wait(
+                offer_id: int, arguments: list[str]
+            ) -> tuple[dict[str, Any], dict[str, Any], list[str], Path]:
                 response = _create_instance(offer_id, arguments)
                 instance_id = int(response["new_contract"])
                 created.append(instance_id)
@@ -1149,8 +1167,10 @@ def launch(
                     timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
                     health_check=lambda: [lease.assert_healthy() for lease in leases],
                 )
-                leases.append(BootstrapLease(_ssh_base(row, bootstrap_key)))
-                return response, row
+                control_path = temporary_path / f"bootstrap-{instance_id}.sock"
+                ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
+                leases.append(BootstrapLease(ssh))
+                return response, row, ssh, control_path
 
             # Arm the only pre-SSH cleanup layer before the first paid create
             # request.  It owns only this run's exact gateway label.
@@ -1164,15 +1184,19 @@ def launch(
 
             # No paid worker may exist until the independent cheap guardian is
             # running from the persistent volume with the scoped lifecycle key.
-            gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
+            gateway_create, gateway_row, gateway_ssh, gateway_control = create_and_wait(
+                gateway_offer_id, gateway_arguments
+            )
             gateway_id = int(gateway_create["new_contract"])
-            gateway_ssh = _ssh_base(gateway_row, bootstrap_key)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
             remote_bootstrap = f"/tmp/parallax-lifecycle-{run_id}"
             volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
             _run([*gateway_ssh, f"mkdir -p {shlex_quote(remote_bootstrap)} /opt/parallax-lifecycle"])
-            _run([*_scp_base(gateway_row, bootstrap_key), str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
+            gateway_scp = _scp_base(
+                gateway_row, bootstrap_key, control_path=gateway_control
+            )
+            _run([*gateway_scp, str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
             _run([*gateway_ssh, f"tar -C /opt/parallax-lifecycle -xzf {remote_bootstrap}/lifecycle.tar.gz"])
             lifecycle_secret = f"{remote_bootstrap}/scoped-lifecycle.key"
             _write_remote_secret(
@@ -1206,7 +1230,7 @@ def launch(
             guardian_path = temporary_path / "guardian-contract.json"
             atomic_json(guardian_path, guardian_contract)
             remote_guardian = f"{remote_bootstrap}/guardian-contract.json"
-            _run([*_scp_base(gateway_row, bootstrap_key), str(guardian_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_guardian}"])
+            _run([*gateway_scp, str(guardian_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_guardian}"])
             guardian_command = (
                 f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
                 f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_guardian "
@@ -1232,9 +1256,10 @@ def launch(
             local_reaper_receipt = local_reaper.handoff(run_id=run_id)
             local_reaper_handed_off = True
 
-            h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
+            h100_create, h100_row, h100_bootstrap_ssh, _h100_control = create_and_wait(
+                h100_offer_id, h100_arguments
+            )
             h100_id = int(h100_create["new_contract"])
-            h100_bootstrap_ssh = _ssh_base(h100_row, bootstrap_key)
             h100_local_secret = f"{remote_bootstrap}/h100-local-lifecycle.key"
             _write_remote_secret(
                 h100_bootstrap_ssh,
@@ -1318,7 +1343,7 @@ def launch(
             runtime_path = temporary_path / "runtime-contract.json"
             atomic_json(runtime_path, runtime_contract)
             remote_contract = f"{remote_bootstrap}/runtime-contract.json"
-            _run([*_scp_base(gateway_row, bootstrap_key), str(runtime_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_contract}"])
+            _run([*gateway_scp, str(runtime_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_contract}"])
             supervisor_command = (
                 f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
                 f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_supervisor "
@@ -1589,7 +1614,8 @@ def inspect_persisted_run(
                 bootstrap_key,
                 timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
             )
-            ssh = _ssh_base(row, bootstrap_key)
+            control_path = temporary_path / f"inspection-{instance_id}.sock"
+            ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
             lease = BootstrapLease(ssh)
             remote_secret = f"/tmp/parallax-inspect-{run_id}/scoped-lifecycle.key"
             _write_remote_secret(
@@ -1619,7 +1645,7 @@ def inspect_persisted_run(
                 target="remote_scoped_deadman",
             )
             reaper_handed_off = True
-            scp = _scp_base(row, bootstrap_key)
+            scp = _scp_base(row, bootstrap_key, control_path=control_path)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
             _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
