@@ -229,3 +229,71 @@ pilot on a g6e.8xlarge therefore consumed the *entire* quota for one GPU's worth
 
 Running now: the Q-cert L0 pilot (3 repeats + the carry_q_bank self-check) and the preflight wiring
 gate, concurrently.
+
+---
+
+## Entry 4 — 2026-07-16 · the preflight earns its keep: three confounds, all mine, all caught pre-fleet
+
+The preflight exists to fail cheaply. It did, three times, and every failure was a defect in **my**
+instrument rather than a fact about the model. Recording each in full — a caught error is a win of the
+process (`feedback_epistemics_truth_seeking`), and two of these would have silently corrupted the
+primary if the gate had been laxer.
+
+### (1) The ppl anchor — an apples-to-oranges comparison (fixed)
+
+`AssertionError: base ppl drifted: 21.356 vs pinned 22.426`. Diagnosed rather than widened:
+`inherit_pg1.ppl_gate` defaults to **n_seq=120**, and the pinned 22.4258 **is** the invcore-FUNC
+artifact measured at that n_seq. I had passed `n_seq=64` — a different wikitext window set, i.e. a
+different quantity. Fix = STENCIL's proven convention: `safe_ppl_gate(n_seq=N_PPL_BATTERY=120)` with a
+5% **relative** tolerance. Not a loosening: the failure this gate exists to catch (sdpa's mishandled
+prefix-LM mask → 36.8 vs 22.4, `reference_paligemma_sdpa_wrong_forward`) is a **64%** error, so 5%
+discriminates it with enormous room. **Result at the anchor's own n_seq: measured 22.425834457 vs
+pinned 22.425828609 — rel 2.6e-07.** The forward reproduces essentially bit-for-bit; the "drift" was
+never in the model.
+
+### (2) A-CLEAVE-7 — the natural update did not live where the projection can act (fixed)
+
+Predicted from the code before the run, then confirmed statically. `stencil_core.mark_full_ft_trainable`
+unfreezes every param matching `layers.N.` — **including the per-layer layernorm gains**. But
+`comwrite_surgery.build_decoder` rebuilds only the 7 PROJ types, and `assert_preserved` *guarantees*
+every non-target key stays **bitwise base**. So a trained layernorm ΔW is **silently dropped by the
+install**: the `ft` cell could never reproduce the trained model, and PROTECT's wiring gate — its
+ground truth — would have failed for a reason having nothing to do with the map.
+
+The fix is not to smuggle the layernorms through the install. It is to define the natural update
+**where the projection can act**: Q is a residual-space operator and `ΔW = ΔW_in + ΔW_off` is defined
+on the projection matrices' residual-facing sides. A layernorm gain is a per-channel scalar — not in
+the decomposable space at all. `cleave_core.mark_grid_trainable` now trains exactly the 126 matrices.
+
+This *strengthens* the instrument: with ΔW fully inside the grid, the `ft` cell must reproduce the
+trained decoder **bit-exactly** (an fp32 round-trip of a bf16 tensor is lossless), so the preflight now
+asserts **weight-level equality** and names any drifted key — a far sharper gate than comparing two
+evals, and one that localises a failure instead of just flagging it.
+
+### (3) A-CLEAVE-8 — OOM, and why the fix is not a recipe change (fixed)
+
+`torch.OutOfMemoryError` on a 48GB L40S during the natural update. The grid is **≈2.0B params** (the
+16384-wide MLP dominates), so grads + AdamW state ≈ 12GB — and at STENCIL's `micro_batch=8` the
+*activations* (8 × ~1000-token 5-shot prompts × a 16384-wide intermediate × 18 layers) exhaust the
+card. Set `FT_RECIPE = RECIPE + micro_batch=2`.
+
+This is explicitly **not** a recipe edit, and the distinction matters because the recipe is frozen:
+`train_with_trajectory` scales each micro-loss by `len(micro)/len(batch)` and accumulates, so the
+gradient — and hence the optimisation — is **mathematically identical**. `micro_batch` changes only the
+memory/compute schedule. (A-STENCIL-9 established the recipe is load-bearing; this leaves it untouched.)
+
+### What the preflight already confirmed (before the wiring gate)
+
+- **identity cell bitwise base on the REAL 126-matrix grid** — the surgery pipeline is inert.
+- grid = 126 matrices across 18 layers; vision tower untouched (leak assert armed).
+- base reads sane: professional_law acc **0.2567**, VQAv2 **0.578**, COCO-CIDEr **0.399**.
+
+### Cost, measured (A-CLEAVE-4's whole purpose)
+
+From the pilot: `load` 126s, **`sigma_harvest` 74s**, `L0/energy` 2s, **`L0/operator_rep0` 1084s**.
+So one Q measurement ≈ **18 min**, a layer's 3 repeats ≈ **54 min**, and the full 18-layer
+certification ≈ **16 GPU-h**. Two consequences, both decided on the measurement rather than a guess:
+(a) Σ-harvest is *not* the bottleneck (74s), so sharding the sweep by layer costs only ~200s of
+duplicated overhead per shard — sharding is nearly free; (b) at 4 shards (32 vCPU = the entire G
+quota) the sweep is ~4.5h wall-clock. That is the critical path, and it buys the one thing that closes
+STENCIL's T1. Also green: the offline gate re-run at 34/34 tests (`results/cleave_offline2`).
