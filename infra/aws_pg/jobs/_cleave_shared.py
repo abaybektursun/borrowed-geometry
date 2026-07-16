@@ -199,7 +199,7 @@ def train_full_ft(model, proc, device, examples, *, recipe=None, seed=SEED):
 # The PROTECT sweep — project the natural ΔW off each policy across the ladder, read the frontier.
 # ===========================================================================
 def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies, ranks,
-                  gain_full, seed=SEED, log=print, device=None):
+                  gain_full, seed=SEED, log=print, device=None, support=None):
     """For each (policy, rank): install `ΔW_off = ΔW − proj_{U_P[:, :r]}ΔW` and read
     (retention, forgetting). Returns [{policy, rank, retention, forgetting, task_gain, …}].
 
@@ -216,9 +216,22 @@ def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies
     for policy in policies:
         for r in ranks:
             reset()
-            bases = CL.off_bases(banks, policy, int(r), seed=seed, n_layers=N_LAYERS, device=device)
+            # A-CLEAVE-11: the support is the layer set where THIS rank is certified — identical for
+            # the treatment and every null, so the contrast stays matched. `support=None` (no
+            # certification supplied) keeps the original whole-stack behaviour.
+            if support is None:
+                bases = CL.off_bases(banks, policy, int(r), seed=seed, n_layers=N_LAYERS,
+                                     device=device)
+                excluded, layers_used = (), list(range(N_LAYERS))
+            else:
+                layers_used = support.get(int(r), [])
+                if not layers_used:
+                    log(f"[protect] {policy:>22s} r={r:<5d} SKIPPED — no certified layers at this rank")
+                    continue
+                bases, excluded = CL.off_bases_restricted(banks, policy, int(r), layers_used,
+                                                          seed=seed, n_layers=N_LAYERS, device=device)
             cell_sd, book = SURG.build_decoder("residual", base_lm_sd, ft_lm_sd, bases,
-                                               n_layers=N_LAYERS)
+                                               excluded=excluded, n_layers=N_LAYERS)
             install(cell_sd, f"{policy}/r{r}")
             del cell_sd, bases
             res = read(f"{policy}/r{r}")
@@ -227,9 +240,11 @@ def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies
                           "retention": CL.retention(res["task_gain"], gain_full),
                           "forgetting": res["forgetting"], "task_gain": res["task_gain"],
                           "subj_acc": res["subj_acc"], "per_component": res["per_component"],
-                          "removed_energy_fraction": removed})
-            log(f"[protect] {policy:>22s} r={r:<5d} retention={cells[-1]['retention']:+.3f} "
-                f"forget={res['forgetting']:+.4f} removed_E={removed:.3f}")
+                          "removed_energy_fraction": removed,
+                          "support_layers": layers_used, "n_support_layers": len(layers_used)})
+            log(f"[protect] {policy:>22s} r={r:<5d} L={len(layers_used):>2d} "
+                f"retention={cells[-1]['retention']:+.3f} forget={res['forgetting']:+.4f} "
+                f"removed_E={removed:.3f}")
     return cells
 
 

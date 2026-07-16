@@ -86,6 +86,12 @@ def main():
     # The PROTECT ladder must still reach d so retention spans [1,0]; the CERTIFICATION bounds where
     # a *map* claim may be read, not where the null's frontier may be traced. Both are reported.
     rl = CL.resolved_ladder(ladder, {"certified_ranks": cert_ranks, "certified_max": cert_max})
+    # A-CLEAVE-11: the per-rank SUPPORT = the layers where that rank is certified. The strict
+    # intersection over all 18 layers is the headline fact (it may be empty — L1 certifies nothing);
+    # the support is what makes a well-defined intervention still askable, and it is fixed by the
+    # certification (a base-model object) not by any outcome, so it stays blind-safe.
+    support = {int(r): CL.certified_layers(banks, int(r), n_layers=CLS.N_LAYERS) for r in ladder}
+    rep["support_by_rank"] = {r: {"n_layers": len(v), "layers": v} for r, v in support.items()}
     rep["certification"] = {"certified_ranks_all_layers": cert_ranks,
                             "certified_max_min_over_layers": cert_max,
                             "map_ranks_certified": rl["kept"], "map_ranks_dropped": rl["dropped"],
@@ -197,7 +203,8 @@ def main():
             with tm.stage(f"{subj}/s{seed}/sweep"):
                 got = CLS.protect_sweep(base_lm_sd, ft_lm_sd, banks, install=install, read=read,
                                         reset=reset, policies=policies, ranks=ladder,
-                                        gain_full=gain_full, seed=seed, device=surgery_dev)
+                                        gain_full=gain_full, seed=seed, device=surgery_dev,
+                                        support=support)
             for c in got:
                 c.update({"subject": subj, "seed": seed, "gain_full": gain_full,
                           "forgetting_full": nat["forgetting"]})
@@ -225,7 +232,8 @@ def main():
         # large r (sub-band degeneracy), so a knee at an UNCERTIFIED rank would make the primary a
         # comparison against a subspace that does not reproduce. Spec §5: map arms run only within
         # the certified range. The restriction is applied to the SELECTOR, never to the verdict.
-        cand = [p for p in null_fr if p["rank"] in set(cert_ranks)]
+        usable = {r for r, ls in support.items() if ls}          # ranks with ANY certified support
+        cand = [p for p in null_fr if p["rank"] in usable]
         # A-CLEAVE-10 — the r* selector under a SPARSE certified set. §6 specifies "the knee of the
         # off-random frontier", which presumes a rich ladder of certified ranks. The certification
         # landed and says otherwise (L0 certifies only {350, 679}: the map is under-DEFINED at low
@@ -250,9 +258,10 @@ def main():
         else:
             rep["freeze"] = {"r_star": None, "rho_star": None,
                              "verdict_hint": "VOID-unresolved",
-                             "reason": ("no rank is certified-resolved at ALL 18 layers — the "
-                                        "whole-stack map intervention has no well-defined referent "
-                                        "(R-CLEAVE-1 generalised). Reported, not routed around.")}
+                             "reason": ("no rank is certified-resolved at ANY layer — U_sus has no "
+                                        "reproducible referent anywhere in the stack, so the map "
+                                        "cannot be intervened on at all (R-CLEAVE-1 generalised). "
+                                        "Reported as the finding, not routed around.")}
             rep["green"] = True
             _w()
             print("CLEAVE_PROTECT_DISCOVERY_VOID_UNRESOLVED", json.dumps(rep["freeze"]), flush=True)
@@ -284,6 +293,7 @@ def main():
                                              for p, red in zip(null_fr, reductions_full)],
                          "mm_weights": CLS.MM_WEIGHTS, "policies": policies,
                          "certified_ranks_all_layers": cert_ranks,
+                         "support_at_r_star": support.get(r_star, []),
                          "selector_rule": rule, "certified_max": cert_max}
         print(f"[protect] FREEZE r*={r_star} ρ*={rho_star:.4f} reachable={reach['reachable']} "
               f"heldout={fold_reach['reachable']} range={rep['range']}", flush=True)

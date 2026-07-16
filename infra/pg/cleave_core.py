@@ -174,6 +174,49 @@ def off_bases(banks, policy, rank, seed=SEED, n_layers=N_LAYERS, device=None, dt
     return out
 
 
+def certified_layers(banks, rank, n_layers=N_LAYERS):
+    """The layers at which `rank` is certified-resolved — the support of a well-defined map
+    intervention at that rank (A-CLEAVE-11)."""
+    return sorted(L for L in range(n_layers)
+                  if int(rank) in {int(r) for r in banks[L].get("certified_ranks", [])})
+
+
+def off_bases_restricted(banks, policy, rank, layers, seed=SEED, n_layers=N_LAYERS, device=None):
+    """`(bases, excluded)` for `comwrite_surgery.build_decoder` — project ONLY at `layers`.
+
+    **A-CLEAVE-11.** The certification is per (layer, rank): `U_sus[L]` reproduces at some layers and
+    at none at others (L1 certifies nothing). A whole-stack projection at a single rank therefore has
+    no reproducible referent — the strict intersection over 18 layers is empty, and one layer would
+    veto the entire study. The coherent question that remains is *"does removing the map's directions,
+    **where the map is defined**, protect?"* — so the intervention's support becomes the certified
+    layer set, and the excluded layers pass the update through **untouched** (`build_decoder`'s
+    `excluded` contract: shared→0, so the `residual` cell injects the full ΔW there).
+
+    This is blind-safe, not a garden path: the layer set is fixed by the CERTIFICATION — a base-model
+    object measured before any behavioural read — and the **identical** set is applied to the
+    treatment and to every null, so the contrast stays matched. The support is reported per rank.
+    """
+    import hashlib
+
+    from infra.pg import stencil_core as SC
+    keep = {int(L) for L in layers}
+    assert keep, f"no certified layers at rank {rank} — the intervention has no support"
+    bases, excluded = {}, []
+    for L in range(n_layers):
+        if L in keep:
+            assert L in banks, f"no bank for layer {L}"
+            sub = int(hashlib.sha1(f"{seed}:{policy}:L{L}".encode()).hexdigest()[:8], 16)
+            U = SC.build_policy_basis(policy, banks[L], rank, seed=sub)
+            if device is not None:
+                U = U.to(device)
+            for t in PROJ:
+                bases[(L, t)] = U
+        else:
+            for t in PROJ:
+                excluded.append((L, t))
+    return bases, excluded
+
+
 def retention(gain_off, gain_full, tol=1e-9):
     """Task-retention = gain(ΔW_off) / gain(ΔW_full) (spec §2 'Variable'). Undefined if the natural
     update did not learn — that is a RANGE failure, caught by the VOID branch, never divided through."""

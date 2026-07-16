@@ -394,6 +394,46 @@ def test_adjudicate_protective_requires_every_leg():
         assert v["verdict"] == "H_diagnostic-only", f"{over} still returned {v['verdict']}"
 
 
+def test_restricted_support_projects_only_certified_layers():
+    """A-CLEAVE-11: at a rank certified on some layers only, the intervention must project THERE and
+    pass ΔW through UNTOUCHED elsewhere — and the null must get the identical support."""
+    banks = _banks(3)
+    banks[0]["certified_ranks"] = [4, 8]
+    banks[1]["certified_ranks"] = []          # L1 certifies nothing (as measured on PG1)
+    banks[2]["certified_ranks"] = [8]
+    assert CL.certified_layers(banks, 4, n_layers=3) == [0]
+    assert CL.certified_layers(banks, 8, n_layers=3) == [0, 2]
+    assert CL.certified_layers(banks, 5, n_layers=3) == []
+
+    base, ft = _decoders(n_layers=3)
+    for pol in ("susceptibility", "random"):          # identical support for treatment AND null
+        bases, excluded = CL.off_bases_restricted(banks, pol, 8, [0, 2], n_layers=3)
+        assert sorted({L for L, _ in bases}) == [0, 2]
+        assert sorted({L for L, _ in excluded}) == [1]
+        out, _ = CS.build_decoder("residual", base, ft, bases, excluded=excluded, n_layers=3)
+        # L1 (excluded) must carry the FULL update — nothing removed there
+        for t in PROJ:
+            k = _key(1, t)
+            dW = ft[k].float() - base[k].float()
+            assert torch.allclose(out[k].float() - base[k].float(), dW, atol=1e-5), \
+                f"{k}: excluded layer did not pass ΔW through untouched"
+        # L0 (in support) must have its in-span component removed
+        k0 = _key(0, "o_proj")
+        dW0 = ft[k0].float() - base[k0].float()
+        got = out[k0].float() - base[k0].float()
+        assert not torch.allclose(got, dW0, atol=1e-5), "supported layer was not projected"
+
+
+def test_restricted_support_raises_without_support():
+    banks = _banks(2)
+    raised = False
+    try:
+        CL.off_bases_restricted(banks, "susceptibility", 8, [], n_layers=2)
+    except AssertionError as e:
+        raised = "no certified layers" in str(e)
+    assert raised, "an empty support must fail loud, not silently project nothing"
+
+
 def test_target_grid_excludes_the_siglip_vision_tower():
     """PaliGemma's SigLIP tower is ALSO `...encoder.layers.N.self_attn.{q,k,v}_proj`, so a name-only
     match returns 207 = 126 + 27×3 instead of 126. Caught live by mark_grid_trainable's count assert
