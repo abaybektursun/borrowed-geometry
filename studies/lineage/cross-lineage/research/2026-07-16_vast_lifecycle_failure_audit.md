@@ -213,3 +213,26 @@ Coarse `instance_write: {}` remains forbidden because it includes volume
 deletion. Execution freeze v25 permits only temporary, auto-revoked endpoint
 candidate keys and PUTs against the nonexistent ID; it permits no instance or
 compute creation.
+
+## Corrected endpoint and live STOP v2
+
+The zero-compute permission diagnostic tested endpoint names against nonexistent
+instance `999999999`. The first candidate, `api.instance`, returned HTTP 404
+for PUT: authorization passed and only the resource was absent. The temporary
+key was immediately revoked. This establishes Vast's asymmetric permission
+boundary: `api.instances` lists; `api.instance` manages and deletes.
+
+Lifecycle key v2 was created with only those two endpoint permissions. Before
+retiring v1, v2 passed four checks: instance list allowed, nonexistent STOP and
+DELETE both returned 404, and volume access remained HTTP 401. V1 was then
+revoked and its local secret removed.
+
+The second live control used the same cheapest RTX 3060 gateway class and no
+H100 or workload. Relay SSH passed, the detached 10-second deadman fired, and
+Vast independently reported instance `45111196` stopped after four
+observations. Finally cleanup destroyed the stopped instance and the account
+returned to zero. Receipt v2 is GREEN and hash-bound in lifecycle spec v16.
+All paid actions are refrozen under execution freeze v28. The remaining gate is
+one lifecycle-only H100 plant proving the full gateway guardian, persistent
+volume mirror, bounded finalization, and normal durable teardown before any
+science can run.

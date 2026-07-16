@@ -70,16 +70,26 @@ lifecycle:
   provider: vast.ai
   launcher: infra.vast.parallax.guarded_launch
   direct_vast_create_forbidden: true
-  h100_api_key_scope: per_instance_only
+  h100_api_key_scope: endpoint_scoped_api_instance_only
+  lifecycle_key_name: parallax-lifecycle-v2
+  volume_endpoint_access: denied
   local_controller_required_after_arm: false
-  maximum_mirror_interval_seconds: 2
+  mirror_poll_interval_seconds: 1
+  artifact_copy_timeout_seconds: 30
+  maximum_finalization_seconds: 30
   maximum_idle_gpu_seconds_after_durable_result: 5
   maximum_bootstrap_orphan_seconds: 90
   weight_free_plants: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  scoped_key_authority: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  scoped_stop_live_control: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  durable_launch_registry: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  semantic_guardian_heartbeat: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  guardian_armed_before_h100_create: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
   continuous_mirror: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
   detached_watchdog: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
-  provider_ttl_guard: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
-  bootstrap_orphan_guard: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  endpoint_scoped_deadmen: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  gateway_bootstrap_cleanup: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  bounded_finalization: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
   durability_before_destroy: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
   stop_preserves_disk: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
   live_rehearsal: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}

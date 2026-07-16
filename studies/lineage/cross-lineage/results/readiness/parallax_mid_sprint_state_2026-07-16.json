@@ -123,15 +123,21 @@
     },
     {
       "id": "scoped_gateway_guardian",
-      "status": "GREEN_LOCAL_74_TESTS_ENDPOINT_KEY_LIVE_STOP_PROOF_PENDING",
+      "status": "GREEN_LOCAL_75_TESTS_CORRECTED_STOP_LIVE_GREEN_H100_PLANT_PENDING",
       "scope": "durable_registry_and_semantic_guardian_heartbeat_before_H100_create_bounded_continuous_mirror_bounded_finalization_manifest_gated_destroy",
-      "evidence": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
+      "evidence": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
     },
     {
       "id": "endpoint_scoped_lifecycle_key",
-      "status": "GREEN_KEY_LIVE_VOLUME_ENDPOINT_DENIED",
-      "scope": "api.instances_only_instance_read_write_secret_0600_no_instance_created",
-      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json"
+      "status": "GREEN_V2_STOP_AND_DELETE_AUTHORIZED_VOLUME_DENIED",
+      "scope": "read_api.instances_write_api.instance_secret_0600_old_key_revoked",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2_authority.json"
+    },
+    {
+      "id": "endpoint_scoped_stop_live_control",
+      "status": "GREEN_PROVIDER_STOP_OBSERVED_ACCOUNT_ZERO",
+      "scope": "cheapest_volume_gateway_detached_10_second_deadman_no_h100_no_workload",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_stop_control_v2.json"
     }
   ],
   "closed_not_missing": [
@@ -158,14 +164,14 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "run one cheap no-H100 endpoint-scoped STOP proof and return the account to zero",
-    "run the scoped gateway guardian on a lifecycle-only control and plant prearm stale-heartbeat and normal-durable teardown",
-    "keep every H100 and research mode false until the scoped guardian live proof is green and hash-bound",
+    "separately_freeze_one_lifecycle_only_H100_plant_with_no_science",
+    "plant_prearm_stale_heartbeat_hard_runtime_and_normal_durable_teardown",
+    "keep_research_mode_false_until_the_full_guardian_lifecycle_is_green_and_hash_bound",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_ENDPOINT_SCOPED_KEY_IS_LIVE_BUT_PROVIDER_STOP_AND_GUARDIAN_LIVE_PROOFS_ARE_PENDING"
+  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_CORRECTED_STOP_IS_LIVE_GREEN_BUT_FULL_H100_GUARDIAN_LIFECYCLE_PLANT_IS_PENDING"
 }

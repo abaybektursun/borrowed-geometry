@@ -580,22 +580,23 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v15.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_control_spec_revokes_h100_launch_and_inspection_only():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v15.json"
+def test_current_spec_refreezes_every_paid_action_after_green_control():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
-    require_paid_authorization(spec, mode="control")
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="control")
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v15.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["scoped_lifecycle_api_permissions"] = {
@@ -604,18 +605,16 @@ def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path
             "instance_write": {"api.instance": {}},
         }
     }
-    payload["scoped_lifecycle_api_key_file"] = "~/.config/parallax/vast_lifecycle_api_key"
-    payload["scoped_lifecycle_api_key_id"] = 23042202
-    payload["scoped_lifecycle_key_receipt"] = {
-        "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json",
-        "sha256": "6045d9014d23690a5566add52a735951f96b013293433615037c828f6eac9212",
-    }
     payload["policy"]["maximum_worker_prearm_seconds"] = 120
     payload["policy"]["maximum_prearm_worker_cost_usd"] = 1.0
+    payload["one_shot_authorization"] = {
+        "id": "unit-future-launch",
+        "claim_paths": {"launch": "studies/lineage/cross-lineage/results/readiness/claims/unit.json"},
+    }
     payload["h100_research_authorized"] = True
     candidate = tmp_path / "research-spec.json"
     candidate.write_text(json.dumps(payload))
-    with pytest.raises(LifecycleError, match="live control evidence"):
+    with pytest.raises(LifecycleError, match="GO launch packet"):
         validate_frozen_spec(ROOT, candidate)
 
 

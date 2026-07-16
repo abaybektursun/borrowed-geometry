@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX Vast lifecycle control: failed scope, diagnosis, and corrected proof</title>
+  <desc id="desc">A three-stage teaching diagram showing why api.instances failed to stop a Vast instance, how api.instance was identified without compute, and how the corrected detached deadman stopped the cheap control gateway while volume access remained denied.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08111f"/><stop offset="1" stop-color="#14253d"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123d37"/><stop offset="1" stop-color="#0d6b57"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#491d2a"/><stop offset="1" stop-color="#792b36"/></linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#503b16"/><stop offset="1" stop-color="#7a5c19"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".28"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#82a9d8"/></marker>
+    <style>
+      .sans{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}.title{font-size:42px;font-weight:750;fill:#f4f8ff}.sub{font-size:20px;fill:#b7c9df}.h{font-size:25px;font-weight:700;fill:#fff}.body{font-size:18px;fill:#dce8f6}.small{font-size:15px;fill:#b9cce2}.metric{font-size:22px;font-weight:750}.pill{font-size:15px;font-weight:700;letter-spacing:.7px}.line{stroke:#82a9d8;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1450" cy="80" r="210" fill="#24466d" opacity=".18"/><circle cx="120" cy="820" r="260" fill="#136c5b" opacity=".12"/>
+  <text x="70" y="72" class="sans title">The one-character boundary that controls every future H100</text>
+  <text x="70" y="110" class="sans sub">Vast uses <tspan class="mono">api.instances</tspan> for listing, but <tspan class="mono">api.instance</tspan> for STOP / DELETE. We proved the difference before science.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="165" width="440" height="505" rx="28" fill="url(#red)" stroke="#df6670" stroke-width="2"/>
+    <rect x="96" y="190" width="116" height="32" rx="16" fill="#ff6b74"/><text x="154" y="212" text-anchor="middle" class="sans pill" fill="#321018">RED · v1</text>
+    <text x="96" y="262" class="sans h">Plural endpoint looked plausible</text>
+    <text x="96" y="305" class="mono body">instance_read.api.instances</text>
+    <text x="96" y="337" class="mono body">instance_write.api.instances</text>
+    <rect x="96" y="372" width="388" height="88" rx="16" fill="#28131b" opacity=".7"/>
+    <text x="118" y="405" class="sans body">✓ list instances</text><text x="118" y="437" class="sans body">✓ deny volume endpoint</text>
+    <rect x="96" y="478" width="388" height="80" rx="16" fill="#28131b" opacity=".9"/>
+    <text x="118" y="511" class="sans body">✕ PUT STOP → HTTP 401</text><text x="118" y="541" class="sans small">Detached deadman armed; provider stayed running</text>
+    <text x="96" y="600" class="sans metric" fill="#ff9ca3">Result: honest RED</text>
+    <text x="96" y="630" class="sans small">Cheap RTX 3060 only · no H100 · account returned to zero</text>
+  </g>
+
+  <path d="M520 418 C555 418 563 418 598 418" class="line"/>
+
+  <g filter="url(#shadow)">
+    <rect x="600" y="165" width="400" height="505" rx="28" fill="url(#amber)" stroke="#d9ac46" stroke-width="2"/>
+    <rect x="626" y="190" width="170" height="32" rx="16" fill="#f2ba45"/><text x="711" y="212" text-anchor="middle" class="sans pill" fill="#352607">NO COMPUTE</text>
+    <text x="626" y="262" class="sans h">Ask the auth gate directly</text>
+    <text x="626" y="305" class="sans body">Temporary endpoint keys</text>
+    <text x="626" y="336" class="sans body">PUT nonexistent instance</text>
+    <text x="626" y="367" class="sans small">401 / 403 = permission rejected</text>
+    <text x="626" y="393" class="sans small">404 = permission accepted, resource absent</text>
+    <rect x="626" y="427" width="348" height="112" rx="16" fill="#30240f" opacity=".78"/>
+    <text x="650" y="463" class="mono body">api.instance</text>
+    <text x="650" y="498" class="sans metric" fill="#ffd779">PUT → 404</text>
+    <text x="650" y="525" class="sans small">First candidate; key auto-revoked</text>
+    <text x="626" y="600" class="sans metric" fill="#ffdc83">Boundary identified</text>
+    <text x="626" y="630" class="sans small">0 instances · 0 GPU seconds · secrets never logged</text>
+  </g>
+
+  <path d="M1010 418 C1045 418 1053 418 1088 418" class="line"/>
+
+  <g filter="url(#shadow)">
+    <rect x="1090" y="165" width="440" height="505" rx="28" fill="url(#green)" stroke="#43c59f" stroke-width="2"/>
+    <rect x="1116" y="190" width="132" height="32" rx="16" fill="#4bdbb1"/><text x="1182" y="212" text-anchor="middle" class="sans pill" fill="#07352a">GREEN · v2</text>
+    <text x="1116" y="262" class="sans h">Corrected minimal authority</text>
+    <text x="1116" y="305" class="mono body">read  → api.instances</text>
+    <text x="1116" y="337" class="mono body">write → api.instance</text>
+    <rect x="1116" y="372" width="388" height="120" rx="16" fill="#082c25" opacity=".74"/>
+    <text x="1138" y="405" class="sans body">1. gateway boots; relay GREEN</text>
+    <text x="1138" y="437" class="sans body">2. detached 10 s deadman fires</text>
+    <text x="1138" y="469" class="sans body">3. provider reports STOPPED</text>
+    <rect x="1116" y="510" width="388" height="62" rx="16" fill="#082c25" opacity=".9"/>
+    <text x="1138" y="548" class="sans metric" fill="#80f0cf">4 observations → STOP</text>
+    <text x="1116" y="610" class="sans metric" fill="#80f0cf">Account: 0 instances</text>
+    <text x="1116" y="640" class="sans small">Volume endpoint still HTTP 401 · no H100 · no workload</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="715" width="1460" height="125" rx="24" fill="#0b1728" stroke="#385676" stroke-width="2"/>
+    <rect x="96" y="746" width="210" height="60" rx="18" fill="#20344e"/><text x="201" y="772" text-anchor="middle" class="sans pill" fill="#b9d4f4">H100 ADMISSION</text><text x="201" y="794" text-anchor="middle" class="sans small">still frozen</text>
+    <path d="M330 776 H420" class="line"/>
+    <text x="450" y="766" class="sans body">Next gate: one lifecycle-only H100 plant</text>
+    <text x="450" y="797" class="sans small">Guardian + durable registry before create · continuous volume mirror · bounded finalization · STOP before destroy</text>
+    <rect x="1280" y="746" width="220" height="60" rx="18" fill="#133c35"/><text x="1390" y="772" text-anchor="middle" class="sans pill" fill="#73e2c1">SCIENCE</text><text x="1390" y="795" text-anchor="middle" class="sans small">not yet authorized</text>
+  </g>
+  <text x="1530" y="875" text-anchor="end" class="sans small">PARALLAX lifecycle audit · 2026-07-16 · evidence-bound, not schematic optimism</text>
+</svg>

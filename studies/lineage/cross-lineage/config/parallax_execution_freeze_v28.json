@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:14:47Z",
+  "program": "parallax",
+  "status": "FROZEN_CORRECTED_STOP_LIVE_GREEN_H100_PLANT_PENDING",
+  "provider": "vast.ai",
+  "reason": "corrected endpoint-scoped deadman is live-green; full gateway-guardian H100 lifecycle remains unproven",
+  "authorization": {
+    "api_key_creation": false,
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "verified": {
+    "active_instances": 0,
+    "tests": "75 passed",
+    "key_id": 23043101,
+    "key_name": "parallax-lifecycle-v2",
+    "instance_stop_permission": "api.instance",
+    "instance_list_permission": "api.instances",
+    "volume_endpoint": "DENIED_HTTP_401",
+    "live_control": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_stop_control_v2.json",
+      "sha256": "82edc4887209043c9135722b225b2db5b2472f8432aa1d3db0ace85b9a133bc8",
+      "provider_stop": "GREEN",
+      "account_zero": true,
+      "h100_created": false
+    },
+    "locked_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json",
+      "sha256": "cabe625257d6dbc0c9570029bb12b8a8ba0f2776f4e11c9013af87e98fe157a2"
+    },
+    "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+    "launch_packet_template_sha256": "ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2",
+    "teaching_visual_sha256": "de40bdddc198bc81fce0ec8b7321ef0f3c16171d64c4f90c00b5a8302bb45c09"
+  },
+  "next_action": "SEPARATELY_FREEZE_ONE_LIFECYCLE_ONLY_H100_PLANT_NO_SCIENCE",
+  "h100_plant_must_prove": [
+    "gateway guardian heartbeat and durable registry exist before H100 create",
+    "worker pre-arm timeout STOP",
+    "stale supervisor heartbeat STOP",
+    "hard runtime STOP",
+    "continuous volume mirror and manifest",
+    "bounded finalization",
+    "normal durable STOP-before-destroy",
+    "account zero"
+  ]
+}
