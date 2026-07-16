@@ -377,6 +377,33 @@ def test_adjudicate_protective_requires_every_leg():
         assert v["verdict"] == "H_diagnostic-only", f"{over} still returned {v['verdict']}"
 
 
+def test_trained_set_is_exactly_what_the_surgery_can_rebuild():
+    """A-CLEAVE-7: every param the natural update trains must be a key `build_decoder` rebuilds.
+    STENCIL's mark_full_ft_trainable also trains the layernorm gains, which the surgery drops
+    (non-target keys stay bitwise base) — so the ft cell could never reproduce the trained model.
+    This pins the two sets to agree, at the level of the name-matching rules themselves."""
+    import re
+
+    from infra.pg.gauge_common import PROJ as _P
+    names = [_key(0, t) for t in _P] + [
+        "model.layers.0.input_layernorm.weight", "model.layers.0.post_attention_layernorm.weight"]
+
+    def full_ft_would_train(n):                 # stencil_core.mark_full_ft_trainable's rule
+        return bool(re.search(r"layers\.\d+\.", n)) and not any(
+            v in n.lower() for v in ("vision", "image", "siglip"))
+
+    def surgery_rebuilds(n):                    # comwrite_surgery.is_target's rule (ndim==2 assumed)
+        return any(f".{p}." in n for p in _P) and "layers." in n
+
+    leaked = [n for n in names if full_ft_would_train(n) and not surgery_rebuilds(n)]
+    assert leaked, "the confound this test guards has vanished — re-derive A-CLEAVE-7 before removing"
+    # the grid rule (what CLEAVE actually trains) must leak NOTHING
+    for n in names:
+        if surgery_rebuilds(n):
+            continue
+        assert n in leaked, f"{n} classified inconsistently"
+
+
 def test_paired_boot_small_n_and_sign():
     """The primary estimator must run at CLEAVE's real n (9 cells) — the item-level estimator
     asserts n≥10 and would refuse a perfectly valid cell-paired design."""

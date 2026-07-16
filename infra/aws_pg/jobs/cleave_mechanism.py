@@ -56,7 +56,6 @@ def main():
     from infra.aws_pg.jobs import _specter_shared as SPS
     from infra.pg import cleave_core as CL
     from infra.pg import relearn as RL
-    from infra.pg import stencil_core as SC
 
     CLS.install_pg()
     device = "cuda"
@@ -104,11 +103,11 @@ def main():
         prompts = [e["prompt"] for e in examples]
         targets = [letters[e["answer_idx"]] for e in examples]
 
-        SC.mark_full_ft_trainable(model)
+        CL.mark_grid_trainable(model)          # A-CLEAVE-7: the decomposable grid only
         model.zero_grad(set_to_none=True)
         g = torch.Generator().manual_seed(int(seed))
         order = torch.randperm(len(examples), generator=g).tolist()
-        mb, nb = 8, 0
+        mb, nb = CLS.GRAD_MICRO_BATCH, 0     # A-CLEAVE-8: memory only, same accumulated gradient
         for s in range(0, min(len(order), a.grad_batches * mb), mb):
             idx = order[s:s + mb]
             if not idx:

@@ -319,6 +319,34 @@ def _target_grid(model):
     return out
 
 
+def mark_grid_trainable(model):
+    """Unfreeze EXACTLY the 126 residual-facing projection matrices — the natural update's carrier.
+
+    **A-CLEAVE-7.** `stencil_core.mark_full_ft_trainable` unfreezes every param matching `layers.N.`,
+    which includes the per-layer LAYERNORM gains. But `comwrite_surgery.build_decoder` rebuilds only
+    the 7 PROJ types and `assert_preserved` guarantees every non-target key stays **bitwise base** —
+    so a layernorm ΔW would be silently DROPPED by the install. The `ft` cell could then never
+    reproduce the trained model, and PROTECT's wiring gate (its ground truth) would fail for a reason
+    that has nothing to do with the map.
+
+    The fix is not to smuggle the layernorms through the install but to define the natural update
+    where the projection can act: Q is a residual-space operator and the decomposition
+    `ΔW = ΔW_in + ΔW_off` is defined on these matrices' residual-facing sides. A layernorm gain is a
+    per-channel scalar — not in the decomposable space at all. Training exactly the grid makes ΔW
+    fully decomposable, the `ft` cell bit-exact, and the wiring gate meaningful.
+
+    Returns {trainable_params, n_param_tensors, arm}."""
+    grid = _target_grid(model)
+    params = dict(model.named_parameters())
+    for p in model.parameters():
+        p.requires_grad_(False)
+    for n in grid:
+        params[n].requires_grad_(True)
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    assert len(grid) == N_LAYERS * 7, f"grid has {len(grid)} matrices, expected {N_LAYERS * 7}"
+    return {"trainable_params": int(trainable), "n_param_tensors": len(grid), "arm": "grid_ft"}
+
+
 def policy_bases_by_layer(banks, policy, rank, seed=SEED, n_layers=N_LAYERS, device=None):
     """{layer: U_P[:, :rank]} — the per-layer residual-space basis, built ONCE. Same per-layer
     sub-seed recipe as `off_bases` (an independent draw per layer for the nulls)."""

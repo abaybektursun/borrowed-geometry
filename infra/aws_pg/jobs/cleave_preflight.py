@@ -136,11 +136,12 @@ def main():
 
     # a SHORT natural full-FT (the wiring gate needs a real ΔW, not a long one)
     with tm.stage("train_short_ft"):
-        info = SC.mark_full_ft_trainable(model)
+        info = CL.mark_grid_trainable(model)          # A-CLEAVE-7: exactly the decomposable grid
         stats = SC.train_with_trajectory(
-            model, proc, device, examples, lr=CLS.RECIPE["lr"], epochs=1,
-            batch_size=CLS.RECIPE["batch_size"], warmup_ratio=CLS.RECIPE["warmup_ratio"],
-            seed=CLS.SEED, max_steps=a.max_steps, micro_batch=CLS.RECIPE.get("micro_batch"),
+            model, proc, device, examples, lr=CLS.FT_RECIPE["lr"], epochs=1,
+            batch_size=CLS.FT_RECIPE["batch_size"], warmup_ratio=CLS.FT_RECIPE["warmup_ratio"],
+            seed=CLS.SEED, max_steps=a.max_steps,
+            micro_batch=CLS.FT_RECIPE["micro_batch"],   # A-CLEAVE-8: memory only, same gradient
             checkpoint_steps=(), eval_fn=None)
     with tm.stage("trained_read"):
         trained = read("trained_in_place")
@@ -160,6 +161,17 @@ def main():
             f"reset did not restore base (task_gain {after_reset['task_gain']}) — the reset is broken"
         bases = CL.off_bases(banks, "random", 5, n_layers=CLS.N_LAYERS)
         cell_sd, book = SURG.build_decoder("ft", base_lm_sd, ft_lm_sd, bases, n_layers=CLS.N_LAYERS)
+        # A-CLEAVE-7 makes this checkable at the WEIGHTS, not just the behaviour: the natural update
+        # now lives entirely in the 126-matrix grid, so rebuilding it through the surgery must return
+        # the trained decoder BIT-EXACTLY (fp32 round-trip of a bf16 tensor is lossless). This is a
+        # far sharper gate than comparing two evals, and it localises any drift to a named key.
+        drift = [k for k in ft_lm_sd if not torch.equal(cell_sd[k].cpu(), ft_lm_sd[k].cpu())]
+        rep["wiring_weight_exact"] = {"n_keys": len(ft_lm_sd), "n_drifted": len(drift),
+                                      "examples": drift[:5]}
+        assert not drift, (
+            f"HALT-MISWIRED: the 'ft' cell does not reproduce the trained decoder bitwise — "
+            f"{len(drift)}/{len(ft_lm_sd)} keys drifted (e.g. {drift[:3]}). A key trained but not "
+            "rebuilt by the surgery means the natural update does not live in the decomposable grid.")
         install(cell_sd, "wiring/ft")
         del cell_sd, bases
         installed = read("installed_ft")

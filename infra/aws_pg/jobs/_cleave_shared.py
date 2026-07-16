@@ -49,6 +49,15 @@ MM_WEIGHTS = {"vqav2": 1.0, "coco_cider": 1.0}
 N_VQA_SWEEP = 64
 N_COCO_SWEEP = 64
 
+# A-CLEAVE-8. The natural update trains the 126-matrix grid ≈ **2.0B params** (the 16384-wide MLP
+# dominates), so grads + AdamW state ≈ 12GB — and at STENCIL's micro_batch=8 the ACTIVATIONS blow up
+# (8 × ~1000-token 5-shot prompts × a 16384-wide intermediate × 18 layers) and OOM a 48GB L40S.
+# `micro_batch` is a pure MEMORY knob: `train_with_trajectory` scales each micro-loss by
+# len(micro)/len(batch) and accumulates, so the gradient — and therefore the frozen recipe — is
+# mathematically UNCHANGED. Only the memory/compute schedule differs, so this is not a recipe edit.
+FT_RECIPE = {**RECIPE, "micro_batch": 2}
+GRAD_MICRO_BATCH = 2
+
 
 # ===========================================================================
 # The swap-shell — language-model scoping, install, and the vision-tower leak assert.
@@ -146,12 +155,20 @@ def make_reader(model, proc, device, bctx, base_mm, base_subj_acc, eval_hashes):
 # The natural update — an unconstrained full-FT of the decoder blocks.
 # ===========================================================================
 def train_full_ft(model, proc, device, examples, *, recipe=None, seed=SEED):
-    """The NATURAL update: unfreeze the decoder blocks and fine-tune with STENCIL's frozen gentle
-    recipe (A-STENCIL-9) through the PG1-correct blank-image forward (A-STENCIL-8). Returns
-    (attach_info, train_stats). The caller snapshots the resulting decoder state-dict = ΔW's carrier."""
+    """The NATURAL update: unfreeze the 126 residual-facing projection matrices and fine-tune with
+    STENCIL's frozen gentle recipe (A-STENCIL-9) through the PG1-correct blank-image forward
+    (A-STENCIL-8). Returns (attach_info, train_stats); the caller snapshots the resulting decoder
+    state-dict = ΔW's carrier.
+
+    A-CLEAVE-7: the trainable set is `cleave_core.mark_grid_trainable`, NOT STENCIL's
+    `mark_full_ft_trainable` — the latter also trains the per-layer layernorm gains, which
+    `build_decoder` drops (non-target keys stay bitwise base), so the `ft` cell could never reproduce
+    the trained model and the wiring gate would fail for a reason unrelated to the map. The natural
+    update is defined exactly where the projection can act."""
+    from infra.pg import cleave_core as CL
     from infra.pg import stencil_core as SC
-    recipe = recipe or RECIPE
-    info = SC.mark_full_ft_trainable(model)
+    recipe = recipe or FT_RECIPE            # A-CLEAVE-8: micro_batch=2 (memory only, same gradient)
+    info = CL.mark_grid_trainable(model)
     n_batches = max(1, (len(examples) + recipe["batch_size"] - 1) // recipe["batch_size"])
     total = recipe["epochs"] * n_batches
     stats = SC.train_with_trajectory(

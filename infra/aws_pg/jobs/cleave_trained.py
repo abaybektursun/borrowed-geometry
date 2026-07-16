@@ -106,7 +106,7 @@ def main():
             for policy in policies:
                 CLS.reset_model(model, snap)
                 with tm.stage(f"{subj}/s{seed}/{policy}/setup"):
-                    SC.mark_full_ft_trainable(model)
+                    CL.mark_grid_trainable(model)       # A-CLEAVE-7: the decomposable grid only
                     bases = CL.policy_bases_by_layer(banks, policy, a.rank, seed=seed,
                                                      n_layers=CLS.N_LAYERS, device=device)
                     params = dict(model.named_parameters())
@@ -124,14 +124,14 @@ def main():
                     return None
 
                 with tm.stage(f"{subj}/s{seed}/{policy}/train"):
-                    n_batches = max(1, (len(examples) + CLS.RECIPE["batch_size"] - 1)
-                                    // CLS.RECIPE["batch_size"])
-                    total = CLS.RECIPE["epochs"] * n_batches
+                    R = CLS.FT_RECIPE               # A-CLEAVE-8: micro_batch=2 (memory only)
+                    n_batches = max(1, (len(examples) + R["batch_size"] - 1) // R["batch_size"])
+                    total = R["epochs"] * n_batches
                     stats = SC.train_with_trajectory(
-                        model, proc, device, examples, lr=CLS.RECIPE["lr"],
-                        epochs=CLS.RECIPE["epochs"], batch_size=CLS.RECIPE["batch_size"],
-                        warmup_ratio=CLS.RECIPE["warmup_ratio"], seed=seed, max_steps=total,
-                        micro_batch=CLS.RECIPE.get("micro_batch"), checkpoint_steps=(),
+                        model, proc, device, examples, lr=R["lr"],
+                        epochs=R["epochs"], batch_size=R["batch_size"],
+                        warmup_ratio=R["warmup_ratio"], seed=seed, max_steps=total,
+                        micro_batch=R["micro_batch"], checkpoint_steps=(),
                         eval_fn=None, post_step=_post)
                 for h in handles:
                     h.remove()
