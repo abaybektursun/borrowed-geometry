@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T02:35:00Z",
+  "status": "GREEN_COORDINATE_COMPATIBLE_PUBLIC_PARENT",
+  "gate": "G0_genealogy",
+  "shared_siglip_bridge": {
+    "decision": "ENABLED_PENDING_G1_FORWARD_PARITY",
+    "provenance_label": "coordinate-compatible-public-parent",
+    "exact_init_proven": false,
+    "common_parent_repo": "google/siglip-so400m-patch14-224",
+    "common_parent_revision": "d04cf29fca7b6374f74d8bea1969314492266b5e",
+    "compared_encoder_tensors": 437,
+    "excluded_public_parent_head_tensors": 11,
+    "exclusion_reason": "The public SigLIP pooling/classification head is not part of either PaliGemma vision tower.",
+    "shape_and_key_map": "GREEN",
+    "patch_geometry": "GREEN",
+    "pg1_relative_l2_from_parent": 0.06478095833391283,
+    "pg2_relative_l2_from_parent": 0.035622501567812194,
+    "pg1_parent_cosine": 0.9979187870504174,
+    "pg2_parent_cosine": 0.9993673311039757,
+    "shared_displacement_cosine": 0.4194762502306271,
+    "shared_displacement_sign_agreement": 0.6240630411514007,
+    "pg2_to_pg1_displacement_norm_ratio": 0.5498915496772424,
+    "claim_boundary": "The public checkpoints share a registered SigLIP coordinate system, so displacement and graft assays are legal. They do not prove exact initialization, and functional parentage still requires G1 activation and graft evidence."
+  },
+  "language_parent_edges": {
+    "gemma1_to_pg1": {
+      "provenance_label": "init-family-only",
+      "exact_init_proven": false,
+      "relative_l2_from_public_parent": 0.0944116275361934,
+      "cosine_to_public_parent": 0.9955557755597404
+    },
+    "gemma2_to_pg2": {
+      "provenance_label": "init-family-only",
+      "exact_init_proven": false,
+      "relative_l2_from_public_parent": 0.16494639942134331,
+      "cosine_to_public_parent": 0.9865639269719311
+    }
+  },
+  "later_specialization_edges": {
+    "pg1_to_pi0": {
+      "provenance_label": "declared-family-coordinate-compatible_pending_G1",
+      "relative_l2": 0.3376729192474346,
+      "cosine": 0.9479971312717519,
+      "mapped_present_tensors": 602,
+      "missing_tied_embedding_key": 1
+    },
+    "pg1_to_pi05": {
+      "provenance_label": "declared-family-coordinate-compatible_pending_G1",
+      "relative_l2": 0.6891133556335054,
+      "cosine": 0.8323697265560003,
+      "mapped_present_tensors": 602,
+      "missing_tied_embedding_key": 1
+    },
+    "pg2_pt_to_mix": {
+      "provenance_label": "coordinate-compatible-specialization",
+      "relative_l2": 0.11890586673587408,
+      "cosine": 0.993002066753743
+    }
+  },
+  "evidence": [
+    "studies/lineage/cross-lineage/results/readiness/genealogy_config_2026-07-15.json",
+    "studies/lineage/cross-lineage/results/readiness/genealogy_weights_v1_exact_2026-07-15.json",
+    "studies/lineage/cross-lineage/results/readiness/genealogy_weights_v2_2026-07-15.json",
+    "studies/lineage/cross-lineage/results/readiness/genealogy_weights_v3_2026-07-15.json",
+    "studies/lineage/cross-lineage/results/readiness/genealogy_weights_v4_2026-07-15.json"
+  ]
+}
