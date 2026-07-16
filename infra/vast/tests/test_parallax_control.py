@@ -259,6 +259,27 @@ def test_runtime_activation_refuses_wrong_hash(tmp_path: Path) -> None:
         activate(bundle, "0" * 64, tmp_path / "target")
 
 
+def test_pi_sidecar_is_pinned_and_firewalled_from_core() -> None:
+    core = (ROOT / "infra/vast/parallax/requirements.lock").read_text(encoding="utf-8")
+    sidecar = (ROOT / "infra/vast/parallax/requirements_pi.lock").read_text(encoding="utf-8")
+    assert "lerobot" not in core
+    assert "torch==2.13.0" in core
+    assert "torch==2.11.0" in sidecar
+    assert "3f2179f3b69708b6ad009b2e7685dd9d05269ee1" in sidecar
+    assert "transformers==5.5.4" in sidecar
+    smoke = (ROOT / "infra/vast/parallax/pi_sidecar_smoke.py").read_text(encoding="utf-8")
+    assert "PI0Policy.config_class is PI0Config" in smoke
+    assert "PI05Policy.config_class is PI05Config" in smoke
+    assert "core_runtime_imported" in smoke
+    freeze = json.loads(
+        (ROOT / "studies/lineage/cross-lineage/config/parallax_pi_sidecar_freeze_v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert freeze["firewall"]["pg2_may_import_pi_sidecar"] is False
+    assert freeze["firewall"]["pi_may_import_core_site_packages"] is False
+
+
 def test_frozen_entities_include_both_parent_fusion_jumps_and_later_models() -> None:
     entities = frozen_entities(MATRIX)
     roles = {(row.lineage, row.role, row.repo) for row in entities}

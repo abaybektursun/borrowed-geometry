@@ -117,6 +117,19 @@
       "evidence": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json",
       "status": "GREEN"
     },
+    "pi_sidecar_frozen": {
+      "detail": "The incompatible native pi wrapper dependency must remain isolated and content-frozen before G1.",
+      "evidence": {
+        "errors": [],
+        "manifest": "studies/lineage/cross-lineage/config/parallax_pi_sidecar_freeze_v1.json"
+      },
+      "status": "GREEN"
+    },
+    "pi_sidecar_runtime_on_durable_store": {
+      "detail": "Native pi0/pi0.5 G1 requires its separately pinned, gateway-built sidecar; it may not be assembled on H100.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/runtime_pi_bundle_2026-07-15.json",
+      "status": "RED"
+    },
     "planted_preflight_gates": {
       "detail": "All planted branches and mathematical identities must pass against the current source bytes.",
       "evidence": {
@@ -146,9 +159,11 @@
       "status": "GREEN"
     }
   },
-  "created_utc": "2026-07-16T04:16:23.549966+00:00",
-  "decision": "GO_TRUTH_SPRINT_FIRST_6H",
+  "created_utc": "2026-07-16T04:22:00.240383+00:00",
+  "decision": "NO_GO_H100",
   "program": "parallax",
-  "red_checks": [],
+  "red_checks": [
+    "pi_sidecar_runtime_on_durable_store"
+  ],
   "schema_version": 1
 }

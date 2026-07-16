@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T04:20:00Z",
+  "program": "parallax",
+  "status": "FROZEN_BEFORE_G1",
+  "reason": "Native pi0/pi0.5 wrapper parity requires LeRobot, whose pinned source requires torch <2.12 while the validated PaliGemma core runtime uses torch 2.13.",
+  "lerobot_source": {
+    "repository": "https://github.com/huggingface/lerobot.git",
+    "commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1"
+  },
+  "artifacts": {
+    "requirements_pi": {
+      "path": "infra/vast/parallax/requirements_pi.lock",
+      "sha256": "4a77a4b52b312bcd9d0743959b6bab53e7b52f621fe4bbd08848610dcf01b2e6"
+    },
+    "runtime_builder": {
+      "path": "infra/vast/parallax/runtime_bundle.py",
+      "sha256": "565ca21c23de69da287717f065bbf460dfd6c449387d8e38116cd6c1bf4dd079"
+    },
+    "sidecar_smoke": {
+      "path": "infra/vast/parallax/pi_sidecar_smoke.py",
+      "sha256": "507c24127c21dcf085d613d19a8004673b49ea016afbaf14393a9e9013ce7ecf"
+    }
+  },
+  "firewall": {
+    "core_runtime_torch": "2.13.0",
+    "pi_sidecar_torch": "2.11.0",
+    "shared_transformers": "5.5.4",
+    "pg2_may_import_pi_sidecar": false,
+    "pi_may_import_core_site_packages": false,
+    "comparison_surface": "registered_forward_parity_summaries_only"
+  },
+  "required_before_h100_g1": [
+    "gateway_build_green",
+    "pip_check_green",
+    "weight_free_pi0_and_pi05_import_smoke_green",
+    "content_addressed_bundle_on_persistent_volume"
+  ]
+}

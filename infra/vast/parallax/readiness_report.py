@@ -50,12 +50,14 @@ def build_report(root: Path) -> dict[str, Any]:
     download_path = cross / "results/readiness/download_inventory_2026-07-15.json"
     durable_active_path = cross / "results/readiness/durable_volume_active_2026-07-15.json"
     runtime_bundle_path = cross / "results/readiness/runtime_bundle_2026-07-15.json"
+    pi_runtime_bundle_path = cross / "results/readiness/runtime_pi_bundle_2026-07-15.json"
     model_cache_path = cross / "results/readiness/model_cache_2026-07-15.json"
     transfer_rehearsal_path = cross / "results/readiness/intermachine_transfer_rehearsal_2026-07-15.json"
     h100_execution_path = cross / "results/readiness/h100_preflight_execution_2026-07-15.json"
     h100_packet_path = cross / "results/readiness/h100_preflight_45049292"
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
+    pi_freeze_path = cross / "config/parallax_pi_sidecar_freeze_v1.json"
     required_preflight = [
         root / "infra/vast/parallax/parallax_entities.py",
         root / "infra/vast/parallax/parallax_tasks.py",
@@ -76,6 +78,7 @@ def build_report(root: Path) -> dict[str, Any]:
     download = _json_or_none(download_path)
     durable_active = _json_or_none(durable_active_path)
     runtime_bundle = _json_or_none(runtime_bundle_path)
+    pi_runtime_bundle = _json_or_none(pi_runtime_bundle_path)
     model_cache = _json_or_none(model_cache_path)
     transfer_rehearsal = _json_or_none(transfer_rehearsal_path)
     h100_execution = _json_or_none(h100_execution_path)
@@ -285,6 +288,21 @@ def build_report(root: Path) -> dict[str, Any]:
         {"manifest": str(execution_freeze_path.relative_to(root)), "errors": execution_freeze_errors},
         "The high-leverage truth-sprint order must be frozen before any H100 science.",
     )
+    pi_freeze = _json_or_none(pi_freeze_path)
+    pi_freeze_errors: list[str] = []
+    if pi_freeze is None or pi_freeze.get("status") != "FROZEN_BEFORE_G1":
+        pi_freeze_errors.append("pi sidecar freeze missing or not frozen")
+    else:
+        for name, row in pi_freeze.get("artifacts", {}).items():
+            path = root / row["path"]
+            if not path.is_file() or sha256_file(path) != row["sha256"]:
+                pi_freeze_errors.append(f"{name}: missing or SHA mismatch")
+    check(
+        "pi_sidecar_frozen",
+        not pi_freeze_errors,
+        {"manifest": str(pi_freeze_path.relative_to(root)), "errors": pi_freeze_errors},
+        "The incompatible native pi wrapper dependency must remain isolated and content-frozen before G1.",
+    )
     check(
         "executable_preflight_entrypoints",
         all(path.is_file() and path.stat().st_size > 0 for path in required_preflight),
@@ -336,6 +354,21 @@ def build_report(root: Path) -> dict[str, Any]:
         ),
         str(runtime_bundle_path.relative_to(root)),
         "The exact runtime must already be content-addressed on durable storage; installation on H100 is forbidden.",
+    )
+    check(
+        "pi_sidecar_runtime_on_durable_store",
+        bool(
+            pi_runtime_bundle
+            and pi_runtime_bundle.get("status") == "GREEN"
+            and pi_runtime_bundle.get("provider") == "vast.ai"
+            and pi_runtime_bundle.get("location") == "persistent_volume"
+            and pi_runtime_bundle.get("runtime_role") == "pi_sidecar"
+            and pi_runtime_bundle.get("requirements_sha256")
+            == sha256_file(root / "infra/vast/parallax/requirements_pi.lock")
+            and pi_runtime_bundle.get("pi_sidecar_smoke_status") == "GREEN"
+        ),
+        str(pi_runtime_bundle_path.relative_to(root)),
+        "Native pi0/pi0.5 G1 requires its separately pinned, gateway-built sidecar; it may not be assembled on H100.",
     )
     check(
         "model_cache_on_durable_store",

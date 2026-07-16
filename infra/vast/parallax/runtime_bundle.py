@@ -17,10 +17,22 @@ from pathlib import Path
 from .artifacts import atomic_json, sha256_file
 
 
-def build(repo_root: Path, output_dir: Path) -> dict[str, object]:
+def build(
+    repo_root: Path,
+    output_dir: Path,
+    *,
+    lock_path: Path | None = None,
+    bundle_name: str = "parallax-runtime-linux-amd64.tar.gz",
+    runtime_role: str = "core",
+) -> dict[str, object]:
     if platform.system() != "Linux" or platform.machine() not in {"x86_64", "amd64"}:
         raise RuntimeError("runtime bundle must be built on a Linux amd64 Vast gateway")
-    lock = repo_root / "infra/vast/parallax/requirements.lock"
+    lock = lock_path or (repo_root / "infra/vast/parallax/requirements.lock")
+    lock = lock.resolve()
+    if not lock.is_file():
+        raise FileNotFoundError(lock)
+    if Path(bundle_name).name != bundle_name or not bundle_name.endswith(".tar.gz"):
+        raise ValueError("bundle_name must be a plain .tar.gz filename")
     if output_dir.exists():
         raise FileExistsError(f"refusing to overwrite runtime output: {output_dir}")
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -78,9 +90,22 @@ def build(repo_root: Path, output_dir: Path) -> dict[str, object]:
             check=True,
             env=environment,
         )
+        if runtime_role == "pi_sidecar":
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "infra.vast.parallax.pi_sidecar_smoke",
+                    "--output",
+                    str(metadata / "pi-sidecar-smoke.json"),
+                ],
+                cwd=repo_root,
+                check=True,
+                env=environment,
+            )
 
         output_dir.mkdir()
-        bundle = output_dir / "parallax-runtime-linux-amd64.tar.gz"
+        bundle = output_dir / bundle_name
         with tarfile.open(bundle, "w:gz", compresslevel=6) as archive:
             archive.add(site, arcname="site-packages", recursive=True)
             archive.add(metadata, arcname="metadata", recursive=True)
@@ -96,6 +121,8 @@ def build(repo_root: Path, output_dir: Path) -> dict[str, object]:
             "base_image": "vastai/base-image:cuda-13.1.2-auto",
             "base_image_digest": "sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749",
             "requirements_sha256": sha256_file(lock),
+            "requirements_name": lock.name,
+            "runtime_role": runtime_role,
             "bundle": bundle.name,
             "bundle_sha256": digest,
             "sha256": digest,
@@ -138,13 +165,22 @@ def main() -> int:
     builder = subparsers.add_parser("build")
     builder.add_argument("--repo-root", type=Path, required=True)
     builder.add_argument("--output-dir", type=Path, required=True)
+    builder.add_argument("--lock", type=Path)
+    builder.add_argument("--bundle-name", default="parallax-runtime-linux-amd64.tar.gz")
+    builder.add_argument("--runtime-role", default="core")
     activation = subparsers.add_parser("activate")
     activation.add_argument("--bundle", type=Path, required=True)
     activation.add_argument("--sha256", required=True)
     activation.add_argument("--target-root", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "build":
-        result = build(args.repo_root.resolve(), args.output_dir.resolve())
+        result = build(
+            args.repo_root.resolve(),
+            args.output_dir.resolve(),
+            lock_path=args.lock,
+            bundle_name=args.bundle_name,
+            runtime_role=args.runtime_role,
+        )
     else:
         result = activate(args.bundle.resolve(), args.sha256, args.target_root.resolve())
     print(json.dumps(result, sort_keys=True))
