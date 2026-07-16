@@ -13,6 +13,7 @@ import pytest
 from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
     BootstrapLease,
+    _claim_one_shot_authorization,
     _json_output,
     _install_worker_ephemeral_key,
     _normalized_lifecycle_archive,
@@ -122,6 +123,23 @@ def test_bootstrap_key_is_existing_registered_key_and_never_mutates_account(tmp_
     ) as vast:
         assert _validated_bootstrap_ssh_key(spec) == private
     vast.assert_called_once_with("show", "ssh-keys")
+
+
+def test_paid_authorization_claim_is_atomic_and_one_shot(tmp_path: Path):
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text("{}\n")
+    spec = {
+        "one_shot_authorization": {
+            "id": "bounded-proof",
+            "claim_paths": {"launch": "claims/launch.json"},
+        }
+    }
+    claim = _claim_one_shot_authorization(root=tmp_path, spec_path=spec_path, spec=spec, mode="launch")
+    payload = json.loads(claim.read_text())
+    assert payload["status"] == "CONSUMED_BEFORE_MARKET_MUTATION"
+    assert payload["mode"] == "launch"
+    with pytest.raises(LifecycleError, match="already consumed"):
+        _claim_one_shot_authorization(root=tmp_path, spec_path=spec_path, spec=spec, mode="launch")
 
 
 def test_per_run_worker_key_is_installed_directly_over_bootstrap_ssh():
@@ -498,6 +516,34 @@ def test_research_market_selection_is_h100_only_and_cost_sorted():
     assert receipt["worker_selection_rule"] == "literal_cheapest_suitable_h100_all_regions_at_query_time"
 
 
+def test_live_failed_worker_machine_is_excluded_before_cost_sorting():
+    spec = {
+        "gateway_disk_gb": 10,
+        "h100_disk_gb": 10,
+        "h100_research_authorized": False,
+        "lifecycle_worker_kind": "h100",
+        "excluded_worker_offer_ids": [70],
+        "excluded_worker_machine_ids": [900],
+    }
+
+    def vast(*args):
+        if args[:2] == ("show", "volumes"):
+            return [{"id": 44, "machine_id": 9}]
+        if "machine_id=9" in args[2]:
+            return [{"id": 1, "gpu_name": "T4", "dph_total": 0.1, "reliability": 0.99}]
+        return [
+            {"id": 70, "machine_id": 800, "gpu_name": "H100 SXM", "dph_total": 1.0, "reliability": 0.99},
+            {"id": 71, "machine_id": 900, "gpu_name": "H100 SXM", "dph_total": 1.1, "reliability": 0.99},
+            {"id": 72, "machine_id": 901, "gpu_name": "H100 SXM", "dph_total": 1.2, "reliability": 0.99},
+        ]
+
+    with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
+        receipt = select_live_offers(spec=spec, volume_id=44)
+    assert receipt["selected_worker"]["id"] == 72
+    assert receipt["excluded_worker_offer_ids"] == [70]
+    assert receipt["excluded_worker_machine_ids"] == [900]
+
+
 def _launch_spec_and_job():
     spec = {
         "image": "test-image",
@@ -505,6 +551,9 @@ def _launch_spec_and_job():
         "h100_disk_gb": 100,
         "volume_mount": "/volume",
         "bootstrap_ssh_public_key_id": 77,
+        "authorized_volume_id": 44,
+        "worker_price_ceiling_dph": 1.0,
+        "gateway_price_ceiling_dph": 1.0,
         "h100_research_authorized": True,
         "paid_launch_authorized": True,
         "policy": {
@@ -550,6 +599,7 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
         patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
         patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=tmp_path / "claim.json"),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
         patch("infra.vast.parallax.guarded_launch._generate_ephemeral_ssh_key", side_effect=generate),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
@@ -576,6 +626,8 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     spec_path.write_text("{}\n")
     job_path.write_text("{}\n")
     output = tmp_path / "launch.json"
+    claim = tmp_path / "claim.json"
+    claim.write_text("{}\n")
     vast_calls = []
 
     def generate(private_key):
@@ -606,6 +658,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
         patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
         patch("infra.vast.parallax.guarded_launch._generate_ephemeral_ssh_key", side_effect=generate),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),

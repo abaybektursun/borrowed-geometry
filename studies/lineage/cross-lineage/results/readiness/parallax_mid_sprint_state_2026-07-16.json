@@ -3,7 +3,7 @@
   "created_utc": "2026-07-16T12:37:27Z",
   "last_audited_utc": "2026-07-16T17:03:20Z",
   "program": "parallax",
-  "status": "LIFECYCLE_LIVE_REHEARSAL_REQUIRED_ALL_RESEARCH_COMPUTE_REVOKED",
+  "status": "ONE_SHOT_LIFECYCLE_PROOF_AUTHORIZED_RESEARCH_COMPUTE_REVOKED",
   "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_state_after_lifecycle_audit.svg",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
@@ -17,9 +17,9 @@
     "legacy_mlops_reuse": false,
     "automatic_lifecycle_required": true,
     "h100_research_authorized": false,
-    "paid_launch_authorized": false,
-    "paid_inspection_authorized": false,
-    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v7.json"
+    "paid_launch_authorized": "one_shot_lifecycle_only",
+    "paid_inspection_authorized": "one_shot_diagnostic_only",
+    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v8.json"
   },
   "causal_rails": {
     "primary": {
@@ -146,15 +146,14 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "finish_and_hash_local_renewable_lease_stable_key_and_happy_path_plants",
-    "audit_saved_live_traces_and_confirm_zero_active_instances_read_only",
-    "keep_all_paid_modes_false_unless_a_new_explicit_lifecycle_only_freeze_is_justified",
-    "prove_detached_durability_and_teardown_in_exactly_one_lifecycle_only_rehearsal_if_reauthorized",
+    "consume_the_atomic_launch_claim_for_exactly_one_no_GPU_work_lifecycle_proof",
+    "use_the_single_inspection_claim_only_to_verify_or_diagnose_the_persisted_run",
+    "return_to_zero_active_instances_and_freeze_the_live_verdict",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_LIFECYCLE_FAILSAFES_GREEN_HAPPY_PATH_NOT_LIVE_PROVEN"
+  "launch_authorization": "GO_EXACTLY_ONE_LIFECYCLE_ONLY_NO_GPU_WORK_RESEARCH_AND_RETRY_NO_GO"
 }

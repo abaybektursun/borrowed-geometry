@@ -42,7 +42,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "21ee603253ea5ce98e828538b162069a648919638ed1d40612e17eb51c6a3745"
+      "sha256": "bf8b2e7dd56b788be9c0a713725c77af8bb08ca015aeebb39e87dc67f2bff724"
     },
     "big_run_lifecycle_validator": {
       "path": "infra/vast/parallax/lifecycle_launch_packet.py",

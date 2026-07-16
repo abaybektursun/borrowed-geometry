@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:15:20Z",
+  "program": "parallax",
+  "stage": "lifecycle_v6_preauthorization_gate",
+  "status": "GREEN_AUTHORIZE_EXACTLY_ONE_LIFECYCLE_PROOF",
+  "scientific_claim": false,
+  "gpu_work_authorized": false,
+  "local_tests": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 54,
+    "failed": 0
+  },
+  "account_preflight": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "market_preflight": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_market_preflight_v6.json",
+    "sha256": "514be62e26d42f3cfbae952156e1e93b965595af73e4c408594fa585e565b621",
+    "eligible_nonquarantined_h100_offers": 9,
+    "selected_worker_dph_ceiling": 2.0,
+    "gateway_dph_ceiling": 0.15
+  },
+  "quarantine": {
+    "offer_id": 40179473,
+    "machine_id": 59378,
+    "reason": "exact offer failed real SSH in live attempt v5",
+    "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v5_red.json"
+  },
+  "cost_bounds_usd": {
+    "worker_prearm_at_frozen_price_ceiling": 0.05,
+    "inspection_gateway_at_frozen_price_ceiling_and_300_seconds": 0.0125
+  },
+  "hard_refusals": [
+    "one_shot_claim_already_exists",
+    "worker_or_gateway_price_exceeds_frozen_ceiling",
+    "target_volume_is_not_45042496",
+    "selected_worker_is_on_quarantined_machine_59378",
+    "registered_bootstrap_key_does_not_match_exact_id_694010",
+    "any_frozen_implementation_or_job_hash_changed"
+  ],
+  "authorization_boundary": "one launch claim and one optional diagnostic reattach claim; no retry, optimizer, training, inference, or scientific work"
+}

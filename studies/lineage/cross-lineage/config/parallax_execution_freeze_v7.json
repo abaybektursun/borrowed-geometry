@@ -22,7 +22,7 @@
     },
     "lifecycle_spec": {
       "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json",
-      "sha256": "b2feb33256ce609215575df850f73916107fd14005bd17722d389096d2751c83"
+      "sha256": "dcfd9dc7cc6caf8f80aa310a671c96a9b7533c8f7e6784ed2ffc9dfc1cf32be2"
     },
     "last_live_attempt": {
       "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v5_red.json",

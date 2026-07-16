@@ -13,11 +13,11 @@ launcher selects the live offer itself; it does not accept offer IDs from a
 caller, and future H100 scopes therefore use the literal cheapest suitable
 all-region H100 visible at the moment of creation.
 
-Execution freeze v7 is stricter: all paid launch and inspection modes are
-currently revoked in the lifecycle spec itself. Live rehearsals proved the
-bootstrap STOP/cleanup failure paths, but marketplace SSH failures prevented a
-green end-to-end completion. Re-enabling even a lifecycle-only rental requires
-a new explicit content-hashed freeze; research remains independently blocked.
+Execution freeze v8 authorizes exactly one lifecycle-only launch and at most
+one diagnostic volume reattach. Atomic on-disk claims make each permission
+one-shot. The known live SSH-failed H100 host is quarantined, price and volume
+targets are frozen, and the job explicitly hides CUDA. Research, inference,
+training, optimizer work, and any retry after a consumed claim remain blocked.
 The historical `storage_rehearsal` module is also hard-revoked at its function
 and low-level mutation boundaries, so its old phrase cannot bypass this gate.
 

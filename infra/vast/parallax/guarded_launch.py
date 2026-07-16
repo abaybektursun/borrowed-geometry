@@ -178,7 +178,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         worker_query = (
             "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
             f"reliability>=0.98 disk_space>={int(spec['h100_disk_gb'])} duration>=4 "
-            "rentable=true rented=false"
+            "rentable=true rented=false static_ip=true direct_port_count>=2"
         )
         worker_rule = (
             "literal_cheapest_suitable_h100_all_regions_at_query_time"
@@ -195,14 +195,25 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     workers = _rows(
         _vast("search", "offers", worker_query, "--limit", "100", "--storage", str(spec["h100_disk_gb"]), "--order", "dph_total")
     )
+    excluded_offer_ids = {int(value) for value in spec.get("excluded_worker_offer_ids", [])}
+    excluded_machine_ids = {int(value) for value in spec.get("excluded_worker_machine_ids", [])}
     workers = [row for row in workers if int(row.get("id", -1)) != int(gateway["id"])]
+    workers = [
+        row for row in workers
+        if int(row.get("id", -1)) not in excluded_offer_ids
+        and int(row.get("machine_id", -1)) not in excluded_machine_ids
+    ]
     if spec.get("h100_research_authorized") is not True and not lifecycle_h100:
         workers = [row for row in workers if "H100" not in str(row.get("gpu_name", "")).upper()]
     workers.sort(key=lambda row: (float(row.get("dph_total", float("inf"))), -float(row.get("reliability", 0))))
     if not workers:
         raise LifecycleError("no distinct suitable worker offer exists")
     worker = workers[0]
-    public_fields = ("id", "machine_id", "gpu_name", "num_gpus", "gpu_ram", "reliability", "dph_total", "geolocation")
+    public_fields = (
+        "id", "machine_id", "gpu_name", "num_gpus", "gpu_ram", "reliability",
+        "dph_total", "geolocation", "verification", "static_ip", "direct_port_count",
+        "cuda_max_good", "driver_version",
+    )
     sanitize = lambda row: {key: row[key] for key in public_fields if key in row}
     return {
         "schema_version": 1,
@@ -217,6 +228,8 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         "worker_selection_rule": worker_rule,
         "gateway_candidate_count": len(gateways),
         "worker_candidate_count": len(workers),
+        "excluded_worker_offer_ids": sorted(excluded_offer_ids),
+        "excluded_worker_machine_ids": sorted(excluded_machine_ids),
         "selected_gateway": sanitize(gateway),
         "selected_worker": sanitize(worker),
     }
@@ -390,6 +403,13 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     orphan_grace = int(spec.get("policy", {}).get("bootstrap_orphan_grace_seconds", 0))
     if not 30 <= orphan_grace <= 120:
         raise LifecycleError("bootstrap orphan guard must stop paid compute within 120 seconds")
+    if spec.get("paid_launch_authorized") is True:
+        maximum_prearm_cost = float(spec.get("policy", {}).get("maximum_prearm_worker_cost_usd", 0))
+        frozen_ceiling_cost = float(spec.get("worker_price_ceiling_dph", 0)) * orphan_grace / 3600
+        if maximum_prearm_cost <= 0 or frozen_ceiling_cost > maximum_prearm_cost + 1e-9:
+            raise LifecycleError("frozen worker ceiling exceeds the maximum pre-arm cost")
+        if int(spec.get("authorized_volume_id", 0)) <= 0:
+            raise LifecycleError("paid lifecycle spec must bind one persistent volume")
     plant = spec.get("required_plant", {})
     plant_path = root / plant.get("path", "")
     if not plant_path.is_file() or sha256_file(plant_path) != plant.get("sha256"):
@@ -403,6 +423,12 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError(f"frozen lifecycle implementation changed: {name}")
     if not spec.get("implementation"):
         raise LifecycleError("lifecycle spec does not bind its implementation")
+    for mode, field in (("launch", "paid_launch_authorized"), ("inspect", "paid_inspection_authorized")):
+        if spec.get(field) is True:
+            authorization = spec.get("one_shot_authorization", {})
+            claim_path = authorization.get("claim_paths", {}).get(mode)
+            if not authorization.get("id") or not claim_path:
+                raise LifecycleError(f"paid Vast {mode} requires an explicit one-shot claim path")
     if spec.get("h100_research_authorized") is True:
         from .lifecycle_launch_packet import validate_lifecycle_launch_packet
 
@@ -439,6 +465,57 @@ def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
         raise LifecycleError(f"paid Vast {mode} is revoked by the active lifecycle freeze")
 
 
+def _validate_paid_target(spec: dict[str, Any], *, volume_id: int) -> None:
+    if int(spec.get("authorized_volume_id", 0)) != volume_id:
+        raise LifecycleError("paid Vast action targets a volume not authorized by the frozen spec")
+
+
+def _enforce_market_budget(spec: dict[str, Any], market: dict[str, Any]) -> None:
+    worker = float(market["selected_worker"].get("dph_total", float("inf")))
+    gateway = float(market["selected_gateway"].get("dph_total", float("inf")))
+    worker_ceiling = float(spec.get("worker_price_ceiling_dph", 0))
+    gateway_ceiling = float(spec.get("gateway_price_ceiling_dph", 0))
+    if worker_ceiling <= 0 or worker > worker_ceiling:
+        raise LifecycleError(f"selected worker price {worker:g}/h exceeds frozen ceiling {worker_ceiling:g}/h")
+    if gateway_ceiling <= 0 or gateway > gateway_ceiling:
+        raise LifecycleError(f"selected gateway price {gateway:g}/h exceeds frozen ceiling {gateway_ceiling:g}/h")
+
+
+def _claim_one_shot_authorization(*, root: Path, spec_path: Path, spec: dict[str, Any], mode: str) -> Path:
+    """Consume a frozen paid authorization exactly once, before any market mutation."""
+    authorization = spec.get("one_shot_authorization", {})
+    relative = Path(str(authorization.get("claim_paths", {}).get(mode, "")))
+    if not relative.parts or relative.is_absolute() or ".." in relative.parts:
+        raise LifecycleError(f"unsafe or missing one-shot {mode} claim path")
+    claim_path = (root / relative).resolve()
+    try:
+        claim_path.relative_to(root.resolve())
+    except ValueError as error:
+        raise LifecycleError("one-shot claim path escapes the repository") from error
+    claim_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema_version": 1,
+        "status": "CONSUMED_BEFORE_MARKET_MUTATION",
+        "authorization_id": str(authorization["id"]),
+        "mode": mode,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "lifecycle_spec": str(spec_path),
+        "lifecycle_spec_sha256": sha256_file(spec_path),
+        "pid": os.getpid(),
+    }
+    encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    try:
+        descriptor = os.open(claim_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError as error:
+        raise LifecycleError(f"one-shot paid Vast {mode} authorization was already consumed") from error
+    try:
+        os.write(descriptor, encoded)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+    return claim_path
+
+
 def launch(
     *,
     root: Path,
@@ -450,8 +527,11 @@ def launch(
     spec = validate_frozen_spec(root, spec_path)
     require_paid_authorization(spec, mode="launch")
     job_spec = validate_job_spec(root, spec, job_spec_path)
+    _validate_paid_target(spec, volume_id=volume_id)
+    authorization_claim = _claim_one_shot_authorization(root=root, spec_path=spec_path, spec=spec, mode="launch")
     run_id = str(job_spec["run_id"])
     market = select_live_offers(spec=spec, volume_id=volume_id)
+    _enforce_market_budget(spec, market)
     market_path = output.with_name(output.stem + ".market.json")
     atomic_json(market_path, market)
     gateway_offer_id = int(market["selected_gateway"]["id"])
@@ -606,6 +686,8 @@ def launch(
                 "h100_instance_id": h100_id,
                 "bootstrap_ssh_public_key_id": int(spec["bootstrap_ssh_public_key_id"]),
                 "account_ssh_key_mutations": 0,
+                "authorization_claim": str(authorization_claim),
+                "authorization_claim_sha256": sha256_file(authorization_claim),
                 "volume_run_root": volume_run_root,
                 "runtime_contract_sha256": sha256_file(runtime_path),
                 "market_receipt": str(market_path),
@@ -640,7 +722,10 @@ def inspect_persisted_run(
     require_paid_authorization(spec, mode="inspect")
     if not run_id or any(char not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for char in run_id):
         raise LifecycleError("unsafe persisted run id")
+    _validate_paid_target(spec, volume_id=volume_id)
+    authorization_claim = _claim_one_shot_authorization(root=root, spec_path=spec_path, spec=spec, mode="inspect")
     market = select_live_offers(spec=spec, volume_id=volume_id)
+    _enforce_market_budget(spec, market)
     gateway_offer_id = int(market["selected_gateway"]["id"])
     bootstrap_key = _validated_bootstrap_ssh_key(spec)
     instance_id: int | None = None
@@ -718,6 +803,8 @@ def inspect_persisted_run(
                 "status": verification.get("status", "RED"),
                 "run_id": run_id,
                 "volume_id": volume_id,
+                "authorization_claim": str(authorization_claim),
+                "authorization_claim_sha256": sha256_file(authorization_claim),
                 "gateway_instance_id": instance_id,
                 "copied_files": copied_files,
                 "verification_errors": verification.get("errors", []),
