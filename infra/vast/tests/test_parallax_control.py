@@ -37,6 +37,7 @@ from infra.vast.parallax.preflight import MAX_PREFLIGHT_MINUTES
 from infra.vast.parallax.download_inventory import _required
 from infra.vast.parallax.populate_cache import ACK, populate
 from infra.vast.parallax.genealogy_weights import (
+    canonical_storage_equal,
     gemma_to_paligemma,
     paligemma_to_pi,
     siglip_to_paligemma,
@@ -314,3 +315,14 @@ def test_weight_genealogy_key_maps_are_frozen_before_value_reads() -> None:
     assert paligemma_to_pi("multi_modal_projector.linear.weight") == (
         "paligemma_with_expert.paligemma.model.multi_modal_projector.linear.weight"
     )
+
+
+def test_weight_genealogy_storage_cast_is_narrow_and_planted() -> None:
+    import torch
+
+    parent = torch.tensor([1.125, -2.25], dtype=torch.bfloat16)
+    child = parent.float()
+    assert canonical_storage_equal(parent, child) == (True, "torch.bfloat16")
+    changed = child.clone()
+    changed[0] += 0.5
+    assert canonical_storage_equal(parent, changed) == (False, "torch.bfloat16")

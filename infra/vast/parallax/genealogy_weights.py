@@ -39,6 +39,22 @@ def identity(key: str) -> str:
     return key
 
 
+def canonical_storage_equal(left: Any, right: Any) -> tuple[bool, str]:
+    """Test equality after only the unavoidable lower-precision storage cast."""
+    import torch
+
+    if left.dtype == right.dtype:
+        return torch.equal(left, right), str(left.dtype)
+    floating = {left.dtype, right.dtype}
+    if torch.bfloat16 in floating:
+        canonical = torch.bfloat16
+    elif torch.float16 in floating:
+        canonical = torch.float16
+    else:
+        canonical = torch.float32
+    return torch.equal(left.to(canonical), right.to(canonical)), str(canonical)
+
+
 class TensorSet:
     def __init__(self, snapshot: Path):
         self.snapshot = snapshot
@@ -97,18 +113,27 @@ def compare_edge(
                 "elements": element_count,
             }
             if left.shape == right.shape:
-                row["verdict"] = "EXACT" if torch.equal(left, right) else "CHANGED"
+                if torch.equal(left, right):
+                    row["verdict"] = "EXACT"
+                else:
+                    equal, canonical = canonical_storage_equal(left, right)
+                    row["canonical_comparison_dtype"] = canonical
+                    row["verdict"] = "EXACT_AFTER_STORAGE_CAST" if equal else "CHANGED"
             elif (
                 left.ndim >= 1
                 and right.ndim == left.ndim
                 and right.shape[0] > left.shape[0]
                 and right.shape[1:] == left.shape[1:]
             ):
-                row["verdict"] = (
-                    "EXACT_PREFIX_EXPANSION"
-                    if torch.equal(left, right[: left.shape[0]])
-                    else "CHANGED_PREFIX_EXPANSION"
-                )
+                prefix = right[: left.shape[0]]
+                if torch.equal(left, prefix):
+                    row["verdict"] = "EXACT_PREFIX_EXPANSION"
+                else:
+                    equal, canonical = canonical_storage_equal(left, prefix)
+                    row["canonical_comparison_dtype"] = canonical
+                    row["verdict"] = (
+                        "EXACT_PREFIX_AFTER_STORAGE_CAST" if equal else "CHANGED_PREFIX_EXPANSION"
+                    )
             else:
                 row["verdict"] = "SHAPE_MISMATCH"
             rows.append(row)
@@ -150,10 +175,11 @@ def run(cache_manifest: Path) -> dict[str, Any]:
         for name, (parent, child, mapper) in definitions.items()
     }
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": "GREEN_INSTRUMENT_COMPLETE",
-        "mode": "EXACT_CPU_TENSOR_EQUALITY_PREMAPPED",
+        "mode": "EXACT_CPU_TENSOR_EQUALITY_PREMAPPED_WITH_LOWER_PRECISION_STORAGE_ADJUDICATION",
+        "mechanical_revision": "v1 exact-byte results preserved; v2 resolves only observed bf16/fp32 storage crossings by a frozen lower-precision cast",
         "claim_boundary": "Exact equality establishes retained bytes under the registered map; changed tensors do not by themselves identify training mechanism or causal contribution.",
         "edges": edges,
     }
