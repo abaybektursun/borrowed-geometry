@@ -31,8 +31,16 @@ Executed state on 2026-07-16:
 - the shared-SigLIP zero-shot graft discovery is `VOID_NO_NATIVE_RANGE` in both hosts, so no
   portability, remappability, or co-adaptation verdict is licensed;
 - connector repair, graft confirmation, and shared-vision bridge extensions are canceled under the
-  frozen branch rule; the independent paired behavioral-MDE branch remains eligible for its own
-  freeze and gates.
+  frozen branch rule;
+- the independently calibrated, sealed behavioral-MDE assay separates the rails at early language
+  layer 0: primary PaliGemma-1 is `NO_RANGE`, while supporting PaliGemma-2 is
+  `GREEN_DIRECTIONAL_RANGE` after beating both matched-energy nulls by its own frozen MDE;
+- the primary prediction fleet is canceled at that site. The supporting result licenses only a
+  limited, locally validated G2/localization test—not a shared operator atlas or a cross-Gemma raw
+  comparison.
 
 The result packet, independent recomputation, and visual gate are under
 [`results/parallax_graft_discovery_v1`](results/parallax_graft_discovery_v1/).
+The behavioral calibration, arm freeze, raw confirmation, independent recomputation, and normalized
+visual are under [`results/parallax_behavioral_calibration_v1`](results/parallax_behavioral_calibration_v1/)
+and [`results/parallax_behavioral_confirmation_v1`](results/parallax_behavioral_confirmation_v1/).
