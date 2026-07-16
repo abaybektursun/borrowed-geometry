@@ -11,6 +11,8 @@
   "h100_disk_gb": 10,
   "direct_vast_create_forbidden": true,
   "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
+  "bootstrap_ssh_private_key": "~/.ssh/id_ed25519",
+  "bootstrap_ssh_public_key_id": 694010,
   "paid_launch_authorized": false,
   "paid_inspection_authorized": false,
   "nonresearch_creation_order": "worker_ready_then_gateway",
@@ -40,7 +42,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "4f3569a3fb849866ac23cd5e496385a13d2c758cba33dc279aaab983aa050b4e"
+      "sha256": "21ee603253ea5ce98e828538b162069a648919638ed1d40612e17eb51c6a3745"
     },
     "big_run_lifecycle_validator": {
       "path": "infra/vast/parallax/lifecycle_launch_packet.py",
@@ -57,6 +59,9 @@
   },
   "secrets": {
     "account_wide_key_on_remote_machine": false,
+    "account_ssh_key_mutations": false,
+    "bootstrap_private_key_on_remote_machine": false,
+    "worker_gateway_key": "unregistered_per_run",
     "h100_key": "per_instance_only",
     "gateway_key": "per_instance_only",
     "secret_file_mode": "0600",
@@ -65,6 +70,9 @@
   "invariants": [
     "provider_native_TTL_is_installed_at_instance_creation",
     "provider_native_bootstrap_orphan_guard_is_installed_at_instance_creation",
+    "bootstrap_guard_is_renewable_only_while_the_local_launcher_is_healthy",
+    "provider_guard_actions_retry_until_the_provider_accepts_them",
+    "launcher_never_creates_or_deletes_account_ssh_keys",
     "detached_gateway_supervisor_arms_before_local_controller_releases_ownership",
     "heartbeat_is_independent_of_artifact_copy",
     "atomic_artifacts_are_mirrored_continuously_to_the_persistent_volume",
@@ -76,6 +84,7 @@
     "bootstrap_failure_destroys_every_created_instance",
     "nonresearch_image_loading_never_holds_an_idle_paid_gateway"
   ],
-  "next_authorized_action": "ONE_CHEAPEST_SUITABLE_H100_LIFECYCLE_ONLY_REHEARSAL_NO_GPU_WORK",
+  "next_authorized_action": "NONE_PAID_MODES_FALSE",
+  "next_candidate_action_requiring_new_freeze": "ONE_CHEAPEST_SUITABLE_H100_LIFECYCLE_ONLY_REHEARSAL_NO_GPU_WORK",
   "h100_research_authorized": false
 }

@@ -19,6 +19,9 @@ Current design:
 - [`research/figs/parallax_lineage_gate.svg`](research/figs/parallax_lineage_gate.svg) — visual
   genealogy/firewall checkpoint: both fusion shells are config-compatible, while exact ancestry and
   forward parity remain unproven until the gated H100 preflight.
+- [`research/figs/parallax_state_after_lifecycle_audit.svg`](research/figs/parallax_state_after_lifecycle_audit.svg)
+  — current two-lineage scientific state, highest-value missing results, and the paid-compute safety
+  wall after the Vast lifecycle audit.
 
 The PARALLAX design is frozen as `parallax-design-v1`. It runs only in its dedicated
 `science/parallax` worktree and may not read STENCIL confirmation outputs while choosing tasks or

@@ -12,8 +12,11 @@ import pytest
 
 from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
+    BootstrapLease,
     _json_output,
+    _install_worker_ephemeral_key,
     _normalized_lifecycle_archive,
+    _validated_bootstrap_ssh_key,
     launch,
     require_paid_authorization,
     select_live_offers,
@@ -52,6 +55,9 @@ def test_ttl_onstart_uses_only_per_instance_environment_key():
     assert "-X PUT" in stop
     assert "-X DELETE" in destroy
     assert "VAST_API_KEY" not in stop + destroy
+    assert "--retry-max-time 15" in stop + destroy
+    assert "until curl" in stop + destroy
+    assert "do sleep 5; done" in stop + destroy
     assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
     assert subprocess.run(["bash", "-n", "-c", destroy], check=False).returncode == 0
 
@@ -62,13 +68,55 @@ def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
     assert "parallax-lifecycle-armed" in stop + destroy
     assert "$CONTAINER_API_KEY" in stop + destroy and "$CONTAINER_ID" in stop + destroy
     assert "VAST_API_KEY" not in stop + destroy
+    assert "--retry-max-time 15" in stop + destroy
     assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
     assert subprocess.run(["bash", "-n", "-c", destroy], check=False).returncode == 0
+    assert "parallax-bootstrap-lease" in stop + destroy
+    assert "stat -c %Y" in stop + destroy
+
+
+def test_bootstrap_lease_reports_renewal_failure():
+    calls = []
+
+    def run(arguments, **_kwargs):
+        calls.append(arguments)
+        return subprocess.CompletedProcess(arguments, 0 if len(calls) == 1 else 255, b"", b"refused")
+
+    with patch("infra.vast.parallax.guarded_launch._run", side_effect=run):
+        lease = BootstrapLease(["ssh", "host"], interval_seconds=0.001)
+        assert lease.failed.wait(0.2)
+        with pytest.raises(LifecycleError, match="renewal failed"):
+            lease.assert_healthy()
+        lease.close()
 
 
 def test_cleanup_parser_tolerates_vast_non_json_output():
     completed = subprocess.CompletedProcess(["vastai"], 0, b"{'success': True}\n", b"")
     assert _json_output(completed) == "{'success': True}"
+
+
+def test_bootstrap_key_is_existing_registered_key_and_never_mutates_account(tmp_path: Path):
+    private = tmp_path / "id_ed25519"
+    public = tmp_path / "id_ed25519.pub"
+    private.write_text("PRIVATE\n")
+    private.chmod(0o600)
+    public.write_text("ssh-ed25519 AAAATEST local\n")
+    spec = {"bootstrap_ssh_private_key": str(private), "bootstrap_ssh_public_key_id": 77}
+    with patch(
+        "infra.vast.parallax.guarded_launch._vast",
+        return_value=[{"id": 77, "public_key": "ssh-ed25519 AAAATEST local"}],
+    ) as vast:
+        assert _validated_bootstrap_ssh_key(spec) == private
+    vast.assert_called_once_with("show", "ssh-keys")
+
+
+def test_per_run_worker_key_is_installed_directly_over_bootstrap_ssh():
+    with patch("infra.vast.parallax.guarded_launch._run") as run:
+        _install_worker_ephemeral_key(["ssh", "worker"], "ssh-ed25519 EPHEMERAL")
+    arguments = run.call_args.args[0]
+    assert arguments[:2] == ["ssh", "worker"]
+    assert "authorized_keys" in arguments[-1]
+    assert run.call_args.kwargs["input_bytes"] == b"ssh-ed25519 EPHEMERAL\n"
 
 
 def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: Path):
@@ -442,6 +490,7 @@ def _launch_spec_and_job():
         "gateway_disk_gb": 10,
         "h100_disk_gb": 100,
         "volume_mount": "/volume",
+        "bootstrap_ssh_public_key_id": 77,
         "h100_research_authorized": True,
         "paid_launch_authorized": True,
         "policy": {
@@ -469,14 +518,14 @@ def _launch_spec_and_job():
     return spec, job, market
 
 
-def test_bootstrap_failure_destroys_every_created_instance_and_key(tmp_path: Path):
+def test_bootstrap_failure_destroys_every_created_instance_without_account_key_mutation(tmp_path: Path):
     spec, job, market = _launch_spec_and_job()
     vast_calls = []
 
-    def register(private_key):
+    def generate(private_key):
         private_key.write_text("PRIVATE\n")
         private_key.with_suffix(".pub").write_text("PUBLIC\n")
-        return 99
+        return "PUBLIC"
 
     def create(offer_id, _arguments):
         if offer_id == 10:
@@ -487,9 +536,11 @@ def test_bootstrap_failure_destroys_every_created_instance_and_key(tmp_path: Pat
         patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
         patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
-        patch("infra.vast.parallax.guarded_launch._register_ephemeral_ssh_key", side_effect=register),
+        patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
+        patch("infra.vast.parallax.guarded_launch._generate_ephemeral_ssh_key", side_effect=generate),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
+        patch("infra.vast.parallax.guarded_launch.BootstrapLease"),
         patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
         pytest.raises(LifecycleError, match="planted worker"),
     ):
@@ -501,4 +552,64 @@ def test_bootstrap_failure_destroys_every_created_instance_and_key(tmp_path: Pat
             output=tmp_path / "launch.json",
         )
     assert ("destroy", "instance", "101") in vast_calls
-    assert ("delete", "ssh-key", "99") in vast_calls
+    assert not any(call[:2] in {("create", "ssh-key"), ("delete", "ssh-key")} for call in vast_calls)
+
+
+def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_cleanup(tmp_path: Path):
+    spec, job, market = _launch_spec_and_job()
+    spec_path = tmp_path / "spec.json"
+    job_path = tmp_path / "job.json"
+    spec_path.write_text("{}\n")
+    job_path.write_text("{}\n")
+    output = tmp_path / "launch.json"
+    vast_calls = []
+
+    def generate(private_key):
+        private_key.write_text("PRIVATE\n")
+        private_key.with_suffix(".pub").write_text("PUBLIC\n")
+        return "ssh-ed25519 PUBLIC"
+
+    def create(offer_id, _arguments):
+        if offer_id == 10:
+            return {"new_contract": 101, "instance_api_key": "gateway-key", "success": True}
+        return {"new_contract": 202, "instance_api_key": "worker-key", "success": True}
+
+    def ready(instance_id, *_args, **_kwargs):
+        return {"ssh_host": f"host-{instance_id}", "ssh_port": 2200 + instance_id}
+
+    class Lease:
+        def __init__(self, _ssh):
+            pass
+
+        def assert_healthy(self):
+            pass
+
+        def close(self):
+            pass
+
+    completed = subprocess.CompletedProcess([], 0, b"", b"")
+    with (
+        patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
+        patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
+        patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
+        patch("infra.vast.parallax.guarded_launch._generate_ephemeral_ssh_key", side_effect=generate),
+        patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
+        patch("infra.vast.parallax.guarded_launch.wait_ssh", side_effect=ready),
+        patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
+        patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
+        patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
+    ):
+        packet = launch(
+            root=ROOT,
+            spec_path=spec_path,
+            job_spec_path=job_path,
+            volume_id=44,
+            output=output,
+        )
+
+    assert packet["status"] == "SUPERVISOR_ARMED"
+    assert packet["account_ssh_key_mutations"] == 0
+    assert packet["bootstrap_ssh_public_key_id"] == 77
+    assert output.is_file()
+    assert vast_calls == []

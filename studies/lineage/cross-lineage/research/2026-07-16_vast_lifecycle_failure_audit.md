@@ -10,8 +10,9 @@ terminal state and running cleanup. Successful manual cleanup does not make
 that design acceptable.
 
 All paid instances were removed before this redesign began. Execution freeze
-v6 revokes the previously authorized optimizer microgate and every other
-research launch until the new lifecycle passes a live, non-research rehearsal.
+v7 revokes paid launch, paid inspection, the previously authorized optimizer
+microgate, and every other research launch. Reauthorization requires a new
+content-hashed freeze after the remaining lifecycle evidence is adequate.
 
 ## Required control layers
 
@@ -70,3 +71,30 @@ live-proven, but the normal artifact-to-manifest-to-STOP-to-DESTROY path is not.
 Execution freeze v7 therefore sets both `paid_launch_authorized` and
 `paid_inspection_authorized` false inside the launcher-validated lifecycle
 spec. No research or optimizer microgate is authorized.
+
+## Post-attempt hardening under the paid lock
+
+The live traces exposed a narrow pre-arm race: a fixed 90-second provider guard
+could fire while a healthy local launcher was still staging a genuinely
+reachable pair. The guard is now a renewable lease. Once real SSH succeeds,
+the launcher touches a remote lease every five seconds; staleness is detected
+inside the instance and triggers STOP for a worker or DESTROY for a gateway.
+Only a detached-supervisor heartbeat permits the permanent armed sentinel.
+Lease-renewal failure is fatal to the launcher, so its local cleanup path and
+the remote stale-lease path converge rather than disagree.
+
+The absolute TTL and stale-lease actions use bounded network attempts but retry
+the provider request until it succeeds. This removes a single transient curl
+failure as a route around teardown while retaining the independent absolute
+TTL as the final bound.
+
+The launcher also no longer mutates the Vast account SSH-key set. It verifies
+the exact pre-existing bootstrap public key by ID, generates an unregistered
+per-run key, installs that public key directly on the worker, and sends only the
+per-run private key to the gateway. The stable bootstrap private key never
+leaves the local machine. A fully mocked arm-to-handoff path now plants the
+normal launcher transition, in addition to the existing failure plants.
+
+These are local design results, not a live happy-path proof. Paid modes remain
+false and the next legal action remains evidence review followed, only if
+justified, by a new explicit lifecycle-only freeze.

@@ -22,7 +22,7 @@
     },
     "lifecycle_spec": {
       "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json",
-      "sha256": "326634a3132aef83c9b160173ea1e6338f1445ca4b591ef32d0188c882fb6732"
+      "sha256": "b2feb33256ce609215575df850f73916107fd14005bd17722d389096d2751c83"
     },
     "last_live_attempt": {
       "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v5_red.json",
@@ -34,11 +34,12 @@
     "launcher_destroys_after_terminal_bootstrap_failure",
     "false_running_state_is_refused_without_real_SSH",
     "worker_loading_precedes_gateway_creation_and_does_not_bill_GPU",
-    "ephemeral_account_SSH_keys_are_revoked",
+    "historical_ephemeral_account_SSH_keys_were_revoked",
     "guarded_volume_reattach_preserves_and_retrieves_diagnostics",
     "literal_cheapest_suitable_H100_is_selected_inside_launcher"
   ],
   "not_live_proven": [
+    "renewable_bootstrap_lease_and_zero_account_key_mutation_happy_path",
     "normal_job_completion_continuously_mirrors_all_artifacts",
     "green_manifest_triggers_worker_STOP_then_DESTROY",
     "detached_watchdog_takes_over_after_supervisor_death",

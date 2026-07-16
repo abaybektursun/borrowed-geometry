@@ -20,11 +20,14 @@ green end-to-end completion. Re-enabling even a lifecycle-only rental requires
 a new explicit content-hashed freeze; research remains independently blocked.
 
 Every created instance gets two provider-side guards in its on-start command:
-a 90-second bootstrap orphan guard and an absolute runtime TTL. The cheap
-persistent-volume gateway must then arm a detached supervisor before the local
-launcher releases ownership. While the job runs, atomic artifacts are mirrored
-to the volume every 0.5--5 seconds and an independent process watches a
-heartbeat that does not share the artifact-copy thread.
+a 90-second bootstrap orphan guard and an absolute runtime TTL. Both retry their
+bounded provider API request until it succeeds. Once SSH is genuinely ready,
+the local launcher renews a five-second bootstrap lease; a stale lease triggers
+the provider action, while a permanent sentinel is written only after the cheap
+persistent-volume gateway arms its detached supervisor. While the job runs,
+atomic artifacts are mirrored to the volume every 0.5--5 seconds and an
+independent process watches a heartbeat that does not share the artifact-copy
+thread.
 
 The terminal ordering is fixed:
 
@@ -107,10 +110,15 @@ Vast volumes are machine-local. The cheapest all-region H100 is therefore fed
 through a temporary cheap gateway on the volume's machine. A one-GiB,
 cross-machine, direct-SSH round trip must match by SHA-256 before H100 rental.
 The Vast copy helper is forbidden because rehearsal produced false `Done`
-reports and altered effective SSH access. Any H100 input uses a key registered
-before instance creation, and the key is revoked during cleanup. The preflight
-re-hashes every local model file; its output returns by direct SSH and must be
-verified on the durable volume before the smoke can turn green.
+reports and altered effective SSH access. Instance bootstrap uses one existing,
+exact-ID Vast account key that is verified read-only before creation. The
+launcher creates no account SSH keys. It installs an unregistered per-run
+public key directly on the worker over that bootstrap connection, sends only
+the matching per-run private key to the gateway, and deletes the local private
+copy at handoff. The stable bootstrap private key never leaves the local
+machine. The preflight re-hashes every local model file; its output returns by
+direct SSH and must be verified on the durable volume before the smoke can turn
+green.
 
 ## Frozen G1 sequence
 

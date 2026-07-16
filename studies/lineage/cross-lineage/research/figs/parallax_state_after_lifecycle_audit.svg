@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX research state after the Vast lifecycle audit</title>
+  <desc id="desc">The two separate PaliGemma causal lineages, banked scientific results, missing experiments, and the fail-closed compute boundary that currently blocks paid research.</desc>
+  <defs>
+    <style>
+      .bg{fill:#07101d}.panel{fill:#101d30;stroke:#2a405f;stroke-width:2}.panel2{fill:#0b1728;stroke:#243a58;stroke-width:2}
+      .title{font:800 38px ui-sans-serif,system-ui;fill:#f7f9fd}.subtitle{font:500 18px ui-sans-serif,system-ui;fill:#aebdd1}
+      .h{font:750 22px ui-sans-serif,system-ui;fill:#eef4fc}.kicker{font:750 12px ui-sans-serif,system-ui;fill:#8ea4c1;letter-spacing:1.3px}
+      .node{stroke-width:3}.green{fill:#103a34;stroke:#38d39f}.amber{fill:#42351c;stroke:#f2b84b}.blue{fill:#162f4e;stroke:#65a9ff}.red{fill:#401d2a;stroke:#ff6d82}.gray{fill:#222d3e;stroke:#71819a}
+      .txt{font:700 17px ui-sans-serif,system-ui;fill:#f5f8fd}.small{font:500 14px ui-sans-serif,system-ui;fill:#c1cede}.tiny{font:650 12px ui-sans-serif,system-ui;fill:#9eb0c8;letter-spacing:.4px}
+      .arrow{stroke:#7188a8;stroke-width:4;fill:none;marker-end:url(#arrow)}.dash{stroke-dasharray:9 8}.rule{stroke:#29415f;stroke-width:2}
+      .good{fill:#38d39f}.warn{fill:#f2b84b}.bad{fill:#ff6d82}.info{fill:#65a9ff}.white{fill:#f5f8fd}
+      .cardTitle{font:750 16px ui-sans-serif,system-ui;fill:#f4f7fc}.cardBody{font:500 13px ui-sans-serif,system-ui;fill:#bac8da}
+      .lock{fill:#371c27;stroke:#ff6d82;stroke-width:3}.lockTitle{font:800 21px ui-sans-serif,system-ui;fill:#fff}.lockBody{font:550 14px ui-sans-serif,system-ui;fill:#ffd5dc}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7188a8"/></marker>
+  </defs>
+
+  <rect class="bg" width="1600" height="1200"/>
+  <text id="title" class="title" x="64" y="62">PARALLAX: science alive, paid compute locked</text>
+  <text class="subtitle" x="64" y="94">Two causal lineages remain separate. Failure protection is live-proven; normal durable teardown is not yet live-proven.</text>
+
+  <rect class="panel" x="48" y="124" width="1504" height="394" rx="24"/>
+  <text class="h" x="78" y="164">THE CAUSAL STORY</text>
+  <text class="kicker" x="78" y="188">ONE EXPERIMENT GRAMMAR · TWO FIREWALLED CHAINS</text>
+
+  <text class="kicker" x="78" y="233">PRIMARY CLAIM LINEAGE</text>
+  <rect class="node green" x="78" y="250" width="250" height="82" rx="16"/>
+  <text class="txt" x="203" y="283" text-anchor="middle">SigLIP + Gemma 1</text><text class="small" x="203" y="309" text-anchor="middle">G0/G1 banked green</text>
+  <path class="arrow" d="M328 291 H390"/><text class="tiny" x="359" y="272" text-anchor="middle">FUSION</text>
+  <rect class="node amber" x="390" y="250" width="250" height="82" rx="16"/>
+  <text class="txt" x="515" y="281" text-anchor="middle">PaliGemma 1</text><text class="small" x="515" y="307" text-anchor="middle">behavioral no-range</text>
+  <path class="arrow" d="M640 291 H702"/>
+  <rect class="node blue" x="702" y="250" width="210" height="82" rx="16"/>
+  <text class="txt" x="807" y="281" text-anchor="middle">π0</text><text class="small" x="807" y="307" text-anchor="middle">robot-native readout missing</text>
+  <path class="arrow dash" d="M912 291 H965"/>
+  <rect class="node gray" x="965" y="250" width="180" height="82" rx="16"/>
+  <text class="txt" x="1055" y="281" text-anchor="middle">π0.5</text><text class="small" x="1055" y="307" text-anchor="middle">optional extension</text>
+  <rect class="node red" x="1200" y="236" width="306" height="110" rx="16"/>
+  <text class="txt" x="1353" y="270" text-anchor="middle">Training pilot</text><text class="small" x="1353" y="296" text-anchor="middle">mechanics green · LR confounded</text><text class="tiny" x="1353" y="321" text-anchor="middle">NO SCIENCE CLAIM</text>
+
+  <line class="rule" x1="78" y1="365" x2="1506" y2="365"/>
+  <text class="kicker" x="78" y="401">SUPPORTING BOUNDARY LINEAGE</text>
+  <rect class="node green" x="78" y="418" width="250" height="72" rx="16"/>
+  <text class="txt" x="203" y="447" text-anchor="middle">SigLIP + Gemma 2</text><text class="small" x="203" y="472" text-anchor="middle">G0/G1 banked green</text>
+  <path class="arrow" d="M328 454 H390"/><text class="tiny" x="359" y="438" text-anchor="middle">FUSION</text>
+  <rect class="node amber" x="390" y="418" width="250" height="72" rx="16"/>
+  <text class="txt" x="515" y="445" text-anchor="middle">PaliGemma 2-pt</text><text class="small" x="515" y="470" text-anchor="middle">directional range · G2 redesign</text>
+  <path class="arrow" d="M640 454 H702"/>
+  <rect class="node blue" x="702" y="418" width="250" height="72" rx="16"/>
+  <text class="txt" x="827" y="447" text-anchor="middle">PaliGemma 2-mix</text><text class="small" x="827" y="472" text-anchor="middle">native specialization missing</text>
+  <rect class="node red" x="1050" y="404" width="456" height="100" rx="16"/>
+  <text class="txt" x="1278" y="436" text-anchor="middle">Shared SigLIP graft bridge closed</text><text class="small" x="1278" y="462" text-anchor="middle">VOID: no native range · not evidence of one merged chain</text><text class="tiny" x="1278" y="484" text-anchor="middle">COMPARE NORMALIZED VERDICTS, NOT RAW GEMMA WEIGHTS</text>
+
+  <rect class="panel" x="48" y="544" width="1504" height="230" rx="24"/>
+  <text class="h" x="78" y="584">WHAT THE PROGRAM CURRENTLY KNOWS</text>
+  <rect class="panel2" x="78" y="610" width="335" height="125" rx="16"/>
+  <circle class="good" cx="104" cy="636" r="8"/><text class="cardTitle" x="123" y="642">Banked foundations</text>
+  <text class="cardBody" x="102" y="670">Genealogy and both fusion jumps are explicit.</text><text class="cardBody" x="102" y="693">Forward parity is green in both lineages.</text><text class="cardBody" x="102" y="716">Task bank and restore mechanics are banked.</text>
+  <rect class="panel2" x="435" y="610" width="335" height="125" rx="16"/>
+  <circle class="warn" cx="461" cy="636" r="8"/><text class="cardTitle" x="480" y="642">Real boundaries</text>
+  <text class="cardBody" x="459" y="670">PG1 and PG2 behavior differ at the tested site.</text><text class="cardBody" x="459" y="693">The graft had no admissible native range.</text><text class="cardBody" x="459" y="716">The scalar KL operator needs redesign.</text>
+  <rect class="panel2" x="792" y="610" width="335" height="125" rx="16"/>
+  <circle class="bad" cx="818" cy="636" r="8"/><text class="cardTitle" x="837" y="642">Confound caught</text>
+  <text class="cardBody" x="816" y="670">PG1 pilot LR 1e-3 exploded the objective.</text><text class="cardBody" x="816" y="693">It is optimizer instability, not no-range.</text><text class="cardBody" x="816" y="716">The optimizer microgate remains unrun.</text>
+  <rect class="panel2" x="1149" y="610" width="357" height="125" rx="16"/>
+  <circle class="info" cx="1175" cy="636" r="8"/><text class="cardTitle" x="1194" y="642">Highest-value missing result</text>
+  <text class="cardBody" x="1173" y="670">Clean PG1 scale bracket → clean pilot.</text><text class="cardBody" x="1173" y="693">Then paired G3 range in both fused bases.</text><text class="cardBody" x="1173" y="716">Only range can license broader populations.</text>
+
+  <rect class="panel" x="48" y="800" width="1504" height="340" rx="24"/>
+  <text class="h" x="78" y="840">THE COMPUTE SAFETY WALL</text>
+  <text class="kicker" x="78" y="863">EVERY LAYER MUST BE GREEN BEFORE SCIENCE CAN CROSS</text>
+
+  <rect class="node green" x="78" y="890" width="238" height="106" rx="16"/>
+  <text class="txt" x="197" y="920" text-anchor="middle">Guarded launcher</text><text class="small" x="197" y="946" text-anchor="middle">cheapest offer selected inside</text><text class="small" x="197" y="969" text-anchor="middle">bootstrap failure cleans all</text>
+  <path class="arrow" d="M316 943 H354"/>
+  <rect class="node green" x="354" y="890" width="238" height="106" rx="16"/>
+  <text class="txt" x="473" y="920" text-anchor="middle">Provider fail-safes</text><text class="small" x="473" y="946" text-anchor="middle">orphan STOP live-proven</text><text class="small" x="473" y="969" text-anchor="middle">absolute TTL independent</text>
+  <path class="arrow" d="M592 943 H630"/>
+  <rect class="node amber" x="630" y="890" width="238" height="106" rx="16"/>
+  <text class="txt" x="749" y="920" text-anchor="middle">Pre-arm lease</text><text class="small" x="749" y="946" text-anchor="middle">51 local tests green</text><text class="small" x="749" y="969" text-anchor="middle">not yet live-proven</text>
+  <path class="arrow" d="M868 943 H906"/>
+  <rect class="node amber" x="906" y="890" width="238" height="106" rx="16"/>
+  <text class="txt" x="1025" y="920" text-anchor="middle">Detached durability</text><text class="small" x="1025" y="946" text-anchor="middle">local success plant green</text><text class="small" x="1025" y="969" text-anchor="middle">happy path not live-proven</text>
+  <path class="arrow" d="M1144 943 H1182"/>
+  <rect class="lock" x="1182" y="875" width="324" height="136" rx="18"/>
+  <text class="lockTitle" x="1344" y="912" text-anchor="middle">PAID COMPUTE LOCKED</text>
+  <text class="lockBody" x="1344" y="942" text-anchor="middle">launch = false · inspect = false</text>
+  <text class="lockBody" x="1344" y="968" text-anchor="middle">research = false · optimizer = false</text>
+  <text class="tiny" x="1344" y="992" text-anchor="middle">EXECUTION FREEZE V7</text>
+
+  <text class="kicker" x="78" y="1040">NEXT EVIDENCE ORDER</text>
+  <text class="small" x="78" y="1068">1  Local lease/key plants: green</text><text class="small" x="355" y="1068">2  Account audit: 0 instances</text><text class="small" x="610" y="1068">3  New explicit freeze, if justified</text>
+  <text class="small" x="940" y="1068">4  One lifecycle-only proof</text><text class="small" x="1204" y="1068">5  Only then: optimizer microgate</text>
+  <line class="rule" x1="78" y1="1090" x2="1506" y2="1090"/>
+  <text class="tiny" x="78" y="1117">CURRENT ACCOUNT: 0 ACTIVE INSTANCES · PERSISTENT VOLUME PRESERVED · VAST.AI ONLY</text>
+  <text class="tiny" x="1506" y="1117" text-anchor="end">2026-07-16 · science/parallax · fresh worktree</text>
+</svg>

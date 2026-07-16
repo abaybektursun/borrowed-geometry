@@ -1,8 +1,10 @@
 {
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
+  "last_audited_utc": "2026-07-16T17:03:20Z",
   "program": "parallax",
   "status": "LIFECYCLE_LIVE_REHEARSAL_REQUIRED_ALL_RESEARCH_COMPUTE_REVOKED",
+  "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_state_after_lifecycle_audit.svg",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -15,6 +17,8 @@
     "legacy_mlops_reuse": false,
     "automatic_lifecycle_required": true,
     "h100_research_authorized": false,
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
     "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v7.json"
   },
   "causal_rails": {
@@ -110,6 +114,12 @@
       "status": "GREEN_EXECUTION_RED_OPTIMIZER_SCALE_CONFOUND",
       "scope": "PG1_16_step_nonpromotion_pilot_with_post_checkpoint_behavior_and_volume_restore",
       "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_pilot_durability_v1.json"
+    },
+    {
+      "id": "vast_lifecycle_failure_paths",
+      "status": "LIVE_PROVEN_FAILURE_PATHS_LOCAL_ONLY_HAPPY_PATH",
+      "scope": "provider_orphan_stop_cleanup_archive_import_renewable_prearm_lease_and_zero_account_key_mutation",
+      "evidence": "studies/lineage/cross-lineage/research/2026-07-16_vast_lifecycle_failure_audit.md"
     }
   ],
   "closed_not_missing": [
@@ -136,7 +146,10 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "prove_the_detached_durability_and_teardown_lifecycle_on_one_cheap_non_h100_worker",
+    "finish_and_hash_local_renewable_lease_stable_key_and_happy_path_plants",
+    "audit_saved_live_traces_and_confirm_zero_active_instances_read_only",
+    "keep_all_paid_modes_false_unless_a_new_explicit_lifecycle_only_freeze_is_justified",
+    "prove_detached_durability_and_teardown_in_exactly_one_lifecycle_only_rehearsal_if_reauthorized",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",

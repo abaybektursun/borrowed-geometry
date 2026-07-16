@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,29 +59,76 @@ def ttl_onstart(*, action: str, seconds: int) -> str:
     data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
     return (
         "env | grep -E '^(CONTAINER_ID|CONTAINER_API_KEY)=' >> /etc/environment; "
-        f"nohup bash -c 'sleep {seconds}; "
-        f"curl -fsS --retry 6 --retry-all-errors -H \"Authorization: Bearer $CONTAINER_API_KEY\" "
-        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"' "
+        f"nohup bash -c 'sleep {seconds}; until "
+        f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 "
+        f"-H \"Authorization: Bearer $CONTAINER_API_KEY\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"; "
+        "do sleep 5; done' "
         ">/tmp/parallax-ttl-guard.log 2>&1 </dev/null &"
     )
 
 
-def bootstrap_guard_onstart(*, action: str, seconds: int, armed_path: str = "/tmp/parallax-lifecycle-armed") -> str:
+def bootstrap_guard_onstart(
+    *,
+    action: str,
+    seconds: int,
+    armed_path: str = "/tmp/parallax-lifecycle-armed",
+    lease_path: str = "/tmp/parallax-bootstrap-lease",
+    lease_timeout_seconds: int = 30,
+) -> str:
     """Provider-side cleanup if the local launcher disappears before arming."""
     if action not in {"stop", "destroy"}:
         raise ValueError(action)
     if not 30 <= seconds <= 300:
         raise ValueError("bootstrap orphan grace must be between 30 and 300 seconds")
-    if not armed_path.startswith("/tmp/") or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-_/" for character in armed_path):
-        raise ValueError("unsafe bootstrap sentinel path")
+    for name, path in (("sentinel", armed_path), ("lease", lease_path)):
+        if not path.startswith("/tmp/") or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-_/" for character in path):
+            raise ValueError(f"unsafe bootstrap {name} path")
+    if not 15 <= lease_timeout_seconds <= 60:
+        raise ValueError("bootstrap lease timeout must be between 15 and 60 seconds")
     method = "PUT" if action == "stop" else "DELETE"
     data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
     return (
-        f"nohup bash -c 'sleep {seconds}; test -f {armed_path} && exit 0; "
-        f"curl -fsS --retry 6 --retry-all-errors -H \"Authorization: Bearer $CONTAINER_API_KEY\" "
-        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\"' "
+        f"nohup bash -c 'sleep {seconds}; while true; do "
+        f"test -f {armed_path} && exit 0; now=$(date +%s); lease=0; "
+        f"test -f {lease_path} && lease=$(stat -c %Y {lease_path}); "
+        f"test $((now-lease)) -le {lease_timeout_seconds} && sleep 5 && continue; "
+        f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 "
+        f"-H \"Authorization: Bearer $CONTAINER_API_KEY\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\" && exit; "
+        "sleep 5; done' "
         ">/tmp/parallax-bootstrap-guard.log 2>&1 </dev/null &"
     )
+
+
+class BootstrapLease:
+    """Renew a remote pre-arm lease; staleness is handled inside the instance."""
+
+    def __init__(self, ssh: list[str], *, interval_seconds: float = 5.0):
+        self.ssh = ssh
+        self.interval_seconds = interval_seconds
+        self.stop_event = threading.Event()
+        self.failed = threading.Event()
+        initial = _run([*self.ssh, "touch /tmp/parallax-bootstrap-lease"], check=False)
+        if initial.returncode != 0:
+            raise LifecycleError("could not establish remote bootstrap lease")
+        self.thread = threading.Thread(target=self._worker, name="parallax-bootstrap-lease", daemon=True)
+        self.thread.start()
+
+    def _worker(self) -> None:
+        while not self.stop_event.wait(self.interval_seconds):
+            renewed = _run([*self.ssh, "touch /tmp/parallax-bootstrap-lease"], check=False)
+            if renewed.returncode != 0:
+                self.failed.set()
+                return
+
+    def assert_healthy(self) -> None:
+        if self.failed.is_set():
+            raise LifecycleError("remote bootstrap lease renewal failed")
+
+    def close(self) -> None:
+        self.stop_event.set()
+        self.thread.join(timeout=max(1.0, self.interval_seconds + 1.0))
 
 
 def _vast(*arguments: str, check: bool = True) -> Any:
@@ -193,12 +241,22 @@ def wait_ready(instance_id: int, *, timeout_seconds: int, poll_seconds: float = 
     raise LifecycleError(f"instance {instance_id} did not become ready before bootstrap timeout")
 
 
-def wait_ssh(instance_id: int, key: Path, *, timeout_seconds: int, poll_seconds: float = 2.0) -> dict[str, Any]:
+def wait_ssh(
+    instance_id: int,
+    key: Path,
+    *,
+    timeout_seconds: int,
+    poll_seconds: float = 2.0,
+    health_check=lambda: None,
+) -> dict[str, Any]:
     """Require a real SSH command; Vast's `running` state alone is not ready."""
     deadline = time.monotonic() + timeout_seconds
     terminal = {"exited", "unknown", "offline"}
     observed = False
+    attempts = 0
+    last_error = "instance never entered running state"
     while time.monotonic() < deadline:
+        health_check()
         row = _show_instance(instance_id)
         if row is not None:
             observed = True
@@ -209,10 +267,16 @@ def wait_ssh(instance_id: int, key: Path, *, timeout_seconds: int, poll_seconds:
             raise LifecycleError(f"instance {instance_id} entered terminal bootstrap state {status}")
         if status == "running":
             probe = _run([*_ssh_base(row, key), "true"], check=False)
+            attempts += 1
             if probe.returncode == 0:
                 return row
+            last_error = probe.stderr.decode("utf-8", errors="replace").strip().splitlines()[-1:] or ["empty SSH stderr"]
+            last_error = str(last_error[0])[:300]
         time.sleep(poll_seconds)
-    raise LifecycleError(f"instance {instance_id} never accepted SSH before bootstrap timeout")
+    raise LifecycleError(
+        f"instance {instance_id} never accepted SSH before bootstrap timeout; "
+        f"attempts={attempts}; last_error={last_error}"
+    )
 
 
 def _ssh_base(row: dict[str, Any], key: Path) -> list[str]:
@@ -233,15 +297,33 @@ def _scp_base(row: dict[str, Any], key: Path) -> list[str]:
     ]
 
 
-def _register_ephemeral_ssh_key(private_key: Path) -> int:
+def _generate_ephemeral_ssh_key(private_key: Path) -> str:
     _run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "parallax-guarded-lifecycle", "-f", str(private_key)])
-    public_value = private_key.with_suffix(private_key.suffix + ".pub").read_text(encoding="utf-8").strip()
-    _run(["vastai", "create", "ssh-key", public_value, "--raw"])
+    return private_key.with_suffix(private_key.suffix + ".pub").read_text(encoding="utf-8").strip()
+
+
+def _validated_bootstrap_ssh_key(spec: dict[str, Any]) -> Path:
+    private_key = Path(str(spec.get("bootstrap_ssh_private_key", ""))).expanduser()
+    public_key = private_key.with_suffix(private_key.suffix + ".pub")
+    if not private_key.is_file() or not public_key.is_file():
+        raise LifecycleError("registered bootstrap SSH keypair is missing locally")
+    if private_key.stat().st_mode & 0o077:
+        raise LifecycleError("bootstrap SSH private key permissions are not 0600")
+    public_value = public_key.read_text(encoding="utf-8").strip()
     keys = _vast("show", "ssh-keys")
-    matches = [row for row in keys if row.get("public_key") == public_value]
+    expected_id = int(spec.get("bootstrap_ssh_public_key_id", 0))
+    matches = [
+        row for row in keys
+        if int(row.get("id", -1)) == expected_id and str(row.get("public_key", "")).strip() == public_value
+    ]
     if len(matches) != 1:
-        raise LifecycleError("ephemeral SSH key was not uniquely registered")
-    return int(matches[0]["id"])
+        raise LifecycleError("local bootstrap SSH key is not the exact registered Vast key")
+    return private_key
+
+
+def _install_worker_ephemeral_key(ssh: list[str], public_value: str) -> None:
+    command = "umask 077; mkdir -p /root/.ssh; cat >> /root/.ssh/authorized_keys; chmod 700 /root/.ssh; chmod 600 /root/.ssh/authorized_keys"
+    _run([*ssh, command], input_bytes=(public_value + "\n").encode("utf-8"))
 
 
 def _create_instance(offer_id: int, arguments: list[str]) -> dict[str, Any]:
@@ -374,13 +456,14 @@ def launch(
     atomic_json(market_path, market)
     gateway_offer_id = int(market["selected_gateway"]["id"])
     h100_offer_id = int(market["selected_worker"]["id"])
+    bootstrap_key = _validated_bootstrap_ssh_key(spec)
     created: list[int] = []
-    ssh_key_id: int | None = None
     with tempfile.TemporaryDirectory(prefix="parallax-guarded-launch-") as temporary:
         temporary_path = Path(temporary)
-        private_key = temporary_path / "lifecycle-key"
+        ephemeral_key = temporary_path / "lifecycle-key"
+        leases: list[BootstrapLease] = []
         try:
-            ssh_key_id = _register_ephemeral_ssh_key(private_key)
+            ephemeral_public_key = _generate_ephemeral_ssh_key(ephemeral_key)
             policy = spec["policy"]
             bootstrap_orphan_grace = int(policy["bootstrap_orphan_grace_seconds"])
             gateway_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"]) + 300
@@ -405,9 +488,11 @@ def launch(
                 created.append(instance_id)
                 row = wait_ssh(
                     instance_id,
-                    private_key,
+                    bootstrap_key,
                     timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
+                    health_check=lambda: [lease.assert_healthy() for lease in leases],
                 )
+                leases.append(BootstrapLease(_ssh_base(row, bootstrap_key)))
                 return response, row
 
             if spec.get("h100_research_authorized") is True:
@@ -422,19 +507,21 @@ def launch(
                 gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
             gateway_id = int(gateway_create["new_contract"])
             h100_id = int(h100_create["new_contract"])
-            gateway_ssh = _ssh_base(gateway_row, private_key)
+            gateway_ssh = _ssh_base(gateway_row, bootstrap_key)
+            h100_bootstrap_ssh = _ssh_base(h100_row, bootstrap_key)
+            _install_worker_ephemeral_key(h100_bootstrap_ssh, ephemeral_public_key)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
             remote_bootstrap = f"/tmp/parallax-lifecycle-{run_id}"
             _run([*gateway_ssh, f"mkdir -p {shlex_quote(remote_bootstrap)} /opt/parallax-lifecycle"])
-            _run([*_scp_base(gateway_row, private_key), str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
+            _run([*_scp_base(gateway_row, bootstrap_key), str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
             _run([*gateway_ssh, f"tar -C /opt/parallax-lifecycle -xzf {remote_bootstrap}/lifecycle.tar.gz"])
             gateway_secret = f"{remote_bootstrap}/gateway-instance.key"
             h100_secret = f"{remote_bootstrap}/h100-instance.key"
             remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
             _write_remote_secret(gateway_ssh, gateway_secret, str(gateway_create["instance_api_key"]))
             _write_remote_secret(gateway_ssh, h100_secret, str(h100_create["instance_api_key"]))
-            _write_remote_secret(gateway_ssh, remote_ssh_key, private_key.read_text(encoding="utf-8"))
+            _write_remote_secret(gateway_ssh, remote_ssh_key, ephemeral_key.read_text(encoding="utf-8"))
             h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
             h100_port = str(h100_row.get("ssh_port") or h100_row.get("machine_dir_ssh_port"))
             volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
@@ -487,7 +574,7 @@ def launch(
             runtime_path = temporary_path / "runtime-contract.json"
             atomic_json(runtime_path, runtime_contract)
             remote_contract = f"{remote_bootstrap}/runtime-contract.json"
-            _run([*_scp_base(gateway_row, private_key), str(runtime_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_contract}"])
+            _run([*_scp_base(gateway_row, bootstrap_key), str(runtime_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_contract}"])
             supervisor_command = (
                 f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
                 f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_supervisor "
@@ -497,6 +584,8 @@ def launch(
             _run([*gateway_ssh, supervisor_command])
             armed = False
             for _ in range(15):
+                for lease in leases:
+                    lease.assert_healthy()
                 check = _run([*gateway_ssh, f"test -f {shlex_quote(volume_run_root + '/lifecycle/heartbeat.json')}"], check=False)
                 if check.returncode == 0:
                     armed = True
@@ -504,16 +593,19 @@ def launch(
                 time.sleep(1)
             if not armed:
                 raise LifecycleError("detached lifecycle supervisor did not arm")
-            h100_ssh = _ssh_base(h100_row, private_key)
-            _run([*h100_ssh, "touch /tmp/parallax-lifecycle-armed"])
+            _run([*h100_bootstrap_ssh, "touch /tmp/parallax-lifecycle-armed"])
             _run([*gateway_ssh, "touch /tmp/parallax-lifecycle-armed"])
+            for lease in leases:
+                lease.close()
+            leases.clear()
             packet = {
                 "schema_version": 1,
                 "status": "SUPERVISOR_ARMED",
                 "run_id": run_id,
                 "gateway_instance_id": gateway_id,
                 "h100_instance_id": h100_id,
-                "ephemeral_ssh_key_id": ssh_key_id,
+                "bootstrap_ssh_public_key_id": int(spec["bootstrap_ssh_public_key_id"]),
+                "account_ssh_key_mutations": 0,
                 "volume_run_root": volume_run_root,
                 "runtime_contract_sha256": sha256_file(runtime_path),
                 "market_receipt": str(market_path),
@@ -527,12 +619,12 @@ def launch(
             created.clear()  # Detached supervisor and TTL guards own teardown now.
             return packet
         finally:
+            for lease in leases:
+                lease.close()
             for instance_id in reversed(created):
                 _vast("destroy", "instance", str(instance_id), check=False)
-            if created and ssh_key_id is not None:
-                _vast("delete", "ssh-key", str(ssh_key_id), check=False)
-            private_key.unlink(missing_ok=True)
-            private_key.with_suffix(private_key.suffix + ".pub").unlink(missing_ok=True)
+            ephemeral_key.unlink(missing_ok=True)
+            ephemeral_key.with_suffix(ephemeral_key.suffix + ".pub").unlink(missing_ok=True)
 
 
 def inspect_persisted_run(
@@ -550,15 +642,14 @@ def inspect_persisted_run(
         raise LifecycleError("unsafe persisted run id")
     market = select_live_offers(spec=spec, volume_id=volume_id)
     gateway_offer_id = int(market["selected_gateway"]["id"])
+    bootstrap_key = _validated_bootstrap_ssh_key(spec)
     instance_id: int | None = None
-    ssh_key_id: int | None = None
     output_dir.mkdir(parents=True, exist_ok=True)
     atomic_json(output_dir / "inspection-market.json", market)
     with tempfile.TemporaryDirectory(prefix="parallax-guarded-inspect-") as temporary:
         temporary_path = Path(temporary)
-        private_key = temporary_path / "inspection-key"
+        lease: BootstrapLease | None = None
         try:
-            ssh_key_id = _register_ephemeral_ssh_key(private_key)
             onstart = ttl_onstart(action="destroy", seconds=300) + " " + bootstrap_guard_onstart(
                 action="destroy",
                 seconds=int(spec["policy"]["bootstrap_orphan_grace_seconds"]),
@@ -574,11 +665,12 @@ def inspect_persisted_run(
             instance_id = int(created["new_contract"])
             row = wait_ssh(
                 instance_id,
-                private_key,
+                bootstrap_key,
                 timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
             )
-            ssh = _ssh_base(row, private_key)
-            scp = _scp_base(row, private_key)
+            ssh = _ssh_base(row, bootstrap_key)
+            lease = BootstrapLease(ssh)
+            scp = _scp_base(row, bootstrap_key)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
             _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
@@ -636,13 +728,11 @@ def inspect_persisted_run(
             atomic_json(output_dir / "inspection.json", packet)
             return packet
         finally:
+            if lease is not None:
+                lease.close()
             if instance_id is not None:
                 _vast("stop", "instance", str(instance_id), check=False)
                 _vast("destroy", "instance", str(instance_id), check=False)
-            if ssh_key_id is not None:
-                _vast("delete", "ssh-key", str(ssh_key_id), check=False)
-            private_key.unlink(missing_ok=True)
-            private_key.with_suffix(private_key.suffix + ".pub").unlink(missing_ok=True)
 
 
 def main() -> int:
