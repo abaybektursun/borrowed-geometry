@@ -123,7 +123,7 @@ def resolved_ladder(ladder, cert):
 # ===========================================================================
 # 2. The protective frontier — PROTECT's bases, retention, iso-ρ* read, and the frozen selectors.
 # ===========================================================================
-def off_bases(banks, policy, rank, seed=SEED, n_layers=N_LAYERS):
+def off_bases(banks, policy, rank, seed=SEED, n_layers=N_LAYERS, device=None, dtype=None):
     """The `bases` grid for `comwrite_surgery.build_decoder("residual", …)` = {(L, mtype): U_P[L][:, :r]}.
 
     Every one of the 7 matrix types at layer L takes the SAME per-layer residual-space basis: for
@@ -133,7 +133,13 @@ def off_bases(banks, policy, rank, seed=SEED, n_layers=N_LAYERS):
 
     The per-LAYER sub-seed (sha1, `attach_fixed_adapters`' recipe) matters for the nulls: a single
     seed would draw the SAME random subspace at all 18 layers, which is a correlated — and therefore
-    weaker — null than the independent draw the design intends."""
+    weaker — null than the independent draw the design intends.
+
+    `device`/`dtype` place the bases beside the state-dict being projected. This is a throughput knob,
+    not a semantic one: `project_delta` already casts to fp32 internally and follows its inputs'
+    device, so a CUDA basis + CUDA state-dict runs the identical arithmetic ~100× faster (at rank
+    2048 the 16384-wide MLP projections are ~15 TFLOP per install — minutes on 8 vCPU, sub-second on
+    an L40S)."""
     import hashlib
 
     from infra.pg import stencil_core as SC
@@ -142,6 +148,10 @@ def off_bases(banks, policy, rank, seed=SEED, n_layers=N_LAYERS):
         assert L in banks, f"no bank for layer {L}"
         sub = int(hashlib.sha1(f"{seed}:{policy}:L{L}".encode()).hexdigest()[:8], 16)
         U = SC.build_policy_basis(policy, banks[L], rank, seed=sub)
+        if dtype is not None:
+            U = U.to(dtype)
+        if device is not None:
+            U = U.to(device)
         for t in PROJ:
             out[(L, t)] = U
     return out

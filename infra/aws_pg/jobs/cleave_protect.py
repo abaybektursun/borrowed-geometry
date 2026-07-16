@@ -42,6 +42,8 @@ def main():
     ap.add_argument("--seeds", default="1337,2024")
     ap.add_argument("--policies", default="susceptibility,energy,random,susceptibility_shuffle")
     ap.add_argument("--ranks", default="", help="override the ladder (comma list)")
+    ap.add_argument("--cpu-surgery", action="store_true",
+                    help="run build_decoder on CPU (slower; a fallback if GPU RAM is tight)")
     ap.add_argument("--n-vqa", type=int, default=64)
     ap.add_argument("--n-coco", type=int, default=64)
     a = ap.parse_args()
@@ -105,9 +107,15 @@ def main():
     rep["roster"] = {"discovery": roster["discovery"], "confirm": roster["confirm"]}
 
     lm, paths, vt_orig = CLS.lm_bundle(model)
-    base_lm_sd = CLS.decoder_sd(lm)
+    # A-CLEAVE-9: hold the decoder state-dicts on the GPU so the surgery's projections run there.
+    # Budget (44GB L40S): model 6 + base_sd 5 + ft_sd 5 + build_decoder output 5 ≈ 21GB for the
+    # sweep; during training the ft_sd does not exist yet and grads+AdamW (~12GB) + base_sd 5 +
+    # model 6 ≈ 23GB at micro_batch=2 (A-CLEAVE-8). Both fit.
+    surgery_dev = device if not a.cpu_surgery else None
+    base_lm_sd = CLS.decoder_sd(lm, device=surgery_dev)
     CLS.assert_grid(base_lm_sd)
-    rep["identity_gate"] = CLS.assert_identity_inert(base_lm_sd, banks)
+    rep["surgery_device"] = str(surgery_dev)
+    rep["identity_gate"] = CLS.assert_identity_inert(base_lm_sd, banks, device=surgery_dev)
     bctx = CLS.make_battery_ctx(proc, roster, n_vqa=a.n_vqa, n_coco=a.n_coco)
     snap = CLS.snapshot_base(model)
     install = CLS.make_installer(model, lm, paths, vt_orig)
@@ -152,12 +160,12 @@ def main():
                 info, stats = CLS.train_full_ft(model, proc, device, examples, seed=seed)
             with tm.stage(f"{subj}/s{seed}/trained_read"):
                 trained = read("trained_in_place")
-            ft_lm_sd = CLS.decoder_sd(lm)
+            ft_lm_sd = CLS.decoder_sd(lm, device=surgery_dev)
 
             # 2. the retention denominator + the per-cell wiring check (install the FULL ΔW)
             with tm.stage(f"{subj}/s{seed}/natural"):
                 nat, nbook = CLS.install_natural(base_lm_sd, ft_lm_sd, banks, install=install,
-                                                 read=read, reset=reset)
+                                                 read=read, reset=reset, device=surgery_dev)
             gain_full = nat["task_gain"]
             wire_dg = abs(nat["task_gain"] - trained["task_gain"])
             wire_df = abs(nat["forgetting"] - trained["forgetting"])
@@ -183,12 +191,13 @@ def main():
             with tm.stage(f"{subj}/s{seed}/sweep"):
                 got = CLS.protect_sweep(base_lm_sd, ft_lm_sd, banks, install=install, read=read,
                                         reset=reset, policies=policies, ranks=ladder,
-                                        gain_full=gain_full, seed=seed)
+                                        gain_full=gain_full, seed=seed, device=surgery_dev)
             for c in got:
                 c.update({"subject": subj, "seed": seed, "gain_full": gain_full,
                           "forgetting_full": nat["forgetting"]})
             cells.extend(got)
             del ft_lm_sd
+            torch.cuda.empty_cache()
             _w()
 
     assert cells, "no cells completed — nothing to analyse"

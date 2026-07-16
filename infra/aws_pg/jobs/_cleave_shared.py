@@ -74,9 +74,15 @@ def lm_bundle(model):
     return lm, paths, vt_orig
 
 
-def decoder_sd(lm):
-    """A CPU clone of the language decoder's state-dict — `build_decoder`'s base_dec / ft_dec."""
-    return {k: v.detach().clone().cpu() for k, v in lm.state_dict().items()}
+def decoder_sd(lm, device=None):
+    """A clone of the language decoder's state-dict — `build_decoder`'s base_dec / ft_dec.
+
+    `device="cuda"` keeps it beside the GPU so the surgery's projections run there (A-CLEAVE-9): at
+    rank 2048 a single install is ~15 TFLOP (the 16384-wide MLP), i.e. minutes on 8 vCPU vs
+    sub-second on an L40S. Identical arithmetic — `project_delta` casts to fp32 either way and
+    follows its inputs' device. ~5GB per copy for PG1's language model."""
+    return {k: (v.detach().clone() if device is None else v.detach().to(device).clone())
+            for k, v in lm.state_dict().items()}
 
 
 def assert_grid(base_lm_sd):
@@ -103,15 +109,19 @@ def make_installer(model, lm, paths, vt_orig):
     return install
 
 
-def assert_identity_inert(base_lm_sd, banks, seed=SEED):
+def assert_identity_inert(base_lm_sd, banks, seed=SEED, device=None):
     """Harness-inertness (spec §9.1): the `identity` cell must be BITWISE base through the same
-    pipeline the treatment uses. If the surgery is not inert, no contrast built on it means anything."""
+    pipeline the treatment uses. If the surgery is not inert, no contrast built on it means anything.
+
+    `device` must match `base_lm_sd`'s: `build_decoder` computes `project_delta(dW, U, t)` BEFORE the
+    cell branch (it books the captured energy for every cell, identity included), so a CPU basis
+    against a CUDA state-dict raises on device mismatch."""
     import torch
 
     from infra.pg import cleave_core as CL
     from infra.pg import comwrite_surgery as SURG
     dummy_ft = {k: v.clone() for k, v in base_lm_sd.items()}
-    bases = CL.off_bases(banks, "random", 5, seed=seed, n_layers=N_LAYERS)
+    bases = CL.off_bases(banks, "random", 5, seed=seed, n_layers=N_LAYERS, device=device)
     ident, _ = SURG.build_decoder("identity", base_lm_sd, dummy_ft, bases, n_layers=N_LAYERS)
     ok = all(torch.equal(ident[k], base_lm_sd[k]) for k in base_lm_sd)
     assert ok, "identity cell not bitwise base — the surgery pipeline is NOT inert"
@@ -183,7 +193,7 @@ def train_full_ft(model, proc, device, examples, *, recipe=None, seed=SEED):
 # The PROTECT sweep — project the natural ΔW off each policy across the ladder, read the frontier.
 # ===========================================================================
 def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies, ranks,
-                  gain_full, seed=SEED, log=print):
+                  gain_full, seed=SEED, log=print, device=None):
     """For each (policy, rank): install `ΔW_off = ΔW − proj_{U_P[:, :r]}ΔW` and read
     (retention, forgetting). Returns [{policy, rank, retention, forgetting, task_gain, …}].
 
@@ -200,7 +210,7 @@ def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies
     for policy in policies:
         for r in ranks:
             reset()
-            bases = CL.off_bases(banks, policy, int(r), seed=seed, n_layers=N_LAYERS)
+            bases = CL.off_bases(banks, policy, int(r), seed=seed, n_layers=N_LAYERS, device=device)
             cell_sd, book = SURG.build_decoder("residual", base_lm_sd, ft_lm_sd, bases,
                                                n_layers=N_LAYERS)
             install(cell_sd, f"{policy}/r{r}")
@@ -217,14 +227,15 @@ def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies
     return cells
 
 
-def install_natural(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, seed=SEED):
+def install_natural(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, seed=SEED, device=None):
     """The retention denominator + the WIRING GATE in one: install the full ΔW through the SAME
     `build_decoder` pipeline (`ft` cell) and read it. Its task-gain is `gain_full`; comparing it to
     the trained model's own read is the spec §9.1 wiring gate (install ≈ natural fine-tune)."""
     from infra.pg import cleave_core as CL
     from infra.pg import comwrite_surgery as SURG
     reset()
-    bases = CL.off_bases(banks, "random", 5, seed=seed, n_layers=N_LAYERS)   # unused by the ft cell
+    bases = CL.off_bases(banks, "random", 5, seed=seed, n_layers=N_LAYERS,
+                         device=device)                             # unused by the ft cell
     cell_sd, book = SURG.build_decoder("ft", base_lm_sd, ft_lm_sd, bases, n_layers=N_LAYERS)
     install(cell_sd, "natural/ft")
     del cell_sd, bases
