@@ -23,6 +23,7 @@ from infra.vast.parallax.storage_rehearsal import (
     parse_ssh_url,
     parse_vast_output,
 )
+from infra.vast.parallax.runtime_bundle import activate
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -185,3 +186,10 @@ def test_public_key_matching_ignores_comment_only() -> None:
     first = "ssh-ed25519 AAAATEST researcher@host"
     second = "ssh-ed25519 AAAATEST another-comment"
     assert canonical_public_key(first) == canonical_public_key(second)
+
+
+def test_runtime_activation_refuses_wrong_hash(tmp_path: Path) -> None:
+    bundle = tmp_path / "runtime.tar.gz"
+    bundle.write_bytes(b"not a runtime")
+    with pytest.raises(ValueError, match="SHA mismatch"):
+        activate(bundle, "0" * 64, tmp_path / "target")

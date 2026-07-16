@@ -46,6 +46,7 @@ def build_report(root: Path) -> dict[str, Any]:
     genealogy_path = cross / "results/readiness/genealogy_config_2026-07-15.json"
     storage_path = cross / "results/readiness/storage_rehearsal_2026-07-15.json"
     image_gpu_path = cross / "results/readiness/image_h100_smoke_2026-07-15.json"
+    freeze_path = cross / "config/parallax_design_freeze_v1.json"
 
     matrix = yaml.safe_load(matrix_path.read_text(encoding="utf-8"))
     matrix_text = matrix_path.read_text(encoding="utf-8")
@@ -178,13 +179,36 @@ def build_report(root: Path) -> dict[str, Any]:
         {"matrix_status": matrix.get("status"), "required_tag": "parallax-design-v1"},
         "Freeze only after all offline confound and mechanics gates are green.",
     )
+    freeze = _json_or_none(freeze_path)
+    freeze_errors: list[str] = []
+    if freeze is None:
+        freeze_errors.append("freeze manifest missing")
+    else:
+        for name, row in freeze.get("artifacts", {}).items():
+            path = root / row["path"]
+            if not path.is_file():
+                freeze_errors.append(f"{name}: missing {row['path']}")
+            elif sha256_file(path) != row["sha256"]:
+                freeze_errors.append(f"{name}: SHA mismatch")
+    check(
+        "design_freeze_hashes",
+        not freeze_errors,
+        {"manifest": str(freeze_path.relative_to(root)), "errors": freeze_errors},
+        "Every frozen scientific and execution artifact must still match its registered bytes.",
+    )
 
     red = [name for name, row in checks.items() if row["status"] != "GREEN"]
+    if not red:
+        decision = "GO_TRUTH_SPRINT_FIRST_6H"
+    elif red == ["h100_image_smoke"]:
+        decision = "GO_H100_PREFLIGHT_ONLY"
+    else:
+        decision = "NO_GO_H100"
     return {
         "schema_version": 1,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "program": "parallax",
-        "decision": "GO_H100_PREFLIGHT" if not red else "NO_GO_H100",
+        "decision": decision,
         "red_checks": red,
         "checks": checks,
     }

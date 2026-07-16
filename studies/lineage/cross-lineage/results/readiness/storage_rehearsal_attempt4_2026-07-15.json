@@ -1,0 +1,174 @@
+{
+  "cleanup_errors": [],
+  "cleanup_status": "GREEN",
+  "created_utc": "2026-07-16T01:33:51.773950+00:00",
+  "elapsed_seconds": 80.401,
+  "events": [
+    {
+      "elapsed_seconds": 0.403,
+      "operation": "show volumes",
+      "success": true,
+      "utc": "2026-07-16T01:33:51.357380+00:00"
+    },
+    {
+      "elapsed_seconds": 0.416,
+      "operation": "show instances",
+      "success": true,
+      "utc": "2026-07-16T01:33:51.773906+00:00"
+    },
+    {
+      "elapsed_seconds": 0.378,
+      "operation": "create volume",
+      "success": true,
+      "utc": "2026-07-16T01:33:52.153986+00:00"
+    },
+    {
+      "elapsed_seconds": 0.36,
+      "operation": "search offers",
+      "success": true,
+      "utc": "2026-07-16T01:33:52.513833+00:00"
+    },
+    {
+      "elapsed_seconds": 0.624,
+      "operation": "create instance",
+      "success": true,
+      "utc": "2026-07-16T01:33:53.138011+00:00"
+    },
+    {
+      "elapsed_seconds": 0.334,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:33:53.471827+00:00"
+    },
+    {
+      "elapsed_seconds": 0.376,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:33:58.848260+00:00"
+    },
+    {
+      "elapsed_seconds": 0.363,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:04.220938+00:00"
+    },
+    {
+      "elapsed_seconds": 0.361,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:09.587443+00:00"
+    },
+    {
+      "elapsed_seconds": 0.368,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:14.957322+00:00"
+    },
+    {
+      "elapsed_seconds": 0.382,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:20.340825+00:00"
+    },
+    {
+      "elapsed_seconds": 0.377,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:25.719434+00:00"
+    },
+    {
+      "elapsed_seconds": 0.349,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:31.076186+00:00"
+    },
+    {
+      "elapsed_seconds": 0.385,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:36.470659+00:00"
+    },
+    {
+      "elapsed_seconds": 0.38,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:41.858051+00:00"
+    },
+    {
+      "elapsed_seconds": 0.391,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:47.250050+00:00"
+    },
+    {
+      "elapsed_seconds": 0.379,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:52.634814+00:00"
+    },
+    {
+      "elapsed_seconds": 0.37,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:34:58.008317+00:00"
+    },
+    {
+      "elapsed_seconds": 0.464,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:35:03.481561+00:00"
+    },
+    {
+      "elapsed_seconds": 0.378,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:35:08.870045+00:00"
+    },
+    {
+      "elapsed_seconds": 0.593,
+      "operation": "destroy instance",
+      "success": true,
+      "utc": "2026-07-16T01:35:09.574431+00:00"
+    },
+    {
+      "elapsed_seconds": 0.396,
+      "operation": "show instances",
+      "success": true,
+      "utc": "2026-07-16T01:35:09.970621+00:00"
+    },
+    {
+      "elapsed_seconds": 1.078,
+      "operation": "show instances",
+      "success": true,
+      "utc": "2026-07-16T01:35:11.048542+00:00"
+    },
+    {
+      "elapsed_seconds": 0.33,
+      "operation": "delete volume",
+      "success": true,
+      "utc": "2026-07-16T01:35:11.379074+00:00"
+    },
+    {
+      "elapsed_seconds": 0.392,
+      "operation": "show volumes",
+      "success": true,
+      "utc": "2026-07-16T01:35:11.770872+00:00"
+    },
+    {
+      "elapsed_seconds": 0.405,
+      "operation": "show volumes",
+      "success": true,
+      "utc": "2026-07-16T01:35:12.175668+00:00"
+    }
+  ],
+  "failure": {
+    "message": "SCP failed: scp: Connection closed",
+    "type": "RuntimeError"
+  },
+  "machine_id": 45990,
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "status": "RED_REHEARSAL",
+  "volume_offer_id": 32178476,
+  "volume_size_gb": 15
+}

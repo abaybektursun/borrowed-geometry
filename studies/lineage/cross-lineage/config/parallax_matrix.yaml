@@ -1,6 +1,8 @@
 program: parallax
-status: design_not_frozen
+status: frozen
 authored: 2026-07-15
+frozen_utc: 2026-07-16T02:00:00Z
+design_tag: parallax-design-v1
 spec: ../research/2026-07-15_parallax_spec.md
 
 freeze_mechanics:
@@ -41,6 +43,14 @@ execution:
     - synthetic_all_branch_adjudicator
     - explicit_go_file
   overrun_pause_fraction: 1.25
+  runtime:
+    provider_base: vastai/base-image:cuda-13.1.2-auto
+    linux_amd64_digest: sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749
+    dependency_lock: ../../../../infra/vast/parallax/requirements.lock
+    dependency_delivery: immutable_content_addressed_bundle_or_built_OCI
+    install_on_h100: forbidden
+    internet_download_on_h100_after_cache_gate: forbidden
+    h100_smoke_required_before_science: true
 
 lineages:
   pg1_pi:

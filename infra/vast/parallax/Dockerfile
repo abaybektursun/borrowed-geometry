@@ -1,5 +1,6 @@
-# The tag and digest are both recorded: the digest makes the base immutable.
-FROM pytorch/pytorch:2.13.0-cuda13.0-cudnn9-runtime@sha256:3f84073b96298532482772073d00a19f94c9cde20bb5321a8452cdb0ab05e020
+# Vast's SSH-capable CUDA base, pinned to the live amd64 manifest digest.
+# The tag documents the human version; only the digest controls the bytes.
+FROM vastai/base-image:cuda-13.1.2-auto@sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749
 
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \

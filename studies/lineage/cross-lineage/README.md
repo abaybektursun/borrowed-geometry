@@ -20,5 +20,6 @@ Current design:
   genealogy/firewall checkpoint: both fusion shells are config-compatible, while exact ancestry and
   forward parity remain unproven until the gated H100 preflight.
 
-The PARALLAX study is design-stage and not frozen. It must run in its own branch/worktree and may not
-read STENCIL confirmation outputs while choosing tasks or thresholds.
+The PARALLAX design is frozen as `parallax-design-v1`. It runs only in its dedicated
+`science/parallax` worktree and may not read STENCIL confirmation outputs while choosing tasks or
+thresholds. H100 science remains separately gated by the runtime smoke and launch packets.

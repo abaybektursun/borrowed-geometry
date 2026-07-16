@@ -32,7 +32,10 @@ offer IDs are observations, never configuration.
 
 ## Immutable image
 
-The Dockerfile pins the upstream PyTorch image by OCI digest and every
-PARALLAX top-level dependency exactly. The built image is not launchable until
+The Dockerfile pins the Vast CUDA image by OCI digest and every PARALLAX
+top-level dependency exactly. The Vast SSH-capable CUDA base itself is
+pinned by its linux/amd64 digest; dependencies are delivered either in the
+built OCI image or as one content-addressed bundle built once on the persistent
+gateway. Installing or downloading packages on the H100 is forbidden. The runtime is not launchable until
 its digest, full `pip freeze`, `pip check`, H100 smoke output, and PG1/PG2 model
 contract checks are captured in readiness evidence.

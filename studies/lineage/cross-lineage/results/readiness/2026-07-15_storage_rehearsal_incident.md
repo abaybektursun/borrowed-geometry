@@ -1,6 +1,6 @@
 # Storage rehearsal incident — 2026-07-15
 
-Status: **RED / account clean / no H100 rented**.
+Status: **RESOLVED GREEN / account clean / no H100 rented**.
 
 Three paid rehearsal attempts were made against a disposable 15 GB Vast local volume. All stopped
 before an instance attachment:
@@ -24,3 +24,13 @@ Corrective control:
 
 The bytes-persist-across-re-attachment claim remains **UNTESTED**. The durable-store gate and H100
 launch remain `NO_GO` until a fresh rehearsal completes two attach cycles and exact restore.
+
+## Resolution
+
+Two further pre-science controls were necessary: use Vast's authoritative `ssh-url` instead of the
+HTTPS proxy coordinates in `show instance`, and match the Vast-registered public key to the local
+private identity rather than assuming `id_rsa`. With those controls committed, the fresh rehearsal
+completed two independent gateway lifecycles. A 1,048,576-byte fixture restored with SHA256
+`5f390d176a771b45368d2755c1eeac495b19f8c71563588acac415a922249b1b` after both the initial write
+and instance-destroy/re-attach. Account-level cleanup verified zero owned instances and zero owned
+volumes. The canonical evidence is `storage_rehearsal_2026-07-15.json`.

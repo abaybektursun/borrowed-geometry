@@ -1,6 +1,6 @@
 # PARALLAX — a paired, two-parent study of how multimodal models inherit, fuse, and specialize
 
-**Design pre-registration; not frozen.** One dedicated Vast.ai H100-80GB, run sequentially. This
+**Design frozen as `parallax-design-v1` after offline audit.** One dedicated Vast.ai H100-80GB, run sequentially. This
 program studies two related but firewalled lineages:
 
 ```

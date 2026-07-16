@@ -5,8 +5,9 @@
 **Verdict before correction:** scientifically rich, but not launch-ready. The original plan could
 spend 30–50 H100-hours on operator mapping before settling cheaper branching questions, and several
 cross-lineage comparisons were not mechanically narrow enough.
-**Verdict after correction:** design-stage sound. Still not frozen; implementation and preflight
-evidence are required.
+**Verdict after correction:** design sound and frozen as `parallax-design-v1` after the task/data,
+refusal, environment-recipe, market, and durable-store offline gates. Actual H100 runtime smoke
+evidence remains required before science.
 
 ## 1. Highest-severity findings and corrections
 
