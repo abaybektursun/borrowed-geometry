@@ -367,3 +367,27 @@ well-resolved. A coarse-but-real susceptibility object is a valid hypothesis-to-
 forgets less at matched gain → the map prescribes; if not → it doesn't; either lands cleanly).
 
 **Launching the full 18-layer bank now** (the mission-deciding spend).
+
+---
+
+## Entry 11 — 2026-07-15 · EMERGING: the Q⊥energy contrast is LAYER-LOCALIZED to L0 (F-STENCIL-A is landing)
+
+Full bank running (i-0779353d, incremental). First 3 layers' `contrast_overlap(U_sus,U_energy)@r50`:
+- **L0: 0.001** (strong contrast — U_sus ⊥ U_energy) · n_spikes=2
+- **L1: 0.767** (weak) · n_spikes=1
+- **L2: 0.959** (≈ identical subspaces) · n_spikes=1
+
+**Q⊥energy holds strongly at L0 but COLLAPSES above it** — at L1/L2 the susceptibility subspace
+nearly coincides with the energy subspace. This is F-STENCIL-A landing: the L0 Q⊥energy premise does
+NOT transfer up-stack. Mechanism: above L0 the operator resolves ~1 spike and the susceptibility
+sub-band ranking AGREES with the variance ranking (high-susceptibility = high-variance) → U_sus ≈
+U_energy. (fidelity stays 1e-15 — this is real structure, not a measurement artifact.)
+
+**Design implication (major):** an all-18-layer fixed-basis adapter would be DOMINATED by layers where
+sus≈energy → the sus and energy arms would be near-identical → E_adapt≈0 by construction. **The
+contrast lives in the LAYER-SET.** The spec's `layer_set` (frozen on discovery) + Arm L (per-layer)
+anticipate exactly this: discovery must restrict the intervention to the contrast layers (overlap≪1).
+If contrast is L0-only (2 matrices), capacity may be too small to learn at competence → that itself is
+a boundary ("the map differs from energy only where the adapter can't learn"). Awaiting the full
+18-layer map — it is now the key diagnostic and itself a first-class result (WHERE the two-regime law's
+subspace separability holds). Do not over-fit to L0-L2; let all 18 land.
