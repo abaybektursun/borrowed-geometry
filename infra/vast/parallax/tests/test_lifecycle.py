@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
+import tarfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,6 +13,7 @@ import pytest
 from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
     _json_output,
+    _normalized_lifecycle_archive,
     launch,
     select_live_offers,
     ttl_onstart,
@@ -65,6 +68,24 @@ def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
 def test_cleanup_parser_tolerates_vast_non_json_output():
     completed = subprocess.CompletedProcess(["vastai"], 0, b"{'success': True}\n", b"")
     assert _json_output(completed) == "{'success': True}"
+
+
+def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: Path):
+    archive = tmp_path / "lifecycle.tar.gz"
+    extracted = tmp_path / "extracted"
+    extracted.mkdir()
+    _normalized_lifecycle_archive(ROOT, archive)
+    with tarfile.open(archive, "r:gz") as handle:
+        handle.extractall(extracted)
+    completed = subprocess.run(
+        [sys.executable, "-c", "import infra.vast.parallax.lifecycle_supervisor"],
+        cwd=tmp_path,
+        env={"PYTHONPATH": str(extracted)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
 
 
 def test_bootstrap_detects_instance_disappearing_after_provider_guard():

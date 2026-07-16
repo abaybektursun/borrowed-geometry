@@ -261,8 +261,16 @@ def _normalized_lifecycle_archive(root: Path, output: Path) -> None:
             info.uid = info.gid = 0
             info.uname = info.gname = ""
             info.mtime = 0
-            with path.open("rb") as handle:
-                archive.addfile(info, handle)
+            if relative == "infra/vast/parallax/__init__.py":
+                # The repository package initializer imports the full control
+                # plane (DAG, YAML launch packet, etc.). The remote lifecycle
+                # archive is deliberately minimal and must not import them.
+                content = b'"""Minimal detached lifecycle runtime."""\n'
+                info.size = len(content)
+                archive.addfile(info, io.BytesIO(content))
+            else:
+                with path.open("rb") as handle:
+                    archive.addfile(info, handle)
 
 
 def _render(value: Any, replacements: dict[str, str]) -> Any:

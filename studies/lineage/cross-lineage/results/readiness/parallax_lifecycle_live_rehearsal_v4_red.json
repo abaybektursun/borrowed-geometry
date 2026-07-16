@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:46:00Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v4",
+  "status": "RED_REMOTE_PACKAGE_IMPORT_NO_JOB_STARTED",
+  "scientific_claim": false,
+  "worker": {
+    "instance_id": 45102983,
+    "gpu": "H100 SXM",
+    "offer_dph_total": 1.7361111111111112,
+    "offer_rule": "literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time",
+    "gpu_work_executed": false,
+    "job_started": false,
+    "teardown": "launcher_cleanup_destroyed"
+  },
+  "gateway": {
+    "instance_id": 45103178,
+    "teardown": "launcher_cleanup_destroyed"
+  },
+  "root_cause": {
+    "exception": "ModuleNotFoundError",
+    "missing_module": "infra.vast.parallax.dag",
+    "mechanism": "minimal lifecycle archive copied the repository package initializer which imports modules intentionally absent from that archive"
+  },
+  "diagnostic_reattach": {
+    "gateway_instance_id": 45103415,
+    "copied_file": "lifecycle/supervisor.log",
+    "volume_preserved": true,
+    "teardown": "guarded_inspector_stopped_then_destroyed"
+  },
+  "final_account_audit": {"active_instances": 0, "unexpected_ssh_keys": 0},
+  "promotion": "REFUSED"
+}

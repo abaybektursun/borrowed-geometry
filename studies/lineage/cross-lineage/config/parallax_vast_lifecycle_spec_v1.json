@@ -38,7 +38,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "23a347dc49dc7f26de7f3c7440541bd18e51f2ccfed3e25b1d37a913d3cdbb01"
+      "sha256": "4d2d2f7d085e9c2a82b4924d919699c14f454ca99102a5cfa8e64d53c6724c6a"
     },
     "big_run_lifecycle_validator": {
       "path": "infra/vast/parallax/lifecycle_launch_packet.py",
@@ -50,8 +50,8 @@
     }
   },
   "authorized_job_spec": {
-    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v4.json",
-    "sha256": "9c40818ed389a1e1bc751664356f4dfb0170cb93a693ab8d471cf9d32a358e1a"
+    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v5.json",
+    "sha256": "0a69a6c2df92e676d9e3b3f2185a9b808e8985a6a4d98cbf082d46762931ab68"
   },
   "secrets": {
     "account_wide_key_on_remote_machine": false,
