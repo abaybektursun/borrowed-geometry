@@ -443,3 +443,40 @@ susceptibility subspace. High behavioral leverage ≠ task-learning leverage. Th
 "the map prescribes where to adapt" prior (registered as a hypothesis-to-kill; now killed by energy,
 the decisive rival) and completes the boundary of the two-regime law's reach: it predicts collateral
 damage, it does not prescribe efficient adaptation. Letting the run complete for the sealed numbers.
+
+---
+
+## Entry 14 — 2026-07-16 · SEALED VERDICT: H_subspace-agnostic (map diagnostic, not prescriptive; Q is the WORST adapt axis)
+
+Confirmation GREEN (27 cells, `results/stencil_conf`). Sealed per-arm (3 subjects × 3 seeds, r*=20,
+τ*=0.036, multimodal {vqa,coco} composite):
+
+| arm | mean max task-gain | reached τ* | forget@τ* (mean) |
+|---|---|---|---|
+| susceptibility | **+0.0216** (0.012–0.032) | **0/9** | — (excluded, §2 intercurrent) |
+| energy | +0.0283 (−0.011–0.048) | 6/9 | −0.0143 |
+| random | +0.0310 (0.016–0.053) | 2/9 | −0.0131 |
+
+**FROZEN VERDICT (adjudicate_stencil, applied ONCE, no post-hoc swap): H_subspace-agnostic** —
+"random ties the structured subspaces at matched task-gain → adaptation is subspace-indifferent; the
+map neither helps nor hurts." (E_adapt + sus_vs_random both insufficient because sus never reaches τ*;
+energy_vs_random ci_lo ≤ 0 ⇒ structure_beats_random=False ⇒ branch-2 fires. gain_range_ok ∧
+forget_range_ok both True — a real, in-range null, not VOID.)
+
+**The precise mechanistic truth (what the numbers say):**
+1. **The susceptibility subspace is the WORST adaptation axis** — lowest task-gain (0.022 < energy 0.028
+   < random 0.031), below even a RANDOM subspace, never reaching the frozen competence τ*. High-Q
+   (high-behavioral-sensitivity) directions do NOT capture the task gradient.
+2. **energy ≈ random** on both task-gain and forgetting (−0.014 vs −0.013) — the subspace choice does
+   not matter for collateral either.
+⇒ The two-regime law's map is **diagnostic** (mid-stack Q⊥energy separability is real, banked) but
+**not prescriptive** for adaptation. The elegant "the map tells you where to adapt" prior is KILLED
+by the decisive rival (energy) AND by random. This is the mission's open leg ANSWERED — a complete,
+mechanistically-legible boundary, reported in the plain register the epistemics require: a prior
+corrected is the experiment succeeding.
+
+**Deliverables (mission-bar findings that survive):** (i) the mid-stack + L0 Q⊥energy separability map
+(novel, predictive: *where* the map is distinct from energy); (ii) susceptibility is a poorer adapt
+axis than energy/random (novel, predictive: high behavioral leverage ≠ task-learning leverage); (iii)
+the PG1 adaptation regime (recipe-dependence + multimodal collateral vs text transfer). The *prescriptive*
+practical gate is NOT earned — reported plainly. Next: figures + result doc + index registration.
