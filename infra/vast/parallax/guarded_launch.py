@@ -577,21 +577,31 @@ def inspect_persisted_run(
                 "lifecycle/receipt.json",
                 "lifecycle/manifest.json",
                 "lifecycle/reattach-verification.json",
+                "lifecycle/supervisor.log",
+                "lifecycle/watchdog.log",
+                "lifecycle/heartbeat.json",
+                "lifecycle/gateway-teardown-intent.json",
+                "job.log",
             )
+            copied_files = []
             for relative in remote_files:
-                _run([*scp, f"root@{host}:{volume_run_root}/{relative}", str(output_dir / Path(relative).name)])
-            verification = json.loads((output_dir / "reattach-verification.json").read_text(encoding="utf-8"))
-            if verification.get("status") != "GREEN":
-                raise LifecycleError(f"persisted run verification failed: {verification.get('errors')}")
+                exists = _run([*ssh, f"test -f {shlex_quote(volume_run_root + '/' + relative)}"], check=False)
+                if exists.returncode == 0:
+                    _run([*scp, f"root@{host}:{volume_run_root}/{relative}", str(output_dir / Path(relative).name)])
+                    copied_files.append(relative)
+            verification_path = output_dir / "reattach-verification.json"
+            verification = json.loads(verification_path.read_text(encoding="utf-8"))
             packet = {
                 "schema_version": 1,
-                "status": "GREEN",
+                "status": verification.get("status", "RED"),
                 "run_id": run_id,
                 "volume_id": volume_id,
                 "gateway_instance_id": instance_id,
-                "reattach_verification_sha256": sha256_file(output_dir / "reattach-verification.json"),
-                "receipt_sha256": sha256_file(output_dir / "receipt.json"),
-                "manifest_sha256": sha256_file(output_dir / "manifest.json"),
+                "copied_files": copied_files,
+                "verification_errors": verification.get("errors", []),
+                "reattach_verification_sha256": sha256_file(verification_path),
+                "receipt_sha256": sha256_file(output_dir / "receipt.json") if (output_dir / "receipt.json").is_file() else None,
+                "manifest_sha256": sha256_file(output_dir / "manifest.json") if (output_dir / "manifest.json").is_file() else None,
             }
             atomic_json(output_dir / "inspection.json", packet)
             return packet
