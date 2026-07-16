@@ -177,6 +177,28 @@ def test_container_injected_instance_key_is_read_without_putting_secret_in_argv(
     assert "instance-secret-value" not in " ".join(run.call_args.args[0])
 
 
+def test_container_key_read_waits_through_onstart_race_without_logging_secret():
+    missing = subprocess.CompletedProcess([], 1, b"", b"not ready")
+    ready = subprocess.CompletedProcess([], 0, b"instance-secret-value", b"")
+    with (
+        patch("infra.vast.parallax.guarded_launch._run", side_effect=[missing, ready]) as run,
+        patch("infra.vast.parallax.guarded_launch.time.sleep") as sleep,
+    ):
+        value = _read_remote_instance_api_key(["ssh", "worker"], timeout_seconds=5)
+    assert value == "instance-secret-value"
+    assert run.call_count == 2 and sleep.call_count == 1
+    assert "instance-secret-value" not in " ".join(run.call_args.args[0])
+
+
+def test_container_key_read_has_a_hard_readiness_deadline():
+    missing = subprocess.CompletedProcess([], 1, b"", b"not ready")
+    with (
+        patch("infra.vast.parallax.guarded_launch._run", return_value=missing),
+        pytest.raises(LifecycleError, match="readiness timed out"),
+    ):
+        _read_remote_instance_api_key(["ssh", "worker"], timeout_seconds=0)
+
+
 def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: Path):
     archive = tmp_path / "lifecycle.tar.gz"
     extracted = tmp_path / "extracted"
@@ -466,12 +488,12 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v8.json"
     validate_frozen_spec(ROOT, spec)
 
 
 def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v8.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
@@ -481,7 +503,7 @@ def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v8.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["policy"]["maximum_worker_prearm_seconds"] = 120

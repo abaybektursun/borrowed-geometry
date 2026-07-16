@@ -371,13 +371,22 @@ def _validated_bootstrap_ssh_key(spec: dict[str, Any]) -> Path:
     return _validated_registered_ssh_key(spec, role="bootstrap")
 
 
-def _read_remote_instance_api_key(ssh: list[str]) -> str:
+def _read_remote_instance_api_key(
+    ssh: list[str], *, timeout_seconds: float = 30.0, poll_seconds: float = 1.0
+) -> str:
+    """Wait for Vast's on-start environment write without exposing the key."""
     command = "set -eu; test -f /etc/environment && . /etc/environment; test -n \"${CONTAINER_API_KEY:-}\"; printf %s \"$CONTAINER_API_KEY\""
-    completed = _run([*ssh, command], check=False)
-    value = completed.stdout.decode("utf-8", errors="strict").strip()
-    if completed.returncode != 0 or len(value) < 16 or any(character.isspace() for character in value):
-        raise LifecycleError("could not retrieve the container-injected per-instance API key")
-    return value
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        completed = _run([*ssh, command], check=False)
+        value = completed.stdout.decode("utf-8", errors="strict").strip()
+        if completed.returncode == 0 and len(value) >= 16 and not any(
+            character.isspace() for character in value
+        ):
+            return value
+        if time.monotonic() >= deadline:
+            raise LifecycleError("container-injected per-instance API key readiness timed out")
+        time.sleep(min(poll_seconds, max(0.0, deadline - time.monotonic())))
 
 
 def _create_instance(offer_id: int, arguments: list[str]) -> dict[str, Any]:

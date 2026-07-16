@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:04:00Z",
+  "program": "parallax",
+  "status": "FROZEN_NO_PAID_COMPUTE_AFTER_CONTROL_V2",
+  "scope": "bounded_container_key_readiness_fix_only",
+  "supersedes": "parallax_execution_freeze_v12.json",
+  "reason": "control v2 consumed its claim and voided before STOP because the single key read raced Vast on-start",
+  "authorization": {
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "research_compute_authorized": false
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v12.json", "sha256": "55cb0fba85a33342177d96c05dfe5a3ead06a078dfb67b8049786b66a0b06a1e"},
+    "control_v2_audit": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v2_red.json", "sha256": "d9c42d63965caa98f5f7b05eb120326b21adff9c845ac51c898c1feb5348d960"},
+    "locked_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v7.json", "sha256": "14c1813ebf287912a8ee4703fb36ebab0a37abcc1950ec0fb6b40b262ef04184"}
+  },
+  "live_verdict": {
+    "registered_relay_key": "GREEN_TWICE",
+    "container_key_readiness": "VOID_SINGLE_READ_RACE",
+    "container_key_STOP": "UNTESTED",
+    "final_account_active_instances": 0
+  },
+  "next_authorized_action": "LOCAL_BOUNDED_READINESS_FIX_ONLY"
+}
