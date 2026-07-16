@@ -8,7 +8,7 @@ RUN_ID=__RUN_ID__
 TAG=__IMAGE_TAG__
 REPOSITORY="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/parallax/runtime-minimal"
 IMAGE="${REPOSITORY}:${TAG}"
-BASE='vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4'
+BASE='769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:91af4faca602b6cf06cd60ca8a929d16d2918e8d215ec10d5ccde9b913d67285'
 IMDS_TOKEN="$(curl -fsS -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 21600' http://169.254.169.254/latest/api/token)"
 INSTANCE_ID="$(curl -fsS -H "X-aws-ec2-metadata-token: ${IMDS_TOKEN}" http://169.254.169.254/latest/meta-data/instance-id)"
 PREFIX="parallax/cloud-builder/${RUN_ID}"
@@ -63,19 +63,17 @@ systemctl enable --now docker
 
 mkdir -p /tmp/parallax-build
 cat > /tmp/parallax-build/Dockerfile <<'DOCKERFILE'
-FROM vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4
+FROM 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:91af4faca602b6cf06cd60ca8a929d16d2918e8d215ec10d5ccde9b913d67285
 LABEL org.opencontainers.image.title="parallax-minimal-runtime"
 LABEL org.opencontainers.image.base.digest="sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4"
 RUN python3 -m pip install --no-cache-dir --no-deps \
-      torch==2.13.0 \
-      transformers==5.5.4 \
-      accelerate==1.14.0 \
-      safetensors==0.8.0 \
-      huggingface-hub==1.23.0 \
-      peft==0.19.1 \
-      einops==0.8.2 \
-      'tokenizers>=0.22.0,<=0.23.0' \
-      'regex>=2025.10.22'
+      'click>=8.4.2,<9.0.0' \
+      filelock \
+      fsspec \
+      hf-xet \
+      networkx \
+      sympy \
+      typer
 RUN mkdir -p /opt/parallax-runtime-metadata && \
     python3 -m pip list --format=freeze > /opt/parallax-runtime-metadata/pip-freeze.txt && \
     (python3 -m pip check > /opt/parallax-runtime-metadata/pip-check.txt 2>&1 || true) && \
@@ -86,6 +84,7 @@ RUN mkdir -p /opt/parallax-runtime-metadata && \
       > /opt/parallax-runtime-metadata/cpu-smoke.txt
 DOCKERFILE
 
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com"
 timeout --signal=KILL 2100 docker build --platform linux/amd64 --pull \
   --label "org.opencontainers.image.revision=${RUN_ID}" -t "$IMAGE" /tmp/parallax-build
 
@@ -97,7 +96,6 @@ docker run --rm --platform linux/amd64 --entrypoint /bin/cat "$IMAGE" \
 docker run --rm --platform linux/amd64 --entrypoint /bin/cat "$IMAGE" \
   /opt/parallax-runtime-metadata/pip-check.txt > /tmp/pip-check.txt
 
-aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com"
 docker push "$IMAGE" | tee /tmp/push.log
 
 for artifact in image-inspect.json cpu-smoke.txt pip-freeze.txt pip-check.txt push.log; do
