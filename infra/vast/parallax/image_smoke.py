@@ -20,6 +20,14 @@ def expected_versions(lock_path: Path) -> dict[str, str]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
+        if line.startswith("--"):
+            continue
+        if " @ git+" in line:
+            package, source = line.split(" @ ", 1)
+            revision = source.rsplit("@", 1)[-1]
+            if len(revision) != 40 or any(char not in "0123456789abcdef" for char in revision):
+                raise ValueError(f"git lock entry lacks exact commit: {line}")
+            continue
         if "==" not in line:
             raise ValueError(f"non-exact lock entry: {line}")
         package, version = line.split("==", 1)
@@ -45,7 +53,7 @@ def run(lock_path: Path, *, require_h100: bool) -> dict[str, object]:
     for package, wanted in expected.items():
         got = importlib.metadata.version(package)
         observed[package] = got
-        if got != wanted:
+        if got.split("+", 1)[0] != wanted:
             mismatches[package] = {"expected": wanted, "observed": got}
     if mismatches:
         raise AssertionError(f"version mismatches: {mismatches}")

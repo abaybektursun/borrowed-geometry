@@ -215,6 +215,13 @@ def test_environment_lock_is_exact_and_parallax_only() -> None:
     assert "dictionary_learning" not in versions
 
 
+def test_pi_lock_parser_accepts_only_pinned_index_git_and_cuda_build() -> None:
+    versions = expected_versions(ROOT / "infra/vast/parallax/requirements_pi.lock")
+    assert versions["torch"] == "2.11.0"
+    assert versions["transformers"] == "5.5.4"
+    assert "lerobot" not in versions
+
+
 def test_storage_rehearsal_requires_exact_go_phrase() -> None:
     assert GO_PHRASE == "REHEARSE_15GB"
 
