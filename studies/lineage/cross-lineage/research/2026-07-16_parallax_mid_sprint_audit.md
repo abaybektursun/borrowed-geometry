@@ -72,10 +72,21 @@ The task-range census is the first missing shared experiment capable of showing 
 divergence persists in actual fine-tuning. Until it runs, a claim that both families share one
 fine-tuning mechanism would be premature.
 
-## Compute decision
+## Compute decision — execution update
 
-No H100 should be rented yet. The task bank is materialized and audited, but the fresh PARALLAX
-trainer, planted tests, real-model one-update smoke, and one-cell resource/recovery proof are absent.
-Execution v3 makes those explicit prerequisites. After the local plants pass, the mechanical gate and
-run will use the cheapest suitable H100 available on Vast.ai across all regions; Modal, AWS, and
-legacy MLOps are excluded.
+The fresh trainer plants and the real two-lineage zero/one-update gate are now GREEN. The latter ran
+once on the cheapest suitable Vast.ai H100 available at rental time and completed in 76 seconds. PG1
+primary and PG2 supporting each independently cleared zero-delta attachment, the exact FP32
+trainable allowlist, finite nonzero gradients, a resolved update, frozen-parameter byte identity,
+checkpoint corruption and exact model/optimizer restore, and RNG-isolated post-restore evaluation.
+The gate read zero confirmation items and makes no task-range or scientific claim.
+
+The source-bundle preflight earned one useful RED before the gate: v1 omitted a package initializer
+dependency. It stopped before model import or cache-marker creation. A v2 source-only refreeze bound
+the import closure, added an isolated extracted-bundle import smoke, passed all 21 local tests, and
+then passed the full H100 preflight over 21 model files / 17.815 GB. This is the test-first process
+working as intended, not a hidden retry of the model experiment.
+
+The remaining compute prerequisite is one primary-lineage upload/delete/restore/resume rehearsal
+from the persistent Vast volume, including measured bytes and transfer rate. Until that is GREEN,
+the paired perception MDE remains NO-GO. Modal, AWS, and all legacy MLOps remain excluded.

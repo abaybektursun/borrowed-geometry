@@ -2,7 +2,7 @@
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
   "program": "parallax",
-  "status": "ACTIVE_BRANCH_REDIRECT",
+  "status": "MECHANICAL_GATE_GREEN_REHEARSAL_REQUIRED",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -11,7 +11,7 @@
   "compute": {
     "provider": "vast_ai_only",
     "gpu_contract": "literal_cheapest_suitable_H100_all_regions_at_rental_time",
-    "active_instances": 0,
+    "active_instances": 2,
     "legacy_mlops_reuse": false
   },
   "causal_rails": {
@@ -77,6 +77,18 @@
       "scope": "8_tasks_4096_items_train_discovery_confirmation",
       "content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
       "evidence": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json"
+    },
+    {
+      "id": "training_weight_free_plants",
+      "status": "GREEN",
+      "scope": "determinism_frozen_bytes_checkpoint_restore_and_adjudicator_branches",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json"
+    },
+    {
+      "id": "two_lineage_real_training_gate",
+      "status": "GREEN_MECHANICAL_ONLY",
+      "scope": "PaliGemma1_primary_and_PaliGemma2_supporting_zero_then_one_update",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json"
     }
   ],
   "closed_not_missing": [
@@ -102,14 +114,11 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "freeze_execution_only_v3_amendment",
-    "bank_weight_free_planted_training_gates",
-    "bank_real_checkpoint_zero_and_one_update_H100_gate",
     "run_one_PILOT_MECHANICAL_H100_training_restore_cell",
     "measure_runtime_memory_bytes_and_upload_rate",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_PRE_RENTAL_GATES_INCOMPLETE"
+  "launch_authorization": "NO_GO_VOLUME_RESTORE_RESUME_REHEARSAL_INCOMPLETE"
 }
