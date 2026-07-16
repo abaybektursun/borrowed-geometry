@@ -56,7 +56,9 @@ class FakeBackend:
     def heartbeat(self, _payload: dict[str, Any]) -> None:
         self.events.append("heartbeat")
 
-    def mirror_once(self, *, final: bool = False) -> dict[str, Any]:
+    def mirror_once(
+        self, *, final: bool = False, deadline_monotonic: float | None = None
+    ) -> dict[str, Any]:
         self.events.append("mirror_final" if final else "mirror_live")
         if self.mirror_error:
             raise OSError("planted mirror failure")
@@ -91,6 +93,8 @@ def _policy(*, maximum_runtime_seconds: int = 10) -> LifecyclePolicy:
         maximum_runtime_seconds=maximum_runtime_seconds,
         mirror_interval_seconds=1.0,
         heartbeat_timeout_seconds=4.0,
+        artifact_copy_timeout_seconds=5.0,
+        maximum_finalization_seconds=5.0,
         final_sync_attempts=2,
         final_sync_settle_seconds=0.0,
         required_sentinels=("result.json",),
@@ -161,6 +165,8 @@ def run(output: Path) -> dict[str, Any]:
             "maximum_runtime_seconds": 10,
             "mirror_interval_seconds": 10,
             "heartbeat_timeout_seconds": 20,
+            "artifact_copy_timeout_seconds": 5,
+            "maximum_finalization_seconds": 5,
             "final_sync_attempts": 2,
             "final_sync_settle_seconds": 0,
             "required_sentinels": ["../escape"],

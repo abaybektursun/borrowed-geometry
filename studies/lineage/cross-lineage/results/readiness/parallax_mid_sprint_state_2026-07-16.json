@@ -123,9 +123,15 @@
     },
     {
       "id": "scoped_gateway_guardian",
-      "status": "GREEN_LOCAL_69_TESTS_LIVE_PROOF_PENDING",
-      "scope": "gateway_heartbeat_before_H100_create_prearm_stale_heartbeat_hard_runtime_continuous_mirror_manifest_gated_destroy",
-      "evidence": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v12.json"
+      "status": "GREEN_LOCAL_74_TESTS_ENDPOINT_KEY_LIVE_STOP_PROOF_PENDING",
+      "scope": "durable_registry_and_semantic_guardian_heartbeat_before_H100_create_bounded_continuous_mirror_bounded_finalization_manifest_gated_destroy",
+      "evidence": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
+    },
+    {
+      "id": "endpoint_scoped_lifecycle_key",
+      "status": "GREEN_KEY_LIVE_VOLUME_ENDPOINT_DENIED",
+      "scope": "api.instances_only_instance_read_write_secret_0600_no_instance_created",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json"
     }
   ],
   "closed_not_missing": [
@@ -152,8 +158,8 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "create_one dedicated Vast key scoped exactly to instance_read and instance_write under a separate no-instance freeze",
-    "run the scoped gateway guardian on a cheap no-H100 control cell and plant prearm stale-heartbeat and normal-durable teardown",
+    "run one cheap no-H100 endpoint-scoped STOP proof and return the account to zero",
+    "run the scoped gateway guardian on a lifecycle-only control and plant prearm stale-heartbeat and normal-durable teardown",
     "keep every H100 and research mode false until the scoped guardian live proof is green and hash-bound",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
@@ -161,5 +167,5 @@
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_SCOPED_GATEWAY_GUARDIAN_IS_LOCAL_GREEN_BUT_SCOPED_KEY_AND_LIVE_PROOF_ARE_PENDING"
+  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_ENDPOINT_SCOPED_KEY_IS_LIVE_BUT_PROVIDER_STOP_AND_GUARDIAN_LIVE_PROOFS_ARE_PENDING"
 }

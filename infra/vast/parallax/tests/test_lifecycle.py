@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from infra.vast.parallax.guarded_launch import (
     _claim_one_shot_authorization,
     _json_output,
     _normalized_lifecycle_archive,
+    _semantic_lifecycle_ready_command,
     _regenerate_remote_instance_api_key,
     _regenerated_instance_credential_shell,
     _wait_instance_stopped,
@@ -179,7 +181,11 @@ def test_scoped_lifecycle_key_is_registered_and_mode_0600(tmp_path: Path):
     secret.write_text("scoped-secret-value\n")
     secret.chmod(0o600)
     spec = {"scoped_lifecycle_api_key_file": str(secret), "scoped_lifecycle_api_key_id": 55}
-    with patch("infra.vast.parallax.guarded_launch._vast", return_value={"apikeys": [{"id": 55}]}):
+    with patch("infra.vast.parallax.guarded_launch._vast", return_value={"apikeys": [[{
+        "id": 55,
+        "name": "parallax-lifecycle-v1",
+        "key": "scoped-secret-value",
+    }]]}):
         assert _validated_scoped_lifecycle_api_key(spec) == (secret, 55)
     secret.chmod(0o644)
     with pytest.raises(LifecycleError, match="mode 0600"):
@@ -292,6 +298,8 @@ def test_runtime_policy_rejects_slow_mirroring_and_path_escape():
             "maximum_runtime_seconds": 10,
             "mirror_interval_seconds": 6,
             "heartbeat_timeout_seconds": 20,
+            "artifact_copy_timeout_seconds": 5,
+            "maximum_finalization_seconds": 5,
             "final_sync_attempts": 2,
             "final_sync_settle_seconds": 0,
             "required_sentinels": ["../result.json"],
@@ -322,6 +330,8 @@ def _watchdog_contract(tmp_path: Path) -> tuple[dict, Path]:
             "maximum_runtime_seconds": 10,
             "mirror_interval_seconds": 1,
             "heartbeat_timeout_seconds": 3,
+            "artifact_copy_timeout_seconds": 5,
+            "maximum_finalization_seconds": 5,
             "final_sync_attempts": 2,
             "final_sync_settle_seconds": 0,
             "required_sentinels": ["result/result.json"],
@@ -482,6 +492,8 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
             "maximum_runtime_seconds": 10,
             "mirror_interval_seconds": 1,
             "heartbeat_timeout_seconds": 3,
+            "artifact_copy_timeout_seconds": 5,
+            "maximum_finalization_seconds": 5,
             "final_sync_attempts": 2,
             "final_sync_settle_seconds": 0,
             "required_sentinels": ["result/result.json"],
@@ -510,7 +522,8 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
     contract_path.write_text(json.dumps(contract))
     backend = GatewayBackend(contract, contract_path)
 
-    def scan():
+    def scan(*, timeout_seconds):
+        assert 0 < timeout_seconds <= 5
         stat = remote.stat()
         return [{
             "remote": str(remote),
@@ -544,13 +557,31 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
     assert reattached["status"] == "GREEN" and reattached["volume_reattach_verified"] is True
 
 
+def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
+    now = __import__("time").time()
+    (tmp_path / "guardian-heartbeat.json").write_text(json.dumps({
+        "status": "WATCHING", "run_id": "bound-run", "wall_time_unix": now,
+    }))
+    (tmp_path / "launch-registry.json").write_text(json.dumps({
+        "status": "GUARDIAN_ARMED_WORKER_ABSENT", "run_id": "bound-run", "wall_time_unix": now,
+    }))
+    command = _semantic_lifecycle_ready_command(
+        state_root=str(tmp_path), run_id="bound-run", kind="guardian", maximum_age_seconds=5,
+    )
+    assert subprocess.run(shlex.split(command), check=False).returncode == 0
+    stale = json.loads((tmp_path / "guardian-heartbeat.json").read_text())
+    stale["run_id"] = "wrong-run"
+    (tmp_path / "guardian-heartbeat.json").write_text(json.dumps(stale))
+    assert subprocess.run(shlex.split(command), check=False, capture_output=True).returncode != 0
+
+
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v12.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
     validate_frozen_spec(ROOT, spec)
 
 
 def test_current_spec_revokes_every_paid_vast_action():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v12.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
@@ -561,12 +592,21 @@ def test_current_spec_revokes_every_paid_vast_action():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v12.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
-    payload["scoped_lifecycle_api_permissions"] = ["instance_read", "instance_write"]
+    payload["scoped_lifecycle_api_permissions"] = {
+        "api": {
+            "instance_read": {"api.instances": {}},
+            "instance_write": {"api.instances": {}},
+        }
+    }
     payload["scoped_lifecycle_api_key_file"] = "~/.config/parallax/vast_lifecycle_api_key"
-    payload["scoped_lifecycle_api_key_id"] = 1
+    payload["scoped_lifecycle_api_key_id"] = 23042202
+    payload["scoped_lifecycle_key_receipt"] = {
+        "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json",
+        "sha256": "6045d9014d23690a5566add52a735951f96b013293433615037c828f6eac9212",
+    }
     payload["policy"]["maximum_worker_prearm_seconds"] = 120
     payload["policy"]["maximum_prearm_worker_cost_usd"] = 1.0
     payload["h100_research_authorized"] = True
@@ -727,6 +767,8 @@ def _launch_spec_and_job():
             "maximum_worker_prearm_seconds": 30,
             "mirror_interval_seconds": 1,
             "heartbeat_timeout_seconds": 5,
+            "artifact_copy_timeout_seconds": 5,
+            "maximum_finalization_seconds": 5,
             "final_sync_attempts": 2,
             "final_sync_settle_seconds": 0,
         },

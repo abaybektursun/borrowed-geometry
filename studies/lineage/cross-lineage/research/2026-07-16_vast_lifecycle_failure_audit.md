@@ -168,3 +168,28 @@ green claim: no dedicated scoped key has been created, and all paid modes remain
 false under execution freeze v18. The next legal mutation is a separately
 frozen API-key creation with no instance, followed by a cheap no-H100 guardian
 control. H100 authorization cannot follow unless that control is green.
+
+## PG invariants and endpoint-scoped key
+
+The AWS `pg` implementation was inspected only for provider-independent
+invariants. Four were retained: an external reaper must be armed before paid
+worker creation, the run contract must be registered durably before launch,
+incremental checkpoints are the durability mechanism, and final upload failure
+must never hold compute open. EC2 scheduling, S3, AMIs, and Modal mechanics were
+not imported into the Vast path.
+
+The resulting Vast implementation writes `launch-registry.json` and validates
+a fresh, run-ID-matched guardian heartbeat before the H100 create call. Remote
+scan and copy passes have explicit deadlines, and the entire post-job salvage
+window is capped at 30 seconds. A timeout requests STOP and preserves the worker
+disk; final sync cannot wait indefinitely. Seventy-four local tests now pass.
+
+The permissions audit also found that coarse `instance_write: {}` includes
+volume creation and deletion. That scope was rejected. Vast canonicalizes the
+narrow form to `instance_read.api.instances` and
+`instance_write.api.instances`; a dedicated key using exactly that endpoint
+scope is now stored outside the repository as mode 0600. It can list the empty
+instance account, while the volume endpoint returns HTTP 401. The redacted
+receipt is hash-bound in lifecycle spec v13. No live STOP has yet been proven,
+so execution freeze v24 still forbids every instance, H100, GPU, and science
+action.

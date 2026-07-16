@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:42:28Z",
+  "program": "parallax",
+  "status": "FROZEN_SCOPED_KEY_CREATION_RETRY_ONLY",
+  "provider": "vast.ai",
+  "reason": "retry once with prose-safe parsing after v19 orphan was revoked and verified absent",
+  "authorization": {
+    "create_named_api_key": "parallax-lifecycle-v1",
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "preconditions": {
+    "active_instances": 0,
+    "matching_named_keys": 0,
+    "secret_file_exists": false,
+    "tests": "74 passed",
+    "v19_orphan_key_id_23041959": "REVOKED_AND_ABSENT",
+    "permissions_file": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_api_permissions_v2.json",
+      "sha256": "2dd083aa334aba03d91f02ab34b157e9accab9bd0594320d772bc4d4c0db46e4"
+    },
+    "creator": {
+      "path": "infra/vast/parallax/scoped_key_setup.py",
+      "sha256": "b4161cc02335f1b6ae351b87eb660c6074df86797df83c76944353d87bb09f80"
+    }
+  },
+  "secret_file": "~/.config/parallax/vast_lifecycle_api_key",
+  "redacted_receipt": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json",
+  "rollback": "revoke by returned ID or unique name and remove secret on every failure branch",
+  "next_action": "RUN_SCOPED_KEY_SETUP_ONCE_THEN_REFREEZE_ALL_MUTATIONS"
+}

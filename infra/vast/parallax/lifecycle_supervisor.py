@@ -39,6 +39,8 @@ class LifecyclePolicy:
     maximum_runtime_seconds: int
     mirror_interval_seconds: float
     heartbeat_timeout_seconds: float
+    artifact_copy_timeout_seconds: float
+    maximum_finalization_seconds: float
     final_sync_attempts: int
     final_sync_settle_seconds: float
     required_sentinels: tuple[str, ...]
@@ -56,6 +58,8 @@ class LifecyclePolicy:
             maximum_runtime_seconds=int(policy["maximum_runtime_seconds"]),
             mirror_interval_seconds=float(policy["mirror_interval_seconds"]),
             heartbeat_timeout_seconds=float(policy["heartbeat_timeout_seconds"]),
+            artifact_copy_timeout_seconds=float(policy["artifact_copy_timeout_seconds"]),
+            maximum_finalization_seconds=float(policy["maximum_finalization_seconds"]),
             final_sync_attempts=int(policy["final_sync_attempts"]),
             final_sync_settle_seconds=float(policy["final_sync_settle_seconds"]),
             required_sentinels=tuple(str(value) for value in policy["required_sentinels"]),
@@ -66,6 +70,10 @@ class LifecyclePolicy:
             raise LifecycleError("mirror interval must be between 0.5 and 5 seconds")
         if parsed.heartbeat_timeout_seconds < 3 * parsed.mirror_interval_seconds:
             raise LifecycleError("heartbeat timeout must cover at least three mirror intervals")
+        if not 5 <= parsed.artifact_copy_timeout_seconds <= 300:
+            raise LifecycleError("artifact copy timeout must be in [5, 300] seconds")
+        if not 5 <= parsed.maximum_finalization_seconds <= 300:
+            raise LifecycleError("maximum finalization must be in [5, 300] seconds")
         if not 2 <= parsed.final_sync_attempts <= 10:
             raise LifecycleError("final sync attempts must be between 2 and 10")
         if not 0.0 <= parsed.final_sync_settle_seconds <= 2.0:
@@ -141,7 +149,9 @@ class SupervisorBackend(Protocol):
 
     def heartbeat(self, payload: dict[str, Any]) -> None: ...
 
-    def mirror_once(self, *, final: bool = False) -> dict[str, Any]: ...
+    def mirror_once(
+        self, *, final: bool = False, deadline_monotonic: float | None = None
+    ) -> dict[str, Any]: ...
 
     def prove_durability(self, *, job_exit_code: int) -> dict[str, Any]: ...
 
@@ -200,10 +210,18 @@ def _supervise_inner(policy: LifecyclePolicy, backend: SupervisorBackend) -> dic
         return receipt
 
     job_exit_code = job.wait()
+    # Continuous mirroring is the durability mechanism. Final sync is only a
+    # bounded salvage window; it must never strand an idle paid accelerator.
+    finalization_deadline = backend.monotonic() + policy.maximum_finalization_seconds
     for _ in range(policy.final_sync_attempts):
-        mirrors.append(backend.mirror_once(final=True))
+        if backend.monotonic() >= finalization_deadline:
+            break
+        mirrors.append(
+            backend.mirror_once(final=True, deadline_monotonic=finalization_deadline)
+        )
         if policy.final_sync_settle_seconds:
-            backend.sleep(policy.final_sync_settle_seconds)
+            remaining = max(0.0, finalization_deadline - backend.monotonic())
+            backend.sleep(min(policy.final_sync_settle_seconds, remaining))
     durability = backend.prove_durability(job_exit_code=job_exit_code)
     if durability.get("status") == "GREEN":
         teardown = backend.destroy_h100()
@@ -411,7 +429,7 @@ class GatewayBackend:
             raise LifecycleError("gateway relay key cannot reach worker before arm")
         return packet
 
-    def _scan(self) -> list[dict[str, Any]]:
+    def _scan(self, *, timeout_seconds: float) -> list[dict[str, Any]]:
         script = """import json,os,pathlib,sys\nrows=[]\nfor item in json.loads(sys.argv[1]):\n root=pathlib.Path(item['remote_root'])\n if not root.exists(): continue\n for path in sorted(p for p in root.rglob('*') if p.is_file() and not p.name.startswith('.') and p.suffix not in {'.tmp','.part','.partial'}):\n  stat=path.stat(); rows.append({'remote':str(path),'relative':str(path.relative_to(root)),'prefix':item['durable_prefix'],'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})\nprint(json.dumps(rows,separators=(',',':')))"""
         roots = self.contract["artifacts"]["roots"]
         remote_command = shlex.join(["python3", "-c", script, json.dumps(roots, separators=(",", ":"))])
@@ -420,15 +438,28 @@ class GatewayBackend:
             check=True,
             capture_output=True,
             text=True,
+            timeout=timeout_seconds,
         )
         rows = json.loads(completed.stdout)
         if not isinstance(rows, list):
             raise LifecycleError("remote artifact scan did not return a list")
         return rows
 
-    def mirror_once(self, *, final: bool = False) -> dict[str, Any]:
+    def mirror_once(
+        self, *, final: bool = False, deadline_monotonic: float | None = None
+    ) -> dict[str, Any]:
+        pass_deadline = time.monotonic() + self.policy.artifact_copy_timeout_seconds
+        if deadline_monotonic is not None:
+            pass_deadline = min(pass_deadline, deadline_monotonic)
+
+        def remaining() -> float:
+            value = pass_deadline - time.monotonic()
+            if value <= 0:
+                raise subprocess.TimeoutExpired("artifact mirror pass", 0)
+            return value
+
         copied = []
-        for row in self._scan():
+        for row in self._scan(timeout_seconds=remaining()):
             remote = str(row["remote"])
             size = int(row["bytes"])
             mtime = str(row["mtime_ns"])
@@ -450,6 +481,7 @@ class GatewayBackend:
                 [*self.scp_base, f"root@{self.host}:{remote}", str(partial)],
                 check=False,
                 capture_output=True,
+                timeout=remaining(),
             )
             if completed.returncode != 0:
                 partial.unlink(missing_ok=True)

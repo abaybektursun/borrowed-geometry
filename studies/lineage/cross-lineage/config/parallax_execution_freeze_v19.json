@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:40:49Z",
+  "program": "parallax",
+  "status": "FROZEN_SCOPED_KEY_CREATION_ONLY",
+  "provider": "vast.ai",
+  "reason": "authorize exactly one endpoint-restricted lifecycle key with zero instances",
+  "authorization": {
+    "create_named_api_key": "parallax-lifecycle-v1",
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "preconditions": {
+    "active_instances": 0,
+    "tests": "73 passed",
+    "permissions_file": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_api_permissions_v2.json",
+      "sha256": "2dd083aa334aba03d91f02ab34b157e9accab9bd0594320d772bc4d4c0db46e4"
+    },
+    "creator": {
+      "path": "infra/vast/parallax/scoped_key_setup.py",
+      "sha256": "06804982d87492f83d1541bf806246c3bcf626c46c1723b39bf43987050cac62"
+    }
+  },
+  "secret_file": "~/.config/parallax/vast_lifecycle_api_key",
+  "redacted_receipt": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json",
+  "rollback": "delete the new API key and secret if local persistence or exact endpoint validation fails",
+  "accidental_explain_key_id_23041851": "REVOKED_AND_ABSENT",
+  "next_action": "RUN_SCOPED_KEY_SETUP_ONCE_THEN_REFREEZE_ALL_MUTATIONS"
+}

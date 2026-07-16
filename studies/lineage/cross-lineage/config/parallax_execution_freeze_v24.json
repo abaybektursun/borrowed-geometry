@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:48:04Z",
+  "program": "parallax",
+  "status": "FROZEN_SCOPED_KEY_LIVE_CONTROL_PROOF_PENDING",
+  "provider": "vast.ai",
+  "reason": "endpoint-only lifecycle key is live and locally validated; no live STOP proof exists yet",
+  "authorization": {
+    "api_key_creation": false,
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "verified": {
+    "active_instances": 0,
+    "tests": "74 passed",
+    "api_key_id": 23042202,
+    "secret_mode": "0600",
+    "instance_list_with_scoped_key": "GREEN_ZERO",
+    "volume_endpoint_with_scoped_key": "DENIED_HTTP_401",
+    "secret_logged": false,
+    "key_receipt_sha256": "6045d9014d23690a5566add52a735951f96b013293433615037c828f6eac9212",
+    "locked_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json",
+      "sha256": "f37a0bd3a2311b5808799051acc8ac39e7058369be6d797800e5256441ad6a5d"
+    }
+  },
+  "next_action": "SEPARATELY_FREEZE_ONE_CHEAP_NO_H100_SCOPED_STOP_PROOF",
+  "h100_unfreeze_requirements": [
+    "cheap scoped-key STOP proof is green",
+    "account returns to zero",
+    "provider-side stop is observed independently",
+    "proof is hash-bound into a new frozen spec",
+    "lifecycle-only H100 plant is separately frozen before any science"
+  ]
+}

@@ -62,6 +62,8 @@ def test_guardian_stops_discovered_worker_if_supervisor_never_arms(tmp_path: Pat
     assert packet["status"] == "STOPPED" and packet["reason"] == "prearm_timeout"
     assert actions == [{"instance_id": 123, "api_key": "scoped-lifecycle-key", "action": "stop"}]
     assert json.loads((policy(tmp_path).state_root / "guardian-receipt.json").read_text())["worker_id"] == 123
+    registry = json.loads((policy(tmp_path).state_root / "launch-registry.json").read_text())
+    assert registry["status"] == "STOPPED" and registry["run_id"] == "test-run"
 
 
 def test_guardian_stops_on_stale_supervisor_heartbeat(tmp_path: Path):

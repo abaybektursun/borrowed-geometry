@@ -39,6 +39,13 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/lifecycle_supervisor.py",
 )
 
+SCOPED_LIFECYCLE_PERMISSIONS = {
+    "api": {
+        "instance_read": {"api.instances": {}},
+        "instance_write": {"api.instances": {}},
+    }
+}
+
 
 def _run(arguments: list[str], *, input_bytes: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(arguments, input=input_bytes, check=check, capture_output=True)
@@ -384,6 +391,35 @@ def _scp_base(row: dict[str, Any], key: Path) -> list[str]:
     ]
 
 
+def _semantic_lifecycle_ready_command(
+    *, state_root: str, run_id: str, kind: str, maximum_age_seconds: int
+) -> str:
+    """Validate lifecycle readiness by content and freshness, not existence."""
+    if kind == "guardian":
+        rules = {
+            "guardian-heartbeat.json": ["WATCHING"],
+            "launch-registry.json": ["GUARDIAN_ARMED_WORKER_ABSENT"],
+        }
+    elif kind == "supervisor":
+        rules = {"heartbeat.json": ["ARMING", "RUNNING"]}
+    else:
+        raise ValueError(kind)
+    script = (
+        "import json,pathlib,sys,time;"
+        "root=pathlib.Path(sys.argv[1]);run=sys.argv[2];age=float(sys.argv[3]);"
+        "rules=json.loads(sys.argv[4]);now=time.time();"
+        "rows=[(name,json.loads((root/name).read_text())) for name in rules];"
+        "assert all(row.get('run_id')==run for name,row in rows);"
+        "assert all(row.get('status') in rules[name] for name,row in rows);"
+        "assert all(0<=now-float(row.get('wall_time_unix',0))<=age for name,row in rows)"
+    )
+    arguments = [
+        "python3", "-c", script, state_root, run_id, str(maximum_age_seconds),
+        json.dumps(rules, separators=(",", ":")),
+    ]
+    return " ".join(shlex_quote(value) for value in arguments)
+
+
 def _validated_registered_ssh_key(spec: dict[str, Any], *, role: str) -> Path:
     if role not in {"bootstrap", "relay"}:
         raise ValueError(role)
@@ -421,10 +457,26 @@ def _validated_scoped_lifecycle_api_key(spec: dict[str, Any]) -> tuple[Path, int
     rows = _vast("show", "api-keys")
     if isinstance(rows, dict):
         rows = rows.get("apikeys", [])
+    flattened = []
+    for row in rows if isinstance(rows, list) else []:
+        if isinstance(row, dict):
+            flattened.append(row)
+        elif isinstance(row, list):
+            flattened.extend(value for value in row if isinstance(value, dict))
     matches = [
         row for row in (rows if isinstance(rows, list) else [])
-        if isinstance(row, dict) and int(row.get("id", -1)) == key_id
+        if isinstance(row, dict)
+        and int(row.get("id", -1)) == key_id
+        and row.get("name") == "parallax-lifecycle-v1"
+        and str(row.get("key") or row.get("api_key") or "") == value
     ]
+    if not matches:
+        matches = [
+            row for row in flattened
+            if int(row.get("id", -1)) == key_id
+            and row.get("name") == "parallax-lifecycle-v1"
+            and str(row.get("key") or row.get("api_key") or "") == value
+        ]
     if len(matches) != 1:
         raise LifecycleError("scoped lifecycle API key id is not registered")
     return path, key_id
@@ -514,6 +566,12 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     orphan_grace = int(spec.get("policy", {}).get("bootstrap_orphan_grace_seconds", 0))
     if not 30 <= orphan_grace <= 120:
         raise LifecycleError("bootstrap orphan guard must stop paid compute within 120 seconds")
+    copy_timeout = float(spec.get("policy", {}).get("artifact_copy_timeout_seconds", 0))
+    finalization_timeout = float(spec.get("policy", {}).get("maximum_finalization_seconds", 0))
+    if not 5 <= copy_timeout <= 300:
+        raise LifecycleError("artifact operations must have a bounded timeout")
+    if not 5 <= finalization_timeout <= 300:
+        raise LifecycleError("final result salvage must have a bounded timeout")
     if spec.get("paid_launch_authorized") is True:
         maximum_prearm_cost = float(spec.get("policy", {}).get("maximum_prearm_worker_cost_usd", 0))
         prearm_seconds = int(spec.get("policy", {}).get("maximum_worker_prearm_seconds", 0))
@@ -526,12 +584,23 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one dedicated registered relay key")
-        if spec.get("scoped_lifecycle_api_permissions") != ["instance_read", "instance_write"]:
-            raise LifecycleError("paid lifecycle spec must bind the minimal lifecycle API permissions")
+        if spec.get("scoped_lifecycle_api_permissions") != SCOPED_LIFECYCLE_PERMISSIONS:
+            raise LifecycleError("paid lifecycle spec must bind endpoint-only instance permissions")
         if not spec.get("scoped_lifecycle_api_key_file") or int(
             spec.get("scoped_lifecycle_api_key_id", 0)
         ) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one scoped lifecycle API key")
+        key_receipt = spec.get("scoped_lifecycle_key_receipt", {})
+        key_receipt_path = root / str(key_receipt.get("path", ""))
+        if not key_receipt_path.is_file() or sha256_file(key_receipt_path) != key_receipt.get("sha256"):
+            raise LifecycleError("paid lifecycle spec must bind the redacted key receipt")
+        key_receipt_payload = json.loads(key_receipt_path.read_text(encoding="utf-8"))
+        if (
+            key_receipt_payload.get("api_key_id") != int(spec["scoped_lifecycle_api_key_id"])
+            or key_receipt_payload.get("permissions") != SCOPED_LIFECYCLE_PERMISSIONS
+            or key_receipt_payload.get("secret_logged") is not False
+        ):
+            raise LifecycleError("redacted lifecycle key receipt does not match paid spec")
         _validate_live_control_evidence(root, spec)
         _validated_scoped_lifecycle_api_key(spec)
     if spec.get("paid_control_probe_authorized") is True:
@@ -840,8 +909,14 @@ def launch(
             )
             _run([*gateway_ssh, guardian_command])
             guardian_ready = False
+            guardian_ready_command = _semantic_lifecycle_ready_command(
+                state_root=volume_run_root + "/lifecycle",
+                run_id=run_id,
+                kind="guardian",
+                maximum_age_seconds=int(policy["heartbeat_timeout_seconds"]),
+            )
             for _ in range(30):
-                check = _run([*gateway_ssh, f"test -f {shlex_quote(volume_run_root + '/lifecycle/guardian-heartbeat.json')}"], check=False)
+                check = _run([*gateway_ssh, guardian_ready_command], check=False)
                 if check.returncode == 0:
                     guardian_ready = True
                     break
@@ -896,6 +971,8 @@ def launch(
                     "maximum_runtime_seconds": int(policy["maximum_runtime_seconds"]),
                     "mirror_interval_seconds": float(policy["mirror_interval_seconds"]),
                     "heartbeat_timeout_seconds": float(policy["heartbeat_timeout_seconds"]),
+                    "artifact_copy_timeout_seconds": float(policy["artifact_copy_timeout_seconds"]),
+                    "maximum_finalization_seconds": float(policy["maximum_finalization_seconds"]),
                     "final_sync_attempts": int(policy["final_sync_attempts"]),
                     "final_sync_settle_seconds": float(policy["final_sync_settle_seconds"]),
                     "required_sentinels": rendered_job["required_sentinels"],
@@ -938,10 +1015,16 @@ def launch(
             )
             _run([*gateway_ssh, supervisor_command])
             armed = False
+            supervisor_ready_command = _semantic_lifecycle_ready_command(
+                state_root=volume_run_root + "/lifecycle",
+                run_id=run_id,
+                kind="supervisor",
+                maximum_age_seconds=int(policy["heartbeat_timeout_seconds"]),
+            )
             for _ in range(int(policy.get("supervisor_arm_timeout_seconds", 30))):
                 for lease in leases:
                     lease.assert_healthy()
-                check = _run([*gateway_ssh, f"test -f {shlex_quote(volume_run_root + '/lifecycle/heartbeat.json')}"], check=False)
+                check = _run([*gateway_ssh, supervisor_ready_command], check=False)
                 if check.returncode == 0:
                     armed = True
                     break

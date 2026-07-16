@@ -87,6 +87,19 @@ def run_guardian(
     started = monotonic()
     worker_id: int | None = None
     discovered = 0.0
+    registry_path = policy.state_root / "launch-registry.json"
+    atomic_json(registry_path, {
+        "schema_version": 1,
+        "status": "GUARDIAN_ARMED_WORKER_ABSENT",
+        "run_id": policy.run_id,
+        "worker_label": policy.worker_label,
+        "discovery_timeout_seconds": policy.discovery_timeout_seconds,
+        "prearm_timeout_seconds": policy.prearm_timeout_seconds,
+        "heartbeat_timeout_seconds": policy.heartbeat_timeout_seconds,
+        "hard_runtime_seconds": policy.hard_runtime_seconds,
+        "wall_time_unix": wall_time(),
+    })
+    os.sync()
     while True:
         now = monotonic()
         atomic_json(heartbeat_path, {
@@ -106,6 +119,14 @@ def run_guardian(
                 "status": "DISCOVERED",
                 "worker_id": worker_id,
                 "worker_label": policy.worker_label,
+            })
+            atomic_json(registry_path, {
+                "schema_version": 1,
+                "status": "WORKER_DISCOVERED",
+                "run_id": policy.run_id,
+                "worker_label": policy.worker_label,
+                "worker_id": worker_id,
+                "wall_time_unix": wall_time(),
             })
         if worker_id is None:
             if now - started >= policy.discovery_timeout_seconds:
@@ -135,6 +156,15 @@ def run_guardian(
                 "teardown": stopped,
             }
             atomic_json(receipt_path, packet)
+            atomic_json(registry_path, {
+                "schema_version": 1,
+                "status": packet["status"],
+                "run_id": policy.run_id,
+                "worker_label": policy.worker_label,
+                "worker_id": worker_id,
+                "reason": reason,
+                "wall_time_unix": wall_time(),
+            })
             os.sync()
             return packet
         sleep(policy.poll_seconds)
