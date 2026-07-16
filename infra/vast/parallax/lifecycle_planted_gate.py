@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import tempfile
+import urllib.error
 from pathlib import Path
 from typing import Any
 
 from .artifacts import atomic_json
+from .lifecycle_guardian import GuardianPolicy, run_guardian
 from .lifecycle_supervisor import (
     LifecycleError,
     LifecyclePolicy,
@@ -225,6 +228,115 @@ def run(output: Path) -> dict[str, Any]:
         rejected = True
     cases["unsafe_contract_refused"] = {"status": "GREEN" if rejected else "RED"}
 
+    class GuardianClock:
+        def __init__(self) -> None:
+            self.value = 0.0
+
+        def sleep(self, seconds: float) -> None:
+            self.value += seconds
+
+    with tempfile.TemporaryDirectory(prefix="parallax-guardian-plant-") as temporary:
+        state_parent = Path(temporary)
+        secret = state_parent / "lifecycle.key"
+        secret.write_text("planted-scoped-key\n", encoding="utf-8")
+        secret.chmod(0o600)
+
+        def guardian_policy(state_name: str) -> GuardianPolicy:
+            return GuardianPolicy(
+                run_id="plant",
+                worker_label="parallax-worker-plant",
+                state_root=state_parent / state_name,
+                api_key_file=secret,
+                discovery_timeout_seconds=30,
+                provider_loading_timeout_seconds=300,
+                billable_prearm_timeout_seconds=30,
+                heartbeat_timeout_seconds=5,
+                hard_runtime_seconds=60,
+                poll_seconds=1.0,
+            )
+
+        loading_clock = GuardianClock()
+        loading_packet = run_guardian(
+            guardian_policy("loading"),
+            list_instances=lambda _key: [{
+                "id": 123,
+                "label": "parallax-worker-plant",
+                "actual_status": "loading" if loading_clock.value < 250 else "running",
+            }],
+            action=lambda **_kwargs: {"status": "STOPPED"},
+            monotonic=lambda: loading_clock.value,
+            wall_time=lambda: 1000.0 + loading_clock.value,
+            sleep=loading_clock.sleep,
+        )
+        cases["provider_loading_does_not_consume_billable_prearm"] = {
+            "status": "GREEN" if loading_packet["reason"] == "billable_prearm_timeout"
+            and loading_clock.value == 279
+            and loading_packet["billable_clock_started"] is True else "RED",
+            "stop_at_seconds": loading_clock.value,
+            "reason": loading_packet["reason"],
+        }
+
+        outage_clock = GuardianClock()
+        outage_calls = 0
+
+        def loading_then_outage(_key: str) -> list[dict[str, Any]]:
+            nonlocal outage_calls
+            outage_calls += 1
+            if outage_calls == 1:
+                return [{
+                    "id": 124,
+                    "label": "parallax-worker-plant",
+                    "actual_status": "loading",
+                }]
+            raise urllib.error.HTTPError("https://vast.invalid", 429, "limited", {}, None)
+
+        outage_packet = run_guardian(
+            guardian_policy("outage"),
+            list_instances=loading_then_outage,
+            action=lambda **_kwargs: {"status": "STOPPED"},
+            monotonic=lambda: outage_clock.value,
+            wall_time=lambda: 1000.0 + outage_clock.value,
+            sleep=outage_clock.sleep,
+        )
+        cases["provider_outage_after_discovery_assumes_billable"] = {
+            "status": "GREEN" if outage_packet["reason"] == "billable_prearm_timeout"
+            and outage_clock.value == 30
+            and outage_packet["provider_status"] == "provider_listing_unavailable_assume_billable" else "RED",
+            "stop_at_seconds": outage_clock.value,
+            "reason": outage_packet["reason"],
+        }
+
+        recovery_clock = GuardianClock()
+        recovery_calls = 0
+
+        def transient_outage_then_loading(_key: str) -> list[dict[str, Any]]:
+            nonlocal recovery_calls
+            recovery_calls += 1
+            if recovery_calls == 2:
+                raise urllib.error.HTTPError("https://vast.invalid", 429, "limited", {}, None)
+            return [{
+                "id": 125,
+                "label": "parallax-worker-plant",
+                "actual_status": "loading" if recovery_clock.value < 250 else "running",
+            }]
+
+        recovery_packet = run_guardian(
+            guardian_policy("recovery"),
+            list_instances=transient_outage_then_loading,
+            action=lambda **_kwargs: {"status": "STOPPED"},
+            monotonic=lambda: recovery_clock.value,
+            wall_time=lambda: 1000.0 + recovery_clock.value,
+            sleep=recovery_clock.sleep,
+        )
+        cases["recovered_loading_pauses_without_erasing_uncertain_exposure"] = {
+            "status": "GREEN" if recovery_packet["reason"] == "billable_prearm_timeout"
+            and recovery_packet["billable_elapsed_seconds"] == 30
+            and recovery_clock.value == 277 else "RED",
+            "stop_at_seconds": recovery_clock.value,
+            "billable_elapsed_seconds": recovery_packet["billable_elapsed_seconds"],
+            "reason": recovery_packet["reason"],
+        }
+
     packet = {
         "schema_version": 1,
         "stage": "vast_lifecycle_weight_free_plants",
@@ -242,6 +354,9 @@ def run(output: Path) -> dict[str, Any]:
             "exact_complete_first_pass_stops_without_redundant_sync": True,
             "incomplete_exact_set_never_licenses_destroy": True,
             "missing_phase_two_release_never_starts_job": True,
+            "provider_loading_has_a_separate_unbilled_clock": True,
+            "provider_status_outage_starts_the_short_billable_clock": True,
+            "recovered_loading_pauses_but_never_erases_uncertain_billable_exposure": True,
         },
     }
     atomic_json(output, packet)

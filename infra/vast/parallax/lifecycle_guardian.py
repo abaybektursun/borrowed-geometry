@@ -22,7 +22,8 @@ class GuardianPolicy:
     state_root: Path
     api_key_file: Path
     discovery_timeout_seconds: int
-    prearm_timeout_seconds: int
+    provider_loading_timeout_seconds: int
+    billable_prearm_timeout_seconds: int
     heartbeat_timeout_seconds: int
     hard_runtime_seconds: int
     poll_seconds: float
@@ -37,7 +38,8 @@ class GuardianPolicy:
             state_root=Path(contract["state_root"]),
             api_key_file=Path(contract["api_key_file"]),
             discovery_timeout_seconds=int(contract["discovery_timeout_seconds"]),
-            prearm_timeout_seconds=int(contract["prearm_timeout_seconds"]),
+            provider_loading_timeout_seconds=int(contract["provider_loading_timeout_seconds"]),
+            billable_prearm_timeout_seconds=int(contract["billable_prearm_timeout_seconds"]),
             heartbeat_timeout_seconds=int(contract["heartbeat_timeout_seconds"]),
             hard_runtime_seconds=int(contract["hard_runtime_seconds"]),
             poll_seconds=float(contract["poll_seconds"]),
@@ -48,11 +50,13 @@ class GuardianPolicy:
             raise LifecycleError("guardian paths must be absolute")
         if not 30 <= parsed.discovery_timeout_seconds <= 600:
             raise LifecycleError("guardian discovery timeout is unsafe")
-        if not 30 <= parsed.prearm_timeout_seconds <= 300:
-            raise LifecycleError("guardian prearm timeout is unsafe")
+        if not 60 <= parsed.provider_loading_timeout_seconds <= 3600:
+            raise LifecycleError("guardian provider loading timeout is unsafe")
+        if not 30 <= parsed.billable_prearm_timeout_seconds <= 300:
+            raise LifecycleError("guardian billable prearm timeout is unsafe")
         if not 5 <= parsed.heartbeat_timeout_seconds <= 60:
             raise LifecycleError("guardian heartbeat timeout is unsafe")
-        if not parsed.prearm_timeout_seconds < parsed.hard_runtime_seconds <= 24 * 3600:
+        if not parsed.billable_prearm_timeout_seconds < parsed.hard_runtime_seconds <= 24 * 3600:
             raise LifecycleError("guardian hard runtime is unsafe")
         if not 0.5 <= parsed.poll_seconds <= 5:
             raise LifecycleError("guardian polling is unsafe")
@@ -87,7 +91,12 @@ def run_guardian(
     key = _read_secret(policy.api_key_file)
     started = monotonic()
     worker_id: int | None = None
-    discovered = 0.0
+    discovered_at: float | None = None
+    billable_elapsed_seconds = 0.0
+    clock_updated_at = started
+    billing_phase = "worker_absent"
+    billable_clock_ever_started = False
+    provider_status = "worker_absent"
     registry_path = policy.state_root / "launch-registry.json"
     atomic_json(registry_path, {
         "schema_version": 1,
@@ -95,53 +104,118 @@ def run_guardian(
         "run_id": policy.run_id,
         "worker_label": policy.worker_label,
         "discovery_timeout_seconds": policy.discovery_timeout_seconds,
-        "prearm_timeout_seconds": policy.prearm_timeout_seconds,
+        "provider_loading_timeout_seconds": policy.provider_loading_timeout_seconds,
+        "billable_prearm_timeout_seconds": policy.billable_prearm_timeout_seconds,
         "heartbeat_timeout_seconds": policy.heartbeat_timeout_seconds,
         "hard_runtime_seconds": policy.hard_runtime_seconds,
         "wall_time_unix": wall_time(),
     })
     os.sync()
+
+    def set_billable_phase(phase: str) -> None:
+        nonlocal billing_phase, billable_clock_ever_started
+        if not billable_clock_ever_started:
+            billable_clock_ever_started = True
+            atomic_json(policy.state_root / "guardian-billable-start.json", {
+                "schema_version": 1,
+                "status": "BILLABLE_CLOCK_STARTED",
+                "run_id": policy.run_id,
+                "worker_id": worker_id,
+                "provider_status": provider_status,
+                "billing_phase": phase,
+                "wall_time_unix": wall_time(),
+            })
+        billing_phase = phase
+
     while True:
         now = monotonic()
+        interval_seconds = max(0.0, now - clock_updated_at)
+        interval_counted_as_billable = billing_phase in {
+            "provider_running",
+            "provider_unknown_assume_billable",
+        }
+        if interval_counted_as_billable:
+            billable_elapsed_seconds += interval_seconds
+        clock_updated_at = now
         atomic_json(heartbeat_path, {
             "status": "WATCHING",
             "run_id": policy.run_id,
             "worker_id": worker_id,
+            "provider_status": provider_status,
+            "billing_phase": billing_phase,
+            "billable_clock_started": billable_clock_ever_started,
+            "billable_elapsed_seconds": billable_elapsed_seconds,
             "wall_time_unix": wall_time(),
         })
-        if worker_id is None:
-            try:
-                rows = list_instances(key)
-            except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as error:
-                atomic_json(heartbeat_path, {
-                    "status": "WATCHING_PROVIDER_RETRY",
-                    "run_id": policy.run_id,
-                    "worker_id": None,
-                    "error_type": type(error).__name__,
-                    "http_status": getattr(error, "code", None),
-                    "wall_time_unix": wall_time(),
-                })
+        try:
+            rows = list_instances(key)
+        except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as error:
+            atomic_json(heartbeat_path, {
+                "status": "WATCHING_PROVIDER_RETRY",
+                "run_id": policy.run_id,
+                "worker_id": worker_id,
+                "provider_status": provider_status,
+                "error_type": type(error).__name__,
+                "http_status": getattr(error, "code", None),
+                "wall_time_unix": wall_time(),
+            })
+            if worker_id is None:
                 if now - started >= policy.discovery_timeout_seconds:
                     raise LifecycleError("guardian provider listing unavailable through discovery deadline") from error
                 sleep(policy.poll_seconds)
                 continue
-            matches = [row for row in rows if row.get("label") == policy.worker_label]
-            if len(matches) > 1:
-                raise LifecycleError("guardian found duplicate run labels")
-            if matches:
-                worker_id = int(matches[0]["id"])
-                discovered = now
+            # Once a worker exists, an unavailable provider listing cannot be
+            # assumed free.  Start the short paid clock conservatively so an
+            # API outage cannot turn into unbounded GPU billing.
+            if not interval_counted_as_billable:
+                billable_elapsed_seconds += interval_seconds
+                interval_counted_as_billable = True
+            provider_status = "provider_listing_unavailable_assume_billable"
+            set_billable_phase("provider_unknown_assume_billable")
+            rows = []
+        matches = [row for row in rows if row.get("label") == policy.worker_label]
+        if len(matches) > 1:
+            raise LifecycleError("guardian found duplicate run labels")
+        if matches:
+            row = matches[0]
+            row_id = int(row["id"])
+            newly_discovered = worker_id is None
+            if worker_id is not None and row_id != worker_id:
+                raise LifecycleError("guardian worker label changed instance identity")
+            if newly_discovered:
+                worker_id = row_id
+                discovered_at = now
                 atomic_json(policy.state_root / "guardian-discovery.json", {
                     "status": "DISCOVERED",
                     "worker_id": worker_id,
                     "worker_label": policy.worker_label,
                 })
+            raw_status = row.get("actual_status")
+            provider_status = str(raw_status or row.get("cur_state") or "unknown").lower()
+            if provider_status == "loading":
+                # A recovered Loading observation pauses the paid clock but
+                # never erases exposure accumulated during an API outage.
+                billing_phase = "provider_loading_unbilled"
+            else:
+                # Vast documents Loading as unbilled.  Every other/unknown
+                # state is treated as billable.  Charge the whole observation
+                # interval so a transition between polls cannot leak seconds.
+                if not interval_counted_as_billable:
+                    billable_elapsed_seconds += interval_seconds
+                    interval_counted_as_billable = True
+                set_billable_phase("provider_running")
+            if newly_discovered:
                 atomic_json(registry_path, {
                     "schema_version": 1,
-                    "status": "WORKER_DISCOVERED",
+                    "status": (
+                        "WORKER_DISCOVERED_LOADING_UNBILLED"
+                        if provider_status == "loading"
+                        else "WORKER_DISCOVERED_ASSUME_BILLABLE"
+                    ),
                     "run_id": policy.run_id,
                     "worker_label": policy.worker_label,
                     "worker_id": worker_id,
+                    "provider_status": provider_status,
                     "wall_time_unix": wall_time(),
                 })
         if worker_id is None:
@@ -172,10 +246,27 @@ def run_guardian(
                 # A malformed or cross-run marker cannot justify continuing to
                 # bill.  Fail closed while preserving the worker disk.
                 reason = "invalid_stop_intent"
-        elif not armed.is_file() and now - discovered >= policy.prearm_timeout_seconds:
-            reason = "prearm_timeout"
+        elif (
+            billing_phase == "provider_loading_unbilled"
+            and discovered_at is not None
+            and now - discovered_at >= policy.provider_loading_timeout_seconds
+        ):
+            reason = "provider_loading_timeout"
+        elif (
+            not armed.is_file()
+            and billable_elapsed_seconds >= policy.billable_prearm_timeout_seconds
+        ):
+            reason = "billable_prearm_timeout"
         elif armed.is_file():
-            if now - discovered >= policy.hard_runtime_seconds:
+            if billing_phase not in {"provider_running", "provider_unknown_assume_billable"}:
+                # An armed worker necessarily has a running container.  If the
+                # provider row was ambiguous, begin the paid clock now.
+                if not interval_counted_as_billable:
+                    billable_elapsed_seconds += interval_seconds
+                    interval_counted_as_billable = True
+                provider_status = "armed_assume_billable"
+                set_billable_phase("provider_unknown_assume_billable")
+            if billable_elapsed_seconds >= policy.hard_runtime_seconds:
                 reason = "hard_runtime"
             elif supervisor_heartbeat.is_file():
                 age = wall_time() - supervisor_heartbeat.stat().st_mtime
@@ -193,6 +284,10 @@ def run_guardian(
                 "run_id": policy.run_id,
                 "worker_id": worker_id,
                 "reason": reason,
+                "provider_status": provider_status,
+                "billing_phase": billing_phase,
+                "billable_clock_started": billable_clock_ever_started,
+                "billable_elapsed_seconds": billable_elapsed_seconds,
                 "teardown": stopped,
             }
             atomic_json(receipt_path, packet)

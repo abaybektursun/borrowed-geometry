@@ -835,6 +835,12 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if not 5 <= finalization_timeout <= 300:
         raise LifecycleError("final result salvage must have a bounded timeout")
     if spec.get("paid_launch_authorized") is True:
+        loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
+        if not 60 <= loading_seconds <= 3600:
+            raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
+        guardian_poll_seconds = float(spec.get("policy", {}).get("guardian_poll_seconds", 0))
+        if not 1 <= guardian_poll_seconds <= 5:
+            raise LifecycleError("paid lifecycle guardian polling must be rate-limited and bounded")
         maximum_prearm_cost = float(spec.get("policy", {}).get("maximum_prearm_worker_cost_usd", 0))
         prearm_seconds = int(spec.get("policy", {}).get("maximum_worker_prearm_seconds", 0))
         if not 30 <= prearm_seconds <= 300:
@@ -851,6 +857,18 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         hard_stop = int(spec.get("policy", {}).get("maximum_worker_hard_stop_seconds", 0))
         if not minimum_hard_stop <= hard_stop <= minimum_hard_stop + 30:
             raise LifecycleError("worker hard STOP must tightly cover only the frozen lifecycle windows")
+        gateway_ttl = (
+            int(spec.get("policy", {}).get("bootstrap_timeout_seconds", 0))
+            + loading_seconds
+            + hard_stop
+            + 300
+        )
+        maximum_gateway_cost = float(
+            spec.get("policy", {}).get("maximum_gateway_lifecycle_cost_usd", 0)
+        )
+        frozen_gateway_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * gateway_ttl / 3600
+        if maximum_gateway_cost <= 0 or frozen_gateway_cost > maximum_gateway_cost + 1e-9:
+            raise LifecycleError("frozen gateway ceiling exceeds maximum lifecycle cost")
         if int(spec.get("authorized_volume_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
@@ -1158,9 +1176,14 @@ def launch(
         local_reaper_receipt: dict[str, Any] | None = None
         try:
             policy = spec["policy"]
-            gateway_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"]) + 300
-            guardian_hard_seconds = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"])
+            provider_loading_seconds = int(policy["maximum_provider_loading_seconds"])
             worker_hard_stop_seconds = int(policy["maximum_worker_hard_stop_seconds"])
+            gateway_ttl = (
+                int(policy["bootstrap_timeout_seconds"])
+                + provider_loading_seconds
+                + worker_hard_stop_seconds
+                + 300
+            )
             gateway_arguments = [
                 "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
                 "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
@@ -1173,7 +1196,7 @@ def launch(
             ]
 
             def create_and_wait(
-                offer_id: int, arguments: list[str]
+                offer_id: int, arguments: list[str], *, timeout_seconds: int
             ) -> tuple[dict[str, Any], dict[str, Any], list[str], Path]:
                 response = _create_instance(offer_id, arguments)
                 instance_id = int(response["new_contract"])
@@ -1181,7 +1204,7 @@ def launch(
                 row = wait_ssh(
                     instance_id,
                     bootstrap_key,
-                    timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
+                    timeout_seconds=timeout_seconds,
                     health_check=lambda: [lease.assert_healthy() for lease in leases],
                 )
                 control_path = _short_control_path(
@@ -1204,7 +1227,9 @@ def launch(
             # No paid worker may exist until the independent cheap guardian is
             # running from the persistent volume with the scoped lifecycle key.
             gateway_create, gateway_row, gateway_ssh, gateway_control = create_and_wait(
-                gateway_offer_id, gateway_arguments
+                gateway_offer_id,
+                gateway_arguments,
+                timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
             )
             gateway_id = int(gateway_create["new_contract"])
             archive = temporary_path / "lifecycle.tar.gz"
@@ -1238,10 +1263,13 @@ def launch(
                 "state_root": f"{volume_run_root}/lifecycle",
                 "api_key_file": lifecycle_secret,
                 "discovery_timeout_seconds": int(policy["bootstrap_timeout_seconds"]),
-                "prearm_timeout_seconds": int(policy.get("maximum_worker_prearm_seconds", 120)),
+                "provider_loading_timeout_seconds": provider_loading_seconds,
+                "billable_prearm_timeout_seconds": int(
+                    policy.get("maximum_worker_prearm_seconds", 120)
+                ),
                 "heartbeat_timeout_seconds": int(policy["heartbeat_timeout_seconds"]),
-                "hard_runtime_seconds": guardian_hard_seconds,
-                "poll_seconds": 1.0,
+                "hard_runtime_seconds": worker_hard_stop_seconds,
+                "poll_seconds": float(policy.get("guardian_poll_seconds", 5.0)),
             }
             from .lifecycle_guardian import GuardianPolicy
 
@@ -1276,7 +1304,12 @@ def launch(
             local_reaper_handed_off = True
 
             h100_create, h100_row, h100_bootstrap_ssh, _h100_control = create_and_wait(
-                h100_offer_id, h100_arguments
+                h100_offer_id,
+                h100_arguments,
+                timeout_seconds=(
+                    provider_loading_seconds
+                    + int(policy.get("maximum_worker_prearm_seconds", 120))
+                ),
             )
             h100_id = int(h100_create["new_contract"])
             h100_local_secret = f"{remote_bootstrap}/h100-local-lifecycle.key"

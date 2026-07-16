@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:19:00Z",
+  "program": "parallax",
+  "status": "FROZEN_BILLABLE_CLOCK_REDESIGN_GREEN_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v41.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "job_started": false,
+    "completed_artifacts": 0,
+    "H100_created": false
+  },
+  "bound_artifacts": {
+    "no_paid_lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json",
+      "sha256": "6dff3916822353f3375c160b0a291999316a70f40591ae77e057c87deeb32f98"
+    },
+    "redesign_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_billable_clock_redesign_v1.json",
+      "sha256": "f493f67a30bbeb8d408133bb7d321bbec9e17b84a562ab2c8f9d5fb16b3833d1"
+    }
+  },
+  "audit_conclusion": {
+    "provider_loading_clock": "GREEN_SEPARATE_UNBILLED",
+    "billable_prearm_clock": "GREEN_SHORT_FAIL_CLOSED",
+    "provider_outage_behavior": "GREEN_ASSUME_BILLABLE",
+    "tests": "GREEN_96_PASSED",
+    "plants": "GREEN_12_OF_12",
+    "normal_live_result_teardown": "STILL_UNPROVEN"
+  },
+  "promotion_boundary": "NO_PAID_NORMAL_PATH_PLANT_UNTIL_A_NEW_ONE_SHOT_SPEC_AND_PREAUTHORIZATION_PACKET_BIND_THIS_REDESIGN",
+  "next_action": "AUDIT_AND_COMMIT_REDESIGN_NO_PROVIDER_MUTATION"
+}

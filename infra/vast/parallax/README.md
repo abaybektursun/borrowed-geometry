@@ -7,36 +7,41 @@ one all-region, on-demand H100.
 
 ## Refusal boundary
 
-As of execution freeze v6, every older manual launch path is revoked. Research
-compute is `NO_GO` until the lifecycle live rehearsal is green. The guarded
+As of execution freeze v42, every manual and paid launch path is revoked. Research
+compute is `NO_GO` until the normal lifecycle path and a separate stopped-volume
+reattach are both green. The guarded
 launcher selects the live offer itself; it does not accept offer IDs from a
 caller, and future H100 scopes therefore use the literal cheapest suitable
 all-region H100 visible at the moment of creation.
 
-Both execution-freeze-v8 claims were consumed by lifecycle v6. The proof failed
-closed and its diagnostic reattach recovered the exact receipt, but normal
-durable teardown did not pass. Execution freeze v9 therefore revokes launch,
-inspection, retry, research, inference, training, and optimizer work.
+Lifecycle v7 proved exact stopped-disk recovery, but its normal teardown path
+failed. V8--v11 then failed closed before job release while exposing bootstrap
+faults. V11 identified the final clock error: the guardian counted Vast's
+unbilled `Loading` state against the paid-worker pre-arm budget. The frozen v25
+redesign separates a bounded 600-second provider-loading clock from a
+nonrenewable 60-second billable pre-arm clock. The latter begins at the first
+non-`Loading` or unknown provider interval; recovered `Loading` pauses it but
+never erases accumulated uncertain exposure. Provider polling is rate-limited
+to five seconds, and the full transition interval is conservatively charged to
+the billable budget. Ninety-six tests and twelve planted branches are green,
+but the redesigned normal path has not yet been live-proven.
 
-The locked v3 design readies the cheap volume gateway before creating any H100,
-uses an exact-ID dedicated relay key accepted by Vast's SSH proxy, reads the
-per-instance API credentials injected inside each container, probes both keys
-read-only before emitting a supervisor heartbeat, tolerates fewer than 30
-seconds of transient lease failure, and gives the paid worker a nonrenewable
-120-second pre-arm deadline. These controls are locally planted, not yet live-
-proven.
+The control plane readies the cheap persistent-volume gateway before creating
+any worker, uses an exact-ID dedicated relay key accepted by Vast's SSH proxy,
+and gives the gateway guardian a scoped lifecycle key that can read and stop
+instances but cannot mutate volumes or account credentials.
 The historical `storage_rehearsal` module is also hard-revoked at its function
 and low-level mutation boundaries, so its old phrase cannot bypass this gate.
 
-Every created instance gets two provider-side guards in its on-start command:
-a 90-second bootstrap orphan guard and an absolute runtime TTL. Both retry their
-bounded provider API request until it succeeds. Once SSH is genuinely ready,
-the local launcher renews a five-second bootstrap lease; a stale lease triggers
-the provider action, while a permanent sentinel is written only after the cheap
-persistent-volume gateway arms its detached supervisor. While the job runs,
-atomic artifacts are mirrored to the volume every 0.5--5 seconds and an
-independent process watches a heartbeat that does not share the artifact-copy
-thread.
+Before the gateway exists, a detached local exact-label reaper is active. Before
+the worker exists, a detached guardian and durable registry are active on the
+persistent volume. The guardian owns the loading, billable pre-arm, heartbeat,
+and 150-second hard-runtime clocks. Once worker SSH is genuinely ready, local
+scoped-key deadmen add independent pre-arm and hard-STOP backstops. A two-phase
+gate prevents the job from starting until the worker, supervisor, and execution
+release markers are all present. While the job runs, atomic artifacts are
+mirrored to the volume every 0.5--5 seconds and the guardian watches a heartbeat
+that does not share the artifact-copy thread.
 
 The terminal ordering is fixed:
 

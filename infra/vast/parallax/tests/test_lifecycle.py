@@ -65,7 +65,7 @@ ROOT = Path(__file__).resolve().parents[4]
 def test_lifecycle_plants_all_green(tmp_path: Path):
     packet = run_plants(tmp_path / "plants.json")
     assert packet["status"] == "GREEN"
-    assert len(packet["cases"]) == 9
+    assert len(packet["cases"]) == 12
     assert all(row["status"] == "GREEN" for row in packet["cases"].values())
 
 
@@ -774,24 +774,36 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_authorizes_only_one_v11_non_h100_launch():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json"
+def test_current_spec_revokes_every_paid_mode_after_v11_red():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
     spec = validate_frozen_spec(ROOT, spec_path)
-    require_paid_authorization(spec, mode="launch")
     assert spec["lifecycle_worker_kind"] == "non_h100"
     assert spec["h100_research_authorized"] is False
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="launch")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="control")
 
 
+def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
+    spec = validate_frozen_spec(ROOT, spec_path)
+    policy = spec["policy"]
+    assert policy["maximum_provider_loading_seconds"] == 600
+    assert policy["guardian_poll_seconds"] == 5.0
+    assert policy["maximum_worker_prearm_seconds"] == 60
+    assert policy["maximum_worker_hard_stop_seconds"] == 150
+    assert spec["clock_semantics"]["provider_listing_outage_after_discovery"].startswith("ASSUME_BILLABLE")
+
+
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -990,8 +1002,10 @@ def _launch_spec_and_job():
         "policy": {
             "bootstrap_timeout_seconds": 60,
             "bootstrap_orphan_grace_seconds": 30,
+            "maximum_provider_loading_seconds": 60,
             "maximum_runtime_seconds": 60,
             "maximum_worker_prearm_seconds": 30,
+            "maximum_gateway_lifecycle_cost_usd": 1.0,
             "maximum_worker_hard_stop_seconds": 100,
             "scoped_stop_proof_seconds": 5,
             "mirror_interval_seconds": 1,
@@ -1096,6 +1110,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     vast_calls = []
     run_calls = []
     creation_order = []
+    ready_timeouts = []
     guardian_started = False
     _MockLocalReaper.armed = False
 
@@ -1116,6 +1131,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         return subprocess.CompletedProcess(arguments, 0, b"", b"")
 
     def ready(instance_id, *_args, **_kwargs):
+        ready_timeouts.append(_kwargs["timeout_seconds"])
         return {"ssh_host": f"host-{instance_id}", "ssh_port": 2200 + instance_id}
 
     class Lease:
@@ -1162,6 +1178,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert packet["relay_ssh_public_key_id"] == 88
     assert packet["scoped_lifecycle_api_key_id"] == 99
     assert creation_order == [10, 20]
+    assert ready_timeouts == [60, 90]
     assert guardian_started is True
     supervisor_index = next(
         index for index, arguments in enumerate(run_calls)
