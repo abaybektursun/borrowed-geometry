@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import ast
+import json
+import tarfile
+from pathlib import Path
+
+import pytest
+import yaml
+
+from infra.vast.parallax.parallax_tasks import ConfirmationFirewallError, DiscoveryTaskBank
+from infra.vast.parallax.training_common import TrainingGateError
+from infra.vast.parallax.training_model import select_split_stratified
+from infra.vast.parallax.training_transfer_bundle import build as build_transfer_bundle
+
+
+ROOT = Path(__file__).resolve().parents[4]
+CONFIG = ROOT / "studies/lineage/cross-lineage/config/parallax_training_real_gate_v1.yaml"
+TASK_ROOT = ROOT / "studies/lineage/cross-lineage/data/parallax_tasks_v1"
+
+
+def test_real_gate_config_is_small_frozen_and_two_lineage():
+    config = yaml.safe_load(CONFIG.read_text())
+    assert config["status"] == "frozen_before_h100"
+    assert config["provider"] == {
+        "name": "vast.ai",
+        "gpu": "H100",
+        "market": "all_regions",
+        "offer_rule": "literal_cheapest_offer_passing_suitability_gate",
+        "maximum_wall_minutes": 30,
+        "forbidden": ["modal", "aws", "legacy_mlops"],
+    }
+    assert config["lineages"]["order"] == ["pg1_pi", "pg2"]
+    assert config["lineages"]["direct_cross_gemma_numeric_comparison"] == "forbidden"
+    assert config["optimizer"]["steps"] == 1
+    assert config["panel"]["confirmation_reads"] == 0
+    assert config["claim_boundary"] == "mechanical_only_no_task_range_or_scientific_claim"
+
+
+def test_real_gate_panel_is_deterministic_and_confirmation_free():
+    bank = DiscoveryTaskBank(TASK_ROOT / "manifests/items.discovery.jsonl")
+    rows = list(bank.iter_rows(task_id="vr_a_beans_balanced"))
+    train = select_split_stratified(
+        rows, task_id="vr_a_beans_balanced", split="train", per_target=1
+    )
+    discovery = select_split_stratified(
+        rows, task_id="vr_a_beans_balanced", split="discovery_eval", per_target=1
+    )
+    assert len(train) == len(discovery) == 3
+    assert {row["target"] for row in train} == {"angular_leaf_spot", "bean_rust", "healthy"}
+    assert all(row["split"] == "train" for row in train)
+    assert all(row["split"] == "discovery_eval" for row in discovery)
+    assert not ({row["item_id"] for row in train} & {row["item_id"] for row in discovery})
+    assert train == select_split_stratified(
+        rows, task_id="vr_a_beans_balanced", split="train", per_target=1
+    )
+
+
+def test_stratified_selection_fails_closed():
+    with pytest.raises(TrainingGateError, match="no train rows"):
+        select_split_stratified([], task_id="missing", split="train", per_target=1)
+    with pytest.raises(TrainingGateError, match="underfilled"):
+        select_split_stratified(
+            [{"task_id": "x", "split": "train", "target": "a", "item_id": "1"}],
+            task_id="x",
+            split="train",
+            per_target=2,
+        )
+
+
+def test_discovery_bank_rejects_a_physically_mixed_manifest(tmp_path: Path):
+    path = tmp_path / "mixed.jsonl"
+    path.write_text('{"split":"train","task_id":"x"}\n'
+                    '{"split":"confirmation_eval","task_id":"x"}\n')
+    with pytest.raises(ConfirmationFirewallError, match="sealed split"):
+        list(DiscoveryTaskBank(path).iter_rows())
+
+
+def test_new_training_surface_has_no_legacy_provider_imports():
+    paths = [
+        ROOT / "infra/vast/parallax/training_common.py",
+        ROOT / "infra/vast/parallax/training_model.py",
+        ROOT / "infra/vast/parallax/training_real_gate.py",
+        ROOT / "infra/vast/parallax/training_real_gate_preflight.py",
+        ROOT / "infra/vast/parallax/training_planted_gate.py",
+        ROOT / "infra/vast/parallax/training_transfer_bundle.py",
+    ]
+    forbidden = {"modal", "boto3", "infra.pg", "infra.aws_pg"}
+    observed = set()
+    for path in paths:
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                observed.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                observed.add(node.module)
+    assert not {name for name in observed if any(name == value or name.startswith(value + ".") for value in forbidden)}
+
+
+def test_transfer_bundle_excludes_confirmation_payload(tmp_path: Path):
+    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v1.json"
+    bundle = tmp_path / "bundle.tar.gz"
+    receipt = tmp_path / "receipt.json"
+    packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
+    assert packet["confirmation_manifest_included"] is False
+    assert packet["confirmation_image_included"] is False
+    assert packet["selected_image_count"] == 6
+    with tarfile.open(bundle, "r:gz") as archive:
+        names = archive.getnames()
+    assert not any("confirmation_eval" in name or name.endswith("/items.jsonl") for name in names)
+    assert not any(name.endswith("/audit.json") or name.endswith("/content.json") for name in names)
+    assert "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl" in names

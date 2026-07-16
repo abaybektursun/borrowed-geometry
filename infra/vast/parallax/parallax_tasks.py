@@ -29,6 +29,26 @@ class FrozenTaskBank:
                 if task_id is None or item["task_id"] == task_id:
                     yield item
 
+
+class DiscoveryTaskBank:
+    """Read a physically separated discovery manifest and reject mixed splits."""
+
+    def __init__(self, manifest: Path):
+        if not manifest.is_file():
+            raise FileNotFoundError(manifest)
+        self.manifest = manifest
+
+    def iter_rows(self, *, task_id: str | None = None) -> Iterator[dict[str, Any]]:
+        with self.manifest.open(encoding="utf-8") as handle:
+            for line_number, line in enumerate(handle, start=1):
+                item = json.loads(line)
+                if item.get("split") not in DISCOVERY_SPLITS:
+                    raise ConfirmationFirewallError(
+                        f"discovery-only manifest contains sealed split at line {line_number}"
+                    )
+                if task_id is None or item.get("task_id") == task_id:
+                    yield item
+
     def iter_confirmation(
         self, *, arm_freeze: Path | None, task_id: str | None = None
     ) -> Iterator[dict[str, Any]]:

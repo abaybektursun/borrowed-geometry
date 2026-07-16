@@ -1,0 +1,86 @@
+schema_version: 1
+program: parallax
+stage: training_harness_real_forward_gate
+status: frozen_before_h100
+freeze_id: parallax-training-real-gate-v1
+authored: 2026-07-16
+
+provider:
+  name: vast.ai
+  gpu: H100
+  market: all_regions
+  offer_rule: literal_cheapest_offer_passing_suitability_gate
+  maximum_wall_minutes: 30
+  forbidden: [modal, aws, legacy_mlops]
+
+prerequisites:
+  execution_freeze: studies/lineage/cross-lineage/config/parallax_execution_freeze_v3.json
+  planted_gate: studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json
+  required_planted_status: GREEN
+  discovery_seal: studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/discovery-seal.json
+  required_discovery_seal_status: GREEN
+  h100_cache_gate: required_at_runtime
+  vast_volume_round_trip: required_at_runtime
+
+lineages:
+  order: [pg1_pi, pg2]
+  checkpoint_role: fused
+  primary: pg1_pi
+  supporting: pg2
+  direct_cross_gemma_numeric_comparison: forbidden
+  outputs: mechanical_verdict_per_lineage_only
+
+panel:
+  task_id: vr_a_beans_balanced
+  train_split: train
+  discovery_split: discovery_eval
+  train_per_target: 1
+  discovery_per_target: 1
+  selection: lexicographically_first_item_ids_within_target
+  confirmation_reads: 0
+
+adapter:
+  type: free_lora_plus_connector
+  rank: 4
+  alpha: 8
+  dropout: 0.0
+  bias: none
+  target_scope: language_model_only
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  connector_trainable: true
+  vision_trainable: false
+  trainable_master_dtype: float32
+
+optimizer:
+  family: AdamW
+  learning_rate: 0.001
+  weight_decay: 0.0
+  steps: 1
+  seed: 17
+
+runtime:
+  model_dtype: bfloat16
+  autocast: bfloat16
+  attention: eager
+  use_cache: false
+  local_files_only: true
+  deterministic_algorithms: true
+
+required_gates:
+  - zero_delta_logits_bit_exact
+  - suffix_mask_nonempty_and_padding_clean
+  - exact_trainable_allowlist
+  - lora_and_connector_both_trainable
+  - all_trainable_parameters_float32
+  - no_trainable_vision_parameter
+  - finite_loss_and_gradients
+  - nonzero_resolved_trainable_update
+  - frozen_parameter_bytes_unchanged
+  - atomic_checkpoint_written
+  - checkpoint_corruption_then_exact_restore
+  - optimizer_state_exact_restore
+  - evaluation_after_checkpoint_restore
+  - evaluation_rng_isolated
+  - confirmation_items_read_zero
+
+claim_boundary: mechanical_only_no_task_range_or_scientific_claim
