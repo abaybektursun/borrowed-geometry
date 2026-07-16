@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T12:37:27Z",
+  "program": "parallax",
+  "status": "ACTIVE_BRANCH_REDIRECT",
+  "worktree": {
+    "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
+    "branch": "science/parallax",
+    "fresh_for_program": true
+  },
+  "compute": {
+    "provider": "vast_ai_only",
+    "gpu_contract": "literal_cheapest_suitable_H100_all_regions_at_rental_time",
+    "active_instances": 0,
+    "legacy_mlops_reuse": false
+  },
+  "causal_rails": {
+    "primary": {
+      "path": "SigLIP+Gemma1 -> PaliGemma1 -> pi0",
+      "optional_extension": "pi0.5",
+      "role": "main_claim_lineage"
+    },
+    "supporting": {
+      "path": "SigLIP+Gemma2 -> PaliGemma2-pt -> PaliGemma2-mix",
+      "role": "supporting_boundary_and_replication_lineage"
+    },
+    "single_chain_across_both": false,
+    "cross_lineage_language_weight_comparison": false,
+    "cross_lineage_reporting": "normalized_verdicts_and_effect_sizes_only"
+  },
+  "banked_evidence": [
+    {
+      "id": "G0_genealogy",
+      "status": "GREEN_COORDINATE_COMPATIBLE_PUBLIC_PARENT",
+      "scope": "both_fusion_edges_and_later_specialization_edges",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/genealogy_g0_packet_2026-07-15.json"
+    },
+    {
+      "id": "G1_forward_parity",
+      "status": "GREEN",
+      "scope": "both_causal_rails",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json"
+    },
+    {
+      "id": "shared_siglip_graft_discovery",
+      "status": "VOID_NO_NATIVE_RANGE",
+      "scope": "bounded_shared_vision_bridge_only",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_graft_discovery_v1/discovery.json"
+    },
+    {
+      "id": "behavioral_boundary_pg1",
+      "status": "NO_RANGE",
+      "scope": "PaliGemma1_early_language_layer0",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "behavioral_boundary_pg2",
+      "status": "GREEN_DIRECTIONAL_RANGE",
+      "scope": "PaliGemma2_early_language_layer0",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "pg2_position_localization",
+      "status": "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE",
+      "scope": "PaliGemma2_layer0_real_image_suffix_KL",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_pg2_localization_rescue_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "G2_pg2_scalar_operator",
+      "status": "REDESIGN_KL_QUADRATIC_IDENTITY",
+      "scope": "PaliGemma2_layer0_real_image_suffix_KL",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_pg2_scalar_operator_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "task_bank",
+      "status": "GREEN_MATERIALIZED",
+      "scope": "8_tasks_4096_items_train_discovery_confirmation",
+      "content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+      "evidence": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json"
+    }
+  ],
+  "closed_not_missing": [
+    "graft_confirmation",
+    "connector_repair_microcurves",
+    "shared_vision_bridge_extensions",
+    "pg1_G2_replay",
+    "pg1_and_pg2_top8_operator_spectra",
+    "paired_operator_map",
+    "Q_projection",
+    "Q_constrained_training",
+    "Q_compression",
+    "Q_curve_claims"
+  ],
+  "scientifically_missing": [
+    "within_lineage_fusion_factorial_in_both_rails",
+    "two_seed_G3_task_range_in_both_fused_bases",
+    "paired_instrumented_anchor_fine_tunes",
+    "two_task_two_seed_paired_mini_population_if_range",
+    "interface_and_access_cube_in_both_rails",
+    "pi0_later_specialization_with_robot_native_readout",
+    "PaliGemma2_mix_later_specialization_with_native_multimodal_readout",
+    "truth_sprint_adjudication_and_big_stage_launch_packets"
+  ],
+  "next_legal_path": [
+    "freeze_execution_only_v3_amendment",
+    "bank_weight_free_planted_training_gates",
+    "bank_real_checkpoint_zero_and_one_update_H100_gate",
+    "run_one_PILOT_MECHANICAL_H100_training_restore_cell",
+    "measure_runtime_memory_bytes_and_upload_rate",
+    "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
+    "require_signed_GO_packet_before_remaining_classes",
+    "require_a_second_signed_GO_packet_before_second_seed_expansion"
+  ],
+  "launch_authorization": "NO_GO_PRE_RENTAL_GATES_INCOMPLETE"
+}
