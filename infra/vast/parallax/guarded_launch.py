@@ -215,6 +215,108 @@ class BootstrapLease:
         self.thread.join(timeout=max(1.0, self.interval_seconds + 1.0))
 
 
+class LocalBootstrapReaper:
+    """Detached exact-label cleanup until the remote guardian takes ownership."""
+
+    def __init__(
+        self,
+        state_root: Path,
+        *,
+        repo_root: Path,
+        run_id: str,
+        lifecycle_key_path: Path,
+        maximum_seconds: int,
+        stale_seconds: float = 10.0,
+        interval_seconds: float = 2.0,
+    ):
+        from .local_bootstrap_reaper import ReaperPolicy
+
+        self.root = state_root
+        self.lease_path = state_root / "local-reaper.lease"
+        self.handoff_path = state_root / "local-reaper.handoff.json"
+        self.ready_path = state_root / "local-reaper.ready.json"
+        self.receipt_path = state_root / "local-reaper.receipt.json"
+        self.contract_path = state_root / "local-reaper.contract.json"
+        self.log_path = state_root / "local-reaper.log"
+        self.interval_seconds = interval_seconds
+        self.stop_event = threading.Event()
+        atomic_json(self.lease_path, {"run_id": run_id, "status": "LAUNCHER_ALIVE"})
+        contract = {
+            "schema_version": 1,
+            "status": "FROZEN_LOCAL_REAPER",
+            "run_id": run_id,
+            "gateway_label": f"parallax-guard-{run_id}",
+            "api_key_file": str(lifecycle_key_path.resolve()),
+            "lease_path": str(self.lease_path.resolve()),
+            "handoff_path": str(self.handoff_path.resolve()),
+            "ready_path": str(self.ready_path.resolve()),
+            "receipt_path": str(self.receipt_path.resolve()),
+            "stale_seconds": stale_seconds,
+            "maximum_seconds": maximum_seconds,
+            "poll_seconds": 0.5,
+        }
+        ReaperPolicy.from_contract(contract)
+        atomic_json(self.contract_path, contract)
+        self.log_handle = self.log_path.open("ab", buffering=0)
+        self.process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "infra.vast.parallax.local_bootstrap_reaper",
+                "--contract",
+                str(self.contract_path),
+            ],
+            cwd=str(repo_root),
+            stdin=subprocess.DEVNULL,
+            stdout=self.log_handle,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not self.ready_path.is_file():
+            if self.process.poll() is not None:
+                break
+            time.sleep(0.1)
+        if not self.ready_path.is_file():
+            self.log_handle.close()
+            raise LifecycleError("detached local bootstrap reaper did not arm")
+        self.thread = threading.Thread(
+            target=self._renew,
+            name=f"parallax-local-reaper-{run_id}",
+            daemon=True,
+        )
+        self.thread.start()
+
+    def _renew(self) -> None:
+        while not self.stop_event.wait(self.interval_seconds):
+            try:
+                os.utime(self.lease_path, None)
+            except OSError:
+                return
+
+    def handoff(self, *, run_id: str) -> dict[str, Any]:
+        self.stop_event.set()
+        self.thread.join(timeout=self.interval_seconds + 1)
+        atomic_json(self.handoff_path, {"run_id": run_id, "status": "REMOTE_GUARDIAN_LIVE"})
+        try:
+            self.process.wait(timeout=5)
+        except subprocess.TimeoutExpired as error:
+            raise LifecycleError("local bootstrap reaper did not accept guardian handoff") from error
+        self.log_handle.close()
+        if not self.receipt_path.is_file():
+            raise LifecycleError("local bootstrap reaper produced no handoff receipt")
+        packet = json.loads(self.receipt_path.read_text(encoding="utf-8"))
+        if packet.get("status") != "HANDED_OFF_TO_REMOTE_GUARDIAN":
+            raise LifecycleError("local bootstrap reaper did not reach a safe handoff state")
+        return packet
+
+    def release_to_reap(self) -> None:
+        """Stop renewal without handoff; the detached process now owns cleanup."""
+        self.stop_event.set()
+        self.thread.join(timeout=self.interval_seconds + 1)
+        self.log_handle.close()
+
+
 def _vast(*arguments: str, check: bool = True) -> Any:
     completed = _run(["vastai", *arguments, "--raw"], check=check)
     if completed.returncode != 0:
@@ -770,7 +872,49 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         raise LifecycleError("job scope is not authorized by lifecycle freeze")
     if spec.get("h100_research_authorized") is not True and job_spec.get("uses_gpu") is not False:
         raise LifecycleError("non-research lifecycle scope cannot run a GPU workload")
+    if job_spec.get("artifact_protocol") != "atomic_rename_no_background_writers":
+        raise LifecycleError(
+            "job must guarantee atomic artifact publication and no writers after foreground exit"
+        )
+    if job_spec.get("scope") == "lifecycle_live_rehearsal_only":
+        expected = job_spec.get("expected_artifacts")
+        if not isinstance(expected, dict) or not expected:
+            raise LifecycleError("lifecycle rehearsal must freeze expected artifact bytes")
+        for relative, binding in expected.items():
+            path = Path(str(relative))
+            digest = str(binding.get("sha256", "")) if isinstance(binding, dict) else ""
+            size = int(binding.get("bytes", -1)) if isinstance(binding, dict) else -1
+            if path.is_absolute() or ".." in path.parts or size < 0:
+                raise LifecycleError("lifecycle rehearsal has an unsafe expected artifact")
+            if len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest):
+                raise LifecycleError("lifecycle rehearsal has an invalid expected artifact hash")
+        sentinels = set(job_spec.get("runtime", {}).get("required_sentinels", []))
+        if not sentinels or not sentinels.issubset(expected):
+            raise LifecycleError("every lifecycle sentinel must have frozen expected bytes")
     return job_spec
+
+
+def _expected_manifest_errors(manifest_path: Path, expected: dict[str, Any]) -> list[str]:
+    if not manifest_path.is_file():
+        return ["manifest unavailable for expected-byte comparison"]
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    actual = {
+        str(row.get("path")): {
+            "bytes": int(row.get("bytes", -1)),
+            "sha256": str(row.get("sha256", "")),
+        }
+        for row in payload.get("entries", [])
+        if isinstance(row, dict)
+    }
+    errors = [
+        f"expected artifact mismatch: {relative}"
+        for relative, binding in expected.items()
+        if actual.get(relative) != binding
+    ]
+    unexpected = sorted(set(actual) - set(expected))
+    if unexpected:
+        errors.append("unexpected artifacts: " + ", ".join(unexpected))
+    return errors
 
 
 def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
@@ -915,9 +1059,11 @@ def launch(
     with tempfile.TemporaryDirectory(prefix="parallax-guarded-launch-") as temporary:
         temporary_path = Path(temporary)
         leases: list[BootstrapLease] = []
+        local_reaper: LocalBootstrapReaper | None = None
+        local_reaper_handed_off = False
+        local_reaper_receipt: dict[str, Any] | None = None
         try:
             policy = spec["policy"]
-            bootstrap_orphan_grace = int(policy["bootstrap_orphan_grace_seconds"])
             gateway_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"]) + 300
             h100_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"])
             gateway_arguments = [
@@ -943,6 +1089,16 @@ def launch(
                 )
                 leases.append(BootstrapLease(_ssh_base(row, bootstrap_key)))
                 return response, row
+
+            # Arm the only pre-SSH cleanup layer before the first paid create
+            # request.  It owns only this run's exact gateway label.
+            local_reaper = LocalBootstrapReaper(
+                temporary_path,
+                repo_root=root,
+                run_id=run_id,
+                lifecycle_key_path=lifecycle_key_path,
+                maximum_seconds=int(policy["bootstrap_timeout_seconds"]) + 60,
+            )
 
             # No paid worker may exist until the independent cheap guardian is
             # running from the persistent volume with the scoped lifecycle key.
@@ -1011,6 +1167,8 @@ def launch(
                 time.sleep(1)
             if not guardian_ready:
                 raise LifecycleError("independent gateway guardian did not arm before H100 creation")
+            local_reaper_receipt = local_reaper.handoff(run_id=run_id)
+            local_reaper_handed_off = True
 
             h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
             h100_id = int(h100_create["new_contract"])
@@ -1144,6 +1302,7 @@ def launch(
                 "worker_hourly_price": market["selected_worker"].get("dph_total"),
                 "secrets_logged": False,
                 "local_controller_required_after_arm": False,
+                "local_bootstrap_reaper": local_reaper_receipt,
             }
             atomic_json(output, packet)
             created.clear()  # Detached supervisor and TTL guards own teardown now.
@@ -1152,7 +1311,12 @@ def launch(
             for lease in leases:
                 lease.close()
             for instance_id in reversed(created):
+                # STOP is the billing boundary. Destroy is only local-disk
+                # cleanup and must never consume teardown time on an active GPU.
+                _vast("stop", "instance", str(instance_id), check=False)
                 _vast("destroy", "instance", str(instance_id), check=False)
+            if local_reaper is not None and not local_reaper_handed_off:
+                local_reaper.release_to_reap()
 
 
 def probe_gateway_controls(
@@ -1299,6 +1463,11 @@ def inspect_persisted_run(
     """Re-attach, verify, and retrieve a run under short provider guards."""
     spec = validate_frozen_spec(root, spec_path)
     require_paid_authorization(spec, mode="inspect")
+    authorized_job = validate_job_spec(
+        root,
+        spec,
+        root / str(spec.get("authorized_job_spec", {}).get("path", "")),
+    )
     if not run_id or any(char not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for char in run_id):
         raise LifecycleError("unsafe persisted run id")
     _validate_paid_target(spec, volume_id=volume_id)
@@ -1378,9 +1547,18 @@ def inspect_persisted_run(
                 if verification_path.is_file()
                 else {"status": "RED", "errors": ["reattach verification command produced no packet"]}
             )
+            manifest_file = output_dir / "manifest.json"
+            expected_errors = _expected_manifest_errors(
+                manifest_file, authorized_job.get("expected_artifacts", {})
+            )
+            inspection_status = (
+                "GREEN"
+                if verification.get("status") == "GREEN" and not expected_errors
+                else "RED"
+            )
             packet = {
                 "schema_version": 1,
-                "status": verification.get("status", "RED"),
+                "status": inspection_status,
                 "run_id": run_id,
                 "volume_id": volume_id,
                 "authorization_claim": str(authorization_claim),
@@ -1388,6 +1566,8 @@ def inspect_persisted_run(
                 "gateway_instance_id": instance_id,
                 "copied_files": copied_files,
                 "verification_errors": verification.get("errors", []),
+                "expected_artifact_errors": expected_errors,
+                "expected_artifact_count": len(authorized_job.get("expected_artifacts", {})),
                 "reattach_verification_sha256": sha256_file(verification_path) if verification_path.is_file() else None,
                 "receipt_sha256": sha256_file(output_dir / "receipt.json") if (output_dir / "receipt.json").is_file() else None,
                 "manifest_sha256": sha256_file(output_dir / "manifest.json") if (output_dir / "manifest.json").is_file() else None,

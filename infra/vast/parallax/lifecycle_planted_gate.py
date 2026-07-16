@@ -196,7 +196,7 @@ def run(output: Path) -> dict[str, Any]:
             "job_failure_still_salvages": True,
             "detached_watchdog_required": True,
             "provider_native_TTL_required": True,
-            "per_instance_API_keys_only_on_remote_machines": True,
+            "endpoint_scoped_lifecycle_API_key_only_on_remote_machines": True,
             "handled_supervisor_exceptions_stop_immediately": True,
         },
     }

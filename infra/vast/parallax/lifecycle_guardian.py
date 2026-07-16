@@ -135,8 +135,28 @@ def run_guardian(
             continue
         armed = policy.state_root / "armed.marker"
         supervisor_heartbeat = policy.state_root / "heartbeat.json"
+        stop_intent = policy.state_root / "worker-stop-intent.json"
         reason: str | None = None
-        if not armed.is_file() and now - discovered >= policy.prearm_timeout_seconds:
+        if stop_intent.is_file():
+            try:
+                intent = json.loads(stop_intent.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                intent = {}
+            if (
+                intent.get("status") in {
+                    "DURABILITY_GREEN_STOP_PENDING",
+                    "STOP_CONFIRMED_DESTROY_PENDING",
+                    "STOP_UNCONFIRMED",
+                }
+                and intent.get("run_id") == policy.run_id
+                and int(intent.get("worker_id", 0)) == worker_id
+            ):
+                reason = "durability_green_stop_intent"
+            else:
+                # A malformed or cross-run marker cannot justify continuing to
+                # bill.  Fail closed while preserving the worker disk.
+                reason = "invalid_stop_intent"
+        elif not armed.is_file() and now - discovered >= policy.prearm_timeout_seconds:
             reason = "prearm_timeout"
         elif armed.is_file():
             if now - discovered >= policy.hard_runtime_seconds:

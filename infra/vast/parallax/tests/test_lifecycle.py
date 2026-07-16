@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
     BootstrapLease,
     _claim_one_shot_authorization,
+    _expected_manifest_errors,
     _json_output,
     _normalized_lifecycle_archive,
     _semantic_lifecycle_ready_command,
@@ -27,6 +29,7 @@ from infra.vast.parallax.guarded_launch import (
     _validated_registered_ssh_key,
     _validated_scoped_lifecycle_api_key,
     launch,
+    LocalBootstrapReaper,
     probe_gateway_controls,
     require_paid_authorization,
     scoped_deadman_command,
@@ -34,6 +37,7 @@ from infra.vast.parallax.guarded_launch import (
     select_live_offers,
     ttl_onstart,
     validate_frozen_spec,
+    validate_job_spec,
     wait_ready,
 )
 from infra.vast.parallax.lifecycle_planted_gate import run as run_plants
@@ -284,6 +288,21 @@ def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: 
     assert completed.returncode == 0, completed.stderr
 
 
+def test_detached_local_reaper_arms_and_hands_off_without_provider_mutation(tmp_path: Path):
+    key = tmp_path / "lifecycle.key"
+    key.write_text("scoped-key\n")
+    key.chmod(0o600)
+    reaper = LocalBootstrapReaper(
+        tmp_path,
+        repo_root=ROOT,
+        run_id="detached-reaper-plant",
+        lifecycle_key_path=key,
+        maximum_seconds=60,
+    )
+    packet = reaper.handoff(run_id="detached-reaper-plant")
+    assert packet["status"] == "HANDED_OFF_TO_REMOTE_GUARDIAN"
+
+
 def test_bootstrap_detects_instance_disappearing_after_provider_guard():
     with (
         patch("infra.vast.parallax.guarded_launch._show_instance", side_effect=[{"actual_status": "loading"}, None]),
@@ -442,6 +461,18 @@ def test_vast_instance_action_uses_per_instance_bearer_and_correct_methods():
     assert stop[1] == destroy[1] == 10
 
 
+def test_redundant_stop_treats_already_absent_worker_as_terminal():
+    missing = urllib.error.HTTPError(
+        "https://console.vast.ai/api/v0/instances/12/", 404, "missing", {}, None
+    )
+    with patch(
+        "infra.vast.parallax.lifecycle_supervisor.urllib.request.urlopen",
+        side_effect=missing,
+    ):
+        packet = vast_instance_action(instance_id=12, api_key="instance-only", action="stop")
+    assert packet == {"status": "STOPPED", "attempts": 1, "already_absent": True}
+
+
 def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
     key = tmp_path / "instance.key"
     key.write_text("instance-only\n")
@@ -449,6 +480,9 @@ def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
     backend = object.__new__(GatewayBackend)
     backend.instance_id = 777
     backend.api_key_file = key
+    backend.state_root = tmp_path / "lifecycle"
+    backend.state_root.mkdir()
+    backend.policy = type("Policy", (), {"run_id": "teardown-test"})()
     actions = []
 
     def action(**kwargs):
@@ -459,6 +493,8 @@ def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
         packet = backend.destroy_h100()
     assert packet["status"] == "DESTROYED"
     assert actions == ["stop", "destroy"]
+    intent = json.loads((backend.state_root / "worker-stop-intent.json").read_text())
+    assert intent["status"] == "STOP_CONFIRMED_DESTROY_PENDING"
 
 
 def test_gateway_probes_relay_ssh_before_supervisor_can_arm(tmp_path: Path):
@@ -561,6 +597,85 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
     assert reattached["status"] == "GREEN" and reattached["volume_reattach_verified"] is True
 
 
+def test_final_mirror_copies_atomic_output_on_first_post_exit_observation(tmp_path: Path):
+    remote_root = tmp_path / "remote"
+    remote_root.mkdir()
+    remote = remote_root / "result.json"
+    remote.write_text('{"status":"GREEN"}\n')
+    ssh_key = tmp_path / "ssh.key"
+    api_key = tmp_path / "api.key"
+    for path in (ssh_key, api_key):
+        path.write_text("secret\n")
+        path.chmod(0o600)
+    run_root = tmp_path / "run"
+    contract = _watchdog_contract(tmp_path)[0]
+    contract["run_id"] = "final-copy-test"
+    contract["h100"]["ssh_private_key_file"] = str(ssh_key)
+    contract["h100"]["instance_api_key_file"] = str(api_key)
+    contract["gateway"]["instance_api_key_file"] = str(api_key)
+    contract["gateway"]["volume_run_root"] = str(run_root)
+    contract["artifacts"]["roots"] = [{"remote_root": str(remote_root), "durable_prefix": "result"}]
+    contract_path = tmp_path / "final-contract.json"
+    contract_path.write_text(json.dumps(contract))
+    backend = GatewayBackend(contract, contract_path)
+    stat = remote.stat()
+    backend._scan = lambda **_kwargs: [{
+        "remote": str(remote), "relative": remote.name, "prefix": "result",
+        "bytes": stat.st_size, "mtime_ns": stat.st_mtime_ns,
+    }]
+
+    def copy_run(arguments, **_kwargs):
+        shutil.copyfile(arguments[-2].split(":", 1)[1], arguments[-1])
+        return subprocess.CompletedProcess(arguments, 0, b"", b"")
+
+    with patch("infra.vast.parallax.lifecycle_supervisor.subprocess.run", side_effect=copy_run):
+        assert backend.mirror_once(final=True)["copied_count"] == 1
+
+
+def test_job_contract_must_license_fast_final_atomic_copy(tmp_path: Path):
+    job = tmp_path / "job.json"
+    payload = {
+        "schema_version": 1,
+        "status": "FROZEN",
+        "scope": "lifecycle",
+        "uses_gpu": False,
+    }
+    job.write_text(json.dumps(payload))
+    binding = {
+        "path": "job.json",
+        "sha256": __import__("hashlib").sha256(job.read_bytes()).hexdigest(),
+    }
+    spec = {"scope": "lifecycle", "h100_research_authorized": False, "authorized_job_spec": binding}
+    with pytest.raises(LifecycleError, match="atomic artifact"):
+        validate_job_spec(tmp_path, spec, job)
+    payload["artifact_protocol"] = "atomic_rename_no_background_writers"
+    payload["expected_artifacts"] = {
+        "result/result.json": {"bytes": 1, "sha256": "a" * 64}
+    }
+    payload["runtime"] = {"required_sentinels": ["result/result.json"]}
+    job.write_text(json.dumps(payload))
+    binding["sha256"] = __import__("hashlib").sha256(job.read_bytes()).hexdigest()
+    assert validate_job_spec(tmp_path, spec, job)["uses_gpu"] is False
+
+
+def test_expected_manifest_comparison_rejects_missing_extra_or_changed_bytes(tmp_path: Path):
+    manifest = tmp_path / "manifest.json"
+    expected = {"result/result.json": {"bytes": 7, "sha256": "a" * 64}}
+    manifest.write_text(json.dumps({"entries": [
+        {"path": "result/result.json", "bytes": 7, "sha256": "a" * 64}
+    ]}))
+    assert _expected_manifest_errors(manifest, expected) == []
+    manifest.write_text(json.dumps({"entries": [
+        {"path": "result/result.json", "bytes": 8, "sha256": "a" * 64},
+        {"path": "result/extra.bin", "bytes": 1, "sha256": "b" * 64},
+    ]}))
+    errors = _expected_manifest_errors(manifest, expected)
+    assert errors == [
+        "expected artifact mismatch: result/result.json",
+        "unexpected artifacts: result/extra.bin",
+    ]
+
+
 def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
     now = __import__("time").time()
     (tmp_path / "guardian-heartbeat.json").write_text(json.dumps({
@@ -580,15 +695,14 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v17.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_refreezes_every_paid_action_after_green_control():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
+def test_current_spec_authorizes_only_one_lifecycle_launch():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v17.json"
     spec = validate_frozen_spec(ROOT, spec_path)
-    with pytest.raises(LifecycleError, match="revoked"):
-        require_paid_authorization(spec, mode="launch")
+    require_paid_authorization(spec, mode="launch")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
     with pytest.raises(LifecycleError, match="revoked"):
@@ -596,7 +710,7 @@ def test_current_spec_refreezes_every_paid_action_after_green_control():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v17.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["scoped_lifecycle_api_permissions"] = {
@@ -795,6 +909,19 @@ def _launch_spec_and_job():
     return spec, job, market
 
 
+class _MockLocalReaper:
+    armed = False
+
+    def __init__(self, *_args, **_kwargs):
+        type(self).armed = True
+
+    def handoff(self, *, run_id):
+        return {"status": "HANDED_OFF_TO_REMOTE_GUARDIAN", "run_id": run_id}
+
+    def release_to_reap(self):
+        pass
+
+
 def test_bootstrap_failure_destroys_every_created_instance_without_account_key_mutation(tmp_path: Path):
     spec, job, market = _launch_spec_and_job()
     vast_calls = []
@@ -820,6 +947,7 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease"),
+        patch("infra.vast.parallax.guarded_launch.LocalBootstrapReaper", _MockLocalReaper),
         patch(
             "infra.vast.parallax.guarded_launch._run",
             return_value=subprocess.CompletedProcess([], 0, b"", b""),
@@ -837,7 +965,8 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
             volume_id=44,
             output=tmp_path / "launch.json",
         )
-    assert ("destroy", "instance", "101") in vast_calls
+    assert ("stop", "instance", "101") in vast_calls
+    assert vast_calls.index(("stop", "instance", "101")) < vast_calls.index(("destroy", "instance", "101"))
     assert not any(call[:2] in {("create", "ssh-key"), ("delete", "ssh-key")} for call in vast_calls)
 
 
@@ -859,9 +988,11 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     vast_calls = []
     creation_order = []
     guardian_started = False
+    _MockLocalReaper.armed = False
 
     def create(offer_id, _arguments):
         nonlocal guardian_started
+        assert _MockLocalReaper.armed, "gateway was created before the detached local reaper"
         creation_order.append(offer_id)
         if offer_id == 10:
             return {"new_contract": 101, "instance_api_key": "gateway-key", "success": True}
@@ -903,6 +1034,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", side_effect=ready),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
+        patch("infra.vast.parallax.guarded_launch.LocalBootstrapReaper", _MockLocalReaper),
         patch("infra.vast.parallax.guarded_launch._run", side_effect=run),
         patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
     ):
@@ -921,6 +1053,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert packet["scoped_lifecycle_api_key_id"] == 99
     assert creation_order == [10, 20]
     assert guardian_started is True
+    assert packet["local_bootstrap_reaper"]["status"] == "HANDED_OFF_TO_REMOTE_GUARDIAN"
     assert output.is_file()
     assert vast_calls == []
 

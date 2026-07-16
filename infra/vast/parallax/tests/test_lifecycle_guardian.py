@@ -101,6 +101,31 @@ def test_guardian_hard_runtime_survives_missing_heartbeat_file(tmp_path: Path):
     assert packet["reason"] == "hard_runtime"
 
 
+def test_guardian_races_supervisor_on_durable_normal_stop_intent(tmp_path: Path):
+    clock = Clock()
+    current = policy(tmp_path)
+    current.state_root.mkdir(parents=True)
+    (current.state_root / "armed.marker").touch()
+    (current.state_root / "heartbeat.json").write_text("{}\n")
+    (current.state_root / "worker-stop-intent.json").write_text(json.dumps({
+        "schema_version": 1,
+        "status": "DURABILITY_GREEN_STOP_PENDING",
+        "run_id": current.run_id,
+        "worker_id": 123,
+    }))
+    actions = []
+    packet = run_guardian(
+        current,
+        list_instances=lambda _key: [{"id": 123, "label": current.worker_label}],
+        action=lambda **kwargs: actions.append(kwargs) or {"status": "STOPPED"},
+        monotonic=clock.monotonic,
+        wall_time=clock.wall,
+        sleep=clock.sleep,
+    )
+    assert packet["reason"] == "durability_green_stop_intent"
+    assert actions[0]["action"] == "stop"
+
+
 def test_guardian_rejects_duplicate_run_labels(tmp_path: Path):
     current = policy(tmp_path)
     with pytest.raises(LifecycleError, match="duplicate"):

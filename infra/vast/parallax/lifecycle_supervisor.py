@@ -210,6 +210,7 @@ def _supervise_inner(policy: LifecyclePolicy, backend: SupervisorBackend) -> dic
         return receipt
 
     job_exit_code = job.wait()
+    job_finished = backend.monotonic()
     # Continuous mirroring is the durability mechanism. Final sync is only a
     # bounded salvage window; it must never strand an idle paid accelerator.
     finalization_deadline = backend.monotonic() + policy.maximum_finalization_seconds
@@ -223,6 +224,7 @@ def _supervise_inner(policy: LifecyclePolicy, backend: SupervisorBackend) -> dic
             remaining = max(0.0, finalization_deadline - backend.monotonic())
             backend.sleep(min(policy.final_sync_settle_seconds, remaining))
     durability = backend.prove_durability(job_exit_code=job_exit_code)
+    durability_proven = backend.monotonic()
     if durability.get("status") == "GREEN":
         teardown = backend.destroy_h100()
         status = "DURABLE_AND_DESTROYED" if teardown.get("status") == "DESTROYED" else "DURABLE_TEARDOWN_DEGRADED"
@@ -237,6 +239,9 @@ def _supervise_inner(policy: LifecyclePolicy, backend: SupervisorBackend) -> dic
         "durability": durability,
         "teardown": teardown,
         "mirror_passes": mirrors,
+        "job_finished_elapsed_seconds": job_finished - started,
+        "durability_proven_elapsed_seconds": durability_proven - started,
+        "post_job_finalization_seconds": durability_proven - job_finished,
         "elapsed_seconds": backend.monotonic() - started,
     }
     backend.write_receipt(receipt)
@@ -329,8 +334,15 @@ def vast_instance_action(
                 return {"status": "DESTROYED" if action == "destroy" else "STOPPED", "attempts": attempt}
             last_error = f"unsuccessful response: {payload}"
         except urllib.error.HTTPError as error:
-            if action == "destroy" and error.code == 404:
-                return {"status": "DESTROYED", "attempts": attempt, "already_absent": True}
+            if error.code == 404:
+                # Absence is terminal for both operations: no accelerator can
+                # still be billing after the contract has disappeared.  This
+                # also makes redundant guardian/supervisor STOP races benign.
+                return {
+                    "status": "DESTROYED" if action == "destroy" else "STOPPED",
+                    "attempts": attempt,
+                    "already_absent": True,
+                }
             last_error = f"HTTP {error.code}"
         except (OSError, ValueError) as error:
             last_error = type(error).__name__
@@ -466,7 +478,11 @@ class GatewayBackend:
             prior = self._observed.get(remote)
             stable_count = prior[2] + 1 if prior and prior[:2] == (size, mtime) else 1
             self._observed[remote] = (size, mtime, stable_count)
-            if stable_count < 2:
+            # During execution, require two identical observations so a writer
+            # is never copied mid-update.  A final pass runs only after the
+            # foreground job exits under an atomic-output/no-background-writer
+            # contract, so its first observation is already stable.
+            if stable_count < (1 if final else 2):
                 continue
             if self._synced.get(remote, ())[:2] == (size, mtime):
                 continue
@@ -521,9 +537,34 @@ class GatewayBackend:
 
     def destroy_h100(self) -> dict[str, Any]:
         key = _read_secret(self.api_key_file)
+        atomic_json(
+            self.state_root / "worker-stop-intent.json",
+            {
+                "schema_version": 1,
+                "status": "DURABILITY_GREEN_STOP_PENDING",
+                "run_id": self.policy.run_id,
+                "worker_id": self.instance_id,
+                "wall_time_unix": time.time(),
+            },
+        )
+        os.sync()
         # End compute billing first.  Destruction is the storage cleanup step,
         # and may be eventually consistent even after a successful response.
+        # The independent guardian watches the durable intent above and races
+        # this request, so either process can end billing on normal completion.
         stopped = vast_instance_action(instance_id=self.instance_id, api_key=key, action="stop")
+        atomic_json(
+            self.state_root / "worker-stop-intent.json",
+            {
+                "schema_version": 1,
+                "status": "STOP_CONFIRMED_DESTROY_PENDING" if stopped.get("status") == "STOPPED" else "STOP_UNCONFIRMED",
+                "run_id": self.policy.run_id,
+                "worker_id": self.instance_id,
+                "stop": stopped,
+                "wall_time_unix": time.time(),
+            },
+        )
+        os.sync()
         destroyed = vast_instance_action(instance_id=self.instance_id, api_key=key, action="destroy")
         if destroyed.get("status") == "DESTROYED":
             return {"status": "DESTROYED", "stop": stopped, "destroy": destroyed}
