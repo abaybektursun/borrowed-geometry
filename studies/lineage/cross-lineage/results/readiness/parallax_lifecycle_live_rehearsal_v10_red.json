@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:45:42Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v10",
+  "status": "GREEN_TWO_PHASE_FAIL_CLOSED_RED_COLD_BOOT_EXCEEDED_PREARM",
+  "scientific_claim": false,
+  "promotion": "REFUSED",
+  "gpu_work_executed": false,
+  "authorization": {
+    "one_shot_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v10_launch.json",
+      "sha256": "9e3778d67ac08128bb49355ac342e54426b4d937c7e2d42b8c0b403a5b3e325b"
+    }
+  },
+  "market": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v10_launch.market.json",
+    "sha256": "28e3295aec16fa83f98be53a325c1814b416e500f4030efab9626405dfe73333",
+    "gateway_instance_id": 45117556,
+    "worker_instance_id": 45117636,
+    "worker_machine_id": 21769,
+    "worker_dph_total": 0.06185185185185186
+  },
+  "live_result": {
+    "short_ControlPath_bootstrap_lease": "GREEN",
+    "remote_guardian_before_worker": "GREEN",
+    "worker_cold_image_pull": "EXCEEDED_120_SECOND_PREARM",
+    "guardian_STOP": "GREEN",
+    "supervisor_started": false,
+    "execution_released": false,
+    "job_started": false,
+    "artifacts_expected": 3,
+    "artifacts_produced": 0,
+    "final_active_instances": 0
+  },
+  "failure": {
+    "type": "LifecycleError",
+    "message": "worker entered terminal bootstrap state exited",
+    "root_cause": "provider cold image pull plus SSH readiness exceeded the frozen 120-second nonrenewable prearm window",
+    "interpretation": "necessary cold bootstrap was under-budgeted; no post-result idle time occurred"
+  },
+  "controls_that_worked": [
+    "short multiplex ControlPath passed live",
+    "guardian ended the worker at the exact prearm boundary",
+    "two-phase supervisor gate prevented job start before launcher release",
+    "launcher cleanup returned gateway and worker to zero",
+    "no result or completed bytes existed to lose"
+  ],
+  "next_contract_change_only": {
+    "maximum_worker_prearm_seconds": 240,
+    "maximum_worker_hard_stop_seconds": 330,
+    "normal_exact-result_STOP_behavior": "UNCHANGED_IMMEDIATE",
+    "reason": "cover cold image pull without weakening post-result teardown"
+  },
+  "H100_and_science_boundary": "STILL_FROZEN"
+}
