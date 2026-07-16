@@ -54,6 +54,7 @@ def build_report(root: Path) -> dict[str, Any]:
     model_cache_path = cross / "results/readiness/model_cache_2026-07-15.json"
     transfer_rehearsal_path = cross / "results/readiness/intermachine_transfer_rehearsal_2026-07-15.json"
     h100_execution_path = cross / "results/readiness/h100_preflight_execution_2026-07-15.json"
+    g1_rehearsal_path = cross / "results/readiness/g1_runtime_rehearsal_2026-07-16.json"
     h100_packet_path = cross / "results/readiness/h100_preflight_45049292"
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
@@ -88,6 +89,7 @@ def build_report(root: Path) -> dict[str, Any]:
     model_cache = _json_or_none(model_cache_path)
     transfer_rehearsal = _json_or_none(transfer_rehearsal_path)
     h100_execution = _json_or_none(h100_execution_path)
+    g1_rehearsal = _json_or_none(g1_rehearsal_path)
     checks: dict[str, dict[str, Any]] = {}
 
     def check(name: str, green: bool, evidence: Any, detail: str) -> None:
@@ -327,6 +329,28 @@ def build_report(root: Path) -> dict[str, Any]:
         not g1_freeze_errors,
         {"manifest": str(g1_freeze_path.relative_to(root)), "errors": g1_freeze_errors},
         "Both firewalled G1 runtimes and their paired adjudicator must be frozen before H100 science.",
+    )
+    check(
+        "g1_runtime_rehearsed",
+        bool(
+            g1_rehearsal
+            and g1_rehearsal.get("status") == "GREEN_READY_H100_G1"
+            and g1_rehearsal.get("provider") == "vast.ai"
+            and g1_rehearsal.get("science_started") is False
+            and g1_rehearsal.get("model_forward_executed") is False
+            and g1_rehearsal.get("gateway", {}).get("cleanup_status") == "GREEN"
+            and g1_rehearsal.get("gateway", {}).get("active_instance_count_after_cleanup") == 0
+            and g1_rehearsal.get("gateway", {}).get("ephemeral_ssh_key_present_after_cleanup") is False
+            and g1_rehearsal.get("processor_rehearsal", {}).get(
+                "pixel_exact_across_siglip_pg1_pg2pt_pg2mix"
+            )
+            and g1_rehearsal.get("pi_runtime", {}).get("pi0", {}).get("missing_keys") == 0
+            and g1_rehearsal.get("pi_runtime", {}).get("pi05", {}).get("missing_keys") == 0
+            and g1_rehearsal.get("source", {}).get("anchor_sha256")
+            == (g1_freeze or {}).get("anchor_contract", {}).get("sha256")
+        ),
+        str(g1_rehearsal_path.relative_to(root)),
+        "Cheap Vast rehearsal must close runtime, preprocessing, structure, and strict pi-load confounds without a model forward.",
     )
     check(
         "executable_preflight_entrypoints",
