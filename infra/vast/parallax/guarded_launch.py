@@ -439,11 +439,17 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         )
     else:
         minimum_reliability = float(spec.get("nonresearch_min_reliability", 0.98))
+        minimum_cuda = float(spec.get("nonresearch_min_cuda", 0.0))
+        cuda_clause = f" cuda_max_good>={minimum_cuda:g}" if minimum_cuda > 0 else ""
         worker_query = (
             f"cpu_arch=amd64 num_gpus=1 reliability>={minimum_reliability:g} disk_space>={int(spec['h100_disk_gb'])} "
-            "rentable=true rented=false static_ip=true direct_port_count>=2"
+            f"rentable=true rented=false static_ip=true direct_port_count>=2{cuda_clause}"
         )
-        worker_rule = "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"
+        worker_rule = (
+            "literal_cheapest_suitable_cuda_compatible_nonresearch_worker_all_regions_at_query_time"
+            if minimum_cuda > 0
+            else "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"
+        )
     workers = _rows(
         _vast("search", "offers", worker_query, "--limit", "100", "--storage", str(spec["h100_disk_gb"]), "--order", "dph_total")
     )
@@ -457,6 +463,11 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     ]
     if spec.get("h100_research_authorized") is not True and not lifecycle_h100:
         workers = [row for row in workers if "H100" not in str(row.get("gpu_name", "")).upper()]
+        minimum_cuda = float(spec.get("nonresearch_min_cuda", 0.0))
+        workers = [
+            row for row in workers
+            if float(row.get("cuda_max_good", 0.0)) >= minimum_cuda
+        ]
     workers.sort(key=lambda row: (float(row.get("dph_total", float("inf"))), -float(row.get("reliability", 0))))
     if not workers:
         raise LifecycleError("no distinct suitable worker offer exists")
@@ -482,6 +493,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         "worker_candidate_count": len(workers),
         "excluded_worker_offer_ids": sorted(excluded_offer_ids),
         "excluded_worker_machine_ids": sorted(excluded_machine_ids),
+        "nonresearch_min_cuda": float(spec.get("nonresearch_min_cuda", 0.0)),
         "selected_gateway": sanitize(gateway),
         "selected_worker": sanitize(worker),
     }
@@ -863,6 +875,12 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         raise LifecycleError("final result salvage must have a bounded timeout")
     if spec.get("paid_launch_authorized") is True:
         _validate_worker_image_contract(root, spec)
+        if spec.get("scope") == "runtime_image_compatibility_probe":
+            if spec.get("lifecycle_worker_kind") != "non_h100":
+                raise LifecycleError("runtime image probe must use a non-H100 worker")
+            minimum_cuda = float(spec.get("nonresearch_min_cuda", 0.0))
+            if not 13.0 <= minimum_cuda <= 14.0:
+                raise LifecycleError("CUDA 13 runtime probe must bind a compatible host-driver floor")
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -1412,6 +1430,8 @@ def launch(
     relay_key = _validated_registered_ssh_key(spec, role="relay")
     lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
     created: list[int] = []
+    failure_packet: dict[str, Any] | None = None
+    launch_stage = "VALIDATED_BEFORE_INSTANCE_CREATE"
     with tempfile.TemporaryDirectory(prefix="parallax-guarded-launch-") as temporary:
         temporary_path = Path(temporary)
         leases: list[BootstrapLease] = []
@@ -1472,6 +1492,7 @@ def launch(
 
             # No paid worker may exist until the independent cheap guardian is
             # running from the persistent volume with the scoped lifecycle key.
+            launch_stage = "CREATING_AND_ARMING_GATEWAY"
             gateway_create, gateway_row, gateway_ssh, gateway_control = create_and_wait(
                 gateway_offer_id,
                 gateway_arguments,
@@ -1549,6 +1570,7 @@ def launch(
             local_reaper_receipt = local_reaper.handoff(run_id=run_id)
             local_reaper_handed_off = True
 
+            launch_stage = "CREATING_AND_QUALIFYING_WORKER"
             h100_create, h100_row, h100_bootstrap_ssh, _h100_control = create_and_wait(
                 h100_offer_id,
                 h100_arguments,
@@ -1558,6 +1580,7 @@ def launch(
                 ),
             )
             h100_id = int(h100_create["new_contract"])
+            launch_stage = "WORKER_IMAGE_LIVE_COMMAND_GATE"
             worker_capabilities = _require_worker_image_capabilities(h100_bootstrap_ssh)
             h100_local_secret = f"{remote_bootstrap}/h100-local-lifecycle.key"
             _write_remote_secret(
@@ -1565,6 +1588,7 @@ def launch(
                 h100_local_secret,
                 lifecycle_key_path.read_text(encoding="utf-8").strip(),
             )
+            launch_stage = "ARMING_WORKER_SCOPED_DEADMEN"
             _run([
                 *h100_bootstrap_ssh,
                 scoped_deadman_command(
@@ -1594,6 +1618,7 @@ def launch(
                 "H100_SSH_KEY": remote_ssh_key,
                 "VOLUME_RUN_ROOT": volume_run_root,
             }
+            launch_stage = "RENDERING_AND_VALIDATING_RUNTIME_CONTRACT"
             rendered_job = _render(job_spec["runtime"], replacements)
             runtime_contract = {
                 "schema_version": 1,
@@ -1649,6 +1674,7 @@ def launch(
                 f"supervise --contract {shlex_quote(remote_contract)} "
                 f">{shlex_quote(volume_run_root + '/lifecycle/supervisor.log')} 2>&1 </dev/null &"
             )
+            launch_stage = "ARMING_DETACHED_SUPERVISOR"
             _run([*gateway_ssh, supervisor_command])
             armed = False
             supervisor_ready_command = _semantic_lifecycle_ready_command(
@@ -1667,6 +1693,7 @@ def launch(
                 time.sleep(1)
             if not armed:
                 raise LifecycleError("detached lifecycle supervisor did not arm")
+            launch_stage = "RELEASING_WORKER_EXECUTION"
             _run_idempotent_ssh(
                 h100_bootstrap_ssh,
                 "touch /tmp/parallax-lifecycle-armed",
@@ -1713,6 +1740,28 @@ def launch(
             atomic_json(output, packet)
             created.clear()  # Detached supervisor and TTL guards own teardown now.
             return packet
+        except Exception as error:
+            failure_packet = {
+                "schema_version": 1,
+                "status": "RED_LAUNCH_FAILED_CLEANUP_PENDING",
+                "run_id": run_id,
+                "stage": launch_stage,
+                "failure": {
+                    "type": type(error).__name__,
+                    "message": str(error)[:1000],
+                },
+                "created_instance_ids": list(created),
+                "authorization_claim": str(authorization_claim),
+                "authorization_claim_sha256": sha256_file(authorization_claim),
+                "market_receipt": str(market_path),
+                "market_receipt_sha256": sha256_file(market_path),
+                "worker_image": str(spec.get("worker_image", spec["image"])),
+                "gpu_work_released": launch_stage == "RELEASING_WORKER_EXECUTION",
+                "automatic_retry": False,
+                "secrets_logged": False,
+            }
+            atomic_json(output, failure_packet)
+            raise
         finally:
             for lease in leases:
                 lease.close()
@@ -1723,6 +1772,15 @@ def launch(
                 _vast("destroy", "instance", str(instance_id), check=False)
             if local_reaper is not None and not local_reaper_handed_off:
                 local_reaper.release_to_reap()
+            if failure_packet is not None:
+                audit = _wait_account_zero()
+                failure_packet["final_account_audit"] = audit
+                failure_packet["status"] = (
+                    "RED_LAUNCH_FAILED_ACCOUNT_ZERO"
+                    if audit.get("query_succeeded") and audit.get("active_instances") == 0
+                    else "RED_LAUNCH_FAILED_ACCOUNT_NOT_ZERO"
+                )
+                atomic_json(output, failure_packet)
 
 
 def probe_gateway_controls(

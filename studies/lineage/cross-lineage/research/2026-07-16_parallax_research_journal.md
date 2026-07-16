@@ -205,3 +205,33 @@ Current frozen revoked baseline:
 
 Decision remains `NO-GO_H100`. The next possible paid action is still only a separately frozen,
 cheap non-H100 exact-runtime-image probe.
+
+## 2026-07-16 22:43 UTC — exact runtime probe frozen after driver-confound rejection
+
+Status: `GO_ONE_CHEAP_NON_H100_PROBE_NO_AUTOMATIC_RETRY`
+
+The exact `pytorch/pytorch:2.13.0-cuda13.0-cudnn9-runtime` image is pinned by its amd64 manifest
+digest and measures 3,037,857,720 compressed bytes. A no-GPU/no-model/no-data probe was frozen to
+check the commands `bash`, `python3`, `rsync`, `ssh`, and `sha256sum`, followed by exact imports and
+versions for Torch, Transformers, PEFT, Pillow, PyYAML, and safetensors.
+
+The first read-only all-region market query selected a cheaper worker whose host driver reported
+`cuda_max_good=12.2`. Launch was withheld: a CUDA 13 image failure on that host would be confounded
+between image contents and host-driver compatibility. The launcher now requires and independently
+filters `cuda_max_good>=13` for this scope. The requery selected the literal cheapest qualifying
+non-H100 offer at preflight: an RTX A2000 at $0.06148148/hour with driver 580.82.09 and
+`cuda_max_good=13.0`. The actual guarded launch will requery rather than trust the preflight offer.
+
+Capability-gate failure is now a durable result: before execution release it writes a structured
+local RED packet, performs STOP-before-DESTROY for every created instance, waits for account zero,
+and records that automatic retry is false. The complete Vast suite is green at 111 tests.
+
+Frozen artifacts:
+
+- `config/parallax_runtime_image_probe_job_v1.json`
+- `config/parallax_vast_lifecycle_spec_v33.json`
+- `results/readiness/parallax_runtime_image_probe_market_preflight_v1.json`
+- `results/readiness/parallax_runtime_image_probe_preauthorization_v1.json`
+
+The one-shot launch claim is absent at freeze time. This authorization licenses one cheap
+non-H100 compatibility probe only. It licenses no H100, model, data, training, science, or retry.

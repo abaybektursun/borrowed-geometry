@@ -165,6 +165,40 @@ def test_worker_image_capability_gate_fails_before_release():
     assert "import hashlib,json,os,pathlib" in command
 
 
+def test_runtime_image_probe_job_is_no_gpu_no_model_no_data_and_atomic():
+    path = (
+        ROOT
+        / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v1.json"
+    )
+    job = json.loads(path.read_text())
+    assert job["scope"] == "runtime_image_compatibility_probe"
+    assert job["uses_gpu"] is False
+    assert job["model_reads"] == job["data_reads"] == 0
+    assert job["automatic_retry"] is False
+    assert job["required_local_artifacts"] == ["runtime-probe/probe.json"]
+    runtime = job["runtime"]
+    assert runtime["job"]["environment"]["CUDA_VISIBLE_DEVICES"] == ""
+    assert runtime["required_sentinels"] == ["runtime-probe/probe.json"]
+    command = runtime["job"]["command"][2].replace("{RUN_ID}", job["run_id"])
+    probe_root = Path("/tmp/parallax-runtime-image-probe-v1")
+    shutil.rmtree(probe_root, ignore_errors=True)
+    try:
+        completed = subprocess.run(
+            ["python3", "-c", command],
+            check=False,
+            capture_output=True,
+            env={**os.environ, "CUDA_VISIBLE_DEVICES": ""},
+        )
+        assert completed.returncode == 0, completed.stderr.decode(errors="replace")
+        packet = json.loads((probe_root / "probe.json").read_text())
+        assert packet["status"] in {"GREEN_COMPATIBLE", "RED_INCOMPATIBLE"}
+        assert packet["gpu_work"] is False
+        assert packet["model_reads"] == packet["data_reads"] == 0
+        assert not (probe_root / ".probe.json.partial").exists()
+    finally:
+        shutil.rmtree(probe_root, ignore_errors=True)
+
+
 def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
     row = {"ssh_host": "worker", "ssh_port": 2200}
     key = tmp_path / "key"
@@ -887,7 +921,7 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
     validate_frozen_spec(ROOT, spec)
 
 
@@ -919,16 +953,18 @@ def test_v28_historically_authorized_one_exact_stock_image_v13_plant():
     assert spec["h100_research_authorized"] is False
 
 
-def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json"
+def test_current_probe_spec_separates_loading_from_prearm_and_filters_host_driver():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     policy = spec["policy"]
-    assert policy["maximum_provider_loading_seconds"] == 300
+    assert policy["maximum_provider_loading_seconds"] == 600
     assert policy["guardian_poll_seconds"] == 5.0
     assert policy["maximum_worker_prearm_seconds"] == 60
     assert policy["maximum_worker_hard_stop_seconds"] == 150
+    assert spec["nonresearch_min_cuda"] == 13.0
+    assert spec["h100_research_authorized"] is False
     assert spec["worker_image"].endswith(spec["worker_image_contract"]["manifest_sha256"])
-    assert spec["worker_image_contract"]["compressed_bytes"] <= 1_500_000_000
+    assert spec["worker_image_contract"]["compressed_bytes"] <= 3_100_000_000
 
 
 def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
@@ -943,8 +979,9 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v32.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
     payload = json.loads(source.read_text())
+    payload["scope"] = "future_h100_unit"
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
     payload["scoped_lifecycle_api_permissions"] = {
@@ -956,6 +993,7 @@ def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path
     payload["policy"]["maximum_worker_prearm_seconds"] = 120
     payload["policy"]["maximum_prearm_worker_cost_usd"] = 1.0
     payload["policy"]["maximum_worker_hard_stop_seconds"] = 210
+    payload["policy"]["maximum_gateway_lifecycle_cost_usd"] = 1.0
     payload["one_shot_authorization"] = {
         "id": "unit-future-launch",
         "claim_paths": {"launch": "studies/lineage/cross-lineage/results/readiness/claims/unit.json"},
@@ -964,6 +1002,16 @@ def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path
     candidate = tmp_path / "research-spec.json"
     candidate.write_text(json.dumps(payload))
     with pytest.raises(LifecycleError, match="GO launch packet"):
+        validate_frozen_spec(ROOT, candidate)
+
+
+def test_runtime_probe_paid_spec_refuses_without_cuda13_host_floor(tmp_path: Path):
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
+    payload = json.loads(source.read_text())
+    payload["nonresearch_min_cuda"] = 0
+    candidate = tmp_path / "bad-host-floor.json"
+    candidate.write_text(json.dumps(payload))
+    with pytest.raises(LifecycleError, match="host-driver floor"):
         validate_frozen_spec(ROOT, candidate)
 
 
@@ -1077,6 +1125,42 @@ def test_nonresearch_worker_uses_same_direct_connectivity_gate_as_h100():
     assert "cpu_arch=amd64" in receipt["worker_query"]
     assert "static_ip=true" in receipt["worker_query"]
     assert "direct_port_count>=2" in receipt["worker_query"]
+
+
+def test_runtime_image_probe_filters_host_driver_before_cost_sorting():
+    spec = {
+        "gateway_disk_gb": 10,
+        "h100_disk_gb": 20,
+        "h100_research_authorized": False,
+        "lifecycle_worker_kind": "non_h100",
+        "nonresearch_min_reliability": 0.99,
+        "nonresearch_min_cuda": 13.0,
+    }
+
+    def vast(*args):
+        if args[:2] == ("show", "volumes"):
+            return [{"id": 44, "machine_id": 9}]
+        if "machine_id=9" in args[2]:
+            return [{"id": 1, "gpu_name": "T4", "dph_total": 0.1, "reliability": 0.99}]
+        assert "cuda_max_good>=13" in args[2]
+        return [
+            {
+                "id": 2, "machine_id": 20, "gpu_name": "RTX 3060", "dph_total": 0.01,
+                "reliability": 0.999, "cuda_max_good": 12.4,
+            },
+            {
+                "id": 3, "machine_id": 30, "gpu_name": "RTX 3060", "dph_total": 0.02,
+                "reliability": 0.999, "cuda_max_good": 13.0,
+            },
+        ]
+
+    with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
+        receipt = select_live_offers(spec=spec, volume_id=44)
+    assert receipt["selected_worker"]["id"] == 3
+    assert receipt["nonresearch_min_cuda"] == 13.0
+    assert receipt["worker_selection_rule"].startswith(
+        "literal_cheapest_suitable_cuda_compatible"
+    )
 
 
 def test_research_market_selection_is_h100_only_and_cost_sorted():
@@ -1193,6 +1277,8 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
     vast_calls = []
     lifecycle_key = tmp_path / "lifecycle.key"
     lifecycle_key.write_text("scoped-key\n")
+    claim = tmp_path / "claim.json"
+    claim.write_text("{}\n")
 
     def create(offer_id, _arguments):
         if offer_id == 10:
@@ -1203,7 +1289,7 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
         patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
         patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
-        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=tmp_path / "claim.json"),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
         patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay.key"),
         patch(
@@ -1234,6 +1320,11 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
     assert ("stop", "instance", "101") in vast_calls
     assert vast_calls.index(("stop", "instance", "101")) < vast_calls.index(("destroy", "instance", "101"))
     assert not any(call[:2] in {("create", "ssh-key"), ("delete", "ssh-key")} for call in vast_calls)
+    failure = json.loads((tmp_path / "launch.json").read_text())
+    assert failure["status"] == "RED_LAUNCH_FAILED_ACCOUNT_ZERO"
+    assert failure["stage"] == "CREATING_AND_QUALIFYING_WORKER"
+    assert failure["automatic_retry"] is False
+    assert failure["final_account_audit"]["active_instances"] == 0
 
 
 def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_cleanup(tmp_path: Path):
@@ -1346,6 +1437,81 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert packet["local_bootstrap_reaper"]["status"] == "HANDED_OFF_TO_REMOTE_GUARDIAN"
     assert output.is_file()
     assert vast_calls == []
+
+
+def test_worker_image_command_gate_failure_is_durable_red_and_account_zero(tmp_path: Path):
+    spec, job, market = _launch_spec_and_job()
+    spec["h100_research_authorized"] = False
+    spec["lifecycle_worker_kind"] = "non_h100"
+    spec["worker_image"] = "example/runtime@sha256:" + "b" * 64
+    claim = tmp_path / "claim.json"
+    claim.write_text("{}\n")
+    lifecycle_key = tmp_path / "lifecycle.key"
+    lifecycle_key.write_text("scoped-key\n")
+    vast_calls = []
+    created = iter((101, 202))
+
+    class Lease:
+        def __init__(self, _ssh): pass
+        def assert_healthy(self): pass
+        def close(self): pass
+
+    def create(_offer_id, _arguments):
+        return {"new_contract": next(created), "instance_api_key": "instance-key", "success": True}
+
+    with (
+        patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
+        patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
+        patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
+        patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap"),
+        patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay"),
+        patch(
+            "infra.vast.parallax.guarded_launch._validated_scoped_lifecycle_api_key",
+            return_value=(lifecycle_key, 99),
+        ),
+        patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
+        patch(
+            "infra.vast.parallax.guarded_launch.wait_ssh",
+            side_effect=lambda instance_id, *_args, **_kwargs: {
+                "ssh_host": f"host-{instance_id}", "ssh_port": 2200 + instance_id
+            },
+        ),
+        patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
+        patch("infra.vast.parallax.guarded_launch.LocalBootstrapReaper", _MockLocalReaper),
+        patch(
+            "infra.vast.parallax.guarded_launch._run",
+            return_value=subprocess.CompletedProcess([], 0, b"", b""),
+        ),
+        patch(
+            "infra.vast.parallax.guarded_launch._require_worker_image_capabilities",
+            side_effect=LifecycleError("worker image failed the frozen live command gate: rsync not found"),
+        ),
+        patch(
+            "infra.vast.parallax.guarded_launch._vast",
+            side_effect=lambda *args, **_kwargs: vast_calls.append(args),
+        ),
+        patch(
+            "infra.vast.parallax.guarded_launch._wait_account_zero",
+            return_value={"query_succeeded": True, "active_instances": 0, "instance_ids": []},
+        ),
+        pytest.raises(LifecycleError, match="rsync not found"),
+    ):
+        launch(
+            root=ROOT,
+            spec_path=tmp_path / "spec.json",
+            job_spec_path=tmp_path / "job.json",
+            volume_id=44,
+            output=tmp_path / "image-probe-launch.json",
+        )
+    packet = json.loads((tmp_path / "image-probe-launch.json").read_text())
+    assert packet["status"] == "RED_LAUNCH_FAILED_ACCOUNT_ZERO"
+    assert packet["stage"] == "WORKER_IMAGE_LIVE_COMMAND_GATE"
+    assert packet["gpu_work_released"] is False
+    assert packet["automatic_retry"] is False
+    assert packet["created_instance_ids"] == [101, 202]
+    assert ("stop", "instance", "202") in vast_calls
+    assert ("destroy", "instance", "101") in vast_calls
 
 
 def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(tmp_path: Path):
