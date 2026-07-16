@@ -391,3 +391,32 @@ If contrast is L0-only (2 matrices), capacity may be too small to learn at compe
 a boundary ("the map differs from energy only where the adapter can't learn"). Awaiting the full
 18-layer map — it is now the key diagnostic and itself a first-class result (WHERE the two-regime law's
 subspace separability holds). Do not over-fit to L0-L2; let all 18 land.
+
+---
+
+## Entry 12 — 2026-07-16 · FULL contrast map: Q⊥energy separability is a MID-STACK + L0 phenomenon (a first-class result)
+
+Bank at 17/18 (L17 measuring). The full `subspace_overlap(U_sus, U_energy)@r50` map (0=orthogonal,
+1=identical), fidelity 1e-15 throughout:
+
+```
+L :  0     1     2     3     4     5    6    7    8    9   10   11    12    13    14    15    16
+ov: 0.001 0.767 0.959 0.096 0.096 0.0  0.0  0.001 0.0  0.0 0.001 0.003 0.926 0.843 0.772 0.621 0.649
+```
+
+**Entry-11's "L0-only" alarm was premature (as flagged).** The real structure: **Q⊥energy holds
+STRONGLY across the mid-stack (L5–L11, overlap ~0) and at L0, moderately at L3–L4, and COLLAPSES at
+BOTH ENDS (L1–L2 and L12–L16, overlap 0.6–0.96 → sus≈energy).** So the susceptibility map is a distinct
+object from energy in the MIDDLE of the network, not at the readout-adjacent ends. This is novel and
+mechanistically legible, and it aligns with the lineage's **LATLOC mid-stack locus** (reference_latloc).
+
+**This map is itself a headline result** — regardless of the E_adapt outcome, "the two-regime law's
+subspace separability is a mid-stack property" is predictive (tells you WHERE adapting-in-Q differs
+from adapting-in-energy) and novel. It also sets the **layer-set** for the intervention:
+- Strong-contrast layers (overlap < 0.1): **L0, L3, L4, L5, L6, L7, L8, L9, L10, L11** (10 layers).
+- The all-18-layer adapter tests the contrast (dominated by these 10); optionally restrict to them.
+
+**Next:** bank completes → launch discovery (gentle recipe, multimodal composite, layer-set = strong-
+contrast layers or all-18) → freeze r*/τ* → sealed confirmation E_adapt. The confirmation now has a
+clean prediction: if the map prescribes, susceptibility should forget less than energy AT the mid-stack
+layers where they differ.
