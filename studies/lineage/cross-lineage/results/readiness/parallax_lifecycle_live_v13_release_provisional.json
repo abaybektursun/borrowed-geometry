@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:55:34Z",
+  "program": "parallax",
+  "stage": "lifecycle_v13_normal_path_before_independent_reattach",
+  "status": "PROVISIONAL_RELEASED_AWAITING_EXACT_REATTACH",
+  "scientific_claim": false,
+  "run_id": "parallax-lifecycle-live-v13",
+  "provider": "vast.ai",
+  "observed": {
+    "worker_capability_preflight": "GREEN",
+    "supervisor_release": "SUPERVISOR_RELEASED",
+    "active_instances_after_remote_teardown": 0,
+    "account_ssh_key_mutations": 0
+  },
+  "bound_evidence": {
+    "launch_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v13_launch.json",
+      "sha256": "8774b897e3121c596470d01d102b479ebb30b324a5fc8ff164673e251a91eb43"
+    },
+    "market_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_launch.market.json",
+      "sha256": "505c64bc9dcb9c0b93ea1bbd446814a672e6972cece0aa0293fe3f9827b9816f"
+    },
+    "launch_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_launch.json",
+      "sha256": "35edf83689c55a08bfe6678b1055f9147f602be416b2537537d1e1da7d11f2af"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v13.json",
+      "sha256": "4a6f338ca8bbd5a6becb7c7eef7dbf01efadf1e99ff88078bebfc4b59888142b"
+    }
+  },
+  "interpretation": "The stock image reached the live command gate and the detached lifecycle controller removed every paid instance without a local controller. This is not yet a durability verdict because the terminal manifest, exact artifact bytes, and STOP-before-DESTROY receipts have not been independently read from the persistent volume.",
+  "authorization_state": {
+    "v13_launch_claim_consumed": true,
+    "automatic_retry": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "next_required_gate": "FREEZE_AND_CONSUME_ONE_GATEWAY_ONLY_EXACT_V13_VOLUME_REATTACH",
+  "promotion_boundary": "NO_H100_UNTIL_V13_REATTACH_PROVES_EXACT_BYTES_AND_LIFECYCLE_ORDER"
+}
