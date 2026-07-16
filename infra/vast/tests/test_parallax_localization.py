@@ -1,0 +1,179 @@
+from __future__ import annotations
+
+import torch
+from pathlib import Path
+
+from infra.vast.parallax.behavioral_common import make_field
+from infra.vast.parallax.audit_localization_panel import audit
+from infra.vast.parallax.behavioral_localization import (
+    adjudicate_localization,
+    equal_total_energy_rms,
+    prefix_location_masks,
+    select_localization_amplitude,
+    total_energy_audit,
+)
+from infra.vast.parallax.materialize_localization_panel import materialize
+
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_location_masks_exactly_partition_prefix_and_exclude_suffix_padding() -> None:
+    inputs = {
+        "input_ids": torch.tensor([[99, 99, 3, 4, 5, 0], [99, 99, 7, 8, 0, 0]]),
+        "attention_mask": torch.tensor([[1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 0, 0]]),
+        "labels": torch.tensor([[-100, -100, -100, 4, 5, -100], [-100, -100, -100, 8, -100, -100]]),
+    }
+    masks = prefix_location_masks(inputs, image_token_index=99, expected_image_tokens=2)
+    assert torch.equal(masks["image_tokens"], torch.tensor([[1, 1, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]], dtype=torch.bool))
+    assert torch.equal(masks["prompt_tokens"], torch.tensor([[0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0]], dtype=torch.bool))
+    assert torch.equal(masks["full_prefix"], masks["image_tokens"] | masks["prompt_tokens"])
+
+
+def test_location_fields_match_full_prefix_total_energy_after_bfloat16_cast() -> None:
+    full = torch.tensor([[1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 0, 0]], dtype=torch.float32)
+    image = torch.tensor([[1, 1, 1, 0, 0, 0], [1, 1, 0, 0, 0, 0]], dtype=torch.float32)
+    rms = torch.tensor([0.8, 1.2])
+    scaled = equal_total_energy_rms(rms, reference_mask=full, location_mask=image)
+    field = make_field(
+        construction="sensitive_coherent",
+        sensitive_direction=torch.arange(1, 65, dtype=torch.float32),
+        active_mask=image,
+        activation_rms=scaled,
+        amplitude=0.003,
+        namespace="localization-test",
+        lineage="pg2",
+        item_ids=["one", "two"],
+    ).to(torch.bfloat16)
+    audit = total_energy_audit(
+        field,
+        location_mask=image,
+        reference_mask=full,
+        activation_rms=rms,
+        amplitude=0.003,
+        relative_tolerance=0.005,
+    )
+    assert audit["status"] == "GREEN"
+    assert audit["location_tokens"] == [3, 2]
+    assert audit["reference_tokens"] == [5, 4]
+
+
+def _cells(full: float, image: float, prompt: float, n: int = 16):
+    zero = {str(i): 0.0 for i in range(n)}
+    return {
+        "full_sensitive": {str(i): full for i in range(n)},
+        "full_rotated": zero,
+        "full_white": zero,
+        "image_sensitive": {str(i): image for i in range(n)},
+        "image_rotated": zero,
+        "prompt_sensitive": {str(i): prompt for i in range(n)},
+        "prompt_rotated": zero,
+    }
+
+
+def test_localization_adjudicator_exercises_decisive_and_void_worlds() -> None:
+    kwargs = {"frozen_mde": 0.05, "seed": 7, "draws": 500, "lower_quantile": 0.0125}
+    assert adjudicate_localization(_cells(0.2, 0.2, 0.01), **kwargs)["status"] == "IMAGE_TOKEN_POSITION_DOMINANT"
+    assert adjudicate_localization(_cells(0.2, 0.01, 0.2), **kwargs)["status"] == "PROMPT_POSITION_DOMINANT"
+    assert adjudicate_localization(_cells(0.2, 0.2, 0.2), **kwargs)["status"] == "MIXED_POSITION_RANGE"
+    assert adjudicate_localization(_cells(0.01, 0.2, 0.01), **kwargs)["status"] == "VOID_NO_FULL_PREFIX_REPLICATION"
+
+
+def test_full_prefix_replication_must_beat_both_registered_nulls() -> None:
+    cells = _cells(0.2, 0.2, 0.01)
+    cells["full_white"] = {str(i): 0.19 for i in range(16)}
+    result = adjudicate_localization(
+        cells, frozen_mde=0.05, seed=7, draws=500, lower_quantile=0.0125
+    )
+    assert result["status"] == "VOID_NO_FULL_PREFIX_REPLICATION"
+    assert not result["full_prefix_replication_green"]
+
+
+def test_localization_amplitude_requires_full_readability_and_all_location_safety() -> None:
+    rows = []
+    for amplitude in (0.0003, 0.001, 0.003):
+        for arm in ("full_sensitive", "image_sensitive", "prompt_sensitive"):
+            median = {0.0003: 0.0002, 0.001: 0.005, 0.003: 0.02}[amplitude]
+            fraction = amplitude * (3.5 if arm == "prompt_sensitive" else 1.0)
+            rows.extend(
+                {
+                    "amplitude": amplitude,
+                    "arm": arm,
+                    "kl_nats": median,
+                    "per_token_activation_rms_fraction": fraction,
+                }
+                for _ in range(8)
+            )
+    result = select_localization_amplitude(
+        rows,
+        [0.0003, 0.001, 0.003],
+        median_kl_min=0.001,
+        median_kl_max=0.05,
+        p90_kl_max=0.2,
+        per_token_fraction_max=0.005,
+    )
+    assert result["status"] == "GREEN"
+    assert result["selected_amplitude"] == 0.001
+    assert not result["diagnostics"]["0.003"]["usable"]
+
+
+def test_new_localization_panel_is_balanced_disjoint_and_content_hashed(tmp_path: Path) -> None:
+    config = ROOT / "studies/lineage/cross-lineage/config/parallax_pg2_localization_v1.yaml"
+    panel_root = tmp_path / "panel"
+    content = materialize(config, panel_root)
+    report = audit(panel_root)
+    assert content["status"] == "GREEN_MATERIALIZED"
+    assert report["status"] == "GREEN"
+    assert report["split_counts"] == {"confirmation_eval": 32, "discovery_eval": 16}
+    assert report["cross_split_image_hashes"] == 0
+    assert report["cross_split_source_identities"] == 0
+
+
+def test_localization_calibration_and_freeze_cannot_access_confirmation_items() -> None:
+    package = ROOT / "infra/vast/parallax"
+    calibration = (package / "localization_calibrate.py").read_text(encoding="utf-8")
+    freeze = (package / "localization_freeze_confirmation.py").read_text(encoding="utf-8")
+    assert "iter_confirmation" not in calibration
+    assert "bank.iter_discovery" in calibration
+    assert '"confirmation_metadata_rows_parsed_by_calibration": 0' in calibration
+    assert '"confirmation_unique_items_evaluated_by_calibration": 0' in calibration
+    assert "items.jsonl" not in freeze
+    assert "iter_discovery" not in freeze
+    assert "iter_confirmation" not in freeze
+
+
+def test_localization_confirmation_is_bound_to_all_scientific_sources() -> None:
+    package = ROOT / "infra/vast/parallax"
+    confirmation = (package / "localization_confirm.py").read_text(encoding="utf-8")
+    freezer = (package / "localization_freeze_confirmation.py").read_text(encoding="utf-8")
+    assert "iter_discovery" not in confirmation
+    assert "iter_confirmation" in confirmation
+    assert "SOURCE_FILES" in confirmation
+    for name in (
+        "artifacts.py",
+        "g1_common.py",
+        "parallax_entities.py",
+        "parallax_tasks.py",
+        "materialize_localization_panel.py",
+        "audit_localization_panel.py",
+        "localization_calibrate.py",
+        "localization_confirm.py",
+        "localization_freeze_confirmation.py",
+        "behavioral_localization.py",
+        "behavioral_localization_model.py",
+        "behavioral_model.py",
+        "behavioral_common.py",
+    ):
+        assert name in freezer
+
+
+def test_localization_gateway_rehearsal_has_no_scientific_panel_access() -> None:
+    source = (
+        ROOT / "infra/vast/parallax/localization_gateway_rehearsal.py"
+    ).read_text(encoding="utf-8")
+    assert "FrozenTaskBank" not in source
+    assert "iter_discovery" not in source
+    assert "iter_confirmation" not in source
+    assert '"discovery_items_read": 0' in source
+    assert '"confirmation_metadata_rows_parsed": 0' in source
+    assert '"confirmation_items_evaluated": 0' in source
