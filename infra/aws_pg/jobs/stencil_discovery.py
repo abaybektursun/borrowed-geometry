@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--arms", default="all")
     ap.add_argument("--ranks", default="10,50,150,350")
     ap.add_argument("--subjects", type=int, default=2)
+    ap.add_argument("--subject-list", default="", help="explicit discovery subjects (overrides roster split)")
     ap.add_argument("--seeds", default="1337")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
@@ -53,7 +54,8 @@ def main():
 
     SS.install_pg()
     device = "cuda"
-    arms = list(SC.ARMS) if a.arms == "all" else [x.strip() for x in a.arms.split(",")]
+    # 'all' excludes the write arm (u_wr not banked here; Arm-W is a later corroboration step)
+    arms = [x for x in SC.ARMS if x != "write"] if a.arms == "all" else [x.strip() for x in a.arms.split(",")]
     ranks = [int(x) for x in a.ranks.split(",")]
     seeds = [int(x) for x in a.seeds.split(",")]
     rep = {"object": "stencil_disc_v1", "arms": arms, "ranks": ranks, "seeds": seeds, "gpu_seconds": {}}
@@ -71,7 +73,9 @@ def main():
                            map_location="cpu", weights_only=False)
         banks = {int(k): v for k, v in banks.items()}
         snap = SS.snapshot_base(model)
-    disc_subjects = roster["discovery"][:a.subjects]
+    disc_subjects = ([x.strip() for x in a.subject_list.split(",")] if a.subject_list
+                     else roster["discovery"][:a.subjects])
+    assert all(s not in roster["confirm"] for s in disc_subjects), "discovery subject overlaps confirm (firewall)"
     rep["discovery_subjects"] = disc_subjects
     _w()
 
@@ -105,7 +109,7 @@ def main():
                             model, proc, device, arm=arm, banks=banks, rank=r_eff,
                             alpha=max(r_eff, 1), subject_rows=tr_rows, eval_hashes=evh, bctx=bctx,
                             base_battery=base_battery, base_subj_acc=base_subj[s]["acc"],
-                            weights=weights_all, seed=seed)
+                            weights=weights_all, seed=seed, checkpoint_fracs=(1.0,))
                     traj = cell["trajectory"]
                     fin = traj[-1] if traj else {"task_gain": 0.0, "forgetting": 0.0, "per_component": {}}
                     cells.append({"subject": s, "arm": arm, "rank": rank, "seed": seed,
