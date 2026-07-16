@@ -102,8 +102,14 @@ def run(
     bank = FrozenTaskBank(
         task_root / "manifests/items.jsonl", task_root / "manifests/confirmation.sha256"
     )
+    # Selection is deliberately order-invariant, so it must inspect every eligible
+    # task-confirmation metadata row.  Distinguish that exposure from the subset
+    # whose images/model outputs are actually evaluated.
+    eligible_confirmation = list(
+        bank.iter_confirmation(arm_freeze=arm_freeze, task_id=config["panel"]["task_id"])
+    )
     panel = select_target_stratified(
-        bank.iter_confirmation(arm_freeze=arm_freeze, task_id=config["panel"]["task_id"]),
+        eligible_confirmation,
         task_id=config["panel"]["task_id"],
         per_target=int(config["panel"]["confirmation_per_target"]),
     )
@@ -207,7 +213,8 @@ def run(
         "provider": "vast.ai",
         "instance_id": instance_id,
         "stage": "paired_behavioral_mde_confirmation",
-        "confirmation_unique_items_read": len(panel),
+        "confirmation_metadata_rows_parsed": len(eligible_confirmation),
+        "confirmation_unique_items_evaluated": len(panel),
         "confirmation_evaluations_per_item": 2,
         "bindings": {
             "arm_freeze_sha256": sha256_file(arm_freeze),

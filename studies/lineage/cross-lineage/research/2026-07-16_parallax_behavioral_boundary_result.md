@@ -27,9 +27,12 @@ The threefold amplitude difference is itself a firewall reminder: raw effects ar
 Gemma-generation scale. Cross-lineage reporting is limited to verdicts and effect divided by each
 lineage's frozen MDE.
 
-The content-addressed arm freeze was committed before any of the 32 confirmation items were read.
-It bound the calibration packet, both direction tensors, amplitudes, MDEs, task seal, config, and
-confirmation runner.
+The content-addressed arm freeze was committed before confirmation metadata or images were read. It
+bound the calibration packet, both direction tensors, amplitudes, MDEs, task seal, config, and
+confirmation runner. The frozen selector subsequently parsed metadata for all 128 eligible task
+rows to choose the lexicographically first eight per target; only the selected 32 images were
+loaded and evaluated. This distinction was identified in the post-run provenance audit and does
+not change the result, but it disqualifies the other 96 metadata rows as a fresh sealed reserve.
 
 ## Sealed result
 
@@ -88,7 +91,8 @@ now the only live escalation.
 - every hook count matched; all 603/727 parameter identities, pointers, and mutation versions were
   unchanged;
 - maximum injected-BF16 energy error was 0.0261%, below the frozen 0.5% ceiling;
-- calibration confirmation reads: 0; pre-freeze confirmation reads: 0; sealed unique items: 32;
+- calibration confirmation reads: 0; pre-freeze confirmation reads: 0; post-freeze metadata rows
+  parsed: 128; unique images/items evaluated: 32;
 - confirmation SHA-256:
   `43b68686587e0e9eda28261040dbd8367b4fb019ce3df3ca9d586b3288294609`;
 - exact results and evidence are stored locally and on durable Vast volume `45042496`;

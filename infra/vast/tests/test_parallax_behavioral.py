@@ -213,3 +213,6 @@ def test_confirmation_runner_has_only_sealed_task_access() -> None:
     assert "FROZEN_FOR_CONFIRMATION" in source
     assert "confirmation_runner_sha256" in source
     assert '"lineage_firewall": freeze["lineage_firewall"]' in source
+    assert '"confirmation_metadata_rows_parsed": len(eligible_confirmation)' in source
+    assert '"confirmation_unique_items_evaluated": len(panel)' in source
+    assert '"confirmation_unique_items_read"' not in source

@@ -44,3 +44,6 @@ The result packet, independent recomputation, and visual gate are under
 The behavioral calibration, arm freeze, raw confirmation, independent recomputation, and normalized
 visual are under [`results/parallax_behavioral_calibration_v1`](results/parallax_behavioral_calibration_v1/)
 and [`results/parallax_behavioral_confirmation_v1`](results/parallax_behavioral_confirmation_v1/).
+The latter also contains a provenance audit correcting “items read” to 128 metadata rows parsed and
+32 images/items evaluated; the result remains sealed, but the other 96 rows cannot be reused as a
+new confirmation reserve.
