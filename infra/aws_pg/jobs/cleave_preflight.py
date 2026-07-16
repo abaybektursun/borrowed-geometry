@@ -176,11 +176,17 @@ def main():
         # REBUILT (the failure this exists to catch, e.g. a layernorm) drifts by the full update —
         # orders of magnitude beyond an ulp — so this still catches it with room to spare.
         ULP = 2.0 ** -8                       # bf16 has an 8-bit mantissa
+        # An absolute floor beside the relative one, justified independently of any mechanism: for a
+        # weight that lands near zero a pure relative tolerance collapses to ~0, so it would flag an
+        # error of 1e-9 on a 0.02-scale weight — noise, not a fault. 1e-6 is still ~800x BELOW the
+        # ~8e-4 update magnitude that the failure this gate exists for (a trained-but-not-rebuilt
+        # key) would produce, so the gate keeps its power.
+        ATOL = 1e-6
         worst, n_diff_keys, examples, diag = 0.0, 0, [], []
         for k in ft_lm_sd:
             a = cell_sd[k].to(torch.float32).cpu()
             b = ft_lm_sd[k].to(torch.float32).cpu()
-            tol = b.abs() * ULP + 1e-30
+            tol = b.abs() * ULP + ATOL
             absdiff = (a - b).abs()
             excess = (absdiff - tol).max().item()
             neq = int((cell_sd[k].cpu() != ft_lm_sd[k].cpu()).sum())
@@ -202,7 +208,7 @@ def main():
         _w()
         rep["wiring_weight_exact"] = {
             "n_keys": len(ft_lm_sd), "n_keys_not_bit_identical": n_diff_keys,
-            "max_relative_error": worst, "one_bf16_ulp": ULP,
+            "max_relative_error": worst, "one_bf16_ulp": ULP, "atol": ATOL,
             "keys_exceeding_one_ulp": len(examples), "examples": [e[0] for e in examples[:5]],
             "note": ("bit-identity is unachievable through an fp32 round-trip at bf16 tie boundaries; "
                      "the meaningful gate is <=1 ulp, which a trained-but-not-rebuilt key blows past")}
