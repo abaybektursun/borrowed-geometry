@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:46:00Z",
+  "program": "parallax",
+  "stage": "lifecycle_v13_local_byte_plant",
+  "status": "GREEN_3_OF_3_EXACT",
+  "scientific_claim": false,
+  "job_spec": {"path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v13.json", "sha256": "4a6f338ca8bbd5a6becb7c7eef7dbf01efadf1e99ff88078bebfc4b59888142b"},
+  "returncode": 0,
+  "CUDA_visible": false,
+  "artifacts": {
+    "live-plant/step-0.bin": {"bytes": 1376256, "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4", "exact": true},
+    "live-plant/step-1.bin": {"bytes": 1376256, "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215", "exact": true},
+    "live-plant/result.json": {"bytes": 128, "sha256": "3d7fea1fe366afc0330a4bc696da49b7b7a9b5ac4f3eb0c1262f8a70c161bbce", "exact": true}
+  }
+}

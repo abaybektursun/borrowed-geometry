@@ -787,7 +787,7 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v28.json"
     validate_frozen_spec(ROOT, spec)
 
 
@@ -808,6 +808,15 @@ def test_v26_paid_packet_cannot_replay_after_exact_image_gate_lands():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
     with pytest.raises(LifecycleError, match="exact contract"):
         validate_frozen_spec(ROOT, spec_path)
+
+
+def test_v28_authorizes_one_exact_stock_image_v13_plant():
+    path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v28.json"
+    spec = validate_frozen_spec(ROOT, path)
+    require_paid_authorization(spec, mode="launch")
+    assert spec["worker_image"].endswith(spec["worker_image_contract"]["manifest_sha256"])
+    assert spec["authorized_job_spec"]["path"].endswith("job_v13.json")
+    assert spec["h100_research_authorized"] is False
 
 
 def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
