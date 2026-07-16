@@ -1,8 +1,9 @@
 """Content-addressed, atomically written artifact manifests.
 
-The durable-store transport is deliberately separate from this module.  This
+The durable-store transport is deliberately separate from this module. This
 module proves what bytes were produced and whether restored bytes are exact;
-the transport may be Vast copy, rsync over SSH, or a future object store.
+the transport may be direct SSH or a future object store. PARALLAX forbids the
+Vast copy helper after a false-success rehearsal.
 """
 
 from __future__ import annotations

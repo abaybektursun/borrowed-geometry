@@ -53,6 +53,7 @@ def build_report(root: Path) -> dict[str, Any]:
     model_cache_path = cross / "results/readiness/model_cache_2026-07-15.json"
     transfer_rehearsal_path = cross / "results/readiness/intermachine_transfer_rehearsal_2026-07-15.json"
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
+    execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
     required_preflight = [
         root / "infra/vast/parallax/parallax_entities.py",
         root / "infra/vast/parallax/parallax_tasks.py",
@@ -217,6 +218,23 @@ def build_report(root: Path) -> dict[str, Any]:
         {"manifest": str(freeze_path.relative_to(root)), "errors": freeze_errors},
         "Every frozen scientific and execution artifact must still match its registered bytes.",
     )
+    execution_freeze = _json_or_none(execution_freeze_path)
+    execution_freeze_errors: list[str] = []
+    if execution_freeze is None or execution_freeze.get("status") != "FROZEN":
+        execution_freeze_errors.append("execution freeze manifest missing or not FROZEN")
+    else:
+        for name, row in execution_freeze.get("artifacts", {}).items():
+            path = root / row["path"]
+            if not path.is_file():
+                execution_freeze_errors.append(f"{name}: missing {row['path']}")
+            elif sha256_file(path) != row["sha256"]:
+                execution_freeze_errors.append(f"{name}: SHA mismatch")
+    check(
+        "execution_order_frozen",
+        not execution_freeze_errors,
+        {"manifest": str(execution_freeze_path.relative_to(root)), "errors": execution_freeze_errors},
+        "The high-leverage truth-sprint order must be frozen before any H100 science.",
+    )
     check(
         "executable_preflight_entrypoints",
         all(path.is_file() and path.stat().st_size > 0 for path in required_preflight),
@@ -294,7 +312,7 @@ def build_report(root: Path) -> dict[str, Any]:
             and transfer_rehearsal.get("cleanup_status") == "GREEN"
         ),
         str(transfer_rehearsal_path.relative_to(root)),
-        "A cross-machine Vast copy must preserve representative bytes in both directions before the all-region H100 can use remote durable storage.",
+        "A cross-machine Vast-host transfer must preserve representative bytes in both directions before the all-region H100 can use remote durable storage.",
     )
 
     red = [name for name, row in checks.items() if row["status"] != "GREEN"]

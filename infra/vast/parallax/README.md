@@ -51,6 +51,7 @@ python -m infra.vast.parallax_run \
   --lock infra/vast/parallax/requirements.lock \
   --cache-root /parallax/cache/huggingface \
   --transfer-receipt /workspace/parallax/evidence/inbound-transfer.json \
+  --cache-hydration-receipt /workspace/parallax/evidence/cache-hydration.json \
   --model-cache-manifest /workspace/parallax/evidence/model_cache_2026-07-15.json \
   --instance-id "$VAST_CONTAINER_ID" \
   --output /parallax/evidence/h100-preflight.json \
@@ -60,8 +61,19 @@ python -m infra.vast.parallax_run \
 It has a hard 30-minute ceiling, performs no science, and contains no download
 path. A cache miss is a refusal, not a reason to install on the H100.
 
+The measured direct-SSH rate would take hours to move the complete cache. After
+the runtime and small immutable inputs arrive from the durable gateway, a
+separate no-science command may hydrate only the exact pinned revisions from
+Hugging Face into H100 scratch. It verifies every byte against the durable
+manifest. Successful preflight writes `.parallax_cache_gate.json`; hydration
+refuses to run if that marker exists, enforcing the frozen ban on downloads
+after the cache gate.
+
 Vast volumes are machine-local. The cheapest all-region H100 is therefore fed
-from the volume through a temporary cheap same-machine gateway and Vast's
-instance-to-instance copy. The preflight re-hashes every copied model file; its
-output is copied back and verified on the durable volume before the smoke can
-turn green.
+through a temporary cheap gateway on the volume's machine. A one-GiB,
+cross-machine, direct-SSH round trip must match by SHA-256 before H100 rental.
+The Vast copy helper is forbidden because rehearsal produced false `Done`
+reports and altered effective SSH access. Any H100 input uses a key registered
+before instance creation, and the key is revoked during cleanup. The preflight
+re-hashes every local model file; its output returns by direct SSH and must be
+verified on the durable volume before the smoke can turn green.

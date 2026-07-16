@@ -11,11 +11,41 @@ from typing import Any
 
 from .artifacts import atomic_json
 from .artifacts import sha256_file
+from .cache_gate import CACHE_GATE_MARKER, HYDRATION_ORIGIN
 from .image_smoke import run as image_smoke
 from .parallax_entities import cache_inventory
+from .transfer_receipt import REQUIRED_TRANSFER_SCOPE
 
 
 MAX_PREFLIGHT_MINUTES = 30
+
+
+def validate_remote_receipts(
+    transfer: dict[str, Any],
+    hydration: dict[str, Any],
+    *,
+    instance_id: int | None,
+    content_manifest_sha256: str,
+) -> None:
+    scope = set(transfer.get("payload_scope", []))
+    if not (
+        transfer.get("status") == "GREEN"
+        and transfer.get("provider") == "vast.ai"
+        and transfer.get("direction") == "durable_to_h100_scratch"
+        and transfer.get("destination_instance_id") == instance_id
+        and REQUIRED_TRANSFER_SCOPE.issubset(scope)
+        and transfer.get("cache_contract_manifest_sha256") == content_manifest_sha256
+    ):
+        raise ValueError("remote durable transfer receipt is invalid or does not bind this H100/input scope")
+    if not (
+        hydration.get("status") == "GREEN"
+        and hydration.get("provider") == "vast.ai"
+        and hydration.get("mode") == "NO_SCIENCE_CACHE_HYDRATION"
+        and hydration.get("origin") == HYDRATION_ORIGIN
+        and hydration.get("destination_instance_id") == instance_id
+        and hydration.get("content_manifest_sha256") == content_manifest_sha256
+    ):
+        raise ValueError("H100 cache hydration receipt is invalid or does not bind this H100/cache")
 
 
 def run(
@@ -25,6 +55,7 @@ def run(
     cache_root: Path,
     durable_root: Path | None,
     transfer_receipt: Path | None,
+    cache_hydration_receipt: Path | None,
     model_cache_manifest: Path,
     instance_id: int | None,
     require_h100: bool,
@@ -43,17 +74,22 @@ def run(
         durable_access: dict[str, Any] = {"mode": "DIRECT_MOUNT", "roundtrip": "GREEN"}
     else:
         receipt = json.loads(transfer_receipt.read_text(encoding="utf-8"))
+        if cache_hydration_receipt is None:
+            raise ValueError("remote durable access requires --cache-hydration-receipt")
+        hydration = json.loads(cache_hydration_receipt.read_text(encoding="utf-8"))
         cache_evidence = json.loads(model_cache_manifest.read_text(encoding="utf-8"))
         expected = cache_evidence.get("content_manifest_sha256")
-        if not (
-            receipt.get("status") == "GREEN"
-            and receipt.get("provider") == "vast.ai"
-            and receipt.get("direction") == "durable_to_h100_scratch"
-            and receipt.get("destination_instance_id") == instance_id
-            and receipt.get("content_manifest_sha256") == expected
-        ):
-            raise ValueError("remote durable transfer receipt is invalid or does not bind this H100/cache")
-        durable_access = {"mode": "REMOTE_VAST_GATEWAY_RECEIPT", "receipt": receipt}
+        validate_remote_receipts(
+            receipt,
+            hydration,
+            instance_id=instance_id,
+            content_manifest_sha256=expected,
+        )
+        durable_access = {
+            "mode": "REMOTE_VAST_GATEWAY_RECEIPT",
+            "transfer_receipt": receipt,
+            "cache_hydration_receipt": hydration,
+        }
 
     environment = image_smoke(lock, require_h100=require_h100)
     inventory = cache_inventory(matrix, cache_root)
@@ -77,7 +113,7 @@ def run(
     elapsed = time.monotonic() - started
     if elapsed > MAX_PREFLIGHT_MINUTES * 60:
         raise TimeoutError(f"preflight exceeded {MAX_PREFLIGHT_MINUTES} minutes")
-    return {
+    report = {
         "schema_version": 1,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": "GREEN",
@@ -89,6 +125,15 @@ def run(
         "durable_access": durable_access,
         "local_cache_sha256_verification": "GREEN",
     }
+    atomic_json(cache_root / CACHE_GATE_MARKER, {
+        "schema_version": 1,
+        "created_utc": report["created_utc"],
+        "status": "GREEN",
+        "destination_instance_id": instance_id,
+        "content_manifest_sha256": cache_evidence["content_manifest_sha256"],
+        "network_cache_mutation_after_this_marker": "FORBIDDEN",
+    })
+    return report
 
 
 def main() -> int:
@@ -99,6 +144,7 @@ def main() -> int:
     access = parser.add_mutually_exclusive_group(required=True)
     access.add_argument("--durable-root", type=Path)
     access.add_argument("--transfer-receipt", type=Path)
+    parser.add_argument("--cache-hydration-receipt", type=Path)
     parser.add_argument("--model-cache-manifest", type=Path, required=True)
     parser.add_argument("--instance-id", type=int)
     parser.add_argument("--output", type=Path, required=True)
@@ -110,6 +156,7 @@ def main() -> int:
         cache_root=args.cache_root,
         durable_root=args.durable_root,
         transfer_receipt=args.transfer_receipt,
+        cache_hydration_receipt=args.cache_hydration_receipt,
         model_cache_manifest=args.model_cache_manifest,
         instance_id=args.instance_id,
         require_h100=args.require_h100,

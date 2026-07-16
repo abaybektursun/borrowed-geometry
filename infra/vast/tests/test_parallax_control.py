@@ -36,6 +36,17 @@ from infra.vast.parallax.parallax_towers import key_role, replacement_plan
 from infra.vast.parallax.preflight import MAX_PREFLIGHT_MINUTES
 from infra.vast.parallax.download_inventory import _required
 from infra.vast.parallax.populate_cache import ACK, populate
+from infra.vast.parallax.hydrate_h100_cache import (
+    ACK as HYDRATE_ACK,
+    hydrate,
+)
+from infra.vast.parallax.cache_gate import CACHE_GATE_MARKER
+from infra.vast.parallax.preflight import validate_remote_receipts
+from infra.vast.parallax.transfer_receipt import (
+    REQUIRED_TRANSFER_SCOPE,
+    build_manifest as build_transfer_manifest,
+    verify_inbound,
+)
 from infra.vast.parallax.genealogy_weights import (
     canonical_storage_equal,
     displacement_metrics,
@@ -51,6 +62,7 @@ from infra.vast.parallax.genealogy_weights import (
 ROOT = Path(__file__).resolve().parents[3]
 MATRIX = ROOT / "studies/lineage/cross-lineage/config/parallax_matrix.yaml"
 TEMPLATE = ROOT / "studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml"
+SPRINT_V2 = ROOT / "studies/lineage/cross-lineage/config/parallax_truth_sprint_v2.yaml"
 
 
 def test_template_refuses_launch() -> None:
@@ -81,6 +93,26 @@ def test_truth_sprint_is_contiguous_and_refuses_hour_six_without_packet(tmp_path
     (tmp_path / "state.json").write_text(json.dumps(state), encoding="utf-8")
     with pytest.raises(ValueError, match="launch packet required"):
         dag.start(dag.stages[2].stage_id)
+
+
+def test_execution_v2_frontloads_decisions_without_relaxing_gates() -> None:
+    sprint = yaml.safe_load(SPRINT_V2.read_text(encoding="utf-8"))
+    stages = sprint["stages"]
+    assert stages[0]["hours"] == [0.0, 0.5]
+    assert stages[-1]["hours"] == [68.0, 72.0]
+    for left, right in zip(stages, stages[1:]):
+        assert float(left["hours"][1]) == float(right["hours"][0])
+    assert sprint["earliest_decisive_targets"] == {
+        "paired_g1_mechanical_definition_by_hour": 6,
+        "shared_siglip_discovery_by_hour": 14,
+        "pg1_vs_pg2_behavioral_boundary_by_hour": 18,
+        "sealed_graft_world_by_hour": 22,
+        "operator_scalar_decision_by_hour": 34,
+    }
+    assert "science_before_both_g1_packets" in sprint["hard_rules"]
+    assert "continue_after_hour_6_without_content_hashed_go_packet" in sprint["hard_rules"]
+    assert "connector_repair_before_zero_shot_graft_range" in sprint["hard_rules"]
+    assert "broad_training_grid" in sprint["hard_rules"]
 
 
 def test_cheapest_suitable_offer_uses_measured_scratch_not_fixed_three_tb() -> None:
@@ -302,6 +334,114 @@ def test_model_cache_population_requires_gateway_acknowledgement(tmp_path: Path)
     assert ACK == "POPULATE_DURABLE_CACHE_ON_GATEWAY"
     with pytest.raises(PermissionError, match="refusing cache mutation"):
         populate(tmp_path / "missing.json", tmp_path / "cache", acknowledge="no")
+
+
+def test_h100_hydration_refuses_after_cache_gate(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / CACHE_GATE_MARKER).write_text('{"status":"GREEN"}\n', encoding="utf-8")
+    with pytest.raises(PermissionError, match="cache gate already exists"):
+        hydrate(
+            tmp_path / "unused.json",
+            cache,
+            destination_instance_id=123,
+            acknowledge=HYDRATE_ACK,
+        )
+
+
+def test_h100_hydration_verifies_durable_hash_contract(tmp_path: Path) -> None:
+    source = tmp_path / "snapshot"
+    source.mkdir()
+    artifact = source / "config.json"
+    artifact.write_bytes(b"exact bytes\n")
+    import hashlib
+
+    manifest = {
+        "status": "GREEN",
+        "provider": "vast.ai",
+        "content_manifest_sha256": "contract-sha",
+        "repositories": [{
+            "repo": "fixture/repo",
+            "revision": "a" * 40,
+            "files": [{
+                "path": "config.json",
+                "bytes": artifact.stat().st_size,
+                "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+            }],
+        }],
+    }
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    report = hydrate(
+        manifest_path,
+        tmp_path / "cache",
+        destination_instance_id=123,
+        acknowledge=HYDRATE_ACK,
+        downloader=lambda **_: str(source),
+    )
+    assert report["status"] == "GREEN"
+    assert report["verified_bytes"] == artifact.stat().st_size
+
+
+def test_remote_receipts_bind_h100_scope_and_separate_cache_origin() -> None:
+    transfer = {
+        "status": "GREEN",
+        "provider": "vast.ai",
+        "direction": "durable_to_h100_scratch",
+        "destination_instance_id": 123,
+        "payload_scope": sorted(REQUIRED_TRANSFER_SCOPE),
+        "cache_contract_manifest_sha256": "cache-sha",
+    }
+    hydration = {
+        "status": "GREEN",
+        "provider": "vast.ai",
+        "mode": "NO_SCIENCE_CACHE_HYDRATION",
+        "origin": "huggingface_exact_revisions_before_cache_gate",
+        "destination_instance_id": 123,
+        "content_manifest_sha256": "cache-sha",
+    }
+    validate_remote_receipts(
+        transfer,
+        hydration,
+        instance_id=123,
+        content_manifest_sha256="cache-sha",
+    )
+    transfer["payload_scope"].remove("task_data")
+    with pytest.raises(ValueError, match="input scope"):
+        validate_remote_receipts(
+            transfer,
+            hydration,
+            instance_id=123,
+            content_manifest_sha256="cache-sha",
+        )
+
+
+def test_inbound_transfer_receipt_detects_corruption(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    scoped = {}
+    for scope in REQUIRED_TRANSFER_SCOPE:
+        path = root / f"{scope}.bin"
+        path.write_bytes(scope.encode())
+        scoped[scope] = [path]
+    manifest = build_transfer_manifest(root, scoped)
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    receipt = verify_inbound(
+        manifest_path,
+        root,
+        destination_instance_id=123,
+        cache_contract_manifest_sha256="cache-sha",
+    )
+    assert receipt["verified_entry_count"] == 4
+    (root / "runtime_bundle.bin").write_bytes(b"corrupt")
+    with pytest.raises(IOError, match="verification failed"):
+        verify_inbound(
+            manifest_path,
+            root,
+            destination_instance_id=123,
+            cache_contract_manifest_sha256="cache-sha",
+        )
 
 
 def test_weight_genealogy_key_maps_are_frozen_before_value_reads() -> None:

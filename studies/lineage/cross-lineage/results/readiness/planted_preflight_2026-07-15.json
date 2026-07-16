@@ -27,7 +27,7 @@
       "vision_tower.w": "replace"
     }
   },
-  "created_utc": "2026-07-16T02:53:35.088007+00:00",
+  "created_utc": "2026-07-16T03:36:57.576990+00:00",
   "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
   "schema_version": 1,
   "source_sha256": {
@@ -36,7 +36,7 @@
     "parallax_operator.py": "aea1c513e3962d6a45cd666c6c3b0c5e773bf8c984f579f5a493041fe95ac798",
     "parallax_tasks.py": "538178f205a3c6961e49a6084c6f3f367778ae8e5a96233fd6abee13648b8daa",
     "parallax_towers.py": "6c4371f261a05c2f383f2d28ade1fee1eb7caafe84d6e1c94aed98dd886b2f9a",
-    "preflight.py": "32c33f50e685600939e135bbd9ff0791617cf52b6676712a87783904e4412e84"
+    "preflight.py": "5a1cf70cb24ed1b5526ffba52b7e3c81128470346622c2d528f10aff7bc8efeb"
   },
   "status": "GREEN"
 }
