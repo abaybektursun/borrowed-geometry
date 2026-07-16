@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
-  "last_audited_utc": "2026-07-16T17:28:30Z",
+  "last_audited_utc": "2026-07-16T18:42:00Z",
   "program": "parallax",
-  "status": "V6_FAILED_CLOSED_ALL_PAID_COMPUTE_REVOKED",
-  "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_lifecycle_v6_failure_anatomy.svg",
+  "status": "SCOPED_GATEWAY_GUARDIAN_LOCAL_GREEN_ALL_PAID_COMPUTE_REVOKED",
+  "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_zero_idle_lifecycle_v1.svg",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -19,7 +19,7 @@
     "h100_research_authorized": false,
     "paid_launch_authorized": false,
     "paid_inspection_authorized": false,
-    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v9.json"
+    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v18.json"
   },
   "causal_rails": {
     "primary": {
@@ -120,6 +120,12 @@
       "status": "V6_GREEN_FAIL_CLOSED_RED_HAPPY_PATH",
       "scope": "one_shot_claims_host_quarantine_diagnostic_reattach_and_zero_account_cleanup_green_normal_durable_teardown_red",
       "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v6_red.json"
+    },
+    {
+      "id": "scoped_gateway_guardian",
+      "status": "GREEN_LOCAL_69_TESTS_LIVE_PROOF_PENDING",
+      "scope": "gateway_heartbeat_before_H100_create_prearm_stale_heartbeat_hard_runtime_continuous_mirror_manifest_gated_destroy",
+      "evidence": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v12.json"
     }
   ],
   "closed_not_missing": [
@@ -146,13 +152,14 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "audit_and_test_v3_gateway_first_relay_key_container_API_key_probe_and_prearm_deadline_locally",
-    "keep_every_paid_mode_false_until_a_new_explicit_freeze_is_independently_justified",
+    "create_one dedicated Vast key scoped exactly to instance_read and instance_write under a separate no-instance freeze",
+    "run the scoped gateway guardian on a cheap no-H100 control cell and plant prearm stale-heartbeat and normal-durable teardown",
+    "keep every H100 and research mode false until the scoped guardian live proof is green and hash-bound",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_V6_FAILED_HAPPY_PATH_AND_BOTH_ONE_SHOT_CLAIMS_ARE_CONSUMED"
+  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_SCOPED_GATEWAY_GUARDIAN_IS_LOCAL_GREEN_BUT_SCOPED_KEY_AND_LIVE_PROOF_ARE_PENDING"
 }

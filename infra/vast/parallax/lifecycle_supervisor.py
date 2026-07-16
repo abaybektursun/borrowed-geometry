@@ -81,8 +81,8 @@ class LifecyclePolicy:
             raise LifecycleError("destroy must require proven durability")
         if teardown.get("stop_on_unproven_durability") is not True:
             raise LifecycleError("unproven durability must stop rather than destroy")
-        if teardown.get("h100_api_key_scope") != "per_instance_only":
-            raise LifecycleError("H100 teardown key must be per-instance scoped")
+        if teardown.get("h100_api_key_scope") not in {"per_instance_only", "scoped_lifecycle_only"}:
+            raise LifecycleError("H100 teardown key must be narrowly scoped")
         return parsed
 
 

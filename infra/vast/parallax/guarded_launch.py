@@ -35,6 +35,7 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/__init__.py",
     "infra/vast/parallax/__init__.py",
     "infra/vast/parallax/artifacts.py",
+    "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
 )
 
@@ -142,6 +143,27 @@ def prearm_deadline_onstart(
         f"-H \"Authorization: Bearer $instance_api_key\" {data} -X {method} "
         f"\"https://console.vast.ai/api/v0/instances/$instance_id/\"; do sleep 5; done' "
         ">/tmp/parallax-prearm-deadline.log 2>&1 </dev/null &"
+    )
+
+
+def scoped_deadman_command(
+    *, instance_id: int, key_path: str, seconds: int, action: str, armed_path: str | None = None
+) -> str:
+    """Detached deadline using a 0600 scoped lifecycle key already on disk."""
+    if instance_id <= 0 or seconds <= 0 or action not in {"stop", "destroy"}:
+        raise ValueError("invalid scoped deadman")
+    for path in (key_path, armed_path):
+        if path is not None and (not path.startswith("/") or any(char.isspace() for char in path)):
+            raise ValueError("unsafe scoped deadman path")
+    method = "PUT" if action == "stop" else "DELETE"
+    data = '-H "Content-Type: application/json" --data-binary "{\\"state\\":\\"stopped\\"}"' if action == "stop" else ""
+    armed = f"test -f {shlex_quote(armed_path)} && exit 0; " if armed_path else ""
+    return (
+        f"nohup bash -c 'sleep {seconds}; {armed}until "
+        f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors "
+        f"--retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $(cat {shlex_quote(key_path)})\" "
+        f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/{instance_id}/\"; "
+        "do sleep 5; done' >/tmp/parallax-scoped-deadman.log 2>&1 </dev/null &"
     )
 
 
@@ -387,6 +409,27 @@ def _validated_bootstrap_ssh_key(spec: dict[str, Any]) -> Path:
     return _validated_registered_ssh_key(spec, role="bootstrap")
 
 
+def _validated_scoped_lifecycle_api_key(spec: dict[str, Any]) -> tuple[Path, int]:
+    """Validate a persistent instance-only key without ever printing its value."""
+    path = Path(str(spec.get("scoped_lifecycle_api_key_file", ""))).expanduser()
+    key_id = int(spec.get("scoped_lifecycle_api_key_id", 0))
+    if not path.is_file() or path.stat().st_mode & 0o077:
+        raise LifecycleError("scoped lifecycle API key is missing or not mode 0600")
+    value = path.read_text(encoding="utf-8").strip()
+    if len(value) < 16 or any(character.isspace() for character in value):
+        raise LifecycleError("scoped lifecycle API key file is malformed")
+    rows = _vast("show", "api-keys")
+    if isinstance(rows, dict):
+        rows = rows.get("apikeys", [])
+    matches = [
+        row for row in (rows if isinstance(rows, list) else [])
+        if isinstance(row, dict) and int(row.get("id", -1)) == key_id
+    ]
+    if len(matches) != 1:
+        raise LifecycleError("scoped lifecycle API key id is not registered")
+    return path, key_id
+
+
 def _regenerate_remote_instance_api_key(ssh: list[str], *, instance_id: int) -> str:
     """Regenerate and retrieve the documented restricted key without logging it."""
     if instance_id <= 0:
@@ -483,7 +526,14 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one dedicated registered relay key")
+        if spec.get("scoped_lifecycle_api_permissions") != ["instance_read", "instance_write"]:
+            raise LifecycleError("paid lifecycle spec must bind the minimal lifecycle API permissions")
+        if not spec.get("scoped_lifecycle_api_key_file") or int(
+            spec.get("scoped_lifecycle_api_key_id", 0)
+        ) <= 0:
+            raise LifecycleError("paid lifecycle spec must bind one scoped lifecycle API key")
         _validate_live_control_evidence(root, spec)
+        _validated_scoped_lifecycle_api_key(spec)
     if spec.get("paid_control_probe_authorized") is True:
         if int(spec.get("authorized_volume_id", 0)) <= 0:
             raise LifecycleError("paid control probe must bind one persistent volume")
@@ -703,6 +753,7 @@ def launch(
     h100_offer_id = int(market["selected_worker"]["id"])
     bootstrap_key = _validated_bootstrap_ssh_key(spec)
     relay_key = _validated_registered_ssh_key(spec, role="relay")
+    lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
     created: list[int] = []
     with tempfile.TemporaryDirectory(prefix="parallax-guarded-launch-") as temporary:
         temporary_path = Path(temporary)
@@ -715,18 +766,12 @@ def launch(
             gateway_arguments = [
                 "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
                 "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
-                "--label", f"parallax-guard-{run_id}", "--onstart-cmd",
-                ttl_onstart(action="destroy", seconds=gateway_ttl) + " "
-                + bootstrap_guard_onstart(action="destroy", seconds=bootstrap_orphan_grace),
+                "--label", f"parallax-guard-{run_id}", "--onstart-cmd", _persist_instance_label_onstart(),
             ]
             h100_arguments = [
                 "--image", str(spec["image"]), "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
-                "--cancel-unavail", "--label", f"parallax-h100-{run_id}", "--onstart-cmd",
-                ttl_onstart(action="stop", seconds=h100_ttl) + " "
-                + bootstrap_guard_onstart(action="stop", seconds=bootstrap_orphan_grace) + " "
-                + prearm_deadline_onstart(
-                    action="stop", seconds=int(policy.get("maximum_worker_prearm_seconds", 120))
-                ),
+                "--cancel-unavail", "--label", f"parallax-h100-{run_id}",
+                "--onstart-cmd", _persist_instance_label_onstart(),
             ]
 
             def create_and_wait(offer_id: int, arguments: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -742,44 +787,99 @@ def launch(
                 leases.append(BootstrapLease(_ssh_base(row, bootstrap_key)))
                 return response, row
 
-            lifecycle_h100 = spec.get("lifecycle_worker_kind") == "h100"
-            if spec.get("h100_research_authorized") is True or lifecycle_h100:
-                # The gateway is cheap and must be ready before expensive H100
-                # billing starts, so H100 setup can flow directly into work.
-                gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
-                h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
-            else:
-                # A rehearsal worker may spend minutes pulling an image (Vast
-                # does not bill loading). Do not pay an idle gateway meanwhile.
-                h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
-                gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
+            # No paid worker may exist until the independent cheap guardian is
+            # running from the persistent volume with the scoped lifecycle key.
+            gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
             gateway_id = int(gateway_create["new_contract"])
-            h100_id = int(h100_create["new_contract"])
             gateway_ssh = _ssh_base(gateway_row, bootstrap_key)
-            h100_bootstrap_ssh = _ssh_base(h100_row, bootstrap_key)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
             remote_bootstrap = f"/tmp/parallax-lifecycle-{run_id}"
+            volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
             _run([*gateway_ssh, f"mkdir -p {shlex_quote(remote_bootstrap)} /opt/parallax-lifecycle"])
             _run([*_scp_base(gateway_row, bootstrap_key), str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
             _run([*gateway_ssh, f"tar -C /opt/parallax-lifecycle -xzf {remote_bootstrap}/lifecycle.tar.gz"])
-            gateway_secret = f"{remote_bootstrap}/gateway-instance.key"
-            h100_secret = f"{remote_bootstrap}/h100-instance.key"
+            lifecycle_secret = f"{remote_bootstrap}/scoped-lifecycle.key"
+            _write_remote_secret(
+                gateway_ssh, lifecycle_secret, lifecycle_key_path.read_text(encoding="utf-8").strip()
+            )
+            _run([
+                *gateway_ssh,
+                scoped_deadman_command(
+                    instance_id=gateway_id,
+                    key_path=lifecycle_secret,
+                    seconds=gateway_ttl,
+                    action="destroy",
+                ),
+            ])
+            guardian_contract = {
+                "schema_version": 1,
+                "status": "FROZEN_GUARDIAN",
+                "run_id": run_id,
+                "worker_label": f"parallax-h100-{run_id}",
+                "state_root": f"{volume_run_root}/lifecycle",
+                "api_key_file": lifecycle_secret,
+                "discovery_timeout_seconds": int(policy["bootstrap_timeout_seconds"]),
+                "prearm_timeout_seconds": int(policy.get("maximum_worker_prearm_seconds", 120)),
+                "heartbeat_timeout_seconds": int(policy["heartbeat_timeout_seconds"]),
+                "hard_runtime_seconds": h100_ttl,
+                "poll_seconds": 1.0,
+            }
+            from .lifecycle_guardian import GuardianPolicy
+
+            GuardianPolicy.from_contract(guardian_contract)
+            guardian_path = temporary_path / "guardian-contract.json"
+            atomic_json(guardian_path, guardian_contract)
+            remote_guardian = f"{remote_bootstrap}/guardian-contract.json"
+            _run([*_scp_base(gateway_row, bootstrap_key), str(guardian_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_guardian}"])
+            guardian_command = (
+                f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
+                f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_guardian "
+                f"--contract {shlex_quote(remote_guardian)} "
+                f">{shlex_quote(volume_run_root + '/lifecycle/guardian.log')} 2>&1 </dev/null &"
+            )
+            _run([*gateway_ssh, guardian_command])
+            guardian_ready = False
+            for _ in range(30):
+                check = _run([*gateway_ssh, f"test -f {shlex_quote(volume_run_root + '/lifecycle/guardian-heartbeat.json')}"], check=False)
+                if check.returncode == 0:
+                    guardian_ready = True
+                    break
+                time.sleep(1)
+            if not guardian_ready:
+                raise LifecycleError("independent gateway guardian did not arm before H100 creation")
+
+            h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
+            h100_id = int(h100_create["new_contract"])
+            h100_bootstrap_ssh = _ssh_base(h100_row, bootstrap_key)
+            h100_local_secret = f"{remote_bootstrap}/h100-local-lifecycle.key"
+            _write_remote_secret(
+                h100_bootstrap_ssh,
+                h100_local_secret,
+                lifecycle_key_path.read_text(encoding="utf-8").strip(),
+            )
+            _run([
+                *h100_bootstrap_ssh,
+                scoped_deadman_command(
+                    instance_id=h100_id,
+                    key_path=h100_local_secret,
+                    seconds=h100_ttl,
+                    action="stop",
+                ) + " " + scoped_deadman_command(
+                    instance_id=h100_id,
+                    key_path=h100_local_secret,
+                    seconds=int(policy.get("maximum_worker_prearm_seconds", 120)),
+                    action="stop",
+                    armed_path="/tmp/parallax-lifecycle-armed",
+                ),
+            ])
+
+            gateway_secret = lifecycle_secret
+            h100_secret = lifecycle_secret
             remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
-            _write_remote_secret(
-                gateway_ssh,
-                gateway_secret,
-                _regenerate_remote_instance_api_key(gateway_ssh, instance_id=gateway_id),
-            )
-            _write_remote_secret(
-                gateway_ssh,
-                h100_secret,
-                _regenerate_remote_instance_api_key(h100_bootstrap_ssh, instance_id=h100_id),
-            )
             _write_remote_secret(gateway_ssh, remote_ssh_key, relay_key.read_text(encoding="utf-8"))
             h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
             h100_port = str(h100_row.get("ssh_port") or h100_row.get("machine_dir_ssh_port"))
-            volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
             replacements = {
                 "RUN_ID": run_id,
                 "H100_HOST": h100_host,
@@ -803,7 +903,7 @@ def launch(
                 "teardown": {
                     "durability_before_destroy": True,
                     "stop_on_unproven_durability": True,
-                    "h100_api_key_scope": "per_instance_only",
+                    "h100_api_key_scope": "scoped_lifecycle_only",
                 },
                 "h100": {
                     "instance_id": h100_id,
@@ -849,7 +949,7 @@ def launch(
             if not armed:
                 raise LifecycleError("detached lifecycle supervisor did not arm")
             _run([*h100_bootstrap_ssh, "touch /tmp/parallax-lifecycle-armed"])
-            _run([*gateway_ssh, "touch /tmp/parallax-lifecycle-armed"])
+            _run([*gateway_ssh, f"touch /tmp/parallax-lifecycle-armed {shlex_quote(volume_run_root + '/lifecycle/armed.marker')}"])
             for lease in leases:
                 lease.close()
             leases.clear()
@@ -861,6 +961,7 @@ def launch(
                 "h100_instance_id": h100_id,
                 "bootstrap_ssh_public_key_id": int(spec["bootstrap_ssh_public_key_id"]),
                 "relay_ssh_public_key_id": int(spec["relay_ssh_public_key_id"]),
+                "scoped_lifecycle_api_key_id": lifecycle_key_id,
                 "account_ssh_key_mutations": 0,
                 "authorization_claim": str(authorization_claim),
                 "authorization_claim_sha256": sha256_file(authorization_claim),

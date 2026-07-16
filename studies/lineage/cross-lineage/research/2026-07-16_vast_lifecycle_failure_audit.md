@@ -135,3 +135,36 @@ requires three consecutive lease failures while staying below remote staleness,
 and adds a nonrenewable 120-second paid-worker pre-arm deadline. Fifty-seven
 lifecycle tests pass. Execution freeze v9 nevertheless keeps every paid mode
 false because none of those new seams has a live happy-path proof.
+
+## Credential controls v1--v4 and guardian replacement
+
+Four gateway-only cells ($0.009 total, no H100 and no GPU work) isolated the
+remaining teardown seam. The registered relay key passed every time. The first
+cell used GET as an invalid gate for an action-scoped key and was void. The
+second and third showed that `CONTAINER_API_KEY` never appeared in
+`/etc/environment`, even after a bounded wait. The fourth deliberately left
+STOP to an on-instance guard using Vast's documented restricted-key
+regeneration formula; the instance remained running through both the
+120-second deadline and a 180-second observation window. Local finally cleanup
+returned the account to zero after every cell. Self-issued restricted-key
+guards are therefore retired rather than described as protection.
+
+The replacement is gateway-first and uses one dedicated Vast API key scoped
+exactly to `instance_read` plus `instance_write`. The launcher now refuses paid
+scope without that exact permission declaration, registered key ID, 0600 local
+secret, and a hash-bound green control receipt. Before the H100 create call can
+occur, a detached guardian must already be heartbeating from the persistent
+volume. It discovers only the exact run label and requests STOP on three
+independent conditions: failure to arm, stale supervisor heartbeat, or absolute
+hard runtime. After H100 SSH, a second local deadman receives the same scoped
+key and fixed deadlines. The normal supervisor still mirrors stable artifacts
+at most one second apart, performs final sync passes, writes and verifies the
+SHA-256 manifest, then stops before destroy. Unproven durability stops without
+destroying local disk.
+
+Sixty-nine local lifecycle tests pass, including an executable assertion that
+the guardian starts before the mocked H100 create call. This is not yet a live
+green claim: no dedicated scoped key has been created, and all paid modes remain
+false under execution freeze v18. The next legal mutation is a separately
+frozen API-key creation with no instance, followed by a cheap no-H100 guardian
+control. H100 authorization cannot follow unless that control is green.
