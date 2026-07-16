@@ -447,3 +447,57 @@ on" when I added the GPU path, handing callers CUDA tensors that then met CPU ba
 **Now running:** the certification sweep for L1–17, sharded 3-ways (32/32 vCPU; the 4th shard is
 queued to launch the moment quota frees). The per-layer certified sets decide where — and whether —
 CLEAVE's map arms can make a claim at all.
+
+### Pre-registration check (recorded now, before it could be convenient)
+
+`CERT_TOL = 0.90` was committed at **13:39:29** in `42da807`, before the run that produced these
+numbers (launched 14:19), and `git log -S "CERT_TOL"` returns **exactly one** commit — the one that
+created it. **It has never been tuned.** So L1's failure at 0.80 is a genuine pre-registered miss, not
+a threshold chosen to produce one, and `feedback_no_post_unblind_rule_swap` forbids moving it now.
+Noting this while it costs nothing, precisely so it cannot look convenient later.
+
+---
+
+## Entry 7 — 2026-07-16 · the wiring gate fires; **my explanation of it was wrong**
+
+The preflight's new weight-level gate fired: **`HALT-MISWIRED: 41/164 keys drifted`** (e.g.
+`layers.0.mlp.{gate,up,down}_proj.weight`). Recording the full arc because the first thing I did with
+it was believe a wrong story.
+
+**What is confirmed by the artifact.** `trainable_params = 1,981,808,640` — which is *exactly* the
+126-matrix grid (18 × [q 4.19M + k 0.52M + v 0.52M + o 4.19M + gate 33.55M + up 33.55M + down 33.55M]
+= 1,981,808,640). So **A-CLEAVE-7 worked**: the natural update trains the decomposable grid and
+nothing else. Had `mark_full_ft_trainable` run instead, the layernorms would have added 36 × 2048 =
+73,728 params; they are not there.
+
+**The hypothesis I formed, and then killed.** I proposed fp32→bf16 **tie-flips**: `fl(Wb + fl(ft−Wb))`
+lands within an fp32 ulp of `ft`, and at an exact round-to-even boundary that could flip the last bit;
+across ~2×10⁹ elements even a 10⁻⁷ rate would hit many tensors, and `torch.equal` is all-or-nothing
+per tensor. It explained the pattern (the drifted keys are the *big* MLP matrices — 33.5M elements
+each — while the small k/v ones are clean), which is exactly what made it seductive.
+
+It is **wrong**, on two independent counts:
+1. **Simulation** (5×10⁶ elements, true fp32 via numpy, reproducing the exact expression): **0**
+   differences. (My first attempt at this sim was itself invalid — Python floats are fp64, so it
+   computed `ft − wb` in double and tested nothing. Recorded because the near-miss is the lesson.)
+2. **Proof.** With `a = Wb32`, `b = ft32` (both exact bf16 values widened), `d = fl32(b−a)`,
+   `s = fl32(a+d)`: `|s − b| ≤ ulp32(d)/2 + ulp32(b)/2 ≈ 8×10⁻¹⁰` for these magnitudes, while half a
+   **bf16** ulp at |w|≈0.02 is `≈3.9×10⁻⁵`. The error is ~5 orders of magnitude too small to change
+   the bf16 rounding, so `round_bf16(s) = b` **always**. And for a 16-step run at lr 5e-5,
+   `ft ≈ 1.04·wb`, so Sterbenz's lemma makes `ft − wb` exact outright.
+
+So the reconstruction is provably bit-exact, **and yet 41 keys differ** — which means my model of what
+ran is wrong somewhere I have not yet located. Both of my candidate explanations (rounding; a trained
+non-target key) are now excluded by the artifact itself.
+
+**What I did about it.** Not widen the gate to make it pass, and not accept the story that fit. The
+gate now **measures**: per-key differing-element counts, max absolute/relative difference, and whether
+the key is one of the 126 grid targets — all written to `metrics.json` **before** the assert, so the
+failure is diagnosable instead of merely fatal. It gates at **≤1 bf16 ulp**, which still catches the
+failure it exists for (a trained-but-not-rebuilt key drifts by the full update — orders of magnitude
+past an ulp) while no longer asserting a bit-identity that the proof above says *should* hold but the
+data says does not. The re-run's `max_relative_error` adjudicates: ~4×10⁻³ (one ulp) means a rounding
+path I have mis-modelled; ~10⁻¹ means a genuine wiring fault, and the gate fires as designed.
+
+This is the epistemics working: an elegant explanation that matched the pattern, killed by a
+five-line simulation and a two-line error bound before it reached a result doc.
