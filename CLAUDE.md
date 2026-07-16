@@ -1,5 +1,18 @@
 # CLAUDE.md — project rules for this repo
 
+## Cloud-only execution safety (MANDATORY, governs all work)
+
+The user's laptop is a control plane only. Never run container/image pulls or builds, dependency
+resolution, model/dataset downloads, archive creation/extraction, large checksums, training,
+inference, or other disk/CPU/memory/network-intensive work locally. Do not start Docker Desktop or
+local VMs. Local work is limited to small text/source/config edits, lightweight read-only
+inspection, and git. When uncertain, treat the action as cloud work.
+
+Use cloud compute for every substantive operation. AWS commands must use the literal profile
+`fuelos` and an explicit region; no other AWS profile is permitted. PARALLAX GPU science remains on
+Vast.ai unless the user explicitly changes it. This is a hard safety boundary established after a
+prohibited local Docker pull exhausted the laptop disk on 2026-07-16.
+
 ## Epistemics — how we choose and judge work (MANDATORY, governs all below)
 
 The rules in this file are instances of four commitments. When in doubt, these win.

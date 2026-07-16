@@ -277,3 +277,19 @@ Evidence and revoked baseline:
 Decision: do not replay v1 or merely extend its timeout. The next design must materially change the
 staging mechanism: a substantially smaller runtime payload or a runtime/model image prepositioned
 outside paid compute, with qualification off-H100. `NO-GO_H100` remains in force.
+
+## 2026-07-16 23:06 UTC — local execution safety incident
+
+Status: `RED_LOCAL_SAFETY_INCIDENT_RESEARCH_HALTED`
+
+A local Docker pull of the exact Vast stock image was started while investigating its runtime
+contents. This violated the intended cloud-only operating boundary. The pull filled the laptop's
+disk during layer extraction, Docker reported buffer I/O errors and an aborted ext4 journal, and
+cleanup of extraction snapshot `extract-295795304-OvGc` failed. Docker was then stopped. No further
+research execution is permitted locally.
+
+Permanent project rules now state that the laptop is a lightweight control plane only: no local
+container pulls/builds, dependency resolution, model/data downloads, archive work, large
+checksums, training, inference, or local VMs. AWS work may use only the explicit `fuelos` profile;
+GPU science remains on Vast.ai unless explicitly changed. Heavy cleanup is treated separately from
+research and must not destroy Docker state that predates this incident without user approval.
