@@ -24,6 +24,18 @@ from infra.vast.parallax.storage_rehearsal import (
     parse_vast_output,
 )
 from infra.vast.parallax.runtime_bundle import activate
+from infra.vast.parallax.parallax_adjudicate import graft_world, operator_world
+from infra.vast.parallax.parallax_entities import frozen_entities
+from infra.vast.parallax.parallax_operator import (
+    bilinear_symmetry_error,
+    central_directional_derivative,
+    linearity_error,
+)
+from infra.vast.parallax.parallax_tasks import ConfirmationFirewallError, FrozenTaskBank
+from infra.vast.parallax.parallax_towers import key_role, replacement_plan
+from infra.vast.parallax.preflight import MAX_PREFLIGHT_MINUTES
+from infra.vast.parallax.download_inventory import _required
+from infra.vast.parallax.populate_cache import ACK, populate
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -193,3 +205,88 @@ def test_runtime_activation_refuses_wrong_hash(tmp_path: Path) -> None:
     bundle.write_bytes(b"not a runtime")
     with pytest.raises(ValueError, match="SHA mismatch"):
         activate(bundle, "0" * 64, tmp_path / "target")
+
+
+def test_frozen_entities_include_both_parent_fusion_jumps_and_later_models() -> None:
+    entities = frozen_entities(MATRIX)
+    roles = {(row.lineage, row.role, row.repo) for row in entities}
+    assert ("pg1_pi", "vision_parent_candidate", "google/siglip-so400m-patch14-224") in roles
+    assert ("pg1_pi", "language_parent", "google/gemma-2b") in roles
+    assert ("pg1_pi", "fused", "google/paligemma-3b-pt-224") in roles
+    assert ("pg1_pi", "later_0", "lerobot/pi0_base") in roles
+    assert ("pg2", "vision_parent_candidate", "google/siglip-so400m-patch14-224") in roles
+    assert ("pg2", "language_parent", "google/gemma-2-2b") in roles
+    assert ("pg2", "fused", "google/paligemma2-3b-pt-224") in roles
+
+
+def test_confirmation_bank_is_unreadable_without_bound_arm_freeze(tmp_path: Path) -> None:
+    manifest = tmp_path / "items.jsonl"
+    manifest.write_text(
+        '\n'.join([
+            json.dumps({"split": "train", "task_id": "t", "item_id": "train"}),
+            json.dumps({"split": "confirmation_eval", "task_id": "t", "item_id": "sealed"}),
+        ]) + '\n',
+        encoding="utf-8",
+    )
+    seal = tmp_path / "confirmation.sha256"
+    seal.write_text("sealed-hash\n", encoding="utf-8")
+    bank = FrozenTaskBank(manifest, seal)
+    assert [row["item_id"] for row in bank.iter_discovery()] == ["train"]
+    with pytest.raises(ConfirmationFirewallError):
+        list(bank.iter_confirmation(arm_freeze=None))
+
+
+def test_planted_operator_identities() -> None:
+    matrix = ((2.0, 1.0), (1.0, 3.0))
+    apply = lambda vector: [
+        matrix[0][0] * vector[0] + matrix[0][1] * vector[1],
+        matrix[1][0] * vector[0] + matrix[1][1] * vector[1],
+    ]
+    assert bilinear_symmetry_error(apply, [1.0, 2.0], [-2.0, 0.5]) < 1e-12
+    assert linearity_error(apply, [1.0, 2.0], [-2.0, 0.5], 0.7) < 1e-12
+    quadratic = lambda point: point[0] ** 2 + 3.0 * point[1] ** 2
+    observed = central_directional_derivative(quadratic, [2.0, -1.0], [0.5, 2.0], 1e-5)
+    assert observed == pytest.approx(-10.0, rel=1e-9)
+
+
+def test_tower_replacement_never_crosses_fixed_interface() -> None:
+    shapes = {
+        "vision_tower.encoder.weight": (2, 2),
+        "multi_modal_projector.weight": (2, 2),
+        "language_model.layers.0.weight": (2, 2),
+    }
+    assert key_role("multi_modal_projector.weight") == "fixed_interface"
+    plan = replacement_plan(shapes, shapes, role="vision")
+    assert plan == {"vision_tower.encoder.weight": "replace"}
+
+
+def test_all_planted_adjudicator_branches() -> None:
+    assert graft_world(native_effect=2, graft_effect=2, repaired_effect=0, mde=1) == "PORTABLE"
+    assert graft_world(native_effect=2, graft_effect=0, repaired_effect=2, mde=1) == "REMAPPABLE"
+    assert graft_world(native_effect=2, graft_effect=0, repaired_effect=0, mde=1) == "CO_ADAPTED_OR_BRIDGE_DISABLED"
+    assert graft_world(native_effect=0, graft_effect=0, repaired_effect=0, mde=1) == "VOID_NO_NATIVE_RANGE"
+    assert operator_world(scalar_green=True, replay_green=True, behavioral_range=True) == "VALID"
+    assert operator_world(scalar_green=False, replay_green=True, behavioral_range=True) == "REDESIGN"
+    assert operator_world(scalar_green=True, replay_green=False, behavioral_range=True) == "SITE_LOCAL_VOID"
+    assert operator_world(scalar_green=True, replay_green=True, behavioral_range=False) == "VOID_NO_DIRECTIONAL_RANGE"
+
+
+def test_preflight_is_no_science_and_hard_capped() -> None:
+    assert MAX_PREFLIGHT_MINUTES == 30
+    text = (ROOT / "infra/vast/parallax/preflight.py").read_text(encoding="utf-8")
+    assert "NO_SCIENCE_PREFLIGHT" in text
+    assert "huggingface_hub" not in text
+    assert "snapshot_download" not in text
+
+
+def test_download_inventory_excludes_duplicate_weight_formats() -> None:
+    assert _required("model-00001-of-00002.safetensors")
+    assert _required("tokenizer.json")
+    assert not _required("gemma-2b.gguf")
+    assert not _required("pytorch_model.bin")
+
+
+def test_model_cache_population_requires_gateway_acknowledgement(tmp_path: Path) -> None:
+    assert ACK == "POPULATE_DURABLE_CACHE_ON_GATEWAY"
+    with pytest.raises(PermissionError, match="refusing cache mutation"):
+        populate(tmp_path / "missing.json", tmp_path / "cache", acknowledge="no")

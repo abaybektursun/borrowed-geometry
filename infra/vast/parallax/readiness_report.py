@@ -46,7 +46,21 @@ def build_report(root: Path) -> dict[str, Any]:
     genealogy_path = cross / "results/readiness/genealogy_config_2026-07-15.json"
     storage_path = cross / "results/readiness/storage_rehearsal_2026-07-15.json"
     image_gpu_path = cross / "results/readiness/image_h100_smoke_2026-07-15.json"
+    planted_path = cross / "results/readiness/planted_preflight_2026-07-15.json"
+    download_path = cross / "results/readiness/download_inventory_2026-07-15.json"
+    durable_active_path = cross / "results/readiness/durable_volume_active_2026-07-15.json"
+    runtime_bundle_path = cross / "results/readiness/runtime_bundle_2026-07-15.json"
+    model_cache_path = cross / "results/readiness/model_cache_2026-07-15.json"
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
+    required_preflight = [
+        root / "infra/vast/parallax/parallax_entities.py",
+        root / "infra/vast/parallax/parallax_tasks.py",
+        root / "infra/vast/parallax/parallax_operator.py",
+        root / "infra/vast/parallax/parallax_towers.py",
+        root / "infra/vast/parallax/parallax_adjudicate.py",
+        root / "infra/vast/parallax/preflight.py",
+        root / "infra/vast/parallax_run.py",
+    ]
 
     matrix = yaml.safe_load(matrix_path.read_text(encoding="utf-8"))
     matrix_text = matrix_path.read_text(encoding="utf-8")
@@ -54,6 +68,11 @@ def build_report(root: Path) -> dict[str, Any]:
     genealogy = _json_or_none(genealogy_path)
     storage = _json_or_none(storage_path)
     image_gpu = _json_or_none(image_gpu_path)
+    planted = _json_or_none(planted_path)
+    download = _json_or_none(download_path)
+    durable_active = _json_or_none(durable_active_path)
+    runtime_bundle = _json_or_none(runtime_bundle_path)
+    model_cache = _json_or_none(model_cache_path)
     checks: dict[str, dict[str, Any]] = {}
 
     def check(name: str, green: bool, evidence: Any, detail: str) -> None:
@@ -195,6 +214,72 @@ def build_report(root: Path) -> dict[str, Any]:
         not freeze_errors,
         {"manifest": str(freeze_path.relative_to(root)), "errors": freeze_errors},
         "Every frozen scientific and execution artifact must still match its registered bytes.",
+    )
+    check(
+        "executable_preflight_entrypoints",
+        all(path.is_file() and path.stat().st_size > 0 for path in required_preflight),
+        [str(path.relative_to(root)) for path in required_preflight],
+        "A no-science runner and planted-testable first-six-hour primitives must exist before any H100 rental.",
+    )
+    source_hash_errors: list[str] = []
+    if not planted or planted.get("status") != "GREEN":
+        source_hash_errors.append("planted evidence missing or red")
+    else:
+        for name, expected in planted.get("source_sha256", {}).items():
+            path = root / "infra/vast/parallax" / name
+            if not path.is_file() or sha256_file(path) != expected:
+                source_hash_errors.append(f"stale planted evidence: {name}")
+    check(
+        "planted_preflight_gates",
+        not source_hash_errors,
+        {"report": str(planted_path.relative_to(root)), "errors": source_hash_errors},
+        "All planted branches and mathematical identities must pass against the current source bytes.",
+    )
+    check(
+        "download_and_disk_projection",
+        bool(
+            download
+            and download.get("status") == "GREEN"
+            and float(download.get("projection", {}).get("projected_disk_fraction", 1.0)) < 0.80
+        ),
+        str(download_path.relative_to(root)),
+        "Pinned file metadata and a conservative first-six-hour disk projection must fit below 80% of requested scratch.",
+    )
+    check(
+        "active_durable_volume",
+        bool(
+            durable_active
+            and durable_active.get("status") == "GREEN"
+            and float(durable_active.get("capacity_gb", 0)) >= 4000
+            and durable_active.get("provider") == "vast.ai"
+        ),
+        str(durable_active_path.relative_to(root)),
+        "The dedicated >=4 TB Vast volume must be active before an H100 is rented.",
+    )
+    check(
+        "runtime_bundle_on_durable_store",
+        bool(
+            runtime_bundle
+            and runtime_bundle.get("status") == "GREEN"
+            and runtime_bundle.get("sha256")
+            and int(runtime_bundle.get("bundle_bytes", 0)) > 0
+        ),
+        str(runtime_bundle_path.relative_to(root)),
+        "The exact runtime must already be content-addressed on durable storage; installation on H100 is forbidden.",
+    )
+    check(
+        "model_cache_on_durable_store",
+        bool(
+            model_cache
+            and model_cache.get("status") == "GREEN"
+            and model_cache.get("provider") == "vast.ai"
+            and model_cache.get("location") == "persistent_volume"
+            and int(model_cache.get("verified_bytes", 0))
+            == int((download or {}).get("required_cache_bytes", -1))
+            and model_cache.get("content_manifest_sha256")
+        ),
+        str(model_cache_path.relative_to(root)),
+        "Every exact pinned model byte must be downloaded and verified on the durable Vast volume before H100 time starts.",
     )
 
     red = [name for name, row in checks.items() if row["status"] != "GREEN"]

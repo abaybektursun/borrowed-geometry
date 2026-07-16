@@ -1,5 +1,10 @@
 {
   "checks": {
+    "active_durable_volume": {
+      "detail": "The dedicated >=4 TB Vast volume must be active before an H100 is rented.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/durable_volume_active_2026-07-15.json",
+      "status": "RED"
+    },
     "checkpoint_revisions_pinned": {
       "detail": "Every referenced checkpoint must be a full commit SHA before weights download.",
       "evidence": "studies/lineage/cross-lineage/results/readiness/genealogy_config_2026-07-15.json",
@@ -30,9 +35,27 @@
       },
       "status": "GREEN"
     },
+    "download_and_disk_projection": {
+      "detail": "Pinned file metadata and a conservative first-six-hour disk projection must fit below 80% of requested scratch.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/download_inventory_2026-07-15.json",
+      "status": "GREEN"
+    },
     "durable_store_rehearsal": {
       "detail": "A disposable volume must survive destroy/re-attach with exact bytes and leave no paid resources.",
       "evidence": "studies/lineage/cross-lineage/results/readiness/storage_rehearsal_2026-07-15.json",
+      "status": "GREEN"
+    },
+    "executable_preflight_entrypoints": {
+      "detail": "A no-science runner and planted-testable first-six-hour primitives must exist before any H100 rental.",
+      "evidence": [
+        "infra/vast/parallax/parallax_entities.py",
+        "infra/vast/parallax/parallax_tasks.py",
+        "infra/vast/parallax/parallax_operator.py",
+        "infra/vast/parallax/parallax_towers.py",
+        "infra/vast/parallax/parallax_adjudicate.py",
+        "infra/vast/parallax/preflight.py",
+        "infra/vast/parallax_run.py"
+      ],
       "status": "GREEN"
     },
     "h100_image_smoke": {
@@ -67,6 +90,24 @@
       "evidence": "studies/lineage/cross-lineage/results/readiness/vast_market_2026-07-15.json",
       "status": "GREEN"
     },
+    "model_cache_on_durable_store": {
+      "detail": "Every exact pinned model byte must be downloaded and verified on the durable Vast volume before H100 time starts.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json",
+      "status": "RED"
+    },
+    "planted_preflight_gates": {
+      "detail": "All planted branches and mathematical identities must pass against the current source bytes.",
+      "evidence": {
+        "errors": [],
+        "report": "studies/lineage/cross-lineage/results/readiness/planted_preflight_2026-07-15.json"
+      },
+      "status": "GREEN"
+    },
+    "runtime_bundle_on_durable_store": {
+      "detail": "The exact runtime must already be content-addressed on durable storage; installation on H100 is forbidden.",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/runtime_bundle_2026-07-15.json",
+      "status": "RED"
+    },
     "task_and_data_manifests": {
       "detail": "Frozen task/data manifests must be materialized and pass split, balance, target, and contamination audits.",
       "evidence": {
@@ -83,11 +124,14 @@
       "status": "GREEN"
     }
   },
-  "created_utc": "2026-07-16T01:53:46.516461+00:00",
-  "decision": "GO_H100_PREFLIGHT_ONLY",
+  "created_utc": "2026-07-16T02:03:59.522905+00:00",
+  "decision": "NO_GO_H100",
   "program": "parallax",
   "red_checks": [
-    "h100_image_smoke"
+    "h100_image_smoke",
+    "active_durable_volume",
+    "runtime_bundle_on_durable_store",
+    "model_cache_on_durable_store"
   ],
   "schema_version": 1
 }

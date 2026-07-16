@@ -17,6 +17,8 @@ one all-region, on-demand H100.
   envelope. Crossing hour six requires a valid, content-hashed `GO` packet.
 - Startup installs nothing. Any package or CUDA mismatch is a failed image and
   stops before a model or dataset is loaded.
+- The dashboard remains `NO_GO_H100` until the active 4 TB Vast volume contains
+  both the hashed Linux runtime and the complete, exact-revision model cache.
 
 ## Local read-only audit
 
@@ -39,3 +41,19 @@ built OCI image or as one content-addressed bundle built once on the persistent
 gateway. Installing or downloading packages on the H100 is forbidden. The runtime is not launchable until
 its digest, full `pip freeze`, `pip check`, H100 smoke output, and PG1/PG2 model
 contract checks are captured in readiness evidence.
+
+The one-command H100 action is deliberately limited to environment, mounted
+storage, and already-cached model verification:
+
+```bash
+python -m infra.vast.parallax_run \
+  --matrix studies/lineage/cross-lineage/config/parallax_matrix.yaml \
+  --lock infra/vast/parallax/requirements.lock \
+  --cache-root /parallax/cache/huggingface \
+  --durable-root /parallax \
+  --output /parallax/evidence/h100-preflight.json \
+  --require-h100
+```
+
+It has a hard 30-minute ceiling, performs no science, and contains no download
+path. A cache miss is a refusal, not a reason to install on the H100.

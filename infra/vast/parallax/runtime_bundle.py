@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,8 @@ from .artifacts import atomic_json, sha256_file
 
 
 def build(repo_root: Path, output_dir: Path) -> dict[str, object]:
+    if platform.system() != "Linux" or platform.machine() not in {"x86_64", "amd64"}:
+        raise RuntimeError("runtime bundle must be built on a Linux amd64 Vast gateway")
     lock = repo_root / "infra/vast/parallax/requirements.lock"
     if output_dir.exists():
         raise FileExistsError(f"refusing to overwrite runtime output: {output_dir}")
@@ -53,6 +56,14 @@ def build(repo_root: Path, output_dir: Path) -> dict[str, object]:
             env=environment,
         ).stdout
         (metadata / "pip-freeze.txt").write_text(freeze, encoding="utf-8")
+        check = subprocess.run(
+            [sys.executable, "-m", "pip", "check"],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=environment,
+        ).stdout
+        (metadata / "pip-check.txt").write_text(check, encoding="utf-8")
         subprocess.run(
             [
                 sys.executable,
@@ -80,12 +91,14 @@ def build(repo_root: Path, output_dir: Path) -> dict[str, object]:
         manifest = {
             "schema_version": 1,
             "created_utc": datetime.now(timezone.utc).isoformat(),
+            "status": "GREEN",
             "platform": "linux/amd64",
             "base_image": "vastai/base-image:cuda-13.1.2-auto",
             "base_image_digest": "sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749",
             "requirements_sha256": sha256_file(lock),
             "bundle": bundle.name,
             "bundle_sha256": digest,
+            "sha256": digest,
             "bundle_bytes": bundle.stat().st_size,
             "installation_location": "persistent Vast gateway only",
             "h100_action": "verify_sha256_and_extract_no_pip_no_internet",

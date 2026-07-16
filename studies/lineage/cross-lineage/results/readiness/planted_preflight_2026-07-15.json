@@ -1,0 +1,42 @@
+{
+  "checks": {
+    "both_fusion_jumps": {
+      "pg1_pi": true,
+      "pg2": true
+    },
+    "central_difference": -10.000000000021103,
+    "confirmation_refusal": true,
+    "entity_count": 9,
+    "graft_branches": [
+      "CO_ADAPTED_OR_BRIDGE_DISABLED",
+      "PORTABLE",
+      "REMAPPABLE",
+      "VOID_NO_NATIVE_RANGE"
+    ],
+    "linearity_error": 0.0,
+    "operator_branches": [
+      "REDESIGN",
+      "SITE_LOCAL_VOID",
+      "VALID",
+      "VOID_NO_DIRECTIONAL_RANGE"
+    ],
+    "preflight_max_minutes": 30,
+    "projector_fixed": true,
+    "symmetry_error": 0.0,
+    "tower_plan": {
+      "vision_tower.w": "replace"
+    }
+  },
+  "created_utc": "2026-07-16T02:01:33.040225+00:00",
+  "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+  "schema_version": 1,
+  "source_sha256": {
+    "parallax_adjudicate.py": "ac31f674fdacd99c6ecd8539ecd9b63b361b12c714f5e01d71b74adcde17a233",
+    "parallax_entities.py": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b",
+    "parallax_operator.py": "aea1c513e3962d6a45cd666c6c3b0c5e773bf8c984f579f5a493041fe95ac798",
+    "parallax_tasks.py": "538178f205a3c6961e49a6084c6f3f367778ae8e5a96233fd6abee13648b8daa",
+    "parallax_towers.py": "6c4371f261a05c2f383f2d28ade1fee1eb7caafe84d6e1c94aed98dd886b2f9a",
+    "preflight.py": "10a7edc631e0976cc38edccb2517e0bde02ee81782e1388049b1c574fe9c15bc"
+  },
+  "status": "GREEN"
+}
