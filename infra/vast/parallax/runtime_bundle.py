@@ -60,21 +60,26 @@ def build(
         shutil.copy2(lock, metadata / "requirements.lock")
         environment = dict(os.environ)
         environment["PYTHONPATH"] = os.pathsep.join([str(site), str(repo_root)])
-        freeze = subprocess.run(
+        freeze_process = subprocess.run(
             [sys.executable, "-m", "pip", "list", "--path", str(site), "--format", "freeze"],
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
-            env=environment,
-        ).stdout
+        )
+        if freeze_process.returncode != 0:
+            raise RuntimeError(f"pip list failed: {freeze_process.stderr.strip()}")
+        freeze = freeze_process.stdout
         (metadata / "pip-freeze.txt").write_text(freeze, encoding="utf-8")
-        check = subprocess.run(
+        check_process = subprocess.run(
             [sys.executable, "-m", "pip", "check"],
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             env=environment,
-        ).stdout
+        )
+        if check_process.returncode != 0:
+            raise RuntimeError(f"pip check failed: {check_process.stdout.strip()} {check_process.stderr.strip()}")
+        check = check_process.stdout
         (metadata / "pip-check.txt").write_text(check, encoding="utf-8")
         subprocess.run(
             [

@@ -15,7 +15,7 @@
     },
     "runtime_builder": {
       "path": "infra/vast/parallax/runtime_bundle.py",
-      "sha256": "565ca21c23de69da287717f065bbf460dfd6c449387d8e38116cd6c1bf4dd079"
+      "sha256": "69db7449b327cda317d99ab218fdaed7b60926c002de22149754d1effee36bb7"
     },
     "sidecar_smoke": {
       "path": "infra/vast/parallax/pi_sidecar_smoke.py",
