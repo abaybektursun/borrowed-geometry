@@ -76,6 +76,21 @@ def _run_idempotent_ssh(
     )
 
 
+def _require_worker_image_capabilities(ssh: list[str]) -> dict[str, Any]:
+    required = ("bash", "python3", "rsync", "ssh", "sha256sum")
+    command = (
+        "set -eu; command -v " + " ".join(required) + " >/dev/null; "
+        "python3 -c 'import hashlib,json,os,pathlib'"
+    )
+    completed = _run([*ssh, command], check=False)
+    if completed.returncode != 0:
+        stderr = completed.stderr.decode("utf-8", errors="replace").strip()
+        raise LifecycleError(
+            "worker image failed the frozen live command gate: " + stderr[-300:]
+        )
+    return {"status": "GREEN", "required_commands": list(required)}
+
+
 def _json_output(completed: subprocess.CompletedProcess[bytes]) -> Any:
     text = completed.stdout.decode("utf-8").strip()
     if not text:
@@ -401,7 +416,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     lifecycle_h100 = spec.get("lifecycle_worker_kind") == "h100"
     if spec.get("h100_research_authorized") is True or lifecycle_h100:
         worker_query = (
-            "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
+            "cpu_arch=amd64 gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
             f"reliability>=0.98 disk_space>={int(spec['h100_disk_gb'])} duration>=4 "
             "rentable=true rented=false static_ip=true direct_port_count>=2"
         )
@@ -413,7 +428,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     else:
         minimum_reliability = float(spec.get("nonresearch_min_reliability", 0.98))
         worker_query = (
-            f"num_gpus=1 reliability>={minimum_reliability:g} disk_space>={int(spec['h100_disk_gb'])} "
+            f"cpu_arch=amd64 num_gpus=1 reliability>={minimum_reliability:g} disk_space>={int(spec['h100_disk_gb'])} "
             "rentable=true rented=false static_ip=true direct_port_count>=2"
         )
         worker_rule = "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"
@@ -835,6 +850,7 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if not 5 <= finalization_timeout <= 300:
         raise LifecycleError("final result salvage must have a bounded timeout")
     if spec.get("paid_launch_authorized") is True:
+        _validate_worker_image_contract(root, spec)
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -942,6 +958,42 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("research lifecycle spec lacks its exact GO launch packet")
         validate_lifecycle_launch_packet(packet_path, repo_root=root, verify_evidence=True)
     return spec
+
+
+def _validate_worker_image_contract(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    contract = spec.get("worker_image_contract", {})
+    reference = str(spec.get("worker_image", ""))
+    if not reference or contract.get("reference") != reference:
+        raise LifecycleError("paid worker image is not bound to its exact contract")
+    repository, separator, digest = reference.partition("@sha256:")
+    if not repository or separator != "@sha256:" or len(digest) != 64:
+        raise LifecycleError("paid worker image must use an exact sha256 digest reference")
+    try:
+        int(digest, 16)
+    except ValueError as error:
+        raise LifecycleError("paid worker image digest is malformed") from error
+    if contract.get("architecture") != "amd64" or contract.get("manifest_sha256") != digest:
+        raise LifecycleError("paid worker image architecture or manifest digest is not exact")
+    compressed_bytes = int(contract.get("compressed_bytes", 0))
+    maximum_bytes = int(contract.get("maximum_compressed_bytes", 0))
+    if compressed_bytes <= 0 or maximum_bytes <= 0 or compressed_bytes > maximum_bytes:
+        raise LifecycleError("paid worker image exceeds its frozen compressed-size gate")
+    if contract.get("required_live_commands") != ["bash", "python3", "rsync", "ssh", "sha256sum"]:
+        raise LifecycleError("paid worker image live command gate is incomplete")
+    binding = contract.get("registry_receipt", {})
+    receipt_path = root / str(binding.get("path", ""))
+    if not receipt_path.is_file() or sha256_file(receipt_path) != binding.get("sha256"):
+        raise LifecycleError("paid worker image registry receipt is missing or changed")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if (
+        receipt.get("status") != "GREEN_REGISTRY_MANIFEST"
+        or receipt.get("reference") != reference
+        or receipt.get("architecture") != "amd64"
+        or receipt.get("manifest_sha256") != digest
+        or int(receipt.get("compressed_bytes", 0)) != compressed_bytes
+    ):
+        raise LifecycleError("paid worker image registry receipt does not match its contract")
+    return contract
 
 
 def _validate_live_control_evidence(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
@@ -1184,13 +1236,15 @@ def launch(
                 + worker_hard_stop_seconds
                 + 300
             )
+            gateway_image = str(spec.get("gateway_image", spec["image"]))
+            worker_image = str(spec.get("worker_image", spec["image"]))
             gateway_arguments = [
-                "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
+                "--image", gateway_image, "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
                 "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
                 "--label", f"parallax-guard-{run_id}", "--onstart-cmd", _persist_instance_label_onstart(),
             ]
             h100_arguments = [
-                "--image", str(spec["image"]), "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
+                "--image", worker_image, "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
                 "--cancel-unavail", "--label", f"parallax-worker-{run_id}",
                 "--onstart-cmd", _persist_instance_label_onstart(),
             ]
@@ -1312,6 +1366,7 @@ def launch(
                 ),
             )
             h100_id = int(h100_create["new_contract"])
+            worker_capabilities = _require_worker_image_capabilities(h100_bootstrap_ssh)
             h100_local_secret = f"{remote_bootstrap}/h100-local-lifecycle.key"
             _write_remote_secret(
                 h100_bootstrap_ssh,
@@ -1457,6 +1512,8 @@ def launch(
                 "market_receipt_sha256": sha256_file(market_path),
                 "gateway_hourly_price": market["selected_gateway"].get("dph_total"),
                 "worker_hourly_price": market["selected_worker"].get("dph_total"),
+                "worker_image": worker_image,
+                "worker_capability_preflight": worker_capabilities,
                 "secrets_logged": False,
                 "local_controller_required_after_arm": False,
                 "local_bootstrap_reaper": local_reaper_receipt,

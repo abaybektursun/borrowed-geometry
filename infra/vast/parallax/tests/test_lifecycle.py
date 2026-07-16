@@ -27,6 +27,7 @@ from infra.vast.parallax.guarded_launch import (
     _ssh_base,
     _regenerate_remote_instance_api_key,
     _regenerated_instance_credential_shell,
+    _require_worker_image_capabilities,
     _wait_instance_stopped,
     _validate_live_control_evidence,
     _validated_bootstrap_ssh_key,
@@ -147,6 +148,18 @@ def test_idempotent_arm_marker_retries_transient_ssh_only_within_bound():
     ):
         assert _run_idempotent_ssh(["ssh", "worker"], "touch /tmp/armed").returncode == 0
     assert run.call_count == 2
+
+
+def test_worker_image_capability_gate_fails_before_release():
+    failed = subprocess.CompletedProcess([], 127, b"", b"rsync: not found")
+    with (
+        patch("infra.vast.parallax.guarded_launch._run", return_value=failed) as run,
+        pytest.raises(LifecycleError, match="live command gate"),
+    ):
+        _require_worker_image_capabilities(["ssh", "worker"])
+    command = run.call_args.args[0][-1]
+    assert "command -v bash python3 rsync ssh sha256sum" in command
+    assert "import hashlib,json,os,pathlib" in command
 
 
 def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
@@ -774,12 +787,12 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_v25_baseline_revokes_every_paid_mode_after_v11_red():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
+def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     assert spec["lifecycle_worker_kind"] == "non_h100"
     assert spec["h100_research_authorized"] is False
@@ -791,33 +804,37 @@ def test_v25_baseline_revokes_every_paid_mode_after_v11_red():
         require_paid_authorization(spec, mode="control")
 
 
-def test_v26_authorizes_exactly_one_v12_non_h100_normal_path_plant():
+def test_v26_paid_packet_cannot_replay_after_exact_image_gate_lands():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
-    spec = validate_frozen_spec(ROOT, spec_path)
-    require_paid_authorization(spec, mode="launch")
-    assert spec["lifecycle_worker_kind"] == "non_h100"
-    assert spec["h100_research_authorized"] is False
-    assert spec["one_shot_authorization"]["id"].endswith("normal-path")
-    assert spec["authorized_job_spec"]["path"].endswith("job_v12.json")
-    with pytest.raises(LifecycleError, match="revoked"):
-        require_paid_authorization(spec, mode="inspect")
-    with pytest.raises(LifecycleError, match="revoked"):
-        require_paid_authorization(spec, mode="control")
+    with pytest.raises(LifecycleError, match="exact contract"):
+        validate_frozen_spec(ROOT, spec_path)
 
 
 def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     policy = spec["policy"]
-    assert policy["maximum_provider_loading_seconds"] == 600
+    assert policy["maximum_provider_loading_seconds"] == 300
     assert policy["guardian_poll_seconds"] == 5.0
     assert policy["maximum_worker_prearm_seconds"] == 60
     assert policy["maximum_worker_hard_stop_seconds"] == 150
-    assert spec["clock_semantics"]["provider_listing_outage_after_discovery"].startswith("ASSUME_BILLABLE")
+    assert spec["worker_image"].endswith(spec["worker_image_contract"]["manifest_sha256"])
+    assert spec["worker_image_contract"]["compressed_bytes"] <= 1_500_000_000
+
+
+def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
+    payload = json.loads(source.read_text())
+    payload["paid_launch_authorized"] = True
+    payload["worker_image"] = "vastai/base-image:stock-ubuntu24.04-py312-2026-06-15"
+    candidate = tmp_path / "mutable-image.json"
+    candidate.write_text(json.dumps(payload))
+    with pytest.raises(LifecycleError, match="exact contract"):
+        validate_frozen_spec(ROOT, candidate)
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -948,6 +965,7 @@ def test_nonresearch_worker_uses_same_direct_connectivity_gate_as_h100():
 
     with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
         receipt = select_live_offers(spec=spec, volume_id=44)
+    assert "cpu_arch=amd64" in receipt["worker_query"]
     assert "static_ip=true" in receipt["worker_query"]
     assert "direct_port_count>=2" in receipt["worker_query"]
 
@@ -1110,6 +1128,8 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     spec, job, market = _launch_spec_and_job()
     spec["h100_research_authorized"] = False
     spec["lifecycle_worker_kind"] = "h100"
+    spec["gateway_image"] = "example/gateway@sha256:" + "a" * 64
+    spec["worker_image"] = "example/worker@sha256:" + "b" * 64
     spec_path = tmp_path / "spec.json"
     job_path = tmp_path / "job.json"
     spec_path.write_text("{}\n")
@@ -1124,6 +1144,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     vast_calls = []
     run_calls = []
     creation_order = []
+    creation_arguments = []
     ready_timeouts = []
     guardian_started = False
     _MockLocalReaper.armed = False
@@ -1132,6 +1153,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         nonlocal guardian_started
         assert _MockLocalReaper.armed, "gateway was created before the detached local reaper"
         creation_order.append(offer_id)
+        creation_arguments.append(_arguments)
         if offer_id == 10:
             return {"new_contract": 101, "instance_api_key": "gateway-key", "success": True}
         assert guardian_started, "H100 was created before the independent gateway guardian"
@@ -1192,6 +1214,8 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert packet["relay_ssh_public_key_id"] == 88
     assert packet["scoped_lifecycle_api_key_id"] == 99
     assert creation_order == [10, 20]
+    assert creation_arguments[0][1] == spec["gateway_image"]
+    assert creation_arguments[1][1] == spec["worker_image"]
     assert ready_timeouts == [60, 90]
     assert guardian_started is True
     supervisor_index = next(
@@ -1203,6 +1227,10 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         if any("execution-release.marker" in str(value) for value in arguments)
     )
     assert supervisor_index < release_index
+    assert any(
+        any("command -v bash python3 rsync ssh sha256sum" in str(value) for value in arguments)
+        for arguments in run_calls
+    )
     assert packet["local_bootstrap_reaper"]["status"] == "HANDED_OFF_TO_REMOTE_GUARDIAN"
     assert output.is_file()
     assert vast_calls == []
