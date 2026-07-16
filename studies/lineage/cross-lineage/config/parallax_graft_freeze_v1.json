@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "program": "parallax",
+  "stage": "shared_siglip_zero_shot_graft_discovery",
+  "status": "FROZEN_BEFORE_DISCOVERY",
+  "freeze_id": "parallax-graft-freeze-v1",
+  "created_utc": "2026-07-16T07:31:53Z",
+  "source_commit": "776c4ae",
+  "claim_boundary": "The shared coordinate-compatible SigLIP bridge licenses only vision-tower grafts and within-host normalized retained fractions. A zero-shot failure remains remappable-or-coadapted until connector-only repair.",
+  "artifacts": {
+    "config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_graft_discovery_v1.yaml",
+      "sha256": "c9ecd9b96ce7de8662efee7b449e3f2fc57491d054fb7fdd06736a002eb288f6"
+    },
+    "common": {
+      "path": "infra/vast/parallax/graft_common.py",
+      "sha256": "c7b2bf86a9b1fe8e413564582e17968742a2bdf7b16436d2ba68ae28d9568e1a"
+    },
+    "runner": {
+      "path": "infra/vast/parallax/graft_discovery.py",
+      "sha256": "43c048753205f555235f481971ff0eb63f25c5bf423d1c0d9f9bb5aaed0d3212"
+    },
+    "gateway_rehearsal_runner": {
+      "path": "infra/vast/parallax/graft_gateway_rehearsal.py",
+      "sha256": "38f20c443007b40646ddbc85cc31c40bf1a92bf2ad736c93a52d352ea0001321"
+    }
+  },
+  "prerequisites": {
+    "hour6_packet_sha256": "827fc2b037204b858fe626e1ec65e03b8dd95c546b936729075db1ad2816cbaa",
+    "g0_packet_sha256": "60f2128207e23756f719122196ffb15aa452041e9da3ebbb6c92c3338759e736",
+    "task_content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+    "task_items_sha256": "a193a82a738fc0fe82775e1b0713299496f213067653858cd41967ebebbc2c7a"
+  },
+  "pre_discovery_gates": {
+    "local_planted_tests": "59_GREEN",
+    "task_audit": {
+      "status": "GREEN",
+      "packet_sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2"
+    },
+    "cheap_vast_gateway_rehearsal": {
+      "status": "GREEN_NO_SCIENCE_REHEARSAL",
+      "gpu": "NVIDIA GeForce RTX 3060",
+      "packet_sha256": "6475105fbc74d7c53165357b2d00a5d1e6d1c34468039882c0838041cbe10c37",
+      "discovery_items_read": 0,
+      "confirmation_items_read": 0,
+      "native_identity_exact": true,
+      "vision_tensor_keys": 437,
+      "vision_tensor_elements": 412442352,
+      "fixed_interface_parameters_unchanged": 166
+    }
+  },
+  "provider": "vast.ai",
+  "h100_policy": {
+    "select_cheapest_suitable_reliable_h100_at_launch": true,
+    "repeat_no_science_preflight_on_new_instance": true,
+    "new_model_downloads_after_cache_gate": "forbidden",
+    "connector_training": "forbidden_until_content_hashed_discovery_packet"
+  }
+}
