@@ -42,7 +42,13 @@ Executed state on 2026-07-16:
   independently selected `0.0003` amplitude: the full-prefix positive control failed both frozen
   null gates, so no image-slot or prompt/BOS location claim and no G2 escalation is licensed;
 - this VOID does not reverse the earlier PG2 green result at `0.001`. One separately frozen
-  `0.001` rescue on a wholly fresh panel is the only licensed way to reopen localization.
+  `0.001` rescue on a wholly fresh panel was the only licensed way to reopen localization;
+- that one-shot rescue is now `DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE`: full-prefix sensitive
+  perturbations beat both nulls above the conservative MDE, while image slots and prompt/BOS slots
+  are each positive but sub-MDE and neither dominates;
+- this supporting-lineage result licenses one full-prefix scalar G2 instrumentation cell only. It
+  does not reopen PG1, transfer to pi, license image-semantic language, or authorize an operator
+  atlas.
 
 The result packet, independent recomputation, and visual gate are under
 [`results/parallax_graft_discovery_v1`](results/parallax_graft_discovery_v1/).
@@ -57,3 +63,8 @@ result memo, and visual are under
 [`results/parallax_pg2_localization_calibration_v1`](results/parallax_pg2_localization_calibration_v1/)
 and
 [`results/parallax_pg2_localization_confirmation_v1`](results/parallax_pg2_localization_confirmation_v1/).
+The fixed-`0.001` rescue preflights, raw confirmation, independent recomputation, result memo, and
+visual are under
+[`results/parallax_pg2_localization_rescue_preflight_v1`](results/parallax_pg2_localization_rescue_preflight_v1/)
+and
+[`results/parallax_pg2_localization_rescue_confirmation_v1`](results/parallax_pg2_localization_rescue_confirmation_v1/).

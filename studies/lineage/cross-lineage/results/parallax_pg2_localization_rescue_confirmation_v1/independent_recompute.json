@@ -1,0 +1,80 @@
+{
+  "branch": "license_one_full_prefix_scalar_g2_instrumentation_cell_only",
+  "claim_boundary": "token_positions_only_not_image_content_semantics",
+  "config_sha256": "a3cb41df95c29752645d7de5df16f726e03872b976466b6035dacf39b1144e30",
+  "confirmation_sha256": "d17215bae7bbc922565fb68ab7972e0e5f3dc1256b15855e2c0a5275264b4788",
+  "created_utc": "2026-07-16T10:59:02.014501+00:00",
+  "frozen_mde_nats": 0.021652735769748688,
+  "integrity": {
+    "hook_calls": 64,
+    "identity": {
+      "anchor_sha256": "16187876024a27893135a020b7ff68a1328a5cf563ba8d6a477d3f633a02f209",
+      "hook_calls": {
+        "observe": 1,
+        "zero_add": 1
+      },
+      "observational_exact": true,
+      "status": "GREEN",
+      "zero_add_exact": true
+    },
+    "max_relative_per_token_norm_error": 0.0002524032320460136,
+    "max_relative_total_energy_error": 0.00031412835232913494,
+    "parameter_versions": {
+      "count": 727,
+      "status": "GREEN"
+    }
+  },
+  "interpretation": "full_prefix_range_replicates; image_and_prompt_partitions_are_each_positive_but_below_mde; distribution_or_interaction_is_unresolved",
+  "schema_version": 1,
+  "selected_amplitude": 0.001,
+  "status": "GREEN_INDEPENDENT_RECOMPUTE",
+  "verdict": {
+    "frozen_mde_nats": 0.021652735769748688,
+    "full_prefix_replication_green": true,
+    "gates": {
+      "full_rotated": {
+        "effect_over_mde": 1.2255488388369478,
+        "mean_effect_nats": 0.02653648518025875,
+        "negative_familywise_lower": -0.04150705018546432,
+        "negative_green": false,
+        "positive_familywise_lower": 0.012663619173690677,
+        "positive_green": true
+      },
+      "full_white": {
+        "effect_over_mde": 1.2879079107598597,
+        "mean_effect_nats": 0.027886729687452316,
+        "negative_familywise_lower": -0.04629941744497046,
+        "negative_green": false,
+        "positive_familywise_lower": 0.011302185454405846,
+        "positive_green": true
+      },
+      "image": {
+        "effect_over_mde": 0.5563481765244491,
+        "mean_effect_nats": 0.012046460062265396,
+        "negative_familywise_lower": -0.023319705610629172,
+        "negative_green": false,
+        "positive_familywise_lower": 0.0009164815768599511,
+        "positive_green": false
+      },
+      "image_minus_prompt": {
+        "effect_over_mde": -0.17463597415302076,
+        "mean_effect_nats": -0.0037813466042280197,
+        "negative_familywise_lower": -0.016232812008820475,
+        "negative_green": false,
+        "positive_familywise_lower": -0.022430964978411794,
+        "positive_green": false
+      },
+      "prompt": {
+        "effect_over_mde": 0.7309841506774698,
+        "mean_effect_nats": 0.015827806666493416,
+        "negative_familywise_lower": -0.03106700578937307,
+        "negative_green": false,
+        "positive_familywise_lower": 0.0011700622737407685,
+        "positive_green": false
+      }
+    },
+    "items": 32,
+    "semantic_claim_licensed": false,
+    "status": "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE"
+  }
+}

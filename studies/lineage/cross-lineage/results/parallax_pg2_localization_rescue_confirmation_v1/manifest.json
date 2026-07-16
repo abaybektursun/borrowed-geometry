@@ -1,0 +1,13 @@
+{
+  "created_utc": "2026-07-16T10:56:35.279046+00:00",
+  "entries": [
+    {
+      "bytes": 172977,
+      "path": "confirmation.json",
+      "sha256": "d17215bae7bbc922565fb68ab7972e0e5f3dc1256b15855e2c0a5275264b4788"
+    }
+  ],
+  "schema_version": 1,
+  "stage": "pg2_prefix_position_localization_rescue_confirmation",
+  "status": "GREEN_CONTENT_HASHED"
+}
