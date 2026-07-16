@@ -380,3 +380,27 @@ def test_localization_rescue_preflight_is_zero_science_and_rejects_overlap() -> 
     assert '!= 0.001' in source
     assert '"consumed_v1_overlap"' in source
     assert '"confirmation_items_evaluated"' not in source
+
+
+def test_localization_rescue_source_contract_is_exact() -> None:
+    import hashlib
+
+    contract = json.loads(
+        (
+            ROOT
+            / "studies/lineage/cross-lineage/config/"
+            "parallax_pg2_localization_rescue_source_contract_v1.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert contract["stage"] == "pg2_prefix_position_localization_rescue"
+    for row in contract["entries"]:
+        path = ROOT / row["path"]
+        assert path.stat().st_size == row["bytes"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+    paths = {row["path"] for row in contract["entries"]}
+    assert "infra/vast/parallax/localization_rescue_confirm.py" in paths
+    assert "infra/vast/parallax/localization_rescue_preflight.py" in paths
+    assert (
+        "studies/lineage/cross-lineage/config/"
+        "parallax_pg2_localization_rescue_confirmation_freeze_v1.json"
+    ) in paths
