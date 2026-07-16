@@ -7,24 +7,29 @@ one all-region, on-demand H100.
 
 ## Refusal boundary
 
-As of execution freeze v42, every manual and paid launch path is revoked. Research
-compute is `NO_GO` until the normal lifecycle path and a separate stopped-volume
-reattach are both green. The guarded
-launcher selects the live offer itself; it does not accept offer IDs from a
-caller, and future H100 scopes therefore use the literal cheapest suitable
-all-region H100 visible at the moment of creation.
+Lifecycle v13 is live-proven on Vast: the exact stock-image command gate passed,
+the job exited zero, all three frozen artifacts (2,752,640 bytes) were durable,
+STOP was confirmed 0.64 seconds after the durable manifest, DESTROY followed,
+and a separately created gateway reattached the volume and reverified every
+byte and terminal receipt. A planted first-final-sync timeout was contained by
+the frozen second attempt; teardown did not begin until the missing file was
+copied and hashed. The account returned to zero after both the launch and the
+inspection.
 
-Lifecycle v7 proved exact stopped-disk recovery, but its normal teardown path
-failed. V8--v11 then failed closed before job release while exposing bootstrap
-faults. V11 identified the final clock error: the guardian counted Vast's
-unbilled `Loading` state against the paid-worker pre-arm budget. The frozen v25
-redesign separates a bounded 600-second provider-loading clock from a
-nonrenewable 60-second billable pre-arm clock. The latter begins at the first
-non-`Loading` or unknown provider interval; recovered `Loading` pauses it but
-never erases accumulated uncertain exposure. Provider polling is rate-limited
-to five seconds, and the full transition interval is conservatively charged to
-the billable budget. Ninety-six tests and twelve planted branches are green,
-but the redesigned normal path has not yet been live-proven.
+This success does not itself authorize research compute. The current post-v13
+freeze revokes launch, inspection, control-probe, H100, GPU-work, and science
+paths until a new content-hashed smoke-only packet is audited. The guarded
+launcher selects the live offer itself; it does not accept offer IDs from a
+caller, and any future H100 scope must therefore use the literal cheapest
+suitable all-region H100 visible at creation time.
+
+The guardian separates Vast's unbilled `Loading` phase from a nonrenewable
+60-second billable pre-arm clock. The latter begins at the first non-`Loading`
+or unknown provider interval; recovered `Loading` pauses it but never erases
+accumulated uncertain exposure. Provider polling is bounded at five seconds,
+and uncertain transition intervals are charged conservatively. The lifecycle
+suite has 102 passing tests, including green and planted non-zero inspection
+account audits.
 
 The control plane readies the cheap persistent-volume gateway before creating
 any worker, uses an exact-ID dedicated relay key accepted by Vast's SSH proxy,
@@ -50,6 +55,11 @@ The terminal ordering is fixed:
 3. Request worker `DESTROY` to remove scratch storage.
 4. Fsync the lifecycle receipt to the volume.
 5. Destroy the gateway from its per-instance API key.
+
+A separate inspection command is also fail-closed: after its gateway receives
+STOP and DESTROY, it waits for account-zero, persists that audit, and rewrites
+the inspection verdict to `RED_ACCOUNT_NOT_ZERO` instead of returning success
+if any paid instance remains.
 
 If durability is unproven, the system never destroys the only copy: it stops
 the worker and preserves its disk. If the supervisor hangs or dies, the

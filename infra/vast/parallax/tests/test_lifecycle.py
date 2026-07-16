@@ -35,6 +35,7 @@ from infra.vast.parallax.guarded_launch import (
     _validated_scoped_lifecycle_api_key,
     launch,
     LocalBootstrapReaper,
+    inspect_persisted_run,
     probe_gateway_controls,
     require_paid_authorization,
     scoped_deadman_command,
@@ -787,13 +788,13 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v28.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json"
     validate_frozen_spec(ROOT, spec)
 
 
 def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
-    spec = validate_frozen_spec(ROOT, spec_path)
+    spec = json.loads(spec_path.read_text())
     assert spec["lifecycle_worker_kind"] == "non_h100"
     assert spec["h100_research_authorized"] is False
     with pytest.raises(LifecycleError, match="revoked"):
@@ -810,9 +811,9 @@ def test_v26_paid_packet_cannot_replay_after_exact_image_gate_lands():
         validate_frozen_spec(ROOT, spec_path)
 
 
-def test_v28_authorizes_one_exact_stock_image_v13_plant():
+def test_v28_historically_authorized_one_exact_stock_image_v13_plant():
     path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v28.json"
-    spec = validate_frozen_spec(ROOT, path)
+    spec = json.loads(path.read_text())
     require_paid_authorization(spec, mode="launch")
     assert spec["worker_image"].endswith(spec["worker_image_contract"]["manifest_sha256"])
     assert spec["authorized_job_spec"]["path"].endswith("job_v13.json")
@@ -820,7 +821,7 @@ def test_v28_authorizes_one_exact_stock_image_v13_plant():
 
 
 def test_current_spec_separates_unbilled_loading_from_short_billable_prearm():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     policy = spec["policy"]
     assert policy["maximum_provider_loading_seconds"] == 300
@@ -843,7 +844,7 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
@@ -1364,3 +1365,110 @@ def test_gateway_control_probe_fails_closed_if_account_is_not_zero(tmp_path: Pat
     ):
         probe_gateway_controls(root=ROOT, spec_path=spec_path, volume_id=44, output=output)
     assert json.loads(output.read_text())["status"] == "RED_ACCOUNT_NOT_ZERO"
+
+
+@pytest.mark.parametrize("active_instances", [0, 1])
+def test_volume_inspection_persists_and_enforces_account_zero_after_gateway_cleanup(
+    tmp_path: Path, active_instances: int
+):
+    spec, job, market = _launch_spec_and_job()
+    spec["paid_launch_authorized"] = False
+    spec["paid_inspection_authorized"] = True
+    spec["authorized_job_spec"] = {"path": "job.json", "sha256": "ignored-by-mock"}
+    spec["policy"]["inspection_deadman_seconds"] = 180
+    job["expected_artifacts"] = {
+        "result/result.json": {"bytes": 7, "sha256": "a" * 64}
+    }
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text("{}\n")
+    claim = tmp_path / "claim.json"
+    claim.write_text("{}\n")
+    lifecycle_key = tmp_path / "lifecycle.key"
+    lifecycle_key.write_text("endpoint-scoped-secret\n")
+    output_dir = tmp_path / "inspection"
+    verification = {"status": "GREEN", "errors": []}
+    manifest = {
+        "entries": [
+            {"path": path, "bytes": row["bytes"], "sha256": row["sha256"]}
+            for path, row in job["expected_artifacts"].items()
+        ]
+    }
+    run_calls = []
+    vast_calls = []
+
+    class Lease:
+        def __init__(self, _ssh): pass
+        def close(self): pass
+
+    class Reaper:
+        def __init__(self, *_args, **_kwargs): pass
+        def handoff(self, *, run_id, target):
+            return {"status": "HANDED_OFF", "run_id": run_id, "target": target}
+        def release_to_reap(self): pass
+
+    completed = subprocess.CompletedProcess([], 0, b"", b"")
+
+    def run(arguments, **_kwargs):
+        run_calls.append(arguments)
+        destination = Path(str(arguments[-1]))
+        is_scp = arguments[0] == "scp"
+        if is_scp and destination.name == "reattach-verification.json":
+            destination.write_text(json.dumps(verification))
+        elif is_scp and destination.name == "manifest.json":
+            destination.write_text(json.dumps(manifest))
+        elif is_scp and destination.name == "receipt.json":
+            destination.write_text(json.dumps({"status": "DURABLE_AND_DESTROYED"}))
+        return completed
+
+    with (
+        patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
+        patch("infra.vast.parallax.guarded_launch.validate_job_spec", return_value=job),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
+        patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap"),
+        patch(
+            "infra.vast.parallax.guarded_launch._validated_scoped_lifecycle_api_key",
+            return_value=(lifecycle_key, 99),
+        ),
+        patch("infra.vast.parallax.guarded_launch._create_instance", return_value={"new_contract": 404}),
+        patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
+        patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
+        patch("infra.vast.parallax.guarded_launch._normalized_lifecycle_archive"),
+        patch("infra.vast.parallax.guarded_launch._run", side_effect=run),
+        patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
+        patch(
+            "infra.vast.parallax.guarded_launch._wait_account_zero",
+            return_value={
+                "active_instances": active_instances,
+                "instance_ids": [404] if active_instances else [],
+                "query_succeeded": True,
+            },
+        ),
+        patch("infra.vast.parallax.guarded_launch.LocalBootstrapReaper", Reaper),
+    ):
+        if active_instances:
+            with pytest.raises(LifecycleError, match="account to zero"):
+                inspect_persisted_run(
+                    root=tmp_path,
+                    spec_path=spec_path,
+                    volume_id=44,
+                    run_id="unit-inspection",
+                    output_dir=output_dir,
+                )
+        else:
+            packet = inspect_persisted_run(
+                root=tmp_path,
+                spec_path=spec_path,
+                volume_id=44,
+                run_id="unit-inspection",
+                output_dir=output_dir,
+            )
+            assert packet["status"] == "GREEN"
+
+    audit = json.loads((output_dir / "final-account-audit.json").read_text())
+    persisted = json.loads((output_dir / "inspection.json").read_text())
+    assert audit["active_instances"] == active_instances
+    assert persisted["final_account_audit"]["active_instances"] == active_instances
+    assert persisted["status"] == ("RED_ACCOUNT_NOT_ZERO" if active_instances else "GREEN")
+    assert ("stop", "instance", "404") in vast_calls
+    assert ("destroy", "instance", "404") in vast_calls

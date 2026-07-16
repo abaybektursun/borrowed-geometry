@@ -1700,6 +1700,7 @@ def inspect_persisted_run(
         reaper: LocalBootstrapReaper | None = None
         reaper_handed_off = False
         reaper_receipt: dict[str, Any] | None = None
+        packet: dict[str, Any] | None = None
         try:
             reaper_run_id = f"inspect-{run_id}"
             reaper = LocalBootstrapReaper(
@@ -1843,6 +1844,21 @@ def inspect_persisted_run(
                 _vast("destroy", "instance", str(instance_id), check=False)
             if reaper is not None and not reaper_handed_off:
                 reaper.release_to_reap()
+            audit = _wait_account_zero()
+            atomic_json(output_dir / "final-account-audit.json", audit)
+            account_is_zero = bool(
+                audit.get("query_succeeded")
+                and audit.get("active_instances") == 0
+            )
+            if packet is not None:
+                packet["final_account_audit"] = audit
+                if not account_is_zero:
+                    packet["status"] = "RED_ACCOUNT_NOT_ZERO"
+                atomic_json(output_dir / "inspection.json", packet)
+            if sys.exc_info()[0] is None and not account_is_zero:
+                raise LifecycleError(
+                    "volume inspection cleanup did not return Vast account to zero"
+                )
 
 
 def main() -> int:
