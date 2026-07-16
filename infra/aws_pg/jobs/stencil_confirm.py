@@ -93,7 +93,7 @@ def main():
     _w()
 
     with tm.stage("base_refs"):
-        bctx = SS.make_battery_ctx(proc, roster)
+        bctx = SS.make_battery_ctx(proc, roster, n_vqa=64, n_coco=48)   # multimodal composite = vqa+coco
         base_battery = SS.battery_probe(model, proc, device, bctx)
         base_subj = {}
         for s in conf_subjects:
@@ -106,6 +106,7 @@ def main():
     # forget_at_tau[arm][(subject,seed)] = interp forgetting to τ* along the arm's own trajectory
     forget_at_tau = {arm: {} for arm in arms}
     cells = []
+    rep["cells"] = cells                      # incremental — a crash keeps the trained cell results
     for s in conf_subjects:
         tr_rows, _, evh = SS.subject_train_eval(mmlu[s]["test"])
         for seed in seeds:
@@ -116,7 +117,8 @@ def main():
                     cell = SS.adapt_and_eval(
                         model, proc, device, arm=arm, banks=banks, rank=r_eff, alpha=max(r_eff, 1),
                         subject_rows=tr_rows, eval_hashes=evh, bctx=bctx, base_battery=base_battery,
-                        base_subj_acc=base_subj[s]["acc"], weights=weights, seed=seed)
+                        base_subj_acc=base_subj[s]["acc"], weights=weights, seed=seed,
+                        checkpoint_fracs=(0.33, 0.66, 1.0))
                 traj = cell["trajectory"]
                 gains = [t["task_gain"] for t in traj]
                 forgets = [t["forgetting"] for t in traj]
@@ -127,7 +129,6 @@ def main():
                               "trajectory": traj, "degenerate": cell["degenerate"]})
                 print(f"[conf] {arm} {s} s{seed}: forget@τ*={fT}", flush=True)
                 _w()
-    rep["cells"] = cells
 
     # ---- paired excesses over the (subject, seed) cells reaching τ* ------------------------
     import numpy as np
@@ -154,9 +155,10 @@ def main():
         # mean(A − B); we want mean(other − sus) → A=other, B=sus (>0 ⇒ sus forgets less ⇒ map wins)
         return _paired_boot(ga, gb)
 
-    E_adapt = paired("energy", "susceptibility")           # forget(energy) − forget(sus) > 0 ⇒ map wins
-    sus_vs_random = paired("random", "susceptibility")
-    sus_vs_shuffle = paired("susceptibility_shuffle", "susceptibility")
+    _null = {"E": None, "ci_lo": None, "ci_hi": None, "n": 0, "insufficient": True, "not_run": True}
+    E_adapt = paired("energy", "susceptibility") if "energy" in arms else _null   # >0 ⇒ map wins
+    sus_vs_random = paired("random", "susceptibility") if "random" in arms else _null
+    sus_vs_shuffle = paired("susceptibility_shuffle", "susceptibility") if "susceptibility_shuffle" in arms else _null
     rep["E_adapt"], rep["sus_vs_random"], rep["sus_vs_shuffle"] = E_adapt, sus_vs_random, sus_vs_shuffle
 
     # per-subject E_adapt (cross-task replication, Fig 8)
@@ -173,7 +175,7 @@ def main():
     rep["per_subject_E_adapt"] = per_subject
 
     # structure_beats_random: sus OR energy beats random at τ*
-    energy_vs_random = paired("random", "energy")
+    energy_vs_random = paired("random", "energy") if ("random" in arms and "energy" in arms) else _null
     structure_beats_random = ((sus_vs_random.get("ci_lo") or -1) > 0
                               or (energy_vs_random.get("ci_lo") or -1) > 0)
 
