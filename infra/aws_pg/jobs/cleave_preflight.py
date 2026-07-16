@@ -23,7 +23,12 @@ import json
 import os
 import pathlib
 
-PPL_ANCHOR_TOL = 0.5
+# The anchor is the invcore-FUNC artifact value and is measured at n_seq=N_PPL_BATTERY (120) — the
+# ppl of a DIFFERENT window count is a different quantity, so the gate must match the anchor's own
+# n_seq or it compares apples to oranges. Tolerance is STENCIL's proven 5% RELATIVE: the failure this
+# gate exists to catch (sdpa's mishandled prefix-LM mask → 36.8 vs 22.4) is a 64% error, so 5%
+# discriminates it with room to spare (`reference_paligemma_sdpa_wrong_forward`).
+PPL_REL_TOL = 0.05
 WIRE_GAIN_TOL = 0.02        # |install − trained| task-gain (accuracy points, absolute)
 WIRE_FORGET_TOL = 0.02      # |install − trained| composite forgetting (relative units)
 
@@ -65,11 +70,13 @@ def main():
         model, proc, layers, sha, base_ppl = CLS.load_model("/tmp/cleave")
     rep["pinned_sha"] = sha
     with tm.stage("ppl_anchor"):
-        from infra.pg import inherit_pg1 as IP
-        pp = IP.ppl_gate(model, proc, device, n_seq=64)
-    rep["ppl_anchor"] = {"measured": pp["ppl"], "pinned": base_ppl}
-    assert abs(pp["ppl"] - base_ppl) <= PPL_ANCHOR_TOL, \
-        f"base ppl drifted: {pp['ppl']:.3f} vs pinned {base_ppl:.3f} — the forward is wrong"
+        from infra.pg import inherit_pg1 as IP  # noqa: F401  (battery loaders below)
+        pp = SPS.safe_ppl_gate(model, proc, device, n_seq=CLS.N_PPL_BATTERY)
+    rel = abs(pp["ppl"] - base_ppl) / base_ppl
+    rep["ppl_anchor"] = {"measured": pp["ppl"], "pinned": base_ppl, "rel_err": rel,
+                         "n_seq": CLS.N_PPL_BATTERY, "tol": PPL_REL_TOL}
+    assert rel < PPL_REL_TOL, \
+        f"base ppl {pp['ppl']:.3f} != anchor {base_ppl:.3f} (rel {rel:.3f}) — the forward is wrong"
     _w()
 
     # ---- banks ---------------------------------------------------------------------------

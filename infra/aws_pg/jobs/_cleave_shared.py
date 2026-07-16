@@ -21,6 +21,7 @@ from __future__ import annotations
 from infra.aws_pg.jobs._stencil_shared import (  # noqa: F401  (substrate reused verbatim, A-CLEAVE-1)
     D,
     N_LAYERS,
+    N_PPL_BATTERY,
     RECIPE,
     S3_BUCKET,
     SEED,
