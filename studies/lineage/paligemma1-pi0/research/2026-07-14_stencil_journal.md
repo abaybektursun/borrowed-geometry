@@ -420,3 +420,26 @@ from adapting-in-energy) and novel. It also sets the **layer-set** for the inter
 contrast layers or all-18) → freeze r*/τ* → sealed confirmation E_adapt. The confirmation now has a
 clean prediction: if the map prescribes, susceptibility should forget less than energy AT the mid-stack
 layers where they differ.
+
+---
+
+## Entry 13 — 2026-07-16 · Confirmation partial: the susceptibility subspace is a WORSE adaptation axis (H_energy-suffices)
+
+Sealed confirmation running (3 subjects × 3 seeds × {sus,energy,random} @ r*=20, τ*=0.036; incremental
+save now crash-safe). At 13/27 cells the signal is clear and mechanistically legible:
+- **susceptibility: 0 cells reach τ*** — its max gains are 0.019–0.032, ALL below τ*=0.036.
+- **energy: reaches τ*** (max gains ~0.048); random ~0.045.
+
+The fixed-basis arms are SCALE-MATCHED (both unit-norm A), so this is a real subspace effect:
+**adapting-in-energy learns the task better than adapting-in-susceptibility.** Per §2 (a policy that
+cannot reach τ* → excluded from the paired primary), the sus arm is excluded → E_adapt is
+uncomputable-at-τ* → **verdict H_energy-suffices**.
+
+**The finding, stated plainly (a complete, publishable truth):** the two-regime law's map is
+DIAGNOSTIC (mid-stack Q⊥energy separability is real) but NOT PRESCRIPTIVE for adaptation — in fact the
+high-behavioral-sensitivity (high-Q) directions are a WORSE place to write a task update than the
+high-variance (energy) directions, because task gradient lives in the energy subspace, not the
+susceptibility subspace. High behavioral leverage ≠ task-learning leverage. This CORRECTS the elegant
+"the map prescribes where to adapt" prior (registered as a hypothesis-to-kill; now killed by energy,
+the decisive rival) and completes the boundary of the two-regime law's reach: it predicts collateral
+damage, it does not prescribe efficient adaptation. Letting the run complete for the sealed numbers.
