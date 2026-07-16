@@ -235,3 +235,45 @@ Frozen artifacts:
 
 The one-shot launch claim is absent at freeze time. This authorization licenses one cheap
 non-H100 compatibility probe only. It licenses no H100, model, data, training, science, or retry.
+
+## 2026-07-16 22:52 UTC — public runtime image cold-pull path rejected
+
+Status: `RED_PROVIDER_LOADING_TIMEOUT_NO_RUNTIME_ADJUDICATION`
+
+The guarded launcher consumed the one-shot claim and reselected the same cheapest qualifying
+all-region worker: offer 26497017, an RTX A2000 in Denmark at $0.06148148/hour with
+`cuda_max_good=13.0`. The volume gateway was instance 45123679; the worker was 45123693.
+
+The exact 3,037,857,720-byte compressed image did not become runnable inside the frozen 600-second
+provider-loading window. The dominant 2,874,255,856-byte layer downloaded and reached `Verifying
+Checksum`, but the instance remained in `loading`. The gateway guardian set the worker's intended
+state to stopped at the deadline. The launcher observed no running state and made zero SSH attempts.
+
+This result does **not** say the Python runtime is incompatible. The command gate was never reached,
+the probe script never ran, and no import was adjudicated. The exact conclusion is narrower and
+operationally important: cold-pulling this public 3.04 GB image on the cheapest qualifying Vast host
+is not a viable next staging mechanism under the frozen zero-waste bound.
+
+Safety behavior was green:
+
+- execution release was never reached;
+- GPU work, model reads, and data reads were all zero;
+- the structured failure packet was written locally;
+- automatic retry remained false and the claim is consumed;
+- STOP-before-DESTROY cleanup ran for worker and gateway;
+- the final Vast account audit returned zero active instances.
+
+Claim-to-final-packet wall time was 707.17 seconds. Estimated gateway elapsed cost is about $0.01967.
+The worker remained in provider `loading`; no exact worker or bandwidth invoice is available, so no
+exact total-cost claim is made.
+
+Evidence and revoked baseline:
+
+- `results/readiness/parallax_runtime_image_probe_v1_launch.json`
+- `results/readiness/parallax_runtime_image_probe_v1_launch.market.json`
+- `results/readiness/parallax_runtime_image_probe_v1_red.json`
+- `config/parallax_vast_lifecycle_spec_v34.json`
+
+Decision: do not replay v1 or merely extend its timeout. The next design must materially change the
+staging mechanism: a substantially smaller runtime payload or a runtime/model image prepositioned
+outside paid compute, with qualification off-H100. `NO-GO_H100` remains in force.

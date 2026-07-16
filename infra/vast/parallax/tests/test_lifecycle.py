@@ -921,7 +921,7 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json"
     validate_frozen_spec(ROOT, spec)
 
 
@@ -953,8 +953,8 @@ def test_v28_historically_authorized_one_exact_stock_image_v13_plant():
     assert spec["h100_research_authorized"] is False
 
 
-def test_current_probe_spec_separates_loading_from_prearm_and_filters_host_driver():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
+def test_current_post_probe_red_spec_revokes_paid_paths_and_preserves_confound_bounds():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     policy = spec["policy"]
     assert policy["maximum_provider_loading_seconds"] == 600
@@ -963,6 +963,7 @@ def test_current_probe_spec_separates_loading_from_prearm_and_filters_host_drive
     assert policy["maximum_worker_hard_stop_seconds"] == 150
     assert spec["nonresearch_min_cuda"] == 13.0
     assert spec["h100_research_authorized"] is False
+    assert spec["paid_launch_authorized"] is False
     assert spec["worker_image"].endswith(spec["worker_image_contract"]["manifest_sha256"])
     assert spec["worker_image_contract"]["compressed_bytes"] <= 3_100_000_000
 
@@ -979,7 +980,7 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json"
     payload = json.loads(source.read_text())
     payload["scope"] = "future_h100_unit"
     payload["paid_launch_authorized"] = True
