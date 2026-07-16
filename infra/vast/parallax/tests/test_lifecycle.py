@@ -10,10 +10,12 @@ import pytest
 
 from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
+    _json_output,
     launch,
     select_live_offers,
     ttl_onstart,
     validate_frozen_spec,
+    wait_ready,
 )
 from infra.vast.parallax.lifecycle_planted_gate import run as run_plants
 from infra.vast.parallax.lifecycle_launch_packet import validate_lifecycle_launch_packet
@@ -58,6 +60,20 @@ def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
     assert "VAST_API_KEY" not in stop + destroy
     assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
     assert subprocess.run(["bash", "-n", "-c", destroy], check=False).returncode == 0
+
+
+def test_cleanup_parser_tolerates_vast_non_json_output():
+    completed = subprocess.CompletedProcess(["vastai"], 0, b"{'success': True}\n", b"")
+    assert _json_output(completed) == "{'success': True}"
+
+
+def test_bootstrap_detects_instance_disappearing_after_provider_guard():
+    with (
+        patch("infra.vast.parallax.guarded_launch._show_instance", side_effect=[{"actual_status": "loading"}, None]),
+        patch("infra.vast.parallax.guarded_launch.time.sleep"),
+        pytest.raises(LifecycleError, match="disappeared"),
+    ):
+        wait_ready(123, timeout_seconds=5)
 
 
 def test_runtime_policy_rejects_slow_mirroring_and_path_escape():
@@ -395,6 +411,7 @@ def _launch_spec_and_job():
         "gateway_disk_gb": 10,
         "h100_disk_gb": 100,
         "volume_mount": "/volume",
+        "h100_research_authorized": True,
         "policy": {
             "bootstrap_timeout_seconds": 60,
             "bootstrap_orphan_grace_seconds": 30,
@@ -440,6 +457,7 @@ def test_bootstrap_failure_destroys_every_created_instance_and_key(tmp_path: Pat
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
         patch("infra.vast.parallax.guarded_launch._register_ephemeral_ssh_key", side_effect=register),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
+        patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
         pytest.raises(LifecycleError, match="planted worker"),
     ):

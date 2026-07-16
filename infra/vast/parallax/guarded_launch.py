@@ -41,7 +41,12 @@ def _json_output(completed: subprocess.CompletedProcess[bytes]) -> Any:
     text = completed.stdout.decode("utf-8").strip()
     if not text:
         return None
-    return json.loads(text)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        # Some Vast CLI mutations print Python-style dictionaries or prose
+        # even under --raw. Cleanup callers must never crash while parsing it.
+        return text
 
 
 def ttl_onstart(*, action: str, seconds: int) -> str:
@@ -166,8 +171,13 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
 def wait_ready(instance_id: int, *, timeout_seconds: int, poll_seconds: float = 2.0) -> dict[str, Any]:
     deadline = time.monotonic() + timeout_seconds
     terminal = {"exited", "unknown", "offline"}
+    observed = False
     while time.monotonic() < deadline:
         row = _show_instance(instance_id)
+        if row is not None:
+            observed = True
+        elif observed:
+            raise LifecycleError(f"instance {instance_id} disappeared during bootstrap")
         status = (row or {}).get("actual_status")
         if status == "running":
             return row or {}
@@ -175,6 +185,28 @@ def wait_ready(instance_id: int, *, timeout_seconds: int, poll_seconds: float = 
             raise LifecycleError(f"instance {instance_id} entered terminal bootstrap state {status}")
         time.sleep(poll_seconds)
     raise LifecycleError(f"instance {instance_id} did not become ready before bootstrap timeout")
+
+
+def wait_ssh(instance_id: int, key: Path, *, timeout_seconds: int, poll_seconds: float = 2.0) -> dict[str, Any]:
+    """Require a real SSH command; Vast's `running` state alone is not ready."""
+    deadline = time.monotonic() + timeout_seconds
+    terminal = {"exited", "unknown", "offline"}
+    observed = False
+    while time.monotonic() < deadline:
+        row = _show_instance(instance_id)
+        if row is not None:
+            observed = True
+        elif observed:
+            raise LifecycleError(f"instance {instance_id} disappeared during SSH bootstrap")
+        status = (row or {}).get("actual_status")
+        if status in terminal:
+            raise LifecycleError(f"instance {instance_id} entered terminal bootstrap state {status}")
+        if status == "running":
+            probe = _run([*_ssh_base(row, key), "true"], check=False)
+            if probe.returncode == 0:
+                return row
+        time.sleep(poll_seconds)
+    raise LifecycleError(f"instance {instance_id} never accepted SSH before bootstrap timeout")
 
 
 def _ssh_base(row: dict[str, Any], key: Path) -> list[str]:
@@ -330,31 +362,43 @@ def launch(
             bootstrap_orphan_grace = int(policy["bootstrap_orphan_grace_seconds"])
             gateway_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"]) + 300
             h100_ttl = int(policy["bootstrap_timeout_seconds"]) + int(policy["maximum_runtime_seconds"])
-            gateway_create = _create_instance(
-                gateway_offer_id,
-                [
-                    "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
-                    "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
-                    "--label", f"parallax-guard-{run_id}", "--onstart-cmd",
-                    ttl_onstart(action="destroy", seconds=gateway_ttl) + " "
-                    + bootstrap_guard_onstart(action="destroy", seconds=bootstrap_orphan_grace),
-                ],
-            )
+            gateway_arguments = [
+                "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
+                "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
+                "--label", f"parallax-guard-{run_id}", "--onstart-cmd",
+                ttl_onstart(action="destroy", seconds=gateway_ttl) + " "
+                + bootstrap_guard_onstart(action="destroy", seconds=bootstrap_orphan_grace),
+            ]
+            h100_arguments = [
+                "--image", str(spec["image"]), "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
+                "--cancel-unavail", "--label", f"parallax-h100-{run_id}", "--onstart-cmd",
+                ttl_onstart(action="stop", seconds=h100_ttl) + " "
+                + bootstrap_guard_onstart(action="stop", seconds=bootstrap_orphan_grace),
+            ]
+
+            def create_and_wait(offer_id: int, arguments: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+                response = _create_instance(offer_id, arguments)
+                instance_id = int(response["new_contract"])
+                created.append(instance_id)
+                row = wait_ssh(
+                    instance_id,
+                    private_key,
+                    timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
+                )
+                return response, row
+
+            if spec.get("h100_research_authorized") is True:
+                # The gateway is cheap and must be ready before expensive H100
+                # billing starts, so H100 setup can flow directly into work.
+                gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
+                h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
+            else:
+                # A rehearsal worker may spend minutes pulling an image (Vast
+                # does not bill loading). Do not pay an idle gateway meanwhile.
+                h100_create, h100_row = create_and_wait(h100_offer_id, h100_arguments)
+                gateway_create, gateway_row = create_and_wait(gateway_offer_id, gateway_arguments)
             gateway_id = int(gateway_create["new_contract"])
-            created.append(gateway_id)
-            h100_create = _create_instance(
-                h100_offer_id,
-                [
-                    "--image", str(spec["image"]), "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
-                    "--label", f"parallax-h100-{run_id}", "--onstart-cmd",
-                    ttl_onstart(action="stop", seconds=h100_ttl) + " "
-                    + bootstrap_guard_onstart(action="stop", seconds=bootstrap_orphan_grace),
-                ],
-            )
             h100_id = int(h100_create["new_contract"])
-            created.append(h100_id)
-            gateway_row = wait_ready(gateway_id, timeout_seconds=int(policy["bootstrap_timeout_seconds"]))
-            h100_row = wait_ready(h100_id, timeout_seconds=int(policy["bootstrap_timeout_seconds"]))
             gateway_ssh = _ssh_base(gateway_row, private_key)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
@@ -499,12 +543,16 @@ def inspect_persisted_run(
                 gateway_offer_id,
                 [
                     "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
-                    "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
+                    "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
                     "--label", f"parallax-inspect-{run_id}", "--onstart-cmd", onstart,
                 ],
             )
             instance_id = int(created["new_contract"])
-            row = wait_ready(instance_id, timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]))
+            row = wait_ssh(
+                instance_id,
+                private_key,
+                timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
+            )
             ssh = _ssh_base(row, private_key)
             scp = _scp_base(row, private_key)
             archive = temporary_path / "lifecycle.tar.gz"

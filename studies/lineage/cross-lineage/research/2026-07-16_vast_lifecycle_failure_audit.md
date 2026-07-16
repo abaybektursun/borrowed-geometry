@@ -37,3 +37,19 @@ exceptions. The frozen live rehearsal writes multiple atomic artifacts over
 time on a cheap non-H100 worker. H100 research remains forbidden until those
 bytes restore exactly from the volume and both live instances disappear
 without the local controller performing teardown.
+
+## Live attempt v1
+
+The first cheap live rehearsal was correctly refused before its job ran. Vast
+reported the gateway as `running`, but real SSH connections were refused; the
+worker remained in image `loading`. The gateway's provider bootstrap guard did
+destroy it, and final account cleanup left zero instances and no unexpected
+SSH key. The attempt exposed three assumptions that local fixtures could not:
+provider `running` is not service readiness, cleanup output is not always JSON,
+and a non-research worker should finish its unbilled image-loading phase before
+the gateway is rented.
+
+Version 2 requires a successful SSH command, treats a previously observed
+instance disappearing as terminal, explicitly requests `cancel-unavail`, makes
+cleanup parsing nonthrowing, and creates the non-research worker before the
+gateway. This does not relax any durability or teardown gate.

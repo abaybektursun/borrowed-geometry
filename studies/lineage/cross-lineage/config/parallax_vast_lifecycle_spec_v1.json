@@ -11,6 +11,7 @@
   "h100_disk_gb": 100,
   "direct_vast_create_forbidden": true,
   "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
+  "nonresearch_creation_order": "worker_ready_then_gateway",
   "policy": {
     "bootstrap_timeout_seconds": 600,
     "bootstrap_orphan_grace_seconds": 90,
@@ -35,7 +36,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "f0c7998954b1fbba32ff471dd58ce05ae01cfd1f977b1c65a1577920db7283c9"
+      "sha256": "a8fb797a0d6ba0e46043a44d46bda3a6c45564196e8afaadcbdac0e18149de14"
     },
     "big_run_lifecycle_validator": {
       "path": "infra/vast/parallax/lifecycle_launch_packet.py",
@@ -47,8 +48,8 @@
     }
   },
   "authorized_job_spec": {
-    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v1.json",
-    "sha256": "a0d6eafa94e01b740647ba7514705c070651ec0569b76f1b181311b766f456bc"
+    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v2.json",
+    "sha256": "0e1a4f16aa9da47231e3961e3e91341ca262994bea829fcddcbec9d8be296957"
   },
   "secrets": {
     "account_wide_key_on_remote_machine": false,
@@ -68,7 +69,8 @@
     "unproven_durability_stops_compute_and_preserves_H100_disk",
     "gateway_watches_supervisor_and_stops_H100_on_stale_heartbeat",
     "gateway_self_destroys_after_its_volume_receipt_is_fsynced",
-    "bootstrap_failure_destroys_every_created_instance"
+    "bootstrap_failure_destroys_every_created_instance",
+    "nonresearch_image_loading_never_holds_an_idle_paid_gateway"
   ],
   "next_authorized_action": "ONE_CHEAP_NON_H100_LIVE_LIFECYCLE_REHEARSAL",
   "h100_research_authorized": false
