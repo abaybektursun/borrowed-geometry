@@ -161,9 +161,11 @@ def main():
     weights = {c: 1.0 for c in (retained or list(SS.MULTIMODAL_COMPONENTS))}
     rep["component_mean_forgetting"] = comp_mean
 
-    # range guards
-    ft_gain = max([frontier["full_ft"][rank]["gain"] for rank in ranks
-                   if "full_ft" in frontier and frontier["full_ft"][rank]["gain"] is not None] or [0.0])
+    # range guards. gain range = the BEST gain any unconstrained OR fixed-basis arm reaches (full_ft
+    # may be excluded from the scan; keying gain-range solely on full_ft would spuriously VOID).
+    gain_arms = [a for a in ("full_ft", "free_lora", "susceptibility", "energy") if a in frontier]
+    ft_gain = max([frontier[a][rank]["gain"] for a in gain_arms for rank in ranks
+                   if frontier[a][rank]["gain"] is not None] or [0.0])
     unc_forget = max([frontier[arm][rank]["forget"] for arm in ("full_ft", "free_lora") if arm in frontier
                       for rank in ranks if frontier[arm][rank]["forget"] is not None] or [0.0])
     gain_ok = ft_gain > DELTA_GAIN
