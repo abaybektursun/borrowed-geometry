@@ -229,7 +229,7 @@ def test_pilot_schedule_and_figure_stub_are_frozen_and_deterministic(tmp_path: P
 
 
 def test_pilot_bundle_imports_outside_worktree(tmp_path: Path):
-    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v1.json"
+    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v2.json"
     bundle = tmp_path / "pilot-bundle.tar.gz"
     receipt = tmp_path / "pilot-receipt.json"
     packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
@@ -246,7 +246,7 @@ def test_pilot_bundle_imports_outside_worktree(tmp_path: Path):
         [
             sys.executable,
             "-c",
-            "import infra.vast.parallax.training_pilot_cell; import infra.vast.parallax.training_pilot_figure",
+            "import infra.vast.parallax.training_pilot_preflight; import infra.vast.parallax.training_pilot_cell; import infra.vast.parallax.training_pilot_figure",
         ],
         cwd=extracted,
         env=environment,
