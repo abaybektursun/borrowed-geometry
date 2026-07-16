@@ -377,6 +377,33 @@ def test_adjudicate_protective_requires_every_leg():
         assert v["verdict"] == "H_diagnostic-only", f"{over} still returned {v['verdict']}"
 
 
+def test_target_grid_excludes_the_siglip_vision_tower():
+    """PaliGemma's SigLIP tower is ALSO `...encoder.layers.N.self_attn.{q,k,v}_proj`, so a name-only
+    match returns 207 = 126 + 27×3 instead of 126. Caught live by mark_grid_trainable's count assert
+    ('grid has 207 matrices, expected 126'). Without the filter, a text layer's Q bank would be
+    indexed by a VISION layer number and projected against a 1152-wide SigLIP matrix."""
+    from infra.pg.gauge_common import PROJ as _P
+
+    class _P2d:
+        ndim = 2
+
+    class _FakeModel:
+        def __init__(self, names):
+            self._n = names
+
+        def named_parameters(self):
+            return [(n, _P2d()) for n in self._n]
+
+    text = [f"language_model.model.layers.{L}.{'self_attn' if t in ('q_proj','k_proj','v_proj','o_proj') else 'mlp'}.{t}.weight"
+            for L in range(18) for t in _P]
+    vision = [f"vision_tower.vision_model.encoder.layers.{L}.self_attn.{t}.weight"
+              for L in range(27) for t in ("q_proj", "k_proj", "v_proj")]
+    assert len(text) == 126 and len(vision) == 81, (len(text), len(vision))
+    grid = CL._target_grid(_FakeModel(text + vision))
+    assert len(grid) == 126, f"grid picked up {len(grid)} matrices — the vision tower leaked back in"
+    assert not any("vision" in n for n in grid), "a vision-tower matrix is in the grid"
+
+
 def test_trained_set_is_exactly_what_the_surgery_can_rebuild():
     """A-CLEAVE-7: every param the natural update trains must be a key `build_decoder` rebuilds.
     STENCIL's mark_full_ft_trainable also trains the layernorm gains, which the surgery drops

@@ -317,13 +317,29 @@ def census_contrast(census):
 # ===========================================================================
 # 4. PROTECT-trained (T5) — learn in the complement of U_P, exactly.
 # ===========================================================================
+VISION_MARKERS = ("vision", "image", "siglip")
+
+
 def _target_grid(model):
-    """{param_name: (L, mtype)} for every decoder matrix in the 18×7 grid — the params a trained-off
-    run constrains. Mirrors `comwrite_surgery.grid_of` on named_parameters (weights, not state-dict)."""
+    """{param_name: (L, mtype)} for the 126 TEXT-decoder matrices — the params the natural update
+    trains and a trained-off run constrains. Mirrors `comwrite_surgery.grid_of` on named_parameters
+    (weights, not state-dict).
+
+    **The vision exclusion is load-bearing, not hygiene.** PaliGemma's SigLIP tower is also built from
+    `...vision_model.encoder.layers.N.self_attn.{q,k,v}_proj`, so a name-only match returns
+    **207 = 126 + 27 SigLIP layers × 3 colliding types** (SigLIP's other matrices are `out_proj` /
+    `fc1` / `fc2`, which do not collide). Without this filter `mark_grid_trainable` would train the
+    vision tower, and `layer_index` would index a TEXT layer's Q bank by a VISION layer number —
+    projecting a 1152-wide SigLIP matrix against a 2048-wide residual basis. `carry_c.py` solved the
+    same collision for state-dicts by scoping to `language_model`; this is that fix for parameters."""
     from infra.pg.gauge_common import layer_index, matrix_type
     out = {}
     for n, p in model.named_parameters():
-        if p.ndim == 2 and "layers." in n and any(f".{t}." in n for t in PROJ):
+        if p.ndim != 2 or "layers." not in n:
+            continue
+        if any(v in n.lower() for v in VISION_MARKERS):
+            continue
+        if any(f".{t}." in n for t in PROJ):
             out[n] = (layer_index(n), matrix_type(n))
     assert out, "no 18×7 grid params found on the model"
     return out
