@@ -119,6 +119,35 @@ def test_localization_amplitude_requires_full_readability_and_all_location_safet
     assert not result["diagnostics"]["0.003"]["usable"]
 
 
+def test_missing_unsafe_location_cell_marks_rung_ineligible_without_aborting_ladder() -> None:
+    rows = []
+    for amplitude in (0.0003, 0.001, 0.003):
+        for arm in ("full_sensitive", "image_sensitive", "prompt_sensitive"):
+            if amplitude == 0.003 and arm == "prompt_sensitive":
+                continue
+            rows.extend(
+                {
+                    "amplitude": amplitude,
+                    "arm": arm,
+                    "kl_nats": 0.005 if amplitude >= 0.001 else 0.0002,
+                    "per_token_activation_rms_fraction": amplitude,
+                }
+                for _ in range(8)
+            )
+    result = select_localization_amplitude(
+        rows,
+        [0.0003, 0.001, 0.003],
+        median_kl_min=0.001,
+        median_kl_max=0.05,
+        p90_kl_max=0.2,
+        per_token_fraction_max=0.005,
+    )
+    assert result["selected_amplitude"] == 0.001
+    skipped = result["diagnostics"]["0.003"]
+    assert not skipped["all_location_cells_evaluated"]
+    assert skipped["arms"]["prompt_sensitive"]["status"] == "SKIPPED_UNSAFE_OR_MISSING"
+
+
 def test_new_localization_panel_is_balanced_disjoint_and_content_hashed(tmp_path: Path) -> None:
     config = ROOT / "studies/lineage/cross-lineage/config/parallax_pg2_localization_v1.yaml"
     panel_root = tmp_path / "panel"

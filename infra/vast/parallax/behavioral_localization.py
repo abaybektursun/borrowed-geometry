@@ -49,16 +49,16 @@ def select_localization_amplitude(
             key = (float(amplitude), arm)
             if not values[key]:
                 complete = False
-                break
+                by_arm[arm] = {"status": "SKIPPED_UNSAFE_OR_MISSING"}
+                continue
             by_arm[arm] = {
+                "status": "EVALUATED",
                 "median_kl": _quantile(values[key], 0.5),
                 "p90_kl": _quantile(values[key], 0.9),
                 "max_per_token_activation_rms_fraction": max(per_token[key]),
             }
-        if not complete:
-            raise BehavioralGateError(f"localization amplitude ladder is incomplete: {amplitude}")
         full = by_arm["full_sensitive"]
-        usable = (
+        usable = complete and (
             median_kl_min <= full["median_kl"] <= median_kl_max
             and all(row["p90_kl"] <= p90_kl_max for row in by_arm.values())
             and all(
@@ -66,7 +66,11 @@ def select_localization_amplitude(
                 for row in by_arm.values()
             )
         )
-        diagnostics[str(amplitude)] = {"arms": by_arm, "usable": usable}
+        diagnostics[str(amplitude)] = {
+            "arms": by_arm,
+            "all_location_cells_evaluated": complete,
+            "usable": usable,
+        }
         if selected is None and usable:
             selected = float(amplitude)
     return {

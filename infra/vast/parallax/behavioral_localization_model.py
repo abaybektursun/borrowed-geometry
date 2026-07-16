@@ -88,10 +88,19 @@ def evaluate_localization(
             for amplitude in amplitudes:
                 per_token_fractions = scale * float(amplitude)
                 if bool((per_token_fractions > per_token_fraction_max).any()):
-                    raise BehavioralGateError(
-                        f"localized per-token amplitude exceeds ceiling: {arm} "
-                        f"{per_token_fractions.tolist()}"
+                    audits.append(
+                        {
+                            "arm": arm,
+                            "amplitude": float(amplitude),
+                            "status": "SKIPPED_UNSAFE_PER_TOKEN_AMPLITUDE",
+                            "max_per_token_activation_rms_fraction": float(
+                                per_token_fractions.max()
+                            ),
+                            "ceiling": per_token_fraction_max,
+                            "intervention_executed": False,
+                        }
                     )
+                    continue
                 field = make_field(
                     construction=construction,
                     sensitive_direction=sensitive_direction,
