@@ -45,7 +45,7 @@ LIFECYCLE_SOURCE_FILES = (
 SCOPED_LIFECYCLE_PERMISSIONS = {
     "api": {
         "instance_read": {"api.instances": {}},
-        "instance_write": {"api.instances": {}},
+        "instance_write": {"api.instance": {}},
     }
 }
 
@@ -470,13 +470,13 @@ def _validated_scoped_lifecycle_api_key(spec: dict[str, Any]) -> tuple[Path, int
         row for row in (rows if isinstance(rows, list) else [])
         if isinstance(row, dict)
         and int(row.get("id", -1)) == key_id
-        and row.get("name") == "parallax-lifecycle-v1"
+        and row.get("name") == spec.get("scoped_lifecycle_api_key_name")
     ]
     if not matches:
         matches = [
             row for row in flattened
             if int(row.get("id", -1)) == key_id
-            and row.get("name") == "parallax-lifecycle-v1"
+            and row.get("name") == spec.get("scoped_lifecycle_api_key_name")
         ]
     if len(matches) != 1:
         raise LifecycleError("scoped lifecycle API key id is not registered")
@@ -490,6 +490,8 @@ def _validate_scoped_key_binding(root: Path, spec: dict[str, Any]) -> tuple[Path
         spec.get("scoped_lifecycle_api_key_id", 0)
     ) <= 0:
         raise LifecycleError("lifecycle scope must bind one scoped lifecycle API key")
+    if spec.get("scoped_lifecycle_api_key_name") != "parallax-lifecycle-v2":
+        raise LifecycleError("lifecycle scope must bind the corrected v2 key name")
     key_receipt = spec.get("scoped_lifecycle_key_receipt", {})
     key_receipt_path = root / str(key_receipt.get("path", ""))
     if not key_receipt_path.is_file() or sha256_file(key_receipt_path) != key_receipt.get("sha256"):
@@ -497,6 +499,7 @@ def _validate_scoped_key_binding(root: Path, spec: dict[str, Any]) -> tuple[Path
     key_receipt_payload = json.loads(key_receipt_path.read_text(encoding="utf-8"))
     if (
         key_receipt_payload.get("api_key_id") != int(spec["scoped_lifecycle_api_key_id"])
+        or key_receipt_payload.get("name") != spec["scoped_lifecycle_api_key_name"]
         or key_receipt_payload.get("permissions") != SCOPED_LIFECYCLE_PERMISSIONS
         or key_receipt_payload.get("secret_logged") is not False
     ):
@@ -527,12 +530,36 @@ def _probe_scoped_key_authority(key_path: Path) -> dict[str, Any]:
         volume_status = error.code
     else:
         raise LifecycleError("scoped lifecycle key unexpectedly has volume access")
+
+    def instance_mutation_status(method: str, data: bytes | None) -> int:
+        request = urllib.request.Request(
+            f"{API_BASE}/instances/999999999/",
+            data=data,
+            method=method,
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                response.read()
+                return int(response.status)
+        except urllib.error.HTTPError as error:
+            return int(error.code)
+
+    stop_status = instance_mutation_status(
+        "PUT", json.dumps({"state": "stopped"}).encode("utf-8")
+    )
+    destroy_status = instance_mutation_status("DELETE", None)
+    if stop_status in {401, 403} or destroy_status in {401, 403}:
+        raise LifecycleError("scoped key cannot manage the instance endpoint")
     return {
         "status": "GREEN",
         "instance_list_allowed": True,
         "active_instance_count_before_probe": len(rows),
         "volume_endpoint_denied": True,
         "volume_endpoint_http_status": volume_status,
+        "nonexistent_instance_stop_http_status": stop_status,
+        "nonexistent_instance_destroy_http_status": destroy_status,
+        "instance_manage_authorized": True,
         "secret_logged": False,
     }
 

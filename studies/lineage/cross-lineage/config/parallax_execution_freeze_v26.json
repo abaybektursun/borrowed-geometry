@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:06:03Z",
+  "program": "parallax",
+  "status": "FROZEN_CORRECTED_SCOPED_KEY_ROTATION_ONLY",
+  "provider": "vast.ai",
+  "reason": "permission diagnostic proved api.instance is required for STOP while api.instances remains read-only listing",
+  "authorization": {
+    "create_named_api_key": "parallax-lifecycle-v2",
+    "authority_precheck": true,
+    "revoke_old_key_after_green_precheck": 23042202,
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "preconditions": {
+    "active_instances": 0,
+    "matching_v2_keys": 0,
+    "v2_secret_file_exists": false,
+    "tests": "73 passed plus 2 historical-spec tests intentionally deselected",
+    "permission_probe": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_permission_probe_v1.json",
+      "sha256": "f86beef3f1f1a7d45d856ddc3160f8b8792c2f76375cc0f161e6f6586f5ceb5c",
+      "candidate": "api.instance",
+      "nonexistent_stop_http_status": 404
+    },
+    "permissions_file": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_api_permissions_v4.json",
+      "sha256": "a1c590519050929f49d1651db3d61ef02161cc79b1eca249059276fc68ce2a46"
+    },
+    "creator_sha256": "76e9bf7233e87528f2ce1feb9eb9420697109c49c851624de136a7cacf8d570c"
+  },
+  "new_secret_file": "~/.config/parallax/vast_lifecycle_api_key_v2",
+  "new_redacted_receipt": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2.json",
+  "required_authority": {
+    "instance_list": "ALLOWED",
+    "instance_stop_nonexistent": "AUTH_GATE_PASSED",
+    "instance_destroy_nonexistent": "AUTH_GATE_PASSED",
+    "volume_endpoint": "DENIED"
+  },
+  "rollback": "revoke v2 and retain v1 if creation or authority precheck fails",
+  "next_action": "CREATE_V2_VALIDATE_AUTHORITY_THEN_REVOKE_V1"
+}

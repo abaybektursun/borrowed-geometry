@@ -1,0 +1,26 @@
+{
+  "all_temporary_keys_revoked": true,
+  "candidates": [
+    {
+      "api_key_id": 23043019,
+      "authorized_beyond_auth_gate": true,
+      "candidate": "api.instance",
+      "nonexistent_instance_stop_http_status": 404,
+      "returned_instance_write": {
+        "api.instance": {}
+      },
+      "revoked": true,
+      "secret_logged": false
+    }
+  ],
+  "created_utc": "2026-07-16T19:04:15.018362+00:00",
+  "gpu_work": false,
+  "instances_created": 0,
+  "mutation": "temporary_api_keys_only_no_instances",
+  "nonexistent_instance_id": 999999999,
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stale_probe_keys_after": [],
+  "status": "GREEN_CANDIDATE_FOUND"
+}

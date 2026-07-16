@@ -18,7 +18,7 @@ from .lifecycle_supervisor import LifecycleError
 EXPECTED_PERMISSIONS = {
     "api": {
         "instance_read": {"api.instances": {}},
-        "instance_write": {"api.instances": {}},
+        "instance_write": {"api.instance": {}},
     }
 }
 

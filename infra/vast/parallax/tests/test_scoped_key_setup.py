@@ -16,7 +16,7 @@ def test_scoped_key_secret_is_mode_0600_and_never_enters_receipt(tmp_path: Path)
     exact = {
         "api": {
             "instance_read": {"api.instances": {}},
-            "instance_write": {"api.instances": {}},
+            "instance_write": {"api.instance": {}},
         }
     }
     permissions.write_text(json.dumps(exact))
@@ -45,7 +45,7 @@ def test_scoped_key_parses_vast_prose_without_printing_secret(tmp_path: Path):
     exact = {
         "api": {
             "instance_read": {"api.instances": {}},
-            "instance_write": {"api.instances": {}},
+            "instance_write": {"api.instance": {}},
         }
     }
     permissions = tmp_path / "permissions.json"
@@ -86,7 +86,7 @@ def test_scoped_key_rolls_back_if_redacted_receipt_cannot_be_written(tmp_path: P
     exact = {
         "api": {
             "instance_read": {"api.instances": {}},
-            "instance_write": {"api.instances": {}},
+            "instance_write": {"api.instance": {}},
         }
     }
     permissions.write_text(json.dumps(exact))

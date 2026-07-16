@@ -180,10 +180,14 @@ def test_scoped_lifecycle_key_is_registered_and_mode_0600(tmp_path: Path):
     secret = tmp_path / "lifecycle.key"
     secret.write_text("scoped-secret-value\n")
     secret.chmod(0o600)
-    spec = {"scoped_lifecycle_api_key_file": str(secret), "scoped_lifecycle_api_key_id": 55}
+    spec = {
+        "scoped_lifecycle_api_key_file": str(secret),
+        "scoped_lifecycle_api_key_id": 55,
+        "scoped_lifecycle_api_key_name": "parallax-lifecycle-v2",
+    }
     with patch("infra.vast.parallax.guarded_launch._vast", return_value={"apikeys": [[{
         "id": 55,
-        "name": "parallax-lifecycle-v1",
+        "name": "parallax-lifecycle-v2",
         "key": "scoped-secret-value",
     }]]}):
         assert _validated_scoped_lifecycle_api_key(spec) == (secret, 55)
@@ -597,7 +601,7 @@ def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path
     payload["scoped_lifecycle_api_permissions"] = {
         "api": {
             "instance_read": {"api.instances": {}},
-            "instance_write": {"api.instances": {}},
+            "instance_write": {"api.instance": {}},
         }
     }
     payload["scoped_lifecycle_api_key_file"] = "~/.config/parallax/vast_lifecycle_api_key"
