@@ -1,0 +1,69 @@
+{
+  "durability": {
+    "job_exit_code": 255,
+    "missing_sentinels": [
+      "live-plant/result.json"
+    ],
+    "status": "UNPROVEN"
+  },
+  "durability_proven_elapsed_seconds": 4.850866796448827,
+  "elapsed_seconds": 5.490263546817005,
+  "job_exit_code": 255,
+  "job_finished_elapsed_seconds": 4.5234729535877705,
+  "mirror_passes": [
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [
+        {
+          "stage": "scan",
+          "type": "CalledProcessError"
+        }
+      ],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [
+        {
+          "stage": "scan",
+          "type": "CalledProcessError"
+        }
+      ],
+      "final": true
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [
+        {
+          "stage": "scan",
+          "type": "CalledProcessError"
+        }
+      ],
+      "final": true
+    }
+  ],
+  "post_job_finalization_seconds": 0.32739384286105633,
+  "run_id": "parallax-lifecycle-live-v8",
+  "schema_version": 1,
+  "status": "STOPPED_DISK_PRESERVED",
+  "teardown": {
+    "attempts": 1,
+    "reason": "durability_unproven",
+    "status": "STOPPED"
+  }
+}

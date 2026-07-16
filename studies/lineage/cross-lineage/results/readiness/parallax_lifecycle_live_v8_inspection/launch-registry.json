@@ -1,0 +1,9 @@
+{
+  "reason": "prearm_timeout",
+  "run_id": "parallax-lifecycle-live-v8",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "wall_time_unix": 1784232793.993387,
+  "worker_id": 45115152,
+  "worker_label": "parallax-worker-parallax-lifecycle-live-v8"
+}
