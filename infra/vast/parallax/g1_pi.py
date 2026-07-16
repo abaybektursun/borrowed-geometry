@@ -106,6 +106,7 @@ def _run_policy(
 ) -> dict[str, Any]:
     import torch
     from transformers import AutoTokenizer
+    from lerobot.configs.policies import PreTrainedConfig
 
     if kind == "pi0":
         from lerobot.policies.pi0.configuration_pi0 import PI0Config as Config
@@ -116,7 +117,14 @@ def _run_policy(
     else:
         raise G1GateError(f"unknown π policy kind: {kind}")
 
-    config = Config.from_pretrained(snapshot, local_files_only=True)
+    # This deliberately mirrors Policy.from_pretrained. Calling the concrete
+    # dataclass loader rejects the serialized `type` discriminator before it
+    # can dispatch to PI0Config/PI05Config.
+    config = PreTrainedConfig.from_pretrained(snapshot, local_files_only=True)
+    if not isinstance(config, Config):
+        raise G1GateError(
+            f"native policy config dispatch mismatch: expected={Config.__name__} actual={type(config).__name__}"
+        )
     config.device = "cuda"
     config.gradient_checkpointing = False
     policy, load = _strict_native_load(Policy, config, snapshot)

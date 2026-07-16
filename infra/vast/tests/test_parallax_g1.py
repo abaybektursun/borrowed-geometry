@@ -135,6 +135,12 @@ def test_pi05_prompt_is_state_conditioned_not_pi0_newline_grammar() -> None:
     assert prompt.endswith(";\nAction: ")
 
 
+def test_pi_runner_uses_native_discriminated_config_dispatch() -> None:
+    source = (ROOT / "infra/vast/parallax/g1_pi.py").read_text(encoding="utf-8")
+    assert "PreTrainedConfig.from_pretrained(snapshot" in source
+    assert "config = Config.from_pretrained(snapshot" not in source
+
+
 def test_all_planted_paired_g1_checks_green() -> None:
     result = adjudicate(_core("pg1_pi"), _pi(), _core("pg2"))
     assert result["status"] == "GREEN"
