@@ -235,6 +235,12 @@ class BootstrapLease:
     def close(self) -> None:
         self.stop_event.set()
         self.thread.join(timeout=max(1.0, self.interval_seconds + 1.0))
+        # End the local multiplex master rather than leaving a 60-second
+        # ControlPersist process and socket after handoff or cleanup.
+        if self.ssh and self.ssh[0] == "ssh" and any(
+            str(value).startswith("ControlPath=") for value in self.ssh
+        ):
+            _run([*self.ssh[:-1], "-O", "exit", self.ssh[-1]], check=False)
 
 
 class LocalBootstrapReaper:
@@ -543,6 +549,17 @@ def _scp_base(
             "-o", f"ControlPath={control_path}",
         ])
     return [*command, "-P", str(port)]
+
+
+def _short_control_path(*, role: str, instance_id: int) -> Path:
+    """Return a host-portable Unix socket path independent of tempdir length."""
+    if role not in {"bootstrap", "inspection"} or instance_id <= 0:
+        raise ValueError("invalid SSH control socket identity")
+    prefix = "pb" if role == "bootstrap" else "pi"
+    path = Path(f"/tmp/{prefix}-{instance_id}-{os.getpid()}.sock")
+    if len(os.fsencode(path)) > 80:
+        raise LifecycleError("SSH control socket path exceeds frozen portability bound")
+    return path
 
 
 def _semantic_lifecycle_ready_command(
@@ -1167,7 +1184,9 @@ def launch(
                     timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
                     health_check=lambda: [lease.assert_healthy() for lease in leases],
                 )
-                control_path = temporary_path / f"bootstrap-{instance_id}.sock"
+                control_path = _short_control_path(
+                    role="bootstrap", instance_id=instance_id
+                )
                 ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
                 leases.append(BootstrapLease(ssh))
                 return response, row, ssh, control_path
@@ -1614,7 +1633,9 @@ def inspect_persisted_run(
                 bootstrap_key,
                 timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
             )
-            control_path = temporary_path / f"inspection-{instance_id}.sock"
+            control_path = _short_control_path(
+                role="inspection", instance_id=instance_id
+            )
             ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
             lease = BootstrapLease(ssh)
             remote_secret = f"/tmp/parallax-inspect-{run_id}/scoped-lifecycle.key"

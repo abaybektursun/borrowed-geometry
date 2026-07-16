@@ -23,6 +23,7 @@ from infra.vast.parallax.guarded_launch import (
     _normalized_lifecycle_archive,
     _semantic_lifecycle_ready_command,
     _scp_base,
+    _short_control_path,
     _ssh_base,
     _regenerate_remote_instance_api_key,
     _regenerated_instance_credential_shell,
@@ -158,6 +159,19 @@ def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
     assert expected in ssh and expected in scp
     assert "ControlMaster=auto" in ssh and "ControlMaster=auto" in scp
     assert "ControlPersist=60" in ssh and "ControlPersist=60" in scp
+
+
+def test_control_socket_path_is_short_even_when_host_tempdir_is_too_long():
+    long_old_path = (
+        "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/"
+        "parallax-guarded-launch-kx1kzhol/bootstrap-45117000.sock"
+    )
+    assert len(os.fsencode(long_old_path)) == 105
+    bootstrap = _short_control_path(role="bootstrap", instance_id=45117000)
+    inspection = _short_control_path(role="inspection", instance_id=45117000)
+    assert len(os.fsencode(bootstrap)) <= 80
+    assert len(os.fsencode(inspection)) <= 80
+    assert bootstrap.parent == inspection.parent == Path("/tmp")
 
 
 def test_execution_release_gate_never_starts_on_timeout(tmp_path: Path):
@@ -760,12 +774,12 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v22.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_authorizes_only_one_v9_non_h100_launch():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v22.json"
+def test_current_spec_authorizes_only_one_v10_non_h100_launch():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     require_paid_authorization(spec, mode="launch")
     assert spec["lifecycle_worker_kind"] == "non_h100"
@@ -777,7 +791,7 @@ def test_current_spec_authorizes_only_one_v9_non_h100_launch():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v22.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False
