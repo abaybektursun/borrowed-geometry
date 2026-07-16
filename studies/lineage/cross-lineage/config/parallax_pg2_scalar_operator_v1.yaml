@@ -1,0 +1,124 @@
+schema_version: 1
+program: parallax
+stage: pg2_full_prefix_scalar_operator
+status: frozen_before_operator_panel_materialization
+freeze_id: parallax-pg2-scalar-operator-v1
+authored: 2026-07-16
+
+question: >-
+  At the PG2 early-language full-prefix site with sealed behavioral range, does the repaired
+  finite-difference-JVP plus first-order-VJP Fisher route satisfy its scalar KL-curvature identities?
+
+scope:
+  lineage: pg2
+  role: supporting
+  cell_count: 1
+  pg1_replay: deferred_until_scalar_green
+  bilinear_block: deferred_until_scalar_green
+  spectrum: forbidden
+  operator_atlas: forbidden
+  pg1_and_pi_implications: none
+
+prerequisites:
+  localization_rescue:
+    path: studies/lineage/cross-lineage/results/parallax_pg2_localization_rescue_confirmation_v1/confirmation.json
+    sha256: d17215bae7bbc922565fb68ab7972e0e5f3dc1256b15855e2c0a5275264b4788
+    required_verdict: DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE
+  direction:
+    path: studies/lineage/cross-lineage/results/parallax_behavioral_calibration_v1/pg2-direction.safetensors
+    file_sha256: 27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602
+    tensor_sha256: 2d779cd4b96443d04532cc08288cfb32f8231ae131e30ce24e1f8edd7c72de7c
+  all_consumed_behavioral_and_localization_panels_reused: false
+
+lineage:
+  checkpoint: google/paligemma2-3b-pt-224
+  revision: 96eeb174da13ca1a2b247e4d0867436296c36420
+
+site:
+  component: language_residual
+  layer_index: 0
+  hook: output_of_complete_decoder_layer
+  location: all_nonpadding_nonsuffix_full_prefix_positions
+  loss: real_image_teacher_forced_suffix_categorical_kl
+  sequence_mode: coherent_dc
+  model_dtype: bfloat16
+  operator_accumulation_dtype: float32
+  attention: eager
+  use_cache: false
+  expected_image_tokens_per_item: 256
+
+panel:
+  task_id: rel_a_spatial_selection_operator_scalar_v1
+  generator_seed_domain: parallax-pg2-scalar-operator-v1-confirmation
+  confirmation_items: 8
+  one_item_per_registered_spatial_case: true
+  candidates: [A, B, C, D]
+  target_count_each: 2
+  overlap_with_any_prior_localization_panel_max: 0
+  generated_only_after_design_runner_adjudicator_and_planted_tests_are_committed: true
+
+directions:
+  count: 8
+  first: frozen_sensitive_direction
+  remaining: deterministic_gram_schmidt_gaussian_orthogonal_to_all_predecessors
+  namespace: parallax-pg2-scalar-operator-directions-v1
+  seed_hash: sha256_namespace_colon_direction_index_first_8_bytes_big_endian
+  refit: forbidden
+
+epsilon:
+  units: site_activation_rms_fraction
+  ladder: [0.0005, 0.001, 0.002, 0.003]
+  central_difference: true
+  symmetric_direct_kl: true
+  symmetric_kl_min_nats: 0.000001
+  symmetric_kl_max_nats: 0.1
+  per_token_fraction_max: 0.005
+  bfloat16_field_energy_relative_error_max: 0.005
+  usable_values_required_per_direction: 3
+  selection_after_confirmation: forbidden
+
+scalar_route:
+  logit_jvp: central_difference_of_suffix_logits
+  fisher: categorical_diag_p_minus_ppt_at_unperturbed_logits
+  qv: first_order_vjp_of_fisher_times_logit_jvp_at_unperturbed_cut_site
+  item_weighting: equal_items_then_equal_suffix_tokens_within_item
+  field_coordinate: item_activation_rms_scaled_full_prefix_coherent_direction
+
+gates:
+  directions_required: 8
+  kl_q_median_relative_error_max: 0.05
+  kl_q_p90_relative_error_max: 0.10
+  fisher_vjp_median_relative_error_max: 0.05
+  fisher_vjp_p90_relative_error_max: 0.10
+  adjacent_epsilon_jvp_relative_change_max: 0.05
+  kl_loglog_slope_median_abs_error_from_two_max: 0.15
+  kl_loglog_slope_p90_abs_error_from_two_max: 0.30
+  psd_relative_negative_tolerance: 0.000001
+  identity_and_zero_add_exact: true
+  parameter_versions_unchanged: true
+
+verdicts:
+  - SCALAR_ROUTE_GREEN
+  - REDESIGN_NUMERICAL_FLOOR_OR_SATURATION
+  - REDESIGN_KL_QUADRATIC_IDENTITY
+  - REDESIGN_FISHER_VJP_ROUTE
+  - REDESIGN_EPSILON_STABILITY
+  - REDESIGN_PSD
+  - VOID_MECHANICAL_INTEGRITY
+
+branch_rules:
+  SCALAR_ROUTE_GREEN: license_eight_direction_bilinear_block_and_pg1_replay_only
+  otherwise: close_operator_escalation_and_bank_diagnostics
+  top8: forbidden
+  top32: forbidden
+  operator_dependent_prediction: forbidden
+
+hard_stops:
+  - prior_panel_item_reused
+  - operator_panel_materialized_before_scientific_code_commit
+  - epsilon_ladder_changed_after_panel_materialization
+  - confirmation_driven_epsilon_selection
+  - suffix_or_padding_position_perturbed
+  - identity_or_zero_add_not_exact
+  - field_energy_mismatch
+  - any_parameter_pointer_or_mutation_version_change
