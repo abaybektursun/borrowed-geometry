@@ -128,7 +128,7 @@
     "pi_sidecar_runtime_on_durable_store": {
       "detail": "Native pi0/pi0.5 G1 requires its separately pinned, gateway-built sidecar; it may not be assembled on H100.",
       "evidence": "studies/lineage/cross-lineage/results/readiness/runtime_pi_bundle_2026-07-15.json",
-      "status": "RED"
+      "status": "GREEN"
     },
     "planted_preflight_gates": {
       "detail": "All planted branches and mathematical identities must pass against the current source bytes.",
@@ -159,11 +159,9 @@
       "status": "GREEN"
     }
   },
-  "created_utc": "2026-07-16T04:35:15.448334+00:00",
-  "decision": "NO_GO_H100",
+  "created_utc": "2026-07-16T04:56:22.171381+00:00",
+  "decision": "GO_TRUTH_SPRINT_FIRST_6H",
   "program": "parallax",
-  "red_checks": [
-    "pi_sidecar_runtime_on_durable_store"
-  ],
+  "red_checks": [],
   "schema_version": 1
 }
