@@ -98,3 +98,9 @@ normal launcher transition, in addition to the existing failure plants.
 These are local design results, not a live happy-path proof. Paid modes remain
 false and the next legal action remains evidence review followed, only if
 justified, by a new explicit lifecycle-only freeze.
+
+A final bypass audit found the historical disposable-volume rehearsal still
+contained direct Vast mutation code guarded only by a command-line phrase. Its
+public rehearsal function and its low-level mutation wrapper now refuse before
+any subprocess call. Historical evidence remains readable, but the old command
+can no longer create an instance or volume.

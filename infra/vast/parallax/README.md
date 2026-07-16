@@ -18,6 +18,8 @@ currently revoked in the lifecycle spec itself. Live rehearsals proved the
 bootstrap STOP/cleanup failure paths, but marketplace SSH failures prevented a
 green end-to-end completion. Re-enabling even a lifecycle-only rental requires
 a new explicit content-hashed freeze; research remains independently blocked.
+The historical `storage_rehearsal` module is also hard-revoked at its function
+and low-level mutation boundaries, so its old phrase cannot bypass this gate.
 
 Every created instance gets two provider-side guards in its on-start command:
 a 90-second bootstrap orphan guard and an absolute runtime TTL. Both retry their

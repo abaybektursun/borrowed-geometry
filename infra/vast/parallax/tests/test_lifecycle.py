@@ -35,6 +35,7 @@ from infra.vast.parallax.lifecycle_supervisor import (
     verify_persisted_run,
     watchdog,
 )
+from infra.vast.parallax.storage_rehearsal import VastMutation, rehearse
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -93,6 +94,19 @@ def test_bootstrap_lease_reports_renewal_failure():
 def test_cleanup_parser_tolerates_vast_non_json_output():
     completed = subprocess.CompletedProcess(["vastai"], 0, b"{'success': True}\n", b"")
     assert _json_output(completed) == "{'success': True}"
+
+
+def test_legacy_storage_rehearsal_cannot_bypass_guarded_launcher(tmp_path: Path):
+    mutation = object.__new__(VastMutation)
+    mutation.events = []
+    with (
+        patch("infra.vast.parallax.storage_rehearsal.subprocess.run") as run,
+        pytest.raises(RuntimeError, match="revoked"),
+    ):
+        mutation.call(["create", "instance", "123"])
+    run.assert_not_called()
+    with pytest.raises(RuntimeError, match="revoked"):
+        rehearse(tmp_path / "missing-audit.json", tmp_path / "never-written.json")
 
 
 def test_bootstrap_key_is_existing_registered_key_and_never_mutates_account(tmp_path: Path):
