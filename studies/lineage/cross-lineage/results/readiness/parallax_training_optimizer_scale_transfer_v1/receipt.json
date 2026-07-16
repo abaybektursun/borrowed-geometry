@@ -1,0 +1,919 @@
+{
+  "bundle": "parallax-training-optimizer-scale-v1.tar.gz",
+  "bundle_bytes": 12626256,
+  "bundle_sha256": "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517",
+  "confirmation_image_included": false,
+  "confirmation_manifest_included": false,
+  "entries": [
+    {
+      "bytes": 0,
+      "path": "infra/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 38,
+      "path": "infra/vast/__init__.py",
+      "sha256": "ab769b5e0cb60a39340b8640158cdbaf5592dd65dc520258f2613e580e4b7170"
+    },
+    {
+      "bytes": 311,
+      "path": "infra/vast/parallax/__init__.py",
+      "sha256": "0826aaaa35e17e63ae7166f1ba3b5d9aee7553224ad646a2b3d42c739c0ccdcd"
+    },
+    {
+      "bytes": 4305,
+      "path": "infra/vast/parallax/artifacts.py",
+      "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"
+    },
+    {
+      "bytes": 9517,
+      "path": "infra/vast/parallax/behavioral_common.py",
+      "sha256": "62c4cb746c64d3d8925023bcc6865857b052065e3c2eec68c1cf04dcc69e0a45"
+    },
+    {
+      "bytes": 14980,
+      "path": "infra/vast/parallax/behavioral_model.py",
+      "sha256": "741e8217615afab16b0204b3644715b6203ff07a2628c494dcc0c2c4d1e819d7"
+    },
+    {
+      "bytes": 182,
+      "path": "infra/vast/parallax/cache_gate.py",
+      "sha256": "dcf307791f73fc284630722f12479ea24ee90c6b9efd250475c533432b73d822"
+    },
+    {
+      "bytes": 5877,
+      "path": "infra/vast/parallax/dag.py",
+      "sha256": "e09f21e8d0d54d586cd0e0274f590aa1b32a4f2870913f59bfaf3775d8121c56"
+    },
+    {
+      "bytes": 7330,
+      "path": "infra/vast/parallax/g1_common.py",
+      "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"
+    },
+    {
+      "bytes": 12372,
+      "path": "infra/vast/parallax/graft_common.py",
+      "sha256": "c7b2bf86a9b1fe8e413564582e17968742a2bdf7b16436d2ba68ae28d9568e1a"
+    },
+    {
+      "bytes": 5849,
+      "path": "infra/vast/parallax/launch_packet.py",
+      "sha256": "35554115b48f6b9bd690e679fad8566c3bd9a13a050103e341e3d42f65679c91"
+    },
+    {
+      "bytes": 2470,
+      "path": "infra/vast/parallax/parallax_entities.py",
+      "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"
+    },
+    {
+      "bytes": 2952,
+      "path": "infra/vast/parallax/parallax_tasks.py",
+      "sha256": "24df721e5527c181f1d48222fdfb011e023f1adafc9bcb5f1a5b64b9b81b0b92"
+    },
+    {
+      "bytes": 519,
+      "path": "infra/vast/parallax/requirements.lock",
+      "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"
+    },
+    {
+      "bytes": 13307,
+      "path": "infra/vast/parallax/training_common.py",
+      "sha256": "fd1f96069c6769dcf3caa1c8d42addbee28140e107e96fd4cb52b326d173eac4"
+    },
+    {
+      "bytes": 9140,
+      "path": "infra/vast/parallax/training_model.py",
+      "sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"
+    },
+    {
+      "bytes": 12419,
+      "path": "infra/vast/parallax/training_optimizer_scale_gate.py",
+      "sha256": "13b1fa0321863a71c58bf46a53939a8a13b5d1aab50f394c522ee802484f992f"
+    },
+    {
+      "bytes": 13628,
+      "path": "infra/vast/parallax/training_pilot_cell.py",
+      "sha256": "f76cdb4973dfe628accf28b1b2181600cbe13bd75ddfb226fc580d1cb4a3d927"
+    },
+    {
+      "bytes": 3890,
+      "path": "infra/vast/parallax/training_pilot_figure.py",
+      "sha256": "ab026239276b2a4c633f7207d9361bdeb2158402d5a67f42393751fb74b0ae23"
+    },
+    {
+      "bytes": 10503,
+      "path": "infra/vast/parallax/training_pilot_preflight.py",
+      "sha256": "66a1ea1153d42613d0d99fa3fa4c332ba875951b54bd7f8a28f3cbb33fbc47d8"
+    },
+    {
+      "bytes": 9889,
+      "path": "infra/vast/parallax/training_planted_gate.py",
+      "sha256": "0b15704ae146fbf7ba7213601ae5b5dabeecdeb9d46fadba292bc9ca8b3de347"
+    },
+    {
+      "bytes": 12210,
+      "path": "infra/vast/parallax/training_real_gate.py",
+      "sha256": "0d221b197d74e907c1bd817936a3e1cc5f9429dce40f6d24672735efa14ae7ed"
+    },
+    {
+      "bytes": 9095,
+      "path": "infra/vast/parallax/training_real_gate_preflight.py",
+      "sha256": "ba189e283591535dd2a059245a3217aac07bcc85d8577079d9ae5c191f53ac50"
+    },
+    {
+      "bytes": 2868,
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v5.json",
+      "sha256": "242b175b0cb44918bd804b1713e7b6303eb45e803fc97f8017d49895a6fbba93"
+    },
+    {
+      "bytes": 15271,
+      "path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+      "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"
+    },
+    {
+      "bytes": 1847,
+      "path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_gate_v1.yaml",
+      "sha256": "0bcdd23166025103860165fb79ebbd885f374132d4c1f7299f51d7dfab252da6"
+    },
+    {
+      "bytes": 7669,
+      "path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_source_contract_v1.json",
+      "sha256": "fe693a6f9ed9542170a5cba8e539308875f09e1143e33375032136da94c212c9"
+    },
+    {
+      "bytes": 101159,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1.png",
+      "sha256": "02794a5d3fa76d411f8a14acda031db9cf05717ce977830f52da17ad48b3bc4d"
+    },
+    {
+      "bytes": 101688,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83.png",
+      "sha256": "071d8830586e022fcd68c9f08514171779d4fc1f75351ff426a92c01d99f7c2f"
+    },
+    {
+      "bytes": 100333,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c.png",
+      "sha256": "6d2976e03b52e9fdccdb0dfb8890e593175ff8ef9c9b8a4c0960d18198aa754b"
+    },
+    {
+      "bytes": 95753,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc.png",
+      "sha256": "2c0823a7aece86bb1d5eb364ec61c376128f93b45b7e89332b9c9f1529f26411"
+    },
+    {
+      "bytes": 98531,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19.png",
+      "sha256": "bd7ccd741bb584777f79312fdf96477a7f27093692978fb413dee0fb6320c4c1"
+    },
+    {
+      "bytes": 108578,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c.png",
+      "sha256": "4b38173cf6a44322b7515068a06a09ebabc8a12f41f5c2eb3104fade737bdb47"
+    },
+    {
+      "bytes": 121694,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/0d449e721bb74fd43ed8902f960a2dc027c687becb981f44f0eb5eaebf3ae6c0.png",
+      "sha256": "d8478a757257affffcdd1d120dcd1194cf1037b39edea29c3e730c241a3e63c9"
+    },
+    {
+      "bytes": 110642,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/0d4af4d256e8aaf0489178385fac2ce17572150e13a0f8ebb3a48011b98f2fb5.png",
+      "sha256": "225948a6923698ecc9998a3515e70a5548a6c2e21dec747ce684ddd4fa6e7486"
+    },
+    {
+      "bytes": 100725,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/0f13ee972164fc5ee2053f223da81027dfb7d88d9f86155e82f885a005ce038d.png",
+      "sha256": "05ff9472eb9e94cc01348512ff7d9d9ae45fa8092b7db7ebbe91f07df5363aee"
+    },
+    {
+      "bytes": 95831,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/11483a9357d0d8a60af433d46abbc145b1f7c6cc21e6b2cecbc4a29e92f4f058.png",
+      "sha256": "4ad70b83b50502f759c5e2c6aad07307c936f1ab698d080fdb7c2fb5db1f8f74"
+    },
+    {
+      "bytes": 97138,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/14cc6556aaa28fd8f3510b3f697c2f3f17d5ba3535e63f223e1a3be7316bda45.png",
+      "sha256": "ead49e77e02f7758dd48ce2fd91acc47d2b659d120854eb23be411bc51400579"
+    },
+    {
+      "bytes": 103195,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/156da3d43887dedac5f738392e81d944a1ab966c411efe4f02dce216d6962cd3.png",
+      "sha256": "1c5b13519827e527920e403a47b6071145165bb7fcc1e9017ce56b9f8fc0f25e"
+    },
+    {
+      "bytes": 103205,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/157efde668f862ee712a4c95b4cd569b31c6dc30f2ff09b0b3fd554f12bf94c5.png",
+      "sha256": "66ab425cc3d9ece20bd46606db2000eee3d3b22e518631c4adbe0373c1729b26"
+    },
+    {
+      "bytes": 98908,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/18945a47757d0d7e1adc2ed8babb599030899e94a0c51fdb4ee1fbf26e72c410.png",
+      "sha256": "680c2306f933b06342b6858be09a15889d80fc7a89cbb92ba087453a45bbe9a2"
+    },
+    {
+      "bytes": 101712,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/1a4107eff89f84da724e25f65603256d4e61afa5d946441db51a4b39387ccbba.png",
+      "sha256": "cced787e60bd70709ab643edc54490d49d4664abfe6f6febbe3ba8f8c2c6f6db"
+    },
+    {
+      "bytes": 108019,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/1acbb4ba85c0b3ca3031c9fdcf5d590d0107f3b5f39809f7b4ab646f8f950e64.png",
+      "sha256": "289c644a3d4b9d90f7d3c828e0ad035a1387e57f36b7b1ece2a7efd023592917"
+    },
+    {
+      "bytes": 95798,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/1ad5a4a1df799d052acc3697235ee1b42a4e638c337be4b50ed67675575e7944.png",
+      "sha256": "909e6b8b6a29d291642b4579586502a1801bb214aff27a7282f75a787932a3b8"
+    },
+    {
+      "bytes": 93756,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/1bd89fa7d7bcc4251e9ca42d2838709fc1125e6bd3d27842b75539402af90e32.png",
+      "sha256": "8a21b55b4a018fe410e0ef706e44572467a1f074391d8670512ff94d9aa36b83"
+    },
+    {
+      "bytes": 99690,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/1ff5dd34a71be011f5df88c9185aa5f5190b0406451cfa4d634b2897026b0969.png",
+      "sha256": "59e19cfa70357574eee8504f959c2029ed9eedc9b3845c2a972d6a3d54ff423b"
+    },
+    {
+      "bytes": 101042,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/22f95f20cd6c2b9b2f9da75bfda6a99cfe5542405881d121302fd327a18f1284.png",
+      "sha256": "4ccabf4d9ec67f52f5b2571f5807d2a73f93ffc606e6f67eff31b05502fd72f9"
+    },
+    {
+      "bytes": 113512,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/291d8d88eaa10448f2385d5c7e29d0c6cdd92e8607850a3c13c58ea936dace3c.png",
+      "sha256": "6269766e2b4a4a32548895b26cf4761fbe3af5f8cf7923e40a89fd1e58ddef25"
+    },
+    {
+      "bytes": 98078,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/2b34698b2ac58b81fa6a776f6f1430a68aeeab1363fb3c387980d6d8ff8002a9.png",
+      "sha256": "93905faea367c35a4b3162e7c4870e3cfd52098fbcf6596eded4587743456bac"
+    },
+    {
+      "bytes": 104762,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/2b45fa34f5976148ef798f77744e79ef2aa829083c20b962f4f05035c804af7f.png",
+      "sha256": "0806a1b15692a85796d2837016b7ea0c2a65e418c73d49443aaa60859a3359cd"
+    },
+    {
+      "bytes": 97722,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/30f766288e268ae35666a998a7316aea72a4a0e6b35b70017d9b3c3cbed31ac5.png",
+      "sha256": "229ed287cd5d7350df61ebaf84cb6f2387f16d9e2b3daa2100cedfd37d88b5d6"
+    },
+    {
+      "bytes": 111809,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93.png",
+      "sha256": "2633634d6597fb2c558df385563f3e226b199766233a2b1a2b2008286fa94712"
+    },
+    {
+      "bytes": 117154,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253.png",
+      "sha256": "4975af059ee519c3806ae479213e50eea6bbfb4ab83fba5d65f169447b4e6cb1"
+    },
+    {
+      "bytes": 90432,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02.png",
+      "sha256": "9c3b8e8a7e94035bbb25a4978a594887b288194493b29567c5476fc7d74e3eef"
+    },
+    {
+      "bytes": 105526,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394.png",
+      "sha256": "81440cd0bfd906c710286873d1253da3f7187532db1fab59a73fb45860f266d3"
+    },
+    {
+      "bytes": 102810,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424.png",
+      "sha256": "89ebac5e3e854a7bdc3e2741250e3d40705bb5dd2143b305cef524a78815d985"
+    },
+    {
+      "bytes": 109172,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1.png",
+      "sha256": "e39fbea2a638071190744047ad7194f7cf0f69022d52bf6393e44a1049b0da71"
+    },
+    {
+      "bytes": 106642,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0676919d64ce1ced65703b59afa48546dc7600f706d5b906441919f919b9c84a.png",
+      "sha256": "3418fb2ba10e46f01d67bb18e53afc4090dcf27a751038eaf332e4d5a5e89739"
+    },
+    {
+      "bytes": 103474,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/083c45c7cac3f3779c171cf8733e6bced788491c6c4fb69ad985ce1cb66e40ec.png",
+      "sha256": "d113dbd151b5a102ad9cfd1d80b715ec6a86e23735a1e064f777e0e7f029552e"
+    },
+    {
+      "bytes": 93210,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1.png",
+      "sha256": "af5ae84d56844f91e54ae3d60031392d9ecf5e7837206dc81134b4f2b7761462"
+    },
+    {
+      "bytes": 106694,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0ce57061d3844142de056c40f3223961f484d0969bc83357a667a774e800ee63.png",
+      "sha256": "f91fee988dcba830a293e384683eeb29b07b8dacaa8355cb131160492e9188a4"
+    },
+    {
+      "bytes": 109793,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0d287ab3eb69f6def21ae09f30463c0aa9e5bd715f94f3fa7cda3324243b3bbb.png",
+      "sha256": "364f2f0152cb22189b3a8faf4532298cf024030f90a3e60cca7b9d6f52c475b4"
+    },
+    {
+      "bytes": 106312,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0e1a5bd08b22f6e0336b6c68f5f356985010fa04a716957b4c35963fd312fd6f.png",
+      "sha256": "a39629deb287cf55692b43e9d6c4c2840d1bdf65c1118d92e48b92c03d3a6f52"
+    },
+    {
+      "bytes": 93614,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0ef57054384e47c550707eb818e2b00ff56ae7cf532777ea0892fd9b677859ea.png",
+      "sha256": "cf02743591babf845fe6c4c554041bf41243b16a8050a22eeb229ed878422f69"
+    },
+    {
+      "bytes": 108574,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/104cfae88872ef546c63e4437c922fe25be492e3987302bc3caaa7bf25f3bdac.png",
+      "sha256": "95dd02150497be162b48be4b171e4cc8403f4a5bb1c700811118ba81717e8dcc"
+    },
+    {
+      "bytes": 97669,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/15c02146d4ed13adc63ba1a4c1f9939429feea78ff559f89cbe6cc1e514feb13.png",
+      "sha256": "bfb8683bbd7b9b6c24fbdc44fde2d22adfbe24845ebbc2d2a4126c268f059190"
+    },
+    {
+      "bytes": 91795,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/1882cf58135fe9289ea2d5f57f776f4bd3165a026814aa2e625129c82f874e66.png",
+      "sha256": "1f11b7db5bec486e14d56a6ffe2338d80294c5d8fec5fe9428325b708f7dd238"
+    },
+    {
+      "bytes": 105556,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/1a7703af5e790bc00987c1e9cbc0669d3d86559ac1b63f260c160759113d3a97.png",
+      "sha256": "2c700533426244bc944890d8b9615c927a7b824dea25af999a34233760bcfc37"
+    },
+    {
+      "bytes": 89727,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/1b6c9bcd1d1b1362c8f03ac2acf6d0f32d95c2574540ee96ebc027a72b4a3cee.png",
+      "sha256": "86f582ff1e8b8be316c14e275b683c94b1d677f393f83669d770451bef76d597"
+    },
+    {
+      "bytes": 99530,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/1cc4abd223860e15f91976f7eb6152e262789cd18dacb01ae511e069a80243be.png",
+      "sha256": "1ab503a919aa929bfd0a2ca58d038279ce971b413c230a182377344e550b28d8"
+    },
+    {
+      "bytes": 116440,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/1f1d90ee933907b20775779fa35a02820a8ad71d8c000bd513bb8062c1542b0c.png",
+      "sha256": "e4fde0496d4dffb5d742120d084ef70bca78357be33f3e9027865ee13f6eb155"
+    },
+    {
+      "bytes": 109303,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/2250420a4eef151d98fc80c895afedbd127fedd21fd55ccb4d1bad4cc59befd3.png",
+      "sha256": "f31a9da56c2b002a68b2d6d414e66e66379dbf34bef21f9868e8379d5e07b5a2"
+    },
+    {
+      "bytes": 93094,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/22ed1c070910a075901e8c2478fe10c51fb991c88018f74eb2e42361664e7640.png",
+      "sha256": "c1f26e0419db418e4573575660dd5ecf5b3f52d2a749e901ca35c911837ca3a1"
+    },
+    {
+      "bytes": 99496,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/249aed473e02b70f6ceccaf94116641db476eff437bbe47bfd29ccff5df265c8.png",
+      "sha256": "71ad71b33c98117c74d8c0a05969570064b3523bdf76dc6c3b6cc8a7277fcdcc"
+    },
+    {
+      "bytes": 103859,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/28929c25421a378ba4d57faf88d41b47dd32a0b6517b89bdd42fb7fc2ccca8e7.png",
+      "sha256": "15ef10e5f70407ceed20fe38666e68a29e2571c8754ee7da9491897d3805a968"
+    },
+    {
+      "bytes": 105941,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/29cb07acef7242a61e7bae7cd54b5eb7c203ce42605f99f200b3290b54ac0d0f.png",
+      "sha256": "e3efc3a5dc5d5d774ddcf3bc44b5f206e258cb63b444b9c003ef89d481a62590"
+    },
+    {
+      "bytes": 98373,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/2ab8b81a1176639186ddfae079dc17dcea28b1c96b357bb168fd5afce66a8d62.png",
+      "sha256": "5fb53549334d3b7f26b066bde8af6e77119fa9e6b9ca2f05a85df9cd76bcec14"
+    },
+    {
+      "bytes": 101141,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/2c0b9ac2ec3d3a27b5cc478e84167b4108da2a46378e033e0427004e5b554060.png",
+      "sha256": "08070cdc4ad2737ad32e0057b5e19572ff6c60f7cd5e9103a38dd1e92db5d920"
+    },
+    {
+      "bytes": 104764,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/2d22ea54c95f0ad3c1649a0b127c92de1336e08a1c60419a338daf83646e51dd.png",
+      "sha256": "1cb114b914ef57850aab8384c58a93d1e678b0f2b370d85a48ac788605b7ae67"
+    },
+    {
+      "bytes": 101582,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/2d266ca408ac08849fd1bb31fb790bf6663106ad4adffb1c8b4eb52bfba8d921.png",
+      "sha256": "6e5dcff6ef460c0f08aa082f71ef11de0b96c091592b2e0e00e076fa3acb71ef"
+    },
+    {
+      "bytes": 101550,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/317f0c1300100f3a36c2d18b20d1663398283b1bf3d853bf577ec526a314dbc1.png",
+      "sha256": "f196c05db35d5a1879b30d47d850348b4d65b993ef9cf7fcab89557591fea1cf"
+    },
+    {
+      "bytes": 98278,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/345a80066097a6a49a0d345f9bf3dd521e0cf6d2e5cfdb92d7dd4e81041d5657.png",
+      "sha256": "324bf7c0d4effcdc05d01816420caf7f12b16c197f81ceaac5ab0476a8bb03f8"
+    },
+    {
+      "bytes": 109670,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/34d3f2d28f0fcda69bd814a3f7ef7ded2621b5eafeba7847b2eee77ca32a7536.png",
+      "sha256": "fc7e56e500a869507bb4dc8d5dc44dc058e2b743956812a8b75b9e30f1970038"
+    },
+    {
+      "bytes": 98316,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/36b41074fd4f91fd99723c91f2c3c05b1e35d6b1e5a0eba65e497040fe63e3a3.png",
+      "sha256": "fce10a10482e79912df85310afc0fa1aa54911b0295aafc72d1c5599877ceaa8"
+    },
+    {
+      "bytes": 102135,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/37112617d083927fa72f7be89cc5542315e43417e68b673a3ac35b9d897cc356.png",
+      "sha256": "c5a0c25b6026795ec7b609ca5aa74291ea9e2610094b7e1fe5e0e54a91f4b909"
+    },
+    {
+      "bytes": 94723,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/38b69d2327bfd8dce01edde8c80b1f49b112591488ef72a9cdc71e4f975d072b.png",
+      "sha256": "341eb3f366b02989c97feedc214b6e3cbed62894d5650644c59ef5cd66f09127"
+    },
+    {
+      "bytes": 99333,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/3fd52fcb2027a4e1ee5b769869f333d175c3969d21d375e999f3fc6234ca42a9.png",
+      "sha256": "c07ccdb7ac03f3e670346c2a899d79985910a7e7bc8a104f2fbda99222912d0a"
+    },
+    {
+      "bytes": 102854,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/402b3cf4370abeb97211c7fc0e7c9ed0e818027baf02fb84e392eef7fd5301d5.png",
+      "sha256": "cc3298b8187bdf1447c9a57423db680b029a91b872c8fd94d454d4cd49965d98"
+    },
+    {
+      "bytes": 109608,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/41ad2a1d2cf9de822ddeb16fe11e0161ba2c444263944ae1505c226de8193b1f.png",
+      "sha256": "9c10e705260ae1296fec859cf78db5c2d968325615500f781a4ee4e70b26ee9a"
+    },
+    {
+      "bytes": 103137,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/42c926ed5e3f12699e05af9f23c742fd87721f96a41f64a715a1b4a0da14e291.png",
+      "sha256": "20702eddc75a58053c8ad1da899f4d10e09130d8f24d52fcbf2be9ebd0267dae"
+    },
+    {
+      "bytes": 106828,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/4584156f7310badb0b8da4407cef898eaba08695fb1f1d25eab8a4f4b124bf71.png",
+      "sha256": "59b2bbfbb13a613e8a12c80b80e0e68617c6f351b52b6b66ca048e9386c590e0"
+    },
+    {
+      "bytes": 102430,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/45869e59b2ca63be35751d33840dd3b5a04065c3d2a10310f02495f9c32b2593.png",
+      "sha256": "d31f9e13d13126eaf01286a85e3350708af31cad2fa448db346869a32fb10a9c"
+    },
+    {
+      "bytes": 98775,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/46b48e4e7b9fb60df7f8738fa0a114cd9f5914b895280f6713fa4ce1267803ab.png",
+      "sha256": "eea3d8726736c3fd13fc022bbb73ac4ae70497b638b0495d0c436d0df5a9ddd2"
+    },
+    {
+      "bytes": 109343,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/477bf6800e2915152ab6eaba3f5b55786bc7c196b98e78e324da1b80ab3de273.png",
+      "sha256": "e367194b3d4a3119a7cced49bf5bfbabeca3dd21b3a84e0bad0ff21177f73afd"
+    },
+    {
+      "bytes": 97526,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/477f43e45d584a2f8cfe04293ca64551c5c53d9d4017feb15f19d7d7fa39f902.png",
+      "sha256": "420ec5f55ab20ca34fd6e646e1a85145af66766308d8aa5d64cf82486fe89446"
+    },
+    {
+      "bytes": 101058,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/495084ec4c0004d975164ff19c41893c6ccd0efdeda881e35f3d8826610dd984.png",
+      "sha256": "17cb43e629fd7489cc99f0354ff193ba4d29b8cc07855461620d0fb57d831547"
+    },
+    {
+      "bytes": 111577,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/4ced6c5698668c377b83426eff1f4116759a2353d3695488241b8f9fc9820d90.png",
+      "sha256": "0f6314b3a953ec9a802fb9030bdc9bffbc9bede573145eb407146368e283a103"
+    },
+    {
+      "bytes": 85989,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/4dc6d040895f2a4158daed94cdf10e8ae2ed70ca32458f321be45131d7080d32.png",
+      "sha256": "3a4c007ff9f6719794e07a8f9687fcf5109cb85a6553eeced478b176b4f4ed54"
+    },
+    {
+      "bytes": 100851,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/4e4f1d31ba934eab958a9ffdbf901ebe8fb1be76aba9b302ce5ef32eb1f9a7fa.png",
+      "sha256": "83382c7a8f9f9684ee5224001473c9a754375b22335ede8ed242ffe4d7094eb9"
+    },
+    {
+      "bytes": 100186,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/4fce0418441c4809b7c19402f2ff020974df6dca02643cce0ee15b189282e6f7.png",
+      "sha256": "03c29d6f486efe7f49afd18183d92e239cf5eb3ce22a27851acd9c70bcc7096f"
+    },
+    {
+      "bytes": 104274,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/51c03d800b80aab9cb0dbbe8d3c26d88960b8182ba9ac7451e100d46d822d24a.png",
+      "sha256": "7af083ac6656ea513876a23a2d299750be23d30ee203e634838df4cb3cf3d4c7"
+    },
+    {
+      "bytes": 100822,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/54f65640dd698d7173e56462ca1c0772d8d93e083ef4b61a3e3dddd617a854af.png",
+      "sha256": "bde5cb0fa933aef81b7da6f0c83a24babef9c0168011636f6602e99a5cf4a378"
+    },
+    {
+      "bytes": 108459,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/5604cf078b5e38c3bc86f11501ac122ef4a9513f4d6abad9561b1356167d7991.png",
+      "sha256": "92da2f3b9815018d22c553b1fd6a2281d5648c12e38376cda0a6f17477a5e92a"
+    },
+    {
+      "bytes": 90726,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/5760a838e1e8758578634250ac962cccca4f0f21205b066c70bb565608ae4e5c.png",
+      "sha256": "1eea2c3f37693a8d45e517976a457acc578bc568ba1793ccbec88d74aa93b4d5"
+    },
+    {
+      "bytes": 97830,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/586abcc3f6f52c9d0c34a45015ebb475a8cabeec5bad9051b735f8f2aa8c130a.png",
+      "sha256": "b93292d1ee8ae52a708d0ac8163cf4221fcd17d12541d1e98786d54888bbc014"
+    },
+    {
+      "bytes": 100569,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/5b17e571f6ba10cfd9d72505c02ad85a423b4a259bd3a067797e7f61b89d2188.png",
+      "sha256": "047b6af104be852dc3db177498e8e70ab18ed058ecb7b4d82e8d31cdf97fcf5a"
+    },
+    {
+      "bytes": 100001,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/5d5a2df07087f668dd9695c415af002e050056ab06fa97e9f0fc97aa1e36f58e.png",
+      "sha256": "0e9c018b6ac270c77217ffa43cf212584faf90f68eade8690f61f225743228d5"
+    },
+    {
+      "bytes": 94462,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/60531a31ffb4fe3c1a966851d822c18dc5a2de9c60856fa5b9f8c43a2609d12f.png",
+      "sha256": "e0ac8f27a1f95e56b4098a20eefe005fe08d8a297e7f34abcc3828dc044bff1d"
+    },
+    {
+      "bytes": 108539,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/60c55d6bd3bda6acacf3fda47b2dfc798bb77a2105fc1fef67d83f75c9b01674.png",
+      "sha256": "0196ec32a6c7f8c7612510879c5bbfe3e265e69898a92ac6b0204fb4258a1862"
+    },
+    {
+      "bytes": 104067,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/622e583a321899f34bc2078c8f3518454151155aa59d44181c8dfcbb724ca793.png",
+      "sha256": "e0facf5f5ed024ef402bce370023344c2a82f4ebcef24b200630df455cec6493"
+    },
+    {
+      "bytes": 117006,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/6262726c82ae33ab875031bd63568c5952c34854428a0650772551067691187e.png",
+      "sha256": "cf9f6eb4519d6ced131eea15893a51933f2c00d84b0bef1e4b864d193cde5952"
+    },
+    {
+      "bytes": 105076,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/6522934e0f5f87e19edf10178fc95898862efb720e74a7d8904d4b697065a3a5.png",
+      "sha256": "52c025b71721033674178aae86cdee3e9c5845f9a23bf596a83bfbf6d946d902"
+    },
+    {
+      "bytes": 82232,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/65942da7b4529f3097e976c1761504a44bda97a87b66ffad4fa8182a0d01d586.png",
+      "sha256": "064414a7ae23dbd6074f146950b91fb5f99d954073fb05516cfca0c4b9de0182"
+    },
+    {
+      "bytes": 110995,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/679ff21e3200a6c51f7606d7bb71582ca214541d09514f6fd2a6abd1615c6c67.png",
+      "sha256": "bdcb1d139930f5b01d7d5855406594d38976b3b5e13a0b060c5d9b4b1f1ae91e"
+    },
+    {
+      "bytes": 103057,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/6d16ccb2816d53b57c4c9f247475dc0bd46df4aa22fd14eec439e11be486f523.png",
+      "sha256": "69afe47b074ee4edd46d9ad7443c9e8f4612d19027ac2672e2671574d8fca2f9"
+    },
+    {
+      "bytes": 90933,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/6e49e6039a1c8a1e9feca3fbdc1407edaceca6fef310e3cc3db3207ea8da6774.png",
+      "sha256": "eeee9d24e8d6aec7e18eb6ef1ef0e28223471727f385412eaad9e43afa598234"
+    },
+    {
+      "bytes": 108621,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/6f8b9ae434de1ec8e151fb4a4a6436c8c1609c0936055db8e2385e6084302e4b.png",
+      "sha256": "43bc09d51bf156575dd01fdf9d299e2e470c9a5bf06b1e53c6462afb63720776"
+    },
+    {
+      "bytes": 103847,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/6fdef0391433c9bc41d0f3b54e0f0fcc1fa8615dd963cc840eef4dcb1bfd103b.png",
+      "sha256": "320fc4c1f255e6ade318d11dc8c2b94e51b7d96a57f0100cbff87258b7b6e446"
+    },
+    {
+      "bytes": 104159,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7011c027e8618b4c930ab2eda0608281c39e44240cca9451fff6362400526f76.png",
+      "sha256": "8139192188d5d3c2dc85a5cc76fb7e6774ecf1ba4082b5deeeb58d2675296962"
+    },
+    {
+      "bytes": 96130,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/71b542127deb2f25b794e824cb4eba2cb241f552c47ff8f0fa76c9740043b1ac.png",
+      "sha256": "672616efa3d2aa9948049891264161d72288b0ac840b343c1fb028e7e6e45dc7"
+    },
+    {
+      "bytes": 100856,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/767bc764e52a567ca95f3ec024c9b732bfde0512088bf5a6840fc79f0fe825c7.png",
+      "sha256": "281a27c1099d8ffa34d2fe57c2b78ecb7be68c2bc088b3313db668dbee1690e2"
+    },
+    {
+      "bytes": 109028,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/76aaeb8e907366e245c5066d5da5a363b8806f6129358ffdb07998eaa7a9ba80.png",
+      "sha256": "e771c8fe58f196784420ff1f2c7de2fb99928c13e8b6c4d296b7d50f4025cc0b"
+    },
+    {
+      "bytes": 90888,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/77f73384146e31b4708f5c11bbc7e613616ce5155498cf9f078b1797088c4035.png",
+      "sha256": "bc887c192585ef0b871f7b315a0751a161a0fa706161588fd8f96c49c0f813db"
+    },
+    {
+      "bytes": 106273,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/78fc3028cd16b1f5d056d5ef4a4591bf4a93fb03071bd32f91a6aa10189074f5.png",
+      "sha256": "15de733ee08d2d5c5b927607d979492488d964adcb0f52267972053983ee86a5"
+    },
+    {
+      "bytes": 108120,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7978e5bfd7679fb43b02a9f95519940c79a40ec76e40225f76ddc15553684eb3.png",
+      "sha256": "27b2f14f2ddb9fc99d3909accff45f9906d508b49186c52316116e60369bf522"
+    },
+    {
+      "bytes": 109277,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7a69f61506aaddeefd3e81b37e4a477cd37452db7a40b0432f6e18e170dece89.png",
+      "sha256": "942eb4ee0f804d37243fe9c86d88bb409504ad9116efbe75c12304a7a6b92f0e"
+    },
+    {
+      "bytes": 111602,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7ad4d1011219bf8c95bdf36a77f4c3c2aaef1b2d55130085066586e84dff63fa.png",
+      "sha256": "9ee162aa96c20babb88937166f8258c0710e9076a379c90c2530b881861f986d"
+    },
+    {
+      "bytes": 104748,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7b276d619c948e537f5d329acae6d7d203a458d703d68540927743bd709363d5.png",
+      "sha256": "d88ec6580a977f845d4f27b945397291889b089f8c1c96b652313d8ff77d88e3"
+    },
+    {
+      "bytes": 107304,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7b3e47aedb4d54c3afd4c8596922021b0e4a367d5bb81373d8f62e6ac6734e8f.png",
+      "sha256": "1ed2a88805f7b292fdac245f81f229e86995e5ebf71e3df919f7e64c4a714475"
+    },
+    {
+      "bytes": 100609,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7bfe009f36169e8760b804c9264371ea19c5a0ee8c592288b232c3d59cc12226.png",
+      "sha256": "ebfb1d8e8b525b1421d5ab959adbde052aa30a53fe9511d14e032048807ee2ab"
+    },
+    {
+      "bytes": 89505,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7f9b87670f4042b5c206dee8e69bee065eff60f760cea6536300fad347df2ead.png",
+      "sha256": "3e46708dec06b1ddd7019f202057ca5e7c63c6805af50b4db7c4c9d52a60b04e"
+    },
+    {
+      "bytes": 95625,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7fcc42b40cf19dd170badcd7d8ecddc456689f81bcba16c7a3967487e5824b82.png",
+      "sha256": "c816eadb0ae4fc6ce036c17c59fe67fece039697cd0e22f7f4012045138a3efe"
+    },
+    {
+      "bytes": 107184,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/7febdebe8ac7df8f0e0ffb0adf6eb8a9eb3f4609fbc0b89c70d06d36a06e365e.png",
+      "sha256": "d36618cf383b3380983f55ca3290d7f1c9d8580626943b040cda524a1d717d8c"
+    },
+    {
+      "bytes": 96033,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/8069f57d376e076af0dd25f39add2ef38cdffe24ea8302d16d550f5eb00e7991.png",
+      "sha256": "43f2dda2f9a5962880a8b03fa17c64088fcaf58ed6f55289c7a28a89d248d6a5"
+    },
+    {
+      "bytes": 98711,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/80a735d4d224153acd47c1f43e4c808adb4d3f742909f5349d01d24391c319c5.png",
+      "sha256": "ca5ed3a7977da863121057a5c8e3f4b47053206f353ac2f08267e1d976a852f9"
+    },
+    {
+      "bytes": 104218,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/8141878a6ad6e67e7b0abae2ed41b7d980dc85766d8f98290a26f77a02b90193.png",
+      "sha256": "d22e09dfb7452a49c106ab80e41e31d0f2364c9e02f43b891b36b048f13a2480"
+    },
+    {
+      "bytes": 101138,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/856a4b921ddf28d6b42964d69f4a5ced2a4d4d5390562a557e9185912c5ee6b0.png",
+      "sha256": "47db57e06646622db7f96d6de987119b8178eff326b17ad0999948f117b0f562"
+    },
+    {
+      "bytes": 99766,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/85dda626574f5ecb336316b3694acf194c04ff07cad74445adf511581a111fe0.png",
+      "sha256": "ed98ffde9d5c1ab562e913684b55f7d1ea82c35a12fc8089efbd7dc2392a5504"
+    },
+    {
+      "bytes": 97402,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/8700e957d18cec3295ba22f6612667d3e5a7ae6ef9c042e88e6f4f08783c4fde.png",
+      "sha256": "b6a348a1c9c90816a72e9d3651e8957711b1f095b0b5f9b7f3618974d9bc413e"
+    },
+    {
+      "bytes": 91600,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/88eec0a884aa05e1177a30a7095ff5e6894e7f6ae85deff1b32da573cfb10e4c.png",
+      "sha256": "44a88f3efc5901d301b7535fbfc2c689e0af3636e3a006ed98d804420fd030b5"
+    },
+    {
+      "bytes": 108326,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/88fafe5ad903e2fc25fd05f7d3a3537378550857cdf9aa54837a7205b8b9df14.png",
+      "sha256": "89a69fd19e89a34917a6c8411423cf01179475613a6513bd60668f9429e0b724"
+    },
+    {
+      "bytes": 102848,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/8ad32346d10011a58f192497e2b4c8651719ace0bd7cf91a5218753dbbac7b13.png",
+      "sha256": "688231c8a57fb53500332d61a719ec773f710415800c8f25d4cbd0387d7b7360"
+    },
+    {
+      "bytes": 97033,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/8ee418f078fac917d89c5cd2e693768f1b26ee4dff64ca7609f6c03ecead1620.png",
+      "sha256": "5da3e808880b2dc8fb4566f6180ca064a75eab8b4d29a8202c184bc408d08c04"
+    },
+    {
+      "bytes": 90781,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/973b22f3333bae6295a1ea0e0dd0db7add389a0f78c36c841dc6f75fe2edfae7.png",
+      "sha256": "cb569c2b9fe5a9ccab273125884fca4f09f6deb4ede155e2387406f12cc6d537"
+    },
+    {
+      "bytes": 112620,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/981faf6a7d111f8852c0f39b22df5c412c0b2a561e93b9a15af6edbfb2266289.png",
+      "sha256": "0a422d388e861249b61cd43b7959ab6df6b757f852b497c7582c35f264907b8a"
+    },
+    {
+      "bytes": 109163,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/9982aa12d1b982a19c4f58d69bdde9a700ef3547e38996482d2b48c814dc7aa9.png",
+      "sha256": "7c65ed4f853fc83206156edf6a81b1f1e5b5ac4c9ca080669d7999c93386293b"
+    },
+    {
+      "bytes": 105931,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/a198ed5816b00f8e3b3328ca490534911798dd20416a0a7112b1db44e073362e.png",
+      "sha256": "9e2d861b1b70962272ec8cbcf6b825db62d5f1f85cb024d516ab51ab0d60c57a"
+    },
+    {
+      "bytes": 500,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/discovery-seal.json",
+      "sha256": "c22f0ec0bb74a32e1032bd24d14ac31695042fa57614442456e19798aabc13d3"
+    },
+    {
+      "bytes": 1967883,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl",
+      "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"
+    },
+    {
+      "bytes": 2488,
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_real_gate_durability_v1.json",
+      "sha256": "bad8cf861ed62c15d3691be63b9f15dc25db6e0146469c6bda0e7666f700bc33"
+    },
+    {
+      "bytes": 2453,
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_real_gate_preflight_v2.json",
+      "sha256": "4a632d08a8c815523d14550f54ac39fb70c01c32040f5a9c24ba1e00c596815a"
+    },
+    {
+      "bytes": 1380,
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_resource_durability_v1.json",
+      "sha256": "dcec38626df677faf7a47a8012d01d1de924273b414a3c872d6086288c81b5d5"
+    },
+    {
+      "bytes": 2196,
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_restore_durability_v1.json",
+      "sha256": "1c3c85b959bc3bb0fa8e1924bfcac2eae25f8018bd9abd3c206b85cf95a4d20a"
+    },
+    {
+      "bytes": 2496,
+      "path": "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json",
+      "sha256": "9a6ab62eeb3417f0ebfeab5cd6bb9ce749026bd887460e8b0394ff1b93434d79"
+    },
+    {
+      "bytes": 4758,
+      "path": "studies/lineage/cross-lineage/results/readiness/training_real_gate_model_cache_v1.json",
+      "sha256": "40e2485bec6ef2ac30f65caf01701fa15bca2f5eb401554eceff967d0521a07d"
+    }
+  ],
+  "entry_count": 155,
+  "isolated_import_smoke": {
+    "modules": [
+      "infra.vast.parallax.training_real_gate_preflight",
+      "infra.vast.parallax.training_real_gate"
+    ],
+    "repo_worktree_on_sys_path": false,
+    "status": "GREEN"
+  },
+  "schema_version": 1,
+  "selected_image_count": 120,
+  "selected_item_ids": [
+    "0676919d64ce1ced65703b59afa48546dc7600f706d5b906441919f919b9c84a",
+    "083c45c7cac3f3779c171cf8733e6bced788491c6c4fb69ad985ce1cb66e40ec",
+    "0ce57061d3844142de056c40f3223961f484d0969bc83357a667a774e800ee63",
+    "0d287ab3eb69f6def21ae09f30463c0aa9e5bd715f94f3fa7cda3324243b3bbb",
+    "0e1a5bd08b22f6e0336b6c68f5f356985010fa04a716957b4c35963fd312fd6f",
+    "1882cf58135fe9289ea2d5f57f776f4bd3165a026814aa2e625129c82f874e66",
+    "1a7703af5e790bc00987c1e9cbc0669d3d86559ac1b63f260c160759113d3a97",
+    "1f1d90ee933907b20775779fa35a02820a8ad71d8c000bd513bb8062c1542b0c",
+    "22ed1c070910a075901e8c2478fe10c51fb991c88018f74eb2e42361664e7640",
+    "28929c25421a378ba4d57faf88d41b47dd32a0b6517b89bdd42fb7fc2ccca8e7",
+    "2c0b9ac2ec3d3a27b5cc478e84167b4108da2a46378e033e0427004e5b554060",
+    "2d266ca408ac08849fd1bb31fb790bf6663106ad4adffb1c8b4eb52bfba8d921",
+    "477bf6800e2915152ab6eaba3f5b55786bc7c196b98e78e324da1b80ab3de273",
+    "477f43e45d584a2f8cfe04293ca64551c5c53d9d4017feb15f19d7d7fa39f902",
+    "4ced6c5698668c377b83426eff1f4116759a2353d3695488241b8f9fc9820d90",
+    "5760a838e1e8758578634250ac962cccca4f0f21205b066c70bb565608ae4e5c",
+    "5d5a2df07087f668dd9695c415af002e050056ab06fa97e9f0fc97aa1e36f58e",
+    "6262726c82ae33ab875031bd63568c5952c34854428a0650772551067691187e",
+    "77f73384146e31b4708f5c11bbc7e613616ce5155498cf9f078b1797088c4035",
+    "78fc3028cd16b1f5d056d5ef4a4591bf4a93fb03071bd32f91a6aa10189074f5",
+    "7ad4d1011219bf8c95bdf36a77f4c3c2aaef1b2d55130085066586e84dff63fa",
+    "7b3e47aedb4d54c3afd4c8596922021b0e4a367d5bb81373d8f62e6ac6734e8f",
+    "8141878a6ad6e67e7b0abae2ed41b7d980dc85766d8f98290a26f77a02b90193",
+    "8700e957d18cec3295ba22f6612667d3e5a7ae6ef9c042e88e6f4f08783c4fde",
+    "88eec0a884aa05e1177a30a7095ff5e6894e7f6ae85deff1b32da573cfb10e4c",
+    "88fafe5ad903e2fc25fd05f7d3a3537378550857cdf9aa54837a7205b8b9df14",
+    "8ad32346d10011a58f192497e2b4c8651719ace0bd7cf91a5218753dbbac7b13",
+    "8ee418f078fac917d89c5cd2e693768f1b26ee4dff64ca7609f6c03ecead1620",
+    "973b22f3333bae6295a1ea0e0dd0db7add389a0f78c36c841dc6f75fe2edfae7",
+    "981faf6a7d111f8852c0f39b22df5c412c0b2a561e93b9a15af6edbfb2266289",
+    "9982aa12d1b982a19c4f58d69bdde9a700ef3547e38996482d2b48c814dc7aa9",
+    "a198ed5816b00f8e3b3328ca490534911798dd20416a0a7112b1db44e073362e",
+    "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+    "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+    "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+    "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+    "0ef57054384e47c550707eb818e2b00ff56ae7cf532777ea0892fd9b677859ea",
+    "15c02146d4ed13adc63ba1a4c1f9939429feea78ff559f89cbe6cc1e514feb13",
+    "1b6c9bcd1d1b1362c8f03ac2acf6d0f32d95c2574540ee96ebc027a72b4a3cee",
+    "29cb07acef7242a61e7bae7cd54b5eb7c203ce42605f99f200b3290b54ac0d0f",
+    "2d22ea54c95f0ad3c1649a0b127c92de1336e08a1c60419a338daf83646e51dd",
+    "345a80066097a6a49a0d345f9bf3dd521e0cf6d2e5cfdb92d7dd4e81041d5657",
+    "34d3f2d28f0fcda69bd814a3f7ef7ded2621b5eafeba7847b2eee77ca32a7536",
+    "3fd52fcb2027a4e1ee5b769869f333d175c3969d21d375e999f3fc6234ca42a9",
+    "42c926ed5e3f12699e05af9f23c742fd87721f96a41f64a715a1b4a0da14e291",
+    "4dc6d040895f2a4158daed94cdf10e8ae2ed70ca32458f321be45131d7080d32",
+    "51c03d800b80aab9cb0dbbe8d3c26d88960b8182ba9ac7451e100d46d822d24a",
+    "586abcc3f6f52c9d0c34a45015ebb475a8cabeec5bad9051b735f8f2aa8c130a",
+    "5b17e571f6ba10cfd9d72505c02ad85a423b4a259bd3a067797e7f61b89d2188",
+    "60531a31ffb4fe3c1a966851d822c18dc5a2de9c60856fa5b9f8c43a2609d12f",
+    "6522934e0f5f87e19edf10178fc95898862efb720e74a7d8904d4b697065a3a5",
+    "65942da7b4529f3097e976c1761504a44bda97a87b66ffad4fa8182a0d01d586",
+    "679ff21e3200a6c51f7606d7bb71582ca214541d09514f6fd2a6abd1615c6c67",
+    "6d16ccb2816d53b57c4c9f247475dc0bd46df4aa22fd14eec439e11be486f523",
+    "6e49e6039a1c8a1e9feca3fbdc1407edaceca6fef310e3cc3db3207ea8da6774",
+    "6f8b9ae434de1ec8e151fb4a4a6436c8c1609c0936055db8e2385e6084302e4b",
+    "6fdef0391433c9bc41d0f3b54e0f0fcc1fa8615dd963cc840eef4dcb1bfd103b",
+    "76aaeb8e907366e245c5066d5da5a363b8806f6129358ffdb07998eaa7a9ba80",
+    "7f9b87670f4042b5c206dee8e69bee065eff60f760cea6536300fad347df2ead",
+    "7fcc42b40cf19dd170badcd7d8ecddc456689f81bcba16c7a3967487e5824b82",
+    "8069f57d376e076af0dd25f39add2ef38cdffe24ea8302d16d550f5eb00e7991",
+    "80a735d4d224153acd47c1f43e4c808adb4d3f742909f5349d01d24391c319c5",
+    "856a4b921ddf28d6b42964d69f4a5ced2a4d4d5390562a557e9185912c5ee6b0",
+    "85dda626574f5ecb336316b3694acf194c04ff07cad74445adf511581a111fe0",
+    "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+    "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+    "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+    "104cfae88872ef546c63e4437c922fe25be492e3987302bc3caaa7bf25f3bdac",
+    "1cc4abd223860e15f91976f7eb6152e262789cd18dacb01ae511e069a80243be",
+    "2250420a4eef151d98fc80c895afedbd127fedd21fd55ccb4d1bad4cc59befd3",
+    "249aed473e02b70f6ceccaf94116641db476eff437bbe47bfd29ccff5df265c8",
+    "2ab8b81a1176639186ddfae079dc17dcea28b1c96b357bb168fd5afce66a8d62",
+    "317f0c1300100f3a36c2d18b20d1663398283b1bf3d853bf577ec526a314dbc1",
+    "36b41074fd4f91fd99723c91f2c3c05b1e35d6b1e5a0eba65e497040fe63e3a3",
+    "37112617d083927fa72f7be89cc5542315e43417e68b673a3ac35b9d897cc356",
+    "38b69d2327bfd8dce01edde8c80b1f49b112591488ef72a9cdc71e4f975d072b",
+    "402b3cf4370abeb97211c7fc0e7c9ed0e818027baf02fb84e392eef7fd5301d5",
+    "41ad2a1d2cf9de822ddeb16fe11e0161ba2c444263944ae1505c226de8193b1f",
+    "4584156f7310badb0b8da4407cef898eaba08695fb1f1d25eab8a4f4b124bf71",
+    "45869e59b2ca63be35751d33840dd3b5a04065c3d2a10310f02495f9c32b2593",
+    "46b48e4e7b9fb60df7f8738fa0a114cd9f5914b895280f6713fa4ce1267803ab",
+    "495084ec4c0004d975164ff19c41893c6ccd0efdeda881e35f3d8826610dd984",
+    "4e4f1d31ba934eab958a9ffdbf901ebe8fb1be76aba9b302ce5ef32eb1f9a7fa",
+    "4fce0418441c4809b7c19402f2ff020974df6dca02643cce0ee15b189282e6f7",
+    "54f65640dd698d7173e56462ca1c0772d8d93e083ef4b61a3e3dddd617a854af",
+    "5604cf078b5e38c3bc86f11501ac122ef4a9513f4d6abad9561b1356167d7991",
+    "60c55d6bd3bda6acacf3fda47b2dfc798bb77a2105fc1fef67d83f75c9b01674",
+    "622e583a321899f34bc2078c8f3518454151155aa59d44181c8dfcbb724ca793",
+    "7011c027e8618b4c930ab2eda0608281c39e44240cca9451fff6362400526f76",
+    "71b542127deb2f25b794e824cb4eba2cb241f552c47ff8f0fa76c9740043b1ac",
+    "767bc764e52a567ca95f3ec024c9b732bfde0512088bf5a6840fc79f0fe825c7",
+    "7978e5bfd7679fb43b02a9f95519940c79a40ec76e40225f76ddc15553684eb3",
+    "7a69f61506aaddeefd3e81b37e4a477cd37452db7a40b0432f6e18e170dece89",
+    "7b276d619c948e537f5d329acae6d7d203a458d703d68540927743bd709363d5",
+    "7bfe009f36169e8760b804c9264371ea19c5a0ee8c592288b232c3d59cc12226",
+    "7febdebe8ac7df8f0e0ffb0adf6eb8a9eb3f4609fbc0b89c70d06d36a06e365e",
+    "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+    "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+    "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+    "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+    "11483a9357d0d8a60af433d46abbc145b1f7c6cc21e6b2cecbc4a29e92f4f058",
+    "14cc6556aaa28fd8f3510b3f697c2f3f17d5ba3535e63f223e1a3be7316bda45",
+    "156da3d43887dedac5f738392e81d944a1ab966c411efe4f02dce216d6962cd3",
+    "18945a47757d0d7e1adc2ed8babb599030899e94a0c51fdb4ee1fbf26e72c410",
+    "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+    "0d449e721bb74fd43ed8902f960a2dc027c687becb981f44f0eb5eaebf3ae6c0",
+    "1a4107eff89f84da724e25f65603256d4e61afa5d946441db51a4b39387ccbba",
+    "1acbb4ba85c0b3ca3031c9fdcf5d590d0107f3b5f39809f7b4ab646f8f950e64",
+    "1bd89fa7d7bcc4251e9ca42d2838709fc1125e6bd3d27842b75539402af90e32",
+    "22f95f20cd6c2b9b2f9da75bfda6a99cfe5542405881d121302fd327a18f1284",
+    "291d8d88eaa10448f2385d5c7e29d0c6cdd92e8607850a3c13c58ea936dace3c",
+    "2b45fa34f5976148ef798f77744e79ef2aa829083c20b962f4f05035c804af7f",
+    "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+    "0d4af4d256e8aaf0489178385fac2ce17572150e13a0f8ebb3a48011b98f2fb5",
+    "0f13ee972164fc5ee2053f223da81027dfb7d88d9f86155e82f885a005ce038d",
+    "157efde668f862ee712a4c95b4cd569b31c6dc30f2ff09b0b3fd554f12bf94c5",
+    "1ad5a4a1df799d052acc3697235ee1b42a4e638c337be4b50ed67675575e7944",
+    "1ff5dd34a71be011f5df88c9185aa5f5190b0406451cfa4d634b2897026b0969",
+    "2b34698b2ac58b81fa6a776f6f1430a68aeeab1363fb3c387980d6d8ff8002a9",
+    "30f766288e268ae35666a998a7316aea72a4a0e6b35b70017d9b3c3cbed31ac5"
+  ],
+  "source_contract_sha256": "fe693a6f9ed9542170a5cba8e539308875f09e1143e33375032136da94c212c9",
+  "status": "GREEN"
+}

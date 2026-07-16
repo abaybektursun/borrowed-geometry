@@ -16,6 +16,7 @@ from infra.vast.parallax.training_common import TrainingGateError
 from infra.vast.parallax.training_common import deterministic_batches
 from infra.vast.parallax.training_model import select_split_stratified
 from infra.vast.parallax.training_pilot_figure import render as render_pilot_figure
+from infra.vast.parallax.training_optimizer_scale_gate import adjudicate_learning_rates
 from infra.vast.parallax.training_transfer_bundle import build as build_transfer_bundle
 
 
@@ -248,6 +249,82 @@ def test_pilot_bundle_imports_outside_worktree(tmp_path: Path):
             "-c",
             "import infra.vast.parallax.training_pilot_preflight; import infra.vast.parallax.training_pilot_cell; import infra.vast.parallax.training_pilot_figure",
         ],
+        cwd=extracted,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_optimizer_scale_adjudication_selects_lowest_bounded_pass():
+    def arm(lr, objectives, gradients, hard_stopped=False):
+        return {
+            "learning_rate": lr,
+            "objectives": objectives,
+            "updates": [
+                {"loss": objective, "gradient_norm": gradient}
+                for objective, gradient in zip(objectives[1:], gradients)
+            ],
+            "hard_stopped": hard_stopped,
+        }
+
+    thresholds = {
+        "minimum_final_objective_ratio": 0.5,
+        "maximum_final_objective_ratio": 0.9,
+        "maximum_objective_ratio": 1.25,
+        "maximum_gradient_norm": 500.0,
+    }
+    packet = adjudicate_learning_rates(
+        [
+            arm(3e-4, [1.0, 2.0], [100.0], hard_stopped=True),
+            arm(1e-4, [1.0, 0.9, 0.8, 0.7, 0.6], [10.0] * 4),
+            arm(3e-5, [1.0, 0.97, 0.93, 0.89, 0.85], [3.0] * 4),
+            arm(1e-5, [1.0, 0.99, 0.97, 0.95, 0.94], [1.0] * 4),
+        ],
+        thresholds,
+    )
+    assert packet["verdict"] == "GREEN_SELECTED_SCALE"
+    assert packet["selected_learning_rate"] == 3e-5
+
+
+def test_optimizer_scale_adjudication_red_when_no_arm_passes():
+    thresholds = {
+        "minimum_final_objective_ratio": 0.5,
+        "maximum_final_objective_ratio": 0.9,
+        "maximum_objective_ratio": 1.25,
+        "maximum_gradient_norm": 500.0,
+    }
+    packet = adjudicate_learning_rates(
+        [{
+            "learning_rate": 1e-4,
+            "objectives": [1.0, 3.0],
+            "updates": [{"loss": 3.0, "gradient_norm": 600.0}],
+            "hard_stopped": False,
+        }],
+        thresholds,
+    )
+    assert packet["verdict"] == "RED_NO_STABLE_SCALE"
+    assert packet["selected_learning_rate"] is None
+
+
+def test_optimizer_scale_bundle_imports_outside_worktree(tmp_path: Path):
+    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_source_contract_v1.json"
+    bundle = tmp_path / "optimizer-scale-bundle.tar.gz"
+    receipt = tmp_path / "optimizer-scale-receipt.json"
+    packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
+    assert packet["confirmation_manifest_included"] is False
+    assert packet["confirmation_image_included"] is False
+    assert packet["selected_image_count"] == 120
+    extracted = tmp_path / "optimizer-scale-extracted"
+    extracted.mkdir()
+    with tarfile.open(bundle, "r:gz") as archive:
+        archive.extractall(extracted, filter="data")
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = str(extracted)
+    completed = subprocess.run(
+        [sys.executable, "-c", "import infra.vast.parallax.training_optimizer_scale_gate"],
         cwd=extracted,
         env=environment,
         capture_output=True,
