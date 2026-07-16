@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 
 from .artifacts import atomic_json, sha256_file
+from .cache_gate import CACHE_GATE_MARKER
 from .g1_common import offline_gate, resolve_snapshot, utc_now
 from .parallax_entities import frozen_entities
 from .training_common import TrainingGateError
@@ -69,6 +70,35 @@ def run(
         raise TrainingGateError("real-gate result directory already exists before science")
     if not torch.cuda.is_available() or "H100" not in torch.cuda.get_device_name(0):
         raise TrainingGateError("destination is not an H100")
+    model_manifest_path = root / contract["artifacts"]["model_cache_manifest"]["path"]
+    model_manifest = json.loads(model_manifest_path.read_text(encoding="utf-8"))
+    if model_manifest.get("status") != "GREEN" or model_manifest.get("mode") != "NO_SCIENCE_CACHE_SUBSET":
+        raise TrainingGateError("real-gate model-cache subset manifest is not green")
+    cache_errors = []
+    for repository in model_manifest["repositories"]:
+        snapshot = cache_root / ("models--" + repository["repo"].replace("/", "--")) / "snapshots" / repository["revision"]
+        for expected in repository["files"]:
+            path = snapshot / expected["path"]
+            if not path.is_file():
+                cache_errors.append(f"missing:{repository['repo']}:{expected['path']}")
+            elif path.stat().st_size != int(expected["bytes"]):
+                cache_errors.append(f"size:{repository['repo']}:{expected['path']}")
+            elif sha256_file(path) != expected["sha256"]:
+                cache_errors.append(f"sha256:{repository['repo']}:{expected['path']}")
+    if cache_errors:
+        raise TrainingGateError(f"real-gate cache verification failed: {cache_errors[:8]}")
+    atomic_json(
+        cache_root / CACHE_GATE_MARKER,
+        {
+            "schema_version": 1,
+            "created_utc": utc_now(),
+            "status": "GREEN",
+            "destination_instance_id": instance_id,
+            "content_manifest_sha256": model_manifest["content_manifest_sha256"],
+            "network_cache_mutation_after_this_marker": "FORBIDDEN",
+            "scope": "two_fused_bases_real_training_gate_only",
+        },
+    )
     gate = offline_gate(cache_root, expected_instance_id=instance_id)
     entities = {(row.lineage, row.role): row for row in frozen_entities(root / contract["artifacts"]["matrix"]["path"])}
     snapshots = {}
@@ -125,6 +155,12 @@ def run(
         "runtime_versions": _runtime_versions(root / contract["artifacts"]["requirements"]["path"]),
         "source_contract": {"path": str(source_contract), "sha256": sha256_file(source_contract)},
         "cache_gate_sha256": gate.get("content_manifest_sha256"),
+        "model_cache_manifest": {
+            "path": str(model_manifest_path),
+            "sha256": sha256_file(model_manifest_path),
+            "verified_files": model_manifest["verified_file_count"],
+            "verified_bytes": model_manifest["verified_bytes"],
+        },
         "snapshots": snapshots,
         "selected_item_ids": [row["item_id"] for row in selected],
         "confirmation_items_read": 0,
