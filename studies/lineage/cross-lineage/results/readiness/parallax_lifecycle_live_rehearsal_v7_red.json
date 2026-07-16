@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:49:38Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v7",
+  "status": "RED_NORMAL_DURABILITY_PATH_GREEN_STOP_AND_RECOVERY",
+  "scientific_claim": false,
+  "gpu_work_executed": false,
+  "automatic_retry_authorized": false,
+  "authorization": {
+    "launch_claim_consumed": true,
+    "inspection_claim_consumed": true,
+    "new_h100_claim_available": false
+  },
+  "worker": {
+    "instance_id": 45112818,
+    "gpu": "H100 SXM",
+    "machine_id": 139170,
+    "offer_id": 44760327,
+    "dph_total": 1.7361111111111112,
+    "CUDA_VISIBLE_DEVICES": "",
+    "result_declared_gpu_work": false,
+    "terminal_compute_state": "exited_stopped_gpuCostPerHour_0",
+    "final_state": "DESTROYED_AFTER_EXACT_INACTIVE_DISK_RECOVERY"
+  },
+  "gateway": {
+    "launch_instance_id": 45112728,
+    "inspection_instance_id": 45113264,
+    "final_state": "DESTROYED",
+    "local_reaper_before_create": "GREEN",
+    "remote_scoped_deadman": "GREEN"
+  },
+  "green_controls": {
+    "local_reaper_handoff_before_H100": true,
+    "registered_relay_SSH": true,
+    "guardian_discovered_exact_worker_label": true,
+    "supervisor_heartbeat": true,
+    "worker_STOP_on_internal_failure": true,
+    "watchdog_observed_terminal_supervisor_receipt": true,
+    "gateway_self_destroyed": true,
+    "stopped_worker_preserved_last_copy": true,
+    "inactive_disk_recovery_required_no_H100_restart": true,
+    "all_expected_artifact_hashes_recovered": true,
+    "final_account_instances": 0
+  },
+  "red_controls": {
+    "guardian_survived_provider_rate_limit": false,
+    "persistent_volume_manifest_written": false,
+    "normal_durable_STOP_then_DESTROY": false,
+    "volume_reattach_verdict": "RED"
+  },
+  "root_causes": [
+    {
+      "id": "guardian_relisted_after_discovery_and_crashed_on_HTTP_429",
+      "evidence": "guardian.log traceback after worker discovery",
+      "remediation": "stop listing once exact worker id is discovered; tolerate transient pre-discovery provider errors"
+    },
+    {
+      "id": "fresh_SSH_connections_consumed_the_bounded_finalization_window",
+      "evidence": "result.json scp timed out with 2.6697445875 seconds remaining",
+      "remediation": "reuse one multiplexed SSH control connection and treat individual mirror timeouts as bounded pass failures"
+    }
+  ],
+  "durability": {
+    "normal_volume_path": "RED_UNPROVEN",
+    "supervisor_receipt_sha256": "66d381eba449c673bbcbfa15888eb8ab29beb6f84c3f62d8cd1c165dcb2429f3",
+    "reattach_verification_sha256": "80bd24a4b2ba05f7a7b9a9780287260fee9a0670c6dc19aae0be3b82d2bd964e",
+    "inactive_worker_disk_recovery": "GREEN",
+    "recovered_archive": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v7_recovered_artifacts.tar.gz",
+      "sha256": "cf32ef58d39524713b5cd5cbc15c57b0586d369897c7ac7dacc36bdda09bfee0",
+      "compressed_bytes": 7333,
+      "uncompressed_bytes": 2752639
+    },
+    "expected_artifacts": {
+      "live-plant/result.json": {
+        "bytes": 127,
+        "sha256": "a2686d12f9a5a0b7d8cf374b9cc50ad5ea197be08f70102d7a5ea675878d3c03",
+        "match": true
+      },
+      "live-plant/step-0.bin": {
+        "bytes": 1376256,
+        "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4",
+        "match": true
+      },
+      "live-plant/step-1.bin": {
+        "bytes": 1376256,
+        "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215",
+        "match": true
+      }
+    }
+  },
+  "billing": {
+    "launch_gateway_gpu_usd": 0.010,
+    "H100_gpu_usd": 0.020,
+    "inspection_gateway_gpu_usd": 0.001,
+    "total_observed_gpu_usd": 0.031,
+    "H100_invoice_quantity_hours": 0.012,
+    "source": "vastai show invoices --raw"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true,
+    "recovered_artifacts_committed_as_compressed_archive": true
+  },
+  "decision": "KEEP_SCIENCE_FROZEN_FIX_BOTH_SEAMS_LOCALLY_NO_PAID_RETRY",
+  "promotion": "REFUSED"
+}

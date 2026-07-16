@@ -1,0 +1,13 @@
+{
+  "errors": [
+    "manifest missing after reattach",
+    "receipt durability is not GREEN",
+    "worker teardown is not terminal"
+  ],
+  "manifest_sha256": null,
+  "receipt_sha256": "66d381eba449c673bbcbfa15888eb8ab29beb6f84c3f62d8cd1c165dcb2429f3",
+  "run_id": "parallax-lifecycle-live-v7",
+  "schema_version": 1,
+  "status": "RED",
+  "volume_reattach_verified": true
+}
