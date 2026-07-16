@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -124,6 +125,58 @@ def test_guardian_races_supervisor_on_durable_normal_stop_intent(tmp_path: Path)
     )
     assert packet["reason"] == "durability_green_stop_intent"
     assert actions[0]["action"] == "stop"
+
+
+def test_guardian_never_relists_after_exact_worker_discovery(tmp_path: Path):
+    clock = Clock()
+    current = policy(tmp_path)
+    current.state_root.mkdir(parents=True)
+    (current.state_root / "worker-stop-intent.json").write_text(json.dumps({
+        "status": "DURABILITY_GREEN_STOP_PENDING",
+        "run_id": current.run_id,
+        "worker_id": 123,
+    }))
+    calls = 0
+
+    def list_once(_key):
+        nonlocal calls
+        calls += 1
+        if calls > 1:
+            raise AssertionError("guardian relisted a bound worker")
+        return [{"id": 123, "label": current.worker_label}]
+
+    packet = run_guardian(
+        current,
+        list_instances=list_once,
+        action=lambda **_kwargs: {"status": "STOPPED"},
+        monotonic=clock.monotonic,
+        wall_time=clock.wall,
+        sleep=clock.sleep,
+    )
+    assert packet["reason"] == "durability_green_stop_intent" and calls == 1
+
+
+def test_guardian_retries_transient_429_before_discovery(tmp_path: Path):
+    clock = Clock()
+    current = policy(tmp_path)
+    calls = 0
+
+    def transient(_key):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise urllib.error.HTTPError("https://vast.invalid", 429, "limited", {}, None)
+        return [{"id": 123, "label": current.worker_label}]
+
+    packet = run_guardian(
+        current,
+        list_instances=transient,
+        action=lambda **_kwargs: {"status": "STOPPED"},
+        monotonic=clock.monotonic,
+        wall_time=clock.wall,
+        sleep=clock.sleep,
+    )
+    assert packet["reason"] == "prearm_timeout" and calls == 2
 
 
 def test_guardian_rejects_duplicate_run_labels(tmp_path: Path):

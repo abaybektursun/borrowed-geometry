@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX Vast lifecycle v7: compute stopped, bytes recovered, normal durability still red</title>
+  <desc id="desc">A timeline showing guarded launch, a rate-limit and copy timeout, automatic H100 stop, exact inactive-disk recovery, account zero, and the two local fixes before a cheap non-H100 retest.</desc>
+  <defs>
+    <style>
+      .bg{fill:#f8fafc}.ink{fill:#102a43}.muted{fill:#52667a}.card{fill:#fff;stroke:#d9e2ec;stroke-width:2}.green{fill:#0b7a53}.greenbg{fill:#e7f7f0}.red{fill:#b42318}.redbg{fill:#fff0ee}.amber{fill:#9a6700}.amberbg{fill:#fff7db}.blue{fill:#145ea8}.bluebg{fill:#eaf3ff}.line{stroke:#9fb3c8;stroke-width:4}.dash{stroke:#9fb3c8;stroke-width:3;stroke-dasharray:10 9}.h1{font:700 36px system-ui,sans-serif}.h2{font:700 23px system-ui,sans-serif}.h3{font:700 18px system-ui,sans-serif}.body{font:16px system-ui,sans-serif}.small{font:14px system-ui,sans-serif}.mono{font:14px ui-monospace,SFMono-Regular,monospace}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#9fb3c8"/></marker>
+  </defs>
+  <rect class="bg" width="1600" height="900"/>
+  <text x="70" y="64" class="h1 ink">Vast lifecycle v7: zero lost bytes, but the normal path is still RED</text>
+  <text x="70" y="96" class="body muted">No model · no dataset · CUDA hidden · one four-second CPU byte plant · cheapest all-region H100</text>
+
+  <rect x="70" y="125" width="1460" height="90" rx="18" class="bluebg" stroke="#9cc5f5" stroke-width="2"/>
+  <text x="95" y="158" class="h2 blue">What the mechanism actually saved</text>
+  <text x="95" y="190" class="body ink">The H100 stopped automatically when durability became unproven. Vast billed $0.020 of H100 time—not another unattended hour—and preserved the disk for recovery.</text>
+
+  <line x1="175" y1="310" x2="1415" y2="310" class="line" marker-end="url(#arrow)"/>
+  <circle cx="190" cy="310" r="14" class="green"/><circle cx="500" cy="310" r="14" class="green"/>
+  <circle cx="810" cy="310" r="14" class="red"/><circle cx="1120" cy="310" r="14" class="green"/><circle cx="1400" cy="310" r="14" class="green"/>
+
+  <rect x="70" y="245" width="245" height="175" rx="16" class="card"/>
+  <text x="92" y="275" class="h3 green">1 · Guard before spend</text>
+  <text x="92" y="303" class="small ink">Local exact-label reaper</text>
+  <text x="92" y="326" class="small ink">armed before gateway create.</text>
+  <text x="92" y="355" class="small ink">Remote guardian + registry</text>
+  <text x="92" y="378" class="small ink">live before H100 create.</text>
+  <text x="92" y="405" class="mono muted">handoff: GREEN</text>
+
+  <rect x="380" y="245" width="245" height="175" rx="16" class="card"/>
+  <text x="402" y="275" class="h3 green">2 · No GPU workload</text>
+  <text x="402" y="303" class="mono ink">CUDA_VISIBLE_DEVICES=""</text>
+  <text x="402" y="330" class="small ink">3 atomic files written</text>
+  <text x="402" y="353" class="small ink">by CPU in ~4 seconds.</text>
+  <text x="402" y="382" class="small ink">GPU utilization observed: 0%</text>
+  <text x="402" y="405" class="mono muted">H100 invoice: $0.020</text>
+
+  <rect x="690" y="235" width="245" height="195" rx="16" class="redbg" stroke="#f3a7a0" stroke-width="2"/>
+  <text x="712" y="267" class="h3 red">3 · Durability seam RED</text>
+  <text x="712" y="296" class="small ink">Guardian relisted after binding</text>
+  <text x="712" y="319" class="small ink">the worker and hit HTTP 429.</text>
+  <text x="712" y="348" class="small ink">Fresh SSH handshakes consumed</text>
+  <text x="712" y="371" class="small ink">the final copy deadline.</text>
+  <text x="712" y="400" class="mono red">manifest: MISSING</text>
+  <text x="712" y="420" class="mono red">normal promotion: REFUSED</text>
+
+  <rect x="1000" y="245" width="245" height="175" rx="16" class="greenbg" stroke="#91d3ba" stroke-width="2"/>
+  <text x="1022" y="275" class="h3 green">4 · STOP did its job</text>
+  <text x="1022" y="303" class="small ink">Supervisor exception path</text>
+  <text x="1022" y="326" class="small ink">requested provider STOP.</text>
+  <text x="1022" y="355" class="small ink">Disk preserved; gateway</text>
+  <text x="1022" y="378" class="small ink">self-destroyed.</text>
+  <text x="1022" y="405" class="mono green">GPU cost/hour → $0</text>
+
+  <rect x="1305" y="245" width="225" height="175" rx="16" class="greenbg" stroke="#91d3ba" stroke-width="2"/>
+  <text x="1327" y="275" class="h3 green">5 · Exact recovery</text>
+  <text x="1327" y="303" class="small ink">Inactive-disk rsync:</text>
+  <text x="1327" y="330" class="h2 green">3 / 3 hashes</text>
+  <text x="1327" y="357" class="small ink">2,752,639 bytes exact.</text>
+  <text x="1327" y="382" class="small ink">Then H100 destroyed.</text>
+  <text x="1327" y="405" class="mono green">account: ZERO</text>
+
+  <text x="70" y="485" class="h2 ink">The honest verdict</text>
+  <rect x="70" y="510" width="460" height="145" rx="18" class="greenbg" stroke="#91d3ba" stroke-width="2"/>
+  <text x="94" y="543" class="h3 green">GREEN · compute containment</text>
+  <text x="94" y="573" class="body ink">STOP ended H100 billing automatically.</text>
+  <text x="94" y="600" class="body ink">Last-copy disk was preserved, then recovered.</text>
+  <text x="94" y="627" class="body ink">Final account: zero instances.</text>
+
+  <rect x="570" y="510" width="460" height="145" rx="18" class="redbg" stroke="#f3a7a0" stroke-width="2"/>
+  <text x="594" y="543" class="h3 red">RED · normal durability</text>
+  <text x="594" y="573" class="body ink">Persistent-volume manifest was not produced.</text>
+  <text x="594" y="600" class="body ink">Recovery succeeded only from the stopped disk.</text>
+  <text x="594" y="627" class="body ink">No H100 or science promotion is licensed.</text>
+
+  <rect x="1070" y="510" width="460" height="145" rx="18" class="amberbg" stroke="#e5c15a" stroke-width="2"/>
+  <text x="1094" y="543" class="h3 amber">COST · bounded evidence</text>
+  <text x="1094" y="573" class="body ink">Launch gateway $0.010 · H100 $0.020</text>
+  <text x="1094" y="600" class="body ink">Recovery gateway $0.001</text>
+  <text x="1094" y="633" class="h2 amber">Total observed GPU cost: $0.031</text>
+
+  <text x="70" y="715" class="h2 ink">Local fixes now under test</text>
+  <rect x="70" y="740" width="700" height="100" rx="16" class="card"/>
+  <text x="94" y="773" class="h3 blue">A · Bind once, guard locally</text>
+  <text x="94" y="802" class="body ink">After exact worker discovery, the guardian never lists again.</text>
+  <text x="94" y="827" class="small muted">Transient 429s are retried only before discovery.</text>
+
+  <rect x="800" y="740" width="730" height="100" rx="16" class="card"/>
+  <text x="824" y="773" class="h3 blue">B · One SSH connection, bounded failed passes</text>
+  <text x="824" y="802" class="body ink">Job, scans, and copies share a multiplexed connection.</text>
+  <text x="824" y="827" class="small muted">Next gate: cheap non-H100 two-instance plant. H100 science remains frozen.</text>
+
+  <text x="70" y="875" class="small muted">PARALLAX · Vast lifecycle v7 · 2026-07-16 · result status: RED_NORMAL_DURABILITY_PATH_GREEN_STOP_AND_RECOVERY</text>
+</svg>

@@ -504,6 +504,7 @@ def test_gateway_probes_relay_ssh_before_supervisor_can_arm(tmp_path: Path):
     backend.ssh_key = key
     backend.host = "worker"
     backend.port = 22
+    backend.control_path = tmp_path / "control.sock"
     backend.state_root = tmp_path / "lifecycle"
     backend.state_root.mkdir()
     completed = subprocess.CompletedProcess([], 0, b"", b"")
@@ -631,6 +632,13 @@ def test_final_mirror_copies_atomic_output_on_first_post_exit_observation(tmp_pa
     with patch("infra.vast.parallax.lifecycle_supervisor.subprocess.run", side_effect=copy_run):
         assert backend.mirror_once(final=True)["copied_count"] == 1
 
+    backend._scan = lambda **_kwargs: (_ for _ in ()).throw(
+        subprocess.TimeoutExpired("scan", 1)
+    )
+    failed_pass = backend.mirror_once(final=True)
+    assert failed_pass["copied_count"] == 0
+    assert failed_pass["errors"] == [{"stage": "scan", "type": "TimeoutExpired"}]
+
 
 def test_job_contract_must_license_fast_final_atomic_copy(tmp_path: Path):
     job = tmp_path / "job.json"
@@ -695,22 +703,23 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v18.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_authorizes_only_one_lifecycle_inspection():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v18.json"
+def test_current_spec_refreezes_every_paid_action_after_v7_red():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
-    require_paid_authorization(spec, mode="inspect")
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="inspect")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="control")
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v18.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["paid_inspection_authorized"] = False

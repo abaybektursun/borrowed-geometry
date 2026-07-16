@@ -363,6 +363,7 @@ class GatewayBackend:
         self.host = str(h100["ssh_host"])
         self.port = int(h100["ssh_port"])
         self.instance_id = int(h100["instance_id"])
+        self.control_path = Path(f"/tmp/parallax-ssh-{self.instance_id}.sock")
         self.ssh_key = Path(h100["ssh_private_key_file"])
         self.api_key_file = Path(h100["instance_api_key_file"])
         self.volume_root = Path(gateway["volume_run_root"])
@@ -388,7 +389,9 @@ class GatewayBackend:
         return [
             "ssh", "-i", str(self.ssh_key), "-o", "IdentitiesOnly=yes",
             "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-            "-o", "ConnectTimeout=10", "-p", str(self.port), f"root@{self.host}",
+            "-o", "ConnectTimeout=10", "-o", "ControlMaster=auto",
+            "-o", "ControlPersist=60", "-o", f"ControlPath={self.control_path}",
+            "-p", str(self.port), f"root@{self.host}",
         ]
 
     @property
@@ -396,6 +399,8 @@ class GatewayBackend:
         return [
             "scp", "-q", "-i", str(self.ssh_key), "-o", "IdentitiesOnly=yes",
             "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+            "-o", "ControlMaster=auto", "-o", "ControlPersist=60",
+            "-o", f"ControlPath={self.control_path}",
             "-P", str(self.port),
         ]
 
@@ -471,7 +476,17 @@ class GatewayBackend:
             return value
 
         copied = []
-        for row in self._scan(timeout_seconds=remaining()):
+        errors = []
+        try:
+            rows = self._scan(timeout_seconds=remaining())
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError, ValueError) as error:
+            return {
+                "final": final,
+                "copied": [],
+                "copied_count": 0,
+                "errors": [{"stage": "scan", "type": type(error).__name__}],
+            }
+        for row in rows:
             remote = str(row["remote"])
             size = int(row["bytes"])
             mtime = str(row["mtime_ns"])
@@ -493,12 +508,17 @@ class GatewayBackend:
             destination = self.artifact_root / Path(prefix.as_posix()) / Path(relative.as_posix())
             destination.parent.mkdir(parents=True, exist_ok=True)
             partial = self.partial_root / f"{sha256_file(self.contract_path)[:12]}-{len(copied)}-{destination.name}.part"
-            completed = subprocess.run(
-                [*self.scp_base, f"root@{self.host}:{remote}", str(partial)],
-                check=False,
-                capture_output=True,
-                timeout=remaining(),
-            )
+            try:
+                completed = subprocess.run(
+                    [*self.scp_base, f"root@{self.host}:{remote}", str(partial)],
+                    check=False,
+                    capture_output=True,
+                    timeout=remaining(),
+                )
+            except (subprocess.TimeoutExpired, OSError) as error:
+                partial.unlink(missing_ok=True)
+                errors.append({"stage": "copy", "path": remote, "type": type(error).__name__})
+                break
             if completed.returncode != 0:
                 partial.unlink(missing_ok=True)
                 continue
@@ -509,7 +529,12 @@ class GatewayBackend:
             os.replace(partial, destination)
             self._synced[remote] = (size, mtime, digest)
             copied.append({"path": str(destination.relative_to(self.volume_root)), "bytes": size, "sha256": digest})
-        return {"final": final, "copied": copied, "copied_count": len(copied)}
+        return {
+            "final": final,
+            "copied": copied,
+            "copied_count": len(copied),
+            "errors": errors,
+        }
 
     def prove_durability(self, *, job_exit_code: int) -> dict[str, Any]:
         missing = [value for value in self.policy.required_sentinels if not (self.artifact_root / value).is_file()]

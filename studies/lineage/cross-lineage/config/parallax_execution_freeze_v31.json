@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:54:00Z",
+  "program": "parallax",
+  "status": "FROZEN_AFTER_V7_RED_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v30.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "restart_instance": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "launch_gateway_destroyed": true,
+    "inspection_gateway_destroyed": true,
+    "H100_stopped_before_recovery": true,
+    "H100_destroyed_after_exact_recovery": true,
+    "artifact_bytes_lost": 0,
+    "normal_volume_manifest_green": false
+  },
+  "observed_billing_usd": {
+    "launch_gateway_gpu": 0.010,
+    "H100_gpu": 0.020,
+    "inspection_gateway_gpu": 0.001,
+    "total_gpu": 0.031
+  },
+  "bound_artifacts": {
+    "current_locked_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v19.json",
+      "sha256": "6bffaa5ee9c564cbb1710d2108d3811413289ad8875d7fddd9f3b1bd9d6f79c1"
+    },
+    "v7_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v7_red.json",
+      "sha256": "25350245216c100152d15d119f703b7131dd967e0c50d0d6c2b3a00f53b72498"
+    },
+    "recovered_archive": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v7_recovered_artifacts.tar.gz",
+      "sha256": "cf32ef58d39524713b5cd5cbc15c57b0586d369897c7ac7dacc36bdda09bfee0"
+    },
+    "teaching_visual": {
+      "path": "studies/lineage/cross-lineage/research/figs/parallax_vast_lifecycle_v7.svg",
+      "sha256": "946942e2cfb8a7a735edd1654c42d8badabbcf92aeab65cec3ef4b30f8d2a8e4"
+    }
+  },
+  "local_remediation": {
+    "guardian_no_longer_relists_after_discovery": true,
+    "guardian_retries_transient_pre_discovery_429": true,
+    "multiplexed_SSH_reuses_one_connection": true,
+    "mirror_timeout_is_a_bounded_pass_failure": true,
+    "lifecycle_tests": "87 passed"
+  },
+  "promotion_boundary": "NO_H100_RETRY_UNTIL_A_SEPARATELY_FROZEN_CHEAP_NON_H100_TWO_INSTANCE_PLANT_PASSES_NORMAL_MANIFEST_STOP_DESTROY_AND_REATTACH",
+  "next_action": "DESIGN_AND_AUDIT_CHEAP_NON_H100_FULL_PATH_PLANT"
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -108,26 +109,41 @@ def run_guardian(
             "worker_id": worker_id,
             "wall_time_unix": wall_time(),
         })
-        rows = list_instances(key)
-        matches = [row for row in rows if row.get("label") == policy.worker_label]
-        if len(matches) > 1:
-            raise LifecycleError("guardian found duplicate run labels")
-        if worker_id is None and matches:
-            worker_id = int(matches[0]["id"])
-            discovered = now
-            atomic_json(policy.state_root / "guardian-discovery.json", {
-                "status": "DISCOVERED",
-                "worker_id": worker_id,
-                "worker_label": policy.worker_label,
-            })
-            atomic_json(registry_path, {
-                "schema_version": 1,
-                "status": "WORKER_DISCOVERED",
-                "run_id": policy.run_id,
-                "worker_label": policy.worker_label,
-                "worker_id": worker_id,
-                "wall_time_unix": wall_time(),
-            })
+        if worker_id is None:
+            try:
+                rows = list_instances(key)
+            except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as error:
+                atomic_json(heartbeat_path, {
+                    "status": "WATCHING_PROVIDER_RETRY",
+                    "run_id": policy.run_id,
+                    "worker_id": None,
+                    "error_type": type(error).__name__,
+                    "http_status": getattr(error, "code", None),
+                    "wall_time_unix": wall_time(),
+                })
+                if now - started >= policy.discovery_timeout_seconds:
+                    raise LifecycleError("guardian provider listing unavailable through discovery deadline") from error
+                sleep(policy.poll_seconds)
+                continue
+            matches = [row for row in rows if row.get("label") == policy.worker_label]
+            if len(matches) > 1:
+                raise LifecycleError("guardian found duplicate run labels")
+            if matches:
+                worker_id = int(matches[0]["id"])
+                discovered = now
+                atomic_json(policy.state_root / "guardian-discovery.json", {
+                    "status": "DISCOVERED",
+                    "worker_id": worker_id,
+                    "worker_label": policy.worker_label,
+                })
+                atomic_json(registry_path, {
+                    "schema_version": 1,
+                    "status": "WORKER_DISCOVERED",
+                    "run_id": policy.run_id,
+                    "worker_label": policy.worker_label,
+                    "worker_id": worker_id,
+                    "wall_time_unix": wall_time(),
+                })
         if worker_id is None:
             if now - started >= policy.discovery_timeout_seconds:
                 raise LifecycleError("guardian did not discover worker before deadline")
