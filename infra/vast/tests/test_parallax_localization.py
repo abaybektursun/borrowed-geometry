@@ -358,3 +358,25 @@ def test_localization_rescue_confirmation_binds_every_scientific_source() -> Non
         "behavioral_common.py",
     ):
         assert name in freezer
+
+
+def test_localization_rescue_rehearsal_is_fixed_0001_and_has_no_panel_access() -> None:
+    source = (
+        ROOT / "infra/vast/parallax/localization_rescue_gateway_rehearsal.py"
+    ).read_text(encoding="utf-8")
+    assert "FrozenTaskBank" not in source
+    assert "iter_discovery" not in source
+    assert "iter_confirmation" not in source
+    assert "amplitudes=[0.001]" in source
+    assert '"discovery_items_read": 0' in source
+    assert '"confirmation_items_evaluated": 0' in source
+
+
+def test_localization_rescue_preflight_is_zero_science_and_rejects_overlap() -> None:
+    source = (
+        ROOT / "infra/vast/parallax/localization_rescue_preflight.py"
+    ).read_text(encoding="utf-8")
+    assert '"NO_SCIENCE_PG2_LOCALIZATION_RESCUE_PREFLIGHT"' in source
+    assert '!= 0.001' in source
+    assert '"consumed_v1_overlap"' in source
+    assert '"confirmation_items_evaluated"' not in source
