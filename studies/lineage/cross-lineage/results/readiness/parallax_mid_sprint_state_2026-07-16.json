@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "created_utc": "2026-07-16T12:37:27Z",
-  "last_audited_utc": "2026-07-16T17:03:20Z",
+  "last_audited_utc": "2026-07-16T17:28:30Z",
   "program": "parallax",
-  "status": "ONE_SHOT_LIFECYCLE_PROOF_AUTHORIZED_RESEARCH_COMPUTE_REVOKED",
-  "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_state_after_lifecycle_audit.svg",
+  "status": "V6_FAILED_CLOSED_ALL_PAID_COMPUTE_REVOKED",
+  "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_lifecycle_v6_failure_anatomy.svg",
   "worktree": {
     "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
     "branch": "science/parallax",
@@ -17,9 +17,9 @@
     "legacy_mlops_reuse": false,
     "automatic_lifecycle_required": true,
     "h100_research_authorized": false,
-    "paid_launch_authorized": "one_shot_lifecycle_only",
-    "paid_inspection_authorized": "one_shot_diagnostic_only",
-    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v8.json"
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v9.json"
   },
   "causal_rails": {
     "primary": {
@@ -117,9 +117,9 @@
     },
     {
       "id": "vast_lifecycle_failure_paths",
-      "status": "LIVE_PROVEN_FAILURE_PATHS_LOCAL_ONLY_HAPPY_PATH",
-      "scope": "provider_orphan_stop_cleanup_archive_import_renewable_prearm_lease_and_zero_account_key_mutation",
-      "evidence": "studies/lineage/cross-lineage/research/2026-07-16_vast_lifecycle_failure_audit.md"
+      "status": "V6_GREEN_FAIL_CLOSED_RED_HAPPY_PATH",
+      "scope": "one_shot_claims_host_quarantine_diagnostic_reattach_and_zero_account_cleanup_green_normal_durable_teardown_red",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v6_red.json"
     }
   ],
   "closed_not_missing": [
@@ -146,14 +146,13 @@
     "truth_sprint_adjudication_and_big_stage_launch_packets"
   ],
   "next_legal_path": [
-    "consume_the_atomic_launch_claim_for_exactly_one_no_GPU_work_lifecycle_proof",
-    "use_the_single_inspection_claim_only_to_verify_or_diagnose_the_persisted_run",
-    "return_to_zero_active_instances_and_freeze_the_live_verdict",
+    "audit_and_test_v3_gateway_first_relay_key_container_API_key_probe_and_prearm_deadline_locally",
+    "keep_every_paid_mode_false_until_a_new_explicit_freeze_is_independently_justified",
     "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
     "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
     "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "GO_EXACTLY_ONE_LIFECYCLE_ONLY_NO_GPU_WORK_RESEARCH_AND_RETRY_NO_GO"
+  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_V6_FAILED_HAPPY_PATH_AND_BOTH_ONE_SHOT_CLAIMS_ARE_CONSUMED"
 }

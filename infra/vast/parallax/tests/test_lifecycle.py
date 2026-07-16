@@ -15,11 +15,13 @@ from infra.vast.parallax.guarded_launch import (
     BootstrapLease,
     _claim_one_shot_authorization,
     _json_output,
-    _install_worker_ephemeral_key,
     _normalized_lifecycle_archive,
+    _read_remote_instance_api_key,
     _validated_bootstrap_ssh_key,
+    _validated_registered_ssh_key,
     launch,
     require_paid_authorization,
+    prearm_deadline_onstart,
     select_live_offers,
     ttl_onstart,
     validate_frozen_spec,
@@ -33,6 +35,7 @@ from infra.vast.parallax.lifecycle_supervisor import (
     LifecyclePolicy,
     GatewayBackend,
     vast_instance_action,
+    vast_instance_probe,
     verify_persisted_run,
     watchdog,
 )
@@ -75,6 +78,14 @@ def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
     assert subprocess.run(["bash", "-n", "-c", destroy], check=False).returncode == 0
     assert "parallax-bootstrap-lease" in stop + destroy
     assert "stat -c %Y" in stop + destroy
+
+
+def test_paid_worker_has_nonrenewable_prearm_deadline():
+    stop = prearm_deadline_onstart(action="stop", seconds=120)
+    assert "parallax-lifecycle-armed" in stop
+    assert "parallax-bootstrap-lease" not in stop
+    assert "sleep 120" in stop and "until curl" in stop
+    assert subprocess.run(["bash", "-n", "-c", stop], check=False).returncode == 0
 
 
 def test_bootstrap_lease_reports_renewal_failure():
@@ -125,6 +136,20 @@ def test_bootstrap_key_is_existing_registered_key_and_never_mutates_account(tmp_
     vast.assert_called_once_with("show", "ssh-keys")
 
 
+def test_dedicated_relay_key_must_match_exact_registered_id(tmp_path: Path):
+    private = tmp_path / "relay"
+    public = tmp_path / "relay.pub"
+    private.write_text("PRIVATE\n")
+    private.chmod(0o600)
+    public.write_text("ssh-ed25519 RELAY dedicated\n")
+    spec = {"relay_ssh_private_key": str(private), "relay_ssh_public_key_id": 88}
+    with patch(
+        "infra.vast.parallax.guarded_launch._vast",
+        return_value=[{"id": 88, "public_key": "ssh-ed25519 RELAY dedicated"}],
+    ):
+        assert _validated_registered_ssh_key(spec, role="relay") == private
+
+
 def test_paid_authorization_claim_is_atomic_and_one_shot(tmp_path: Path):
     spec_path = tmp_path / "spec.json"
     spec_path.write_text("{}\n")
@@ -142,13 +167,13 @@ def test_paid_authorization_claim_is_atomic_and_one_shot(tmp_path: Path):
         _claim_one_shot_authorization(root=tmp_path, spec_path=spec_path, spec=spec, mode="launch")
 
 
-def test_per_run_worker_key_is_installed_directly_over_bootstrap_ssh():
-    with patch("infra.vast.parallax.guarded_launch._run") as run:
-        _install_worker_ephemeral_key(["ssh", "worker"], "ssh-ed25519 EPHEMERAL")
-    arguments = run.call_args.args[0]
-    assert arguments[:2] == ["ssh", "worker"]
-    assert "authorized_keys" in arguments[-1]
-    assert run.call_args.kwargs["input_bytes"] == b"ssh-ed25519 EPHEMERAL\n"
+def test_container_injected_instance_key_is_read_without_putting_secret_in_argv():
+    completed = subprocess.CompletedProcess([], 0, b"instance-secret-value", b"")
+    with patch("infra.vast.parallax.guarded_launch._run", return_value=completed) as run:
+        assert _read_remote_instance_api_key(["ssh", "worker"]) == "instance-secret-value"
+    command = run.call_args.args[0][-1]
+    assert "CONTAINER_API_KEY" in command
+    assert "instance-secret-value" not in " ".join(run.call_args.args[0])
 
 
 def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: Path):
@@ -323,6 +348,21 @@ def test_vast_instance_action_uses_per_instance_bearer_and_correct_methods():
     assert stop[1] == destroy[1] == 10
 
 
+def test_vast_instance_probe_is_read_only_and_uses_exact_bearer():
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append((request, timeout))
+        return _HTTPResponse(b'{"instances":{}}')
+
+    with patch("infra.vast.parallax.lifecycle_supervisor.urllib.request.urlopen", side_effect=urlopen):
+        assert vast_instance_probe(instance_id=12, api_key="instance-only")["status"] == "GREEN"
+    request, timeout = requests[0]
+    assert request.method == "GET" and request.data is None
+    assert request.get_header("Authorization") == "Bearer instance-only"
+    assert timeout == 3
+
+
 def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
     key = tmp_path / "instance.key"
     key.write_text("instance-only\n")
@@ -424,12 +464,12 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v3.json"
     validate_frozen_spec(ROOT, spec)
 
 
 def test_active_lifecycle_freeze_revokes_all_paid_launches():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v3.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
@@ -438,7 +478,7 @@ def test_active_lifecycle_freeze_revokes_all_paid_launches():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v3.json"
     payload = json.loads(source.read_text())
     payload["h100_research_authorized"] = True
     candidate = tmp_path / "research-spec.json"
@@ -551,6 +591,7 @@ def _launch_spec_and_job():
         "h100_disk_gb": 100,
         "volume_mount": "/volume",
         "bootstrap_ssh_public_key_id": 77,
+        "relay_ssh_public_key_id": 88,
         "authorized_volume_id": 44,
         "worker_price_ceiling_dph": 1.0,
         "gateway_price_ceiling_dph": 1.0,
@@ -585,11 +626,6 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
     spec, job, market = _launch_spec_and_job()
     vast_calls = []
 
-    def generate(private_key):
-        private_key.write_text("PRIVATE\n")
-        private_key.with_suffix(".pub").write_text("PUBLIC\n")
-        return "PUBLIC"
-
     def create(offer_id, _arguments):
         if offer_id == 10:
             return {"new_contract": 101, "instance_api_key": "gateway-key", "success": True}
@@ -601,7 +637,7 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
         patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=tmp_path / "claim.json"),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
-        patch("infra.vast.parallax.guarded_launch._generate_ephemeral_ssh_key", side_effect=generate),
+        patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay.key"),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease"),
@@ -621,6 +657,8 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
 
 def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_cleanup(tmp_path: Path):
     spec, job, market = _launch_spec_and_job()
+    spec["h100_research_authorized"] = False
+    spec["lifecycle_worker_kind"] = "h100"
     spec_path = tmp_path / "spec.json"
     job_path = tmp_path / "job.json"
     spec_path.write_text("{}\n")
@@ -628,14 +666,13 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     output = tmp_path / "launch.json"
     claim = tmp_path / "claim.json"
     claim.write_text("{}\n")
+    relay = tmp_path / "relay.key"
+    relay.write_text("RELAY PRIVATE\n")
     vast_calls = []
-
-    def generate(private_key):
-        private_key.write_text("PRIVATE\n")
-        private_key.with_suffix(".pub").write_text("PUBLIC\n")
-        return "ssh-ed25519 PUBLIC"
+    creation_order = []
 
     def create(offer_id, _arguments):
+        creation_order.append(offer_id)
         if offer_id == 10:
             return {"new_contract": 101, "instance_api_key": "gateway-key", "success": True}
         return {"new_contract": 202, "instance_api_key": "worker-key", "success": True}
@@ -660,7 +697,8 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
         patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap.key"),
-        patch("infra.vast.parallax.guarded_launch._generate_ephemeral_ssh_key", side_effect=generate),
+        patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=relay),
+        patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="INSTANCE-SECRET-VALUE"),
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", side_effect=ready),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
@@ -678,5 +716,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert packet["status"] == "SUPERVISOR_ARMED"
     assert packet["account_ssh_key_mutations"] == 0
     assert packet["bootstrap_ssh_public_key_id"] == 77
+    assert packet["relay_ssh_public_key_id"] == 88
+    assert creation_order == [10, 20]
     assert output.is_file()
     assert vast_calls == []

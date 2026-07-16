@@ -22,6 +22,9 @@ Current design:
 - [`research/figs/parallax_state_after_lifecycle_audit.svg`](research/figs/parallax_state_after_lifecycle_audit.svg)
   — current two-lineage scientific state, highest-value missing results, and the paid-compute safety
   wall after the Vast lifecycle audit.
+- [`research/figs/parallax_lifecycle_v6_failure_anatomy.svg`](research/figs/parallax_lifecycle_v6_failure_anatomy.svg)
+  — the one-shot v6 sequence, exact $0.08 invoice, four named lifecycle seams, and the locked v3
+  remediation stack.
 
 The PARALLAX design is frozen as `parallax-design-v1`. It runs only in its dedicated
 `science/parallax` worktree and may not read STENCIL confirmation outputs while choosing tasks or

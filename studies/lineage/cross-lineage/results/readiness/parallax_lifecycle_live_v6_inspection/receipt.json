@@ -1,0 +1,21 @@
+{
+  "durability": {
+    "reason": "supervisor_exception",
+    "status": "UNPROVEN"
+  },
+  "elapsed_seconds": 6.926250576972961,
+  "failure": {
+    "message": "Command '['ssh', '-i', '/tmp/parallax-lifecycle-parallax-lifecycle-live-v6/h100-ssh.key', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'ConnectTimeout=10', '-p', '25470', 'root@ssh7.vast.ai', 'python3 -c \\'import json,os,pathlib,sys\\nrows=[]\\nfor item in json.loads(sys.argv[1]):\\n root=pathlib.Path(item[\\'\"\\'\"\\'remote_root\\'\"\\'\"\\'])\\n if not root.exists(): continue\\n for path in sorted(p for p in root.rglob(\\'\"\\'\"\\'*\\'\"\\'\"\\') if p.is_file() and not p.name.startswith(\\'\"\\'\"\\'.\\'\"\\'\"\\') and p.suffix not in {\\'\"\\'\"\\'.tmp\\'\"\\'\"\\',\\'\"\\'\"\\'.part\\'\"\\'\"\\',\\'\"\\'\"\\'.partial\\'\"\\'\"\\'}):\\n  stat=path.stat(); rows.append({\\'\"\\'\"\\'remote\\'\"\\'\"\\':str(path),\\'\"\\'\"\\'relative\\'\"\\'\"\\':str(path.relative_to(root)),\\'\"\\'\"\\'prefix\\'\"\\'\"\\':item[\\'\"\\'\"\\'durable_prefix\\'\"\\'\"\\'],\\'\"\\'\"\\'bytes\\'\"\\'\"\\':stat.st_size,\\'\"\\'\"\\'mtime_ns\\'\"\\'\"\\':stat.st_mtime_ns})\\nprint(json.dumps(rows,separators=(\\'\"\\'\"\\',\\'\"\\'\"\\',\\'\"\\'\"\\':\\'\"\\'\"\\')))\\' \\'[{\"durable_prefix\":\"",
+    "type": "CalledProcessError"
+  },
+  "job_exit_code": null,
+  "run_id": "parallax-lifecycle-live-v6",
+  "schema_version": 1,
+  "status": "INTERNAL_FAILURE_TEARDOWN_UNPROVEN",
+  "teardown": {
+    "attempts": 4,
+    "error": "HTTP 401",
+    "reason": "supervisor_exception",
+    "status": "TEARDOWN_FAILED"
+  }
+}

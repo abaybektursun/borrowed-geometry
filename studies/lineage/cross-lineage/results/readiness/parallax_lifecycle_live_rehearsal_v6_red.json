@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:24:00Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v6",
+  "status": "GREEN_FAIL_CLOSED_RED_HAPPY_PATH_NO_GPU_WORK",
+  "scientific_claim": false,
+  "gpu_work_executed": false,
+  "authorization": {
+    "launch_claim_consumed": true,
+    "inspection_claim_consumed": true,
+    "retry_authorized": false
+  },
+  "worker": {
+    "instance_id": 45105471,
+    "gpu": "H100 SXM",
+    "machine_id": 139170,
+    "offer_id": 44760325,
+    "dph_total": 1.7361111111111112,
+    "teardown": "launcher_destroy_after_prearm_lease_failure"
+  },
+  "gateway": {
+    "instance_id": 45105681,
+    "teardown": "launcher_destroy_after_prearm_lease_failure"
+  },
+  "diagnostic_reattach": {
+    "instance_id": 45105740,
+    "status": "RED_DIAGNOSTICS_RECOVERED",
+    "teardown": "inspector_stop_then_destroy",
+    "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_inspection/inspection.json"
+  },
+  "root_causes": [
+    {
+      "id": "relay_ssh_key_not_accepted_by_vast_proxy",
+      "evidence": "job.log: Permission denied (publickey)",
+      "implication": "an unregistered key appended inside the container is not sufficient for gateway-to-worker SSH through ssh7.vast.ai"
+    },
+    {
+      "id": "copied_create_response_instance_key_rejected",
+      "evidence": "receipt teardown: HTTP 401 on four STOP attempts",
+      "implication": "remote teardown must use the container-injected per-instance key, independently validated before arming"
+    },
+    {
+      "id": "lease_failed_on_first_transient_ssh_error",
+      "evidence": "launcher exception: remote bootstrap lease renewal failed",
+      "implication": "local lease failure threshold must remain below the 30-second remote stale bound but tolerate transient transport errors"
+    },
+    {
+      "id": "expensive_worker_created_before_gateway",
+      "evidence": "worker created at 1784222213.64; gateway created at 1784222432.15",
+      "implication": "all H100 lifecycle scopes must ready the cheap gateway before starting the paid H100"
+    }
+  ],
+  "billing": {
+    "worker_gpu_usd": 0.075,
+    "launch_gateway_gpu_usd": 0.003,
+    "inspection_gateway_gpu_usd": 0.002,
+    "total_observed_usd": 0.08,
+    "source": "vastai show invoices --raw"
+  },
+  "durability": {
+    "status": "UNPROVEN",
+    "manifest": "MISSING",
+    "volume_diagnostics_recovered": true
+  },
+  "live_controls": {
+    "one_shot_claims": "GREEN",
+    "known_failed_host_quarantine": "GREEN",
+    "literal_cheapest_nonquarantined_H100": "GREEN",
+    "prearm_failure_returned_account_to_zero": "GREEN",
+    "diagnostic_reattach_returned_account_to_zero": "GREEN",
+    "normal_durable_teardown": "RED_UNPROVEN"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "decision": "REVOKE_PAID_COMPUTE_FIX_LOCALLY_NO_AUTOMATIC_RETRY",
+  "promotion": "REFUSED"
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:24:00Z",
+  "status": "AUDITED",
+  "provider": "vast.ai",
+  "currency": "USD",
+  "instances": [
+    {"instance_id": 45105471, "role": "H100_worker", "amount": 0.075, "billed_hours": 0.043, "gpu_rate_dph": 1.7333},
+    {"instance_id": 45105681, "role": "volume_gateway", "amount": 0.003, "billed_hours": 0.031, "gpu_rate_dph": 0.0987},
+    {"instance_id": 45105740, "role": "diagnostic_gateway", "amount": 0.002, "billed_hours": 0.022, "gpu_rate_dph": 0.0987}
+  ],
+  "total_observed": 0.08,
+  "finding": "the orphan cost bound worked only after on-start; worker-first ordering still paid for H100 idle time while the gateway loaded",
+  "required_fix": "gateway_ready_before_H100_for_every_H100_worker_scope"
+}

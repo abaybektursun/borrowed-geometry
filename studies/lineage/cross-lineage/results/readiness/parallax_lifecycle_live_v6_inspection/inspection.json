@@ -1,0 +1,25 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_inspect_claim.json",
+  "authorization_claim_sha256": "2cb2ed10eec5a15ca529a44c8cf75a87d14025c53843d6a26684716abc0bfd72",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "job.log"
+  ],
+  "gateway_instance_id": 45105740,
+  "manifest_sha256": null,
+  "reattach_verification_sha256": "5f87b502b2cef9d1099a3000e4a40ed4cf3fd8b7cd474fc2e082f00e7b8cce7c",
+  "receipt_sha256": "e90e08ec44a281cb984f78f555f94bcd9ab68405bca77f48a037c61c7bde9f26",
+  "run_id": "parallax-lifecycle-live-v6",
+  "schema_version": 1,
+  "status": "RED",
+  "verification_errors": [
+    "manifest missing after reattach",
+    "receipt durability is not GREEN",
+    "worker teardown is not terminal"
+  ],
+  "volume_id": 45042496
+}

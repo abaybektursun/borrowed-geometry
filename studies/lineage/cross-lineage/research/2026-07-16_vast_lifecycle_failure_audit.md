@@ -104,3 +104,34 @@ contained direct Vast mutation code guarded only by a command-line phrase. Its
 public rehearsal function and its low-level mutation wrapper now refuse before
 any subprocess call. Historical evidence remains readable, but the old command
 can no longer create an instance or volume.
+
+## Live attempt v6
+
+V6 consumed an atomic one-shot launch claim and selected the literal cheapest
+non-quarantined all-region H100. The worker reached real SSH and the persistent-
+volume gateway started, but the normal path did not pass. Diagnostic reattach
+recovered a durable failure receipt and job log:
+
+1. The unregistered relay public key appended inside the worker was rejected by
+   Vast's `ssh7` proxy, so the gateway never reached the four-second Python
+   plant.
+2. The worker credential copied from the instance-create response returned HTTP
+   401 on four STOP attempts. A create response field is therefore not accepted
+   as remote teardown evidence.
+3. One transient bootstrap-lease SSH error aborted handoff even though the
+   provider-side stale threshold was 30 seconds.
+4. Lifecycle-H100 scope still followed the nonresearch worker-first branch, so
+   the H100 waited while the gateway image loaded.
+
+The invoice was $0.075 for the H100, $0.003 for the launch gateway, and $0.002
+for diagnostic reattach: $0.080 total. No GPU workload or science ran. Launcher
+and inspector cleanup returned the account to zero instances, and both one-shot
+claims now prevent reuse.
+
+The v3 local remediation readies the gateway before H100 creation, binds a
+dedicated pre-registered relay key, retrieves teardown credentials from the
+container-injected environment, probes both credentials before heartbeat/arm,
+requires three consecutive lease failures while staying below remote staleness,
+and adds a nonrenewable 120-second paid-worker pre-arm deadline. Fifty-seven
+lifecycle tests pass. Execution freeze v9 nevertheless keeps every paid mode
+false because none of those new seams has a live happy-path proof.

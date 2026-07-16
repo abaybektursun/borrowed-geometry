@@ -13,11 +13,18 @@ launcher selects the live offer itself; it does not accept offer IDs from a
 caller, and future H100 scopes therefore use the literal cheapest suitable
 all-region H100 visible at the moment of creation.
 
-Execution freeze v8 authorizes exactly one lifecycle-only launch and at most
-one diagnostic volume reattach. Atomic on-disk claims make each permission
-one-shot. The known live SSH-failed H100 host is quarantined, price and volume
-targets are frozen, and the job explicitly hides CUDA. Research, inference,
-training, optimizer work, and any retry after a consumed claim remain blocked.
+Both execution-freeze-v8 claims were consumed by lifecycle v6. The proof failed
+closed and its diagnostic reattach recovered the exact receipt, but normal
+durable teardown did not pass. Execution freeze v9 therefore revokes launch,
+inspection, retry, research, inference, training, and optimizer work.
+
+The locked v3 design readies the cheap volume gateway before creating any H100,
+uses an exact-ID dedicated relay key accepted by Vast's SSH proxy, reads the
+per-instance API credentials injected inside each container, probes both keys
+read-only before emitting a supervisor heartbeat, tolerates fewer than 30
+seconds of transient lease failure, and gives the paid worker a nonrenewable
+120-second pre-arm deadline. These controls are locally planted, not yet live-
+proven.
 The historical `storage_rehearsal` module is also hard-revoked at its function
 and low-level mutation boundaries, so its old phrase cannot bypass this gate.
 

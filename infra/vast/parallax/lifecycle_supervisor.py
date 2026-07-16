@@ -321,6 +321,28 @@ def vast_instance_action(
     return {"status": "TEARDOWN_FAILED", "attempts": retries, "error": last_error}
 
 
+def vast_instance_probe(*, instance_id: int, api_key: str, retries: int = 3) -> dict[str, Any]:
+    """Prove a per-instance credential is accepted without changing state."""
+    last_error = None
+    for attempt in range(1, retries + 1):
+        request = urllib.request.Request(
+            f"{API_BASE}/instances/{instance_id}/",
+            method="GET",
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=3) as response:
+                json.loads(response.read().decode("utf-8") or "{}")
+            return {"status": "GREEN", "attempts": attempt}
+        except urllib.error.HTTPError as error:
+            last_error = f"HTTP {error.code}"
+        except (OSError, ValueError) as error:
+            last_error = type(error).__name__
+        if attempt < retries:
+            time.sleep(1)
+    return {"status": "RED", "attempts": retries, "error": last_error}
+
+
 class GatewayBackend:
     """Concrete backend executed on the persistent-volume gateway."""
 
@@ -398,6 +420,22 @@ class GatewayBackend:
 
     def heartbeat(self, payload: dict[str, Any]) -> None:
         atomic_json(self.heartbeat_path, {**payload, "wall_time_unix": time.time()})
+
+    def probe_remote_controls(self) -> dict[str, Any]:
+        gateway = self.contract["gateway"]
+        worker = vast_instance_probe(
+            instance_id=self.instance_id,
+            api_key=_read_secret(self.api_key_file),
+        )
+        gateway_probe = vast_instance_probe(
+            instance_id=int(gateway["instance_id"]),
+            api_key=_read_secret(Path(gateway["instance_api_key_file"])),
+        )
+        packet = {"worker": worker, "gateway": gateway_probe}
+        atomic_json(self.state_root / "control-key-probe.json", packet)
+        if worker.get("status") != "GREEN" or gateway_probe.get("status") != "GREEN":
+            raise LifecycleError("per-instance teardown credential probe failed")
+        return packet
 
     def _scan(self) -> list[dict[str, Any]]:
         script = """import json,os,pathlib,sys\nrows=[]\nfor item in json.loads(sys.argv[1]):\n root=pathlib.Path(item['remote_root'])\n if not root.exists(): continue\n for path in sorted(p for p in root.rglob('*') if p.is_file() and not p.name.startswith('.') and p.suffix not in {'.tmp','.part','.partial'}):\n  stat=path.stat(); rows.append({'remote':str(path),'relative':str(path.relative_to(root)),'prefix':item['durable_prefix'],'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})\nprint(json.dumps(rows,separators=(',',':')))"""
@@ -585,6 +623,7 @@ def run_gateway(contract_path: Path) -> dict[str, Any]:
         except BlockingIOError as error:
             raise LifecycleError(f"supervisor already owns run {policy.run_id}") from error
         backend = GatewayBackend(contract, contract_path)
+        backend.probe_remote_controls()
         backend.heartbeat({"status": "ARMING", "run_id": policy.run_id, "wall_time_unix": time.time()})
         watchdog_log = lock_path.parent / "watchdog.log"
         with watchdog_log.open("ab", buffering=0) as log:
