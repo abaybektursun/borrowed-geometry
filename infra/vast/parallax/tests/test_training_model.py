@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import ast
 import json
+import os
+import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -84,6 +87,7 @@ def test_new_training_surface_has_no_legacy_provider_imports():
         ROOT / "infra/vast/parallax/training_real_gate_preflight.py",
         ROOT / "infra/vast/parallax/training_planted_gate.py",
         ROOT / "infra/vast/parallax/training_transfer_bundle.py",
+        ROOT / "infra/vast/parallax/training_restore_rehearsal.py",
     ]
     forbidden = {"modal", "boto3", "infra.pg", "infra.aws_pg"}
     observed = set()
@@ -120,3 +124,31 @@ def test_transfer_bundle_excludes_confirmation_payload(tmp_path: Path):
     assert "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl" in names
     assert "infra/vast/parallax/dag.py" in names
     assert "infra/vast/parallax/launch_packet.py" in names
+
+
+def test_restore_rehearsal_bundle_imports_outside_worktree(tmp_path: Path):
+    contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_restore_rehearsal_source_contract_v1.json"
+    bundle = tmp_path / "restore-bundle.tar.gz"
+    receipt = tmp_path / "restore-receipt.json"
+    packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
+    assert packet["confirmation_manifest_included"] is False
+    assert packet["confirmation_image_included"] is False
+    extracted = tmp_path / "extracted"
+    extracted.mkdir()
+    with tarfile.open(bundle, "r:gz") as archive:
+        archive.extractall(extracted, filter="data")
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = str(extracted)
+    completed = subprocess.run(
+        [sys.executable, "-c", "import infra.vast.parallax.training_restore_rehearsal"],
+        cwd=extracted,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    plants = json.loads(
+        (ROOT / "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json").read_text()
+    )
+    assert plants["determinism"]["exact_resume"] is True
