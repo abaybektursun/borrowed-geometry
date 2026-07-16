@@ -19,6 +19,7 @@ from infra.vast.parallax.image_smoke import expected_versions
 from infra.vast.parallax.storage_rehearsal import (
     GO_PHRASE,
     _contract_id,
+    canonical_public_key,
     parse_ssh_url,
     parse_vast_output,
 )
@@ -178,3 +179,9 @@ def test_ssh_endpoint_uses_vast_ssh_url_not_show_instance_proxy() -> None:
         "ssh_host": "141.195.21.72",
         "ssh_port": 41652,
     }
+
+
+def test_public_key_matching_ignores_comment_only() -> None:
+    first = "ssh-ed25519 AAAATEST researcher@host"
+    second = "ssh-ed25519 AAAATEST another-comment"
+    assert canonical_public_key(first) == canonical_public_key(second)

@@ -30,6 +30,7 @@ GATEWAY_TEMPLATE_HASH = "a49dfc59f765f8c5b9c1e0c3a318a486"  # Vast recommended N
 class VastMutation:
     def __init__(self) -> None:
         self.events: list[dict[str, Any]] = []
+        self.identity = resolve_vast_identity()
 
     def call(self, arguments: list[str], *, timeout: int = 120) -> Any:
         # Never add --explain/--curl: those surfaces can echo the credential URL.
@@ -105,13 +106,12 @@ class VastMutation:
         return parse_ssh_url(completed.stdout)
 
     def _ssh_ready(self, instance: dict[str, Any]) -> bool:
-        identity = Path.home() / ".ssh/id_rsa"
         completed = subprocess.run(
             [
                 "ssh",
                 "-q",
                 "-i",
-                str(identity),
+                str(self.identity),
                 "-p",
                 str(instance["ssh_port"]),
                 "-o",
@@ -137,16 +137,13 @@ class VastMutation:
         self._scp(instance, f"{instance['ssh_user']}@{instance['ssh_host']}:{remote_path}", str(destination))
 
     def _scp(self, instance: dict[str, Any], source: str, destination: str) -> None:
-        identity = Path.home() / ".ssh/id_rsa"
-        if not identity.is_file():
-            raise FileNotFoundError(f"Vast SSH identity is missing: {identity}")
         started = time.monotonic()
         completed = subprocess.run(
             [
                 "scp",
                 "-q",
                 "-i",
-                str(identity),
+                str(self.identity),
                 "-P",
                 str(instance["ssh_port"]),
                 "-o",
@@ -200,6 +197,40 @@ def parse_ssh_url(stdout: str) -> dict[str, Any] | None:
         "ssh_host": match.group(2),
         "ssh_port": int(match.group(3)),
     }
+
+
+def canonical_public_key(value: str) -> str:
+    fields = value.strip().split()
+    if len(fields) < 2:
+        raise ValueError("invalid SSH public key")
+    return " ".join(fields[:2])
+
+
+def resolve_vast_identity(ssh_dir: Path | None = None) -> Path:
+    ssh_dir = ssh_dir or (Path.home() / ".ssh")
+    completed = subprocess.run(
+        ["vastai", "show", "ssh-keys", "--raw"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    rows = json.loads(completed.stdout)
+    registered = {
+        canonical_public_key(str(row[field]))
+        for row in rows
+        for field in ("public_key", "ssh_key", "key")
+        if row.get(field)
+    }
+    for public_path in sorted(ssh_dir.glob("*.pub")):
+        try:
+            public = canonical_public_key(public_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        private_path = public_path.with_suffix("")
+        if public in registered and private_path.is_file():
+            return private_path
+    raise FileNotFoundError("no local private key matches a Vast-registered public key")
 
 
 def _contract_id(payload: Any, key: str) -> int:
