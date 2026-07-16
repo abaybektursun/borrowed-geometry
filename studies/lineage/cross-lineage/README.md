@@ -49,6 +49,12 @@ Executed state on 2026-07-16:
 - this supporting-lineage result licenses one full-prefix scalar G2 instrumentation cell only. It
   does not reopen PG1, transfer to pi, license image-semantic language, or authorize an operator
   atlas.
+- that one scalar cell is now `REDESIGN_KL_QUADRATIC_IDENTITY`: all mechanics passed, but the seven
+  orthogonal controls sit on an approximately constant BF16 KL floor, so divided finite
+  differences fail the frozen KL/VJP identity by orders of magnitude;
+- the sensitive direction's upper-amplitude Fisher/VJP agreement is a useful redesign clue, not a
+  passed result. Under the frozen branch rule the operator escalation closes here: no bilinear
+  block, PG1 replay, spectrum, top-k extraction, or atlas is licensed.
 
 The result packet, independent recomputation, and visual gate are under
 [`results/parallax_graft_discovery_v1`](results/parallax_graft_discovery_v1/).
@@ -68,3 +74,8 @@ visual are under
 [`results/parallax_pg2_localization_rescue_preflight_v1`](results/parallax_pg2_localization_rescue_preflight_v1/)
 and
 [`results/parallax_pg2_localization_rescue_confirmation_v1`](results/parallax_pg2_localization_rescue_confirmation_v1/).
+The scalar design/freeze, RTX and H100 no-science gates, raw sealed result, independent
+recomputation, diagnostic visual, and result memo are under
+[`results/parallax_pg2_scalar_operator_preflight_v1`](results/parallax_pg2_scalar_operator_preflight_v1/)
+and
+[`results/parallax_pg2_scalar_operator_confirmation_v1`](results/parallax_pg2_scalar_operator_confirmation_v1/).

@@ -14,6 +14,7 @@ from infra.vast.parallax.scalar_operator import (
     categorical_fisher_rayleigh,
     deterministic_directions,
 )
+from infra.vast.parallax.scalar_operator_audit import recompute
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -209,3 +210,25 @@ def test_scalar_h100_preflight_is_stage_specific_zero_science_and_instance_bound
     assert "len(prior_roots) != 2" in source
     assert "prior_panel_overlap" in source
     assert "runtime archive hash mismatch" in source
+
+
+def test_scalar_result_independent_recompute_matches_registered_verdict() -> None:
+    raw = (
+        ROOT
+        / "studies/lineage/cross-lineage/results/"
+        "parallax_pg2_scalar_operator_confirmation_v1/confirmation.json"
+    )
+    result = recompute(raw, CONFIG)
+    assert result["status"] == "GREEN_INDEPENDENT_RECOMPUTE"
+    assert result["registered_verdict_recomputed"] == "REDESIGN_KL_QUADRATIC_IDENTITY"
+    assert result["verdict_exact"] is True
+    assert result["diagnostics_exact"] is True
+    assert result["mechanical"]["expected_hook_calls"] == 388
+    assert result["mechanical"]["observed_hook_calls"] == 388
+    assert result["gate_pass"] == {
+        "usable_range": True,
+        "kl_quadratic_identity": False,
+        "fisher_vjp_route": False,
+        "epsilon_stability": False,
+        "psd": False,
+    }
