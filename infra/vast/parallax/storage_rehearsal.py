@@ -83,12 +83,26 @@ class VastMutation:
         while time.monotonic() < deadline:
             last = self.call(["show", "instance", str(instance_id)], timeout=30)
             status = str(last.get("actual_status", last.get("status", ""))).lower()
-            if status == "running" and last.get("ssh_host") and self._ssh_ready(last):
-                return last
+            if status == "running":
+                endpoint = self._ssh_endpoint(instance_id)
+                if endpoint and self._ssh_ready(endpoint):
+                    return {**last, **endpoint}
             if status in {"error", "failed", "exited"}:
                 raise RuntimeError(f"gateway entered terminal status: {status}")
             time.sleep(5)
         raise TimeoutError(f"gateway did not become SSH-ready: {last}")
+
+    def _ssh_endpoint(self, instance_id: int) -> dict[str, Any] | None:
+        completed = subprocess.run(
+            ["vastai", "ssh-url", str(instance_id)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if completed.returncode != 0:
+            return None
+        return parse_ssh_url(completed.stdout)
 
     def _ssh_ready(self, instance: dict[str, Any]) -> bool:
         identity = Path.home() / ".ssh/id_rsa"
@@ -106,7 +120,7 @@ class VastMutation:
                 "UserKnownHostsFile=/dev/null",
                 "-o",
                 "ConnectTimeout=5",
-                f"root@{instance['ssh_host']}",
+                f"{instance['ssh_user']}@{instance['ssh_host']}",
                 "true",
             ],
             check=False,
@@ -117,10 +131,10 @@ class VastMutation:
         return completed.returncode == 0
 
     def scp_to(self, instance: dict[str, Any], source: Path, remote_path: str) -> None:
-        self._scp(instance, str(source), f"root@{instance['ssh_host']}:{remote_path}")
+        self._scp(instance, str(source), f"{instance['ssh_user']}@{instance['ssh_host']}:{remote_path}")
 
     def scp_from(self, instance: dict[str, Any], remote_path: str, destination: Path) -> None:
-        self._scp(instance, f"root@{instance['ssh_host']}:{remote_path}", str(destination))
+        self._scp(instance, f"{instance['ssh_user']}@{instance['ssh_host']}:{remote_path}", str(destination))
 
     def _scp(self, instance: dict[str, Any], source: str, destination: str) -> None:
         identity = Path.home() / ".ssh/id_rsa"
@@ -175,6 +189,17 @@ def parse_vast_output(*, read_only: bool, stdout: str, stderr: str) -> Any:
     # human form contains the API dict after Created/Started.
     match = re.search(r"(?:Created|Started)\.\s*(\{.*?\})(?:\n|$)", stdout)
     return ast.literal_eval(match.group(1)) if match else stdout
+
+
+def parse_ssh_url(stdout: str) -> dict[str, Any] | None:
+    match = re.search(r"ssh://([^@\s]+)@([^:\s]+):(\d+)", stdout)
+    if not match:
+        return None
+    return {
+        "ssh_user": match.group(1),
+        "ssh_host": match.group(2),
+        "ssh_port": int(match.group(3)),
+    }
 
 
 def _contract_id(payload: Any, key: str) -> int:
@@ -283,7 +308,7 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
                     "attach_cycles": 2,
                 }
             )
-        except Exception as error:
+        except BaseException as error:
             failure = {"type": type(error).__name__, "message": str(error)}
             result["status"] = "RED_REHEARSAL"
         finally:

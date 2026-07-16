@@ -16,7 +16,12 @@ from infra.vast.parallax.launch_packet import (
 from infra.vast.parallax.offers import H100Policy, rank_h100_offers, rank_volume_bundles
 from infra.vast.parallax.genealogy_audit import _same_except
 from infra.vast.parallax.image_smoke import expected_versions
-from infra.vast.parallax.storage_rehearsal import GO_PHRASE, _contract_id, parse_vast_output
+from infra.vast.parallax.storage_rehearsal import (
+    GO_PHRASE,
+    _contract_id,
+    parse_ssh_url,
+    parse_vast_output,
+)
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -165,3 +170,11 @@ def test_vast_mutation_parser_handles_documented_cli_forms() -> None:
 
 def test_volume_contract_id_parses_vast_volume_name() -> None:
     assert _contract_id({"success": True, "volume_name": "V.45040105"}, "volume_name") == 45040105
+
+
+def test_ssh_endpoint_uses_vast_ssh_url_not_show_instance_proxy() -> None:
+    assert parse_ssh_url("ssh://root@141.195.21.72:41652\n") == {
+        "ssh_user": "root",
+        "ssh_host": "141.195.21.72",
+        "ssh_port": 41652,
+    }
