@@ -77,12 +77,18 @@ def lm_bundle(model):
 def decoder_sd(lm, device=None):
     """A clone of the language decoder's state-dict — `build_decoder`'s base_dec / ft_dec.
 
-    `device="cuda"` keeps it beside the GPU so the surgery's projections run there (A-CLEAVE-9): at
-    rank 2048 a single install is ~15 TFLOP (the 16384-wide MLP), i.e. minutes on 8 vCPU vs
-    sub-second on an L40S. Identical arithmetic — `project_delta` casts to fp32 either way and
-    follows its inputs' device. ~5GB per copy for PG1's language model."""
-    return {k: (v.detach().clone() if device is None else v.detach().to(device).clone())
-            for k, v in lm.state_dict().items()}
+    `device=None` → a **CPU** clone (the original contract; the model itself lives on CUDA, so the
+    `.to("cpu")` is what makes this a snapshot rather than an alias). `device="cuda"` keeps it beside
+    the GPU so the surgery's projections run there (A-CLEAVE-9): at rank 2048 a single install is
+    ~15 TFLOP (the 16384-wide MLP), i.e. minutes on 8 vCPU vs sub-second on an L40S. Identical
+    arithmetic — `project_delta` casts to fp32 either way and follows its inputs' device. ~5GB per
+    copy for PG1's language model.
+
+    The default is CPU **explicitly**: dropping the `.cpu()` silently handed callers CUDA tensors,
+    which then met CPU policy bases inside `build_decoder` and raised a device mismatch. Whatever
+    device this returns, the caller must build its bases on the SAME one."""
+    dev = device or "cpu"
+    return {k: v.detach().to(dev).clone() for k, v in lm.state_dict().items()}
 
 
 def assert_grid(base_lm_sd):

@@ -73,6 +73,10 @@ def main():
     torch.save(merged, out / "cleave_banks.pt")
     rep["banks_sha256"] = hashlib.sha256((out / "cleave_banks.pt").read_bytes()).hexdigest()
     rep["certified_max_by_layer"] = {L: int(merged[L].get("certified_max", -1)) for L in have}
+    rep["certified_ranks_by_layer"] = {L: list(merged[L].get("certified_ranks", [])) for L in have}
+    # the usable map ranks = the INTERSECTION across layers (the intervention spans all 18)
+    sets = [set(merged[L].get("certified_ranks", [])) for L in have]
+    rep["certified_ranks_all_layers"] = sorted(set.intersection(*sets)) if sets else []
     rep["certified_max_min_over_layers"] = min(rep["certified_max_by_layer"].values()) if have else None
     rep["green"] = True
     _w()

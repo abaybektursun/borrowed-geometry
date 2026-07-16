@@ -98,9 +98,14 @@ def certify_resolution(U_reps, ranks=CERT_RANKS, tol=CERT_TOL, evals_reps=None, 
         ovs = [float(CW.subspace_overlap(A[:, :r], B[:, :r])) for A, B in itertools.combinations(Us, 2)]
         assert ovs, "need ≥2 repeats to form a pairwise overlap"
         mean_ov, min_ov = float(np.mean(ovs)), float(np.min(ovs))
-        ok = mean_ov >= tol
+        haar = float(r) / float(d)
+        # VACUITY guard (`feedback_one_sided_thresholds`): as r → d the overlap of two full bases is
+        # 1.0 BY CONSTRUCTION — and so is the Haar floor. A rank whose chance level already clears
+        # `tol` cannot fail the test, so it certifies nothing and must not be counted as resolved.
+        vacuous = haar >= tol
+        ok = (mean_ov >= tol) and not vacuous
         per_rank[int(r)] = {"mean_overlap": mean_ov, "min_overlap": min_ov,
-                            "haar_floor": float(r) / float(d), "certified": bool(ok),
+                            "haar_floor": haar, "certified": bool(ok), "vacuous": bool(vacuous),
                             "pairwise": ovs}
         if ok:
             certified.append(int(r))
@@ -110,14 +115,26 @@ def certify_resolution(U_reps, ranks=CERT_RANKS, tol=CERT_TOL, evals_reps=None, 
 
 
 def resolved_ladder(ladder, cert):
-    """The subset of `ladder` inside the certified-resolved range (map arms run ONLY here, spec §5).
-    Ranks above `certified_max` are DROPPED and returned separately so the job can `log()` them —
-    a silently-truncated ladder reads as 'covered everything' when it did not
-    (`feedback_signals_that_cannot_fail`)."""
-    cap = int(cert["certified_max"])
-    kept = [int(r) for r in ladder if r <= cap]
-    dropped = [int(r) for r in ladder if r > cap]
-    return {"kept": kept, "dropped": dropped, "certified_max": cap}
+    """The subset of `ladder` that is certified-resolved (map arms run ONLY here, spec §5).
+
+    **Certification is a SET, not a ceiling.** An earlier version of this function treated
+    `certified_max` as an upper bound (`r <= cap`), on the intuition that a spectral method resolves
+    its top directions best and degrades into the tail. The L0 measurement says the opposite:
+    stability RISES with rank (r=20 → 0.19, r=350 → 0.91, r=679 → 0.97). The reason is structural —
+    `carry_core.materialize_q` builds Q by spectral completion as *a few Lanczos spikes + one bulk
+    scalar per Σ sub-band*, so eigenvalues WITHIN a sub-band are degenerate and their eigenvectors
+    are exchangeable. A small r cuts inside a band and selects an arbitrary slice of it; a large r
+    contains whole bands and so spans a well-defined subspace. (At r=5 the measured overlap is 0.395
+    ≈ **2/5** — precisely the 2 reproducible spikes out of 5 requested directions.)
+
+    So the certified set is whatever ranks actually passed, in any order. Dropped ranks are returned
+    so the job can `log()` them — a silently-truncated ladder reads as "covered everything" when it
+    did not (`feedback_signals_that_cannot_fail`)."""
+    ok = {int(r) for r in cert["certified_ranks"]}
+    kept = [int(r) for r in ladder if int(r) in ok]
+    dropped = [int(r) for r in ladder if int(r) not in ok]
+    return {"kept": kept, "dropped": dropped,
+            "certified_ranks": sorted(ok), "certified_max": int(cert.get("certified_max", 0))}
 
 
 # ===========================================================================

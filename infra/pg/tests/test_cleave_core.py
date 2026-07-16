@@ -222,11 +222,28 @@ def test_certify_resolution_requires_min_repeats():
     assert raised, "certification accepted < 3 repeats"
 
 
-def test_resolved_ladder_drops_and_reports():
-    cert = {"certified_max": 50}
-    out = CL.resolved_ladder((5, 10, 20, 50, 150, 350), cert)
-    assert out["kept"] == [5, 10, 20, 50]
-    assert out["dropped"] == [150, 350], "dropped ranks must be RETURNED so the job can log them"
+def test_resolved_ladder_uses_the_certified_SET_not_a_ceiling():
+    """The L0 data inverted the prior: stability RISES with rank (sub-band degeneracy), so the
+    certified ranks are {350, 679} — NOT an interval [0, max]. A ceiling rule would have kept exactly
+    the unresolved low ranks and dropped the resolved high ones."""
+    cert = {"certified_ranks": [350, 679], "certified_max": 679}
+    out = CL.resolved_ladder((5, 10, 20, 50, 150, 350, 679, 2048), cert)
+    assert out["kept"] == [350, 679], f"kept {out['kept']}"
+    assert out["dropped"] == [5, 10, 20, 50, 150, 2048], "dropped ranks must be RETURNED for logging"
+
+
+def test_certification_refuses_the_vacuous_rank_r_equals_d():
+    """At r=d two full bases overlap 1.0 by construction — and the Haar floor is 1.0 too. A rank
+    whose chance level already clears the tol cannot fail, so it must not certify
+    (`feedback_one_sided_thresholds`)."""
+    reps = [_bank(seed=s)["Q_evecs"].numpy() for s in (31, 32, 33)]
+    evals = [np.linspace(9, 1, D) * (1 + 0.05 * i) for i in range(3)]
+    cert = CL.certify_resolution(reps, ranks=(4, D), evals_reps=evals, d=D)
+    full = cert["per_rank"][D]
+    assert abs(full["mean_overlap"] - 1.0) < 1e-6, "full bases must overlap 1.0"
+    assert full["haar_floor"] == 1.0 and full["vacuous"] is True
+    assert full["certified"] is False, "r=d certified despite carrying zero information"
+    assert D not in cert["certified_ranks"]
 
 
 # ---------------------------------------------------------------------------

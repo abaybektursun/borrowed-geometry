@@ -221,6 +221,7 @@ def main():
                     "sigma_evecs": sev.float(), "sigma_evals": sea.double(),
                     "sigma_mean": mean_x.float(), "k_stiff": k_stiff, "d": d,
                     "certified_max": cert["certified_max"],
+                    "certified_ranks": list(cert["certified_ranks"]),
                     "metric_key": f"L{L}/dc/ppl"}
 
         # contrast range (T3 / STENCIL R3): Q ⊥ energy must hold for the arms to differ at all
@@ -257,6 +258,7 @@ def main():
     rep["banks_sha256"] = hashlib.sha256((out / "cleave_banks.pt").read_bytes()).hexdigest()
     # the headline the whole map-arm design hangs on — reported whichever way it lands.
     rep["certified_max_by_layer"] = {L: rep["per_layer"][L]["certified_max"] for L in layers_want}
+    rep["certified_ranks_by_layer"] = {L: banks[L]["certified_ranks"] for L in layers_want}
     rep["resolution_ok_any"] = any(v > 0 for v in rep["certified_max_by_layer"].values())
     SPS.assert_gpu_seconds(rep)
     rep["green"] = True

@@ -76,12 +76,18 @@ def main():
         banks = torch.load(CLS.fetch(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
                            map_location="cpu", weights_only=False)
     assert set(banks) == set(range(CLS.N_LAYERS)), f"banks cover {sorted(banks)}, need 18 layers"
+    # certification is a SET, not a ceiling: stability RISES with rank (the sub-band
+    # degeneracy — see cleave_core.resolved_ladder). Usable map ranks = the intersection
+    # across all 18 layers, since the intervention projects at every layer at once.
+    cert_sets = [set(banks[L].get("certified_ranks", [])) for L in banks]
+    cert_ranks = sorted(set.intersection(*cert_sets)) if cert_sets else []
     cert_max = min(int(banks[L].get("certified_max", 0)) for L in banks)
     ladder = _ints(a.ranks) if a.ranks else list(CL.PROTECT_LADDER)
     # The PROTECT ladder must still reach d so retention spans [1,0]; the CERTIFICATION bounds where
     # a *map* claim may be read, not where the null's frontier may be traced. Both are reported.
-    rl = CL.resolved_ladder(ladder, {"certified_max": cert_max})
-    rep["certification"] = {"certified_max_min_over_layers": cert_max,
+    rl = CL.resolved_ladder(ladder, {"certified_ranks": cert_ranks, "certified_max": cert_max})
+    rep["certification"] = {"certified_ranks_all_layers": cert_ranks,
+                            "certified_max_min_over_layers": cert_max,
                             "map_ranks_certified": rl["kept"], "map_ranks_dropped": rl["dropped"],
                             "ladder_used": ladder,
                             "note": ("the full ladder is swept so retention reaches 0 for every "
@@ -214,8 +220,21 @@ def main():
         # r* := the knee of the NULL's OWN forgetting-reduction curve (never the treatment's).
         null_fr = rep["frontiers"][CL.NULL_POLICY]
         F_full = rep["natural_forgetting_mean"]
-        reductions = [F_full - p["forgetting"] for p in null_fr]
-        r_star = CL.knee_rank([p["rank"] for p in null_fr], reductions)
+        # r* is the knee of the NULL's own curve — but restricted to ranks where U_sus is a
+        # well-defined object. The L0 certification showed the map's span is only reproducible at
+        # large r (sub-band degeneracy), so a knee at an UNCERTIFIED rank would make the primary a
+        # comparison against a subspace that does not reproduce. Spec §5: map arms run only within
+        # the certified range. The restriction is applied to the SELECTOR, never to the verdict.
+        cand = [p for p in null_fr if p["rank"] in set(cert_ranks)] or null_fr
+        rep["r_star_candidates"] = {"certified_only": [p["rank"] for p in cand],
+                                    "restricted": bool(cert_ranks),
+                                    "fallback_to_full_ladder": not bool(cert_ranks)}
+        assert len(cand) >= 3, (
+            f"only {len(cand)} certified ranks on the null's curve ({[p['rank'] for p in cand]}) — "
+            "cannot locate a knee. The map is not resolved at enough ranks to prescribe anything; "
+            "report that as the finding rather than picking r* off uncertified ranks.")
+        reductions = [F_full - p["forgetting"] for p in cand]
+        r_star = CL.knee_rank([p["rank"] for p in cand], reductions)
         rho_star = CL.rho_star_from_null(null_fr, r_star)
         # reachability of ρ* for EVERY policy — the explicit STENCIL fix.
         curves = {p: [{"rank": q["rank"], "retention": q["retention"]} for q in rep["frontiers"][p]]
