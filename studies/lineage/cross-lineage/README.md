@@ -23,3 +23,16 @@ Current design:
 The PARALLAX design is frozen as `parallax-design-v1`. It runs only in its dedicated
 `science/parallax` worktree and may not read STENCIL confirmation outputs while choosing tasks or
 thresholds. H100 science remains separately gated by the runtime smoke and launch packets.
+
+Executed state on 2026-07-16:
+
+- paired G1 is green for the primary `SigLIP + Gemma-1 -> PaliGemma-1 -> pi0` rail (with pi0.5 as
+  an extension) and the supporting `SigLIP + Gemma-2 -> PaliGemma-2-pt -> PaliGemma-2-mix` rail;
+- the shared-SigLIP zero-shot graft discovery is `VOID_NO_NATIVE_RANGE` in both hosts, so no
+  portability, remappability, or co-adaptation verdict is licensed;
+- connector repair, graft confirmation, and shared-vision bridge extensions are canceled under the
+  frozen branch rule; the independent paired behavioral-MDE branch remains eligible for its own
+  freeze and gates.
+
+The result packet, independent recomputation, and visual gate are under
+[`results/parallax_graft_discovery_v1`](results/parallax_graft_discovery_v1/).

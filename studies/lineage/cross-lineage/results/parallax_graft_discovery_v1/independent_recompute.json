@@ -1,0 +1,120 @@
+{
+  "branch_decision": {
+    "connector_repair_microcurves": "CANCEL_NO_NATIVE_RANGE",
+    "graft_confirmation": "CANCEL_NO_NATIVE_RANGE",
+    "independent_next_stage_still_licensed": "paired_behavioral_mde_after_its_own_freeze_and_gates",
+    "portable_remappable_or_coadapted_verdict": "VOID",
+    "shared_vision_bridge_extensions": "CANCEL_NO_NATIVE_RANGE"
+  },
+  "claim_boundary": "This packet establishes failure of the registered zero-shot graft assay to show native image-dependent range. It does not establish tower portability, remappability, or co-adaptation.",
+  "created_utc": "2026-07-16T08:21:26.797397+00:00",
+  "errors": [],
+  "hosts": {
+    "pg1_pi": {
+      "green_tasks": [],
+      "status": "VOID_NO_NATIVE_RANGE",
+      "tasks": {
+        "rel_a_spatial_selection": {
+          "bootstrap_95pct_lower": {
+            "shuffled": -0.009824160783003496,
+            "wrong": -0.015487330119060243
+          },
+          "items": 16,
+          "native_mean": 0.25519641976061747,
+          "native_minus_null": {
+            "shuffled": 0.019149131395297107,
+            "wrong": 6.369831694048693e-05
+          },
+          "shuffled_mean": 0.23604728836532038,
+          "status": "NO_RANGE",
+          "wrong_image_mean": 0.255132721443677
+        },
+        "rel_b_relation_comparison": {
+          "bootstrap_95pct_lower": {
+            "shuffled": -0.014083004538634362,
+            "wrong": -0.00876254052424829
+          },
+          "items": 16,
+          "native_mean": 0.5339741926078968,
+          "native_minus_null": {
+            "shuffled": -0.005339192668296388,
+            "wrong": -0.0001770793665441736
+          },
+          "shuffled_mean": 0.5393133852761932,
+          "status": "NO_RANGE",
+          "wrong_image_mean": 0.534151271974441
+        },
+        "vr_a_beans_balanced": {
+          "bootstrap_95pct_lower": {
+            "shuffled": -0.027480251773706724,
+            "wrong": -0.0600896995157639
+          },
+          "items": 12,
+          "native_mean": 0.3392754758802934,
+          "native_minus_null": {
+            "shuffled": -0.008611280079911425,
+            "wrong": -0.023414251391854612
+          },
+          "shuffled_mean": 0.3478867559602048,
+          "status": "NO_RANGE",
+          "wrong_image_mean": 0.36268972727214804
+        }
+      }
+    },
+    "pg2": {
+      "green_tasks": [],
+      "status": "VOID_NO_NATIVE_RANGE",
+      "tasks": {
+        "rel_a_spatial_selection": {
+          "bootstrap_95pct_lower": {
+            "shuffled": -0.032713431460872355,
+            "wrong": -0.018640201510290826
+          },
+          "items": 16,
+          "native_mean": 0.2686632098476526,
+          "native_minus_null": {
+            "shuffled": -0.00048117409117945115,
+            "wrong": 0.0068150997637953705
+          },
+          "shuffled_mean": 0.269144383938832,
+          "status": "NO_RANGE",
+          "wrong_image_mean": 0.2618481100838572
+        },
+        "rel_b_relation_comparison": {
+          "bootstrap_95pct_lower": {
+            "shuffled": -0.07208369405457715,
+            "wrong": -0.025706146908436013
+          },
+          "items": 16,
+          "native_mean": 0.4867197271689953,
+          "native_minus_null": {
+            "shuffled": -0.014039940669370029,
+            "wrong": 0.00405829125210477
+          },
+          "shuffled_mean": 0.5007596678383653,
+          "status": "NO_RANGE",
+          "wrong_image_mean": 0.48266143591689054
+        },
+        "vr_a_beans_balanced": {
+          "bootstrap_95pct_lower": {
+            "shuffled": 0.005626860221984504,
+            "wrong": -0.006295394568413336
+          },
+          "items": 12,
+          "native_mean": 0.3732767886927497,
+          "native_minus_null": {
+            "shuffled": 0.030946875970136355,
+            "wrong": 0.04838087514619146
+          },
+          "shuffled_mean": 0.34232991272261337,
+          "status": "NO_RANGE",
+          "wrong_image_mean": 0.3248959135465583
+        }
+      }
+    }
+  },
+  "input_sha256": "42fa7e434474d374f78318d7686c523ffbf5d526aaf1605087eff9edb159078e",
+  "schema_version": 1,
+  "scientific_status": "VOID_NO_NATIVE_RANGE",
+  "status": "GREEN_INDEPENDENT_RECOMPUTE"
+}

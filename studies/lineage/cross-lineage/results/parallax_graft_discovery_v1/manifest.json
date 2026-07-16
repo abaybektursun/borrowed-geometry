@@ -1,0 +1,11 @@
+{
+  "created_utc": "2026-07-16T08:16:53.680433+00:00",
+  "packet": {
+    "bytes": 190536,
+    "path": "discovery.json",
+    "sha256": "42fa7e434474d374f78318d7686c523ffbf5d526aaf1605087eff9edb159078e"
+  },
+  "schema_version": 1,
+  "stage": "shared_siglip_zero_shot_graft_discovery",
+  "status": "GREEN_CONTENT_HASHED"
+}
