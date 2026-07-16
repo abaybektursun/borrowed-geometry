@@ -504,6 +504,18 @@ def _validate_scoped_key_binding(root: Path, spec: dict[str, Any]) -> tuple[Path
         or key_receipt_payload.get("secret_logged") is not False
     ):
         raise LifecycleError("redacted lifecycle key receipt does not match scope")
+    authority_binding = spec.get("scoped_lifecycle_key_authority", {})
+    authority_path = root / str(authority_binding.get("path", ""))
+    if not authority_path.is_file() or sha256_file(authority_path) != authority_binding.get("sha256"):
+        raise LifecycleError("lifecycle scope must bind the key authority proof")
+    authority = json.loads(authority_path.read_text(encoding="utf-8"))
+    if not (
+        authority.get("status") == "GREEN"
+        and authority.get("instance_manage_authorized") is True
+        and authority.get("volume_endpoint_denied") is True
+        and authority.get("secret_logged") is False
+    ):
+        raise LifecycleError("lifecycle key authority proof is not GREEN")
     return _validated_scoped_lifecycle_api_key(spec)
 
 
