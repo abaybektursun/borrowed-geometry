@@ -18,12 +18,15 @@ import tarfile
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from .artifacts import atomic_json, sha256_file
 from .lifecycle_supervisor import (
+    API_BASE,
     LifecycleError,
     validate_runtime_contract,
     vast_instance_action,
@@ -446,7 +449,7 @@ def _validated_bootstrap_ssh_key(spec: dict[str, Any]) -> Path:
 
 
 def _validated_scoped_lifecycle_api_key(spec: dict[str, Any]) -> tuple[Path, int]:
-    """Validate a persistent instance-only key without ever printing its value."""
+    """Validate the registered key identity without ever printing its value."""
     path = Path(str(spec.get("scoped_lifecycle_api_key_file", ""))).expanduser()
     key_id = int(spec.get("scoped_lifecycle_api_key_id", 0))
     if not path.is_file() or path.stat().st_mode & 0o077:
@@ -468,18 +471,70 @@ def _validated_scoped_lifecycle_api_key(spec: dict[str, Any]) -> tuple[Path, int
         if isinstance(row, dict)
         and int(row.get("id", -1)) == key_id
         and row.get("name") == "parallax-lifecycle-v1"
-        and str(row.get("key") or row.get("api_key") or "") == value
     ]
     if not matches:
         matches = [
             row for row in flattened
             if int(row.get("id", -1)) == key_id
             and row.get("name") == "parallax-lifecycle-v1"
-            and str(row.get("key") or row.get("api_key") or "") == value
         ]
     if len(matches) != 1:
         raise LifecycleError("scoped lifecycle API key id is not registered")
     return path, key_id
+
+
+def _validate_scoped_key_binding(root: Path, spec: dict[str, Any]) -> tuple[Path, int]:
+    if spec.get("scoped_lifecycle_api_permissions") != SCOPED_LIFECYCLE_PERMISSIONS:
+        raise LifecycleError("lifecycle scope must bind endpoint-only instance permissions")
+    if not spec.get("scoped_lifecycle_api_key_file") or int(
+        spec.get("scoped_lifecycle_api_key_id", 0)
+    ) <= 0:
+        raise LifecycleError("lifecycle scope must bind one scoped lifecycle API key")
+    key_receipt = spec.get("scoped_lifecycle_key_receipt", {})
+    key_receipt_path = root / str(key_receipt.get("path", ""))
+    if not key_receipt_path.is_file() or sha256_file(key_receipt_path) != key_receipt.get("sha256"):
+        raise LifecycleError("lifecycle scope must bind the redacted key receipt")
+    key_receipt_payload = json.loads(key_receipt_path.read_text(encoding="utf-8"))
+    if (
+        key_receipt_payload.get("api_key_id") != int(spec["scoped_lifecycle_api_key_id"])
+        or key_receipt_payload.get("permissions") != SCOPED_LIFECYCLE_PERMISSIONS
+        or key_receipt_payload.get("secret_logged") is not False
+    ):
+        raise LifecycleError("redacted lifecycle key receipt does not match scope")
+    return _validated_scoped_lifecycle_api_key(spec)
+
+
+def _probe_scoped_key_authority(key_path: Path) -> dict[str, Any]:
+    """Prove instance read is allowed while persistent-volume read is denied."""
+    key = key_path.read_text(encoding="utf-8").strip()
+    instances_request = urllib.request.Request(
+        f"{API_BASE}/instances/", headers={"Authorization": f"Bearer {key}"}
+    )
+    with urllib.request.urlopen(instances_request, timeout=10) as response:
+        instances_payload = json.loads(response.read().decode("utf-8") or "{}")
+    rows = instances_payload.get("instances", instances_payload)
+    if not isinstance(rows, list):
+        raise LifecycleError("scoped key instance listing is malformed")
+    volumes_request = urllib.request.Request(
+        f"{API_BASE}/volumes/", headers={"Authorization": f"Bearer {key}"}
+    )
+    try:
+        with urllib.request.urlopen(volumes_request, timeout=10):
+            pass
+    except urllib.error.HTTPError as error:
+        if error.code not in {401, 403}:
+            raise LifecycleError(f"volume denial returned unexpected HTTP {error.code}") from error
+        volume_status = error.code
+    else:
+        raise LifecycleError("scoped lifecycle key unexpectedly has volume access")
+    return {
+        "status": "GREEN",
+        "instance_list_allowed": True,
+        "active_instance_count_before_probe": len(rows),
+        "volume_endpoint_denied": True,
+        "volume_endpoint_http_status": volume_status,
+        "secret_logged": False,
+    }
 
 
 def _regenerate_remote_instance_api_key(ssh: list[str], *, instance_id: int) -> str:
@@ -584,25 +639,8 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one dedicated registered relay key")
-        if spec.get("scoped_lifecycle_api_permissions") != SCOPED_LIFECYCLE_PERMISSIONS:
-            raise LifecycleError("paid lifecycle spec must bind endpoint-only instance permissions")
-        if not spec.get("scoped_lifecycle_api_key_file") or int(
-            spec.get("scoped_lifecycle_api_key_id", 0)
-        ) <= 0:
-            raise LifecycleError("paid lifecycle spec must bind one scoped lifecycle API key")
-        key_receipt = spec.get("scoped_lifecycle_key_receipt", {})
-        key_receipt_path = root / str(key_receipt.get("path", ""))
-        if not key_receipt_path.is_file() or sha256_file(key_receipt_path) != key_receipt.get("sha256"):
-            raise LifecycleError("paid lifecycle spec must bind the redacted key receipt")
-        key_receipt_payload = json.loads(key_receipt_path.read_text(encoding="utf-8"))
-        if (
-            key_receipt_payload.get("api_key_id") != int(spec["scoped_lifecycle_api_key_id"])
-            or key_receipt_payload.get("permissions") != SCOPED_LIFECYCLE_PERMISSIONS
-            or key_receipt_payload.get("secret_logged") is not False
-        ):
-            raise LifecycleError("redacted lifecycle key receipt does not match paid spec")
         _validate_live_control_evidence(root, spec)
-        _validated_scoped_lifecycle_api_key(spec)
+        _validate_scoped_key_binding(root, spec)
     if spec.get("paid_control_probe_authorized") is True:
         if int(spec.get("authorized_volume_id", 0)) <= 0:
             raise LifecycleError("paid control probe must bind one persistent volume")
@@ -610,6 +648,15 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid control probe must bind a gateway price ceiling")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
             raise LifecycleError("paid control probe must bind one dedicated registered relay key")
+        stop_seconds = int(spec.get("policy", {}).get("scoped_stop_proof_seconds", 0))
+        if not 5 <= stop_seconds <= 60:
+            raise LifecycleError("paid control probe must bind a 5-60 second scoped STOP deadline")
+        maximum_control_cost = float(spec.get("policy", {}).get("maximum_control_cost_usd", 0))
+        maximum_control_seconds = int(spec.get("policy", {}).get("bootstrap_timeout_seconds", 0)) + stop_seconds + 60
+        frozen_control_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * maximum_control_seconds / 3600
+        if maximum_control_cost <= 0 or frozen_control_cost > maximum_control_cost + 1e-9:
+            raise LifecycleError("frozen gateway ceiling exceeds maximum control-proof cost")
+        _validate_scoped_key_binding(root, spec)
     plant = spec.get("required_plant", {})
     plant_path = root / plant.get("path", "")
     if not plant_path.is_file() or sha256_file(plant_path) != plant.get("sha256"):
@@ -657,7 +704,9 @@ def _validate_live_control_evidence(root: Path, spec: dict[str, Any]) -> dict[st
     checks = {
         "status": evidence.get("status") == "GREEN",
         "relay": evidence.get("relay_ssh") == "GREEN",
-        "stop": evidence.get("per_instance_STOP", {}).get("status") == "STOPPED",
+        "stop": evidence.get("endpoint_scoped_STOP", {}).get("status") == "STOPPED",
+        "authority": evidence.get("scoped_key_authority", {}).get("status") == "GREEN",
+        "volume_denied": evidence.get("scoped_key_authority", {}).get("volume_endpoint_denied") is True,
         "account_zero": evidence.get("final_account_audit", {}).get("active_instances") == 0,
         "no_h100": evidence.get("H100_created") is False,
         "no_gpu_work": evidence.get("gpu_work_executed") is False,
@@ -757,7 +806,7 @@ def _wait_instance_stopped(instance_id: int, *, timeout_seconds: float = 180.0) 
             if last_status == "stopped" or intended == "stopped":
                 return {
                     "status": "STOPPED",
-                    "operator": "provider_side_regenerated_key_deadline",
+                    "operator": "provider_observed_stop",
                     "observations": observations,
                 }
         if time.monotonic() >= deadline:
@@ -1074,7 +1123,7 @@ def probe_gateway_controls(
     volume_id: int,
     output: Path,
 ) -> dict[str, Any]:
-    """Prove relay SSH and per-instance API control without renting an H100."""
+    """Prove endpoint-scoped STOP control without renting an H100."""
     spec = validate_frozen_spec(root, spec_path)
     require_paid_authorization(spec, mode="control")
     _validate_paid_target(spec, volume_id=volume_id)
@@ -1086,6 +1135,8 @@ def probe_gateway_controls(
     gateway_offer_id = int(market["selected_gateway"]["id"])
     bootstrap_key = _validated_bootstrap_ssh_key(spec)
     relay_key = _validated_registered_ssh_key(spec, role="relay")
+    lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
+    authority = _probe_scoped_key_authority(lifecycle_key_path)
     instance_id: int | None = None
     lease: BootstrapLease | None = None
     return_packet: dict[str, Any] | None = None
@@ -1098,18 +1149,18 @@ def probe_gateway_controls(
         "instance_id": None,
         "gpu_work": False,
         "relay_ssh": "PENDING",
-        "container_key_extracted": "PENDING",
-        "per_instance_STOP": "PENDING",
+        "scoped_deadman_armed": "PENDING",
+        "endpoint_scoped_STOP": "PENDING",
+        "scoped_key_authority": authority,
+        "scoped_lifecycle_api_key_id": lifecycle_key_id,
         "authorization_claim": str(authorization_claim),
         "account_destroy_requested_in_finally": True,
     }
     atomic_json(output, progress)
     try:
         policy = spec["policy"]
-        onstart = ttl_onstart(action="stop", seconds=120) + " " + bootstrap_guard_onstart(
-            action="destroy",
-            seconds=int(policy["bootstrap_orphan_grace_seconds"]),
-        )
+        stop_seconds = int(policy["scoped_stop_proof_seconds"])
+        onstart = _persist_instance_label_onstart()
         created = _create_instance(
             gateway_offer_id,
             [
@@ -1129,21 +1180,34 @@ def probe_gateway_controls(
         )
         bootstrap_ssh = _ssh_base(row, bootstrap_key)
         lease = BootstrapLease(bootstrap_ssh)
+        remote_secret = "/tmp/parallax-scoped-stop-proof.key"
+        _write_remote_secret(
+            bootstrap_ssh,
+            remote_secret,
+            lifecycle_key_path.read_text(encoding="utf-8").strip(),
+        )
+        _run([*bootstrap_ssh, scoped_deadman_command(
+            instance_id=instance_id,
+            key_path=remote_secret,
+            seconds=stop_seconds,
+            action="stop",
+        )])
+        progress["scoped_deadman_armed"] = "GREEN"
+        atomic_json(output, progress)
         relay = _run([*_ssh_base(row, relay_key), "true"], check=False)
         if relay.returncode != 0:
             raise LifecycleError("dedicated registered relay key was rejected by Vast SSH")
         progress["relay_ssh"] = "GREEN"
         atomic_json(output, progress)
-        progress["container_key_extracted"] = "PROVIDER_SIDE_REGENERATION_ARMED"
-        atomic_json(output, progress)
         lease.close()
         lease = None
-        stopped = _wait_instance_stopped(instance_id)
+        stopped = _wait_instance_stopped(instance_id, timeout_seconds=stop_seconds + 60)
         if stopped.get("status") != "STOPPED":
-            raise LifecycleError("provider-side regenerated key failed live STOP proof")
+            raise LifecycleError("endpoint-scoped key failed live STOP proof")
         packet = {**progress,
             "status": "GREEN",
-            "per_instance_STOP": stopped,
+            "endpoint_scoped_STOP": stopped,
+            "stop_deadline_seconds": stop_seconds,
             "H100_created": False,
             "gpu_work_executed": False,
             "authorization_claim_sha256": sha256_file(authorization_claim),

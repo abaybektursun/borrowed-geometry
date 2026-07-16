@@ -258,7 +258,7 @@ def test_provider_stop_observer_never_issues_a_mutating_action():
     ):
         packet = _wait_instance_stopped(123, timeout_seconds=10)
     assert packet["status"] == "STOPPED"
-    assert packet["operator"] == "provider_side_regenerated_key_deadline"
+    assert packet["operator"] == "provider_observed_stop"
     action.assert_not_called()
 
 
@@ -576,23 +576,22 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v14.json"
     validate_frozen_spec(ROOT, spec)
 
 
-def test_current_spec_revokes_every_paid_vast_action():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
+def test_current_control_spec_revokes_h100_launch_and_inspection_only():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v14.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="inspect")
-    with pytest.raises(LifecycleError, match="revoked"):
-        require_paid_authorization(spec, mode="control")
+    require_paid_authorization(spec, mode="control")
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v13.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v14.json"
     payload = json.loads(source.read_text())
     payload["paid_launch_authorized"] = True
     payload["scoped_lifecycle_api_permissions"] = {
@@ -621,7 +620,11 @@ def test_paid_worker_admission_requires_exact_green_live_control_receipt(tmp_pat
     payload = {
         "status": "GREEN",
         "relay_ssh": "GREEN",
-        "per_instance_STOP": {"status": "STOPPED"},
+        "endpoint_scoped_STOP": {"status": "STOPPED"},
+        "scoped_key_authority": {
+            "status": "GREEN",
+            "volume_endpoint_denied": True,
+        },
         "final_account_audit": {"active_instances": 0},
         "H100_created": False,
         "gpu_work_executed": False,
@@ -765,6 +768,7 @@ def _launch_spec_and_job():
             "bootstrap_orphan_grace_seconds": 30,
             "maximum_runtime_seconds": 60,
             "maximum_worker_prearm_seconds": 30,
+            "scoped_stop_proof_seconds": 5,
             "mirror_interval_seconds": 1,
             "heartbeat_timeout_seconds": 5,
             "artifact_copy_timeout_seconds": 5,
@@ -927,6 +931,9 @@ def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(
     claim.write_text("{}\n")
     output = tmp_path / "control.json"
     vast_calls = []
+    run_calls = []
+    lifecycle_key = tmp_path / "lifecycle.key"
+    lifecycle_key.write_text("endpoint-scoped-secret\n")
 
     class Lease:
         def __init__(self, _ssh):
@@ -936,19 +943,32 @@ def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(
             pass
 
     completed = subprocess.CompletedProcess([], 0, b"", b"")
+
+    def run(arguments, **_kwargs):
+        run_calls.append(arguments)
+        return completed
+
     with (
         patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
         patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap"),
         patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay"),
+        patch(
+            "infra.vast.parallax.guarded_launch._validated_scoped_lifecycle_api_key",
+            return_value=(lifecycle_key, 99),
+        ),
+        patch(
+            "infra.vast.parallax.guarded_launch._probe_scoped_key_authority",
+            return_value={"status": "GREEN", "volume_endpoint_denied": True},
+        ),
         patch("infra.vast.parallax.guarded_launch._create_instance", return_value={"new_contract": 303}),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
-        patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
+        patch("infra.vast.parallax.guarded_launch._run", side_effect=run),
         patch(
             "infra.vast.parallax.guarded_launch._wait_instance_stopped",
-            return_value={"status": "STOPPED", "operator": "provider_side_regenerated_key_deadline"},
+            return_value={"status": "STOPPED", "operator": "endpoint_scoped_deadline"},
         ),
         patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
         patch(
@@ -965,7 +985,9 @@ def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(
 
     assert packet["status"] == "GREEN"
     assert packet["relay_ssh"] == "GREEN"
-    assert packet["per_instance_STOP"]["status"] == "STOPPED"
+    assert packet["endpoint_scoped_STOP"]["status"] == "STOPPED"
+    assert packet["scoped_key_authority"]["volume_endpoint_denied"] is True
+    assert any("parallax-scoped-stop-proof.key" in str(call) for call in run_calls)
     assert packet["final_account_audit"]["active_instances"] == 0
     assert packet["H100_created"] is False and packet["gpu_work_executed"] is False
     assert ("destroy", "instance", "303") in vast_calls
@@ -980,6 +1002,8 @@ def test_gateway_control_probe_fails_closed_if_account_is_not_zero(tmp_path: Pat
     claim = tmp_path / "claim.json"
     claim.write_text("{}\n")
     output = tmp_path / "control.json"
+    lifecycle_key = tmp_path / "lifecycle.key"
+    lifecycle_key.write_text("endpoint-scoped-secret\n")
 
     class Lease:
         def __init__(self, _ssh): pass
@@ -992,13 +1016,21 @@ def test_gateway_control_probe_fails_closed_if_account_is_not_zero(tmp_path: Pat
         patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
         patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap"),
         patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay"),
+        patch(
+            "infra.vast.parallax.guarded_launch._validated_scoped_lifecycle_api_key",
+            return_value=(lifecycle_key, 99),
+        ),
+        patch(
+            "infra.vast.parallax.guarded_launch._probe_scoped_key_authority",
+            return_value={"status": "GREEN", "volume_endpoint_denied": True},
+        ),
         patch("infra.vast.parallax.guarded_launch._create_instance", return_value={"new_contract": 303}),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
         patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
         patch(
             "infra.vast.parallax.guarded_launch._wait_instance_stopped",
-            return_value={"status": "STOPPED", "operator": "provider_side_regenerated_key_deadline"},
+            return_value={"status": "STOPPED", "operator": "endpoint_scoped_deadline"},
         ),
         patch("infra.vast.parallax.guarded_launch._vast"),
         patch(
