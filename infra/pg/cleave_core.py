@@ -129,12 +129,19 @@ def off_bases(banks, policy, rank, seed=SEED, n_layers=N_LAYERS):
     Every one of the 7 matrix types at layer L takes the SAME per-layer residual-space basis: for
     PG1 all 7 have residual-facing dim d=2048 (q/gate/up/k/v read the residual on their INPUT side,
     o/down write it on their OUTPUT side — `comwrite_core.RESIDUAL_SIDE`). The "residual" cell then
-    installs `ΔW_off = ΔW − proj_{U_P}ΔW` at every matrix simultaneously (A-CLEAVE-2)."""
+    installs `ΔW_off = ΔW − proj_{U_P}ΔW` at every matrix simultaneously (A-CLEAVE-2).
+
+    The per-LAYER sub-seed (sha1, `attach_fixed_adapters`' recipe) matters for the nulls: a single
+    seed would draw the SAME random subspace at all 18 layers, which is a correlated — and therefore
+    weaker — null than the independent draw the design intends."""
+    import hashlib
+
     from infra.pg import stencil_core as SC
     out = {}
     for L in range(n_layers):
         assert L in banks, f"no bank for layer {L}"
-        U = SC.build_policy_basis(policy, banks[L], rank, seed=seed)
+        sub = int(hashlib.sha1(f"{seed}:{policy}:L{L}".encode()).hexdigest()[:8], 16)
+        U = SC.build_policy_basis(policy, banks[L], rank, seed=sub)
         for t in PROJ:
             out[(L, t)] = U
     return out
@@ -290,14 +297,14 @@ def attach_grad_projection(model, banks, policy, rank, seed=SEED):
     from infra.pg import comwrite_core as CW
     from infra.pg import stencil_core as SC
     grid = _target_grid(model)
+    params = dict(model.named_parameters())
     handles, bases = [], {}
     for n, (L, t) in grid.items():
         assert L in banks, f"no bank for layer {L}"
         if L not in bases:
             bases[L] = SC.build_policy_basis(policy, banks[L], rank, seed=seed)
         U = bases[L]
-        p = dict(model.named_parameters())[n]
-        handles.append(p.register_hook(
+        handles.append(params[n].register_hook(
             lambda g, U=U, t=t: CW.project_grad_residual(g, U, t, "off")))
     return handles, {"policy": policy, "rank": int(rank), "n_params": len(grid),
                      "layers": sorted(bases)}
