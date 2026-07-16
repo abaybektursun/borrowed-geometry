@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:21:00Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v2",
+  "status": "RED_WORKER_HOST_OFFLINE_NO_SCIENCE_RUN",
+  "scientific_claim": false,
+  "worker": {
+    "instance_id": 45102146,
+    "gpu": "GTX 1060",
+    "offer_reliability": 0.9760653,
+    "terminal_state": "offline",
+    "gpu_work_executed": false,
+    "teardown": "automatic_launcher_cleanup_destroyed"
+  },
+  "gateway": {
+    "created": false,
+    "paid_idle_seconds": 0
+  },
+  "control_results": {
+    "real_SSH_required": "GREEN_REFUSED_FALSE_READY",
+    "terminal_state_cleanup": "GREEN",
+    "cleanup_non_JSON_tolerance": "GREEN",
+    "ephemeral_key_cleanup": "GREEN",
+    "final_active_instances": 0,
+    "unexpected_ssh_keys": 0
+  },
+  "next_change": "raise_nonresearch_worker_reliability_to_0.98_and_reduce_scratch_to_10GB",
+  "promotion": "REFUSED"
+}

@@ -133,8 +133,9 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         )
         worker_rule = "literal_cheapest_suitable_h100_all_regions_at_query_time"
     else:
+        minimum_reliability = float(spec.get("nonresearch_min_reliability", 0.98))
         worker_query = (
-            f"num_gpus=1 reliability>=0.95 disk_space>={int(spec['h100_disk_gb'])} "
+            f"num_gpus=1 reliability>={minimum_reliability:g} disk_space>={int(spec['h100_disk_gb'])} "
             "rentable=true rented=false"
         )
         worker_rule = "literal_cheapest_suitable_nonresearch_worker_all_regions_at_query_time"

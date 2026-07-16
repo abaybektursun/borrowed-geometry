@@ -8,10 +8,11 @@
   "image": "vastai/base-image:cuda-13.1.2-auto",
   "volume_mount": "/volume",
   "gateway_disk_gb": 10,
-  "h100_disk_gb": 100,
+  "h100_disk_gb": 10,
   "direct_vast_create_forbidden": true,
   "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
   "nonresearch_creation_order": "worker_ready_then_gateway",
+  "nonresearch_min_reliability": 0.98,
   "policy": {
     "bootstrap_timeout_seconds": 600,
     "bootstrap_orphan_grace_seconds": 90,
@@ -36,7 +37,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "a8fb797a0d6ba0e46043a44d46bda3a6c45564196e8afaadcbdac0e18149de14"
+      "sha256": "c6c0f862b7cca6c9e403db8334892c8022a5c7e2b383c0fedb4fb82c5408d7e6"
     },
     "big_run_lifecycle_validator": {
       "path": "infra/vast/parallax/lifecycle_launch_packet.py",
@@ -48,8 +49,8 @@
     }
   },
   "authorized_job_spec": {
-    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v2.json",
-    "sha256": "0e1a4f16aa9da47231e3961e3e91341ca262994bea829fcddcbec9d8be296957"
+    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v3.json",
+    "sha256": "0865b8a2d26eae4cc1c2886d4fdaccd70a42b7a4d890cb7d6dddead7f345bc24"
   },
   "secrets": {
     "account_wide_key_on_remote_machine": false,
