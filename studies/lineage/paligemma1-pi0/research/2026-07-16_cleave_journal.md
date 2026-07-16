@@ -166,3 +166,66 @@ reported* rather than assumed to be zero (`feedback_signals_that_cannot_fail`).
 
 30 weight-free tests green-by-construction locally (`py_compile` only — this laptop never runs torch,
 `feedback_never_run_local`); they execute for real on the CPU offline gate next.
+
+---
+
+## Entry 3 — 2026-07-16 · offline gate GREEN; the full job suite; fleet shape corrected
+
+### The offline gate landed green (`results/cleave_offline`, r7i.4xlarge, CPU)
+
+Every check passed, and two are worth quoting because they validate the amendments rather than just
+the plumbing:
+
+**The surgery's removed-energy tracks the Haar floor exactly, and rank-d annihilates.** Projecting a
+synthetic ΔW off `U_sus` at the REAL d=2048 over a real-shaped 126-matrix grid removes:
+
+| rank r | energy removed | Haar floor r/d |
+|---|---|---|
+| 5 | 0.002421 | 0.002441 |
+| 50 | 0.024444 | 0.024414 |
+| 679 | 0.331588 | 0.331543 |
+| **2048** | **1.000000** | 1.0 |
+
+A random ΔW should lose exactly the chance fraction to any subspace — it does, to 4 decimals, which
+says the projection is correct and unbiased. And **rank-d removes 100%**: the install IS the base, so
+retention reaches 0. **A-CLEAVE-5 is now a measured fact, not an argument** — ρ* is reachable by
+construction, and STENCIL's fatal defect cannot recur here.
+
+**The certification gate discriminates.** Three independent random Q draws → `certified_max = 0` (it
+REFUSES noise). Three near-identical draws → `certified_max = 679` (it certifies stability). And
+identical repeats RAISE on the independence guard. The gate can fail, can pass, and cannot pass
+vacuously — which is the whole point of building it (`feedback_signals_that_cannot_fail`).
+
+Also: 30/30 dry-run tests; identity cell bitwise base; **7 splittable adaptation subjects**
+(professional_law, miscellaneous, professional_psychology, high_school_psychology,
+high_school_macroeconomics, elementary_mathematics, moral_disputes) — ≥6, so A-CLEAVE-1's task count
+is satisfied by real data, not by assertion. A "Fatal Python error" appears in the log *after*
+`green:true` was written: a lingering HF download thread racing interpreter teardown. Benign, and
+recorded here rather than smoothed over.
+
+### The suite
+
+`cleave_core` + `_cleave_shared` + jobs {offline, qcert, preflight, protect (discovery|confirm),
+target, mechanism, trained, figures}, plus 34 dry-run tests. Two more decisions worth recording:
+
+- **`paired_boot`** (cell-level, small-n-safe). `ration_core.paired_excess` asserts n ≥ 10 *items*;
+  CLEAVE pairs by (task, seed) **cells** — a sealed grid of 9–25 — so the item-level estimator would
+  have refused a perfectly valid design. Same statistic, cell-level, with `small_n` carried on every
+  result so no reader mistakes a 9-cell CI for an item-level one. `clears_floor` treats an
+  insufficient contrast as NOT clearing: **missing evidence is never evidence.** (This also fixed a
+  latent crash: `adjudicate_cleave` compared `ci_lo > 0` on a possibly-None CI.)
+- **The wiring gate is guarded against passing vacuously**: it asserts the natural ΔW is non-zero.
+  A wiring check that "passes" on a zero update is exactly the one-sided statistic this program keeps
+  catching itself building.
+
+### Fleet shape — a correction that cost a restart
+
+`VcpuLimitExceeded`, not capacity. The **G-family quota is 32 vCPU total**, and every `g6e.xlarge`
+… `g6e.8xlarge` carries the **same** GPU (1× L40S 48GB) — only vCPU/RAM differ. Putting the Q-cert
+pilot on a g6e.8xlarge therefore consumed the *entire* quota for one GPU's worth of work. Switched to
+**g6e.2xlarge** (8 vCPU, 64GB RAM) → 4 concurrent jobs on the same hardware. Saved as
+`reference_pg_gpu_quota_shape`. (Gotcha also recorded: a killed instance holds quota until it reaches
+`terminated`, not `shutting-down`.)
+
+Running now: the Q-cert L0 pilot (3 repeats + the carry_q_bank self-check) and the preflight wiring
+gate, concurrently.
