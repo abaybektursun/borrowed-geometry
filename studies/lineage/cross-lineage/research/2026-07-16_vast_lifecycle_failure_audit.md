@@ -53,3 +53,20 @@ Version 2 requires a successful SSH command, treats a previously observed
 instance disappearing as terminal, explicitly requests `cancel-unavail`, makes
 cleanup parsing nonthrowing, and creates the non-research worker before the
 gateway. This does not relax any durability or teardown gate.
+
+## Live attempts v2--v5 and stop decision
+
+V2 rejected an `offline` bargain worker before creating a gateway. V3 proved
+the provider bootstrap guard live: after an unbilled image load, a worker that
+never accepted SSH was STOPPED at the 90-second pre-arm boundary and then
+destroyed by launcher cleanup. V4 used the literal cheapest suitable H100 and
+reached both machines, but exposed a minimal-archive import error before the
+job began; a guarded volume reattach retrieved the exact traceback. An
+extract-and-import plant now covers that packaging seam. V5's H100 again never
+accepted SSH and was STOPPED at the same bound.
+
+At that point further paid retries were stopped. The failure paths are
+live-proven, but the normal artifact-to-manifest-to-STOP-to-DESTROY path is not.
+Execution freeze v7 therefore sets both `paid_launch_authorized` and
+`paid_inspection_authorized` false inside the launcher-validated lifecycle
+spec. No research or optimizer microgate is authorized.

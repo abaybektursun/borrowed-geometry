@@ -15,6 +15,7 @@ from infra.vast.parallax.guarded_launch import (
     _json_output,
     _normalized_lifecycle_archive,
     launch,
+    require_paid_authorization,
     select_live_offers,
     ttl_onstart,
     validate_frozen_spec,
@@ -347,6 +348,15 @@ def test_frozen_lifecycle_spec_binds_implementation_hashes():
     validate_frozen_spec(ROOT, spec)
 
 
+def test_active_lifecycle_freeze_revokes_all_paid_launches():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
+    spec = validate_frozen_spec(ROOT, spec_path)
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="launch")
+    with pytest.raises(LifecycleError, match="revoked"):
+        require_paid_authorization(spec, mode="inspect")
+
+
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
     source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json"
     payload = json.loads(source.read_text())
@@ -433,6 +443,7 @@ def _launch_spec_and_job():
         "h100_disk_gb": 100,
         "volume_mount": "/volume",
         "h100_research_authorized": True,
+        "paid_launch_authorized": True,
         "policy": {
             "bootstrap_timeout_seconds": 60,
             "bootstrap_orphan_grace_seconds": 30,

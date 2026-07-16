@@ -13,6 +13,12 @@ launcher selects the live offer itself; it does not accept offer IDs from a
 caller, and future H100 scopes therefore use the literal cheapest suitable
 all-region H100 visible at the moment of creation.
 
+Execution freeze v7 is stricter: all paid launch and inspection modes are
+currently revoked in the lifecycle spec itself. Live rehearsals proved the
+bootstrap STOP/cleanup failure paths, but marketplace SSH failures prevented a
+green end-to-end completion. Re-enabling even a lifecycle-only rental requires
+a new explicit content-hashed freeze; research remains independently blocked.
+
 Every created instance gets two provider-side guards in its on-start command:
 a 90-second bootstrap orphan guard and an absolute runtime TTL. The cheap
 persistent-volume gateway must then arm a detached supervisor before the local

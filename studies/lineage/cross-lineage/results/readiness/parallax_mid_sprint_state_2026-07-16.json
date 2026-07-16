@@ -15,7 +15,7 @@
     "legacy_mlops_reuse": false,
     "automatic_lifecycle_required": true,
     "h100_research_authorized": false,
-    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v6.json"
+    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v7.json"
   },
   "causal_rails": {
     "primary": {
@@ -143,5 +143,5 @@
     "require_signed_GO_packet_before_remaining_classes",
     "require_a_second_signed_GO_packet_before_second_seed_expansion"
   ],
-  "launch_authorization": "NO_GO_ALL_RESEARCH_COMPUTE_UNTIL_LIVE_LIFECYCLE_REHEARSAL_GREEN"
+  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_LIFECYCLE_FAILSAFES_GREEN_HAPPY_PATH_NOT_LIVE_PROVEN"
 }

@@ -349,6 +349,14 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
     return job_spec
 
 
+def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
+    field = {"launch": "paid_launch_authorized", "inspect": "paid_inspection_authorized"}.get(mode)
+    if field is None:
+        raise ValueError(mode)
+    if spec.get(field) is not True:
+        raise LifecycleError(f"paid Vast {mode} is revoked by the active lifecycle freeze")
+
+
 def launch(
     *,
     root: Path,
@@ -358,6 +366,7 @@ def launch(
     output: Path,
 ) -> dict[str, Any]:
     spec = validate_frozen_spec(root, spec_path)
+    require_paid_authorization(spec, mode="launch")
     job_spec = validate_job_spec(root, spec, job_spec_path)
     run_id = str(job_spec["run_id"])
     market = select_live_offers(spec=spec, volume_id=volume_id)
@@ -536,6 +545,7 @@ def inspect_persisted_run(
 ) -> dict[str, Any]:
     """Re-attach, verify, and retrieve a run under short provider guards."""
     spec = validate_frozen_spec(root, spec_path)
+    require_paid_authorization(spec, mode="inspect")
     if not run_id or any(char not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for char in run_id):
         raise LifecycleError("unsafe persisted run id")
     market = select_live_offers(spec=spec, volume_id=volume_id)

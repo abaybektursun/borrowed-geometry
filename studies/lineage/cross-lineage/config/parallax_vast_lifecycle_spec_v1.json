@@ -11,6 +11,8 @@
   "h100_disk_gb": 10,
   "direct_vast_create_forbidden": true,
   "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
+  "paid_launch_authorized": false,
+  "paid_inspection_authorized": false,
   "nonresearch_creation_order": "worker_ready_then_gateway",
   "nonresearch_min_reliability": 0.98,
   "lifecycle_worker_kind": "h100",
@@ -38,7 +40,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "4d2d2f7d085e9c2a82b4924d919699c14f454ca99102a5cfa8e64d53c6724c6a"
+      "sha256": "4f3569a3fb849866ac23cd5e496385a13d2c758cba33dc279aaab983aa050b4e"
     },
     "big_run_lifecycle_validator": {
       "path": "infra/vast/parallax/lifecycle_launch_packet.py",
