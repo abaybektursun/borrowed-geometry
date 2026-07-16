@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:14:57Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v8",
+  "status": "GREEN_CONTAINMENT_RED_LAUNCH_HANDOFF_PENDING_VOLUME_INSPECTION",
+  "scientific_claim": false,
+  "gpu_work_executed": false,
+  "promotion": "REFUSED",
+  "authorization": {
+    "one_shot_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_launch.json",
+      "sha256": "24a240419c56e6c76abebfbe16c8bbff327ebe8eeb90f36e90ab31c595fa1a9d"
+    }
+  },
+  "market": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_launch.market.json",
+    "sha256": "7ec504d59bb834a8ebd01dce97771700dbb31d01dd56660c1e72f8c45f3fcc14",
+    "gateway": {
+      "instance_id": 45115084,
+      "offer_id": 32178464,
+      "machine_id": 45990,
+      "gpu": "RTX 3060",
+      "dph_total": 0.10014814814814815
+    },
+    "worker": {
+      "instance_id": 45115152,
+      "offer_id": 37884489,
+      "machine_id": 27179,
+      "gpu": "RTX 3060",
+      "dph_total": 0.06185185185185186,
+      "gpu_utilization_observed": 0.0
+    }
+  },
+  "live_ordering": {
+    "gateway_created_before_worker": true,
+    "remote_guardian_armed_before_worker_create": true,
+    "worker_reached_running": true,
+    "supervisor_readiness_observed": true,
+    "launcher_final_worker_arm_marker": "SSH_EXIT_255",
+    "launch_receipt_written": false
+  },
+  "failure": {
+    "type": "CalledProcessError",
+    "operation": "idempotent worker touch /tmp/parallax-lifecycle-armed",
+    "returncode": 255,
+    "handled_by": "launcher STOP-before-DESTROY failure cleanup",
+    "suspected_race_pending_volume_inspection": "the supervisor begins the four-second job before the launcher writes the final arm marker; normal worker teardown can race that marker"
+  },
+  "containment": {
+    "worker_STOP_before_DESTROY_cleanup_path": "GREEN",
+    "gateway_cleanup": "GREEN",
+    "final_active_instances": 0,
+    "account_zero_observed_utc": "2026-07-16T20:14:57Z",
+    "H100_created": false,
+    "model_loaded": false,
+    "dataset_loaded": false
+  },
+  "durability": {
+    "normal_path": "UNKNOWN_UNTIL_SEPARATE_VOLUME_REATTACH",
+    "worker_local_disk": "DESTROYED_AFTER_FAIL_CLOSED_CLEANUP",
+    "persistent_volume_run_root": "/volume/parallax/lifecycle-runs/parallax-lifecycle-live-v8"
+  },
+  "required_fix_before_any_retry": [
+    "two_phase_supervisor_arm_then_explicit_execution_release",
+    "supervisor_must_not_start_job_before_worker_and_gateway_arm_markers",
+    "idempotent_arm_marker_SSH_gets_a_short_bounded_retry",
+    "missing_supervisor_heartbeat_after_arm_must_STOP_without_waiting_for_hard_runtime"
+  ],
+  "next_action": "LOCALLY_FIX_AND_TEST_TWO_PHASE_RELEASE_THEN_SEPARATELY_FREEZE_ONE_CHEAP_VOLUME_INSPECTION"
+}
