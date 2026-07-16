@@ -88,11 +88,26 @@ def run_reaper(
     })
     while True:
         if policy.handoff_path.is_file():
+            try:
+                handoff = json.loads(policy.handoff_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                handoff = {}
+            target = handoff.get("target")
+            if handoff.get("run_id") != policy.run_id or target not in {
+                "remote_guardian",
+                "remote_scoped_deadman",
+            }:
+                raise LifecycleError("local reaper received an invalid handoff marker")
             packet = {
                 "schema_version": 1,
-                "status": "HANDED_OFF_TO_REMOTE_GUARDIAN",
+                "status": (
+                    "HANDED_OFF_TO_REMOTE_GUARDIAN"
+                    if target == "remote_guardian"
+                    else "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN"
+                ),
                 "run_id": policy.run_id,
                 "gateway_label": policy.gateway_label,
+                "target": target,
                 "elapsed_seconds": monotonic() - started,
             }
             atomic_json(policy.receipt_path, packet)
@@ -153,7 +168,12 @@ def main() -> int:
     contract = json.loads(args.contract.read_text(encoding="utf-8"))
     packet = run_reaper(ReaperPolicy.from_contract(contract))
     print(json.dumps(packet, sort_keys=True))
-    return 0 if packet["status"] in {"HANDED_OFF_TO_REMOTE_GUARDIAN", "REAPED", "NO_MATCH_ACCOUNT_CLEAN"} else 2
+    return 0 if packet["status"] in {
+        "HANDED_OFF_TO_REMOTE_GUARDIAN",
+        "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+        "REAPED",
+        "NO_MATCH_ACCOUNT_CLEAN",
+    } else 2
 
 
 if __name__ == "__main__":

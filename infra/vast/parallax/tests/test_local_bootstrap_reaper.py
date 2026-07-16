@@ -30,7 +30,7 @@ def policy(tmp_path: Path, **overrides) -> ReaperPolicy:
 
 def test_local_reaper_hands_off_without_any_provider_action(tmp_path: Path):
     current = policy(tmp_path)
-    current.handoff_path.write_text("{}\n")
+    current.handoff_path.write_text('{"run_id":"reaper-test","target":"remote_guardian"}\n')
     packet = run_reaper(
         current,
         list_instances=lambda _key: pytest.fail("handoff must not query provider"),
@@ -38,6 +38,18 @@ def test_local_reaper_hands_off_without_any_provider_action(tmp_path: Path):
     )
     assert packet["status"] == "HANDED_OFF_TO_REMOTE_GUARDIAN"
     assert current.ready_path.is_file() and current.receipt_path.is_file()
+
+
+def test_local_reaper_can_handoff_to_injected_scoped_deadman(tmp_path: Path):
+    current = policy(tmp_path)
+    current.handoff_path.write_text(
+        '{"run_id":"reaper-test","target":"remote_scoped_deadman"}\n'
+    )
+    packet = run_reaper(
+        current,
+        list_instances=lambda _key: pytest.fail("handoff must not query provider"),
+    )
+    assert packet["status"] == "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN"
 
 
 def test_stale_launcher_reaps_only_exact_gateway_label_stop_first(tmp_path: Path):

@@ -294,10 +294,16 @@ class LocalBootstrapReaper:
             except OSError:
                 return
 
-    def handoff(self, *, run_id: str) -> dict[str, Any]:
+    def handoff(self, *, run_id: str, target: str = "remote_guardian") -> dict[str, Any]:
+        if target not in {"remote_guardian", "remote_scoped_deadman"}:
+            raise ValueError(target)
         self.stop_event.set()
         self.thread.join(timeout=self.interval_seconds + 1)
-        atomic_json(self.handoff_path, {"run_id": run_id, "status": "REMOTE_GUARDIAN_LIVE"})
+        atomic_json(self.handoff_path, {
+            "run_id": run_id,
+            "status": "REMOTE_HANDOFF_LIVE",
+            "target": target,
+        })
         try:
             self.process.wait(timeout=5)
         except subprocess.TimeoutExpired as error:
@@ -306,7 +312,12 @@ class LocalBootstrapReaper:
         if not self.receipt_path.is_file():
             raise LifecycleError("local bootstrap reaper produced no handoff receipt")
         packet = json.loads(self.receipt_path.read_text(encoding="utf-8"))
-        if packet.get("status") != "HANDED_OFF_TO_REMOTE_GUARDIAN":
+        expected = (
+            "HANDED_OFF_TO_REMOTE_GUARDIAN"
+            if target == "remote_guardian"
+            else "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN"
+        )
+        if packet.get("status") != expected:
             raise LifecycleError("local bootstrap reaper did not reach a safe handoff state")
         return packet
 
@@ -797,6 +808,25 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         frozen_control_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * maximum_control_seconds / 3600
         if maximum_control_cost <= 0 or frozen_control_cost > maximum_control_cost + 1e-9:
             raise LifecycleError("frozen gateway ceiling exceeds maximum control-proof cost")
+        _validate_scoped_key_binding(root, spec)
+    if spec.get("paid_inspection_authorized") is True:
+        if int(spec.get("authorized_volume_id", 0)) <= 0:
+            raise LifecycleError("paid inspection must bind one persistent volume")
+        if float(spec.get("gateway_price_ceiling_dph", 0)) <= 0:
+            raise LifecycleError("paid inspection must bind a gateway price ceiling")
+        deadman_seconds = int(spec.get("policy", {}).get("inspection_deadman_seconds", 0))
+        if not 30 <= deadman_seconds <= 300:
+            raise LifecycleError("paid inspection must bind a short scoped deadman")
+        maximum_seconds = (
+            int(spec.get("policy", {}).get("bootstrap_timeout_seconds", 0))
+            + deadman_seconds
+            + 30
+        )
+        frozen_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * maximum_seconds / 3600
+        maximum_cost = float(spec.get("policy", {}).get("maximum_inspection_cost_usd", 0))
+        if maximum_cost <= 0 or frozen_cost > maximum_cost + 1e-9:
+            raise LifecycleError("frozen inspection ceiling exceeds maximum inspection cost")
+        _validate_live_control_evidence(root, spec)
         _validate_scoped_key_binding(root, spec)
     plant = spec.get("required_plant", {})
     plant_path = root / plant.get("path", "")
@@ -1476,23 +1506,31 @@ def inspect_persisted_run(
     _enforce_market_budget(spec, market)
     gateway_offer_id = int(market["selected_gateway"]["id"])
     bootstrap_key = _validated_bootstrap_ssh_key(spec)
+    lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
     instance_id: int | None = None
     output_dir.mkdir(parents=True, exist_ok=True)
     atomic_json(output_dir / "inspection-market.json", market)
     with tempfile.TemporaryDirectory(prefix="parallax-guarded-inspect-") as temporary:
         temporary_path = Path(temporary)
         lease: BootstrapLease | None = None
+        reaper: LocalBootstrapReaper | None = None
+        reaper_handed_off = False
+        reaper_receipt: dict[str, Any] | None = None
         try:
-            onstart = ttl_onstart(action="destroy", seconds=300) + " " + bootstrap_guard_onstart(
-                action="destroy",
-                seconds=int(spec["policy"]["bootstrap_orphan_grace_seconds"]),
+            reaper_run_id = f"inspect-{run_id}"
+            reaper = LocalBootstrapReaper(
+                temporary_path,
+                repo_root=root,
+                run_id=reaper_run_id,
+                lifecycle_key_path=lifecycle_key_path,
+                maximum_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]) + 60,
             )
             created = _create_instance(
                 gateway_offer_id,
                 [
                     "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]), "--ssh", "--direct",
                     "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
-                    "--label", f"parallax-inspect-{run_id}", "--onstart-cmd", onstart,
+                    "--label", f"parallax-guard-{reaper_run_id}", "--onstart-cmd", _persist_instance_label_onstart(),
                 ],
             )
             instance_id = int(created["new_contract"])
@@ -1503,6 +1541,34 @@ def inspect_persisted_run(
             )
             ssh = _ssh_base(row, bootstrap_key)
             lease = BootstrapLease(ssh)
+            remote_secret = f"/tmp/parallax-inspect-{run_id}/scoped-lifecycle.key"
+            _write_remote_secret(
+                ssh,
+                remote_secret,
+                lifecycle_key_path.read_text(encoding="utf-8").strip(),
+            )
+            inspection_deadman = int(spec["policy"]["inspection_deadman_seconds"])
+            _run([
+                *ssh,
+                scoped_deadman_command(
+                    instance_id=instance_id,
+                    key_path=remote_secret,
+                    seconds=inspection_deadman,
+                    action="stop",
+                )
+                + " "
+                + scoped_deadman_command(
+                    instance_id=instance_id,
+                    key_path=remote_secret,
+                    seconds=inspection_deadman + 30,
+                    action="destroy",
+                ),
+            ])
+            reaper_receipt = reaper.handoff(
+                run_id=reaper_run_id,
+                target="remote_scoped_deadman",
+            )
+            reaper_handed_off = True
             scp = _scp_base(row, bootstrap_key)
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
@@ -1564,6 +1630,8 @@ def inspect_persisted_run(
                 "authorization_claim": str(authorization_claim),
                 "authorization_claim_sha256": sha256_file(authorization_claim),
                 "gateway_instance_id": instance_id,
+                "scoped_lifecycle_api_key_id": lifecycle_key_id,
+                "local_bootstrap_reaper": reaper_receipt,
                 "copied_files": copied_files,
                 "verification_errors": verification.get("errors", []),
                 "expected_artifact_errors": expected_errors,
@@ -1580,6 +1648,8 @@ def inspect_persisted_run(
             if instance_id is not None:
                 _vast("stop", "instance", str(instance_id), check=False)
                 _vast("destroy", "instance", str(instance_id), check=False)
+            if reaper is not None and not reaper_handed_off:
+                reaper.release_to_reap()
 
 
 def main() -> int:
