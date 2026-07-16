@@ -84,6 +84,16 @@ def test_manifest_detects_corruption(tmp_path: Path) -> None:
     assert ArtifactManifest.verify(manifest_path, source) == ["sha256 mismatch: result.json"]
 
 
+def test_banked_h100_packet_matches_its_durable_manifest() -> None:
+    packet = ROOT / "studies/lineage/cross-lineage/results/readiness/h100_preflight_45049292"
+    assert ArtifactManifest.verify(packet / "manifest.json", packet) == []
+    preflight = json.loads((packet / "h100-preflight.json").read_text(encoding="utf-8"))
+    hydration = json.loads((packet / "cache-hydration.json").read_text(encoding="utf-8"))
+    assert preflight["status"] == "GREEN"
+    assert preflight["elapsed_seconds"] < 60
+    assert hydration["verified_bytes"] == 71_411_428_681
+
+
 def test_truth_sprint_is_contiguous_and_refuses_hour_six_without_packet(tmp_path: Path) -> None:
     dag = SprintDAG(MATRIX, tmp_path / "state.json")
     assert sum(stage.budget_hours for stage in dag.stages) == 72

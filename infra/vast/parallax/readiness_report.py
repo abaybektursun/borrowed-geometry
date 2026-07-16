@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from .artifacts import atomic_json, sha256_file
+from .artifacts import ArtifactManifest, atomic_json, sha256_file
 from .image_smoke import expected_versions
 from .launch_packet import LaunchPacketError, validate_launch_packet
 
@@ -52,6 +52,8 @@ def build_report(root: Path) -> dict[str, Any]:
     runtime_bundle_path = cross / "results/readiness/runtime_bundle_2026-07-15.json"
     model_cache_path = cross / "results/readiness/model_cache_2026-07-15.json"
     transfer_rehearsal_path = cross / "results/readiness/intermachine_transfer_rehearsal_2026-07-15.json"
+    h100_execution_path = cross / "results/readiness/h100_preflight_execution_2026-07-15.json"
+    h100_packet_path = cross / "results/readiness/h100_preflight_45049292"
     freeze_path = cross / "config/parallax_design_freeze_v1.json"
     execution_freeze_path = cross / "config/parallax_execution_freeze_v2.json"
     required_preflight = [
@@ -76,6 +78,7 @@ def build_report(root: Path) -> dict[str, Any]:
     runtime_bundle = _json_or_none(runtime_bundle_path)
     model_cache = _json_or_none(model_cache_path)
     transfer_rehearsal = _json_or_none(transfer_rehearsal_path)
+    h100_execution = _json_or_none(h100_execution_path)
     checks: dict[str, dict[str, Any]] = {}
 
     def check(name: str, green: bool, evidence: Any, detail: str) -> None:
@@ -149,6 +152,53 @@ def build_report(root: Path) -> dict[str, Any]:
         bool(image_gpu and image_gpu.get("status") == "GREEN"),
         str(image_gpu_path.relative_to(root)),
         "Requires the built image on the actual selected H100; CPU resolution is not enough.",
+    )
+    h100_packet_errors: list[str] = []
+    if not h100_packet_path.is_dir():
+        h100_packet_errors.append("returned H100 packet missing")
+    else:
+        h100_packet_errors.extend(
+            ArtifactManifest.verify(h100_packet_path / "manifest.json", h100_packet_path)
+        )
+    packet_preflight = _json_or_none(h100_packet_path / "h100-preflight.json")
+    packet_hydration = _json_or_none(h100_packet_path / "cache-hydration.json")
+    packet_gate = _json_or_none(h100_packet_path / "cache-gate.json")
+    packet_transfer = _json_or_none(h100_packet_path / "inbound-transfer.json")
+    h100_instance_id = (h100_execution or {}).get("h100", {}).get("instance_id")
+    h100_cache_contract = (packet_hydration or {}).get("content_manifest_sha256")
+    h100_preflight_green = bool(
+        h100_execution
+        and h100_execution.get("status") == "GREEN"
+        and h100_execution.get("science_started") is False
+        and h100_execution.get("cleanup", {}).get("status") == "GREEN"
+        and h100_execution.get("cleanup", {}).get("active_instance_count_after_cleanup") == 0
+        and packet_preflight
+        and packet_preflight.get("status") == "GREEN"
+        and float(packet_preflight.get("elapsed_seconds", float("inf"))) <= 30 * 60
+        and packet_preflight.get("local_cache_sha256_verification") == "GREEN"
+        and packet_hydration
+        and packet_hydration.get("status") == "GREEN"
+        and packet_hydration.get("verified_bytes") == (model_cache or {}).get("verified_bytes")
+        and h100_cache_contract == (model_cache or {}).get("content_manifest_sha256")
+        and packet_hydration.get("destination_instance_id") == h100_instance_id
+        and packet_gate
+        and packet_gate.get("status") == "GREEN"
+        and packet_gate.get("destination_instance_id") == h100_instance_id
+        and packet_gate.get("content_manifest_sha256") == h100_cache_contract
+        and packet_transfer
+        and packet_transfer.get("status") == "GREEN"
+        and packet_transfer.get("destination_instance_id") == h100_instance_id
+        and not h100_packet_errors
+    )
+    check(
+        "h100_no_science_preflight",
+        h100_preflight_green,
+        {
+            "execution": str(h100_execution_path.relative_to(root)),
+            "returned_packet": str(h100_packet_path.relative_to(root)),
+            "packet_errors": h100_packet_errors,
+        },
+        "The selected H100 must pass exact runtime, cache, transfer, gate, durable-return, credential-cleanup, and resource-cleanup checks before G1.",
     )
 
     market_green = bool(

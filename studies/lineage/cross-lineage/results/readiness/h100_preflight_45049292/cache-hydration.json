@@ -1,0 +1,14 @@
+{
+  "cache_gate_present_during_hydration": false,
+  "content_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "created_utc": "2026-07-16T04:09:27.087592+00:00",
+  "destination_instance_id": 45049292,
+  "mode": "NO_SCIENCE_CACHE_HYDRATION",
+  "origin": "huggingface_exact_revisions_before_cache_gate",
+  "provider": "vast.ai",
+  "repository_count": 8,
+  "schema_version": 1,
+  "status": "GREEN",
+  "verified_bytes": 71411428681,
+  "verified_file_count": 63
+}

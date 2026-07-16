@@ -69,7 +69,16 @@
     "h100_image_smoke": {
       "detail": "Requires the built image on the actual selected H100; CPU resolution is not enough.",
       "evidence": "studies/lineage/cross-lineage/results/readiness/image_h100_smoke_2026-07-15.json",
-      "status": "RED"
+      "status": "GREEN"
+    },
+    "h100_no_science_preflight": {
+      "detail": "The selected H100 must pass exact runtime, cache, transfer, gate, durable-return, credential-cleanup, and resource-cleanup checks before G1.",
+      "evidence": {
+        "execution": "studies/lineage/cross-lineage/results/readiness/h100_preflight_execution_2026-07-15.json",
+        "packet_errors": [],
+        "returned_packet": "studies/lineage/cross-lineage/results/readiness/h100_preflight_45049292"
+      },
+      "status": "GREEN"
     },
     "immutable_image_recipe": {
       "detail": "The PARALLAX-only base is digest-pinned and all top-level dependencies are exact.",
@@ -137,11 +146,9 @@
       "status": "GREEN"
     }
   },
-  "created_utc": "2026-07-16T03:38:11.787027+00:00",
-  "decision": "GO_H100_PREFLIGHT_ONLY",
+  "created_utc": "2026-07-16T04:16:23.549966+00:00",
+  "decision": "GO_TRUTH_SPRINT_FIRST_6H",
   "program": "parallax",
-  "red_checks": [
-    "h100_image_smoke"
-  ],
+  "red_checks": [],
   "schema_version": 1
 }
