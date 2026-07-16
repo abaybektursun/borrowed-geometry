@@ -193,3 +193,23 @@ instance account, while the volume endpoint returns HTTP 401. The redacted
 receipt is hash-bound in lifecycle spec v13. No live STOP has yet been proven,
 so execution freeze v24 still forbids every instance, H100, GPU, and science
 action.
+
+## Endpoint-scoped STOP live proof v1
+
+The first endpoint-scoped live proof rented only the cheapest gateway offer on
+the persistent-volume machine: RTX 3060 instance `45110588` at
+`$0.1001481481/hour`. No H100 or workload was created. SSH and the registered
+relay key passed, the detached deadman was installed, and the scoped key could
+list instances while the volume endpoint returned HTTP 401. Vast did not,
+however, transition the instance to stopped before the registered deadline.
+The receipt is RED. Finally cleanup destroyed the instance and independently
+returned the account to zero.
+
+A same-key PUT against nonexistent instance `999999999` also returned HTTP 401,
+localizing the failure to the permission name rather than the remote shell.
+`instance_write.api.instances` is therefore not accepted as authority for the
+manage-instance route despite being preserved in the key-creation response.
+Coarse `instance_write: {}` remains forbidden because it includes volume
+deletion. Execution freeze v25 permits only temporary, auto-revoked endpoint
+candidate keys and PUTs against the nonexistent ID; it permits no instance or
+compute creation.
