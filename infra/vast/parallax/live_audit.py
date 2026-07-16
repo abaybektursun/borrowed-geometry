@@ -130,7 +130,7 @@ def audit(*, scratch_gb: int = 500, volume_gb: int = 4000) -> dict[str, Any]:
                 "--limit",
                 "20",
                 "--storage",
-                "20",
+                "32",
                 "--order",
                 "dph_total",
             ]

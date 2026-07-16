@@ -24,7 +24,7 @@ from .artifacts import atomic_json, sha256_file
 
 
 GO_PHRASE = "REHEARSE_15GB"
-BASE_IMAGE = "ubuntu:24.04@sha256:52df9b1ee71626e0088f7d400d5c6b5f7bb916f8f0c82b474289a4ece6cf3faf"
+GATEWAY_TEMPLATE_HASH = "a49dfc59f765f8c5b9c1e0c3a318a486"  # Vast recommended NVIDIA CUDA, SSH-direct.
 
 
 class VastMutation:
@@ -67,7 +67,7 @@ class VastMutation:
                 "--limit",
                 "20",
                 "--storage",
-                "20",
+                "32",
                 "--order",
                 "dph_total",
             ]
@@ -83,12 +83,38 @@ class VastMutation:
         while time.monotonic() < deadline:
             last = self.call(["show", "instance", str(instance_id)], timeout=30)
             status = str(last.get("actual_status", last.get("status", ""))).lower()
-            if status == "running" and last.get("ssh_host"):
+            if status == "running" and last.get("ssh_host") and self._ssh_ready(last):
                 return last
             if status in {"error", "failed", "exited"}:
                 raise RuntimeError(f"gateway entered terminal status: {status}")
             time.sleep(5)
         raise TimeoutError(f"gateway did not become SSH-ready: {last}")
+
+    def _ssh_ready(self, instance: dict[str, Any]) -> bool:
+        identity = Path.home() / ".ssh/id_rsa"
+        completed = subprocess.run(
+            [
+                "ssh",
+                "-q",
+                "-i",
+                str(identity),
+                "-p",
+                str(instance["ssh_port"]),
+                "-o",
+                "StrictHostKeyChecking=no",
+                "-o",
+                "UserKnownHostsFile=/dev/null",
+                "-o",
+                "ConnectTimeout=5",
+                f"root@{instance['ssh_host']}",
+                "true",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return completed.returncode == 0
 
     def scp_to(self, instance: dict[str, Any], source: Path, remote_path: str) -> None:
         self._scp(instance, str(source), f"root@{instance['ssh_host']}:{remote_path}")
@@ -220,12 +246,10 @@ def rehearse(audit_path: Path, output_path: Path) -> dict[str, Any]:
                         "create",
                         "instance",
                         str(gateway["id"]),
-                        "--image",
-                        BASE_IMAGE,
+                        "--template_hash",
+                        GATEWAY_TEMPLATE_HASH,
                         "--disk",
-                        "20",
-                        "--ssh",
-                        "--direct",
+                        "32",
                         "--link-volume",
                         str(volume_id),
                         "--mount-path",
