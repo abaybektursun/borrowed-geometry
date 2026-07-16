@@ -59,27 +59,45 @@ echo "PAYLOAD_RELEASED"
 dnf install -y docker jq
 systemctl enable --now docker
 
+install -m 0755 /dev/stdin /tmp/runtime_probe.sh <<'PROBE'
+#!/usr/bin/env bash
+set -u
+echo "PROBE_UTC=$(date -u +%FT%TZ)"
+echo "ARCH=$(uname -m)"
+for command_name in bash python3 python pip3 pip rsync ssh sha256sum git curl wget; do
+  if command -v "$command_name" >/dev/null 2>&1; then
+    echo "COMMAND_${command_name}=PRESENT:$(command -v "$command_name")"
+  else
+    echo "COMMAND_${command_name}=ABSENT"
+  fi
+done
+python3 --version 2>&1 || true
+python3 - <<'PY' 2>&1 || true
+import importlib.util
+import json
+
+names = ["torch", "transformers", "peft", "PIL", "yaml", "safetensors", "numpy"]
+present = {name: importlib.util.find_spec(name) is not None for name in names}
+versions = {}
+for name in names:
+    try:
+        module = __import__(name)
+        versions[name] = getattr(module, "__version__", "present")
+    except Exception as error:
+        versions[name] = f"ABSENT:{type(error).__name__}"
+print(json.dumps({"present": present, "versions": versions}, sort_keys=True))
+PY
+du -sh /opt /usr/local/lib/python* /venv 2>/dev/null || true
+PROBE
+
 timeout --signal=KILL 900 bash -c '
   set -Eeuo pipefail
   image="$1"
   docker pull --platform linux/amd64 "$image"
   docker image inspect "$image" > /tmp/image-inspect.json
-  docker run --rm --platform linux/amd64 --entrypoint /bin/bash "$image" -lc '\''
-    set -u
-    echo "PROBE_UTC=$(date -u +%FT%TZ)"
-    echo "ARCH=$(uname -m)"
-    for command_name in bash python3 python pip3 pip rsync ssh sha256sum git curl wget; do
-      if command -v "$command_name" >/dev/null 2>&1; then
-        echo "COMMAND_${command_name}=PRESENT:$(command -v "$command_name")"
-      else
-        echo "COMMAND_${command_name}=ABSENT"
-      fi
-    done
-    python3 --version 2>&1 || true
-    python3 -c "import importlib.util,json; names=['\''torch'\'','\''transformers'\'','\''peft'\'','\''PIL'\'','\''yaml'\'','\''safetensors'\'','\''numpy'\'']; print(json.dumps({n:(importlib.util.find_spec(n) is not None) for n in names},sort_keys=True))" 2>&1 || true
-    python3 -c "import json; mods=['\''torch'\'','\''transformers'\'','\''peft'\'','\''PIL'\'','\''yaml'\'','\''safetensors'\'','\''numpy'\'']; out={}; exec('"'"'for n in mods:\n try:\n  m=__import__(n); out[n]=getattr(m,\"__version__\",\"present\")\n except Exception as e:\n  out[n]=\"ABSENT:\"+type(e).__name__'"'"'); print(json.dumps(out,sort_keys=True))" 2>&1 || true
-    du -sh /opt /usr/local/lib/python* /venv 2>/dev/null || true
-  '\'' > /tmp/runtime-probe.txt
+  docker run --rm --platform linux/amd64 \
+    -v /tmp/runtime_probe.sh:/tmp/runtime_probe.sh:ro \
+    --entrypoint /bin/bash "$image" /tmp/runtime_probe.sh > /tmp/runtime-probe.txt
 ' _ "$IMAGE"
 
 aws s3 cp /tmp/image-inspect.json "s3://${BUCKET}/${PREFIX}/image-inspect.json" --region "$REGION"
