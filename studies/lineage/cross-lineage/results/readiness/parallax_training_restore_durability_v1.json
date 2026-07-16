@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T14:30:00Z",
+  "program": "parallax",
+  "stage": "training_upload_delete_restore_resume_rehearsal_durability",
+  "status": "GREEN",
+  "provider": "vast.ai",
+  "instance_id": 45090770,
+  "lineage": "pg1_pi",
+  "role": "primary",
+  "storage_roundtrip": {
+    "persistent_source": "/volume/parallax/results/training-real-gate-v1/artifacts/pg1_pi/step-000001.pt",
+    "source_bytes": 87485917,
+    "source_sha256": "38e83975075ced00f30c4299910e6d4c5e3bbd829a0b17b2abfce41fca38b3c7",
+    "h100_original_deleted_before_restore": true,
+    "restored_path": "/root/parallax/roundtrip/pg1-step-000001.pt",
+    "restored_bytes": 87485917,
+    "restored_sha256": "38e83975075ced00f30c4299910e6d4c5e3bbd829a0b17b2abfce41fca38b3c7",
+    "restore_start_ns": 1784212008680707863,
+    "restore_end_ns": 1784212015611479577,
+    "restore_wall_ms": 6930,
+    "restore_decimal_MBps": 12.624230
+  },
+  "resume_run": {
+    "started_utc": "2026-07-16T14:27:15Z",
+    "ended_utc": "2026-07-16T14:28:11Z",
+    "wall_seconds": 56,
+    "maximum_wall_seconds": 600,
+    "invocations": 1,
+    "fresh_model_processes": 2,
+    "parameter_and_optimizer_hashes_exact": true,
+    "update_metrics_exact": true,
+    "frozen_parameter_bytes_exact": true,
+    "confirmation_items_read": 0
+  },
+  "persistent_result": {
+    "root": "/volume/parallax/results/training-restore-rehearsal-v1",
+    "result_path": "studies/lineage/cross-lineage/results/parallax_training_restore_rehearsal_v1/rehearsal.json",
+    "result_sha256": "bf647f1b0780adbacc55fa8b2454b9599b1faccc64f0abdf4b9bbac6df897ae0",
+    "result_bytes": 53917,
+    "step2_checkpoint_path": "/volume/parallax/results/training-restore-rehearsal-v1/pg1-step-000002.pt",
+    "step2_checkpoint_sha256": "eb5906bbf13c74e7b537e25201766556f10d56c123fdeb108519a1f9570795ab",
+    "step2_checkpoint_bytes": 87486749,
+    "upload_payload_bytes": 87540666,
+    "upload_wall_seconds": 18.325970375,
+    "upload_decimal_MBps": 4.776864,
+    "all_hashes_match_h100_originals": true
+  },
+  "claim_boundary": "mechanical_storage_and_resume_only_no_scientific_claim",
+  "remaining_resource_gate": "peak_H100_memory_bytes_not_yet_measured"
+}
