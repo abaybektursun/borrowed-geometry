@@ -27,7 +27,7 @@
   "bound_artifacts": {
     "lifecycle_spec": {
       "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json",
-      "sha256": "c716c65c1cefb9eb5be6a9a1d93b9b3e92dd4427e3ff280a7cfe102075e8cdb2"
+      "sha256": "6a13de4c42976105ee9128dcc3e4917e076d89cd6ee9f5a544ea5ad8fb95d658"
     },
     "live_rehearsal_job": {
       "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v4.json",

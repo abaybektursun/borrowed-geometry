@@ -568,11 +568,19 @@ def inspect_persisted_run(
             _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
             _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])
             volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
-            _run([
+            verify_command = _run([
                 *ssh,
                 f"PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_supervisor "
                 f"verify-volume --run-root {shlex_quote(volume_run_root)}",
-            ])
+            ], check=False)
+            atomic_json(
+                output_dir / "verify-command.json",
+                {
+                    "returncode": verify_command.returncode,
+                    "stdout": verify_command.stdout.decode("utf-8", errors="replace")[-4000:],
+                    "stderr": verify_command.stderr.decode("utf-8", errors="replace")[-4000:],
+                },
+            )
             remote_files = (
                 "lifecycle/receipt.json",
                 "lifecycle/manifest.json",
@@ -590,7 +598,11 @@ def inspect_persisted_run(
                     _run([*scp, f"root@{host}:{volume_run_root}/{relative}", str(output_dir / Path(relative).name)])
                     copied_files.append(relative)
             verification_path = output_dir / "reattach-verification.json"
-            verification = json.loads(verification_path.read_text(encoding="utf-8"))
+            verification = (
+                json.loads(verification_path.read_text(encoding="utf-8"))
+                if verification_path.is_file()
+                else {"status": "RED", "errors": ["reattach verification command produced no packet"]}
+            )
             packet = {
                 "schema_version": 1,
                 "status": verification.get("status", "RED"),
@@ -599,7 +611,7 @@ def inspect_persisted_run(
                 "gateway_instance_id": instance_id,
                 "copied_files": copied_files,
                 "verification_errors": verification.get("errors", []),
-                "reattach_verification_sha256": sha256_file(verification_path),
+                "reattach_verification_sha256": sha256_file(verification_path) if verification_path.is_file() else None,
                 "receipt_sha256": sha256_file(output_dir / "receipt.json") if (output_dir / "receipt.json").is_file() else None,
                 "manifest_sha256": sha256_file(output_dir / "manifest.json") if (output_dir / "manifest.json").is_file() else None,
             }
