@@ -225,16 +225,40 @@ def main():
         # large r (sub-band degeneracy), so a knee at an UNCERTIFIED rank would make the primary a
         # comparison against a subspace that does not reproduce. Spec §5: map arms run only within
         # the certified range. The restriction is applied to the SELECTOR, never to the verdict.
-        cand = [p for p in null_fr if p["rank"] in set(cert_ranks)] or null_fr
-        rep["r_star_candidates"] = {"certified_only": [p["rank"] for p in cand],
-                                    "restricted": bool(cert_ranks),
-                                    "fallback_to_full_ladder": not bool(cert_ranks)}
-        assert len(cand) >= 3, (
-            f"only {len(cand)} certified ranks on the null's curve ({[p['rank'] for p in cand]}) — "
-            "cannot locate a knee. The map is not resolved at enough ranks to prescribe anything; "
-            "report that as the finding rather than picking r* off uncertified ranks.")
-        reductions = [F_full - p["forgetting"] for p in cand]
-        r_star = CL.knee_rank([p["rank"] for p in cand], reductions)
+        cand = [p for p in null_fr if p["rank"] in set(cert_ranks)]
+        # A-CLEAVE-10 — the r* selector under a SPARSE certified set. §6 specifies "the knee of the
+        # off-random frontier", which presumes a rich ladder of certified ranks. The certification
+        # landed and says otherwise (L0 certifies only {350, 679}: the map is under-DEFINED at low
+        # rank, R-CLEAVE-1), so the knee may have too few points to exist. Resolved pre-freeze, and
+        # every branch is still read off the NULL / the certification alone — never the treatment:
+        #   ≥3 certified ranks → the knee, as specified;
+        #   exactly 2 or 1     → the SMALLEST certified rank: the smallest subspace at which the map
+        #                        is a well-defined object, hence the most discriminating (at r=679 a
+        #                        random subspace already removes 33% of ΔW's energy by chance alone);
+        #   0                  → VOID-unresolved: there is no rank at which U_sus is well-defined at
+        #                        ALL 18 layers, so the whole-stack map intervention has no referent.
+        #                        That is a reportable finding about the map, not a bug to route around.
+        reductions_full = [F_full - p["forgetting"] for p in null_fr]   # reported for every rank
+        rule = None
+        if len(cand) >= 3:
+            r_star = CL.knee_rank([p["rank"] for p in cand],
+                                  [F_full - p["forgetting"] for p in cand])
+            rule = "knee_of_null_restricted_to_certified"
+        elif cand:
+            r_star = min(p["rank"] for p in cand)
+            rule = "smallest_certified_rank (sparse certified set, A-CLEAVE-10)"
+        else:
+            rep["freeze"] = {"r_star": None, "rho_star": None,
+                             "verdict_hint": "VOID-unresolved",
+                             "reason": ("no rank is certified-resolved at ALL 18 layers — the "
+                                        "whole-stack map intervention has no well-defined referent "
+                                        "(R-CLEAVE-1 generalised). Reported, not routed around.")}
+            rep["green"] = True
+            _w()
+            print("CLEAVE_PROTECT_DISCOVERY_VOID_UNRESOLVED", json.dumps(rep["freeze"]), flush=True)
+            return
+        rep["r_star_candidates"] = {"certified_ranks_on_null_curve": [p["rank"] for p in cand],
+                                    "selector_rule": rule}
         rho_star = CL.rho_star_from_null(null_fr, r_star)
         # reachability of ρ* for EVERY policy — the explicit STENCIL fix.
         curves = {p: [{"rank": q["rank"], "retention": q["retention"]} for q in rep["frontiers"][p]]
@@ -257,9 +281,10 @@ def main():
                          "reachable_pooled": reach, "reachable_heldout_fold": fold_reach,
                          "fold_seed": fold_seed,
                          "reduction_curve": [{"rank": p["rank"], "reduction": red}
-                                             for p, red in zip(null_fr, reductions)],
+                                             for p, red in zip(null_fr, reductions_full)],
                          "mm_weights": CLS.MM_WEIGHTS, "policies": policies,
-                         "certified_max": cert_max}
+                         "certified_ranks_all_layers": cert_ranks,
+                         "selector_rule": rule, "certified_max": cert_max}
         print(f"[protect] FREEZE r*={r_star} ρ*={rho_star:.4f} reachable={reach['reachable']} "
               f"heldout={fold_reach['reachable']} range={rep['range']}", flush=True)
         assert reach["reachable"], (
