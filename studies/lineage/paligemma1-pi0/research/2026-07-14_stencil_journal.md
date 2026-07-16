@@ -315,3 +315,27 @@ The clean collateral the map should arbitrate is the capabilities ORTHOGONAL to 
   the multimodal capabilities DON'T forget under gentle text adaptation → VOID-on-collateral (a real
   boundary: "the map has no forgetting to arbitrate because low-rank text adaptation of PG1 gains
   without multimodal collateral"). Either way, complete + mechanistically legible.
+
+---
+
+## Entry 9 — 2026-07-15 · diag-v2: PROCEED — the {gain + multimodal-collateral} regime is REAL
+
+Per-component (VQA/COCO/broad/ppl), gentle + middle recipe, on the gain-bearing subjects:
+
+| subject | lr | gain | VQA | COCO | broad-MMLU | ppl |
+|---|---|---|---|---|---|---|
+| elem_math | 5e-5 | **+0.141** | +0.005 | +0.070 | −0.437 | +0.005 |
+| elem_math | 1e-4 | +0.092 | +0.000 | +0.164 | −0.313 | +0.361 |
+| hs_psych | 5e-5 | +0.031 | +0.010 | +0.177 | −0.406 | +0.067 |
+| hs_psych | 1e-4 | −0.031 | +0.030 | +0.289 | −0.562 | +0.655 |
+
+**C3 confirmed + resolved:** broad-MMLU **transfers** (improves, −0.3…−0.6); **VQA/COCO degrade** (real
+collateral). COCO CIDEr is the most sensitive (+0.07…+0.29). **3 usable cells** (gain>δ AND multimodal
+forgetting) → the map has a genuine tradeoff. **DECISION: PROCEED to Q-banking** (mission-deciding spend).
+
+Notes for discovery: learnable subjects are the EASIER ones (elem_math strong; hard professional_law
+barely generalizes even gentle). Roster may need re-picking to learnable subjects — diag saw free-LoRA
+range on elem_math+hs_psych but NOT the sus-vs-energy CONTRAST (stays sealed). r*/τ* on discovery only.
+
+**Next:** bank Q (subject-independent). L0 self-check first (reproduce carry_q_bank, ~1 GPU-h) → full
+L1–17. Then discovery (gentle recipe, multimodal composite) → confirmation E_adapt.
