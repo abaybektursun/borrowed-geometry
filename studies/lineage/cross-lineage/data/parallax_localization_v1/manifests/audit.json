@@ -1,0 +1,30 @@
+{
+  "content_manifest_sha256": "f3490e70cedfad0cd789924f4e123fcae87ed5ce078896b9a752e13b2c9e1134",
+  "cross_split_image_hashes": 0,
+  "cross_split_source_identities": 0,
+  "errors": [],
+  "items_jsonl_sha256": "289326f55d992de59e23c265610b8baf67a3a51886b857e29039973f4aef2040",
+  "schema_version": 1,
+  "split_counts": {
+    "confirmation_eval": 32,
+    "discovery_eval": 16
+  },
+  "status": "GREEN",
+  "target_balance": {
+    "confirmation_eval": {
+      "A": 8,
+      "B": 8,
+      "C": 8,
+      "D": 8
+    },
+    "discovery_eval": {
+      "A": 4,
+      "B": 4,
+      "C": 4,
+      "D": 4
+    }
+  },
+  "total_items": 48,
+  "unique_image_hashes": 48,
+  "unique_item_ids": 48
+}
