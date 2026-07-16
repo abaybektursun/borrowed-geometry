@@ -8,7 +8,7 @@ RUN_ID=__RUN_ID__
 TAG=__IMAGE_TAG__
 REPOSITORY="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/parallax/runtime-minimal"
 IMAGE="${REPOSITORY}:${TAG}"
-BASE='769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e90297a0d370e931330486278d6fb5f23002180406a032bb9daf01a3512fb53e'
+BASE='769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:c0bc027282c5307652b379ee3f22e874d2a6f1c0115904fa823e8caf1fc11927'
 IMDS_TOKEN="$(curl -fsS -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 21600' http://169.254.169.254/latest/api/token)"
 INSTANCE_ID="$(curl -fsS -H "X-aws-ec2-metadata-token: ${IMDS_TOKEN}" http://169.254.169.254/latest/meta-data/instance-id)"
 PREFIX="parallax/cloud-builder/${RUN_ID}"
@@ -63,17 +63,11 @@ systemctl enable --now docker
 
 mkdir -p /tmp/parallax-build
 cat > /tmp/parallax-build/Dockerfile <<'DOCKERFILE'
-FROM 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e90297a0d370e931330486278d6fb5f23002180406a032bb9daf01a3512fb53e
+FROM 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:c0bc027282c5307652b379ee3f22e874d2a6f1c0115904fa823e8caf1fc11927
 LABEL org.opencontainers.image.title="parallax-minimal-runtime"
 LABEL org.opencontainers.image.base.digest="sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4"
 RUN python3 -m pip install --no-cache-dir --no-deps \
-      annotated-doc \
-      markdown-it-py \
-      mdurl \
-      mpmath \
-      pygments \
-      rich \
-      shellingham
+      mpmath==1.3.0
 RUN mkdir -p /opt/parallax-runtime-metadata && \
     python3 -m pip list --format=freeze > /opt/parallax-runtime-metadata/pip-freeze.txt && \
     (python3 -m pip check > /opt/parallax-runtime-metadata/pip-check.txt 2>&1 || true) && \
