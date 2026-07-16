@@ -297,3 +297,49 @@ certification ≈ **16 GPU-h**. Two consequences, both decided on the measuremen
 duplicated overhead per shard — sharding is nearly free; (b) at 4 shards (32 vCPU = the entire G
 quota) the sweep is ~4.5h wall-clock. That is the critical path, and it buys the one thing that closes
 STENCIL's T1. Also green: the offline gate re-run at 34/34 tests (`results/cleave_offline2`).
+
+---
+
+## Entry 5 — 2026-07-16 · two more confounds: the vision tower, and a throughput fix
+
+### (4) The SigLIP vision tower leaked into the trainable grid — caught by a count assert
+
+`AssertionError: grid has 207 matrices, expected 126`. **207 − 126 = 81 = 27 SigLIP layers × 3.**
+PaliGemma's vision tower is also built from `...vision_model.encoder.layers.N.self_attn.{q,k,v}_proj`
+— exactly 3 of the 7 PROJ names collide (SigLIP's remaining matrices are `out_proj` / `fc1` / `fc2`,
+which do not). So `cleave_core._target_grid`, which matched on names over `model.named_parameters()`,
+swept the vision tower into the grid.
+
+This is the **same collision** I had already identified and fixed for the *state-dict* path (scoping
+to `language_model`, `carry_c.py`'s convention) — and then failed to apply to the *parameter* path.
+Two consequences it would have caused, had the count not been asserted:
+- `mark_grid_trainable` would have **trained the vision tower** as part of the "natural update";
+- `layer_index("vision_tower...layers.5...")` → 5, so a **TEXT** layer's Q bank would be indexed by a
+  **VISION** layer number and projected against a 1152-wide SigLIP matrix.
+
+The second would have raised on a dimension mismatch; the first would not have. The gate caught it
+only because `mark_grid_trainable` **asserts the count instead of trusting it** — the discipline of
+writing signals that can actually fail (`feedback_signals_that_cannot_fail`) paying for itself for
+the second time today. Fixed + pinned by `test_target_grid_excludes_the_siglip_vision_tower`
+(207 without the filter, 126 with it — verified).
+
+### (5) A-CLEAVE-9 — the surgery, not the training, was going to dominate the program
+
+`build_decoder` projects **CPU** state-dicts. At rank 2048 a single install is ≈15 TFLOP (the
+16384-wide MLP × 18 layers), i.e. **minutes on 8 vCPU** — and the PROTECT sweep does ~40 installs per
+cell, ~9 cells in confirmation. The surgery would have cost more wall-clock than the fine-tuning and
+the evaluations combined.
+
+Fix: hold the base/ft decoder state-dicts (and the policy bases) on the **GPU**. This is a pure
+throughput knob with no semantic content — `project_delta` casts to fp32 internally and follows its
+inputs' device, so the arithmetic is identical and runs ~100× faster. Memory on a 44GB L40S: sweep =
+model 6 + base 5 + ft 5 + output 5 ≈ **21GB**; training = model 6 + grads/AdamW ≈12 + base 5 ≈ **23GB**
+at micro_batch=2. Both fit, with `--cpu-surgery` as the escape hatch.
+
+Moving to the GPU immediately exposed a latent bug worth recording: `build_decoder` computes
+`project_delta` **before** the cell branch (it books captured energy for *every* cell, `identity`
+included), so the inertness check needed its bases on the state-dict's device too. A CPU basis against
+a CUDA state-dict raises — loudly, which is the point.
+
+**Tally so far: five defects, all mine, none in the model, all caught before a single fleet
+GPU-hour was spent on a number anyone would report.** That is what the phased runbook is for.
