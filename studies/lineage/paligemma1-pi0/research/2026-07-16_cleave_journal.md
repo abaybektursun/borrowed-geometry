@@ -110,3 +110,59 @@ dropped is `log()`'d, never silent (`feedback_signals_that_cannot_fail`).
 Runbook order (spec §9): offline gate (CPU, weight-free) → preflight (identity + wiring) → Q-cert +
 Σ_x banks → naturals → discovery (freeze r*, ρ*) → sealed confirmation → TARGET/MECHANISM/
 PROTECT-trained → figures → result. Every fork pre-resolved; no clarifying questions.
+
+---
+
+## Entry 2 — 2026-07-16 · `cleave_core.py` + 30 dry-run tests; two more pre-freeze amendments
+
+Implementing the core surfaced two defects in the spec's *method* — both load-bearing, both caught
+before any GPU minute, both fixed here rather than discovered at analysis time.
+
+**A-CLEAVE-5 — the PROTECT rank ladder MUST reach d=2048, or the spec's central T2 claim is false.**
+Spec §2/§3/§8-T2 asserts that projecting-off "spans retention [0,1] for every policy **by
+construction**", which is what makes CLEAVE's primary immune to STENCIL's fatal defect (τ* reachable
+in 0/9 cells → primary undefined). Verified: that is only true if the ladder reaches the residual
+width. `ΔW_off(r) = ΔW − proj_{U_P[:, :r]}ΔW` → at r=d the projector is the identity on the
+residual-facing side, so `ΔW_off = 0`, the install IS the base, and retention = 0 **exactly, for every
+policy**. But the spec adopted HANDLE's ladder {5,…,679}, which caps at r=679 < d=2048. At r=679 a
+policy that captures little task mass (exactly what STENCIL predicts of `U_sus`!) would still retain
+most of the task — retention never reaches ρ*, and **STENCIL's unreachable-iso-point failure recurs
+verbatim in the study designed to fix it.** Fix: `PROTECT_LADDER = (5,10,20,50,150,350,679,1024,1536,
+2048)`. Now retention is monotone from 1 to 0 for every policy and any ρ* ∈ (0,1) is reachable by the
+intermediate-value theorem. `test_rank_d_projection_leaves_nothing` pins the claim numerically.
+
+**A-CLEAVE-6 — a projected *gradient* does not make a projected *update* under AdamW.** Spec §2/§3
+specifies PROTECT-trained as "train with the gradient projected via `project_grad_residual(…,
+mode='off')`". Verified against the optimizer: AdamW's step is `m/(√v+ε)` **elementwise**, which is
+not a linear map, so an update built from off-span gradients **re-acquires in-span components** — the
+"trained in the complement" arm would not, in fact, be in the complement, and the resulting
+`ΔW` would quietly contain exactly the `U_sus` mass the arm claims to exclude. (Plain SGD would be
+fine; AdamW is not.) Fix: keep the gradient hook (the surface the spec names) **and** add
+`project_iterate_off` — after each optimizer step, `W ← W_base + (ΔW − proj_{U_P}ΔW)`, i.e. projected
+AdamW, which enforces the constraint set exactly while letting the optimizer compensate. The function
+returns the mean in-span energy it removed, so the size of the hole the spec left is *measured and
+reported* rather than assumed to be zero (`feedback_signals_that_cannot_fail`).
+
+### Design decisions worth recording
+
+- **The PROTECT install is a verbatim reuse, not new surgery.** `build_decoder("residual", base, ft,
+  bases={(L,t): U_P[L][:, :r]})` computes `inj = dW − project_delta(dW, U, t)` at every one of the 126
+  matrices — that *is* `ΔW_off`. `test_build_decoder_residual_is_delta_off` pins it. All 7 PG1 matrix
+  types have residual-facing dim 2048 (q/k/v/gate/up read the residual on their input side; o/down
+  write it on their output side), so one per-layer basis `U_P[L]` projects the whole layer.
+- **Both frozen selectors are read off the NULL's own curve**, never the treatment's: `r*` = the knee
+  of `off-random`'s forgetting-reduction (hyperparameter-free elbow on (log r, reduction)); `ρ*` =
+  the retention `off-random` achieves at `r*`. A selector tuned on the treatment is a garden path.
+- **The certification gate is two-sided and cannot certify vacuously.** `certify_resolution` requires
+  ≥3 independent Q measurements, reports the Haar floor r/d beside every overlap, and **raises** if
+  the repeats' spectra are identical to 1e-6 — the failure mode where "everything certified at 1.000"
+  looks like a triumph and is actually a wiring bug. Scope stated honestly: the repeats vary
+  `(lanczos_seed, Hutchinson trace_seed, operator-item bootstrap)`, so the gate bounds **operator**
+  noise with the Σ eigenbasis held fixed (Σ is harvested once, n=160 ppl + 200 VQA); Σ-harvest noise
+  is out of its scope and is declared as such rather than silently folded in.
+- **`adjudicate_cleave` follows §6's five branches exactly** + the saturation guard. `H_map-hurts`
+  (§1.2) is reported as a *descriptor*, not promoted to a verdict — §6 licenses five branches and the
+  frozen rule is the frozen rule.
+
+30 weight-free tests green-by-construction locally (`py_compile` only — this laptop never runs torch,
+`feedback_never_run_local`); they execute for real on the CPU offline gate next.
