@@ -321,28 +321,6 @@ def vast_instance_action(
     return {"status": "TEARDOWN_FAILED", "attempts": retries, "error": last_error}
 
 
-def vast_instance_probe(*, instance_id: int, api_key: str, retries: int = 3) -> dict[str, Any]:
-    """Prove a per-instance credential is accepted without changing state."""
-    last_error = None
-    for attempt in range(1, retries + 1):
-        request = urllib.request.Request(
-            f"{API_BASE}/instances/{instance_id}/",
-            method="GET",
-            headers={"Authorization": f"Bearer {api_key}"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=3) as response:
-                json.loads(response.read().decode("utf-8") or "{}")
-            return {"status": "GREEN", "attempts": attempt}
-        except urllib.error.HTTPError as error:
-            last_error = f"HTTP {error.code}"
-        except (OSError, ValueError) as error:
-            last_error = type(error).__name__
-        if attempt < retries:
-            time.sleep(1)
-    return {"status": "RED", "attempts": retries, "error": last_error}
-
-
 class GatewayBackend:
     """Concrete backend executed on the persistent-volume gateway."""
 
@@ -421,20 +399,16 @@ class GatewayBackend:
     def heartbeat(self, payload: dict[str, Any]) -> None:
         atomic_json(self.heartbeat_path, {**payload, "wall_time_unix": time.time()})
 
-    def probe_remote_controls(self) -> dict[str, Any]:
-        gateway = self.contract["gateway"]
-        worker = vast_instance_probe(
-            instance_id=self.instance_id,
-            api_key=_read_secret(self.api_key_file),
-        )
-        gateway_probe = vast_instance_probe(
-            instance_id=int(gateway["instance_id"]),
-            api_key=_read_secret(Path(gateway["instance_api_key_file"])),
-        )
-        packet = {"worker": worker, "gateway": gateway_probe}
-        atomic_json(self.state_root / "control-key-probe.json", packet)
-        if worker.get("status") != "GREEN" or gateway_probe.get("status") != "GREEN":
-            raise LifecycleError("per-instance teardown credential probe failed")
+    def probe_worker_ssh(self) -> dict[str, Any]:
+        completed = subprocess.run([*self.ssh_base, "true"], check=False, capture_output=True)
+        packet = {
+            "status": "GREEN" if completed.returncode == 0 else "RED",
+            "returncode": completed.returncode,
+            "stderr": completed.stderr.decode("utf-8", errors="replace")[-1000:],
+        }
+        atomic_json(self.state_root / "relay-ssh-probe.json", packet)
+        if packet["status"] != "GREEN":
+            raise LifecycleError("gateway relay key cannot reach worker before arm")
         return packet
 
     def _scan(self) -> list[dict[str, Any]]:
@@ -623,7 +597,7 @@ def run_gateway(contract_path: Path) -> dict[str, Any]:
         except BlockingIOError as error:
             raise LifecycleError(f"supervisor already owns run {policy.run_id}") from error
         backend = GatewayBackend(contract, contract_path)
-        backend.probe_remote_controls()
+        backend.probe_worker_ssh()
         backend.heartbeat({"status": "ARMING", "run_id": policy.run_id, "wall_time_unix": time.time()})
         watchdog_log = lock_path.parent / "watchdog.log"
         with watchdog_log.open("ab", buffering=0) as log:

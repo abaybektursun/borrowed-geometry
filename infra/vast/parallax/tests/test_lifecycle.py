@@ -17,6 +17,7 @@ from infra.vast.parallax.guarded_launch import (
     _json_output,
     _normalized_lifecycle_archive,
     _read_remote_instance_api_key,
+    _validate_live_control_evidence,
     _validated_bootstrap_ssh_key,
     _validated_registered_ssh_key,
     launch,
@@ -36,7 +37,6 @@ from infra.vast.parallax.lifecycle_supervisor import (
     LifecyclePolicy,
     GatewayBackend,
     vast_instance_action,
-    vast_instance_probe,
     verify_persisted_run,
     watchdog,
 )
@@ -349,21 +349,6 @@ def test_vast_instance_action_uses_per_instance_bearer_and_correct_methods():
     assert stop[1] == destroy[1] == 10
 
 
-def test_vast_instance_probe_is_read_only_and_uses_exact_bearer():
-    requests = []
-
-    def urlopen(request, timeout):
-        requests.append((request, timeout))
-        return _HTTPResponse(b'{"instances":{}}')
-
-    with patch("infra.vast.parallax.lifecycle_supervisor.urllib.request.urlopen", side_effect=urlopen):
-        assert vast_instance_probe(instance_id=12, api_key="instance-only")["status"] == "GREEN"
-    request, timeout = requests[0]
-    assert request.method == "GET" and request.data is None
-    assert request.get_header("Authorization") == "Bearer instance-only"
-    assert timeout == 3
-
-
 def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
     key = tmp_path / "instance.key"
     key.write_text("instance-only\n")
@@ -381,6 +366,22 @@ def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
         packet = backend.destroy_h100()
     assert packet["status"] == "DESTROYED"
     assert actions == ["stop", "destroy"]
+
+
+def test_gateway_probes_relay_ssh_before_supervisor_can_arm(tmp_path: Path):
+    key = tmp_path / "relay.key"
+    key.write_text("PRIVATE\n")
+    backend = object.__new__(GatewayBackend)
+    backend.ssh_key = key
+    backend.host = "worker"
+    backend.port = 22
+    backend.state_root = tmp_path / "lifecycle"
+    backend.state_root.mkdir()
+    completed = subprocess.CompletedProcess([], 0, b"", b"")
+    with patch("infra.vast.parallax.lifecycle_supervisor.subprocess.run", return_value=completed):
+        packet = backend.probe_worker_ssh()
+    assert packet["status"] == "GREEN"
+    assert json.loads((backend.state_root / "relay-ssh-probe.json").read_text())["status"] == "GREEN"
 
 
 def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path):
@@ -465,12 +466,12 @@ def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path)
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json"
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json"
     validate_frozen_spec(ROOT, spec)
 
 
 def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
-    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json"
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json"
     spec = validate_frozen_spec(ROOT, spec_path)
     with pytest.raises(LifecycleError, match="revoked"):
         require_paid_authorization(spec, mode="launch")
@@ -480,13 +481,50 @@ def test_current_spec_authorizes_only_the_one_shot_gateway_control_probe():
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json"
     payload = json.loads(source.read_text())
+    payload["paid_launch_authorized"] = True
+    payload["policy"]["maximum_worker_prearm_seconds"] = 120
+    payload["policy"]["maximum_prearm_worker_cost_usd"] = 1.0
     payload["h100_research_authorized"] = True
     candidate = tmp_path / "research-spec.json"
     candidate.write_text(json.dumps(payload))
-    with pytest.raises(LifecycleError, match="exact GO launch packet"):
+    with pytest.raises(LifecycleError, match="live control evidence"):
         validate_frozen_spec(ROOT, candidate)
+
+
+def test_paid_worker_admission_requires_exact_green_live_control_receipt(tmp_path: Path):
+    receipt = tmp_path / "control.json"
+    payload = {
+        "status": "GREEN",
+        "relay_ssh": "GREEN",
+        "per_instance_STOP": {"status": "STOPPED"},
+        "final_account_audit": {"active_instances": 0},
+        "H100_created": False,
+        "gpu_work_executed": False,
+    }
+    receipt.write_text(json.dumps(payload))
+    spec = {
+        "required_live_control_evidence": {
+            "path": "control.json",
+            "sha256": __import__("hashlib").sha256(receipt.read_bytes()).hexdigest(),
+        }
+    }
+    assert _validate_live_control_evidence(tmp_path, spec) == payload
+    for field, replacement in (
+        ("status", "RED"),
+        ("relay_ssh", "RED"),
+        ("H100_created", True),
+        ("gpu_work_executed", True),
+    ):
+        broken = dict(payload)
+        broken[field] = replacement
+        receipt.write_text(json.dumps(broken))
+        spec["required_live_control_evidence"]["sha256"] = __import__("hashlib").sha256(
+            receipt.read_bytes()
+        ).hexdigest()
+        with pytest.raises(LifecycleError, match="not GREEN"):
+            _validate_live_control_evidence(tmp_path, spec)
 
 
 def test_lifecycle_big_run_packet_requires_every_live_control(tmp_path: Path):
@@ -643,7 +681,10 @@ def test_bootstrap_failure_destroys_every_created_instance_without_account_key_m
         patch("infra.vast.parallax.guarded_launch._create_instance", side_effect=create),
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease"),
-        patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
+        patch(
+            "infra.vast.parallax.guarded_launch._vast",
+            side_effect=lambda *args, **kwargs: [] if args == ("show", "instances") else vast_calls.append(args),
+        ),
         pytest.raises(LifecycleError, match="planted worker"),
     ):
         launch(
@@ -724,7 +765,7 @@ def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_clea
     assert vast_calls == []
 
 
-def test_gateway_control_probe_proves_relay_get_stop_then_account_cleanup(tmp_path: Path):
+def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(tmp_path: Path):
     spec, _job, market = _launch_spec_and_job()
     spec["paid_control_probe_authorized"] = True
     spec_path = tmp_path / "spec.json"
@@ -753,9 +794,12 @@ def test_gateway_control_probe_proves_relay_get_stop_then_account_cleanup(tmp_pa
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
         patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
         patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="INSTANCE-SECRET-VALUE"),
-        patch("infra.vast.parallax.guarded_launch.vast_instance_probe", return_value={"status": "GREEN", "attempts": 1}),
         patch("infra.vast.parallax.guarded_launch.vast_instance_action", return_value={"status": "STOPPED", "attempts": 1}),
         patch("infra.vast.parallax.guarded_launch._vast", side_effect=lambda *args, **kwargs: vast_calls.append(args)),
+        patch(
+            "infra.vast.parallax.guarded_launch._wait_account_zero",
+            return_value={"active_instances": 0, "instance_ids": [], "query_succeeded": True},
+        ),
     ):
         packet = probe_gateway_controls(
             root=ROOT,
@@ -767,5 +811,44 @@ def test_gateway_control_probe_proves_relay_get_stop_then_account_cleanup(tmp_pa
     assert packet["status"] == "GREEN"
     assert packet["relay_ssh"] == "GREEN"
     assert packet["per_instance_STOP"]["status"] == "STOPPED"
+    assert packet["final_account_audit"]["active_instances"] == 0
+    assert packet["H100_created"] is False and packet["gpu_work_executed"] is False
     assert ("destroy", "instance", "303") in vast_calls
     assert output.is_file()
+
+
+def test_gateway_control_probe_fails_closed_if_account_is_not_zero(tmp_path: Path):
+    spec, _job, market = _launch_spec_and_job()
+    spec["paid_control_probe_authorized"] = True
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text("{}\n")
+    claim = tmp_path / "claim.json"
+    claim.write_text("{}\n")
+    output = tmp_path / "control.json"
+
+    class Lease:
+        def __init__(self, _ssh): pass
+        def close(self): pass
+
+    completed = subprocess.CompletedProcess([], 0, b"", b"")
+    with (
+        patch("infra.vast.parallax.guarded_launch.validate_frozen_spec", return_value=spec),
+        patch("infra.vast.parallax.guarded_launch._claim_one_shot_authorization", return_value=claim),
+        patch("infra.vast.parallax.guarded_launch.select_live_offers", return_value=market),
+        patch("infra.vast.parallax.guarded_launch._validated_bootstrap_ssh_key", return_value=tmp_path / "bootstrap"),
+        patch("infra.vast.parallax.guarded_launch._validated_registered_ssh_key", return_value=tmp_path / "relay"),
+        patch("infra.vast.parallax.guarded_launch._create_instance", return_value={"new_contract": 303}),
+        patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
+        patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
+        patch("infra.vast.parallax.guarded_launch._run", return_value=completed),
+        patch("infra.vast.parallax.guarded_launch._read_remote_instance_api_key", return_value="SECRET"),
+        patch("infra.vast.parallax.guarded_launch.vast_instance_action", return_value={"status": "STOPPED"}),
+        patch("infra.vast.parallax.guarded_launch._vast"),
+        patch(
+            "infra.vast.parallax.guarded_launch._wait_account_zero",
+            return_value={"active_instances": 1, "instance_ids": [303], "query_succeeded": True},
+        ),
+        pytest.raises(LifecycleError, match="account to zero"),
+    ):
+        probe_gateway_controls(root=ROOT, spec_path=spec_path, volume_id=44, output=output)
+    assert json.loads(output.read_text())["status"] == "RED_ACCOUNT_NOT_ZERO"

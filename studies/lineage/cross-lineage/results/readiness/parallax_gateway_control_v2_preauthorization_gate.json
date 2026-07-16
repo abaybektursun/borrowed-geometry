@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:57:56Z",
+  "program": "parallax",
+  "stage": "gateway_control_v2_exact_stop_preauthorization",
+  "status": "GREEN_AUTHORIZE_ONE_SUBCENT_EXACT_STOP_PROBE",
+  "scientific_claim": false,
+  "H100_authorized": false,
+  "gpu_work_authorized": false,
+  "local_tests": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 60,
+    "failed": 0
+  },
+  "prior_live_evidence": {
+    "control_v1_relay_ssh": "GREEN",
+    "control_v1_GET": "VOID_WRONG_OPERATOR_FOR_ACTION_SCOPED_TOKEN",
+    "control_v1_cost_usd": 0.001,
+    "control_v1_final_active_instances": 0
+  },
+  "account_preflight": {
+    "audited_utc": "2026-07-16T17:57:56Z",
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_status": "created",
+    "bootstrap_key_id": 694010,
+    "dedicated_relay_key_id": 1100765
+  },
+  "cost_boundary": {
+    "gateway_price_ceiling_dph": 0.15,
+    "provider_TTL_seconds": 300,
+    "maximum_cost_at_ceiling_usd": 0.0125
+  },
+  "exact_question": "Does the container-injected per-instance key execute STOP on its own gateway after registered relay SSH succeeds?",
+  "success_definition": [
+    "registered relay key opens real SSH",
+    "container-injected key is extracted without logging",
+    "the exact key returns STOPPED for its own live instance",
+    "the controller destroys the stopped gateway",
+    "Vast reports zero remaining instances"
+  ],
+  "hard_boundary": "one cheap volume gateway; exact STOP only; no GET gate, H100 creation, model access, CUDA use, science, inspection, or retry"
+}

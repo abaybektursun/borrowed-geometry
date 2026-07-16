@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -26,7 +27,6 @@ from .lifecycle_supervisor import (
     LifecycleError,
     validate_runtime_contract,
     vast_instance_action,
-    vast_instance_probe,
 )
 
 
@@ -456,6 +456,7 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid lifecycle spec must bind one persistent volume")
         if not spec.get("relay_ssh_private_key") or int(spec.get("relay_ssh_public_key_id", 0)) <= 0:
             raise LifecycleError("paid lifecycle spec must bind one dedicated registered relay key")
+        _validate_live_control_evidence(root, spec)
     if spec.get("paid_control_probe_authorized") is True:
         if int(spec.get("authorized_volume_id", 0)) <= 0:
             raise LifecycleError("paid control probe must bind one persistent volume")
@@ -495,6 +496,30 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("research lifecycle spec lacks its exact GO launch packet")
         validate_lifecycle_launch_packet(packet_path, repo_root=root, verify_evidence=True)
     return spec
+
+
+def _validate_live_control_evidence(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    """Require the exact cheap live proof before any paid worker may exist."""
+    binding = spec.get("required_live_control_evidence", {})
+    relative = Path(str(binding.get("path", "")))
+    if not relative.parts or relative.is_absolute() or ".." in relative.parts:
+        raise LifecycleError("paid lifecycle spec lacks exact live control evidence")
+    path = root / relative
+    if not path.is_file() or sha256_file(path) != binding.get("sha256"):
+        raise LifecycleError("paid lifecycle spec lacks exact live control evidence")
+    evidence = json.loads(path.read_text(encoding="utf-8"))
+    checks = {
+        "status": evidence.get("status") == "GREEN",
+        "relay": evidence.get("relay_ssh") == "GREEN",
+        "stop": evidence.get("per_instance_STOP", {}).get("status") == "STOPPED",
+        "account_zero": evidence.get("final_account_audit", {}).get("active_instances") == 0,
+        "no_h100": evidence.get("H100_created") is False,
+        "no_gpu_work": evidence.get("gpu_work_executed") is False,
+    }
+    failed = [name for name, passed in checks.items() if not passed]
+    if failed:
+        raise LifecycleError("live control evidence is not GREEN: " + ", ".join(failed))
+    return evidence
 
 
 def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> dict[str, Any]:
@@ -547,6 +572,29 @@ def _enforce_gateway_budget(spec: dict[str, Any], market: dict[str, Any]) -> Non
     gateway_ceiling = float(spec.get("gateway_price_ceiling_dph", 0))
     if gateway_ceiling <= 0 or gateway > gateway_ceiling:
         raise LifecycleError(f"selected gateway price {gateway:g}/h exceeds frozen ceiling {gateway_ceiling:g}/h")
+
+
+def _wait_account_zero(*, timeout_seconds: float = 30.0) -> dict[str, Any]:
+    """Wait for Vast's control plane to reflect cleanup; stopped time is not GPU time."""
+    deadline = time.monotonic() + timeout_seconds
+    last_rows: Any = None
+    while True:
+        last_rows = _vast("show", "instances", check=False)
+        if isinstance(last_rows, list) and not last_rows:
+            return {"active_instances": 0, "instance_ids": [], "query_succeeded": True}
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(1)
+    active = last_rows if isinstance(last_rows, list) else []
+    return {
+        "active_instances": len(active),
+        "instance_ids": sorted(
+            int(row["id"])
+            for row in active
+            if isinstance(row, dict) and str(row.get("id", "")).isdigit()
+        ),
+        "query_succeeded": isinstance(last_rows, list),
+    }
 
 
 def _claim_one_shot_authorization(*, root: Path, spec_path: Path, spec: dict[str, Any], mode: str) -> Path:
@@ -799,8 +847,22 @@ def probe_gateway_controls(
     relay_key = _validated_registered_ssh_key(spec, role="relay")
     instance_id: int | None = None
     lease: BootstrapLease | None = None
+    return_packet: dict[str, Any] | None = None
     market_path = output.with_name(output.stem + ".market.json")
     atomic_json(market_path, market)
+    progress = {
+        "schema_version": 1,
+        "status": "RUNNING",
+        "stage": "vast_gateway_control_probe",
+        "instance_id": None,
+        "gpu_work": False,
+        "relay_ssh": "PENDING",
+        "container_key_extracted": "PENDING",
+        "per_instance_STOP": "PENDING",
+        "authorization_claim": str(authorization_claim),
+        "account_destroy_requested_in_finally": True,
+    }
+    atomic_json(output, progress)
     try:
         policy = spec["policy"]
         onstart = ttl_onstart(action="destroy", seconds=300) + " " + bootstrap_guard_onstart(
@@ -817,6 +879,8 @@ def probe_gateway_controls(
             ],
         )
         instance_id = int(created["new_contract"])
+        progress.update({"instance_id": instance_id, "status": "BOOTSTRAPPING"})
+        atomic_json(output, progress)
         row = wait_ssh(
             instance_id,
             bootstrap_key,
@@ -827,58 +891,37 @@ def probe_gateway_controls(
         relay = _run([*_ssh_base(row, relay_key), "true"], check=False)
         if relay.returncode != 0:
             raise LifecycleError("dedicated registered relay key was rejected by Vast SSH")
-        remote_get = _run(
-            [
-                *bootstrap_ssh,
-                "set -eu; test -f /etc/environment && . /etc/environment; "
-                "curl -fsS --connect-timeout 3 --max-time 10 "
-                "-H \"Authorization: Bearer $CONTAINER_API_KEY\" "
-                "\"https://console.vast.ai/api/v0/instances/$CONTAINER_ID/\" >/dev/null",
-            ],
-            check=False,
-        )
-        if remote_get.returncode != 0:
-            raise LifecycleError("container-injected API key failed remote read-only probe")
+        progress["relay_ssh"] = "GREEN"
+        atomic_json(output, progress)
         instance_key = _read_remote_instance_api_key(bootstrap_ssh)
-        local_get = vast_instance_probe(instance_id=instance_id, api_key=instance_key)
-        if local_get.get("status") != "GREEN":
-            raise LifecycleError("container-injected API key failed local read-only probe")
+        progress["container_key_extracted"] = "GREEN_NOT_LOGGED"
+        atomic_json(output, progress)
         lease.close()
         lease = None
         stopped = vast_instance_action(instance_id=instance_id, api_key=instance_key, action="stop")
         if stopped.get("status") != "STOPPED":
             raise LifecycleError("container-injected API key failed live STOP proof")
-        packet = {
-            "schema_version": 1,
+        packet = {**progress,
             "status": "GREEN",
-            "stage": "vast_gateway_control_probe",
-            "instance_id": instance_id,
-            "gpu_work": False,
-            "relay_ssh": "GREEN",
-            "remote_read_only_API_probe": "GREEN",
-            "local_read_only_API_probe": local_get,
             "per_instance_STOP": stopped,
-            "authorization_claim": str(authorization_claim),
+            "H100_created": False,
+            "gpu_work_executed": False,
             "authorization_claim_sha256": sha256_file(authorization_claim),
             "market_receipt": str(market_path),
             "market_receipt_sha256": sha256_file(market_path),
             "gateway_dph_total": market["selected_gateway"].get("dph_total"),
             "account_destroy_requested_in_finally": True,
         }
+        return_packet = packet
         atomic_json(output, packet)
         return packet
     except Exception as error:
         atomic_json(
             output,
-            {
-                "schema_version": 1,
+            {**progress,
                 "status": "RED",
-                "stage": "vast_gateway_control_probe",
                 "instance_id": instance_id,
-                "gpu_work": False,
                 "failure": {"type": type(error).__name__, "message": str(error)[:1000]},
-                "authorization_claim": str(authorization_claim),
-                "account_destroy_requested_in_finally": True,
             },
         )
         raise
@@ -887,6 +930,19 @@ def probe_gateway_controls(
             lease.close()
         if instance_id is not None:
             _vast("destroy", "instance", str(instance_id), check=False)
+        audit = _wait_account_zero()
+        persisted = json.loads(output.read_text(encoding="utf-8"))
+        persisted["final_account_audit"] = audit
+        if not audit["query_succeeded"] or audit["active_instances"] != 0:
+            persisted["status"] = "RED_ACCOUNT_NOT_ZERO"
+        if return_packet is not None:
+            return_packet.update({
+                "status": persisted["status"],
+                "final_account_audit": audit,
+            })
+        atomic_json(output, persisted)
+        if sys.exc_info()[0] is None and persisted["status"] != "GREEN":
+            raise LifecycleError("gateway control probe cleanup did not return Vast account to zero")
 
 
 def inspect_persisted_run(
@@ -963,7 +1019,7 @@ def inspect_persisted_run(
                 "lifecycle/supervisor.log",
                 "lifecycle/watchdog.log",
                 "lifecycle/heartbeat.json",
-                "lifecycle/control-key-probe.json",
+                "lifecycle/relay-ssh-probe.json",
                 "lifecycle/gateway-teardown-intent.json",
                 "job.log",
             )

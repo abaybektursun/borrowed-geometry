@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:58:30Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_EXACT_STOP_CONTROL_PROBE_ONLY",
+  "scope": "one_gateway_registered_relay_and_per_instance_exact_STOP",
+  "supersedes": "parallax_execution_freeze_v11.json",
+  "reason": "prove the actual teardown operator for pennies before any H100 lifecycle can be considered",
+  "authorization": {
+    "provider": "vast.ai",
+    "paid_control_probe_authorized": true,
+    "paid_control_probe_max_uses": 1,
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "gpu_science_authorized": false,
+    "research_compute_authorized": false,
+    "retry_after_consumed_claim_authorized": false
+  },
+  "cost_boundary": {
+    "gateway_price_ceiling_dph": 0.15,
+    "absolute_provider_TTL_seconds": 300,
+    "maximum_cost_at_ceiling_usd": 0.0125
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v11.json",
+      "sha256": "d94aa73a593b58ceca5508c147d8836747c2efcb2d79aae4daa5453c7b4d09ba"
+    },
+    "control_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v6.json",
+      "sha256": "60531c29f3d9dffb99066ad7e66a5fcffe6aa788505d8c6cefa73fd061a65cac"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v2_preauthorization_gate.json",
+      "sha256": "562321139bde7e2ca37019da31bb230597810519a312e886639e858cee6fef31"
+    }
+  },
+  "claim_path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v2_claim.json",
+  "success_definition": [
+    "registered relay key opens real SSH through Vast proxy",
+    "container-injected per-instance key returns STOPPED for its own gateway",
+    "the stopped gateway is destroyed by the local controller",
+    "Vast reports zero remaining instances",
+    "no H100 or GPU work is created"
+  ],
+  "next_authorized_action": "CONSUME_EXACT_STOP_CONTROL_CLAIM_ONCE_NO_H100",
+  "research_compute_authorized": false
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:52:00Z",
+  "program": "parallax",
+  "status": "FROZEN_NO_PAID_COMPUTE_AFTER_CONTROL_V1",
+  "scope": "operator_redesign_only",
+  "supersedes": "parallax_execution_freeze_v10.json",
+  "reason": "control v1 proved relay SSH but used GET as an invalid prerequisite for an action-scoped token; its claim is consumed",
+  "authorization": {
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "research_compute_authorized": false
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v10.json", "sha256": "efb86001b3b1840e6215290a937dfb2d999e924177dedf14a294bfbac1e3889f"},
+    "control_v1_result": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v1_red.json", "sha256": "d0a7a25fcf77c7999ac18df3f046f80b5043ee9a2945db24a342a18319e7c48c"},
+    "locked_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v5.json", "sha256": "ab22a438425f7c006a660d4a31ad07898a51898d579e886c9c9a0465d348ec44"}
+  },
+  "live_verdict": {
+    "registered_relay_key": "GREEN",
+    "read_only_GET": "VOID_WRONG_OPERATOR",
+    "container_key_STOP": "UNTESTED"
+  },
+  "next_authorized_action": "LOCAL_OPERATOR_REDESIGN_ONLY"
+}
