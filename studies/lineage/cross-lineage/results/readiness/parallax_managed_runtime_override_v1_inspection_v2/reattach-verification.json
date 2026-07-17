@@ -1,0 +1,11 @@
+{
+  "errors": [],
+  "manifest_sha256": "8297699cecdae2d4c839172f7030ed199d8a2b2479e2ab2b94c81032613bde44",
+  "previous_manifest_sha256": null,
+  "receipt_sha256": "d15db45b00d6863b2586820c265ccb113defb15d39585852a9826f4ac24add4c",
+  "run_id": "parallax-managed-runtime-override-v1",
+  "schema_version": 1,
+  "status": "GREEN",
+  "upload_journal_sha256": "7bff3d349de02bf86612e2de0ccc629b0e41bbb53859b23bdb6067a61010fb9c",
+  "volume_reattach_verified": true
+}

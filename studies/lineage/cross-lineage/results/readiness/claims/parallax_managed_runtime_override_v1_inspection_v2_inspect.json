@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-managed-runtime-override-v1-inspection-v2",
+  "created_utc": "2026-07-17T06:29:15.584485+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v71.json",
+  "lifecycle_spec_sha256": "1dbfacc03cd6bcc3dd7cd8b3604b5d5a59fcd8b61fc614319a6915c8581af4ef",
+  "mode": "inspect",
+  "pid": 42527,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

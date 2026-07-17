@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="330" viewBox="0 0 980 330" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX launch-mode boundary</title>
+  <desc id="desc">Three raw image launches failed before SSH. The official managed template passed on H100, and the managed template with the exact private runtime passed on a cheap CUDA 13 worker.</desc>
+  <rect width="980" height="330" fill="#0b1020"/>
+  <text x="40" y="50" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="27" font-weight="700">Launch boundary isolated</text>
+  <text x="40" y="80" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="16">Same lifecycle controls · CUDA hidden · no model/data/science</text>
+  <rect x="40" y="115" width="270" height="145" rx="14" fill="#2a1520" stroke="#fb7185"/>
+  <text x="60" y="150" fill="#fda4af" font-family="system-ui,sans-serif" font-size="18" font-weight="700">RAW IMAGE MODE</text>
+  <text x="60" y="182" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="32" font-weight="700">0 / 3</text>
+  <text x="60" y="212" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="15">SSH-ready H100s</text>
+  <text x="60" y="240" fill="#fb7185" font-family="system-ui,sans-serif" font-size="15">failed before job release</text>
+  <path d="M325 188 H382" stroke="#64748b" stroke-width="3" marker-end="url(#a)"/>
+  <rect x="395" y="115" width="250" height="145" rx="14" fill="#10251f" stroke="#34d399"/>
+  <text x="415" y="150" fill="#6ee7b7" font-family="system-ui,sans-serif" font-size="18" font-weight="700">MANAGED TEMPLATE</text>
+  <text x="415" y="182" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="32" font-weight="700">H100 ✓</text>
+  <text x="415" y="212" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="15">official CUDA image</text>
+  <text x="415" y="240" fill="#34d399" font-family="system-ui,sans-serif" font-size="15">SSH + lifecycle GREEN</text>
+  <path d="M660 188 H717" stroke="#64748b" stroke-width="3" marker-end="url(#a)"/>
+  <rect x="730" y="115" width="210" height="145" rx="14" fill="#10251f" stroke="#34d399"/>
+  <text x="750" y="150" fill="#6ee7b7" font-family="system-ui,sans-serif" font-size="18" font-weight="700">+ PRIVATE RUNTIME</text>
+  <text x="750" y="182" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="32" font-weight="700">CUDA 13 ✓</text>
+  <text x="750" y="212" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="15">exact 4.34 GB digest</text>
+  <text x="750" y="240" fill="#34d399" font-family="system-ui,sans-serif" font-size="15">3/3 durable artifacts</text>
+  <text x="40" y="300" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="17">Next: compose the two GREEN conditions on one tiny H100 gate—still no download or science.</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#64748b"/></marker></defs>
+</svg>

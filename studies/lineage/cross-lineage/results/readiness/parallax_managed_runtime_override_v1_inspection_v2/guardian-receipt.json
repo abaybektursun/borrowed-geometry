@@ -1,0 +1,16 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 50.170755113475025,
+  "billing_phase": "provider_unknown_assume_billable",
+  "provider_status": "provider_listing_unavailable_assume_billable",
+  "reason": "durability_green_stop_intent",
+  "run_id": "parallax-managed-runtime-override-v1",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "teardown": {
+    "already_absent": true,
+    "attempts": 1,
+    "status": "STOPPED"
+  },
+  "worker_id": 45145108
+}

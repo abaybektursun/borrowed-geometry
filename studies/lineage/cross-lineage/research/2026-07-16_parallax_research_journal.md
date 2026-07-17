@@ -898,6 +898,27 @@ the price ceiling is $2/h, and no retry exists. Passing would authorize only des
 mirror, not science; failing would kill this topology. The suite is 172/172 green and the Vast
 account is zero before launch.
 
+## 2026-07-17 06:31 UTC — Managed-template private-runtime gate GREEN
+
+The exact composition passed on the frozen Romanian RTX 3060 at $0.05393/h. Vast retained the
+official template's Jupyter-direct, SSH-direct, and SSH-proxy launch modes while resolving the exact
+private ECR digest. SSH became usable and all five required commands passed. CUDA remained hidden;
+the job used no GPU, model, dataset, task, or science input.
+
+The deterministic plant exited successfully at 5.02 seconds. All three artifacts, exactly 2,752,649
+bytes, were durable at 7.32 seconds, and the complete worker lifecycle ended at 8.71 seconds. STOP
+and DESTROY each succeeded on attempt one. The first later inspection authorization hit a transient
+volume-host create rejection before any instance existed and proved account zero. A separately
+frozen inspection after detach settled reattached successfully, reproduced all three exact hashes,
+verified the manifest and receipt with zero errors, destroyed its gateway, and again proved account
+zero.
+
+This closes the infrastructure diagnosis: the private runtime itself is not the blocker. The
+failure boundary is the raw `--image --ssh --direct` construction; managed-template launch mode can
+carry the exact private image. The only untested composition is that exact construction on H100.
+The next gate is therefore one tiny H100 run with no download and no GPU work. It must pass before
+the H100 network-rate gate or any science is authorized.
+
 The selected US H100 PCIe pulled the full pinned runtime image but never opened either published SSH
 endpoint; Vast then moved it to terminal `exited` during worker qualification. The launcher never
 released GPU work or the S3 download, destroyed both gateway and worker, and proved final account
