@@ -8,6 +8,7 @@ RUN_ID=__RUN_ID__
 TAG=__IMAGE_TAG__
 SOURCE_COMMIT=ea8c94aa04e2723be8bd5d22abb2b1979e0f58be
 SOURCE_PREFIX="parallax/source/${SOURCE_COMMIT}"
+SOURCE_KEYS="parallax/source-manifests/${SOURCE_COMMIT}/keys.txt"
 REPOSITORY="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/parallax/runtime-minimal"
 IMAGE="${REPOSITORY}:${TAG}"
 BASE="${REPOSITORY}@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0"
@@ -64,7 +65,15 @@ echo "PAYLOAD_RELEASED"
 dnf install -y docker jq
 systemctl enable --now docker
 mkdir -p "$BUILD/source"
-aws s3 cp "s3://${BUCKET}/${SOURCE_PREFIX}/" "$BUILD/source/" --recursive --region "$REGION"
+aws s3 cp "s3://${BUCKET}/${SOURCE_KEYS}" "$BUILD/source-keys.txt" --region "$REGION"
+test "$(wc -l < "$BUILD/source-keys.txt")" -eq 271
+while IFS= read -r key; do
+  relative="${key#${SOURCE_PREFIX}/}"
+  test "$relative" != "$key"
+  case "/${relative}/" in *"/../"*) exit 65 ;; esac
+  mkdir -p "$BUILD/source/$(dirname "$relative")"
+  aws s3 cp "s3://${BUCKET}/${key}" "$BUILD/source/${relative}" --region "$REGION"
+done < "$BUILD/source-keys.txt"
 cd "$BUILD/source"
 find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$BUILD/source-sha256sums.txt"
 test "$(find . -type f | wc -l)" -eq 271
@@ -101,13 +110,14 @@ for artifact in image-smoke-cpu.json pip-check.txt pip-freeze.txt dag-status.jso
   docker run --rm --platform linux/amd64 --entrypoint /bin/cat "$IMAGE" "/opt/parallax-image-metadata/${artifact}" > "/tmp/${artifact}"
 done
 cp "$BUILD/source-sha256sums.txt" /tmp/source-sha256sums.txt
+cp "$BUILD/source-keys.txt" /tmp/source-keys.txt
 printf '%s\n' "$SOURCE_COMMIT" > /tmp/source-commit.txt
 
 docker push "$IMAGE" | tee /tmp/push.log
-for artifact in image-inspect.json image-history.jsonl image-smoke-cpu.json pip-check.txt pip-freeze.txt dag-status.json source-sha256sums.txt source-commit.txt push.log; do
+for artifact in image-inspect.json image-history.jsonl image-smoke-cpu.json pip-check.txt pip-freeze.txt dag-status.json source-sha256sums.txt source-keys.txt source-commit.txt push.log; do
   aws s3 cp "/tmp/${artifact}" "s3://${BUCKET}/${PREFIX}/${artifact}" --region "$REGION"
 done
 sha256sum /tmp/image-inspect.json /tmp/image-history.jsonl /tmp/image-smoke-cpu.json /tmp/pip-check.txt \
-  /tmp/pip-freeze.txt /tmp/dag-status.json /tmp/source-sha256sums.txt /tmp/source-commit.txt /tmp/push.log > /tmp/SHA256SUMS
+  /tmp/pip-freeze.txt /tmp/dag-status.json /tmp/source-sha256sums.txt /tmp/source-keys.txt /tmp/source-commit.txt /tmp/push.log > /tmp/SHA256SUMS
 aws s3 cp /tmp/SHA256SUMS "s3://${BUCKET}/${PREFIX}/SHA256SUMS" --region "$REGION"
 echo "RESULTS_DURABLE image=${IMAGE} source_commit=${SOURCE_COMMIT}"

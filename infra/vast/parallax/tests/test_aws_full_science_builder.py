@@ -12,6 +12,9 @@ def test_full_science_builder_is_syntax_valid_and_immutable():
     assert "sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0" in text
     assert "ea8c94aa04e2723be8bd5d22abb2b1979e0f58be" in text
     assert 'test "$(find . -type f | wc -l)" -eq 271' in text
+    assert 'test "$(wc -l < "$BUILD/source-keys.txt")" -eq 271' in text
+    assert "--recursive" not in text
+    assert "list-objects" not in text
     assert "source-sha256sums.txt" in text
 
 

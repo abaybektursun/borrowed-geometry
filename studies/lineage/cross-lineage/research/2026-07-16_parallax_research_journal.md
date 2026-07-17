@@ -551,3 +551,24 @@ its independent reaper was removed afterward, and PARALLAX AWS compute returned 
 
 This authorizes an immutable full-image build on bounded AWS CPU. It still does not authorize a Vast
 worker, H100, model/data cache read, training cell, or scientific claim.
+## 2026-07-17 02:02 UTC — Full science image build released on bounded AWS CPU Spot
+
+The commit-keyed scientific source packet was staged privately at
+`s3://pg-lineage-769063704696/parallax/source/ea8c94aa04e2723be8bd5d22abb2b1979e0f58be/`:
+271 small source/config objects totaling 1,516,339 bytes. No model, dataset, dependency, container,
+or scientific artifact touched the laptop. The builder independently hashes every staged file and
+embeds that manifest and the source commit in the image.
+
+The on-demand `t3a.large` request was rejected before instance creation because another account
+workload occupied the standard-instance vCPU quota. An otherwise identical `t3a.large` Spot builder
+was created instead. Its payload remained inert until the independent EventBridge Scheduler
+termination action for `i-0b2a41165ac5ee9d7` was armed and verified; only then was the instance-bound
+S3 release receipt written. The image build is CPU-only and still cannot make a GPU, model, data, or
+scientific claim. H100 remains NO-GO pending image publication and a separate cheap live probe.
+
+The first builder attempt then stopped before image pull or dependency installation: the scoped role
+could read exact objects but could not list the bucket, so recursive S3 copy correctly failed closed.
+Its red status and log were durable before immediate termination, and the external schedule was
+removed after termination. The correction does not expand IAM. The controller staged an exact
+271-line key manifest under a separate commit-keyed manifest prefix; the builder now downloads only
+those named objects and rejects count, prefix, traversal, or size drift before build.

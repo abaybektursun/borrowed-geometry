@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:00:00Z",
+  "program": "parallax",
+  "status": "GREEN_BOUNDED_COMMIT_KEYED_SOURCE_STAGING",
+  "source_commit": "ea8c94aa04e2723be8bd5d22abb2b1979e0f58be",
+  "s3_prefix": "s3://pg-lineage-769063704696/parallax/source/ea8c94aa04e2723be8bd5d22abb2b1979e0f58be/",
+  "object_count": 271,
+  "total_bytes": 1516339,
+  "exact_key_manifest": "s3://pg-lineage-769063704696/parallax/source-manifests/ea8c94aa04e2723be8bd5d22abb2b1979e0f58be/keys.txt",
+  "exact_key_manifest_bytes": 32370,
+  "scope": [
+    "pyproject.toml",
+    "infra_package_markers",
+    "infra/vast/parallax_source_tests_locks_and_readme",
+    "studies/lineage/cross-lineage/config_json_and_yaml"
+  ],
+  "laptop_boundary": "CONTROL_PLANE_ONLY_NO_MODEL_DATA_CONTAINER_OR_DEPENDENCY_PAYLOAD",
+  "immutability": "PREFIX_KEYED_BY_COMMITTED_SOURCE_REVISION_DO_NOT_MUTATE",
+  "claim_boundary": "SOURCE_STAGING_PROVENANCE_ONLY"
+}
