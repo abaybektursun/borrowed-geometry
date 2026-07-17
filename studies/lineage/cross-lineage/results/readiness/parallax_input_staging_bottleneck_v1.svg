@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX first-cell staging boundary</title>
+  <desc id="desc">A measured cross-region transfer is too slow for the frozen deadline, while the durable abort lifecycle succeeds.</desc>
+  <rect width="1200" height="675" fill="#0b1020"/>
+  <text x="70" y="72" fill="#f7f4ed" font-family="ui-sans-serif, system-ui" font-size="34" font-weight="700">First-cell staging: the data path, not the science, failed</text>
+  <text x="70" y="108" fill="#9aa8c7" font-family="ui-sans-serif, system-ui" font-size="18">Cheap non-H100 rehearsal · zero model loads · zero science · zero GPU work</text>
+
+  <rect x="70" y="155" width="285" height="180" rx="18" fill="#18213b" stroke="#6073a8"/>
+  <text x="95" y="195" fill="#b9c8ed" font-family="ui-sans-serif, system-ui" font-size="18" font-weight="700">NORWAY · VAST VOLUME</text>
+  <text x="95" y="240" fill="#ffffff" font-family="ui-monospace, monospace" font-size="28">11.716 GB PG1</text>
+  <text x="95" y="274" fill="#ffffff" font-family="ui-monospace, monospace" font-size="22">120 allowed images</text>
+  <text x="95" y="307" fill="#71d6a5" font-family="ui-sans-serif, system-ui" font-size="17">confirmation physically excluded</text>
+
+  <path d="M375 245 H795" stroke="#ffb454" stroke-width="8" stroke-linecap="round" stroke-dasharray="18 14"/>
+  <polygon points="795,245 765,228 765,262" fill="#ffb454"/>
+  <text x="445" y="205" fill="#ffcf8d" font-family="ui-monospace, monospace" font-size="28" font-weight="700">4.03 MiB/s</text>
+  <text x="425" y="292" fill="#d9deed" font-family="ui-sans-serif, system-ui" font-size="18">33.36 min still required</text>
+  <text x="425" y="319" fill="#ff8f8f" font-family="ui-sans-serif, system-ui" font-size="18">23.92 min authorization left</text>
+
+  <rect x="820" y="155" width="310" height="180" rx="18" fill="#321c2a" stroke="#d75d74"/>
+  <text x="845" y="195" fill="#ffc3ce" font-family="ui-sans-serif, system-ui" font-size="18" font-weight="700">POLAND · RTX A2000</text>
+  <text x="845" y="240" fill="#ffffff" font-family="ui-monospace, monospace" font-size="28">ABORT EARLY</text>
+  <text x="845" y="278" fill="#ff9bab" font-family="ui-sans-serif, system-ui" font-size="19">+566.54 s projected overrun</text>
+  <text x="845" y="310" fill="#b9c8ed" font-family="ui-sans-serif, system-ui" font-size="17">H100 remains locked</text>
+
+  <rect x="70" y="390" width="1060" height="170" rx="20" fill="#111a30" stroke="#34466f"/>
+  <text x="100" y="430" fill="#f7f4ed" font-family="ui-sans-serif, system-ui" font-size="21" font-weight="700">The failure was preserved before compute disappeared</text>
+  <circle cx="125" cy="485" r="18" fill="#71d6a5"/><text x="118" y="492" fill="#0b1020" font-family="ui-sans-serif" font-size="20" font-weight="700">1</text>
+  <text x="158" y="493" fill="#dce5fa" font-family="ui-sans-serif, system-ui" font-size="18">641-byte RED result atomically mirrored</text>
+  <path d="M430 485 H485" stroke="#6073a8" stroke-width="3"/>
+  <circle cx="520" cy="485" r="18" fill="#71d6a5"/><text x="513" y="492" fill="#0b1020" font-family="ui-sans-serif" font-size="20" font-weight="700">2</text>
+  <text x="553" y="493" fill="#dce5fa" font-family="ui-sans-serif, system-ui" font-size="18">STOP → DESTROY, first attempt</text>
+  <path d="M805 485 H850" stroke="#6073a8" stroke-width="3"/>
+  <circle cx="885" cy="485" r="18" fill="#71d6a5"/><text x="878" y="492" fill="#0b1020" font-family="ui-sans-serif" font-size="20" font-weight="700">3</text>
+  <text x="918" y="493" fill="#dce5fa" font-family="ui-sans-serif, system-ui" font-size="18">reattach + hashes GREEN</text>
+  <text x="100" y="535" fill="#71d6a5" font-family="ui-monospace, monospace" font-size="18">FINAL ACCOUNT: 0 ACTIVE INSTANCES</text>
+
+  <text x="70" y="625" fill="#f7f4ed" font-family="ui-sans-serif, system-ui" font-size="22" font-weight="700">Next gate:</text>
+  <text x="195" y="625" fill="#87b7ff" font-family="ui-sans-serif, system-ui" font-size="22">content-addressed object mirror → tiny cheap download test → only then H100</text>
+</svg>

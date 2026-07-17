@@ -707,3 +707,32 @@ A read-only all-region market preflight found 77 eligible CUDA-13 non-H100 worke
 cheapest was an RTX A2000 at $0.0552963/h; the unique volume gateway was $0.1016296/h. Runtime is
 hard-capped at 2,400 seconds with no retry. All 140 lifecycle and staging tests pass, including the
 physical confirmation-exclusion fixture. H100 remains NO-GO.
+
+## 2026-07-17 04:26 UTC — Cross-region serial staging rejected; teardown path proven
+
+The bounded rehearsal selected the frozen cheapest eligible non-H100 worker, an RTX A2000 in
+Poland at $0.0552963/h, while the local-volume gateway remained in Norway at $0.1016296/h. The task
+router created the registered discovery-only subset before transfer: confirmation-capable package
+files were forbidden, and the worker received no command capable of model loading or GPU work.
+
+The transfer path itself failed the economic gate. A direct worker byte sample rose from
+3,102,358,917 to 3,266,985,349 bytes over 39 seconds: 164,626,432 bytes, or 4.03 MiB/s. Even a
+conservative remaining-payload estimate was 8,448,880,668 bytes, requiring 2,001.54 more seconds at
+that rate. Only 1,435 seconds remained under the frozen 2,400-second cap. The projected overrun was
+566.54 seconds, so the rsync process was terminated rather than spending the rest of the allowance
+on a run that could not complete. No retry occurred.
+
+The failure path behaved correctly. The gateway converted rsync's SIGTERM into a 641-byte atomic
+RED result recording zero confirmation reads, zero science evaluations, no model load, and no GPU
+work. The supervisor proved the artifact durable 3.32 seconds after job finalization, requested
+STOP then DESTROY, and both actions succeeded on their first attempts. An independently authorized
+volume reattachment reproduced the receipt, manifest, upload journal, result size, and result
+SHA-256; its inspection packet is GREEN. The inspection gateway also destroyed itself and the final
+Vast account audit reports zero active instances.
+
+This is a clean infrastructure boundary, not scientific evidence: serial cross-region transfer
+from a machine-local Vast volume is inadmissible for H100 first-cell staging. Vast's own current
+documentation states that instance copy remains subject to the same single-link constraints and
+recommends high-bandwidth cloud storage for substantial multi-instance movement. The next gate is
+therefore an exact content-addressed object-store mirror plus a tiny cheap non-H100 download-rate
+and hash test. The Vast volume remains the large-artifact system of record. H100 remains NO-GO.

@@ -1,0 +1,64 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_input_staging_v1_inspection_inspect.json",
+  "authorization_claim_sha256": "d9677456669356ed75e56ab6e5e1786eefae1a719aeb19bef70509e9e589f39b",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 0,
+  "expected_artifact_errors": [],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45139713,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 641,
+        "path": "input-staging/result.json",
+        "sha256": "c1e1faff4ca95155c938cc664a5be386dfc1172c6f894038fde390eaf00ef248"
+      }
+    ],
+    "retrieved_bytes": 641,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "cce0b72fb5168ce2ee405380a7e0f22f74cda1ae3e2d2866e9b2af620d59719a",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 49.14596062502824,
+    "gateway_label": "parallax-guard-inspect-parallax-input-staging-v1",
+    "run_id": "inspect-parallax-input-staging-v1",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "262fa769f14eb7820a35e55fa1c78cda41e3b658191958e6fcd3a15b8a0ca4c7",
+  "reattach_verification_sha256": "2e66b82ad8bccaeaeb596bc48459cdafba8c2a393fcadfad0fad696bad51bc21",
+  "receipt_sha256": "b91f26bee5325a9f1d2b18cb3b16d6c1c7df3c5f435350ae1da7844a4cd55320",
+  "run_id": "parallax-input-staging-v1",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "verification_errors": [],
+  "volume_id": 45042496
+}
