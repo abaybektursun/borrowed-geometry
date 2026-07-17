@@ -947,6 +947,20 @@ runtime path needed for research is now operational on H100. The pre-registered 
 842,380,992-byte S3 rate probe on this managed construction; only its 300-second projection boundary
 can authorize a full input mirror.
 
+## 2026-07-17 06:51 UTC — H100 network-rate gate frozen
+
+The fresh all-region market still selects paired machine 141956 at $1.96889/h; nine H100s clear the
+CUDA-13 and 500 Mbps advertised-downlink floors. The exact GREEN managed-template/private-runtime
+construction is mandatory. The immutable, version-bound S3 object and instrument are unchanged:
+48 hash-verified copies across three streams, 842,380,992 bytes maximum, projected onto the full
+11,715,866,017-byte cache. The pre-registered threshold remains 300 seconds.
+
+CUDA is hidden and GPU, model, task, confirmation, and science work are all zero. The presigned GET
+is generated with literal `fuelos`/`us-east-1`; AWS credentials never reach Vast and the URL is not
+persisted. Runtime is 180 seconds, the worker hard stop 290 seconds, and no retry exists. Full mirror
+and science remain forbidden unless the projection passes. The exact spec/job validate, 174/174
+tests pass, and the Vast account is zero.
+
 The selected US H100 PCIe pulled the full pinned runtime image but never opened either published SSH
 endpoint; Vast then moved it to terminal `exited` during worker qualification. The launcher never
 released GPU work or the S3 download, destroyed both gateway and worker, and proved final account

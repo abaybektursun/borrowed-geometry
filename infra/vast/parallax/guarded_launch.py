@@ -66,6 +66,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v2.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v2.json",
+    "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v3.json",
     "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_template_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_managed_runtime_override_job_v1.json",
@@ -1182,6 +1183,11 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if spec.get("paid_launch_authorized") is True:
         if spec.get("scope") == "h100_official_template_control_only":
             _validate_official_template_contract(root, spec)
+        elif spec.get("scope") == "s3_worker_download_probe_only" and spec.get(
+            "worker_template_image_override"
+        ) is True:
+            _validate_official_template_contract(root, spec)
+            _validate_worker_image_contract(root, spec)
         elif spec.get("scope") in {
             "managed_template_runtime_override_probe",
             "h100_managed_template_runtime_override_probe",
@@ -1264,6 +1270,25 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                 > float(spec.get("worker_price_ceiling_dph", 0))
             ):
                 raise LifecycleError("S3 download probe market preflight is not suitable")
+            if spec.get("worker_template_image_override") is True:
+                adjudication_binding = spec.get(
+                    "required_h100_managed_runtime_override_adjudication", {}
+                )
+                adjudication_path = root / str(adjudication_binding.get("path", ""))
+                if (
+                    worker_kind != "h100"
+                    or not adjudication_path.is_file()
+                    or sha256_file(adjudication_path) != adjudication_binding.get("sha256")
+                ):
+                    raise LifecycleError("managed H100 rate probe lacks exact runtime evidence")
+                adjudication = json.loads(adjudication_path.read_text(encoding="utf-8"))
+                if (
+                    adjudication.get("status")
+                    != "GREEN_H100_MANAGED_PRIVATE_RUNTIME_COMPATIBLE"
+                    or adjudication.get("next_gate")
+                    != "RUN_THE_FROZEN_842380992_BYTE_H100_S3_RATE_PROBE_USING_THIS_EXACT_MANAGED_TEMPLATE_PRIVATE_RUNTIME_CONSTRUCTION"
+                ):
+                    raise LifecycleError("managed H100 rate probe runtime evidence is unsuitable")
         if spec.get("scope") == "h100_stock_ssh_control_only":
             if (
                 spec.get("lifecycle_worker_kind") != "h100"
