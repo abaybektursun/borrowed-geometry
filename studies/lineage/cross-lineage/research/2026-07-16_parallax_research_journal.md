@@ -673,3 +673,17 @@ read-only Vast account audit of zero active instances. Gateway price was $0.1016
 utilization stayed zero. No confirmation item, model, training step, or scientific invocation was
 read. One independent reproduction of all amended semantic, decoded-pixel, and package fingerprints
 is now required before atomic promotion; H100 remains NO-GO until it passes.
+
+## 2026-07-17 03:51 UTC — Independent task replay GREEN and atomically promoted
+
+`parallax-task-cache-v6` independently reproduced every amended gate: semantic items
+`61cbd914…`, decoded pixels `4132cee9…`, content `849d9672…`, audit `388bdcdf…`, and items JSONL
+`bfca4460…`. All 14 verification checks passed, including exact 4,096/2,560 cardinalities,
+50,080,067 image bytes, payload ceiling, and all three zero-leakage split firewalls. Only then was
+the staging directory atomically renamed to `/volume/parallax/task-cache/parallax_tasks_v1`.
+
+The durable bank occupies 52,744,480 bytes. Materialization plus hashing took 73.29 seconds. The
+receipt-triggered STOP path fired, STOP preceded DESTROY, and the final Vast account audit is zero.
+The gateway GPU remained unused; no worker, model, training, confirmation evaluation, or scientific
+invocation occurred. This closes task input identity. The remaining pre-H100 blocker is a bounded
+gateway-to-worker staging rehearsal using a cheap non-H100 worker; H100 remains NO-GO.
