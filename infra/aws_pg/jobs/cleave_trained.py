@@ -67,7 +67,7 @@ def main():
     _w()
 
     with tm.stage("banks"):
-        banks = torch.load(CLS.fetch(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
+        banks = torch.load(CLS.fetch_s3(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
                            map_location="cpu", weights_only=False)
     cert_max = min(int(banks[L].get("certified_max", 0)) for L in banks)
     rep["certification"] = {"certified_max_min_over_layers": cert_max,

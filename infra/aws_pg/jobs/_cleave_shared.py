@@ -59,6 +59,17 @@ FT_RECIPE = {**RECIPE, "micro_batch": 2}
 GRAD_MICRO_BATCH = 2
 
 
+def fetch_s3(key, dst):
+    """`fetch` with the bucket prefixed. `key` may be a bare `results/...` key or a full `s3://` URI.
+
+    `_grain_shared.fetch` treats any non-`s3://` string as a **local path** and asserts it exists, so a
+    bare key fails with a misleading "local artifact missing: results/..." — which is exactly how the
+    first discovery launch died. Every CLEAVE job routes S3 reads through here so the prefix cannot be
+    forgotten in one job and remembered in another."""
+    uri = str(key) if str(key).startswith("s3://") else f"{S3_BUCKET}/{key}"
+    return fetch(uri, dst)
+
+
 # ===========================================================================
 # The swap-shell — language-model scoping, install, and the vision-tower leak assert.
 # ===========================================================================

@@ -68,7 +68,7 @@ def main():
     _w()
 
     with tm.stage("banks"):
-        banks = torch.load(CLS.fetch(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
+        banks = torch.load(CLS.fetch_s3(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
                            map_location="cpu", weights_only=False)
     cert_max = min(int(banks[L].get("certified_max", 0)) for L in banks)
     uncertified = [r for r in ranks if r > cert_max]

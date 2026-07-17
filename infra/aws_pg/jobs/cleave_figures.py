@@ -59,7 +59,7 @@ def main():
     def load(s3):
         if not s3:
             return None
-        p = CLS.fetch(f"{CLS.S3_BUCKET}/{s3}", f"/tmp/cleave/figs/{s3.replace('/', '_')}")
+        p = CLS.fetch_s3(s3, f"/tmp/cleave/figs/{s3.replace('/', '_')}")
         return json.loads(pathlib.Path(p).read_text())
 
     disc, conf = load(a.disc), load(a.conf)

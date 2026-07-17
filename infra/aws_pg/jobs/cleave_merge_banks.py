@@ -47,8 +47,7 @@ def main():
 
     merged, origin = {}, {}
     for i, key in enumerate([s.strip() for s in a.shards.split(",") if s.strip()]):
-        local = CLS.fetch(f"{CLS.S3_BUCKET}/{key}" if not key.startswith("s3://") else key,
-                          f"/tmp/cleave/shard{i}.pt")
+        local = CLS.fetch_s3(key, f"/tmp/cleave/shard{i}.pt")
         b = torch.load(local, map_location="cpu", weights_only=False)
         layers = sorted(int(L) for L in b)
         dup = [L for L in layers if L in merged]

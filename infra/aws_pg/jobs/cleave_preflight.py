@@ -82,7 +82,7 @@ def main():
     # ---- banks ---------------------------------------------------------------------------
     with tm.stage("banks"):
         if a.banks_s3:
-            local = CLS.fetch(a.banks_s3, "/tmp/cleave/cleave_banks.pt")
+            local = CLS.fetch_s3(a.banks_s3, "/tmp/cleave/cleave_banks.pt")
             banks = torch.load(local, map_location="cpu", weights_only=False)
         else:                       # pilot mode: a synthetic bank exercises the wiring, not the map
             from infra.aws_pg.jobs import _ration_shared as RATS

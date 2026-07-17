@@ -73,7 +73,7 @@ def main():
 
     # ---- banks + the certified ladder (map arms run ONLY inside the certified range, §5) ----
     with tm.stage("banks"):
-        banks = torch.load(CLS.fetch(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
+        banks = torch.load(CLS.fetch_s3(a.banks_s3, "/tmp/cleave/cleave_banks.pt"),
                            map_location="cpu", weights_only=False)
     assert set(banks) == set(range(CLS.N_LAYERS)), f"banks cover {sorted(banks)}, need 18 layers"
     # certification is a SET, not a ceiling: stability RISES with rank (the sub-band
@@ -149,7 +149,7 @@ def main():
     r_star = rho_star = None
     if a.phase == "confirm":
         assert a.frozen_s3, "confirm requires --frozen-s3 (the discovery freeze)"
-        disc = json.loads(pathlib.Path(CLS.fetch(a.frozen_s3, "/tmp/cleave/disc.json")).read_text())
+        disc = json.loads(pathlib.Path(CLS.fetch_s3(a.frozen_s3, "/tmp/cleave/disc.json")).read_text())
         r_star, rho_star = int(disc["freeze"]["r_star"]), float(disc["freeze"]["rho_star"])
         rep["frozen"] = {"r_star": r_star, "rho_star": rho_star, "source": a.frozen_s3,
                          "discovery_object": disc.get("object")}
