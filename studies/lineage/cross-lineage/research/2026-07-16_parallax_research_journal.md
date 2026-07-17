@@ -614,3 +614,13 @@ passed the worker command preflight, and handed control to the remote guardian. 
 worker then disappeared from the Vast account, returning it to zero. A separate one-shot inspection
 freeze now permits only bounded retrieval and hash verification from the persistent volume; it
 cannot create a worker or run GPU/model/data/science work.
+
+Inspection recovered and SHA256-verified the 1,429-byte probe. The exact full image is live-GPU
+GREEN on an RTX A2000: CUDA 13 available, BF16 supported, 17/17 frozen package versions exact,
+PG1/Gemma and PG2/Gemma2 weight-free contracts green, operator symmetry error exactly zero, and the
+single BF16 matrix finite. The job finished in 6.34 seconds, durability was proven at 9.63 seconds,
+STOP and DESTROY each succeeded on the first attempt, and the final account audit is zero. The
+generic inspection wrapper reports RED only because this non-planted scientific-runtime artifact did
+not have a predeclared exact byte list; bounded required-artifact retrieval itself is green and that
+wrapper result does not alter runtime adjudication. All paid paths are revoked again. H100 remains
+NO-GO until separate model and dataset cache preflights are designed, frozen, and passed.

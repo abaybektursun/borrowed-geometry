@@ -1,0 +1,66 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_full_science_image_probe_v1_inspect.json",
+  "authorization_claim_sha256": "264066ba1318237d099a1310f42badacfda705896fcb558c257619606d6e0e94",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 0,
+  "expected_artifact_errors": [
+    "unexpected artifacts: full-science-probe/probe.json"
+  ],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45134228,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 1429,
+        "path": "full-science-probe/probe.json",
+        "sha256": "438a6d43fec9e7c4056f48eb330315255588dbbea88c137f47977c5dee64fcf7"
+      }
+    ],
+    "retrieved_bytes": 1429,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "d4c4ea89ecd3cc88eef2f4c9ef56c874af1a4c3e368760e8de20a7b5402a3d47",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 38.00470529100858,
+    "gateway_label": "parallax-guard-inspect-parallax-full-science-image-probe-v1",
+    "run_id": "inspect-parallax-full-science-image-probe-v1",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "f4d0266175f5f25007b057b03cfda29f51fbdd19803b4e9dd84862be161588dd",
+  "reattach_verification_sha256": "75f184978d01a89bbe2208f4ecc6aaa9ab67285409764b688bea7254d97209fe",
+  "receipt_sha256": "fa61a7debac0750cd5caa6ab5adcc69e2de9038240f2549edab107bc4943f17f",
+  "run_id": "parallax-full-science-image-probe-v1",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "RED",
+  "verification_errors": [],
+  "volume_id": 45042496
+}

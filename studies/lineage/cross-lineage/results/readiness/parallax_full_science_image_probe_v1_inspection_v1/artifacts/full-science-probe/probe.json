@@ -1,0 +1,49 @@
+{
+  "created_utc": "2026-07-17T02:34:28.108267+00:00",
+  "cuda": {
+    "available": true,
+    "bf16_supported": true,
+    "name": "NVIDIA RTX A2000 12GB",
+    "runtime": "13.0",
+    "total_memory_bytes": 12473466880
+  },
+  "data_reads": 0,
+  "errors": [],
+  "gpu_work_class": "one_256x256_bf16_matmul_and_weight_free_lineage_contracts",
+  "image_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "model_contracts": {
+    "paligemma_gemma1_config": "GREEN",
+    "paligemma_gemma2_config": "GREEN"
+  },
+  "model_reads": 0,
+  "network_reads_by_job": 0,
+  "numpy_version": "2.5.1",
+  "operator_fixture": {
+    "symmetry_abs_error": 0.0
+  },
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "run_id": "parallax-full-science-image-probe-v1",
+  "schema_version": 1,
+  "status": "GREEN_COMPATIBLE",
+  "transformers_version": "5.5.4",
+  "versions": {
+    "accelerate": "1.14.0",
+    "datasets": "5.0.0",
+    "einops": "0.8.2",
+    "huggingface-hub": "1.23.0",
+    "matplotlib": "3.10.8",
+    "numpy": "2.5.1",
+    "peft": "0.19.1",
+    "pillow": "12.3.0",
+    "pyarrow": "25.0.0",
+    "pyyaml": "6.0.3",
+    "safetensors": "0.8.0",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "torch": "2.13.0",
+    "torchvision": "0.28.0",
+    "transformers": "5.5.4",
+    "zarr": "3.2.1"
+  }
+}
