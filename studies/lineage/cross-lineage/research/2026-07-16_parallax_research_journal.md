@@ -861,3 +861,23 @@ positive worker ceiling even for the gateway-only inspection path. The correctio
 already-existing gateway-only budget validator to inspection and adds a regression proving that an
 uncreated worker's market price is irrelevant. The suite is 171/171 green. A fresh inspection-only
 authorization is required; the consumed pre-mutation claim is retained.
+
+## 2026-07-17 05:24 UTC — Exact S3 read path RED on rate; full mirror rejected
+
+Independent inspection recovered the 1,161-byte atomic result and verified its content-addressed
+SHA-256 against the durable manifest and reattachment receipt. All 48 downloads completed with zero
+errors: 842,380,992 bytes were written, fsynced, hashed, and deleted through three parallel streams.
+The mechanism is exact.
+
+The rate gate failed decisively. The Poland RTX A2000 worker sustained 12,168,158 B/s (11.60 MiB/s)
+over 69.23 seconds. At that measured aggregate rate, the exact 11,715,866,017-byte PG1 cache would
+take 962.83 seconds, 3.21 times the frozen 300-second ceiling. S3 improved materially over the prior
+4.03 MiB/s serial Vast path, but not enough to make the first-cell staging window admissible. The
+full S3 model mirror is therefore not authorized, and neither is H100 science or an automatic retry.
+
+The safety result is GREEN: the version-bound object and every copy matched; no AWS credential or
+URL persisted; model loads, task reads, confirmation reads, GPU work, and science evaluations were
+all zero. Both live GPUs were observed at zero utilization. The supervisor proved durability 73.43
+seconds after release, STOP preceded DESTROY, independent inspection passed with no verification
+errors, and the final Vast account audit is zero. The next gate must change topology materially
+rather than repeat either known slow path.

@@ -1,0 +1,15 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 100.27690817043185,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "reason": "durability_green_stop_intent",
+  "run_id": "parallax-s3-download-probe-v2",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "teardown": {
+    "attempts": 1,
+    "status": "STOPPED"
+  },
+  "worker_id": 45142143
+}
