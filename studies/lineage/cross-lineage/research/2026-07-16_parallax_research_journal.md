@@ -897,3 +897,10 @@ enforced before price sorting. Runtime is still 150 seconds, the worker hard sto
 the price ceiling is $2/h, and no retry exists. Passing would authorize only design of the full
 mirror, not science; failing would kill this topology. The suite is 172/172 green and the Vast
 account is zero before launch.
+
+The selected US H100 PCIe pulled the full pinned runtime image but never opened either published SSH
+endpoint; Vast then moved it to terminal `exited` during worker qualification. The launcher never
+released GPU work or the S3 download, destroyed both gateway and worker, and proved final account
+zero. This is a host/runtime startup failure, not a rate adjudication. The exact offer and machine
+must be excluded. No automatic retry is permitted; a new release may target only the newly cheapest
+compatible host after a fresh market read.
