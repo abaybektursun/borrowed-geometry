@@ -42,6 +42,7 @@ from .s3_cache_hydration import (
     validate_spec as validate_hydration_spec,
     validate_url as validate_hydration_url,
 )
+from .pg1_model_smoke import ModelSmokeError, validate_spec as validate_model_smoke_spec
 from .s3_presign_put import presign_get, presign_put
 from .lifecycle_supervisor import (
     API_BASE,
@@ -65,6 +66,7 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/s3_cache_mirror.py",
     "infra/vast/parallax/s3_download_probe.py",
     "infra/vast/parallax/s3_cache_hydration.py",
+    "infra/vast/parallax/pg1_model_smoke.py",
     "infra/vast/parallax/s3_presign_put.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
@@ -76,6 +78,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v2.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v3.json",
     "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json",
+    "studies/lineage/cross-lineage/config/parallax_pg1_model_forward_smoke_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_template_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_managed_runtime_override_job_v1.json",
@@ -1195,7 +1198,8 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         if spec.get("scope") == "h100_official_template_control_only":
             _validate_official_template_contract(root, spec)
         elif spec.get("scope") in {
-            "s3_worker_download_probe_only", "s3_worker_cache_hydration_only"
+            "s3_worker_download_probe_only", "s3_worker_cache_hydration_only",
+            "pg1_model_forward_smoke_only"
         } and spec.get(
             "worker_template_image_override"
         ) is True:
@@ -1302,7 +1306,9 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                     != "RUN_THE_FROZEN_842380992_BYTE_H100_S3_RATE_PROBE_USING_THIS_EXACT_MANAGED_TEMPLATE_PRIVATE_RUNTIME_CONSTRUCTION"
                 ):
                     raise LifecycleError("managed H100 rate probe runtime evidence is unsuitable")
-        if spec.get("scope") == "s3_worker_cache_hydration_only":
+        if spec.get("scope") in {
+            "s3_worker_cache_hydration_only", "pg1_model_forward_smoke_only"
+        }:
             if (
                 spec.get("lifecycle_worker_kind") != "h100"
                 or spec.get("h100_research_authorized") is True
@@ -1341,6 +1347,22 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                 or mirror.get("controls", {}).get("final_active_instances") != 0
             ):
                 raise LifecycleError("H100 hydration full-mirror evidence is unsuitable")
+            if spec.get("scope") == "pg1_model_forward_smoke_only":
+                hydration_binding = spec.get("required_h100_hydration_adjudication", {})
+                hydration_path = root / str(hydration_binding.get("path", ""))
+                if (
+                    not hydration_path.is_file()
+                    or sha256_file(hydration_path) != hydration_binding.get("sha256")
+                ):
+                    raise LifecycleError("PG1 model smoke lacks exact hydration adjudication")
+                hydration = json.loads(hydration_path.read_text(encoding="utf-8"))
+                if (
+                    hydration.get("status") != "GREEN_FULL_PG1_H100_HYDRATION"
+                    or hydration.get("decision") != "PASS"
+                    or hydration.get("controls", {}).get("confirmation_items_read") != 0
+                    or hydration.get("lifecycle", {}).get("final_active_instances") != 0
+                ):
+                    raise LifecycleError("PG1 model smoke hydration evidence is unsuitable")
         if spec.get("scope") == "h100_stock_ssh_control_only":
             if (
                 spec.get("lifecycle_worker_kind") != "h100"
@@ -2143,7 +2165,16 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
             and int(job_spec.get("model_reads", -1)) == 0
             and int(job_spec.get("data_reads", -1)) == 0
         )
-        if not bounded_runtime_smoke:
+        bounded_model_smoke = (
+            spec.get("scope") == "pg1_model_forward_smoke_only"
+            and spec.get("lifecycle_worker_kind") == "h100"
+            and job_spec.get("gpu_work_class") == "single_model_forward_smoke"
+            and job_spec.get("scientific_claim") is False
+            and int(job_spec.get("synthetic_items", -1)) == 1
+            and int(job_spec.get("discovery_items_read", -1)) == 0
+            and int(job_spec.get("confirmation_items_read", -1)) == 0
+        )
+        if not bounded_runtime_smoke and not bounded_model_smoke:
             raise LifecycleError("non-research lifecycle scope cannot run a GPU workload")
     if job_spec.get("artifact_protocol") != "atomic_rename_no_background_writers":
         raise LifecycleError(
@@ -2331,6 +2362,18 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
             raise LifecycleError(
                 "S3 hydration inspection must retrieve only its content-addressed result"
             )
+    if job_spec.get("scope") == "pg1_model_forward_smoke_only":
+        try:
+            validate_model_smoke_spec(job_spec)
+        except (ModelSmokeError, HydrationError, ValueError, TypeError, KeyError) as error:
+            raise LifecycleError(f"PG1 model smoke job is invalid: {error}") from error
+        bindings = job_spec.get("source_bindings", [])
+        if not isinstance(bindings, list) or len(bindings) != 3:
+            raise LifecycleError("PG1 model smoke source bindings are incomplete")
+        for binding in bindings:
+            path = root / str(binding.get("path", ""))
+            if not path.is_file() or sha256_file(path) != binding.get("sha256"):
+                raise LifecycleError("PG1 model smoke source binding is missing or changed")
     return job_spec
 
 
@@ -2883,7 +2926,9 @@ def launch(
                 remote_download_url = f"{remote_bootstrap}/s3-get-url.secret"
                 _write_remote_secret(gateway_ssh, remote_download_url, s3_download_url)
                 s3_download_url = ""
-            if spec.get("scope") == "s3_worker_cache_hydration_only":
+            if spec.get("scope") in {
+                "s3_worker_cache_hydration_only", "pg1_model_forward_smoke_only"
+            }:
                 credentials_command = _run(
                     [
                         "aws", "configure", "export-credentials", "--format", "process",
@@ -3337,6 +3382,7 @@ def inspect_persisted_run(
                     "pg1_input_staging_rehearsal_only": "input-staging/result.json",
                     "s3_worker_download_probe_only": "download-probe/result.json",
                     "s3_worker_cache_hydration_only": "cache-hydration/result.json",
+                    "pg1_model_forward_smoke_only": "model-smoke/result.json",
                 }.get(str(authorized_job.get("scope"))),
             )
             local_plan = _local_artifact_retrieval_plan(

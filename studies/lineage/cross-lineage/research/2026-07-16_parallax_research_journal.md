@@ -1173,3 +1173,18 @@ inspection and independent account query are GREEN with zero active Vast instanc
 model loads, confirmation and science items, AWS credentials, URL persistence, and retries were all
 zero. This authorizes only a separately frozen tiny model-load plus one frozen discovery anchor;
 confirmation remains sealed and the science matrix remains locked.
+
+## 2026-07-17 08:09 UTC — PG1 offline synthetic forward smoke frozen
+
+The confirmation firewall was re-audited before implementation: no confirmation or discovery item
+may be consumed for runtime smoke. The corrected gate therefore rehydrates the exact 12-file PG1
+snapshot, forces offline mode, loads exactly one model in bfloat16 with eager attention and
+`use_cache=false`, and runs one fixed synthetic 224×224 RGB anchor with a fixed caption prompt and
+suffix. It checks processor keys, suffix alignment, finite loss/logits, the component inventory,
+decoder depth, parameter count, device/dtype, peak memory, and exact snapshot provenance.
+
+The actual remote hydration body is reused unchanged. Five model-smoke scope tests plus the full
+195-test suite are GREEN; discovery and confirmation counts are both zero by validator. A fresh
+all-region read again selects the controlled H100 PCIe machine 141956 at $1.96889/h. The combined
+hydrate-plus-load window is 840 seconds with a tight 940-second worker hard stop and no retry. A
+pass authorizes only PG1 G0/G1 discovery anchors; it cannot authorize a confirmation read or matrix.
