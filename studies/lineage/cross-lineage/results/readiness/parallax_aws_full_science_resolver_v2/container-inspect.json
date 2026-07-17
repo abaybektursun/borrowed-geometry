@@ -1,0 +1,243 @@
+[
+    {
+        "Id": "0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f",
+        "Created": "2026-07-17T01:53:31.072224823Z",
+        "Path": "/bin/bash",
+        "Args": [
+            "-lc",
+            "\nset -Eeuo pipefail\npython3 -m pip install --no-cache-dir --report /out/pip-install-report.json -r /out/requirements.lock 2>&1 | tee /out/pip-install.log\npython3 -m pip check | tee /out/pip-check.txt\npython3 -m pip freeze --all | sort > /out/pip-freeze.txt\nMPLBACKEND=Agg python3 - <<\"PY\"\nimport importlib.metadata\nimport json\nimport pathlib\nimport numpy\nimport PIL\nimport torch\nimport torchvision\nimport transformers\nimport accelerate\nimport datasets\nimport sklearn\nimport scipy\nimport matplotlib\nimport zarr\nimport pyarrow\nimport peft\nfrom transformers import AutoProcessor, PaliGemmaForConditionalGeneration\n\nx = torch.tensor([3.0], requires_grad=True)\n(x.square()).sum().backward()\nassert x.grad is not None and x.grad.item() == 6.0\nassert torch.version.cuda == \"13.0\"\nassert torch.cuda.is_available() is False\nexpected = {\n    \"torch\": \"2.13.0\", \"torchvision\": \"0.28.0\", \"transformers\": \"5.5.4\",\n    \"accelerate\": \"1.14.0\", \"datasets\": \"5.0.0\", \"scikit-learn\": \"1.9.0\",\n    \"scipy\": \"1.18.0\", \"numpy\": \"2.5.1\", \"pillow\": \"12.3.0\",\n    \"matplotlib\": \"3.10.8\", \"zarr\": \"3.2.1\", \"pyarrow\": \"25.0.0\",\n    \"peft\": \"0.19.1\",\n}\nobserved = {name: importlib.metadata.version(name) for name in expected}\nassert observed == expected, (observed, expected)\npayload = {\n    \"schema_version\": 1,\n    \"status\": \"GREEN_FULL_SCIENCE_CPU_REHEARSAL\",\n    \"versions\": observed,\n    \"torch_cuda\": torch.version.cuda,\n    \"cuda_available\": torch.cuda.is_available(),\n    \"autograd_gradient\": x.grad.item(),\n    \"paligemma_class\": PaliGemmaForConditionalGeneration.__name__,\n    \"auto_processor_class\": AutoProcessor.__name__,\n}\npathlib.Path(\"/out/cpu-smoke.json\").write_text(json.dumps(payload, indent=2, sort_keys=True) + \"\\n\")\nprint(json.dumps(payload, sort_keys=True))\nPY\n"
+        ],
+        "State": {
+            "Status": "exited",
+            "Running": false,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 0,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-07-17T01:53:36.064745776Z",
+            "FinishedAt": "2026-07-17T01:54:57.125667926Z"
+        },
+        "Image": "sha256:75f3b12f5c640cf0b1c964ed02553b996bd9c14e2f56fcbe6cba2fb20f4c5ba4",
+        "ResolvConfPath": "/var/lib/docker/containers/0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f/hostname",
+        "HostsPath": "/var/lib/docker/containers/0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f/hosts",
+        "LogPath": "/var/lib/docker/containers/0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f/0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f-json.log",
+        "Name": "/parallax-full-science-rehearsal",
+        "RestartCount": 0,
+        "Driver": "overlay2",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "/tmp/parallax-full-science-resolve:/out"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {}
+            },
+            "NetworkMode": "default",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": [],
+            "DnsOptions": [],
+            "DnsSearch": [],
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": [],
+            "BlkioDeviceReadBps": [],
+            "BlkioDeviceWriteBps": [],
+            "BlkioDeviceReadIOps": [],
+            "BlkioDeviceWriteIOps": [],
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": [],
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": [
+                {
+                    "Name": "nofile",
+                    "Hard": 65536,
+                    "Soft": 32768
+                }
+            ],
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/asound",
+                "/proc/acpi",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/sys/firmware",
+                "/sys/devices/virtual/powercap"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/87875ba955b5d6c9a60133980204698ce0dd957492570cf8d33049bcef977c22-init/diff:/var/lib/docker/overlay2/ea8d340cd7c7bad7a9dac2bc37f7addf390f4a4f0ff7ba7836458d97acbea7d2/diff:/var/lib/docker/overlay2/9acca4c0aaba6ba4a22d15641ef331f731ec973adf40c5a1f6694791678e1ae9/diff:/var/lib/docker/overlay2/b9023abf470140350c3001ca0668fa32dd02b6a26ecd1e6070d26968e9fe0e89/diff:/var/lib/docker/overlay2/a38930b6b897065db85f916446d2c7d5a9cfbd3607d6744fa57e0914f52a72cd/diff:/var/lib/docker/overlay2/408643a48afcbd525c0b0c730c5848d1089d767801bf6ff9e04dff808b4773ac/diff:/var/lib/docker/overlay2/4a13de67ad7d622627e8cc94ba36d830e22253c1cfd52f15f9fbf07e9bcecaaf/diff:/var/lib/docker/overlay2/865eb1f4e5f0b3a184fcaf0238a8f15ab016b9ea65766132b4f5bd34249bfcc2/diff:/var/lib/docker/overlay2/a4cf638cc8db4716301e528e558dcd9eab842519f96ba598bf6c426635cb3fee/diff:/var/lib/docker/overlay2/47ddd6be2b5b43862e648b345a88f96704d24b3d06692b629d226a875a2dc948/diff:/var/lib/docker/overlay2/48ae21180cb590b4a0b941e50e02fd46e3d4cfec72278b37baf232ff843fbf65/diff:/var/lib/docker/overlay2/0bf568375654d6515d4076e904840f62fbdef4dbe5fe519a68164b3a7af3f17b/diff:/var/lib/docker/overlay2/8d6c05f7c7b97a869b34cdb6ff9645df9cc8210ba30a18604ea388be58a4c53f/diff:/var/lib/docker/overlay2/54fd525c53c8f06251402496a2e0df5bc55866350f6853394eb9dae2749303ab/diff:/var/lib/docker/overlay2/d649a809f0e7b05ea9f87d3bb3562520832b05ee416f591447999ee463b44958/diff:/var/lib/docker/overlay2/aed699da0615cfb724f2443dcce283647ac4f09ec41b1361c9cc4c951c21dd0c/diff:/var/lib/docker/overlay2/6033c67e0d74229bd7777f4b58475aa2fea5e85a96ea50957de7ff7281c7ac75/diff:/var/lib/docker/overlay2/c2c484b2b0adefbe120d26248a6ce300499a573b349b4f9853a290256b09289f/diff:/var/lib/docker/overlay2/e67032833d8f79cb6a3da19ccbdcd53e0ad864201cd20e15dde4e4266a16c2fd/diff:/var/lib/docker/overlay2/3973cffa9ca9d1a02ba89d89cc41e9b7248c6f5d8a78be6c866cd011d950e218/diff:/var/lib/docker/overlay2/ea83bc7e9272c50e243e6d5989896c157efe2d1b933afcec48c7c60763e425f2/diff:/var/lib/docker/overlay2/23bb60373844a4fa52aaf0302e1bf6631000e61a595f1f896aa86dcd31a92c20/diff:/var/lib/docker/overlay2/025edc6fb13fdcef51beacd38b2a9a21d1f9c8d438603fdd03a1b0b3e6ad5b94/diff:/var/lib/docker/overlay2/6c9d5f87c89b370dfefc84ef85c135b56d6c589b7511a2f1e1eb9e03a536f8ab/diff:/var/lib/docker/overlay2/8230792a8ccd61bdd05825bd9aed6862b196f7a9184798d37d1bb362547b9a85/diff:/var/lib/docker/overlay2/cc14f1aa984ac86906edf87bd1c8f97e876332471efe882b1043011f3ef547d0/diff:/var/lib/docker/overlay2/ea8ac1fa8329aeaad448c20c8e8c37cc14c6ecbf78789aeaa8c42a63a418c125/diff:/var/lib/docker/overlay2/1ecf5fe65a284b548a92d0bebe735d3ed47512aca7c15eaade402fb5b06bbc71/diff:/var/lib/docker/overlay2/b429f24023b997046d83a68b7bd86a3f4420a4677c17e45d6b9659a103a872c7/diff:/var/lib/docker/overlay2/6e82ebed3535946a2cc8e279654f970ad344f4a89c3dc4d2d7eae0204a12d078/diff:/var/lib/docker/overlay2/985e07f8b45eebb35d01c82a4d8d95769dd5a7cf375a9b93005e8d9497281973/diff:/var/lib/docker/overlay2/63e8f4075f0743a4045237f69c4e2fcf4c87dec46d2e5aac5ae71971cf06a042/diff:/var/lib/docker/overlay2/d23427735f523c4aa38f92a6b9e5706486408085be062512cc03cf3bb07639db/diff:/var/lib/docker/overlay2/36883621926d5b5239abb2de74664c67db17f5d4c2a4f442cc48894e0dd43f63/diff:/var/lib/docker/overlay2/0253099adff2cd5e35b8fbb7dad3b1a59cf04f2b53cc50c1a9b9d26968660702/diff:/var/lib/docker/overlay2/4ae228907e003844e7a2dab53d70ebd50512fb722c6b746832de4cbedfc2f387/diff:/var/lib/docker/overlay2/ac4915b1b92a962530ace405f1b82fa4107800f5d3b2b73f91a7f8857561538c/diff:/var/lib/docker/overlay2/a8154d034c7ab1015fb12279c72450382429573096248309733c0c573641affd/diff:/var/lib/docker/overlay2/d08e5d23e50d5e447090dad67eb936b272ebc6a47c8c55a324ce560dc9a4e133/diff:/var/lib/docker/overlay2/bc383e754b5cdea380d996851c5fb60b0cd4141f3020e6a4b649ce42e4185cb1/diff:/var/lib/docker/overlay2/d7ed4b302a758ec43dac3063d3644e8c94ae53b5ca60fcd20c21220c353473fc/diff:/var/lib/docker/overlay2/b33876ebed9299fcbb432eb6b76aaaf52874ad601a3fbb35179eb99d8cf80d6f/diff:/var/lib/docker/overlay2/6f2d1d7a998c2d91d8a12eba0135228ea9547f10494292c8f42e0544cbda808d/diff:/var/lib/docker/overlay2/4858c6d11c33f4854509366e3fa48c24f8882d1c7ab7da88fc5b5f88568dab7b/diff:/var/lib/docker/overlay2/58dce66ba03baeb09eac49f932bc472f4681fde2977fe50f3e857bdd95f68895/diff:/var/lib/docker/overlay2/6dd6a7c009d6455386b869e1d0c4f0c2833f1f5ca52e3b81ce4b64d8899a3714/diff:/var/lib/docker/overlay2/eb274be7cfd8431a75d05342df4f645a1e77341732b498ae3ce13443e27f918c/diff:/var/lib/docker/overlay2/96f4af486ec02fd6642c6ea64fe38af98908173e7db86ed785b2baf8a0bec7ee/diff:/var/lib/docker/overlay2/bdeb5279467a10c22cb24d23299b0f5404a02f6209ca8d7442c7719b0527d61c/diff:/var/lib/docker/overlay2/206e94a7e59058dc4096e4904bad7cd242847c10fa309224621a1a92c7b85539/diff:/var/lib/docker/overlay2/71f4b35b059a766041a8cf955a04e3ba09fa92185e3077fa2a8441669ee8dac4/diff:/var/lib/docker/overlay2/8742ed559e27ba777480e241c524a436fa4f3d673d85928da1bdc9804b8e1b3d/diff:/var/lib/docker/overlay2/c965babbb5989c537415d700ca6b2a3624ce1eda7a547740fe0ac94c55968121/diff:/var/lib/docker/overlay2/52961d14c1a11047187021ab77883571e331a63e03bafcb429cb2e2516453370/diff:/var/lib/docker/overlay2/8de93882ca136c108dfed5da42351d7bdd4ac2d13b0f86e1e688933c7ab43f96/diff:/var/lib/docker/overlay2/06f3d4a1ae3f1a1dcd9ccad0b6434bbb68667e6516935fd754555d8c7ce5e959/diff:/var/lib/docker/overlay2/944fe0fb9897ebe14c274db7becb147d9c25a460a87b6c6ab7b9f38c0d5e73d6/diff:/var/lib/docker/overlay2/017ce2e736225c498d42e3a398a0d584a7dbb9b1371ec880426886b1c3ff38b8/diff:/var/lib/docker/overlay2/2131705075fc32141e7a9bb8be1200c253aa0346d2426318ac320b2a90be0275/diff:/var/lib/docker/overlay2/47a7170b0a6036dafaf2834fcc263956c22e7b7cd34f4b55aaae4768332462dc/diff:/var/lib/docker/overlay2/0cb33d5770fa2a5e547885d9871b07a1f697f293389a9589316983bebaf13d43/diff",
+                "MergedDir": "/var/lib/docker/overlay2/87875ba955b5d6c9a60133980204698ce0dd957492570cf8d33049bcef977c22/merged",
+                "UpperDir": "/var/lib/docker/overlay2/87875ba955b5d6c9a60133980204698ce0dd957492570cf8d33049bcef977c22/diff",
+                "WorkDir": "/var/lib/docker/overlay2/87875ba955b5d6c9a60133980204698ce0dd957492570cf8d33049bcef977c22/work"
+            },
+            "Name": "overlay2"
+        },
+        "SizeRw": 659121682,
+        "SizeRootFs": 9319692564,
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "/tmp/parallax-full-science-resolve",
+                "Destination": "/out",
+                "Mode": "",
+                "RW": true,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "0670424b564b",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/opt/instance-tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "IMAGE_TYPE=vast",
+                "DATA_DIRECTORY=/workspace",
+                "WORKSPACE=/workspace",
+                "PIP_BREAK_SYSTEM_PACKAGES=1",
+                "DEBIAN_FRONTEND=noninteractive",
+                "PYTHONUNBUFFERED=1",
+                "TCLLIBPATH=/usr/lib/tcltk/default",
+                "NVIDIA_DRIVER_CAPABILITIES=all",
+                "UV_CACHE_DIR=/.uv/cache",
+                "UV_NO_CACHE=1",
+                "UV_LINK_MODE=copy",
+                "UV_PYTHON_BIN_DIR=/.uv/python_bin",
+                "UV_PYTHON_INSTALL_DIR=/.uv/python_install",
+                "PYTHON_VERSION=3.12"
+            ],
+            "Cmd": [
+                "-lc",
+                "\nset -Eeuo pipefail\npython3 -m pip install --no-cache-dir --report /out/pip-install-report.json -r /out/requirements.lock 2>&1 | tee /out/pip-install.log\npython3 -m pip check | tee /out/pip-check.txt\npython3 -m pip freeze --all | sort > /out/pip-freeze.txt\nMPLBACKEND=Agg python3 - <<\"PY\"\nimport importlib.metadata\nimport json\nimport pathlib\nimport numpy\nimport PIL\nimport torch\nimport torchvision\nimport transformers\nimport accelerate\nimport datasets\nimport sklearn\nimport scipy\nimport matplotlib\nimport zarr\nimport pyarrow\nimport peft\nfrom transformers import AutoProcessor, PaliGemmaForConditionalGeneration\n\nx = torch.tensor([3.0], requires_grad=True)\n(x.square()).sum().backward()\nassert x.grad is not None and x.grad.item() == 6.0\nassert torch.version.cuda == \"13.0\"\nassert torch.cuda.is_available() is False\nexpected = {\n    \"torch\": \"2.13.0\", \"torchvision\": \"0.28.0\", \"transformers\": \"5.5.4\",\n    \"accelerate\": \"1.14.0\", \"datasets\": \"5.0.0\", \"scikit-learn\": \"1.9.0\",\n    \"scipy\": \"1.18.0\", \"numpy\": \"2.5.1\", \"pillow\": \"12.3.0\",\n    \"matplotlib\": \"3.10.8\", \"zarr\": \"3.2.1\", \"pyarrow\": \"25.0.0\",\n    \"peft\": \"0.19.1\",\n}\nobserved = {name: importlib.metadata.version(name) for name in expected}\nassert observed == expected, (observed, expected)\npayload = {\n    \"schema_version\": 1,\n    \"status\": \"GREEN_FULL_SCIENCE_CPU_REHEARSAL\",\n    \"versions\": observed,\n    \"torch_cuda\": torch.version.cuda,\n    \"cuda_available\": torch.cuda.is_available(),\n    \"autograd_gradient\": x.grad.item(),\n    \"paligemma_class\": PaliGemmaForConditionalGeneration.__name__,\n    \"auto_processor_class\": AutoProcessor.__name__,\n}\npathlib.Path(\"/out/cpu-smoke.json\").write_text(json.dumps(payload, indent=2, sort_keys=True) + \"\\n\")\nprint(json.dumps(payload, sort_keys=True))\nPY\n"
+            ],
+            "Image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "/bin/bash"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "maintainer": "Vast.ai Inc <contact@vast.ai>",
+                "org.opencontainers.image.base.digest": "sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+                "org.opencontainers.image.description": "Base image suitable for Vast.ai.",
+                "org.opencontainers.image.revision": "runtime-cuda13-build-v1-20260717T010806Z",
+                "org.opencontainers.image.source": "https://github.com/vastai/",
+                "org.opencontainers.image.title": "parallax-cuda13-runtime",
+                "org.opencontainers.image.version": "24.04"
+            }
+        },
+        "NetworkSettings": {
+            "Bridge": "",
+            "SandboxID": "d21c334487605ee21513e8da84c59bb091bef5b4e4ff805b12f8aee9829bcf76",
+            "SandboxKey": "/var/run/docker/netns/d21c33448760",
+            "Ports": {},
+            "HairpinMode": false,
+            "LinkLocalIPv6Address": "",
+            "LinkLocalIPv6PrefixLen": 0,
+            "SecondaryIPAddresses": null,
+            "SecondaryIPv6Addresses": null,
+            "EndpointID": "",
+            "Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "IPAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "MacAddress": "",
+            "Networks": {
+                "bridge": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "MacAddress": "",
+                    "NetworkID": "39f207a1172e6fdf551de46f89cb350a4af7aa0ea1cdfaa4f6fa2341d9919855",
+                    "EndpointID": "",
+                    "Gateway": "",
+                    "IPAddress": "",
+                    "IPPrefixLen": 0,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DriverOpts": null,
+                    "DNSNames": null
+                }
+            }
+        }
+    }
+]

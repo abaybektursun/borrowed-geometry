@@ -529,3 +529,25 @@ The fix adds the missing explicit start and two regression tests: create must pr
 must precede inspect, publishing remains forbidden, shell syntax must parse, the full lock hash must
 be present, and both shutdown backstops must remain. This is a mechanical pre-science repair; the
 failed attempt is preserved and is not interpreted as evidence about the dependency lock.
+
+## 2026-07-17 01:56 UTC — full scientific dependency lock rehearses GREEN on CPU
+
+Status: `GREEN_FULL_SCIENCE_CPU_REHEARSAL`
+
+The corrected disposable rehearsal applied the full 17-package top-level lock to the live-qualified
+CUDA core. Pip made 31 installs or changes: nine requested packages/upgrades and 22 transitives. The
+only notable replacement beyond the requested versions was `fsspec` 2026.6.0 → 2026.4.0, required by
+Datasets 5.0.0. Strict `pip check` is green. Torchvision, Datasets, scikit-learn, SciPy, Matplotlib,
+Zarr, PyArrow, PaliGemma, PEFT, and every frozen top-level version imported at the exact registered
+version. CPU autograd returned gradient 6.0; Torch retained CUDA build 13.0 with CUDA unavailable on
+the CPU host as expected.
+
+The source lock and the comment-stripped lock used inside the container differ only by comments and
+blank lines; their normalized pin sets are byte-identical at SHA-256
+`fb23f8959892e0b29cd5e4dd861ee2ab7e8047278231eb0a62d9dc09458dff4f`.
+The disposable writable layer was 659,121,682 bytes, taking rootfs from 8.66 GB to 9.32 GB. No image
+was pushed, and there were no GPU, model, or dataset reads. The instance exited zero, terminated,
+its independent reaper was removed afterward, and PARALLAX AWS compute returned to zero.
+
+This authorizes an immutable full-image build on bounded AWS CPU. It still does not authorize a Vast
+worker, H100, model/data cache read, training cell, or scientific claim.
