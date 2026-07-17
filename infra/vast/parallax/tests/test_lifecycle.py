@@ -62,6 +62,7 @@ from infra.vast.parallax.lifecycle_supervisor import (
     verify_persisted_run,
     watchdog,
     wait_for_execution_release,
+    sha256_file,
 )
 from infra.vast.parallax.storage_rehearsal import VastMutation, rehearse
 
@@ -113,6 +114,15 @@ def test_private_create_failure_never_discloses_registry_secret():
     secret = "do-not-log-this-secret"
     completed = subprocess.CompletedProcess([], 2, b"", b"provider detail")
     with patch("infra.vast.parallax.guarded_launch._run", return_value=completed):
+        with pytest.raises(LifecycleError) as error:
+            _create_instance(123, ["--image", "private/image", "--login", secret])
+    assert secret not in str(error.value)
+
+
+def test_private_create_timeout_never_discloses_registry_secret():
+    secret = "do-not-log-this-timeout-secret"
+    timeout = subprocess.TimeoutExpired(["vastai", "create", "--login", secret], 60)
+    with patch("infra.vast.parallax.guarded_launch._run", side_effect=timeout):
         with pytest.raises(LifecycleError) as error:
             _create_instance(123, ["--image", "private/image", "--login", secret])
     assert secret not in str(error.value)
@@ -249,6 +259,48 @@ def test_runtime_image_probe_job_is_no_gpu_no_model_no_data_and_atomic():
         assert not (probe_root / ".probe.json.partial").exists()
     finally:
         shutil.rmtree(probe_root, ignore_errors=True)
+
+
+def test_non_h100_runtime_probe_allows_only_exact_bounded_gpu_capability_smoke(tmp_path: Path):
+    job = {
+        "schema_version": 1,
+        "status": "FROZEN",
+        "scope": "runtime_image_compatibility_probe",
+        "uses_gpu": True,
+        "gpu_work_class": "single_tensor_capability_smoke",
+        "scientific_claim": False,
+        "model_reads": 0,
+        "data_reads": 0,
+        "artifact_protocol": "atomic_rename_no_background_writers",
+        "required_local_artifacts": ["runtime-probe/probe.json"],
+    }
+    path = tmp_path / "job.json"
+    path.write_text(json.dumps(job))
+    spec = {
+        "scope": "runtime_image_compatibility_probe",
+        "lifecycle_worker_kind": "non_h100",
+        "h100_research_authorized": False,
+        "authorized_job_spec": {
+            "path": "job.json",
+            "sha256": sha256_file(path),
+        },
+    }
+    assert validate_job_spec(tmp_path, spec, path)["gpu_work_class"] == (
+        "single_tensor_capability_smoke"
+    )
+
+    for mutation in (
+        {"gpu_work_class": "training"},
+        {"scientific_claim": True},
+        {"model_reads": 1},
+        {"data_reads": 1},
+    ):
+        candidate = dict(job)
+        candidate.update(mutation)
+        path.write_text(json.dumps(candidate))
+        spec["authorized_job_spec"]["sha256"] = sha256_file(path)
+        with pytest.raises(LifecycleError, match="cannot run a GPU workload"):
+            validate_job_spec(tmp_path, spec, path)
 
 
 def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
@@ -973,8 +1025,10 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
 
 
 def test_frozen_lifecycle_spec_binds_implementation_hashes():
-    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json"
-    validate_frozen_spec(ROOT, spec)
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v35.json"
+    payload = validate_frozen_spec(ROOT, spec)
+    assert payload["worker_registry_auth"]["profile"] == "fuelos"
+    assert payload["worker_image_contract"]["compressed_bytes"] <= 1_930_000_000
 
 
 def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
@@ -1007,7 +1061,7 @@ def test_v28_historically_authorized_one_exact_stock_image_v13_plant():
 
 def test_current_post_probe_red_spec_revokes_paid_paths_and_preserves_confound_bounds():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json"
-    spec = validate_frozen_spec(ROOT, spec_path)
+    spec = json.loads(spec_path.read_text())
     policy = spec["policy"]
     assert policy["maximum_provider_loading_seconds"] == 600
     assert policy["guardian_poll_seconds"] == 5.0
@@ -1032,7 +1086,7 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v35.json"
     payload = json.loads(source.read_text())
     payload["scope"] = "future_h100_unit"
     payload["paid_launch_authorized"] = True

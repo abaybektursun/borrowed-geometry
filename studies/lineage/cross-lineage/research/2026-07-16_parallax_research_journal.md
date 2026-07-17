@@ -317,3 +317,38 @@ Transformers + PEFT + safetensors closure against this exact base, followed by a
 class smoke and exact compressed-size measurement. No H100 is authorized yet.
 
 Evidence: `results/readiness/parallax_aws_runtime_base_inspect_v3/`.
+
+## 2026-07-17 00:15 UTC — compact runtime built in AWS and one bounded Vast probe frozen
+
+Status: `GREEN_REGISTRY_BUILD_PENDING_VAST_RUNTIME_ADJUDICATION`
+
+Five bounded CPU-only AWS build iterations produced an immutable compact runtime image without
+using the laptop for containers or substantive computation. Every builder used the literal
+`fuelos` profile, streamed logs to versioned private S3, required an independently armed EC2
+termination schedule before payload release, shut itself down after durable results, and returned
+PARALLAX-tagged AWS instances to zero.
+
+The final candidate is pinned at
+`sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd`.
+It is 1,925,654,692 compressed bytes, 36.61% smaller than the rejected public image, with no
+single 2.87 GB layer. Exact Python requirements are present. CPU import is honestly VOID because
+the CUDA Torch wheel requires NVIDIA runtime libraries unavailable on the CPU builder; only a
+real Vast NVIDIA host can adjudicate linkage. ECR scanning completed and reported 80 critical,
+257 high, 314 medium, 20 low, and 5 undefined inherited/unadjudicated findings. No security claim
+is made.
+
+Lifecycle v35 now resolves an expiring ECR credential only in memory through AWS profile `fuelos`,
+never stores it, suppresses it from create failures and timeouts, and rejects every other registry
+auth contract. The full PARALLAX Vast suite is green at 116 tests. Vast was at zero instances at
+freeze time. Execution freeze v52 authorizes exactly one all-region cheapest suitable non-H100
+probe: command/import checks plus one two-element CUDA forward/backward tensor. It authorizes no
+H100, weights, data, training, scientific claim, or retry. The one-shot claim is absent.
+
+Frozen artifacts:
+
+- `config/parallax_vast_lifecycle_spec_v35.json`
+- `config/parallax_runtime_image_probe_job_v2.json`
+- `config/parallax_execution_freeze_v52.json`
+- `results/readiness/parallax_runtime_minimal_ecr_registry_v1.json`
+- `results/readiness/parallax_runtime_image_probe_market_preflight_v2.json`
+- `results/readiness/parallax_runtime_image_probe_preauthorization_v2.json`

@@ -1,0 +1,7 @@
+torch 2.13.0 requires cuda-bindings, which is not installed.
+torch 2.13.0 requires cuda-toolkit, which is not installed.
+torch 2.13.0 requires nvidia-cudnn-cu13, which is not installed.
+torch 2.13.0 requires nvidia-cusparselt-cu13, which is not installed.
+torch 2.13.0 requires nvidia-nccl-cu13, which is not installed.
+torch 2.13.0 requires nvidia-nvshmem-cu13, which is not installed.
+torch 2.13.0 requires triton, which is not installed.

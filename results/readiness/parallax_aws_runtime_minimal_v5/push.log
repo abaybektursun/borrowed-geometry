@@ -1,0 +1,111 @@
+The push refers to repository [769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal]
+eafa6ce2ae83: Preparing
+191d24125e0b: Preparing
+e80b0c6f6dee: Preparing
+e9e69df833b0: Preparing
+6f9df62ae198: Preparing
+5a2e5e32ecb2: Preparing
+597297c93f34: Preparing
+94eb58f68fb0: Preparing
+0d1003785f1f: Preparing
+105640b2a669: Preparing
+39207f46dee7: Preparing
+de0bdef0a58c: Preparing
+42e122f81080: Preparing
+447b0490942e: Preparing
+027e48720edc: Preparing
+5c666510a78b: Preparing
+fbd086c10ce5: Preparing
+d9b03d729d61: Preparing
+443de13af05d: Preparing
+74e620e37eba: Preparing
+cb8206f837f6: Preparing
+98d1e7e29bb8: Preparing
+b1888ad3cda6: Preparing
+2914ef57a52e: Preparing
+2e4b29eff3af: Preparing
+1a30ec02f8ba: Preparing
+55fa30bcdb41: Preparing
+71f7f766f64f: Preparing
+34a283ea97a2: Preparing
+3ea530145cb6: Preparing
+9f1351a73fa2: Preparing
+d73b21c1e862: Preparing
+c55f1b5cf4cc: Preparing
+5f70bf18a086: Preparing
+af8fa40b5de6: Preparing
+3850a8e8944b: Preparing
+7e6f190098b9: Preparing
+98effb2dfe85: Preparing
+5a2e5e32ecb2: Waiting
+597297c93f34: Waiting
+94eb58f68fb0: Waiting
+0d1003785f1f: Waiting
+105640b2a669: Waiting
+39207f46dee7: Waiting
+de0bdef0a58c: Waiting
+42e122f81080: Waiting
+447b0490942e: Waiting
+027e48720edc: Waiting
+5c666510a78b: Waiting
+fbd086c10ce5: Waiting
+d9b03d729d61: Waiting
+443de13af05d: Waiting
+74e620e37eba: Waiting
+cb8206f837f6: Waiting
+98d1e7e29bb8: Waiting
+b1888ad3cda6: Waiting
+2914ef57a52e: Waiting
+2e4b29eff3af: Waiting
+1a30ec02f8ba: Waiting
+55fa30bcdb41: Waiting
+71f7f766f64f: Waiting
+34a283ea97a2: Waiting
+3ea530145cb6: Waiting
+9f1351a73fa2: Waiting
+d73b21c1e862: Waiting
+c55f1b5cf4cc: Waiting
+5f70bf18a086: Waiting
+af8fa40b5de6: Waiting
+3850a8e8944b: Waiting
+7e6f190098b9: Waiting
+98effb2dfe85: Waiting
+e9e69df833b0: Layer already exists
+6f9df62ae198: Layer already exists
+e80b0c6f6dee: Layer already exists
+597297c93f34: Layer already exists
+5a2e5e32ecb2: Layer already exists
+94eb58f68fb0: Layer already exists
+105640b2a669: Layer already exists
+0d1003785f1f: Layer already exists
+39207f46dee7: Layer already exists
+de0bdef0a58c: Layer already exists
+42e122f81080: Layer already exists
+447b0490942e: Layer already exists
+027e48720edc: Layer already exists
+5c666510a78b: Layer already exists
+fbd086c10ce5: Layer already exists
+d9b03d729d61: Layer already exists
+74e620e37eba: Layer already exists
+443de13af05d: Layer already exists
+cb8206f837f6: Layer already exists
+98d1e7e29bb8: Layer already exists
+b1888ad3cda6: Layer already exists
+2914ef57a52e: Layer already exists
+2e4b29eff3af: Layer already exists
+1a30ec02f8ba: Layer already exists
+eafa6ce2ae83: Pushed
+34a283ea97a2: Layer already exists
+55fa30bcdb41: Layer already exists
+3ea530145cb6: Layer already exists
+71f7f766f64f: Layer already exists
+9f1351a73fa2: Layer already exists
+d73b21c1e862: Layer already exists
+c55f1b5cf4cc: Layer already exists
+5f70bf18a086: Layer already exists
+af8fa40b5de6: Layer already exists
+3850a8e8944b: Layer already exists
+7e6f190098b9: Layer already exists
+98effb2dfe85: Layer already exists
+191d24125e0b: Pushed
+torch213-min-v5-20260716T235745Z: digest: sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd size: 8291

@@ -808,10 +808,14 @@ def _create_instance(offer_id: int, arguments: list[str]) -> dict[str, Any]:
     # check=True here: CalledProcessError stringifies the command and would
     # disclose the expiring credential. Provider stderr is intentionally not
     # included in the fail-closed error either.
-    completed = _run(
-        ["vastai", "create", "instance", str(offer_id), *arguments, "--raw"],
-        check=False,
-    )
+    try:
+        completed = _run(
+            ["vastai", "create", "instance", str(offer_id), *arguments, "--raw"],
+            check=False,
+            timeout_seconds=60,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise LifecycleError(f"Vast instance creation failed for offer {offer_id}") from None
     if completed.returncode != 0:
         raise LifecycleError(f"Vast instance creation failed for offer {offer_id}")
     payload = _json_output(completed)
@@ -1133,7 +1137,16 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
     if job_spec.get("scope") != spec.get("scope"):
         raise LifecycleError("job scope is not authorized by lifecycle freeze")
     if spec.get("h100_research_authorized") is not True and job_spec.get("uses_gpu") is not False:
-        raise LifecycleError("non-research lifecycle scope cannot run a GPU workload")
+        bounded_runtime_smoke = (
+            spec.get("scope") == "runtime_image_compatibility_probe"
+            and spec.get("lifecycle_worker_kind") == "non_h100"
+            and job_spec.get("gpu_work_class") == "single_tensor_capability_smoke"
+            and job_spec.get("scientific_claim") is False
+            and int(job_spec.get("model_reads", -1)) == 0
+            and int(job_spec.get("data_reads", -1)) == 0
+        )
+        if not bounded_runtime_smoke:
+            raise LifecycleError("non-research lifecycle scope cannot run a GPU workload")
     if job_spec.get("artifact_protocol") != "atomic_rename_no_background_writers":
         raise LifecycleError(
             "job must guarantee atomic artifact publication and no writers after foreground exit"
