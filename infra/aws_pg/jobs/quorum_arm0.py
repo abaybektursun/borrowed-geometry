@@ -68,7 +68,7 @@ def main():
     # base decoder state-dict once
     from infra.pg import inherit_pg1 as IP
     from infra.pg.entities import resolve_submodule_paths
-    base_model, _proc = IP.load_pg1(sha=base_sha)
+    base_model, _proc = IP.load_pg1(device="cpu", sha=base_sha)   # CPU box, no GPU
     base_lm = base_model.get_submodule(resolve_submodule_paths(base_model)["language_model"])
     base_sd = {k: v.detach().cpu().clone() for k, v in base_lm.state_dict().items()}
     del base_model, base_lm
