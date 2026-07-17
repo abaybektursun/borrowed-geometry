@@ -218,10 +218,20 @@ def main():
         layers = sorted(int(L) for L in pl)
         ranks = sorted(int(r) for r in pl[str(layers[0]) if str(layers[0]) in pl else layers[0]]
                        ["certification"]["per_rank"])
+        n_dead = 0
         for L in layers:
-            per = pl[str(L) if str(L) in pl else L]["certification"]["per_rank"]
+            cert = pl[str(L) if str(L) in pl else L]["certification"]
+            per = cert["per_rank"]
             ys = [per[str(r) if str(r) in per else r]["mean_overlap"] for r in ranks]
-            ax.plot(ranks, ys, "-", alpha=0.55, lw=1, color=plt.cm.viridis(L / max(layers, default=1)))
+            dead = not cert.get("certified_ranks")
+            n_dead += int(dead)
+            # layers that certify at NO rank are the headline — draw them red, not buried in viridis
+            ax.plot(ranks, ys, "-", alpha=0.85 if dead else 0.45,
+                    lw=1.8 if dead else 1.0,
+                    color=OI["vermillion"] if dead else plt.cm.viridis(L / max(layers, default=1)),
+                    zorder=3 if dead else 2)
+        ax.plot([], [], "-", color=OI["vermillion"], lw=1.8,
+                label=f"certifies at NO rank ({n_dead}/{len(layers)} layers)")
         ax.plot(ranks, [r / 2048 for r in ranks], "k--", lw=1.2, label="Haar floor r/d (chance)")
         ax.axhline(qcert.get("cert_tol", 0.9), color=OI["vermillion"], ls=":", lw=1.5,
                    label=f"certification floor ({qcert.get('cert_tol', 0.9)})")
