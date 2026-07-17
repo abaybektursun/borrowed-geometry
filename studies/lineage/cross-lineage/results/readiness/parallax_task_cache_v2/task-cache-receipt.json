@@ -1,0 +1,58 @@
+{
+  "created_utc": "2026-07-17T03:28:06.369989+00:00",
+  "failure": {
+    "message": "task materialization command failed:   return _parse_repo_body(location, type_, raw=raw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_hf_uris.py\", line 617, in _parse_repo_body\n    raise HfUriError(uri=raw, msg=f\"Repository id must be 'namespace/name', got '{repo_id}'.\")\nhuggingface_hub.errors.HfUriError: Invalid HF URI 'hf://datasets/beans@27aa014ce09b193e1a6f58112d4a66e0eddb69c5/.huggingface.yaml'. Repository id mu",
+    "type": "TaskCacheError"
+  },
+  "gpu_work": false,
+  "model_reads": 0,
+  "progress": {
+    "commands": [
+      {
+        "arguments": [
+          "/usr/bin/python3",
+          "-m",
+          "infra.vast.parallax.materialize_tasks",
+          "--data-config",
+          "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+          "--task-config",
+          "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+          "--root",
+          "/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v2"
+        ],
+        "elapsed_seconds": 3.4133164221420884,
+        "returncode": 1,
+        "stderr_tail": "Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/opt/parallax/infra/vast/parallax/materialize_tasks.py\", line 441, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/opt/parallax/infra/vast/parallax/materialize_tasks.py\", line 433, in main\n    materialize_external(bank, data)\n  File \"/opt/parallax/infra/vast/parallax/materialize_tasks.py\", line 154, in materialize_external\n    dataset = load_dataset(\n              ^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/datasets/load.py\", line 1698, in load_dataset\n    builder_instance = load_dataset_builder(\n                       ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/datasets/load.py\", line 1325, in load_dataset_builder\n    dataset_module = dataset_module_factory(\n                     ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/datasets/load.py\", line 1217, in dataset_module_factory\n    raise e1 from None\n  File \"/usr/local/lib/python3.12/dist-packages/datasets/load.py\", line 1192, in dataset_module_factory\n    ).get_module()\n      ^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/datasets/load.py\", line 608, in get_module\n    standalone_yaml_path = cached_path(\n                           ^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/datasets/utils/file_utils.py\", line 180, in cached_path\n    ).resolve_path(url_or_filename)\n      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/huggingface_hub/hf_file_system.py\", line 305, in resolve_path\n    parsed = parse_hf_uri(f\"{constants.HF_PROTOCOL}{path}\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_hf_uris.py\", line 319, in parse_hf_uri\n    return _parse_repo_body(location, type_, raw=raw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_hf_uris.py\", line 617, in _parse_repo_body\n    raise HfUriError(uri=raw, msg=f\"Repository id must be 'namespace/name', got '{repo_id}'.\")\nhuggingface_hub.errors.HfUriError: Invalid HF URI 'hf://datasets/beans@27aa014ce09b193e1a6f58112d4a66e0eddb69c5/.huggingface.yaml'. Repository id must be 'namespace/name', got 'beans'.\n",
+        "stdout_tail": ""
+      }
+    ],
+    "run_id": "parallax-task-cache-v2",
+    "schema_version": 1,
+    "source_checks": [
+      {
+        "match": true,
+        "path": "/opt/parallax/infra/vast/parallax/materialize_tasks.py",
+        "sha256": "d7a8ffb1ee7be2dfb6c54487625e7dfd5039f226cb501da8655c312381333c87"
+      },
+      {
+        "match": true,
+        "path": "/opt/parallax/infra/vast/parallax/audit_task_bank.py",
+        "sha256": "8e35bfa6bc5a65f891680dd506f9fea13f58e35f0fc5ff972b990e5f4ec710d7"
+      },
+      {
+        "match": true,
+        "path": "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+        "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"
+      },
+      {
+        "match": true,
+        "path": "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+        "sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"
+      }
+    ],
+    "status": "MATERIALIZE_COMMAND_FINISHED"
+  },
+  "schema_version": 1,
+  "staging_cleaned": false,
+  "status": "RED"
+}

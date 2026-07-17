@@ -1,0 +1,82 @@
+schema_version: 1
+program: parallax
+status: runtime_namespace_compatibility_overlay
+freeze_id: parallax-truth-sprint-data-v1
+authored: 2026-07-17
+task_manifest: ../tasks/parallax_tasks_v1.yaml
+identity_config: parallax_truth_sprint_data_v1.yaml
+
+global:
+  seed: 20260715
+  image_mode: RGB
+  image_size: [224, 224]
+  encoding: PNG
+  item_id: sha256_of_canonical_semantics_and_source_identity
+  deduplication: exact_image_sha256_plus_canonical_semantic_hash
+  split_assignment: source_native_when_available_else_sha256_modulo
+  confirmation_hashes_sealed: true
+  exact_prompts_in_item_manifest: true
+  lineage_token_ids_generated_after_processor_parity_gate: true
+
+sources:
+  hf_beans_pinned:
+    provider: huggingface
+    repo: beans
+    load_repo: AI-Lab-Makerere/beans
+    revision: 27aa014ce09b193e1a6f58112d4a66e0eddb69c5
+    license: MIT
+    source_splits: {train: train, discovery_eval: validation, confirmation_eval: test}
+    per_class: {train: 64, discovery_eval: 32, confirmation_eval: 32}
+    labels: [angular_leaf_spot, bean_rust, healthy]
+  hf_fashion_mnist_pinned:
+    provider: huggingface
+    repo: zalando-datasets/fashion_mnist
+    load_repo: zalando-datasets/fashion_mnist
+    revision: 531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2
+    license: MIT
+    source_splits: {train: train, discovery_eval: train, confirmation_eval: test}
+    hash_partition_train_discovery: true
+    per_class: {train: 32, discovery_eval: 16, confirmation_eval: 16}
+    labels: [t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot]
+  synthetic_shapes_v1:
+    provider: deterministic_generator
+    code: infra/vast/parallax/materialize_tasks.py
+    license: CC0-1.0
+    generator_version: 1
+    counts_per_candidate: {train: 256, discovery_eval: 128, confirmation_eval: 128}
+    split_seed_domains: [shape_train_v1, shape_discovery_v1, shape_confirmation_v1]
+  synthetic_nonce_facts_v1:
+    provider: deterministic_generator
+    code: infra/vast/parallax/materialize_tasks.py
+    license: CC0-1.0
+    generator_version: 1
+    counts: {train: 256, discovery_eval: 128, confirmation_eval: 128}
+    entity_and_template_firewall: true
+  synthetic_nonce_images_v1:
+    provider: deterministic_generator
+    code: infra/vast/parallax/materialize_tasks.py
+    license: CC0-1.0
+    generator_version: 1
+    counts: {train: 256, discovery_eval: 128, confirmation_eval: 128}
+    symbol_and_nonce_firewall: true
+  synthetic_interface_v1:
+    provider: deterministic_generator
+    code: infra/vast/parallax/materialize_tasks.py
+    license: CC0-1.0
+    generator_version: 1
+    counts_per_candidate: {train: 256, discovery_eval: 128, confirmation_eval: 128}
+    semantic_bank_shared_across_interface_views: true
+
+outputs:
+  root: studies/lineage/cross-lineage/data/parallax_tasks_v1
+  item_manifest: manifests/items.jsonl
+  split_summary: manifests/splits.json
+  content_manifest: manifests/content.json
+  confirmation_seal: manifests/confirmation.sha256
+  local_payload_git_policy: ignored_payload_manifest_tracked
+
+compatibility_boundary:
+  only_change: resolve_legacy_beans_loader_alias_to_canonical_namespaced_repository
+  provenance_repo_string_preserved: beans
+  content_manifest_identity_hash_uses: parallax_truth_sprint_data_v1.yaml
+  expected_item_and_manifest_bytes: unchanged

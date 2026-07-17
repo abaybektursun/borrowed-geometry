@@ -42,9 +42,12 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/__init__.py",
     "infra/vast/parallax/artifacts.py",
     "infra/vast/parallax/cache_audit.py",
+    "infra/vast/parallax/audit_task_bank.py",
+    "infra/vast/parallax/materialize_tasks.py",
     "infra/vast/parallax/task_cache_job.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
+    "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {

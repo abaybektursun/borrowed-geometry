@@ -152,7 +152,7 @@ def materialize_external(bank: Bank, data: dict[str, Any]) -> None:
     for split, source_split in beans["source_splits"].items():
         per_class = int(beans["per_class"][split])
         dataset = load_dataset(
-            beans["repo"],
+            beans.get("load_repo", beans["repo"]),
             split=source_split,
             streaming=True,
             revision=beans["revision"],
@@ -184,7 +184,8 @@ def materialize_external(bank: Bank, data: dict[str, Any]) -> None:
     train_count = int(fashion["per_class"]["train"])
     discovery_count = int(fashion["per_class"]["discovery_eval"])
     source_train = load_dataset(
-        fashion["repo"], split="train", streaming=True, revision=fashion["revision"]
+        fashion.get("load_repo", fashion["repo"]),
+        split="train", streaming=True, revision=fashion["revision"]
     )
     selected = _take_per_class(
         source_train,
@@ -212,7 +213,8 @@ def materialize_external(bank: Bank, data: dict[str, Any]) -> None:
         )
     confirmation_count = int(fashion["per_class"]["confirmation_eval"])
     source_test = load_dataset(
-        fashion["repo"], split="test", streaming=True, revision=fashion["revision"]
+        fashion.get("load_repo", fashion["repo"]),
+        split="test", streaming=True, revision=fashion["revision"]
     )
     for source_index, row in _take_per_class(
         source_test,
@@ -421,6 +423,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-config", type=Path, required=True)
     parser.add_argument("--task-config", type=Path, required=True)
+    parser.add_argument("--identity-data-config", type=Path)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
@@ -432,7 +435,7 @@ def main() -> int:
     bank = Bank(args.root, data["global"])
     materialize_external(bank, data)
     materialize_synthetic(bank, data)
-    content = bank.finish(args.data_config, args.task_config)
+    content = bank.finish(args.identity_data_config or args.data_config, args.task_config)
     print(json.dumps(content, indent=2, sort_keys=True))
     return 0
 

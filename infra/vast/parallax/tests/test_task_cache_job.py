@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from infra.vast.parallax.task_cache_job import TaskCacheError, materialize, validate_task_cache_spec
 from infra.vast.parallax import guarded_launch
@@ -67,12 +68,17 @@ def _fixture(tmp_path: Path) -> tuple[dict, Path]:
         "progress_path": str(tmp_path / "receipts" / "progress.json"),
         "hf_cache_root": str(tmp_path / "hf"),
         "data_config": str(source_paths[0]),
+        "identity_data_config": str(source_paths[0]),
         "task_config": str(source_paths[1]),
         "materialize_timeout_seconds": 10,
         "audit_timeout_seconds": 10,
         "maximum_payload_bytes": 50_000_000,
         "source_bindings": [
             {"path": str(path), "sha256": _digest(path)} for path in source_paths
+        ],
+        "dataset_metadata": [
+            {"repo": "owner/beans", "revision": "a" * 40},
+            {"repo": "owner/fashion", "revision": "b" * 40},
         ],
         "expected": {
             "content_sha256": _digest(content),
@@ -122,3 +128,20 @@ def test_task_gateway_label_matches_exact_local_reaper_identity():
     body = source[start:end]
     assert '"--label", f"parallax-guard-{run_id}"' in body
     assert '"--label", f"parallax-task-cache-{run_id}"' not in body
+
+
+def test_v2_data_overlay_changes_only_runtime_repository_resolution():
+    root = Path(__file__).resolve().parents[4]
+    config_root = root / "studies/lineage/cross-lineage/config/data"
+    v1 = yaml.safe_load((config_root / "parallax_truth_sprint_data_v1.yaml").read_text())
+    v2 = yaml.safe_load((config_root / "parallax_truth_sprint_data_v2.yaml").read_text())
+    assert v2["sources"]["hf_beans_pinned"]["repo"] == "beans"
+    assert v2["sources"]["hf_beans_pinned"]["load_repo"] == "AI-Lab-Makerere/beans"
+    assert v2["sources"]["hf_beans_pinned"]["revision"] == v1["sources"]["hf_beans_pinned"]["revision"]
+    for source in v2["sources"].values():
+        source.pop("load_repo", None)
+    for key in ("identity_config", "compatibility_boundary"):
+        v2.pop(key, None)
+    v2["status"] = v1["status"]
+    v2["authored"] = v1["authored"]
+    assert v2 == v1

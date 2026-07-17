@@ -69,6 +69,13 @@ def validate_task_cache_spec(spec: dict[str, Any]) -> dict[str, Any]:
         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise TaskCacheError("task cache source digest is malformed")
         seen.add(path.as_posix())
+    for field in ("data_config", "identity_data_config", "task_config"):
+        path = PurePosixPath(str(spec.get(field, "")))
+        if not path.is_absolute() or ".." in path.parts or path.as_posix() not in seen:
+            raise TaskCacheError(f"task cache {field} is not source-bound")
+    hf_cache_root = PurePosixPath(str(spec.get("hf_cache_root", "")))
+    if not hf_cache_root.is_absolute() or not hf_cache_root.is_relative_to(volume_root):
+        raise TaskCacheError("task cache Hugging Face cache escapes the persistent volume")
     expected = spec.get("expected", {})
     for key in ("content_sha256", "audit_sha256", "items_jsonl_sha256"):
         digest = str(expected.get(key, ""))
@@ -76,6 +83,14 @@ def validate_task_cache_spec(spec: dict[str, Any]) -> dict[str, Any]:
             raise TaskCacheError(f"task cache expected {key} is malformed")
     if int(expected.get("total_items", 0)) != 4096 or int(expected.get("total_images", 0)) != 2560:
         raise TaskCacheError("task cache expected cardinalities are not exact")
+    metadata = spec.get("dataset_metadata")
+    if not isinstance(metadata, list) or len(metadata) != 2:
+        raise TaskCacheError("task cache dataset metadata gate must bind two repositories")
+    for row in metadata:
+        repo = str(row.get("repo", ""))
+        revision = str(row.get("revision", ""))
+        if repo.count("/") != 1 or len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+            raise TaskCacheError("task cache dataset metadata binding is malformed")
     if not 50_000_000 <= int(spec.get("maximum_payload_bytes", 0)) <= 100_000_000:
         raise TaskCacheError("task cache payload ceiling is outside the frozen range")
     return spec
@@ -175,12 +190,37 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
         environment = dict(os.environ)
         environment.update(
             {
-                "PYTHONPATH": "/opt/parallax",
+                "PYTHONPATH": "/opt/parallax-lifecycle:/opt/parallax",
                 "HF_HOME": spec["hf_cache_root"],
                 "HF_DATASETS_CACHE": str(Path(spec["hf_cache_root"]) / "datasets"),
                 "PYTHONUNBUFFERED": "1",
             }
         )
+        metadata_script = (
+            "import json,sys;from huggingface_hub import HfApi;"
+            "rows=json.loads(sys.argv[1]);api=HfApi();"
+            "out=[{'repo':r['repo'],'expected':r['revision'],'actual':api.dataset_info(r['repo'],revision=r['revision']).sha} for r in rows];"
+            "assert all(x['actual']==x['expected'] for x in out),out;print(json.dumps(out,sort_keys=True))"
+        )
+        metadata_result = _run(
+            [sys.executable, "-c", metadata_script, json.dumps(spec["dataset_metadata"], sort_keys=True)],
+            environment=environment,
+            timeout_seconds=60,
+        )
+        commands.append(metadata_result)
+        _atomic_json(
+            progress_path,
+            {
+                "schema_version": 1,
+                "status": "DATASET_METADATA_PREFLIGHT_FINISHED",
+                "run_id": spec["run_id"],
+                "source_checks": source_checks,
+                "commands": commands,
+            },
+        )
+        if metadata_result["returncode"] != 0:
+            detail = metadata_result["stderr_tail"] or metadata_result["stdout_tail"]
+            raise TaskCacheError("dataset metadata preflight failed: " + detail[-500:])
         materialize_result = _run(
             [
                 sys.executable,
@@ -188,6 +228,8 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
                 "infra.vast.parallax.materialize_tasks",
                 "--data-config",
                 spec["data_config"],
+                "--identity-data-config",
+                spec["identity_data_config"],
                 "--task-config",
                 spec["task_config"],
                 "--root",
