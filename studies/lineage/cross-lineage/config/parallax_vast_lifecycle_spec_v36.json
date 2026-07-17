@@ -73,7 +73,7 @@
   "one_shot_authorization": {
     "id": "parallax-runtime-image-probe-v3",
     "claim_paths": {
-      "launch": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v2_launch.json"
+      "launch": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v3_launch.json"
     }
   },
   "excluded_worker_offer_ids": [39063424, 40179473, 43332877],
@@ -120,7 +120,7 @@
     },
     "launcher": {
       "path": "infra/vast/parallax/guarded_launch.py",
-      "sha256": "f5bd605eed1322b46aa8cea058344193ffeef420008444e456e7f1877acbc031"
+      "sha256": "12112f9d68b9488444e32a6684d9be0e899bf449b0330c14090632e5225b5f37"
     },
     "planted_gate": {
       "path": "infra/vast/parallax/lifecycle_planted_gate.py",

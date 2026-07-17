@@ -10,7 +10,7 @@
     "persistent_volume_id": 45042496
   },
   "verification": {
-    "parallax_vast_tests": "GREEN_118_PASSED",
+    "parallax_vast_tests": "GREEN_119_PASSED",
     "v13_lifecycle_normal_and_reattach": "GREEN",
     "bounded_local_retrieval": "GREEN_PLANTED",
     "upload_journal_and_manifest_rotation": "GREEN_PLANTED",
@@ -24,7 +24,7 @@
   "bound_inputs": {
     "lifecycle_spec": {
       "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json",
-      "sha256": "6d9e60a997f5bbafaaedf2911f486740a9397f1f98b0cbd4cc8b8d7df0d58db7"
+      "sha256": "5aeee3829862aebdfb67d10684c0b9ab738aba4b4bcf529512061be3a530b98b"
     },
     "job_spec": {
       "path": "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v3.json",

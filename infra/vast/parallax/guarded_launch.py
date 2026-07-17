@@ -1138,6 +1138,13 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         raise LifecycleError("job spec is not frozen")
     if job_spec.get("scope") != spec.get("scope"):
         raise LifecycleError("job scope is not authorized by lifecycle freeze")
+    if spec.get("paid_launch_authorized") is True:
+        authorization = spec.get("one_shot_authorization", {})
+        run_id = str(job_spec.get("run_id", ""))
+        expected_claim_name = run_id.replace("-", "_") + "_launch.json"
+        claim_path = Path(str(authorization.get("claim_paths", {}).get("launch", "")))
+        if authorization.get("id") != run_id or claim_path.name != expected_claim_name:
+            raise LifecycleError("paid launch authorization id, run id, and claim path disagree")
     if spec.get("h100_research_authorized") is not True and job_spec.get("uses_gpu") is not False:
         bounded_runtime_smoke = (
             spec.get("scope") == "runtime_image_compatibility_probe"

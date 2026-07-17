@@ -281,6 +281,7 @@ def test_non_h100_runtime_probe_allows_only_exact_bounded_gpu_capability_smoke(t
         "scope": "runtime_image_compatibility_probe",
         "lifecycle_worker_kind": "non_h100",
         "h100_research_authorized": False,
+        "paid_launch_authorized": False,
         "authorized_job_spec": {
             "path": "job.json",
             "sha256": sha256_file(path),
@@ -302,6 +303,32 @@ def test_non_h100_runtime_probe_allows_only_exact_bounded_gpu_capability_smoke(t
         spec["authorized_job_spec"]["sha256"] = sha256_file(path)
         with pytest.raises(LifecycleError, match="cannot run a GPU workload"):
             validate_job_spec(tmp_path, spec, path)
+
+
+def test_paid_job_refuses_mismatched_authorization_run_and_claim_path(tmp_path: Path):
+    job = {
+        "schema_version": 1,
+        "status": "FROZEN",
+        "scope": "runtime_image_compatibility_probe",
+        "run_id": "parallax-runtime-image-probe-v3",
+        "uses_gpu": False,
+        "artifact_protocol": "atomic_rename_no_background_writers",
+        "required_local_artifacts": ["runtime-probe/probe.json"],
+    }
+    path = tmp_path / "job.json"
+    path.write_text(json.dumps(job))
+    spec = {
+        "scope": job["scope"],
+        "paid_launch_authorized": True,
+        "h100_research_authorized": False,
+        "authorized_job_spec": {"path": "job.json", "sha256": sha256_file(path)},
+        "one_shot_authorization": {
+            "id": job["run_id"],
+            "claim_paths": {"launch": "claims/parallax_runtime_image_probe_v2_launch.json"},
+        },
+    }
+    with pytest.raises(LifecycleError, match="authorization id, run id, and claim path disagree"):
+        validate_job_spec(tmp_path, spec, path)
 
 
 def test_runtime_renderer_distinguishes_python_braces_from_frozen_placeholders():
