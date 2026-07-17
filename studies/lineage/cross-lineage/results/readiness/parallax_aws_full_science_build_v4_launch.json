@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:13:02Z",
+  "program": "parallax",
+  "status": "GREEN_RELEASED_AFTER_INDEPENDENT_REAPER_ARMED",
+  "provider": "aws",
+  "aws_profile": "fuelos",
+  "region": "us-east-1",
+  "run_id": "full-science-build-v4-20260717T021252Z",
+  "instance_id": "i-0b35acd0227d0dde3",
+  "instance_type": "t3a.large",
+  "market": "spot",
+  "spot_price_usd_per_hour": 0.0752,
+  "gpu": false,
+  "root_disk_gb": 80,
+  "root_disk_encrypted": true,
+  "root_disk_delete_on_termination": true,
+  "source_staged_before_instance_creation": {
+    "objects": 271,
+    "bytes": 1516339,
+    "source_commit": "ea8c94aa04e2723be8bd5d22abb2b1979e0f58be"
+  },
+  "image_tag": "science-v4-20260717T021252Z",
+  "base_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "controller_commit": "86abee1",
+  "user_data_sha256": "f18a76997d68fc096ab4f2d86eb76c2bd4b1a37203a74fc03ba7caa605ed498b",
+  "independent_reaper": {
+    "name": "parallax-reap-i-0b35acd0227d0dde3",
+    "deadline_utc": "2026-07-17T03:08:00Z",
+    "armed_before_payload_release": true,
+    "status_after_termination": "ABSENT"
+  },
+  "instance_launch_utc": "2026-07-17T02:13:00Z",
+  "workload_finished_utc": "2026-07-17T02:20:50Z",
+  "workload_wall_seconds_from_launch": 470,
+  "final_exit_code": 0,
+  "active_parallax_compute_after_controller_cleanup": 0,
+  "claim_boundary": "IMAGE_BUILD_AND_CPU_GATES_ONLY_NO_GPU_MODEL_DATA_OR_SCIENCE_CLAIM"
+}

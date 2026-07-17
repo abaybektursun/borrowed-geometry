@@ -584,3 +584,20 @@ objects outside `parallax/cloud-builder/*`. It also ended before image pull. The
 pattern is therefore controller-side S3-to-S3 copying of exactly the manifest's 271 objects into
 `<run>/source/` before release. The worker can list/read only its existing authorized namespace and
 must byte-compare expected versus observed relative path lists before it hashes or builds anything.
+
+## 2026-07-17 02:21 UTC — Full science image published green; H100 still locked
+
+Builder v4 was the first attempt to cross the full source boundary and it completed cleanly. Source
+was staged S3-to-S3 before instance creation, exact path sets matched 271/271, and the already
+rehearsed scientific lock installed without broken requirements. The image's weight-free PaliGemma
+1/Gemma and PaliGemma 2/Gemma2 contracts both passed, as did the operator symmetry fixture and the
+18-stage DAG parse at zero H100 hours. The immutable digest is
+`sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6`.
+Only nine new layers (207,510,875 compressed bytes total) sit above the live-qualified core.
+
+All evidence reached S3 before exit code 0. The Spot builder ran 470 seconds from launch, entered
+shutdown itself, was controller-confirmed terminated, left no EBS volume, and left no schedule or
+active PARALLAX compute. ECR's basic scan completed with nonzero findings, recorded as inventory only;
+there is no security claim and triage is separate from scientific runtime qualification. The image
+still has no live GPU, model, data, or scientific validity claim. Next and only allowed spend is a
+cheap non-H100 probe of this exact digest; H100 remains NO-GO.
