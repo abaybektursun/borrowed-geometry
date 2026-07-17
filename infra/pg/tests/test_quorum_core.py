@@ -89,16 +89,18 @@ def test_injected_rank1_annihilated_by_energy_top1():
     control's analytic core, run through the real projection surface."""
     bank = _bank(seed=5)
     U = bank["sigma_evecs"]
+    scale = 3.0
     for mtype in ("o_proj", "q_proj"):
-        dW = QC.inject_rank1_delta(U, layer=0, mtype=mtype, scale=3.0)
-        # remove the top-1 energy subspace on the residual-facing side
+        dW = QC.inject_rank1_delta(U, layer=0, mtype=mtype, scale=scale)
+        # remove the top-1 energy subspace on the residual-facing side. project_delta is fp32 by
+        # design, so the annihilation floor is ~eps32·‖dW‖ ≈ 1e-7·scale, not 0.
         U1 = U[:, :1].numpy() if hasattr(U, "numpy") else np.asarray(U)[:, :1]
         off = np.asarray(dW) - CS.project_delta(np.asarray(dW), U1, mtype).numpy()
-        assert float(np.abs(off).max()) < 1e-9, f"{mtype}: rank-1 energy injection not removed at r=1"
-        # ... and NOT removed by a random / off-top direction (r must be ≥1 of ENERGY specifically)
+        assert float(np.abs(off).max()) < 1e-4 * scale, f"{mtype}: rank-1 energy injection not removed at r=1"
+        # ... and NOT removed by an off-top direction (removal must be of ENERGY-top specifically)
         U_other = U[:, 5:6].numpy() if hasattr(U, "numpy") else np.asarray(U)[:, 5:6]
         off_other = np.asarray(dW) - CS.project_delta(np.asarray(dW), U_other, mtype).numpy()
-        assert float(np.abs(off_other).max()) > 1e-6, f"{mtype}: a non-top direction removed it (should not)"
+        assert float(np.abs(off_other).max()) > 0.1 * scale, f"{mtype}: a non-top direction removed it (should not)"
 
 
 # ---------------------------------------------------------------------------

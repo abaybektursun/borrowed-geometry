@@ -110,11 +110,12 @@ def main():
     # build a synthetic retention curve: the rank-1-in-energy update is annihilated at r≥1, so
     # gain_off(r≥1)=0 → retention 0 for the whole ladder except r=0 (not tested). Model it as the
     # curve necessary_rank sees for such a capability: retention cliffs immediately.
-    dW_pos = QC.inject_rank1_delta(banks[0]["sigma_evecs"], layer=0, mtype="o_proj", scale=3.0)
-    # at r=1 the top-1 energy projector removes it entirely:
+    scale_pos = 3.0
+    dW_pos = QC.inject_rank1_delta(banks[0]["sigma_evecs"], layer=0, mtype="o_proj", scale=scale_pos)
+    # at r=1 the top-1 energy projector removes it entirely (fp32 floor ~eps32·scale):
     U1 = banks[0]["sigma_evecs"][:, :1].numpy()
     off1 = np.asarray(dW_pos) - SURG.project_delta(np.asarray(dW_pos), U1, "o_proj").numpy()
-    assert float(np.abs(off1).max()) < 1e-9, "positive control not removed at r=1"
+    assert float(np.abs(off1).max()) < 1e-4 * scale_pos, "positive control not removed at r=1"
     nstar_pos = QC.necessary_rank([0.0] * len(QC.RANK_LADDER), list(QC.RANK_LADDER), rho_break=0.5)
     assert nstar_pos["n_star"] == QC.RANK_LADDER[0], nstar_pos
     rep["positive_control"] = {"removed_at_r1": True, "n_star_curve": nstar_pos["n_star"]}
