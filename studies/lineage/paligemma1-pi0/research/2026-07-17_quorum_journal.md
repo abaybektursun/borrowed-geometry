@@ -88,3 +88,25 @@ Runbook (§9): Gate-0/offline (CPU — dry-run + Arm-0 census, closes SPECTER #5
 + positive control) → controls → Arm-1 discovery (freeze ρ_break, ladder, knots) → Arm-1 sealed confirm
 → adjudicate once → Arm-2/Arm-3 corroboration → figures → result. Every fork pre-resolved; no
 clarifying questions.
+
+---
+
+## Entry 2 — 2026-07-17 · `quorum_core` + jobs + offline gate GREEN; one more amendment
+
+**Offline gate green** (`results/quorum_offline2`, r7i, CPU): 16/16 dry-run tests; the census
+**discriminates** (a ΔW planted entirely in the top-50 Σ span reads **energy = 1.000, Q = 0.023,
+floor = 0.024** — the two bases measure different things); removed-energy is monotone and reaches
+**1.000 at r=d** (A-QUORUM-4 confirmed — the energy arm's retention reaches 0, so n* always crosses);
+the real capability bank loads to **18 scoring donors**, split discovery {infovqa, aokvqa-mc, textvqa,
+coco35l} / confirm {14}.
+
+**A-QUORUM-5 — the rank ladder MUST start at 1, or the positive control structurally cannot fire.**
+The offline gate caught it: the injected rank-1 capability, swept on CLEAVE's `PROTECT_LADDER`
+(starting at r=5), reads retention 0 at *every* ladder rank ⇒ n* = 5 ⇒ `pos_control_fired = (n* ≤ 2)`
+is **impossible** ⇒ the whole primary would VOID **spuriously**, from a ladder that cannot resolve
+compact storage rather than from a blind instrument. The positive control's entire job is to prove the
+instrument *can* see n*=1; a ladder without rank 1 defeats it by construction. Fixed:
+`RANK_LADDER = (1, 2, 3, 5, 10, 20, 50, 150, 350, 679, 1024, 1536, 2048)` — the low end {1,2,3} is
+exactly where compact storage would live (search-rank is 20), and it now resolves the rank-1 injection
+to **n* = 1** (verified). This is the mirror of CLEAVE's A-CLEAVE-5 (the ladder must reach *d*): here it
+must also *start at 1*.

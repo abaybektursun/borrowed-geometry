@@ -116,8 +116,12 @@ def main():
     U1 = banks[0]["sigma_evecs"][:, :1].numpy()
     off1 = np.asarray(dW_pos) - SURG.project_delta(np.asarray(dW_pos), U1, "o_proj").numpy()
     assert float(np.abs(off1).max()) < 1e-4 * scale_pos, "positive control not removed at r=1"
-    nstar_pos = QC.necessary_rank([0.0] * len(QC.RANK_LADDER), list(QC.RANK_LADDER), rho_break=0.5)
-    assert nstar_pos["n_star"] == QC.RANK_LADDER[0], nstar_pos
+    # a rank-1-in-energy capability: retention holds at r=0 (untested) but is 0 from r=1 up (the top-1
+    # energy removal annihilates it). With the ladder starting at 1, n* must resolve to 1 (A-QUORUM-5).
+    pos_curve = [1.0 if r < 1 else 0.0 for r in QC.RANK_LADDER]
+    nstar_pos = QC.necessary_rank(pos_curve, list(QC.RANK_LADDER), rho_break=0.5)
+    assert nstar_pos["n_star"] <= 2.0, f"positive control n*={nstar_pos['n_star']} > 2 (ladder can't resolve compact)"
+    assert QC.RANK_LADDER[0] == 1, "ladder must start at 1 to resolve the rank-1 positive control"
     rep["positive_control"] = {"removed_at_r1": True, "n_star_curve": nstar_pos["n_star"]}
     _w()
 

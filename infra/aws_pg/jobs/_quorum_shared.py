@@ -166,6 +166,32 @@ def policy_bases(banks, policy, rank, seed, device, support=None, n_layers=N_LAY
     return CL.off_bases(banks, policy, int(rank), seed=seed, n_layers=n_layers, device=device), ()
 
 
+def fold_adapter_decoder_sd(lm, device=None):
+    """Fold every attached rank-r adapter into a plain decoder state-dict: for each wrapped module,
+    `W_eff = W_base + scale·(A @ B)` (relearn.make_adapter's forward is `base(x)+scale·(x@Bᵀ)@Aᵀ`, i.e.
+    an effective weight `W + scale·A@B`). Non-adapter keys pass through as the frozen base weight.
+    Returns a state-dict keyed IDENTICALLY to `decoder_sd(lm)` (so build_decoder can diff it)."""
+    import torch
+    dev = device or "cpu"
+    out = {}
+    modmap = dict(lm.named_modules())
+    for k, v in lm.state_dict().items():
+        # a wrapped module's weight lives at '<mod>.base.weight'; the adapter factors at '<mod>.A/.B'
+        if k.endswith(".base.weight"):
+            mod_name = k[: -len(".base.weight")]
+            mod = modmap.get(mod_name)
+            if mod is not None and hasattr(mod, "A") and hasattr(mod, "B"):
+                W = mod.base.weight.detach().to(torch.float32)
+                delta = float(mod.scale) * (mod.A.detach().to(torch.float32) @ mod.B.detach().to(torch.float32))
+                out[f"{mod_name}.weight"] = (W + delta).to(mod.base.weight.dtype).to(dev)
+                continue
+        # skip the ADAPTER's own params + the '.base.' re-key (handled above); keep everything else
+        if ".base.weight" in k or k.rsplit(".", 1)[-1] in ("A", "B"):
+            continue
+        out[k] = v.detach().to(dev).clone()
+    return out
+
+
 def install_full_delta(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, seed, device):
     """Install the FULL ΔW ('ft' cell, through the SAME build_decoder pipeline every removal cell
     uses) and read → the retention denominator `gain_full`. Returns (res, total_fro2). The 'ft' cell

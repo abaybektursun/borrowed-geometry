@@ -20,10 +20,12 @@ from __future__ import annotations
 
 from infra.pg.gauge_common import N_LAYERS, PROJ  # noqa: F401
 
-# The removal-rank ladder (CLEAVE's PROTECT_LADDER — reaches d, so the energy arm cannot be censored;
-# A-QUORUM-4). Frozen on discovery.
+# The removal-rank ladder. Reaches d so the energy arm is never censored (A-QUORUM-4), AND starts at 1
+# so the positive control (a rank-1 capability) can resolve n*=1 (A-QUORUM-5 — CLEAVE's PROTECT_LADDER
+# started at 5, which would give the rank-1 injection n*=5 > 2 and spuriously fail the pos-control gate,
+# VOIDing the whole primary). The low end {1,2,3} is where compact storage lives; the search-rank is 20.
 D_MODEL = 2048
-RANK_LADDER = (5, 10, 20, 50, 150, 350, 679, 1024, 1536, 2048)
+RANK_LADDER = (1, 2, 3, 5, 10, 20, 50, 150, 350, 679, 1024, 1536, 2048)
 
 # The search-rank marker (CLEAVE R4: the task gradient is 26× enriched in the top-20 energy subspace).
 SEARCH_RANK = 20
