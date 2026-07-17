@@ -1,0 +1,27 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_model_forward_smoke_v2_launch.json",
+  "authorization_claim_sha256": "ebb149b0b475d9c23f10f00fb68f8eac4c4b20bfa2677df14fe4929c4ec2b20c",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45150867,
+    45150938
+  ],
+  "failure": {
+    "message": "instance 45150938 never accepted SSH before bootstrap timeout; attempts=0; last_error=instance never entered running state",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_pg1_model_forward_smoke_v2_launch.market.json",
+  "market_receipt_sha256": "3e22470e62e3019d633f1aea47de974508953c766884a446efae65dab58c64a3",
+  "run_id": "parallax-pg1-model-forward-smoke-v2",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "CREATING_AND_QUALIFYING_WORKER",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+}

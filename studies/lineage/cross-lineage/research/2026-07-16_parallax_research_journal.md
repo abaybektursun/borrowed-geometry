@@ -1194,3 +1194,11 @@ removed offer 43059435 between the launcher's fresh all-region selection and cre
 gateway existed; the guarded launcher destroyed it and proved account zero. GPU work, model bytes,
 secrets logged, discovery, confirmation, and science were all zero. There is no automatic retry. A
 v2 may change only the run identity and bind the newly cheapest live compatible offer.
+
+The v2 fresh selection changed at launch to a cheaper H100 SXM on machine 59184 at $2.08222/h. The
+private image layer downloaded and checksum-verified, but Vast never transitioned the instance from
+provider `loading` to SSH-ready within the frozen window. The launcher released no URLs, model
+bytes, GPU work, or data and destroyed both instances; final account audit is zero. This is a second
+consecutive supply/bootstrap VOID, not a model-smoke result. One final v3 may exclude the two failed
+offers/host under a fresh all-region cheapest-compatible read. A third identical boundary stops
+paid retries pending an external supply change.
