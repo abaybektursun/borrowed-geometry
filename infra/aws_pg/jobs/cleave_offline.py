@@ -87,10 +87,23 @@ def main():
     from infra.pg.relearn import qa_item_hash
     ev = set(ev_hashes)
     assert not any(qa_item_hash(r["question"]) in ev for r in dedup["kept"]), "train↔eval leak"
+    # A-CLEAVE-14: the firewall-safe screen pool = eligible MINUS the 8 adapt subjects MINUS the
+    # broad-MMLU forgetting probe. Never touched by discovery OR confirmation, so range-screening
+    # these leaks nothing about the sealed contrast.
+    from infra.aws_pg.jobs._stencil_shared import BROAD_MMLU_SUBJECTS, MIN_TEST, N_ADAPT
+    eligible = sorted([x for x in mmlu if len(mmlu[x]["test"]) >= MIN_TEST and len(mmlu[x]["dev"]) >= 5],
+                      key=lambda x: (-len(mmlu[x]["test"]), x))
+    used = set(roster["adapt"]) | set(roster["broad_mmlu"])
+    pool = [x for x in eligible if x not in used]
+    pool_split = [x for x in pool if CS.splittable(mmlu[x]["test"])]
     rep["roster"] = {"discovery": roster["discovery"], "confirm": roster["confirm"],
                      "broad_mmlu": roster["broad_mmlu"], "n_eligible": roster["n_eligible"],
                      "splittable_adapt": usable, "example_subject": subj,
-                     "n_train_examples": len(examples), "n_eval": len(evl)}
+                     "n_train_examples": len(examples), "n_eval": len(evl),
+                     "eligible_ordered": eligible,
+                     "screen_pool_firewall_safe": pool,
+                     "screen_pool_splittable": pool_split,
+                     "screen_pool_sizes": {x: len(mmlu[x]["test"]) for x in pool_split}}
     _w()
 
     # ---- B2. the SURGERY at the real d, over a real-shaped 18×7 grid ---------------------
