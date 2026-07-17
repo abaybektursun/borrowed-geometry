@@ -69,6 +69,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_template_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_managed_runtime_override_job_v1.json",
+    "studies/lineage/cross-lineage/config/parallax_h100_managed_runtime_override_job_v1.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -1181,7 +1182,10 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if spec.get("paid_launch_authorized") is True:
         if spec.get("scope") == "h100_official_template_control_only":
             _validate_official_template_contract(root, spec)
-        elif spec.get("scope") == "managed_template_runtime_override_probe":
+        elif spec.get("scope") in {
+            "managed_template_runtime_override_probe",
+            "h100_managed_template_runtime_override_probe",
+        }:
             _validate_official_template_contract(root, spec)
             _validate_worker_image_contract(root, spec)
         else:
@@ -1376,6 +1380,43 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                 != "ON_CHEAP_NON_H100_OVERRIDE_THE_GREEN_OFFICIAL_TEMPLATE_WITH_THE_EXACT_PRIVATE_FULL_RUNTIME_IMAGE_AND_EPHEMERAL_ECR_LOGIN"
             ):
                 raise LifecycleError("managed runtime override preflight is unsuitable")
+        if spec.get("scope") == "h100_managed_template_runtime_override_probe":
+            if (
+                spec.get("lifecycle_worker_kind") != "h100"
+                or spec.get("h100_research_authorized") is True
+                or spec.get("worker_template_image_override") is not True
+                or spec.get("worker_image")
+                != "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+            ):
+                raise LifecycleError("H100 managed runtime override must remain exact and nonresearch")
+            market_binding = spec.get("required_market_preflight", {})
+            market_path = root / str(market_binding.get("path", ""))
+            adjudication_binding = spec.get("required_managed_runtime_override_adjudication", {})
+            adjudication_path = root / str(adjudication_binding.get("path", ""))
+            if (
+                not market_path.is_file()
+                or sha256_file(market_path) != market_binding.get("sha256")
+                or not adjudication_path.is_file()
+                or sha256_file(adjudication_path) != adjudication_binding.get("sha256")
+            ):
+                raise LifecycleError("H100 managed runtime override evidence is missing or changed")
+            market = json.loads(market_path.read_text(encoding="utf-8"))
+            adjudication = json.loads(adjudication_path.read_text(encoding="utf-8"))
+            selected = market.get("selected_worker", {})
+            if (
+                market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or int(market.get("worker_candidate_count", 0)) < 1
+                or "H100" not in str(selected.get("gpu_name", "")).upper()
+                or float(selected.get("cuda_max_good", 0)) < 13.0
+                or float(selected.get("dph_total", float("inf")))
+                > float(spec.get("worker_price_ceiling_dph", 0))
+                or adjudication.get("status")
+                != "GREEN_MANAGED_TEMPLATE_PRIVATE_RUNTIME_COMPATIBLE"
+                or adjudication.get("next_gate")
+                != "ONE_TINY_NO_DOWNLOAD_NO_GPU_H100_RUN_WITH_THE_IDENTICAL_MANAGED_TEMPLATE_PLUS_EXACT_PRIVATE_RUNTIME_CONSTRUCTION"
+            ):
+                raise LifecycleError("H100 managed runtime override preflight is unsuitable")
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -1876,7 +1917,8 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
             raise LifecycleError("required_local_artifacts contains duplicates")
     if job_spec.get("scope") in {
         "lifecycle_live_rehearsal_only", "h100_stock_ssh_control_only",
-        "h100_official_template_control_only", "managed_template_runtime_override_probe"
+        "h100_official_template_control_only", "managed_template_runtime_override_probe",
+        "h100_managed_template_runtime_override_probe"
     }:
         expected = job_spec.get("expected_artifacts")
         if not isinstance(expected, dict) or not expected:
@@ -1934,6 +1976,20 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
                 or total_expected_bytes != 2_752_649
             ):
                 raise LifecycleError("managed runtime override job boundary changed")
+        if job_spec.get("scope") == "h100_managed_template_runtime_override_probe":
+            runtime_job = job_spec.get("runtime", {}).get("job", {})
+            environment = runtime_job.get("environment", {})
+            total_expected_bytes = sum(
+                int(binding.get("bytes", -1)) for binding in expected.values()
+            )
+            if (
+                runtime_job.get("execution_site") != "h100"
+                or environment.get("CUDA_VISIBLE_DEVICES") != ""
+                or job_spec.get("uses_gpu") is not False
+                or job_spec.get("scientific_claim") is not False
+                or total_expected_bytes != 2_752_654
+            ):
+                raise LifecycleError("H100 managed runtime override job boundary changed")
     if job_spec.get("scope") == "pg1_input_staging_rehearsal_only":
         try:
             validate_staging_job_spec(job_spec)

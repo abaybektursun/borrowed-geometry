@@ -919,6 +919,19 @@ carry the exact private image. The only untested composition is that exact const
 The next gate is therefore one tiny H100 run with no download and no GPU work. It must pass before
 the H100 network-rate gate or any science is authorized.
 
+## 2026-07-17 06:36 UTC — Exact H100 composition gate frozen
+
+A fresh read-only all-region query found ten eligible CUDA-13 H100s. The literal cheapest is a US
+H100 PCIe at $1.96889/h on machine 141956—the same machine where the raw private-runtime launch
+previously failed before SSH. That makes this a strong paired boundary test: hardware, private
+digest, and registry path recur; only the now-proven managed-template construction changes.
+
+The gate permits no download, GPU work, model, data, task, or science input. It produces only three
+deterministic artifacts totaling 2,752,654 bytes. Provider loading is bounded at 600 seconds; paid
+pre-arm time is 60 seconds, runtime 30 seconds, and worker hard stop 140 seconds. A pass authorizes
+only the H100 network-rate gate; a fail stops before download or science. No retry exists. The exact
+spec and job validate, 174/174 tests pass, and the Vast account is zero.
+
 The selected US H100 PCIe pulled the full pinned runtime image but never opened either published SSH
 endpoint; Vast then moved it to terminal `exited` during worker qualification. The launcher never
 released GPU work or the S3 download, destroyed both gateway and worker, and proved final account
