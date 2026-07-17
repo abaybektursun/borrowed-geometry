@@ -2614,7 +2614,7 @@ def inspect_persisted_run(
     _validate_paid_target(spec, volume_id=volume_id)
     authorization_claim = _claim_one_shot_authorization(root=root, spec_path=spec_path, spec=spec, mode="inspect")
     market = select_live_offers(spec=spec, volume_id=volume_id)
-    _enforce_market_budget(spec, market)
+    _enforce_gateway_budget(spec, market)
     gateway_offer_id = int(market["selected_gateway"]["id"])
     bootstrap_key = _validated_bootstrap_ssh_key(spec)
     lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)

@@ -21,6 +21,7 @@ from infra.vast.parallax.guarded_launch import (
     _create_instance,
     _ephemeral_worker_registry_login,
     _expected_manifest_errors,
+    _enforce_gateway_budget,
     _local_artifact_retrieval_plan,
     _retrieve_local_artifacts,
     _render,
@@ -111,6 +112,15 @@ def test_ecr_auth_rejects_any_non_fuelos_profile():
     spec["worker_registry_auth"]["profile"] = "default"
     with pytest.raises(LifecycleError, match="exact fuelos ECR contract"):
         _validate_worker_registry_auth(spec)
+
+
+def test_gateway_only_budget_ignores_uncreated_worker_price():
+    spec = {"gateway_price_ceiling_dph": 0.15, "worker_price_ceiling_dph": 0.0}
+    market = {
+        "selected_gateway": {"dph_total": 0.1016296296},
+        "selected_worker": {"dph_total": 99.0},
+    }
+    _enforce_gateway_budget(spec, market)
 
 
 def test_private_create_failure_never_discloses_registry_secret():

@@ -852,3 +852,12 @@ mapping exists. Both SSH and SCP, including gateway-to-worker relay coordinates,
 endpoint resolver. Two regressions cover direct preference and proxy fallback; the full suite is
 170/170 green. The scientific and rate contracts are unchanged, and the failed one-shot is retained
 rather than reused. H100 remains NO-GO.
+
+The v2 launch then armed successfully, released the detached supervisor, and created only the
+frozen RTX A2000 worker. Both gateway and worker reported zero GPU utilization. After the supervisor
+finished, both instances disappeared and the account returned to zero before inspection. The first
+inspection authorization failed before creating a gateway because a generic budget check required a
+positive worker ceiling even for the gateway-only inspection path. The correction applies the
+already-existing gateway-only budget validator to inspection and adds a regression proving that an
+uncreated worker's market price is irrelevant. The suite is 171/171 green. A fresh inspection-only
+authorization is required; the consumed pre-mutation claim is retained.
