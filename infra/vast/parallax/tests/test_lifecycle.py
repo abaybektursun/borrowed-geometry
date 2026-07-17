@@ -305,12 +305,12 @@ def test_non_h100_runtime_probe_allows_only_exact_bounded_gpu_capability_smoke(t
 
 
 def test_runtime_renderer_distinguishes_python_braces_from_frozen_placeholders():
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v2.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v3.json"
     runtime = json.loads(source.read_text())["runtime"]
     rendered = _render(
         runtime,
         {
-            "RUN_ID": "parallax-runtime-image-probe-v2",
+            "RUN_ID": "parallax-runtime-image-probe-v3",
             "H100_HOST": "worker.example",
             "H100_PORT": "22",
             "H100_SSH_KEY": "/tmp/key",
@@ -1052,6 +1052,15 @@ def test_consumed_v35_detects_post_launch_implementation_change():
         validate_frozen_spec(ROOT, spec)
 
 
+def test_current_v36_binds_fixed_renderer_and_compact_private_image():
+    spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json"
+    payload = validate_frozen_spec(ROOT, spec)
+    assert payload["worker_registry_auth"]["profile"] == "fuelos"
+    assert payload["worker_image_contract"]["compressed_bytes"] <= 1_930_000_000
+    job = ROOT / payload["authorized_job_spec"]["path"]
+    assert validate_job_spec(ROOT, payload, job)["run_id"] == "parallax-runtime-image-probe-v3"
+
+
 def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json"
     spec = json.loads(spec_path.read_text())
@@ -1107,7 +1116,7 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v35.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json"
     payload = json.loads(source.read_text())
     payload["scope"] = "future_h100_unit"
     payload["paid_launch_authorized"] = True
