@@ -530,9 +530,36 @@ def test_clears_floor_handles_none():
     assert CL.clears_floor(None) is False
 
 
-def test_adjudicate_survives_an_insufficient_contrast():
-    """An insufficient E_protect must land H_diagnostic-only, not raise on a None comparison."""
-    v = CL.adjudicate_cleave(**_base_kwargs(E_protect={"ci_lo": None, "insufficient": True}))
+def test_adjudicate_refuses_to_verdict_an_unestimated_primary():
+    """An UNESTIMATED primary must NOT become H_diagnostic-only.
+
+    §6's branches all read "E_protect CI-lo ≤ 0", which presupposes a CI. With none,
+    `clears_floor` returns False and would silently satisfy the diagnostic branch — reporting a
+    verdict of ABSENCE, and calling it "airtight", from MISSING EVIDENCE. Caught on the real n=2
+    confirmation artifact, where exactly that happened."""
+    v = CL.adjudicate_cleave(**_base_kwargs(E_protect={"ci_lo": None, "n": 2, "insufficient": True}))
+    assert v["verdict"] == "INSUFFICIENT-primary", v["verdict"]
+    assert "not evidence of absence" in v["reason"]
+    # it must not raise, and must not silently claim the diagnostic branch
+    assert v["verdict"] != "H_diagnostic-only"
+
+
+def test_adjudicate_insufficient_does_not_mask_the_earlier_guards():
+    """The insufficient branch sits AFTER halt/VOID/saturation — a broken instrument or a substrate
+    with no removable collateral is still reported as such, not as 'underpowered'."""
+    v = CL.adjudicate_cleave(**_base_kwargs(E_protect={"ci_lo": None, "n": 2, "insufficient": True},
+                                            wiring_ok=False))
+    assert v["verdict"] == "halt-miswired"
+    v = CL.adjudicate_cleave(**_base_kwargs(E_protect={"ci_lo": None, "n": 2, "insufficient": True},
+                                            removable_range_ok=False))
+    assert v["verdict"] == "VOID-no-range"
+
+
+def test_adjudicate_measured_null_still_lands_diagnostic():
+    """A genuinely MEASURED E_protect that fails its floor must still land H_diagnostic-only — the
+    insufficient branch must not swallow real negative evidence."""
+    v = CL.adjudicate_cleave(**_base_kwargs(E_protect={"ci_lo": -0.01, "ci_hi": 0.02, "n": 9,
+                                                       "insufficient": False}))
     assert v["verdict"] == "H_diagnostic-only"
 
 

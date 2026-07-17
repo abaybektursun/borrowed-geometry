@@ -646,6 +646,23 @@ def adjudicate_cleave(*, E_protect, specificity, mechanism_confirms,
                        "subspace-indifferent; this is a property of removing ANY structured "
                        "subspace, not of the susceptibility map (spec §6 saturation guard).")
         return r
+    # 3b. INSUFFICIENT-primary — the frozen §6 branches below all read "E_protect CI-lo ≤ 0", which
+    # PRESUPPOSES a CI exists. When the primary was never estimated (too few surviving paired cells),
+    # that precondition is unmet and no branch applies. Without this, `clears_floor(insufficient)` =
+    # False silently satisfies branch 4 and the study reports **H_diagnostic-only … airtight** on a
+    # measurement that was never made — a verdict of ABSENCE manufactured from MISSING EVIDENCE.
+    # This is not a post-unblind rule swap: it moves no threshold and favours no hypothesis; it
+    # WITHHOLDS a verdict the frozen rule never licensed (`feedback_signals_that_cannot_fail`).
+    if (E_protect or {}).get("insufficient"):
+        r["verdict"] = "INSUFFICIENT-primary"
+        r["reason"] = (
+            f"E_protect was not estimable (n={(E_protect or {}).get('n')} paired cells survived the "
+            "range control; the estimator needs ≥3) — so §6's branches, which all read 'E_protect "
+            "CI-lo ≤ 0', have no CI to read. The primary is UNDECIDED: this is missing evidence, not "
+            "evidence of absence, and it must not be reported as H_diagnostic-only. Report the point "
+            "estimates and the axes that did land (mechanism, targeting, range), and say plainly that "
+            "the sealed primary is underpowered.")
+        return r
     # 4. H_diagnostic-only — neither prescriptive reading survives its null. `clears_floor` treats an
     # insufficient contrast (ci_lo None) as NOT clearing: missing evidence is never evidence.
     e_clears = clears_floor(E_protect)
