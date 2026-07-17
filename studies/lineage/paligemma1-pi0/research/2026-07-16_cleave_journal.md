@@ -869,3 +869,79 @@ while its own null sits exactly at chance is measuring something real, not manuf
 the base model whether or not the fine-tune succeeds. That is why it was launched in parallel the
 moment the substrate looked VOID-ish — and why CLEAVE has a measured mechanism even though 17 of 18
 subjects cannot support a retention estimate.
+
+---
+
+## Entry 14 — 2026-07-17 · **the discovery frontier: removal never protects — it damages**
+
+`results/cleave_disc3`, green, exit=0. The one learner, both seeds, wiring exact in each cell
+(`wire_dg = 0.0000`):
+
+| | gain | forgetting |
+|---|---|---|
+| high_school_geography s1337 | **+0.1856** | 0.0144 |
+| high_school_geography s2024 | **+0.1031** | 0.0305 |
+
+α-frontier at the certified `r*=679` over its 8-layer support (pooled over both seeds; retention /
+forgetting):
+
+| policy | α=0 | α=0.25 | α=0.5 | α=0.75 | α=1 |
+|---|---|---|---|---|---|
+| susceptibility | 1.00 / **0.022** | 1.02 / 0.027 | 1.02 / 0.040 | 1.02 / 0.038 | 1.00 / **0.046** |
+| energy | 1.00 / 0.022 | 1.05 / 0.020 | 1.00 / 0.056 | 0.95 / 0.061 | 0.95 / **0.068** |
+| random | 1.00 / 0.022 | 1.05 / 0.043 | 1.02 / 0.047 | 1.00 / 0.042 | 0.90 / 0.055 |
+| shuffle | 1.00 / 0.022 | 0.99 / 0.032 | 0.97 / 0.033 | 0.97 / 0.030 | 0.95 / 0.045 |
+
+```
+RANGE  natural_forgetting = 0.02241   min_off_forgetting = 0.02241   removable = 0.000
+       forget_range_ok = True         removable_range_ok = FALSE
+FREEZE r* = 679   ρ* = 1.0   support = 8 layers
+```
+
+### R-CLEAVE-6. **Nothing is removable. Every removal ADDS forgetting.**
+
+The minimum forgetting anywhere on the null's curve **is the α=0 point** — the untouched natural
+update — so `removable = F_full − min_off = 0.000` **exactly**, and the frozen §6 range guard fires
+**VOID-no-range** without any help from me. Forgetting *rises* monotonically-ish with removal strength
+for **every** policy: susceptibility 0.022→0.046 (2.1×), energy 0.022→0.068 (3.0×), random →0.055
+(2.5×), shuffle →0.045 (2.0×).
+
+The protective premise is not merely unsupported here, it is **inverted**. `ΔW_off` is not a *cleaner*
+update; it is a *broken* one. A fine-tune's components are mutually balanced, and excising any part of
+it — the map's part, the energy part, a random part, a shuffled part — leaves an unbalanced residue
+that damages the multimodal capabilities **more** than the intact update did.
+
+### R-CLEAVE-7. The task is robust to deleting 679 dimensions across 8 layers.
+
+Retention sits at **0.90–1.05 at every α for every policy** — statistically 1.0 throughout. Removing an
+entire 679-dimensional residual subspace at 8 layers, **including the energy subspace that carries 54%
+of the task gradient at that rank (R-CLEAVE-5)**, leaves the +18.6pt gain intact.
+
+Put beside R-CLEAVE-5 this is the sharpest thing CLEAVE has found:
+**gradient concentration ≠ solution concentration.** The task's *search direction* is 26×-enriched in
+a 20-dim energy subspace; the task's *learned solution* survives deleting a 679-dim subspace whole.
+The update finds the task through the high-variance directions and then stores it redundantly enough
+that no single residual subspace of that size holds it. Concentration of the gradient does not imply
+that the learned behaviour lives there — and that is a caution for every "adapt in the top-k
+directions" proposal, this lineage's included.
+
+### The trap I am not walking into
+
+At α=1 the ordering is susceptibility (0.046) < shuffle (0.045≈) < random (0.055) < energy (0.068).
+Read naively, `E_protect = F(off-random) − F(off-sus) = +0.009 > 0` **clears H_protective's literal
+floor**. It would be easy — and wrong — to report "the map protects."
+
+**Every removal is worse than doing nothing** (0.022). "Damages least among ways of damaging" is not
+protection, and the practical gate the spec demands (§13: *a training-free measurement that makes
+fine-tuning forget less*) is not remotely earned: a practitioner following the protective recipe would
+forget **2×** what they would by simply fine-tuning and walking away. The frozen §6 order agrees —
+`removable_range_ok = False` puts VOID-no-range **ahead** of any E_protect branch. The guard I wrote
+before seeing data is what makes that automatic rather than a judgement call.
+
+### Where this leaves the design
+
+The sealed confirmation now runs the frozen `(r*=679, ρ*=1.0)` against the untouched confirm set
+(`miscellaneous`, `elementary_mathematics`, `moral_disputes`) — which contains STENCIL's
+independently-established learner and has still never been screened. The adjudicator is applied ONCE,
+there. Note ρ* froze at **1.0** for a real reason, not a degenerate one: the joint retention floor *is*
+1.0 because no policy at any α loses task.
