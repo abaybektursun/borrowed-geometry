@@ -559,3 +559,55 @@ identity* is robust while its *eigen-ordering inside a degenerate band* is not. 
 lands, that pairing is a real, independently-replicated fact about the map.
 
 All four shards are now running (L4/8/12/16 launched); ~3.6h to a complete 18-layer certification.
+
+---
+
+## Entry 9 — 2026-07-16 · **the wiring gate is GREEN**, and the 41-key drift is explained
+
+### The gate
+
+```
+trained:   task_gain = -0.020539152759948637   forgetting = 0.025735650951864954
+installed: task_gain = -0.020539152759948637   forgetting = 0.025735650951864954
+delta_task_gain = 0.0        delta_forgetting = 0.0        ok = true      (green, exit=0)
+```
+
+**Δ = exactly 0.0 on both axes.** Rebuilding the natural fine-tune through `build_decoder("ft", …)`
+reproduces its behaviour bit-for-bit. PROTECT's entire premise — that `ΔW_off` is a fine-tune minus a
+subspace, measured through a faithful install — now rests on a measured identity rather than an
+assumption. Spec §6.1's halt-miswired branch is retired. All four preflight gates pass: ppl anchor
+(rel 2.6e-07), identity inertness (bitwise base on the real 126-matrix grid), banked-Q orthonormality,
+and the wiring identity.
+
+### R-CLEAVE-0 (the drift, resolved): rounding, and my reasoning about it was wrong twice
+
+`keys_exceeding_one_ulp = 0`; `max_abs_diff = 7.276e-12`; **1–3 elements differ out of 33,554,432**
+per key (p ≈ 6e-8 — right on the 3e-8 the count implied). `max_rel = 1.0` on the worst keys because
+those elements are ~0: **the rebuild returns exactly 0 where `ft` = 7.276e-12.**
+
+The mechanism is the one I proposed second and then wrongly discarded — **catastrophic cancellation at
+weights that land near zero**:
+`ft = 7.276e-12`, `Wb = 0.02` → `dW = fl32(7.276e-12 − 0.02) = −0.02` **exactly**, because 7.276e-12
+is far *below* `ulp32(0.02) ≈ 1.5e-9` and is simply absorbed. Then `fl32(Wb + dW) = fl32(0.02 − 0.02)
+= 0 ≠ ft`. My "airtight proof" of bit-exactness assumed the error is bounded by `ulp32(b)` — the
+result's scale. It is not: it is bounded by `ulp32(a)` — the *operand's* scale. When `|b| ≪ ulp32(a)`,
+that bound is enormous relative to `b`, and the proof collapses. That is the hole.
+
+**Both of my simulations were underpowered, and I over-read them.** The tie-flip sim (5e6 elements at
+p≈6e-8 → 0.3 expected events) could not have seen it. The cancellation sim used `tiny ≈ 1e-9` — sitting
+right *at* the `ulp32(0.02)≈1.5e-9` boundary, so it mostly recovered — when the real regime needs
+`|ft| ≪ 1.5e-9` (the observed 7e-12). **They failed to REPRODUCE; I reported them as REFUTING.** That
+is a real error of inference, and it is the same species as the "CONFIRMED"-printed-unconditionally
+bug: treating an uninformative result as informative.
+
+**What saved it was not the reasoning but the discipline.** The `ATOL = 1e-6` floor was added on a
+principle (*a pure relative tolerance is meaningless for a near-zero weight*) rather than on a
+mechanism — and it is exactly right: an absolute error of **7e-12 on a 0.02-scale weight** is nothing,
+while the failure the gate exists for (a trained-but-not-rebuilt key) drifts by ~8e-4, i.e. **eight
+orders of magnitude** above the floor. The gate kept all of its power and lost its false alarm. And
+the behavioural check — Δ = 0.0 — is independent of the whole question.
+
+The general lesson, recorded because it nearly cost the axis: **`torch.equal` is the wrong instrument
+for a 2×10⁹-element reconstruction.** Bit-identity is not achievable through an fp32 round-trip when
+any operand can cancel; the meaningful statement is "correct to within one representable unit", and
+the honest gate measures the error and reports it rather than asserting a binary that was never true.
