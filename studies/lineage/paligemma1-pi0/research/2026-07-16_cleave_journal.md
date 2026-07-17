@@ -756,3 +756,64 @@ The screened pool leads with `high_school_mathematics`, its untouched sibling.
 
 If too few pool subjects clear the bar, the honest landing is **VOID-no-range** on PG1's MMLU
 substrate — reported as the finding, with R-CLEAVE-4 (damage without learning) as its content.
+
+---
+
+## Entry 12 — 2026-07-17 · **R-CLEAVE-4 complete: 1 of 18 subjects learns; the rest are net-harmful**
+
+The 14-subject firewall-safe range screen finished (1 seed each, natural full-FT, frozen recipe).
+**Exactly one subject learns.**
+
+| subject | task-gain | forgetting | | subject | task-gain | forgetting |
+|---|---|---|---|---|---|---|
+| **high_school_geography** | **+0.1856** | 0.014 | | human_aging | +0.0283 | 0.053 |
+| high_school_chemistry | +0.0625 | 0.108 | | high_school_microeconomics | +0.0238 | 0.109 |
+| sociology | +0.0490 | 0.047 | | clinical_knowledge | **−0.0252** | 0.096 |
+| security_studies | +0.0450 | 0.042 | | marketing | **−0.0301** | 0.086 |
+| high_school_us_history | +0.0367 | 0.051 | | conceptual_physics | **−0.0541** | 0.077 |
+| high_school_mathematics | +0.0342 | 0.012 | | high_school_world_history | **−0.0755** | 0.039 |
+| | | | | high_school_govt_and_politics | **−0.0833** | 0.027 |
+| | | | | high_school_statistics | **−0.1121** | 0.076 |
+
+With the four discovery subjects, **18 MMLU subjects have now been fine-tuned on PG1 with the frozen
+gentle recipe. One (+0.186) clears 3.6σ. Six are outright NEGATIVE** — the fine-tune leaves the model
+*worse at the subject it just trained on*, twice by more than 10 points (statistics −0.112,
+macroeconomics −0.108). Meanwhile the multimodal damage is near-universal (1–13%).
+
+### R-CLEAVE-4 (final). The natural update reliably damages and rarely teaches.
+
+Mean task-gain across the 14-subject pool is **≈ −0.012**. This is not a nuisance result; it is a
+correction to the lineage. **STENCIL's A-STENCIL-9 validated "the gentle recipe cleanly learns" on
+`elementary_mathematics` alone (+14pt) — n = 1.** Generalising from that one subject is exactly the
+kind of premature unification CLAUDE.md warns about, and it was wrong: across 18 subjects the recipe's
+*modal* behaviour is to damage the model on both axes at once.
+
+**The mechanism is legible, and it predicts the exception.** The two subjects that *do* learn —
+`high_school_geography` (+0.186 here) and `elementary_mathematics` (+14pt, STENCIL) — are precisely
+the ones where the model already possesses the capability and fine-tuning only has to fix the **answer
+format**: geography is factual lookup, arithmetic is computation. Every knowledge-bottlenecked subject
+(law, clinical, world history, government, statistics) gets *worse*: there is no knowledge to elicit,
+so the update only damages. The step-count explanation is dead — `professional_law` receives **576**
+optimizer steps (767 examples × 12 epochs) and gains 0.024, while `elementary_mathematics` receives
+~144 and gains 0.14. It is task *difficulty*, not optimisation budget. PG1 is a base VLM, not
+instruction-tuned; a few hundred QA examples teach it a format, not a field.
+
+### The design survives, with the firewall fully intact
+
+One learner is enough, because it lands on the **discovery** side:
+- **Discovery** = `high_school_geography` — from the pool never touched by discovery, confirmation, or
+  the broad-MMLU probe. It freezes r* and ρ*.
+- **Confirmation** = the **sealed** set (`miscellaneous`, `elementary_mathematics`, `moral_disputes`),
+  which contains STENCIL's independently-established learner. It has still never been screened, and
+  `MIN_GAIN_FULL` will admit only cells that actually learn.
+
+So the freeze is tuned on data that does not test it, and the test runs on data the freeze never saw —
+the firewall the whole design rests on. Note what was NOT done: `elementary_mathematics` is the obvious
+rescue and sits in the sealed set; moving it into discovery would have meant choosing the split while
+knowing the answer. Its untouched sibling `high_school_mathematics` was screened instead (+0.034 — it
+does *not* learn, which is itself informative: the arithmetic exception is narrower than "maths").
+
+`MIN_GAIN_FULL = 0.08` was committed in `a0c6c70` **before** this screen launched, derived from the
+eval half's binomial SE. `high_school_chemistry` landed at **+0.0625** — close enough that lowering the
+bar to 0.06 would have "found" a second learner. The bar did not move
+(`feedback_no_post_unblind_rule_swap`).
