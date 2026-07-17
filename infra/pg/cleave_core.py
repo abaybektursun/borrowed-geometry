@@ -278,10 +278,15 @@ def combine_alpha(ft_cell, shared_cell, base_sd, alpha):
 
 
 def retention(gain_off, gain_full, tol=1e-9):
-    """Task-retention = gain(ΔW_off) / gain(ΔW_full) (spec §2 'Variable'). Undefined if the natural
-    update did not learn — that is a RANGE failure, caught by the VOID branch, never divided through."""
-    assert abs(float(gain_full)) > tol, \
-        f"natural update has ~zero task-gain ({gain_full}) — retention undefined (VOID-no-range)"
+    """Task-retention = gain(ΔW_off) / gain(ΔW_full) (spec §2 'Variable').
+
+    The denominator must be POSITIVE, not merely non-zero: a natural update that made the model
+    WORSE (measured on PG1: high_school_macroeconomics s2024 gains **−0.108**, i.e. the fine-tune cost
+    10.8 points on its own subject) has no "gain" to retain, and dividing by it yields a number that
+    looks like a retention and means nothing. An `abs()` guard admits exactly the case it exists to
+    exclude."""
+    assert float(gain_full) > tol, \
+        f"natural update did not gain ({gain_full}) — retention undefined (VOID-no-range)"
     return float(gain_off) / float(gain_full)
 
 

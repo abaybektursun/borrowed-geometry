@@ -42,6 +42,8 @@ def main():
     ap.add_argument("--seeds", default="1337,2024")
     ap.add_argument("--policies", default="susceptibility,energy,random,susceptibility_shuffle")
     ap.add_argument("--ranks", default="", help="override the ladder (comma list)")
+    ap.add_argument("--screen-only", action="store_true",
+                    help="run the naturals only (spec §5 range control) and stop — no alpha sweep")
     ap.add_argument("--cpu-surgery", action="store_true",
                     help="run build_decoder on CPU (slower; a fallback if GPU RAM is tight)")
     ap.add_argument("--n-vqa", type=int, default=64)
@@ -206,13 +208,20 @@ def main():
             # professional_law's 0.0244 gain is ~1.1σ and yields ~91% retention noise. Admit a cell
             # only above MIN_GAIN_FULL (~3.6σ); exclude and REPORT the rest — this doubles as the
             # learnability screen, and it runs ONLY on discovery subjects (the confirm set stays sealed).
-            if abs(gain_full) < CL.MIN_GAIN_FULL:
+            if gain_full < CL.MIN_GAIN_FULL:
                 natural["skipped"] = (f"natural gain {gain_full:+.4f} < MIN_GAIN_FULL "
                                       f"{CL.MIN_GAIN_FULL} — retention is a ratio with a "
-                                      f"noise-dominated denominator (~{100*0.022/max(abs(gain_full),1e-9):.0f}% "
+                                      f"noise-dominated or NEGATIVE denominator (~{100*0.022/max(abs(gain_full),1e-9):.0f}% "
                                       f"relative noise); cell excluded, not averaged in")
                 print(f"[protect] SKIP {subj} s{seed}: natural gain {gain_full:+.4f} < "
                       f"{CL.MIN_GAIN_FULL} (retention not estimable)", flush=True)
+                _w()
+                continue
+
+            if a.screen_only:
+                print(f"[protect] SCREEN-ONLY: {subj} s{seed} admitted (gain {gain_full:+.4f})", flush=True)
+                del ft_lm_sd
+                torch.cuda.empty_cache()
                 _w()
                 continue
 
@@ -243,7 +252,7 @@ def main():
         "excluded": [{"subject": n["subject"], "seed": n["seed"], "gain_full": n["gain_full"]}
                      for n in rep["naturals"] if "skipped" in n]}
     _w()
-    assert cells, (
+    assert cells or a.screen_only, (
         "no discovery cell cleared MIN_GAIN_FULL — on this substrate no DISCOVERY subject learns "
         "enough for retention to be estimable. That is a reportable boundary (the confirm set is "
         "sealed and must not be screened), not something to work around by lowering the bar.")
