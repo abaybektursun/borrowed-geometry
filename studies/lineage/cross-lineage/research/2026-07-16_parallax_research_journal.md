@@ -1171,5 +1171,5 @@ complete lifecycle ended at 149.68 seconds. STOP and DESTROY each succeeded on a
 separate volume reattachment reproduced the one 3,472-byte receipt and its manifest hash; the
 inspection and independent account query are GREEN with zero active Vast instances. H100 GPU work,
 model loads, confirmation and science items, AWS credentials, URL persistence, and retries were all
-zero. This authorizes only a separately frozen tiny model-load plus one-item confirmation gate—not
-the science matrix.
+zero. This authorizes only a separately frozen tiny model-load plus one frozen discovery anchor;
+confirmation remains sealed and the science matrix remains locked.

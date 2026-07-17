@@ -27,6 +27,6 @@
   <text x="968" y="445" fill="#c7ead6" font-family="system-ui,sans-serif" font-size="17">DESTROY 1/1</text>
   <rect x="70" y="535" width="1060" height="84" rx="16" fill="#111f2a" stroke="#29404b"/>
   <text x="95" y="570" fill="#eff8f4" font-family="system-ui,sans-serif" font-size="19" font-weight="700">Science remains locked</text>
-  <text x="95" y="600" fill="#abc1b8" font-family="system-ui,sans-serif" font-size="16">Next: tiny model load + one confirmation item. This gate used 0 GPU work, 0 model loads, and ended with 0 Vast instances.</text>
+  <text x="95" y="600" fill="#abc1b8" font-family="system-ui,sans-serif" font-size="16">Next: tiny model load + one discovery anchor. Confirmation stays sealed. This gate ended with 0 Vast instances.</text>
   <defs><marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12 Z" fill="#72b99a"/></marker></defs>
 </svg>
