@@ -201,10 +201,18 @@ def main():
                   flush=True)
             _w()
 
-            # a cell whose natural update did not learn has no retention denominator → skip, LOUDLY.
-            if abs(gain_full) < 1e-3:
-                natural["skipped"] = "natural update did not learn — retention undefined (VOID-range signal)"
-                print(f"[protect] SKIP {subj} s{seed}: natural gain {gain_full:+.5f} ≈ 0", flush=True)
+            # A-CLEAVE-13: retention = gain_off/gain_full is a RATIO estimator. Its denominator must
+            # clear the measurement noise (SE(gain) ≲ 0.022 on the eval half) or the curve is noise:
+            # professional_law's 0.0244 gain is ~1.1σ and yields ~91% retention noise. Admit a cell
+            # only above MIN_GAIN_FULL (~3.6σ); exclude and REPORT the rest — this doubles as the
+            # learnability screen, and it runs ONLY on discovery subjects (the confirm set stays sealed).
+            if abs(gain_full) < CL.MIN_GAIN_FULL:
+                natural["skipped"] = (f"natural gain {gain_full:+.4f} < MIN_GAIN_FULL "
+                                      f"{CL.MIN_GAIN_FULL} — retention is a ratio with a "
+                                      f"noise-dominated denominator (~{100*0.022/max(abs(gain_full),1e-9):.0f}% "
+                                      f"relative noise); cell excluded, not averaged in")
+                print(f"[protect] SKIP {subj} s{seed}: natural gain {gain_full:+.4f} < "
+                      f"{CL.MIN_GAIN_FULL} (retention not estimable)", flush=True)
                 _w()
                 continue
 
@@ -229,7 +237,16 @@ def main():
             torch.cuda.empty_cache()
             _w()
 
-    assert cells, "no cells completed — nothing to analyse"
+    rep["learnability_screen"] = {
+        "min_gain_full": CL.MIN_GAIN_FULL,
+        "admitted": sorted({(n["subject"], n["seed"]) for n in rep["naturals"] if "skipped" not in n}),
+        "excluded": [{"subject": n["subject"], "seed": n["seed"], "gain_full": n["gain_full"]}
+                     for n in rep["naturals"] if "skipped" in n]}
+    _w()
+    assert cells, (
+        "no discovery cell cleared MIN_GAIN_FULL — on this substrate no DISCOVERY subject learns "
+        "enough for retention to be estimable. That is a reportable boundary (the confirm set is "
+        "sealed and must not be screened), not something to work around by lowering the bar.")
 
     # ---- frontiers (per policy, pooled over cells) ----------------------------------------
     rep["frontiers"] = {p: CL.protective_frontier(cells, p, key="alpha") for p in policies

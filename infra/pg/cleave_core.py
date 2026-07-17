@@ -220,6 +220,16 @@ def off_bases_restricted(banks, policy, rank, layers, seed=SEED, n_layers=N_LAYE
 # A-CLEAVE-12: the removal-STRENGTH ladder, swept at a fixed certified rank.
 ALPHA_LADDER = (0.0, 0.25, 0.5, 0.75, 1.0)
 
+# A-CLEAVE-13: the retention denominator must clear the measurement noise, or `retention` is a
+# ratio estimator dividing by ~0. Held-out subject accuracy on the eval half (n≈767 for the large
+# MMLU subjects) has SE ≈ √(0.25·0.75/767) ≈ 0.0156, so a GAIN (two reads) carries SE ≲ 0.022.
+# Measured on PG1: professional_law's natural update gains **0.0244** — about **1.1σ**, giving
+# retention ≈ **91% relative noise**, which is exactly what produced non-monotone α-curves
+# (energy: 0.63 → 0.74 → 0.37 → 0.79 — not signal). A cell is admitted only if its natural update
+# clears ~3.6σ, i.e. retention noise ≲ 28%. Cells below it are EXCLUDED and REPORTED, never
+# silently averaged in (`feedback_signals_that_cannot_fail`).
+MIN_GAIN_FULL = 0.08
+
 
 def pick_r_star_by_support(support):
     """r* := the certified rank with the LARGEST layer support; ties → the smaller rank.
