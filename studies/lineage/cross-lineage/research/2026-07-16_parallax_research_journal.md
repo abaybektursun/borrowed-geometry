@@ -909,3 +909,12 @@ The fresh read found a newly available, cheaper compatible H100 NVL in Iowa at $
 27,887 Mbps advertised downlink. Excluding only the exited machine leaves seven candidates. A v2
 one-shot binds that exact exclusion and otherwise leaves every byte, hash, timeout, adjudication,
 and no-GPU/no-science control unchanged. The account is zero and 172/172 tests pass.
+
+The Iowa H100 independently reproduced the startup boundary. The full pinned image completed its
+provider pull/build and Vast briefly reported `running` with zero GPU utilization, but neither direct
+nor proxy SSH became usable before the instance transitioned to terminal `exited`. The lifecycle
+controller released no download or GPU work, destroyed the gateway, and proved final account zero.
+Two distinct CUDA-13-compatible H100 hosts have now failed before SSH while the same image passed the
+earlier A2000 runtime qualification. A third blind full-image retry is forbidden. The next admissible
+instrument is a tiny stock-image H100 access control that separates Vast H100 host readiness from
+the custom runtime image; only after that result may the image boundary be redesigned.

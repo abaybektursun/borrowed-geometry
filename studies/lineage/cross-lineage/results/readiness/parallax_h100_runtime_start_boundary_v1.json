@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:40:00Z",
+  "program": "parallax",
+  "status": "RED_REPRODUCED_PRE_SSH_RUNTIME_START_BOUNDARY",
+  "attempts": [
+    {
+      "run_id": "parallax-s3-h100-download-probe-v1",
+      "instance_id": 45142690,
+      "machine_id": 141956,
+      "gpu_name": "H100 PCIE",
+      "region": "US",
+      "cuda_max_good": 13.0,
+      "advertised_inet_down_mbps": 3064.1,
+      "terminal_state": "exited",
+      "failure_stage": "CREATING_AND_QUALIFYING_WORKER",
+      "gpu_work_released": false,
+      "final_active_instances": 0
+    },
+    {
+      "run_id": "parallax-s3-h100-download-probe-v2",
+      "instance_id": 45143093,
+      "machine_id": 141549,
+      "gpu_name": "H100 NVL",
+      "region": "Iowa, US",
+      "cuda_max_good": 13.2,
+      "advertised_inet_down_mbps": 27887.1,
+      "terminal_state": "exited",
+      "failure_stage": "CREATING_AND_QUALIFYING_WORKER",
+      "gpu_work_released": false,
+      "final_active_instances": 0
+    }
+  ],
+  "shared_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "controls": {
+    "distinct_machines": 2,
+    "aws_credentials_transmitted": false,
+    "s3_download_started": false,
+    "model_loads": 0,
+    "science_data_reads": 0,
+    "gpu_work": 0,
+    "automatic_retries": 0
+  },
+  "decision": "NO_THIRD_FULL_IMAGE_H100_RETRY",
+  "next_gate": "ONE_TINY_STOCK_IMAGE_H100_SSH_AND_STOP_CONTROL_BEFORE_RUNTIME_IMAGE_REDESIGN",
+  "scientific_status": "NO_SCIENTIFIC_RESULT"
+}
