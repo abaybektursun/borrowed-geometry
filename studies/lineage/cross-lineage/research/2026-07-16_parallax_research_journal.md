@@ -608,3 +608,9 @@ The frozen one-shot probe runs only the full image's exact-version checks, weigh
 PG2/Gemma2 config contracts, and one 256x256 BF16 CUDA matmul. It permits no model, data, training,
 or science reads and no retry. The existing lifecycle implementation validates the new frozen image,
 registry, market, and job bindings without mutation; all 126 lifecycle/runtime tests are green.
+
+The one-shot launch selected the same cheapest RTX A2000 price, pulled the exact full-image digest,
+passed the worker command preflight, and handed control to the remote guardian. Both gateway and
+worker then disappeared from the Vast account, returning it to zero. A separate one-shot inspection
+freeze now permits only bounded retrieval and hash verification from the persistent volume; it
+cannot create a worker or run GPU/model/data/science work.
