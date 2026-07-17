@@ -450,3 +450,7 @@ Evidence:
 - `results/readiness/parallax_runtime_image_probe_v4_inspection_v2/receipt.json`
 - `results/readiness/parallax_runtime_image_probe_v4_inspection_v2/manifest.json`
 - `config/parallax_execution_freeze_v60.json`
+
+Teaching figure: `figs/parallax_runtime_readiness_funnel_v2.svg` separates the two scientific
+lineages, the proven zero-idle lifecycle, the rejected image paths, and the remaining CUDA closure
+gate so runtime progress cannot be mistaken for H100 or scientific readiness.

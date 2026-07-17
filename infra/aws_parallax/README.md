@@ -9,3 +9,10 @@ The launcher may write that receipt only after an independent EventBridge one-sh
 schedule exists. The instance also has `InstanceInitiatedShutdownBehavior=terminate`, an OS-local
 25-minute shutdown, continuous S3 log streaming, final S3 status, and a launcher-side immediate
 terminate after durable status.
+
+`cuda_closure_resolve_user_data.sh` is a non-GPU resolver for the exact Torch CUDA dependency
+closure. It pulls the immutable candidate image on AWS, records Torch's installed distribution
+metadata, downloads the Linux/amd64 wheel closure only to ephemeral EBS, writes wheel sizes and
+hashes to versioned S3, deletes the wheel payload, and shuts down. It never downloads containers or
+dependencies to the laptop. Like every PARALLAX AWS payload, it remains inert until an independent
+termination schedule is armed and an instance-bound S3 release receipt exists.
