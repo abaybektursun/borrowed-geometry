@@ -760,3 +760,18 @@ cheapest same-machine volume gateway may run, with no worker, model load, GPU wo
 confirmation read. A durable result triggers STOP, DESTROY follows, the account must return to
 zero, and the absolute lifecycle ceiling is $0.039. Passing this write test still authorizes only a
 separate cheap non-H100 download-rate probe, not the full model and not H100 science.
+
+## 2026-07-17 04:43 UTC — First object-mirror release failed closed before cache read
+
+The v56 one-shot created the cheapest unique volume gateway, then stopped at the controller's
+closed SSH control-socket role map: `object-mirror` had not been registered to a short socket
+prefix. No source file was read, no network upload began, no S3 object was created, no AWS
+credential was transmitted, and no worker or science process existed. The controller's `finally`
+path requested cleanup and the final Vast account audit is zero; the destination still returns S3
+404. The consumed authorization is retained and will not be reused.
+
+The correction registers exactly `object-mirror` → `po` in the existing closed role-to-prefix map
+and adds it to the short-path regression test. All 157 tests pass. A separate v57 lifecycle freeze
+and v2 mirror contract bind only that mechanical correction; the object, cache source, byte count,
+SHA-256, bucket, key, price ceiling, deadmen, and zero-science boundary are unchanged. This is an
+explicitly reviewed new one-shot, not an automatic retry. H100 remains NO-GO.

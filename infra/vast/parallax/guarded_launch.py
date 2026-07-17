@@ -673,13 +673,16 @@ def _scp_base(
 
 def _short_control_path(*, role: str, instance_id: int) -> Path:
     """Return a host-portable Unix socket path independent of tempdir length."""
-    if role not in {"bootstrap", "inspection", "cache-audit", "task-cache"} or instance_id <= 0:
+    if role not in {
+        "bootstrap", "inspection", "cache-audit", "task-cache", "object-mirror"
+    } or instance_id <= 0:
         raise ValueError("invalid SSH control socket identity")
     prefix = {
         "bootstrap": "pb",
         "inspection": "pi",
         "cache-audit": "pa",
         "task-cache": "pt",
+        "object-mirror": "po",
     }[role]
     path = Path(f"/tmp/{prefix}-{instance_id}-{os.getpid()}.sock")
     if len(os.fsencode(path)) > 80:
