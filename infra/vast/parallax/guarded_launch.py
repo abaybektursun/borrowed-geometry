@@ -31,7 +31,12 @@ from .cache_audit import validate_audit_spec
 from .task_cache_job import validate_task_cache_spec
 from .input_staging_rehearsal import StagingError, validate_staging_job_spec
 from .s3_object_mirror import validate_mirror_spec
-from .s3_presign_put import presign_put
+from .s3_download_probe import (
+    DownloadProbeError,
+    validate_download_probe_spec,
+    validate_download_url,
+)
+from .s3_presign_put import presign_get, presign_put
 from .lifecycle_supervisor import (
     API_BASE,
     LifecycleError,
@@ -51,11 +56,13 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/task_cache_job.py",
     "infra/vast/parallax/input_staging_rehearsal.py",
     "infra/vast/parallax/s3_object_mirror.py",
+    "infra/vast/parallax/s3_download_probe.py",
     "infra/vast/parallax/s3_presign_put.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
     "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
     "studies/lineage/cross-lineage/config/parallax_input_staging_job_v1.json",
+    "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v1.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -475,10 +482,12 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     else:
         minimum_reliability = float(spec.get("nonresearch_min_reliability", 0.98))
         minimum_cuda = float(spec.get("nonresearch_min_cuda", 0.0))
+        minimum_inet_down = float(spec.get("nonresearch_min_inet_down_mbps", 0.0))
         cuda_clause = f" cuda_max_good>={minimum_cuda:g}" if minimum_cuda > 0 else ""
+        inet_clause = f" inet_down>={minimum_inet_down:g}" if minimum_inet_down > 0 else ""
         worker_query = (
             f"cpu_arch=amd64 num_gpus=1 reliability>={minimum_reliability:g} disk_space>={int(spec['h100_disk_gb'])} "
-            f"rentable=true rented=false static_ip=true direct_port_count>=2{cuda_clause}"
+            f"rentable=true rented=false static_ip=true direct_port_count>=2{cuda_clause}{inet_clause}"
         )
         worker_rule = (
             "literal_cheapest_suitable_cuda_compatible_nonresearch_worker_all_regions_at_query_time"
@@ -511,6 +520,7 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         "id", "machine_id", "gpu_name", "num_gpus", "gpu_ram", "reliability",
         "dph_total", "geolocation", "verification", "static_ip", "direct_port_count",
         "cuda_max_good", "driver_version",
+        "inet_down", "inet_up",
     )
     sanitize = lambda row: {key: row[key] for key in public_fields if key in row}
     return {
@@ -529,6 +539,9 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
         "excluded_worker_offer_ids": sorted(excluded_offer_ids),
         "excluded_worker_machine_ids": sorted(excluded_machine_ids),
         "nonresearch_min_cuda": float(spec.get("nonresearch_min_cuda", 0.0)),
+        "nonresearch_min_inet_down_mbps": float(
+            spec.get("nonresearch_min_inet_down_mbps", 0.0)
+        ),
         "selected_gateway": sanitize(gateway),
         "selected_worker": sanitize(worker),
     }
@@ -982,6 +995,27 @@ def _normalized_lifecycle_archive(root: Path, output: Path) -> None:
                     archive.addfile(info, handle)
 
 
+def _stage_lifecycle_sources_without_local_archive(
+    *, root: Path, ssh: list[str], scp: list[str], host: str, remote_root: str
+) -> None:
+    """Stage the tiny controller source set individually; the laptop never creates an archive."""
+    if not remote_root.startswith("/") or any(character.isspace() for character in remote_root):
+        raise LifecycleError("unsafe remote lifecycle source root")
+    directories = sorted(
+        {str(PurePosixPath(remote_root, relative).parent) for relative in LIFECYCLE_SOURCE_FILES}
+    )
+    _run([*ssh, "mkdir -p " + " ".join(shlex_quote(path) for path in directories)])
+    for relative in LIFECYCLE_SOURCE_FILES:
+        remote = str(PurePosixPath(remote_root, relative))
+        if relative == "infra/vast/parallax/__init__.py":
+            _run(
+                [*ssh, f"umask 022; cat > {shlex_quote(remote)}"],
+                input_bytes=b'"""Minimal detached lifecycle runtime."""\n',
+            )
+        else:
+            _run([*scp, str(root / relative), f"root@{host}:{remote}"])
+
+
 def _render(value: Any, replacements: dict[str, str]) -> Any:
     if isinstance(value, dict):
         return {key: _render(child, replacements) for key, child in value.items()}
@@ -1149,6 +1183,33 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                 or cache_audit.get("final_account_audit", {}).get("active_instances") != 0
             ):
                 raise LifecycleError("input staging readiness evidence is not GREEN and exact")
+        if spec.get("scope") == "s3_worker_download_probe_only":
+            if (
+                spec.get("lifecycle_worker_kind") != "non_h100"
+                or spec.get("h100_research_authorized") is True
+            ):
+                raise LifecycleError("S3 download probe must use a non-H100 worker")
+            minimum_inet = float(spec.get("nonresearch_min_inet_down_mbps", 0))
+            if not 500 <= minimum_inet <= 1000:
+                raise LifecycleError("S3 download probe must bind a 500-1000 Mbps advertised floor")
+            market_binding = spec.get("required_market_preflight", {})
+            market_path = root / str(market_binding.get("path", ""))
+            if not market_path.is_file() or sha256_file(market_path) != market_binding.get("sha256"):
+                raise LifecycleError("S3 download probe lacks exact read-only market preflight")
+            market = json.loads(market_path.read_text(encoding="utf-8"))
+            selected_worker = market.get("selected_worker", {})
+            if (
+                market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or int(market.get("worker_candidate_count", 0)) < 1
+                or "H100" in str(selected_worker.get("gpu_name", "")).upper()
+                or float(selected_worker.get("cuda_max_good", 0))
+                < float(spec.get("nonresearch_min_cuda", 0))
+                or float(selected_worker.get("inet_down", 0)) < minimum_inet
+                or float(selected_worker.get("dph_total", float("inf")))
+                > float(spec.get("worker_price_ceiling_dph", 0))
+            ):
+                raise LifecycleError("S3 download probe market preflight is not suitable")
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -1653,6 +1714,42 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
             raise LifecycleError(
                 "input staging inspection must retrieve only its content-addressed result"
             )
+    if job_spec.get("scope") == "s3_worker_download_probe_only":
+        try:
+            validate_download_probe_spec(job_spec)
+        except (DownloadProbeError, ValueError, TypeError, KeyError) as error:
+            raise LifecycleError(f"S3 download probe job is invalid: {error}") from error
+        bindings = job_spec.get("source_bindings")
+        if not isinstance(bindings, list) or len(bindings) != 3:
+            raise LifecycleError("S3 download probe source bindings are incomplete")
+        for source_binding in bindings:
+            path = root / str(source_binding.get("path", ""))
+            if not path.is_file() or sha256_file(path) != source_binding.get("sha256"):
+                raise LifecycleError("S3 download probe source binding is missing or changed")
+        mirror = json.loads((root / bindings[1]["path"]).read_text(encoding="utf-8"))
+        head = json.loads((root / bindings[2]["path"]).read_text(encoding="utf-8"))
+        source = job_spec["source"]
+        if (
+            mirror.get("status") != "GREEN"
+            or mirror.get("final_account_audit", {}).get("active_instances") != 0
+            or mirror.get("url_persisted") is not False
+            or mirror.get("aws_credentials_transmitted") is not False
+            or head.get("status") != "GREEN"
+            or head.get("bucket") != source["bucket"]
+            or head.get("key") != source["key"]
+            or head.get("version_id") != source["version_id"]
+            or int(head.get("content_length", -1)) != int(source["bytes"])
+            or head.get("metadata_sha256") != source["sha256"]
+            or head.get("checksum_sha256_base64") != source["checksum_sha256_base64"]
+        ):
+            raise LifecycleError("S3 download probe source is not exact and GREEN")
+        if spec.get("paid_inspection_authorized") is True and (
+            local_artifacts != ["download-probe/result.json"]
+            or job_spec.get("expected_artifacts") is not None
+        ):
+            raise LifecycleError(
+                "S3 download inspection must retrieve only its content-addressed result"
+            )
     return job_spec
 
 
@@ -1660,7 +1757,7 @@ def _expected_manifest_errors(
     manifest_path: Path,
     expected: dict[str, Any] | None,
     *,
-    allow_content_addressed_result: bool = False,
+    content_addressed_result_path: str | None = None,
 ) -> list[str]:
     if not manifest_path.is_file():
         return ["manifest unavailable for expected-byte comparison"]
@@ -1674,10 +1771,10 @@ def _expected_manifest_errors(
         if isinstance(row, dict)
     }
     if expected is None:
-        dynamic_result = actual.get("input-staging/result.json")
+        dynamic_result = actual.get(content_addressed_result_path or "")
         if (
-            allow_content_addressed_result
-            and set(actual) == {"input-staging/result.json"}
+            content_addressed_result_path is not None
+            and set(actual) == {content_addressed_result_path}
             and dynamic_result is not None
             and dynamic_result["bytes"] >= 0
             and re.fullmatch(r"[0-9a-f]{64}", dynamic_result["sha256"])
@@ -2069,16 +2166,20 @@ def launch(
                 timeout_seconds=int(policy["bootstrap_timeout_seconds"]),
             )
             gateway_id = int(gateway_create["new_contract"])
-            archive = temporary_path / "lifecycle.tar.gz"
-            _normalized_lifecycle_archive(root, archive)
             remote_bootstrap = f"/tmp/parallax-lifecycle-{run_id}"
             volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
             _run([*gateway_ssh, f"mkdir -p {shlex_quote(remote_bootstrap)} /opt/parallax-lifecycle"])
             gateway_scp = _scp_base(
                 gateway_row, bootstrap_key, control_path=gateway_control
             )
-            _run([*gateway_scp, str(archive), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_bootstrap}/lifecycle.tar.gz"])
-            _run([*gateway_ssh, f"tar -C /opt/parallax-lifecycle -xzf {remote_bootstrap}/lifecycle.tar.gz"])
+            gateway_host = str(gateway_row.get("ssh_host") or gateway_row.get("public_ipaddr"))
+            _stage_lifecycle_sources_without_local_archive(
+                root=root,
+                ssh=gateway_ssh,
+                scp=gateway_scp,
+                host=gateway_host,
+                remote_root="/opt/parallax-lifecycle",
+            )
             lifecycle_secret = f"{remote_bootstrap}/scoped-lifecycle.key"
             _write_remote_secret(
                 gateway_ssh, lifecycle_secret, lifecycle_key_path.read_text(encoding="utf-8").strip()
@@ -2177,6 +2278,31 @@ def launch(
 
             gateway_secret = lifecycle_secret
             h100_secret = lifecycle_secret
+            if spec.get("scope") == "s3_worker_download_probe_only":
+                credentials_command = _run(
+                    [
+                        "aws", "configure", "export-credentials", "--format", "process",
+                        "--profile", "fuelos", "--region", "us-east-1",
+                    ]
+                )
+                credentials = json.loads(credentials_command.stdout.decode("utf-8"))
+                source = job_spec["source"]
+                s3_download_url = presign_get(
+                    access_key=str(credentials.get("AccessKeyId", "")),
+                    secret_key=str(credentials.get("SecretAccessKey", "")),
+                    session_token=credentials.get("SessionToken"),
+                    bucket=str(source["bucket"]),
+                    key=str(source["key"]),
+                    version_id=str(source["version_id"]),
+                    region="us-east-1",
+                    now=datetime.now(timezone.utc),
+                    expires_seconds=900,
+                )
+                del credentials
+                validate_download_url(s3_download_url, job_spec)
+                remote_download_url = f"{remote_bootstrap}/s3-get-url.secret"
+                _write_remote_secret(gateway_ssh, remote_download_url, s3_download_url)
+                s3_download_url = ""
             remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
             _write_remote_secret(gateway_ssh, remote_ssh_key, relay_key.read_text(encoding="utf-8"))
             h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
@@ -2604,9 +2730,10 @@ def inspect_persisted_run(
             expected_errors = _expected_manifest_errors(
                 manifest_file,
                 authorized_job.get("expected_artifacts"),
-                allow_content_addressed_result=(
-                    authorized_job.get("scope") == "pg1_input_staging_rehearsal_only"
-                ),
+                content_addressed_result_path={
+                    "pg1_input_staging_rehearsal_only": "input-staging/result.json",
+                    "s3_worker_download_probe_only": "download-probe/result.json",
+                }.get(str(authorized_job.get("scope"))),
             )
             local_plan = _local_artifact_retrieval_plan(
                 manifest_path=manifest_file,

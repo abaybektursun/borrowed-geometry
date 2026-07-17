@@ -114,6 +114,67 @@ def presign_put(
     return f"https://{host}/{'/'.join(_encode(part) for part in key.split('/'))}?{canonical_query}&X-Amz-Signature={signature}"
 
 
+def presign_get(
+    *,
+    access_key: str,
+    secret_key: str,
+    session_token: str | None,
+    bucket: str,
+    key: str,
+    version_id: str,
+    region: str,
+    now: datetime,
+    expires_seconds: int,
+) -> str:
+    """Sign one immutable S3 object version for GET without exposing AWS credentials."""
+    if not access_key or not secret_key:
+        raise PresignError("AWS access key material is absent")
+    if bucket != "pg-lineage-769063704696" or region != "us-east-1":
+        raise PresignError("unexpected PARALLAX GET destination")
+    if not key.startswith("parallax/input-staging/") or ".." in key.split("/"):
+        raise PresignError("GET object key escapes the frozen staging prefix")
+    if not version_id or len(version_id) > 256:
+        raise PresignError("immutable S3 version ID is absent or malformed")
+    if not 60 <= expires_seconds <= 3600 or now.tzinfo is None:
+        raise PresignError("GET URL lifetime or signing time is invalid")
+    instant = now.astimezone(timezone.utc)
+    amz_date = instant.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = instant.strftime("%Y%m%d")
+    host = f"{bucket}.s3.{region}.amazonaws.com"
+    scope = f"{date_stamp}/{region}/s3/aws4_request"
+    query = {
+        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+        "X-Amz-Credential": f"{access_key}/{scope}",
+        "X-Amz-Date": amz_date,
+        "X-Amz-Expires": str(expires_seconds),
+        "X-Amz-SignedHeaders": "host",
+        "versionId": version_id,
+    }
+    if session_token:
+        query["X-Amz-Security-Token"] = session_token
+    canonical_query = "&".join(
+        f"{_encode(name)}={_encode(value)}" for name, value in sorted(query.items())
+    )
+    canonical_uri = "/" + "/".join(_encode(part) for part in key.split("/"))
+    canonical_request = "\n".join(
+        ("GET", canonical_uri, canonical_query, f"host:{host}\n", "host", "UNSIGNED-PAYLOAD")
+    )
+    string_to_sign = "\n".join(
+        (
+            "AWS4-HMAC-SHA256", amz_date, scope,
+            hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
+        )
+    )
+    date_key = _sign(("AWS4" + secret_key).encode("utf-8"), date_stamp)
+    region_key = _sign(date_key, region)
+    service_key = _sign(region_key, "s3")
+    signing_key = _sign(service_key, "aws4_request")
+    signature = hmac.new(
+        signing_key, string_to_sign.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    return f"https://{host}{canonical_uri}?{canonical_query}&X-Amz-Signature={signature}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--bucket", required=True)

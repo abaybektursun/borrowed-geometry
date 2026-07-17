@@ -1034,7 +1034,7 @@ def test_content_addressed_dynamic_result_is_allowed_only_when_explicit(tmp_path
         "exact content-addressed result binding is absent"
     ]
     assert _expected_manifest_errors(
-        manifest, None, allow_content_addressed_result=True
+        manifest, None, content_addressed_result_path="input-staging/result.json"
     ) == []
 
     manifest.write_text(json.dumps({"entries": [
@@ -1042,7 +1042,7 @@ def test_content_addressed_dynamic_result_is_allowed_only_when_explicit(tmp_path
         {"path": "unexpected.bin", "bytes": 1, "sha256": "d" * 64},
     ]}))
     assert _expected_manifest_errors(
-        manifest, None, allow_content_addressed_result=True
+        manifest, None, content_addressed_result_path="input-staging/result.json"
     ) == ["exact content-addressed result binding is absent"]
 
 

@@ -812,3 +812,26 @@ mirror. The next admissible action is a separate cheap non-H100 probe that downl
 object repeatedly with the same parallelism planned for the three model shards, verifies exact
 bytes and SHA-256, and projects the full-cache staging window from measured worker-side throughput.
 H100 remains NO-GO.
+
+## 2026-07-17 05:12 UTC — Worker-side object-store rate gate frozen
+
+The read-side gate uses the immutable S3 version already qualified above. A version-bound presigned
+GET is generated locally from the literal `fuelos` profile in `us-east-1`; no AWS credential is sent
+to Vast, the URL travels only over stdin, and its gateway secret file is deleted before download.
+The cheapest all-region eligible non-H100 worker must meet reliability 0.99, CUDA 13, and an
+advertised 500 Mbps downlink floor. No H100 is eligible.
+
+The worker downloads the real 17,549,604-byte `tokenizer.json` 48 times through three parallel
+streams, writes and fsyncs every copy, and independently verifies every SHA-256 before deleting the
+842,380,992-byte scratch set. The measured aggregate rate projects the exact 11,715,866,017-byte PG1
+cache. Promotion requires all 48 hashes and a projected full-cache window of at most 300 seconds;
+anything slower is RED and cannot authorize a full mirror. Runtime is capped at 150 seconds inside
+a 180-second job window and 290-second worker hard stop, with no retry.
+
+The laptop stages only the small registered source files individually. The launch path no longer
+creates or extracts a local archive. The detached gateway supervisor must persist the atomic worker
+result to the volume before STOP then DESTROY; a separate one-shot volume reattachment may retrieve
+only that small content-addressed result after account zero. The complete suite is 168/168 green and
+both launch and inspection freezes validate against exact source, job, market, and prior S3 receipts.
+This is network/storage instrumentation only: no model, task data, confirmation item, GPU work, or
+scientific evaluation is permitted. H100 remains NO-GO.

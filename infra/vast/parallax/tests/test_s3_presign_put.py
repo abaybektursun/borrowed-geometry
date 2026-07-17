@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from infra.vast.parallax.s3_presign_put import PresignError, presign_put
+from infra.vast.parallax.s3_presign_put import PresignError, presign_get, presign_put
 
 
 def _url(**overrides: object) -> str:
@@ -65,3 +65,18 @@ def test_presigned_put_signature_binds_checksum_and_object_key():
         urlsplit(_url(key="parallax/input-staging/sha256/ac/object.bin")).query
     )["X-Amz-Signature"][0]
     assert len({first, checksum_changed, key_changed}) == 3
+
+
+def test_presigned_get_binds_the_immutable_version_id():
+    common = {
+        "access_key": "ASIAEXAMPLE", "secret_key": "example-secret",
+        "session_token": "example-token", "bucket": "pg-lineage-769063704696",
+        "key": "parallax/input-staging/sha256/ab/object.bin", "region": "us-east-1",
+        "now": datetime(2026, 7, 17, 4, 30, tzinfo=timezone.utc), "expires_seconds": 900,
+    }
+    first = urlsplit(presign_get(**common, version_id="version-one"))
+    second = urlsplit(presign_get(**common, version_id="version-two"))
+    first_query = parse_qs(first.query); second_query = parse_qs(second.query)
+    assert first_query["versionId"] == ["version-one"]
+    assert first_query["X-Amz-SignedHeaders"] == ["host"]
+    assert first_query["X-Amz-Signature"] != second_query["X-Amz-Signature"]
