@@ -1176,7 +1176,7 @@ solution concentration**, i.e. concentration is a property of the *search*, not 
 §3's T5 was built to expose, and at n=2 seeds **CLEAVE does not resolve it**. It is a named successor
 question, not a result.
 
-### A-CLEAVE-6 vindicated by measurement, not argument (this part DOES hold)
+### A-CLEAVE-6 vindicated by measurement, not argument (this part DOES hold — see E19 for what did not)
 
 `inspan_energy_removed` = **0.0503 mean / 0.0548 max across all 6 cells** — tight, unlike the gain
 numbers above: **AdamW re-acquires ~5% of the update's energy inside the very subspace the gradient
@@ -1186,3 +1186,84 @@ in the complement" would **not have been in the complement**. I added the iterat
 *principle* that `m/√v` is not a linear map, without knowing whether it mattered; it does, and the
 number says so. Had it returned ~0 the amendment would have been reported as unnecessary — it was built
 to be able to say that (`feedback_signals_that_cannot_fail`).
+
+---
+
+## Entry 19 — 2026-07-17 · **THE FROZEN VERDICT: `H_diagnostic-only`** — and three of my own findings retracted
+
+`results/cleave_verdict`, green, exit=0. The §6 order applied **once**, to the ≥5-seed sealed
+confirmation, with every guard measured:
+
+```
+VERDICT: H_diagnostic-only
+E_protect   = −0.0048   CI [−0.0104, 0.0000]   n=5   small_n=true   insufficient=false
+specificity = −0.0011   CI [−0.0084, +0.0060]  n=5
+range: natural 0.0983 · min_off 0.0815 · removable 0.0167 > 0.005 ✓ · forget_range_ok ✓
+wiring: 5 cells, max Δ = 0.0 ✓   resolution: r*=679, 8-layer support ✓
+null_saturates: False   mechanism_confirms: True   targeting_wins: False (axis PRESENT)
+```
+
+The verdict is **earned**: the primary is a **measured** null (not missing evidence), so the
+`INSUFFICIENT-primary` branch correctly stood down and §6.3 applied as written. **The map predicts
+damage and prescribes nothing** — protectively or by targeting.
+
+### ⚠️ RETRACTIONS — the ordering was noise, and I reported it three times
+
+Comparing the **same** α=1 read across all three runs:
+
+| run | natural | ordering (best→worst shedder) | removal |
+|---|---|---|---|
+| discovery (geography) | 0.022 | shuffle 0.045 < **sus 0.046** < random 0.055 < **energy 0.068** | **ADDS** |
+| confirm n=2 | 0.115 | **energy 0.075** < random 0.092 < shuffle 0.093 < **sus 0.108** | sheds |
+| confirm n=5 | 0.098 | shuffle 0.063 < **sus 0.075** < **energy 0.079** < random 0.082 | sheds |
+
+**Energy is the best shedder in one run and the worst in another; susceptibility is worst in one and
+second-best in two.** The *sign* flips too: on geography every removal **adds** forgetting, on the
+sealed cells every removal **sheds** it — because a subject that barely forgets (natural 0.022) has
+nothing to remove, while one that forgets ~0.10 does.
+
+Retracted, all from over-reading small samples:
+- **R-CLEAVE-6** *("removal never protects, it damages; the protective premise is inverted")* — that
+  was **geography-specific**, and geography was chosen precisely because it was the only learner. The
+  sign is a property of how much the subject forgets, not of the map.
+- **R-CLEAVE-8** *("the ordering is the exact INVERSE of H_protective — energy is the subspace worth
+  removing, the map's is the worst of four")* — written on **2 cells**; reshuffles at 5.
+- **R-CLEAVE-10** *("forbidding energy destroys 78% of learning — energy-specific")* — **1 seed**
+  (retracted in E18).
+
+**Three retractions, one pattern.** Each claim (a) fitted the data in front of me exactly, (b) had a
+mechanism story ready that made it feel explanatory, and (c) pointed at a *unifying* picture. That is
+the house failure mode named in CLAUDE.md — "when a finding is elegant or unifying, that is a reason to
+scrutinise it *harder*" — and it caught me three times in one study, each time on n≤2. The lesson is
+not "be more careful"; it is **structural**: with SE(gain) ≈ 0.045 and 2 cells, an ordering of four
+policies separated by ~0.02 is unidentifiable, and I should not have written an ordering claim at all
+until n cleared the estimator's own floor. The estimator told me — `insufficient` — and I narrated
+around it.
+
+### What survives, and why it is trustworthy
+
+| finding | evidence | why it holds |
+|---|---|---|
+| **`H_diagnostic-only`** — E_protect never clears | n=5, CI [−0.0104, 0.0]; also insufficient at n=2 | the frozen verdict, applied once, on a measured null |
+| **R1 — the map's top-*r* is under-DEFINED** | 3 independent Q measurements × 18 layers; 8 certify at NO rank; intersection empty; r=20 → 18.6%; r=5 → 0.395 ≈ 2/5 | structural (sub-band degeneracy), reproduced per-layer, `CERT_TOL` frozen pre-data |
+| **R2 — Q⊥energy replicates structurally** | 18 layers vs STENCIL R3 | independent operator draw; mid-stack zeros exact |
+| **R3 — damage without learning** | 18 subjects; 1 learns; 6 negative; mean −0.012 | large n, consistent, corrects A-STENCIL-9's n=1 |
+| **R4 — task gradient lives in energy** | 4 cells × 4 ranks: 26.2× vs 6.3×; **random pinned to the Haar floor (1.16/1.10/1.01/1.01)** | the null calibrates the statistic; effect is 4× the contrast it is compared against |
+| **R5 — gradient concentration ≠ solution concentration** | retention at α=1: **1.00 / 1.14 / 0.89** across all three runs, every policy | the one behavioural fact that reproduced everywhere |
+| **A-CLEAVE-6 — AdamW re-acquires ~5% in-span** | 0.0503 mean / 0.0548 max over 6 cells | tight where the gains were noisy |
+
+The pattern in that table is worth naming: **everything that survived has either a large n, a
+calibrated null, or a structural mechanism — and everything I retracted had none of those, only a
+story.**
+
+### A limitation of the frozen design, stated not fixed
+
+**ρ\* = 1.0 is degenerate on the confirmation data.** Discovery froze it at 1.0 because geography's
+retention *never moved* (the joint floor was 1.0). But the sealed cells' retention **does** move
+(0.85–1.02), so interpolating each policy to ρ\*=1.0 pins both arms back to α≈0 — **where nothing has
+been removed and the policies coincide by construction**. The primary is therefore measured near the
+no-op point, which is exactly why |E_protect| is tiny (0.005). The verdict is unaffected in direction
+(the floor is not cleared either way), but the primary is **weak by construction**, and the cause is a
+freeze taken on a subject that could not exercise the axis. **Not re-frozen post-hoc**
+(`feedback_no_post_unblind_rule_swap`); the successor should require the discovery subject to exhibit
+*both* ranges before ρ\* is frozen — the same lesson as `MIN_GAIN_FULL`'s missing SE-scaling.
