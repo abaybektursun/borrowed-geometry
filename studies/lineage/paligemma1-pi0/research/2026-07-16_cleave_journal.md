@@ -687,3 +687,72 @@ This pairing remains the sharpest control available on R-CLEAVE-1: the same meas
 reproduce Q's internal ranking *does* reproduce Q's separation from energy at the layers where that
 separation is large. The two facts are one fact — an object with a robust subspace identity and a
 non-identifiable eigen-ordering inside its degenerate bands.
+
+---
+
+## Entry 11 — 2026-07-16 · **the discovery substrate has no task range** (and the α-machinery works)
+
+### What the α-sweep validated before it was stopped
+
+The first discovery cell produced the full 4-policy × 5-α frontier, and the **built-in identity check
+passed exactly**: at α=0 every policy reads **+1.00 / +0.079** — identical, as it must be, since α=0 is
+the untouched natural update regardless of which subspace the policy names. `combine_alpha` is sound.
+The per-cell wiring check was also exact again (`wire_dg = 0.0000`), independently of the preflight.
+
+### R-CLEAVE-4. On PG1, these MMLU subjects do not learn — but they *do* forget
+
+The complete discovery screen (4 subjects × 2 seeds, natural full-FT, frozen gentle recipe):
+
+| subject | gain s1337 | gain s2024 | forgetting |
+|---|---|---|---|
+| professional_law | +0.0244 | +0.0090 | 0.079 / 0.072 |
+| professional_psychology | +0.0063 | +0.0063 | **0.127** / 0.076 |
+| high_school_psychology | +0.0471 | +0.0314 | 0.097 / 0.050 |
+| high_school_macroeconomics | +0.0162 | **−0.1081** | 0.037 / 0.032 |
+
+Held-out subject accuracy on the eval half (n≈767 for the large subjects) has SE ≈ 0.0156, so a GAIN
+carries SE ≲ 0.022. **Every positive gain here is ≤ 2.1σ** — the best (0.047) is ~2σ — and one seed
+produced an outright **collapse (−0.108: the fine-tune cost 10.8 points on the subject it trained
+on)**. Meanwhile the *forgetting* is large, reproducible and unambiguous: **3–13% of PG1's multimodal
+capability destroyed**.
+
+So the natural update on this substrate **reliably damages and does not reliably teach**. That is a
+real characterization — the damage is not noise, the learning is — and it is exactly what STENCIL's R4
+foreshadowed ("hard subjects barely generalize; easy ones learn well").
+
+### Why this stops the PROTECT axis dead, and why it is not a nuisance
+
+`retention = gain_off / gain_full` is a **ratio estimator**. With `gain_full = 0.0244 ± 0.022`, its
+denominator is ~1σ from zero and retention carries **≈91% relative noise**. That is not a subtle
+statistical caveat — it is visible in the curve: energy went **0.63 → 0.74 → 0.37 → 0.79** across
+increasing removal strength. A monotone quantity measured as a random walk. Had I not looked, the
+frozen ρ* and every downstream E_protect would have been arithmetic on noise.
+
+**Two of my own guards failed here, both in the same family:**
+1. `retention()` asserted only `|gain_full| > 1e-9`. A threshold set at the representable-zero level
+   rather than at the *noise* level is theatre. Now `MIN_GAIN_FULL = 0.08` (≈3.6σ ⇒ retention noise
+   ≲28%), derived from the binomial SE of the actual eval set, not from taste.
+2. The screen then admitted `gain = −0.108` because I wrote `abs(gain_full) >= MIN_GAIN_FULL`.
+   **An `abs()` guard admits exactly the case it exists to exclude**: a fine-tune that destroyed the
+   task has no gain to retain, and dividing by it produces a number that *looks* like a retention.
+   Fixed in both `retention()` and the screen.
+
+### A-CLEAVE-14 — re-pick the tasks, exactly as the spec instructs
+
+Spec §1.4's VOID branch: *"no task range (nothing learns) — **re-pick tasks on discovery**"*; §5's
+positive controls *require* "full-FT reaches clear task-gain … on every retained task (range; else
+VOID)". So range-screening a task pool is **pre-registered**, not improvised.
+
+The firewall is preserved exactly. Eligible MMLU subjects = 28; the roster's adapt set (8) and the
+broad-MMLU forgetting probe (6) are excluded, leaving **14 subjects never touched by discovery, by
+confirmation, or by the forgetting probe**. Those are screened at 1 seed. Crucially the screen
+measures **only the natural update** — no policy, no contrast — so it is identical for every arm and
+**cannot bias `E_protect`**, which is a *difference between policies within a cell*.
+
+Note the constraint this respects: the one subject STENCIL proved learns (**elementary_mathematics**,
++14pt) sits in CLEAVE's **sealed** confirm set. It would be the obvious rescue and it is off-limits —
+screening it, or moving it into discovery, would be choosing the split with knowledge of the answer.
+The screened pool leads with `high_school_mathematics`, its untouched sibling.
+
+If too few pool subjects clear the bar, the honest landing is **VOID-no-range** on PG1's MMLU
+substrate — reported as the finding, with R-CLEAVE-4 (damage without learning) as its content.
