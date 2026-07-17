@@ -611,3 +611,79 @@ The general lesson, recorded because it nearly cost the axis: **`torch.equal` is
 for a 2×10⁹-element reconstruction.** Bit-identity is not achievable through an fp32 round-trip when
 any operand can cancel; the meaningful statement is "correct to within one representable unit", and
 the honest gate measures the error and reports it rather than asserting a binary that was never true.
+
+---
+
+## Entry 10 — 2026-07-16 · **the 18-layer certification is COMPLETE** (all four shards green)
+
+### R-CLEAVE-3. Where the susceptibility map is a well-defined object, in full
+
+Every layer, three independent Q measurements each, `CERT_TOL = 0.90` frozen before any data:
+
+| L | certified ranks | L | certified ranks |
+|---|---|---|---|
+| 0 | {350, 679} | 9 | **{}** |
+| 1 | **{}** | 10 | **{}** |
+| 2 | {20, 350} | 11 | {679} |
+| 3 | {679} | 12 | **{}** |
+| 4 | **{}** | 13 | {350, 679} |
+| 5 | {679} | 14 | {679} |
+| 6 | {679} | 15 | {679} |
+| 7 | **{}** | 16 | **{}** |
+| 8 | **{}** | 17 | {50} |
+
+**Eight of eighteen layers — L1, L4, L7, L8, L9, L10, L12, L16 — certify at NO rank at all.** At those
+layers, no `U_sus[:, :r]` in the tested ladder reproduces across independent measurements of the same
+operator on the same frozen model.
+
+Support by rank (the layers where that rank certifies):
+
+| rank | support | n |
+|---|---|---|
+| 20 | [2] | 1 |
+| 50 | [17] | 1 |
+| 350 | [0, 2, 13] | 3 |
+| **679** | **[0, 3, 5, 6, 11, 13, 14, 15]** | **8** |
+
+**The strict whole-stack intersection is EMPTY.** There is no rank at which the susceptibility map is
+simultaneously well-defined at all 18 layers — so the whole-stack map intervention the spec assumed
+(project off `U_sus` at every layer, at one rank) **has no reproducible referent on PG1**. That is the
+finding, arrived at by measurement, and it is why A-CLEAVE-11/12 exist: the largest well-defined map
+intervention available is **r=679 across 8 of 18 layers**, and that is what CLEAVE will test.
+
+### Two structural facts worth stating plainly
+
+1. **The map resolves only as a broad subspace, never as a ranking.** Certification appears at 679
+   (8 layers) and 350 (3), essentially never at 5/10/20/50 (each ≤1 layer). This is the L0 pilot's
+   R-CLEAVE-1 generalised to the whole stack: `U_sus`'s *span* at the scale of the stiff/soft split is
+   reproducible; its *internal ordering* is not.
+2. **The certified sets are genuinely sets, not intervals.** L2 → {20, 350} (but not 50 or 150);
+   L17 → {50} alone. No ceiling rule (`r ≤ max`) can express this, which is exactly the bug the data
+   forced me to fix. Had I kept the ceiling, every map arm would have run at ranks the data says are
+   noise.
+
+### The instrument's own noise, made visible
+
+`n_spikes` — the count of stable spikes the SPECTER operator resolves — **varies across repeats of the
+same measurement**: L15 → [3, 5, 7], L14 → [3, 5, 8], L11 → [4, 2, 3], L3 → [1, 1, 3], L9 → [0, 0, 0].
+So it is not merely that the top-r ordering is degenerate; **the number of resolved directions is
+itself draw-dependent.** Consistent with the mechanism: L6 has spikes [0, 1, 0] — essentially none —
+yet certifies at 679, because that certification comes from the **sub-band bulk structure**, not from
+spikes. L7 ([1,0,0]) and L9 ([0,0,0]) certify nowhere.
+
+### Q ⊥ energy: replicates STRUCTURALLY (a correction to my own earlier claim)
+
+I said earlier that the R3 replication was "exact, 10/10". That **overclaims** and I am correcting it.
+The mid-stack zeros replicate essentially exactly (L5 0.0001, L6 0.0000, L7 0.0007, L9 0.0000,
+L10 0.0008, L11 0.0030 vs STENCIL's ≈0.00), and L1 (0.778 vs 0.77), L2 (0.958 vs 0.96), L3 (0.096 vs
+0.10), L15 (0.611 vs 0.62) are close. But the high-overlap end differs materially: **L14 0.685 vs
+0.77, L13 0.737 vs 0.84, L17 0.694 vs 0.89**. So: the *profile* (L0≈0, L1–L2 high, L3–L4 low,
+L5–L11≈0, L12–L17 high) replicates robustly under an independent operator draw; individual values at
+the high-overlap end move by up to ~0.2. The honest statement is **structural replication with real
+per-layer noise**, not numeric identity — and the noisiest layers are precisely the ones where Q is
+closest to Σₓ.
+
+This pairing remains the sharpest control available on R-CLEAVE-1: the same measurement that cannot
+reproduce Q's internal ranking *does* reproduce Q's separation from energy at the layers where that
+separation is large. The two facts are one fact — an object with a robust subspace identity and a
+non-identifiable eigen-ordering inside its degenerate bands.
