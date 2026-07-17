@@ -39,18 +39,22 @@ def validate_task_cache_spec(spec: dict[str, Any]) -> dict[str, Any]:
     final_root = PurePosixPath(str(spec.get("final_root", "")))
     staging_root = PurePosixPath(str(spec.get("staging_root", "")))
     receipt_path = PurePosixPath(str(spec.get("receipt_path", "")))
+    progress_path = PurePosixPath(str(spec.get("progress_path", "")))
     for name, path in (
         ("volume_root", volume_root),
         ("final_root", final_root),
         ("staging_root", staging_root),
         ("receipt_path", receipt_path),
+        ("progress_path", progress_path),
     ):
         if not path.is_absolute() or ".." in path.parts:
             raise TaskCacheError(f"{name} must be absolute and safe")
     if not final_root.is_relative_to(volume_root) or not staging_root.is_relative_to(volume_root):
         raise TaskCacheError("task cache roots escape the persistent volume")
-    if not receipt_path.is_relative_to(volume_root):
-        raise TaskCacheError("task cache receipt escapes the persistent volume")
+    if not receipt_path.is_relative_to(volume_root) or not progress_path.is_relative_to(volume_root):
+        raise TaskCacheError("task cache receipt or progress escapes the persistent volume")
+    if receipt_path == progress_path:
+        raise TaskCacheError("task cache receipt and progress paths must be distinct")
     if final_root == staging_root or staging_root.parent != final_root.parent:
         raise TaskCacheError("task cache staging must be a distinct atomic sibling")
     bindings = spec.get("source_bindings")
@@ -155,6 +159,17 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
     if staging_root.exists():
         raise TaskCacheError("task cache staging path already exists")
     commands: list[dict[str, Any]] = []
+    progress_path = Path(spec["progress_path"])
+    _atomic_json(
+        progress_path,
+        {
+            "schema_version": 1,
+            "status": "SOURCE_BINDINGS_GREEN",
+            "run_id": spec["run_id"],
+            "source_checks": source_checks,
+            "commands": commands,
+        },
+    )
     reused_existing = final_root.exists()
     if not reused_existing:
         environment = dict(os.environ)
@@ -182,8 +197,19 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
             timeout_seconds=int(spec["materialize_timeout_seconds"]),
         )
         commands.append(materialize_result)
+        _atomic_json(
+            progress_path,
+            {
+                "schema_version": 1,
+                "status": "MATERIALIZE_COMMAND_FINISHED",
+                "run_id": spec["run_id"],
+                "source_checks": source_checks,
+                "commands": commands,
+            },
+        )
         if materialize_result["returncode"] != 0:
-            raise TaskCacheError("task materialization command failed")
+            detail = materialize_result["stderr_tail"] or materialize_result["stdout_tail"]
+            raise TaskCacheError("task materialization command failed: " + detail[-500:])
         audit_result = _run(
             [
                 sys.executable,
@@ -198,8 +224,19 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
             timeout_seconds=int(spec["audit_timeout_seconds"]),
         )
         commands.append(audit_result)
+        _atomic_json(
+            progress_path,
+            {
+                "schema_version": 1,
+                "status": "AUDIT_COMMAND_FINISHED",
+                "run_id": spec["run_id"],
+                "source_checks": source_checks,
+                "commands": commands,
+            },
+        )
         if audit_result["returncode"] != 0:
-            raise TaskCacheError("task bank audit command failed")
+            detail = audit_result["stderr_tail"] or audit_result["stdout_tail"]
+            raise TaskCacheError("task bank audit command failed: " + detail[-500:])
         verification = _verify_bank(staging_root, spec)
         if verification["status"] != "GREEN":
             raise TaskCacheError("task bank differs from the frozen exact manifests")
@@ -223,6 +260,7 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
         "gpu_work": False,
         "model_reads": 0,
         "network_policy": "pinned_huggingface_datasets_only_if_cache_absent",
+        "progress_path": str(progress_path),
     }
 
 
@@ -252,6 +290,14 @@ def main() -> int:
             if staging.is_absolute() and staging.exists() and not final.exists():
                 shutil.rmtree(staging)
                 staging_cleaned = True
+        progress = None
+        if spec is not None:
+            progress_path = Path(str(spec.get("progress_path", "")))
+            if progress_path.is_file() and progress_path.stat().st_size <= 2_000_000:
+                try:
+                    progress = json.loads(progress_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    progress = {"status": "UNREADABLE"}
         result = {
             "schema_version": 1,
             "status": "RED",
@@ -260,6 +306,7 @@ def main() -> int:
             "gpu_work": False,
             "model_reads": 0,
             "staging_cleaned": staging_cleaned,
+            "progress": progress,
         }
         exit_code = 2
         if receipt_path is None:

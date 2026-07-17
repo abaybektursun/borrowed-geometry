@@ -64,6 +64,7 @@ def _fixture(tmp_path: Path) -> tuple[dict, Path]:
         "final_root": str(final),
         "staging_root": str(staging),
         "receipt_path": str(tmp_path / "receipts" / "receipt.json"),
+        "progress_path": str(tmp_path / "receipts" / "progress.json"),
         "hf_cache_root": str(tmp_path / "hf"),
         "data_config": str(source_paths[0]),
         "task_config": str(source_paths[1]),

@@ -1,0 +1,12 @@
+{
+  "created_utc": "2026-07-17T03:24:04.833625+00:00",
+  "failure": {
+    "message": "task materialization command failed",
+    "type": "TaskCacheError"
+  },
+  "gpu_work": false,
+  "model_reads": 0,
+  "schema_version": 1,
+  "staging_cleaned": false,
+  "status": "RED"
+}
