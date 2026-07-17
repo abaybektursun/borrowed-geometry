@@ -184,12 +184,17 @@ def main():
         ATOL = 1e-6
         worst, n_diff_keys, examples, diag = 0.0, 0, [], []
         for k in ft_lm_sd:
-            a = cell_sd[k].to(torch.float32).cpu()
-            b = ft_lm_sd[k].to(torch.float32).cpu()
-            tol = b.abs() * ULP + ATOL
+            # memory-frugal: the fp32 widenings of a 16384x2048 matrix are ~134MB each, and this box
+            # already holds ~21GB of CPU state-dicts (snapshot + base + ft + cell). Hold the minimum
+            # and free it per key — the previous version OOM-killed the job (exit 137) on a 32GB box.
+            neq = int((cell_sd[k] != ft_lm_sd[k]).sum())
+            a = cell_sd[k].to(torch.float32)
+            b = ft_lm_sd[k].to(torch.float32)
             absdiff = (a - b).abs()
+            del a
+            tol = b.abs() * ULP + ATOL
             excess = (absdiff - tol).max().item()
-            neq = int((cell_sd[k].cpu() != ft_lm_sd[k].cpu()).sum())
+            del tol
             if neq:
                 n_diff_keys += 1
                 # record WHAT differs and by how much — the diagnostic, not a guess
@@ -203,6 +208,7 @@ def main():
             if excess > 0:
                 examples.append((k, excess))
             worst = max(worst, float((absdiff / (b.abs() + 1e-30)).max()))
+            del absdiff, b
         diag.sort(key=lambda d: -d["max_rel_diff"])
         rep["wiring_drift_diagnostic"] = diag[:12]
         _w()
