@@ -302,13 +302,30 @@ def test_retention_raises_on_zero_natural_gain():
 
 
 def test_protective_frontier_pools_cells():
-    cells = [{"policy": "random", "rank": 5, "retention": 1.0, "forgetting": 0.2},
-             {"policy": "random", "rank": 5, "retention": 0.9, "forgetting": 0.1},
-             {"policy": "random", "rank": 50, "retention": 0.5, "forgetting": 0.05},
-             {"policy": "susceptibility", "rank": 5, "retention": 1.0, "forgetting": 0.3}]
-    fr = CL.protective_frontier(cells, "random")
-    assert [p["rank"] for p in fr] == [5, 50]
+    """The swept axis is `alpha` by default (A-CLEAVE-12) — grouping by rank would collapse the whole
+    α-sweep to one point, since every α cell shares the frozen r*. `key="rank"` still works."""
+    cells = [{"policy": "random", "alpha": 0.0, "rank": 679, "retention": 1.0, "forgetting": 0.2},
+             {"policy": "random", "alpha": 0.0, "rank": 679, "retention": 0.9, "forgetting": 0.1},
+             {"policy": "random", "alpha": 1.0, "rank": 679, "retention": 0.5, "forgetting": 0.05},
+             {"policy": "susceptibility", "alpha": 0.0, "rank": 679, "retention": 1.0, "forgetting": 0.3}]
+    fr = CL.protective_frontier(cells, "random")                    # default: alpha
+    assert [p["alpha"] for p in fr] == [0.0, 1.0], fr
     assert abs(fr[0]["retention"] - 0.95) < 1e-9 and fr[0]["n"] == 2
+    # grouping by rank collapses the sweep — the bug this default guards against
+    fr_r = CL.protective_frontier(cells, "random", key="rank")
+    assert len(fr_r) == 1 and fr_r[0]["n"] == 3, fr_r
+
+
+def test_rho_star_jointly_reachable_is_the_common_floor():
+    """ρ* = the LOWEST retention every policy reaches — reachable by construction (the binding policy
+    sits on its endpoint, the others interpolate). The α-axis mirror of STENCIL's common_tau."""
+    curves = {"susceptibility": [{"alpha": 0.0, "retention": 1.0}, {"alpha": 1.0, "retention": 0.80}],
+              "energy":         [{"alpha": 0.0, "retention": 1.0}, {"alpha": 1.0, "retention": 0.42}],
+              "random":         [{"alpha": 0.0, "retention": 1.0}, {"alpha": 1.0, "retention": 0.55}]}
+    rj = CL.rho_star_jointly_reachable(curves)
+    assert abs(rj["rho_star"] - 0.80) < 1e-12, rj      # the highest floor binds
+    assert rj["binding_policy"] == "susceptibility"
+    assert CL.rho_reachable(curves, rj["rho_star"])["reachable"], "the joint floor must be reachable"
 
 
 # ---------------------------------------------------------------------------
