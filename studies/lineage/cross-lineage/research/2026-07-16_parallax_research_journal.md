@@ -601,3 +601,10 @@ active PARALLAX compute. ECR's basic scan completed with nonzero findings, recor
 there is no security claim and triage is separate from scientific runtime qualification. The image
 still has no live GPU, model, data, or scientific validity claim. Next and only allowed spend is a
 cheap non-H100 probe of this exact digest; H100 remains NO-GO.
+
+At 02:27 UTC a fresh read-only all-region Vast query found four suitable non-H100 workers below the
+$0.08/h ceiling; the literal cheapest was a verified 12 GB RTX A2000 in Poland at $0.05437037/h.
+The frozen one-shot probe runs only the full image's exact-version checks, weight-free PG1/Gemma and
+PG2/Gemma2 config contracts, and one 256x256 BF16 CUDA matmul. It permits no model, data, training,
+or science reads and no retry. The existing lifecycle implementation validates the new frozen image,
+registry, market, and job bindings without mutation; all 126 lifecycle/runtime tests are green.

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:27:00Z",
+  "provider": "vast.ai",
+  "mutation": "none_read_only",
+  "all_regions": true,
+  "volume_id": 45042496,
+  "worker_query": "cpu_arch=amd64 num_gpus=1 reliability>=0.99 disk_space>=20 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13",
+  "worker_candidate_count_after_exclusions_and_price_ceiling": 4,
+  "worker_selection_rule": "literal_cheapest_suitable_cuda13_non_h100_offer_all_regions_at_query_time",
+  "selected_worker": {
+    "id": 43551311,
+    "machine_id": 23149,
+    "gpu_name": "RTX A2000",
+    "gpu_ram_mb": 12282,
+    "dph_total": 0.05437037037037037,
+    "cuda_max_good": 13.0,
+    "driver_version": "580.159.03",
+    "geolocation": "Poland, PL",
+    "reliability": 0.9988323,
+    "static_ip": true,
+    "direct_port_count": 9,
+    "verification": "verified"
+  },
+  "gateway_query": "machine_id=45990 num_gpus=1 rentable=true rented=false disk_space>=10",
+  "gateway_candidate_count": 1,
+  "selected_gateway": {
+    "id": 32178464,
+    "machine_id": 45990,
+    "gpu_name": "RTX 3060",
+    "dph_total": 0.10162962962962963,
+    "cuda_max_good": 13.1,
+    "driver_version": "590.48.01",
+    "geolocation": "Norway, NO",
+    "reliability": 0.9981355,
+    "verification": "verified"
+  },
+  "confound_control": {
+    "exact_image_digest": "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "image_compressed_bytes": 4341451773,
+    "rehearsed_unpacked_bytes": 9319692564,
+    "worker_disk_gb": 20,
+    "disk_margin_bytes": 6338857663,
+    "candidate_image_cuda": "13.0",
+    "minimum_host_cuda_max_good": 13.0,
+    "non_h100_only": true,
+    "model_reads": 0,
+    "data_reads": 0,
+    "science": false
+  },
+  "automatic_retry": false
+}
