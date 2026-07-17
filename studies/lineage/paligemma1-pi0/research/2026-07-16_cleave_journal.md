@@ -1078,3 +1078,88 @@ subspace to write into AND the least useful to remove.**
   (`attach_fixed_adapters`), not the 8-layer certified support PROTECT uses — so its map arm partly
   rests on bases that do not reproduce (R-CLEAVE-3). An asymmetry between the axes, recorded rather
   than smoothed: the *energy* arm carries no such caveat, and it is the arm that wins.
+
+---
+
+## Entry 17 — 2026-07-17 · **the adjudicator would have manufactured a verdict from missing evidence**
+
+Dry-running the frozen §6 adjudicator against the **actual** n=2 confirmation artifact (it is pure
+python — no torch — so it runs on the laptop) returned:
+
+```
+H_diagnostic-only
+"off-sus is no better than off-random at equal task cost (E_protect ci_lo ≤ 0) AND writing into
+ U_sus does not beat U_energy → ... The mission's practical leg is closed, AIRTIGHT (spec §6.3)."
+```
+
+**`E_protect` was never estimated** (n=2 → `insufficient`, `ci_lo = None`). The reason string asserts a
+measurement that does not exist and calls it **airtight**. That would have been the study's headline
+verdict: **a verdict of ABSENCE manufactured from MISSING EVIDENCE**, in the exact register the mission
+prizes ("closed, airtight") and therefore maximally quotable and maximally false.
+
+**Root cause.** `clears_floor(insufficient) = False` — correct on its own terms (missing evidence is
+never evidence *of an effect*) — silently satisfies branch 4's `E_protect ci_lo ≤ 0`. But that clause
+**presupposes a CI exists**. With none, the branch's precondition is unmet and **no §6 branch applies**.
+
+**Why the branch tests did not catch it.** Every branch was tested in isolation and each passed. The
+hole was in the **composition**: `clears_floor` (guarding against one error) fed branch 4 (guarding
+against another) and their conjunction produced a third error neither test could see. It surfaced only
+because I ran the frozen rule against real data instead of trusting a green test suite.
+
+**The fix: `INSUFFICIENT-primary`**, placed *after* halt/VOID/saturation so a broken instrument or a
+no-removable-collateral substrate is still reported as such. On the same n=2 artifact it now returns
+*"the primary is UNDECIDED: this is missing evidence, not evidence of absence."*
+
+**This is not a post-unblind rule swap**, and the distinction is worth being precise about: it moves no
+threshold, it favours no hypothesis, and it **withholds** a verdict rather than granting one. §6.3's
+own precondition is what fails. Four tests pin it — including the one that keeps the fix honest: **a
+genuinely measured `E_protect` that fails its floor still lands `H_diagnostic-only`**, so the new branch
+cannot swallow real negative evidence.
+
+---
+
+## Entry 18 — 2026-07-17 · **PROTECT-trained: energy is necessary to FIND the solution, not to STORE it**
+
+`results/cleave_trained` (elementary_mathematics, r*=679, the constraint enforced exactly by the
+gradient hook **and** the per-step iterate re-projection):
+
+| trained with a 679-dim subspace FORBIDDEN | gain | forgetting | AdamW in-span leak |
+|---|---|---|---|
+| *(natural — nothing forbidden)* | **+0.0973** | 0.0867 | — |
+| **random** forbidden | +0.0865 | 0.0997 | 0.047 |
+| **susceptibility** forbidden | +0.0703 | 0.0803 | 0.049 |
+| **energy** forbidden | **+0.0216** | **0.1789** | 0.050 |
+| susceptibility forbidden (s2024) | +0.0595 | 0.0873 | 0.051 |
+
+### R-CLEAVE-10. The energy collapse is **specific**, and the null proves it.
+
+Forbidding a **random** 679-dim subspace costs almost nothing (+0.087 vs +0.097 natural). Forbidding
+**susceptibility** costs a little (+0.070). Forbidding **energy** destroys **78% of the learning**
+(+0.022) *and* doubles the damage (0.179). Same rank, same support, same recipe — **only the subspace
+differs**, and the matched-rank random control is what turns this from "any constraint hurts" into
+**the task can only be learned through the energy directions**. R-CLEAVE-5's gradient census (26×
+enrichment) is thereby confirmed **causally**, at the behaviour.
+
+### The dissociation — the study's cleanest mechanistic claim
+
+The **same** energy subspace, two axes:
+- **PROTECT-posthoc:** delete it *after* training → task **intact** (retention ≈1.0) and forgetting
+  *falls* (0.115 → 0.075).
+- **PROTECT-trained:** forbid it *during* training → the model **cannot learn** (+0.022).
+
+> **The energy directions are necessary to FIND the solution but not to STORE it.**
+
+This is exactly the disagreement §3's T5 was built to expose ("a post-hoc removal and a
+trained-in-the-complement run can disagree — which is why both are run"), and it *explains*
+R-CLEAVE-5 rather than merely restating it: **concentration is a property of the search, not of the
+destination.** A subspace can carry the entire search direction and none of the learned behaviour.
+
+### A-CLEAVE-6 vindicated by measurement, not argument
+
+`inspan_energy_removed ≈ 0.047–0.051` at every re-projection: **AdamW re-acquires ~5% of the update's
+energy inside the very subspace the gradient hook projects out of.** So the spec's stated method
+(gradient-only projection) would have left ~5% of the update in-span — the arm claiming to be "trained
+in the complement" would **not have been in the complement**. I added the iterate projection on the
+*principle* that `m/√v` is not a linear map, without knowing whether it mattered; it does, and the
+number says so. Had it returned ~0 the amendment would have been reported as unnecessary — it was built
+to be able to say that (`feedback_signals_that_cannot_fail`).
