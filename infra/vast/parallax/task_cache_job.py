@@ -93,6 +93,17 @@ def validate_task_cache_spec(spec: dict[str, Any]) -> dict[str, Any]:
             raise TaskCacheError("task cache dataset metadata binding is malformed")
     if not 50_000_000 <= int(spec.get("maximum_payload_bytes", 0)) <= 100_000_000:
         raise TaskCacheError("task cache payload ceiling is outside the frozen range")
+    overlay = spec.get("python_overlay")
+    if overlay is not None:
+        if not isinstance(overlay, dict):
+            raise TaskCacheError("task cache Python overlay is malformed")
+        root = PurePosixPath(str(overlay.get("root", "")))
+        if not root.is_absolute() or ".." in root.parts:
+            raise TaskCacheError("task cache Python overlay root is unsafe")
+        if overlay.get("packages") != ["pillow==12.1.1"]:
+            raise TaskCacheError("task cache Python overlay is not the frozen encoder")
+        if overlay.get("expected_pillow_version") != "12.1.1":
+            raise TaskCacheError("task cache Python overlay version is not exact")
     return spec
 
 
@@ -196,6 +207,64 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
                 "PYTHONUNBUFFERED": "1",
             }
         )
+        overlay = spec.get("python_overlay")
+        if overlay is not None:
+            overlay_root = Path(overlay["root"])
+            shutil.rmtree(overlay_root, ignore_errors=True)
+            install_result = _run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--disable-pip-version-check",
+                    "--no-deps",
+                    "--only-binary=:all:",
+                    "--target",
+                    str(overlay_root),
+                    *overlay["packages"],
+                ],
+                environment=environment,
+                timeout_seconds=120,
+            )
+            commands.append(install_result)
+            _atomic_json(
+                progress_path,
+                {
+                    "schema_version": 1,
+                    "status": "PYTHON_OVERLAY_INSTALL_FINISHED",
+                    "run_id": spec["run_id"],
+                    "source_checks": source_checks,
+                    "commands": commands,
+                },
+            )
+            if install_result["returncode"] != 0:
+                detail = install_result["stderr_tail"] or install_result["stdout_tail"]
+                raise TaskCacheError("Python overlay install failed: " + detail[-500:])
+            environment["PYTHONPATH"] = f"{overlay_root}:/opt/parallax-lifecycle:/opt/parallax"
+            version_result = _run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import PIL,sys; print(PIL.__version__); sys.exit(0 if PIL.__version__ == sys.argv[1] else 2)",
+                    overlay["expected_pillow_version"],
+                ],
+                environment=environment,
+                timeout_seconds=30,
+            )
+            commands.append(version_result)
+            _atomic_json(
+                progress_path,
+                {
+                    "schema_version": 1,
+                    "status": "PYTHON_OVERLAY_VERSION_FINISHED",
+                    "run_id": spec["run_id"],
+                    "source_checks": source_checks,
+                    "commands": commands,
+                },
+            )
+            if version_result["returncode"] != 0:
+                raise TaskCacheError("Python overlay version gate failed")
         metadata_script = (
             "import json,sys;from huggingface_hub import HfApi;"
             "rows=json.loads(sys.argv[1]);api=HfApi();"

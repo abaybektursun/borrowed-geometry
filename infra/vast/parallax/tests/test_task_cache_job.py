@@ -121,6 +121,19 @@ def test_task_cache_spec_rejects_escape_and_wrong_cardinality(tmp_path: Path):
         validate_task_cache_spec(spec)
 
 
+def test_task_cache_spec_accepts_only_exact_frozen_encoder_overlay(tmp_path: Path):
+    spec, _ = _fixture(tmp_path)
+    spec["python_overlay"] = {
+        "root": "/tmp/parallax-pillow-12.1.1",
+        "packages": ["pillow==12.1.1"],
+        "expected_pillow_version": "12.1.1",
+    }
+    validate_task_cache_spec(spec)
+    spec["python_overlay"]["packages"] = ["pillow==12.3.0"]
+    with pytest.raises(TaskCacheError, match="frozen encoder"):
+        validate_task_cache_spec(spec)
+
+
 def test_task_gateway_label_matches_exact_local_reaper_identity():
     source = Path(guarded_launch.__file__).read_text()
     start = source.index("def materialize_persistent_task_cache")
