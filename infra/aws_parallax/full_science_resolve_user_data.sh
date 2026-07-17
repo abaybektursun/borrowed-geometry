@@ -133,7 +133,8 @@ payload = {
 pathlib.Path("/out/cpu-smoke.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 print(json.dumps(payload, sort_keys=True))
 PY
-' | tee "$OUT/container.log"
+'
+docker start -a parallax-full-science-rehearsal | tee "$OUT/container.log"
 
 docker inspect --size parallax-full-science-rehearsal > "$OUT/container-inspect.json"
 jq '{schema_version:1,status:"GREEN_RESOLVED_AND_REHEARSED",install_count:(.install|length),installs:[.install[]|{name:.metadata.name,version:.metadata.version,requested}]}' \

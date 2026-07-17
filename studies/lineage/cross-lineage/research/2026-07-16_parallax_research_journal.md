@@ -515,3 +515,17 @@ error. This administrative label does not change the probe's `GREEN_COMPATIBLE` 
 This closes the CUDA userspace/linkage boundary that blocked v4. It does not authorize H100 science:
 the qualified artifact is the corrected core runtime, not yet the full scientific dependency
 image, model cache, dataset cache, or lineage-specific anchor preflight.
+
+## 2026-07-17 01:47 UTC — first full-lock rehearsal is controller RED before pip
+
+Status: `RED_CONTROLLER_CONTAINER_NOT_STARTED`
+
+The first bounded AWS CPU rehearsal pulled the exact qualified core image and created the disposable
+container, but the controller omitted `docker start -a` before inspecting the expected pip report.
+It exited 2 with no pip transaction, dependency result, GPU, model/data read, or image push. The
+instance was already shutting down when the controller issued immediate termination.
+
+The fix adds the missing explicit start and two regression tests: create must precede start, start
+must precede inspect, publishing remains forbidden, shell syntax must parse, the full lock hash must
+be present, and both shutdown backstops must remain. This is a mechanical pre-science repair; the
+failed attempt is preserved and is not interpreted as evidence about the dependency lock.
