@@ -30,6 +30,7 @@ from infra.vast.parallax.guarded_launch import (
     _semantic_lifecycle_ready_command,
     _scp_base,
     _short_control_path,
+    _ssh_endpoint,
     _ssh_base,
     _regenerate_remote_instance_api_key,
     _regenerated_instance_credential_shell,
@@ -417,6 +418,21 @@ def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
     assert expected in ssh and expected in scp
     assert "ControlMaster=auto" in ssh and "ControlMaster=auto" in scp
     assert "ControlPersist=60" in ssh and "ControlPersist=60" in scp
+
+
+def test_ssh_endpoint_prefers_proven_direct_mapping_over_proxy():
+    row = {
+        "ssh_host": "ssh8.vast.ai",
+        "ssh_port": 21650,
+        "public_ipaddr": "141.195.21.72",
+        "ports": {"22/tcp": [{"HostIp": "0.0.0.0", "HostPort": "41778"}]},
+    }
+    assert _ssh_endpoint(row) == ("141.195.21.72", 41778)
+    assert _ssh_base(row, Path("/key"))[-3:] == ["-p", "41778", "root@141.195.21.72"]
+
+
+def test_ssh_endpoint_falls_back_to_proxy_without_direct_mapping():
+    assert _ssh_endpoint({"ssh_host": "worker", "ssh_port": 2200}) == ("worker", 2200)
 
 
 def test_control_socket_path_is_short_even_when_host_tempdir_is_too_long():

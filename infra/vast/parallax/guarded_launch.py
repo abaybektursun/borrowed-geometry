@@ -63,6 +63,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
     "studies/lineage/cross-lineage/config/parallax_input_staging_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v1.json",
+    "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v2.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -653,8 +654,7 @@ def wait_ssh(
 def _ssh_base(
     row: dict[str, Any], key: Path, *, control_path: Path | None = None
 ) -> list[str]:
-    host = str(row.get("ssh_host") or row.get("public_ipaddr"))
-    port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
+    host, port = _ssh_endpoint(row)
     command = [
         "ssh", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10",
@@ -670,8 +670,7 @@ def _ssh_base(
 def _scp_base(
     row: dict[str, Any], key: Path, *, control_path: Path | None = None
 ) -> list[str]:
-    host = str(row.get("ssh_host") or row.get("public_ipaddr"))
-    port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
+    host, port = _ssh_endpoint(row)
     command = [
         "scp", "-q", "-i", str(key), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
@@ -682,6 +681,26 @@ def _scp_base(
             "-o", f"ControlPath={control_path}",
         ])
     return [*command, "-P", str(port)]
+
+
+def _ssh_endpoint(row: dict[str, Any]) -> tuple[str, int]:
+    """Prefer Vast's direct published SSH mapping over its fallible proxy endpoint."""
+    public_ip = str(row.get("public_ipaddr") or "")
+    mappings = row.get("ports", {}).get("22/tcp", [])
+    direct_ports = [
+        int(mapping["HostPort"])
+        for mapping in mappings
+        if isinstance(mapping, dict)
+        and str(mapping.get("HostIp", "")) in {"0.0.0.0", public_ip}
+        and str(mapping.get("HostPort", "")).isdigit()
+    ]
+    if public_ip and direct_ports:
+        return public_ip, direct_ports[0]
+    host = str(row.get("ssh_host") or public_ip)
+    port = int(row.get("ssh_port") or row.get("machine_dir_ssh_port"))
+    if not host or port <= 0:
+        raise LifecycleError("instance has no usable SSH endpoint")
+    return host, port
 
 
 def _short_control_path(*, role: str, instance_id: int) -> Path:
@@ -2172,7 +2191,7 @@ def launch(
             gateway_scp = _scp_base(
                 gateway_row, bootstrap_key, control_path=gateway_control
             )
-            gateway_host = str(gateway_row.get("ssh_host") or gateway_row.get("public_ipaddr"))
+            gateway_host, _gateway_port = _ssh_endpoint(gateway_row)
             _stage_lifecycle_sources_without_local_archive(
                 root=root,
                 ssh=gateway_ssh,
@@ -2215,7 +2234,7 @@ def launch(
             guardian_path = temporary_path / "guardian-contract.json"
             atomic_json(guardian_path, guardian_contract)
             remote_guardian = f"{remote_bootstrap}/guardian-contract.json"
-            _run([*gateway_scp, str(guardian_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_guardian}"])
+            _run([*gateway_scp, str(guardian_path), f"root@{gateway_host}:{remote_guardian}"])
             guardian_command = (
                 f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
                 f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_guardian "
@@ -2305,8 +2324,7 @@ def launch(
                 s3_download_url = ""
             remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
             _write_remote_secret(gateway_ssh, remote_ssh_key, relay_key.read_text(encoding="utf-8"))
-            h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
-            h100_port = str(h100_row.get("ssh_port") or h100_row.get("machine_dir_ssh_port"))
+            h100_host, h100_port = _ssh_endpoint(h100_row)
             launch_stage = "RENDERING_AND_VALIDATING_RUNTIME_CONTRACT"
             runtime_contract = _build_runtime_contract(
                 spec=spec,
@@ -2314,7 +2332,7 @@ def launch(
                 run_id=run_id,
                 worker_instance_id=h100_id,
                 worker_host=h100_host,
-                worker_port=int(h100_port),
+                worker_port=h100_port,
                 worker_ssh_key=remote_ssh_key,
                 worker_api_key=h100_secret,
                 gateway_instance_id=gateway_id,
@@ -2326,7 +2344,7 @@ def launch(
             runtime_path = temporary_path / "runtime-contract.json"
             atomic_json(runtime_path, runtime_contract)
             remote_contract = f"{remote_bootstrap}/runtime-contract.json"
-            _run([*gateway_scp, str(runtime_path), f"root@{gateway_row.get('ssh_host') or gateway_row.get('public_ipaddr')}:{remote_contract}"])
+            _run([*gateway_scp, str(runtime_path), f"root@{gateway_host}:{remote_contract}"])
             supervisor_command = (
                 f"mkdir -p {shlex_quote(volume_run_root + '/lifecycle')}; "
                 f"nohup env PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.lifecycle_supervisor "
@@ -2670,7 +2688,7 @@ def inspect_persisted_run(
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
             _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
-            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            host, _port = _ssh_endpoint(row)
             _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
             _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])
             volume_run_root = f"{spec['volume_mount']}/parallax/lifecycle-runs/{run_id}"
@@ -2903,7 +2921,7 @@ def audit_persistent_cache(
             reaper_handed_off = True
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
-            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            host, _port = _ssh_endpoint(row)
             _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
             _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
             _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])
@@ -3140,7 +3158,7 @@ def mirror_persistent_object_to_s3(
             )
             reaper_receipt = reaper.handoff(run_id=run_id, target="remote_scoped_deadman")
             reaper_handed_off = True
-            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            host, _port = _ssh_endpoint(row)
             remote_source_root = "/opt/parallax-object-mirror"
             remote_uploader = f"{remote_source_root}/s3_object_mirror.py"
             _run([*ssh, f"mkdir -p {remote_source_root}"])
@@ -3402,7 +3420,7 @@ def materialize_persistent_task_cache(
             reaper_handed_off = True
             archive = temporary_path / "lifecycle.tar.gz"
             _normalized_lifecycle_archive(root, archive)
-            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            host, _port = _ssh_endpoint(row)
             _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
             _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
             _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])

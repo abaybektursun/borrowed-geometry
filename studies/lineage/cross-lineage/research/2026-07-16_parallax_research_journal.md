@@ -835,3 +835,20 @@ only that small content-addressed result after account zero. The complete suite 
 both launch and inspection freezes validate against exact source, job, market, and prior S3 receipts.
 This is network/storage instrumentation only: no model, task data, confirmation item, GPU work, or
 scientific evaluation is permitted. H100 remains NO-GO.
+
+## 2026-07-17 05:10 UTC — First read-gate release failed closed at proxy SSH
+
+The v1 release created only the volume gateway. Vast reported its proxy endpoint running, but that
+endpoint rejected the exact registered SSH key for all 95 attempts in the frozen 300-second
+bootstrap window. The local reaper and controller cleanup destroyed gateway 45141651 and the final
+account audit is zero. No worker, S3 GET, source byte, model, task item, GPU operation, or science
+process existed.
+
+Before changing code, the same key was tested against the same live instance's provider-published
+direct `22/tcp` mapping. It authenticated immediately, isolating the failure to Vast's proxy
+endpoint rather than the key, image, host, or volume. The v2 release now deterministically prefers
+the advertised direct public-IP/host-port mapping and falls back to the proxy only when no direct
+mapping exists. Both SSH and SCP, including gateway-to-worker relay coordinates, share that single
+endpoint resolver. Two regressions cover direct preference and proxy fallback; the full suite is
+170/170 green. The scientific and rate contracts are unchanged, and the failed one-shot is retained
+rather than reused. H100 remains NO-GO.
