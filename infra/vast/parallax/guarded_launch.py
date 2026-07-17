@@ -27,6 +27,7 @@ from typing import Any
 
 from .artifacts import atomic_json, sha256_file
 from .cache_audit import validate_audit_spec
+from .task_cache_job import validate_task_cache_spec
 from .lifecycle_supervisor import (
     API_BASE,
     LifecycleError,
@@ -41,6 +42,7 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/__init__.py",
     "infra/vast/parallax/artifacts.py",
     "infra/vast/parallax/cache_audit.py",
+    "infra/vast/parallax/task_cache_job.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
 )
@@ -660,9 +662,14 @@ def _scp_base(
 
 def _short_control_path(*, role: str, instance_id: int) -> Path:
     """Return a host-portable Unix socket path independent of tempdir length."""
-    if role not in {"bootstrap", "inspection", "cache-audit"} or instance_id <= 0:
+    if role not in {"bootstrap", "inspection", "cache-audit", "task-cache"} or instance_id <= 0:
         raise ValueError("invalid SSH control socket identity")
-    prefix = {"bootstrap": "pb", "inspection": "pi", "cache-audit": "pa"}[role]
+    prefix = {
+        "bootstrap": "pb",
+        "inspection": "pi",
+        "cache-audit": "pa",
+        "task-cache": "pt",
+    }[role]
     path = Path(f"/tmp/{prefix}-{instance_id}-{os.getpid()}.sock")
     if len(os.fsencode(path)) > 80:
         raise LifecycleError("SSH control socket path exceeds frozen portability bound")
@@ -1235,6 +1242,41 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         _validate_bound_cache_audit_spec(root, spec)
         _validate_live_control_evidence(root, spec)
         _validate_scoped_key_binding(root, spec)
+    if spec.get("paid_task_materialization_authorized") is True:
+        _validate_worker_image_contract(root, spec)
+        if spec.get("image") != spec.get("worker_image"):
+            raise LifecycleError("task materialization gateway must use the exact qualified worker image")
+        qualification_binding = spec.get("required_full_image_qualification", {})
+        qualification_path = root / str(qualification_binding.get("path", ""))
+        if (
+            not qualification_path.is_file()
+            or sha256_file(qualification_path) != qualification_binding.get("sha256")
+        ):
+            raise LifecycleError("task materialization lacks exact full-image qualification evidence")
+        qualification = json.loads(qualification_path.read_text(encoding="utf-8"))
+        if (
+            qualification.get("status") != "GREEN_FULL_SCIENCE_RUNTIME_COMPATIBLE"
+            or qualification.get("image_reference") != spec.get("image")
+            or qualification.get("lifecycle", {}).get("final_vast_active_instances") != 0
+        ):
+            raise LifecycleError("task materialization full-image qualification is not green")
+        if not 20 <= int(spec.get("gateway_disk_gb", 0)) <= 50:
+            raise LifecycleError("paid task materialization gateway disk must be bounded in [20, 50] GB")
+        if int(spec.get("authorized_volume_id", 0)) <= 0:
+            raise LifecycleError("paid task materialization must bind one persistent volume")
+        if float(spec.get("gateway_price_ceiling_dph", 0)) <= 0:
+            raise LifecycleError("paid task materialization must bind a gateway price ceiling")
+        deadman_seconds = int(spec.get("policy", {}).get("task_materialization_deadman_seconds", 0))
+        if not 300 <= deadman_seconds <= 1800:
+            raise LifecycleError("paid task materialization must bind a 300-1800 second deadman")
+        maximum_seconds = int(spec.get("policy", {}).get("bootstrap_timeout_seconds", 0)) + deadman_seconds + 30
+        frozen_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * maximum_seconds / 3600
+        maximum_cost = float(spec.get("policy", {}).get("maximum_task_materialization_cost_usd", 0))
+        if maximum_cost <= 0 or frozen_cost > maximum_cost + 1e-9:
+            raise LifecycleError("frozen task-materialization ceiling exceeds maximum cost")
+        _validate_bound_task_cache_spec(root, spec)
+        _validate_live_control_evidence(root, spec)
+        _validate_scoped_key_binding(root, spec)
     plant = spec.get("required_plant", {})
     plant_path = root / plant.get("path", "")
     if not plant_path.is_file() or sha256_file(plant_path) != plant.get("sha256"):
@@ -1253,6 +1295,7 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         ("inspect", "paid_inspection_authorized"),
         ("control", "paid_control_probe_authorized"),
         ("audit", "paid_cache_audit_authorized"),
+        ("task", "paid_task_materialization_authorized"),
     ):
         if spec.get(field) is True:
             authorization = spec.get("one_shot_authorization", {})
@@ -1293,6 +1336,33 @@ def _validate_bound_cache_audit_spec(
         spec.get("policy", {}).get("maximum_cache_audit_bytes", 0)
     ):
         raise LifecycleError("cache audit byte ceiling exceeds lifecycle authorization")
+    return payload
+
+
+def _validate_bound_task_cache_spec(
+    root: Path, spec: dict[str, Any], task_spec_path: Path | None = None
+) -> dict[str, Any]:
+    binding = spec.get("authorized_task_cache_spec", {})
+    bound_path = root / str(binding.get("path", ""))
+    if task_spec_path is not None and bound_path.resolve() != task_spec_path.resolve():
+        raise LifecycleError("task cache spec path is not authorized by lifecycle freeze")
+    if not bound_path.is_file() or sha256_file(bound_path) != binding.get("sha256"):
+        raise LifecycleError("authorized task cache spec is missing or changed")
+    payload = json.loads(bound_path.read_text(encoding="utf-8"))
+    validate_task_cache_spec(payload)
+    volume_mount = PurePosixPath(str(spec.get("volume_mount", "")))
+    if not PurePosixPath(str(payload["volume_root"])).is_relative_to(volume_mount):
+        raise LifecycleError("task cache root is outside the authorized persistent volume")
+    if int(payload["maximum_payload_bytes"]) > int(
+        spec.get("policy", {}).get("maximum_task_payload_bytes", 0)
+    ):
+        raise LifecycleError("task payload ceiling exceeds lifecycle authorization")
+    for provenance in payload.get("provenance_bindings", []):
+        path = root / str(provenance.get("path", ""))
+        if not path.is_file() or sha256_file(path) != provenance.get("sha256"):
+            raise LifecycleError("task cache provenance binding is missing or changed")
+    if len(payload.get("provenance_bindings", [])) < 2:
+        raise LifecycleError("task cache provenance bindings are incomplete")
     return payload
 
 
@@ -1610,6 +1680,7 @@ def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
         "inspect": "paid_inspection_authorized",
         "control": "paid_control_probe_authorized",
         "audit": "paid_cache_audit_authorized",
+        "task": "paid_task_materialization_authorized",
     }.get(mode)
     if field is None:
         raise ValueError(mode)
@@ -2631,6 +2702,217 @@ def audit_persistent_cache(
                 raise LifecycleError("cache audit did not finish GREEN with Vast account zero")
 
 
+def materialize_persistent_task_cache(
+    *,
+    root: Path,
+    spec_path: Path,
+    task_spec_path: Path,
+    volume_id: int,
+    output_dir: Path,
+) -> dict[str, Any]:
+    """Build the exact task bank in the qualified image directly on the volume."""
+    spec = validate_frozen_spec(root, spec_path)
+    require_paid_authorization(spec, mode="task")
+    task_spec = _validate_bound_task_cache_spec(root, spec, task_spec_path)
+    _validate_paid_target(spec, volume_id=volume_id)
+    authorization_claim = _claim_one_shot_authorization(
+        root=root, spec_path=spec_path, spec=spec, mode="task"
+    )
+    market = select_live_gateway_offer(spec=spec, volume_id=volume_id)
+    _enforce_gateway_budget(spec, market)
+    gateway_offer_id = int(market["selected_gateway"]["id"])
+    bootstrap_key = _validated_bootstrap_ssh_key(spec)
+    lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
+    registry_login = _ephemeral_worker_registry_login(spec)
+    if registry_login is None:
+        raise LifecycleError("task materialization lacks ephemeral registry authentication")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    atomic_json(output_dir / "market.json", market)
+    instance_id: int | None = None
+    packet: dict[str, Any] | None = None
+    lease: BootstrapLease | None = None
+    reaper: LocalBootstrapReaper | None = None
+    reaper_handed_off = False
+    with tempfile.TemporaryDirectory(prefix="parallax-task-cache-") as temporary:
+        temporary_path = Path(temporary)
+        try:
+            run_id = str(task_spec["run_id"])
+            reaper = LocalBootstrapReaper(
+                temporary_path,
+                repo_root=root,
+                run_id=run_id,
+                lifecycle_key_path=lifecycle_key_path,
+                maximum_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]) + 60,
+            )
+            created = _create_instance(
+                gateway_offer_id,
+                [
+                    "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]),
+                    "--ssh", "--direct", "--cancel-unavail", "--link-volume", str(volume_id),
+                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-task-cache-{run_id}",
+                    "--onstart-cmd", _persist_instance_label_onstart(), "--login", registry_login,
+                ],
+            )
+            instance_id = int(created["new_contract"])
+            row = wait_ssh(
+                instance_id,
+                bootstrap_key,
+                timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
+            )
+            control_path = _short_control_path(role="task-cache", instance_id=instance_id)
+            ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
+            scp = _scp_base(row, bootstrap_key, control_path=control_path)
+            lease = BootstrapLease(ssh)
+            remote_root = f"/tmp/parallax-task-cache-{run_id}"
+            remote_secret = f"{remote_root}/scoped-lifecycle.key"
+            _run([*ssh, f"umask 077; mkdir -p {shlex_quote(remote_root)}"])
+            _write_remote_secret(
+                ssh,
+                remote_secret,
+                lifecycle_key_path.read_text(encoding="utf-8").strip(),
+            )
+            deadman = int(spec["policy"]["task_materialization_deadman_seconds"])
+            _run(
+                [
+                    *ssh,
+                    scoped_deadman_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        seconds=deadman,
+                        action="stop",
+                    )
+                    + " "
+                    + scoped_deadman_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        seconds=deadman + 30,
+                        action="destroy",
+                    ),
+                ]
+            )
+            reaper_receipt = reaper.handoff(run_id=run_id, target="remote_scoped_deadman")
+            reaper_handed_off = True
+            archive = temporary_path / "lifecycle.tar.gz"
+            _normalized_lifecycle_archive(root, archive)
+            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
+            _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
+            _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])
+            _run([*scp, str(task_spec_path), f"root@{host}:{remote_root}/task-cache-spec.json"])
+            durable_receipt = str(task_spec["receipt_path"])
+            _run(
+                [
+                    *ssh,
+                    f"mkdir -p {shlex_quote(str(PurePosixPath(durable_receipt).parent))}; "
+                    f"test ! -e {shlex_quote(durable_receipt)}",
+                ]
+            )
+            _run(
+                [
+                    *ssh,
+                    scoped_result_stop_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        result_path=durable_receipt,
+                    ),
+                ]
+            )
+            completed = _run(
+                [
+                    *ssh,
+                    f"PYTHONPATH=/opt/parallax-lifecycle:/opt/parallax "
+                    f"python3 -m infra.vast.parallax.task_cache_job "
+                    f"--spec {shlex_quote(remote_root + '/task-cache-spec.json')}",
+                ],
+                check=False,
+                timeout_seconds=max(60, deadman - 20),
+            )
+            atomic_json(
+                output_dir / "command.json",
+                {
+                    "returncode": completed.returncode,
+                    "stdout": completed.stdout.decode("utf-8", errors="replace")[-8000:],
+                    "stderr": completed.stderr.decode("utf-8", errors="replace")[-8000:],
+                },
+            )
+            local_temporary = output_dir / ".task-cache-receipt.json.partial"
+            copied = _run(
+                [*scp, f"root@{host}:{durable_receipt}", str(local_temporary)],
+                check=False,
+                timeout_seconds=30,
+            )
+            if copied.returncode != 0 or not local_temporary.is_file():
+                raise LifecycleError("task materialization produced no retrievable durable receipt")
+            if local_temporary.stat().st_size > 2_000_000:
+                raise LifecycleError("task materialization receipt exceeded its local byte ceiling")
+            result_path = output_dir / "task-cache-receipt.json"
+            os.replace(local_temporary, result_path)
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            status = "GREEN" if completed.returncode == 0 and result.get("status") == "GREEN" else "RED"
+            verification = result.get("verification", {})
+            packet = {
+                "schema_version": 1,
+                "status": status,
+                "run_id": run_id,
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "gateway_dph_total": market["selected_gateway"].get("dph_total"),
+                "gateway_image": spec["image"],
+                "worker_created": False,
+                "gpu_work": False,
+                "model_reads": 0,
+                "authorization_claim": str(authorization_claim),
+                "authorization_claim_sha256": sha256_file(authorization_claim),
+                "scoped_lifecycle_api_key_id": lifecycle_key_id,
+                "local_bootstrap_reaper": reaper_receipt,
+                "task_cache_receipt": str(result_path),
+                "task_cache_receipt_sha256": sha256_file(result_path),
+                "durable_volume_receipt": durable_receipt,
+                "final_root": result.get("final_root"),
+                "reused_existing": result.get("reused_existing"),
+                "payload_bytes": verification.get("payload_bytes"),
+                "total_items": verification.get("total_items"),
+                "total_images": verification.get("total_images"),
+                "elapsed_seconds": result.get("elapsed_seconds"),
+                "result_triggered_stop_armed": True,
+                "stop_before_destroy_requested": True,
+                "automatic_retry": False,
+            }
+            atomic_json(output_dir / "materialization.json", packet)
+            return packet
+        except Exception as error:
+            packet = {
+                "schema_version": 1,
+                "status": "RED",
+                "run_id": task_spec.get("run_id"),
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "worker_created": False,
+                "gpu_work": False,
+                "failure": {"type": type(error).__name__, "message": str(error)[:1000]},
+                "automatic_retry": False,
+            }
+            atomic_json(output_dir / "materialization.json", packet)
+            raise
+        finally:
+            if lease is not None:
+                lease.close()
+            if instance_id is not None:
+                _vast("stop", "instance", str(instance_id), check=False)
+                _vast("destroy", "instance", str(instance_id), check=False)
+            if reaper is not None and not reaper_handed_off:
+                reaper.release_to_reap()
+            account = _wait_account_zero()
+            atomic_json(output_dir / "final-account-audit.json", account)
+            if packet is not None:
+                packet["final_account_audit"] = account
+                if not account.get("query_succeeded") or account.get("active_instances") != 0:
+                    packet["status"] = "RED_ACCOUNT_NOT_ZERO"
+                atomic_json(output_dir / "materialization.json", packet)
+            if sys.exc_info()[0] is None and packet is not None and packet["status"] != "GREEN":
+                raise LifecycleError("task materialization did not finish GREEN with Vast account zero")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -2657,6 +2939,12 @@ def main() -> int:
     audit_parser.add_argument("--audit-spec", type=Path, required=True)
     audit_parser.add_argument("--volume-id", type=int, required=True)
     audit_parser.add_argument("--output-dir", type=Path, required=True)
+    task_parser = subparsers.add_parser("materialize-tasks")
+    task_parser.add_argument("--root", type=Path, required=True)
+    task_parser.add_argument("--spec", type=Path, required=True)
+    task_parser.add_argument("--task-spec", type=Path, required=True)
+    task_parser.add_argument("--volume-id", type=int, required=True)
+    task_parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "launch":
         packet = launch(
@@ -2681,11 +2969,19 @@ def main() -> int:
             run_id=args.run_id,
             output_dir=args.output_dir.resolve(),
         )
-    else:
+    elif args.command == "audit-cache":
         packet = audit_persistent_cache(
             root=args.root.resolve(),
             spec_path=args.spec.resolve(),
             audit_spec_path=args.audit_spec.resolve(),
+            volume_id=args.volume_id,
+            output_dir=args.output_dir.resolve(),
+        )
+    else:
+        packet = materialize_persistent_task_cache(
+            root=args.root.resolve(),
+            spec_path=args.spec.resolve(),
+            task_spec_path=args.task_spec.resolve(),
             volume_id=args.volume_id,
             output_dir=args.output_dir.resolve(),
         )

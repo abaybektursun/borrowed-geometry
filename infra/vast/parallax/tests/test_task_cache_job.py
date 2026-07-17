@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from infra.vast.parallax.task_cache_job import TaskCacheError, materialize, validate_task_cache_spec
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _fixture(tmp_path: Path) -> tuple[dict, Path]:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    source_paths = []
+    for index in range(4):
+        path = tmp_path / f"source-{index}.txt"
+        path.write_text(f"source-{index}\n")
+        source_paths.append(path)
+    final = tmp_path / "cache" / "bank"
+    staging = tmp_path / "cache" / ".bank.materializing"
+    manifests = final / "manifests"
+    manifests.mkdir(parents=True)
+    items = manifests / "items.jsonl"
+    items.write_text("{}\n")
+    content = manifests / "content.json"
+    content.write_text(
+        json.dumps(
+            {
+                "status": "GREEN_MATERIALIZED",
+                "total_items": 4096,
+                "total_images": 2560,
+                "total_image_bytes": 1,
+            },
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    audit = manifests / "audit.json"
+    audit.write_text(
+        json.dumps(
+            {
+                "status": "GREEN",
+                "errors": [],
+                "cross_split_image_hashes": 0,
+                "cross_split_source_identities": 0,
+                "cross_split_nonce_or_interface_semantics": 0,
+            },
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    spec = {
+        "schema_version": 1,
+        "status": "FROZEN",
+        "provider": "vast.ai",
+        "scope": "parallax_task_cache_materialization",
+        "run_id": "unit-task-cache",
+        "volume_root": str(tmp_path),
+        "final_root": str(final),
+        "staging_root": str(staging),
+        "receipt_path": str(tmp_path / "receipts" / "receipt.json"),
+        "hf_cache_root": str(tmp_path / "hf"),
+        "data_config": str(source_paths[0]),
+        "task_config": str(source_paths[1]),
+        "materialize_timeout_seconds": 10,
+        "audit_timeout_seconds": 10,
+        "maximum_payload_bytes": 50_000_000,
+        "source_bindings": [
+            {"path": str(path), "sha256": _digest(path)} for path in source_paths
+        ],
+        "expected": {
+            "content_sha256": _digest(content),
+            "audit_sha256": _digest(audit),
+            "items_jsonl_sha256": _digest(items),
+            "total_items": 4096,
+            "total_images": 2560,
+        },
+    }
+    return spec, final
+
+
+def test_existing_exact_task_cache_is_reused_without_network_or_commands(tmp_path: Path):
+    spec, final = _fixture(tmp_path)
+    result = materialize(spec)
+    assert result["status"] == "GREEN"
+    assert result["reused_existing"] is True
+    assert result["commands"] == []
+    assert result["verification"]["failed"] == []
+    assert result["final_root"] == str(final)
+    assert result["gpu_work"] is False
+    assert result["model_reads"] == 0
+
+
+def test_existing_task_cache_hash_drift_fails_closed(tmp_path: Path):
+    spec, final = _fixture(tmp_path)
+    (final / "manifests/items.jsonl").write_text("drift\n")
+    with pytest.raises(TaskCacheError, match="differs from the frozen exact manifests"):
+        materialize(spec)
+
+
+def test_task_cache_spec_rejects_escape_and_wrong_cardinality(tmp_path: Path):
+    spec, _ = _fixture(tmp_path)
+    spec["final_root"] = "/escape"
+    with pytest.raises(TaskCacheError, match="escape"):
+        validate_task_cache_spec(spec)
+    spec, _ = _fixture(tmp_path / "second")
+    spec["expected"]["total_items"] = 4095
+    with pytest.raises(TaskCacheError, match="cardinalities"):
+        validate_task_cache_spec(spec)
