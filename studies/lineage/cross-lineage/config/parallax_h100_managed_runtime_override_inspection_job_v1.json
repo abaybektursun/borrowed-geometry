@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "h100_managed_template_runtime_override_probe",
+  "run_id": "parallax-h100-managed-runtime-override-v1",
+  "uses_gpu": false,
+  "scientific_claim": false,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "expected_artifacts": {
+    "live-plant/step-0.bin": {"bytes": 1376256, "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"},
+    "live-plant/step-1.bin": {"bytes": 1376256, "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"},
+    "live-plant/result.json": {"bytes": 142, "sha256": "b2ec9bc5d452f73735a7980dbec6292937f5fc42d1fb7aed74ab0cf9210df5b7"}
+  },
+  "runtime": {
+    "job": {"execution_site": "h100", "cwd": "/tmp", "environment": {"PYTHONUNBUFFERED": "1", "CUDA_VISIBLE_DEVICES": ""}, "command": ["python3", "-c", "inspection-only frozen command; never executed"]},
+    "artifact_roots": [{"remote_root": "/tmp/parallax-h100-managed-runtime-override-v1", "durable_prefix": "live-plant"}],
+    "required_sentinels": ["live-plant/result.json"]
+  },
+  "required_local_artifacts": ["live-plant/step-0.bin", "live-plant/step-1.bin", "live-plant/result.json"]
+}
