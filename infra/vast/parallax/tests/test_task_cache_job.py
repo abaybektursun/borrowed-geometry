@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from infra.vast.parallax.task_cache_job import TaskCacheError, materialize, validate_task_cache_spec
+from infra.vast.parallax import guarded_launch
 
 
 def _digest(path: Path) -> str:
@@ -111,3 +112,12 @@ def test_task_cache_spec_rejects_escape_and_wrong_cardinality(tmp_path: Path):
     spec["expected"]["total_items"] = 4095
     with pytest.raises(TaskCacheError, match="cardinalities"):
         validate_task_cache_spec(spec)
+
+
+def test_task_gateway_label_matches_exact_local_reaper_identity():
+    source = Path(guarded_launch.__file__).read_text()
+    start = source.index("def materialize_persistent_task_cache")
+    end = source.index("def main()", start)
+    body = source[start:end]
+    assert '"--label", f"parallax-guard-{run_id}"' in body
+    assert '"--label", f"parallax-task-cache-{run_id}"' not in body

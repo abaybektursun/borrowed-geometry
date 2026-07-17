@@ -2543,7 +2543,7 @@ def audit_persistent_cache(
                 [
                     "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]),
                     "--ssh", "--direct", "--cancel-unavail", "--link-volume", str(volume_id),
-                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-cache-audit-{run_id}",
+                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-guard-{run_id}",
                     "--onstart-cmd", _persist_instance_label_onstart(),
                 ],
             )
@@ -2749,7 +2749,7 @@ def materialize_persistent_task_cache(
                 [
                     "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]),
                     "--ssh", "--direct", "--cancel-unavail", "--link-volume", str(volume_id),
-                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-task-cache-{run_id}",
+                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-guard-{run_id}",
                     "--onstart-cmd", _persist_instance_label_onstart(), "--login", registry_login,
                 ],
             )
