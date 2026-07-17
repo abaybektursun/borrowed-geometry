@@ -45,10 +45,28 @@ def main():
         (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
     _w()
 
-    merged, origin = {}, {}
+    merged, origin, backfilled = {}, {}, []
     for i, key in enumerate([s.strip() for s in a.shards.split(",") if s.strip()]):
         local = CLS.fetch_s3(key, f"/tmp/cleave/shard{i}.pt")
         b = torch.load(local, map_location="cpu", weights_only=False)
+        # BACKFILL: `certified_ranks` was added to the bank AFTER the L0 pilot ran, so the pilot's
+        # bank carries only `certified_max`. The certification itself is not lost — it lives in that
+        # shard's metrics.json under per_layer[L].certification.certified_ranks. Recover it rather
+        # than let a layer drop silently out of every support (it dropped L0 — the layer with the
+        # STRONGEST Q⊥energy separation — from the frozen intervention).
+        need = [L for L in b if "certified_ranks" not in b[L]]
+        if need:
+            mkey = key.rsplit("/", 1)[0] + "/metrics.json"
+            mj = json.loads(pathlib.Path(CLS.fetch_s3(mkey, f"/tmp/cleave/shard{i}_metrics.json")).read_text())
+            pl = mj.get("per_layer") or {}
+            for L in need:
+                v = pl.get(str(L)) or pl.get(L)
+                assert v is not None, f"{key}: layer {L} lacks certified_ranks AND is absent from metrics.json"
+                cr = (v.get("certification") or {}).get("certified_ranks")
+                assert cr is not None, f"{key}: layer {L} has no certification in metrics.json"
+                b[L]["certified_ranks"] = list(cr)
+                backfilled.append({"shard": key, "layer": int(L), "certified_ranks": list(cr)})
+            print(f"[merge] backfilled certified_ranks for layers {need} from {mkey}", flush=True)
         layers = sorted(int(L) for L in b)
         dup = [L for L in layers if L in merged]
         assert not dup, (f"shard {key} re-banks layer(s) {dup} already provided by "
@@ -63,6 +81,7 @@ def main():
         print(f"[merge] {key}: layers {layers}", flush=True)
         _w()
 
+    rep["backfilled"] = backfilled
     have = sorted(merged)
     missing = [L for L in range(N_LAYERS) if L not in merged]
     rep["layers"] = have
