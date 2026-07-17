@@ -1188,3 +1188,9 @@ The actual remote hydration body is reused unchanged. Five model-smoke scope tes
 all-region read again selects the controlled H100 PCIe machine 141956 at $1.96889/h. The combined
 hydrate-plus-load window is 840 seconds with a tight 940-second worker hard stop and no retry. A
 pass authorizes only PG1 G0/G1 discovery anchors; it cannot authorize a confirmation read or matrix.
+
+The v1 authorization consumed correctly but became infrastructure-VOID before H100 creation: Vast
+removed offer 43059435 between the launcher's fresh all-region selection and create call. Only the
+gateway existed; the guarded launcher destroyed it and proved account zero. GPU work, model bytes,
+secrets logged, discovery, confirmation, and science were all zero. There is no automatic retry. A
+v2 may change only the run identity and bind the newly cheapest live compatible offer.
