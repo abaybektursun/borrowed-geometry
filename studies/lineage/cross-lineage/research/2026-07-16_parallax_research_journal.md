@@ -918,6 +918,14 @@ there is no retry, worker, GPU, model load, confirmation read, or science action
 exact nine-object S3 manifest and account zero authorize the three large shards. The suite is
 184/184 green, the lifecycle/spec validations pass, and the Vast account is zero before mutation.
 
+The first rehearsal authorization failed after gateway SSH but before any source read or S3
+mutation: the new `cache-mirror` SSH control-socket role had not been registered in the launcher's
+short-path allowlist. Final account audit was zero and an independent S3 listing still contained
+only the previously proven tokenizer object. The consumed attempt and its read-only preflight are
+retained. The repair registers a dedicated `pm` socket prefix and adds it to the existing portable
+path regression. A separately frozen v2 changes no transfer semantics, still covers only the 21.9 MB
+non-weight batch, and remains mandatory before any weight shard.
+
 ## 2026-07-17 06:31 UTC — Managed-template private-runtime gate GREEN
 
 The exact composition passed on the frozen Romanian RTX 3060 at $0.05393/h. Vast retained the

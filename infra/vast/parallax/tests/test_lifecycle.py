@@ -486,10 +486,12 @@ def test_control_socket_path_is_short_even_when_host_tempdir_is_too_long():
     bootstrap = _short_control_path(role="bootstrap", instance_id=45117000)
     inspection = _short_control_path(role="inspection", instance_id=45117000)
     object_mirror = _short_control_path(role="object-mirror", instance_id=45117000)
+    cache_mirror = _short_control_path(role="cache-mirror", instance_id=45117000)
     assert len(os.fsencode(bootstrap)) <= 80
     assert len(os.fsencode(inspection)) <= 80
     assert len(os.fsencode(object_mirror)) <= 80
-    assert bootstrap.parent == inspection.parent == object_mirror.parent == Path("/tmp")
+    assert len(os.fsencode(cache_mirror)) <= 80
+    assert bootstrap.parent == inspection.parent == object_mirror.parent == cache_mirror.parent == Path("/tmp")
 
 
 def test_execution_release_gate_never_starts_on_timeout(tmp_path: Path):
