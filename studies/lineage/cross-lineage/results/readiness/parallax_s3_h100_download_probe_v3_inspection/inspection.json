@@ -1,0 +1,64 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_s3_h100_download_probe_v3_inspection_inspect.json",
+  "authorization_claim_sha256": "35eaa457d301f8c50999c2fcd69bad7fc1e4a34ae3c1c1805f338792915eee9d",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 0,
+  "expected_artifact_errors": [],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45147331,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 1169,
+        "path": "download-probe/result.json",
+        "sha256": "d0e272db64e2a702ceef78a46678f63e027d3db7b13b7f4b9447cd92f4860002"
+      }
+    ],
+    "retrieved_bytes": 1169,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "9b387ff8b22695fbd15b3f40b82fedfb00ce4576b908dc1dd21a4d86ee722570",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 45.06519366696011,
+    "gateway_label": "parallax-guard-inspect-parallax-s3-h100-download-probe-v3",
+    "run_id": "inspect-parallax-s3-h100-download-probe-v3",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "7fd14d40a87c484693e21941f041c9c374786f67d0db3387b26241acabad5753",
+  "reattach_verification_sha256": "3ce858c51068d462a86c85cb3abe7210633305bb479ed3e569945b3a0e142742",
+  "receipt_sha256": "788a2e3df8d9ab8729a09800552ff3aaa0a04e19b944824d2be5fe4918063229",
+  "run_id": "parallax-s3-h100-download-probe-v3",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "verification_errors": [],
+  "volume_id": 45042496
+}

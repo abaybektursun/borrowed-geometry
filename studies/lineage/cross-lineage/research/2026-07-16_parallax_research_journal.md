@@ -961,6 +961,23 @@ persisted. Runtime is 180 seconds, the worker hard stop 290 seconds, and no retr
 and science remain forbidden unless the projection passes. The exact spec/job validate, 174/174
 tests pass, and the Vast account is zero.
 
+## 2026-07-17 06:58 UTC — H100 network-rate gate GREEN
+
+The exact H100 topology crossed the frozen boundary. All 48 version-bound downloads completed and
+matched the immutable SHA-256, totaling 842,380,992 bytes in 17.04 seconds: 49,433,825 bytes/s
+(47.14 MiB/s). Projecting the full 11,715,866,017-byte input cache gives 237.00 seconds, 63.00
+seconds under the pre-registered 300-second ceiling. The observed rate is 1.266× the minimum needed
+and 4.06× the cheap A2000 topology that projected 962.83 seconds.
+
+The result artifact was durable before teardown and independently reattached. STOP and DESTROY each
+succeeded on attempt one; final account audit is zero. AWS credentials were absent on Vast, the
+presigned URL was not persisted, and GPU/model/task/confirmation/science work were all zero.
+
+The honest boundary is topology, not S3 itself: the cheap worker path is too slow, while the actual
+H100 research path clears the cache window. This authorizes design and audit of the full immutable
+input mirror with per-object hashes and atomic publication. It does not authorize an unaudited bulk
+run or science yet.
+
 The selected US H100 PCIe pulled the full pinned runtime image but never opened either published SSH
 endpoint; Vast then moved it to terminal `exited` during worker qualification. The launcher never
 released GPU work or the S3 download, destroyed both gateway and worker, and proved final account

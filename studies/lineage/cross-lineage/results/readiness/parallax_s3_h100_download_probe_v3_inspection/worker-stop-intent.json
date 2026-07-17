@@ -1,0 +1,11 @@
+{
+  "run_id": "parallax-s3-h100-download-probe-v3",
+  "schema_version": 1,
+  "status": "STOP_CONFIRMED_DESTROY_PENDING",
+  "stop": {
+    "attempts": 1,
+    "status": "STOPPED"
+  },
+  "wall_time_unix": 1784271369.947657,
+  "worker_id": 45147183
+}

@@ -1,0 +1,1 @@
+{"billable_clock_started": true, "billable_elapsed_seconds": 72.53599446360022, "billing_phase": "provider_running", "provider_status": "running", "reason": "durability_green_stop_intent", "run_id": "parallax-s3-h100-download-probe-v3", "schema_version": 1, "status": "STOPPED", "teardown": {"already_absent": true, "attempts": 1, "status": "STOPPED"}, "worker_id": 45147183}

@@ -1,0 +1,1 @@
+{"bytes":1169,"event":"COPY_COMMITTED","final_pass":true,"path":"artifacts/download-probe/result.json","remote_path":"/tmp/parallax-s3-h100-download-probe-v3/result.json","run_id":"parallax-s3-h100-download-probe-v3","schema_version":1,"sha256":"d0e272db64e2a702ceef78a46678f63e027d3db7b13b7f4b9447cd92f4860002","wall_time_unix":1784271369.3131208}
