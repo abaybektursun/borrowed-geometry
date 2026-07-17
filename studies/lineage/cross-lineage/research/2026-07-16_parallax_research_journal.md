@@ -572,3 +572,9 @@ Its red status and log were durable before immediate termination, and the extern
 removed after termination. The correction does not expand IAM. The controller staged an exact
 271-line key manifest under a separate commit-keyed manifest prefix; the builder now downloads only
 those named objects and rejects count, prefix, traversal, or size drift before build.
+
+The second builder attempt also failed before image pull: its scoped role intentionally could not
+read the separate source-manifest prefix. Again, status/log persistence preceded termination and
+the schedule was removed only after the instance was gone. The least-privilege correction is to
+copy the already-recorded exact key manifest into each builder's authorized run prefix before
+payload release. No IAM capability changes.

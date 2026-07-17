@@ -8,7 +8,6 @@ RUN_ID=__RUN_ID__
 TAG=__IMAGE_TAG__
 SOURCE_COMMIT=ea8c94aa04e2723be8bd5d22abb2b1979e0f58be
 SOURCE_PREFIX="parallax/source/${SOURCE_COMMIT}"
-SOURCE_KEYS="parallax/source-manifests/${SOURCE_COMMIT}/keys.txt"
 REPOSITORY="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/parallax/runtime-minimal"
 IMAGE="${REPOSITORY}:${TAG}"
 BASE="${REPOSITORY}@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0"
@@ -65,7 +64,7 @@ echo "PAYLOAD_RELEASED"
 dnf install -y docker jq
 systemctl enable --now docker
 mkdir -p "$BUILD/source"
-aws s3 cp "s3://${BUCKET}/${SOURCE_KEYS}" "$BUILD/source-keys.txt" --region "$REGION"
+aws s3 cp "s3://${BUCKET}/${PREFIX}/source-keys.txt" "$BUILD/source-keys.txt" --region "$REGION"
 test "$(wc -l < "$BUILD/source-keys.txt")" -eq 271
 while IFS= read -r key; do
   relative="${key#${SOURCE_PREFIX}/}"
