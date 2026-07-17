@@ -964,3 +964,23 @@ The same tiny deterministic no-GPU plant remains: 2,752,646 exact bytes, 30-seco
 140-second worker hard stop. A pass isolates raw launch-mode construction. A fail isolates current
 H100 supply/access beyond our image choice. Neither result authorizes science. The full suite is
 173/173 green, the frozen spec and job validate, and the Vast account is zero.
+
+## 2026-07-17 06:06 UTC — H100 access GREEN; raw launch mode isolated
+
+The official-template control reached SSH on the frozen Florida H100 NVL. Vast resolved the managed
+automatic tag to `vastai/base-image:cuda-13.0.3-auto` and exposed Jupyter-direct, SSH-direct, and
+SSH-proxy modes. All five required commands passed before release. The tiny job finished in 6.92
+seconds and produced all three exact artifacts, 2,752,646 bytes with zero manifest errors.
+
+Durability was proven at 11.32 seconds, post-job finalization took 4.39 seconds, and the complete
+lifecycle ended at 14.20 seconds. STOP and DESTROY each succeeded on their first attempt. Independent
+volume reattachment reproduced the manifest, receipt, journal, and all three artifact hashes; the
+inspection packet is GREEN and final account audit is zero. GPU work, model/data/network reads, and
+science evaluations were all zero.
+
+The causal infrastructure result is now narrow and useful: H100 availability is not the blocker,
+and the custom runtime image is not the sole cause. Three raw `--image --ssh --direct` constructions
+failed across custom and stock digests; the managed official-template construction passed. The next
+gate must therefore run cheaply on non-H100: inherit the GREEN official launch mode while overriding
+only its image with the exact private full runtime plus ephemeral ECR login. No raw image-mode H100
+retry and no science are authorized.

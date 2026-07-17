@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T06:06:00Z",
+  "program": "parallax",
+  "status": "GREEN_OFFICIAL_TEMPLATE_ISOLATES_RAW_LAUNCH_MODE_FAILURE",
+  "scientific_claim": false,
+  "contrast": {
+    "raw_image_ssh_direct": {
+      "distinct_h100_machines": 3,
+      "custom_runtime_digest_attempts": 2,
+      "stock_digest_attempts": 1,
+      "ssh_ready": 0,
+      "terminal_outcome": "exited_pre_ssh"
+    },
+    "official_recommended_template": {
+      "template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+      "resolved_image": "vastai/base-image:cuda-13.0.3-auto",
+      "launch_modes": ["jupyter_direct", "ssh_direct", "ssh_proxy"],
+      "h100_machine_id": 52300,
+      "h100_gpu": "H100 NVL",
+      "ssh_ready": true,
+      "required_commands_green": ["bash", "python3", "rsync", "ssh", "sha256sum"]
+    }
+  },
+  "exact_execution": {
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 6.922678794711828,
+    "durability_proven_elapsed_seconds": 11.317592713050544,
+    "post_job_finalization_seconds": 4.394913918338716,
+    "lifecycle_elapsed_seconds": 14.20422097388655,
+    "artifact_count": 3,
+    "artifact_bytes": 2752646,
+    "expected_artifact_errors": [],
+    "volume_reattach_verified": true,
+    "stop": {"status": "STOPPED", "attempts": 1},
+    "destroy": {"status": "DESTROYED", "attempts": 1},
+    "final_active_instances": 0
+  },
+  "controls": {
+    "gpu_work": false,
+    "cuda_visible_devices": "",
+    "model_reads": 0,
+    "data_reads": 0,
+    "network_downloads": 0,
+    "science_evaluations": 0,
+    "automatic_retry": false
+  },
+  "adjudication": {
+    "custom_runtime_image_is_sole_cause": "REJECTED",
+    "current_h100_supply_is_inaccessible": "REJECTED",
+    "raw_cli_image_plus_ssh_direct_construction": "ISOLATED_FAILURE",
+    "managed_template_launch_construction": "GREEN"
+  },
+  "next_gate": "ON_CHEAP_NON_H100_OVERRIDE_THE_GREEN_OFFICIAL_TEMPLATE_WITH_THE_EXACT_PRIVATE_FULL_RUNTIME_IMAGE_AND_EPHEMERAL_ECR_LOGIN",
+  "promotion": {
+    "h100_science_authorized": false,
+    "full_model_mirror_authorized": false,
+    "paid_raw_image_mode_retry_authorized": false
+  }
+}

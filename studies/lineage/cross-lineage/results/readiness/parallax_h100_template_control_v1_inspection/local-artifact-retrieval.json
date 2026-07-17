@@ -1,0 +1,26 @@
+{
+  "errors": [],
+  "maximum_file_bytes": 10000000,
+  "maximum_total_bytes": 50000000,
+  "required_missing": [],
+  "retrieved": [
+    {
+      "bytes": 1376256,
+      "path": "live-plant/step-0.bin",
+      "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"
+    },
+    {
+      "bytes": 1376256,
+      "path": "live-plant/step-1.bin",
+      "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"
+    },
+    {
+      "bytes": 134,
+      "path": "live-plant/result.json",
+      "sha256": "15f9b18af1ff3bafa876867caa3b5bd732b860ddcd5af20efa657d5dba390b53"
+    }
+  ],
+  "retrieved_bytes": 2752646,
+  "skipped": [],
+  "status": "GREEN"
+}
