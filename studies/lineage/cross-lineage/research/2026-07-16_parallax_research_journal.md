@@ -649,3 +649,27 @@ This is an input-integrity result, not a model or scientific result: no model wa
 or dataset was read, no worker or H100 was created, and GPU utilization was not used. It removes the
 PG1 weight-cache uncertainty from the first-cell path. The remaining blockers are the exact task
 subset on cloud storage and a measured gateway-to-worker staging preflight on a cheap non-H100.
+
+## 2026-07-17 03:47 UTC — Task semantics exact; platform packaging boundary isolated
+
+Three cheap CPU-only volume-gateway attempts resolved the remaining task-cache ambiguity without
+creating a worker or reading a model. The first canonical repository replay reproduced both exact
+dataset commits, all 4,096 item identities and split counts, the confirmation seal, and a GREEN
+zero-leakage audit, but rejected the package because optimized PNG bytes differed from the original
+macOS serialization. The second replay forced the original Pillow 12.1.1 release and produced the
+same Linux hashes and byte totals as Pillow 12.3.0. This rules out Python package-version drift and
+isolates a platform serialization boundary.
+
+The third attempt added two predeclared fingerprints. Its semantic manifest hash removes only the
+serialized image SHA and byte-count fields while retaining every item ID, path, prompt, target,
+candidate set, source identity, and task-specific field. It matched the original exactly at
+`61cbd91498c0a6d16c8bcdf724bf9c978dd003d4d2aad7a3bd6f9394d4d93455`. The attempt also captured
+the decoded-pixel hash and all exact Linux package hashes before deliberately rejecting and deleting
+staging. This supports a narrow pre-science packaging amendment, not a claim that the macOS and
+Linux PNG files are byte-identical.
+
+Each attempt persisted its receipt before STOP, requested STOP before DESTROY, and ended with a
+read-only Vast account audit of zero active instances. Gateway price was $0.1016296296/h and GPU
+utilization stayed zero. No confirmation item, model, training step, or scientific invocation was
+read. One independent reproduction of all amended semantic, decoded-pixel, and package fingerprints
+is now required before atomic promotion; H100 remains NO-GO until it passes.

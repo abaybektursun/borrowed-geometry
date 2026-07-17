@@ -81,6 +81,11 @@ def validate_task_cache_spec(spec: dict[str, Any]) -> dict[str, Any]:
         digest = str(expected.get(key, ""))
         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise TaskCacheError(f"task cache expected {key} is malformed")
+    for key in ("semantic_items_sha256", "decoded_pixels_sha256"):
+        if key in expected:
+            digest = str(expected[key])
+            if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+                raise TaskCacheError(f"task cache expected {key} is malformed")
     if int(expected.get("total_items", 0)) != 4096 or int(expected.get("total_images", 0)) != 2560:
         raise TaskCacheError("task cache expected cardinalities are not exact")
     metadata = spec.get("dataset_metadata")
@@ -193,6 +198,10 @@ def _verify_bank(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
         "split_source_firewall": audit.get("cross_split_source_identities") == 0,
         "split_semantic_firewall": audit.get("cross_split_nonce_or_interface_semantics") == 0,
     }
+    if "total_image_bytes" in expected:
+        checks["total_image_bytes"] = int(content.get("total_image_bytes", 0)) == int(
+            expected["total_image_bytes"]
+        )
     for name in ("semantic_items_sha256", "decoded_pixels_sha256"):
         if name in expected:
             checks[name] = actual[name] == expected[name]
