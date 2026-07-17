@@ -881,3 +881,19 @@ all zero. Both live GPUs were observed at zero utilization. The supervisor prove
 seconds after release, STOP preceded DESTROY, independent inspection passed with no verification
 errors, and the final Vast account audit is zero. The next gate must change topology materially
 rather than repeat either known slow path.
+
+## 2026-07-17 05:29 UTC — Representative H100 network-only gate frozen
+
+The A2000 result cannot estimate the actual H100 topology: its Poland host advertised 817 Mbps but
+delivered 97 Mbps from S3 us-east-1. A fresh read-only all-region query found seven H100s compatible
+with the exact CUDA-13 runtime and at least 500 Mbps advertised downlink. The literal cheapest is a
+US H100 PCIe at $1.96694/h with 3,064 Mbps advertised downlink, a materially different topology.
+
+One representative network-only gate is therefore admissible before abandoning object storage. It
+reuses the exact immutable object, 48-copy/three-stream/842,380,992-byte workload, all hash checks,
+and 300-second projection boundary. The H100's GPU is disabled and must remain at zero utilization;
+model, task, confirmation, and science reads remain forbidden. The exact runtime driver floor is
+enforced before price sorting. Runtime is still 150 seconds, the worker hard stop is 290 seconds,
+the price ceiling is $2/h, and no retry exists. Passing would authorize only design of the full
+mirror, not science; failing would kill this topology. The suite is 172/172 green and the Vast
+account is zero before launch.

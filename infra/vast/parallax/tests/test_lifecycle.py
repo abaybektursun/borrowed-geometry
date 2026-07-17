@@ -1404,6 +1404,33 @@ def test_nonresearch_worker_uses_same_direct_connectivity_gate_as_h100():
     assert "direct_port_count>=2" in receipt["worker_query"]
 
 
+def test_h100_infrastructure_probe_filters_driver_and_downlink_before_cost_sorting():
+    spec = {
+        "gateway_disk_gb": 10,
+        "h100_disk_gb": 25,
+        "h100_research_authorized": False,
+        "lifecycle_worker_kind": "h100",
+        "nonresearch_min_cuda": 13.0,
+        "nonresearch_min_inet_down_mbps": 500.0,
+    }
+
+    def vast(*args):
+        if args[:2] == ("show", "volumes"):
+            return [{"id": 44, "machine_id": 9}]
+        if "machine_id=9" in args[2]:
+            return [{"id": 1, "gpu_name": "T4", "dph_total": 0.1, "reliability": 0.99}]
+        assert "cuda_max_good>=13" in args[2]
+        assert "inet_down>=500" in args[2]
+        return [{
+            "id": 2, "machine_id": 20, "gpu_name": "H100 PCIE", "dph_total": 1.9,
+            "reliability": 0.99, "cuda_max_good": 13.0, "inet_down": 3000.0,
+        }]
+
+    with patch("infra.vast.parallax.guarded_launch._vast", side_effect=vast):
+        receipt = select_live_offers(spec=spec, volume_id=44)
+    assert receipt["selected_worker"]["gpu_name"] == "H100 PCIE"
+
+
 def test_runtime_image_probe_filters_host_driver_before_cost_sorting():
     spec = {
         "gateway_disk_gb": 10,

@@ -64,6 +64,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_input_staging_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v2.json",
+    "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v1.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -470,10 +471,14 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     gateway = gateways[0]
     lifecycle_h100 = spec.get("lifecycle_worker_kind") == "h100"
     if spec.get("h100_research_authorized") is True or lifecycle_h100:
+        minimum_cuda = float(spec.get("nonresearch_min_cuda", 0.0))
+        minimum_inet_down = float(spec.get("nonresearch_min_inet_down_mbps", 0.0))
+        cuda_clause = f" cuda_max_good>={minimum_cuda:g}" if minimum_cuda > 0 else ""
+        inet_clause = f" inet_down>={minimum_inet_down:g}" if minimum_inet_down > 0 else ""
         worker_query = (
             "cpu_arch=amd64 gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
             f"reliability>=0.98 disk_space>={int(spec['h100_disk_gb'])} duration>=4 "
-            "rentable=true rented=false static_ip=true direct_port_count>=2"
+            f"rentable=true rented=false static_ip=true direct_port_count>=2{cuda_clause}{inet_clause}"
         )
         worker_rule = (
             "literal_cheapest_suitable_h100_all_regions_at_query_time"
@@ -1203,25 +1208,24 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             ):
                 raise LifecycleError("input staging readiness evidence is not GREEN and exact")
         if spec.get("scope") == "s3_worker_download_probe_only":
-            if (
-                spec.get("lifecycle_worker_kind") != "non_h100"
-                or spec.get("h100_research_authorized") is True
-            ):
-                raise LifecycleError("S3 download probe must use a non-H100 worker")
+            worker_kind = spec.get("lifecycle_worker_kind")
+            if worker_kind not in {"non_h100", "h100"} or spec.get("h100_research_authorized") is True:
+                raise LifecycleError("S3 download probe must remain infrastructure-only")
             minimum_inet = float(spec.get("nonresearch_min_inet_down_mbps", 0))
-            if not 500 <= minimum_inet <= 1000:
-                raise LifecycleError("S3 download probe must bind a 500-1000 Mbps advertised floor")
+            if not 500 <= minimum_inet <= 5000:
+                raise LifecycleError("S3 download probe must bind a 500-5000 Mbps advertised floor")
             market_binding = spec.get("required_market_preflight", {})
             market_path = root / str(market_binding.get("path", ""))
             if not market_path.is_file() or sha256_file(market_path) != market_binding.get("sha256"):
                 raise LifecycleError("S3 download probe lacks exact read-only market preflight")
             market = json.loads(market_path.read_text(encoding="utf-8"))
             selected_worker = market.get("selected_worker", {})
+            selected_is_h100 = "H100" in str(selected_worker.get("gpu_name", "")).upper()
             if (
                 market.get("mutation") != "none_read_only"
                 or market.get("all_regions") is not True
                 or int(market.get("worker_candidate_count", 0)) < 1
-                or "H100" in str(selected_worker.get("gpu_name", "")).upper()
+                or selected_is_h100 != (worker_kind == "h100")
                 or float(selected_worker.get("cuda_max_good", 0))
                 < float(spec.get("nonresearch_min_cuda", 0))
                 or float(selected_worker.get("inet_down", 0)) < minimum_inet
