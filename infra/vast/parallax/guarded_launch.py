@@ -1601,6 +1601,34 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid inspection must bind a bounded local per-file limit")
         if not maximum_file_bytes <= maximum_total_bytes <= 100_000_000:
             raise LifecycleError("paid inspection must bind a bounded local total-artifact limit")
+        if spec.get("scope") == "s3_worker_cache_hydration_only":
+            names = ("required_launch_receipt", "required_launch_market", "required_launch_claim")
+            bindings = [spec.get(name, {}) for name in names]
+            paths = [root / str(binding.get("path", "")) for binding in bindings]
+            if any(
+                not path.is_file() or sha256_file(path) != binding.get("sha256")
+                for path, binding in zip(paths, bindings, strict=True)
+            ):
+                raise LifecycleError("hydration inspection lacks exact launch bindings")
+            launch, market, claim = [
+                json.loads(path.read_text(encoding="utf-8")) for path in paths
+            ]
+            if (
+                launch.get("status") != "SUPERVISOR_RELEASED"
+                or launch.get("run_id") != "parallax-pg1-h100-s3-hydration-v1"
+                or int(launch.get("h100_instance_id", 0)) <= 0
+                or launch.get("local_controller_required_after_arm") is not False
+                or launch.get("secrets_logged") is not False
+                or launch.get("market_receipt_sha256") != sha256_file(paths[1])
+                or launch.get("authorization_claim_sha256") != sha256_file(paths[2])
+                or market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or "H100" not in str(market.get("selected_worker", {}).get("gpu_name", "")).upper()
+                or claim.get("status") != "CONSUMED_BEFORE_MARKET_MUTATION"
+                or claim.get("mode") != "launch"
+                or claim.get("authorization_id") != launch.get("run_id")
+            ):
+                raise LifecycleError("hydration inspection launch evidence is unsuitable")
         _validate_live_control_evidence(root, spec)
         _validate_scoped_key_binding(root, spec)
     if spec.get("paid_cache_audit_authorized") is True:
@@ -2296,6 +2324,13 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
                 or source.get("version_id") != row["version_id"]
             ):
                 raise LifecycleError("S3 hydration file is not an exact mirrored version")
+        if spec.get("paid_inspection_authorized") is True and (
+            local_artifacts != ["cache-hydration/result.json"]
+            or job_spec.get("expected_artifacts") is not None
+        ):
+            raise LifecycleError(
+                "S3 hydration inspection must retrieve only its content-addressed result"
+            )
     return job_spec
 
 
