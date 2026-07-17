@@ -898,6 +898,26 @@ the price ceiling is $2/h, and no retry exists. Passing would authorize only des
 mirror, not science; failing would kill this topology. The suite is 172/172 green and the Vast
 account is zero before launch.
 
+## 2026-07-17 07:14 UTC — Batch cache-mirror rehearsal frozen
+
+The four authoritative PARALLAX artifacts were re-audited against current evidence. The next
+unmet load-bearing requirement is G5 storage publication, not another H100 probe. The persistent
+volume already contains the exact PG1 snapshot: 12 files and 11,715,866,017 bytes, all independently
+hashed. The H100 download topology projects that cache at 237 seconds and clears its frozen gate.
+
+The full-mirror mechanism now uses one content-addressed, versioned, atomic S3 PUT per file. It
+rehashes every source on the volume, permits reuse only after an exact versioned HEAD, generates
+single-use URLs with literal `fuelos`/`us-east-1`, deletes the URL file before source reads, verifies
+every destination HEAD afterward, writes its result durably, and triggers immediate STOP then
+DESTROY. AWS credentials never leave the control plane. Failed PUTs publish no partial object;
+successful content-addressed objects remain auditable for a separately frozen continuation.
+
+Before weight shards, the exact code path must mirror all nine non-weight files: 21,918,641 bytes,
+three streams, eight absent uploads plus one exact tokenizer reuse. The deadman is 300 seconds and
+there is no retry, worker, GPU, model load, confirmation read, or science action. Only a GREEN batch,
+exact nine-object S3 manifest and account zero authorize the three large shards. The suite is
+184/184 green, the lifecycle/spec validations pass, and the Vast account is zero before mutation.
+
 ## 2026-07-17 06:31 UTC — Managed-template private-runtime gate GREEN
 
 The exact composition passed on the frozen Romanian RTX 3060 at $0.05393/h. Vast retained the
