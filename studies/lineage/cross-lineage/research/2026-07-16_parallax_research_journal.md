@@ -904,3 +904,8 @@ released GPU work or the S3 download, destroyed both gateway and worker, and pro
 zero. This is a host/runtime startup failure, not a rate adjudication. The exact offer and machine
 must be excluded. No automatic retry is permitted; a new release may target only the newly cheapest
 compatible host after a fresh market read.
+
+The fresh read found a newly available, cheaper compatible H100 NVL in Iowa at $1.95479/h with
+27,887 Mbps advertised downlink. Excluding only the exited machine leaves seven candidates. A v2
+one-shot binds that exact exclusion and otherwise leaves every byte, hash, timeout, adjudication,
+and no-GPU/no-science control unchanged. The account is zero and 172/172 tests pass.

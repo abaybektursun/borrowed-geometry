@@ -65,6 +65,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v2.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v1.json",
+    "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v2.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
