@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:56:23.025675+00:00",
+  "provider": "vast.ai",
+  "mutation": "none_read_only",
+  "volume_id": 45042496,
+  "all_regions": true,
+  "gateway_candidate_count": 1,
+  "worker_candidate_count": 7,
+  "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+  "worker_selection_rule": "literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time",
+  "worker_query": "cpu_arch=amd64 gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=32 duration>=4 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13 inet_down>=500",
+  "excluded_worker_machine_ids": [21769, 27179, 27182, 28722, 45392, 59378, 81035, 139074, 141549, 141956],
+  "selected_gateway": {
+    "id": 32178464,
+    "machine_id": 45990,
+    "gpu_name": "RTX 3060",
+    "dph_total": 0.10162962962962963,
+    "geolocation": "Norway, NO",
+    "reliability": 0.9981449,
+    "cuda_max_good": 13.1,
+    "inet_down": 900.3,
+    "inet_up": 855.1
+  },
+  "selected_worker": {
+    "id": 43704240,
+    "machine_id": 52300,
+    "gpu_name": "H100 NVL",
+    "dph_total": 2.1422222222222222,
+    "geolocation": "Florida, US",
+    "reliability": 0.9900063,
+    "cuda_max_good": 13.0,
+    "inet_down": 931.8,
+    "inet_up": 932.0
+  },
+  "control": {
+    "template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+    "template_name": "NVIDIA CUDA",
+    "launch_mode": "official_recommended_jupyter_plus_ssh_direct",
+    "uses_gpu": false,
+    "model_or_data_reads": 0,
+    "automatic_retry": false
+  },
+  "decision": "ONE_OFFICIAL_TEMPLATE_CONTROL_AFTER_THREE_RAW_IMAGE_MODE_PRE_SSH_EXITS"
+}

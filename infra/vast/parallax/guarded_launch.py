@@ -67,6 +67,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v2.json",
     "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
+    "studies/lineage/cross-lineage/config/parallax_h100_template_control_job_v1.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -690,6 +691,20 @@ def _scp_base(
     return [*command, "-P", str(port)]
 
 
+def _worker_create_arguments(spec: dict[str, Any], *, run_id: str) -> list[str]:
+    template_hash = str(spec.get("worker_template_hash", ""))
+    common = [
+        "--disk", str(spec["h100_disk_gb"]), "--cancel-unavail",
+        "--label", f"parallax-worker-{run_id}",
+    ]
+    if template_hash:
+        return ["--template_hash", template_hash, *common]
+    return [
+        "--image", str(spec.get("worker_image", spec["image"])), *common,
+        "--ssh", "--direct", "--onstart-cmd", _persist_instance_label_onstart(),
+    ]
+
+
 def _ssh_endpoint(row: dict[str, Any]) -> tuple[str, int]:
     """Prefer Vast's direct published SSH mapping over its fallible proxy endpoint."""
     public_ip = str(row.get("public_ipaddr") or "")
@@ -1160,7 +1175,10 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if not 5 <= finalization_timeout <= 300:
         raise LifecycleError("final result salvage must have a bounded timeout")
     if spec.get("paid_launch_authorized") is True:
-        _validate_worker_image_contract(root, spec)
+        if spec.get("scope") == "h100_official_template_control_only":
+            _validate_official_template_contract(root, spec)
+        else:
+            _validate_worker_image_contract(root, spec)
         if spec.get("scope") == "runtime_image_compatibility_probe":
             if spec.get("lifecycle_worker_kind") != "non_h100":
                 raise LifecycleError("runtime image probe must use a non-H100 worker")
@@ -1277,6 +1295,43 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                 or boundary.get("decision") != "NO_THIRD_FULL_IMAGE_H100_RETRY"
             ):
                 raise LifecycleError("H100 stock control preflight is not exact and suitable")
+        if spec.get("scope") == "h100_official_template_control_only":
+            if (
+                spec.get("lifecycle_worker_kind") != "h100"
+                or spec.get("h100_research_authorized") is True
+            ):
+                raise LifecycleError("official H100 template control cannot authorize research")
+            market_binding = spec.get("required_market_preflight", {})
+            market_path = root / str(market_binding.get("path", ""))
+            boundary_binding = spec.get("required_h100_pre_ssh_boundary", {})
+            boundary_path = root / str(boundary_binding.get("path", ""))
+            if (
+                not market_path.is_file()
+                or sha256_file(market_path) != market_binding.get("sha256")
+                or not boundary_path.is_file()
+                or sha256_file(boundary_path) != boundary_binding.get("sha256")
+            ):
+                raise LifecycleError("official H100 template control evidence changed")
+            market = json.loads(market_path.read_text(encoding="utf-8"))
+            boundary = json.loads(boundary_path.read_text(encoding="utf-8"))
+            selected = market.get("selected_worker", {})
+            excluded = {int(value) for value in spec.get("excluded_worker_machine_ids", [])}
+            if (
+                market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or "H100" not in str(selected.get("gpu_name", "")).upper()
+                or float(selected.get("cuda_max_good", 0)) < 13.0
+                or float(selected.get("inet_down", 0)) < 500.0
+                or float(selected.get("dph_total", float("inf")))
+                > float(spec.get("worker_price_ceiling_dph", 0))
+                or int(selected.get("machine_id", -1)) in excluded
+                or not {81035, 141549, 141956}.issubset(excluded)
+                or boundary.get("status")
+                != "RED_REPRODUCED_ACROSS_CUSTOM_AND_STOCK_DIGEST_IMAGES"
+                or boundary.get("next_gate")
+                != "ONE_CURRENT_OFFICIAL_RECOMMENDED_NVIDIA_CUDA_TEMPLATE_CONTROL"
+            ):
+                raise LifecycleError("official H100 template control preflight is unsuitable")
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -1677,6 +1732,34 @@ def _validate_worker_image_contract(root: Path, spec: dict[str, Any]) -> dict[st
     return contract
 
 
+def _validate_official_template_contract(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    binding = spec.get("worker_template_receipt", {})
+    path = root / str(binding.get("path", ""))
+    if not path.is_file() or sha256_file(path) != binding.get("sha256"):
+        raise LifecycleError("official worker template receipt is missing or changed")
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    template = receipt.get("template", {})
+    expected_hash = "a49dfc59f765f8c5b9c1e0c3a318a486"
+    if (
+        spec.get("worker_template_hash") != expected_hash
+        or receipt.get("status") != "GREEN_READ_ONLY_CURRENT_OFFICIAL_TEMPLATE"
+        or receipt.get("mutation") != "none_read_only"
+        or template.get("hash_id") != expected_hash
+        or template.get("name") != "NVIDIA CUDA"
+        or template.get("recommended") is not True
+        or template.get("cached") is not True
+        or template.get("image") != "vastai/base-image"
+        or template.get("tag") != "@vastai-automatic-tag"
+        or template.get("runtype") != "jupyter"
+        or template.get("use_ssh") is not True
+        or template.get("ssh_direct") is not True
+        or float(template.get("recommended_disk_space_gb", 0)) != 32.0
+        or int(spec.get("h100_disk_gb", 0)) < 32
+    ):
+        raise LifecycleError("official NVIDIA CUDA template contract changed")
+    return receipt
+
+
 def _validate_live_control_evidence(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
     """Require the exact cheap live proof before any paid worker may exist."""
     binding = spec.get("required_live_control_evidence", {})
@@ -1748,7 +1831,8 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         if len(normalized) != len(set(normalized)):
             raise LifecycleError("required_local_artifacts contains duplicates")
     if job_spec.get("scope") in {
-        "lifecycle_live_rehearsal_only", "h100_stock_ssh_control_only"
+        "lifecycle_live_rehearsal_only", "h100_stock_ssh_control_only",
+        "h100_official_template_control_only"
     }:
         expected = job_spec.get("expected_artifacts")
         if not isinstance(expected, dict) or not expected:
@@ -1778,6 +1862,20 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
                 or total_expected_bytes != 2_752_643
             ):
                 raise LifecycleError("H100 stock control job boundary changed")
+        if job_spec.get("scope") == "h100_official_template_control_only":
+            runtime_job = job_spec.get("runtime", {}).get("job", {})
+            environment = runtime_job.get("environment", {})
+            total_expected_bytes = sum(
+                int(binding.get("bytes", -1)) for binding in expected.values()
+            )
+            if (
+                runtime_job.get("execution_site") != "h100"
+                or environment.get("CUDA_VISIBLE_DEVICES") != ""
+                or job_spec.get("uses_gpu") is not False
+                or job_spec.get("scientific_claim") is not False
+                or total_expected_bytes != 2_752_646
+            ):
+                raise LifecycleError("official H100 template control job boundary changed")
     if job_spec.get("scope") == "pg1_input_staging_rehearsal_only":
         try:
             validate_staging_job_spec(job_spec)
@@ -2202,11 +2300,8 @@ def launch(
                 "--cancel-unavail", "--link-volume", str(volume_id), "--mount-path", str(spec["volume_mount"]),
                 "--label", f"parallax-guard-{run_id}", "--onstart-cmd", _persist_instance_label_onstart(),
             ]
-            h100_arguments = [
-                "--image", worker_image, "--disk", str(spec["h100_disk_gb"]), "--ssh", "--direct",
-                "--cancel-unavail", "--label", f"parallax-worker-{run_id}",
-                "--onstart-cmd", _persist_instance_label_onstart(),
-            ]
+            worker_template_hash = str(spec.get("worker_template_hash", ""))
+            h100_arguments = _worker_create_arguments(spec, run_id=run_id)
             worker_registry_login = _ephemeral_worker_registry_login(spec)
             if worker_registry_login is not None:
                 h100_arguments.extend(["--login", worker_registry_login])
@@ -2334,6 +2429,8 @@ def launch(
                 ),
             )
             h100_id = int(h100_create["new_contract"])
+            if worker_template_hash:
+                _run([*h100_bootstrap_ssh, _persist_instance_label_onstart()])
             launch_stage = "WORKER_IMAGE_LIVE_COMMAND_GATE"
             worker_capabilities = _require_worker_image_capabilities(h100_bootstrap_ssh)
             h100_local_secret = f"{remote_bootstrap}/h100-local-lifecycle.key"

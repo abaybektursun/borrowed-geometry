@@ -37,6 +37,7 @@ from infra.vast.parallax.guarded_launch import (
     _regenerated_instance_credential_shell,
     _require_worker_image_capabilities,
     _wait_instance_stopped,
+    _worker_create_arguments,
     _validate_live_control_evidence,
     _validate_worker_registry_auth,
     _validated_bootstrap_ssh_key,
@@ -121,6 +122,21 @@ def test_gateway_only_budget_ignores_uncreated_worker_price():
         "selected_worker": {"dph_total": 99.0},
     }
     _enforce_gateway_budget(spec, market)
+
+
+def test_official_template_worker_create_preserves_template_launch_mode():
+    spec = {
+        "h100_disk_gb": 32,
+        "worker_template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+    }
+    arguments = _worker_create_arguments(spec, run_id="parallax-h100-template-control-v1")
+    assert arguments == [
+        "--template_hash", "a49dfc59f765f8c5b9c1e0c3a318a486",
+        "--disk", "32", "--cancel-unavail",
+        "--label", "parallax-worker-parallax-h100-template-control-v1",
+    ]
+    assert "--image" not in arguments
+    assert "--onstart-cmd" not in arguments
 
 
 def test_private_create_failure_never_discloses_registry_secret():

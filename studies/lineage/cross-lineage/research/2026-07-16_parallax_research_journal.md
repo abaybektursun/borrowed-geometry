@@ -946,3 +946,21 @@ Current Vast documentation recommends its managed NVIDIA CUDA template with auto
 machine-compatible tag selection and Jupyter+SSH launch configuration. That template is materially
 different from another image retry. One exact current-template control may distinguish launch-mode
 construction from host access; another raw image-mode H100 attempt is forbidden.
+
+## 2026-07-17 05:58 UTC — Official-template H100 control frozen
+
+The current official NVIDIA CUDA template was queried read-only and bound by template hash
+`a49dfc59f765f8c5b9c1e0c3a318a486`. Vast marks it recommended and cached; it uses the managed
+automatic CUDA tag, Jupyter launch mode, direct Jupyter, and direct SSH. Current Vast documentation
+explicitly recommends managed templates and direct SSH for reliable access.
+
+All three raw-image failed machines are excluded. With the template's required 32 GB disk, seven
+H100s remain; the literal cheapest is an H100 NVL in Florida at $2.14222/h. The controller passes
+only the official template hash, disk, label, and cancel-unavailable flag, so it cannot accidentally
+override the template's startup script or launch mode. After SSH only, it persists the instance
+label needed by the existing scoped lifecycle deadmen.
+
+The same tiny deterministic no-GPU plant remains: 2,752,646 exact bytes, 30-second runtime, and a
+140-second worker hard stop. A pass isolates raw launch-mode construction. A fail isolates current
+H100 supply/access beyond our image choice. Neither result authorizes science. The full suite is
+173/173 green, the frozen spec and job validate, and the Vast account is zero.

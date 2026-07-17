@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:56:00Z",
+  "program": "parallax",
+  "status": "GREEN_READ_ONLY_CURRENT_OFFICIAL_TEMPLATE",
+  "mutation": "none_read_only",
+  "provider": "vast.ai",
+  "template": {
+    "id": 502640,
+    "hash_id": "a49dfc59f765f8c5b9c1e0c3a318a486",
+    "name": "NVIDIA CUDA",
+    "creator_id": 525202,
+    "recommended": true,
+    "cached": true,
+    "image": "vastai/base-image",
+    "tag": "@vastai-automatic-tag",
+    "runtype": "jupyter",
+    "use_ssh": true,
+    "ssh_direct": true,
+    "jup_direct": true,
+    "recommended_disk_space_gb": 32.0,
+    "onstart": "entrypoint.sh",
+    "extra_filters": "{\"cpu_arch\": {\"in\": [\"amd64\", \"arm64\"]}}",
+    "readme_hash": "64d38d9fdce8fbc937f68a9a9e6e9ff6"
+  },
+  "query": "vastai search templates hash_id == a49dfc59f765f8c5b9c1e0c3a318a486 --raw",
+  "official_documentation": [
+    "https://docs.vast.ai/guides/instances/choosing/templates",
+    "https://docs.vast.ai/api-reference/creating-and-using-templates-with-api",
+    "https://docs.vast.ai/guides/templates/template-settings"
+  ],
+  "control_interpretation": "This changes launch construction from raw image SSH mode to Vast's current recommended managed CUDA template; it does not authorize science or establish immutable science-image identity."
+}
