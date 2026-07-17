@@ -736,3 +736,27 @@ documentation states that instance copy remains subject to the same single-link 
 recommends high-bandwidth cloud storage for substantial multi-instance movement. The next gate is
 therefore an exact content-addressed object-store mirror plus a tiny cheap non-H100 download-rate
 and hash test. The Vast volume remains the large-artifact system of record. H100 remains NO-GO.
+
+## 2026-07-17 04:40 UTC — Co-located input volume unavailable; one-object S3 gate frozen
+
+A read-only all-region join tested the only route that could eliminate accelerator staging
+entirely: create a temporary local volume on the eventual H100 machine, copy inputs before renting
+the GPU, then attach the already-populated volume at launch. Eleven H100 offers and 87 eligible
+local-volume offers were live, but their machine-ID intersection was empty. The cheapest H100 was a
+$1.74028/h H100 SXM in Washington; even the 8.8–9.1 Gbps advertised H100 machines exposed no local
+volume. The route is unavailable under current supply and no resource was created.
+
+Vast's current documentation identifies object storage as the cross-host equivalent and recommends
+pulling weights from S3/R2/GCS on boot. A deliberately tiny write-side gate is now frozen before any
+full mirror: one real 17,549,604-byte PG1 `tokenizer.json`, already covered by the exact GREEN cache
+audit, uploads to a private content-addressed key in the existing versioned PARALLAX S3 bucket.
+The S3 service must validate the registered SHA-256 checksum and report SSE-S3 AES256. The object
+must be absent before the one-shot authorization is consumed.
+
+AWS signing stays on the control plane and uses only `--profile fuelos --region us-east-1`. The
+gateway receives a single-object, short-lived presigned PUT URL; no AWS credential leaves the
+laptop, and the URL is deleted before network I/O and excluded from every result and log. Only the
+cheapest same-machine volume gateway may run, with no worker, model load, GPU work, science, or
+confirmation read. A durable result triggers STOP, DESTROY follows, the account must return to
+zero, and the absolute lifecycle ceiling is $0.039. Passing this write test still authorizes only a
+separate cheap non-H100 download-rate probe, not the full model and not H100 science.

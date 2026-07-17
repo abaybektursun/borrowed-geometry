@@ -8,6 +8,7 @@ failure tears down every created instance before returning.
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import os
@@ -29,6 +30,8 @@ from .artifacts import atomic_json, sha256_file
 from .cache_audit import validate_audit_spec
 from .task_cache_job import validate_task_cache_spec
 from .input_staging_rehearsal import StagingError, validate_staging_job_spec
+from .s3_object_mirror import validate_mirror_spec
+from .s3_presign_put import presign_put
 from .lifecycle_supervisor import (
     API_BASE,
     LifecycleError,
@@ -47,6 +50,8 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/materialize_tasks.py",
     "infra/vast/parallax/task_cache_job.py",
     "infra/vast/parallax/input_staging_rehearsal.py",
+    "infra/vast/parallax/s3_object_mirror.py",
+    "infra/vast/parallax/s3_presign_put.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
     "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
@@ -1290,6 +1295,50 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         _validate_bound_cache_audit_spec(root, spec)
         _validate_live_control_evidence(root, spec)
         _validate_scoped_key_binding(root, spec)
+    if spec.get("paid_object_mirror_authorized") is True:
+        gateway_contract = spec.get("inspection_gateway_image_contract", {})
+        gateway_reference = str(spec.get("image", ""))
+        receipt_binding = gateway_contract.get("registry_receipt", {})
+        receipt_path = root / str(receipt_binding.get("path", ""))
+        if (
+            gateway_contract.get("reference") != gateway_reference
+            or gateway_contract.get("architecture") != "amd64"
+            or int(gateway_contract.get("compressed_bytes", 0)) <= 0
+            or int(gateway_contract.get("compressed_bytes", 0))
+            > int(gateway_contract.get("maximum_compressed_bytes", 0))
+            or not receipt_path.is_file()
+            or sha256_file(receipt_path) != receipt_binding.get("sha256")
+        ):
+            raise LifecycleError("paid object mirror lacks an exact bounded gateway image contract")
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if (
+            receipt.get("status") != "GREEN_REGISTRY_MANIFEST"
+            or receipt.get("reference") != gateway_reference
+            or int(receipt.get("compressed_bytes", 0))
+            != int(gateway_contract.get("compressed_bytes", 0))
+        ):
+            raise LifecycleError("paid object mirror gateway registry receipt does not match")
+        if not 20 <= int(spec.get("gateway_disk_gb", 0)) <= 50:
+            raise LifecycleError("paid object mirror gateway disk must be bounded in [20, 50] GB")
+        if int(spec.get("authorized_volume_id", 0)) <= 0:
+            raise LifecycleError("paid object mirror must bind one persistent volume")
+        if float(spec.get("gateway_price_ceiling_dph", 0)) <= 0:
+            raise LifecycleError("paid object mirror must bind a gateway price ceiling")
+        deadman_seconds = int(spec.get("policy", {}).get("object_mirror_deadman_seconds", 0))
+        if not 60 <= deadman_seconds <= 600:
+            raise LifecycleError("paid object mirror must bind a 60-600 second deadman")
+        maximum_seconds = (
+            int(spec.get("policy", {}).get("bootstrap_timeout_seconds", 0))
+            + deadman_seconds
+            + 30
+        )
+        frozen_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * maximum_seconds / 3600
+        maximum_cost = float(spec.get("policy", {}).get("maximum_object_mirror_cost_usd", 0))
+        if maximum_cost <= 0 or frozen_cost > maximum_cost + 1e-9:
+            raise LifecycleError("frozen object-mirror ceiling exceeds maximum cost")
+        _validate_bound_object_mirror_spec(root, spec)
+        _validate_live_control_evidence(root, spec)
+        _validate_scoped_key_binding(root, spec)
     if spec.get("paid_task_materialization_authorized") is True:
         _validate_worker_image_contract(root, spec)
         if spec.get("image") != spec.get("worker_image"):
@@ -1343,6 +1392,7 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         ("inspect", "paid_inspection_authorized"),
         ("control", "paid_control_probe_authorized"),
         ("audit", "paid_cache_audit_authorized"),
+        ("mirror", "paid_object_mirror_authorized"),
         ("task", "paid_task_materialization_authorized"),
     ):
         if spec.get(field) is True:
@@ -1384,6 +1434,51 @@ def _validate_bound_cache_audit_spec(
         spec.get("policy", {}).get("maximum_cache_audit_bytes", 0)
     ):
         raise LifecycleError("cache audit byte ceiling exceeds lifecycle authorization")
+    return payload
+
+
+def _validate_bound_object_mirror_spec(
+    root: Path, spec: dict[str, Any], mirror_path: Path | None = None
+) -> dict[str, Any]:
+    binding = spec.get("authorized_object_mirror_spec", {})
+    bound_path = root / str(binding.get("path", ""))
+    if mirror_path is not None and bound_path.resolve() != mirror_path.resolve():
+        raise LifecycleError("object mirror spec path is not authorized by lifecycle freeze")
+    if not bound_path.is_file() or sha256_file(bound_path) != binding.get("sha256"):
+        raise LifecycleError("authorized object mirror spec is missing or changed")
+    payload = json.loads(bound_path.read_text(encoding="utf-8"))
+    validate_mirror_spec(payload)
+    volume_mount = PurePosixPath(str(spec.get("volume_mount", "")))
+    source_path = PurePosixPath(str(payload.get("source", {}).get("path", "")))
+    durable_result = PurePosixPath(str(payload.get("durable_result", "")))
+    if not source_path.is_relative_to(volume_mount) or not durable_result.is_relative_to(volume_mount):
+        raise LifecycleError("object mirror paths are outside the authorized persistent volume")
+    evidence_bindings = spec.get("required_cache_audit_evidence", [])
+    if not isinstance(evidence_bindings, list) or len(evidence_bindings) != 2:
+        raise LifecycleError("object mirror requires audit envelope and exact result")
+    evidence_paths = [root / str(binding.get("path", "")) for binding in evidence_bindings]
+    if any(
+        not path.is_file() or sha256_file(path) != binding.get("sha256")
+        for path, binding in zip(evidence_paths, evidence_bindings, strict=True)
+    ):
+        raise LifecycleError("object mirror lacks exact cache-audit evidence")
+    envelope = json.loads(evidence_paths[0].read_text(encoding="utf-8"))
+    evidence = json.loads(evidence_paths[1].read_text(encoding="utf-8"))
+    expected_source = payload["source"]
+    audited_files = {
+        row.get("path"): row for row in evidence.get("files", []) if isinstance(row, dict)
+    }
+    audited = audited_files.get(PurePosixPath(str(expected_source["path"])).name)
+    if (
+        envelope.get("status") != "GREEN"
+        or envelope.get("final_account_audit", {}).get("active_instances") != 0
+        or envelope.get("audit_result_sha256") != sha256_file(evidence_paths[1])
+        or evidence.get("status") != "GREEN"
+        or audited is None
+        or int(audited.get("bytes", -1)) != int(expected_source["bytes"])
+        or audited.get("sha256") != expected_source["sha256"]
+    ):
+        raise LifecycleError("object mirror source is not present in the GREEN exact cache audit")
     return payload
 
 
@@ -1763,6 +1858,7 @@ def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
         "inspect": "paid_inspection_authorized",
         "control": "paid_control_probe_authorized",
         "audit": "paid_cache_audit_authorized",
+        "mirror": "paid_object_mirror_authorized",
         "task": "paid_task_materialization_authorized",
     }.get(mode)
     if field is None:
@@ -2791,6 +2887,299 @@ def audit_persistent_cache(
                 raise LifecycleError("cache audit did not finish GREEN with Vast account zero")
 
 
+def mirror_persistent_object_to_s3(
+    *,
+    root: Path,
+    spec_path: Path,
+    mirror_spec_path: Path,
+    volume_id: int,
+    output_dir: Path,
+) -> dict[str, Any]:
+    """Upload one exact small cache object through a single-use signed URL; never create a worker."""
+    spec = validate_frozen_spec(root, spec_path)
+    require_paid_authorization(spec, mode="mirror")
+    mirror_spec = _validate_bound_object_mirror_spec(root, spec, mirror_spec_path)
+    _validate_paid_target(spec, volume_id=volume_id)
+    destination = mirror_spec["destination"]
+    absent = _run(
+        [
+            "aws", "s3api", "head-object",
+            "--bucket", str(destination["bucket"]),
+            "--key", str(destination["key"]),
+            "--profile", "fuelos", "--region", "us-east-1", "--output", "json",
+        ],
+        check=False,
+    )
+    absent_error = absent.stderr.decode("utf-8", errors="replace")
+    if absent.returncode == 0:
+        raise LifecycleError("content-addressed probe destination already exists")
+    if "404" not in absent_error and "Not Found" not in absent_error:
+        raise LifecycleError("could not prove content-addressed probe destination absent")
+    credentials_command = _run(
+        [
+            "aws", "configure", "export-credentials", "--format", "process",
+            "--profile", "fuelos", "--region", "us-east-1",
+        ]
+    )
+    credentials = json.loads(credentials_command.stdout.decode("utf-8"))
+    upload_url = presign_put(
+        access_key=str(credentials.get("AccessKeyId", "")),
+        secret_key=str(credentials.get("SecretAccessKey", "")),
+        session_token=credentials.get("SessionToken"),
+        bucket=str(destination["bucket"]),
+        key=str(destination["key"]),
+        region="us-east-1",
+        checksum_sha256_base64=str(destination["checksum_sha256_base64"]),
+        metadata_sha256_hex=str(mirror_spec["source"]["sha256"]),
+        now=datetime.now(timezone.utc),
+        expires_seconds=int(mirror_spec["presigned_url_lifetime_seconds"]),
+    )
+    del credentials
+    authorization_claim = _claim_one_shot_authorization(
+        root=root, spec_path=spec_path, spec=spec, mode="mirror"
+    )
+    market = select_live_gateway_offer(spec=spec, volume_id=volume_id)
+    _enforce_gateway_budget(spec, market)
+    gateway_offer_id = int(market["selected_gateway"]["id"])
+    bootstrap_key = _validated_bootstrap_ssh_key(spec)
+    lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    atomic_json(output_dir / "market.json", market)
+    instance_id: int | None = None
+    packet: dict[str, Any] | None = None
+    lease: BootstrapLease | None = None
+    reaper: LocalBootstrapReaper | None = None
+    reaper_handed_off = False
+    with tempfile.TemporaryDirectory(prefix="parallax-object-mirror-") as temporary:
+        temporary_path = Path(temporary)
+        try:
+            run_id = str(mirror_spec["run_id"])
+            reaper = LocalBootstrapReaper(
+                temporary_path,
+                repo_root=root,
+                run_id=run_id,
+                lifecycle_key_path=lifecycle_key_path,
+                maximum_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]) + 60,
+            )
+            created = _create_instance(
+                gateway_offer_id,
+                [
+                    "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]),
+                    "--ssh", "--direct", "--cancel-unavail", "--link-volume", str(volume_id),
+                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-guard-{run_id}",
+                    "--onstart-cmd", _persist_instance_label_onstart(),
+                ],
+            )
+            instance_id = int(created["new_contract"])
+            row = wait_ssh(
+                instance_id,
+                bootstrap_key,
+                timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
+            )
+            control_path = _short_control_path(role="object-mirror", instance_id=instance_id)
+            ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
+            scp = _scp_base(row, bootstrap_key, control_path=control_path)
+            lease = BootstrapLease(ssh)
+            remote_root = f"/tmp/parallax-object-mirror-{run_id}"
+            remote_secret = f"{remote_root}/scoped-lifecycle.key"
+            remote_url = f"{remote_root}/put-url.secret"
+            _run([*ssh, f"umask 077; mkdir -p {shlex_quote(remote_root)}"])
+            _write_remote_secret(
+                ssh, remote_secret, lifecycle_key_path.read_text(encoding="utf-8").strip()
+            )
+            _write_remote_secret(ssh, remote_url, upload_url)
+            upload_url = ""
+            deadman = int(spec["policy"]["object_mirror_deadman_seconds"])
+            _run(
+                [
+                    *ssh,
+                    scoped_deadman_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        seconds=deadman,
+                        action="stop",
+                    )
+                    + " "
+                    + scoped_deadman_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        seconds=deadman + 30,
+                        action="destroy",
+                    ),
+                ]
+            )
+            reaper_receipt = reaper.handoff(run_id=run_id, target="remote_scoped_deadman")
+            reaper_handed_off = True
+            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            remote_source_root = "/opt/parallax-object-mirror"
+            _run([*ssh, f"mkdir -p {remote_source_root}/infra/vast/parallax"])
+            for relative in (
+                "infra/__init__.py",
+                "infra/vast/__init__.py",
+                "infra/vast/parallax/__init__.py",
+                "infra/vast/parallax/s3_object_mirror.py",
+            ):
+                remote_path = f"{remote_source_root}/{relative}"
+                _run([*scp, str(root / relative), f"root@{host}:{remote_path}"])
+            remote_spec = f"{remote_root}/mirror-spec.json"
+            _run([*scp, str(mirror_spec_path), f"root@{host}:{remote_spec}"])
+            remote_result = str(mirror_spec["durable_result"])
+            _run(
+                [
+                    *ssh,
+                    f"mkdir -p {shlex_quote(str(PurePosixPath(remote_result).parent))}; "
+                    f"test ! -e {shlex_quote(remote_result)}",
+                ]
+            )
+            _run(
+                [
+                    *ssh,
+                    scoped_result_stop_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        result_path=remote_result,
+                    ),
+                ]
+            )
+            completed = _run(
+                [
+                    *ssh,
+                    f"PYTHONPATH={remote_source_root} python3 -m infra.vast.parallax.s3_object_mirror "
+                    f"--spec {shlex_quote(remote_spec)} --url-file {shlex_quote(remote_url)} "
+                    f"--output {shlex_quote(remote_result)}",
+                ],
+                check=False,
+                timeout_seconds=max(30, deadman - 20),
+            )
+            atomic_json(
+                output_dir / "command.json",
+                {
+                    "returncode": completed.returncode,
+                    "stdout": completed.stdout.decode("utf-8", errors="replace")[-4000:],
+                    "stderr": completed.stderr.decode("utf-8", errors="replace")[-4000:],
+                },
+            )
+            local_temporary = output_dir / ".mirror-result.json.partial"
+            copied = _run(
+                [*scp, f"root@{host}:{remote_result}", str(local_temporary)],
+                check=False,
+                timeout_seconds=30,
+            )
+            if copied.returncode != 0 or not local_temporary.is_file():
+                raise LifecycleError("object mirror produced no retrievable result")
+            if local_temporary.stat().st_size > 2_000_000:
+                raise LifecycleError("object mirror result exceeded its local byte ceiling")
+            result_path = output_dir / "mirror-result.json"
+            os.replace(local_temporary, result_path)
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            head = _run(
+                [
+                    "aws", "s3api", "head-object",
+                    "--bucket", str(destination["bucket"]),
+                    "--key", str(destination["key"]),
+                    "--checksum-mode", "ENABLED",
+                    "--profile", "fuelos", "--region", "us-east-1", "--output", "json",
+                ],
+                check=False,
+            )
+            head_payload = (
+                json.loads(head.stdout.decode("utf-8")) if head.returncode == 0 else {}
+            )
+            head_green = (
+                int(head_payload.get("ContentLength", -1)) == int(mirror_spec["source"]["bytes"])
+                and head_payload.get("ChecksumSHA256")
+                == destination["checksum_sha256_base64"]
+                and head_payload.get("Metadata", {}).get("sha256")
+                == mirror_spec["source"]["sha256"]
+                and head_payload.get("ServerSideEncryption") == "AES256"
+            )
+            atomic_json(
+                output_dir / "s3-head.json",
+                {
+                    "status": "GREEN" if head_green else "RED",
+                    "bucket": destination["bucket"],
+                    "key": destination["key"],
+                    "content_length": head_payload.get("ContentLength"),
+                    "checksum_sha256_base64": head_payload.get("ChecksumSHA256"),
+                    "metadata_sha256": head_payload.get("Metadata", {}).get("sha256"),
+                    "server_side_encryption": head_payload.get("ServerSideEncryption"),
+                    "version_id": head_payload.get("VersionId"),
+                },
+            )
+            status = (
+                "GREEN"
+                if completed.returncode == 0
+                and result.get("status") == "GREEN_UPLOADED"
+                and head_green
+                else "RED"
+            )
+            packet = {
+                "schema_version": 1,
+                "status": status,
+                "run_id": run_id,
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "gateway_dph_total": market["selected_gateway"].get("dph_total"),
+                "worker_created": False,
+                "gpu_work": False,
+                "model_loaded": False,
+                "science_items_evaluated": 0,
+                "confirmation_items_read": 0,
+                "authorization_claim": str(authorization_claim),
+                "authorization_claim_sha256": sha256_file(authorization_claim),
+                "scoped_lifecycle_api_key_id": lifecycle_key_id,
+                "local_bootstrap_reaper": reaper_receipt,
+                "mirror_result": str(result_path),
+                "mirror_result_sha256": sha256_file(result_path),
+                "s3_head": str(output_dir / "s3-head.json"),
+                "s3_head_sha256": sha256_file(output_dir / "s3-head.json"),
+                "verified_bytes": result.get("source", {}).get("bytes", 0),
+                "elapsed_seconds": result.get("elapsed_seconds"),
+                "url_persisted": False,
+                "aws_credentials_transmitted": False,
+                "stop_before_destroy_requested": True,
+                "result_triggered_stop_armed": True,
+                "durable_volume_result": remote_result,
+                "automatic_retry": False,
+            }
+            atomic_json(output_dir / "mirror.json", packet)
+            return packet
+        except Exception as error:
+            packet = {
+                "schema_version": 1,
+                "status": "RED",
+                "run_id": mirror_spec.get("run_id"),
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "worker_created": False,
+                "gpu_work": False,
+                "url_persisted": False,
+                "aws_credentials_transmitted": False,
+                "failure": {"type": type(error).__name__, "message": str(error)[:1000]},
+                "automatic_retry": False,
+            }
+            atomic_json(output_dir / "mirror.json", packet)
+            raise
+        finally:
+            upload_url = ""
+            if lease is not None:
+                lease.close()
+            if instance_id is not None:
+                _vast("stop", "instance", str(instance_id), check=False)
+                _vast("destroy", "instance", str(instance_id), check=False)
+            if reaper is not None and not reaper_handed_off:
+                reaper.release_to_reap()
+            account = _wait_account_zero()
+            atomic_json(output_dir / "final-account-audit.json", account)
+            if packet is not None:
+                packet["final_account_audit"] = account
+                if not account.get("query_succeeded") or account.get("active_instances") != 0:
+                    packet["status"] = "RED_ACCOUNT_NOT_ZERO"
+                atomic_json(output_dir / "mirror.json", packet)
+            if sys.exc_info()[0] is None and packet is not None and packet["status"] != "GREEN":
+                raise LifecycleError("object mirror did not finish GREEN with Vast account zero")
+
+
 def materialize_persistent_task_cache(
     *,
     root: Path,
@@ -3028,6 +3417,12 @@ def main() -> int:
     audit_parser.add_argument("--audit-spec", type=Path, required=True)
     audit_parser.add_argument("--volume-id", type=int, required=True)
     audit_parser.add_argument("--output-dir", type=Path, required=True)
+    mirror_parser = subparsers.add_parser("mirror-object")
+    mirror_parser.add_argument("--root", type=Path, required=True)
+    mirror_parser.add_argument("--spec", type=Path, required=True)
+    mirror_parser.add_argument("--mirror-spec", type=Path, required=True)
+    mirror_parser.add_argument("--volume-id", type=int, required=True)
+    mirror_parser.add_argument("--output-dir", type=Path, required=True)
     task_parser = subparsers.add_parser("materialize-tasks")
     task_parser.add_argument("--root", type=Path, required=True)
     task_parser.add_argument("--spec", type=Path, required=True)
@@ -3063,6 +3458,14 @@ def main() -> int:
             root=args.root.resolve(),
             spec_path=args.spec.resolve(),
             audit_spec_path=args.audit_spec.resolve(),
+            volume_id=args.volume_id,
+            output_dir=args.output_dir.resolve(),
+        )
+    elif args.command == "mirror-object":
+        packet = mirror_persistent_object_to_s3(
+            root=args.root.resolve(),
+            spec_path=args.spec.resolve(),
+            mirror_spec_path=args.mirror_spec.resolve(),
             volume_id=args.volume_id,
             output_dir=args.output_dir.resolve(),
         )
