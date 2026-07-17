@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX PG1 input mirror promotion</title>
+  <desc id="desc">Nine small immutable objects are green and three large weight shards await the full mirror gate.</desc>
+  <rect width="1200" height="675" fill="#0b1020"/>
+  <text x="70" y="72" fill="#f7fafc" font-family="system-ui,sans-serif" font-size="34" font-weight="700">PG1 input mirror: rehearsal cleared, weights next</text>
+  <text x="70" y="110" fill="#9fb0c8" font-family="system-ui,sans-serif" font-size="18">No model load · no GPU · no science · immediate STOP → DESTROY</text>
+  <rect x="70" y="155" width="310" height="390" rx="22" fill="#151d32" stroke="#33415f"/>
+  <text x="100" y="200" fill="#dce6f5" font-family="system-ui,sans-serif" font-size="22" font-weight="650">Persistent Vast volume</text>
+  <text x="100" y="232" fill="#91a4c2" font-family="system-ui,sans-serif" font-size="16">Audited PG1 snapshot</text>
+  <text x="100" y="292" fill="#ffffff" font-family="system-ui,sans-serif" font-size="36" font-weight="700">12 files</text>
+  <text x="100" y="330" fill="#ffffff" font-family="system-ui,sans-serif" font-size="24">11.716 GB exact</text>
+  <text x="100" y="386" fill="#66e3a4" font-family="system-ui,sans-serif" font-size="17">✓ every source SHA-256 verified</text>
+  <text x="100" y="423" fill="#66e3a4" font-family="system-ui,sans-serif" font-size="17">✓ durable source survives teardown</text>
+  <path d="M405 350 H485" stroke="#7f93b5" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="500" y="155" width="310" height="390" rx="22" fill="#151d32" stroke="#33415f"/>
+  <text x="530" y="200" fill="#dce6f5" font-family="system-ui,sans-serif" font-size="22" font-weight="650">Versioned S3 mirror</text>
+  <text x="530" y="232" fill="#91a4c2" font-family="system-ui,sans-serif" font-size="16">Content-addressed objects</text>
+  <rect x="530" y="270" width="250" height="82" rx="12" fill="#12372e" stroke="#3bd493"/>
+  <text x="550" y="305" fill="#66e3a4" font-family="system-ui,sans-serif" font-size="21" font-weight="700">GREEN 9 / 12</text>
+  <text x="550" y="334" fill="#c7f7df" font-family="system-ui,sans-serif" font-size="15">21.9 MB · exact versions</text>
+  <rect x="530" y="372" width="250" height="104" rx="12" fill="#382c16" stroke="#e7b64f"/>
+  <text x="550" y="407" fill="#ffd780" font-family="system-ui,sans-serif" font-size="21" font-weight="700">NEXT 3 shards</text>
+  <text x="550" y="436" fill="#ffe8b5" font-family="system-ui,sans-serif" font-size="15">11.694 GB · 3 parallel PUTs</text>
+  <text x="550" y="460" fill="#ffe8b5" font-family="system-ui,sans-serif" font-size="15">atomic + independently HEADed</text>
+  <path d="M835 350 H915" stroke="#7f93b5" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="930" y="155" width="200" height="390" rx="22" fill="#151d32" stroke="#33415f"/>
+  <text x="960" y="200" fill="#dce6f5" font-family="system-ui,sans-serif" font-size="22" font-weight="650">H100</text>
+  <text x="960" y="232" fill="#91a4c2" font-family="system-ui,sans-serif" font-size="16">Still locked</text>
+  <circle cx="1030" cy="330" r="62" fill="#241c2e" stroke="#d17af5" stroke-width="3"/>
+  <path d="M1001 330 h58 M1030 301 v58" stroke="#d17af5" stroke-width="7" transform="rotate(45 1030 330)"/>
+  <text x="960" y="430" fill="#d8c5e8" font-family="system-ui,sans-serif" font-size="15">Full S3 verification</text>
+  <text x="960" y="454" fill="#d8c5e8" font-family="system-ui,sans-serif" font-size="15">must pass first</text>
+  <rect x="70" y="582" width="1060" height="46" rx="12" fill="#111a2d"/>
+  <text x="90" y="612" fill="#c8d4e8" font-family="system-ui,sans-serif" font-size="17">Safety invariant: successful objects remain reusable; any failure stops without partial publication or automatic retry.</text>
+  <defs><marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12 Z" fill="#7f93b5"/></marker></defs>
+</svg>

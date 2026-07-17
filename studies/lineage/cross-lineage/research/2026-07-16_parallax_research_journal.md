@@ -1110,3 +1110,20 @@ the worker has a 60-second pre-arm ceiling, 30-second runtime, and 140-second ha
 authorization and no retry. A pass authorizes only the same tiny construction on H100; a fail stops
 before H100. The implementation and exact spec/job validate, 174/174 tests pass, and the Vast
 account is zero before launch.
+
+## 2026-07-17 07:40 UTC — Batch mirror rehearsal GREEN; full PG1 mirror frozen
+
+The corrected gateway-only rehearsal mirrored every non-weight PG1 cache file: nine files and
+21,918,641 exact bytes. Eight absent objects were atomically published; the pre-existing tokenizer
+object was reused only after an exact versioned HEAD. The remote deleted its presigned-URL secret
+before reading the source, received no AWS credentials, performed no automatic retry, and used no
+worker, GPU, model load, confirmation item, or science item. The durable result triggered STOP then
+DESTROY and the independent final account audit is zero.
+
+The promotion gate now cryptographically binds four rehearsal receipts and checks their semantics,
+not merely their presence. The separately frozen full mirror covers all 12 audited files and exactly
+11,715,866,017 bytes. Nine immutable versions must be reused, so only the three weight shards can be
+uploaded. They use three parallel single-PUT streams, source-side SHA-256 revalidation, versioned
+post-upload HEAD verification, a 1,200-second per-file timeout, a 1,200-second lifecycle deadman,
+and a maximum frozen gateway exposure of $0.064. The full 184-test suite is GREEN and the Vast
+account is zero. This remains input infrastructure only; it cannot authorize H100 science.

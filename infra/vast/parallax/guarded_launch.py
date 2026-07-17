@@ -1850,6 +1850,62 @@ def _validate_bound_cache_mirror_spec(
         }
         if {str(row["path"]) for row in payload["files"]} != expected_paths:
             raise LifecycleError("cache mirror rehearsal must cover all nine non-weight files")
+    else:
+        rehearsal_bindings = spec.get("required_cache_mirror_rehearsal_evidence", [])
+        if not isinstance(rehearsal_bindings, list) or len(rehearsal_bindings) != 4:
+            raise LifecycleError("full cache mirror requires four exact rehearsal receipts")
+        rehearsal_paths = [
+            root / str(item.get("path", "")) for item in rehearsal_bindings
+        ]
+        if any(
+            not path.is_file() or sha256_file(path) != item.get("sha256")
+            for path, item in zip(
+                rehearsal_paths, rehearsal_bindings, strict=True
+            )
+        ):
+            raise LifecycleError("full cache mirror lacks exact rehearsal evidence")
+        controller, remote, manifest, account = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in rehearsal_paths
+        ]
+        if (
+            controller.get("status") != "GREEN"
+            or controller.get("mode") != "rehearsal"
+            or controller.get("final_account_audit", {}).get("active_instances") != 0
+            or controller.get("worker_created") is not False
+            or controller.get("gpu_work") is not False
+            or controller.get("model_loaded") is not False
+            or controller.get("automatic_retry") is not False
+            or controller.get("aws_credentials_transmitted") is not False
+            or controller.get("url_persisted") is not False
+            or int(controller.get("verified_bytes", -1)) != 21_918_641
+            or int(controller.get("uploaded_bytes", -1)) != 4_369_037
+            or int(controller.get("reused_bytes", -1)) != 17_549_604
+            or controller.get("mirror_result_sha256") != sha256_file(rehearsal_paths[1])
+            or controller.get("s3_manifest_sha256") != sha256_file(rehearsal_paths[2])
+            or remote.get("status") != "GREEN_MIRRORED"
+            or remote.get("mode") != "rehearsal"
+            or int(remote.get("expected_file_count", -1)) != 9
+            or int(remote.get("file_count", -1)) != 9
+            or int(remote.get("expected_total_bytes", -1)) != 21_918_641
+            or remote.get("failures") != []
+            or remote.get("url_file_deleted_before_source_reads") is not True
+            or remote.get("url_persisted") is not False
+            or remote.get("automatic_retry") is not False
+            or remote.get("aws_credentials_present_on_gateway") is not False
+            or manifest.get("status") != "GREEN"
+            or manifest.get("mode") != "rehearsal"
+            or int(manifest.get("file_count", -1)) != 9
+            or int(manifest.get("total_bytes", -1)) != 21_918_641
+            or manifest.get("errors") != []
+            or any(row.get("status") != "GREEN" for row in manifest.get("files", []))
+            or account != {
+                "active_instances": 0,
+                "instance_ids": [],
+                "query_succeeded": True,
+            }
+        ):
+            raise LifecycleError("cache mirror rehearsal evidence is not GREEN and exact")
     rate_binding = spec.get("required_h100_rate_gate", {})
     rate_path = root / str(rate_binding.get("path", ""))
     if not rate_path.is_file() or sha256_file(rate_path) != rate_binding.get("sha256"):
