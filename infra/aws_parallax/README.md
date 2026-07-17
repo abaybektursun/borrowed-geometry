@@ -16,3 +16,8 @@ metadata, downloads the Linux/amd64 wheel closure only to ephemeral EBS, writes 
 hashes to versioned S3, deletes the wheel payload, and shuts down. It never downloads containers or
 dependencies to the laptop. Like every PARALLAX AWS payload, it remains inert until an independent
 termination schedule is armed and an instance-bound S3 release receipt exists.
+
+`runtime_cuda13_build_user_data.sh` builds the resolved closure on top of the immutable compact
+candidate. Each large CUDA package is a separate layer. The build must pass strict `pip check`,
+Torch/Transformers/PEFT/PaliGemma imports, and CPU autograd before it can be pushed. This is still a
+CPU image-construction gate; only a separately frozen cheap Vast probe may adjudicate GPU linkage.

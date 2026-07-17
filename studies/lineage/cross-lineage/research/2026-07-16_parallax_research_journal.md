@@ -454,3 +454,18 @@ Evidence:
 Teaching figure: `figs/parallax_runtime_readiness_funnel_v2.svg` separates the two scientific
 lineages, the proven zero-idle lifecycle, the rejected image paths, and the remaining CUDA closure
 gate so runtime progress cannot be mistaken for H100 or scientific readiness.
+
+## 2026-07-17 01:02 UTC — exact Torch CUDA 13 userspace closure resolved on bounded AWS CPU
+
+Status: `GREEN_CUDA_CLOSURE_RESOLVED_PENDING_IMAGE_BUILD`
+
+The resolver completed with exit code zero and no GPU, model, or dataset access. Pip selected 29
+Linux/x86_64 wheels totaling 2,733,104,782 bytes for `torch==2.13.0`. The CUDA/Triton subset is 19
+exactly pinned wheels totaling 2,196,085,887 bytes. The full metadata, wheel filenames, sizes, and
+hashes reached versioned S3 before the builder terminated; the independent EventBridge reaper was
+removed only after EC2 reported `terminated`. PARALLAX AWS compute returned to zero.
+
+The closure is frozen in `infra/vast/parallax/cuda13_torch_closure.lock`. The corrected image build
+installs one large wheel per layer and must pass strict `pip check`, Torch/Transformers/PEFT and
+PaliGemma imports, CUDA build-version inspection, and CPU autograd. This does not authorize H100,
+model/data access, or a scientific claim.

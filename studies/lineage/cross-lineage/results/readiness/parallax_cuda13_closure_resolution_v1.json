@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:01:59Z",
+  "program": "parallax",
+  "status": "GREEN_RESOLVED",
+  "scope": "torch_2_13_0_linux_x86_64_cuda_userspace_closure",
+  "source_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "torch_version": "2.13.0",
+  "torch_cuda_requirement": "13.0.3",
+  "resolver_wheel_count": 29,
+  "resolver_total_wheel_bytes": 2733104782,
+  "cuda_closure_wheel_count": 19,
+  "cuda_closure_wheel_bytes": 2196085887,
+  "gpu": false,
+  "model_reads": 0,
+  "data_reads": 0,
+  "resolver_exit_code": 0,
+  "lock_path": "infra/vast/parallax/cuda13_torch_closure.lock",
+  "durable_prefix": "s3://pg-lineage-769063704696/parallax/cloud-builder/cuda-closure-resolve-v1-20260717T005500Z/",
+  "evidence_directory": "studies/lineage/cross-lineage/results/readiness/parallax_aws_cuda_closure_resolver_v1",
+  "evidence_sha256": {
+    "STATUS.json": "744e567ddd5fd512f98069912c4fb2acf314155e3ad8fdfe0c8279f42e9ba0ba",
+    "resolution-summary.json": "085faed5e9e6dee61baaca55293b755030ce9b0daf884941de3d19e46251e82a",
+    "torch-requires.json": "8164be3e11209421731808b8eb8c1e3f7d507d052a5d3c15bfd09ef82835054f",
+    "wheel-sha256sums.txt": "fcebc55f5072864b7ba8fc1aa912f9d745dcc88a7aa115df03f69372b0344d38",
+    "wheel-sizes.tsv": "2c59b814c95cb6e12289d426764e8750933c1f71526f5064328972043776267a"
+  },
+  "claim_boundary": "DEPENDENCY_RESOLUTION_ONLY_NO_CUDA_RUNTIME_OR_SCIENCE_CLAIM"
+}
