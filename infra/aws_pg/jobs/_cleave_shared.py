@@ -248,6 +248,57 @@ def protect_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies
     return cells
 
 
+def alpha_sweep(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, policies, r_star, support,
+                gain_full, alphas=None, seed=SEED, log=print, device=None):
+    """The PROTECT frontier at a FIXED certified rank, swept by removal STRENGTH α (A-CLEAVE-12).
+
+    For each policy: build the `shared` cell ONCE (the map's component of ΔW at r*, on the certified
+    support), then trace α ∈ `alphas` by combining it with the `ft` cell — `W_off(α) = W_ft − α·(W_shared
+    − W_base)`. α=0 is the full natural update for EVERY policy (a built-in identity check: all policies
+    must coincide there), α=1 is full removal.
+
+    This is cheaper than the rank sweep it replaces — one `build_decoder` per policy plus one shared
+    `ft` cell, then pure arithmetic per α — and, unlike a rank sweep, every point sits at a rank where
+    `U_sus` is certified-resolved."""
+    from infra.pg import cleave_core as CL
+    from infra.pg import comwrite_surgery as SURG
+    alphas = list(alphas or CL.ALPHA_LADDER)
+    layers = list(support)
+    assert layers, f"no certified support at r*={r_star}"
+
+    # the `ft` cell is policy-independent — build it once
+    bases0, excl0 = CL.off_bases_restricted(banks, "random", r_star, layers, seed=seed,
+                                            n_layers=N_LAYERS, device=device)
+    ft_cell, _ = SURG.build_decoder("ft", base_lm_sd, ft_lm_sd, bases0, excluded=excl0,
+                                    n_layers=N_LAYERS)
+    del bases0, excl0
+    cells = []
+    for policy in policies:
+        bases, excluded = CL.off_bases_restricted(banks, policy, r_star, layers, seed=seed,
+                                                  n_layers=N_LAYERS, device=device)
+        shared_cell, book = SURG.build_decoder("shared", base_lm_sd, ft_lm_sd, bases,
+                                               excluded=excluded, n_layers=N_LAYERS)
+        del bases, excluded
+        captured = (book["total_captured_fro2"] / book["total_fro2"]) if book["total_fro2"] > 0 else 0.0
+        for a in alphas:
+            reset()
+            cell_sd = CL.combine_alpha(ft_cell, shared_cell, base_lm_sd, a)
+            install(cell_sd, f"{policy}/a{a}")
+            del cell_sd
+            res = read(f"{policy}/a{a}")
+            cells.append({"policy": policy, "rank": int(r_star), "alpha": float(a),
+                          "retention": CL.retention(res["task_gain"], gain_full),
+                          "forgetting": res["forgetting"], "task_gain": res["task_gain"],
+                          "subj_acc": res["subj_acc"], "per_component": res["per_component"],
+                          "captured_energy_fraction": captured,
+                          "support_layers": layers, "n_support_layers": len(layers)})
+            log(f"[alpha] {policy:>22s} a={a:<5.2f} retention={cells[-1]['retention']:+.3f} "
+                f"forget={res['forgetting']:+.4f} capturedE={captured:.3f}")
+        del shared_cell
+    del ft_cell
+    return cells
+
+
 def install_natural(base_lm_sd, ft_lm_sd, banks, *, install, read, reset, seed=SEED, device=None):
     """The retention denominator + the WIRING GATE in one: install the full ΔW through the SAME
     `build_decoder` pipeline (`ft` cell) and read it. Its task-gain is `gain_full`; comparing it to

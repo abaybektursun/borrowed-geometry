@@ -217,6 +217,56 @@ def off_bases_restricted(banks, policy, rank, layers, seed=SEED, n_layers=N_LAYE
     return bases, excluded
 
 
+# A-CLEAVE-12: the removal-STRENGTH ladder, swept at a fixed certified rank.
+ALPHA_LADDER = (0.0, 0.25, 0.5, 0.75, 1.0)
+
+
+def pick_r_star_by_support(support):
+    """r* := the certified rank with the LARGEST layer support; ties → the smaller rank.
+
+    **A-CLEAVE-12.** §6 specifies r* as "the knee of the off-random frontier" across ranks. The
+    certification makes that quantity ill-defined here: the support is itself rank-dependent (measured
+    on PG1: r=20 → 1 layer, r=50 → 1, r=350 → 3, r=679 → 8), so a sweep across ranks varies the
+    intervention's COVERAGE at the same time as its rank — the resulting "knee" would be a knee in two
+    variables at once, not the quantity §6 intended. Worse, a rank sweep at *fixed* support is
+    impossible: those layers certify only at 679.
+
+    So r* is chosen to give the map its **most complete well-defined intervention** — the rank whose
+    certified support covers the most layers. This is blind-safe and cannot garden-path: it reads ONLY
+    the certification, a base-model object measured before any behavioural read, and it selects the
+    setting most FAVOURABLE to the hypothesis under test. The retention curve is then swept at that
+    fixed rank via `ALPHA_LADDER` (removal strength), not by moving the rank.
+
+    `support` = {rank: [layers]}. Returns (r_star, n_layers)."""
+    usable = {int(r): list(ls) for r, ls in support.items() if ls}
+    assert usable, ("no rank has ANY certified layer support — U_sus has no reproducible referent "
+                    "anywhere in the stack; report that, do not pick an r*")
+    best = max(usable, key=lambda r: (len(usable[r]), -r))
+    return best, len(usable[best])
+
+
+def combine_alpha(ft_cell, shared_cell, base_sd, alpha):
+    """`W_off(α) = W_ft − α·(W_shared − W_base)` = `W_base + (ΔW − α·proj_U ΔW)`.
+
+    Built from two `build_decoder` outputs — the `ft` cell and the `shared` cell — so the projection
+    itself stays inside the verified COMWRITE surface and this is only a weighted combine. α=0 → the
+    full natural update (retention 1); α=1 → the ordinary `residual` cell (the map's component fully
+    removed). Sweeping α therefore traces a genuine (retention, forgetting) curve **at a fixed,
+    certified rank**, which a rank sweep cannot do here.
+
+    Non-target keys are `W_base` in every cell already, so they pass through unchanged for any α."""
+    import torch
+    a = float(alpha)
+    assert 0.0 <= a <= 1.0, f"alpha {a} outside [0,1]"
+    out = {}
+    for k, w in base_sd.items():
+        f = ft_cell[k].to(torch.float32)
+        s = shared_cell[k].to(torch.float32)
+        b = w.to(torch.float32)
+        out[k] = (f - a * (s - b)).to(w.dtype)
+    return out
+
+
 def retention(gain_off, gain_full, tol=1e-9):
     """Task-retention = gain(ΔW_off) / gain(ΔW_full) (spec §2 'Variable'). Undefined if the natural
     update did not learn — that is a RANGE failure, caught by the VOID branch, never divided through."""
@@ -325,23 +375,50 @@ def clears_floor(excess):
     return lo is not None and float(lo) > 0
 
 
-def protective_frontier(cells, policy):
-    """One policy's (retention, forgetting) frontier pooled over cells → sorted [{rank, retention,
-    forgetting}]. The headline figure's curve; `up-and-left` (high retention, low forgetting) is better."""
+def protective_frontier(cells, policy, key="alpha"):
+    """One policy's (retention, forgetting) frontier pooled over cells → sorted [{`key`, retention,
+    forgetting}]. The headline figure's curve; `up-and-left` (high retention, low forgetting) is better.
+
+    `key` is the swept axis: "alpha" (removal STRENGTH at the fixed certified r*, A-CLEAVE-12) or
+    "rank". Grouping by rank would collapse the whole α-sweep into a single point, since every α cell
+    sits at the same r*."""
     import numpy as np
     pts = [c for c in cells if c["policy"] == policy]
     assert pts, f"no cells for policy {policy!r}"
-    by_rank = {}
+    by = {}
     for c in pts:
-        by_rank.setdefault(int(c["rank"]), []).append(c)
+        by.setdefault(float(c[key]), []).append(c)
     out = []
-    for r in sorted(by_rank):
-        grp = by_rank[r]
-        out.append({"rank": r,
+    for x in sorted(by):
+        grp = by[x]
+        out.append({key: x,
                     "retention": float(np.mean([g["retention"] for g in grp])),
                     "forgetting": float(np.mean([g["forgetting"] for g in grp])),
                     "n": len(grp)})
     return out
+
+
+def rho_star_jointly_reachable(policy_curves, margin=0.0):
+    """ρ* := the LOWEST retention every policy can reach — i.e. `max_i min_j retention_ij`.
+
+    Each policy's α-curve runs from retention ≈1 (α=0, nothing removed) down to its own α=1 value, so
+    the jointly-reachable band is [max_i ret_i(α=1), ~1]. Taking its floor makes ρ* the most removal
+    ALL policies can match — the most discriminating iso-point, and reachable by every policy by
+    construction (the policy that defines it sits exactly on its endpoint; the others interpolate,
+    never extrapolate).
+
+    This is the α-axis mirror of STENCIL's `common_tau` (min over arms of each arm's max achieved),
+    the lineage's established reachability convention — not a new rule invented for this landing."""
+    import numpy as np
+    assert policy_curves, "no curves for ρ* selection"
+    floors = {}
+    for p, curve in policy_curves.items():
+        rs = [float(c["retention"]) for c in curve]
+        assert rs, f"policy {p!r} has an empty curve"
+        floors[p] = min(rs)
+    rho = float(max(floors.values())) + float(margin)
+    return {"rho_star": rho, "per_policy_floor": floors,
+            "binding_policy": max(floors, key=lambda p: floors[p])}
 
 
 # ===========================================================================

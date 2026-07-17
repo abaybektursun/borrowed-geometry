@@ -90,8 +90,17 @@ def main():
     # intersection over all 18 layers is the headline fact (it may be empty — L1 certifies nothing);
     # the support is what makes a well-defined intervention still askable, and it is fixed by the
     # certification (a base-model object) not by any outcome, so it stays blind-safe.
-    support = {int(r): CL.certified_layers(banks, int(r), n_layers=CLS.N_LAYERS) for r in ladder}
+    support = {int(r): CL.certified_layers(banks, int(r), n_layers=CLS.N_LAYERS)
+               for r in sorted(set(list(ladder) + list(CL.CERT_RANKS)))}
     rep["support_by_rank"] = {r: {"n_layers": len(v), "layers": v} for r, v in support.items()}
+    # A-CLEAVE-12: r* = the certified rank with the LARGEST support (blind-safe; the map's most
+    # complete well-defined intervention). The retention curve is then swept by removal STRENGTH
+    # alpha at that fixed rank — a rank sweep cannot be used because the support is itself
+    # rank-dependent, so moving the rank moves the coverage too.
+    r_support, n_sup = CL.pick_r_star_by_support(support)
+    rep["r_star_by_support"] = {"r_star": r_support, "n_support_layers": n_sup,
+                                "support_layers": support[r_support]}
+    print(f"[protect] A-CLEAVE-12: r*={r_support} support={n_sup} layers {support[r_support]}", flush=True)
     rep["certification"] = {"certified_ranks_all_layers": cert_ranks,
                             "certified_max_min_over_layers": cert_max,
                             "map_ranks_certified": rl["kept"], "map_ranks_dropped": rl["dropped"],
@@ -200,11 +209,18 @@ def main():
                 continue
 
             # 3. the protective sweep
-            with tm.stage(f"{subj}/s{seed}/sweep"):
-                got = CLS.protect_sweep(base_lm_sd, ft_lm_sd, banks, install=install, read=read,
-                                        reset=reset, policies=policies, ranks=ladder,
-                                        gain_full=gain_full, seed=seed, device=surgery_dev,
-                                        support=support)
+            with tm.stage(f"{subj}/s{seed}/alpha_sweep"):
+                # confirm uses the FROZEN r*; discovery uses the certification-derived one. They
+                # coincide unless the banks changed — assert rather than silently diverge.
+                r_use = r_star if a.phase == "confirm" else r_support
+                if a.phase == "confirm":
+                    assert r_use == r_support, (
+                        f"frozen r*={r_use} != certification-derived r*={r_support} — the banks "
+                        "changed between discovery and confirmation; do not silently proceed")
+                got = CLS.alpha_sweep(base_lm_sd, ft_lm_sd, banks, install=install, read=read,
+                                      reset=reset, policies=policies, r_star=r_use,
+                                      support=support[r_use], gain_full=gain_full,
+                                      seed=seed, device=surgery_dev)
             for c in got:
                 c.update({"subject": subj, "seed": seed, "gain_full": gain_full,
                           "forgetting_full": nat["forgetting"]})
@@ -216,7 +232,7 @@ def main():
     assert cells, "no cells completed — nothing to analyse"
 
     # ---- frontiers (per policy, pooled over cells) ----------------------------------------
-    rep["frontiers"] = {p: CL.protective_frontier(cells, p) for p in policies
+    rep["frontiers"] = {p: CL.protective_frontier(cells, p, key="alpha") for p in policies
                         if any(c["policy"] == p for c in cells)}
     rep["natural_forgetting_mean"] = float(np.mean([n["installed"]["forgetting"]
                                                     for n in rep["naturals"] if "skipped" not in n]))
@@ -224,82 +240,45 @@ def main():
 
     # =====================================================================================
     if a.phase == "discovery":
-        # r* := the knee of the NULL's OWN forgetting-reduction curve (never the treatment's).
-        null_fr = rep["frontiers"][CL.NULL_POLICY]
-        F_full = rep["natural_forgetting_mean"]
-        # r* is the knee of the NULL's own curve — but restricted to ranks where U_sus is a
-        # well-defined object. The L0 certification showed the map's span is only reproducible at
-        # large r (sub-band degeneracy), so a knee at an UNCERTIFIED rank would make the primary a
-        # comparison against a subspace that does not reproduce. Spec §5: map arms run only within
-        # the certified range. The restriction is applied to the SELECTOR, never to the verdict.
-        usable = {r for r, ls in support.items() if ls}          # ranks with ANY certified support
-        cand = [p for p in null_fr if p["rank"] in usable]
-        # A-CLEAVE-10 — the r* selector under a SPARSE certified set. §6 specifies "the knee of the
-        # off-random frontier", which presumes a rich ladder of certified ranks. The certification
-        # landed and says otherwise (L0 certifies only {350, 679}: the map is under-DEFINED at low
-        # rank, R-CLEAVE-1), so the knee may have too few points to exist. Resolved pre-freeze, and
-        # every branch is still read off the NULL / the certification alone — never the treatment:
-        #   ≥3 certified ranks → the knee, as specified;
-        #   exactly 2 or 1     → the SMALLEST certified rank: the smallest subspace at which the map
-        #                        is a well-defined object, hence the most discriminating (at r=679 a
-        #                        random subspace already removes 33% of ΔW's energy by chance alone);
-        #   0                  → VOID-unresolved: there is no rank at which U_sus is well-defined at
-        #                        ALL 18 layers, so the whole-stack map intervention has no referent.
-        #                        That is a reportable finding about the map, not a bug to route around.
-        reductions_full = [F_full - p["forgetting"] for p in null_fr]   # reported for every rank
-        rule = None
-        if len(cand) >= 3:
-            r_star = CL.knee_rank([p["rank"] for p in cand],
-                                  [F_full - p["forgetting"] for p in cand])
-            rule = "knee_of_null_restricted_to_certified"
-        elif cand:
-            r_star = min(p["rank"] for p in cand)
-            rule = "smallest_certified_rank (sparse certified set, A-CLEAVE-10)"
-        else:
-            rep["freeze"] = {"r_star": None, "rho_star": None,
-                             "verdict_hint": "VOID-unresolved",
-                             "reason": ("no rank is certified-resolved at ANY layer — U_sus has no "
-                                        "reproducible referent anywhere in the stack, so the map "
-                                        "cannot be intervened on at all (R-CLEAVE-1 generalised). "
-                                        "Reported as the finding, not routed around.")}
-            rep["green"] = True
-            _w()
-            print("CLEAVE_PROTECT_DISCOVERY_VOID_UNRESOLVED", json.dumps(rep["freeze"]), flush=True)
-            return
-        rep["r_star_candidates"] = {"certified_ranks_on_null_curve": [p["rank"] for p in cand],
-                                    "selector_rule": rule}
-        rho_star = CL.rho_star_from_null(null_fr, r_star)
-        # reachability of ρ* for EVERY policy — the explicit STENCIL fix.
-        curves = {p: [{"rank": q["rank"], "retention": q["retention"]} for q in rep["frontiers"][p]]
-                  for p in rep["frontiers"]}
+        # r* is already fixed by the CERTIFICATION (A-CLEAVE-12, max-support certified rank).
+        # ρ* is the lowest retention EVERY policy reaches on its own α-curve — the α-axis mirror of
+        # STENCIL's common_tau, so it is reachable by construction rather than by luck (the STENCIL
+        # defect this study exists to fix).
+        curves = {p: [{"alpha": q["alpha"], "retention": q["retention"]} for q in fr]
+                  for p, fr in rep["frontiers"].items()}
+        rj = CL.rho_star_jointly_reachable(curves)
+        rho_star = rj["rho_star"]
         reach = CL.rho_reachable(curves, rho_star)
-        # held-out discovery FOLD: the last seed's cells alone must also reach ρ* (§4)
         fold_seed = seeds[-1]
         fold_cells = [c for c in cells if c["seed"] == fold_seed]
-        fold_curves = {p: [{"rank": q["rank"], "retention": q["retention"]}
-                           for q in CL.protective_frontier(fold_cells, p)]
+        fold_curves = {p: [{"alpha": q["alpha"], "retention": q["retention"]}
+                           for q in CL.protective_frontier(fold_cells, p, key="alpha")]
                        for p in policies if any(c["policy"] == p for c in fold_cells)}
         fold_reach = CL.rho_reachable(fold_curves, rho_star) if fold_curves else {"reachable": False}
-        # range guards (two-sided): there must BE forgetting, and it must be removable.
-        off_full = min(p["forgetting"] for p in null_fr)
+
+        F_full = rep["natural_forgetting_mean"]
+        null_fr = rep["frontiers"][CL.NULL_POLICY]
+        off_full = min(q["forgetting"] for q in null_fr)
         rep["range"] = {"natural_forgetting": F_full, "min_off_forgetting": off_full,
                         "removable": F_full - off_full,
                         "forget_range_ok": bool(F_full > 0.01),
                         "removable_range_ok": bool((F_full - off_full) > 0.005)}
-        rep["freeze"] = {"r_star": int(r_star), "rho_star": float(rho_star),
+        rep["freeze"] = {"r_star": int(r_support), "rho_star": float(rho_star),
+                         "selector_rule": "A-CLEAVE-12 max-support certified rank + "
+                                          "jointly-reachable ρ* on the α-curves",
+                         "support_layers": support[r_support],
+                         "n_support_layers": len(support[r_support]),
+                         "rho_star_detail": rj,
                          "reachable_pooled": reach, "reachable_heldout_fold": fold_reach,
-                         "fold_seed": fold_seed,
-                         "reduction_curve": [{"rank": p["rank"], "reduction": red}
-                                             for p, red in zip(null_fr, reductions_full)],
+                         "fold_seed": fold_seed, "alpha_ladder": list(CL.ALPHA_LADDER),
                          "mm_weights": CLS.MM_WEIGHTS, "policies": policies,
-                         "certified_ranks_all_layers": cert_ranks,
-                         "support_at_r_star": support.get(r_star, []),
-                         "selector_rule": rule, "certified_max": cert_max}
-        print(f"[protect] FREEZE r*={r_star} ρ*={rho_star:.4f} reachable={reach['reachable']} "
-              f"heldout={fold_reach['reachable']} range={rep['range']}", flush=True)
+                         "certified_ranks_all_layers": cert_ranks}
+        print(f"[protect] FREEZE r*={r_support} (support {len(support[r_support])} layers) "
+              f"ρ*={rho_star:.4f} reachable={reach['reachable']} heldout={fold_reach['reachable']} "
+              f"range={rep['range']}", flush=True)
         assert reach["reachable"], (
-            f"ρ*={rho_star:.4f} is NOT reachable by every policy {reach['per_policy']} — the ladder "
-            "does not span it. Do not freeze; extend the ladder (A-CLEAVE-5).")
+            f"ρ*={rho_star:.4f} is NOT reachable by every policy {reach['per_policy']} — it was "
+            "derived as the joint floor, so this can only mean a degenerate curve. Do not freeze.")
         _w()
 
     # =====================================================================================
@@ -313,7 +292,7 @@ def main():
                            and c["seed"] == seed]
                     if len(pts) < 2:
                         continue
-                    pts = sorted(pts, key=lambda c: c["rank"])
+                    pts = sorted(pts, key=lambda c: c["alpha"])   # the swept axis (A-CLEAVE-12)
                     at_rho[p][(subj, seed)] = CL.interp_forget_at_retention(
                         [c["retention"] for c in pts], [c["forgetting"] for c in pts], rho_star)
         rep["forget_at_rho"] = {p: {f"{s}|{sd}": v for (s, sd), v in at_rho[p].items()} for p in at_rho}

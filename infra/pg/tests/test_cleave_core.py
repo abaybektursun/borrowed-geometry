@@ -519,6 +519,58 @@ def test_adjudicate_survives_an_insufficient_contrast():
     assert v["verdict"] == "H_diagnostic-only"
 
 
+
+def test_pick_r_star_by_support_takes_max_coverage():
+    """A-CLEAVE-12: with a rank-dependent support, r* is the rank whose certified support covers the
+    MOST layers — read off the certification alone, and the setting most favourable to the map."""
+    support = {20: [2], 50: [17], 350: [0, 2, 13], 679: [0, 3, 5, 6, 11, 13, 14, 15]}
+    r, n = CL.pick_r_star_by_support(support)
+    assert (r, n) == (679, 8), (r, n)
+    # ties -> the smaller rank
+    r2, n2 = CL.pick_r_star_by_support({50: [1, 2], 679: [3, 4]})
+    assert r2 == 50, r2
+    raised = False
+    try:
+        CL.pick_r_star_by_support({20: [], 679: []})
+    except AssertionError as e:
+        raised = "no reproducible referent" in str(e)
+    assert raised, "an all-empty support must fail loud"
+
+
+def test_combine_alpha_endpoints_and_monotone_removal():
+    """alpha=0 must be the FULL natural update for every policy (an identity check), alpha=1 must
+    equal the ordinary residual cell, and removed energy must rise with alpha."""
+    base, ft = _decoders(n_layers=2)
+    banks = _banks(2)
+    bases = CL.off_bases(banks, "susceptibility", rank=4, n_layers=2)
+    ft_cell, _ = CS.build_decoder("ft", base, ft, bases, n_layers=2)
+    sh_cell, _ = CS.build_decoder("shared", base, ft, bases, n_layers=2)
+    res_cell, _ = CS.build_decoder("residual", base, ft, bases, n_layers=2)
+
+    a0 = CL.combine_alpha(ft_cell, sh_cell, base, 0.0)
+    for k in ft:
+        assert torch.allclose(a0[k].float(), ft_cell[k].float(), atol=1e-5), f"{k}: alpha=0 != ft cell"
+    a1 = CL.combine_alpha(ft_cell, sh_cell, base, 1.0)
+    for k in ft:
+        assert torch.allclose(a1[k].float(), res_cell[k].float(), atol=1e-4), \
+            f"{k}: alpha=1 != residual cell"
+    # removed energy is monotone in alpha
+    k0 = _key(0, "o_proj")
+    prev = -1.0
+    for a in (0.0, 0.25, 0.5, 0.75, 1.0):
+        c = CL.combine_alpha(ft_cell, sh_cell, base, a)
+        removed = float(((ft_cell[k0].float() - c[k0].float()) ** 2).sum())
+        assert removed >= prev - 1e-9, f"removed energy not monotone at alpha={a}"
+        prev = removed
+    raised = False
+    try:
+        CL.combine_alpha(ft_cell, sh_cell, base, 1.5)
+    except AssertionError:
+        raised = True
+    assert raised, "alpha outside [0,1] must fail loud"
+
+
+
 ALL = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 
