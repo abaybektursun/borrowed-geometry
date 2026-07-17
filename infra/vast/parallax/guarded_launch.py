@@ -804,12 +804,69 @@ def _regenerate_remote_instance_api_key(ssh: list[str], *, instance_id: int) -> 
 
 
 def _create_instance(offer_id: int, arguments: list[str]) -> dict[str, Any]:
-    payload = _vast("create", "instance", str(offer_id), *arguments)
+    # Private-registry credentials may be present in `arguments`. Never use
+    # check=True here: CalledProcessError stringifies the command and would
+    # disclose the expiring credential. Provider stderr is intentionally not
+    # included in the fail-closed error either.
+    completed = _run(
+        ["vastai", "create", "instance", str(offer_id), *arguments, "--raw"],
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise LifecycleError(f"Vast instance creation failed for offer {offer_id}")
+    payload = _json_output(completed)
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise LifecycleError(f"Vast instance creation failed for offer {offer_id}")
     if not isinstance(payload.get("new_contract"), int) or not payload.get("instance_api_key"):
         raise LifecycleError("Vast create response lacks instance id or per-instance key")
     return payload
+
+
+def _validate_worker_registry_auth(spec: dict[str, Any]) -> dict[str, Any] | None:
+    auth = spec.get("worker_registry_auth")
+    if auth is None:
+        return None
+    if not isinstance(auth, dict):
+        raise LifecycleError("worker registry auth contract must be an object")
+    expected = {
+        "type": "aws_ecr_ephemeral",
+        "profile": "fuelos",
+        "region": "us-east-1",
+        "registry": "769063704696.dkr.ecr.us-east-1.amazonaws.com",
+        "username": "AWS",
+        "credential_source": "aws_ecr_get_login_password",
+        "persist_secret": False,
+        "maximum_token_age_seconds": 43200,
+    }
+    if auth != expected:
+        raise LifecycleError("worker registry auth contract is not the exact fuelos ECR contract")
+    reference = str(spec.get("worker_image", ""))
+    if not reference.startswith(expected["registry"] + "/"):
+        raise LifecycleError("worker registry auth does not match the worker image registry")
+    return auth
+
+
+def _ephemeral_worker_registry_login(spec: dict[str, Any]) -> str | None:
+    """Resolve an ECR pull credential in memory immediately before worker create."""
+    auth = _validate_worker_registry_auth(spec)
+    if auth is None:
+        return None
+    completed = _run(
+        [
+            "aws", "ecr", "get-login-password",
+            "--profile", str(auth["profile"]),
+            "--region", str(auth["region"]),
+        ],
+        check=False,
+        timeout_seconds=30,
+    )
+    token = completed.stdout.decode("utf-8", errors="strict").strip()
+    if completed.returncode != 0 or not token or any(character.isspace() for character in token):
+        raise LifecycleError("could not resolve ephemeral worker registry credential")
+    return " ".join(
+        shlex_quote(value)
+        for value in ("-u", str(auth["username"]), "-p", token, str(auth["registry"]))
+    )
 
 
 def _normalized_lifecycle_archive(root: Path, output: Path) -> None:
@@ -1033,6 +1090,7 @@ def _validate_worker_image_contract(root: Path, spec: dict[str, Any]) -> dict[st
         or int(receipt.get("compressed_bytes", 0)) != compressed_bytes
     ):
         raise LifecycleError("paid worker image registry receipt does not match its contract")
+    _validate_worker_registry_auth(spec)
     return contract
 
 
@@ -1460,6 +1518,9 @@ def launch(
                 "--cancel-unavail", "--label", f"parallax-worker-{run_id}",
                 "--onstart-cmd", _persist_instance_label_onstart(),
             ]
+            worker_registry_login = _ephemeral_worker_registry_login(spec)
+            if worker_registry_login is not None:
+                h100_arguments.extend(["--login", worker_registry_login])
 
             def create_and_wait(
                 offer_id: int, arguments: list[str], *, timeout_seconds: int

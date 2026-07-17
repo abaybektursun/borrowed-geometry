@@ -17,6 +17,8 @@ from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
     BootstrapLease,
     _claim_one_shot_authorization,
+    _create_instance,
+    _ephemeral_worker_registry_login,
     _expected_manifest_errors,
     _local_artifact_retrieval_plan,
     _retrieve_local_artifacts,
@@ -32,6 +34,7 @@ from infra.vast.parallax.guarded_launch import (
     _require_worker_image_capabilities,
     _wait_instance_stopped,
     _validate_live_control_evidence,
+    _validate_worker_registry_auth,
     _validated_bootstrap_ssh_key,
     _validated_registered_ssh_key,
     _validated_scoped_lifecycle_api_key,
@@ -64,6 +67,55 @@ from infra.vast.parallax.storage_rehearsal import VastMutation, rehearse
 
 
 ROOT = Path(__file__).resolve().parents[4]
+
+
+def _ecr_auth_spec() -> dict[str, object]:
+    return {
+        "worker_image": (
+            "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:"
+            + "a" * 64
+        ),
+        "worker_registry_auth": {
+            "type": "aws_ecr_ephemeral",
+            "profile": "fuelos",
+            "region": "us-east-1",
+            "registry": "769063704696.dkr.ecr.us-east-1.amazonaws.com",
+            "username": "AWS",
+            "credential_source": "aws_ecr_get_login_password",
+            "persist_secret": False,
+            "maximum_token_age_seconds": 43200,
+        },
+    }
+
+
+def test_ephemeral_ecr_login_uses_only_fuelos_and_never_persists_secret():
+    spec = _ecr_auth_spec()
+    completed = subprocess.CompletedProcess([], 0, b"expiring-secret\n", b"")
+    with patch("infra.vast.parallax.guarded_launch._run", return_value=completed) as run:
+        login = _ephemeral_worker_registry_login(spec)
+    assert login == (
+        "-u AWS -p expiring-secret 769063704696.dkr.ecr.us-east-1.amazonaws.com"
+    )
+    assert run.call_args.args[0] == [
+        "aws", "ecr", "get-login-password", "--profile", "fuelos", "--region", "us-east-1"
+    ]
+    assert "expiring-secret" not in json.dumps(spec)
+
+
+def test_ecr_auth_rejects_any_non_fuelos_profile():
+    spec = _ecr_auth_spec()
+    spec["worker_registry_auth"]["profile"] = "default"
+    with pytest.raises(LifecycleError, match="exact fuelos ECR contract"):
+        _validate_worker_registry_auth(spec)
+
+
+def test_private_create_failure_never_discloses_registry_secret():
+    secret = "do-not-log-this-secret"
+    completed = subprocess.CompletedProcess([], 2, b"", b"provider detail")
+    with patch("infra.vast.parallax.guarded_launch._run", return_value=completed):
+        with pytest.raises(LifecycleError) as error:
+            _create_instance(123, ["--image", "private/image", "--login", secret])
+    assert secret not in str(error.value)
 
 
 def test_lifecycle_plants_all_green(tmp_path: Path):
