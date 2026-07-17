@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-pg1-cache-gateway-ssh-qualification-v1",
+  "created_utc": "2026-07-17T03:01:22.028857+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v45.json",
+  "lifecycle_spec_sha256": "f35cd2bc84fa99cc2b98616ab62c48cada288e77fdefd054dc5159d28a40d76f",
+  "mode": "control",
+  "pid": 17583,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

@@ -1,0 +1,40 @@
+{
+  "H100_created": false,
+  "account_destroy_requested_in_finally": true,
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_cache_gateway_ssh_qualification_v1_control.json",
+  "authorization_claim_sha256": "bcb7fa8b58b1c37a062e6282f37167fbedf04c153f6000cd98a2058b6c42485d",
+  "endpoint_scoped_STOP": {
+    "observations": 2,
+    "operator": "provider_observed_stop",
+    "status": "STOPPED"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_dph_total": 0.10162962962962963,
+  "gpu_work": false,
+  "gpu_work_executed": false,
+  "instance_id": 45135509,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_gateway_ssh_qualification_v1.market.json",
+  "market_receipt_sha256": "8d8ec7d17fb6c51f70f0cd867cf475ede8cf8f9c171391167d8530b7e43a9f93",
+  "relay_ssh": "GREEN",
+  "schema_version": 1,
+  "scoped_deadman_armed": "GREEN",
+  "scoped_key_authority": {
+    "active_instance_count_before_probe": 0,
+    "instance_list_allowed": true,
+    "instance_manage_authorized": true,
+    "nonexistent_instance_destroy_http_status": 404,
+    "nonexistent_instance_stop_http_status": 404,
+    "secret_logged": false,
+    "status": "GREEN",
+    "volume_endpoint_denied": true,
+    "volume_endpoint_http_status": 401
+  },
+  "scoped_lifecycle_api_key_id": 23043101,
+  "stage": "vast_gateway_control_probe",
+  "status": "GREEN",
+  "stop_deadline_seconds": 5
+}

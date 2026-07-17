@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T03:16:00Z",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "pg1_model_cache_integrity",
+  "audit_id": "parallax-pg1-cache-audit-v2",
+  "cache_root": "/volume/parallax/cache/huggingface/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "repository": "google/paligemma-3b-pt-224",
+  "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "expected_total_bytes": 11715866017,
+  "maximum_audit_bytes": 11716000000,
+  "files": [
+    {"path": "added_tokens.json", "bytes": 24, "sha256": "7d0bad90030d638a4bf89a82e91206e25f1fbe0012f14bca21666a64b643bc49"},
+    {"path": "config.json", "bytes": 1027, "sha256": "e00c72cdff16296bf1229c3267b99f5247d8c740cae84336866338d64fa7918f"},
+    {"path": "generation_config.json", "bytes": 137, "sha256": "e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d"},
+    {"path": "model-00001-of-00003.safetensors", "bytes": 4953412480, "sha256": "22f48f9c252403ca55bce4f488b5d0b731c3f42850d3ef718f992e328248a6da"},
+    {"path": "model-00002-of-00003.safetensors", "bytes": 4999820608, "sha256": "b2b70c8b29f36554dd92a97d002cf0bcb867d3f5dc0a983d587f1598513e4cf0"},
+    {"path": "model-00003-of-00003.safetensors", "bytes": 1740714288, "sha256": "3e5197dfc42a88f4b1134d484c73b9cda815b630da87aa16ecf9c26a99cddb6a"},
+    {"path": "model.safetensors.index.json", "bytes": 62552, "sha256": "4c409fac461b069803703357d42cbd5eb822778ccc959af82da07b5899f1b6ef"},
+    {"path": "preprocessor_config.json", "bytes": 699, "sha256": "ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8"},
+    {"path": "special_tokens_map.json", "bytes": 607, "sha256": "5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405"},
+    {"path": "tokenizer.json", "bytes": 17549604, "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563"},
+    {"path": "tokenizer.model", "bytes": 4264023, "sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6"},
+    {"path": "tokenizer_config.json", "bytes": 39968, "sha256": "3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe"}
+  ],
+  "source_manifest": {
+    "path": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json",
+    "sha256": "5b22eb680d7e9f4325a7af237e523886606d0d412f0efe9ff662d54e2b108994"
+  },
+  "invariants": [
+    "gateway_only_no_worker",
+    "proven_relay_ssh_key_only",
+    "no_model_load_no_gpu_work_no_network_reads",
+    "hash_exact_pg1_snapshot_only",
+    "atomic_durable_receipt_triggers_stop_within_three_seconds",
+    "stop_before_destroy_and_account_zero",
+    "no_automatic_retry"
+  ]
+}
