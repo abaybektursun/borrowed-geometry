@@ -26,3 +26,8 @@ CPU image-construction gate; only a separately frozen cheap Vast probe may adjud
 disposable container based on the live-qualified CUDA core. It records pip's exact resolver report,
 strict `pip check`, every scientific import, CPU autograd, and the writable-layer size before the
 container is discarded. It cannot publish an image or access a GPU, model, or dataset.
+
+`full_science_build_user_data.sh` turns only that rehearsed lock and a commit-keyed, bounded source
+prefix into an immutable full science image. It verifies the staged file count and size, records a
+per-file source manifest inside both the image and S3 evidence, runs the DAG and weight-free PG1/PG2
+image smoke gates before push, and retains the same three independent termination paths.
