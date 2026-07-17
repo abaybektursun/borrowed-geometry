@@ -1267,3 +1267,45 @@ no-op point, which is exactly why |E_protect| is tiny (0.005). The verdict is un
 freeze taken on a subject that could not exercise the axis. **Not re-frozen post-hoc**
 (`feedback_no_post_unblind_rule_swap`); the successor should require the discovery subject to exhibit
 *both* ranges before ρ\* is frozen — the same lesson as `MIN_GAIN_FULL`'s missing SE-scaling.
+
+---
+
+## Entry 20 — 2026-07-17 · closeout
+
+**Executed end to end.** Verdict `H_diagnostic-only` (frozen §6, applied once, `results/cleave_verdict`).
+Result doc `2026-07-17_cleave_result.md`. Registered in **both** `RESEARCH_INDEX.md` and
+`studies/lineage/README.md` (they drift — `reference_research_index`), with the pre-verdict rows
+**corrected in place**: the index is the lineage's single source of truth, and a stale ordering claim
+there would have outlived this journal.
+
+**Every axis of spec §3 ran.** Q-certification (18 layers × 3 independent measurements) · preflight/wiring ·
+natural population · PROTECT-posthoc (discovery freeze + sealed confirmation at 6 seeds) · PROTECT-trained ·
+TARGET · MECHANISM · range screen (18 subjects) · 8/8 figures · adjudication. Nothing skipped; the two
+figure panels that lacked inputs earlier were rendered once their axes landed. ~40 GPU-h on ephemeral
+self-terminating boxes, zero idle burn.
+
+**What CLEAVE contributes.** R1 (the map's top-*r* is under-**defined** — 8/18 layers certify at no rank,
+r=20 reproduces at 18.6%, and r=5's 0.395 ≈ 2/5 is exactly the 2 stable spikes) is the load-bearing one:
+it bounds every low-rank map arm in this lineage, **including the study CLEAVE descends from**. R4 (the
+task gradient is 26×-enriched in a 20-dim energy subspace, against a null pinned to the Haar floor) turns
+STENCIL's inference into a measurement. R5 (that same solution survives deleting a 679-dim subspace whole
+⇒ **gradient concentration ≠ solution concentration**) is the most transferable, and the one fact that
+reproduced in every run.
+
+**What CLEAVE got wrong, and why it matters more than what it got right.** Three findings retracted
+(E18, E19), all on n≤2, all elegant, all with a mechanism ready. Two simulations reported as *refuting*
+when they were merely underpowered (E7, E9). One diagnostic script that printed `CONFIRMED`
+unconditionally. And the adjudicator — every branch green in isolation — composing two correct guards
+into a verdict of **absence manufactured from missing evidence**, phrased "airtight", which would have
+been the headline had I not run the frozen rule against real data (E17).
+
+The through-line is one thing: **a story fitted to the first observation is indistinguishable from an
+explanation until the next observation arrives.** Everything that survived here has large n, a calibrated
+null, or a structural mechanism. Everything retracted had only a story. That is not a moral about care;
+it is a design constraint — the estimator *said* `insufficient` each time, and the failure was narrating
+around it.
+
+**Open, and named rather than hidden:** the primary is weak by construction (ρ\*=1.0 frozen on a subject
+whose retention could not move); `MIN_GAIN_FULL` is not SE-scaled; TARGET's arms span all 18 layers rather
+than the certified support; PROTECT-trained is unresolved at n=2. Each is a successor's
+*pre-registration* fix, not this study's analysis fix.
