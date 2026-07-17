@@ -16,6 +16,7 @@ import pytest
 from infra.vast.parallax.guarded_launch import (
     bootstrap_guard_onstart,
     BootstrapLease,
+    _build_runtime_contract,
     _claim_one_shot_authorization,
     _create_instance,
     _ephemeral_worker_registry_login,
@@ -350,6 +351,57 @@ def test_runtime_renderer_distinguishes_python_braces_from_frozen_placeholders()
     assert "{'torch':'torch'" in command
     with pytest.raises(LifecycleError, match="unresolved lifecycle runtime placeholder"):
         _render("echo {MISSING}", {})
+
+
+def test_v3_exact_runtime_contract_reproduces_execution_site_red():
+    spec = json.loads(
+        (ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json").read_text()
+    )
+    job = json.loads(
+        (ROOT / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v3.json").read_text()
+    )
+    with pytest.raises(LifecycleError, match="job.execution_site must be gateway or h100"):
+        _build_runtime_contract(
+            spec=spec,
+            job_spec=job,
+            run_id=job["run_id"],
+            worker_instance_id=2,
+            worker_host="worker.example",
+            worker_port=22,
+            worker_ssh_key="/tmp/worker.key",
+            worker_api_key="/tmp/worker.api",
+            gateway_instance_id=1,
+            gateway_api_key="/tmp/gateway.api",
+            volume_run_root="/volume/parallax/lifecycle-runs/unit-v3",
+            frozen_spec_sha256="a" * 64,
+            job_spec_sha256="b" * 64,
+        )
+
+
+def test_v4_shared_builder_produces_complete_valid_runtime_contract():
+    spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v37.json"
+    job_path = ROOT / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v4.json"
+    spec = validate_frozen_spec(ROOT, spec_path)
+    job = validate_job_spec(ROOT, spec, job_path)
+    contract = _build_runtime_contract(
+        spec=spec,
+        job_spec=job,
+        run_id=job["run_id"],
+        worker_instance_id=2,
+        worker_host="worker.example",
+        worker_port=22,
+        worker_ssh_key="/tmp/worker.key",
+        worker_api_key="/tmp/worker.api",
+        gateway_instance_id=1,
+        gateway_api_key="/tmp/gateway.api",
+        volume_run_root="/volume/parallax/lifecycle-runs/unit-v4",
+        frozen_spec_sha256=sha256_file(spec_path),
+        job_spec_sha256=sha256_file(job_path),
+    )
+    assert contract["job"]["execution_site"] == "h100"
+    assert contract["run_id"] == "parallax-runtime-image-probe-v4"
+    compile(contract["job"]["command"][2], str(job_path), "exec")
+    assert contract["policy"]["required_sentinels"] == ["runtime-probe/probe.json"]
 
 
 def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
@@ -1079,13 +1131,10 @@ def test_consumed_v35_detects_post_launch_implementation_change():
         validate_frozen_spec(ROOT, spec)
 
 
-def test_current_v36_binds_fixed_renderer_and_compact_private_image():
+def test_consumed_v36_detects_shared_contract_builder_change():
     spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json"
-    payload = validate_frozen_spec(ROOT, spec)
-    assert payload["worker_registry_auth"]["profile"] == "fuelos"
-    assert payload["worker_image_contract"]["compressed_bytes"] <= 1_930_000_000
-    job = ROOT / payload["authorized_job_spec"]["path"]
-    assert validate_job_spec(ROOT, payload, job)["run_id"] == "parallax-runtime-image-probe-v3"
+    with pytest.raises(LifecycleError, match="implementation changed: launcher"):
+        validate_frozen_spec(ROOT, spec)
 
 
 def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
@@ -1143,7 +1192,7 @@ def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
 
 
 def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
-    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json"
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v37.json"
     payload = json.loads(source.read_text())
     payload["scope"] = "future_h100_unit"
     payload["paid_launch_authorized"] = True

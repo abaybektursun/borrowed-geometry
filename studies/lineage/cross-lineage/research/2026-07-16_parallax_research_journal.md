@@ -382,3 +382,33 @@ Evidence:
 - `results/readiness/parallax_runtime_image_probe_v2_launch.json`
 - `results/readiness/parallax_runtime_image_probe_v2_launch.market.json`
 - `config/parallax_execution_freeze_v53.json`
+
+## 2026-07-17 00:38 UTC — v3 schema gate reproduced; production contract preflight added
+
+Status: `RED_RUNTIME_CONTRACT_SCHEMA_GATE_NO_EXECUTION_RELEASE`
+
+V3 failed before execution release because its descriptive execution-site label
+`cheap_non_h100_vast_worker` violated the lifecycle schema's legacy worker label requirement
+(`h100`, even when the actual selected hardware is explicitly non-H100). Both instances were
+STOPPED/DESTROYED, Vast returned to zero, and no GPU/model/data work occurred. The v3 claim is
+consumed and all paid paths were revoked in execution freeze v55.
+
+The deeper process defect was that preflight had tested rendered job syntax, not the complete
+detached runtime contract accepted by the production supervisor. Runtime-contract construction is
+now a shared pure function used by the paid launcher and the test suite. The historical v3 job
+reproduces the exact schema failure through that function. The v4 job changes only the schema label
+to `h100`; the actual selection remains hard-gated to non-H100 hardware. V4 passes the production
+builder, production validator, placeholder rendering, final embedded-command compilation, exact
+authorization/run/claim consistency, and the complete 121-test suite. Vast is zero and the v4
+claim is absent. Execution freeze v56 separately authorizes one v4 attempt; no H100, model, data,
+training, science, or retry is authorized.
+
+Evidence:
+
+- `results/readiness/parallax_runtime_image_probe_v3_red.json`
+- `results/readiness/parallax_runtime_image_probe_v3_launch.json`
+- `results/readiness/parallax_runtime_image_probe_v3_launch.market.json`
+- `config/parallax_execution_freeze_v55.json`
+- `config/parallax_runtime_image_probe_job_v4.json`
+- `config/parallax_vast_lifecycle_spec_v37.json`
+- `config/parallax_execution_freeze_v56.json`

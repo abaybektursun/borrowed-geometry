@@ -910,6 +910,81 @@ def _render(value: Any, replacements: dict[str, str]) -> Any:
     return value
 
 
+def _build_runtime_contract(
+    *,
+    spec: dict[str, Any],
+    job_spec: dict[str, Any],
+    run_id: str,
+    worker_instance_id: int,
+    worker_host: str,
+    worker_port: int,
+    worker_ssh_key: str,
+    worker_api_key: str,
+    gateway_instance_id: int,
+    gateway_api_key: str,
+    volume_run_root: str,
+    frozen_spec_sha256: str,
+    job_spec_sha256: str,
+) -> dict[str, Any]:
+    """Build and validate the exact detached contract used by paid launch."""
+    policy = spec["policy"]
+    rendered_job = _render(
+        job_spec["runtime"],
+        {
+            "RUN_ID": run_id,
+            "H100_HOST": worker_host,
+            "H100_PORT": str(worker_port),
+            "H100_SSH_KEY": worker_ssh_key,
+            "VOLUME_RUN_ROOT": volume_run_root,
+        },
+    )
+    contract = {
+        "schema_version": 1,
+        "status": "FROZEN_RUNTIME",
+        "run_id": run_id,
+        "policy": {
+            "maximum_runtime_seconds": int(policy["maximum_runtime_seconds"]),
+            "mirror_interval_seconds": float(policy["mirror_interval_seconds"]),
+            "heartbeat_timeout_seconds": float(policy["heartbeat_timeout_seconds"]),
+            "artifact_copy_timeout_seconds": float(policy["artifact_copy_timeout_seconds"]),
+            "maximum_finalization_seconds": float(policy["maximum_finalization_seconds"]),
+            "final_sync_attempts": int(policy["final_sync_attempts"]),
+            "final_sync_settle_seconds": float(policy["final_sync_settle_seconds"]),
+            "required_sentinels": rendered_job["required_sentinels"],
+            "execution_release_timeout_seconds": float(
+                policy.get("supervisor_arm_timeout_seconds", 30)
+            ),
+        },
+        "teardown": {
+            "durability_before_destroy": True,
+            "stop_on_unproven_durability": True,
+            "h100_api_key_scope": "scoped_lifecycle_only",
+        },
+        "h100": {
+            "instance_id": worker_instance_id,
+            "ssh_host": worker_host,
+            "ssh_port": worker_port,
+            "ssh_private_key_file": worker_ssh_key,
+            "instance_api_key_file": worker_api_key,
+        },
+        "gateway": {
+            "instance_id": gateway_instance_id,
+            "volume_run_root": volume_run_root,
+            "instance_api_key_file": gateway_api_key,
+            "self_destroy": True,
+        },
+        "job": rendered_job["job"],
+        "artifacts": {"roots": rendered_job["artifact_roots"]},
+        "expected_artifacts": job_spec.get("expected_artifacts"),
+        "source": {
+            "frozen_spec_sha256": frozen_spec_sha256,
+            "job_spec_sha256": job_spec_sha256,
+        },
+    }
+    validate_runtime_contract(contract)
+    return contract
+
+
 def _write_remote_secret(ssh: list[str], path: str, value: str) -> None:
     command = f"umask 077; mkdir -p {shlex_quote(str(Path(path).parent))}; cat > {shlex_quote(path)}; chmod 600 {shlex_quote(path)}"
     _run([*ssh, command], input_bytes=(value + "\n").encode("utf-8"))
@@ -1694,59 +1769,22 @@ def launch(
             _write_remote_secret(gateway_ssh, remote_ssh_key, relay_key.read_text(encoding="utf-8"))
             h100_host = str(h100_row.get("ssh_host") or h100_row.get("public_ipaddr"))
             h100_port = str(h100_row.get("ssh_port") or h100_row.get("machine_dir_ssh_port"))
-            replacements = {
-                "RUN_ID": run_id,
-                "H100_HOST": h100_host,
-                "H100_PORT": h100_port,
-                "H100_SSH_KEY": remote_ssh_key,
-                "VOLUME_RUN_ROOT": volume_run_root,
-            }
             launch_stage = "RENDERING_AND_VALIDATING_RUNTIME_CONTRACT"
-            rendered_job = _render(job_spec["runtime"], replacements)
-            runtime_contract = {
-                "schema_version": 1,
-                "status": "FROZEN_RUNTIME",
-                "run_id": run_id,
-                "policy": {
-                    "maximum_runtime_seconds": int(policy["maximum_runtime_seconds"]),
-                    "mirror_interval_seconds": float(policy["mirror_interval_seconds"]),
-                    "heartbeat_timeout_seconds": float(policy["heartbeat_timeout_seconds"]),
-                    "artifact_copy_timeout_seconds": float(policy["artifact_copy_timeout_seconds"]),
-                    "maximum_finalization_seconds": float(policy["maximum_finalization_seconds"]),
-                    "final_sync_attempts": int(policy["final_sync_attempts"]),
-                    "final_sync_settle_seconds": float(policy["final_sync_settle_seconds"]),
-                    "required_sentinels": rendered_job["required_sentinels"],
-                    "execution_release_timeout_seconds": float(
-                        policy.get("supervisor_arm_timeout_seconds", 30)
-                    ),
-                },
-                "teardown": {
-                    "durability_before_destroy": True,
-                    "stop_on_unproven_durability": True,
-                    "h100_api_key_scope": "scoped_lifecycle_only",
-                },
-                "h100": {
-                    "instance_id": h100_id,
-                    "ssh_host": h100_host,
-                    "ssh_port": int(h100_port),
-                    "ssh_private_key_file": remote_ssh_key,
-                    "instance_api_key_file": h100_secret,
-                },
-                "gateway": {
-                    "instance_id": gateway_id,
-                    "volume_run_root": volume_run_root,
-                    "instance_api_key_file": gateway_secret,
-                    "self_destroy": True,
-                },
-                "job": rendered_job["job"],
-                "artifacts": {"roots": rendered_job["artifact_roots"]},
-                "expected_artifacts": job_spec.get("expected_artifacts"),
-                "source": {
-                    "frozen_spec_sha256": sha256_file(spec_path),
-                    "job_spec_sha256": sha256_file(job_spec_path),
-                },
-            }
-            validate_runtime_contract(runtime_contract)
+            runtime_contract = _build_runtime_contract(
+                spec=spec,
+                job_spec=job_spec,
+                run_id=run_id,
+                worker_instance_id=h100_id,
+                worker_host=h100_host,
+                worker_port=int(h100_port),
+                worker_ssh_key=remote_ssh_key,
+                worker_api_key=h100_secret,
+                gateway_instance_id=gateway_id,
+                gateway_api_key=gateway_secret,
+                volume_run_root=volume_run_root,
+                frozen_spec_sha256=sha256_file(spec_path),
+                job_spec_sha256=sha256_file(job_spec_path),
+            )
             runtime_path = temporary_path / "runtime-contract.json"
             atomic_json(runtime_path, runtime_contract)
             remote_contract = f"{remote_bootstrap}/runtime-contract.json"
