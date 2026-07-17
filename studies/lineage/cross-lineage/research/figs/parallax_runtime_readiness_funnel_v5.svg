@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX first-cell input funnel after PG1 cache audit</title>
+  <desc id="desc">The exact PG1 model cache is green. Task data and staged transfer remain gated before a smallest H100 optimizer-scale cell.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071521"/><stop offset="1" stop-color="#102d45"/></linearGradient>
+    <filter id="s"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#000" flood-opacity=".28"/></filter>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#7d98af"/></marker>
+    <style>.t{font:700 35px Inter,system-ui;fill:#f4fbff}.sub{font:500 17px Inter,system-ui;fill:#abc1d2}.h{font:700 20px Inter,system-ui;fill:#f4fbff}.b{font:500 15px Inter,system-ui;fill:#c9dae7}.k{font:700 13px Inter,system-ui;fill:#a9bfd2;letter-spacing:.6px}.n{font:800 29px Inter,system-ui;fill:#f4fbff}.g{fill:#0d3d37;stroke:#22ce9c;stroke-width:2;rx:16;filter:url(#s)}.amber{fill:#44371f;stroke:#ffc857;stroke-width:2;rx:16;filter:url(#s)}.lock{fill:#252d3e;stroke:#7a899d;stroke-width:2;rx:16;filter:url(#s)}.line{stroke:#7d98af;stroke-width:2.5;fill:none;marker-end:url(#a)}</style>
+  </defs>
+  <rect width="1400" height="760" fill="url(#bg)"/>
+  <text x="60" y="60" class="t">First-cell funnel: PG1 weights are proven</text>
+  <text x="60" y="93" class="sub">Audit only what the first decision needs; every remaining paid boundary stays locked behind a cheaper proof.</text>
+
+  <rect x="60" y="135" width="380" height="220" class="g"/><text x="86" y="170" class="k">PERSISTENT PG1 SNAPSHOT</text>
+  <text x="86" y="211" class="n">12 / 12 exact</text><text x="86" y="247" class="h">11.716 GB SHA-256 GREEN</text>
+  <text x="86" y="282" class="b">PaliGemma 1 · frozen revision</text><text x="86" y="311" class="b">36.33 s hash · zero model load</text><text x="86" y="338" class="k">DURABLE RECEIPT → STOP ARMED → ACCOUNT 0</text>
+  <path d="M440 245L492 245" class="line"/>
+  <rect x="492" y="135" width="384" height="220" class="amber"/><text x="518" y="170" class="k">NEXT: CLOUD TASK SUBSET</text>
+  <text x="518" y="211" class="n">Regenerate, don’t copy</text><text x="518" y="247" class="h">Exact frozen task manifest</text>
+  <text x="518" y="282" class="b">Bounded cloud CPU materialization</text><text x="518" y="311" class="b">No laptop images or archives touched</text><text x="518" y="338" class="k">HASH + COUNT + SPLIT-LEAKAGE GATES</text>
+  <path d="M876 245L928 245" class="line"/>
+  <rect x="928" y="135" width="412" height="220" class="amber"/><text x="954" y="170" class="k">THEN: CHEAP TRANSFER PROOF</text>
+  <text x="954" y="211" class="n">Non-H100 first</text><text x="954" y="247" class="h">Stage exact PG1 + task subset</text>
+  <text x="954" y="282" class="b">Measure throughput and destination hash</text><text x="954" y="311" class="b">Detect network/disk confounds before science</text><text x="954" y="338" class="k">NO MODEL EXECUTION · IMMEDIATE TEARDOWN</text>
+
+  <rect x="60" y="420" width="820" height="230" class="g"/><text x="88" y="457" class="k">FIRST SCIENTIFIC DECISION ONCE BOTH GATES PASS</text>
+  <text x="88" y="500" class="h">Smallest PG1 optimizer-scale bracket on the cheapest suitable H100</text>
+  <text x="88" y="539" class="b">One bounded cell resolves the known pilot scale confound before any broad matrix</text><text x="88" y="572" class="b">Exact image + weights + data staged before paid execution; no hydration during H100 time</text>
+  <text x="88" y="605" class="b">Durable artifacts trigger STOP; DESTROY follows; no automatic retry</text><text x="88" y="633" class="k">HIGH LEVERAGE: ANSWER THE BLOCKING QUESTION BEFORE EXPANDING COVERAGE</text>
+  <path d="M880 535L932 535" class="line"/>
+  <rect x="932" y="420" width="408" height="230" class="lock"/><text x="960" y="457" class="k">H100 SCIENCE</text><text x="960" y="510" class="n">STILL LOCKED</text>
+  <text x="960" y="552" class="b">Full scientific image: GREEN</text><text x="960" y="582" class="b">Exact PG1 weights: GREEN</text><text x="960" y="612" class="b">Task subset + transfer: pending</text><text x="960" y="638" class="k">CURRENT VAST INSTANCES: 0</text>
+  <text x="60" y="710" class="b">Primary: SigLIP + Gemma 1 → PaliGemma 1 → π0   ·   Supporting: SigLIP + Gemma 2 → PaliGemma 2-pt → 2-mix</text>
+  <text x="60" y="740" class="k">Truth boundary: PG1 cache integrity established; no model execution, training, or scientific result.</text>
+</svg>

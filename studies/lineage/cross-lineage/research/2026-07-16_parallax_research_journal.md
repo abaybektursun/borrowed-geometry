@@ -624,3 +624,28 @@ generic inspection wrapper reports RED only because this non-planted scientific-
 not have a predeclared exact byte list; bounded required-artifact retrieval itself is green and that
 wrapper result does not alter runtime adjudication. All paid paths are revoked again. H100 remains
 NO-GO until separate model and dataset cache preflights are designed, frozen, and passed.
+
+## 2026-07-17 03:06 UTC — Exact PG1 model cache re-audited GREEN; H100 still locked
+
+The first cache-audit authorization failed closed before any cache read because the unique volume
+host rejected the older account bootstrap SSH key for 81 attempts over the frozen 300-second
+window. The controller requested STOP then DESTROY, account zero was proven, and the failed attempt
+is retained. It performed no hash, model load, data read, network read, GPU work, training, or
+science. No automatic retry occurred.
+
+A separate five-second control qualification then tested the dedicated PARALLAX relay key on the
+same volume host. SSH was GREEN, the endpoint-scoped STOP fired and was observed, the gateway was
+destroyed, and the Vast account returned to zero. Only after that cheap qualification passed was a
+new one-shot cache audit frozen to the proven key.
+
+The qualified audit hashed only the exact PaliGemma 1 snapshot needed by the first scientific cell:
+12 files and 11,715,866,017 bytes. All sizes and SHA-256 digests match the 2026-07-15 cache manifest;
+there are zero errors. Hashing took 36.33 seconds. The small receipt was atomically written under
+`/volume/parallax/cache-audits/parallax-pg1-cache-audit-v2/` before retrieval. A receipt-triggered
+STOP watcher was armed with a three-second salvage grace, with the 900-second provider deadman only
+as a crash backstop. Final STOP/DESTROY cleanup returned the account to zero.
+
+This is an input-integrity result, not a model or scientific result: no model was loaded, no network
+or dataset was read, no worker or H100 was created, and GPU utilization was not used. It removes the
+PG1 weight-cache uncertainty from the first-cell path. The remaining blockers are the exact task
+subset on cloud storage and a measured gateway-to-worker staging preflight on a cheap non-H100.
