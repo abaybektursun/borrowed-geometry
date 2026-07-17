@@ -72,7 +72,7 @@ def main():
 
     def _save(fig, name):
         for ext in ("png", "pdf"):
-            fig.savefig(out / f"{name}.{ext}", bbox_inches="tight", dpi=140)
+            fig.savefig(out / f"{name}.{ext}", bbox_inches="tight", dpi=140, pad_inches=0.35)
         plt.close(fig)
         rep["rendered"].append(name)
         print(f"[figs] rendered {name}", flush=True)
@@ -87,7 +87,9 @@ def main():
         ax.figure.text(0.005, 0.005, prov, fontsize=5.5, color="#666666", ha="left", va="bottom")
 
     def _how(ax, text):
-        ax.text(0.0, 1.015, text, transform=ax.transAxes, fontsize=7.5, color="#444444")
+        # below the x-label: at y=1.015 it collided with the title and both became unreadable
+        ax.text(0.0, -0.185, text, transform=ax.transAxes, fontsize=7.5, color="#444444",
+                ha="left", va="top", wrap=True)
 
     # ---- 1. HEADLINE: the protective frontier ------------------------------------------
     src = conf or disc
@@ -196,7 +198,12 @@ def main():
         ax.bar(x - 0.25, sus, 0.25, label="in U_sus (the map)", color=OI["vermillion"])
         ax.bar(x, en, 0.25, label="in U_energy (Σₓ)", color=OI["blue"])
         ax.bar(x + 0.25, rnd, 0.25, label="in random", color=OI["yellow"])
-        ax.plot(x, fl, "k_", ms=18, label="Haar chance floor r/d")
+        for xi, f in zip(x, fl):          # a segment spanning the whole group reads as a floor
+            ax.hlines(f, xi - 0.42, xi + 0.42, color=OI["black"], lw=1.4, zorder=4)
+        ax.hlines([], [], [], color=OI["black"], lw=1.4, label="Haar chance floor r/d")
+        for xi, e, f in zip(x, en, fl):   # the number that carries the result
+            ax.annotate(f"{e / f:.0f}×", (xi, e), textcoords="offset points", xytext=(0, 3),
+                        ha="center", fontsize=8, color=OI["blue"], fontweight="bold")
         ax.set_xticks(x)
         ax.set_xticklabels([str(r) for r in ranks])
         ax.set_xlabel("subspace rank r")
