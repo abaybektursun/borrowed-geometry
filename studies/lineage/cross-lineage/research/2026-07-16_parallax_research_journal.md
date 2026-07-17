@@ -352,3 +352,33 @@ Frozen artifacts:
 - `results/readiness/parallax_runtime_minimal_ecr_registry_v1.json`
 - `results/readiness/parallax_runtime_image_probe_market_preflight_v2.json`
 - `results/readiness/parallax_runtime_image_probe_preauthorization_v2.json`
+
+## 2026-07-17 00:21 UTC — compact image loads; v2 runtime adjudication blocked by controller
+
+Status: `RED_CONTROLLER_RENDER_GATE_NO_RUNTIME_ADJUDICATION`
+
+The v2 one-shot selected the cheapest qualifying all-region worker at launch time: an RTX A2000
+in Poland at $0.05437/hour. Private ECR authentication succeeded, the exact compact image pulled,
+and the worker became runnable. This closes the v1 provider-loading obstacle: the materially
+smaller image can start on the cheapest qualifying Vast tier.
+
+The scientific/runtime probe did not run. Before execution release, the controller's runtime
+renderer treated ordinary braces in Python dictionary literals as unresolved placeholders. The
+job command had been syntax-compiled before launch, but the exact full runtime object had not been
+passed through this renderer. That missing preflight is the proximate process failure. The guardian
+requested STOP, cleanup DESTROYED both instances, the final account audit returned zero, GPU work
+was never released, and model/data reads remained zero. The v2 claim is consumed and is not being
+silently replayed.
+
+The renderer now recognizes only uppercase frozen placeholder tokens, leaving ordinary Python
+syntax intact. A regression test renders the exact v2 runtime, verifies `{RUN_ID}` is resolved,
+verifies dictionary braces survive, and compiles the resulting command. The full suite is green at
+117 tests. Execution freeze v53 revokes every paid path while a separately versioned one-shot
+packet is audited.
+
+Evidence:
+
+- `results/readiness/parallax_runtime_image_probe_v2_red.json`
+- `results/readiness/parallax_runtime_image_probe_v2_launch.json`
+- `results/readiness/parallax_runtime_image_probe_v2_launch.market.json`
+- `config/parallax_execution_freeze_v53.json`

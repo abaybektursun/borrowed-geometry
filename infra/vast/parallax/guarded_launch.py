@@ -11,6 +11,7 @@ import argparse
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -902,7 +903,8 @@ def _render(value: Any, replacements: dict[str, str]) -> Any:
         rendered = value
         for token, replacement in replacements.items():
             rendered = rendered.replace("{" + token + "}", replacement)
-        if "{" in rendered or "}" in rendered:
+        unresolved = re.search(r"\{[A-Z][A-Z0-9_]*\}", rendered)
+        if unresolved is not None:
             raise LifecycleError(f"unresolved lifecycle runtime placeholder: {rendered}")
         return rendered
     return value

@@ -22,6 +22,7 @@ from infra.vast.parallax.guarded_launch import (
     _expected_manifest_errors,
     _local_artifact_retrieval_plan,
     _retrieve_local_artifacts,
+    _render,
     _json_output,
     _run_idempotent_ssh,
     _normalized_lifecycle_archive,
@@ -301,6 +302,27 @@ def test_non_h100_runtime_probe_allows_only_exact_bounded_gpu_capability_smoke(t
         spec["authorized_job_spec"]["sha256"] = sha256_file(path)
         with pytest.raises(LifecycleError, match="cannot run a GPU workload"):
             validate_job_spec(tmp_path, spec, path)
+
+
+def test_runtime_renderer_distinguishes_python_braces_from_frozen_placeholders():
+    source = ROOT / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v2.json"
+    runtime = json.loads(source.read_text())["runtime"]
+    rendered = _render(
+        runtime,
+        {
+            "RUN_ID": "parallax-runtime-image-probe-v2",
+            "H100_HOST": "worker.example",
+            "H100_PORT": "22",
+            "H100_SSH_KEY": "/tmp/key",
+            "VOLUME_RUN_ROOT": "/volume/run",
+        },
+    )
+    command = rendered["job"]["command"][2]
+    compile(command, str(source), "exec")
+    assert "{RUN_ID}" not in command
+    assert "{'torch':'torch'" in command
+    with pytest.raises(LifecycleError, match="unresolved lifecycle runtime placeholder"):
+        _render("echo {MISSING}", {})
 
 
 def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
@@ -1024,11 +1046,10 @@ def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
     assert subprocess.run(shlex.split(command), check=False, capture_output=True).returncode != 0
 
 
-def test_frozen_lifecycle_spec_binds_implementation_hashes():
+def test_consumed_v35_detects_post_launch_implementation_change():
     spec = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v35.json"
-    payload = validate_frozen_spec(ROOT, spec)
-    assert payload["worker_registry_auth"]["profile"] == "fuelos"
-    assert payload["worker_image_contract"]["compressed_bytes"] <= 1_930_000_000
+    with pytest.raises(LifecycleError, match="implementation changed: launcher"):
+        validate_frozen_spec(ROOT, spec)
 
 
 def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
@@ -1106,6 +1127,9 @@ def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path
         "claim_paths": {"launch": "studies/lineage/cross-lineage/results/readiness/claims/unit.json"},
     }
     payload["h100_research_authorized"] = True
+    payload["implementation"]["launcher"]["sha256"] = sha256_file(
+        ROOT / "infra/vast/parallax/guarded_launch.py"
+    )
     candidate = tmp_path / "research-spec.json"
     candidate.write_text(json.dumps(payload))
     with pytest.raises(LifecycleError, match="GO launch packet"):
