@@ -22,10 +22,11 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .artifacts import atomic_json, sha256_file
+from .cache_audit import validate_audit_spec
 from .lifecycle_supervisor import (
     API_BASE,
     LifecycleError,
@@ -39,6 +40,7 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/__init__.py",
     "infra/vast/parallax/__init__.py",
     "infra/vast/parallax/artifacts.py",
+    "infra/vast/parallax/cache_audit.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
 )
@@ -224,6 +226,25 @@ def scoped_deadman_command(
         f"--retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $(cat {shlex_quote(key_path)})\" "
         f"{data} -X {method} \"https://console.vast.ai/api/v0/instances/{instance_id}/\"; "
         "do sleep 5; done' >/tmp/parallax-scoped-deadman.log 2>&1 </dev/null &"
+    )
+
+
+def scoped_result_stop_command(
+    *, instance_id: int, key_path: str, result_path: str, grace_seconds: int = 3
+) -> str:
+    """STOP billing as soon as an atomic durable result becomes visible."""
+    if instance_id <= 0 or not 1 <= grace_seconds <= 5:
+        raise ValueError("invalid result-triggered STOP")
+    for path in (key_path, result_path):
+        if not path.startswith("/") or any(char.isspace() for char in path):
+            raise ValueError("unsafe result-triggered STOP path")
+    return (
+        f"nohup bash -c 'until test -s {result_path}; do sleep 1; done; sleep {grace_seconds}; until "
+        f"curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors "
+        f"--retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $(cat {key_path})\" "
+        f"-H \"Content-Type: application/json\" --data-binary \"{{\\\"state\\\":\\\"stopped\\\"}}\" "
+        f"-X PUT \"https://console.vast.ai/api/v0/instances/{instance_id}/\"; do sleep 2; done' "
+        ">/tmp/parallax-result-stop.log 2>&1 </dev/null &"
     )
 
 
@@ -500,6 +521,52 @@ def select_live_offers(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any
     }
 
 
+def select_live_gateway_offer(*, spec: dict[str, Any], volume_id: int) -> dict[str, Any]:
+    """Select only the cheapest rentable attachment on the volume machine."""
+    volumes = _rows(_vast("show", "volumes"))
+    matches = [row for row in volumes if int(row.get("id", -1)) == volume_id]
+    if len(matches) != 1 or int(matches[0].get("machine_id", 0)) <= 0:
+        raise LifecycleError(f"persistent volume {volume_id} was not found uniquely")
+    machine_id = int(matches[0]["machine_id"])
+    query = (
+        f"machine_id={machine_id} num_gpus=1 rentable=true rented=false "
+        f"disk_space>={int(spec['gateway_disk_gb'])}"
+    )
+    rows = _rows(
+        _vast(
+            "search", "offers", query, "--limit", "100", "--storage",
+            str(spec["gateway_disk_gb"]), "--order", "dph_total",
+        )
+    )
+    rows.sort(
+        key=lambda row: (
+            float(row.get("dph_total", float("inf"))),
+            -float(row.get("reliability", 0)),
+        )
+    )
+    if not rows:
+        raise LifecycleError("no rentable gateway exists on the persistent-volume machine")
+    public_fields = (
+        "id", "machine_id", "gpu_name", "num_gpus", "gpu_ram", "reliability",
+        "dph_total", "geolocation", "verification", "static_ip", "direct_port_count",
+        "cuda_max_good", "driver_version",
+    )
+    selected = {key: rows[0][key] for key in public_fields if key in rows[0]}
+    return {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "provider": "vast.ai",
+        "mutation": "none_read_only",
+        "volume_id": volume_id,
+        "gateway_query": query,
+        "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+        "gateway_candidate_count": len(rows),
+        "selected_gateway": selected,
+        "worker_query": None,
+        "worker_created": False,
+    }
+
+
 def wait_ready(instance_id: int, *, timeout_seconds: int, poll_seconds: float = 2.0) -> dict[str, Any]:
     deadline = time.monotonic() + timeout_seconds
     terminal = {"exited", "unknown", "offline"}
@@ -593,9 +660,9 @@ def _scp_base(
 
 def _short_control_path(*, role: str, instance_id: int) -> Path:
     """Return a host-portable Unix socket path independent of tempdir length."""
-    if role not in {"bootstrap", "inspection"} or instance_id <= 0:
+    if role not in {"bootstrap", "inspection", "cache-audit"} or instance_id <= 0:
         raise ValueError("invalid SSH control socket identity")
-    prefix = "pb" if role == "bootstrap" else "pi"
+    prefix = {"bootstrap": "pb", "inspection": "pi", "cache-audit": "pa"}[role]
     path = Path(f"/tmp/{prefix}-{instance_id}-{os.getpid()}.sock")
     if len(os.fsencode(path)) > 80:
         raise LifecycleError("SSH control socket path exceeds frozen portability bound")
@@ -1128,6 +1195,46 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("paid inspection must bind a bounded local total-artifact limit")
         _validate_live_control_evidence(root, spec)
         _validate_scoped_key_binding(root, spec)
+    if spec.get("paid_cache_audit_authorized") is True:
+        gateway_contract = spec.get("inspection_gateway_image_contract", {})
+        gateway_reference = str(spec.get("image", ""))
+        receipt_binding = gateway_contract.get("registry_receipt", {})
+        receipt_path = root / str(receipt_binding.get("path", ""))
+        if (
+            gateway_contract.get("reference") != gateway_reference
+            or gateway_contract.get("architecture") != "amd64"
+            or int(gateway_contract.get("compressed_bytes", 0)) <= 0
+            or int(gateway_contract.get("compressed_bytes", 0))
+            > int(gateway_contract.get("maximum_compressed_bytes", 0))
+            or not receipt_path.is_file()
+            or sha256_file(receipt_path) != receipt_binding.get("sha256")
+        ):
+            raise LifecycleError("paid cache audit lacks an exact bounded gateway image contract")
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if (
+            receipt.get("status") != "GREEN_REGISTRY_MANIFEST"
+            or receipt.get("reference") != gateway_reference
+            or int(receipt.get("compressed_bytes", 0))
+            != int(gateway_contract.get("compressed_bytes", 0))
+        ):
+            raise LifecycleError("paid cache audit gateway registry receipt does not match")
+        if not 20 <= int(spec.get("gateway_disk_gb", 0)) <= 50:
+            raise LifecycleError("paid cache audit gateway disk must be bounded in [20, 50] GB")
+        if int(spec.get("authorized_volume_id", 0)) <= 0:
+            raise LifecycleError("paid cache audit must bind one persistent volume")
+        if float(spec.get("gateway_price_ceiling_dph", 0)) <= 0:
+            raise LifecycleError("paid cache audit must bind a gateway price ceiling")
+        deadman_seconds = int(spec.get("policy", {}).get("cache_audit_deadman_seconds", 0))
+        if not 60 <= deadman_seconds <= 900:
+            raise LifecycleError("paid cache audit must bind a 60-900 second deadman")
+        maximum_seconds = int(spec.get("policy", {}).get("bootstrap_timeout_seconds", 0)) + deadman_seconds + 30
+        frozen_cost = float(spec.get("gateway_price_ceiling_dph", 0)) * maximum_seconds / 3600
+        maximum_cost = float(spec.get("policy", {}).get("maximum_cache_audit_cost_usd", 0))
+        if maximum_cost <= 0 or frozen_cost > maximum_cost + 1e-9:
+            raise LifecycleError("frozen cache-audit ceiling exceeds maximum cache-audit cost")
+        _validate_bound_cache_audit_spec(root, spec)
+        _validate_live_control_evidence(root, spec)
+        _validate_scoped_key_binding(root, spec)
     plant = spec.get("required_plant", {})
     plant_path = root / plant.get("path", "")
     if not plant_path.is_file() or sha256_file(plant_path) != plant.get("sha256"):
@@ -1145,6 +1252,7 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         ("launch", "paid_launch_authorized"),
         ("inspect", "paid_inspection_authorized"),
         ("control", "paid_control_probe_authorized"),
+        ("audit", "paid_cache_audit_authorized"),
     ):
         if spec.get(field) is True:
             authorization = spec.get("one_shot_authorization", {})
@@ -1160,6 +1268,32 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("research lifecycle spec lacks its exact GO launch packet")
         validate_lifecycle_launch_packet(packet_path, repo_root=root, verify_evidence=True)
     return spec
+
+
+def _validate_bound_cache_audit_spec(
+    root: Path, spec: dict[str, Any], audit_path: Path | None = None
+) -> dict[str, Any]:
+    binding = spec.get("authorized_cache_audit_spec", {})
+    bound_path = root / str(binding.get("path", ""))
+    if audit_path is not None and bound_path.resolve() != audit_path.resolve():
+        raise LifecycleError("cache audit spec path is not authorized by lifecycle freeze")
+    if not bound_path.is_file() or sha256_file(bound_path) != binding.get("sha256"):
+        raise LifecycleError("authorized cache audit spec is missing or changed")
+    payload = json.loads(bound_path.read_text(encoding="utf-8"))
+    validate_audit_spec(payload)
+    source_binding = payload.get("source_manifest", {})
+    source_path = root / str(source_binding.get("path", ""))
+    if not source_path.is_file() or sha256_file(source_path) != source_binding.get("sha256"):
+        raise LifecycleError("cache audit source manifest is missing or changed")
+    volume_mount = PurePosixPath(str(spec.get("volume_mount", "")))
+    cache_root = PurePosixPath(str(payload.get("cache_root", "")))
+    if not cache_root.is_relative_to(volume_mount):
+        raise LifecycleError("cache audit root is outside the authorized persistent volume")
+    if int(payload["maximum_audit_bytes"]) > int(
+        spec.get("policy", {}).get("maximum_cache_audit_bytes", 0)
+    ):
+        raise LifecycleError("cache audit byte ceiling exceeds lifecycle authorization")
+    return payload
 
 
 def _validate_worker_image_contract(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
@@ -1475,6 +1609,7 @@ def require_paid_authorization(spec: dict[str, Any], *, mode: str) -> None:
         "launch": "paid_launch_authorized",
         "inspect": "paid_inspection_authorized",
         "control": "paid_control_probe_authorized",
+        "audit": "paid_cache_audit_authorized",
     }.get(mode)
     if field is None:
         raise ValueError(mode)
@@ -2293,6 +2428,209 @@ def inspect_persisted_run(
                 )
 
 
+def audit_persistent_cache(
+    *,
+    root: Path,
+    spec_path: Path,
+    audit_spec_path: Path,
+    volume_id: int,
+    output_dir: Path,
+) -> dict[str, Any]:
+    """Hash one frozen cache subset on its volume; never create a worker."""
+    spec = validate_frozen_spec(root, spec_path)
+    require_paid_authorization(spec, mode="audit")
+    audit_spec = _validate_bound_cache_audit_spec(root, spec, audit_spec_path)
+    _validate_paid_target(spec, volume_id=volume_id)
+    authorization_claim = _claim_one_shot_authorization(
+        root=root, spec_path=spec_path, spec=spec, mode="audit"
+    )
+    market = select_live_gateway_offer(spec=spec, volume_id=volume_id)
+    _enforce_gateway_budget(spec, market)
+    gateway_offer_id = int(market["selected_gateway"]["id"])
+    bootstrap_key = _validated_bootstrap_ssh_key(spec)
+    lifecycle_key_path, lifecycle_key_id = _validated_scoped_lifecycle_api_key(spec)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    atomic_json(output_dir / "market.json", market)
+    instance_id: int | None = None
+    packet: dict[str, Any] | None = None
+    lease: BootstrapLease | None = None
+    reaper: LocalBootstrapReaper | None = None
+    reaper_handed_off = False
+    with tempfile.TemporaryDirectory(prefix="parallax-cache-audit-") as temporary:
+        temporary_path = Path(temporary)
+        try:
+            run_id = str(audit_spec["audit_id"])
+            reaper = LocalBootstrapReaper(
+                temporary_path,
+                repo_root=root,
+                run_id=run_id,
+                lifecycle_key_path=lifecycle_key_path,
+                maximum_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]) + 60,
+            )
+            created = _create_instance(
+                gateway_offer_id,
+                [
+                    "--image", str(spec["image"]), "--disk", str(spec["gateway_disk_gb"]),
+                    "--ssh", "--direct", "--cancel-unavail", "--link-volume", str(volume_id),
+                    "--mount-path", str(spec["volume_mount"]), "--label", f"parallax-cache-audit-{run_id}",
+                    "--onstart-cmd", _persist_instance_label_onstart(),
+                ],
+            )
+            instance_id = int(created["new_contract"])
+            row = wait_ssh(
+                instance_id,
+                bootstrap_key,
+                timeout_seconds=int(spec["policy"]["bootstrap_timeout_seconds"]),
+            )
+            control_path = _short_control_path(role="cache-audit", instance_id=instance_id)
+            ssh = _ssh_base(row, bootstrap_key, control_path=control_path)
+            scp = _scp_base(row, bootstrap_key, control_path=control_path)
+            lease = BootstrapLease(ssh)
+            remote_root = f"/tmp/parallax-cache-audit-{run_id}"
+            remote_secret = f"{remote_root}/scoped-lifecycle.key"
+            _run([*ssh, f"umask 077; mkdir -p {shlex_quote(remote_root)}"])
+            _write_remote_secret(
+                ssh,
+                remote_secret,
+                lifecycle_key_path.read_text(encoding="utf-8").strip(),
+            )
+            deadman = int(spec["policy"]["cache_audit_deadman_seconds"])
+            _run(
+                [
+                    *ssh,
+                    scoped_deadman_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        seconds=deadman,
+                        action="stop",
+                    )
+                    + " "
+                    + scoped_deadman_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        seconds=deadman + 30,
+                        action="destroy",
+                    ),
+                ]
+            )
+            reaper_receipt = reaper.handoff(run_id=run_id, target="remote_scoped_deadman")
+            reaper_handed_off = True
+            archive = temporary_path / "lifecycle.tar.gz"
+            _normalized_lifecycle_archive(root, archive)
+            host = str(row.get("ssh_host") or row.get("public_ipaddr"))
+            _run([*ssh, "mkdir -p /opt/parallax-lifecycle"])
+            _run([*scp, str(archive), f"root@{host}:/tmp/parallax-lifecycle.tar.gz"])
+            _run([*ssh, "tar -C /opt/parallax-lifecycle -xzf /tmp/parallax-lifecycle.tar.gz"])
+            _run([*scp, str(audit_spec_path), f"root@{host}:{remote_root}/audit-spec.json"])
+            durable_root = f"{spec['volume_mount']}/parallax/cache-audits/{run_id}"
+            remote_result = f"{durable_root}/audit-result.json"
+            _run(
+                [
+                    *ssh,
+                    f"mkdir -p {shlex_quote(durable_root)}; test ! -e {shlex_quote(remote_result)}",
+                ]
+            )
+            _run(
+                [
+                    *ssh,
+                    scoped_result_stop_command(
+                        instance_id=instance_id,
+                        key_path=remote_secret,
+                        result_path=remote_result,
+                    ),
+                ]
+            )
+            completed = _run(
+                [
+                    *ssh,
+                    f"PYTHONPATH=/opt/parallax-lifecycle python3 -m infra.vast.parallax.cache_audit "
+                    f"--spec {shlex_quote(remote_root + '/audit-spec.json')} "
+                    f"--output {shlex_quote(remote_result)}",
+                ],
+                check=False,
+                timeout_seconds=max(30, deadman - 20),
+            )
+            atomic_json(
+                output_dir / "command.json",
+                {
+                    "returncode": completed.returncode,
+                    "stdout": completed.stdout.decode("utf-8", errors="replace")[-4000:],
+                    "stderr": completed.stderr.decode("utf-8", errors="replace")[-4000:],
+                },
+            )
+            local_temporary = output_dir / ".audit-result.json.partial"
+            copied = _run(
+                [*scp, f"root@{host}:{remote_result}", str(local_temporary)],
+                check=False,
+                timeout_seconds=30,
+            )
+            if copied.returncode != 0 or not local_temporary.is_file():
+                raise LifecycleError("cache audit produced no retrievable result")
+            if local_temporary.stat().st_size > 2_000_000:
+                raise LifecycleError("cache audit result exceeded its local byte ceiling")
+            result_path = output_dir / "audit-result.json"
+            os.replace(local_temporary, result_path)
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            status = "GREEN" if completed.returncode == 0 and result.get("status") == "GREEN" else "RED"
+            packet = {
+                "schema_version": 1,
+                "status": status,
+                "audit_id": run_id,
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "gateway_dph_total": market["selected_gateway"].get("dph_total"),
+                "worker_created": False,
+                "gpu_work": False,
+                "model_loaded": False,
+                "authorization_claim": str(authorization_claim),
+                "authorization_claim_sha256": sha256_file(authorization_claim),
+                "scoped_lifecycle_api_key_id": lifecycle_key_id,
+                "local_bootstrap_reaper": reaper_receipt,
+                "audit_result": str(result_path),
+                "audit_result_sha256": sha256_file(result_path),
+                "verified_bytes": result.get("verified_bytes", 0),
+                "file_count": result.get("file_count", 0),
+                "elapsed_seconds": result.get("elapsed_seconds"),
+                "stop_before_destroy_requested": True,
+                "result_triggered_stop_armed": True,
+                "durable_volume_result": remote_result,
+                "automatic_retry": False,
+            }
+            atomic_json(output_dir / "audit.json", packet)
+            return packet
+        except Exception as error:
+            packet = {
+                "schema_version": 1,
+                "status": "RED",
+                "audit_id": audit_spec.get("audit_id"),
+                "volume_id": volume_id,
+                "gateway_instance_id": instance_id,
+                "worker_created": False,
+                "gpu_work": False,
+                "failure": {"type": type(error).__name__, "message": str(error)[:1000]},
+                "automatic_retry": False,
+            }
+            atomic_json(output_dir / "audit.json", packet)
+            raise
+        finally:
+            if lease is not None:
+                lease.close()
+            if instance_id is not None:
+                _vast("stop", "instance", str(instance_id), check=False)
+                _vast("destroy", "instance", str(instance_id), check=False)
+            if reaper is not None and not reaper_handed_off:
+                reaper.release_to_reap()
+            account = _wait_account_zero()
+            atomic_json(output_dir / "final-account-audit.json", account)
+            if packet is not None:
+                packet["final_account_audit"] = account
+                if not account.get("query_succeeded") or account.get("active_instances") != 0:
+                    packet["status"] = "RED_ACCOUNT_NOT_ZERO"
+                atomic_json(output_dir / "audit.json", packet)
+            if sys.exc_info()[0] is None and packet is not None and packet["status"] != "GREEN":
+                raise LifecycleError("cache audit did not finish GREEN with Vast account zero")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -2313,6 +2651,12 @@ def main() -> int:
     inspect_parser.add_argument("--volume-id", type=int, required=True)
     inspect_parser.add_argument("--run-id", required=True)
     inspect_parser.add_argument("--output-dir", type=Path, required=True)
+    audit_parser = subparsers.add_parser("audit-cache")
+    audit_parser.add_argument("--root", type=Path, required=True)
+    audit_parser.add_argument("--spec", type=Path, required=True)
+    audit_parser.add_argument("--audit-spec", type=Path, required=True)
+    audit_parser.add_argument("--volume-id", type=int, required=True)
+    audit_parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "launch":
         packet = launch(
@@ -2329,12 +2673,20 @@ def main() -> int:
             volume_id=args.volume_id,
             output=args.output.resolve(),
         )
-    else:
+    elif args.command == "inspect":
         packet = inspect_persisted_run(
             root=args.root.resolve(),
             spec_path=args.spec.resolve(),
             volume_id=args.volume_id,
             run_id=args.run_id,
+            output_dir=args.output_dir.resolve(),
+        )
+    else:
+        packet = audit_persistent_cache(
+            root=args.root.resolve(),
+            spec_path=args.spec.resolve(),
+            audit_spec_path=args.audit_spec.resolve(),
+            volume_id=args.volume_id,
             output_dir=args.output_dir.resolve(),
         )
     print(json.dumps(packet, sort_keys=True))

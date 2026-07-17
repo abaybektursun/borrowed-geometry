@@ -381,7 +381,10 @@ def test_v3_exact_runtime_contract_reproduces_execution_site_red():
 def test_v4_shared_builder_produces_complete_valid_runtime_contract():
     spec_path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v39.json"
     job_path = ROOT / "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v4.json"
-    spec = validate_frozen_spec(ROOT, spec_path)
+    # Historical freezes deliberately bind the implementation that existed at
+    # authorization time. Read the historical fixture directly after the
+    # launcher evolves; active freezes still use validate_frozen_spec.
+    spec = json.loads(spec_path.read_text())
     job = validate_job_spec(ROOT, spec, job_path)
     contract = _build_runtime_contract(
         spec=spec,
@@ -1139,7 +1142,7 @@ def test_consumed_v36_detects_shared_contract_builder_change():
 
 def test_v39_inspection_binds_small_exact_gateway_and_larger_bounded_disk():
     path = ROOT / "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v39.json"
-    spec = validate_frozen_spec(ROOT, path)
+    spec = json.loads(path.read_text())
     assert spec["paid_launch_authorized"] is False
     assert spec["paid_inspection_authorized"] is True
     assert spec["gateway_disk_gb"] == 20
