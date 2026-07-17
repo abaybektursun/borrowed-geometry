@@ -945,3 +945,90 @@ The sealed confirmation now runs the frozen `(r*=679, ρ*=1.0)` against the unto
 independently-established learner and has still never been screened. The adjudicator is applied ONCE,
 there. Note ρ* froze at **1.0** for a real reason, not a degenerate one: the joint retention floor *is*
 1.0 because no policy at any α loses task.
+
+---
+
+## Entry 15 — 2026-07-17 · **the sealed confirmation inverts the unifying prediction**
+
+`results/cleave_conf`, green, 40 cells. The sealed set was screened only by the frozen range control
+(policy-blind) and **admitted 2 of 9** (subject, seed) cells — both with **both** ranges, which
+discovery's learner lacked:
+
+| admitted cell | gain | forgetting |
+|---|---|---|
+| elementary_mathematics s1337 | +0.0973 | 0.0867 |
+| moral_disputes s7 | +0.1053 | **0.1430** |
+
+`elementary_mathematics` **replicates STENCIL independently** (+0.097 here vs +14pt there — different
+split, same recipe, same ballpark). Rejected: miscellaneous 0/3 (+0.043/+0.010/+0.026),
+elementary_mathematics 2/3 (+0.065/+0.043), moral_disputes 2/3 (+0.076/+0.023).
+
+### The sealed α-frontier — and this time there IS collateral to remove
+
+Natural forgetting **0.115**; pooled over the 2 admitted cells (retention / forgetting):
+
+| policy | α=0 | α=0.25 | α=0.5 | α=0.75 | α=1 |
+|---|---|---|---|---|---|
+| **energy** | 1.00/0.115 | 0.92/0.110 | 0.97/0.116 | 1.06/0.096 | 1.11/**0.075** |
+| random (null) | 1.00/0.115 | 1.03/0.121 | 1.03/0.107 | 1.08/0.104 | 1.17/0.092 |
+| shuffle | 1.00/0.115 | 0.97/0.111 | 1.00/0.111 | 1.06/0.096 | 1.03/0.093 |
+| **susceptibility** | 1.00/0.115 | 1.00/0.115 | 0.89/0.104 | 1.11/0.104 | 1.14/**0.108** |
+
+Unlike discovery (geography, 1.4% forgetting, removable = 0.000), these cells carry **8.7–14.3%**
+collateral, and removal now *does* shed some: the null's curve bottoms at 0.092, so
+**removable = 0.115 − 0.092 = 0.023 > δ_range**. The VOID branch does **not** fire here. This is the
+protective test actually getting its chance.
+
+### R-CLEAVE-8. The ordering is the exact INVERSE of H_protective.
+
+At α=1, with retention ≈1.0 for every policy (matched rank, matched support, matched retention — a
+clean comparison needing no interpolation):
+
+```
+off-energy 0.075  <  off-random 0.092  ≈  off-shuffle 0.093  <  off-susceptibility 0.108  <  natural 0.115
+```
+
+- **E_protect = F(off-random) − F(off-sus) = 0.092 − 0.108 = −0.016** → the map protects **less than a
+  random subspace of the same rank**.
+- **Specificity = F(off-energy) − F(off-sus) = 0.075 − 0.108 = −0.033** → the **energy** subspace is the
+  one worth removing; the map's is the *worst* of the four.
+
+**This refutes the unifying prediction's forgetting leg.** §1.3 registered "learning = energy,
+forgetting = susceptibility" as a hypothesis-to-kill. R-CLEAVE-5 measured its *learning* half **true**
+(the gradient is 26×-enriched in energy). Its *forgetting* half is now measured **false**: the
+collateral lives in the **energy** directions too — removing them sheds 35% of the forgetting, while
+removing the susceptibility directions sheds 6%. **Both halves of the fine-tune — what it learns and
+what it breaks — run through the high-variance directions.** The susceptibility map, which by
+construction ranks directions by behavioural damage-per-unit-norm, is *not* where a fine-tune's actual
+damage is stored.
+
+That is the elegant unification dying on its second leg, exactly as the spec registered it might.
+
+### Honest status of the primary: UNDERPOWERED, not null
+
+`E_protect` returns **`insufficient` (n = 2 < min_n = 3)** — no CI. The point estimate (−0.016) points
+away from H_protective, and the specificity contrast (−0.033) points the same way, but **two cells
+cannot carry a verdict**.
+
+This exposes a real hazard in my own adjudicator: `clears_floor` correctly refuses to treat missing
+evidence as evidence *of an effect* — but branch 4 then reads "did not clear" as **H_diagnostic-only**,
+i.e. converts missing evidence into a *verdict of absence*. On n=2 that would be a lie of the tidy
+kind. So the primary is not being adjudicated on this run.
+
+**Spec §3 requires "≥5 seeds per cell (tight CIs)". I ran 3.** Running to 6 seeds is therefore
+**compliance with the pre-registered design, not optional stopping** — the seed count was specified
+before any data existed, and I am moving *toward* it, not choosing it to chase a result.
+`results/cleave_conf5` (6 seeds × 3 sealed subjects) is running.
+
+### A frozen-threshold flaw, recorded and NOT fixed
+
+`MIN_GAIN_FULL = 0.08` was derived from the *large* subjects' eval half (n≈767, SE≈0.022 ⇒ 3.6σ). But
+`elementary_mathematics` has only ~189 eval items (**SE ≈ 0.045**), so 0.08 is merely **1.8σ** there —
+and the admitted cell (+0.097) is a **2.2σ** learner, not the 3.6σ the bar advertises. **A fixed
+absolute threshold has a different statistical meaning on every subject**; it should have been scaled
+to each subject's own SE.
+
+It is **not** being changed. It was frozen before the screen ran, and a per-subject bar would *admit
+more cells* — which is precisely what makes moving it now corrupt (`feedback_no_post_unblind_rule_swap`).
+It goes in the result doc's caveats as a design flaw of this study, to be fixed in the successor's
+pre-registration, not in its analysis.
