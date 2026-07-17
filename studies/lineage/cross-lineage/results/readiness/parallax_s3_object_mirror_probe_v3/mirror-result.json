@@ -1,0 +1,28 @@
+{
+  "aws_credentials_present_on_gateway": false,
+  "bytes_per_second": 8560387.809700701,
+  "confirmation_items_read": 0,
+  "created_utc": "2026-07-17T04:50:08.598983+00:00",
+  "destination": {
+    "bucket": "pg-lineage-769063704696",
+    "checksum_sha256_base64": "72dzwTW3e4NN4dE8daTJirejaE/9YC0YMeHxv1RnxWM=",
+    "etag": "\"e00c4623084b205875ed738d5685f24b\"",
+    "key": "parallax/input-staging/sha256/ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563/tokenizer.json",
+    "region": "us-east-1",
+    "response_checksum_sha256": "72dzwTW3e4NN4dE8daTJirejaE/9YC0YMeHxv1RnxWM=",
+    "server_side_encryption": "AES256"
+  },
+  "elapsed_seconds": 2.0500945039093494,
+  "gpu_work": 0,
+  "model_loads": 0,
+  "run_id": "parallax-s3-object-mirror-probe-v3",
+  "schema_version": 1,
+  "science_items_evaluated": 0,
+  "source": {
+    "bytes": 17549604,
+    "path": "/volume/parallax/cache/huggingface/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c/tokenizer.json",
+    "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563"
+  },
+  "status": "GREEN_UPLOADED",
+  "url_persisted": false
+}

@@ -791,3 +791,24 @@ regression test executes that exact file as a standalone CLI; the full suite is 
 v3 mirror contract and v58 lifecycle preserve every object, hash, cost, security, and no-science
 binding while naming this sole mechanical correction. No prior authorization is reused and no
 automatic retry exists. H100 remains NO-GO.
+
+## 2026-07-17 04:50 UTC — One-object S3 mirror mechanism GREEN
+
+The direct-entrypoint gate completed. The gateway independently hashed the registered real PG1
+`tokenizer.json`, deleted its short-lived signed URL before network I/O, and uploaded exactly
+17,549,604 bytes in 2.0501 seconds (8,560,388 B/s, 8.16 MiB/s). S3 returned the same base64 SHA-256
+checksum supplied in the frozen contract. A separate control-plane `HeadObject` with checksum mode
+enabled reproduced the exact byte count, checksum, hex SHA metadata, AES256 server-side encryption,
+and immutable version ID.
+
+The durable Vast result records zero AWS credentials on the gateway, zero URL persistence, zero
+confirmation reads, zero science evaluations, zero model loads, and zero GPU work. Result-triggered
+STOP was armed, the controller destroyed gateway 45140902, and the final Vast account audit is
+zero. No worker was created.
+
+This proves a secure exact write path, not a performant first-cell read path. Norway-to-S3 upload
+throughput is not evidence about S3-to-worker throughput and cannot authorize a full 11.716 GB
+mirror. The next admissible action is a separate cheap non-H100 probe that downloads the small real
+object repeatedly with the same parallelism planned for the three model shards, verifies exact
+bytes and SHA-256, and projects the full-cache staging window from measured worker-side throughput.
+H100 remains NO-GO.
