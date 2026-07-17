@@ -66,6 +66,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v2.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v2.json",
+    "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -1234,6 +1235,48 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                 > float(spec.get("worker_price_ceiling_dph", 0))
             ):
                 raise LifecycleError("S3 download probe market preflight is not suitable")
+        if spec.get("scope") == "h100_stock_ssh_control_only":
+            if (
+                spec.get("lifecycle_worker_kind") != "h100"
+                or spec.get("h100_research_authorized") is True
+                or spec.get("worker_image")
+                != "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4"
+            ):
+                raise LifecycleError("H100 stock control must remain stock-image infrastructure only")
+            minimum_cuda = float(spec.get("nonresearch_min_cuda", 0))
+            minimum_inet = float(spec.get("nonresearch_min_inet_down_mbps", 0))
+            if minimum_cuda != 13.0 or minimum_inet != 500.0:
+                raise LifecycleError("H100 stock control driver and downlink floors changed")
+            market_binding = spec.get("required_market_preflight", {})
+            market_path = root / str(market_binding.get("path", ""))
+            boundary_binding = spec.get("required_h100_runtime_boundary", {})
+            boundary_path = root / str(boundary_binding.get("path", ""))
+            if (
+                not market_path.is_file()
+                or sha256_file(market_path) != market_binding.get("sha256")
+                or not boundary_path.is_file()
+                or sha256_file(boundary_path) != boundary_binding.get("sha256")
+            ):
+                raise LifecycleError("H100 stock control evidence is missing or changed")
+            market = json.loads(market_path.read_text(encoding="utf-8"))
+            boundary = json.loads(boundary_path.read_text(encoding="utf-8"))
+            selected_worker = market.get("selected_worker", {})
+            excluded_machines = {int(value) for value in spec.get("excluded_worker_machine_ids", [])}
+            if (
+                market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or int(market.get("worker_candidate_count", 0)) < 1
+                or "H100" not in str(selected_worker.get("gpu_name", "")).upper()
+                or float(selected_worker.get("cuda_max_good", 0)) < minimum_cuda
+                or float(selected_worker.get("inet_down", 0)) < minimum_inet
+                or float(selected_worker.get("dph_total", float("inf")))
+                > float(spec.get("worker_price_ceiling_dph", 0))
+                or int(selected_worker.get("machine_id", -1)) in excluded_machines
+                or not {141549, 141956}.issubset(excluded_machines)
+                or boundary.get("status") != "RED_REPRODUCED_PRE_SSH_RUNTIME_START_BOUNDARY"
+                or boundary.get("decision") != "NO_THIRD_FULL_IMAGE_H100_RETRY"
+            ):
+                raise LifecycleError("H100 stock control preflight is not exact and suitable")
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -1704,7 +1747,9 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         normalized = [_safe_local_artifact_path(value).as_posix() for value in local_artifacts]
         if len(normalized) != len(set(normalized)):
             raise LifecycleError("required_local_artifacts contains duplicates")
-    if job_spec.get("scope") == "lifecycle_live_rehearsal_only":
+    if job_spec.get("scope") in {
+        "lifecycle_live_rehearsal_only", "h100_stock_ssh_control_only"
+    }:
         expected = job_spec.get("expected_artifacts")
         if not isinstance(expected, dict) or not expected:
             raise LifecycleError("lifecycle rehearsal must freeze expected artifact bytes")
@@ -1719,6 +1764,20 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         sentinels = set(job_spec.get("runtime", {}).get("required_sentinels", []))
         if not sentinels or not sentinels.issubset(expected):
             raise LifecycleError("every lifecycle sentinel must have frozen expected bytes")
+        if job_spec.get("scope") == "h100_stock_ssh_control_only":
+            runtime_job = job_spec.get("runtime", {}).get("job", {})
+            environment = runtime_job.get("environment", {})
+            total_expected_bytes = sum(
+                int(binding.get("bytes", -1)) for binding in expected.values()
+            )
+            if (
+                runtime_job.get("execution_site") != "h100"
+                or environment.get("CUDA_VISIBLE_DEVICES") != ""
+                or job_spec.get("uses_gpu") is not False
+                or job_spec.get("scientific_claim") is not False
+                or total_expected_bytes != 2_752_643
+            ):
+                raise LifecycleError("H100 stock control job boundary changed")
     if job_spec.get("scope") == "pg1_input_staging_rehearsal_only":
         try:
             validate_staging_job_spec(job_spec)

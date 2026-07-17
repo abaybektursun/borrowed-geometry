@@ -918,3 +918,19 @@ Two distinct CUDA-13-compatible H100 hosts have now failed before SSH while the 
 earlier A2000 runtime qualification. A third blind full-image retry is forbidden. The next admissible
 instrument is a tiny stock-image H100 access control that separates Vast H100 host readiness from
 the custom runtime image; only after that result may the image boundary be redesigned.
+
+## 2026-07-17 05:46 UTC — Stock-image H100 access control frozen
+
+The control changes exactly one load-bearing variable: the worker image. It replaces the 4.34 GB
+custom runtime with the independently registered 1.313 GB Vast stock image digest. The two exited
+custom-runtime machines are excluded. A fresh read-only all-region market query leaves eight
+eligible CUDA-13 H100s; the literal cheapest is a US H100 PCIe at $1.93380/h with 7,432 Mbps
+advertised downlink.
+
+Success requires SSH readiness, the five required live commands, and 2,752,643 exact deterministic
+plant bytes mirrored durably before STOP then DESTROY. `CUDA_VISIBLE_DEVICES` is empty and the job
+has no model, dataset, S3, package-install, or science command. The runtime window is 30 seconds,
+worker hard stop 140 seconds, and no retry exists. Passing isolates the custom runtime image;
+failing isolates the Vast H100 host/access path. It cannot authorize science. The frozen spec and
+job validate against the exact market, stock registry, and two-host boundary receipts; 172/172 tests
+pass and the account is zero.

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:41:59.425637+00:00",
+  "provider": "vast.ai",
+  "mutation": "none_read_only",
+  "volume_id": 45042496,
+  "all_regions": true,
+  "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+  "worker_selection_rule": "literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time",
+  "gateway_candidate_count": 1,
+  "worker_candidate_count": 8,
+  "worker_query": "cpu_arch=amd64 gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=25 duration>=4 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13 inet_down>=500",
+  "excluded_worker_machine_ids": [21769, 27179, 27182, 28722, 45392, 59378, 139074, 141549, 141956],
+  "selected_gateway": {
+    "id": 32178464,
+    "machine_id": 45990,
+    "gpu_name": "RTX 3060",
+    "dph_total": 0.10162962962962963,
+    "geolocation": "Norway, NO",
+    "reliability": 0.9981449,
+    "cuda_max_good": 13.1,
+    "inet_down": 900.3,
+    "inet_up": 855.1
+  },
+  "selected_worker": {
+    "id": 35463203,
+    "machine_id": 81035,
+    "gpu_name": "H100 PCIE",
+    "dph_total": 1.9337962962962965,
+    "geolocation": ", US",
+    "reliability": 0.9948278,
+    "cuda_max_good": 13.2,
+    "inet_down": 7432.4,
+    "inet_up": 5408.0
+  },
+  "controls": {
+    "worker_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "uses_gpu": false,
+    "model_reads": 0,
+    "science_data_reads": 0,
+    "network_downloads": 0,
+    "automatic_retry": false
+  },
+  "decision": "TEST_ONE_STOCK_IMAGE_H100_AFTER_EXCLUDING_TWO_FULL_RUNTIME_EXIT_MACHINES"
+}
