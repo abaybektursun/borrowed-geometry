@@ -130,16 +130,53 @@ def _payload_bytes(root: Path) -> int:
     return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
 
 
+def _semantic_items_sha256(items_path: Path) -> str:
+    digest = hashlib.sha256()
+    with items_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            row = json.loads(line)
+            row.pop("image_sha256", None)
+            row.pop("image_bytes", None)
+            digest.update(json.dumps(row, sort_keys=True, separators=(",", ":")).encode())
+            digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def _decoded_pixels_sha256(root: Path, items_path: Path) -> str:
+    from PIL import Image
+
+    digest = hashlib.sha256()
+    with items_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            row = json.loads(line)
+            if row.get("image") is None:
+                continue
+            with Image.open(root / row["image"]) as image:
+                image.load()
+                digest.update(row["item_id"].encode())
+                digest.update(b"\0" + image.mode.encode() + b"\0")
+                digest.update(f"{image.width}x{image.height}".encode() + b"\0")
+                digest.update(image.tobytes())
+    return digest.hexdigest()
+
+
 def _verify_bank(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
     content_path = root / "manifests/content.json"
     audit_path = root / "manifests/audit.json"
     items_path = root / "manifests/items.jsonl"
     expected = spec["expected"]
-    actual = {
+    actual: dict[str, Any] = {
         "content_sha256": _sha256(content_path),
         "audit_sha256": _sha256(audit_path),
         "items_jsonl_sha256": _sha256(items_path),
     }
+    try:
+        actual["semantic_items_sha256"] = _semantic_items_sha256(items_path)
+        actual["decoded_pixels_sha256"] = _decoded_pixels_sha256(root, items_path)
+    except (OSError, ValueError, KeyError) as error:
+        actual["semantic_items_sha256"] = "UNREADABLE"
+        actual["decoded_pixels_sha256"] = "UNREADABLE"
+        actual["derived_manifest_error"] = f"{type(error).__name__}: {error}"[:500]
     content = json.loads(content_path.read_text(encoding="utf-8"))
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
     payload_bytes = _payload_bytes(root)
@@ -156,6 +193,9 @@ def _verify_bank(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
         "split_source_firewall": audit.get("cross_split_source_identities") == 0,
         "split_semantic_firewall": audit.get("cross_split_nonce_or_interface_semantics") == 0,
     }
+    for name in ("semantic_items_sha256", "decoded_pixels_sha256"):
+        if name in expected:
+            checks[name] = actual[name] == expected[name]
     failed = sorted(name for name, passed in checks.items() if not passed)
     return {
         "status": "GREEN" if not failed else "RED",
@@ -349,6 +389,17 @@ def materialize(spec: dict[str, Any]) -> dict[str, Any]:
             detail = audit_result["stderr_tail"] or audit_result["stdout_tail"]
             raise TaskCacheError("task bank audit command failed: " + detail[-500:])
         verification = _verify_bank(staging_root, spec)
+        _atomic_json(
+            progress_path,
+            {
+                "schema_version": 1,
+                "status": "EXACT_VERIFICATION_FINISHED",
+                "run_id": spec["run_id"],
+                "source_checks": source_checks,
+                "commands": commands,
+                "verification": verification,
+            },
+        )
         if verification["status"] != "GREEN":
             raise TaskCacheError("task bank differs from the frozen exact manifests")
         final_root.parent.mkdir(parents=True, exist_ok=True)

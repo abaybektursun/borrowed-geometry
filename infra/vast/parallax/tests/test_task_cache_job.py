@@ -7,7 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from infra.vast.parallax.task_cache_job import TaskCacheError, materialize, validate_task_cache_spec
+from infra.vast.parallax.task_cache_job import (
+    TaskCacheError,
+    _semantic_items_sha256,
+    materialize,
+    validate_task_cache_spec,
+)
 from infra.vast.parallax import guarded_launch
 
 
@@ -132,6 +137,15 @@ def test_task_cache_spec_accepts_only_exact_frozen_encoder_overlay(tmp_path: Pat
     spec["python_overlay"]["packages"] = ["pillow==12.3.0"]
     with pytest.raises(TaskCacheError, match="frozen encoder"):
         validate_task_cache_spec(spec)
+
+
+def test_semantic_items_hash_excludes_only_serialized_image_properties(tmp_path: Path):
+    first = tmp_path / "first.jsonl"
+    second = tmp_path / "second.jsonl"
+    base = {"item_id": "x", "image": "images/x.png", "target": "yes"}
+    first.write_text(json.dumps({**base, "image_sha256": "a", "image_bytes": 10}) + "\n")
+    second.write_text(json.dumps({**base, "image_sha256": "b", "image_bytes": 20}) + "\n")
+    assert _semantic_items_sha256(first) == _semantic_items_sha256(second)
 
 
 def test_task_gateway_label_matches_exact_local_reaper_identity():
