@@ -21,3 +21,8 @@ termination schedule is armed and an instance-bound S3 release receipt exists.
 candidate. Each large CUDA package is a separate layer. The build must pass strict `pip check`,
 Torch/Transformers/PEFT/PaliGemma imports, and CPU autograd before it can be pushed. This is still a
 CPU image-construction gate; only a separately frozen cheap Vast probe may adjudicate GPU linkage.
+
+`full_science_resolve_user_data.sh` rehearses the complete frozen scientific dependency lock in a
+disposable container based on the live-qualified CUDA core. It records pip's exact resolver report,
+strict `pip check`, every scientific import, CPU autograd, and the writable-layer size before the
+container is discarded. It cannot publish an image or access a GPU, model, or dataset.
