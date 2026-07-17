@@ -1127,3 +1127,18 @@ uploaded. They use three parallel single-PUT streams, source-side SHA-256 revali
 post-upload HEAD verification, a 1,200-second per-file timeout, a 1,200-second lifecycle deadman,
 and a maximum frozen gateway exposure of $0.064. The full 184-test suite is GREEN and the Vast
 account is zero. This remains input infrastructure only; it cannot authorize H100 science.
+
+## 2026-07-17 07:48 UTC — Full PG1 input mirror GREEN
+
+The one-shot full mirror completed in 233.58 seconds. It reused the nine exact rehearsal versions
+(21,918,641 bytes) and atomically published only the three weight shards (11,693,947,376 bytes).
+The controller's post-publication manifest is GREEN for all 12 files and 11,715,866,017 bytes with
+no errors. A separate control-plane adjudication repeated version-qualified HEADs for every object
+and matched content length, SHA-256 checksum, immutable version ID, AES256 server-side encryption,
+and SHA-256 metadata on all 12.
+
+The gateway received no AWS credentials, deleted the URL file before source reads, persisted no
+URL, loaded no model, evaluated no confirmation or science item, and performed no GPU work or
+automatic retry. Its durable receipt triggered STOP then DESTROY; both controller and independent
+account queries report zero active Vast instances. The H100 hydration gate may now be designed and
+frozen against these exact versions. Science remains locked until hydration itself passes.

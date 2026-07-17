@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T07:48:00Z",
+  "status": "GREEN_FULL_PG1_S3_MIRROR",
+  "run_id": "parallax-pg1-s3-cache-mirror-full-v1",
+  "decision": "PASS",
+  "source": {
+    "files": 12,
+    "bytes": 11715866017,
+    "exact_cache_audit": "parallax-pg1-cache-audit-v2"
+  },
+  "publication": {
+    "exact_versions_reused": 9,
+    "reused_bytes": 21918641,
+    "weight_shards_uploaded": 3,
+    "uploaded_bytes": 11693947376,
+    "parallel_streams": 3,
+    "atomic_publication": "s3_single_put_per_content_addressed_object",
+    "elapsed_seconds": 233.5765790436417,
+    "automatic_retry": false
+  },
+  "independent_versioned_head_audit": {
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "files_green": 12,
+    "bytes_green": 11715866017,
+    "errors": [],
+    "required_checks": [
+      "content_length",
+      "checksum_sha256",
+      "version_id",
+      "server_side_encryption_AES256",
+      "metadata_sha256"
+    ],
+    "weight_shard_versions": {
+      "model-00001-of-00003.safetensors": "kQjBAG74bxQ4TNvYtyxb1gy0RWEb_R08",
+      "model-00002-of-00003.safetensors": "uK8xF3_OKtn6lC1Gb8GWEPQmRoRWdstO",
+      "model-00003-of-00003.safetensors": "39.ChOzkx_rPSaswIsWolgoxbeUZbKFn"
+    }
+  },
+  "controls": {
+    "aws_credentials_transmitted": false,
+    "url_persisted": false,
+    "url_file_deleted_before_source_reads": true,
+    "worker_created": false,
+    "gpu_work": false,
+    "model_loaded": false,
+    "confirmation_items_read": 0,
+    "science_items_evaluated": 0,
+    "stop_before_destroy_requested": true,
+    "final_active_instances": 0
+  },
+  "evidence": {
+    "controller_sha256": "326fbd58f5cc5bf7a451b44bfb4293d60fe08d4dcf976c9aba74d38f99580660",
+    "remote_result_sha256": "d08b0ea885c14b4f08ed3d2b7aaf00f3397f5e2d1ba1a618169f72fc0bdd0d24",
+    "s3_manifest_sha256": "97cc69813f3314049f14abcc5af04f51beb22f3e05124269b8b44f07278fa7af",
+    "final_account_audit_sha256": "fab541e4a9b66439ce15d377ef94ea6907a0ec84d5fae42f2f8f901954322b49",
+    "authorization_claim_sha256": "296e543959b44df72e3428992ae91db4421011466fa8edfd925ea92b783dc457"
+  },
+  "promotion_boundary": "AUTHORIZES_ONLY_A_SEPARATELY_FROZEN_H100_FULL_INPUT_HYDRATION_GATE"
+}
