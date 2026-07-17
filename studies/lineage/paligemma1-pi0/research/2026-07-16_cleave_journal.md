@@ -817,3 +817,55 @@ does *not* learn, which is itself informative: the arithmetic exception is narro
 eval half's binomial SE. `high_school_chemistry` landed at **+0.0625** — close enough that lowering the
 bar to 0.06 would have "found" a second learner. The bar did not move
 (`feedback_no_post_unblind_rule_swap`).
+
+---
+
+## Entry 13 — 2026-07-17 · **R-CLEAVE-5: the task gradient lives in the ENERGY directions (measured)**
+
+`results/cleave_mech`, green, 4 cells (discovery subjects, seed 1337, 12 gradient batches each), the
+task gradient taken at the **frozen base model** and censused per (layer, matrix-type), pooled
+Frobenius-energy-weighted:
+
+| rank | **energy** | **susceptibility** | random | Haar floor r/d | E − S |
+|---|---|---|---|---|---|
+| 20 | **0.2560** (**26.2×**) | 0.0612 (6.3×) | 0.0113 (1.16×) | 0.0098 | **+0.1949** |
+| 50 | **0.2962** (12.1×) | 0.0901 (3.7×) | 0.0268 (1.10×) | 0.0244 | +0.2062 |
+| 350 | 0.4411 (2.6×) | 0.2642 (1.5×) | 0.1721 (1.01×) | 0.1709 | +0.1769 |
+| 679 | 0.5409 (1.6×) | 0.3818 (1.2×) | 0.3334 (1.01×) | 0.3315 | +0.1591 |
+
+**R-CLEAVE-5.** A **20-dimensional** energy subspace — 1% of the residual width — captures **25.6% of
+the task gradient's energy, 26× chance**. The equally-sized susceptibility subspace captures 6.1%
+(6.3× chance): real, but **4.2× less**. `E − S > 0` at every rank, and the axis's own gate
+(`mechanism_confirms`) is **True** at its most discriminating rank.
+
+**This is the T4 fix delivered.** STENCIL *inferred* "high behavioral sensitivity ≠ task-learning
+leverage" from a behavioural ordering (into-Q learned worst). CLEAVE **measures** it directly, at the
+gradient, before a single optimizer step: the task's search direction is concentrated in the
+high-variance directions, and only mildly enriched in the susceptible ones. STENCIL's mechanism was
+right, and it is now a measurement rather than a story.
+
+**The instrument is calibrated — this is what makes the number believable.** The random null tracks
+the Haar floor to three decimals at *every* rank (0.0113/0.0098, 0.0268/0.0244, 0.1721/0.1709,
+0.3334/0.3315 — i.e. 1.16×, 1.10×, 1.01×, 1.01×). A statistic that reports 26× enrichment for energy
+while its own null sits exactly at chance is measuring something real, not manufacturing it.
+
+**Two honest qualifications, stated with the result rather than after it:**
+1. **`U_sus` inherits the certification caveat at low rank.** The census pools all 18 layers, and 8 of
+   them certify at no rank (R-CLEAVE-3), while r=20 certifies at only one layer. So "sus = 0.0612 at
+   r=20" is measured partly on a basis that does not reproduce across independent Q draws. The
+   *energy* basis carries no such caveat — Σₓ's eigenbasis is a covariance eigendecomposition, not an
+   operator estimate — so **the load-bearing half of the contrast (energy ≫ chance) is solid**, and the
+   sus half is an upper-bound-ish read on an unstable basis. This does not soften the direction: an
+   under-defined basis could not *manufacture* a 4.2× deficit, and at the certified rank (679) the
+   contrast is still +0.159.
+2. **The unifying prediction survives its measured leg, and is still a hypothesis-to-kill.** Spec §1.3
+   registered "learning = energy, forgetting = susceptibility" precisely because it is elegant and
+   would unify SPECTER+CARRY+STENCIL. Its *learning* half is now measured true. Its *forgetting* half —
+   that removing `U_sus` sheds the collateral — is what PROTECT tests, and it is **not** yet in. Half a
+   unification is not a unification; the spec asserts it only if it also beats off-energy and
+   off-random.
+
+**Note what this axis did NOT need.** MECHANISM is independent of task range: the gradient exists at
+the base model whether or not the fine-tune succeeds. That is why it was launched in parallel the
+moment the substrate looked VOID-ish — and why CLEAVE has a measured mechanism even though 17 of 18
+subjects cannot support a retention estimate.
