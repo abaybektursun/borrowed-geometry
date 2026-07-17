@@ -490,3 +490,28 @@ reports terminated, the independent reaper was removed afterward, and active PAR
 is zero. The remaining question is narrowly bounded: can this exact digest link and execute one
 two-element CUDA autograd operation on a cheap non-H100 Vast worker? No H100, weights, data,
 training, or scientific run is authorized by this build result.
+
+## 2026-07-17 01:35 UTC — corrected runtime live GPU linkage is GREEN
+
+Status: `GREEN_RUNTIME_COMPATIBLE`
+
+The exact corrected digest loaded on the cheapest suitable all-region worker selected at launch,
+an RTX A2000 in Poland at $0.05437/hour. Every required command and exact package version passed;
+Torch reported CUDA 13.0 available; AutoProcessor, PaliGemma, PEFT, and safetensors class imports
+passed without loading weights. A two-element tensor produced sum-of-squares 5.0 and gradients
+`[2.0, 4.0]` on CUDA. Pip check returned zero. There were no model, dataset, or job-network reads.
+
+The job exited zero at 6.13 seconds, durability was proven at 9.32 seconds, and worker teardown
+completed at 10.70 seconds. The 1,992-byte result was manifest-bound and hash-verified; STOP and
+DESTROY each succeeded on the first attempt. The worker's provider-running billable interval was
+61.29 seconds including live preflight and handoff. The gateway and worker were both destroyed and
+the final Vast account audit is zero.
+
+The bounded retrieval wrapper reports generic RED because no byte list existed before a
+compatibility probe, so it calls the real `runtime-probe/probe.json` “unexpected.” Its independent
+retrieval gate is GREEN: exact 1,992 bytes, exact SHA-256, no missing required file, and no retrieval
+error. This administrative label does not change the probe's `GREEN_COMPATIBLE` adjudication.
+
+This closes the CUDA userspace/linkage boundary that blocked v4. It does not authorize H100 science:
+the qualified artifact is the corrected core runtime, not yet the full scientific dependency
+image, model cache, dataset cache, or lineage-specific anchor preflight.

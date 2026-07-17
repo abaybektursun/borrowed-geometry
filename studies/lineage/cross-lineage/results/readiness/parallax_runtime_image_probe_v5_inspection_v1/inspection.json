@@ -1,0 +1,66 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v5_inspect.json",
+  "authorization_claim_sha256": "2dc89d42a89c575deaf9ccf4dde9933605196055b40b9b45a8fecde25cefab38",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 0,
+  "expected_artifact_errors": [
+    "unexpected artifacts: runtime-probe/probe.json"
+  ],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45131383,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 1992,
+        "path": "runtime-probe/probe.json",
+        "sha256": "4b7a6f8634a9e3c3856312c78676b33b9b55e5c62729ae0bbba2393a69336d87"
+      }
+    ],
+    "retrieved_bytes": 1992,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "b907112eb4257822703d7c064f7d51b45df5ae8b78d83a37491674f931ecf6fd",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 41.516760875005275,
+    "gateway_label": "parallax-guard-inspect-parallax-runtime-image-probe-v5",
+    "run_id": "inspect-parallax-runtime-image-probe-v5",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "6e0625b3594cba39c020fbe5008753f6a68ddffe44699035c3fa273f9a23e46b",
+  "reattach_verification_sha256": "a80be96a829d18ebb24039bb79f68367382bded89a5e872fcc8da06053d38b3c",
+  "receipt_sha256": "704e45b1e500a54722027948b4caddcd8f6d4287748d7310f705965b850c2ea1",
+  "run_id": "parallax-runtime-image-probe-v5",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "RED",
+  "verification_errors": [],
+  "volume_id": 45042496
+}
