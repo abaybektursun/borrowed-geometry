@@ -1032,3 +1032,49 @@ It is **not** being changed. It was frozen before the screen ran, and a per-subj
 more cells* — which is precisely what makes moving it now corrupt (`feedback_no_post_unblind_rule_swap`).
 It goes in the result doc's caveats as a design flaw of this study, to be fixed in the successor's
 pre-registration, not in its analysis.
+
+---
+
+## Entry 16 — 2026-07-17 · **TARGET: STENCIL R2 replicated and extended** (green)
+
+`results/cleave_target`, green. `targeting_wins = False`. Writing **into** each subspace at r=679,
+`elementary_mathematics`, 2 seeds:
+
+| seed | arm | max task-gain | max forgetting |
+|---|---|---|---|
+| 1337 | susceptibility | +0.1135 | **0.1301** |
+| 1337 | energy | **+0.1405** | 0.0725 |
+| 1337 | random | +0.1514 | 0.0899 |
+| 2024 | susceptibility | +0.1135 | **0.1445** |
+| 2024 | energy | +0.1027 | 0.1298 |
+| 2024 | random | +0.0919 | 0.0560 |
+
+Read at **iso-forgetting** φ*=0.0560 (the axis's fix — forgetting is jointly reachable, gain was not):
+
+| arm | gain @ φ* per seed | mean |
+|---|---|---|
+| **energy** | [0.1404, 0.1000] | **+0.1202** |
+| susceptibility | [0.0589, 0.0805] | +0.0697 |
+| random | [0.1429, −0.0216] | +0.0606 |
+
+### R-CLEAVE-9. The map is the worst place to write — on **both** axes.
+
+At matched collateral, **into-energy learns ~1.7× what into-susceptibility learns** (+0.120 vs +0.070),
+and energy beats susceptibility in **both** seeds. Meanwhile `into-sus` (+0.070) is indistinguishable
+from `into-random` (+0.061): **the map is no better than a random subspace as a place to write.** The
+raw cells add the other half — into-sus also *forgets more* (0.130/0.145) than energy (0.073/0.130) or
+random (0.090/0.056).
+
+STENCIL R2 said into-Q learns worst. CLEAVE replicates that at a *certified-scale* rank with the
+iso-**forgetting** read STENCIL couldn't take, and extends it: into-Q also *damages most*. Together
+with R-CLEAVE-8 (off-Q protects least) the picture is symmetric and unkind to the map: **Q is the worst
+subspace to write into AND the least useful to remove.**
+
+**Honest limits, both flagged by the job itself:**
+- `sus_vs_energy` is `insufficient` (n=2 < 3) — no CI. `targeting_wins=False` is therefore resting on
+  the *conservative* side: missing evidence cannot fire the H_targeting branch, which is correct, but
+  it is not a measured null either. The per-seed direction is consistent (energy > sus in both).
+- `certification: ranks_uncertified [679]`. TARGET's arms attach at **all 18 layers**
+  (`attach_fixed_adapters`), not the 8-layer certified support PROTECT uses — so its map arm partly
+  rests on bases that do not reproduce (R-CLEAVE-3). An asymmetry between the axes, recorded rather
+  than smoothed: the *energy* arm carries no such caveat, and it is the arm that wins.
