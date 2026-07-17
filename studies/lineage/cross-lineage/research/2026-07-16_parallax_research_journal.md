@@ -934,3 +934,15 @@ worker hard stop 140 seconds, and no retry exists. Passing isolates the custom r
 failing isolates the Vast H100 host/access path. It cannot authorize science. The frozen spec and
 job validate against the exact market, stock registry, and two-host boundary receipts; 172/172 tests
 pass and the account is zero.
+
+The stock digest reached provider `running` on a third H100 machine with GPU utilization zero, but
+again neither SSH endpoint became ready before Vast changed the instance to terminal `exited`.
+No planted job was released. The launcher destroyed the gateway and proved account zero. Because
+this reproduces across two custom-runtime hosts and one stock-digest host, the custom runtime image
+as sole cause is rejected. The shared remaining factor is the raw CLI `--image --ssh --direct`
+construction or H100 host access itself.
+
+Current Vast documentation recommends its managed NVIDIA CUDA template with automatic
+machine-compatible tag selection and Jupyter+SSH launch configuration. That template is materially
+different from another image retry. One exact current-template control may distinguish launch-mode
+construction from host access; another raw image-mode H100 attempt is forbidden.

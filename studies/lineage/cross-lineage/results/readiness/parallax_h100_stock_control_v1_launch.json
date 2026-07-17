@@ -1,0 +1,27 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_h100_stock_control_v1_launch.json",
+  "authorization_claim_sha256": "57c13068488b41077781e798782cb695189b4f1cb5e770ed9be039836e73748c",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45143546,
+    45143599
+  ],
+  "failure": {
+    "message": "instance 45143599 entered terminal bootstrap state exited",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_h100_stock_control_v1_launch.market.json",
+  "market_receipt_sha256": "2b0efbcc569f0fcaadfb10d15e5258c95fe10594d229186d51031aaa150d02d5",
+  "run_id": "parallax-h100-stock-control-v1",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "CREATING_AND_QUALIFYING_WORKER",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4"
+}
