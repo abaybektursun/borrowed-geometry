@@ -1076,6 +1076,30 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise LifecycleError("frozen gateway ceiling exceeds maximum control-proof cost")
         _validate_scoped_key_binding(root, spec)
     if spec.get("paid_inspection_authorized") is True:
+        gateway_contract = spec.get("inspection_gateway_image_contract", {})
+        gateway_reference = str(spec.get("image", ""))
+        gateway_receipt_binding = gateway_contract.get("registry_receipt", {})
+        gateway_receipt_path = root / str(gateway_receipt_binding.get("path", ""))
+        if (
+            gateway_contract.get("reference") != gateway_reference
+            or gateway_contract.get("architecture") != "amd64"
+            or int(gateway_contract.get("compressed_bytes", 0)) <= 0
+            or int(gateway_contract.get("compressed_bytes", 0))
+            > int(gateway_contract.get("maximum_compressed_bytes", 0))
+            or not gateway_receipt_path.is_file()
+            or sha256_file(gateway_receipt_path) != gateway_receipt_binding.get("sha256")
+        ):
+            raise LifecycleError("paid inspection lacks an exact bounded gateway image contract")
+        gateway_receipt = json.loads(gateway_receipt_path.read_text(encoding="utf-8"))
+        if (
+            gateway_receipt.get("status") != "GREEN_REGISTRY_MANIFEST"
+            or gateway_receipt.get("reference") != gateway_reference
+            or int(gateway_receipt.get("compressed_bytes", 0))
+            != int(gateway_contract.get("compressed_bytes", 0))
+        ):
+            raise LifecycleError("paid inspection gateway registry receipt does not match")
+        if not 20 <= int(spec.get("gateway_disk_gb", 0)) <= 50:
+            raise LifecycleError("paid inspection gateway disk must be bounded in [20, 50] GB")
         if int(spec.get("authorized_volume_id", 0)) <= 0:
             raise LifecycleError("paid inspection must bind one persistent volume")
         if float(spec.get("gateway_price_ceiling_dph", 0)) <= 0:

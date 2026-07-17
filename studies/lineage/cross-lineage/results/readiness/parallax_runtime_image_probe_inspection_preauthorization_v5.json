@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:49:00Z",
+  "program": "parallax",
+  "status": "GREEN_FOR_ONE_MATERIALLY_REDESIGNED_VOLUME_INSPECTION",
+  "account_before_authorization": {"active_instances": 0, "volume_id": 45042496, "volume_status": "created_unattached"},
+  "material_change_from_failed_inspection": {
+    "gateway_image_before": "vastai/base-image:cuda-13.1.2-auto",
+    "gateway_image_after": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "exact_compressed_bytes_after": 1312938153,
+    "gateway_disk_gb_before": 10,
+    "gateway_disk_gb_after": 20,
+    "same_scientific_result": true,
+    "research_volume_modified": false
+  },
+  "bound_inputs": {
+    "inspection_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v39.json", "sha256": "3b9c9609d1923dfeef0d1bb5106e41fbfbbd747f0484c0fd2ae61359938cafba"},
+    "gateway_registry_receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_stock_image_registry_v1.json", "sha256": "3ef1b25619ac186d9349c8149d085500b40b6e9df4bdcc71afafe52099c86fcb"},
+    "failed_inspection": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection_red.json", "sha256": "c5832f6e43eaf14d5cb688f8e8cbe20c136ae268f4ef13ce5494a2097bd2d4ed"}
+  },
+  "verification": {
+    "inspection_spec_validation": "GREEN_EXACT_GATEWAY_CONTRACT",
+    "full_test_suite": "122_PASSED",
+    "inspection_claim_absent": true,
+    "vast_account_zero": true
+  },
+  "authorization": {
+    "gateway_only": true,
+    "worker": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "science": false,
+    "automatic_retry": false,
+    "maximum_uses": 1
+  },
+  "one_shot_claim": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v4_inspect_attempt_2.json",
+  "decision": "AUTHORIZE_ONE_EXACT_SMALL_GATEWAY_20GB_REATTACH_VERIFY_RETRIEVE_STOP_DESTROY_ACCOUNT_ZERO"
+}
