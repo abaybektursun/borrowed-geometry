@@ -578,3 +578,9 @@ read the separate source-manifest prefix. Again, status/log persistence preceded
 the schedule was removed only after the instance was gone. The least-privilege correction is to
 copy the already-recorded exact key manifest into each builder's authorized run prefix before
 payload release. No IAM capability changes.
+
+The third attempt proved the run manifest itself readable but confirmed the role cannot read source
+objects outside `parallax/cloud-builder/*`. It also ended before image pull. The final containment
+pattern is therefore controller-side S3-to-S3 copying of exactly the manifest's 271 objects into
+`<run>/source/` before release. The worker can list/read only its existing authorized namespace and
+must byte-compare expected versus observed relative path lists before it hashes or builds anything.

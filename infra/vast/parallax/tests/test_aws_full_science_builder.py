@@ -14,8 +14,9 @@ def test_full_science_builder_is_syntax_valid_and_immutable():
     assert 'test "$(find . -type f | wc -l)" -eq 271' in text
     assert 'test "$(wc -l < "$BUILD/source-keys.txt")" -eq 271' in text
     assert '"s3://${BUCKET}/${PREFIX}/source-keys.txt"' in text
-    assert "--recursive" not in text
+    assert '"s3://${BUCKET}/${PREFIX}/source/" "$BUILD/source/" --recursive' in text
     assert "list-objects" not in text
+    assert 'cmp "$BUILD/expected-source-paths.txt" "$BUILD/observed-source-paths.txt"' in text
     assert "source-sha256sums.txt" in text
 
 

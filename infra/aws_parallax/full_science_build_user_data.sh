@@ -66,13 +66,10 @@ systemctl enable --now docker
 mkdir -p "$BUILD/source"
 aws s3 cp "s3://${BUCKET}/${PREFIX}/source-keys.txt" "$BUILD/source-keys.txt" --region "$REGION"
 test "$(wc -l < "$BUILD/source-keys.txt")" -eq 271
-while IFS= read -r key; do
-  relative="${key#${SOURCE_PREFIX}/}"
-  test "$relative" != "$key"
-  case "/${relative}/" in *"/../"*) exit 65 ;; esac
-  mkdir -p "$BUILD/source/$(dirname "$relative")"
-  aws s3 cp "s3://${BUCKET}/${key}" "$BUILD/source/${relative}" --region "$REGION"
-done < "$BUILD/source-keys.txt"
+aws s3 cp "s3://${BUCKET}/${PREFIX}/source/" "$BUILD/source/" --recursive --region "$REGION"
+sed "s#^${SOURCE_PREFIX}/##" "$BUILD/source-keys.txt" | LC_ALL=C sort > "$BUILD/expected-source-paths.txt"
+find "$BUILD/source" -type f -printf '%P\n' | LC_ALL=C sort > "$BUILD/observed-source-paths.txt"
+cmp "$BUILD/expected-source-paths.txt" "$BUILD/observed-source-paths.txt"
 cd "$BUILD/source"
 find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$BUILD/source-sha256sums.txt"
 test "$(find . -type f | wc -l)" -eq 271
