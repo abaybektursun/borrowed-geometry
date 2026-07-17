@@ -139,6 +139,22 @@ def test_official_template_worker_create_preserves_template_launch_mode():
     assert "--onstart-cmd" not in arguments
 
 
+def test_managed_template_can_override_only_the_exact_worker_image():
+    image = "registry.example/runtime@sha256:" + "a" * 64
+    spec = {
+        "h100_disk_gb": 32,
+        "worker_template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+        "worker_template_image_override": True,
+        "worker_image": image,
+    }
+    arguments = _worker_create_arguments(spec, run_id="override-v1")
+    assert arguments[:4] == [
+        "--template_hash", "a49dfc59f765f8c5b9c1e0c3a318a486", "--image", image,
+    ]
+    assert "--onstart-cmd" not in arguments
+    assert "--ssh" not in arguments and "--direct" not in arguments
+
+
 def test_private_create_failure_never_discloses_registry_secret():
     secret = "do-not-log-this-secret"
     completed = subprocess.CompletedProcess([], 2, b"", b"provider detail")

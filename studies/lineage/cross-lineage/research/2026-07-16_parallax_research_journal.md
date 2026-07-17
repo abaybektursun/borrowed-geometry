@@ -984,3 +984,21 @@ failed across custom and stock digests; the managed official-template constructi
 gate must therefore run cheaply on non-H100: inherit the GREEN official launch mode while overriding
 only its image with the exact private full runtime plus ephemeral ECR login. No raw image-mode H100
 retry and no science are authorized.
+
+## 2026-07-17 06:12 UTC — Managed-template private-runtime gate frozen
+
+The highest-leverage remaining launch variable is now isolated on the cheapest suitable non-H100.
+The worker inherits the exact GREEN official NVIDIA CUDA template hash and overrides only its image
+with the immutable 4.34 GB private ECR runtime. Registry credentials come ephemerally from literal
+AWS profile `fuelos` in `us-east-1`; they are neither written to a spec nor persisted on either
+instance. The managed startup script, Jupyter+SSH launch mode, and direct-access settings remain
+untouched.
+
+A read-only all-region query found 84 CUDA-13 nonresearch candidates. The literal cheapest at query
+time is an RTX 3060 in Romania at $0.05393/h, below the frozen $0.08/h ceiling. The gate disables
+CUDA and permits only the three deterministic plant artifacts, exactly 2,752,649 bytes. It reads no
+model, dataset, task, or science input. Provider loading is bounded at 600 seconds; after readiness,
+the worker has a 60-second pre-arm ceiling, 30-second runtime, and 140-second hard stop. There is one
+authorization and no retry. A pass authorizes only the same tiny construction on H100; a fail stops
+before H100. The implementation and exact spec/job validate, 174/174 tests pass, and the Vast
+account is zero before launch.
