@@ -1,0 +1,74 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_h100_managed_runtime_override_v1_inspection_inspect.json",
+  "authorization_claim_sha256": "873653d3652c35831f47469fbe19fd53fdfc7d0aac673d551ad0d0f48b633bdf",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 3,
+  "expected_artifact_errors": [],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45146710,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 1376256,
+        "path": "live-plant/step-0.bin",
+        "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"
+      },
+      {
+        "bytes": 1376256,
+        "path": "live-plant/step-1.bin",
+        "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"
+      },
+      {
+        "bytes": 142,
+        "path": "live-plant/result.json",
+        "sha256": "b2ec9bc5d452f73735a7980dbec6292937f5fc42d1fb7aed74ab0cf9210df5b7"
+      }
+    ],
+    "retrieved_bytes": 2752654,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "ed86d3a5c014f55769bf0f596b7a38aae2042fcb84e5392b2ba5ac73a6788d21",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 39.479187833028845,
+    "gateway_label": "parallax-guard-inspect-parallax-h100-managed-runtime-override-v1",
+    "run_id": "inspect-parallax-h100-managed-runtime-override-v1",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "2fa71cfb9595ca9ba55d4181474d2b4eaf332a724c9c66025e4945c721850e8a",
+  "reattach_verification_sha256": "ee0466764635b4a73b063492297421973233dc59e64323bb85d162689c2b6f68",
+  "receipt_sha256": "3aadb0f5f3b7f9ae6a932cfb095e8db75b91b6be2aac605be54784bf59c13d48",
+  "run_id": "parallax-h100-managed-runtime-override-v1",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "verification_errors": [],
+  "volume_id": 45042496
+}

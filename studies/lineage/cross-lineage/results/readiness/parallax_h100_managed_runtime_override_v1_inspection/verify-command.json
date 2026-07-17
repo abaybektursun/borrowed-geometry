@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"errors\": [], \"manifest_sha256\": \"2fa71cfb9595ca9ba55d4181474d2b4eaf332a724c9c66025e4945c721850e8a\", \"previous_manifest_sha256\": null, \"receipt_sha256\": \"3aadb0f5f3b7f9ae6a932cfb095e8db75b91b6be2aac605be54784bf59c13d48\", \"run_id\": \"parallax-h100-managed-runtime-override-v1\", \"schema_version\": 1, \"status\": \"GREEN\", \"upload_journal_sha256\": \"e2b8b0fe388fa98396b1fdf5c725f53fedb513d3a2a88c1ec25225c5766895bd\", \"volume_reattach_verified\": true}\n"
+}

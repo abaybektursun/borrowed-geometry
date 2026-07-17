@@ -932,6 +932,21 @@ pre-arm time is 60 seconds, runtime 30 seconds, and worker hard stop 140 seconds
 only the H100 network-rate gate; a fail stops before download or science. No retry exists. The exact
 spec and job validate, 174/174 tests pass, and the Vast account is zero.
 
+## 2026-07-17 06:47 UTC — Paired H100 composition gate GREEN
+
+The decisive paired test passed. On machine 141956—the exact H100 host where the private runtime
+previously exited before SSH under raw `--image --ssh --direct` mode—the managed template plus the
+same immutable private digest reached SSH and passed all five required commands. The tiny job exited
+at 7.27 seconds; 2,752,654 exact bytes were durable at 12.08 seconds; the complete lifecycle ended
+at 13.36 seconds. STOP and DESTROY succeeded on attempt one. Independent volume reattachment found
+3/3 artifacts, zero errors, and final account zero. GPU work remained zero.
+
+This is stronger than an across-host comparison: hardware and image recur, while launch construction
+changes. The raw launch construction is therefore the causal pre-SSH failure boundary. The exact
+runtime path needed for research is now operational on H100. The pre-registered next gate is the
+842,380,992-byte S3 rate probe on this managed construction; only its 300-second projection boundary
+can authorize a full input mirror.
+
 The selected US H100 PCIe pulled the full pinned runtime image but never opened either published SSH
 endpoint; Vast then moved it to terminal `exited` during worker qualification. The launcher never
 released GPU work or the S3 download, destroyed both gateway and worker, and proved final account

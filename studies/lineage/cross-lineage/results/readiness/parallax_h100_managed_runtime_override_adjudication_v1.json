@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T06:47:00Z",
+  "program": "parallax",
+  "status": "GREEN_H100_MANAGED_PRIVATE_RUNTIME_COMPATIBLE",
+  "scientific_result": false,
+  "paired_machine_result": {
+    "machine_id": 141956,
+    "gpu_name": "H100 PCIE",
+    "raw_private_runtime_launch": "FAILED_BEFORE_SSH",
+    "managed_template_same_private_runtime_launch": "GREEN_SSH_AND_LIFECYCLE",
+    "changed_variable": "launch_mode_construction",
+    "interpretation": "raw_image_ssh_direct_construction_is_the_CAUSAL_failure_boundary"
+  },
+  "worker": {"instance_id": 45146366, "hourly_price_usd": 1.968888888888889, "capability_preflight": "GREEN_5_OF_5", "gpu_work_executed": false},
+  "lifecycle": {
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 7.273056637495756,
+    "durability_proven_elapsed_seconds": 12.07909158244729,
+    "complete_lifecycle_elapsed_seconds": 13.364515295252204,
+    "post_job_finalization_seconds": 4.806034944951534,
+    "artifact_count": 3,
+    "artifact_bytes": 2752654,
+    "manifest_errors": 0,
+    "stop_attempts": 1,
+    "destroy_attempts": 1,
+    "volume_reattach_verified": true,
+    "final_active_instances": 0
+  },
+  "evidence": {
+    "launch": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_managed_runtime_override_v1_launch.json", "sha256": "b2ea4509cbbbcbf6ab0bc7dc1f79efa9cb4bf78011601ca1c58afbee3de25c51"},
+    "inspection": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_managed_runtime_override_v1_inspection/inspection.json", "sha256": "35440255027d63c45d582c2b92b3f1d929ebea964bbecef98a263b536265e1b2"},
+    "receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_managed_runtime_override_v1_inspection/receipt.json", "sha256": "3aadb0f5f3b7f9ae6a932cfb095e8db75b91b6be2aac605be54784bf59c13d48"},
+    "manifest": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_managed_runtime_override_v1_inspection/manifest.json", "sha256": "2fa71cfb9595ca9ba55d4181474d2b4eaf332a724c9c66025e4945c721850e8a"},
+    "reattach": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_managed_runtime_override_v1_inspection/reattach-verification.json", "sha256": "ee0466764635b4a73b063492297421973233dc59e64323bb85d162689c2b6f68"}
+  },
+  "next_gate": "RUN_THE_FROZEN_842380992_BYTE_H100_S3_RATE_PROBE_USING_THIS_EXACT_MANAGED_TEMPLATE_PRIVATE_RUNTIME_CONSTRUCTION",
+  "promotion_boundary": "RATE_AT_OR_ABOVE_FROZEN_300_SECOND_PROJECTION_BOUNDARY_AUTHORIZES_FULL_INPUT_MIRROR_DESIGN; FAILURE_KILLS_S3_DIRECT_PATH"
+}
