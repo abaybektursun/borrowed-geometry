@@ -2710,8 +2710,24 @@ def launch(
     _validate_paid_target(spec, volume_id=volume_id)
     authorization_claim = _claim_one_shot_authorization(root=root, spec_path=spec_path, spec=spec, mode="launch")
     run_id = str(job_spec["run_id"])
-    market = select_live_offers(spec=spec, volume_id=volume_id)
-    _enforce_market_budget(spec, market)
+    try:
+        market = select_live_offers(spec=spec, volume_id=volume_id)
+        _enforce_market_budget(spec, market)
+    except Exception as error:
+        atomic_json(output, {
+            "schema_version": 1,
+            "status": "RED_PRECREATE_ACCOUNT_ZERO",
+            "run_id": run_id,
+            "stage": "LIVE_MARKET_SELECTION_AND_BUDGET",
+            "failure": {"type": type(error).__name__, "message": str(error)[:1000]},
+            "authorization_claim": str(authorization_claim),
+            "authorization_claim_sha256": sha256_file(authorization_claim),
+            "created_instance_ids": [],
+            "gpu_work_released": False,
+            "automatic_retry": False,
+            "final_account_audit": _wait_account_zero(),
+        })
+        raise
     market_path = output.with_name(output.stem + ".market.json")
     atomic_json(market_path, market)
     gateway_offer_id = int(market["selected_gateway"]["id"])

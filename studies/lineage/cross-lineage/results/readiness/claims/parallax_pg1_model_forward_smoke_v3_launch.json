@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-pg1-model-forward-smoke-v3",
+  "created_utc": "2026-07-17T08:27:32.465159+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v83.json",
+  "lifecycle_spec_sha256": "9e179b4e086f4839b094424ea9bef440526d91666287b3f5d17afda49a6c413c",
+  "mode": "launch",
+  "pid": 59186,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

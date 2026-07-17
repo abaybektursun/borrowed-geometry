@@ -1202,3 +1202,11 @@ bytes, GPU work, or data and destroyed both instances; final account audit is ze
 consecutive supply/bootstrap VOID, not a model-smoke result. One final v3 may exclude the two failed
 offers/host under a fresh all-region cheapest-compatible read. A third identical boundary stops
 paid retries pending an external supply change.
+
+The final v3 stopped before creating even the gateway: the fresh live cheapest compatible H100 was
+$2.14222/h, above the frozen $2.10/h ceiling. The one-shot claim was consumed, no instance or secret
+was created, and the account remained zero. Across v1–v3 the repeated boundary is current Vast H100
+supply/bootstrap, not model execution: unavailable offer, provider-loading timeout, then price
+ceiling. Paid retries are stopped pending supply change. A controller gap was also closed: future
+post-claim market/budget failures now atomically persist a pre-create RED receipt with account audit,
+rather than relying on terminal output. Confirmation remains sealed.
