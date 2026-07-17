@@ -412,3 +412,41 @@ Evidence:
 - `config/parallax_runtime_image_probe_job_v4.json`
 - `config/parallax_vast_lifecycle_spec_v37.json`
 - `config/parallax_execution_freeze_v56.json`
+
+## 2026-07-17 00:52 UTC — compact runtime v4 adjudicated: CUDA user-space closure missing
+
+Status: `RED_RUNTIME_INCOMPATIBLE_MISSING_CUDA_USERSPACE_LIBRARIES`
+
+V4 crossed every controller gate and executed on a cheapest qualifying non-H100 RTX A2000. The
+exact private image became runnable and all five required commands were present. Pillow 12.2.0,
+Transformers 5.5.4, PyYAML 6.0.3, and safetensors 0.8.0 imported at exact versions. Torch failed
+at dynamic link time because `libcublasLt.so` was absent; PEFT and the PaliGemma class import then
+failed through Torch. CUDA availability/autograd were therefore not reached. This establishes the
+boundary cleanly: Vast supplies the NVIDIA driver but does not supply the CUDA user-space closure
+deliberately omitted from the compact image.
+
+The probe loaded no model or data and made no job network reads. It finished in 3.20 seconds;
+durability was proven at 6.66 seconds and the entire worker lifecycle completed in 8.15 seconds.
+The single 3,026-byte result was atomically mirrored, manifest-bound, and journaled before STOP;
+STOP and DESTROY each succeeded on the first attempt. This is the first direct live proof that the
+new lifecycle eliminates idle GPU tail after a terminal result.
+
+The first volume-inspection attempt hit a provider `no space left on device` error before SSH and
+was interrupted immediately instead of waiting out its bootstrap bound. The volume was preserved
+and Vast returned to zero. The redesigned inspection used the exact 1.313 GB stock image and a
+20 GB gateway disk. It retrieved `probe.json` with exact size and SHA-256 checks and again returned
+Vast to zero. Its generic wrapper status is RED only because a compatibility probe has no
+precomputable expected bytes and the generic verifier labels the real artifact “unexpected”; the
+probe, durability receipt, manifest, and local retrieval are independently hash-verified.
+
+Execution freeze v60 revokes every paid Vast path. Before another probe, the exact minimum CUDA
+13 user-space dependency closure must be resolved and built on bounded AWS CPU using `fuelos`.
+No H100, model, dataset, training, or scientific run is authorized.
+
+Evidence:
+
+- `results/readiness/parallax_runtime_image_probe_v4_red.json`
+- `results/readiness/parallax_runtime_image_probe_v4_inspection_v2/artifacts/runtime-probe/probe.json`
+- `results/readiness/parallax_runtime_image_probe_v4_inspection_v2/receipt.json`
+- `results/readiness/parallax_runtime_image_probe_v4_inspection_v2/manifest.json`
+- `config/parallax_execution_freeze_v60.json`

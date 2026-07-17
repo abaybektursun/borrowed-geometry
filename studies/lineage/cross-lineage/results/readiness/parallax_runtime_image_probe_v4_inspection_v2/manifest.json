@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-07-17T00:39:21.596154+00:00",
+  "entries": [
+    {
+      "bytes": 3026,
+      "path": "runtime-probe/probe.json",
+      "sha256": "a8a43c1919f99d5b82cc2a747202c547ca8f1e1f8d6648937c2dca5331194a3f"
+    }
+  ],
+  "entry_count": 1,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-runtime-image-probe-v4",
+  "total_bytes": 3026
+}

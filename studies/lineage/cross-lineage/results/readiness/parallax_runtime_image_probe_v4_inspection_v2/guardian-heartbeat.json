@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 45.59098998084664,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-runtime-image-probe-v4",
+  "status": "WATCHING",
+  "wall_time_unix": 1784248766.6018062,
+  "worker_id": 45129077
+}

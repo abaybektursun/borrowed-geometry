@@ -1,0 +1,9 @@
+{
+  "reason": "durability_green_stop_intent",
+  "run_id": "parallax-runtime-image-probe-v4",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "wall_time_unix": 1784248767.7340596,
+  "worker_id": 45129077,
+  "worker_label": "parallax-worker-parallax-runtime-image-probe-v4"
+}

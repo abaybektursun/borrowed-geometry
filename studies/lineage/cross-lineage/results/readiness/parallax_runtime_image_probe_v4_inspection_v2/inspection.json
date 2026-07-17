@@ -1,0 +1,67 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v4_inspect_attempt_2.json",
+  "authorization_claim_sha256": "238f1b01aa100bf46ad9b30fc149d4fc6cc1d3e4cf4264e136f419efef3ad568",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 0,
+  "expected_artifact_errors": [
+    "unexpected artifacts: runtime-probe/probe.json"
+  ],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45129517,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 3026,
+        "path": "runtime-probe/probe.json",
+        "sha256": "a8a43c1919f99d5b82cc2a747202c547ca8f1e1f8d6648937c2dca5331194a3f"
+      }
+    ],
+    "retrieved_bytes": 3026,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "478e7c58f6f95e0393ff33c9e000793e64f1da4317102f07def20315c42f2d24",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 66.88913954194868,
+    "gateway_label": "parallax-guard-inspect-parallax-runtime-image-probe-v4",
+    "run_id": "inspect-parallax-runtime-image-probe-v4",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "60a365110805a3620541754452b2fc7f95586e5e630f765cc8b49eaf41458403",
+  "reattach_verification_sha256": null,
+  "receipt_sha256": "27fc8d60c35ecfa620206f6c1e9d822f10e8b0d97cc9ed0cb8e153a04d0933ac",
+  "run_id": "parallax-runtime-image-probe-v4",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "RED",
+  "verification_errors": [
+    "reattach verification command produced no packet"
+  ],
+  "volume_id": 45042496
+}
