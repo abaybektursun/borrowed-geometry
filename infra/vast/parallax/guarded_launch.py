@@ -28,6 +28,7 @@ from typing import Any
 from .artifacts import atomic_json, sha256_file
 from .cache_audit import validate_audit_spec
 from .task_cache_job import validate_task_cache_spec
+from .input_staging_rehearsal import StagingError, validate_staging_job_spec
 from .lifecycle_supervisor import (
     API_BASE,
     LifecycleError,
@@ -45,9 +46,11 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/audit_task_bank.py",
     "infra/vast/parallax/materialize_tasks.py",
     "infra/vast/parallax/task_cache_job.py",
+    "infra/vast/parallax/input_staging_rehearsal.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
     "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
+    "studies/lineage/cross-lineage/config/parallax_input_staging_job_v1.json",
 )
 
 SCOPED_LIFECYCLE_PERMISSIONS = {
@@ -1096,6 +1099,48 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             minimum_cuda = float(spec.get("nonresearch_min_cuda", 0.0))
             if not 13.0 <= minimum_cuda <= 14.0:
                 raise LifecycleError("CUDA 13 runtime probe must bind a compatible host-driver floor")
+        if spec.get("scope") == "pg1_input_staging_rehearsal_only":
+            if spec.get("lifecycle_worker_kind") != "non_h100" or spec.get("h100_research_authorized") is True:
+                raise LifecycleError("input staging rehearsal must use a non-H100 worker")
+            market_binding = spec.get("required_market_preflight", {})
+            market_path = root / str(market_binding.get("path", ""))
+            if not market_path.is_file() or sha256_file(market_path) != market_binding.get("sha256"):
+                raise LifecycleError("input staging lacks exact read-only market preflight")
+            market = json.loads(market_path.read_text(encoding="utf-8"))
+            selected_worker = market.get("selected_worker", {})
+            selected_gateway = market.get("selected_gateway", {})
+            if (
+                market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or int(market.get("worker_candidate_count", 0)) < 1
+                or "H100" in str(selected_worker.get("gpu_name", "")).upper()
+                or float(selected_worker.get("cuda_max_good", 0)) < float(spec.get("nonresearch_min_cuda", 0))
+                or float(selected_worker.get("dph_total", float("inf"))) > float(spec.get("worker_price_ceiling_dph", 0))
+                or float(selected_gateway.get("dph_total", float("inf"))) > float(spec.get("gateway_price_ceiling_dph", 0))
+            ):
+                raise LifecycleError("input staging read-only market preflight is not suitable")
+            for binding in spec.get("required_input_evidence", []):
+                path = root / str(binding.get("path", ""))
+                if not path.is_file() or sha256_file(path) != binding.get("sha256"):
+                    raise LifecycleError("input staging readiness evidence is missing or changed")
+            if len(spec.get("required_input_evidence", [])) < 2:
+                raise LifecycleError("input staging readiness evidence is incomplete")
+            task_receipt = json.loads(
+                (root / spec["required_input_evidence"][0]["path"]).read_text(encoding="utf-8")
+            )
+            cache_audit = json.loads(
+                (root / spec["required_input_evidence"][1]["path"]).read_text(encoding="utf-8")
+            )
+            if (
+                task_receipt.get("status") != "GREEN"
+                or task_receipt.get("final_root") != "/volume/parallax/task-cache/parallax_tasks_v1"
+                or task_receipt.get("verification", {}).get("failed") != []
+                or cache_audit.get("status") != "GREEN"
+                or int(cache_audit.get("file_count", 0)) != 12
+                or int(cache_audit.get("verified_bytes", 0)) != 11_715_866_017
+                or cache_audit.get("final_account_audit", {}).get("active_instances") != 0
+            ):
+                raise LifecycleError("input staging readiness evidence is not GREEN and exact")
         loading_seconds = int(spec.get("policy", {}).get("maximum_provider_loading_seconds", 0))
         if not 60 <= loading_seconds <= 3600:
             raise LifecycleError("paid lifecycle spec must bound the unbilled provider loading phase")
@@ -1491,6 +1536,18 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
         sentinels = set(job_spec.get("runtime", {}).get("required_sentinels", []))
         if not sentinels or not sentinels.issubset(expected):
             raise LifecycleError("every lifecycle sentinel must have frozen expected bytes")
+    if job_spec.get("scope") == "pg1_input_staging_rehearsal_only":
+        try:
+            validate_staging_job_spec(job_spec)
+        except (StagingError, ValueError, TypeError, KeyError) as error:
+            raise LifecycleError(f"input staging job is invalid: {error}") from error
+        bindings = job_spec.get("source_bindings")
+        if not isinstance(bindings, list) or len(bindings) < 5:
+            raise LifecycleError("input staging source bindings are incomplete")
+        for binding in bindings:
+            path = root / str(binding.get("path", ""))
+            if not path.is_file() or sha256_file(path) != binding.get("sha256"):
+                raise LifecycleError("input staging source binding is missing or changed")
     return job_spec
 
 

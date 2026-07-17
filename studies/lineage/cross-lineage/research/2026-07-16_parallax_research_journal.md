@@ -687,3 +687,23 @@ receipt-triggered STOP path fired, STOP preceded DESTROY, and the final Vast acc
 The gateway GPU remained unused; no worker, model, training, confirmation evaluation, or scientific
 invocation occurred. This closes task input identity. The remaining pre-H100 blocker is a bounded
 gateway-to-worker staging rehearsal using a cheap non-H100 worker; H100 remains NO-GO.
+
+## 2026-07-17 04:05 UTC — First-cell staging plan audited and frozen
+
+The staging audit caught a firewall mistake before rental: transferring the newly durable full task
+bank would put confirmation-capable files on accelerator scratch. The frozen rehearsal instead
+routes the canonical compact JSONL by the `split` field without deserializing confirmation prompts or
+targets, emits all 3,072 train/discovery rows, and copies only the exact 120 bean images registered
+for the PG1 optimizer-scale panel. `items.jsonl`, `confirmation.sha256`, and every confirmation image
+are structurally forbidden from the package.
+
+The other payload is exactly the 12-file, 11,715,866,017-byte PaliGemma-1 snapshot re-audited in
+`parallax-pg1-cache-audit-v2`. The gateway will dereference cache symlinks during direct rsync; the
+worker then verifies the exact file set, sizes, and SHA-256 values before publishing a small atomic
+result. No worker command can load the model or run GPU work. The result is mirrored to the volume
+before STOP and DESTROY, and both independent lifecycle deadmen remain armed.
+
+A read-only all-region market preflight found 77 eligible CUDA-13 non-H100 workers. The literal
+cheapest was an RTX A2000 at $0.0552963/h; the unique volume gateway was $0.1016296/h. Runtime is
+hard-capped at 2,400 seconds with no retry. All 140 lifecycle and staging tests pass, including the
+physical confirmation-exclusion fixture. H100 remains NO-GO.
