@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-07-17T07:52:50.490610+00:00",
+  "entries": [
+    {
+      "bytes": 3472,
+      "path": "cache-hydration/result.json",
+      "sha256": "fc69d817baef1a1525e9d23de33c5e663b0703b6109cb547667bfc183c0e1bc4"
+    }
+  ],
+  "entry_count": 1,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-pg1-h100-s3-hydration-v1",
+  "total_bytes": 3472
+}

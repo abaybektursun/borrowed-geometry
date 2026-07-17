@@ -1158,3 +1158,18 @@ the literal cheapest is the previously controlled H100 PCIe machine 141956 at $1
 managed-template/private-runtime construction already passed on that machine. The H100 window is
 600 seconds, hard STOP is 700 seconds, GPU visibility is disabled, and no model load, task data,
 confirmation item, science item, or retry is permitted. The Vast account is zero before release.
+
+## 2026-07-17 07:58 UTC — Full H100 hydration GREEN in 140.66 seconds
+
+The exact H100 gate hydrated all 12 immutable PG1 versions and 11,715,866,017 bytes into the frozen
+Hugging Face snapshot path in 140.66 seconds (79.43 MiB/s aggregate). Every per-file size, SHA-256,
+and version matched, and the whole snapshot became visible only through the final atomic rename.
+This clears the frozen 300-second input boundary with more than half the window remaining.
+
+The foreground job finished at 145.90 seconds, durability was proven at 148.17 seconds, and the
+complete lifecycle ended at 149.68 seconds. STOP and DESTROY each succeeded on attempt one. A
+separate volume reattachment reproduced the one 3,472-byte receipt and its manifest hash; the
+inspection and independent account query are GREEN with zero active Vast instances. H100 GPU work,
+model loads, confirmation and science items, AWS credentials, URL persistence, and retries were all
+zero. This authorizes only a separately frozen tiny model-load plus one-item confirmation gate—not
+the science matrix.

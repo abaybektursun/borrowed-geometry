@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX H100 hydration gate passed</title>
+  <desc id="desc">The full PG1 cache reached H100 scratch, was verified, made durable, and all compute shut down.</desc>
+  <rect width="1200" height="675" fill="#08141a"/>
+  <text x="70" y="75" fill="#f3fcf8" font-family="system-ui,sans-serif" font-size="38" font-weight="750">Full PG1 → H100 hydration is GREEN</text>
+  <text x="70" y="115" fill="#9cb8ad" font-family="system-ui,sans-serif" font-size="18">The real topology now works end-to-end—without loading the model</text>
+  <rect x="70" y="165" width="310" height="320" rx="22" fill="#102631" stroke="#315969"/>
+  <text x="100" y="210" fill="#d9edf3" font-family="system-ui,sans-serif" font-size="22" font-weight="700">Immutable S3</text>
+  <text x="100" y="270" fill="#ffffff" font-family="system-ui,sans-serif" font-size="36" font-weight="750">12 versions</text>
+  <text x="100" y="315" fill="#b4ccd5" font-family="system-ui,sans-serif" font-size="20">11.716 GB exact</text>
+  <text x="100" y="375" fill="#70e3aa" font-family="system-ui,sans-serif" font-size="17">✓ version-bound URLs</text>
+  <text x="100" y="410" fill="#70e3aa" font-family="system-ui,sans-serif" font-size="17">✓ no cloud credentials sent</text>
+  <path d="M402 325 H485" stroke="#72b99a" stroke-width="5" marker-end="url(#a)"/>
+  <text x="414" y="300" fill="#a9c9bb" font-family="system-ui,sans-serif" font-size="15">3 streams</text>
+  <rect x="500" y="165" width="310" height="320" rx="22" fill="#123526" stroke="#4bd792" stroke-width="2"/>
+  <text x="530" y="210" fill="#ddf9e9" font-family="system-ui,sans-serif" font-size="22" font-weight="700">H100 scratch</text>
+  <text x="530" y="270" fill="#77edaf" font-family="system-ui,sans-serif" font-size="40" font-weight="800">140.66 s</text>
+  <text x="530" y="315" fill="#c1ead3" font-family="system-ui,sans-serif" font-size="20">79.43 MiB/s</text>
+  <text x="530" y="375" fill="#9fe9bf" font-family="system-ui,sans-serif" font-size="17">✓ 12 hashes exact</text>
+  <text x="530" y="410" fill="#9fe9bf" font-family="system-ui,sans-serif" font-size="17">✓ atomic snapshot publish</text>
+  <path d="M832 325 H915" stroke="#72b99a" stroke-width="5" marker-end="url(#a)"/>
+  <rect x="930" y="165" width="200" height="320" rx="22" fill="#102631" stroke="#315969"/>
+  <text x="960" y="210" fill="#d9edf3" font-family="system-ui,sans-serif" font-size="22" font-weight="700">Teardown</text>
+  <circle cx="1030" cy="310" r="64" fill="#164b35" stroke="#70e3aa" stroke-width="4"/>
+  <path d="M995 310 l23 23 46-52" fill="none" stroke="#8af0ba" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="968" y="415" fill="#c7ead6" font-family="system-ui,sans-serif" font-size="17">STOP 1/1</text>
+  <text x="968" y="445" fill="#c7ead6" font-family="system-ui,sans-serif" font-size="17">DESTROY 1/1</text>
+  <rect x="70" y="535" width="1060" height="84" rx="16" fill="#111f2a" stroke="#29404b"/>
+  <text x="95" y="570" fill="#eff8f4" font-family="system-ui,sans-serif" font-size="19" font-weight="700">Science remains locked</text>
+  <text x="95" y="600" fill="#abc1b8" font-family="system-ui,sans-serif" font-size="16">Next: tiny model load + one confirmation item. This gate used 0 GPU work, 0 model loads, and ended with 0 Vast instances.</text>
+  <defs><marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12 Z" fill="#72b99a"/></marker></defs>
+</svg>
