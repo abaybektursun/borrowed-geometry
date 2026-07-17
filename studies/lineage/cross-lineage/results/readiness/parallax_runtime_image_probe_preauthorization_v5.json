@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:24:00Z",
+  "program": "parallax",
+  "stage": "runtime_image_probe_v5_preauthorization",
+  "status": "GREEN_FOR_ONE_CHEAP_NON_H100_BOUNDED_GPU_CAPABILITY_SMOKE",
+  "scientific_claim": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "verification": {
+    "parallax_vast_tests": "GREEN_122_PASSED",
+    "v13_lifecycle_normal_and_reattach": "GREEN",
+    "bounded_local_retrieval": "GREEN_PLANTED",
+    "upload_journal_and_manifest_rotation": "GREEN_PLANTED",
+    "structured_capability_failure_packet": "GREEN_PLANTED_ACCOUNT_ZERO",
+    "ephemeral_private_registry_auth": "GREEN_FUELOS_ONLY_NO_SECRET_PERSISTENCE",
+    "exact_full_runtime_render_and_command_compile": "GREEN_REGRESSION_TESTED",
+    "production_shared_runtime_contract_builder_and_validator": "GREEN_EXACT_V5_COMPLETE_CONTRACT",
+    "exact_image_registry_manifest": "GREEN_AMD64_SHA256_SPLIT_LAYER",
+    "host_driver_floor": "GREEN_CUDA_MAX_GOOD_AT_LEAST_13",
+    "one_shot_claim_absent": true,
+    "cpu_build_smoke": "GREEN_PIP_CHECK_IMPORTS_AND_AUTOGRAD"
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v40.json",
+      "sha256": "9a95e360b26c0cf11a1b73df4cdf3ff3ac8e2638f41c2d82ed4f6bb6e9b3945f"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v5.json",
+      "sha256": "b75ec638377bc6793a87b42a17b6ecaa2072f2d8a547874ab4379c8b3fb7a996"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_market_preflight_v5.json",
+      "sha256": "c81320648624d3b73351e8e968818609e88e06a674dd58063929f657d67a51fa"
+    },
+    "image_registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_cuda13_ecr_registry_v1.json",
+      "sha256": "f13a1439cab6cd2ce870c708f70157e1e859673847076b20802ed3f8f5af5a2b"
+    },
+    "v13_green_lifecycle": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_green.json",
+      "sha256": "35ae49a4f5b905b8e3bae2a0feacd886e6df450151018a5a0f04d4575611c852"
+    }
+  },
+  "image_audit": {
+    "worker_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+    "architecture": "amd64",
+    "compressed_bytes": 4133936899,
+    "live_commands_checked_before_release": [
+      "bash",
+      "python3",
+      "rsync",
+      "ssh",
+      "sha256sum"
+    ],
+    "live_imports_checked_by_job": [
+      "torch",
+      "transformers",
+      "peft",
+      "PIL",
+      "yaml",
+      "safetensors"
+    ],
+    "model_class_imports_without_weights": [
+      "AutoProcessor",
+      "PaliGemmaForConditionalGeneration",
+      "LoraConfig",
+      "TaskType"
+    ],
+    "unpacked_bytes": 8660570882,
+    "layer_count": 60,
+    "largest_incremental_layer_bytes": 423744250
+  },
+  "market_audit": {
+    "selection": "literal_cheapest_suitable_cuda_compatible_nonresearch_worker_all_regions_at_query_time",
+    "selected_worker_offer_id_at_preflight": 26497017,
+    "selected_worker_gpu": "RTX A2000",
+    "selected_worker_cuda_max_good": 13,
+    "selected_worker_dph": 0.061481481481481484,
+    "launch_requeries_market_inside_guarded_launcher": true
+  },
+  "rental_cost_bounds_excluding_variable_bandwidth": {
+    "worker_price_ceiling_dph": 0.08,
+    "worker_prearm_ceiling_usd": 0.0013333333333333333,
+    "worker_hard_stop_ceiling_usd": 0.0033333333333333335,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_ttl_seconds": 1350,
+    "gateway_ceiling_usd": 0.05625,
+    "combined_ceiling_usd": 0.059583333333333335
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "H100": false,
+    "training": false,
+    "science": false,
+    "host_driver_compatible_with_candidate_cuda": true,
+    "only_gpu_work": "TWO_ELEMENT_TENSOR_FORWARD_BACKWARD_AND_SYNCHRONIZE",
+    "only_question": "DOES_THE_CORRECTED_CUDA13_IMAGE_LOAD_AND_LINK_ON_VAST",
+    "automatic_retry": false,
+    "worker_disk_margin_over_compressed_plus_unpacked_bytes": 7205496209
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v5_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_CHEAP_NON_H100_TINY_GPU_NO_MODEL_NO_DATA_RUNTIME_IMAGE_PROBE"
+}

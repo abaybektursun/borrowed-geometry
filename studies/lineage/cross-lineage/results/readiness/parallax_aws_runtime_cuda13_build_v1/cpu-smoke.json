@@ -1,0 +1,1 @@
+{"autograd_gradient": 4.0, "cuda_available": false, "paligemma_class": "PaliGemmaForConditionalGeneration", "peft": "0.19.1", "status": "GREEN_CPU_IMPORT_AND_AUTOGRAD", "torch": "2.13.0+cu130", "torch_cuda": "13.0", "transformers": "5.5.4"}

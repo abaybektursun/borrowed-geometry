@@ -469,3 +469,24 @@ The closure is frozen in `infra/vast/parallax/cuda13_torch_closure.lock`. The co
 installs one large wheel per layer and must pass strict `pip check`, Torch/Transformers/PEFT and
 PaliGemma imports, CUDA build-version inspection, and CPU autograd. This does not authorize H100,
 model/data access, or a scientific claim.
+
+## 2026-07-17 01:19 UTC — corrected CUDA 13 runtime built, smoked, scanned, and published
+
+Status: `GREEN_REGISTRY_BUILD_PENDING_VAST_GPU_LINKAGE`
+
+The corrected image passed strict `pip check`, imported Torch 2.13.0+cu130, Transformers 5.5.4,
+PEFT 0.19.1, and `PaliGemmaForConditionalGeneration`, and returned the expected gradient 4.0 from
+a CPU autograd smoke. It is immutably published at
+`sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0`.
+
+The registry reports 4,133,936,899 compressed bytes across 60 layers. The 22 incremental layers
+total 2,208,274,776 bytes and their largest is 423,744,250 bytes, so the resolved closure did not
+recreate the rejected multi-gigabyte monolithic layer. Basic scanning completed with 80 critical,
+257 high, 314 medium, 20 low, and 5 undefined findings—the same inherited/unadjudicated counts as
+the compact predecessor. No security claim is made.
+
+All build evidence reached versioned S3 before termination. The CPU builder exited zero, EC2 now
+reports terminated, the independent reaper was removed afterward, and active PARALLAX AWS compute
+is zero. The remaining question is narrowly bounded: can this exact digest link and execute one
+two-element CUDA autograd operation on a cheap non-H100 Vast worker? No H100, weights, data,
+training, or scientific run is authorized by this build result.
