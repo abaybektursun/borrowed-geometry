@@ -1111,7 +1111,7 @@ authorization and no retry. A pass authorizes only the same tiny construction on
 before H100. The implementation and exact spec/job validate, 174/174 tests pass, and the Vast
 account is zero before launch.
 
-## 2026-07-17 07:40 UTC — Batch mirror rehearsal GREEN; full PG1 mirror frozen
+## 2026-07-17 07:29 UTC — Batch mirror rehearsal GREEN; full PG1 mirror frozen
 
 The corrected gateway-only rehearsal mirrored every non-weight PG1 cache file: nine files and
 21,918,641 exact bytes. Eight absent objects were atomically published; the pre-existing tokenizer
@@ -1128,7 +1128,7 @@ post-upload HEAD verification, a 1,200-second per-file timeout, a 1,200-second l
 and a maximum frozen gateway exposure of $0.064. The full 184-test suite is GREEN and the Vast
 account is zero. This remains input infrastructure only; it cannot authorize H100 science.
 
-## 2026-07-17 07:48 UTC — Full PG1 input mirror GREEN
+## 2026-07-17 07:36 UTC — Full PG1 input mirror GREEN
 
 The one-shot full mirror completed in 233.58 seconds. It reused the nine exact rehearsal versions
 (21,918,641 bytes) and atomically published only the three weight shards (11,693,947,376 bytes).
@@ -1142,3 +1142,19 @@ URL, loaded no model, evaluated no confirmation or science item, and performed n
 automatic retry. Its durable receipt triggered STOP then DESTROY; both controller and independent
 account queries report zero active Vast instances. The H100 hydration gate may now be designed and
 frozen against these exact versions. Science remains locked until hydration itself passes.
+
+## 2026-07-17 07:47 UTC — Full H100 hydration gate frozen after tiny local rehearsal
+
+The new hydration instrument binds all 12 immutable S3 versions and the exact 11,715,866,017-byte
+total. It sends version-bound presigned URLs through the gateway without AWS credentials, deletes
+the URL file before download, streams exactly three files concurrently, verifies SHA-256 while
+writing, and atomically renames the complete snapshot into the exact Hugging Face revision path
+only after every file passes. A failure removes the partial snapshot and cannot release science.
+
+Before any H100 release, a tiny 12-file local fixture exercised the actual remote hydration body,
+including concurrent downloads, per-file hashes, whole-snapshot atomic publication, and partial
+cleanup. The complete suite is 190/190 GREEN. A fresh all-region read found eight compatible H100s;
+the literal cheapest is the previously controlled H100 PCIe machine 141956 at $1.96889/h. The exact
+managed-template/private-runtime construction already passed on that machine. The H100 window is
+600 seconds, hard STOP is 700 seconds, GPU visibility is disabled, and no model load, task data,
+confirmation item, science item, or retry is permitted. The Vast account is zero before release.

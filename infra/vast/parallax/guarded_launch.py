@@ -37,6 +37,11 @@ from .s3_download_probe import (
     validate_download_probe_spec,
     validate_download_url,
 )
+from .s3_cache_hydration import (
+    HydrationError,
+    validate_spec as validate_hydration_spec,
+    validate_url as validate_hydration_url,
+)
 from .s3_presign_put import presign_get, presign_put
 from .lifecycle_supervisor import (
     API_BASE,
@@ -59,6 +64,7 @@ LIFECYCLE_SOURCE_FILES = (
     "infra/vast/parallax/s3_object_mirror.py",
     "infra/vast/parallax/s3_cache_mirror.py",
     "infra/vast/parallax/s3_download_probe.py",
+    "infra/vast/parallax/s3_cache_hydration.py",
     "infra/vast/parallax/s3_presign_put.py",
     "infra/vast/parallax/lifecycle_guardian.py",
     "infra/vast/parallax/lifecycle_supervisor.py",
@@ -69,6 +75,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v2.json",
     "studies/lineage/cross-lineage/config/parallax_s3_h100_download_probe_job_v3.json",
+    "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_template_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_managed_runtime_override_job_v1.json",
@@ -1187,7 +1194,9 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if spec.get("paid_launch_authorized") is True:
         if spec.get("scope") == "h100_official_template_control_only":
             _validate_official_template_contract(root, spec)
-        elif spec.get("scope") == "s3_worker_download_probe_only" and spec.get(
+        elif spec.get("scope") in {
+            "s3_worker_download_probe_only", "s3_worker_cache_hydration_only"
+        } and spec.get(
             "worker_template_image_override"
         ) is True:
             _validate_official_template_contract(root, spec)
@@ -1293,6 +1302,45 @@ def validate_frozen_spec(root: Path, spec_path: Path) -> dict[str, Any]:
                     != "RUN_THE_FROZEN_842380992_BYTE_H100_S3_RATE_PROBE_USING_THIS_EXACT_MANAGED_TEMPLATE_PRIVATE_RUNTIME_CONSTRUCTION"
                 ):
                     raise LifecycleError("managed H100 rate probe runtime evidence is unsuitable")
+        if spec.get("scope") == "s3_worker_cache_hydration_only":
+            if (
+                spec.get("lifecycle_worker_kind") != "h100"
+                or spec.get("h100_research_authorized") is True
+                or spec.get("worker_template_image_override") is not True
+            ):
+                raise LifecycleError("H100 cache hydration must remain infrastructure-only")
+            minimum_inet = float(spec.get("nonresearch_min_inet_down_mbps", 0))
+            if not 500 <= minimum_inet <= 5000:
+                raise LifecycleError("H100 hydration must bind a 500-5000 Mbps advertised floor")
+            market_binding = spec.get("required_market_preflight", {})
+            market_path = root / str(market_binding.get("path", ""))
+            if not market_path.is_file() or sha256_file(market_path) != market_binding.get("sha256"):
+                raise LifecycleError("H100 hydration lacks exact read-only market preflight")
+            market = json.loads(market_path.read_text(encoding="utf-8"))
+            worker = market.get("selected_worker", {})
+            if (
+                market.get("mutation") != "none_read_only"
+                or market.get("all_regions") is not True
+                or int(market.get("worker_candidate_count", 0)) < 1
+                or "H100" not in str(worker.get("gpu_name", "")).upper()
+                or float(worker.get("cuda_max_good", 0)) < float(spec.get("nonresearch_min_cuda", 0))
+                or float(worker.get("inet_down", 0)) < minimum_inet
+                or float(worker.get("dph_total", float("inf"))) > float(spec.get("worker_price_ceiling_dph", 0))
+            ):
+                raise LifecycleError("H100 hydration market preflight is unsuitable")
+            mirror_binding = spec.get("required_full_s3_mirror_adjudication", {})
+            mirror_path = root / str(mirror_binding.get("path", ""))
+            if not mirror_path.is_file() or sha256_file(mirror_path) != mirror_binding.get("sha256"):
+                raise LifecycleError("H100 hydration lacks exact full-mirror adjudication")
+            mirror = json.loads(mirror_path.read_text(encoding="utf-8"))
+            if (
+                mirror.get("status") != "GREEN_FULL_PG1_S3_MIRROR"
+                or mirror.get("decision") != "PASS"
+                or mirror.get("independent_versioned_head_audit", {}).get("files_green") != 12
+                or mirror.get("independent_versioned_head_audit", {}).get("bytes_green") != 11_715_866_017
+                or mirror.get("controls", {}).get("final_active_instances") != 0
+            ):
+                raise LifecycleError("H100 hydration full-mirror evidence is unsuitable")
         if spec.get("scope") == "h100_stock_ssh_control_only":
             if (
                 spec.get("lifecycle_worker_kind") != "h100"
@@ -2213,6 +2261,41 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
             raise LifecycleError(
                 "S3 download inspection must retrieve only its content-addressed result"
             )
+    if job_spec.get("scope") == "s3_worker_cache_hydration_only":
+        try:
+            validate_hydration_spec(job_spec)
+        except (HydrationError, ValueError, TypeError, KeyError) as error:
+            raise LifecycleError(f"S3 hydration job is invalid: {error}") from error
+        bindings = job_spec.get("source_bindings")
+        if not isinstance(bindings, list) or len(bindings) != 3:
+            raise LifecycleError("S3 hydration source bindings are incomplete")
+        for source_binding in bindings:
+            path = root / str(source_binding.get("path", ""))
+            if not path.is_file() or sha256_file(path) != source_binding.get("sha256"):
+                raise LifecycleError("S3 hydration source binding is missing or changed")
+        adjudication = json.loads((root / bindings[1]["path"]).read_text(encoding="utf-8"))
+        manifest = json.loads((root / bindings[2]["path"]).read_text(encoding="utf-8"))
+        versions = {str(row.get("path")): row for row in manifest.get("files", [])}
+        if (
+            adjudication.get("status") != "GREEN_FULL_PG1_S3_MIRROR"
+            or adjudication.get("decision") != "PASS"
+            or manifest.get("status") != "GREEN"
+            or int(manifest.get("file_count", -1)) != 12
+            or int(manifest.get("total_bytes", -1)) != 11_715_866_017
+            or manifest.get("errors") != []
+        ):
+            raise LifecycleError("S3 hydration mirror evidence is not GREEN")
+        for row in job_spec["files"]:
+            source = versions.get(row["path"])
+            if (
+                source is None
+                or source.get("status") != "GREEN"
+                or int(source.get("bytes", -1)) != int(row["bytes"])
+                or source.get("sha256") != row["sha256"]
+                or source.get("key") != row["key"]
+                or source.get("version_id") != row["version_id"]
+            ):
+                raise LifecycleError("S3 hydration file is not an exact mirrored version")
     return job_spec
 
 
@@ -2765,6 +2848,30 @@ def launch(
                 remote_download_url = f"{remote_bootstrap}/s3-get-url.secret"
                 _write_remote_secret(gateway_ssh, remote_download_url, s3_download_url)
                 s3_download_url = ""
+            if spec.get("scope") == "s3_worker_cache_hydration_only":
+                credentials_command = _run(
+                    [
+                        "aws", "configure", "export-credentials", "--format", "process",
+                        "--profile", "fuelos", "--region", "us-east-1",
+                    ]
+                )
+                credentials = json.loads(credentials_command.stdout.decode("utf-8"))
+                hydration_urls = []
+                for source in job_spec["files"]:
+                    url = presign_get(
+                        access_key=str(credentials.get("AccessKeyId", "")),
+                        secret_key=str(credentials.get("SecretAccessKey", "")),
+                        session_token=credentials.get("SessionToken"),
+                        bucket=str(source["bucket"]), key=str(source["key"]),
+                        version_id=str(source["version_id"]), region="us-east-1",
+                        now=datetime.now(timezone.utc), expires_seconds=1800,
+                    )
+                    validate_hydration_url(url, source)
+                    hydration_urls.append({"path": source["path"], "url": url})
+                del credentials
+                remote_urls = f"{remote_bootstrap}/s3-get-urls.secret.json"
+                _write_remote_secret(gateway_ssh, remote_urls, json.dumps(hydration_urls))
+                hydration_urls.clear()
             remote_ssh_key = f"{remote_bootstrap}/h100-ssh.key"
             _write_remote_secret(gateway_ssh, remote_ssh_key, relay_key.read_text(encoding="utf-8"))
             h100_host, h100_port = _ssh_endpoint(h100_row)
@@ -3194,6 +3301,7 @@ def inspect_persisted_run(
                 content_addressed_result_path={
                     "pg1_input_staging_rehearsal_only": "input-staging/result.json",
                     "s3_worker_download_probe_only": "download-probe/result.json",
+                    "s3_worker_cache_hydration_only": "cache-hydration/result.json",
                 }.get(str(authorized_job.get("scope"))),
             )
             local_plan = _local_artifact_retrieval_plan(
