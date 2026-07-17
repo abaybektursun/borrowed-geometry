@@ -1023,6 +1023,27 @@ def test_expected_manifest_comparison_rejects_missing_extra_or_changed_bytes(tmp
     ]
 
 
+def test_content_addressed_dynamic_result_is_allowed_only_when_explicit(tmp_path: Path):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"entries": [
+        {"path": "input-staging/result.json", "bytes": 99, "sha256": "c" * 64}
+    ]}))
+    assert _expected_manifest_errors(manifest, None) == [
+        "exact content-addressed result binding is absent"
+    ]
+    assert _expected_manifest_errors(
+        manifest, None, allow_content_addressed_result=True
+    ) == []
+
+    manifest.write_text(json.dumps({"entries": [
+        {"path": "input-staging/result.json", "bytes": 99, "sha256": "c" * 64},
+        {"path": "unexpected.bin", "bytes": 1, "sha256": "d" * 64},
+    ]}))
+    assert _expected_manifest_errors(
+        manifest, None, allow_content_addressed_result=True
+    ) == ["exact content-addressed result binding is absent"]
+
+
 def test_local_artifact_plan_prioritizes_required_and_leaves_large_bytes_on_volume(tmp_path: Path):
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps({"entries": [

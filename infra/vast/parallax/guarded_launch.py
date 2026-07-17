@@ -1548,10 +1548,22 @@ def validate_job_spec(root: Path, spec: dict[str, Any], job_spec_path: Path) -> 
             path = root / str(binding.get("path", ""))
             if not path.is_file() or sha256_file(path) != binding.get("sha256"):
                 raise LifecycleError("input staging source binding is missing or changed")
+        if spec.get("paid_inspection_authorized") is True and (
+            local_artifacts != ["input-staging/result.json"]
+            or job_spec.get("expected_artifacts") is not None
+        ):
+            raise LifecycleError(
+                "input staging inspection must retrieve only its content-addressed result"
+            )
     return job_spec
 
 
-def _expected_manifest_errors(manifest_path: Path, expected: dict[str, Any]) -> list[str]:
+def _expected_manifest_errors(
+    manifest_path: Path,
+    expected: dict[str, Any] | None,
+    *,
+    allow_content_addressed_result: bool = False,
+) -> list[str]:
     if not manifest_path.is_file():
         return ["manifest unavailable for expected-byte comparison"]
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -1563,6 +1575,17 @@ def _expected_manifest_errors(manifest_path: Path, expected: dict[str, Any]) -> 
         for row in payload.get("entries", [])
         if isinstance(row, dict)
     }
+    if expected is None:
+        dynamic_result = actual.get("input-staging/result.json")
+        if (
+            allow_content_addressed_result
+            and set(actual) == {"input-staging/result.json"}
+            and dynamic_result is not None
+            and dynamic_result["bytes"] >= 0
+            and re.fullmatch(r"[0-9a-f]{64}", dynamic_result["sha256"])
+        ):
+            return []
+        return ["exact content-addressed result binding is absent"]
     errors = [
         f"expected artifact mismatch: {relative}"
         for relative, binding in expected.items()
@@ -2480,7 +2503,11 @@ def inspect_persisted_run(
             )
             manifest_file = output_dir / "manifest.json"
             expected_errors = _expected_manifest_errors(
-                manifest_file, authorized_job.get("expected_artifacts", {})
+                manifest_file,
+                authorized_job.get("expected_artifacts"),
+                allow_content_addressed_result=(
+                    authorized_job.get("scope") == "pg1_input_staging_rehearsal_only"
+                ),
             )
             local_plan = _local_artifact_retrieval_plan(
                 manifest_path=manifest_file,
@@ -2523,7 +2550,9 @@ def inspect_persisted_run(
                 "copied_files": copied_files,
                 "verification_errors": verification.get("errors", []),
                 "expected_artifact_errors": expected_errors,
-                "expected_artifact_count": len(authorized_job.get("expected_artifacts", {})),
+                "expected_artifact_count": len(
+                    authorized_job.get("expected_artifacts") or {}
+                ),
                 "local_artifact_retrieval": local_retrieval,
                 "local_artifact_retrieval_sha256": sha256_file(
                     output_dir / "local-artifact-retrieval.json"
