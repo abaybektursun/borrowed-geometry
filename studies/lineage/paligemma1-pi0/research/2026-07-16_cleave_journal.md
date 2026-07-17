@@ -1131,33 +1131,56 @@ gradient hook **and** the per-step iterate re-projection):
 | **energy** forbidden | **+0.0216** | **0.1789** | 0.050 |
 | susceptibility forbidden (s2024) | +0.0595 | 0.0873 | 0.051 |
 
-### R-CLEAVE-10. The energy collapse is **specific**, and the null proves it.
+### ⚠️ CORRECTION — I wrote R-CLEAVE-10 on ONE seed and the second seed killed it
 
-Forbidding a **random** 679-dim subspace costs almost nothing (+0.087 vs +0.097 natural). Forbidding
-**susceptibility** costs a little (+0.070). Forbidding **energy** destroys **78% of the learning**
-(+0.022) *and* doubles the damage (0.179). Same rank, same support, same recipe — **only the subspace
-differs**, and the matched-rank random control is what turns this from "any constraint hurts" into
-**the task can only be learned through the energy directions**. R-CLEAVE-5's gradient census (26×
-enrichment) is thereby confirmed **causally**, at the behaviour.
+**What I claimed after s1337 alone:** "forbidding energy destroys **78%** of the learning (+0.022 vs
++0.097) — the collapse is energy-**specific**, so the task can only be learned through the energy
+directions; R-CLEAVE-5 confirmed causally."
 
-### The dissociation — the study's cleanest mechanistic claim
+**The complete n=2 data (`results/cleave_trained`, green, 6 cells):**
+
+| forbidden | gain per seed | mean | spread | forgetting mean |
+|---|---|---|---|---|
+| random | [0.0865, 0.0811] | **+0.0838** | 0.005 | **0.0647** |
+| susceptibility | [0.0703, 0.0595] | +0.0649 | 0.011 | 0.0838 |
+| energy | [**0.0216**, **0.0703**] | +0.0459 | **0.049** | 0.1460 |
+
+**The collapse was a single seed.** s2024's energy arm gains +0.0703 — no collapse — and the
+**sus-vs-energy ordering flips between seeds** (s1337: sus > energy; s2024: energy > sus). Every trained
+contrast returns `insufficient` (n=2). With SE(gain) ≈ 0.045 on this subject, the means (+0.084 /
++0.065 / +0.046) are separated by well under 1σ. **R-CLEAVE-10 as I stated it is NOT supported.**
+
+**What the two seeds DO agree on:** forbidding a **random** 679-dim subspace is the *least* harmful
+constraint on **both** axes (learns most, forgets least, and with the tightest seed spread: 0.005), and
+**both structured subspaces are worse to forbid than random** — which is at least coherent (Q and Σₓ
+are load-bearing objects; a random subspace of the same rank is not). That is a weaker and duller claim
+than the one I wrote, and it is the one the data carries.
+
+**This is the third time this run I built an explanation on the first data point** — the fp32 tie-flip
+story, the cancellation story, and now the energy collapse. Each fitted the early data *exactly*, which
+is precisely why each felt explanatory. Recording the pattern because it is the failure mode, not the
+exception: **a story that fits the first observation feels like a mechanism and is usually a fit.**
+
+### The dissociation — as much as the data supports, and no more
 
 The **same** energy subspace, two axes:
-- **PROTECT-posthoc:** delete it *after* training → task **intact** (retention ≈1.0) and forgetting
-  *falls* (0.115 → 0.075).
-- **PROTECT-trained:** forbid it *during* training → the model **cannot learn** (+0.022).
+- **PROTECT-posthoc (solid — 4 policies × 5 α × 2 seeds, consistent):** delete it *after* training →
+  task **intact** (retention 0.89–1.17 everywhere) and forgetting *falls* (0.115 → 0.075).
+- **PROTECT-trained (n=2, contrasts insufficient):** forbid it *during* training → the mean gain is
+  lower (+0.046 vs +0.097 natural), but one seed shows no effect at all.
 
-> **The energy directions are necessary to FIND the solution but not to STORE it.**
+The **posthoc** half is well-supported and is what carries R-CLEAVE-5: a 679-dim subspace holding 54%
+of the gradient can be deleted from the trained ΔW with the task intact ⇒ **gradient concentration ≠
+solution concentration**, i.e. concentration is a property of the *search*, not the *destination*. The
+**trained** half — whether that same subspace is *necessary to find* the solution — is the disagreement
+§3's T5 was built to expose, and at n=2 seeds **CLEAVE does not resolve it**. It is a named successor
+question, not a result.
 
-This is exactly the disagreement §3's T5 was built to expose ("a post-hoc removal and a
-trained-in-the-complement run can disagree — which is why both are run"), and it *explains*
-R-CLEAVE-5 rather than merely restating it: **concentration is a property of the search, not of the
-destination.** A subspace can carry the entire search direction and none of the learned behaviour.
+### A-CLEAVE-6 vindicated by measurement, not argument (this part DOES hold)
 
-### A-CLEAVE-6 vindicated by measurement, not argument
-
-`inspan_energy_removed ≈ 0.047–0.051` at every re-projection: **AdamW re-acquires ~5% of the update's
-energy inside the very subspace the gradient hook projects out of.** So the spec's stated method
+`inspan_energy_removed` = **0.0503 mean / 0.0548 max across all 6 cells** — tight, unlike the gain
+numbers above: **AdamW re-acquires ~5% of the update's energy inside the very subspace the gradient
+hook projects out of.** So the spec's stated method
 (gradient-only projection) would have left ~5% of the update in-span — the arm claiming to be "trained
 in the complement" would **not have been in the complement**. I added the iterate projection on the
 *principle* that `m/√v` is not a linear map, without knowing whether it mattered; it does, and the
