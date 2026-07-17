@@ -775,3 +775,19 @@ and adds it to the short-path regression test. All 157 tests pass. A separate v5
 and v2 mirror contract bind only that mechanical correction; the object, cache source, byte count,
 SHA-256, bucket, key, price ceiling, deadmen, and zero-science boundary are unchanged. This is an
 explicitly reviewed new one-shot, not an automatic retry. H100 remains NO-GO.
+
+## 2026-07-17 04:47 UTC — Package-coupling failure isolated before source or S3 access
+
+The v57 correction passed the control-socket boundary and staged the remote command, then failed
+before entering the uploader: Python module mode imported `infra.vast.parallax.__init__`, which in
+turn requires unrelated DAG and launch-packet modules that were intentionally absent from the
+minimal upload bundle. The command returned 1, no durable job result was produced, the controller
+destroyed the gateway, account zero was proven, and the S3 destination remains 404. Again there was
+no cache read, AWS credential transmission, upload, worker, GPU work, or science.
+
+The correct minimal boundary is not to copy the package dependency tree. The v58 correction copies
+only the standalone `s3_object_mirror.py` file and invokes it directly by absolute path. A new
+regression test executes that exact file as a standalone CLI; the full suite is 158/158 green. The
+v3 mirror contract and v58 lifecycle preserve every object, hash, cost, security, and no-science
+binding while naming this sole mechanical correction. No prior authorization is reused and no
+automatic retry exists. H100 remains NO-GO.

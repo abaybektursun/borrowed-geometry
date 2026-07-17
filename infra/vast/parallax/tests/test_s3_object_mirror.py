@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import base64
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -12,6 +15,7 @@ from infra.vast.parallax.s3_object_mirror import (
 
 
 DIGEST = "e" * 64
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def spec() -> dict:
@@ -82,3 +86,12 @@ def test_upload_url_is_exact_and_signature_bearing():
     assert validate_upload_url(url, payload)[0] == host
     with pytest.raises(MirrorError):
         validate_upload_url(url.replace("tokenizer.json", "wrong.json"), payload)
+
+
+def test_uploader_is_a_standalone_direct_entrypoint_without_package_imports():
+    script = ROOT / "infra/vast/parallax/s3_object_mirror.py"
+    completed = subprocess.run(
+        [sys.executable, str(script), "--help"], capture_output=True, text=True, check=False
+    )
+    assert completed.returncode == 0
+    assert "--url-file" in completed.stdout

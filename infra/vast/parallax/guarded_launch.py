@@ -3015,15 +3015,15 @@ def mirror_persistent_object_to_s3(
             reaper_handed_off = True
             host = str(row.get("ssh_host") or row.get("public_ipaddr"))
             remote_source_root = "/opt/parallax-object-mirror"
-            _run([*ssh, f"mkdir -p {remote_source_root}/infra/vast/parallax"])
-            for relative in (
-                "infra/__init__.py",
-                "infra/vast/__init__.py",
-                "infra/vast/parallax/__init__.py",
-                "infra/vast/parallax/s3_object_mirror.py",
-            ):
-                remote_path = f"{remote_source_root}/{relative}"
-                _run([*scp, str(root / relative), f"root@{host}:{remote_path}"])
+            remote_uploader = f"{remote_source_root}/s3_object_mirror.py"
+            _run([*ssh, f"mkdir -p {remote_source_root}"])
+            _run(
+                [
+                    *scp,
+                    str(root / "infra/vast/parallax/s3_object_mirror.py"),
+                    f"root@{host}:{remote_uploader}",
+                ]
+            )
             remote_spec = f"{remote_root}/mirror-spec.json"
             _run([*scp, str(mirror_spec_path), f"root@{host}:{remote_spec}"])
             remote_result = str(mirror_spec["durable_result"])
@@ -3047,7 +3047,7 @@ def mirror_persistent_object_to_s3(
             completed = _run(
                 [
                     *ssh,
-                    f"PYTHONPATH={remote_source_root} python3 -m infra.vast.parallax.s3_object_mirror "
+                    f"python3 {remote_uploader} "
                     f"--spec {shlex_quote(remote_spec)} --url-file {shlex_quote(remote_url)} "
                     f"--output {shlex_quote(remote_result)}",
                 ],
