@@ -1,0 +1,40 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_task_cache_v5_task.json",
+  "authorization_claim_sha256": "b4f6487f07871a45bd92857aa3db612a82b9d74adffb0e055557180820b19c19",
+  "automatic_retry": false,
+  "durable_volume_receipt": "/volume/parallax/task-cache-receipts/parallax-task-cache-v5.json",
+  "elapsed_seconds": null,
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "final_root": null,
+  "gateway_dph_total": 0.10162962962962963,
+  "gateway_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "gateway_instance_id": 45137826,
+  "gpu_work": false,
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 49.64017904200591,
+    "gateway_label": "parallax-guard-parallax-task-cache-v5",
+    "run_id": "parallax-task-cache-v5",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "model_reads": 0,
+  "payload_bytes": null,
+  "result_triggered_stop_armed": true,
+  "reused_existing": null,
+  "run_id": "parallax-task-cache-v5",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "RED",
+  "stop_before_destroy_requested": true,
+  "task_cache_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_task_cache_v5/task-cache-receipt.json",
+  "task_cache_receipt_sha256": "635fd3fe08d7f443e86cee7914593417c269285798ae6078e1f9d0e5a34e9140",
+  "total_images": null,
+  "total_items": null,
+  "volume_id": 45042496,
+  "worker_created": false
+}
