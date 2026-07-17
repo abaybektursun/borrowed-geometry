@@ -80,6 +80,7 @@ LIFECYCLE_SOURCE_FILES = (
     "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_pg1_model_forward_smoke_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_pg1_model_forward_smoke_job_v2.json",
+    "studies/lineage/cross-lineage/config/parallax_pg1_model_forward_smoke_job_v3.json",
     "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_h100_template_control_job_v1.json",
     "studies/lineage/cross-lineage/config/parallax_managed_runtime_override_job_v1.json",
