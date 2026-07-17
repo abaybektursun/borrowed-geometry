@@ -1918,7 +1918,10 @@ def test_volume_inspection_persists_and_enforces_account_zero_after_gateway_clea
             "infra.vast.parallax.guarded_launch._validated_scoped_lifecycle_api_key",
             return_value=(lifecycle_key, 99),
         ),
-        patch("infra.vast.parallax.guarded_launch._create_instance", return_value={"new_contract": 404}),
+        patch(
+            "infra.vast.parallax.guarded_launch._create_instance",
+            return_value={"new_contract": 404},
+        ) as create_instance,
         patch("infra.vast.parallax.guarded_launch.wait_ssh", return_value={"ssh_host": "host", "ssh_port": 22}),
         patch("infra.vast.parallax.guarded_launch.BootstrapLease", Lease),
         patch("infra.vast.parallax.guarded_launch._normalized_lifecycle_archive"),
@@ -1960,3 +1963,5 @@ def test_volume_inspection_persists_and_enforces_account_zero_after_gateway_clea
     assert persisted["status"] == ("RED_ACCOUNT_NOT_ZERO" if active_instances else "GREEN")
     assert ("stop", "instance", "404") in vast_calls
     assert ("destroy", "instance", "404") in vast_calls
+    assert len(create_instance.call_args.args) == 2
+    assert create_instance.call_args.args[0] == 10

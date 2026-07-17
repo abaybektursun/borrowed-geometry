@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-runtime-image-probe-v4",
+  "created_utc": "2026-07-17T00:37:47.319781+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v37.json",
+  "lifecycle_spec_sha256": "a5f96d0c3362b26d75cba85ea42b6d0c3a638911cd57b37db8f92417275b4fe5",
+  "mode": "launch",
+  "pid": 96726,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}
