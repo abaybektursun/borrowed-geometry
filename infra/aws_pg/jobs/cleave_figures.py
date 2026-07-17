@@ -112,8 +112,9 @@ def main():
         ax.set_ylabel("multimodal forgetting  (VQAv2 + COCO-CIDEr)")
         ax.set_title("Does removing the map's directions keep the task and shed the forgetting?",
                      fontsize=11)
-        _how(ax, "How to read: each curve sweeps projection rank. DOWN-and-RIGHT is better "
-                 "(keep the task, forget less). If red sits below yellow at the same retention, the map protects.")
+        _how(ax, "How to read: each curve sweeps removal STRENGTH alpha (0=nothing removed, "
+                 "1=the map's component fully removed) at the certified r*. DOWN-and-RIGHT is better. "
+                 "If red sits below yellow at the same retention, the map protects.")
         ax.legend(fontsize=8, loc="best")
         ax.grid(alpha=0.25)
         _foot(ax, f"CLEAVE · {src.get('object')} · phase={src.get('phase')} · sha={src.get('pinned_sha')}")
@@ -132,7 +133,8 @@ def main():
             ret, forg = [], []
             for p in pols:
                 fr = src["frontiers"][p]
-                pt = min(fr, key=lambda q: abs(q["rank"] - rstar)) if rstar else fr[len(fr) // 2]
+                # alpha=1 = the map's component FULLY removed (A-CLEAVE-12's sweep axis)
+                pt = max(fr, key=lambda q: q.get("alpha", 0.0))
                 ret.append(pt["retention"])
                 forg.append(pt["forgetting"])
             ax.bar(x - 0.2, ret, 0.4, label="task-retention kept", color=OI["green"])
@@ -141,7 +143,7 @@ def main():
                        label="natural-FT forgetting")
             ax.set_xticks(x)
             ax.set_xticklabels([POL_LABEL.get(p, p) for p in pols], fontsize=8)
-            ax.set_title(f"What each removal costs and buys (at r*={rstar})", fontsize=11)
+            ax.set_title(f"What FULL removal costs and buys (alpha=1, r*={rstar})", fontsize=11)
             _how(ax, "How to read: tall green + short red = the ideal cleave (task kept, forgetting gone).")
             ax.legend(fontsize=8)
             ax.grid(alpha=0.25, axis="y")
@@ -220,7 +222,6 @@ def main():
             per = pl[str(L) if str(L) in pl else L]["certification"]["per_rank"]
             ys = [per[str(r) if str(r) in per else r]["mean_overlap"] for r in ranks]
             ax.plot(ranks, ys, "-", alpha=0.55, lw=1, color=plt.cm.viridis(L / max(layers, default=1)))
-        d = qcert.get("cert_ranks") and 2048
         ax.plot(ranks, [r / 2048 for r in ranks], "k--", lw=1.2, label="Haar floor r/d (chance)")
         ax.axhline(qcert.get("cert_tol", 0.9), color=OI["vermillion"], ls=":", lw=1.5,
                    label=f"certification floor ({qcert.get('cert_tol', 0.9)})")
@@ -281,7 +282,7 @@ def main():
                 if not fr:
                     ph.append(np.nan)
                     continue
-                pt = min(fr, key=lambda q: abs(q["rank"] - rstar))
+                pt = max(fr, key=lambda q: q.get("alpha", 0.0))   # alpha=1: full post-hoc removal
                 ph.append(pt["forgetting"])
             ax.bar(x + 0.2, ph, 0.4, label="post-hoc projection", color=OI["orange"])
         ax.set_xticks(x)
