@@ -240,7 +240,7 @@ def inject_energy_capability(base_lm_sd, banks, *, layers=CERT8, rank=8, scale=1
         bulk = bulk / (np.sqrt((bulk ** 2).sum()) + 1e-30)
         seed = seed / (np.sqrt((seed ** 2).sum()) + 1e-30)
         block = bulk + curv_seed_frac * seed                       # energy-dominated, tiny curv seed
-        dW = torch.as_tensor(float(scale) * block, dtype=torch.float32)
+        dW = torch.as_tensor(float(scale) * block, dtype=torch.float32).to(base_lm_sd[key].device)
         ft[key] = (base_lm_sd[key].float() + dW).to(base_lm_sd[key].dtype)
     return ft
 
@@ -277,7 +277,7 @@ def inject_curvature_capability(base_lm_sd, banks, *, layers=CERT8, rank=64, sca
         bulk = bulk / (np.sqrt((bulk ** 2).sum()) + 1e-30)
         seed = seed / (np.sqrt((seed ** 2).sum()) + 1e-30)
         block = bulk + energy_seed_frac * seed                     # curvature-dominated + energy remainder
-        dW = torch.as_tensor(float(scale) * block, dtype=torch.float32)
+        dW = torch.as_tensor(float(scale) * block, dtype=torch.float32).to(base_lm_sd[key].device)
         ft[key] = (base_lm_sd[key].float() + dW).to(base_lm_sd[key].dtype)
     return ft
 
