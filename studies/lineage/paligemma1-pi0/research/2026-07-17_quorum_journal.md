@@ -110,3 +110,31 @@ instrument *can* see n*=1; a ladder without rank 1 defeats it by construction. F
 exactly where compact storage would live (search-rank is 20), and it now resolves the rank-1 injection
 to **n* = 1** (verified). This is the mirror of CLEAVE's A-CLEAVE-5 (the ladder must reach *d*): here it
 must also *start at 1*.
+
+---
+
+## Entry 3 — 2026-07-17 · GPU preflight + Arm-0 launched; a Q-arm bug caught by tracing
+
+Offline gate v3 green (`results/quorum_offline3`) with the fixed ladder: **positive control n\* = 1.0**
+— the instrument resolves compact storage, so a "redundant" landing later cannot be a blind-instrument
+artifact.
+
+**A-QUORUM-6 — Arm-2 uses SVD-truncation, not a trained adapter.** The spec's Arm-2 wants a "deliberately
+trained rank-r adapter" to separate H_trajectory from H_representation. A trained *multimodal* adapter
+needs task-specific gold-answer extraction (fragile, and Arm-2 does not gate the primary). Instead, for
+the same capability, compare n\*_energy of the full-FT donor ΔW vs the donor ΔW **SVD-truncated to rank
+r** per matrix — a rank-r update that still carries the task content. If a rank-r update's content needs
+n\* ≫ r energy directions to store, that is redundancy of the **representation**, not the trajectory.
+Training-free, robust, tests the load-bearing distinction; the trained-adapter is a named successor.
+
+**A bug caught before the GPU spend, by tracing the arm1→arm3 field flow.** The Q ('susceptibility')
+arm passed the whole `{rank: [layers]}` support dict to `off_bases_restricted`, which expects a per-rank
+layer **list** — so the Q removal would have projected onto a garbage "layer set". Fixed:
+`rank_sweep` now looks up `support.get(rank)` per ladder rung; energy/random are unaffected (they span
+all 18 layers). This is exactly why the CLEAVE-style discipline of tracing writer→reader field names
+before launching pays — the Q arm is secondary (R1-caveated) but a silent projection bug there would
+have contaminated the secondary result.
+
+Running: the GPU preflight (ppl anchor, swap-shell wiring on a real donor, the positive control
+end-to-end on the real forward) and the Arm-0 census (CPU, downloading the 18 FT checkpoints to census
+the write onto Σ vs Q — the SPECTER-#5 closer).
