@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX clean PG1 pilot is construction-ready but paid execution remains off</title>
+  <desc id="desc">Only learning rate changes scientifically, all confounds remain fixed, 269 tests and the no-create rehearsal pass, and AWS S3 is the only durable store.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071723"/><stop offset="1" stop-color="#16283d"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-opacity=".34"/></filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#62e6ad"/></marker>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#f4fbff}.title{font-size:34px;font-weight:800}.sub{font-size:18px}.head{font-size:23px;font-weight:760}.body{font-size:17px}.small{font-size:14px}.tiny{font-size:12px}.muted{fill:#a9bdd0}.green{fill:#62e6ad}.amber{fill:#ffc76f}.red{fill:#ff8292}.card{fill:#12283a;stroke:#355870;stroke-width:2}.good{fill:#10362e;stroke:#49cf96;stroke-width:2}.warn{fill:#382b1d;stroke:#e7aa50;stroke-width:2}.off{fill:#35202b;stroke:#d96680;stroke-width:2}</style>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg)"/>
+  <text x="55" y="58" class="title">Clean PG1 pilot: confounds closed, execution still OFF</text>
+  <text x="55" y="89" class="sub muted">Primary SigLIP + Gemma 1 → PaliGemma 1 rail · mechanical · nonpromotion</text>
+
+  <rect x="55" y="122" width="1090" height="180" rx="22" class="card" filter="url(#shadow)"/>
+  <text x="82" y="158" class="small green">COMPLETE CONFIG DIFF</text>
+  <rect x="82" y="181" width="250" height="91" rx="15" class="good"/>
+  <text x="105" y="214" class="head">1 scientific</text>
+  <text x="105" y="246" class="body green">LR 1e-3 → 1e-5</text>
+  <line x1="332" y1="226" x2="418" y2="226" stroke="#62e6ad" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="430" y="181" width="685" height="91" rx="15" class="good"/>
+  <text x="454" y="211" class="head">Everything load-bearing stays fixed</text>
+  <text x="454" y="240" class="small">task · 120 items · seed · adapter · batch · 16 updates · 6 snapshots · thresholds</text>
+  <text x="454" y="261" class="small green">confirmation 0 · PG2 off · promotion off</text>
+
+  <rect x="55" y="330" width="340" height="220" rx="22" class="good" filter="url(#shadow)"/>
+  <text x="82" y="369" class="head green">PLANTS</text>
+  <text x="82" y="417" font-size="43" font-weight="820" class="green">269 / 269</text>
+  <text x="82" y="454" class="body">full PARALLAX suite</text>
+  <text x="82" y="484" class="small muted">archive · lifecycle · confounds</text>
+  <text x="82" y="511" class="small muted">6.83 s · no model/data/GPU</text>
+
+  <rect x="430" y="330" width="340" height="220" rx="22" class="good" filter="url(#shadow)"/>
+  <text x="457" y="369" class="head green">NO-CREATE</text>
+  <text x="457" y="415" font-size="39" font-weight="820" class="green">0 mutations</text>
+  <text x="457" y="451" class="body">17 exact S3 inputs</text>
+  <text x="457" y="481" class="small muted">11.729 GB HEAD-verified</text>
+  <text x="457" y="511" class="small green">Vast 0 → 0 instances / volumes</text>
+
+  <rect x="805" y="330" width="340" height="220" rx="22" class="warn" filter="url(#shadow)"/>
+  <text x="832" y="369" class="head amber">LIVE MARKET SNAPSHOT</text>
+  <text x="832" y="415" font-size="38" font-weight="820" class="amber">$2.1246 / h</text>
+  <text x="832" y="451" class="body">H100 SXM · Netherlands</text>
+  <text x="832" y="481" class="small muted">4 eligible · machine 138989</text>
+  <text x="832" y="511" class="small amber">requery required · ceiling $2.25/h</text>
+
+  <rect x="55" y="580" width="770" height="87" rx="18" class="good"/>
+  <text x="82" y="613" class="small green">DURABILITY</text>
+  <text x="82" y="643" class="body">6 checkpoints → manifest tar → S3 SHA-256 + version → controller HEAD → DESTROY</text>
+
+  <rect x="855" y="580" width="290" height="87" rx="18" class="off"/>
+  <text x="1000" y="617" text-anchor="middle" class="head red">PAID / H100 OFF</text>
+  <text x="1000" y="645" text-anchor="middle" class="small muted">separate execution freeze required</text>
+
+  <text x="55" y="699" class="tiny muted">AWS S3 sole durable store · Vast persistent storage forbidden · automatic retry forbidden · one primary pilot only</text>
+</svg>

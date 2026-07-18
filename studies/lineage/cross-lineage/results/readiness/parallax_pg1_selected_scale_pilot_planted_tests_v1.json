@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T09:40:00Z",
+  "status": "GREEN",
+  "scope": "selected_scale_PG1_pilot_full_PARALLAX_planted_suite",
+  "command": [
+    "python3",
+    "-m",
+    "pytest",
+    "-q",
+    "infra/vast/parallax/tests"
+  ],
+  "passed": 269,
+  "failed": 0,
+  "exit_code": 0,
+  "elapsed_seconds": 6.83,
+  "new_plants": [
+    "only_one_scientific_config_diff_selected_LR_1e-5",
+    "extra_task_seed_adapter_step_snapshot_or_threshold_change_refused",
+    "source_contract_is_S3_only_and_hash_exact",
+    "four_exact_versioned_overlays_and_120_image_no_confirmation_inventory",
+    "exact_six_checkpoint_archive_with_fixed_tar_metadata",
+    "worker_accepts_only_HTTP_201_versioned_checksum_bound_archive_proof",
+    "archive_durable_then_DESTROY",
+    "archive_not_durable_then_STOP",
+    "artifact_POST_policy_exact_key_AES256_SHA256_and_size_bounds",
+    "paid_launcher_requires_separate_execution_freeze",
+    "frozen_worker_mode_reaches_proven_create_argument_builder",
+    "no_create_redacts_ECR_login_and_refuses_volume_arguments"
+  ],
+  "preserved_plants": [
+    "active_machine_quarantine_before_price_ordering",
+    "rehabilitated_exact_mode_host_remains_eligible",
+    "post_running_SSH_access_deadline",
+    "immutable_versioned_S3_input_URL_tamper_rejected",
+    "source_compatibility_before_11.7GB_model_hydration",
+    "confirmation_capable_payload_rejected",
+    "terminal_S3_failure_requests_STOP",
+    "terminal_S3_success_precedes_lifecycle_action",
+    "optimizer_scale_selection_and_training_harness_determinism"
+  ],
+  "bound_artifacts": {
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pg1_selected_scale_pilot_s3_launch_v1.json",
+      "sha256": "345a7d456ee7ad6a99b3e4e5ddbd2e6ef732fe9ad0df126a56b88b911f8d77a1"
+    },
+    "no_create_rehearsal": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_no_create_v1.json",
+      "sha256": "80e7706aebbcc4bb0be402f4c83942ec62a8814a52961cffa0e2bc8575c08901"
+    }
+  },
+  "bound_tests": {
+    "pilot_job": {"path": "infra/vast/parallax/tests/test_ephemeral_pilot_job.py", "sha256": "22bef6cf5214a033f30e3a0d3fc8b2a56473945c3df57381f5e1091c0463e353"},
+    "pilot_worker": {"path": "infra/vast/parallax/tests/test_ephemeral_pilot_worker.py", "sha256": "60fc63647d274512b2f31dad77ecdf655336c4063a324288b2ec364c1a1db306"},
+    "pilot_launcher": {"path": "infra/vast/parallax/tests/test_ephemeral_pilot_launch.py", "sha256": "d2a3ed11fcc54b5fd8e93c541e5fbccae6b427c299faaf0cb9bfcbe2360d0d95"},
+    "selected_scale_gate": {"path": "infra/vast/parallax/tests/test_pilot_selected_scale_gate.py", "sha256": "579acd07f1b5a0da3ea84936c8e70cb4ed657d1e4d5a85fab794f6e711c0a82b"},
+    "S3_POST": {"path": "infra/vast/parallax/tests/test_s3_post_upload.py", "sha256": "027778c71a8d98ffbdbe4dc69238c282ebfff23e7dfa584ad76d1440980b03bd"}
+  },
+  "local_work_class": "LIGHTWEIGHT_SOURCE_TESTS_ONLY_NO_MODEL_DATA_ARCHIVE_GPU_OR_BULK_NETWORK",
+  "h100_created": false,
+  "model_or_data_downloaded": false,
+  "confirmation_items_read": 0,
+  "paid_action": false,
+  "automatic_retry": false,
+  "promotion_boundary": "PLANTED_CONSTRUCTION_AND_MECHANICS_ONLY_NO_PAID_SCIENCE_OR_PROMOTION_AUTHORIZATION"
+}

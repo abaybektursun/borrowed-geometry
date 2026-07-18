@@ -1668,3 +1668,36 @@ independently verifies both, and the worker is destroyed. If S3 is unreachable a
 the GPU is stopped rather than burned; scratch is only an emergency recovery copy until evacuation
 to S3, never the system of record. Paid compute and pilot execution remain OFF under freeze v81.
 The teaching view is `visuals/parallax_aws_only_artifact_path_v1.svg`.
+
+## 2026-07-18 09:40 UTC — Clean PG1 pilot construction is green with zero cloud mutation
+
+The one clean primary pilot is now scientifically and operationally frozen, but not yet paid or
+executed. Relative to the failed LR `1e-3` pilot, the complete configuration diff has five leaves:
+date, freeze identity, provider/storage prohibitions, S3 output wording, and learning rate. Exactly
+one is scientific: LR `1e-3 → 1e-5`, selected by the registered optimizer gate. Task, train and
+discovery splits, all 120 exact items, seed 17, rank-4 adapter plus connector, batch size 6, 16
+updates, snapshots `[0,1,2,4,8,16]`, runtime, mechanical thresholds, zero confirmation reads, and
+nonpromotion status are byte- or semantic-identical.
+
+The existing 12.6 MB source bundle is reused; no new archive was built on the laptop. Four tiny
+text overlays totaling 15,770 bytes were uploaded through literal AWS profile `fuelos` to exact
+content-addressed, versioned S3 objects and independently HEAD-verified. The future result path is
+also S3-only: all six checkpoints, pilot JSON, preflight, and deterministic SVG enter one
+uncompressed manifest-bound tar; S3 validates its worker-computed SHA-256; the controller HEADs the
+exact returned version; only then may the worker be destroyed. A missing archive proof stops the
+worker immediately instead, releasing the GPU while preserving scratch for recovery.
+
+The full PARALLAX planted suite passes `269/269` in 6.83 seconds. The exact no-create rehearsal then
+re-HEADed 17 immutable inputs totaling 11,728,508,043 bytes; proved the claim and both result keys
+absent; reconstructed the guardian and private-runtime H100 arguments; generated all GET, POST, and
+terminal PUT contracts only in memory; and validated the real job and lifecycle workers. Its
+mutation ledger is zero instances, volumes, claims, S3 writes, downloads, and GPU operations. Vast
+began and ended at zero instances and zero volumes.
+
+At the market-read instant, four H100s passed the exact gate. The cheapest was machine 138989, one
+H100 SXM in the Netherlands at `$2.1245925926/h`, 81,559 MB GPU RAM, 241,611 MB host RAM, 20
+effective CPU cores, 5,706 MB/s disk, and 54,687 Mbps advertised download. This is an observation,
+not a reservation; any paid launcher must requery all regions after the different-machine guardian
+arms and must refuse above `$2.25/h`. No paid authorization exists yet. The next boundary is one
+separate execution freeze binding the exact launch spec, 269-test receipt, and zero-mutation
+rehearsal. The teaching view is `visuals/parallax_pg1_clean_pilot_ready_v1.svg`.
