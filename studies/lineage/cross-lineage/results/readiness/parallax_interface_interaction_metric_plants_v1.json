@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:16:00Z",
+  "program": "parallax",
+  "status": "GREEN_TOKEN_PRIOR_INVARIANT_METRIC_PLANTS",
+  "scope": "WEIGHT_FREE_SYNTHETIC_CONFOUND_ATTACKS_BEFORE_EXISTING_TERMINAL_REPLAY",
+  "bound_sources": {
+    "implementation": {
+      "path": "infra/vast/parallax/training_interface_interaction.py",
+      "sha256": "ca95530cb74182c549f18535ab12787660c1dd17608164b1b71a771097ecfbb7"
+    },
+    "audit_driver": {
+      "path": "infra/vast/parallax/audit_interface_interaction.py",
+      "sha256": "d932d2f2e5b5f3cd6b8c1a62b7177ab0f493bc025578a63cdb8582dba85f471a"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_training_interface_interaction.py",
+      "sha256": "1fdd5f4517f213a29bc3e1d9defd2f9325b513feabff0ce8389d64ad87b198ee"
+    },
+    "metric_spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_interaction_metric_spec.md",
+      "sha256": "a92181ec909d12942a59b5e6f11ac63575f3d9fd0a63bbba7b4fc5b94ec6ecba"
+    },
+    "metric_config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_interface_interaction_metric_v1.yaml",
+      "sha256": "5bffe282c29def40828add88b7d2158fd8a41f3e16b166e02e641bbae3bcf608"
+    }
+  },
+  "plants": {
+    "true_mapped_interaction": "GREEN_PROVISIONAL_IMAGE_CONDITIONED_RANGE",
+    "pure_output_token_prior_shift": "RED_ZERO_GAIN",
+    "pure_semantic_class_difficulty_shift": "RED_ZERO_GAIN",
+    "combined_additive_row_and_column_shift": "EXACT_INVARIANCE",
+    "positive_average_with_negative_codebook": "RED_CODEBOOK_NONUNIFORM",
+    "positive_average_with_negative_semantic": "RED_SEMANTIC_NONUNIFORM",
+    "unequal_suffix_count": "VOID_UNEQUAL_SUFFIX_COUNTS",
+    "missing_candidate_cube": "VOID",
+    "item_set_drift": "VOID",
+    "nonfinite_score": "VOID_NONFINITE_SCORE",
+    "codebook_mapping_drift": "VOID_CODEBOOK_DRIFT"
+  },
+  "tests": {
+    "focused": {"passed": 10, "failed": 0, "seconds": 0.13},
+    "full_parallax": {"passed": 422, "failed": 0, "seconds": 7.08}
+  },
+  "registration_boundary": {
+    "existing_pg2_data_seen": true,
+    "existing_pg2_replay_is_discovery_only": true,
+    "future_heldout_metric_frozen_before_replay_artifact": true,
+    "existing_registered_verdict_may_not_change": true
+  },
+  "cloud_mutation": {
+    "vast_instances_created": 0,
+    "vast_volumes_created": 0,
+    "aws_objects_written": 0,
+    "gpu_operations": 0,
+    "paid_action": false
+  }
+}
