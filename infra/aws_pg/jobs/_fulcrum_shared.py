@@ -91,18 +91,30 @@ def theta_sweep(base_lm_sd, ft_lm_sd, banks, *, policy, cert_layers, install, re
     `necessary_rank` of an ENERGY rank-sweep of ΔW(θ,P) — its own retention denominator is gain(θ)
     (gain_off_energy(r)/gain(θ)), so it measures how energy-removable ΔW(θ,P) is. A θ whose gain(θ) has
     fallen below `min_gain` yields no reliable n* (a ratio to ~0): n_star=None, recorded and reported."""
+    import torch
+
     from infra.pg import cleave_core as CL
-    from infra.pg import comwrite_surgery as SURG
     from infra.pg import fulcrum_core as FC
     from infra.pg import quorum_core as QC
     min_gain = MIN_GAIN_FULL if min_gain is None else min_gain
 
+    # Build the two GPU cells, materialize every ΔW(θ,P) onto CPU, then FREE the cells + ft — so the
+    # per-θ measurement (install ftθ + energy rank-sweep) holds only base+model+ftθ+sweep-cell on the
+    # GPU (~26GB peak on an L40S), not base+ft+ft_cell+shared_cell+ftθ+sweep-cell (~42GB, OOM-risky).
     ft_cell, shared_cell, captured = _shared_ft_cells(base_lm_sd, ft_lm_sd, banks, policy,
                                                       cert_layers, curv_rank, seed, device)
+    ft_thetas = {}
+    for th in thetas:
+        ftθ = CL.combine_alpha(ft_cell, shared_cell, base_lm_sd, float(th))
+        ft_thetas[float(th)] = {k: v.detach().to("cpu") for k, v in ftθ.items()}
+        del ftθ
+    del ft_cell, shared_cell
+    torch.cuda.empty_cache()
+
     rows = []
     for th in thetas:
         reset()
-        ftθ = CL.combine_alpha(ft_cell, shared_cell, base_lm_sd, float(th))  # W_base + ΔW(θ,P)
+        ftθ = {k: v.to(device) for k, v in ft_thetas[float(th)].items()}  # W_base + ΔW(θ,P)
         install(ftθ, f"{policy}/th{th}")
         gθ = read(f"{policy}/th{th}")["gain"]
         # footprint of ΔW(θ,P) over the certified support (verify the intervention moved it)
@@ -131,9 +143,8 @@ def theta_sweep(base_lm_sd, ft_lm_sd, banks, *, policy, cert_layers, install, re
                 f"n*={ns['n_star']:.1f}{'(cens)' if ns['censored'] else ''}")
         rows.append(row)
         del ftθ
-        import torch
+        ft_thetas[float(th)] = None                # free the CPU staging copy as we go
         torch.cuda.empty_cache()
-    del ft_cell, shared_cell
     return rows
 
 

@@ -300,7 +300,7 @@ def footprint_census(ft_lm_sd, base_lm_sd, banks, rank=CURV_RANK, layers=CERT8):
     for L in layers:
         for t in PROJ:
             key = grid[(int(L), t)]
-            dW = (ft_lm_sd[key].float() - base_lm_sd[key].float()).numpy()
+            dW = (ft_lm_sd[key].float() - base_lm_sd[key].float()).detach().cpu().numpy()
             fro2 = float((dW ** 2).sum())
             if fro2 <= 0:
                 continue
