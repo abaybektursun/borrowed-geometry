@@ -135,3 +135,26 @@ def test_final_keys_are_content_addressed() -> None:
         assert stage._final_key(row) == (
             f"parallax/input-staging/sha256/{row['sha256']}/{row['path']}"
         )
+
+
+def test_ssm_secret_uses_mode_0600_file_not_process_argument(monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = stage.validate_spec(ROOT, SPEC)
+    token = stage.TOKEN_PATH.read_text(encoding="utf-8").strip()
+    observed = {}
+
+    def fake_aws(*arguments, **kwargs):
+        joined = " ".join(arguments)
+        assert token not in joined
+        uri = arguments[arguments.index("--cli-input-json") + 1]
+        assert uri.startswith("file://")
+        path = Path(uri.removeprefix("file://"))
+        observed["path"] = path
+        observed["mode"] = path.stat().st_mode & 0o777
+        observed["document"] = json.loads(path.read_text(encoding="utf-8"))
+        return subprocess.CompletedProcess([], 0, "{}", "")
+
+    monkeypatch.setattr(stage, "_aws", fake_aws)
+    stage._put_parameter(spec)
+    assert observed["mode"] == 0o600
+    assert observed["document"]["Value"] == token
+    assert not observed["path"].exists()

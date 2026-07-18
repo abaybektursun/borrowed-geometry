@@ -20,8 +20,8 @@ from typing import Any
 PROFILE = "fuelos"
 REGION = "us-east-1"
 BUCKET = "pg-lineage-769063704696"
-RUN_ID = "parallax-pg2-model-s3-stage-v1"
-SPEC_PATH = Path("studies/lineage/cross-lineage/config/parallax_pg2_model_s3_stage_v1.json")
+RUN_ID = "parallax-pg2-model-s3-stage-v2"
+SPEC_PATH = Path("studies/lineage/cross-lineage/config/parallax_pg2_model_s3_stage_v2.json")
 USER_DATA_PATH = Path("infra/aws_parallax/pg2_model_stage_user_data.sh")
 TOKEN_PATH = Path.home() / ".cache/huggingface/token"
 SCHEDULER_ROLE = "arn:aws:iam::769063704696:role/pg-scheduler-role"
@@ -374,7 +374,16 @@ def _put_parameter(spec: dict[str, Any]) -> None:
         "Tier": "Standard",
         "DataType": "text",
     }
-    _aws("ssm", "put-parameter", "--cli-input-json", "file:///dev/stdin", input_text=json.dumps(document))
+    # AWS CLI does not accept file:///dev/stdin for this shape. Use a mode-0600
+    # control-plane file, never a process argument, and remove it immediately.
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as handle:
+        os.chmod(handle.name, 0o600)
+        json.dump(document, handle, separators=(",", ":"))
+        temporary = Path(handle.name)
+    try:
+        _aws("ssm", "put-parameter", "--cli-input-json", f"file://{temporary}")
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _put_temporary_policy(spec: dict[str, Any]) -> None:

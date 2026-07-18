@@ -1790,3 +1790,21 @@ with a 16 GB encrypted delete-on-termination root disk and an absolute compute/d
 or retry. The worker hashes each file before a full-object-checksummed versioned S3 PUT; only after
 the controller verifies all nine immutable versions may S3 copy them server-side to their
 content-addressed final keys and remove the temporary model versions.
+
+## 2026-07-18 10:38 UTC — Staging v1 VOID before create; exact SSM transport corrected
+
+Execution freeze v84 was consumed but created no instance. The AWS CLI rejected
+`file:///dev/stdin` as the JSON input transport for the temporary encrypted parameter, before the
+parameter or any paid resource existed. The controller's finally path verified zero PARALLAX AWS
+instances and schedules, zero Vast instances and volumes, no temporary parameter or IAM policy, no
+S3 object history under the one-shot prefix, and zero model bytes. This is
+`VOID_PRECREATE_SSM_CLI_INPUT_REJECTED`, with no scientific interpretation and no cost.
+
+The correction changes only that operational byte path: v2 writes the CLI input document to a
+mode-0600 control-plane temporary file, keeps the token out of process arguments, and deletes the
+file immediately. A new planted test inspects the live file's mode, contents, argument boundary, and
+deletion. A live stock gate then created the exact encrypted SecureString, read it back exactly in
+controller memory, deleted it, and proved it absent—with zero instances and zero model bytes. The
+fresh all-suite result is 278/278; a fresh no-create gate re-proved the nine exact HEADs, 18 absent
+keys, exact EC2 DryRun, and all cloud accounts at zero. Freeze v85 authorizes the fresh v2 run ID
+under the unchanged `$0.02`, CPU-only, zero-retry envelope.

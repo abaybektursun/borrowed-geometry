@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:37:32Z",
+  "status": "GREEN",
+  "scope": "corrected_PG2_model_S3_stage_after_precreate_VOID",
+  "supersedes": "parallax_pg2_model_s3_stage_planted_tests_v1.json",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "exit_code": 0,
+  "tests_passed": 278,
+  "wall_seconds": 6.42,
+  "targeted_test_file": {
+    "path": "infra/vast/parallax/tests/test_pg2_model_stage_launch.py",
+    "sha256": "fbbfb4d4d4f0d8fb351a07825027e91007f218cf46be33db7111a00bea698e22",
+    "tests": 8
+  },
+  "bound_artifacts": {
+    "corrected_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_model_s3_stage_v2.json", "sha256": "3ea4f379847e78296e356d1fc9807908994c31cc56cea43c369727a351d0c284"},
+    "fresh_no_create": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_no_create_v3.json", "sha256": "3995ec8564127a910747ddb7fcc4065ab79196cd68d5b53371118187eaad942b"},
+    "precreate_VOID": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v1_precreate_void.json", "sha256": "1ee7006915c74bc6353e179b5eb1c88ecb0ddcdf23f6ccb2ff770c78f9f857a1"},
+    "user_data": {"path": "infra/aws_parallax/pg2_model_stage_user_data.sh", "sha256": "70a81b199380116ded57db53f38aff6f5848f7813cbafeaae34a043f84028430"},
+    "controller": {"path": "infra/aws_parallax/pg2_model_stage_launch.py", "sha256": "286be7c05a1534215940858e3d69299955c513a9962aa089e8ab09179c8b1ea4"}
+  },
+  "exact_failure_correction": {
+    "old": "AWS_CLI_file_dev_stdin_rejected_before_parameter_create",
+    "new": "mode_0600_temporary_cli_input_JSON_file_deleted_immediately",
+    "token_in_process_arguments": false,
+    "token_in_user_data": false,
+    "token_in_logs_or_S3": false,
+    "scientific_changes": 0,
+    "model_file_identity_changes": 0,
+    "compute_or_lifecycle_changes": 0
+  },
+  "live_stock_gate": {
+    "status": "GREEN_LIVE_SSM_0600_TRANSPORT",
+    "encrypted_SecureString_created": 1,
+    "decrypted_value_exact_in_controller_memory": true,
+    "parameter_deleted_immediately": true,
+    "parameter_absent_after_gate": true,
+    "instances_created": 0,
+    "model_bytes_downloaded": 0,
+    "S3_objects_written": 0
+  },
+  "live_read_only_evidence": {
+    "AWS_EC2_exact_construction_dry_run": "GREEN_DRY_RUN_OPERATION",
+    "authenticated_HuggingFace_HEADs": 9,
+    "exact_revision_HEADs": 9,
+    "exact_size_HEADs": 9,
+    "model_bodies_downloaded": 0,
+    "absent_temporary_and_final_keys": 18,
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0
+  },
+  "paid_authorization": false,
+  "claim_boundary": "CORRECTED_TEST_AND_NO_CREATE_ONLY_NO_MODEL_STAGING_LOAD_GPU_OR_SCIENCE"
+}
