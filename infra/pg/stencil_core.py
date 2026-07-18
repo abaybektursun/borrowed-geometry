@@ -30,10 +30,11 @@ TARGET_SUFFIXES = ("o_proj", "down_proj")
 
 # The 7 arms (spec §1.2). The first five are fixed-basis (a U_policy); the last two are references
 # handled by the trainer (no pinned basis).
-FIXED_ARMS = ("susceptibility", "energy", "write", "random", "susceptibility_shuffle")
+FIXED_ARMS = ("susceptibility", "energy", "write", "random", "susceptibility_shuffle", "energy_shuffle")
 # which per-layer bank tensor each fixed arm's basis is drawn from ('random' is generated → no source)
 ARM_SOURCE = {"susceptibility": "Q_evecs", "susceptibility_shuffle": "Q_evecs",
-              "energy": "sigma_evecs", "write": "u_wr", "random": None}
+              "energy": "sigma_evecs", "energy_shuffle": "sigma_evecs",
+              "write": "u_wr", "random": None}
 REF_ARMS = ("free_lora", "full_ft")
 ARMS = FIXED_ARMS + REF_ARMS
 
@@ -96,6 +97,15 @@ def build_policy_basis(name, layer_bank, rank, seed=SEED):
         import numpy as np
         cols = np.random.default_rng(int(seed)).choice(Qv.shape[1], size=rank, replace=False)
         U = Qv[:, torch.as_tensor(np.sort(cols))]
+    elif name == "energy_shuffle":
+        # random `rank` columns of Σ_x's eigvecs (NOT the top-r) — the ENERGY ORDERING null (QUORUM
+        # gate P3, A-QUORUM-7): holds "energy eigenbasis membership" fixed but destroys the top-r
+        # HIGH-VARIANCE ordering. If n* collapses to n*_random, the variance ORDERING is load-bearing
+        # and the energy result is not a coordinate/lattice artifact.
+        Ev = torch.as_tensor(layer_bank["sigma_evecs"], dtype=torch.float64)
+        import numpy as np
+        cols = np.random.default_rng(int(seed)).choice(Ev.shape[1], size=rank, replace=False)
+        U = Ev[:, torch.as_tensor(np.sort(cols))]
     else:
         raise ValueError(f"unknown fixed-basis arm {name!r} (∈ {FIXED_ARMS})")
 
