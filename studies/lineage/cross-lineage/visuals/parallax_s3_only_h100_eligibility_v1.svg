@@ -9,7 +9,7 @@
   </defs>
   <rect width="1200" height="720" fill="url(#bg)"/>
   <text x="55" y="61" class="title">AWS owns durability. Vast owns only the current minute.</text>
-  <text x="55" y="93" class="body muted">S3-only H100 path · eligibility correction · freeze v78</text>
+  <text x="55" y="93" class="body muted">S3-only H100 path · eligibility correction · freeze v79</text>
 
   <rect x="55" y="122" width="1090" height="145" rx="20" class="card" filter="url(#shadow)"/>
   <text x="82" y="158" class="small amber">BEFORE ANY H100 CREATE</text>
@@ -53,5 +53,5 @@
   <text x="630" y="591" class="head red">S3 FAILURE PATH</text>
   <text x="630" y="622" class="body">STOP worker → preserve scratch → bounded recovery</text>
   <text x="630" y="648" class="small muted">Never destroy the only result copy.</text>
-  <text x="600" y="701" text-anchor="middle" class="small amber">Current audited state: 0 Vast instances · 0 Vast volumes · no paid action during correction</text>
+  <text x="600" y="701" text-anchor="middle" class="small amber">Current audited state: 0 instances · 0 volumes · v2 VOID before H100 create · paid work OFF</text>
 </svg>

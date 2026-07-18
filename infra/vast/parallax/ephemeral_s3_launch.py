@@ -491,7 +491,7 @@ def _create_arguments(*, role: str, spec: dict[str, Any], run_id: str) -> list[s
     launch_mode = str(row.get("launch_mode", "managed_private_runtime"))
     if launch_mode == "stock_direct_ssh":
         return ["--image", str(row["image"]), "--ssh", "--direct", *common]
-    if launch_mode != "managed_private_runtime":
+    if launch_mode not in {"managed_private_runtime", "managed_template_private_runtime"}:
         raise EphemeralLaunchError("worker launch mode is not frozen")
     login = _ephemeral_worker_registry_login(spec)
     if not login:

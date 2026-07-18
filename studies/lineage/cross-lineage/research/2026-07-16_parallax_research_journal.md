@@ -1513,3 +1513,28 @@ version; only then does the worker self-destroy. An S3 upload failure STOPs rath
 scratch can be recovered inside the guardian's bound. Freeze v78 authorizes one fresh v2 identity
 for the still-unexercised mechanical optimizer gate, with no automatic retry and no scientific or
 promotion claim.
+
+## 2026-07-18 07:58 UTC — v2 VOID before H100 creation; infrastructure work stops
+
+The v2 one-shot failed before creating an H100. The cheap guardian armed and the corrected selector
+completed its market read, but the imported worker argument builder rejected the wrapper's exact
+`managed_template_private_runtime` label because that older helper accepted only the legacy
+`managed_private_runtime` literal. The exception occurred while constructing create arguments,
+before `_create_instance` for the worker. Therefore no H100 existed, no presigned input URL was
+created, no source or model byte moved, no task item opened, and no GPU operation or training update
+ran. The optimizer question remains wholly unanswered.
+
+The launcher's `finally` path destroyed the guardian. Independent terminal queries prove zero Vast
+instances and zero Vast volumes; the S3 terminal key has zero versions and zero delete markers.
+Vast posted 0.011 guardian hours at `$0.0533/h`, rounded to `$0.001`. This is small, but the failure
+was avoidable and is recorded as a process miss rather than excused by its cost. The offer selected
+in memory was not durably written before the mismatch, another limitation explicitly preserved in
+the failure receipt; no worker was created from it.
+
+The missing plant was exact: the wrapper validator tested its label, and the argument-builder tests
+tested their own older label, but no test passed the frozen wrapper spec through the imported
+argument builder. That seam now has a planted integration test. The helper accepts the registered
+managed-template literal, and 65 focused tests pass. This correction does not authorize another
+attempt. Freeze v79 returns every paid, H100, model, data, training, and science permission to OFF.
+Infrastructure work stops here; any future execution must begin with a deliberate research review,
+not another automatic or momentum-driven retry.

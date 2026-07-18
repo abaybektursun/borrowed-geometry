@@ -11,6 +11,7 @@ import pytest
 
 from infra.vast.parallax import ephemeral_optimizer_scale_job as job
 from infra.vast.parallax import ephemeral_optimizer_scale_launch as launch
+from infra.vast.parallax import ephemeral_s3_launch as s3_launch
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -216,6 +217,21 @@ def test_frozen_one_shot_launch_spec_validates_against_exact_implementation() ->
     assert spec["status"] == "FROZEN_ONE_SHOT_BEFORE_H100"
     assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
     assert spec["automatic_paid_retry"] is False
+
+
+def test_frozen_optimizer_launch_mode_reaches_exact_worker_argument_builder(monkeypatch) -> None:
+    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
+    monkeypatch.setattr(s3_launch, "_ephemeral_worker_registry_login", lambda row: "token")
+    arguments = s3_launch._create_arguments(
+        role="worker", spec=spec, run_id=str(spec["run_id"])
+    )
+    assert arguments[:4] == [
+        "--template_hash",
+        launch.RUNTIME_TEMPLATE,
+        "--image",
+        launch.RUNTIME_IMAGE,
+    ]
+    assert arguments[-2:] == ["--login", "token"]
 
 
 def _worker_contract() -> dict[str, object]:
