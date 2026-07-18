@@ -23,7 +23,10 @@ RECEIPT = ROOT / (
     "parallax_training_optimizer_scale_transfer_v1/receipt.json"
 )
 LAUNCH_SPEC = ROOT / (
-    "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v1.json"
+    "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v2.json"
+)
+QUARANTINE = ROOT / (
+    "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v1.json"
 )
 
 
@@ -259,9 +262,11 @@ def test_h100_selector_is_literal_cheapest_after_exact_suitability_and_machine_e
     ]
     monkeypatch.setattr(launch, "_vast", lambda *args, **kwargs: copy.deepcopy(offers))
     selected = launch.select_cheapest_h100_offer(
-        _worker_contract(), excluded_machine_ids={10}
+        _worker_contract(), quarantined_machine_ids={10}, excluded_machine_ids=set()
     )
     assert selected["selected"]["id"] == 2
+    assert selected["quarantined_machine_ids"] == [10]
+    assert selected["quarantine_applied_before_price_ordering"] is True
     assert selected["selection_rule"] == "literal_cheapest_eligible_all_regions_at_query_time"
 
 
@@ -272,7 +277,108 @@ def test_h100_selector_refuses_market_above_frozen_ceiling(monkeypatch) -> None:
         lambda *args, **kwargs: [_offer(offer_id=1, machine_id=10, price=2.26)],
     )
     with pytest.raises(launch.OptimizerLaunchError, match="price ceiling"):
-        launch.select_cheapest_h100_offer(_worker_contract(), excluded_machine_ids=set())
+        launch.select_cheapest_h100_offer(
+            _worker_contract(), quarantined_machine_ids=set(), excluded_machine_ids=set()
+        )
+
+
+def test_mode_specific_registry_excludes_active_but_allows_rehabilitated_host(monkeypatch) -> None:
+    binding = {
+        "path": str(QUARANTINE.relative_to(ROOT)),
+        "sha256": launch.sha256_file(QUARANTINE),
+    }
+    result = launch.require_machine_quarantine(
+        ROOT,
+        {
+            "worker": {"launch_mode": "managed_template_private_runtime"},
+            "bound_artifacts": {"machine_quarantine": binding},
+        },
+    )
+    assert result["active_machine_ids"] == [59184, 81035, 141549]
+    assert result["rehabilitated_machine_ids"] == [141956]
+    offers = [
+        _offer(offer_id=1, machine_id=81035, price=1.80),
+        _offer(offer_id=2, machine_id=141956, price=1.90),
+        _offer(offer_id=3, machine_id=54285, price=2.00),
+    ]
+    monkeypatch.setattr(launch, "_vast", lambda *args, **kwargs: copy.deepcopy(offers))
+    selected = launch.select_cheapest_h100_offer(
+        _worker_contract(),
+        quarantined_machine_ids=set(result["active_machine_ids"]),
+        excluded_machine_ids=set(),
+    )
+    assert selected["selected"]["machine_id"] == 141956
+
+
+def test_machine_registry_is_required_and_content_hash_bound() -> None:
+    spec = {
+        "worker": {"launch_mode": "managed_template_private_runtime"},
+        "bound_artifacts": {},
+    }
+    with pytest.raises(launch.OptimizerLaunchError, match="no bound"):
+        launch.require_machine_quarantine(ROOT, spec)
+    spec["bound_artifacts"]["machine_quarantine"] = {
+        "path": str(QUARANTINE.relative_to(ROOT)),
+        "sha256": "0" * 64,
+    }
+    with pytest.raises(launch.OptimizerLaunchError, match="hash mismatch"):
+        launch.require_machine_quarantine(ROOT, spec)
+
+
+def test_h100_ssh_wait_stops_at_frozen_post_running_deadline(monkeypatch) -> None:
+    clock = [0.0]
+    monkeypatch.setattr(launch.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(launch.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    monkeypatch.setattr(
+        launch,
+        "_show_instance",
+        lambda instance_id: {"actual_status": "running"},
+    )
+    monkeypatch.setattr(launch, "_ssh_base", lambda row, key: ["ssh"])
+    monkeypatch.setattr(
+        launch,
+        "_run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=255, stderr=b"Permission denied (publickey)"
+        ),
+    )
+    with pytest.raises(launch.LifecycleError, match="post-running deadline"):
+        launch.wait_h100_ssh(
+            123,
+            Path("key"),
+            bootstrap_seconds=100,
+            running_ssh_deadline_seconds=5,
+            poll_seconds=2,
+        )
+    assert clock[0] <= 6
+
+
+def test_h100_ssh_wait_accepts_success_before_post_running_deadline(monkeypatch) -> None:
+    clock = [0.0]
+    attempts = [0]
+    monkeypatch.setattr(launch.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(launch.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    monkeypatch.setattr(
+        launch,
+        "_show_instance",
+        lambda instance_id: {"actual_status": "running", "machine_id": 42},
+    )
+    monkeypatch.setattr(launch, "_ssh_base", lambda row, key: ["ssh"])
+
+    def probe(*args, **kwargs):
+        attempts[0] += 1
+        return SimpleNamespace(returncode=0 if attempts[0] == 2 else 255, stderr=b"not yet")
+
+    monkeypatch.setattr(launch, "_run", probe)
+    row = launch.wait_h100_ssh(
+        123,
+        Path("key"),
+        bootstrap_seconds=100,
+        running_ssh_deadline_seconds=5,
+        poll_seconds=2,
+    )
+    assert row["machine_id"] == 42
+    assert attempts[0] == 2
 
 
 def test_result_key_absence_check_does_not_treat_other_prefix_keys_as_collision(monkeypatch) -> None:

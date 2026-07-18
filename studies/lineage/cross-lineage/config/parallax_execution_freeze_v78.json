@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T07:46:28Z",
+  "program": "parallax",
+  "status": "FROZEN_SEPARATE_ONE_SHOT_H100_OPTIMIZER_SCALE_MICROGATE",
+  "supersedes": "parallax_execution_freeze_v77.json",
+  "scope": "parallax-pg1-optimizer-scale-s3-v2",
+  "reason": "v1 was VOID before URLs, inputs, model load, GPU work, or the optimizer question; v2 changes only machine-eligibility enforcement, access billing cutoff, and run identity",
+  "authorization": {
+    "create_vast_instances": "EXACTLY_ONE_CHEAP_GUARDIAN_THEN_ONE_CHEAPEST_ELIGIBLE_NONQUARANTINED_H100",
+    "create_vast_volumes": false,
+    "h100": "ONE_ONLY",
+    "gpu_work": "FOUR_LR_ARMS_X_FOUR_UPDATES_ON_ONE_REPEATED_SIX_IMAGE_TRAIN_BATCH",
+    "model_reads": "PG1_FUSED_ONLY",
+    "data_reads": "TRAIN_IMAGES_ONLY_AFTER_NO_SCIENCE_PREFLIGHT",
+    "training": "MECHANICAL_OPTIMIZER_SCALE_GATE_ONLY",
+    "discovery_evaluation": false,
+    "confirmation": false,
+    "promotion": false,
+    "scientific_claim": false,
+    "automatic_retry": false
+  },
+  "one_shot": {
+    "run_id": "parallax-pg1-optimizer-scale-s3-v2",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v2.json",
+    "terminal_s3_key": "parallax/results/parallax-pg1-optimizer-scale-s3-v2/terminal.json",
+    "claim_must_be_absent_before_launch": true,
+    "terminal_key_must_have_zero_versions_and_delete_markers_before_launch": true,
+    "a_create_failure_consumes_this_authorization": true
+  },
+  "machine_eligibility": {
+    "launch_construction": "managed_template_private_runtime",
+    "registry_required_and_content_hashed": true,
+    "active_quarantine_machine_ids": [59184, 81035, 141549],
+    "rehabilitated_machine_ids": [141956],
+    "quarantine_applied": "BEFORE_PRICE_ORDERING",
+    "missing_or_changed_registry": "REFUSE_BEFORE_INSTANCE_CREATION",
+    "post_running_ssh_deadline_seconds": 60,
+    "provider_bootstrap_deadline_seconds": 600
+  },
+  "selection": {
+    "market": "all_regions",
+    "rule": "literal_cheapest_dph_total_after_exact_suitability_and_quarantine_filter_at_mutation_time",
+    "offer_id_frozen": false,
+    "worker_machine_must_differ_from_guardian": true,
+    "gpu_names": ["H100", "H100 PCIE", "H100 SXM", "H100 NVL"],
+    "minimum_gpu_ram_mb": 80000,
+    "minimum_cpu_ram_mb": 64000,
+    "minimum_cpu_cores_effective": 8,
+    "minimum_disk_bw_mb_s": 500,
+    "minimum_inet_down_mbps": 500,
+    "minimum_reliability": 0.98,
+    "minimum_cuda": 13.0,
+    "ephemeral_disk_gb": 80,
+    "worker_price_ceiling_usd_per_hour": 2.25,
+    "guardian_price_ceiling_usd_per_hour": 0.12
+  },
+  "current_read_only_market_observation": {
+    "created_utc": "2026-07-18T07:43:38.277958+00:00",
+    "eligible_nonquarantined_h100_count": 5,
+    "selected_gpu": "H100 NVL",
+    "selected_machine_id": 54285,
+    "selected_geolocation": "Colorado, US",
+    "selected_dph_total": 2.0148148148148146,
+    "selected_cpu_ram_mb": 193215,
+    "selected_cpu_cores_effective": 64.0,
+    "selected_disk_bw_mb_s": 2778.4,
+    "selected_inet_down_mbps": 744.3,
+    "observation_only_requery_required": true
+  },
+  "cost_and_time": {
+    "input_bundle_first_fail_fast": true,
+    "source_bundle_bytes": 12626256,
+    "model_bytes": 11715866017,
+    "prior_exact_h100_hydration_seconds": 140.65801925817505,
+    "post_running_access_failure_cap_seconds": 60,
+    "job_hard_seconds": 900,
+    "guardian_worker_hard_seconds_from_first_running": 960,
+    "worker_onstart_destroy_seconds": 1200,
+    "maximum_total_paid_usd": 0.65,
+    "readiness_market_estimated_deadman_paid_usd": 0.555988,
+    "no_retry_budget": true
+  },
+  "storage_and_durability": {
+    "durable_provider": "amazon_s3",
+    "aws_profile_on_control_plane": "fuelos",
+    "aws_region": "us-east-1",
+    "aws_credentials_on_worker": false,
+    "input_objects": 13,
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_gateway": "FORBIDDEN",
+    "vast_instance_disk": "EPHEMERAL_SCRATCH_ONLY_MAXIMUM_1TB",
+    "terminal_order": "atomic_local_JSON_then_S3_HTTP_200_plus_VersionId_then_worker_self_DESTROY_then_exact_controller_GET",
+    "S3_put_failure": "worker_STOP_preserve_scratch_and_guardian_bounds_GPU_billing",
+    "required_final_state": "zero_Vast_instances_and_zero_Vast_volumes"
+  },
+  "scientific_bytes": {
+    "source_contract": "UNCHANGED_FROM_V1",
+    "source_bundle": "UNCHANGED_FROM_V1",
+    "model_versions": "UNCHANGED_FROM_V1",
+    "task": "vr_a_beans_balanced_seed17_UNCHANGED_FROM_V1",
+    "learning_rates": [0.0003, 0.0001, 0.00003, 0.00001],
+    "updates_per_arm": 4,
+    "train_images": 6,
+    "discovery_items_evaluated": 0,
+    "confirmation_items_read": 0
+  },
+  "bound_artifacts": {
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v2.json",
+      "sha256": "d3f285ea58ccd5669cb7ffb23215fd5fa5a92463b1d0234cb55d3f567c5ae87a"
+    },
+    "readiness": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_readiness_v2.json",
+      "sha256": "9ff03cb43a69b94ec2ca909bc0488bada6351db72fa40731965cff67373e41e5"
+    },
+    "planted_tests": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_planted_tests_v2.json",
+      "sha256": "c70d4d0c37fe6dea40be0ef9ceb9af80eaaa9a9fa9641e0917ff637c54c991f7"
+    },
+    "machine_quarantine": {
+      "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v1.json",
+      "sha256": "8024eef411b96bfd756febbd3687fad4659b296c6b72160908e300d43ae8ff7e"
+    },
+    "v1_access_void": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v1_access_failure.json",
+      "sha256": "eb532fadc5867560e9d90fc82f2d945e85fd99318b19ad1e67c73a97ecfb3fa1"
+    },
+    "v77_no_paid_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v77.json",
+      "sha256": "0270616486c70070b670a21863de80f16564cf6590f03476997b743456122547"
+    }
+  },
+  "pre_mutation_required": [
+    "validate_exact_v2_launch_spec_and_all_bound_hashes",
+    "prove_zero_Vast_instances_and_zero_Vast_volumes",
+    "prove_S3_versioning_public_block_and_AES256",
+    "HEAD_all_13_exact_immutable_input_versions",
+    "prove_v2_one_shot_result_key_has_never_existed",
+    "claim_v2_one_shot_authorization_with_O_EXCL",
+    "arm_different-machine_guardian_before_H100_create",
+    "load_exact_mode_specific_quarantine_registry",
+    "requery_and_choose_literal_cheapest_eligible_nonquarantined_H100"
+  ],
+  "stop_on": [
+    "any_bound_hash_mismatch",
+    "missing_or_changed_machine_quarantine_registry",
+    "any_existing_Vast_resource",
+    "any_input_version_size_checksum_metadata_or_encryption_mismatch",
+    "result_key_collision",
+    "guardian_not_live",
+    "H100_market_above_price_ceiling",
+    "post_running_SSH_access_deadline",
+    "source_bundle_archive_or_hash_failure",
+    "runtime_or_H100_preflight_failure",
+    "confirmation_capable_artifact",
+    "discovery_image_remaining_before_model_load",
+    "source_contract_hash_mismatch",
+    "nonidentical_arm_start",
+    "nonfinite_objective_or_gradient",
+    "frozen_parameter_change",
+    "job_or_guardian_wall_clock_overrun",
+    "terminal_S3_durability_failure"
+  ],
+  "success_branches": {
+    "GREEN_SELECTED_SCALE": "record_the_lowest_registered_LR_passing_the_bounded_objective_window;_does_not_promote_a_task_or_claim_science",
+    "RED_NO_STABLE_SCALE": "record_optimizer-scale_gate_failure_and_redesign_the_training_instrument_without_repeating_this_run"
+  },
+  "next_authorized_action": "CONSUME_THIS_EXACT_V2_ONE_SHOT_LAUNCH_SPEC_ONCE",
+  "promotion_boundary": "ONE_MECHANICAL_H100_MICROGATE_ONLY;_NO_AUTOMATIC_RETRY_NO_SCIENTIFIC_CLAIM_NO_BIG_RUN"
+}

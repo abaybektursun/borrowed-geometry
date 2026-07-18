@@ -1471,3 +1471,45 @@ every source, task, optimizer, threshold, runtime, S3 object version, firewall, 
 one-shot rule unchanged. Such an action would be a new adjudication of an unexercised question, not
 an automatic retry; it still requires a fresh run identity/key, current all-region market audit,
 updated plants, and explicit freeze.
+
+## 2026-07-18 07:47 UTC — Eligibility process miss corrected; S3 remains the sole durable store
+
+The post-VOID audit found a process error that the preceding entry did not yet capture. Machine
+81035 was already named in `parallax_h100_pre_ssh_boundary_v1.json` as a raw-mode pre-SSH failure.
+That raw failure alone should not have excluded it from the later managed construction: machine
+141956 failed raw mode and then passed the exact managed-template/private-runtime construction and
+full PG1 hydration. The error was that the v1 selector consulted no consolidated, mode-specific
+evidence registry at all. It therefore could not distinguish active exact-construction failures
+from raw-only failures or later rehabilitation. Selecting 81035 as “cheapest eligible” was wrong and
+the resulting `$0.14` access-only spend was avoidable.
+
+The complete audit also corrects the phrase “exclude only machine 81035” above. Two other machines
+have exact managed-template/private-runtime failures that remain unrequalified: machine 141549
+exited before SSH during the S3 H100 probe, and machine 59184 never entered running during the PG1
+forward-smoke attempt. The frozen registry therefore actively excludes `[59184, 81035, 141549]`
+before price ordering and records machine 141956 as rehabilitated and eligible. Every registry row
+is backed by a content-hashed receipt; a missing registry, changed registry, inconsistent active-id
+index, or changed evidence hash refuses the launch before instance creation.
+
+The access clock is now split into two bounds. Provider loading retains its 600-second maximum, but
+once Vast first reports `running`, the registered key has only 60 seconds to succeed. Continued
+public-key denial automatically raises, and the existing `finally` cleanup destroys the unreleased
+worker while the different-machine guardian remains independently armed. This removes the manual
+judgment that stopped v1 after 248 billed H100 seconds. The source bundle, all model versions, task,
+four learning rates, update count, thresholds, and firewall are unchanged.
+
+Sixty-four focused plants pass, including missing/hash-drift registry refusal, active-before-price
+exclusion, rehabilitated-host admission, post-running SSH cutoff, and success inside that cutoff.
+The read-only v2 readiness audit independently re-HEADed the 13 exact S3 inputs, rechecked the ECR
+runtime linkage and bucket safety, proved zero Vast instances and zero Vast volumes, and applied the
+registry to a live all-region market read. At that instant the true cheapest eligible offer was
+machine 54285, an H100 NVL at `$2.0148148148/h`; this is an observation only and must be requeried
+after the guardian arms.
+
+AWS S3 is still the only durable store. Vast contributes no storage service: only an H100 and up to
+1 TB of disposable instance scratch. Inputs are exact version-pinned S3 GETs. A terminal result is
+durable only after S3 returns HTTP 200 plus a version ID and the controller restores that exact
+version; only then does the worker self-destroy. An S3 upload failure STOPs rather than destroys so
+scratch can be recovered inside the guardian's bound. Freeze v78 authorizes one fresh v2 identity
+for the still-unexercised mechanical optimizer gate, with no automatic retry and no scientific or
+promotion claim.

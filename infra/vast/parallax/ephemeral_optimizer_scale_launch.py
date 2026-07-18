@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,10 +44,12 @@ from .guarded_launch import (
     _create_instance,
     _rows,
     _run,
+    _show_instance,
     _ssh_base,
     _vast,
     wait_ssh,
 )
+from .lifecycle_supervisor import LifecycleError
 from .s3_presign_put import presign_get, presign_result_put
 
 
@@ -99,6 +102,92 @@ def _resolve_bound(root: Path, row: dict[str, Any], *, label: str) -> Path:
     if not path.is_file() or sha256_file(path) != row.get("sha256"):
         raise OptimizerLaunchError(f"{label} hash mismatch")
     return path
+
+
+def require_machine_quarantine(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    """Load the frozen, mode-specific machine eligibility registry or refuse."""
+    binding = spec.get("bound_artifacts", {}).get("machine_quarantine")
+    if not isinstance(binding, dict):
+        raise OptimizerLaunchError("optimizer launch has no bound machine quarantine registry")
+    path = _resolve_bound(root, binding, label="machine_quarantine")
+    registry = json.loads(path.read_text(encoding="utf-8"))
+    construction = str(spec.get("worker", {}).get("launch_mode", ""))
+    expected_top = {
+        "schema_version",
+        "created_utc",
+        "program",
+        "status",
+        "scope",
+        "launch_construction",
+        "runtime_image",
+        "template_hash",
+        "policy",
+        "entries",
+        "active_machine_ids_for_launch_construction",
+        "rehabilitated_machine_ids_for_launch_construction",
+        "adjudication",
+        "promotion_boundary",
+    }
+    if (
+        set(registry) != expected_top
+        or registry.get("schema_version") != 1
+        or registry.get("program") != "parallax"
+        or registry.get("status") != "FROZEN"
+        or registry.get("scope") != "h100_machine_access_eligibility"
+        or registry.get("launch_construction") != construction
+        or registry.get("runtime_image") != RUNTIME_IMAGE
+        or registry.get("template_hash") != RUNTIME_TEMPLATE
+    ):
+        raise OptimizerLaunchError("machine quarantine registry is not exact for this launch")
+    if registry.get("policy") != {
+        "missing_registry": "REFUSE_LAUNCH",
+        "hash_drift": "REFUSE_LAUNCH",
+        "active_matching_entry": "EXCLUDE_MACHINE_BEFORE_PRICE_ORDERING",
+        "raw_mode_failure_alone": "DO_NOT_EXCLUDE_FROM_MANAGED_MODE",
+        "rehabilitation": "REQUIRES_EXACT_MANAGED_MODE_GREEN_EVIDENCE",
+        "unknown_machine": "ELIGIBLE_SUBJECT_TO_ALL_OTHER_FROZEN_FILTERS",
+    }:
+        raise OptimizerLaunchError("machine quarantine policy changed")
+    entries = registry.get("entries")
+    if not isinstance(entries, list) or not entries:
+        raise OptimizerLaunchError("machine quarantine registry has no evidence entries")
+    machine_ids: set[int] = set()
+    active: set[int] = set()
+    rehabilitated: set[int] = set()
+    for entry in entries:
+        if set(entry) != {"machine_id", "status", "applies_to", "reason", "evidence"}:
+            raise OptimizerLaunchError("machine quarantine entry schema changed")
+        machine_id = int(entry["machine_id"])
+        if machine_id <= 0 or machine_id in machine_ids:
+            raise OptimizerLaunchError("machine quarantine contains an invalid or duplicate id")
+        machine_ids.add(machine_id)
+        status = entry.get("status")
+        applies_to = entry.get("applies_to")
+        if status not in {"ACTIVE", "REHABILITATED"} or applies_to != [construction]:
+            raise OptimizerLaunchError("machine quarantine entry has an invalid mode/status")
+        evidence = entry.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            raise OptimizerLaunchError("machine quarantine entry lacks evidence")
+        for index, row in enumerate(evidence):
+            _resolve_bound(root, row, label=f"machine_quarantine_{machine_id}_evidence_{index}")
+        (active if status == "ACTIVE" else rehabilitated).add(machine_id)
+    if active != set(registry.get("active_machine_ids_for_launch_construction", [])):
+        raise OptimizerLaunchError("machine quarantine active-id index disagrees with entries")
+    if rehabilitated != set(
+        registry.get("rehabilitated_machine_ids_for_launch_construction", [])
+    ):
+        raise OptimizerLaunchError("machine quarantine rehabilitation index disagrees with entries")
+    if active & rehabilitated:
+        raise OptimizerLaunchError("machine cannot be active and rehabilitated simultaneously")
+    return {
+        "status": "GREEN_FROZEN_MODE_SPECIFIC_REGISTRY",
+        "path": str(binding["path"]),
+        "sha256": str(binding["sha256"]),
+        "launch_construction": construction,
+        "active_machine_ids": sorted(active),
+        "rehabilitated_machine_ids": sorted(rehabilitated),
+        "entries": len(entries),
+    }
 
 
 def _validate_input(row: dict[str, Any], *, label: str) -> dict[str, Any]:
@@ -209,6 +298,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if (
         worker.get("selection_rule") != "literal_cheapest_eligible_all_regions_at_query_time"
         or worker.get("gpu_kind") != "single_h100_80gb_or_larger"
+        or worker.get("launch_mode") != "managed_template_private_runtime"
         or worker.get("image") != RUNTIME_IMAGE
         or worker.get("template_hash") != RUNTIME_TEMPLATE
         or worker.get("disk_gb") != 80
@@ -219,6 +309,9 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         or worker.get("minimum_cuda") != 13.0
         or worker.get("minimum_inet_down_mbps") != 500
         or not 0 < float(worker.get("price_ceiling_dph", 0)) <= 2.25
+        or not 10 <= int(worker.get("running_ssh_deadline_seconds", 0)) <= 90
+        or int(worker.get("running_ssh_deadline_seconds", 0))
+        >= int(worker.get("bootstrap_seconds", 0))
         or int(worker.get("hard_destroy_seconds", 0)) != 1200
     ):
         raise OptimizerLaunchError("optimizer H100 contract changed")
@@ -294,6 +387,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         row = spec.get("implementation", {}).get(label, {})
         if row.get("path") != relative or sha256_file(root / relative) != row.get("sha256"):
             raise OptimizerLaunchError(f"optimizer {label} implementation hash mismatch")
+    require_machine_quarantine(root, spec)
     return spec
 
 
@@ -302,8 +396,9 @@ def _sanitize_offer(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def select_cheapest_h100_offer(
-    contract: dict[str, Any], *, excluded_machine_ids: set[int]
+    contract: dict[str, Any], *, quarantined_machine_ids: set[int], excluded_machine_ids: set[int]
 ) -> dict[str, Any]:
+    all_excluded = quarantined_machine_ids | excluded_machine_ids
     disk = int(contract["disk_gb"])
     query = (
         "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
@@ -341,7 +436,7 @@ def select_cheapest_h100_offer(
         and float(row.get("inet_down", 0)) >= float(contract["minimum_inet_down_mbps"])
         and row.get("static_ip") is True
         and int(row.get("direct_port_count", 0)) >= 2
-        and int(row.get("machine_id", -1)) not in excluded_machine_ids
+        and int(row.get("machine_id", -1)) not in all_excluded
     ]
     rows.sort(
         key=lambda row: (
@@ -358,10 +453,77 @@ def select_cheapest_h100_offer(
     return {
         "query": query,
         "candidate_count": len(rows),
-        "excluded_machine_ids": sorted(excluded_machine_ids),
+        "quarantined_machine_ids": sorted(quarantined_machine_ids),
+        "other_excluded_machine_ids": sorted(excluded_machine_ids),
+        "excluded_machine_ids": sorted(all_excluded),
+        "quarantine_applied_before_price_ordering": True,
         "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
         "selected": _sanitize_offer(selected),
     }
+
+
+def wait_h100_ssh(
+    instance_id: int,
+    key: Path,
+    *,
+    bootstrap_seconds: int,
+    running_ssh_deadline_seconds: int,
+    poll_seconds: float = 2.0,
+    health_check=lambda: None,
+) -> dict[str, Any]:
+    """Bound both provider loading and paid time after the first `running` state."""
+    bootstrap_deadline = time.monotonic() + bootstrap_seconds
+    running_deadline: float | None = None
+    terminal = {"exited", "unknown", "offline"}
+    observed = False
+    attempts = 0
+    last_error = "instance never entered running state"
+    while time.monotonic() < bootstrap_deadline:
+        health_check()
+        row = _show_instance(instance_id)
+        if row is not None:
+            observed = True
+        elif observed:
+            raise LifecycleError(f"instance {instance_id} disappeared during SSH bootstrap")
+        status = (row or {}).get("actual_status")
+        if status in terminal:
+            raise LifecycleError(f"instance {instance_id} entered terminal bootstrap state {status}")
+        if status == "running":
+            if running_deadline is None:
+                running_deadline = time.monotonic() + running_ssh_deadline_seconds
+            remaining = running_deadline - time.monotonic()
+            if remaining <= 0:
+                raise LifecycleError(
+                    f"instance {instance_id} rejected SSH for the frozen post-running deadline; "
+                    f"seconds={running_ssh_deadline_seconds}; attempts={attempts}; "
+                    f"last_error={last_error}"
+                )
+            try:
+                probe = _run(
+                    [*_ssh_base(row or {}, key), "true"],
+                    check=False,
+                    timeout_seconds=max(0.1, min(10.0, remaining)),
+                )
+            except subprocess.TimeoutExpired:
+                attempts += 1
+                last_error = "SSH probe timed out inside post-running deadline"
+                continue
+            attempts += 1
+            if probe.returncode == 0:
+                return row or {}
+            lines = probe.stderr.decode("utf-8", errors="replace").strip().splitlines()
+            last_error = str(lines[-1] if lines else "empty SSH stderr")[:300]
+            if time.monotonic() >= running_deadline:
+                raise LifecycleError(
+                    f"instance {instance_id} rejected SSH for the frozen post-running deadline; "
+                    f"seconds={running_ssh_deadline_seconds}; attempts={attempts}; "
+                    f"last_error={last_error}"
+                )
+        time.sleep(poll_seconds)
+    raise LifecycleError(
+        f"instance {instance_id} never accepted SSH before provider bootstrap timeout; "
+        f"attempts={attempts}; last_error={last_error}"
+    )
 
 
 def _require_input_heads(spec: dict[str, Any]) -> dict[str, Any]:
@@ -520,6 +682,7 @@ def _job_contract(
 
 def run(root: Path, spec_path: Path) -> dict[str, Any]:
     spec = validate_spec(root, spec_path)
+    quarantine = require_machine_quarantine(root, spec)
     initial = _require_initial_zero()
     s3_safety = require_s3_safety()
     inputs = _require_input_heads(spec)
@@ -591,6 +754,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
 
         worker_market = select_cheapest_h100_offer(
             spec["worker"],
+            quarantined_machine_ids=set(quarantine["active_machine_ids"]),
             excluded_machine_ids={int(guardian_market["selected"]["machine_id"])},
         )
         worker_create = _create_instance(
@@ -598,10 +762,13 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             _create_arguments(role="worker", spec=spec, run_id=run_id),
         )
         worker_id = int(worker_create["new_contract"])
-        worker_row = wait_ssh(
+        worker_row = wait_h100_ssh(
             worker_id,
             key_path,
-            timeout_seconds=int(spec["worker"]["bootstrap_seconds"]),
+            bootstrap_seconds=int(spec["worker"]["bootstrap_seconds"]),
+            running_ssh_deadline_seconds=int(
+                spec["worker"]["running_ssh_deadline_seconds"]
+            ),
             health_check=lambda: _require_guardian_live(guardian_id),
         )
         _require_guardian_live(guardian_id)
@@ -719,6 +886,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
         "initial_account": initial,
         "s3_safety": s3_safety,
         "input_proof": inputs,
+        "machine_quarantine": quarantine,
         "guardian_market": guardian_market,
         "worker_market": worker_market,
         "guardian_instance_id": guardian_id,

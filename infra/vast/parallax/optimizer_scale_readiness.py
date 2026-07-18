@@ -12,6 +12,7 @@ from .artifacts import atomic_json, sha256_file
 from .ephemeral_optimizer_scale_launch import (
     RUNTIME_IMAGE,
     _require_input_heads,
+    require_machine_quarantine,
     select_cheapest_h100_offer,
 )
 from .ephemeral_s3_launch import (
@@ -46,6 +47,13 @@ H100_HYDRATION_ADJUDICATION = (
     "studies/lineage/cross-lineage/results/readiness/"
     "parallax_pg1_h100_s3_hydration_v1_adjudication.json"
 )
+MACHINE_QUARANTINE = {
+    "path": (
+        "studies/lineage/cross-lineage/config/"
+        "parallax_h100_machine_quarantine_v1.json"
+    ),
+    "sha256": "8024eef411b96bfd756febbd3687fad4659b296c6b72160908e300d43ae8ff7e",
+}
 BUNDLE = {
     "bucket": "pg-lineage-769063704696",
     "region": "us-east-1",
@@ -199,6 +207,13 @@ def run(root: Path) -> dict[str, Any]:
         {"inputs": {"model": hydration["files"], "bundle": BUNDLE}}
     )
     runtime = _verify_runtime(root)
+    quarantine = require_machine_quarantine(
+        root,
+        {
+            "worker": {"launch_mode": "managed_template_private_runtime"},
+            "bound_artifacts": {"machine_quarantine": MACHINE_QUARANTINE},
+        },
+    )
     account = _account_zero()
     if account["active_instances"] or account["active_volumes"]:
         raise ReadinessError("readiness audit requires a zero Vast account")
@@ -223,6 +238,7 @@ def run(root: Path) -> dict[str, Any]:
     }
     worker_market = select_cheapest_h100_offer(
         worker_contract,
+        quarantined_machine_ids=set(quarantine["active_machine_ids"]),
         excluded_machine_ids={int(guardian_market["selected"]["machine_id"])},
     )
     return {
@@ -236,6 +252,7 @@ def run(root: Path) -> dict[str, Any]:
         "s3_safety": s3_safety,
         "input_proof": input_proof,
         "runtime": runtime,
+        "machine_quarantine": quarantine,
         "vast_account": account,
         "guardian_market": guardian_market,
         "h100_market": worker_market,
