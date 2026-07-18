@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T18:03:33Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_PRIMARY_PG1_PROCESSOR_PREFLIGHT",
+  "scope": "CHEAP_PROCESSOR_ONLY_CONTROL_BEFORE_ANY_H100_AUTHORITY",
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "automatic_paid_retry": false,
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v109.json",
+    "sha256": "9b42fe58110fb8cd57d46ce81c6c597fc45792995940434aa069d1b103f03771",
+    "status": "FROZEN_PRIMARY_PG1_INTERFACE_SCIENCE_ALL_PAID_ACTION_OFF"
+  },
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_processor_preflight_s3_launch_v1.json",
+    "sha256": "8c950457eb891cccf39d4105bc3957e15c1cdbbc040a2b2091db2f8440007de7"
+  },
+  "processor_manifest": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_processor_s3_manifest_v1.json",
+    "sha256": "08ba964706171465ef4dfbf08818c90a1726c136062f865d3067b4cf6b9f8941",
+    "objects": 8,
+    "bytes": 21856089,
+    "model_weight_objects": 0
+  },
+  "no_create_rehearsal": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_no_create_v1.json",
+    "sha256": "6d3fde934f9448144e6e4c951c703519e26c086dc737d5943eba566b98413cb0"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_plants_v1.json",
+    "sha256": "2502fc6045519847d208058b807524d89062247a613c6f73cebf348f0e88d04d",
+    "focused_processor_passed": 16,
+    "focused_lifecycle_passed": 41,
+    "full_suite_passed": 446,
+    "failed": 0
+  },
+  "cloud_readiness": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_cloud_readiness_v1.json",
+    "sha256": "87940ef9f4810dcf83434ba9e8a02761554e40d7a48dfd675b5be0b51fa2acd8",
+    "account_zero": true,
+    "immutable_S3_objects": 9,
+    "immutable_S3_bytes": 34482345,
+    "read_only": true,
+    "offer_is_illustrative_and_must_be_reselected": true
+  },
+  "authorization": {
+    "create_one_cheap_non_h100_control_instance": true,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_weights": false,
+    "model_loads": false,
+    "gpu_operations": false,
+    "processor_reads": true,
+    "confirmation": false,
+    "training": false,
+    "automatic_retry": false
+  },
+  "provider_and_cost_boundary": {
+    "provider": "vast.ai",
+    "selection": "literal_cheapest_eligible_non_H100_all_regions_at_create_time",
+    "maximum_dph_total": 0.12,
+    "instances": 1,
+    "persistent_volumes": 0,
+    "disposable_scratch_gb": 30,
+    "hard_destroy_seconds_after_runtime_start": 600,
+    "expected_input_bytes": 34482345,
+    "runtime_image_is_prebuilt_private_ECR": true,
+    "automatic_retry": false
+  },
+  "durability_and_teardown": {
+    "system_of_record": "amazon_s3",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "required",
+    "encryption": "AES256_required",
+    "terminal_before_destroy": true,
+    "upload_failure_action": "STOP_BILLING_AND_PRESERVE_DISPOSABLE_SCRATCH_FOR_BOUNDED_RECOVERY",
+    "successful_terminal_action": "DESTROY_IMMEDIATELY",
+    "terminal_account": "ZERO_INSTANCES_ZERO_VOLUMES",
+    "laptop_model_data_container_archive_bytes": 0
+  },
+  "branching": {
+    "green": "BANK_EXACT_PROCESSOR_RECEIPT_THEN_BUILD_PRIMARY_H100_SOURCE_AND_NO_CREATE_GATES",
+    "red": "NO_H100_SELECTION_OR_CREATE_AND_RETURN_ALL_PAID_AUTHORITY_OFF",
+    "void": "NO_AUTOMATIC_RETRY_FRESH_REPAIR_IDENTITY_ONLY_AFTER_PLANTS"
+  },
+  "forbidden": [
+    "H100_selection",
+    "H100_create",
+    "model_weight_URL_generation",
+    "model_weight_download",
+    "model_load",
+    "GPU_operation",
+    "training",
+    "confirmation_read",
+    "promotion",
+    "Vast_persistent_volume",
+    "automatic_paid_retry",
+    "laptop_heavy_work"
+  ],
+  "claim_boundary": "ONE_CHEAP_PROCESSOR_CONFOUND_GATE_ONLY_NO_SCIENCE_OR_H100_AUTHORIZATION"
+}

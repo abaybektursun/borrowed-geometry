@@ -2417,3 +2417,34 @@ missing endpoints, and positive averages hiding a bad codebook. Focused tests ar
 suite is 430/430. Freeze v109 keeps every paid action OFF. Before an H100 can exist, the exact PG1
 processor gate must run on cheap cloud CPU, all source/S3/lifecycle plants and the full no-create
 rehearsal must pass, and a fresh one-shot execution freeze must be written.
+
+## 2026-07-18 18:05 UTC — The H100 is now physically downstream of the confound gate
+
+The PG1 processor gate has been split out of the science worker. It receives only eight immutable
+processor objects totaling `21,856,089` bytes and the already banked `12,626,256`-byte source/task
+bundle. No safetensors object, weight URL, model load, GPU operation, confirmation item, training
+authority, H100 selector, or H100 create call exists in this executable. The actual processor work
+runs with `CUDA_VISIBLE_DEVICES` empty on the CPU of the literal cheapest eligible non-H100 Vast
+instance. This is a disposable control host, not durable storage and not a science GPU.
+
+The storage distinction is now encoded rather than explained by convention. AWS S3 under literal
+`fuelos/us-east-1` is the only durable store. The control host requests 30 GB of ordinary instance
+scratch so the prebuilt runtime can start and the 34.5 MB exact input set can be exercised; it creates
+no Vast volume and keeps nothing after success. Its versioned encrypted S3 terminal must exist before
+destroy. If terminal upload fails, billing is stopped while scratch is preserved only for bounded
+manual recovery. A provider-side hard destroy fires 600 seconds after runtime start even if the
+controller disappears. Automatic paid retry is absent.
+
+The planted path is green: 16/16 processor-control tests, 41/41 combined terminal/lifecycle tests,
+and 446/446 PARALLAX tests. The zero-create rehearsal builds the exact signed contracts with zero
+instances, volumes, claims, S3 writes, downloads, GPU operations, or H100 selections. Read-only cloud
+checks found three consecutive zero-instance/zero-volume observations, S3 versioning/AES256/public
+block green, and all nine immutable input versions HEAD-exact. The illustrative cheapest eligible
+offer was an RTX A2000 host at `$0.05622/h` with 30 GB scratch; the paid executable must discard that
+observation and re-query the all-region market immediately before create. A `$0.12/h` ceiling refuses
+an abnormal market rather than spending through it.
+
+Freeze v110 authorizes exactly one such cheap processor-only control and nothing else. H100 selection,
+weight presigning, model loading, and training remain OFF. A green durable processor receipt is a
+prerequisite for building the primary H100 source closure; a red or void terminal creates no path to
+the H100 and cannot trigger a retry.
