@@ -171,3 +171,47 @@ The lesson is the CLEAVE one restated: `removedE=1.000` with `retention=0.989` i
 *cannot* come from the projection (which was provably correct) — so the fault had to be in the
 **reference** the readout differenced against. Reading the diagnostic instead of the headline found it
 in one pass.
+
+---
+
+## Entry 5 — 2026-07-17 · **Arm-0 census GREEN (18/18): the write is nearly isotropic** (SPECTER-#5)
+
+All three Arm-0 shards green; 18 donor ΔW censused onto Σ (energy) and Q (curvature) vs the Haar floor.
+Mean write-energy fraction over the 18 donors:
+
+| rank | Σ (energy) | Q (curvature) | floor r/d | Σ/floor | Q/floor |
+|---|---|---|---|---|---|
+| 20 | 0.0220 | 0.0159 | 0.0098 | 2.2× | 1.6× |
+| 50 | 0.0491 | 0.0359 | 0.0244 | 2.0× | 1.5× |
+| 350 | 0.2340 | 0.1990 | 0.1709 | 1.4× | 1.2× |
+| 679 | 0.4064 | 0.3637 | 0.3315 | 1.2× | 1.1× |
+
+### R-QUORUM-1 (SPECTER open-Q #5, closed). The write is variance-located with a curvature tilt — but WEAKLY.
+
+At every rank the ordering is **Σ (variance) > Q (curvature) > floor**, which is the shape SPECTER #5
+predicted: fine-tuning writes into the high-variance directions, with a mild curvature tilt on top. And
+**Q@679 = 0.364 reproduces CARRY R2's stiff-band 0.352 independently** (the stiff band *is* the top-679
+curvature subspace) — the seam is sealed.
+
+But the honest headline is the **magnitude**: both Σ and Q are barely above the Haar floor —
+Σ is only **2.2× chance** at r=20 and **1.2× chance** at r=679. **The fine-tune write is nearly
+isotropic**, with only a slight tilt toward energy > curvature > random. This is the same "energy-light"
+finding CARRY R2 reported (write energy in the stiff band ≈ chance), now measured on both bases at once:
+the write's *energy* does not strongly concentrate in either the variance or the curvature basis.
+
+### What this foreshadows for the primary (recorded before the sealed unblind)
+
+If the write's *energy* is near-isotropic, then removing the top-r energy subspace removes only slightly
+more of the write than removing r random directions ⇒ n*_energy is likely close to n*_random ⇒ Δn* is
+likely small ⇒ **H_redundant** is the live favourite — **unless the FUNCTION concentrates where the
+energy does not**. That is precisely the CLEAVE-R5 question ("gradient concentration ≠ solution
+concentration"), now asked as: does removing the *mildly* energy-tilted directions break the capability
+*earlier* than removing random ones, even though those directions hold barely more write-energy? Arm-1
+decides. The prediction is logged in §11 as the hypothesis-to-kill (H_redundant).
+
+**A calibration note (not a defect):** the Arm-0 `discriminates` flag (a Gate-0 sanity check requiring
+Σ−Q > 0.02 at r=20) reads **False** on the real write (Σ−Q = 0.006), because the write is near-isotropic
+— it was calibrated on a cleanly planted-in-Σ ΔW (energy 1.0 vs Q 0.023) and is too strict for real,
+spread-out updates. It is a REPORTED flag, never a hard gate (arm0 does not assert on it), so it did not
+block. The discrimination the *primary* needs is energy-vs-**random** (not Σ-vs-Q): energy captures
+**2.2× the floor** at r=20 while random tracks the floor, so the primary contrast is real, if modest.
