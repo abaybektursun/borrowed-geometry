@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T09:42:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_PG1_SELECTED_PILOT",
+  "scope": "one_clean_PG1_primary_nonpromotion_pilot_at_selected_LR",
+  "run_id": "parallax-pg1-selected-scale-pilot-s3-v1",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "create_vast_instances": true,
+    "create_vast_volumes": false,
+    "h100": true,
+    "model_reads": true,
+    "train_data_reads": true,
+    "discovery_evaluation": true,
+    "training": true,
+    "confirmation": false,
+    "promotion": false,
+    "PG2": false,
+    "broad_run": false,
+    "automatic_retry": false
+  },
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_selected_scale_pilot_s3_launch_v1.json",
+    "sha256": "345a7d456ee7ad6a99b3e4e5ddbd2e6ef732fe9ad0df126a56b88b911f8d77a1"
+  },
+  "no_create_rehearsal": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_no_create_v1.json",
+    "sha256": "80e7706aebbcc4bb0be402f4c83942ec62a8814a52961cffa0e2bc8575c08901"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_planted_tests_v1.json",
+    "sha256": "a80c655bde4ad9a4ed75d5a735f268bfe137f6fb4338e403994efd8491628165"
+  },
+  "bound_science": {
+    "prior_post_scale_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v81.json", "sha256": "a8b35663b89b837d1a813adb3292ab72c374c1757c19cf90506b743b7c6248c9"},
+    "selected_config": {"path": "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v2.yaml", "sha256": "690a4401b086cd280aca6f7d78a2e4dda82635a899cfd85aef4dd596fb34530f"},
+    "selected_delta": {"path": "studies/lineage/cross-lineage/config/parallax_training_pilot_selected_scale_delta_v1.json", "sha256": "836e002f25a9606f88cdda1a10bd00d2239aba835937a0af95af4e8f742108dd"},
+    "source_contract": {"path": "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v3.json", "sha256": "5099d2bc91065e84fcc3ce708d860b74453c99ec67e293f8dbd6db0c39cc92de"},
+    "optimizer_adjudication": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v3_adjudication.json", "sha256": "1c991caf81b084ce88ff5fdcbc5a80cc1bc6fdb63308006c8b658f9e59cd2880"}
+  },
+  "storage": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "input_objects": 17,
+    "input_bytes": 11728508043,
+    "artifact_key": "parallax/results/parallax-pg1-selected-scale-pilot-s3-v1/artifacts.tar",
+    "terminal_key": "parallax/results/parallax-pg1-selected-scale-pilot-s3-v1/terminal.json",
+    "S3_versioning": "REQUIRED",
+    "S3_checksum": "SHA256",
+    "S3_encryption": "AES256",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
+    "maximum_ephemeral_scratch_gb": 1000
+  },
+  "market_and_cost": {
+    "selection": "literal_cheapest_current_eligible_H100_all_regions_after_guardian_arms",
+    "no_create_observation": {
+      "eligible_H100s": 4,
+      "machine_id": 138989,
+      "gpu": "H100 SXM",
+      "geolocation": "The Netherlands, NL",
+      "quoted_dph_total": 2.124592592592593
+    },
+    "H100_price_ceiling_dph": 2.25,
+    "guardian_price_ceiling_dph": 0.12,
+    "worker_absolute_destroy_seconds": 1200,
+    "guardian_absolute_destroy_seconds": 1800,
+    "maximum_Vast_deadman_envelope_usd": 0.81,
+    "envelope_excludes_variable_network_and_AWS_charges": true,
+    "offer_observation_is_not_a_reservation": true
+  },
+  "scientific_identity": {
+    "lineage": "pg1_pi",
+    "role": "primary",
+    "checkpoint_role": "fused",
+    "task": "vr_a_beans_balanced",
+    "learning_rate": 0.00001,
+    "train_items": 96,
+    "discovery_items": 24,
+    "confirmation_items": 0,
+    "seed": 17,
+    "batch_size": 6,
+    "updates": 16,
+    "snapshots": [0, 1, 2, 4, 8, 16],
+    "promotion_eligible": false,
+    "only_scientific_change_from_prior_pilot": "optimizer.learning_rate_0.001_to_0.00001"
+  },
+  "adjudication_branches": {
+    "GREEN_MECHANICAL": "report primary mechanical task range; still no promotion or broad run",
+    "NO_HELDOUT_RANGE": "report clean primary no-range and stop dependent PG2 training pending design review",
+    "RED_OBJECTIVE_NOT_MOVING": "report underpowered selected scale without silently changing steps or LR",
+    "VOID_READOUT_FLOOR": "void task-range interpretation and diagnose readout before new science",
+    "VOID_READOUT_CEILING": "void task-range interpretation and diagnose readout before new science",
+    "VOID_SHUFFLE_CONTROL": "void task-range interpretation and diagnose control before new science",
+    "ABORT_NONFINITE": "stop, preserve durable evidence, and do not retry automatically",
+    "INSTRUMENT_FAILURE": "stop GPU; preserve scratch only if archive is not S3 durable; no retry"
+  },
+  "lifecycle": {
+    "guardian_armed_before_H100": true,
+    "H100_job_maximum_seconds": 900,
+    "archive_durable_action": "DESTROY",
+    "archive_not_durable_action": "STOP_GPU_PRESERVE_SCRATCH_FOR_RECOVERY",
+    "terminal_upload_failure_action": "STOP_GPU_PRESERVE_SCRATCH_FOR_RECOVERY",
+    "controller_HEAD_exact_archive_and_terminal_versions": true,
+    "green_requires_zero_Vast_instances_and_volumes": true,
+    "automatic_retry": false
+  },
+  "stop_before_create_if": [
+    "any_bound_hash_drift",
+    "claim_or_result_key_exists",
+    "initial_Vast_state_nonzero",
+    "S3_safety_or_exact_input_HEAD_failure",
+    "mode_specific_quarantine_missing_or_drifted",
+    "no_eligible_all_region_H100",
+    "literal_cheapest_eligible_H100_above_2.25_dph",
+    "guardian_or_worker_create_arguments_escape_frozen_construction",
+    "any_persistent_Vast_storage_argument",
+    "any_confirmation_PG2_promotion_broad_run_or_retry_permission"
+  ],
+  "exact_next_action": [
+    "python3",
+    "-m",
+    "infra.vast.parallax.ephemeral_pilot_launch",
+    "--root",
+    "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
+    "--spec",
+    "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_pg1_selected_scale_pilot_s3_launch_v1.json",
+    "--freeze",
+    "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_execution_freeze_v82.json"
+  ],
+  "promotion_boundary": "ONE_PRIMARY_MECHANICAL_PILOT_ONLY_NO_PROMOTION_PG2_OR_BROAD_RUN"
+}
