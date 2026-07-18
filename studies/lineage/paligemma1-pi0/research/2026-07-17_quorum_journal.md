@@ -266,3 +266,45 @@ Energy and random reach identical endpoints (retention 0 at r=2048, ≈0.16 at r
 the mid-range — the signature of energy front-loading the functional directions, not a scaling/normalisation
 artifact (which would offset the endpoints). The positive control already fired n*=1 on this same
 rank_sweep, so the energy arm resolves compactness when it is there.
+
+---
+
+## Entry 7 — 2026-07-17 · ρ_break FROZEN = 0.9460 (knee@350); freeze validated on discovery n*
+
+`rho_break_from_null` took the knee of the pooled random-basis retention curve: the null sits at ≈1.0
+through rank 150, bends at **rank 350 to retention 0.9460**, then falls steeply (0.833@679, 0.62@1024,
+0.19@1536, 0@2048). Frozen ρ_break = **0.9460**, knee_rank = 350. Ladder + isotonic knots frozen with it.
+
+**Freeze validated** by computing the real isotonic `necessary_rank` on the 4 discovery capabilities at
+the frozen ρ_break (all uncensored, finite, Δn* estimable):
+
+| cap | gain | n*_energy | n*_random (s1337/s2024) | Δn* |
+|---|---|---|---|---|
+| infovqa | 0.479 | 485 | 773 / 767 | +288 |
+| aokvqa-mc | 0.167 | ~4 | 175 / 190 | +171 |
+| textvqa | 0.674 | 206 | 387 / 403 | +182 |
+| coco35l | 0.694 | 469 | 721 / 574 | +253 |
+
+**Δn* > 0 in all four** (+171..+288): energy-removal breaks the capability far earlier than a matched
+random subspace. The two random seeds agree (773/767, 175/190, 387/403) — the null is stable.
+
+### Caveat carried to the sealed report: the shallow-ρ_break fragility of the COMPACT caps.
+
+ρ_break = 0.9460 is shallow (5.4% loss). For a capability whose retention hovers near 0.946 at low rank
+(aokvqa-mc: raw energy 0.926/0.953/1.00/0.926 at ranks 1/2/3/5, all within ±5% noise of the threshold),
+the isotonic first-crossing — and thus the *absolute* n*_energy — is noise-sensitive (n* could be 4 or
+20). **But three things make the primary robust to this:** (1) n*_random always crosses in the steep
+region (rank 175-770), so it is not fragile; (2) Δn* = n*_random − n*_energy is therefore dominated by
+the robust random term and stays large-positive regardless of the compact-cap wobble; (3) aokvqa-mc's
+compactness is independently corroborated OUTSIDE the noise band — at rank 20 (retention 0.81, far below
+0.946) energy has removed 19% while random removed ~0%. So the *sign and magnitude* of Δn* and the
+*ordering* of capabilities are solid; only the exact n*_energy of the most-compact capabilities is
+shallow-threshold-sensitive, and that is reported as a per-value caveat, never smoothed over.
+
+### Emerging shape (discovery, NOT the sealed verdict): capability-dependence.
+
+n*_energy spans ~4 (aokvqa-mc, compact) to ~485 (infovqa/coco35l, diffuse) — a ~100× spread that the
+rank-20 retentions confirm is real, not threshold noise. Live candidates at the frozen adjudicator:
+branch-3 H_capability-dependent (if the 14-cap Δn* is bimodal with ≥2 compact and ≥2 diffuse) or branch-4
+H_compact (if the paired Δn* CI clears the null band). H_redundant (branch 5) needs Δn* to bracket 0 —
+which discovery does NOT show. The sealed 14 decide.
