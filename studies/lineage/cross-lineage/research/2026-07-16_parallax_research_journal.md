@@ -1808,3 +1808,31 @@ controller memory, deleted it, and proved it absent—with zero instances and ze
 fresh all-suite result is 278/278; a fresh no-create gate re-proved the nine exact HEADs, 18 absent
 keys, exact EC2 DryRun, and all cloud accounts at zero. Freeze v85 authorizes the fresh v2 run ID
 under the unchanged `$0.02`, CPU-only, zero-retry envelope.
+
+## 2026-07-18 10:52 UTC — PG2 checkpoint exact in S3; immutable duplicate honestly retained
+
+The corrected AWS CPU worker completed successfully. It downloaded the exact nine-file
+`google/paligemma2-3b-pt-224` revision
+`96eeb174da13ca1a2b247e4d0867436296c36420`, verified all 6,099,504,596 bytes against the frozen
+per-file SHA-256 values, and PUT every file with an S3 full-object SHA-256, AES256, and immutable
+version. The controller independently verified those nine versions, copied them inside S3 to the
+registered content-addressed keys, and independently re-HEADed every final size, SHA-256 checksum,
+metadata hash, encryption value, and version. PG2's exact H100 hydration manifest is now green.
+No model was loaded, no task or confirmation item was read, no GPU existed, and no byte landed on
+the laptop.
+
+The controller then exited 1 in a post-durability cleanup step. The reason is protective, not data
+loss: the bucket policy `DenyPermanentDataLoss` explicitly denies `s3:DeleteObjectVersion` to every
+principal. Therefore the nine already-verified temporary versions could not be permanently deleted.
+The final nine versions are exact and usable; an additional immutable 6,099,504,596-byte staging
+copy remains, for 12,199,009,192 PG2 model bytes stored in total. I did not weaken the bucket policy.
+Future objects whose hashes are known before upload must go directly to their content-addressed
+final key, eliminating the second copy without relying on deletion. PG2 must not be redownloaded.
+
+The worker terminated, the EventBridge schedule was deleted, the temporary encrypted parameter and
+IAM policy are absent, and AWS/Vast both returned to zero. The honest adjudication is
+`GREEN_PG2_CHECKPOINT_READY_AMBER_DUPLICATE_STORAGE`: the scientific prerequisite is complete;
+the controller's cleanup assumption was wrong and is reported. Exact invoice cost is pending, with
+the frozen CPU/disk upper bound still `$0.02`. Paid execution returns to OFF in freeze v86. The next
+gate is the separately calibrated, train-only PG2 optimizer microgate—not a PG1 LR transfer and not
+a range claim.

@@ -31,3 +31,10 @@ container is discarded. It cannot publish an image or access a GPU, model, or da
 prefix into an immutable full science image. It verifies the staged file count and size, records a
 per-file source manifest inside both the image and S3 evidence, runs the DAG and weight-free PG1/PG2
 image smoke gates before push, and retains the same three independent termination paths.
+
+`pg2_model_stage_user_data.sh` was the one-shot CPU path that placed the exact PG2 fused checkpoint
+in versioned S3 without laptop model bytes or H100 staging. Its v2 worker and all nine final objects
+are green. The post-copy cleanup correctly could not permanently delete the first nine versions,
+because the bucket-wide `DenyPermanentDataLoss` policy forbids `DeleteObjectVersion`. Do not weaken
+that policy and do not rerun the stage. Future known-hash inputs must be PUT directly to their final
+content-addressed keys, verified there, and never create a temporary full-size copy.

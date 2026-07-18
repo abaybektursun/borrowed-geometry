@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_PG2_MODEL_STAGED_TO_S3",
+  "run_id": "parallax-pg2-model-s3-stage-v2",
+  "instance_id": "i-0177446b47280888e",
+  "repo": "google/paligemma2-3b-pt-224",
+  "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+  "files": [
+    {
+      "path": "config.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/config.json",
+      "version_id": "7a4NMMU6jqP6_m_4ZyRsT.TBDKvDebZT",
+      "bytes": 1332,
+      "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640",
+      "checksum_sha256_base64": "hD2odObNEsTONHcqG2RZslyATrAwBlG5oOwToIIkxkA=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "generation_config.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/generation_config.json",
+      "version_id": "6t.iFQMCf2pOjtgxA5wqM01h3VtCP8XY",
+      "bytes": 173,
+      "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3",
+      "checksum_sha256_base64": "AXCRGSNU2ABUihofQCBRSYRLlUrK6R2bNGx77AU7uOM=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "model-00001-of-00002.safetensors",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/model-00001-of-00002.safetensors",
+      "version_id": ".OKrBS59UL.LX.SAotbt4r6YyuAQhr8e",
+      "bytes": 4993319560,
+      "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd",
+      "checksum_sha256_base64": "NHIQNML64ZiJ4aRZlZuFTN21fNicrePv+VmaXqQ5ON0=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "model-00002-of-00002.safetensors",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/model-00002-of-00002.safetensors",
+      "version_id": "sKrXVF25EFu_QijL.RjZLKJqfZKhWUh9",
+      "bytes": 1071263816,
+      "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5",
+      "checksum_sha256_base64": "Ar9QUUYV7rZon95lQIc01h0JBYdoIOdwMbkI894L+uU=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "model.safetensors.index.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/model.safetensors.index.json",
+      "version_id": "udKBiWXlOGOwqEpKOO7qPhMEay7ts_CA",
+      "bytes": 75145,
+      "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e",
+      "checksum_sha256_base64": "ISQEdu0Tt2GHdrOsqrti4bAetX8xg84f+v6oZ77J9w4=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/preprocessor_config.json",
+      "version_id": "HDLN4R0LYJDSMUBRALvKmi8Y50_7ud5a",
+      "bytes": 424,
+      "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24",
+      "checksum_sha256_base64": "CMHbWRqpPjtTs5H07VM3v+yPqIrIwb8KlMQrDtC3bSQ=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/special_tokens_map.json",
+      "version_id": "bNMP9Ak0txYYFkkXsIKvOWJnKF1jXhbA",
+      "bytes": 733,
+      "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d",
+      "checksum_sha256_base64": "yHiFwS1VxgEzEQojQpHbWslS6Z6D2XNQmdMEy01FkU0=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "tokenizer.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/tokenizer.json",
+      "version_id": "B9uBX8zA39k1NbJEHHWPBNToi1_gPqkZ",
+      "bytes": 34600820,
+      "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da",
+      "checksum_sha256_base64": "Fy+rWH1oxWtj6zYgBXxi39FeUDB5/3/OWEaS4/1b9No=",
+      "server_side_encryption": "AES256"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "key": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/files/tokenizer_config.json",
+      "version_id": "Qq706qeWPS2YilAHhEqOMAwdxOxyJ7kF",
+      "bytes": 242593,
+      "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad",
+      "checksum_sha256_base64": "Wk1QQu+39GWXaxxyV9w7CA6MGl5a+r5DoP99MeRQJa0=",
+      "server_side_encryption": "AES256"
+    }
+  ],
+  "file_count": 9,
+  "total_bytes": 6099504596,
+  "model_loads": 0,
+  "gpu_work": 0,
+  "laptop_model_bytes": 0,
+  "automatic_retry": false
+}

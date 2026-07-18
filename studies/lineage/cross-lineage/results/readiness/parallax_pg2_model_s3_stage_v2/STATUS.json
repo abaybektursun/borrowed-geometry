@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_PG2_MODEL_STAGED_TO_S3",
+  "run_id": "parallax-pg2-model-s3-stage-v2",
+  "instance_id": "i-0177446b47280888e",
+  "exit_code": 0,
+  "finished_utc": "2026-07-18T10:44:42Z",
+  "model_loads": 0,
+  "gpu_work": 0,
+  "laptop_model_bytes": 0
+}

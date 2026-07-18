@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:49:10Z",
+  "status": "GREEN_PG2_INPUT_READY_WITH_IMMUTABLE_STAGING_DUPLICATE",
+  "run_id": "parallax-pg2-model-s3-stage-v2",
+  "instance": {
+    "id": "i-0177446b47280888e",
+    "provider": "aws_ec2_spot",
+    "type": "t3a.small",
+    "launch_utc": "2026-07-18T10:40:10Z",
+    "worker_finished_utc": "2026-07-18T10:44:42Z",
+    "terminal_state": "terminated",
+    "observed_spot_usd_per_hour": 0.0084,
+    "exact_invoice_cost": "PENDING",
+    "frozen_compute_and_ephemeral_disk_upper_usd": 0.02
+  },
+  "worker": {
+    "exit_code": 0,
+    "status": "GREEN_PG2_MODEL_STAGED_TO_S3",
+    "receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2/worker-receipt.json", "sha256": "2d761e7ae830ae44da62d380260086b26661fb824c32914f94cf89530f90959c"},
+    "terminal": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2/STATUS.json", "sha256": "d2afe94231f43f10bde52ea1c52c2905804a4dce6dda716627df4f56f90df9d2"},
+    "log": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2/job.log", "sha256": "f89b50c8925970b25e086d1189f439158774bbc2a0774576a33fc85a8f810616"}
+  },
+  "source": {
+    "repo": "google/paligemma2-3b-pt-224",
+    "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+    "file_count": 9,
+    "bytes": 6099504596
+  },
+  "final_content_addressed_versions": [
+    {"path": "config.json", "key": "parallax/input-staging/sha256/843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640/config.json", "version_id": "zgKVpwtI3Mt_FyqJ2wcOIqV_OLEMdWsg", "bytes": 1332, "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640", "checksum_sha256_base64": "hD2odObNEsTONHcqG2RZslyATrAwBlG5oOwToIIkxkA=", "server_side_encryption": "AES256"},
+    {"path": "generation_config.json", "key": "parallax/input-staging/sha256/017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3/generation_config.json", "version_id": "FAfzkQb3Wm24UUmsjgmTQH18aFNMAynD", "bytes": 173, "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3", "checksum_sha256_base64": "AXCRGSNU2ABUihofQCBRSYRLlUrK6R2bNGx77AU7uOM=", "server_side_encryption": "AES256"},
+    {"path": "model-00001-of-00002.safetensors", "key": "parallax/input-staging/sha256/34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd/model-00001-of-00002.safetensors", "version_id": "I8DJG3CeykDAgR_IR88G9LvDpYjU6w_b", "bytes": 4993319560, "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd", "checksum_sha256_base64": "NHIQNML64ZiJ4aRZlZuFTN21fNicrePv+VmaXqQ5ON0=", "server_side_encryption": "AES256"},
+    {"path": "model-00002-of-00002.safetensors", "key": "parallax/input-staging/sha256/02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5/model-00002-of-00002.safetensors", "version_id": "QxmFhKmzEHsLKL6akMaSR5b3vK6ONqs1", "bytes": 1071263816, "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5", "checksum_sha256_base64": "Ar9QUUYV7rZon95lQIc01h0JBYdoIOdwMbkI894L+uU=", "server_side_encryption": "AES256"},
+    {"path": "model.safetensors.index.json", "key": "parallax/input-staging/sha256/21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e/model.safetensors.index.json", "version_id": "XM0eDkqbgpwHGkA9tIhsTG1PeEFVpXIH", "bytes": 75145, "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e", "checksum_sha256_base64": "ISQEdu0Tt2GHdrOsqrti4bAetX8xg84f+v6oZ77J9w4=", "server_side_encryption": "AES256"},
+    {"path": "preprocessor_config.json", "key": "parallax/input-staging/sha256/08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24/preprocessor_config.json", "version_id": "7ru.e9WzmTVIr7rXk4p0KBt2Fv4UvnZX", "bytes": 424, "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24", "checksum_sha256_base64": "CMHbWRqpPjtTs5H07VM3v+yPqIrIwb8KlMQrDtC3bSQ=", "server_side_encryption": "AES256"},
+    {"path": "special_tokens_map.json", "key": "parallax/input-staging/sha256/c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d/special_tokens_map.json", "version_id": "NJ_ybKZrCaU01flyWU3Nckt1blQvKnR1", "bytes": 733, "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d", "checksum_sha256_base64": "yHiFwS1VxgEzEQojQpHbWslS6Z6D2XNQmdMEy01FkU0=", "server_side_encryption": "AES256"},
+    {"path": "tokenizer.json", "key": "parallax/input-staging/sha256/172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da/tokenizer.json", "version_id": "5JmB7wDVGXXlKjcIrR410QJJqP5pRK8n", "bytes": 34600820, "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da", "checksum_sha256_base64": "Fy+rWH1oxWtj6zYgBXxi39FeUDB5/3/OWEaS4/1b9No=", "server_side_encryption": "AES256"},
+    {"path": "tokenizer_config.json", "key": "parallax/input-staging/sha256/5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad/tokenizer_config.json", "version_id": "Opm.8Yy00ZlTwDlKb0gsQ5RrBfEx509C", "bytes": 242593, "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad", "checksum_sha256_base64": "Wk1QQu+39GWXaxxyV9w7CA6MGl5a+r5DoP99MeRQJa0=", "server_side_encryption": "AES256"}
+  ],
+  "independent_final_verification": {
+    "status": "GREEN_ALL_9_FINAL_VERSIONS_EXACT",
+    "file_count": 9,
+    "bytes": 6099504596,
+    "size_SHA256_checksum_metadata_encryption_version_exact": true,
+    "verified_utc": "2026-07-18T10:48:00Z"
+  },
+  "cleanup_adjudication": {
+    "status": "AMBER_IMMUTABLE_STAGING_DUPLICATE_RETAINED",
+    "controller_exit_code": 1,
+    "failed_step": "delete_temporary_file_versions_after_final_verification",
+    "cause": "bucket_policy_DenyPermanentDataLoss_explicitly_denies_s3_DeleteObjectVersion",
+    "bucket_policy_normalized_sha256": "3dd1d44d0fb5ddb9d3150ecb19ff8aa05000718167f379dcb22545a499f85375",
+    "temporary_versions": 9,
+    "temporary_bytes": 6099504596,
+    "unique_data_at_risk": 0,
+    "correct_action": "retain_immutable_duplicates_and_upload_future_known_hash_objects_directly_to_final_keys",
+    "bucket_policy_changed": false
+  },
+  "terminal_state": {
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "temporary_SSM_parameters": 0,
+    "temporary_IAM_policies": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "laptop_model_bytes": 0,
+    "GPU_operations": 0,
+    "model_loads": 0,
+    "science_items_read": 0,
+    "confirmation_items_read": 0,
+    "automatic_retry": false
+  },
+  "claim_boundary": "PG2_CHECKPOINT_INPUT_READY_ONLY_NO_MODEL_LOAD_OPTIMIZER_RANGE_OR_SCIENTIFIC_RESULT"
+}

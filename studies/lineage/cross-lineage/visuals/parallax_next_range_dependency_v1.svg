@@ -33,9 +33,9 @@
   <path class="dashed" d="M942 250H1058"/>
 
   <rect class="panel" x="70" y="420" width="290" height="145" rx="16"/>
-  <text class="t k" x="95" y="458">0 · AWS CPU</text>
-  <text class="t b" x="95" y="497">Stage exact PG2</text>
-  <text class="t s" x="95" y="530">6.10 GB → versioned S3</text>
+  <text class="t k" x="95" y="458">0 · AWS CPU ✓</text>
+  <text class="t b" x="95" y="497">PG2 staged exactly</text>
+  <text class="t s" x="95" y="530">9 final versions · CPU terminated</text>
   <path class="arrow" d="M360 493H410"/>
 
   <rect class="panel" x="420" y="420" width="290" height="145" rx="16"/>
