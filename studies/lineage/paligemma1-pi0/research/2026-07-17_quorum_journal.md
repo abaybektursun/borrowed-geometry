@@ -215,3 +215,54 @@ decides. The prediction is logged in §11 as the hypothesis-to-kill (H_redundant
 spread-out updates. It is a REPORTED flag, never a hard gate (arm0 does not assert on it), so it did not
 block. The discrimination the *primary* needs is energy-vs-**random** (not Σ-vs-Q): energy captures
 **2.2× the floor** at r=20 while random tracks the floor, so the primary contrast is real, if modest.
+
+---
+
+## Entry 6 — 2026-07-17 · Discovery mid-flight (n=2): energy-removal front-loads, AGAINST the Arm-0 foreshadow
+
+Discovery is not the sealed test (it sets ρ_break); this is an honest look at the first two curves, not a
+verdict. Full retention ladders, energy vs random_s1337:
+
+| cap | task | gain_full | E@350 | E@679 | E@1024 | R@350 | R@679 | R@1024 |
+|---|---|---|---|---|---|---|---|---|
+| infovqa | textvqa | 0.479 | 1.03 | 0.84 | 0.55 | 1.04 | 1.02 | 0.77 |
+| aokvqa-mc | textvqa | 0.167 | 0.41 | 0.24 | 0.02 | 0.76 | 0.51 | 0.17 |
+
+### Two observations — one replicating, one heterogeneous.
+
+1. **Energy-removal breaks the capability EARLIER than random, in BOTH capabilities.** At every high
+   rank, energy-retention < random-retention (aokvqa-mc r=350: 0.41 vs 0.76; infovqa r=679: 0.84 vs
+   1.02). Lower retention = more capability destroyed, so the energy directions are more functionally
+   load-bearing than random ones. This is the sign of Δn* > 0 (compact-leaning), and it **replicates**
+   across the two — not an infovqa fluke.
+
+2. **n\* differs ~3× between them** — infovqa breaks near ~800-1000, aokvqa-mc near ~300. Both ≫
+   search-rank (20). The spread is real (candidate for branch-3 H_capability-dependent).
+
+### This CONTRADICTS the Arm-0 foreshadow — and that is the finding to watch.
+
+Arm-0 (R-QUORUM-1) measured the write's *energy* as nearly isotropic (Σ only 2.2× floor at r=20) and I
+logged the prediction: near-isotropic energy ⇒ Δn* ≈ 0 ⇒ H_redundant (the hypothesis-to-kill). The
+functional sweep says the opposite: the energy directions are **functionally privileged for removal
+even though they hold barely more write-energy than random**. If this holds through sealing, the write's
+*energy* is diffuse but its *function* is not — CLEAVE-R5 ("gradient concentration ≠ solution
+concentration"), with the sign the census could not predict. **My logged prediction is landing
+elsewhere; per the creed that is the experiment succeeding — the census does not forecast the
+functional necessity, which is itself the result.**
+
+### A verdict-vs-magnitude subtlety to carry to the freeze (NOT a rule change).
+
+The frozen `adjudicate_quorum` branch 4 fires **H_compact** on `ci_lo(Δn*) > null_band_hi` regardless of
+the *magnitude* of n*_energy, and its frozen reason reads "subspace methods can work." But n*_energy here
+is in the **hundreds** (≈300-1000 of 2048). "Energy is privileged over random" (relative — what Δn*
+measures) and "a low-rank surgery removes the capability" (absolute — what n*_energy's magnitude
+measures) are two different claims. An H_compact verdict will be reported **together with the n*_energy
+magnitude**, so the relative signal is never mis-read as low-rank removability. The frozen rule is
+untouched (`feedback_no_post_unblind_rule_swap`); this is a reporting commitment, logged before unblind.
+
+### Confound checked: the random null is matched.
+
+Energy and random reach identical endpoints (retention 0 at r=2048, ≈0.16 at r=1536) and diverge only in
+the mid-range — the signature of energy front-loading the functional directions, not a scaling/normalisation
+artifact (which would offset the endpoints). The positive control already fired n*=1 on this same
+rank_sweep, so the energy arm resolves compactness when it is there.
