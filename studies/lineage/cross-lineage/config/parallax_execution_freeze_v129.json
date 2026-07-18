@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:20:37Z",
+  "status": "FROZEN_ONE_SHOT_LOCAL_P2_DISCOVERY_MANIFEST_READ",
+  "source_commit": "9cc5aa9e1d4a7ac5c5c4eeb887ae449098e69a91",
+  "supersedes_for_execution": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v128.json",
+  "predecessor_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v128.json",
+    "sha256": "c46a1a555d23587704167c9cb72cecb124687ab6fbdeea919c2e60614b337c14",
+    "status": "FROZEN_POST_PI0_P2_MODEL_INPUTS_GREEN_ALL_PAID_ACTION_OFF",
+    "consumed": false,
+    "reusable": false
+  },
+  "one_shot": {
+    "command_module": "infra.vast.parallax.pi0_text_discovery_freeze",
+    "output": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_discovery_manifest_v1.json",
+    "refuse_overwrite": true,
+    "consumed_after_output_exists": true,
+    "semantic_rows_may_be_parsed_once": true,
+    "image_bodies_may_be_opened": false
+  },
+  "bindings": {
+    "selection_contract": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_discovery_selection_v1.json",
+      "sha256": "5af468cb1250dd19d4ed22148a52703bb86bbf8d5b875847f64206e0a5f5a2fc"
+    },
+    "selector": {
+      "path": "infra/vast/parallax/pi0_text_discovery_freeze.py",
+      "sha256": "cc7662e12b15f5b4f52807b3d3d060958740b76510d3b06cf1bee9673c40abd7"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_text_discovery_freeze.py",
+      "sha256": "ffc8a4b3fd103d21294839dc128f36f2eda6b0504a1e0e026800197b4196112d"
+    },
+    "plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_text_discovery_selection_plants_v1.json",
+      "sha256": "7b578e9d7c0fa3e33e93a15af1dd135e05a5aa17ee0993dd27b243760d712c40",
+      "status": "GREEN_P2_TEXT_SELECTION_CONTRACT_FROZEN_BEFORE_SEMANTIC_ROW_READ"
+    },
+    "source_discovery_manifest": {
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl",
+      "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"
+    }
+  },
+  "authorization": {
+    "local_discovery_manifest_read": true,
+    "science_discovery_metadata_read": true,
+    "science_items_read": true,
+    "image_body_read": false,
+    "model_or_checkpoint_body_read": false,
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "required_result": {
+    "status": "GREEN_P2_TEXT_SELECTION_FROZEN_EXACT_CLOUD_IMAGE_VERSIONS_PENDING",
+    "items": 10,
+    "task_id": "vr_b_fashion_category",
+    "labels": 10,
+    "confirmation_values_emitted": 0,
+    "confirmation_items_read": 0,
+    "endpoint_outputs_read": 0,
+    "image_bodies_opened_on_laptop": 0,
+    "model_loads": 0,
+    "GPU_work": false,
+    "paid_compute": false
+  },
+  "forbidden": [
+    "reuse_after_the_output_exists",
+    "change_selection_contract_after_semantic_row_read",
+    "open_any_image_body",
+    "open_items_jsonl_with_confirmation_rows",
+    "read_endpoint_or_confirmation_output",
+    "create_AWS_or_Vast_resource",
+    "load_model_or_simulator",
+    "automatic_retry"
+  ],
+  "consumed": false,
+  "reusable": false,
+  "claim_boundary": "ONE_LOCAL_METADATA_SELECTION_ONLY_NO_CLOUD_IMAGE_VERSION_MODEL_OR_ENDPOINT_RESULT"
+}
