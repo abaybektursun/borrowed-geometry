@@ -16,7 +16,7 @@ from .pilot_overlay_stage import AWS_PROFILE, BUCKET, REGION, _object, _stage_on
 
 RECEIPT = Path(
     "studies/lineage/cross-lineage/results/readiness/"
-    "parallax_pg2_interface_control_overlays_s3_v2.json"
+    "parallax_pg2_interface_control_overlays_s3_v3.json"
 )
 
 
@@ -29,7 +29,7 @@ def run(root: Path) -> dict[str, Any]:
     source = validate_local(root)
     rows = [_object(root, Path(path)) for path in sorted(OVERLAY_IDENTITIES)]
     observed = {str(row["path"]): str(row["sha256"]) for row in rows}
-    if observed != OVERLAY_IDENTITIES or len({str(row["key"]) for row in rows}) != 7:
+    if observed != OVERLAY_IDENTITIES or len({str(row["key"]) for row in rows}) != 9:
         raise InterfaceOverlayError("interface-control overlay identity set is not exact and unique")
     staged = [_stage_one(root, row) for row in rows]
     receipt = {

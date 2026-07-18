@@ -26,13 +26,13 @@ except ModuleNotFoundError:  # Imported through the repository in planted tests.
     from . import interface_control_s3_post_upload as upload
 
 
-RUN_ID = "parallax-pg2-interface-control-s3-v2"
+RUN_ID = "parallax-pg2-interface-control-s3-v3"
 LINEAGE = "pg2"
 SOURCE_CONTRACT_PATH = (
     "studies/lineage/cross-lineage/config/"
-    "parallax_training_interface_control_source_contract_pg2_v2.json"
+    "parallax_training_interface_control_source_contract_pg2_v3.json"
 )
-SOURCE_CONTRACT_SHA256 = "37df5e241eeb6dd28149be76f83cd0d8c66758db69509a34373b6e365414f4ad"
+SOURCE_CONTRACT_SHA256 = "c521bbf98a6eafc421cb1f1484d65c960fca80a53d23d9a185c8c449e73c8293"
 CONFIG_PATH = (
     "studies/lineage/cross-lineage/config/parallax_training_interface_control_v1.yaml"
 )
@@ -67,11 +67,18 @@ OVERLAY_IDENTITIES = {
     ),
     CONFIG_PATH: "4ca5c1dfded233339cf894fe3ab66a1fb581ad1989a5f3a96da827625c3d4d61",
     SOURCE_CONTRACT_PATH: SOURCE_CONTRACT_SHA256,
+    "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json": (
+        "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"
+    ),
+    "studies/lineage/cross-lineage/results/readiness/"
+    "parallax_pg2_optimizer_scale_s3_v3_adjudication.json": (
+        "97e4e17140acd7d9b4b7ac4dd96ff5f51888ce561c70dd5fe987270d89d16a1d"
+    ),
     "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_control_spec.md": (
         "ae7b8cedfc7dec15782c797db154bd11c7bad1f2e2ccc916788017c26d419c03"
     ),
-    "studies/lineage/cross-lineage/config/parallax_execution_freeze_v100.json": (
-        "7f4aadd6c5b01a032ace64f3f1ada5ce58162488c50690888d84515ba40a16c0"
+    "studies/lineage/cross-lineage/config/parallax_execution_freeze_v102.json": (
+        "0a58d8fe12b184768217744f7a02754cc85c3d6e10c0c4850a6ea53a1269b5b8"
     ),
 }
 EXPECTED_SNAPSHOTS = [0, 1, 2, 4, 8, 16]

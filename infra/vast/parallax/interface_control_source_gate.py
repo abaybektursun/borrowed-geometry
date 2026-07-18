@@ -20,6 +20,51 @@ from .ephemeral_interface_control_job import (
 from .training_common import TrainingGateError
 
 
+BUNDLE_RECEIPT = Path(
+    "studies/lineage/cross-lineage/results/readiness/"
+    "parallax_training_optimizer_scale_transfer_v1/receipt.json"
+)
+
+
+def validate_closure(
+    *,
+    contract: dict[str, Any],
+    bundle_entries: list[dict[str, Any]],
+    overlays: dict[str, str],
+) -> dict[str, Any]:
+    bundled = {str(row.get("path", "")): str(row.get("sha256", "")) for row in bundle_entries}
+    if len(bundled) != len(bundle_entries):
+        raise TrainingGateError("interface source bundle paths are duplicated")
+    artifact_sources = {}
+    required_overlay_paths = {SOURCE_CONTRACT_PATH}
+    for label, row in contract["artifacts"].items():
+        path = str(row["path"])
+        digest = str(row["sha256"])
+        if bundled.get(path) == digest:
+            artifact_sources[label] = "base_bundle"
+        elif overlays.get(path) == digest:
+            artifact_sources[label] = "exact_overlay"
+            required_overlay_paths.add(path)
+        elif path in bundled:
+            raise TrainingGateError(f"interface source closure has a hash mismatch: {label}")
+        elif path in overlays:
+            raise TrainingGateError(f"interface source overlay has a hash mismatch: {label}")
+        else:
+            raise TrainingGateError(f"interface source closure is missing an artifact: {label}")
+    if overlays.get(SOURCE_CONTRACT_PATH) != SOURCE_CONTRACT_SHA256:
+        raise TrainingGateError("interface source contract is not an exact overlay")
+    if set(overlays) != required_overlay_paths:
+        raise TrainingGateError("interface overlay set is not the exact source-closure delta")
+    return {
+        "status": "GREEN_EXACT_BUNDLE_OVERLAY_SOURCE_CLOSURE",
+        "contract_artifacts": len(artifact_sources),
+        "base_bundle_artifacts": sum(value == "base_bundle" for value in artifact_sources.values()),
+        "overlay_artifacts": sum(value == "exact_overlay" for value in artifact_sources.values()),
+        "overlay_objects_including_contract": len(overlays),
+        "artifact_sources": artifact_sources,
+    }
+
+
 def validate_local(root: Path) -> dict[str, Any]:
     root = root.resolve()
     path = root / SOURCE_CONTRACT_PATH
@@ -69,11 +114,17 @@ def validate_local(root: Path) -> dict[str, Any]:
         }
     ):
         raise TrainingGateError("interface-control config escaped its frozen order/storage scope")
-    freeze_row = artifacts.get("post_v1_void_freeze", {})
+    receipt = json.loads((root / BUNDLE_RECEIPT).read_text(encoding="utf-8"))
+    closure = validate_closure(
+        contract=contract,
+        bundle_entries=receipt.get("entries", []),
+        overlays=OVERLAY_IDENTITIES,
+    )
+    freeze_row = artifacts.get("post_v2_void_freeze", {})
     freeze = json.loads((root / str(freeze_row["path"])).read_text(encoding="utf-8"))
     if (
         freeze.get("status")
-        != "FROZEN_POST_INTERFACE_V1_PRE_PAID_VOID_ALL_PAID_ACTION_OFF"
+        != "FROZEN_POST_INTERFACE_V2_PRE_SCIENCE_VOID_ALL_PAID_ACTION_OFF"
         or any(freeze.get("authorization", {}).values())
         or "automatic_paid_retry"
         not in freeze.get("forbidden", [])
@@ -87,6 +138,7 @@ def validate_local(root: Path) -> dict[str, Any]:
         "role": "supporting_boundary_first",
         "verified_artifacts": len(artifacts),
         "overlay_objects": len(OVERLAY_IDENTITIES),
+        "source_closure": closure,
         "confirmation_items_read": 0,
         "paid_authorization": False,
         "durable_provider": "amazon_s3",

@@ -2260,3 +2260,24 @@ began and ended with three consecutive zero-instance/zero-volume observations. M
 exactly zero. Freeze v101 authorizes only this fresh PG2 control, with the same processor-before-
 weights, AWS-only durability, 80 GB disposable scratch, phase-aware teardown, no-retry, and
 nonpromotion boundaries.
+
+## 2026-07-18 16:18 UTC — V2 stops at source closure; V3 proves the complete set before H100
+
+V2 is VOID before processor hydration or science. Its H100 and guardian reached the released job,
+but the worker stopped in `SOURCE_STAGING`: the source contract required the PG2 hydration manifest
+and optimizer adjudication, while neither existed in the older 155-file bundle or the seven-object
+overlay set. The first missing artifact fired; an immediate set audit showed the optimizer evidence
+would have failed next. No processor/model file hydrated, no weight shard downloaded, no model
+loaded, and no train/discovery/confirmation evaluation began. The 2,100-byte red terminal became
+AES256 S3 version `v2mKVwnvAuZSttxI5WNKhWjNpdN6qJUD` before destroy. Both known instances and the
+whole account returned to zero; the provider cost row is not yet posted.
+
+The missing gate is now explicit set equality, not another file-by-file hope. For V3, all 21 source-
+contract artifacts must resolve exactly from the union of 13 matching base-bundle artifacts and 8
+artifact overlays; the source contract itself is a ninth overlay. The PG2 hydration manifest and
+optimizer adjudication are now those additional exact overlays. A missing path and a wrong overlay
+hash both fail locally, and the fresh zero-create rehearsal HEAD-verified all 19 immutable inputs
+totaling `6,112,197,829` bytes. Focused tests are `43/43`; the full suite is `407/407`; the account
+remained zero and zero mutation occurred. Scientific files remain byte-identical. Freeze v103
+authorizes only the source-closed fresh V3 identity under the unchanged S3-only, processor-first,
+phase-aware, no-retry, PG2-supporting boundary.

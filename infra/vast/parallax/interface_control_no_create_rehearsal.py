@@ -160,7 +160,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
         "guardian_construction": guardian_construction,
         "worker_construction": worker_construction,
         "contract_validation": {
-            "processor_first_job_with_17_exact_versioned_inputs": "GREEN_EXACT",
+            "processor_first_job_with_19_exact_versioned_inputs": "GREEN_EXACT",
             "artifact_POST_exact_key_size_encryption_checksum": "GREEN_EXACT",
             "phase_aware_terminal_worker": "GREEN_EXACT",
             "secrets_or_urls_persisted": False,

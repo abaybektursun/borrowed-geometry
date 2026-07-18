@@ -90,9 +90,9 @@ def _overlay_rows(root: Path, spec: dict[str, Any]) -> list[dict[str, Any]]:
         or receipt.get("aws_profile") != "fuelos"
         or receipt.get("region") != REGION
         or receipt.get("bucket") != BUCKET
-        or receipt.get("object_count") != 7
+        or receipt.get("object_count") != len(OVERLAY_IDENTITIES)
         or not isinstance(rows, list)
-        or len(rows) != 7
+        or len(rows) != len(OVERLAY_IDENTITIES)
     ):
         raise InterfaceLaunchError("interface overlay receipt is not exact")
     observed = {}
@@ -372,7 +372,7 @@ def _job_contract(
             "tokenizer_preflight_output": "/workspace/parallax/tokenizer-preflight.json",
             "control_output_dir": (
                 "/workspace/parallax/source/studies/lineage/cross-lineage/results/"
-                "parallax_training_interface_control_pg2_v2"
+                "parallax_training_interface_control_pg2_v3"
             ),
             "manifest_output": "/workspace/parallax/artifact-manifest.json",
             "archive_output": "/workspace/parallax/artifacts.tar",

@@ -1,0 +1,313 @@
+{
+  "artifact_s3_proof": null,
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "destroy",
+    "confirmation": {
+      "consecutive_absences": 3,
+      "instance_ids": [
+        45245223,
+        45245274
+      ],
+      "reissued_destroy_requests": 0,
+      "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    },
+    "reason": "S3_durable"
+  },
+  "created_utc": "2026-07-18T16:03:56.144412+00:00",
+  "durable_provider": "amazon_s3",
+  "execution_provenance": null,
+  "guardian_instance_id": 45245223,
+  "guardian_market": {
+    "candidate_count": 93,
+    "excluded_machine_ids": [],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 12.4,
+      "dph_total": 0.05251851851851852,
+      "geolocation": "Poland, PL",
+      "gpu_name": "RTX 3060",
+      "gpu_ram": 12288,
+      "id": 34537432,
+      "inet_down": 912.4,
+      "inet_up": 926.6,
+      "machine_id": 27182,
+      "reliability": 0.9929863,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  },
+  "initial_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "instance_ids": [],
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "volume_ids": []
+  },
+  "input_proof": {
+    "bytes": 6112186773,
+    "objects": 17,
+    "status": "GREEN_EXACT_IMMUTABLE_INPUTS",
+    "verified": [
+      {
+        "bytes": 1332,
+        "key": "parallax/input-staging/sha256/843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640/config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640",
+        "version_id": "zgKVpwtI3Mt_FyqJ2wcOIqV_OLEMdWsg"
+      },
+      {
+        "bytes": 173,
+        "key": "parallax/input-staging/sha256/017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3/generation_config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3",
+        "version_id": "FAfzkQb3Wm24UUmsjgmTQH18aFNMAynD"
+      },
+      {
+        "bytes": 4993319560,
+        "key": "parallax/input-staging/sha256/34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd/model-00001-of-00002.safetensors",
+        "server_side_encryption": "AES256",
+        "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd",
+        "version_id": "I8DJG3CeykDAgR_IR88G9LvDpYjU6w_b"
+      },
+      {
+        "bytes": 1071263816,
+        "key": "parallax/input-staging/sha256/02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5/model-00002-of-00002.safetensors",
+        "server_side_encryption": "AES256",
+        "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5",
+        "version_id": "QxmFhKmzEHsLKL6akMaSR5b3vK6ONqs1"
+      },
+      {
+        "bytes": 75145,
+        "key": "parallax/input-staging/sha256/21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e/model.safetensors.index.json",
+        "server_side_encryption": "AES256",
+        "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e",
+        "version_id": "XM0eDkqbgpwHGkA9tIhsTG1PeEFVpXIH"
+      },
+      {
+        "bytes": 424,
+        "key": "parallax/input-staging/sha256/08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24/preprocessor_config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24",
+        "version_id": "7ru.e9WzmTVIr7rXk4p0KBt2Fv4UvnZX"
+      },
+      {
+        "bytes": 733,
+        "key": "parallax/input-staging/sha256/c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d/special_tokens_map.json",
+        "server_side_encryption": "AES256",
+        "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d",
+        "version_id": "NJ_ybKZrCaU01flyWU3Nckt1blQvKnR1"
+      },
+      {
+        "bytes": 34600820,
+        "key": "parallax/input-staging/sha256/172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da/tokenizer.json",
+        "server_side_encryption": "AES256",
+        "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da",
+        "version_id": "5JmB7wDVGXXlKjcIrR410QJJqP5pRK8n"
+      },
+      {
+        "bytes": 242593,
+        "key": "parallax/input-staging/sha256/5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad/tokenizer_config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad",
+        "version_id": "Opm.8Yy00ZlTwDlKb0gsQ5RrBfEx509C"
+      },
+      {
+        "bytes": 12626256,
+        "key": "parallax/input-staging/sha256/8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517/parallax-training-optimizer-scale-v1.tar.gz",
+        "server_side_encryption": "AES256",
+        "sha256": "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517",
+        "version_id": "Ohfs88ITOuoRFZxeTfVCfCtx1aRAHRfs"
+      },
+      {
+        "bytes": 11340,
+        "key": "parallax/input-staging/sha256/81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6/training_interface_control.py",
+        "server_side_encryption": "AES256",
+        "sha256": "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6",
+        "version_id": "a0zqeyt17ItWG2xr2_Y8bDqr_EmDvICD"
+      },
+      {
+        "bytes": 20679,
+        "key": "parallax/input-staging/sha256/2bdfb7bef9137eccf51211b5708d2bef9f98fe3d2577593479ab2c24f284647e/training_interface_control_cell.py",
+        "server_side_encryption": "AES256",
+        "sha256": "2bdfb7bef9137eccf51211b5708d2bef9f98fe3d2577593479ab2c24f284647e",
+        "version_id": "Ywv3SLbndD8n7W.FIJ8Ec_QAWb8KDPPO"
+      },
+      {
+        "bytes": 8913,
+        "key": "parallax/input-staging/sha256/1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31/training_interface_tokenizer_preflight.py",
+        "server_side_encryption": "AES256",
+        "sha256": "1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31",
+        "version_id": ".fyHOqrMDFb3uSrcqCzZeewrSfGh7fa1"
+      },
+      {
+        "bytes": 2072,
+        "key": "parallax/input-staging/sha256/7f4aadd6c5b01a032ace64f3f1ada5ce58162488c50690888d84515ba40a16c0/parallax_execution_freeze_v100.json",
+        "server_side_encryption": "AES256",
+        "sha256": "7f4aadd6c5b01a032ace64f3f1ada5ce58162488c50690888d84515ba40a16c0",
+        "version_id": "eGibFT16B4Qbph6VO5jRbidAlmphl5VY"
+      },
+      {
+        "bytes": 5189,
+        "key": "parallax/input-staging/sha256/37df5e241eeb6dd28149be76f83cd0d8c66758db69509a34373b6e365414f4ad/parallax_training_interface_control_source_contract_pg2_v2.json",
+        "server_side_encryption": "AES256",
+        "sha256": "37df5e241eeb6dd28149be76f83cd0d8c66758db69509a34373b6e365414f4ad",
+        "version_id": "j9hL0jKG384JT0FuGYDZVDWXlHOKA66o"
+      },
+      {
+        "bytes": 4135,
+        "key": "parallax/input-staging/sha256/4ca5c1dfded233339cf894fe3ab66a1fb581ad1989a5f3a96da827625c3d4d61/parallax_training_interface_control_v1.yaml",
+        "server_side_encryption": "AES256",
+        "sha256": "4ca5c1dfded233339cf894fe3ab66a1fb581ad1989a5f3a96da827625c3d4d61",
+        "version_id": "Qq_NwinidE1_nDdyMr3NV_JefhvkACGI"
+      },
+      {
+        "bytes": 3593,
+        "key": "parallax/input-staging/sha256/ae7b8cedfc7dec15782c797db154bd11c7bad1f2e2ccc916788017c26d419c03/2026-07-18_parallax_interface_control_spec.md",
+        "server_side_encryption": "AES256",
+        "sha256": "ae7b8cedfc7dec15782c797db154bd11c7bad1f2e2ccc916788017c26d419c03",
+        "version_id": "tg_7j2tYtRPKjN2xyX17eZMvSU5kYqYj"
+      }
+    ]
+  },
+  "interface_adjudication": null,
+  "launch_state": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v2/launch-state.json",
+    "sha256": "edfe9919f5940c7906fd8fc2e89322df3f11367db49235c17aca158d8e55cdff"
+  },
+  "machine_quarantine": {
+    "active_machine_ids": [
+      59184,
+      81035,
+      141549,
+      142009
+    ],
+    "entries": 5,
+    "launch_construction": "managed_template_private_runtime",
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v2.json",
+    "rehabilitated_machine_ids": [
+      141956
+    ],
+    "sha256": "37d232f935cf5f2a797feabf88cba4f53e042d7bd93e08828e364abb2258648d",
+    "status": "GREEN_FROZEN_MODE_SPECIFIC_REGISTRY"
+  },
+  "pre_science_terminal_durable": true,
+  "promotion_boundary": "PG2_SUPPORTING_INTERFACE_CONTROL_ONLY_PG1_REQUIRES_SEPARATE_POST_GREEN_FREEZE",
+  "provider": "vast.ai",
+  "run_id": "parallax-pg2-interface-control-s3-v2",
+  "s3_safety": {
+    "all_public_access_blocked": true,
+    "default_encryption": "AES256",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "scope": "PG2_SUPPORTING_INTERFACE_CONTROL_PROVISIONAL_NONPROMOTION",
+  "status": "RED_INTERFACE_CONTROL_EXECUTION",
+  "terminal": {
+    "created_utc": "2026-07-18T16:03:41.878934+00:00",
+    "durability_contract": {
+      "archive_durable": false,
+      "archive_key": "parallax/results/parallax-pg2-interface-control-s3-v2/artifacts.tar",
+      "archive_proof": null,
+      "bucket": "pg-lineage-769063704696",
+      "durable_provider": "amazon_s3",
+      "post_terminal_action": "destroy",
+      "pre_science": true,
+      "pre_science_report_complete": false,
+      "region": "us-east-1",
+      "terminal_key": "parallax/results/parallax-pg2-interface-control-s3-v2/terminal.json",
+      "terminal_upload_failure_action": "stop",
+      "vast_persistent_storage": "FORBIDDEN"
+    },
+    "instance_id": 45245274,
+    "job": {
+      "log_tail": "Traceback (most recent call last):\n  File \"/opt/parallax/ephemeral_interface_control_job.py\", line 663, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/opt/parallax/ephemeral_interface_control_job.py\", line 648, in main\n    packet = run(args.input_contract.resolve(), args.artifact_post.resolve())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/parallax/ephemeral_interface_control_job.py\", line 543, in run\n    source = _verify_source(contract)\n             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/parallax/ephemeral_interface_control_job.py\", line 253, in _verify_source\n    raise InterfaceJobError(f\"interface source artifact mismatch: {label}\")\nInterfaceJobError: interface source artifact mismatch: model_cache_manifest\n",
+      "result": {
+        "present": false
+      },
+      "result_error": null,
+      "returncode": 1,
+      "timed_out": false
+    },
+    "phase": {
+      "created_utc": "2026-07-18T16:03:33.512759+00:00",
+      "phase": "SOURCE_STAGING",
+      "run_id": "parallax-pg2-interface-control-s3-v2",
+      "schema_version": 1,
+      "science_started": false
+    },
+    "provider": "vast.ai",
+    "run_id": "parallax-pg2-interface-control-s3-v2",
+    "schema_version": 1,
+    "stage": "training_interface_control",
+    "started_utc": "2026-07-18T16:03:33.443289+00:00",
+    "status": "RED_JOB_TERMINAL",
+    "wall_seconds": 8.435663102893159
+  },
+  "terminal_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "instance_ids": [],
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "volume_ids": []
+  },
+  "terminal_s3_proof": {
+    "bucket": "pg-lineage-769063704696",
+    "bytes": 2100,
+    "checksum_sha256_base64": null,
+    "key": "parallax/results/parallax-pg2-interface-control-s3-v2/terminal.json",
+    "server_side_encryption": "AES256",
+    "sha256": "d08e44c1587bec64632d5b0448425796e918828c9591bf9a402f1245dd15d380",
+    "version_id": "v2mKVwnvAuZSttxI5WNKhWjNpdN6qJUD"
+  },
+  "wall_seconds": 312.67564383300487,
+  "worker_instance_id": 45245274,
+  "worker_market": {
+    "candidate_count": 4,
+    "excluded_machine_ids": [
+      27182,
+      59184,
+      81035,
+      141549,
+      142009
+    ],
+    "other_excluded_machine_ids": [
+      27182
+    ],
+    "quarantine_applied_before_price_ordering": true,
+    "quarantined_machine_ids": [
+      59184,
+      81035,
+      141549,
+      142009
+    ],
+    "query": "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=80 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13 inet_down>=500",
+    "selected": {
+      "cpu_cores_effective": 40.0,
+      "cpu_ram": 322239,
+      "cuda_max_good": 13.0,
+      "direct_port_count": 49999,
+      "disk_bw": 1336.0,
+      "disk_space": 2446.6,
+      "dph_total": 2.162962962962963,
+      "duration": 832835.1579473019,
+      "geolocation": "India, IN",
+      "gpu_name": "H100 NVL",
+      "gpu_ram": 95830,
+      "id": 42955610,
+      "inet_down": 7240.9,
+      "inet_up": 4273.9,
+      "machine_id": 59352,
+      "num_gpus": 1,
+      "reliability": 0.9983025,
+      "static_ip": true,
+      "storage_cost": 0.2666666666666666,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  }
+}

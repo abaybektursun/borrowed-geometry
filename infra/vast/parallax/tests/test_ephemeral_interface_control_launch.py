@@ -15,10 +15,10 @@ from infra.vast.parallax import ephemeral_s3_launch as s3_launch
 
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / (
-    "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v2.json"
+    "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v3.json"
 )
-V1_SPEC = ROOT / (
-    "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v1.json"
+CONSUMED_SPEC = ROOT / (
+    "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v2.json"
 )
 BUNDLE_RECEIPT = ROOT / (
     "studies/lineage/cross-lineage/results/readiness/"
@@ -53,9 +53,9 @@ def test_launch_spec_is_exact_pg2_first_s3_only_and_nonpromotion() -> None:
     assert spec["automatic_paid_retry"] is False
 
 
-def test_consumed_v1_refuses_fresh_v2_implementation() -> None:
+def test_consumed_v2_refuses_fresh_v3_implementation() -> None:
     with pytest.raises(launch.InterfaceLaunchError, match="one-shot scope"):
-        launch.validate_spec(ROOT, V1_SPEC)
+        launch.validate_spec(ROOT, CONSUMED_SPEC)
 
 
 @pytest.mark.parametrize(

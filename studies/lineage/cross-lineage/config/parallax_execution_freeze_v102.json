@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:06:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_INTERFACE_V2_PRE_SCIENCE_VOID_ALL_PAID_ACTION_OFF",
+  "scope": "INTERFACE_V2_SOURCE_CLOSURE_FAILURE_BANKED_NO_SCIENCE",
+  "run_id": "parallax-pg2-interface-control-s3-v2",
+  "supersedes_for_execution": "parallax_execution_freeze_v101.json",
+  "prior_one_shot_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v101.json", "sha256": "2c544d1de2bb7ee4eb5277a64a2755a8a9baea3715b8c9a66bb3a367dac5f91d"},
+  "pre_science_void": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_s3_v2_pre_science_void.json", "sha256": "b516c0b5a375103aab66d2329ade8b7450cbc31c8dbe78181b1b2794fe69afdf", "status": "VOID_PRE_SCIENCE_SOURCE_CLOSURE"},
+  "state": {
+    "interface_control": "UNANSWERED",
+    "v2_identity": "CONSUMED_NO_REUSE",
+    "source_closure": "RED_MISSING_MODEL_MANIFEST_AND_OPTIMIZER_ADJUDICATION",
+    "PG1_interface_control": "FORBIDDEN",
+    "G3": "FORBIDDEN",
+    "seed29": "FORBIDDEN",
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "required_before_any_fresh_paid_action": [
+    "exact set-equality source closure over base bundle plus overlays",
+    "nine exact overlays including model manifest and optimizer adjudication",
+    "missing and mismatch closure plants",
+    "full regression fresh no-create and fresh one-shot freeze"
+  ],
+  "forbidden": [
+    "reuse_v2_identity",
+    "automatic_paid_retry",
+    "any_Vast_persistent_volume",
+    "any_PG1_follow_on",
+    "any_confirmation_read",
+    "any_promotion_or_single_cross_generation_causal_chain"
+  ],
+  "claim_boundary": "V2_PRE_SCIENCE_VOID_CLOSED_ALL_PAID_ACTION_OFF_SCIENCE_UNANSWERED"
+}
