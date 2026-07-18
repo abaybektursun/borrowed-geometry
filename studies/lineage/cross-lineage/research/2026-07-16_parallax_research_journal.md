@@ -1442,3 +1442,32 @@ volumes. An S3 failure STOPs the worker and preserves scratch only for bounded r
 scientific branch is honest: `GREEN_SELECTED_SCALE` selects the lowest passing registered learning
 rate for a later separately frozen pilot; `RED_NO_STABLE_SCALE` kills this optimizer-scale rescue
 without rerunning it.
+
+## 2026-07-18 07:30 UTC — One-shot VOID before release; failed H100 host quarantined
+
+The one-shot did not reach the registered optimizer question. The guardian armed first on machine
+52447 at `$0.0561/h`. The live all-region requery then found a cheaper eligible H100 than the audit
+snapshot: an H100 PCIe on machine 81035 at `$1.9348/h`. The exact managed-template/private-runtime
+construction reached provider `running`, but the registered SSH key was repeatedly rejected with
+`Permission denied (publickey)`. The launcher was still inside `wait_ssh`: it had not generated or
+staged presigned input URLs, released the worker process, downloaded the 12.6 MB source, downloaded
+any of the 11.7 GB model, opened a task image, loaded a model, or executed a GPU operation.
+
+Continuing to the frozen 600-second bootstrap maximum would only have burned H100 time after a
+repeated hard access denial. The worker was therefore destroyed before release. The launcher
+observed the disappearance, entered its fail-closed cleanup, and the guardian also left. Independent
+Vast queries prove zero instances and zero volumes. The exact S3 terminal key has zero versions and
+zero delete markers. The claim remains consumed and there is no automatic retry.
+
+Vast's posted invoice reports 0.069 H100 hours (`$0.133`) and 0.122 guardian hours (`$0.007`), for
+`$0.140` total—inside the `$0.65` deadman ceiling but still pure access cost. This is reported as
+`VOID_NO_JOB_RELEASE_H100_SSH_DENIED`, not as a negative optimizer result. Machine 81035 is now
+quarantined for PARALLAX because the exact qualified construction reached running but never
+accepted the account key. Execution freeze v77 returns every paid and scientific authorization to
+OFF. The optimizer-scale question is completely unanswered.
+
+A future action, if separately audited and frozen, may exclude only failed machine 81035 and keep
+every source, task, optimizer, threshold, runtime, S3 object version, firewall, cost bound, and
+one-shot rule unchanged. Such an action would be a new adjudication of an unexercised question, not
+an automatic retry; it still requires a fresh run identity/key, current all-region market audit,
+updated plants, and explicit freeze.

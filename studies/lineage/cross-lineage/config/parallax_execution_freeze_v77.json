@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T07:30:48Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_ACCESS_VOID_NO_PAID_ACTION",
+  "supersedes": "parallax_execution_freeze_v76.json",
+  "scope": "post_parallax-pg1-optimizer-scale-s3-v1_access_failure",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "adjudication": {
+    "execution": "VOID_NO_JOB_RELEASE_H100_SSH_DENIED",
+    "science": "UNANSWERED",
+    "optimizer_scale": "UNANSWERED",
+    "claim_consumed": true,
+    "failed_machine_id": 81035,
+    "failed_machine_quarantined": true,
+    "source_or_model_downloads": 0,
+    "gpu_operations": 0,
+    "posted_total_usd": 0.14
+  },
+  "terminal_state": {
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0,
+    "s3_terminal_versions": 0,
+    "s3_terminal_delete_markers": 0
+  },
+  "bound_artifacts": {
+    "v76": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v76.json",
+      "sha256": "86cf617464e45d53394a429775543e11aa945232571f453617b82cbba968706c"
+    },
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v1.json",
+      "sha256": "4d336d0643fbf5ce52276112a92c14334db7b8fe70d386b681220e29366851a9"
+    },
+    "failure": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v1_access_failure.json",
+      "sha256": "eb532fadc5867560e9d90fc82f2d945e85fd99318b19ad1e67c73a97ecfb3fa1"
+    }
+  },
+  "next_action": "READ_ONLY_AUDIT_OF_A_SEPARATE_V2_ONE_SHOT_WITH_ONLY_MACHINE_81035_QUARANTINED",
+  "promotion_boundary": "NO_AUTOMATIC_RETRY;_NO_PAID_ACTION_UNTIL_A_NEW_SPEC_TEST_RECEIPT_MARKET_AUDIT_AND_FREEZE"
+}
