@@ -5,6 +5,7 @@ import math
 import pytest
 
 from infra.vast.parallax.training_interface_control import CODEBOOKS, CODES, SEMANTIC_LABELS
+from infra.vast.parallax.audit_interface_interaction import build_audit
 from infra.vast.parallax.training_interface_interaction import adjudicate_codebooks
 from infra.vast.parallax.training_interface_interaction import compare_snapshots
 from infra.vast.parallax.training_interface_interaction import double_center
@@ -188,3 +189,50 @@ def test_compare_snapshots_is_invariant_to_combined_additive_shifts() -> None:
         base_rows=_rows(mapping, base), final_rows=_rows(mapping, shifted), mapping=mapping
     )
     assert result["interaction_gain"] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_banked_terminal_schema_reads_run_id_from_artifact_manifest() -> None:
+    codebooks = []
+    for row in _cube():
+        snapshots = []
+        for step in (0, 1, 2, 4, 8, 16):
+            candidate_rows = row["final_rows"] if step == 16 else row["base_rows"]
+            snapshots.append({"step": step, "evaluation": {"candidate_rows": candidate_rows}})
+        codebooks.append(
+            {
+                "codebook_id": row["codebook_id"],
+                "mapping": row["mapping"],
+                "snapshots": snapshots,
+            }
+        )
+    terminal = {
+        "job": {
+            "result": {
+                "payload": {
+                    "artifact_manifest": {
+                        "run_id": "parallax-pg2-interface-control-s3-v3",
+                        "confirmation_items_read": 0,
+                    },
+                    "control": {
+                        "adjudication": {
+                            "verdict": "RED_SEMANTIC_NONUNIFORM",
+                            "mapping_marginalized_probability_gain": 0.0244,
+                        },
+                        "codebooks": codebooks,
+                    },
+                }
+            }
+        }
+    }
+    result = build_audit(
+        terminal,
+        terminal_path="terminal.json",
+        terminal_sha256="a" * 64,
+        metric_spec_path="metric.yaml",
+        metric_spec_sha256="b" * 64,
+        bootstrap_replicates=200,
+        permutation_replicates=199,
+    )
+    assert result["run_id"] == "parallax-pg2-interface-control-s3-v3"
+    assert result["status"] == "DISCOVERY_POSTHOC_GREEN_PROVISIONAL_IMAGE_CONDITIONED_RANGE"
+    assert result["registered_result_preserved"]["verdict"] == "RED_SEMANTIC_NONUNIFORM"

@@ -42,7 +42,7 @@ def build_audit(
 ) -> dict[str, Any]:
     payload = terminal.get("job", {}).get("result", {}).get("payload", {})
     control = payload.get("control", {})
-    run_id = str(control.get("run_id", ""))
+    run_id = str(payload.get("artifact_manifest", {}).get("run_id", ""))
     if run_id != EXPECTED_RUN_ID:
         raise InterfaceInteractionAuditError(f"unexpected run identity: {run_id}")
     registered = control.get("adjudication", {})

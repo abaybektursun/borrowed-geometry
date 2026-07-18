@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:18:00Z",
+  "program": "parallax",
+  "status": "GREEN_REPLAY_ADAPTER_SCHEMA_PLANT",
+  "supersedes": "parallax_interface_interaction_metric_plants_v1.json",
+  "metric_implementation_unchanged": {
+    "path": "infra/vast/parallax/training_interface_interaction.py",
+    "sha256": "ca95530cb74182c549f18535ab12787660c1dd17608164b1b71a771097ecfbb7"
+  },
+  "replay_adapter": {
+    "path": "infra/vast/parallax/audit_interface_interaction.py",
+    "sha256": "ca58c5ab1f367b9da5e4fddba2a77b54029cb7179575e451ef134a9fee26dbd0",
+    "repair": "read_run_id_from_payload_artifact_manifest",
+    "scientific_estimand_changed": false
+  },
+  "tests": {
+    "path": "infra/vast/parallax/tests/test_training_interface_interaction.py",
+    "sha256": "cb2cbf4d4c82dd6884250aac10917b8aa3b7ed6eb68b596066af7f3e725ff032",
+    "focused": {"passed": 11, "failed": 0, "seconds": 0.16},
+    "full_parallax": {"passed": 423, "failed": 0, "seconds": 6.56},
+    "new_plant": "exact_banked_terminal_schema_reads_run_id_from_artifact_manifest"
+  },
+  "contained_first_replay_attempt": {
+    "status": "RED_ADAPTER_SCHEMA_BEFORE_METRIC_SCORING",
+    "failure": "run_id_was_looked_up_in_control_instead_of_artifact_manifest",
+    "output_artifact_created": false,
+    "registered_result_changed": false,
+    "cloud_mutation": false,
+    "paid_action": false
+  }
+}
