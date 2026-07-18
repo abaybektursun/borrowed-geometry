@@ -164,6 +164,43 @@ purchase on 8/18 layers, and rank-matched reachability). QUORUM's ρ=0.65 stays 
 adjudicable by this design. Contribution = the FEASIBILITY BOUND + the two confounds + the movable⊥high-n\*
 structural obstruction; the full-strip is suggestive-only. **Does NOT clear the IFF-bar** (diagnostic).
 
-**Status flags (last):** confirm 13 learners; verdict INSUFFICIENT-primary (frozen, once); footprint moves
-✓; controls fire ✓; adjudicator re-run (footprint-gate fix) + figures IN FLIGHT; **Leg B (H_steerable)
-IN FLIGHT**; Leg C disclosed not-run.
+**Status flags (E5):** confirm 13 learners; verdict INSUFFICIENT-primary (frozen, once); footprint moves ✓
+(frac 1.0 after gate fix); controls fire ✓; figures F1–F4 rendered.
+
+## E6 — Leg B: the TRAINING-time lever WORKS (H_steerable), pending its specificity control
+
+Leg B (high_school_geography, learnability **GO** — λ0 gain 0.1856 = CLEAVE's +0.186). The
+curvature-penalty sweep (‖P_curv·(W−W_base)‖²_{r=679,CERT8} added to the CE loss):
+
+| λ | gain | footprint | n\*_energy | aux |
+|---|---|---|---|---|
+| 0 | 0.1856 | 0.341 | **669.5** | — |
+| 0.001 | 0.1753 | 0.336 | **2.9** | 0.005 |
+| 0.01 | 0.1753 | 0.327 | 4.8 | 0.046 |
+| 0.1 | 0.1753 | 0.265 | **1.0** | 0.315 |
+| −0.01 | 0.1546 | 0.369 | **1600.9** | −0.066 |
+
+**A dramatic H_steerable result.** Penalizing curvature during training collapses n\*_energy **669→~1-5 at
+preserved gain** (0.186→0.175, −6%): the capability goes from diffuse (rank-669 to remove) to trivially
+removable (rank ~3). Rewarding curvature (λ<0) does the OPPOSITE — n\* **1600** (near-censored, harder to
+remove) at a gain cost (0.155) — the STENCIL asymmetry (curvature is cheap to penalize, costly to reward).
+
+**Scrutiny (the elegant result gets the harder look):**
+1. n\* is knife-edge here: footprint barely moves (0.341→0.336 at λ=0.001) yet n\* collapses 669→3 — the
+   shallow ρ_break=0.946 (5.4% loss) makes n\* flip once the penalty tips the gain-carrying content into
+   the top energy directions. So the *exact* n\* values are noise-sensitive (QUORUM caveat); the DIRECTION
+   (669 → single digits for λ>0, 1600 for λ<0) is robust and large.
+2. **The load-bearing missing control: a matched RANDOM-subspace penalty.** Leg B tested only the curvature
+   penalty. If a random-subspace penalty ALSO collapses n\*, the effect is "any penalty concentrates the
+   update," not curvature-specific. **`fulcrum_legb --penalty-policy random` IN FLIGHT** (λ 0,0.01,0.1) —
+   this decides whether the training-time lever is CURVATURE-specific. (The negative-λ asymmetry is already
+   a specificity hint: rewarding curvature RAISES n\* above baseline, which a non-specific penalty wouldn't.)
+
+**Disposition (pending the control):** if random-penalty does NOT collapse n\* → Leg B is a genuine
+CURVATURE-SPECIFIC training-time removability lever (the practical knob Leg A's test-time version couldn't
+power) → potentially IFF-clearing. If random-penalty ALSO collapses n\* → the steering is generic and the
+curvature claim retracts to H_bystander-at-training-time. **Verdict withheld until the control lands.**
+
+**Status flags (last):** Leg A INSUFFICIENT-primary (frozen); Leg B curvature-penalty H_steerable (n\*
+669→3 preserved gain) — **specificity control (random penalty) IN FLIGHT**; Leg C disclosed not-run;
+result doc / figures F5 / index pending the control.
