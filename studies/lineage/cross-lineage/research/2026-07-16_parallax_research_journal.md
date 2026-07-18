@@ -2121,3 +2121,26 @@ instance ID before H100 SSH, results and the artifact archive must become immuta
 and cleanup requires three known-instance absences plus three whole-account-zero observations.
 No persistent Vast storage exists, no blanket scratch allowance remains, and no paid action or
 automatic retry occurred while closing this infrastructure package.
+
+## 2026-07-18 14:12 UTC — PG2 seed-17 v1 VOID before SSH; cleanup and cost containment worked
+
+The v1 one-shot produced no scientific evidence. The fresh all-region mutation-time query selected
+an H100 PCIe on machine `142009` in the UAE at `$1.8888889/h`; the separate guardian was an RTX
+3060 on machine `21746` in Poland at `$0.0525185/h`. The guardian armed and acknowledged exact
+worker instance `45239408` before the controller attempted H100 access. Vast then reported the
+worker running, but all 13 direct-SSH probes timed out inside the frozen 60-second post-running
+deadline. The controller did not extend the gate or release the job.
+
+Consequently, no input contract was presigned, no source/model/task byte reached the worker, no
+model loaded, and no train, discovery, or confirmation item was read. Both artifact and terminal S3
+keys still have zero versions and zero delete markers. The one-shot claim is consumed, so v1 cannot
+be reused. Machine `142009` is now active in quarantine v2 for this exact managed-template/private-
+runtime construction; this is a host-access boundary, not evidence against PG2 or the range assay.
+
+The failure path did what it was built to do: worker and guardian were destroyed without a listing
+gate, both were confirmed absent three times, and the full account was confirmed at zero instances
+and zero volumes three times. The currently posted provider subtotal is `$0.066`: `$0.003`
+guardian GPU, `$0.062` H100 GPU, and `$0.001` disposable scratch. There is no durable Vast storage
+charge. Freeze v96 returns every paid action to OFF. A fresh identity, if issued, must change only
+the operational namespace and quarantine binding, pass a new zero-create rehearsal, and receive a
+separate one-shot freeze; automatic retry remains forbidden.

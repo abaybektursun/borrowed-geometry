@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:10:12Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "scope": "h100_machine_access_eligibility",
+  "launch_construction": "managed_template_private_runtime",
+  "runtime_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+  "policy": {
+    "missing_registry": "REFUSE_LAUNCH",
+    "hash_drift": "REFUSE_LAUNCH",
+    "active_matching_entry": "EXCLUDE_MACHINE_BEFORE_PRICE_ORDERING",
+    "raw_mode_failure_alone": "DO_NOT_EXCLUDE_FROM_MANAGED_MODE",
+    "rehabilitation": "REQUIRES_EXACT_MANAGED_MODE_GREEN_EVIDENCE",
+    "unknown_machine": "ELIGIBLE_SUBJECT_TO_ALL_OTHER_FROZEN_FILTERS"
+  },
+  "entries": [
+    {
+      "machine_id": 141956,
+      "status": "REHABILITATED",
+      "applies_to": ["managed_template_private_runtime"],
+      "reason": "raw launch failed, but the exact managed-template/private-runtime construction and full PG1 S3 hydration later passed on the same host",
+      "evidence": [
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_pre_ssh_boundary_v1.json", "sha256": "a474a40101375cfa8708ce99411d6ab99ddc7dc94cb6f2aa281dd626e5ce85f3"},
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_managed_runtime_override_adjudication_v1.json", "sha256": "4594d207c9fb3e82f777f7a7a12bff82c57b84d8f9d5aaf3a35f0217dc3e13f9"},
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_h100_s3_hydration_v1_adjudication.json", "sha256": "d246afbc1c073730102ab90c84aa8e621a6eab62904048f249a3842d60a7d8df"}
+      ]
+    },
+    {
+      "machine_id": 141549,
+      "status": "ACTIVE",
+      "applies_to": ["managed_template_private_runtime"],
+      "reason": "exact managed-template/private-runtime H100 probe exited before SSH and job release",
+      "evidence": [
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_h100_download_probe_v2_launch.json", "sha256": "f4ce6e26e1cfa1bc8d3e1829e433386d59760a20c3da2dc397dd908763c0e984"}
+      ]
+    },
+    {
+      "machine_id": 59184,
+      "status": "ACTIVE",
+      "applies_to": ["managed_template_private_runtime"],
+      "reason": "exact managed-template/private-runtime H100 forward-smoke worker never entered running before its bootstrap bound",
+      "evidence": [
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_model_forward_smoke_v2_launch.json", "sha256": "9618ba7ddf99b792044be79e522330cb6155c61e4642afd772a798dfcfd5f6fb"}
+      ]
+    },
+    {
+      "machine_id": 81035,
+      "status": "ACTIVE",
+      "applies_to": ["managed_template_private_runtime"],
+      "reason": "exact managed-template/private-runtime H100 reached running but repeatedly rejected the registered SSH key before any job release",
+      "evidence": [
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v1_access_failure.json", "sha256": "eb532fadc5867560e9d90fc82f2d945e85fd99318b19ad1e67c73a97ecfb3fa1"}
+      ]
+    },
+    {
+      "machine_id": 142009,
+      "status": "ACTIVE",
+      "applies_to": ["managed_template_private_runtime"],
+      "reason": "exact PG2 seed-17 managed-template worker reported running but direct SSH timed out for all 13 frozen post-running probes before any job release",
+      "evidence": [
+        {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_s3_v1_pre_science_void.json", "sha256": "89a204929470fb18f3a68b3130dcd5e81b25b9f59266d886d1a9a3c9d9216b73"}
+      ]
+    }
+  ],
+  "active_machine_ids_for_launch_construction": [59184, 81035, 141549, 142009],
+  "rehabilitated_machine_ids_for_launch_construction": [141956],
+  "adjudication": "machine 142009 is excluded before price ordering because the exact managed-template/private-runtime construction failed its frozen SSH access anchor before any job release",
+  "promotion_boundary": "an active machine remains excluded for this exact construction until a separately frozen no-science access requalification produces exact green evidence"
+}

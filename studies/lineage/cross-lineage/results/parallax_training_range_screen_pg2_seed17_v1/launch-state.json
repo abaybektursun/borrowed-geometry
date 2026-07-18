@@ -1,0 +1,66 @@
+{
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "destroy",
+    "confirmation": {
+      "consecutive_absences": 3,
+      "instance_ids": [
+        45239349,
+        45239408
+      ],
+      "reissued_destroy_requests": 0,
+      "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    },
+    "reason": "job_not_released"
+  },
+  "failure": {
+    "message": "instance 45239408 rejected SSH for the frozen post-running deadline; seconds=60; attempts=13; last_error=SSH probe timed out inside post-running deadline",
+    "phase": "GUARDIAN_EXACT_WORKER_ID_ACKNOWLEDGED",
+    "type": "LifecycleError"
+  },
+  "guardian_exact_worker_ID_acknowledged": true,
+  "guardian_instance_id": 45239349,
+  "guardian_offer": {
+    "cuda_max_good": 12.4,
+    "dph_total": 0.05251851851851852,
+    "geolocation": "Poland, PL",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 42670477,
+    "inet_down": 889.3,
+    "inet_up": 855.1,
+    "machine_id": 21746,
+    "reliability": 0.989018,
+    "verification": "verified"
+  },
+  "job_released": false,
+  "phase": "TERMINAL_CLEANUP_CONFIRMED",
+  "run_id": "parallax-pg2-seed17-range-s3-v1",
+  "s3_durable": false,
+  "schema_version": 1,
+  "status": "CLEANED_AFTER_FAILURE",
+  "updated_utc": "2026-07-18T14:07:23.341781+00:00",
+  "worker_instance_id": 45239408,
+  "worker_offer": {
+    "cpu_cores_effective": 24.0,
+    "cpu_ram": 193477,
+    "cuda_max_good": 13.0,
+    "direct_port_count": 6143,
+    "disk_bw": 2983.0,
+    "disk_space": 267.1875,
+    "dph_total": 1.8888888888888886,
+    "duration": 143676.06706881523,
+    "geolocation": "United Arab Emirates, AE",
+    "gpu_name": "H100 PCIE",
+    "gpu_ram": 81559,
+    "id": 43097894,
+    "inet_down": 8953.4,
+    "inet_up": 6840.9,
+    "machine_id": 142009,
+    "num_gpus": 1,
+    "reliability": 0.9888192,
+    "static_ip": true,
+    "storage_cost": 0.19999999999999998,
+    "verification": "verified"
+  }
+}
