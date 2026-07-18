@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--quorum-disc-s3", required=True)
     ap.add_argument("--subject", default="high_school_geography")  # CLEAVE: PG1's strongest MMLU learner (+0.186)
     ap.add_argument("--lambdas", default="0,0.001,0.01,0.1,-0.01")  # log sweep; the response reveals λ scale
+    ap.add_argument("--penalty-policy", default="susceptibility",
+                    help="the penalized subspace: susceptibility (curvature) | random (specificity control) | energy")
     ap.add_argument("--go-floor", type=float, default=GO_FLOOR)
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
@@ -98,8 +100,9 @@ def main():
 
     # curvature penalty bases (r=679; the penalty itself restricts to CERT8)
     with tm.stage("curv_bases"):
-        curv_bases = CL.policy_bases_by_layer(banks, "susceptibility", FC.CURV_RANK,
+        curv_bases = CL.policy_bases_by_layer(banks, a.penalty_policy, FC.CURV_RANK,
                                               n_layers=QS.N_LAYERS, device=device)
+    rep["penalty_policy"] = a.penalty_policy
     R = CLS.FT_RECIPE
 
     def subject_read(tag):
