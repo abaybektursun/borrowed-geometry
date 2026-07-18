@@ -29,6 +29,7 @@ assumption RAISES (CLAUDE.md).
 from __future__ import annotations
 
 from infra.pg.gauge_common import N_LAYERS, PROJ  # noqa: F401
+from infra.pg.quorum_core import MIN_GAIN_FULL  # noqa: F401  (the retention-denominator screen, 0.08)
 
 # The intervention support (spec §2/§13): r=679 on the 8 R1-certified layers (overlap 0.974, R1-safe).
 # Re-verified against the banks at job time (`certified_layers(banks, CURV_RANK) == CERT8`), never
