@@ -25,7 +25,7 @@
     "h100_created": false,
     "source_or_model_downloads": 0,
     "gpu_operations": 0,
-    "posted_total_usd": 0.001,
+    "posted_total_usd": 0.003,
     "automatic_third_attempt": false
   },
   "terminal_state": {
@@ -52,7 +52,7 @@
     },
     "failure": {
       "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v2_precreate_failure.json",
-      "sha256": "238ea037820b318576892b4ff56d533536114a74abe1419817a7c7e24712589b"
+      "sha256": "76683e69699d0a630bd3fdd3d752a143b2df8c473dc04ad8bcc9f82b7a24ee07"
     },
     "post_void_plants": {
       "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_post_void_planted_tests_v1.json",

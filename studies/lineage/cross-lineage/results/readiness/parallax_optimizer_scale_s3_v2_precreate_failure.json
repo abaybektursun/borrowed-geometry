@@ -38,9 +38,10 @@
     "armed_before_failure": true,
     "destroyed_by_launcher_finally": true,
     "posted_billing": {
-      "quantity_hours": 0.011,
+      "quantity_hours": 0.054,
       "rate_usd_per_hour": 0.0533,
-      "amount_usd": 0.001
+      "amount_usd": 0.003,
+      "invoice_state": "FINALIZED_AFTER_INITIAL_PROVISIONAL_0.001_POSTING"
     }
   },
   "worker": {
@@ -80,7 +81,7 @@
     "focused_tests": "GREEN_65_PASSED",
     "automatic_third_attempt": false
   },
-  "interpretation": "the_optimizer_scale_question_remains_completely_unanswered;_this_was_an_avoidable_integration_process_failure_with_guardian_only_cost",
+  "interpretation": "the_optimizer_scale_question_remains_completely_unanswered;_this_was_an_avoidable_integration_process_failure_with_0.003_guardian_only_cost",
   "next_boundary": "NO_PAID_ACTION;_return_every_authorization_OFF_and_resume_science_only_after_a_future_deliberate_review",
   "promotion_boundary": "VOID_BEFORE_H100_CREATE;_NO_OPTIMIZER_OR_SCIENTIFIC_INFERENCE"
 }

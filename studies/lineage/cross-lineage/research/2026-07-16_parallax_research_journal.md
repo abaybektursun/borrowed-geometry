@@ -1526,8 +1526,9 @@ ran. The optimizer question remains wholly unanswered.
 
 The launcher's `finally` path destroyed the guardian. Independent terminal queries prove zero Vast
 instances and zero Vast volumes; the S3 terminal key has zero versions and zero delete markers.
-Vast posted 0.011 guardian hours at `$0.0533/h`, rounded to `$0.001`. This is small, but the failure
-was avoidable and is recorded as a process miss rather than excused by its cost. The offer selected
+Vast initially posted a provisional `$0.001` guardian line, then finalized it at 0.054 billed hours
+at `$0.0533/h`, rounded to `$0.003`. This is small, but the failure was avoidable and is recorded as
+a process miss rather than excused by its cost. The offer selected
 in memory was not durably written before the mismatch, another limitation explicitly preserved in
 the failure receipt; no worker was created from it.
 
