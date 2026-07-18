@@ -39,5 +39,25 @@ orthonormal ⇒ Q⊥energy generic, gain=‖·‖², n* via the real `necessary_
   measures the partial-reveal effect at g\*, reported with the random-capture bound. The offline gate emits
   the bound (`reachability_note`); the preflight validates the controls fire on the real forward.
 
-**Status flags (last):** core+tests+jobs py_compile OK; local numeric smoke (16 checks) PASS; offline gate
-+ preflight + Leg A pending GPU.
+## E1 — offline gate GREEN (2026-07-18, r7i CPU, `results/fulcrum_offline`)
+
+The §13 offline gate passed end-to-end (exit 0):
+- **dry-run 17/17** — theta_family ⊥/identity, the two synthetic controls (energy-only E_curv≈0 floor,
+  curvature-only strong-negative ceiling, median −0.67 all-seeds-negative at d=256), interp exactness,
+  footprint-moves, every §6 adjudicator branch (incl. the sign-aware H_lever-weak / H_anti-lever tails).
+- **combine_alpha ≡ theta_family** to 6.5e-9 on CERT8, 0.0 on excluded layers (the whole-decoder θ-family
+  is exactly `ΔW − θ·project_delta(ΔW,U,·)` at CERT8 and the full ΔW everywhere else).
+- **CERT8 re-verified from the banks:** `certified_layers(cleave_banks2, 679) = {0,3,5,6,11,13,14,15}` ==
+  the frozen support (baseline discipline: confirmed from the artifact, not prose).
+- footprint monotone (Q-fraction ↓ with θ); random-capture reachability bound = 0.668 (the §8 threat).
+- bank: 18 scoring caps; split discovery=`[infovqa, aokvqa-mc, textvqa, coco35l]`, confirm=14.
+
+**Bug caught + fixed by the gate (process win):** the adjudicator's H_bystander test compared `ci_hi` to
+the band; the correct comparison is the *median* effect vs the band (an effect smaller than
+random-vs-random noise IS bystander). Fixed + added the sign-aware H_lever-weak / H_anti-lever tails.
+**Second bug caught in review:** `inject_*_capability` used a square d×d block, but o_proj/down_proj are
+non-square — fixed to a shape-aware `U_k @ R` in-span injection (numpy-verified rows/cols in span).
+
+**Status flags (last):** core+tests+jobs py_compile OK; offline gate GREEN; preflight (GPU) IN FLIGHT;
+Leg A / Leg B pending; Leg C disclosed not-run (no PG2 curvature banks — a named successor, firewall
+makes it verdict-level anyway).
