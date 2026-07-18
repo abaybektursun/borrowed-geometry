@@ -1980,3 +1980,26 @@ Vast volume and no retry. It is now the only paid authorization. The H100 may no
 creation until the guardian has acknowledged its exact instance ID; all small source/confound and
 16-object checks still precede model hydration; terminal S3 version/checksum/readback still precede
 destruction; and every terminal billing state requires repeated confirmation.
+
+## 2026-07-18 12:40 UTC — PG2 v2 VOID before H100; cheap guardian stage exposed one missing retry
+
+The v2 one-shot is consumed, again with no PG2 science—but this time the H100 was never created.
+The cheap guardian reached SSH and accepted the guardian source file. The next small stage, the
+scoped lifecycle key, returned nonzero; the controller raised `remote staging failed` before the
+guardian process, H100 market selection, H100 creation, worker assignment, input presigning, model
+hydration, task reads, model load, or training. The v2 terminal S3 key still has zero versions and
+zero delete markers; no local result receipt exists. Independent Vast queries after the hardened
+finally path show zero instances and zero volumes. H100 cost is exactly zero. The exact cheap
+guardian cost is pending provider invoice posting.
+
+The transport cause is not proven because v2 did not persist the sanitized SSH return code/stderr.
+The exact engineering defect is narrower and proven: small remote staging made one attempt even
+though overwriting these pre-release control files is idempotent. A transient SSH failure therefore
+consumed the one-shot unnecessarily. The same draw also exposed an audit gap: the controller kept
+the guardian instance ID and sanitized market row only in memory, so the postmortem can prove at
+most one cheap non-H100 guardian was created but cannot name it after destruction.
+
+Freeze v92 returns all paid action to OFF. Before any v3 action, small staging must have a bounded
+idempotent retry plant, the PG2 controller must persist sanitized incremental phase/instance/market
+and cleanup state, the full suite must pass, and a fresh v3 spec/no-create/freeze chain must be
+issued. This is not an H100 or scientific failure, and v2 will not be retried.

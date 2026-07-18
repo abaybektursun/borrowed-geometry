@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T12:40:15Z",
+  "program": "parallax",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v2",
+  "stage": "pg2_supporting_optimizer_scale_microgate",
+  "status": "VOID_PRE_H100_GUARDIAN_SSH_STAGE_FAILURE_NO_SCIENCE",
+  "one_shot": {
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_optimizer_scale_s3_v2.json",
+      "sha256": "058f65e1425cc30b7114af12d99082833f60f1f5cff40f0c143ba702e9fd24c4"
+    },
+    "claim_created_utc": "2026-07-18T12:38:08.824002+00:00",
+    "authorization_consumed": true,
+    "automatic_retry": false,
+    "v2_may_be_reused": false
+  },
+  "execution_boundary": {
+    "guardian_created": true,
+    "guardian_SSH_reached": true,
+    "guardian_source_stage_completed": true,
+    "scoped_lifecycle_key_stage_completed": false,
+    "guardian_process_started": false,
+    "H100_market_selected": false,
+    "H100_created": false,
+    "worker_assignment_created": false,
+    "worker_SSH_reached": false,
+    "presigned_worker_inputs_created": false,
+    "model_hydration_started": false,
+    "model_loads": 0,
+    "task_or_confirmation_reads": 0,
+    "training_updates": 0,
+    "scientific_interpretation": "none"
+  },
+  "failure": {
+    "controller_exception": "EphemeralLaunchError",
+    "message": "remote staging failed",
+    "location": "guardian scoped lifecycle key stage after guardian SSH and guardian source stage",
+    "return_code_and_stderr": "NOT_PERSISTED_BY_V2_STAGE_HELPER",
+    "exact_transport_cause": "NOT_PROVEN",
+    "remediation_to_test": "bounded_idempotent_retry_for_small_remote_stage_plus_sanitized_incremental_launch_state"
+  },
+  "instance_evidence": {
+    "maximum_created_resources": "ONE_NON_H100_GUARDIAN_ONLY",
+    "guardian_instance_id": "NOT_PERSISTED_BY_V2_CONTROLLER",
+    "guardian_offer": "NOT_PERSISTED_BY_V2_CONTROLLER",
+    "H100_instance_id": null,
+    "H100_cost": 0,
+    "final_Vast_account": {
+      "active_instances": 0,
+      "active_volumes": 0,
+      "instance_ids": [],
+      "volume_ids": []
+    }
+  },
+  "durability": {
+    "terminal_key": "parallax/results/parallax-pg2-optimizer-scale-s3-v2/terminal.json",
+    "terminal_versions_at_post_failure_audit": 0,
+    "terminal_delete_markers_at_post_failure_audit": 0,
+    "local_result_receipt": "ABSENT",
+    "result_lost": false,
+    "reason": "no_worker_scientific_job_or_result_started"
+  },
+  "cleanup": {
+    "controller_finally_path": "unconditional_pre_release_guardian_destroy_then_confirm_absent",
+    "independent_post_failure_account_query": "ZERO_INSTANCES_ZERO_VOLUMES",
+    "persistent_Vast_volumes": 0
+  },
+  "cost": {
+    "H100_usd": 0,
+    "guardian_exact_invoice": "PENDING_PROVIDER_POSTING",
+    "claim": "no_exact_guardian_cost_until_provider_invoice_artifact_exists"
+  },
+  "next_boundary": "NO_NEW_PAID_RUN_UNTIL_STAGE_RETRY_PLANT_INCREMENTAL_STATE_FULL_SUITE_FRESH_V3_NO_CREATE_AND_SEPARATE_FREEZE",
+  "claim_boundary": "PRE_H100_OPERATIONAL_VOID_ONLY_PG2_OPTIMIZER_REMAINS_UNANSWERED"
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T12:40:15Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_PG2_V2_PRE_H100_VOID_ALL_PAID_ACTION_OFF",
+  "scope": "v2_consumed_no_H100_no_science_all_paid_action_off",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v2",
+  "supersedes_for_execution": "parallax_execution_freeze_v91.json",
+  "incident": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v2_pre_h100_void.json",
+    "sha256": "e01624725373544a43a696215d60b24e52cdc28abc995d9b626883e4e0c2f121"
+  },
+  "state": {
+    "v2_one_shot_claim": "CONSUMED",
+    "H100_created": false,
+    "PG2_model_hydration": "NOT_RUN",
+    "PG2_model_load": "NOT_RUN",
+    "PG2_optimizer_scale": "UNANSWERED",
+    "PG2_seed_17_range": "UNANSWERED",
+    "PG1_seed_29": "NOT_RUN",
+    "G3": "NOT_GREEN",
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "exact_invoice": "PENDING_PROVIDER_POSTING"
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "required_before_any_fresh_paid_action": [
+    "make_small_remote_stage_bounded_and_idempotently_retriable",
+    "plant_first_stage_transport_failure_then_success",
+    "persist_sanitized_incremental_instance_ID_market_phase_and_cleanup_state",
+    "pass_full_control_plane_suite",
+    "freeze_fresh_v3_claim_and_terminal_keys",
+    "run_fresh_zero_create_rehearsal",
+    "issue_separate_v3_one_shot_execution_freeze"
+  ],
+  "forbidden": [
+    "reuse_or_retry_v2",
+    "any_H100_before_fresh_v3_no_create_and_execution_freeze",
+    "any_automatic_paid_retry",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_laptop_model_or_data_bytes",
+    "any_PG2_range_screen_before_optimizer_scale_passes",
+    "any_PG1_seed_29_before_the_PG2_seed_17_range_decision",
+    "any_task_promotion_or_G3_claim"
+  ],
+  "claim_boundary": "PRE_H100_OPERATIONAL_VOID_ONLY_PG2_OPTIMIZER_REMAINS_UNANSWERED"
+}
