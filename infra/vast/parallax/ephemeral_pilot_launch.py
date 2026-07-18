@@ -24,9 +24,9 @@ from .ephemeral_optimizer_scale_launch import (
 from .ephemeral_pilot_job import (
     PG2_MODEL_BYTES,
     PG2_MODEL_NAMES,
-    PG2_OVERLAY_IDENTITIES as OVERLAY_IDENTITIES,
-    PG2_RUN_ID as RUN_ID,
-    PG2_SOURCE_CONTRACT_SHA256 as SOURCE_CONTRACT_SHA256,
+    PG2_V2_OVERLAY_IDENTITIES as OVERLAY_IDENTITIES,
+    PG2_V2_RUN_ID as RUN_ID,
+    PG2_V2_SOURCE_CONTRACT_SHA256 as SOURCE_CONTRACT_SHA256,
     validate_contract as validate_job_contract,
 )
 from .ephemeral_pilot_worker import (
@@ -510,11 +510,11 @@ def _job_contract(
             "preflight_output": "/workspace/parallax/preflight.json",
             "pilot_output_dir": (
                 "/workspace/parallax/source/studies/lineage/cross-lineage/results/"
-                "parallax_training_range_screen_pg2_seed17_v1"
+                "parallax_training_range_screen_pg2_seed17_v2"
             ),
             "figure_output": (
                 "/workspace/parallax/source/studies/lineage/cross-lineage/results/"
-                "parallax_training_range_screen_pg2_seed17_v1/pilot.svg"
+                "parallax_training_range_screen_pg2_seed17_v2/pilot.svg"
             ),
             "manifest_output": "/workspace/parallax/artifact-manifest.json",
             "archive_output": "/workspace/parallax/artifacts.tar",

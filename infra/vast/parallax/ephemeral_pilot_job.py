@@ -24,6 +24,7 @@ except ModuleNotFoundError:  # Imported through the repository package in plante
 
 RUN_ID = "parallax-pg1-selected-scale-pilot-s3-v1"
 PG2_RUN_ID = "parallax-pg2-seed17-range-s3-v1"
+PG2_V2_RUN_ID = "parallax-pg2-seed17-range-s3-v2"
 SOURCE_CONTRACT_PATH = (
     "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v3.json"
 )
@@ -47,6 +48,11 @@ PG2_SOURCE_CONTRACT_PATH = (
     "parallax_training_range_source_contract_pg2_seed17_v1.json"
 )
 PG2_SOURCE_CONTRACT_SHA256 = "ca418820257f07c1fa6b0f58e7f497f4535011536f5993fc959c21e4281772e4"
+PG2_V2_SOURCE_CONTRACT_PATH = (
+    "studies/lineage/cross-lineage/config/"
+    "parallax_training_range_source_contract_pg2_seed17_v2.json"
+)
+PG2_V2_SOURCE_CONTRACT_SHA256 = "b48d08aade0654860b754a55d38357042f0461434ea75870b53e7d60f02d492e"
 PG2_CONFIG_PATH = (
     "studies/lineage/cross-lineage/config/"
     "parallax_training_range_screen_pg2_seed17_v1.yaml"
@@ -54,6 +60,8 @@ PG2_CONFIG_PATH = (
 PG2_CONFIG_SHA256 = "435a57522066854486302617a0b3d5eb2d2d68bf597d57f9627cb0d02d1775b4"
 PG2_FREEZE_PATH = "studies/lineage/cross-lineage/config/parallax_execution_freeze_v94.json"
 PG2_FREEZE_SHA256 = "b06a673be72a86680a5e03347b36f2aa52c5658ea3cc6e2ba8ae51688f77e2f7"
+PG2_V2_FREEZE_PATH = "studies/lineage/cross-lineage/config/parallax_execution_freeze_v96.json"
+PG2_V2_FREEZE_SHA256 = "a53d585ed9ff43c7c8d01cce6d91f5c52c6f1282684ae48b4bd1bd9b00ca7d0a"
 PG2_PARITY_PATH = (
     "studies/lineage/cross-lineage/results/readiness/"
     "parallax_pg2_seed17_range_parity_v1.json"
@@ -76,6 +84,16 @@ PG2_OVERLAY_IDENTITIES = {
     PG2_SOURCE_CONTRACT_PATH: PG2_SOURCE_CONTRACT_SHA256,
     PG2_CONFIG_PATH: PG2_CONFIG_SHA256,
     PG2_FREEZE_PATH: PG2_FREEZE_SHA256,
+    PG2_PARITY_PATH: PG2_PARITY_SHA256,
+    PG2_OPTIMIZER_PATH: PG2_OPTIMIZER_SHA256,
+    PG2_MODEL_MANIFEST_PATH: PG2_MODEL_MANIFEST_SHA256,
+    PILOT_CELL_PATH: PILOT_CELL_SHA256,
+    PILOT_PREFLIGHT_PATH: PILOT_PREFLIGHT_SHA256,
+}
+PG2_V2_OVERLAY_IDENTITIES = {
+    PG2_V2_SOURCE_CONTRACT_PATH: PG2_V2_SOURCE_CONTRACT_SHA256,
+    PG2_CONFIG_PATH: PG2_CONFIG_SHA256,
+    PG2_V2_FREEZE_PATH: PG2_V2_FREEZE_SHA256,
     PG2_PARITY_PATH: PG2_PARITY_SHA256,
     PG2_OPTIMIZER_PATH: PG2_OPTIMIZER_SHA256,
     PG2_MODEL_MANIFEST_PATH: PG2_MODEL_MANIFEST_SHA256,
@@ -120,6 +138,22 @@ RUN_PROFILES = {
         "source_contract_sha256": PG2_SOURCE_CONTRACT_SHA256,
         "config_path": PG2_CONFIG_PATH,
         "overlay_identities": PG2_OVERLAY_IDENTITIES,
+        "replacement_identities": PG2_REPLACED_BUNDLE_IDENTITIES,
+        "source_artifacts": 24,
+        "model_files": 9,
+        "model_names": PG2_MODEL_NAMES,
+        "model_bytes": PG2_MODEL_BYTES,
+        "lineage": "pg2",
+        "role": "supporting",
+        "lineage_firewall": "supporting_lineage_only",
+        "scratch_gb": 80,
+        "scientific_config_diff_count": 0,
+    },
+    PG2_V2_RUN_ID: {
+        "source_contract_path": PG2_V2_SOURCE_CONTRACT_PATH,
+        "source_contract_sha256": PG2_V2_SOURCE_CONTRACT_SHA256,
+        "config_path": PG2_CONFIG_PATH,
+        "overlay_identities": PG2_V2_OVERLAY_IDENTITIES,
         "replacement_identities": PG2_REPLACED_BUNDLE_IDENTITIES,
         "source_artifacts": 24,
         "model_files": 9,

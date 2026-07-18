@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .artifacts import atomic_json, sha256_file
-from .ephemeral_pilot_job import PG2_RUN_ID as RUN_ID, validate_contract as validate_job_contract
+from .ephemeral_pilot_job import PG2_V2_RUN_ID as RUN_ID, validate_contract as validate_job_contract
 from .ephemeral_pilot_launch import (
     _bundle,
     _job_contract,

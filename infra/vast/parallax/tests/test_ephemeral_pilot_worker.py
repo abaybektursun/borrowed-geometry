@@ -80,6 +80,11 @@ def test_worker_accepts_exact_pg2_supporting_range_profile() -> None:
     assert worker.validate_contract(contract) is contract
 
 
+def test_worker_accepts_exact_pg2_v2_fresh_identity() -> None:
+    contract = _contract(worker.PG2_V2_RUN_ID)
+    assert worker.validate_contract(contract) is contract
+
+
 def test_worker_accepts_only_exact_archive_proof() -> None:
     assert worker._archive_proof(_result(), run_id=worker.RUN_ID) is not None
     assert worker._archive_proof(_result(exact=False), run_id=worker.RUN_ID) is None

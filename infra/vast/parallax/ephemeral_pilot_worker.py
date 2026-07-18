@@ -20,6 +20,7 @@ except ModuleNotFoundError:  # Repository package in planted tests.
 
 RUN_ID = "parallax-pg1-selected-scale-pilot-s3-v1"
 PG2_RUN_ID = "parallax-pg2-seed17-range-s3-v1"
+PG2_V2_RUN_ID = "parallax-pg2-seed17-range-s3-v2"
 EXPECTED_COMMAND = [
     "python3",
     "/opt/parallax/ephemeral_pilot_job.py",
@@ -31,6 +32,7 @@ EXPECTED_COMMAND = [
 RUN_PROFILES = {
     RUN_ID: {"lineage": "pg1_pi", "command": EXPECTED_COMMAND},
     PG2_RUN_ID: {"lineage": "pg2", "command": EXPECTED_COMMAND},
+    PG2_V2_RUN_ID: {"lineage": "pg2", "command": EXPECTED_COMMAND},
 }
 
 

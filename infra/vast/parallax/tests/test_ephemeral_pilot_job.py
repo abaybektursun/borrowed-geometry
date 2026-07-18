@@ -151,6 +151,27 @@ def _pg2_contract() -> dict[str, object]:
     return contract
 
 
+def _pg2_v2_contract() -> dict[str, object]:
+    contract = _pg2_contract()
+    contract["run_id"] = job.PG2_V2_RUN_ID
+    contract["source_contract_sha256"] = job.PG2_V2_SOURCE_CONTRACT_SHA256
+    contract["overlays"] = []
+    for path, digest in job.PG2_V2_OVERLAY_IDENTITIES.items():
+        source = ROOT / path
+        row = {
+            "bucket": job.base.BUCKET,
+            "region": job.base.REGION,
+            "key": f"parallax/input-staging/sha256/{digest}/{source.name}",
+            "version_id": f"version-{source.name}",
+            "bytes": source.stat().st_size,
+            "sha256": digest,
+            "path": path,
+        }
+        row["url"] = _url(row)
+        contract["overlays"].append(row)
+    return contract
+
+
 def test_pilot_job_accepts_exact_selected_scale_s3_contract() -> None:
     contract = _contract()
     assert job.validate_contract(contract) is contract
@@ -158,6 +179,11 @@ def test_pilot_job_accepts_exact_selected_scale_s3_contract() -> None:
 
 def test_pilot_job_accepts_exact_pg2_seed17_s3_contract() -> None:
     contract = _pg2_contract()
+    assert job.validate_contract(contract) is contract
+
+
+def test_pilot_job_accepts_exact_pg2_seed17_v2_fresh_identity() -> None:
+    contract = _pg2_v2_contract()
     assert job.validate_contract(contract) is contract
 
 

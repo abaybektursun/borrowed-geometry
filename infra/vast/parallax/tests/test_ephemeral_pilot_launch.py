@@ -16,15 +16,24 @@ PG1_SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/"
     "parallax_pg1_selected_scale_pilot_s3_launch_v1.json"
 )
-SPEC = ROOT / (
+PG2_V1_SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/"
     "parallax_pg2_seed17_range_s3_launch_v1.json"
+)
+SPEC = ROOT / (
+    "studies/lineage/cross-lineage/config/"
+    "parallax_pg2_seed17_range_s3_launch_v2.json"
 )
 
 
 def test_consumed_selected_pilot_refuses_post_incident_implementation_drift() -> None:
     with pytest.raises(launch.PilotLaunchError, match="one-shot supporting scope"):
         launch.validate_spec(ROOT, PG1_SPEC)
+
+
+def test_consumed_pg2_range_v1_refuses_fresh_v2_identity() -> None:
+    with pytest.raises(launch.PilotLaunchError, match="one-shot supporting scope"):
+        launch.validate_spec(ROOT, PG2_V1_SPEC)
 
 
 def test_pg2_range_contract_is_s3_only_exact_scratch_and_nonpromotion() -> None:
