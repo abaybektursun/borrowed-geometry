@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T20:26:46Z",
+  "status": "NO_GO_CHEAPEST_ELIGIBLE_H100_ABOVE_FROZEN_CEILING",
+  "scope": "THIRD_COMPLETE_LIVE_NO_CREATE_RECHECK_NO_MUTATION",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v5.json",
+    "sha256": "eb3e53611bde17192c8270f67fca1abcac84e65649cb7f99b0cc2a0c5b6554b8"
+  },
+  "predecessor_market_gate": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_market_gate_v5.json",
+    "sha256": "d19171e59351bf51802b735629e5932fecbbe0a932e92a89b0889c38821fdac2",
+    "frozen_price_ceiling_dph": 2.25
+  },
+  "live_no_create": {
+    "completed_checks_before_refusal": [
+      "account_zero",
+      "S3_safety",
+      "source_closure",
+      "claim_absence",
+      "local_output_absence",
+      "result_key_absence",
+      "immutable_input_graph",
+      "machine_quarantine",
+      "guardian_market",
+      "worker_market"
+    ],
+    "failure_class": "literal-cheapest eligible H100 exceeds the frozen price ceiling",
+    "green_receipt_emitted": false,
+    "instances_created": 0,
+    "volumes_created": 0,
+    "claims_created": 0,
+    "S3_objects_written": 0,
+    "model_or_data_bytes_downloaded": 0,
+    "gpu_operations": 0
+  },
+  "terminal_account": {
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "consecutive_observations": 3,
+    "active_instances": 0,
+    "active_volumes": 0,
+    "instance_ids": [],
+    "volume_ids": []
+  },
+  "authorization": {
+    "paid_action": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "h100": false,
+    "model_or_data_read": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v119.json",
+    "sha256": "7becae92008a444c038e05e790e55ad6109d06550f58f3f7be339f73fd99c51e",
+    "all_paid_action_off": true
+  },
+  "next_boundary": "FRESH_COMPLETE_LIVE_NO_CREATE_AT_OR_BELOW_2_25_DPH_THEN_NEW_SEPARATE_ONE_SHOT_EXECUTION_FREEZE",
+  "claim_boundary": "MARKET_ONLY_NO_SCIENTIFIC_RESULT"
+}

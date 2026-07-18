@@ -2663,3 +2663,41 @@ population or later-endpoint claim is licensed, and zero of the 13 completion cr
 closed. The next decisive fact remains the clean PG1 interface cell, not another supporting or broad
 experiment. Focused tests are 31/31 and the complete suite is 494/494. The teaching view is
 `visuals/parallax_lineage_scoreboard_2026-07-18_v1.svg`.
+
+## 2026-07-18 20:27 UTC — π0 gets two honest instruments while the H100 gate remains closed
+
+A third complete live no-create pass repeated the same market branch before mutation: the literal
+cheapest eligible nonquarantined all-region H100 still exceeded the frozen `$2.25/h` ceiling. The
+rehearsal emitted no green receipt and created no claim, instance, volume, S3 object, download, or
+GPU operation. An independent three-observation audit again found zero Vast instances and zero
+volumes. Freeze v119 therefore remains the only execution policy and keeps every paid action off;
+there is no automatic retry and no ceiling relaxation after observation.
+
+The useful no-GPU question was the missing π0 endpoint positive control. The exact pinned LeRobot
+source reveals a promising but unproven route: π0 stores a custom PiGemma-decoder PaliGemma inherited
+from the conditional-generation class at
+`policy.model.paligemma_with_expert.paligemma`, while the action expert and action head are sibling
+modules. That makes text logits mechanically plausible, not valid. The new frozen gate requires the
+inherited forward logits to equal a manual `lm_head(last_hidden_state)` route, requires the intact
+PG1 scorer and tokenizer to replay, and requires text/VQA hooks to call the VLM while the action
+expert and action projections fire exactly zero times. A failure is `VOID_TEXT_ROUTE_CONTRACT`, never
+evidence that π forgot language.
+
+The robot rail is deliberately independent. The studied endpoint remains the immutable
+`lerobot/pi0_base` revision. The official LIBERO-finetuned π0 checkpoint may be used only as an
+instrument control proving that the exact simulator, preprocessing, postprocessing, and success
+predicate have range; it cannot enter the primary lineage or substitute for the endpoint. Its alias,
+the exact LIBERO revision, task IDs, and observation/action contract remain unresolved and block any
+rollout until a cloud-only metadata freeze. A base-policy zero will therefore not be misreported as
+specialization loss merely because the base checkpoint was dropped into a foreign task suite.
+
+The pure-Python P0 instrument now validates exact VLM resolution, head/embedding dimensions,
+action-isolated traces, logit identity, causal suffix scoring, paired action contrasts, Wilson
+intervals, and every GREEN/RED/PENDING/VOID branch. The focused suite is 18/18 and the full PARALLAX
+suite is 512/512. One planted boundary caught and fixed noncanonical floating-point serialization of
+a perfect-success Wilson upper bound. The readiness bank explicitly authorizes no AWS job, Vast
+instance, H100, model or data read, simulator, endpoint science, confirmation, promotion, π0.5, or
+automatic retry. The next legal π boundary is a separate AWS CPU metadata packet using only literal
+`--profile fuelos --region us-east-1`; the clean PG1 interface cell remains the next paid science.
+
+The teaching view is `visuals/parallax_pi0_endpoint_gate_v1.svg`.

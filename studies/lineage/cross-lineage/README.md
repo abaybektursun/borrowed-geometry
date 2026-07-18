@@ -103,5 +103,14 @@ Current state after execution freeze v119:
   instances and zero volumes. Any future attempt requires a fresh complete no-create green plus a
   separate one-shot execution freeze.
 
+While that paid gate remains red, the weight-free π0 endpoint P0 is now green. Its frozen design,
+pure-Python instrument, all-branch fixtures, and readiness receipt are respectively
+[`research/2026-07-18_parallax_pi0_endpoint_gate_spec.md`](research/2026-07-18_parallax_pi0_endpoint_gate_spec.md),
+`infra/vast/parallax/pi_endpoint_instrument.py`, and
+[`results/readiness/parallax_pi0_endpoint_gate_p0_readiness_v1.json`](results/readiness/parallax_pi0_endpoint_gate_p0_readiness_v1.json).
+It separates the internal text/VQA route from the robot-native route and authorizes no model read,
+simulator, H100, endpoint claim, or paid action. The current teaching view is
+[`visuals/parallax_pi0_endpoint_gate_v1.svg`](visuals/parallax_pi0_endpoint_gate_v1.svg).
+
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).
