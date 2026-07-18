@@ -128,9 +128,26 @@ def main():
         row["footprint_energy_theta0"], row["footprint_energy_theta1"] = e0, e1
         row["footprint_moved"] = bool(moved)
         footprint_moved_flags.append(moved)
+        # EXPLORATORY full-strip (θ=1) effect: n*_curv(θ=1) − n*_random(θ=1), GAIN-CONFOUNDED (at θ=1
+        # the two arms remove different amounts of gain — the matched-gain g* estimand exists precisely
+        # to control this). Reported as the maximal curvature-removal effect the matched-gain contrast
+        # cannot see (the reachability confound); NOT the primary.
+        nc1 = nc.get(1.0)
+        nr1 = [curves(paths, k)[1].get(1.0) for k in rk if curves(paths, k)[1]]
+        nr1 = [x for x in nr1 if x is not None]
+        if nc1 is not None and nr1:
+            row["fullstrip_curv_theta1"] = nc1
+            row["fullstrip_random_theta1"] = float(np.median(nr1))
+            row["fullstrip_effect"] = float(nc1 - np.median(nr1))
+            row["gain_ret_curv_theta1"] = next((r["gain_retention"] for r in cr if r["theta"] == 1.0), None)
         per_cap.append(row)
     rep["per_capability"] = per_cap
     assert per_cap, "no confirmation capability yielded a curv + random path"
+    fullstrip = [r["fullstrip_effect"] for r in per_cap if r.get("fullstrip_effect") is not None]
+    rep["fullstrip_median"] = float(np.median(fullstrip)) if fullstrip else None
+    rep["fullstrip_note"] = ("EXPLORATORY, gain-confounded: n*_curv(θ=1) − n*_random(θ=1) over caps — the "
+                             "maximal curvature-removal effect the matched-gain primary compresses away "
+                             "(reachability confound). NOT a causal claim (§8).")
 
     # ---- the primary statistics ----------------------------------------------------------
     e_ci = FC.paired_e_curv_ci(e_curvs)
