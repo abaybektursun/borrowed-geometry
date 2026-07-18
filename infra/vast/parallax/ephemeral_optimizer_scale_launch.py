@@ -1,0 +1,757 @@
+"""Launch exactly one S3-durable PG1 optimizer-scale microgate on Vast H100.
+
+The cheap guardian is live on a different machine before the H100 is created.
+The H100 is selected from the current all-region market by literal quoted cost,
+hydrates immutable S3 versions into disposable scratch, and publishes its small
+terminal packet to versioned S3 before self-destroying.  This launcher contains
+no persistent Vast volume operation and no automatic retry path.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .artifacts import atomic_json, sha256_file
+from .ephemeral_s3_launch import (
+    AWS_PROFILE,
+    BUCKET,
+    REGION,
+    EphemeralLaunchError,
+    _account_zero,
+    _aws_credentials,
+    _aws_json,
+    _claim,
+    _create_arguments,
+    _destroy_best_effort,
+    _require_guardian_live,
+    _require_initial_zero,
+    _stage,
+    _terminal_worker_cleanup,
+    _wait_remote_file,
+    _wait_result,
+    _worker_start_command,
+    require_s3_safety,
+    select_cheapest_offer,
+)
+from .guarded_launch import (
+    _create_instance,
+    _rows,
+    _run,
+    _ssh_base,
+    _vast,
+    wait_ssh,
+)
+from .s3_presign_put import presign_get, presign_result_put
+
+
+RUNTIME_IMAGE = (
+    "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@"
+    "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+)
+RUNTIME_TEMPLATE = "a49dfc59f765f8c5b9c1e0c3a318a486"
+PUBLIC_OFFER_FIELDS = (
+    "id",
+    "machine_id",
+    "gpu_name",
+    "num_gpus",
+    "gpu_ram",
+    "cpu_ram",
+    "cpu_cores_effective",
+    "reliability",
+    "dph_total",
+    "storage_cost",
+    "disk_space",
+    "disk_bw",
+    "duration",
+    "geolocation",
+    "verification",
+    "cuda_max_good",
+    "inet_down",
+    "inet_up",
+    "static_ip",
+    "direct_port_count",
+)
+H100_NAMES = {"H100", "H100 PCIE", "H100 SXM", "H100 NVL"}
+
+
+class OptimizerLaunchError(EphemeralLaunchError):
+    pass
+
+
+def _digest(value: object, *, label: str) -> str:
+    digest = str(value)
+    if len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest):
+        raise OptimizerLaunchError(f"{label} is not a lowercase SHA-256")
+    return digest
+
+
+def _resolve_bound(root: Path, row: dict[str, Any], *, label: str) -> Path:
+    relative = Path(str(row.get("path", "")))
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+        raise OptimizerLaunchError(f"unsafe {label} path")
+    path = (root / relative).resolve()
+    if not path.is_file() or sha256_file(path) != row.get("sha256"):
+        raise OptimizerLaunchError(f"{label} hash mismatch")
+    return path
+
+
+def _validate_input(row: dict[str, Any], *, label: str) -> dict[str, Any]:
+    digest = _digest(row.get("sha256"), label=f"{label} digest")
+    key = str(row.get("key", ""))
+    if (
+        row.get("bucket") != BUCKET
+        or row.get("region") != REGION
+        or not key.startswith(f"parallax/input-staging/sha256/{digest}/")
+        or ".." in key.split("/")
+        or not str(row.get("version_id", ""))
+        or not isinstance(row.get("bytes"), int)
+        or int(row["bytes"]) <= 0
+    ):
+        raise OptimizerLaunchError(f"{label} is not an exact versioned input")
+    return row
+
+
+def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    expected_top = {
+        "schema_version",
+        "created_utc",
+        "program",
+        "status",
+        "scope",
+        "run_id",
+        "provider",
+        "automatic_paid_retry",
+        "authorization",
+        "storage",
+        "ssh_private_key",
+        "scoped_lifecycle_api_key_file",
+        "worker_image",
+        "worker_registry_auth",
+        "guardian",
+        "worker",
+        "job",
+        "inputs",
+        "result",
+        "one_shot_authorization",
+        "output_receipt",
+        "bound_artifacts",
+        "implementation",
+        "invariants",
+        "promotion_boundary",
+    }
+    if set(spec) != expected_top or spec.get("schema_version") != 1:
+        raise OptimizerLaunchError("optimizer launch spec schema changed")
+    if (
+        spec.get("status") != "FROZEN_ONE_SHOT_BEFORE_H100"
+        or spec.get("scope") != "pg1_optimizer_scale_microgate"
+        or spec.get("provider") != "vast.ai"
+        or spec.get("program") != "parallax"
+    ):
+        raise OptimizerLaunchError("optimizer launch spec escapes its frozen scope")
+    run_id = str(spec.get("run_id", ""))
+    if run_id != spec.get("one_shot_authorization", {}).get("id"):
+        raise OptimizerLaunchError("optimizer one-shot claim is not bound to run id")
+    if spec.get("automatic_paid_retry") is not False:
+        raise OptimizerLaunchError("optimizer launch must forbid automatic retry")
+    if spec.get("authorization") != {
+        "paid_microgate": True,
+        "h100": True,
+        "model_reads": True,
+        "train_data_reads": True,
+        "training": True,
+        "discovery_evaluation": False,
+        "confirmation": False,
+        "promotion": False,
+        "science_claim": False,
+    }:
+        raise OptimizerLaunchError("optimizer authorization changed")
+    if spec.get("storage") != {
+        "durable_provider": "amazon_s3",
+        "aws_profile": AWS_PROFILE,
+        "region": REGION,
+        "bucket": BUCKET,
+        "vast_persistent_volumes": "FORBIDDEN",
+        "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
+        "maximum_ephemeral_scratch_gb": 1000,
+    }:
+        raise OptimizerLaunchError("optimizer storage contract is not exact S3-only")
+    if spec.get("worker_image") != RUNTIME_IMAGE:
+        raise OptimizerLaunchError("optimizer runtime image changed")
+    expected_auth = {
+        "type": "aws_ecr_ephemeral",
+        "profile": AWS_PROFILE,
+        "region": REGION,
+        "registry": "769063704696.dkr.ecr.us-east-1.amazonaws.com",
+        "username": "AWS",
+        "credential_source": "aws_ecr_get_login_password",
+        "persist_secret": False,
+        "maximum_token_age_seconds": 43200,
+    }
+    if spec.get("worker_registry_auth") != expected_auth:
+        raise OptimizerLaunchError("optimizer registry authorization changed")
+    guardian = spec.get("guardian", {})
+    if (
+        guardian.get("selection_rule") != "literal_cheapest_eligible_all_regions_at_query_time"
+        or guardian.get("gpu_kind") != "non_h100_mechanical_guard"
+        or guardian.get("disk_gb") != 10
+        or not 0 < float(guardian.get("price_ceiling_dph", 0)) <= 0.12
+        or int(guardian.get("worker_hard_runtime_seconds", 0)) != 960
+    ):
+        raise OptimizerLaunchError("optimizer guardian contract changed")
+    worker = spec.get("worker", {})
+    if (
+        worker.get("selection_rule") != "literal_cheapest_eligible_all_regions_at_query_time"
+        or worker.get("gpu_kind") != "single_h100_80gb_or_larger"
+        or worker.get("image") != RUNTIME_IMAGE
+        or worker.get("template_hash") != RUNTIME_TEMPLATE
+        or worker.get("disk_gb") != 80
+        or worker.get("minimum_gpu_ram_mb") != 80_000
+        or worker.get("minimum_cpu_ram_mb") != 64_000
+        or worker.get("minimum_cpu_cores_effective") != 8
+        or worker.get("minimum_disk_bw_mb_s") != 500
+        or worker.get("minimum_cuda") != 13.0
+        or worker.get("minimum_inet_down_mbps") != 500
+        or not 0 < float(worker.get("price_ceiling_dph", 0)) <= 2.25
+        or int(worker.get("hard_destroy_seconds", 0)) != 1200
+    ):
+        raise OptimizerLaunchError("optimizer H100 contract changed")
+    job = spec.get("job", {})
+    if job != {
+        "stage": "training_optimizer_scale_microgate",
+        "maximum_seconds": 900,
+        "command": [
+            "python3",
+            "/opt/parallax/ephemeral_optimizer_scale_job.py",
+            "--contract",
+            "/run/parallax/optimizer-job-contract.json",
+        ],
+        "environment": {},
+        "bounds": {
+            "parallel_downloads": 3,
+            "download_timeout_seconds": 600,
+            "preflight_timeout_seconds": 180,
+            "optimizer_timeout_seconds": 600,
+            "minimum_free_bytes": 50_000_000_000,
+        },
+    }:
+        raise OptimizerLaunchError("optimizer job command/bounds changed")
+    inputs = spec.get("inputs", {})
+    model = inputs.get("model")
+    if not isinstance(model, list) or len(model) != 12:
+        raise OptimizerLaunchError("optimizer launch must bind all twelve model objects")
+    for row in model:
+        _validate_input(row, label="model input")
+    if sum(int(row["bytes"]) for row in model) != 11_715_866_017:
+        raise OptimizerLaunchError("optimizer model byte total changed")
+    _validate_input(inputs.get("bundle", {}), label="source bundle")
+    if (
+        inputs["bundle"].get("bytes") != 12_626_256
+        or inputs["bundle"].get("sha256")
+        != "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517"
+    ):
+        raise OptimizerLaunchError("optimizer source bundle identity changed")
+    receipt_path = _resolve_bound(root, inputs["bundle_receipt"], label="bundle receipt")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if (
+        receipt.get("status") != "GREEN"
+        or receipt.get("bundle_sha256") != inputs["bundle"]["sha256"]
+        or receipt.get("bundle_bytes") != inputs["bundle"]["bytes"]
+        or receipt.get("confirmation_image_included") is not False
+        or receipt.get("confirmation_manifest_included") is not False
+        or len(receipt.get("entries", [])) != 155
+    ):
+        raise OptimizerLaunchError("optimizer source bundle receipt is not exact/green")
+    result = spec.get("result", {})
+    if result != {
+        "key": f"parallax/results/{run_id}/terminal.json",
+        "maximum_bytes": 1024 * 1024,
+        "put_url_seconds": 1800,
+        "wait_seconds": 1100,
+        "required_http_status": 200,
+        "required_version_id": True,
+        "required_encryption": "AES256",
+        "post_upload_action": "destroy",
+        "upload_failure_action": "stop",
+    }:
+        raise OptimizerLaunchError("optimizer terminal-result contract changed")
+    for label, row in spec.get("bound_artifacts", {}).items():
+        _resolve_bound(root, row, label=label)
+    implementation_paths = {
+        "launcher": "infra/vast/parallax/ephemeral_optimizer_scale_launch.py",
+        "job": "infra/vast/parallax/ephemeral_optimizer_scale_job.py",
+        "worker": "infra/vast/parallax/ephemeral_s3_worker.py",
+        "guardian": "infra/vast/parallax/ephemeral_guardian.py",
+        "presigner": "infra/vast/parallax/s3_presign_put.py",
+    }
+    for label, relative in implementation_paths.items():
+        row = spec.get("implementation", {}).get(label, {})
+        if row.get("path") != relative or sha256_file(root / relative) != row.get("sha256"):
+            raise OptimizerLaunchError(f"optimizer {label} implementation hash mismatch")
+    return spec
+
+
+def _sanitize_offer(row: dict[str, Any]) -> dict[str, Any]:
+    return {field: row[field] for field in PUBLIC_OFFER_FIELDS if field in row}
+
+
+def select_cheapest_h100_offer(
+    contract: dict[str, Any], *, excluded_machine_ids: set[int]
+) -> dict[str, Any]:
+    disk = int(contract["disk_gb"])
+    query = (
+        "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 "
+        f"reliability>={float(contract['minimum_reliability']):g} disk_space>={disk} "
+        "duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 "
+        f"cuda_max_good>={float(contract['minimum_cuda']):g} "
+        f"inet_down>={float(contract['minimum_inet_down_mbps']):g}"
+    )
+    rows = _rows(
+        _vast(
+            "search",
+            "offers",
+            query,
+            "--limit",
+            "100",
+            "--storage",
+            str(disk),
+            "--order",
+            "dph_total",
+        )
+    )
+    rows = [
+        row
+        for row in rows
+        if str(row.get("gpu_name", "")).replace("_", " ").upper() in H100_NAMES
+        and int(row.get("num_gpus", 0)) == 1
+        and float(row.get("gpu_ram", 0)) >= float(contract["minimum_gpu_ram_mb"])
+        and float(row.get("cpu_ram", 0)) >= float(contract["minimum_cpu_ram_mb"])
+        and float(row.get("cpu_cores_effective", 0))
+        >= float(contract["minimum_cpu_cores_effective"])
+        and float(row.get("reliability", 0)) >= float(contract["minimum_reliability"])
+        and float(row.get("disk_space", 0)) >= disk
+        and float(row.get("disk_bw", 0)) >= float(contract["minimum_disk_bw_mb_s"])
+        and float(row.get("cuda_max_good", 0)) >= float(contract["minimum_cuda"])
+        and float(row.get("inet_down", 0)) >= float(contract["minimum_inet_down_mbps"])
+        and row.get("static_ip") is True
+        and int(row.get("direct_port_count", 0)) >= 2
+        and int(row.get("machine_id", -1)) not in excluded_machine_ids
+    ]
+    rows.sort(
+        key=lambda row: (
+            float(row.get("dph_total", float("inf"))),
+            -float(row.get("reliability", 0)),
+            -float(row.get("inet_down", 0)),
+        )
+    )
+    if not rows:
+        raise OptimizerLaunchError("no eligible all-region H100 offer exists")
+    selected = rows[0]
+    if float(selected.get("dph_total", float("inf"))) > float(contract["price_ceiling_dph"]):
+        raise OptimizerLaunchError("literal-cheapest eligible H100 exceeds the frozen price ceiling")
+    return {
+        "query": query,
+        "candidate_count": len(rows),
+        "excluded_machine_ids": sorted(excluded_machine_ids),
+        "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+        "selected": _sanitize_offer(selected),
+    }
+
+
+def _require_input_heads(spec: dict[str, Any]) -> dict[str, Any]:
+    rows = [*spec["inputs"]["model"], spec["inputs"]["bundle"]]
+    verified = []
+    for row in rows:
+        head = _aws_json(
+            "s3api",
+            "head-object",
+            "--bucket",
+            BUCKET,
+            "--key",
+            row["key"],
+            "--version-id",
+            row["version_id"],
+            "--checksum-mode",
+            "ENABLED",
+        )
+        expected_checksum = base64.b64encode(bytes.fromhex(row["sha256"])).decode("ascii")
+        if (
+            int(head.get("ContentLength", -1)) != int(row["bytes"])
+            or head.get("VersionId") != row["version_id"]
+            or head.get("ServerSideEncryption") != "AES256"
+            or head.get("ChecksumSHA256") != expected_checksum
+            or head.get("Metadata", {}).get("sha256") != row["sha256"]
+        ):
+            raise OptimizerLaunchError(f"immutable S3 input HEAD failed: {row['key']}")
+        verified.append(
+            {
+                "key": row["key"],
+                "version_id": row["version_id"],
+                "bytes": row["bytes"],
+                "sha256": row["sha256"],
+                "server_side_encryption": "AES256",
+            }
+        )
+    return {
+        "status": "GREEN_EXACT_IMMUTABLE_INPUTS",
+        "objects": len(verified),
+        "bytes": sum(int(row["bytes"]) for row in verified),
+        "verified": verified,
+    }
+
+
+def _require_result_absent(key: str) -> None:
+    listing = _aws_json(
+        "s3api",
+        "list-object-versions",
+        "--bucket",
+        BUCKET,
+        "--prefix",
+        key,
+        "--max-keys",
+        "2",
+    )
+    matches = [
+        row
+        for group in ("Versions", "DeleteMarkers")
+        for row in listing.get(group, [])
+        if row.get("Key") == key
+    ]
+    if matches:
+        raise OptimizerLaunchError("one-shot terminal result key already exists")
+
+
+def _guardian_contract(spec: dict[str, Any], *, run_id: str, instance_id: int) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "status": "FROZEN_GUARDIAN",
+        "run_id": run_id,
+        "worker_label": f"parallax-worker-{run_id}",
+        "self_instance_id": instance_id,
+        "scoped_api_key_path": "/run/parallax/scoped-lifecycle-key",
+        "self_api_key_path": "/run/parallax/self-instance-key",
+        "receipt_path": "/opt/parallax/guardian-receipt.json",
+        "armed_path": "/opt/parallax/guardian-armed.json",
+        "discovery_seconds": int(spec["guardian"]["discovery_seconds"]),
+        "provider_loading_seconds": int(spec["guardian"]["provider_loading_seconds"]),
+        "hard_runtime_seconds": int(spec["guardian"]["worker_hard_runtime_seconds"]),
+        "poll_seconds": 1,
+        "consecutive_absent_observations": 10,
+    }
+
+
+def _presigned_inputs(spec: dict[str, Any], credentials: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    now = datetime.now(timezone.utc)
+
+    def signed(row: dict[str, Any]) -> dict[str, Any]:
+        return {
+            **row,
+            "url": presign_get(
+                access_key=str(credentials["AccessKeyId"]),
+                secret_key=str(credentials["SecretAccessKey"]),
+                session_token=credentials.get("SessionToken"),
+                bucket=BUCKET,
+                key=row["key"],
+                version_id=row["version_id"],
+                region=REGION,
+                now=now,
+                expires_seconds=1800,
+            ),
+        }
+
+    return [signed(row) for row in spec["inputs"]["model"]], signed(spec["inputs"]["bundle"])
+
+
+def _job_contract(
+    root: Path,
+    spec: dict[str, Any],
+    *,
+    instance_id: int,
+    model: list[dict[str, Any]],
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    receipt_path = _resolve_bound(root, spec["inputs"]["bundle_receipt"], label="bundle receipt")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    return {
+        "schema_version": 1,
+        "status": "FROZEN_H100_OPTIMIZER_SCALE_JOB",
+        "stage": "training_optimizer_scale_microgate",
+        "provider": "vast.ai",
+        "instance_id": instance_id,
+        "storage": {
+            "durable_provider": "amazon_s3",
+            "vast_persistent_volumes": "FORBIDDEN",
+            "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
+            "aws_credentials_on_worker": False,
+        },
+        "model": model,
+        "bundle": {**bundle, "entries": receipt["entries"]},
+        "source_contract_sha256": receipt["source_contract_sha256"],
+        "paths": {
+            "runtime_root": "/workspace/parallax",
+            "source_root": "/workspace/parallax/source",
+            "bundle_path": "/workspace/parallax/input/parallax-training-optimizer-scale-v1.tar.gz",
+            "snapshot_root": (
+                "/root/.cache/huggingface/hub/models--google--paligemma-3b-pt-224/"
+                "snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c"
+            ),
+            "preflight_output": "/workspace/parallax/preflight.json",
+            "optimizer_output": "/workspace/parallax/optimizer-result.json",
+            "final_output": "/workspace/parallax/job-result.json",
+        },
+        "bounds": spec["job"]["bounds"],
+        "firewall": {
+            "confirmation_manifest_present": False,
+            "confirmation_images_present": False,
+            "discovery_images_removed_before_model_load": True,
+            "discovery_images_opened_by_optimizer": 0,
+            "discovery_items_evaluated": 0,
+            "promotion_eligible": False,
+            "automatic_retry": False,
+        },
+    }
+
+
+def run(root: Path, spec_path: Path) -> dict[str, Any]:
+    spec = validate_spec(root, spec_path)
+    initial = _require_initial_zero()
+    s3_safety = require_s3_safety()
+    inputs = _require_input_heads(spec)
+    _require_result_absent(spec["result"]["key"])
+    _claim(root, spec)
+    run_id = str(spec["run_id"])
+    key_path = Path(str(spec["ssh_private_key"])).expanduser()
+    scoped_key_path = Path(str(spec["scoped_lifecycle_api_key_file"])).expanduser()
+    if not key_path.is_file() or not scoped_key_path.is_file():
+        raise OptimizerLaunchError("SSH or scoped lifecycle key is absent")
+    guardian_id: int | None = None
+    worker_id: int | None = None
+    guardian_market: dict[str, Any] | None = None
+    worker_market: dict[str, Any] | None = None
+    terminal: dict[str, Any] | None = None
+    terminal_body: bytes | None = None
+    s3_proof: dict[str, Any] | None = None
+    job_released = False
+    started = time.monotonic()
+    cleanup: dict[str, Any] | None = None
+    try:
+        guardian_market = select_cheapest_offer(role="guardian", contract=spec["guardian"])
+        guardian_create = _create_instance(
+            int(guardian_market["selected"]["id"]),
+            _create_arguments(role="guardian", spec=spec, run_id=run_id),
+        )
+        guardian_id = int(guardian_create["new_contract"])
+        guardian_row = wait_ssh(
+            guardian_id,
+            key_path,
+            timeout_seconds=int(spec["guardian"]["bootstrap_seconds"]),
+        )
+        guardian_ssh = _ssh_base(guardian_row, key_path)
+        guardian_contract = _guardian_contract(spec, run_id=run_id, instance_id=guardian_id)
+        _stage(
+            guardian_ssh,
+            remote="/opt/parallax/ephemeral_guardian.py",
+            content=(root / "infra/vast/parallax/ephemeral_guardian.py").read_bytes(),
+            mode="0700",
+        )
+        _stage(
+            guardian_ssh,
+            remote=guardian_contract["scoped_api_key_path"],
+            content=scoped_key_path.read_bytes(),
+        )
+        _stage(
+            guardian_ssh,
+            remote=guardian_contract["self_api_key_path"],
+            content=str(guardian_create["instance_api_key"]).encode("utf-8"),
+        )
+        _stage(
+            guardian_ssh,
+            remote="/run/parallax/guardian-contract.json",
+            content=json.dumps(guardian_contract, sort_keys=True).encode("utf-8"),
+        )
+        started_guardian = _run(
+            [
+                *guardian_ssh,
+                "nohup python3 /opt/parallax/ephemeral_guardian.py --contract "
+                "/run/parallax/guardian-contract.json >/opt/parallax/guardian.log 2>&1 </dev/null &",
+            ],
+            check=False,
+            timeout_seconds=30,
+        )
+        if started_guardian.returncode != 0:
+            raise OptimizerLaunchError("guardian process did not start")
+        _wait_remote_file(guardian_ssh, guardian_contract["armed_path"])
+        _require_guardian_live(guardian_id)
+
+        worker_market = select_cheapest_h100_offer(
+            spec["worker"],
+            excluded_machine_ids={int(guardian_market["selected"]["machine_id"])},
+        )
+        worker_create = _create_instance(
+            int(worker_market["selected"]["id"]),
+            _create_arguments(role="worker", spec=spec, run_id=run_id),
+        )
+        worker_id = int(worker_create["new_contract"])
+        worker_row = wait_ssh(
+            worker_id,
+            key_path,
+            timeout_seconds=int(spec["worker"]["bootstrap_seconds"]),
+            health_check=lambda: _require_guardian_live(guardian_id),
+        )
+        _require_guardian_live(guardian_id)
+        worker_ssh = _ssh_base(worker_row, key_path)
+        credentials = _aws_credentials()
+        model, bundle = _presigned_inputs(spec, credentials)
+        job_contract = _job_contract(
+            root,
+            spec,
+            instance_id=worker_id,
+            model=model,
+            bundle=bundle,
+        )
+        result_url = presign_result_put(
+            access_key=str(credentials["AccessKeyId"]),
+            secret_key=str(credentials["SecretAccessKey"]),
+            session_token=credentials.get("SessionToken"),
+            bucket=BUCKET,
+            key=spec["result"]["key"],
+            region=REGION,
+            now=datetime.now(timezone.utc),
+            expires_seconds=int(spec["result"]["put_url_seconds"]),
+        )
+        credentials.clear()
+        worker_contract = {
+            "schema_version": 1,
+            "status": "FROZEN",
+            "run_id": run_id,
+            "stage": spec["job"]["stage"],
+            "instance_id": worker_id,
+            "runtime_root": "/workspace/parallax",
+            "job_output_path": "/workspace/parallax/job-result.json",
+            "job_log_path": "/workspace/parallax/job.log",
+            "terminal_path": "/workspace/parallax/terminal.json",
+            "instance_api_key_path": "/run/parallax/instance-api-key",
+            "command": spec["job"]["command"],
+            "maximum_job_seconds": int(spec["job"]["maximum_seconds"]),
+            "maximum_result_bytes": int(spec["result"]["maximum_bytes"]),
+            "result_key": spec["result"]["key"],
+            "result_put_url": result_url,
+            "post_upload_action": "destroy",
+            "upload_failure_action": "stop",
+            "environment": {},
+        }
+        _stage(
+            worker_ssh,
+            remote="/opt/parallax/ephemeral_s3_worker.py",
+            content=(root / "infra/vast/parallax/ephemeral_s3_worker.py").read_bytes(),
+            mode="0700",
+        )
+        _stage(
+            worker_ssh,
+            remote="/opt/parallax/ephemeral_optimizer_scale_job.py",
+            content=(root / "infra/vast/parallax/ephemeral_optimizer_scale_job.py").read_bytes(),
+            mode="0700",
+        )
+        _stage(
+            worker_ssh,
+            remote="/run/parallax/optimizer-job-contract.json",
+            content=json.dumps(job_contract, sort_keys=True).encode("utf-8"),
+        )
+        _stage(
+            worker_ssh,
+            remote=worker_contract["instance_api_key_path"],
+            content=str(worker_create["instance_api_key"]).encode("utf-8"),
+        )
+        _stage(
+            worker_ssh,
+            remote="/run/parallax/worker-contract.json",
+            content=json.dumps(worker_contract, sort_keys=True).encode("utf-8"),
+        )
+        model.clear()
+        bundle.clear()
+        job_contract.clear()
+        job_released = True
+        started_worker = _run(
+            [*worker_ssh, _worker_start_command()],
+            check=False,
+            timeout_seconds=30,
+        )
+        if started_worker.returncode != 0:
+            raise OptimizerLaunchError("optimizer worker process did not start")
+        terminal, terminal_body, s3_proof = _wait_result(
+            key=spec["result"]["key"],
+            run_id=run_id,
+            instance_id=worker_id,
+            seconds=int(spec["result"]["wait_seconds"]),
+        )
+    finally:
+        cleanup = _terminal_worker_cleanup(
+            worker_id,
+            job_released=job_released,
+            s3_durable=s3_proof is not None,
+        )
+        _destroy_best_effort(guardian_id)
+    deadline = time.monotonic() + 90
+    final = _account_zero()
+    while (final["active_instances"] or final["active_volumes"]) and time.monotonic() < deadline:
+        time.sleep(1)
+        final = _account_zero()
+    if final["active_instances"] or final["active_volumes"]:
+        raise OptimizerLaunchError("optimizer terminal account-zero proof failed")
+    if terminal is None or terminal_body is None or s3_proof is None:
+        raise OptimizerLaunchError("optimizer terminal S3 result is absent")
+    job_result = terminal.get("job", {}).get("result", {}).get("payload", {})
+    mechanical_green = terminal.get("status") == "GREEN_JOB_TERMINAL"
+    packet = {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "status": "GREEN_OPTIMIZER_MICROGATE_EXECUTED" if mechanical_green else "RED_OPTIMIZER_MICROGATE_EXECUTION",
+        "run_id": run_id,
+        "provider": "vast.ai",
+        "durable_provider": "amazon_s3",
+        "scope": "PG1_TRAIN_ONLY_MECHANICAL_NONPROMOTION",
+        "initial_account": initial,
+        "s3_safety": s3_safety,
+        "input_proof": inputs,
+        "guardian_market": guardian_market,
+        "worker_market": worker_market,
+        "guardian_instance_id": guardian_id,
+        "worker_instance_id": worker_id,
+        "terminal": terminal,
+        "optimizer_adjudication": job_result.get("adjudication"),
+        "execution_provenance": job_result.get("execution_provenance"),
+        "s3_proof": s3_proof,
+        "cleanup": cleanup,
+        "terminal_account": final,
+        "wall_seconds": time.monotonic() - started,
+        "automatic_retry": False,
+        "promotion_boundary": "MECHANICAL_SCALE_SELECTION_ONLY_NO_SCIENTIFIC_CLAIM_OR_TASK_PROMOTION",
+    }
+    output_relative = Path(str(spec["output_receipt"].get("path", "")))
+    if output_relative.is_absolute() or not output_relative.parts or ".." in output_relative.parts:
+        raise OptimizerLaunchError("optimizer receipt path is unsafe")
+    output = root / output_relative
+    output.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(output, packet)
+    (output.parent / "terminal.json").write_bytes(terminal_body)
+    return packet
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--spec", type=Path, required=True)
+    args = parser.parse_args()
+    packet = run(args.root.resolve(), args.spec.resolve())
+    print(json.dumps({"run_id": packet["run_id"], "status": packet["status"]}, sort_keys=True))
+    return 0 if packet["status"].startswith("GREEN") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1400,3 +1400,45 @@ and post-run transport clauses. The matrix, task split, optimizer, thresholds, a
 remain byte-identical. The amendment itself authorizes no paid action: H100 remains OFF until a
 separate current-market execution freeze binds the S3-only job wrapper. The persistent-volume and
 gateway paths remain forbidden, not fallback options.
+
+## 2026-07-18 07:12 UTC — PG1 optimizer-scale S3 microgate frozen one-shot
+
+The registered next question is deliberately mechanical: the first PG1 pilot at learning rate
+`1e-3` passed attachment, trainability, gradient, frozen-byte, and lifecycle mechanics but exploded
+its objective. It did not establish that the task has no learnable range. The smallest decisive
+follow-up is the already frozen four-arm scale gate (`3e-4`, `1e-4`, `3e-5`, `1e-5`; four updates
+per arm; the same six train images; seed 17). It is non-promotion and evaluates neither discovery
+nor confirmation items.
+
+The S3-only wrapper now fails cheap work first. It downloads and verifies the 12.6 MB source bundle,
+checks the exact 155-file archive receipt, safely extracts and rehashes every source, and only then
+hydrates the 11,715,866,017-byte PG1 snapshot. The no-science H100 preflight verifies the exact
+runtime, cache, source, task payload, free disk, and planted training mechanics. The bundle contains
+24 discovery images because it was packaged for the later pilot; after preflight the wrapper
+physically deletes those 24 files before importing/loading the model. The optimizer opens six train
+images and zero discovery or confirmation images. This makes the firewall a terminally reported
+fact rather than an inference from the split filter.
+
+Sixty focused tests pass. They plant immutable-version tampering, archive traversal, confirmation
+payload drift, source-before-model ordering, discovery deletion, H100 memory/host suitability,
+literal-cheapest selection, price refusal, one-shot result collisions, S3 PUT failure, lifecycle
+ordering, guardian listing errors, identical starts, and all optimizer adjudication branches. The
+read-only readiness audit then independently verified all 36 frozen source hashes; all 13 S3 input
+versions by byte count, checksum, metadata hash, and AES256; the exact private ECR runtime and its
+prior H100 linkage; bucket safety; and zero Vast instances/volumes.
+
+At the audit instant, six H100 offers passed the exact gate. The cheapest was an H100 NVL in
+Colorado at `$2.0148148148/h`, with 193,215 MB host RAM, 64 effective CPU cores, 2,778.4 MB/s disk,
+and 744.3 Mbps advertised download. Offer IDs are observations only: the launcher requeries all
+regions immediately after the different-machine guardian is armed and selects the literal cheapest
+then. The worker hard job window is 900 seconds, the independent guardian stops it at 960 seconds
+from first `running`, and the absolute price-ceiling envelope is `$0.65` including the guardian.
+There is no automatic retry.
+
+Execution freeze v76 authorizes exactly this one claim/run identity and nothing downstream. Every
+terminal packet must reach private versioned S3 with HTTP 200 plus a version ID before worker
+self-destroy; the controller then restores that exact version and proves zero instances and zero
+volumes. An S3 failure STOPs the worker and preserves scratch only for bounded recovery. Either
+scientific branch is honest: `GREEN_SELECTED_SCALE` selects the lowest passing registered learning
+rate for a later separately frozen pilot; `RED_NO_STABLE_SCALE` kills this optimizer-scale rescue
+without rerunning it.
