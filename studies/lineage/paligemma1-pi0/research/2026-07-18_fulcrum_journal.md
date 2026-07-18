@@ -134,6 +134,36 @@ caps; (2) reachability → random can't match curv's depth. The matched-gain cau
 on the movable subset, and even there compressed. This is the honest feasibility bound; the full-strip
 (θ=1) + F1 dose-response + the movable-subset E_curv are the scientific product.
 
-**Status flags (last):** offline GREEN; preflight controls fire (green); discovery frozen (g*=0.8113,
-A-FULCRUM-1); **4 confirm shards LAUNCHING** (susceptibility+random×2, 14 caps); adjudicate/LegB pending;
-Leg C disclosed not-run.
+## E5 — confirm + frozen verdict: **INSUFFICIENT-primary** (the causal test is structurally unpowered)
+
+Confirm: 13 learners (science-qa skipped, gain<0.08 — matches QUORUM). Frozen §6 adjudicator →
+**INSUFFICIENT-primary**: only **2 of 13** caps (ai2d, widgetcap) reached g*=0.8113 on both paths (the
+estimator needs ≥3), and both are **n\*_energy(θ=0)=1** caps whose E_curv ≈ 0 (−0.07, 0.00) — no room to
+fall. Not evidence of bystander; the adjudicator WITHHOLDS (the CLEAVE-E17 discipline).
+
+**The crux — a STRUCTURAL anti-correlation makes the matched-gain causal test infeasible on the R1-safe
+subspace.** The only caps the r=679/CERT8 intervention can *move* to g* are the energy-concentrated,
+**low-n\*** ones (n\*=1) — which have no necessary-rank to lower. The **high-n\* diffuse** caps (vqav2
+n\*=1028, vizwizvqa 814, cococap 776) — exactly where curvature-removal *could* causally set removability
+— are UNMOVABLE at matched gain (a rank-matched random strip can't follow curv deep enough). So
+"movable by the intervention" ⊥ "has n\* to lower": the matched-gain design cannot see the lever on the
+one reproducible curvature subspace.
+
+**What DID land:**
+- **Footprint moves (P3 ✓):** curvature fraction of ΔW(θ,curv) collapses ~10× with θ for EVERY cap
+  (vqav2 0.378→0.001, gqa 0.379→0.007) — the intervention mechanically does what it claims.
+- **Controls fire (green):** ceiling −11.19 clears null 4.81; floor −2.82. Instrument not blind/leaky.
+- **Full-strip (θ=1, EXPLORATORY, gain-confounded):** median −8.8, but hugely dispersed — mostly strongly
+  NEGATIVE for high-n\* caps (vizwizvqa −280, vqav2 −172, okvqa −55), two positive (cococap +108,
+  textcaps +4). Suggestive that at *maximal* strip curvature-removal exposes an energy-removable
+  remainder — but confounded by the gain difference at θ=1 (the very thing matched-gain exists to control).
+
+**Verdict framing:** FULCRUM's H_lever is NEITHER confirmed NOR cleanly killed — the matched-gain causal
+test is **structurally underpowered** on the R1-safe intervention (two compounding confounds: weak
+purchase on 8/18 layers, and rank-matched reachability). QUORUM's ρ=0.65 stays a correlation not causally
+adjudicable by this design. Contribution = the FEASIBILITY BOUND + the two confounds + the movable⊥high-n\*
+structural obstruction; the full-strip is suggestive-only. **Does NOT clear the IFF-bar** (diagnostic).
+
+**Status flags (last):** confirm 13 learners; verdict INSUFFICIENT-primary (frozen, once); footprint moves
+✓; controls fire ✓; adjudicator re-run (footprint-gate fix) + figures IN FLIGHT; **Leg B (H_steerable)
+IN FLIGHT**; Leg C disclosed not-run.
