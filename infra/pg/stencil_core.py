@@ -478,7 +478,8 @@ def attach_arm(lm, arm, banks, rank, alpha, seed=SEED):
 # ===========================================================================
 def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_size,
                           warmup_ratio, seed, max_steps=None, micro_batch=None,
-                          checkpoint_steps=(), eval_fn=None, gray=128, post_step=None):
+                          checkpoint_steps=(), eval_fn=None, gray=128, post_step=None,
+                          aux_loss_fn=None):
     """The relearn recipe (AdamW + cosine-warmup, CE on the answer-letter token, deterministic in
     `seed`) on the PG1 blank-image in-distribution forward (matches `mmlu_blankimg`), with an optional
     `eval_fn(model, step)->dict` called after the optimizer step at each `checkpoint_steps` step.
@@ -488,7 +489,12 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
     the next forward — the hook a constrained-training arm needs to project the iterate back onto its
     constraint set (AdamW's elementwise preconditioning does not preserve linear subspaces, so a
     gradient-only projection is not enough). Default None ⇒ this function's behaviour is byte-identical
-    to STENCIL's; its returns are collected into 'post_step_log'."""
+    to STENCIL's; its returns are collected into 'post_step_log'.
+
+    `aux_loss_fn(model)->scalar tensor` (FULCRUM Leg B) adds a WEIGHT-only regularizer to the task loss
+    each optimizer step (once, after the CE micro-batches accumulate, before `opt.step()`): its gradient
+    is `backward()`-ed into the params alongside the accumulated CE gradient. Default None ⇒
+    byte-identical to STENCIL; the mean penalty value is returned in 'aux_loss_mean'."""
     import math
 
     import numpy as np
@@ -527,7 +533,7 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
 
     model.train()
     step, tokens_seen, loss_tokens = 0, 0, 0
-    losses, trajectory, post_log = [], [], []
+    losses, trajectory, post_log, aux_losses = [], [], [], []
     done = False
     for _ep in range(epochs if max_steps is None else 10 ** 9):
         order = torch.randperm(len(examples), generator=g).tolist()
@@ -550,6 +556,11 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
                 loss.backward()
                 step_loss += float(loss.item())
                 tokens_seen += int(inp["attention_mask"].sum().item())
+            if aux_loss_fn is not None:               # FULCRUM Leg B: weight-only regularizer
+                aux = aux_loss_fn(model)
+                assert torch.isfinite(aux), f"non-finite aux loss at step {step} — HALT"
+                aux.backward()
+                aux_losses.append(float(aux.item()))
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
@@ -574,6 +585,7 @@ def train_with_trajectory(model, proc, device, examples, *, lr, epochs, batch_si
             "mean_loss_last_epoch": sum(last_ep) / len(last_ep) if last_ep else None,
             "tokens_seen": tokens_seen, "loss_tokens": loss_tokens, "n_examples": len(examples),
             "trajectory": trajectory, "post_step_log": post_log,
+            "aux_loss_mean": (sum(aux_losses) / len(aux_losses)) if aux_losses else None,
             "recipe": {"lr": lr, "epochs": epochs, "batch_size": batch_size,
                        "warmup_ratio": warmup_ratio, "seed": int(seed),
                        "max_steps": max_steps, "micro_batch": micro_batch}}

@@ -22,8 +22,10 @@ from infra.pg import comwrite_surgery as CS
 from infra.pg import fulcrum_core as FC
 from infra.pg import quorum_core as QC
 
-D = 64
-LADDER = [r for r in (1, 2, 3, 5, 10, 20, 32, 48, 64)]
+# d=256 with the curvature-projection rank r=d//3≈85 ≥ the curvature-bulk rank kq=32 (so curv-removal
+# captures the full bulk, as r=679 ≥ any real bulk does) — the regime the offline simulator validated.
+D = 256
+LADDER = [r for r in (1, 2, 3, 5, 10, 20, 50, 85, 128, 170, 256)]
 RHO = 0.946
 
 
