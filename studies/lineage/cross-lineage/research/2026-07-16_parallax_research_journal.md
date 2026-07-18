@@ -2317,3 +2317,32 @@ the exact provider invoice remains pending. Freeze v104 returns every paid actio
 work is no-GPU metric design and confound planting from the already banked snapshots. The audit is
 `results/parallax_training_interface_control_pg2_v3/token_identity_audit.json`; the teaching view
 is `visuals/parallax_pg2_interface_token_identity_v1.svg`.
+
+## 2026-07-18 17:00 UTC — The regression suite prevents a historical rewrite
+
+The named 2026-07-15 control documents contained stale operational instructions: 500 GB fixed Vast
+scratch, a four-terabyte remote minimum, a persistent Vast volume as system of record, the retired
+gateway/continuous-mirror launch path, and language implying one long-lived H100. I first corrected
+those fields in place. The focused policy tests passed, but the full suite failed 11 historical
+source-contract checks because completed runs bind the frozen spec and matrix hashes. That failure
+is correct and load-bearing. Rewriting old source contracts to make the new story pass would destroy
+reproducibility.
+
+The in-place edits were therefore fully reverted: the frozen spec, design audit, matrix, and v1
+launch template are byte-identical at their banked hashes again. The safe policy now lives in a
+separate execution amendment and S3-v2 launch overlay. A new validator proves all five historical
+inputs, refuses any paid authorization, and rejects planted historical-hash rewrite, persistent
+Vast volume, paid-action, and retired-mirror regressions. The focused suite is 5/5 and the complete
+PARALLAX suite is 412/412.
+
+The effective policy is now unambiguous without falsifying history: one cheapest eligible
+all-regions H100 per gated micro-stage, exact device record, measured scratch plus 30% (80 GB for the
+rehearsed range-cell class), versioned/encrypted AWS S3 under `fuelos` in `us-east-1` as the sole
+durable store, the tested private ECR manifest, guardian exact-ID/TTL protection, immutable archive
+and terminal versions before destroy, three absence checks, no automatic paid retry, and zero laptop
+model/data/container/archive bytes. The current S3 planning allocation is 1 TB; the conditional
+1.5–3 TB full-program forecast is not an entitlement.
+
+Freeze v105 keeps all paid action OFF. Vast is independently zero instances and zero volumes. The
+next work remains no-GPU: freeze and attack a token-prior-canceling image-conditioned metric using
+the already banked PG2 snapshots.
