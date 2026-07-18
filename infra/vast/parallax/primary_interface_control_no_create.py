@@ -40,6 +40,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
     if output.exists():
         raise PrimaryInterfaceNoCreateError("primary no-create receipt already exists")
     spec = launch.validate_spec(root, spec_path)
+    local_outputs = launch.require_local_outputs_absent(root, spec)
     initial = launch.legacy._confirm_account_zero(seconds=10, poll_seconds=0.2)
     safety = launch.legacy.require_s3_safety()
     source = validate_primary_source(root)
@@ -150,6 +151,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
         "terminal_account": terminal,
         "s3_safety": safety,
         "claim": claim,
+        "local_outputs": local_outputs,
         "result_keys": result_keys,
         "input_proof": input_proof,
         "machine_quarantine": quarantine,

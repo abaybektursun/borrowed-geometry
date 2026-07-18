@@ -233,14 +233,14 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             "id": RUN_ID,
             "claim_path": (
                 "studies/lineage/cross-lineage/results/readiness/claims/"
-                "parallax_pg1_primary_interface_control_s3_v3.json"
+                "parallax_pg1_primary_interface_control_s3_v4.json"
             ),
         }
         or spec.get("output_receipt")
         != {
             "path": (
                 "studies/lineage/cross-lineage/results/"
-                "parallax_training_interface_control_pg1_primary_v1/receipt.json"
+                "parallax_training_interface_control_pg1_primary_v1_attempt_v4/receipt.json"
             )
         }
     ):
@@ -563,6 +563,26 @@ def _worker_start_command() -> str:
     )
 
 
+def require_local_outputs_absent(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    relative = Path(str(spec.get("output_receipt", {}).get("path", "")))
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+        raise PrimaryInterfaceLaunchError("primary local output receipt path is unsafe")
+    output = root.resolve() / relative
+    paths = [output, output.parent / "launch-state.json", output.parent / "terminal.json"]
+    present = [path for path in paths if path.exists()]
+    if present:
+        raise PrimaryInterfaceLaunchError(
+            "primary launch refuses to overwrite local attempt evidence: "
+            + ", ".join(path.name for path in present)
+        )
+    return {
+        "status": "GREEN_PRIMARY_LOCAL_ATTEMPT_PATHS_ABSENT",
+        "output_receipt": str(relative),
+        "launch_state": str(relative.parent / "launch-state.json"),
+        "terminal": str(relative.parent / "terminal.json"),
+    }
+
+
 @contextmanager
 def _patched_legacy(root: Path) -> Iterator[None]:
     _contract, source_digest, identities = _source_contract(root)
@@ -623,6 +643,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     freeze_path = freeze_path.resolve()
     spec = validate_spec(root, spec_path)
     validate_execution_freeze(root, spec_path, freeze_path, spec)
+    require_local_outputs_absent(root, spec)
     with _patched_legacy(root):
         packet = legacy.run(root, spec_path, freeze_path)
     packet.update(

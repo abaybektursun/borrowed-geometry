@@ -2580,3 +2580,20 @@ packets both refuse the current implementation. Freeze v115 binds the v3 launch 
 no-create receipt, and plants while keeping every paid authorization false. The replacement is now
 mechanically ready but deliberately unlicensed; a separate explicit one-shot execution freeze is
 required before another guardian or H100 can exist.
+
+## 2026-07-18 19:38 UTC — The local ledger gets the same no-overwrite guarantee as S3
+
+The final pre-create audit caught a non-scientific collision: the first provider VOID already owns
+the canonical local `launch-state.json`, while the candidate retry still pointed at that directory.
+The transport recorder would atomically overwrite it. S3 was safe and empty, but losing the local
+attempt history would violate the same durability principle.
+
+No v116 hardware or paid action existed. Its v3 claim is consumed as
+`SUPERSEDED_BEFORE_PAID_MUTATION`. The current launcher now requires the receipt, launch-state, and
+terminal paths all to be absent before it permits the claim or enters the paid transport. The
+no-create rehearsal executes the same check. Attempt v4 writes to its own local result directory
+while retaining the scientific run ID and still-empty immutable S3 destination.
+
+The fresh v4 live rehearsal is green: exact 27-input HEADs, fresh claim absent, all three local paths
+absent, failed machine `58747` excluded, and six account-zero observations. Focused primary tests are
+40/40 and the full suite is 486/486. Historical provider-VOID evidence remains byte-identical.

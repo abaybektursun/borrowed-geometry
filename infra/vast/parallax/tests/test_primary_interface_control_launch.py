@@ -17,13 +17,13 @@ from infra.vast.parallax import ephemeral_s3_launch as s3_launch
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/"
-    "parallax_pg1_primary_interface_control_s3_launch_v3.json"
+    "parallax_pg1_primary_interface_control_s3_launch_v4.json"
 )
 SUPERSEDED_SPECS = [
     ROOT
     / "studies/lineage/cross-lineage/config/"
     / f"parallax_pg1_primary_interface_control_s3_launch_v{version}.json"
-    for version in (1, 2)
+    for version in (1, 2, 3)
 ]
 
 
@@ -211,3 +211,13 @@ def test_worker_create_arguments_use_only_80gb_disposable_scratch(
     arguments = launch.legacy._create_arguments(role="worker", spec=spec, run_id=job.RUN_ID)
     assert "--volume" not in arguments
     assert arguments[arguments.index("--disk") + 1] == "80"
+
+
+def test_local_attempt_paths_must_all_be_absent(tmp_path: Path) -> None:
+    spec = {"output_receipt": {"path": "attempt/receipt.json"}}
+    result = launch.require_local_outputs_absent(tmp_path, spec)
+    assert result["status"] == "GREEN_PRIMARY_LOCAL_ATTEMPT_PATHS_ABSENT"
+    (tmp_path / "attempt").mkdir()
+    (tmp_path / "attempt" / "launch-state.json").write_text("{}\n", encoding="utf-8")
+    with pytest.raises(launch.PrimaryInterfaceLaunchError, match="refuses to overwrite"):
+        launch.require_local_outputs_absent(tmp_path, spec)
