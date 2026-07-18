@@ -1309,3 +1309,21 @@ fresh gate rather than an automatic retry.
 The teaching-state map is `visuals/parallax_s3_ephemeral_lifecycle_state_v1.svg`: it distinguishes
 the green live STOP boundary from the still-amber combined S3-publication/self-destroy boundary and
 records execution freeze v71 directly in the graphic.
+
+## 2026-07-18 06:25 UTC — Stock transport isolation gate frozen
+
+The two RED rehearsals answered the runaway-billing question but not the terminal-publication
+question. Both target workers pulled the 4.34 GB private science runtime even though the mechanical
+job needed only Python and `nvidia-smi`; v2 consumed its startup budget before S3 durability. The
+next gate removes that confound rather than extending a timeout or repeating the same run.
+
+The exact S3 terminal worker and different-machine guardian are unchanged. Only the target startup
+surface changes to the already-proven 1.31 GB stock image, direct SSH, and 10 GB ephemeral disk; ECR
+login and the managed-template override are absent. The gate reads no model or task data and cannot
+select H100. Its sole question is whether a live worker receives S3 HTTP 200 plus a version ID before
+self-DESTROY, followed by control-plane hash/encryption/identity verification and account zero.
+
+Thirty-four focused tests, overlay validation, live `fuelos` S3 safety checks, and zero Vast
+instances/volumes are GREEN. The two cheapest eligible different-machine offers are currently
+$0.0561/h and $0.0694/h; the one-shot total ceiling remains $0.04. Execution freeze v72 authorizes
+only this stock transport gate. A pass clears transport only, never H100 or science.

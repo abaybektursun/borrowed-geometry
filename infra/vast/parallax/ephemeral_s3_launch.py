@@ -77,6 +77,62 @@ def _materialize_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     raw = json.loads(spec_path.read_text(encoding="utf-8"))
     if raw.get("schema_version") == 1:
         return raw
+    if raw.get("schema_version") == 3:
+        expected_transport_keys = {
+            "schema_version",
+            "created_utc",
+            "status",
+            "scope",
+            "run_id",
+            "base_spec",
+            "justification",
+            "one_shot_authorization",
+            "result_key",
+            "output_receipt",
+            "worker_override",
+            "implementation",
+        }
+        if set(raw) != expected_transport_keys:
+            raise EphemeralLaunchError("stock transport overlay has an unexpected schema")
+        if raw.get("status") != "FROZEN_BEFORE_PAID_REHEARSAL" or raw.get("scope") != "ephemeral_s3_terminal_transport_gate":
+            raise EphemeralLaunchError("stock transport overlay escapes its frozen scope")
+        base_path = _resolve_bound(root, raw["base_spec"], label="base rehearsal spec")
+        base = json.loads(base_path.read_text(encoding="utf-8"))
+        if base.get("run_id") != "parallax-ephemeral-s3-terminal-rehearsal-v1":
+            raise EphemeralLaunchError("stock transport gate does not derive from exact v1")
+        justification = raw["justification"]
+        _resolve_bound(root, justification["v2_receipt"], label="v2 RED receipt")
+        if justification.get("unresolved_boundary") != "combined_live_S3_HTTP_200_version_id_then_worker_self_DESTROY":
+            raise EphemeralLaunchError("stock gate does not isolate the registered missing boundary")
+        if justification.get("only_semantic_changes") != [
+            "new_one_shot_run_identity_and_S3_key",
+            "replace_4.34GB_private_runtime_with_1.31GB_proven_stock_image",
+            "reduce_ephemeral_worker_disk_from_32GB_to_10GB",
+            "remove_ECR_login_and_managed_template_from_transport_only_worker",
+        ]:
+            raise EphemeralLaunchError("stock transport gate changes more than its startup confound")
+        worker_override = raw["worker_override"]
+        if worker_override != {
+            "launch_mode": "stock_direct_ssh",
+            "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+            "disk_gb": 10,
+            "minimum_cuda": 0,
+            "bootstrap_seconds": 180,
+        }:
+            raise EphemeralLaunchError("stock worker override is not exact")
+        effective = json.loads(json.dumps(base))
+        effective["created_utc"] = raw["created_utc"]
+        effective["scope"] = raw["scope"]
+        effective["run_id"] = raw["run_id"]
+        effective["one_shot_authorization"] = raw["one_shot_authorization"]
+        effective["result"]["key"] = raw["result_key"]
+        effective["output_receipt"] = raw["output_receipt"]
+        effective["worker"].update(worker_override)
+        effective["worker"].pop("template_hash", None)
+        effective["implementation"] = raw["implementation"]
+        effective["justification"] = justification
+        effective["source_schema_version"] = 3
+        return effective
     expected_keys = {
         "schema_version",
         "created_utc",
@@ -125,7 +181,10 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     spec = _materialize_spec(root, spec_path)
     if spec.get("schema_version") != 1 or spec.get("status") != "FROZEN_BEFORE_PAID_REHEARSAL":
         raise EphemeralLaunchError("ephemeral launch spec is not frozen rehearsal schema v1")
-    if spec.get("scope") != "ephemeral_s3_terminal_rehearsal" or spec.get("provider") != "vast.ai":
+    if spec.get("scope") not in {
+        "ephemeral_s3_terminal_rehearsal",
+        "ephemeral_s3_terminal_transport_gate",
+    } or spec.get("provider") != "vast.ai":
         raise EphemeralLaunchError("only the non-science S3 terminal rehearsal is authorized")
     if spec.get("run_id") != spec.get("one_shot_authorization", {}).get("id"):
         raise EphemeralLaunchError("one-shot authorization is not bound to run id")
@@ -386,6 +445,11 @@ def _create_arguments(*, role: str, spec: dict[str, Any], run_id: str) -> list[s
     ]
     if role == "guardian":
         return ["--image", str(row["image"]), "--ssh", "--direct", *common]
+    launch_mode = str(row.get("launch_mode", "managed_private_runtime"))
+    if launch_mode == "stock_direct_ssh":
+        return ["--image", str(row["image"]), "--ssh", "--direct", *common]
+    if launch_mode != "managed_private_runtime":
+        raise EphemeralLaunchError("worker launch mode is not frozen")
     login = _ephemeral_worker_registry_login(spec)
     if not login:
         raise EphemeralLaunchError("worker ECR login was not resolved")

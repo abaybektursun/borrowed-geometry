@@ -79,6 +79,25 @@ def test_worker_create_arguments_have_no_volume_and_arm_provider_destroy():
     assert "private/image@sha256:digest" in rendered
 
 
+def test_stock_transport_worker_has_no_registry_or_managed_template():
+    spec = {
+        "worker": {
+            "launch_mode": "stock_direct_ssh",
+            "disk_gb": 10,
+            "hard_destroy_seconds": 300,
+            "image": "vastai/base-image@sha256:stock",
+        }
+    }
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._ephemeral_worker_registry_login"
+    ) as registry:
+        arguments = _create_arguments(role="worker", spec=spec, run_id="transport-run")
+    assert "--ssh" in arguments and "--direct" in arguments
+    assert "--template_hash" not in arguments
+    assert "--login" not in arguments
+    registry.assert_not_called()
+
+
 def test_controller_fails_worker_bootstrap_if_guardian_disappears():
     with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=None):
         with pytest.raises(EphemeralLaunchError, match="guardian is not live"):
