@@ -120,7 +120,8 @@ def main():
     pos_task = tmap.get("textvqa", task)
     pos_rows = QS.task_rows(pos_task, a.n_items)
     with tm.stage("pos_base"):
-        pos_base_res = QS.score(model, proc, pos_task, pos_rows, device)
+        reset()                                       # CRITICAL: the wiring test left the DONOR
+        pos_base_res = QS.score(model, proc, pos_task, pos_rows, device)   # installed — score BASE
 
     def pos_read(tag):
         return QS.gain_of(QS.score(model, proc, pos_task, pos_rows, device), pos_base_res)
