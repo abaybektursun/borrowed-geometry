@@ -1923,3 +1923,28 @@ rate-times-deadman ceiling for both instances together is `$0.02`; expected exec
 shorter. Its small terminal must be checksum-verified in versioned S3 through literal profile
 `fuelos` in `us-east-1` after both instances are repeatedly confirmed absent. No fresh PG2 H100 is
 authorized by this freeze.
+
+## 2026-07-18 12:24 UTC — Exact-ID guardian and repeated cleanup pass live
+
+The cheap live lifecycle proof is green. The literal cheapest eligible guardian at mutation time
+was an RTX 3060 on machine 141057 at `$0.0467777778/h`; after excluding that machine, the literal
+cheapest eligible worker was an RTX 3060 on machine 21103 at `$0.0525185185/h`. Both used 10 GB of
+disposable instance scratch and the stock direct-SSH image. No H100, Vast volume, model, task data,
+worker SSH, training, or inference was involved.
+
+The already-live guardian acknowledged exact worker instance `45234778` under the frozen run ID and
+label. The controller then exercised the real pre-release failure path: it issued unconditional
+destroy for worker `45234778` and guardian `45234741`, confirmed each absent three times, and then
+confirmed the entire Vast account at zero instances and zero volumes three consecutive times. No
+destroy had to be reissued in this clean live draw, while the transient-listing plant proves that it
+would be. End-to-end wall time was `65.60 s`; the exact invoice has not posted. A deliberately loose
+full-deadman envelope remains `$0.02`; rate-times-total-wall for both quoted instances is about
+`$0.00181`, which is only an upper-bound estimate, not the provider invoice.
+
+The controller wrote a 3,537-byte terminal, uploaded it to private versioned S3, and independently
+read back version `wgjxwjW0FNOrS2QYL3Q8.Rpq1oVBjmFI`. Local and S3 SHA-256 are both
+`224815f90f0c385bf22000fde3aa4a571210568c77f4386e0aae5f8ca4c75bbc`; S3 reports AES256 and the
+matching full-object checksum. This closes the lifecycle prerequisite only. It does not answer the
+PG2 optimizer question or authorize a retry. Freeze v90 returns all paid action to OFF until a fresh
+v2 launch packet, full suite, zero-create rehearsal, and separate one-shot execution freeze are
+green.

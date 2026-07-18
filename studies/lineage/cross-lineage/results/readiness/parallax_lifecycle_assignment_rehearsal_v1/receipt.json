@@ -1,0 +1,121 @@
+{
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "destroy",
+    "confirmation": {
+      "consecutive_absences": 3,
+      "instance_ids": [
+        45234741,
+        45234778
+      ],
+      "reissued_destroy_requests": 0,
+      "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    },
+    "reason": "job_not_released"
+  },
+  "created_utc": "2026-07-18T12:23:26.983238+00:00",
+  "durable_provider": "amazon_s3",
+  "guardian_acknowledgement": {
+    "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+    "schema_version": 1,
+    "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
+    "worker_id": 45234778,
+    "worker_label": "parallax-worker-parallax-lifecycle-assignment-rehearsal-v1"
+  },
+  "guardian_instance_id": 45234741,
+  "guardian_market": {
+    "candidate_count": 93,
+    "excluded_machine_ids": [],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 12.2,
+      "dph_total": 0.04677777777777778,
+      "geolocation": "Romania, RO",
+      "gpu_name": "RTX 3060",
+      "gpu_ram": 12288,
+      "id": 42616863,
+      "inet_down": 871.0,
+      "inet_up": 703.7,
+      "machine_id": 141057,
+      "reliability": 0.9881724,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  },
+  "initial_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "instance_ids": [],
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "volume_ids": []
+  },
+  "maximum_rate_times_deadman_envelope_usd": 0.02,
+  "model_or_data_reads": 0,
+  "promotion_boundary": "LIFECYCLE_MECHANICAL_PROOF_ONLY_NO_H100_SCIENCE_OR_FRESH_PG2_AUTHORIZATION",
+  "provider": "vast.ai",
+  "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+  "s3_proof": {
+    "bucket": "pg-lineage-769063704696",
+    "bytes": 3537,
+    "checksum_sha256_base64": "IkgV+Q8MOFvyIAD946pKVxIQVox39DhuCq5fjKTHW7w=",
+    "key": "parallax/control-plane/parallax-lifecycle-assignment-rehearsal-v1/terminal.json",
+    "region": "us-east-1",
+    "server_side_encryption": "AES256",
+    "sha256": "224815f90f0c385bf22000fde3aa4a571210568c77f4386e0aae5f8ca4c75bbc",
+    "status": "GREEN_EXACT_VERSIONED_S3_READBACK",
+    "version_id": "wgjxwjW0FNOrS2QYL3Q8.Rpq1oVBjmFI"
+  },
+  "s3_safety": {
+    "all_public_access_blocked": true,
+    "default_encryption": "AES256",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "scope": "PRE_SSH_LIFECYCLE_ONLY_NO_SCIENCE",
+  "status": "GREEN_CHEAP_LIVE_ASSIGNMENT_CLEANUP_AND_S3_PROOF",
+  "storage": {
+    "aws_profile": "fuelos",
+    "bucket": "pg-lineage-769063704696",
+    "durable_provider": "amazon_s3",
+    "maximum_ephemeral_scratch_gb_per_instance": 10,
+    "region": "us-east-1",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY"
+  },
+  "terminal_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "instance_ids": [],
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "volume_ids": []
+  },
+  "training_or_inference": false,
+  "wall_seconds": 65.60306179197505,
+  "worker_SSH_reached": false,
+  "worker_instance_id": 45234778,
+  "worker_market": {
+    "candidate_count": 94,
+    "excluded_machine_ids": [
+      141057
+    ],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 12.4,
+      "dph_total": 0.05251851851851852,
+      "geolocation": "Poland, PL",
+      "gpu_name": "RTX 3060",
+      "gpu_ram": 12288,
+      "id": 34534934,
+      "inet_down": 867.7,
+      "inet_up": 935.6,
+      "machine_id": 21103,
+      "reliability": 0.9879236,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  }
+}
