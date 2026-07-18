@@ -115,29 +115,45 @@ def main():
     _w()
 
     # ---- 3. the POSITIVE CONTROL — inject rank-1 energy, install, sweep, n* must be ≈1 ----
+    # Read the positive control on a SENSITIVE per-item task (textvqa accuracy), not the donor's task
+    # (cococap's CIDEr is insensitive to a single-direction perturbation — the scale-6 gain was 0.004).
+    pos_task = tmap.get("textvqa", task)
+    pos_rows = QS.task_rows(pos_task, a.n_items)
+    with tm.stage("pos_base"):
+        pos_base_res = QS.score(model, proc, pos_task, pos_rows, device)
+
+    def pos_read(tag):
+        return QS.gain_of(QS.score(model, proc, pos_task, pos_rows, device), pos_base_res)
+
     with tm.stage("positive_control"):
-        # build a synthetic ft decoder = base + a rank-1 energy update at (inject_layer, o_proj)
         Ltgt, ttgt = a.inject_layer, "o_proj"
         key = next(k for k in base_lm_sd if f"layers.{Ltgt}." in k and f".{ttgt}." in k)
-        U_energy = torch.as_tensor(banks[Ltgt]["sigma_evecs"]).to(device)
-        dW_pos = torch.as_tensor(QC.inject_rank1_delta(U_energy.cpu(), Ltgt, ttgt, a.inject_scale),
-                                 dtype=base_lm_sd[key].dtype, device=device)
-        ft_pos_sd = {k: v.clone() for k, v in base_lm_sd.items()}
-        ft_pos_sd[key] = (base_lm_sd[key].float() + dW_pos.float()).to(base_lm_sd[key].dtype)
-        # gain_full of the injection
-        pos_full, _ = QS.install_full_delta(base_lm_sd, ft_pos_sd, banks, install=install,
-                                            read=read, reset=reset, seed=QS.SEED, device=device)
-        pos_gain_full = pos_full["gain"]
-        rep["positive_control"] = {"inject_layer": Ltgt, "inject_scale": a.inject_scale,
-                                   "gain_full": pos_gain_full}
-        assert abs(pos_gain_full) > QC.MIN_GAIN_FULL, (
-            f"injected rank-1 gain {pos_gain_full:+.4f} < MIN_GAIN_FULL {QC.MIN_GAIN_FULL} — "
-            f"raise --inject-scale (currently {a.inject_scale})")
-        # rank-sweep energy removal on the injection
+        U_energy = torch.as_tensor(banks[Ltgt]["sigma_evecs"])
+        # A single rank-1 amplification of one variance direction is behaviourally weak until it is
+        # large; SEARCH a geometric scale ladder for the first that clears MIN_GAIN_FULL (a bigger
+        # effect only makes n*=1 easier — it does not bias the crossing rank). One job, no iteration.
+        chosen = None
+        for s in (a.inject_scale, a.inject_scale * 4, a.inject_scale * 16, a.inject_scale * 64):
+            dW_pos = torch.as_tensor(QC.inject_rank1_delta(U_energy, Ltgt, ttgt, s),
+                                     dtype=base_lm_sd[key].dtype, device=device)
+            ft_pos_sd = {k: v.clone() for k, v in base_lm_sd.items()}
+            ft_pos_sd[key] = (base_lm_sd[key].float() + dW_pos.float()).to(base_lm_sd[key].dtype)
+            pos_full, _ = QS.install_full_delta(base_lm_sd, ft_pos_sd, banks, install=install,
+                                                read=pos_read, reset=reset, seed=QS.SEED, device=device)
+            print(f"[preflight] pos-control scale {s}: gain_full={pos_full['gain']:+.4f}", flush=True)
+            if abs(pos_full["gain"]) > QC.MIN_GAIN_FULL:
+                chosen = (s, pos_full["gain"], ft_pos_sd)
+                break
+        assert chosen is not None, (
+            f"no scale up to {a.inject_scale * 64} made the rank-1 injection measurable (>MIN_GAIN_FULL) "
+            "— a single variance direction is too weak on this readout; widen the search")
+        s_used, pos_gain_full, ft_pos_sd = chosen
+        rep["positive_control"] = {"inject_layer": Ltgt, "inject_scale_used": s_used,
+                                   "gain_full": pos_gain_full, "task": pos_task.name}
         sweep = QS.rank_sweep(base_lm_sd, ft_pos_sd, banks, policy="energy",
-                              ladder=QC.RANK_LADDER, install=install, read=read, reset=reset,
+                              ladder=QC.RANK_LADDER, install=install, read=pos_read, reset=reset,
                               gain_full=pos_gain_full, seed=QS.SEED, device=device)
-        ns = QC.necessary_rank([s["retention"] for s in sweep], [s["rank"] for s in sweep],
+        ns = QC.necessary_rank([s_["retention"] for s_ in sweep], [s_["rank"] for s_ in sweep],
                                rho_break=0.5)
     rep["positive_control"]["sweep"] = sweep
     rep["positive_control"]["n_star"] = ns["n_star"]

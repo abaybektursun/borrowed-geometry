@@ -86,17 +86,35 @@ def hash_split(bank, salt="quorum_split", n_discovery=4):
     return {"discovery": disc, "confirm": conf}
 
 
-def ft_decoder_sd(repo, sha, base_sha, device=None):
+def ft_decoder_sd(repo, sha, base_sha, device=None, max_attempts=4):
     """Download a CARRY fine-tune and return its LANGUAGE-MODEL decoder state-dict (the ΔW carrier),
     on `device`. The CARRY `ft_decoder_sd` pattern: eager, bf16, cpu load, then the language_model
-    submodule. HF_HUB_DISABLE_XET is set by the job (`reference_hf_xet_wedge`)."""
+    submodule. HF_HUB_DISABLE_XET is set by the job (`reference_hf_xet_wedge`).
+
+    A ~5GB checkpoint download over HF occasionally drops mid-stream (`RemoteProtocolError`). This is a
+    TRANSIENT network fault, not a bug, so it is retried (the partial file resumes from the HF cache) —
+    but only a bounded number of times, after which it re-RAISES (fail-loud; a persistent failure is a
+    real error, never hidden — CLAUDE.md). No try/except swallows anything: the last attempt's
+    exception propagates."""
+    import time
+
     import torch
     from transformers import PaliGemmaForConditionalGeneration
 
     from infra.pg.entities import resolve_submodule_paths
-    ft = PaliGemmaForConditionalGeneration.from_pretrained(
-        repo, revision=sha, torch_dtype=torch.bfloat16, device_map="cpu",
-        attn_implementation="eager").eval()
+    ft = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            ft = PaliGemmaForConditionalGeneration.from_pretrained(
+                repo, revision=sha, torch_dtype=torch.bfloat16, device_map="cpu",
+                attn_implementation="eager").eval()
+            break
+        except Exception as e:                       # transient network only; re-raise on the last try
+            if attempt == max_attempts:
+                raise
+            print(f"[ft_load] {repo} attempt {attempt}/{max_attempts} failed ({type(e).__name__}); "
+                  f"retrying (resume from cache)", flush=True)
+            time.sleep(5 * attempt)
     lm = ft.get_submodule(resolve_submodule_paths(ft)["language_model"])
     dev = device or "cpu"
     sd = {k: v.detach().to(dev).clone() for k, v in lm.state_dict().items()}
