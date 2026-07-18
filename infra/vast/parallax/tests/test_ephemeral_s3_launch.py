@@ -7,6 +7,7 @@ import pytest
 from infra.vast.parallax.ephemeral_s3_launch import (
     EphemeralLaunchError,
     _create_arguments,
+    _require_guardian_live,
     select_cheapest_offer,
 )
 
@@ -75,3 +76,9 @@ def test_worker_create_arguments_have_no_volume_and_arm_provider_destroy():
     assert "--create-volume" not in arguments
     assert "--template_hash template-hash" in rendered
     assert "private/image@sha256:digest" in rendered
+
+
+def test_controller_fails_worker_bootstrap_if_guardian_disappears():
+    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=None):
+        with pytest.raises(EphemeralLaunchError, match="guardian is not live"):
+            _require_guardian_live(11)

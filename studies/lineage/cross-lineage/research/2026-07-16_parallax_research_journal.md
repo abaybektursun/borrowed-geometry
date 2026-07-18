@@ -1260,3 +1260,25 @@ Vast reports zero instances and zero volumes. The live all-region non-H100 marke
 frozen $0.12/h ceilings; the rehearsal's combined worst-case paid budget is $0.04. The exact one-shot
 rehearsal is mechanical only: no H100, model, task data, training, or science read. A pass may only
 authorize a separately frozen H100 gate.
+
+## 2026-07-18 06:06 UTC — Rehearsal v1 RED; guardian liveness race caught cheaply
+
+The one-shot rehearsal did its job and is RED. The $0.0561/h GTX 1660 Super guardian reached
+running, accepted SSH, and wrote its armed marker. Only then did the controller create a $0.0579/h
+RTX A2000 worker on a different machine. While that worker was still provider-loading, an
+independent account query showed that the guardian had disappeared. The controller was interrupted
+immediately; its `finally` cleanup destroyed the worker. Final Vast state is zero instances and zero
+volumes, and the exact S3 result key is absent. No job, H100, model, data, training, or science read
+started.
+
+The guardian's own ephemeral receipt disappeared with it, so its exact terminal reason cannot be
+claimed from direct evidence. Source audit nevertheless found a concrete unsafe branch compatible
+with the timing: after first discovering a worker, one successfully returned but transiently
+incomplete instance list was treated as proof that the worker had gone, causing guardian self-
+destroy. The controller also checked the guardian only at arm time, not continuously through worker
+provider-loading and SSH bootstrap. Both are real defects independent of which one fired first.
+
+The correction requires ten consecutive successful absent observations, never counts API/listing
+errors as absence, and injects guardian-liveness checks into every worker bootstrap poll. V1's
+authorization remains consumed; any corrected rehearsal must have a new frozen identity and still
+cannot authorize H100 or science without a clean pass.

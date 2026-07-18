@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:05:50Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_NON_H100_REHEARSAL_CORRECTION",
+  "supersedes": "parallax_execution_freeze_v69.json",
+  "scope": "ephemeral_s3_terminal_rehearsal_v2_only",
+  "authorization": {
+    "create_vast_instances": true,
+    "maximum_instances": 2,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "paid_budget": {
+    "maximum_guardian_dph": 0.12,
+    "maximum_worker_dph": 0.12,
+    "maximum_combined_wall_seconds": 600,
+    "maximum_total_cost_usd": 0.04,
+    "one_shot": true
+  },
+  "bound_artifacts": {
+    "v1_red_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_rehearsal_v1/receipt.json",
+      "sha256": "1903d15aecb6f10ad374407d75cc552e471194b2b38882e286757f90db5b7e0e"
+    },
+    "rehearsal_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_ephemeral_s3_terminal_rehearsal_v2.json",
+      "sha256": "5a831b9e1ef776bcee2eba690fe80fc950522e4fe514417990f577a00762961d"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "e44b9d27a82ddce9ea1f7605da89ce5738b1193d32351a54f81bdf4152754b6d"
+    },
+    "worker": {
+      "path": "infra/vast/parallax/ephemeral_s3_worker.py",
+      "sha256": "84da89dedc333cf735d201fd8c672da6f2d3c8b4e79b89aff49498905e355c3a"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "c38c049155d41f8f95f0b7400fafd0afb20d69137f04de0c89efcc7b3b7332a0"
+    },
+    "presigner": {
+      "path": "infra/vast/parallax/s3_presign_put.py",
+      "sha256": "8f4f89c1c11c9d878a9942e0de3dddc97d5c0f1b02a011ba238b58803d8f51d4"
+    }
+  },
+  "prepaid_gates": [
+    "32_focused_tests_green",
+    "v2_overlay_validator_green_and_bound_to_v1_RED_receipt",
+    "ten_consecutive_successful_absent_observations_required",
+    "provider_listing_errors_do_not_count_as_absence",
+    "guardian_liveness_injected_into_each_worker_SSH_bootstrap_poll",
+    "Vast_zero_instances_zero_volumes",
+    "no_H100_no_model_no_data_no_science"
+  ],
+  "next_action": "RUN_EXACTLY_ONE_PARALLAX_EPHEMERAL_S3_TERMINAL_REHEARSAL_V2",
+  "promotion_boundary": "PASS_AUTHORIZES_ONLY_A_SEPARATELY_FROZEN_H100_GATE"
+}

@@ -1,0 +1,7 @@
+{
+  "automatic_retry": false,
+  "created_utc": "2026-07-18T06:00:58.286347+00:00",
+  "run_id": "parallax-ephemeral-s3-terminal-rehearsal-v1",
+  "schema_version": 1,
+  "status": "CLAIMED_BEFORE_PAID_MUTATION"
+}

@@ -73,8 +73,56 @@ def _resolve_bound(root: Path, row: dict[str, Any], *, label: str) -> Path:
     return path
 
 
+def _materialize_spec(root: Path, spec_path: Path) -> dict[str, Any]:
+    raw = json.loads(spec_path.read_text(encoding="utf-8"))
+    if raw.get("schema_version") == 1:
+        return raw
+    expected_keys = {
+        "schema_version",
+        "created_utc",
+        "status",
+        "scope",
+        "run_id",
+        "base_spec",
+        "correction_from",
+        "one_shot_authorization",
+        "result_key",
+        "output_receipt",
+        "implementation",
+    }
+    if raw.get("schema_version") != 2 or set(raw) != expected_keys:
+        raise EphemeralLaunchError("corrected rehearsal overlay has an unexpected schema")
+    if raw.get("status") != "FROZEN_BEFORE_PAID_REHEARSAL" or raw.get("scope") != "ephemeral_s3_terminal_rehearsal":
+        raise EphemeralLaunchError("corrected rehearsal overlay escapes the frozen scope")
+    base_path = _resolve_bound(root, raw["base_spec"], label="base rehearsal spec")
+    base = json.loads(base_path.read_text(encoding="utf-8"))
+    if base.get("run_id") != "parallax-ephemeral-s3-terminal-rehearsal-v1":
+        raise EphemeralLaunchError("corrected rehearsal does not derive from exact v1")
+    correction = raw["correction_from"]
+    _resolve_bound(root, correction["receipt"], label="v1 RED receipt")
+    if correction.get("run_id") != base["run_id"] or correction.get("failure") != "RED_GUARDIAN_LIVENESS_RACE":
+        raise EphemeralLaunchError("corrected rehearsal does not bind the v1 failure")
+    if correction.get("only_semantic_changes") != [
+        "new_one_shot_run_identity_and_S3_key",
+        "ten_consecutive_successful_absent_observations_required",
+        "provider_listing_errors_never_count_as_absence",
+        "controller_requires_guardian_liveness_during_worker_bootstrap",
+    ]:
+        raise EphemeralLaunchError("corrected rehearsal changes more than the audited defects")
+    effective = json.loads(json.dumps(base))
+    effective["created_utc"] = raw["created_utc"]
+    effective["run_id"] = raw["run_id"]
+    effective["one_shot_authorization"] = raw["one_shot_authorization"]
+    effective["result"]["key"] = raw["result_key"]
+    effective["output_receipt"] = raw["output_receipt"]
+    effective["implementation"] = raw["implementation"]
+    effective["correction_from"] = correction
+    effective["source_schema_version"] = 2
+    return effective
+
+
 def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
-    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    spec = _materialize_spec(root, spec_path)
     if spec.get("schema_version") != 1 or spec.get("status") != "FROZEN_BEFORE_PAID_REHEARSAL":
         raise EphemeralLaunchError("ephemeral launch spec is not frozen rehearsal schema v1")
     if spec.get("scope") != "ephemeral_s3_terminal_rehearsal" or spec.get("provider") != "vast.ai":
@@ -317,6 +365,13 @@ def _wait_remote_file(ssh: list[str], path: str, *, seconds: int = 30) -> None:
     raise EphemeralLaunchError(f"remote readiness file did not appear: {path}")
 
 
+def _require_guardian_live(instance_id: int) -> None:
+    row = _show_instance(instance_id)
+    status = str((row or {}).get("actual_status") or "").lower()
+    if status != "running":
+        raise EphemeralLaunchError(f"independent guardian is not live: {status or 'absent'}")
+
+
 def _create_arguments(*, role: str, spec: dict[str, Any], run_id: str) -> list[str]:
     row = spec[role]
     hard_deadman = ttl_onstart(action="destroy", seconds=int(row["hard_destroy_seconds"]))
@@ -458,6 +513,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             "provider_loading_seconds": int(spec["guardian"]["provider_loading_seconds"]),
             "hard_runtime_seconds": int(spec["guardian"]["worker_hard_runtime_seconds"]),
             "poll_seconds": 1,
+            "consecutive_absent_observations": 10,
         }
         _stage(
             guardian_ssh,
@@ -492,6 +548,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
         if started_guardian.returncode != 0:
             raise EphemeralLaunchError("guardian process did not start")
         _wait_remote_file(guardian_ssh, guardian_contract["armed_path"])
+        _require_guardian_live(guardian_id)
 
         worker_market = select_cheapest_offer(
             role="worker",
@@ -507,7 +564,9 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             worker_id,
             key_path,
             timeout_seconds=int(spec["worker"]["bootstrap_seconds"]),
+            health_check=lambda: _require_guardian_live(guardian_id),
         )
+        _require_guardian_live(guardian_id)
         worker_ssh = _ssh_base(worker_row, key_path)
         credentials = _aws_credentials()
         result_url = presign_result_put(

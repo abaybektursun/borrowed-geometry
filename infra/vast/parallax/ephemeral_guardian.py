@@ -60,6 +60,9 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
     poll = contract.get("poll_seconds")
     if not isinstance(poll, (int, float)) or not 0.5 <= float(poll) <= 5:
         raise GuardianError("guardian polling interval is invalid")
+    absences = contract.get("consecutive_absent_observations")
+    if not isinstance(absences, int) or not 3 <= absences <= 20:
+        raise GuardianError("guardian absence confirmation count is invalid")
     self_id = contract.get("self_instance_id")
     if not isinstance(self_id, int) or self_id <= 0:
         raise GuardianError("guardian self instance id is absent")
@@ -118,6 +121,7 @@ def run(
     worker_id: int | None = None
     last_status = "absent"
     provider_errors = 0
+    consecutive_absences = 0
     reason = ""
     worker_action: str | None = None
     _atomic_json(
@@ -131,15 +135,18 @@ def run(
     )
     while True:
         now = monotonic()
+        listing_succeeded = True
         try:
             rows = list_fn(scoped_key)
         except (OSError, ValueError, urllib.error.URLError, urllib.error.HTTPError):
             provider_errors += 1
+            listing_succeeded = False
             rows = []
         matches = [row for row in rows if row.get("label") == contract["worker_label"]]
         if len(matches) > 1:
             raise GuardianError("duplicate worker labels")
         if matches:
+            consecutive_absences = 0
             row = matches[0]
             candidate_id = int(row["id"])
             if worker_id is not None and candidate_id != worker_id:
@@ -148,9 +155,11 @@ def run(
                 worker_id = candidate_id
                 discovered_at = now
             last_status = str(row.get("actual_status") or row.get("cur_state") or "unknown").lower()
-        elif worker_id is not None:
-            reason = "worker_absent_after_discovery"
-            break
+        elif worker_id is not None and listing_succeeded:
+            consecutive_absences += 1
+            if consecutive_absences >= int(contract["consecutive_absent_observations"]):
+                reason = "worker_absent_after_confirmed_observations"
+                break
         if worker_id is None:
             if now - started >= int(contract["discovery_seconds"]):
                 reason = "worker_never_created"
@@ -180,6 +189,7 @@ def run(
         "worker_action": worker_action,
         "reason": reason,
         "provider_errors": provider_errors,
+        "consecutive_absences_at_terminal": consecutive_absences,
         "wall_seconds": monotonic() - started,
     }
     _atomic_json(receipt_path, packet)

@@ -36,6 +36,7 @@ def _contract(tmp_path: Path) -> dict[str, object]:
         "provider_loading_seconds": 60,
         "hard_runtime_seconds": 120,
         "poll_seconds": 1,
+        "consecutive_absent_observations": 3,
     }
 
 
@@ -113,5 +114,34 @@ def test_guardian_self_destroys_when_worker_disappears(tmp_path: Path, monkeypat
         list_fn=rows,
         action_fn=lambda **kwargs: actions.append((kwargs["instance_id"], kwargs["action"])),
     )
-    assert packet["reason"] == "worker_absent_after_discovery"
+    assert packet["reason"] == "worker_absent_after_confirmed_observations"
+    assert actions == [(11, "destroy")]
+
+
+def test_one_transient_absence_does_not_make_guardian_leave_worker(tmp_path: Path, monkeypatch):
+    contract = _contract(tmp_path)
+    monkeypatch.setattr("infra.vast.parallax.ephemeral_guardian._secret", lambda _path: "key")
+    path = tmp_path / "contract.json"
+    path.write_text(json.dumps(contract), encoding="utf-8")
+    clock = Clock()
+    calls = 0
+    actions = []
+
+    def rows(_key):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return [{"id": 22, "label": contract["worker_label"], "actual_status": "running"}]
+        if calls == 2:
+            return []
+        return [{"id": 22, "label": contract["worker_label"], "actual_status": "stopped"}]
+
+    packet = run(
+        path,
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+        list_fn=rows,
+        action_fn=lambda **kwargs: actions.append((kwargs["instance_id"], kwargs["action"])),
+    )
+    assert packet["reason"] == "worker_stopped_preserved_for_recovery"
     assert actions == [(11, "destroy")]
