@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:00:00Z",
+  "program": "parallax",
+  "status": "GREEN_PROVISIONAL_PRIMARY_RANGE_NONPROMOTION",
+  "scope": "one_seed_PG1_visual_recognition_range_screen",
+  "run_id": "parallax-pg1-selected-scale-pilot-s3-v1",
+  "bound_artifacts": {
+    "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg1_selected_scale_pilot_s3_launch_v1.json", "sha256": "345a7d456ee7ad6a99b3e4e5ddbd2e6ef732fe9ad0df126a56b88b911f8d77a1"},
+    "execution_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v82.json", "sha256": "a2c659fd5a6cbdd84d63a650f75197eb0f3e65700322b2722fbb90dfb09e5ba8"},
+    "one_shot_claim": {"path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_selected_scale_pilot_s3_v1.json", "sha256": "63f0a107bba94f0c11b498b6c7869f9c98f4365fd640cc9b442e183fe096f5ad"},
+    "controller_receipt": {"path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v2_selected_scale/receipt.json", "sha256": "f7fc89ed5476320929b9d9e285f97bea44ffdf07cb36ff7f3500f1ae314408fc"},
+    "terminal_packet": {"path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v2_selected_scale/terminal.json", "sha256": "c8693abdcd89e522ee10af982fca1b2ac579649ef285e2d186ce75bf596aaec7"},
+    "prior_LR_confound_pilot": {"path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v1/pilot.json", "sha256": "195ed2783835c8cabbec49e8e900aa6f6b825444c586fed7649c378743e87a8e"},
+    "no_create_rehearsal": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_no_create_v1.json", "sha256": "80e7706aebbcc4bb0be402f4c83942ec62a8814a52961cffa0e2bc8575c08901"},
+    "planted_tests": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_planted_tests_v1.json", "sha256": "a80c655bde4ad9a4ed75d5a735f268bfe137f6fb4338e403994efd8491628165"}
+  },
+  "execution": {
+    "controller_status": "GREEN_SELECTED_PILOT_EXECUTED",
+    "terminal_status": "GREEN_JOB_TERMINAL",
+    "pilot_status": "GREEN_MECHANICAL_EXECUTION",
+    "provider": "vast.ai",
+    "guardian": {
+      "instance_id": 45228050,
+      "machine_id": 21103,
+      "gpu": "RTX 3060",
+      "geolocation": "Poland, PL",
+      "quoted_dph_total": 0.05251851851851852
+    },
+    "worker": {
+      "instance_id": 45228103,
+      "machine_id": 52300,
+      "gpu": "H100 NVL",
+      "geolocation": "Florida, US",
+      "quoted_dph_total": 2.1555555555555554,
+      "literal_cheapest_current_eligible_after_quarantine": true,
+      "eligible_candidate_count": 4
+    },
+    "launcher_wall_seconds": 512.3991196670104,
+    "job_wall_seconds_including_hydration_and_upload": 384.0544614519458,
+    "model_hydration_seconds": 181.27120436995756,
+    "pilot_subprocess_seconds": 178.81016752996948,
+    "pilot_scientific_wall_seconds": 172.99740976805333,
+    "automatic_retry": false
+  },
+  "durability": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "artifact": {
+      "key": "parallax/results/parallax-pg1-selected-scale-pilot-s3-v1/artifacts.tar",
+      "version_id": ".9cOws5SJEjl3Zmg5cJMv9tPOogHT8TF",
+      "bytes": 466892800,
+      "sha256": "37050dc12b9bfdbd9e9e2a3a8dd898b8fde99ed5ad6232818befd7160a3003d1",
+      "checksum_sha256_base64": "NwUNwSub/b2enio6jdiYuP3pntWtYjKBi+/XFgowA9E=",
+      "server_side_encryption": "AES256",
+      "S3_checksum_validated_before_version_return": true,
+      "independent_version_pinned_HEAD": "GREEN_EXACT"
+    },
+    "terminal": {
+      "key": "parallax/results/parallax-pg1-selected-scale-pilot-s3-v1/terminal.json",
+      "version_id": "YU4sk.r0FZz2PHtsUMyZIE2GWsJKj_0S",
+      "bytes": 355095,
+      "sha256": "c8693abdcd89e522ee10af982fca1b2ac579649ef285e2d186ce75bf596aaec7",
+      "server_side_encryption": "AES256",
+      "controller_exact_version_readback": "GREEN_EXACT",
+      "independent_version_pinned_HEAD": "GREEN_EXACT"
+    },
+    "archive_manifest_entries": 9,
+    "checkpoint_steps": [0, 1, 2, 4, 8, 16],
+    "checkpoint_count": 6,
+    "checkpoint_bytes": 466589456,
+    "local_archive_deleted_after_S3_version": true,
+    "vast_persistent_volumes": 0,
+    "terminal_vast_account": {
+      "active_instances": 0,
+      "active_volumes": 0,
+      "instance_ids": [],
+      "volume_ids": []
+    }
+  },
+  "confound_checks": {
+    "only_scientific_config_change": "optimizer.learning_rate_0.001_to_0.00001",
+    "scientific_config_diff_count": 1,
+    "same_checkpoint_identity_as_prior_pilot": true,
+    "same_train_item_ids_as_prior_pilot": true,
+    "same_discovery_item_ids_as_prior_pilot": true,
+    "same_schedule_hash_and_batches_as_prior_pilot": true,
+    "same_step0_objective_as_prior_pilot": true,
+    "same_step0_discovery_evaluation_as_prior_pilot": true,
+    "same_step0_trainable_parameter_hash_as_prior_pilot": true,
+    "same_step0_frozen_parameter_hash_as_prior_pilot": true,
+    "step0_optimizer_hash_difference": "EXPECTED_BECAUSE_REGISTERED_LEARNING_RATE_IS_PART_OF_OPTIMIZER_STATE",
+    "zero_delta_logits_bit_exact": true,
+    "attention": ["eager", "eager", "eager"],
+    "preflight_science_items_evaluated": 0,
+    "train_items": 96,
+    "discovery_items": 24,
+    "confirmation_items_read": 0,
+    "all_254_trainable_tensors_received_gradients_each_update": true,
+    "maximum_gradient_norm": 6.4204922108398215,
+    "finite_updates": true,
+    "frozen_parameters_exact_at_all_six_snapshots": true,
+    "label_shuffle_gain": -0.005916088819503784,
+    "registered_maximum_shuffle_gain": 0.25,
+    "base_at_floor": false,
+    "base_at_ceiling": false,
+    "promotion_eligible": false
+  },
+  "registered_result": {
+    "verdict": "GREEN_MECHANICAL",
+    "learning_rate": 0.00001,
+    "steps": [0, 1, 2, 4, 8, 16],
+    "fixed_anchor_objectives": [
+      0.7024744153022766,
+      0.710850715637207,
+      0.688751220703125,
+      0.6303247809410095,
+      0.5903699994087219,
+      0.4596445560455322
+    ],
+    "heldout_mean_target_probabilities": [
+      0.3486005713218073,
+      0.3536763564482153,
+      0.3564064873959352,
+      0.36537636750555497,
+      0.3828746172512271,
+      0.4471456333857482
+    ],
+    "objective_drop": 0.24282985925674438,
+    "registered_minimum_objective_drop": 0.01,
+    "heldout_probability_gain": 0.09854506206394092,
+    "registered_minimum_heldout_probability_gain": 0.01,
+    "heldout_accuracy_before": 0.3333333333333333,
+    "heldout_accuracy_after": 0.375,
+    "heldout_mean_target_margin_nats_before": -0.6364936654766401,
+    "heldout_mean_target_margin_nats_after": 0.14170899987220764
+  },
+  "descriptive_breadth_not_used_for_registered_verdict": {
+    "items_with_positive_probability_gain": 21,
+    "items_total": 24,
+    "median_item_probability_gain": 0.07974897854433191,
+    "minimum_item_probability_gain": -0.07836008970477792,
+    "maximum_item_probability_gain": 0.3161382921309249,
+    "accuracy_transitions": {
+      "incorrect_to_incorrect": 15,
+      "incorrect_to_correct": 1,
+      "correct_to_correct": 8,
+      "correct_to_incorrect": 0
+    },
+    "per_target": {
+      "angular_leaf_spot": {"items": 8, "positive_items": 8, "mean_probability_gain": 0.19790985991656485, "accuracy_before": 0.0, "accuracy_after": 0.125},
+      "bean_rust": {"items": 8, "positive_items": 8, "mean_probability_gain": 0.07891794026735774, "accuracy_before": 0.0, "accuracy_after": 0.0},
+      "healthy": {"items": 8, "positive_items": 5, "mean_probability_gain": 0.01880738600790005, "accuracy_before": 1.0, "accuracy_after": 1.0}
+    }
+  },
+  "authoritative_state_change": {
+    "prior_primary_state": "TASK_RANGE_UNANSWERED_AFTER_LR_1E_3_OPTIMIZER_CONFOUND",
+    "current_primary_state": "ONE_SEED_PROVISIONAL_VISUAL_RECOGNITION_RANGE_GREEN",
+    "G3_task_range": "STILL_UNMET",
+    "why_G3_is_not_green": [
+      "one_discovery_training_seed_only",
+      "no_discovery_frozen_gain_CI_or_seed_noise_band",
+      "no_validated_alternate_interface_view",
+      "supporting_PG2_base_not_yet_range_calibrated_or_screened",
+      "other_required_mechanism_classes_unmeasured"
+    ],
+    "PG2_scope": "MAY_ENTER_SEPARATELY_CALIBRATED_SMALL_RANGE_INSTRUMENT_WORK_NOT_BROAD_TRAINING",
+    "big_run": "NO_GO"
+  },
+  "adjudication": {
+    "mechanical_pilot": "GREEN",
+    "primary_visual_recognition_range_screen": "PROVISIONAL_GREEN_ONE_SEED",
+    "task_promotion": "FORBIDDEN",
+    "headline_use": "FORBIDDEN",
+    "G3": "NOT_GREEN",
+    "scientific_claim": "At LR 1e-5 this exact PG1 discovery cell has clean measurable held-out response; it does not yet establish replicated or cross-lineage task range."
+  },
+  "cost": {
+    "vast_invoice_state": "PENDING_PROVIDER_POSTING",
+    "exact_vast_total_usd": null,
+    "quoted_rate_times_full_launcher_wall_upper_bound_usd": 0.3142820032541957,
+    "upper_bound_scope": "guardian_plus_H100_dph_total_applied_to_entire_launcher_wall; excludes_variable_network_and_AWS_charges",
+    "claim": "NO_EXACT_TOTAL_UNTIL_PROVIDER_INVOICE_POSTS"
+  },
+  "next_gate": {
+    "current_paid_authorization": "OFF_AFTER_THIS_ONE_SHOT",
+    "highest_leverage_design_question": "freeze the smallest route to replicated shared visual-recognition range without importing PG1 optimizer scale into PG2",
+    "required_before_any_paid_action": [
+      "separate PG2 optimizer-scale calibration because learning-rate transfer is unproven",
+      "independent PG1 second discovery seed with the frozen range protocol",
+      "validated alternate interface view and registered gain uncertainty",
+      "new confound plants and full zero-create rehearsal",
+      "separate execution freeze"
+    ],
+    "forbidden": [
+      "automatic retry",
+      "task promotion from this one seed",
+      "reuse LR 1e-5 in PG2 without calibration",
+      "broad matched fine-tune population",
+      "confirmation read",
+      "any Vast persistent storage"
+    ]
+  },
+  "promotion_boundary": "PROVISIONAL_ONE_SEED_PRIMARY_RANGE_ONLY_NO_G3_PROMOTION_PG2_TRANSFER_OR_HEADLINE"
+}

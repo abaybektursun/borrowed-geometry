@@ -1701,3 +1701,49 @@ not a reservation; any paid launcher must requery all regions after the differen
 arms and must refuse above `$2.25/h`. No paid authorization exists yet. The next boundary is one
 separate execution freeze binding the exact launch spec, 269-test receipt, and zero-mutation
 rehearsal. The teaching view is `visuals/parallax_pg1_clean_pilot_ready_v1.svg`.
+
+## 2026-07-18 10:00 UTC — Primary PG1 range appears cleanly, but G3 is not green
+
+The one-shot selected-scale pilot executed cleanly and landed in the registered
+`GREEN_MECHANICAL` branch. LR `1e-5` moved the fixed-anchor objective from `0.70247` to `0.45964`,
+an objective drop of `0.24283` against the registered `0.01` minimum. On the frozen 24-item
+discovery panel, mean target probability rose from `0.34860` to `0.44715`, a gain of `0.09855`
+against the registered `0.01` minimum. The label-shuffle plant remained at `-0.00592`, far below
+the `0.25` maximum. Baseline probability was neither floor- nor ceiling-limited.
+
+This is not the old confounded pilot with a kinder interpretation. The checkpoint identity, 96
+train item IDs, 24 discovery item IDs, complete deterministic batch schedule, step-0 objective,
+step-0 discovery evaluation, step-0 trainable parameter hash, and step-0 frozen parameter hash all
+match the LR `1e-3` run exactly. The step-0 optimizer hash differs only as expected because the
+registered learning rate is part of optimizer state. Attachment was bit-exact at zero delta, all
+254 trainable tensors received gradients at every update, the largest gradient norm was `6.4205`,
+all six frozen-parameter hashes remained exact, eager attention held at all three checked configs,
+and confirmation reads were zero. The prior pilot ended with objective drop `-1.16316` and held-out
+gain `-0.01383`; the selected-scale pilot resolves that optimizer confound rather than hiding it.
+
+The response is also broader than a single lucky accuracy flip, descriptively. Target probability
+improved on 21 of 24 items. All eight angular-leaf-spot items improved (mean `+0.19791`), all eight
+bean-rust items improved (mean `+0.07892`), and five of eight healthy items improved (mean
+`+0.01881`). Accuracy moved only from 8/24 to 9/24, so the honest result is usable behavioral range,
+not good task performance. Those item/class summaries were not registered verdict inputs and are
+reported as description only.
+
+Durability and shutdown behaved exactly as frozen. Six checkpoints totaling 466,589,456 bytes,
+pilot JSON, preflight, and SVG entered a nine-entry tar. S3 validated archive SHA-256
+`37050dc12b9bfdbd9e9e2a3a8dd898b8fde99ed5ad6232818befd7160a3003d1` and returned version
+`.9cOws5SJEjl3Zmg5cJMv9tPOogHT8TF`; an independent `fuelos` HEAD matched 466,892,800 bytes, checksum,
+metadata hash, and AES256. The small terminal is exact version
+`YU4sk.r0FZz2PHtsUMyZIE2GWsJKj_0S`, 355,095 bytes, AES256. The worker self-destroyed only after the
+archive was durable; the guardian left; independent Vast queries show zero instances and zero
+volumes. There was no retry. Exact provider invoice posting is pending; the deliberately loose
+rate-times-entire-launch-wall upper bound is `$0.3143`, excluding variable network and AWS charges.
+
+The crucial claim boundary is equally clear. This one-seed pilot is a provisional visual-recognition
+range screen, not G3 task promotion and not a headline. The authoritative spec requires two
+independent discovery training seeds per lineage, a discovery-frozen gain CI/seed-noise comparison,
+at least one valid alternate interface view, matched range in the supporting PG2 base, and coverage
+of every required mechanism class. None can be inferred from this clean single cell. What changed is
+that the primary instrument finally has range. The next design must add an independent PG1 seed and
+calibrate PG2's optimizer separately—never import LR `1e-5` across Gemma generations by assumption.
+Paid execution returns to OFF. The teaching view is
+`visuals/parallax_pg1_provisional_range_result_v1.svg`.
