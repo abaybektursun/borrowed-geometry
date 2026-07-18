@@ -2036,3 +2036,41 @@ AWS-only amendment, and post-v2 all-paid-off freeze. It authorizes only a separa
 train-only optimizer microgate, with no Vast volume, retry, discovery/confirmation evaluation,
 promotion, primary-chain inference, or scientific claim. No paid resource was created while
 closing this infrastructure package.
+
+## 2026-07-18 13:23 UTC — PG2 independently selects 1e-5; its safe profile is narrower
+
+The supporting-lineage optimizer microgate completed green on the literal cheapest eligible
+all-region offer at launch time: one H100 NVL on machine 54285 at `$2.0148148148/h`. The exact
+PaliGemma 2 checkpoint and 16 bound inputs came from versioned S3; 6,099,504,596 model bytes
+hydrated in `392.85 s`, and the four train-only arms completed in `103.10 s`. The complete worker
+job took `499.74 s`; controller wall time including guardian/H100 bootstrap and repeated cleanup was
+`870.05 s`. The currently posted provider rows total `$0.361`: `$0.012` guardian GPU, `$0.330`
+H100 GPU, `$0.003` disposable instance storage, and `$0.016` network download. This is a posted
+subtotal, not a claim that later provider adjustments are impossible.
+
+Only learning rate `1e-5` landed inside the frozen final-objective-ratio window `[0.5, 0.9]`, at
+`0.5291694`. The `3e-5`, `1e-4`, and `3e-4` arms ended at `0.1886585`, `0.0507141`, and
+`0.0590007`: all finite, all below the registered lower bound, and none hard-stopped. Every required
+trainable tensor had a gradient, all frozen-parameter hashes remained unchanged, and the maximum
+gradient norm was `39.3903` against the `500` pass ceiling. The mechanical verdict is therefore
+`GREEN_SELECTED_SCALE` at `1e-5`.
+
+That agreement with PG1 is real but must be stated carefully. PG2 was calibrated independently;
+PG1's answer was never imported. The normalized profiles are not identical: PG1 admitted both
+`3e-5` and `1e-5`, while PG2 admitted only `1e-5`. Thus the endpoint agrees but the PG2 registered
+safe window is narrower. Only this within-lineage normalized pass pattern may be compared across
+the firewall—raw objectives may not—and PG2 remains a supporting boundary/replication model, not a
+second segment of one causal chain.
+
+Before model load, all 24 discovery images were physically removed; discovery evaluations and
+confirmation reads were both zero. The worker uploaded one 64,659-byte AES256 terminal to versioned
+S3 as version `Gf8bDf5Zk.wAqdKgz0r5ipHSFFDQi4_9`, with local/readback SHA-256
+`25062e4659b0f26b1590c37f41a051736b39cfbf8fdeb165b20ddc4198a42e09`. The guardian and worker
+were then destroyed, each was observed absent three times, and the full Vast account was observed
+at zero instances and zero volumes three times. No persistent Vast volume existed.
+
+This answers only PG2 optimizer scale. It unlocks exactly one PG2 seed-17 nonpromotion range screen
+at independently selected LR `1e-5`. It does not yet justify PG1 seed 29, G3, promotion, or any
+cross-model causal claim. Freeze v94 returns all paid action to OFF while that next source contract,
+confound audit, planted tests, no-create rehearsal, and separate one-shot freeze are prepared. The
+teaching view is `visuals/parallax_pg2_optimizer_scale_result_v1.svg`.

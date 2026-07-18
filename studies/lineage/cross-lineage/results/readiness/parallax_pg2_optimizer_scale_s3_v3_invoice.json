@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T13:19:27Z",
+  "program": "parallax",
+  "status": "PROVIDER_POSTED_SUBTOTAL_CURRENT_NOT_FINALIZED",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v3",
+  "provider": "vast.ai",
+  "instance_ids": [45236571, 45236650],
+  "posted_rows": [
+    {
+      "amount_usd": 0.012,
+      "description": "guardian GPU charge",
+      "instance_id": 45236571,
+      "quantity_hours": 0.242,
+      "rate_usd_per_hour": 0.0507,
+      "provider_timestamp": 1784332800
+    },
+    {
+      "amount_usd": 0.330,
+      "description": "H100 worker GPU charge",
+      "instance_id": 45236650,
+      "quantity_hours": 0.165,
+      "rate_usd_per_hour": 2.0000,
+      "provider_timestamp": 1784332800
+    },
+    {
+      "amount_usd": 0.003,
+      "description": "H100 worker ephemeral storage charge",
+      "instance_id": 45236650,
+      "quantity_hours": 0.230,
+      "rate_usd_per_hour": 0.0148,
+      "provider_timestamp": 1784332800
+    },
+    {
+      "amount_usd": 0.016,
+      "description": "H100 worker network download charge",
+      "instance_id": 45236650,
+      "quantity_gb": 6.210,
+      "rate_usd_per_gb": 0.003,
+      "provider_timestamp": 1784332800
+    }
+  ],
+  "posted_subtotal_usd": 0.361,
+  "query": "vastai show invoices --raw filtered to exact instance IDs",
+  "interpretation": "exact currently posted provider rows; later provider adjustments are not excluded",
+  "persistent_vast_volume_charge_usd": 0.0
+}
