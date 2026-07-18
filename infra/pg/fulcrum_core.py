@@ -187,11 +187,29 @@ def monotone_dose_response(nstar_by_theta, thetas=THETA_LADDER):
 # ===========================================================================
 def _side_block(U, k):
     """A rank-k symmetric block U_k U_kᵀ (d×d) living entirely in span(U[:, :k]) on BOTH sides — the
-    residual-facing projector, valid for input- and output-side matrix types alike (the
-    `inject_rank1_delta` d×d convention)."""
+    residual-facing projector (used by the weight-free geometry check)."""
     import numpy as np
     Uk = np.asarray(U, dtype=np.float64)[:, :int(k)]
     return Uk @ Uk.T
+
+
+def _inject_block(U, k, shape, mtype, seed):
+    """A SHAPE-CORRECT rank-k ΔW of `shape`=(out_d, in_d) living entirely in span(U[:, :k]) on the
+    residual-facing side of `mtype` (output side ⇒ rows in span(U); input side ⇒ columns in span(U)).
+    Unlike `_side_block` this matches a possibly-NON-SQUARE matrix (o_proj/down_proj's in_d need not
+    equal d). The off-residual factor is a fixed seeded Gaussian (arbitrary — only the residual side is
+    constrained). Returns a numpy (out_d, in_d)."""
+    import numpy as np
+
+    from infra.pg import comwrite_core as CW
+    out_d, in_d = int(shape[0]), int(shape[1])
+    Uk = np.asarray(U, dtype=np.float64)[:, :int(k)]
+    g = np.random.default_rng(int(seed))
+    if CW.residual_side(mtype) == "output":
+        assert Uk.shape[0] == out_d, f"U faces {Uk.shape[0]} != out_d {out_d}"
+        return Uk @ g.standard_normal((int(k), in_d))            # rows ⊂ span(U)
+    assert Uk.shape[0] == in_d, f"U faces {Uk.shape[0]} != in_d {in_d}"
+    return g.standard_normal((out_d, int(k))) @ Uk.T            # columns ⊂ span(U)
 
 
 def inject_energy_capability(base_lm_sd, banks, *, layers=CERT8, rank=8, scale=1.0,
@@ -213,11 +231,14 @@ def inject_energy_capability(base_lm_sd, banks, *, layers=CERT8, rank=8, scale=1
     grid = grid_of(base_lm_sd)
     for L in layers:
         key = grid[(int(L), ttype)]
-        d = int(banks[int(L)]["d"])
-        U_E = np.asarray(banks[int(L)]["sigma_evecs"], dtype=np.float64)
-        U_Q = np.asarray(banks[int(L)]["Q_evecs"], dtype=np.float64)
-        block = _side_block(U_E, rank)                              # energy bulk
-        block = block + curv_seed_frac * _side_block(U_Q, 1)        # tiny curvature seed (reach g*)
+        shape = tuple(base_lm_sd[key].shape)
+        U_E = banks[int(L)]["sigma_evecs"]
+        U_Q = banks[int(L)]["Q_evecs"]
+        bulk = _inject_block(U_E, rank, shape, ttype, seed=1337 + int(L))          # energy bulk
+        seed = _inject_block(U_Q, 1, shape, ttype, seed=7331 + int(L))             # tiny curvature seed
+        bulk = bulk / (np.sqrt((bulk ** 2).sum()) + 1e-30)
+        seed = seed / (np.sqrt((seed ** 2).sum()) + 1e-30)
+        block = bulk + curv_seed_frac * seed                       # energy-dominated, tiny curv seed
         dW = torch.as_tensor(float(scale) * block, dtype=torch.float32)
         ft[key] = (base_lm_sd[key].float() + dW).to(base_lm_sd[key].dtype)
     return ft
@@ -247,10 +268,14 @@ def inject_curvature_capability(base_lm_sd, banks, *, layers=CERT8, rank=64, sca
     grid = grid_of(base_lm_sd)
     for L in layers:
         key = grid[(int(L), ttype)]
-        U_E = np.asarray(banks[int(L)]["sigma_evecs"], dtype=np.float64)
-        U_Q = np.asarray(banks[int(L)]["Q_evecs"], dtype=np.float64)
-        block = _side_block(U_Q, rank)                              # curvature bulk (⊥ energy)
-        block = block + energy_seed_frac * _side_block(U_E, 1)      # small energy seed (the remainder)
+        shape = tuple(base_lm_sd[key].shape)
+        U_E = banks[int(L)]["sigma_evecs"]
+        U_Q = banks[int(L)]["Q_evecs"]
+        bulk = _inject_block(U_Q, rank, shape, ttype, seed=2337 + int(L))          # curvature bulk (⊥ energy)
+        seed = _inject_block(U_E, 1, shape, ttype, seed=8331 + int(L))             # small energy seed
+        bulk = bulk / (np.sqrt((bulk ** 2).sum()) + 1e-30)
+        seed = seed / (np.sqrt((seed ** 2).sum()) + 1e-30)
+        block = bulk + energy_seed_frac * seed                     # curvature-dominated + energy remainder
         dW = torch.as_tensor(float(scale) * block, dtype=torch.float32)
         ft[key] = (base_lm_sd[key].float() + dW).to(base_lm_sd[key].dtype)
     return ft
