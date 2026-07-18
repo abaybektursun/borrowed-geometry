@@ -2979,3 +2979,38 @@ PNG to versioned encrypted S3, delete scratch, read every exact version back, an
 SHA-256. Freeze v131 turns every paid action back off until that stage has plants, a no-create
 receipt, and its own one-shot authorization. The teaching checkpoint is
 `visuals/parallax_pi0_text_panel_freeze_v1.svg`.
+
+## 2026-07-18 23:56 UTC — Ten-image cloud stager is green without creating anything
+
+The exact-body stage is now narrow enough to audit directly. Its only public inputs are the
+official Fashion-MNIST train-images and train-labels IDX gzip objects plus the exact CPython 3.12
+Linux x86-64 Pillow 12.1.1 wheel. Their frozen total is 33,492,935 bytes. The future worker may
+download and verify those complete compressed objects, but it requests no Fashion-MNIST test file,
+decompresses only through the highest selected train source index 488, and constructs exactly the
+ten pre-output-frozen discovery images. It recomputes every semantic item ID and label before
+serialization. The historical manifest PNG byte count and SHA remain controller gates rather than
+being supplied to the producer, so the job cannot manufacture agreement with them.
+
+Every dependency must become a private encrypted S3 version and survive deletion plus exact-version
+full-body readback before it can be used. Every generated PNG records compressed SHA-256, raw 28×28
+pixel SHA-256, and decoded 224×224 RGB SHA-256; it too must survive deletion and exact-version
+compressed and decoded readback. Only small receipts and logs may return to the controller. An
+independent EventBridge reaper must exist before release, the worker carries a 15-minute OS shutdown,
+and both worker and controller request termination immediately after durable terminal status. There
+is no Docker, Vast volume, GPU, model, simulator, confirmation item, automatic retry, or laptop body
+path.
+
+The first live no-create attempt caught a useful HTTP assumption. The 26,421,880-byte Fashion image
+object has multipart ETag `2fc3c69b...-4`, not its published MD5 `8d4fb7e6...bf0d`. Treating an S3
+multipart ETag as a content MD5 would have been false proof. The corrected contract freezes the
+observed transport ETags for the body-free HEAD gate, while only the future isolated worker may call
+the full body verified after computing the published MD5 or frozen SHA-256. No output or
+cloud mutation existed from the stopped attempt.
+
+After correction, focused plants pass 23/23 and the complete PARALLAX suite passes 623/623. The live
+no-create path observes AWS and Vast zero, versioned/private/AES256 S3, exact existing-role access,
+all thirteen durable keys and the whole one-shot prefix unused, all three direct source HEADs exact,
+`t3a.small` spot at `$0.0084/h`, 15,409 rendered user-data bytes below EC2's 16,384-byte limit, and
+EC2 `DryRunOperation`. Its mutation ledger is entirely zero. This is execution readiness only;
+freeze v131 still leaves every paid action off. A separately committed, hash-bound one-shot freeze
+is required before the sub-cent CPU worker may read any dependency body.

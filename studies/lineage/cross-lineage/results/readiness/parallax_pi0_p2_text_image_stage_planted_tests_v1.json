@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:54:23Z",
+  "status": "GREEN_PI0_P2_TEXT_IMAGE_STAGE_PLANTED_TESTS",
+  "run_id": "parallax-pi0-p2-text-image-s3-stage-v1",
+  "paid_authorization": false,
+  "claim_boundary": "CONTROL_PLANE_AND_PLANTED_CONFOUND_TESTS_ONLY_NO_IMAGE_BODY_MODEL_ENDPOINT_OR_SCIENCE_RESULT",
+  "artifacts": {
+    "spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_image_s3_stage_v1.json",
+      "sha256": "13b3210ebe80467e17e0271b7c157073c2d1947b1decaeb81e9f148569b95d62"
+    },
+    "launcher": {
+      "path": "infra/aws_parallax/pi0_text_image_stage_launch.py",
+      "sha256": "b1d71649519e044b81dd79c5bfb15f2dec7129f635ffa04fbfb1d71927f94420"
+    },
+    "user_data": {
+      "path": "infra/aws_parallax/pi0_text_image_stage_user_data.sh",
+      "sha256": "4128d4da029a8d148bcf1ca771fa064e5f18df49c32001d2bf4cadee8d65af61",
+      "rendered_bytes": 15409,
+      "EC2_raw_user_data_limit_bytes": 16384,
+      "safe_margin_bytes": 975,
+      "bash_syntax_green": true
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_text_image_stage_launch.py",
+      "sha256": "3ab23476daeb480b99fb7bc8e70fdd19e9f2c81de86eb6beb6a400c7199efbfc"
+    }
+  },
+  "focused_test": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests/test_pi0_text_image_stage_launch.py",
+    "passed": 23,
+    "failed": 0,
+    "elapsed_seconds": 0.11
+  },
+  "full_parallax_test": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 623,
+    "failed": 0,
+    "elapsed_seconds": 7.63
+  },
+  "planted_controls": {
+    "dependency_size_or_identity_drift": "fails_before_cloud_mutation",
+    "selected_source_index_drift": "fails_against_the_preoutput_frozen_semantic_manifest",
+    "transform_or_Pillow_drift": "fails_before_cloud_mutation",
+    "CPU_GPU_disk_cost_or_authority_drift": "fails_before_paid_action",
+    "confirmation_model_simulator_GPU_or_retry_counter": "fails_adjudication",
+    "missing_or_duplicate_dependency_or_image": "fails_adjudication",
+    "PNG_byte_or_SHA_mismatch_to_frozen_cloud_task_cache": "fails_adjudication",
+    "decoded_RGB_readback_mismatch": "fails_adjudication",
+    "wrong_S3_size_checksum_encryption_or_metadata": "fails_controller_verification",
+    "unfrozen_source_authority": "fails_before_body_read",
+    "spot_price_above_ceiling": "fails_before_paid_action",
+    "missing_execution_freeze": "cannot_authorize_paid_action",
+    "worker_failure_before_status": "instance_termination_and_schedule_cleanup_still_run",
+    "durable_status_success": "controller_termination_precedes_receipt_download_and_metadata_audit"
+  },
+  "firewall": {
+    "official_train_source_requested": true,
+    "official_test_or_confirmation_source_requested": false,
+    "full_compressed_train_source_verified": true,
+    "decompressed_source_prefix_max_index": 488,
+    "constructed_image_count": 10,
+    "confirmation_items_read": 0,
+    "model_body_bytes": 0,
+    "model_loads": 0,
+    "simulator_starts": 0,
+    "GPU_operations": 0,
+    "laptop_dependency_or_image_body_bytes": 0,
+    "cloud_mutations": 0,
+    "paid_compute": false
+  }
+}

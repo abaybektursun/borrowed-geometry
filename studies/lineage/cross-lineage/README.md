@@ -160,5 +160,19 @@ and immutable S3 versions remain pending before H100 use; the adjudication and t
 [`results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_adjudication.json`](results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_adjudication.json)
 and [`visuals/parallax_pi0_text_panel_freeze_v1.svg`](visuals/parallax_pi0_text_panel_freeze_v1.svg).
 
+The exact ten-image cloud stager is now mechanically green but unexecuted. It binds the two official
+Fashion-MNIST train IDX gzip objects and the exact Pillow 12.1.1 CPython 3.12 Linux wheel, constructs
+only the ten frozen discovery identities, requires dependency and PNG deletion plus exact-version
+S3 recovery, and terminates immediately after durable status. Its planted suite is 23/23 and the
+complete PARALLAX suite is 623/623. The live no-create audit passed all three source HEADs, thirteen
+unused versioned-S3 destinations, role compatibility, `$0.0084/h` CPU spot ceiling, and EC2 DryRun
+with zero mutation. A caught multipart-ETag assumption is recorded in the journal: transport ETag
+and full-body MD5 are now correctly separate gates. No dependency or image body, paid resource,
+model, simulator, GPU, or confirmation item was opened. Evidence is
+[`config/parallax_pi0_p2_text_image_s3_stage_v1.json`](config/parallax_pi0_p2_text_image_s3_stage_v1.json),
+[`results/readiness/parallax_pi0_p2_text_image_stage_planted_tests_v1.json`](results/readiness/parallax_pi0_p2_text_image_stage_planted_tests_v1.json),
+and
+[`results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json`](results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json).
+
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).
