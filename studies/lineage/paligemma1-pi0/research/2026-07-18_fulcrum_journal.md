@@ -111,6 +111,29 @@ removal's *excess* at g\* is tiny, because random simply cannot follow curv deep
    because a rank-matched random strip can't be pushed deep enough to isolate the curvature-specific
    excess at equal gain. The exploratory full-strip effect + the F1 dose-response carry the mechanism.
 
-**Status flags (last):** offline GREEN; `theta_sweep` validated on real caps + synthetic controls;
-discovery 2/4 caps (g* freeze pending); preflight #5 (null-band gate) IN FLIGHT; confirm/adjudicate/LegB
-pending; Leg C disclosed not-run (PG2 curvature banks — named successor).
+## E4 — discovery frozen; A-FULCRUM-1: the R1-safe intervention has WEAK PURCHASE (2026-07-18)
+
+Discovery (4 learners): infovqa (gain 0.479, n*_energy(θ=0)=485), aokvqa-mc (0.167, n*=4), textvqa
+(0.674, n*=205), coco35l (0.694, n*=469). Preflight controls (green): floor E_curv −2.82 (null 0.76),
+**ceiling E_curv −11.19 (null 4.81) → CEILING_FIRED** (the instrument distinguishes curvature- from
+energy-dominated at matched gain, but with tiny dynamic range: −11 on a 1560 n* scale, the reachability
+confound compressing it ~140×).
+
+**A-FULCRUM-1 — the second confound, in the g\* freeze.** The `per_cap_floor` (deepest gain-retention
+each θ-path reaches) exposed that the r=679/CERT8 strip **barely moves most capabilities' gain**: curv
+floors infovqa **1.0**, textvqa 0.958, coco35l 0.984 — a full curvature strip on 8-of-18 layers removes
+only 0–4% of a diffuse capability's gain. So the original `max over ALL floors` rule froze **g\*=1.0**
+(degenerate: E_curv≡0). Only **aokvqa-mc** (the one energy-concentrated discovery cap, n*=4, floors
+0.581/0.811) is substantially movable. Amendment (§2 already excludes caps that can't reach g\*): select
+g\* from MOVABLE paths (floor ≤ 0.90) → **g\* = 0.8113**; unmovable caps reported no-range. The confirm
+paired primary therefore covers only the caps the intervention MOVES (the energy-concentrated, low-n\*
+subset); the diffuse high-n\* caps get the full-strip + purchase readouts.
+
+**Two compounding limits now define the result:** (1) 8/18-layer coverage → weak purchase on diffuse
+caps; (2) reachability → random can't match curv's depth. The matched-gain causal test is powerable only
+on the movable subset, and even there compressed. This is the honest feasibility bound; the full-strip
+(θ=1) + F1 dose-response + the movable-subset E_curv are the scientific product.
+
+**Status flags (last):** offline GREEN; preflight controls fire (green); discovery frozen (g*=0.8113,
+A-FULCRUM-1); **4 confirm shards LAUNCHING** (susceptibility+random×2, 14 caps); adjudicate/LegB pending;
+Leg C disclosed not-run.
