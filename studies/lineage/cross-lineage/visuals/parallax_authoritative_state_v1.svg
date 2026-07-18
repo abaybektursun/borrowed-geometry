@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="940" viewBox="0 0 1400 940" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX authoritative research state after execution freeze v79</title>
+  <desc id="desc">Two causally separate PaliGemma lineages share a scientific grammar but not one weight-space chain. Genealogy and forward parity are green, the graft is void, the behavioral perturbation result differs by lineage, the operator branch is closed, and task-range science is blocked on a clean PaliGemma-1 optimizer-scale gate.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071422"/><stop offset="1" stop-color="#17253d"/></linearGradient>
+    <filter id="s"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-opacity=".28"/></filter>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#7e95ac"/></marker>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#eef7ff}.title{font-size:36px;font-weight:800}.sub{font-size:19px}.head{font-size:23px;font-weight:750}.body{font-size:17px}.small{font-size:14px}.tiny{font-size:12px}.muted{fill:#a7b7c7}.green{fill:#6ee09d}.amber{fill:#ffc76b}.red{fill:#ff7c88}.blue{fill:#7ac5ff}.purple{fill:#c19aff}.card{fill:#142b3d;stroke:#33526a;stroke-width:2}.gcard{fill:#10372b;stroke:#4fd08d;stroke-width:2}.acard{fill:#3c2c18;stroke:#e7a94b;stroke-width:2}.rcard{fill:#3a2029;stroke:#df6877;stroke-width:2}.bcard{fill:#153248;stroke:#4b9cd3;stroke-width:2}.pcard{fill:#2f2644;stroke:#9d75d1;stroke-width:2}</style>
+  </defs>
+  <rect width="1400" height="940" fill="url(#bg)"/>
+  <text x="55" y="58" class="title">PARALLAX: two rails, one grammar, one immediate bottleneck</text>
+  <text x="55" y="91" class="sub muted">Authoritative receipts through freeze v79 · paid compute OFF · AWS S3 is the sole durable store</text>
+
+  <rect x="45" y="120" width="640" height="205" rx="21" class="bcard" filter="url(#s)"/>
+  <text x="73" y="157" class="small blue">PRIMARY CAUSAL RAIL</text>
+  <text x="73" y="188" class="head">SigLIP + Gemma 1 → PaliGemma 1 → π0</text>
+  <text x="73" y="220" class="body green">✓ G0 genealogy · ✓ G1 forward parity</text>
+  <text x="73" y="252" class="body red">VOID shared graft · NO-RANGE perturbation site</text>
+  <text x="73" y="284" class="body amber">Training mechanics green; task range still unknown</text>
+  <text x="73" y="307" class="small muted">π0.5 optional · endpoint must retain robot-native readout</text>
+
+  <rect x="715" y="120" width="640" height="205" rx="21" class="pcard" filter="url(#s)"/>
+  <text x="743" y="157" class="small purple">SUPPORTING SCOPE / BOUNDARY RAIL</text>
+  <text x="743" y="188" class="head">SigLIP + Gemma 2 → PaliGemma 2-pt → mix</text>
+  <text x="743" y="220" class="body green">✓ G0 genealogy · ✓ G1 forward parity</text>
+  <text x="743" y="252" class="body red">VOID shared graft · <tspan class="green">directional perturbation range</tspan></text>
+  <text x="743" y="284" class="body red">Position effect distributed · scalar Q route REDESIGN</text>
+  <text x="743" y="307" class="small muted">mix endpoint is analogous—not a π replication</text>
+
+  <line x1="685" y1="221" x2="715" y2="221" stroke="#7e95ac" stroke-width="3" stroke-dasharray="7 6"/>
+  <text x="700" y="207" text-anchor="middle" class="tiny muted">normalized verdicts only</text>
+
+  <rect x="45" y="354" width="1310" height="215" rx="21" class="card" filter="url(#s)"/>
+  <text x="73" y="391" class="head">What the shared experiments actually say</text>
+  <rect x="73" y="416" width="280" height="113" rx="14" class="gcard"/>
+  <text x="94" y="446" class="small green">SAME MECHANICAL STORY</text>
+  <text x="94" y="476" class="body">Both fusion jumps are legal</text>
+  <text x="94" y="502" class="small muted">within their own coordinates</text>
+  <rect x="377" y="416" width="280" height="113" rx="14" class="rcard"/>
+  <text x="398" y="446" class="small red">SAME VOID STORY</text>
+  <text x="398" y="476" class="body">Graft assay had no native range</text>
+  <text x="398" y="502" class="small muted">repair descendants canceled</text>
+  <rect x="681" y="416" width="300" height="113" rx="14" class="acard"/>
+  <text x="702" y="446" class="small amber">DIFFERENT BEHAVIORAL STORY</text>
+  <text x="702" y="476" class="body">PG1 no-range · PG2 range</text>
+  <text x="702" y="502" class="small muted">a real registered boundary</text>
+  <rect x="1005" y="416" width="322" height="113" rx="14" class="rcard"/>
+  <text x="1026" y="446" class="small red">OPERATOR BRANCH CLOSED</text>
+  <text x="1026" y="476" class="body">PG2 quadratic identity failed</text>
+  <text x="1026" y="502" class="small muted">Q descendants are not “missing”</text>
+
+  <rect x="45" y="598" width="835" height="262" rx="21" class="acard" filter="url(#s)"/>
+  <text x="73" y="636" class="head amber">The current bottleneck: before G3 task range</text>
+  <text x="73" y="672" class="body green">✓ Weight-free trainer plants</text>
+  <text x="73" y="703" class="body green">✓ Real PG1 + PG2 zero/one-update gate</text>
+  <text x="73" y="734" class="body green">✓ PG1 restore/resume and resource measurement</text>
+  <text x="73" y="765" class="body red">✕ LR 1e-3 pilot exploded—optimizer confound, not NO-RANGE</text>
+  <text x="73" y="796" class="body red">VOID v1 access · VOID v2 before H100 create</text>
+  <rect x="500" y="815" width="350" height="31" rx="13" class="rcard"/>
+  <text x="675" y="836" text-anchor="middle" class="small red">Optimizer-scale question: UNANSWERED</text>
+
+  <rect x="910" y="598" width="445" height="262" rx="21" class="gcard" filter="url(#s)"/>
+  <text x="938" y="636" class="head green">Smallest legal next science</text>
+  <text x="938" y="674" class="body">1. Full no-create construction rehearsal</text>
+  <text x="938" y="706" class="body">2. Four frozen LRs × four updates</text>
+  <text x="938" y="738" class="body">3. Six PG1 train images only</text>
+  <text x="938" y="770" class="body">4. One clean pilot only if stable</text>
+  <text x="938" y="807" class="small muted">Then—and only then—paired PG1/PG2</text>
+  <text x="938" y="829" class="small muted">perception range at seed 17.</text>
+
+  <rect x="45" y="885" width="1310" height="39" rx="14" class="card"/>
+  <text x="700" y="911" text-anchor="middle" class="body"><tspan class="green">BANKED:</tspan> genealogy, parity, perturbation boundary, closed Q branch  ·  <tspan class="amber">MISSING:</tspan> G3, fusion factorials, trajectories, access/endpoints  ·  <tspan class="red">NO BIG RUN</tspan></text>
+</svg>

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T08:05:39Z",
+  "program": "parallax",
+  "status": "FROZEN_NONSCIENTIFIC_EXECUTION_AMENDMENT",
+  "scope": "program_wide_storage_and_durability_transport_only",
+  "reason": "the user explicitly replaced persistent Vast storage with existing AWS durability; continuing to provision Vast volumes would add cost and contradict the current execution policy",
+  "authoritative_inputs": {
+    "spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_spec.md",
+      "sha256": "1ff0237d7165b685a868c133666009ab62aa7158ba01ebfeee3a5fc507fae5fb"
+    },
+    "design_audit": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_design_audit.md",
+      "sha256": "6ace288a397535f15c28fd8dc716117a1cde6c227698cf1471c25a93b575b2ba"
+    },
+    "matrix": {
+      "path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+      "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"
+    },
+    "launch_packet_template": {
+      "path": "studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml",
+      "sha256": "ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2"
+    },
+    "truth_sprint_v3": {
+      "path": "studies/lineage/cross-lineage/config/parallax_truth_sprint_v3.yaml",
+      "sha256": "9e51af5f9495eb7e3627e2c6938fd448d1ecc36fb4ca4a686c4cd8276804afdc"
+    }
+  },
+  "superseded_clauses": [
+    "spec_section_12_5_dedicated_persistent_Vast_volume_and_gateway",
+    "spec_section_14_1_provision_dedicated_durable_Vast_store",
+    "matrix_execution_remote_capacity_min_tb_and_volume_backed_durable_prefix",
+    "matrix_artifact_policy_upload_persistent_vast_volume_is_system_of_record",
+    "truth_sprint_v3_provider_contract_persistent_system_of_record_vast_volume",
+    "launch_packet_lifecycle_volume_gateway_continuous_mirror_and_reattach_requirements"
+  ],
+  "replacement_contract": {
+    "durable_system_of_record": "private_versioned_amazon_s3",
+    "aws_cli_profile": "fuelos",
+    "aws_region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_storage_gateway": "FORBIDDEN",
+    "vast_instance_disk": "EPHEMERAL_SCRATCH_ONLY",
+    "maximum_ephemeral_scratch_gb": 1000,
+    "worker_aws_credentials": "FORBIDDEN",
+    "input_transport": "exact_version_pinned_presigned_S3_GET_with_size_and_SHA256_verification",
+    "terminal_transport": "atomic_local_result_then_presigned_S3_PUT_HTTP_200_plus_VersionId_then_exact_controller_GET",
+    "success_lifecycle": "S3_DURABILITY_PROVEN_THEN_IMMEDIATE_WORKER_DESTROY",
+    "upload_failure_lifecycle": "STOP_WORKER_PRESERVE_EPHEMERAL_SCRATCH_WITHIN_INDEPENDENT_GUARDIAN_BOUND",
+    "required_terminal_vast_state": "ZERO_INSTANCES_ZERO_VOLUMES"
+  },
+  "large_artifact_policy": {
+    "activation_and_checkpoint_banks": "content_addressed_S3_objects_with_manifests",
+    "multipart_upload": "REQUIRED_WHERE_OBJECT_SIZE_REQUIRES",
+    "checkpoint_frequency": "MEASURED_AND_FROZEN_PER_STAGE",
+    "delete_scratch_before_durability_proof": false,
+    "restore_audit": "REQUIRED_PER_REPRESENTATIVE_ARTIFACT_CLASS",
+    "S3_capacity": "elastic_but_every_big_stage_still_requires_measured_byte_projection_and_cost_review"
+  },
+  "green_evidence": {
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    },
+    "vast_storage_retirement": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_vast_storage_retirement_v1.json",
+      "sha256": "0b5f6ee8a5c43a51e6426ad3545ab28d55a7e1ec6b49186bc1ad35d6db77064d"
+    },
+    "live_s3_terminal_before_destroy": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_stock_gate_v2/receipt.json",
+      "sha256": "eadfa5ab2ecdc20a6bb929e0dd3a9ee3fbeddc7ab61a716d0eb185b59d48887c"
+    }
+  },
+  "preserved_science": [
+    "all_estimands",
+    "lineage_firewall",
+    "candidate_and_seed_order",
+    "task_and_item_splits",
+    "operator_and_behavioral_thresholds",
+    "confirmation_firewalls",
+    "big_run_definition",
+    "minimum_decisive_experiment_rules",
+    "adjudication_branches"
+  ],
+  "authorization": {
+    "paid_action": false,
+    "instance_creation": false,
+    "h100": false,
+    "model_or_data_reads": false,
+    "science": false
+  },
+  "binding_rule": "every_future_PARALLAX_launch_packet_and_execution_freeze_must_bind_this_amendment_and_must_not_bind_a_Vast_volume_or_gateway",
+  "promotion_boundary": "TRANSPORT_AND_STORAGE_ONLY_NO_SCIENTIFIC_OR_PAID_AUTHORIZATION"
+}

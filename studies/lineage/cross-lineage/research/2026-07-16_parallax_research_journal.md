@@ -1539,3 +1539,35 @@ managed-template literal, and 65 focused tests pass. This correction does not au
 attempt. Freeze v79 returns every paid, H100, model, data, training, and science permission to OFF.
 Infrastructure work stops here; any future execution must begin with a deliberate research review,
 not another automatic or momentum-driven retry.
+
+## 2026-07-18 08:06 UTC — Authoritative reconciliation returns the program to science
+
+The deliberate review reconciled the frozen spec, design audit, matrix, launch template, truth-sprint
+v3 execution order, and all load-bearing receipts through freeze v79. It confirms that PARALLAX is
+not one cross-model chain: the primary causal rail is SigLIP + Gemma 1 → PaliGemma 1 → π0, while the
+PaliGemma 2 rail supports scope and generation-boundary tests. Both fusion jumps remain first-class;
+shared experiments reuse grammar, splits, controls, and normalized verdicts rather than raw language
+vectors or thresholds.
+
+The current shared story is mixed and already informative. G0 genealogy and G1 forward parity are
+green in both rails. The shared-SigLIP graft agrees only in being uninformative because native range
+was absent. The registered perturbation assay lands differently—PG1 `NO_RANGE`, PG2
+`GREEN_DIRECTIONAL_RANGE`. PG2's positive effect remains distributed or unresolved across position,
+and the scalar Q construction fails its quadratic-identity gate. The graft-repair and Q-dependent
+descendants are formally closed, not experiments we still owe.
+
+Most completion criteria remain unmet. Both within-lineage fusion factorials, G3 task range, the
+matched controlled fine-tune population, functional G/energy storage tests, the interface/access
+cube, and the π0 and PG2-mix native overlays are still missing. The most important dependency is G3.
+The existing PG1 pilot cannot answer it because LR 1e-3 exploded; the four-scale bracket remains
+unanswered after two infrastructure VOIDs. Therefore the smallest legal next science is unchanged:
+first prove the whole launch construction without creating an instance, then run the frozen PG1-only
+four-LR/four-update bracket, and run one clean non-promotion pilot only if a scale passes. PG2
+training and paired perception range remain unlicensed until that primary instrument is clean.
+
+The review also makes the storage override program-wide. The frozen 15 July documents still contain
+historical Vast-volume clauses. `parallax_s3_execution_amendment_v1.json` supersedes those clauses
+without changing any scientific byte: AWS S3 is the sole durable store; Vast volumes and gateways
+are forbidden; Vast contributes only disposable compute and at most 1 TB scratch. Freeze v79 still
+keeps every paid permission OFF. The teaching view is
+`visuals/parallax_authoritative_state_v1.svg`.
