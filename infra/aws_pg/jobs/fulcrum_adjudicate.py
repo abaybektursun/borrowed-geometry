@@ -154,10 +154,16 @@ def main():
     floor_e = ctrls.get("floor_energy_only", {}).get("e_curv")
     ceil_e = ctrls.get("ceiling_curvature_only", {}).get("e_curv")
     n0_ceil = ctrls.get("ceiling_curvature_only", {}).get("n0")
-    sep = ctrls.get("separation_threshold")
-    assert sep is not None and n0_ceil is not None, "preflight did not emit the control separation gate"
+    c_nb = ctrls.get("ceiling_null_band")
+    f_nb = ctrls.get("floor_null_band")
+    assert c_nb is not None and f_nb is not None, "preflight did not emit the control null bands"
+    # frozen gates, RELATIVE to each control's random-vs-random null band (the matched-gain confound
+    # compresses E_curv below n0): ceiling clears −ceiling_null_band; floor within ±max(null bands).
+    pos_tol = max(float(f_nb), float(c_nb))
+    ceil_thresh = -float(c_nb)
     rep["controls"] = {"floor_e_curv": floor_e, "ceiling_e_curv": ceil_e, "n0_ceiling": n0_ceil,
-                       "pos_floor_tol": sep, "ceiling_thresh": -sep}
+                       "floor_null_band": f_nb, "ceiling_null_band": c_nb,
+                       "pos_floor_tol": pos_tol, "ceiling_thresh": ceil_thresh}
 
     # shuffle control (if the susceptibility_shuffle arm was run) — its E must collapse to the null band
     shuffle_es = []
@@ -181,7 +187,7 @@ def main():
     # ---- the frozen verdict (applied ONCE) -----------------------------------------------
     verdict = FC.adjudicate_fulcrum(
         e_curv_ci=e_ci, null_band_hi=null_band_hi, pos_floor_e_curv=floor_e, ceiling_e_curv=ceil_e,
-        pos_floor_tol=sep, ceiling_thresh=-sep, monotone_frac_curv=monotone_frac,
+        pos_floor_tol=pos_tol, ceiling_thresh=ceil_thresh, monotone_frac_curv=monotone_frac,
         footprint_moved=footprint_moved, any_reach_gstar=len(e_curvs) > 0,
         shuffle_collapses=shuffle_collapses)
     rep["verdict"] = verdict

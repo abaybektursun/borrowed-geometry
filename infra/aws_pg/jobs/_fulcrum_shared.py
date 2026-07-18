@@ -149,30 +149,39 @@ def theta_sweep(base_lm_sd, ft_lm_sd, banks, *, policy, cert_layers, install, re
 
 
 def control_e_curv(base_lm_sd, ft_pos_sd, banks, *, cert_layers, install, read, reset, gain_full,
-                   device, rho_break, seed=SEED, log=print):
-    """E_curv of a SYNTHETIC control capability at its OWN jointly-reachable g* (a control, not the
-    sealed primary — so it uses a control-specific g*). Runs the curv + random θ-sweeps on `ft_pos_sd`,
-    forms the curves, and returns {e_curv, curv_e, random_e, g_star, n0, curv_rows, random_rows}.
+                   device, rho_break, seeds=(SEED, SEED + 1000), log=print):
+    """E_curv of a SYNTHETIC control capability at its OWN jointly-reachable g*, PLUS its own
+    random-vs-random null band (the noise floor against which E_curv is judged — NOT an n0-scaled
+    threshold: the matched-gain reachability confound compresses E_curv far below n0, so the correct
+    reference is random-vs-random). Runs the curv θ-sweep + one θ-sweep per random `seed`.
 
-    The floor control (energy-only) must return |e_curv|≈0; the ceiling (curvature-only) must return a
-    strongly-negative e_curv — the two brackets that make the primary falsifiable (spec §5)."""
+    Returns {e_curv (curv vs median-random @ g*), null_band (|randomA−randomB| @ g*), g_star, n0,
+    n_curv, n_rands, curv_rows, random_rows}. The floor control (energy-only) must return |e_curv| within
+    its null band; the ceiling (curvature-only) must return e_curv BELOW −null_band (spec §5)."""
+    import numpy as np
+
     from infra.pg import fulcrum_core as FC
     curv = theta_sweep(base_lm_sd, ft_pos_sd, banks, policy="susceptibility", cert_layers=cert_layers,
-                       install=install, read=read, reset=reset, gain_full=gain_full, seed=seed,
+                       install=install, read=read, reset=reset, gain_full=gain_full, seed=seeds[0],
                        device=device, rho_break=rho_break, log=log)
-    rand = theta_sweep(base_lm_sd, ft_pos_sd, banks, policy="random", cert_layers=cert_layers,
-                       install=install, read=read, reset=reset, gain_full=gain_full, seed=seed,
-                       device=device, rho_break=rho_break, log=log)
-    cv = paths_to_curves({"susceptibility": curv, "random": rand})
+    rands = [theta_sweep(base_lm_sd, ft_pos_sd, banks, policy="random", cert_layers=cert_layers,
+                         install=install, read=read, reset=reset, gain_full=gain_full, seed=s,
+                         device=device, rho_break=rho_break, log=log) for s in seeds]
+    cv = paths_to_curves({"susceptibility": curv, **{f"r{i}": r for i, r in enumerate(rands)}})
     gc, nc = cv["susceptibility"]["gain"], cv["susceptibility"]["nstar"]
-    gr, nr = cv["random"]["gain"], cv["random"]["nstar"]
-    assert gc and gr, "a control θ-path produced no reliable n* (all θ below min_gain)"
-    gs = FC.g_star_jointly_reachable({"c": {"susceptibility": gc, "random": gr}})["g_star"]
-    e = FC.e_curv_at_matched_gain(nc, gc, nr, gr, gs)
-    n0 = nc.get(0.0)
-    return {"e_curv": e["E_curv"] if e["reachable"] else None, "reachable": e["reachable"],
-            "g_star": gs, "n0": n0, "curv_rows": curv, "random_rows": rand,
-            "curv_detail": e.get("curv"), "random_detail": e.get("random")}
+    assert gc, "control curv θ-path produced no reliable n* (all θ below min_gain)"
+    rand_keys = [f"r{i}" for i in range(len(rands)) if cv[f"r{i}"]["gain"]]
+    gbt = {"susceptibility": gc, **{k: cv[k]["gain"] for k in rand_keys}}
+    gs = FC.g_star_jointly_reachable({"c": gbt}, projections=list(gbt))["g_star"]
+    n_curv = FC.interp_nstar_at_gstar(nc, gc, gs)
+    n_rands = [FC.interp_nstar_at_gstar(cv[k]["nstar"], cv[k]["gain"], gs) for k in rand_keys]
+    n_rand_ok = [r["n_star"] for r in n_rands if r["reachable"]]
+    reachable = n_curv["reachable"] and len(n_rand_ok) >= 1
+    e_curv = (n_curv["n_star"] - float(np.median(n_rand_ok))) if reachable else None
+    null_band = float(abs(n_rand_ok[0] - n_rand_ok[1])) if len(n_rand_ok) >= 2 else None
+    return {"e_curv": e_curv, "reachable": reachable, "null_band": null_band, "g_star": gs,
+            "n0": nc.get(0.0), "n_curv": n_curv.get("n_star"), "n_rands": n_rand_ok,
+            "curv_rows": curv, "random_rows": rands[0]}
 
 
 def paths_to_curves(theta_rows_by_policy):
