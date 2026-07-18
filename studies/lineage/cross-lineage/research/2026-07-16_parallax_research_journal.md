@@ -2790,3 +2790,42 @@ without installing or importing the simulator, and freeze task order and normali
 The exact wheel digest can be the reproducible runtime identity even if upstream source provenance
 is unavailable. Model weights, simulator execution, GPU, rollout, endpoint science, and P2 remain
 off. The teaching view is `visuals/parallax_pi0_metadata_p1_v1.svg`.
+
+## 2026-07-18 21:48 UTC — P1b closes task order and normalization; P2 remains honestly locked
+
+The exact artifact inspection completed on one spot `t3a.small` in 38.76 controller seconds. It
+made 13 requests including redirects and read exactly 3,194,781 public bytes: the content-pinned
+3,169,084-byte `hf-libero 0.1.4` wheel plus four tiny JSON controls and two 7,668-byte safetensors
+sidecars. It read zero model/checkpoint bytes, installed or imported zero packages, extracted
+nothing to disk, started no simulator, loaded no model, ran no rollout or GPU operation, and read no
+confirmation item. Every required output was uploaded to versioned encrypted S3, then read back by
+exact version with checksum verification. The reaper was armed before release; the instance
+terminated at 21:42:35 UTC; AWS and Vast both returned to zero. At the observed `$0.0084/h` spot
+rate, the 60-second compute upper is `$0.00014`.
+
+The wheel is now a complete executable-source identity even though there is still no upstream Git
+tag: all 469 members, 13,507,258 uncompressed bytes, and the wheel `RECORD` agree exactly with
+SHA-256 `207f76e2...d7e2c27`. No source commit is inferred. The task-order audit also caught a subtle
+epistemic issue in our own raw probe: a literal suite map is not by itself proof that the runtime
+uses it. Here the banked exact source closes the chain independently. `benchmark/__init__.py`
+imports and iterates `libero_task_map`, Python insertion order carries that sequence into
+`task_maps`, `_make_benchmark()` reads `tasks.values()`, and default `task_orders[0]` is exactly
+`[0,1,...,9]`. All four suites therefore have ten proven runtime task IDs. P2 discovery is frozen
+without output peeking to LIBERO Object task 0, “pick up the alphabet soup and place it in the basket,”
+with task 1 as the within-suite shuffled-instruction donor and environment/noise seeds derived from
+the exact wheel/checkpoint identities by a written SHA-256 rule.
+
+The control pipeline is also exact. The 7-D action and 8-D state use mean/std normalization with
+epsilon `1e-8`; visuals are identity-normalized; the tokenizer is configured for 48 right-padded
+tokens; action chunks have 50 steps; diffusion uses 10 inference steps; and all 90 statistics
+tensors decoded to finite values. Preprocessor and postprocessor sidecars are byte-identical. One
+important boundary emerged: the checkpoint config names a third-party pretrained path and an
+unpinned training-dataset revision. The checkpoint is reproducible as an immutable evaluation
+control, but its training history is not a primary PG1→π0 lineage edge and is not claimed as one.
+
+This is `GREEN_P1B_ARTIFACT_CONTRACT_CAPTURED_P2_STILL_LOCKED`, not endpoint range. P2 still lacks
+immutable S3 copies of `pi0_base` and the robot-control weights, an exact transitive LIBERO runtime
+build and smoke, the text/VQA discovery-item manifest, and a tested real-model runner plus one-shot
+freeze. No paid action is licensed by this result. The teaching view is
+`visuals/parallax_pi0_artifact_p1b_v1.svg`; the raw result, adjudication, and deterministic selection
+packet retain the complete evidence.

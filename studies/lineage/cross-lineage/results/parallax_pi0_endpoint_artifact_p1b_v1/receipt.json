@@ -1,0 +1,120 @@
+{
+  "GPU_operations": 0,
+  "P2_licensed": false,
+  "Vast_instances_created": 0,
+  "Vast_volumes_created": 0,
+  "artifact_result_summary": {
+    "bddl_counts_by_suite": {
+      "goal": 10,
+      "long": 10,
+      "object": 10,
+      "spatial": 10
+    },
+    "network_request_count": 13,
+    "network_total_bytes": 3194781,
+    "normalization_tensor_count": 90,
+    "paired_normalization_stats_exactly_equal": true,
+    "runtime_task_order_proven": true,
+    "unresolved_fields": [],
+    "wheel_member_count": 469,
+    "wheel_record_exact_coverage": true,
+    "wheel_sha256": "207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27"
+  },
+  "automatic_retry": false,
+  "claim_boundary": "P1B_EXACT_RUNTIME_AND_CONTROL_ARTIFACT_INSPECTION_ONLY_NO_MODEL_DATA_SIMULATOR_ROLLOUT_GPU_OR_SCIENCE",
+  "created_utc": "2026-07-18T21:42:35.200178+00:00",
+  "durable_outputs": {
+    "checksums": {
+      "bytes": 337,
+      "checksum_verified": true,
+      "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/checksums.json",
+      "server_side_encryption": "AES256",
+      "sha256": "1657f2f523fa4a1c77a8ff9e5f31d35e4e005700fc54b39c4d68a9e320eefbcb",
+      "version_id": "h9zNuCfx91VuaOCv0UYlAIAMj3R6jv1E"
+    },
+    "log": {
+      "bytes": 249,
+      "checksum_verified": false,
+      "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/job.log",
+      "server_side_encryption": "AES256",
+      "sha256": "2049ae25849d94a91c8c09b64eac4933f009b329e0305e9bb0681db0acf1b19a",
+      "version_id": "VNWoipqNdNi52Oqa7R4x3F3pjjFyIj68"
+    },
+    "result": {
+      "bytes": 421731,
+      "checksum_verified": true,
+      "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/result.json",
+      "server_side_encryption": "AES256",
+      "sha256": "a34c73e1abf163667d6029ff1ac2ac5fa72de46afebf7c92f6a1908e306baa9a",
+      "version_id": "wdrQmLWhVOpO_bLvOj8nMyIy22oVt4T5"
+    },
+    "status": {
+      "bytes": 488,
+      "checksum_verified": true,
+      "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/STATUS.json",
+      "server_side_encryption": "AES256",
+      "sha256": "cfdf3349f2e9724b9be911de98988e4a541497446e664a67788824ab07bd1ebe",
+      "version_id": "_dj_XDLFBYt8dGwm1d4BrKWHuoxPP2Uo"
+    }
+  },
+  "instance_id": "i-058d31e350795b871",
+  "instance_role_prefix_compatibility": {
+    "compatible": true,
+    "exact_list_prefix": "parallax/cloud-builder/*",
+    "exact_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "inline_policy": "parallax-cloud-builder",
+    "policy_mutation": false,
+    "probe_prefix": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1",
+    "required_object_actions": [
+      "s3:GetObject",
+      "s3:GetObjectVersion",
+      "s3:PutObject"
+    ],
+    "role": "parallax-cloud-builder-role"
+  },
+  "instance_type": "t3a.small",
+  "laptop_heavy_bytes": 0,
+  "model_weight_or_checkpoint_bodies_read": 0,
+  "package_installs_or_imports": 0,
+  "provider": "aws_ec2_spot_CPU",
+  "python_distribution_wheel_bodies_read": 1,
+  "reaper_armed_before_release": true,
+  "reaper_deadline_utc": "2026-07-18T21:53:59.574066+00:00",
+  "release": {
+    "bytes": 206,
+    "checksum_sha256_base64": "gpb3Sg3Yv3Sh60mXG8rddo6bXgff/zmUX86a1Y3K9II=",
+    "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/RELEASE.json",
+    "server_side_encryption": "AES256",
+    "sha256": "8296f74a0dd8bf74a1eb49971bcadd768e9b5e07dfff39945fce9ad58dcaf482",
+    "version_id": "UZ8pVoQlDT1srOrEHMDZ6YOXqeMONIv3"
+  },
+  "run_id": "parallax-pi0-endpoint-artifact-p1b-v1",
+  "s3_safety": {
+    "encryption": "AES256",
+    "public_access_blocked": true,
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "science_claim": null,
+  "small_control_sidecar_bodies_read": 6,
+  "staged_inputs": [
+    {
+      "bytes": 7030,
+      "checksum_sha256_base64": "bjsyOKpRoqtZ2XD6iYtafZqu7isF/jqTxDbL5NmzJ1M=",
+      "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/input/spec.json",
+      "server_side_encryption": "AES256",
+      "sha256": "6e3b3238aa51a2ab59d970fa898b5a7d9aaeee2b05fe3a93c436cbe4d9b32753",
+      "version_id": "gFjzZXox6AsaDZhF_qTFvKGQ44gpvxHt"
+    },
+    {
+      "bytes": 37048,
+      "checksum_sha256_base64": "lgxULGjzKDgvdhWOgnrUVRT45EfmNId9hS7y+vV2OuA=",
+      "key": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1/input/probe.py",
+      "server_side_encryption": "AES256",
+      "sha256": "960c542c68f328382f76158e827ad45514f8e447e634877d852ef2faf5763ae0",
+      "version_id": "PRSCWhpg0kizFgBFrBqkaRJofcxKNjAi"
+    }
+  ],
+  "status": "GREEN_PI0_ENDPOINT_ARTIFACT_P1B_DURABLE",
+  "wall_seconds": 38.75534645805601
+}

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07121f"/>
+      <stop offset="1" stop-color="#11182a"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#86efac"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+    <style>
+      .title { font: 700 42px Inter, ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .subtitle { font: 400 20px Inter, ui-sans-serif, system-ui, sans-serif; fill: #a9b7cb; }
+      .eyebrow { font: 700 14px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 2px; fill: #5eead4; }
+      .card-title { font: 700 22px Inter, ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .label { font: 600 16px Inter, ui-sans-serif, system-ui, sans-serif; fill: #dbeafe; }
+      .body { font: 400 15px Inter, ui-sans-serif, system-ui, sans-serif; fill: #a9b7cb; }
+      .small { font: 400 13px Inter, ui-sans-serif, system-ui, sans-serif; fill: #8fa1b8; }
+      .mono { font: 500 13px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c4f1e8; }
+      .metric { font: 700 24px Inter, ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .lock { font: 600 15px Inter, ui-sans-serif, system-ui, sans-serif; fill: #fecaca; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1450" cy="80" r="250" fill="#143155" opacity="0.22"/>
+  <circle cx="110" cy="820" r="260" fill="#0f766e" opacity="0.10"/>
+
+  <text x="70" y="62" class="eyebrow">PARALLAX · π0 ENDPOINT · P1b</text>
+  <text x="70" y="112" class="title">The contract is exact. Execution is not ready yet.</text>
+  <text x="70" y="150" class="subtitle">Static task order and normalization are closed without loading a model or starting LIBERO.</text>
+
+  <g transform="translate(70,180)">
+    <rect width="1460" height="58" rx="15" fill="#0d1d31" stroke="#28425f"/>
+    <text x="24" y="24" class="small">PRIMARY LINEAGE</text>
+    <text x="24" y="46" class="label">SigLIP + Gemma 1 → PaliGemma 1 → π0</text>
+    <path d="M435 29 H570" stroke="url(#green)" stroke-width="3"/>
+    <circle cx="585" cy="29" r="7" fill="#5eead4"/>
+    <text x="610" y="35" class="body">This control validates the robot instrument only; it is not a new lineage edge.</text>
+    <text x="1268" y="35" class="small" fill="#94a3b8">PG2 remains supporting</text>
+  </g>
+
+  <g transform="translate(70,265)" filter="url(#shadow)">
+    <rect width="350" height="430" rx="22" fill="#0d1b2c" stroke="#28425f"/>
+    <rect width="350" height="7" rx="3" fill="#2dd4bf"/>
+    <text x="26" y="48" class="card-title">1 · Exact runtime artifact</text>
+    <text x="26" y="82" class="metric">469</text>
+    <text x="92" y="81" class="body">wheel members</text>
+    <text x="26" y="112" class="body">Every member matches the wheel RECORD.</text>
+    <rect x="24" y="136" width="302" height="63" rx="12" fill="#071522"/>
+    <text x="40" y="160" class="small">hf-libero 0.1.4</text>
+    <text x="40" y="184" class="mono">207f76e2…d7e2c27</text>
+    <text x="26" y="235" class="label">What “exact” means</text>
+    <text x="26" y="263" class="body">• 3,169,084 frozen bytes</text>
+    <text x="26" y="289" class="body">• 13.51 MB bounded expansion</text>
+    <text x="26" y="315" class="body">• source captured inside the wheel</text>
+    <text x="26" y="341" class="body">• zero install / import / extraction</text>
+    <rect x="24" y="365" width="302" height="43" rx="10" fill="#3b2b12" stroke="#8a6221"/>
+    <text x="40" y="391" class="small" fill="#fde68a">No GitHub tag → no source commit invented</text>
+  </g>
+
+  <g transform="translate(445,265)" filter="url(#shadow)">
+    <rect width="350" height="430" rx="22" fill="#0d1b2c" stroke="#28425f"/>
+    <rect width="350" height="7" rx="3" fill="#60a5fa"/>
+    <text x="26" y="48" class="card-title">2 · Task IDs are now real</text>
+    <text x="26" y="82" class="body">The literal map alone was not enough.</text>
+    <g transform="translate(26,108)">
+      <rect width="298" height="42" rx="10" fill="#10243a"/>
+      <text x="16" y="26" class="mono">libero_task_map[suite]</text>
+      <path d="M149 43 V61" stroke="#60a5fa" stroke-width="2"/>
+      <rect y="62" width="298" height="42" rx="10" fill="#10243a"/>
+      <text x="16" y="88" class="mono">ordered dict → tasks.values()</text>
+      <path d="M149 105 V123" stroke="#60a5fa" stroke-width="2"/>
+      <rect y="124" width="298" height="42" rx="10" fill="#10243a"/>
+      <text x="16" y="150" class="mono">task_orders[0] = [0…9]</text>
+    </g>
+    <text x="26" y="310" class="label">Frozen P2 discovery cell</text>
+    <text x="26" y="338" class="body">suite: LIBERO Object · task ID 0</text>
+    <text x="26" y="365" class="body">“pick up the alphabet soup and</text>
+    <text x="26" y="386" class="body"> place it in the basket”</text>
+    <text x="26" y="413" class="small">Instruction donor: same suite, task ID 1</text>
+  </g>
+
+  <g transform="translate(820,265)" filter="url(#shadow)">
+    <rect width="350" height="430" rx="22" fill="#0d1b2c" stroke="#28425f"/>
+    <rect width="350" height="7" rx="3" fill="#a78bfa"/>
+    <text x="26" y="48" class="card-title">3 · Control contract decoded</text>
+    <g transform="translate(24,75)">
+      <rect width="93" height="72" rx="13" fill="#171b38"/>
+      <text x="18" y="33" class="metric">7</text>
+      <text x="18" y="56" class="small">action dims</text>
+      <rect x="104" width="93" height="72" rx="13" fill="#171b38"/>
+      <text x="122" y="33" class="metric">8</text>
+      <text x="122" y="56" class="small">state dims</text>
+      <rect x="208" width="118" height="72" rx="13" fill="#171b38"/>
+      <text x="226" y="33" class="metric">50</text>
+      <text x="226" y="56" class="small">action chunk</text>
+    </g>
+    <text x="26" y="186" class="label">Exact preprocessing</text>
+    <text x="26" y="214" class="body">tokenize to 48 · right padding</text>
+    <text x="26" y="240" class="body">action/state: mean–std · ε 1e−8</text>
+    <text x="26" y="266" class="body">visuals: identity · bfloat16 policy</text>
+    <text x="26" y="292" class="body">10 diffusion inference steps</text>
+    <rect x="24" y="317" width="302" height="61" rx="12" fill="#171b38"/>
+    <text x="40" y="342" class="small">90 tensors decoded</text>
+    <text x="40" y="365" class="body">pre/post statistics are byte-identical</text>
+    <text x="26" y="410" class="small">Training history remains untrusted as lineage evidence.</text>
+  </g>
+
+  <g transform="translate(1195,265)" filter="url(#shadow)">
+    <rect width="335" height="430" rx="22" fill="#251622" stroke="#6f3348"/>
+    <rect width="335" height="7" rx="3" fill="#fb7185"/>
+    <text x="26" y="48" class="card-title">4 · P2 is still locked</text>
+    <text x="26" y="86" class="lock">□ π0 base → immutable S3</text>
+    <text x="26" y="125" class="lock">□ control weights → immutable S3</text>
+    <text x="26" y="164" class="lock">□ exact transitive runtime build</text>
+    <text x="26" y="203" class="lock">□ text/VQA discovery manifest</text>
+    <text x="26" y="242" class="lock">□ real-model runner + rehearsal</text>
+    <line x1="26" y1="273" x2="309" y2="273" stroke="#6f3348"/>
+    <text x="26" y="307" class="label">What P1b does not say</text>
+    <text x="26" y="337" class="body">No model loaded.</text>
+    <text x="26" y="363" class="body">No environment stepped.</text>
+    <text x="26" y="389" class="body">No endpoint behavior measured.</text>
+    <rect x="24" y="405" width="287" height="1" fill="#6f3348"/>
+  </g>
+
+  <g transform="translate(70,730)">
+    <rect width="1460" height="112" rx="22" fill="#091725" stroke="#28425f"/>
+    <text x="24" y="31" class="eyebrow">MECHANICAL RECEIPT</text>
+    <g transform="translate(24,48)">
+      <text x="0" y="28" class="metric">38.8 s</text><text x="92" y="28" class="small">wall</text>
+      <text x="195" y="28" class="metric">$0.00014</text><text x="315" y="28" class="small">compute upper</text>
+      <text x="460" y="28" class="metric">3.19 MB</text><text x="568" y="28" class="small">public bytes</text>
+      <text x="700" y="28" class="metric">0</text><text x="727" y="28" class="small">GPU ops</text>
+      <text x="850" y="28" class="metric">0</text><text x="877" y="28" class="small">model bytes</text>
+      <text x="1030" y="28" class="metric">0</text><text x="1057" y="28" class="small">live resources after</text>
+      <rect x="1260" y="0" width="152" height="42" rx="21" fill="#4c1d2d" stroke="#fb7185"/>
+      <text x="1292" y="27" class="label" fill="#fecdd3">P2 LOCKED</text>
+    </g>
+  </g>
+</svg>

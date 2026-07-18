@@ -112,15 +112,19 @@ It separates the internal text/VQA route from the robot-native route and authori
 simulator, H100, endpoint claim, or paid action. The current teaching view is
 [`visuals/parallax_pi0_endpoint_gate_v1.svg`](visuals/parallax_pi0_endpoint_gate_v1.svg).
 
-P1 metadata capture is now mechanically green but identity-partial. The official robot-control
-alias resolves to exact `lerobot/pi0_libero_finetuned_v044@45dcc8fc...`; pinned LeRobot selects the
-exact `hf-libero 0.1.4` wheel, while the upstream fork exposes no source tag and runtime task order
-remains unproven. All 12 PG1 objects are durable in S3, but zero of four historical `pi0_base`
-candidates are. P2 remains locked. The raw bounded result and adjudication are under
+The π0 P1/P1b static contract is now exact. The robot-control alias resolves to immutable
+`lerobot/pi0_libero_finetuned_v044@45dcc8fc...`; the exact `hf-libero 0.1.4` wheel passes all 469
+`RECORD` identities; exact live source wiring proves ten ordered task IDs in each of four suites;
+and both normalization sidecars decode to the same 90 finite tensors. No upstream source commit is
+invented—the wheel is the runtime identity—and the checkpoint remains an instrument control, not a
+primary-lineage edge. The deterministic P2 discovery task, donor instruction, and hash-derived
+seeds are frozen, but P2 is still locked on S3 model inputs, a transitive runtime build, text/VQA
+discovery items, and the real-model runner. Raw P1 and P1b evidence is under
 [`results/parallax_pi0_endpoint_metadata_p1_v2`](results/parallax_pi0_endpoint_metadata_p1_v2/) and
-[`results/readiness/parallax_pi0_endpoint_metadata_p1_v2_adjudication.json`](results/readiness/parallax_pi0_endpoint_metadata_p1_v2_adjudication.json).
-The current teaching view is
-[`visuals/parallax_pi0_metadata_p1_v1.svg`](visuals/parallax_pi0_metadata_p1_v1.svg).
+[`results/parallax_pi0_endpoint_artifact_p1b_v1`](results/parallax_pi0_endpoint_artifact_p1b_v1/);
+the current adjudication and teaching view are
+[`results/readiness/parallax_pi0_endpoint_artifact_p1b_v1_adjudication.json`](results/readiness/parallax_pi0_endpoint_artifact_p1b_v1_adjudication.json)
+and [`visuals/parallax_pi0_artifact_p1b_v1.svg`](visuals/parallax_pi0_artifact_p1b_v1.svg).
 
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).
