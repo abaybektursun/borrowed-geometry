@@ -58,6 +58,26 @@ random-vs-random noise IS bystander). Fixed + added the sign-aware H_lever-weak 
 **Second bug caught in review:** `inject_*_capability` used a square d×d block, but o_proj/down_proj are
 non-square — fixed to a shape-aware `U_k @ R` in-span injection (numpy-verified rows/cols in span).
 
-**Status flags (last):** core+tests+jobs py_compile OK; offline gate GREEN; preflight (GPU) IN FLIGHT;
-Leg A / Leg B pending; Leg C disclosed not-run (no PG2 curvature banks — a named successor, firewall
-makes it verdict-level anyway).
+## E2 — preflight ppl/wiring validated; three GPU-surfaced bugs fixed (2026-07-18, L40S)
+
+First preflight run (g6e.8xlarge) validated the instrument's front half on the real forward:
+- **ppl anchor 22.4258** (rel 2.6e-7 — digit-exact eager forward).
+- **swap-shell wiring / θ=0:** install of textvqa's full ΔW reproduces the CARRY gain (install 0.674 ≈
+  carry 0.646, rel 0.043 < 0.25) — the swap-shell is wired, θ=0 reproduces the banked capability.
+
+Three bugs caught (each fixed; process wins):
+1. **round-trip gate fed the full ΔW** to `residual_orthogonality` instead of ΔW(θ=1); the 0.379 it
+   tripped on is textvqa's curvature FOOTPRINT (≈ QUORUM's 0.36 stiff fraction — a bonus sanity check
+   that the r=679/CERT8 projection captures real curvature). Fixed to test ΔW *after* removal.
+2. **`footprint_census` called `.numpy()` on CUDA tensors** — passes in the CPU offline gate, would
+   crash in `theta_sweep` (GPU). Fixed to `.detach().cpu().numpy()`.
+3. **`theta_sweep` GPU peak ~42GB** (base+ft+ft_cell+shared_cell+ftθ+model+sweep-cell) risked L40S OOM
+   → restructured to stage every ΔW(θ,P) on CPU and free the cells (peak ~26GB).
+
+**Infra lesson:** a failed job's instance can hold the 32-vCPU G-quota while draining, and p5/H100 has
+no capacity → concurrent g6e.8xlarge is impossible. Switched to **g6e.2xlarge** (same L40S, 8 vCPU → 4
+concurrent) + a launch-retry loop for the quota-drain window.
+
+**Status flags (last):** core+tests+jobs py_compile OK; offline gate GREEN; preflight ppl+wiring PASS,
+controls (the ceiling/floor gate) + Leg A pending re-run on g6e.2xlarge; Leg B pending; Leg C disclosed
+not-run (no PG2 curvature banks — named successor, firewall = verdict-level).
