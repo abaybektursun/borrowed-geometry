@@ -126,5 +126,10 @@ the current adjudication and teaching view are
 [`results/readiness/parallax_pi0_endpoint_artifact_p1b_v1_adjudication.json`](results/readiness/parallax_pi0_endpoint_artifact_p1b_v1_adjudication.json)
 and [`visuals/parallax_pi0_artifact_p1b_v1.svg`](visuals/parallax_pi0_artifact_p1b_v1.svg).
 
+The latest read-only primary PG1 market recheck is still NO-GO: after exact suitability and
+quarantine filtering, the literal cheapest all-region H100 was `$2.69778/h`, above the unchanged
+`$2.25/h` ceiling. No resource or claim was created; the receipt is
+[`results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json`](results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json).
+
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).

@@ -2829,3 +2829,14 @@ build and smoke, the text/VQA discovery-item manifest, and a tested real-model r
 freeze. No paid action is licensed by this result. The teaching view is
 `visuals/parallax_pi0_artifact_p1b_v1.svg`; the raw result, adjudication, and deterministic selection
 packet retain the complete evidence.
+
+## 2026-07-18 21:55 UTC — Primary PG1 market remains NO-GO at `$2.69778/h`
+
+After returning P1b to an all-paid-action-off freeze, a read-only all-region Vast query reapplied
+the exact primary PG1 v5 suitability contract and the six-machine active quarantine before price
+ordering. Three eligible H100 offers remained. The literal cheapest was H100 SXM offer `36444807`
+on machine `74835` at `$2.6977777778/h`, 19.90% above the frozen `$2.25/h` ceiling. The ceiling was
+not relaxed after observation. No full no-create receipt, claim, instance, volume, S3 write, model
+read, or GPU operation occurred; Vast remained zero. The transient refusal is banked as
+`results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json` and all paid action
+remains off.
