@@ -9,6 +9,8 @@ from infra.vast.parallax.ephemeral_s3_launch import (
     _create_arguments,
     _require_guardian_live,
     _require_worker_can_still_publish,
+    _terminal_worker_cleanup,
+    _worker_start_command,
     select_cheapest_offer,
 )
 
@@ -111,3 +113,30 @@ def test_controller_does_not_wait_for_s3_after_guardian_stops_worker():
     ):
         with pytest.raises(EphemeralLaunchError, match="terminal before S3"):
             _require_worker_can_still_publish(22)
+
+
+def test_worker_start_creates_runtime_directory_before_shell_redirection():
+    command = _worker_start_command()
+    assert command.index("mkdir -p /workspace/parallax") < command.index(">/workspace/parallax/worker.log")
+    assert "kill -0 $worker_pid" in command
+
+
+def test_released_nondurable_worker_is_stopped_and_never_destroyed():
+    row = {"actual_status": "running", "intended_status": "running"}
+    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=row), patch(
+        "infra.vast.parallax.ephemeral_s3_launch._vast"
+    ) as vast:
+        packet = _terminal_worker_cleanup(22, job_released=True, s3_durable=False)
+    assert packet["action"] == "stop_preserve"
+    vast.assert_called_once_with("stop", "instance", "22", check=False)
+
+
+def test_pre_release_or_durable_worker_is_destroyed():
+    row = {"actual_status": "running", "intended_status": "running"}
+    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=row), patch(
+        "infra.vast.parallax.ephemeral_s3_launch._vast"
+    ) as vast:
+        first = _terminal_worker_cleanup(22, job_released=False, s3_durable=False)
+        second = _terminal_worker_cleanup(23, job_released=True, s3_durable=True)
+    assert first["action"] == second["action"] == "destroy"
+    assert vast.call_count == 2

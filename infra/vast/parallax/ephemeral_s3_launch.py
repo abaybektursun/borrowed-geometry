@@ -472,6 +472,41 @@ def _destroy_best_effort(instance_id: int | None) -> None:
         _vast("destroy", "instance", str(instance_id), check=False)
 
 
+def _terminal_worker_cleanup(
+    instance_id: int | None, *, job_released: bool, s3_durable: bool
+) -> dict[str, Any]:
+    """Destroy only before release or after durability; otherwise STOP and preserve."""
+    if instance_id is None:
+        return {"action": "none", "reason": "worker_not_created"}
+    row = _show_instance(instance_id)
+    if row is None:
+        return {"action": "none", "reason": "worker_already_absent"}
+    if s3_durable or not job_released:
+        _vast("destroy", "instance", str(instance_id), check=False)
+        return {
+            "action": "destroy",
+            "reason": "S3_durable" if s3_durable else "job_not_released",
+        }
+    actual = str(row.get("actual_status") or row.get("cur_state") or "").lower()
+    intended = str(row.get("intended_status") or "").lower()
+    if actual != "stopped" and intended != "stopped":
+        _vast("stop", "instance", str(instance_id), check=False)
+    return {
+        "action": "stop_preserve",
+        "reason": "job_released_without_S3_durability",
+    }
+
+
+def _worker_start_command() -> str:
+    return (
+        "set -eu; mkdir -p /workspace/parallax; "
+        "nohup python3 /opt/parallax/ephemeral_s3_worker.py --contract "
+        "/run/parallax/worker-contract.json >/workspace/parallax/worker.log 2>&1 </dev/null & "
+        "worker_pid=$!; kill -0 $worker_pid 2>/dev/null || "
+        "test -s /workspace/parallax/terminal.json"
+    )
+
+
 def _require_worker_can_still_publish(instance_id: int) -> bool:
     """Return whether the worker is absent; fail immediately for a stopped worker."""
     row = _show_instance(instance_id)
@@ -569,6 +604,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
     terminal: dict[str, Any] | None = None
     terminal_body: bytes | None = None
     s3_proof: dict[str, Any] | None = None
+    job_released = False
     try:
         guardian_market = select_cheapest_offer(role="guardian", contract=spec["guardian"])
         guardian_create = _create_instance(
@@ -698,11 +734,14 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             remote="/run/parallax/worker-contract.json",
             content=json.dumps(worker_contract, sort_keys=True).encode("utf-8"),
         )
+        # From this point forward scratch may contain the only result.  Mark
+        # release conservatively before SSH so even a connection loss cannot
+        # make cleanup destroy unverified bytes.
+        job_released = True
         started_worker = _run(
             [
                 *worker_ssh,
-                "nohup python3 /opt/parallax/ephemeral_s3_worker.py --contract "
-                "/run/parallax/worker-contract.json >/workspace/parallax/worker.log 2>&1 </dev/null &",
+                _worker_start_command(),
             ],
             check=False,
             timeout_seconds=30,
@@ -716,7 +755,11 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             seconds=int(spec["result"]["wait_seconds"]),
         )
     finally:
-        _destroy_best_effort(worker_id)
+        _terminal_worker_cleanup(
+            worker_id,
+            job_released=job_released,
+            s3_durable=s3_proof is not None,
+        )
         _destroy_best_effort(guardian_id)
     deadline = time.monotonic() + 60
     final = _account_zero()

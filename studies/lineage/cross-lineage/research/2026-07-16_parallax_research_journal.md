@@ -1327,3 +1327,24 @@ Thirty-four focused tests, overlay validation, live `fuelos` S3 safety checks, a
 instances/volumes are GREEN. The two cheapest eligible different-machine offers are currently
 $0.0561/h and $0.0694/h; the one-shot total ceiling remains $0.04. Execution freeze v72 authorizes
 only this stock transport gate. A pass clears transport only, never H100 or science.
+
+## 2026-07-18 06:31 UTC — Stock transport gate RED; missing runtime directory named
+
+The isolated gate is RED before S3. The different-machine guardian and stock worker both reached
+running, and an independent direct SSH command succeeded on the worker. Remote inspection found no
+terminal-worker process and no files under `/workspace/parallax`; the controller later entered S3
+polling anyway, then the guardian stopped the nondurable worker at its hard deadline. S3 remained
+404 and final Vast state returned to zero instances/zero volumes. No H100, model, data, training, or
+science read occurred.
+
+The root cause is exact: the detached shell redirected `worker.log` into `/workspace/parallax`
+before that directory existed. Shell redirection failed before Python started, while the parent SSH
+shell still returned zero for the detached command. This is why removing the private-image confound
+did not produce a terminal result and why S3 itself still has no live adjudication.
+
+The correction creates the runtime directory before redirection and verifies the spawned PID. The
+audit also caught a deeper cleanup bug: the controller's unconditional `finally` DESTROY contradicted
+the worker's promised STOP-and-preserve behavior after S3 failure. Cleanup now marks release before
+SSH, DESTROYs only before release or after S3 proof, and otherwise STOPs while preserving scratch.
+Thirty-seven focused tests are GREEN, including both the command-order plant and the
+nondurable-scratch preservation plant. No further paid action is implied by this correction.

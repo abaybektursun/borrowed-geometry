@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:31:00Z",
+  "status": "RED_REMOTE_WORKER_NOT_STARTED",
+  "run_id": "parallax-ephemeral-s3-terminal-stock-gate-v1",
+  "scope": "MECHANICAL_TRANSPORT_ONLY_NO_MODEL_NO_DATA_NO_SCIENCE",
+  "one_shot_consumed": true,
+  "automatic_retry": false,
+  "observations": [
+    "guardian instance 45219225 remained live on machine 52447",
+    "stock worker instance 45219258 ran on different machine 139007",
+    "an independent direct SSH probe succeeded against the worker",
+    "remote inspection found no ephemeral_s3_worker process, worker log, job result, or terminal result",
+    "the controller nevertheless entered S3 polling because the detached shell command returned zero",
+    "the guardian stopped the nondurable worker at its hard deadline",
+    "the exact S3 terminal key remained absent with HTTP 404",
+    "final independent Vast queries returned zero instances and zero volumes"
+  ],
+  "guardian": {
+    "instance_id": 45219225,
+    "machine_id": 52447,
+    "gpu": "GTX 1660 S",
+    "dph_total": 0.05611111111111111
+  },
+  "worker": {
+    "instance_id": 45219258,
+    "machine_id": 139007,
+    "gpu": "RTX 2070",
+    "dph_total": 0.05611111111111111,
+    "direct_SSH_live": true,
+    "remote_worker_process_observed": false,
+    "remote_worker_files_observed": []
+  },
+  "diagnosis": {
+    "root_cause": "shell_redirected_worker_log_into_missing_/workspace/parallax_directory_before_Python_started",
+    "source_proof": "the launch command contained output redirection but no preceding mkdir and the remote directory/files were absent",
+    "false_success_mechanism": "a failed detached background redirection did not make the parent SSH shell return nonzero",
+    "S3_presigner_adjudicated": false,
+    "worker_self_destroy_adjudicated": false
+  },
+  "cleanup_audit": {
+    "unsafe_prior_behavior": "controller finally block destroyed every worker even after job release without S3 durability",
+    "result_loss_in_this_run": false,
+    "reason": "the worker process never started and no result existed",
+    "required_invariant": "after job release, nondurable scratch must STOP and be preserved; DESTROY is legal only before release or after S3 proof"
+  },
+  "resource_boundary": {
+    "h100_instances": 0,
+    "model_reads": 0,
+    "data_reads": 0,
+    "training_updates": 0,
+    "science_reads": 0,
+    "vast_volumes_created": 0,
+    "final_active_instances": 0,
+    "final_active_volumes": 0
+  },
+  "adjudication": "RED_INFRASTRUCTURE_GATE_NOT_A_SCIENCE_RESULT",
+  "promotion": "FORBIDDEN"
+}
