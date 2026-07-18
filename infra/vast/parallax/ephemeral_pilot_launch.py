@@ -1,4 +1,4 @@
-"""Launch one S3-durable selected-scale PG1 pilot on the cheapest eligible H100."""
+"""Launch the S3-durable PG2 seed-17 range cell on the cheapest eligible H100."""
 
 from __future__ import annotations
 
@@ -22,12 +22,11 @@ from .ephemeral_optimizer_scale_launch import (
     wait_h100_ssh,
 )
 from .ephemeral_pilot_job import (
-    DELTA_PATH,
-    FREEZE_PATH,
-    OVERLAY_IDENTITIES,
-    RUN_ID,
-    SOURCE_CONTRACT_PATH,
-    SOURCE_CONTRACT_SHA256,
+    PG2_MODEL_BYTES,
+    PG2_MODEL_NAMES,
+    PG2_OVERLAY_IDENTITIES as OVERLAY_IDENTITIES,
+    PG2_RUN_ID as RUN_ID,
+    PG2_SOURCE_CONTRACT_SHA256 as SOURCE_CONTRACT_SHA256,
     validate_contract as validate_job_contract,
 )
 from .ephemeral_pilot_worker import (
@@ -37,23 +36,28 @@ from .ephemeral_pilot_worker import (
 from .ephemeral_s3_launch import (
     BUCKET,
     REGION,
-    _account_zero,
     _aws_credentials,
     _aws_json,
     _claim,
+    _confirm_account_zero,
     _create_arguments,
-    _destroy_best_effort,
+    _finalize_lifecycle,
     _require_guardian_live,
-    _require_initial_zero,
     _stage,
-    _terminal_worker_cleanup,
+    _stage_atomic,
     _wait_remote_file,
+    _wait_remote_json_exact,
     _wait_result,
     require_s3_safety,
     select_cheapest_offer,
 )
+from .ephemeral_pg2_optimizer_scale_launch import (
+    _record_launch_state,
+    _worker_assignment,
+    _worker_assignment_ack,
+)
 from .guarded_launch import _create_instance, _run, _ssh_base, wait_ssh
-from .pilot_selected_scale_gate import validate_local as validate_selected_scale
+from .pg2_range_source_gate import validate_local as validate_range_source
 from .s3_presign_post import presign_artifact_post
 from .s3_presign_put import presign_get, presign_result_put
 
@@ -100,26 +104,33 @@ def _model_rows(root: Path, spec: dict[str, Any]) -> list[dict[str, Any]]:
     manifest = json.loads(path.read_text(encoding="utf-8"))
     rows = manifest.get("files")
     if (
-        manifest.get("status") != "FROZEN"
+        manifest.get("status") != "FROZEN_INPUT_MANIFEST"
         or manifest.get("scope") != "s3_worker_cache_hydration_only"
-        or manifest.get("expected_total_bytes") != 11_715_866_017
+        or manifest.get("lineage") != "pg2"
+        or manifest.get("role") != "supporting_fused_base"
+        or manifest.get("repo") != "google/paligemma2-3b-pt-224"
+        or manifest.get("revision") != "96eeb174da13ca1a2b247e4d0867436296c36420"
+        or manifest.get("expected_total_bytes") != PG2_MODEL_BYTES
         or manifest.get("worker_snapshot_root")
         != (
-            "/root/.cache/huggingface/hub/models--google--paligemma-3b-pt-224/"
-            "snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c"
+            "/root/.cache/huggingface/hub/models--google--paligemma2-3b-pt-224/"
+            "snapshots/96eeb174da13ca1a2b247e4d0867436296c36420"
         )
         or manifest.get("confirmation_items_read") != 0
         or manifest.get("science_items_evaluated") != 0
         or manifest.get("model_loads") != 0
         or manifest.get("gpu_work") != 0
         or not isinstance(rows, list)
-        or len(rows) != 12
+        or len(rows) != 9
     ):
-        raise PilotLaunchError("PG1 model input manifest is not exact")
+        raise PilotLaunchError("PG2 model input manifest is not exact")
     for index, row in enumerate(rows):
         _validate_input(row, label=f"model {index}")
-    if sum(int(row["bytes"]) for row in rows) != 11_715_866_017:
-        raise PilotLaunchError("PG1 model input bytes changed")
+    if (
+        {str(row.get("path", "")) for row in rows} != PG2_MODEL_NAMES
+        or sum(int(row["bytes"]) for row in rows) != PG2_MODEL_BYTES
+    ):
+        raise PilotLaunchError("PG2 model input inventory changed")
     return rows
 
 
@@ -128,13 +139,16 @@ def _overlay_rows(root: Path, spec: dict[str, Any]) -> list[dict[str, Any]]:
     receipt = json.loads(path.read_text(encoding="utf-8"))
     rows = receipt.get("objects")
     if (
-        receipt.get("status") != "GREEN_SELECTED_PILOT_OVERLAYS_S3"
+        receipt.get("status") != "GREEN_PG2_SEED17_RANGE_OVERLAYS_S3"
+        or receipt.get("run_id") != RUN_ID
+        or receipt.get("lineage") != "pg2"
+        or receipt.get("role") != "supporting"
         or receipt.get("aws_profile") != "fuelos"
         or receipt.get("region") != REGION
         or receipt.get("bucket") != BUCKET
-        or receipt.get("object_count") != 4
+        or receipt.get("object_count") != 8
         or not isinstance(rows, list)
-        or len(rows) != 4
+        or len(rows) != 8
     ):
         raise PilotLaunchError("pilot overlay receipt is not exact")
     observed = {}
@@ -199,13 +213,13 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if (
         spec.get("status") != "FROZEN_ONE_SHOT_BEFORE_H100"
         or spec.get("program") != "parallax"
-        or spec.get("scope") != "pg1_selected_scale_nonpromotion_pilot"
+        or spec.get("scope") != "pg2_supporting_seed17_nonpromotion_range_screen"
         or spec.get("provider") != "vast.ai"
         or spec.get("run_id") != RUN_ID
         or spec.get("one_shot_authorization", {}).get("id") != RUN_ID
         or spec.get("automatic_paid_retry") is not False
     ):
-        raise PilotLaunchError("pilot launch escapes its one-shot primary scope")
+        raise PilotLaunchError("PG2 range launch escapes its one-shot supporting scope")
     if spec.get("authorization") != {
         "paid_pilot": True,
         "h100": True,
@@ -215,7 +229,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "training": True,
         "confirmation": False,
         "promotion": False,
-        "PG2": False,
+        "PG2": True,
         "broad_run": False,
         "science_claim": False,
     }:
@@ -227,7 +241,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "bucket": BUCKET,
         "vast_persistent_volumes": "FORBIDDEN",
         "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
-        "maximum_ephemeral_scratch_gb": 1000,
+        "ephemeral_scratch_gb": 80,
     }:
         raise PilotLaunchError("pilot storage boundary changed")
     if spec.get("worker_image") != RUNTIME_IMAGE:
@@ -239,7 +253,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         or worker.get("launch_mode") != "managed_template_private_runtime"
         or worker.get("image") != RUNTIME_IMAGE
         or worker.get("template_hash") != RUNTIME_TEMPLATE
-        or not 1 <= int(worker.get("disk_gb", 0)) <= 1000
+        or int(worker.get("disk_gb", 0)) != 80
         or int(worker.get("minimum_gpu_ram_mb", 0)) != 80000
         or int(worker.get("hard_destroy_seconds", 0)) > 1200
     ):
@@ -290,15 +304,16 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         _resolve_bound(root, row, label=f"bound artifact {label}")
     for label, row in spec.get("implementation", {}).items():
         _resolve_bound(root, row, label=f"implementation {label}")
-    validate_selected_scale(root)
+    validate_range_source(root)
     _model_rows(root, spec)
     _overlay_rows(root, spec)
     _bundle(root, spec)
     require_machine_quarantine(root, spec)
     if not isinstance(spec.get("invariants"), list) or set(spec["invariants"]) != {
-        "primary_pg1_pi_only",
-        "exactly_one_scientific_config_diff_selected_LR_1e-5",
-        "same_task_split_items_seed_adapter_steps_snapshots_thresholds",
+        "supporting_pg2_only_not_primary_chain",
+        "PG2_LR_1e-5_selected_independently_not_imported_from_PG1",
+        "same_scientific_task_split_items_seed_adapter_steps_snapshots_thresholds_as_PG1_seed17",
+        "raw_cross_generation_objective_comparison_forbidden",
         "confirmation_reads_zero",
         "nonpromotion",
         "no_automatic_retry",
@@ -307,6 +322,9 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "artifact_archive_durable_before_destroy",
         "archive_not_durable_stops_GPU_and_preserves_scratch",
         "controller_HEAD_exact_archive_and_terminal_versions",
+        "guardian_acknowledges_exact_worker_ID_before_H100_SSH",
+        "known_instance_cleanup_and_account_zero_each_require_three_observations",
+        "exact_80_GB_disposable_scratch_no_blanket_allowance",
     }:
         raise PilotLaunchError("pilot invariants changed")
     return spec
@@ -318,7 +336,7 @@ def validate_execution_freeze(
     freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
     if (
         freeze.get("schema_version") != 1
-        or freeze.get("status") != "FROZEN_ONE_SHOT_PG1_SELECTED_PILOT"
+        or freeze.get("status") != "FROZEN_ONE_SHOT_PG2_SEED17_RANGE_AFTER_NO_CREATE_GREEN"
         or freeze.get("run_id") != RUN_ID
         or freeze.get("automatic_paid_retry") is not False
         or freeze.get("authorization")
@@ -332,7 +350,7 @@ def validate_execution_freeze(
             "training": True,
             "confirmation": False,
             "promotion": False,
-            "PG2": False,
+            "PG2": True,
             "broad_run": False,
             "automatic_retry": False,
         }
@@ -340,7 +358,7 @@ def validate_execution_freeze(
         != str(spec_path.resolve().relative_to(root.resolve()))
         or freeze.get("launch_spec", {}).get("sha256") != sha256_file(spec_path)
     ):
-        raise PilotLaunchError("pilot paid execution freeze is absent or not exact")
+        raise PilotLaunchError("PG2 range paid execution freeze is absent or not exact")
     no_create_path = _resolve_bound(
         root, freeze.get("no_create_rehearsal", {}), label="paid no-create rehearsal"
     )
@@ -474,7 +492,7 @@ def _job_contract(
             "durable_provider": "amazon_s3",
             "vast_persistent_volumes": "FORBIDDEN",
             "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
-            "maximum_ephemeral_scratch_gb": 1000,
+            "ephemeral_scratch_gb": 80,
             "aws_credentials_on_worker": False,
         },
         "model": model,
@@ -486,17 +504,17 @@ def _job_contract(
             "source_root": "/workspace/parallax/source",
             "bundle_path": "/workspace/parallax/input/source.tar.gz",
             "snapshot_root": (
-                "/root/.cache/huggingface/hub/models--google--paligemma-3b-pt-224/"
-                "snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c"
+                "/root/.cache/huggingface/hub/models--google--paligemma2-3b-pt-224/"
+                "snapshots/96eeb174da13ca1a2b247e4d0867436296c36420"
             ),
             "preflight_output": "/workspace/parallax/preflight.json",
             "pilot_output_dir": (
                 "/workspace/parallax/source/studies/lineage/cross-lineage/results/"
-                "parallax_training_pilot_cell_v2_selected_scale"
+                "parallax_training_range_screen_pg2_seed17_v1"
             ),
             "figure_output": (
                 "/workspace/parallax/source/studies/lineage/cross-lineage/results/"
-                "parallax_training_pilot_cell_v2_selected_scale/pilot.svg"
+                "parallax_training_range_screen_pg2_seed17_v1/pilot.svg"
             ),
             "manifest_output": "/workspace/parallax/artifact-manifest.json",
             "archive_output": "/workspace/parallax/artifacts.tar",
@@ -504,7 +522,7 @@ def _job_contract(
         },
         "bounds": spec["job"]["bounds"],
         "firewall": {
-            "primary_lineage_only": True,
+            "supporting_lineage_only": True,
             "confirmation_manifest_present": False,
             "confirmation_images_present": False,
             "train_items": 96,
@@ -584,11 +602,18 @@ def _artifact_head(proof: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _launch_state_path(root: Path, spec: dict[str, Any]) -> Path:
+    output = Path(str(spec.get("output_receipt", {}).get("path", "")))
+    if output.is_absolute() or not output.parts or ".." in output.parts:
+        raise PilotLaunchError("PG2 range launch-state path is unsafe")
+    return root / output.parent / "launch-state.json"
+
+
 def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     spec = validate_spec(root, spec_path)
     validate_execution_freeze(root, spec_path, freeze_path, spec)
     quarantine = require_machine_quarantine(root, spec)
-    initial = _require_initial_zero()
+    initial = _confirm_account_zero(seconds=10, poll_seconds=0.2)
     s3_safety = require_s3_safety()
     model_rows = _model_rows(root, spec)
     overlay_rows = _overlay_rows(root, spec)
@@ -612,20 +637,47 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     artifact_s3_proof: dict[str, Any] | None = None
     job_released = False
     cleanup: dict[str, Any] | None = None
+    launch_state_path = _launch_state_path(root, spec)
+    state: dict[str, Any] = {
+        "schema_version": 1,
+        "run_id": RUN_ID,
+        "status": "ACTIVE",
+        "phase": "CLAIMED_BEFORE_PAID_MUTATION",
+        "guardian_instance_id": None,
+        "worker_instance_id": None,
+        "guardian_offer": None,
+        "worker_offer": None,
+        "guardian_exact_worker_ID_acknowledged": False,
+        "job_released": False,
+        "s3_durable": False,
+        "failure": None,
+        "cleanup": None,
+        "automatic_retry": False,
+    }
+
+    def record(phase: str, **updates: Any) -> None:
+        state.update(updates)
+        state["phase"] = phase
+        _record_launch_state(launch_state_path, state)
+
+    record("CLAIMED_BEFORE_PAID_MUTATION")
     started = time.monotonic()
     try:
         guardian_market = select_cheapest_offer(role="guardian", contract=spec["guardian"])
+        record("GUARDIAN_SELECTED", guardian_offer=guardian_market["selected"])
         guardian_create = _create_instance(
             int(guardian_market["selected"]["id"]),
             _create_arguments(role="guardian", spec=spec, run_id=RUN_ID),
         )
         guardian_id = int(guardian_create["new_contract"])
+        record("GUARDIAN_CREATED", guardian_instance_id=guardian_id)
         guardian_row = wait_ssh(
             guardian_id,
             key_path,
             timeout_seconds=int(spec["guardian"]["bootstrap_seconds"]),
         )
         guardian_ssh = _ssh_base(guardian_row, key_path)
+        record("GUARDIAN_SSH_REACHED")
         guardian_contract = _guardian_contract(spec, run_id=RUN_ID, instance_id=guardian_id)
         _stage(
             guardian_ssh,
@@ -661,17 +713,37 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             raise PilotLaunchError("pilot guardian process did not start")
         _wait_remote_file(guardian_ssh, guardian_contract["armed_path"])
         _require_guardian_live(guardian_id)
+        record("GUARDIAN_ARMED_AND_LIVE")
 
         worker_market = select_cheapest_h100_offer(
             spec["worker"],
             quarantined_machine_ids=set(quarantine["active_machine_ids"]),
             excluded_machine_ids={int(guardian_market["selected"]["machine_id"])},
         )
+        record("H100_SELECTED", worker_offer=worker_market["selected"])
         worker_create = _create_instance(
             int(worker_market["selected"]["id"]),
             _create_arguments(role="worker", spec=spec, run_id=RUN_ID),
         )
         worker_id = int(worker_create["new_contract"])
+        record("H100_CREATED", worker_instance_id=worker_id)
+        assignment = _worker_assignment(run_id=RUN_ID, worker_id=worker_id)
+        _stage_atomic(
+            guardian_ssh,
+            remote=guardian_contract["worker_assignment_path"],
+            content=json.dumps(assignment, sort_keys=True).encode("utf-8"),
+        )
+        expected_ack = _worker_assignment_ack(run_id=RUN_ID, worker_id=worker_id)
+        _wait_remote_json_exact(
+            guardian_ssh,
+            guardian_contract["worker_assignment_ack_path"],
+            expected_ack,
+        )
+        _require_guardian_live(guardian_id)
+        record(
+            "GUARDIAN_EXACT_WORKER_ID_ACKNOWLEDGED",
+            guardian_exact_worker_ID_acknowledged=True,
+        )
         worker_row = wait_h100_ssh(
             worker_id,
             key_path,
@@ -681,6 +753,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         )
         _require_guardian_live(guardian_id)
         worker_ssh = _ssh_base(worker_row, key_path)
+        record("H100_SSH_REACHED")
         credentials = _aws_credentials()
         now = datetime.now(timezone.utc)
         model = [_signed(row, credentials, now) for row in model_rows]
@@ -720,6 +793,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         validate_job_contract(input_contract)
         validate_worker_contract(worker_contract)
 
+        record("STAGING_WORKER_CONTROL_FILES")
         staged = {
             "/opt/parallax/ephemeral_s3_worker.py": "infra/vast/parallax/ephemeral_s3_worker.py",
             "/opt/parallax/ephemeral_optimizer_scale_job.py": (
@@ -760,6 +834,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         artifact_post.clear()
         worker_contract.clear()
         job_released = True
+        record("JOB_RELEASED", job_released=True)
         start_worker = _run(
             [*worker_ssh, _pilot_worker_start_command()],
             check=False,
@@ -778,27 +853,51 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         )
         if isinstance(worker_artifact, dict):
             artifact_s3_proof = _artifact_head(worker_artifact)
+        if artifact_s3_proof is not None and terminal_s3_proof is not None:
+            record("S3_DURABLE", s3_durable=True)
+    except Exception as error:
+        state["failure"] = {
+            "type": type(error).__name__,
+            "message": str(error)[:500],
+            "phase": state["phase"],
+        }
+        state["status"] = "FAILED_BEFORE_OR_DURING_JOB"
+        _record_launch_state(launch_state_path, state)
+        raise
     finally:
-        cleanup = _terminal_worker_cleanup(
-            worker_id,
-            job_released=job_released,
-            s3_durable=artifact_s3_proof is not None,
-        )
-        _destroy_best_effort(guardian_id)
+        try:
+            cleanup = _finalize_lifecycle(
+                worker_id=worker_id,
+                guardian_id=guardian_id,
+                job_released=job_released,
+                s3_durable=(
+                    artifact_s3_proof is not None and terminal_s3_proof is not None
+                ),
+            )
+        except Exception as cleanup_error:
+            state["status"] = "CLEANUP_CONFIRMATION_FAILED"
+            state["cleanup"] = {
+                "error_type": type(cleanup_error).__name__,
+                "message": str(cleanup_error)[:500],
+            }
+            _record_launch_state(launch_state_path, state)
+            raise
+        else:
+            state["cleanup"] = cleanup
+            state["status"] = (
+                "CLEANED_AFTER_FAILURE"
+                if state["failure"]
+                else "CLEANED_AFTER_S3_DURABILITY"
+            )
+            state["phase"] = "TERMINAL_CLEANUP_CONFIRMED"
+            _record_launch_state(launch_state_path, state)
 
     if terminal is None or terminal_body is None or terminal_s3_proof is None:
         raise PilotLaunchError("pilot terminal result is absent")
     mechanical_green = (
         terminal.get("status") == "GREEN_JOB_TERMINAL" and artifact_s3_proof is not None
     )
-    deadline = time.monotonic() + 90
-    final = _account_zero()
-    if mechanical_green:
-        while (final["active_instances"] or final["active_volumes"]) and time.monotonic() < deadline:
-            time.sleep(1)
-            final = _account_zero()
-        if final["active_instances"] or final["active_volumes"]:
-            raise PilotLaunchError("green pilot terminal account-zero proof failed")
+    final = _confirm_account_zero(seconds=45)
     job_payload = terminal.get("job", {}).get("result", {}).get("payload", {})
     packet = {
         "schema_version": 1,
@@ -807,7 +906,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         "run_id": RUN_ID,
         "provider": "vast.ai",
         "durable_provider": "amazon_s3",
-        "scope": "PG1_SELECTED_SCALE_MECHANICAL_NONPROMOTION",
+        "scope": "PG2_SUPPORTING_SEED17_RANGE_MECHANICAL_NONPROMOTION",
         "initial_account": initial,
         "s3_safety": s3_safety,
         "input_proof": input_proof,
@@ -822,10 +921,14 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         "artifact_s3_proof": artifact_s3_proof,
         "terminal_s3_proof": terminal_s3_proof,
         "cleanup": cleanup,
+        "launch_state": {
+            "path": launch_state_path.resolve().relative_to(root.resolve()).as_posix(),
+            "sha256": sha256_file(launch_state_path),
+        },
         "terminal_account": final,
         "wall_seconds": time.monotonic() - started,
         "automatic_retry": False,
-        "promotion_boundary": "ONE_PRIMARY_MECHANICAL_PILOT_NO_PROMOTION_PG2_OR_BROAD_RUN",
+        "promotion_boundary": "ONE_SUPPORTING_PG2_RANGE_SCREEN_NO_PROMOTION_PRIMARY_CHAIN_OR_BROAD_RUN",
     }
     output_relative = Path(str(spec["output_receipt"].get("path", "")))
     if output_relative.is_absolute() or not output_relative.parts or ".." in output_relative.parts:

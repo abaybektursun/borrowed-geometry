@@ -1,4 +1,4 @@
-"""Exercise the entire selected-pilot launch construction with zero mutation."""
+"""Exercise the entire PG2 seed-17 range launch construction with zero mutation."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .artifacts import atomic_json, sha256_file
-from .ephemeral_pilot_job import RUN_ID, validate_contract as validate_job_contract
+from .ephemeral_pilot_job import PG2_RUN_ID as RUN_ID, validate_contract as validate_job_contract
 from .ephemeral_pilot_launch import (
     _bundle,
     _job_contract,
@@ -25,13 +25,13 @@ from .ephemeral_pilot_launch import (
 )
 from .ephemeral_pilot_worker import validate_contract as validate_worker_contract
 from .ephemeral_s3_launch import (
-    _account_zero,
     _aws_credentials,
+    _confirm_account_zero,
     _create_arguments,
     require_s3_safety,
     select_cheapest_offer,
 )
-from .pilot_selected_scale_gate import validate_local as validate_selected_scale
+from .pg2_range_source_gate import validate_local as validate_range_source
 from .s3_post_upload import validate_contract as validate_post_contract
 from .s3_presign_post import presign_artifact_post
 from .s3_presign_put import presign_result_put
@@ -76,11 +76,9 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
     if output.exists():
         raise PilotNoCreateError("pilot no-create receipt already exists")
     spec = validate_spec(root, spec_path)
-    initial = _account_zero()
-    if initial["active_instances"] or initial["active_volumes"]:
-        raise PilotNoCreateError("pilot no-create rehearsal requires an empty Vast account")
+    initial = _confirm_account_zero(seconds=10, poll_seconds=0.2)
     safety = require_s3_safety()
-    selected = validate_selected_scale(root)
+    selected = validate_range_source(root)
     claim = _claim_absent(root, spec)
     _require_result_absent(spec["artifact"]["key"])
     _require_result_absent(spec["result"]["key"])
@@ -159,9 +157,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
     artifact_post.clear()
     worker_contract.clear()
 
-    terminal = _account_zero()
-    if terminal != initial:
-        raise PilotNoCreateError("Vast state changed during no-create rehearsal")
+    terminal = _confirm_account_zero(seconds=10, poll_seconds=0.2)
     packet = {
         "schema_version": 1,
         "created_utc": datetime.now(timezone.utc).isoformat(),
@@ -172,7 +168,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
             "path": str(spec_path.relative_to(root)),
             "sha256": sha256_file(spec_path),
         },
-        "selected_scale_gate": selected,
+        "range_source_gate": selected,
         "initial_account": initial,
         "terminal_account": terminal,
         "s3_safety": safety,
@@ -185,7 +181,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
         "guardian_construction": guardian_construction,
         "worker_construction": worker_construction,
         "contract_validation": {
-            "pilot_job_with_17_exact_versioned_inputs": "GREEN_EXACT",
+            "range_job_with_18_exact_versioned_inputs": "GREEN_EXACT",
             "artifact_POST_exact_key_size_encryption_checksum": "GREEN_EXACT",
             "terminal_worker_exact_lifecycle": "GREEN_EXACT",
             "secrets_or_urls_persisted": False,
@@ -201,7 +197,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
         "automatic_retry": False,
         "paid_authorization": False,
         "next_boundary": "A_SEPARATE_EXECUTION_FREEZE_MUST_BIND_THIS_EXACT_RECEIPT_AND_GREEN_PLANTS",
-        "promotion_boundary": "NO_CREATE_REHEARSAL_ONLY_NO_PAID_SCIENCE_OR_PROMOTION_AUTHORIZATION",
+        "promotion_boundary": "PG2_SUPPORTING_NO_CREATE_ONLY_NO_PAID_SCIENCE_PRIMARY_CHAIN_OR_PROMOTION_AUTHORIZATION",
     }
     atomic_json(output, packet)
     return packet

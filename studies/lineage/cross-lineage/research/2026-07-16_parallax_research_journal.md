@@ -2089,3 +2089,35 @@ must freeze the exact request from measured peak use plus 30% contingency; an un
 request is forbidden. The current seed-17 range-cell class remains exactly 80 GB, not 1 TB. The
 last H100 run demonstrates the distinction: durable inputs and its terminal lived in S3, Vast
 ephemeral storage cost `$0.003`, and the run ended at zero instances and zero volumes.
+
+## 2026-07-18 14:02 UTC — PG2 seed-17 infrastructure closed; exact 80 GB scratch, zero-create green
+
+The supporting PG2 seed-17 range screen now reuses the exact PG1 scientific cell rather than a
+cloned implementation. A fail-closed parity gate proves the task, selected items, prompts,
+normalization, rank-4/alpha-8 adapter, seed 17, batch/update schedule, snapshots, mechanical
+thresholds, and required outputs are identical. The checkpoint, Gemma generation, supporting role,
+independent optimizer evidence, and result namespace remain separate. PG2's `1e-5` endpoint is
+bound to its own optimizer run; PG1's answer is not imported, raw objectives cannot be compared,
+and this screen cannot promote or join the primary SigLIP+Gemma1→PG1→π0 causal chain.
+
+Eight tiny source overlays are now content-addressed in private versioned S3. The worker accepts
+only nine exact PG2 checkpoint objects, the proven 155-entry no-confirmation source bundle, and
+those eight overlays. Two shared scientific files may replace their older bundled versions only
+after the old bytes match registered hashes and the new download has independently verified, then
+the replacement is atomic. The complete control-plane suite is 357/357, including explicit plants
+for a 1 TB request, wrong-lineage model, imported optimizer, confirmation read, non-atomic source
+replacement, missing exact-worker-ID guardian acknowledgement, and incomplete repeated cleanup.
+
+The full zero-create rehearsal is green. It HEAD-verified 18 immutable S3 inputs totaling
+`6,112,185,468` bytes, proved both output keys and the one-shot claim absent, built exact 10 GB
+guardian and 80 GB H100 disposable-disk arguments with no volume flag, and observed three
+consecutive zero-instance/zero-volume account states at both ends. Mutation was zero instances,
+volumes, claims, S3 writes, downloads, and GPU operations. The read-only cheapest eligible H100
+observation was an H100 SXM on machine `138989` at `$1.8579259/h`; it was not rented.
+
+Freeze v95 authorizes only that one tested PG2 seed-17 range screen. The already-live-proven
+lifecycle is embedded in the actual launcher: an armed guardian must acknowledge the exact worker
+instance ID before H100 SSH, results and the artifact archive must become immutable S3 versions,
+and cleanup requires three known-instance absences plus three whole-account-zero observations.
+No persistent Vast storage exists, no blanket scratch allowance remains, and no paid action or
+automatic retry occurred while closing this infrastructure package.

@@ -292,8 +292,10 @@ def test_consumed_pg2_v2_refuses_post_stage_retry_implementation_drift() -> None
         launch.validate_spec(ROOT, LAUNCH_SPEC_V2)
 
 
-def test_fresh_pg2_v3_is_exact_and_binds_both_pre_science_incidents() -> None:
-    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
+def test_consumed_pg2_v3_refuses_current_program_spec_drift_but_keeps_incident_bindings() -> None:
+    with pytest.raises(launch.PG2OptimizerLaunchError, match="research_spec hash mismatch"):
+        launch.validate_spec(ROOT, LAUNCH_SPEC)
+    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
     assert spec["run_id"] == launch.EXPECTED_RUN_ID
     assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
     assert spec["bound_artifacts"]["v1_void_incident"]["sha256"] == (

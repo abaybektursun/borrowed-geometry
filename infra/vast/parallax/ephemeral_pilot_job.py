@@ -1,4 +1,4 @@
-"""Run one selected-scale PG1 pilot and durably publish its artifact archive."""
+"""Run one frozen fused-base range cell and publish its archive to S3."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ except ModuleNotFoundError:  # Imported through the repository package in plante
 
 
 RUN_ID = "parallax-pg1-selected-scale-pilot-s3-v1"
+PG2_RUN_ID = "parallax-pg2-seed17-range-s3-v1"
 SOURCE_CONTRACT_PATH = (
     "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v3.json"
 )
@@ -40,6 +41,96 @@ OVERLAY_IDENTITIES = {
     CONFIG_PATH: CONFIG_SHA256,
     FREEZE_PATH: FREEZE_SHA256,
     DELTA_PATH: DELTA_SHA256,
+}
+PG2_SOURCE_CONTRACT_PATH = (
+    "studies/lineage/cross-lineage/config/"
+    "parallax_training_range_source_contract_pg2_seed17_v1.json"
+)
+PG2_SOURCE_CONTRACT_SHA256 = "ca418820257f07c1fa6b0f58e7f497f4535011536f5993fc959c21e4281772e4"
+PG2_CONFIG_PATH = (
+    "studies/lineage/cross-lineage/config/"
+    "parallax_training_range_screen_pg2_seed17_v1.yaml"
+)
+PG2_CONFIG_SHA256 = "435a57522066854486302617a0b3d5eb2d2d68bf597d57f9627cb0d02d1775b4"
+PG2_FREEZE_PATH = "studies/lineage/cross-lineage/config/parallax_execution_freeze_v94.json"
+PG2_FREEZE_SHA256 = "b06a673be72a86680a5e03347b36f2aa52c5658ea3cc6e2ba8ae51688f77e2f7"
+PG2_PARITY_PATH = (
+    "studies/lineage/cross-lineage/results/readiness/"
+    "parallax_pg2_seed17_range_parity_v1.json"
+)
+PG2_PARITY_SHA256 = "e57c57ebc90456f8ac7cb5b8eb829e4a1c09e78c2e20ad6e477bb1be1e2b127f"
+PG2_OPTIMIZER_PATH = (
+    "studies/lineage/cross-lineage/results/readiness/"
+    "parallax_pg2_optimizer_scale_s3_v3_adjudication.json"
+)
+PG2_OPTIMIZER_SHA256 = "97e4e17140acd7d9b4b7ac4dd96ff5f51888ce561c70dd5fe987270d89d16a1d"
+PG2_MODEL_MANIFEST_PATH = (
+    "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json"
+)
+PG2_MODEL_MANIFEST_SHA256 = "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"
+PILOT_CELL_PATH = "infra/vast/parallax/training_pilot_cell.py"
+PILOT_CELL_SHA256 = "63fe9c3c732bb131e8da5a3da36d6cdfed1650443f932130d04169ac8d59860b"
+PILOT_PREFLIGHT_PATH = "infra/vast/parallax/training_pilot_preflight.py"
+PILOT_PREFLIGHT_SHA256 = "e4ef0a4aac0c5252c444ef2d6ffc22cf97f4813fbbcb9d3835840b885a717f34"
+PG2_OVERLAY_IDENTITIES = {
+    PG2_SOURCE_CONTRACT_PATH: PG2_SOURCE_CONTRACT_SHA256,
+    PG2_CONFIG_PATH: PG2_CONFIG_SHA256,
+    PG2_FREEZE_PATH: PG2_FREEZE_SHA256,
+    PG2_PARITY_PATH: PG2_PARITY_SHA256,
+    PG2_OPTIMIZER_PATH: PG2_OPTIMIZER_SHA256,
+    PG2_MODEL_MANIFEST_PATH: PG2_MODEL_MANIFEST_SHA256,
+    PILOT_CELL_PATH: PILOT_CELL_SHA256,
+    PILOT_PREFLIGHT_PATH: PILOT_PREFLIGHT_SHA256,
+}
+PG2_REPLACED_BUNDLE_IDENTITIES = {
+    PILOT_CELL_PATH: "f76cdb4973dfe628accf28b1b2181600cbe13bd75ddfb226fc580d1cb4a3d927",
+    PILOT_PREFLIGHT_PATH: "66a1ea1153d42613d0d99fa3fa4c332ba875951b54bd7f8a28f3cbb33fbc47d8",
+}
+PG2_MODEL_NAMES = {
+    "config.json",
+    "generation_config.json",
+    "model-00001-of-00002.safetensors",
+    "model-00002-of-00002.safetensors",
+    "model.safetensors.index.json",
+    "preprocessor_config.json",
+    "special_tokens_map.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+}
+PG2_MODEL_BYTES = 6_099_504_596
+RUN_PROFILES = {
+    RUN_ID: {
+        "source_contract_path": SOURCE_CONTRACT_PATH,
+        "source_contract_sha256": SOURCE_CONTRACT_SHA256,
+        "config_path": CONFIG_PATH,
+        "overlay_identities": OVERLAY_IDENTITIES,
+        "replacement_identities": {},
+        "source_artifacts": 35,
+        "model_files": base.EXPECTED_MODEL_FILES,
+        "model_names": base.EXPECTED_MODEL_NAMES,
+        "model_bytes": base.EXPECTED_MODEL_BYTES,
+        "lineage": "pg1_pi",
+        "role": "primary",
+        "lineage_firewall": "primary_lineage_only",
+        "scratch_gb": 80,
+        "scientific_config_diff_count": 1,
+    },
+    PG2_RUN_ID: {
+        "source_contract_path": PG2_SOURCE_CONTRACT_PATH,
+        "source_contract_sha256": PG2_SOURCE_CONTRACT_SHA256,
+        "config_path": PG2_CONFIG_PATH,
+        "overlay_identities": PG2_OVERLAY_IDENTITIES,
+        "replacement_identities": PG2_REPLACED_BUNDLE_IDENTITIES,
+        "source_artifacts": 24,
+        "model_files": 9,
+        "model_names": PG2_MODEL_NAMES,
+        "model_bytes": PG2_MODEL_BYTES,
+        "lineage": "pg2",
+        "role": "supporting",
+        "lineage_firewall": "supporting_lineage_only",
+        "scratch_gb": 80,
+        "scientific_config_diff_count": 0,
+    },
 }
 EXPECTED_SNAPSHOTS = [0, 1, 2, 4, 8, 16]
 
@@ -97,9 +188,11 @@ def _validate_bundle(bundle: dict[str, Any]) -> None:
         raise PilotJobError("pilot task image inventory changed")
 
 
-def _validate_overlays(rows: object) -> list[dict[str, Any]]:
-    if not isinstance(rows, list) or len(rows) != 4:
-        raise PilotJobError("pilot must bind four exact source overlays")
+def _validate_overlays(
+    rows: object, *, identities: dict[str, str]
+) -> list[dict[str, Any]]:
+    if not isinstance(rows, list) or len(rows) != len(identities):
+        raise PilotJobError("range cell must bind every exact source overlay")
     observed: dict[str, str] = {}
     for row in rows:
         if not isinstance(row, dict):
@@ -112,20 +205,22 @@ def _validate_overlays(rows: object) -> list[dict[str, Any]]:
         if path in observed:
             raise PilotJobError("pilot overlay destination is duplicated")
         observed[path] = str(row["sha256"])
-    if observed != OVERLAY_IDENTITIES:
-        raise PilotJobError("pilot overlay identities changed")
+    if observed != identities:
+        raise PilotJobError("range-cell overlay identities changed")
     return rows
 
 
 def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
+    run_id = str(contract.get("run_id", ""))
+    profile = RUN_PROFILES.get(run_id)
     if (
         contract.get("schema_version") != 1
         or contract.get("status") != "FROZEN_H100_SELECTED_PILOT_JOB"
         or contract.get("stage") != "training_artifact_rehearsal"
         or contract.get("provider") != "vast.ai"
-        or contract.get("run_id") != RUN_ID
+        or profile is None
     ):
-        raise PilotJobError("pilot job contract is not exact frozen schema v1")
+        raise PilotJobError("range-cell job contract is not exact frozen schema v1")
     instance_id = contract.get("instance_id")
     if not isinstance(instance_id, int) or instance_id <= 0:
         raise PilotJobError("pilot job instance ID is absent")
@@ -133,14 +228,14 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
         "durable_provider": "amazon_s3",
         "vast_persistent_volumes": "FORBIDDEN",
         "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
-        "maximum_ephemeral_scratch_gb": 1000,
+        "ephemeral_scratch_gb": profile["scratch_gb"],
         "aws_credentials_on_worker": False,
     }:
-        raise PilotJobError("pilot storage contract is not S3-only")
+        raise PilotJobError("range-cell storage contract is not exact S3-only scratch")
 
     model = contract.get("model")
-    if not isinstance(model, list) or len(model) != base.EXPECTED_MODEL_FILES:
-        raise PilotJobError("pilot must bind all twelve PG1 model files")
+    if not isinstance(model, list) or len(model) != profile["model_files"]:
+        raise PilotJobError("range cell must bind every model file")
     names: set[str] = set()
     for row in model:
         base._validate_object(row, kind="model")
@@ -148,10 +243,15 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
         if relative.is_absolute() or ".." in relative.parts or len(relative.parts) != 1:
             raise PilotJobError("pilot model filename escapes the snapshot root")
         names.add(str(relative))
-    if names != base.EXPECTED_MODEL_NAMES or sum(int(row["bytes"]) for row in model) != base.EXPECTED_MODEL_BYTES:
-        raise PilotJobError("pilot PG1 model inventory changed")
+    if (
+        names != profile["model_names"]
+        or sum(int(row["bytes"]) for row in model) != profile["model_bytes"]
+    ):
+        raise PilotJobError("range-cell model inventory changed")
     _validate_bundle(contract.get("bundle", {}))
-    _validate_overlays(contract.get("overlays"))
+    _validate_overlays(
+        contract.get("overlays"), identities=profile["overlay_identities"]
+    )
 
     paths = contract.get("paths", {})
     _absolute(paths.get("runtime_root"), prefix="/workspace/parallax", label="runtime root")
@@ -165,8 +265,8 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
     _absolute(paths.get("archive_output"), prefix="/workspace/parallax/", label="archive output")
     _absolute(paths.get("final_output"), prefix="/workspace/parallax/", label="final output")
 
-    if contract.get("source_contract_sha256") != SOURCE_CONTRACT_SHA256:
-        raise PilotJobError("pilot source contract hash changed")
+    if contract.get("source_contract_sha256") != profile["source_contract_sha256"]:
+        raise PilotJobError("range-cell source contract hash changed")
     if contract.get("bounds") != {
         "parallel_downloads": 3,
         "download_timeout_seconds": 600,
@@ -178,7 +278,7 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
     }:
         raise PilotJobError("pilot execution bounds changed")
     if contract.get("firewall") != {
-        "primary_lineage_only": True,
+        profile["lineage_firewall"]: True,
         "confirmation_manifest_present": False,
         "confirmation_images_present": False,
         "train_items": 96,
@@ -187,18 +287,35 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
         "promotion_eligible": False,
         "automatic_retry": False,
     }:
-        raise PilotJobError("pilot data/science firewall changed")
+        raise PilotJobError("range-cell data/science firewall changed")
     return contract
 
 
 def _download_overlays(contract: dict[str, Any]) -> dict[str, Any]:
     source = Path(contract["paths"]["source_root"])
+    profile = RUN_PROFILES[str(contract["run_id"])]
+    replacements = profile["replacement_identities"]
     records = []
     for row in sorted(contract["overlays"], key=lambda value: str(value["path"])):
         destination = source / str(row["path"])
-        if destination.exists():
-            raise PilotJobError(f"overlay would replace a bundled file: {row['path']}")
-        records.append(base._download(row, destination))
+        old_digest = replacements.get(str(row["path"]))
+        if old_digest is None:
+            if destination.exists():
+                raise PilotJobError(f"overlay would replace a bundled file: {row['path']}")
+            records.append(base._download(row, destination))
+            continue
+        if not destination.is_file() or base.sha256_file(destination) != old_digest:
+            raise PilotJobError(f"registered bundled replacement base changed: {row['path']}")
+        replacement = destination.with_name(f".{destination.name}.registered-overlay")
+        record = base._download(row, replacement)
+        if base.sha256_file(destination) != old_digest:
+            replacement.unlink(missing_ok=True)
+            raise PilotJobError(f"bundled replacement changed during download: {row['path']}")
+        os.replace(replacement, destination)
+        record["path"] = str(destination)
+        record["registered_replacement"] = True
+        record["replaced_sha256"] = old_digest
+        records.append(record)
     return {
         "status": "GREEN_EXACT_VERSIONED_OVERLAYS",
         "objects": len(records),
@@ -209,9 +326,10 @@ def _download_overlays(contract: dict[str, Any]) -> dict[str, Any]:
 
 def _verify_source(contract: dict[str, Any]) -> dict[str, Any]:
     source = Path(contract["paths"]["source_root"])
-    source_contract_path = source / SOURCE_CONTRACT_PATH
-    if base.sha256_file(source_contract_path) != SOURCE_CONTRACT_SHA256:
-        raise PilotJobError("selected pilot source contract is not exact")
+    profile = RUN_PROFILES[str(contract["run_id"])]
+    source_contract_path = source / str(profile["source_contract_path"])
+    if base.sha256_file(source_contract_path) != profile["source_contract_sha256"]:
+        raise PilotJobError("selected range-cell source contract is not exact")
     source_contract = json.loads(source_contract_path.read_text(encoding="utf-8"))
     if (
         source_contract.get("status") != "FROZEN"
@@ -221,9 +339,9 @@ def _verify_source(contract: dict[str, Any]) -> dict[str, Any]:
         or source_contract.get("destination", {}).get("vast_persistent_storage")
         != "FORBIDDEN"
         or source_contract.get("destination", {}).get("archive_key")
-        != f"parallax/results/{RUN_ID}/artifacts.tar"
+        != f"parallax/results/{contract['run_id']}/artifacts.tar"
     ):
-        raise PilotJobError("selected pilot source contract escapes its S3-only boundary")
+        raise PilotJobError("selected range source contract escapes its S3-only boundary")
     verified = 0
     for name, row in source_contract.get("artifacts", {}).items():
         relative = PurePosixPath(str(row.get("path", "")))
@@ -233,22 +351,23 @@ def _verify_source(contract: dict[str, Any]) -> dict[str, Any]:
         if not path.is_file() or base.sha256_file(path) != row.get("sha256"):
             raise PilotJobError(f"selected source artifact hash mismatch: {name}")
         verified += 1
-    if verified != 35:
+    if verified != profile["source_artifacts"]:
         raise PilotJobError("selected source artifact count changed")
     return {
         "status": "GREEN_EXACT_SELECTED_PILOT_SOURCE",
-        "source_contract_sha256": SOURCE_CONTRACT_SHA256,
+        "source_contract_sha256": profile["source_contract_sha256"],
         "verified_artifacts": verified,
         "learning_rate": 0.00001,
-        "scientific_config_diff_count": 1,
+        "scientific_config_diff_count": profile["scientific_config_diff_count"],
     }
 
 
 def _run_science(contract: dict[str, Any]) -> dict[str, Any]:
     source = Path(contract["paths"]["source_root"])
+    profile = RUN_PROFILES[str(contract["run_id"])]
     cache_root = Path(contract["paths"]["snapshot_root"]).parents[2]
     task_root = source / base.EXPECTED_TASK_ROOT
-    source_contract = source / SOURCE_CONTRACT_PATH
+    source_contract = source / str(profile["source_contract_path"])
     environment = base._runtime_environment(source)
     preflight_output = Path(contract["paths"]["preflight_output"])
     pilot_output = Path(contract["paths"]["pilot_output_dir"])
@@ -298,7 +417,7 @@ def _run_science(contract: dict[str, Any]) -> dict[str, Any]:
         "--matrix",
         str(source / "studies/lineage/cross-lineage/config/parallax_matrix.yaml"),
         "--config",
-        str(source / CONFIG_PATH),
+        str(source / str(profile["config_path"])),
         "--cache-root",
         str(cache_root),
         "--task-root",
@@ -313,14 +432,14 @@ def _run_science(contract: dict[str, Any]) -> dict[str, Any]:
         cwd=source,
         environment=environment,
         timeout=int(contract["bounds"]["pilot_timeout_seconds"]),
-        label="selected-scale PG1 pilot",
+        label=f"selected-scale {profile['lineage']} range cell",
     )
     pilot_json = pilot_output / "pilot.json"
     pilot = json.loads(pilot_json.read_text(encoding="utf-8"))
     if (
         pilot.get("status") != "GREEN_MECHANICAL_EXECUTION"
-        or pilot.get("lineage") != "pg1_pi"
-        or pilot.get("role") != "primary"
+        or pilot.get("lineage") != profile["lineage"]
+        or pilot.get("role") != profile["role"]
         or pilot.get("label") != "PILOT_MECHANICAL_NOT_PROMOTION_ELIGIBLE"
         or int(pilot.get("confirmation_items_read", -1)) != 0
         or pilot.get("frozen_parameter_bytes_exact") is not True
@@ -408,7 +527,7 @@ def _build_archive(contract: dict[str, Any], execution: dict[str, Any]) -> dict[
     manifest = {
         "schema_version": 1,
         "status": "GREEN_EXACT_PILOT_ARTIFACT_MANIFEST",
-        "run_id": RUN_ID,
+        "run_id": contract["run_id"],
         "created_utc": execution["pilot"]["created_utc"],
         "entries": rows,
         "entry_count": len(rows),
@@ -459,10 +578,11 @@ def _build_archive(contract: dict[str, Any], execution: dict[str, Any]) -> dict[
 def run(input_contract_path: Path, artifact_post_path: Path) -> dict[str, Any]:
     raw = json.loads(input_contract_path.read_text(encoding="utf-8"))
     contract = validate_contract(raw)
+    run_id = str(contract["run_id"])
     post_contract = upload.validate_contract(
         json.loads(artifact_post_path.read_text(encoding="utf-8"))
     )
-    if post_contract["run_id"] != RUN_ID:
+    if post_contract["run_id"] != run_id:
         raise PilotJobError("artifact POST run identity changed")
     final_output = Path(contract["paths"]["final_output"])
     if final_output.exists():
@@ -506,7 +626,7 @@ def run(input_contract_path: Path, artifact_post_path: Path) -> dict[str, Any]:
         "schema_version": 1,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": "GREEN_SELECTED_PILOT_ARCHIVE_DURABLE",
-        "run_id": RUN_ID,
+        "run_id": run_id,
         "stage": "training_artifact_rehearsal",
         "pilot": execution.pop("pilot"),
         "artifact_proof": artifact_proof,

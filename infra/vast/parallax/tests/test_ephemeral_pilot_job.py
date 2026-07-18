@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[4]
 HYDRATION = ROOT / (
     "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json"
 )
+PG2_HYDRATION = ROOT / (
+    "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json"
+)
 BUNDLE_RECEIPT = ROOT / (
     "studies/lineage/cross-lineage/results/readiness/"
     "parallax_training_optimizer_scale_transfer_v1/receipt.json"
@@ -70,7 +73,7 @@ def _contract() -> dict[str, object]:
             "durable_provider": "amazon_s3",
             "vast_persistent_volumes": "FORBIDDEN",
             "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
-            "maximum_ephemeral_scratch_gb": 1000,
+            "ephemeral_scratch_gb": 80,
             "aws_credentials_on_worker": False,
         },
         "model": model,
@@ -114,9 +117,98 @@ def _contract() -> dict[str, object]:
     }
 
 
+def _pg2_contract() -> dict[str, object]:
+    contract = copy.deepcopy(_contract())
+    hydration = json.loads(PG2_HYDRATION.read_text(encoding="utf-8"))
+    contract["run_id"] = job.PG2_RUN_ID
+    contract["model"] = [{**row, "url": _url(row)} for row in hydration["files"]]
+    contract["overlays"] = []
+    for path, digest in job.PG2_OVERLAY_IDENTITIES.items():
+        source = ROOT / path
+        row = {
+            "bucket": job.base.BUCKET,
+            "region": job.base.REGION,
+            "key": f"parallax/input-staging/sha256/{digest}/{source.name}",
+            "version_id": f"version-{source.name}",
+            "bytes": source.stat().st_size,
+            "sha256": digest,
+            "path": path,
+        }
+        row["url"] = _url(row)
+        contract["overlays"].append(row)
+    contract["source_contract_sha256"] = job.PG2_SOURCE_CONTRACT_SHA256
+    contract["paths"]["snapshot_root"] = hydration["worker_snapshot_root"]
+    contract["firewall"] = {
+        "supporting_lineage_only": True,
+        "confirmation_manifest_present": False,
+        "confirmation_images_present": False,
+        "train_items": 96,
+        "discovery_items": 24,
+        "confirmation_items_read": 0,
+        "promotion_eligible": False,
+        "automatic_retry": False,
+    }
+    return contract
+
+
 def test_pilot_job_accepts_exact_selected_scale_s3_contract() -> None:
     contract = _contract()
     assert job.validate_contract(contract) is contract
+
+
+def test_pilot_job_accepts_exact_pg2_seed17_s3_contract() -> None:
+    contract = _pg2_contract()
+    assert job.validate_contract(contract) is contract
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda row: row["storage"].update(ephemeral_scratch_gb=1000),
+        lambda row: row["firewall"].update(supporting_lineage_only=False),
+        lambda row: row.update(model=copy.deepcopy(_contract()["model"])),
+        lambda row: row["overlays"].pop(),
+    ],
+)
+def test_pg2_job_refuses_blanket_scratch_lineage_model_or_overlay_drift(mutation) -> None:
+    contract = _pg2_contract()
+    mutation(contract)
+    with pytest.raises((job.PilotJobError, job.base.OptimizerJobError)):
+        job.validate_contract(contract)
+
+
+def test_pg2_registered_replacements_are_exact_and_atomic(monkeypatch, tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    relative = next(iter(job.PG2_REPLACED_BUNDLE_IDENTITIES))
+    destination = source / relative
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(b"old-bundled-source")
+    old_digest = job.PG2_REPLACED_BUNDLE_IDENTITIES[relative]
+    row = {
+        "path": relative,
+        "bytes": 3,
+        "sha256": job.PG2_OVERLAY_IDENTITIES[relative],
+    }
+
+    def digest(path: Path) -> str:
+        if path == destination and path.read_bytes() == b"old-bundled-source":
+            return old_digest
+        return job.PG2_OVERLAY_IDENTITIES[relative]
+
+    def download(_row, path: Path):
+        assert path.name.endswith(".registered-overlay")
+        path.write_bytes(b"new")
+        return {"path": str(path), "bytes": 3, "sha256": row["sha256"], "version_id": "v"}
+
+    monkeypatch.setattr(job.base, "sha256_file", digest)
+    monkeypatch.setattr(job.base, "_download", download)
+    result = job._download_overlays(
+        {"run_id": job.PG2_RUN_ID, "paths": {"source_root": str(source)}, "overlays": [row]}
+    )
+    assert destination.read_bytes() == b"new"
+    assert result["records"][0]["registered_replacement"] is True
+    assert result["records"][0]["replaced_sha256"] == old_digest
 
 
 @pytest.mark.parametrize(
