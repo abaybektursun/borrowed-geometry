@@ -201,6 +201,38 @@ CURVATURE-SPECIFIC training-time removability lever (the practical knob Leg A's 
 power) → potentially IFF-clearing. If random-penalty ALSO collapses n\* → the steering is generic and the
 curvature claim retracts to H_bystander-at-training-time. **Verdict withheld until the control lands.**
 
-**Status flags (last):** Leg A INSUFFICIENT-primary (frozen); Leg B curvature-penalty H_steerable (n\*
-669→3 preserved gain) — **specificity control (random penalty) IN FLIGHT**; Leg C disclosed not-run;
-result doc / figures F5 / index pending the control.
+## E7 — closeout: the specificity control REFUTES curvature-specificity → H_lever killed
+
+The matched **random-subspace penalty** control (fulcrum_legb_random, GO):
+
+| λ | random: gain / footprint / n\* | (curvature, for comparison) |
+|---|---|---|
+| 0 | 0.186 / 0.341 / 669.5 | 0.186 / 0.341 / 669.5 |
+| 0.01 | 0.134 / 0.341 / **1.0** | 0.175 / 0.327 / 4.8 |
+| 0.1 | 0.144 / 0.341 / **1.0** | 0.175 / 0.265 / 1.0 |
+
+**The random penalty collapses n\* 669→1 just as fast as curvature** — so the training-time n\*-lever is
+**GENERIC, not curvature-specific**. Penalizing ANY r=679/CERT8 subspace concentrates the update into a
+low-rank object; the curvature footprint is not the special causal handle. (It differs only in leaving vs
+lowering the footprint it targets, and in a gentler gain cost −6% vs −25%, consistent with the task
+gradient living in energy not curvature — CLEAVE R4; not an aux-magnitude-matched comparison, so
+suggestive only.)
+
+**FINAL disposition.** FULCRUM's H_lever (curvature footprint is a causal lever on removability) is the
+elegant, useful hypothesis-to-kill — and it is **killed** by the union of two arms: the test-time causal
+test is structurally unpowerable on the R1-safe subspace (Leg A INSUFFICIENT, the movable⊥high-n\*
+obstruction), and the training-time n\*-lever is generic (Leg B specificity). QUORUM's ρ=0.65 stays a
+**correlation, not a causal curvature lever** — the RATION→STENCIL→CLEAVE "Q is diagnostic, not
+prescriptive" verdict extended into the interventional and training-time regimes. **IFF-bar NOT cleared**
+(diagnostic); the reusable products are the feasibility bound + the two confounds + the generic-training
+result. This is a clean truth-landing: the prediction landed ELSEWHERE than the favourite, and the
+process reported it.
+
+**Named successors:** a full-coverage curvature intervention (R1 blocks a reproducible curvature subspace
+beyond 8 layers at low rank); a depth-not-rank-matched null (breaking the rank-match so random can follow
+curv's depth, trading the matched-magnitude control); an aux-magnitude-matched penalty control (to sharpen
+the gain-cost efficiency observation); Leg C cross-model (needs PG2 curvature banking).
+
+**Status flags (final):** offline GREEN; all instrument gates green; Leg A INSUFFICIENT-primary (frozen);
+Leg B + random control DONE (n\*-lever generic); H_lever killed; result doc + §11 grid + figures F1–F5 +
+RESEARCH_INDEX + README ledger updated; Leg C disclosed not-run. FULCRUM DONE.
