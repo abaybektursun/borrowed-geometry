@@ -117,9 +117,9 @@ The π0 P1/P1b static contract is now exact. The robot-control alias resolves to
 `RECORD` identities; exact live source wiring proves ten ordered task IDs in each of four suites;
 and both normalization sidecars decode to the same 90 finite tensors. No upstream source commit is
 invented—the wheel is the runtime identity—and the checkpoint remains an instrument control, not a
-primary-lineage edge. The deterministic P2 discovery task, donor instruction, and hash-derived
-seeds are frozen, but P2 is still locked on S3 model inputs, a transitive runtime build, text/VQA
-discovery items, and the real-model runner. Raw P1 and P1b evidence is under
+primary-lineage edge. The deterministic P2 robot task, donor instruction, and hash-derived seeds are
+frozen. Exact S3 model inputs are now green; P2 remains locked on a transitive runtime build,
+text/VQA discovery items, and the real-model runner. Raw P1 and P1b evidence is under
 [`results/parallax_pi0_endpoint_metadata_p1_v2`](results/parallax_pi0_endpoint_metadata_p1_v2/) and
 [`results/parallax_pi0_endpoint_artifact_p1b_v1`](results/parallax_pi0_endpoint_artifact_p1b_v1/);
 the current adjudication and teaching view are
@@ -131,21 +131,25 @@ quarantine filtering, the literal cheapest all-region H100 was `$2.69778/h`, abo
 `$2.25/h` ceiling. No resource or claim was created; the receipt is
 [`results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json`](results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json).
 
-The π0 P2 model-input staging path is now fully inert-rehearsed. The exact two-snapshot inventory is
-13 files / 21,017,202,151 bytes, the current durable candidates are absent, and neither surviving
-runtime is LIBERO-complete. The staging worker uses sequential cloud-only transfer, managed
-multipart upload for the two files above S3's 5 GB single-request ceiling, exact immutable-version
-full-body readback and SHA-256, encrypted/versioned S3, external reaper-before-release, immediate
-shutdown, and no IAM mutation or credential. Focused tests are 20/20, the complete suite is
-586/586, and the live no-create pass is green at `$0.0084/h` CPU spot with zero source bodies and
-whole-account zero. The audit, inert spec, plants, and no-create receipt are
+The π0 P2 model inputs are now exact and durable: 13 immutable S3 versions / 21,017,202,151 bytes.
+The one-shot CPU worker validated all frozen source identities, used managed multipart upload for
+the 14.0 GB and 7.0 GB weights, deleted source scratch, downloaded every exact S3 version in full,
+and proved the same 21,017,202,151 bytes by SHA-256 recovery. A separate 13-version audit passed;
+the prefix has zero delete markers and zero incomplete multipart uploads. The worker shut down
+immediately, AWS and Vast returned to zero, no GPU/model/simulator/output was touched, and compute
+was approximately `$0.00331` (`$0.00931` including the whole frozen root-disk upper bound). The
+input audit, spec, plants, no-create, raw result, independent recomputation, and adjudication are
 [`results/readiness/parallax_pi0_p2_dependency_inventory_audit_v1.json`](results/readiness/parallax_pi0_p2_dependency_inventory_audit_v1.json),
 [`config/parallax_pi0_p2_model_s3_stage_v1.json`](config/parallax_pi0_p2_model_s3_stage_v1.json),
 [`results/readiness/parallax_pi0_p2_model_stage_planted_tests_v1.json`](results/readiness/parallax_pi0_p2_model_stage_planted_tests_v1.json),
+[`results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json`](results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json),
+[`results/parallax_pi0_p2_model_s3_stage_v1`](results/parallax_pi0_p2_model_s3_stage_v1/),
+[`results/readiness/parallax_pi0_p2_model_stage_v1_independent_recomputation.json`](results/readiness/parallax_pi0_p2_model_stage_v1_independent_recomputation.json),
 and
-[`results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json`](results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json).
-No model body, model load, simulator, GPU, or scientific item has been read, and paid staging still
-requires a separately committed hash-bound one-shot freeze.
+[`results/readiness/parallax_pi0_p2_model_stage_v1_adjudication.json`](results/readiness/parallax_pi0_p2_model_stage_v1_adjudication.json).
+This is input readiness only. P2 is still locked on the exact π0+LIBERO runtime, text/VQA manifest,
+real-model runner, non-H100 rehearsal, and a separate execution freeze. The current teaching view
+is [`visuals/parallax_pi0_staging_gate_v1.svg`](visuals/parallax_pi0_staging_gate_v1.svg).
 
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).

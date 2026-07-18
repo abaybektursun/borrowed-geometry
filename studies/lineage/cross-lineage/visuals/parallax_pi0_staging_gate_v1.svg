@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
-  <title id="title">PARALLAX pi0 model staging gate</title>
-  <desc id="desc">A visual explanation of the exact 21 gigabyte pi0 input inventory, the five gigabyte S3 trap caught before transfer, the corrected sequential multipart and immutable-version readback pipeline, and the remaining runtime and P2 locks.</desc>
+  <title id="title">PARALLAX pi0 model inputs durable</title>
+  <desc id="desc">A visual explanation of the exact 21 gigabyte pi0 input inventory, the five gigabyte S3 trap caught before transfer, the completed sequential multipart and immutable-version readback pipeline, and the remaining runtime and P2 locks.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#07121f"/>
@@ -43,8 +43,8 @@
   <circle cx="120" cy="850" r="260" fill="#123946" opacity="0.20"/>
 
   <text x="70" y="62" class="eyebrow">PARALLAX · PRIMARY ENDPOINT PREREQUISITE</text>
-  <text x="70" y="112" class="title">π0 model staging: readiness is green, transfer is still locked</text>
-  <text x="70" y="151" class="subtitle">The important result is not “an uploader exists.” It is that every byte now has an identity, a bounded path, and a recovery proof.</text>
+  <text x="70" y="112" class="title">π0 model inputs are durable; endpoint science is still locked</text>
+  <text x="70" y="151" class="subtitle">Every byte now has an identity, an immutable S3 version, and a full-body recovery proof—not merely an upload receipt.</text>
 
   <g filter="url(#shadow)">
     <rect x="70" y="190" width="380" height="278" rx="20" fill="#0d1c2d" stroke="#29415d"/>
@@ -115,7 +115,7 @@
   <g filter="url(#shadow)">
     <rect x="70" y="500" width="1460" height="154" rx="20" fill="#0d1c2d" stroke="#29415d"/>
   </g>
-  <text x="98" y="538" class="card-title">Four independent “don’t waste compute” mechanisms</text>
+  <text x="98" y="538" class="card-title">Four independent “don’t waste compute” mechanisms — all fired correctly</text>
   <g>
     <rect x="98" y="558" width="325" height="67" rx="12" fill="#10283a"/>
     <text x="118" y="582" class="metric-label">BEFORE CREATE</text>
@@ -138,18 +138,18 @@
     <rect x="70" y="686" width="930" height="150" rx="20" fill="#0d2b28" stroke="#2b796b"/>
   </g>
   <rect x="98" y="710" width="190" height="30" rx="15" fill="url(#green)"/>
-  <text x="119" y="731" class="pill" fill="#06211b">READINESS GREEN</text>
-  <text x="98" y="774" class="metric">20 / 20 focused · 586 / 586 full suite</text>
-  <text x="98" y="808" class="body">Live no-create: 13/13 HEAD · $0.0084/h · S3 safe · whole-account zero</text>
+  <text x="119" y="731" class="pill" fill="#06211b">INPUTS GREEN</text>
+  <text x="98" y="774" class="metric">13 versions · 21.017 GB · 42.034 GB proven I/O</text>
+  <text x="98" y="808" class="body">23m37s CPU · compute ≈ $0.00331 · exact readback · whole-account zero</text>
 
   <g filter="url(#shadow)">
     <rect x="1020" y="686" width="510" height="150" rx="20" fill="#2c2515" stroke="#8a6b24"/>
   </g>
   <rect x="1048" y="710" width="190" height="30" rx="15" fill="url(#amber)"/>
   <text x="1075" y="731" class="pill" fill="#2a1d02">SCIENCE LOCKED</text>
-  <text x="1048" y="774" class="card-title">Next: hash-bound one-shot freeze</text>
-  <text x="1048" y="802" class="body">Then exact runtime build + smoke</text>
+  <text x="1048" y="774" class="card-title">Next: exact π0 + LIBERO runtime</text>
+  <text x="1048" y="802" class="body">Cloud lock → build → mechanical smoke</text>
   <text x="1048" y="826" class="body">Then P2 runner rehearsal — no H100 yet</text>
 
-  <text x="70" y="873" class="mono">Boundary: staging readiness ≠ model range ≠ endpoint science · Primary: SigLIP + Gemma-1 → PaliGemma-1 → π0</text>
+  <text x="70" y="873" class="mono">Boundary: durable bytes ≠ runnable environment ≠ model range ≠ endpoint science · Primary: SigLIP + Gemma-1 → PaliGemma-1 → π0</text>
 </svg>

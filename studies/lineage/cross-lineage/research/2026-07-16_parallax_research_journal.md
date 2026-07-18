@@ -2887,3 +2887,39 @@ matches the exact prefix without IAM mutation, EC2 construction DryRun passes, A
 both zero, and `t3a.small` spot is `$0.0084/h` under the frozen ceiling. This is staging readiness,
 not a model or scientific result. All paid action remains off until a separately hash-bound
 one-shot freeze is committed.
+
+## 2026-07-18 23:05 UTC — Exact π0 inputs survive scratch destruction; model bytes are no longer the blocker
+
+Freeze v127 released one spot `t3a.small` at `$0.0084/h`. The independent EventBridge reaper was
+armed before the instance-bound release, and the payload processed exactly one file at a time on a
+30 GB encrypted delete-on-terminate root. All 13 frozen source identities passed: seven direct
+SHA-256/LFS SHA-256 rows and six regular Git-blob SHA-1 rows. The two large objects used managed
+multipart upload exactly as designed: `pi0_base/model.safetensors` is 14,005,618,584 bytes with a
+1,670-part composite service checksum; the LIBERO-control weight is 7,011,548,640 bytes with 836
+parts. Eleven small objects have full-object S3 SHA-256 service checksums.
+
+The durability result does not rest on those service checksums. After every upload, the worker
+deleted its source scratch, downloaded the exact immutable S3 `VersionId` in full, recomputed the
+full-body SHA-256, and deleted that readback scratch before continuing. It therefore read exactly
+21,017,202,151 public source bytes and exactly 21,017,202,151 S3 recovery bytes. A fresh independent
+controller audit then compared the frozen spec, worker receipt, and controller receipt as sets and
+made 13 new version-pinned `HeadObject` calls. All version IDs, sizes, encryption, source-revision
+metadata, content SHA metadata, and S3 service checksums matched. The model prefix contains exactly
+13 immutable versions, 21,017,202,151 bytes, zero delete markers, and zero incomplete multipart
+uploads.
+
+The durable receipt landed at 22:59:43 UTC. The worker shut down immediately, the controller
+confirmed termination, removed the reaper, and proved zero active PARALLAX AWS instances,
+schedules, or tagged volumes plus zero Vast instances and volumes. Controller wall time was
+1,417.04 seconds. Observed compute is approximately `$0.003306`; compute plus the entire frozen
+root-disk upper bound is `$0.009306`, below the `$0.03` one-shot envelope. No model was loaded, no
+simulator was started, no GPU existed, no endpoint or confirmation output was read, no laptop model
+byte moved, and no retry occurred.
+
+The honest result is `GREEN_PI0_P2_MODEL_INPUTS_DURABLE_RUNTIME_AND_RUNNER_STILL_LOCKED`. The exact
+`pi0_base` endpoint is now a reproducible primary-lineage input. The exact LIBERO checkpoint is now
+a reproducible mechanical control, still not a primary-lineage edge. This is not text range, robot
+range, preservation, transfer, or behavior. P2 remains locked on an exact π0+`hf-libero 0.1.4`
+runtime build and smoke, the text/VQA discovery manifest, the real-model runner, a non-H100
+rehearsal, and a separate execution freeze. The updated teaching view is
+`visuals/parallax_pi0_staging_gate_v1.svg`.
