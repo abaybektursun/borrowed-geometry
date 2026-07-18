@@ -138,3 +138,36 @@ have contaminated the secondary result.
 Running: the GPU preflight (ppl anchor, swap-shell wiring on a real donor, the positive control
 end-to-end on the real forward) and the Arm-0 census (CPU, downloading the 18 FT checkpoints to census
 the write onto Σ vs Q — the SPECTER-#5 closer).
+
+---
+
+## Entry 4 — 2026-07-17 · preflight confounds fixed; wiring is exact
+
+The GPU preflight surfaced three defects (all mine, all before any primary number):
+
+**Wiring is exact.** Installing a real donor's (`cococap`) full ΔW through the swap-shell reproduces its
+CARRY gain to **rel 2.6%** (install **+0.785** vs CARRY **+0.765**); ppl anchor rel **2.6e-07**. The
+necessary-rank instrument installs capabilities faithfully.
+
+**Bug 1 — the injected rank-1 was behaviourally weak.** At scale 6 the injection changed `cococap`'s
+CIDEr by 0.004 (< MIN_GAIN_FULL). Fixed: read the positive control on **textvqa** (per-item accuracy,
+sensitive) and search a geometric scale ladder for the first that clears MIN_GAIN_FULL.
+
+**Bug 2 — Arm-0's FT download dropped mid-stream** (`RemoteProtocolError`, 5GB truncated). Transient
+network, not a bug: `ft_decoder_sd` now retries up to 4× (resumes from cache) and re-RAISES on the last
+attempt (fail-loud, never hidden). Arm-0 is also sharded 3-ways so a single flaky download isolates.
+
+**Bug 3 — the positive control scored its "base" on the DONOR.** This is the sharp one, and the
+diagnostic caught it precisely: the sweep reported the injection **fully removed at r=d**
+(`removedE=1.000`) while retention stayed **0.989** and never crossed → n*=2048, `fired=False`. The
+cause was not the instrument — it was that `pos_base_res` was scored with the *wiring test's donor still
+installed* (no `reset()` between the stages), so retention measured
+`(score_base − score_donor)/(score_injection − score_donor)` — a ~constant nonsense that cannot cross
+ρ_break. Fixed: `reset()` before scoring the positive-control base. With a clean base reference, a
+rank-1-in-energy injection reverts to base at r=1 (`gain_off = 0` ⇒ retention 0 ⇒ **n*=1**). Arm-1 was
+never affected — it scores `base_res` *after* `reset()` per capability (verified before relaunch).
+
+The lesson is the CLEAVE one restated: `removedE=1.000` with `retention=0.989` is a contradiction that
+*cannot* come from the projection (which was provably correct) — so the fault had to be in the
+**reference** the readout differenced against. Reading the diagnostic instead of the headline found it
+in one pass.
