@@ -2534,3 +2534,33 @@ A fresh v2 launch packet and no-create receipt repeat the 27 immutable S3 HEADs 
 observations. The focused primary suite is 34/34 and the complete suite is 480/480. Freeze v113 is
 the only live one-shot authority; it retains every v112 storage, lineage, durability, teardown, and
 nonpromotion boundary while binding the worker-independent overlay inventory.
+
+## 2026-07-18 19:17 UTC — The provider voids the one-shot before a single science byte moves
+
+Freeze v113 selected the fresh literal-cheapest eligible all-region worker: H100 SXM instance
+`45254936` on machine `58747` in Taiwan at listed total rate `$2.10472/h`, with exactly 80 GB
+disposable scratch and no Vast volume. Guardian `45254904` in Poland cost `$0.05252/h` and
+acknowledged that exact worker ID before H100 SSH was attempted. The worker downloaded the private
+runtime layer but remained in Vast's `loading`/checksum-verification state. It never entered provider
+`running`, so there were zero SSH attempts after running. At the frozen 600-second bootstrap bound,
+the controller declared a provider failure rather than extending an idle booking.
+
+This is a clean pre-science VOID, not a failed experiment. The job was never released. Zero signed
+model URLs left the controller; zero model objects or bytes were downloaded; zero processor calls,
+model loads, task reads, training steps, GPU science operations, confirmation reads, or science
+artifacts occurred. The entire S3 result prefix has zero versions and zero delete markers. The PG1
+primary outcome remains unseen.
+
+The failure-finally path destroyed both known IDs with no reissued request. Three consecutive
+known-instance absences and a separate three-observation whole-account audit show zero instances and
+zero volumes. The consumed v2 claim prevents accidental reuse and automatic retry remains false.
+The provider invoice query was still empty at adjudication. Charging both listed rates over the full
+observed wall intervals gives a deliberately conservative upper bound of `$0.36775`; actual cost may
+be lower because the H100 never left provider loading.
+
+Machine `58747` is now a quarantine candidate for `provider_bootstrap_timeout_before_running`.
+Freeze v114 returns every paid action OFF and forbids a same-machine retry. Any new attempt requires
+a new quarantine artifact, launch spec, absent claim, live no-create rehearsal, complete planted
+suite, and separate one-shot freeze. The exact v3 registry now excludes `58747`; three planted
+postmortem tests pass and the complete suite is `483/483`. The teaching view is
+`visuals/parallax_pg1_provider_void_v1.svg`.

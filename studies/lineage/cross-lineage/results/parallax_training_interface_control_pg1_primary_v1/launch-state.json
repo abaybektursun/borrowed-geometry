@@ -1,0 +1,66 @@
+{
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "destroy",
+    "confirmation": {
+      "consecutive_absences": 3,
+      "instance_ids": [
+        45254904,
+        45254936
+      ],
+      "reissued_destroy_requests": 0,
+      "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    },
+    "reason": "job_not_released"
+  },
+  "failure": {
+    "message": "instance 45254936 never accepted SSH before provider bootstrap timeout; attempts=0; last_error=instance never entered running state",
+    "phase": "GUARDIAN_EXACT_WORKER_ID_ACKNOWLEDGED",
+    "type": "LifecycleError"
+  },
+  "guardian_exact_worker_ID_acknowledged": true,
+  "guardian_instance_id": 45254904,
+  "guardian_offer": {
+    "cuda_max_good": 12.4,
+    "dph_total": 0.05251851851851852,
+    "geolocation": "Poland, PL",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 34537432,
+    "inet_down": 912.4,
+    "inet_up": 926.6,
+    "machine_id": 27182,
+    "reliability": 0.993334,
+    "verification": "verified"
+  },
+  "job_released": false,
+  "phase": "TERMINAL_CLEANUP_CONFIRMED",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "s3_durable": false,
+  "schema_version": 1,
+  "status": "CLEANED_AFTER_FAILURE",
+  "updated_utc": "2026-07-18T19:13:39.388176+00:00",
+  "worker_instance_id": 45254936,
+  "worker_offer": {
+    "cpu_cores_effective": 12.0,
+    "cpu_ram": 193222,
+    "cuda_max_good": 13.0,
+    "direct_port_count": 98,
+    "disk_bw": 2787.0,
+    "disk_space": 250.0,
+    "dph_total": 2.104722847378511,
+    "duration": 12885514.37823844,
+    "geolocation": "Taiwan, TW",
+    "gpu_name": "H100 SXM",
+    "gpu_ram": 81559,
+    "id": 40189743,
+    "inet_down": 541.4,
+    "inet_up": 466.0,
+    "machine_id": 58747,
+    "num_gpus": 1,
+    "reliability": 0.9984726,
+    "static_ip": true,
+    "storage_cost": 0.92,
+    "verification": "verified"
+  }
+}

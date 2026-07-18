@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T19:16:00Z",
+  "status": "VOID_PROVIDER_BOOTSTRAP_BEFORE_JOB_RELEASE",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "scientific_outcome": "UNSEEN",
+  "reason": "selected H100 never entered provider running state or accepted SSH before the frozen 600-second bootstrap timeout",
+  "launch_state": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1/launch-state.json",
+    "sha256": "5d3ac751dc596506ac6ac07275bec3aa5f3bce71500b091ef84082fab60ca245",
+    "status": "CLEANED_AFTER_FAILURE",
+    "phase": "TERMINAL_CLEANUP_CONFIRMED"
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_primary_interface_control_s3_v2.json",
+    "sha256": "c24fd6a0a05401b02e45edfb7f31775bea8922cfdc9e45fcdd3cfa4884a3b4b9",
+    "status": "CLAIMED_BEFORE_PAID_MUTATION",
+    "consumed": true,
+    "automatic_retry": false
+  },
+  "guardian": {
+    "instance_id": 45254904,
+    "machine_id": 27182,
+    "gpu_name": "RTX 3060",
+    "geolocation": "Poland, PL",
+    "listed_dph_total": 0.05251851851851852,
+    "exact_worker_id_acknowledged": true
+  },
+  "worker": {
+    "instance_id": 45254936,
+    "offer_id": 40189743,
+    "machine_id": 58747,
+    "gpu_name": "H100 SXM",
+    "gpu_ram_mb": 81559,
+    "geolocation": "Taiwan, TW",
+    "listed_dph_total": 2.104722847378511,
+    "vast_persistent_volume": false,
+    "disposable_scratch_gb": 80,
+    "last_provider_status": "loading_after_layer_download_checksum_verification",
+    "ssh_attempts_after_running": 0,
+    "quarantine_recommended": true,
+    "quarantine_reason": "provider_bootstrap_timeout_before_running"
+  },
+  "firewall": {
+    "job_released": false,
+    "signed_model_urls_released": 0,
+    "model_objects_downloaded": 0,
+    "model_bytes_downloaded": 0,
+    "model_loads": 0,
+    "processor_calls_repeated": 0,
+    "train_items_read": 0,
+    "discovery_items_read": 0,
+    "confirmation_items_read": 0,
+    "training_steps": 0,
+    "gpu_science_operations": 0,
+    "science_artifacts_expected": false
+  },
+  "s3_result_prefix": {
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "prefix": "parallax/results/parallax-pg1-primary-interface-s3-v1/",
+    "versions": 0,
+    "delete_markers": 0,
+    "status": "GREEN_ABSENT_AS_EXPECTED_BEFORE_JOB_RELEASE"
+  },
+  "cleanup": {
+    "action": "destroy",
+    "reason": "job_not_released",
+    "known_instance_ids": [45254904, 45254936],
+    "known_instance_consecutive_absences": 3,
+    "independent_account_zero_consecutive_observations": 3,
+    "active_instances": 0,
+    "active_volumes": 0,
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED"
+  },
+  "cost": {
+    "worker_wall_seconds_upper_bound": 612.8927614688873,
+    "guardian_wall_seconds_upper_bound": 645.6116509437561,
+    "worker_listed_rate_upper_bound_usd": 0.35832483279346533,
+    "guardian_listed_rate_upper_bound_usd": 0.009418490957183603,
+    "combined_listed_rate_upper_bound_usd": 0.36774332375064894,
+    "provider_invoice_query_at_adjudication": [],
+    "exact_invoice_status": "PENDING_OR_ZERO_DURING_PROVIDER_LOADING"
+  },
+  "next_boundary": {
+    "automatic_paid_retry": false,
+    "same_machine_retry": "FORBIDDEN",
+    "required_before_any_new_paid_attempt": [
+      "quarantine Vast machine 58747",
+      "fresh launch spec and absent one-shot claim",
+      "fresh live no-create rehearsal",
+      "fresh complete planted suite",
+      "fresh separate one-shot execution freeze"
+    ]
+  },
+  "claim_boundary": "PROVIDER_VOID_ONLY_NO_SCIENCE_RESULT_OR_EVIDENCE_ABOUT_THE_REGISTERED_HYPOTHESIS"
+}
