@@ -2757,3 +2757,36 @@ automatic retry is forbidden. Freeze v121 turns every paid action off. The corre
 widen or mutate the shared role: a fresh v2 packet must use the already-authorized
 `parallax/cloud-builder/*` namespace, add an explicit role-policy/key compatibility gate to the
 no-create path, rerun every plant, and obtain a separate one-shot freeze.
+
+## 2026-07-18 21:18 UTC — P1 v2 closes the alias and distribution, then stops at provenance
+
+The corrected v2 role/key gate passed live without mutating IAM. Its one-shot spot CPU left the
+release wait, made nine allowlisted requests totaling 143,372 bytes, durably uploaded result,
+checksum manifest, log, and terminal status, and was terminated after 111 seconds. The controller
+read every small output back, recomputed the result/spec/probe hashes, checked S3 encryption and
+version IDs, deleted the reaper, and proved AWS and Vast zero. It read zero model, checkpoint
+sidecar, Python distribution, dataset, simulator, container, or archive bodies.
+
+The official checkpoint alias is now exact:
+`lerobot/pi0_libero_finetuned_v044@45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f`, with a nine-file
+manifest and a 7,011,579,889-byte known total. This checkpoint remains an instrument control only;
+it is not part of the primary PG1→π0 causal lineage. The exact pinned LeRobot source declares
+`hf-libero>=0.1.4,<0.2.0`; PyPI exposes exactly one compatible non-yanked release, so the frozen
+selection rule lands on `hf-libero 0.1.4`, wheel size 3,169,084 bytes and SHA-256
+`207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27`. The pinned LeRobot static
+source also verifies camera order, observation dimensions and state fields, 7-D action bounds,
+suite horizons, reset mechanics, and success aggregation with zero missing evidence needles.
+
+P1 does not get rounded up to green. The official `lerobot-libero` tag API returned the exact empty
+list `[]`; there is no tag tying version 0.1.4 to a Git commit, and without inspecting the exact
+wheel we do not yet own runtime task-ID order. The control's small pre/postprocessor and
+normalization sidecars were intentionally not read, task IDs/seeds are not frozen, and S3 still has
+zero of four historical `pi0_base` candidates. The honest verdict is
+`GREEN_P1_METADATA_CAPTURED_P1B_REQUIRED_P2_LOCKED`.
+
+The minimum next action is a new P1b packet: on bounded AWS CPU, download and hash only the exact
+3.17 MB wheel plus the exact small control configuration/normalization sidecars, inspect them
+without installing or importing the simulator, and freeze task order and normalization contracts.
+The exact wheel digest can be the reproducible runtime identity even if upstream source provenance
+is unavailable. Model weights, simulator execution, GPU, rollout, endpoint science, and P2 remain
+off. The teaching view is `visuals/parallax_pi0_metadata_p1_v1.svg`.

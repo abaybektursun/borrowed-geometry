@@ -1,0 +1,485 @@
+{
+  "automatic_retry": false,
+  "benchmark_literal_assignments": [],
+  "created_utc": "2026-07-18T21:10:41.118104+00:00",
+  "hf_libero_distribution": {
+    "artifact_body_read": false,
+    "compatible_versions": [
+      "0.1.4"
+    ],
+    "constraint": ">=0.1.4,<0.2.0",
+    "selected_artifact": {
+      "bytes": 3169084,
+      "filename": "hf_libero-0.1.4-py3-none-any.whl",
+      "packagetype": "bdist_wheel",
+      "python_version": "py3",
+      "sha256": "207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27",
+      "url_metadata_only_not_fetched": "https://files.pythonhosted.org/packages/2a/79/c286b894c051988d062241682834df915c945bcf51009ffdffbe5ecf69bf/hf_libero-0.1.4-py3-none-any.whl"
+    },
+    "selected_version": "0.1.4",
+    "selection_rule": "highest_numeric_non_yanked_0.1.x_then_py3_none_any_wheel_else_lexical"
+  },
+  "hf_libero_source_tag": null,
+  "hf_libero_source_tree": null,
+  "lerobot_static_contract": {
+    "lerobot_env_configs": {
+      "matches": {
+        "camera_name: str = \"agentview_image,robot0_eye_in_hand_image\"": [
+          {
+            "line": 329,
+            "text": "camera_name: str = \"agentview_image,robot0_eye_in_hand_image\""
+          }
+        ],
+        "class LiberoEnv": [
+          {
+            "line": 322,
+            "text": "class LiberoEnv(EnvConfig):"
+          }
+        ],
+        "fps: int = 30": [
+          {
+            "line": 58,
+            "text": "fps: int = 30"
+          },
+          {
+            "line": 325,
+            "text": "fps: int = 30"
+          }
+        ],
+        "from .libero import create_libero_envs": [
+          {
+            "line": 421,
+            "text": "from .libero import create_libero_envs"
+          }
+        ],
+        "kwargs[\"task_ids\"] = self.task_ids": [
+          {
+            "line": 417,
+            "text": "kwargs[\"task_ids\"] = self.task_ids"
+          }
+        ],
+        "obs_type: str = \"pixels_agent_pos\"": [
+          {
+            "line": 153,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          },
+          {
+            "line": 197,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          },
+          {
+            "line": 327,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          },
+          {
+            "line": 452,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          },
+          {
+            "line": 507,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          },
+          {
+            "line": 582,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          },
+          {
+            "line": 761,
+            "text": "obs_type: str = \"pixels_agent_pos\""
+          }
+        ],
+        "observation_height: int = 360": [
+          {
+            "line": 332,
+            "text": "observation_height: int = 360"
+          }
+        ],
+        "observation_width: int = 360": [
+          {
+            "line": 333,
+            "text": "observation_width: int = 360"
+          }
+        ],
+        "shape=(7,)": [
+          {
+            "line": 337,
+            "text": "ACTION: PolicyFeature(type=FeatureType.ACTION, shape=(7,)),"
+          },
+          {
+            "line": 393,
+            "text": "shape=(7,),"
+          },
+          {
+            "line": 397,
+            "text": "shape=(7,),"
+          },
+          {
+            "line": 589,
+            "text": "ACTION: PolicyFeature(type=FeatureType.ACTION, shape=(7,)),"
+          },
+          {
+            "line": 612,
+            "text": "self.features[\"agent_pos\"] = PolicyFeature(type=FeatureType.STATE, shape=(7,))"
+          }
+        ],
+        "task: str = \"libero_10\"": [
+          {
+            "line": 323,
+            "text": "task: str = \"libero_10\"  # can also choose libero_spatial, libero_object, etc."
+          }
+        ],
+        "task_ids: list[int] | None = None": [
+          {
+            "line": 324,
+            "text": "task_ids: list[int] | None = None"
+          },
+          {
+            "line": 856,
+            "text": "task_ids: list[int] | None = None"
+          }
+        ]
+      },
+      "missing": [],
+      "sha256": "2d2eaa4ac0dafce60eaa7a1b819e5672d70457c5038b038d595cc35f50bee9a2",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/configs.py"
+    },
+    "lerobot_env_factory": {
+      "matches": {
+        "return cfg.create_envs": [
+          {
+            "line": 122,
+            "text": "return cfg.create_envs(n_envs=n_envs, use_async_envs=use_async_envs)"
+          }
+        ],
+        "return env_cfg.get_env_processors()": [
+          {
+            "line": 55,
+            "text": "return env_cfg.get_env_processors()"
+          }
+        ]
+      },
+      "missing": [],
+      "sha256": "920fa600589b6e9a62e0240efa6a03301a955c54e0ce1a4a06ea59e7391ef299",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/factory.py"
+    },
+    "lerobot_env_libero": {
+      "matches": {
+        "\"libero_10\": 520": [
+          {
+            "line": 102,
+            "text": "\"libero_10\": 520,  # longest training demo has 505 steps"
+          }
+        ],
+        "\"libero_goal\": 300": [
+          {
+            "line": 101,
+            "text": "\"libero_goal\": 300,  # longest training demo has 270 steps"
+          }
+        ],
+        "\"libero_object\": 280": [
+          {
+            "line": 100,
+            "text": "\"libero_object\": 280,  # longest training demo has 254 steps"
+          }
+        ],
+        "\"libero_spatial\": 280": [
+          {
+            "line": 99,
+            "text": "\"libero_spatial\": 280,  # longest training demo has 193 steps"
+          }
+        ],
+        "ACTION_DIM = 7": [
+          {
+            "line": 95,
+            "text": "ACTION_DIM = 7"
+          }
+        ],
+        "ACTION_HIGH = 1.0": [
+          {
+            "line": 97,
+            "text": "ACTION_HIGH = 1.0"
+          }
+        ],
+        "ACTION_LOW = -1.0": [
+          {
+            "line": 96,
+            "text": "ACTION_LOW = -1.0"
+          }
+        ],
+        "TASK_SUITE_MAX_STEPS": [
+          {
+            "line": 98,
+            "text": "TASK_SUITE_MAX_STEPS: dict[str, int] = {"
+          },
+          {
+            "line": 182,
+            "text": "TASK_SUITE_MAX_STEPS.get(task_suite_name, default_steps)"
+          }
+        ],
+        "agentview_image,robot0_eye_in_hand_image": [
+          {
+            "line": 116,
+            "text": "camera_name: str | Sequence[str] = \"agentview_image,robot0_eye_in_hand_image\","
+          },
+          {
+            "line": 431,
+            "text": "camera_name: str | Sequence[str] = \"agentview_image,robot0_eye_in_hand_image\","
+          }
+        ],
+        "is_success = self._env.check_success()": [
+          {
+            "line": 364,
+            "text": "is_success = self._env.check_success()"
+          }
+        ],
+        "return list(range(total_tasks))": [
+          {
+            "line": 52,
+            "text": "return list(range(total_tasks))"
+          }
+        ],
+        "terminated = done or is_success": [
+          {
+            "line": 365,
+            "text": "terminated = done or is_success"
+          }
+        ]
+      },
+      "missing": [],
+      "sha256": "68c24e9a3bda42d660297ab36ac75eb91183764cba48975ef31c0191ec85d134",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/libero.py"
+    },
+    "lerobot_eval": {
+      "matches": {
+        "\"pc_success\"": [
+          {
+            "line": 662,
+            "text": "\"pc_success\": float(np.nanmean(all_successes[:n_episodes]) * 100),"
+          },
+          {
+            "line": 1061,
+            "text": "\"pc_success\": _agg_from_list(acc[\"successes\"]) * 100 if acc[\"successes\"] else float(\"nan\"),"
+          },
+          {
+            "line": 1071,
+            "text": "\"pc_success\": _agg_from_list(overall[\"successes\"]) * 100 if overall[\"successes\"] else float(\"nan\"),"
+          }
+        ],
+        "\"per_episode\"": [
+          {
+            "line": 641,
+            "text": "\"per_episode\": ["
+          },
+          {
+            "line": 863,
+            "text": "per_episode = task_result[\"per_episode\"]"
+          }
+        ],
+        "batch_successes = einops.reduce": [
+          {
+            "line": 553,
+            "text": "batch_successes = einops.reduce((rollout_data[\"success\"] * mask), \"b n -> b\", \"any\")"
+          }
+        ]
+      },
+      "missing": [],
+      "sha256": "68bbf0c51b478cf8e9c6524b56a724046fb0d6b3257a2475982b102e80747b25",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/scripts/lerobot_eval.py"
+    },
+    "lerobot_pyproject": {
+      "matches": {
+        "hf-libero>=0.1.4,<0.2.0": [
+          {
+            "line": 271,
+            "text": "libero = [\"lerobot[dataset]\", \"lerobot[transformers-dep]\", \"hf-libero>=0.1.4,<0.2.0; sys_platform == 'linux'\", \"lerobot[scipy-dep]\"]"
+          }
+        ]
+      },
+      "missing": [],
+      "sha256": "d9e8960c33b69f963af3e7753ef05b902385c5f632444a73a10fd52fbc79851c",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/pyproject.toml"
+    }
+  },
+  "network": {
+    "authentication_used": false,
+    "manifest": [
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 2377,
+        "content_type": "application/json",
+        "final_url": "https://huggingface.co/api/models/lerobot/pi0_libero_finetuned_v044?blobs=true",
+        "http_status": 200,
+        "redirects": [
+          "https://huggingface.co/api/models/lerobot/pi0_libero_finetuned_v044?blobs=true"
+        ],
+        "request_url": "https://huggingface.co/api/models/lerobot/pi0_libero_finetuned?blobs=true",
+        "sha256": "3f8b0e05ee7fe7b4934246c32c58035f1136e4bb042d7d30cbdfe95e293cf182"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 15405,
+        "content_type": "application/json",
+        "final_url": "https://pypi.org/pypi/hf-libero/json",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://pypi.org/pypi/hf-libero/json",
+        "sha256": "d8d0b97ed1965025cfbcc00121d1cc0291d51746278c13ec692077a3f8bb2a82"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 2,
+        "content_type": "application/json",
+        "final_url": "https://api.github.com/repos/huggingface/lerobot-libero/tags?per_page=100",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://api.github.com/repos/huggingface/lerobot-libero/tags?per_page=100",
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 21775,
+        "content_type": "text/plain",
+        "final_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/pyproject.toml",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/pyproject.toml",
+        "sha256": "d9e8960c33b69f963af3e7753ef05b902385c5f632444a73a10fd52fbc79851c"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 33364,
+        "content_type": "text/plain",
+        "final_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/configs.py",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/configs.py",
+        "sha256": "2d2eaa4ac0dafce60eaa7a1b819e5672d70457c5038b038d595cc35f50bee9a2"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 20647,
+        "content_type": "text/plain",
+        "final_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/libero.py",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/libero.py",
+        "sha256": "68c24e9a3bda42d660297ab36ac75eb91183764cba48975ef31c0191ec85d134"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 4957,
+        "content_type": "text/plain",
+        "final_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/factory.py",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/factory.py",
+        "sha256": "920fa600589b6e9a62e0240efa6a03301a955c54e0ce1a4a06ea59e7391ef299"
+      },
+      {
+        "body_class": "small_metadata_or_source_text",
+        "bytes": 44845,
+        "content_type": "text/plain",
+        "final_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/scripts/lerobot_eval.py",
+        "http_status": 200,
+        "redirects": [],
+        "request_url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/scripts/lerobot_eval.py",
+        "sha256": "68bbf0c51b478cf8e9c6524b56a724046fb0d6b3257a2475982b102e80747b25"
+      }
+    ],
+    "model_checkpoint_package_dataset_simulator_container_bodies_read": 0,
+    "request_count": 9,
+    "total_byte_limit": 5000000,
+    "total_bytes": 143372
+  },
+  "p2_licensed": false,
+  "pinned_lerobot_commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+  "robot_positive_control": {
+    "canonical_repo": "lerobot/pi0_libero_finetuned_v044",
+    "file_bodies_read": 0,
+    "file_count": 9,
+    "known_total_bytes": 7011579889,
+    "manifest": [
+      {
+        "blob_id": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+        "bytes": 1519,
+        "lfs_sha256": null,
+        "path": ".gitattributes"
+      },
+      {
+        "blob_id": "9d63d00e1f8c321e007d5d02f2efb18fd389a2a6",
+        "bytes": 4033,
+        "lfs_sha256": null,
+        "path": "README.md"
+      },
+      {
+        "blob_id": "1e98aa6aed8ad06583d5c1cec3f31cf6d01c6845",
+        "bytes": 2191,
+        "lfs_sha256": null,
+        "path": "config.json"
+      },
+      {
+        "blob_id": "295fcef6b91e8bace288d12bbd540ff5df831635",
+        "bytes": 7011548640,
+        "lfs_sha256": "31633cfa2131c058ac1a00fddec9f5731ca17842af46d802cc75fea0f725a386",
+        "path": "model.safetensors"
+      },
+      {
+        "blob_id": "0ec8146a07f9b92bc5a3c02e2d6b7d49ba6d26e8",
+        "bytes": 660,
+        "lfs_sha256": null,
+        "path": "policy_postprocessor.json"
+      },
+      {
+        "blob_id": "e75542de525061dee2549887013968b3516cdfdc",
+        "bytes": 7668,
+        "lfs_sha256": "a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9",
+        "path": "policy_postprocessor_step_0_unnormalizer_processor.safetensors"
+      },
+      {
+        "blob_id": "84bc897d7a2c6775b21fdd77ecfa951524e53eb7",
+        "bytes": 1881,
+        "lfs_sha256": null,
+        "path": "policy_preprocessor.json"
+      },
+      {
+        "blob_id": "e75542de525061dee2549887013968b3516cdfdc",
+        "bytes": 7668,
+        "lfs_sha256": "a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9",
+        "path": "policy_preprocessor_step_5_normalizer_processor.safetensors"
+      },
+      {
+        "blob_id": "51f369a6e2cac5c2a92c7694bd35d69b57441074",
+        "bytes": 5629,
+        "lfs_sha256": null,
+        "path": "train_config.json"
+      }
+    ],
+    "requested_alias": "lerobot/pi0_libero_finetuned",
+    "revision": "45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f"
+  },
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v2",
+  "runtime_task_order_evidence": {
+    "all_four_runtime_suite_orders_proven": false,
+    "covered_suites": [],
+    "evidence_by_suite": {
+      "goal": [],
+      "long": [],
+      "object": [],
+      "spatial": []
+    },
+    "suite_order": [
+      "object",
+      "spatial",
+      "goal",
+      "long"
+    ]
+  },
+  "schema_version": 1,
+  "science_claim": null,
+  "scope": "pi0_LIBERO_identity_metadata_only",
+  "status": "GREEN_P1_METADATA_PROBE_COMPLETE",
+  "unresolved_fields": [
+    "runtime_task_ID_order_not_yet_proven_from_literal_source_map",
+    "selected_hf_libero_release_has_no_matching_source_tag"
+  ]
+}

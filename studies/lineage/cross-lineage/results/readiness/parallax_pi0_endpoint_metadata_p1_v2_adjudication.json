@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:18:00Z",
+  "status": "GREEN_P1_METADATA_CAPTURED_P1B_REQUIRED_P2_LOCKED",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v2",
+  "mechanical_execution": {
+    "provider": "aws_ec2_spot_CPU",
+    "instance_type": "t3a.small",
+    "wall_seconds": 111.211619,
+    "network_requests": 9,
+    "network_bytes": 143372,
+    "network_byte_ceiling": 5000000,
+    "model_checkpoint_package_dataset_simulator_container_bodies_read": 0,
+    "GPU_operations": 0,
+    "reaper_armed_before_release": true,
+    "result_checksum_readback_green": true,
+    "AWS_instances_after": 0,
+    "AWS_schedules_after": 0,
+    "Vast_instances_after": 0,
+    "Vast_volumes_after": 0
+  },
+  "resolved": {
+    "robot_positive_control": {
+      "requested_alias": "lerobot/pi0_libero_finetuned",
+      "canonical_repo": "lerobot/pi0_libero_finetuned_v044",
+      "revision": "45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f",
+      "file_count": 9,
+      "known_total_bytes": 7011579889,
+      "model_weight_sha256": "31633cfa2131c058ac1a00fddec9f5731ca17842af46d802cc75fea0f725a386",
+      "role": "robot_instrument_control_only_not_primary_lineage"
+    },
+    "pinned_lerobot_LIBERO_dependency": {
+      "constraint": ">=0.1.4,<0.2.0",
+      "compatible_non_yanked_versions": [
+        "0.1.4"
+      ],
+      "selected_version": "0.1.4",
+      "artifact": "hf_libero-0.1.4-py3-none-any.whl",
+      "artifact_bytes": 3169084,
+      "artifact_sha256": "207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27",
+      "selection_rule": "highest_numeric_non_yanked_0.1.x_then_py3_none_any_wheel_else_lexical"
+    },
+    "pinned_lerobot_static_contract": {
+      "commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+      "task_suites_exposed": [
+        "libero_object",
+        "libero_spatial",
+        "libero_goal",
+        "libero_10"
+      ],
+      "camera_order": [
+        "agentview_image",
+        "robot0_eye_in_hand_image"
+      ],
+      "observation_size": [
+        360,
+        360
+      ],
+      "observation_type": "pixels_agent_pos",
+      "action_dimension": 7,
+      "action_range": [
+        -1.0,
+        1.0
+      ],
+      "episode_horizons": {
+        "libero_object": 280,
+        "libero_spatial": 280,
+        "libero_goal": 300,
+        "libero_10": 520
+      },
+      "success_predicate": "any step where exact environment check_success is true",
+      "static_source_needles_missing": 0
+    },
+    "S3_inventory": {
+      "PG1_exact_objects_present": 12,
+      "PG1_candidate_objects": 12,
+      "pi0_base_exact_objects_present": 0,
+      "pi0_base_candidate_objects": 4,
+      "object_bodies_read": 0
+    }
+  },
+  "unresolved": [
+    "hf_libero_0_1_4_has_no_GitHub_source_tag_and_the_API_returned_an_empty_tag_list",
+    "exact_runtime_task_ID_order_is_not_proven_without_inspecting_the_exact_wheel",
+    "control_checkpoint_preprocessor_postprocessor_and_normalization_values_are_not_read",
+    "deterministic_P2_task_IDs_and_episode_seeds_are_not_frozen",
+    "pi0_base_exact_objects_are_not_durable_in_S3",
+    "robot_positive_control_exact_objects_are_not_durable_in_S3"
+  ],
+  "adjudication": {
+    "P1_mechanical_probe": "GREEN",
+    "P1_identity_freeze": "PARTIAL",
+    "P2_licensed": false,
+    "endpoint_science": null,
+    "next_minimum_decisive_action": "P1B_INSPECT_EXACT_3_17_MB_WHEEL_AND_EXACT_SMALL_CONTROL_SIDECARS_ON_BOUNDED_AWS_CPU_WITHOUT_INSTALL_OR_MODEL_WEIGHT_READ"
+  },
+  "bindings": {
+    "result": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/result.json",
+      "sha256": "d4eecb5aa64ddabd6e2f5cd249a8a52a259ca38b69d715ba3d64567337b24ed6"
+    },
+    "checksums": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/checksums.json",
+      "sha256": "faadf8f7bb1a7b497b5c544a1fec476bec76b4e07a5e33668600a3ef187c6098"
+    },
+    "status": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/STATUS.json",
+      "sha256": "d922fe174dce2c803260f44fabc94b24bb812444f0531d84e3de0954a9eace9d"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/receipt.json",
+      "sha256": "0f2be435e2e068a08950871af44bb01adc0cb54e4ff4da2b0d0e1e81fe025223"
+    },
+    "terminal_account": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/terminal-account.json",
+      "sha256": "53e2fcc0c0460a58eadfad8223b3afda06adf3fa0c6613e2dc57cd0124303017"
+    },
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v122.json",
+      "sha256": "71fc0266a4dc725cee54e9e0ef4808bf71dee58ce89d934627a253c9b97bcc98"
+    }
+  },
+  "claim_boundary": "P1_METADATA_IDENTITIES_AND_EXPLICIT_RESIDUALS_ONLY_NO_MODEL_ROLLOUT_ENDPOINT_OR_SCIENCE_RESULT"
+}
