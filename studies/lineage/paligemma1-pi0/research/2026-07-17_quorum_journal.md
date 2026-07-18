@@ -365,3 +365,52 @@ half the bank, so the tidy story does not license "a small surgery removes any c
 compact-cap n* (ai2d 1.3, widgetcap 1.4) sits in the shallow-ρ_break noise band (Entry 7) — their exact
 n* is uncertain, but their being ≪ median-91 and the Δn* median (dominated by robust mid/high-n*
 crossings) are not. The unification survives as "energy-aligned, curvature-graded," not as "low-rank."
+
+---
+
+## Entry 9 — 2026-07-17 · P3 shuffle control PASSES 4/4 · program CLOSEOUT
+
+The last pre-registered gate (spec §5/P3, implemented as A-QUORUM-7 `energy_shuffle` = random r columns of
+the Σ eigenbasis — the top-r variance ORDERING destroyed, eigenbasis membership kept). On the 4 discovery
+capabilities at the frozen ρ_break:
+
+| cap | n*_energy | n*_energy_shuffle | n*_random | es/rand |
+|---|---|---|---|---|
+| aokvqa-mc | 3.8 | 156.1 | 182.8 | 0.85 |
+| textvqa | 205.5 | 374.7 | 394.8 | 0.95 |
+| infovqa | 484.9 | 776.0 | 770.1 | 1.01 |
+| coco35l | 468.7 | 676.5 | 647.4 | 1.04 |
+
+**P3 GATE: 4/4.** energy_shuffle collapses to random (ratio 0.85–1.04) and is 1.5×–41× ABOVE energy. The
+decisive case is the compact capability aokvqa-mc: its n*_energy ≈ 4 (removed by the top-4 variance
+directions), but shuffling the ordering swings n* to 156 — a **41× jump** onto random. So the energy
+advantage that drives the H_compact verdict is **specifically the top-r high-variance directions**, not a
+coordinate/lattice artifact of the Σ eigenbasis. The primary is validated: `Δn* = n*_random − n*_energy`
+measures real variance structure.
+
+### Closeout — the QUORUM program, executed end to end.
+
+- **Instrument** (all gates green on real weights): ppl anchor rel 2.6e-07; swap-shell wiring rel 2.6%;
+  census discriminates planted-in-Σ ΔW (1.000/0.023/0.024); **positive control fired n*=1** (VOID trap
+  disarmed); **P3 shuffle 4/4**; dry-run 16/16.
+- **Arms:** Arm-0 census (18/18, R-QUORUM-1); Arm-1 discovery (ρ_break froze 0.9460) + sealed confirm
+  (13 learners, R-QUORUM-2); Arm-2 create-vs-inherent (R-QUORUM-3); Arm-3 predictors (R-QUORUM-4).
+- **Verdict** (frozen adjudicator, once): **H_compact** — Δn* median 173.8, CI [113.2, 308.2] > null band
+  50.4; energy-aligned but n*_energy a 1→1028 continuum (median 91, unimodal); curvature footprint
+  predicts n*_energy (ρ=0.654, FDR-passing) while energy-fraction and ‖ΔW‖ do not.
+- **7 pre-freeze amendments** (A-QUORUM-1..7); **8 confounds caught + fixed by the gates** before any
+  primary number (donor-as-base reference, Q-arm support-dict, ladder-start, download flakiness, weak
+  injection, fp32 tolerance, F4-arm0-aggregate, and the P3-shuffle-not-in-code gap).
+- **Artifacts:** S3 `results/quorum_{arm0_a/b/c,disc,conf_a/b/c/d,preflight3,arm2,verdict,shuffle,figs}`;
+  6-panel suite F1–F6. Result `2026-07-18_quorum_result.md`; both indices registered.
+- **Standing epistemic note:** the Arm-0 near-isotropic-energy foreshadow predicted H_redundant and landed
+  elsewhere — the census does not forecast functional necessity, curvature does. My Entry-6 favourite was
+  wrong and that is the experiment working. The elegant "storage follows the gradient" unification survives
+  ONLY as "energy-aligned (relative to random), curvature-graded (in absolute rank)" — not as "low-rank
+  removable"; the verdict is reported everywhere with the n*_energy magnitude so it cannot be over-read.
+
+**QUORUM CLOSED.** predictive (curvature→n* law) ∧ novel (energy universally privileged yet n* a 1000×
+continuum, predicted by curvature not energy-content — the first non-null map result in the
+RATION→STENCIL→CLEAVE arc) EARNED; the practical leg is a bounded triage rule (measure curvature footprint
+to predict whether a low-rank subspace surgery removes a capability), gated by n=13 / single-model /
+correlational → cross-model n* + a causal curvature test are the named successors.
