@@ -2200,3 +2200,39 @@ verbalizers, explicit per-example training normalization, a single frozen evalua
 statistic-calibrated threshold, and planted proof that candidate ranking is length-invariant. The
 teaching view is `visuals/parallax_pg2_seed17_label_length_confound_v1.svg`; the machine-readable
 audit is in the v2 result directory.
+
+## 2026-07-18 15:52 UTC — Equal-token control frozen; two infrastructure defects die before GPU
+
+The minimal adjudication is now frozen as a three-cell Latin-square control, PG2 first. Each cell
+uses the exact seed-17 images, item order, schedule hash, rank-4/alpha-8 adapter, 16 updates, and
+independently selected PG2 learning rate `1e-5`; only the prompt/output codebook and explicit
+per-example suffix-loss reduction change. `angular_leaf_spot`, `bean_rust`, and `healthy` each map
+once to A, B, and C across the three cycles. The processor must prove actual A/B/C suffix counts
+equal and context-stable before any weight shard can be downloaded. Summed candidate likelihood is
+the registered score, mean likelihood remains diagnostic, and their candidate rankings—not their
+probabilities—must agree. PG1 is forbidden unless PG2 first passes and receives a separate freeze.
+
+Planted failures caught two real engineering defects before paid action. First, the tokenizer-red
+path deleted the presigned input file and then cleared the same in-memory dictionary needed to
+write its phase and terminal. That would have stranded a failed H100 without a complete teardown
+report. The scrub now removes URLs while retaining nonsecret execution fields, and a plant proves a
+red processor gate reaches neither weights nor science and publishes before destroy. Second, the
+initial 2.1 GB archive allowance widened shared S3 helpers, invalidating the hash-bound
+implementation of the already-banked PG2 range run. The shared helpers are restored byte-for-byte;
+the 18-checkpoint envelope now lives in two interface-only transport modules. The full regression
+suite is `404/404`, including the historical launch validation.
+
+Seven tiny text overlays totaling `60,695` bytes are immutable in versioned S3. The corrected
+zero-create rehearsal HEAD-verified 17 exact inputs totaling `6,112,191,547` bytes, found both
+result keys and the one-shot claim absent, built an exact 80 GB disposable H100 request with no
+volume flag, and began and ended with three consecutive zero-instance/zero-volume observations.
+Mutation was zero instances, volumes, claims, result writes, downloads, and GPU operations. The
+read-only cheapest eligible H100 was an H100 NVL at `$2.162963/h`; it was not reserved.
+
+Freeze v99 authorizes one PG2 supporting control only. S3 is the sole durable store. Any
+pre-science terminal is uploaded then the instance is destroyed because no research state exists
+to recover. Once science starts, an archive-upload failure stops GPU billing while preserving
+disposable scratch for manual S3 recovery. Success requires the exact 18-checkpoint archive and
+terminal to become versioned, encrypted S3 objects before destruction and repeated account-zero
+proof. There is no automatic retry, persistent Vast storage, confirmation read, PG1 run, G3, seed
+29, promotion, or single PG1→PG2 causal chain in this authorization.
