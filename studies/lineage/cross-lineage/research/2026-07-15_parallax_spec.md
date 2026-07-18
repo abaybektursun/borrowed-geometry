@@ -1050,25 +1050,31 @@ The exact subset rule is frozen before training.
   Rayleigh value, epsilon sweep, and failed restart.
 - tower studies: full compatible tower state or content-addressed pointer plus exact swap key list.
 
-### 12.5 Artifact durability on Vast.ai
+### 12.5 Artifact durability on AWS S3
 
-- local NVMe is scratch, never the only copy;
-- a dedicated persistent Vast local volume is the large-artifact system of record; it is attached
-  through a cheap same-machine gateway instance and never reuses any historical experiment volume;
-- the H100 and persistent volume are separate failure domains. Copy through `vast copy` to a
-  `.partial` path, fsync, hash, verify restored size+SHA256, then atomically promote/update the
-  manifest;
-- sync after every completed cell and at least every 30 minutes during long cells;
-- keep two generations of manifests and a local upload journal;
-- never delete local artifacts until remote round-trip verification succeeds;
-- reserve 20% disk headroom; disk-pressure gate pauses launches rather than dropping artifacts;
-- produce a final content-addressed inventory and test restoration of one run, one operator bank,
-  one activation shard, and one checkpoint.
+- versioned, private, encrypted AWS S3 under profile `fuelos` in `us-east-1` is the sole durable
+  system of record;
+- Vast persistent volumes and storage gateways are forbidden. Vast supplies compute plus only the
+  disposable instance filesystem required while a job is running;
+- the instance filesystem holds the active model, runtime cache, in-progress checkpoint, and one
+  upload bundle. It is scratch, never the only completed copy;
+- every job freezes an exact scratch request from a measured peak plus 30% contingency. A generic
+  1 TB allowance is not a request and cannot authorize a launch; the current seed-17 range-cell
+  class is pinned to 80 GB;
+- after every completed cell, and at registered bounded intervals in a long cell, write locally
+  atomically and upload to a content-addressed/versioned S3 key with size, SHA-256, encryption, and
+  version-ID verification;
+- on success, the worker may destroy itself only after S3 returns the immutable version. If upload
+  fails, stop GPU compute and preserve scratch only for bounded recovery;
+- never delete the local completed artifact before the immutable S3 version verifies, and never
+  retain the instance after durability and cleanup checks make it unnecessary;
+- reserve 20% disk headroom; disk pressure pauses work rather than dropping artifacts;
+- produce a final content-addressed S3 inventory and restore-test one run, one operator bank, one
+  activation shard, and one checkpoint.
 
-Expected durable footprint is **1.5–3 TB**, driven by activation panels and representative full
-deltas. Before buying that capacity, a disposable 15 GB Vast volume must survive write,
-instance-destroy, re-attach, restore, checksum, and cleanup. Final capacity is then provisioned from
-the rehearsal-measured peak plus 30% contingency, never from an inherited fixed disk assumption.
+The projected **1.5–3 TB** is an S3 artifact-budget estimate, not Vast capacity to rent. Actual S3
+retention and lifecycle tiering are revised from measured bytes per cell. No Vast capacity is
+pre-provisioned for that estimate.
 
 ---
 

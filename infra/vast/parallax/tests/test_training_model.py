@@ -229,33 +229,12 @@ def test_pilot_schedule_and_figure_stub_are_frozen_and_deterministic(tmp_path: P
     assert b"NOT PROMOTION ELIGIBLE" in first.read_bytes()
 
 
-def test_pilot_bundle_imports_outside_worktree(tmp_path: Path):
+def test_consumed_pilot_bundle_contract_refuses_shared_range_code_drift(tmp_path: Path):
     contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v2.json"
     bundle = tmp_path / "pilot-bundle.tar.gz"
     receipt = tmp_path / "pilot-receipt.json"
-    packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
-    assert packet["confirmation_manifest_included"] is False
-    assert packet["confirmation_image_included"] is False
-    assert packet["selected_image_count"] == 120
-    extracted = tmp_path / "pilot-extracted"
-    extracted.mkdir()
-    with tarfile.open(bundle, "r:gz") as archive:
-        archive.extractall(extracted, filter="data")
-    environment = dict(os.environ)
-    environment["PYTHONPATH"] = str(extracted)
-    completed = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import infra.vast.parallax.training_pilot_preflight; import infra.vast.parallax.training_pilot_cell; import infra.vast.parallax.training_pilot_figure",
-        ],
-        cwd=extracted,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert completed.returncode == 0, completed.stderr
+    with pytest.raises(TrainingGateError, match="source hash mismatch"):
+        build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
 
 
 def test_optimizer_scale_adjudication_selects_lowest_bounded_pass():
@@ -309,26 +288,9 @@ def test_optimizer_scale_adjudication_red_when_no_arm_passes():
     assert packet["selected_learning_rate"] is None
 
 
-def test_optimizer_scale_bundle_imports_outside_worktree(tmp_path: Path):
+def test_consumed_optimizer_bundle_contract_refuses_shared_range_code_drift(tmp_path: Path):
     contract = ROOT / "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_source_contract_v1.json"
     bundle = tmp_path / "optimizer-scale-bundle.tar.gz"
     receipt = tmp_path / "optimizer-scale-receipt.json"
-    packet = build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)
-    assert packet["confirmation_manifest_included"] is False
-    assert packet["confirmation_image_included"] is False
-    assert packet["selected_image_count"] == 120
-    extracted = tmp_path / "optimizer-scale-extracted"
-    extracted.mkdir()
-    with tarfile.open(bundle, "r:gz") as archive:
-        archive.extractall(extracted, filter="data")
-    environment = dict(os.environ)
-    environment["PYTHONPATH"] = str(extracted)
-    completed = subprocess.run(
-        [sys.executable, "-c", "import infra.vast.parallax.training_optimizer_scale_gate"],
-        cwd=extracted,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert completed.returncode == 0, completed.stderr
+    with pytest.raises(TrainingGateError, match="source hash mismatch"):
+        build_transfer_bundle(root=ROOT, contract_path=contract, output=bundle, receipt=receipt)

@@ -2074,3 +2074,18 @@ at independently selected LR `1e-5`. It does not yet justify PG1 seed 29, G3, pr
 cross-model causal claim. Freeze v94 returns all paid action to OFF while that next source contract,
 confound audit, planted tests, no-create rehearsal, and separate one-shot freeze are prepared. The
 teaching view is `visuals/parallax_pg2_optimizer_scale_result_v1.svg`.
+
+## 2026-07-18 13:43 UTC — No blanket Vast storage allowance; 80 GB is disposable scratch
+
+The earlier language that retained a program-wide 1 TB scratch ceiling was needlessly permissive
+and could be mistaken for a storage plan. It is retired. PARALLAX needs no Vast durable storage:
+versioned, encrypted AWS S3 under profile `fuelos` is the sole system of record. The old spec section
+that still called a Vast volume the artifact system of record is corrected, and the projected
+1.5–3 TB footprint is explicitly an S3 retention estimate, not capacity to rent from Vast.
+
+Vast contributes only the filesystem a live process cannot avoid: space for the runtime, the exact
+model currently loaded, in-progress checkpoints, and one verified upload bundle. Future launches
+must freeze the exact request from measured peak use plus 30% contingency; an unmeasured or blanket
+request is forbidden. The current seed-17 range-cell class remains exactly 80 GB, not 1 TB. The
+last H100 run demonstrates the distinction: durable inputs and its terminal lived in S3, Vast
+ephemeral storage cost `$0.003`, and the run ended at zero instances and zero volumes.

@@ -1,4 +1,4 @@
-"""No-science H100 preflight for the frozen PG1-only mechanical pilot."""
+"""No-science H100 preflight for one frozen fused-base mechanical range cell."""
 
 from __future__ import annotations
 
@@ -20,6 +20,20 @@ from .parallax_entities import frozen_entities
 from .training_common import TrainingGateError
 from .training_model import select_split_stratified
 from .training_planted_gate import run as run_planted_gate
+
+
+ALLOWED_LINEAGES = {
+    "pg1_pi": {
+        "role": "primary",
+        "checkpoint_role": "fused",
+        "promotion_eligible": False,
+    },
+    "pg2": {
+        "role": "supporting",
+        "checkpoint_role": "fused",
+        "promotion_eligible": False,
+    },
+}
 
 
 def _verify_contract(root: Path, contract_path: Path) -> dict[str, Any]:
@@ -54,6 +68,38 @@ def _repository_subset_sha256(repository: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _repository_from_manifest(
+    model_manifest: dict[str, Any], *, repo: str, revision: str
+) -> tuple[dict[str, Any], list[str]]:
+    """Normalize the historical multi-repo and current exact S3 manifest schemas."""
+    if (
+        model_manifest.get("status") == "GREEN"
+        and model_manifest.get("mode") == "NO_SCIENCE_CACHE_SUBSET"
+    ):
+        repositories = model_manifest.get("repositories", [])
+        matches = [
+            row
+            for row in repositories
+            if row.get("repo") == repo and row.get("revision") == revision
+        ]
+        if len(matches) != 1:
+            raise TrainingGateError("range repository is not unique in the cache manifest")
+        return matches[0], [row["repo"] for row in repositories if row is not matches[0]]
+    if (
+        model_manifest.get("status") == "FROZEN_INPUT_MANIFEST"
+        and model_manifest.get("scope") == "s3_worker_cache_hydration_only"
+        and model_manifest.get("repo") == repo
+        and model_manifest.get("revision") == revision
+        and isinstance(model_manifest.get("files"), list)
+    ):
+        return {
+            "repo": repo,
+            "revision": revision,
+            "files": model_manifest["files"],
+        }, []
+    raise TrainingGateError("range model-cache manifest is not an allowed exact schema")
+
+
 def run(
     *,
     root: Path,
@@ -70,13 +116,15 @@ def run(
     contract = _verify_contract(root, source_contract)
     config_path = root / contract["artifacts"]["pilot_config"]["path"]
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    if config.get("status") != "frozen_before_h100" or config["lineage"] != {
-        "id": "pg1_pi",
-        "role": "primary",
-        "checkpoint_role": "fused",
-        "promotion_eligible": False,
-    }:
-        raise TrainingGateError("pilot preflight is not scoped to the frozen PG1 primary cell")
+    lineage = config.get("lineage", {})
+    lineage_id = str(lineage.get("id", ""))
+    expected_lineage = ALLOWED_LINEAGES.get(lineage_id)
+    if (
+        config.get("status") != "frozen_before_h100"
+        or expected_lineage is None
+        or lineage != {"id": lineage_id, **expected_lineage}
+    ):
+        raise TrainingGateError("range preflight is not scoped to an allowed frozen lineage")
     result_dir = root / contract["destination"]["result_dir"]
     if result_dir.exists():
         raise TrainingGateError("pilot result directory already exists before execution")
@@ -84,18 +132,12 @@ def run(
         raise TrainingGateError("pilot destination is not an H100")
 
     entities = {(row.lineage, row.role): row for row in frozen_entities(root / contract["artifacts"]["matrix"]["path"])}
-    entity = entities[("pg1_pi", "fused")]
+    entity = entities[(lineage_id, "fused")]
     model_manifest_path = root / contract["artifacts"]["model_cache_manifest"]["path"]
     model_manifest = json.loads(model_manifest_path.read_text(encoding="utf-8"))
-    matches = [
-        row for row in model_manifest["repositories"]
-        if row["repo"] == entity.repo and row["revision"] == entity.revision
-    ]
-    if model_manifest.get("status") != "GREEN" or model_manifest.get("mode") != "NO_SCIENCE_CACHE_SUBSET":
-        raise TrainingGateError("pilot model-cache manifest is not green")
-    if len(matches) != 1:
-        raise TrainingGateError("pilot PG1 repository is not uniquely identified in the model-cache manifest")
-    repository = matches[0]
+    repository, excluded_repositories = _repository_from_manifest(
+        model_manifest, repo=entity.repo, revision=entity.revision
+    )
     snapshot = cache_root / ("models--" + repository["repo"].replace("/", "--")) / "snapshots" / repository["revision"]
     cache_errors = []
     for expected in repository["files"]:
@@ -107,7 +149,7 @@ def run(
         elif sha256_file(path) != expected["sha256"]:
             cache_errors.append(f"sha256:{expected['path']}")
     if cache_errors:
-        raise TrainingGateError(f"pilot PG1 cache verification failed: {cache_errors[:8]}")
+        raise TrainingGateError(f"range cache verification failed: {cache_errors[:8]}")
     subset_sha256 = _repository_subset_sha256(repository)
     atomic_json(
         cache_root / CACHE_GATE_MARKER,
@@ -118,7 +160,7 @@ def run(
             "destination_instance_id": instance_id,
             "content_manifest_sha256": subset_sha256,
             "network_cache_mutation_after_this_marker": "FORBIDDEN",
-            "scope": "pg1_primary_mechanical_pilot_only",
+            "scope": f"{lineage_id}_mechanical_range_screen_only",
             "repository": entity.repo,
             "revision": entity.revision,
         },
@@ -185,9 +227,7 @@ def run(
             "revision": entity.revision,
             "verified_files": len(repository["files"]),
             "verified_bytes": sum(int(row["bytes"]) for row in repository["files"]),
-            "excluded_supporting_repositories": [
-                row["repo"] for row in model_manifest["repositories"] if row is not repository
-            ],
+            "excluded_supporting_repositories": excluded_repositories,
         },
         "snapshot": {"path": str(resolved)},
         "selected_item_ids": [row["item_id"] for row in selected],

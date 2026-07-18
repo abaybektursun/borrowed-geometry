@@ -72,7 +72,8 @@ These cannot be resolved by document editing and must stay open:
 4. Exact full-fine-tune capacity matching may be too expensive; the controlled LoRA population may
    remain the only clean paired training population.
 5. π endpoint evaluation may require environment/version work beyond the language-shell analyses.
-6. A 1.5–3 TB artifact plan depends on actual Vast disk and durable-upload bandwidth.
+6. A 1.5–3 TB artifact plan depends on measured bytes per cell and durable S3 upload bandwidth;
+   it does not authorize a Vast volume or a blanket scratch allocation.
 
 Each already has a predeclared failure branch. None should be “solved” by relaxing a gate after data
 are visible.

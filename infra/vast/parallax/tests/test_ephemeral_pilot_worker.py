@@ -9,8 +9,8 @@ import pytest
 from infra.vast.parallax import ephemeral_pilot_worker as worker
 
 
-def _result_url() -> str:
-    key = f"parallax/results/{worker.RUN_ID}/terminal.json"
+def _result_url(run_id: str = worker.RUN_ID) -> str:
+    key = f"parallax/results/{run_id}/terminal.json"
     query = urlencode(
         {
             "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
@@ -22,11 +22,11 @@ def _result_url() -> str:
     return f"https://pg-lineage-769063704696.s3.us-east-1.amazonaws.com/{key}?{query}"
 
 
-def _contract() -> dict[str, object]:
+def _contract(run_id: str = worker.RUN_ID) -> dict[str, object]:
     return {
         "schema_version": 1,
         "status": "FROZEN_SELECTED_PILOT_WORKER",
-        "run_id": worker.RUN_ID,
+        "run_id": run_id,
         "stage": "training_artifact_rehearsal",
         "instance_id": 123,
         "runtime_root": "/workspace/parallax",
@@ -37,8 +37,8 @@ def _contract() -> dict[str, object]:
         "command": worker.EXPECTED_COMMAND,
         "maximum_job_seconds": 900,
         "maximum_result_bytes": 1024 * 1024,
-        "result_key": f"parallax/results/{worker.RUN_ID}/terminal.json",
-        "result_put_url": _result_url(),
+        "result_key": f"parallax/results/{run_id}/terminal.json",
+        "result_put_url": _result_url(run_id),
         "archive_durable_action": "destroy",
         "archive_not_durable_action": "stop",
         "terminal_upload_failure_action": "stop",
@@ -47,7 +47,7 @@ def _contract() -> dict[str, object]:
     }
 
 
-def _result(*, exact: bool = True) -> dict[str, object]:
+def _result(*, exact: bool = True, run_id: str = worker.RUN_ID) -> dict[str, object]:
     digest = hashlib.sha256(b"archive").hexdigest()
     proof = {
         "http_status": 201,
@@ -56,7 +56,7 @@ def _result(*, exact: bool = True) -> dict[str, object]:
         "sha256": digest,
         "checksum_sha256_base64": base64.b64encode(bytes.fromhex(digest)).decode(),
         "server_side_encryption": "AES256",
-        "key": f"parallax/results/{worker.RUN_ID}/artifacts.tar",
+        "key": f"parallax/results/{run_id}/artifacts.tar",
     }
     if not exact:
         proof["key"] = "wrong"
@@ -64,7 +64,7 @@ def _result(*, exact: bool = True) -> dict[str, object]:
         "present": True,
         "payload": {
             "status": "GREEN_SELECTED_PILOT_ARCHIVE_DURABLE",
-            "run_id": worker.RUN_ID,
+            "run_id": run_id,
             "artifact_proof": proof,
         },
     }
@@ -75,10 +75,18 @@ def test_worker_contract_is_exact_and_fail_safe() -> None:
     assert worker.validate_contract(contract) is contract
 
 
+def test_worker_accepts_exact_pg2_supporting_range_profile() -> None:
+    contract = _contract(worker.PG2_RUN_ID)
+    assert worker.validate_contract(contract) is contract
+
+
 def test_worker_accepts_only_exact_archive_proof() -> None:
-    assert worker._archive_proof(_result()) is not None
-    assert worker._archive_proof(_result(exact=False)) is None
-    assert worker._archive_proof({"present": False}) is None
+    assert worker._archive_proof(_result(), run_id=worker.RUN_ID) is not None
+    assert worker._archive_proof(_result(exact=False), run_id=worker.RUN_ID) is None
+    assert worker._archive_proof({"present": False}, run_id=worker.RUN_ID) is None
+    assert worker._archive_proof(
+        _result(run_id=worker.PG2_RUN_ID), run_id=worker.PG2_RUN_ID
+    ) is not None
 
 
 @pytest.mark.parametrize(

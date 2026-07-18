@@ -11,16 +11,9 @@ from infra.vast.parallax import pilot_selected_scale_gate as gate
 ROOT = Path(__file__).resolve().parents[4]
 
 
-def test_selected_scale_gate_proves_one_scientific_diff_and_s3_only() -> None:
-    result = gate.validate_local(ROOT)
-    assert result["status"] == "GREEN_EXACT_SELECTED_SCALE_PILOT"
-    assert result["learning_rate"] == 0.00001
-    assert result["scientific_diff_count"] == 1
-    assert result["confirmation_reads"] == 0
-    assert result["promotion_eligible"] is False
-    assert result["durable_provider"] == "amazon_s3"
-    assert result["vast_persistent_storage"] == "FORBIDDEN"
-    assert result["paid_authorization"] is False
+def test_consumed_selected_scale_gate_refuses_shared_range_code_drift() -> None:
+    with pytest.raises(gate.SelectedScaleGateError, match="source artifact"):
+        gate.validate_local(ROOT)
 
 
 def test_config_diff_gate_detects_an_extra_scientific_mutation() -> None:

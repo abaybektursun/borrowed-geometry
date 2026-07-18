@@ -19,6 +19,7 @@ except ModuleNotFoundError:  # Repository package in planted tests.
 
 
 RUN_ID = "parallax-pg1-selected-scale-pilot-s3-v1"
+PG2_RUN_ID = "parallax-pg2-seed17-range-s3-v1"
 EXPECTED_COMMAND = [
     "python3",
     "/opt/parallax/ephemeral_pilot_job.py",
@@ -27,6 +28,10 @@ EXPECTED_COMMAND = [
     "--artifact-post",
     "/run/parallax/pilot-artifact-post.json",
 ]
+RUN_PROFILES = {
+    RUN_ID: {"lineage": "pg1_pi", "command": EXPECTED_COMMAND},
+    PG2_RUN_ID: {"lineage": "pg2", "command": EXPECTED_COMMAND},
+}
 
 
 class PilotWorkerError(RuntimeError):
@@ -42,10 +47,12 @@ def _within(path: Path, root: Path) -> bool:
 
 
 def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
+    run_id = str(contract.get("run_id", ""))
+    profile = RUN_PROFILES.get(run_id)
     if (
         contract.get("schema_version") != 1
         or contract.get("status") != "FROZEN_SELECTED_PILOT_WORKER"
-        or contract.get("run_id") != RUN_ID
+        or profile is None
         or contract.get("stage") != "training_artifact_rehearsal"
     ):
         raise PilotWorkerError("pilot worker contract is not exact frozen schema v1")
@@ -74,14 +81,14 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
         raise PilotWorkerError("pilot job artifact path escapes disposable scratch")
     if paths["instance_api_key_path"] != Path("/run/parallax/instance-api-key"):
         raise PilotWorkerError("pilot lifecycle key path changed")
-    if contract.get("command") != EXPECTED_COMMAND:
+    if contract.get("command") != profile["command"]:
         raise PilotWorkerError("pilot worker command changed")
     if contract.get("maximum_job_seconds") != 900:
         raise PilotWorkerError("pilot worker timeout changed")
     if contract.get("maximum_result_bytes") != 1024 * 1024:
         raise PilotWorkerError("pilot terminal payload bound changed")
     result_key = str(contract.get("result_key", ""))
-    if result_key != f"parallax/results/{RUN_ID}/terminal.json":
+    if result_key != f"parallax/results/{run_id}/terminal.json":
         raise PilotWorkerError("pilot terminal key changed")
     base.validate_result_url(str(contract.get("result_put_url", "")), result_key=result_key)
     if (
@@ -94,16 +101,16 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
     return contract
 
 
-def _archive_proof(result: dict[str, Any]) -> dict[str, Any] | None:
+def _archive_proof(result: dict[str, Any], *, run_id: str) -> dict[str, Any] | None:
     if result.get("present") is not True or not isinstance(result.get("payload"), dict):
         return None
     payload = result["payload"]
     proof = payload.get("artifact_proof")
     if (
         payload.get("status") != "GREEN_SELECTED_PILOT_ARCHIVE_DURABLE"
-        or payload.get("run_id") != RUN_ID
+        or payload.get("run_id") != run_id
         or not isinstance(proof, dict)
-        or proof.get("key") != f"parallax/results/{RUN_ID}/artifacts.tar"
+        or proof.get("key") != f"parallax/results/{run_id}/artifacts.tar"
         or proof.get("server_side_encryption") != "AES256"
         or proof.get("http_status") != 201
         or not isinstance(proof.get("version_id"), str)
@@ -120,6 +127,7 @@ def _archive_proof(result: dict[str, Any]) -> dict[str, Any] | None:
 
 def run(contract_path: Path) -> dict[str, Any]:
     contract = validate_contract(json.loads(contract_path.read_text(encoding="utf-8")))
+    run_id = str(contract["run_id"])
     output = Path(contract["job_output_path"])
     log = Path(contract["job_log_path"])
     terminal = Path(contract["terminal_path"])
@@ -149,14 +157,14 @@ def run(contract_path: Path) -> dict[str, Any]:
     except (OSError, ValueError, json.JSONDecodeError, base.WorkerError) as error:
         result = {"present": output.is_file()}
         result_error = f"{type(error).__name__}: {error}"
-    archive_proof = _archive_proof(result)
+    archive_proof = _archive_proof(result, run_id=run_id)
     archive_durable = archive_proof is not None
     green = returncode == 0 and archive_durable and result_error is None
     lifecycle_action = "destroy" if archive_durable else "stop"
     packet = {
         "schema_version": 1,
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "run_id": RUN_ID,
+        "run_id": run_id,
         "provider": "vast.ai",
         "instance_id": contract["instance_id"],
         "stage": contract["stage"],
@@ -174,7 +182,7 @@ def run(contract_path: Path) -> dict[str, Any]:
             "durable_provider": "amazon_s3",
             "bucket": "pg-lineage-769063704696",
             "region": "us-east-1",
-            "archive_key": f"parallax/results/{RUN_ID}/artifacts.tar",
+            "archive_key": f"parallax/results/{run_id}/artifacts.tar",
             "terminal_key": contract["result_key"],
             "archive_durable": archive_durable,
             "archive_proof": archive_proof,
@@ -206,7 +214,7 @@ def main() -> int:
     parser.add_argument("--contract", type=Path, required=True)
     arguments = parser.parse_args()
     packet = run(arguments.contract.resolve())
-    print(json.dumps({"run_id": RUN_ID, "status": packet["status"]}, sort_keys=True))
+    print(json.dumps({"run_id": packet["run_id"], "status": packet["status"]}, sort_keys=True))
     return 0 if packet["status"] == "GREEN_JOB_TERMINAL" else 1
 
 

@@ -1,4 +1,4 @@
-"""Run the frozen PG1 full mechanical pilot cell without promotion eligibility."""
+"""Run one frozen fused-base mechanical range cell without promotion eligibility."""
 
 from __future__ import annotations
 
@@ -34,6 +34,20 @@ from .training_model import (
     select_split_stratified,
     suffix_anchor,
 )
+
+
+ALLOWED_LINEAGES = {
+    "pg1_pi": {
+        "role": "primary",
+        "checkpoint_role": "fused",
+        "promotion_eligible": False,
+    },
+    "pg2": {
+        "role": "supporting",
+        "checkpoint_role": "fused",
+        "promotion_eligible": False,
+    },
+}
 
 
 def _verify_contract(root: Path, source_contract: Path) -> dict[str, Any]:
@@ -82,8 +96,15 @@ def run(
     if config_path != (root / contract["artifacts"]["pilot_config"]["path"]).resolve():
         raise TrainingGateError("pilot config is outside the frozen source contract")
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    if config.get("status") != "frozen_before_h100" or config["lineage"]["id"] != "pg1_pi":
-        raise TrainingGateError("pilot cell is not the frozen PG1-primary rehearsal")
+    lineage = config.get("lineage", {})
+    lineage_id = str(lineage.get("id", ""))
+    expected_lineage = ALLOWED_LINEAGES.get(lineage_id)
+    if (
+        config.get("status") != "frozen_before_h100"
+        or expected_lineage is None
+        or lineage != {"id": lineage_id, **expected_lineage}
+    ):
+        raise TrainingGateError("range cell is not an allowed frozen fused-base rehearsal")
     planted_path = root / config["prerequisites"]["planted_gate"]
     planted = json.loads(planted_path.read_text(encoding="utf-8"))
     if planted.get("status") != config["prerequisites"]["required_planted_status"]:
@@ -124,7 +145,7 @@ def run(
         raise TrainingGateError("pilot snapshots do not span the frozen schedule")
 
     entities = {(row.lineage, row.role): row for row in frozen_entities(matrix)}
-    entity = entities[("pg1_pi", "fused")]
+    entity = entities[(lineage_id, "fused")]
     snapshot = resolve_snapshot(cache_root, entity.repo, entity.revision)
     release_cuda()
     torch.cuda.reset_peak_memory_stats()
@@ -168,7 +189,7 @@ def run(
             optimizer=optimizer,
             step=step,
             schedule_sha256=schedule_hash,
-            metadata={"lineage": "pg1_pi", "pilot_mechanical": True},
+            metadata={"lineage": lineage_id, "pilot_mechanical": True},
         )
         objective = _objective(model, anchor_batch)
         evaluation = evaluate_candidates(
@@ -247,8 +268,8 @@ def run(
         "provider": "vast.ai",
         "instance_id": instance_id,
         "gpu": torch.cuda.get_device_name(0),
-        "lineage": "pg1_pi",
-        "role": "primary",
+        "lineage": lineage_id,
+        "role": expected_lineage["role"],
         "checkpoint": {"repo": entity.repo, "revision": entity.revision},
         "attention": attention,
         "zero_delta_logits_bit_exact": zero_delta,
