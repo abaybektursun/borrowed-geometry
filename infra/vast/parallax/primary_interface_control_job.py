@@ -63,6 +63,48 @@ WEIGHT_NAMES = {
     "model-00002-of-00003.safetensors",
     "model-00003-of-00003.safetensors",
 }
+OVERLAY_IDENTITIES = {
+    "infra/vast/parallax/training_interface_control.py": (
+        "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6"
+    ),
+    "infra/vast/parallax/training_interface_control_cell.py": (
+        "2bdfb7bef9137eccf51211b5708d2bef9f98fe3d2577593479ab2c24f284647e"
+    ),
+    "infra/vast/parallax/training_interface_control_primary_cell.py": (
+        "faf4acbadccbcb730ca7388131611b3facf4e15d70cb4523ad3360973441491a"
+    ),
+    "infra/vast/parallax/training_interface_interaction.py": (
+        "ca95530cb74182c549f18535ab12787660c1dd17608164b1b71a771097ecfbb7"
+    ),
+    "studies/lineage/cross-lineage/config/parallax_execution_freeze_v111.json": (
+        "c6976d93c756dbf5f6e03180e170e99501490c54d1f85309287bbe1f51f169e8"
+    ),
+    "studies/lineage/cross-lineage/config/parallax_interface_interaction_metric_v1.yaml": (
+        "5bffe282c29def40828add88b7d2158fd8a41f3e16b166e02e641bbae3bcf608"
+    ),
+    "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json": (
+        "fc186748f7a19ca922aac1a25f09745b366d1b4efb62353dc2254a5bc303fbab"
+    ),
+    "studies/lineage/cross-lineage/config/parallax_training_interface_control_pg1_primary_v1.yaml": (
+        "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+    ),
+    SOURCE_CONTRACT_PATH: (
+        "a95f65a78d5dc6b7f4b80416d40c6b9dcc45cc1c91fde74154da90dd117e5544"
+    ),
+    "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_interaction_metric_spec.md": (
+        "a92181ec909d12942a59b5e6f11ac63575f3d9fd0a63bbba7b4fc5b94ec6ecba"
+    ),
+    "studies/lineage/cross-lineage/research/2026-07-18_parallax_pg1_primary_interface_control_spec.md": (
+        "e2623b5220c5c86aca3f84580e637d0f98f3fc147e2d5e2941f757f0659cc3d2"
+    ),
+    "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/adjudication.json": (
+        "1d418bb360c401c150562cd2535db3ea95904a6c5b46592d7a357a8dd6c3c01c"
+    ),
+    EXTERNAL_PROCESSOR_TERMINAL_PATH: EXTERNAL_PROCESSOR_TERMINAL_SHA256,
+    "studies/lineage/cross-lineage/results/readiness/parallax_primary_next_cell_audit_v1.json": (
+        "c7437eddce4532b71299003c7f6a3b712484a5bfea9185f680c761cde69866b4"
+    ),
+}
 REQUIRED_OVERLAY_PATHS = {
     "infra/vast/parallax/training_interface_control.py",
     "infra/vast/parallax/training_interface_control_cell.py",
@@ -90,8 +132,8 @@ def _overlay_identities(contract: dict[str, Any]) -> dict[str, str]:
         if path in observed:
             raise PrimaryInterfaceJobError("primary interface overlay path is duplicated")
         observed[path] = str(row.get("sha256", ""))
-    if not REQUIRED_OVERLAY_PATHS.issubset(observed):
-        raise PrimaryInterfaceJobError("primary interface overlay set omits a required source")
+    if observed != OVERLAY_IDENTITIES or not REQUIRED_OVERLAY_PATHS.issubset(observed):
+        raise PrimaryInterfaceJobError("primary interface overlay identity set changed")
     return observed
 
 
@@ -149,8 +191,8 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
     ):
         raise PrimaryInterfaceJobError("primary PG1 model inventory changed")
     digest = str(contract.get("source_contract_sha256", ""))
-    if len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest):
-        raise PrimaryInterfaceJobError("primary source-contract digest is malformed")
+    if digest != OVERLAY_IDENTITIES[SOURCE_CONTRACT_PATH]:
+        raise PrimaryInterfaceJobError("primary source-contract digest changed")
     _overlay_identities(contract)
     with _patched_legacy(contract):
         legacy.validate_contract(contract)

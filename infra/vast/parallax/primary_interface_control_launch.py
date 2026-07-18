@@ -17,6 +17,7 @@ from .primary_interface_control_job import (
     LINEAGE,
     MODEL_BYTES,
     MODEL_NAMES,
+    OVERLAY_IDENTITIES,
     RUN_ID,
     SOURCE_CONTRACT_PATH,
     validate_contract as validate_job_contract,
@@ -55,7 +56,7 @@ def _source_contract(root: Path) -> tuple[dict[str, Any], str, dict[str, str]]:
     contract = json.loads(path.read_text(encoding="utf-8"))
     digest = sha256_file(path)
     identities = expected_overlay_identities(root, contract)
-    if identities.get(SOURCE_CONTRACT_PATH) != digest:
+    if identities != OVERLAY_IDENTITIES or identities.get(SOURCE_CONTRACT_PATH) != digest:
         raise PrimaryInterfaceLaunchError("primary source contract overlay identity changed")
     return contract, digest, identities
 
@@ -232,7 +233,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             "id": RUN_ID,
             "claim_path": (
                 "studies/lineage/cross-lineage/results/readiness/claims/"
-                "parallax_pg1_primary_interface_control_s3_v1.json"
+                "parallax_pg1_primary_interface_control_s3_v2.json"
             ),
         }
         or spec.get("output_receipt")

@@ -174,6 +174,9 @@ def test_primary_contract_accepts_exact_pg1_s3_only_independent_path() -> None:
         lambda row: row["firewall"].update(confirmation_items_read=1),
         lambda row: row["external_processor_gate"].update(gpu_operations=1),
         lambda row: row["overlays"].pop(),
+        lambda row: row["overlays"].append(copy.deepcopy(row["overlays"][0])),
+        lambda row: row["overlays"][0].update(sha256="0" * 64),
+        lambda row: row.update(source_contract_sha256="0" * 64),
     ],
 )
 def test_primary_contract_refuses_storage_confirmation_gate_or_overlay_drift(

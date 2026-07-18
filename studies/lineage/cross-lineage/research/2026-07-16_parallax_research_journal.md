@@ -2515,3 +2515,22 @@ forbids Vast volumes, PG2, confirmation, promotion, a paired/shared-range claim,
 automatic retry. A versioned S3 archive plus terminal permits immediate destroy; a post-science
 nondurable result stops billing and preserves disposable scratch only for bounded recovery. No paid
 mutation has occurred under v112 at the time of this entry.
+
+## 2026-07-18 18:58 UTC — A worker-side closure attack supersedes the unspent packet
+
+The pre-launch audit found one defense-in-depth gap: the worker required every named overlay but
+derived the complete expected overlay set from the same signed input contract. The exact controller
+and live no-create path were already correct, yet a compromised contract could add an unregistered
+overlay and make that larger set self-consistent. No guardian, H100, volume, claim, result object, or
+GPU operation existed when this was found.
+
+The staged primary job now carries all 14 path/hash identities independently and requires exact set
+equality, including the exact source-contract digest. Plants add a duplicate object, an extra object,
+a hash drift, and a source-contract substitution; all fail closed. The unspent v1 claim path is
+consumed by an explicit `SUPERSEDED_BEFORE_PAID_MUTATION` record, so its old launcher cannot execute.
+Nothing historical was rewritten.
+
+A fresh v2 launch packet and no-create receipt repeat the 27 immutable S3 HEADs and six account-zero
+observations. The focused primary suite is 34/34 and the complete suite is 480/480. Freeze v113 is
+the only live one-shot authority; it retains every v112 storage, lineage, durability, teardown, and
+nonpromotion boundary while binding the worker-independent overlay inventory.

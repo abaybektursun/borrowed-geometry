@@ -17,6 +17,10 @@ from infra.vast.parallax import ephemeral_s3_launch as s3_launch
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/"
+    "parallax_pg1_primary_interface_control_s3_launch_v2.json"
+)
+SUPERSEDED_SPEC = ROOT / (
+    "studies/lineage/cross-lineage/config/"
     "parallax_pg1_primary_interface_control_s3_launch_v1.json"
 )
 
@@ -84,6 +88,11 @@ def test_primary_launch_spec_is_pg1_only_s3_only_and_nonpromotion() -> None:
     assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
     assert spec["storage"]["ephemeral_scratch_gb"] == spec["worker"]["disk_gb"] == 80
     assert spec["automatic_paid_retry"] is False
+
+
+def test_unspent_v1_packet_refuses_the_hardened_v2_implementation() -> None:
+    with pytest.raises(launch.PrimaryInterfaceLaunchError):
+        launch.validate_spec(ROOT, SUPERSEDED_SPEC)
 
 
 @pytest.mark.parametrize(
