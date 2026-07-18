@@ -2701,3 +2701,36 @@ automatic retry. The next legal π boundary is a separate AWS CPU metadata packe
 `--profile fuelos --region us-east-1`; the clean PG1 interface cell remains the next paid science.
 
 The teaching view is `visuals/parallax_pi0_endpoint_gate_v1.svg`.
+
+## 2026-07-18 20:54 UTC — The π0 metadata packet proves its bounds and finds a storage hole for free
+
+The P1 packet is now mechanically closed before any paid CPU exists. Its worker is pure standard
+library and can reach only eight exact small metadata/source endpoints plus an exact-tag Git tree
+and bounded benchmark Python files discovered from that tree. HTTPS authority, host/path/query,
+redirect count, response bytes, cumulative bytes, request count, MIME class, and source revision are
+all independently bounded. Hugging Face `resolve` routes, Python distribution bodies, model files,
+datasets, simulator assets, archives, containers, and every nonallowlisted redirect fail before a
+second request. The disposable AWS worker needs no package installation and carries an 8 GB
+encrypted delete-on-terminate disk, an eight-minute OS shutdown, and a twelve-minute independent
+EventBridge reaper. It cannot leave its inert wait until the launcher has armed that reaper and
+written an instance-bound release.
+
+The planted review caught a genuine selector defect before cloud use: the first implementation
+recognized every numeric `0.1.x` release even though the pinned LeRobot constraint begins at
+`0.1.4`. The parser now rejects `0.1.0`–`0.1.3` and `>=0.2.0`, rejects nonhex artifact digests, and
+freezes the highest non-yanked compatible release under a declared deterministic rule. A second
+narrative shortcut was removed: merely finding any literal in benchmark source no longer counts as
+task-order evidence. Exact ordered sequences must be keyed by all four runtime suites. The focused
+probe/lifecycle suite is 31/31 and the complete PARALLAX suite is 543/543.
+
+The live no-create rehearsal then inspected only headers. It found all twelve immutable PG1 objects
+at their exact S3 version IDs, byte counts, SHA-256 checksums, and AES256 encryption. It found none of
+the four content-addressed `pi0_base` candidates reconstructed from the 15 July cache census. This
+is an operational result, not endpoint science: the former Vast cache was never a durable π0 bank,
+and P2 must not assume otherwise. No object body, public metadata body, model, package, dataset, or
+simulator was read; no S3 object was written; EC2 DryRun passed; and AWS/Vast remained at zero.
+
+P1 still has no paid authority. The next step is a separately committed one-shot CPU freeze binding
+the exact spec, source, 543-test receipt, and this live no-create receipt. Only that freeze may stage
+the two small text inputs, create one spot `t3a.small`, archive/checksum/read back its metadata result,
+shut it down immediately, and prove account zero. No outcome can license P2 automatically.
