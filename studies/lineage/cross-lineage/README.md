@@ -131,5 +131,21 @@ quarantine filtering, the literal cheapest all-region H100 was `$2.69778/h`, abo
 `$2.25/h` ceiling. No resource or claim was created; the receipt is
 [`results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json`](results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json).
 
+The π0 P2 model-input staging path is now fully inert-rehearsed. The exact two-snapshot inventory is
+13 files / 21,017,202,151 bytes, the current durable candidates are absent, and neither surviving
+runtime is LIBERO-complete. The staging worker uses sequential cloud-only transfer, managed
+multipart upload for the two files above S3's 5 GB single-request ceiling, exact immutable-version
+full-body readback and SHA-256, encrypted/versioned S3, external reaper-before-release, immediate
+shutdown, and no IAM mutation or credential. Focused tests are 20/20, the complete suite is
+586/586, and the live no-create pass is green at `$0.0084/h` CPU spot with zero source bodies and
+whole-account zero. The audit, inert spec, plants, and no-create receipt are
+[`results/readiness/parallax_pi0_p2_dependency_inventory_audit_v1.json`](results/readiness/parallax_pi0_p2_dependency_inventory_audit_v1.json),
+[`config/parallax_pi0_p2_model_s3_stage_v1.json`](config/parallax_pi0_p2_model_s3_stage_v1.json),
+[`results/readiness/parallax_pi0_p2_model_stage_planted_tests_v1.json`](results/readiness/parallax_pi0_p2_model_stage_planted_tests_v1.json),
+and
+[`results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json`](results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json).
+No model body, model load, simulator, GPU, or scientific item has been read, and paid staging still
+requires a separately committed hash-bound one-shot freeze.
+
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).

@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX pi0 model staging gate</title>
+  <desc id="desc">A visual explanation of the exact 21 gigabyte pi0 input inventory, the five gigabyte S3 trap caught before transfer, the corrected sequential multipart and immutable-version readback pipeline, and the remaining runtime and P2 locks.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07121f"/>
+      <stop offset="1" stop-color="#101a31"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1dd3a7"/>
+      <stop offset="1" stop-color="#6ee7b7"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#fcd34d"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#6684a8"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .eyebrow { font-size: 17px; font-weight: 600; letter-spacing: 3px; fill: #79a5d2; }
+      .title { font-size: 38px; font-weight: 700; fill: #f7fbff; }
+      .subtitle { font-size: 19px; font-weight: 400; fill: #b9c9db; }
+      .card-title { font-size: 19px; font-weight: 680; fill: #eef7ff; }
+      .body { font-size: 16px; font-weight: 400; fill: #b9c9db; }
+      .small { font-size: 14px; font-weight: 430; fill: #91a8c2; }
+      .metric { font-size: 27px; font-weight: 700; fill: #f8fbff; }
+      .metric-label { font-size: 14px; font-weight: 560; fill: #91a8c2; letter-spacing: 1px; }
+      .step-num { font-size: 14px; font-weight: 750; fill: #07121f; }
+      .step-title { font-size: 16px; font-weight: 680; fill: #eef7ff; }
+      .step-body { font-size: 14px; font-weight: 400; fill: #9fb5cb; }
+      .pill { font-size: 14px; font-weight: 700; letter-spacing: .7px; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 520; fill: #a9bfd6; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1455" cy="75" r="210" fill="#183a5a" opacity="0.25"/>
+  <circle cx="120" cy="850" r="260" fill="#123946" opacity="0.20"/>
+
+  <text x="70" y="62" class="eyebrow">PARALLAX · PRIMARY ENDPOINT PREREQUISITE</text>
+  <text x="70" y="112" class="title">π0 model staging: readiness is green, transfer is still locked</text>
+  <text x="70" y="151" class="subtitle">The important result is not “an uploader exists.” It is that every byte now has an identity, a bounded path, and a recovery proof.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="190" width="380" height="278" rx="20" fill="#0d1c2d" stroke="#29415d"/>
+  </g>
+  <text x="98" y="228" class="card-title">Exact input inventory</text>
+  <text x="98" y="270" class="metric">13 files · 21.017 GB</text>
+  <line x1="98" y1="290" x2="422" y2="290" stroke="#29415d"/>
+
+  <circle cx="112" cy="329" r="7" fill="#48d6b5"/>
+  <text x="130" y="334" class="body">Primary endpoint · <tspan font-weight="700" fill="#eaf7ff">pi0_base</tspan></text>
+  <text x="130" y="359" class="small">4 files · 14,005,622,262 bytes</text>
+  <rect x="98" y="374" width="324" height="11" rx="6" fill="#172a3f"/>
+  <rect x="98" y="374" width="216" height="11" rx="6" fill="url(#green)"/>
+
+  <circle cx="112" cy="416" r="7" fill="#8aa7c7"/>
+  <text x="130" y="421" class="body">Mechanical control · <tspan font-weight="700" fill="#eaf7ff">LIBERO</tspan></text>
+  <text x="130" y="446" class="small">9 files · 7,011,579,889 bytes · not a lineage edge</text>
+
+  <g filter="url(#shadow)">
+    <rect x="470" y="190" width="1060" height="278" rx="20" fill="#0d1c2d" stroke="#29415d"/>
+  </g>
+  <rect x="492" y="212" width="1016" height="64" rx="14" fill="#311920" stroke="#7f3341"/>
+  <circle cx="526" cy="244" r="14" fill="#ef6475"/>
+  <path d="M520 238 L532 250 M532 238 L520 250" stroke="#311920" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="552" y="238" class="card-title" fill="#ffd8dd">Trap killed before a paid transfer</text>
+  <text x="552" y="260" class="body" fill="#efacb6">Single PutObject / CopyObject stops at 5 GB; the weights are 14.0 GB and 7.0 GB.</text>
+
+  <text x="492" y="310" class="card-title">Corrected durable path</text>
+  <g>
+    <rect x="492" y="333" width="180" height="104" rx="14" fill="#11263a" stroke="#335270"/>
+    <circle cx="516" cy="357" r="13" fill="#7aa7d4"/><text x="512" y="362" class="step-num">1</text>
+    <text x="540" y="361" class="step-title">Exact source</text>
+    <text x="510" y="393" class="step-body">Revision + size HEAD</text>
+    <text x="510" y="416" class="step-body">0 body bytes locally</text>
+
+    <path d="M680 385 H709" stroke="#6684a8" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="720" y="333" width="180" height="104" rx="14" fill="#11263a" stroke="#335270"/>
+    <circle cx="744" cy="357" r="13" fill="#7aa7d4"/><text x="740" y="362" class="step-num">2</text>
+    <text x="768" y="361" class="step-title">One file only</text>
+    <text x="738" y="393" class="step-body">30 GB disposable root</text>
+    <text x="738" y="416" class="step-body">SHA or Git-blob gate</text>
+
+    <path d="M908 385 H937" stroke="#6684a8" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="948" y="333" width="180" height="104" rx="14" fill="#11263a" stroke="#335270"/>
+    <circle cx="972" cy="357" r="13" fill="#7aa7d4"/><text x="968" y="362" class="step-num">3</text>
+    <text x="996" y="361" class="step-title">Multipart S3</text>
+    <text x="966" y="393" class="step-body">AES256 + VersionId</text>
+    <text x="966" y="416" class="step-body">Run-scoped durable key</text>
+
+    <path d="M1136 385 H1165" stroke="#6684a8" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="1176" y="333" width="180" height="104" rx="14" fill="#11263a" stroke="#335270"/>
+    <circle cx="1200" cy="357" r="13" fill="#7aa7d4"/><text x="1196" y="362" class="step-num">4</text>
+    <text x="1224" y="361" class="step-title">Destroy scratch</text>
+    <text x="1194" y="393" class="step-body">Download exact version</text>
+    <text x="1194" y="416" class="step-body">Full-body SHA-256</text>
+
+    <path d="M1364 385 H1393" stroke="#6684a8" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="1404" y="333" width="82" height="104" rx="14" fill="#10362f" stroke="#2a816d"/>
+    <circle cx="1428" cy="357" r="13" fill="#4adeb7"/><text x="1424" y="362" class="step-num">5</text>
+    <text x="1420" y="390" class="step-title">OFF</text>
+    <text x="1420" y="414" class="step-body">now</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="500" width="1460" height="154" rx="20" fill="#0d1c2d" stroke="#29415d"/>
+  </g>
+  <text x="98" y="538" class="card-title">Four independent “don’t waste compute” mechanisms</text>
+  <g>
+    <rect x="98" y="558" width="325" height="67" rx="12" fill="#10283a"/>
+    <text x="118" y="582" class="metric-label">BEFORE CREATE</text>
+    <text x="118" y="608" class="body">HEAD + account zero + price + DryRun</text>
+
+    <rect x="445" y="558" width="325" height="67" rx="12" fill="#10283a"/>
+    <text x="465" y="582" class="metric-label">BEFORE PAYLOAD</text>
+    <text x="465" y="608" class="body">External reaper armed, then release</text>
+
+    <rect x="792" y="558" width="325" height="67" rx="12" fill="#10283a"/>
+    <text x="812" y="582" class="metric-label">ON SUCCESS</text>
+    <text x="812" y="608" class="body">Version readback → shutdown immediately</text>
+
+    <rect x="1139" y="558" width="343" height="67" rx="12" fill="#10283a"/>
+    <text x="1159" y="582" class="metric-label">ON FAILURE</text>
+    <text x="1159" y="608" class="body">OS timer + 100 min independent destroy</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="686" width="930" height="150" rx="20" fill="#0d2b28" stroke="#2b796b"/>
+  </g>
+  <rect x="98" y="710" width="190" height="30" rx="15" fill="url(#green)"/>
+  <text x="119" y="731" class="pill" fill="#06211b">READINESS GREEN</text>
+  <text x="98" y="774" class="metric">20 / 20 focused · 586 / 586 full suite</text>
+  <text x="98" y="808" class="body">Live no-create: 13/13 HEAD · $0.0084/h · S3 safe · whole-account zero</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1020" y="686" width="510" height="150" rx="20" fill="#2c2515" stroke="#8a6b24"/>
+  </g>
+  <rect x="1048" y="710" width="190" height="30" rx="15" fill="url(#amber)"/>
+  <text x="1075" y="731" class="pill" fill="#2a1d02">SCIENCE LOCKED</text>
+  <text x="1048" y="774" class="card-title">Next: hash-bound one-shot freeze</text>
+  <text x="1048" y="802" class="body">Then exact runtime build + smoke</text>
+  <text x="1048" y="826" class="body">Then P2 runner rehearsal — no H100 yet</text>
+
+  <text x="70" y="873" class="mono">Boundary: staging readiness ≠ model range ≠ endpoint science · Primary: SigLIP + Gemma-1 → PaliGemma-1 → π0</text>
+</svg>

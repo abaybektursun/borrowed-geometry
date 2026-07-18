@@ -2840,3 +2840,50 @@ not relaxed after observation. No full no-create receipt, claim, instance, volum
 read, or GPU operation occurred; Vast remained zero. The transient refusal is banked as
 `results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json` and all paid action
 remains off.
+
+## 2026-07-18 22:30 UTC — π0 staging is exact and rehearsed; a 5 GB trap dies before transfer
+
+The prerequisite audit now names the whole missing object rather than saying only “weights absent.”
+The endpoint and positive-control snapshots contain 13 files and exactly 21,017,202,151 bytes:
+14,005,622,262 bytes for `pi0_base` and 7,011,579,889 bytes for the LIBERO mechanical control.
+Seven rows already have frozen SHA-256 destinations; a corrected live `HEAD` audit found all seven
+absent from `input-staging`. The other six are ordinary Git objects whose frozen identity is a Git
+blob SHA-1, so their SHA-256 may only be assigned after cloud staging validates the exact bytes. An
+initial shell audit was explicitly discarded when zsh preserved each quoted “digest filename” pair
+as one token and produced malformed keys containing spaces. The corrected seven requests used
+explicit prefix/suffix extraction, read zero bodies, and are the only S3-absence evidence banked.
+
+The runtime gap is independent and real. The surviving core image has no importable LeRobot. The
+historical 4.204 GB π sidecar was valid for native π inference, but its retired Vast volume is gone,
+the S3 retirement archive intentionally excluded reproducible runtime caches, and its
+`lerobot[pi]` lock does not include the exact `hf-libero 0.1.4` dependency family. A new exact
+π0+LIBERO build and smoke remains required after model staging; neither old environment is silently
+relabelled sufficient.
+
+The first staging design failed its adversarial audit before any paid action. It inherited PG2's
+single-request `PutObject` and server-side `CopyObject` promotion, but the two weight files are
+14.0 GB and 7.0 GB, both beyond the 5 GB single-request ceiling. The corrected design uses AWS CLI
+managed multipart upload directly to collision-free, run-scoped durable S3 keys. Each source is
+downloaded and processed sequentially on a 30 GB encrypted delete-on-terminate root disk; exact
+bytes and either SHA-256/LFS SHA-256 or Git-blob SHA-1 must pass before upload. The source scratch is
+then deleted, the exact immutable S3 `VersionId` is downloaded in full, and its full SHA-256 is
+recomputed before scratch is deleted and the next file begins. Multipart SHA-256 is correctly
+treated as a composite S3 service checksum, never confused with the full-body SHA-256; the exact
+version readback supplies the latter proof. The durable version is retained directly, avoiding a
+second impossible large-object copy. AWS's own multipart/checksum documentation confirms the
+composite checksum semantics and exact-version `HeadObject` verification:
+`https://docs.aws.amazon.com/AmazonS3/latest/userguide/tutorial-s3-mpu-additional-checksums.html`.
+
+The worker carries no Hugging Face credential, performs no package install, uses one public exact
+revision at a time, cannot leave its inert wait before an independent EventBridge reaper is armed,
+has both a 90-minute OS shutdown and 100-minute external termination bound, and self-shuts down as
+soon as its durable terminal is written. The live CPU price ceiling is `$0.012/h`, the maximum
+one-shot infrastructure envelope is `$0.03`, and there is no automatic paid retry.
+
+Focused adversarial tests are 20/20 and the complete PARALLAX suite is 586/586. The live no-create
+rehearsal is also green: all 13 public exact-revision header checks passed with zero body bytes, all
+13 durable run keys and the prefix are unused, S3 is versioned/encrypted/private, the existing role
+matches the exact prefix without IAM mutation, EC2 construction DryRun passes, AWS and Vast are
+both zero, and `t3a.small` spot is `$0.0084/h` under the frozen ceiling. This is staging readiness,
+not a model or scientific result. All paid action remains off until a separately hash-bound
+one-shot freeze is committed.
