@@ -13,7 +13,7 @@ def test_source_gate_binds_pg2_first_s3_only_no_confirmation() -> None:
     result = source_gate.validate_local(ROOT)
     assert result == {
         "status": "GREEN_EXACT_PG2_INTERFACE_CONTROL_SOURCE",
-        "run_id": "parallax-pg2-interface-control-s3-v1",
+        "run_id": "parallax-pg2-interface-control-s3-v2",
         "lineage": "pg2",
         "role": "supporting_boundary_first",
         "verified_artifacts": 21,

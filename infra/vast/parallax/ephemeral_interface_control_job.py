@@ -26,13 +26,13 @@ except ModuleNotFoundError:  # Imported through the repository in planted tests.
     from . import interface_control_s3_post_upload as upload
 
 
-RUN_ID = "parallax-pg2-interface-control-s3-v1"
+RUN_ID = "parallax-pg2-interface-control-s3-v2"
 LINEAGE = "pg2"
 SOURCE_CONTRACT_PATH = (
     "studies/lineage/cross-lineage/config/"
-    "parallax_training_interface_control_source_contract_pg2_v1.json"
+    "parallax_training_interface_control_source_contract_pg2_v2.json"
 )
-SOURCE_CONTRACT_SHA256 = "1108b2e871ec263b44d7a5047f3f38c6a096c2ea17280f150095345d5a3dd9dd"
+SOURCE_CONTRACT_SHA256 = "37df5e241eeb6dd28149be76f83cd0d8c66758db69509a34373b6e365414f4ad"
 CONFIG_PATH = (
     "studies/lineage/cross-lineage/config/parallax_training_interface_control_v1.yaml"
 )
@@ -70,8 +70,8 @@ OVERLAY_IDENTITIES = {
     "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_control_spec.md": (
         "ae7b8cedfc7dec15782c797db154bd11c7bad1f2e2ccc916788017c26d419c03"
     ),
-    "studies/lineage/cross-lineage/config/parallax_execution_freeze_v98.json": (
-        "db3c38371f45634558e534b66442e65d3e194062f53389bea410c79a72fd337c"
+    "studies/lineage/cross-lineage/config/parallax_execution_freeze_v100.json": (
+        "7f4aadd6c5b01a032ace64f3f1ada5ce58162488c50690888d84515ba40a16c0"
     ),
 }
 EXPECTED_SNAPSHOTS = [0, 1, 2, 4, 8, 16]

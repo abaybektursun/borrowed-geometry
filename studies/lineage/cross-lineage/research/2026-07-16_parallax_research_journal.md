@@ -2236,3 +2236,27 @@ disposable scratch for manual S3 recovery. Success requires the exact 18-checkpo
 terminal to become versioned, encrypted S3 objects before destruction and repeated account-zero
 proof. There is no automatic retry, persistent Vast storage, confirmation read, PG1 run, G3, seed
 29, promotion, or single PG1→PG2 causal chain in this authorization.
+
+## 2026-07-18 16:02 UTC — V1 consumed before paid mutation; exact state plant closes V2
+
+The v1 interface-control identity is VOID operationally before any paid mutation. After the
+one-shot claim was atomically created, the controller's first incremental state write rejected a
+new `pre_science_terminal_durable` field because the reused recorder has an exact fixed schema.
+The exception occurred before guardian offer selection, guardian creation, H100 selection or
+creation, presigning, download, model load, data read, or GPU work. Independent checks found zero
+Vast instances, zero volumes, and zero versions or delete markers at both v1 result keys. Posted
+and incurred paid cost are zero. The v1 claim is preserved and will never be reused.
+
+The fix is deliberately smaller than the failure. Pre-science durability remains local controller
+state and final receipt evidence but is not inserted into the shared incremental schema; the
+existing `s3_durable` field already carries the lifecycle decision. A new plant passes the exact
+initial interface state through the actual recorder and reads it back. The fresh v2 identity
+changes only run/result/claim namespaces and binds the post-v1 all-paid-off freeze; all three
+scientific source hashes are unchanged. Focused tests are `42/42` and the full suite is `406/406`.
+
+The fresh v2 zero-create rehearsal is green: 17 exact immutable inputs totaling `6,112,186,773`
+bytes were HEAD-verified, both v2 result keys and the v2 claim were absent, and the Vast account
+began and ended with three consecutive zero-instance/zero-volume observations. Mutation remained
+exactly zero. Freeze v101 authorizes only this fresh PG2 control, with the same processor-before-
+weights, AWS-only durability, 80 GB disposable scratch, phase-aware teardown, no-retry, and
+nonpromotion boundaries.

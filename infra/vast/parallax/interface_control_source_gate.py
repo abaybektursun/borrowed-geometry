@@ -69,15 +69,15 @@ def validate_local(root: Path) -> dict[str, Any]:
         }
     ):
         raise TrainingGateError("interface-control config escaped its frozen order/storage scope")
-    freeze_row = artifacts.get("post_confound_freeze", {})
+    freeze_row = artifacts.get("post_v1_void_freeze", {})
     freeze = json.loads((root / str(freeze_row["path"])).read_text(encoding="utf-8"))
     if (
         freeze.get("status")
-        != "FROZEN_POST_PG2_SEED17_LABEL_LENGTH_CONFOUND_ALL_PAID_ACTION_OFF"
+        != "FROZEN_POST_INTERFACE_V1_PRE_PAID_VOID_ALL_PAID_ACTION_OFF"
         or any(freeze.get("authorization", {}).values())
-        or "any_paid_interface_control_without_a_new_tested_freeze"
+        or "automatic_paid_retry"
         not in freeze.get("forbidden", [])
-        or freeze.get("lineage_firewall", {}).get("single_pg1_pg2_causal_chain") is not False
+        or freeze.get("state", {}).get("interface_control") != "UNANSWERED"
     ):
         raise TrainingGateError("interface-control predecessor freeze is not exact/all-paid-off")
     return {
@@ -92,4 +92,3 @@ def validate_local(root: Path) -> dict[str, Any]:
         "durable_provider": "amazon_s3",
         "vast_persistent_storage": "FORBIDDEN",
     }
-

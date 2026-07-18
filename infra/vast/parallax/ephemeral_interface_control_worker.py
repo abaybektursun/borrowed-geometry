@@ -18,7 +18,7 @@ except ModuleNotFoundError:
     from . import ephemeral_s3_worker as base
 
 
-RUN_ID = "parallax-pg2-interface-control-s3-v1"
+RUN_ID = "parallax-pg2-interface-control-s3-v2"
 EXPECTED_COMMAND = [
     "python3",
     "/opt/parallax/ephemeral_interface_control_job.py",

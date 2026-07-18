@@ -16,7 +16,7 @@ from .pilot_overlay_stage import AWS_PROFILE, BUCKET, REGION, _object, _stage_on
 
 RECEIPT = Path(
     "studies/lineage/cross-lineage/results/readiness/"
-    "parallax_pg2_interface_control_overlays_s3_v1.json"
+    "parallax_pg2_interface_control_overlays_s3_v2.json"
 )
 
 
@@ -82,4 +82,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

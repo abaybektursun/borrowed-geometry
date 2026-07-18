@@ -372,7 +372,7 @@ def _job_contract(
             "tokenizer_preflight_output": "/workspace/parallax/tokenizer-preflight.json",
             "control_output_dir": (
                 "/workspace/parallax/source/studies/lineage/cross-lineage/results/"
-                "parallax_training_interface_control_pg2_v1"
+                "parallax_training_interface_control_pg2_v2"
             ),
             "manifest_output": "/workspace/parallax/artifact-manifest.json",
             "archive_output": "/workspace/parallax/artifacts.tar",
@@ -592,7 +592,6 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         "guardian_exact_worker_ID_acknowledged": False,
         "job_released": False,
         "s3_durable": False,
-        "pre_science_terminal_durable": False,
         "failure": None,
         "cleanup": None,
         "automatic_retry": False,
@@ -804,11 +803,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             artifact_s3_proof is not None or pre_science_terminal_durable
         )
         if lifecycle_durable:
-            record(
-                "S3_DURABLE",
-                s3_durable=True,
-                pre_science_terminal_durable=pre_science_terminal_durable,
-            )
+            record("S3_DURABLE", s3_durable=True)
     except Exception as error:
         state["failure"] = {
             "type": type(error).__name__,

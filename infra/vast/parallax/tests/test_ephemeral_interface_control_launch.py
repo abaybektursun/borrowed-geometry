@@ -15,6 +15,9 @@ from infra.vast.parallax import ephemeral_s3_launch as s3_launch
 
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / (
+    "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v2.json"
+)
+V1_SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v1.json"
 )
 BUNDLE_RECEIPT = ROOT / (
@@ -48,6 +51,11 @@ def test_launch_spec_is_exact_pg2_first_s3_only_and_nonpromotion() -> None:
     assert spec["authorization"]["PG1"] is False
     assert spec["authorization"]["promotion"] is False
     assert spec["automatic_paid_retry"] is False
+
+
+def test_consumed_v1_refuses_fresh_v2_implementation() -> None:
+    with pytest.raises(launch.InterfaceLaunchError, match="one-shot scope"):
+        launch.validate_spec(ROOT, V1_SPEC)
 
 
 @pytest.mark.parametrize(
@@ -128,3 +136,27 @@ def test_worker_create_arguments_contain_no_persistent_storage(monkeypatch) -> N
     arguments = s3_launch._create_arguments(role="worker", spec=spec, run_id=job.RUN_ID)
     assert "--volume" not in arguments
     assert arguments[arguments.index("--disk") + 1] == "80"
+
+
+def test_exact_initial_interface_state_passes_incremental_recorder(tmp_path: Path) -> None:
+    state = {
+        "schema_version": 1,
+        "run_id": job.RUN_ID,
+        "status": "ACTIVE",
+        "phase": "CLAIMED_BEFORE_PAID_MUTATION",
+        "guardian_instance_id": None,
+        "worker_instance_id": None,
+        "guardian_offer": None,
+        "worker_offer": None,
+        "guardian_exact_worker_ID_acknowledged": False,
+        "job_released": False,
+        "s3_durable": False,
+        "failure": None,
+        "cleanup": None,
+        "automatic_retry": False,
+    }
+    output = tmp_path / "launch-state.json"
+    launch._record_launch_state(output, state)
+    observed = json.loads(output.read_text(encoding="utf-8"))
+    assert observed["run_id"] == job.RUN_ID
+    assert observed["phase"] == "CLAIMED_BEFORE_PAID_MUTATION"
