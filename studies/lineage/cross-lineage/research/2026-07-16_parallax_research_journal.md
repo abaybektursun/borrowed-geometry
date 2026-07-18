@@ -1603,3 +1603,43 @@ same six train images. It authorizes no Vast volume, automatic retry, discovery/
 evaluation, promotion, PG2 work, or scientific claim. AWS S3 remains the sole durable store. The
 teaching view is `visuals/parallax_paid_boundary_v80.svg`. This is readiness to ask one small
 scientific-mechanics question, not evidence about its answer and not authorization for a big run.
+
+## 2026-07-18 08:51 UTC — Optimizer confound resolved; LR 1e-5 selected
+
+The one-shot v3 microgate executed on the literal cheapest eligible H100 after the guardian armed:
+machine 52300, one H100 NVL in Florida at a quoted `$2.1555555556/h`. The guardian ran independently
+on machine 141057 in Romania at `$0.0467777778/h`. The H100 passed access, exact model hydration,
+source verification, runtime preflight, and the registered four-arm optimizer gate. The terminal
+packet uploaded to private versioned S3, the controller restored that exact version, and the worker
+self-destroyed. Independent post-run checks prove zero Vast instances and zero Vast volumes. There
+was no retry.
+
+The optimizer result is `GREEN_SELECTED_SCALE`. All arms began from the same frozen and trainable
+hashes, used the same six train items, and delivered gradients to all 254 trainable tensors on every
+update. Frozen parameters remained hash-identical. No arm produced a nonfinite value or hard stop;
+the largest gradient norm was 4.640 against the registered 500 limit. Discovery and confirmation
+reads were exactly zero, and 24 discovery images packaged for the later pilot were physically
+deleted before model load.
+
+The registered four-update final-objective ratios were:
+
+- LR `3e-4`: `0.0861` — below the registered 0.5 floor, so too aggressive for this bounded target.
+- LR `1e-4`: `0.1867` — also below the floor.
+- LR `3e-5`: `0.5790` — inside the registered `[0.5, 0.9]` window.
+- LR `1e-5`: `0.8262` — inside the window and selected by the pre-registered rule: the lowest
+  learning rate that passes.
+
+This resolves the optimizer-scale confound that invalidated the LR `1e-3` pilot. It does not show
+task gain, task range, or anything about discovery/confirmation performance because the gate was
+train-only by construction. The next high-leverage question is therefore exactly one separately
+frozen PG1 nonpromotion pilot at LR `1e-5`, with every other registered scientific byte held fixed.
+That pilot—not this bracket—can decide whether the primary perception task has usable discovery
+range. PG2 training remains unlicensed until that primary pilot is clean.
+
+AWS S3 remains the sole durable store. The exact terminal object is 51,145 bytes at version
+`RL0euSL0sJmVHhUZb69y8v8BYPG_rE42`, SHA-256
+`5a1155631ba0d2c27ebffe94000c529dfe8e996097e52a17c4c518599df23512`, AES256. Provider invoice
+posting is still pending; the deliberately loose rate-times-full-launch-wall upper bound is
+`$0.4642` for Vast compute/storage before variable network or AWS charges, not an exact cost claim.
+Freeze v81 returns every paid permission to OFF. The teaching view is
+`visuals/parallax_optimizer_scale_result_v1.svg`.

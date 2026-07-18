@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T08:48:48Z",
+  "program": "parallax",
+  "status": "GREEN_SELECTED_SCALE_MECHANICAL_NONPROMOTION",
+  "scope": "pg1_optimizer_scale_microgate_after_two_instrument_voids",
+  "run_id": "parallax-pg1-optimizer-scale-s3-v3",
+  "bound_artifacts": {
+    "prior_authoritative_reconciliation": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_authoritative_reconciliation_v1.json",
+      "sha256": "bda823885f08ce3e2161f44706b462aebbe95bbd446fbf3fb66e4a3581610caa"
+    },
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v3.json",
+      "sha256": "096bd70412d20984af72c877dc42878cb4e6eaf614e36ef7b046e00242ee3435"
+    },
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v80.json",
+      "sha256": "8dd04a71e54875973d5b946884f0c76131776b7f9b051feb6fb5f48ede1a8bdd"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v3.json",
+      "sha256": "46cff85c32becad24d2ca75534c791b45d2f517e43dd3ed83073b06f04bb2deb"
+    },
+    "controller_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_v3/receipt.json",
+      "sha256": "ca75844faaa25f442724f186bccb6265285d985ab46b578b9b1a6a2655db87d9"
+    },
+    "terminal_packet": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_v3/terminal.json",
+      "sha256": "5a1155631ba0d2c27ebffe94000c529dfe8e996097e52a17c4c518599df23512"
+    }
+  },
+  "execution": {
+    "mechanical_status": "GREEN_OPTIMIZER_MICROGATE_EXECUTED",
+    "terminal_status": "GREEN_JOB_TERMINAL",
+    "provider": "vast.ai",
+    "guardian": {
+      "instance_id": 45224807,
+      "machine_id": 141057,
+      "gpu": "RTX 3060",
+      "geolocation": "Romania, RO",
+      "quoted_dph_total": 0.04677777777777778
+    },
+    "worker": {
+      "instance_id": 45224843,
+      "machine_id": 52300,
+      "gpu": "H100 NVL",
+      "geolocation": "Florida, US",
+      "quoted_dph_total": 2.1555555555555554,
+      "literal_cheapest_eligible_after_quarantine": true,
+      "eligible_candidate_count": 4
+    },
+    "launcher_wall_seconds": 758.7022642500233,
+    "job_wall_seconds_including_hydration": 400.9115058670286,
+    "model_hydration_seconds": 175.1786473930115,
+    "optimizer_seconds": 212.06891683291178,
+    "automatic_retry": false
+  },
+  "durability": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "key": "parallax/results/parallax-pg1-optimizer-scale-s3-v3/terminal.json",
+    "version_id": "RL0euSL0sJmVHhUZb69y8v8BYPG_rE42",
+    "bytes": 51145,
+    "sha256": "5a1155631ba0d2c27ebffe94000c529dfe8e996097e52a17c4c518599df23512",
+    "server_side_encryption": "AES256",
+    "independent_version_pinned_head": "GREEN_EXACT",
+    "controller_exact_version_readback": "GREEN_EXACT",
+    "vast_persistent_volumes": 0,
+    "terminal_vast_account": {
+      "active_instances": 0,
+      "active_volumes": 0,
+      "instance_ids": [],
+      "volume_ids": []
+    }
+  },
+  "confound_checks": {
+    "preflight": "GREEN",
+    "probe_split": "train_only",
+    "probe_items": 6,
+    "discovery_items_read": 0,
+    "confirmation_items_read": 0,
+    "discovery_images_deleted_before_model_load": 24,
+    "zero_delta_logits_bit_exact": true,
+    "identical_initial_frozen_hash_across_arms": true,
+    "identical_initial_trainable_hash_across_arms": true,
+    "identical_probe_set_across_arms": true,
+    "frozen_parameters_unchanged_in_every_arm": true,
+    "all_254_trainable_tensors_received_gradients_each_update": true,
+    "finite_all_arms": true,
+    "hard_stopped_arms": 0,
+    "maximum_observed_gradient_norm": 4.6396267353755185,
+    "registered_gradient_limit": 500.0,
+    "promotion_eligible": false
+  },
+  "registered_arm_results": [
+    {
+      "learning_rate": 0.0003,
+      "objectives": [0.6511374711990356, 0.34307336807250977, 0.13884513080120087, 0.08491595834493637, 0.05606520548462868],
+      "final_objective_ratio": 0.08610348500046777,
+      "passed": false,
+      "reason": "BELOW_REGISTERED_0.5_FINAL_RATIO_FLOOR"
+    },
+    {
+      "learning_rate": 0.0001,
+      "objectives": [0.6511374711990356, 0.4657234251499176, 0.30208030343055725, 0.20865695178508759, 0.12158622592687607],
+      "final_objective_ratio": 0.1867289647806344,
+      "passed": false,
+      "reason": "BELOW_REGISTERED_0.5_FINAL_RATIO_FLOOR"
+    },
+    {
+      "learning_rate": 0.00003,
+      "objectives": [0.6511374711990356, 0.587486207485199, 0.4989728629589081, 0.4485428035259247, 0.3769824504852295],
+      "final_objective_ratio": 0.5789598466680715,
+      "passed": true,
+      "reason": "INSIDE_REGISTERED_0.5_TO_0.9_FINAL_RATIO_WINDOW"
+    },
+    {
+      "learning_rate": 0.00001,
+      "objectives": [0.6511374711990356, 0.6423578858375549, 0.6021834015846252, 0.5804352164268494, 0.5379762649536133],
+      "final_objective_ratio": 0.8262099614125388,
+      "passed": true,
+      "reason": "INSIDE_REGISTERED_0.5_TO_0.9_FINAL_RATIO_WINDOW"
+    }
+  ],
+  "authoritative_state_change": {
+    "superseded_gate_id": "optimizer_scale_microgate",
+    "prior_pg1_pi_state": "UNANSWERED_AFTER_TWO_INSTRUMENT_VOIDS",
+    "current_pg1_pi_state": "GREEN_SELECTED_SCALE_MECHANICAL_NONPROMOTION",
+    "resolved_dependency": "optimizer_scale_for_one_clean_primary_pilot",
+    "still_unresolved_dependency": "G3_task_range",
+    "unchanged_supporting_pg2_state": "NOT_STARTED"
+  },
+  "adjudication": {
+    "verdict": "GREEN_SELECTED_SCALE",
+    "selection_rule": "lowest_learning_rate_passing_bounded_target_window",
+    "selected_learning_rate": 0.00001,
+    "secondary_passing_learning_rate": 0.00003,
+    "optimizer_scale_confound": "RESOLVED_FOR_ONE_CLEAN_PG1_NONPROMOTION_PILOT",
+    "g3_task_range": "STILL_UNANSWERED",
+    "scientific_claim": false
+  },
+  "cost": {
+    "vast_invoice_state": "PENDING_PROVIDER_POSTING",
+    "exact_vast_total_usd": null,
+    "quoted_rate_wall_clock_upper_bound_usd": 0.46414313517591704,
+    "upper_bound_scope": "guardian_plus_H100_dph_total_applied_to_entire_launcher_wall; excludes_variable_network_and_AWS_charges",
+    "claim": "NO_EXACT_TOTAL_UNTIL_PROVIDER_INVOICE_POSTS"
+  },
+  "next_gate": {
+    "id": "ONE_CLEAN_PG1_NONPROMOTION_PILOT",
+    "learning_rate": 0.00001,
+    "purpose": "measure_task_range_without_the_LR_1e-3_optimizer_explosion_confound",
+    "requires_before_paid_action": [
+      "exact_pilot_scientific_packet_and_fresh_run_identity",
+      "audit_that_only_the_selected_learning_rate_changed_from_the_registered_pilot",
+      "planted_no_science_and_confound_tests",
+      "full_no_create_rehearsal",
+      "separate_one_shot_execution_freeze"
+    ],
+    "current_authorization": "OFF"
+  },
+  "promotion_boundary": "MECHANICAL_SCALE_SELECTION_ONLY_NO_TASK_RANGE_OR_DOWNSTREAM_PROMOTION_CLAIM"
+}

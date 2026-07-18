@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="930" viewBox="0 0 1400 930" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX PG1 optimizer-scale microgate result</title>
+  <desc id="desc">A train-only four-learning-rate microgate found 1e-5 and 3e-5 inside the registered final-objective-ratio window. The conservative rule selected 1e-5. This resolves the optimizer confound but does not answer task range.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071421"/><stop offset="1" stop-color="#172941"/></linearGradient>
+    <filter id="s"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-opacity=".28"/></filter>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#eef7ff}.title{font-size:36px;font-weight:800}.sub{font-size:18px}.head{font-size:23px;font-weight:760}.body{font-size:17px}.small{font-size:14px}.tiny{font-size:12px}.muted{fill:#a7bac9}.green{fill:#68e19b}.amber{fill:#ffc86d}.red{fill:#ff7d8b}.blue{fill:#7ac8ff}.card{fill:#122b3e;stroke:#36556d;stroke-width:2}.gcard{fill:#10372c;stroke:#4cd18a;stroke-width:2}.acard{fill:#3b2d18;stroke:#e5a94d;stroke-width:2}.rcard{fill:#3a2029;stroke:#df6978;stroke-width:2}</style>
+  </defs>
+  <rect width="1400" height="930" fill="url(#bg)"/>
+  <text x="55" y="58" class="title">The optimizer confound is resolved—task range is not</text>
+  <text x="55" y="91" class="sub muted">PG1 fused model · six train images · four updates per arm · zero discovery/confirmation reads</text>
+
+  <rect x="45" y="120" width="870" height="520" rx="22" class="card" filter="url(#s)"/>
+  <text x="75" y="159" class="head">Final objective ÷ identical starting objective</text>
+  <text x="75" y="187" class="small muted">Registered pass window: 0.5–0.9 · lower than 0.5 is too aggressive for this pilot calibration</text>
+
+  <rect x="135" y="248" width="700" height="160" fill="#194431" opacity=".78"/>
+  <text x="818" y="270" text-anchor="end" class="small green">PASS WINDOW</text>
+  <line x1="135" y1="216" x2="135" y2="556" stroke="#8299ac" stroke-width="2"/>
+  <line x1="135" y1="556" x2="835" y2="556" stroke="#8299ac" stroke-width="2"/>
+  <line x1="135" y1="216" x2="835" y2="216" stroke="#486075" stroke-width="1"/>
+  <line x1="135" y1="248" x2="835" y2="248" stroke="#68e19b" stroke-width="2" stroke-dasharray="7 6"/>
+  <line x1="135" y1="408" x2="835" y2="408" stroke="#68e19b" stroke-width="2" stroke-dasharray="7 6"/>
+  <line x1="135" y1="556" x2="835" y2="556" stroke="#486075" stroke-width="1"/>
+  <text x="120" y="221" text-anchor="end" class="small muted">1.0</text>
+  <text x="120" y="253" text-anchor="end" class="small green">0.9</text>
+  <text x="120" y="413" text-anchor="end" class="small green">0.5</text>
+  <text x="120" y="561" text-anchor="end" class="small muted">0.0</text>
+
+  <line x1="225" y1="556" x2="225" y2="291.7" stroke="#68e19b" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="225" cy="291.7" r="13" fill="#68e19b"/>
+  <text x="225" y="278" text-anchor="middle" class="body green">0.826</text>
+  <text x="225" y="585" text-anchor="middle" class="body">1e-5</text>
+  <text x="225" y="608" text-anchor="middle" class="small green">PASS · SELECTED</text>
+
+  <line x1="405" y1="556" x2="405" y2="370.7" stroke="#68e19b" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="405" cy="370.7" r="13" fill="#68e19b"/>
+  <text x="405" y="357" text-anchor="middle" class="body green">0.579</text>
+  <text x="405" y="585" text-anchor="middle" class="body">3e-5</text>
+  <text x="405" y="608" text-anchor="middle" class="small green">PASS</text>
+
+  <line x1="585" y1="556" x2="585" y2="496.3" stroke="#ff7d8b" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="585" cy="496.3" r="13" fill="#ff7d8b"/>
+  <text x="585" y="480" text-anchor="middle" class="body red">0.187</text>
+  <text x="585" y="585" text-anchor="middle" class="body">1e-4</text>
+  <text x="585" y="608" text-anchor="middle" class="small red">TOO AGGRESSIVE</text>
+
+  <line x1="765" y1="556" x2="765" y2="528.4" stroke="#ff7d8b" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="765" cy="528.4" r="13" fill="#ff7d8b"/>
+  <text x="765" y="512" text-anchor="middle" class="body red">0.086</text>
+  <text x="765" y="585" text-anchor="middle" class="body">3e-4</text>
+  <text x="765" y="608" text-anchor="middle" class="small red">TOO AGGRESSIVE</text>
+
+  <rect x="945" y="120" width="410" height="245" rx="22" class="gcard" filter="url(#s)"/>
+  <text x="973" y="160" class="head green">Mechanical verdict</text>
+  <text x="973" y="198" class="body">GREEN_SELECTED_SCALE</text>
+  <text x="973" y="232" class="body"><tspan class="green">1e-5</tspan> selected by frozen rule</text>
+  <text x="973" y="266" class="body">All four arms finite</text>
+  <text x="973" y="300" class="body">Max gradient: 4.640 / 500</text>
+  <text x="973" y="334" class="small muted">The LR 1e-3 explosion no longer confounds the next pilot.</text>
+
+  <rect x="945" y="395" width="410" height="245" rx="22" class="acard" filter="url(#s)"/>
+  <text x="973" y="435" class="head amber">What this does not show</text>
+  <text x="973" y="473" class="body">No held-out task gain</text>
+  <text x="973" y="507" class="body">No G3 task-range verdict</text>
+  <text x="973" y="541" class="body">No PG1 ↔ PG2 comparison</text>
+  <text x="973" y="575" class="body">No promotion authorization</text>
+  <text x="973" y="609" class="small muted">Training-objective calibration is an instrument result, not science range.</text>
+
+  <rect x="45" y="675" width="1310" height="150" rx="22" class="card" filter="url(#s)"/>
+  <text x="75" y="716" class="head">Confounds checked before accepting the scale</text>
+  <text x="75" y="754" class="body green">✓ Same initial frozen/trainable hashes  ✓ same six items  ✓ frozen weights unchanged</text>
+  <text x="75" y="789" class="body green">✓ 254/254 trainable tensors had gradients  ✓ zero discovery/confirmation reads  ✓ exact S3 version durable</text>
+  <text x="75" y="814" class="small muted">Terminal account: 0 instances · 0 volumes · automatic retry: OFF · paid authorization: OFF under freeze v81</text>
+
+  <rect x="45" y="855" width="1310" height="50" rx="16" class="rcard"/>
+  <text x="700" y="887" text-anchor="middle" class="body"><tspan class="green">NEXT:</tspan> one separately frozen PG1 nonpromotion pilot at 1e-5  ·  <tspan class="red">NOT NEXT:</tspan> PG2 training, paired range, or any big run</text>
+</svg>
