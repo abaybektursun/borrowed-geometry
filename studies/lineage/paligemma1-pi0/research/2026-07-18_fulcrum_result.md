@@ -1,15 +1,22 @@
 # FULCRUM — result: is the curvature footprint a *causal* lever on removability, or a bystander?
 
-**Verdict (frozen §6 adjudicator, applied once on the sealed confirmation): `INSUFFICIENT-primary`.**
-The causal matched-gain test could not be powered on the one reproducible curvature subspace
-(r=679, the 8 R1-certified layers): only **2 of 13** capabilities were movable enough by that
-intervention to reach the frozen matched-gain level g\*, and both happen to be already-minimal (n\*=1)
-capabilities with no necessary-rank to lower. QUORUM's correlation (curvature footprint predicts
-energy-removability, ρ=0.654) is therefore **neither causally confirmed nor cleanly refuted** by this
-design — it is **not adjudicable** by a rank-matched intervention on the R1-safe subspace. FULCRUM's H_lever
-enters as a hypothesis-to-kill and exits **undecided**; the contribution is a **feasibility bound** plus
-two measured confounds and one structural obstruction. **Does not clear the IFF-bar** (predictive ∧ novel
-∧ practical) → diagnostic.
+**Overall disposition: H_lever finds NO support — the curvature footprint is NOT a special *causal* lever
+on removability.** Two arms, converging:
+- **Leg A (test-time causal removal), frozen verdict `INSUFFICIENT-primary`:** the matched-gain causal
+  test could not be powered on the one reproducible curvature subspace (r=679, the 8 R1-certified layers).
+  Only **2 of 13** capabilities were movable enough to reach the frozen g\*, and both are already-minimal
+  (n\*=1) with no necessary-rank to lower — a *structural* obstruction (the caps the intervention moves ⊥
+  the caps with n\* to lower), not a sampling shortfall.
+- **Leg B (training-time steering):** a curvature penalty DOES collapse a capability's necessary-rank
+  (n\*_energy **669→~3** at preserved gain) — but the decisive **matched random-subspace penalty control
+  collapses it just as well (669→1)**, so the n\*-steering is **GENERIC, not curvature-specific**. Any
+  subspace penalty concentrates the update into a low-rank object.
+
+So QUORUM's correlation (curvature footprint predicts energy-removability, ρ=0.654) is **not a causal
+curvature lever**: untestable at test time, generic at training time. This is consistent with the
+RATION→STENCIL→CLEAVE arc — the susceptibility map Q is **diagnostic, not prescriptive**. **Does not clear
+the IFF-bar** (predictive ∧ novel ∧ practical) → diagnostic; the reusable products are a *feasibility bound*
+on interventional curvature-unlearning + two measured confounds + the generic-not-curvature training result.
 
 Spec `2026-07-18_fulcrum_spec.md`; journal `2026-07-18_fulcrum_journal.md` (E0–E6). Base `main`@906ac7e;
 branch `science/fulcrum`. All baselines recomputed from artifacts; base ppl anchor **22.42583** (eager).
@@ -111,10 +118,44 @@ H_lever — **but it is confounded by the gain difference at θ=1** (curv remove
   **not run** — no PG2 curvature/energy banks exist; building them is a separate banking study (named
   successor); the spec's firewall makes Leg C verdict-level only regardless.
 
-## Leg B — the curvature-penalty training knob (H_steerable)
+## Leg B — the curvature-penalty training knob (H_steerable → GENERIC, not curvature-specific)
 
-*[in flight — high_school_geography, λ ∈ {0, 0.001, 0.01, 0.1, −0.01}; footprint(λ), gain(λ),
-n\*_energy(λ); the STENCIL asymmetry via the negative-λ cell. Filled on completion.]*
+Learnability **GO** (high_school_geography, the CLEAVE MMLU learner; λ=0 subject-gain 0.1856 = CLEAVE's
++0.186). The curvature penalty ‖P_curv·(W−W_base)‖²_{r=679,CERT8} added to the CE loss, and the matched
+**random-subspace** penalty control:
+
+| λ | curvature: gain / footprint / n\* | random: gain / footprint / n\* |
+|---|---|---|
+| 0 | 0.186 / 0.341 / **669.5** | 0.186 / 0.341 / 669.5 |
+| 0.01 | 0.175 / 0.327 / **4.8** | 0.134 / 0.341 / **1.0** |
+| 0.1 | 0.175 / 0.265 / **1.0** | 0.144 / 0.341 / **1.0** |
+| −0.01 | 0.155 / 0.369 / **1600.9** | — |
+
+**R6 — the training-time n\* lever is REAL but GENERIC (curvature-specificity REFUTED).** A curvature
+penalty collapses n\*_energy from 669 to ~1–5 at preserved gain (−6%), and rewarding curvature (λ<0) raises
+it to 1600 (harder to remove) — a clean, large, directionally-robust H_steerable signal (the exact n\* is
+shallow-ρ_break-noisy; the direction is not). **But the matched random-subspace penalty collapses n\* to 1
+just as fast** (669→1 at λ=0.01) — so penalizing *any* r=679/CERT8 subspace during training concentrates
+the update into a low-rank object; the necessary-rank lever is **not curvature-specific**. The curvature
+penalty is distinguished only by (i) lowering the footprint it targets (0.341→0.265; the random penalty
+leaves the footprint at 0.341) and (ii) a **gentler gain cost** (−6% vs −25% at matched λ) — consistent
+with the task gradient living in the ENERGY directions, not curvature (CLEAVE R4), so steering away from
+curvature costs the task less. Neither rescues H_lever: the causal handle on removability is generic
+subspace-concentration, not the curvature footprint. (Caveat: single subject, single seed; penalty
+strengths matched by λ not by aux-magnitude, so the gain-cost gap is suggestive, not a matched claim.)
+
+## Pre-registered prediction grid (§11), filled at unblinding
+
+| # | prediction (credence) | outcome |
+|---|---|---|
+| P1 | positive control: energy-only E_curv ≈ 0 (high) | **PARTIAL** — floor −2.82 (within the frozen ±null-band 4.81 gate), but above its *own* null band 0.76 (a small leak: curv-removal exposes the seed, n*4→1) |
+| P2 | curvature-only: E_curv strongly negative (high) | **SIGN yes, magnitude no** — ceiling −11.19 fires (clears its null 4.81, more negative than floor), but tiny on a 1560 scale: the reachability confound compresses it ~140× |
+| P3 | footprint-moved: curvature-fraction ↓, energy stable (high) | **LANDED (curvature)** — curvature fraction collapses ~10× for all 13; energy census also drops (Q,Σ top-679 overlap), so the "energy-stable" half was mis-specified |
+| P4 | **primary median E_curv < 0, CI-hi < 0, past band, monotone** (med — favourite) | **NOT LANDED — `INSUFFICIENT`** (n=2 reachable, both n*=1); the causal test is structurally unpowered on the R1-safe subspace |
+| P5 | shuffle collapses E to the random band (high) | **NOT RUN** — dropped for cost once the primary was seen to be underpowered (the confound moots it) |
+| P6 | Leg B: penalty lowers footprint + n* at preserved gain (med); rewarding curvature costs gain (med-high) | **LANDED but REINTERPRETED** — the penalty DOES steer footprint+n* at preserved gain, and the λ<0 asymmetry holds; BUT the matched random-penalty control collapses n* just as well → the n*-lever is GENERIC, not curvature-specific (H_lever refuted) |
+| P7 | Leg C: E_curv sign + ρ replicate on PG2 (med) | **NOT RUN** — no PG2 curvature/energy banks exist (a separate banking study; named successor); firewall makes Leg C verdict-level only regardless |
+| P8 | matched-rank collateral: curv-removal of A does not hurt B (med) | **NOT RUN** — the curiosity-slice arm; the primary's structural underpowering took precedence |
 
 ## Provenance
 

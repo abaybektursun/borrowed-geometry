@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--verdict", default="")
     ap.add_argument("--preflight", default="")
     ap.add_argument("--legb", default="")
+    ap.add_argument("--legb-random", default="")
     ap.add_argument("--legc", default="")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
@@ -56,6 +57,7 @@ def main():
 
     conf, disc, verdict = load(a.conf), load(a.disc), load(a.verdict)
     pre, legb, legc = load(a.preflight), load(a.legb), load(a.legc)
+    legb_random = load(a.legb_random)
     rep = {"object": "fulcrum_figures_v1", "rendered": [], "skipped": [], "gpu_seconds": {"total": 0.0}}
 
     def _w():
@@ -189,19 +191,25 @@ def main():
 
     # ---- F5 Leg B -------------------------------------------------------------------------
     if legb and legb.get("penalty_sweep"):
-        sw = legb["penalty_sweep"]
-        fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.8))
-        lam = [s["lambda"] for s in sw]
-        axes[0].plot(lam, [s.get("footprint") for s in sw], "-o", color=OI["vermillion"])
-        axes[0].set_title("curvature footprint vs λ", fontsize=9); axes[0].set_xlabel("λ")
-        axes[1].plot(lam, [s.get("n_star_energy") for s in sw], "-o", color=OI["blue"])
-        axes[1].set_title("n*_energy vs λ", fontsize=9); axes[1].set_xlabel("λ")
-        axes[2].plot(lam, [s.get("gain") for s in sw], "-o", color=OI["green"])
-        axes[2].set_title("task gain vs λ", fontsize=9); axes[2].set_xlabel("λ")
-        for ax in axes:
-            ax.grid(alpha=0.25)
-        fig.suptitle("F5 — Leg B: the curvature-penalty training knob (H_steerable)", fontsize=11)
-        _foot(axes[0], f"FULCRUM · F5 · legb={a.legb}")
+        def _series(rep_, key):
+            sw = sorted([s for s in rep_["penalty_sweep"] if s["lambda"] >= 0], key=lambda s: s["lambda"])
+            return [s["lambda"] for s in sw], [s.get(key) for s in sw]
+        fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.9))
+        for key, ax, ttl, col in [("footprint", axes[0], "curvature footprint", OI["vermillion"]),
+                                  ("n_star_energy", axes[1], "n*_energy (log)", OI["blue"]),
+                                  ("gain", axes[2], "task gain", OI["green"])]:
+            lx, ly = _series(legb, key)
+            ax.plot(lx, ly, "-o", color=col, label="curvature penalty")
+            if legb_random and legb_random.get("penalty_sweep"):
+                rx, ry = _series(legb_random, key)
+                ax.plot(rx, ry, "--s", color="#888", label="random penalty (control)")
+            ax.set_title(f"{ttl} vs λ", fontsize=9); ax.set_xlabel("λ (penalty strength)")
+            ax.grid(alpha=0.25); ax.legend(fontsize=7)
+            if key == "n_star_energy":
+                ax.set_yscale("symlog")
+        fig.suptitle("F5 — Leg B: the n* lever is GENERIC, not curvature-specific "
+                     "(random penalty collapses n* too)", fontsize=10)
+        _foot(axes[0], f"FULCRUM · F5 · legb={a.legb} · legb_random={a.legb_random}")
         _save(fig, "F5_legb_penalty")
     else:
         _skip("F5_legb_penalty", "legb absent or NO-GO")
