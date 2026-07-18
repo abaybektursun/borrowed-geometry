@@ -1382,3 +1382,21 @@ This promotes only the cloud transport/lifecycle mechanism. It does not retroact
 private science runtime, H100, input hydration, optimizer gate, or any scientific cell. Execution
 freeze v75 therefore returns paid authorization to OFF while the registered PG1 optimizer-scale
 microgate receives a fresh read-only source/data/image/market audit and separate freeze.
+
+## 2026-07-18 06:50 UTC — Persistent Vast storage removed from the pending science contract
+
+There is no remaining reason to buy storage from Vast. The H100 requires local working space, but
+that is disposable instance scratch rather than a durable volume. Private, versioned AWS S3 is the
+sole system of record for model inputs, task payloads, checkpoints, results, receipts, and restore
+proofs. The scratch ceiling is 1 TB and each job must request only its measured need; all scratch
+disappears with the worker. No AWS credential is placed on Vast: inputs and the one terminal output
+use exact-scope presigned URLs.
+
+The registered optimizer-scale source contract was frozen before this correction and still names
+deleted Vast volume `45042496` in a descriptive destination field. Rewriting that source contract
+would change its hash-bound bytes without changing the experiment. Instead,
+`parallax_optimizer_scale_s3_execution_amendment_v1.json` explicitly supersedes only the storage
+and post-run transport clauses. The matrix, task split, optimizer, thresholds, and claim boundary
+remain byte-identical. The amendment itself authorizes no paid action: H100 remains OFF until a
+separate current-market execution freeze binds the S3-only job wrapper. The persistent-volume and
+gateway paths remain forbidden, not fallback options.

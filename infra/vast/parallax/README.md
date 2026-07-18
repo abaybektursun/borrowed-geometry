@@ -33,7 +33,31 @@ path.
   off. Transport is cleared only; the registered PG1 optimizer-scale gate still needs a
   separate current-source and market audit/freeze. There is no automatic retry.
 
-## Historical refusal boundary
+### Why Vast still shows a disk size
+
+It is not durable Vast storage. A Vast worker needs ordinary instance-local scratch so
+the H100 can read model shards, task inputs, optimizer state, and temporary outputs at
+local-disk speed. That scratch is disposable, is capped at 1 TB, and is destroyed with
+the worker. The launcher should request only the measured per-job requirement; 1 TB is
+a ceiling, not a standing allocation.
+
+AWS S3 owns every durable responsibility: immutable inputs, model-cache hydration,
+checkpoints, terminal results, lifecycle receipts, version history, and restore tests.
+Workers receive narrowly scoped, version-bound presigned URLs rather than AWS
+credentials. No current path creates, attaches, or pays for a persistent Vast volume.
+
+The frozen optimizer-scale source contract predates this correction and still contains
+the historical string `vast_volume_45042496`. That string has no runtime authority and
+is superseded, without changing the hash-bound scientific inputs, by
+`parallax_optimizer_scale_s3_execution_amendment_v1.json` and the global storage policy
+v2. The run remains locked until a separate execution freeze binds those policies.
+
+## Retired volume architecture (audit history only; never execute)
+
+Everything in this section documents the 2026-07-15--17 implementation and its failure
+boundaries. It is retained so old receipts remain interpretable. It is not an available
+fallback, and none of its gateway, volume, `vast copy`, or `/volume` instructions may be
+used by a current launcher.
 
 Lifecycle v13 is live-proven on Vast: the exact stock-image command gate passed,
 the job exited zero, all three frozen artifacts (2,752,640 bytes) were durable,
