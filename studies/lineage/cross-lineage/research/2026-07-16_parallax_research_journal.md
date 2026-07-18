@@ -2474,3 +2474,44 @@ interface and does not authorize weights or training by itself. Freeze v111 retu
 OFF while the primary source/job/lifecycle set is built and attacked. The next H100 can exist only
 after that complete zero-create rehearsal and a fresh one-shot freeze.
 The teaching view is `visuals/parallax_pg1_processor_gate_v1.svg`.
+
+## 2026-07-18 18:50 UTC — The primary PG1 H100 packet is exact, rehearsed, and still unspent
+
+The external green processor result now closes into one exact H100 source graph. Twenty-six frozen
+artifacts resolve to 13 byte-identical entries in the old sealed source bundle and 13 new overlay
+artifacts; the source contract itself makes 14 overlay objects. Their versioned encrypted S3 staging
+totals only `120,538` bytes. Twelve objects required new content-addressed versions and two reused
+existing exact versions. This staging created no Vast resource, volume, GPU second, or paid-compute
+authority. The PG1 model side binds exactly 12 immutable S3 objects totaling `11,715,866,017` bytes
+at fused revision `35e4f464…50687c`.
+
+The science worker does not rediscover the tokenizer condition. It verifies the exact 25,760-byte
+processor terminal, its SHA-256, and original S3 version `DcMFOhnKRi9raBdh8723ZeDUX2wqjXwC`, writes
+the already-green preflight payload into the job record, and repeats zero processor calls on the
+H100. Only then may the three weight shards finish hydration. The job remains one primary
+`SigLIP+Gemma1→PaliGemma1→π0` discovery cell: PG2 dependency none, no paired claim, confirmation zero,
+promotion false, fused-base reset across the three cyclic codebooks, and the registered
+token-prior-invariant association as primary metric.
+
+The mature PG2 transport and lifecycle implementation remains byte-identical and is reused through
+restore-tested PG1 adapters. The paid construction stages both the historical transport entrypoints
+and explicit primary job/worker entrypoints. Deliberate failures prove every patched global is
+restored. Registry credentials are ephemeral; complete binding-label inventories are mandatory;
+the claim and output paths are exact. AWS S3 is the sole durable store. The H100 requests exactly
+80 GB of disposable instance scratch, and both construction tests and the live rehearsal prove no
+`--volume` argument exists.
+
+The live no-create rehearsal is green. It independently HEAD-verified 27 immutable inputs (12 model,
+one sealed bundle, 14 overlays), found both result keys and the one-shot claim absent, constructed
+the guardian and worker without creating them, and observed zero instances and zero volumes three
+times both before and after. At rehearsal time the literal cheapest eligible all-region H100 was an
+H100 SXM offer in Taiwan at `$2.10472/h`; this is illustrative only and must be discarded in favor
+of a fresh market query immediately before create. The complete planted suite passes `476/476` in
+6.22 seconds after storage, lineage, confirmation, lifecycle, binding-removal, registry-secret,
+adapter-failure, and automatic-retry attacks.
+
+Freeze v112 now authorizes exactly one guardian plus one cheapest eligible H100 for this cell. It
+forbids Vast volumes, PG2, confirmation, promotion, a paired/shared-range claim, a broad run, and
+automatic retry. A versioned S3 archive plus terminal permits immediate destroy; a post-science
+nondurable result stops billing and preserves disposable scratch only for bounded recovery. No paid
+mutation has occurred under v112 at the time of this entry.
