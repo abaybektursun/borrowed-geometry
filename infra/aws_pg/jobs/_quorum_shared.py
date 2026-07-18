@@ -153,15 +153,16 @@ def energy_bases(banks, rank, seed, device, n_layers=N_LAYERS):
     return CL.off_bases(banks, "energy", int(rank), seed=seed, n_layers=n_layers, device=device), ()
 
 
-def policy_bases(banks, policy, rank, seed, device, support=None, n_layers=N_LAYERS):
+def policy_bases(banks, policy, rank, seed, device, support_layers=None, n_layers=N_LAYERS):
     """bases + excluded for a removal at `rank` on `policy`. Energy/random/shuffle span all 18 layers;
-    a Q ('susceptibility'/'susceptibility_shuffle') removal is restricted to `support` (its certified
-    layers) via `off_bases_restricted` — the R1 caveat made mechanical."""
+    a Q ('susceptibility'/'susceptibility_shuffle') removal is restricted to `support_layers` (the
+    certified layers AT THIS RANK — a list) via `off_bases_restricted` — the R1 caveat made mechanical.
+    Returns (None, None) if a Q rank has no certified support (the caller logs+skips)."""
     from infra.pg import cleave_core as CL
-    if policy in ("susceptibility", "susceptibility_shuffle") and support is not None:
-        if not support:
+    if policy in ("susceptibility", "susceptibility_shuffle"):
+        if not support_layers:
             return None, None
-        return CL.off_bases_restricted(banks, policy, int(rank), support, seed=seed,
+        return CL.off_bases_restricted(banks, policy, int(rank), support_layers, seed=seed,
                                        n_layers=n_layers, device=device)
     return CL.off_bases(banks, policy, int(rank), seed=seed, n_layers=n_layers, device=device), ()
 
@@ -213,14 +214,19 @@ def rank_sweep(base_lm_sd, ft_lm_sd, banks, *, policy, ladder, install, read, re
 
     R(r) = gain_off(r) / gain_full. At r=d the energy off-projection annihilates ΔW (retention 0),
     so the curve reaches 0 — the necessary-rank crossing is guaranteed for the energy arm (A-QUORUM-4).
+
+    `support` (Q arms only) = {rank: [certified layers]} — the per-rank support is looked up here so
+    the removal projects only where U_sus is certified at THAT rank.
     """
     from infra.pg import comwrite_surgery as SURG
+    is_q = policy in ("susceptibility", "susceptibility_shuffle")
     rows = []
     for r in ladder:
         reset()
-        bases, excluded = policy_bases(banks, policy, r, seed, device, support=support)
+        layers_r = (support.get(int(r)) if isinstance(support, dict) else support) if is_q else None
+        bases, excluded = policy_bases(banks, policy, r, seed, device, support_layers=layers_r)
         if bases is None:
-            log(f"[sweep] {policy:>22s} r={r:<5d} SKIP — no certified support")
+            log(f"[sweep] {policy:>22s} r={r:<5d} SKIP — no certified support at this rank")
             continue
         cell_sd, book = SURG.build_decoder("residual", base_lm_sd, ft_lm_sd, bases,
                                            excluded=excluded, n_layers=N_LAYERS)
@@ -231,7 +237,7 @@ def rank_sweep(base_lm_sd, ft_lm_sd, banks, *, policy, ladder, install, read, re
         retention = float(res["gain"] / gain_full) if abs(gain_full) > 1e-9 else 0.0
         rows.append({"policy": policy, "rank": int(r), "retention": retention,
                      "gain_off": float(res["gain"]), "removed_energy_fraction": removed,
-                     "n_support_layers": len(support) if (support is not None and policy.startswith("susce")) else N_LAYERS})
+                     "n_support_layers": len(layers_r) if (is_q and layers_r) else N_LAYERS})
         log(f"[sweep] {policy:>22s} r={r:<5d} retention={retention:+.3f} gain_off={res['gain']:+.4f} "
             f"removedE={removed:.3f}")
     return rows
