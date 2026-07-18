@@ -233,7 +233,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             "id": RUN_ID,
             "claim_path": (
                 "studies/lineage/cross-lineage/results/readiness/claims/"
-                "parallax_pg1_primary_interface_control_s3_v2.json"
+                "parallax_pg1_primary_interface_control_s3_v3.json"
             ),
         }
         or spec.get("output_receipt")

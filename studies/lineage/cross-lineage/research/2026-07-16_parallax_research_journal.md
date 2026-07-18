@@ -2564,3 +2564,19 @@ a new quarantine artifact, launch spec, absent claim, live no-create rehearsal, 
 suite, and separate one-shot freeze. The exact v3 registry now excludes `58747`; three planted
 postmortem tests pass and the complete suite is `483/483`. The teaching view is
 `visuals/parallax_pg1_provider_void_v1.svg`.
+
+## 2026-07-18 19:26 UTC — A quarantined replacement is rehearsed, not authorized
+
+The v3 machine registry excludes failed provider machine `58747` before price ordering. A fresh live
+no-create rehearsal re-HEADed all 27 immutable S3 inputs, found the science result prefix and new v3
+claim absent, and observed zero instances and zero volumes three times before and after. It created
+nothing. With `58747` excluded, the illustrative literal-cheapest eligible worker became H100 NVL
+machine `59352` in India at `$2.16296/h`; this offer must still be discarded and re-queried before any
+future create. This machine class previously completed the supporting PG2 interface cell, but that
+history is operational evidence only—not a guarantee or a scientific dependency.
+
+The focused primary path is 38/38 and the complete suite is 484/484. Superseded v1 and consumed v2
+packets both refuse the current implementation. Freeze v115 binds the v3 launch packet, quarantine,
+no-create receipt, and plants while keeping every paid authorization false. The replacement is now
+mechanically ready but deliberately unlicensed; a separate explicit one-shot execution freeze is
+required before another guardian or H100 can exist.

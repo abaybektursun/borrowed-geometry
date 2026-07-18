@@ -17,12 +17,14 @@ from infra.vast.parallax import ephemeral_s3_launch as s3_launch
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/"
-    "parallax_pg1_primary_interface_control_s3_launch_v2.json"
+    "parallax_pg1_primary_interface_control_s3_launch_v3.json"
 )
-SUPERSEDED_SPEC = ROOT / (
-    "studies/lineage/cross-lineage/config/"
-    "parallax_pg1_primary_interface_control_s3_launch_v1.json"
-)
+SUPERSEDED_SPECS = [
+    ROOT
+    / "studies/lineage/cross-lineage/config/"
+    / f"parallax_pg1_primary_interface_control_s3_launch_v{version}.json"
+    for version in (1, 2)
+]
 
 
 def _url(row: dict[str, object]) -> str:
@@ -90,9 +92,12 @@ def test_primary_launch_spec_is_pg1_only_s3_only_and_nonpromotion() -> None:
     assert spec["automatic_paid_retry"] is False
 
 
-def test_unspent_v1_packet_refuses_the_hardened_v2_implementation() -> None:
+@pytest.mark.parametrize("superseded", SUPERSEDED_SPECS)
+def test_consumed_or_superseded_packets_refuse_the_current_implementation(
+    superseded: Path,
+) -> None:
     with pytest.raises(launch.PrimaryInterfaceLaunchError):
-        launch.validate_spec(ROOT, SUPERSEDED_SPEC)
+        launch.validate_spec(ROOT, superseded)
 
 
 @pytest.mark.parametrize(
