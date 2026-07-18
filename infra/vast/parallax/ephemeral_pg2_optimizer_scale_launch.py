@@ -104,7 +104,7 @@ EXPECTED_JOB = {
     "environment": {},
     "bounds": EXPECTED_BOUNDS,
 }
-EXPECTED_RUN_ID = "parallax-pg2-optimizer-scale-s3-v2"
+EXPECTED_RUN_ID = "parallax-pg2-optimizer-scale-s3-v3"
 EXPECTED_INVARIANTS = [
     "supporting_PG2_is_not_part_of_the_primary_PG1_to_pi_causal_chain",
     "same_candidate_LR_ladder_is_recalibrated_not_transferred_from_PG1",
@@ -211,6 +211,21 @@ def _validate_post_incident_lifecycle_evidence(root: Path, spec: dict[str, Any])
             root, bindings["lifecycle_hardening_tests"], label="lifecycle hardening tests"
         ).read_text(encoding="utf-8")
     )
+    v2_incident = json.loads(
+        _resolve_bound(root, bindings["v2_void_incident"], label="PG2 v2 void incident").read_text(
+            encoding="utf-8"
+        )
+    )
+    post_v2_freeze = json.loads(
+        _resolve_bound(root, bindings["post_v2_freeze"], label="post-v2 freeze").read_text(
+            encoding="utf-8"
+        )
+    )
+    stage_tests = json.loads(
+        _resolve_bound(root, bindings["stage_retry_tests"], label="stage retry tests").read_text(
+            encoding="utf-8"
+        )
+    )
     cleanup = receipt.get("cleanup", {}).get("confirmation", {})
     account = receipt.get("terminal_account", {})
     proof = receipt.get("s3_proof", {})
@@ -236,6 +251,18 @@ def _validate_post_incident_lifecycle_evidence(root: Path, spec: dict[str, Any])
         or int(tests.get("tests_passed", 0)) < 328
         or tests.get("tests_failed") != 0
         or tests.get("paid_action") is not False
+        or v2_incident.get("status")
+        != "VOID_PRE_H100_GUARDIAN_SSH_STAGE_FAILURE_NO_SCIENCE"
+        or v2_incident.get("execution_boundary", {}).get("H100_created") is not False
+        or v2_incident.get("execution_boundary", {}).get("model_loads") != 0
+        or v2_incident.get("execution_boundary", {}).get("training_updates") != 0
+        or post_v2_freeze.get("status")
+        != "FROZEN_POST_PG2_V2_PRE_H100_VOID_ALL_PAID_ACTION_OFF"
+        or any(post_v2_freeze.get("authorization", {}).values())
+        or stage_tests.get("status") != "GREEN_PG2_V3_STAGE_RETRY_TESTS"
+        or int(stage_tests.get("tests_passed", 0)) < 334
+        or stage_tests.get("tests_failed") != 0
+        or stage_tests.get("paid_action") is not False
     ):
         raise PG2OptimizerLaunchError("post-incident lifecycle evidence is not exact and green")
 
@@ -287,14 +314,14 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             "id": EXPECTED_RUN_ID,
             "claim_path": (
                 "studies/lineage/cross-lineage/results/readiness/claims/"
-                "parallax_pg2_optimizer_scale_s3_v2.json"
+                "parallax_pg2_optimizer_scale_s3_v3.json"
             ),
         }
         or spec.get("output_receipt")
         != {
             "path": (
                 "studies/lineage/cross-lineage/results/"
-                "parallax_training_optimizer_scale_gate_pg2_v2/receipt.json"
+                "parallax_training_optimizer_scale_gate_pg2_v3/receipt.json"
             )
         }
     ):
@@ -441,6 +468,9 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "lifecycle_proof_terminal",
         "lifecycle_hardening_tests",
         "post_lifecycle_freeze",
+        "v2_void_incident",
+        "post_v2_freeze",
+        "stage_retry_tests",
     }
     if set(spec.get("bound_artifacts", {})) != required_bindings:
         raise PG2OptimizerLaunchError("PG2 optimizer bound artifact set changed")
@@ -791,6 +821,41 @@ def _worker_assignment_ack(*, run_id: str, worker_id: int) -> dict[str, Any]:
     }
 
 
+def _launch_state_path(root: Path, spec: dict[str, Any]) -> Path:
+    output = Path(str(spec.get("output_receipt", {}).get("path", "")))
+    if output.is_absolute() or not output.parts or ".." in output.parts:
+        raise PG2OptimizerLaunchError("PG2 optimizer launch-state path is unsafe")
+    return root / output.parent / "launch-state.json"
+
+
+def _record_launch_state(path: Path, state: dict[str, Any]) -> None:
+    expected = {
+        "schema_version",
+        "run_id",
+        "status",
+        "phase",
+        "guardian_instance_id",
+        "worker_instance_id",
+        "guardian_offer",
+        "worker_offer",
+        "guardian_exact_worker_ID_acknowledged",
+        "job_released",
+        "s3_durable",
+        "failure",
+        "cleanup",
+        "automatic_retry",
+    }
+    if set(state) != expected or state.get("automatic_retry") is not False:
+        raise PG2OptimizerLaunchError("PG2 optimizer launch state is malformed")
+    atomic_json(
+        path,
+        {
+            **state,
+            "updated_utc": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+
 def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     spec = validate_spec(root, spec_path)
     validate_execution_freeze(root, spec_path, freeze_path, spec)
@@ -814,37 +879,68 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     s3_proof: dict[str, Any] | None = None
     job_released = False
     cleanup: dict[str, Any] | None = None
+    launch_state_path = _launch_state_path(root, spec)
+    state: dict[str, Any] = {
+        "schema_version": 1,
+        "run_id": run_id,
+        "status": "ACTIVE",
+        "phase": "CLAIMED_BEFORE_PAID_MUTATION",
+        "guardian_instance_id": None,
+        "worker_instance_id": None,
+        "guardian_offer": None,
+        "worker_offer": None,
+        "guardian_exact_worker_ID_acknowledged": False,
+        "job_released": False,
+        "s3_durable": False,
+        "failure": None,
+        "cleanup": None,
+        "automatic_retry": False,
+    }
+
+    def record(phase: str, **updates: Any) -> None:
+        state.update(updates)
+        state["phase"] = phase
+        _record_launch_state(launch_state_path, state)
+
+    record("CLAIMED_BEFORE_PAID_MUTATION")
     started = time.monotonic()
     try:
         guardian_market = select_cheapest_offer(role="guardian", contract=spec["guardian"])
+        record("GUARDIAN_SELECTED", guardian_offer=guardian_market["selected"])
         guardian_create = _create_instance(
             int(guardian_market["selected"]["id"]),
             _create_arguments(role="guardian", spec=spec, run_id=run_id),
         )
         guardian_id = int(guardian_create["new_contract"])
+        record("GUARDIAN_CREATED", guardian_instance_id=guardian_id)
         guardian_row = wait_ssh(
             guardian_id,
             key_path,
             timeout_seconds=int(spec["guardian"]["bootstrap_seconds"]),
         )
         guardian_ssh = _ssh_base(guardian_row, key_path)
+        record("GUARDIAN_SSH_REACHED")
         guardian_contract = _guardian_contract(spec, run_id=run_id, instance_id=guardian_id)
+        record("STAGING_GUARDIAN_SOURCE")
         _stage(
             guardian_ssh,
             remote="/opt/parallax/ephemeral_guardian.py",
             content=(root / "infra/vast/parallax/ephemeral_guardian.py").read_bytes(),
             mode="0700",
         )
+        record("STAGING_GUARDIAN_SCOPED_KEY")
         _stage(
             guardian_ssh,
             remote=guardian_contract["scoped_api_key_path"],
             content=scoped_key_path.read_bytes(),
         )
+        record("STAGING_GUARDIAN_SELF_KEY")
         _stage(
             guardian_ssh,
             remote=guardian_contract["self_api_key_path"],
             content=str(guardian_create["instance_api_key"]).encode("utf-8"),
         )
+        record("STAGING_GUARDIAN_CONTRACT")
         _stage(
             guardian_ssh,
             remote="/run/parallax/guardian-contract.json",
@@ -863,17 +959,20 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             raise PG2OptimizerLaunchError("PG2 guardian process did not start")
         _wait_remote_file(guardian_ssh, guardian_contract["armed_path"])
         _require_guardian_live(guardian_id)
+        record("GUARDIAN_ARMED_AND_LIVE")
 
         worker_market = select_cheapest_h100_offer(
             spec["worker"],
             quarantined_machine_ids=set(quarantine["active_machine_ids"]),
             excluded_machine_ids={int(guardian_market["selected"]["machine_id"])},
         )
+        record("H100_SELECTED", worker_offer=worker_market["selected"])
         worker_create = _create_instance(
             int(worker_market["selected"]["id"]),
             _create_arguments(role="worker", spec=spec, run_id=run_id),
         )
         worker_id = int(worker_create["new_contract"])
+        record("H100_CREATED", worker_instance_id=worker_id)
         worker_assignment = _worker_assignment(run_id=run_id, worker_id=worker_id)
         _stage_atomic(
             guardian_ssh,
@@ -887,6 +986,10 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             assignment_ack,
         )
         _require_guardian_live(guardian_id)
+        record(
+            "GUARDIAN_EXACT_WORKER_ID_ACKNOWLEDGED",
+            guardian_exact_worker_ID_acknowledged=True,
+        )
         worker_row = wait_h100_ssh(
             worker_id,
             key_path,
@@ -896,6 +999,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         )
         _require_guardian_live(guardian_id)
         worker_ssh = _ssh_base(worker_row, key_path)
+        record("H100_SSH_REACHED")
         credentials = _aws_credentials()
         model, bundle, overlays = _presigned_inputs(spec, credentials)
         job_contract = _job_contract(
@@ -923,6 +1027,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             instance_id=worker_id,
             result_url=result_url,
         )
+        record("STAGING_WORKER_CONTROL_FILES")
         _stage(
             worker_ssh,
             remote="/opt/parallax/ephemeral_s3_worker.py",
@@ -961,6 +1066,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         overlays.clear()
         job_contract.clear()
         job_released = True
+        record("JOB_RELEASED", job_released=True)
         started_worker = _run(
             [*worker_ssh, _worker_start_command()],
             check=False,
@@ -974,13 +1080,37 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             instance_id=worker_id,
             seconds=int(spec["result"]["wait_seconds"]),
         )
+        record("S3_DURABLE", s3_durable=True)
+    except Exception as error:
+        state["failure"] = {
+            "type": type(error).__name__,
+            "message": str(error)[:500],
+            "phase": state["phase"],
+        }
+        state["status"] = "FAILED_BEFORE_OR_DURING_JOB"
+        _record_launch_state(launch_state_path, state)
+        raise
     finally:
-        cleanup = _finalize_lifecycle(
-            worker_id=worker_id,
-            guardian_id=guardian_id,
-            job_released=job_released,
-            s3_durable=s3_proof is not None,
-        )
+        try:
+            cleanup = _finalize_lifecycle(
+                worker_id=worker_id,
+                guardian_id=guardian_id,
+                job_released=job_released,
+                s3_durable=s3_proof is not None,
+            )
+        except Exception as cleanup_error:
+            state["status"] = "CLEANUP_CONFIRMATION_FAILED"
+            state["cleanup"] = {
+                "error_type": type(cleanup_error).__name__,
+                "message": str(cleanup_error)[:500],
+            }
+            _record_launch_state(launch_state_path, state)
+            raise
+        else:
+            state["cleanup"] = cleanup
+            state["status"] = "CLEANED_AFTER_FAILURE" if state["failure"] else "CLEANED_AFTER_S3_DURABILITY"
+            state["phase"] = "TERMINAL_CLEANUP_CONFIRMED"
+            _record_launch_state(launch_state_path, state)
     final = _confirm_account_zero(seconds=45)
     if terminal is None or terminal_body is None or s3_proof is None:
         raise PG2OptimizerLaunchError("PG2 optimizer terminal S3 result is absent")
@@ -1011,6 +1141,10 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
         "execution_provenance": job_result.get("execution_provenance"),
         "s3_proof": s3_proof,
         "cleanup": cleanup,
+        "launch_state": {
+            "path": launch_state_path.resolve().relative_to(root.resolve()).as_posix(),
+            "sha256": sha256_file(launch_state_path),
+        },
         "terminal_account": final,
         "wall_seconds": time.monotonic() - started,
         "automatic_retry": False,

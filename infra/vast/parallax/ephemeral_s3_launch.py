@@ -443,18 +443,37 @@ def _claim(root: Path, spec: dict[str, Any]) -> Path:
     return path
 
 
-def _stage(ssh: list[str], *, remote: str, content: bytes, mode: str = "0600") -> None:
+def _stage(
+    ssh: list[str],
+    *,
+    remote: str,
+    content: bytes,
+    mode: str = "0600",
+    attempts: int = 3,
+    retry_seconds: float = 1.0,
+) -> None:
+    """Idempotently overwrite one small pre-release control file across transient SSH loss."""
     if not remote.startswith("/") or any(character.isspace() for character in remote):
         raise EphemeralLaunchError("unsafe remote staging path")
+    if not 2 <= attempts <= 5 or not 0 <= retry_seconds <= 5:
+        raise ValueError("remote staging retry bounds are invalid")
     parent = str(Path(remote).parent)
-    completed = _run(
-        [*ssh, f"umask 077; mkdir -p {parent}; cat > {remote}; chmod {mode} {remote}"],
-        input_bytes=content,
-        check=False,
-        timeout_seconds=30,
+    completed: subprocess.CompletedProcess[bytes] | None = None
+    for attempt in range(1, attempts + 1):
+        completed = _run(
+            [*ssh, f"umask 077; mkdir -p {parent}; cat > {remote}; chmod {mode} {remote}"],
+            input_bytes=content,
+            check=False,
+            timeout_seconds=30,
+        )
+        if completed.returncode == 0:
+            return
+        if attempt < attempts:
+            time.sleep(retry_seconds)
+    raise EphemeralLaunchError(
+        f"remote staging failed after {attempts} idempotent attempts; "
+        f"returncode={completed.returncode if completed is not None else 'absent'}"
     )
-    if completed.returncode != 0:
-        raise EphemeralLaunchError("remote staging failed")
 
 
 def _wait_remote_file(ssh: list[str], path: str, *, seconds: int = 30) -> None:

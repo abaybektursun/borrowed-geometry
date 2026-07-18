@@ -40,8 +40,13 @@ def test_cheap_live_roles_are_non_h100_ephemeral_and_provider_bounded() -> None:
     assert worker["launch_mode"] == "stock_direct_ssh"
 
 
-def test_frozen_cheap_live_spec_is_exact_and_aws_only() -> None:
-    spec = rehearsal.validate_spec(ROOT, SPEC)
+def test_consumed_cheap_live_spec_refuses_post_stage_retry_transport_drift() -> None:
+    with pytest.raises(rehearsal.AssignmentRehearsalError, match="transport hash mismatch"):
+        rehearsal.validate_spec(ROOT, SPEC)
+
+
+def test_cheap_live_frozen_contract_was_exact_and_aws_only() -> None:
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
     assert spec["authorization"]["h100"] is False
     assert spec["storage"]["durable_provider"] == "amazon_s3"
     assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"

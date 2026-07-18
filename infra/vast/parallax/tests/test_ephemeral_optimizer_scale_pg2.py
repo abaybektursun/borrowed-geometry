@@ -29,8 +29,11 @@ CONFIG = ROOT / job.EXPECTED_CONFIG_PATH
 LAUNCH_SPEC_V1 = ROOT / (
     "studies/lineage/cross-lineage/config/parallax_pg2_optimizer_scale_s3_launch_v1.json"
 )
-LAUNCH_SPEC = ROOT / (
+LAUNCH_SPEC_V2 = ROOT / (
     "studies/lineage/cross-lineage/config/parallax_pg2_optimizer_scale_s3_launch_v2.json"
+)
+LAUNCH_SPEC = ROOT / (
+    "studies/lineage/cross-lineage/config/parallax_pg2_optimizer_scale_s3_launch_v3.json"
 )
 NO_CREATE_V1 = ROOT / (
     "studies/lineage/cross-lineage/results/readiness/"
@@ -220,6 +223,41 @@ def test_pg2_launcher_builds_exact_guardian_assignment() -> None:
         launch._worker_assignment(run_id="parallax-pg2-test", worker_id=0)
 
 
+def test_pg2_incremental_launch_state_persists_only_sanitized_audit_fields(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "launch-state.json"
+    state = {
+        "schema_version": 1,
+        "run_id": "parallax-pg2-test",
+        "status": "ACTIVE",
+        "phase": "GUARDIAN_CREATED",
+        "guardian_instance_id": 11,
+        "worker_instance_id": None,
+        "guardian_offer": {"machine_id": 22, "gpu_name": "RTX 3060", "dph_total": 0.05},
+        "worker_offer": None,
+        "guardian_exact_worker_ID_acknowledged": False,
+        "job_released": False,
+        "s3_durable": False,
+        "failure": None,
+        "cleanup": None,
+        "automatic_retry": False,
+    }
+    launch._record_launch_state(path, state)
+    observed = json.loads(path.read_text(encoding="utf-8"))
+    assert observed["guardian_instance_id"] == 11
+    assert observed["phase"] == "GUARDIAN_CREATED"
+    assert "updated_utc" in observed
+    assert "api_key" not in json.dumps(observed).lower()
+    with pytest.raises(launch.PG2OptimizerLaunchError, match="state is malformed"):
+        launch._record_launch_state(path, {**state, "secret": "forbidden"})
+
+
+def test_pg2_launch_state_path_is_derived_from_receipt_directory() -> None:
+    spec = {"output_receipt": {"path": "results/v3/receipt.json"}}
+    assert launch._launch_state_path(ROOT, spec) == ROOT / "results/v3/launch-state.json"
+
+
 def test_pg2_launcher_heads_all_sixteen_inputs(monkeypatch) -> None:
     contract = _job_contract()
     rows = [*contract["model"], contract["bundle"], *contract["overlays"]]
@@ -249,13 +287,24 @@ def test_consumed_pg2_v1_refuses_post_incident_implementation_drift() -> None:
         launch.validate_spec(ROOT, LAUNCH_SPEC_V1)
 
 
-def test_fresh_pg2_v2_is_exact_aws_only_and_binds_live_lifecycle_proof() -> None:
+def test_consumed_pg2_v2_refuses_post_stage_retry_implementation_drift() -> None:
+    with pytest.raises(launch.PG2OptimizerLaunchError):
+        launch.validate_spec(ROOT, LAUNCH_SPEC_V2)
+
+
+def test_fresh_pg2_v3_is_exact_and_binds_both_pre_science_incidents() -> None:
     spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
     assert spec["run_id"] == launch.EXPECTED_RUN_ID
     assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
-    assert "guardian_acknowledges_exact_worker_ID_before_H100_SSH_wait" in spec["invariants"]
-    assert spec["bound_artifacts"]["lifecycle_proof_receipt"]["sha256"] == (
-        "4679a5a13836a4b1930789df9b9a75580a57b149842d9613a1ce4a7607212ad7"
+    assert spec["bound_artifacts"]["v1_void_incident"]["sha256"] == (
+        "69ea807eaf51b1d8be5562254b7eabf70fc40775523fd5a90dfa99bcd4bd2ed0"
+    )
+    assert spec["bound_artifacts"]["v2_void_incident"]["sha256"] == (
+        "e01624725373544a43a696215d60b24e52cdc28abc995d9b626883e4e0c2f121"
+    )
+    retry_receipt = ROOT / spec["bound_artifacts"]["stage_retry_tests"]["path"]
+    assert json.loads(retry_receipt.read_text(encoding="utf-8"))["status"] == (
+        "GREEN_PG2_V3_STAGE_RETRY_TESTS"
     )
 
 

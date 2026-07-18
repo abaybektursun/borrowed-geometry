@@ -16,6 +16,7 @@ from infra.vast.parallax.ephemeral_s3_launch import (
     _require_guardian_live,
     _require_worker_can_still_publish,
     _stage_atomic,
+    _stage,
     _terminal_worker_cleanup,
     _wait_remote_json_exact,
     _worker_start_command,
@@ -189,6 +190,28 @@ def test_atomic_assignment_stage_never_exposes_a_partial_final_path():
         "mv -f /run/parallax/assignment.json.controller-pending "
         "/run/parallax/assignment.json"
     )
+
+
+def test_small_remote_stage_retries_one_transient_ssh_failure_idempotently():
+    failed = subprocess.CompletedProcess([], 255, b"", b"transient")
+    green = subprocess.CompletedProcess([], 0, b"", b"")
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._run", side_effect=[failed, green]
+    ) as run, patch("infra.vast.parallax.ephemeral_s3_launch.time.sleep") as sleep:
+        _stage(["ssh"], remote="/run/parallax/key", content=b"secret")
+    assert run.call_count == 2
+    assert all(call.kwargs["input_bytes"] == b"secret" for call in run.call_args_list)
+    sleep.assert_called_once_with(1.0)
+
+
+def test_small_remote_stage_fails_after_three_bounded_attempts():
+    failed = subprocess.CompletedProcess([], 255, b"", b"transient")
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._run", return_value=failed
+    ) as run, patch("infra.vast.parallax.ephemeral_s3_launch.time.sleep"):
+        with pytest.raises(EphemeralLaunchError, match="after 3 idempotent attempts"):
+            _stage(["ssh"], remote="/run/parallax/key", content=b"secret")
+    assert run.call_count == 3
 
 
 def test_controller_requires_guardian_process_ack_not_its_own_assignment_file():

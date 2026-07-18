@@ -2003,3 +2003,36 @@ Freeze v92 returns all paid action to OFF. Before any v3 action, small staging m
 idempotent retry plant, the PG2 controller must persist sanitized incremental phase/instance/market
 and cleanup state, the full suite must pass, and a fresh v3 spec/no-create/freeze chain must be
 issued. This is not an H100 or scientific failure, and v2 will not be retried.
+
+## 2026-07-18 13:00 UTC — V3 infrastructure closes with AWS as the only durable store
+
+The v2 pre-H100 transport defect is closed without another paid rehearsal. Every small pre-release
+SSH stage now makes at most three bounded, idempotent attempts; the first-failure/second-success
+plant proves that the identical bytes are replayed, and the persistent-failure plant proves that
+the controller stops after three. This is retry inside one pre-H100 launch, not automatic paid-run
+retry. The PG2 controller now atomically records a sanitized incremental launch state before and
+after each irreversible phase, including exact guardian and worker instance IDs, public market
+fields, guardian acknowledgement, release, S3 durability, failure, and cleanup. It persists the
+final cleanup state even when the launch raises, while refusing fields outside the fixed schema.
+
+The storage boundary is now unambiguous. Versioned, encrypted S3 under literal AWS profile `fuelos`
+in `us-east-1` is the sole durable store. Persistent Vast volumes and gateways are forbidden. The
+guardian requests 10 GB and the H100 requests 80 GB of disposable instance scratch; neither is a
+checkpoint store, and both disappear with instance destruction. The program-wide 1 TB value is a
+maximum permitted ephemeral-scratch cap, not this run's allocation. No model, dataset, container,
+or archive byte is placed on the laptop.
+
+The focused transport-plus-PG2 suite is 53/53, the PG2 suite is 32/32, and the full lightweight
+control-plane suite is 335/335. The fresh v3 no-create rehearsal independently re-HEADed all 16
+immutable S3 inputs totaling 6,112,238,618 bytes, proved the new claim and terminal key absent,
+rebuilt the exact 10 GB guardian and 80 GB H100 constructions, and began and ended with three
+consecutive observations of zero Vast instances and zero Vast volumes. Mutation remained exactly
+zero instances, volumes, claims, S3 writes, downloads, and GPU work. At the read-only market
+observation, the cheapest eligible H100 was an H100 NVL on machine 54285 at `$2.0148148148/h`; it
+was not reserved.
+
+Freeze v93 binds the exact v3 spec, no-create receipt, planted tests, live exact-ID lifecycle proof,
+AWS-only amendment, and post-v2 all-paid-off freeze. It authorizes only a separate one-shot PG2
+train-only optimizer microgate, with no Vast volume, retry, discovery/confirmation evaluation,
+promotion, primary-chain inference, or scientific claim. No paid resource was created while
+closing this infrastructure package.

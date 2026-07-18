@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T12:48:07Z",
+  "program": "parallax",
+  "status": "GREEN_PG2_V3_STAGE_RETRY_TESTS",
+  "scope": "post_v2_pre_H100_guardian_stage_retry_and_incremental_audit_state",
+  "targeted": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests/test_ephemeral_s3_launch.py infra/vast/parallax/tests/test_ephemeral_optimizer_scale_pg2.py",
+    "tests_passed": 53,
+    "tests_failed": 0,
+    "elapsed_seconds": 0.09,
+    "plants": [
+      "first_small_remote_stage_attempt_returns_255_then_second_succeeds",
+      "small_remote_stage_stops_after_three_bounded_attempts",
+      "identical_small_bytes_are_replayed_idempotently",
+      "incremental_launch_state_persists_guardian_and_worker_instance_IDs",
+      "incremental_launch_state_persists_only_sanitized_market_and_phase_fields",
+      "malformed_or_secret_bearing_launch_state_schema_is_refused",
+      "pre_release_failure_still_runs_unconditional_cleanup_and_repeated_absence_confirmation"
+    ]
+  },
+  "full_control_plane_suite": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "tests_passed": 335,
+    "tests_failed": 0,
+    "elapsed_seconds": 6.56
+  },
+  "tests_passed": 335,
+  "tests_failed": 0,
+  "source_bindings": {
+    "transport": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "0de1ccb7449a88ca83df6e2c915fe1f120d6d4026b0520a68d05db2449d50e8b"
+    },
+    "PG2_launcher": {
+      "path": "infra/vast/parallax/ephemeral_pg2_optimizer_scale_launch.py",
+      "sha256": "5aa26f4e85c769d7daed5bd70d036eb2a3ac2faeeade21d7359e371edd5e95a3"
+    },
+    "no_create": {
+      "path": "infra/vast/parallax/pg2_optimizer_scale_no_create_rehearsal.py",
+      "sha256": "8bd34560d299eef98b30a5b06036ef0792cd2da83954ce76860ab91ad69645f1"
+    },
+    "transport_tests": {
+      "path": "infra/vast/parallax/tests/test_ephemeral_s3_launch.py",
+      "sha256": "7eed6cbe53c46ba4cdb9789dbfb2edc95344b87c74ec39526752e0330d9911c7"
+    },
+    "PG2_tests": {
+      "path": "infra/vast/parallax/tests/test_ephemeral_optimizer_scale_pg2.py",
+      "sha256": "dd3d1676fe6ddb64a3189822968dcd572be6e6520766bcbf1421a1b26fec50ae"
+    },
+    "v2_incident": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v2_pre_h100_void.json",
+      "sha256": "e01624725373544a43a696215d60b24e52cdc28abc995d9b626883e4e0c2f121"
+    },
+    "post_v2_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v92.json",
+      "sha256": "b2aeca95e386dd965abced11ba377e129bc8bc3870d6b217945785795fde2405"
+    }
+  },
+  "paid_action": false,
+  "vast_resources_created": 0,
+  "gpu_seconds": 0,
+  "model_or_data_downloaded": false,
+  "claim_boundary": "SOFTWARE_PLANTS_ONLY_FRESH_V3_SPEC_AND_NO_CREATE_STILL_REQUIRED"
+}
