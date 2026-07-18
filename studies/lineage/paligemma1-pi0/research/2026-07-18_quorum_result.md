@@ -53,6 +53,7 @@ method can work); bimodal ⇒ **capability-dependent**.
 | census discriminates (planted-in-Σ ΔW) | energy **1.000**, Q **0.023**, floor **0.024** |
 | energy removal reaches ΔW_off=0 at r=d | removed **1.000** |
 | **positive control** (injected rank-1, textvqa) | scale 384 → gain −0.143, **n\* = 1 (fired)** — the VOID trap is disarmed |
+| **P3 shuffle control** (energy_shuffle → random?) | **4/4** — energy_shuffle n\*/random n\* = 0.85–1.04 (compact aokvqa-mc swings 41×: 3.8→156) |
 | dry-run logic gate | **16/16** |
 
 ## 3. Results
@@ -95,6 +96,13 @@ unimodal** (frozen dip test p=0.22): a graded spectrum, not two classes. So "com
 (energy beats random) and universal, while the *absolute* removability is capability-specific: a rank-≤25
 surgery removes ai2d/widgetcap/docvqa/ocrvqa/tallyqa; vqav2/vizwizvqa/cococap/stvqa need n\*≈750–1030. (F1,
 F2, F3)
+
+**The energy advantage is real variance structure (P3 shuffle control, 4/4).** Removing *random r columns*
+of the energy eigenbasis (`energy_shuffle` — the top-r variance ordering destroyed, eigenbasis membership
+kept) collapses n\* onto n\*_random (ratio 0.85–1.04 across the 4 discovery capabilities), 1.5×–41× above the
+true n\*_energy. The decisive case is the compact aokvqa-mc: n\*_energy = 3.8 but n\*_energy_shuffle = 156 (a
+41× swing onto random 183). So Δn\* is driven **specifically by the top-r high-variance directions**, not by
+a coordinate/lattice property of the Σ eigenbasis.
 
 ### R3 (Arm 2, create-vs-inherent; textvqa). The diffuseness is representational, not a trajectory artifact.
 
