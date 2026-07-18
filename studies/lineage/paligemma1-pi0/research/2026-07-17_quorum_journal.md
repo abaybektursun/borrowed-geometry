@@ -308,3 +308,60 @@ rank-20 retentions confirm is real, not threshold noise. Live candidates at the 
 branch-3 H_capability-dependent (if the 14-cap Δn* is bimodal with ≥2 compact and ≥2 diffuse) or branch-4
 H_compact (if the paired Δn* CI clears the null band). H_redundant (branch 5) needs Δn* to bracket 0 —
 which discovery does NOT show. The sealed 14 decide.
+
+---
+
+## Entry 8 — 2026-07-17 · SEALED VERDICT: **H_compact** (energy-aligned), with a 1000× necessary-rank continuum
+
+The frozen `adjudicate_quorum` ran ONCE on the merged 14-capability confirmation (13 learners; 1 skipped
+< MIN_GAIN_FULL). Positive control fired (n*=1) ⇒ not VOID; Δn* estimable (n=13) ⇒ not INSUFFICIENT;
+bimodality unimodal (dip p=0.219) ⇒ not H_capability-dependent; **Δn* CI lower bound 113.2 > null band
+50.4 ⇒ branch 4 H_compact.**
+
+**Primary (sealed):** Δn* = n*_random − n*_energy, paired median **173.8**, 95% CI **[113.2, 308.2]**,
+n=13. Null band (random-vs-random 95th pct) = **50.4**. n*_energy median **91**, n*_random median **502**
+— energy-removal is ~5.5× more rank-efficient than random. **Δn* > 0 for all 13** (24.9 … 410.7):
+energy is universally privileged over random.
+
+### R-QUORUM-2. Energy-aligned storage, but n*_energy is a continuum from 1 to 1028 — "compact" ≠ "low-rank".
+
+Per-capability n*_energy (sorted): ai2d 1.3, widgetcap 1.4, docvqa 9, ocrvqa 22, tallyqa 23, textcaps
+48, gqa 91, okvqa 362, aokvqa-da 428, stvqa 756, cococap 776, vizwizvqa 814, vqav2 1028. The frozen
+bimodality test reads **unimodal** (p=0.22) — this is a broad continuum, not two classes. So the verdict
+is H_compact in its DEFINED sense (energy privileged over random, Δn* clears the null) but the honest
+practical reading is capability-specific: a rank-≤25 subspace surgery removes the compact half (ai2d,
+widgetcap, docvqa, ocrvqa, tallyqa: n*≤23) and does NOT remove the diffuse half (vqav2 1028, vizwizvqa
+814, cococap 776, stvqa 756). **As pre-registered in Entry 6, the verdict is reported TOGETHER with the
+n*_energy magnitude** so "energy privileged over random" is never mis-read as "low-rank removable." The
+frozen reason string's "subspace methods can work" is true for ~half the bank and false for the other
+half; the boundary is not random — see R-QUORUM-4.
+
+### R-QUORUM-3 (Arm 2, create-vs-inherent, textvqa). The diffuseness is REPRESENTATIONAL, not a trajectory artifact.
+
+n*_energy of the donor ΔW truncated to rank r (training-free SVD): full-FT 205; **rank-8 truncation
+needs n*=153 (≫ 8); rank-64 needs 140.** A rank-1 truncation reads n*≈1 (a second positive control — a
+genuinely rank-1 update is removed by 1 direction). So even a deliberately rank-8 update is stored
+diffusely in the ENERGY basis: the ~200 necessary-rank of the full FT is not manufactured by the long
+optimizer trajectory (H_trajectory) — it is inherent to the representation (H_representation), because
+the update's own singular directions are not aligned with the residual-stream energy eigenbasis.
+
+### R-QUORUM-4 (Arm 3, the predictive result). Curvature footprint predicts n*_energy; energy content does not.
+
+Spearman ρ of n*_energy against three per-capability predictors (BH-FDR q=0.10, n=13):
+**curvature footprint** (Arm-0 stiff/Q energy at r=679) **ρ=0.654, p=0.015, PASSES**; grad-concentration
+(Arm-0 energy fraction at r=20) ρ=0.22, p=0.47, fails; ‖ΔW‖ (total_fro2) ρ=0.02, p=0.94, fails. **How
+surgically-removable a capability is (its n*_energy) is predicted by how much of its write occupies the
+high-curvature subspace — not by the write's low-rank energy concentration and not by its magnitude.**
+This closes the loop with Arm-0: the census energy-fraction is near-isotropic and does NOT forecast
+functional necessity (my Entry-6 H_redundant prediction, logged and landed elsewhere — the experiment
+working); the curvature footprint does. n=13, Spearman (predictive-of, not causal); named for replication.
+
+### Scrutiny of the elegant reading (house rule: unification ⇒ scrutinize harder).
+
+"Storage follows the gradient's energy directions" is the tidy story and I checked it against the
+artifact: (a) it is RELATIVE (energy vs random), robust (CI excludes the null band), and universal
+(13/13 Δn*>0) — that part holds; (b) the ABSOLUTE necessary-rank spans 1000× and is NOT low-rank for
+half the bank, so the tidy story does not license "a small surgery removes any capability"; (c) the
+compact-cap n* (ai2d 1.3, widgetcap 1.4) sits in the shallow-ρ_break noise band (Entry 7) — their exact
+n* is uncertain, but their being ≪ median-91 and the Δn* median (dominated by robust mid/high-n*
+crossings) are not. The unification survives as "energy-aligned, curvature-graded," not as "low-rank."
