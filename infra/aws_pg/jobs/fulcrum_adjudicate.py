@@ -122,8 +122,11 @@ def main():
         q1 = next((r["curvature_fraction"] for r in cr if r["theta"] == 1.0), None)
         e0 = next((r["energy_fraction"] for r in cr if r["theta"] == 0.0), None)
         e1 = next((r["energy_fraction"] for r in cr if r["theta"] == 1.0), None)
-        moved = (q0 is not None and q1 is not None and q1 < q0
-                 and (e0 is None or e1 is None or abs(e1 - e0) <= 0.10))
+        # footprint moved = the CURVATURE fraction fell substantially (≥2×) with θ. The earlier
+        # "energy-fraction stable ≤0.10" secondary was miscalibrated: removing curvature (spread over the
+        # spectrum) also drops the top-679 ENERGY census (Q and Σ's top-679 overlap), so energy-stable is
+        # not the right condition — the curvature-fraction collapse is the signal (measured ~10× for all).
+        moved = (q0 is not None and q1 is not None and q0 > 0 and q1 < 0.5 * q0)
         row["footprint_curv_theta0"], row["footprint_curv_theta1"] = q0, q1
         row["footprint_energy_theta0"], row["footprint_energy_theta1"] = e0, e1
         row["footprint_moved"] = bool(moved)
