@@ -18,6 +18,10 @@ path.
 - The active storage contract is `parallax_cloud_storage_policy_v2.json`: direct S3
   hydration/result publication, at most 1 TB of ephemeral instance scratch, and no
   persistent Vast volume or volume gateway.
+- The frozen research spec's section 12.5 still describes the retired Vast-volume
+  design because changing that hash-bound scientific document after execution would
+  destroy its audit value. `parallax_s3_execution_amendment_v1.json` explicitly
+  supersedes that clause for every current and future launch.
 - A cheap guardian on a different machine is armed before worker creation. Live v2
   evidence proves it remains present through provider loading and independently STOPs
   an over-budget worker; worker/guardian cleanup returned the account to zero.
@@ -39,7 +43,8 @@ It is not durable Vast storage. A Vast worker needs ordinary instance-local scra
 the H100 can read model shards, task inputs, optimizer state, and temporary outputs at
 local-disk speed. That scratch is disposable, is capped at 1 TB, and is destroyed with
 the worker. The launcher should request only the measured per-job requirement; 1 TB is
-a ceiling, not a standing allocation.
+a ceiling, not a standing allocation. The completed PG1 pilot requested 80 GB, not
+1 TB.
 
 AWS S3 owns every durable responsibility: immutable inputs, model-cache hydration,
 checkpoints, terminal results, lifecycle receipts, version history, and restore tests.

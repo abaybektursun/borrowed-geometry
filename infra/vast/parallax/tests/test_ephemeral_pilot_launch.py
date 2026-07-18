@@ -28,6 +28,30 @@ def test_selected_pilot_launch_spec_is_exact_s3_only_and_nonpromotion() -> None:
     assert spec["artifact"]["required_checksum"] == "SHA256"
 
 
+def test_program_amendment_supersedes_frozen_spec_volume_clause() -> None:
+    amendment_path = ROOT / (
+        "studies/lineage/cross-lineage/config/"
+        "parallax_s3_execution_amendment_v1.json"
+    )
+    policy_path = ROOT / (
+        "studies/lineage/cross-lineage/config/"
+        "parallax_cloud_storage_policy_v2.json"
+    )
+    amendment = json.loads(amendment_path.read_text(encoding="utf-8"))
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+
+    assert (
+        "spec_section_12_5_dedicated_persistent_Vast_volume_and_gateway"
+        in amendment["superseded_clauses"]
+    )
+    assert amendment["replacement_contract"]["durable_system_of_record"] == (
+        "private_versioned_amazon_s3"
+    )
+    assert amendment["replacement_contract"]["vast_persistent_volumes"] == "FORBIDDEN"
+    assert policy["vast"]["persistent_volumes_forbidden"] is True
+    assert policy["cost_invariants"]["recurring_vast_storage_usd_per_hour_after_run"] == 0
+
+
 def test_pilot_launch_requires_a_separate_exact_execution_freeze(tmp_path: Path) -> None:
     spec = launch.validate_spec(ROOT, SPEC)
     freeze = tmp_path / "freeze.json"
