@@ -78,6 +78,39 @@ Three bugs caught (each fixed; process wins):
 no capacity → concurrent g6e.8xlarge is impossible. Switched to **g6e.2xlarge** (same L40S, 8 vCPU → 4
 concurrent) + a launch-retry loop for the quota-drain window.
 
-**Status flags (last):** core+tests+jobs py_compile OK; offline gate GREEN; preflight ppl+wiring PASS,
-controls (the ceiling/floor gate) + Leg A pending re-run on g6e.2xlarge; Leg B pending; Leg C disclosed
-not-run (no PG2 curvature banks — named successor, firewall = verdict-level).
+## E3 — theta_sweep VALIDATED on GPU; the matched-gain reachability confound MEASURED (2026-07-18, L40S)
+
+Across five preflight runs + discovery, `theta_sweep` (install ΔW(θ,P) via combine_alpha → gain →
+energy rank-sweep n* → footprint) now runs end-to-end on the real forward. Bugs caught in sequence, each
+a NEW-glue defect the all-CPU offline gate structurally could not catch (the science core was clean):
+round-trip test input · `footprint_census` `.numpy()`-on-CUDA · `FC.MIN_GAIN_FULL` missing ·
+`theta_sweep` 42→26GB CPU-staging · `inject_*` dW device · absolute gain-retention (synthetic
+perturbations have negative gain). Real-cap discovery works: infovqa gain_full 0.479, n*_energy(θ=0)=485;
+aokvqa-mc 0.167.
+
+### THE KEY FINDING — matched-gain E_curv is confounded by REACHABILITY (a measured spec defect)
+
+The synthetic **ceiling** control (a pure-curvature capability, n0 = n*_energy(θ=0) = **1560**, near-
+censored) returns a matched-gain **E_curv of only −8.79** — vs floor (energy-only) −3.20. The reason,
+now measured not conjectured: a rank-679 Haar strip removes only ~679/2048 ≈ 33% of energy, so the
+random arm's gain-retention floor is ≈0.67 and **g\* ≥ 0.67**. At that reachable depth BOTH arms have
+removed only ~⅓ — neither reveals the energy-aligned remainder (that needs θ→1, where the curvature is
+fully stripped and only the seed survives). So the enormous full-strip effect (n\* 1560→~1) is
+**invisible to the matched-gain contrast**: matched against a random strip of equal rank, curvature-
+removal's *excess* at g\* is tiny, because random simply cannot follow curv deep enough to expose it.
+
+**Consequences (pre-freeze amendments, documented):**
+1. The control gate was miscalibrated (`0.25·n0` = 390, absurd vs the ~9 effect). Corrected to gate each
+   control against its OWN random-vs-random **null band** (2 draws) — `feedback_one_sided_thresholds`:
+   judge against the matched null, never an arbitrary scale.
+2. Gates are **recorded, not hard-halted** (only ppl/wiring/round-trip halt): the confirm dose-response
+   (F1, the real-cap n\*-vs-θ curves + the full-strip effect) is scientifically valuable regardless, so
+   the fleet runs and the frozen adjudicator makes the VOID call once.
+3. **This confound IS a finding.** The likely verdict is H_bystander / VOID-underpowered on the *matched-
+   gain* primary — NOT because curvature-removal isn't a large lever (the full-strip θ=1 shows it is), but
+   because a rank-matched random strip can't be pushed deep enough to isolate the curvature-specific
+   excess at equal gain. The exploratory full-strip effect + the F1 dose-response carry the mechanism.
+
+**Status flags (last):** offline GREEN; `theta_sweep` validated on real caps + synthetic controls;
+discovery 2/4 caps (g* freeze pending); preflight #5 (null-band gate) IN FLIGHT; confirm/adjudicate/LegB
+pending; Leg C disclosed not-run (PG2 curvature banks — named successor).
