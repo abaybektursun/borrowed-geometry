@@ -86,11 +86,14 @@ def residual_orthogonality(dW_theta1, U_P, mtype, tol=1e-4):
 # 2. matched-gain interpolation — g* and E_curv.
 # ===========================================================================
 def _gain_retention(gain_by_theta):
-    """gain(θ)/gain(0), keyed by θ. gain(0) MUST be positive (the capability learned) — a ratio to a
-    non-positive denominator is undefined (`cleave_core.retention` discipline)."""
+    """|gain(θ)| / |gain(0)|, keyed by θ. The intervention's behavioral-effect MAGNITUDE that survives
+    the θ-projection: 1 at θ=0, → 0 as the projection is fully removed. Absolute value so the SYNTHETIC
+    PERTURBATION controls (whose effect can be a task DEGRADATION, gain(0) < 0 — energy amplification
+    hurts) are handled identically to a real capability (gain(0) > 0); for a real cap
+    |gθ|/|g0| ≡ gθ/g0. gain(0) must be non-zero (else the intervention has no measurable effect)."""
     g0 = gain_by_theta[0.0] if 0.0 in gain_by_theta else gain_by_theta[min(gain_by_theta)]
-    assert float(g0) > 1e-9, f"gain(θ=0)={g0} not positive — retention undefined (excluded, not zeroed)"
-    return {float(th): float(g) / float(g0) for th, g in gain_by_theta.items()}
+    assert abs(float(g0)) > 1e-9, f"gain(θ=0)={g0} ≈ 0 — no measurable effect, retention undefined"
+    return {float(th): abs(float(g)) / abs(float(g0)) for th, g in gain_by_theta.items()}
 
 
 def path_floor(gain_by_theta):
