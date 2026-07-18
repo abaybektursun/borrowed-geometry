@@ -1,0 +1,34 @@
+{
+  "artifact": {
+    "bucket": "pg-lineage-769063704696",
+    "bytes": 40,
+    "checksum_sha256_base64": "/jvgWoRR65YjAtLGOFBzCs9a9EdqNMYevf1LjnEh75w=",
+    "controller_head_exact_match": true,
+    "key": "parallax/results/parallax-s3-artifact-post-stock-gate-v1/artifacts.tar",
+    "server_side_encryption": "AES256",
+    "sha256": "fe3be05a8451eb962302d2c63850730acf5af4476a34c61ebdfd4b8e7121ef9c",
+    "version_id": "aqJ8J1xUrBO6FuagDnVyxSp2SFb04iWI"
+  },
+  "created_utc": "2026-07-18T09:07:29.558421+00:00",
+  "gpu_seconds": 0,
+  "promotion_boundary": "MECHANICAL_ONLY_DOES_NOT_AUTHORIZE_PAID_COMPUTE",
+  "run_id": "parallax-s3-artifact-post-stock-gate-v1",
+  "s3_safety": {
+    "all_public_access_blocked": true,
+    "default_encryption": "AES256",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "scope": "AWS_S3_ONLY_NO_VAST_NO_GPU_NO_MODEL_NO_DATA",
+  "security": {
+    "aws_credentials_on_worker": false,
+    "credentials_or_signed_policy_persisted": false,
+    "exact_key_policy": true,
+    "s3_validated_worker_checksum": true,
+    "signed_policy_lifetime_seconds": 900
+  },
+  "status": "GREEN_S3_ARTIFACT_POST_STOCK_GATE",
+  "vast_resources_created": 0
+}

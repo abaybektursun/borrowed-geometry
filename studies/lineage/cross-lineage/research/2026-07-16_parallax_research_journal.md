@@ -1643,3 +1643,28 @@ posting is still pending; the deliberately loose rate-times-full-launch-wall upp
 `$0.4642` for Vast compute/storage before variable network or AWS charges, not an exact cost claim.
 Freeze v81 returns every paid permission to OFF. The teaching view is
 `visuals/parallax_optimizer_scale_result_v1.svg`.
+
+## 2026-07-18 09:07 UTC — Large-result path proven with AWS as the only store
+
+The clean pilot will produce roughly 467 MB of checkpoints, so its terminal packet alone cannot
+carry the scientific record. The worker-to-S3 archive path has now been exercised independently,
+without Vast, a GPU, model bytes, or task data. A short-lived SigV4 POST policy fixed one exact
+private S3 key, AES256, SHA-256, and byte bounds while allowing the worker to supply the checksum it
+computes only after the archive exists. AWS credentials stayed on the control plane; neither those
+credentials nor the signed policy were persisted.
+
+S3 accepted the 40-byte stock artifact only after validating its SHA-256 and returned version
+`aqJ8J1xUrBO6FuagDnVyxSp2SFb04iWI`. A separate controller `HeadObject`, using literal profile
+`fuelos` in `us-east-1`, matched that exact version, 40 bytes, AES256, checksum
+`/jvgWoRR65YjAtLGOFBzCs9a9EdqNMYevf1LjnEh75w=`, and metadata SHA-256
+`fe3be05a8451eb962302d2c63850730acf5af4476a34c61ebdfd4b8e7121ef9c`. Independent Vast queries
+remained zero instances and zero volumes throughout.
+
+This resolves the storage question mechanically: PARALLAX uses no Vast volume, gateway, or durable
+storage product. A future H100 receives at most 1 TB of disposable instance scratch only because
+the model and checkpoint files must exist somewhere while the process is running. On green, the
+archive reaches versioned S3, the small terminal names its exact archive proof, the controller
+independently verifies both, and the worker is destroyed. If S3 is unreachable after job release,
+the GPU is stopped rather than burned; scratch is only an emergency recovery copy until evacuation
+to S3, never the system of record. Paid compute and pilot execution remain OFF under freeze v81.
+The teaching view is `visuals/parallax_aws_only_artifact_path_v1.svg`.
