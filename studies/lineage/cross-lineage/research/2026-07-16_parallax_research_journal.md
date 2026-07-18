@@ -2734,3 +2734,26 @@ P1 still has no paid authority. The next step is a separately committed one-shot
 the exact spec, source, 543-test receipt, and this live no-create receipt. Only that freeze may stage
 the two small text inputs, create one spot `t3a.small`, archive/checksum/read back its metadata result,
 shut it down immediately, and prove account zero. No outcome can license P2 automatically.
+
+## 2026-07-18 21:03 UTC — P1 v1 dies at its release firewall; three billed minutes, zero metadata
+
+The one-shot v1 worker was healthy, spot-priced at `$0.0084/h`, and protected by both shutdown
+paths, but it never left `WAITING_FOR_EXTERNAL_REAPER_RELEASE`. The exact cause is now verified from
+the live IAM document: the inherited `parallax-cloud-builder-role` permits S3 object access only
+under `parallax/cloud-builder/*`, while v1 deliberately chose `parallax/metadata-probes/*`. The
+controller could write the release through the `fuelos` profile; the instance role could not read
+it. This was a no-create blind spot because EC2 DryRun proves role attachment, not resource-level
+permission for an eventual object key.
+
+The instance was terminated manually at 181 seconds rather than allowed to burn its eight-minute OS
+window. Its compute upper bound is `$0.000423`. The independent schedule was deleted, the disposable
+root volume is gone, and AWS plus Vast are again exactly zero. S3 contains only three small,
+versioned objects: the exact spec, exact probe, and unreadable release token. There is no worker log,
+result, checksum manifest, or terminal status. Console order proves that no public endpoint request,
+metadata byte, model/package/dataset/simulator read, GPU operation, or science item occurred.
+
+This is `VOID_AWS_IAM_PREFIX_BEFORE_METADATA_PAYLOAD`, not P1 evidence. Freeze v120 is consumed and
+automatic retry is forbidden. Freeze v121 turns every paid action off. The correction will not
+widen or mutate the shared role: a fresh v2 packet must use the already-authorized
+`parallax/cloud-builder/*` namespace, add an explicit role-policy/key compatibility gate to the
+no-create path, rerun every plant, and obtain a separate one-shot freeze.
