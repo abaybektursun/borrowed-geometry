@@ -12,13 +12,12 @@ from infra.vast.parallax import primary_interface_control_job as job
 from infra.vast.parallax import primary_interface_control_launch as launch
 from infra.vast.parallax import primary_interface_control_no_create as no_create
 from infra.vast.parallax import ephemeral_s3_launch as s3_launch
-from infra.vast.parallax.artifacts import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / (
     "studies/lineage/cross-lineage/config/"
-    "parallax_pg1_primary_interface_control_s3_launch_v4.json"
+    "parallax_pg1_primary_interface_control_s3_launch_v5.json"
 )
 SUPERSEDED_SPECS = [
     ROOT
@@ -26,18 +25,6 @@ SUPERSEDED_SPECS = [
     / f"parallax_pg1_primary_interface_control_s3_launch_v{version}.json"
     for version in (1, 2, 3, 4)
 ]
-
-
-def _currentized_historical_spec(tmp_path: Path) -> Path:
-    """Exercise today's validator without minting a launchable paid packet."""
-
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
-    spec["implementation"]["primary_launcher"]["sha256"] = sha256_file(
-        ROOT / "infra/vast/parallax/primary_interface_control_launch.py"
-    )
-    candidate = tmp_path / "currentized-nonlaunchable-spec.json"
-    candidate.write_text(json.dumps(spec), encoding="utf-8")
-    return candidate
 
 
 def _url(row: dict[str, object]) -> str:
@@ -91,8 +78,8 @@ def _contracts() -> tuple[dict, dict]:
     return job_contract, worker_contract
 
 
-def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion(tmp_path: Path) -> None:
-    spec = launch.validate_spec(ROOT, _currentized_historical_spec(tmp_path))
+def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion() -> None:
+    spec = launch.validate_spec(ROOT, SPEC)
     assert spec["run_id"] == job.RUN_ID
     assert spec["authorization"]["PG1"] is True
     assert spec["authorization"]["PG2"] is False
@@ -132,8 +119,7 @@ def test_consumed_or_superseded_packets_refuse_the_current_implementation(
 def test_primary_launch_refuses_storage_lineage_confirmation_or_lifecycle_drift(
     mutation, tmp_path: Path
 ) -> None:
-    currentized = _currentized_historical_spec(tmp_path)
-    spec = json.loads(currentized.read_text(encoding="utf-8"))
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
     mutation(spec)
     candidate = tmp_path / "spec.json"
     candidate.write_text(json.dumps(spec), encoding="utf-8")

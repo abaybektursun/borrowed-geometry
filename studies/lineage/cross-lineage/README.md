@@ -25,6 +25,9 @@ Current design:
 - [`research/figs/parallax_lifecycle_v6_failure_anatomy.svg`](research/figs/parallax_lifecycle_v6_failure_anatomy.svg)
   — the one-shot v6 sequence, exact $0.08 invoice, four named lifecycle seams, and the locked v3
   remediation stack.
+- [`visuals/parallax_lineage_scoreboard_2026-07-18_v1.svg`](visuals/parallax_lineage_scoreboard_2026-07-18_v1.svg)
+  — current primary/supporting lineage scoreboard, observed differences, missing shared-range gate,
+  and the market-blocked next decisive PG1 cell.
 
 The PARALLAX design is frozen as `parallax-design-v1`. It runs only in its dedicated
 `science/parallax` worktree and may not read STENCIL confirmation outputs while choosing tasks or
@@ -85,3 +88,20 @@ recomputation, diagnostic visual, and result memo are under
 [`results/parallax_pg2_scalar_operator_preflight_v1`](results/parallax_pg2_scalar_operator_preflight_v1/)
 and
 [`results/parallax_pg2_scalar_operator_confirmation_v1`](results/parallax_pg2_scalar_operator_confirmation_v1/).
+
+Current state after execution freeze v119:
+
+- PG2's clean equal-token interface cell has aggregate token-prior-invariant association gain
+  `+0.059944` (`p=0.0001`), but one of three codebooks moves backward; the honest discovery verdict
+  is `RED_CODEBOOK_NONUNIFORM`, and the original registered result remains red/nonpromotable;
+- PG1's processor-only gate proves a clean equal-token interface, but two exact H100 attempts ended
+  in provider faults before job release. Its scientific outcome is still `UNSEEN`;
+- the next decisive cell remains the unchanged primary PG1 seed-17 discovery cell. Launch packet v5
+  is mechanically valid but unlicensed because the live cheapest eligible non-quarantined H100 was
+  `$2.57111/h`, above the frozen `$2.25/h` ceiling;
+- AWS S3 is the sole durable store, Vast persistent volumes are forbidden, and live state is zero
+  instances and zero volumes. Any future attempt requires a fresh complete no-create green plus a
+  separate one-shot execution freeze.
+
+The evidence-bound coverage audit is
+[`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).

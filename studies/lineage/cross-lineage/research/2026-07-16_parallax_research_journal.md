@@ -2627,3 +2627,39 @@ remainder of the bootstrap allowance. No new paid packet or execution freeze was
 changed implementation. Freeze v118 leaves every paid action OFF and forbids automatic retry. The
 focused lifecycle/postmortem suite is 28/28 and the complete PARALLAX suite is 491/491. The teaching
 view is `visuals/parallax_pg1_two_provider_voids_v1.svg`.
+
+## 2026-07-18 20:04 UTC — The clean primary cell is ready but the market says NO-GO
+
+The effective-policy audit is green and resolves the apparent contradiction in the frozen historical
+matrix without rewriting it. The original 500 GB/Vast-volume clauses remain byte-identical evidence;
+execution-safety amendment v2 is binding and makes AWS S3 the sole durable store, forbids a fixed
+scratch minimum, and pins this cell class to 80 GB disposable scratch. No Vast persistent volume or
+storage gateway is licensed.
+
+The provider-fatal health check, attempt-specific local ledger, and expanded machine quarantine are
+now bound into fresh launch packet v5. Historical packets v1–v4 refuse the current implementation.
+The scientific cell is unchanged: primary PG1 equal-token seed 17, discovery only, no confirmation,
+no promotion, no PG2 dependency, and the already-frozen token-prior-invariant association verdict.
+The packet is deliberately unlicensed; it has no execution freeze or claim.
+
+The complete live no-create path rechecked account zero, S3 safety, source closure, fresh claim and
+output absence, result-key absence, the immutable 27-input graph, quarantine, and then the fresh
+all-region market. It stopped at the price gate and emitted no green receipt. After excluding the six
+active bad machines, three eligible offers remained; the cheapest was H100 SXM machine `120008` in
+the US at `$2.57111/h`, `14.27%` above the frozen `$2.25/h` ceiling. Relaxing a cost gate after seeing
+the market would make the gate decorative, so the correct decision is `NO_GO`.
+
+There was no claim, instance, volume, S3 write, model/data download, or GPU operation. Three fresh
+account-wide observations again show zero instances and zero volumes. Freeze v119 keeps every paid
+action OFF. A future attempt requires the entire live no-create rehearsal to pass at or below the
+ceiling and then a separate one-shot execution freeze; it cannot arise from automatic retry.
+
+The simultaneous scientific coverage audit makes the research boundary explicit. The lineages share
+grammar, controls, splits, and normalized verdicts—not weight space, thresholds, or causal history.
+Their observed stories already differ: PG1 is `NO_RANGE` at its frozen behavioral cell while PG2 is
+directional; PG2's operator needs redesign; PG2's interface acquisition is aggregate-positive but
+codebook-nonuniform; the clean PG1 interface outcome is still unseen. G3 is not green, no paired task
+population or later-endpoint claim is licensed, and zero of the 13 completion criteria are fully
+closed. The next decisive fact remains the clean PG1 interface cell, not another supporting or broad
+experiment. Focused tests are 31/31 and the complete suite is 494/494. The teaching view is
+`visuals/parallax_lineage_scoreboard_2026-07-18_v1.svg`.

@@ -240,14 +240,14 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             "id": RUN_ID,
             "claim_path": (
                 "studies/lineage/cross-lineage/results/readiness/claims/"
-                "parallax_pg1_primary_interface_control_s3_v4.json"
+                "parallax_pg1_primary_interface_control_s3_v5.json"
             ),
         }
         or spec.get("output_receipt")
         != {
             "path": (
                 "studies/lineage/cross-lineage/results/"
-                "parallax_training_interface_control_pg1_primary_v1_attempt_v4/receipt.json"
+                "parallax_training_interface_control_pg1_primary_v1_attempt_v5/receipt.json"
             )
         }
     ):
