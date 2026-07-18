@@ -215,8 +215,10 @@ def main():
     _w()
     print("FULCRUM_PREFLIGHT_OK", json.dumps(
         {"ppl": rep["ppl"], "wiring_ok": rep["wiring"]["ok"], "roundtrip": resid,
-         "floor_e_curv": floor["e_curv"], "ceiling_e_curv": ceiling["e_curv"],
-         "n0_ceiling": n0_ceil, "sep_thresh": thresh}, default=str), flush=True)
+         "floor_e_curv": floor["e_curv"], "floor_null_band": f_nb,
+         "ceiling_e_curv": ceiling["e_curv"], "ceiling_null_band": c_nb,
+         "n0_ceiling": ceiling["n0"], "ceiling_fired": rep["controls"]["ceiling_fired"],
+         "floor_ok": rep["controls"]["floor_ok"]}, default=str), flush=True)
 
 
 if __name__ == "__main__":
