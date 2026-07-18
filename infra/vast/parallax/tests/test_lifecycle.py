@@ -47,6 +47,7 @@ from infra.vast.parallax.guarded_launch import (
     LocalBootstrapReaper,
     inspect_persisted_run,
     probe_gateway_controls,
+    require_persistent_volume_controller_active,
     require_paid_authorization,
     scoped_deadman_command,
     prearm_deadline_onstart,
@@ -73,6 +74,11 @@ from infra.vast.parallax.storage_rehearsal import VastMutation, rehearse
 
 
 ROOT = Path(__file__).resolve().parents[4]
+
+
+def test_persistent_vast_volume_controller_is_hard_retired():
+    with pytest.raises(LifecycleError, match="persistent-Vast-volume controller is retired"):
+        require_persistent_volume_controller_active()
 
 
 def _ecr_auth_spec() -> dict[str, object]:

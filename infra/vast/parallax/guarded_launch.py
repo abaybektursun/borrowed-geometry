@@ -94,6 +94,21 @@ SCOPED_LIFECYCLE_PERMISSIONS = {
     }
 }
 
+# Retired 2026-07-18 after the durable archive was moved to versioned S3 and
+# Vast volume 45042496 was deleted.  This module remains importable so the
+# historical receipts and tests can be audited, but its volume-backed mutation
+# CLI must never be used for new runs.  The successor path is ephemeral Vast
+# scratch with direct, checksum-verified S3 input/output.
+PERSISTENT_VOLUME_CONTROLLER_RETIRED = True
+
+
+def require_persistent_volume_controller_active() -> None:
+    if PERSISTENT_VOLUME_CONTROLLER_RETIRED:
+        raise LifecycleError(
+            "the PARALLAX persistent-Vast-volume controller is retired; "
+            "use ephemeral Vast scratch and versioned S3 durability"
+        )
+
 
 def _run(
     arguments: list[str],
@@ -4558,6 +4573,7 @@ def main() -> int:
     task_parser.add_argument("--volume-id", type=int, required=True)
     task_parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
+    require_persistent_volume_controller_active()
     if args.command == "launch":
         packet = launch(
             root=args.root.resolve(),

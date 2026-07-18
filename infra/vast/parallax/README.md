@@ -1,11 +1,27 @@
 # PARALLAX on Vast.ai
 
-This is a new, self-contained execution stack for PARALLAX. It does not import,
-build on, or modify the repository's Modal or AWS MLOps. The only compute
-provider is Vast.ai and the only accelerator selected by this control plane is
-one all-region, on-demand H100.
+This directory preserves the auditable PARALLAX Vast execution history. Vast.ai
+remains the compute provider, but Amazon S3 is now the only durable system of
+record. Vast disks are disposable instance scratch and must disappear with the
+instance. No local Docker build or heavyweight laptop workload is part of this
+path.
 
-## Refusal boundary
+## Current state (2026-07-18)
+
+- The 4 TB persistent Vast volume `45042496` is deleted.
+- Vast reports zero instances and zero volumes; recurring Vast storage cost is zero.
+- Unique results and receipts are stored in a private, versioned, checksum-verified
+  S3 archive. The exact object and restore proof are recorded in
+  `parallax_vast_storage_retirement_v1.json`.
+- The volume-backed mutation CLI in `guarded_launch.py` is hard-retired. It remains
+  importable only to audit historical receipts and tests.
+- The active storage contract is `parallax_cloud_storage_policy_v1.json`: direct S3
+  hydration and result publication, at most 1 TB of ephemeral per-instance scratch,
+  provider-side deadmen, then STOP, DESTROY, and an account-zero proof.
+- No infrastructure action currently authorizes paid compute. The next run must be a
+  separately frozen science gate, with a cheap/synthetic preflight before any H100.
+
+## Historical refusal boundary
 
 Lifecycle v13 is live-proven on Vast: the exact stock-image command gate passed,
 the job exited zero, all three frozen artifacts (2,752,640 bytes) were durable,
@@ -69,8 +85,8 @@ key. An unexpected Python exception requests `STOP` immediately rather than
 waiting for either fallback.
 
 - The market audit is read-only and writes a sanitized decision record.
-- H100-local disk is disposable scratch. The persistent Vast volume is the
-  system of record for large artifacts.
+- H100-local disk is disposable scratch. Versioned private S3 is the system of
+  record for inputs, checkpoints, results, and receipts.
 - A 15 GB disposable volume rehearsal must prove create, attach, write,
   checksum, detach/re-attach, restore, and delete behavior before the durable
   research volume is created.
@@ -78,8 +94,8 @@ waiting for either fallback.
   envelope. Crossing hour six requires a valid, content-hashed `GO` packet.
 - Startup installs nothing. Any package or CUDA mismatch is a failed image and
   stops before a model or dataset is loaded.
-- The dashboard remains `NO_GO_H100` until the active 4 TB Vast volume contains
-  both the hashed Linux runtime and the complete, exact-revision model cache.
+- Historical references below to an active persistent Vast volume describe the
+  retired 2026-07-15--17 architecture and must not be used as launch instructions.
 
 ## Local read-only audit
 

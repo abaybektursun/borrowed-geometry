@@ -1210,3 +1210,29 @@ supply/bootstrap, not model execution: unavailable offer, provider-loading timeo
 ceiling. Paid retries are stopped pending supply change. A controller gap was also closed: future
 post-claim market/budget failures now atomically persist a pre-create RED receipt with account audit,
 rather than relying on terminal output. Confirmation remains sealed.
+
+## 2026-07-18 05:26 UTC — Vast persistent storage retired; S3-only durability GREEN
+
+The cost audit corrected an earlier GPU-only accounting error. Posted Vast charges for the audited
+window total $50.752: $17.471 GPU, $31.153 storage, and $2.128 transfer. The dominant storage mistake
+was the 4 TB volume `45042496`, billed at $0.5926/h despite only 96 GB being used. Zero instances had
+therefore not meant zero recurring cost.
+
+One final bounded RTX 3060 attachment inventoried the volume with CUDA disabled. Of 102,561,652,736
+used bytes, 101,801,455,616 were reproducible model/runtime caches, duplicate source trees, or
+synthetic transfer payloads. The 760,197,120 bytes of unique results, checkpoints, evidence, and
+lifecycle receipts were packed into a 500,540,005-byte archive with 613 entries and SHA-256
+`a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f`.
+
+The archive was uploaded without AWS credentials on the gateway to the private versioned PARALLAX
+bucket under its content hash. AWS control-plane HEAD verified exact length, full-object checksum,
+SHA-256 metadata, AES256 encryption, and immutable version
+`9TQwOLvr8i2qeMgBzzAFUrPXkMOklnrx`. A full streamed restore of that exact version reproduced the
+archive hash, and `zstd` verified archive integrity. Nothing heavy was downloaded to the laptop.
+
+Only after that restore proof did the gateway stop and destroy and the 4 TB volume delete. Vast now
+reports zero instances and zero volumes, so recurring Vast storage cost is exactly zero. The legacy
+volume-backed mutation CLI is hard-retired. The frozen successor policy uses AWS S3 as the sole
+durable system of record and allows at most 1 TB of ephemeral Vast scratch destroyed with each
+instance. Infrastructure work is closed; no paid compute is authorized until a separately frozen
+science gate passes a cheap or synthetic preflight.
