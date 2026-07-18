@@ -2923,3 +2923,34 @@ range, preservation, transfer, or behavior. P2 remains locked on an exact π0+`h
 runtime build and smoke, the text/VQA discovery manifest, the real-model runner, a non-H100
 rehearsal, and a separate execution freeze. The updated teaching view is
 `visuals/parallax_pi0_staging_gate_v1.svg`.
+
+## 2026-07-18 23:20 UTC — P2 text selection is frozen before semantic rows are opened
+
+The P2 text positive control cannot simply inherit the earlier graft panel. That 44-item registered
+panel already established no PG1 native-image range across beans, spatial selection, and binary
+relations; reusing it would knowingly build a rehearsal around a failed reference instrument. The
+other image-bearing discovery task, image-nonce binding, has one unique target per item and no
+candidate set, so it cannot certify the frozen candidate-suffix scorer. These exclusions are based
+only on already-banked pre-endpoint evidence and task contracts.
+
+Before parsing any discovery row, the exact replacement was frozen: Fashion-MNIST discovery only,
+one lexicographically lowest item ID from each of the ten pre-existing target labels. The resulting
+panel must therefore contain exactly ten items with one common prompt and candidate set. Shuffled
+images are a cyclic bijection inside that single task stratum but must cross target label and image
+hash, so the prompt, target candidates, and token sequence remain fixed while only the pixels
+change. No result can alter this selection rule.
+
+The selector is standard-library-only and opens only the physically separated
+`items.discovery.jsonl` after verifying SHA-256 `12a8c184...03902`. It rejects any split other than
+train/discovery, every missing label, candidate drift, unsafe image path, same-pixel donor, token
+change, or broad/reusable execution freeze. It deliberately does not open image bodies. The exact
+Linux image bodies and immutable S3 versions remain a separate cloud-only stage; the local
+manifest freezes semantic identity, paths, prompts, targets, candidates, and pre-existing manifest
+hashes, not cloud packaging bytes.
+
+The first focused run caught a lowercase-Python-boolean typo before any discovery row was parsed or
+output existed. After correction, the focused suite is 10/10 and the complete PARALLAX suite is
+596/596. Only a hash-only read of the tracked metadata manifest occurred while binding the contract;
+zero semantic rows, image bodies, endpoint outputs, models, simulators, GPUs, or paid resources were
+opened. The next legal step is a committed, nonreusable local-read freeze that authorizes exactly
+one deterministic semantic selection and nothing else.
