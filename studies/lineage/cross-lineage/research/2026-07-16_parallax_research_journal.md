@@ -1747,3 +1747,46 @@ that the primary instrument finally has range. The next design must add an indep
 calibrate PG2's optimizer separately—never import LR `1e-5` across Gemma generations by assumption.
 Paid execution returns to OFF. The teaching view is
 `visuals/parallax_pg1_provisional_range_result_v1.svg`.
+
+## 2026-07-18 10:14 UTC — PG2 first is the least-waste path to paired range
+
+A read-only dependency audit resolved the order of the two remaining immediate choices. Running
+PG1 seed 29 next would test primary-lineage stability, but it cannot establish paired range and is
+wasted for this candidate if PG2 seed 17 has no range. The higher-information order is therefore:
+stage the exact PG2 fused checkpoint to S3 on bounded AWS CPU, calibrate PG2's optimizer on train
+items only, then run one non-promotion PG2 seed-17 range screen. If that screen ranges, buy seed 29
+in both lineages plus the frozen alternate interface; if it does not, retain the honest
+lineage-specific PG1 result and screen visual candidate B without buying PG1 seed 29 for candidate
+A.
+
+This ordering preserves the two-lineage firewall. It does not treat PG1 and PG2 as one causal chain,
+and it explicitly forbids importing PG1's selected LR `1e-5` into the Gemma 2 fused base. The same
+task items, images, prompt normalization, adapter rank, batch, and update schedule will be held fixed;
+only architecture-specific optimizer scale is calibrated separately. No paid action was authorized.
+
+The infrastructure audit also found the exact prerequisite: the nine-file, 6,099,504,596-byte PG2
+checkpoint is no longer in a content-addressed S3 cache because reproducible model caches were
+correctly excluded when the Vast volume was retired. It must be downloaded on disposable AWS CPU
+directly into versioned S3; no model byte may traverse or land on the laptop, and no H100 minute may
+be spent staging it. The decision record is
+`results/readiness/parallax_next_range_dependency_audit_v1.json`; the teaching view is
+`visuals/parallax_next_range_dependency_v1.svg`.
+
+## 2026-07-18 10:32 UTC — Exact PG2 S3 staging frozen after zero-create proof
+
+The staging prerequisite is now frozen as a single non-GPU AWS action. An authenticated read-only
+HEAD reached all nine files at exact revision `96eeb174da13ca1a2b247e4d0867436296c36420`; every size
+matched, all 18 temporary/final keys were absent, the exact `t3a.small` Spot construction returned
+AWS `DryRunOperation`, and AWS/Vast both remained at zero. The final lightweight PARALLAX suite is
+277/277 green. The instance cannot leave its inert wait until an independent EventBridge terminate
+schedule is armed; it has its own 35-minute shutdown and a 45-minute external reaper. It receives
+the existing Hugging Face credential only through a temporary encrypted SSM parameter and an
+exact-resource temporary policy; neither the token nor model bytes enter user data, S3 logs, Git, or
+the laptop.
+
+Execution freeze v84 authorizes one `t3a.small` Spot worker in `us-east-1f`, observed at `$0.0084/h`,
+with a 16 GB encrypted delete-on-termination root disk and an absolute compute/disk envelope of
+`$0.02`. It authorizes no Vast instance, H100, model load, training, evaluation, confirmation read,
+or retry. The worker hashes each file before a full-object-checksummed versioned S3 PUT; only after
+the controller verifies all nine immutable versions may S3 copy them server-side to their
+content-addressed final keys and remove the temporary model versions.

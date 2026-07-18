@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX next range dependency</title>
+  <desc id="desc">Why PG2 calibration and its first range screen precede the second PG1 seed.</desc>
+  <defs>
+    <style>
+      .bg{fill:#07111f}.panel{fill:#0d1c2f;stroke:#294564;stroke-width:2}.green{fill:#0d332c;stroke:#35d09a;stroke-width:3}.amber{fill:#382a0d;stroke:#f0b84b;stroke-width:3}.red{fill:#36161b;stroke:#ff6b78;stroke-width:3}.muted{fill:#14243a;stroke:#47617e;stroke-width:2}.t{fill:#f4f8ff;font-family:Inter,Arial,sans-serif}.h{font-size:34px;font-weight:700}.k{font-size:18px;font-weight:700;letter-spacing:1.4px}.b{font-size:22px}.s{font-size:17px;fill:#b9c8dc}.num{font-size:31px;font-weight:700}.arrow{stroke:#78a7d8;stroke-width:5;fill:none;marker-end:url(#m)}.dashed{stroke:#7c8ca3;stroke-width:3;stroke-dasharray:10 9;fill:none;marker-end:url(#m2)}
+    </style>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#78a7d8"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#7c8ca3"/></marker>
+  </defs>
+  <rect class="bg" width="1500" height="900"/>
+  <text class="t h" x="70" y="70">The cheapest route to a paired range answer</text>
+  <text class="t s" x="70" y="105">PG1 seed 17 is promising. It is not promotion. The next dollar should test the missing supporting lineage.</text>
+
+  <rect class="green" x="70" y="155" width="360" height="190" rx="18"/>
+  <text class="t k" x="100" y="195">PRIMARY · PG1</text>
+  <text class="t num" x="100" y="245">seed 17 ✓</text>
+  <text class="t b" x="100" y="283">Provisional range</text>
+  <text class="t s" x="100" y="315">objective ↓ 0.243 · probability ↑ 0.099</text>
+
+  <rect class="amber" x="570" y="155" width="360" height="190" rx="18"/>
+  <text class="t k" x="600" y="195">SUPPORTING · PG2</text>
+  <text class="t num" x="600" y="245">scale ? · range ?</text>
+  <text class="t b" x="600" y="283">Critical-path unknown</text>
+  <text class="t s" x="600" y="315">PG1 LR cannot be imported across generations</text>
+
+  <rect class="muted" x="1070" y="155" width="360" height="190" rx="18"/>
+  <text class="t k" x="1100" y="195">PRIMARY · PG1</text>
+  <text class="t num" x="1100" y="245">seed 29 waits</text>
+  <text class="t b" x="1100" y="283">Useful only if PG2 ranges</text>
+  <text class="t s" x="1100" y="315">Avoid buying a second primary run prematurely</text>
+  <path class="arrow" d="M430 250H558"/>
+  <path class="dashed" d="M942 250H1058"/>
+
+  <rect class="panel" x="70" y="420" width="290" height="145" rx="16"/>
+  <text class="t k" x="95" y="458">0 · AWS CPU</text>
+  <text class="t b" x="95" y="497">Stage exact PG2</text>
+  <text class="t s" x="95" y="530">6.10 GB → versioned S3</text>
+  <path class="arrow" d="M360 493H410"/>
+
+  <rect class="panel" x="420" y="420" width="290" height="145" rx="16"/>
+  <text class="t k" x="445" y="458">1 · TINY H100</text>
+  <text class="t b" x="445" y="497">Calibrate PG2 LR</text>
+  <text class="t s" x="445" y="530">train-only · 4 × 4 updates</text>
+  <path class="arrow" d="M710 493H760"/>
+
+  <rect class="panel" x="770" y="420" width="290" height="145" rx="16"/>
+  <text class="t k" x="795" y="458">2 · ONE SEED</text>
+  <text class="t b" x="795" y="497">Screen PG2 range</text>
+  <text class="t s" x="795" y="530">same task · seed 17 · no promotion</text>
+  <path class="arrow" d="M1060 493H1110"/>
+
+  <rect class="panel" x="1120" y="420" width="310" height="145" rx="16"/>
+  <text class="t k" x="1145" y="458">3 · BRANCH ON TRUTH</text>
+  <text class="t b" x="1145" y="497">Buy only what follows</text>
+  <text class="t s" x="1145" y="530">range → both seed 29 · miss → candidate B</text>
+
+  <rect class="green" x="120" y="665" width="560" height="150" rx="18"/>
+  <text class="t k" x="150" y="705">IF PG2 SEED 17 RANGES</text>
+  <text class="t b" x="150" y="748">Run both seed 29 cells + alternate interface</text>
+  <text class="t s" x="150" y="785">The shortest path to two-seed paired promotion evidence.</text>
+
+  <rect class="red" x="820" y="665" width="560" height="150" rx="18"/>
+  <text class="t k" x="850" y="705">IF PG2 SEED 17 HAS NO RANGE</text>
+  <text class="t b" x="850" y="748">Do not spend on PG1 seed 29 for candidate A</text>
+  <text class="t s" x="850" y="785">Retain the lineage result and screen visual candidate B.</text>
+  <path class="arrow" d="M1275 565V625H400V653"/>
+  <path class="arrow" d="M1275 565V653"/>
+  <text class="t s" x="70" y="865">CURRENT AUTHORIZATION: ZERO PAID ACTION · ZERO GPU · ZERO PROMOTION</text>
+</svg>

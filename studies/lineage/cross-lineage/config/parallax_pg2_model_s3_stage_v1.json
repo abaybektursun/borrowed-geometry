@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:20:00Z",
+  "program": "parallax",
+  "status": "FROZEN_BEFORE_AWS_CPU",
+  "scope": "exact_PG2_checkpoint_staging_only",
+  "run_id": "parallax-pg2-model-s3-stage-v1",
+  "source": {
+    "provider": "huggingface",
+    "repo": "google/paligemma2-3b-pt-224",
+    "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+    "authenticated_exact_revision_only": true
+  },
+  "destination": {
+    "provider": "amazon_s3",
+    "aws_profile_control_plane": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "private": true,
+    "versioning_required": true,
+    "server_side_encryption": "AES256",
+    "full_object_SHA256_required": true,
+    "final_prefix_rule": "parallax/input-staging/sha256/{sha256}/{basename}",
+    "temporary_prefix": "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/"
+  },
+  "files": [
+    {"path": "config.json", "bytes": 1332, "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640"},
+    {"path": "generation_config.json", "bytes": 173, "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3"},
+    {"path": "model-00001-of-00002.safetensors", "bytes": 4993319560, "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd"},
+    {"path": "model-00002-of-00002.safetensors", "bytes": 1071263816, "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5"},
+    {"path": "model.safetensors.index.json", "bytes": 75145, "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e"},
+    {"path": "preprocessor_config.json", "bytes": 424, "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24"},
+    {"path": "special_tokens_map.json", "bytes": 733, "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d"},
+    {"path": "tokenizer.json", "bytes": 34600820, "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da"},
+    {"path": "tokenizer_config.json", "bytes": 242593, "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad"}
+  ],
+  "expected_file_count": 9,
+  "expected_total_bytes": 6099504596,
+  "compute": {
+    "provider": "aws_ec2",
+    "gpu": false,
+    "instance_type": "t3a.small",
+    "market": "spot",
+    "availability_zone": "us-east-1f",
+    "subnet_id": "subnet-0f8f8a2f0d08df4b5",
+    "ami": "ami-0fd6240f599091088",
+    "root_disk_gb": 16,
+    "root_disk_type": "gp3",
+    "root_disk_encrypted": true,
+    "root_disk_delete_on_termination": true,
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_minutes": 35,
+    "independent_reaper_minutes": 45,
+    "automatic_retry": false
+  },
+  "identity_and_access": {
+    "instance_profile": "parallax-cloud-builder-profile",
+    "instance_role": "parallax-cloud-builder-role",
+    "temporary_ssm_parameter": "/parallax/temporary/parallax-pg2-model-s3-stage-v1/hf-token",
+    "temporary_inline_policy": "parallax-pg2-model-s3-stage-v1-token-read",
+    "token_in_user_data": false,
+    "token_in_logs": false,
+    "token_in_S3": false,
+    "token_deleted_after_terminal": true,
+    "temporary_policy_deleted_after_terminal": true
+  },
+  "lifecycle": {
+    "release_only_after_eventbridge_reaper_armed": true,
+    "status_and_log_stream_to_versioned_S3": true,
+    "terminate_immediately_after_durable_terminal": true,
+    "controller_verifies_every_temporary_object": true,
+    "controller_copies_every_object_server_side_to_content_addressed_key": true,
+    "controller_verifies_every_final_immutable_version": true,
+    "temporary_object_versions_deleted_only_after_final_verification": true,
+    "final_active_PARALLAX_AWS_instances": 0,
+    "final_active_PARALLAX_AWS_schedules": 0,
+    "final_active_Vast_instances": 0,
+    "final_active_Vast_volumes": 0
+  },
+  "bound_artifacts": {
+    "historical_model_manifest": {"path": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json", "sha256": "5b22eb680d7e9f4325a7af237e523886606d0d412f0efe9ff662d54e2b108994"},
+    "dependency_audit": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_next_range_dependency_audit_v1.json", "sha256": "90cf36b5150fd244180548b4522dacc5a692fc9e6e2aa9c59e2a593316ce3842"},
+    "storage_policy": {"path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json", "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"},
+    "S3_amendment": {"path": "studies/lineage/cross-lineage/config/parallax_s3_execution_amendment_v1.json", "sha256": "4c7eb53da7e965c1f96d048efc0c3025f2538b33dab2524b7ff3e21fb923fefc"},
+    "user_data": {"path": "infra/aws_parallax/pg2_model_stage_user_data.sh", "sha256": "70a81b199380116ded57db53f38aff6f5848f7813cbafeaae34a043f84028430"},
+    "controller": {"path": "infra/aws_parallax/pg2_model_stage_launch.py", "sha256": "d89c2581aa10017010d17c75bcc35d7432f1cde5d9fe0ae08848fdec04f11abe"}
+  },
+  "authorizations": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false
+  },
+  "required_before_paid_action": [
+    "exact_authenticated_HEAD_access_for_all_nine_files",
+    "all_final_keys_absent",
+    "zero_PARALLAX_AWS_and_zero_Vast_account",
+    "shell_syntax_and_planted_lifecycle_tests_green",
+    "zero_create_rehearsal_green",
+    "separate_hash_bound_one_shot_execution_freeze"
+  ],
+  "claim_boundary": "MODEL_STAGING_ONLY_NO_MODEL_LOAD_GPU_TRAINING_EVALUATION_OR_SCIENTIFIC_RESULT"
+}
