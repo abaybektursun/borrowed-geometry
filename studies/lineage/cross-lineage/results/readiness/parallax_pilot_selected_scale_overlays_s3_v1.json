@@ -1,0 +1,115 @@
+{
+  "aws_profile": "fuelos",
+  "bucket": "pg-lineage-769063704696",
+  "created_utc": "2026-07-18T09:19:37.552840+00:00",
+  "credentials_or_signed_urls_persisted": false,
+  "gpu_seconds": 0,
+  "object_count": 4,
+  "objects": [
+    {
+      "bucket": "pg-lineage-769063704696",
+      "bytes": 8090,
+      "checksum_sha256_base64": "UJnSvJEGXoT8w85wjYYLdEU8mexn4pP429bbDDnMkt4=",
+      "controller_head_exact_match": true,
+      "key": "parallax/input-staging/sha256/5099d2bc91065e84fcc3ce708d860b74453c99ec67e293f8dbd6db0c39cc92de/parallax_training_pilot_source_contract_v3.json",
+      "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_source_contract_v3.json",
+      "region": "us-east-1",
+      "reused_exact_existing_version": false,
+      "server_side_encryption": "AES256",
+      "sha256": "5099d2bc91065e84fcc3ce708d860b74453c99ec67e293f8dbd6db0c39cc92de",
+      "version_id": "e_iWnl2TtLYyz99.UDroyXfE7P8L3pqr"
+    },
+    {
+      "bucket": "pg-lineage-769063704696",
+      "bytes": 2225,
+      "checksum_sha256_base64": "aQpEAbCGzSgKym99eKLk3agmNaiZz9ha703Vlvs0Uw8=",
+      "controller_head_exact_match": true,
+      "key": "parallax/input-staging/sha256/690a4401b086cd280aca6f7d78a2e4dda82635a899cfd85aef4dd596fb34530f/parallax_training_pilot_cell_v2.yaml",
+      "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v2.yaml",
+      "region": "us-east-1",
+      "reused_exact_existing_version": false,
+      "server_side_encryption": "AES256",
+      "sha256": "690a4401b086cd280aca6f7d78a2e4dda82635a899cfd85aef4dd596fb34530f",
+      "version_id": "Zfs3pMTgmwr2cbUqEnHy.O7J6hxCKT7E"
+    },
+    {
+      "bucket": "pg-lineage-769063704696",
+      "bytes": 2717,
+      "checksum_sha256_base64": "qLNWY7ibg30agTrbMpKrcsN0wXV8Gc+QUGt0O3xiSMk=",
+      "controller_head_exact_match": true,
+      "key": "parallax/input-staging/sha256/a8b35663b89b837d1a813adb3292ab72c374c1757c19cf90506b743b7c6248c9/parallax_execution_freeze_v81.json",
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v81.json",
+      "region": "us-east-1",
+      "reused_exact_existing_version": false,
+      "server_side_encryption": "AES256",
+      "sha256": "a8b35663b89b837d1a813adb3292ab72c374c1757c19cf90506b743b7c6248c9",
+      "version_id": "wF01ju_sdzx0LBeqFoa2MkhUZoeQ_a2q"
+    },
+    {
+      "bucket": "pg-lineage-769063704696",
+      "bytes": 2738,
+      "checksum_sha256_base64": "g24ALyWpYG+IzdoaEL0A0iOauoNZN6Cvla9Oj3QhCN0=",
+      "controller_head_exact_match": true,
+      "key": "parallax/input-staging/sha256/836e002f25a9606f88cdda1a10bd00d2239aba835937a0af95af4e8f742108dd/parallax_training_pilot_selected_scale_delta_v1.json",
+      "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_selected_scale_delta_v1.json",
+      "region": "us-east-1",
+      "reused_exact_existing_version": false,
+      "server_side_encryption": "AES256",
+      "sha256": "836e002f25a9606f88cdda1a10bd00d2239aba835937a0af95af4e8f742108dd",
+      "version_id": "ZqEeKXRinqSpXWZarUXVdCwUspV75jDV"
+    }
+  ],
+  "paid_compute_authorization": false,
+  "region": "us-east-1",
+  "schema_version": 1,
+  "scope": "FOUR_TINY_TEXT_OVERLAYS_NO_VAST_NO_GPU_NO_MODEL_NO_DATA",
+  "selected_scale_gate": {
+    "complete_config_diffs": {
+      "/authored": [
+        "2026-07-16",
+        "2026-07-18"
+      ],
+      "/freeze_id": [
+        "parallax-training-pilot-cell-v1",
+        "parallax-training-pilot-cell-v2-selected-scale"
+      ],
+      "/optimizer/learning_rate": [
+        0.001,
+        1e-05
+      ],
+      "/provider/forbidden": [
+        [
+          "modal",
+          "aws",
+          "legacy_mlops"
+        ],
+        [
+          "modal",
+          "aws_gpu",
+          "legacy_mlops",
+          "vast_persistent_storage"
+        ]
+      ],
+      "/required_outputs/9": [
+        "upload_delete_restore_receipt",
+        "S3_upload_version_checksum_and_controller_HEAD_receipt"
+      ]
+    },
+    "confirmation_reads": 0,
+    "durable_provider": "amazon_s3",
+    "learning_rate": 1e-05,
+    "lineage": "pg1_pi",
+    "paid_authorization": false,
+    "promotion_eligible": false,
+    "role": "primary",
+    "run_id": "parallax-pg1-selected-scale-pilot-s3-v1",
+    "scientific_diff_count": 1,
+    "source_artifact_count": 35,
+    "source_contract_sha256": "5099d2bc91065e84fcc3ce708d860b74453c99ec67e293f8dbd6db0c39cc92de",
+    "status": "GREEN_EXACT_SELECTED_SCALE_PILOT",
+    "vast_persistent_storage": "FORBIDDEN"
+  },
+  "status": "GREEN_SELECTED_PILOT_OVERLAYS_S3",
+  "total_bytes": 15770,
+  "vast_resources_created": 0
+}
