@@ -104,6 +104,7 @@ EXPECTED_JOB = {
     "environment": {},
     "bounds": EXPECTED_BOUNDS,
 }
+EXPECTED_RUN_ID = "parallax-pg2-optimizer-scale-s3-v2"
 EXPECTED_INVARIANTS = [
     "supporting_PG2_is_not_part_of_the_primary_PG1_to_pi_causal_chain",
     "same_candidate_LR_ladder_is_recalibrated_not_transferred_from_PG1",
@@ -111,6 +112,8 @@ EXPECTED_INVARIANTS = [
     "launcher_requires_a_separate_paid_execution_freeze",
     "paid_freeze_binds_exact_green_plants_and_no_create_rehearsal",
     "guardian_armed_on_a_different_machine_before_H100_create",
+    "guardian_acknowledges_exact_worker_ID_before_H100_SSH_wait",
+    "assigned_guardian_survives_unobservable_label_until_bounded_provider_timeout",
     "machine_quarantine_applied_before_price_ordering",
     "60_second_post_running_SSH_access_deadline",
     "literal_cheapest_eligible_all_region_H100_requeried_at_mutation_time",
@@ -123,6 +126,10 @@ EXPECTED_INVARIANTS = [
     "train_only_six_image_repeated_probe",
     "terminal_JSON_atomic_then_versioned_S3_HTTP_200_plus_version_id_then_self_DESTROY",
     "S3_failure_means_STOP_and_bounded_scratch_preservation",
+    "pre_release_and_post_durability_destroy_are_unconditional_idempotent_requests",
+    "released_nondurable_stop_is_an_unconditional_billing_ending_request",
+    "known_instance_cleanup_requires_three_confirmed_absences",
+    "terminal_account_zero_requires_three_consecutive_observations",
     "840_second_guardian_worker_hard_runtime",
     "no_automatic_paid_retry",
     "terminal_zero_instances_zero_volumes",
@@ -179,6 +186,60 @@ def _validate_prior_pg2_evidence(root: Path, spec: dict[str, Any]) -> None:
         raise PG2OptimizerLaunchError("prior exact PG2 dynamic gate is not a valid prerequisite")
 
 
+def _validate_post_incident_lifecycle_evidence(root: Path, spec: dict[str, Any]) -> None:
+    bindings = spec["bound_artifacts"]
+    incident = json.loads(
+        _resolve_bound(root, bindings["v1_void_incident"], label="PG2 v1 void incident").read_text(
+            encoding="utf-8"
+        )
+    )
+    receipt = json.loads(
+        _resolve_bound(
+            root, bindings["lifecycle_proof_receipt"], label="live lifecycle proof"
+        ).read_text(encoding="utf-8")
+    )
+    terminal_path = _resolve_bound(
+        root, bindings["lifecycle_proof_terminal"], label="live lifecycle terminal"
+    )
+    lifecycle_freeze = json.loads(
+        _resolve_bound(
+            root, bindings["post_lifecycle_freeze"], label="post-lifecycle freeze"
+        ).read_text(encoding="utf-8")
+    )
+    tests = json.loads(
+        _resolve_bound(
+            root, bindings["lifecycle_hardening_tests"], label="lifecycle hardening tests"
+        ).read_text(encoding="utf-8")
+    )
+    cleanup = receipt.get("cleanup", {}).get("confirmation", {})
+    account = receipt.get("terminal_account", {})
+    proof = receipt.get("s3_proof", {})
+    if (
+        incident.get("status") != "VOID_PRE_SSH_GUARDIAN_ABSENT_NO_SCIENCE"
+        or incident.get("failure", {}).get("model_loads") != 0
+        or incident.get("failure", {}).get("training_updates") != 0
+        or receipt.get("status") != "GREEN_CHEAP_LIVE_ASSIGNMENT_CLEANUP_AND_S3_PROOF"
+        or receipt.get("guardian_acknowledgement", {}).get("worker_id")
+        != receipt.get("worker_instance_id")
+        or cleanup.get("status") != "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+        or cleanup.get("consecutive_absences") != 3
+        or account.get("status") != "GREEN_ACCOUNT_ZERO_CONFIRMED"
+        or account.get("consecutive_observations") != 3
+        or account.get("active_instances") != 0
+        or account.get("active_volumes") != 0
+        or proof.get("status") != "GREEN_EXACT_VERSIONED_S3_READBACK"
+        or proof.get("sha256") != sha256_file(terminal_path)
+        or lifecycle_freeze.get("status")
+        != "FROZEN_POST_CHEAP_LIFECYCLE_GREEN_ALL_PAID_ACTION_OFF"
+        or any(lifecycle_freeze.get("authorization", {}).values())
+        or tests.get("status") != "GREEN_LIFECYCLE_HARDENING_TESTS"
+        or int(tests.get("tests_passed", 0)) < 328
+        or tests.get("tests_failed") != 0
+        or tests.get("paid_action") is not False
+    ):
+        raise PG2OptimizerLaunchError("post-incident lifecycle evidence is not exact and green")
+
+
 def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     expected_top = {
@@ -219,7 +280,24 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     ):
         raise PG2OptimizerLaunchError("PG2 optimizer launch escapes its frozen scope")
     run_id = str(spec.get("run_id", ""))
-    if run_id != spec.get("one_shot_authorization", {}).get("id"):
+    if (
+        run_id != EXPECTED_RUN_ID
+        or spec.get("one_shot_authorization")
+        != {
+            "id": EXPECTED_RUN_ID,
+            "claim_path": (
+                "studies/lineage/cross-lineage/results/readiness/claims/"
+                "parallax_pg2_optimizer_scale_s3_v2.json"
+            ),
+        }
+        or spec.get("output_receipt")
+        != {
+            "path": (
+                "studies/lineage/cross-lineage/results/"
+                "parallax_training_optimizer_scale_gate_pg2_v2/receipt.json"
+            )
+        }
+    ):
         raise PG2OptimizerLaunchError("PG2 optimizer one-shot identity changed")
     if spec.get("authorization") != EXPECTED_AUTHORIZATION:
         raise PG2OptimizerLaunchError("PG2 optimizer authorization changed")
@@ -358,7 +436,11 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "machine_quarantine",
         "planted_tests",
         "readiness",
-        "prior_no_paid_freeze",
+        "v1_void_incident",
+        "lifecycle_proof_receipt",
+        "lifecycle_proof_terminal",
+        "lifecycle_hardening_tests",
+        "post_lifecycle_freeze",
     }
     if set(spec.get("bound_artifacts", {})) != required_bindings:
         raise PG2OptimizerLaunchError("PG2 optimizer bound artifact set changed")
@@ -367,6 +449,7 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     if spec["bound_artifacts"]["source_contract"]["sha256"] != EXPECTED_SOURCE_CONTRACT_SHA256:
         raise PG2OptimizerLaunchError("PG2 optimizer source contract binding changed")
     _validate_prior_pg2_evidence(root, spec)
+    _validate_post_incident_lifecycle_evidence(root, spec)
 
     expected_implementation = {
         "launcher": "infra/vast/parallax/ephemeral_pg2_optimizer_scale_launch.py",
@@ -498,11 +581,11 @@ def validate_execution_freeze(
         "ANY_NONZERO_VAST_ACCOUNT_BEFORE_CLAIM",
         "ANY_EXISTING_CLAIM_OR_TERMINAL_S3_VERSION",
         "NO_ELIGIBLE_H100_AT_OR_BELOW_PRICE_CEILING",
-        "GUARDIAN_NOT_ARMED_OR_NOT_LIVE",
+        "GUARDIAN_NOT_ARMED_LIVE_OR_EXACT_WORKER_ID_ACKNOWLEDGED",
         "WORKER_CREATE_OR_RUNNING_SSH_FAILURE",
         "ANY_PREFLIGHT_OR_CONFOUND_GATE_FAILURE",
         "RESULT_UPLOAD_OR_EXACT_VERSION_READBACK_FAILURE",
-        "ANY_TERMINAL_NONZERO_VAST_ACCOUNT",
+        "ANY_DESTROY_STOP_OR_THREE_OBSERVATION_ACCOUNT_ZERO_FAILURE",
     ]:
         raise PG2OptimizerLaunchError("PG2 paid stop policy changed")
     if (
@@ -518,7 +601,8 @@ def validate_execution_freeze(
         "no_create_rehearsal",
         "planted_tests",
         "program_s3_amendment",
-        "prior_no_paid_freeze",
+        "post_lifecycle_freeze",
+        "lifecycle_proof_receipt",
     }:
         raise PG2OptimizerLaunchError("PG2 paid freeze binding set changed")
     for label, row in bindings.items():
@@ -537,9 +621,12 @@ def validate_execution_freeze(
         result_key=spec["result"]["key"],
     )
     _require_green_planted_tests(root, bindings["planted_tests"])
-    prior = json.loads((root / bindings["prior_no_paid_freeze"]["path"]).read_text(encoding="utf-8"))
+    prior = json.loads((root / bindings["post_lifecycle_freeze"]["path"]).read_text(encoding="utf-8"))
     if any(prior.get("authorization", {}).values()):
         raise PG2OptimizerLaunchError("prior execution freeze is not zero-paid")
+    proof = json.loads((root / bindings["lifecycle_proof_receipt"]["path"]).read_text(encoding="utf-8"))
+    if proof.get("status") != "GREEN_CHEAP_LIVE_ASSIGNMENT_CLEANUP_AND_S3_PROOF":
+        raise PG2OptimizerLaunchError("paid freeze lacks the exact live lifecycle proof")
     return freeze
 
 
@@ -708,7 +795,7 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     spec = validate_spec(root, spec_path)
     validate_execution_freeze(root, spec_path, freeze_path, spec)
     quarantine = require_machine_quarantine(root, spec)
-    initial = _require_initial_zero()
+    initial = _confirm_account_zero(seconds=10, poll_seconds=0.2)
     s3_safety = require_s3_safety()
     inputs = _require_input_heads(spec)
     _require_result_absent(spec["result"]["key"])

@@ -1948,3 +1948,35 @@ matching full-object checksum. This closes the lifecycle prerequisite only. It d
 PG2 optimizer question or authorize a retry. Freeze v90 returns all paid action to OFF until a fresh
 v2 launch packet, full suite, zero-create rehearsal, and separate one-shot execution freeze are
 green.
+
+## 2026-07-18 12:36 UTC — Fresh PG2 v2 packet frozen after exact no-create proof
+
+The supporting-lineage optimizer question is ready again under a genuinely new one-shot identity,
+not a retry of v1. The scientific bytes are unchanged: exact PaliGemma 2 revision
+`96eeb174da13ca1a2b247e4d0867436296c36420`, the same six train items, seed 17, four updates per
+arm, candidate LRs `[3e-4, 1e-4, 3e-5, 1e-5]`, rank-4/alpha-8 language-only LoRA plus native
+connector, and the same within-lineage dimensionless thresholds. PG1's selected `1e-5` is still not
+transferred as PG2's answer, raw objectives still cannot be compared across generations, and the
+result remains a supporting mechanical calibration with no primary-chain or promotion authority.
+
+The only semantic changes from the consumed v1 shell are operational: fresh claim/result paths,
+exact worker-ID assignment, guardian-process acknowledgement before H100 SSH wait, assigned-worker
+survival through provider invisibility, unconditional stop/destroy, and repeated targeted and
+whole-account terminal proof. The v2 spec binds the v1 no-science incident, the 328-test lifecycle
+hardening receipt, the live two-instance lifecycle proof and its exact S3 terminal, and the
+post-proof all-paid-off freeze. The PG2-specific tests are 29/29 and the full lightweight suite is
+329/329.
+
+The fresh no-create rehearsal re-HEADed all 16 immutable S3 inputs totaling 6,112,238,618 bytes,
+proved the v2 claim and terminal key absent, applied the frozen machine quarantine before price
+ordering, rebuilt the exact guardian/H100/job/result contracts, and began and ended with three
+consecutive zero-account observations. Mutation remained zero instances, volumes, claims, S3
+writes, downloads, and GPU work. The cheapest eligible all-region observation at that instant was
+an H100 NVL on machine 54285 at `$2.0148148148/h`; the paid launcher must requery after arming a
+different-machine guardian and refuse above `$2.25/h`.
+
+Freeze v91 authorizes one guardian followed by one H100 for this exact train-only microgate, with no
+Vast volume and no retry. It is now the only paid authorization. The H100 may not proceed past
+creation until the guardian has acknowledged its exact instance ID; all small source/confound and
+16-object checks still precede model hydration; terminal S3 version/checksum/readback still precede
+destruction; and every terminal billing state requires repeated confirmation.

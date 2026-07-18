@@ -26,10 +26,13 @@ BASE_RECEIPT = ROOT / (
 )
 SOURCE_CONTRACT = ROOT / job.EXPECTED_SOURCE_CONTRACT_PATH
 CONFIG = ROOT / job.EXPECTED_CONFIG_PATH
-LAUNCH_SPEC = ROOT / (
+LAUNCH_SPEC_V1 = ROOT / (
     "studies/lineage/cross-lineage/config/parallax_pg2_optimizer_scale_s3_launch_v1.json"
 )
-NO_CREATE = ROOT / (
+LAUNCH_SPEC = ROOT / (
+    "studies/lineage/cross-lineage/config/parallax_pg2_optimizer_scale_s3_launch_v2.json"
+)
+NO_CREATE_V1 = ROOT / (
     "studies/lineage/cross-lineage/results/readiness/"
     "parallax_pg2_optimizer_scale_no_create_v1.json"
 )
@@ -242,10 +245,18 @@ def test_pg2_launcher_heads_all_sixteen_inputs(monkeypatch) -> None:
 
 
 def test_consumed_pg2_v1_refuses_post_incident_implementation_drift() -> None:
-    with pytest.raises(
-        launch.PG2OptimizerLaunchError, match="implementation hash mismatch"
-    ):
-        launch.validate_spec(ROOT, LAUNCH_SPEC)
+    with pytest.raises(launch.PG2OptimizerLaunchError):
+        launch.validate_spec(ROOT, LAUNCH_SPEC_V1)
+
+
+def test_fresh_pg2_v2_is_exact_aws_only_and_binds_live_lifecycle_proof() -> None:
+    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
+    assert spec["run_id"] == launch.EXPECTED_RUN_ID
+    assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
+    assert "guardian_acknowledges_exact_worker_ID_before_H100_SSH_wait" in spec["invariants"]
+    assert spec["bound_artifacts"]["lifecycle_proof_receipt"]["sha256"] == (
+        "4679a5a13836a4b1930789df9b9a75580a57b149842d9613a1ce4a7607212ad7"
+    )
 
 
 @pytest.mark.parametrize(
@@ -280,12 +291,12 @@ def test_pg2_paid_execution_requires_a_separate_freeze(tmp_path: Path) -> None:
 
 
 def test_pg2_no_create_receipt_accepts_explicit_empty_id_lists_and_refuses_hidden_ids() -> None:
-    receipt = json.loads(NO_CREATE.read_text(encoding="utf-8"))
-    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
+    receipt = json.loads(NO_CREATE_V1.read_text(encoding="utf-8"))
+    spec = json.loads(LAUNCH_SPEC_V1.read_text(encoding="utf-8"))
     launch._require_green_no_create_receipt(
         receipt,
         run_id=spec["run_id"],
-        spec_sha256=base_job.sha256_file(LAUNCH_SPEC),
+        spec_sha256=base_job.sha256_file(LAUNCH_SPEC_V1),
         result_key=spec["result"]["key"],
     )
     receipt["terminal_account"]["instance_ids"] = [999]
@@ -293,7 +304,7 @@ def test_pg2_no_create_receipt_accepts_explicit_empty_id_lists_and_refuses_hidde
         launch._require_green_no_create_receipt(
             receipt,
             run_id=spec["run_id"],
-            spec_sha256=base_job.sha256_file(LAUNCH_SPEC),
+            spec_sha256=base_job.sha256_file(LAUNCH_SPEC_V1),
             result_key=spec["result"]["key"],
         )
 

@@ -22,7 +22,7 @@ from .optimizer_scale_no_create_rehearsal import (
 def run(root: Path, spec_path: Path) -> dict[str, Any]:
     spec = launch.validate_spec(root, spec_path)
     claim = _claim_absent(root, spec)
-    initial = launch._require_initial_zero()
+    initial = launch._confirm_account_zero(seconds=10, poll_seconds=0.2)
     s3_safety = launch.require_s3_safety()
     inputs = launch._require_input_heads(spec)
     launch._require_result_absent(spec["result"]["key"])
@@ -117,9 +117,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
         worker_contract.clear()
         result_url = ""
 
-    terminal = launch._account_zero()
-    if terminal["active_instances"] or terminal["active_volumes"]:
-        raise NoCreateRehearsalError("PG2 no-create rehearsal did not preserve zero Vast")
+    terminal = launch._confirm_account_zero(seconds=10, poll_seconds=0.2)
     return {
         "schema_version": 1,
         "created_utc": datetime.now(timezone.utc).isoformat(),
