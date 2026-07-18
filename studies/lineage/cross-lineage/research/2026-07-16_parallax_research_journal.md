@@ -1571,3 +1571,35 @@ without changing any scientific byte: AWS S3 is the sole durable store; Vast vol
 are forbidden; Vast contributes only disposable compute and at most 1 TB scratch. Freeze v79 still
 keeps every paid permission OFF. The teaching view is
 `visuals/parallax_authoritative_state_v1.svg`.
+
+## 2026-07-18 08:28 UTC — Full no-create gate GREEN; one microgate frozen
+
+The exact v3 launch packet has now crossed the whole construction path without mutating either
+cloud. The rehearsal validated every content hash; proved the one-shot claim and exact S3 result key
+absent; re-HEADed all 13 immutable S3 input versions; reconstructed the guardian and managed private
+H100 create arguments; built the ephemeral ECR login; minted version-pinned GET and result PUT URLs
+only in memory; and passed those exact contracts through the real optimizer-job and terminal-worker
+validators. It persisted neither credentials nor URLs. Initial and terminal Vast state were both
+zero instances and zero volumes. The mutation ledger is exactly zero instances, volumes, claims,
+and S3 writes, with no model/data download and no GPU work.
+
+The live rehearsal found four eligible H100 offers after applying the mode-specific quarantine.
+At that observation, the literal cheapest was machine 52300, an H100 NVL in Florida at
+`$2.1555555556/h`, with 95,830 MB GPU RAM, 201,453 MB host RAM, 30 effective CPU cores,
+5,011 MB/s disk, and 932.3 Mbps advertised download. This is not a reserved host: the paid launcher
+must requery all regions after its cheap different-machine guardian is armed, and must refuse if the
+then-current cheapest eligible offer exceeds `$2.25/h`.
+
+The audit tightened the paid boundary after the rehearsal. The launcher now independently requires
+the entire zero-mutation dictionary—not merely zero instances—plus exact initial/terminal account
+state, absent claim and terminal key, both sanitized create constructions, all three contract
+validations, no persisted secret/URL, no retry, and the unchanged promotion boundary. It also binds
+the exact 69-test planted receipt and refuses any implementation hash drift. The stop list and next
+authorized action are literal, not prose carried beside executable code.
+
+Execution freeze v80 therefore authorizes exactly one PG1 fused-model, train-only optimizer-scale
+microgate: four registered learning rates (`3e-4`, `1e-4`, `3e-5`, `1e-5`), four updates each, on the
+same six train images. It authorizes no Vast volume, automatic retry, discovery/confirmation
+evaluation, promotion, PG2 work, or scientific claim. AWS S3 remains the sole durable store. The
+teaching view is `visuals/parallax_paid_boundary_v80.svg`. This is readiness to ask one small
+scientific-mechanics question, not evidence about its answer and not authorization for a big run.

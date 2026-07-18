@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T08:23:00Z",
+  "status": "GREEN_69_PASSED",
+  "scope": "optimizer_scale_exact_launch_construction_and_S3_only_training_mechanics",
+  "command": [
+    "python3",
+    "-m",
+    "pytest",
+    "-q",
+    "infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py",
+    "infra/vast/parallax/tests/test_ephemeral_s3_worker.py",
+    "infra/vast/parallax/tests/test_ephemeral_s3_launch.py",
+    "infra/vast/parallax/tests/test_ephemeral_guardian.py",
+    "infra/vast/parallax/tests/test_training_model.py",
+    "infra/vast/parallax/tests/test_training_common.py"
+  ],
+  "passed": 69,
+  "failed": 0,
+  "elapsed_seconds": 2.34,
+  "new_plants": [
+    "paid_launcher_requires_a_separate_exact_execution_freeze",
+    "paid_freeze_must_bind_the_exact_launch_spec_and_green_no_create_receipt",
+    "paid_freeze_rejects_every_nonzero_no_create_mutation",
+    "paid_freeze_rejects_non_green_or_hash_drifted_planted_tests",
+    "frozen_spec_passes_through_the_imported_worker_argument_builder",
+    "no_create_rehearsal_redacts_ephemeral_ECR_login",
+    "no_create_rehearsal_refuses_any_volume_argument",
+    "critical_direct_launch_dependencies_are_content_hashed"
+  ],
+  "preserved_plants": [
+    "active_machine_quarantine_applied_before_price_ordering",
+    "rehabilitated_exact_mode_host_remains_eligible",
+    "post_running_SSH_access_deadline",
+    "immutable_S3_version_URL_tamper_rejected",
+    "source_bundle_before_large_model_hydration",
+    "confirmation_capable_payload_rejected",
+    "terminal_S3_failure_requests_STOP",
+    "terminal_S3_success_precedes_DESTROY",
+    "optimizer_identical_arm_starts_and_all_stop_branches"
+  ],
+  "bound_implementation": {
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_optimizer_scale_launch.py",
+      "sha256": "6ac64f60f221e1375a4b6db2bf0f2d4bc8c82978b7011551fb86226b765d2e30"
+    },
+    "no_create_rehearsal": {
+      "path": "infra/vast/parallax/optimizer_scale_no_create_rehearsal.py",
+      "sha256": "cb416dd4c9b8c2b6b02b316090a35a97a9a675084845fe0aaf55a6b5c6a5191b"
+    },
+    "transport_launcher": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "51529b54b7e2ea83fc879ccb04dc1aea09df31ba88b691ac7e0cce86126e882a"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py",
+      "sha256": "0a47b1287989cd0f8c43343ad9208054225b581944f3b3d38b081f382ca9f77c"
+    }
+  },
+  "local_work_class": "LIGHTWEIGHT_SOURCE_TESTS_ONLY_NO_MODEL_DATA_ARCHIVE_GPU_OR_BULK_NETWORK",
+  "h100_created": false,
+  "model_or_data_downloaded": false,
+  "paid_action": false,
+  "automatic_retry": false,
+  "promotion_boundary": "PLANTED_CONSTRUCTION_AND_MECHANICS_ONLY_NO_PAID_OR_SCIENTIFIC_AUTHORIZATION"
+}

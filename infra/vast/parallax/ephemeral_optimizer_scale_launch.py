@@ -382,6 +382,11 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "worker": "infra/vast/parallax/ephemeral_s3_worker.py",
         "guardian": "infra/vast/parallax/ephemeral_guardian.py",
         "presigner": "infra/vast/parallax/s3_presign_put.py",
+        "transport_launcher": "infra/vast/parallax/ephemeral_s3_launch.py",
+        "vast_launcher": "infra/vast/parallax/guarded_launch.py",
+        "lifecycle_supervisor": "infra/vast/parallax/lifecycle_supervisor.py",
+        "artifacts": "infra/vast/parallax/artifacts.py",
+        "no_create_rehearsal": "infra/vast/parallax/optimizer_scale_no_create_rehearsal.py",
     }
     for label, relative in implementation_paths.items():
         row = spec.get("implementation", {}).get(label, {})
@@ -389,6 +394,196 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
             raise OptimizerLaunchError(f"optimizer {label} implementation hash mismatch")
     require_machine_quarantine(root, spec)
     return spec
+
+
+def validate_execution_freeze(
+    root: Path, spec_path: Path, freeze_path: Path, spec: dict[str, Any]
+) -> dict[str, Any]:
+    """Require a separate paid freeze that binds this spec and its no-create rehearsal."""
+    freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
+    expected_top = {
+        "schema_version",
+        "created_utc",
+        "program",
+        "status",
+        "scope",
+        "run_id",
+        "automatic_paid_retry",
+        "authorization",
+        "one_shot",
+        "bound_artifacts",
+        "stop_on",
+        "next_authorized_action",
+        "promotion_boundary",
+    }
+    run_id = str(spec["run_id"])
+    if (
+        set(freeze) != expected_top
+        or freeze.get("schema_version") != 1
+        or freeze.get("program") != "parallax"
+        or freeze.get("status") != "FROZEN_ONE_SHOT_PAID_OPTIMIZER_SCALE_AFTER_NO_CREATE_GREEN"
+        or freeze.get("scope") != run_id
+        or freeze.get("run_id") != run_id
+        or freeze.get("automatic_paid_retry") is not False
+    ):
+        raise OptimizerLaunchError("paid execution freeze is absent or not exact for this run")
+    if freeze.get("authorization") != {
+        "create_vast_instances": "ONE_GUARDIAN_THEN_ONE_H100",
+        "create_vast_volumes": False,
+        "h100": "ONE_ONLY",
+        "gpu_work": "EXACT_FROZEN_OPTIMIZER_SCALE_MICROGATE",
+        "model_reads": "PG1_FUSED_ONLY",
+        "data_reads": "TRAIN_ONLY",
+        "discovery_evaluation": False,
+        "confirmation": False,
+        "promotion": False,
+        "science_claim": False,
+    }:
+        raise OptimizerLaunchError("paid execution authorization changed")
+    if freeze.get("one_shot") != {
+        "run_id": run_id,
+        "claim_path": spec["one_shot_authorization"]["claim_path"],
+        "terminal_s3_key": spec["result"]["key"],
+        "claim_must_be_absent": True,
+        "terminal_key_must_be_absent": True,
+        "create_failure_consumes_authorization": True,
+    }:
+        raise OptimizerLaunchError("paid freeze one-shot identity changed")
+    if freeze.get("stop_on") != [
+        "ANY_HASH_OR_SCHEMA_DRIFT",
+        "ANY_NONZERO_VAST_ACCOUNT_BEFORE_CLAIM",
+        "ANY_EXISTING_CLAIM_OR_TERMINAL_S3_VERSION",
+        "NO_ELIGIBLE_H100_AT_OR_BELOW_PRICE_CEILING",
+        "GUARDIAN_NOT_ARMED_OR_NOT_LIVE",
+        "WORKER_CREATE_OR_RUNNING_SSH_FAILURE",
+        "ANY_PREFLIGHT_OR_CONFOUND_GATE_FAILURE",
+        "RESULT_UPLOAD_OR_EXACT_VERSION_READBACK_FAILURE",
+        "ANY_TERMINAL_NONZERO_VAST_ACCOUNT",
+    ]:
+        raise OptimizerLaunchError("paid execution stop policy changed")
+    if (
+        freeze.get("next_authorized_action")
+        != "CREATE_ONE_GUARDIAN_THEN_ONE_LITERAL_CHEAPEST_ELIGIBLE_ALL_REGION_H100_FOR_EXACT_MICROGATE"
+        or freeze.get("promotion_boundary")
+        != "ONE_PAID_MECHANICAL_TRAIN_ONLY_MICROGATE_NO_AUTOMATIC_RETRY_OR_SCIENTIFIC_CLAIM"
+    ):
+        raise OptimizerLaunchError("paid execution boundary changed")
+    bindings = freeze.get("bound_artifacts", {})
+    if set(bindings) != {
+        "launch_spec",
+        "no_create_rehearsal",
+        "planted_tests",
+        "s3_execution_amendment",
+        "prior_no_paid_freeze",
+    }:
+        raise OptimizerLaunchError("paid freeze bindings changed")
+    for label, row in bindings.items():
+        _resolve_bound(root, row, label=f"paid_freeze_{label}")
+    expected_spec_path = spec_path.resolve().relative_to(root.resolve()).as_posix()
+    if (
+        bindings["launch_spec"].get("path") != expected_spec_path
+        or bindings["launch_spec"].get("sha256") != sha256_file(spec_path)
+    ):
+        raise OptimizerLaunchError("paid freeze does not bind the exact launch spec")
+    rehearsal_path = root / str(bindings["no_create_rehearsal"]["path"])
+    rehearsal = json.loads(rehearsal_path.read_text(encoding="utf-8"))
+    _require_green_no_create_receipt(
+        rehearsal,
+        run_id=run_id,
+        spec_sha256=sha256_file(spec_path),
+        result_key=str(spec["result"]["key"]),
+    )
+    planted_path = root / str(bindings["planted_tests"]["path"])
+    planted = json.loads(planted_path.read_text(encoding="utf-8"))
+    _require_green_planted_tests(root, planted)
+    prior_path = root / str(bindings["prior_no_paid_freeze"]["path"])
+    prior = json.loads(prior_path.read_text(encoding="utf-8"))
+    if prior.get("status") != "FROZEN_POST_V2_PRECREATE_VOID_NO_PAID_ACTION":
+        raise OptimizerLaunchError("paid freeze does not descend from the exact no-paid boundary")
+    amendment_path = root / str(bindings["s3_execution_amendment"]["path"])
+    amendment = json.loads(amendment_path.read_text(encoding="utf-8"))
+    if amendment.get("status") != "FROZEN_NONSCIENTIFIC_EXECUTION_AMENDMENT":
+        raise OptimizerLaunchError("paid freeze does not bind the S3-only execution amendment")
+    return freeze
+
+
+def _require_green_planted_tests(root: Path, planted: dict[str, Any]) -> None:
+    expected_implementations = {
+        "launcher": "infra/vast/parallax/ephemeral_optimizer_scale_launch.py",
+        "no_create_rehearsal": "infra/vast/parallax/optimizer_scale_no_create_rehearsal.py",
+        "transport_launcher": "infra/vast/parallax/ephemeral_s3_launch.py",
+        "tests": "infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py",
+    }
+    if (
+        planted.get("status") != "GREEN_69_PASSED"
+        or planted.get("passed") != 69
+        or planted.get("failed") != 0
+        or planted.get("h100_created") is not False
+        or planted.get("model_or_data_downloaded") is not False
+        or planted.get("paid_action") is not False
+        or planted.get("automatic_retry") is not False
+    ):
+        raise OptimizerLaunchError("paid freeze planted tests are not exact and green")
+    implementations = planted.get("bound_implementation", {})
+    if set(implementations) != set(expected_implementations):
+        raise OptimizerLaunchError("paid freeze planted implementation set changed")
+    for label, relative in expected_implementations.items():
+        row = implementations[label]
+        if row.get("path") != relative or row.get("sha256") != sha256_file(root / relative):
+            raise OptimizerLaunchError("paid freeze planted implementation hash mismatch")
+
+
+def _require_green_no_create_receipt(
+    rehearsal: dict[str, Any], *, run_id: str, spec_sha256: str, result_key: str
+) -> None:
+    """Prove the rehearsal crossed every construction seam with zero mutation."""
+    zero_account = {
+        "active_instances": 0,
+        "active_volumes": 0,
+        "instance_ids": [],
+        "volume_ids": [],
+    }
+    zero_mutation = {
+        "instances_created": 0,
+        "volumes_created": 0,
+        "claims_created": 0,
+        "S3_objects_written": 0,
+        "model_or_data_downloaded": False,
+        "GPU_work": False,
+    }
+    if (
+        rehearsal.get("status") != "GREEN_FULL_NO_CREATE_REHEARSAL"
+        or rehearsal.get("run_id") != run_id
+        or rehearsal.get("launch_spec", {}).get("sha256") != spec_sha256
+        or rehearsal.get("initial_account") != zero_account
+        or rehearsal.get("terminal_account") != zero_account
+        or rehearsal.get("mutation") != zero_mutation
+        or rehearsal.get("claim", {}).get("status") != "GREEN_ABSENT"
+        or rehearsal.get("result_key")
+        != {
+            "key": result_key,
+            "status": "GREEN_ZERO_VERSIONS_AND_DELETE_MARKERS",
+        }
+        or rehearsal.get("contract_validation")
+        != {
+            "guardian": "GREEN_EXACT",
+            "optimizer_job_with_exact_presigned_versioned_inputs": "GREEN_EXACT",
+            "terminal_worker_with_exact_presigned_S3_result": "GREEN_EXACT",
+            "secrets_or_urls_persisted": False,
+        }
+        or rehearsal.get("guardian_construction", {}).get("status")
+        != "GREEN_EXACT_CREATE_ARGUMENTS"
+        or rehearsal.get("worker_construction", {}).get("status")
+        != "GREEN_EXACT_CREATE_ARGUMENTS"
+        or rehearsal.get("guardian_construction", {}).get("secrets_persisted") is not False
+        or rehearsal.get("worker_construction", {}).get("secrets_persisted") is not False
+        or rehearsal.get("automatic_retry") is not False
+        or rehearsal.get("next_boundary")
+        != "A_SEPARATE_PAID_EXECUTION_FREEZE_MUST_BIND_THIS_EXACT_RECEIPT_AND_SPEC"
+        or rehearsal.get("promotion_boundary")
+        != "NO_CREATE_REHEARSAL_ONLY_NO_PAID_OR_SCIENTIFIC_AUTHORIZATION"
+    ):
+        raise OptimizerLaunchError("paid freeze no-create rehearsal is not exact and green")
 
 
 def _sanitize_offer(row: dict[str, Any]) -> dict[str, Any]:
@@ -680,8 +875,34 @@ def _job_contract(
     }
 
 
-def run(root: Path, spec_path: Path) -> dict[str, Any]:
+def _worker_contract(
+    spec: dict[str, Any], *, run_id: str, instance_id: int, result_url: str
+) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "status": "FROZEN",
+        "run_id": run_id,
+        "stage": spec["job"]["stage"],
+        "instance_id": instance_id,
+        "runtime_root": "/workspace/parallax",
+        "job_output_path": "/workspace/parallax/job-result.json",
+        "job_log_path": "/workspace/parallax/job.log",
+        "terminal_path": "/workspace/parallax/terminal.json",
+        "instance_api_key_path": "/run/parallax/instance-api-key",
+        "command": spec["job"]["command"],
+        "maximum_job_seconds": int(spec["job"]["maximum_seconds"]),
+        "maximum_result_bytes": int(spec["result"]["maximum_bytes"]),
+        "result_key": spec["result"]["key"],
+        "result_put_url": result_url,
+        "post_upload_action": "destroy",
+        "upload_failure_action": "stop",
+        "environment": {},
+    }
+
+
+def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     spec = validate_spec(root, spec_path)
+    validate_execution_freeze(root, spec_path, freeze_path, spec)
     quarantine = require_machine_quarantine(root, spec)
     initial = _require_initial_zero()
     s3_safety = require_s3_safety()
@@ -793,26 +1014,12 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             expires_seconds=int(spec["result"]["put_url_seconds"]),
         )
         credentials.clear()
-        worker_contract = {
-            "schema_version": 1,
-            "status": "FROZEN",
-            "run_id": run_id,
-            "stage": spec["job"]["stage"],
-            "instance_id": worker_id,
-            "runtime_root": "/workspace/parallax",
-            "job_output_path": "/workspace/parallax/job-result.json",
-            "job_log_path": "/workspace/parallax/job.log",
-            "terminal_path": "/workspace/parallax/terminal.json",
-            "instance_api_key_path": "/run/parallax/instance-api-key",
-            "command": spec["job"]["command"],
-            "maximum_job_seconds": int(spec["job"]["maximum_seconds"]),
-            "maximum_result_bytes": int(spec["result"]["maximum_bytes"]),
-            "result_key": spec["result"]["key"],
-            "result_put_url": result_url,
-            "post_upload_action": "destroy",
-            "upload_failure_action": "stop",
-            "environment": {},
-        }
+        worker_contract = _worker_contract(
+            spec,
+            run_id=run_id,
+            instance_id=worker_id,
+            result_url=result_url,
+        )
         _stage(
             worker_ssh,
             remote="/opt/parallax/ephemeral_s3_worker.py",
@@ -915,8 +1122,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--spec", type=Path, required=True)
+    parser.add_argument("--freeze", type=Path, required=True)
     args = parser.parse_args()
-    packet = run(args.root.resolve(), args.spec.resolve())
+    packet = run(args.root.resolve(), args.spec.resolve(), args.freeze.resolve())
     print(json.dumps({"run_id": packet["run_id"], "status": packet["status"]}, sort_keys=True))
     return 0 if packet["status"].startswith("GREEN") else 1
 

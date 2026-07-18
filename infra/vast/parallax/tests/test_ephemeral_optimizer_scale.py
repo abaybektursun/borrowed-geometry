@@ -12,6 +12,7 @@ import pytest
 from infra.vast.parallax import ephemeral_optimizer_scale_job as job
 from infra.vast.parallax import ephemeral_optimizer_scale_launch as launch
 from infra.vast.parallax import ephemeral_s3_launch as s3_launch
+from infra.vast.parallax import optimizer_scale_no_create_rehearsal as no_create
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -24,7 +25,7 @@ RECEIPT = ROOT / (
     "parallax_training_optimizer_scale_transfer_v1/receipt.json"
 )
 LAUNCH_SPEC = ROOT / (
-    "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v2.json"
+    "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v3.json"
 )
 QUARANTINE = ROOT / (
     "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v1.json"
@@ -232,6 +233,66 @@ def test_frozen_optimizer_launch_mode_reaches_exact_worker_argument_builder(monk
         launch.RUNTIME_IMAGE,
     ]
     assert arguments[-2:] == ["--login", "token"]
+
+
+def test_paid_execution_requires_a_separate_exact_freeze(tmp_path: Path) -> None:
+    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
+    freeze = tmp_path / "freeze.json"
+    freeze.write_text("{}\n", encoding="utf-8")
+    with pytest.raises(launch.OptimizerLaunchError, match="paid execution freeze"):
+        launch.validate_execution_freeze(ROOT, LAUNCH_SPEC, freeze, spec)
+
+
+def test_paid_freeze_rejects_any_nonzero_no_create_mutation() -> None:
+    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
+    receipt_path = ROOT / (
+        "studies/lineage/cross-lineage/results/readiness/"
+        "parallax_optimizer_scale_no_create_v3.json"
+    )
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt["mutation"]["volumes_created"] = 1
+    with pytest.raises(launch.OptimizerLaunchError, match="not exact and green"):
+        launch._require_green_no_create_receipt(
+            receipt,
+            run_id=str(spec["run_id"]),
+            spec_sha256=str(receipt["launch_spec"]["sha256"]),
+            result_key=str(spec["result"]["key"]),
+        )
+
+
+def test_paid_freeze_rejects_non_green_planted_tests() -> None:
+    receipt_path = ROOT / (
+        "studies/lineage/cross-lineage/results/readiness/"
+        "parallax_optimizer_scale_planted_tests_v3.json"
+    )
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt["paid_action"] = True
+    with pytest.raises(launch.OptimizerLaunchError, match="not exact and green"):
+        launch._require_green_planted_tests(ROOT, receipt)
+
+
+def test_no_create_rehearsal_redacts_login_and_refuses_volume_arguments() -> None:
+    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
+    arguments = [
+        "--template_hash",
+        launch.RUNTIME_TEMPLATE,
+        "--image",
+        launch.RUNTIME_IMAGE,
+        "--disk",
+        "80",
+        "--onstart-cmd",
+        "deadman",
+        "--login",
+        "-u AWS -p secret 769063704696.dkr.ecr.us-east-1.amazonaws.com",
+    ]
+    result = no_create._sanitized_create_arguments(arguments, role="worker", spec=spec)
+    assert result["status"] == "GREEN_EXACT_CREATE_ARGUMENTS"
+    assert result["arguments"][-1] == "<EPHEMERAL_ECR_LOGIN_REDACTED>"
+    assert "-p secret" not in json.dumps(result)
+    with pytest.raises(no_create.NoCreateRehearsalError, match="volume"):
+        no_create._sanitized_create_arguments(
+            [*arguments, "--volume", "forbidden"], role="worker", spec=spec
+        )
 
 
 def _worker_contract() -> dict[str, object]:
