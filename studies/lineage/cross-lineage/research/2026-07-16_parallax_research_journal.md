@@ -1348,3 +1348,17 @@ the worker's promised STOP-and-preserve behavior after S3 failure. Cleanup now m
 SSH, DESTROYs only before release or after S3 proof, and otherwise STOPs while preserving scratch.
 Thirty-seven focused tests are GREEN, including both the command-order plant and the
 nondurable-scratch preservation plant. No further paid action is implied by this correction.
+
+## 2026-07-18 06:35 UTC — Corrected stock transport v2 frozen
+
+A new run is justified because stock v1 never started the terminal worker and therefore supplied no
+S3 verdict. The v2 overlay is bound to that exact RED receipt. Its only changes are a fresh one-shot
+identity/key, runtime-directory creation before redirection, spawned-PID verification, and
+STOP-preserve cleanup after release without durability. Image, provider, prices, deadlines,
+different-machine guardian, job, S3 contract, and zero scientific scope are unchanged.
+
+All 37 focused tests and schema-4 overlay validation are GREEN. Vast is zero/zero and the current
+two cheapest distinct-machine offers are both $0.0561/h. Execution freeze v74 authorizes exactly one
+corrected stock transport gate under the same $0.04 ceiling. It is not an automatic retry and cannot
+promote H100 or science; it exists only because the previous run provably never exercised the
+registered transport question.

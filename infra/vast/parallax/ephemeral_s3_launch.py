@@ -133,6 +133,49 @@ def _materialize_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         effective["justification"] = justification
         effective["source_schema_version"] = 3
         return effective
+    if raw.get("schema_version") == 4:
+        expected_correction_keys = {
+            "schema_version",
+            "created_utc",
+            "status",
+            "scope",
+            "run_id",
+            "base_stock_gate",
+            "correction_from",
+            "one_shot_authorization",
+            "result_key",
+            "output_receipt",
+            "implementation",
+        }
+        if set(raw) != expected_correction_keys:
+            raise EphemeralLaunchError("corrected stock transport overlay has an unexpected schema")
+        if raw.get("status") != "FROZEN_BEFORE_PAID_REHEARSAL" or raw.get("scope") != "ephemeral_s3_terminal_transport_gate":
+            raise EphemeralLaunchError("corrected stock gate escapes its frozen scope")
+        base_path = _resolve_bound(root, raw["base_stock_gate"], label="base stock transport gate")
+        base = _materialize_spec(root, base_path)
+        if base.get("run_id") != "parallax-ephemeral-s3-terminal-stock-gate-v1":
+            raise EphemeralLaunchError("corrected stock gate does not derive from exact v1")
+        correction = raw["correction_from"]
+        _resolve_bound(root, correction["receipt"], label="stock v1 RED receipt")
+        if correction.get("failure") != "RED_REMOTE_WORKER_NOT_STARTED":
+            raise EphemeralLaunchError("corrected stock gate does not bind its exact failure")
+        if correction.get("only_semantic_changes") != [
+            "new_one_shot_run_identity_and_S3_key",
+            "mkdir_runtime_root_before_detached_log_redirection",
+            "verify_spawned_worker_PID_or_terminal_file",
+            "STOP_and_preserve_if_job_released_without_S3_durability",
+        ]:
+            raise EphemeralLaunchError("corrected stock gate changes more than the audited defects")
+        effective = json.loads(json.dumps(base))
+        effective["created_utc"] = raw["created_utc"]
+        effective["run_id"] = raw["run_id"]
+        effective["one_shot_authorization"] = raw["one_shot_authorization"]
+        effective["result"]["key"] = raw["result_key"]
+        effective["output_receipt"] = raw["output_receipt"]
+        effective["implementation"] = raw["implementation"]
+        effective["correction_from"] = correction
+        effective["source_schema_version"] = 4
+        return effective
     expected_keys = {
         "schema_version",
         "created_utc",
