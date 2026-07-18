@@ -398,27 +398,37 @@ def adjudicate_fulcrum(*, e_curv_ci, null_band_hi, pos_floor_e_curv, ceiling_e_c
                        "protection knob, not a bystander correlation (spec §6).")
         return r
 
-    # 4. H_bystander — E_curv brackets 0 or sits inside the random-vs-random band (curvature-removal no
-    #    better than random at matched gain), WITH the controls firing (so a null means bystander, not
-    #    a blind instrument).
-    brackets_zero = (e_curv_ci["ci_lo"] is not None and e_curv_ci["ci_lo"] <= 0 <= ci_hi)
-    inside_band = ci_hi >= -(float(null_band_hi) if null_band_hi is not None else 0.0)
-    if brackets_zero or inside_band:
+    # 4. H_bystander — E_curv is not distinguishable from random: its CI brackets 0, OR the median
+    #    effect is SMALLER than the random-vs-random noise band (an effect below the noise floor is
+    #    indistinguishable from random). WITH the controls firing, so a null means bystander, not a
+    #    blind instrument.
+    ci_lo = (e_curv_ci or {}).get("ci_lo")
+    median = (e_curv_ci or {}).get("median")
+    nb = float(null_band_hi) if null_band_hi is not None else 0.0
+    brackets_zero = (ci_lo is not None and ci_lo <= 0 <= ci_hi)
+    effect_within_band = (median is not None and abs(float(median)) <= nb)
+    if brackets_zero or effect_within_band:
         r["verdict"] = "H_bystander"
-        r["reason"] = ("E_curv brackets 0 and/or sits inside the random-vs-random null band "
+        r["reason"] = ("E_curv brackets 0 and/or its median sits inside the random-vs-random null band "
                        "(curvature-removal is no more surgical than a matched random removal at "
                        "matched gain), with BOTH synthetic controls firing → QUORUM's ρ=0.65 was "
                        "carried by generic weakening / a confound, not a causal handle. The footprint "
                        "is a bystander predictor; we correct QUORUM's correlation (spec §6).")
         return r
 
-    # 5. neither cleanly — E_curv < 0 but not past the null band, or monotonicity / footprint not met.
-    r["verdict"] = "H_lever-weak"
-    r["reason"] = ("median E_curv is negative but did not clear the full H_lever bar (CI-hi not below "
-                   "the null band, and/or the monotone dose-response or footprint-moved gate did not "
-                   f"hold: below_band={below_band}, monotone_ok={monotone_ok}, "
-                   f"footprint_moved={footprint_moved}) — curvature-removal trends more surgical than "
-                   "random but the causal claim is not resolved at this power. Borderline; more "
-                   "capabilities / fuller layer coverage would sharpen it. Not a bystander, not a "
-                   "clean lever.")
+    # 5. a SIGNIFICANT effect beyond the band (CI excludes 0, |median| > band) but not the clean lever —
+    #    sign-aware (`feedback_one_sided_thresholds`: the positive tail is a real, reportable finding).
+    if ci_hi < 0:
+        r["verdict"] = "H_lever-weak"
+        r["reason"] = ("median E_curv is negative and beyond the null band, but did not clear the full "
+                       f"H_lever bar (CI-hi below −band={below_band}, monotone={monotone_ok}, "
+                       f"footprint_moved={footprint_moved}) — curvature-removal is more surgical than "
+                       "random but the causal claim is not fully resolved at this power. Borderline; "
+                       "more capabilities / fuller layer coverage would sharpen it.")
+        return r
+    r["verdict"] = "H_anti-lever"
+    r["reason"] = ("E_curv is significantly POSITIVE beyond the null band (ci_lo > 0): removing curvature "
+                   "content makes the capability HARDER to energy-remove, not easier — the opposite of "
+                   "H_lever. Reported as the other tail of the two-sided test; curvature-removal disturbs "
+                   "the energy-aligned remainder rather than exposing it.")
     return r

@@ -232,11 +232,25 @@ def test_adjudicate_h_bystander():
     assert v["verdict"] == "H_bystander", v
 
 
-def test_adjudicate_h_lever_weak():
-    # negative but not past the null band (ci_hi = -5 > -null_band_hi = -20)
+def test_adjudicate_h_bystander_effect_within_band():
+    # a significant-negative CI whose MEDIAN is inside the ±band is indistinguishable from random
     v = FC.adjudicate_fulcrum(**_kw(e_curv_ci={"median": -8.0, "ci_lo": -15.0, "ci_hi": -5.0, "n": 6,
                                                "insufficient": False}))
+    assert v["verdict"] == "H_bystander", v
+
+
+def test_adjudicate_h_lever_weak():
+    # median beyond the band, CI all-negative, but CI-hi (-8) not below -band (-20) → weak lever
+    v = FC.adjudicate_fulcrum(**_kw(e_curv_ci={"median": -40.0, "ci_lo": -70.0, "ci_hi": -8.0, "n": 6,
+                                               "insufficient": False}))
     assert v["verdict"] == "H_lever-weak", v
+
+
+def test_adjudicate_h_anti_lever():
+    # significant POSITIVE effect beyond the band (the two-sided other tail)
+    v = FC.adjudicate_fulcrum(**_kw(e_curv_ci={"median": 40.0, "ci_lo": 8.0, "ci_hi": 70.0, "n": 6,
+                                               "insufficient": False}))
+    assert v["verdict"] == "H_anti-lever", v
 
 
 ALL = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
