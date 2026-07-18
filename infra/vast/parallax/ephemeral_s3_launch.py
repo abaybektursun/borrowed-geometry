@@ -408,9 +408,22 @@ def _destroy_best_effort(instance_id: int | None) -> None:
         _vast("destroy", "instance", str(instance_id), check=False)
 
 
+def _require_worker_can_still_publish(instance_id: int) -> bool:
+    """Return whether the worker is absent; fail immediately for a stopped worker."""
+    row = _show_instance(instance_id)
+    if row is None:
+        return True
+    actual = str(row.get("actual_status") or row.get("cur_state") or "").lower()
+    intended = str(row.get("intended_status") or "").lower()
+    if actual in {"stopped", "exited", "offline"} or intended == "stopped":
+        raise EphemeralLaunchError("worker became terminal before S3 durability")
+    return False
+
+
 def _wait_result(*, key: str, run_id: str, instance_id: int, seconds: int) -> tuple[dict[str, Any], bytes, dict[str, Any]]:
     deadline = time.monotonic() + seconds
     head: dict[str, Any] | None = None
+    consecutive_absences = 0
     while time.monotonic() < deadline:
         try:
             candidate = _aws_json(
@@ -428,6 +441,12 @@ def _wait_result(*, key: str, run_id: str, instance_id: int, seconds: int) -> tu
         if isinstance(candidate, dict) and candidate.get("VersionId"):
             head = candidate
             break
+        if _require_worker_can_still_publish(instance_id):
+            consecutive_absences += 1
+            if consecutive_absences >= 3:
+                raise EphemeralLaunchError("worker disappeared before S3 durability")
+        else:
+            consecutive_absences = 0
         time.sleep(2)
     if head is None:
         raise EphemeralLaunchError("versioned S3 terminal result did not appear before deadline")

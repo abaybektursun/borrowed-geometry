@@ -1282,3 +1282,30 @@ The correction requires ten consecutive successful absent observations, never co
 errors as absence, and injects guardian-liveness checks into every worker bootstrap poll. V1's
 authorization remains consumed; any corrected rehearsal must have a new frozen identity and still
 cannot authorize H100 or science without a clean pass.
+
+## 2026-07-18 06:16 UTC — Rehearsal v2 RED at the bootstrap budget; runaway billing guard works
+
+V2 fixed the v1 race in live conditions. The guardian remained running while a different-machine
+RTX A2000 worker moved through provider loading and eventually accepted SSH. The controller staged
+and launched the terminal worker. At the frozen 240-second boundary, however, the guardian set the
+worker's intended state to stopped and self-destroyed. The S3 terminal key remained absent. The
+controller's final cleanup destroyed the stopped worker; Vast is again zero instances and zero
+volumes. There was no H100, model, data, training, or science read.
+
+This is RED overall because S3 publication plus worker self-destroy was not reached. It is also a
+positive live safety result: guardian liveness, different-machine independence, provider-loading
+coverage, and hard STOP all worked, ending billing without laptop intervention. No claim is made
+about whether the tiny remote job began executing before STOP because its ephemeral log was not
+durable.
+
+The budget clock itself was too coarse: it began at first worker discovery, charging provider-
+loading time against the running-job deadline even though loading already has its own separate
+timeout. Future code starts hard runtime at the first provider `running` observation. The controller
+also now exits S3 polling immediately if Vast reports stopped rather than waiting out a result that
+cannot appear. Both changes are unit-tested only; a third paid rehearsal is not authorized. The
+infrastructure is left fail-closed, and H100/science remain locked pending a separately justified
+fresh gate rather than an automatic retry.
+
+The teaching-state map is `visuals/parallax_s3_ephemeral_lifecycle_state_v1.svg`: it distinguishes
+the green live STOP boundary from the still-amber combined S3-publication/self-destroy boundary and
+records execution freeze v71 directly in the graphic.

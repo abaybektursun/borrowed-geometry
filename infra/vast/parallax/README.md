@@ -15,11 +15,22 @@ path.
   `parallax_vast_storage_retirement_v1.json`.
 - The volume-backed mutation CLI in `guarded_launch.py` is hard-retired. It remains
   importable only to audit historical receipts and tests.
-- The active storage contract is `parallax_cloud_storage_policy_v1.json`: direct S3
-  hydration and result publication, at most 1 TB of ephemeral per-instance scratch,
-  provider-side deadmen, then STOP, DESTROY, and an account-zero proof.
-- No infrastructure action currently authorizes paid compute. The next run must be a
-  separately frozen science gate, with a cheap/synthetic preflight before any H100.
+- The active storage contract is `parallax_cloud_storage_policy_v2.json`: direct S3
+  hydration/result publication, at most 1 TB of ephemeral instance scratch, and no
+  persistent Vast volume or volume gateway.
+- A cheap guardian on a different machine is armed before worker creation. Live v2
+  evidence proves it remains present through provider loading and independently STOPs
+  an over-budget worker; worker/guardian cleanup returned the account to zero.
+- The combined live `S3 HTTP 200 + version ID -> worker self-DESTROY` path has not yet
+  passed: v1 found a guardian liveness race and v2 reached its bootstrap budget before
+  publishing. Both are RED infrastructure rehearsals, not science results.
+- Post-v2 code requires ten clean absent observations, excludes listing errors from
+  absence, checks guardian liveness throughout worker bootstrap, starts hard runtime at
+  first provider `running`, and stops S3 polling as soon as a worker becomes terminal.
+  These final two corrections are unit-tested but not live-promoted.
+- Execution freeze v71 authorizes no paid action, H100, model/data read, training, or
+  science. Any next run requires a separately justified and frozen gate; there is no
+  automatic retry.
 
 ## Historical refusal boundary
 

@@ -8,6 +8,7 @@ from infra.vast.parallax.ephemeral_s3_launch import (
     EphemeralLaunchError,
     _create_arguments,
     _require_guardian_live,
+    _require_worker_can_still_publish,
     select_cheapest_offer,
 )
 
@@ -82,3 +83,12 @@ def test_controller_fails_worker_bootstrap_if_guardian_disappears():
     with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=None):
         with pytest.raises(EphemeralLaunchError, match="guardian is not live"):
             _require_guardian_live(11)
+
+
+def test_controller_does_not_wait_for_s3_after_guardian_stops_worker():
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._show_instance",
+        return_value={"actual_status": "running", "intended_status": "stopped"},
+    ):
+        with pytest.raises(EphemeralLaunchError, match="terminal before S3"):
+            _require_worker_can_still_publish(22)

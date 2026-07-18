@@ -118,6 +118,7 @@ def run(
     armed_path = Path(contract["armed_path"])
     started = monotonic()
     discovered_at: float | None = None
+    running_at: float | None = None
     worker_id: int | None = None
     last_status = "absent"
     provider_errors = 0
@@ -155,6 +156,8 @@ def run(
                 worker_id = candidate_id
                 discovered_at = now
             last_status = str(row.get("actual_status") or row.get("cur_state") or "unknown").lower()
+            if last_status == "running" and running_at is None:
+                running_at = now
         elif worker_id is not None and listing_succeeded:
             consecutive_absences += 1
             if consecutive_absences >= int(contract["consecutive_absent_observations"]):
@@ -173,7 +176,7 @@ def run(
         elif last_status in {"stopped", "exited", "offline"}:
             reason = f"worker_{last_status}_preserved_for_recovery"
             break
-        elif discovered_at is not None and now - discovered_at >= int(contract["hard_runtime_seconds"]):
+        elif running_at is not None and now - running_at >= int(contract["hard_runtime_seconds"]):
             action_fn(instance_id=worker_id, api_key=scoped_key, action="stop")
             worker_action = "stop"
             reason = "hard_runtime_timeout"
@@ -190,6 +193,7 @@ def run(
         "reason": reason,
         "provider_errors": provider_errors,
         "consecutive_absences_at_terminal": consecutive_absences,
+        "running_clock_started": running_at is not None,
         "wall_seconds": monotonic() - started,
     }
     _atomic_json(receipt_path, packet)
