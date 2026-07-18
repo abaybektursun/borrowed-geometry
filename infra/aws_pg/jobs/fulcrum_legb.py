@@ -30,8 +30,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--banks-s3", required=True)
     ap.add_argument("--quorum-disc-s3", required=True)
-    ap.add_argument("--subject", default="high_school_biology")
-    ap.add_argument("--lambdas", default="0,1.0,10.0,-1.0")
+    ap.add_argument("--subject", default="high_school_geography")  # CLEAVE: PG1's strongest MMLU learner (+0.186)
+    ap.add_argument("--lambdas", default="0,0.001,0.01,0.1,-0.01")  # log sweep; the response reveals λ scale
     ap.add_argument("--go-floor", type=float, default=GO_FLOOR)
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
