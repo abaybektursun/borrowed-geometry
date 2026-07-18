@@ -1,0 +1,66 @@
+{
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "destroy",
+    "confirmation": {
+      "consecutive_absences": 3,
+      "instance_ids": [
+        45256925,
+        45256956
+      ],
+      "reissued_destroy_requests": 0,
+      "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    },
+    "reason": "job_not_released"
+  },
+  "failure": {
+    "message": "instance 45256956 disappeared during SSH bootstrap",
+    "phase": "GUARDIAN_EXACT_WORKER_ID_ACKNOWLEDGED",
+    "type": "LifecycleError"
+  },
+  "guardian_exact_worker_ID_acknowledged": true,
+  "guardian_instance_id": 45256925,
+  "guardian_offer": {
+    "cuda_max_good": 12.4,
+    "dph_total": 0.05251851851851852,
+    "geolocation": "Poland, PL",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 34537432,
+    "inet_down": 912.4,
+    "inet_up": 926.6,
+    "machine_id": 27182,
+    "reliability": 0.9934422,
+    "verification": "verified"
+  },
+  "job_released": false,
+  "phase": "TERMINAL_CLEANUP_CONFIRMED",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "s3_durable": false,
+  "schema_version": 1,
+  "status": "CLEANED_AFTER_FAILURE",
+  "updated_utc": "2026-07-18T19:44:41.148179+00:00",
+  "worker_instance_id": 45256956,
+  "worker_offer": {
+    "cpu_cores_effective": 40.0,
+    "cpu_ram": 322239,
+    "cuda_max_good": 13.0,
+    "direct_port_count": 49999,
+    "disk_bw": 939.0,
+    "disk_space": 2446.6,
+    "dph_total": 2.162962962962963,
+    "duration": 819514.7373232841,
+    "geolocation": "India, IN",
+    "gpu_name": "H100 NVL",
+    "gpu_ram": 95830,
+    "id": 42955610,
+    "inet_down": 7015.2,
+    "inet_up": 3718.4,
+    "machine_id": 59352,
+    "num_gpus": 1,
+    "reliability": 0.9983048,
+    "static_ip": true,
+    "storage_cost": 0.2666666666666666,
+    "verification": "verified"
+  }
+}

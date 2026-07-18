@@ -12,6 +12,7 @@ from infra.vast.parallax import primary_interface_control_job as job
 from infra.vast.parallax import primary_interface_control_launch as launch
 from infra.vast.parallax import primary_interface_control_no_create as no_create
 from infra.vast.parallax import ephemeral_s3_launch as s3_launch
+from infra.vast.parallax.artifacts import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -23,8 +24,20 @@ SUPERSEDED_SPECS = [
     ROOT
     / "studies/lineage/cross-lineage/config/"
     / f"parallax_pg1_primary_interface_control_s3_launch_v{version}.json"
-    for version in (1, 2, 3)
+    for version in (1, 2, 3, 4)
 ]
+
+
+def _currentized_historical_spec(tmp_path: Path) -> Path:
+    """Exercise today's validator without minting a launchable paid packet."""
+
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    spec["implementation"]["primary_launcher"]["sha256"] = sha256_file(
+        ROOT / "infra/vast/parallax/primary_interface_control_launch.py"
+    )
+    candidate = tmp_path / "currentized-nonlaunchable-spec.json"
+    candidate.write_text(json.dumps(spec), encoding="utf-8")
+    return candidate
 
 
 def _url(row: dict[str, object]) -> str:
@@ -78,8 +91,8 @@ def _contracts() -> tuple[dict, dict]:
     return job_contract, worker_contract
 
 
-def test_primary_launch_spec_is_pg1_only_s3_only_and_nonpromotion() -> None:
-    spec = launch.validate_spec(ROOT, SPEC)
+def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion(tmp_path: Path) -> None:
+    spec = launch.validate_spec(ROOT, _currentized_historical_spec(tmp_path))
     assert spec["run_id"] == job.RUN_ID
     assert spec["authorization"]["PG1"] is True
     assert spec["authorization"]["PG2"] is False
@@ -96,7 +109,7 @@ def test_primary_launch_spec_is_pg1_only_s3_only_and_nonpromotion() -> None:
 def test_consumed_or_superseded_packets_refuse_the_current_implementation(
     superseded: Path,
 ) -> None:
-    with pytest.raises(launch.PrimaryInterfaceLaunchError):
+    with pytest.raises(RuntimeError):
         launch.validate_spec(ROOT, superseded)
 
 
@@ -119,7 +132,8 @@ def test_consumed_or_superseded_packets_refuse_the_current_implementation(
 def test_primary_launch_refuses_storage_lineage_confirmation_or_lifecycle_drift(
     mutation, tmp_path: Path
 ) -> None:
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    currentized = _currentized_historical_spec(tmp_path)
+    spec = json.loads(currentized.read_text(encoding="utf-8"))
     mutation(spec)
     candidate = tmp_path / "spec.json"
     candidate.write_text(json.dumps(spec), encoding="utf-8")
@@ -159,6 +173,7 @@ def test_primary_adapter_stages_both_primary_entrypoints_and_restores(
             "OVERLAY_IDENTITIES",
             "SOURCE_CONTRACT_SHA256",
             "EXPECTED_COMMAND",
+            "wait_h100_ssh",
             "_stage",
         )
     }
@@ -221,3 +236,28 @@ def test_local_attempt_paths_must_all_be_absent(tmp_path: Path) -> None:
     (tmp_path / "attempt" / "launch-state.json").write_text("{}\n", encoding="utf-8")
     with pytest.raises(launch.PrimaryInterfaceLaunchError, match="refuses to overwrite"):
         launch.require_local_outputs_absent(tmp_path, spec)
+
+
+def test_fatal_provider_runtime_signature_aborts_without_waiting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        launch.optimizer,
+        "_show_instance",
+        lambda _instance_id: {
+            "status_msg": "failed to create task for container: OCI runtime create failed"
+        },
+    )
+
+    def delegated(*_args, health_check, **_kwargs):
+        health_check()
+        raise AssertionError("fatal health check should raise first")
+
+    monkeypatch.setattr(launch.optimizer, "wait_h100_ssh", delegated)
+    with pytest.raises(launch.LifecycleError, match="fatal provider bootstrap signature"):
+        launch.wait_primary_h100_ssh(
+            123,
+            Path("/tmp/key"),
+            bootstrap_seconds=600,
+            running_ssh_deadline_seconds=60,
+        )

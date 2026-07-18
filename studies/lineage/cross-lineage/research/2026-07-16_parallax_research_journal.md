@@ -2597,3 +2597,33 @@ while retaining the scientific run ID and still-empty immutable S3 destination.
 The fresh v4 live rehearsal is green: exact 27-input HEADs, fresh claim absent, all three local paths
 absent, failed machine `58747` excluded, and six account-zero observations. Focused primary tests are
 40/40 and the full suite is 486/486. Historical provider-VOID evidence remains byte-identical.
+
+## 2026-07-18 19:49 UTC — A second provider fault ends upstream of science; all paid action is off
+
+The separately authorized v4 attempt selected H100 NVL instance `45256956` on machine `59352` in
+India at `$2.16296/h`, plus guardian `45256925` in Poland at `$0.05252/h`. Vast reported a fatal OCI
+runtime-create failure before the worker ran or accepted SSH. The job-release firewall therefore
+stayed closed: zero signed model URLs, model bytes, model loads, task reads, training steps,
+confirmation reads, processor replays, or GPU science operations. The registered PG1 outcome is
+still unseen, and the S3 result prefix still has zero versions and zero delete markers.
+
+The worker was destroyed immediately after the fatal provider telemetry was captured; the guardian
+then disappeared through the launcher's failure-finally path. Three known-ID absence checks and
+three independent account-wide observations show zero instances and zero volumes. The consumed v4
+claim prevents reuse. The invoice query was empty at adjudication; charging both listed rates over
+the complete claim-to-cleanup interval gives the conservative upper ceiling `$0.12804`. Machine
+`59352` joins `58747` in the exact-construction quarantine.
+
+This failure exposed a useful lifecycle distinction, not a storage requirement. AWS S3 remains the
+only durable store. The Vast worker requested 80 GB of disposable instance scratch only so its
+runtime could hydrate the 11.7 GB immutable input graph and stage output before an atomic S3 upload;
+it created and retained no Vast persistent volume. A 1 TB Vast allocation is neither required nor
+authorized. The invariant is immutable/versioned S3 archive plus read-back verification before
+destroy, followed by zero-instance and zero-volume confirmation.
+
+Fatal provider bootstrap signatures are now part of the controller health check, so the same OCI
+class will raise immediately into the existing two-instance cleanup path rather than consuming the
+remainder of the bootstrap allowance. No new paid packet or execution freeze was minted for this
+changed implementation. Freeze v118 leaves every paid action OFF and forbids automatic retry. The
+focused lifecycle/postmortem suite is 28/28 and the complete PARALLAX suite is 491/491. The teaching
+view is `visuals/parallax_pg1_two_provider_voids_v1.svg`.

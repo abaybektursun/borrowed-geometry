@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from . import ephemeral_interface_control_launch as legacy
+from . import ephemeral_optimizer_scale_launch as optimizer
 from .artifacts import atomic_json, sha256_file
+from .lifecycle_supervisor import LifecycleError
 from .primary_interface_control_job import (
     EXTERNAL_PROCESSOR_S3_VERSION_ID,
     EXTERNAL_PROCESSOR_TERMINAL_PATH,
@@ -44,6 +46,11 @@ NO_CREATE_STATUS = "GREEN_PRIMARY_PG1_INTERFACE_CONTROL_NO_CREATE"
 PRIMARY_SCOPE = "pg1_primary_interface_discovery_nonpromotion_independent_of_pg2"
 PRIMARY_PROMOTION_BOUNDARY = (
     "PRIMARY_PG1_DISCOVERY_ONLY_NO_CONFIRMATION_PROMOTION_OR_PG1_TO_PG2_CAUSAL_CHAIN"
+)
+FATAL_PROVIDER_BOOTSTRAP_SIGNATURES = (
+    "OCI runtime create failed",
+    "failed to create task for container",
+    "kaalia_docker_shim did not terminate successfully",
 )
 
 
@@ -563,6 +570,40 @@ def _worker_start_command() -> str:
     )
 
 
+def wait_primary_h100_ssh(
+    instance_id: int,
+    key: Path,
+    *,
+    bootstrap_seconds: int,
+    running_ssh_deadline_seconds: int,
+    poll_seconds: float = 2.0,
+    health_check=lambda: None,
+) -> dict[str, Any]:
+    """Retain frozen SSH bounds but abort immediately on fatal provider runtime errors."""
+
+    def provider_health_check() -> None:
+        health_check()
+        row = optimizer._show_instance(instance_id)
+        message = str((row or {}).get("status_msg", ""))
+        matched = next(
+            (signature for signature in FATAL_PROVIDER_BOOTSTRAP_SIGNATURES if signature in message),
+            None,
+        )
+        if matched is not None:
+            raise LifecycleError(
+                f"instance {instance_id} reported fatal provider bootstrap signature: {matched}"
+            )
+
+    return optimizer.wait_h100_ssh(
+        instance_id,
+        key,
+        bootstrap_seconds=bootstrap_seconds,
+        running_ssh_deadline_seconds=running_ssh_deadline_seconds,
+        poll_seconds=poll_seconds,
+        health_check=provider_health_check,
+    )
+
+
 def require_local_outputs_absent(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
     relative = Path(str(spec.get("output_receipt", {}).get("path", "")))
     if relative.is_absolute() or not relative.parts or ".." in relative.parts:
@@ -603,6 +644,7 @@ def _patched_legacy(root: Path) -> Iterator[None]:
         "_job_contract": _job_contract,
         "_worker_contract": _worker_contract,
         "_worker_start_command": _worker_start_command,
+        "wait_h100_ssh": wait_primary_h100_ssh,
     }
     original = {name: getattr(legacy, name) for name in replacements}
     original_stage = legacy._stage
