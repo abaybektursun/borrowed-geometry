@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T11:53:00Z",
+  "program": "parallax",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v1",
+  "stage": "pg2_supporting_optimizer_scale_microgate",
+  "status": "VOID_PRE_SSH_GUARDIAN_ABSENT_NO_SCIENCE",
+  "one_shot": {
+    "claim": {"path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_optimizer_scale_s3_v1.json", "sha256": "16237ce1402f6aeb3c1184154e7e9209b54c8225917f2d5cdecff95cc51c2be9"},
+    "claim_created_utc": "2026-07-18T11:40:50.221449+00:00",
+    "authorization_consumed": true,
+    "automatic_retry": false,
+    "v1_may_be_reused": false
+  },
+  "instances": {
+    "guardian": {"instance_id": 45233049, "machine_id": 139007, "gpu": "RTX 2070", "quoted_dph_total": 0.05611111111111111, "last_controller_observation_before_failure": "running"},
+    "worker": {"instance_id": 45233073, "machine_id": 142009, "gpu": "H100 PCIE", "quoted_dph_total": 1.8888888888888886, "last_controller_observation_before_failure": "loading", "job_released": false}
+  },
+  "failure": {
+    "controller_exception": "EphemeralLaunchError",
+    "message": "independent guardian is not live: absent",
+    "location": "wait_h100_ssh health_check before worker SSH",
+    "worker_SSH_reached": false,
+    "presigned_worker_inputs_created": false,
+    "worker_contract_staged": false,
+    "model_hydration_started": false,
+    "model_loads": 0,
+    "task_or_confirmation_reads": 0,
+    "training_updates": 0,
+    "scientific_interpretation": "none"
+  },
+  "durability": {
+    "terminal_key": "parallax/results/parallax-pg2-optimizer-scale-s3-v1/terminal.json",
+    "terminal_versions_at_post_failure_audit": 0,
+    "terminal_delete_markers_at_post_failure_audit": 0,
+    "result_lost": false,
+    "reason": "no_scientific_job_or_result_ever_started"
+  },
+  "cleanup": {
+    "first_post_exception_account": {"active_instances": 1, "active_volumes": 0, "instance_ids": [45233073], "volume_ids": []},
+    "automatic_cleanup_defect": "single_empty_show_instance_observation_suppressed_pre_release_destroy_request",
+    "manual_in_scope_action": "destroy instance 45233073",
+    "final_account": {"active_instances": 0, "active_volumes": 0, "instance_ids": [], "volume_ids": []},
+    "final_Vast_volumes": 0
+  },
+  "causal_audit": {
+    "proven": [
+      "guardian_was_absent_when_controller_health_check_fired",
+      "worker_was_still_loading_and_never_reached_SSH",
+      "pre_release_cleanup_mistook_one_empty_provider_listing_for_worker_absence",
+      "one_H100_remained_active_until_direct_manual_destroy",
+      "final_account_is_zero"
+    ],
+    "not_proven": "why_the_guardian_disappeared_because_its_local_receipt_was_destroyed_with_the_instance",
+    "leading_mechanism_to_test_not_claim": "label_only_guardian_discovery_failed_or_timed_out_before_the_loading_worker_was_bound",
+    "remediation": [
+      "controller_stages_exact_worker_ID_assignment_to_guardian_immediately_after_create",
+      "assigned_guardian_remains_until_bounded_provider_timeout_even_if_label_listing_is_unobservable",
+      "controller_requires_three_absent_guardian_observations_not_one",
+      "pre_release_destroy_and_durable_destroy_are_unconditional_idempotent_requests_not_gated_by_listing",
+      "released_nondurable_cleanup_unconditionally_stops_to_end_GPU_billing_and_preserve_scratch",
+      "prove_the_new_assignment_and_cleanup_path_on_cheap_non_H100_instances_before_any_fresh_H100"
+    ]
+  },
+  "cost": {
+    "exact_invoice": "pending_provider_posting",
+    "claim": "no_exact_cost_until_invoice_artifact_exists"
+  },
+  "next_boundary": "NO_NEW_PAID_PG2_RUN_UNTIL_HARDENING_PLANTS_FULL_SUITE_CHEAP_LIVE_ASSIGNMENT_REHEARSAL_FRESH_NO_CREATE_AND_SEPARATE_V2_FREEZE_ARE_GREEN",
+  "claim_boundary": "PRE_SSH_OPERATIONAL_VOID_ONLY_NO_OPTIMIZER_OR_SCIENTIFIC_RESULT"
+}

@@ -24,17 +24,18 @@ from .ephemeral_s3_launch import (
     BUCKET,
     REGION,
     EphemeralLaunchError,
-    _account_zero,
     _aws_credentials,
     _aws_json,
     _claim,
+    _confirm_account_zero,
     _create_arguments,
-    _destroy_best_effort,
+    _finalize_lifecycle,
     _require_guardian_live,
     _require_initial_zero,
     _stage,
-    _terminal_worker_cleanup,
+    _stage_atomic,
     _wait_remote_file,
+    _wait_remote_json_exact,
     _wait_result,
     _worker_start_command,
     require_s3_safety,
@@ -795,11 +796,32 @@ def _guardian_contract(spec: dict[str, Any], *, run_id: str, instance_id: int) -
         "self_api_key_path": "/run/parallax/self-instance-key",
         "receipt_path": "/opt/parallax/guardian-receipt.json",
         "armed_path": "/opt/parallax/guardian-armed.json",
+        "worker_assignment_path": "/run/parallax/worker-assignment.json",
+        "worker_assignment_ack_path": "/opt/parallax/guardian-assignment-ack.json",
         "discovery_seconds": int(spec["guardian"]["discovery_seconds"]),
         "provider_loading_seconds": int(spec["guardian"]["provider_loading_seconds"]),
         "hard_runtime_seconds": int(spec["guardian"]["worker_hard_runtime_seconds"]),
         "poll_seconds": 1,
         "consecutive_absent_observations": 10,
+    }
+
+
+def _worker_assignment(*, run_id: str, worker_id: int) -> dict[str, Any]:
+    if worker_id <= 0 or not run_id:
+        raise OptimizerLaunchError("guardian worker assignment identity is invalid")
+    return {
+        "schema_version": 1,
+        "status": "FROZEN_WORKER_ASSIGNMENT",
+        "run_id": run_id,
+        "worker_label": f"parallax-worker-{run_id}",
+        "worker_id": worker_id,
+    }
+
+
+def _worker_assignment_ack(*, run_id: str, worker_id: int) -> dict[str, Any]:
+    return {
+        **_worker_assignment(run_id=run_id, worker_id=worker_id),
+        "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
     }
 
 
@@ -983,6 +1005,20 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             _create_arguments(role="worker", spec=spec, run_id=run_id),
         )
         worker_id = int(worker_create["new_contract"])
+        _stage_atomic(
+            guardian_ssh,
+            remote=guardian_contract["worker_assignment_path"],
+            content=json.dumps(
+                _worker_assignment(run_id=run_id, worker_id=worker_id),
+                sort_keys=True,
+            ).encode("utf-8"),
+        )
+        _wait_remote_json_exact(
+            guardian_ssh,
+            guardian_contract["worker_assignment_ack_path"],
+            _worker_assignment_ack(run_id=run_id, worker_id=worker_id),
+        )
+        _require_guardian_live(guardian_id)
         worker_row = wait_h100_ssh(
             worker_id,
             key_path,
@@ -1065,19 +1101,13 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             seconds=int(spec["result"]["wait_seconds"]),
         )
     finally:
-        cleanup = _terminal_worker_cleanup(
-            worker_id,
+        cleanup = _finalize_lifecycle(
+            worker_id=worker_id,
+            guardian_id=guardian_id,
             job_released=job_released,
             s3_durable=s3_proof is not None,
         )
-        _destroy_best_effort(guardian_id)
-    deadline = time.monotonic() + 90
-    final = _account_zero()
-    while (final["active_instances"] or final["active_volumes"]) and time.monotonic() < deadline:
-        time.sleep(1)
-        final = _account_zero()
-    if final["active_instances"] or final["active_volumes"]:
-        raise OptimizerLaunchError("optimizer terminal account-zero proof failed")
+    final = _confirm_account_zero(seconds=45)
     if terminal is None or terminal_body is None or s3_proof is None:
         raise OptimizerLaunchError("optimizer terminal S3 result is absent")
     job_result = terminal.get("job", {}).get("result", {}).get("payload", {})

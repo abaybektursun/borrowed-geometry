@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from infra.vast.parallax.ephemeral_guardian import run, validate_contract
+from infra.vast.parallax.ephemeral_guardian import GuardianError, read_worker_assignment, run, validate_contract
 
 
 class Clock:
@@ -32,6 +32,8 @@ def _contract(tmp_path: Path) -> dict[str, object]:
         "self_api_key_path": "/run/parallax/self-key",
         "receipt_path": str(tmp_path / "receipt.json"),
         "armed_path": str(tmp_path / "armed.json"),
+        "worker_assignment_path": "/run/parallax/worker-assignment.json",
+        "worker_assignment_ack_path": str(tmp_path / "assignment-ack.json"),
         "discovery_seconds": 30,
         "provider_loading_seconds": 60,
         "hard_runtime_seconds": 120,
@@ -145,3 +147,63 @@ def test_one_transient_absence_does_not_make_guardian_leave_worker(tmp_path: Pat
     )
     assert packet["reason"] == "worker_stopped_preserved_for_recovery"
     assert actions == [(11, "destroy")]
+
+
+def test_exact_worker_assignment_survives_unobservable_label_until_bounded_destroy(
+    tmp_path: Path, monkeypatch
+):
+    contract = _contract(tmp_path)
+    monkeypatch.setattr("infra.vast.parallax.ephemeral_guardian._secret", lambda _path: "key")
+    path = tmp_path / "contract.json"
+    path.write_text(json.dumps(contract), encoding="utf-8")
+    clock = Clock()
+    actions = []
+    assignment = {
+        "schema_version": 1,
+        "status": "FROZEN_WORKER_ASSIGNMENT",
+        "run_id": contract["run_id"],
+        "worker_label": contract["worker_label"],
+        "worker_id": 22,
+    }
+    packet = run(
+        path,
+        monotonic=clock.monotonic,
+        sleep=clock.sleep,
+        list_fn=lambda _key: [],
+        action_fn=lambda **kwargs: actions.append((kwargs["instance_id"], kwargs["action"])),
+        assignment_fn=lambda _path, _contract: assignment,
+    )
+    assert packet["reason"] == "assigned_worker_unobserved_provider_timeout"
+    assert packet["worker_assigned"] is True
+    assert packet["worker_assignment_acknowledged"] is True
+    assert packet["worker_observed"] is False
+    assert json.loads((tmp_path / "assignment-ack.json").read_text(encoding="utf-8")) == {
+        "schema_version": 1,
+        "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
+        "run_id": contract["run_id"],
+        "worker_label": contract["worker_label"],
+        "worker_id": 22,
+    }
+    assert actions == [(22, "destroy"), (11, "destroy")]
+
+
+def test_worker_assignment_is_exact_and_refuses_identity_drift(tmp_path: Path):
+    contract = _contract(tmp_path)
+    assignment_path = tmp_path / "assignment.json"
+    payload = {
+        "schema_version": 1,
+        "status": "FROZEN_WORKER_ASSIGNMENT",
+        "run_id": contract["run_id"],
+        "worker_label": contract["worker_label"],
+        "worker_id": 22,
+    }
+    assignment_path.write_text(json.dumps(payload), encoding="utf-8")
+    assert read_worker_assignment(assignment_path, contract)["worker_id"] == 22
+    payload["worker_label"] = "other"
+    assignment_path.write_text(json.dumps(payload), encoding="utf-8")
+    try:
+        read_worker_assignment(assignment_path, contract)
+    except GuardianError:
+        pass
+    else:
+        raise AssertionError("worker assignment identity drift was accepted")

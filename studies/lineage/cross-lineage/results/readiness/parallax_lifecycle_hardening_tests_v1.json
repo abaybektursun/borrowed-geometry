@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T12:21:00Z",
+  "program": "parallax",
+  "status": "GREEN_LIFECYCLE_HARDENING_TESTS",
+  "scope": "post_pg2_v1_pre_ssh_incident_assignment_cleanup_and_transient_listing_hardening",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "tests_passed": 328,
+  "tests_failed": 0,
+  "wall_seconds": 6.74,
+  "covered_mechanisms": [
+    "exact_worker_ID_assignment",
+    "atomic_remote_assignment_publication",
+    "guardian_process_exact_assignment_acknowledgement",
+    "assigned_but_provider_unobservable_worker_bounded_destroy",
+    "three_observation_guardian_absence",
+    "unconditional_pre_release_and_post_durability_destroy",
+    "unconditional_released_nondurable_stop",
+    "reissued_destroy_after_transient_false_absence",
+    "reissued_stop_until_worker_nonbillable",
+    "three_consecutive_whole_account_zero_observations",
+    "consumed_launch_specs_refuse_post_hoc_hash_rewrite",
+    "Vast_persistent_storage_absent_from_active_create_construction"
+  ],
+  "source_sha256": {
+    "infra/vast/parallax/lifecycle_assignment_rehearsal.py": "abf37123bb647115df332834ddea7198b6600c5b08cf31839adc40d291b7c25c",
+    "infra/vast/parallax/ephemeral_guardian.py": "922d22bdac9c5e14af1935b6a3faa86998f53876ba6c11f289f2490738c30e9b",
+    "infra/vast/parallax/ephemeral_s3_launch.py": "deaf7c1ae46ac152fbda3821b1d45db4e3fa67fb9aa74707c19f5ca9d3310c4c",
+    "infra/vast/parallax/ephemeral_optimizer_scale_launch.py": "cd03b21cd7d4953861ba22fd4f6736000f73ecf2cf91d0987e60bc9866bdf6de",
+    "infra/vast/parallax/ephemeral_pg2_optimizer_scale_launch.py": "e62636a9cc2e4b8d9c5ebf4d7cb5b0711e2ca6f8d75cc3f989343eedb080c9dc"
+  },
+  "test_sha256": {
+    "infra/vast/parallax/tests/test_lifecycle_assignment_rehearsal.py": "237d7edd75ba8443ef0fb0787fe9a380cfeb55316e7df7a98e23647c974886bf",
+    "infra/vast/parallax/tests/test_ephemeral_guardian.py": "869c5c59bf7c93d16c1af971313b6e2e5c42666b1380ba389d6549ca79f3bc63",
+    "infra/vast/parallax/tests/test_ephemeral_s3_launch.py": "a0967978ff246cd958335cb572a9c62c178d53c38ea90567e8532f98378a11c3",
+    "infra/vast/parallax/tests/test_ephemeral_optimizer_scale_pg2.py": "8ed6c5289ff19b242509daa719898f9fea4a523701d1d85b4af5b92188be23a1"
+  },
+  "paid_action": false,
+  "vast_resources_created": 0,
+  "vast_volumes_created": 0,
+  "gpu_seconds": 0,
+  "model_or_data_downloaded": false,
+  "claim_boundary": "SOFTWARE_PLANTS_ONLY_CHEAP_LIVE_NON_H100_PROOF_STILL_REQUIRED"
+}

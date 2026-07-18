@@ -65,6 +65,10 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
         guardian_contract.get("status") != "FROZEN_GUARDIAN"
         or guardian_contract.get("hard_runtime_seconds")
         != spec["guardian"]["worker_hard_runtime_seconds"]
+        or guardian_contract.get("worker_assignment_path")
+        != "/run/parallax/worker-assignment.json"
+        or guardian_contract.get("worker_assignment_ack_path")
+        != "/opt/parallax/guardian-assignment-ack.json"
     ):
         raise NoCreateRehearsalError("PG2 guardian contract construction changed")
 

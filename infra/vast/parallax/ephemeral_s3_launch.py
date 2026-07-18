@@ -467,11 +467,61 @@ def _wait_remote_file(ssh: list[str], path: str, *, seconds: int = 30) -> None:
     raise EphemeralLaunchError(f"remote readiness file did not appear: {path}")
 
 
-def _require_guardian_live(instance_id: int) -> None:
-    row = _show_instance(instance_id)
-    status = str((row or {}).get("actual_status") or "").lower()
-    if status != "running":
-        raise EphemeralLaunchError(f"independent guardian is not live: {status or 'absent'}")
+def _stage_atomic(
+    ssh: list[str], *, remote: str, content: bytes, mode: str = "0600"
+) -> None:
+    """Publish a small controller file without exposing a partial final path."""
+    pending = f"{remote}.controller-pending"
+    _stage(ssh, remote=pending, content=content, mode=mode)
+    completed = _run(
+        [*ssh, f"mv -f {pending} {remote}"],
+        check=False,
+        timeout_seconds=30,
+    )
+    if completed.returncode != 0:
+        raise EphemeralLaunchError("atomic remote staging failed")
+
+
+def _wait_remote_json_exact(
+    ssh: list[str], path: str, expected: dict[str, Any], *, seconds: int = 30
+) -> dict[str, Any]:
+    """Wait for a remote process to publish the exact expected acknowledgement."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        completed = _run(
+            [*ssh, f"test -s {path} && cat {path}"],
+            check=False,
+            timeout_seconds=15,
+        )
+        if completed.returncode == 0:
+            try:
+                observed = json.loads(completed.stdout.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                observed = None
+            if observed == expected:
+                return observed
+            if observed is not None:
+                raise EphemeralLaunchError("remote acknowledgement identity drift")
+        time.sleep(1)
+    raise EphemeralLaunchError(f"exact remote acknowledgement did not appear: {path}")
+
+
+def _require_guardian_live(
+    instance_id: int, *, absent_observations: int = 3, poll_seconds: float = 1.0
+) -> None:
+    """Tolerate brief empty provider listings without accepting a dead guardian."""
+    if absent_observations < 1:
+        raise ValueError("absent_observations must be positive")
+    for attempt in range(absent_observations):
+        row = _show_instance(instance_id)
+        status = str((row or {}).get("actual_status") or "").lower()
+        if status == "running":
+            return
+        if row is not None:
+            raise EphemeralLaunchError(f"independent guardian is not live: {status or 'unknown'}")
+        if attempt + 1 < absent_observations:
+            time.sleep(poll_seconds)
+    raise EphemeralLaunchError("independent guardian is not live: absent_after_confirmed_observations")
 
 
 def _create_arguments(*, role: str, spec: dict[str, Any], run_id: str) -> list[str]:
@@ -507,12 +557,31 @@ def _create_arguments(*, role: str, spec: dict[str, Any], run_id: str) -> list[s
     ]
 
 
+def _frozen_worker_assignment(*, run_id: str, worker_id: int) -> dict[str, Any]:
+    if worker_id <= 0 or not run_id:
+        raise EphemeralLaunchError("guardian worker assignment identity is invalid")
+    return {
+        "schema_version": 1,
+        "status": "FROZEN_WORKER_ASSIGNMENT",
+        "run_id": run_id,
+        "worker_label": f"parallax-worker-{run_id}",
+        "worker_id": worker_id,
+    }
+
+
+def _expected_guardian_assignment_ack(*, run_id: str, worker_id: int) -> dict[str, Any]:
+    return {
+        **_frozen_worker_assignment(run_id=run_id, worker_id=worker_id),
+        "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
+    }
+
+
 def _destroy_best_effort(instance_id: int | None) -> None:
     if instance_id is None:
         return
-    row = _show_instance(instance_id)
-    if row is not None:
-        _vast("destroy", "instance", str(instance_id), check=False)
+    # A transient empty listing must never suppress a billing-ending action.
+    # Vast destroy is idempotent under check=False, so request it directly.
+    _vast("destroy", "instance", str(instance_id), check=False)
 
 
 def _terminal_worker_cleanup(
@@ -521,23 +590,157 @@ def _terminal_worker_cleanup(
     """Destroy only before release or after durability; otherwise STOP and preserve."""
     if instance_id is None:
         return {"action": "none", "reason": "worker_not_created"}
-    row = _show_instance(instance_id)
-    if row is None:
-        return {"action": "none", "reason": "worker_already_absent"}
     if s3_durable or not job_released:
+        # Never gate cleanup on a preceding provider listing. The incident on
+        # 2026-07-18 proved that a transient empty listing can coexist with a
+        # billable loading H100.
         _vast("destroy", "instance", str(instance_id), check=False)
         return {
             "action": "destroy",
             "reason": "S3_durable" if s3_durable else "job_not_released",
         }
-    actual = str(row.get("actual_status") or row.get("cur_state") or "").lower()
-    intended = str(row.get("intended_status") or "").lower()
-    if actual != "stopped" and intended != "stopped":
-        _vast("stop", "instance", str(instance_id), check=False)
+    _vast("stop", "instance", str(instance_id), check=False)
     return {
         "action": "stop_preserve",
         "reason": "job_released_without_S3_durability",
     }
+
+
+def _enforce_instances_destroyed(
+    instance_ids: list[int | None],
+    *,
+    seconds: int = 45,
+    consecutive_absences: int = 3,
+    poll_seconds: float = 1.0,
+) -> dict[str, Any]:
+    """Repeat idempotent destroys until every known instance is confirmed absent."""
+    ids = sorted({int(value) for value in instance_ids if value is not None})
+    if consecutive_absences < 2 or seconds < 1:
+        raise ValueError("destroy confirmation bounds are invalid")
+    if not ids:
+        return {
+            "status": "GREEN_NO_KNOWN_INSTANCES",
+            "instance_ids": [],
+            "consecutive_absences": consecutive_absences,
+            "reissued_destroy_requests": 0,
+        }
+    confirmations = {instance_id: 0 for instance_id in ids}
+    reissued = 0
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        for instance_id in ids:
+            row = _show_instance(instance_id)
+            if row is None:
+                confirmations[instance_id] += 1
+            else:
+                confirmations[instance_id] = 0
+                _vast("destroy", "instance", str(instance_id), check=False)
+                reissued += 1
+        if all(value >= consecutive_absences for value in confirmations.values()):
+            return {
+                "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT",
+                "instance_ids": ids,
+                "consecutive_absences": consecutive_absences,
+                "reissued_destroy_requests": reissued,
+            }
+        time.sleep(poll_seconds)
+    raise EphemeralLaunchError(
+        "known Vast instances were not confirmed absent before the cleanup deadline"
+    )
+
+
+def _enforce_instance_nonbillable(
+    instance_id: int | None,
+    *,
+    seconds: int = 45,
+    consecutive_observations: int = 3,
+    poll_seconds: float = 1.0,
+) -> dict[str, Any]:
+    """Confirm a released nondurable worker is stopped or absent, reissuing STOP."""
+    if instance_id is None:
+        return {"status": "GREEN_WORKER_NOT_CREATED", "instance_id": None}
+    confirmations = 0
+    last_state = "unknown"
+    stop_requests = 0
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        row = _show_instance(instance_id)
+        if row is None:
+            last_state = "absent"
+            confirmations += 1
+        else:
+            actual = str(row.get("actual_status") or row.get("cur_state") or "").lower()
+            intended = str(row.get("intended_status") or "").lower()
+            if actual in {"stopped", "exited", "offline"} or intended == "stopped":
+                last_state = actual or intended
+                confirmations += 1
+            else:
+                last_state = actual or intended or "unknown"
+                confirmations = 0
+                _vast("stop", "instance", str(instance_id), check=False)
+                stop_requests += 1
+        if confirmations >= consecutive_observations:
+            return {
+                "status": "GREEN_WORKER_CONFIRMED_NONBILLABLE",
+                "instance_id": instance_id,
+                "terminal_state": last_state,
+                "consecutive_observations": confirmations,
+                "reissued_stop_requests": stop_requests,
+            }
+        time.sleep(poll_seconds)
+    raise EphemeralLaunchError(
+        "released nondurable Vast worker was not confirmed nonbillable before deadline"
+    )
+
+
+def _finalize_lifecycle(
+    *,
+    worker_id: int | None,
+    guardian_id: int | None,
+    job_released: bool,
+    s3_durable: bool,
+) -> dict[str, Any]:
+    """End billing and prove the terminal action even while another exception unwinds."""
+    cleanup = _terminal_worker_cleanup(
+        worker_id,
+        job_released=job_released,
+        s3_durable=s3_durable,
+    )
+    _destroy_best_effort(guardian_id)
+    if s3_durable or not job_released:
+        proof = _enforce_instances_destroyed([worker_id, guardian_id])
+    else:
+        proof = {
+            "status": "GREEN_NONDURABLE_WORKER_STOPPED_GUARDIAN_DESTROYED",
+            "guardian": _enforce_instances_destroyed([guardian_id]),
+            "worker": _enforce_instance_nonbillable(worker_id),
+        }
+    return {**cleanup, "confirmation": proof}
+
+
+def _confirm_account_zero(
+    *, seconds: int = 45, consecutive_observations: int = 3, poll_seconds: float = 1.0
+) -> dict[str, Any]:
+    """Require repeated whole-account zero observations; one empty listing is insufficient."""
+    confirmations = 0
+    last: dict[str, Any] | None = None
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        last = _account_zero()
+        if last["active_instances"] == 0 and last["active_volumes"] == 0:
+            confirmations += 1
+            if confirmations >= consecutive_observations:
+                return {
+                    **last,
+                    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+                    "consecutive_observations": confirmations,
+                }
+        else:
+            confirmations = 0
+        time.sleep(poll_seconds)
+    raise EphemeralLaunchError(
+        f"terminal Vast account-zero confirmation failed; last={last}"
+    )
 
 
 def _worker_start_command() -> str:
@@ -671,6 +874,8 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             "self_api_key_path": "/run/parallax/self-instance-key",
             "receipt_path": "/opt/parallax/guardian-receipt.json",
             "armed_path": "/opt/parallax/guardian-armed.json",
+            "worker_assignment_path": "/run/parallax/worker-assignment.json",
+            "worker_assignment_ack_path": "/opt/parallax/guardian-assignment-ack.json",
             "discovery_seconds": int(spec["guardian"]["discovery_seconds"]),
             "provider_loading_seconds": int(spec["guardian"]["provider_loading_seconds"]),
             "hard_runtime_seconds": int(spec["guardian"]["worker_hard_runtime_seconds"]),
@@ -722,6 +927,20 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             _create_arguments(role="worker", spec=spec, run_id=run_id),
         )
         worker_id = int(worker_create["new_contract"])
+        _stage_atomic(
+            guardian_ssh,
+            remote=guardian_contract["worker_assignment_path"],
+            content=json.dumps(
+                _frozen_worker_assignment(run_id=run_id, worker_id=worker_id),
+                sort_keys=True,
+            ).encode("utf-8"),
+        )
+        _wait_remote_json_exact(
+            guardian_ssh,
+            guardian_contract["worker_assignment_ack_path"],
+            _expected_guardian_assignment_ack(run_id=run_id, worker_id=worker_id),
+        )
+        _require_guardian_live(guardian_id)
         worker_row = wait_ssh(
             worker_id,
             key_path,
@@ -798,19 +1017,13 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
             seconds=int(spec["result"]["wait_seconds"]),
         )
     finally:
-        _terminal_worker_cleanup(
-            worker_id,
+        cleanup = _finalize_lifecycle(
+            worker_id=worker_id,
+            guardian_id=guardian_id,
             job_released=job_released,
             s3_durable=s3_proof is not None,
         )
-        _destroy_best_effort(guardian_id)
-    deadline = time.monotonic() + 60
-    final = _account_zero()
-    while (final["active_instances"] or final["active_volumes"]) and time.monotonic() < deadline:
-        time.sleep(1)
-        final = _account_zero()
-    if final["active_instances"] or final["active_volumes"]:
-        raise EphemeralLaunchError("terminal Vast account-zero proof failed")
+    final = _confirm_account_zero(seconds=45)
     if terminal is None or terminal_body is None or s3_proof is None:
         raise EphemeralLaunchError("terminal S3 result is absent")
     packet = {
@@ -825,6 +1038,7 @@ def run(root: Path, spec_path: Path) -> dict[str, Any]:
         "s3_safety": s3_safety,
         "guardian_market": guardian_market,
         "worker_market": worker_market,
+        "cleanup": cleanup,
         "guardian_instance_id": guardian_id,
         "worker_instance_id": worker_id,
         "terminal": terminal,

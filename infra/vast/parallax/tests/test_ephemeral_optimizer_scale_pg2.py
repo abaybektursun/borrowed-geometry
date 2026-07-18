@@ -198,6 +198,25 @@ def test_pg2_launcher_builds_the_exact_worker_job_contract() -> None:
     assert job.validate_contract(observed) is observed
 
 
+def test_pg2_launcher_builds_exact_guardian_assignment() -> None:
+    assignment = launch._worker_assignment(run_id="parallax-pg2-test", worker_id=123)
+    assert assignment == {
+        "schema_version": 1,
+        "status": "FROZEN_WORKER_ASSIGNMENT",
+        "run_id": "parallax-pg2-test",
+        "worker_label": "parallax-worker-parallax-pg2-test",
+        "worker_id": 123,
+    }
+    assert launch._worker_assignment_ack(
+        run_id="parallax-pg2-test", worker_id=123
+    ) == {
+        **assignment,
+        "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
+    }
+    with pytest.raises(launch.PG2OptimizerLaunchError, match="assignment identity"):
+        launch._worker_assignment(run_id="parallax-pg2-test", worker_id=0)
+
+
 def test_pg2_launcher_heads_all_sixteen_inputs(monkeypatch) -> None:
     contract = _job_contract()
     rows = [*contract["model"], contract["bundle"], *contract["overlays"]]
@@ -222,12 +241,11 @@ def test_pg2_launcher_heads_all_sixteen_inputs(monkeypatch) -> None:
     assert result["objects"] == 16
 
 
-def test_pg2_frozen_launch_spec_validates_against_exact_implementation() -> None:
-    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
-    assert spec["scope"] == "pg2_supporting_optimizer_scale_microgate"
-    assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
-    assert spec["worker"]["disk_gb"] == 80
-    assert len(spec["inputs"]["model"]) + 1 + len(spec["inputs"]["overlays"]) == 16
+def test_consumed_pg2_v1_refuses_post_incident_implementation_drift() -> None:
+    with pytest.raises(
+        launch.PG2OptimizerLaunchError, match="implementation hash mismatch"
+    ):
+        launch.validate_spec(ROOT, LAUNCH_SPEC)
 
 
 @pytest.mark.parametrize(
@@ -254,7 +272,7 @@ def test_pg2_launch_spec_refuses_scope_retry_storage_input_or_lineage_drift(
 
 
 def test_pg2_paid_execution_requires_a_separate_freeze(tmp_path: Path) -> None:
-    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
+    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
     freeze = tmp_path / "freeze.json"
     freeze.write_text("{}\n", encoding="utf-8")
     with pytest.raises(launch.PG2OptimizerLaunchError, match="paid execution freeze"):

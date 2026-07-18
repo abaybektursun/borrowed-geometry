@@ -213,11 +213,9 @@ def test_job_fails_source_first_before_large_model_hydration(monkeypatch, tmp_pa
     assert not contract_path.exists()
 
 
-def test_frozen_one_shot_launch_spec_validates_against_exact_implementation() -> None:
-    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
-    assert spec["status"] == "FROZEN_ONE_SHOT_BEFORE_H100"
-    assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
-    assert spec["automatic_paid_retry"] is False
+def test_consumed_pg1_optimizer_v3_refuses_post_incident_implementation_drift() -> None:
+    with pytest.raises(launch.OptimizerLaunchError, match="implementation hash mismatch"):
+        launch.validate_spec(ROOT, LAUNCH_SPEC)
 
 
 def test_frozen_optimizer_launch_mode_reaches_exact_worker_argument_builder(monkeypatch) -> None:
@@ -236,7 +234,7 @@ def test_frozen_optimizer_launch_mode_reaches_exact_worker_argument_builder(monk
 
 
 def test_paid_execution_requires_a_separate_exact_freeze(tmp_path: Path) -> None:
-    spec = launch.validate_spec(ROOT, LAUNCH_SPEC)
+    spec = json.loads(LAUNCH_SPEC.read_text(encoding="utf-8"))
     freeze = tmp_path / "freeze.json"
     freeze.write_text("{}\n", encoding="utf-8")
     with pytest.raises(launch.OptimizerLaunchError, match="paid execution freeze"):

@@ -50,13 +50,15 @@ from .ephemeral_s3_launch import (
     _aws_credentials,
     _aws_json,
     _claim,
+    _confirm_account_zero,
     _create_arguments,
-    _destroy_best_effort,
+    _finalize_lifecycle,
     _require_guardian_live,
     _require_initial_zero,
     _stage,
-    _terminal_worker_cleanup,
+    _stage_atomic,
     _wait_remote_file,
+    _wait_remote_json_exact,
     _wait_result,
     _worker_start_command,
     require_s3_safety,
@@ -682,6 +684,26 @@ def _job_contract(
     }
 
 
+def _worker_assignment(*, run_id: str, worker_id: int) -> dict[str, Any]:
+    if worker_id <= 0 or not run_id:
+        raise PG2OptimizerLaunchError("PG2 guardian worker assignment identity is invalid")
+    return {
+        "schema_version": 1,
+        "status": "FROZEN_WORKER_ASSIGNMENT",
+        "run_id": run_id,
+        "worker_label": f"parallax-worker-{run_id}",
+        "worker_id": worker_id,
+    }
+
+
+def _worker_assignment_ack(*, run_id: str, worker_id: int) -> dict[str, Any]:
+    assignment = _worker_assignment(run_id=run_id, worker_id=worker_id)
+    return {
+        **assignment,
+        "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
+    }
+
+
 def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
     spec = validate_spec(root, spec_path)
     validate_execution_freeze(root, spec_path, freeze_path, spec)
@@ -765,6 +787,19 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             _create_arguments(role="worker", spec=spec, run_id=run_id),
         )
         worker_id = int(worker_create["new_contract"])
+        worker_assignment = _worker_assignment(run_id=run_id, worker_id=worker_id)
+        _stage_atomic(
+            guardian_ssh,
+            remote=guardian_contract["worker_assignment_path"],
+            content=json.dumps(worker_assignment, sort_keys=True).encode("utf-8"),
+        )
+        assignment_ack = _worker_assignment_ack(run_id=run_id, worker_id=worker_id)
+        _wait_remote_json_exact(
+            guardian_ssh,
+            guardian_contract["worker_assignment_ack_path"],
+            assignment_ack,
+        )
+        _require_guardian_live(guardian_id)
         worker_row = wait_h100_ssh(
             worker_id,
             key_path,
@@ -853,19 +888,13 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
             seconds=int(spec["result"]["wait_seconds"]),
         )
     finally:
-        cleanup = _terminal_worker_cleanup(
-            worker_id,
+        cleanup = _finalize_lifecycle(
+            worker_id=worker_id,
+            guardian_id=guardian_id,
             job_released=job_released,
             s3_durable=s3_proof is not None,
         )
-        _destroy_best_effort(guardian_id)
-    deadline = time.monotonic() + 90
-    final = _account_zero()
-    while (final["active_instances"] or final["active_volumes"]) and time.monotonic() < deadline:
-        time.sleep(1)
-        final = _account_zero()
-    if final["active_instances"] or final["active_volumes"]:
-        raise PG2OptimizerLaunchError("PG2 optimizer terminal account-zero proof failed")
+    final = _confirm_account_zero(seconds=45)
     if terminal is None or terminal_body is None or s3_proof is None:
         raise PG2OptimizerLaunchError("PG2 optimizer terminal S3 result is absent")
     job_result = terminal.get("job", {}).get("result", {}).get("payload", {})

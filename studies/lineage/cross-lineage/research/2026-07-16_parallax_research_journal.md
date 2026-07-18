@@ -1875,3 +1875,51 @@ and this PG2 train-only microgate. It authorizes no Vast volume, automatic retry
 confirmation evaluation, promotion, primary-chain inference, or scientific claim. Terminal JSON
 must reach exact versioned S3 and pass controller readback before self-destruction; upload failure
 stops the worker instead of burning GPU or discarding the only recovery copy.
+
+## 2026-07-18 11:53 UTC — PG2 v1 VOID before SSH; lifecycle defect contained without science
+
+The one-shot PG2 optimizer attempt is operationally void and scientifically empty. The cheap
+guardian was initially live; the H100 worker was created on machine 142009 at the quoted
+`$1.8888888889/h` and remained in provider `loading`. Before worker SSH, input presigning, contract
+staging, model hydration, task reads, model load, or any optimizer update, the controller's guardian
+health check observed the guardian absent and stopped the launch. There is no PG2 optimizer result
+to interpret: model loads, task/confirmation reads, and training updates are all exactly zero, and
+the terminal S3 key has zero versions and zero delete markers. The consumed v1 claim cannot be
+reused and there is no automatic retry.
+
+The incident audit found a second, independent controller defect during unwinding. Pre-release
+cleanup first consulted one provider listing; that listing transiently returned no row, so cleanup
+mistook the still-billable loading H100 for an already-absent instance and suppressed the destroy
+request. A direct idempotent destroy was then issued and independent Vast queries returned zero
+instances and zero volumes. The exact provider invoice has not posted, so no exact cost is claimed.
+The reason the guardian itself disappeared is not proven because its receipt existed only on the
+destroyed guardian. Label-only discovery failing or timing out before binding the loading worker is
+a mechanism to test, not a causal claim. Freeze v88 turns every paid action off.
+
+## 2026-07-18 12:21 UTC — Cleanup hardened; only a $0.02-ceiling non-H100 proof is frozen
+
+The lifecycle path now binds the exact worker instance ID to the already-live guardian immediately
+after worker creation. Assignment publication is atomic, and the controller cannot proceed merely
+because it can see the file it wrote: the guardian process must publish an exact ID-bound
+acknowledgement. An assigned worker that remains invisible through provider listings stays guarded
+until the bounded loading timeout. Controller guardian liveness requires three confirmed absences,
+not one. Pre-release and post-durability cleanup issue destroy without a preceding listing; a
+released nondurable worker receives stop without that gate. Both actions are reissued until three
+targeted terminal observations land, followed by three whole-account-zero observations. Provider
+native destroy deadmen remain independent backups.
+
+The full lightweight suite is 328/328. Consumed PG1, PG1-pilot, and PG2 launch packets are explicitly
+tested to reject the new implementation hashes rather than being rewritten after execution. A fresh
+zero-create rehearsal then rechecked S3 versioning, encryption, public blocking, an absent claim and
+terminal key, three-observation zero Vast state at both ends, and the exact two-instance create
+construction. The observed cheap candidates were non-H100 GPUs on different machines; both use the
+pinned stock image, 10 GB disposable scratch, direct SSH, and a 300-second destroy deadman. No
+instance, volume, claim, S3 object, model byte, task byte, or GPU operation was created.
+
+Freeze v89 authorizes only that exact live pre-SSH lifecycle proof: one cheapest eligible non-H100
+guardian followed by one cheapest eligible non-H100 worker on another machine, each at or below
+`$0.12/h`. It forbids H100s, models, data, training, inference, Vast volumes, and retries. The loose
+rate-times-deadman ceiling for both instances together is `$0.02`; expected execution is much
+shorter. Its small terminal must be checksum-verified in versioned S3 through literal profile
+`fuelos` in `us-east-1` after both instances are repeatedly confirmed absent. No fresh PG2 H100 is
+authorized by this freeze.

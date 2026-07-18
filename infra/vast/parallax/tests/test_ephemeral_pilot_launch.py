@@ -17,8 +17,13 @@ SPEC = ROOT / (
 )
 
 
-def test_selected_pilot_launch_spec_is_exact_s3_only_and_nonpromotion() -> None:
-    spec = launch.validate_spec(ROOT, SPEC)
+def test_consumed_selected_pilot_refuses_post_incident_implementation_drift() -> None:
+    with pytest.raises(launch.PilotLaunchError, match="implementation guardian hash mismatch"):
+        launch.validate_spec(ROOT, SPEC)
+
+
+def test_selected_pilot_frozen_contract_was_s3_only_and_nonpromotion() -> None:
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
     assert spec["run_id"] == launch.RUN_ID
     assert spec["storage"]["durable_provider"] == "amazon_s3"
     assert spec["storage"]["vast_persistent_volumes"] == "FORBIDDEN"
@@ -53,7 +58,7 @@ def test_program_amendment_supersedes_frozen_spec_volume_clause() -> None:
 
 
 def test_pilot_launch_requires_a_separate_exact_execution_freeze(tmp_path: Path) -> None:
-    spec = launch.validate_spec(ROOT, SPEC)
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
     freeze = tmp_path / "freeze.json"
     freeze.write_text("{}\n", encoding="utf-8")
     with pytest.raises(launch.PilotLaunchError, match="execution freeze"):

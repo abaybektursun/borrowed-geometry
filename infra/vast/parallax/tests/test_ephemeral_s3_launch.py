@@ -1,15 +1,23 @@
 from __future__ import annotations
 
+import json
+import subprocess
 from unittest.mock import patch
 
 import pytest
 
 from infra.vast.parallax.ephemeral_s3_launch import (
     EphemeralLaunchError,
+    _confirm_account_zero,
     _create_arguments,
+    _enforce_instance_nonbillable,
+    _enforce_instances_destroyed,
+    _finalize_lifecycle,
     _require_guardian_live,
     _require_worker_can_still_publish,
+    _stage_atomic,
     _terminal_worker_cleanup,
+    _wait_remote_json_exact,
     _worker_start_command,
     select_cheapest_offer,
 )
@@ -101,9 +109,21 @@ def test_stock_transport_worker_has_no_registry_or_managed_template():
 
 
 def test_controller_fails_worker_bootstrap_if_guardian_disappears():
-    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=None):
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=None
+    ) as show, patch("infra.vast.parallax.ephemeral_s3_launch.time.sleep"):
         with pytest.raises(EphemeralLaunchError, match="guardian is not live"):
             _require_guardian_live(11)
+    assert show.call_count == 3
+
+
+def test_controller_tolerates_one_transient_empty_guardian_listing():
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._show_instance",
+        side_effect=[None, {"actual_status": "running"}],
+    ) as show, patch("infra.vast.parallax.ephemeral_s3_launch.time.sleep"):
+        _require_guardian_live(11)
+    assert show.call_count == 2
 
 
 def test_controller_does_not_wait_for_s3_after_guardian_stops_worker():
@@ -122,21 +142,148 @@ def test_worker_start_creates_runtime_directory_before_shell_redirection():
 
 
 def test_released_nondurable_worker_is_stopped_and_never_destroyed():
-    row = {"actual_status": "running", "intended_status": "running"}
-    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=row), patch(
+    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance") as show, patch(
         "infra.vast.parallax.ephemeral_s3_launch._vast"
     ) as vast:
         packet = _terminal_worker_cleanup(22, job_released=True, s3_durable=False)
     assert packet["action"] == "stop_preserve"
+    show.assert_not_called()
     vast.assert_called_once_with("stop", "instance", "22", check=False)
 
 
 def test_pre_release_or_durable_worker_is_destroyed():
-    row = {"actual_status": "running", "intended_status": "running"}
-    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance", return_value=row), patch(
+    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance") as show, patch(
         "infra.vast.parallax.ephemeral_s3_launch._vast"
     ) as vast:
         first = _terminal_worker_cleanup(22, job_released=False, s3_durable=False)
         second = _terminal_worker_cleanup(23, job_released=True, s3_durable=True)
     assert first["action"] == second["action"] == "destroy"
+    show.assert_not_called()
     assert vast.call_count == 2
+
+
+def test_best_effort_destroy_is_not_suppressed_by_an_empty_listing():
+    with patch("infra.vast.parallax.ephemeral_s3_launch._show_instance") as show, patch(
+        "infra.vast.parallax.ephemeral_s3_launch._vast"
+    ) as vast:
+        from infra.vast.parallax.ephemeral_s3_launch import _destroy_best_effort
+
+        _destroy_best_effort(44)
+    show.assert_not_called()
+    vast.assert_called_once_with("destroy", "instance", "44", check=False)
+
+
+def test_atomic_assignment_stage_never_exposes_a_partial_final_path():
+    completed = subprocess.CompletedProcess([], 0, b"", b"")
+    with patch("infra.vast.parallax.ephemeral_s3_launch._stage") as stage, patch(
+        "infra.vast.parallax.ephemeral_s3_launch._run", return_value=completed
+    ) as run:
+        _stage_atomic(["ssh"], remote="/run/parallax/assignment.json", content=b"{}")
+    stage.assert_called_once_with(
+        ["ssh"],
+        remote="/run/parallax/assignment.json.controller-pending",
+        content=b"{}",
+        mode="0600",
+    )
+    assert run.call_args.args[0][-1] == (
+        "mv -f /run/parallax/assignment.json.controller-pending "
+        "/run/parallax/assignment.json"
+    )
+
+
+def test_controller_requires_guardian_process_ack_not_its_own_assignment_file():
+    expected = {"status": "ACK", "worker_id": 22}
+    completed = subprocess.CompletedProcess([], 0, json.dumps(expected).encode(), b"")
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._run", return_value=completed
+    ) as run:
+        assert _wait_remote_json_exact(["ssh"], "/opt/parallax/ack.json", expected) == expected
+    assert "cat /opt/parallax/ack.json" in run.call_args.args[0][-1]
+
+
+def test_controller_refuses_guardian_ack_identity_drift():
+    completed = subprocess.CompletedProcess([], 0, b'{"worker_id":23}', b"")
+    with patch("infra.vast.parallax.ephemeral_s3_launch._run", return_value=completed):
+        with pytest.raises(EphemeralLaunchError, match="identity drift"):
+            _wait_remote_json_exact(
+                ["ssh"], "/opt/parallax/ack.json", {"worker_id": 22}
+            )
+
+
+def test_cleanup_reissues_destroy_after_transient_false_absence():
+    observations = [
+        None,
+        {"actual_status": "loading"},
+        None,
+        None,
+        None,
+    ]
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._show_instance",
+        side_effect=observations,
+    ), patch("infra.vast.parallax.ephemeral_s3_launch._vast") as vast, patch(
+        "infra.vast.parallax.ephemeral_s3_launch.time.sleep"
+    ):
+        proof = _enforce_instances_destroyed([22], seconds=5)
+    assert proof["status"] == "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    assert proof["reissued_destroy_requests"] == 1
+    vast.assert_called_once_with("destroy", "instance", "22", check=False)
+
+
+def test_released_nondurable_cleanup_reissues_stop_until_nonbillable():
+    observations = [
+        {"actual_status": "running"},
+        {"actual_status": "stopped"},
+        {"actual_status": "stopped"},
+        {"actual_status": "stopped"},
+    ]
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._show_instance",
+        side_effect=observations,
+    ), patch("infra.vast.parallax.ephemeral_s3_launch._vast") as vast, patch(
+        "infra.vast.parallax.ephemeral_s3_launch.time.sleep"
+    ):
+        proof = _enforce_instance_nonbillable(22, seconds=5)
+    assert proof["status"] == "GREEN_WORKER_CONFIRMED_NONBILLABLE"
+    assert proof["reissued_stop_requests"] == 1
+    vast.assert_called_once_with("stop", "instance", "22", check=False)
+
+
+def test_finalizer_proves_pre_release_worker_and_guardian_absent():
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._terminal_worker_cleanup",
+        return_value={"action": "destroy", "reason": "job_not_released"},
+    ) as cleanup, patch(
+        "infra.vast.parallax.ephemeral_s3_launch._destroy_best_effort"
+    ) as destroy, patch(
+        "infra.vast.parallax.ephemeral_s3_launch._enforce_instances_destroyed",
+        return_value={"status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"},
+    ) as enforce:
+        packet = _finalize_lifecycle(
+            worker_id=22,
+            guardian_id=11,
+            job_released=False,
+            s3_durable=False,
+        )
+    cleanup.assert_called_once_with(22, job_released=False, s3_durable=False)
+    destroy.assert_called_once_with(11)
+    enforce.assert_called_once_with([22, 11])
+    assert packet["confirmation"]["status"] == "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+
+
+def test_whole_account_zero_needs_three_consecutive_observations():
+    zero = {
+        "active_instances": 0,
+        "active_volumes": 0,
+        "instance_ids": [],
+        "volume_ids": [],
+    }
+    active = {**zero, "active_instances": 1, "instance_ids": [22]}
+    with patch(
+        "infra.vast.parallax.ephemeral_s3_launch._account_zero",
+        side_effect=[zero, active, zero, zero, zero],
+    ) as account, patch("infra.vast.parallax.ephemeral_s3_launch.time.sleep"):
+        proof = _confirm_account_zero(seconds=5)
+    assert account.call_count == 5
+    assert proof["status"] == "GREEN_ACCOUNT_ZERO_CONFIRMED"
+    assert proof["consecutive_observations"] == 3
