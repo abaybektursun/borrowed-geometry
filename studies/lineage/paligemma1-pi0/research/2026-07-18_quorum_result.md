@@ -42,15 +42,20 @@ method can work); bimodal ⇒ **capability-dependent**.
 | **swap-shell wiring** (install ΔW ≈ donor's CARRY gain) | install **0.785** vs carry **0.765** (rel **2.6%**) |
 | census discriminates (planted-in-Σ ΔW) | energy **1.000**, Q **0.023**, floor **0.024** |
 | energy removal reaches ΔW_off=0 at r=d | removed **1.000** |
-| positive control (injected rank-1) | n* = _pending preflight2_ |
+| **positive control** (injected rank-1, textvqa) | scale 384 → gain −0.143, **n\* = 1 (fired)** — the VOID trap is disarmed |
 | dry-run logic gate | **16/16** |
 
 ## 3. Results
 
 _(Arm-0 census, Arm-1 discovery freeze, the sealed Δn\*, Arm-2, Arm-3 — pending on the fleet.)_
 
-- **R1 (Arm 0, the SPECTER-#5 closer).** _pending_ — the write's energy in Σ vs Q vs the Haar floor at
-  r∈{20,50,350,679}; reproduce CARRY's stiff-band 0.352.
+- **R1 (Arm 0, the SPECTER-#5 closer, 18/18 donors).** The write is ordered **Σ (variance) > Q
+  (curvature) > Haar floor** at every rank (r=20: 0.022 / 0.016 / 0.010; r=679: 0.406 / 0.364 / 0.332),
+  and **Q@679 = 0.364 reproduces CARRY R2's stiff-band 0.352** — the seam is sealed and SPECTER open-Q
+  #5 is answered: fine-tuning writes into the high-variance directions with a curvature tilt. But the
+  tilt is **weak** — Σ is only **2.2× chance** at r=20 and **1.2×** at r=679: **the fine-tune write is
+  nearly isotropic** (CARRY R2's "energy-light" finding, now on both bases). This makes H_redundant the
+  live favourite for the primary *unless function concentrates where energy does not* (CLEAVE-R5).
 - **R2 (the necessary-rank spectrum).** _pending_ — n\*_energy / n\*_random per capability; Δn\*.
 - **R3 (create-vs-inherent, Arm 2).** _pending_ — n\* for the full-FT donor vs its rank-r truncation.
 - **R4 (Arm 3).** _pending_ — which predictor (gradient-concentration / curvature / ‖ΔW‖) separates n\*.
