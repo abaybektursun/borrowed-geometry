@@ -1,0 +1,39 @@
+{
+  "created_utc": "2026-07-18T06:39:45.098079+00:00",
+  "durability_contract": {
+    "bucket": "pg-lineage-769063704696",
+    "key": "parallax/results/parallax-ephemeral-s3-terminal-stock-gate-v2/terminal.json",
+    "post_upload_action": "destroy",
+    "region": "us-east-1",
+    "required_encryption": "AES256",
+    "upload_failure_action": "stop"
+  },
+  "instance_id": 45219836,
+  "job": {
+    "log_tail": "",
+    "result": {
+      "bytes": 178,
+      "payload": {
+        "data_reads": 0,
+        "gpu": "NVIDIA GeForce RTX 2070",
+        "marker": "S3_BEFORE_SELF_DESTROY",
+        "model_reads": 0,
+        "schema_version": 1,
+        "science": false,
+        "status": "GREEN_REHEARSAL_JOB"
+      },
+      "present": true,
+      "sha256": "7e68b00b2b5cec593f05611040b3c64e1e15aae52412a93724de7943dcf4e145"
+    },
+    "result_error": null,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "provider": "vast.ai",
+  "run_id": "parallax-ephemeral-s3-terminal-stock-gate-v2",
+  "schema_version": 1,
+  "stage": "ephemeral_s3_terminal_rehearsal",
+  "started_utc": "2026-07-18T06:39:44.983446+00:00",
+  "status": "GREEN_JOB_TERMINAL",
+  "wall_seconds": 0.11465778085403144
+}

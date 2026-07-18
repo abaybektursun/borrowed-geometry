@@ -1362,3 +1362,23 @@ two cheapest distinct-machine offers are both $0.0561/h. Execution freeze v74 au
 corrected stock transport gate under the same $0.04 ceiling. It is not an automatic retry and cannot
 promote H100 or science; it exists only because the previous run provably never exercised the
 registered transport question.
+
+## 2026-07-18 06:40 UTC — Corrected stock transport GREEN; full cloud terminal order proven
+
+The missing lifecycle boundary is now live-GREEN. The literal-cheapest guardian and worker were
+both $0.0561/h on distinct machines. The worker completed its atomic mechanical result in 0.115
+seconds, uploaded the 1,178-byte terminal JSON to private versioned S3, received the required
+version response, and self-DESTROYed. The guardian observed terminal worker absence and also left.
+The complete lifecycle took 99.28 seconds and independent Vast queries returned zero instances and
+zero volumes.
+
+AWS HEAD and a second full GET of immutable version `BGUs7E9w22iFPBf9X3cqP05Ne1x2acqQ` verified
+AES256, exact length, and SHA-256
+`3bfd583f3acc284b6f3011e0fd85c678f7a15d6b7d8648a5dd3a95dc2d94d419`; the restored bytes are
+identical to the committed terminal payload. The job itself records RTX 2070, zero model reads,
+zero data reads, and `science=false`. No retry occurred.
+
+This promotes only the cloud transport/lifecycle mechanism. It does not retroactively green the
+private science runtime, H100, input hydration, optimizer gate, or any scientific cell. Execution
+freeze v75 therefore returns paid authorization to OFF while the registered PG1 optimizer-scale
+microgate receives a fresh read-only source/data/image/market audit and separate freeze.

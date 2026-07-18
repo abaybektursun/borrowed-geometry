@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX cloud lifecycle live-green after corrected stock transport gate</title>
+  <desc id="desc">Versioned S3 durability, worker self-destroy, different-machine guardian, exact restore, and zero Vast resources are live-proven; H100 science remains locked.</desc>
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06151a"/><stop offset="1" stop-color="#10233a"/></linearGradient>
+    <filter id="s"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-opacity=".32"/></filter>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#62d995"/></marker>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#effaff}.title{font-size:36px;font-weight:800}.head{font-size:25px;font-weight:750}.body{font-size:18px}.small{font-size:15px}.tiny{font-size:13px}.muted{fill:#a6b9c9}.green{fill:#62d995}.amber{fill:#ffc36a}.card{fill:#122a35;stroke:#285165;stroke-width:2}.gcard{fill:#0f3429;stroke:#44c887;stroke-width:2}.lock{fill:#342718;stroke:#e39a3a;stroke-width:2}</style>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg2)"/>
+  <text x="58" y="62" class="title">Cloud terminal lifecycle: LIVE GREEN</text>
+  <text x="58" y="94" class="body muted">Corrected stock transport gate v2 · exact S3 restore audited · 2026-07-18</text>
+
+  <rect x="55" y="125" width="1090" height="250" rx="22" class="card" filter="url(#s)"/>
+  <rect x="85" y="180" width="245" height="125" rx="17" class="gcard"/>
+  <text x="110" y="215" class="small green">DURABLE SYSTEM OF RECORD</text>
+  <text x="110" y="250" class="head">AWS S3</text>
+  <text x="110" y="279" class="small muted">private · versioned · AES256</text>
+  <line x1="330" y1="242" x2="448" y2="242" stroke="#62d995" stroke-width="4" marker-end="url(#a)"/>
+  <text x="352" y="223" class="tiny green">exact inputs</text>
+
+  <rect x="458" y="180" width="285" height="125" rx="17" class="gcard"/>
+  <text x="483" y="215" class="small green">DISPOSABLE VAST WORKER</text>
+  <text x="483" y="250" class="head">RTX 2070 · $0.0561/h</text>
+  <text x="483" y="279" class="small muted">job 0.115 s · ephemeral scratch</text>
+  <line x1="743" y1="242" x2="860" y2="242" stroke="#62d995" stroke-width="4" marker-end="url(#a)"/>
+  <text x="758" y="210" class="tiny green">HTTP 200 + version</text>
+  <text x="773" y="226" class="tiny green">then self-DESTROY</text>
+
+  <rect x="870" y="180" width="245" height="125" rx="17" class="gcard"/>
+  <text x="895" y="215" class="small green">IMMUTABLE RESULT</text>
+  <text x="895" y="250" class="head">1,178 bytes</text>
+  <text x="895" y="279" class="small muted">SHA-256 3bfd…d419</text>
+
+  <rect x="445" y="325" width="315" height="32" rx="14" class="gcard"/>
+  <text x="602" y="347" text-anchor="middle" class="small green">✓ different-machine guardian self-cleans</text>
+
+  <rect x="55" y="405" width="690" height="205" rx="22" class="gcard" filter="url(#s)"/>
+  <text x="85" y="447" class="head green">WHAT IS PROVEN</text>
+  <text x="85" y="485" class="body">✓ Atomic terminal result precedes upload</text>
+  <text x="85" y="517" class="body">✓ S3 version ID precedes worker self-DESTROY</text>
+  <text x="85" y="549" class="body">✓ Independent full GET is byte-identical</text>
+  <text x="85" y="581" class="body">✓ Final Vast state: 0 instances · 0 volumes</text>
+
+  <rect x="775" y="405" width="370" height="205" rx="22" class="lock" filter="url(#s)"/>
+  <text x="805" y="447" class="head amber">WHAT IS STILL LOCKED</text>
+  <text x="805" y="487" class="body">○ Private science runtime</text>
+  <text x="805" y="520" class="body">○ H100 optimizer microgate</text>
+  <text x="805" y="553" class="body">○ Model/data/training reads</text>
+  <text x="805" y="584" class="small muted">Requires separate current audit + freeze</text>
+
+  <rect x="55" y="642" width="1090" height="49" rx="15" class="lock"/>
+  <text x="600" y="674" text-anchor="middle" class="head amber">FREEZE v75 · TRANSPORT GREEN · PAID/H100/SCIENCE OFF</text>
+</svg>

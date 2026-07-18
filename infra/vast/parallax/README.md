@@ -21,16 +21,17 @@ path.
 - A cheap guardian on a different machine is armed before worker creation. Live v2
   evidence proves it remains present through provider loading and independently STOPs
   an over-budget worker; worker/guardian cleanup returned the account to zero.
-- The combined live `S3 HTTP 200 + version ID -> worker self-DESTROY` path has not yet
-  passed: v1 found a guardian liveness race and v2 reached its bootstrap budget before
-  publishing. Both are RED infrastructure rehearsals, not science results.
+- The corrected stock transport gate is live-GREEN: the worker atomically produced its
+  terminal JSON, received S3 HTTP 200 plus immutable version
+  `BGUs7E9w22iFPBf9X3cqP05Ne1x2acqQ`, self-destroyed, and the controller restored that
+  exact version byte-for-byte before proving zero instances and zero volumes.
 - Post-v2 code requires ten clean absent observations, excludes listing errors from
   absence, checks guardian liveness throughout worker bootstrap, starts hard runtime at
   first provider `running`, and stops S3 polling as soon as a worker becomes terminal.
   These final two corrections are unit-tested but not live-promoted.
-- Execution freeze v71 authorizes no paid action, H100, model/data read, training, or
-  science. Any next run requires a separately justified and frozen gate; there is no
-  automatic retry.
+- Execution freeze v75 keeps paid action, H100, model/data reads, training, and science
+  off. Transport is cleared only; the registered PG1 optimizer-scale gate still needs a
+  separate current-source and market audit/freeze. There is no automatic retry.
 
 ## Historical refusal boundary
 
