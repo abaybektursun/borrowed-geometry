@@ -10,7 +10,7 @@ from infra.aws_parallax import pi0_endpoint_metadata_probe as probe
 
 
 ROOT = Path(__file__).resolve().parents[4]
-SPEC_PATH = ROOT / "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v1.json"
+SPEC_PATH = ROOT / "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v2.json"
 
 
 class FakeResponse:

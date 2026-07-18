@@ -21,12 +21,14 @@ PROFILE = "fuelos"
 REGION = "us-east-1"
 BUCKET = "pg-lineage-769063704696"
 RUN_ID = probe.RUN_ID
-SPEC_PATH = Path("studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v1.json")
+SPEC_PATH = Path("studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v2.json")
 PROBE_PATH = Path("infra/aws_parallax/pi0_endpoint_metadata_probe.py")
 USER_DATA_PATH = Path("infra/aws_parallax/pi0_endpoint_metadata_user_data.sh")
 SCHEDULER_ROLE = "arn:aws:iam::769063704696:role/pg-scheduler-role"
 SCHEDULE_NAME = f"parallax-reap-{RUN_ID}"
-PREFIX = f"parallax/metadata-probes/{RUN_ID}"
+PREFIX = f"parallax/cloud-builder/{RUN_ID}"
+INSTANCE_ROLE = "parallax-cloud-builder-role"
+INSTANCE_POLICY = "parallax-cloud-builder"
 
 
 class LaunchError(RuntimeError):
@@ -186,6 +188,15 @@ def validate_spec(root: Path, spec_path: Path) -> tuple[dict[str, Any], list[dic
         "immediate_shutdown_after_upload": True,
     }:
         raise LaunchError("P1 durability contract changed")
+    if spec.get("instance_role_contract") != {
+        "role": INSTANCE_ROLE,
+        "inline_policy": INSTANCE_POLICY,
+        "exact_object_resource": f"arn:aws:s3:::{BUCKET}/parallax/cloud-builder/*",
+        "required_object_actions": ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"],
+        "exact_list_prefix": "parallax/cloud-builder/*",
+        "policy_mutation": False,
+    }:
+        raise LaunchError("P1 instance-role contract changed")
     if spec.get("s3_inventory", {}).get("operation") != "HEAD_only_no_get_object":
         raise LaunchError("P1 S3 inspection is not HEAD-only")
     for label, row in spec.get("bound_artifacts", {}).items():
@@ -240,6 +251,65 @@ def _require_s3_safety() -> dict[str, Any]:
     if algorithm != "AES256":
         raise LaunchError("S3 default encryption changed")
     return {"versioning": "Enabled", "public_access_blocked": True, "encryption": algorithm}
+
+
+def _require_instance_role_prefix() -> dict[str, Any]:
+    """Prove the attached worker role can read/write the exact frozen S3 namespace."""
+
+    response = _aws_json(
+        "iam",
+        "get-role-policy",
+        "--role-name",
+        INSTANCE_ROLE,
+        "--policy-name",
+        INSTANCE_POLICY,
+    )
+    document = response.get("PolicyDocument") if isinstance(response, dict) else None
+    statements = document.get("Statement") if isinstance(document, dict) else None
+    if not isinstance(statements, list):
+        raise LaunchError("instance-role inline policy is absent")
+    object_arn = f"arn:aws:s3:::{BUCKET}/parallax/cloud-builder/*"
+    bucket_arn = f"arn:aws:s3:::{BUCKET}"
+    object_green = False
+    list_green = False
+    for row in statements:
+        if not isinstance(row, dict) or row.get("Effect") != "Allow":
+            continue
+        actions = row.get("Action", [])
+        if isinstance(actions, str):
+            actions = [actions]
+        if row.get("Resource") == object_arn and {
+            "s3:GetObject",
+            "s3:GetObjectVersion",
+            "s3:PutObject",
+        }.issubset(set(actions)):
+            object_green = True
+        prefixes = (
+            row.get("Condition", {})
+            .get("StringLike", {})
+            .get("s3:prefix")
+        )
+        if isinstance(prefixes, str):
+            prefixes = [prefixes]
+        if (
+            row.get("Resource") == bucket_arn
+            and "s3:ListBucket" in actions
+            and isinstance(prefixes, list)
+            and "parallax/cloud-builder/*" in prefixes
+        ):
+            list_green = True
+    if not object_green or not list_green or not PREFIX.startswith("parallax/cloud-builder/"):
+        raise LaunchError("instance role cannot access the exact P1 S3 prefix")
+    return {
+        "role": INSTANCE_ROLE,
+        "inline_policy": INSTANCE_POLICY,
+        "exact_object_resource": object_arn,
+        "required_object_actions": ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"],
+        "exact_list_prefix": "parallax/cloud-builder/*",
+        "probe_prefix": PREFIX,
+        "compatible": True,
+        "policy_mutation": False,
+    }
 
 
 def _prefix_versions() -> dict[str, Any]:
@@ -407,6 +477,7 @@ def no_create(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
     state = _account_state()
     _require_zero(state)
     s3_safety = _require_s3_safety()
+    role_compatibility = _require_instance_role_prefix()
     _require_prefix_never_used()
     s3_inputs = _head_inputs(candidates)
     user_data = _with_rendered_user_data(root, spec_path)
@@ -429,6 +500,7 @@ def no_create(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
             "bash_syntax_green": syntax,
         },
         "s3_safety": s3_safety,
+        "instance_role_prefix_compatibility": role_compatibility,
         "s3_input_inventory": s3_inputs,
         "AWS_EC2_dry_run": "GREEN_DRY_RUN_OPERATION",
         "account_before": state,
@@ -707,6 +779,7 @@ def launch(
     _validate_freeze(root, spec_path, freeze_path)
     _require_zero(_account_state())
     s3_safety = _require_s3_safety()
+    role_compatibility = _require_instance_role_prefix()
     _require_prefix_never_used()
     s3_inputs = _head_inputs(candidates)
     output_dir.mkdir(parents=True)
@@ -745,6 +818,7 @@ def launch(
             "release": release,
             "durable_outputs": durable,
             "s3_safety": s3_safety,
+            "instance_role_prefix_compatibility": role_compatibility,
             "s3_input_inventory": s3_inputs,
             "metadata_result_summary": {
                 "control_repo": result["robot_positive_control"]["canonical_repo"],

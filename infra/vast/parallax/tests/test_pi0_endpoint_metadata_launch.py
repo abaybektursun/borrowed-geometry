@@ -92,6 +92,11 @@ def test_no_create_is_zero_mutation_and_head_only(monkeypatch: pytest.MonkeyPatc
         "_require_s3_safety",
         lambda: {"versioning": "Enabled", "public_access_blocked": True, "encryption": "AES256"},
     )
+    monkeypatch.setattr(
+        launch,
+        "_require_instance_role_prefix",
+        lambda: {"compatible": True, "probe_prefix": launch.PREFIX, "policy_mutation": False},
+    )
     monkeypatch.setattr(launch, "_require_prefix_never_used", lambda: None)
     monkeypatch.setattr(
         launch,
@@ -177,6 +182,58 @@ def test_release_packet_is_exact_and_only_after_external_reaper(monkeypatch: pyt
     assert observed["packet"]["automatic_retry"] is False
 
 
+def test_instance_role_prefix_gate_rejects_the_v1_namespace(monkeypatch: pytest.MonkeyPatch) -> None:
+    policy = {
+        "PolicyDocument": {
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"],
+                    "Resource": (
+                        "arn:aws:s3:::pg-lineage-769063704696/parallax/metadata-probes/*"
+                    ),
+                },
+                {
+                    "Effect": "Allow",
+                    "Action": "s3:ListBucket",
+                    "Resource": "arn:aws:s3:::pg-lineage-769063704696",
+                    "Condition": {"StringLike": {"s3:prefix": "parallax/metadata-probes/*"}},
+                },
+            ]
+        }
+    }
+    monkeypatch.setattr(launch, "_aws_json", lambda *args, **kwargs: policy)
+    with pytest.raises(launch.LaunchError, match="cannot access"):
+        launch._require_instance_role_prefix()
+
+
+def test_instance_role_prefix_gate_accepts_exact_existing_policy_without_mutation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    policy = {
+        "PolicyDocument": {
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"],
+                    "Resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+                },
+                {
+                    "Effect": "Allow",
+                    "Action": "s3:ListBucket",
+                    "Resource": "arn:aws:s3:::pg-lineage-769063704696",
+                    "Condition": {"StringLike": {"s3:prefix": "parallax/cloud-builder/*"}},
+                },
+            ]
+        }
+    }
+    monkeypatch.setattr(launch, "_aws_json", lambda *args, **kwargs: policy)
+    result = launch._require_instance_role_prefix()
+    assert result["compatible"] is True
+    assert result["policy_mutation"] is False
+    assert result["probe_prefix"] == launch.PREFIX
+
+
 def test_launch_orders_reaper_before_release_and_always_returns_account_zero(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -193,6 +250,11 @@ def test_launch_orders_reaper_before_release_and_always_returns_account_zero(
         launch,
         "_require_s3_safety",
         lambda: {"versioning": "Enabled", "public_access_blocked": True, "encryption": "AES256"},
+    )
+    monkeypatch.setattr(
+        launch,
+        "_require_instance_role_prefix",
+        lambda: {"compatible": True, "probe_prefix": launch.PREFIX, "policy_mutation": False},
     )
     monkeypatch.setattr(launch, "_require_prefix_never_used", lambda: None)
     monkeypatch.setattr(

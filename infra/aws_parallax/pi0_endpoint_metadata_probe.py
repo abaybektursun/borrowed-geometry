@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Mapping, Protocol
 
 
-RUN_ID = "parallax-pi0-endpoint-metadata-p1-v1"
+RUN_ID = "parallax-pi0-endpoint-metadata-p1-v2"
 LEROBOT_COMMIT = "3f2179f3b69708b6ad009b2e7685dd9d05269ee1"
 REDIRECT_CODES = {301, 302, 303, 307, 308}
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
