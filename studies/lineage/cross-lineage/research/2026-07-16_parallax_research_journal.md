@@ -2346,3 +2346,43 @@ model/data/container/archive bytes. The current S3 planning allocation is 1 TB; 
 Freeze v105 keeps all paid action OFF. Vast is independently zero instances and zero volumes. The
 next work remains no-GPU: freeze and attack a token-prior-canceling image-conditioned metric using
 the already banked PG2 snapshots.
+
+## 2026-07-18 17:25 UTC — Image learning survives token-prior cancellation, but acquisition depends on the codebook
+
+The no-GPU instrument is now frozen for future held-out use. For each checkpoint it forms the exact
+3×3 semantic-class × output-token mean summed-log-likelihood table, double-centers rows and columns,
+scores the mapped cells, and differences final from fused base. This removes additive class
+difficulty, additive A/B/C preference, and fixed base codebook affinity. Its synthetic attacks prove
+that pure row shifts, pure token shifts, and their combination create exactly zero gain; a bad
+semantic or codebook cannot hide behind a positive mean; unequal lengths, missing candidates, item
+drift, mapping drift, and nonfinite values void. The omnibus gate also requires a positive paired
+bootstrap lower endpoint and a balanced image-label permutation `p≤0.05`. Focused tests are 11/11
+and the complete suite is 423/423.
+
+The registration boundary is deliberately explicit: the PG2 V3 candidate rows and an exploratory
+centering diagnostic were seen before this freeze. Its replay is therefore post-hoc instrument
+discovery only. The first replay adapter looked for the banked run ID in the control block rather
+than the artifact manifest and stopped before scoring or writing output. V106 remains preserved;
+the scientific metric did not change. A terminal-schema plant caught the corrected path, V107 bound
+the repaired adapter, and all paid/cloud action stayed zero.
+
+The exact replay finds a real aggregate image-conditioned association gain after token-prior
+cancellation: `ΔS=+0.059944`, paired bootstrap 95% `[+0.044339,+0.076174]`, and `p=0.0001` under
+9,999 balanced semantic-label permutations. Angular leaf spot, bean rust, and healthy are all
+positive (`+0.056630`, `+0.021931`, `+0.101271`). The raw interface's semantic negative was thus
+largely output-token identity, not absence of visual learning.
+
+The honest red moves one level deeper. Cycle 0 loses `−0.040556`, while cycles 1 and 2 gain
+`+0.116501` and `+0.103888`; the frozen post-hoc verdict is `RED_CODEBOOK_NONUNIFORM`. Yet cycle 0
+also starts far ahead. Absolute interaction scores move from `[+0.128988,−0.051511,−0.050537]` to
+`[+0.088432,+0.064990,+0.053351]`, compressing the codebook span from `0.180499` to `0.035081`, or
+`80.56%`. The new discovery hypothesis is normalization: fine-tuning may improve mappings the fused
+base does not naturally parse while partially eroding the already-favored mapping. With three
+already-seen PG2 rotations, this remains separable neither from mean reversion nor ceiling effects.
+
+The registered PG2 verdict stays `RED_SEMANTIC_NONUNIFORM`; no rescue, confirmation, promotion, G3,
+seed 29, or PG1→PG2 causal chain appears. PG1 was not run and its primary-lineage state is unchanged.
+The machine audit is
+`results/parallax_training_interface_control_pg2_v3/interaction_metric_audit_v1.json`; the result
+memo is `research/2026-07-18_parallax_interface_interaction_result.md`; the teaching view is
+`visuals/parallax_pg2_token_prior_invariant_interaction_v1.svg`.

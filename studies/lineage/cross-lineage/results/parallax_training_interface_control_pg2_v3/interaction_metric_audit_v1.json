@@ -1,0 +1,485 @@
+{
+  "bound_inputs": {
+    "metric_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_interface_interaction_metric_v1.yaml",
+      "sha256": "5bffe282c29def40828add88b7d2158fd8a41f3e16b166e02e641bbae3bcf608"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/terminal.json",
+      "sha256": "0b7ac2bd953901dd6743faa6b83d15627e085b8b18817085eb77dcbf4d46754b"
+    }
+  },
+  "claim_boundary": {
+    "existing_pg2_confirmation": "forbidden",
+    "existing_pg2_promotion": "forbidden",
+    "fresh_future_use_requires_unseen_frozen_source": true,
+    "pg1_state": "unchanged_not_run_in_this_control",
+    "single_pg1_pg2_causal_chain": false
+  },
+  "created_utc": "2026-07-18T17:19:28.942688+00:00",
+  "frozen_metric_replay": {
+    "bootstrap": {
+      "confidence_level": 0.95,
+      "lower": 0.044339352894436294,
+      "median": 0.05978511039305619,
+      "method": "paired_stratified_nonparametric_percentile",
+      "replicates": 10000,
+      "seed": 20260718,
+      "upper": 0.07617437088241186
+    },
+    "codebooks": [
+      {
+        "base": {
+          "double_centered": {
+            "angular_leaf_spot": {
+              "A": 0.19326564007335278,
+              "B": 0.10994542472892377,
+              "C": -0.30321106480227566
+            },
+            "bean_rust": {
+              "A": 0.05688111318482303,
+              "B": -0.08319632874594785,
+              "C": 0.026315215561124816
+            },
+            "healthy": {
+              "A": -0.2501467532581749,
+              "B": -0.026749095982975035,
+              "C": 0.27689584924115085
+            }
+          },
+          "mapped_interaction_by_semantic": {
+            "angular_leaf_spot": 0.19326564007335278,
+            "bean_rust": -0.08319632874594785,
+            "healthy": 0.27689584924115085
+          },
+          "mapped_interaction_score": 0.12898838685618527,
+          "matrix": {
+            "angular_leaf_spot": {
+              "A": -2.1994792222976685,
+              "B": -1.6522075086832047,
+              "C": -2.9994787871837616
+            },
+            "bean_rust": {
+              "A": -2.1767924278974533,
+              "B": -1.6862779408693314,
+              "C": -2.510881185531616
+            },
+            "healthy": {
+              "A": -2.4670315980911255,
+              "B": -1.6130420118570328,
+              "C": -2.2435118556022644
+            }
+          }
+        },
+        "class_size": 8,
+        "codebook_id": "cycle_0",
+        "final": {
+          "double_centered": {
+            "angular_leaf_spot": {
+              "A": 0.08563932610882663,
+              "B": 0.07762163711918735,
+              "C": -0.16326096322801353
+            },
+            "bean_rust": {
+              "A": 0.10653193626138902,
+              "B": -0.0450682159927156,
+              "C": -0.061463720268673194
+            },
+            "healthy": {
+              "A": -0.19217126237021542,
+              "B": -0.03255342112647153,
+              "C": 0.2247246834966874
+            }
+          },
+          "mapped_interaction_by_semantic": {
+            "angular_leaf_spot": 0.08563932610882663,
+            "bean_rust": -0.0450682159927156,
+            "healthy": 0.2247246834966874
+          },
+          "mapped_interaction_score": 0.08843193120426614,
+          "matrix": {
+            "angular_leaf_spot": {
+              "A": -1.238507091999054,
+              "B": -1.1407351940870285,
+              "C": -1.4174416363239288
+            },
+            "bean_rust": {
+              "A": -1.193235158920288,
+              "B": -1.239045724272728,
+              "C": -1.291265070438385
+            },
+            "healthy": {
+              "A": -1.5137209296226501,
+              "B": -1.2483135014772415,
+              "C": -1.026859238743782
+            }
+          }
+        },
+        "interaction_gain": -0.040556455651919135,
+        "interaction_gain_by_semantic": {
+          "angular_leaf_spot": -0.10762631396452615,
+          "bean_rust": 0.038128112753232246,
+          "healthy": -0.052171165744463455
+        },
+        "mapping": {
+          "angular_leaf_spot": "A",
+          "bean_rust": "B",
+          "healthy": "C"
+        },
+        "suffix_tokens": 2
+      },
+      {
+        "base": {
+          "double_centered": {
+            "angular_leaf_spot": {
+              "A": 0.14367509716086913,
+              "B": 0.03384665482574034,
+              "C": -0.17752175198660947
+            },
+            "bean_rust": {
+              "A": 0.028085349334610488,
+              "B": -0.011466400490867112,
+              "C": -0.016618948843744263
+            },
+            "healthy": {
+              "A": -0.17176044649548006,
+              "B": -0.022380254334873673,
+              "C": 0.19414070083035373
+            }
+          },
+          "mapped_interaction_by_semantic": {
+            "angular_leaf_spot": 0.03384665482574034,
+            "bean_rust": -0.016618948843744263,
+            "healthy": -0.17176044649548006
+          },
+          "mapped_interaction_score": -0.05151091350449466,
+          "matrix": {
+            "angular_leaf_spot": {
+              "A": -2.177513137459755,
+              "B": -1.8657099902629852,
+              "C": -2.3799959868192673
+            },
+            "bean_rust": {
+              "A": -2.217891186475754,
+              "B": -1.8358113467693329,
+              "C": -2.1438814848661423
+            },
+            "healthy": {
+              "A": -2.4511051177978516,
+              "B": -1.8800933361053467,
+              "C": -1.9664899706840515
+            }
+          }
+        },
+        "class_size": 8,
+        "codebook_id": "cycle_1",
+        "final": {
+          "double_centered": {
+            "angular_leaf_spot": {
+              "A": -0.13610572450690794,
+              "B": 0.09551432397630477,
+              "C": 0.04059140053060317
+            },
+            "bean_rust": {
+              "A": 0.02862364964352726,
+              "B": -0.020596683853202347,
+              "C": -0.008026965790324692
+            },
+            "healthy": {
+              "A": 0.1074820748633809,
+              "B": -0.07491764012310242,
+              "C": -0.03256443474027848
+            }
+          },
+          "mapped_interaction_by_semantic": {
+            "angular_leaf_spot": 0.09551432397630477,
+            "bean_rust": -0.008026965790324692,
+            "healthy": 0.1074820748633809
+          },
+          "mapped_interaction_score": 0.06498981101645367,
+          "matrix": {
+            "angular_leaf_spot": {
+              "A": -1.6245988309383392,
+              "B": -1.1559633314609528,
+              "C": -1.0728043541312218
+            },
+            "bean_rust": {
+              "A": -1.422795221209526,
+              "B": -1.235000103712082,
+              "C": -1.0843484848737717
+            },
+            "healthy": {
+              "A": -1.3514028787612915,
+              "B": -1.296787142753601,
+              "C": -1.1163520365953445
+            }
+          }
+        },
+        "interaction_gain": 0.11650072452094833,
+        "interaction_gain_by_semantic": {
+          "angular_leaf_spot": 0.06166766915056443,
+          "bean_rust": 0.008591983053419572,
+          "healthy": 0.27924252135886096
+        },
+        "mapping": {
+          "angular_leaf_spot": "B",
+          "bean_rust": "C",
+          "healthy": "A"
+        },
+        "suffix_tokens": 2
+      },
+      {
+        "base": {
+          "double_centered": {
+            "angular_leaf_spot": {
+              "A": 0.12190854880544899,
+              "B": 0.06043779684437656,
+              "C": -0.1823463456498251
+            },
+            "bean_rust": {
+              "A": 0.044531443052822084,
+              "B": -0.046641137864854354,
+              "C": 0.002109694812032714
+            },
+            "healthy": {
+              "A": -0.1664399918582704,
+              "B": -0.013796658979521759,
+              "C": 0.1802366508377924
+            }
+          },
+          "mapped_interaction_by_semantic": {
+            "angular_leaf_spot": -0.1823463456498251,
+            "bean_rust": 0.044531443052822084,
+            "healthy": -0.013796658979521759
+          },
+          "mapped_interaction_score": -0.050537187192174926,
+          "matrix": {
+            "angular_leaf_spot": {
+              "A": -2.3145710825920105,
+              "B": -1.6239066570997238,
+              "C": -2.2885967940092087
+            },
+            "bean_rust": {
+              "A": -2.3003167510032654,
+              "B": -1.6393541544675827,
+              "C": -2.0125093162059784
+            },
+            "healthy": {
+              "A": -2.503122955560684,
+              "B": -1.5983444452285767,
+              "C": -1.8262171298265457
+            }
+          }
+        },
+        "class_size": 8,
+        "codebook_id": "cycle_2",
+        "final": {
+          "double_centered": {
+            "angular_leaf_spot": {
+              "A": -0.018538634810182586,
+              "B": -0.014964084658357635,
+              "C": 0.033502719468540665
+            },
+            "bean_rust": {
+              "A": 0.06360432174470709,
+              "B": -0.04798165294859125,
+              "C": -0.015622668796115402
+            },
+            "healthy": {
+              "A": -0.04506568693452406,
+              "B": 0.06294573760694933,
+              "C": -0.017880050672425263
+            }
+          },
+          "mapped_interaction_by_semantic": {
+            "angular_leaf_spot": 0.033502719468540665,
+            "bean_rust": 0.06360432174470709,
+            "healthy": 0.06294573760694933
+          },
+          "mapped_interaction_score": 0.053350926273399026,
+          "matrix": {
+            "angular_leaf_spot": {
+              "A": -1.488671436905861,
+              "B": -1.2711042165756226,
+              "C": -1.0422599017620087
+            },
+            "bean_rust": {
+              "A": -1.3836890310049057,
+              "B": -1.2812823355197906,
+              "C": -1.0685458406805992
+            },
+            "healthy": {
+              "A": -1.5125359147787094,
+              "B": -1.1905318200588226,
+              "C": -1.0909800976514816
+            }
+          }
+        },
+        "interaction_gain": 0.10388811346557394,
+        "interaction_gain_by_semantic": {
+          "angular_leaf_spot": 0.21584906511836577,
+          "bean_rust": 0.01907287869188501,
+          "healthy": 0.07674239658647108
+        },
+        "mapping": {
+          "angular_leaf_spot": "C",
+          "bean_rust": "A",
+          "healthy": "B"
+        },
+        "suffix_tokens": 2
+      }
+    ],
+    "formula": "I_ct=M_ct-rowmean_c-colmean_t+grandmean; S=mean_c(I_c,m(c)); gain=S_final-S_base",
+    "gates": {
+      "bootstrap_lower_strictly_positive": true,
+      "every_codebook_gain_strictly_positive": false,
+      "every_semantic_gain_strictly_positive": true,
+      "image_label_permutation_p_at_most_0_05": true
+    },
+    "invariances": [
+      "additive_semantic_class_difficulty",
+      "additive_output_token_prior",
+      "fixed_base_codebook_affinity_via_final_minus_base"
+    ],
+    "mapping_marginalized_interaction_gain": 0.05994412744486771,
+    "mapping_marginalized_semantic_interaction_gains": {
+      "angular_leaf_spot": 0.05663014010146802,
+      "bean_rust": 0.021930991499512276,
+      "healthy": 0.10127125073362286
+    },
+    "metric_id": "token_prior_invariant_association_v1",
+    "permutation_test": {
+      "maximum_p_value": 0.05,
+      "method": "shared_balanced_semantic_label_permutation_one_sided",
+      "null_95th_percentile": 0.024201886217903243,
+      "null_median": -0.0001845315650656279,
+      "p_value": 0.0001,
+      "permutations_at_least_observed": 0,
+      "replicates": 9999,
+      "seed": 20260719
+    },
+    "schema_version": 1,
+    "score_field": "log_likelihood_sum",
+    "verdict": "RED_CODEBOOK_NONUNIFORM"
+  },
+  "interpretation": "global output-token priors are canceled, but the learned association remains codebook-nonuniform; one rotation reverses rather than merely shrinking",
+  "lineage": "SigLIP_plus_Gemma2_to_PaliGemma2_supporting",
+  "paid_action": false,
+  "program": "parallax",
+  "registered_result_preserved": {
+    "mapping_marginalized_probability_gain": 0.024399943324945328,
+    "promotion_eligible": false,
+    "verdict": "RED_SEMANTIC_NONUNIFORM"
+  },
+  "registration_status": "EXPLORATORY_INSTRUMENT_AUDIT_NOT_CONFIRMATION_OR_RESCUE",
+  "run_id": "parallax-pg2-interface-control-s3-v3",
+  "schema_version": 1,
+  "status": "DISCOVERY_POSTHOC_RED_CODEBOOK_NONUNIFORM",
+  "trajectories": [
+    {
+      "codebook_id": "cycle_0",
+      "trajectory": [
+        {
+          "interaction_gain_from_base": 0.0,
+          "mapped_interaction_score": 0.12898838685618527,
+          "step": 0
+        },
+        {
+          "interaction_gain_from_base": -0.008115763465563683,
+          "mapped_interaction_score": 0.12087262339062159,
+          "step": 1
+        },
+        {
+          "interaction_gain_from_base": -0.03152478569083762,
+          "mapped_interaction_score": 0.09746360116534765,
+          "step": 2
+        },
+        {
+          "interaction_gain_from_base": -0.06298396488030768,
+          "mapped_interaction_score": 0.0660044219758776,
+          "step": 4
+        },
+        {
+          "interaction_gain_from_base": -0.068735828002294,
+          "mapped_interaction_score": 0.06025255885389128,
+          "step": 8
+        },
+        {
+          "interaction_gain_from_base": -0.040556455651919135,
+          "mapped_interaction_score": 0.08843193120426614,
+          "step": 16
+        }
+      ]
+    },
+    {
+      "codebook_id": "cycle_1",
+      "trajectory": [
+        {
+          "interaction_gain_from_base": 0.0,
+          "mapped_interaction_score": -0.05151091350449466,
+          "step": 0
+        },
+        {
+          "interaction_gain_from_base": 0.027138567633099003,
+          "mapped_interaction_score": -0.024372345871395657,
+          "step": 1
+        },
+        {
+          "interaction_gain_from_base": 0.03308420711093496,
+          "mapped_interaction_score": -0.0184267063935597,
+          "step": 2
+        },
+        {
+          "interaction_gain_from_base": 0.05627901355425532,
+          "mapped_interaction_score": 0.004768100049760656,
+          "step": 4
+        },
+        {
+          "interaction_gain_from_base": 0.0609151803784902,
+          "mapped_interaction_score": 0.009404266873995537,
+          "step": 8
+        },
+        {
+          "interaction_gain_from_base": 0.11650072452094833,
+          "mapped_interaction_score": 0.06498981101645367,
+          "step": 16
+        }
+      ]
+    },
+    {
+      "codebook_id": "cycle_2",
+      "trajectory": [
+        {
+          "interaction_gain_from_base": 0.0,
+          "mapped_interaction_score": -0.050537187192174926,
+          "step": 0
+        },
+        {
+          "interaction_gain_from_base": 0.01515957713127114,
+          "mapped_interaction_score": -0.035377610060903786,
+          "step": 1
+        },
+        {
+          "interaction_gain_from_base": 0.042666819360521004,
+          "mapped_interaction_score": -0.00787036783165392,
+          "step": 2
+        },
+        {
+          "interaction_gain_from_base": 0.07823349369896755,
+          "mapped_interaction_score": 0.02769630650679263,
+          "step": 4
+        },
+        {
+          "interaction_gain_from_base": 0.10153952240943895,
+          "mapped_interaction_score": 0.051002335217264015,
+          "step": 8
+        },
+        {
+          "interaction_gain_from_base": 0.10388811346557394,
+          "mapped_interaction_score": 0.053350926273399026,
+          "step": 16
+        }
+      ]
+    }
+  ]
+}

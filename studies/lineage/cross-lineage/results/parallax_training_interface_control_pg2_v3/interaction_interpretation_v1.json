@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:24:00Z",
+  "program": "parallax",
+  "status": "DISCOVERY_POSTHOC_IMAGE_SIGNAL_WITH_CODEBOOK_DEPENDENT_ACQUISITION",
+  "source_audit": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/interaction_metric_audit_v1.json",
+    "sha256": "6c8f9b44acfa274db2316dc32f9576cd3937228014c8aae8adc125642a2a8df8"
+  },
+  "teaching_visual": {
+    "path": "studies/lineage/cross-lineage/visuals/parallax_pg2_token_prior_invariant_interaction_v1.svg",
+    "sha256": "d4caf7d75cc11a0b488d3c039234c3d0b4d6d5d22ea4b1e87a0ab9fb5330cc80"
+  },
+  "primary_result": {
+    "mapping_marginalized_interaction_gain": 0.05994412744486771,
+    "bootstrap_95": [0.044339352894436294, 0.07617437088241186],
+    "balanced_semantic_label_permutation_p": 0.0001,
+    "permutations_at_least_observed": 0,
+    "permutation_replicates": 9999
+  },
+  "semantic_interaction_gains": {
+    "angular_leaf_spot": 0.05663014010146802,
+    "bean_rust": 0.021930991499512276,
+    "healthy": 0.10127125073362286
+  },
+  "codebook_learning_gains": {
+    "cycle_0": -0.040556455651919135,
+    "cycle_1": 0.11650072452094833,
+    "cycle_2": 0.10388811346557394
+  },
+  "absolute_interaction_normalization_diagnostic": {
+    "base_scores": {
+      "cycle_0": 0.12898838685618527,
+      "cycle_1": -0.05151091350449466,
+      "cycle_2": -0.050537187192174926
+    },
+    "final_scores": {
+      "cycle_0": 0.08843193120426614,
+      "cycle_1": 0.06498981101645367,
+      "cycle_2": 0.053350926273399026
+    },
+    "base_span": 0.18049930036067993,
+    "final_span": 0.03508100493086711,
+    "span_reduction_fraction": 0.8056446487007594,
+    "status": "NEW_POSTHOC_CONVERGENCE_HYPOTHESIS_REQUIRES_FRESH_TEST"
+  },
+  "adjudication": {
+    "frozen_posthoc_metric_verdict": "RED_CODEBOOK_NONUNIFORM",
+    "registered_pg2_verdict_preserved": "RED_SEMANTIC_NONUNIFORM",
+    "existing_pg2_confirmation_or_rescue": false,
+    "promotion_eligible": false
+  },
+  "lineage_boundary": {
+    "pg2": "supporting_model_mechanism_and_boundary_only",
+    "pg1": "not_run_primary_within_lineage_state_unchanged",
+    "single_cross_generation_causal_chain": false
+  },
+  "paid_action": false
+}
