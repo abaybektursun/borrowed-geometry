@@ -2281,3 +2281,39 @@ totaling `6,112,197,829` bytes. Focused tests are `43/43`; the full suite is `40
 remained zero and zero mutation occurred. Scientific files remain byte-identical. Freeze v103
 authorizes only the source-closed fresh V3 identity under the unchanged S3-only, processor-first,
 phase-aware, no-retry, PG2-supporting boundary.
+
+## 2026-07-18 16:35 UTC — Equal length passes; token identity kills the PG2 gate
+
+The V3 execution is mechanically green and scientifically red. The actual PG2 processor proved A,
+B, and C are each exactly two suffix tokens in every frozen context before either weight shard was
+downloaded. All 21 source artifacts resolved exactly; the same seed-17 images, schedule, learning
+rate, 16 updates, per-example suffix-loss reduction, and fused-base reset ran across the three
+cyclic codebooks. The registered mapping-marginalized probability gain is `+0.02440`, and all three
+objectives moved, but bean rust is `-0.00556` after mapping marginalization. The frozen verdict is
+therefore `RED_SEMANTIC_NONUNIFORM`, exactly as specified rather than promoted from the aggregate.
+
+The rotation reveals the confound more sharply than a generic red. In cycle 0 bean rust maps to B
+and loses `-0.14977`; in cycle 1 angular leaf spot maps to B and loses `-0.05956`; in cycle 2 healthy
+maps to B and loses `-0.09836`. Averaged across rotations, A gains `+0.05252`, B loses `-0.10256`,
+and C gains `+0.12324`. B begins as the dominant answer—91.7% mean class accuracy—then the default
+swings toward C, which ends at 79.2%. Equal length removed the original suffix-count problem, but
+answer-token identity and codebook interaction still dominate enough to make task range unsafe.
+
+A deliberately post-hoc token-bias-canceling diagnostic does not rescue the registration. After
+subtracting each token's global mean log likelihood within codebook and snapshot, cycles 1 and 2
+improve while cycle 0 worsens. That is useful instrument diagnosis, not confirmation. The original
+PG2 seed-17 range result remains VOID for a clean shared-range claim; under this admissible PG2
+recipe the supporting gate is dead. PG1 was not run and its primary lineage remains unchanged. No
+single PG1→PG2 causal chain, G3, seed 29, confirmation read, or promotion is licensed.
+
+The lifecycle itself closed cleanly. The exact 1,515,048,960-byte archive is AES256, versioned S3
+object `X481v7DAQUWKEqlTDY78uC5e45fSTy8K` with full-object SHA-256
+`76ce7fb259d9cd08129910e1f3156e3c601e694f55c87c7f58a7cc1a9ea781d0`; an independent version-pinned
+checksum HEAD matches. The terminal is S3 version `w2BNw63c475_1KjAV6gsBcMhRTr8WBAm`. Only after
+both durability gates did the controller destroy worker `45246271` and guardian `45246249`; three
+known-instance absences and an independent account check show zero instances and zero volumes.
+Launcher wall time was 628.9 seconds; the conservative listed-rate upper bound is `$0.3871` while
+the exact provider invoice remains pending. Freeze v104 returns every paid action OFF. The next
+work is no-GPU metric design and confound planting from the already banked snapshots. The audit is
+`results/parallax_training_interface_control_pg2_v3/token_identity_audit.json`; the teaching view
+is `visuals/parallax_pg2_interface_token_identity_v1.svg`.

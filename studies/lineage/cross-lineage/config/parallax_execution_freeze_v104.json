@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:35:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_PG2_INTERFACE_RED_ALL_PAID_ACTION_OFF",
+  "scope": "PG2_EQUAL_TOKEN_CONTROL_BANKED_TOKEN_IDENTITY_NONUNIFORM_NO_PG1",
+  "run_id": "parallax-pg2-interface-control-s3-v3",
+  "supersedes_for_execution": "parallax_execution_freeze_v103.json",
+  "prior_one_shot_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v103.json",
+    "sha256": "be3145f2d6c4cf9f33a867752f4667affcebe230f305d566b6cb279629da2522",
+    "status": "FROZEN_ONE_SHOT_PG2_INTERFACE_CONTROL_AFTER_NO_CREATE_GREEN"
+  },
+  "scientific_adjudication": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/token_identity_audit.json",
+    "sha256": "b9b0e227af0842e0560ea7504314d9bf19db62a6ff1f0bbec6d91394d964822c",
+    "status": "RED_INTERFACE_TOKEN_IDENTITY_NONUNIFORM_NO_PG1"
+  },
+  "teaching_visual": {
+    "path": "studies/lineage/cross-lineage/visuals/parallax_pg2_interface_token_identity_v1.svg",
+    "sha256": "24fcfa53d8f0fac809391454153fcfe6c744b86067bba4d4e287f5f8efa7e077"
+  },
+  "durable_evidence": {
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/receipt.json",
+      "sha256": "2e41e4bdf192a63c4a98dbfbb57720971283d5382ca3f89427e682ffd2ad8633"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/terminal.json",
+      "sha256": "0b7ac2bd953901dd6743faa6b83d15627e085b8b18817085eb77dcbf4d46754b"
+    },
+    "artifact_s3": {
+      "bucket": "pg-lineage-769063704696",
+      "key": "parallax/results/parallax-pg2-interface-control-s3-v3/artifacts.tar",
+      "version_id": "X481v7DAQUWKEqlTDY78uC5e45fSTy8K",
+      "bytes": 1515048960,
+      "sha256": "76ce7fb259d9cd08129910e1f3156e3c601e694f55c87c7f58a7cc1a9ea781d0",
+      "independent_checksum_head": "GREEN_EXACT",
+      "server_side_encryption": "AES256"
+    },
+    "terminal_s3": {
+      "bucket": "pg-lineage-769063704696",
+      "key": "parallax/results/parallax-pg2-interface-control-s3-v3/terminal.json",
+      "version_id": "w2BNw63c475_1KjAV6gsBcMhRTr8WBAm",
+      "bytes": 1166317,
+      "sha256": "0b7ac2bd953901dd6743faa6b83d15627e085b8b18817085eb77dcbf4d46754b",
+      "independent_size_head": "GREEN_EXACT",
+      "server_side_encryption": "AES256"
+    }
+  },
+  "state": {
+    "pg2_interface_control": "RED_SEMANTIC_NONUNIFORM",
+    "label_length_confound": "RESOLVED_EQUAL_TWO_SUFFIX_TOKENS",
+    "token_identity_confound": "ACTIVE_NEGATIVE_CLASS_FOLLOWS_B",
+    "mapping_marginalized_probability_gain": 0.024399943324945328,
+    "mapping_marginalized_bean_rust_gain": -0.0055579211675209255,
+    "clean_shared_bean_range_under_this_admissible_pg2_recipe": "DEAD",
+    "original_pg2_seed17_range_result": "REMAINS_VOID_FOR_CLEAN_SHARED_RANGE",
+    "pg1_interface_control": "NOT_RUN_FORBIDDEN_BY_STAGED_STOP_RULE",
+    "pg1_primary_lineage": "UNCHANGED",
+    "single_pg1_pg2_causal_chain": false,
+    "G3": "NOT_GREEN",
+    "seed29": "FORBIDDEN",
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "vast_persistent_volumes": 0,
+    "automatic_retry": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "PG2": false,
+    "PG1": false,
+    "G3": false,
+    "seed29": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "permitted_unpaid_work": [
+    "audit the existing six checkpoint curves from the banked terminal packet",
+    "freeze a token_prior_canceling image_conditioned association statistic",
+    "plant global_token_bias and semantic_mapping_swap confounds",
+    "write a fresh scientific spec and no_create rehearsal without model_data_or_archive_downloads_to_the_laptop"
+  ],
+  "required_before_any_fresh_paid_action": [
+    "new scientific question that cannot be answered from the banked snapshots",
+    "pre_registered token_prior_canceling statistic",
+    "actual adjudicator plants for global token bias and mapping sensitivity",
+    "full regression and fresh zero_create rehearsal",
+    "fresh one_shot identity and execution freeze"
+  ],
+  "storage": {
+    "sole_durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "vast_persistent_storage": "FORBIDDEN",
+    "laptop_model_data_container_or_archive_bytes": "FORBIDDEN",
+    "recurring_vast_storage": 0
+  },
+  "cost": {
+    "vast_invoice_state": "PENDING_PROVIDER_POSTING",
+    "exact_vast_total_usd": null,
+    "quoted_rate_launcher_wall_upper_bound_usd": 0.38705324588445383,
+    "claim": "NO_EXACT_TOTAL_UNTIL_PROVIDER_INVOICE_POSTS"
+  },
+  "forbidden": [
+    "reuse_v3_identity",
+    "automatic_paid_retry",
+    "any_vast_persistent_volume",
+    "pg1_follow_on_from_this_red_gate",
+    "seed29",
+    "G3",
+    "confirmation_read",
+    "promotion",
+    "single_pg1_pg2_causal_chain"
+  ],
+  "claim_boundary": "PG2_EQUAL_TOKEN_SUPPORTING_CONTROL_RED_ALL_PAID_ACTION_OFF_PRIMARY_PG1_UNCHANGED"
+}
