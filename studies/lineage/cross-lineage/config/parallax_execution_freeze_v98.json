@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:45:02Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_PG2_SEED17_LABEL_LENGTH_CONFOUND_ALL_PAID_ACTION_OFF",
+  "scope": "PG2_seed17_registered_mechanical_result_banked_shared_range_void",
+  "run_id": "parallax-pg2-seed17-range-s3-v2",
+  "supersedes_for_execution": "parallax_execution_freeze_v97.json",
+  "prior_one_shot_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v97.json",
+    "sha256": "4797b3de90f48447bad209d7de919bfe958f8e60ebc598152c9a20d5942298f8"
+  },
+  "run_evidence": {
+    "launch_state": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v2/launch-state.json",
+      "sha256": "738174e6160c88a725a4d99299ccdcd82b0668e43b1ea4121a421290afdc95aa"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v2/terminal.json",
+      "sha256": "0e5661f5b4f03f0891321514d3d10e99abd99f97a2c5e562d5ebf8b4580db836"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v2/receipt.json",
+      "sha256": "a033028966171163af7fb575ad388bcaa8905f7cd3b7a58d7c9e08fcf5de3b49"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_seed17_range_s3_v2.json",
+      "sha256": "95d61abae5ea73b8ac40eaabf8303d76505aa0f7ec0787e1274d824a623129ed"
+    }
+  },
+  "durability": {
+    "sole_durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "artifact": {
+      "key": "parallax/results/parallax-pg2-seed17-range-s3-v2/artifacts.tar",
+      "version_id": "703T9ModPSOuJ4khmNDe9wT89kWwj8Lp",
+      "bytes": 504995840,
+      "sha256": "0404bf593455036d13801526db9f513de0442e57201f919387701d30acb9a08e",
+      "server_side_encryption": "AES256",
+      "controller_head_exact_match": true
+    },
+    "terminal": {
+      "key": "parallax/results/parallax-pg2-seed17-range-s3-v2/terminal.json",
+      "version_id": "SrZ27mSVved7BTLCW_8wZz3q2sb.BvQ9",
+      "bytes": 366996,
+      "sha256": "0e5661f5b4f03f0891321514d3d10e99abd99f97a2c5e562d5ebf8b4580db836",
+      "server_side_encryption": "AES256"
+    },
+    "vast_persistent_storage": false,
+    "vast_ephemeral_scratch_destroyed": true,
+    "laptop_model_data_or_archive_bytes": false
+  },
+  "lifecycle": {
+    "guardian_instance_id": 45240234,
+    "worker_instance_id": 45240269,
+    "exact_worker_id_acknowledged_before_h100_ssh": true,
+    "known_instances_absent_consecutive_observations": 3,
+    "whole_account_zero_consecutive_observations": 3,
+    "active_vast_instances_at_later_independent_audit": 0,
+    "active_vast_volumes_at_later_independent_audit": 0,
+    "automatic_paid_retry": false
+  },
+  "invoice": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_s3_v2_invoice.json",
+    "sha256": "5a1bb82012c25597b9411f84a0ac48267cde8d9cf9d77ed29b54ab96d59c246d",
+    "posted_subtotal_usd": 0.32,
+    "durable_vast_storage_usd": 0,
+    "later_provider_adjustments_not_excluded": true
+  },
+  "registered_result": {
+    "lineage": "pg2",
+    "role": "supporting",
+    "seed": 17,
+    "learning_rate": 0.00001,
+    "learning_rate_origin": "independently_selected_within_pg2",
+    "objective_drop": 1.058780997991562,
+    "heldout_probability_gain": 0.08263283300892504,
+    "verdict": "GREEN_MECHANICAL",
+    "promotion_eligible": false,
+    "disposition": "PRESERVED_UNDER_REGISTERED_SUM_SCORE_ONLY"
+  },
+  "confound_adjudication": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v2/label_length_confound_audit.json",
+    "sha256": "6e41678a116e32bf68563c99623555a9181a63146979dfed757c82b760afdf9c",
+    "status": "RED_FOR_SHARED_RANGE_PROMOTION",
+    "interpretive_verdict": "VOID_SHARED_RANGE_LABEL_LENGTH_CONFOUND",
+    "candidate_suffix_tokens": {
+      "angular_leaf_spot": 6,
+      "bean_rust": 4,
+      "healthy": 2
+    },
+    "pg1_registered_gain": 0.09854506206394092,
+    "pg1_diagnostic_mean_score_gain": 0.03276894900424471,
+    "pg2_registered_gain": 0.08263283300892504,
+    "pg2_diagnostic_mean_score_gain": 0.002566121925513809,
+    "diagnostic_is_post_hoc_and_nonpromotional": true
+  },
+  "focused_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_label_length_audit_tests_v1.json",
+    "sha256": "81e81ab5b842cdad56822c7412579a6ce4f48caca747bf703fabf4ab3b1675bd",
+    "passed": 4,
+    "failed": 0
+  },
+  "teaching_visual": {
+    "path": "studies/lineage/cross-lineage/visuals/parallax_pg2_seed17_label_length_confound_v1.svg",
+    "sha256": "7a49093d911ca08f3664d0eaa262aa7786a51e6a97d0571607dff025b6a4fbe3"
+  },
+  "lineage_firewall": {
+    "primary_chain": "SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0",
+    "pg2_role": "supporting_boundary_and_replication_model",
+    "single_pg1_pg2_causal_chain": false,
+    "raw_cross_generation_objective_comparison": false
+  },
+  "state": {
+    "PG1_optimizer_scale": "ANSWERED_LR_1E_5",
+    "PG1_seed_17_range": "REGISTERED_MECHANICAL_GREEN_INTERFACE_CONFOUND_PENDING_CONTROL",
+    "PG2_optimizer_scale": "ANSWERED_LR_1E_5_INDEPENDENTLY",
+    "PG2_seed_17_range": "REGISTERED_MECHANICAL_GREEN_INTERFACE_CONFOUND_PENDING_CONTROL",
+    "clean_shared_task_range": "UNANSWERED",
+    "G3": "NOT_GREEN",
+    "seed_29": "FORBIDDEN",
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "forbidden": [
+    "any_seed29_range_run",
+    "any_G3_or_shared_range_promotion",
+    "any_paid_interface_control_without_a_new_tested_freeze",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_laptop_model_data_container_archive_or_heavy_compute",
+    "any_confirmation_item_read",
+    "any_raw_cross_generation_objective_comparison",
+    "any_single_PG1_to_PG2_causal_chain_claim",
+    "any_automatic_paid_retry"
+  ],
+  "required_before_any_fresh_paid_action": [
+    "freeze_equal_token_answer_verbalizers",
+    "implement_and_plant_test_explicit_per_example_training_normalization",
+    "freeze_one_evaluation_statistic_and_calibrate_its_gain_threshold",
+    "prove_candidate_ranking_is_length_invariant_under_that_rule",
+    "pass_zero_GPU_source_and_confound_gates",
+    "design_only_a_tiny_two_lineage_interface_control_cell",
+    "pass_a_fresh_zero_create_rehearsal",
+    "issue_a_separate_one_shot_execution_freeze"
+  ],
+  "next_high_information_action": "DESIGN_AND_PLANT_TEST_ZERO_GPU_EQUAL_TOKEN_INTERFACE_CONTROL",
+  "claim_boundary": "REGISTERED_MECHANICAL_MOVEMENT_ONLY_CLEAN_SHARED_RANGE_UNANSWERED"
+}

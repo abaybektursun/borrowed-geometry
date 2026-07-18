@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:45:02Z",
+  "status": "GREEN_FOCUSED_LABEL_LENGTH_AUDIT_TESTS",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests/test_training_range_label_length_audit.py",
+  "passed": 4,
+  "failed": 0,
+  "wall_seconds": 0.03,
+  "plants": [
+    "equal token lengths preserve candidate ranking but not softmax probability calibration",
+    "unequal token lengths can reverse the selected answer under sum versus mean scoring",
+    "banked PG1 and PG2 rows reproduce registered metrics and fail shared-range promotion closed",
+    "the deterministic teaching renderer consumes only the frozen audit"
+  ],
+  "audit_module": {
+    "path": "infra/vast/parallax/audit_training_range_label_length.py",
+    "sha256": "58a6ea19ccede757c52168bf0d33a2dc52f4d4621de69123e15ef13953c55cb7"
+  },
+  "renderer_module": {
+    "path": "infra/vast/parallax/render_training_range_label_length.py",
+    "sha256": "a54c1867c1b04d89af25e94b99ec5791f81809c686836d04a4c1cb4099d8aad8"
+  },
+  "test_module": {
+    "path": "infra/vast/parallax/tests/test_training_range_label_length_audit.py",
+    "sha256": "8344dfa7049875985aa280b9ff2d69bc5f309e9492217aacc52194ca3f1eb11f"
+  },
+  "scope": "new_post_hoc_audit_surface_only",
+  "paid_action": false,
+  "gpu_action": false
+}

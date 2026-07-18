@@ -1,0 +1,62 @@
+{
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "destroy",
+    "confirmation": {
+      "consecutive_absences": 3,
+      "instance_ids": [
+        45240234,
+        45240269
+      ],
+      "reissued_destroy_requests": 0,
+      "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+    },
+    "reason": "S3_durable"
+  },
+  "failure": null,
+  "guardian_exact_worker_ID_acknowledged": true,
+  "guardian_instance_id": 45240234,
+  "guardian_offer": {
+    "cuda_max_good": 12.4,
+    "dph_total": 0.05251851851851852,
+    "geolocation": "Poland, PL",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 42670477,
+    "inet_down": 889.3,
+    "inet_up": 855.1,
+    "machine_id": 21746,
+    "reliability": 0.9891704,
+    "verification": "verified"
+  },
+  "job_released": true,
+  "phase": "TERMINAL_CLEANUP_CONFIRMED",
+  "run_id": "parallax-pg2-seed17-range-s3-v2",
+  "s3_durable": true,
+  "schema_version": 1,
+  "status": "CLEANED_AFTER_S3_DURABILITY",
+  "updated_utc": "2026-07-18T14:31:38.489871+00:00",
+  "worker_instance_id": 45240269,
+  "worker_offer": {
+    "cpu_cores_effective": 64.0,
+    "cpu_ram": 193215,
+    "cuda_max_good": 13.1,
+    "direct_port_count": 100,
+    "disk_bw": 2887.0,
+    "disk_space": 108.0,
+    "dph_total": 2.0148148148148146,
+    "duration": 6073428.193228245,
+    "geolocation": "Colorado, US",
+    "gpu_name": "H100 NVL",
+    "gpu_ram": 95830,
+    "id": 33610858,
+    "inet_down": 749.8,
+    "inet_up": 888.9,
+    "machine_id": 54285,
+    "num_gpus": 1,
+    "reliability": 0.9987984,
+    "static_ip": true,
+    "storage_cost": 0.1333333333333333,
+    "verification": "verified"
+  }
+}

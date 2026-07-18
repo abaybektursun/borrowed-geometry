@@ -2144,3 +2144,59 @@ guardian GPU, `$0.062` H100 GPU, and `$0.001` disposable scratch. There is no du
 charge. Freeze v96 returns every paid action to OFF. A fresh identity, if issued, must change only
 the operational namespace and quarantine binding, pass a new zero-create rehearsal, and receive a
 separate one-shot freeze; automatic retry remains forbidden.
+
+## 2026-07-18 14:45 UTC — PG2 seed 17 completes; the registered aggregate is mechanically green
+
+The fresh v2 identity completed on the literal cheapest eligible nonquarantined all-region offer at
+mutation time: one H100 NVL on machine `54285` at `$2.0148148/h`, with the cheap guardian on machine
+`21746`. The guardian acknowledged exact worker instance `45240269` before release. Controller wall
+time was `580.85 s`; the worker job was `505.97 s`, including `374.03 s` to hydrate nine exact PG2
+checkpoint objects totaling `6,099,504,596` bytes from versioned S3. The scientific pilot itself
+took `105.32 s`. Peak allocated CUDA memory was `19,265,303,552` bytes.
+
+All six registered checkpoints at steps `[0, 1, 2, 4, 8, 16]` were banked in a `504,995,840`-byte
+archive. The archive became immutable S3 version `703T9ModPSOuJ4khmNDe9wT89kWwj8Lp`, encrypted
+with AES256 and controller-HEAD verified at SHA-256
+`0404bf593455036d13801526db9f513de0442e57201f919387701d30acb9a08e`. The terminal became S3
+version `SrZ27mSVved7BTLCW_8wZz3q2sb.BvQ9`, SHA-256
+`0e5661f5b4f03f0891321514d3d10e99abd99f97a2c5e562d5ebf8b4580db836`. Only after both proofs did
+the controller destroy the worker and guardian. Each was confirmed absent three times, the full
+account was confirmed at zero instances and zero volumes three times, and a later independent query
+again found zero of both. No persistent Vast storage existed.
+
+Under the registered metric, PG2's objective moved from `1.4640942` to `0.4053132`, while held-out
+mean target probability moved from `0.3681038` to `0.4507367`, a gain of `0.0826328` against the
+frozen `0.01` mechanical threshold. Accuracy moved from `8/24` to `12/24`. The registered verdict is
+therefore preserved exactly as `GREEN_MECHANICAL`, explicitly nonpromotional. The corresponding PG1
+seed-17 registered gain on the same exact item population and schedule was `0.0985451`; raw
+objectives are not compared across Gemma generations. The currently posted provider subtotal for
+v2 is `$0.320`: `$0.008` guardian GPU, `$0.294` H100 GPU, `$0.002` disposable scratch, and `$0.016`
+download. Durable Vast storage cost is zero.
+
+## 2026-07-18 14:45 UTC — Confound gate fires: PG2 does not yet establish clean shared range
+
+The registered aggregate concealed an interface asymmetry that the frozen spec required us to
+check before promotion. In both lineages the three answer strings contain unequal suffix-token
+counts: `angular_leaf_spot=6`, `bean_rust=4`, and `healthy=2`. Training computes mean cross-entropy
+over every active suffix token in a batch, so longer target strings receive more token weight.
+Evaluation then forms candidate probabilities from summed suffix log-likelihood, which penalizes
+longer answer strings. Item balance is therefore not token balance, and train/eval normalization is
+not aligned.
+
+An independent audit exactly reproduces every registered summed-score snapshot, then applies a
+post-hoc diagnostic rescore using the already-banked mean log-likelihood fields. This diagnostic is
+not preregistered, does not replace the registered result, and cannot promote anything. It is
+decisive as a sensitivity check: PG1 still clears the registered `0.01` gain scale (`+0.032769`,
+`23/24` items improve), but PG2 does not (`+0.002566`, `14/24` improve). PG2 is also nonmonotone in
+that view. Under the registered PG2 score, `16/24` items improve and all eight worsening items are
+healthy; angular probability rises `0.148→0.376`, bean-rust rises `0.022→0.181`, and healthy falls
+`0.935→0.796`. Accuracy gains come only from angular-leaf-spot items; bean-rust remains `0/8`.
+
+The honest adjudication is `VOID_SHARED_RANGE_LABEL_LENGTH_CONFOUND`: PG1 and PG2 both moved under
+the registered mechanical screen, but clean shared task range and class-uniform PG2 range are not
+licensed. G3 is not green, seed 29 is forbidden, and all paid action returns OFF. Before another
+range seed, the smallest useful experiment is an interface-control cell with equal-token
+verbalizers, explicit per-example training normalization, a single frozen evaluation statistic and
+statistic-calibrated threshold, and planted proof that candidate ranking is length-invariant. The
+teaching view is `visuals/parallax_pg2_seed17_label_length_confound_v1.svg`; the machine-readable
+audit is in the v2 result directory.
