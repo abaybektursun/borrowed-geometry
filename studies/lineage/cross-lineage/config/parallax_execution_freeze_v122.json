@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:12:00Z",
+  "status": "FROZEN_ONE_SHOT_PI0_METADATA_P1_AWS_CPU",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v2",
+  "source_commit": "7bb3a4af30e1831001fdef0eaa10b8f7a525ff4f",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v121.json",
+    "sha256": "802cf0fe32d88c6c4114d8e77049e0b72923a9133cfebfce5a3e8761884f143b",
+    "status": "FROZEN_POST_PI0_METADATA_P1_V1_IAM_VOID_ALL_PAID_ACTION_OFF"
+  },
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v2.json",
+    "sha256": "887b1ba06247a611ec9cb870e59ace6bee05f0e15c7f6e1769805eb2e03d315b"
+  },
+  "source": {
+    "probe": {
+      "path": "infra/aws_parallax/pi0_endpoint_metadata_probe.py",
+      "sha256": "06c86c191343242bf17565bae0a5c0b4162aefc4aff4a75a8031cc9914c32e1e"
+    },
+    "launcher": {
+      "path": "infra/aws_parallax/pi0_endpoint_metadata_launch.py",
+      "sha256": "a88509727b2630c42fa77a2f593eabfb25711a08bd3b06c1074639e47489ab53"
+    },
+    "user_data": {
+      "path": "infra/aws_parallax/pi0_endpoint_metadata_user_data.sh",
+      "sha256": "59570dad7f631f198062d0aa8c66b61d6f41a90c79e98096dc4a0c0484b23e70"
+    }
+  },
+  "no_create": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_endpoint_metadata_p1_v2_no_create.json",
+    "sha256": "73dc8e66704167b73104f13f2a0f75f349c7479262541bf5c79c926fe0a32b2d"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_endpoint_metadata_p1_v2_planted.json",
+    "sha256": "6e26176b7e36c151d5bf9437c066c888cc9470320bafae4283ec915fa66bf11b"
+  },
+  "authorization": {
+    "paid_action": true,
+    "AWS_CPU_create": true,
+    "Vast_create": false,
+    "H100": false,
+    "model_or_checkpoint_body_read": false,
+    "package_or_simulator_body_read": false,
+    "dataset_read": false,
+    "model_load": false,
+    "training": false,
+    "rollout": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "one_shot_limits": {
+    "AWS_instances": 1,
+    "instance_type": "t3a.small",
+    "market": "spot",
+    "GPU_instances": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0,
+    "root_disk_gb": 8,
+    "external_public_response_bytes": 5000000,
+    "external_public_requests": 32,
+    "os_shutdown_minutes": 8,
+    "independent_reaper_minutes": 12,
+    "retry_count": 0
+  },
+  "IAM_boundary": {
+    "role": "parallax-cloud-builder-role",
+    "inline_policy": "parallax-cloud-builder",
+    "exact_existing_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "exact_probe_prefix": "parallax/cloud-builder/parallax-pi0-endpoint-metadata-p1-v2",
+    "policy_mutation": false,
+    "live_no_create_compatibility": true
+  },
+  "durability_and_teardown": [
+    "stage_exact_small_spec_and_probe_to_versioned_encrypted_S3_before_create",
+    "arm_independent_EventBridge_reaper_before_instance_bound_release",
+    "stream_small_log_to_S3_while_running",
+    "upload_result_then_checksum_manifest_then_terminal_status",
+    "read_back_and_verify_small_result_checksum_and_S3_encryption",
+    "terminate_immediately_after_durable_result",
+    "delete_reaper_and_prove_AWS_and_Vast_account_zero"
+  ],
+  "forbidden": [
+    "reuse_v120_or_retry_v1",
+    "any_IAM_policy_mutation",
+    "any_Vast_create_GPU_H100_model_package_data_simulator_rollout_or_science",
+    "any_unallowlisted_network_surface_or_body_class",
+    "any_automatic_or_paid_retry",
+    "any_P2_license"
+  ],
+  "claim_boundary": "ONE_CORRECTED_METADATA_ONLY_AWS_CPU_PROBE_NO_MODEL_PACKAGE_DATA_SIMULATOR_GPU_ROLLOUT_OR_SCIENCE"
+}
