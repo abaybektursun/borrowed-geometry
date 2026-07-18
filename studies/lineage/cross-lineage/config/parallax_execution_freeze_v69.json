@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T05:55:54Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_NON_H100_REHEARSAL",
+  "supersedes": "parallax_execution_freeze_v68.json",
+  "scope": "ephemeral_s3_terminal_rehearsal_only",
+  "authorization": {
+    "create_vast_instances": true,
+    "maximum_instances": 2,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "paid_budget": {
+    "maximum_guardian_dph": 0.12,
+    "maximum_worker_dph": 0.12,
+    "maximum_combined_wall_seconds": 600,
+    "maximum_total_cost_usd": 0.04,
+    "one_shot": true
+  },
+  "bound_artifacts": {
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    },
+    "rehearsal_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_ephemeral_s3_terminal_rehearsal_v1.json",
+      "sha256": "eea9381bf062d952182e6d9d04b3e4f4e2cd65a8238f923b5abb97a93cf57dcb"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "c7ded39cd4bae806079e4b01d8766855376b02a356600b192f355d89852b632f"
+    },
+    "worker": {
+      "path": "infra/vast/parallax/ephemeral_s3_worker.py",
+      "sha256": "84da89dedc333cf735d201fd8c672da6f2d3c8b4e79b89aff49498905e355c3a"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "12f77d0e84104ac0caed6169fdf93710e3e7c6baec411c507fa2e8de0f617b2f"
+    },
+    "presigner": {
+      "path": "infra/vast/parallax/s3_presign_put.py",
+      "sha256": "8f4f89c1c11c9d878a9942e0de3dddc97d5c0f1b02a011ba238b58803d8f51d4"
+    }
+  },
+  "prepaid_gates": [
+    "30_unit_tests_green",
+    "spec_validator_green",
+    "S3_versioning_public_block_and_AES256_live_green",
+    "Vast_zero_instances_zero_volumes_live_green",
+    "live_all_region_non_H100_market_inside_both_price_ceilings",
+    "guardian_and_worker_forced_to_different_machine_ids",
+    "no_volume_flags_in_worker_creation",
+    "planted_S3_failure_stops_worker_and_preserves_terminal"
+  ],
+  "next_action": "RUN_EXACTLY_ONE_PARALLAX_EPHEMERAL_S3_TERMINAL_REHEARSAL_V1",
+  "promotion_boundary": "PASS_AUTHORIZES_ONLY_A_SEPARATELY_FROZEN_H100_GATE"
+}

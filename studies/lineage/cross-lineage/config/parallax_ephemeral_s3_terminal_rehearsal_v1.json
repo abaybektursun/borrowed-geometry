@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T05:55:54Z",
+  "program": "parallax",
+  "status": "FROZEN_BEFORE_PAID_REHEARSAL",
+  "scope": "ephemeral_s3_terminal_rehearsal",
+  "run_id": "parallax-ephemeral-s3-terminal-rehearsal-v1",
+  "provider": "vast.ai",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "paid_rehearsal": true,
+    "h100": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false
+  },
+  "storage": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY"
+  },
+  "ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "scoped_lifecycle_api_key_file": "~/.config/parallax/vast_lifecycle_api_key_v2",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "worker_registry_auth": {
+    "type": "aws_ecr_ephemeral",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "registry": "769063704696.dkr.ecr.us-east-1.amazonaws.com",
+    "username": "AWS",
+    "credential_source": "aws_ecr_get_login_password",
+    "persist_secret": false,
+    "maximum_token_age_seconds": 43200
+  },
+  "guardian": {
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+    "gpu_kind": "non_h100_mechanical_guard",
+    "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "disk_gb": 10,
+    "minimum_reliability": 0.98,
+    "minimum_inet_down_mbps": 100,
+    "minimum_cuda": 0,
+    "price_ceiling_dph": 0.12,
+    "bootstrap_seconds": 300,
+    "discovery_seconds": 180,
+    "provider_loading_seconds": 300,
+    "worker_hard_runtime_seconds": 240,
+    "hard_destroy_seconds": 600
+  },
+  "worker": {
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+    "gpu_kind": "non_h100_mechanical_worker",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+    "disk_gb": 32,
+    "minimum_reliability": 0.98,
+    "minimum_inet_down_mbps": 100,
+    "minimum_cuda": 12.0,
+    "price_ceiling_dph": 0.12,
+    "bootstrap_seconds": 300,
+    "hard_destroy_seconds": 300
+  },
+  "job": {
+    "stage": "ephemeral_s3_terminal_rehearsal",
+    "maximum_seconds": 30,
+    "command": [
+      "python3",
+      "-c",
+      "import json,os,subprocess,time; p='/workspace/parallax/job-result.json'; t=p+'.tmp'; gpu=subprocess.check_output(['nvidia-smi','--query-gpu=name','--format=csv,noheader'],text=True).strip(); data={'schema_version':1,'status':'GREEN_REHEARSAL_JOB','marker':'S3_BEFORE_SELF_DESTROY','gpu':gpu,'model_reads':0,'data_reads':0,'science':False}; f=open(t,'w',encoding='utf-8'); json.dump(data,f,sort_keys=True); f.write('\\n'); f.flush(); os.fsync(f.fileno()); f.close(); os.replace(t,p)"
+    ],
+    "environment": {
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1"
+    }
+  },
+  "result": {
+    "key": "parallax/results/parallax-ephemeral-s3-terminal-rehearsal-v1/terminal.json",
+    "maximum_bytes": 1048576,
+    "put_url_seconds": 900,
+    "wait_seconds": 300,
+    "required_http_status": 200,
+    "required_version_id": true,
+    "required_encryption": "AES256",
+    "post_upload_action": "destroy",
+    "upload_failure_action": "stop"
+  },
+  "one_shot_authorization": {
+    "id": "parallax-ephemeral-s3-terminal-rehearsal-v1",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_ephemeral_s3_terminal_rehearsal_v1.json"
+  },
+  "output_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_rehearsal_v1/receipt.json"
+  },
+  "bound_artifacts": {
+    "cloud_storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    },
+    "managed_template_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_vast_nvidia_cuda_template_receipt_v1.json",
+      "sha256": "716340feb85727ef27c2088a0137cf7c2583869a43e12404c6a6881b6adc6b8f"
+    },
+    "private_runtime_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_ecr_registry_v1.json",
+      "sha256": "c3fa415fb83c04d963194b888be50fcdd0baedef72164b45f0ce2282f2c0a38b"
+    },
+    "scoped_lifecycle_authority": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2_authority.json",
+      "sha256": "a60c2e476e3df9c127b9cbfaad964d62b5a3180a30340a700887867ccffed699"
+    }
+  },
+  "implementation": {
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "c7ded39cd4bae806079e4b01d8766855376b02a356600b192f355d89852b632f"
+    },
+    "worker": {
+      "path": "infra/vast/parallax/ephemeral_s3_worker.py",
+      "sha256": "84da89dedc333cf735d201fd8c672da6f2d3c8b4e79b89aff49498905e355c3a"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "12f77d0e84104ac0caed6169fdf93710e3e7c6baec411c507fa2e8de0f617b2f"
+    },
+    "presigner": {
+      "path": "infra/vast/parallax/s3_presign_put.py",
+      "sha256": "8f4f89c1c11c9d878a9942e0de3dddc97d5c0f1b02a011ba238b58803d8f51d4"
+    }
+  },
+  "invariants": [
+    "guardian_armed_on_a_different_machine_before_worker_create",
+    "no_H100_no_model_no_data_no_training_no_science",
+    "no_Vast_volume_or_gateway_relay",
+    "terminal_JSON_atomic_then_versioned_encrypted_S3_HTTP_200_then_worker_self_destroy",
+    "S3_failure_means_worker_STOP_with_scratch_preserved",
+    "provider_loading_and_hard_runtime_deadlines_survive_controller_loss",
+    "no_automatic_paid_retry",
+    "terminal_zero_instances_zero_volumes"
+  ],
+  "promotion_boundary": "PASS_AUTHORIZES_ONLY_A_SEPARATELY_FROZEN_H100_GATE"
+}

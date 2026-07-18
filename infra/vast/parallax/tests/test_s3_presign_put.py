@@ -5,7 +5,12 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from infra.vast.parallax.s3_presign_put import PresignError, presign_get, presign_put
+from infra.vast.parallax.s3_presign_put import (
+    PresignError,
+    presign_get,
+    presign_put,
+    presign_result_put,
+)
 
 
 def _url(**overrides: object) -> str:
@@ -80,3 +85,52 @@ def test_presigned_get_binds_the_immutable_version_id():
     assert first_query["versionId"] == ["version-one"]
     assert first_query["X-Amz-SignedHeaders"] == ["host"]
     assert first_query["X-Amz-Signature"] != second_query["X-Amz-Signature"]
+
+
+def _result_url(**overrides: object) -> str:
+    values = {
+        "access_key": "ASIAEXAMPLE",
+        "secret_key": "example-secret",
+        "session_token": "example-token",
+        "bucket": "pg-lineage-769063704696",
+        "key": "parallax/results/rehearsal-20260718/terminal.json",
+        "region": "us-east-1",
+        "now": datetime(2026, 7, 18, 10, 30, tzinfo=timezone.utc),
+        "expires_seconds": 900,
+    }
+    values.update(overrides)
+    return presign_result_put(**values)  # type: ignore[arg-type]
+
+
+def test_result_put_binds_exact_key_and_encryption_without_preknown_payload_hash():
+    parsed = urlsplit(_result_url())
+    query = parse_qs(parsed.query)
+    assert parsed.path == "/parallax/results/rehearsal-20260718/terminal.json"
+    assert query["X-Amz-SignedHeaders"] == ["host;x-amz-server-side-encryption"]
+    assert query["X-Amz-Expires"] == ["900"]
+    assert len(query["X-Amz-Signature"][0]) == 64
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("bucket", "wrong-bucket"),
+        ("region", "us-west-2"),
+        ("key", "parallax/input-staging/run/terminal.json"),
+        ("key", "parallax/results/../escape/terminal.json"),
+        ("key", "parallax/results/run/result.json"),
+        ("expires_seconds", 59),
+        ("expires_seconds", 3601),
+    ],
+)
+def test_result_put_rejects_scope_expansion(field: str, value: object):
+    with pytest.raises(PresignError):
+        _result_url(**{field: value})
+
+
+def test_result_put_signature_changes_with_terminal_key():
+    first = parse_qs(urlsplit(_result_url()).query)["X-Amz-Signature"][0]
+    second = parse_qs(
+        urlsplit(_result_url(key="parallax/results/another-run/terminal.json")).query
+    )["X-Amz-Signature"][0]
+    assert first != second

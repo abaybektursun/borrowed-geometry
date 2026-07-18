@@ -114,6 +114,92 @@ def presign_put(
     return f"https://{host}/{'/'.join(_encode(part) for part in key.split('/'))}?{canonical_query}&X-Amz-Signature={signature}"
 
 
+def presign_result_put(
+    *,
+    access_key: str,
+    secret_key: str,
+    session_token: str | None,
+    bucket: str,
+    key: str,
+    region: str,
+    now: datetime,
+    expires_seconds: int,
+) -> str:
+    """Sign one small, not-yet-known terminal JSON result for encrypted PUT.
+
+    Input objects use :func:`presign_put`, whose signature binds a checksum
+    known before launch.  A worker's terminal result does not exist before the
+    job runs, so this variant binds the exact result key and required S3
+    encryption header.  The controller subsequently downloads the returned
+    immutable version and verifies its full SHA-256 before teardown is
+    adjudicated.
+    """
+    if not access_key or not secret_key:
+        raise PresignError("AWS access key material is absent")
+    if region != "us-east-1" or bucket != "pg-lineage-769063704696":
+        raise PresignError("unexpected PARALLAX result destination")
+    parts = key.split("/")
+    if (
+        not key.startswith("parallax/results/")
+        or not key.endswith("/terminal.json")
+        or ".." in parts
+        or len(parts) < 4
+        or any(not part for part in parts)
+    ):
+        raise PresignError("result key escapes the frozen terminal-result grammar")
+    if not 60 <= expires_seconds <= 3600:
+        raise PresignError("result PUT URL lifetime must be between 60 and 3600 seconds")
+    if now.tzinfo is None:
+        raise PresignError("signing time must be timezone-aware")
+
+    instant = now.astimezone(timezone.utc)
+    amz_date = instant.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = instant.strftime("%Y%m%d")
+    host = f"{bucket}.s3.{region}.amazonaws.com"
+    scope = f"{date_stamp}/{region}/s3/aws4_request"
+    signed_header_names = "host;x-amz-server-side-encryption"
+    query = {
+        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+        "X-Amz-Credential": f"{access_key}/{scope}",
+        "X-Amz-Date": amz_date,
+        "X-Amz-Expires": str(expires_seconds),
+        "X-Amz-SignedHeaders": signed_header_names,
+    }
+    if session_token:
+        query["X-Amz-Security-Token"] = session_token
+    canonical_query = "&".join(
+        f"{_encode(name)}={_encode(value)}" for name, value in sorted(query.items())
+    )
+    canonical_uri = "/" + "/".join(_encode(part) for part in parts)
+    canonical_headers = f"host:{host}\nx-amz-server-side-encryption:AES256\n"
+    canonical_request = "\n".join(
+        (
+            "PUT",
+            canonical_uri,
+            canonical_query,
+            canonical_headers,
+            signed_header_names,
+            "UNSIGNED-PAYLOAD",
+        )
+    )
+    string_to_sign = "\n".join(
+        (
+            "AWS4-HMAC-SHA256",
+            amz_date,
+            scope,
+            hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
+        )
+    )
+    date_key = _sign(("AWS4" + secret_key).encode("utf-8"), date_stamp)
+    region_key = _sign(date_key, region)
+    service_key = _sign(region_key, "s3")
+    signing_key = _sign(service_key, "aws4_request")
+    signature = hmac.new(
+        signing_key, string_to_sign.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    return f"https://{host}{canonical_uri}?{canonical_query}&X-Amz-Signature={signature}"
+
+
 def presign_get(
     *,
     access_key: str,

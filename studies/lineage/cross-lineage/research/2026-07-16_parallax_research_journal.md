@@ -1236,3 +1236,27 @@ volume-backed mutation CLI is hard-retired. The frozen successor policy uses AWS
 durable system of record and allows at most 1 TB of ephemeral Vast scratch destroyed with each
 instance. Infrastructure work is closed; no paid compute is authorized until a separately frozen
 science gate passes a cheap or synthetic preflight.
+
+## 2026-07-18 05:56 UTC — S3-first disposable-worker rehearsal frozen
+
+The storage correction exposed one remaining lifecycle gap before science can resume: a worker can
+self-stop after it starts, but a laptop/controller loss while Vast still reports provider loading
+would precede any worker-side deadman. The replacement mechanism uses no Vast volume and no durable
+Vast disk. A literal-cheapest non-H100 disposable guardian is armed on a different machine before
+the worker is created. It can list/manage instances but cannot touch volumes; it owns provider-
+loading and hard-runtime deadlines and destroys itself when the worker becomes terminal.
+
+The worker's success path is now ordered around durability: atomic terminal JSON, encrypted PUT to
+an exact private versioned S3 key, required HTTP 200 plus version ID, then immediate worker self-
+DESTROY. The controller later downloads that immutable version and verifies full SHA-256, size,
+encryption, and run/instance identity. A planted upload failure instead preserves the terminal file
+and self-STOPS the worker, ending GPU billing while leaving bounded recovery possible. There is no
+automatic paid retry.
+
+Thirty focused tests are GREEN, including the planted S3 failure, result-key/signature scope,
+different-machine offer exclusion, and absence of all volume flags. Live AWS checks under only the
+`fuelos` profile show bucket versioning enabled, all public access blocked, and default AES256.
+Vast reports zero instances and zero volumes. The live all-region non-H100 market is well inside the
+frozen $0.12/h ceilings; the rehearsal's combined worst-case paid budget is $0.04. The exact one-shot
+rehearsal is mechanical only: no H100, model, task data, training, or science read. A pass may only
+authorize a separately frozen H100 gate.
