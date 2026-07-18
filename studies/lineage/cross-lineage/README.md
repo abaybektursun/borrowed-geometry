@@ -151,5 +151,14 @@ This is input readiness only. P2 is still locked on the exact π0+LIBERO runtime
 real-model runner, non-H100 rehearsal, and a separate execution freeze. The current teaching view
 is [`visuals/parallax_pi0_staging_gate_v1.svg`](visuals/parallax_pi0_staging_gate_v1.svg).
 
+The P2 text/VQA semantic panel is now independently frozen: one lowest-hash Fashion-MNIST discovery
+item from each of ten pre-existing labels, with a task-local cross-label cyclic image-donor
+bijection. Independent code streamed all 3,072 physically separated train/discovery rows and
+reproduced the ten selected items and all three panel hashes exactly. No image body, confirmation
+item, endpoint output, model, simulator, GPU, or paid resource was opened. Exact Linux image bodies
+and immutable S3 versions remain pending before H100 use; the adjudication and teaching view are
+[`results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_adjudication.json`](results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_adjudication.json)
+and [`visuals/parallax_pi0_text_panel_freeze_v1.svg`](visuals/parallax_pi0_text_panel_freeze_v1.svg).
+
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).

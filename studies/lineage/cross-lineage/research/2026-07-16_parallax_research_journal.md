@@ -2954,3 +2954,28 @@ output existed. After correction, the focused suite is 10/10 and the complete PA
 zero semantic rows, image bodies, endpoint outputs, models, simulators, GPUs, or paid resources were
 opened. The next legal step is a committed, nonreusable local-read freeze that authorizes exactly
 one deterministic semantic selection and nothing else.
+
+## 2026-07-18 23:25 UTC — Ten semantic items and their donor ring reproduce exactly
+
+The committed one-shot selection freeze returned exactly the panel the contract predicted: 160
+Fashion-MNIST discovery rows, ten labels, and the lexicographically lowest item ID in each label.
+The ten selected image identities are unique. Sorted by selected item ID, a cyclic shift produces
+ten unique donors; every donor stays within Fashion-MNIST but crosses target label and manifest
+image hash. The common prompt and ten-candidate list are byte-for-byte identical across all rows.
+The second producer invocation refused to overwrite the existing output before opening the source.
+
+Trust does not rest on the producer. A separately written auditor imports none of its code and ran
+under its own committed, nonreusable freeze. It streamed all 3,072 physically separated
+train/discovery rows, independently found the 160 eligible discovery rows and ten minima, rebuilt
+the donor ring, and exactly reproduced the full item objects. The item-ID hash
+`8bd6a9bb...e9879d9f7`, donor-map hash `beb4290a...685c8ba1`, and item-payload hash
+`41fb4307...6a65108b` all agree. The verdict is `GREEN_INDEPENDENT_EXACT` with zero errors.
+
+This closes semantic selection only. No image body was opened on the laptop, and the local manifest
+hashes bind the historical macOS PNG serialization rather than pretending it equals the frozen
+Linux cloud package. Before P2 can use these items, a small cloud-only job must reproduce exactly
+the ten selected source identities, verify decoded pixels and semantic item IDs, stage each Linux
+PNG to versioned encrypted S3, delete scratch, read every exact version back, and bind its full-body
+SHA-256. Freeze v131 turns every paid action back off until that stage has plants, a no-create
+receipt, and its own one-shot authorization. The teaching checkpoint is
+`visuals/parallax_pi0_text_panel_freeze_v1.svg`.

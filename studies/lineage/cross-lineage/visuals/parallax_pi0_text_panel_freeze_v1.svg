@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="1" stop-color="#101b31"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#30d6a3"/>
+      <stop offset="1" stop-color="#6ee7b7"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000814" flood-opacity="0.45"/>
+    </filter>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#62d8ff"/>
+    </marker>
+    <style>
+      .sans{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+      .card{fill:#0d1b2d;stroke:#263a54;stroke-width:1.5}
+      .eyebrow{fill:#62d8ff;font-size:18px;font-weight:750;letter-spacing:2px}
+      .title{fill:#f4f8ff;font-size:44px;font-weight:820}
+      .subtitle{fill:#a9bad0;font-size:20px}
+      .h2{fill:#f4f8ff;font-size:25px;font-weight:760}
+      .body{fill:#c8d5e5;font-size:17px}
+      .muted{fill:#8497af;font-size:15px}
+      .small{fill:#b8c8da;font-size:14px}
+      .number{fill:#f4f8ff;font-size:40px;font-weight:820}
+      .chip{fill:#132941;stroke:#31506c;stroke-width:1}
+      .chiptext{fill:#dbe9f7;font-size:14px;font-weight:650}
+      .bad{fill:#ff8d9a}
+      .good{fill:#6ee7b7}
+      .pending{fill:#ffd166}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1450" cy="85" r="260" fill="#12344d" opacity="0.22"/>
+  <circle cx="118" cy="852" r="230" fill="#17334c" opacity="0.18"/>
+
+  <text x="72" y="68" class="sans eyebrow">PARALLAX · PRIMARY PG1 → π0 ENDPOINT</text>
+  <text x="72" y="122" class="sans title">P2 text gate: the panel is now frozen</text>
+  <text x="72" y="158" class="sans subtitle">Deterministic semantic inputs are green. Exact cloud image bytes—and all model claims—remain locked.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="62" y="205" rx="22" width="470" height="500" class="card"/>
+    <rect x="565" y="205" rx="22" width="470" height="500" class="card"/>
+    <rect x="1068" y="205" rx="22" width="470" height="500" class="card"/>
+  </g>
+
+  <text x="92" y="251" class="sans eyebrow">1 · INSTRUMENT CHOICE</text>
+  <text x="92" y="291" class="sans h2">Five image tasks entered</text>
+  <text x="92" y="326" class="sans body">The minimum rehearsal needs images, candidates,</text>
+  <text x="92" y="350" class="sans body">and a reference that has not already failed.</text>
+
+  <g class="sans">
+    <rect x="92" y="382" rx="10" width="410" height="49" fill="#291a27" stroke="#6d3445"/>
+    <text x="110" y="412" class="body bad">× Beans</text><text x="214" y="412" class="muted">prior PG1 image-range VOID</text>
+    <rect x="92" y="442" rx="10" width="410" height="49" fill="#291a27" stroke="#6d3445"/>
+    <text x="110" y="472" class="body bad">× Spatial</text><text x="214" y="472" class="muted">prior PG1 image-range VOID</text>
+    <rect x="92" y="502" rx="10" width="410" height="49" fill="#291a27" stroke="#6d3445"/>
+    <text x="110" y="532" class="body bad">× Relation</text><text x="214" y="532" class="muted">prior PG1 image-range VOID</text>
+    <rect x="92" y="562" rx="10" width="410" height="49" fill="#291a27" stroke="#6d3445"/>
+    <text x="110" y="592" class="body bad">× Image nonce</text><text x="244" y="592" class="muted">no candidate set</text>
+    <rect x="92" y="622" rx="10" width="410" height="58" fill="#12352f" stroke="#2fae84" stroke-width="2"/>
+    <text x="110" y="657" class="body good" font-weight="760">✓ Fashion-MNIST</text><text x="281" y="657" class="muted">unseen, balanced, 10 labels</text>
+  </g>
+
+  <text x="595" y="251" class="sans eyebrow">2 · PRE-OUTPUT SELECTION</text>
+  <text x="595" y="291" class="sans h2">160 discovery rows → 10 items</text>
+  <g class="sans">
+    <text x="595" y="360" class="number">160</text>
+    <text x="690" y="345" class="body">eligible rows</text>
+    <text x="690" y="369" class="muted">frozen split; no endpoint output</text>
+    <path d="M622 395 V438" stroke="#62d8ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="595" y="492" class="number">10</text>
+    <text x="674" y="477" class="body">pre-existing labels</text>
+    <text x="674" y="501" class="muted">one stratum per clothing category</text>
+    <path d="M622 526 V569" stroke="#62d8ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="595" y="623" class="number">1×</text>
+    <text x="674" y="608" class="body">lowest item hash per label</text>
+    <text x="674" y="632" class="muted">lexicographic; immutable after read</text>
+    <rect x="595" y="654" rx="9" width="406" height="31" fill="#10283b"/>
+    <text x="610" y="675" class="mono small">items SHA 8bd6a9bb…e9879d9f7</text>
+  </g>
+
+  <text x="1098" y="251" class="sans eyebrow">3 · WRONG-IMAGE CONTROL</text>
+  <text x="1098" y="291" class="sans h2">A frozen cross-label donor ring</text>
+  <text x="1098" y="322" class="sans body">Every image is used once as a donor.</text>
+  <text x="1098" y="346" class="sans body">Task, prompt, candidates, and tokens stay fixed.</text>
+
+  <g class="sans">
+    <rect x="1098" y="382" rx="9" width="117" height="38" class="chip"/><text x="1112" y="406" class="chiptext">ankle boot</text>
+    <path d="M1218 401 H1240" stroke="#62d8ff" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="1246" y="382" rx="9" width="92" height="38" class="chip"/><text x="1265" y="406" class="chiptext">sneaker</text>
+    <path d="M1341 401 H1363" stroke="#62d8ff" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="1369" y="382" rx="9" width="72" height="38" class="chip"/><text x="1392" y="406" class="chiptext">bag</text>
+    <path d="M1444 401 H1466" stroke="#62d8ff" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="1472" y="382" rx="9" width="46" height="38" class="chip"/><text x="1481" y="406" class="chiptext">…</text>
+
+    <rect x="1098" y="446" rx="10" width="410" height="62" fill="#10283b" stroke="#2b536f"/>
+    <text x="1118" y="472" class="body">recipient: correct image</text>
+    <text x="1118" y="495" class="muted">donor: different label + different image hash</text>
+    <text x="1098" y="550" class="body good" font-weight="760">✓ 10 unique recipients</text>
+    <text x="1098" y="579" class="body good" font-weight="760">✓ 10 unique donors</text>
+    <text x="1098" y="608" class="body good" font-weight="760">✓ exact independent recomputation</text>
+    <rect x="1098" y="638" rx="9" width="410" height="47" fill="#10283b"/>
+    <text x="1114" y="659" class="mono small">donor SHA beb4290a…685c8ba1</text>
+    <text x="1114" y="678" class="mono small">payload SHA 41fb4307…6a65108b</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="62" y="738" rx="18" width="1476" height="110" fill="#0b1828" stroke="#2a405a"/>
+  </g>
+  <text x="90" y="775" class="sans eyebrow">THE HONEST BOUNDARY</text>
+  <text x="90" y="811" class="sans body good">GREEN  semantic item identity · labels · prompts · targets · candidates · donor map</text>
+  <text x="852" y="775" class="sans body pending" font-weight="760">PENDING  exact Linux PNG bodies + immutable S3 versions</text>
+  <text x="852" y="811" class="sans body bad">LOCKED  PG1 range · π0 text route · simulator · H100 · scientific claim</text>
+  <text x="90" y="837" class="sans muted">0 image bodies on laptop · 0 confirmation items · 0 endpoint outputs · 0 GPU · $0 paid compute</text>
+</svg>
