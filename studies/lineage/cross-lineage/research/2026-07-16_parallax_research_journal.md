@@ -2386,3 +2386,34 @@ The machine audit is
 `results/parallax_training_interface_control_pg2_v3/interaction_metric_audit_v1.json`; the result
 memo is `research/2026-07-18_parallax_interface_interaction_result.md`; the teaching view is
 `visuals/parallax_pg2_token_prior_invariant_interaction_v1.svg`.
+
+## 2026-07-18 17:39 UTC — Next paid science returns to the primary PG1→π0 rail
+
+The next-cell audit rejects three tempting but low-value moves. A PG1 seed 29 under the original
+labels would repeat the known 6/4/2-token confound. Another PG2 candidate would spend on the
+supporting rail before the primary rail has one clean task anchor. A first PG1→π0 access cell is more
+central but currently lacks frozen π text/VQA extraction and robot-native positive-control/data
+gates, so it would mix a new instrument with the later-specialization question. The registered graft
+assay has no range and cannot justify a factorial scale-up.
+
+The selected proposal is one primary-only PG1 equal-token seed-17 discovery cell. It reuses the
+independently selected PG1 LR `1e-5`, exact 96/24 items, schedule `1ddf37c…`, rank-4/alpha-8 adapter,
+16 updates, three cyclic codebooks, and fused-base reset. Its primary verdict is the frozen
+token-prior-invariant interaction metric; raw probability is diagnostic. The old PG2-first stop rule
+remains true for the closed paired bean-range branch, but it is not allowed to erase or prohibit a
+new PG1 within-lineage question. PG2 remains supporting, and no raw comparison or single chain is
+licensed.
+
+The cell is not answerable from existing artifacts: prior PG1 snapshots were trained on semantic
+answer strings, never on the A/B/C codebooks. Because the source items and original response are
+already known, this new outcome is discovery transfer, not confirmation. Even a green result cannot
+promote G3; it only supplies a clean primary positive-control population for either a fresh
+replication or the first PG1→π0 retained-access MDE.
+
+The primary adapter leaves the hash-frozen PG2-first training implementation untouched, replaces its
+probability verdict only in the new packet, restores the historical allowed-role contract after both
+success and planted failure, and refuses hidden PG2 dependency, paid authority, confirmation reads,
+missing endpoints, and positive averages hiding a bad codebook. Focused tests are 28/28 and the full
+suite is 430/430. Freeze v109 keeps every paid action OFF. Before an H100 can exist, the exact PG1
+processor gate must run on cheap cloud CPU, all source/S3/lifecycle plants and the full no-create
+rehearsal must pass, and a fresh one-shot execution freeze must be written.
