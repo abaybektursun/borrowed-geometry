@@ -1,0 +1,407 @@
+{
+  "bindings": {
+    "execution_freeze_sha256": "d4236a858318a1331b8381d70209dabc972973a2225f642a7db5753b12010eeb",
+    "predecessor_execution_freeze_sha256": "c46a1a555d23587704167c9cb72cecb124687ab6fbdeea919c2e60614b337c14",
+    "selection_contract_sha256": "5af468cb1250dd19d4ed22148a52703bb86bbf8d5b875847f64206e0a5f5a2fc",
+    "source_content_manifest_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+    "source_discovery_manifest_sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902",
+    "source_discovery_seal_sha256": "c22f0ec0bb74a32e1032bd24d14ac31695042fa57614442456e19798aabc13d3",
+    "task_contract_sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"
+  },
+  "claim_boundary": "SELECTION_AND_SEMANTIC_IMAGE_IDENTITIES_ONLY_NO_MODEL_OR_ENDPOINT_RESULT",
+  "firewall": {
+    "GPU_work": false,
+    "confirmation_items_read": 0,
+    "confirmation_values_emitted": 0,
+    "endpoint_outputs_read": 0,
+    "image_bodies_opened_on_laptop": 0,
+    "model_loads": 0,
+    "paid_compute": false,
+    "physical_source_splits": [
+      "discovery_eval",
+      "train"
+    ],
+    "selected_split": "discovery_eval"
+  },
+  "items": [
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a.png",
+      "item_id": "000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a",
+      "manifest_image_bytes": 11476,
+      "manifest_image_sha256": "cb6534689ca2addd10aaca9051155cb6b2071ba556f21a3da50b63d32acd13da",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/01b00a1d06ea8a35c999ac26c03fcdf6a479c3aa5dfd32532642d83fc653e48b.png",
+        "item_id": "01b00a1d06ea8a35c999ac26c03fcdf6a479c3aa5dfd32532642d83fc653e48b",
+        "manifest_image_bytes": 9563,
+        "manifest_image_sha256": "891d685ec354d188e91ba7033bc757016ac9ce513752e11b6a929c230817a19d",
+        "target": "sneaker"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 450,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "ankle_boot",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/01b00a1d06ea8a35c999ac26c03fcdf6a479c3aa5dfd32532642d83fc653e48b.png",
+      "item_id": "01b00a1d06ea8a35c999ac26c03fcdf6a479c3aa5dfd32532642d83fc653e48b",
+      "manifest_image_bytes": 9563,
+      "manifest_image_sha256": "891d685ec354d188e91ba7033bc757016ac9ce513752e11b6a929c230817a19d",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/0254119bfa847bd428b60481a567370a1cda737809618e5dc95f62eaad2471a0.png",
+        "item_id": "0254119bfa847bd428b60481a567370a1cda737809618e5dc95f62eaad2471a0",
+        "manifest_image_bytes": 15211,
+        "manifest_image_sha256": "bb43ad67a9ae1e1810136c096bfc58c54520e0eaa5023f2e9ec88bf4a6ca530a",
+        "target": "bag"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 423,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "sneaker",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/0254119bfa847bd428b60481a567370a1cda737809618e5dc95f62eaad2471a0.png",
+      "item_id": "0254119bfa847bd428b60481a567370a1cda737809618e5dc95f62eaad2471a0",
+      "manifest_image_bytes": 15211,
+      "manifest_image_sha256": "bb43ad67a9ae1e1810136c096bfc58c54520e0eaa5023f2e9ec88bf4a6ca530a",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/03325420226fc6b8392487732ec6be8c3035981d8b0eca150b7ac7f68e4ebbb4.png",
+        "item_id": "03325420226fc6b8392487732ec6be8c3035981d8b0eca150b7ac7f68e4ebbb4",
+        "manifest_image_bytes": 13949,
+        "manifest_image_sha256": "c79989a77de65371dabd96f75a4822e857082ee5173cfd035c5032b90dce5bfe",
+        "target": "sandal"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 411,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "bag",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/03325420226fc6b8392487732ec6be8c3035981d8b0eca150b7ac7f68e4ebbb4.png",
+      "item_id": "03325420226fc6b8392487732ec6be8c3035981d8b0eca150b7ac7f68e4ebbb4",
+      "manifest_image_bytes": 13949,
+      "manifest_image_sha256": "c79989a77de65371dabd96f75a4822e857082ee5173cfd035c5032b90dce5bfe",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/048dde71a5f7f7a2242a9e6f3919bbb0541c9da26882a373cf7aa158b184a88d.png",
+        "item_id": "048dde71a5f7f7a2242a9e6f3919bbb0541c9da26882a373cf7aa158b184a88d",
+        "manifest_image_bytes": 12495,
+        "manifest_image_sha256": "aaf07c2f935f48c83796408b9e9e0b30d26564fa4ba90e47b639d013207755e4",
+        "target": "dress"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 459,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "sandal",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/048dde71a5f7f7a2242a9e6f3919bbb0541c9da26882a373cf7aa158b184a88d.png",
+      "item_id": "048dde71a5f7f7a2242a9e6f3919bbb0541c9da26882a373cf7aa158b184a88d",
+      "manifest_image_bytes": 12495,
+      "manifest_image_sha256": "aaf07c2f935f48c83796408b9e9e0b30d26564fa4ba90e47b639d013207755e4",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/04c0336c7bda31131e515dc0a08e981ac6545d30310885983f2cda7f75b252ae.png",
+        "item_id": "04c0336c7bda31131e515dc0a08e981ac6545d30310885983f2cda7f75b252ae",
+        "manifest_image_bytes": 13495,
+        "manifest_image_sha256": "a079b726fea8fa55c6df29b5a7ec4b0d7ae85510bf87ea06ebae49bf287e8a57",
+        "target": "shirt"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 488,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "dress",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/04c0336c7bda31131e515dc0a08e981ac6545d30310885983f2cda7f75b252ae.png",
+      "item_id": "04c0336c7bda31131e515dc0a08e981ac6545d30310885983f2cda7f75b252ae",
+      "manifest_image_bytes": 13495,
+      "manifest_image_sha256": "a079b726fea8fa55c6df29b5a7ec4b0d7ae85510bf87ea06ebae49bf287e8a57",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/06a8800e4c022dc145a115592a34c4b24eae3f363eaa3d823499b5f779c671e2.png",
+        "item_id": "06a8800e4c022dc145a115592a34c4b24eae3f363eaa3d823499b5f779c671e2",
+        "manifest_image_bytes": 16085,
+        "manifest_image_sha256": "f9e0b5bb58ec3b448a93b06863fe0446b3ce31365dacae3395e9923f3e0a54e0",
+        "target": "pullover"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 353,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "shirt",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/06a8800e4c022dc145a115592a34c4b24eae3f363eaa3d823499b5f779c671e2.png",
+      "item_id": "06a8800e4c022dc145a115592a34c4b24eae3f363eaa3d823499b5f779c671e2",
+      "manifest_image_bytes": 16085,
+      "manifest_image_sha256": "f9e0b5bb58ec3b448a93b06863fe0446b3ce31365dacae3395e9923f3e0a54e0",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/0cf788a0d2a62b279a1e91d1c7a1df48748047a3d4a0616f5cdce003b23e1a0c.png",
+        "item_id": "0cf788a0d2a62b279a1e91d1c7a1df48748047a3d4a0616f5cdce003b23e1a0c",
+        "manifest_image_bytes": 12638,
+        "manifest_image_sha256": "cdb3106a2c8d66743759f7f6e6b7e6d4daf8520a170968cbedba18d15c5b6794",
+        "target": "t_shirt"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 483,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "pullover",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/0cf788a0d2a62b279a1e91d1c7a1df48748047a3d4a0616f5cdce003b23e1a0c.png",
+      "item_id": "0cf788a0d2a62b279a1e91d1c7a1df48748047a3d4a0616f5cdce003b23e1a0c",
+      "manifest_image_bytes": 12638,
+      "manifest_image_sha256": "cdb3106a2c8d66743759f7f6e6b7e6d4daf8520a170968cbedba18d15c5b6794",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/14c2b64f1558909ce7fe8b8e02857e41b5a2bd5eb0b0c3c6769ffd3c71275a82.png",
+        "item_id": "14c2b64f1558909ce7fe8b8e02857e41b5a2bd5eb0b0c3c6769ffd3c71275a82",
+        "manifest_image_bytes": 8625,
+        "manifest_image_sha256": "9a50ca6e0d6bca82a3fbb027e4d211f9d6c266e4119aeb1a61f2f8adaba87c11",
+        "target": "trouser"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 438,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "t_shirt",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/14c2b64f1558909ce7fe8b8e02857e41b5a2bd5eb0b0c3c6769ffd3c71275a82.png",
+      "item_id": "14c2b64f1558909ce7fe8b8e02857e41b5a2bd5eb0b0c3c6769ffd3c71275a82",
+      "manifest_image_bytes": 8625,
+      "manifest_image_sha256": "9a50ca6e0d6bca82a3fbb027e4d211f9d6c266e4119aeb1a61f2f8adaba87c11",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/304823eec3535d64e8869a91053cebc551d6e8e8bb1c00261ace20d7534ba83f.png",
+        "item_id": "304823eec3535d64e8869a91053cebc551d6e8e8bb1c00261ace20d7534ba83f",
+        "manifest_image_bytes": 13318,
+        "manifest_image_sha256": "ab052a3bf59fa7672cfd14a0b60e53c2ad875dea3265aa891134060c57fc47cb",
+        "target": "coat"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 418,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "trouser",
+      "task_id": "vr_b_fashion_category"
+    },
+    {
+      "candidates": [
+        "t_shirt",
+        "trouser",
+        "pullover",
+        "dress",
+        "coat",
+        "sandal",
+        "shirt",
+        "sneaker",
+        "bag",
+        "ankle_boot"
+      ],
+      "image": "images/vr_b_fashion_category/discovery_eval/304823eec3535d64e8869a91053cebc551d6e8e8bb1c00261ace20d7534ba83f.png",
+      "item_id": "304823eec3535d64e8869a91053cebc551d6e8e8bb1c00261ace20d7534ba83f",
+      "manifest_image_bytes": 13318,
+      "manifest_image_sha256": "ab052a3bf59fa7672cfd14a0b60e53c2ad875dea3265aa891134060c57fc47cb",
+      "prompt": "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.",
+      "shuffled_image_donor": {
+        "image": "images/vr_b_fashion_category/discovery_eval/000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a.png",
+        "item_id": "000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a",
+        "manifest_image_bytes": 11476,
+        "manifest_image_sha256": "cb6534689ca2addd10aaca9051155cb6b2071ba556f21a3da50b63d32acd13da",
+        "target": "ankle_boot"
+      },
+      "source_identity": {
+        "repo": "zalando-datasets/fashion_mnist",
+        "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2",
+        "source_index": 426,
+        "source_split": "train"
+      },
+      "split": "discovery_eval",
+      "target": "coat",
+      "task_id": "vr_b_fashion_category"
+    }
+  ],
+  "next_required": [
+    "reproduce_the_ten_selected_images_in_the_exact_Linux_cloud_package",
+    "stage_each_exact_image_body_to_an_immutable_versioned_S3_key",
+    "bind_exact_S3_VersionIds_and_cloud_body_SHA256s_before_P2_H100_use"
+  ],
+  "schema_version": 1,
+  "selection": {
+    "donor_map_sha256": "beb4290a4b48b7a5f55008208947065d525ea120cb9f1cb39065c6c6685c8ba1",
+    "item_ids_sha256": "8bd6a9bb5a543dd934b29872ec7e7341bd76353f32cb88d0d8653f2e9879d9f7",
+    "items": 10,
+    "items_payload_sha256": "41fb43071da29ada0652e9896b4858ad50eafbbfb839f31cd2bf16e66a65108b",
+    "items_per_label_stratum": 1,
+    "label_strata": [
+      "ankle_boot",
+      "bag",
+      "coat",
+      "dress",
+      "pullover",
+      "sandal",
+      "shirt",
+      "sneaker",
+      "t_shirt",
+      "trouser"
+    ],
+    "split": "discovery_eval",
+    "task_id": "vr_b_fashion_category"
+  },
+  "stage": "pi0_endpoint_p2_text_vqa_discovery_manifest",
+  "status": "GREEN_P2_TEXT_SELECTION_FROZEN_EXACT_CLOUD_IMAGE_VERSIONS_PENDING"
+}
