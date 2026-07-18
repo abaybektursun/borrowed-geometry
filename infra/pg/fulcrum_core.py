@@ -103,22 +103,48 @@ def path_floor(gain_by_theta):
     return float(min(ret.values()))
 
 
-def g_star_jointly_reachable(gain_by_theta_by_proj_by_cap, projections=(CURV, RANDOM), margin=0.0):
-    """g* := the LARGEST retention reachable by BOTH curv and random paths across ALL discovery
-    capabilities — i.e. the max over (capability, projection) of that path's reachability floor
-    (`cleave_core.rho_star_jointly_reachable` convention, the lineage's reachability fix). Every
-    discovery cap/proj can interpolate to g* by construction (its own floor ≤ g* ≤ 1).
+# A-FULCRUM-1 (pre-freeze amendment, discovery data): the R1-safe intervention (r=679 on the 8 CERT8
+# layers) has WEAK purchase on most capabilities — a full curvature (or random) strip on 8-of-18 layers
+# removes only a few % of gain for a diffuse capability (measured: textvqa curv-floor 0.958, coco35l
+# 0.984, infovqa 1.0). The original `max over ALL (cap,proj) floors` rule then freezes g*→1.0
+# (degenerate: E_curv≡0 at θ=0). §2's intercurrent-events rule already says a cap that cannot reach g* is
+# EXCLUDED and reported — so g* must be selected only from the caps the intervention actually MOVES. A
+# path is "movable" iff its floor ≤ MOVABLE_MAX (the strip removes ≥ 1−MOVABLE_MAX of gain). g* = the
+# deepest jointly-reachable level over the movable paths; unmovable caps are reported as no-range.
+MOVABLE_MAX = 0.90
 
-    `gain_by_theta_by_proj_by_cap` = {cap: {proj: {θ: gain}}}. Returns {g_star, per_cap_floor}."""
-    floors = {}
+
+def g_star_jointly_reachable(gain_by_theta_by_proj_by_cap, projections=(CURV, RANDOM), margin=0.0,
+                             movable_max=MOVABLE_MAX):
+    """g* := the deepest gain-retention reachable by BOTH curv and random paths over the MOVABLE
+    discovery capabilities (both path floors ≤ `movable_max`) — the max over movable (cap,proj) floors.
+    Capabilities the r=679/CERT8 intervention cannot move (floor > movable_max on either path) carry no
+    matched-gain contrast and are reported as no-range (A-FULCRUM-1). If NO cap is movable, g* falls back
+    to `movable_max` and `no_movable=True` is flagged (the intervention has no purchase — a reported
+    feasibility result, not a worked-around one).
+
+    `gain_by_theta_by_proj_by_cap` = {cap: {proj: {θ: gain}}}. Returns {g_star, per_cap_floor,
+    movable_floors, movable_caps, no_movable, binding}."""
+    all_floors, movable_floors, movable_caps = {}, {}, []
     for cap, byproj in gain_by_theta_by_proj_by_cap.items():
+        cap_floors = {}
         for proj in projections:
             assert proj in byproj, f"cap {cap} missing projection {proj}"
-            floors[f"{cap}|{proj}"] = path_floor(byproj[proj])
-    assert floors, "no discovery paths to freeze g* from"
-    g = float(max(floors.values())) + float(margin)
-    return {"g_star": g, "per_cap_floor": floors,
-            "binding": max(floors, key=lambda k: floors[k])}
+            f = path_floor(byproj[proj])
+            all_floors[f"{cap}|{proj}"] = f
+            cap_floors[proj] = f
+        if all(v <= movable_max for v in cap_floors.values()):
+            movable_caps.append(cap)
+            for proj, f in cap_floors.items():
+                movable_floors[f"{cap}|{proj}"] = f
+    assert all_floors, "no discovery paths to freeze g* from"
+    if not movable_floors:
+        return {"g_star": float(movable_max), "per_cap_floor": all_floors, "movable_floors": {},
+                "movable_caps": [], "no_movable": True, "binding": None}
+    g = float(max(movable_floors.values())) + float(margin)
+    return {"g_star": g, "per_cap_floor": all_floors, "movable_floors": movable_floors,
+            "movable_caps": sorted(set(movable_caps)), "no_movable": False,
+            "binding": max(movable_floors, key=lambda k: movable_floors[k])}
 
 
 def interp_nstar_at_gstar(nstar_by_theta, gain_by_theta, g_star):
