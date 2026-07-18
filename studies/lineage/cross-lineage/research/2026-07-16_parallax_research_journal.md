@@ -2448,3 +2448,29 @@ Freeze v110 authorizes exactly one such cheap processor-only control and nothing
 weight presigning, model loading, and training remain OFF. A green durable processor receipt is a
 prerequisite for building the primary H100 source closure; a red or void terminal creates no path to
 the H100 and cannot trigger a retry.
+
+## 2026-07-18 18:16 UTC — PG1 clears the external interface gate for under one cent
+
+The actual PG1 processor is green. Across three semantic anchors, three cyclic codebooks, and all
+three candidate answers, A/B/C are each exactly two suffix tokens with distinct stable IDs:
+`A=[235280,1]`, `B=[235305,1]`, and `C=[235288,1]`. Every call has exactly 302 prefix tokens, 256
+image tokens, and a `1×3×224×224` pixel tensor. The gate made 27 processor calls and zero model loads,
+weight URL requests, GPU operations, science evaluations, or confirmation reads. Thus the PG1
+equal-token study is mechanically answerable; unlike the old semantic answers, answer length cannot
+decide this run.
+
+The control host was Vast instance `45251609`, the literal cheapest eligible live offer at
+`$0.05622/h`. Most of the 569-second controller wall time was private-image loading while Vast
+reported GPU cost zero. Once released, the exact processor work took 12.65 seconds with observed GPU
+utilization `0.0%`. The deliberately conservative full-wall listed-rate upper bound is `$0.0089`.
+
+The 25,760-byte terminal is immutable S3 version `DcMFOhnKRi9raBdh8723ZeDUX2wqjXwC`, AES256, with
+download-verified SHA-256 `f751ef90…b2ba9`. Only after that version was read back did the worker
+disappear. Three repeated known-instance checks and a second independent whole-account audit show
+zero Vast instances and zero volumes. No H100 was selected or created.
+
+This green closes only the processor confound. It does not reveal whether PG1 learns the clean
+interface and does not authorize weights or training by itself. Freeze v111 returns every paid action
+OFF while the primary source/job/lifecycle set is built and attacked. The next H100 can exist only
+after that complete zero-create rehearsal and a fresh one-shot freeze.
+The teaching view is `visuals/parallax_pg1_processor_gate_v1.svg`.

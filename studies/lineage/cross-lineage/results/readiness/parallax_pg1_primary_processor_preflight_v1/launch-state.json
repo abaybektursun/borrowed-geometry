@@ -1,0 +1,31 @@
+{
+  "automatic_retry": false,
+  "instance_id": 45251609,
+  "job_released": true,
+  "offer": {
+    "cpu_cores_effective": 6.0,
+    "cpu_ram": 16007,
+    "cuda_max_good": 13.0,
+    "direct_port_count": 9,
+    "disk_bw": 1533.0,
+    "disk_space": 319.5,
+    "dph_total": 0.05622222222222222,
+    "duration": 230022.3737027645,
+    "geolocation": "Poland, PL",
+    "gpu_name": "RTX A2000",
+    "gpu_ram": 12282,
+    "id": 43551311,
+    "inet_down": 816.6,
+    "inet_up": 870.2,
+    "machine_id": 23149,
+    "num_gpus": 1,
+    "reliability": 0.9890082,
+    "static_ip": true,
+    "storage_cost": 0.1333333333333333,
+    "verification": "verified"
+  },
+  "phase": "VERSIONED_S3_TERMINAL_DURABLE",
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "s3_durable": true,
+  "schema_version": 1
+}
