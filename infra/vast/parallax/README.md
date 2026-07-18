@@ -15,13 +15,15 @@ path.
   `parallax_vast_storage_retirement_v1.json`.
 - The volume-backed mutation CLI in `guarded_launch.py` is hard-retired. It remains
   importable only to audit historical receipts and tests.
-- The active storage contract is `parallax_cloud_storage_policy_v2.json`: direct S3
-  hydration/result publication, at most 1 TB of ephemeral instance scratch, and no
-  persistent Vast volume or volume gateway.
+- The active storage contract is `parallax_cloud_storage_policy_v3.json`: direct S3
+  hydration/result publication, only measured per-job ephemeral instance scratch, and
+  no persistent Vast volume or volume gateway. The current rehearsed range cell needs
+  80 GB; there is no standing 1 TB Vast allocation.
 - The frozen research spec's section 12.5 still describes the retired Vast-volume
   design because changing that hash-bound scientific document after execution would
-  destroy its audit value. `parallax_s3_execution_amendment_v1.json` explicitly
-  supersedes that clause for every current and future launch.
+  destroy its audit value. `parallax_execution_safety_amendment_v2.yaml` and
+  `parallax_launch_packet.s3_v2.template.yaml` explicitly supersede that clause for
+  every current and future launch while preserving the original hashes.
 - A cheap guardian on a different machine is armed before worker creation. Live v2
   evidence proves it remains present through provider loading and independently STOPs
   an over-budget worker; worker/guardian cleanup returned the account to zero.
@@ -41,10 +43,13 @@ path.
 
 It is not durable Vast storage. A Vast worker needs ordinary instance-local scratch so
 the H100 can read model shards, task inputs, optimizer state, and temporary outputs at
-local-disk speed. That scratch is disposable, is capped at 1 TB, and is destroyed with
-the worker. The launcher should request only the measured per-job requirement; 1 TB is
-a ceiling, not a standing allocation. The completed PG1 pilot requested 80 GB, not
-1 TB.
+local-disk speed. That scratch is disposable and is destroyed with the worker. The
+launcher requests only the measured peak plus 30% contingency; the current rehearsed
+range-cell class requests 80 GB. There is no fixed Vast scratch minimum or 1 TB Vast
+allowance.
+
+The 1 TB number is the current AWS S3 planning allocation. It is unrelated to Vast
+storage and does not make any Vast volume, gateway, or larger scratch request eligible.
 
 AWS S3 owns every durable responsibility: immutable inputs, model-cache hydration,
 checkpoints, terminal results, lifecycle receipts, version history, and restore tests.
