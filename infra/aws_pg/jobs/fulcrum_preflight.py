@@ -129,10 +129,14 @@ def main():
     key = next(k for k in base_lm_sd if f"layers.{Lc}." in k and f".{ttype}." in k)
     dW = (ft_lm_sd[key].float() - base_lm_sd[key].float())
     U = CL.off_bases_restricted(banks, "susceptibility", FC.CURV_RANK, [Lc], device=device)[0][(Lc, ttype)]
-    resid = FC.residual_orthogonality(dW, U, ttype)
-    rep["roundtrip"] = {"layer": Lc, "type": ttype, "resid_in_span_frac": resid, "ok": bool(resid < ROUNDTRIP_TOL)}
+    footprint_in_span = FC.residual_orthogonality(dW, U, ttype)          # curvature fraction of the FULL ΔW
+    theta1 = FC.theta_family(dW, U, ttype, (1.0,))[1.0]                  # ΔW − project_delta(ΔW,U,·)
+    resid = FC.residual_orthogonality(theta1, U, ttype)                 # what remains in span(U) after removal
+    rep["roundtrip"] = {"layer": Lc, "type": ttype, "resid_in_span_frac": resid,
+                        "full_dW_curvature_frac": footprint_in_span, "ok": bool(resid < ROUNDTRIP_TOL)}
     assert resid < ROUNDTRIP_TOL, f"project_delta round-trip: ΔW(θ=1) still {resid:.2e} in span(U)"
-    print(f"[preflight] ROUND-TRIP resid-in-span={resid:.2e}", flush=True)
+    print(f"[preflight] ROUND-TRIP resid-in-span={resid:.2e} (full-ΔW curvature footprint here="
+          f"{footprint_in_span:.3f})", flush=True)
     del ft_lm_sd
     torch.cuda.empty_cache()
     _w()
