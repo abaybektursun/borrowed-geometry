@@ -1836,3 +1836,42 @@ the controller's cleanup assumption was wrong and is reported. Exact invoice cos
 the frozen CPU/disk upper bound still `$0.02`. Paid execution returns to OFF in freeze v86. The next
 gate is the separately calibrated, train-only PG2 optimizer microgate—not a PG1 LR transfer and not
 a range claim.
+
+## 2026-07-18 11:40 UTC — PG2 optimizer microgate ready after source-first and zero-create proof
+
+The supporting-lineage optimizer scale is now independently frozen. It uses the same candidate
+ladder as PG1 (`3e-4`, `1e-4`, `3e-5`, `1e-5`) but explicitly does not import PG1's selected
+`1e-5` as the PG2 answer. The exact same six train items, rank-4 adapter plus native connector,
+seed 17, four updates per arm, and dimensionless adjudication thresholds are retained. Raw
+objectives across Gemma generations may not be compared; only within-lineage normalized arm
+verdicts may cross the firewall. This is a mechanical calibration, not promotion or a scientific
+claim.
+
+The confound audit recovered strong exact prerequisite evidence rather than buying a redundant
+model load. This exact PG2 checkpoint already passed the real H100 one-update gate under the same
+training code and runtime: zero-delta attachment was bit-exact, eager attention held, every required
+LoRA/connector class existed, and the gradient norm was finite and positive (`41.3836`). That result
+and its source contract are now immutable inputs. The actual optimizer's first arm still repeats
+the H100, revision, attention, trainable allowlist, zero-delta, gradient, and frozen-byte checks
+before it can update.
+
+All small failure modes run before the 6.1 GB model hydration. The worker verifies the existing
+12.6 MB base bundle, six tiny PG2 overlays, the new source contract, the nine-object hydration
+manifest, the prior dynamic gate, and equality of shared training/task hashes first. The six
+overlays total 107,766 bytes and were written directly to final content-addressed, versioned S3
+keys using literal AWS profile `fuelos`; all six independent HEAD checks match size, full-object
+SHA-256, metadata hash, AES256, and version. No Vast resource or GPU was involved.
+
+The final control-plane suite passes 305/305. The live no-create rehearsal independently HEADed all
+16 inputs totaling 6,112,238,618 bytes, rebuilt the presigned worker/guardian contracts in memory,
+proved the claim and terminal key absent, and began and ended with zero Vast instances and volumes.
+Its mutation ledger is exactly zero instances, volumes, claims, S3 writes, downloads, and GPU work.
+At the last read-only market observation the literal cheapest eligible all-region H100 was machine
+142009, one H100 PCIE in the UAE at `$1.8888888889/h`; that is not reserved and must be requeried
+after the different-machine guardian arms.
+
+Freeze v87 authorizes exactly one cheap guardian followed by one H100, 80 GB of disposable scratch,
+and this PG2 train-only microgate. It authorizes no Vast volume, automatic retry, discovery or
+confirmation evaluation, promotion, primary-chain inference, or scientific claim. Terminal JSON
+must reach exact versioned S3 and pass controller readback before self-destruction; upload failure
+stops the worker instead of burning GPU or discarding the only recovery copy.

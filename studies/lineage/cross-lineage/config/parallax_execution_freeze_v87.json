@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T11:40:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_PAID_PG2_OPTIMIZER_SCALE_AFTER_NO_CREATE_GREEN",
+  "scope": "parallax-pg2-optimizer-scale-s3-v1",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v1",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "create_vast_instances": "ONE_GUARDIAN_THEN_ONE_H100",
+    "create_vast_volumes": false,
+    "h100": "ONE_ONLY",
+    "gpu_work": "EXACT_FROZEN_PG2_OPTIMIZER_SCALE_MICROGATE",
+    "model_reads": "PG2_FUSED_ONLY",
+    "data_reads": "TRAIN_ONLY",
+    "discovery_evaluation": false,
+    "confirmation": false,
+    "promotion": false,
+    "science_claim": false
+  },
+  "one_shot": {
+    "run_id": "parallax-pg2-optimizer-scale-s3-v1",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_optimizer_scale_s3_v1.json",
+    "terminal_s3_key": "parallax/results/parallax-pg2-optimizer-scale-s3-v1/terminal.json",
+    "claim_must_be_absent": true,
+    "terminal_key_must_be_absent": true,
+    "create_failure_consumes_authorization": true
+  },
+  "bound_artifacts": {
+    "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_optimizer_scale_s3_launch_v1.json", "sha256": "324409fa0f0283475ca7f9bed4d86391f3d91a22f72c5cc614e4db3d4f35bf65"},
+    "no_create_rehearsal": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_no_create_v1.json", "sha256": "91f1628d72c8522e108a1ea46835e7e3d2eead3464060333fa5e4a7e9fb7ad4c"},
+    "planted_tests": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_planted_tests_v1.json", "sha256": "1bb2a1d4e72300bf681d2bb104b0e2acdf5e14a84e1e6f0c27fff6252c47c8aa"},
+    "program_s3_amendment": {"path": "studies/lineage/cross-lineage/config/parallax_s3_execution_amendment_v1.json", "sha256": "4c7eb53da7e965c1f96d048efc0c3025f2538b33dab2524b7ff3e21fb923fefc"},
+    "prior_no_paid_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v86.json", "sha256": "3a29f81abf3855239e6900440e2ce5213b2599488be0ae2ced7382edd219541f"}
+  },
+  "stop_on": [
+    "ANY_HASH_OR_SCHEMA_DRIFT",
+    "ANY_NONZERO_VAST_ACCOUNT_BEFORE_CLAIM",
+    "ANY_EXISTING_CLAIM_OR_TERMINAL_S3_VERSION",
+    "NO_ELIGIBLE_H100_AT_OR_BELOW_PRICE_CEILING",
+    "GUARDIAN_NOT_ARMED_OR_NOT_LIVE",
+    "WORKER_CREATE_OR_RUNNING_SSH_FAILURE",
+    "ANY_PREFLIGHT_OR_CONFOUND_GATE_FAILURE",
+    "RESULT_UPLOAD_OR_EXACT_VERSION_READBACK_FAILURE",
+    "ANY_TERMINAL_NONZERO_VAST_ACCOUNT"
+  ],
+  "next_authorized_action": "CREATE_ONE_GUARDIAN_THEN_ONE_LITERAL_CHEAPEST_ELIGIBLE_ALL_REGION_H100_FOR_EXACT_PG2_MICROGATE",
+  "promotion_boundary": "ONE_PAID_SUPPORTING_MECHANICAL_TRAIN_ONLY_MICROGATE_NO_RETRY_SCIENTIFIC_CLAIM_OR_PRIMARY_CHAIN_INFERENCE"
+}

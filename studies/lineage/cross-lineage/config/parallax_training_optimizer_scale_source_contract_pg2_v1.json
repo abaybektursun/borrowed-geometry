@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:58:00Z",
+  "program": "parallax",
+  "stage": "training_optimizer_scale_microgate",
+  "status": "FROZEN",
+  "cache_scope": "pg2_supporting_optimizer_scale_only",
+  "provider": "vast.ai",
+  "gpu": "H100",
+  "artifacts": {
+    "optimizer_scale_runner": {"path": "infra/vast/parallax/training_optimizer_scale_gate_pg2.py", "sha256": "502f85d3f87f615ba026910d9b3b56a1ae9330a67fc5731c9676564fbc8eacb0"},
+    "shared_optimizer_adjudicator": {"path": "infra/vast/parallax/training_optimizer_scale_gate.py", "sha256": "13b1fa0321863a71c58bf46a53939a8a13b5d1aab50f394c522ee802484f992f"},
+    "training_model": {"path": "infra/vast/parallax/training_model.py", "sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"},
+    "training_common": {"path": "infra/vast/parallax/training_common.py", "sha256": "fd1f96069c6769dcf3caa1c8d42addbee28140e107e96fd4cb52b326d173eac4"},
+    "runtime_common": {"path": "infra/vast/parallax/g1_common.py", "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"},
+    "requirements": {"path": "infra/vast/parallax/requirements.lock", "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"},
+    "entities": {"path": "infra/vast/parallax/parallax_entities.py", "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"},
+    "tasks": {"path": "infra/vast/parallax/parallax_tasks.py", "sha256": "24df721e5527c181f1d48222fdfb011e023f1adafc9bcb5f1a5b64b9b81b0b92"},
+    "optimizer_scale_config": {"path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_gate_pg2_v1.yaml", "sha256": "5556c0c031b6ab628ad43246943073911330f4a8262db77f7a329096056fb585"},
+    "matrix": {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    "discovery_manifest": {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl", "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"}
+  },
+  "checkpoint": {
+    "repo": "google/paligemma2-3b-pt-224",
+    "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+    "input_manifest": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json", "sha256": "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"}
+  },
+  "mechanical_prerequisite": {
+    "result": {"path": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json", "sha256": "41c3220bc1e056521b1fc6e7325ecb26a981d681c39b65cb831d8e6e3e508a79"},
+    "source_contract": {"path": "studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v2.json", "sha256": "039410c0d95499c80934af285caab768383c07a361e884e7b838871dc5ebcb66"},
+    "required_observation": "same_exact_PG2_checkpoint_runtime_and_training_code_passed_zero_delta_LoRA_connector_and_positive_finite_one_update",
+    "scientific_claim": false
+  },
+  "exact_relation_to_PG1": {
+    "same": ["task_id", "six_train_item_ids", "adapter_rank_alpha_modules", "connector_scope", "optimizer_family", "candidate_LR_ladder", "batch_size", "updates_per_arm", "seed", "dimensionless_adjudication_thresholds"],
+    "separate": ["checkpoint", "language_generation", "model_parameter_shapes", "optimizer_execution", "scale_verdict"],
+    "forbidden": "treating_PG1_selected_LR_as_the_PG2_answer"
+  },
+  "firewalls": {
+    "supporting_lineage_only": true,
+    "promotion_eligible": false,
+    "discovery_items_evaluated": 0,
+    "confirmation_manifest_transferred_to_runtime": false,
+    "confirmation_items_read": 0,
+    "scientific_claim": false,
+    "raw_cross_generation_objective_comparison": false,
+    "network_access_after_cache_gate": false
+  },
+  "stop_on": [
+    "any_source_hash_mismatch",
+    "non_H100_destination",
+    "wrong_PG2_checkpoint_or_revision",
+    "confirmation_or_discovery_read",
+    "zero_delta_failure",
+    "missing_connector_or_LoRA_target",
+    "trainable_allowlist_failure",
+    "nonfinite_or_zero_gradient",
+    "frozen_parameter_change",
+    "nonidentical_arm_start",
+    "objective_or_gradient_hard_stop",
+    "wall_clock_overrun"
+  ],
+  "claim_boundary": "PG2_OPTIMIZER_SCALE_MICROGATE_NOT_PROMOTION_ELIGIBLE"
+}
