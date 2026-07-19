@@ -13,7 +13,7 @@ except ModuleNotFoundError:
     from . import ephemeral_interface_control_worker as legacy
 
 
-RUN_ID = "parallax-pg1-primary-interface-s3-v1"
+RUN_ID = "parallax-pg1-primary-interface-s3-v2"
 EXPECTED_COMMAND = [
     "python3",
     "/opt/parallax/primary_interface_control_job.py",

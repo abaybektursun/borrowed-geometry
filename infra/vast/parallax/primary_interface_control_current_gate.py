@@ -139,7 +139,7 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": GREEN_STATUS if price_green else NO_GO_STATUS,
         "run_id": RUN_ID,
-        "cell_id": "pg1_equal_token_interface_seed17_discovery_v1",
+        "cell_id": "pg1_equal_token_interface_seed17_fresh_v2",
         "scope": "READ_ONLY_CURRENT_SOURCE_AND_LIVE_ALL_REGION_MARKET_GATE",
         "launch_spec": {
             "path": str(spec_path.relative_to(root)),

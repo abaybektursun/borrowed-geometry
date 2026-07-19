@@ -12,28 +12,16 @@ from infra.vast.parallax import primary_interface_control_job as job
 from infra.vast.parallax import primary_interface_control_launch as launch
 from infra.vast.parallax import primary_interface_control_no_create as no_create
 from infra.vast.parallax import ephemeral_s3_launch as s3_launch
-from infra.vast.parallax.artifacts import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
-SPEC = ROOT / (
-    "studies/lineage/cross-lineage/config/"
-    "parallax_pg1_primary_interface_control_s3_launch_v5.json"
-)
+SPEC = ROOT / launch.FRESH_SPEC_PATH
 SUPERSEDED_SPECS = [
     ROOT
     / "studies/lineage/cross-lineage/config/"
     / f"parallax_pg1_primary_interface_control_s3_launch_v{version}.json"
-    for version in (1, 2, 3, 4)
+    for version in (1, 2, 3, 4, 5)
 ]
-
-
-def _corrected_spec() -> dict:
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
-    for label in ("primary_job", "primary_no_create"):
-        row = spec["implementation"][label]
-        row["sha256"] = sha256_file(ROOT / row["path"])
-    return spec
 
 
 def _url(row: dict[str, object]) -> str:
@@ -68,7 +56,7 @@ def _result_url() -> str:
 
 
 def _contracts() -> tuple[dict, dict]:
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    spec = launch.validate_spec(ROOT, SPEC)
     model = [{**row, "url": _url(row)} for row in launch._model_rows(ROOT, spec)]
     bundle_row, bundle_receipt = launch.legacy._bundle(ROOT, spec)
     bundle = {**bundle_row, "url": _url(bundle_row)}
@@ -87,10 +75,8 @@ def _contracts() -> tuple[dict, dict]:
     return job_contract, worker_contract
 
 
-def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion(tmp_path: Path) -> None:
-    candidate = tmp_path / "mechanical-correction.json"
-    candidate.write_text(json.dumps(_corrected_spec()), encoding="utf-8")
-    spec = launch.validate_spec(ROOT, candidate)
+def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion() -> None:
+    spec = launch.validate_spec(ROOT, SPEC)
     assert spec["run_id"] == job.RUN_ID
     assert spec["authorization"]["PG1"] is True
     assert spec["authorization"]["PG2"] is False
@@ -103,9 +89,32 @@ def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion(tmp_path: Path) -
     assert spec["automatic_paid_retry"] is False
 
 
-def test_voided_frozen_spec_refuses_the_corrected_implementation() -> None:
-    with pytest.raises(RuntimeError):
-        launch.validate_spec(ROOT, SPEC)
+def test_fresh_identity_preserves_every_predecessor_science_field() -> None:
+    spec = launch.validate_spec(ROOT, SPEC)
+    predecessor = json.loads((ROOT / launch.PREDECESSOR_SPEC_PATH).read_text(encoding="utf-8"))
+    for field in (
+        "program",
+        "scope",
+        "provider",
+        "automatic_paid_retry",
+        "authorization",
+        "storage",
+        "worker_image",
+        "worker_registry_auth",
+        "guardian",
+        "worker",
+        "job",
+        "inputs",
+        "invariants",
+        "promotion_boundary",
+    ):
+        assert spec[field] == predecessor[field]
+    for label, row in predecessor["bound_artifacts"].items():
+        assert spec["bound_artifacts"][label] == row
+    assert spec["bound_artifacts"]["independent_critic"]["sha256"] == (
+        launch.CRITIC_SHA256
+    )
+    assert spec["run_id"] != predecessor["run_id"]
 
 
 @pytest.mark.parametrize("superseded", SUPERSEDED_SPECS)
@@ -119,26 +128,24 @@ def test_consumed_or_superseded_packets_refuse_the_current_implementation(
 @pytest.mark.parametrize(
     "mutation",
     [
-        lambda row: row["storage"].update(vast_persistent_volumes="allowed"),
-        lambda row: row["storage"].update(ephemeral_scratch_gb=1000),
-        lambda row: row["worker"].update(disk_gb=1000),
-        lambda row: row["authorization"].update(PG2=True),
-        lambda row: row["authorization"].update(confirmation=True),
-        lambda row: row["result"].update(pre_science_terminal_durable_action="stop"),
-        lambda row: row["worker_registry_auth"].update(persist_secret=True),
-        lambda row: row.update(bound_artifacts={}),
-        lambda row: row.update(implementation={}),
-        lambda row: row["one_shot_authorization"].update(claim_path="wrong.json"),
-        lambda row: row["output_receipt"].update(path="wrong.json"),
+        lambda row: row.update(run_id="reused-run"),
+        lambda row: row["predecessor_spec"].update(sha256="0" * 64),
+        lambda row: row["operational_identity"].update(claim_path="wrong.json"),
+        lambda row: row["operational_identity"].update(output_receipt_path="wrong.json"),
+        lambda row: row["independent_critic"].update(sha256="0" * 64),
+        lambda row: row["preservation"].update(scientific_change_count=1),
+        lambda row: row["authorization"].update(paid_action=True),
+        lambda row: row.update(implementation_overrides={}),
     ],
 )
-def test_primary_launch_refuses_storage_lineage_confirmation_or_lifecycle_drift(
-    mutation, tmp_path: Path
+def test_primary_launch_refuses_fresh_identity_or_preservation_drift(
+    mutation, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    spec = _corrected_spec()
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
     mutation(spec)
     candidate = tmp_path / "spec.json"
     candidate.write_text(json.dumps(spec), encoding="utf-8")
+    monkeypatch.setattr(launch, "FRESH_SPEC_PATH", candidate)
     with pytest.raises(launch.PrimaryInterfaceLaunchError):
         launch.validate_spec(ROOT, candidate)
 
@@ -225,7 +232,7 @@ def test_paid_transport_order_and_no_create_module_have_exact_mutation_boundary(
 def test_worker_create_arguments_use_only_80gb_disposable_scratch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    spec = launch.validate_spec(ROOT, SPEC)
     monkeypatch.setattr(
         s3_launch,
         "_ephemeral_worker_registry_login",

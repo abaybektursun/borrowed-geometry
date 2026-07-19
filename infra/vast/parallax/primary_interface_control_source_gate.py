@@ -16,6 +16,7 @@ from .primary_interface_control_job import (
     EXTERNAL_PROCESSOR_TERMINAL_SHA256,
     LINEAGE,
     RUN_ID,
+    SOURCE_RUN_ID,
     SOURCE_CONTRACT_PATH,
 )
 from .training_common import TrainingGateError
@@ -102,7 +103,7 @@ def validate_local(root: Path) -> dict[str, Any]:
     if (
         contract.get("status") != "FROZEN"
         or contract.get("stage") != "training_interface_control"
-        or contract.get("run_id") != RUN_ID
+        or contract.get("run_id") != SOURCE_RUN_ID
         or contract.get("lineage") != LINEAGE
         or contract.get("role")
         != "primary_within_lineage_discovery_independent_of_supporting_pg2"
@@ -170,6 +171,7 @@ def validate_local(root: Path) -> dict[str, Any]:
     return {
         "status": "GREEN_EXACT_PRIMARY_PG1_INTERFACE_SOURCE",
         "run_id": RUN_ID,
+        "source_run_id": SOURCE_RUN_ID,
         "lineage": LINEAGE,
         "role": contract["role"],
         "verified_artifacts": len(artifacts),

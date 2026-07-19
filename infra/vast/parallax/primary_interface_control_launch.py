@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,6 +22,7 @@ from .primary_interface_control_job import (
     MODEL_NAMES,
     OVERLAY_IDENTITIES,
     RUN_ID,
+    SOURCE_RUN_ID,
     SOURCE_CONTRACT_PATH,
     validate_contract as validate_job_contract,
 )
@@ -47,6 +49,32 @@ PRIMARY_SCOPE = "pg1_primary_interface_discovery_nonpromotion_independent_of_pg2
 PRIMARY_PROMOTION_BOUNDARY = (
     "PRIMARY_PG1_DISCOVERY_ONLY_NO_CONFIRMATION_PROMOTION_OR_PG1_TO_PG2_CAUSAL_CHAIN"
 )
+FRESH_SPEC_STATUS = "FROZEN_FRESH_OPERATIONAL_IDENTITY_BEFORE_NO_CREATE"
+FRESH_SPEC_PATH = Path(
+    "infra/vast/parallax/operations/readiness/"
+    "pg1_equal_token_interface_seed17_fresh_v2_spec.json"
+)
+PREDECESSOR_SPEC_PATH = Path(
+    "studies/lineage/cross-lineage/config/"
+    "parallax_pg1_primary_interface_control_s3_launch_v5.json"
+)
+PREDECESSOR_SPEC_SHA256 = "eb3e53611bde17192c8270f67fca1abcac84e65649cb7f99b0cc2a0c5b6554b8"
+FRESH_CLAIM_PATH = (
+    "infra/vast/parallax/operations/readiness/claims/"
+    "pg1_equal_token_interface_seed17_fresh_v2.json"
+)
+FRESH_OUTPUT_RECEIPT_PATH = (
+    "infra/vast/parallax/operations/readiness/"
+    "pg1_equal_token_interface_seed17_fresh_v2_attempt/receipt.json"
+)
+CRITIC_COMMIT = "b1ad4f86b1926c7d0fda6020267672b57adf1c8f"
+CRITIC_PATH = "infra/vast/parallax/audit_primary_interface_independent.py"
+CRITIC_SHA256 = "d6b03945ed389a48b764fdeef509aa22818c0051654534f789559c4ba05ee8c4"
+CRITIC_FREEZE_PATH = (
+    "studies/lineage/cross-lineage/research/"
+    "2026-07-19_parallax_primary_critic_freeze.md"
+)
+CRITIC_FREEZE_SHA256 = "ff016face127f54a35a82170893d52872474c675b2978874cd6e247137cdf4af"
 FATAL_PROVIDER_BOOTSTRAP_SIGNATURES = (
     "OCI runtime create failed",
     "failed to create task for container",
@@ -112,7 +140,7 @@ def _overlay_rows(root: Path, spec: dict[str, Any]) -> list[dict[str, Any]]:
     if (
         spec["inputs"]["overlay_receipt"].get("path") != OVERLAY_RECEIPT_PATH
         or receipt.get("status") != "GREEN_PG1_PRIMARY_INTERFACE_OVERLAYS_S3"
-        or receipt.get("run_id") != RUN_ID
+        or receipt.get("run_id") != SOURCE_RUN_ID
         or receipt.get("lineage") != LINEAGE
         or receipt.get("role")
         != "primary_within_lineage_discovery_independent_of_supporting_pg2"
@@ -196,9 +224,130 @@ def _exact_bounds() -> dict[str, int]:
     }
 
 
+def _materialize_fresh_spec(root: Path, spec_path: Path) -> dict[str, Any]:
+    if spec_path.resolve() != (root / FRESH_SPEC_PATH).resolve():
+        raise PrimaryInterfaceLaunchError("fresh operational spec path changed")
+    fresh = json.loads(spec_path.read_text(encoding="utf-8"))
+    if set(fresh) != {
+        "schema_version",
+        "created_utc",
+        "status",
+        "run_id",
+        "predecessor_spec",
+        "operational_identity",
+        "implementation_overrides",
+        "independent_critic",
+        "preservation",
+        "authorization",
+    }:
+        raise PrimaryInterfaceLaunchError("fresh operational spec schema changed")
+    if (
+        fresh.get("schema_version") != 1
+        or fresh.get("status") != FRESH_SPEC_STATUS
+        or fresh.get("run_id") != RUN_ID
+        or fresh.get("predecessor_spec")
+        != {
+            "path": str(PREDECESSOR_SPEC_PATH),
+            "sha256": PREDECESSOR_SPEC_SHA256,
+            "run_id": SOURCE_RUN_ID,
+        }
+        or fresh.get("operational_identity")
+        != {
+            "artifact_key": f"parallax/results/{RUN_ID}/artifacts.tar",
+            "terminal_key": f"parallax/results/{RUN_ID}/terminal.json",
+            "claim_path": FRESH_CLAIM_PATH,
+            "output_receipt_path": FRESH_OUTPUT_RECEIPT_PATH,
+        }
+        or fresh.get("independent_critic")
+        != {
+            "commit": CRITIC_COMMIT,
+            "path": CRITIC_PATH,
+            "sha256": CRITIC_SHA256,
+            "freeze_path": CRITIC_FREEZE_PATH,
+            "freeze_sha256": CRITIC_FREEZE_SHA256,
+        }
+        or fresh.get("preservation")
+        != {
+            "mode": "EXACT_PREDECESSOR_DERIVATION_OPERATIONAL_FIELDS_ONLY",
+            "scientific_change_count": 0,
+            "preserved_exact": [
+                "model_inputs",
+                "training_and_discovery_items",
+                "seed17",
+                "optimizer_and_step_schedule",
+                "primary_metric_and_thresholds",
+                "confirmation_firewall",
+                "frozen_science_specs_and_configs",
+            ],
+        }
+        or fresh.get("authorization")
+        != {
+            "paid_action": False,
+            "execution_freeze": False,
+            "no_create": True,
+            "current_source_and_market_reads": True,
+        }
+    ):
+        raise PrimaryInterfaceLaunchError("fresh operational identity or preservation changed")
+    predecessor_path = root / PREDECESSOR_SPEC_PATH
+    if (
+        not predecessor_path.is_file()
+        or sha256_file(predecessor_path) != PREDECESSOR_SPEC_SHA256
+    ):
+        raise PrimaryInterfaceLaunchError("fresh identity predecessor spec changed")
+    predecessor = json.loads(predecessor_path.read_text(encoding="utf-8"))
+    if (
+        predecessor.get("run_id") != SOURCE_RUN_ID
+        or predecessor.get("status") != "FROZEN_ONE_SHOT_BEFORE_H100"
+        or predecessor.get("automatic_paid_retry") is not False
+    ):
+        raise PrimaryInterfaceLaunchError("fresh identity predecessor is not exact")
+    overrides = fresh.get("implementation_overrides")
+    expected_overrides = {
+        "primary_launcher",
+        "primary_no_create",
+        "primary_job",
+        "primary_worker",
+        "primary_source_gate",
+        "primary_overlay_stage",
+    }
+    if not isinstance(overrides, dict) or set(overrides) != expected_overrides:
+        raise PrimaryInterfaceLaunchError("fresh implementation override inventory changed")
+    for label, row in overrides.items():
+        if row.get("path") != predecessor["implementation"][label]["path"]:
+            raise PrimaryInterfaceLaunchError("fresh implementation override path changed")
+    spec = copy.deepcopy(predecessor)
+    spec["created_utc"] = fresh["created_utc"]
+    spec["run_id"] = RUN_ID
+    spec["artifact"]["key"] = fresh["operational_identity"]["artifact_key"]
+    spec["result"]["key"] = fresh["operational_identity"]["terminal_key"]
+    spec["one_shot_authorization"] = {
+        "id": RUN_ID,
+        "claim_path": fresh["operational_identity"]["claim_path"],
+    }
+    spec["output_receipt"] = {
+        "path": fresh["operational_identity"]["output_receipt_path"]
+    }
+    spec["implementation"].update(copy.deepcopy(overrides))
+    spec["bound_artifacts"].update(
+        {
+            "independent_critic": {
+                "path": CRITIC_PATH,
+                "sha256": CRITIC_SHA256,
+            },
+            "independent_critic_freeze": {
+                "path": CRITIC_FREEZE_PATH,
+                "sha256": CRITIC_FREEZE_SHA256,
+            },
+        }
+    )
+    return spec
+
+
 def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
     root = root.resolve()
-    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    spec_path = spec_path.resolve()
+    spec = _materialize_fresh_spec(root, spec_path)
     expected_top = {
         "schema_version", "created_utc", "program", "status", "scope", "run_id",
         "provider", "automatic_paid_retry", "authorization", "storage",
@@ -238,18 +387,10 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         or spec.get("one_shot_authorization")
         != {
             "id": RUN_ID,
-            "claim_path": (
-                "studies/lineage/cross-lineage/results/readiness/claims/"
-                "parallax_pg1_primary_interface_control_s3_v5.json"
-            ),
+            "claim_path": FRESH_CLAIM_PATH,
         }
         or spec.get("output_receipt")
-        != {
-            "path": (
-                "studies/lineage/cross-lineage/results/"
-                "parallax_training_interface_control_pg1_primary_v1_attempt_v5/receipt.json"
-            )
-        }
+        != {"path": FRESH_OUTPUT_RECEIPT_PATH}
     ):
         raise PrimaryInterfaceLaunchError("primary interface credential or output binding changed")
     if spec.get("authorization") != {
@@ -326,7 +467,8 @@ def validate_spec(root: Path, spec_path: Path) -> dict[str, Any]:
         "overlay_receipt", "base_bundle_receipt", "storage_policy",
         "program_s3_amendment", "runtime_registry", "runtime_h100_linkage",
         "managed_template", "scoped_lifecycle_authority", "machine_quarantine",
-        "lifecycle_proof_receipt",
+        "lifecycle_proof_receipt", "independent_critic",
+        "independent_critic_freeze",
     }
     expected_implementation = {
         "primary_launcher", "primary_no_create", "primary_job", "primary_worker",

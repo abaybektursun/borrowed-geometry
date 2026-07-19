@@ -10,7 +10,7 @@ from typing import Any
 
 from .artifacts import atomic_json
 from .pilot_overlay_stage import AWS_PROFILE, BUCKET, REGION, _object, _stage_one
-from .primary_interface_control_job import RUN_ID
+from .primary_interface_control_job import SOURCE_RUN_ID
 from .primary_interface_control_source_gate import (
     expected_overlay_identities,
     validate_local,
@@ -46,7 +46,7 @@ def run(root: Path) -> dict[str, Any]:
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "status": "GREEN_PG1_PRIMARY_INTERFACE_OVERLAYS_S3",
         "scope": "EXACT_SMALL_TEXT_OVERLAYS_NO_VAST_GPU_MODEL_OR_DATA",
-        "run_id": RUN_ID,
+        "run_id": SOURCE_RUN_ID,
         "lineage": "pg1_pi",
         "role": "primary_within_lineage_discovery_independent_of_supporting_pg2",
         "source_gate": source,

@@ -23,7 +23,8 @@ except ModuleNotFoundError:
     from . import ephemeral_interface_control_job as legacy
 
 
-RUN_ID = "parallax-pg1-primary-interface-s3-v1"
+RUN_ID = "parallax-pg1-primary-interface-s3-v2"
+SOURCE_RUN_ID = "parallax-pg1-primary-interface-s3-v1"
 LINEAGE = "pg1_pi"
 SOURCE_CONTRACT_PATH = (
     "studies/lineage/cross-lineage/config/"
