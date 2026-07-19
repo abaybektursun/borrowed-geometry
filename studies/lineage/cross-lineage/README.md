@@ -19,10 +19,10 @@ licensed.
   adversarial confound audit and minimum-decisive ordering.
 - [`research/2026-07-16_parallax_research_journal.md`](research/2026-07-16_parallax_research_journal.md)
   — science-only chronological journal.
-- [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json)
+- [`results/parallax_scientific_coverage_audit_v2.json`](results/parallax_scientific_coverage_audit_v2.json)
   — evidence-bound coverage and missing-result audit.
-- [`visuals/parallax_lineage_scoreboard_2026-07-18_v1.svg`](visuals/parallax_lineage_scoreboard_2026-07-18_v1.svg)
-  — primary/supporting scoreboard.
+- [`visuals/parallax_scientific_decision_map_2026-07-19_v1.svg`](visuals/parallax_scientific_decision_map_2026-07-19_v1.svg)
+  — primary/supporting evidence and next-decision map.
 
 Infrastructure, cloud lifecycle, durability, packaging, and cost records are deliberately excluded
 from this directory's narrative. They are maintained under `infra/aws_parallax/operations/` and do

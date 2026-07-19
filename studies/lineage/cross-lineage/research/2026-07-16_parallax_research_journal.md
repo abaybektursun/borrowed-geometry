@@ -149,3 +149,27 @@ fine-tuning result and every pi0 endpoint result remain unseen.
 The program is incomplete. The highest-leverage next observation remains the clean primary PG1
 equal-token discovery cell. Only after that result should a matched population study or later pi0
 specialization claim compete for large scientific runs.
+
+## 2026-07-19 — Artifact-level priority audit preserves the primary next cell
+
+The frozen spec, design audit, matrix, primary-cell registration, and raw independent adjudications
+were re-audited after separating the scientific record from operations. No later artifact contains a
+PG1 equal-token model outcome or a pi0 endpoint observation. The earlier decision therefore stands:
+the smallest experiment capable of changing the primary-lineage direction is the PaliGemma 1
+seed-17 equal-token discovery cell.
+
+The audit closes the scientific confounds before observation: processor suffix lengths are equal;
+the interaction estimand removes global token preference and class difficulty; negative codebook or
+semantic-class effects cannot hide inside a positive average; per-example loss removes token-count
+weighting; and the fused base resets between codebooks. One seed and previously seen task items keep
+every green branch discovery-only and nonpromotional.
+
+PG2 remains a supporting boundary: its aggregate image-conditioned gain is real, but its nonuniform
+codebook result cannot be copied into PG1 or used to prohibit a within-primary measurement. No broad
+population is licensed by any branch of the next cell.
+
+Evidence:
+[`../results/parallax_scientific_coverage_audit_v2.json`](../results/parallax_scientific_coverage_audit_v2.json),
+[`2026-07-19_parallax_science_decision_audit.md`](2026-07-19_parallax_science_decision_audit.md),
+and
+[`../visuals/parallax_scientific_decision_map_2026-07-19_v1.svg`](../visuals/parallax_scientific_decision_map_2026-07-19_v1.svg).
