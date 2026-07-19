@@ -3014,3 +3014,37 @@ all thirteen durable keys and the whole one-shot prefix unused, all three direct
 EC2 `DryRunOperation`. Its mutation ledger is entirely zero. This is execution readiness only;
 freeze v131 still leaves every paid action off. A separately committed, hash-bound one-shot freeze
 is required before the sub-cent CPU worker may read any dependency body.
+
+## 2026-07-19 00:10 UTC — The byte gate fires; durable Linux candidates are not silently promoted
+
+Freeze v132 released one spot `t3a.small`. The EventBridge reaper existed before release, all three
+dependencies passed their frozen source size and MD5/SHA checks, and each dependency survived local
+deletion plus exact-S3-version full-body readback before use. Pillow installed only from its recovered
+exact wheel. The worker requested no Fashion-MNIST test object, decompressed train only through index
+488, recomputed all ten semantic item IDs, and generated ten images. All ten PNGs survived deletion,
+exact-version compressed readback, and decoded-RGB self-readback. The durable terminal landed at
+00:02:20 UTC; the worker's shutdown trap and controller termination both fired. AWS schedules and
+instances plus Vast instances and volumes are again zero. There was no GPU, model, simulator,
+confirmation item, endpoint output, or retry.
+
+The registered packaging prediction failed exactly as designed. The historical manifest totals
+126,855 PNG bytes; pinned Linux/Pillow produced 128,190, a net `+1,335` bytes. Zero of ten images
+matches the historical compressed byte count or PNG SHA-256. The controller therefore produced no
+green receipt and freeze v133 immediately returned all paid action off. The original run is
+`RED_PRE_REGISTERED_PNG_BYTE_IDENTITY_GATE`; its run ID is consumed and cannot be retried or
+reinterpreted as green.
+
+The red does not authorize the opposite claim. An independently written metadata auditor imports no
+producer code and makes only version-pinned S3 HEAD calls. Its 7/7 focused plants and the complete
+630/630 PARALLAX suite pass. Live, it verifies all three dependency and ten image versions, sizes,
+service checksums, AES256 encryption, and identity metadata; finds zero delete markers or incomplete
+multipart uploads; and reconfirms AWS zero. It deliberately reads zero bodies. Its honest verdict is
+`RED_REGISTERED_PNG_BYTES_GREEN_DURABLE_LINUX_CANDIDATE_PIXEL_EQUIVALENCE_UNPROVEN`.
+
+This cleanly separates three objects that the original manifest conflated: semantic identity,
+decoded RGB pixels, and PNG container bytes. Semantic identity and current-object durability are
+green. Historical compressed identity is red. Independent decoded-pixel equivalence is unseen.
+Before any endpoint can consume the candidates, a separately frozen, non-producing cloud audit must
+read the exact dependency and image versions, independently recompute the raw and resized pixels,
+and compare their hashes. The teaching view is
+`visuals/parallax_pi0_png_packaging_boundary_v1.svg`.

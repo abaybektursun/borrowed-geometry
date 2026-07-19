@@ -160,19 +160,22 @@ and immutable S3 versions remain pending before H100 use; the adjudication and t
 [`results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_adjudication.json`](results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_adjudication.json)
 and [`visuals/parallax_pi0_text_panel_freeze_v1.svg`](visuals/parallax_pi0_text_panel_freeze_v1.svg).
 
-The exact ten-image cloud stager is now mechanically green but unexecuted. It binds the two official
-Fashion-MNIST train IDX gzip objects and the exact Pillow 12.1.1 CPython 3.12 Linux wheel, constructs
-only the ten frozen discovery identities, requires dependency and PNG deletion plus exact-version
-S3 recovery, and terminates immediately after durable status. Its planted suite is 23/23 and the
-complete PARALLAX suite is 623/623. The live no-create audit passed all three source HEADs, thirteen
-unused versioned-S3 destinations, role compatibility, `$0.0084/h` CPU spot ceiling, and EC2 DryRun
-with zero mutation. A caught multipart-ETag assumption is recorded in the journal: transport ETag
-and full-body MD5 are now correctly separate gates. No dependency or image body, paid resource,
-model, simulator, GPU, or confirmation item was opened. Evidence is
+The one-shot ten-image cloud stager completed mechanically, but its registered byte-identity gate is
+red. Pinned Linux/Pillow produced ten durable PNGs totaling 128,190 bytes versus the historical
+manifest's 126,855; zero of ten byte counts or PNG SHA-256s match. The run is therefore preserved as
+`RED_PRE_REGISTERED_PNG_BYTE_IDENTITY_GATE`, not rewritten after output. All three dependency and ten
+image versions nevertheless passed source integrity, deletion, exact-version recovery, service
+checksum, encryption, and metadata gates; the worker terminated immediately and both clouds are
+zero. An independent body-free metadata audit verifies all thirteen immutable versions and retains
+the narrower verdict
+`RED_REGISTERED_PNG_BYTES_GREEN_DURABLE_LINUX_CANDIDATE_PIXEL_EQUIVALENCE_UNPROVEN`. The complete
+suite is now 630/630. No endpoint may consume the candidates until a separately frozen cloud body
+audit independently recomputes raw and decoded RGB hashes. Evidence is
 [`config/parallax_pi0_p2_text_image_s3_stage_v1.json`](config/parallax_pi0_p2_text_image_s3_stage_v1.json),
 [`results/readiness/parallax_pi0_p2_text_image_stage_planted_tests_v1.json`](results/readiness/parallax_pi0_p2_text_image_stage_planted_tests_v1.json),
-and
-[`results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json`](results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json).
+[`results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json`](results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json),
+[`results/readiness/parallax_pi0_p2_text_image_stage_v1_independent_metadata_audit.json`](results/readiness/parallax_pi0_p2_text_image_stage_v1_independent_metadata_audit.json),
+and [`visuals/parallax_pi0_png_packaging_boundary_v1.svg`](visuals/parallax_pi0_png_packaging_boundary_v1.svg).
 
 The evidence-bound coverage audit is
 [`results/parallax_scientific_coverage_audit_v1.json`](results/parallax_scientific_coverage_audit_v1.json).
