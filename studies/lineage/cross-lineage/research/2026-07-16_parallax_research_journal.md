@@ -173,3 +173,15 @@ Evidence:
 [`2026-07-19_parallax_science_decision_audit.md`](2026-07-19_parallax_science_decision_audit.md),
 and
 [`../visuals/parallax_scientific_decision_map_2026-07-19_v1.svg`](../visuals/parallax_scientific_decision_map_2026-07-19_v1.svg).
+
+## 2026-07-19 — Primary prediction frozen before the result
+
+Before any PG1 equal-token model output exists, the branch probabilities are frozen: 0.40 green
+provisional range, 0.30 codebook-nonuniform red, 0.10 semantic-nonuniform red, 0.15 no-reliable-gain
+red, and 0.05 instrument VOID. The modal prediction is green, but its combined probability is lower
+than the alternatives; this is not a confident favorite.
+
+The green world's kill observations are explicit: a nonpositive bootstrap lower endpoint,
+permutation `p>0.05`, any nonpositive codebook gain, any nonpositive semantic gain, or any structural
+input failure. The ledger is
+[`../results/parallax_pg1_primary_prediction_ledger_v1.json`](../results/parallax_pg1_primary_prediction_ledger_v1.json).
