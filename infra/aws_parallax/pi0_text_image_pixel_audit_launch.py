@@ -464,26 +464,26 @@ def _control_payload(
     dependencies: list[dict[str, Any]], images: list[dict[str, Any]]
 ) -> bytes:
     dependency_rows = [
-        [
-            row["dependency_id"],
-            row["version_id"],
-            row["bytes"],
-            row["sha256"],
-            row["path"],
-        ]
+        {
+            "n": row["dependency_id"],
+            "v": row["version_id"],
+            "b": row["bytes"],
+            "s": row["sha256"],
+            "p": row["path"],
+        }
         for row in dependencies
     ]
     image_rows = [
-        [
-            row["item_id"],
-            row["target"],
-            row["source_index"],
-            row["version_id"],
-            row["bytes"],
-            row["sha256"],
-            row["raw_28x28_sha256"],
-            row["decoded_RGB_sha256"],
-        ]
+        {
+            "j": row["item_id"],
+            "t": row["target"],
+            "x": row["source_index"],
+            "v": row["version_id"],
+            "b": row["bytes"],
+            "s": row["sha256"],
+            "r": row["raw_28x28_sha256"],
+            "q": row["decoded_RGB_sha256"],
+        }
         for row in images
     ]
     return json.dumps(

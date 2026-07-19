@@ -34,3 +34,19 @@ Operational record only. Scientific interpretation belongs outside this file.
 - Rendered shell syntax and the exact EC2 construction DryRun passed.
 - Mutation counters were all zero. Post-checks found zero PARALLAX AWS instances, zero PARALLAX
   schedules, zero Vast instances, and zero Vast volumes.
+
+## 2026-07-19 one-shot terminal state
+
+- The single authorized attempt is terminal `VOID_INSTRUMENT_COMPACT_DEPENDENCY_ROW_INDEX`.
+- All 13 exact input versions passed recovery before the embedded auditor failed. No pixel comparison
+  ran and no pixel-audit receipt was created, so the runtime image package remains unlicensed.
+- Root cause: the compressed control redesign changed dependency rows to five fields while one
+  independent Python consumer still selected positional field index five. The correct local-path
+  field was index four.
+- No image object was created or rewritten. No confirmation, model, simulator, GPU, or Vast operation
+  occurred. The instance terminated and the independent reaper was deleted; AWS and Vast are zero.
+- The consumed one-shot was not retried.
+- The control schema has since been converted from positional arrays to named compact fields on both
+  sides. The corrected focused suite is 36/36 and the corrected full suite is 666/666. This correction
+  does not authorize another paid attempt.
+- Terminal adjudication: `infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/controller-adjudication.json`.

@@ -90,7 +90,7 @@ while IFS=$'\t' read -r identity version bytes sha path; do
 done < <(python3 - "$WORK/control.json" <<'PY'
 import json,sys
 c=json.load(open(sys.argv[1],encoding="utf-8"))
-for r in c["d"]: print("\t".join(map(str,r)))
+for r in c["d"]: print("\t".join(map(str,(r["n"],r["v"],r["b"],r["s"],r["p"]))))
 PY
 )
 
@@ -100,7 +100,7 @@ while IFS=$'\t' read -r item_id target index version bytes sha first_raw first_d
 done < <(python3 - "$WORK/control.json" <<'PY'
 import json,sys
 c=json.load(open(sys.argv[1],encoding="utf-8"))
-for r in c["i"]: print("\t".join(map(str,r)))
+for r in c["i"]: print("\t".join(map(str,(r["j"],r["t"],r["x"],r["v"],r["b"],r["s"],r["r"],r["q"]))))
 PY
 )
 
@@ -114,8 +114,8 @@ from PIL import Image,__version__ as pillow_version
 
 control=json.load(open(sys.argv[1],encoding="utf-8")); root=Path(sys.argv[2])
 assert pillow_version=="12.1.1" and len(control["d"])==3 and len(control["i"])==10
-deps={r[0]:root/"dependencies"/r[5] for r in control["d"]}
-selected_indices=[int(r[2]) for r in control["i"]]; assert len(set(selected_indices))==10
+deps={r["n"]:root/"dependencies"/r["p"] for r in control["d"]}
+selected_indices=[int(r["x"]) for r in control["i"]]; assert len(set(selected_indices))==10
 prefix=max(selected_indices)+1
 with gzip.open(deps["fashion_train_images_idx_gz"],"rb") as f:
     magic,count,rows,cols=struct.unpack(">IIII",f.read(16)); raw_images=f.read(prefix*784)
@@ -127,7 +127,7 @@ names=["t_shirt","trouser","pullover","dress","coat","sandal","shirt","sneaker",
 prompt="Identify the clothing category. Answer with one label: "+", ".join(names)+"."
 results=[]
 for r in control["i"]:
-    item_id,target,index,version,nbytes,png_sha,first_raw,first_decoded=r; index=int(index)
+    item_id,target,index,version,nbytes,png_sha,first_raw,first_decoded=(r[k] for k in ("j","t","x","v","b","s","r","q")); index=int(index)
     key="parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/"+item_id+".png"
     assert names[raw_labels[index]]==target
     source={"repo":"zalando-datasets/fashion_mnist","revision":"531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2","source_split":"train","source_index":index}

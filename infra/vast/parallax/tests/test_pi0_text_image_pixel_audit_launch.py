@@ -145,8 +145,8 @@ def test_control_payload_contains_only_exact_preexisting_versions_and_hashes() -
     assert packet["run_id"] == audit.RUN_ID
     assert len(packet["d"]) == 3
     assert len(packet["i"]) == 10
-    assert all(len(row) == 5 for row in packet["d"])
-    assert all(len(row) == 8 for row in packet["i"])
+    assert all(set(row) == {"n", "v", "b", "s", "p"} for row in packet["d"])
+    assert all(set(row) == {"j", "t", "x", "v", "b", "s", "r", "q"} for row in packet["i"])
     assert "https://" not in json.dumps(packet)
     assert "manifest_image" not in json.dumps(packet)
     assert "t10k" not in json.dumps(packet)
@@ -168,6 +168,8 @@ def test_user_data_is_small_syntax_green_exact_version_only_nonproducing_and_sel
     assert "--version-id \"$version\"" in text
     assert "--version-id \"$RESULT_VERSION\"" in text
     assert "--no-index --no-deps" in text
+    assert 'deps={r["n"]:root/"dependencies"/r["p"] for r in control["d"]}' in text
+    assert "r[5]" not in text
     assert "Image.Resampling.BICUBIC" in text
     assert "candidate_sha=hashlib.sha256(candidate.tobytes()).hexdigest()" in text
     assert "reconstructed_sha==candidate_sha==first_decoded" in text
