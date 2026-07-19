@@ -166,6 +166,65 @@ def test_primary_contract_accepts_exact_pg1_s3_only_independent_path() -> None:
     assert _legacy_state() == before
 
 
+def test_primary_source_contract_has_one_exact_legacy_config_alias() -> None:
+    original_path = ROOT / job.SOURCE_CONTRACT_PATH
+    original_bytes = original_path.read_bytes()
+    source = json.loads(original_bytes)
+    assert "interface_config" not in source["artifacts"]
+    assert source["artifacts"]["primary_config"] == {
+        "path": job.CONFIG_PATH,
+        "sha256": job.OVERLAY_IDENTITIES[job.CONFIG_PATH],
+    }
+    compatible = job.legacy_compatible_source_contract(source)
+    assert compatible["artifacts"]["interface_config"] == source["artifacts"][
+        "primary_config"
+    ]
+    assert len(compatible["artifacts"]) == len(source["artifacts"]) + 1
+    assert original_path.read_bytes() == original_bytes
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda row: row["artifacts"].pop("primary_config"),
+        lambda row: row["artifacts"].update(
+            interface_config=copy.deepcopy(row["artifacts"]["primary_config"])
+        ),
+        lambda row: row["artifacts"]["primary_config"].update(path="wrong.yaml"),
+        lambda row: row["artifacts"]["primary_config"].update(sha256="0" * 64),
+    ],
+)
+def test_primary_legacy_config_alias_refuses_missing_ambiguous_or_drifted_source(
+    mutation,
+) -> None:
+    source = json.loads((ROOT / job.SOURCE_CONTRACT_PATH).read_text(encoding="utf-8"))
+    mutation(source)
+    with pytest.raises(job.PrimaryInterfaceJobError, match="no unique exact"):
+        job.legacy_compatible_source_contract(source)
+
+
+def test_primary_legacy_config_alias_materializes_outside_frozen_source(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source"
+    original = source / job.SOURCE_CONTRACT_PATH
+    original.parent.mkdir(parents=True)
+    original.write_bytes((ROOT / job.SOURCE_CONTRACT_PATH).read_bytes())
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    materialized = job.materialize_legacy_source_contract(
+        source=source, runtime_root=runtime
+    )
+    assert materialized.parent == runtime
+    assert materialized != original
+    compatible = json.loads(materialized.read_text(encoding="utf-8"))
+    assert compatible["artifacts"]["interface_config"] == compatible["artifacts"][
+        "primary_config"
+    ]
+    with pytest.raises(job.PrimaryInterfaceJobError, match="already exists"):
+        job.materialize_legacy_source_contract(source=source, runtime_root=runtime)
+
+
 @pytest.mark.parametrize(
     "mutation",
     [
@@ -243,9 +302,15 @@ def test_primary_control_rejects_lineage_boundary_escape(
     output.mkdir(parents=True)
     contract["paths"]["source_root"] = str(source)
     contract["paths"]["control_output_dir"] = str(output)
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    contract["paths"]["runtime_root"] = str(runtime)
     contract["paths"]["snapshot_root"] = str(
         tmp_path / "cache" / "models--google--paligemma" / "snapshots" / "revision"
     )
+    source_contract = source / job.SOURCE_CONTRACT_PATH
+    source_contract.parent.mkdir(parents=True)
+    source_contract.write_bytes((ROOT / job.SOURCE_CONTRACT_PATH).read_bytes())
     result = {
         "status": "GREEN_MECHANICAL_PRIMARY_INTERFACE_EXECUTION",
         "lineage": job.LINEAGE,
@@ -265,12 +330,18 @@ def test_primary_control_rejects_lineage_boundary_escape(
         ],
     }
     (output / "interface-control.json").write_text(json.dumps(result), encoding="utf-8")
-    monkeypatch.setattr(
-        job.legacy.base,
-        "_run_command",
-        lambda *_args, **_kwargs: {"returncode": 0, "elapsed_seconds": 0.0},
-    )
+    commands: list[list[str]] = []
+
+    def command(command, *_args, **_kwargs):
+        commands.append(command)
+        return {"returncode": 0, "elapsed_seconds": 0.0}
+
+    monkeypatch.setattr(job.legacy.base, "_run_command", command)
     with pytest.raises(job.PrimaryInterfaceJobError, match="escaped its frozen boundary"):
         job._run_primary_control(
             contract, {"candidate_suffix_token_ids": {"A": [1], "B": [2], "C": [3]}}
         )
+    source_argument = commands[0][commands[0].index("--source-contract") + 1]
+    assert source_argument == str(
+        runtime / "primary-interface-source-contract-compat.json"
+    )

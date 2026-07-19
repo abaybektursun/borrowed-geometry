@@ -14,7 +14,12 @@ from . import primary_interface_control_launch as launch
 from .interface_control_s3_post_upload import validate_contract as validate_post_contract
 from .interface_control_s3_presign_post import presign_artifact_post
 from .pilot_no_create_rehearsal import _sanitized_construction
-from .primary_interface_control_job import RUN_ID, validate_contract as validate_job_contract
+from .primary_interface_control_job import (
+    RUN_ID,
+    SOURCE_CONTRACT_PATH,
+    legacy_compatible_source_contract,
+    validate_contract as validate_job_contract,
+)
 from .primary_interface_control_source_gate import validate_local as validate_primary_source
 from .primary_interface_control_worker import validate_contract as validate_worker_contract
 from .s3_presign_put import presign_result_put
@@ -44,6 +49,8 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
     initial = launch.legacy._confirm_account_zero(seconds=10, poll_seconds=0.2)
     safety = launch.legacy.require_s3_safety()
     source = validate_primary_source(root)
+    source_contract = json.loads((root / SOURCE_CONTRACT_PATH).read_text(encoding="utf-8"))
+    compatible_source_contract = legacy_compatible_source_contract(source_contract)
     claim = _claim_absent(root, spec)
     launch.legacy._require_result_absent(spec["artifact"]["key"])
     launch.legacy._require_result_absent(spec["result"]["key"])
@@ -160,6 +167,12 @@ def run(root: Path, spec_path: Path, output: Path) -> dict[str, Any]:
         "guardian_construction": guardian_construction,
         "worker_construction": worker_construction,
         "contract_validation": {
+            "primary_config_to_legacy_interface_config_alias": (
+                "GREEN_UNIQUE_EXACT_IN_MEMORY_ONLY"
+                if compatible_source_contract["artifacts"]["interface_config"]
+                == compatible_source_contract["artifacts"]["primary_config"]
+                else "RED"
+            ),
             "external_processor_gate": "GREEN_EXACT_REPLAY_NO_H100_PROCESSOR_CALLS",
             "versioned_inputs": len(model_rows) + 1 + len(overlay_rows),
             "model_objects": len(model_rows),

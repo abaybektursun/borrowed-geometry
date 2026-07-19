@@ -9,6 +9,7 @@ terminal that was made durable before H100 authority existed.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
 import time
@@ -120,6 +121,53 @@ EXPECTED_CODEBOOKS = ["cycle_0", "cycle_1", "cycle_2"]
 
 class PrimaryInterfaceJobError(RuntimeError):
     pass
+
+
+def legacy_compatible_source_contract(contract: dict[str, Any]) -> dict[str, Any]:
+    """Derive the legacy config label from the one exact PG1 config binding.
+
+    The primary contract deliberately names its only training design
+    ``primary_config``.  The reused, hash-frozen PG2 cell still consumes the
+    historical ``interface_config`` label.  Keep that compatibility alias
+    primary-only and in memory: the frozen source contract remains untouched,
+    and either a second label or any path/hash disagreement is fatal.
+    """
+
+    artifacts = contract.get("artifacts")
+    expected = {
+        "path": CONFIG_PATH,
+        "sha256": OVERLAY_IDENTITIES[CONFIG_PATH],
+    }
+    if (
+        not isinstance(artifacts, dict)
+        or len(artifacts) != 26
+        or "interface_config" in artifacts
+        or artifacts.get("primary_config") != expected
+    ):
+        raise PrimaryInterfaceJobError(
+            "primary source contract has no unique exact legacy config alias"
+        )
+    compatible = copy.deepcopy(contract)
+    compatible["artifacts"]["interface_config"] = dict(expected)
+    return compatible
+
+
+def materialize_legacy_source_contract(*, source: Path, runtime_root: Path) -> Path:
+    original = source / SOURCE_CONTRACT_PATH
+    expected_sha256 = OVERLAY_IDENTITIES[SOURCE_CONTRACT_PATH]
+    if not original.is_file() or legacy.base.sha256_file(original) != expected_sha256:
+        raise PrimaryInterfaceJobError("primary source contract is absent or hash-drifted")
+    if not runtime_root.is_dir():
+        raise PrimaryInterfaceJobError("primary runtime root is absent")
+    output = runtime_root / "primary-interface-source-contract-compat.json"
+    if output.exists():
+        raise PrimaryInterfaceJobError("primary compatibility contract already exists")
+    contract = json.loads(original.read_text(encoding="utf-8"))
+    compatible = legacy_compatible_source_contract(contract)
+    legacy.base.atomic_json(output, compatible)
+    if json.loads(output.read_text(encoding="utf-8")) != compatible:
+        raise PrimaryInterfaceJobError("primary compatibility contract write disagrees")
+    return output
 
 
 def _overlay_identities(contract: dict[str, Any]) -> dict[str, str]:
@@ -248,12 +296,16 @@ def _run_primary_control(
     source = Path(contract["paths"]["source_root"])
     output_dir = Path(contract["paths"]["control_output_dir"])
     cache_root = Path(contract["paths"]["snapshot_root"]).parents[2]
+    compatible_source_contract = materialize_legacy_source_contract(
+        source=source,
+        runtime_root=Path(contract["paths"]["runtime_root"]),
+    )
     command = [
         sys.executable,
         "-m",
         "infra.vast.parallax.training_interface_control_primary_cell",
         "--root", str(source),
-        "--source-contract", str(source / SOURCE_CONTRACT_PATH),
+        "--source-contract", str(compatible_source_contract),
         "--matrix", str(source / MATRIX_PATH),
         "--config", str(source / CONFIG_PATH),
         "--tokenizer-preflight", str(Path(contract["paths"]["tokenizer_preflight_output"])),
