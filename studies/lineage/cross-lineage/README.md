@@ -23,6 +23,8 @@ licensed.
   — evidence-bound coverage and missing-result audit.
 - [`visuals/parallax_scientific_decision_map_2026-07-19_v1.svg`](visuals/parallax_scientific_decision_map_2026-07-19_v1.svg)
   — primary/supporting evidence and next-decision map.
+- [`visuals/parallax_experiment_coverage_matrix_2026-07-19_v1.svg`](visuals/parallax_experiment_coverage_matrix_2026-07-19_v1.svg)
+  — experiment-by-experiment lineage coverage and missing-science matrix.
 
 Infrastructure, cloud lifecycle, durability, packaging, and cost records are deliberately excluded
 from this directory's narrative. They are maintained under `infra/aws_parallax/operations/` and do

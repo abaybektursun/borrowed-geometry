@@ -185,3 +185,21 @@ The green world's kill observations are explicit: a nonpositive bootstrap lower 
 permutation `p>0.05`, any nonpositive codebook gain, any nonpositive semantic gain, or any structural
 input failure. The ledger is
 [`../results/parallax_pg1_primary_prediction_ledger_v1.json`](../results/parallax_pg1_primary_prediction_ledger_v1.json).
+
+## 2026-07-19 — Missing experiments enumerated without forcing symmetry
+
+The full spec was mapped into fifteen experiment families across the primary fused base, supporting
+fused base, and later endpoints. Only two families currently have valid observations in both fused
+bases: genealogy/fusion mechanics and the early matched-energy field. Neither supplies one shared
+valid scientific story—the former agrees only mechanically, while the latter explicitly separates
+the lineages. The graft assay is the sole same-branch result, but that branch is `VOID` in both and
+therefore cannot establish equivalence.
+
+Ten families remain missing or unseen for program completion. Several others are correctly
+`NOT_LICENSED` until range or operator gates change. This distinction prevents “not run because a
+prerequisite died” from being reported as either a result or an accidental omission.
+
+Evidence:
+[`../results/parallax_experiment_coverage_matrix_v1.json`](../results/parallax_experiment_coverage_matrix_v1.json)
+and
+[`../visuals/parallax_experiment_coverage_matrix_2026-07-19_v1.svg`](../visuals/parallax_experiment_coverage_matrix_2026-07-19_v1.svg).

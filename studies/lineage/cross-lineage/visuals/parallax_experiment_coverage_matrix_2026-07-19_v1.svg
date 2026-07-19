@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX experiment coverage matrix</title>
+  <desc id="desc">Fifteen experiment families across the primary PaliGemma 1 lineage, supporting PaliGemma 2 lineage, and later endpoints, showing completed, void, missing, unlicensed, and unseen states.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="1" stop-color="#142039"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .title { font-size: 34px; font-weight: 760; fill: #f6f8fc; letter-spacing: -0.6px; }
+      .sub { font-size: 15px; fill: #aebbd0; }
+      .head { font-size: 13px; font-weight: 760; fill: #9fb0c8; letter-spacing: .6px; }
+      .row { font-size: 14px; font-weight: 640; fill: #dce5f2; }
+      .cell { font-size: 12px; font-weight: 690; }
+      .story { font-size: 12px; fill: #bcc9dc; }
+      .summary { font-size: 14px; fill: #d7e1ef; }
+      .summaryBig { font-size: 21px; font-weight: 760; fill: #f5f8fd; }
+      .tiny { font-size: 11px; fill: #8fa0b9; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#background)"/>
+  <circle cx="1490" cy="40" r="250" fill="#7657d7" opacity=".09"/>
+  <circle cx="60" cy="880" r="280" fill="#20b68b" opacity=".08"/>
+
+  <g class="sans">
+    <text x="70" y="58" class="title">What has actually been tested?</text>
+    <text x="70" y="86" class="sub">The lineages share many planned experiments. They do not yet share a single valid scientific result story.</text>
+    <text x="1530" y="57" class="tiny" text-anchor="end">PARALLAX SCIENCE COVERAGE · 2026-07-19</text>
+
+    <rect x="70" y="112" width="1460" height="54" rx="14" fill="#14263e" stroke="#314761"/>
+    <text x="92" y="145" class="head">EXPERIMENT FAMILY</text>
+    <text x="462" y="137" class="head">PRIMARY FUSED</text>
+    <text x="462" y="154" class="tiny">PaliGemma 1</text>
+    <text x="752" y="137" class="head">SUPPORTING FUSED</text>
+    <text x="752" y="154" class="tiny">PaliGemma 2</text>
+    <text x="1042" y="137" class="head">LATER ENDPOINTS</text>
+    <text x="1042" y="154" class="tiny">π0 / PG2-mix</text>
+    <text x="1292" y="145" class="head">SCIENTIFIC RELATION</text>
+
+    <!-- row backgrounds -->
+    <g fill="#0e1c30" stroke="#223a56">
+      <rect x="70" y="176" width="1460" height="39"/>
+      <rect x="70" y="215" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="254" width="1460" height="39"/>
+      <rect x="70" y="293" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="332" width="1460" height="39"/>
+      <rect x="70" y="371" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="410" width="1460" height="39"/>
+      <rect x="70" y="449" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="488" width="1460" height="39"/>
+      <rect x="70" y="527" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="566" width="1460" height="39"/>
+      <rect x="70" y="605" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="644" width="1460" height="39"/>
+      <rect x="70" y="683" width="1460" height="39" fill="#111f34"/>
+      <rect x="70" y="722" width="1460" height="39"/>
+    </g>
+    <g stroke="#2d435e" opacity=".8">
+      <line x1="440" y1="112" x2="440" y2="761"/>
+      <line x1="730" y1="112" x2="730" y2="761"/>
+      <line x1="1020" y1="112" x2="1020" y2="761"/>
+      <line x1="1270" y1="112" x2="1270" y2="761"/>
+    </g>
+
+    <!-- experiment names -->
+    <g class="row">
+      <text x="92" y="201">1 · Genealogy &amp; fusion certificate</text>
+      <text x="92" y="240">2 · Shared-SigLIP zero-shot graft</text>
+      <text x="92" y="279">3 · Vision × language fusion factorial</text>
+      <text x="92" y="318">4 · Early matched-energy field</text>
+      <text x="92" y="357">5 · Prefix-position localization</text>
+      <text x="92" y="396">6 · Scalar susceptibility operator</text>
+      <text x="92" y="435">7 · Clean equal-token task range</text>
+      <text x="92" y="474">8 · Matched fine-tune population</text>
+      <text x="92" y="513">9 · Shared write &amp; untouched space</text>
+      <text x="92" y="552">10 · Sealed storage-curve collapse</text>
+      <text x="92" y="591">11 · Route-before-spread dynamics</text>
+      <text x="92" y="630">12 · Causal affordance &amp; risk</text>
+      <text x="92" y="669">13 · Compression boundary</text>
+      <text x="92" y="708">14 · Interface, access &amp; recovery</text>
+      <text x="92" y="747">15 · Later-specialization readouts</text>
+    </g>
+
+    <!-- helper-colored pills: green, amber, red, slate -->
+    <g>
+      <rect x="462" y="184" width="128" height="23" rx="11" fill="#16453d"/><text x="526" y="200" class="cell" fill="#6ce0ba" text-anchor="middle">VALID G1</text>
+      <rect x="752" y="184" width="128" height="23" rx="11" fill="#16453d"/><text x="816" y="200" class="cell" fill="#6ce0ba" text-anchor="middle">VALID G1</text>
+      <text x="1292" y="200" class="story">same mechanics only</text>
+
+      <rect x="462" y="223" width="154" height="23" rx="11" fill="#46351b"/><text x="539" y="239" class="cell" fill="#ffd27b" text-anchor="middle">VOID · NO RANGE</text>
+      <rect x="752" y="223" width="154" height="23" rx="11" fill="#46351b"/><text x="829" y="239" class="cell" fill="#ffd27b" text-anchor="middle">VOID · NO RANGE</text>
+      <text x="1292" y="239" class="story">same VOID ≠ equivalence</text>
+
+      <rect x="462" y="262" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="278" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="262" width="116" height="23" rx="11" fill="#29344a"/><text x="810" y="278" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <text x="1292" y="278" class="story">required in both</text>
+
+      <rect x="462" y="301" width="128" height="23" rx="11" fill="#46351b"/><text x="526" y="317" class="cell" fill="#ffd27b" text-anchor="middle">NO RANGE</text>
+      <rect x="752" y="301" width="184" height="23" rx="11" fill="#16453d"/><text x="844" y="317" class="cell" fill="#6ce0ba" text-anchor="middle">DIRECTIONAL RANGE</text>
+      <text x="1292" y="317" class="story" fill="#ff9baa">story diverges</text>
+
+      <rect x="462" y="340" width="142" height="23" rx="11" fill="#29344a"/><text x="533" y="356" class="cell" fill="#aab7ca" text-anchor="middle">NOT LICENSED</text>
+      <rect x="752" y="340" width="183" height="23" rx="11" fill="#46351b"/><text x="843" y="356" class="cell" fill="#ffd27b" text-anchor="middle">DISTRIBUTED / ?</text>
+      <text x="1292" y="356" class="story">branch-specific</text>
+
+      <rect x="462" y="379" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="395" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="379" width="136" height="23" rx="11" fill="#512831"/><text x="820" y="395" class="cell" fill="#ff9baa" text-anchor="middle">REDESIGN</text>
+      <text x="1292" y="395" class="story">no paired valid instrument</text>
+
+      <rect x="462" y="418" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="434" class="cell" fill="#d4deed" text-anchor="middle">UNSEEN</text>
+      <rect x="752" y="418" width="182" height="23" rx="11" fill="#512831"/><text x="843" y="434" class="cell" fill="#ff9baa" text-anchor="middle">RED · CODEBOOK</text>
+      <text x="1292" y="434" class="story" fill="#6ce0ba">PG1 is decisive next</text>
+
+      <rect x="462" y="457" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="473" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="457" width="116" height="23" rx="11" fill="#29344a"/><text x="810" y="473" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <text x="1292" y="473" class="story">range first</text>
+
+      <rect x="462" y="496" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="512" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="496" width="116" height="23" rx="11" fill="#29344a"/><text x="810" y="512" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <text x="1292" y="512" class="story">population first</text>
+
+      <rect x="462" y="535" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="551" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="535" width="116" height="23" rx="11" fill="#29344a"/><text x="810" y="551" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <text x="1292" y="551" class="story">sealed predictions absent</text>
+
+      <rect x="462" y="574" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="590" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="574" width="116" height="23" rx="11" fill="#29344a"/><text x="810" y="590" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <text x="1292" y="590" class="story">matched trajectories absent</text>
+
+      <rect x="462" y="613" width="142" height="23" rx="11" fill="#29344a"/><text x="533" y="629" class="cell" fill="#aab7ca" text-anchor="middle">NOT LICENSED</text>
+      <rect x="752" y="613" width="142" height="23" rx="11" fill="#29344a"/><text x="823" y="629" class="cell" fill="#aab7ca" text-anchor="middle">NOT LICENSED</text>
+      <text x="1292" y="629" class="story">range + operator first</text>
+
+      <rect x="462" y="652" width="142" height="23" rx="11" fill="#29344a"/><text x="533" y="668" class="cell" fill="#aab7ca" text-anchor="middle">NOT LICENSED</text>
+      <rect x="752" y="652" width="142" height="23" rx="11" fill="#29344a"/><text x="823" y="668" class="cell" fill="#aab7ca" text-anchor="middle">NOT LICENSED</text>
+      <text x="1292" y="668" class="story">conditional extension</text>
+
+      <rect x="462" y="691" width="116" height="23" rx="11" fill="#29344a"/><text x="520" y="707" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="752" y="691" width="116" height="23" rx="11" fill="#29344a"/><text x="810" y="707" class="cell" fill="#d4deed" text-anchor="middle">MISSING</text>
+      <rect x="1042" y="691" width="174" height="23" rx="11" fill="#29344a"/><text x="1129" y="707" class="cell" fill="#d4deed" text-anchor="middle">BOTH UNSEEN</text>
+      <text x="1292" y="707" class="story">required, normalized</text>
+
+      <text x="462" y="746" class="story">—</text>
+      <text x="752" y="746" class="story">—</text>
+      <rect x="1042" y="730" width="174" height="23" rx="11" fill="#29344a"/><text x="1129" y="746" class="cell" fill="#d4deed" text-anchor="middle">BOTH UNSEEN</text>
+      <text x="1292" y="746" class="story">analogous, never one chain</text>
+    </g>
+
+    <rect x="70" y="786" width="1460" height="82" rx="18" fill="#162a43" stroke="#49d4aa" stroke-width="1.5"/>
+    <text x="94" y="817" class="summaryBig">2 / 15</text>
+    <text x="167" y="817" class="summary">families have valid observations in both fused bases</text>
+    <text x="670" y="817" class="summaryBig">0</text>
+    <text x="696" y="817" class="summary">share one valid scientific story</text>
+    <text x="1042" y="817" class="summaryBig">10</text>
+    <text x="1084" y="817" class="summary">remain missing/unseen for completion</text>
+    <text x="94" y="848" class="summary" fill="#6ce0ba">NEXT → observe the clean PG1 equal-token cell; only then choose replication, candidate replacement, or population work.</text>
+  </g>
+</svg>
