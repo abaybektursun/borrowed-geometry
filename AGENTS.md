@@ -2,6 +2,10 @@
 
 Read and obey `CLAUDE.md` as project memory.
 
+The user explicitly authorizes and requires bounded sub-agents for infrastructure work. Keep the
+root agent focused on science, keep operational details under `infra/**/operations/`, and never
+append infrastructure material to a science journal.
+
 ## Cloud-only compute (mandatory)
 
 - The user's laptop is a control plane only. Never use it for computation, container/image
