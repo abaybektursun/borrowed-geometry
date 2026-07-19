@@ -50,3 +50,30 @@ Operational record only. Scientific interpretation belongs outside this file.
   sides. The corrected focused suite is 36/36 and the corrected full suite is 666/666. This correction
   does not authorize another paid attempt.
 - Terminal adjudication: `infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/controller-adjudication.json`.
+
+## 2026-07-19 corrected v2 no-paid readiness
+
+- The predecessor is classified as a mechanical auditor defect: it failed while decoding a compact
+  dependency control row, before any semantic, raw-pixel, or decoded-pixel comparison began.
+- Fresh run identity: `parallax-pi0-p2-text-image-pixel-audit-v2`; the consumed v1 prefix and claim
+  are not reused.
+- The semantic manifest, ten item IDs, donor map, exact Fashion-MNIST train indices, first-worker raw
+  hashes, decoded-RGB hashes, transform, and packaging estimand are byte-identical to v1.
+- Compact control rows now use named fields on producer and consumer sides. No positional dependency
+  index remains.
+- Corrected focused suites: 43/43 passed. Complete PARALLAX suite: 682/682 passed.
+- Paid action remains off. The next permitted action is a live no-create rehearsal only.
+
+## 2026-07-19 corrected v2 live no-create
+
+- Status: `GREEN_PI0_TEXT_IMAGE_PIXEL_AUDIT_NO_CREATE`.
+- 13/13 exact input-version HEADs passed size, full SHA-256 checksum, AES256, and metadata checks;
+  aggregate bytes were 33,621,125 and body reads were zero.
+- The fresh v2 S3 prefix has zero version or delete-marker history.
+- The exact rendered named-field worker is syntax-green at 14,289 bytes, leaving a 2,095-byte EC2
+  user-data margin.
+- Live `t3a.small` Spot was `$0.0084/hour`, below the frozen `$0.012/hour` ceiling; the exact EC2
+  construction DryRun passed.
+- Every mutation counter is zero. AWS and Vast are zero.
+- The package remains unlicensed until a separately frozen, successful exact-body v2 audit. No such
+  paid authority was created here.
