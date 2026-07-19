@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:26:21Z",
+  "status": "FROZEN_ONE_SHOT_PI0_TEXT_IMAGE_PIXEL_AUDIT_AWS_CPU",
+  "scope": "independent_nonproducing_exact_version_pixel_audit_only",
+  "run_id": "parallax-pi0-p2-text-image-pixel-audit-v1",
+  "source_commit": "2cf8c5a",
+  "predecessor_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v133.json",
+    "sha256": "a6b6bd2808532fc07f79b3b94c885cebd3c39b9ccb42dbee07bbba5c526dee46"
+  },
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_image_pixel_audit_v1.json",
+    "sha256": "6c016397775b4572aa75fe0fcb49f16cf6621036057637945c4764e8b1b809bc"
+  },
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_text_image_pixel_audit_launch.py",
+    "sha256": "781bbcb3ed4de944c469690aceb82b87915ef0682b30345b212487947e845513"
+  },
+  "user_data": {
+    "path": "infra/aws_parallax/pi0_text_image_pixel_audit_user_data.sh",
+    "sha256": "654a507e9c7d6dc066b045d83863fe8fef3eb46becf77558bff813af1b88b908"
+  },
+  "no_create": {
+    "path": "infra/aws_parallax/operations/readiness/parallax_pi0_text_image_pixel_audit_no_create_v1.json",
+    "sha256": "6a5fa1c50c7c3a2e982dda084259e38c76d96f188eaa85ecf5b648a4c8078abb"
+  },
+  "planted_tests": {
+    "path": "infra/aws_parallax/operations/readiness/parallax_pi0_text_image_pixel_audit_plants_v1.json",
+    "sha256": "29f33ef12c772c59268b98ad43cb39f49a61480acb486535bf1acf3fc781e525"
+  },
+  "authorization": {
+    "paid_action": true,
+    "AWS_CPU_create": true,
+    "Vast_create": false,
+    "H100": false,
+    "exact_thirteen_S3_body_reads": true,
+    "new_image_write": false,
+    "confirmation_items_read": false,
+    "model_body_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "automatic_retry": false
+  },
+  "one_shot_limits": {
+    "instance_type": "t3a.small",
+    "market": "spot",
+    "maximum_spot_USD_per_hour": 0.012,
+    "root_disk_gb": 8,
+    "os_shutdown_minutes": 10,
+    "independent_reaper_minutes": 15,
+    "maximum_one_shot_infrastructure_USD": 0.01,
+    "exact_input_versions": 13,
+    "exact_input_body_bytes": 33621125,
+    "new_or_rewritten_image_objects": 0,
+    "maximum_attempts": 1
+  },
+  "stop_on": [
+    "any_bound_hash_mismatch",
+    "any_nonzero_cloud_account_before_create",
+    "any_input_HEAD_or_body_integrity_mismatch",
+    "any_spot_price_above_0_012_USD_per_hour",
+    "reaper_not_armed_before_release",
+    "any_semantic_raw_or_decoded_pixel_mismatch",
+    "any_new_or_rewritten_image_object",
+    "any_confirmation_model_simulator_GPU_or_training_operation",
+    "any_result_exact_version_readback_failure",
+    "any_nonzero_cloud_account_after_cleanup",
+    "any_request_for_retry"
+  ],
+  "claim_boundary": "ONE_SHOT_RUNTIME_IMAGE_PACKAGING_AUDIT_ONLY_NO_ENDPOINT_OR_SCIENCE_RESULT"
+}
