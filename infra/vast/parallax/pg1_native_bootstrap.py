@@ -15,6 +15,7 @@ import argparse
 import base64
 import hashlib
 import importlib
+import importlib.util
 import json
 import os
 import shutil
@@ -70,6 +71,50 @@ def _entry_contract(path: Path) -> dict[str, Any]:
     ):
         raise BootstrapError("bootstrap entry contract kind changed")
     return value
+
+
+def _mechanical_entry_from_source() -> tuple[dict[str, Any], Path] | None:
+    """Derive offline dispatch only from copied bootstrap bytes."""
+
+    source = Path(__file__).resolve()
+    canonical = {
+        Path("/opt/parallax/image/source/infra/vast/parallax/pg1_native_bootstrap.py"),
+        Path("/opt/parallax/future-freeze/source/infra/vast/parallax/pg1_native_bootstrap.py"),
+    }
+    if source in canonical:
+        return None
+    if not any(
+        f"/{marker}/" in str(source)
+        for marker in ("opt/parallax/image/source", "opt/parallax/future-freeze/source")
+    ):
+        raise BootstrapError("bootstrap source is outside canonical or copied layout")
+    module_path = source.parent / "pg1_native_mechanical_rebase.py"
+    spec = importlib.util.spec_from_file_location(
+        "_pg1_native_copied_mechanical_rebase", module_path
+    )
+    if spec is None or spec.loader is None:
+        raise BootstrapError("copied mechanical source contract is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        discovered = module.worker_contract_from_source(source)
+    except Exception as error:
+        raise BootstrapError("copied bootstrap source contract changed") from error
+    if discovered is None:
+        raise BootstrapError("copied bootstrap resolved as canonical source")
+    _root_contract, _root_contract_path, worker = discovered
+    entry_path = worker / "run/parallax/pg1-native-entry-contract.json"
+    contract = _entry_contract(entry_path)
+    if (
+        contract.get("kind") == "PRODUCTION_AUTHORITY_BOUND"
+        or Path(str(contract.get("rebase_root", ""))).resolve() != worker
+        or Path(str(contract.get("image_root", ""))).resolve()
+        != worker / "opt/parallax/image/source"
+        or Path(str(contract.get("bootstrap_root", ""))).resolve()
+        != worker / "opt/parallax/future-freeze/source"
+    ):
+        raise BootstrapError("copied bootstrap entry contract changed")
+    return contract, entry_path.resolve()
 
 
 def _mechanical_dispatch(contract: dict[str, Any], argv: list[str]) -> int:
@@ -778,16 +823,18 @@ def main(argv: list[str] | None = None) -> int:
     entry_args, _unknown = entry_parser.parse_known_args(raw_argv)
     if entry_args.entry_contract is None:
         raise BootstrapError("bootstrap entry contract path is required")
-    dispatch = _entry_contract(entry_args.entry_contract)
+    discovered = _mechanical_entry_from_source()
     actual_argv = [str(Path(__file__).resolve()), *raw_argv]
-    if dispatch["kind"] != "PRODUCTION_AUTHORITY_BOUND":
-        expected_entry = (
-            Path(str(dispatch.get("rebase_root", ""))).resolve()
-            / "run/parallax/pg1-native-entry-contract.json"
-        )
+    if discovered is not None:
+        dispatch, expected_entry = discovered
         if entry_args.entry_contract.resolve() != expected_entry:
             raise BootstrapError("mechanical bootstrap entry path is not fixed")
         return _mechanical_dispatch(dispatch, actual_argv)
+    if entry_args.entry_contract != ENTRY_CONTRACT_RUNTIME_PATH:
+        raise BootstrapError("production bootstrap entry path is not fixed")
+    dispatch = _entry_contract(entry_args.entry_contract)
+    if dispatch["kind"] != "PRODUCTION_AUTHORITY_BOUND":
+        raise BootstrapError("mechanical contract cannot select canonical bootstrap bytes")
     try:
         context = _load_minimal_context(STOP_CONTEXT_RUNTIME_PATH)
     except BaseException as error:

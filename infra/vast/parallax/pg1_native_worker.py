@@ -65,10 +65,22 @@ def _mechanical_entry_from_source() -> dict[str, Any] | None:
         contract = json.loads(contract_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise CapsuleError("mechanical worker contract unreadable") from error
-    if not isinstance(contract, dict):
-        raise CapsuleError("mechanical worker contract changed")
-    if Path(str(contract.get("rebase_root", ""))).resolve() != worker:
-        raise CapsuleError("mechanical worker root changed")
+    if (
+        not isinstance(contract, dict)
+        or contract.get("schema") != "pg1-native-entry-dispatch-contract/v2"
+        or contract.get("kind") != "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
+        or contract.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
+        or contract.get("production_authority") is not False
+        or contract.get("may_mint_authorization") is not False
+        or Path(str(contract.get("rebase_root", ""))).resolve() != worker
+        or Path(str(contract.get("image_root", ""))).resolve()
+        != worker / "opt/parallax/image/source"
+        or Path(str(contract.get("bootstrap_root", ""))).resolve()
+        != worker / "opt/parallax/future-freeze/source"
+        or Path(__file__).resolve()
+        != worker / "opt/parallax/future-freeze/source/infra/vast/parallax/pg1_native_worker.py"
+    ):
+        raise CapsuleError("mechanical worker source contract changed")
     return contract
 
 

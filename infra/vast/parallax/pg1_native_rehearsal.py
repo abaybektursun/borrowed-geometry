@@ -542,6 +542,27 @@ def _mechanical_deployment_layout(
         "production_authority": False,
         "may_mint_authorization": False,
     }
+    root_body = {
+        "kind": "MECHANICAL_NO_AUTHORITY", "production_authority": False,
+        "provider_calls": 0, "root_rebase": str(layout.resolve()),
+        "fake_services": "TRACKED_DETERMINISTIC_EXECUTABLES",
+        "network_scope": "LOOPBACK_OR_NONE",
+        "may_mint_production_authority": False,
+    }
+    root_contract = {
+        "schema": "pg1-native-exact-chain-mechanical-contract/v1",
+        "status": "OFFLINE_DETERMINISTIC_FAKE_SERVICES_ONLY",
+        "content_address": {
+            "algorithm": "sha256",
+            "digest": hashlib.sha256(canonical_bytes(root_body)).hexdigest(),
+        },
+        "contract": root_body,
+    }
+    root_contract_path = (
+        layout / "run/parallax/pg1-native-mechanical-contract.json"
+    )
+    root_contract_path.write_bytes(canonical_bytes(root_contract))
+    os.chmod(root_contract_path, 0o400)
     entry_contract_path.write_bytes(canonical_bytes(mechanical_contract))
     os.chmod(
         entry_contract_path,

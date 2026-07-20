@@ -27,8 +27,10 @@ from typing import Any
 
 try:
     from . import pg1_native_lifecycle as lifecycle
+    from . import pg1_native_mechanical_rebase as mechanical_rebase
 except ImportError:  # direct absolute production script
     import pg1_native_lifecycle as lifecycle  # type: ignore[no-redef]
+    import pg1_native_mechanical_rebase as mechanical_rebase  # type: ignore[no-redef]
 
 
 PYTHON_EXECUTABLE = Path("/usr/local/bin/python3")
@@ -899,6 +901,25 @@ def _load_entry_contract(path: Path) -> dict[str, Any]:
     return value
 
 
+def _mechanical_entry_from_source() -> tuple[dict[str, Any], Path] | None:
+    discovered = mechanical_rebase.worker_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    _root_contract, _root_contract_path, worker = discovered
+    entry_path = worker / "run/parallax/pg1-native-entry-contract.json"
+    contract = _load_entry_contract(entry_path)
+    if (
+        contract.get("kind") == "PRODUCTION_AUTHORITY_BOUND"
+        or Path(str(contract.get("rebase_root", ""))).resolve() != worker
+        or Path(str(contract.get("image_root", ""))).resolve()
+        != worker / "opt/parallax/image/source"
+        or Path(str(contract.get("bootstrap_root", ""))).resolve()
+        != worker / "opt/parallax/future-freeze/source"
+    ):
+        raise DeploymentError("copied deployment source contract changed")
+    return contract, entry_path.resolve()
+
+
 def _mechanical_dispatch(
     contract: dict[str, Any], invoked_argv: list[str]
 ) -> int:
@@ -1031,16 +1052,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.entry_contract is None:
         raise DeploymentError("entry dispatch contract path is required")
-    entry_contract = _load_entry_contract(args.entry_contract)
+    discovered = _mechanical_entry_from_source()
     actual_argv = [str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])]
-    if entry_contract["kind"] != "PRODUCTION_AUTHORITY_BOUND":
-        expected_entry = (
-            Path(str(entry_contract.get("rebase_root", ""))).resolve()
-            / "run/parallax/pg1-native-entry-contract.json"
-        )
+    if discovered is not None:
+        entry_contract, expected_entry = discovered
         if args.entry_contract.resolve() != expected_entry:
             raise DeploymentError("mechanical entry contract path is not fixed")
         return _mechanical_dispatch(entry_contract, actual_argv)
+    if args.entry_contract != ENTRY_CONTRACT_RUNTIME_PATH:
+        raise DeploymentError("production entry contract path is not fixed")
+    entry_contract = _load_entry_contract(args.entry_contract)
+    if entry_contract["kind"] != "PRODUCTION_AUTHORITY_BOUND":
+        raise DeploymentError("mechanical contract cannot select canonical source bytes")
     context = load_context_minimal()
     capsule = load_capsule_minimal()
     expected_argv = capsule["contract"]["entrypoints"]["production_argv"]

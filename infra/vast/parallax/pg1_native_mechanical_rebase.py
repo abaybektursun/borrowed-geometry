@@ -98,8 +98,11 @@ def worker_contract_from_source(
             return None
         path = worker / "run/parallax/pg1-native-mechanical-contract.json"
         contract = load(path)
-        expected_worker = contract["root"] / ".pg1-fake-services/worker"
-        if expected_worker.resolve() != worker:
+        allowed_workers = {
+            contract["root"].resolve(),
+            (contract["root"] / ".pg1-fake-services/worker").resolve(),
+        }
+        if worker not in allowed_workers:
             raise MechanicalRebaseError("derived worker root and contract root differ")
         return contract, path.resolve(), worker
     raise MechanicalRebaseError("worker source is outside canonical or copied layout")
