@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -13,6 +14,11 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+try:
+    from . import pg1_native_mechanical_rebase as mechanical_rebase
+except ImportError:
+    from infra.vast.parallax import pg1_native_mechanical_rebase as mechanical_rebase
 
 
 POINTER = Path("/run/parallax/pg1-idle-bootstrap-pointer.json")
@@ -26,12 +32,23 @@ AWS_CREDENTIALS = Path("/run/parallax/aws/credentials")
 VAST_KEY = Path("/run/secrets/pg1-native-vast-api-key")
 RUNTIME_RECEIPT = Path("/run/parallax/runtime-image-digest")
 LAYOUT_RECEIPT = Path("/run/parallax/pg1-native-handoff-layout.json")
+PACKET = Path("/run/parallax/pg1-future-launch-packet.json")
+INSTALLED_SOURCE = Path("/run/parallax/pg1-native-installed-source-layout.json")
+AWS = Path("/usr/local/bin/aws")
 SOURCE_ROOT = Path("/opt/parallax/image/source")
 PRODUCTION_ENTRY = SOURCE_ROOT / "infra/vast/parallax/pg1_native_deployment.py"
 POLL_SECONDS = 1
+BUCKET = "pg-lineage-769063704696"
+OWNER = "769063704696"
+MECHANICAL_PRODUCTION_ARGV: list[str] | None = None
+MECHANICAL_CANONICAL_MOUNTS: dict[Path, str] = {}
 
 
 class IdleBootstrapError(RuntimeError):
+    pass
+
+
+class StartCommitPending(IdleBootstrapError):
     pass
 
 
@@ -77,6 +94,98 @@ def _json(path: Path, mode: int = 0o400) -> dict[str, Any]:
     return value
 
 
+def _aws_env() -> dict[str, str]:
+    return {
+        "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/nonexistent",
+        "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "AWS_PROFILE": "fuelos",
+        "AWS_REGION": "us-east-1", "AWS_DEFAULT_REGION": "us-east-1",
+        "AWS_CONFIG_FILE": str(AWS_CONFIG),
+        "AWS_SHARED_CREDENTIALS_FILE": str(AWS_CREDENTIALS),
+        "AWS_EC2_METADATA_DISABLED": "true", "PYTHONPATH": str(SOURCE_ROOT),
+    }
+
+
+def _start_commit(intent: dict[str, Any]) -> dict[str, Any]:
+    key = intent.get("start_commit_key")
+    if not isinstance(key, str) or not key:
+        raise IdleBootstrapError("canonical start commit key changed")
+    head = subprocess.run(
+        [str(AWS), "--profile", "fuelos", "--region", "us-east-1",
+         "s3api", "head-object", "--bucket", BUCKET, "--key", key,
+         "--expected-bucket-owner", OWNER],
+        check=False, capture_output=True, text=True, timeout=30,
+        cwd=str(SOURCE_ROOT), env=_aws_env(), close_fds=True,
+    )
+    if head.returncode != 0:
+        raise StartCommitPending("canonical start commit not yet visible")
+    try:
+        head_value = json.loads(head.stdout or "{}")
+    except json.JSONDecodeError as error:
+        raise IdleBootstrapError("canonical start HEAD malformed") from error
+    version_id = head_value.get("VersionId")
+    with tempfile.TemporaryDirectory(prefix="pg1-idle-start-") as directory:
+        target = Path(directory) / "commit.json"
+        result = subprocess.run(
+            [str(AWS), "--profile", "fuelos", "--region", "us-east-1",
+             "s3api", "get-object", "--bucket", BUCKET, "--key", key,
+             "--version-id", str(version_id), "--checksum-mode", "ENABLED",
+             "--expected-bucket-owner", OWNER, str(target)],
+            check=False, capture_output=True, text=True, timeout=30,
+            cwd=str(SOURCE_ROOT), env=_aws_env(), close_fds=True,
+        )
+        if result.returncode != 0:
+            raise StartCommitPending("canonical start version not yet visible")
+        try:
+            response = json.loads(result.stdout or "{}")
+            data = target.read_bytes(); body = json.loads(data)
+        except (OSError, json.JSONDecodeError) as error:
+            raise IdleBootstrapError("canonical start GET malformed") from error
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    contract = body.get("contract") if isinstance(body, dict) else None
+    expected_metadata = {
+        "object-kind": "canonical-start-commit",
+        "packet-sha256": intent["packet_sha256"],
+        "capsule-sha256": intent["capsule_sha256"],
+        "attempt-run-id": intent["attempt_run_id"],
+        "canonical-state-sha256": intent["canonical_state_sha256"],
+    }
+    if (
+        not version_id or body.get("schema") != "pg1-native-canonical-start-commit/v1"
+        or body.get("status") != "CANONICAL_START_COMMITTED"
+        or not isinstance(contract, dict)
+        or body.get("content_address") != {
+            "algorithm": "sha256", "digest": hashlib.sha256(canonical_bytes(contract)).hexdigest()
+        }
+        or body["content_address"]["digest"] != intent["start_commit_sha256"]
+        or contract != {
+            "packet_sha256": intent["packet_sha256"],
+            "capsule_sha256": intent["capsule_sha256"],
+            "attempt_run_id": intent["attempt_run_id"],
+            "instance_id": intent["instance_id"],
+            "canonical_state_sequence": intent["canonical_state_sequence"],
+            "canonical_state_sha256": intent["canonical_state_sha256"],
+            "stop_context_sha256": intent["stop_context_sha256"],
+            "deadman_ack_sha256": intent["deadman_ack_sha256"],
+            "handoff_layout_sha256": intent["handoff_layout_sha256"],
+            "start_commit_key": intent["start_commit_key"],
+            "science_released": True,
+        }
+        or response.get("VersionId") != version_id
+        or response.get("ETag") != head_value.get("ETag")
+        or response.get("ChecksumSHA256") != checksum
+        or response.get("ServerSideEncryption") != "AES256"
+        or head_value.get("ServerSideEncryption") != "AES256"
+        or response.get("ContentLength") != len(data)
+        or head_value.get("ContentLength") != len(data)
+        or response.get("ContentType") != "application/json"
+        or head_value.get("ContentType") != "application/json"
+        or response.get("Metadata") != expected_metadata
+        or head_value.get("Metadata") != expected_metadata
+    ):
+        raise IdleBootstrapError("canonical start commit provenance changed")
+    return body
+
+
 def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str]:
     lease = _json(START_LEASE)
     capsule = _json(CAPSULE)
@@ -84,6 +193,8 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
     layout = _json(LAYOUT_RECEIPT)
     arm = _json(EXTERNAL_ARM)
     entry = _json(ENTRY_CONTRACT)
+    packet = _json(PACKET)
+    installed_source = _json(INSTALLED_SOURCE)
     capsule_contract = capsule.get("contract") if isinstance(capsule, dict) else None
     capsule_digest = hashlib.sha256(canonical_bytes(capsule_contract)).hexdigest()
     if (
@@ -92,12 +203,12 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         != {"algorithm": "sha256", "digest": capsule_digest}
         or capsule_contract.get("attempt_identity", {}).get("attempt_run_id")
         != attempt_run_id
-        or lease.get("schema") != "pg1-native-bound-start-lease/v1"
-        or lease.get("status") != "BOUND_LAYOUT_DEADMAN_ACKED_START_RELEASED"
+        or lease.get("schema") != "pg1-native-bound-start-intent/v1"
+        or lease.get("status") != "SCIENCE_DISABLED_WAITING_FOR_CANONICAL_START_COMMIT"
         or lease.get("packet_sha256") != packet_sha256
         or lease.get("capsule_sha256") != capsule_digest
         or lease.get("attempt_run_id") != attempt_run_id
-        or lease.get("science_released") is not True
+        or lease.get("science_released") is not False
         or not isinstance(lease.get("not_after_unix"), (int, float))
         or time.time() >= float(lease["not_after_unix"])
         or lease.get("deadman_ack_sha256") != hashlib.sha256(canonical_bytes(arm)).hexdigest()
@@ -107,8 +218,25 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         or layout.get("packet_sha256") != packet_sha256
         or layout.get("instance_id") != context.get("contract", {}).get("instance_id")
         or entry.get("kind") != "PRODUCTION_AUTHORITY_BOUND"
+        or packet.get("content_address", {}).get("digest") != packet_sha256
+        or installed_source.get("schema") != "pg1-native-installed-source-layout/v1"
+        or installed_source.get("packet_sha256") != packet_sha256
+        or installed_source.get("source_bundle_sha256")
+        != packet.get("contract", {}).get("frozen_inputs", {}).get("source_bundle", {}).get("sha256")
+        or installed_source.get("members")
+        != packet.get("contract", {}).get("frozen_inputs", {}).get("source_bundle", {}).get("members")
+        or installed_source.get("science_released") is not False
+        or arm.get("schema") != "pg1-native-instance-bound-deadman-ack/v2"
+        or arm.get("status") != "INSTANCE_BOUND_DEADMAN_ARMED"
+        or arm.get("capsule_sha256") != capsule_digest
+        or arm.get("attempt_run_id") != attempt_run_id
+        or arm.get("instance_id") != context.get("contract", {}).get("instance_id")
+        or arm.get("stop_context_sha256") != context.get("content_address", {}).get("digest")
+        or arm.get("science_state") != "SCIENCE_DISABLED"
+        or arm.get("destroy_authority") is not False
     ):
         raise IdleBootstrapError("bound start lease or handoff identity changed")
+    _start_commit(lease)
     expected = {
         CAPSULE: (0o400, hashlib.sha256(canonical_bytes(capsule)).hexdigest()),
         STOP_CONTEXT: (0o400, hashlib.sha256(canonical_bytes(context)).hexdigest()),
@@ -118,13 +246,15 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         RUNTIME_RECEIPT: (0o400, context["contract"]["runtime_receipts"]["runtime_image"]["sha256"]),
         ENTRY_CONTRACT: (0o400, hashlib.sha256(canonical_bytes(entry)).hexdigest()),
         EXTERNAL_ARM: (0o400, hashlib.sha256(canonical_bytes(arm)).hexdigest()),
+        PACKET: (0o400, hashlib.sha256(canonical_bytes(packet)).hexdigest()),
     }
     inventory = layout.get("mounts")
     if not isinstance(inventory, dict):
         raise IdleBootstrapError("bound mount inventory absent")
     for path, (mode, digest) in expected.items():
         data = _fixed(path, mode)
-        if hashlib.sha256(data).hexdigest() != digest or inventory.get(str(path)) != {
+        canonical_name = MECHANICAL_CANONICAL_MOUNTS.get(path, str(path))
+        if hashlib.sha256(data).hexdigest() != digest or inventory.get(canonical_name) != {
             "mode": f"{mode:04o}", "sha256": digest, "bytes": len(data)
         }:
             raise IdleBootstrapError(f"bound mount provenance changed: {path}")
@@ -154,17 +284,69 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
     deadline = time.monotonic() + maximum_seconds
     while time.monotonic() < deadline:
         if START_LEASE.is_file():
-            command = validate_and_command(
-                packet_sha256=packet_sha256, attempt_run_id=attempt_run_id
-            )
+            try:
+                command = validate_and_command(
+                    packet_sha256=packet_sha256, attempt_run_id=attempt_run_id
+                )
+            except StartCommitPending:
+                time.sleep(POLL_SECONDS)
+                continue
+            selected = command if MECHANICAL_PRODUCTION_ARGV is None else MECHANICAL_PRODUCTION_ARGV
             completed = subprocess.run(
-                command, check=False, cwd=str(SOURCE_ROOT), env={}, close_fds=True
+                selected, check=False, cwd=str(SOURCE_ROOT), env={}, close_fds=True
             )
             if completed.returncode != 0:
                 raise IdleBootstrapError("production entry returned nonzero")
             return 0
         time.sleep(POLL_SECONDS)
     raise IdleBootstrapError("bound start lease deadline expired with science disabled")
+
+
+def configure_mechanical(contract_path: Path) -> dict[str, Any]:
+    """Rebase fixed worker files for the exact offline runner only."""
+
+    global POINTER, START_LEASE, CAPSULE, STOP_CONTEXT, ENTRY_CONTRACT, EXTERNAL_ARM
+    global AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY, RUNTIME_RECEIPT, LAYOUT_RECEIPT
+    global PACKET, INSTALLED_SOURCE, AWS, SOURCE_ROOT, MECHANICAL_PRODUCTION_ARGV
+    global POLL_SECONDS, MECHANICAL_CANONICAL_MOUNTS
+    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    worker = root / ".pg1-fake-services/worker"
+    def at(path: str) -> Path:
+        return worker / Path(path).relative_to("/")
+    POINTER = at("/run/parallax/pg1-idle-bootstrap-pointer.json")
+    START_LEASE = at("/run/parallax/pg1-native-start-lease.json")
+    CAPSULE = at("/run/parallax/pg1-execution-capsule.json")
+    STOP_CONTEXT = at("/run/parallax/pg1-native-stop-context.json")
+    ENTRY_CONTRACT = at("/run/parallax/pg1-native-entry-contract.json")
+    EXTERNAL_ARM = at("/run/parallax/pg1-external-deadman-arm.json")
+    AWS_CONFIG = at("/run/parallax/aws/config")
+    AWS_CREDENTIALS = at("/run/parallax/aws/credentials")
+    VAST_KEY = at("/run/secrets/pg1-native-vast-api-key")
+    RUNTIME_RECEIPT = at("/run/parallax/runtime-image-digest")
+    LAYOUT_RECEIPT = at("/run/parallax/pg1-native-handoff-layout.json")
+    PACKET = at("/run/parallax/pg1-future-launch-packet.json")
+    INSTALLED_SOURCE = at("/run/parallax/pg1-native-installed-source-layout.json")
+    AWS = at("/usr/local/bin/aws")
+    SOURCE_ROOT = at("/opt/parallax/image/source")
+    MECHANICAL_CANONICAL_MOUNTS = {
+        at(name): name for name in (
+            "/run/parallax/pg1-execution-capsule.json",
+            "/run/parallax/pg1-native-stop-context.json",
+            "/run/parallax/aws/config", "/run/parallax/aws/credentials",
+            "/run/secrets/pg1-native-vast-api-key",
+            "/run/parallax/runtime-image-digest",
+            "/run/parallax/pg1-native-entry-contract.json",
+            "/run/parallax/pg1-external-deadman-arm.json",
+            "/run/parallax/pg1-future-launch-packet.json",
+        )
+    }
+    service = json.loads((root / ".pg1-fake-services/service.json").read_text(encoding="utf-8"))
+    command = service.get("mechanical_production_argv")
+    if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
+        raise IdleBootstrapError("mechanical production argv absent")
+    MECHANICAL_PRODUCTION_ARGV = command
+    POLL_SECONDS = 0.01
+    return contract
 
 
 def main(argv: list[str] | None = None) -> int:

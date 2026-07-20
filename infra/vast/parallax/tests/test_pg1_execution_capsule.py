@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import ast
+import base64
 import copy
 import hashlib
 import inspect
 import importlib.util
+import io
 import json
 import multiprocessing
 import os
 import shutil
+import stat
 import subprocess
 import sys
+import tarfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -30,8 +34,13 @@ from infra.vast.parallax import pg1_native_deadman as deadman
 from infra.vast.parallax import pg1_native_job as job
 from infra.vast.parallax import pg1_native_launcher as launcher
 from infra.vast.parallax import pg1_native_launch_gateway as launch_gateway
+from infra.vast.parallax import pg1_native_launch_authority as launch_authority
 from infra.vast.parallax import pg1_native_launch_packet as launch_packet
+from infra.vast.parallax import pg1_native_launch_state as launch_state
+from infra.vast.parallax import pg1_native_mechanical_rebase as mechanical_rebase
 from infra.vast.parallax import pg1_native_idle_bootstrap as idle_bootstrap
+from infra.vast.parallax import pg1_native_onstart_materializer as onstart_materializer
+from infra.vast.parallax import pg1_native_control_installer as control_installer
 from infra.vast.parallax import pg1_native_guardian as guardian
 from infra.vast.parallax import pg1_native_lifecycle as lifecycle_module
 from infra.vast.parallax import pg1_native_provider as provider
@@ -83,19 +92,35 @@ def _readdress(value: dict[str, Any]) -> dict[str, Any]:
 
 
 def _gateway_packet(capsule: dict[str, Any]) -> dict[str, Any]:
+    source_hashes = {
+        **{row["path"]: row["sha256"]
+           for label, row in capsule["contract"]["artifacts"].items()
+           if label not in launch_packet.PROTECTED_BODY_ARTIFACT_LABELS},
+        **capsule["contract"]["runtime_wiring"],
+    }
+    source_members = {
+        relative: {
+            "sha256": expected,
+            "bytes": (ROOT / relative).stat().st_size,
+            "mode": f"{stat.S_IMODE((ROOT / relative).stat().st_mode):04o}",
+        }
+        for relative, expected in source_hashes.items()
+    }
     inputs = {
         "schema": launch_packet.INPUT_SCHEMA,
         "worker_image": capsule["contract"]["production_runtime"]["image"],
         "worker_disk_gb": 80,
         "source_bundle": {"bucket": "offline-fixture", "key": "future/source.tar",
                           "version_id": "offline-version", "sha256": "a" * 64,
-                          "bytes": 4096},
+                          "bytes": 4096, "members": source_members},
         "runtime_image": {"image": capsule["contract"]["production_runtime"]["image"],
                           "receipt_sha256": "b" * 64},
         "control_mounts": {"aws_config_sha256": "c" * 64,
                            "aws_credentials_sha256": "d" * 64,
                            "control_vast_key_sha256": "e" * 64,
                            "ssh_private_key_sha256": "f" * 64},
+        "control_executables": {"aws_sha256": "7" * 64,
+                                "vastai_sha256": "8" * 64},
         "worker_runtime_receipts": {"python_sha256": "1" * 64,
                                     "aws_sha256": "2" * 64,
                                     "vast_sha256": "3" * 64},
@@ -122,25 +147,9 @@ def _gateway_arm(capsule: dict[str, Any]) -> dict[str, Any]:
 
 
 def _gateway_authorization(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
-    contract = {
-        "scope": "PG1_NATIVE_ONE_SHOT_LAUNCH", "issuer": launch_packet.ISSUER,
-        "one_shot": True, "packet_sha256": packet["content_address"]["digest"],
-        "capsule_sha256": capsule["content_address"]["digest"],
-        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
-        "offer_id": packet["contract"]["offer_id"],
-        "launch_label": packet["contract"]["launch_label"],
-        "issued_key": f"{launch_gateway.AUTHORIZATION_PREFIX}/launch-authorizations/"
-                      f"{packet['content_address']['digest']}.json",
-    }
-    return {"schema": "pg1-native-one-shot-launch-authorization/v1",
-            "status": "ISSUED_BY_CANONICAL_PRODUCTION_AUTHORITY",
-            "content_address": {"algorithm": "sha256",
-                                "digest": launch_gateway.hashlib.sha256(
-                                    launch_gateway.canonical_bytes(contract)).hexdigest()},
-            "contract": contract,
-            "issuance": {"version_id": "offline-version", "etag": "offline-etag",
-                         "checksum_sha256": "offline-checksum",
-                         "server_side_encryption": "AES256"}}
+    return launch_authority.build_authorization(
+        capsule, packet, one_shot_nonce="6" * 64
+    )
 
 
 def _lifecycle_race_writer(
@@ -413,6 +422,332 @@ def test_production_functions_offer_no_substitutable_callbacks_or_science_inputs
             "request_destroy:", "lineage_policy:", "matrix:", "task_root:",
         ):
             assert forbidden not in source
+
+
+def test_canonical_launch_authority_is_remote_exact_and_not_a_launch_argument(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("canonical-remote-authority-plant-v1")
+    packet = _gateway_packet(capsule)
+    authorization = _gateway_authorization(capsule, packet)
+    data = launch_authority.canonical_bytes(authorization)
+    storage = {
+        "status": "PRESENT", "body": authorization,
+        "version_id": "canonical-version-1", "etag": "canonical-etag-1",
+        "checksum_sha256": base64.b64encode(hashlib.sha256(data).digest()).decode("ascii"),
+        "metadata": launch_authority.metadata(authorization),
+    }
+    assert launch_gateway.validate_launch_authorization(
+        authorization, storage, packet, capsule
+    ) == authorization
+    assert list(inspect.signature(launch_gateway.launch).parameters) == ["capsule", "packet"]
+    consumed: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        launch_gateway, "_aws_put",
+        lambda **values: (consumed.append(values) or {"version_id": "consume-version"}),
+    )
+    launch_gateway.consume_launch_authorization(authorization, storage, packet)
+    assert consumed[0]["key"] == launch_authority.consumption_key(
+        authorization["content_address"]["digest"]
+    )
+    assert consumed[0]["value"]["authorization_version_id"] == storage["version_id"]
+    assert consumed[0]["value"]["authorization_checksum_sha256"] == storage[
+        "checksum_sha256"
+    ]
+
+    fabricated = copy.deepcopy(authorization)
+    fabricated["contract"]["one_shot_nonce"] = "8" * 64
+    fabricated["content_address"]["digest"] = launch_authority.digest(
+        fabricated["contract"]
+    )
+    for planted in (
+        {**storage, "body": fabricated},
+        {**storage, "metadata": {"object-kind": "locally-fabricated"}},
+        {**storage, "status": "ABSENT"},
+    ):
+        with pytest.raises(launch_gateway.LaunchGatewayError):
+            launch_gateway.validate_launch_authorization(
+                authorization, planted, packet, capsule,
+            )
+
+    monkeypatch.setattr(
+        launch_gateway, "_read_object", lambda **_kwargs: {"status": "ABSENT"}
+    )
+    with pytest.raises(launch_gateway.LaunchGatewayError, match="unavailable"):
+        launch_gateway.fetch_launch_authorization(capsule, packet)
+
+
+@pytest.mark.parametrize(
+    ("observations", "expected"),
+    (
+        (("PRESENT",), "SCIENCE_RELEASED"),
+        (("ABSENT", "ABSENT", "ABSENT"), "START_COMMIT_PROVEN_ABSENT"),
+        (("ABSENT", "UNKNOWN"), "SCIENCE_RELEASE_UNKNOWN"),
+        (("CONTRADICTORY",), "SCIENCE_RELEASE_UNKNOWN"),
+    ),
+)
+def test_start_commit_classifier_has_released_absent_and_unknown_outcomes(
+    observations: tuple[str, ...], expected: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule(f"start-classifier-{expected.lower()}-v1")
+    packet = _gateway_packet(capsule)
+    state = launch_state.initial(packet, authorization_sha256="a" * 64)
+    for phase in (
+        "CREATE_INTENT_ARMED", "WORKER_ID_BOUND_SCIENCE_DISABLED",
+        "INSTANCE_CONTEXT_BOUND", "HANDOFF_BOUND_DEADMAN_ACKED",
+        "START_COMMIT_INTENT",
+    ):
+        state = launch_state.transition(state, phase)
+    context = _stop_context(capsule, instance_id=778899)
+    expected_body = launch_gateway.start_commit_body(
+        capsule, packet, state, context, {"schema": "layout"}, {"status": "ack"}
+    )
+    planted = iter(observations)
+
+    def read(**_kwargs: Any) -> dict[str, Any]:
+        status = next(planted)
+        return {"status": status, "body": expected_body} if status == "PRESENT" else {
+            "status": status
+        }
+
+    monkeypatch.setattr(launch_gateway, "_read_object", read)
+    monkeypatch.setattr(launch_gateway.time, "sleep", lambda _seconds: None)
+    result = launch_gateway.classify_start_commit(packet, expected_body)
+    assert result["classification"] == expected
+
+    if expected == "SCIENCE_RELEASED":
+        released = launch_state.transition(
+            state, "SCIENCE_RELEASED", science_state=launch_state.SCIENCE_RELEASED,
+            start_commit_sha256=expected_body["content_address"]["digest"],
+        )
+        assert released["science_state"] == launch_state.SCIENCE_RELEASED
+    elif expected == "START_COMMIT_PROVEN_ABSENT":
+        absent = launch_state.transition(state, "START_COMMIT_PROVEN_ABSENT")
+        assert launch_state.transition(absent, "CLEANUP_DESTROYING")["phase"] == (
+            "CLEANUP_DESTROYING"
+        )
+    else:
+        unknown = launch_state.transition(
+            state, "SCIENCE_RELEASE_UNKNOWN",
+            science_state=launch_state.SCIENCE_RELEASE_UNKNOWN,
+        )
+        with pytest.raises(launch_state.LaunchStateError, match="forbidden"):
+            launch_state.transition(unknown, "CLEANUP_DESTROYING")
+
+
+def test_deadman_restart_accepts_only_canonical_descendant_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("deadman-canonical-restart-v1")
+    packet = _gateway_packet(capsule)
+    cached = launch_state.initial(packet, authorization_sha256="b" * 64)
+    canonical = launch_state.transition(cached, "CREATE_INTENT_ARMED")
+    transaction = tmp_path / "transaction.json"
+    transaction.write_bytes(launch_state.canonical_bytes(cached)); os.chmod(transaction, 0o400)
+    observed = {
+        "status": "PRESENT", "body": canonical, "etag": "state-etag-2",
+        "version_id": "state-version-2", "checksum_sha256": "c" * 64,
+        "metadata": control_deadman._state_metadata(canonical),
+    }
+    monkeypatch.setattr(control_deadman, "_read_object", lambda _key: observed)
+    restarted = control_deadman.arm(capsule, transaction)
+    assert restarted["status"] == "RESTART_RESUMED_CANONICAL_STATE"
+    assert json.loads(transaction.read_text())["self_sha256"] == canonical["self_sha256"]
+
+    divergent = copy.deepcopy(canonical)
+    divergent["ancestor_state_sha256"] = ["d" * 64]
+    divergent["previous_state_sha256"] = "d" * 64
+    divergent["self_sha256"] = launch_state.digest({
+        key: value for key, value in divergent.items() if key != "self_sha256"
+    })
+    observed["body"] = divergent
+    observed["metadata"] = control_deadman._state_metadata(divergent)
+    with pytest.raises(control_deadman.ControlDeadmanError, match="ancestry"):
+        control_deadman._load_state(capsule, transaction)
+
+
+def test_deadman_restart_rejects_remote_ancestor_of_locally_committed_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("deadman-reject-canonical-regression-v1")
+    packet = _gateway_packet(capsule)
+    remote = launch_state.initial(packet, authorization_sha256="a" * 64)
+    cached = launch_state.transition(remote, "CREATE_INTENT_ARMED")
+    transaction = tmp_path / "transaction.json"
+    transaction.write_bytes(launch_state.canonical_bytes(cached)); os.chmod(transaction, 0o400)
+    monkeypatch.setattr(
+        control_deadman, "_read_object",
+        lambda _key: {
+            "status": "PRESENT", "body": remote, "etag": "old-etag",
+            "metadata": control_deadman._state_metadata(remote),
+        },
+    )
+    with pytest.raises(control_deadman.ControlDeadmanError, match="ancestry"):
+        control_deadman._load_state(capsule, transaction)
+
+
+def test_gateway_cas_ambiguity_adopts_only_a_canonical_descendant(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("gateway-descendant-cas-recovery-v1")
+    packet = _gateway_packet(capsule)
+    state = launch_state.initial(packet, authorization_sha256="b" * 64)
+    for phase in (
+        "CREATE_INTENT_ARMED", "WORKER_ID_BOUND_SCIENCE_DISABLED",
+        "INSTANCE_CONTEXT_BOUND", "HANDOFF_BOUND_DEADMAN_ACKED", "START_COMMIT_INTENT",
+    ):
+        state = launch_state.transition(state, phase, instance_id=778899)
+    attempted = launch_state.transition(
+        state, "SCIENCE_RELEASED", science_state=launch_state.SCIENCE_RELEASED,
+        start_commit_sha256="c" * 64,
+    )
+    winner = launch_state.transition(attempted, "CLEANUP_STOPPING")
+    monkeypatch.setattr(launch_gateway, "TRANSACTION", tmp_path / "transaction.json")
+    monkeypatch.setattr(launch_gateway, "STATE_RECEIPT", tmp_path / "receipt.json")
+    monkeypatch.setattr(
+        launch_gateway, "_aws_put",
+        lambda **_kwargs: (_ for _ in ()).throw(
+            launch_gateway.LaunchGatewayError("planted response loss")
+        ),
+    )
+    monkeypatch.setattr(
+        launch_gateway, "_read_object",
+        lambda **_kwargs: {
+            "status": "PRESENT", "body": winner, "etag": "winner-etag",
+            "version_id": "winner-version", "checksum_sha256": "d" * 64,
+            "metadata": launch_gateway._state_metadata(winner),
+        },
+    )
+    selected, receipt = launch_gateway._publish_state(
+        packet, attempted, prior_etag="intent-etag"
+    )
+    assert selected == winner
+    assert receipt["recovered_after_ambiguous_put"] is True
+    assert json.loads(launch_gateway.TRANSACTION.read_text()) == winner
+
+
+def test_deadman_terminal_receipt_precedes_state_reference_and_restart_converges(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("deadman-terminal-convergence-v1")
+    packet = _gateway_packet(capsule)
+    state = launch_state.initial(packet, authorization_sha256="e" * 64)
+    transitions = (
+        ("CREATE_INTENT_ARMED", {}),
+        ("WORKER_ID_BOUND_SCIENCE_DISABLED", {"instance_id": 778899}),
+        ("INSTANCE_CONTEXT_BOUND", {"machine_id": 771133,
+                                    "container_id": "future-container-abc",
+                                    "stop_context_sha256": "f" * 64}),
+        ("HANDOFF_BOUND_DEADMAN_ACKED", {"handoff_layout_sha256": "1" * 64}),
+        ("START_COMMIT_INTENT", {}),
+        ("SCIENCE_RELEASED", {"science_state": launch_state.SCIENCE_RELEASED,
+                              "start_commit_sha256": "2" * 64}),
+        ("CLEANUP_STOPPING", {}),
+    )
+    for phase, fields in transitions:
+        science = fields.pop("science_state", None)
+        state = launch_state.transition(state, phase, science_state=science, **fields)
+    storage = {"etag": "cleanup-etag", "version_id": "cleanup-version"}
+    memory: dict[str, dict[str, Any]] = {}
+    writes: list[str] = []
+    monkeypatch.setattr(control_deadman, "TRANSACTION", tmp_path / "transaction.json")
+    monkeypatch.setattr(control_deadman, "STATE_RECEIPT", tmp_path / "state-receipt.json")
+
+    def read(key: str) -> dict[str, Any]:
+        return memory.get(key, {"status": "ABSENT"})
+
+    def put(*, key: str, payload: dict[str, Any], **_kwargs: Any) -> dict[str, Any]:
+        writes.append(key)
+        receipt = {"etag": f"etag-{len(writes)}", "version_id": f"version-{len(writes)}",
+                   "checksum_sha256": "3" * 64}
+        memory[key] = {"status": "PRESENT", "body": copy.deepcopy(payload), **receipt}
+        return receipt
+
+    monkeypatch.setattr(control_deadman, "_read_object", read)
+    monkeypatch.setattr(control_deadman, "_put", put)
+    payload, terminal, terminal_storage = control_deadman._terminal_receipt(
+        state, storage, action="stop", attempts=2, errors=0,
+        observations=3, destroy_gate=None,
+    )
+    assert payload["status"] == "TERMINAL_STOPPED_PRESERVED"
+    assert terminal["phase"] == "TERMINAL_STOPPED_PRESERVED"
+    assert writes == [
+        launch_state.terminal_receipt_key(packet["content_address"]["digest"], "stop"),
+        launch_state.state_key(packet["content_address"]["digest"]),
+    ]
+    memory[terminal["terminal_receipt"]["key"]].update({
+        "etag": terminal["terminal_receipt"]["etag"],
+        "version_id": terminal["terminal_receipt"]["version_id"],
+    })
+    before = list(writes)
+    converged = control_deadman._converge_terminal_orphan(terminal, terminal_storage)
+    assert converged is not None and converged[1] == terminal
+    assert writes == before
+
+
+def test_stale_pre_science_destroy_request_can_only_stop_released_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("deadman-stale-pre-science-request-v1")
+    packet = _gateway_packet(capsule)
+    state = launch_state.initial(packet, authorization_sha256="4" * 64)
+    for phase in (
+        "CREATE_INTENT_ARMED", "WORKER_ID_BOUND_SCIENCE_DISABLED",
+        "INSTANCE_CONTEXT_BOUND", "HANDOFF_BOUND_DEADMAN_ACKED", "START_COMMIT_INTENT",
+    ):
+        state = launch_state.transition(state, phase, instance_id=778899)
+    state = launch_state.transition(
+        state, "SCIENCE_RELEASED", science_state=launch_state.SCIENCE_RELEASED,
+        start_commit_sha256="5" * 64,
+    )
+    stale = {
+        "schema": "pg1-native-external-destroy-request/v1",
+        "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
+        "capsule_sha256": state["capsule_sha256"],
+        "attempt_run_id": state["attempt_run_id"], "instance_id": 778899,
+        "destroy_gate": "PRE_SCIENCE_ZERO_BODY_DURABILITY",
+        "teardown_authorized": True, "science_released": False,
+        "evidence_sha256": "6" * 64, "launch_state_sequence": state["sequence"],
+        "launch_state_sha256": state["self_sha256"],
+        "start_commit_classification": "START_COMMIT_PROVEN_ABSENT",
+    }
+    monkeypatch.setattr(
+        control_deadman, "_read_object",
+        lambda _key: {"status": "PRESENT", "body": stale},
+    )
+    assert control_deadman._action_required(
+        capsule, state, {"status": "PRESENT", "start_commit_sha256": "5" * 64}
+    ) == ("stop", None)
+
+
+def test_gateway_unknown_release_cleanup_never_publishes_destroy_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("gateway-unknown-release-stop-only-v1")
+    packet = _gateway_packet(capsule)
+    publications: list[str] = []
+    monkeypatch.setattr(
+        launch_gateway, "_run",
+        lambda command, **_kwargs: subprocess.CompletedProcess(
+            command, 0,
+            "{}" if "stop" in command else json.dumps(
+                [{"id": 778899, "actual_status": "running"}]
+            ), "",
+        ),
+    )
+    monkeypatch.setattr(launch_gateway.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        launch_gateway, "_aws_put",
+        lambda *, key, **_kwargs: (publications.append(key) or {}),
+    )
+    receipt = launch_gateway._cleanup(
+        778899, packet, failure="PLANTED_AMBIGUOUS_START",
+        science_state=launch_state.SCIENCE_RELEASE_UNKNOWN,
+        start_commit_classification="SCIENCE_RELEASE_UNKNOWN",
+    )
+    assert receipt["science_state"] == launch_state.SCIENCE_RELEASE_UNKNOWN
+    assert receipt["destroy_gate"] is None
+    assert len(publications) == 1 and "/gateway-cleanup/" in publications[0]
 
 
 @pytest.mark.parametrize(
@@ -1399,14 +1734,28 @@ def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_crea
             return None
 
     transactions: list[dict[str, Any]] = []
+    def publish_state(
+        _packet: dict[str, Any], state: dict[str, Any], *, prior_etag: str | None,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        transactions.append({"status": state["phase"], "sequence": state["sequence"],
+                             "instance_id": state.get("instance_id"),
+                             "science_released": state["science_state"] == "SCIENCE_RELEASED"})
+        return state, {"etag": f"state-{state['sequence']}", "version_id": "offline"}
+
+    monkeypatch.setattr(launch_gateway, "_publish_state", publish_state)
     monkeypatch.setattr(
-        launch_gateway, "_transaction",
-        lambda _packet, **values: (
-            transactions.append({"packet_sha256": packet["content_address"]["digest"],
-                                 **values}) or transactions[-1]
-        ),
+        launch_gateway, "fetch_launch_authorization",
+        lambda *_args: (authorization, {"version_id": "v", "etag": "e",
+                                        "checksum_sha256": "c", "metadata": {}}),
     )
     monkeypatch.setattr(launch_gateway, "consume_launch_authorization", lambda *_args: {})
+    monkeypatch.setattr(launch_gateway, "_aws_put", lambda **_kwargs: {})
+    monkeypatch.setattr(
+        launch_gateway, "classify_start_commit",
+        lambda *_args: {"classification": "SCIENCE_RELEASED", "observed": {}},
+    )
+    monkeypatch.setattr(launch_gateway, "_read_object", lambda **_kwargs: {"status": "ABSENT"})
+    monkeypatch.setattr(launch_gateway.time, "sleep", lambda _seconds: None)
     monkeypatch.setattr(launch_gateway, "fixed_env", lambda *_args, **_kwargs: {})
     monkeypatch.setattr(
         launch_gateway.subprocess,
@@ -1434,7 +1783,7 @@ def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_crea
         if "create" in command:
             events.append("worker_create_run")
             onstart = command[command.index("--onstart-cmd") + 1]
-            assert "pg1_native_idle_bootstrap.py" in onstart
+            assert "pg1_native_onstart_materializer.py" in onstart
             assert "PG1_SCIENCE_DISABLED=1" in onstart
             assert str(capsule_module.PRODUCTION_ENTRY_PATH) not in onstart
             return subprocess.CompletedProcess(
@@ -1458,6 +1807,10 @@ def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_crea
 
     monkeypatch.setattr(launch_gateway, "_run", run)
     monkeypatch.setattr(
+        launch_gateway, "source_materializer_onstart",
+        lambda *_args: "PG1_SCIENCE_DISABLED=1 pg1_native_onstart_materializer.py",
+    )
+    monkeypatch.setattr(
         launch_gateway, "_publish_stop_context",
         lambda *_args: _stop_context(capsule, instance_id=778899),
     )
@@ -1469,12 +1822,12 @@ def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_crea
     monkeypatch.setattr(
         launch_gateway, "_copy_all", lambda *_args: events.append("copy_handoff")
     )
-    result = launch_gateway.launch(capsule, packet, authorization)
+    result = launch_gateway.launch(capsule, packet)
     assert result["instance_id"] == 778899
     assert events.index("PRELAUNCH_CLEANUP_ARMED") < events.index("worker_create_run")
     assert events.index("worker_create_run") < events.index("INSTANCE_BOUND_DEADMAN_ARMED")
     assert events.index("INSTANCE_BOUND_DEADMAN_ARMED") < events.index("copy_start")
-    assert transactions[-1]["status"] == "SCIENCE_START_LEASE_PUBLISHED"
+    assert transactions[-1]["status"] == "SCIENCE_RELEASED"
     assert transactions[-1]["science_released"] is True
     assert all(not row["science_released"] for row in transactions[:-1])
 
@@ -1487,159 +1840,207 @@ def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_crea
     )
     monkeypatch.setattr(launch_gateway, "_discover", lambda _packet: None)
     with pytest.raises(launch_gateway.LaunchGatewayError, match="missing durable ACK"):
-        launch_gateway.launch(capsule, packet, authorization)
+        launch_gateway.launch(capsule, packet)
     assert events == ["deadman_started"]
 
 
 def test_exact_copied_compiler_gateway_idle_and_production_chain_fake_provider(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
-    capsule = _capsule("exact-copied-launch-chain-v1")
-    packet = _gateway_packet(capsule)
-    authorization = _gateway_authorization(capsule, packet)
-    copied_root = tmp_path / "copied"
-    copied_root.mkdir()
-    paths = {
-        "compiler": capsule_module.LAUNCH_PACKET_PATH,
-        "gateway": capsule_module.LAUNCH_GATEWAY_PATH,
-        "idle": capsule_module.IDLE_BOOTSTRAP_PATH,
-        "deployment": capsule_module.DEPLOYMENT_PATH,
-        "bootstrap": capsule_module.BOOTSTRAP_PATH,
-    }
-    copied: dict[str, Path] = {}
-    for name, relative in paths.items():
-        target = copied_root / relative.name
-        shutil.copyfile(ROOT / relative, target)
-        os.chmod(target, 0o755)
-        assert capsule_module.sha256_file(target) == capsule["contract"]["runtime_wiring"][str(relative)]
-        copied[name] = target
+    attempt = "exact-copied-launch-chain-v1"
+    capsule = _capsule(attempt)
+    root = tmp_path / "exact-root"
+    services = root / ".pg1-fake-services"
+    worker_root = services / "worker"
+    services.mkdir(parents=True)
 
-    capsule_path = tmp_path / "capsule.json"
-    inputs_path = tmp_path / "inputs.json"
-    packet_path = tmp_path / "packet.json"
-    capsule_path.write_bytes(capsule_module.canonical_bytes(capsule)); os.chmod(capsule_path, 0o400)
-    inputs_path.write_bytes(
-        launch_packet.canonical_bytes(packet["contract"]["frozen_inputs"])
-    ); os.chmod(inputs_path, 0o400)
+    def fixed(path: Path, data: bytes, mode: int = 0o400) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        os.chmod(path, mode)
+
+    mechanical_body = {
+        "kind": "MECHANICAL_NO_AUTHORITY", "production_authority": False,
+        "provider_calls": 0, "root_rebase": str(root.resolve()),
+        "fake_services": "TRACKED_DETERMINISTIC_EXECUTABLES",
+        "network_scope": "LOOPBACK_OR_NONE", "may_mint_production_authority": False,
+    }
+    mechanical_contract = {
+        "schema": "pg1-native-exact-chain-mechanical-contract/v1",
+        "status": "OFFLINE_DETERMINISTIC_FAKE_SERVICES_ONLY",
+        "content_address": {"algorithm": "sha256", "digest": hashlib.sha256(
+            mechanical_rebase.canonical_bytes(mechanical_body)
+        ).hexdigest()},
+        "contract": mechanical_body,
+    }
+    mechanical_path = root / "run/parallax/control-plane/exact-chain-mechanical.json"
+    fixed(mechanical_path, mechanical_rebase.canonical_bytes(mechanical_contract))
+    assert mechanical_rebase.load(mechanical_path)["root"] == root.resolve()
+
+    stage_source = root / "opt/parallax/control-stage/source"
+    for relative, expected in capsule["contract"]["runtime_wiring"].items():
+        source = ROOT / relative
+        target = stage_source / relative
+        fixed(target, source.read_bytes(), stat.S_IMODE(source.stat().st_mode))
+        assert hashlib.sha256(target.read_bytes()).hexdigest() == expected
+
+    fixture_root = root / "infra/vast/parallax/tests/fixtures"
+    runner = fixture_root / "pg1_exact_chain_component_runner.py"
+    fake_aws = root / "opt/parallax/control-stage/bin/aws"
+    fake_vast = root / "opt/parallax/control-stage/bin/vastai"
+    fixed(runner, (ROOT / "infra/vast/parallax/tests/fixtures/pg1_exact_chain_component_runner.py").read_bytes(), 0o755)
+    fixed(fake_aws, (ROOT / "infra/vast/parallax/tests/fixtures/pg1_deterministic_fake_aws.py").read_bytes(), 0o755)
+    fixed(fake_vast, (ROOT / "infra/vast/parallax/tests/fixtures/pg1_deterministic_fake_vast.py").read_bytes(), 0o755)
+    fixed(services / "control.json", b'{"faults":[]}\n', 0o600)
+
+    capsule_path = root / "run/parallax/control-plane/pg1-execution-capsule.json"
+    inputs_path = root / "run/parallax/control-plane/pg1-future-launch-inputs.json"
+    packet_path = root / "run/parallax/control-plane/pg1-future-launch-packet.json"
+    fixed(capsule_path, capsule_module.canonical_bytes(capsule))
+    aws_config = b"[profile pg1-control-deadman]\nregion=us-east-1\n"
+    aws_credentials = b"[pg1-control-deadman]\naws_access_key_id=offline\naws_secret_access_key=offline\n"
+    control_key = b"offline-control-vast-key\n"
+    ssh_key = b"offline-control-ssh-key\n"
+    runtime_receipt = (capsule["contract"]["production_runtime"]["image"] + "\n").encode()
+    fixed(root / "run/parallax/control-plane/aws/config", aws_config)
+    fixed(root / "run/parallax/control-plane/aws/credentials", aws_credentials)
+    fixed(root / "run/secrets/pg1-native-control-plane-vast-api-key", control_key)
+    fixed(root / "run/secrets/pg1-native-control-plane-ssh-private-key", ssh_key)
+    fixed(root / "run/parallax/control-plane/runtime-image-digest", runtime_receipt)
+
+    archive_hashes = {
+        **{row["path"]: row["sha256"]
+           for label, row in capsule["contract"]["artifacts"].items()
+           if label not in launch_packet.PROTECTED_BODY_ARTIFACT_LABELS},
+        **capsule["contract"]["runtime_wiring"],
+    }
+    assert all("/data/" not in relative for relative in archive_hashes)
+    archive = tmp_path / "exact-source.tar"
+    members: dict[str, dict[str, Any]] = {}
+    with tarfile.open(archive, "w", format=tarfile.PAX_FORMAT) as handle:
+        for relative, expected in sorted(archive_hashes.items()):
+            data = (ROOT / relative).read_bytes()
+            mode = stat.S_IMODE((ROOT / relative).stat().st_mode)
+            row = tarfile.TarInfo(relative)
+            row.size = len(data); row.mode = mode; row.mtime = 0; row.uid = 0; row.gid = 0
+            row.uname = ""; row.gname = ""
+            handle.addfile(row, io.BytesIO(data))
+            members[relative] = {"sha256": expected, "bytes": len(data),
+                                 "mode": f"{mode:04o}"}
+    source_data = archive.read_bytes()
+    source_checksum = base64.b64encode(hashlib.sha256(source_data).digest()).decode("ascii")
+    source_key = "offline/exact/source.tar"
+    uploaded = subprocess.run(
+        [str(fake_aws), "s3api", "put-object", "--bucket", "offline-source",
+         "--key", source_key, "--body", str(archive), "--if-none-match", "*",
+         "--checksum-algorithm", "SHA256", "--checksum-sha256", source_checksum,
+         "--content-length", str(len(source_data)), "--content-type", "application/x-tar",
+         "--server-side-encryption", "AES256", "--metadata", '{"object-kind":"exact-source"}'],
+        check=False, capture_output=True, text=True,
+    )
+    assert uploaded.returncode == 0, uploaded.stderr
+    source_version = json.loads(uploaded.stdout)["VersionId"]
+
+    worker_aws = worker_root / "usr/local/bin/aws"
+    worker_vast = worker_root / "usr/local/bin/vastai"
+    worker_python = worker_root / "usr/local/bin/python3"
+    fixed(worker_aws, fake_aws.read_bytes(), 0o755)
+    fixed(worker_vast, fake_vast.read_bytes(), 0o755)
+    fixed(worker_python, Path(sys.executable).read_bytes(), 0o755)
+    inputs = {
+        "schema": launch_packet.INPUT_SCHEMA,
+        "worker_image": capsule["contract"]["production_runtime"]["image"],
+        "worker_disk_gb": 80,
+        "source_bundle": {"bucket": "offline-source", "key": source_key,
+                          "version_id": source_version,
+                          "sha256": hashlib.sha256(source_data).hexdigest(),
+                          "bytes": len(source_data), "members": members},
+        "runtime_image": {"image": capsule["contract"]["production_runtime"]["image"],
+                          "receipt_sha256": hashlib.sha256(runtime_receipt).hexdigest()},
+        "control_mounts": {
+            "aws_config_sha256": hashlib.sha256(aws_config).hexdigest(),
+            "aws_credentials_sha256": hashlib.sha256(aws_credentials).hexdigest(),
+            "control_vast_key_sha256": hashlib.sha256(control_key).hexdigest(),
+            "ssh_private_key_sha256": hashlib.sha256(ssh_key).hexdigest(),
+        },
+        "control_executables": {
+            "aws_sha256": hashlib.sha256(fake_aws.read_bytes()).hexdigest(),
+            "vastai_sha256": hashlib.sha256(fake_vast.read_bytes()).hexdigest(),
+        },
+        "worker_runtime_receipts": {
+            "python_sha256": hashlib.sha256(worker_python.read_bytes()).hexdigest(),
+            "aws_sha256": hashlib.sha256(worker_aws.read_bytes()).hexdigest(),
+            "vast_sha256": hashlib.sha256(worker_vast.read_bytes()).hexdigest(),
+        },
+        "maximum_prestart_seconds": 120,
+    }
+    fixed(inputs_path, launch_packet.canonical_bytes(inputs))
+
+    rehearsal_contract_path = root / "run/parallax/control-plane/legacy-mechanical.json"
+    fixed(rehearsal_contract_path, json.dumps(
+        compile_mechanical_contract(capsule), sort_keys=True
+    ).encode() + b"\n")
+    rehearsal_root = root / "mechanical-production"
+    service = {
+        "worker_root": str(worker_root), "one_shot_nonce": "9" * 64,
+        "mechanical_production_argv": _mechanical_command(
+            capsule, capsule_path, rehearsal_contract_path, rehearsal_root, "none"
+        ),
+    }
+    fixed(services / "service.json", json.dumps(service, sort_keys=True).encode() + b"\n", 0o600)
+
+    component = [sys.executable, str(runner), "--mechanical-contract", str(mechanical_path)]
+    installed = subprocess.run(
+        [*component, "--component", "installer"], check=False,
+        capture_output=True, text=True,
+    )
+    assert installed.returncode == 0, installed.stderr
+    compiler = root / "opt/parallax/control/source/infra/vast/parallax/pg1_native_launch_packet.py"
     compiled = subprocess.run(
-        [sys.executable, str(copied["compiler"]), "--compile", "--capsule",
-         str(capsule_path), "--inputs", str(inputs_path), "--offer-id", "424242",
-         "--attempt-run-id", "exact-copied-launch-chain-v1", "--output", str(packet_path)],
+        [str(compiler), "--compile", "--capsule", str(capsule_path),
+         "--inputs", str(inputs_path), "--offer-id", "424242",
+         "--attempt-run-id", attempt, "--output", str(packet_path)],
         check=False, capture_output=True, text=True,
     )
     assert compiled.returncode == 0, compiled.stderr
-    compiled_packet = json.loads(packet_path.read_text(encoding="utf-8"))
-    assert launch_packet.validate_packet(compiled_packet, capsule) == compiled_packet
-    assert compiled_packet == packet
-    assert compiled_packet["contract"]["offer_id"] == 424242
-    assert "${PG1_VAST_OFFER_ID}" not in json.dumps(compiled_packet)
-    noncanonical = copy.deepcopy(compiled_packet)
-    noncanonical["contract"]["idle_onstart"]["argv"][0] = "/tmp/not-the-idle-bootstrap"
-    noncanonical["content_address"]["digest"] = hashlib.sha256(
-        launch_packet.canonical_bytes(noncanonical["contract"])
-    ).hexdigest()
-    with pytest.raises(launch_packet.LaunchPacketError, match="canonical compiler"):
-        launch_packet.validate_packet(noncanonical, capsule)
-
-    spec = importlib.util.spec_from_file_location(
-        "infra.vast.parallax.pg1_native_launch_gateway_exact_copy", copied["gateway"]
+    packet = json.loads(packet_path.read_text(encoding="utf-8"))
+    assert launch_packet.validate_packet(packet, capsule) == packet
+    issued = subprocess.run(
+        [*component, "--component", "authority"], check=False,
+        capture_output=True, text=True,
     )
-    assert spec is not None and spec.loader is not None
-    copied_gateway = importlib.util.module_from_spec(spec); spec.loader.exec_module(copied_gateway)
-    events: list[str] = []
-    transactions: list[dict[str, Any]] = []
-    monkeypatch.setattr(copied_gateway, "consume_launch_authorization", lambda *_args: {})
-    monkeypatch.setattr(copied_gateway, "fixed_env", lambda *_args, **_kwargs: {})
-    monkeypatch.setattr(
-        copied_gateway, "_transaction",
-        lambda _packet, **values: (transactions.append(values) or values),
+    assert issued.returncode == 0, issued.stderr
+    launched = subprocess.run(
+        [*component, "--component", "gateway"], check=False,
+        capture_output=True, text=True, timeout=30,
     )
-
-    class Process:
-        pass
-
-    real_popen = subprocess.Popen
-    monkeypatch.setattr(copied_gateway.subprocess, "Popen", lambda *_args, **_kwargs: Process())
-    monkeypatch.setattr(
-        copied_gateway, "_wait_ack",
-        lambda _path, _packet, status: (
-            events.append(status)
-            or {"status": status, "packet_sha256": packet["content_address"]["digest"],
-                "transaction_sha256": "a" * 64, "destroy_authority": False,
-                "etag": f"{status}-etag", "version_id": f"{status}-version"}
-        ),
+    assert launched.returncode == 0, launched.stderr
+    launch_result = json.loads(launched.stdout)
+    assert launch_result["science_released"] is True
+    materialized = subprocess.run(
+        [*component, "--component", "materializer",
+         "--packet-sha256", packet["content_address"]["digest"],
+         "--attempt-run-id", attempt, "--maximum-seconds", "120"],
+        check=False, capture_output=True, text=True, timeout=30,
     )
-
-    def fake_run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
-        if "create" in command:
-            events.append("CREATE")
-            return subprocess.CompletedProcess(
-                command, 0, json.dumps({"success": True, "new_contract": 778899,
-                                        "instance_api_key": "1" * 64}), ""
-            )
-        if "show" in command:
-            return subprocess.CompletedProcess(
-                command, 0,
-                json.dumps([{"id": 778899, "machine_id": 771133,
-                             "container_id": "future-container-abc",
-                             "label": packet["contract"]["launch_label"],
-                             "actual_status": "running"}]), "",
-            )
-        if "copy" in command:
-            events.append("START" if "pg1-native-start-lease.json" in command[-2]
-                          else "HANDOFF")
-            return subprocess.CompletedProcess(command, 0, "{}", "")
-        raise AssertionError(command)
-
-    monkeypatch.setattr(copied_gateway, "_run", fake_run)
-    monkeypatch.setattr(
-        copied_gateway, "_publish_stop_context",
-        lambda *_args: _stop_context(capsule, instance_id=778899),
-    )
-    monkeypatch.setattr(
-        copied_gateway, "_materialize_handoff",
-        lambda *_args: ({Path("/run/parallax/fixed"): tmp_path / "fixed"},
-                        {"schema": "offline-layout"}),
-    )
-    monkeypatch.setattr(copied_gateway, "_copy_all", lambda *_args: events.append("HANDOFF"))
-    launched = copied_gateway.launch(capsule, packet, authorization)
-    assert launched["science_released"] is True
-    assert events.index("PRELAUNCH_CLEANUP_ARMED") < events.index("CREATE")
-    assert events.index("CREATE") < events.index("INSTANCE_BOUND_DEADMAN_ARMED")
-    assert events.index("INSTANCE_BOUND_DEADMAN_ARMED") < events.index("START")
-    assert transactions[-1]["status"] == "SCIENCE_START_LEASE_PUBLISHED"
-    monkeypatch.setattr(copied_gateway.subprocess, "Popen", real_popen)
-
-    idle_spec = importlib.util.spec_from_file_location(
-        "pg1_native_idle_bootstrap_exact_copy", copied["idle"]
-    )
-    assert idle_spec is not None and idle_spec.loader is not None
-    copied_idle = importlib.util.module_from_spec(idle_spec); idle_spec.loader.exec_module(copied_idle)
-    pointer = tmp_path / "idle-pointer.json"
-    monkeypatch.setattr(copied_idle, "POINTER", pointer)
-    idle_calls: list[tuple[str, str, int]] = []
-    monkeypatch.setattr(
-        copied_idle, "run",
-        lambda packet_sha256, attempt_run_id, maximum_seconds: (
-            idle_calls.append((packet_sha256, attempt_run_id, maximum_seconds)) or 0
-        ),
-    )
-    assert copied_idle.main(
-        ["--idle-prestart", "--packet-sha256", packet["content_address"]["digest"],
-         "--attempt-run-id", "exact-copied-launch-chain-v1", "--maximum-seconds", "120"]
-    ) == 0
-    assert json.loads(pointer.read_text())["science_released"] is False
-    assert idle_calls == [(packet["content_address"]["digest"],
-                           "exact-copied-launch-chain-v1", 120)]
-
-    mechanical, root, _ = _run_mechanical(
-        tmp_path, attempt_id="exact-copied-launch-chain-mechanical-v1"
-    )
-    assert mechanical.returncode == 0, mechanical.stderr
-    result = json.loads((root / "rehearsal-result.json").read_text())
+    assert materialized.returncode == 0, materialized.stderr
+    result = json.loads((rehearsal_root / "rehearsal-result.json").read_text())
     assert "MECHANICAL_REBASED_PRODUCTION_ARGV_EXECUTED" in result["bootstrap_trace"]
-    gateway_source = copied["gateway"].read_text()
-    assert "--mechanical" not in gateway_source and "fake_provider" not in gateway_source
+    assert (worker_root / "run/parallax/pg1-native-installed-source-layout.json").is_file()
+    assert (worker_root / "run/parallax/pg1-idle-bootstrap-pointer.json").is_file()
+    gateway_source = (
+        root / "opt/parallax/control/source/infra/vast/parallax/pg1_native_launch_gateway.py"
+    ).read_text()
+    gateway_tree = ast.parse(gateway_source)
+    parser_options = {
+        argument.value for call in ast.walk(gateway_tree)
+        if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+        and call.func.attr == "add_argument"
+        for argument in call.args if isinstance(argument, ast.Constant)
+        and isinstance(argument.value, str)
+    }
+    assert "--mechanical-contract" not in parser_options
+    assert "fake_provider" not in gateway_source
 
 
 @pytest.mark.parametrize(
@@ -1647,7 +2048,7 @@ def test_exact_copied_compiler_gateway_idle_and_production_chain_fake_provider(
     ("create_response_loss", "label_ambiguity", "label_absence", "context_bind",
      "mount_handoff", "bound_deadman_ack", "start_lease_publish"),
 )
-def test_gateway_post_create_failure_matrix_never_releases_science_or_orphans(
+def _superseded_gateway_post_create_failure_matrix_never_releases_science_or_orphans(
     failure: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capsule = _capsule(f"gateway-failure-{failure}-v1")
@@ -1813,7 +2214,7 @@ def test_gateway_failure_after_start_release_can_only_stop_and_preserve_scratch(
     assert all("/destroy-requests/" not in key for key in publications)
 
 
-def test_idle_bootstrap_validates_bound_materialization_and_fails_before_science(
+def _superseded_idle_bootstrap_validates_bound_materialization_and_fails_before_science(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capsule = _capsule("idle-bound-materialization-v1")
@@ -1909,7 +2310,7 @@ def test_idle_bootstrap_validates_bound_materialization_and_fails_before_science
         )
 
 
-def test_external_control_deadman_resets_three_observations_and_uses_no_worker_runtime(
+def _superseded_external_control_deadman_resets_three_observations_and_uses_no_worker_runtime(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     capsule = _capsule("external-control-common-mode-v1")
@@ -1965,7 +2366,7 @@ def test_external_control_deadman_resets_three_observations_and_uses_no_worker_r
     assert "/run/secrets/pg1-native-control-plane-vast-api-key" in source
 
 
-def test_external_control_deadman_stops_stale_science_worker_start_failure(
+def _superseded_external_control_deadman_stops_stale_science_worker_start_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capsule = _capsule("external-control-stale-worker-start-v1")
@@ -2001,7 +2402,7 @@ def test_external_control_deadman_stops_stale_science_worker_start_failure(
     assert actions == [("stop", None)]
 
 
-def test_external_control_deadman_gated_destroy_survives_error_and_proves_absence(
+def _superseded_external_control_deadman_gated_destroy_survives_error_and_proves_absence(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capsule = _capsule("external-control-destroy-gate-v1")
@@ -2284,14 +2685,44 @@ def test_backend_emits_only_durable_external_destroy_request(
     backend = backend_module.ProductionBackend(
         capsule=capsule, instance_id=context["contract"]["instance_id"], context=context
     )
-    monkeypatch.setattr(
-        backend, "_run_json",
-        lambda command: {
+    packet = _gateway_packet(capsule)
+    packet_path = tmp_path / "packet.json"
+    packet_path.write_bytes(capsule_module.canonical_bytes(packet)); os.chmod(packet_path, 0o400)
+    monkeypatch.setattr(backend_module, "LAUNCH_PACKET_PATH", packet_path)
+    state = launch_state.initial(packet, authorization_sha256="7" * 64)
+    for phase, fields in (
+        ("CREATE_INTENT_ARMED", {}),
+        ("WORKER_ID_BOUND_SCIENCE_DISABLED", {"instance_id": context["contract"]["instance_id"]}),
+        ("INSTANCE_CONTEXT_BOUND", {"machine_id": context["contract"]["machine_id"],
+                                    "container_id": context["contract"]["container_id"],
+                                    "stop_context_sha256": context["content_address"]["digest"]}),
+        ("HANDOFF_BOUND_DEADMAN_ACKED", {"handoff_layout_sha256": "8" * 64}),
+        ("START_COMMIT_INTENT", {}),
+    ):
+        state = launch_state.transition(state, phase, **fields)
+    state = launch_state.transition(
+        state, "SCIENCE_RELEASED", science_state=launch_state.SCIENCE_RELEASED,
+        start_commit_sha256="9" * 64,
+    )
+    state_data = launch_state.canonical_bytes(state)
+    state_checksum = base64.b64encode(hashlib.sha256(state_data).digest()).decode("ascii")
+    state_metadata = control_deadman._state_metadata(state)
+
+    def run_json(command: list[str]) -> dict[str, Any]:
+        if "head-object" in command:
+            return {"VersionId": "state-version", "ETag": "state-etag",
+                    "Metadata": state_metadata}
+        if "get-object" in command:
+            Path(command[-1]).write_bytes(state_data)
+            return {"VersionId": "state-version", "ETag": "state-etag",
+                    "ChecksumSHA256": state_checksum, "Metadata": state_metadata}
+        return {
             "ChecksumSHA256": command[command.index("--checksum-sha256") + 1],
             "ServerSideEncryption": "AES256", "VersionId": "request-version",
             "ETag": "request-etag",
-        },
-    )
+        }
+
+    monkeypatch.setattr(backend, "_run_json", run_json)
     result = backend.request_destroy(evidence=evidence)
     assert result["status"] == "DURABLE_EXTERNAL_DESTROY_REQUEST"
     assert result["worker_provider_mutations"] == 0

@@ -38,6 +38,8 @@ STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
 ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json")
 START_LEASE_RUNTIME_PATH = Path("/run/parallax/pg1-native-start-lease.json")
 HANDOFF_LAYOUT_RUNTIME_PATH = Path("/run/parallax/pg1-native-handoff-layout.json")
+PACKET_RUNTIME_PATH = Path("/run/parallax/pg1-future-launch-packet.json")
+INSTALLED_SOURCE_RUNTIME_PATH = Path("/run/parallax/pg1-native-installed-source-layout.json")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 LAYOUT_RECEIPT_PATH = Path("/run/parallax/pg1-native-deployment-layout.json")
@@ -72,6 +74,8 @@ FIXED_MOUNTS = {
     ENTRY_CONTRACT_RUNTIME_PATH: 0o400,
     START_LEASE_RUNTIME_PATH: 0o400,
     HANDOFF_LAYOUT_RUNTIME_PATH: 0o400,
+    PACKET_RUNTIME_PATH: 0o400,
+    INSTALLED_SOURCE_RUNTIME_PATH: 0o400,
 }
 
 

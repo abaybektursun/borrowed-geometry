@@ -126,11 +126,32 @@ CONTROL_DEADMAN_PATH = Path("infra/vast/parallax/pg1_native_control_deadman.py")
 LAUNCH_GATEWAY_PATH = Path("infra/vast/parallax/pg1_native_launch_gateway.py")
 LAUNCH_PACKET_PATH = Path("infra/vast/parallax/pg1_native_launch_packet.py")
 IDLE_BOOTSTRAP_PATH = Path("infra/vast/parallax/pg1_native_idle_bootstrap.py")
+LAUNCH_AUTHORITY_PATH = Path("infra/vast/parallax/pg1_native_launch_authority.py")
+LAUNCH_STATE_PATH = Path("infra/vast/parallax/pg1_native_launch_state.py")
+ONSTART_MATERIALIZER_PATH = Path(
+    "infra/vast/parallax/pg1_native_onstart_materializer.py"
+)
+CONTROL_INSTALLER_PATH = Path("infra/vast/parallax/pg1_native_control_installer.py")
+MECHANICAL_REBASE_PATH = Path("infra/vast/parallax/pg1_native_mechanical_rebase.py")
+RUNTIME_DEPENDENCY_PATHS = tuple(
+    Path(f"infra/vast/parallax/{name}.py") for name in (
+        "artifacts", "behavioral_common", "behavioral_model", "cache_gate", "dag",
+        "g1_common", "graft_common", "parallax_entities", "parallax_tasks",
+        "launch_packet", "training_common", "training_interface_control",
+        "training_interface_control_cell", "training_interface_control_primary_cell",
+        "training_interface_interaction", "training_model",
+    )
+)
 PRODUCTION_ENTRY_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / DEPLOYMENT_PATH
 CONTROL_DEADMAN_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / CONTROL_DEADMAN_PATH
 LAUNCH_GATEWAY_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_GATEWAY_PATH
 LAUNCH_PACKET_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_PACKET_PATH
 IDLE_BOOTSTRAP_IMAGE_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / IDLE_BOOTSTRAP_PATH
+CONTROL_INSTALLER_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / CONTROL_INSTALLER_PATH
+LAUNCH_AUTHORITY_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_AUTHORITY_PATH
+ONSTART_MATERIALIZER_RUNTIME_PATH = Path(
+    "/run/parallax/pg1-native-onstart-materializer.py"
+)
 
 NATIVE_BINDINGS = (
     (
@@ -198,6 +219,12 @@ RUNTIME_PATHS = (
     LAUNCH_GATEWAY_PATH,
     LAUNCH_PACKET_PATH,
     IDLE_BOOTSTRAP_PATH,
+    LAUNCH_AUTHORITY_PATH,
+    LAUNCH_STATE_PATH,
+    ONSTART_MATERIALIZER_PATH,
+    CONTROL_INSTALLER_PATH,
+    MECHANICAL_REBASE_PATH,
+    *RUNTIME_DEPENDENCY_PATHS,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -458,8 +485,6 @@ def launch_gateway_argv(contract: dict[str, Any]) -> list[str]:
         "/run/parallax/control-plane/pg1-execution-capsule.json",
         "--packet",
         "/run/parallax/control-plane/pg1-future-launch-packet.json",
-        "--launch-authorization",
-        "/run/parallax/control-plane/pg1-launch-authorization.json",
     ]
 
 
@@ -814,6 +839,13 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "consumes_production_argv": True,
                 "packet_compiler_path": str(LAUNCH_PACKET_IMAGE_PATH),
                 "packet_compiler_sha256": wiring[str(LAUNCH_PACKET_PATH)],
+                "authority_issuer_sha256": wiring[str(LAUNCH_AUTHORITY_PATH)],
+                "canonical_state_sha256": wiring[str(LAUNCH_STATE_PATH)],
+                "control_installer_sha256": wiring[str(CONTROL_INSTALLER_PATH)],
+                "control_installer_path": str(CONTROL_INSTALLER_IMAGE_PATH),
+                "authority_issuer_path": str(LAUNCH_AUTHORITY_IMAGE_PATH),
+                "control_install_before_compile_authority_gateway": True,
+                "onstart_materializer_sha256": wiring[str(ONSTART_MATERIALIZER_PATH)],
                 "idle_bootstrap_path": str(IDLE_BOOTSTRAP_IMAGE_PATH),
                 "idle_bootstrap_sha256": wiring[str(IDLE_BOOTSTRAP_PATH)],
                 "create_bind_deadman_start_order": True,
@@ -870,6 +902,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "/run/parallax/pg1-native-entry-contract.json": "0400",
                 "/run/parallax/pg1-native-start-lease.json": "0400",
                 "/run/parallax/pg1-native-handoff-layout.json": "0400",
+                "/run/parallax/pg1-future-launch-packet.json": "0400",
+                "/run/parallax/pg1-native-installed-source-layout.json": "0400",
             },
         },
     }:
@@ -1317,6 +1351,13 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "consumes_production_argv": True,
                     "packet_compiler_path": str(LAUNCH_PACKET_IMAGE_PATH),
                     "packet_compiler_sha256": runtime_wiring[str(LAUNCH_PACKET_PATH)],
+                    "authority_issuer_sha256": runtime_wiring[str(LAUNCH_AUTHORITY_PATH)],
+                    "canonical_state_sha256": runtime_wiring[str(LAUNCH_STATE_PATH)],
+                    "control_installer_sha256": runtime_wiring[str(CONTROL_INSTALLER_PATH)],
+                    "control_installer_path": str(CONTROL_INSTALLER_IMAGE_PATH),
+                    "authority_issuer_path": str(LAUNCH_AUTHORITY_IMAGE_PATH),
+                    "control_install_before_compile_authority_gateway": True,
+                    "onstart_materializer_sha256": runtime_wiring[str(ONSTART_MATERIALIZER_PATH)],
                     "idle_bootstrap_path": str(IDLE_BOOTSTRAP_IMAGE_PATH),
                     "idle_bootstrap_sha256": runtime_wiring[str(IDLE_BOOTSTRAP_PATH)],
                     "create_bind_deadman_start_order": True,
@@ -1373,6 +1414,8 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "/run/parallax/pg1-native-entry-contract.json": "0400",
                     "/run/parallax/pg1-native-start-lease.json": "0400",
                     "/run/parallax/pg1-native-handoff-layout.json": "0400",
+                    "/run/parallax/pg1-future-launch-packet.json": "0400",
+                    "/run/parallax/pg1-native-installed-source-layout.json": "0400",
                 },
             },
         },

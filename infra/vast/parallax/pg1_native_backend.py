@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from .pg1_execution_capsule import (
 )
 from .pg1_native_artifacts import TEARDOWN_SCHEMA
 from . import pg1_native_lifecycle as lifecycle
+from . import pg1_native_launch_state as launch_state
 from .pg1_native_provider import (
     aws_prefix,
     load_stop_context,
@@ -36,6 +38,7 @@ from .pg1_native_provider import (
 
 PRE_SCIENCE_TEARDOWN_SCHEMA = "pg1-native-pre-science-verified-teardown-evidence/v1"
 LIFECYCLE_PATH = Path("/workspace/parallax/failure-stop-pointer.json")
+LAUNCH_PACKET_PATH = Path("/run/parallax/pg1-future-launch-packet.json")
 
 
 def validate_destroy_evidence(
@@ -620,6 +623,8 @@ class ProductionBackend:
 
     def request_destroy(self, *, evidence: dict[str, Any]) -> dict[str, Any]:
         destroy_gate = validate_destroy_evidence(evidence, self.capsule)
+        if destroy_gate != "COMPLETE_ARTIFACT_DURABILITY":
+            raise CapsuleError("worker may request destroy only after complete artifact durability")
         prior_lifecycle = lifecycle.read(LIFECYCLE_PATH, self.context)
         if prior_lifecycle is None or prior_lifecycle["state"] not in {
             "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED", "TERMINAL_STOPPED_PRESERVED"
@@ -627,6 +632,57 @@ class ProductionBackend:
             raise CapsuleError("destroy requires the shared armed lifecycle")
         capsule_sha = self.capsule["content_address"]["digest"]
         attempt = self.capsule["contract"]["attempt_identity"]["attempt_run_id"]
+        try:
+            if (
+                LAUNCH_PACKET_PATH.is_symlink() or not LAUNCH_PACKET_PATH.is_file()
+                or stat.S_IMODE(LAUNCH_PACKET_PATH.stat().st_mode) != 0o400
+            ):
+                raise CapsuleError("destroy request launch packet is not fixed")
+            packet = json.loads(LAUNCH_PACKET_PATH.read_text(encoding="utf-8"))
+            packet_sha = str(packet["content_address"]["digest"])
+        except (OSError, json.JSONDecodeError, KeyError, TypeError) as error:
+            raise CapsuleError("destroy request launch packet unavailable") from error
+        state_key = launch_state.state_key(packet_sha)
+        with tempfile.TemporaryDirectory(prefix="pg1-destroy-state-") as directory:
+            target = Path(directory) / "state.json"
+            head = self._run_json([
+                *_aws_prefix(), "s3api", "head-object", "--bucket", AUTHORIZATION_BUCKET,
+                "--key", state_key, "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            ])
+            version_id = head.get("VersionId")
+            if not version_id:
+                raise CapsuleError("destroy canonical launch state version unavailable")
+            downloaded = self._run_json([
+                *_aws_prefix(), "s3api", "get-object", "--bucket", AUTHORIZATION_BUCKET,
+                "--key", state_key, "--version-id", str(version_id),
+                "--checksum-mode", "ENABLED", "--expected-bucket-owner",
+                EXPECTED_BUCKET_OWNER, str(target),
+            ])
+            try:
+                state_data = target.read_bytes(); canonical_state = json.loads(state_data)
+                launch_state.validate(canonical_state, packet=packet)
+            except (OSError, json.JSONDecodeError, launch_state.LaunchStateError) as error:
+                raise CapsuleError("destroy canonical launch state changed") from error
+        state_checksum = base64.b64encode(hashlib.sha256(state_data).digest()).decode("ascii")
+        expected_state_metadata = {
+            "object-kind": "canonical-launch-state", "packet-sha256": packet_sha,
+            "capsule-sha256": capsule_sha, "attempt-run-id": attempt,
+            "state-sha256": canonical_state["self_sha256"],
+            "state-sequence": str(canonical_state["sequence"]),
+        }
+        if (
+            canonical_state.get("capsule_sha256") != capsule_sha
+            or canonical_state.get("attempt_run_id") != attempt
+            or canonical_state.get("instance_id") != self.instance_id
+            or canonical_state.get("science_state") != launch_state.SCIENCE_RELEASED
+            or not canonical_state.get("start_commit_sha256")
+            or downloaded.get("VersionId") != version_id
+            or downloaded.get("ETag") != head.get("ETag")
+            or downloaded.get("ChecksumSHA256") != state_checksum
+            or downloaded.get("Metadata") != expected_state_metadata
+            or head.get("Metadata") != expected_state_metadata
+        ):
+            raise CapsuleError("destroy canonical launch state provenance changed")
         request = {
             "schema": "pg1-native-external-destroy-request/v1",
             "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
@@ -637,6 +693,10 @@ class ProductionBackend:
             "evidence_sha256": content_sha256(evidence),
             "teardown_authorized": True,
             "science_released": destroy_gate == "COMPLETE_ARTIFACT_DURABILITY",
+            "launch_state_sequence": canonical_state["sequence"],
+            "launch_state_sha256": canonical_state["self_sha256"],
+            "start_commit_sha256": canonical_state["start_commit_sha256"],
+            "start_commit_classification": "SCIENCE_RELEASED",
             "worker_provider_mutations": 0,
             "worker_absence_polls": 0,
         }

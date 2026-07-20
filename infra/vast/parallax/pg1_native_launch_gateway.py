@@ -17,6 +17,9 @@ from typing import Any
 
 try:
     from . import pg1_native_launch_packet as packet_module
+    from . import pg1_native_launch_authority as authority_module
+    from . import pg1_native_launch_state as state_module
+    from . import pg1_native_mechanical_rebase as mechanical_rebase
     from .pg1_native_vast_adapter import (
         VastAdapterError,
         discover_created_by_label,
@@ -26,6 +29,9 @@ try:
     )
 except ImportError:  # direct fixed-path executable
     from infra.vast.parallax import pg1_native_launch_packet as packet_module
+    from infra.vast.parallax import pg1_native_launch_authority as authority_module
+    from infra.vast.parallax import pg1_native_launch_state as state_module
+    from infra.vast.parallax import pg1_native_mechanical_rebase as mechanical_rebase
     from infra.vast.parallax.pg1_native_vast_adapter import (
         VastAdapterError,
         discover_created_by_label,
@@ -48,7 +54,6 @@ BOUND_ACK = Path("/run/parallax/control-plane/pg1-deadman-bound-ack.json")
 TRANSACTION = packet_module.TRANSACTION_PATH
 CAPSULE_PATH = packet_module.CAPSULE_PATH
 PACKET_PATH = packet_module.PACKET_PATH
-AUTHORIZATION_PATH = packet_module.AUTHORIZATION_PATH
 START_LEASE_REMOTE = packet_module.START_LEASE_PATH
 AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
 AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
@@ -58,6 +63,9 @@ COMMAND_TIMEOUT_SECONDS = 60
 ARM_TIMEOUT_SECONDS = 60
 BIND_TIMEOUT_SECONDS = 120
 TERMINAL_OBSERVATIONS = 3
+STATE_RECEIPT = Path("/run/parallax/control-plane/pg1-canonical-state-receipt.json")
+START_COMMIT_PROBES = 3
+MECHANICAL_DEADMAN_ARGV: list[str] | None = None
 
 
 class LaunchGatewayError(RuntimeError):
@@ -157,59 +165,29 @@ def _atomic(path: Path, value: dict[str, Any], *, mode: int = 0o400) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def _transaction(
-    packet: dict[str, Any], *, sequence: int, status: str,
-    instance_id: int | None, science_released: bool, **fields: Any,
-) -> dict[str, Any]:
-    capsule_sha = str(packet["contract"]["capsule_sha256"])
-    attempt = str(packet["contract"]["attempt_run_id"])
-    value = {
-        "schema": "pg1-native-worker-launch-transaction/v2",
-        "sequence": sequence, "status": status,
-        "packet_sha256": packet["content_address"]["digest"],
-        "capsule_sha256": capsule_sha, "attempt_run_id": attempt,
-        "offer_id": packet["contract"]["offer_id"],
-        "launch_label": packet["contract"]["launch_label"],
-        "instance_id": instance_id, "science_released": science_released,
-        "wall_time_unix": time.time(), **fields,
-    }
-    _atomic(TRANSACTION, value)
-    return value
+def _cache_state(state: dict[str, Any], receipt: dict[str, Any]) -> None:
+    state_module.validate(state)
+    _atomic(TRANSACTION, state)
+    _atomic(
+        STATE_RECEIPT,
+        {"schema": "pg1-native-canonical-state-cas-receipt/v1",
+         "state_sha256": state["self_sha256"], "sequence": state["sequence"],
+         **receipt},
+    )
 
 
 def validate_launch_authorization(
-    authorization: dict[str, Any], packet: dict[str, Any], capsule: dict[str, Any]
+    authorization: dict[str, Any], storage: dict[str, Any],
+    packet: dict[str, Any], capsule: dict[str, Any],
 ) -> dict[str, Any]:
-    capsule_sha, attempt = _capsule_identity(capsule)
-    contract = authorization.get("contract") if isinstance(authorization, dict) else None
+    authority_module.validate_authorization(authorization, capsule, packet)
     if (
-        not isinstance(authorization, dict)
-        or set(authorization) != {"schema", "status", "content_address", "contract", "issuance"}
-        or authorization.get("schema") != "pg1-native-one-shot-launch-authorization/v1"
-        or authorization.get("status") != "ISSUED_BY_CANONICAL_PRODUCTION_AUTHORITY"
-        or not isinstance(contract, dict)
-        or authorization.get("content_address")
-        != {"algorithm": "sha256",
-            "digest": hashlib.sha256(canonical_bytes(contract)).hexdigest()}
-        or set(contract)
-        != {"scope", "issuer", "one_shot", "packet_sha256", "capsule_sha256",
-            "attempt_run_id", "offer_id", "launch_label", "issued_key"}
-        or contract.get("scope") != "PG1_NATIVE_ONE_SHOT_LAUNCH"
-        or contract.get("issuer") != packet_module.ISSUER
-        or contract.get("one_shot") is not True
-        or contract.get("packet_sha256") != packet["content_address"]["digest"]
-        or contract.get("capsule_sha256") != capsule_sha
-        or contract.get("attempt_run_id") != attempt
-        or contract.get("offer_id") != packet["contract"]["offer_id"]
-        or contract.get("launch_label") != packet["contract"]["launch_label"]
-        or contract.get("issued_key")
-        != f"{AUTHORIZATION_PREFIX}/launch-authorizations/{packet['content_address']['digest']}.json"
-        or not isinstance(authorization.get("issuance"), dict)
-        or not all(authorization["issuance"].get(field)
-                   for field in ("version_id", "etag", "checksum_sha256"))
-        or authorization["issuance"].get("server_side_encryption") != "AES256"
+        storage.get("status") != "PRESENT"
+        or storage.get("body") != authorization
+        or not storage.get("version_id") or not storage.get("etag")
+        or storage.get("metadata") != authority_module.metadata(authorization)
     ):
-        raise LaunchGatewayError("one-shot launch authorization changed")
+        raise LaunchGatewayError("canonical fetched launch authorization changed")
     return authorization
 
 
@@ -248,8 +226,144 @@ def _aws_put(
             "checksum_sha256": checksum, "server_side_encryption": "AES256"}
 
 
+def _explicit_absence(completed: subprocess.CompletedProcess[str]) -> bool:
+    text = f"{completed.stdout}\n{completed.stderr}".lower()
+    return any(token in text for token in ("nosuchkey", "not found", "404"))
+
+
+def _read_object(
+    *, key: str, packet: dict[str, Any], expected_metadata: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    head_command = [
+        str(CONTROL_AWS), "--profile", "pg1-control-deadman", "--region", "us-east-1",
+        "s3api", "head-object", "--bucket", AUTHORIZATION_BUCKET, "--key", key,
+        "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+    ]
+    head_result = _run(head_command, packet=packet)
+    if head_result.returncode != 0:
+        return {"status": "ABSENT" if _explicit_absence(head_result) else "UNKNOWN"}
+    try:
+        head = json.loads(head_result.stdout or "{}")
+    except json.JSONDecodeError:
+        return {"status": "UNKNOWN"}
+    version_id = head.get("VersionId")
+    if not version_id:
+        return {"status": "UNKNOWN"}
+    with tempfile.TemporaryDirectory(prefix="pg1-gateway-read-") as directory:
+        target = Path(directory) / "object.json"
+        get_command = [
+            str(CONTROL_AWS), "--profile", "pg1-control-deadman", "--region", "us-east-1",
+            "s3api", "get-object", "--bucket", AUTHORIZATION_BUCKET, "--key", key,
+            "--version-id", str(version_id), "--checksum-mode", "ENABLED",
+            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER, str(target),
+        ]
+        get_result = _run(get_command, packet=packet)
+        if get_result.returncode != 0:
+            return {"status": "ABSENT" if _explicit_absence(get_result) else "UNKNOWN"}
+        try:
+            response = json.loads(get_result.stdout or "{}")
+            data = target.read_bytes(); body = json.loads(data)
+        except (OSError, json.JSONDecodeError):
+            return {"status": "UNKNOWN"}
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    if (
+        not isinstance(body, dict)
+        or response.get("VersionId") != version_id
+        or response.get("ETag") != head.get("ETag")
+        or response.get("ChecksumSHA256") != checksum
+        or response.get("ServerSideEncryption") != "AES256"
+        or head.get("ServerSideEncryption") != "AES256"
+        or response.get("ContentLength") != len(data)
+        or head.get("ContentLength") != len(data)
+        or response.get("ContentType") != "application/json"
+        or head.get("ContentType") != "application/json"
+        or response.get("Metadata") != head.get("Metadata")
+        or expected_metadata is not None and head.get("Metadata") != expected_metadata
+    ):
+        return {"status": "CONTRADICTORY"}
+    return {
+        "status": "PRESENT", "body": body, "etag": str(head["ETag"]),
+        "version_id": str(version_id), "checksum_sha256": checksum,
+        "metadata": head["Metadata"],
+    }
+
+
+def fetch_launch_authorization(
+    capsule: dict[str, Any], packet: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    key = authority_module.authorization_key(packet["content_address"]["digest"])
+    observed = _read_object(key=key, packet=packet)
+    if observed.get("status") != "PRESENT":
+        raise LaunchGatewayError("canonical launch authorization is unavailable")
+    body = observed["body"]
+    validate_launch_authorization(body, observed, packet, capsule)
+    if body["contract"]["issued_key"] != key:
+        raise LaunchGatewayError("canonical launch authorization key changed")
+    return body, observed
+
+
+def _state_metadata(state: dict[str, Any]) -> dict[str, str]:
+    return {
+        "object-kind": "canonical-launch-state",
+        "packet-sha256": state["packet_sha256"],
+        "capsule-sha256": state["capsule_sha256"],
+        "attempt-run-id": state["attempt_run_id"],
+        "state-sha256": state["self_sha256"],
+        "state-sequence": str(state["sequence"]),
+    }
+
+
+def _publish_state(
+    packet: dict[str, Any], state: dict[str, Any], *, prior_etag: str | None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    state_module.validate(state, packet=packet)
+    metadata = _state_metadata(state)
+    try:
+        receipt = _aws_put(
+            key=state_module.state_key(state["packet_sha256"]), value=state,
+            metadata=metadata, packet=packet, prior_etag=prior_etag,
+        )
+    except Exception as error:
+        observed = _read_object(
+            key=state_module.state_key(state["packet_sha256"]), packet=packet,
+        )
+        winner = observed.get("body")
+        try:
+            state_module.validate(winner, packet=packet)
+            winner_is_authoritative = (
+                winner == state or state_module.proves_descendant(winner, state)
+            )
+        except (TypeError, state_module.LaunchStateError):
+            winner_is_authoritative = False
+        if (
+            observed.get("status") != "PRESENT" or not winner_is_authoritative
+            or observed.get("metadata") != _state_metadata(winner)
+        ):
+            raise LaunchGatewayError("canonical launch state CAS inconclusive") from error
+        state = winner
+        metadata = _state_metadata(state)
+        receipt = {
+            "etag": observed["etag"], "version_id": observed["version_id"],
+            "checksum_sha256": observed["checksum_sha256"],
+            "server_side_encryption": "AES256", "recovered_after_ambiguous_put": True,
+        }
+    _cache_state(state, receipt)
+    return state, receipt
+
+
+def _advance_state(
+    packet: dict[str, Any], state: dict[str, Any], state_receipt: dict[str, Any],
+    phase: str, *, science_state: str | None = None,
+    **fields: Any,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    candidate = state_module.transition(
+        state, phase, science_state=science_state, **fields
+    )
+    return _publish_state(packet, candidate, prior_etag=state_receipt["etag"])
+
+
 def consume_launch_authorization(
-    authorization: dict[str, Any], packet: dict[str, Any]
+    authorization: dict[str, Any], storage: dict[str, Any], packet: dict[str, Any]
 ) -> dict[str, Any]:
     contract = authorization["contract"]
     marker = {
@@ -259,10 +373,16 @@ def consume_launch_authorization(
         "packet_sha256": packet["content_address"]["digest"],
         "capsule_sha256": contract["capsule_sha256"],
         "attempt_run_id": contract["attempt_run_id"], "offer_id": contract["offer_id"],
+        "authorization_version_id": storage["version_id"],
+        "authorization_etag": storage["etag"],
+        "authorization_checksum_sha256": storage["checksum_sha256"],
+        "authorization_metadata_sha256": hashlib.sha256(
+            canonical_bytes(storage["metadata"])
+        ).hexdigest(),
         "one_shot_consumed": True, "science_released": False,
     }
     return _aws_put(
-        key=f"{contract['issued_key']}.consumed", value=marker,
+        key=authority_module.consumption_key(marker["authorization_sha256"]), value=marker,
         metadata={"packet-sha256": marker["packet_sha256"],
                   "capsule-sha256": marker["capsule_sha256"],
                   "attempt-run-id": marker["attempt_run_id"],
@@ -271,6 +391,8 @@ def consume_launch_authorization(
 
 
 def control_deadman_argv() -> list[str]:
+    if MECHANICAL_DEADMAN_ARGV is not None:
+        return list(MECHANICAL_DEADMAN_ARGV)
     return [str(CONTROL_DEADMAN), "--control-deadman", "--capsule", str(CAPSULE_PATH),
             "--launch-transaction", str(TRANSACTION)]
 
@@ -294,17 +416,35 @@ def _wait_ack(path: Path, packet: dict[str, Any], *, status: str) -> dict[str, A
     raise LaunchGatewayError(f"external deadman {status} deadline expired")
 
 
-def idle_onstart(packet: dict[str, Any]) -> str:
-    idle = packet["contract"]["idle_onstart"]
+def source_materializer_onstart(
+    packet: dict[str, Any], capsule: dict[str, Any]
+) -> str:
+    materializer = packet["contract"]["onstart_materializer"]
     argv = [
         packet["content_address"]["digest"] if value == "${PACKET_SHA256}" else value
-        for value in idle["argv"]
+        for value in materializer["argv"]
     ]
-    argv.extend(("--maximum-seconds", str(idle["maximum_prestart_seconds"])))
-    environment = [f"{key}={value}" for key, value in idle["environment"].items()]
+    argv.extend(("--maximum-seconds", str(materializer["maximum_prestart_seconds"])))
+    relative = Path("infra/vast/parallax/pg1_native_onstart_materializer.py")
+    source = CONTROL_ROOT / relative
+    expected = capsule["contract"]["runtime_wiring"][str(relative)]
+    data = _secure(source, mode=0o755, sha256=expected)
+    encoded = base64.b64encode(data).decode("ascii")
+    environment = [f"{key}={value}" for key, value in materializer["environment"].items()]
     import shlex
-    command = ["/usr/bin/env", "-i", *environment, *argv]
-    return f"cd {shlex.quote(idle['cwd'])} && exec {shlex.join(command)}"
+    installer = (
+        "import base64,os,sys;"
+        "p=sys.argv[1];d=base64.b64decode(sys.argv[2],validate=True);"
+        "os.makedirs(os.path.dirname(p),mode=0o700,exist_ok=True);"
+        "t=p+'.'+str(os.getpid());f=open(t,'xb');f.write(d);f.flush();"
+        "os.fsync(f.fileno());f.close();os.chmod(t,0o700);os.replace(t,p);"
+        "os.execve(p,[p,*sys.argv[3:]],"
+        "{'PATH':'/usr/local/bin:/usr/bin:/bin','HOME':'/nonexistent',"
+        "'LANG':'C.UTF-8','LC_ALL':'C.UTF-8'})"
+    )
+    command = ["/usr/local/bin/python3", "-c", installer, str(packet_module.ONSTART_MATERIALIZER), encoded,
+               *argv[1:]]
+    return f"cd / && exec {shlex.join(['/usr/bin/env', '-i', *environment, *command])}"
 
 
 def worker_create_command(packet: dict[str, Any], capsule: dict[str, Any]) -> list[str]:
@@ -314,7 +454,7 @@ def worker_create_command(packet: dict[str, Any], capsule: dict[str, Any]) -> li
         str(CONTROL_VAST), "create", "instance", str(packet["contract"]["offer_id"]),
         "--image", inputs["worker_image"], "--disk", str(inputs["worker_disk_gb"]),
         "--label", packet["contract"]["launch_label"], "--ssh", "--direct",
-        "--onstart-cmd", idle_onstart(packet), "--raw",
+        "--onstart-cmd", source_materializer_onstart(packet, capsule), "--raw",
     ]
 
 
@@ -426,6 +566,7 @@ def _materialize_handoff(
             canonical_bytes(production_entry_contract(capsule)), "0400"),
         Path("/run/parallax/pg1-external-deadman-arm.json"): (
             canonical_bytes(bound_ack), "0400"),
+        packet_module.WORKER_PACKET_PATH: (canonical_bytes(packet), "0400"),
     }
     copies: dict[Path, Path] = {}
     mounts: dict[str, Any] = {}
@@ -456,6 +597,83 @@ def _copy_all(instance_id: int, copies: dict[Path, Path], packet: dict[str, Any]
             raise LaunchGatewayError("bound handoff copy failed")
 
 
+def start_commit_body(
+    capsule: dict[str, Any], packet: dict[str, Any], state: dict[str, Any],
+    context: dict[str, Any], layout: dict[str, Any], bound_ack: dict[str, Any],
+) -> dict[str, Any]:
+    if state.get("phase") != "START_COMMIT_INTENT":
+        raise LaunchGatewayError("start commit requires canonical intent state")
+    contract = {
+        "packet_sha256": packet["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": packet["contract"]["attempt_run_id"],
+        "instance_id": context["contract"]["instance_id"],
+        "canonical_state_sequence": state["sequence"],
+        "canonical_state_sha256": state["self_sha256"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "deadman_ack_sha256": hashlib.sha256(canonical_bytes(bound_ack)).hexdigest(),
+        "handoff_layout_sha256": hashlib.sha256(canonical_bytes(layout)).hexdigest(),
+        "start_commit_key": state_module.start_commit_key(
+            packet["content_address"]["digest"]
+        ),
+        "science_released": True,
+    }
+    return {
+        "schema": "pg1-native-canonical-start-commit/v1",
+        "status": "CANONICAL_START_COMMITTED",
+        "content_address": {"algorithm": "sha256", "digest": hashlib.sha256(
+            canonical_bytes(contract)
+        ).hexdigest()},
+        "contract": contract,
+    }
+
+
+def start_commit_metadata(body: dict[str, Any]) -> dict[str, str]:
+    contract = body["contract"]
+    return {
+        "object-kind": "canonical-start-commit",
+        "packet-sha256": contract["packet_sha256"],
+        "capsule-sha256": contract["capsule_sha256"],
+        "attempt-run-id": contract["attempt_run_id"],
+        "canonical-state-sha256": contract["canonical_state_sha256"],
+    }
+
+
+def validate_start_commit(
+    body: dict[str, Any], *, expected: dict[str, Any]
+) -> dict[str, Any]:
+    if body != expected:
+        raise LaunchGatewayError("canonical start commit content changed")
+    return body
+
+
+def classify_start_commit(
+    packet: dict[str, Any], expected: dict[str, Any]
+) -> dict[str, Any]:
+    absences = 0
+    for attempt in range(START_COMMIT_PROBES):
+        observed = _read_object(
+            key=expected["contract"]["start_commit_key"], packet=packet,
+            expected_metadata=start_commit_metadata(expected),
+        )
+        if observed.get("status") == "PRESENT":
+            try:
+                validate_start_commit(observed["body"], expected=expected)
+            except LaunchGatewayError:
+                return {"classification": "SCIENCE_RELEASE_UNKNOWN", "observed": observed}
+            return {"classification": "SCIENCE_RELEASED", "observed": observed}
+        if observed.get("status") == "ABSENT":
+            absences += 1
+        else:
+            return {"classification": "SCIENCE_RELEASE_UNKNOWN", "observed": observed}
+        if attempt + 1 < START_COMMIT_PROBES:
+            time.sleep(attempt + 1)
+    if absences == START_COMMIT_PROBES:
+        return {"classification": "START_COMMIT_PROVEN_ABSENT",
+                "consecutive_absences": absences}
+    return {"classification": "SCIENCE_RELEASE_UNKNOWN"}
+
+
 def _discover(packet: dict[str, Any]) -> int | None:
     completed = _run(_show_command(), packet=packet)
     if completed.returncode != 0:
@@ -471,8 +689,15 @@ def _discover(packet: dict[str, Any]) -> int | None:
 
 def _cleanup(
     instance_id: int, packet: dict[str, Any], *, failure: str,
-    science_released: bool = False,
+    science_released: bool = False, science_state: str | None = None,
+    canonical_state: dict[str, Any] | None = None,
+    start_commit_classification: str | None = None,
 ) -> dict[str, Any]:
+    effective_science = science_state or (
+        state_module.SCIENCE_RELEASED if science_released
+        else state_module.SCIENCE_DISABLED
+    )
+    released_or_unknown = effective_science != state_module.SCIENCE_DISABLED
     observations = 0
     attempts = 0
     errors = 0
@@ -490,12 +715,12 @@ def _cleanup(
     if observations == TERMINAL_OBSERVATIONS:
         status = (
             "RELEASED_WORKER_STOPPED_SCRATCH_PRESERVED"
-            if science_released else "ORPHAN_STOPPED_SCIENCE_NEVER_RELEASED"
+            if released_or_unknown else "ORPHAN_STOPPED_SCIENCE_NEVER_RELEASED"
         )
     else:
         status = (
             "RELEASED_WORKER_STOP_UNCONFIRMED_SCRATCH_PRESERVED"
-            if science_released else "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED"
+            if released_or_unknown else "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED"
         )
     receipt = {
         "schema": "pg1-native-gateway-orphan-cleanup/v1", "status": status,
@@ -503,9 +728,10 @@ def _cleanup(
         "instance_id": instance_id, "failure": failure,
         "stop_attempts": attempts, "errors": errors,
         "consecutive_terminal_observations": observations,
-        "science_released": science_released,
+        "science_released": effective_science == state_module.SCIENCE_RELEASED,
+        "science_state": effective_science,
         "destroy_gate": (
-            None if science_released else "PRE_SCIENCE_ZERO_BODY_DURABILITY"
+            None if released_or_unknown else "PRE_SCIENCE_ZERO_BODY_DURABILITY"
         ),
     }
     _aws_put(
@@ -515,13 +741,22 @@ def _cleanup(
                   "instance-id": str(instance_id), "object-kind": "gateway-orphan-cleanup"},
         packet=packet,
     )
-    if observations != TERMINAL_OBSERVATIONS and not science_released:
+    if (
+        observations != TERMINAL_OBSERVATIONS
+        and effective_science == state_module.SCIENCE_DISABLED
+        and canonical_state is not None
+        and start_commit_classification == "START_COMMIT_PROVEN_ABSENT"
+    ):
         request = {**receipt, "schema": "pg1-native-external-destroy-request/v1",
                    "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
                    "capsule_sha256": packet["contract"]["capsule_sha256"],
                    "attempt_run_id": packet["contract"]["attempt_run_id"],
                    "teardown_authorized": True,
                    "evidence_sha256": hashlib.sha256(canonical_bytes(receipt)).hexdigest(),
+                   "launch_state_sequence": canonical_state["sequence"],
+                   "launch_state_sha256": canonical_state["self_sha256"],
+                   "start_commit_sha256": canonical_state.get("start_commit_sha256"),
+                   "start_commit_classification": start_commit_classification,
                    "terminal_state": None, "consecutive_absences": 0}
         _aws_put(
             key=f"{AUTHORIZATION_PREFIX}/destroy-requests/{packet['contract']['capsule_sha256']}/"
@@ -534,28 +769,31 @@ def _cleanup(
     return receipt
 
 
-def launch(
-    capsule: dict[str, Any], packet: dict[str, Any], authorization: dict[str, Any]
-) -> dict[str, Any]:
+def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
     packet = packet_module.validate_packet(packet, capsule)
-    validate_launch_authorization(authorization, packet, capsule)
-    consume_launch_authorization(authorization, packet)
+    authorization, authorization_storage = fetch_launch_authorization(capsule, packet)
+    consume_launch_authorization(authorization, authorization_storage, packet)
     created_instance: int | None = None
-    science_released = False
-    sequence = 1
-    _transaction(packet, sequence=sequence, status="PRELAUNCH_CLEANUP_INTENT",
-                 instance_id=None, science_released=False,
-                 authorization_sha256=authorization["content_address"]["digest"])
-    deadman = subprocess.Popen(
+    science_state = state_module.SCIENCE_DISABLED
+    start_classification: str | None = None
+    expected_start: dict[str, Any] | None = None
+    state, state_receipt = _publish_state(
+        packet,
+        state_module.initial(
+            packet, authorization_sha256=authorization["content_address"]["digest"]
+        ),
+        prior_etag=None,
+    )
+    subprocess.Popen(
         control_deadman_argv(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL, cwd=str(CONTROL_ROOT), env=fixed_env(packet),
         start_new_session=True, close_fds=True, text=True,
     )
     try:
         _wait_ack(ARM_ACK, packet, status="PRELAUNCH_CLEANUP_ARMED")
-        sequence += 1
-        _transaction(packet, sequence=sequence, status="CREATE_INTENT_ARMED",
-                     instance_id=None, science_released=False)
+        state, state_receipt = _advance_state(
+            packet, state, state_receipt, "CREATE_INTENT_ARMED"
+        )
         completed = _run(worker_create_command(packet, capsule), packet=packet)
         if completed.returncode != 0:
             raise LaunchGatewayError("worker create returned nonzero")
@@ -568,10 +806,10 @@ def launch(
         created_instance = int(create["instance_id"])
         instance_key = str(create["instance_api_key"])
         instance_key_sha = hashlib.sha256((instance_key + "\n").encode()).hexdigest()
-        sequence += 1
-        _transaction(packet, sequence=sequence, status="WORKER_ID_BOUND_SCIENCE_DISABLED",
-                     instance_id=created_instance, science_released=False,
-                     instance_api_key_sha256=instance_key_sha)
+        state, state_receipt = _advance_state(
+            packet, state, state_receipt, "WORKER_ID_BOUND_SCIENCE_DISABLED",
+            instance_id=created_instance, instance_api_key_sha256=instance_key_sha,
+        )
         shown = _run(_show_command(created_instance), packet=packet)
         try:
             binding = validate_created_binding(
@@ -583,10 +821,8 @@ def launch(
         context = _publish_stop_context(
             capsule, packet, binding, instance_key_sha
         )
-        sequence += 1
-        transaction = _transaction(
-            packet, sequence=sequence, status="INSTANCE_CONTEXT_BOUND",
-            instance_id=created_instance, science_released=False,
+        state, state_receipt = _advance_state(
+            packet, state, state_receipt, "INSTANCE_CONTEXT_BOUND",
             machine_id=binding["machine_id"], container_id=binding["container_id"],
             stop_context_sha256=context["content_address"]["digest"],
         )
@@ -598,55 +834,159 @@ def launch(
                 Path(directory), capsule, packet, context, instance_key, bound_ack
             )
             _copy_all(created_instance, copies, packet)
-            sequence += 1
-            _transaction(packet, sequence=sequence, status="HANDOFF_BOUND_DEADMAN_ACKED",
-                         instance_id=created_instance, science_released=False,
-                         machine_id=binding["machine_id"],
-                         stop_context_sha256=context["content_address"]["digest"],
-                         handoff_layout_sha256=hashlib.sha256(canonical_bytes(layout)).hexdigest())
-            start_lease = {
-                "schema": "pg1-native-bound-start-lease/v1",
-                "status": "BOUND_LAYOUT_DEADMAN_ACKED_START_RELEASED",
+            layout_sha = hashlib.sha256(canonical_bytes(layout)).hexdigest()
+            state, state_receipt = _advance_state(
+                packet, state, state_receipt, "HANDOFF_BOUND_DEADMAN_ACKED",
+                handoff_layout_sha256=layout_sha,
+            )
+            state, state_receipt = _advance_state(
+                packet, state, state_receipt, "START_COMMIT_INTENT",
+            )
+            expected_start = start_commit_body(
+                capsule, packet, state, context, layout, bound_ack
+            )
+            start_intent = {
+                "schema": "pg1-native-bound-start-intent/v1",
+                "status": "SCIENCE_DISABLED_WAITING_FOR_CANONICAL_START_COMMIT",
                 "packet_sha256": packet["content_address"]["digest"],
                 "capsule_sha256": capsule["content_address"]["digest"],
                 "attempt_run_id": packet["contract"]["attempt_run_id"],
                 "instance_id": created_instance,
                 "stop_context_sha256": context["content_address"]["digest"],
                 "deadman_ack_sha256": hashlib.sha256(canonical_bytes(bound_ack)).hexdigest(),
-                "handoff_layout_sha256": hashlib.sha256(canonical_bytes(layout)).hexdigest(),
-                "not_after_unix": time.time() + 30,
-                "science_released": True,
+                "handoff_layout_sha256": layout_sha,
+                "canonical_state_sequence": state["sequence"],
+                "canonical_state_sha256": state["self_sha256"],
+                "start_commit_key": expected_start["contract"]["start_commit_key"],
+                "start_commit_sha256": expected_start["content_address"]["digest"],
+                "not_after_unix": time.time() + packet["contract"]["frozen_inputs"][
+                    "maximum_prestart_seconds"
+                ],
+                "science_released": False,
             }
-            start_source = Path(directory) / "start-lease.json"; _atomic(start_source, start_lease)
+            start_source = Path(directory) / "start-intent.json"
+            _atomic(start_source, start_intent)
             copied = _run(_copy_command(created_instance, start_source, START_LEASE_REMOTE),
                           packet=packet)
             if copied.returncode != 0:
-                raise LaunchGatewayError("atomic start lease handoff failed")
-            # From this exact boundary onward the worker may execute science.
-            # No subsequent gateway failure may claim the pre-science destroy gate.
-            science_released = True
-        sequence += 1
-        _transaction(packet, sequence=sequence, status="SCIENCE_START_LEASE_PUBLISHED",
-                     instance_id=created_instance, science_released=True,
-                     start_lease_sha256=hashlib.sha256(canonical_bytes(start_lease)).hexdigest())
+                raise LaunchGatewayError("science-disabled start intent handoff failed")
+            commit_put_verified = False
+            try:
+                _aws_put(
+                    key=expected_start["contract"]["start_commit_key"],
+                    value=expected_start, metadata=start_commit_metadata(expected_start),
+                    packet=packet,
+                )
+                commit_put_verified = True
+            except Exception:
+                pass
+            classification = classify_start_commit(packet, expected_start)
+            start_classification = str(classification["classification"])
+            if commit_put_verified and start_classification != "SCIENCE_RELEASED":
+                start_classification = "SCIENCE_RELEASE_UNKNOWN"
+            if start_classification == "SCIENCE_RELEASED":
+                science_state = state_module.SCIENCE_RELEASED
+                state, state_receipt = _advance_state(
+                    packet, state, state_receipt, "SCIENCE_RELEASED",
+                    science_state=science_state,
+                    start_commit_sha256=expected_start["content_address"]["digest"],
+                )
+            elif start_classification == "START_COMMIT_PROVEN_ABSENT":
+                state, state_receipt = _advance_state(
+                    packet, state, state_receipt, "START_COMMIT_PROVEN_ABSENT"
+                )
+                raise LaunchGatewayError("canonical start commit proven absent")
+            else:
+                science_state = state_module.SCIENCE_RELEASE_UNKNOWN
+                state, state_receipt = _advance_state(
+                    packet, state, state_receipt, "SCIENCE_RELEASE_UNKNOWN",
+                    science_state=science_state,
+                )
+                raise LaunchGatewayError("canonical start release is unknown")
         return {"status": "WORKER_BOUND_DEADMAN_ACKED_START_RELEASED",
                 "instance_id": created_instance,
                 "packet_sha256": packet["content_address"]["digest"],
+                "canonical_state_sha256": state["self_sha256"],
+                "start_commit_sha256": expected_start["content_address"]["digest"],
                 "science_released": True}
     except BaseException as error:
+        if expected_start is not None and science_state == state_module.SCIENCE_DISABLED:
+            classification = classify_start_commit(packet, expected_start)
+            start_classification = str(classification["classification"])
+            if start_classification == "SCIENCE_RELEASED":
+                science_state = state_module.SCIENCE_RELEASED
+            elif start_classification != "START_COMMIT_PROVEN_ABSENT":
+                science_state = state_module.SCIENCE_RELEASE_UNKNOWN
+        elif start_classification is None:
+            absences = 0
+            for attempt in range(START_COMMIT_PROBES):
+                observed = _read_object(
+                    key=state_module.start_commit_key(packet["content_address"]["digest"]),
+                    packet=packet,
+                )
+                if observed.get("status") == "ABSENT":
+                    absences += 1
+                else:
+                    science_state = state_module.SCIENCE_RELEASE_UNKNOWN
+                    break
+                if attempt + 1 < START_COMMIT_PROBES:
+                    time.sleep(attempt + 1)
+            start_classification = (
+                "START_COMMIT_PROVEN_ABSENT" if absences == START_COMMIT_PROBES
+                else "SCIENCE_RELEASE_UNKNOWN"
+            )
         if created_instance is None:
             created_instance = _discover(packet)
         if created_instance is not None:
+            try:
+                if state["phase"] not in {
+                    "CLEANUP_STOPPING", "CLEANUP_DESTROYING", *state_module.TERMINAL_PHASES
+                }:
+                    state, state_receipt = _advance_state(
+                        packet, state, state_receipt, "CLEANUP_STOPPING",
+                        science_state=science_state, instance_id=created_instance,
+                        start_commit_classification=start_classification,
+                    )
+            except Exception:
+                science_state = state_module.SCIENCE_RELEASE_UNKNOWN
             cleanup = _cleanup(
                 created_instance, packet, failure=type(error).__name__,
-                science_released=science_released,
+                science_state=science_state, canonical_state=state,
+                start_commit_classification=start_classification,
             )
-            sequence += 1
-            _transaction(packet, sequence=sequence, status=cleanup["status"],
-                         instance_id=created_instance,
-                         science_released=science_released,
-                         cleanup_receipt_sha256=hashlib.sha256(canonical_bytes(cleanup)).hexdigest())
         raise
+
+
+def configure_mechanical(contract_path: Path) -> dict[str, Any]:
+    """Rebase fixed paths for the exact offline runner, never the production CLI."""
+
+    global CONTROL_ROOT, CONTROL_VAST, CONTROL_AWS, CONTROL_DEADMAN
+    global CONTROL_VAST_KEY, CONTROL_AWS_CONFIG, CONTROL_AWS_CREDENTIALS
+    global CONTROL_RUNTIME_RECEIPT, ARM_ACK, BOUND_ACK, TRANSACTION, CAPSULE_PATH
+    global PACKET_PATH, STATE_RECEIPT, MECHANICAL_DEADMAN_ARGV
+    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    def at(path: str) -> Path:
+        return mechanical_rebase.rebased(root, Path(path))
+    CONTROL_ROOT = at("/opt/parallax/control/source")
+    CONTROL_VAST = at("/opt/parallax/control/bin/vastai")
+    CONTROL_AWS = at("/opt/parallax/control/bin/aws")
+    CONTROL_DEADMAN = CONTROL_ROOT / "infra/vast/parallax/pg1_native_control_deadman.py"
+    CONTROL_VAST_KEY = at("/run/secrets/pg1-native-control-plane-vast-api-key")
+    CONTROL_AWS_CONFIG = at("/run/parallax/control-plane/aws/config")
+    CONTROL_AWS_CREDENTIALS = at("/run/parallax/control-plane/aws/credentials")
+    CONTROL_RUNTIME_RECEIPT = at("/run/parallax/control-plane/runtime-image-digest")
+    ARM_ACK = at("/run/parallax/control-plane/pg1-deadman-arm-ack.json")
+    BOUND_ACK = at("/run/parallax/control-plane/pg1-deadman-bound-ack.json")
+    TRANSACTION = at("/run/parallax/control-plane/pg1-worker-launch-transaction.json")
+    CAPSULE_PATH = at("/run/parallax/control-plane/pg1-execution-capsule.json")
+    PACKET_PATH = at("/run/parallax/control-plane/pg1-future-launch-packet.json")
+    STATE_RECEIPT = at("/run/parallax/control-plane/pg1-canonical-state-receipt.json")
+    runner = root / "infra/vast/parallax/tests/fixtures/pg1_exact_chain_component_runner.py"
+    MECHANICAL_DEADMAN_ARGV = [
+        __import__("sys").executable, str(runner), "--component", "deadman",
+        "--mechanical-contract", str(contract_path),
+    ]
+    return contract
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -654,15 +994,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--launch", action="store_true")
     parser.add_argument("--capsule", type=Path)
     parser.add_argument("--packet", type=Path)
-    parser.add_argument("--launch-authorization", type=Path)
     args = parser.parse_args(argv)
     if (
         not args.launch or args.capsule != CAPSULE_PATH or args.packet != PACKET_PATH
-        or args.launch_authorization != AUTHORIZATION_PATH
     ):
         raise LaunchGatewayError("control-plane gateway argv changed")
-    result = launch(_load_fixed(args.capsule), _load_fixed(args.packet),
-                    _load_fixed(args.launch_authorization))
+    result = launch(_load_fixed(args.capsule), _load_fixed(args.packet))
     print(json.dumps(result, sort_keys=True))
     return 0
 

@@ -23,21 +23,23 @@ from typing import Any
 SCHEMA = "pg1-native-future-launch-packet/v2"
 STATUS = "COMPILED_REQUEST_NOT_AUTHORITY"
 INPUT_SCHEMA = "pg1-native-future-launch-inputs/v1"
+PROTECTED_BODY_ARTIFACT_LABELS = frozenset({"discovery_manifest", "discovery_seal"})
 ISSUER = "PG1_PRODUCTION_S3_CONDITIONAL_STORE_V1"
 CONTROL_ROOT = Path("/opt/parallax/control/source")
 GATEWAY = CONTROL_ROOT / "infra/vast/parallax/pg1_native_launch_gateway.py"
 IDLE_BOOTSTRAP = Path(
     "/opt/parallax/image/source/infra/vast/parallax/pg1_native_idle_bootstrap.py"
 )
+ONSTART_MATERIALIZER = Path(
+    "/run/parallax/pg1-native-onstart-materializer.py"
+)
 CAPSULE_PATH = Path("/run/parallax/control-plane/pg1-execution-capsule.json")
 PACKET_PATH = Path("/run/parallax/control-plane/pg1-future-launch-packet.json")
-AUTHORIZATION_PATH = Path(
-    "/run/parallax/control-plane/pg1-launch-authorization.json"
-)
 TRANSACTION_PATH = Path(
     "/run/parallax/control-plane/pg1-worker-launch-transaction.json"
 )
 START_LEASE_PATH = Path("/run/parallax/pg1-native-start-lease.json")
+WORKER_PACKET_PATH = Path("/run/parallax/pg1-future-launch-packet.json")
 
 
 class LaunchPacketError(RuntimeError):
@@ -98,7 +100,8 @@ def validate_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if (
         set(inputs)
         != {"schema", "worker_image", "worker_disk_gb", "source_bundle",
-            "runtime_image", "control_mounts", "worker_runtime_receipts",
+            "runtime_image", "control_mounts", "control_executables",
+            "worker_runtime_receipts",
             "maximum_prestart_seconds"}
         or inputs.get("schema") != INPUT_SCHEMA
         or not isinstance(inputs.get("worker_image"), str)
@@ -113,15 +116,18 @@ def validate_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     source = inputs.get("source_bundle")
     runtime = inputs.get("runtime_image")
     mounts = inputs.get("control_mounts")
+    control_executables = inputs.get("control_executables")
     worker_receipts = inputs.get("worker_runtime_receipts")
     if (
         not isinstance(source, dict)
-        or set(source) != {"bucket", "key", "version_id", "sha256", "bytes"}
+        or set(source) != {"bucket", "key", "version_id", "sha256", "bytes", "members"}
         or not all(isinstance(source.get(field), str) and source[field]
                    for field in ("bucket", "key", "version_id"))
         or _digest(source.get("sha256"), "source bundle") != source["sha256"]
         or not isinstance(source.get("bytes"), int)
         or source["bytes"] <= 0
+        or not isinstance(source.get("members"), dict)
+        or not source["members"]
         or not isinstance(runtime, dict)
         or set(runtime) != {"image", "receipt_sha256"}
         or runtime.get("image") != inputs["worker_image"]
@@ -133,12 +139,30 @@ def validate_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
             "control_vast_key_sha256", "ssh_private_key_sha256"}
         or not isinstance(worker_receipts, dict)
         or set(worker_receipts) != {"python_sha256", "aws_sha256", "vast_sha256"}
+        or not isinstance(control_executables, dict)
+        or set(control_executables) != {"aws_sha256", "vastai_sha256"}
     ):
         raise LaunchPacketError("future launch frozen input changed")
     for label, digest_value in mounts.items():
         _digest(digest_value, label)
     for label, digest_value in worker_receipts.items():
         _digest(digest_value, label)
+    for label, digest_value in control_executables.items():
+        _digest(digest_value, label)
+    for relative_text, member in source["members"].items():
+        relative = Path(str(relative_text))
+        if (
+            not isinstance(relative_text, str) or relative.is_absolute()
+            or not relative.parts or ".." in relative.parts
+            or not isinstance(member, dict)
+            or set(member) != {"sha256", "bytes", "mode"}
+            or _digest(member.get("sha256"), f"source member {relative_text}")
+            != member["sha256"]
+            or not isinstance(member.get("bytes"), int) or member["bytes"] < 0
+            or (member["bytes"] == 0 and relative_text != "infra/__init__.py")
+            or member.get("mode") not in {"0644", "0755"}
+        ):
+            raise LaunchPacketError("future launch source member inventory changed")
     return inputs
 
 
@@ -154,18 +178,42 @@ def compile_packet(
     ):
         raise LaunchPacketError("offer or parameterized attempt changed")
     input_sha = hashlib.sha256(canonical_bytes(inputs)).hexdigest()
-    source_hashes = capsule["contract"].get("runtime_wiring")
+    runtime_hashes = capsule["contract"].get("runtime_wiring")
+    artifact_rows = capsule["contract"].get("artifacts")
+    artifact_hashes = (
+        {str(row["path"]): str(row["sha256"])
+         for label, row in artifact_rows.items()
+         if label not in PROTECTED_BODY_ARTIFACT_LABELS}
+        if isinstance(artifact_rows, dict)
+        and all(
+            isinstance(row, dict) and isinstance(row.get("path"), str)
+            and isinstance(row.get("sha256"), str)
+            for row in artifact_rows.values()
+        ) else None
+    )
+    source_hashes = (
+        {**artifact_hashes, **runtime_hashes}
+        if isinstance(runtime_hashes, dict) and isinstance(artifact_hashes, dict)
+        else None
+    )
     if (
-        not isinstance(source_hashes, dict) or not source_hashes
+        not isinstance(runtime_hashes, dict) or not runtime_hashes
+        or not isinstance(artifact_hashes, dict) or not artifact_hashes
+        or not isinstance(source_hashes, dict) or not source_hashes
+        or any(
+            path in runtime_hashes and runtime_hashes[path] != expected
+            for path, expected in artifact_hashes.items()
+        )
         or inputs["worker_image"]
         != capsule["contract"].get("production_runtime", {}).get("image")
+        or {name: row["sha256"] for name, row in inputs["source_bundle"]["members"].items()}
+        != source_hashes
     ):
         raise LaunchPacketError("capsule runtime wiring changed")
     label = f"pg1-native-{capsule_sha[:16]}-{hashlib.sha256(attempt_run_id.encode()).hexdigest()[:12]}"
     gateway_argv = [
         str(GATEWAY), "--launch", "--capsule", str(CAPSULE_PATH),
-        "--packet", str(PACKET_PATH), "--launch-authorization",
-        str(AUTHORIZATION_PATH),
+        "--packet", str(PACKET_PATH),
     ]
     contract = {
         "kind": "PRODUCTION_CONTROL_PLANE_LAUNCH_REQUEST",
@@ -216,8 +264,8 @@ def compile_packet(
             "/run/parallax/pg1-external-deadman-arm.json": "0400",
             str(START_LEASE_PATH): "0400",
         },
-        "idle_onstart": {
-            "argv": [str(IDLE_BOOTSTRAP), "--idle-prestart", "--packet-sha256",
+        "onstart_materializer": {
+            "argv": [str(ONSTART_MATERIALIZER), "--materialize", "--packet-sha256",
                      "${PACKET_SHA256}", "--attempt-run-id", attempt_run_id],
             "cwd": "/opt/parallax/image/source",
             "environment": {
@@ -226,14 +274,15 @@ def compile_packet(
                 "PYTHONPATH": "/opt/parallax/image/source",
                 "PG1_SCIENCE_DISABLED": "1",
             },
-            "waits_for": str(START_LEASE_PATH),
+            "waits_for": str(WORKER_PACKET_PATH),
+            "installs_then_invokes": str(IDLE_BOOTSTRAP),
             "maximum_prestart_seconds": inputs["maximum_prestart_seconds"],
         },
         "exact_commands": {
             "create": ["/opt/parallax/control/bin/vastai", "create", "instance",
                        str(offer_id), "--image", inputs["worker_image"], "--disk",
                        str(inputs["worker_disk_gb"]), "--label", label,
-                       "--ssh", "--direct", "--onstart-cmd", "<IDLE_ONSTART>", "--raw"],
+                       "--ssh", "--direct", "--onstart-cmd", "<SOURCE_MATERIALIZER>", "--raw"],
             "bind": [str(GATEWAY), "<POST_CREATE_BIND_FROM_CANONICAL_RESPONSE>"],
             "deadman": ["/opt/parallax/control/source/infra/vast/parallax/pg1_native_control_deadman.py",
                         "--control-deadman", "--capsule", str(CAPSULE_PATH),
@@ -260,7 +309,7 @@ def validate_packet(packet: dict[str, Any], capsule: dict[str, Any]) -> dict[str
         packet.get("content_address") != {"algorithm": "sha256", "digest": expected}
         or contract.get("capsule_sha256") != capsule_sha
         or contract.get("attempt_run_id") != attempt
-        or contract.get("idle_onstart", {}).get("argv", [None] * 4)[3]
+        or contract.get("onstart_materializer", {}).get("argv", [None] * 4)[3]
         != "${PACKET_SHA256}"
         or contract.get("authority_request", {}).get("may_mint_authorization") is not False
         or contract.get("authority_request", {}).get("issuer") != ISSUER
