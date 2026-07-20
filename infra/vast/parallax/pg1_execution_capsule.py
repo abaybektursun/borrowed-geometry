@@ -18,10 +18,15 @@ from .artifacts import atomic_json, sha256_file
 
 
 CAPSULE_SCHEMA = "pg1-equal-token-native-execution-capsule/v3"
-CAPSULE_STATUS = "COMPILED_V3_PREFLIGHT_ONLY_NO_AUTHORITY"
+CAPSULE_STATUS = "COMPILED_V3_AUTHORITY_FREE_EXECUTION_CONTRACT"
 AUTHORIZATION_SCHEMA = "pg1-native-execution-authorization/v1"
 AUTHORIZATION_STATUS = "AUTHORIZED_ONE_SHOT_EXECUTION"
 AUTHORIZATION_RECEIPT_SCHEMA = "pg1-native-execution-authorization-receipt/v1"
+PRODUCTION_AUTHORIZATION_ISSUER = "PG1_PRODUCTION_S3_CONDITIONAL_STORE_V1"
+REHEARSAL_AUTHORIZATION_ISSUER = "PG1_DETERMINISTIC_REHEARSAL_STORE_V1"
+AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
+AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
+EXPECTED_BUCKET_OWNER = "769063704696"
 SOURCE_RUN_ID = "parallax-pg1-primary-interface-s3-v1"
 BASELINE_COMMIT = "8bba643"
 STAGED_ROOT = Path("/workspace/parallax/source")
@@ -40,6 +45,25 @@ PRIMARY_CONFIG_PATH = Path(
     "parallax_training_interface_control_pg1_primary_v1.yaml"
 )
 PRIMARY_CONFIG_SHA256 = "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+MATRIX_PATH = Path("studies/lineage/cross-lineage/config/parallax_matrix.yaml")
+MATRIX_SHA256 = "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"
+TASK_ROOT_PATH = Path("studies/lineage/cross-lineage/data/parallax_tasks_v1")
+DISCOVERY_MANIFEST_PATH = TASK_ROOT_PATH / "manifests/items.discovery.jsonl"
+DISCOVERY_MANIFEST_SHA256 = "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"
+TOKENIZER_TERMINAL_PATH = Path(
+    "studies/lineage/cross-lineage/results/readiness/"
+    "parallax_pg1_primary_processor_preflight_v1/terminal.json"
+)
+TOKENIZER_TERMINAL_SHA256 = "f751ef90acd6a96cafe3dea4b491ab8df9d06d6f7faa8388ebda798c5f4b2ba9"
+MODEL_MANIFEST_PATH = Path(
+    "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json"
+)
+MODEL_MANIFEST_SHA256 = "fc186748f7a19ca922aac1a25f09745b366d1b4efb62353dc2254a5bc303fbab"
+LINEAGE = "pg1_pi"
+LINEAGE_ROLE = "primary_within_lineage_discovery_independent_of_supporting_pg2"
+ENTITY_ROLE = "fused"
+MODEL_REPO = "google/paligemma-3b-pt-224"
+MODEL_REVISION = "35e4f46485b4d07967e7e9935bc3786aad50687c"
 BUNDLE_RECEIPT_PATH = Path(
     "studies/lineage/cross-lineage/results/readiness/"
     "parallax_training_optimizer_scale_transfer_v1/receipt.json"
@@ -54,6 +78,9 @@ CORE_PATH = Path("infra/vast/parallax/pg1_execution_capsule.py")
 REGISTERED_CRITIC_PATH = Path(
     "infra/vast/parallax/audit_primary_interface_independent.py"
 )
+AUTHORITY_PATH = Path("infra/vast/parallax/pg1_native_authority.py")
+BACKEND_PATH = Path("infra/vast/parallax/pg1_native_backend.py")
+REHEARSAL_PATH = Path("infra/vast/parallax/pg1_native_rehearsal.py")
 
 NATIVE_BINDINGS = (
     (
@@ -105,6 +132,9 @@ EXECUTION_CALLABLES = (
 RUNTIME_PATHS = (
     CORE_PATH,
     REGISTERED_CRITIC_PATH,
+    AUTHORITY_PATH,
+    BACKEND_PATH,
+    REHEARSAL_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -116,6 +146,7 @@ PHASE_ORDER = (
     "WEIGHT_HYDRATION",
     "SCIENCE_STARTED",
     "RAW_TERMINAL_DURABLE",
+    "SCRATCH_POINTER_DURABLE",
     "INDEPENDENT_CRITIC_COMPLETE",
     "CRITIC_AUDIT_DURABLE",
     "DURABILITY_VERIFIED",
@@ -251,18 +282,13 @@ def critic_execution_argv(contract: dict[str, Any]) -> list[str]:
         "python3",
         "-m",
         module,
+        "--execute",
         "--capsule",
         str(CAPSULE_RUNTIME_PATH),
         "--authorization",
         str(AUTHORIZATION_RUNTIME_PATH),
         "--authorization-receipt",
         str(AUTHORIZATION_RECEIPT_RUNTIME_PATH),
-        "--terminal",
-        "/workspace/parallax/terminal.json",
-        "--expected-run-id",
-        str(contract["attempt_identity"]["attempt_run_id"]),
-        "--output",
-        "/workspace/parallax/independent-critic.json",
     ]
 
 
@@ -270,12 +296,22 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
     if name == "critic":
         return critic_execution_argv(contract)
     module, _ = _binding(name)
-    if name in {"controller", "source_gate", "overlay_stage"}:
+    if name in {"source_gate", "overlay_stage"}:
         return consumer_preflight_argv(name, contract)
+    if name == "controller":
+        return [
+            "python3",
+            "-m",
+            module,
+            "--execute",
+            "--capsule",
+            str(CAPSULE_RUNTIME_PATH),
+        ]
     argv = [
         "python3",
         "-m",
         module,
+        "--execute",
         "--capsule",
         str(CAPSULE_RUNTIME_PATH),
         "--authorization",
@@ -283,18 +319,23 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
         "--authorization-receipt",
         str(AUTHORIZATION_RECEIPT_RUNTIME_PATH),
     ]
-    if name == "cell":
-        argv.extend(
-            [
-                "--root",
-                str(STAGED_ROOT),
-                "--source-contract",
-                str(STAGED_ROOT / SOURCE_CONTRACT_PATH),
-                "--config",
-                str(STAGED_ROOT / PRIMARY_CONFIG_PATH),
-            ]
-        )
     return argv
+
+
+def controller_rehearsal_argv(contract: dict[str, Any]) -> list[str]:
+    module, _ = _binding("controller")
+    return [
+        "python3",
+        "-m",
+        module,
+        "--mechanical-rehearsal",
+        "--capsule",
+        str(CAPSULE_RUNTIME_PATH),
+        "--rehearsal-root",
+        "${REHEARSAL_ROOT}",
+        "--failure",
+        "${FAILURE}",
+    ]
 
 
 def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
@@ -309,6 +350,9 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "phase_order",
         "firewall",
         "authorization_boundary",
+        "science_inputs",
+        "canonical_paths",
+        "entrypoints",
     } or contract.get("capsule_schema") != CAPSULE_SCHEMA:
         raise CapsuleError("canonical v3 contract field set changed")
     if contract.get("source_identity") != {
@@ -322,6 +366,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "attempt_run_id",
         "artifact_key",
         "terminal_key",
+        "scratch_key",
         "critic_key",
     }:
         raise CapsuleError("attempt identity field set changed")
@@ -332,6 +377,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         or attempt_id == SOURCE_RUN_ID
         or attempt.get("artifact_key") != f"parallax/results/{attempt_id}/artifacts.tar"
         or attempt.get("terminal_key") != f"parallax/results/{attempt_id}/terminal.json"
+        or attempt.get("scratch_key")
+        != f"parallax/results/{attempt_id}/scratch-pointer.json"
         or attempt.get("critic_key") != f"parallax/results/{attempt_id}/independent-critic.json"
     ):
         raise CapsuleError("attempt identity is wrong or conflated")
@@ -362,6 +409,51 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "exact_archive_rehearsal": "PENDING_BOUNDED_REMOTE_CPU_REHEARSAL",
     }:
         raise CapsuleError("materialization identity changed")
+    expected_science_inputs = {
+        "matrix": {"path": str(MATRIX_PATH), "sha256": MATRIX_SHA256},
+        "primary_config": {
+            "path": str(PRIMARY_CONFIG_PATH),
+            "sha256": PRIMARY_CONFIG_SHA256,
+        },
+        "task_root": str(TASK_ROOT_PATH),
+        "discovery_manifest": {
+            "path": str(DISCOVERY_MANIFEST_PATH),
+            "sha256": DISCOVERY_MANIFEST_SHA256,
+        },
+        "tokenizer_terminal": {
+            "path": str(TOKENIZER_TERMINAL_PATH),
+            "sha256": TOKENIZER_TERMINAL_SHA256,
+        },
+        "lineage": LINEAGE,
+        "lineage_role": LINEAGE_ROLE,
+        "entity_role": ENTITY_ROLE,
+        "model": {
+            "repo": MODEL_REPO,
+            "revision": MODEL_REVISION,
+            "manifest_path": str(MODEL_MANIFEST_PATH),
+            "manifest_sha256": MODEL_MANIFEST_SHA256,
+        },
+    }
+    if contract.get("science_inputs") != expected_science_inputs:
+        raise CapsuleError("capsule-bound scientific inputs changed")
+    expected_paths = {
+        "staged_root": str(STAGED_ROOT),
+        "source_contract": str(STAGED_ROOT / SOURCE_CONTRACT_PATH),
+        "matrix": str(STAGED_ROOT / MATRIX_PATH),
+        "primary_config": str(STAGED_ROOT / PRIMARY_CONFIG_PATH),
+        "task_root": str(STAGED_ROOT / TASK_ROOT_PATH),
+        "discovery_manifest": str(STAGED_ROOT / DISCOVERY_MANIFEST_PATH),
+        "tokenizer_terminal": str(STAGED_ROOT / TOKENIZER_TERMINAL_PATH),
+        "model_manifest": str(STAGED_ROOT / MODEL_MANIFEST_PATH),
+        "tokenizer_evidence": "/workspace/parallax/tokenizer-preflight.json",
+        "cache_root": "/root/.cache/huggingface/hub",
+        "output_dir": "/workspace/parallax/output/interface-control",
+        "raw_terminal": "/workspace/parallax/terminal.json",
+        "critic_output": "/workspace/parallax/independent-critic.json",
+        "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
+    }
+    if contract.get("canonical_paths") != expected_paths:
+        raise CapsuleError("canonical native path set changed")
     consumers = contract.get("consumers")
     wiring = contract.get("runtime_wiring")
     if not isinstance(consumers, dict) or set(consumers) != set(CONSUMER_ORDER):
@@ -420,6 +512,16 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "h100_authority": False,
     }:
         raise CapsuleError("capsule authorization boundary changed")
+    if contract.get("entrypoints") != {
+        "normal_controller_argv": consumer_execution_argv("controller", contract),
+        "mechanical_rehearsal_argv": controller_rehearsal_argv(contract),
+        "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
+        "production_authority_store": (
+            "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
+        ),
+        "rehearsal_harness": "infra.vast.parallax.pg1_native_rehearsal:run",
+    }:
+        raise CapsuleError("native entrypoint wiring changed")
     return contract
 
 
@@ -491,6 +593,9 @@ def validate_execution_authorization(
             "scope",
             "one_shot",
             "h100_authority",
+            "issuer",
+            "store_uri",
+            "instance_id",
         }
     ):
         raise CapsuleError("execution authorization schema or address changed")
@@ -506,6 +611,15 @@ def validate_execution_authorization(
         or contract.get("scope") != "PG1_NATIVE_ONE_SHOT_EXECUTION"
         or contract.get("one_shot") is not True
         or contract.get("h100_authority") is not True
+        or contract.get("issuer")
+        not in {PRODUCTION_AUTHORIZATION_ISSUER, REHEARSAL_AUTHORIZATION_ISSUER}
+        or contract.get("store_uri") != (
+            f"s3://{AUTHORIZATION_BUCKET}/{AUTHORIZATION_PREFIX}"
+            if contract.get("issuer") == PRODUCTION_AUTHORIZATION_ISSUER
+            else "file://PG1_DETERMINISTIC_REHEARSAL_STORE"
+        )
+        or not isinstance(contract.get("instance_id"), int)
+        or contract["instance_id"] <= 0
     ):
         raise CapsuleError("execution authorization is false, wrong, or unbound")
     return authorization
@@ -526,8 +640,19 @@ def validate_authorization_receipt(
         "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
         "one_shot_consumed": True,
         "h100_authority": True,
+        "issuer": authorization["contract"]["issuer"],
+        "store_uri": authorization["contract"]["store_uri"],
+        "consume_key": receipt.get("consume_key"),
+        "consume_version_id": receipt.get("consume_version_id"),
+        "consume_etag": receipt.get("consume_etag"),
     }
-    if receipt != expected:
+    if (
+        receipt != expected
+        or not all(
+            isinstance(receipt.get(field), str) and receipt[field]
+            for field in ("consume_key", "consume_version_id", "consume_etag")
+        )
+    ):
         raise CapsuleError("one-shot authorization receipt is absent, wrong, or reused")
     return receipt
 
@@ -615,6 +740,7 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
             "attempt_run_id": attempt_run_id,
             "artifact_key": f"parallax/results/{attempt_run_id}/artifacts.tar",
             "terminal_key": f"parallax/results/{attempt_run_id}/terminal.json",
+            "scratch_key": f"parallax/results/{attempt_run_id}/scratch-pointer.json",
             "critic_key": f"parallax/results/{attempt_run_id}/independent-critic.json",
         },
         "artifacts": artifacts,
@@ -649,6 +775,48 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
             "one_shot_consumption_receipt_required": True,
             "h100_authority": False,
         },
+        "science_inputs": {
+            "matrix": {"path": str(MATRIX_PATH), "sha256": MATRIX_SHA256},
+            "primary_config": {
+                "path": str(PRIMARY_CONFIG_PATH),
+                "sha256": PRIMARY_CONFIG_SHA256,
+            },
+            "task_root": str(TASK_ROOT_PATH),
+            "discovery_manifest": {
+                "path": str(DISCOVERY_MANIFEST_PATH),
+                "sha256": DISCOVERY_MANIFEST_SHA256,
+            },
+            "tokenizer_terminal": {
+                "path": str(TOKENIZER_TERMINAL_PATH),
+                "sha256": TOKENIZER_TERMINAL_SHA256,
+            },
+            "lineage": LINEAGE,
+            "lineage_role": LINEAGE_ROLE,
+            "entity_role": ENTITY_ROLE,
+            "model": {
+                "repo": MODEL_REPO,
+                "revision": MODEL_REVISION,
+                "manifest_path": str(MODEL_MANIFEST_PATH),
+                "manifest_sha256": MODEL_MANIFEST_SHA256,
+            },
+        },
+        "canonical_paths": {
+            "staged_root": str(STAGED_ROOT),
+            "source_contract": str(STAGED_ROOT / SOURCE_CONTRACT_PATH),
+            "matrix": str(STAGED_ROOT / MATRIX_PATH),
+            "primary_config": str(STAGED_ROOT / PRIMARY_CONFIG_PATH),
+            "task_root": str(STAGED_ROOT / TASK_ROOT_PATH),
+            "discovery_manifest": str(STAGED_ROOT / DISCOVERY_MANIFEST_PATH),
+            "tokenizer_terminal": str(STAGED_ROOT / TOKENIZER_TERMINAL_PATH),
+            "model_manifest": str(STAGED_ROOT / MODEL_MANIFEST_PATH),
+            "tokenizer_evidence": "/workspace/parallax/tokenizer-preflight.json",
+            "cache_root": "/root/.cache/huggingface/hub",
+            "output_dir": "/workspace/parallax/output/interface-control",
+            "raw_terminal": "/workspace/parallax/terminal.json",
+            "critic_output": "/workspace/parallax/independent-critic.json",
+            "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
+        },
+        "entrypoints": {},
     }
     for name, module, path in NATIVE_BINDINGS:
         contract["consumers"][name] = {
@@ -668,6 +836,15 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
         contract["consumers"][name]["execution_argv"] = consumer_execution_argv(
             name, contract
         )
+    contract["entrypoints"] = {
+        "normal_controller_argv": consumer_execution_argv("controller", contract),
+        "mechanical_rehearsal_argv": controller_rehearsal_argv(contract),
+        "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
+        "production_authority_store": (
+            "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
+        ),
+        "rehearsal_harness": "infra.vast.parallax.pg1_native_rehearsal:run",
+    }
     validate_contract_schema(contract)
     return contract
 

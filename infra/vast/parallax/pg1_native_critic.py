@@ -91,12 +91,17 @@ def run(
     capsule: dict[str, Any],
     authorization: dict[str, Any],
     authorization_receipt: dict[str, Any],
-    terminal_path: Path,
-    expected_run_id: str,
-    output_path: Path,
 ) -> dict[str, Any]:
+    from .pg1_native_authority import ProductionAuthorizationStore
+
     validate_execution_authorization(authorization, capsule)
     validate_authorization_receipt(authorization_receipt, authorization, capsule)
+    ProductionAuthorizationStore().consume_owner(
+        capsule, authorization, authorization_receipt, owner="critic"
+    )
+    expected_run_id = capsule["contract"]["attempt_identity"]["attempt_run_id"]
+    terminal_path = Path(capsule["contract"]["canonical_paths"]["raw_terminal"])
+    output_path = Path(capsule["contract"]["canonical_paths"]["critic_output"])
     capsule_preflight(
         capsule,
         expected_run_id=expected_run_id,
@@ -120,18 +125,25 @@ def run(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--capsule-preflight", action="store_true")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--capsule-preflight", action="store_true")
+    mode.add_argument("--execute", action="store_true")
     parser.add_argument("--capsule", type=Path, required=True)
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--authorization-receipt", type=Path)
     parser.add_argument("--staged-root", type=Path)
-    parser.add_argument("--terminal", type=Path, required=True)
-    parser.add_argument("--expected-run-id", required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--terminal", type=Path)
+    parser.add_argument("--expected-run-id")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     capsule = load_capsule(args.capsule)
     if args.capsule_preflight:
-        if args.staged_root != Path("/workspace/parallax/source"):
+        if (
+            args.staged_root != Path("/workspace/parallax/source")
+            or args.terminal is None
+            or args.expected_run_id is None
+            or args.output is None
+        ):
             raise CapsuleError("native critic staged-root path drift")
         result = capsule_preflight(
             capsule,
@@ -148,9 +160,6 @@ def main() -> int:
             authorization_receipt=json.loads(
                 args.authorization_receipt.read_text(encoding="utf-8")
             ),
-            terminal_path=args.terminal,
-            expected_run_id=args.expected_run_id,
-            output_path=args.output,
         )
     print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     return 0

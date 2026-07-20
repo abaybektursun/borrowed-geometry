@@ -203,20 +203,20 @@ def verify_native_equivalence(root: Path, baseline: dict[str, Any]) -> dict[str,
     controller_trace = _filtered_call_trace(
         controller,
         {
-            "validate_execution_authorization",
-            "consume_authorization",
-            "validate_authorization_receipt",
-            "overlay_preflight",
-            "run_job",
+            "load_issued",
+            "consume",
+            "capsule_preflight_graph",
+            "execute_job",
+            "stop_preserve_scratch",
             "finalize_attempt",
         },
     )
     expected_controller = [
-        "validate_execution_authorization",
-        "consume_authorization",
-        "validate_authorization_receipt",
-        "overlay_preflight",
-        "run_job",
+        "load_issued",
+        "consume",
+        "capsule_preflight_graph",
+        "execute_job",
+        "stop_preserve_scratch",
         "finalize_attempt",
     ]
     if controller_trace != expected_controller:
@@ -231,6 +231,7 @@ def verify_native_equivalence(root: Path, baseline: dict[str, Any]) -> dict[str,
             "verify_durability",
             "run_critic",
             "request_destroy",
+            "stop_preserve_scratch",
         },
     )
     expected_worker = [
@@ -240,6 +241,7 @@ def verify_native_equivalence(root: Path, baseline: dict[str, Any]) -> dict[str,
         "durable_sink",
         "verify_durability",
         "request_destroy",
+        "stop_preserve_scratch",
     ]
     if worker_trace != expected_worker:
         raise ScienceAstError("native critic/durability/destroy trace changed")

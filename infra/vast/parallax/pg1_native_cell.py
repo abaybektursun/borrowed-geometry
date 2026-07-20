@@ -44,6 +44,9 @@ from .training_model import (
     suffix_anchor,
 )
 from .pg1_execution_capsule import (
+    ENTITY_ROLE,
+    LINEAGE,
+    LINEAGE_ROLE,
     PRIMARY_CONFIG_PATH,
     SOURCE_CONTRACT_PATH,
     CapsuleError,
@@ -263,6 +266,52 @@ def _aggregate_adjudication(
         "thresholds": gate,
         "promotion_eligible": False,
     }
+
+
+def _validate_bound_inputs(capsule: dict[str, Any]) -> None:
+    """Reject staged scientific-input drift before importing ML libraries."""
+
+    contract = capsule["contract"]
+    science = contract["science_inputs"]
+    paths = contract["canonical_paths"]
+    bound_files = (
+        ("matrix", Path(paths["matrix"]), science["matrix"]["sha256"]),
+        (
+            "primary_config",
+            Path(paths["primary_config"]),
+            science["primary_config"]["sha256"],
+        ),
+        (
+            "discovery_manifest",
+            Path(paths["discovery_manifest"]),
+            science["discovery_manifest"]["sha256"],
+        ),
+        (
+            "tokenizer_terminal",
+            Path(paths["tokenizer_terminal"]),
+            science["tokenizer_terminal"]["sha256"],
+        ),
+        (
+            "model_manifest",
+            Path(paths["model_manifest"]),
+            science["model"]["manifest_sha256"],
+        ),
+    )
+    for label, path, digest in bound_files:
+        if not path.is_file() or sha256_file(path) != digest:
+            raise CapsuleError(f"capsule-bound {label} bytes changed")
+    if not Path(paths["task_root"]).is_dir():
+        raise CapsuleError("capsule-bound task root is absent")
+    entities = {
+        (row.lineage, row.role): row for row in frozen_entities(Path(paths["matrix"]))
+    }
+    entity = entities.get((science["lineage"], science["entity_role"]))
+    if (
+        entity is None
+        or entity.repo != science["model"]["repo"]
+        or entity.revision != science["model"]["revision"]
+    ):
+        raise CapsuleError("capsule-bound fused model identity changed")
 
 
 def _run_science(
@@ -519,35 +568,34 @@ def _run_science(
 def run(
     *,
     capsule: dict[str, Any],
-    authorization: dict[str, Any] | None,
-    authorization_receipt: dict[str, Any] | None,
-    root: Path,
-    source_contract: Path,
-    matrix: Path,
-    config_path: Path,
-    tokenizer_preflight: Path,
-    cache_root: Path,
-    task_root: Path,
-    lineage: str,
-    lineage_policy: Mapping[str, str],
-    instance_id: int,
-    output_dir: Path,
-    preflight_only: bool = False,
-    allow_parameterized_fixture: bool = False,
+    authorization: dict[str, Any],
+    authorization_receipt: dict[str, Any],
 ) -> dict[str, Any]:
-    preflight = capsule_preflight(
+    from .pg1_native_authority import ProductionAuthorizationStore
+
+    validate_consumer(capsule, "cell", Path(__file__).resolve())
+    paths = capsule["contract"]["canonical_paths"]
+    root = Path(paths["staged_root"])
+    source_contract = Path(paths["source_contract"])
+    matrix = Path(paths["matrix"])
+    config_path = Path(paths["primary_config"])
+    tokenizer_preflight = Path(paths["tokenizer_evidence"])
+    cache_root = Path(paths["cache_root"])
+    task_root = Path(paths["task_root"])
+    output_dir = Path(paths["output_dir"])
+    validate_execution_authorization(authorization, capsule)
+    validate_authorization_receipt(authorization_receipt, authorization, capsule)
+    ProductionAuthorizationStore().consume_owner(
+        capsule, authorization, authorization_receipt, owner="cell"
+    )
+    _validate_bound_inputs(capsule)
+    capsule_preflight(
         capsule,
         root=root,
         source_contract=source_contract,
         config_path=config_path,
-        allow_parameterized_fixture=allow_parameterized_fixture,
     )
-    if preflight_only:
-        return preflight
-    if authorization is None or authorization_receipt is None:
-        raise CapsuleError("native cell execution requires separate one-shot authorization")
-    validate_execution_authorization(authorization, capsule)
-    validate_authorization_receipt(authorization_receipt, authorization, capsule)
+    instance_id = authorization["contract"]["instance_id"]
     packet = _run_science(
         capsule=capsule,
         authorization=authorization,
@@ -559,8 +607,8 @@ def run(
         tokenizer_preflight=tokenizer_preflight,
         cache_root=cache_root,
         task_root=task_root,
-        lineage=lineage,
-        lineage_policy=lineage_policy,
+        lineage=LINEAGE,
+        lineage_policy={"role": LINEAGE_ROLE, "entity_role": ENTITY_ROLE},
         instance_id=instance_id,
         output_dir=output_dir,
     )
@@ -572,66 +620,26 @@ def run(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capsule-preflight", action="store_true")
+    parser.add_argument("--execute", action="store_true")
     parser.add_argument("--capsule", type=Path, required=True)
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--authorization-receipt", type=Path)
     parser.add_argument("--staged-root", type=Path)
-    parser.add_argument("--root", type=Path)
-    parser.add_argument("--source-contract", type=Path)
-    parser.add_argument("--matrix", type=Path)
-    parser.add_argument("--config", type=Path)
-    parser.add_argument("--tokenizer-preflight", type=Path)
-    parser.add_argument("--cache-root", type=Path)
-    parser.add_argument("--task-root", type=Path)
-    parser.add_argument("--lineage", default="pg1_pi")
-    parser.add_argument("--lineage-role")
-    parser.add_argument("--entity-role")
-    parser.add_argument("--instance-id", type=int)
-    parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
     capsule = load_capsule(args.capsule)
     if args.capsule_preflight:
         if args.staged_root is None:
             raise CapsuleError("native cell preflight requires staged root")
         root = args.staged_root.resolve()
-        result = run(
-            capsule=capsule,
-            authorization=None,
-            authorization_receipt=None,
+        result = capsule_preflight(
+            capsule,
             root=root,
             source_contract=root / SOURCE_CONTRACT_PATH,
-            matrix=root / "unused-preflight-matrix",
             config_path=root / PRIMARY_CONFIG_PATH,
-            tokenizer_preflight=root / "unused-tokenizer-preflight",
-            cache_root=root / "unused-cache",
-            task_root=root / "unused-task-root",
-            lineage="pg1_pi",
-            lineage_policy={
-                "role": "primary_within_lineage_discovery_independent_of_supporting_pg2",
-                "entity_role": "fused",
-            },
-            instance_id=0,
-            output_dir=root / "unused-preflight-output",
-            preflight_only=True,
         )
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         return 0
-    required = (
-        args.authorization,
-        args.authorization_receipt,
-        args.root,
-        args.source_contract,
-        args.matrix,
-        args.config,
-        args.tokenizer_preflight,
-        args.cache_root,
-        args.task_root,
-        args.lineage_role,
-        args.entity_role,
-        args.instance_id,
-        args.output_dir,
-    )
-    if any(value is None for value in required):
+    if not args.execute or args.authorization is None or args.authorization_receipt is None:
         raise CapsuleError("native cell execution arguments are incomplete")
     result = run(
         capsule=capsule,
@@ -639,17 +647,6 @@ def main() -> int:
         authorization_receipt=json.loads(
             args.authorization_receipt.read_text(encoding="utf-8")
         ),
-        root=args.root.resolve(),
-        source_contract=args.source_contract.resolve(),
-        matrix=args.matrix.resolve(),
-        config_path=args.config.resolve(),
-        tokenizer_preflight=args.tokenizer_preflight.resolve(),
-        cache_root=args.cache_root.resolve(),
-        task_root=args.task_root.resolve(),
-        lineage=args.lineage,
-        lineage_policy={"role": args.lineage_role, "entity_role": args.entity_role},
-        instance_id=args.instance_id,
-        output_dir=args.output_dir.resolve(),
     )
     print(
         json.dumps(

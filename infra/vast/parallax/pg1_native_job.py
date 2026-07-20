@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,8 @@ from typing import Any
 from .artifacts import atomic_json, sha256_file
 from .pg1_execution_capsule import (
     PRIMARY_CONFIG_PATH,
+    LINEAGE,
+    TOKENIZER_TERMINAL_SHA256,
     CapsuleError,
     consumer_receipt,
     load_capsule,
@@ -58,50 +59,64 @@ def capsule_preflight(
     )
 
 
+def _materialize_tokenizer_evidence(capsule: dict[str, Any]) -> Path:
+    paths = capsule["contract"]["canonical_paths"]
+    terminal_path = Path(paths["tokenizer_terminal"])
+    output_path = Path(paths["tokenizer_evidence"])
+    if (
+        not terminal_path.is_file()
+        or sha256_file(terminal_path) != TOKENIZER_TERMINAL_SHA256
+        or output_path.exists()
+    ):
+        raise CapsuleError("capsule-bound tokenizer terminal is absent, changed, or reused")
+    terminal = json.loads(terminal_path.read_text(encoding="utf-8"))
+    payload = terminal.get("job", {}).get("result", {}).get("payload", {})
+    preflight = payload.get("preflight")
+    if (
+        terminal.get("status") != "GREEN_JOB_TERMINAL"
+        or payload.get("status") != "GREEN_PROCESSOR_ONLY_INTERFACE_GATE"
+        or payload.get("lineage") != LINEAGE
+        or payload.get("model_loads") != 0
+        or payload.get("gpu_operations") != 0
+        or payload.get("h100_instances_created") != 0
+        or payload.get("confirmation_items_read") != 0
+        or not isinstance(preflight, dict)
+    ):
+        raise CapsuleError("capsule-bound tokenizer evidence is not processor-only green")
+    atomic_json(output_path, preflight)
+    return output_path
+
+
 def execute(
     *,
     capsule: dict[str, Any],
     authorization: dict[str, Any],
     authorization_receipt: dict[str, Any],
-    root: Path,
-    source_contract: Path,
-    matrix: Path,
-    config_path: Path,
-    tokenizer_preflight: Path,
-    cache_root: Path,
-    task_root: Path,
-    lineage: str,
-    lineage_policy: Mapping[str, str],
-    instance_id: int,
-    output_dir: Path,
-    raw_terminal_path: Path,
-    run_cell: Callable[..., dict[str, Any]],
 ) -> dict[str, Any]:
+    from .pg1_native_authority import ProductionAuthorizationStore
+    from .pg1_native_cell import run
+
     validate_consumer(capsule, "job", Path(__file__).resolve())
     validate_execution_authorization(authorization, capsule)
     validate_authorization_receipt(authorization_receipt, authorization, capsule)
+    ProductionAuthorizationStore().consume_owner(
+        capsule, authorization, authorization_receipt, owner="job"
+    )
+    paths = capsule["contract"]["canonical_paths"]
+    raw_terminal_path = Path(paths["raw_terminal"])
+    output_dir = Path(paths["output_dir"])
     if raw_terminal_path.exists():
         raise CapsuleError("native job refuses to overwrite raw terminal")
-    control = run_cell(
+    _materialize_tokenizer_evidence(capsule)
+    control = run(
         capsule=capsule,
         authorization=authorization,
         authorization_receipt=authorization_receipt,
-        root=root,
-        source_contract=source_contract,
-        matrix=matrix,
-        config_path=config_path,
-        tokenizer_preflight=tokenizer_preflight,
-        cache_root=cache_root,
-        task_root=task_root,
-        lineage=lineage,
-        lineage_policy=lineage_policy,
-        instance_id=instance_id,
-        output_dir=output_dir,
     )
     attempt_id = capsule["contract"]["attempt_identity"]["attempt_run_id"]
     if (
         control.get("status") != "GREEN_MECHANICAL_PRIMARY_INTERFACE_EXECUTION"
-        or control.get("lineage") != lineage
+        or control.get("lineage") != LINEAGE
         or control.get("confirmation_items_read") != 0
         or control.get("promotion_eligible") is not False
     ):
@@ -139,22 +154,11 @@ def execute(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capsule-preflight", action="store_true")
+    parser.add_argument("--execute", action="store_true")
     parser.add_argument("--capsule", type=Path, required=True)
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--authorization-receipt", type=Path)
     parser.add_argument("--staged-root", type=Path)
-    parser.add_argument("--source-contract", type=Path)
-    parser.add_argument("--matrix", type=Path)
-    parser.add_argument("--config", type=Path)
-    parser.add_argument("--tokenizer-preflight", type=Path)
-    parser.add_argument("--cache-root", type=Path)
-    parser.add_argument("--task-root", type=Path)
-    parser.add_argument("--lineage", default="pg1_pi")
-    parser.add_argument("--lineage-role")
-    parser.add_argument("--entity-role")
-    parser.add_argument("--instance-id", type=int)
-    parser.add_argument("--output-dir", type=Path)
-    parser.add_argument("--raw-terminal", type=Path)
     args = parser.parse_args()
     capsule = load_capsule(args.capsule)
     if args.capsule_preflight:
@@ -162,45 +166,14 @@ def main() -> int:
             raise CapsuleError("native job preflight requires staged root")
         result = capsule_preflight(capsule, args.staged_root)
     else:
-        required = (
-            args.authorization,
-            args.authorization_receipt,
-            args.staged_root,
-            args.source_contract,
-            args.matrix,
-            args.config,
-            args.tokenizer_preflight,
-            args.cache_root,
-            args.task_root,
-            args.lineage_role,
-            args.entity_role,
-            args.instance_id,
-            args.output_dir,
-            args.raw_terminal,
-        )
-        if any(value is None for value in required):
+        if not args.execute or args.authorization is None or args.authorization_receipt is None:
             raise CapsuleError("native job execution arguments are incomplete")
-        from .pg1_native_cell import run as run_cell
-
         result = execute(
             capsule=capsule,
             authorization=json.loads(args.authorization.read_text(encoding="utf-8")),
             authorization_receipt=json.loads(
                 args.authorization_receipt.read_text(encoding="utf-8")
             ),
-            root=args.staged_root.resolve(),
-            source_contract=args.source_contract.resolve(),
-            matrix=args.matrix.resolve(),
-            config_path=args.config.resolve(),
-            tokenizer_preflight=args.tokenizer_preflight.resolve(),
-            cache_root=args.cache_root.resolve(),
-            task_root=args.task_root.resolve(),
-            lineage=args.lineage,
-            lineage_policy={"role": args.lineage_role, "entity_role": args.entity_role},
-            instance_id=args.instance_id,
-            output_dir=args.output_dir.resolve(),
-            raw_terminal_path=args.raw_terminal.resolve(),
-            run_cell=run_cell,
         )
     print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     return 0
