@@ -36,6 +36,8 @@ AWS_EXECUTABLE = Path("/usr/local/bin/aws")
 CAPSULE_RUNTIME_PATH = Path("/run/parallax/pg1-execution-capsule.json")
 STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
 ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json")
+START_LEASE_RUNTIME_PATH = Path("/run/parallax/pg1-native-start-lease.json")
+HANDOFF_LAYOUT_RUNTIME_PATH = Path("/run/parallax/pg1-native-handoff-layout.json")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 LAYOUT_RECEIPT_PATH = Path("/run/parallax/pg1-native-deployment-layout.json")
@@ -68,6 +70,8 @@ FIXED_MOUNTS = {
     Path("/run/parallax/runtime-image-digest"): 0o400,
     EXTERNAL_ARM_RECEIPT_PATH: 0o400,
     ENTRY_CONTRACT_RUNTIME_PATH: 0o400,
+    START_LEASE_RUNTIME_PATH: 0o400,
+    HANDOFF_LAYOUT_RUNTIME_PATH: 0o400,
 }
 
 
@@ -241,11 +245,16 @@ def _verify_external_deadman_arm(
     attempt = capsule["contract"]["attempt_identity"]["attempt_run_id"]
     if (
         not isinstance(value, dict)
-        or value.get("schema") != "pg1-native-external-control-deadman-lease/v1"
-        or value.get("status") != "ARMED_BEFORE_WORKER_CREATE"
+        or value.get("schema") != "pg1-native-instance-bound-deadman-ack/v1"
+        or value.get("status") != "INSTANCE_BOUND_DEADMAN_ARMED"
         or value.get("capsule_sha256") != capsule["content_address"]["digest"]
         or value.get("attempt_run_id") != attempt
-        or value.get("instance_id") is not None
+        or value.get("instance_id") != context["contract"]["instance_id"]
+        or value.get("offer_id") != context["contract"]["offer_id"]
+        or value.get("machine_id") != context["contract"]["machine_id"]
+        or value.get("container_id") != context["contract"]["container_id"]
+        or value.get("stop_context_sha256") != context["content_address"]["digest"]
+        or not value.get("transaction_sha256")
         or not value.get("etag")
         or not value.get("version_id")
         or value.get("destroy_authority") is not False
@@ -422,6 +431,15 @@ def _publish_lease(
                 }
                 _atomic_json_path(LEASE_CAS_RECEIPT_PATH, durable_receipt)
                 if winner["self_sha256"] == durable_lifecycle["self_sha256"]:
+                    try:
+                        lifecycle.install_reconciled(
+                            LIFECYCLE_PATH,
+                            context,
+                            expected_local=local_lifecycle,
+                            durable=durable_lifecycle,
+                        )
+                    except lifecycle.LifecycleCASFailure as error:
+                        raise DeploymentError(str(error)) from error
                     return {
                         **durable_payload,
                         "s3_version_id": str(durable_response["VersionId"]),

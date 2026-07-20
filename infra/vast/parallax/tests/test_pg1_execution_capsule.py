@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import inspect
+import importlib.util
 import json
 import multiprocessing
 import os
+import shutil
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -26,6 +30,8 @@ from infra.vast.parallax import pg1_native_deadman as deadman
 from infra.vast.parallax import pg1_native_job as job
 from infra.vast.parallax import pg1_native_launcher as launcher
 from infra.vast.parallax import pg1_native_launch_gateway as launch_gateway
+from infra.vast.parallax import pg1_native_launch_packet as launch_packet
+from infra.vast.parallax import pg1_native_idle_bootstrap as idle_bootstrap
 from infra.vast.parallax import pg1_native_guardian as guardian
 from infra.vast.parallax import pg1_native_lifecycle as lifecycle_module
 from infra.vast.parallax import pg1_native_provider as provider
@@ -77,34 +83,64 @@ def _readdress(value: dict[str, Any]) -> dict[str, Any]:
 
 
 def _gateway_packet(capsule: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "schema": "pg1-native-future-launch-packet/v1",
-        "kind": "PRODUCTION_CONTROL_PLANE_LAUNCH",
-        "status": "FUTURE_FRESH_NOT_AUTHORITY",
-        "capsule_sha256": capsule["content_address"]["digest"],
-        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
-        "gateway_argv": capsule["contract"]["entrypoints"]["launch_gateway_argv"],
-        "offer_selector": "${PG1_VAST_OFFER_ID}",
-        "worker_image": "example.invalid/pg1@sha256:" + "a" * 64,
+    inputs = {
+        "schema": launch_packet.INPUT_SCHEMA,
+        "worker_image": capsule["contract"]["production_runtime"]["image"],
         "worker_disk_gb": 80,
-        "worker_onstart_contract": launch_gateway.ONSTART_AFTER_ARM_CONTRACT,
+        "source_bundle": {"bucket": "offline-fixture", "key": "future/source.tar",
+                          "version_id": "offline-version", "sha256": "a" * 64,
+                          "bytes": 4096},
+        "runtime_image": {"image": capsule["contract"]["production_runtime"]["image"],
+                          "receipt_sha256": "b" * 64},
+        "control_mounts": {"aws_config_sha256": "c" * 64,
+                           "aws_credentials_sha256": "d" * 64,
+                           "control_vast_key_sha256": "e" * 64,
+                           "ssh_private_key_sha256": "f" * 64},
+        "worker_runtime_receipts": {"python_sha256": "1" * 64,
+                                    "aws_sha256": "2" * 64,
+                                    "vast_sha256": "3" * 64},
+        "maximum_prestart_seconds": 120,
     }
+    return launch_packet.compile_packet(
+        capsule, inputs, offer_id=424242,
+        attempt_run_id=capsule["contract"]["attempt_identity"]["attempt_run_id"],
+    )
 
 
 def _gateway_arm(capsule: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "schema": "pg1-native-external-control-deadman-lease/v1",
-        "status": "ARMED_BEFORE_WORKER_CREATE",
-        "sequence": 1,
+    packet = _gateway_packet(capsule)
+    return {"schema": "pg1-native-prelaunch-cleanup-lease/v2",
+            "status": "PRELAUNCH_CLEANUP_ARMED",
+            "packet_sha256": packet["content_address"]["digest"],
+            "capsule_sha256": capsule["content_address"]["digest"],
+            "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+            "offer_id": packet["contract"]["offer_id"],
+            "launch_label": packet["contract"]["launch_label"],
+            "transaction_sha256": "a" * 64, "instance_id": None,
+            "science_released": False, "destroy_authority": False,
+            "etag": "arm-etag", "version_id": "arm-version"}
+
+
+def _gateway_authorization(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
+    contract = {
+        "scope": "PG1_NATIVE_ONE_SHOT_LAUNCH", "issuer": launch_packet.ISSUER,
+        "one_shot": True, "packet_sha256": packet["content_address"]["digest"],
         "capsule_sha256": capsule["content_address"]["digest"],
         "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
-        "transaction_path": str(launch_gateway.TRANSACTION),
-        "instance_id": None,
-        "destroy_authority": False,
-        "wall_time_unix": 1.0,
-        "etag": "arm-etag",
-        "version_id": "arm-version",
+        "offer_id": packet["contract"]["offer_id"],
+        "launch_label": packet["contract"]["launch_label"],
+        "issued_key": f"{launch_gateway.AUTHORIZATION_PREFIX}/launch-authorizations/"
+                      f"{packet['content_address']['digest']}.json",
     }
+    return {"schema": "pg1-native-one-shot-launch-authorization/v1",
+            "status": "ISSUED_BY_CANONICAL_PRODUCTION_AUTHORITY",
+            "content_address": {"algorithm": "sha256",
+                                "digest": launch_gateway.hashlib.sha256(
+                                    launch_gateway.canonical_bytes(contract)).hexdigest()},
+            "contract": contract,
+            "issuance": {"version_id": "offline-version", "etag": "offline-etag",
+                         "checksum_sha256": "offline-checksum",
+                         "server_side_encryption": "AES256"}}
 
 
 def _lifecycle_race_writer(
@@ -517,10 +553,11 @@ def test_production_backend_commands_are_fixed_s3_stop_and_destroy(tmp_path: Pat
         str(capsule_module.VAST_EXECUTABLE), "stop", "instance", "771991",
         "--api-key", "scoped-key", "--raw"
     ]
-    assert backend.destroy_command("scoped-key") == [
-        str(capsule_module.VAST_EXECUTABLE), "destroy", "instance", "771991",
-        "--api-key", "scoped-key", "--raw"
-    ]
+    assert not hasattr(backend, "destroy_command")
+    assert "vast_destroy_command" not in inspect.getsource(backend_module.ProductionBackend)
+    assert "wait_vast_terminal" not in inspect.getsource(
+        backend_module.ProductionBackend.request_destroy
+    )
 
 
 def test_production_runtime_and_stopper_commands_are_fully_pinned(tmp_path: Path) -> None:
@@ -1350,69 +1387,526 @@ def test_local_lifecycle_is_monotonic_and_guardian_ignores_nonfailure_states(
 
 
 def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_create(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capsule = _capsule("gateway-arm-before-create-v1")
     packet = _gateway_packet(capsule)
-    arm = _gateway_arm(capsule)
+    authorization = _gateway_authorization(capsule, packet)
     events: list[str] = []
 
     class DeadmanProcess:
         def poll(self) -> None:
             return None
 
-    monkeypatch.setattr(launch_gateway, "_atomic", lambda *_args: None)
+    transactions: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        launch_gateway, "_transaction",
+        lambda _packet, **values: (
+            transactions.append({"packet_sha256": packet["content_address"]["digest"],
+                                 **values}) or transactions[-1]
+        ),
+    )
+    monkeypatch.setattr(launch_gateway, "consume_launch_authorization", lambda *_args: {})
+    monkeypatch.setattr(launch_gateway, "fixed_env", lambda *_args, **_kwargs: {})
     monkeypatch.setattr(
         launch_gateway.subprocess,
         "Popen",
         lambda *_args, **_kwargs: (events.append("deadman_started") or DeadmanProcess()),
     )
     monkeypatch.setattr(
-        launch_gateway,
-        "_wait_arm",
-        lambda *_args: (events.append("arm_verified") or arm),
+        launch_gateway, "_wait_ack",
+        lambda _path, _packet, status: (
+            events.append(status)
+            or {"status": status, "packet_sha256": packet["content_address"]["digest"],
+                "transaction_sha256": "a" * 64, "destroy_authority": False,
+                "etag": f"{status}-etag", "version_id": f"{status}-version"}
+        ),
     )
     original_construct = launch_gateway.worker_create_command
 
-    def construct(
-        packet_value: dict[str, Any],
-        capsule_value: dict[str, Any],
-        arm_value: dict[str, Any],
-    ) -> list[str]:
+    def construct(packet_value: dict[str, Any], capsule_value: dict[str, Any]) -> list[str]:
         events.append("worker_command_constructed")
-        return original_construct(packet_value, capsule_value, arm_value)
+        return original_construct(packet_value, capsule_value)
 
     monkeypatch.setattr(launch_gateway, "worker_create_command", construct)
 
     def run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
-        events.append("worker_create_run")
-        onstart = command[command.index("--onstart-cmd") + 1]
-        assert str(capsule_module.PRODUCTION_ENTRY_PATH) in onstart
-        assert str(capsule_module.ENTRY_CONTRACT_RUNTIME_PATH) in onstart
-        assert "/run/parallax/pg1-external-deadman-arm.json" in onstart
-        assert "cd /opt/parallax/image/source" in onstart
-        assert "PYTHONPATH=/opt/parallax/image/source" in onstart
-        return subprocess.CompletedProcess(command, 0, '{"new_contract": 778899}', "")
+        if "create" in command:
+            events.append("worker_create_run")
+            onstart = command[command.index("--onstart-cmd") + 1]
+            assert "pg1_native_idle_bootstrap.py" in onstart
+            assert "PG1_SCIENCE_DISABLED=1" in onstart
+            assert str(capsule_module.PRODUCTION_ENTRY_PATH) not in onstart
+            return subprocess.CompletedProcess(
+                command, 0,
+                json.dumps({"success": True, "new_contract": 778899,
+                            "instance_api_key": "1" * 64}), "",
+            )
+        if "show" in command:
+            return subprocess.CompletedProcess(
+                command, 0,
+                json.dumps([{"id": 778899, "machine_id": 771133,
+                             "container_id": "future-container-abc",
+                             "label": packet["contract"]["launch_label"],
+                             "actual_status": "running"}]), "",
+            )
+        if "copy" in command:
+            events.append("copy_start" if str(launch_gateway.START_LEASE_REMOTE) in command[-2]
+                          else "copy_handoff")
+            return subprocess.CompletedProcess(command, 0, "{}", "")
+        raise AssertionError(command)
 
-    monkeypatch.setattr(launch_gateway.subprocess, "run", run)
-    result = launch_gateway.launch(capsule, packet)
+    monkeypatch.setattr(launch_gateway, "_run", run)
+    monkeypatch.setattr(
+        launch_gateway, "_publish_stop_context",
+        lambda *_args: _stop_context(capsule, instance_id=778899),
+    )
+    monkeypatch.setattr(
+        launch_gateway, "_materialize_handoff",
+        lambda *_args: ({Path("/run/parallax/fixed"): tmp_path / "fixed"},
+                        {"schema": "offline-layout"}),
+    )
+    monkeypatch.setattr(
+        launch_gateway, "_copy_all", lambda *_args: events.append("copy_handoff")
+    )
+    result = launch_gateway.launch(capsule, packet, authorization)
     assert result["instance_id"] == 778899
-    assert events == [
-        "deadman_started", "arm_verified", "worker_command_constructed",
-        "worker_create_run",
-    ]
+    assert events.index("PRELAUNCH_CLEANUP_ARMED") < events.index("worker_create_run")
+    assert events.index("worker_create_run") < events.index("INSTANCE_BOUND_DEADMAN_ARMED")
+    assert events.index("INSTANCE_BOUND_DEADMAN_ARMED") < events.index("copy_start")
+    assert transactions[-1]["status"] == "SCIENCE_START_LEASE_PUBLISHED"
+    assert transactions[-1]["science_released"] is True
+    assert all(not row["science_released"] for row in transactions[:-1])
 
     events.clear()
     monkeypatch.setattr(
-        launch_gateway,
-        "_wait_arm",
-        lambda *_args: (_ for _ in ()).throw(
+        launch_gateway, "_wait_ack",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
             launch_gateway.LaunchGatewayError("planted missing durable ACK")
         ),
     )
+    monkeypatch.setattr(launch_gateway, "_discover", lambda _packet: None)
     with pytest.raises(launch_gateway.LaunchGatewayError, match="missing durable ACK"):
-        launch_gateway.launch(capsule, packet)
+        launch_gateway.launch(capsule, packet, authorization)
     assert events == ["deadman_started"]
+
+
+def test_exact_copied_compiler_gateway_idle_and_production_chain_fake_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("exact-copied-launch-chain-v1")
+    packet = _gateway_packet(capsule)
+    authorization = _gateway_authorization(capsule, packet)
+    copied_root = tmp_path / "copied"
+    copied_root.mkdir()
+    paths = {
+        "compiler": capsule_module.LAUNCH_PACKET_PATH,
+        "gateway": capsule_module.LAUNCH_GATEWAY_PATH,
+        "idle": capsule_module.IDLE_BOOTSTRAP_PATH,
+        "deployment": capsule_module.DEPLOYMENT_PATH,
+        "bootstrap": capsule_module.BOOTSTRAP_PATH,
+    }
+    copied: dict[str, Path] = {}
+    for name, relative in paths.items():
+        target = copied_root / relative.name
+        shutil.copyfile(ROOT / relative, target)
+        os.chmod(target, 0o755)
+        assert capsule_module.sha256_file(target) == capsule["contract"]["runtime_wiring"][str(relative)]
+        copied[name] = target
+
+    capsule_path = tmp_path / "capsule.json"
+    inputs_path = tmp_path / "inputs.json"
+    packet_path = tmp_path / "packet.json"
+    capsule_path.write_bytes(capsule_module.canonical_bytes(capsule)); os.chmod(capsule_path, 0o400)
+    inputs_path.write_bytes(
+        launch_packet.canonical_bytes(packet["contract"]["frozen_inputs"])
+    ); os.chmod(inputs_path, 0o400)
+    compiled = subprocess.run(
+        [sys.executable, str(copied["compiler"]), "--compile", "--capsule",
+         str(capsule_path), "--inputs", str(inputs_path), "--offer-id", "424242",
+         "--attempt-run-id", "exact-copied-launch-chain-v1", "--output", str(packet_path)],
+        check=False, capture_output=True, text=True,
+    )
+    assert compiled.returncode == 0, compiled.stderr
+    compiled_packet = json.loads(packet_path.read_text(encoding="utf-8"))
+    assert launch_packet.validate_packet(compiled_packet, capsule) == compiled_packet
+    assert compiled_packet == packet
+    assert compiled_packet["contract"]["offer_id"] == 424242
+    assert "${PG1_VAST_OFFER_ID}" not in json.dumps(compiled_packet)
+    noncanonical = copy.deepcopy(compiled_packet)
+    noncanonical["contract"]["idle_onstart"]["argv"][0] = "/tmp/not-the-idle-bootstrap"
+    noncanonical["content_address"]["digest"] = hashlib.sha256(
+        launch_packet.canonical_bytes(noncanonical["contract"])
+    ).hexdigest()
+    with pytest.raises(launch_packet.LaunchPacketError, match="canonical compiler"):
+        launch_packet.validate_packet(noncanonical, capsule)
+
+    spec = importlib.util.spec_from_file_location(
+        "infra.vast.parallax.pg1_native_launch_gateway_exact_copy", copied["gateway"]
+    )
+    assert spec is not None and spec.loader is not None
+    copied_gateway = importlib.util.module_from_spec(spec); spec.loader.exec_module(copied_gateway)
+    events: list[str] = []
+    transactions: list[dict[str, Any]] = []
+    monkeypatch.setattr(copied_gateway, "consume_launch_authorization", lambda *_args: {})
+    monkeypatch.setattr(copied_gateway, "fixed_env", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(
+        copied_gateway, "_transaction",
+        lambda _packet, **values: (transactions.append(values) or values),
+    )
+
+    class Process:
+        pass
+
+    real_popen = subprocess.Popen
+    monkeypatch.setattr(copied_gateway.subprocess, "Popen", lambda *_args, **_kwargs: Process())
+    monkeypatch.setattr(
+        copied_gateway, "_wait_ack",
+        lambda _path, _packet, status: (
+            events.append(status)
+            or {"status": status, "packet_sha256": packet["content_address"]["digest"],
+                "transaction_sha256": "a" * 64, "destroy_authority": False,
+                "etag": f"{status}-etag", "version_id": f"{status}-version"}
+        ),
+    )
+
+    def fake_run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        if "create" in command:
+            events.append("CREATE")
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps({"success": True, "new_contract": 778899,
+                                        "instance_api_key": "1" * 64}), ""
+            )
+        if "show" in command:
+            return subprocess.CompletedProcess(
+                command, 0,
+                json.dumps([{"id": 778899, "machine_id": 771133,
+                             "container_id": "future-container-abc",
+                             "label": packet["contract"]["launch_label"],
+                             "actual_status": "running"}]), "",
+            )
+        if "copy" in command:
+            events.append("START" if "pg1-native-start-lease.json" in command[-2]
+                          else "HANDOFF")
+            return subprocess.CompletedProcess(command, 0, "{}", "")
+        raise AssertionError(command)
+
+    monkeypatch.setattr(copied_gateway, "_run", fake_run)
+    monkeypatch.setattr(
+        copied_gateway, "_publish_stop_context",
+        lambda *_args: _stop_context(capsule, instance_id=778899),
+    )
+    monkeypatch.setattr(
+        copied_gateway, "_materialize_handoff",
+        lambda *_args: ({Path("/run/parallax/fixed"): tmp_path / "fixed"},
+                        {"schema": "offline-layout"}),
+    )
+    monkeypatch.setattr(copied_gateway, "_copy_all", lambda *_args: events.append("HANDOFF"))
+    launched = copied_gateway.launch(capsule, packet, authorization)
+    assert launched["science_released"] is True
+    assert events.index("PRELAUNCH_CLEANUP_ARMED") < events.index("CREATE")
+    assert events.index("CREATE") < events.index("INSTANCE_BOUND_DEADMAN_ARMED")
+    assert events.index("INSTANCE_BOUND_DEADMAN_ARMED") < events.index("START")
+    assert transactions[-1]["status"] == "SCIENCE_START_LEASE_PUBLISHED"
+    monkeypatch.setattr(copied_gateway.subprocess, "Popen", real_popen)
+
+    idle_spec = importlib.util.spec_from_file_location(
+        "pg1_native_idle_bootstrap_exact_copy", copied["idle"]
+    )
+    assert idle_spec is not None and idle_spec.loader is not None
+    copied_idle = importlib.util.module_from_spec(idle_spec); idle_spec.loader.exec_module(copied_idle)
+    pointer = tmp_path / "idle-pointer.json"
+    monkeypatch.setattr(copied_idle, "POINTER", pointer)
+    idle_calls: list[tuple[str, str, int]] = []
+    monkeypatch.setattr(
+        copied_idle, "run",
+        lambda packet_sha256, attempt_run_id, maximum_seconds: (
+            idle_calls.append((packet_sha256, attempt_run_id, maximum_seconds)) or 0
+        ),
+    )
+    assert copied_idle.main(
+        ["--idle-prestart", "--packet-sha256", packet["content_address"]["digest"],
+         "--attempt-run-id", "exact-copied-launch-chain-v1", "--maximum-seconds", "120"]
+    ) == 0
+    assert json.loads(pointer.read_text())["science_released"] is False
+    assert idle_calls == [(packet["content_address"]["digest"],
+                           "exact-copied-launch-chain-v1", 120)]
+
+    mechanical, root, _ = _run_mechanical(
+        tmp_path, attempt_id="exact-copied-launch-chain-mechanical-v1"
+    )
+    assert mechanical.returncode == 0, mechanical.stderr
+    result = json.loads((root / "rehearsal-result.json").read_text())
+    assert "MECHANICAL_REBASED_PRODUCTION_ARGV_EXECUTED" in result["bootstrap_trace"]
+    gateway_source = copied["gateway"].read_text()
+    assert "--mechanical" not in gateway_source and "fake_provider" not in gateway_source
+
+
+@pytest.mark.parametrize(
+    "failure",
+    ("create_response_loss", "label_ambiguity", "label_absence", "context_bind",
+     "mount_handoff", "bound_deadman_ack", "start_lease_publish"),
+)
+def test_gateway_post_create_failure_matrix_never_releases_science_or_orphans(
+    failure: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule(f"gateway-failure-{failure}-v1")
+    packet = _gateway_packet(capsule)
+    authorization = _gateway_authorization(capsule, packet)
+    transactions: list[dict[str, Any]] = []
+    cleanup: list[int] = []
+    deadman_started: list[bool] = []
+    monkeypatch.setattr(launch_gateway, "consume_launch_authorization", lambda *_args: {})
+    monkeypatch.setattr(launch_gateway, "fixed_env", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(
+        launch_gateway, "_transaction",
+        lambda _packet, **values: (transactions.append(values) or values),
+    )
+
+    class Process:
+        pass
+
+    monkeypatch.setattr(
+        launch_gateway.subprocess, "Popen",
+        lambda *_args, **_kwargs: (deadman_started.append(True) or Process()),
+    )
+    ack_calls = 0
+
+    def wait_ack(_path: Path, _packet: dict[str, Any], *, status: str) -> dict[str, Any]:
+        nonlocal ack_calls
+        ack_calls += 1
+        if failure == "bound_deadman_ack" and ack_calls == 2:
+            raise launch_gateway.LaunchGatewayError("planted bound ACK failure")
+        return {"status": status, "packet_sha256": packet["content_address"]["digest"],
+                "transaction_sha256": "a" * 64, "destroy_authority": False,
+                "etag": "ack-etag", "version_id": "ack-version"}
+
+    monkeypatch.setattr(launch_gateway, "_wait_ack", wait_ack)
+
+    def run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        if "create" in command:
+            if failure in {"create_response_loss", "label_ambiguity", "label_absence"}:
+                return subprocess.CompletedProcess(command, 0, "{lost-response", "")
+            return subprocess.CompletedProcess(
+                command, 0, json.dumps({"success": True, "new_contract": 778899,
+                                        "instance_api_key": "1" * 64}), ""
+            )
+        if "show" in command:
+            return subprocess.CompletedProcess(
+                command, 0,
+                json.dumps([{"id": 778899, "machine_id": 771133,
+                             "container_id": "future-container-abc",
+                             "label": packet["contract"]["launch_label"],
+                             "actual_status": "running"}]), "",
+            )
+        if "copy" in command:
+            return subprocess.CompletedProcess(
+                command, 1 if failure == "start_lease_publish" else 0, "{}", ""
+            )
+        raise AssertionError(command)
+
+    monkeypatch.setattr(launch_gateway, "_run", run)
+    if failure == "label_ambiguity":
+        monkeypatch.setattr(
+            launch_gateway, "_discover",
+            lambda _packet: (_ for _ in ()).throw(
+                launch_gateway.LaunchGatewayError("planted ambiguous label")
+            ),
+        )
+    elif failure == "label_absence":
+        monkeypatch.setattr(launch_gateway, "_discover", lambda _packet: None)
+    elif failure == "create_response_loss":
+        monkeypatch.setattr(launch_gateway, "_discover", lambda _packet: 778899)
+    monkeypatch.setattr(
+        launch_gateway, "_publish_stop_context",
+        lambda *_args: (
+            (_ for _ in ()).throw(launch_gateway.LaunchGatewayError("planted context bind"))
+            if failure == "context_bind" else _stop_context(capsule, instance_id=778899)
+        ),
+    )
+    monkeypatch.setattr(
+        launch_gateway, "_materialize_handoff",
+        lambda *_args: ({Path("/run/parallax/fixed"): tmp_path / "fixed"},
+                        {"schema": "offline-layout"}),
+    )
+    monkeypatch.setattr(
+        launch_gateway, "_copy_all",
+        lambda *_args: (
+            (_ for _ in ()).throw(launch_gateway.LaunchGatewayError("planted handoff"))
+            if failure == "mount_handoff" else None
+        ),
+    )
+    monkeypatch.setattr(
+        launch_gateway, "_cleanup",
+        lambda instance_id, *_args, **_kwargs: (
+            cleanup.append(instance_id)
+            or {"status": "ORPHAN_STOPPED_SCIENCE_NEVER_RELEASED",
+                "science_released": False}
+        ),
+    )
+    with pytest.raises((launch_gateway.LaunchGatewayError, json.JSONDecodeError)):
+        launch_gateway.launch(capsule, packet, authorization)
+    assert deadman_started == [True]
+    assert all(row.get("science_released") is False for row in transactions)
+    if failure in {"create_response_loss", "context_bind", "mount_handoff",
+                   "bound_deadman_ack", "start_lease_publish"}:
+        assert cleanup == [778899]
+    else:
+        assert cleanup == []
+
+
+def test_gateway_cleanup_retries_stop_to_three_terminal_observations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("gateway-stop-cleanup-v1")
+    packet = _gateway_packet(capsule)
+    states = iter(("running", "stopped", "stopped", "stopped"))
+    calls: list[str] = []
+
+    def run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        if "stop" in command:
+            calls.append("STOP"); return subprocess.CompletedProcess(command, 0, "{}", "")
+        state = next(states); calls.append(f"SHOW:{state}")
+        return subprocess.CompletedProcess(
+            command, 0, json.dumps([{"id": 778899, "actual_status": state}]), ""
+        )
+
+    monkeypatch.setattr(launch_gateway, "_run", run)
+    monkeypatch.setattr(launch_gateway, "_aws_put", lambda **_kwargs: {})
+    monkeypatch.setattr(launch_gateway.time, "sleep", lambda _seconds: None)
+    receipt = launch_gateway._cleanup(778899, packet, failure="PLANTED")
+    assert receipt["status"] == "ORPHAN_STOPPED_SCIENCE_NEVER_RELEASED"
+    assert receipt["consecutive_terminal_observations"] == 3
+    assert receipt["science_released"] is False
+    assert calls.count("STOP") == 4
+
+
+def test_gateway_failure_after_start_release_can_only_stop_and_preserve_scratch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("gateway-post-start-stop-only-v1")
+    packet = _gateway_packet(capsule)
+    publications: list[str] = []
+    monkeypatch.setattr(
+        launch_gateway, "_run",
+        lambda command, **_kwargs: subprocess.CompletedProcess(
+            command, 0,
+            "{}" if "stop" in command else json.dumps(
+                [{"id": 778899, "actual_status": "running"}]
+            ), "",
+        ),
+    )
+    monkeypatch.setattr(launch_gateway.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        launch_gateway, "_aws_put",
+        lambda *, key, **_kwargs: (publications.append(key) or {}),
+    )
+    receipt = launch_gateway._cleanup(
+        778899, packet, failure="PLANTED_AFTER_START_RELEASE",
+        science_released=True,
+    )
+    assert receipt["status"] == "RELEASED_WORKER_STOP_UNCONFIRMED_SCRATCH_PRESERVED"
+    assert receipt["science_released"] is True
+    assert receipt["destroy_gate"] is None
+    assert len(publications) == 1
+    assert "/gateway-cleanup/" in publications[0]
+    assert all("/destroy-requests/" not in key for key in publications)
+
+
+def test_idle_bootstrap_validates_bound_materialization_and_fails_before_science(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("idle-bound-materialization-v1")
+    packet = _gateway_packet(capsule)
+    root = tmp_path / "worker"
+    source_root = root / "opt/parallax/image/source"
+    runtime_bytes = {
+        "aws_config": b"[profile fuelos]\nregion=us-east-1\n",
+        "aws_credentials": b"[fuelos]\ncredential_process=offline-fixture\n",
+        "vast_api_key": b"1" * 64 + b"\n",
+        "runtime_image": (capsule["contract"]["production_runtime"]["image"] + "\n").encode(),
+    }
+    context = _stop_context(capsule, instance_id=778899)
+    for label, data in runtime_bytes.items():
+        context["contract"]["runtime_receipts"][label]["sha256"] = hashlib.sha256(data).hexdigest()
+    context["content_address"]["digest"] = capsule_module.content_sha256(context["contract"])
+    entry = launch_gateway.production_entry_contract(capsule)
+    arm = {"schema": "pg1-native-instance-bound-deadman-ack/v1",
+           "status": "INSTANCE_BOUND_DEADMAN_ARMED",
+           "packet_sha256": packet["content_address"]["digest"],
+           "capsule_sha256": capsule["content_address"]["digest"],
+           "attempt_run_id": "idle-bound-materialization-v1", "instance_id": 778899,
+           "offer_id": 424242, "machine_id": 771133,
+           "container_id": "future-container-abc",
+           "stop_context_sha256": context["content_address"]["digest"],
+           "transaction_sha256": "a" * 64, "science_released": False,
+           "destroy_authority": False, "etag": "ack-etag", "version_id": "ack-version"}
+    path_values: dict[str, tuple[Path, bytes]] = {
+        "CAPSULE": (root / "run/parallax/pg1-execution-capsule.json",
+                    capsule_module.canonical_bytes(capsule)),
+        "STOP_CONTEXT": (root / "run/parallax/pg1-native-stop-context.json",
+                         capsule_module.canonical_bytes(context)),
+        "ENTRY_CONTRACT": (root / "run/parallax/pg1-native-entry-contract.json",
+                           capsule_module.canonical_bytes(entry)),
+        "EXTERNAL_ARM": (root / "run/parallax/pg1-external-deadman-arm.json",
+                         capsule_module.canonical_bytes(arm)),
+        "AWS_CONFIG": (root / "run/parallax/aws/config", runtime_bytes["aws_config"]),
+        "AWS_CREDENTIALS": (root / "run/parallax/aws/credentials",
+                            runtime_bytes["aws_credentials"]),
+        "VAST_KEY": (root / "run/secrets/pg1-native-vast-api-key",
+                     runtime_bytes["vast_api_key"]),
+        "RUNTIME_RECEIPT": (root / "run/parallax/runtime-image-digest",
+                            runtime_bytes["runtime_image"]),
+    }
+    mounts: dict[str, Any] = {}
+    for constant, (path, data) in path_values.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data); os.chmod(path, 0o400)
+        monkeypatch.setattr(idle_bootstrap, constant, path)
+        mounts[str(path)] = {"mode": "0400", "sha256": hashlib.sha256(data).hexdigest(),
+                             "bytes": len(data)}
+    for relative_text, expected in capsule["contract"]["runtime_wiring"].items():
+        target = source_root / relative_text
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative_text, target)
+        assert capsule_module.sha256_file(target) == expected
+    monkeypatch.setattr(idle_bootstrap, "SOURCE_ROOT", source_root)
+    monkeypatch.setattr(idle_bootstrap, "PRODUCTION_ENTRY", capsule_module.PRODUCTION_ENTRY_PATH)
+    layout_path = root / "run/parallax/pg1-native-handoff-layout.json"
+    layout = {"schema": "pg1-native-bound-handoff-layout/v1",
+              "packet_sha256": packet["content_address"]["digest"],
+              "capsule_sha256": capsule["content_address"]["digest"],
+              "instance_id": 778899,
+              "source_bundle": packet["contract"]["frozen_inputs"]["source_bundle"],
+              "source_runtime_sha256": capsule["contract"]["runtime_wiring"],
+              "mounts": mounts, "science_released": False}
+    layout_path.write_bytes(capsule_module.canonical_bytes(layout)); os.chmod(layout_path, 0o400)
+    monkeypatch.setattr(idle_bootstrap, "LAYOUT_RECEIPT", layout_path)
+    start_path = root / "run/parallax/pg1-native-start-lease.json"
+    start = {"schema": "pg1-native-bound-start-lease/v1",
+             "status": "BOUND_LAYOUT_DEADMAN_ACKED_START_RELEASED",
+             "packet_sha256": packet["content_address"]["digest"],
+             "capsule_sha256": capsule["content_address"]["digest"],
+             "attempt_run_id": "idle-bound-materialization-v1", "instance_id": 778899,
+             "stop_context_sha256": context["content_address"]["digest"],
+             "deadman_ack_sha256": hashlib.sha256(capsule_module.canonical_bytes(arm)).hexdigest(),
+             "handoff_layout_sha256": hashlib.sha256(capsule_module.canonical_bytes(layout)).hexdigest(),
+             "not_after_unix": time.time() + 30, "science_released": True}
+    start_path.write_bytes(capsule_module.canonical_bytes(start)); os.chmod(start_path, 0o400)
+    monkeypatch.setattr(idle_bootstrap, "START_LEASE", start_path)
+    command = idle_bootstrap.validate_and_command(
+        packet_sha256=packet["content_address"]["digest"],
+        attempt_run_id="idle-bound-materialization-v1",
+    )
+    assert command[-len(capsule["contract"]["entrypoints"]["production_argv"]):] == (
+        capsule["contract"]["entrypoints"]["production_argv"]
+    )
+    os.chmod(path_values["AWS_CREDENTIALS"][0], 0o600)
+    with pytest.raises(idle_bootstrap.IdleBootstrapError, match="handoff file changed"):
+        idle_bootstrap.validate_and_command(
+            packet_sha256=packet["content_address"]["digest"],
+            attempt_run_id="idle-bound-materialization-v1",
+        )
 
 
 def test_external_control_deadman_resets_three_observations_and_uses_no_worker_runtime(
@@ -1420,57 +1914,174 @@ def test_external_control_deadman_resets_three_observations_and_uses_no_worker_r
 ) -> None:
     capsule = _capsule("external-control-common-mode-v1")
     transaction = tmp_path / "transaction.json"
-    transaction.write_text(
-        json.dumps(
-            {
-                "schema": "pg1-native-worker-launch-transaction/v1",
-                "sequence": 2,
-                "capsule_sha256": capsule["content_address"]["digest"],
-                "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
-                "instance_id": 778899,
-                "status": "WORKER_CREATED_DEADMAN_BOUND",
-                "wall_time_unix": 0,
-            }
-        ),
-        encoding="utf-8",
-    )
+    packet = _gateway_packet(capsule)
+    transaction_value = {
+        "schema": "pg1-native-worker-launch-transaction/v2", "sequence": 5,
+        "packet_sha256": packet["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "offer_id": packet["contract"]["offer_id"],
+        "launch_label": packet["contract"]["launch_label"], "instance_id": 778899,
+        "status": "ORPHAN_DISCOVERED_BY_EXACT_LABEL", "science_released": False,
+        "wall_time_unix": 0,
+    }
+    transaction.write_text(json.dumps(transaction_value), encoding="utf-8")
     os.chmod(transaction, 0o400)
-    monkeypatch.setattr(control_deadman, "arm", lambda *_args: _gateway_arm(capsule))
-    monkeypatch.setattr(control_deadman, "_probe_s3", lambda _key: None)
     monkeypatch.setattr(control_deadman, "_api_key", lambda: "control-plane-key")
     monkeypatch.setattr(control_deadman.time, "sleep", lambda _seconds: None)
-    stop_intents: list[tuple[int, str | None]] = []
     monkeypatch.setattr(
-        control_deadman, "persist_stop_intent",
-        lambda _capsule, _instance, sequence, prior_etag: (
-            stop_intents.append((sequence, prior_etag))
-            or {"etag": f"intent-etag-{sequence}"}
-        ),
+        control_deadman, "_persist_event", lambda *_args, **_kwargs: {}
     )
     states = iter(("stopped", "running", "stopped", "stopped", "stopped"))
     stop_calls: list[list[str]] = []
-
-    def run(command: list[str]) -> subprocess.CompletedProcess[str]:
-        if command[1] == "show":
-            state = next(states)
-            return subprocess.CompletedProcess(
-                command, 0,
-                json.dumps([{"id": 778899, "actual_status": state}]), "",
-            )
-        assert command[1] == "stop"
-        stop_calls.append(command)
-        return subprocess.CompletedProcess(command, 0, "{}", "")
-
-    monkeypatch.setattr(control_deadman, "_run", run)
-    result = control_deadman.run(capsule, transaction)
+    monkeypatch.setattr(
+        control_deadman, "_observe",
+        lambda *_args: (next(states), {"id": 778899}),
+    )
+    monkeypatch.setattr(
+        control_deadman, "_run",
+        lambda command, **_kwargs: (
+            stop_calls.append(command) or subprocess.CompletedProcess(command, 0, "{}", "")
+        ),
+    )
+    monkeypatch.setattr(control_deadman, "_rest_mutation", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(
+        control_deadman, "_terminal_receipt",
+        lambda _transaction, **values: {
+            "receipt_durable": True,
+            "consecutive_terminal_observations": values["observations"],
+            **values,
+        },
+    )
+    result = control_deadman.supervise_action(
+        capsule, transaction_value, action="stop", destroy_gate=None
+    )
     assert result["consecutive_terminal_observations"] == 3
-    assert len(stop_calls) == 1
-    assert stop_intents == [(1, None)]
-    assert all("control-plane-key" in command for command in stop_calls)
+    assert stop_calls
+    assert all("control-plane-key" not in command for command in stop_calls)
     source = (ROOT / capsule_module.CONTROL_DEADMAN_PATH).read_text(encoding="utf-8")
     assert "pg1_native_provider" not in source
     assert "/run/secrets/pg1-native-vast-api-key" not in source
     assert "/run/secrets/pg1-native-control-plane-vast-api-key" in source
+
+
+def test_external_control_deadman_stops_stale_science_worker_start_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("external-control-stale-worker-start-v1")
+    packet = _gateway_packet(capsule)
+    transaction_value = {
+        "schema": "pg1-native-worker-launch-transaction/v2", "sequence": 7,
+        "packet_sha256": packet["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "offer_id": packet["contract"]["offer_id"],
+        "launch_label": packet["contract"]["launch_label"], "instance_id": 778899,
+        "machine_id": 771133, "container_id": "future-container-abc",
+        "status": "SCIENCE_START_LEASE_PUBLISHED", "science_released": True,
+        "wall_time_unix": 1,
+    }
+    transaction = tmp_path / "transaction.json"
+    transaction.write_bytes(capsule_module.canonical_bytes(transaction_value))
+    os.chmod(transaction, 0o400)
+    actions: list[tuple[str, str | None]] = []
+    monkeypatch.setattr(control_deadman, "arm", lambda *_args: {})
+    monkeypatch.setattr(control_deadman, "_api_key", lambda: "control-plane-key")
+    monkeypatch.setattr(control_deadman, "_probe_record", lambda _key: None)
+    monkeypatch.setattr(control_deadman.time, "time", lambda: 100.0)
+    monkeypatch.setattr(
+        control_deadman, "supervise_action",
+        lambda _capsule, _transaction, *, action, destroy_gate: (
+            actions.append((action, destroy_gate))
+            or {"status": "TERMINAL_STOPPED_PRESERVED", "receipt_durable": True}
+        ),
+    )
+    result = control_deadman.run(capsule, transaction)
+    assert result == {"status": "TERMINAL_STOPPED_PRESERVED", "receipt_durable": True}
+    assert actions == [("stop", None)]
+
+
+def test_external_control_deadman_gated_destroy_survives_error_and_proves_absence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("external-control-destroy-gate-v1")
+    packet = _gateway_packet(capsule)
+    transaction = {
+        "schema": "pg1-native-worker-launch-transaction/v2", "sequence": 8,
+        "packet_sha256": packet["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "offer_id": packet["contract"]["offer_id"],
+        "launch_label": packet["contract"]["launch_label"], "instance_id": 778899,
+        "status": "SCIENCE_START_LEASE_PUBLISHED", "science_released": True,
+        "wall_time_unix": 1,
+    }
+    request = {
+        "schema": "pg1-native-external-destroy-request/v1",
+        "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
+        "capsule_sha256": transaction["capsule_sha256"],
+        "attempt_run_id": transaction["attempt_run_id"],
+        "instance_id": 778899, "destroy_gate": "COMPLETE_ARTIFACT_DURABILITY",
+        "teardown_authorized": True, "science_released": True,
+        "evidence_sha256": "9" * 64,
+    }
+    assert control_deadman._validate_destroy_request(request, transaction) == (
+        "COMPLETE_ARTIFACT_DURABILITY"
+    )
+    events: list[tuple[str, dict[str, Any]]] = []
+    puts: list[tuple[str, dict[str, Any]]] = []
+    cli: list[list[str]] = []
+    rest: list[tuple[int, str]] = []
+    observations = iter(("ERROR", "running", None, None, None))
+
+    def observe(*_args: Any) -> tuple[str | None, dict[str, Any] | None]:
+        state = next(observations)
+        if state == "ERROR":
+            raise control_deadman.ControlDeadmanError("planted control read failure")
+        return state, None if state is None else {"id": 778899}
+
+    monkeypatch.setattr(control_deadman, "_api_key", lambda: "control-plane-key")
+    monkeypatch.setattr(control_deadman, "_observe", observe)
+    monkeypatch.setattr(control_deadman.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        control_deadman, "_persist_event",
+        lambda _transaction, *, kind, sequence, payload: (
+            events.append((kind, payload)) or {"sequence": sequence}
+        ),
+    )
+    monkeypatch.setattr(
+        control_deadman, "_run",
+        lambda command, **_kwargs: (
+            cli.append(command) or subprocess.CompletedProcess(command, 1, "", "planted")
+        ),
+    )
+    monkeypatch.setattr(
+        control_deadman, "_rest_mutation",
+        lambda instance_id, _key, *, action: (
+            rest.append((instance_id, action)) or {"http_status": 200}
+        ),
+    )
+    monkeypatch.setattr(
+        control_deadman, "_put",
+        lambda *, key, payload, **_kwargs: (
+            puts.append((key, copy.deepcopy(payload)))
+            or {"etag": f"etag-{len(puts)}", "version_id": f"version-{len(puts)}"}
+        ),
+    )
+    result = control_deadman.supervise_action(
+        capsule, transaction, action="destroy",
+        destroy_gate="COMPLETE_ARTIFACT_DURABILITY",
+    )
+    assert result["status"] == "TERMINAL_DESTROYED_DURABLE"
+    assert result["receipt_durable"] is True
+    assert result["consecutive_absences"] == 3
+    assert result["errors"] > 1
+    assert cli and rest
+    assert all("control-plane-key" not in command for command in cli)
+    assert all(action == "destroy" for _instance_id, action in rest)
+    assert any(kind == "error" and payload["process_continues"] for kind, payload in events)
+    assert puts[-1][1]["state"] == "TERMINAL_DESTROYED_DURABLE"
+    assert result["lifecycle_event_sha256"] == control_deadman.digest(puts[-1][1])
 
 
 def test_lifecycle_multiprocess_lost_update_replay_and_terminal_absorption(
@@ -1573,7 +2184,7 @@ def test_s3_conditions_conflict_reconcile_retry_and_terminal_no_regression(
         terminal_path, context, "FAILURE_STOP_REQUIRED",
         reason="FAIL", expected_sequence=1,
     )
-    terminal = lifecycle_module.transition(
+    forked_terminal = lifecycle_module.transition(
         terminal_path, context, "TERMINAL_STOPPED_PRESERVED",
         reason="STOPPED", expected_sequence=failed["sequence"],
         terminal_receipt={
@@ -1581,11 +2192,26 @@ def test_s3_conditions_conflict_reconcile_retry_and_terminal_no_regression(
             "consecutive_terminal_observations": 3,
         },
     )
+    forked_payload = {**durable_payload, "sequence": 4,
+                      "local_sequence": forked_terminal["sequence"],
+                      "local_lifecycle_sha256": forked_terminal["self_sha256"],
+                      "local_lifecycle": forked_terminal,
+                      "status": forked_terminal["state"]}
+    with pytest.raises(deployment.DeploymentError, match="does not prove loser ancestry"):
+        deployment._reconcile_lease_conflict(context, running, forked_payload)
+    failed_descendant = lifecycle_module.transition(
+        local_path, context, "FAILURE_STOP_REQUIRED", reason="FAIL", expected_sequence=2
+    )
+    terminal = lifecycle_module.transition(
+        local_path, context, "TERMINAL_STOPPED_PRESERVED", reason="STOPPED",
+        expected_sequence=failed_descendant["sequence"],
+        terminal_receipt={"receipt_durable": True, "terminal_state": "stopped",
+                          "consecutive_terminal_observations": 3},
+    )
     terminal_payload = {**durable_payload, "sequence": 4,
                         "local_sequence": terminal["sequence"],
                         "local_lifecycle_sha256": terminal["self_sha256"],
-                        "local_lifecycle": terminal,
-                        "status": terminal["state"]}
+                        "local_lifecycle": terminal, "status": terminal["state"]}
     assert deployment._reconcile_lease_conflict(
         context, running, terminal_payload
     ) == terminal
@@ -1623,17 +2249,15 @@ def test_s3_conditions_conflict_reconcile_retry_and_terminal_no_regression(
     assert published["sequence"] == 3
     assert puts[0][puts[0].index("--if-match") + 1] == "arm-etag"
     assert puts[1][puts[1].index("--if-match") + 1] == "durable-etag"
-    body = tmp_path / "body.json"
-    body.write_text("{}", encoding="utf-8")
-    assert "--if-none-match" in control_deadman.arm_command(
-        capsule, body, prior_etag=None
-    )
-    assert "--if-match" in control_deadman.arm_command(
-        capsule, body, prior_etag="prior-etag"
-    )
+    assert lifecycle_module.s3_put_cas_flags(prior_etag=None) == [
+        "--if-none-match", "*"
+    ]
+    assert lifecycle_module.s3_put_cas_flags(prior_etag="prior-etag") == [
+        "--if-match", "prior-etag"
+    ]
 
 
-def test_backend_verified_destroy_advances_shared_destroyed_lifecycle(
+def test_backend_emits_only_durable_external_destroy_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     capsule = _capsule("backend-destroyed-lifecycle-v1")
@@ -1642,19 +2266,11 @@ def test_backend_verified_destroy_advances_shared_destroyed_lifecycle(
     lifecycle_module.transition(
         lifecycle_path, context, "ARMED", reason="ARMED", expected_sequence=0
     )
+    lifecycle_module.transition(
+        lifecycle_path, context, "RUNNING_HEARTBEAT", reason="RUNNING",
+        expected_sequence=1,
+    )
     monkeypatch.setattr(backend_module, "LIFECYCLE_PATH", lifecycle_path)
-    monkeypatch.setattr(backend_module, "load_vast_key", lambda _context: "scoped")
-    monkeypatch.setattr(
-        backend_module, "run_vast_mutation",
-        lambda _command: {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0},
-    )
-    monkeypatch.setattr(
-        backend_module, "wait_vast_terminal",
-        lambda *_args, **_kwargs: {
-            "id": context["contract"]["instance_id"], "state": "destroyed",
-            "consecutive_absences": 3,
-        },
-    )
     evidence = {
         "schema": backend_module.TEARDOWN_SCHEMA,
         "status": "FINAL_DURABILITY_RECEIPT_DOWNLOADED_VERIFIED_FOR_TEARDOWN",
@@ -1668,12 +2284,21 @@ def test_backend_verified_destroy_advances_shared_destroyed_lifecycle(
     backend = backend_module.ProductionBackend(
         capsule=capsule, instance_id=context["contract"]["instance_id"], context=context
     )
+    monkeypatch.setattr(
+        backend, "_run_json",
+        lambda command: {
+            "ChecksumSHA256": command[command.index("--checksum-sha256") + 1],
+            "ServerSideEncryption": "AES256", "VersionId": "request-version",
+            "ETag": "request-etag",
+        },
+    )
     result = backend.request_destroy(evidence=evidence)
-    assert result["consecutive_absences"] == 3
-    destroyed = lifecycle_module.read(lifecycle_path, context)
-    assert destroyed is not None
-    assert destroyed["state"] == "TERMINAL_DESTROYED_DURABLE"
-    assert destroyed["terminal_receipt_sha256"] == lifecycle_module.digest(result)
+    assert result["status"] == "DURABLE_EXTERNAL_DESTROY_REQUEST"
+    assert result["worker_provider_mutations"] == 0
+    assert result["worker_absence_polls"] == 0
+    assert lifecycle_module.read(lifecycle_path, context)["state"] == "RUNNING_HEARTBEAT"
+    source = inspect.getsource(backend_module.ProductionBackend.request_destroy)
+    assert "vast_destroy" not in source and "wait_vast_terminal" not in source
 
 
 def test_external_deadman_cli_failures_add_rest_and_never_exit_unverified(

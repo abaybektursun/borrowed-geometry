@@ -28,7 +28,6 @@ from .pg1_native_provider import (
     run_json,
     run_vast_mutation,
     validate_stop_context,
-    vast_destroy_command,
     vast_show_command,
     vast_stop_command,
     wait_vast_terminal,
@@ -544,9 +543,6 @@ class ProductionBackend:
     def stop_command(self, api_key: str) -> list[str]:
         return vast_stop_command(self.instance_id, api_key)
 
-    def destroy_command(self, api_key: str) -> list[str]:
-        return vast_destroy_command(self.instance_id, api_key)
-
     @staticmethod
     def _run_json(command: list[str]) -> dict[str, Any]:
         return run_json(command)
@@ -624,37 +620,55 @@ class ProductionBackend:
 
     def request_destroy(self, *, evidence: dict[str, Any]) -> dict[str, Any]:
         destroy_gate = validate_destroy_evidence(evidence, self.capsule)
-        lifecycle_path = LIFECYCLE_PATH
-        prior_lifecycle = lifecycle.read(lifecycle_path, self.context)
-        if prior_lifecycle is None:
+        prior_lifecycle = lifecycle.read(LIFECYCLE_PATH, self.context)
+        if prior_lifecycle is None or prior_lifecycle["state"] not in {
+            "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED", "TERMINAL_STOPPED_PRESERVED"
+        }:
             raise CapsuleError("destroy requires the shared armed lifecycle")
-        api_key = load_vast_key(self.context)
-        mutation = run_vast_mutation(self.destroy_command(api_key))
-        terminal = wait_vast_terminal(
-            self.context, api_key, terminal_state="destroyed"
-        )
-        result = {
-            "status": "DESTROY_VERIFIED_TERMINAL_AFTER_COMPLETE_DURABILITY",
+        capsule_sha = self.capsule["content_address"]["digest"]
+        attempt = self.capsule["contract"]["attempt_identity"]["attempt_run_id"]
+        request = {
+            "schema": "pg1-native-external-destroy-request/v1",
+            "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
             "capsule_sha256": self.capsule["content_address"]["digest"],
-            "attempt_run_id": self.capsule["contract"]["attempt_identity"]["attempt_run_id"],
+            "attempt_run_id": attempt,
             "instance_id": self.instance_id,
-            "mutation_exit_code": mutation["exit_code"],
-            "terminal_state": terminal["state"],
-            "consecutive_absences": terminal["consecutive_absences"],
             "destroy_gate": destroy_gate,
-            "final_durability_receipt_sha256": content_sha256(evidence),
+            "evidence_sha256": content_sha256(evidence),
+            "teardown_authorized": True,
+            "science_released": destroy_gate == "COMPLETE_ARTIFACT_DURABILITY",
+            "worker_provider_mutations": 0,
+            "worker_absence_polls": 0,
         }
-        try:
-            lifecycle.transition(
-                lifecycle_path,
-                self.context,
-                "TERMINAL_DESTROYED_DURABLE",
-                reason="BACKEND_DESTROY_VERIFIED_AFTER_DURABILITY_GATE",
-                expected_sequence=int(prior_lifecycle["sequence"]),
-                terminal_receipt=result,
-            )
-        except lifecycle.LifecycleCASFailure as error:
-            current = lifecycle.read(lifecycle_path, self.context)
-            if current is None or current["state"] != "TERMINAL_DESTROYED_DURABLE":
-                raise CapsuleError("destroy lifecycle CAS failed after terminal proof") from error
-        return result
+        data = canonical_bytes(request)
+        checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+        key = f"{AUTHORIZATION_PREFIX}/destroy-requests/{capsule_sha}/{attempt}.json"
+        with tempfile.TemporaryDirectory(prefix="pg1-external-destroy-request-") as directory:
+            body = Path(directory) / "request.json"
+            body.write_bytes(data)
+            command = [
+                *_aws_prefix(), "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
+                "--key", key, "--body", str(body), "--if-none-match", "*",
+                "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum,
+                "--content-length", str(len(data)), "--content-type", "application/json",
+                "--server-side-encryption", "AES256", "--metadata", json.dumps(
+                    {"capsule-sha256": capsule_sha, "attempt-run-id": attempt,
+                     "instance-id": str(self.instance_id),
+                     "object-kind": "external-destroy-request"},
+                    sort_keys=True, separators=(",", ":")
+                ), "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            ]
+            response = self._run_json(command)
+        if (
+            response.get("ChecksumSHA256") != checksum
+            or response.get("ServerSideEncryption") != "AES256"
+            or not response.get("VersionId") or not response.get("ETag")
+        ):
+            raise CapsuleError("external destroy request durability unverified")
+        return {
+            **request,
+            "request_key": key,
+            "request_version_id": str(response["VersionId"]),
+            "request_etag": str(response["ETag"]),
+            "request_checksum_sha256": checksum,
+        }

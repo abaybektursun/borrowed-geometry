@@ -311,8 +311,10 @@ def finalize_attempt(
         )
         trace.append("DURABILITY_VERIFIED")
         destroy = backend.request_destroy(evidence=teardown_evidence)
-        if destroy.get("status") != (
-            "DESTROY_VERIFIED_TERMINAL_AFTER_COMPLETE_DURABILITY"
+        if (
+            destroy.get("status") != "DURABLE_EXTERNAL_DESTROY_REQUEST"
+            or destroy.get("worker_provider_mutations") != 0
+            or destroy.get("worker_absence_polls") != 0
         ):
             raise CapsuleError("native destroy receipt changed")
         trace.append("DESTROY_REQUESTED")

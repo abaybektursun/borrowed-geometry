@@ -20,6 +20,61 @@ class VastAdapterError(ValueError):
     """A Vast payload cannot be interpreted with the tracked interface."""
 
 
+def parse_create_response(payload: Any, *, offer_id: int) -> dict[str, Any]:
+    """Bind a successful create response without exposing its scoped secret."""
+
+    if isinstance(offer_id, bool) or not isinstance(offer_id, int) or offer_id <= 0:
+        raise VastAdapterError("Vast create offer identity is invalid")
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        raise VastAdapterError("Vast create response is not successful")
+    instance_id = payload.get("new_contract")
+    api_key = payload.get("instance_api_key")
+    if (
+        isinstance(instance_id, bool) or not isinstance(instance_id, int) or instance_id <= 0
+        or not isinstance(api_key, str) or len(api_key) != 64
+        or any(character not in "0123456789abcdef" for character in api_key)
+    ):
+        raise VastAdapterError("Vast create response lacks instance identity or scoped key")
+    return {"instance_id": instance_id, "offer_id": offer_id, "instance_api_key": api_key}
+
+
+def validate_created_binding(
+    payload: Any, *, instance_id: int, launch_label: str
+) -> dict[str, Any]:
+    """Validate the canonical post-create row used for worker handoff binding."""
+
+    row = select_instance(payload, instance_id)
+    if row is None:
+        raise VastAdapterError("created Vast instance is absent during binding")
+    machine_id = row.get("machine_id")
+    container_id = row.get("container_id")
+    if (
+        row.get("label") != launch_label
+        or isinstance(machine_id, bool) or not isinstance(machine_id, int) or machine_id <= 0
+        or not isinstance(container_id, str) or not container_id
+    ):
+        raise VastAdapterError("created Vast binding row changed")
+    normalized = normalize_current_row(row, instance_id=instance_id)
+    return {**normalized, "machine_id": machine_id, "container_id": container_id,
+            "launch_label": launch_label}
+
+
+def discover_created_by_label(
+    payload: Any, *, launch_label: str
+) -> dict[str, Any] | None:
+    """Recover an orphan identity after a lost create response using one label."""
+
+    rows = normalize_rows(payload)
+    matches = [row for row in rows if row.get("label") == launch_label]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise VastAdapterError("launch label maps to multiple Vast instances")
+    row = matches[0]
+    instance_id = _instance_id(row)
+    return {"instance_id": instance_id, "state": instance_state(row), "row": row}
+
+
 def _row_list(value: Any) -> tuple[list[dict[str, Any]], bool]:
     """Return normalized rows and whether the payload was a collection.
 

@@ -40,6 +40,8 @@ VAST_API_KEY_PATH = Path("/run/secrets/pg1-native-vast-api-key")
 RUNTIME_IMAGE_RECEIPT_PATH = Path("/run/parallax/runtime-image-digest")
 STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
 ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json")
+START_LEASE_RUNTIME_PATH = Path("/run/parallax/pg1-native-start-lease.json")
+HANDOFF_LAYOUT_RUNTIME_PATH = Path("/run/parallax/pg1-native-handoff-layout.json")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 CONTROL_PLANE_SOURCE_ROOT = Path("/opt/parallax/control/source")
@@ -122,9 +124,13 @@ DEPLOYMENT_PATH = Path("infra/vast/parallax/pg1_native_deployment.py")
 LIFECYCLE_PATH = Path("infra/vast/parallax/pg1_native_lifecycle.py")
 CONTROL_DEADMAN_PATH = Path("infra/vast/parallax/pg1_native_control_deadman.py")
 LAUNCH_GATEWAY_PATH = Path("infra/vast/parallax/pg1_native_launch_gateway.py")
+LAUNCH_PACKET_PATH = Path("infra/vast/parallax/pg1_native_launch_packet.py")
+IDLE_BOOTSTRAP_PATH = Path("infra/vast/parallax/pg1_native_idle_bootstrap.py")
 PRODUCTION_ENTRY_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / DEPLOYMENT_PATH
 CONTROL_DEADMAN_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / CONTROL_DEADMAN_PATH
 LAUNCH_GATEWAY_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_GATEWAY_PATH
+LAUNCH_PACKET_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_PACKET_PATH
+IDLE_BOOTSTRAP_IMAGE_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / IDLE_BOOTSTRAP_PATH
 
 NATIVE_BINDINGS = (
     (
@@ -190,6 +196,8 @@ RUNTIME_PATHS = (
     LIFECYCLE_PATH,
     CONTROL_DEADMAN_PATH,
     LAUNCH_GATEWAY_PATH,
+    LAUNCH_PACKET_PATH,
+    IDLE_BOOTSTRAP_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -450,6 +458,8 @@ def launch_gateway_argv(contract: dict[str, Any]) -> list[str]:
         "/run/parallax/control-plane/pg1-execution-capsule.json",
         "--packet",
         "/run/parallax/control-plane/pg1-future-launch-packet.json",
+        "--launch-authorization",
+        "/run/parallax/control-plane/pg1-launch-authorization.json",
     ]
 
 
@@ -802,12 +812,19 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "argv": launch_gateway_argv(contract),
                 "arms_deadman_before_worker_create": True,
                 "consumes_production_argv": True,
+                "packet_compiler_path": str(LAUNCH_PACKET_IMAGE_PATH),
+                "packet_compiler_sha256": wiring[str(LAUNCH_PACKET_PATH)],
+                "idle_bootstrap_path": str(IDLE_BOOTSTRAP_IMAGE_PATH),
+                "idle_bootstrap_sha256": wiring[str(IDLE_BOOTSTRAP_PATH)],
+                "create_bind_deadman_start_order": True,
+                "prelaunch_label_orphan_recovery": True,
             },
             "local_lifecycle": {
                 "path": str(LOCAL_LIFECYCLE_PATH),
                 "schema": "pg1-native-local-lifecycle/v2",
                 "version": 2,
                 "cas": "fcntl-lock-expected-sequence-atomic-replace-fsync",
+                "ancestry": "complete-bounded-self-digest-chain",
                 "states": [
                     "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
                     "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
@@ -851,6 +868,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "/run/parallax/runtime-image-digest": "0400",
                 "/run/parallax/pg1-external-deadman-arm.json": "0400",
                 "/run/parallax/pg1-native-entry-contract.json": "0400",
+                "/run/parallax/pg1-native-start-lease.json": "0400",
+                "/run/parallax/pg1-native-handoff-layout.json": "0400",
             },
         },
     }:
@@ -1296,12 +1315,19 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "argv": launch_gateway_argv({}),
                     "arms_deadman_before_worker_create": True,
                     "consumes_production_argv": True,
+                    "packet_compiler_path": str(LAUNCH_PACKET_IMAGE_PATH),
+                    "packet_compiler_sha256": runtime_wiring[str(LAUNCH_PACKET_PATH)],
+                    "idle_bootstrap_path": str(IDLE_BOOTSTRAP_IMAGE_PATH),
+                    "idle_bootstrap_sha256": runtime_wiring[str(IDLE_BOOTSTRAP_PATH)],
+                    "create_bind_deadman_start_order": True,
+                    "prelaunch_label_orphan_recovery": True,
                 },
                 "local_lifecycle": {
                     "path": str(LOCAL_LIFECYCLE_PATH),
                     "schema": "pg1-native-local-lifecycle/v2",
                     "version": 2,
                     "cas": "fcntl-lock-expected-sequence-atomic-replace-fsync",
+                    "ancestry": "complete-bounded-self-digest-chain",
                     "states": [
                         "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
                         "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
@@ -1345,6 +1371,8 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "/run/parallax/runtime-image-digest": "0400",
                     "/run/parallax/pg1-external-deadman-arm.json": "0400",
                     "/run/parallax/pg1-native-entry-contract.json": "0400",
+                    "/run/parallax/pg1-native-start-lease.json": "0400",
+                    "/run/parallax/pg1-native-handoff-layout.json": "0400",
                 },
             },
         },

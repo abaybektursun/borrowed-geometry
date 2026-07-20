@@ -29,6 +29,7 @@ STATES = (
 TERMINAL_STATES = frozenset(
     {"TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE"}
 )
+MAX_COMPLETE_ANCESTORS = 256
 TRANSITIONS = {
     None: frozenset({"ARMED", "FAILURE_STOP_REQUIRED"}),
     "ARMED": frozenset(
@@ -86,6 +87,18 @@ def validate(value: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
         or value.get("attempt_run_id") != attempt
         or value.get("instance_id") != instance
         or value.get("stop_context_sha256") != stop_context
+        or not isinstance(value.get("ancestor_sha256"), list)
+        or len(value["ancestor_sha256"]) != value["sequence"] - 1
+        or len(value["ancestor_sha256"]) > MAX_COMPLETE_ANCESTORS
+        or len(set(value["ancestor_sha256"])) != len(value["ancestor_sha256"])
+        or any(
+            not isinstance(item, str) or len(item) != 64
+            or any(character not in "0123456789abcdef" for character in item)
+            for item in value["ancestor_sha256"]
+        )
+        or value.get("previous_sha256")
+        != (None if value["sequence"] == 1 else value["ancestor_sha256"][-1])
+        or value.get("self_sha256") in value["ancestor_sha256"]
         or value.get("self_sha256")
         != digest({key: item for key, item in value.items() if key != "self_sha256"})
     ):
@@ -150,6 +163,8 @@ def transition(
             raise LifecycleCASFailure(f"forbidden lifecycle transition {prior_state!r}->{state}")
         if prior_state in TERMINAL_STATES and state == prior_state:
             return prior
+        if prior_sequence >= MAX_COMPLETE_ANCESTORS + 1:
+            raise LifecycleCASFailure("complete lifecycle ancestry bound exhausted")
         if state == "TERMINAL_STOPPED_PRESERVED" and (
             not isinstance(terminal_receipt, dict)
             or terminal_receipt.get("receipt_durable") is not True
@@ -176,6 +191,10 @@ def transition(
             "instance_id": instance,
             "stop_context_sha256": stop_context,
             "previous_sha256": None if prior is None else prior["self_sha256"],
+            "ancestor_sha256": (
+                [] if prior is None
+                else [*prior["ancestor_sha256"], prior["self_sha256"]]
+            ),
             "reason": reason,
             "wall_time_unix": time.time(),
             "terminal_receipt_sha256": (
@@ -193,7 +212,7 @@ def transition(
 
 
 def reconcile(local: dict[str, Any], durable: dict[str, Any]) -> dict[str, Any]:
-    """Select the monotonic winner or reject a same-sequence split brain."""
+    """Select only a winner whose complete digest ancestry proves the loser."""
 
     local_sequence = int(local["sequence"])
     durable_sequence = int(durable["sequence"])
@@ -204,9 +223,49 @@ def reconcile(local: dict[str, Any], durable: dict[str, Any]) -> dict[str, Any]:
     winner, loser = (
         (local, durable) if local_sequence > durable_sequence else (durable, local)
     )
+    loser_sequence = int(loser["sequence"])
+    winner_ancestors = winner.get("ancestor_sha256")
+    loser_ancestors = loser.get("ancestor_sha256")
+    if (
+        not isinstance(winner_ancestors, list)
+        or not isinstance(loser_ancestors, list)
+        or winner_ancestors[: len(loser_ancestors)] != loser_ancestors
+        or len(winner_ancestors) <= loser_sequence - 1
+        or winner_ancestors[loser_sequence - 1] != loser.get("self_sha256")
+    ):
+        raise LifecycleCASFailure("lifecycle winner does not prove loser ancestry")
     if loser.get("state") in TERMINAL_STATES and winner.get("state") != loser.get("state"):
         raise LifecycleCASFailure("durable reconciliation would regress terminal state")
     return winner
+
+
+def install_reconciled(
+    path: Path,
+    context: dict[str, Any],
+    *,
+    expected_local: dict[str, Any],
+    durable: dict[str, Any],
+) -> dict[str, Any]:
+    """Converge the local pointer to an ancestry-proven durable winner."""
+
+    lock_path = path.with_name(f".{path.name}.cas.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        current = read(path, context)
+        if current is None or current.get("self_sha256") != expected_local.get("self_sha256"):
+            raise LifecycleCASFailure("local lifecycle changed before reconciliation install")
+        validate(durable, context)
+        winner = reconcile(current, durable)
+        if winner.get("self_sha256") == durable.get("self_sha256"):
+            _atomic_replace(path, durable)
+        return winner
+    finally:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+        finally:
+            os.close(descriptor)
 
 
 def s3_put_cas_flags(*, prior_etag: str | None) -> list[str]:
