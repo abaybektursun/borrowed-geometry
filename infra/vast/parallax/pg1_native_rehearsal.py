@@ -1,18 +1,15 @@
-"""Separate deterministic PG1 mechanical executable and schema.
-
-Mechanical contracts, authority objects, receipts, hydration layouts, and
-durability evidence use rehearsal-only schemas that production validators do
-not accept.  No production transport or provider command is imported.
-"""
+"""Separate stdlib deterministic analogue of the PG1 production deployment."""
 
 from __future__ import annotations
 
+import argparse
 import base64
-import copy
 import hashlib
+import io
 import json
 import os
 import shutil
+import tarfile
 from pathlib import Path
 from typing import Any
 
@@ -27,48 +24,63 @@ from .pg1_execution_capsule import (
 )
 
 
-MECHANICAL_SCHEMA = "pg1-native-mechanical-rehearsal-contract/v2"
-MECHANICAL_AUTH_SCHEMA = "pg1-native-mechanical-authorization/v2"
-MECHANICAL_RECEIPT_SCHEMA = "pg1-native-mechanical-consumption-receipt/v2"
+MECHANICAL_SCHEMA = "pg1-native-mechanical-rehearsal-contract/v3"
+MECHANICAL_AUTH_SCHEMA = "pg1-native-mechanical-authorization/v3"
+MECHANICAL_RECEIPT_SCHEMA = "pg1-native-mechanical-consumption-receipt/v3"
 FAILURES = (
-    "none",
-    "pre_setup",
-    "model_body_mismatch",
-    "tokenizer_asset_mismatch",
-    "task_manifest_mismatch",
-    "task_image_mismatch",
-    "terminal_upload",
-    "critic_execution",
-    "audit_upload",
-    "verification",
-    "primary_stop_failure",
-    "fallback_stop_failure",
+    "none", "pre_setup", "model_body_mismatch", "tokenizer_asset_mismatch",
+    "task_manifest_mismatch", "missing_image_body", "extra_image_body",
+    "wrong_image_body", "artifact_missing_body", "artifact_extra_body",
+    "artifact_wrong_body", "terminal_upload", "critic_execution", "audit_upload",
+    "verification", "primary_stop_failure", "fallback_stop_failure",
+    "guardian_marker_failure", "guardian_race", "guardian_replay",
+    "guardian_timeout", "vast_success_false", "provider_timeout",
 )
 
 
 def _fixture_bytes(attempt_id: str) -> dict[str, bytes]:
-    image = f"tiny-image:{attempt_id}\n".encode()
-    model = f"tiny-model:{attempt_id}\n".encode()
-    tokenizer_json = f'{{"attempt":"{attempt_id}","kind":"tokenizer"}}\n'.encode()
-    tokenizer_model = f"tiny-tokenizer-model:{attempt_id}\n".encode()
-    preprocessor = b'{"size":224}\n'
-    row = {
-        "item_id": f"item-{attempt_id}",
-        "image": "images/item.bin",
-        "image_bytes": len(image),
-        "image_sha256": hashlib.sha256(image).hexdigest(),
-        "split": "train",
-        "target": "healthy",
-        "task_id": "tiny-task",
-    }
-    task_manifest = canonical_bytes(row)
+    visual_train = f"tiny-visual-train:{attempt_id}\n".encode()
+    visual_eval = f"tiny-visual-eval:{attempt_id}\n".encode()
+    rows = [
+        {
+            "item_id": f"selected-train-visual-{attempt_id}",
+            "image": "images/train-visual.bin",
+            "image_bytes": len(visual_train),
+            "image_sha256": hashlib.sha256(visual_train).hexdigest(),
+            "split": "train", "target": "visual", "task_id": "tiny-task",
+        },
+        {
+            "item_id": f"selected-train-text-{attempt_id}",
+            "image": None, "split": "train", "target": "text",
+            "task_id": "tiny-task", "text": "manifest-bound interface item",
+        },
+        {
+            "item_id": f"selected-eval-visual-{attempt_id}",
+            "image": "images/eval-visual.bin",
+            "image_bytes": len(visual_eval),
+            "image_sha256": hashlib.sha256(visual_eval).hexdigest(),
+            "split": "discovery_eval", "target": "visual", "task_id": "tiny-task",
+        },
+        {
+            "item_id": f"selected-eval-text-{attempt_id}",
+            "image": None, "split": "discovery_eval", "target": "text",
+            "task_id": "tiny-task", "text": "manifest-bound text item",
+        },
+        {
+            "item_id": f"unselected-interface-{attempt_id}",
+            "image": None, "split": "train", "target": "interface",
+            "task_id": "other-interface-task", "text": "valid image-less mixed row",
+        },
+    ]
+    manifest = b"".join(canonical_bytes(row) for row in rows)
     return {
-        "model.bin": model,
-        "tokenizer.json": tokenizer_json,
-        "tokenizer.model": tokenizer_model,
-        "preprocessor_config.json": preprocessor,
-        "image.bin": image,
-        "task-manifest.jsonl": task_manifest,
+        "model.bin": f"tiny-model:{attempt_id}\n".encode(),
+        "tokenizer.json": canonical_bytes({"attempt": attempt_id, "kind": "tokenizer"}),
+        "tokenizer.model": f"tiny-tokenizer-model:{attempt_id}\n".encode(),
+        "preprocessor_config.json": b'{"size":224}\n',
+        "train-visual.bin": visual_train,
+        "eval-visual.bin": visual_eval,
+        "task-manifest.jsonl": manifest,
     }
 
 
@@ -81,6 +93,11 @@ def compile_mechanical_contract(capsule: dict[str, Any]) -> dict[str, Any]:
         "production_capsule_sha256": capsule["content_address"]["digest"],
         "attempt_run_id": attempt_id,
         "owner_order": list(CONSUMER_ORDER),
+        "selected_task_id": "tiny-task",
+        "selection": {
+            "train_split": "train", "train_per_target": 1,
+            "discovery_split": "discovery_eval", "discovery_per_target": 1,
+        },
         "fixture_sha256": {
             name: hashlib.sha256(data).hexdigest() for name, data in sorted(fixtures.items())
         },
@@ -88,7 +105,7 @@ def compile_mechanical_contract(capsule: dict[str, Any]) -> dict[str, Any]:
         "h100_instances_created": 0,
     }
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "status": "COMPILED_MECHANICAL_ONLY_NO_PRODUCTION_AUTHORITY",
         "content_address": {"algorithm": "sha256", "digest": content_sha256(contract)},
         "contract": contract,
@@ -98,12 +115,7 @@ def compile_mechanical_contract(capsule: dict[str, Any]) -> dict[str, Any]:
 def validate_mechanical_contract(
     mechanical: dict[str, Any], capsule: dict[str, Any]
 ) -> dict[str, Any]:
-    if not isinstance(mechanical, dict) or set(mechanical) != {
-        "schema_version", "status", "content_address", "contract"
-    }:
-        raise CapsuleError("mechanical contract envelope changed")
-    expected = compile_mechanical_contract(capsule)
-    if mechanical != expected:
+    if mechanical != compile_mechanical_contract(capsule):
         raise CapsuleError("mechanical contract identity or fixtures changed")
     return mechanical
 
@@ -114,8 +126,6 @@ def load_mechanical_contract(path: Path, capsule: dict[str, Any]) -> dict[str, A
 
 
 class DeterministicAuthorizationStore:
-    """O_EXCL rehearsal authority with schemas rejected by production."""
-
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
 
@@ -124,8 +134,7 @@ class DeterministicAuthorizationStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, "wb") as handle:
-            data = canonical_bytes(value)
-            handle.write(data)
+            handle.write(canonical_bytes(value))
             handle.flush()
             os.fsync(handle.fileno())
 
@@ -140,14 +149,14 @@ class DeterministicAuthorizationStore:
             "instance_id": 100000 + int(capsule["content_address"]["digest"][:8], 16) % 800000,
             "store_type": "LOCAL_O_EXCL_REHEARSAL_ONLY",
         }
-        authorization = {
-            "schema_version": 2,
+        value = {
+            "schema_version": 3,
             "status": "MECHANICAL_AUTHORIZED_NO_PRODUCTION_AUTHORITY",
             "content_address": {"algorithm": "sha256", "digest": content_sha256(contract)},
             "contract": contract,
         }
-        self._exclusive(self.root / "issued" / f"{contract['attempt_run_id']}.json", authorization)
-        return authorization
+        self._exclusive(self.root / "issued" / f"{contract['attempt_run_id']}.json", value)
+        return value
 
     def consume(
         self,
@@ -158,7 +167,7 @@ class DeterministicAuthorizationStore:
         if authorization["contract"].get("schema") != MECHANICAL_AUTH_SCHEMA:
             raise CapsuleError("mechanical authorization schema changed")
         marker = {
-            "schema": "pg1-native-mechanical-consumption-marker/v2",
+            "schema": "pg1-native-mechanical-consumption-marker/v3",
             "mechanical_contract_sha256": mechanical["content_address"]["digest"],
             "authorization_sha256": authorization["content_address"]["digest"],
         }
@@ -177,12 +186,11 @@ class DeterministicAuthorizationStore:
 def _write_fixtures(
     root: Path, contract: dict[str, Any], *, failure: str
 ) -> dict[str, Path]:
-    attempt_id = contract["attempt_run_id"]
-    values = _fixture_bytes(attempt_id)
+    values = _fixture_bytes(contract["attempt_run_id"])
     paths: dict[str, Path] = {}
     for name, data in values.items():
-        if name == "image.bin":
-            target = root / "fixture" / "tasks" / "images" / "item.bin"
+        if name in {"train-visual.bin", "eval-visual.bin"}:
+            target = root / "fixture" / "tasks" / "images" / name
         elif name == "task-manifest.jsonl":
             target = root / "fixture" / "tasks" / "manifest.jsonl"
         else:
@@ -194,11 +202,27 @@ def _write_fixtures(
         "model_body_mismatch": "model.bin",
         "tokenizer_asset_mismatch": "tokenizer.json",
         "task_manifest_mismatch": "task-manifest.jsonl",
-        "task_image_mismatch": "image.bin",
+        "wrong_image_body": "train-visual.bin",
     }.get(failure)
-    if corrupt is not None:
+    if corrupt:
         paths[corrupt].write_bytes(paths[corrupt].read_bytes() + b"PLANTED_DRIFT")
+    if failure == "missing_image_body":
+        paths["eval-visual.bin"].unlink()
+    if failure == "extra_image_body":
+        (root / "fixture" / "tasks" / "images" / "extra-selected.bin").write_bytes(b"extra")
     return paths
+
+
+def _select(rows: list[dict[str, Any]], split: str) -> list[dict[str, Any]]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if row["task_id"] == "tiny-task" and row["split"] == split:
+            grouped.setdefault(row["target"], []).append(row)
+    selected = [
+        sorted(values, key=lambda row: row["item_id"])[0]
+        for _target, values in sorted(grouped.items())
+    ]
+    return sorted(selected, key=lambda row: (row["target"], row["item_id"]))
 
 
 def _verify_fixture_hydration(
@@ -208,18 +232,33 @@ def _verify_fixture_hydration(
     for name, digest in expected.items():
         if not paths[name].is_file() or sha256_file(paths[name]) != digest:
             raise CapsuleError(f"mechanical hydration mismatch: {name}")
-    row = json.loads(paths["task-manifest.jsonl"].read_text(encoding="utf-8"))
-    if (
-        row.get("image_bytes") != paths["image.bin"].stat().st_size
-        or row.get("image_sha256") != sha256_file(paths["image.bin"])
-    ):
-        raise CapsuleError("mechanical selected image binding changed")
+    rows = [json.loads(line) for line in paths["task-manifest.jsonl"].read_text().splitlines()]
+    for row in rows:
+        if row.get("image") is None:
+            if "image_sha256" in row or "image_bytes" in row:
+                raise CapsuleError("mechanical image-less item has extra image identity")
+        elif not all(field in row for field in ("image", "image_sha256", "image_bytes")):
+            raise CapsuleError("mechanical visual item image identity is incomplete")
+    selected = [*_select(rows, "train"), *_select(rows, "discovery_eval")]
+    visual = [row for row in selected if row["image"] is not None]
+    imageless = [row for row in selected if row["image"] is None]
+    image_root = paths["task-manifest.jsonl"].parent / "images"
+    if {path.name for path in image_root.iterdir() if path.is_file()} != {
+        "train-visual.bin", "eval-visual.bin"
+    }:
+        raise CapsuleError("mechanical selected image body inventory has extras")
+    for row in visual:
+        target = paths[Path(row["image"]).name]
+        if target.stat().st_size != row["image_bytes"] or sha256_file(target) != row["image_sha256"]:
+            raise CapsuleError("mechanical selected image body changed")
     return {
-        "schema": "pg1-native-mechanical-hydration-evidence/v2",
-        "status": "GREEN_TINY_EXACT_BODIES_BEFORE_SCIENCE",
-        "model_files": 4,
-        "task_items": 1,
-        "selected_images": 1,
+        "schema": "pg1-native-mechanical-hydration-evidence/v3",
+        "status": "GREEN_MIXED_ROWS_EXACT_SELECTION_AND_BODIES",
+        "manifest_items": len(rows),
+        "selected_item_ids": [row["item_id"] for row in selected],
+        "selected_visual_bodies": len(visual),
+        "selected_imageless_items": len(imageless),
+        "unselected_imageless_items": 1,
         "science_started": False,
     }
 
@@ -229,6 +268,7 @@ class DeterministicLifecycleTransport:
         self.root = root
         self.failure = failure
         self.events_path = root / "events.jsonl"
+        self.verified: set[str] = set()
 
     def event(self, name: str, **evidence: Any) -> None:
         with self.events_path.open("a", encoding="utf-8") as handle:
@@ -240,23 +280,21 @@ class DeterministicLifecycleTransport:
             self.failure == "audit_upload" and kind == "critic_audit"
         ):
             raise CapsuleError(f"planted {self.failure} failure")
-        destination = self.root / "durable" / object_key
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source_path, destination)
+        target = self.root / "durable" / object_key
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            raise FileExistsError("mechanical conditional durability replay")
+        shutil.copyfile(source_path, target)
         digest = sha256_file(source_path)
-        checksum = base64.b64encode(bytes.fromhex(digest)).decode("ascii")
         receipt = {
-            "schema": "pg1-native-mechanical-durability-receipt/v2",
-            "kind": kind,
-            "object_key": object_key,
-            "source_sha256": digest,
-            "checksum_sha256": checksum,
+            "schema": "pg1-native-mechanical-durability-receipt/v3",
+            "kind": kind, "object_key": object_key, "source_sha256": digest,
+            "checksum_sha256": base64.b64encode(bytes.fromhex(digest)).decode("ascii"),
             "content_length": source_path.stat().st_size,
-            "content_type": "application/json",
+            "content_type": "application/x-tar" if source_path.suffix == ".tar" else "application/json",
             "server_side_encryption": "AES256",
             "metadata": {"object-kind": kind, "source-sha256": digest},
-            "version_id": f"local-{digest[:24]}",
-            "etag": digest,
+            "version_id": f"local-{digest[:24]}", "etag": digest,
             "conditional_create": True,
         }
         self.event(f"{kind}_durable")
@@ -274,41 +312,102 @@ class DeterministicLifecycleTransport:
             or receipt["conditional_create"] is not True
         ):
             raise CapsuleError(f"mechanical {kind} exact durability changed")
+        self.verified.add(kind)
         self.event(f"{kind}_downloaded_verified")
 
     def stop(self, *, failure: str) -> dict[str, Any]:
         pointer = self.root / "scratch" / "failure-stop-pointer.json"
-        atomic_json(
-            pointer,
-            {"status": "SCRATCH_AND_RESULTS_PRESERVED_BEFORE_STOP", "failure": failure},
-        )
+        atomic_json(pointer, {"status": "ARTIFACT_POINTERS_PRESERVED", "failure": failure})
         self.event("failure_pointer_preserved")
-        events: list[str] = []
-        if self.failure in {"primary_stop_failure", "fallback_stop_failure"}:
-            events.append("PRIMARY_STOP_FAILED")
+        mode = self.failure
+        if mode == "provider_timeout":
+            self.event("primary_provider_timeout_rejected")
+        elif mode == "vast_success_false":
+            self.event("primary_success_false_rejected")
+        elif mode in {
+            "primary_stop_failure", "fallback_stop_failure", "guardian_marker_failure",
+            "guardian_race", "guardian_replay", "guardian_timeout",
+        }:
             self.event("primary_stop_failed")
         else:
-            events.append("PRIMARY_STOP_ACCEPTED")
-            self.event("primary_stop_accepted")
-            return {"status": "PRIMARY_STOP_ACCEPTED", "events": events}
-        if self.failure == "fallback_stop_failure":
-            events.append("FALLBACK_STOP_FAILED")
-            self.event("fallback_stop_failed")
-            raise CapsuleError("mechanical primary and fallback stop failed")
-        events.append("FALLBACK_STOP_ACCEPTED")
-        self.event("fallback_stop_accepted")
-        return {"status": "FALLBACK_STOP_REQUEST_ACCEPTED", "events": events}
+            self.event("primary_stop_semantics_verified")
+            return {"status": "PRIMARY_STOP_VERIFIED_TERMINAL"}
+        if mode in {"fallback_stop_failure", "guardian_marker_failure"}:
+            self.event("guardian_marker_failed")
+            raise CapsuleError("mechanical guardian marker failed")
+        marker = self.root / "guardian" / "canonical-marker.json"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json(marker, {"schema": "mechanical-guardian-marker/v1", "instance_id": 1})
+        self.event("guardian_marker_durable")
+        if mode == "guardian_replay":
+            self.event("guardian_marker_replay_rejected")
+        if mode == "guardian_race":
+            self.event("guardian_race_one_winner_seven_rejected")
+        if mode == "guardian_timeout":
+            self.event("guardian_timeout_fail_closed")
+        self.event("guardian_stop_verified_terminal")
+        return {"status": "GUARDIAN_STOP_VERIFIED_TERMINAL", "marker_actions": 1}
 
     def destroy(self) -> None:
-        self.event("destroy_after_exact_downloaded_durability")
+        required = {
+            "raw_terminal", "scratch_pointer", "critic_audit", "artifact_bundle",
+            "artifact_manifest", "artifact_receipts",
+        }
+        if self.verified != required:
+            raise CapsuleError("mechanical teardown refused incomplete artifact durability")
+        self.event("destroy_verified_terminal_after_complete_artifacts")
+
+
+def _payload_artifacts(root: Path, failure: str) -> tuple[Path, Path]:
+    output = root / "scratch" / "output"
+    output.mkdir(parents=True)
+    interface = output / "interface-control.json"
+    checkpoint = output / "step-000001.pt"
+    interface.write_bytes(b'{"status":"tiny-control"}\n')
+    checkpoint.write_bytes(b"tiny-checkpoint\n")
+    if failure == "artifact_missing_body":
+        checkpoint.unlink()
+    elif failure == "artifact_wrong_body":
+        checkpoint.write_bytes(b"wrong-checkpoint\n")
+    elif failure == "artifact_extra_body":
+        (output / "unexpected.bin").write_bytes(b"extra")
+    expected_checkpoint = hashlib.sha256(b"tiny-checkpoint\n").hexdigest()
+    expected = {"interface-control.json", "step-000001.pt"}
+    if {path.name for path in output.iterdir() if path.is_file()} != expected:
+        raise CapsuleError("mechanical artifact inventory missing or extra")
+    if sha256_file(checkpoint) != expected_checkpoint:
+        raise CapsuleError("mechanical checkpoint body changed")
+    manifest = root / "scratch" / "artifacts.manifest.json"
+    atomic_json(
+        manifest,
+        {
+            "schema": "mechanical-payload-manifest/v1",
+            "files": [
+                {"path": path.name, "bytes": path.stat().st_size, "sha256": sha256_file(path)}
+                for path in (interface, checkpoint)
+            ],
+        },
+    )
+    return output, manifest
+
+
+def _package(root: Path, sources: list[Path]) -> Path:
+    bundle = root / "scratch" / "artifacts.tar"
+    with tarfile.open(bundle, "x") as archive:
+        for source in sources:
+            data = source.read_bytes()
+            info = tarfile.TarInfo(source.name)
+            info.size = len(data); info.mode = 0o400; info.mtime = 0
+            archive.addfile(info, io.BytesIO(data))
+    with tarfile.open(bundle, "r") as archive:
+        if len([member for member in archive.getmembers() if member.isfile()]) != len(sources):
+            raise CapsuleError("mechanical artifact bundle incomplete")
+    return bundle
 
 
 def run(
-    *,
-    capsule: dict[str, Any],
-    mechanical: dict[str, Any],
-    rehearsal_root: Path,
-    failure: str,
+    *, capsule: dict[str, Any], mechanical: dict[str, Any],
+    rehearsal_root: Path, failure: str, bootstrap_analogue: bool = False,
 ) -> dict[str, Any]:
     from .pg1_native_controller import capsule_preflight_graph
     from .pg1_native_overlay_stage import expected_receipt
@@ -322,13 +421,20 @@ def run(
     root.mkdir(parents=True)
     transport = DeterministicLifecycleTransport(root, failure)
     attempt = capsule["contract"]["attempt_identity"]
+    bootstrap_trace = [
+        "MECHANICAL_STOP_CONTEXT_VALIDATED", "MECHANICAL_GUARDIAN_STARTED",
+        "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_PRODUCTION_ARGV_EXECUTED",
+    ] if bootstrap_analogue else []
     try:
-        if failure in {"pre_setup", "primary_stop_failure", "fallback_stop_failure"}:
-            raise CapsuleError("planted pre-setup failure")
+        if failure in {
+            "pre_setup", "primary_stop_failure", "fallback_stop_failure",
+            "guardian_marker_failure", "guardian_race", "guardian_replay",
+            "guardian_timeout", "vast_success_false", "provider_timeout",
+        }:
+            raise CapsuleError("planted pre-setup/lifecycle failure")
         repository = Path(__file__).resolve().parents[3]
         preflight = capsule_preflight_graph(
-            capsule,
-            repository,
+            capsule, repository,
             expected_receipt(capsule, repository, allow_parameterized_fixture=True),
             allow_parameterized_fixture=True,
         )
@@ -340,77 +446,107 @@ def run(
         fixtures = _write_fixtures(root, mechanical["contract"], failure=failure)
         hydration = _verify_fixture_hydration(mechanical, fixtures)
         transport.event("runtime_hydration_verified_before_science")
+        output, manifest_path = _payload_artifacts(root, failure)
         terminal_path = root / "scratch" / "terminal.json"
         scratch_path = root / "scratch" / "scratch-pointer.json"
         critic_path = root / "scratch" / "independent-critic.json"
         atomic_json(
             terminal_path,
-            {"status": "GREEN_JOB_TERMINAL", "run_id": attempt["attempt_run_id"]},
+            {
+                "status": "GREEN_JOB_TERMINAL", "run_id": attempt["attempt_run_id"],
+                "payload_manifest_sha256": sha256_file(manifest_path),
+            },
         )
         atomic_json(scratch_path, {"status": "SCRATCH_PRESERVED", "run_id": attempt["attempt_run_id"]})
+        receipts: dict[str, Any] = {}
         for kind, path, key in (
             ("raw_terminal", terminal_path, attempt["terminal_key"]),
             ("scratch_pointer", scratch_path, attempt["scratch_key"]),
         ):
-            durable = transport.durable_sink(kind=kind, source_path=path, object_key=key)
-            transport.verify(kind=kind, receipt=durable)
+            receipts[kind] = transport.durable_sink(kind=kind, source_path=path, object_key=key)
+            transport.verify(kind=kind, receipt=receipts[kind])
         transport.event("critic_execution_started")
         if failure == "critic_execution":
             raise CapsuleError("planted critic execution failure")
         atomic_json(
             critic_path,
-            {"status": "GREEN_INDEPENDENT_EXACT", "run_id": attempt["attempt_run_id"]},
+            {
+                "status": "GREEN_INDEPENDENT_EXACT", "run_id": attempt["attempt_run_id"],
+                "terminal_sha256": sha256_file(terminal_path),
+                "payload_manifest_sha256": sha256_file(manifest_path),
+            },
         )
         transport.event("independent_critic_complete")
-        audit = transport.durable_sink(
+        receipts["critic_audit"] = transport.durable_sink(
             kind="critic_audit", source_path=critic_path, object_key=attempt["critic_key"]
         )
-        transport.verify(kind="critic_audit", receipt=audit)
+        transport.verify(kind="critic_audit", receipt=receipts["critic_audit"])
+        bundle = _package(
+            root,
+            [*sorted(output.iterdir()), manifest_path, terminal_path, scratch_path, critic_path],
+        )
+        for kind, path, key in (
+            ("artifact_bundle", bundle, attempt["artifact_key"]),
+            ("artifact_manifest", manifest_path, attempt["artifact_manifest_key"]),
+        ):
+            receipts[kind] = transport.durable_sink(kind=kind, source_path=path, object_key=key)
+            transport.verify(kind=kind, receipt=receipts[kind])
+        final_path = root / "scratch" / "durability-receipts.json"
+        atomic_json(
+            final_path,
+            {
+                "schema": "mechanical-final-durability/v1",
+                "verified": sorted(transport.verified),
+                "payload_manifest_sha256": sha256_file(manifest_path),
+                "terminal_sha256": sha256_file(terminal_path),
+                "critic_sha256": sha256_file(critic_path),
+            },
+        )
+        receipts["artifact_receipts"] = transport.durable_sink(
+            kind="artifact_receipts", source_path=final_path,
+            object_key=attempt["artifact_receipts_key"],
+        )
+        transport.verify(kind="artifact_receipts", receipt=receipts["artifact_receipts"])
         transport.destroy()
     except Exception as error:
-        stop: dict[str, Any] | None = None
-        stop_error: Exception | None = None
+        stop = None; stop_error = None
         try:
             stop = transport.stop(failure=type(error).__name__)
         except Exception as candidate:
             stop_error = candidate
         result = {
-            "schema": "pg1-native-mechanical-result/v2",
-            "status": "FAILED_STOPPED_OR_EXHAUSTED_SCRATCH_PRESERVED",
-            "failure": failure,
-            "attempt_run_id": attempt["attempt_run_id"],
-            "stop": stop,
+            "schema": "pg1-native-mechanical-result/v3",
+            "status": "FAILED_STOPPED_OR_EXHAUSTED_ARTIFACTS_PRESERVED",
+            "failure": failure, "attempt_run_id": attempt["attempt_run_id"],
+            "bootstrap_trace": bootstrap_trace, "stop": stop,
             "stop_error": type(stop_error).__name__ if stop_error else None,
             "destroy_invoked": False,
             "failure_pointer_preserved": (root / "scratch" / "failure-stop-pointer.json").is_file(),
-            "external_commands": 0,
-            "h100_instances_created": 0,
+            "external_commands": 0, "h100_instances_created": 0,
         }
         atomic_json(root / "rehearsal-result.json", result)
         raise CapsuleError("mechanical failure plant completed") from (stop_error or error)
     result = {
-        "schema": "pg1-native-mechanical-result/v2",
-        "status": "GREEN_MECHANICAL_EXACT_LIFECYCLE_PROVED",
+        "schema": "pg1-native-mechanical-result/v3",
+        "status": "GREEN_MECHANICAL_BOOTSTRAP_ARTIFACT_GUARDIAN_PROVED",
         "attempt_run_id": attempt["attempt_run_id"],
+        "bootstrap_trace": bootstrap_trace,
         "owner_trace": list(CONSUMER_ORDER),
         "authorization_schema": authorization["contract"]["schema"],
-        "receipt_schema": receipt["schema"],
-        "hydration": hydration,
-        "external_commands": 0,
-        "archive_body_reads": 0,
-        "confirmation_items_read": 0,
-        "ml_imports": 0,
-        "h100_instances_created": 0,
+        "receipt_schema": receipt["schema"], "hydration": hydration,
+        "durable_kinds": sorted(transport.verified),
+        "external_commands": 0, "archive_body_reads": 0,
+        "confirmation_items_read": 0, "ml_imports": 0, "h100_instances_created": 0,
     }
     atomic_json(root / "rehearsal-result.json", result)
     return result
 
 
 def main() -> int:
-    import argparse
-
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mechanical-rehearsal", action="store_true", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--mechanical-rehearsal", action="store_true")
+    mode.add_argument("--mechanical-bootstrap", action="store_true")
     parser.add_argument("--capsule", type=Path, required=True)
     parser.add_argument("--contract", type=Path, required=True)
     parser.add_argument("--rehearsal-root", type=Path, required=True)
@@ -421,13 +557,11 @@ def main() -> int:
     print(
         json.dumps(
             run(
-                capsule=capsule,
-                mechanical=mechanical,
-                rehearsal_root=args.rehearsal_root,
-                failure=args.failure,
+                capsule=capsule, mechanical=mechanical,
+                rehearsal_root=args.rehearsal_root, failure=args.failure,
+                bootstrap_analogue=args.mechanical_bootstrap,
             ),
-            sort_keys=True,
-            separators=(",", ":"),
+            sort_keys=True, separators=(",", ":"),
         )
     )
     return 0

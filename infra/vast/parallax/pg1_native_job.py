@@ -14,6 +14,7 @@ from .pg1_execution_capsule import (
     LINEAGE,
     TOKENIZER_TERMINAL_SHA256,
     CapsuleError,
+    content_sha256,
     consumer_receipt,
     load_capsule,
     validate_authorization_receipt,
@@ -94,6 +95,7 @@ def execute(
     authorization_receipt: dict[str, Any],
 ) -> dict[str, Any]:
     from .pg1_native_authority import ProductionAuthorizationStore
+    from .pg1_native_artifacts import build_payload_manifest
     from .pg1_native_cell import run
     from .pg1_native_hydration import verify_runtime_hydration
 
@@ -123,6 +125,8 @@ def execute(
         or control.get("promotion_eligible") is not False
     ):
         raise CapsuleError("native cell result escaped primary discovery boundary")
+    artifact_manifest = build_payload_manifest(capsule=capsule, control=control)
+    artifact_manifest_path = Path(paths["artifact_manifest"])
     payload = {
         "schema_version": 1,
         "status": "GREEN_NATIVE_RAW_TERMINAL_READY",
@@ -133,6 +137,11 @@ def execute(
             "run_id": attempt_id,
             "control_path": str(output_dir / "interface-control.json"),
             "control_sha256": sha256_file(output_dir / "interface-control.json"),
+            "path": str(artifact_manifest_path),
+            "sha256": sha256_file(artifact_manifest_path),
+            "content_sha256": content_sha256(artifact_manifest),
+            "file_count": artifact_manifest["file_count"],
+            "total_bytes": artifact_manifest["total_bytes"],
             "confirmation_items_read": 0,
             "promotion_eligible": False,
         },

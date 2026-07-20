@@ -15,11 +15,14 @@ import pytest
 
 from infra.vast.parallax import pg1_execution_capsule as capsule_module
 from infra.vast.parallax import pg1_native_backend as backend_module
+from infra.vast.parallax import pg1_native_bootstrap as bootstrap
 from infra.vast.parallax import pg1_native_cell as cell
 from infra.vast.parallax import pg1_native_controller as controller
 from infra.vast.parallax import pg1_native_critic as critic
 from infra.vast.parallax import pg1_native_job as job
 from infra.vast.parallax import pg1_native_launcher as launcher
+from infra.vast.parallax import pg1_native_guardian as guardian
+from infra.vast.parallax import pg1_native_provider as provider
 from infra.vast.parallax import pg1_native_overlay_stage as overlay
 from infra.vast.parallax import pg1_native_source_gate as source_gate
 from infra.vast.parallax import pg1_native_worker as worker
@@ -81,6 +84,67 @@ def _write_capsule(capsule: dict[str, Any], path: Path) -> None:
     path.write_text(json.dumps(capsule, sort_keys=True), encoding="utf-8")
 
 
+def _stop_context(
+    capsule: dict[str, Any], *, instance_id: int = 778899
+) -> dict[str, Any]:
+    attempt = capsule["contract"]["attempt_identity"]["attempt_run_id"]
+    receipts = {
+        label: {"path": str(path), "sha256": character * 64, "mode": mode}
+        for (label, path, mode), character in zip(
+            (
+                ("python", capsule_module.PYTHON_EXECUTABLE, "0755"),
+                ("aws", capsule_module.AWS_EXECUTABLE, "0755"),
+                ("vast", capsule_module.VAST_EXECUTABLE, "0755"),
+                ("aws_config", capsule_module.AWS_CONFIG_PATH, "0400"),
+                ("aws_credentials", capsule_module.AWS_CREDENTIALS_PATH, "0400"),
+                ("vast_api_key", capsule_module.VAST_API_KEY_PATH, "0400"),
+                ("runtime_image", capsule_module.RUNTIME_IMAGE_RECEIPT_PATH, "0400"),
+            ),
+            "1234567",
+        )
+    }
+    contract = {
+        "schema": provider.CONTEXT_SCHEMA,
+        "issuer": provider.CONTEXT_ISSUER,
+        "issuer_account": capsule_module.EXPECTED_BUCKET_OWNER,
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": attempt,
+        "instance_id": instance_id,
+        "offer_id": 661122,
+        "machine_id": 771133,
+        "container_id": "future-container-abc",
+        "runtime_image": capsule_module.RUNTIME_IMAGE,
+        "runtime_receipts": receipts,
+        "context_key": provider.stop_context_key(
+            capsule["content_address"]["digest"], attempt
+        ),
+    }
+    context = {
+        "schema_version": 1,
+        "status": provider.CONTEXT_STATUS,
+        "content_address": {
+            "algorithm": "sha256",
+            "digest": capsule_module.content_sha256(contract),
+        },
+        "contract": contract,
+    }
+    import base64
+    import hashlib
+
+    data = capsule_module.canonical_bytes(context)
+    context["issuance"] = {
+        "schema": "pg1-native-stop-context-issuance/v1",
+        "key": contract["context_key"],
+        "version_id": "context-version-1",
+        "etag": "context-etag-1",
+        "checksum_sha256": base64.b64encode(hashlib.sha256(data).digest()).decode(
+            "ascii"
+        ),
+        "server_side_encryption": "AES256",
+    }
+    return context
+
+
 def _mechanical_command(
     capsule: dict[str, Any],
     capsule_path: Path,
@@ -88,7 +152,7 @@ def _mechanical_command(
     root: Path,
     failure: str,
 ) -> list[str]:
-    argv = capsule["contract"]["entrypoints"]["mechanical_rehearsal_argv"]
+    argv = capsule["contract"]["entrypoints"]["mechanical_bootstrap_argv"]
     replacements = {
         str(capsule_module.CAPSULE_RUNTIME_PATH): str(capsule_path),
         str(capsule_module.MECHANICAL_CONTRACT_RUNTIME_PATH): str(contract_path),
@@ -187,7 +251,7 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
     consumers = capsule["contract"]["consumers"]
     for name, module, _ in capsule_module.NATIVE_BINDINGS:
         argv = consumers[name]["execution_argv"]
-        assert argv[:3] == ["python3", "-m", module]
+        assert argv[:3] == [str(capsule_module.PYTHON_EXECUTABLE), "-m", module]
         assert "--capsule" in argv
         assert consumers[name]["execution_callable"].startswith(f"{module}:")
     assert "--execute" in consumers["controller"]["execution_argv"]
@@ -198,9 +262,16 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
     assert consumers["source_gate"]["execution_argv"] == consumers["source_gate"]["preflight_argv"]
     assert consumers["overlay_stage"]["execution_argv"] == consumers["overlay_stage"]["preflight_argv"]
     assert capsule["contract"]["entrypoints"]["production_argv"] == [
-        "python3", "-m", "infra.vast.parallax.pg1_native_launcher",
+        str(capsule_module.PYTHON_EXECUTABLE), "-m",
+        "infra.vast.parallax.pg1_native_launcher",
         "--execute", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
     ]
+    assert capsule["contract"]["entrypoints"]["bootstrap_argv"] == (
+        capsule_module.bootstrap_argv(capsule["contract"])
+    )
+    assert bootstrap.guardian_command(capsule)[0] == str(
+        capsule_module.PYTHON_EXECUTABLE
+    )
     assert launcher.dispatch_command(capsule) == capsule["contract"]["entrypoints"][
         "normal_controller_argv"
     ]
@@ -296,8 +367,9 @@ def test_every_bound_science_input_and_path_tamper_fails(field: str, value: str)
 
 def test_production_authority_commands_are_fixed_conditional_s3_operations(tmp_path: Path) -> None:
     capsule = _capsule()
+    context = _stop_context(capsule, instance_id=730001)
     authorization = ProductionAuthorizationStore.build_authorization(
-        capsule, instance_id=730001
+        capsule, stop_context=context
     )
     data = capsule_module.canonical_bytes(authorization)
     issue = ProductionAuthorizationStore.issue_command(
@@ -317,7 +389,8 @@ def test_production_authority_commands_are_fixed_conditional_s3_operations(tmp_p
     )
     for command in (issue, consume, load, owner, verify):
         assert command[:5] == [
-            "aws", "--profile", "fuelos", "--region", "us-east-1"
+            str(capsule_module.AWS_EXECUTABLE),
+            "--profile", "fuelos", "--region", "us-east-1"
         ]
         assert command[5] == "s3api"
         assert command[command.index("--bucket") + 1] == capsule_module.AUTHORIZATION_BUCKET
@@ -341,7 +414,10 @@ def test_production_authority_commands_are_fixed_conditional_s3_operations(tmp_p
 
 def test_production_backend_commands_are_fixed_s3_stop_and_destroy(tmp_path: Path) -> None:
     capsule = _capsule()
-    backend = backend_module.ProductionBackend(capsule=capsule, instance_id=771991)
+    context = _stop_context(capsule, instance_id=771991)
+    backend = backend_module.ProductionBackend(
+        capsule=capsule, instance_id=771991, context=context
+    )
     source = tmp_path / "terminal.json"
     source.write_text('{"status":"tiny"}\n', encoding="utf-8")
     key = capsule["contract"]["attempt_identity"]["terminal_key"]
@@ -351,7 +427,8 @@ def test_production_backend_commands_are_fixed_s3_stop_and_destroy(tmp_path: Pat
     verify = backend.download_command(key, "version-7", tmp_path / "download")
     for command in (upload, verify):
         assert command[:5] == [
-            "aws", "--profile", "fuelos", "--region", "us-east-1"
+            str(capsule_module.AWS_EXECUTABLE),
+            "--profile", "fuelos", "--region", "us-east-1"
         ]
         assert command[5] == "s3api"
         assert command[command.index("--bucket") + 1] == capsule_module.AUTHORIZATION_BUCKET
@@ -362,37 +439,126 @@ def test_production_backend_commands_are_fixed_s3_stop_and_destroy(tmp_path: Pat
         assert flag in upload
     assert "--version-id" in verify and "--checksum-mode" in verify
     assert backend.stop_command("scoped-key") == [
-        "vastai", "stop", "instance", "771991", "--api-key", "scoped-key", "--raw"
+        str(capsule_module.VAST_EXECUTABLE), "stop", "instance", "771991",
+        "--api-key", "scoped-key", "--raw"
     ]
     assert backend.destroy_command("scoped-key") == [
-        "vastai", "destroy", "instance", "771991", "--api-key", "scoped-key", "--raw"
+        str(capsule_module.VAST_EXECUTABLE), "destroy", "instance", "771991",
+        "--api-key", "scoped-key", "--raw"
     ]
 
 
 def test_production_runtime_and_stopper_commands_are_fully_pinned(tmp_path: Path) -> None:
     capsule = _capsule()
     runtime = capsule["contract"]["production_runtime"]
-    assert runtime["aws"] == {
-        "executable": "aws", "profile": "fuelos", "region": "us-east-1",
-        "version": "aws-cli/2.33.2",
-    }
+    assert runtime["aws"]["executable"] == str(capsule_module.AWS_EXECUTABLE)
+    assert runtime["aws"]["profile"] == "fuelos"
+    assert runtime["aws"]["region"] == "us-east-1"
+    assert runtime["aws"]["config_path"] == str(capsule_module.AWS_CONFIG_PATH)
+    assert runtime["aws"]["credentials_path"] == str(
+        capsule_module.AWS_CREDENTIALS_PATH
+    )
     assert runtime["vast"]["version"] == "0.5.0"
     assert runtime["vast"]["api_key_path"] == str(capsule_module.VAST_API_KEY_PATH)
     assert launcher.aws_version_command() == [
-        "aws", "--profile", "fuelos", "--region", "us-east-1", "--version"
+        str(capsule_module.AWS_EXECUTABLE), "--profile", "fuelos",
+        "--region", "us-east-1", "--version"
     ]
-    stopper = backend_module.ProductionStopper(capsule=capsule)
+    context = _stop_context(capsule, instance_id=441122)
+    stopper = backend_module.ProductionStopper(capsule=capsule, context=context)
     stopper.bind_instance(441122)
     assert stopper.primary_command("scoped-key") == [
-        "vastai", "stop", "instance", "441122", "--api-key", "scoped-key", "--raw"
+        str(capsule_module.VAST_EXECUTABLE), "stop", "instance", "441122",
+        "--api-key", "scoped-key", "--raw"
     ]
     marker = b'{"tiny":"guardian"}'
     fallback = stopper.fallback_command(tmp_path / "guardian.json", marker)
     assert fallback[:5] == [
-        "aws", "--profile", "fuelos", "--region", "us-east-1"
+        str(capsule_module.AWS_EXECUTABLE),
+        "--profile", "fuelos", "--region", "us-east-1"
     ]
     assert fallback[fallback.index("--key") + 1] == stopper.guardian_key()
     assert "--if-none-match" in fallback and "--checksum-sha256" in fallback
+
+
+@pytest.mark.parametrize(
+    "response",
+    (
+        {"success": False, "instance_id": 778899, "state": "stopped"},
+        {"instance_id": 778899, "state": "stopped"},
+        {"success": True, "instance_id": 1, "state": "stopped"},
+        {"success": True, "instance_id": 778899, "state": "running"},
+    ),
+)
+def test_vast_lifecycle_false_missing_wrong_identity_or_state_is_rejected(
+    response: dict[str, Any],
+) -> None:
+    capsule = _capsule()
+    with pytest.raises(CapsuleError):
+        provider.validate_vast_mutation(
+            response, _stop_context(capsule), allowed_states={"stopped"}
+        )
+
+
+def test_show_instance_and_guardian_marker_bind_full_current_instance() -> None:
+    capsule = _capsule()
+    context = _stop_context(capsule)
+    identity = context["contract"]
+    response = {
+        "success": True,
+        "instance_id": identity["instance_id"],
+        "offer_id": identity["offer_id"],
+        "machine_id": identity["machine_id"],
+        "container_id": identity["container_id"],
+        "state": "running",
+    }
+    assert provider.validate_vast_show(
+        response, context, allowed_states={"running"}
+    ) == response
+    marker = {
+        "schema": "pg1-native-stop-guardian-request/v3",
+        "capsule_sha256": identity["capsule_sha256"],
+        "attempt_run_id": identity["attempt_run_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "instance_id": identity["instance_id"],
+        "offer_id": identity["offer_id"],
+        "machine_id": identity["machine_id"],
+        "container_id": identity["container_id"],
+        "failure": "CapsuleError",
+        "failure_pointer": "/workspace/parallax/failure-stop-pointer.json",
+        "failure_pointer_sha256": None,
+        "artifact_manifest": "/workspace/parallax/artifacts.manifest.json",
+        "scratch_preserved": True,
+    }
+    assert guardian.validate_marker(marker, context) == marker
+    marker["instance_id"] = 0
+    with pytest.raises(CapsuleError):
+        guardian.validate_marker(marker, context)
+
+
+def test_artifact_inventory_and_bootstrap_are_authoritative_production_contracts() -> None:
+    capsule = _capsule()
+    attempt = capsule["contract"]["attempt_identity"]
+    inventory = capsule["contract"]["artifact_contract"]
+    assert inventory["bundle_key"] == attempt["artifact_key"]
+    assert inventory["manifest_key"] == attempt["artifact_manifest_key"]
+    assert inventory["receipts_key"] == attempt["artifact_receipts_key"]
+    assert inventory["teardown_requires_all_inventory_verified"] is True
+    for label in (
+        "authorization", "authorization_receipt", "materialization_receipt",
+        "hydration_evidence", "interface_control", "raw_terminal",
+        "critic_audit", "scratch_pointer",
+    ):
+        assert label in inventory["required_singletons"]
+    for function in (bootstrap.deploy, launcher.execute, controller.main, worker.main):
+        source = inspect.getsource(function)
+        assert "stop_preserve_scratch" in source
+    production = "\n".join(
+        inspect.getsource(function)
+        for function in (bootstrap.deploy, launcher.execute, controller.execute, worker.finalize_attempt)
+    )
+    assert "pg1_native_rehearsal" not in production
+    assert "mechanical_bootstrap" not in production
 
 
 def test_deterministic_authorization_rejects_second_consume(tmp_path: Path) -> None:
@@ -441,7 +607,7 @@ def test_forged_or_unbound_authorization_is_rejected(
 ) -> None:
     capsule = _capsule()
     authorization = ProductionAuthorizationStore.build_authorization(
-        capsule, instance_id=778899
+        capsule, stop_context=_stop_context(capsule)
     )
     authorization["contract"][field] = value
     authorization["content_address"]["digest"] = capsule_module.content_sha256(
@@ -462,7 +628,7 @@ def test_production_validator_rejects_mechanical_authority_and_arbitrary_keys(
     with pytest.raises(CapsuleError):
         capsule_module.validate_execution_authorization(rehearsal, capsule)
     authorization = ProductionAuthorizationStore.build_authorization(
-        capsule, instance_id=778899
+        capsule, stop_context=_stop_context(capsule)
     )
     authorization["contract"]["issued_key"] = "caller/chosen.json"
     authorization["content_address"]["digest"] = capsule_module.content_sha256(
@@ -472,7 +638,7 @@ def test_production_validator_rejects_mechanical_authority_and_arbitrary_keys(
         capsule_module.validate_execution_authorization(authorization, capsule)
 
     authorization = ProductionAuthorizationStore.build_authorization(
-        capsule, instance_id=778899
+        capsule, stop_context=_stop_context(capsule)
     )
     marker = capsule_module.production_consumption_marker(capsule, authorization)
     receipt = {
@@ -509,6 +675,17 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
     result = json.loads(completed.stdout)
     assert result["owner_trace"] == list(capsule_module.CONSUMER_ORDER)
     assert result["attempt_run_id"] == attempt_id
+    assert result["bootstrap_trace"] == [
+        "MECHANICAL_STOP_CONTEXT_VALIDATED", "MECHANICAL_GUARDIAN_STARTED",
+        "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_PRODUCTION_ARGV_EXECUTED",
+    ]
+    assert result["hydration"]["selected_visual_bodies"] == 2
+    assert result["hydration"]["selected_imageless_items"] == 2
+    assert result["hydration"]["unselected_imageless_items"] == 1
+    assert result["durable_kinds"] == [
+        "artifact_bundle", "artifact_manifest", "artifact_receipts",
+        "critic_audit", "raw_terminal", "scratch_pointer",
+    ]
     for field in (
         "external_commands", "archive_body_reads",
         "confirmation_items_read", "ml_imports",
@@ -516,16 +693,20 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
     ):
         assert result[field] == 0
     events = [json.loads(line)["event"] for line in (root / "events.jsonl").read_text().splitlines()]
-    assert events[-1] == "destroy_after_exact_downloaded_durability"
+    assert events[-1] == "destroy_verified_terminal_after_complete_artifacts"
 
 
 @pytest.mark.parametrize(
     "failure",
     (
         "pre_setup", "model_body_mismatch", "tokenizer_asset_mismatch",
-        "task_manifest_mismatch", "task_image_mismatch", "terminal_upload",
-        "critic_execution", "audit_upload", "verification",
-        "primary_stop_failure", "fallback_stop_failure",
+        "task_manifest_mismatch", "missing_image_body", "extra_image_body",
+        "wrong_image_body", "artifact_missing_body", "artifact_extra_body",
+        "artifact_wrong_body", "terminal_upload", "critic_execution",
+        "audit_upload", "verification", "primary_stop_failure",
+        "fallback_stop_failure", "guardian_marker_failure", "guardian_race",
+        "guardian_replay", "guardian_timeout", "vast_success_false",
+        "provider_timeout",
     ),
 )
 def test_each_lifecycle_failure_stops_and_preserves_without_destroy(
@@ -536,22 +717,25 @@ def test_each_lifecycle_failure_stops_and_preserves_without_destroy(
     )
     assert completed.returncode != 0
     result = json.loads((root / "rehearsal-result.json").read_text())
-    assert result["status"] == "FAILED_STOPPED_OR_EXHAUSTED_SCRATCH_PRESERVED"
+    assert result["status"] == "FAILED_STOPPED_OR_EXHAUSTED_ARTIFACTS_PRESERVED"
     assert result["destroy_invoked"] is False
     assert result["failure_pointer_preserved"] is True
     assert result["external_commands"] == result["h100_instances_created"] == 0
     assert (root / "scratch" / "failure-stop-pointer.json").is_file()
     events = [json.loads(line)["event"] for line in (root / "events.jsonl").read_text().splitlines()]
-    if failure == "fallback_stop_failure":
+    if failure in {"fallback_stop_failure", "guardian_marker_failure"}:
         assert result["stop_error"] == "CapsuleError"
-        assert events[-1] == "fallback_stop_failed"
-    elif failure == "primary_stop_failure":
-        assert result["stop"]["status"] == "FALLBACK_STOP_REQUEST_ACCEPTED"
-        assert events[-1] == "fallback_stop_accepted"
+        assert events[-1] == "guardian_marker_failed"
+    elif failure in {
+        "primary_stop_failure", "guardian_race", "guardian_replay",
+        "guardian_timeout", "vast_success_false", "provider_timeout",
+    }:
+        assert result["stop"]["status"] == "GUARDIAN_STOP_VERIFIED_TERMINAL"
+        assert events[-1] == "guardian_stop_verified_terminal"
     else:
-        assert result["stop"]["status"] == "PRIMARY_STOP_ACCEPTED"
-        assert events[-1] == "primary_stop_accepted"
-    assert "destroy_after_exact_downloaded_durability" not in events
+        assert result["stop"]["status"] == "PRIMARY_STOP_VERIFIED_TERMINAL"
+        assert events[-1] == "primary_stop_semantics_verified"
+    assert "destroy_verified_terminal_after_complete_artifacts" not in events
 
 
 def test_success_order_is_terminal_and_scratch_then_critic_audit_then_destroy(tmp_path: Path) -> None:
@@ -566,7 +750,10 @@ def test_success_order_is_terminal_and_scratch_then_critic_audit_then_destroy(tm
         "scratch_pointer_durable", "scratch_pointer_downloaded_verified",
         "critic_execution_started", "independent_critic_complete",
         "critic_audit_durable", "critic_audit_downloaded_verified",
-        "destroy_after_exact_downloaded_durability",
+        "artifact_bundle_durable", "artifact_bundle_downloaded_verified",
+        "artifact_manifest_durable", "artifact_manifest_downloaded_verified",
+        "artifact_receipts_durable", "artifact_receipts_downloaded_verified",
+        "destroy_verified_terminal_after_complete_artifacts",
     )
     assert [events.index(event) for event in required] == sorted(events.index(event) for event in required)
     assert "failure_pointer_preserved" not in events

@@ -30,8 +30,19 @@ AWS_PROFILE = "fuelos"
 AWS_REGION = "us-east-1"
 AWS_CLI_VERSION = "aws-cli/2.33.2"
 VAST_CLI_VERSION = "0.5.0"
-VAST_COMMAND_SCHEMA = "vastai-cli/0.5.0-stop-destroy-raw"
+VAST_COMMAND_SCHEMA = "vastai-cli/0.5.0-show-stop-destroy-raw-success-v2"
+PYTHON_EXECUTABLE = Path("/usr/local/bin/python3")
+AWS_EXECUTABLE = Path("/usr/local/bin/aws")
+VAST_EXECUTABLE = Path("/usr/local/bin/vastai")
+AWS_CONFIG_PATH = Path("/run/parallax/aws/config")
+AWS_CREDENTIALS_PATH = Path("/run/parallax/aws/credentials")
 VAST_API_KEY_PATH = Path("/run/secrets/pg1-native-vast-api-key")
+RUNTIME_IMAGE_RECEIPT_PATH = Path("/run/parallax/runtime-image-digest")
+STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
+BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
+PROVIDER_TIMEOUT_SECONDS = 30
+GUARDIAN_POLL_SECONDS = 5
+GUARDIAN_TIMEOUT_SECONDS = 10_800
 RUNTIME_IMAGE = (
     "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:"
     "f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
@@ -95,6 +106,10 @@ BACKEND_PATH = Path("infra/vast/parallax/pg1_native_backend.py")
 REHEARSAL_PATH = Path("infra/vast/parallax/pg1_native_rehearsal.py")
 LAUNCHER_PATH = Path("infra/vast/parallax/pg1_native_launcher.py")
 HYDRATION_PATH = Path("infra/vast/parallax/pg1_native_hydration.py")
+PROVIDER_PATH = Path("infra/vast/parallax/pg1_native_provider.py")
+ARTIFACTS_PATH = Path("infra/vast/parallax/pg1_native_artifacts.py")
+GUARDIAN_PATH = Path("infra/vast/parallax/pg1_native_guardian.py")
+BOOTSTRAP_PATH = Path("infra/vast/parallax/pg1_native_bootstrap.py")
 
 NATIVE_BINDINGS = (
     (
@@ -151,6 +166,10 @@ RUNTIME_PATHS = (
     REHEARSAL_PATH,
     LAUNCHER_PATH,
     HYDRATION_PATH,
+    PROVIDER_PATH,
+    ARTIFACTS_PATH,
+    GUARDIAN_PATH,
+    BOOTSTRAP_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -166,6 +185,9 @@ PHASE_ORDER = (
     "SCRATCH_POINTER_DURABLE",
     "INDEPENDENT_CRITIC_COMPLETE",
     "CRITIC_AUDIT_DURABLE",
+    "ARTIFACT_INVENTORY_COMPLETE",
+    "ARTIFACT_BUNDLE_DURABLE",
+    "ARTIFACT_MANIFEST_DURABLE",
     "DURABILITY_VERIFIED",
     "DESTROY_REQUESTED",
 )
@@ -300,7 +322,7 @@ def _execution_callable(name: str) -> str:
 def consumer_preflight_argv(name: str, contract: dict[str, Any]) -> list[str]:
     module, _ = _binding(name)
     argv = [
-        "python3",
+        str(PYTHON_EXECUTABLE),
         "-m",
         module,
         "--capsule-preflight",
@@ -333,7 +355,7 @@ def consumer_preflight_argv(name: str, contract: dict[str, Any]) -> list[str]:
 def critic_execution_argv(contract: dict[str, Any]) -> list[str]:
     module, _ = _binding("critic")
     return [
-        "python3",
+        str(PYTHON_EXECUTABLE),
         "-m",
         module,
         "--execute",
@@ -354,7 +376,7 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
         return consumer_preflight_argv(name, contract)
     if name == "controller":
         return [
-            "python3",
+            str(PYTHON_EXECUTABLE),
             "-m",
             module,
             "--execute",
@@ -362,7 +384,7 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
             str(CAPSULE_RUNTIME_PATH),
         ]
     argv = [
-        "python3",
+        str(PYTHON_EXECUTABLE),
         "-m",
         module,
         "--execute",
@@ -378,7 +400,7 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
 
 def production_argv(contract: dict[str, Any]) -> list[str]:
     return [
-        "python3",
+        str(PYTHON_EXECUTABLE),
         "-m",
         "infra.vast.parallax.pg1_native_launcher",
         "--execute",
@@ -404,6 +426,60 @@ def mechanical_rehearsal_argv(contract: dict[str, Any]) -> list[str]:
     ]
 
 
+def mechanical_bootstrap_argv(contract: dict[str, Any]) -> list[str]:
+    return [
+        "python3", "-m", "infra.vast.parallax.pg1_native_rehearsal",
+        "--mechanical-bootstrap", "--capsule", str(CAPSULE_RUNTIME_PATH),
+        "--contract", str(MECHANICAL_CONTRACT_RUNTIME_PATH),
+        "--rehearsal-root", "${REHEARSAL_ROOT}",
+        "--failure", "${FAILURE}",
+    ]
+
+
+def bootstrap_argv(contract: dict[str, Any]) -> list[str]:
+    return [
+        str(PYTHON_EXECUTABLE),
+        "-m",
+        "infra.vast.parallax.pg1_native_bootstrap",
+        "--deploy",
+        "--capsule",
+        str(CAPSULE_RUNTIME_PATH),
+        "--stop-context",
+        str(STOP_CONTEXT_RUNTIME_PATH),
+    ]
+
+
+def artifact_contract(attempt: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema": "pg1-native-required-artifact-inventory/v1",
+        "bundle_path": "/workspace/parallax/artifacts.tar",
+        "bundle_key": attempt["artifact_key"],
+        "manifest_path": "/workspace/parallax/artifacts.manifest.json",
+        "manifest_key": attempt["artifact_manifest_key"],
+        "receipts_path": "/workspace/parallax/durability-receipts.json",
+        "receipts_key": attempt["artifact_receipts_key"],
+        "required_singletons": {
+            "authorization": str(AUTHORIZATION_RUNTIME_PATH),
+            "authorization_receipt": str(AUTHORIZATION_RECEIPT_RUNTIME_PATH),
+            "materialization_receipt": "/run/parallax/pg1-materialization-receipt.json",
+            "stop_context": str(STOP_CONTEXT_RUNTIME_PATH),
+            "tokenizer_evidence": "/workspace/parallax/tokenizer-preflight.json",
+            "hydration_evidence": "/workspace/parallax/runtime-hydration.json",
+            "interface_control": (
+                "/workspace/parallax/output/interface-control/interface-control.json"
+            ),
+            "raw_terminal": "/workspace/parallax/terminal.json",
+            "critic_audit": "/workspace/parallax/independent-critic.json",
+            "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
+        },
+        "checkpoint_source": "RAW_TERMINAL_CONTROL_CODEBOOK_SNAPSHOTS",
+        "checkpoint_suffix": ".pt",
+        "minimum_checkpoints": 1,
+        "unexpected_output_files_forbidden": True,
+        "teardown_requires_all_inventory_verified": True,
+    }
+
+
 def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
     if set(contract) != {
         "capsule_schema",
@@ -419,6 +495,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "science_inputs",
         "canonical_paths",
         "production_runtime",
+        "artifact_contract",
         "entrypoints",
     } or contract.get("capsule_schema") != CAPSULE_SCHEMA:
         raise CapsuleError("canonical v3 contract field set changed")
@@ -432,6 +509,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(attempt, dict) or set(attempt) != {
         "attempt_run_id",
         "artifact_key",
+        "artifact_manifest_key",
+        "artifact_receipts_key",
         "terminal_key",
         "scratch_key",
         "critic_key",
@@ -443,6 +522,10 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         or not attempt_id
         or attempt_id == SOURCE_RUN_ID
         or attempt.get("artifact_key") != f"parallax/results/{attempt_id}/artifacts.tar"
+        or attempt.get("artifact_manifest_key")
+        != f"parallax/results/{attempt_id}/artifacts.manifest.json"
+        or attempt.get("artifact_receipts_key")
+        != f"parallax/results/{attempt_id}/durability-receipts.json"
         or attempt.get("terminal_key") != f"parallax/results/{attempt_id}/terminal.json"
         or attempt.get("scratch_key")
         != f"parallax/results/{attempt_id}/scratch-pointer.json"
@@ -520,6 +603,9 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
         "failure_pointer": "/workspace/parallax/failure-stop-pointer.json",
         "hydration_evidence": "/workspace/parallax/runtime-hydration.json",
+        "artifact_manifest": "/workspace/parallax/artifacts.manifest.json",
+        "artifact_bundle": "/workspace/parallax/artifacts.tar",
+        "durability_receipts": "/workspace/parallax/durability-receipts.json",
     }
     if contract.get("canonical_paths") != expected_paths:
         raise CapsuleError("canonical native path set changed")
@@ -583,17 +669,30 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         raise CapsuleError("capsule authorization boundary changed")
     if contract.get("production_runtime") != {
         "image": RUNTIME_IMAGE,
+        "python": {
+            "executable": str(PYTHON_EXECUTABLE),
+            "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
+        },
         "aws": {
-            "executable": "aws",
+            "executable": str(AWS_EXECUTABLE),
             "version": AWS_CLI_VERSION,
             "profile": AWS_PROFILE,
             "region": AWS_REGION,
+            "config_path": str(AWS_CONFIG_PATH),
+            "credentials_path": str(AWS_CREDENTIALS_PATH),
+            "expected_account": EXPECTED_BUCKET_OWNER,
+            "expected_arn_prefix": (
+                f"arn:aws:sts::{EXPECTED_BUCKET_OWNER}:assumed-role/"
+                "parallax-pg1-native-executor/"
+            ),
+            "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
         },
         "vast": {
-            "executable": "vastai",
+            "executable": str(VAST_EXECUTABLE),
             "version": VAST_CLI_VERSION,
             "command_schema": VAST_COMMAND_SCHEMA,
             "api_key_path": str(VAST_API_KEY_PATH),
+            "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
         },
         "authority": {
             "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
@@ -602,17 +701,28 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
             "expected_account": EXPECTED_BUCKET_OWNER,
         },
         "stop": {
-            "primary_attempts": 1,
-            "fallback_attempts": 1,
-            "fallback": "S3_CONDITIONAL_GUARDIAN_REQUEST_V1",
+            "context_path": str(STOP_CONTEXT_RUNTIME_PATH),
+            "primary_attempts": 2,
+            "fallback_attempts": 2,
+            "fallback": "TRACKED_GUARDIAN_CONSUMER_V2",
+            "provider_timeout_seconds": PROVIDER_TIMEOUT_SECONDS,
+            "guardian_poll_seconds": GUARDIAN_POLL_SECONDS,
+            "guardian_timeout_seconds": GUARDIAN_TIMEOUT_SECONDS,
         },
+        "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
     }:
         raise CapsuleError("production runtime identity changed")
+    if contract.get("artifact_contract") != artifact_contract(attempt):
+        raise CapsuleError("required artifact inventory contract changed")
     if contract.get("entrypoints") != {
+        "bootstrap_argv": bootstrap_argv(contract),
         "production_argv": production_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
+        "mechanical_bootstrap_argv": mechanical_bootstrap_argv(contract),
         "mechanical_rehearsal_argv": mechanical_rehearsal_argv(contract),
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
+        "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
+        "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
@@ -697,6 +807,10 @@ def validate_execution_authorization(
             "store_uri",
             "issued_key",
             "instance_id",
+            "stop_context_sha256",
+            "offer_id",
+            "machine_id",
+            "container_id",
         }
     ):
         raise CapsuleError("execution authorization schema or address changed")
@@ -719,6 +833,18 @@ def validate_execution_authorization(
         or contract.get("issued_key") != production_issued_key(capsule)
         or not isinstance(contract.get("instance_id"), int)
         or contract["instance_id"] <= 0
+        or not isinstance(contract.get("stop_context_sha256"), str)
+        or len(contract["stop_context_sha256"]) != 64
+        or any(
+            character not in "0123456789abcdef"
+            for character in contract["stop_context_sha256"]
+        )
+        or not isinstance(contract.get("offer_id"), int)
+        or contract["offer_id"] <= 0
+        or not isinstance(contract.get("machine_id"), int)
+        or contract["machine_id"] <= 0
+        or not isinstance(contract.get("container_id"), str)
+        or not contract["container_id"]
     ):
         raise CapsuleError("execution authorization is false, wrong, or unbound")
     return authorization
@@ -850,6 +976,12 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
         "attempt_identity": {
             "attempt_run_id": attempt_run_id,
             "artifact_key": f"parallax/results/{attempt_run_id}/artifacts.tar",
+            "artifact_manifest_key": (
+                f"parallax/results/{attempt_run_id}/artifacts.manifest.json"
+            ),
+            "artifact_receipts_key": (
+                f"parallax/results/{attempt_run_id}/durability-receipts.json"
+            ),
             "terminal_key": f"parallax/results/{attempt_run_id}/terminal.json",
             "scratch_key": f"parallax/results/{attempt_run_id}/scratch-pointer.json",
             "critic_key": f"parallax/results/{attempt_run_id}/independent-critic.json",
@@ -928,20 +1060,36 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
             "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
             "failure_pointer": "/workspace/parallax/failure-stop-pointer.json",
             "hydration_evidence": "/workspace/parallax/runtime-hydration.json",
+            "artifact_manifest": "/workspace/parallax/artifacts.manifest.json",
+            "artifact_bundle": "/workspace/parallax/artifacts.tar",
+            "durability_receipts": "/workspace/parallax/durability-receipts.json",
         },
         "production_runtime": {
             "image": RUNTIME_IMAGE,
+            "python": {
+                "executable": str(PYTHON_EXECUTABLE),
+                "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
+            },
             "aws": {
-                "executable": "aws",
+                "executable": str(AWS_EXECUTABLE),
                 "version": AWS_CLI_VERSION,
                 "profile": AWS_PROFILE,
                 "region": AWS_REGION,
+                "config_path": str(AWS_CONFIG_PATH),
+                "credentials_path": str(AWS_CREDENTIALS_PATH),
+                "expected_account": EXPECTED_BUCKET_OWNER,
+                "expected_arn_prefix": (
+                    f"arn:aws:sts::{EXPECTED_BUCKET_OWNER}:assumed-role/"
+                    "parallax-pg1-native-executor/"
+                ),
+                "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
             },
             "vast": {
-                "executable": "vastai",
+                "executable": str(VAST_EXECUTABLE),
                 "version": VAST_CLI_VERSION,
                 "command_schema": VAST_COMMAND_SCHEMA,
                 "api_key_path": str(VAST_API_KEY_PATH),
+                "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
             },
             "authority": {
                 "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
@@ -950,11 +1098,17 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                 "expected_account": EXPECTED_BUCKET_OWNER,
             },
             "stop": {
-                "primary_attempts": 1,
-                "fallback_attempts": 1,
-                "fallback": "S3_CONDITIONAL_GUARDIAN_REQUEST_V1",
+                "context_path": str(STOP_CONTEXT_RUNTIME_PATH),
+                "primary_attempts": 2,
+                "fallback_attempts": 2,
+                "fallback": "TRACKED_GUARDIAN_CONSUMER_V2",
+                "provider_timeout_seconds": PROVIDER_TIMEOUT_SECONDS,
+                "guardian_poll_seconds": GUARDIAN_POLL_SECONDS,
+                "guardian_timeout_seconds": GUARDIAN_TIMEOUT_SECONDS,
             },
+            "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
         },
+        "artifact_contract": {},
         "entrypoints": {},
     }
     for name, module, path in NATIVE_BINDINGS:
@@ -975,11 +1129,16 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
         contract["consumers"][name]["execution_argv"] = consumer_execution_argv(
             name, contract
         )
+    contract["artifact_contract"] = artifact_contract(contract["attempt_identity"])
     contract["entrypoints"] = {
+        "bootstrap_argv": bootstrap_argv(contract),
         "production_argv": production_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
+        "mechanical_bootstrap_argv": mechanical_bootstrap_argv(contract),
         "mechanical_rehearsal_argv": mechanical_rehearsal_argv(contract),
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
+        "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
+        "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"

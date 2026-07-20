@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -15,8 +14,6 @@ from .pg1_execution_capsule import (
     AUTHORIZATION_PREFIX,
     AUTHORIZATION_RECEIPT_SCHEMA,
     AUTHORIZATION_STATUS,
-    AWS_PROFILE,
-    AWS_REGION,
     EXPECTED_BUCKET_OWNER,
     PRODUCTION_AUTHORIZATION_ISSUER,
     CapsuleError,
@@ -29,6 +26,12 @@ from .pg1_execution_capsule import (
     validate_authorization_receipt,
     validate_execution_authorization,
 )
+from .pg1_native_provider import (
+    aws_prefix,
+    load_stop_context,
+    run_json,
+    validate_stop_context,
+)
 
 
 def _checksum(data: bytes) -> str:
@@ -36,7 +39,7 @@ def _checksum(data: bytes) -> str:
 
 
 def _aws_prefix() -> list[str]:
-    return ["aws", "--profile", AWS_PROFILE, "--region", AWS_REGION]
+    return aws_prefix()
 
 
 class ProductionAuthorizationStore:
@@ -163,20 +166,14 @@ class ProductionAuthorizationStore:
 
     @staticmethod
     def _aws(command: list[str]) -> dict[str, Any]:
-        completed = subprocess.run(
-            command, check=True, capture_output=True, text=True
-        )
-        value = json.loads(completed.stdout or "{}")
-        if not isinstance(value, dict):
-            raise CapsuleError("production authority returned non-object evidence")
-        return value
+        return run_json(command)
 
     @staticmethod
     def build_authorization(
-        capsule: dict[str, Any], *, instance_id: int
+        capsule: dict[str, Any], *, stop_context: dict[str, Any]
     ) -> dict[str, Any]:
-        if instance_id <= 0:
-            raise CapsuleError("production issuer requires a positive bound instance")
+        validate_stop_context(stop_context, capsule=capsule)
+        deployment = stop_context["contract"]
         capsule_contract = capsule["contract"]
         contract = {
             "authorization_id": production_authorization_id(capsule),
@@ -191,7 +188,11 @@ class ProductionAuthorizationStore:
             "issuer_account": EXPECTED_BUCKET_OWNER,
             "store_uri": f"s3://{AUTHORIZATION_BUCKET}/{AUTHORIZATION_PREFIX}",
             "issued_key": production_issued_key(capsule),
-            "instance_id": instance_id,
+            "instance_id": deployment["instance_id"],
+            "stop_context_sha256": stop_context["content_address"]["digest"],
+            "offer_id": deployment["offer_id"],
+            "machine_id": deployment["machine_id"],
+            "container_id": deployment["container_id"],
         }
         authorization = {
             "schema_version": 2,
@@ -203,8 +204,12 @@ class ProductionAuthorizationStore:
         }
         return validate_execution_authorization(authorization, capsule)
 
-    def issue(self, capsule: dict[str, Any], *, instance_id: int) -> dict[str, Any]:
-        authorization = self.build_authorization(capsule, instance_id=instance_id)
+    def issue(
+        self, capsule: dict[str, Any], *, stop_context: dict[str, Any]
+    ) -> dict[str, Any]:
+        authorization = self.build_authorization(
+            capsule, stop_context=stop_context
+        )
         data = canonical_bytes(authorization)
         with tempfile.NamedTemporaryFile("wb") as handle:
             handle.write(data)
@@ -242,6 +247,18 @@ class ProductionAuthorizationStore:
         if not isinstance(authorization, dict):
             raise CapsuleError("trusted authorization object is not an object")
         validate_execution_authorization(authorization, capsule)
+        context = load_stop_context(capsule=capsule)
+        deployment = context["contract"]
+        authorized = authorization["contract"]
+        if (
+            authorized["stop_context_sha256"]
+            != context["content_address"]["digest"]
+            or authorized["instance_id"] != deployment["instance_id"]
+            or authorized["offer_id"] != deployment["offer_id"]
+            or authorized["machine_id"] != deployment["machine_id"]
+            or authorized["container_id"] != deployment["container_id"]
+        ):
+            raise CapsuleError("authorization does not bind the current deployment context")
         if (
             data != canonical_bytes(authorization)
             or str(response.get("ChecksumSHA256", "")) != _checksum(data)

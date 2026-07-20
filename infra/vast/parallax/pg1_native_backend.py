@@ -1,11 +1,11 @@
-"""Pinned production durability and resilient lifecycle backend for PG1."""
+"""Pinned production durability and fail-closed PG1 lifecycle backend."""
 
 from __future__ import annotations
 
 import base64
 import hashlib
 import json
-import subprocess
+import os
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -14,13 +14,23 @@ from .artifacts import atomic_json
 from .pg1_execution_capsule import (
     AUTHORIZATION_BUCKET,
     AUTHORIZATION_PREFIX,
-    AWS_PROFILE,
-    AWS_REGION,
     EXPECTED_BUCKET_OWNER,
-    VAST_API_KEY_PATH,
     CapsuleError,
     canonical_bytes,
     content_sha256,
+)
+from .pg1_native_artifacts import TEARDOWN_SCHEMA
+from .pg1_native_provider import (
+    aws_prefix,
+    load_stop_context,
+    load_vast_key,
+    run_json,
+    validate_stop_context,
+    validate_vast_mutation,
+    vast_destroy_command,
+    vast_show_command,
+    vast_stop_command,
+    wait_vast_terminal,
 )
 
 
@@ -33,61 +43,44 @@ def _sha256(path: Path) -> str:
 
 
 def _checksum(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return base64.b64encode(digest.digest()).decode("ascii")
+    return base64.b64encode(bytes.fromhex(_sha256(path))).decode("ascii")
 
 
 def _aws_prefix() -> list[str]:
-    return ["aws", "--profile", AWS_PROFILE, "--region", AWS_REGION]
-
-
-def _load_vast_key() -> str:
-    if not VAST_API_KEY_PATH.is_file():
-        raise CapsuleError("bound scoped Vast API key is unavailable")
-    value = VAST_API_KEY_PATH.read_text(encoding="utf-8").strip()
-    if not value:
-        raise CapsuleError("bound scoped Vast API key is empty")
-    return value
+    return aws_prefix()
 
 
 class ProductionStopper:
-    """Idempotent one-primary/one-fallback stop state machine per attempt."""
+    """Pointer-first, locally serialized stop with a tracked guardian fallback."""
 
-    def __init__(self, *, capsule: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        *,
+        capsule: dict[str, Any] | None,
+        context: dict[str, Any] | None = None,
+    ) -> None:
         self.capsule = capsule
-        contract = capsule.get("contract") if isinstance(capsule, dict) else None
-        attempt = contract.get("attempt_identity") if isinstance(contract, dict) else None
-        paths = contract.get("canonical_paths") if isinstance(contract, dict) else None
-        digest = capsule.get("content_address", {}).get("digest") if isinstance(capsule, dict) else None
-        self.capsule_sha256 = str(digest or content_sha256(capsule))
-        self.attempt_run_id = str(
-            attempt.get("attempt_run_id", "UNRESOLVED_ATTEMPT")
-            if isinstance(attempt, dict)
-            else "UNRESOLVED_ATTEMPT"
+        self.context = validate_stop_context(
+            context if context is not None else load_stop_context(),
+            capsule=capsule,
         )
-        self.failure_pointer = Path(
-            paths.get("failure_pointer", "/workspace/parallax/failure-stop-pointer.json")
-            if isinstance(paths, dict)
-            else "/workspace/parallax/failure-stop-pointer.json"
-        )
-        self.state_path = self.failure_pointer.with_name("pg1-native-stop-state.json")
-        self.instance_id: int | None = None
+        deployment = self.context["contract"]
+        self.capsule_sha256 = deployment["capsule_sha256"]
+        self.attempt_run_id = deployment["attempt_run_id"]
+        self.instance_id = deployment["instance_id"]
+        self.failure_pointer = Path("/workspace/parallax/failure-stop-pointer.json")
+        self.state_path = Path("/workspace/parallax/pg1-native-stop-state.json")
+        self.lock_path = Path("/workspace/parallax/pg1-native-stop.lock")
 
     def bind_instance(self, instance_id: int) -> None:
-        if not isinstance(instance_id, int) or instance_id <= 0:
-            raise CapsuleError("cannot bind invalid production instance identity")
-        self.instance_id = instance_id
+        if instance_id != self.instance_id:
+            raise CapsuleError("authorization instance differs from deployment context")
 
     def primary_command(self, api_key: str) -> list[str]:
-        if self.instance_id is None:
-            raise CapsuleError("primary stop has no bound instance")
-        return [
-            "vastai", "stop", "instance", str(self.instance_id),
-            "--api-key", api_key, "--raw",
-        ]
+        return vast_stop_command(self.instance_id, api_key)
+
+    def show_command(self, api_key: str) -> list[str]:
+        return vast_show_command(self.instance_id, api_key)
 
     def guardian_key(self) -> str:
         return (
@@ -112,6 +105,7 @@ class ProductionStopper:
                 {
                     "capsule-sha256": self.capsule_sha256,
                     "attempt-run-id": self.attempt_run_id,
+                    "instance-id": str(self.instance_id),
                     "object-kind": "stop-guardian-request",
                 },
                 sort_keys=True,
@@ -122,13 +116,49 @@ class ProductionStopper:
 
     @staticmethod
     def _run_json(command: list[str]) -> dict[str, Any]:
-        completed = subprocess.run(
-            command, check=True, capture_output=True, text=True
+        return run_json(command)
+
+    def _pointer_value(self, failure: str) -> dict[str, Any]:
+        paths = (
+            self.capsule.get("contract", {}).get("canonical_paths", {})
+            if isinstance(self.capsule, dict)
+            else {}
         )
-        value = json.loads(completed.stdout or "{}")
-        if not isinstance(value, dict):
-            raise CapsuleError("lifecycle command returned non-object evidence")
-        return value
+        return {
+            "schema": "pg1-native-failure-pointer/v3",
+            "status": "SCRATCH_AND_ARTIFACTS_PRESERVED_BEFORE_STOP",
+            "capsule_sha256": self.capsule_sha256,
+            "attempt_run_id": self.attempt_run_id,
+            "instance_id": self.instance_id,
+            "offer_id": self.context["contract"]["offer_id"],
+            "machine_id": self.context["contract"]["machine_id"],
+            "container_id": self.context["contract"]["container_id"],
+            "failure": failure,
+            "scratch_pointer": paths.get(
+                "scratch_pointer", "/workspace/parallax/scratch-pointer.json"
+            ),
+            "artifact_manifest": paths.get(
+                "artifact_manifest", "/workspace/parallax/artifacts.manifest.json"
+            ),
+            "artifact_bundle": paths.get(
+                "artifact_bundle", "/workspace/parallax/artifacts.tar"
+            ),
+            "raw_terminal": paths.get("raw_terminal", "/workspace/parallax/terminal.json"),
+        }
+
+    def _persist_pointer(self, failure: str) -> None:
+        expected = self._pointer_value(failure)
+        if self.failure_pointer.is_file():
+            prior = json.loads(self.failure_pointer.read_text(encoding="utf-8"))
+            if (
+                prior.get("capsule_sha256") != self.capsule_sha256
+                or prior.get("attempt_run_id") != self.attempt_run_id
+                or prior.get("instance_id") != self.instance_id
+            ):
+                raise CapsuleError("failure pointer identity changed")
+            return
+        self.failure_pointer.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json(self.failure_pointer, expected)
 
     def _prior(self) -> dict[str, Any] | None:
         if not self.state_path.is_file():
@@ -138,117 +168,152 @@ class ProductionStopper:
             not isinstance(value, dict)
             or value.get("capsule_sha256") != self.capsule_sha256
             or value.get("attempt_run_id") != self.attempt_run_id
+            or value.get("instance_id") != self.instance_id
         ):
             raise CapsuleError("stop state identity changed")
         return value
 
-    def _persist_pointer(self, failure: str) -> None:
-        contract = self.capsule.get("contract", {}) if isinstance(self.capsule, dict) else {}
-        paths = contract.get("canonical_paths", {}) if isinstance(contract, dict) else {}
-        if self.failure_pointer.is_file():
-            prior = json.loads(self.failure_pointer.read_text(encoding="utf-8"))
-            if (
-                not isinstance(prior, dict)
-                or prior.get("schema") != "pg1-native-failure-pointer/v2"
-                or prior.get("capsule_sha256") != self.capsule_sha256
-                or prior.get("attempt_run_id") != self.attempt_run_id
-            ):
-                raise CapsuleError("failure pointer identity changed")
-            return
-        self.failure_pointer.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json(
-            self.failure_pointer,
-            {
-                "schema": "pg1-native-failure-pointer/v2",
-                "status": "SCRATCH_AND_RESULTS_PRESERVED_BEFORE_STOP",
-                "capsule_sha256": self.capsule_sha256,
-                "attempt_run_id": self.attempt_run_id,
-                "instance_id": self.instance_id,
-                "failure": failure,
-                "scratch_pointer": paths.get("scratch_pointer"),
-                "raw_terminal": paths.get("raw_terminal"),
-                "output_dir": paths.get("output_dir"),
-            },
-        )
+    def _claim(self) -> bool:
+        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            descriptor = os.open(
+                self.lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400
+            )
+        except FileExistsError:
+            return False
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(f"{self.capsule_sha256}:{self.attempt_run_id}:{self.instance_id}\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        return True
+
+    def _guardian_marker(self, failure: str) -> dict[str, Any]:
+        pointer_sha = _sha256(self.failure_pointer) if self.failure_pointer.is_file() else None
+        return {
+            "schema": "pg1-native-stop-guardian-request/v3",
+            "capsule_sha256": self.capsule_sha256,
+            "attempt_run_id": self.attempt_run_id,
+            "stop_context_sha256": self.context["content_address"]["digest"],
+            "instance_id": self.instance_id,
+            "offer_id": self.context["contract"]["offer_id"],
+            "machine_id": self.context["contract"]["machine_id"],
+            "container_id": self.context["contract"]["container_id"],
+            "failure": failure,
+            "failure_pointer": str(self.failure_pointer),
+            "failure_pointer_sha256": pointer_sha,
+            "artifact_manifest": "/workspace/parallax/artifacts.manifest.json",
+            "scratch_preserved": True,
+        }
 
     def stop_preserve_scratch(self, *, failure: str) -> dict[str, Any]:
-        self._persist_pointer(failure)
-        prior = self._prior()
+        events: list[dict[str, Any]] = []
+        try:
+            self._persist_pointer(failure)
+            events.append({"action": "FAILURE_POINTER", "status": "PRESERVED"})
+        except Exception as error:
+            events.append(
+                {"action": "FAILURE_POINTER", "status": "FAILED", "error": type(error).__name__}
+            )
+        try:
+            prior = self._prior()
+        except Exception as error:
+            prior = None
+            events.append(
+                {"action": "PRIOR_STATE", "status": "INVALID", "error": type(error).__name__}
+            )
         if prior is not None and prior.get("status") in {
-            "PRIMARY_STOP_ACCEPTED", "FALLBACK_STOP_REQUEST_ACCEPTED"
+            "PRIMARY_STOP_VERIFIED_TERMINAL", "GUARDIAN_MARKER_DURABLE"
         }:
             return prior
-        if prior is not None:
-            raise CapsuleError("stop channels were already exhausted for this attempt")
-        events: list[dict[str, Any]] = []
-        if self.instance_id is not None:
+        if not self._claim():
             try:
-                primary = self._run_json(self.primary_command(_load_vast_key()))
-                events.append({"action": "PRIMARY_VAST_STOP", "status": "ACCEPTED"})
+                prior = self._prior()
+            except Exception as error:
+                prior = None
+                events.append(
+                    {
+                        "action": "CONCURRENT_STATE", "status": "INVALID_TAKEOVER",
+                        "error": type(error).__name__,
+                    }
+                )
+            if prior is not None and prior.get("status") in {
+                "PRIMARY_STOP_VERIFIED_TERMINAL", "GUARDIAN_MARKER_DURABLE"
+            }:
+                return prior
+            events.append(
+                {"action": "CONCURRENT_STOP_OWNER", "status": "BOUNDED_IDEMPOTENT_TAKEOVER"}
+            )
+        api_key = load_vast_key(self.context)
+        for attempt in range(1, 3):
+            try:
+                mutation = validate_vast_mutation(
+                    self._run_json(self.primary_command(api_key)),
+                    self.context,
+                    allowed_states={"stopping", "stopped"},
+                )
+                terminal = wait_vast_terminal(
+                    self.context, api_key, terminal_state="stopped"
+                )
+                events.append(
+                    {"action": "PRIMARY_VAST_STOP", "attempt": attempt, "status": "VERIFIED"}
+                )
                 state = {
-                    "schema": "pg1-native-stop-state/v2",
-                    "status": "PRIMARY_STOP_ACCEPTED",
+                    "schema": "pg1-native-stop-state/v3",
+                    "status": "PRIMARY_STOP_VERIFIED_TERMINAL",
                     "capsule_sha256": self.capsule_sha256,
                     "attempt_run_id": self.attempt_run_id,
                     "instance_id": self.instance_id,
                     "failure": failure,
                     "events": events,
-                    "primary_response": primary,
+                    "mutation_state": mutation["state"],
+                    "terminal_state": terminal["state"],
                     "destroy_requested": False,
                 }
                 atomic_json(self.state_path, state)
                 return state
             except Exception as error:
                 events.append(
-                    {"action": "PRIMARY_VAST_STOP", "status": "FAILED", "error": type(error).__name__}
+                    {
+                        "action": "PRIMARY_VAST_STOP", "attempt": attempt,
+                        "status": "FAILED", "error": type(error).__name__,
+                    }
                 )
-        else:
-            events.append({"action": "PRIMARY_VAST_STOP", "status": "SKIPPED_UNBOUND"})
-        marker = {
-            "schema": "pg1-native-stop-guardian-request/v2",
-            "capsule_sha256": self.capsule_sha256,
-            "attempt_run_id": self.attempt_run_id,
-            "instance_id": self.instance_id,
-            "failure": failure,
-            "scratch_preserved": True,
-        }
+        marker = self._guardian_marker(failure)
         data = canonical_bytes(marker)
         try:
             with tempfile.NamedTemporaryFile("wb") as handle:
                 handle.write(data)
                 handle.flush()
-                fallback = self._run_json(
-                    self.fallback_command(Path(handle.name), data)
-                )
+                fallback = self._run_json(self.fallback_command(Path(handle.name), data))
+            checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
             if (
                 not fallback.get("VersionId")
                 or not fallback.get("ETag")
-                or str(fallback.get("ChecksumSHA256", ""))
-                != base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+                or fallback.get("ChecksumSHA256") != checksum
                 or fallback.get("ServerSideEncryption") != "AES256"
             ):
-                raise CapsuleError("fallback guardian response lacks exact evidence")
-            events.append({"action": "S3_STOP_GUARDIAN", "status": "ACCEPTED"})
+                raise CapsuleError("guardian marker response lacks exact S3 evidence")
+            events.append({"action": "GUARDIAN_MARKER", "status": "DURABLE"})
             state = {
-                "schema": "pg1-native-stop-state/v2",
-                "status": "FALLBACK_STOP_REQUEST_ACCEPTED",
+                "schema": "pg1-native-stop-state/v3",
+                "status": "GUARDIAN_MARKER_DURABLE",
                 "capsule_sha256": self.capsule_sha256,
                 "attempt_run_id": self.attempt_run_id,
                 "instance_id": self.instance_id,
                 "failure": failure,
                 "events": events,
                 "fallback_key": self.guardian_key(),
-                "fallback_response": fallback,
+                "fallback_version_id": str(fallback["VersionId"]),
                 "destroy_requested": False,
             }
             atomic_json(self.state_path, state)
             return state
         except Exception as error:
             events.append(
-                {"action": "S3_STOP_GUARDIAN", "status": "FAILED", "error": type(error).__name__}
+                {"action": "GUARDIAN_MARKER", "status": "FAILED", "error": type(error).__name__}
             )
             state = {
-                "schema": "pg1-native-stop-state/v2",
+                "schema": "pg1-native-stop-state/v3",
                 "status": "STOP_CHANNELS_EXHAUSTED",
                 "capsule_sha256": self.capsule_sha256,
                 "attempt_run_id": self.attempt_run_id,
@@ -258,22 +323,32 @@ class ProductionStopper:
                 "destroy_requested": False,
             }
             atomic_json(self.state_path, state)
-            raise CapsuleError("primary and fallback stop channels failed") from error
+            raise CapsuleError("primary and guardian stop channels failed") from error
 
 
 class ProductionBackend:
-    """Collision-safe exact-byte production S3/Vast backend."""
+    """Collision-safe exact-byte S3 backend with verified Vast teardown."""
 
-    def __init__(self, *, capsule: dict[str, Any], instance_id: int) -> None:
-        if instance_id <= 0:
-            raise CapsuleError("production backend requires bound positive instance id")
+    def __init__(
+        self,
+        *,
+        capsule: dict[str, Any],
+        instance_id: int,
+        context: dict[str, Any] | None = None,
+    ) -> None:
         self.capsule = capsule
+        self.context = validate_stop_context(
+            context if context is not None else load_stop_context(), capsule=capsule
+        )
+        if instance_id != self.context["contract"]["instance_id"]:
+            raise CapsuleError("backend instance differs from current deployment")
         self.instance_id = instance_id
 
     def metadata(self, *, kind: str, source_sha256: str) -> dict[str, str]:
         return {
             "attempt-run-id": self.capsule["contract"]["attempt_identity"]["attempt_run_id"],
             "capsule-sha256": self.capsule["content_address"]["digest"],
+            "instance-id": str(self.instance_id),
             "object-kind": kind,
             "source-sha256": source_sha256,
         }
@@ -282,6 +357,7 @@ class ProductionBackend:
         self, *, kind: str, source_path: Path, object_key: str
     ) -> list[str]:
         digest = _sha256(source_path)
+        content_type = "application/x-tar" if source_path.suffix == ".tar" else "application/json"
         return [
             *_aws_prefix(), "s3api", "put-object",
             "--bucket", AUTHORIZATION_BUCKET,
@@ -291,7 +367,7 @@ class ProductionBackend:
             "--checksum-algorithm", "SHA256",
             "--checksum-sha256", _checksum(source_path),
             "--content-length", str(source_path.stat().st_size),
-            "--content-type", "application/json",
+            "--content-type", content_type,
             "--server-side-encryption", "AES256",
             "--metadata", json.dumps(
                 self.metadata(kind=kind, source_sha256=digest),
@@ -314,26 +390,14 @@ class ProductionBackend:
         ]
 
     def stop_command(self, api_key: str) -> list[str]:
-        return [
-            "vastai", "stop", "instance", str(self.instance_id),
-            "--api-key", api_key, "--raw",
-        ]
+        return vast_stop_command(self.instance_id, api_key)
 
     def destroy_command(self, api_key: str) -> list[str]:
-        return [
-            "vastai", "destroy", "instance", str(self.instance_id),
-            "--api-key", api_key, "--raw",
-        ]
+        return vast_destroy_command(self.instance_id, api_key)
 
     @staticmethod
     def _run_json(command: list[str]) -> dict[str, Any]:
-        completed = subprocess.run(
-            command, check=True, capture_output=True, text=True
-        )
-        value = json.loads(completed.stdout or "{}")
-        if not isinstance(value, dict):
-            raise CapsuleError("production backend returned non-object evidence")
-        return value
+        return run_json(command)
 
     def durable_sink(
         self, *, kind: str, source_path: Path, object_key: str
@@ -341,11 +405,12 @@ class ProductionBackend:
         source_sha256 = _sha256(source_path)
         checksum = _checksum(source_path)
         metadata = self.metadata(kind=kind, source_sha256=source_sha256)
+        content_type = "application/x-tar" if source_path.suffix == ".tar" else "application/json"
         result = self._run_json(
             self.upload_command(kind=kind, source_path=source_path, object_key=object_key)
         )
         receipt = {
-            "schema": "pg1-native-durability-receipt/v2",
+            "schema": "pg1-native-durability-receipt/v3",
             "status": "DURABLE_CONDITIONAL_CREATE_RETURNED",
             "kind": kind,
             "capsule_sha256": self.capsule["content_address"]["digest"],
@@ -354,7 +419,7 @@ class ProductionBackend:
             "source_sha256": source_sha256,
             "checksum_sha256": checksum,
             "content_length": source_path.stat().st_size,
-            "content_type": "application/json",
+            "content_type": content_type,
             "server_side_encryption": "AES256",
             "metadata": metadata,
             "version_id": str(result.get("VersionId", "")),
@@ -363,8 +428,8 @@ class ProductionBackend:
         if (
             not receipt["version_id"]
             or not receipt["etag"]
-            or str(result.get("ChecksumSHA256", "")) != checksum
-            or str(result.get("ServerSideEncryption", "")) != "AES256"
+            or result.get("ChecksumSHA256") != checksum
+            or result.get("ServerSideEncryption") != "AES256"
         ):
             raise CapsuleError(f"{kind} upload lacks exact durability evidence")
         return receipt
@@ -373,29 +438,26 @@ class ProductionBackend:
         self, *, kind: str, receipt: dict[str, Any]
     ) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix="pg1-durable-") as directory:
-            target = Path(directory) / f"{kind}.json"
+            target = Path(directory) / f"{kind}.body"
             result = self._run_json(
-                self.download_command(
-                    receipt["object_key"], receipt["version_id"], target
-                )
+                self.download_command(receipt["object_key"], receipt["version_id"], target)
             )
             downloaded_sha256 = _sha256(target)
             downloaded_bytes = target.stat().st_size
         if (
-            str(result.get("VersionId", "")) != receipt["version_id"]
-            or str(result.get("ETag", "")) != receipt["etag"]
-            or str(result.get("ChecksumSHA256", "")) != receipt["checksum_sha256"]
-            or str(result.get("ServerSideEncryption", ""))
-            != receipt["server_side_encryption"]
-            or int(result.get("ContentLength", -1)) != receipt["content_length"]
-            or str(result.get("ContentType", "")) != receipt["content_type"]
+            result.get("VersionId") != receipt["version_id"]
+            or result.get("ETag") != receipt["etag"]
+            or result.get("ChecksumSHA256") != receipt["checksum_sha256"]
+            or result.get("ServerSideEncryption") != receipt["server_side_encryption"]
+            or result.get("ContentLength") != receipt["content_length"]
+            or result.get("ContentType") != receipt["content_type"]
             or result.get("Metadata") != receipt["metadata"]
             or downloaded_bytes != receipt["content_length"]
             or downloaded_sha256 != receipt["source_sha256"]
         ):
             raise CapsuleError(f"{kind} downloaded durability proof changed")
         return {
-            "schema": "pg1-native-durability-verification/v2",
+            "schema": "pg1-native-durability-verification/v3",
             "status": "VERIFIED_EXACT_DOWNLOADED_DURABLE_OBJECT",
             "kind": kind,
             "receipt_sha256": content_sha256(receipt),
@@ -404,16 +466,36 @@ class ProductionBackend:
         }
 
     def stop_preserve_scratch(self, *, failure: str) -> dict[str, Any]:
-        stopper = ProductionStopper(capsule=self.capsule)
-        stopper.bind_instance(self.instance_id)
-        return stopper.stop_preserve_scratch(failure=failure)
+        return ProductionStopper(
+            capsule=self.capsule, context=self.context
+        ).stop_preserve_scratch(failure=failure)
 
     def request_destroy(self, *, evidence: dict[str, Any]) -> dict[str, Any]:
-        if not evidence.get("durability_verified"):
-            raise CapsuleError("destroy requires verified terminal, scratch, and audit")
-        self._run_json(self.destroy_command(_load_vast_key()))
+        if (
+            evidence.get("schema") != TEARDOWN_SCHEMA
+            or evidence.get("status")
+            != "FINAL_DURABILITY_RECEIPT_DOWNLOADED_VERIFIED_FOR_TEARDOWN"
+            or evidence.get("capsule_sha256") != self.capsule["content_address"]["digest"]
+            or evidence.get("attempt_run_id")
+            != self.capsule["contract"]["attempt_identity"]["attempt_run_id"]
+            or evidence.get("teardown_authorized") is not True
+        ):
+            raise CapsuleError("destroy requires the complete final durability receipt")
+        api_key = load_vast_key(self.context)
+        mutation = validate_vast_mutation(
+            self._run_json(self.destroy_command(api_key)),
+            self.context,
+            allowed_states={"destroying", "destroyed"},
+        )
+        terminal = wait_vast_terminal(
+            self.context, api_key, terminal_state="destroyed"
+        )
         return {
-            "status": "DESTROY_REQUEST_ACCEPTED_AFTER_DURABILITY",
+            "status": "DESTROY_VERIFIED_TERMINAL_AFTER_COMPLETE_DURABILITY",
             "capsule_sha256": self.capsule["content_address"]["digest"],
             "attempt_run_id": self.capsule["contract"]["attempt_identity"]["attempt_run_id"],
+            "instance_id": self.instance_id,
+            "mutation_state": mutation["state"],
+            "terminal_state": terminal["state"],
+            "final_durability_receipt_sha256": content_sha256(evidence),
         }

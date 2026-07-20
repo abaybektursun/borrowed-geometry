@@ -195,25 +195,34 @@ def execute(
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--capsule-preflight", action="store_true")
-    mode.add_argument("--execute", action="store_true")
-    parser.add_argument("--capsule", type=Path, required=True)
-    parser.add_argument("--staged-root", type=Path)
-    parser.add_argument("--materialization-receipt", type=Path)
-    args = parser.parse_args()
-    capsule = load_capsule(args.capsule)
-    if args.execute:
-        result = execute(capsule=capsule)
-    else:
-        if args.staged_root is None or args.materialization_receipt is None:
-            raise CapsuleError("controller preflight requires staged root and receipt")
-        materialization = json.loads(
-            args.materialization_receipt.read_text(encoding="utf-8")
-        )
-        result = capsule_preflight_graph(capsule, args.staged_root, materialization)
+def main(argv: list[str] | None = None) -> int:
+    from .pg1_native_backend import ProductionStopper
+    from .pg1_native_provider import load_stop_context
+
+    context = load_stop_context()
+    stopper = ProductionStopper(capsule=None, context=context)
+    try:
+        parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
+        mode = parser.add_mutually_exclusive_group(required=True)
+        mode.add_argument("--capsule-preflight", action="store_true")
+        mode.add_argument("--execute", action="store_true")
+        parser.add_argument("--capsule", type=Path, required=True)
+        parser.add_argument("--staged-root", type=Path)
+        parser.add_argument("--materialization-receipt", type=Path)
+        args = parser.parse_args(argv)
+        capsule = load_capsule(args.capsule)
+        if args.execute:
+            result = execute(capsule=capsule)
+        else:
+            if args.staged_root is None or args.materialization_receipt is None:
+                raise CapsuleError("controller preflight requires staged root and receipt")
+            materialization = json.loads(
+                args.materialization_receipt.read_text(encoding="utf-8")
+            )
+            result = capsule_preflight_graph(capsule, args.staged_root, materialization)
+    except BaseException as error:
+        stopper.stop_preserve_scratch(failure=type(error).__name__)
+        raise
     print(
         json.dumps(
             result,

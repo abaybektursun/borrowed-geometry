@@ -7,7 +7,6 @@ admission and before any ML import or ``SCIENCE_STARTED`` transition.
 from __future__ import annotations
 
 import json
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -15,25 +14,6 @@ import yaml
 
 from .artifacts import atomic_json, sha256_file
 from .pg1_execution_capsule import CapsuleError, safe_relative, validate_capsule
-
-
-def _exact_rows(
-    rows: list[dict[str, Any]], *, task_id: str, split: str, per_target: int
-) -> list[dict[str, Any]]:
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in rows:
-        if row.get("task_id") == task_id and row.get("split") == split:
-            grouped[str(row.get("target"))].append(row)
-    if not grouped:
-        raise CapsuleError(f"hydration manifest has no {split} rows")
-    selected: list[dict[str, Any]] = []
-    for target, values in sorted(grouped.items()):
-        ordered = sorted(values, key=lambda row: str(row.get("item_id")))
-        if len(ordered) < per_target:
-            raise CapsuleError(f"hydration manifest underfills {split}/{target}")
-        selected.extend(ordered[:per_target])
-    selected.sort(key=lambda row: (str(row["target"]), str(row["item_id"])))
-    return selected
 
 
 def _model_bodies(capsule: dict[str, Any]) -> list[dict[str, Any]]:
@@ -84,6 +64,9 @@ def _model_bodies(capsule: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _task_bodies(capsule: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
+    from .training_common import TrainingGateError
+    from .training_model import select_split_stratified
+
     contract = capsule["contract"]
     paths = contract["canonical_paths"]
     science = contract["science_inputs"]
@@ -98,34 +81,77 @@ def _task_bodies(capsule: dict[str, Any]) -> tuple[list[str], list[dict[str, Any
                 not isinstance(row, dict)
                 or row.get("split") not in {"train", "discovery_eval"}
                 or not isinstance(row.get("item_id"), str)
-                or not isinstance(row.get("image_sha256"), str)
-                or len(row["image_sha256"]) != 64
-                or not isinstance(row.get("image_bytes"), int)
-                or row["image_bytes"] <= 0
+                or not row["item_id"]
+                or not isinstance(row.get("task_id"), str)
+                or not row["task_id"]
+                or not isinstance(row.get("target"), str)
+                or not row["target"]
             ):
                 raise CapsuleError(f"discovery task row is not exact at line {line_number}")
-            safe_relative(row.get("image"), label="discovery image")
+            image = row.get("image")
+            if image is None:
+                if "image_sha256" in row or "image_bytes" in row:
+                    raise CapsuleError(
+                        f"image-less task row has extra image identity at line {line_number}"
+                    )
+            elif isinstance(image, str) and image:
+                safe_relative(image, label="discovery image")
+                if (
+                    not isinstance(row.get("image_sha256"), str)
+                    or len(row["image_sha256"]) != 64
+                    or any(
+                        character not in "0123456789abcdef"
+                        for character in row["image_sha256"]
+                    )
+                    or not isinstance(row.get("image_bytes"), int)
+                    or row["image_bytes"] <= 0
+                ):
+                    raise CapsuleError(
+                        f"visual task row image identity changed at line {line_number}"
+                    )
+            else:
+                raise CapsuleError(f"task row image semantics changed at line {line_number}")
             rows.append(row)
-    config = yaml.safe_load(Path(paths["primary_config"]).read_text(encoding="utf-8"))
+    config_path = Path(paths["primary_config"])
+    if sha256_file(config_path) != science["primary_config"]["sha256"]:
+        raise CapsuleError("capsule-bound task selection config bytes changed")
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     population = config.get("population", {})
     task_id = str(population.get("source_task_id"))
-    selected = [
-        *_exact_rows(
-            rows,
-            task_id=task_id,
-            split=str(population.get("train_split")),
-            per_target=int(population.get("train_per_semantic_target")),
-        ),
-        *_exact_rows(
-            rows,
-            task_id=task_id,
-            split=str(population.get("discovery_split")),
-            per_target=int(population.get("discovery_per_semantic_target")),
-        ),
-    ]
+    task_rows = [row for row in rows if row["task_id"] == task_id]
+    try:
+        selected = [
+            *select_split_stratified(
+                task_rows,
+                task_id=task_id,
+                split=str(population.get("train_split")),
+                per_target=int(population.get("train_per_semantic_target")),
+            ),
+            *select_split_stratified(
+                task_rows,
+                task_id=task_id,
+                split=str(population.get("discovery_split")),
+                per_target=int(population.get("discovery_per_semantic_target")),
+            ),
+        ]
+    except (TrainingGateError, TypeError, ValueError) as error:
+        raise CapsuleError("capsule-bound exact task selection failed") from error
+    if len({row["item_id"] for row in selected}) != len(selected):
+        raise CapsuleError("capsule-bound selected item identity is duplicated")
     receipts: list[dict[str, Any]] = []
     task_root = Path(paths["task_root"])
     for row in selected:
+        if row.get("image") is None:
+            receipts.append(
+                {
+                    "item_id": row["item_id"],
+                    "task_id": row["task_id"],
+                    "split": row["split"],
+                    "body_semantics": "IMAGELESS_ITEM_MANIFEST_HASH_VERIFIED",
+                    "image": None,
+                }
+            )
+            continue
         relative = safe_relative(row["image"], label="selected discovery image")
         target = task_root / relative
         if (
@@ -137,6 +163,9 @@ def _task_bodies(capsule: dict[str, Any]) -> tuple[list[str], list[dict[str, Any
         receipts.append(
             {
                 "item_id": row["item_id"],
+                "task_id": row["task_id"],
+                "split": row["split"],
+                "body_semantics": "SELECTED_VISUAL_IMAGE_BODY_VERIFIED",
                 "path": str(target),
                 "bytes": row["image_bytes"],
                 "sha256": row["image_sha256"],
@@ -178,6 +207,14 @@ def verify_runtime_hydration(*, capsule: dict[str, Any]) -> dict[str, Any]:
         ),
         "selected_item_ids": item_ids,
         "task_images": task_images,
+        "visual_body_count": sum(
+            row["body_semantics"] == "SELECTED_VISUAL_IMAGE_BODY_VERIFIED"
+            for row in task_images
+        ),
+        "imageless_item_count": sum(
+            row["body_semantics"] == "IMAGELESS_ITEM_MANIFEST_HASH_VERIFIED"
+            for row in task_images
+        ),
         "tokenizer_evidence": {
             "path": str(tokenizer_evidence),
             "sha256": sha256_file(tokenizer_evidence),

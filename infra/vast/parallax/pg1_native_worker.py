@@ -81,11 +81,12 @@ def validate_durability_receipt(
     expected_metadata = {
         "attempt-run-id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
         "capsule-sha256": capsule["content_address"]["digest"],
+        "instance-id": str(receipt.get("metadata", {}).get("instance-id", "")),
         "object-kind": kind,
         "source-sha256": _sha256(source_path),
     }
     expected = {
-        "schema": "pg1-native-durability-receipt/v2",
+        "schema": "pg1-native-durability-receipt/v3",
         "status": "DURABLE_CONDITIONAL_CREATE_RETURNED",
         "kind": kind,
         "capsule_sha256": capsule["content_address"]["digest"],
@@ -94,7 +95,9 @@ def validate_durability_receipt(
         "source_sha256": _sha256(source_path),
         "checksum_sha256": receipt.get("checksum_sha256"),
         "content_length": source_path.stat().st_size,
-        "content_type": "application/json",
+        "content_type": (
+            "application/x-tar" if source_path.suffix == ".tar" else "application/json"
+        ),
         "server_side_encryption": "AES256",
         "metadata": expected_metadata,
         "version_id": receipt.get("version_id"),
@@ -112,7 +115,7 @@ def validate_durability_verification(
     verification: dict[str, Any], receipt: dict[str, Any], *, kind: str
 ) -> dict[str, Any]:
     expected = {
-        "schema": "pg1-native-durability-verification/v2",
+        "schema": "pg1-native-durability-verification/v3",
         "status": "VERIFIED_EXACT_DOWNLOADED_DURABLE_OBJECT",
         "kind": kind,
         "receipt_sha256": content_sha256(receipt),
@@ -131,6 +134,11 @@ def finalize_attempt(
     authorization_receipt: dict[str, Any],
 ) -> dict[str, Any]:
     from .pg1_native_authority import ProductionAuthorizationStore
+    from .pg1_native_artifacts import (
+        final_durability_receipt,
+        package_required_artifacts,
+        verified_teardown_evidence,
+    )
     from .pg1_native_backend import ProductionBackend, ProductionStopper
     from .pg1_native_critic import run as run_critic
 
@@ -205,6 +213,8 @@ def finalize_attempt(
             not critic_output_path.is_file()
             or critic_result.get("status") != "GREEN_INDEPENDENT_EXACT"
             or critic_result.get("run_id") != attempt_id
+            or critic_result.get("bound_inputs", {}).get("terminal")
+            != {"path": str(raw_terminal_path.resolve()), "sha256": _sha256(raw_terminal_path)}
         ):
             raise CapsuleError("native independent critic did not complete exactly")
         trace.append("INDEPENDENT_CRITIC_COMPLETE")
@@ -232,24 +242,78 @@ def finalize_attempt(
             (
                 "CRITIC_AUDIT_DURABLE",
                 "CRITIC_AUDIT_DURABILITY_VERIFIED",
-                "DURABILITY_VERIFIED",
             )
         )
-        destroy_evidence = {
-            "schema": "pg1-native-destroy-evidence/v2",
-            "capsule_sha256": capsule["content_address"]["digest"],
-            "attempt_run_id": attempt_id,
-            "durability_verified": True,
-            "receipt_sha256": {
-                kind: content_sha256(receipt) for kind, receipt in receipts.items()
-            },
-            "verification_sha256": {
-                kind: hashlib.sha256(canonical_bytes(verification)).hexdigest()
-                for kind, verification in verifications.items()
-            },
-        }
-        destroy = backend.request_destroy(evidence=destroy_evidence)
-        if destroy.get("status") != "DESTROY_REQUEST_ACCEPTED_AFTER_DURABILITY":
+        bundle_evidence = package_required_artifacts(
+            capsule=capsule, terminal=terminal
+        )
+        if bundle_evidence.get("status") != (
+            "COMPLETE_REQUIRED_BODIES_PACKAGED_AND_READ_BACK"
+        ):
+            raise CapsuleError("required artifact package is incomplete")
+        trace.append("ARTIFACT_INVENTORY_COMPLETE")
+        for kind, source_path, object_key in (
+            ("artifact_bundle", Path(paths["artifact_bundle"]), attempt["artifact_key"]),
+            (
+                "artifact_manifest",
+                Path(paths["artifact_manifest"]),
+                attempt["artifact_manifest_key"],
+            ),
+        ):
+            receipt = backend.durable_sink(
+                kind=kind, source_path=source_path, object_key=object_key
+            )
+            validate_durability_receipt(
+                receipt,
+                capsule=capsule,
+                kind=kind,
+                source_path=source_path,
+                object_key=object_key,
+            )
+            verification = backend.verify_durability(kind=kind, receipt=receipt)
+            validate_durability_verification(verification, receipt, kind=kind)
+            receipts[kind] = receipt
+            verifications[kind] = verification
+            trace.extend(
+                (f"{kind.upper()}_DURABLE", f"{kind.upper()}_DURABILITY_VERIFIED")
+            )
+        final_receipt = final_durability_receipt(
+            capsule=capsule, receipts=receipts, verifications=verifications
+        )
+        final_receipt_path = Path(paths["durability_receipts"])
+        atomic_json(final_receipt_path, final_receipt)
+        receipt_durability = backend.durable_sink(
+            kind="artifact_receipts",
+            source_path=final_receipt_path,
+            object_key=attempt["artifact_receipts_key"],
+        )
+        validate_durability_receipt(
+            receipt_durability,
+            capsule=capsule,
+            kind="artifact_receipts",
+            source_path=final_receipt_path,
+            object_key=attempt["artifact_receipts_key"],
+        )
+        receipt_verification = backend.verify_durability(
+            kind="artifact_receipts", receipt=receipt_durability
+        )
+        validate_durability_verification(
+            receipt_verification, receipt_durability, kind="artifact_receipts"
+        )
+        teardown_evidence = verified_teardown_evidence(
+            capsule=capsule,
+            final_receipt=final_receipt,
+            receipt_durability=receipt_durability,
+            receipt_verification=receipt_verification,
+        )
+        trace.extend(
+            ("ARTIFACT_RECEIPTS_DURABLE", "ARTIFACT_RECEIPTS_DURABILITY_VERIFIED")
+        )
+        trace.append("DURABILITY_VERIFIED")
+        destroy = backend.request_destroy(evidence=teardown_evidence)
+        if destroy.get("status") != (
+            "DESTROY_VERIFIED_TERMINAL_AFTER_COMPLETE_DURABILITY"
+        ):
             raise CapsuleError("native destroy receipt changed")
         trace.append("DESTROY_REQUESTED")
     except Exception as error:
@@ -263,36 +327,49 @@ def finalize_attempt(
         "receipts": receipts,
         "verifications": verifications,
         "destroy": destroy,
+        "final_durability_receipt": final_receipt,
+        "receipt_durability": receipt_durability,
+        "receipt_verification": receipt_verification,
+        "teardown_evidence": teardown_evidence,
         "scratch_preserved_until_destroy_request": True,
         "automatic_retry": False,
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--capsule-preflight", action="store_true")
-    mode.add_argument("--execute", action="store_true")
-    parser.add_argument("--capsule", type=Path, required=True)
-    parser.add_argument("--authorization", type=Path)
-    parser.add_argument("--authorization-receipt", type=Path)
-    parser.add_argument("--staged-root", type=Path)
-    args = parser.parse_args()
-    capsule = load_capsule(args.capsule)
-    if args.capsule_preflight:
-        if args.staged_root is None:
-            raise CapsuleError("native worker preflight requires staged root")
-        result = capsule_preflight(capsule, args.staged_root)
-    else:
-        if args.authorization is None or args.authorization_receipt is None:
-            raise CapsuleError("native worker execution requires one-shot authority")
-        result = finalize_attempt(
-            capsule=capsule,
-            authorization=json.loads(args.authorization.read_text(encoding="utf-8")),
-            authorization_receipt=json.loads(
-                args.authorization_receipt.read_text(encoding="utf-8")
-            ),
-        )
+def main(argv: list[str] | None = None) -> int:
+    from .pg1_native_backend import ProductionStopper
+    from .pg1_native_provider import load_stop_context
+
+    context = load_stop_context()
+    stopper = ProductionStopper(capsule=None, context=context)
+    try:
+        parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
+        mode = parser.add_mutually_exclusive_group(required=True)
+        mode.add_argument("--capsule-preflight", action="store_true")
+        mode.add_argument("--execute", action="store_true")
+        parser.add_argument("--capsule", type=Path, required=True)
+        parser.add_argument("--authorization", type=Path)
+        parser.add_argument("--authorization-receipt", type=Path)
+        parser.add_argument("--staged-root", type=Path)
+        args = parser.parse_args(argv)
+        capsule = load_capsule(args.capsule)
+        if args.capsule_preflight:
+            if args.staged_root is None:
+                raise CapsuleError("native worker preflight requires staged root")
+            result = capsule_preflight(capsule, args.staged_root)
+        else:
+            if args.authorization is None or args.authorization_receipt is None:
+                raise CapsuleError("native worker execution requires one-shot authority")
+            result = finalize_attempt(
+                capsule=capsule,
+                authorization=json.loads(args.authorization.read_text(encoding="utf-8")),
+                authorization_receipt=json.loads(
+                    args.authorization_receipt.read_text(encoding="utf-8")
+                ),
+            )
+    except BaseException as error:
+        stopper.stop_preserve_scratch(failure=type(error).__name__)
+        raise
     print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     return 0
 
