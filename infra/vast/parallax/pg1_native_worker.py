@@ -12,6 +12,7 @@ from typing import Any
 
 try:
     from .artifacts import atomic_json
+    from . import pg1_native_mechanical_rebase as mechanical_rebase
     from .pg1_execution_capsule import (
         CapsuleError,
         canonical_bytes,
@@ -26,6 +27,7 @@ try:
     )
 except ImportError:
     from infra.vast.parallax.artifacts import atomic_json
+    from infra.vast.parallax import pg1_native_mechanical_rebase as mechanical_rebase
     from infra.vast.parallax.pg1_execution_capsule import (
         CapsuleError,
         canonical_bytes,
@@ -48,7 +50,12 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _mechanical_exact_probe(contract_path: Path, invoked_argv: list[str]) -> int:
+def _mechanical_entry_from_source() -> dict[str, Any] | None:
+    discovered = mechanical_rebase.worker_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    _root_contract, _root_contract_path, worker = discovered
+    contract_path = worker / "run/parallax/pg1-native-entry-contract.json"
     if (
         contract_path.is_symlink() or not contract_path.is_file()
         or stat.S_IMODE(contract_path.stat().st_mode) != 0o400
@@ -60,10 +67,17 @@ def _mechanical_exact_probe(contract_path: Path, invoked_argv: list[str]) -> int
         raise CapsuleError("mechanical worker contract unreadable") from error
     if not isinstance(contract, dict):
         raise CapsuleError("mechanical worker contract changed")
+    if Path(str(contract.get("rebase_root", ""))).resolve() != worker:
+        raise CapsuleError("mechanical worker root changed")
+    return contract
+
+
+def _mechanical_execution(contract: dict[str, Any], invoked_argv: list[str]) -> int:
     source = Path(__file__).resolve()
     relative = "infra/vast/parallax/pg1_native_worker.py"
     receipt_path = Path(str(contract.get("worker_receipt_path", ""))).resolve()
     rebase_root = Path(str(contract.get("rebase_root", ""))).resolve()
+    bootstrap_root = Path(str(contract.get("bootstrap_root", ""))).resolve()
     if (
         contract.get("schema") != "pg1-native-entry-dispatch-contract/v2"
         or contract.get("kind") != "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
@@ -74,6 +88,7 @@ def _mechanical_exact_probe(contract_path: Path, invoked_argv: list[str]) -> int
         or contract.get("runtime_wiring", {}).get(relative) != _sha256(source)
         or not rebase_root.is_absolute() or rebase_root == Path("/")
         or rebase_root not in source.parents
+        or source != bootstrap_root / relative
         or rebase_root not in receipt_path.parents
     ):
         raise CapsuleError("mechanical worker execution escaped its exact scope")
@@ -400,16 +415,29 @@ def finalize_attempt(
 
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(argv if argv is not None else sys.argv[1:])
-    mechanical = argparse.ArgumentParser(add_help=False, exit_on_error=False)
-    mechanical.add_argument("--mechanical-exact-probe", action="store_true")
-    mechanical.add_argument("--entry-contract", type=Path)
-    mechanical_args, _unknown = mechanical.parse_known_args(raw_argv)
-    if mechanical_args.mechanical_exact_probe:
-        if mechanical_args.entry_contract is None or _unknown:
-            raise CapsuleError("mechanical worker argv changed")
-        return _mechanical_exact_probe(
-            mechanical_args.entry_contract,
-            [str(Path(__file__).resolve()), *raw_argv],
+    parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--capsule-preflight", action="store_true")
+    mode.add_argument("--execute", action="store_true")
+    parser.add_argument("--capsule", type=Path, required=True)
+    parser.add_argument("--authorization", type=Path)
+    parser.add_argument("--authorization-receipt", type=Path)
+    parser.add_argument("--staged-root", type=Path)
+    args = parser.parse_args(raw_argv)
+    mechanical = _mechanical_entry_from_source()
+    if mechanical is not None:
+        expected_capsule = Path(str(mechanical["rebase_root"])) / (
+            "run/parallax/pg1-execution-capsule.json"
+        )
+        if (
+            not args.capsule_preflight or args.execute
+            or args.capsule != expected_capsule
+            or args.staged_root != Path(str(mechanical.get("bootstrap_root", "")))
+            or args.authorization is not None or args.authorization_receipt is not None
+        ):
+            raise CapsuleError("mechanical worker normal production argv changed")
+        return _mechanical_execution(
+            mechanical, [str(Path(__file__).resolve()), *raw_argv]
         )
     from .pg1_native_backend import ProductionStopper
     from .pg1_native_provider import load_stop_context
@@ -417,15 +445,6 @@ def main(argv: list[str] | None = None) -> int:
     context = load_stop_context()
     stopper = ProductionStopper(capsule=None, context=context)
     try:
-        parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
-        mode = parser.add_mutually_exclusive_group(required=True)
-        mode.add_argument("--capsule-preflight", action="store_true")
-        mode.add_argument("--execute", action="store_true")
-        parser.add_argument("--capsule", type=Path, required=True)
-        parser.add_argument("--authorization", type=Path)
-        parser.add_argument("--authorization-receipt", type=Path)
-        parser.add_argument("--staged-root", type=Path)
-        args = parser.parse_args(raw_argv)
         capsule = load_capsule(args.capsule)
         if args.capsule_preflight:
             if args.staged_root is None:

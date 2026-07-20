@@ -321,6 +321,12 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
             except StartCommitPending:
                 time.sleep(POLL_SECONDS)
                 continue
+            except IdleBootstrapError:
+                # The remote handoff copier may expose a path before the exact
+                # immutable bytes/mode are complete.  Stay science-disabled and
+                # retry; a finalized invalid lease still fails at the deadline.
+                time.sleep(POLL_SECONDS)
+                continue
             completed = subprocess.run(
                 command, check=False, cwd=str(SOURCE_ROOT), env={}, close_fds=True
             )
@@ -331,15 +337,17 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
     raise IdleBootstrapError("bound start lease deadline expired with science disabled")
 
 
-def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Rebase fixed worker files for the exact offline runner only."""
+def configure_from_source_location() -> dict[str, Any] | None:
+    """Derive any mechanical worker root from these installed source bytes."""
 
     global POINTER, START_LEASE, CAPSULE, STOP_CONTEXT, ENTRY_CONTRACT, EXTERNAL_ARM
     global AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY, RUNTIME_RECEIPT, LAYOUT_RECEIPT
     global PACKET, INSTALLED_SOURCE, AWS, SOURCE_ROOT, MECHANICAL_WORKER_ROOT
     global POLL_SECONDS, MECHANICAL_CANONICAL_MOUNTS
-    contract = mechanical_rebase.load(contract_path); root = contract["root"]
-    worker = root / ".pg1-fake-services/worker"
+    discovered = mechanical_rebase.worker_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    contract, _contract_path, worker = discovered
     def at(path: str) -> Path:
         return worker / Path(path).relative_to("/")
     POINTER = at("/run/parallax/pg1-idle-bootstrap-pointer.json")
@@ -381,10 +389,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packet-sha256")
     parser.add_argument("--attempt-run-id")
     parser.add_argument("--maximum-seconds", type=int, default=300)
-    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(raw)
-    if args.offline_root_contract is not None:
-        configure_mechanical(args.offline_root_contract)
+    configure_from_source_location()
     pointer_first(raw)
     if (
         not args.idle_prestart or not args.packet_sha256 or len(args.packet_sha256) != 64

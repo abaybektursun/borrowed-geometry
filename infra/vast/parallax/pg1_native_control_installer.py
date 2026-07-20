@@ -32,6 +32,7 @@ SSH_KEY = Path("/run/secrets/pg1-native-control-plane-ssh-private-key")
 RECEIPT = Path("/run/parallax/control-plane/pg1-control-layout-receipt.json")
 EXECUTABLE_SOURCES = frozenset({
     "infra/vast/parallax/pg1_native_control_installer.py",
+    "infra/vast/parallax/pg1_native_launch_invoker.py",
     "infra/vast/parallax/pg1_native_launch_packet.py",
     "infra/vast/parallax/pg1_native_launch_authority.py",
     "infra/vast/parallax/pg1_native_launch_gateway.py",
@@ -216,26 +217,31 @@ def production_invocation_argv(
     ):
         raise ControlInstallerError("control invocation identity changed")
     root = CONTROL_SOURCE_ROOT / "infra/vast/parallax"
+    packet = CAPSULE.parent / "pg1-future-launch-packet.json"
+    authority_receipt = CAPSULE.parent / "pg1-launch-authority-receipt.json"
     return [
         [str(root / "pg1_native_launch_packet.py"), "--compile", "--capsule", str(CAPSULE),
          "--inputs", str(INPUTS), "--offer-id", str(offer_id),
          "--attempt-run-id", attempt_run_id, "--output",
-         "/run/parallax/control-plane/pg1-future-launch-packet.json"],
+         str(packet)],
         [str(root / "pg1_native_launch_authority.py"), "--issue", "--capsule", str(CAPSULE),
-         "--packet", "/run/parallax/control-plane/pg1-future-launch-packet.json",
+         "--packet", str(packet),
          "--one-shot-nonce", one_shot_nonce, "--receipt",
-         "/run/parallax/control-plane/pg1-launch-authority-receipt.json"],
+         str(authority_receipt)],
         [str(root / "pg1_native_launch_gateway.py"), "--launch", "--capsule", str(CAPSULE),
-         "--packet", "/run/parallax/control-plane/pg1-future-launch-packet.json"],
+         "--packet", str(packet)],
     ]
 
 
-def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Rebase fixed install paths under the explicit offline-only root contract."""
+def configure_from_source_location() -> dict[str, Any] | None:
+    """Rebase only when these exact bytes live under a contract-bound copied root."""
 
     global STAGE_SOURCE_ROOT, CONTROL_SOURCE_ROOT, STAGE_BIN_ROOT, CONTROL_BIN_ROOT
     global CAPSULE, INPUTS, AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY, SSH_KEY, RECEIPT
-    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    discovered = mechanical_rebase.control_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    contract, _contract_path = discovered; root = contract["root"]
     def at(path: str) -> Path:
         return mechanical_rebase.rebased(root, Path(path))
     STAGE_SOURCE_ROOT = at("/opt/parallax/control-stage/source")
@@ -258,12 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--capsule", type=Path)
     parser.add_argument("--inputs", type=Path)
     parser.add_argument("--receipt", type=Path)
-    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
-    mechanical = (
-        configure_mechanical(args.offline_root_contract)
-        if args.offline_root_contract is not None else None
-    )
+    mechanical = configure_from_source_location()
     if (
         not args.install or args.capsule != CAPSULE or args.inputs != INPUTS
         or args.receipt != RECEIPT

@@ -224,11 +224,15 @@ def issue(
     return receipt
 
 
-def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Offline runner hook; deliberately unavailable from the production CLI."""
+def configure_from_source_location() -> dict[str, Any] | None:
+    """Derive any mechanical root from these resolved copied source bytes."""
 
     global AWS, AWS_CONFIG, AWS_CREDENTIALS, CAPSULE, PACKET, RECEIPT, CONTROL_SOURCE_ROOT
-    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    discovered = mechanical_rebase.control_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    contract, _contract_path = discovered
+    root = contract["root"]
     AWS = mechanical_rebase.rebased(root, Path("/opt/parallax/control/bin/aws"))
     AWS_CONFIG = mechanical_rebase.rebased(root, Path("/run/parallax/control-plane/aws/config"))
     AWS_CREDENTIALS = mechanical_rebase.rebased(
@@ -254,10 +258,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packet", type=Path)
     parser.add_argument("--one-shot-nonce")
     parser.add_argument("--receipt", type=Path)
-    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
-    if args.offline_root_contract is not None:
-        configure_mechanical(args.offline_root_contract)
+    configure_from_source_location()
     if (
         not args.issue or args.capsule != CAPSULE or args.packet != PACKET
         or args.receipt != RECEIPT or not args.one_shot_nonce

@@ -26,7 +26,7 @@ SOURCE_ROOT = Path("/opt/parallax/image/source")
 IDLE_RELATIVE = Path("infra/vast/parallax/pg1_native_idle_bootstrap.py")
 INSTALLED_RECEIPT = Path("/run/parallax/pg1-native-installed-source-layout.json")
 POLL_SECONDS = 1
-OFFLINE_ROOT_CONTRACT: Path | None = None
+MECHANICAL_WORKER_ROOT: Path | None = None
 
 
 class OnstartMaterializerError(RuntimeError):
@@ -37,11 +37,20 @@ def canonical_bytes(value: Any) -> bytes:
     return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode()
 
 
-def configure_offline_root(contract_path: Path) -> dict[str, Any]:
-    """Standalone stdlib-only root rebase for the tracked offline fake service."""
+def configure_from_source_location() -> dict[str, Any] | None:
+    """Derive a mechanical worker root from this resolved installed executable."""
 
     global POINTER, PACKET, AWS_CONFIG, AWS_CREDENTIALS, AWS, SOURCE_ROOT
-    global INSTALLED_RECEIPT, POLL_SECONDS, OFFLINE_ROOT_CONTRACT
+    global INSTALLED_RECEIPT, POLL_SECONDS, MECHANICAL_WORKER_ROOT
+    resolved = Path(__file__).resolve()
+    token = "/run/parallax/"
+    if token not in str(resolved):
+        raise OnstartMaterializerError("materializer source is outside canonical layout")
+    prefix = str(resolved).split(token, 1)[0]
+    worker = Path(prefix or "/").resolve()
+    if worker == Path("/"):
+        return None
+    contract_path = worker / "run/parallax/pg1-native-mechanical-contract.json"
     if (
         contract_path.is_symlink() or not contract_path.is_file()
         or stat.S_IMODE(contract_path.stat().st_mode) != 0o400
@@ -71,7 +80,8 @@ def configure_offline_root(contract_path: Path) -> dict[str, Any]:
     root = Path(str(body.get("root_rebase")))
     if not root.is_absolute() or root == Path("/") or root.is_symlink() or not root.is_dir():
         raise OnstartMaterializerError("offline root changed")
-    worker = root.resolve() / ".pg1-fake-services/worker"
+    if root.resolve() / ".pg1-fake-services/worker" != worker:
+        raise OnstartMaterializerError("derived worker root and contract root differ")
     def at(path: str) -> Path:
         return worker / Path(path).relative_to("/")
     POINTER = at("/run/parallax/pg1-onstart-materializer-pointer.json")
@@ -82,7 +92,7 @@ def configure_offline_root(contract_path: Path) -> dict[str, Any]:
     SOURCE_ROOT = at("/opt/parallax/image/source")
     INSTALLED_RECEIPT = at("/run/parallax/pg1-native-installed-source-layout.json")
     POLL_SECONDS = 0.01
-    OFFLINE_ROOT_CONTRACT = contract_path.resolve()
+    MECHANICAL_WORKER_ROOT = worker
     return value
 
 
@@ -271,8 +281,6 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
             command = [str(idle), "--idle-prestart", "--packet-sha256", packet_sha256,
                        "--attempt-run-id", attempt_run_id, "--maximum-seconds",
                        str(maximum_seconds)]
-            if OFFLINE_ROOT_CONTRACT is not None:
-                command.extend(("--offline-root-contract", str(OFFLINE_ROOT_CONTRACT)))
             completed = subprocess.run(
                 command, check=False, cwd=str(SOURCE_ROOT), env={
                     "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/nonexistent",
@@ -287,12 +295,6 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
     raise OnstartMaterializerError("source materialization deadline expired")
 
 
-def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Compatibility wrapper for callers moving to the explicit CLI contract."""
-
-    return configure_offline_root(contract_path)
-
-
 def main(argv: list[str] | None = None) -> int:
     raw = list(argv if argv is not None else __import__("sys").argv[1:])
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
@@ -300,10 +302,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packet-sha256")
     parser.add_argument("--attempt-run-id")
     parser.add_argument("--maximum-seconds", type=int, default=300)
-    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(raw)
-    if args.offline_root_contract is not None:
-        configure_offline_root(args.offline_root_contract)
+    configure_from_source_location()
     pointer_first(raw)
     if (
         not args.materialize or not isinstance(args.packet_sha256, str)

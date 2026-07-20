@@ -55,3 +55,51 @@ def rebased(root: Path, absolute: Path) -> Path:
     if not absolute.is_absolute():
         raise MechanicalRebaseError("only absolute production paths may be rebased")
     return root / absolute.relative_to("/")
+
+
+def _root_before_marker(source: Path, marker: str) -> Path | None:
+    text = str(source.resolve())
+    token = f"/{marker.strip('/')}/"
+    if token not in text:
+        return None
+    prefix = text.split(token, 1)[0]
+    return Path(prefix or "/").resolve()
+
+
+def control_contract_from_source(source: Path) -> tuple[dict[str, Any], Path] | None:
+    """Discover the offline contract from copied control bytes, never argv/env."""
+
+    for marker in ("opt/parallax/control-stage/source", "opt/parallax/control/source"):
+        root = _root_before_marker(source, marker)
+        if root is None:
+            continue
+        if root == Path("/"):
+            return None
+        path = root / "run/parallax/control-plane/exact-chain-mechanical.json"
+        contract = load(path)
+        if contract["root"] != root:
+            raise MechanicalRebaseError("derived control root and contract root differ")
+        return contract, path.resolve()
+    raise MechanicalRebaseError("control source is outside canonical or copied layout")
+
+
+def worker_contract_from_source(
+    source: Path,
+) -> tuple[dict[str, Any], Path, Path] | None:
+    """Discover the offline contract from copied worker bytes, never argv/env."""
+
+    for marker in (
+        "opt/parallax/image/source", "opt/parallax/future-freeze/source", "run/parallax",
+    ):
+        worker = _root_before_marker(source, marker)
+        if worker is None:
+            continue
+        if worker == Path("/"):
+            return None
+        path = worker / "run/parallax/pg1-native-mechanical-contract.json"
+        contract = load(path)
+        expected_worker = contract["root"] / ".pg1-fake-services/worker"
+        if expected_worker.resolve() != worker:
+            raise MechanicalRebaseError("derived worker root and contract root differ")
+        return contract, path.resolve(), worker
+    raise MechanicalRebaseError("worker source is outside canonical or copied layout")

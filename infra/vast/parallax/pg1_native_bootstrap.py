@@ -98,7 +98,7 @@ def _mechanical_dispatch(contract: dict[str, Any], argv: list[str]) -> int:
     expected = contract["runtime_wiring"].get(relative)
     source = Path(__file__).resolve()
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    if expected != digest:
+    if expected != digest or source != Path(str(contract["bootstrap_root"])) / relative:
         raise BootstrapError("executed bootstrap bytes differ from capsule wiring")
     worker_receipt: dict[str, Any] | None = None
     if worker_enabled:

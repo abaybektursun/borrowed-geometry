@@ -249,8 +249,9 @@ def _verify_external_deadman_arm(
     attempt = capsule["contract"]["attempt_identity"]["attempt_run_id"]
     if (
         not isinstance(value, dict)
-        or value.get("schema") != "pg1-native-instance-bound-deadman-ack/v1"
+        or value.get("schema") != "pg1-native-instance-bound-deadman-ack/v3"
         or value.get("status") != "INSTANCE_BOUND_DEADMAN_ARMED"
+        or value.get("issuer") != "PG1_CANONICAL_EXTERNAL_CONTROL_DEADMAN_V1"
         or value.get("capsule_sha256") != capsule["content_address"]["digest"]
         or value.get("attempt_run_id") != attempt
         or value.get("instance_id") != context["contract"]["instance_id"]
@@ -258,7 +259,9 @@ def _verify_external_deadman_arm(
         or value.get("machine_id") != context["contract"]["machine_id"]
         or value.get("container_id") != context["contract"]["container_id"]
         or value.get("stop_context_sha256") != context["content_address"]["digest"]
-        or not value.get("transaction_sha256")
+        or "transaction_sha256" in value
+        or "canonical_state_sequence" in value
+        or "canonical_state_sha256" in value
         or not value.get("etag")
         or not value.get("version_id")
         or value.get("destroy_authority") is not False
@@ -876,9 +879,11 @@ def _mechanical_dispatch(
     rebase_root = Path(str(contract["rebase_root"])).resolve()
     image_root = Path(str(contract["image_root"])).resolve()
     bootstrap_root = Path(str(contract["bootstrap_root"])).resolve()
+    source = Path(__file__).resolve()
     if (
         rebase_root not in image_root.parents
         or rebase_root not in bootstrap_root.parents
+        or source != image_root / "infra/vast/parallax/pg1_native_deployment.py"
         or not isinstance(contract.get("runtime_wiring"), dict)
     ):
         raise DeploymentError("mechanical rebase escaped its contract root")

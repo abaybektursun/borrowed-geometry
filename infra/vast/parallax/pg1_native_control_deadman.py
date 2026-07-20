@@ -300,10 +300,39 @@ def _publish_state(
         state, phase, science_state=science_state,
         terminal_receipt=terminal_receipt, **fields,
     )
-    receipt = _put(
-        key=state_module.state_key(state["packet_sha256"]), payload=candidate,
-        metadata=_state_metadata(candidate), prior_etag=storage["etag"],
-    )
+    try:
+        receipt = _put(
+            key=state_module.state_key(state["packet_sha256"]), payload=candidate,
+            metadata=_state_metadata(candidate), prior_etag=storage["etag"],
+        )
+    except Exception as error:
+        observed = _read_object(state_module.state_key(state["packet_sha256"]))
+        winner = observed.get("body")
+        try:
+            state_module.validate(winner)
+            exact_child = (
+                canonical_bytes(winner) == canonical_bytes(candidate)
+                and digest(winner) == digest(candidate)
+                and state_module.proves_descendant(winner, state)
+            )
+        except (TypeError, state_module.LaunchStateError):
+            exact_child = False
+        if (
+            observed.get("status") != "PRESENT" or not exact_child
+            or observed.get("metadata") != _state_metadata(candidate)
+            or not all(
+                isinstance(observed.get(field), str) and bool(observed[field])
+                for field in ("version_id", "etag", "checksum_sha256")
+            )
+        ):
+            raise ControlDeadmanError(
+                "canonical state ambiguous reread is not the exact attempted child"
+            ) from error
+        receipt = {
+            "etag": observed["etag"], "version_id": observed["version_id"],
+            "checksum_sha256": observed["checksum_sha256"],
+            "recovered_after_ambiguous_put": True,
+        }
     _atomic(TRANSACTION, candidate)
     _atomic(STATE_RECEIPT, {
         "schema": "pg1-native-canonical-state-cas-receipt/v1",
@@ -639,7 +668,10 @@ def _action_required(
             gate = _validate_destroy_request(
                 destroy["body"], state, start, observed=destroy,
             )
-            return "destroy", gate
+            if state["phase"] == "CLEANUP_DESTROYING":
+                return "destroy", gate
+            # A request has no authority until the gateway's exact single CAS.
+            return "stop", None
         except ControlDeadmanError:
             # Any stale or contradictory destroy request is stop-only evidence.
             return "stop", None
@@ -723,8 +755,7 @@ def _terminal_reference(
 
 
 def _validate_terminal_state_reread(
-    observed: dict[str, Any], prior: dict[str, Any], *, phase: str,
-    reference: dict[str, Any],
+    observed: dict[str, Any], expected: dict[str, Any], prior: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     if observed.get("status") != "PRESENT" or not isinstance(observed.get("body"), dict):
         raise ControlDeadmanError("terminal canonical state reread unavailable")
@@ -734,20 +765,10 @@ def _validate_terminal_state_reread(
     except state_module.LaunchStateError as error:
         raise ControlDeadmanError("terminal canonical state reread invalid") from error
     if (
-        winner["phase"] != phase
-        or winner.get("terminal_receipt") != reference
-        or winner["sequence"] != prior["sequence"] + 1
-        or winner["previous_state_sha256"] != prior["self_sha256"]
+        canonical_bytes(winner) != canonical_bytes(expected)
+        or digest(winner) != digest(expected)
         or not state_module.proves_descendant(winner, prior)
-        or any(
-            winner.get(field) != prior.get(field)
-            for field in (
-                "packet_sha256", "capsule_sha256", "attempt_run_id", "offer_id",
-                "launch_label", "instance_id", "machine_id", "container_id",
-                "stop_context_sha256", "science_state",
-            )
-        )
-        or observed.get("metadata") != _state_metadata(winner)
+        or observed.get("metadata") != _state_metadata(expected)
         or not all(
             isinstance(observed.get(field), str) and bool(observed[field])
             for field in ("version_id", "etag", "checksum_sha256")
@@ -801,15 +822,9 @@ def _terminal_receipt(
         "TERMINAL_DESTROYED_DURABLE" if action == "destroy"
         else "TERMINAL_STOPPED_PRESERVED"
     )
-    try:
-        terminal_state, terminal_storage = _publish_state(
-            state, storage, terminal_phase, terminal_receipt=reference,
-        )
-    except Exception:
-        observed = _read_object(state_module.state_key(state["packet_sha256"]))
-        terminal_state, terminal_storage = _validate_terminal_state_reread(
-            observed, state, phase=terminal_phase, reference=reference,
-        )
+    terminal_state, terminal_storage = _publish_state(
+        state, storage, terminal_phase, terminal_receipt=reference,
+    )
     return payload, terminal_state, terminal_storage
 
 
@@ -856,25 +871,11 @@ def supervise_action(
     action: str, destroy_gate: str | None,
 ) -> dict[str, Any]:
     target_phase = "CLEANUP_DESTROYING" if action == "destroy" else "CLEANUP_STOPPING"
+    if action == "destroy" and state["phase"] != "CLEANUP_DESTROYING":
+        raise ControlDeadmanError("destroy mutation requires canonical destroying intent")
     if state["phase"] != target_phase:
-        fields: dict[str, Any] = {"destroy_gate": destroy_gate}
-        if action == "destroy":
-            start = _start_commit_status(state)
-            observed_request = _read_object(destroy_request_key(capsule))
-            if observed_request.get("status") != "PRESENT":
-                raise ControlDeadmanError("destroy request unavailable before canonical intent")
-            _validate_destroy_request(
-                observed_request["body"], state, start, observed=observed_request,
-            )
-            fields["destroy_request"] = {
-                "key": destroy_request_key(capsule),
-                "sha256": digest(observed_request["body"]),
-                "version_id": observed_request["version_id"],
-                "etag": observed_request["etag"],
-                "checksum_sha256": observed_request["checksum_sha256"],
-            }
         state, storage = _publish_state(
-            state, storage, target_phase, **fields,
+            state, storage, target_phase, destroy_gate=destroy_gate,
         )
     converged = _converge_terminal_orphan(state, storage)
     if converged is not None:
@@ -1007,13 +1008,17 @@ def run(capsule: dict[str, Any], transaction_path: Path) -> dict[str, Any]:
         time.sleep(min(MAX_BACKOFF_SECONDS, POLL_SECONDS * (2 ** min(errors, 4))))
 
 
-def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Rebase exact offline service paths; production CLI cannot request this."""
+def configure_from_source_location() -> dict[str, Any] | None:
+    """Derive any mechanical root from these resolved copied source bytes."""
 
     global AWS, VAST, CONTROL_ROOT, AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY
     global ARM_ACK, BOUND_ACK
     global STATE_RECEIPT, TRANSACTION, MECHANICAL_REST, POLL_SECONDS, MAX_BACKOFF_SECONDS
-    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    discovered = mechanical_rebase.control_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    contract, _contract_path = discovered
+    root = contract["root"]
     def at(path: str) -> Path:
         return mechanical_rebase.rebased(root, Path(path))
     AWS = at("/opt/parallax/control/bin/aws"); VAST = at("/opt/parallax/control/bin/vastai")
@@ -1035,10 +1040,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--control-deadman", action="store_true")
     parser.add_argument("--capsule", type=Path)
     parser.add_argument("--launch-transaction", type=Path)
-    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
-    if args.offline_root_contract is not None:
-        configure_mechanical(args.offline_root_contract)
+    configure_from_source_location()
     if not args.control_deadman or args.capsule is None or args.launch_transaction is None:
         raise ControlDeadmanError("control-plane deadman argv changed")
     print(json.dumps(run(_load_json(args.capsule), args.launch_transaction), sort_keys=True))

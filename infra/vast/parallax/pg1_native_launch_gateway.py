@@ -292,6 +292,39 @@ def _read_object(
     }
 
 
+def _put_immutable_verified(
+    *, key: str, value: dict[str, Any], metadata: dict[str, str],
+    packet: dict[str, Any],
+) -> dict[str, Any]:
+    """Conditionally create once, then accept only an exact durable reread."""
+
+    stored: dict[str, Any] | None
+    try:
+        stored = _aws_put(
+            key=key, value=value, metadata=metadata, packet=packet,
+        )
+    except LaunchGatewayError:
+        stored = None
+    observed = _read_object(
+        key=key, packet=packet, expected_metadata=metadata,
+    )
+    if (
+        observed.get("status") != "PRESENT"
+        or observed.get("body") != value
+        or observed.get("metadata") != metadata
+        or not all(
+            isinstance(observed.get(field), str) and bool(observed[field])
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+        or stored is not None and any(
+            stored.get(field) != observed.get(field)
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+    ):
+        raise LaunchGatewayError("immutable canonical publication reread changed")
+    return observed
+
+
 def fetch_launch_authorization(
     capsule: dict[str, Any], packet: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -335,7 +368,10 @@ def _publish_state(
         try:
             state_module.validate(winner, packet=packet)
             winner_is_authoritative = (
-                winner == state or state_module.proves_descendant(winner, state)
+                canonical_bytes(winner) == canonical_bytes(state)
+                and hashlib.sha256(canonical_bytes(winner)).hexdigest()
+                == hashlib.sha256(canonical_bytes(state)).hexdigest()
+                and state_module.proves_descendant(winner, state)
             )
         except (TypeError, state_module.LaunchStateError):
             winner_is_authoritative = False
@@ -458,17 +494,31 @@ def source_materializer_onstart(
         "os.makedirs(os.path.dirname(p),mode=0o700,exist_ok=True);"
         "t=p+'.'+str(os.getpid());f=open(t,'xb');f.write(d);f.flush();"
         "os.fsync(f.fileno());f.close();os.chmod(t,0o700);os.replace(t,p);"
-        "os.execve(p,[p,*sys.argv[3:]],"
+        "c=sys.argv[3];e=sys.argv[4];"
+        "[(os.makedirs(os.path.dirname(c),mode=0o700,exist_ok=True),"
+        "(q:=c+'.'+str(os.getpid())),(g:=open(q,'xb')) ,"
+        "g.write(base64.b64decode(e,validate=True)),g.flush(),os.fsync(g.fileno()),"
+        "g.close(),os.chmod(q,0o400),os.replace(q,c)) for _ in (0,) if c!='-'];"
+        "os.execve(p,[p,*sys.argv[5:]],"
         "{'PATH':'/usr/local/bin:/usr/bin:/bin','HOME':'/nonexistent',"
         "'LANG':'C.UTF-8','LC_ALL':'C.UTF-8'})"
     )
     target = packet_module.ONSTART_MATERIALIZER
     python = Path("/usr/local/bin/python3")
+    contract_target = "-"
+    contract_encoded = "-"
     if MECHANICAL_ROOT_CONTRACT is not None and MECHANICAL_WORKER_ROOT is not None:
         target = MECHANICAL_WORKER_ROOT / target.relative_to("/")
         python = MECHANICAL_WORKER_ROOT / python.relative_to("/")
-        argv.extend(("--offline-root-contract", str(MECHANICAL_ROOT_CONTRACT)))
-    command = [str(python), "-c", installer, str(target), encoded, *argv[1:]]
+        contract_target = str(
+            MECHANICAL_WORKER_ROOT
+            / "run/parallax/pg1-native-mechanical-contract.json"
+        )
+        contract_encoded = base64.b64encode(
+            _secure(MECHANICAL_ROOT_CONTRACT, mode=0o400)
+        ).decode("ascii")
+    command = [str(python), "-c", installer, str(target), encoded,
+               contract_target, contract_encoded, *argv[1:]]
     return f"cd / && exec {shlex.join(['/usr/bin/env', '-i', *environment, *command])}"
 
 
@@ -781,7 +831,7 @@ def _cleanup(
         ),
     }
     cleanup_key = f"{AUTHORIZATION_PREFIX}/gateway-cleanup/{packet['content_address']['digest']}.json"
-    cleanup_storage = _aws_put(
+    cleanup_storage = _put_immutable_verified(
         key=cleanup_key,
         value=receipt,
         metadata={"packet-sha256": receipt["packet_sha256"],
@@ -826,7 +876,7 @@ def _cleanup(
             f"{AUTHORIZATION_PREFIX}/destroy-requests/{packet['contract']['capsule_sha256']}/"
             f"{packet['contract']['attempt_run_id']}.json"
         )
-        request_storage = _aws_put(
+        request_storage = _put_immutable_verified(
             key=request_key,
             value=request,
             metadata={"packet-sha256": receipt["packet_sha256"],
@@ -1010,17 +1060,6 @@ def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
         if created_instance is None:
             created_instance = _discover(packet)
         if created_instance is not None:
-            try:
-                if state["phase"] not in {
-                    "CLEANUP_STOPPING", "CLEANUP_DESTROYING", *state_module.TERMINAL_PHASES
-                }:
-                    state, state_receipt = _advance_state(
-                        packet, state, state_receipt, "CLEANUP_STOPPING",
-                        science_state=science_state, instance_id=created_instance,
-                        start_commit_classification=start_classification,
-                    )
-            except Exception:
-                science_state = state_module.SCIENCE_RELEASE_UNKNOWN
             cleanup = _cleanup(
                 created_instance, packet, failure=type(error).__name__,
                 science_state=science_state, canonical_state=state,
@@ -1029,26 +1068,40 @@ def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
             destroy_reference = cleanup.get("destroy_request_reference")
             if (
                 isinstance(destroy_reference, dict)
-                and state["phase"] == "CLEANUP_STOPPING"
                 and state["science_state"] == state_module.SCIENCE_DISABLED
             ):
                 state, state_receipt = _advance_state(
                     packet, state, state_receipt, "CLEANUP_DESTROYING",
+                    science_state=state_module.SCIENCE_DISABLED,
+                    instance_id=created_instance,
+                    start_commit_classification=start_classification,
                     destroy_request=destroy_reference,
                     destroy_gate="PRE_SCIENCE_ZERO_BODY_DURABILITY",
+                )
+            elif state["phase"] not in {
+                "CLEANUP_STOPPING", "CLEANUP_DESTROYING", *state_module.TERMINAL_PHASES
+            }:
+                state, state_receipt = _advance_state(
+                    packet, state, state_receipt, "CLEANUP_STOPPING",
+                    science_state=science_state, instance_id=created_instance,
+                    start_commit_classification=start_classification,
                 )
         raise
 
 
-def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Rebase fixed paths for the exact offline runner, never the production CLI."""
+def configure_from_source_location() -> dict[str, Any] | None:
+    """Derive any mechanical root from these resolved copied source bytes."""
 
     global CONTROL_ROOT, CONTROL_VAST, CONTROL_AWS, CONTROL_DEADMAN
     global CONTROL_VAST_KEY, CONTROL_AWS_CONFIG, CONTROL_AWS_CREDENTIALS
     global CONTROL_RUNTIME_RECEIPT, ARM_ACK, BOUND_ACK, TRANSACTION, CAPSULE_PATH
     global PACKET_PATH, STATE_RECEIPT, MECHANICAL_DEADMAN_ARGV
     global MECHANICAL_ROOT_CONTRACT, MECHANICAL_WORKER_ROOT, MECHANICAL_ENTRY_CONTRACT
-    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    discovered = mechanical_rebase.control_contract_from_source(Path(__file__))
+    if discovered is None:
+        return None
+    contract, contract_path = discovered
+    root = contract["root"]
     def at(path: str) -> Path:
         return mechanical_rebase.rebased(root, Path(path))
     CONTROL_ROOT = at("/opt/parallax/control/source")
@@ -1068,7 +1121,6 @@ def configure_mechanical(contract_path: Path) -> dict[str, Any]:
     MECHANICAL_DEADMAN_ARGV = [
         str(CONTROL_DEADMAN), "--control-deadman", "--capsule", str(CAPSULE_PATH),
         "--launch-transaction", str(TRANSACTION),
-        "--offline-root-contract", str(contract_path.resolve()),
     ]
     MECHANICAL_ROOT_CONTRACT = contract_path.resolve()
     MECHANICAL_WORKER_ROOT = root / ".pg1-fake-services/worker"
@@ -1093,10 +1145,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--launch", action="store_true")
     parser.add_argument("--capsule", type=Path)
     parser.add_argument("--packet", type=Path)
-    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
-    if args.offline_root_contract is not None:
-        configure_mechanical(args.offline_root_contract)
+    configure_from_source_location()
     if (
         not args.launch or args.capsule != CAPSULE_PATH or args.packet != PACKET_PATH
     ):

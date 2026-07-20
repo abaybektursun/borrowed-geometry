@@ -45,6 +45,7 @@ HANDOFF_LAYOUT_RUNTIME_PATH = Path("/run/parallax/pg1-native-handoff-layout.json
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 CONTROL_PLANE_SOURCE_ROOT = Path("/opt/parallax/control/source")
+CONTROL_PLANE_STAGE_SOURCE_ROOT = Path("/opt/parallax/control-stage/source")
 DEPLOYMENT_LAYOUT_RECEIPT_PATH = Path(
     "/run/parallax/pg1-native-deployment-layout.json"
 )
@@ -132,6 +133,7 @@ ONSTART_MATERIALIZER_PATH = Path(
     "infra/vast/parallax/pg1_native_onstart_materializer.py"
 )
 CONTROL_INSTALLER_PATH = Path("infra/vast/parallax/pg1_native_control_installer.py")
+LAUNCH_INVOKER_PATH = Path("infra/vast/parallax/pg1_native_launch_invoker.py")
 MECHANICAL_REBASE_PATH = Path("infra/vast/parallax/pg1_native_mechanical_rebase.py")
 RUNTIME_DEPENDENCY_PATHS = tuple(
     Path(f"infra/vast/parallax/{name}.py") for name in (
@@ -148,6 +150,7 @@ LAUNCH_GATEWAY_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_GATEWAY_PATH
 LAUNCH_PACKET_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_PACKET_PATH
 IDLE_BOOTSTRAP_IMAGE_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / IDLE_BOOTSTRAP_PATH
 CONTROL_INSTALLER_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / CONTROL_INSTALLER_PATH
+LAUNCH_INVOKER_STAGE_PATH = CONTROL_PLANE_STAGE_SOURCE_ROOT / LAUNCH_INVOKER_PATH
 LAUNCH_AUTHORITY_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_AUTHORITY_PATH
 ONSTART_MATERIALIZER_RUNTIME_PATH = Path(
     "/run/parallax/pg1-native-onstart-materializer.py"
@@ -223,6 +226,7 @@ RUNTIME_PATHS = (
     LAUNCH_STATE_PATH,
     ONSTART_MATERIALIZER_PATH,
     CONTROL_INSTALLER_PATH,
+    LAUNCH_INVOKER_PATH,
     MECHANICAL_REBASE_PATH,
     *RUNTIME_DEPENDENCY_PATHS,
     *(row[2] for row in NATIVE_BINDINGS),
@@ -831,6 +835,14 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "vast_key": "/run/secrets/pg1-native-control-plane-vast-api-key",
                 "terminal_observations": 3,
             },
+            "launch_invoker": {
+                "path": str(LAUNCH_INVOKER_STAGE_PATH),
+                "sha256": wiring[str(LAUNCH_INVOKER_PATH)],
+                "mode": "0755",
+                "causal_order": ["installer", "compiler", "authority", "gateway"],
+                "consumes_production_invocation_argv": True,
+                "test_only_cli_modes": False,
+            },
             "launch_gateway": {
                 "path": str(LAUNCH_GATEWAY_IMAGE_PATH),
                 "sha256": wiring[str(LAUNCH_GATEWAY_PATH)],
@@ -1342,6 +1354,14 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "aws_credentials": "/run/parallax/control-plane/aws/credentials",
                     "vast_key": "/run/secrets/pg1-native-control-plane-vast-api-key",
                     "terminal_observations": 3,
+                },
+                "launch_invoker": {
+                    "path": str(LAUNCH_INVOKER_STAGE_PATH),
+                    "sha256": runtime_wiring[str(LAUNCH_INVOKER_PATH)],
+                    "mode": "0755",
+                    "causal_order": ["installer", "compiler", "authority", "gateway"],
+                    "consumes_production_invocation_argv": True,
+                    "test_only_cli_modes": False,
                 },
                 "launch_gateway": {
                     "path": str(LAUNCH_GATEWAY_IMAGE_PATH),
