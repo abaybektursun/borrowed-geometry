@@ -34,7 +34,12 @@ FAILURES = (
     "artifact_wrong_body", "terminal_upload", "critic_execution", "audit_upload",
     "verification", "primary_stop_failure", "fallback_stop_failure",
     "guardian_marker_failure", "guardian_race", "guardian_replay",
-    "guardian_timeout", "vast_success_false", "provider_timeout",
+    "guardian_timeout", "provider_nonzero", "provider_timeout",
+    "guardian_transient_key", "guardian_transient_show_timeout",
+    "guardian_transient_nonzero", "guardian_transient_malformed",
+    "guardian_transient_parse", "guardian_transient_rate_limit",
+    "guardian_deadline_fail_closed", "guardian_repeated_absence",
+    "guardian_wrong_row", "bootstrap_import_failure",
 )
 
 
@@ -103,6 +108,20 @@ def compile_mechanical_contract(capsule: dict[str, Any]) -> dict[str, Any]:
         },
         "external_commands": 0,
         "h100_instances_created": 0,
+        "deployment_analogue": {
+            "production_argv": capsule["contract"]["entrypoints"]["production_argv"],
+            "bootstrap_argv": capsule["contract"]["entrypoints"]["bootstrap_argv"],
+            "native_launcher_argv": capsule["contract"]["entrypoints"][
+                "native_launcher_argv"
+            ],
+            "fixed_layout_modes": capsule["contract"]["production_runtime"][
+                "deployment"
+            ]["fixed_layout_modes"],
+            "fixed_mount_modes": capsule["contract"]["production_runtime"][
+                "deployment"
+            ]["fixed_mount_modes"],
+            "runtime_wiring": capsule["contract"]["runtime_wiring"],
+        },
     }
     return {
         "schema_version": 3,
@@ -320,13 +339,17 @@ class DeterministicLifecycleTransport:
         atomic_json(pointer, {"status": "ARTIFACT_POINTERS_PRESERVED", "failure": failure})
         self.event("failure_pointer_preserved")
         mode = self.failure
-        if mode == "provider_timeout":
+        if mode in {"provider_timeout", "guardian_transient_show_timeout"}:
             self.event("primary_provider_timeout_rejected")
-        elif mode == "vast_success_false":
-            self.event("primary_success_false_rejected")
+        elif mode in {"provider_nonzero", "guardian_transient_nonzero"}:
+            self.event("primary_provider_nonzero_rejected")
         elif mode in {
             "primary_stop_failure", "fallback_stop_failure", "guardian_marker_failure",
             "guardian_race", "guardian_replay", "guardian_timeout",
+            "guardian_transient_key", "guardian_transient_malformed",
+            "guardian_transient_parse", "guardian_transient_rate_limit",
+            "guardian_deadline_fail_closed", "guardian_repeated_absence",
+            "guardian_wrong_row", "bootstrap_import_failure",
         }:
             self.event("primary_stop_failed")
         else:
@@ -345,6 +368,38 @@ class DeterministicLifecycleTransport:
             self.event("guardian_race_one_winner_seven_rejected")
         if mode == "guardian_timeout":
             self.event("guardian_timeout_fail_closed")
+        transient_events = {
+            "guardian_transient_key": "guardian_key_error_retry_recovered",
+            "guardian_transient_show_timeout": "guardian_show_timeout_retry_recovered",
+            "guardian_transient_nonzero": "guardian_nonzero_retry_recovered",
+            "guardian_transient_malformed": "guardian_malformed_retry_recovered",
+            "guardian_transient_parse": "guardian_parse_retry_recovered",
+            "guardian_transient_rate_limit": "guardian_rate_limit_retry_recovered",
+            "guardian_wrong_row": "guardian_wrong_row_rejected_then_recovered",
+            "bootstrap_import_failure": "bootstrap_import_failure_marker_supervised",
+        }
+        if mode in transient_events:
+            self.event(transient_events[mode])
+        if mode == "guardian_deadline_fail_closed":
+            self.event("guardian_terminal_receipt_durable_unverified")
+            return {
+                "status": "GUARDIAN_DEADLINE_EXHAUSTED_FAIL_CLOSED",
+                "terminal_state": "unverified",
+                "receipt_durable": True,
+            }
+        if mode == "guardian_repeated_absence":
+            for observation in range(1, 4):
+                self.event(
+                    "guardian_canonical_absence_observed",
+                    consecutive_absences=observation,
+                )
+            self.event("guardian_destroy_verified_repeated_absence")
+            return {
+                "status": "GUARDIAN_DESTROY_VERIFIED_REPEATED_ABSENCE",
+                "terminal_state": "destroyed",
+                "consecutive_absences": 3,
+                "receipt_durable": True,
+            }
         self.event("guardian_stop_verified_terminal")
         return {"status": "GUARDIAN_STOP_VERIFIED_TERMINAL", "marker_actions": 1}
 
@@ -391,6 +446,83 @@ def _payload_artifacts(root: Path, failure: str) -> tuple[Path, Path]:
     return output, manifest
 
 
+def _mechanical_deployment_layout(
+    root: Path, capsule: dict[str, Any]
+) -> dict[str, Any]:
+    """Tiny exact-path analogue of provisioner staging; never starts a command."""
+
+    repository = Path(__file__).resolve().parents[3]
+    layout = root / "fixed-layout"
+    production = capsule["contract"]["production_runtime"]["deployment"]
+    directories: dict[str, str] = {}
+    for absolute, mode_text in production["fixed_layout_modes"].items():
+        target = layout / absolute.lstrip("/")
+        target.mkdir(parents=True, exist_ok=True)
+        os.chmod(target, int(mode_text, 8))
+        if target.stat().st_mode & 0o777 != int(mode_text, 8):
+            raise CapsuleError("mechanical fixed directory mode changed")
+        directories[absolute] = mode_text
+    mounts: dict[str, str] = {}
+    for absolute, mode_text in production["fixed_mount_modes"].items():
+        target = layout / absolute.lstrip("/")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(
+            canonical_bytes(
+                {
+                    "schema": "pg1-native-mechanical-fixed-mount/v1",
+                    "production_path": absolute,
+                }
+            )
+        )
+        os.chmod(target, int(mode_text, 8))
+        if target.stat().st_mode & 0o777 != int(mode_text, 8):
+            raise CapsuleError("mechanical fixed mount mode changed")
+        mounts[absolute] = mode_text
+    image_root = layout / production["immutable_image_source_root"].lstrip("/")
+    stage_root = layout / production["bootstrap_source_root"].lstrip("/")
+    staged: list[dict[str, Any]] = []
+    for relative_text, expected_sha256 in sorted(
+        capsule["contract"]["runtime_wiring"].items()
+    ):
+        relative = Path(relative_text)
+        source = repository / relative
+        image = image_root / relative
+        target = stage_root / relative
+        image.parent.mkdir(parents=True, exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, image)
+        shutil.copyfile(image, target)
+        os.chmod(image, 0o400)
+        os.chmod(target, 0o400)
+        if sha256_file(image) != expected_sha256 or sha256_file(target) != expected_sha256:
+            raise CapsuleError("mechanical deployment runtime staging changed")
+        staged.append(
+            {"path": relative_text, "sha256": expected_sha256, "mode": "0400"}
+        )
+    receipt = {
+        "schema": "pg1-native-mechanical-deployment-layout/v1",
+        "status": "FIXED_LAYOUT_AND_EXACT_RUNTIME_STAGED_NO_PROVIDER",
+        "directories": directories,
+        "mounts": mounts,
+        "runtime_files": staged,
+        "runtime_file_count": len(staged),
+        "production_argv": capsule["contract"]["entrypoints"]["production_argv"],
+        "invoked_argv": capsule["contract"]["entrypoints"]["bootstrap_argv"],
+        "next_argv": capsule["contract"]["entrypoints"]["native_launcher_argv"],
+        "provider_calls": 0,
+    }
+    receipt_path = layout / production["layout_receipt_path"].lstrip("/")
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(receipt_path, receipt)
+    os.chmod(receipt_path, 0o400)
+    receipt["layout_receipt"] = {
+        "path": production["layout_receipt_path"],
+        "mode": "0400",
+        "sha256": sha256_file(receipt_path),
+    }
+    return receipt
+
+
 def _package(root: Path, sources: list[Path]) -> Path:
     bundle = root / "scratch" / "artifacts.tar"
     with tarfile.open(bundle, "x") as archive:
@@ -421,15 +553,27 @@ def run(
     root.mkdir(parents=True)
     transport = DeterministicLifecycleTransport(root, failure)
     attempt = capsule["contract"]["attempt_identity"]
+    deployment = (
+        _mechanical_deployment_layout(root, capsule) if bootstrap_analogue else None
+    )
     bootstrap_trace = [
+        "MECHANICAL_FIXED_LAYOUT_CREATED",
+        "MECHANICAL_EXACT_RUNTIME_STAGED",
+        "MECHANICAL_PRODUCTION_ENTRYPOINT_INVOKED_BOOTSTRAP",
         "MECHANICAL_STOP_CONTEXT_VALIDATED", "MECHANICAL_GUARDIAN_STARTED",
-        "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_PRODUCTION_ARGV_EXECUTED",
+        "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_NATIVE_ARGV_INVOKED",
+        "MECHANICAL_GUARDIAN_TERMINAL_RECEIPT_SUPERVISED",
     ] if bootstrap_analogue else []
     try:
         if failure in {
             "pre_setup", "primary_stop_failure", "fallback_stop_failure",
             "guardian_marker_failure", "guardian_race", "guardian_replay",
-            "guardian_timeout", "vast_success_false", "provider_timeout",
+            "guardian_timeout", "provider_nonzero", "provider_timeout",
+            "guardian_transient_key", "guardian_transient_show_timeout",
+            "guardian_transient_nonzero", "guardian_transient_malformed",
+            "guardian_transient_parse", "guardian_transient_rate_limit",
+            "guardian_deadline_fail_closed", "guardian_repeated_absence",
+            "guardian_wrong_row", "bootstrap_import_failure",
         }:
             raise CapsuleError("planted pre-setup/lifecycle failure")
         repository = Path(__file__).resolve().parents[3]
@@ -519,6 +663,7 @@ def run(
             "status": "FAILED_STOPPED_OR_EXHAUSTED_ARTIFACTS_PRESERVED",
             "failure": failure, "attempt_run_id": attempt["attempt_run_id"],
             "bootstrap_trace": bootstrap_trace, "stop": stop,
+            "deployment": deployment,
             "stop_error": type(stop_error).__name__ if stop_error else None,
             "destroy_invoked": False,
             "failure_pointer_preserved": (root / "scratch" / "failure-stop-pointer.json").is_file(),
@@ -531,6 +676,7 @@ def run(
         "status": "GREEN_MECHANICAL_BOOTSTRAP_ARTIFACT_GUARDIAN_PROVED",
         "attempt_run_id": attempt["attempt_run_id"],
         "bootstrap_trace": bootstrap_trace,
+        "deployment": deployment,
         "owner_trace": list(CONSUMER_ORDER),
         "authorization_schema": authorization["contract"]["schema"],
         "receipt_schema": receipt["schema"], "hydration": hydration,

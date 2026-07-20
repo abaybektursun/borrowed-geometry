@@ -19,10 +19,12 @@ from infra.vast.parallax import pg1_native_bootstrap as bootstrap
 from infra.vast.parallax import pg1_native_cell as cell
 from infra.vast.parallax import pg1_native_controller as controller
 from infra.vast.parallax import pg1_native_critic as critic
+from infra.vast.parallax import pg1_native_deployment as deployment
 from infra.vast.parallax import pg1_native_job as job
 from infra.vast.parallax import pg1_native_launcher as launcher
 from infra.vast.parallax import pg1_native_guardian as guardian
 from infra.vast.parallax import pg1_native_provider as provider
+from infra.vast.parallax import pg1_native_vast_adapter as vast_adapter
 from infra.vast.parallax import pg1_native_overlay_stage as overlay
 from infra.vast.parallax import pg1_native_source_gate as source_gate
 from infra.vast.parallax import pg1_native_worker as worker
@@ -36,6 +38,12 @@ from infra.vast.parallax.pg1_native_rehearsal import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
+VAST_SHAPES = json.loads(
+    (
+        ROOT
+        / "infra/vast/parallax/tests/fixtures/pg1_vast_tracked_real_shapes_v1.json"
+    ).read_text(encoding="utf-8")
+)
 ATTEMPT_IDS = (
     "pg1-native-future-source-test-a",
     "pg1-native-future-2041-01",
@@ -263,6 +271,12 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
     assert consumers["overlay_stage"]["execution_argv"] == consumers["overlay_stage"]["preflight_argv"]
     assert capsule["contract"]["entrypoints"]["production_argv"] == [
         str(capsule_module.PYTHON_EXECUTABLE), "-m",
+        "infra.vast.parallax.pg1_native_deployment",
+        "--launch", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
+        "--stop-context", str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+    ]
+    assert capsule["contract"]["entrypoints"]["native_launcher_argv"] == [
+        str(capsule_module.PYTHON_EXECUTABLE), "-m",
         "infra.vast.parallax.pg1_native_launcher",
         "--execute", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
     ]
@@ -272,6 +286,9 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
     assert bootstrap.guardian_command(capsule)[0] == str(
         capsule_module.PYTHON_EXECUTABLE
     )
+    assert deployment.bootstrap_command(capsule) == capsule["contract"]["entrypoints"][
+        "bootstrap_argv"
+    ]
     assert launcher.dispatch_command(capsule) == capsule["contract"]["entrypoints"][
         "normal_controller_argv"
     ]
@@ -481,40 +498,57 @@ def test_production_runtime_and_stopper_commands_are_fully_pinned(tmp_path: Path
     assert "--if-none-match" in fallback and "--checksum-sha256" in fallback
 
 
-@pytest.mark.parametrize(
-    "response",
-    (
-        {"success": False, "instance_id": 778899, "state": "stopped"},
-        {"instance_id": 778899, "state": "stopped"},
-        {"success": True, "instance_id": 1, "state": "stopped"},
-        {"success": True, "instance_id": 778899, "state": "running"},
-    ),
-)
-def test_vast_lifecycle_false_missing_wrong_identity_or_state_is_rejected(
-    response: dict[str, Any],
-) -> None:
+def test_tracked_vast_list_nested_rows_and_state_fields_are_accepted() -> None:
     capsule = _capsule()
-    with pytest.raises(CapsuleError):
-        provider.validate_vast_mutation(
-            response, _stop_context(capsule), allowed_states={"stopped"}
-        )
+    context = _stop_context(capsule)
+    running = provider.validate_vast_show(
+        VAST_SHAPES["show_list_running"], context, allowed_states={"running"}
+    )
+    stopped = provider.validate_vast_show(
+        VAST_SHAPES["show_nested_stopped"], context, allowed_states={"stopped"}
+    )
+    loading = provider.validate_vast_show(
+        VAST_SHAPES["show_nested_list_loading"], context, allowed_states={"loading"}
+    )
+    assert (running["id"], running["state"]) == (778899, "running")
+    assert stopped["state"] == "stopped"
+    assert loading["state"] == "loading"
+
+
+def test_tracked_vast_wrong_direct_row_and_malformed_rows_are_rejected() -> None:
+    context = _stop_context(_capsule())
+    for response in (
+        VAST_SHAPES["show_direct_wrong_row"],
+        {"instances": "malformed"},
+        [{"id": 778899, "label": "state-is-absent"}],
+    ):
+        with pytest.raises(CapsuleError):
+            provider.validate_vast_show(response, context, allowed_states={"running"})
+
+
+def test_destroy_terminal_proof_requires_three_tracked_absences(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    context = _stop_context(_capsule())
+    sequence = iter(VAST_SHAPES["destroy_absence_sequence"])
+    monkeypatch.setattr(
+        provider,
+        "run_json",
+        lambda _command: next(sequence),
+    )
+    monkeypatch.setattr(provider.time, "sleep", lambda _seconds: None)
+    proof = provider.wait_vast_terminal(context, "tracked-key", terminal_state="destroyed")
+    assert proof == {"id": 778899, "state": "destroyed", "consecutive_absences": 3}
 
 
 def test_show_instance_and_guardian_marker_bind_full_current_instance() -> None:
     capsule = _capsule()
     context = _stop_context(capsule)
     identity = context["contract"]
-    response = {
-        "success": True,
-        "instance_id": identity["instance_id"],
-        "offer_id": identity["offer_id"],
-        "machine_id": identity["machine_id"],
-        "container_id": identity["container_id"],
-        "state": "running",
-    }
+    response = VAST_SHAPES["show_list_running"]
     assert provider.validate_vast_show(
         response, context, allowed_states={"running"}
-    ) == response
+    )["id"] == identity["instance_id"]
     marker = {
         "schema": "pg1-native-stop-guardian-request/v3",
         "capsule_sha256": identity["capsule_sha256"],
@@ -550,12 +584,21 @@ def test_artifact_inventory_and_bootstrap_are_authoritative_production_contracts
         "critic_audit", "scratch_pointer",
     ):
         assert label in inventory["required_singletons"]
-    for function in (bootstrap.deploy, launcher.execute, controller.main, worker.main):
+    for function in (launcher.execute, controller.main, worker.main):
         source = inspect.getsource(function)
         assert "stop_preserve_scratch" in source
+    bootstrap_source = (ROOT / capsule_module.BOOTSTRAP_PATH).read_text(encoding="utf-8")
+    assert "_publish_marker" in bootstrap_source
+    assert "_supervise_guardian" in bootstrap_source
     production = "\n".join(
         inspect.getsource(function)
-        for function in (bootstrap.deploy, launcher.execute, controller.execute, worker.finalize_attempt)
+        for function in (
+            bootstrap.deploy,
+            deployment.provision_and_launch,
+            launcher.execute,
+            controller.execute,
+            worker.finalize_attempt,
+        )
     )
     assert "pg1_native_rehearsal" not in production
     assert "mechanical_bootstrap" not in production
@@ -676,9 +719,27 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
     assert result["owner_trace"] == list(capsule_module.CONSUMER_ORDER)
     assert result["attempt_run_id"] == attempt_id
     assert result["bootstrap_trace"] == [
+        "MECHANICAL_FIXED_LAYOUT_CREATED",
+        "MECHANICAL_EXACT_RUNTIME_STAGED",
+        "MECHANICAL_PRODUCTION_ENTRYPOINT_INVOKED_BOOTSTRAP",
         "MECHANICAL_STOP_CONTEXT_VALIDATED", "MECHANICAL_GUARDIAN_STARTED",
-        "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_PRODUCTION_ARGV_EXECUTED",
+        "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_NATIVE_ARGV_INVOKED",
+        "MECHANICAL_GUARDIAN_TERMINAL_RECEIPT_SUPERVISED",
     ]
+    assert result["deployment"]["runtime_file_count"] == len(
+        capsule_module.RUNTIME_PATHS
+    )
+    assert result["deployment"]["production_argv"] == _capsule(attempt_id)["contract"][
+        "entrypoints"
+    ]["production_argv"]
+    assert result["deployment"]["invoked_argv"] == _capsule(attempt_id)["contract"][
+        "entrypoints"
+    ]["bootstrap_argv"]
+    assert result["deployment"]["provider_calls"] == 0
+    assert set(result["deployment"]["mounts"]) == {
+        str(path) for path in deployment.FIXED_MOUNTS
+    }
+    assert result["deployment"]["layout_receipt"]["mode"] == "0400"
     assert result["hydration"]["selected_visual_bodies"] == 2
     assert result["hydration"]["selected_imageless_items"] == 2
     assert result["hydration"]["unselected_imageless_items"] == 1
@@ -705,7 +766,7 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
         "artifact_wrong_body", "terminal_upload", "critic_execution",
         "audit_upload", "verification", "primary_stop_failure",
         "fallback_stop_failure", "guardian_marker_failure", "guardian_race",
-        "guardian_replay", "guardian_timeout", "vast_success_false",
+        "guardian_replay", "guardian_timeout", "provider_nonzero",
         "provider_timeout",
     ),
 )
@@ -728,7 +789,7 @@ def test_each_lifecycle_failure_stops_and_preserves_without_destroy(
         assert events[-1] == "guardian_marker_failed"
     elif failure in {
         "primary_stop_failure", "guardian_race", "guardian_replay",
-        "guardian_timeout", "vast_success_false", "provider_timeout",
+        "guardian_timeout", "provider_nonzero", "provider_timeout",
     }:
         assert result["stop"]["status"] == "GUARDIAN_STOP_VERIFIED_TERMINAL"
         assert events[-1] == "guardian_stop_verified_terminal"
@@ -822,3 +883,441 @@ def test_python_sources_parse_and_production_execute_never_imports_rehearsal() -
     for path in capsule_module.RUNTIME_PATHS:
         ast.parse((ROOT / path).read_text(encoding="utf-8"))
     assert "pg1_native_rehearsal" not in inspect.getsource(controller.execute)
+
+
+def test_tracked_vast_adapter_and_deployment_are_hash_bound_runtime_sources() -> None:
+    capsule = _capsule("adapter-deployment-binding-v1")
+    wiring = capsule["contract"]["runtime_wiring"]
+    assert wiring[str(capsule_module.VAST_ADAPTER_PATH)] == capsule_module.sha256_file(
+        ROOT / capsule_module.VAST_ADAPTER_PATH
+    )
+    assert wiring[str(capsule_module.DEPLOYMENT_PATH)] == capsule_module.sha256_file(
+        ROOT / capsule_module.DEPLOYMENT_PATH
+    )
+    vast = capsule["contract"]["production_runtime"]["vast"]
+    assert vast["adapter_path"] == str(capsule_module.VAST_ADAPTER_PATH)
+    assert vast["adapter_sha256"] == wiring[str(capsule_module.VAST_ADAPTER_PATH)]
+    assert VAST_SHAPES["provenance"] == {
+        "normalizer": "infra/vast/parallax/guarded_launch.py:_show_instance",
+        "row_identity": "infra/vast/parallax/ephemeral_guardian.py:run",
+        "state_fields": ["actual_status", "cur_state"],
+        "destruction_proof": (
+            "infra/vast/parallax/ephemeral_s3_launch.py:_enforce_instances_destroyed"
+        ),
+    }
+
+
+def test_vast_mutation_uses_exit_code_only_before_show_polling(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    completed = subprocess.CompletedProcess(
+        [str(capsule_module.VAST_EXECUTABLE), "stop"], 0, "", ""
+    )
+    monkeypatch.setattr(provider, "_run", lambda _command: completed)
+    assert provider.run_vast_mutation([str(capsule_module.VAST_EXECUTABLE), "stop"]) == {
+        "schema": "pg1-vast-mutation-exit/v1",
+        "exit_code": 0,
+    }
+
+
+def test_vast_key_provenance_failure_still_publishes_fixed_aws_marker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("key-failure-fallback-v1")
+    stopper = backend_module.ProductionStopper(
+        capsule=capsule, context=_stop_context(capsule)
+    )
+    stopper.failure_pointer = tmp_path / "failure-pointer.json"
+    stopper.state_path = tmp_path / "stop-state.json"
+    stopper.lock_path = tmp_path / "stop.lock"
+    monkeypatch.setattr(
+        backend_module,
+        "load_vast_key",
+        lambda _context: (_ for _ in ()).throw(CapsuleError("key provenance")),
+    )
+    calls: list[dict[str, Any]] = []
+
+    def publish(marker: dict[str, Any]) -> dict[str, Any]:
+        calls.append(marker)
+        return {
+            "version_id": "marker-version-1",
+            "etag": "marker-etag-1",
+            "checksum_sha256": "tracked",
+            "replayed_exact": False,
+        }
+
+    monkeypatch.setattr(stopper, "_publish_guardian_marker", publish)
+    result = stopper.stop_preserve_scratch(failure="CapsuleError")
+    assert result["status"] == "GUARDIAN_MARKER_DURABLE"
+    assert len(calls) == 1
+    assert calls[0]["instance_id"] == stopper.instance_id
+    assert any(
+        row["action"] == "PRIMARY_VAST_STOP" and row["status"] == "FAILED"
+        for row in result["events"]
+    )
+
+
+def test_guardian_marker_conditional_race_exact_readback_is_replay_safe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("marker-replay-v1")
+    stopper = backend_module.ProductionStopper(
+        capsule=capsule, context=_stop_context(capsule)
+    )
+    stopper.failure_pointer = tmp_path / "failure-pointer.json"
+    stopper._persist_pointer("CapsuleError")
+    marker = stopper._guardian_marker("CapsuleError")
+    data = capsule_module.canonical_bytes(marker)
+    import base64
+    import hashlib
+
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    calls = 0
+
+    def run(command: list[str]) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise CapsuleError("conditional create lost race")
+        Path(command[-1]).write_bytes(data)
+        return {
+            "VersionId": "existing-version",
+            "ETag": "existing-etag",
+            "ChecksumSHA256": checksum,
+            "ServerSideEncryption": "AES256",
+            "ContentLength": len(data),
+            "ContentType": "application/json",
+            "Metadata": {
+                "capsule-sha256": stopper.capsule_sha256,
+                "attempt-run-id": stopper.attempt_run_id,
+                "instance-id": str(stopper.instance_id),
+                "object-kind": "stop-guardian-request",
+            },
+        }
+
+    monkeypatch.setattr(stopper, "_run_json", run)
+    result = stopper._publish_guardian_marker(marker)
+    assert result["replayed_exact"] is True
+    assert result["version_id"] == "existing-version"
+
+
+class _GuardianClock:
+    def __init__(self) -> None:
+        self.value = 0.0
+
+    def monotonic(self) -> float:
+        return self.value
+
+    def sleep(self, seconds: float) -> None:
+        self.value += seconds
+
+
+def _guardian_test_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(guardian, "WORKSPACE_ROOT", tmp_path)
+    monkeypatch.setattr(guardian, "FAILURE_POINTER_PATH", tmp_path / "failure.json")
+    monkeypatch.setattr(guardian, "LOCK_PATH", tmp_path / "guardian.lock")
+    monkeypatch.setattr(guardian, "PENDING_RECEIPT_PATH", tmp_path / "pending.json")
+    monkeypatch.setattr(guardian, "RESULT_PATH", tmp_path / "result.json")
+
+
+def _guardian_persist_fixture(
+    payload: dict[str, Any], _context: dict[str, Any]
+) -> dict[str, Any]:
+    return {
+        **payload,
+        "schema": "pg1-native-guardian-result/v2",
+        "receipt_durable": True,
+    }
+
+
+def test_guardian_transient_key_failure_recovers_without_real_sleep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("guardian-transient-key-v1")
+    context = _stop_context(capsule)
+    _guardian_test_paths(tmp_path, monkeypatch)
+    clock = _GuardianClock()
+    monkeypatch.setattr(guardian.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(guardian.time, "sleep", clock.sleep)
+    keys: list[Any] = [CapsuleError("transient key"), "scoped", "scoped"]
+
+    def load(_context: dict[str, Any]) -> str:
+        value = keys.pop(0)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    observations = iter(
+        [
+            {"id": context["contract"]["instance_id"], "state": "running"},
+            {"id": context["contract"]["instance_id"], "state": "stopped"},
+        ]
+    )
+    monkeypatch.setattr(guardian, "load_vast_key", load)
+    monkeypatch.setattr(guardian, "observe_vast_instance", lambda *_args: next(observations))
+    monkeypatch.setattr(
+        guardian,
+        "run_vast_mutation",
+        lambda _command: {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0},
+    )
+    monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
+    result = guardian._act(
+        guardian._synthetic_marker(context, "TEST_TRANSIENT"),
+        context,
+        deadline=40,
+    )
+    assert result["terminal_state"] == "stopped"
+    assert any(row["action"] == "provider_retry" for row in result["events"])
+    assert clock.value > 0
+
+
+def test_guardian_destroy_requires_repeated_absence_without_real_sleep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("guardian-absence-v1")
+    context = _stop_context(capsule)
+    _guardian_test_paths(tmp_path, monkeypatch)
+    clock = _GuardianClock()
+    monkeypatch.setattr(guardian.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(guardian.time, "sleep", clock.sleep)
+    monkeypatch.setattr(guardian, "load_vast_key", lambda _context: "scoped")
+    monkeypatch.setattr(guardian, "observe_vast_instance", lambda *_args: None)
+    monkeypatch.setattr(
+        guardian,
+        "run_vast_mutation",
+        lambda _command: {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0},
+    )
+    monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
+    result = guardian._act(
+        guardian._synthetic_marker(context, "TEST_ABSENCE"),
+        context,
+        deadline=40,
+    )
+    assert result["terminal_state"] == "destroyed"
+    assert result["consecutive_absences"] == 3
+    assert [
+        row["consecutive_absences"]
+        for row in result["events"]
+        if row["action"] == "show" and row["status"] == "absent"
+    ] == [1, 2, 3]
+
+
+def test_guardian_nonzero_stop_retries_then_falls_back_to_destroy_absence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("guardian-stop-fallback-v1")
+    context = _stop_context(capsule)
+    _guardian_test_paths(tmp_path, monkeypatch)
+    clock = _GuardianClock()
+    monkeypatch.setattr(guardian.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(guardian.time, "sleep", clock.sleep)
+    monkeypatch.setattr(guardian, "load_vast_key", lambda _context: "scoped")
+    observations: list[dict[str, Any] | None] = [
+        {"id": context["contract"]["instance_id"], "state": "running"},
+        {"id": context["contract"]["instance_id"], "state": "running"},
+        {"id": context["contract"]["instance_id"], "state": "running"},
+        None,
+        None,
+        None,
+    ]
+    monkeypatch.setattr(
+        guardian, "observe_vast_instance", lambda *_args: observations.pop(0)
+    )
+    mutations: list[str] = []
+
+    def mutate(command: list[str]) -> dict[str, Any]:
+        action = command[1]
+        mutations.append(action)
+        if action == "stop":
+            raise CapsuleError("tracked mutation nonzero")
+        return {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0}
+
+    monkeypatch.setattr(guardian, "run_vast_mutation", mutate)
+    monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
+    result = guardian._act(
+        guardian._synthetic_marker(context, "TEST_STOP_FALLBACK"),
+        context,
+        deadline=100,
+    )
+    assert result["terminal_state"] == "destroyed"
+    assert mutations[:3] == ["stop", "stop", "stop"]
+    assert "destroy" in mutations[3:]
+
+
+def test_guardian_deadline_emits_fail_closed_terminal_receipt_without_real_sleep(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("guardian-deadline-v1")
+    context = _stop_context(capsule)
+    _guardian_test_paths(tmp_path, monkeypatch)
+    clock = _GuardianClock()
+    monkeypatch.setattr(guardian.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(guardian.time, "sleep", clock.sleep)
+    monkeypatch.setattr(
+        guardian,
+        "load_vast_key",
+        lambda _context: (_ for _ in ()).throw(CapsuleError("rate limited")),
+    )
+    monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
+    result = guardian._act(
+        guardian._synthetic_marker(context, "TEST_DEADLINE"),
+        context,
+        deadline=20,
+    )
+    assert result["status"] == "GUARDIAN_DEADLINE_EXHAUSTED_FAIL_CLOSED"
+    assert result["terminal_state"] == "unverified"
+    assert result["receipt_durable"] is True
+    assert len(result["events"]) >= 2
+
+
+def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_supervised(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = (ROOT / capsule_module.BOOTSTRAP_PATH).read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    top_imports = [
+        node
+        for node in tree.body
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+    ]
+    assert all(
+        not (
+            isinstance(node, ast.ImportFrom)
+            and isinstance(node.module, str)
+            and node.module.startswith("infra")
+        )
+        for node in top_imports
+    )
+    capsule = _capsule("bootstrap-import-failure-v1")
+    context = _stop_context(capsule)
+    events: list[str] = []
+
+    class Process:
+        def poll(self) -> None:
+            return None
+
+    monkeypatch.setattr(bootstrap, "_load_minimal_context", lambda _path: context)
+    monkeypatch.setattr(
+        bootstrap, "_pointer_first", lambda _context, _failure: events.append("pointer")
+    )
+    monkeypatch.setattr(
+        bootstrap, "_start_guardian", lambda: (events.append("guardian") or Process())
+    )
+    monkeypatch.setattr(bootstrap, "_load_minimal_capsule", lambda _path: capsule)
+    monkeypatch.setattr(
+        bootstrap,
+        "deploy",
+        lambda **_kwargs: (_ for _ in ()).throw(ImportError("planted import failure")),
+    )
+    monkeypatch.setattr(
+        bootstrap,
+        "_publish_marker",
+        lambda _context, _failure: (events.append("marker") or {"status": "durable"}),
+    )
+    monkeypatch.setattr(
+        bootstrap,
+        "_supervise_guardian",
+        lambda *_args, **_kwargs: (
+            events.append("supervised")
+            or {"terminal_state": "stopped", "receipt_durable": True}
+        ),
+    )
+    with pytest.raises(ImportError):
+        bootstrap.main(
+            [
+                "--deploy",
+                "--capsule",
+                str(capsule_module.CAPSULE_RUNTIME_PATH),
+                "--stop-context",
+                str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+            ]
+        )
+    assert events[:3] == ["pointer", "guardian", "pointer"]
+    assert events[-2:] == ["marker", "supervised"]
+
+
+def test_production_provisioner_has_fixed_layout_and_no_mechanical_selector() -> None:
+    capsule = _capsule("provisioner-fixed-layout-v1")
+    runtime = capsule["contract"]["production_runtime"]["deployment"]
+    assert runtime["actual_future_entrypoint"] == capsule["contract"]["entrypoints"][
+        "production_argv"
+    ]
+    assert runtime["bootstrap_argv"] == deployment.bootstrap_command(capsule)
+    assert runtime["fixed_layout_modes"] == {
+        "/opt/parallax/future-freeze": "0700",
+        "/run/parallax": "0700",
+        "/run/parallax/aws": "0700",
+        "/run/secrets": "0700",
+        "/workspace/parallax": "0700",
+    }
+    assert runtime["fixed_mount_modes"] == {
+        str(path): f"{mode:04o}" for path, mode in deployment.FIXED_MOUNTS.items()
+    }
+    source = (ROOT / capsule_module.DEPLOYMENT_PATH).read_text(encoding="utf-8")
+    assert "pg1_native_rehearsal" not in source
+    assert "mechanical" not in inspect.signature(deployment.main).parameters
+    assert "--rehearsal" not in source
+
+
+@pytest.mark.parametrize(
+    "failure",
+    (
+        "guardian_transient_key",
+        "guardian_transient_show_timeout",
+        "guardian_transient_nonzero",
+        "guardian_transient_malformed",
+        "guardian_transient_parse",
+        "guardian_transient_rate_limit",
+        "guardian_wrong_row",
+        "bootstrap_import_failure",
+    ),
+)
+def test_mechanical_transient_and_import_plants_recover_through_guardian(
+    failure: str, tmp_path: Path
+) -> None:
+    completed, root, _capsule_value = _run_mechanical(
+        tmp_path, attempt_id=f"plant-{failure}-v1", failure=failure
+    )
+    assert completed.returncode != 0
+    result = json.loads((root / "rehearsal-result.json").read_text(encoding="utf-8"))
+    assert result["stop"]["status"] == "GUARDIAN_STOP_VERIFIED_TERMINAL"
+    events = [
+        json.loads(line)["event"]
+        for line in (root / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert "guardian_marker_durable" in events
+    assert events[-1] == "guardian_stop_verified_terminal"
+
+
+def test_mechanical_guardian_deadline_and_repeated_absence_plants(
+    tmp_path: Path,
+) -> None:
+    deadline, deadline_root, _ = _run_mechanical(
+        tmp_path,
+        attempt_id="plant-guardian-deadline-v1",
+        failure="guardian_deadline_fail_closed",
+    )
+    assert deadline.returncode != 0
+    deadline_result = json.loads(
+        (deadline_root / "rehearsal-result.json").read_text(encoding="utf-8")
+    )
+    assert deadline_result["stop"] == {
+        "status": "GUARDIAN_DEADLINE_EXHAUSTED_FAIL_CLOSED",
+        "terminal_state": "unverified",
+        "receipt_durable": True,
+    }
+    absent, absent_root, _ = _run_mechanical(
+        tmp_path,
+        attempt_id="plant-guardian-absence-v1",
+        failure="guardian_repeated_absence",
+    )
+    assert absent.returncode != 0
+    absent_result = json.loads(
+        (absent_root / "rehearsal-result.json").read_text(encoding="utf-8")
+    )
+    assert absent_result["stop"]["status"] == (
+        "GUARDIAN_DESTROY_VERIFIED_REPEATED_ABSENCE"
+    )
+    assert absent_result["stop"]["consecutive_absences"] == 3

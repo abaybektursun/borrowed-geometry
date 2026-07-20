@@ -40,6 +40,13 @@ from .pg1_execution_capsule import (
     canonical_bytes,
     content_sha256,
 )
+from .pg1_native_vast_adapter import (
+    TERMINAL_STOP_STATES,
+    VastAdapterError,
+    normalize_current_row,
+    select_instance,
+    validate_current_row,
+)
 
 
 CONTEXT_SCHEMA = "pg1-native-production-stop-context/v1"
@@ -211,9 +218,10 @@ def vast_version_command(api_key: str) -> list[str]:
 
 
 def vast_show_command(instance_id: int, api_key: str) -> list[str]:
+    if isinstance(instance_id, bool) or not isinstance(instance_id, int) or instance_id <= 0:
+        raise CapsuleError("fixed Vast instance id is invalid")
     return [
-        str(VAST_EXECUTABLE), "show", "instance", str(instance_id),
-        "--api-key", api_key, "--raw",
+        str(VAST_EXECUTABLE), "show", "instances", "--api-key", api_key, "--raw",
     ]
 
 
@@ -231,7 +239,7 @@ def vast_destroy_command(instance_id: int, api_key: str) -> list[str]:
     ]
 
 
-def run_text(command: list[str]) -> str:
+def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
     try:
         completed = subprocess.run(
             command,
@@ -245,57 +253,65 @@ def run_text(command: list[str]) -> str:
         raise CapsuleError("fixed provider command timed out") from error
     if completed.returncode != 0:
         raise CapsuleError("fixed provider command failed")
+    return completed
+
+
+def run_text(command: list[str]) -> str:
+    completed = _run(command)
     return (completed.stdout + completed.stderr).strip()
 
 
-def run_json(command: list[str]) -> dict[str, Any]:
+def run_json(command: list[str]) -> Any:
     text = run_text(command)
     try:
         value = json.loads(text or "")
     except json.JSONDecodeError as error:
         raise CapsuleError("fixed provider returned invalid JSON") from error
-    if not isinstance(value, dict):
-        raise CapsuleError("fixed provider returned non-object JSON")
     return value
 
 
-def _vast_semantics(
-    response: dict[str, Any],
-    context: dict[str, Any],
-    *,
-    allowed_states: set[str],
-    require_full_identity: bool,
-) -> dict[str, Any]:
-    contract = context["contract"]
-    if (
-        response.get("success") is not True
-        or response.get("instance_id") != contract["instance_id"]
-        or response.get("state") not in allowed_states
-    ):
-        raise CapsuleError("Vast lifecycle success, instance, or state changed")
-    if require_full_identity and (
-        response.get("offer_id") != contract["offer_id"]
-        or response.get("machine_id") != contract["machine_id"]
-        or response.get("container_id") != contract["container_id"]
-    ):
-        raise CapsuleError("Vast current-instance identity changed")
-    return response
+def run_vast_mutation(command: list[str]) -> dict[str, Any]:
+    """Accept a mutation only by its bounded zero process exit status.
+
+    Vast mutation stdout is deliberately ignored.  The lifecycle proof is a
+    later show observation, and destruction is only consecutive absence.
+    """
+
+    _run(command)
+    return {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0}
 
 
 def validate_vast_show(
-    response: dict[str, Any], context: dict[str, Any], *, allowed_states: set[str]
+    response: Any, context: dict[str, Any], *, allowed_states: set[str]
 ) -> dict[str, Any]:
-    return _vast_semantics(
-        response, context, allowed_states=allowed_states, require_full_identity=True
-    )
+    instance_id = context["contract"]["instance_id"]
+    try:
+        row = select_instance(response, instance_id)
+        if row is None:
+            raise VastAdapterError("bound Vast instance is absent")
+        return validate_current_row(
+            row, instance_id=instance_id, allowed_states=allowed_states
+        )
+    except VastAdapterError as error:
+        raise CapsuleError("Vast show identity or state changed") from error
 
 
-def validate_vast_mutation(
-    response: dict[str, Any], context: dict[str, Any], *, allowed_states: set[str]
-) -> dict[str, Any]:
-    return _vast_semantics(
-        response, context, allowed_states=allowed_states, require_full_identity=False
-    )
+def observe_vast_instance(
+    context: dict[str, Any], api_key: str
+) -> dict[str, Any] | None:
+    """Return the exact tracked row proof, or canonical listing absence."""
+
+    instance_id = context["contract"]["instance_id"]
+    try:
+        row = select_instance(
+            run_json(vast_show_command(instance_id, api_key)), instance_id
+        )
+        if row is None:
+            return None
+        state = normalize_current_row(row, instance_id=instance_id)
+    except VastAdapterError as error:
+        raise CapsuleError("Vast show response shape changed") from error
+    return state
 
 
 def wait_vast_terminal(
@@ -304,19 +320,25 @@ def wait_vast_terminal(
     if terminal_state not in {"stopped", "destroyed"}:
         raise CapsuleError("unsupported Vast terminal state")
     last_error: Exception | None = None
-    for attempt in range(1, 7):
+    consecutive_absences = 0
+    for attempt in range(1, 10):
         try:
-            return validate_vast_show(
-                run_json(
-                    vast_show_command(context["contract"]["instance_id"], api_key)
-                ),
-                context,
-                allowed_states={terminal_state},
-            )
+            observed = observe_vast_instance(context, api_key)
+            if terminal_state == "destroyed":
+                consecutive_absences = consecutive_absences + 1 if observed is None else 0
+                if consecutive_absences >= 3:
+                    return {
+                        "id": context["contract"]["instance_id"],
+                        "state": "destroyed",
+                        "consecutive_absences": consecutive_absences,
+                    }
+            elif observed is not None and observed["state"] in TERMINAL_STOP_STATES:
+                return observed
         except Exception as error:
             last_error = error
-            if attempt < 6:
-                time.sleep(2)
+            consecutive_absences = 0
+        if attempt < 9:
+            time.sleep(2)
     raise CapsuleError("Vast instance did not reach the bound terminal state") from last_error
 
 
@@ -391,10 +413,11 @@ def provider_identity_proof(
         "stop_context_sha256": context["content_address"]["digest"],
         "account": caller["Account"],
         "arn": caller["Arn"],
-        "instance_id": instance["instance_id"],
-        "offer_id": instance["offer_id"],
-        "machine_id": instance["machine_id"],
-        "container_id": instance["container_id"],
+        "instance_id": instance["id"],
+        "offer_id": context["contract"]["offer_id"],
+        "machine_id": context["contract"]["machine_id"],
+        "container_id": context["contract"]["container_id"],
+        "provider_state": instance["state"],
         "aws_version": AWS_CLI_VERSION,
         "vast_version": VAST_CLI_VERSION,
         "runtime_image": RUNTIME_IMAGE,

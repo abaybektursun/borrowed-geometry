@@ -30,7 +30,7 @@ AWS_PROFILE = "fuelos"
 AWS_REGION = "us-east-1"
 AWS_CLI_VERSION = "aws-cli/2.33.2"
 VAST_CLI_VERSION = "0.5.0"
-VAST_COMMAND_SCHEMA = "vastai-cli/0.5.0-show-stop-destroy-raw-success-v2"
+VAST_COMMAND_SCHEMA = "vastai-cli/0.5.0-tracked-rows-exit-then-show-v3"
 PYTHON_EXECUTABLE = Path("/usr/local/bin/python3")
 AWS_EXECUTABLE = Path("/usr/local/bin/aws")
 VAST_EXECUTABLE = Path("/usr/local/bin/vastai")
@@ -40,6 +40,10 @@ VAST_API_KEY_PATH = Path("/run/secrets/pg1-native-vast-api-key")
 RUNTIME_IMAGE_RECEIPT_PATH = Path("/run/parallax/runtime-image-digest")
 STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
+IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
+DEPLOYMENT_LAYOUT_RECEIPT_PATH = Path(
+    "/run/parallax/pg1-native-deployment-layout.json"
+)
 PROVIDER_TIMEOUT_SECONDS = 30
 GUARDIAN_POLL_SECONDS = 5
 GUARDIAN_TIMEOUT_SECONDS = 10_800
@@ -107,9 +111,11 @@ REHEARSAL_PATH = Path("infra/vast/parallax/pg1_native_rehearsal.py")
 LAUNCHER_PATH = Path("infra/vast/parallax/pg1_native_launcher.py")
 HYDRATION_PATH = Path("infra/vast/parallax/pg1_native_hydration.py")
 PROVIDER_PATH = Path("infra/vast/parallax/pg1_native_provider.py")
+VAST_ADAPTER_PATH = Path("infra/vast/parallax/pg1_native_vast_adapter.py")
 ARTIFACTS_PATH = Path("infra/vast/parallax/pg1_native_artifacts.py")
 GUARDIAN_PATH = Path("infra/vast/parallax/pg1_native_guardian.py")
 BOOTSTRAP_PATH = Path("infra/vast/parallax/pg1_native_bootstrap.py")
+DEPLOYMENT_PATH = Path("infra/vast/parallax/pg1_native_deployment.py")
 
 NATIVE_BINDINGS = (
     (
@@ -167,9 +173,11 @@ RUNTIME_PATHS = (
     LAUNCHER_PATH,
     HYDRATION_PATH,
     PROVIDER_PATH,
+    VAST_ADAPTER_PATH,
     ARTIFACTS_PATH,
     GUARDIAN_PATH,
     BOOTSTRAP_PATH,
+    DEPLOYMENT_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -402,6 +410,19 @@ def production_argv(contract: dict[str, Any]) -> list[str]:
     return [
         str(PYTHON_EXECUTABLE),
         "-m",
+        "infra.vast.parallax.pg1_native_deployment",
+        "--launch",
+        "--capsule",
+        str(CAPSULE_RUNTIME_PATH),
+        "--stop-context",
+        str(STOP_CONTEXT_RUNTIME_PATH),
+    ]
+
+
+def native_launcher_argv(contract: dict[str, Any]) -> list[str]:
+    return [
+        str(PYTHON_EXECUTABLE),
+        "-m",
         "infra.vast.parallax.pg1_native_launcher",
         "--execute",
         "--capsule",
@@ -462,6 +483,7 @@ def artifact_contract(attempt: dict[str, Any]) -> dict[str, Any]:
             "authorization": str(AUTHORIZATION_RUNTIME_PATH),
             "authorization_receipt": str(AUTHORIZATION_RECEIPT_RUNTIME_PATH),
             "materialization_receipt": "/run/parallax/pg1-materialization-receipt.json",
+            "deployment_layout_receipt": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
             "stop_context": str(STOP_CONTEXT_RUNTIME_PATH),
             "tokenizer_evidence": "/workspace/parallax/tokenizer-preflight.json",
             "hydration_evidence": "/workspace/parallax/runtime-hydration.json",
@@ -693,6 +715,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
             "command_schema": VAST_COMMAND_SCHEMA,
             "api_key_path": str(VAST_API_KEY_PATH),
             "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
+            "adapter_path": str(VAST_ADAPTER_PATH),
+            "adapter_sha256": wiring[str(VAST_ADAPTER_PATH)],
         },
         "authority": {
             "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
@@ -704,12 +728,33 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
             "context_path": str(STOP_CONTEXT_RUNTIME_PATH),
             "primary_attempts": 2,
             "fallback_attempts": 2,
-            "fallback": "TRACKED_GUARDIAN_CONSUMER_V2",
+            "fallback": "TRACKED_PERSISTENT_GUARDIAN_CONSUMER_V3",
             "provider_timeout_seconds": PROVIDER_TIMEOUT_SECONDS,
             "guardian_poll_seconds": GUARDIAN_POLL_SECONDS,
             "guardian_timeout_seconds": GUARDIAN_TIMEOUT_SECONDS,
         },
-        "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
+        "deployment": {
+            "actual_future_entrypoint": production_argv(contract),
+            "immutable_image_source_root": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+            "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
+            "layout_receipt_path": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
+            "bootstrap_argv": bootstrap_argv(contract),
+            "fixed_layout_modes": {
+                "/opt/parallax/future-freeze": "0700",
+                "/run/parallax": "0700",
+                "/run/parallax/aws": "0700",
+                "/run/secrets": "0700",
+                "/workspace/parallax": "0700",
+            },
+            "fixed_mount_modes": {
+                "/run/parallax/pg1-execution-capsule.json": "0400",
+                "/run/parallax/pg1-native-stop-context.json": "0400",
+                "/run/parallax/aws/config": "0400",
+                "/run/parallax/aws/credentials": "0400",
+                "/run/secrets/pg1-native-vast-api-key": "0400",
+                "/run/parallax/runtime-image-digest": "0400",
+            },
+        },
     }:
         raise CapsuleError("production runtime identity changed")
     if contract.get("artifact_contract") != artifact_contract(attempt):
@@ -717,9 +762,11 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
     if contract.get("entrypoints") != {
         "bootstrap_argv": bootstrap_argv(contract),
         "production_argv": production_argv(contract),
+        "native_launcher_argv": native_launcher_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
         "mechanical_bootstrap_argv": mechanical_bootstrap_argv(contract),
         "mechanical_rehearsal_argv": mechanical_rehearsal_argv(contract),
+        "production_deployment": "infra.vast.parallax.pg1_native_deployment:provision_and_launch",
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
         "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
@@ -1090,6 +1137,8 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                 "command_schema": VAST_COMMAND_SCHEMA,
                 "api_key_path": str(VAST_API_KEY_PATH),
                 "hash_receipt": str(STOP_CONTEXT_RUNTIME_PATH),
+                "adapter_path": str(VAST_ADAPTER_PATH),
+                "adapter_sha256": runtime_wiring[str(VAST_ADAPTER_PATH)],
             },
             "authority": {
                 "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
@@ -1101,12 +1150,33 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                 "context_path": str(STOP_CONTEXT_RUNTIME_PATH),
                 "primary_attempts": 2,
                 "fallback_attempts": 2,
-                "fallback": "TRACKED_GUARDIAN_CONSUMER_V2",
+                "fallback": "TRACKED_PERSISTENT_GUARDIAN_CONSUMER_V3",
                 "provider_timeout_seconds": PROVIDER_TIMEOUT_SECONDS,
                 "guardian_poll_seconds": GUARDIAN_POLL_SECONDS,
                 "guardian_timeout_seconds": GUARDIAN_TIMEOUT_SECONDS,
             },
-            "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
+            "deployment": {
+                "actual_future_entrypoint": production_argv({}),
+                "immutable_image_source_root": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+                "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
+                "layout_receipt_path": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
+                "bootstrap_argv": bootstrap_argv({}),
+                "fixed_layout_modes": {
+                    "/opt/parallax/future-freeze": "0700",
+                    "/run/parallax": "0700",
+                    "/run/parallax/aws": "0700",
+                    "/run/secrets": "0700",
+                    "/workspace/parallax": "0700",
+                },
+                "fixed_mount_modes": {
+                    "/run/parallax/pg1-execution-capsule.json": "0400",
+                    "/run/parallax/pg1-native-stop-context.json": "0400",
+                    "/run/parallax/aws/config": "0400",
+                    "/run/parallax/aws/credentials": "0400",
+                    "/run/secrets/pg1-native-vast-api-key": "0400",
+                    "/run/parallax/runtime-image-digest": "0400",
+                },
+            },
         },
         "artifact_contract": {},
         "entrypoints": {},
@@ -1133,9 +1203,11 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
     contract["entrypoints"] = {
         "bootstrap_argv": bootstrap_argv(contract),
         "production_argv": production_argv(contract),
+        "native_launcher_argv": native_launcher_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
         "mechanical_bootstrap_argv": mechanical_bootstrap_argv(contract),
         "mechanical_rehearsal_argv": mechanical_rehearsal_argv(contract),
+        "production_deployment": "infra.vast.parallax.pg1_native_deployment:provision_and_launch",
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
         "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",

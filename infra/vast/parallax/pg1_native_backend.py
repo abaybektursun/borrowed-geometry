@@ -25,8 +25,8 @@ from .pg1_native_provider import (
     load_stop_context,
     load_vast_key,
     run_json,
+    run_vast_mutation,
     validate_stop_context,
-    validate_vast_mutation,
     vast_destroy_command,
     vast_show_command,
     vast_stop_command,
@@ -112,6 +112,16 @@ class ProductionStopper:
                 separators=(",", ":"),
             ),
             "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+        ]
+
+    def fallback_verify_command(self, target: Path) -> list[str]:
+        return [
+            *_aws_prefix(), "s3api", "get-object",
+            "--bucket", AUTHORIZATION_BUCKET,
+            "--key", self.guardian_key(),
+            "--checksum-mode", "ENABLED",
+            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            str(target),
         ]
 
     @staticmethod
@@ -205,6 +215,57 @@ class ProductionStopper:
             "scratch_preserved": True,
         }
 
+    def _publish_guardian_marker(
+        self, marker: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Conditionally publish or exact-readback a concurrent canonical marker."""
+
+        data = canonical_bytes(marker)
+        checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+        with tempfile.TemporaryDirectory(prefix="pg1-stop-marker-") as directory:
+            body = Path(directory) / "marker.json"
+            body.write_bytes(data)
+            try:
+                result = self._run_json(self.fallback_command(body, data))
+                replay = False
+                if (
+                    not isinstance(result, dict)
+                    or not result.get("VersionId")
+                    or not result.get("ETag")
+                    or result.get("ChecksumSHA256") != checksum
+                    or result.get("ServerSideEncryption") != "AES256"
+                ):
+                    raise CapsuleError("guardian marker response lacks exact S3 evidence")
+            except Exception:
+                target = Path(directory) / "existing-marker.json"
+                result = self._run_json(self.fallback_verify_command(target))
+                if target.read_bytes() != data:
+                    raise CapsuleError("concurrent guardian marker body changed")
+                if (
+                    not isinstance(result, dict)
+                    or not result.get("VersionId")
+                    or not result.get("ETag")
+                    or result.get("ChecksumSHA256") != checksum
+                    or result.get("ServerSideEncryption") != "AES256"
+                    or result.get("ContentLength") != len(data)
+                    or result.get("ContentType") != "application/json"
+                    or result.get("Metadata")
+                    != {
+                        "capsule-sha256": self.capsule_sha256,
+                        "attempt-run-id": self.attempt_run_id,
+                        "instance-id": str(self.instance_id),
+                        "object-kind": "stop-guardian-request",
+                    }
+                ):
+                    raise CapsuleError("concurrent guardian marker evidence changed")
+                replay = True
+        return {
+            "version_id": str(result["VersionId"]),
+            "etag": str(result["ETag"]),
+            "checksum_sha256": checksum,
+            "replayed_exact": replay,
+        }
+
     def stop_preserve_scratch(self, *, failure: str) -> dict[str, Any]:
         events: list[dict[str, Any]] = []
         try:
@@ -243,14 +304,13 @@ class ProductionStopper:
             events.append(
                 {"action": "CONCURRENT_STOP_OWNER", "status": "BOUNDED_IDEMPOTENT_TAKEOVER"}
             )
-        api_key = load_vast_key(self.context)
         for attempt in range(1, 3):
             try:
-                mutation = validate_vast_mutation(
-                    self._run_json(self.primary_command(api_key)),
-                    self.context,
-                    allowed_states={"stopping", "stopped"},
-                )
+                # Key provenance is inside the primary attempt boundary.  A
+                # missing/wrong key therefore falls through to the independent
+                # fixed-AWS marker channel below.
+                api_key = load_vast_key(self.context)
+                mutation = run_vast_mutation(self.primary_command(api_key))
                 terminal = wait_vast_terminal(
                     self.context, api_key, terminal_state="stopped"
                 )
@@ -265,7 +325,7 @@ class ProductionStopper:
                     "instance_id": self.instance_id,
                     "failure": failure,
                     "events": events,
-                    "mutation_state": mutation["state"],
+                    "mutation_exit_code": mutation["exit_code"],
                     "terminal_state": terminal["state"],
                     "destroy_requested": False,
                 }
@@ -279,21 +339,33 @@ class ProductionStopper:
                     }
                 )
         marker = self._guardian_marker(failure)
-        data = canonical_bytes(marker)
         try:
-            with tempfile.NamedTemporaryFile("wb") as handle:
-                handle.write(data)
-                handle.flush()
-                fallback = self._run_json(self.fallback_command(Path(handle.name), data))
-            checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
-            if (
-                not fallback.get("VersionId")
-                or not fallback.get("ETag")
-                or fallback.get("ChecksumSHA256") != checksum
-                or fallback.get("ServerSideEncryption") != "AES256"
-            ):
-                raise CapsuleError("guardian marker response lacks exact S3 evidence")
-            events.append({"action": "GUARDIAN_MARKER", "status": "DURABLE"})
+            fallback: dict[str, Any] | None = None
+            last_error: Exception | None = None
+            for attempt in range(1, 3):
+                try:
+                    fallback = self._publish_guardian_marker(marker)
+                    events.append(
+                        {
+                            "action": "GUARDIAN_MARKER",
+                            "attempt": attempt,
+                            "status": "DURABLE",
+                            "replayed_exact": fallback["replayed_exact"],
+                        }
+                    )
+                    break
+                except Exception as error:
+                    last_error = error
+                    events.append(
+                        {
+                            "action": "GUARDIAN_MARKER",
+                            "attempt": attempt,
+                            "status": "RETRY",
+                            "error": type(error).__name__,
+                        }
+                    )
+            if fallback is None:
+                raise CapsuleError("guardian marker publication attempts failed") from last_error
             state = {
                 "schema": "pg1-native-stop-state/v3",
                 "status": "GUARDIAN_MARKER_DURABLE",
@@ -303,7 +375,8 @@ class ProductionStopper:
                 "failure": failure,
                 "events": events,
                 "fallback_key": self.guardian_key(),
-                "fallback_version_id": str(fallback["VersionId"]),
+                "fallback_version_id": fallback["version_id"],
+                "fallback_replayed_exact": fallback["replayed_exact"],
                 "destroy_requested": False,
             }
             atomic_json(self.state_path, state)
@@ -482,11 +555,7 @@ class ProductionBackend:
         ):
             raise CapsuleError("destroy requires the complete final durability receipt")
         api_key = load_vast_key(self.context)
-        mutation = validate_vast_mutation(
-            self._run_json(self.destroy_command(api_key)),
-            self.context,
-            allowed_states={"destroying", "destroyed"},
-        )
+        mutation = run_vast_mutation(self.destroy_command(api_key))
         terminal = wait_vast_terminal(
             self.context, api_key, terminal_state="destroyed"
         )
@@ -495,7 +564,8 @@ class ProductionBackend:
             "capsule_sha256": self.capsule["content_address"]["digest"],
             "attempt_run_id": self.capsule["contract"]["attempt_identity"]["attempt_run_id"],
             "instance_id": self.instance_id,
-            "mutation_state": mutation["state"],
+            "mutation_exit_code": mutation["exit_code"],
             "terminal_state": terminal["state"],
+            "consecutive_absences": terminal["consecutive_absences"],
             "final_durability_receipt_sha256": content_sha256(evidence),
         }

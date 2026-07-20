@@ -1,52 +1,405 @@
-"""Stdlib-only fixed PG1 production bootstrap for a future fresh freeze.
+"""Stdlib-first supervised PG1 production bootstrap.
 
-The bootstrap validates the separately issued stop context, starts the tracked
-guardian before any worker path, materializes exact source/runtime bytes from a
-fixed image root, and replaces itself with the capsule's exact production argv.
-It has no rehearsal or backend-selection mode.
+No project module is imported until a trusted minimal stop context has been
+parsed, a pointer has been preserved, and the guardian process has started.
+Setup/import/materialization failures publish the canonical marker through the
+fixed AWS path and keep supervising/restarting the guardian until its terminal
+receipt appears or the bounded supervisor deadline expires.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
+import importlib
 import json
 import os
 import shutil
+import stat
 import subprocess
+import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
-from .artifacts import sha256_file
-from .pg1_execution_capsule import (
-    BOOTSTRAP_SOURCE_ROOT,
-    CAPSULE_RUNTIME_PATH,
-    PYTHON_EXECUTABLE,
-    RUNTIME_PATHS,
-    STAGED_ROOT,
-    STOP_CONTEXT_RUNTIME_PATH,
-    CapsuleError,
-    load_capsule,
-    production_argv,
-    safe_relative,
-)
-from .pg1_native_backend import ProductionStopper
-from .pg1_native_provider import FIXED_ENV, load_stop_context, provider_identity_proof
+
+PYTHON_EXECUTABLE = Path("/usr/local/bin/python3")
+AWS_EXECUTABLE = Path("/usr/local/bin/aws")
+CAPSULE_RUNTIME_PATH = Path("/run/parallax/pg1-execution-capsule.json")
+STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
+BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
+IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
+STAGED_ROOT = Path("/workspace/parallax/source")
+WORKSPACE_ROOT = Path("/workspace/parallax")
+FAILURE_POINTER_PATH = WORKSPACE_ROOT / "failure-stop-pointer.json"
+GUARDIAN_RESULT_PATH = WORKSPACE_ROOT / "pg1-native-guardian-result.json"
+AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
+AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
+EXPECTED_BUCKET_OWNER = "769063704696"
+PROVIDER_TIMEOUT_SECONDS = 30
+SUPERVISOR_TIMEOUT_SECONDS = 10_800 + 300
+SUPERVISOR_POLL_SECONDS = 2
 
 
-def guardian_command(capsule: dict[str, Any]) -> list[str]:
-    expected = [
-        str(PYTHON_EXECUTABLE), "-m", "infra.vast.parallax.pg1_native_guardian",
-        "--guard", "--capsule", str(CAPSULE_RUNTIME_PATH),
-        "--stop-context", str(STOP_CONTEXT_RUNTIME_PATH),
-    ]
-    if capsule["contract"]["entrypoints"]["production_guardian"] != (
-        "infra.vast.parallax.pg1_native_guardian:guard"
+class BootstrapError(RuntimeError):
+    pass
+
+
+def _fixed_env() -> dict[str, str]:
+    guardian_source = (
+        BOOTSTRAP_SOURCE_ROOT
+        if (BOOTSTRAP_SOURCE_ROOT / "infra/vast/parallax/pg1_native_guardian.py").is_file()
+        else IMMUTABLE_IMAGE_SOURCE_ROOT
+    )
+    return {
+        "PATH": "/usr/local/bin:/usr/bin:/bin",
+        "HOME": "/nonexistent",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "AWS_PROFILE": "fuelos",
+        "AWS_REGION": "us-east-1",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "AWS_CONFIG_FILE": "/run/parallax/aws/config",
+        "AWS_SHARED_CREDENTIALS_FILE": "/run/parallax/aws/credentials",
+        "AWS_EC2_METADATA_DISABLED": "true",
+        "PYTHONPATH": str(guardian_source),
+    }
+
+
+def _canonical_bytes(value: Any) -> bytes:
+    return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical_bytes(value)).hexdigest()
+
+
+def _load_minimal_context(path: Path = STOP_CONTEXT_RUNTIME_PATH) -> dict[str, Any]:
+    if (
+        path != STOP_CONTEXT_RUNTIME_PATH
+        or path.is_symlink()
+        or not path.is_file()
+        or stat.S_IMODE(path.stat().st_mode) != 0o400
     ):
-        raise CapsuleError("production guardian binding changed")
-    return expected
+        raise BootstrapError("fixed stop context is absent before bootstrap imports")
+    try:
+        context = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise BootstrapError("fixed stop context is unreadable before bootstrap imports") from error
+    if not isinstance(context, dict) or set(context) != {
+        "schema_version", "status", "content_address", "contract", "issuance"
+    }:
+        raise BootstrapError("minimal stop context envelope changed")
+    contract = context.get("contract")
+    address = context.get("content_address")
+    if (
+        context.get("schema_version") != 1
+        or context.get("status") != "ISSUED_FOR_ONE_FUTURE_PRODUCTION_INSTANCE"
+        or not isinstance(contract, dict)
+        or address != {"algorithm": "sha256", "digest": _digest(contract)}
+        or contract.get("schema") != "pg1-native-production-stop-context/v1"
+        or contract.get("issuer") != "PG1_PRODUCTION_DEPLOYMENT_CONTEXT_ISSUER_V1"
+        or contract.get("issuer_account") != EXPECTED_BUCKET_OWNER
+        or isinstance(contract.get("instance_id"), bool)
+        or not isinstance(contract.get("instance_id"), int)
+        or contract["instance_id"] <= 0
+        or not isinstance(contract.get("capsule_sha256"), str)
+        or len(contract["capsule_sha256"]) != 64
+        or not isinstance(contract.get("attempt_run_id"), str)
+        or not contract["attempt_run_id"]
+        or contract.get("context_key")
+        != (
+            f"{AUTHORIZATION_PREFIX}/deployment-context/"
+            f"{contract.get('capsule_sha256')}/{contract.get('attempt_run_id')}.json"
+        )
+    ):
+        raise BootstrapError("minimal stop context identity changed")
+    for field in ("offer_id", "machine_id"):
+        if (
+            isinstance(contract.get(field), bool)
+            or not isinstance(contract.get(field), int)
+            or contract[field] <= 0
+        ):
+            raise BootstrapError(f"minimal stop context {field} changed")
+    if not isinstance(contract.get("container_id"), str) or not contract["container_id"]:
+        raise BootstrapError("minimal stop context container identity changed")
+    return context
+
+
+def _write_exclusive(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
+    except FileExistsError:
+        return
+    with os.fdopen(descriptor, "wb") as handle:
+        handle.write(_canonical_bytes(value))
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def _untrusted_context_failure_pointer(error: BaseException) -> None:
+    _write_exclusive(
+        FAILURE_POINTER_PATH,
+        {
+            "schema": "pg1-native-bootstrap-untrusted-context-failure/v2",
+            "status": "POINTER_PRESERVED_NO_UNTRUSTED_PROVIDER_ACTION",
+            "failure": type(error).__name__,
+            "instance_id": "FORBIDDEN_UNTRUSTED",
+        },
+    )
+
+
+def _pointer_first(context: dict[str, Any], failure: str) -> None:
+    contract = context["contract"]
+    _write_exclusive(
+        FAILURE_POINTER_PATH,
+        {
+            "schema": "pg1-native-bootstrap-failure-pointer/v2",
+            "status": "POINTER_PRESERVED_BEFORE_PROJECT_IMPORTS",
+            "capsule_sha256": contract["capsule_sha256"],
+            "attempt_run_id": contract["attempt_run_id"],
+            "instance_id": contract["instance_id"],
+            "failure": failure,
+            "artifact_manifest": str(WORKSPACE_ROOT / "artifacts.manifest.json"),
+        },
+    )
+
+
+def _marker(context: dict[str, Any], failure: str) -> dict[str, Any]:
+    contract = context["contract"]
+    pointer_sha = (
+        hashlib.sha256(FAILURE_POINTER_PATH.read_bytes()).hexdigest()
+        if FAILURE_POINTER_PATH.is_file()
+        else None
+    )
+    return {
+        "schema": "pg1-native-stop-guardian-request/v3",
+        "capsule_sha256": contract["capsule_sha256"],
+        "attempt_run_id": contract["attempt_run_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "instance_id": contract["instance_id"],
+        "offer_id": contract["offer_id"],
+        "machine_id": contract["machine_id"],
+        "container_id": contract["container_id"],
+        "failure": failure,
+        "failure_pointer": str(FAILURE_POINTER_PATH),
+        "failure_pointer_sha256": pointer_sha,
+        "artifact_manifest": str(WORKSPACE_ROOT / "artifacts.manifest.json"),
+        "scratch_preserved": True,
+    }
+
+
+def _aws_prefix() -> list[str]:
+    return [
+        str(AWS_EXECUTABLE), "--profile", "fuelos", "--region", "us-east-1"
+    ]
+
+
+def _marker_key(context: dict[str, Any]) -> str:
+    contract = context["contract"]
+    return (
+        f"{AUTHORIZATION_PREFIX}/stop-guardian/{contract['capsule_sha256']}/"
+        f"{contract['attempt_run_id']}.json"
+    )
+
+
+def _marker_metadata(context: dict[str, Any]) -> dict[str, str]:
+    contract = context["contract"]
+    return {
+        "capsule-sha256": contract["capsule_sha256"],
+        "attempt-run-id": contract["attempt_run_id"],
+        "instance-id": str(contract["instance_id"]),
+        "object-kind": "stop-guardian-request",
+    }
+
+
+def _run_json(command: list[str]) -> Any:
+    try:
+        completed = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=PROVIDER_TIMEOUT_SECONDS,
+            env=_fixed_env(),
+        )
+    except subprocess.TimeoutExpired as error:
+        raise BootstrapError("fixed bootstrap AWS command timed out") from error
+    if completed.returncode != 0:
+        raise BootstrapError("fixed bootstrap AWS command failed")
+    try:
+        return json.loads(completed.stdout or "")
+    except json.JSONDecodeError as error:
+        raise BootstrapError("fixed bootstrap AWS response is malformed") from error
+
+
+def _verify_download(
+    response: Any, data: bytes, context: dict[str, Any]
+) -> dict[str, Any]:
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    if (
+        not isinstance(response, dict)
+        or response.get("ChecksumSHA256") != checksum
+        or response.get("ServerSideEncryption") != "AES256"
+        or not response.get("VersionId")
+        or not response.get("ETag")
+        or response.get("ContentLength") != len(data)
+        or response.get("ContentType") != "application/json"
+        or response.get("Metadata") != _marker_metadata(context)
+    ):
+        raise BootstrapError("bootstrap guardian marker readback changed")
+    return response
+
+
+def _publish_marker(context: dict[str, Any], failure: str) -> dict[str, Any]:
+    """Publish canonical fallback without loading or referencing the Vast key."""
+
+    marker = _marker(context, failure)
+    data = _canonical_bytes(marker)
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    with tempfile.TemporaryDirectory(prefix="pg1-bootstrap-marker-") as directory:
+        body = Path(directory) / "marker.json"
+        body.write_bytes(data)
+        put = [
+            *_aws_prefix(), "s3api", "put-object",
+            "--bucket", AUTHORIZATION_BUCKET,
+            "--key", _marker_key(context),
+            "--body", str(body),
+            "--if-none-match", "*",
+            "--checksum-algorithm", "SHA256",
+            "--checksum-sha256", checksum,
+            "--content-length", str(len(data)),
+            "--content-type", "application/json",
+            "--server-side-encryption", "AES256",
+            "--metadata", json.dumps(
+                _marker_metadata(context), sort_keys=True, separators=(",", ":")
+            ),
+            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+        ]
+        try:
+            response = _run_json(put)
+            if (
+                not isinstance(response, dict)
+                or response.get("ChecksumSHA256") != checksum
+                or response.get("ServerSideEncryption") != "AES256"
+                or not response.get("VersionId")
+                or not response.get("ETag")
+            ):
+                raise BootstrapError("bootstrap marker upload evidence changed")
+            replay = False
+        except Exception:
+            target = Path(directory) / "existing.json"
+            response = _run_json(
+                [
+                    *_aws_prefix(), "s3api", "get-object",
+                    "--bucket", AUTHORIZATION_BUCKET,
+                    "--key", _marker_key(context),
+                    "--checksum-mode", "ENABLED",
+                    "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+                    str(target),
+                ]
+            )
+            existing = target.read_bytes()
+            if existing != data:
+                raise BootstrapError("bootstrap marker replay body changed")
+            _verify_download(response, existing, context)
+            replay = True
+    return {
+        "status": "CANONICAL_GUARDIAN_MARKER_DURABLE",
+        "key": _marker_key(context),
+        "version_id": str(response["VersionId"]),
+        "replayed_exact": replay,
+    }
+
+
+def guardian_command(_capsule: dict[str, Any] | None = None) -> list[str]:
+    return [
+        str(PYTHON_EXECUTABLE),
+        "-m",
+        "infra.vast.parallax.pg1_native_guardian",
+        "--guard",
+        "--capsule",
+        str(CAPSULE_RUNTIME_PATH),
+        "--stop-context",
+        str(STOP_CONTEXT_RUNTIME_PATH),
+    ]
+
+
+def _start_guardian() -> subprocess.Popen[str]:
+    return subprocess.Popen(
+        guardian_command(),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=_fixed_env(),
+        start_new_session=True,
+        close_fds=True,
+        text=True,
+    )
+
+
+def _terminal_receipt(context: dict[str, Any]) -> dict[str, Any] | None:
+    if not GUARDIAN_RESULT_PATH.is_file():
+        return None
+    try:
+        value = json.loads(GUARDIAN_RESULT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise BootstrapError("guardian terminal receipt is unreadable") from error
+    contract = context["contract"]
+    if (
+        not isinstance(value, dict)
+        or value.get("schema") != "pg1-native-guardian-result/v2"
+        or value.get("capsule_sha256") != contract["capsule_sha256"]
+        or value.get("attempt_run_id") != contract["attempt_run_id"]
+        or value.get("instance_id") != contract["instance_id"]
+        or value.get("terminal_state") not in {"stopped", "destroyed", "unverified"}
+    ):
+        raise BootstrapError("guardian terminal receipt identity changed")
+    return value
+
+
+def _supervise_guardian(
+    guardian: subprocess.Popen[str],
+    context: dict[str, Any],
+    *,
+    deadline: float,
+) -> dict[str, Any]:
+    current = guardian
+    while time.monotonic() < deadline:
+        receipt = _terminal_receipt(context)
+        if receipt is not None:
+            return receipt
+        if current.poll() is not None:
+            current = _start_guardian()
+        time.sleep(min(float(SUPERVISOR_POLL_SECONDS), deadline - time.monotonic()))
+    raise BootstrapError("guardian supervisor deadline expired without terminal receipt")
+
+
+def _load_minimal_capsule(path: Path = CAPSULE_RUNTIME_PATH) -> dict[str, Any]:
+    if path != CAPSULE_RUNTIME_PATH or path.is_symlink() or not path.is_file():
+        raise BootstrapError("fixed capsule is absent")
+    try:
+        capsule = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise BootstrapError("fixed capsule is unreadable") from error
+    contract = capsule.get("contract") if isinstance(capsule, dict) else None
+    if (
+        not isinstance(contract, dict)
+        or capsule.get("content_address")
+        != {"algorithm": "sha256", "digest": _digest(contract)}
+    ):
+        raise BootstrapError("minimal capsule content address changed")
+    return capsule
 
 
 def materialize_staged_runtime(*, capsule: dict[str, Any]) -> dict[str, Any]:
+    capsule_module = importlib.import_module("infra.vast.parallax.pg1_execution_capsule")
+    artifacts_module = importlib.import_module("infra.vast.parallax.artifacts")
+    CapsuleError = capsule_module.CapsuleError
+    safe_relative = capsule_module.safe_relative
+    sha256_file = artifacts_module.sha256_file
     if STAGED_ROOT.exists():
         raise CapsuleError("refusing to merge or overwrite staged production root")
     if BOOTSTRAP_SOURCE_ROOT.is_symlink() or not BOOTSTRAP_SOURCE_ROOT.is_dir():
@@ -63,31 +416,24 @@ def materialize_staged_runtime(*, capsule: dict[str, Any]) -> dict[str, Any]:
             relative = safe_relative(relative_text, label="bootstrap source")
             source = BOOTSTRAP_SOURCE_ROOT / relative
             target = STAGED_ROOT / relative
-            if (
-                source.is_symlink()
-                or not source.is_file()
-                or sha256_file(source) != expected_sha256
-            ):
+            if source.is_symlink() or not source.is_file() or sha256_file(source) != expected_sha256:
                 raise CapsuleError(f"fixed bootstrap source body changed: {relative}")
             target.parent.mkdir(parents=True, exist_ok=True)
             with source.open("rb") as reader, target.open("xb") as writer:
                 shutil.copyfileobj(reader, writer, length=1024 * 1024)
                 writer.flush()
                 os.fsync(writer.fileno())
+            os.chmod(target, 0o400)
             if sha256_file(target) != expected_sha256:
                 raise CapsuleError(f"materialized bootstrap body changed: {relative}")
             copied.append(
-                {
-                    "path": str(relative),
-                    "sha256": expected_sha256,
-                    "bytes": target.stat().st_size,
-                }
+                {"path": str(relative), "sha256": expected_sha256, "bytes": target.stat().st_size}
             )
     except Exception:
         shutil.rmtree(STAGED_ROOT, ignore_errors=True)
         raise
     return {
-        "schema": "pg1-native-production-bootstrap-materialization/v1",
+        "schema": "pg1-native-production-bootstrap-materialization/v2",
         "status": "GREEN_EXACT_FUTURE_FREEZE_RUNTIME_MATERIALIZED",
         "capsule_sha256": capsule["content_address"]["digest"],
         "source_root": str(BOOTSTRAP_SOURCE_ROOT),
@@ -99,64 +445,74 @@ def materialize_staged_runtime(*, capsule: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def deploy(*, capsule: dict[str, Any], context: dict[str, Any]) -> None:
-    stopper = ProductionStopper(capsule=capsule, context=context)
-    try:
-        provider_identity_proof(capsule=capsule, context=context)
-        command = guardian_command(capsule)
-        guardian = subprocess.Popen(
-            command,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            env=FIXED_ENV,
-            start_new_session=True,
-            close_fds=True,
-        )
-        materialize_staged_runtime(capsule=capsule)
-        if guardian.poll() is not None:
-            raise CapsuleError("production guardian exited before native deployment")
-        exact = capsule["contract"]["entrypoints"]["production_argv"]
-        if exact != production_argv(capsule["contract"]):
-            raise CapsuleError("production argv changed before exec")
-        environment = dict(FIXED_ENV)
-        environment["PYTHONPATH"] = str(STAGED_ROOT)
-        os.execve(str(PYTHON_EXECUTABLE), exact, environment)
-    except BaseException as error:
-        stopper.stop_preserve_scratch(failure=type(error).__name__)
-        raise
+def _native_command(capsule: dict[str, Any]) -> list[str]:
+    expected = [
+        str(PYTHON_EXECUTABLE), "-m", "infra.vast.parallax.pg1_native_launcher",
+        "--execute", "--capsule", str(CAPSULE_RUNTIME_PATH),
+    ]
+    if capsule["contract"]["entrypoints"].get("native_launcher_argv") != expected:
+        raise BootstrapError("native launcher argv changed before bootstrap dispatch")
+    return expected
 
 
-def _untrusted_context_failure_pointer(error: BaseException) -> None:
-    """Preserve a pointer without ever acting on a null/untrusted instance id."""
+def _run_native_supervised(
+    capsule: dict[str, Any],
+    context: dict[str, Any],
+    guardian: subprocess.Popen[str],
+    *,
+    deadline: float,
+) -> dict[str, Any]:
+    environment = _fixed_env()
+    environment["PYTHONPATH"] = str(STAGED_ROOT)
+    process = subprocess.Popen(
+        _native_command(capsule),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=environment,
+        close_fds=True,
+        text=True,
+    )
+    current_guardian = guardian
+    while process.poll() is None and time.monotonic() < deadline:
+        receipt = _terminal_receipt(context)
+        if receipt is not None and receipt["terminal_state"] in {"stopped", "destroyed"}:
+            process.terminate()
+            raise BootstrapError("guardian reached terminal state while native process was live")
+        if current_guardian.poll() is not None:
+            current_guardian = _start_guardian()
+        time.sleep(min(float(SUPERVISOR_POLL_SECONDS), deadline - time.monotonic()))
+    if process.poll() is None:
+        process.terminate()
+        raise BootstrapError("native process exceeded supervised deadline")
+    if process.returncode != 0:
+        raise BootstrapError("native process exited nonzero")
+    return _supervise_guardian(current_guardian, context, deadline=deadline)
 
-    path = Path("/workspace/parallax/failure-stop-pointer.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        return
-    with path.open("x", encoding="utf-8") as handle:
-        json.dump(
-            {
-                "schema": "pg1-native-bootstrap-untrusted-context-failure/v1",
-                "status": "POINTER_PRESERVED_NO_UNTRUSTED_PROVIDER_ACTION",
-                "failure": type(error).__name__,
-                "instance_id": "FORBIDDEN_UNTRUSTED",
-            },
-            handle,
-            sort_keys=True,
-        )
-        handle.write("\n")
-        handle.flush()
-        os.fsync(handle.fileno())
+
+def deploy(*, capsule: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+    """Validate imported contracts, materialize, and invoke exact native argv."""
+
+    capsule_module = importlib.import_module("infra.vast.parallax.pg1_execution_capsule")
+    deployment = importlib.import_module("infra.vast.parallax.pg1_native_deployment")
+    provider = importlib.import_module("infra.vast.parallax.pg1_native_provider")
+    capsule_module.validate_capsule(capsule)
+    deployment.validate_layout_receipt(capsule)
+    provider.validate_stop_context(context, capsule=capsule)
+    provider.provider_identity_proof(capsule=capsule, context=context)
+    materialization = materialize_staged_runtime(capsule=capsule)
+    return materialization
 
 
 def main(argv: list[str] | None = None) -> int:
     try:
-        context = load_stop_context(STOP_CONTEXT_RUNTIME_PATH)
+        context = _load_minimal_context(STOP_CONTEXT_RUNTIME_PATH)
     except BaseException as error:
         _untrusted_context_failure_pointer(error)
         raise
-    stopper = ProductionStopper(capsule=None, context=context)
+    _pointer_first(context, "BOOTSTRAP_ARMED_BEFORE_PROJECT_IMPORTS")
+    guardian = _start_guardian()
+    deadline = time.monotonic() + SUPERVISOR_TIMEOUT_SECONDS
     try:
         parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
         parser.add_argument("--deploy", action="store_true")
@@ -168,20 +524,42 @@ def main(argv: list[str] | None = None) -> int:
             or args.capsule != CAPSULE_RUNTIME_PATH
             or args.stop_context != STOP_CONTEXT_RUNTIME_PATH
         ):
-            raise CapsuleError("production bootstrap argv changed")
-        capsule = load_capsule(args.capsule)
-        context = load_stop_context(args.stop_context, capsule=capsule)
-        if capsule["contract"]["entrypoints"]["bootstrap_argv"] != [
+            raise BootstrapError("production bootstrap argv changed")
+        capsule = _load_minimal_capsule(args.capsule)
+        if capsule["content_address"]["digest"] != context["contract"]["capsule_sha256"]:
+            raise BootstrapError("minimal capsule and stop context identity changed")
+        expected_bootstrap = [
             str(PYTHON_EXECUTABLE), "-m",
             "infra.vast.parallax.pg1_native_bootstrap", "--deploy", "--capsule",
             str(CAPSULE_RUNTIME_PATH), "--stop-context", str(STOP_CONTEXT_RUNTIME_PATH),
-        ]:
-            raise CapsuleError("capsule deployment entrypoint changed")
+        ]
+        if capsule["contract"]["entrypoints"].get("bootstrap_argv") != expected_bootstrap:
+            raise BootstrapError("capsule bootstrap entrypoint changed")
         deploy(capsule=capsule, context=context)
+        receipt = _run_native_supervised(
+            capsule, context, guardian, deadline=deadline
+        )
+        if receipt["terminal_state"] not in {"stopped", "destroyed"}:
+            raise BootstrapError("guardian failed closed without verified terminal state")
+        return 0
     except BaseException as error:
-        stopper.stop_preserve_scratch(failure=type(error).__name__)
+        _pointer_first(context, type(error).__name__)
+        marker_error: BaseException | None = None
+        try:
+            _publish_marker(context, type(error).__name__)
+        except BaseException as candidate:
+            marker_error = candidate
+        try:
+            receipt = _supervise_guardian(guardian, context, deadline=deadline)
+            if receipt["terminal_state"] not in {"stopped", "destroyed"}:
+                raise BootstrapError("guardian terminal state remained unverified")
+        except BaseException as guardian_error:
+            if marker_error is not None:
+                raise BootstrapError(
+                    "bootstrap marker and guardian supervision both failed"
+                ) from guardian_error
+            raise
         raise
-    return 0
 
 
 if __name__ == "__main__":
