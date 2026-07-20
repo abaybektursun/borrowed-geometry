@@ -254,7 +254,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packet", type=Path)
     parser.add_argument("--one-shot-nonce")
     parser.add_argument("--receipt", type=Path)
+    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
+    if args.offline_root_contract is not None:
+        configure_mechanical(args.offline_root_contract)
     if (
         not args.issue or args.capsule != CAPSULE or args.packet != PACKET
         or args.receipt != RECEIPT or not args.one_shot_nonce

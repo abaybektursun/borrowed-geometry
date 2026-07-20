@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import subprocess
 import shutil
 import sys
 from pathlib import Path
@@ -50,6 +51,14 @@ def main() -> int:
                    "container_id": "future-container-abc", "label": label,
                    "actual_status": "running", "offer_id": offer,
                    "onstart_cmd": onstart}
+            stdout_path = ROOT / "onstart.stdout"
+            stderr_path = ROOT / "onstart.stderr"
+            with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+                process = subprocess.Popen(
+                    onstart, shell=True, executable="/bin/sh", stdin=subprocess.DEVNULL,
+                    stdout=stdout, stderr=stderr, start_new_session=True, close_fds=True,
+                )
+            row["onstart_pid"] = process.pid
             state["instances"]["778899"] = row; _save(state)
             print(json.dumps({"success": True, "new_contract": 778899,
                               "instance_api_key": "1" * 64}, sort_keys=True)); return 0

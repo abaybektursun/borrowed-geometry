@@ -43,8 +43,10 @@ TRANSITIONS = {
     "START_COMMIT_PROVEN_ABSENT": frozenset({"CLEANUP_STOPPING", "CLEANUP_DESTROYING"}),
     "SCIENCE_RELEASED": frozenset({"CLEANUP_STOPPING", "CLEANUP_DESTROYING"}),
     "SCIENCE_RELEASE_UNKNOWN": frozenset({"CLEANUP_STOPPING"}),
-    "CLEANUP_STOPPING": TERMINAL_PHASES,
-    "CLEANUP_DESTROYING": frozenset({"TERMINAL_DESTROYED_DURABLE"}),
+    "CLEANUP_STOPPING": frozenset({"CLEANUP_DESTROYING", *TERMINAL_PHASES}),
+    "CLEANUP_DESTROYING": frozenset(
+        {"CLEANUP_STOPPING", "TERMINAL_DESTROYED_DURABLE"}
+    ),
     "TERMINAL_STOPPED_PRESERVED": frozenset(),
     "TERMINAL_DESTROYED_DURABLE": frozenset(),
 }
@@ -140,6 +142,8 @@ def validate(
             raise LaunchStateError("canonical launch state packet binding changed")
     phase = str(value["phase"])
     science = str(value["science_state"])
+    destroy_reference = value.get("destroy_request")
+    terminal_reference = value.get("terminal_receipt")
     if (
         phase in {
             "PRELAUNCH_CLEANUP_INTENT", "CREATE_INTENT_ARMED",
@@ -150,7 +154,37 @@ def validate(
         and science != SCIENCE_DISABLED
         or phase == "SCIENCE_RELEASED" and science != SCIENCE_RELEASED
         or phase == "SCIENCE_RELEASE_UNKNOWN" and science != SCIENCE_RELEASE_UNKNOWN
-        or phase in TERMINAL_PHASES and value.get("terminal_receipt") is None
+        or phase == "CLEANUP_DESTROYING" and (
+            not isinstance(destroy_reference, dict)
+            or set(destroy_reference) != {
+                "key", "sha256", "version_id", "etag", "checksum_sha256",
+            }
+            or not isinstance(destroy_reference.get("key"), str)
+            or not destroy_reference["key"]
+            or not isinstance(destroy_reference.get("sha256"), str)
+            or len(destroy_reference["sha256"]) != 64
+            or not all(
+                isinstance(destroy_reference.get(field), str)
+                and bool(destroy_reference[field])
+                for field in ("version_id", "etag", "checksum_sha256")
+            )
+        )
+        or phase in TERMINAL_PHASES and (
+            not isinstance(terminal_reference, dict)
+            or set(terminal_reference) != {
+                "key", "sha256", "version_id", "etag", "checksum_sha256", "action",
+            }
+            or terminal_reference.get("action") not in {"stop", "destroy"}
+            or not isinstance(terminal_reference.get("key"), str)
+            or not terminal_reference["key"]
+            or not isinstance(terminal_reference.get("sha256"), str)
+            or len(terminal_reference["sha256"]) != 64
+            or not all(
+                isinstance(terminal_reference.get(field), str)
+                and bool(terminal_reference[field])
+                for field in ("version_id", "etag", "checksum_sha256")
+            )
+        )
     ):
         raise LaunchStateError("canonical launch state science or terminal binding changed")
     return value
@@ -165,6 +199,7 @@ def initial(packet: dict[str, Any], *, authorization_sha256: str) -> dict[str, A
         "instance_id": None, "machine_id": None, "container_id": None,
         "stop_context_sha256": None, "handoff_layout_sha256": None,
         "start_commit_sha256": None, "authorization_sha256": authorization_sha256,
+        "destroy_request": None,
         "terminal_receipt": None, "previous_state_sha256": None,
         "ancestor_state_sha256": [], "wall_time_unix": time.time(),
     }

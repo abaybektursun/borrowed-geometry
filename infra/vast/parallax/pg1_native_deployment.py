@@ -826,9 +826,12 @@ def _load_entry_contract(path: Path) -> dict[str, Any]:
         raise DeploymentError("entry dispatch contract is unreadable") from error
     if (
         not isinstance(value, dict)
-        or value.get("schema") != "pg1-native-entry-dispatch-contract/v1"
-        or value.get("kind")
-        not in {"PRODUCTION_AUTHORITY_BOUND", "MECHANICAL_NO_AUTHORITY"}
+        or (value.get("schema"), value.get("kind")) not in {
+            ("pg1-native-entry-dispatch-contract/v1", "PRODUCTION_AUTHORITY_BOUND"),
+            ("pg1-native-entry-dispatch-contract/v1", "MECHANICAL_NO_AUTHORITY"),
+            ("pg1-native-entry-dispatch-contract/v2",
+             "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"),
+        }
         or value.get("may_mint_authorization") is not False
     ):
         raise DeploymentError("entry dispatch contract schema/kind changed")
@@ -838,17 +841,32 @@ def _load_entry_contract(path: Path) -> dict[str, Any]:
 def _mechanical_dispatch(
     contract: dict[str, Any], invoked_argv: list[str]
 ) -> int:
+    legacy_fields = {
+        "schema", "kind", "capsule_sha256", "attempt_run_id", "argv_sha256",
+        "argv", "rebase_root", "image_root", "bootstrap_root", "runtime_wiring",
+        "bootstrap_argv", "receipt_path", "dispatch_scope",
+        "production_authority", "may_mint_authorization",
+    }
+    worker_fields = {*legacy_fields, "worker_argv", "worker_receipt_path"}
     if (
-        contract.get("kind") != "MECHANICAL_NO_AUTHORITY"
+        (contract.get("schema"), contract.get("kind")) not in {
+            ("pg1-native-entry-dispatch-contract/v1", "MECHANICAL_NO_AUTHORITY"),
+            ("pg1-native-entry-dispatch-contract/v2",
+             "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"),
+        }
         or contract.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
         or contract.get("production_authority") is not False
-        or set(contract)
-        != {
-            "schema", "kind", "capsule_sha256", "attempt_run_id", "argv_sha256",
-            "argv", "rebase_root", "image_root", "bootstrap_root", "runtime_wiring",
-            "bootstrap_argv", "receipt_path", "dispatch_scope",
-            "production_authority", "may_mint_authorization",
-        }
+        or (
+            (contract.get("schema"), contract.get("kind"))
+            == ("pg1-native-entry-dispatch-contract/v1", "MECHANICAL_NO_AUTHORITY")
+            and set(contract) != legacy_fields
+        )
+        or (
+            (contract.get("schema"), contract.get("kind"))
+            == ("pg1-native-entry-dispatch-contract/v2",
+                "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2")
+            and set(contract) != worker_fields
+        )
     ):
         raise DeploymentError("mechanical dispatch cannot enter production scope")
     if contract.get("argv") != invoked_argv or contract.get("argv_sha256") != hashlib.sha256(
@@ -898,6 +916,14 @@ def _mechanical_dispatch(
         or receipt.get("provider_calls") != 0
     ):
         raise DeploymentError("exact bootstrap execution receipt changed")
+    if contract["kind"] == "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2" and (
+        receipt.get("worker_status") != "EXACT_COPIED_WORKER_BYTES_EXECUTED"
+        or not isinstance(receipt.get("worker_sha256"), str)
+        or len(receipt["worker_sha256"]) != 64
+        or not isinstance(receipt.get("worker_receipt_sha256"), str)
+        or len(receipt["worker_receipt_sha256"]) != 64
+    ):
+        raise DeploymentError("exact worker execution receipt changed")
     print(json.dumps(receipt, sort_keys=True))
     return 0
 
@@ -913,7 +939,7 @@ def main(argv: list[str] | None = None) -> int:
         raise DeploymentError("entry dispatch contract path is required")
     entry_contract = _load_entry_contract(args.entry_contract)
     actual_argv = [str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])]
-    if entry_contract["kind"] == "MECHANICAL_NO_AUTHORITY":
+    if entry_contract["kind"] != "PRODUCTION_AUTHORITY_BOUND":
         return _mechanical_dispatch(entry_contract, actual_argv)
     context = load_context_minimal()
     capsule = load_capsule_minimal()

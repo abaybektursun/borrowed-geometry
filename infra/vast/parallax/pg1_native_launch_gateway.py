@@ -58,6 +58,7 @@ START_LEASE_REMOTE = packet_module.START_LEASE_PATH
 AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
 AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
 EXPECTED_BUCKET_OWNER = "769063704696"
+CONTROL_DEADMAN_ISSUER = "PG1_CANONICAL_EXTERNAL_CONTROL_DEADMAN_V1"
 WORKER_CWD = Path("/opt/parallax/image/source")
 COMMAND_TIMEOUT_SECONDS = 60
 ARM_TIMEOUT_SECONDS = 60
@@ -66,6 +67,9 @@ TERMINAL_OBSERVATIONS = 3
 STATE_RECEIPT = Path("/run/parallax/control-plane/pg1-canonical-state-receipt.json")
 START_COMMIT_PROBES = 3
 MECHANICAL_DEADMAN_ARGV: list[str] | None = None
+MECHANICAL_ROOT_CONTRACT: Path | None = None
+MECHANICAL_WORKER_ROOT: Path | None = None
+MECHANICAL_ENTRY_CONTRACT: dict[str, Any] | None = None
 
 
 class LaunchGatewayError(RuntimeError):
@@ -403,14 +407,30 @@ def _wait_ack(path: Path, packet: dict[str, Any], *, status: str) -> dict[str, A
         if path.is_file():
             value = _load_fixed(path)
             transaction = _load_fixed(TRANSACTION)
-            if (
+            common = (
                 value.get("status") == status
                 and value.get("packet_sha256") == packet["content_address"]["digest"]
-                and value.get("transaction_sha256")
-                == hashlib.sha256(canonical_bytes(transaction)).hexdigest()
                 and value.get("destroy_authority") is False
                 and value.get("etag") and value.get("version_id")
-            ):
+            )
+            prelaunch = (
+                status == "PRELAUNCH_CLEANUP_ARMED"
+                and value.get("transaction_sha256")
+                == hashlib.sha256(canonical_bytes(transaction)).hexdigest()
+            )
+            bound = (
+                status == "INSTANCE_BOUND_DEADMAN_ARMED"
+                and value.get("schema") == "pg1-native-instance-bound-deadman-ack/v3"
+                and value.get("issuer") == CONTROL_DEADMAN_ISSUER
+                and value.get("capsule_sha256") == transaction.get("capsule_sha256")
+                and value.get("attempt_run_id") == transaction.get("attempt_run_id")
+                and value.get("instance_id") == transaction.get("instance_id")
+                and value.get("machine_id") == transaction.get("machine_id")
+                and value.get("container_id") == transaction.get("container_id")
+                and value.get("stop_context_sha256")
+                == transaction.get("stop_context_sha256")
+            )
+            if common and (prelaunch or bound):
                 return value
         time.sleep(0.25)
     raise LaunchGatewayError(f"external deadman {status} deadline expired")
@@ -442,8 +462,13 @@ def source_materializer_onstart(
         "{'PATH':'/usr/local/bin:/usr/bin:/bin','HOME':'/nonexistent',"
         "'LANG':'C.UTF-8','LC_ALL':'C.UTF-8'})"
     )
-    command = ["/usr/local/bin/python3", "-c", installer, str(packet_module.ONSTART_MATERIALIZER), encoded,
-               *argv[1:]]
+    target = packet_module.ONSTART_MATERIALIZER
+    python = Path("/usr/local/bin/python3")
+    if MECHANICAL_ROOT_CONTRACT is not None and MECHANICAL_WORKER_ROOT is not None:
+        target = MECHANICAL_WORKER_ROOT / target.relative_to("/")
+        python = MECHANICAL_WORKER_ROOT / python.relative_to("/")
+        argv.extend(("--offline-root-contract", str(MECHANICAL_ROOT_CONTRACT)))
+    command = [str(python), "-c", installer, str(target), encoded, *argv[1:]]
     return f"cd / && exec {shlex.join(['/usr/bin/env', '-i', *environment, *command])}"
 
 
@@ -474,6 +499,27 @@ def _copy_command(instance_id: int, source: Path, target: Path) -> list[str]:
 def production_entry_contract(capsule: dict[str, Any]) -> dict[str, Any]:
     digest, attempt = _capsule_identity(capsule)
     argv = capsule["contract"]["entrypoints"]["production_argv"]
+    if MECHANICAL_ENTRY_CONTRACT is not None:
+        value = MECHANICAL_ENTRY_CONTRACT
+        expected_argv = [
+            str(MECHANICAL_WORKER_ROOT / item.lstrip("/"))
+            if item.startswith("/") else item for item in argv
+        ]
+        if (
+            value.get("capsule_sha256") != digest
+            or value.get("attempt_run_id") != attempt
+            or value.get("argv") != expected_argv
+            or value.get("argv_sha256")
+            != hashlib.sha256(canonical_bytes(expected_argv)).hexdigest()
+            or value.get("rebase_root") != str(MECHANICAL_WORKER_ROOT)
+            or value.get("schema") != "pg1-native-entry-dispatch-contract/v2"
+            or value.get("kind") != "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
+            or value.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
+            or value.get("production_authority") is not False
+            or value.get("may_mint_authorization") is not False
+        ):
+            raise LaunchGatewayError("mechanical entry dispatch identity changed")
+        return value
     return {
         "schema": "pg1-native-entry-dispatch-contract/v1",
         "kind": "PRODUCTION_AUTHORITY_BOUND", "capsule_sha256": digest,
@@ -734,8 +780,9 @@ def _cleanup(
             None if released_or_unknown else "PRE_SCIENCE_ZERO_BODY_DURABILITY"
         ),
     }
-    _aws_put(
-        key=f"{AUTHORIZATION_PREFIX}/gateway-cleanup/{packet['content_address']['digest']}.json",
+    cleanup_key = f"{AUTHORIZATION_PREFIX}/gateway-cleanup/{packet['content_address']['digest']}.json"
+    cleanup_storage = _aws_put(
+        key=cleanup_key,
         value=receipt,
         metadata={"packet-sha256": receipt["packet_sha256"],
                   "instance-id": str(instance_id), "object-kind": "gateway-orphan-cleanup"},
@@ -747,25 +794,50 @@ def _cleanup(
         and canonical_state is not None
         and start_commit_classification == "START_COMMIT_PROVEN_ABSENT"
     ):
+        zero_body_evidence = {
+            "schema": "pg1-native-pre-science-zero-body-evidence/v1",
+            "status": "VERIFIED_NO_SCIENCE_BODY_OR_OUTPUT_CREATED",
+            "archive_body_reads": 0, "model_body_reads": 0, "data_body_reads": 0,
+            "confirmation_items_read": 0, "science_output_files": 0,
+            "science_checkpoints": 0, "science_released": False,
+        }
         request = {**receipt, "schema": "pg1-native-external-destroy-request/v1",
                    "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
                    "capsule_sha256": packet["contract"]["capsule_sha256"],
                    "attempt_run_id": packet["contract"]["attempt_run_id"],
                    "teardown_authorized": True,
-                   "evidence_sha256": hashlib.sha256(canonical_bytes(receipt)).hexdigest(),
-                   "launch_state_sequence": canonical_state["sequence"],
-                   "launch_state_sha256": canonical_state["self_sha256"],
+                   "evidence_sha256": hashlib.sha256(
+                       canonical_bytes(zero_body_evidence)
+                   ).hexdigest(),
+                   "pre_science_zero_body_evidence": zero_body_evidence,
+                   "cleanup_receipt": {
+                       "key": cleanup_key,
+                       "sha256": hashlib.sha256(canonical_bytes(receipt)).hexdigest(),
+                       "version_id": cleanup_storage["version_id"],
+                       "etag": cleanup_storage["etag"],
+                       "checksum_sha256": cleanup_storage["checksum_sha256"],
+                   },
+                   "parent_launch_state_sequence": canonical_state["sequence"],
+                   "parent_launch_state_sha256": canonical_state["self_sha256"],
                    "start_commit_sha256": canonical_state.get("start_commit_sha256"),
                    "start_commit_classification": start_commit_classification,
-                   "terminal_state": None, "consecutive_absences": 0}
-        _aws_put(
-            key=f"{AUTHORIZATION_PREFIX}/destroy-requests/{packet['contract']['capsule_sha256']}/"
-                f"{packet['contract']['attempt_run_id']}.json",
+                   "terminal_state": None, "consecutive_absences": START_COMMIT_PROBES}
+        request_key = (
+            f"{AUTHORIZATION_PREFIX}/destroy-requests/{packet['contract']['capsule_sha256']}/"
+            f"{packet['contract']['attempt_run_id']}.json"
+        )
+        request_storage = _aws_put(
+            key=request_key,
             value=request,
             metadata={"packet-sha256": receipt["packet_sha256"],
                       "instance-id": str(instance_id), "object-kind": "external-destroy-request"},
             packet=packet,
         )
+        receipt["destroy_request_reference"] = {
+            "key": request_key, "sha256": hashlib.sha256(canonical_bytes(request)).hexdigest(),
+            "version_id": request_storage["version_id"], "etag": request_storage["etag"],
+            "checksum_sha256": request_storage["checksum_sha256"],
+        }
     return receipt
 
 
@@ -954,6 +1026,17 @@ def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
                 science_state=science_state, canonical_state=state,
                 start_commit_classification=start_classification,
             )
+            destroy_reference = cleanup.get("destroy_request_reference")
+            if (
+                isinstance(destroy_reference, dict)
+                and state["phase"] == "CLEANUP_STOPPING"
+                and state["science_state"] == state_module.SCIENCE_DISABLED
+            ):
+                state, state_receipt = _advance_state(
+                    packet, state, state_receipt, "CLEANUP_DESTROYING",
+                    destroy_request=destroy_reference,
+                    destroy_gate="PRE_SCIENCE_ZERO_BODY_DURABILITY",
+                )
         raise
 
 
@@ -964,6 +1047,7 @@ def configure_mechanical(contract_path: Path) -> dict[str, Any]:
     global CONTROL_VAST_KEY, CONTROL_AWS_CONFIG, CONTROL_AWS_CREDENTIALS
     global CONTROL_RUNTIME_RECEIPT, ARM_ACK, BOUND_ACK, TRANSACTION, CAPSULE_PATH
     global PACKET_PATH, STATE_RECEIPT, MECHANICAL_DEADMAN_ARGV
+    global MECHANICAL_ROOT_CONTRACT, MECHANICAL_WORKER_ROOT, MECHANICAL_ENTRY_CONTRACT
     contract = mechanical_rebase.load(contract_path); root = contract["root"]
     def at(path: str) -> Path:
         return mechanical_rebase.rebased(root, Path(path))
@@ -981,11 +1065,26 @@ def configure_mechanical(contract_path: Path) -> dict[str, Any]:
     CAPSULE_PATH = at("/run/parallax/control-plane/pg1-execution-capsule.json")
     PACKET_PATH = at("/run/parallax/control-plane/pg1-future-launch-packet.json")
     STATE_RECEIPT = at("/run/parallax/control-plane/pg1-canonical-state-receipt.json")
-    runner = root / "infra/vast/parallax/tests/fixtures/pg1_exact_chain_component_runner.py"
     MECHANICAL_DEADMAN_ARGV = [
-        __import__("sys").executable, str(runner), "--component", "deadman",
-        "--mechanical-contract", str(contract_path),
+        str(CONTROL_DEADMAN), "--control-deadman", "--capsule", str(CAPSULE_PATH),
+        "--launch-transaction", str(TRANSACTION),
+        "--offline-root-contract", str(contract_path.resolve()),
     ]
+    MECHANICAL_ROOT_CONTRACT = contract_path.resolve()
+    MECHANICAL_WORKER_ROOT = root / ".pg1-fake-services/worker"
+    try:
+        service = json.loads(
+            _secure(root / ".pg1-fake-services/service.json", mode=0o600)
+        )
+    except json.JSONDecodeError as error:
+        raise LaunchGatewayError("mechanical service contract unreadable") from error
+    entry_path = Path(str(service.get("mechanical_entry_contract_path", "")))
+    if (
+        not entry_path.is_absolute()
+        or root not in entry_path.resolve().parents
+    ):
+        raise LaunchGatewayError("mechanical entry contract path changed")
+    MECHANICAL_ENTRY_CONTRACT = _load_fixed(entry_path)
     return contract
 
 
@@ -994,7 +1093,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--launch", action="store_true")
     parser.add_argument("--capsule", type=Path)
     parser.add_argument("--packet", type=Path)
+    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
+    if args.offline_root_contract is not None:
+        configure_mechanical(args.offline_root_contract)
     if (
         not args.launch or args.capsule != CAPSULE_PATH or args.packet != PACKET_PATH
     ):

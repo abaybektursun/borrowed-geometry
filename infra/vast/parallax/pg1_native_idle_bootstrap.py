@@ -40,7 +40,7 @@ PRODUCTION_ENTRY = SOURCE_ROOT / "infra/vast/parallax/pg1_native_deployment.py"
 POLL_SECONDS = 1
 BUCKET = "pg-lineage-769063704696"
 OWNER = "769063704696"
-MECHANICAL_PRODUCTION_ARGV: list[str] | None = None
+MECHANICAL_WORKER_ROOT: Path | None = None
 MECHANICAL_CANONICAL_MOUNTS: dict[Path, str] = {}
 
 
@@ -217,7 +217,10 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         or layout.get("schema") != "pg1-native-bound-handoff-layout/v1"
         or layout.get("packet_sha256") != packet_sha256
         or layout.get("instance_id") != context.get("contract", {}).get("instance_id")
-        or entry.get("kind") != "PRODUCTION_AUTHORITY_BOUND"
+        or entry.get("kind") != (
+            "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
+            if MECHANICAL_WORKER_ROOT is not None else "PRODUCTION_AUTHORITY_BOUND"
+        )
         or packet.get("content_address", {}).get("digest") != packet_sha256
         or installed_source.get("schema") != "pg1-native-installed-source-layout/v1"
         or installed_source.get("packet_sha256") != packet_sha256
@@ -226,13 +229,13 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         or installed_source.get("members")
         != packet.get("contract", {}).get("frozen_inputs", {}).get("source_bundle", {}).get("members")
         or installed_source.get("science_released") is not False
-        or arm.get("schema") != "pg1-native-instance-bound-deadman-ack/v2"
+        or arm.get("schema") != "pg1-native-instance-bound-deadman-ack/v3"
         or arm.get("status") != "INSTANCE_BOUND_DEADMAN_ARMED"
+        or arm.get("issuer") != "PG1_CANONICAL_EXTERNAL_CONTROL_DEADMAN_V1"
         or arm.get("capsule_sha256") != capsule_digest
         or arm.get("attempt_run_id") != attempt_run_id
         or arm.get("instance_id") != context.get("contract", {}).get("instance_id")
         or arm.get("stop_context_sha256") != context.get("content_address", {}).get("digest")
-        or arm.get("science_state") != "SCIENCE_DISABLED"
         or arm.get("destroy_authority") is not False
     ):
         raise IdleBootstrapError("bound start lease or handoff identity changed")
@@ -274,9 +277,36 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
     production_argv = capsule_contract.get("entrypoints", {}).get("production_argv")
     if not isinstance(production_argv, list) or production_argv[0] != str(PRODUCTION_ENTRY):
         raise IdleBootstrapError("production entry argv changed")
+    selected_argv = production_argv
+    selected_source = SOURCE_ROOT
+    selected_path = "/usr/local/bin:/usr/bin:/bin"
+    if MECHANICAL_WORKER_ROOT is not None:
+        rebased = [
+            str(MECHANICAL_WORKER_ROOT / item.lstrip("/"))
+            if item.startswith("/") else item for item in production_argv
+        ]
+        if (
+            entry.get("schema") != "pg1-native-entry-dispatch-contract/v2"
+            or entry.get("capsule_sha256") != capsule_digest
+            or entry.get("attempt_run_id") != attempt_run_id
+            or entry.get("argv") != rebased
+            or entry.get("argv_sha256")
+            != hashlib.sha256(canonical_bytes(rebased)).hexdigest()
+            or entry.get("rebase_root") != str(MECHANICAL_WORKER_ROOT)
+            or entry.get("image_root") != str(SOURCE_ROOT)
+            or entry.get("runtime_wiring") != capsule_contract.get("runtime_wiring")
+            or entry.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
+            or entry.get("production_authority") is not False
+            or entry.get("may_mint_authorization") is not False
+        ):
+            raise IdleBootstrapError("mechanical production entry identity changed")
+        selected_argv = rebased
+        selected_path = (
+            f"{MECHANICAL_WORKER_ROOT / 'usr/local/bin'}:/usr/bin:/bin"
+        )
     return [
-        "/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "HOME=/nonexistent",
-        "LANG=C.UTF-8", "LC_ALL=C.UTF-8", f"PYTHONPATH={SOURCE_ROOT}", *production_argv,
+        "/usr/bin/env", "-i", f"PATH={selected_path}", "HOME=/nonexistent",
+        "LANG=C.UTF-8", "LC_ALL=C.UTF-8", f"PYTHONPATH={selected_source}", *selected_argv,
     ]
 
 
@@ -291,9 +321,8 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
             except StartCommitPending:
                 time.sleep(POLL_SECONDS)
                 continue
-            selected = command if MECHANICAL_PRODUCTION_ARGV is None else MECHANICAL_PRODUCTION_ARGV
             completed = subprocess.run(
-                selected, check=False, cwd=str(SOURCE_ROOT), env={}, close_fds=True
+                command, check=False, cwd=str(SOURCE_ROOT), env={}, close_fds=True
             )
             if completed.returncode != 0:
                 raise IdleBootstrapError("production entry returned nonzero")
@@ -307,7 +336,7 @@ def configure_mechanical(contract_path: Path) -> dict[str, Any]:
 
     global POINTER, START_LEASE, CAPSULE, STOP_CONTEXT, ENTRY_CONTRACT, EXTERNAL_ARM
     global AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY, RUNTIME_RECEIPT, LAYOUT_RECEIPT
-    global PACKET, INSTALLED_SOURCE, AWS, SOURCE_ROOT, MECHANICAL_PRODUCTION_ARGV
+    global PACKET, INSTALLED_SOURCE, AWS, SOURCE_ROOT, MECHANICAL_WORKER_ROOT
     global POLL_SECONDS, MECHANICAL_CANONICAL_MOUNTS
     contract = mechanical_rebase.load(contract_path); root = contract["root"]
     worker = root / ".pg1-fake-services/worker"
@@ -328,6 +357,7 @@ def configure_mechanical(contract_path: Path) -> dict[str, Any]:
     INSTALLED_SOURCE = at("/run/parallax/pg1-native-installed-source-layout.json")
     AWS = at("/usr/local/bin/aws")
     SOURCE_ROOT = at("/opt/parallax/image/source")
+    MECHANICAL_WORKER_ROOT = worker
     MECHANICAL_CANONICAL_MOUNTS = {
         at(name): name for name in (
             "/run/parallax/pg1-execution-capsule.json",
@@ -340,24 +370,22 @@ def configure_mechanical(contract_path: Path) -> dict[str, Any]:
             "/run/parallax/pg1-future-launch-packet.json",
         )
     }
-    service = json.loads((root / ".pg1-fake-services/service.json").read_text(encoding="utf-8"))
-    command = service.get("mechanical_production_argv")
-    if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
-        raise IdleBootstrapError("mechanical production argv absent")
-    MECHANICAL_PRODUCTION_ARGV = command
     POLL_SECONDS = 0.01
     return contract
 
 
 def main(argv: list[str] | None = None) -> int:
     raw = list(argv if argv is not None else __import__("sys").argv[1:])
-    pointer_first(raw)
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     parser.add_argument("--idle-prestart", action="store_true")
     parser.add_argument("--packet-sha256")
     parser.add_argument("--attempt-run-id")
     parser.add_argument("--maximum-seconds", type=int, default=300)
+    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(raw)
+    if args.offline_root_contract is not None:
+        configure_mechanical(args.offline_root_contract)
+    pointer_first(raw)
     if (
         not args.idle_prestart or not args.packet_sha256 or len(args.packet_sha256) != 64
         or not args.attempt_run_id or not 30 <= args.maximum_seconds <= 900

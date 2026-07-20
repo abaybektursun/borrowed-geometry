@@ -60,9 +60,12 @@ def _entry_contract(path: Path) -> dict[str, Any]:
         raise BootstrapError("bootstrap entry contract unreadable") from error
     if (
         not isinstance(value, dict)
-        or value.get("schema") != "pg1-native-entry-dispatch-contract/v1"
-        or value.get("kind")
-        not in {"PRODUCTION_AUTHORITY_BOUND", "MECHANICAL_NO_AUTHORITY"}
+        or (value.get("schema"), value.get("kind")) not in {
+            ("pg1-native-entry-dispatch-contract/v1", "PRODUCTION_AUTHORITY_BOUND"),
+            ("pg1-native-entry-dispatch-contract/v1", "MECHANICAL_NO_AUTHORITY"),
+            ("pg1-native-entry-dispatch-contract/v2",
+             "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"),
+        }
         or value.get("may_mint_authorization") is not False
     ):
         raise BootstrapError("bootstrap entry contract kind changed")
@@ -70,12 +73,25 @@ def _entry_contract(path: Path) -> dict[str, Any]:
 
 
 def _mechanical_dispatch(contract: dict[str, Any], argv: list[str]) -> int:
+    worker_argv = contract.get("worker_argv")
+    worker_receipt_path = Path(str(contract.get("worker_receipt_path", "")))
+    worker_enabled = contract.get("kind") == "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
     if (
-        contract.get("kind") != "MECHANICAL_NO_AUTHORITY"
+        (contract.get("schema"), contract.get("kind")) not in {
+            ("pg1-native-entry-dispatch-contract/v1", "MECHANICAL_NO_AUTHORITY"),
+            ("pg1-native-entry-dispatch-contract/v2",
+             "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"),
+        }
         or contract.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
         or contract.get("production_authority") is not False
         or contract.get("bootstrap_argv") != argv
         or not isinstance(contract.get("runtime_wiring"), dict)
+        or worker_enabled and (
+            not isinstance(worker_argv, list)
+            or not worker_argv or not all(isinstance(item, str) for item in worker_argv)
+            or worker_receipt_path.is_symlink()
+            or "worker_argv" not in contract or "worker_receipt_path" not in contract
+        )
     ):
         raise BootstrapError("mechanical bootstrap contract escaped its scope")
     relative = "infra/vast/parallax/pg1_native_bootstrap.py"
@@ -84,6 +100,31 @@ def _mechanical_dispatch(contract: dict[str, Any], argv: list[str]) -> int:
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     if expected != digest:
         raise BootstrapError("executed bootstrap bytes differ from capsule wiring")
+    worker_receipt: dict[str, Any] | None = None
+    if worker_enabled:
+        completed = subprocess.run(
+            [__import__("sys").executable, *worker_argv], check=False,
+            capture_output=True, text=True, timeout=30,
+            cwd=str(Path(str(contract["bootstrap_root"]))),
+            env={
+                "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/nonexistent",
+                "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+                "PYTHONPATH": str(contract["bootstrap_root"]),
+            }, close_fds=True,
+        )
+        if completed.returncode != 0 or not worker_receipt_path.is_file():
+            raise BootstrapError("exact copied worker bytes exited nonzero")
+        try:
+            worker_receipt = json.loads(worker_receipt_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise BootstrapError("exact worker receipt unreadable") from error
+        if (
+            worker_receipt.get("status") != "EXACT_COPIED_WORKER_BYTES_EXECUTED"
+            or worker_receipt.get("argv") != worker_argv
+            or worker_receipt.get("provider_calls") != 0
+            or worker_receipt.get("production_authority") is not False
+        ):
+            raise BootstrapError("exact worker execution receipt changed")
     receipt = {
         "schema": "pg1-native-exact-bootstrap-execution/v1",
         "status": "EXACT_COPIED_BOOTSTRAP_BYTES_EXECUTED",
@@ -96,6 +137,14 @@ def _mechanical_dispatch(contract: dict[str, Any], argv: list[str]) -> int:
         "may_mint_authorization": False,
         "provider_calls": 0,
     }
+    if worker_receipt is not None:
+        receipt.update({
+            "worker_status": worker_receipt["status"],
+            "worker_sha256": worker_receipt["worker_sha256"],
+            "worker_receipt_sha256": hashlib.sha256(
+                worker_receipt_path.read_bytes()
+            ).hexdigest(),
+        })
     _atomic_json(Path(str(contract["receipt_path"])), receipt)
     print(json.dumps(receipt, sort_keys=True))
     return 0
@@ -731,7 +780,7 @@ def main(argv: list[str] | None = None) -> int:
         raise BootstrapError("bootstrap entry contract path is required")
     dispatch = _entry_contract(entry_args.entry_contract)
     actual_argv = [str(Path(__file__).resolve()), *raw_argv]
-    if dispatch["kind"] == "MECHANICAL_NO_AUTHORITY":
+    if dispatch["kind"] != "PRODUCTION_AUTHORITY_BOUND":
         return _mechanical_dispatch(dispatch, actual_argv)
     try:
         context = _load_minimal_context(STOP_CONTEXT_RUNTIME_PATH)

@@ -16,11 +16,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-try:
-    from . import pg1_native_mechanical_rebase as mechanical_rebase
-except ImportError:
-    from infra.vast.parallax import pg1_native_mechanical_rebase as mechanical_rebase
-
 
 POINTER = Path("/run/parallax/pg1-onstart-materializer-pointer.json")
 PACKET = Path("/run/parallax/pg1-future-launch-packet.json")
@@ -31,7 +26,7 @@ SOURCE_ROOT = Path("/opt/parallax/image/source")
 IDLE_RELATIVE = Path("infra/vast/parallax/pg1_native_idle_bootstrap.py")
 INSTALLED_RECEIPT = Path("/run/parallax/pg1-native-installed-source-layout.json")
 POLL_SECONDS = 1
-MECHANICAL_IDLE_ARGV: list[str] | None = None
+OFFLINE_ROOT_CONTRACT: Path | None = None
 
 
 class OnstartMaterializerError(RuntimeError):
@@ -40,6 +35,55 @@ class OnstartMaterializerError(RuntimeError):
 
 def canonical_bytes(value: Any) -> bytes:
     return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def configure_offline_root(contract_path: Path) -> dict[str, Any]:
+    """Standalone stdlib-only root rebase for the tracked offline fake service."""
+
+    global POINTER, PACKET, AWS_CONFIG, AWS_CREDENTIALS, AWS, SOURCE_ROOT
+    global INSTALLED_RECEIPT, POLL_SECONDS, OFFLINE_ROOT_CONTRACT
+    if (
+        contract_path.is_symlink() or not contract_path.is_file()
+        or stat.S_IMODE(contract_path.stat().st_mode) != 0o400
+    ):
+        raise OnstartMaterializerError("offline root contract is absent or mutable")
+    try:
+        value = json.loads(contract_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise OnstartMaterializerError("offline root contract unreadable") from error
+    body = value.get("contract") if isinstance(value, dict) else None
+    if (
+        not isinstance(body, dict)
+        or value.get("schema") != "pg1-native-exact-chain-mechanical-contract/v1"
+        or value.get("status") != "OFFLINE_DETERMINISTIC_FAKE_SERVICES_ONLY"
+        or value.get("content_address") != {
+            "algorithm": "sha256",
+            "digest": hashlib.sha256(canonical_bytes(body)).hexdigest(),
+        }
+        or body.get("kind") != "MECHANICAL_NO_AUTHORITY"
+        or body.get("production_authority") is not False
+        or body.get("provider_calls") != 0
+        or body.get("fake_services") != "TRACKED_DETERMINISTIC_EXECUTABLES"
+        or body.get("network_scope") != "LOOPBACK_OR_NONE"
+        or body.get("may_mint_production_authority") is not False
+    ):
+        raise OnstartMaterializerError("offline root contract changed")
+    root = Path(str(body.get("root_rebase")))
+    if not root.is_absolute() or root == Path("/") or root.is_symlink() or not root.is_dir():
+        raise OnstartMaterializerError("offline root changed")
+    worker = root.resolve() / ".pg1-fake-services/worker"
+    def at(path: str) -> Path:
+        return worker / Path(path).relative_to("/")
+    POINTER = at("/run/parallax/pg1-onstart-materializer-pointer.json")
+    PACKET = at("/run/parallax/pg1-future-launch-packet.json")
+    AWS_CONFIG = at("/run/parallax/aws/config")
+    AWS_CREDENTIALS = at("/run/parallax/aws/credentials")
+    AWS = at("/usr/local/bin/aws")
+    SOURCE_ROOT = at("/opt/parallax/image/source")
+    INSTALLED_RECEIPT = at("/run/parallax/pg1-native-installed-source-layout.json")
+    POLL_SECONDS = 0.01
+    OFFLINE_ROOT_CONTRACT = contract_path.resolve()
+    return value
 
 
 def _atomic(path: Path, data: bytes, *, mode: int) -> None:
@@ -224,15 +268,11 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
                 or hashlib.sha256(idle.read_bytes()).hexdigest() != expected_idle
             ):
                 raise OnstartMaterializerError("installed idle bootstrap changed")
-            command = (
-                [*MECHANICAL_IDLE_ARGV, "--packet-sha256", packet_sha256,
-                 "--attempt-run-id", attempt_run_id, "--maximum-seconds",
-                 str(maximum_seconds)]
-                if MECHANICAL_IDLE_ARGV is not None else
-                [str(idle), "--idle-prestart", "--packet-sha256", packet_sha256,
-                 "--attempt-run-id", attempt_run_id, "--maximum-seconds",
-                 str(maximum_seconds)]
-            )
+            command = [str(idle), "--idle-prestart", "--packet-sha256", packet_sha256,
+                       "--attempt-run-id", attempt_run_id, "--maximum-seconds",
+                       str(maximum_seconds)]
+            if OFFLINE_ROOT_CONTRACT is not None:
+                command.extend(("--offline-root-contract", str(OFFLINE_ROOT_CONTRACT)))
             completed = subprocess.run(
                 command, check=False, cwd=str(SOURCE_ROOT), env={
                     "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/nonexistent",
@@ -248,39 +288,23 @@ def run(*, packet_sha256: str, attempt_run_id: str, maximum_seconds: int) -> int
 
 
 def configure_mechanical(contract_path: Path) -> dict[str, Any]:
-    """Rebase the offline worker root; production main has no such selector."""
+    """Compatibility wrapper for callers moving to the explicit CLI contract."""
 
-    global POINTER, PACKET, AWS_CONFIG, AWS_CREDENTIALS, AWS, SOURCE_ROOT
-    global INSTALLED_RECEIPT, MECHANICAL_IDLE_ARGV, POLL_SECONDS
-    contract = mechanical_rebase.load(contract_path); root = contract["root"]
-    worker = root / ".pg1-fake-services/worker"
-    def worker_at(path: str) -> Path:
-        return worker / Path(path).relative_to("/")
-    POINTER = worker_at("/run/parallax/pg1-onstart-materializer-pointer.json")
-    PACKET = worker_at("/run/parallax/pg1-future-launch-packet.json")
-    AWS_CONFIG = worker_at("/run/parallax/aws/config")
-    AWS_CREDENTIALS = worker_at("/run/parallax/aws/credentials")
-    AWS = worker_at("/usr/local/bin/aws")
-    SOURCE_ROOT = worker_at("/opt/parallax/image/source")
-    INSTALLED_RECEIPT = worker_at("/run/parallax/pg1-native-installed-source-layout.json")
-    runner = root / "infra/vast/parallax/tests/fixtures/pg1_exact_chain_component_runner.py"
-    MECHANICAL_IDLE_ARGV = [
-        __import__("sys").executable, str(runner), "--component", "idle",
-        "--mechanical-contract", str(contract_path),
-    ]
-    POLL_SECONDS = 0.01
-    return contract
+    return configure_offline_root(contract_path)
 
 
 def main(argv: list[str] | None = None) -> int:
     raw = list(argv if argv is not None else __import__("sys").argv[1:])
-    pointer_first(raw)
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     parser.add_argument("--materialize", action="store_true")
     parser.add_argument("--packet-sha256")
     parser.add_argument("--attempt-run-id")
     parser.add_argument("--maximum-seconds", type=int, default=300)
+    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(raw)
+    if args.offline_root_contract is not None:
+        configure_offline_root(args.offline_root_contract)
+    pointer_first(raw)
     if (
         not args.materialize or not isinstance(args.packet_sha256, str)
         or len(args.packet_sha256) != 64 or not args.attempt_run_id

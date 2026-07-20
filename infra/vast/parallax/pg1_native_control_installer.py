@@ -13,6 +13,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+try:
+    from . import pg1_native_mechanical_rebase as mechanical_rebase
+except ImportError:
+    from infra.vast.parallax import pg1_native_mechanical_rebase as mechanical_rebase
+
 
 STAGE_SOURCE_ROOT = Path("/opt/parallax/control-stage/source")
 CONTROL_SOURCE_ROOT = Path("/opt/parallax/control/source")
@@ -103,6 +108,8 @@ def install_layout(
     mechanical_contract: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     production_roots = (
+        mechanical_contract is None
+        and
         source_root == STAGE_SOURCE_ROOT and control_root == CONTROL_SOURCE_ROOT
         and stage_bin_root == STAGE_BIN_ROOT and control_bin_root == CONTROL_BIN_ROOT
         and material_paths == {
@@ -112,6 +119,24 @@ def install_layout(
         and receipt_path == RECEIPT
     )
     mechanical = _mechanical_roots_allowed(mechanical_contract)
+    if mechanical:
+        root = mechanical_contract.get("root")
+        expected_material = {
+            "aws_config": root / "run/parallax/control-plane/aws/config",
+            "aws_credentials": root / "run/parallax/control-plane/aws/credentials",
+            "control_vast_key": root / "run/secrets/pg1-native-control-plane-vast-api-key",
+            "ssh_private_key": root / "run/secrets/pg1-native-control-plane-ssh-private-key",
+        } if isinstance(root, Path) else None
+        mechanical = bool(
+            isinstance(root, Path)
+            and source_root == root / "opt/parallax/control-stage/source"
+            and control_root == root / "opt/parallax/control/source"
+            and stage_bin_root == root / "opt/parallax/control-stage/bin"
+            and control_bin_root == root / "opt/parallax/control/bin"
+            and material_paths == expected_material
+            and receipt_path
+            == root / "run/parallax/control-plane/pg1-control-layout-receipt.json"
+        )
     if production_roots == mechanical:
         raise ControlInstallerError("control root is neither production nor bounded mechanical")
     contract = capsule.get("contract") if isinstance(capsule, dict) else None
@@ -181,14 +206,20 @@ def install_layout(
     return receipt
 
 
-def production_invocation_argv(*, one_shot_nonce: str) -> list[list[str]]:
-    if len(one_shot_nonce) != 64:
-        raise ControlInstallerError("control invocation nonce changed")
+def production_invocation_argv(
+    *, one_shot_nonce: str, offer_id: int, attempt_run_id: str,
+) -> list[list[str]]:
+    if (
+        len(one_shot_nonce) != 64
+        or isinstance(offer_id, bool) or not isinstance(offer_id, int) or offer_id <= 0
+        or not isinstance(attempt_run_id, str) or not attempt_run_id
+    ):
+        raise ControlInstallerError("control invocation identity changed")
     root = CONTROL_SOURCE_ROOT / "infra/vast/parallax"
     return [
         [str(root / "pg1_native_launch_packet.py"), "--compile", "--capsule", str(CAPSULE),
-         "--inputs", str(INPUTS), "--offer-id", "<EXPLICIT_POSITIVE_INTEGER>",
-         "--attempt-run-id", "<CAPSULE_ATTEMPT>", "--output",
+         "--inputs", str(INPUTS), "--offer-id", str(offer_id),
+         "--attempt-run-id", attempt_run_id, "--output",
          "/run/parallax/control-plane/pg1-future-launch-packet.json"],
         [str(root / "pg1_native_launch_authority.py"), "--issue", "--capsule", str(CAPSULE),
          "--packet", "/run/parallax/control-plane/pg1-future-launch-packet.json",
@@ -199,13 +230,40 @@ def production_invocation_argv(*, one_shot_nonce: str) -> list[list[str]]:
     ]
 
 
+def configure_mechanical(contract_path: Path) -> dict[str, Any]:
+    """Rebase fixed install paths under the explicit offline-only root contract."""
+
+    global STAGE_SOURCE_ROOT, CONTROL_SOURCE_ROOT, STAGE_BIN_ROOT, CONTROL_BIN_ROOT
+    global CAPSULE, INPUTS, AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY, SSH_KEY, RECEIPT
+    contract = mechanical_rebase.load(contract_path); root = contract["root"]
+    def at(path: str) -> Path:
+        return mechanical_rebase.rebased(root, Path(path))
+    STAGE_SOURCE_ROOT = at("/opt/parallax/control-stage/source")
+    CONTROL_SOURCE_ROOT = at("/opt/parallax/control/source")
+    STAGE_BIN_ROOT = at("/opt/parallax/control-stage/bin")
+    CONTROL_BIN_ROOT = at("/opt/parallax/control/bin")
+    CAPSULE = at("/run/parallax/control-plane/pg1-execution-capsule.json")
+    INPUTS = at("/run/parallax/control-plane/pg1-future-launch-inputs.json")
+    AWS_CONFIG = at("/run/parallax/control-plane/aws/config")
+    AWS_CREDENTIALS = at("/run/parallax/control-plane/aws/credentials")
+    VAST_KEY = at("/run/secrets/pg1-native-control-plane-vast-api-key")
+    SSH_KEY = at("/run/secrets/pg1-native-control-plane-ssh-private-key")
+    RECEIPT = at("/run/parallax/control-plane/pg1-control-layout-receipt.json")
+    return contract
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--capsule", type=Path)
     parser.add_argument("--inputs", type=Path)
     parser.add_argument("--receipt", type=Path)
+    parser.add_argument("--offline-root-contract", type=Path)
     args = parser.parse_args(argv)
+    mechanical = (
+        configure_mechanical(args.offline_root_contract)
+        if args.offline_root_contract is not None else None
+    )
     if (
         not args.install or args.capsule != CAPSULE or args.inputs != INPUTS
         or args.receipt != RECEIPT
@@ -218,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         material_paths={
             "aws_config": AWS_CONFIG, "aws_credentials": AWS_CREDENTIALS,
             "control_vast_key": VAST_KEY, "ssh_private_key": SSH_KEY,
-        }, receipt_path=args.receipt,
+        }, receipt_path=args.receipt, mechanical_contract=mechanical,
     )
     print(json.dumps(receipt, sort_keys=True))
     return 0
