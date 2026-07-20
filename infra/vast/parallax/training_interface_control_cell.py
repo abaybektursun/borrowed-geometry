@@ -50,13 +50,7 @@ ALLOWED = {
 }
 
 
-def _verify_source_contract(
-    root: Path,
-    path: Path,
-    *,
-    capsule: dict[str, Any] | None = None,
-    preflight_only: bool = False,
-) -> dict[str, Any]:
+def _verify_source_contract(root: Path, path: Path) -> dict[str, Any]:
     contract = json.loads(path.read_text(encoding="utf-8"))
     if (
         contract.get("status") != "FROZEN"
@@ -64,80 +58,11 @@ def _verify_source_contract(
         or contract.get("confirmation_items_read") != 0
     ):
         raise TrainingGateError("interface-control source contract is not frozen/no-confirmation")
-    runtime_contract = None
-    if capsule is not None:
-        from .pg1_execution_capsule import validate_capsule
-
-        validate_capsule(capsule)
-        runtime_contract = capsule["contract"]
-        source_id = runtime_contract["source_identity"]["source_run_id"]
-        attempt_id = runtime_contract["attempt_identity"]["attempt_run_id"]
-        if contract.get("run_id") != source_id or source_id == attempt_id:
-            raise TrainingGateError("interface-control source/attempt identity is conflated")
     for label, row in contract.get("artifacts", {}).items():
-        if preflight_only and "data" in Path(str(row.get("path", ""))).parts:
-            continue
         target = root / str(row.get("path", ""))
-        expected_sha256 = row.get("sha256")
-        if runtime_contract is not None:
-            from .pg1_execution_capsule import runtime_sha256
-
-            expected_sha256 = runtime_sha256(
-                runtime_contract, str(row.get("path", "")), str(expected_sha256)
-            )
-        if not target.is_file() or sha256_file(target) != expected_sha256:
+        if not target.is_file() or sha256_file(target) != row.get("sha256"):
             raise TrainingGateError(f"interface-control source hash mismatch: {label}")
     return contract
-
-
-def capsule_preflight(
-    *,
-    capsule: dict[str, Any],
-    root: Path,
-    source_contract: Path,
-    config_path: Path,
-    allow_parameterized_fixture: bool = False,
-) -> dict[str, Any]:
-    """Reach the real source/config validation site without importing ML runtimes."""
-
-    from .pg1_execution_capsule import (
-        CapsuleError,
-        validate_capsule,
-        validate_staged_root,
-    )
-
-    validate_capsule(capsule)
-    root = validate_staged_root(
-        root, allow_parameterized_fixture=allow_parameterized_fixture
-    )
-    runtime_contract = capsule["contract"]
-    frozen = _verify_source_contract(
-        root, source_contract, capsule=capsule, preflight_only=True
-    )
-    frozen_artifacts = frozen.get("artifacts", {})
-    runtime_artifacts = runtime_contract["artifacts"]
-    frozen_config = frozen_artifacts.get("primary_config")
-    runtime_config = runtime_artifacts.get("primary_config")
-    if not isinstance(frozen_config, dict) or not isinstance(runtime_config, dict):
-        raise CapsuleError("primary owner did not supply its validated config binding")
-    if runtime_config != {
-        **frozen_config,
-        "origin": runtime_config.get("origin"),
-    }:
-        raise CapsuleError("primary cell capsule/source config binding disagrees")
-    expected = (root / str(frozen_config["path"])).resolve()
-    if config_path.resolve() != expected:
-        raise CapsuleError("primary cell config path escaped primary_config")
-    return {
-        "validation_site": (
-            "training_interface_control_primary_cell.run->"
-            "training_interface_control_cell.run->_verify_source_contract"
-        ),
-        "config_label": "primary_config",
-        "source_run_id": runtime_contract["source_identity"]["source_run_id"],
-        "attempt_run_id": runtime_contract["attempt_identity"]["attempt_run_id"],
-        "preflight_before_torch_transformers_cuda": True,
-    }
 
 
 def _objective(model: Any, batch: dict[str, Any]) -> float:
@@ -296,27 +221,7 @@ def run(
     lineage: str,
     instance_id: int,
     output_dir: Path,
-    capsule: dict[str, Any] | None = None,
-    preflight_only: bool = False,
-    lineage_policy: dict[str, str] | None = None,
-    allow_parameterized_fixture: bool = False,
 ) -> dict[str, Any]:
-    if lineage == "pg1_pi":
-        if capsule is None:
-            raise TrainingGateError("PG1 native cell refuses execution without a capsule")
-        preflight = capsule_preflight(
-            capsule=capsule,
-            root=root,
-            source_contract=source_contract,
-            config_path=config_path,
-            allow_parameterized_fixture=allow_parameterized_fixture,
-        )
-        if preflight_only:
-            return preflight
-        if capsule["contract"]["authority"]["h100_authority"] is not True:
-            raise TrainingGateError("v3 preflight capsule has no science authority")
-    elif preflight_only:
-        raise TrainingGateError("preflight-only routing is PG1 capsule-only")
     import torch
     from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
 
@@ -325,12 +230,11 @@ def run(
         raise FileExistsError(f"refusing to overwrite interface-control result: {output_dir}")
     if not torch.cuda.is_available() or "H100" not in torch.cuda.get_device_name(0):
         raise TrainingGateError("interface-control cell requires an H100")
-    contract = _verify_source_contract(root, source_contract, capsule=capsule)
-    config_label = "primary_config" if capsule is not None else "interface_config"
-    if config_path != (root / contract["artifacts"][config_label]["path"]).resolve():
+    contract = _verify_source_contract(root, source_contract)
+    if config_path != (root / contract["artifacts"]["interface_config"]["path"]).resolve():
         raise TrainingGateError("interface-control config escaped its source contract")
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    allowed = lineage_policy if lineage_policy is not None else ALLOWED.get(lineage)
+    allowed = ALLOWED.get(lineage)
     lineage_rows = {str(row["id"]): row for row in config.get("lineage_order", [])}
     if (
         config.get("status") != "frozen_design_before_tokenizer_preflight"

@@ -17,6 +17,9 @@ BASELINE_PATH = Path(
 CELL_PATH = Path("infra/vast/parallax/training_interface_control_cell.py")
 PRIMARY_PATH = Path("infra/vast/parallax/training_interface_control_primary_cell.py")
 CRITIC_PATH = Path("infra/vast/parallax/audit_primary_interface_independent.py")
+NATIVE_CELL_PATH = Path("infra/vast/parallax/pg1_native_cell.py")
+NATIVE_CONTROLLER_PATH = Path("infra/vast/parallax/pg1_native_controller.py")
+NATIVE_WORKER_PATH = Path("infra/vast/parallax/pg1_native_worker.py")
 PROTECTED_FUNCTIONS = {
     str(CELL_PATH): (
         "_objective",
@@ -151,11 +154,111 @@ def current_fingerprint(root: Path) -> dict[str, Any]:
     )
 
 
+def _call_name(node: ast.Call) -> str | None:
+    if isinstance(node.func, ast.Name):
+        return node.func.id
+    if isinstance(node.func, ast.Attribute):
+        return node.func.attr
+    return None
+
+
+def _filtered_call_trace(
+    function: ast.FunctionDef | ast.AsyncFunctionDef, allowed: set[str]
+) -> list[str]:
+    calls = [
+        (node.lineno, _call_name(node))
+        for node in ast.walk(function)
+        if isinstance(node, ast.Call) and _call_name(node) in allowed
+    ]
+    return [name for _, name in sorted(calls) if name is not None]
+
+
+def verify_native_equivalence(root: Path, baseline: dict[str, Any]) -> dict[str, Any]:
+    native_tree = _tree((root / NATIVE_CELL_PATH).read_text(encoding="utf-8"))
+    native_functions = _functions(native_tree)
+    legacy_cell = baseline["files"][str(CELL_PATH)]
+    legacy_primary = baseline["files"][str(PRIMARY_PATH)]
+    for name in PROTECTED_FUNCTIONS[str(CELL_PATH)]:
+        observed = _hash(ast.dump(native_functions[name], include_attributes=False))
+        if observed != legacy_cell["functions"][name]:
+            raise ScienceAstError(f"native copied scientific function changed: {name}")
+    science = native_functions["_run_science"]
+    science_anchor = _statement_index(science, "lineage_rows")
+    science_slice = _hash(
+        [ast.dump(node, include_attributes=False) for node in science.body[science_anchor:]]
+    )
+    if science_slice != legacy_cell["protected_slices"]["run_from_lineage_rows"]:
+        raise ScienceAstError("native scientific run slice differs from 8bba643")
+    primary = native_functions["run"]
+    primary_anchor = _statement_index(primary, "result")
+    primary_slice = _hash(
+        [ast.dump(node, include_attributes=False) for node in primary.body[primary_anchor:]]
+    )
+    if primary_slice != legacy_primary["protected_slices"]["run_from_primary_adjudication"]:
+        raise ScienceAstError("native primary adjudication slice differs from 8bba643")
+
+    controller = _functions(
+        _tree((root / NATIVE_CONTROLLER_PATH).read_text(encoding="utf-8"))
+    )["execute"]
+    controller_trace = _filtered_call_trace(
+        controller,
+        {
+            "validate_execution_authorization",
+            "consume_authorization",
+            "validate_authorization_receipt",
+            "overlay_preflight",
+            "run_job",
+            "finalize_attempt",
+        },
+    )
+    expected_controller = [
+        "validate_execution_authorization",
+        "consume_authorization",
+        "validate_authorization_receipt",
+        "overlay_preflight",
+        "run_job",
+        "finalize_attempt",
+    ]
+    if controller_trace != expected_controller:
+        raise ScienceAstError("native controller authorization/execution trace changed")
+    worker = _functions(_tree((root / NATIVE_WORKER_PATH).read_text(encoding="utf-8")))[
+        "finalize_attempt"
+    ]
+    worker_trace = _filtered_call_trace(
+        worker,
+        {
+            "durable_sink",
+            "verify_durability",
+            "run_critic",
+            "request_destroy",
+        },
+    )
+    expected_worker = [
+        "durable_sink",
+        "verify_durability",
+        "run_critic",
+        "durable_sink",
+        "verify_durability",
+        "request_destroy",
+    ]
+    if worker_trace != expected_worker:
+        raise ScienceAstError("native critic/durability/destroy trace changed")
+    return {
+        "native_cell": str(NATIVE_CELL_PATH),
+        "copied_scientific_functions": len(PROTECTED_FUNCTIONS[str(CELL_PATH)]),
+        "scientific_slice_sha256": science_slice,
+        "primary_slice_sha256": primary_slice,
+        "controller_call_trace": controller_trace,
+        "worker_call_trace": worker_trace,
+    }
+
+
 def verify(root: Path, baseline_path: Path) -> dict[str, Any]:
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     current = current_fingerprint(root)
     if current != baseline:
         raise ScienceAstError("scientific AST/constants differ from baseline commit 8bba643")
+    native = verify_native_equivalence(root, baseline)
     return {
         "status": "GREEN_SCIENTIFIC_AST_IDENTICAL_TO_8BBA643",
         "baseline": str(baseline_path),
@@ -170,6 +273,7 @@ def verify(root: Path, baseline_path: Path) -> dict[str, Any]:
         "protected_run_slices": sum(
             len(row["protected_slices"]) for row in current["files"].values()
         ),
+        "native_equivalence": native,
     }
 
 
