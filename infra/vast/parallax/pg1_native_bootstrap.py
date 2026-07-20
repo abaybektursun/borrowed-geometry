@@ -781,6 +781,12 @@ def main(argv: list[str] | None = None) -> int:
     dispatch = _entry_contract(entry_args.entry_contract)
     actual_argv = [str(Path(__file__).resolve()), *raw_argv]
     if dispatch["kind"] != "PRODUCTION_AUTHORITY_BOUND":
+        expected_entry = (
+            Path(str(dispatch.get("rebase_root", ""))).resolve()
+            / "run/parallax/pg1-native-entry-contract.json"
+        )
+        if entry_args.entry_contract.resolve() != expected_entry:
+            raise BootstrapError("mechanical bootstrap entry path is not fixed")
         return _mechanical_dispatch(dispatch, actual_argv)
     try:
         context = _load_minimal_context(STOP_CONTEXT_RUNTIME_PATH)

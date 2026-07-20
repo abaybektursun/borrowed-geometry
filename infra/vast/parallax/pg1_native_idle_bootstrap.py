@@ -34,6 +34,7 @@ RUNTIME_RECEIPT = Path("/run/parallax/runtime-image-digest")
 LAYOUT_RECEIPT = Path("/run/parallax/pg1-native-handoff-layout.json")
 PACKET = Path("/run/parallax/pg1-future-launch-packet.json")
 INSTALLED_SOURCE = Path("/run/parallax/pg1-native-installed-source-layout.json")
+AUTHORITY_BINDING = Path("/run/parallax/pg1-launch-authority-binding.json")
 AWS = Path("/usr/local/bin/aws")
 SOURCE_ROOT = Path("/opt/parallax/image/source")
 PRODUCTION_ENTRY = SOURCE_ROOT / "infra/vast/parallax/pg1_native_deployment.py"
@@ -195,8 +196,49 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
     entry = _json(ENTRY_CONTRACT)
     packet = _json(PACKET)
     installed_source = _json(INSTALLED_SOURCE)
+    authority_binding = _json(AUTHORITY_BINDING)
     capsule_contract = capsule.get("contract") if isinstance(capsule, dict) else None
     capsule_digest = hashlib.sha256(canonical_bytes(capsule_contract)).hexdigest()
+    packet_contract = packet.get("contract") if isinstance(packet, dict) else None
+    expected_ack_nonce = hashlib.sha256(canonical_bytes({
+        "scope": "PG1_INSTANCE_BOUND_DEADMAN_ACK_NONCE_V1",
+        "packet_sha256": packet_sha256,
+        "capsule_sha256": capsule_digest,
+        "attempt_run_id": attempt_run_id,
+        "instance_id": context.get("contract", {}).get("instance_id"),
+        "stop_context_sha256": context.get("content_address", {}).get("digest"),
+    })).hexdigest()
+    expected_ack_id = hashlib.sha256(
+        f"PG1_BOUND_ACK_V3:{expected_ack_nonce}".encode()
+    ).hexdigest()
+    frozen = packet_contract.get("frozen_inputs", {}) if isinstance(
+        packet_contract, dict
+    ) else {}
+    expected_mount_inventory = {
+        "/run/parallax/pg1-execution-capsule.json": capsule_digest,
+        "/run/parallax/pg1-native-stop-context.json": context.get(
+            "content_address", {}
+        ).get("digest"),
+        "/run/parallax/aws/config": frozen.get("control_mounts", {}).get(
+            "aws_config_sha256"
+        ),
+        "/run/parallax/aws/credentials": frozen.get("control_mounts", {}).get(
+            "aws_credentials_sha256"
+        ),
+        "/run/secrets/pg1-native-vast-api-key": context.get("contract", {}).get(
+            "runtime_receipts", {}
+        ).get("vast_api_key", {}).get("sha256"),
+        "/run/parallax/runtime-image-digest": frozen.get("runtime_image", {}).get(
+            "receipt_sha256"
+        ),
+        "/run/parallax/pg1-native-entry-contract.json": hashlib.sha256(
+            canonical_bytes(entry)
+        ).hexdigest(),
+        "/run/parallax/pg1-future-launch-packet.json": packet_sha256,
+    }
+    expected_mount_inventory_sha256 = hashlib.sha256(
+        canonical_bytes(expected_mount_inventory)
+    ).hexdigest()
     if (
         not isinstance(capsule_contract, dict)
         or capsule.get("content_address")
@@ -221,6 +263,11 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
             "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
             if MECHANICAL_WORKER_ROOT is not None else "PRODUCTION_AUTHORITY_BOUND"
         )
+        or not isinstance(packet_contract, dict)
+        or packet.get("content_address") != {
+            "algorithm": "sha256",
+            "digest": hashlib.sha256(canonical_bytes(packet_contract)).hexdigest(),
+        }
         or packet.get("content_address", {}).get("digest") != packet_sha256
         or installed_source.get("schema") != "pg1-native-installed-source-layout/v1"
         or installed_source.get("packet_sha256") != packet_sha256
@@ -235,7 +282,53 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         or arm.get("capsule_sha256") != capsule_digest
         or arm.get("attempt_run_id") != attempt_run_id
         or arm.get("instance_id") != context.get("contract", {}).get("instance_id")
+        or arm.get("offer_id") != context.get("contract", {}).get("offer_id")
+        or arm.get("machine_id") != context.get("contract", {}).get("machine_id")
+        or arm.get("container_id") != context.get("contract", {}).get("container_id")
         or arm.get("stop_context_sha256") != context.get("content_address", {}).get("digest")
+        or arm.get("packet_sha256") != packet_sha256
+        or arm.get("mount_inventory_sha256")
+        != expected_mount_inventory_sha256
+        or arm.get("ack_nonce") != expected_ack_nonce
+        or arm.get("ack_id") != expected_ack_id
+        or set(arm) != {
+            "schema", "status", "packet_sha256", "issuer", "capsule_sha256",
+            "attempt_run_id", "instance_id", "offer_id", "machine_id",
+            "container_id", "stop_context_sha256", "authorization_body_sha256",
+            "authorization_receipt_sha256", "mount_inventory_sha256", "ack_id",
+            "ack_nonce", "replay_envelope", "destroy_authority",
+            "ack_body_sha256", "etag", "version_id", "checksum_sha256",
+        }
+        or authority_binding != {
+            "schema": "pg1-native-worker-authority-binding/v1",
+            "packet_sha256": arm.get("packet_sha256"),
+            "capsule_sha256": arm.get("capsule_sha256"),
+            "attempt_run_id": arm.get("attempt_run_id"),
+            "authorization_body_sha256": arm.get("authorization_body_sha256"),
+            "authorization_receipt_sha256": arm.get("authorization_receipt_sha256"),
+            "mount_inventory_sha256": arm.get("mount_inventory_sha256"),
+        }
+        or arm.get("ack_body_sha256") != hashlib.sha256(canonical_bytes({
+            key: arm[key] for key in arm
+            if key not in {"ack_body_sha256", "etag", "version_id", "checksum_sha256"}
+        })).hexdigest()
+        or arm.get("checksum_sha256") != base64.b64encode(hashlib.sha256(
+            canonical_bytes({
+                key: arm[key] for key in arm
+                if key not in {
+                    "ack_body_sha256", "etag", "version_id", "checksum_sha256"
+                }
+            })
+        ).digest()).decode("ascii")
+        or arm.get("replay_envelope") != {
+            "schema": "pg1-native-bound-ack-exact-replay/v1",
+            "ack_id": arm.get("ack_id"), "one_shot": True,
+            "exact_replay_only": True,
+        }
+        or not all(
+            isinstance(arm.get(field), str) and bool(arm[field])
+            for field in ("ack_id", "ack_nonce", "etag", "version_id", "checksum_sha256")
+        )
         or arm.get("destroy_authority") is not False
     ):
         raise IdleBootstrapError("bound start lease or handoff identity changed")
@@ -250,6 +343,9 @@ def validate_and_command(*, packet_sha256: str, attempt_run_id: str) -> list[str
         ENTRY_CONTRACT: (0o400, hashlib.sha256(canonical_bytes(entry)).hexdigest()),
         EXTERNAL_ARM: (0o400, hashlib.sha256(canonical_bytes(arm)).hexdigest()),
         PACKET: (0o400, hashlib.sha256(canonical_bytes(packet)).hexdigest()),
+        AUTHORITY_BINDING: (
+            0o400, hashlib.sha256(canonical_bytes(authority_binding)).hexdigest()
+        ),
     }
     inventory = layout.get("mounts")
     if not isinstance(inventory, dict):
@@ -342,7 +438,8 @@ def configure_from_source_location() -> dict[str, Any] | None:
 
     global POINTER, START_LEASE, CAPSULE, STOP_CONTEXT, ENTRY_CONTRACT, EXTERNAL_ARM
     global AWS_CONFIG, AWS_CREDENTIALS, VAST_KEY, RUNTIME_RECEIPT, LAYOUT_RECEIPT
-    global PACKET, INSTALLED_SOURCE, AWS, SOURCE_ROOT, MECHANICAL_WORKER_ROOT
+    global PACKET, INSTALLED_SOURCE, AUTHORITY_BINDING, AWS, SOURCE_ROOT
+    global MECHANICAL_WORKER_ROOT
     global POLL_SECONDS, MECHANICAL_CANONICAL_MOUNTS
     discovered = mechanical_rebase.worker_contract_from_source(Path(__file__))
     if discovered is None:
@@ -363,6 +460,7 @@ def configure_from_source_location() -> dict[str, Any] | None:
     LAYOUT_RECEIPT = at("/run/parallax/pg1-native-handoff-layout.json")
     PACKET = at("/run/parallax/pg1-future-launch-packet.json")
     INSTALLED_SOURCE = at("/run/parallax/pg1-native-installed-source-layout.json")
+    AUTHORITY_BINDING = at("/run/parallax/pg1-launch-authority-binding.json")
     AWS = at("/usr/local/bin/aws")
     SOURCE_ROOT = at("/opt/parallax/image/source")
     MECHANICAL_WORKER_ROOT = worker
@@ -376,6 +474,7 @@ def configure_from_source_location() -> dict[str, Any] | None:
             "/run/parallax/pg1-native-entry-contract.json",
             "/run/parallax/pg1-external-deadman-arm.json",
             "/run/parallax/pg1-future-launch-packet.json",
+            "/run/parallax/pg1-launch-authority-binding.json",
         )
     }
     POLL_SECONDS = 0.01

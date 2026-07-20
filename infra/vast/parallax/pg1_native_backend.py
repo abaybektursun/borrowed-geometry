@@ -643,8 +643,7 @@ class ProductionBackend:
         except (OSError, json.JSONDecodeError, KeyError, TypeError) as error:
             raise CapsuleError("destroy request launch packet unavailable") from error
         state_key = launch_state.state_key(packet_sha)
-        with tempfile.TemporaryDirectory(prefix="pg1-destroy-state-") as directory:
-            target = Path(directory) / "state.json"
+        def read_state() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
             head = self._run_json([
                 *_aws_prefix(), "s3api", "head-object", "--bucket", AUTHORIZATION_BUCKET,
                 "--key", state_key, "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
@@ -652,39 +651,62 @@ class ProductionBackend:
             version_id = head.get("VersionId")
             if not version_id:
                 raise CapsuleError("destroy canonical launch state version unavailable")
-            downloaded = self._run_json([
-                *_aws_prefix(), "s3api", "get-object", "--bucket", AUTHORIZATION_BUCKET,
-                "--key", state_key, "--version-id", str(version_id),
-                "--checksum-mode", "ENABLED", "--expected-bucket-owner",
-                EXPECTED_BUCKET_OWNER, str(target),
-            ])
-            try:
-                state_data = target.read_bytes(); canonical_state = json.loads(state_data)
-                launch_state.validate(canonical_state, packet=packet)
-            except (OSError, json.JSONDecodeError, launch_state.LaunchStateError) as error:
-                raise CapsuleError("destroy canonical launch state changed") from error
-        state_checksum = base64.b64encode(hashlib.sha256(state_data).digest()).decode("ascii")
-        expected_state_metadata = {
-            "object-kind": "canonical-launch-state", "packet-sha256": packet_sha,
-            "capsule-sha256": capsule_sha, "attempt-run-id": attempt,
-            "state-sha256": canonical_state["self_sha256"],
-            "state-sequence": str(canonical_state["sequence"]),
-        }
+            with tempfile.TemporaryDirectory(prefix="pg1-destroy-state-") as directory:
+                target = Path(directory) / "state.json"
+                downloaded = self._run_json([
+                    *_aws_prefix(), "s3api", "get-object", "--bucket",
+                    AUTHORIZATION_BUCKET, "--key", state_key, "--version-id",
+                    str(version_id), "--checksum-mode", "ENABLED",
+                    "--expected-bucket-owner", EXPECTED_BUCKET_OWNER, str(target),
+                ])
+                try:
+                    state_data = target.read_bytes()
+                    canonical_state = json.loads(state_data)
+                    launch_state.validate(canonical_state, packet=packet)
+                except (
+                    OSError, json.JSONDecodeError, launch_state.LaunchStateError
+                ) as error:
+                    raise CapsuleError("destroy canonical launch state changed") from error
+            exact_raw = launch_state.canonical_bytes(canonical_state)
+            state_checksum = base64.b64encode(
+                hashlib.sha256(state_data).digest()
+            ).decode("ascii")
+            expected_state_metadata = {
+                "object-kind": "canonical-launch-state",
+                "packet-sha256": packet_sha, "capsule-sha256": capsule_sha,
+                "attempt-run-id": attempt,
+                "state-sha256": canonical_state["self_sha256"],
+                "state-sequence": str(canonical_state["sequence"]),
+                "raw-body-sha256": hashlib.sha256(exact_raw).hexdigest(),
+            }
+            if (
+                state_data != exact_raw
+                or downloaded.get("VersionId") != version_id
+                or downloaded.get("ETag") != head.get("ETag")
+                or downloaded.get("ChecksumSHA256") != state_checksum
+                or downloaded.get("Metadata") != expected_state_metadata
+                or head.get("Metadata") != expected_state_metadata
+                or downloaded.get("ServerSideEncryption") != "AES256"
+                or head.get("ServerSideEncryption") != "AES256"
+                or downloaded.get("ContentLength") != len(state_data)
+                or head.get("ContentLength") != len(state_data)
+                or downloaded.get("ContentType") != "application/json"
+                or head.get("ContentType") != "application/json"
+            ):
+                raise CapsuleError("destroy canonical launch state provenance changed")
+            return canonical_state, head, downloaded
+
+        canonical_state, state_head, _state_download = read_state()
         if (
             canonical_state.get("capsule_sha256") != capsule_sha
             or canonical_state.get("attempt_run_id") != attempt
             or canonical_state.get("instance_id") != self.instance_id
             or canonical_state.get("science_state") != launch_state.SCIENCE_RELEASED
             or not canonical_state.get("start_commit_sha256")
-            or downloaded.get("VersionId") != version_id
-            or downloaded.get("ETag") != head.get("ETag")
-            or downloaded.get("ChecksumSHA256") != state_checksum
-            or downloaded.get("Metadata") != expected_state_metadata
-            or head.get("Metadata") != expected_state_metadata
         ):
-            raise CapsuleError("destroy canonical launch state provenance changed")
+            raise CapsuleError("destroy canonical launch state is not released")
         request = {
-            "schema": "pg1-native-external-destroy-request/v1",
+            "schema": "pg1-native-external-destroy-request/v2",
             "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
             "capsule_sha256": self.capsule["content_address"]["digest"],
             "attempt_run_id": attempt,
@@ -700,35 +722,61 @@ class ProductionBackend:
             "worker_provider_mutations": 0,
             "worker_absence_polls": 0,
         }
-        data = canonical_bytes(request)
+        request_reference = {
+            "sha256": launch_state.digest(request),
+            "storage": "CANONICAL_STATE_RAW_BODY",
+        }
+        candidate = launch_state.transition(
+            canonical_state, "CLEANUP_DESTROYING",
+            destroy_request=request_reference, destroy_request_body=request,
+            destroy_gate=destroy_gate,
+        )
+        data = launch_state.canonical_bytes(candidate)
         checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
-        key = f"{AUTHORIZATION_PREFIX}/destroy-requests/{capsule_sha}/{attempt}.json"
-        with tempfile.TemporaryDirectory(prefix="pg1-external-destroy-request-") as directory:
-            body = Path(directory) / "request.json"
+        candidate_metadata = {
+            "object-kind": "canonical-launch-state", "packet-sha256": packet_sha,
+            "capsule-sha256": capsule_sha, "attempt-run-id": attempt,
+            "state-sha256": candidate["self_sha256"],
+            "state-sequence": str(candidate["sequence"]),
+            "raw-body-sha256": hashlib.sha256(data).hexdigest(),
+        }
+        response: dict[str, Any] | None
+        with tempfile.TemporaryDirectory(prefix="pg1-external-destroy-cas-") as directory:
+            body = Path(directory) / "state.json"
             body.write_bytes(data)
             command = [
                 *_aws_prefix(), "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
-                "--key", key, "--body", str(body), "--if-none-match", "*",
+                "--key", state_key, "--body", str(body), "--if-match",
+                str(state_head["ETag"]),
                 "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum,
                 "--content-length", str(len(data)), "--content-type", "application/json",
                 "--server-side-encryption", "AES256", "--metadata", json.dumps(
-                    {"capsule-sha256": capsule_sha, "attempt-run-id": attempt,
-                     "instance-id": str(self.instance_id),
-                     "object-kind": "external-destroy-request"},
+                    candidate_metadata,
                     sort_keys=True, separators=(",", ":")
                 ), "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
             ]
-            response = self._run_json(command)
+            try:
+                response = self._run_json(command)
+            except CapsuleError:
+                response = None
+        winner, winner_head, winner_download = read_state()
         if (
-            response.get("ChecksumSHA256") != checksum
-            or response.get("ServerSideEncryption") != "AES256"
-            or not response.get("VersionId") or not response.get("ETag")
+            winner != candidate
+            or not launch_state.proves_direct_transition(winner, canonical_state)
+            or response is not None and (
+                response.get("ChecksumSHA256") != checksum
+                or response.get("ServerSideEncryption") != "AES256"
+                or response.get("VersionId") != winner_head.get("VersionId")
+                or response.get("ETag") != winner_head.get("ETag")
+                or winner_download.get("ChecksumSHA256") != checksum
+            )
         ):
-            raise CapsuleError("external destroy request durability unverified")
+            raise CapsuleError("external destroy canonical CAS is not exact")
         return {
             **request,
-            "request_key": key,
-            "request_version_id": str(response["VersionId"]),
-            "request_etag": str(response["ETag"]),
-            "request_checksum_sha256": checksum,
+            "canonical_state_key": state_key,
+            "canonical_state_sha256": candidate["self_sha256"],
+            "canonical_state_version_id": str(winner_head["VersionId"]),
+            "canonical_state_etag": str(winner_head["ETag"]),
+            "canonical_state_checksum_sha256": checksum,
         }

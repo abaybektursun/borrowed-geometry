@@ -4,17 +4,13 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
-
-try:
-    from . import pg1_native_control_installer as installer
-except ImportError:
-    from infra.vast.parallax import pg1_native_control_installer as installer
-
 
 TIMEOUT_SECONDS = 300
 
@@ -23,7 +19,20 @@ class LaunchInvokerError(RuntimeError):
     pass
 
 
-def _environment() -> dict[str, str]:
+def _installer() -> Any:
+    """Load copied installer bytes using only this executable's own location."""
+
+    source_root = Path(__file__).resolve().parents[3]
+    expected = source_root / "infra/vast/parallax/pg1_native_launch_invoker.py"
+    if Path(__file__).resolve() != expected or not (source_root / "infra").is_dir():
+        raise LaunchInvokerError("native launch invoker copied source layout changed")
+    sys.path.insert(0, str(source_root))
+    return importlib.import_module(
+        "infra.vast.parallax.pg1_native_control_installer"
+    )
+
+
+def _environment(installer: Any) -> dict[str, str]:
     return {
         "PATH": f"{installer.CONTROL_BIN_ROOT}:/usr/local/bin:/usr/bin:/bin",
         "HOME": "/nonexistent", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
@@ -35,6 +44,7 @@ def invoke(
     *, capsule_path: Path, inputs_path: Path, receipt_path: Path,
     offer_id: int, attempt_run_id: str, one_shot_nonce: str,
 ) -> dict[str, Any]:
+    installer = _installer()
     mechanical = installer.configure_from_source_location()
     if (
         capsule_path != installer.CAPSULE or inputs_path != installer.INPUTS
@@ -65,7 +75,7 @@ def invoke(
             completed = subprocess.run(
                 command, check=False, capture_output=True, text=True,
                 timeout=TIMEOUT_SECONDS, cwd=str(installer.CONTROL_SOURCE_ROOT),
-                env=_environment(), close_fds=True,
+                env=_environment(installer), close_fds=True,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise LaunchInvokerError(f"native {name} boundary failed") from error

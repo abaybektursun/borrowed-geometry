@@ -149,11 +149,6 @@ def _key(packet_sha: str, kind: str, suffix: str = "latest.json") -> str:
     return f"{PREFIX}/control-deadman/{packet_sha}/{kind}/{suffix}"
 
 
-def destroy_request_key(capsule: dict[str, Any]) -> str:
-    capsule_sha, attempt = _identity(capsule)
-    return f"{PREFIX}/destroy-requests/{capsule_sha}/{attempt}.json"
-
-
 def heartbeat_key(capsule: dict[str, Any]) -> str:
     capsule_sha, attempt = _identity(capsule)
     return f"{PREFIX}/deadman-heartbeats/{capsule_sha}/{attempt}.json"
@@ -209,7 +204,8 @@ def _read_object(key: str) -> dict[str, Any]:
     return {
         "status": "PRESENT", "body": value, "etag": str(response["ETag"]),
         "version_id": str(version_id), "checksum_sha256": checksum,
-        "metadata": response["Metadata"],
+        "metadata": response["Metadata"], "raw_bytes": data,
+        "raw_sha256": hashlib.sha256(data).hexdigest(),
     }
 
 
@@ -261,7 +257,29 @@ def _state_metadata(state: dict[str, Any]) -> dict[str, str]:
         "capsule-sha256": state["capsule_sha256"],
         "attempt-run-id": state["attempt_run_id"], "state-sha256": state["self_sha256"],
         "state-sequence": str(state["sequence"]),
+        "raw-body-sha256": hashlib.sha256(canonical_bytes(state)).hexdigest(),
     }
+
+
+def _verify_stored_state(observed: dict[str, Any]) -> dict[str, Any]:
+    state = observed.get("body")
+    try:
+        state_module.validate(state)
+    except state_module.LaunchStateError as error:
+        raise ControlDeadmanError("stored canonical state invalid") from error
+    raw = canonical_bytes(state)
+    if (
+        observed.get("status") != "PRESENT"
+        or observed.get("raw_bytes") != raw
+        or observed.get("raw_sha256") != hashlib.sha256(raw).hexdigest()
+        or observed.get("metadata") != _state_metadata(state)
+        or not all(
+            isinstance(observed.get(field), str) and bool(observed[field])
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+    ):
+        raise ControlDeadmanError("stored canonical state raw identity changed")
+    return state
 
 
 def _load_state(
@@ -276,14 +294,9 @@ def _load_state(
     observed = _read_object(state_module.state_key(cached["packet_sha256"]))
     if observed.get("status") != "PRESENT":
         raise ControlDeadmanError("canonical launch state unavailable")
-    state = observed["body"]
-    try:
-        state_module.validate(state)
-    except state_module.LaunchStateError as error:
-        raise ControlDeadmanError(str(error)) from error
+    state = _verify_stored_state(observed)
     if (
         state["capsule_sha256"] != capsule_sha or state["attempt_run_id"] != attempt
-        or observed["metadata"] != _state_metadata(state)
         or not state_module.proves_descendant(state, cached)
     ):
         raise ControlDeadmanError("canonical launch state identity or ancestry changed")
@@ -307,23 +320,16 @@ def _publish_state(
         )
     except Exception as error:
         observed = _read_object(state_module.state_key(state["packet_sha256"]))
-        winner = observed.get("body")
         try:
-            state_module.validate(winner)
+            winner = _verify_stored_state(observed)
             exact_child = (
-                canonical_bytes(winner) == canonical_bytes(candidate)
-                and digest(winner) == digest(candidate)
-                and state_module.proves_descendant(winner, state)
+                winner == candidate
+                and state_module.proves_direct_transition(winner, state)
             )
-        except (TypeError, state_module.LaunchStateError):
+        except (TypeError, ControlDeadmanError, state_module.LaunchStateError):
             exact_child = False
         if (
             observed.get("status") != "PRESENT" or not exact_child
-            or observed.get("metadata") != _state_metadata(candidate)
-            or not all(
-                isinstance(observed.get(field), str) and bool(observed[field])
-                for field in ("version_id", "etag", "checksum_sha256")
-            )
         ):
             raise ControlDeadmanError(
                 "canonical state ambiguous reread is not the exact attempted child"
@@ -339,8 +345,12 @@ def _publish_state(
         "state_sha256": candidate["self_sha256"], "sequence": candidate["sequence"],
         **receipt,
     })
-    return candidate, {**receipt, "status": "PRESENT", "body": candidate,
-                       "metadata": _state_metadata(candidate)}
+    raw = canonical_bytes(candidate)
+    return candidate, {
+        **receipt, "status": "PRESENT", "body": candidate,
+        "metadata": _state_metadata(candidate), "raw_bytes": raw,
+        "raw_sha256": hashlib.sha256(raw).hexdigest(),
+    }
 
 
 def arm(capsule: dict[str, Any], transaction_path: Path) -> dict[str, Any]:
@@ -379,8 +389,25 @@ def _bind_ack(state: dict[str, Any]) -> dict[str, Any]:
         or not isinstance(state.get("instance_id"), int)
         or not isinstance(state.get("machine_id"), int)
         or not state.get("container_id") or not state.get("stop_context_sha256")
+        or not isinstance(state.get("authorization_sha256"), str)
+        or len(state["authorization_sha256"]) != 64
+        or not isinstance(state.get("authorization_receipt_sha256"), str)
+        or len(state["authorization_receipt_sha256"]) != 64
+        or not isinstance(state.get("mount_inventory_sha256"), str)
+        or len(state["mount_inventory_sha256"]) != 64
     ):
         raise ControlDeadmanError("instance-bound canonical state changed")
+    ack_nonce = hashlib.sha256(canonical_bytes({
+        "scope": "PG1_INSTANCE_BOUND_DEADMAN_ACK_NONCE_V1",
+        "packet_sha256": state["packet_sha256"],
+        "capsule_sha256": state["capsule_sha256"],
+        "attempt_run_id": state["attempt_run_id"],
+        "instance_id": state["instance_id"],
+        "stop_context_sha256": state["stop_context_sha256"],
+    })).hexdigest()
+    ack_id = hashlib.sha256(
+        f"PG1_BOUND_ACK_V3:{ack_nonce}".encode()
+    ).hexdigest()
     payload = {
         "schema": "pg1-native-instance-bound-deadman-ack/v3",
         "status": "INSTANCE_BOUND_DEADMAN_ARMED", "packet_sha256": state["packet_sha256"],
@@ -390,6 +417,14 @@ def _bind_ack(state: dict[str, Any]) -> dict[str, Any]:
         "offer_id": state["offer_id"], "machine_id": state["machine_id"],
         "container_id": state["container_id"],
         "stop_context_sha256": state["stop_context_sha256"],
+        "authorization_body_sha256": state["authorization_sha256"],
+        "authorization_receipt_sha256": state["authorization_receipt_sha256"],
+        "mount_inventory_sha256": state["mount_inventory_sha256"],
+        "ack_id": ack_id, "ack_nonce": ack_nonce,
+        "replay_envelope": {
+            "schema": "pg1-native-bound-ack-exact-replay/v1",
+            "ack_id": ack_id, "one_shot": True, "exact_replay_only": True,
+        },
         "destroy_authority": False,
     }
     receipt = _put(
@@ -400,7 +435,12 @@ def _bind_ack(state: dict[str, Any]) -> dict[str, Any]:
                   "instance-id": str(state["instance_id"]),
                   "object-kind": "instance-bound-deadman-arm"},
     )
-    ack = {**payload, **receipt}; _atomic(BOUND_ACK, ack)
+    ack = {
+        **payload, "ack_body_sha256": digest(payload),
+        "etag": receipt["etag"], "version_id": receipt["version_id"],
+        "checksum_sha256": receipt["checksum_sha256"],
+    }
+    _atomic(BOUND_ACK, ack)
     return ack
 
 
@@ -525,22 +565,16 @@ def _start_commit_status(state: dict[str, Any]) -> dict[str, Any]:
 
 def _validate_destroy_request(
     request: dict[str, Any], state: dict[str, Any], start: dict[str, Any],
-    *, observed: dict[str, Any] | None = None,
 ) -> str:
     gate = request.get("destroy_gate")
-    request_key = f"{PREFIX}/destroy-requests/{state['capsule_sha256']}/{state['attempt_run_id']}.json"
-    request_reference = None if observed is None else {
-        "key": request_key, "sha256": digest(request),
-        "version_id": observed.get("version_id"), "etag": observed.get("etag"),
-        "checksum_sha256": observed.get("checksum_sha256"),
-    }
     state_is_destroying = state["phase"] == "CLEANUP_DESTROYING"
     parent_sequence = state["sequence"] - 1 if state_is_destroying else state["sequence"]
     parent_sha256 = (
         state["previous_state_sha256"] if state_is_destroying else state["self_sha256"]
     )
     common = (
-        request.get("schema") == "pg1-native-external-destroy-request/v1"
+        state_is_destroying
+        and request.get("schema") == "pg1-native-external-destroy-request/v2"
         and request.get("status") == "DURABLE_EXTERNAL_DESTROY_REQUEST"
         and request.get("capsule_sha256") == state["capsule_sha256"]
         and request.get("attempt_run_id") == state["attempt_run_id"]
@@ -549,7 +583,9 @@ def _validate_destroy_request(
         and request.get("teardown_authorized") is True
         and isinstance(request.get("evidence_sha256"), str)
         and len(request["evidence_sha256"]) == 64
-        and (not state_is_destroying or state.get("destroy_request") == request_reference)
+        and state.get("destroy_request") == {
+            "sha256": digest(request), "storage": "CANONICAL_STATE_RAW_BODY",
+        }
     )
     if not common:
         raise ControlDeadmanError("external destroy request state sequence or digest changed")
@@ -583,6 +619,7 @@ def _validate_destroy_request(
             raise ControlDeadmanError("stale or contradictory pre-science destroy request")
         cleanup = _read_object(cleanup_reference["key"])
         cleanup_body = cleanup.get("body") if cleanup.get("status") == "PRESENT" else None
+        cleanup_raw = canonical_bytes(cleanup_body) if isinstance(cleanup_body, dict) else b""
         if (
             not isinstance(cleanup_body, dict)
             or cleanup_reference != {
@@ -595,7 +632,9 @@ def _validate_destroy_request(
                 "instance-id": str(state["instance_id"]),
                 "object-kind": "gateway-orphan-cleanup",
             }
-            or cleanup_body.get("schema") != "pg1-native-gateway-orphan-cleanup/v1"
+            or cleanup.get("raw_bytes") != cleanup_raw
+            or cleanup.get("raw_sha256") != hashlib.sha256(cleanup_raw).hexdigest()
+            or cleanup_body.get("schema") != "pg1-native-gateway-orphan-cleanup/v2"
             or cleanup_body.get("status")
             != "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED"
             or cleanup_body.get("packet_sha256") != state["packet_sha256"]
@@ -603,7 +642,11 @@ def _validate_destroy_request(
             or cleanup_body.get("science_state") != state_module.SCIENCE_DISABLED
             or cleanup_body.get("science_released") is not False
             or cleanup_body.get("destroy_gate") != gate
+            or cleanup_body.get("start_commit_classification")
+            != "START_COMMIT_PROVEN_ABSENT"
             or cleanup_body.get("consecutive_terminal_observations") == 3
+            or request.get("parent_launch_state_raw_sha256")
+            != state.get("previous_raw_body_sha256")
             or any(
                 request.get(field) != value
                 for field, value in cleanup_body.items()
@@ -619,31 +662,42 @@ def _validate_destroy_request(
         or request.get("launch_state_sha256") != parent_sha256
     ):
         raise ControlDeadmanError("complete-artifact destroy lacks canonical start commit")
-    if observed is not None:
-        expected_metadata = (
-            {
-                "packet-sha256": state["packet_sha256"],
-                "instance-id": str(state["instance_id"]),
-                "object-kind": "external-destroy-request",
-            }
-            if gate == "PRE_SCIENCE_ZERO_BODY_DURABILITY"
-            else {
-                "capsule-sha256": state["capsule_sha256"],
-                "attempt-run-id": state["attempt_run_id"],
-                "instance-id": str(state["instance_id"]),
-                "object-kind": "external-destroy-request",
-            }
-        )
-        if (
-            observed.get("status") != "PRESENT"
-            or observed.get("metadata") != expected_metadata
-            or not all(
-                isinstance(observed.get(field), str) and bool(observed[field])
-                for field in ("version_id", "etag", "checksum_sha256")
-            )
-        ):
-            raise ControlDeadmanError("external destroy request storage identity changed")
     return str(gate)
+
+
+def _cleanup_recovery_pending(state: dict[str, Any]) -> bool:
+    """Recognize only the immutable external input that a gateway restart can CAS."""
+
+    observed = _read_object(f"{PREFIX}/gateway-cleanup/{state['packet_sha256']}.json")
+    body = observed.get("body")
+    if not isinstance(body, dict):
+        return False
+    raw = canonical_bytes(body)
+    return (
+        observed.get("status") == "PRESENT"
+        and observed.get("raw_bytes") == raw
+        and observed.get("raw_sha256") == hashlib.sha256(raw).hexdigest()
+        and observed.get("metadata") == {
+            "packet-sha256": state["packet_sha256"],
+            "instance-id": str(state.get("instance_id")),
+            "object-kind": "gateway-orphan-cleanup",
+        }
+        and body.get("schema") == "pg1-native-gateway-orphan-cleanup/v2"
+        and body.get("status")
+        == "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED"
+        and body.get("packet_sha256") == state["packet_sha256"]
+        and body.get("instance_id") == state.get("instance_id")
+        and body.get("science_state") == state_module.SCIENCE_DISABLED
+        and body.get("science_released") is False
+        and body.get("destroy_gate") == "PRE_SCIENCE_ZERO_BODY_DURABILITY"
+        and body.get("start_commit_classification")
+        == "START_COMMIT_PROVEN_ABSENT"
+        and body.get("consecutive_terminal_observations") != TERMINAL_OBSERVATIONS
+        and all(
+            isinstance(observed.get(field), str) and bool(observed[field])
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+    )
 
 
 def _effective_science(state: dict[str, Any], start: dict[str, Any]) -> str:
@@ -660,23 +714,19 @@ def _action_required(
     capsule: dict[str, Any], state: dict[str, Any], start: dict[str, Any],
 ) -> tuple[str | None, str | None]:
     if state["phase"] == "CLEANUP_STOPPING":
+        if _cleanup_recovery_pending(state):
+            return None, None
         return "stop", None
     effective = _effective_science(state, start)
-    destroy = _read_object(destroy_request_key(capsule))
-    if destroy.get("status") == "PRESENT":
+    if state["phase"] == "CLEANUP_DESTROYING":
         try:
             gate = _validate_destroy_request(
-                destroy["body"], state, start, observed=destroy,
+                state.get("destroy_request_body"), state, start,
             )
-            if state["phase"] == "CLEANUP_DESTROYING":
-                return "destroy", gate
-            # A request has no authority until the gateway's exact single CAS.
+            return "destroy", gate
+        except (TypeError, ControlDeadmanError):
+            # A contradictory canonical body fails closed to preservation.
             return "stop", None
-        except ControlDeadmanError:
-            # Any stale or contradictory destroy request is stop-only evidence.
-            return "stop", None
-    if state["phase"] == "CLEANUP_DESTROYING":
-        return "stop", None
     if effective == state_module.SCIENCE_RELEASE_UNKNOWN:
         return "stop", None
     if (
@@ -684,6 +734,8 @@ def _action_required(
         and time.time() - float(state.get("wall_time_unix", 0)) > 30
         and state["phase"] not in {"PRELAUNCH_CLEANUP_INTENT", "CREATE_INTENT_ARMED"}
     ):
+        if _cleanup_recovery_pending(state):
+            return None, None
         return "stop", None
     lease = _read_object(heartbeat_key(capsule))
     if effective == state_module.SCIENCE_RELEASED and (
@@ -761,18 +813,13 @@ def _validate_terminal_state_reread(
         raise ControlDeadmanError("terminal canonical state reread unavailable")
     winner = observed["body"]
     try:
-        state_module.validate(winner)
-    except state_module.LaunchStateError as error:
+        winner = _verify_stored_state(observed)
+    except ControlDeadmanError as error:
         raise ControlDeadmanError("terminal canonical state reread invalid") from error
     if (
-        canonical_bytes(winner) != canonical_bytes(expected)
-        or digest(winner) != digest(expected)
+        winner != expected
         or not state_module.proves_descendant(winner, prior)
-        or observed.get("metadata") != _state_metadata(expected)
-        or not all(
-            isinstance(observed.get(field), str) and bool(observed[field])
-            for field in ("version_id", "etag", "checksum_sha256")
-        )
+        or not state_module.proves_direct_transition(winner, prior)
     ):
         raise ControlDeadmanError("terminal canonical state identity or ancestry changed")
     return winner, observed
@@ -782,6 +829,14 @@ def _terminal_receipt(
     state: dict[str, Any], storage: dict[str, Any], *, action: str,
     attempts: int, errors: int, observations: int, destroy_gate: str | None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    if (
+        action == "stop"
+        and state["science_state"] == state_module.SCIENCE_DISABLED
+        and _cleanup_recovery_pending(state)
+    ):
+        raise ControlDeadmanError(
+            "gateway cleanup recovery superseded stop terminalization"
+        )
     key = state_module.terminal_receipt_key(state["packet_sha256"], action)
     existing = _read_object(key)
     if existing.get("status") == "PRESENT":
@@ -848,6 +903,12 @@ def _converge_terminal_orphan(
         return observed["body"], state, storage
     if state["phase"] not in {"CLEANUP_STOPPING", "CLEANUP_DESTROYING"}:
         return None
+    if (
+        state["phase"] == "CLEANUP_STOPPING"
+        and state["science_state"] == state_module.SCIENCE_DISABLED
+        and _cleanup_recovery_pending(state)
+    ):
+        return None
     action = "destroy" if state["phase"] == "CLEANUP_DESTROYING" else "stop"
     observed = _read_object(state_module.terminal_receipt_key(state["packet_sha256"], action))
     if observed.get("status") != "PRESENT":
@@ -871,6 +932,12 @@ def supervise_action(
     action: str, destroy_gate: str | None,
 ) -> dict[str, Any]:
     target_phase = "CLEANUP_DESTROYING" if action == "destroy" else "CLEANUP_STOPPING"
+    if (
+        action == "stop"
+        and state["science_state"] == state_module.SCIENCE_DISABLED
+        and _cleanup_recovery_pending(state)
+    ):
+        raise ControlDeadmanError("gateway cleanup recovery owns the next state CAS")
     if action == "destroy" and state["phase"] != "CLEANUP_DESTROYING":
         raise ControlDeadmanError("destroy mutation requires canonical destroying intent")
     if state["phase"] != target_phase:
@@ -883,6 +950,14 @@ def supervise_action(
     instance_id = int(state["instance_id"])
     attempts = 0; errors = 0; observations = 0
     while True:
+        if (
+            action == "stop"
+            and state["science_state"] == state_module.SCIENCE_DISABLED
+            and _cleanup_recovery_pending(state)
+        ):
+            raise ControlDeadmanError(
+                "gateway cleanup recovery owns stop convergence"
+            )
         try:
             key = _api_key()
             observed_state, _row = _observe(instance_id, key)

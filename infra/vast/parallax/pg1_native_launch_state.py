@@ -117,6 +117,17 @@ def validate(
         or value.get("previous_state_sha256") != (
             None if value["sequence"] == 1 else value["ancestor_state_sha256"][-1]
         )
+        or value.get("previous_raw_body_sha256") is not None
+        and (
+            not isinstance(value.get("previous_raw_body_sha256"), str)
+            or len(value["previous_raw_body_sha256"]) != 64
+            or any(
+                character not in "0123456789abcdef"
+                for character in value["previous_raw_body_sha256"]
+            )
+        )
+        or value["sequence"] == 1 and value.get("previous_raw_body_sha256") is not None
+        or value["sequence"] > 1 and value.get("previous_raw_body_sha256") is None
         or value.get("self_sha256") in value["ancestor_state_sha256"]
         or value.get("self_sha256") != digest(
             {key: item for key, item in value.items() if key != "self_sha256"}
@@ -143,6 +154,7 @@ def validate(
     phase = str(value["phase"])
     science = str(value["science_state"])
     destroy_reference = value.get("destroy_request")
+    destroy_body = value.get("destroy_request_body")
     terminal_reference = value.get("terminal_receipt")
     if (
         phase in {
@@ -156,18 +168,16 @@ def validate(
         or phase == "SCIENCE_RELEASE_UNKNOWN" and science != SCIENCE_RELEASE_UNKNOWN
         or phase == "CLEANUP_DESTROYING" and (
             not isinstance(destroy_reference, dict)
-            or set(destroy_reference) != {
-                "key", "sha256", "version_id", "etag", "checksum_sha256",
-            }
-            or not isinstance(destroy_reference.get("key"), str)
-            or not destroy_reference["key"]
+            or set(destroy_reference) != {"sha256", "storage"}
             or not isinstance(destroy_reference.get("sha256"), str)
             or len(destroy_reference["sha256"]) != 64
-            or not all(
-                isinstance(destroy_reference.get(field), str)
-                and bool(destroy_reference[field])
-                for field in ("version_id", "etag", "checksum_sha256")
+            or any(
+                character not in "0123456789abcdef"
+                for character in destroy_reference["sha256"]
             )
+            or destroy_reference.get("storage") != "CANONICAL_STATE_RAW_BODY"
+            or not isinstance(destroy_body, dict)
+            or digest(destroy_body) != destroy_reference.get("sha256")
         )
         or phase in TERMINAL_PHASES and (
             not isinstance(terminal_reference, dict)
@@ -190,7 +200,10 @@ def validate(
     return value
 
 
-def initial(packet: dict[str, Any], *, authorization_sha256: str) -> dict[str, Any]:
+def initial(
+    packet: dict[str, Any], *, authorization_sha256: str,
+    authorization_receipt_sha256: str | None = None,
+) -> dict[str, Any]:
     identity = _identity_from_packet(packet)
     body = {
         "schema": SCHEMA, "sequence": 1,
@@ -199,8 +212,12 @@ def initial(packet: dict[str, Any], *, authorization_sha256: str) -> dict[str, A
         "instance_id": None, "machine_id": None, "container_id": None,
         "stop_context_sha256": None, "handoff_layout_sha256": None,
         "start_commit_sha256": None, "authorization_sha256": authorization_sha256,
+        "authorization_receipt_sha256": authorization_receipt_sha256,
+        "mount_inventory_sha256": None,
         "destroy_request": None,
+        "destroy_request_body": None,
         "terminal_receipt": None, "previous_state_sha256": None,
+        "previous_raw_body_sha256": None,
         "ancestor_state_sha256": [], "wall_time_unix": time.time(),
     }
     return validate({**body, "self_sha256": digest(body)}, packet=packet)
@@ -229,7 +246,8 @@ def transition(
         key: item for key, item in prior.items()
         if key not in {
             "self_sha256", "sequence", "phase", "science_state",
-            "previous_state_sha256", "ancestor_state_sha256", "wall_time_unix",
+            "previous_state_sha256", "previous_raw_body_sha256",
+            "ancestor_state_sha256", "wall_time_unix",
         }
     }
     mutable.update(fields)
@@ -241,6 +259,9 @@ def transition(
             else mutable.get("terminal_receipt")
         ),
         "previous_state_sha256": prior["self_sha256"],
+        "previous_raw_body_sha256": hashlib.sha256(
+            canonical_bytes(prior)
+        ).hexdigest(),
         "ancestor_state_sha256": [
             *prior["ancestor_state_sha256"], prior["self_sha256"]
         ],
@@ -260,4 +281,19 @@ def proves_descendant(winner: dict[str, Any], loser: dict[str, Any]) -> bool:
         == loser["self_sha256"]
         and winner["ancestor_state_sha256"][: len(loser["ancestor_state_sha256"])]
         == loser["ancestor_state_sha256"]
+    )
+
+
+def proves_direct_transition(winner: dict[str, Any], prior: dict[str, Any]) -> bool:
+    """Prove one legal state edge, including the exact prior raw body digest."""
+
+    validate(winner); validate(prior)
+    return (
+        winner["phase"] in TRANSITIONS.get(prior["phase"], frozenset())
+        and winner["sequence"] == prior["sequence"] + 1
+        and winner["previous_state_sha256"] == prior["self_sha256"]
+        and winner["previous_raw_body_sha256"]
+        == hashlib.sha256(canonical_bytes(prior)).hexdigest()
+        and winner["ancestor_state_sha256"]
+        == [*prior["ancestor_state_sha256"], prior["self_sha256"]]
     )

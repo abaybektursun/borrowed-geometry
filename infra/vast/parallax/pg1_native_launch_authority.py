@@ -24,6 +24,9 @@ except ImportError:
 
 SCHEMA = "pg1-native-canonical-launch-authorization/v1"
 STATUS = "ISSUED_IMMUTABLE_BY_CANONICAL_PRODUCTION_AUTHORITY"
+MECHANICAL_SCHEMA = "pg1-native-mechanical-launch-authorization/v1"
+MECHANICAL_STATUS = "OFFLINE_MECHANICAL_NO_PRODUCTION_AUTHORITY"
+MECHANICAL_ISSUER = "PG1_TRACKED_MECHANICAL_ISSUER_V1"
 ISSUER = packet_module.ISSUER
 BUCKET = "pg-lineage-769063704696"
 PREFIX = "parallax/authorizations/pg1-native-v3"
@@ -127,6 +130,49 @@ def validate_authorization(
     return body
 
 
+def build_mechanical_authorization(
+    capsule: dict[str, Any], packet: dict[str, Any], *, one_shot_nonce: str,
+) -> dict[str, Any]:
+    packet_module.validate_packet(packet, capsule)
+    if len(one_shot_nonce) != 64 or any(c not in "0123456789abcdef" for c in one_shot_nonce):
+        raise LaunchAuthorityError("mechanical one-shot nonce changed")
+    inputs = packet["contract"]["frozen_inputs"]
+    contract = {
+        "scope": "PG1_MECHANICAL_NO_AUTHORITY_LAUNCH",
+        "issuer": MECHANICAL_ISSUER, "production_authority": False,
+        "may_mint_production_authority": False, "provider_calls": 0,
+        "one_shot": True, "one_shot_nonce": one_shot_nonce,
+        "packet_sha256": packet["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": packet["contract"]["attempt_run_id"],
+        "offer_id": packet["contract"]["offer_id"],
+        "launch_label": packet["contract"]["launch_label"],
+        "input_manifest_sha256": packet["contract"]["input_manifest_sha256"],
+        "source_bundle_sha256": inputs["source_bundle"]["sha256"],
+        "issued_key": authorization_key(packet["content_address"]["digest"]),
+    }
+    return {
+        "schema": MECHANICAL_SCHEMA, "status": MECHANICAL_STATUS,
+        "content_address": {"algorithm": "sha256", "digest": digest(contract)},
+        "contract": contract,
+    }
+
+
+def validate_mechanical_authorization(
+    body: dict[str, Any], capsule: dict[str, Any], packet: dict[str, Any],
+) -> dict[str, Any]:
+    contract = body.get("contract") if isinstance(body, dict) else None
+    nonce = contract.get("one_shot_nonce") if isinstance(contract, dict) else None
+    if (
+        not isinstance(nonce, str)
+        or body != build_mechanical_authorization(
+            capsule, packet, one_shot_nonce=nonce
+        )
+    ):
+        raise LaunchAuthorityError("mechanical launch authorization changed")
+    return body
+
+
 def fixed_env() -> dict[str, str]:
     return {
         "PATH": "/opt/parallax/control/bin:/usr/bin:/bin", "HOME": "/nonexistent",
@@ -224,6 +270,58 @@ def issue(
     return receipt
 
 
+def issue_mechanical(
+    capsule: dict[str, Any], packet: dict[str, Any], *, one_shot_nonce: str,
+    receipt_path: Path | None = None,
+    runner: Callable[[list[str]], subprocess.CompletedProcess[str]] = _run,
+) -> dict[str, Any]:
+    receipt_path = RECEIPT if receipt_path is None else receipt_path
+    body = build_mechanical_authorization(
+        capsule, packet, one_shot_nonce=one_shot_nonce
+    )
+    data = canonical_bytes(body)
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    mechanical_metadata = {
+        "object-kind": "mechanical-launch-authorization",
+        "issuer": MECHANICAL_ISSUER,
+        "packet-sha256": body["contract"]["packet_sha256"],
+        "capsule-sha256": body["contract"]["capsule_sha256"],
+        "attempt-run-id": body["contract"]["attempt_run_id"],
+    }
+    with tempfile.TemporaryDirectory(prefix="pg1-mechanical-authority-") as directory:
+        source = Path(directory) / "authorization.json"; source.write_bytes(data)
+        completed = runner([
+            str(AWS), "--profile", "pg1-launch-authority", "--region", "us-east-1",
+            "s3api", "put-object", "--bucket", BUCKET,
+            "--key", body["contract"]["issued_key"], "--body", str(source),
+            "--if-none-match", "*", "--checksum-algorithm", "SHA256",
+            "--checksum-sha256", checksum, "--content-length", str(len(data)),
+            "--content-type", "application/json", "--server-side-encryption", "AES256",
+            "--metadata", json.dumps(mechanical_metadata, sort_keys=True, separators=(",", ":")),
+            "--expected-bucket-owner", OWNER,
+        ])
+    if completed.returncode != 0:
+        raise LaunchAuthorityError("mechanical authorization conditional issue failed")
+    response = json.loads(completed.stdout or "{}")
+    if (
+        response.get("ChecksumSHA256") != checksum
+        or response.get("ServerSideEncryption") != "AES256"
+        or not response.get("VersionId") or not response.get("ETag")
+    ):
+        raise LaunchAuthorityError("mechanical authorization durability unverified")
+    receipt = {
+        "schema": "pg1-native-mechanical-authority-receipt/v1",
+        "status": "MECHANICAL_BODY_IMMUTABLE_NO_PRODUCTION_AUTHORITY",
+        "authorization_sha256": body["content_address"]["digest"],
+        "key": body["contract"]["issued_key"], "version_id": str(response["VersionId"]),
+        "etag": str(response["ETag"]), "checksum_sha256": checksum,
+        "server_side_encryption": "AES256", "metadata": mechanical_metadata,
+        "production_authority": False, "provider_calls": 0,
+    }
+    _atomic(receipt_path, receipt)
+    return receipt
+
+
 def configure_from_source_location() -> dict[str, Any] | None:
     """Derive any mechanical root from these resolved copied source bytes."""
 
@@ -259,13 +357,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--one-shot-nonce")
     parser.add_argument("--receipt", type=Path)
     args = parser.parse_args(argv)
-    configure_from_source_location()
+    mechanical = configure_from_source_location()
     if (
         not args.issue or args.capsule != CAPSULE or args.packet != PACKET
         or args.receipt != RECEIPT or not args.one_shot_nonce
     ):
         raise LaunchAuthorityError("production authority issuer argv changed")
-    print(json.dumps(issue(
+    issuer = issue_mechanical if mechanical is not None else issue
+    print(json.dumps(issuer(
         _fixed_json(args.capsule), _fixed_json(args.packet),
         one_shot_nonce=args.one_shot_nonce, receipt_path=args.receipt,
     ), sort_keys=True))

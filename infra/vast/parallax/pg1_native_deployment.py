@@ -39,6 +39,9 @@ ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json
 START_LEASE_RUNTIME_PATH = Path("/run/parallax/pg1-native-start-lease.json")
 HANDOFF_LAYOUT_RUNTIME_PATH = Path("/run/parallax/pg1-native-handoff-layout.json")
 PACKET_RUNTIME_PATH = Path("/run/parallax/pg1-future-launch-packet.json")
+AUTHORITY_BINDING_RUNTIME_PATH = Path(
+    "/run/parallax/pg1-launch-authority-binding.json"
+)
 INSTALLED_SOURCE_RUNTIME_PATH = Path("/run/parallax/pg1-native-installed-source-layout.json")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
@@ -244,11 +247,43 @@ def _verify_external_deadman_arm(
         raise DeploymentError("external control deadman arm receipt is absent")
     try:
         value = json.loads(EXTERNAL_ARM_RECEIPT_PATH.read_text(encoding="utf-8"))
+        packet = json.loads(PACKET_RUNTIME_PATH.read_text(encoding="utf-8"))
+        authority = json.loads(
+            AUTHORITY_BINDING_RUNTIME_PATH.read_text(encoding="utf-8")
+        )
     except (OSError, json.JSONDecodeError) as error:
         raise DeploymentError("external control deadman arm receipt unreadable") from error
     attempt = capsule["contract"]["attempt_identity"]["attempt_run_id"]
+    payload_fields = {
+        "schema", "status", "packet_sha256", "issuer", "capsule_sha256",
+        "attempt_run_id", "instance_id", "offer_id", "machine_id", "container_id",
+        "stop_context_sha256", "authorization_body_sha256",
+        "authorization_receipt_sha256", "mount_inventory_sha256", "ack_id",
+        "ack_nonce", "replay_envelope", "destroy_authority",
+    }
+    fields = payload_fields | {
+        "ack_body_sha256", "etag", "version_id", "checksum_sha256",
+    }
+    payload = {key: value[key] for key in payload_fields} if (
+        isinstance(value, dict) and set(value) == fields
+    ) else {}
+    packet_contract = packet.get("contract") if isinstance(packet, dict) else None
+    expected_nonce = hashlib.sha256(_canonical_bytes({
+        "scope": "PG1_INSTANCE_BOUND_DEADMAN_ACK_NONCE_V1",
+        "packet_sha256": packet.get("content_address", {}).get("digest"),
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": attempt,
+        "instance_id": context["contract"]["instance_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+    })).hexdigest()
+    expected_id = hashlib.sha256(
+        f"PG1_BOUND_ACK_V3:{expected_nonce}".encode()
+    ).hexdigest()
+    expected_checksum = base64.b64encode(
+        hashlib.sha256(_canonical_bytes(payload)).digest()
+    ).decode("ascii") if payload else None
     if (
-        not isinstance(value, dict)
+        not payload
         or value.get("schema") != "pg1-native-instance-bound-deadman-ack/v3"
         or value.get("status") != "INSTANCE_BOUND_DEADMAN_ARMED"
         or value.get("issuer") != "PG1_CANONICAL_EXTERNAL_CONTROL_DEADMAN_V1"
@@ -259,11 +294,34 @@ def _verify_external_deadman_arm(
         or value.get("machine_id") != context["contract"]["machine_id"]
         or value.get("container_id") != context["contract"]["container_id"]
         or value.get("stop_context_sha256") != context["content_address"]["digest"]
-        or "transaction_sha256" in value
-        or "canonical_state_sequence" in value
-        or "canonical_state_sha256" in value
-        or not value.get("etag")
-        or not value.get("version_id")
+        or not isinstance(packet_contract, dict)
+        or packet.get("content_address") != {
+            "algorithm": "sha256",
+            "digest": hashlib.sha256(_canonical_bytes(packet_contract)).hexdigest(),
+        }
+        or value.get("packet_sha256") != packet["content_address"]["digest"]
+        or authority != {
+            "schema": "pg1-native-worker-authority-binding/v1",
+            "packet_sha256": value.get("packet_sha256"),
+            "capsule_sha256": value.get("capsule_sha256"),
+            "attempt_run_id": value.get("attempt_run_id"),
+            "authorization_body_sha256": value.get("authorization_body_sha256"),
+            "authorization_receipt_sha256": value.get("authorization_receipt_sha256"),
+            "mount_inventory_sha256": value.get("mount_inventory_sha256"),
+        }
+        or value.get("ack_nonce") != expected_nonce or value.get("ack_id") != expected_id
+        or value.get("replay_envelope") != {
+            "schema": "pg1-native-bound-ack-exact-replay/v1",
+            "ack_id": expected_id, "one_shot": True, "exact_replay_only": True,
+        }
+        or value.get("ack_body_sha256") != hashlib.sha256(
+            _canonical_bytes(payload)
+        ).hexdigest()
+        or value.get("checksum_sha256") != expected_checksum
+        or not all(
+            isinstance(value.get(field), str) and bool(value[field])
+            for field in ("etag", "version_id", "checksum_sha256")
+        )
         or value.get("destroy_authority") is not False
         or context["contract"]["capsule_sha256"] != value["capsule_sha256"]
     ):
@@ -844,6 +902,8 @@ def _load_entry_contract(path: Path) -> dict[str, Any]:
 def _mechanical_dispatch(
     contract: dict[str, Any], invoked_argv: list[str]
 ) -> int:
+    global EXTERNAL_ARM_RECEIPT_PATH, PACKET_RUNTIME_PATH
+    global AUTHORITY_BINDING_RUNTIME_PATH
     legacy_fields = {
         "schema", "kind", "capsule_sha256", "attempt_run_id", "argv_sha256",
         "argv", "rebase_root", "image_root", "bootstrap_root", "runtime_wiring",
@@ -888,12 +948,41 @@ def _mechanical_dispatch(
     ):
         raise DeploymentError("mechanical rebase escaped its contract root")
     before: dict[str, str] = {}
+    EXTERNAL_ARM_RECEIPT_PATH = rebase_root / "run/parallax/pg1-external-deadman-arm.json"
+    PACKET_RUNTIME_PATH = rebase_root / "run/parallax/pg1-future-launch-packet.json"
+    AUTHORITY_BINDING_RUNTIME_PATH = (
+        rebase_root / "run/parallax/pg1-launch-authority-binding.json"
+    )
+    capsule_path = rebase_root / "run/parallax/pg1-execution-capsule.json"
+    context_path = rebase_root / "run/parallax/pg1-native-stop-context.json"
+    capsule = json.loads(capsule_path.read_text(encoding="utf-8"))
+    context = json.loads(context_path.read_text(encoding="utf-8"))
+    if contract["schema"] == "pg1-native-entry-dispatch-contract/v2":
+        # The causal worker path consumes the exact receipt created upstream.
+        _verify_external_deadman_arm(capsule, context)
+    else:
+        # The legacy no-worker rehearsal is explicitly mechanical and must not
+        # masquerade a fabricated fixture as production deadman authority.
+        mechanical_arm = json.loads(
+            EXTERNAL_ARM_RECEIPT_PATH.read_text(encoding="utf-8")
+        )
+        if mechanical_arm != {
+            "schema": "pg1-native-mechanical-fixed-mount/v1",
+            "production_path": "/run/parallax/pg1-external-deadman-arm.json",
+        }:
+            raise DeploymentError("legacy mechanical arm marker changed")
     for relative_text, expected in contract["runtime_wiring"].items():
         relative = _safe_relative(relative_text)
         image = image_root / relative
         staged = bootstrap_root / relative
         if image.is_symlink() or not image.is_file() or _sha256(image) != expected:
             raise DeploymentError(f"mechanical exact image byte changed: {relative}")
+        if not staged.exists():
+            staged.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with image.open("rb") as reader, staged.open("xb") as writer:
+                shutil.copyfileobj(reader, writer)
+                writer.flush(); os.fsync(writer.fileno())
+            os.chmod(staged, stat.S_IMODE(image.stat().st_mode))
         if staged.is_symlink() or not staged.is_file() or _sha256(staged) != expected:
             raise DeploymentError(f"mechanical exact bootstrap byte changed: {relative}")
         before[relative_text] = expected
@@ -945,6 +1034,12 @@ def main(argv: list[str] | None = None) -> int:
     entry_contract = _load_entry_contract(args.entry_contract)
     actual_argv = [str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])]
     if entry_contract["kind"] != "PRODUCTION_AUTHORITY_BOUND":
+        expected_entry = (
+            Path(str(entry_contract.get("rebase_root", ""))).resolve()
+            / "run/parallax/pg1-native-entry-contract.json"
+        )
+        if args.entry_contract.resolve() != expected_entry:
+            raise DeploymentError("mechanical entry contract path is not fixed")
         return _mechanical_dispatch(entry_contract, actual_argv)
     context = load_context_minimal()
     capsule = load_capsule_minimal()

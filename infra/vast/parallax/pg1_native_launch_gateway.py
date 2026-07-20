@@ -69,7 +69,6 @@ START_COMMIT_PROBES = 3
 MECHANICAL_DEADMAN_ARGV: list[str] | None = None
 MECHANICAL_ROOT_CONTRACT: Path | None = None
 MECHANICAL_WORKER_ROOT: Path | None = None
-MECHANICAL_ENTRY_CONTRACT: dict[str, Any] | None = None
 
 
 class LaunchGatewayError(RuntimeError):
@@ -111,6 +110,37 @@ def _capsule_identity(capsule: dict[str, Any]) -> tuple[str, str]:
         raise LaunchGatewayError("gateway capsule address changed")
     return (str(capsule["content_address"]["digest"]),
             str(contract["attempt_identity"]["attempt_run_id"]))
+
+
+def authority_storage_digest(
+    authorization: dict[str, Any], storage: dict[str, Any],
+) -> str:
+    return hashlib.sha256(canonical_bytes({
+        "authorization_sha256": authorization["content_address"]["digest"],
+        "version_id": storage["version_id"], "etag": storage["etag"],
+        "checksum_sha256": storage["checksum_sha256"],
+        "metadata": storage["metadata"],
+    })).hexdigest()
+
+
+def prebound_mount_inventory_digest(
+    capsule: dict[str, Any], packet: dict[str, Any], context: dict[str, Any],
+    instance_key_sha256: str,
+) -> str:
+    inputs = packet["contract"]["frozen_inputs"]
+    inventory = {
+        "/run/parallax/pg1-execution-capsule.json": capsule["content_address"]["digest"],
+        "/run/parallax/pg1-native-stop-context.json": context["content_address"]["digest"],
+        "/run/parallax/aws/config": inputs["control_mounts"]["aws_config_sha256"],
+        "/run/parallax/aws/credentials": inputs["control_mounts"]["aws_credentials_sha256"],
+        "/run/secrets/pg1-native-vast-api-key": instance_key_sha256,
+        "/run/parallax/runtime-image-digest": inputs["runtime_image"]["receipt_sha256"],
+        "/run/parallax/pg1-native-entry-contract.json": hashlib.sha256(
+            canonical_bytes(production_entry_contract(capsule))
+        ).hexdigest(),
+        str(packet_module.WORKER_PACKET_PATH): packet["content_address"]["digest"],
+    }
+    return hashlib.sha256(canonical_bytes(inventory)).hexdigest()
 
 
 def _secure(path: Path, *, mode: int, sha256: str | None = None) -> bytes:
@@ -184,12 +214,26 @@ def validate_launch_authorization(
     authorization: dict[str, Any], storage: dict[str, Any],
     packet: dict[str, Any], capsule: dict[str, Any],
 ) -> dict[str, Any]:
-    authority_module.validate_authorization(authorization, capsule, packet)
+    if MECHANICAL_ROOT_CONTRACT is None:
+        authority_module.validate_authorization(authorization, capsule, packet)
+        expected_metadata = authority_module.metadata(authorization)
+    else:
+        authority_module.validate_mechanical_authorization(
+            authorization, capsule, packet
+        )
+        expected_metadata = {
+            "object-kind": "mechanical-launch-authorization",
+            "issuer": authority_module.MECHANICAL_ISSUER,
+            "packet-sha256": authorization["contract"]["packet_sha256"],
+            "capsule-sha256": authorization["contract"]["capsule_sha256"],
+            "attempt-run-id": authorization["contract"]["attempt_run_id"],
+        }
     if (
         storage.get("status") != "PRESENT"
         or storage.get("body") != authorization
+        or storage.get("raw_bytes") != canonical_bytes(authorization)
         or not storage.get("version_id") or not storage.get("etag")
-        or storage.get("metadata") != authority_module.metadata(authorization)
+        or storage.get("metadata") != expected_metadata
     ):
         raise LaunchGatewayError("canonical fetched launch authorization changed")
     return authorization
@@ -288,7 +332,8 @@ def _read_object(
     return {
         "status": "PRESENT", "body": body, "etag": str(head["ETag"]),
         "version_id": str(version_id), "checksum_sha256": checksum,
-        "metadata": head["Metadata"],
+        "metadata": head["Metadata"], "raw_bytes": data,
+        "raw_sha256": hashlib.sha256(data).hexdigest(),
     }
 
 
@@ -311,6 +356,9 @@ def _put_immutable_verified(
     if (
         observed.get("status") != "PRESENT"
         or observed.get("body") != value
+        or observed.get("raw_bytes") != canonical_bytes(value)
+        or observed.get("raw_sha256")
+        != hashlib.sha256(canonical_bytes(value)).hexdigest()
         or observed.get("metadata") != metadata
         or not all(
             isinstance(observed.get(field), str) and bool(observed[field])
@@ -347,11 +395,68 @@ def _state_metadata(state: dict[str, Any]) -> dict[str, str]:
         "attempt-run-id": state["attempt_run_id"],
         "state-sha256": state["self_sha256"],
         "state-sequence": str(state["sequence"]),
+        "raw-body-sha256": hashlib.sha256(canonical_bytes(state)).hexdigest(),
     }
+
+
+def _verify_exact_state_observation(
+    observed: dict[str, Any], expected: dict[str, Any], *,
+    packet: dict[str, Any], prior: dict[str, Any] | None,
+) -> dict[str, Any]:
+    raw = canonical_bytes(expected)
+    winner = observed.get("body")
+    try:
+        state_module.validate(winner, packet=packet)
+        legal = (
+            winner["sequence"] == 1 and prior is None
+            or prior is not None and state_module.proves_direct_transition(winner, prior)
+        )
+    except (TypeError, state_module.LaunchStateError):
+        legal = False
+    if (
+        observed.get("status") != "PRESENT"
+        or winner != expected
+        or observed.get("raw_bytes") != raw
+        or observed.get("raw_sha256") != hashlib.sha256(raw).hexdigest()
+        or observed.get("metadata") != _state_metadata(expected)
+        or not legal
+        or not all(
+            isinstance(observed.get(field), str) and bool(observed[field])
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+    ):
+        raise LaunchGatewayError("canonical launch state raw observation changed")
+    return observed
+
+
+def _verify_stored_state_observation(
+    observed: dict[str, Any], *, packet: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Verify the exact canonical bytes and storage identity of a current state."""
+
+    state = observed.get("body")
+    try:
+        state_module.validate(state, packet=packet)
+    except (TypeError, state_module.LaunchStateError) as error:
+        raise LaunchGatewayError("stored canonical launch state invalid") from error
+    raw = canonical_bytes(state)
+    if (
+        observed.get("status") != "PRESENT"
+        or observed.get("raw_bytes") != raw
+        or observed.get("raw_sha256") != hashlib.sha256(raw).hexdigest()
+        or observed.get("metadata") != _state_metadata(state)
+        or not all(
+            isinstance(observed.get(field), str) and bool(observed[field])
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+    ):
+        raise LaunchGatewayError("stored canonical launch state raw identity changed")
+    return state, observed
 
 
 def _publish_state(
     packet: dict[str, Any], state: dict[str, Any], *, prior_etag: str | None,
+    prior_state: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     state_module.validate(state, packet=packet)
     metadata = _state_metadata(state)
@@ -364,23 +469,12 @@ def _publish_state(
         observed = _read_object(
             key=state_module.state_key(state["packet_sha256"]), packet=packet,
         )
-        winner = observed.get("body")
         try:
-            state_module.validate(winner, packet=packet)
-            winner_is_authoritative = (
-                canonical_bytes(winner) == canonical_bytes(state)
-                and hashlib.sha256(canonical_bytes(winner)).hexdigest()
-                == hashlib.sha256(canonical_bytes(state)).hexdigest()
-                and state_module.proves_descendant(winner, state)
+            _verify_exact_state_observation(
+                observed, state, packet=packet, prior=prior_state,
             )
-        except (TypeError, state_module.LaunchStateError):
-            winner_is_authoritative = False
-        if (
-            observed.get("status") != "PRESENT" or not winner_is_authoritative
-            or observed.get("metadata") != _state_metadata(winner)
-        ):
+        except LaunchGatewayError:
             raise LaunchGatewayError("canonical launch state CAS inconclusive") from error
-        state = winner
         metadata = _state_metadata(state)
         receipt = {
             "etag": observed["etag"], "version_id": observed["version_id"],
@@ -399,7 +493,9 @@ def _advance_state(
     candidate = state_module.transition(
         state, phase, science_state=science_state, **fields
     )
-    return _publish_state(packet, candidate, prior_etag=state_receipt["etag"])
+    return _publish_state(
+        packet, candidate, prior_etag=state_receipt["etag"], prior_state=state,
+    )
 
 
 def consume_launch_authorization(
@@ -437,6 +533,74 @@ def control_deadman_argv() -> list[str]:
             "--launch-transaction", str(TRANSACTION)]
 
 
+BOUND_ACK_PAYLOAD_FIELDS = frozenset({
+    "schema", "status", "packet_sha256", "issuer", "capsule_sha256",
+    "attempt_run_id", "instance_id", "offer_id", "machine_id", "container_id",
+    "stop_context_sha256", "authorization_body_sha256",
+    "authorization_receipt_sha256", "mount_inventory_sha256", "ack_id",
+    "ack_nonce", "replay_envelope", "destroy_authority",
+})
+BOUND_ACK_FIELDS = BOUND_ACK_PAYLOAD_FIELDS | {
+    "ack_body_sha256", "etag", "version_id", "checksum_sha256",
+}
+
+
+def validate_bound_ack(
+    value: dict[str, Any], transaction: dict[str, Any], packet: dict[str, Any],
+) -> dict[str, Any]:
+    payload = {key: value[key] for key in BOUND_ACK_PAYLOAD_FIELDS} if (
+        isinstance(value, dict) and set(value) == BOUND_ACK_FIELDS
+    ) else {}
+    replay = value.get("replay_envelope") if isinstance(value, dict) else None
+    expected_nonce = hashlib.sha256(canonical_bytes({
+        "scope": "PG1_INSTANCE_BOUND_DEADMAN_ACK_NONCE_V1",
+        "packet_sha256": packet["content_address"]["digest"],
+        "capsule_sha256": transaction.get("capsule_sha256"),
+        "attempt_run_id": transaction.get("attempt_run_id"),
+        "instance_id": transaction.get("instance_id"),
+        "stop_context_sha256": transaction.get("stop_context_sha256"),
+    })).hexdigest()
+    expected_id = hashlib.sha256(
+        f"PG1_BOUND_ACK_V3:{expected_nonce}".encode()
+    ).hexdigest()
+    expected_checksum = base64.b64encode(
+        hashlib.sha256(canonical_bytes(payload)).digest()
+    ).decode("ascii") if payload else None
+    if (
+        not payload or value.get("schema") != "pg1-native-instance-bound-deadman-ack/v3"
+        or value.get("status") != "INSTANCE_BOUND_DEADMAN_ARMED"
+        or value.get("issuer") != CONTROL_DEADMAN_ISSUER
+        or value.get("packet_sha256") != packet["content_address"]["digest"]
+        or any(value.get(field) != transaction.get(field) for field in (
+            "capsule_sha256", "attempt_run_id", "instance_id", "offer_id",
+            "machine_id", "container_id", "stop_context_sha256",
+            "mount_inventory_sha256",
+        ))
+        or value.get("authorization_body_sha256")
+        != transaction.get("authorization_sha256")
+        or value.get("authorization_receipt_sha256")
+        != transaction.get("authorization_receipt_sha256")
+        or value.get("ack_body_sha256") != hashlib.sha256(
+            canonical_bytes(payload)
+        ).hexdigest()
+        or value.get("ack_id") != expected_id
+        or value.get("ack_nonce") != expected_nonce
+        or replay != {
+            "schema": "pg1-native-bound-ack-exact-replay/v1",
+            "ack_id": value.get("ack_id"), "one_shot": True,
+            "exact_replay_only": True,
+        }
+        or value.get("destroy_authority") is not False
+        or value.get("checksum_sha256") != expected_checksum
+        or not all(
+            isinstance(value.get(field), str) and bool(value[field])
+            for field in ("etag", "version_id", "checksum_sha256")
+        )
+    ):
+        raise LaunchGatewayError("instance-bound deadman ACK exact envelope changed")
+    return value
+
+
 def _wait_ack(path: Path, packet: dict[str, Any], *, status: str) -> dict[str, Any]:
     deadline = time.monotonic() + ARM_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
@@ -456,15 +620,7 @@ def _wait_ack(path: Path, packet: dict[str, Any], *, status: str) -> dict[str, A
             )
             bound = (
                 status == "INSTANCE_BOUND_DEADMAN_ARMED"
-                and value.get("schema") == "pg1-native-instance-bound-deadman-ack/v3"
-                and value.get("issuer") == CONTROL_DEADMAN_ISSUER
-                and value.get("capsule_sha256") == transaction.get("capsule_sha256")
-                and value.get("attempt_run_id") == transaction.get("attempt_run_id")
-                and value.get("instance_id") == transaction.get("instance_id")
-                and value.get("machine_id") == transaction.get("machine_id")
-                and value.get("container_id") == transaction.get("container_id")
-                and value.get("stop_context_sha256")
-                == transaction.get("stop_context_sha256")
+                and validate_bound_ack(value, transaction, packet) is value
             )
             if common and (prelaunch or bound):
                 return value
@@ -549,27 +705,45 @@ def _copy_command(instance_id: int, source: Path, target: Path) -> list[str]:
 def production_entry_contract(capsule: dict[str, Any]) -> dict[str, Any]:
     digest, attempt = _capsule_identity(capsule)
     argv = capsule["contract"]["entrypoints"]["production_argv"]
-    if MECHANICAL_ENTRY_CONTRACT is not None:
-        value = MECHANICAL_ENTRY_CONTRACT
+    if MECHANICAL_WORKER_ROOT is not None:
         expected_argv = [
             str(MECHANICAL_WORKER_ROOT / item.lstrip("/"))
             if item.startswith("/") else item for item in argv
         ]
-        if (
-            value.get("capsule_sha256") != digest
-            or value.get("attempt_run_id") != attempt
-            or value.get("argv") != expected_argv
-            or value.get("argv_sha256")
-            != hashlib.sha256(canonical_bytes(expected_argv)).hexdigest()
-            or value.get("rebase_root") != str(MECHANICAL_WORKER_ROOT)
-            or value.get("schema") != "pg1-native-entry-dispatch-contract/v2"
-            or value.get("kind") != "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2"
-            or value.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
-            or value.get("production_authority") is not False
-            or value.get("may_mint_authorization") is not False
-        ):
-            raise LaunchGatewayError("mechanical entry dispatch identity changed")
-        return value
+        entry_path = MECHANICAL_WORKER_ROOT / "run/parallax/pg1-native-entry-contract.json"
+        bootstrap_root = MECHANICAL_WORKER_ROOT / "opt/parallax/future-freeze/source"
+        bootstrap_argv = [
+            str(MECHANICAL_WORKER_ROOT / item.lstrip("/"))
+            if item.startswith("/") else item
+            for item in capsule["contract"]["entrypoints"]["bootstrap_argv"]
+        ]
+        bootstrap_argv[bootstrap_argv.index("--entry-contract") + 1] = str(entry_path)
+        worker_argv = [
+            str(bootstrap_root / "infra/vast/parallax/pg1_native_worker.py"),
+            "--mechanical-no-model-proof", "--capsule",
+            str(MECHANICAL_WORKER_ROOT / "run/parallax/pg1-execution-capsule.json"),
+            "--staged-root", str(bootstrap_root),
+        ]
+        return {
+            "schema": "pg1-native-entry-dispatch-contract/v2",
+            "kind": "MECHANICAL_NO_AUTHORITY_EXACT_WORKER_V2",
+            "capsule_sha256": digest, "attempt_run_id": attempt,
+            "argv_sha256": hashlib.sha256(canonical_bytes(expected_argv)).hexdigest(),
+            "argv": expected_argv, "rebase_root": str(MECHANICAL_WORKER_ROOT),
+            "image_root": str(MECHANICAL_WORKER_ROOT / "opt/parallax/image/source"),
+            "bootstrap_root": str(bootstrap_root),
+            "runtime_wiring": capsule["contract"]["runtime_wiring"],
+            "bootstrap_argv": bootstrap_argv,
+            "receipt_path": str(
+                MECHANICAL_WORKER_ROOT / "run/parallax/exact-bootstrap-receipt.json"
+            ),
+            "worker_argv": worker_argv,
+            "worker_receipt_path": str(
+                MECHANICAL_WORKER_ROOT / "run/parallax/exact-worker-receipt.json"
+            ),
+            "dispatch_scope": "EXACT_REBASED_BYTES_ONLY",
+            "production_authority": False, "may_mint_authorization": False,
+        }
     return {
         "schema": "pg1-native-entry-dispatch-contract/v1",
         "kind": "PRODUCTION_AUTHORITY_BOUND", "capsule_sha256": digest,
@@ -648,6 +822,15 @@ def _materialize_handoff(
     context: dict[str, Any], instance_key: str, bound_ack: dict[str, Any],
 ) -> tuple[dict[Path, Path], dict[str, Any]]:
     inputs = packet["contract"]["frozen_inputs"]
+    authority_binding = {
+        "schema": "pg1-native-worker-authority-binding/v1",
+        "packet_sha256": bound_ack["packet_sha256"],
+        "capsule_sha256": bound_ack["capsule_sha256"],
+        "attempt_run_id": bound_ack["attempt_run_id"],
+        "authorization_body_sha256": bound_ack["authorization_body_sha256"],
+        "authorization_receipt_sha256": bound_ack["authorization_receipt_sha256"],
+        "mount_inventory_sha256": bound_ack["mount_inventory_sha256"],
+    }
     sources: dict[Path, tuple[bytes, str]] = {
         Path("/run/parallax/pg1-execution-capsule.json"): (canonical_bytes(capsule), "0400"),
         Path("/run/parallax/pg1-native-stop-context.json"): (canonical_bytes(context), "0400"),
@@ -662,6 +845,8 @@ def _materialize_handoff(
             canonical_bytes(production_entry_contract(capsule)), "0400"),
         Path("/run/parallax/pg1-external-deadman-arm.json"): (
             canonical_bytes(bound_ack), "0400"),
+        Path("/run/parallax/pg1-launch-authority-binding.json"): (
+            canonical_bytes(authority_binding), "0400"),
         packet_module.WORKER_PACKET_PATH: (canonical_bytes(packet), "0400"),
     }
     copies: dict[Path, Path] = {}
@@ -783,6 +968,227 @@ def _discover(packet: dict[str, Any]) -> int | None:
     return None if found is None else int(found["instance_id"])
 
 
+def _cleanup_key(packet: dict[str, Any]) -> str:
+    return (
+        f"{AUTHORIZATION_PREFIX}/gateway-cleanup/"
+        f"{packet['content_address']['digest']}.json"
+    )
+
+
+def _cleanup_metadata(receipt: dict[str, Any]) -> dict[str, str]:
+    return {
+        "packet-sha256": receipt["packet_sha256"],
+        "instance-id": str(receipt["instance_id"]),
+        "object-kind": "gateway-orphan-cleanup",
+    }
+
+
+def _validate_cleanup_receipt(
+    receipt: dict[str, Any], storage: dict[str, Any], packet: dict[str, Any],
+) -> dict[str, Any]:
+    expected_fields = {
+        "schema", "status", "packet_sha256", "instance_id", "failure",
+        "stop_attempts", "errors", "consecutive_terminal_observations",
+        "science_released", "science_state", "destroy_gate",
+        "start_commit_classification",
+    }
+    raw = canonical_bytes(receipt)
+    if (
+        set(receipt) != expected_fields
+        or receipt.get("schema") != "pg1-native-gateway-orphan-cleanup/v2"
+        or receipt.get("packet_sha256") != packet["content_address"]["digest"]
+        or not isinstance(receipt.get("instance_id"), int)
+        or receipt["instance_id"] <= 0
+        or not isinstance(receipt.get("failure"), str)
+        or not receipt["failure"]
+        or any(
+            isinstance(receipt.get(field), bool)
+            or not isinstance(receipt.get(field), int)
+            or receipt[field] < 0
+            for field in (
+                "stop_attempts", "errors", "consecutive_terminal_observations"
+            )
+        )
+        or receipt.get("science_state") not in state_module.SCIENCE_STATES
+        or receipt.get("science_released")
+        is not (receipt.get("science_state") == state_module.SCIENCE_RELEASED)
+        or receipt.get("status") not in {
+            "RELEASED_WORKER_STOPPED_SCRATCH_PRESERVED",
+            "ORPHAN_STOPPED_SCIENCE_NEVER_RELEASED",
+            "RELEASED_WORKER_STOP_UNCONFIRMED_SCRATCH_PRESERVED",
+            "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED",
+        }
+        or storage.get("status") != "PRESENT"
+        or storage.get("body") != receipt
+        or storage.get("raw_bytes") != raw
+        or storage.get("raw_sha256") != hashlib.sha256(raw).hexdigest()
+        or storage.get("metadata") != _cleanup_metadata(receipt)
+        or not all(
+            isinstance(storage.get(field), str) and bool(storage[field])
+            for field in ("version_id", "etag", "checksum_sha256")
+        )
+    ):
+        raise LaunchGatewayError("immutable cleanup receipt identity changed")
+    if receipt["status"] == "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED":
+        if (
+            receipt["science_state"] != state_module.SCIENCE_DISABLED
+            or receipt["science_released"] is not False
+            or receipt["destroy_gate"] != "PRE_SCIENCE_ZERO_BODY_DURABILITY"
+            or receipt["start_commit_classification"]
+            != "START_COMMIT_PROVEN_ABSENT"
+            or receipt["consecutive_terminal_observations"]
+            == TERMINAL_OBSERVATIONS
+        ):
+            raise LaunchGatewayError("pre-science cleanup receipt gate changed")
+    return receipt
+
+
+def _build_pre_science_destroy_request(
+    receipt: dict[str, Any], cleanup_storage: dict[str, Any],
+    state: dict[str, Any], packet: dict[str, Any],
+) -> dict[str, Any]:
+    if (
+        state["science_state"] != state_module.SCIENCE_DISABLED
+        or state.get("instance_id") is not None
+        and receipt["instance_id"] != state.get("instance_id")
+        or receipt["status"]
+        != "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED"
+    ):
+        raise LaunchGatewayError("cleanup receipt cannot authorize this state")
+    zero_body_evidence = {
+        "schema": "pg1-native-pre-science-zero-body-evidence/v1",
+        "status": "VERIFIED_NO_SCIENCE_BODY_OR_OUTPUT_CREATED",
+        "archive_body_reads": 0, "model_body_reads": 0, "data_body_reads": 0,
+        "confirmation_items_read": 0, "science_output_files": 0,
+        "science_checkpoints": 0, "science_released": False,
+    }
+    return {
+        **receipt,
+        "schema": "pg1-native-external-destroy-request/v2",
+        "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
+        "capsule_sha256": packet["contract"]["capsule_sha256"],
+        "attempt_run_id": packet["contract"]["attempt_run_id"],
+        "teardown_authorized": True,
+        "evidence_sha256": hashlib.sha256(
+            canonical_bytes(zero_body_evidence)
+        ).hexdigest(),
+        "pre_science_zero_body_evidence": zero_body_evidence,
+        "cleanup_receipt": {
+            "key": _cleanup_key(packet),
+            "sha256": hashlib.sha256(canonical_bytes(receipt)).hexdigest(),
+            "version_id": cleanup_storage["version_id"],
+            "etag": cleanup_storage["etag"],
+            "checksum_sha256": cleanup_storage["checksum_sha256"],
+        },
+        "parent_launch_state_sequence": state["sequence"],
+        "parent_launch_state_sha256": state["self_sha256"],
+        "parent_launch_state_raw_sha256": hashlib.sha256(
+            canonical_bytes(state)
+        ).hexdigest(),
+        "start_commit_sha256": state.get("start_commit_sha256"),
+        "terminal_state": None,
+        "consecutive_absences": START_COMMIT_PROBES,
+    }
+
+
+def _cas_cleanup_destroying(
+    packet: dict[str, Any], state: dict[str, Any], storage: dict[str, Any],
+    receipt: dict[str, Any], cleanup_storage: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Converge on the one exact state edge that contains destroy authority."""
+
+    for _attempt in range(state_module.MAX_ANCESTORS):
+        if state["phase"] in state_module.TERMINAL_PHASES:
+            return state, storage
+        if state["phase"] == "CLEANUP_DESTROYING":
+            request = state.get("destroy_request_body")
+            if (
+                not isinstance(request, dict)
+                or state.get("destroy_request") != {
+                    "sha256": hashlib.sha256(canonical_bytes(request)).hexdigest(),
+                    "storage": "CANONICAL_STATE_RAW_BODY",
+                }
+            ):
+                raise LaunchGatewayError("canonical destroy authority body changed")
+            return state, storage
+        request = _build_pre_science_destroy_request(
+            receipt, cleanup_storage, state, packet
+        )
+        candidate = state_module.transition(
+            state, "CLEANUP_DESTROYING",
+            science_state=state_module.SCIENCE_DISABLED,
+            instance_id=receipt["instance_id"],
+            start_commit_classification="START_COMMIT_PROVEN_ABSENT",
+            destroy_request={
+                "sha256": hashlib.sha256(canonical_bytes(request)).hexdigest(),
+                "storage": "CANONICAL_STATE_RAW_BODY",
+            },
+            destroy_request_body=request,
+            destroy_gate="PRE_SCIENCE_ZERO_BODY_DURABILITY",
+        )
+        try:
+            return _publish_state(
+                packet, candidate, prior_etag=storage["etag"], prior_state=state,
+            )
+        except LaunchGatewayError as conflict:
+            observed = _read_object(
+                key=state_module.state_key(state["packet_sha256"]), packet=packet,
+            )
+            winner, winner_storage = _verify_stored_state_observation(
+                observed, packet=packet
+            )
+            if not state_module.proves_descendant(winner, state):
+                raise LaunchGatewayError(
+                    "cleanup recovery CAS winner is not a canonical descendant"
+                ) from conflict
+            state, storage = winner, winner_storage
+    raise LaunchGatewayError("cleanup recovery exhausted canonical ancestry")
+
+
+def _start_recovery_deadman(
+    packet: dict[str, Any], state: dict[str, Any], storage: dict[str, Any],
+) -> None:
+    _cache_state(state, storage)
+    subprocess.Popen(
+        control_deadman_argv(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, cwd=str(CONTROL_ROOT), env=fixed_env(packet),
+        start_new_session=True, close_fds=True, text=True,
+    )
+
+
+def recover_pre_science_cleanup(
+    packet: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Production restart entry: recover cleanup before authority consumption."""
+
+    observed = _read_object(
+        key=state_module.state_key(packet["content_address"]["digest"]), packet=packet,
+    )
+    if observed.get("status") == "ABSENT":
+        return None
+    state, storage = _verify_stored_state_observation(observed, packet=packet)
+    cleanup_storage = _read_object(key=_cleanup_key(packet), packet=packet)
+    if cleanup_storage.get("status") == "PRESENT":
+        receipt = _validate_cleanup_receipt(
+            cleanup_storage["body"], cleanup_storage, packet
+        )
+        if receipt["status"] == "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED":
+            state, storage = _cas_cleanup_destroying(
+                packet, state, storage, receipt, cleanup_storage
+            )
+    elif cleanup_storage.get("status") not in {"ABSENT"}:
+        raise LaunchGatewayError("cleanup recovery receipt existence is inconclusive")
+    _start_recovery_deadman(packet, state, storage)
+    return {
+        "status": "RESTART_RESUMED_CANONICAL_STATE",
+        "packet_sha256": state["packet_sha256"],
+        "canonical_state_sha256": state["self_sha256"],
+        "canonical_state_sequence": state["sequence"],
+        "canonical_phase": state["phase"],
+        "science_released": state["science_state"] == state_module.SCIENCE_RELEASED,
+    }
+
+
 def _cleanup(
     instance_id: int, packet: dict[str, Any], *, failure: str,
     science_released: bool = False, science_state: str | None = None,
@@ -819,7 +1225,7 @@ def _cleanup(
             if released_or_unknown else "NO_SCIENCE_DESTROY_REQUEST_REQUIRED_STOP_UNCONFIRMED"
         )
     receipt = {
-        "schema": "pg1-native-gateway-orphan-cleanup/v1", "status": status,
+        "schema": "pg1-native-gateway-orphan-cleanup/v2", "status": status,
         "packet_sha256": packet["content_address"]["digest"],
         "instance_id": instance_id, "failure": failure,
         "stop_attempts": attempts, "errors": errors,
@@ -829,13 +1235,13 @@ def _cleanup(
         "destroy_gate": (
             None if released_or_unknown else "PRE_SCIENCE_ZERO_BODY_DURABILITY"
         ),
+        "start_commit_classification": start_commit_classification,
     }
-    cleanup_key = f"{AUTHORIZATION_PREFIX}/gateway-cleanup/{packet['content_address']['digest']}.json"
+    cleanup_key = _cleanup_key(packet)
     cleanup_storage = _put_immutable_verified(
         key=cleanup_key,
         value=receipt,
-        metadata={"packet-sha256": receipt["packet_sha256"],
-                  "instance-id": str(instance_id), "object-kind": "gateway-orphan-cleanup"},
+        metadata=_cleanup_metadata(receipt),
         packet=packet,
     )
     if (
@@ -844,55 +1250,19 @@ def _cleanup(
         and canonical_state is not None
         and start_commit_classification == "START_COMMIT_PROVEN_ABSENT"
     ):
-        zero_body_evidence = {
-            "schema": "pg1-native-pre-science-zero-body-evidence/v1",
-            "status": "VERIFIED_NO_SCIENCE_BODY_OR_OUTPUT_CREATED",
-            "archive_body_reads": 0, "model_body_reads": 0, "data_body_reads": 0,
-            "confirmation_items_read": 0, "science_output_files": 0,
-            "science_checkpoints": 0, "science_released": False,
-        }
-        request = {**receipt, "schema": "pg1-native-external-destroy-request/v1",
-                   "status": "DURABLE_EXTERNAL_DESTROY_REQUEST",
-                   "capsule_sha256": packet["contract"]["capsule_sha256"],
-                   "attempt_run_id": packet["contract"]["attempt_run_id"],
-                   "teardown_authorized": True,
-                   "evidence_sha256": hashlib.sha256(
-                       canonical_bytes(zero_body_evidence)
-                   ).hexdigest(),
-                   "pre_science_zero_body_evidence": zero_body_evidence,
-                   "cleanup_receipt": {
-                       "key": cleanup_key,
-                       "sha256": hashlib.sha256(canonical_bytes(receipt)).hexdigest(),
-                       "version_id": cleanup_storage["version_id"],
-                       "etag": cleanup_storage["etag"],
-                       "checksum_sha256": cleanup_storage["checksum_sha256"],
-                   },
-                   "parent_launch_state_sequence": canonical_state["sequence"],
-                   "parent_launch_state_sha256": canonical_state["self_sha256"],
-                   "start_commit_sha256": canonical_state.get("start_commit_sha256"),
-                   "start_commit_classification": start_commit_classification,
-                   "terminal_state": None, "consecutive_absences": START_COMMIT_PROBES}
-        request_key = (
-            f"{AUTHORIZATION_PREFIX}/destroy-requests/{packet['contract']['capsule_sha256']}/"
-            f"{packet['contract']['attempt_run_id']}.json"
+        request = _build_pre_science_destroy_request(
+            receipt, cleanup_storage, canonical_state, packet
         )
-        request_storage = _put_immutable_verified(
-            key=request_key,
-            value=request,
-            metadata={"packet-sha256": receipt["packet_sha256"],
-                      "instance-id": str(instance_id), "object-kind": "external-destroy-request"},
-            packet=packet,
-        )
-        receipt["destroy_request_reference"] = {
-            "key": request_key, "sha256": hashlib.sha256(canonical_bytes(request)).hexdigest(),
-            "version_id": request_storage["version_id"], "etag": request_storage["etag"],
-            "checksum_sha256": request_storage["checksum_sha256"],
-        }
+        receipt["destroy_request_body"] = request
+        receipt["cleanup_storage"] = cleanup_storage
     return receipt
 
 
 def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
     packet = packet_module.validate_packet(packet, capsule)
+    recovered = recover_pre_science_cleanup(packet)
+    if recovered is not None:
+        return recovered
     authorization, authorization_storage = fetch_launch_authorization(capsule, packet)
     consume_launch_authorization(authorization, authorization_storage, packet)
     created_instance: int | None = None
@@ -902,7 +1272,10 @@ def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
     state, state_receipt = _publish_state(
         packet,
         state_module.initial(
-            packet, authorization_sha256=authorization["content_address"]["digest"]
+            packet, authorization_sha256=authorization["content_address"]["digest"],
+            authorization_receipt_sha256=authority_storage_digest(
+                authorization, authorization_storage
+            ),
         ),
         prior_etag=None,
     )
@@ -947,6 +1320,9 @@ def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
             packet, state, state_receipt, "INSTANCE_CONTEXT_BOUND",
             machine_id=binding["machine_id"], container_id=binding["container_id"],
             stop_context_sha256=context["content_address"]["digest"],
+            mount_inventory_sha256=prebound_mount_inventory_digest(
+                capsule, packet, context, instance_key_sha
+            ),
         )
         bound_ack = _wait_ack(
             BOUND_ACK, packet, status="INSTANCE_BOUND_DEADMAN_ARMED"
@@ -1065,18 +1441,15 @@ def launch(capsule: dict[str, Any], packet: dict[str, Any]) -> dict[str, Any]:
                 science_state=science_state, canonical_state=state,
                 start_commit_classification=start_classification,
             )
-            destroy_reference = cleanup.get("destroy_request_reference")
+            destroy_body = cleanup.get("destroy_request_body")
             if (
-                isinstance(destroy_reference, dict)
+                isinstance(destroy_body, dict)
                 and state["science_state"] == state_module.SCIENCE_DISABLED
             ):
-                state, state_receipt = _advance_state(
-                    packet, state, state_receipt, "CLEANUP_DESTROYING",
-                    science_state=state_module.SCIENCE_DISABLED,
-                    instance_id=created_instance,
-                    start_commit_classification=start_classification,
-                    destroy_request=destroy_reference,
-                    destroy_gate="PRE_SCIENCE_ZERO_BODY_DURABILITY",
+                state, state_receipt = _cas_cleanup_destroying(
+                    packet, state, state_receipt,
+                    cleanup["cleanup_storage"]["body"],
+                    cleanup["cleanup_storage"],
                 )
             elif state["phase"] not in {
                 "CLEANUP_STOPPING", "CLEANUP_DESTROYING", *state_module.TERMINAL_PHASES
@@ -1096,7 +1469,7 @@ def configure_from_source_location() -> dict[str, Any] | None:
     global CONTROL_VAST_KEY, CONTROL_AWS_CONFIG, CONTROL_AWS_CREDENTIALS
     global CONTROL_RUNTIME_RECEIPT, ARM_ACK, BOUND_ACK, TRANSACTION, CAPSULE_PATH
     global PACKET_PATH, STATE_RECEIPT, MECHANICAL_DEADMAN_ARGV
-    global MECHANICAL_ROOT_CONTRACT, MECHANICAL_WORKER_ROOT, MECHANICAL_ENTRY_CONTRACT
+    global MECHANICAL_ROOT_CONTRACT, MECHANICAL_WORKER_ROOT
     discovered = mechanical_rebase.control_contract_from_source(Path(__file__))
     if discovered is None:
         return None
@@ -1124,19 +1497,6 @@ def configure_from_source_location() -> dict[str, Any] | None:
     ]
     MECHANICAL_ROOT_CONTRACT = contract_path.resolve()
     MECHANICAL_WORKER_ROOT = root / ".pg1-fake-services/worker"
-    try:
-        service = json.loads(
-            _secure(root / ".pg1-fake-services/service.json", mode=0o600)
-        )
-    except json.JSONDecodeError as error:
-        raise LaunchGatewayError("mechanical service contract unreadable") from error
-    entry_path = Path(str(service.get("mechanical_entry_contract_path", "")))
-    if (
-        not entry_path.is_absolute()
-        or root not in entry_path.resolve().parents
-    ):
-        raise LaunchGatewayError("mechanical entry contract path changed")
-    MECHANICAL_ENTRY_CONTRACT = _load_fixed(entry_path)
     return contract
 
 

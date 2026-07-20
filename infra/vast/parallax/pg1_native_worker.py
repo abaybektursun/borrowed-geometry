@@ -419,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--capsule-preflight", action="store_true")
     mode.add_argument("--execute", action="store_true")
+    mode.add_argument("--mechanical-no-model-proof", action="store_true")
     parser.add_argument("--capsule", type=Path, required=True)
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--authorization-receipt", type=Path)
@@ -430,7 +431,8 @@ def main(argv: list[str] | None = None) -> int:
             "run/parallax/pg1-execution-capsule.json"
         )
         if (
-            not args.capsule_preflight or args.execute
+            not args.mechanical_no_model_proof
+            or args.capsule_preflight or args.execute
             or args.capsule != expected_capsule
             or args.staged_root != Path(str(mechanical.get("bootstrap_root", "")))
             or args.authorization is not None or args.authorization_receipt is not None
@@ -439,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
         return _mechanical_execution(
             mechanical, [str(Path(__file__).resolve()), *raw_argv]
         )
+    if args.mechanical_no_model_proof:
+        raise CapsuleError("mechanical no-model proof is unavailable in production")
     from .pg1_native_backend import ProductionStopper
     from .pg1_native_provider import load_stop_context
 

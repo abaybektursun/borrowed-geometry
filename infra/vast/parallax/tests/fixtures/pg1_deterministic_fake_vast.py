@@ -21,7 +21,6 @@ def _root() -> Path:
 
 
 ROOT = _root(); STATE = ROOT / "vast-state.json"; LOCK = ROOT / "vast.lock"
-SERVICE = ROOT / "service.json"
 
 
 def _load() -> dict[str, Any]:
@@ -70,8 +69,7 @@ def main() -> int:
         if sys.argv[1] == "copy":
             source = Path(sys.argv[2]); instance, target_text = sys.argv[3].split(":", 1)
             if instance not in state["instances"]: return 2
-            service = json.loads(SERVICE.read_text(encoding="utf-8"))
-            worker = Path(service["worker_root"])
+            worker = ROOT / "worker"
             target = worker / Path(target_text).relative_to("/")
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target); return 0
