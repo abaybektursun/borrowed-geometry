@@ -95,6 +95,7 @@ def execute(
 ) -> dict[str, Any]:
     from .pg1_native_authority import ProductionAuthorizationStore
     from .pg1_native_cell import run
+    from .pg1_native_hydration import verify_runtime_hydration
 
     validate_consumer(capsule, "job", Path(__file__).resolve())
     validate_execution_authorization(authorization, capsule)
@@ -108,6 +109,7 @@ def execute(
     if raw_terminal_path.exists():
         raise CapsuleError("native job refuses to overwrite raw terminal")
     _materialize_tokenizer_evidence(capsule)
+    hydration = verify_runtime_hydration(capsule=capsule)
     control = run(
         capsule=capsule,
         authorization=authorization,
@@ -126,6 +128,7 @@ def execute(
         "status": "GREEN_NATIVE_RAW_TERMINAL_READY",
         "run_id": attempt_id,
         "control": control,
+        "runtime_hydration": hydration,
         "artifact_manifest": {
             "run_id": attempt_id,
             "control_path": str(output_dir / "interface-control.json"),

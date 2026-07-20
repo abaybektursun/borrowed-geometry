@@ -19,13 +19,17 @@ from infra.vast.parallax import pg1_native_cell as cell
 from infra.vast.parallax import pg1_native_controller as controller
 from infra.vast.parallax import pg1_native_critic as critic
 from infra.vast.parallax import pg1_native_job as job
+from infra.vast.parallax import pg1_native_launcher as launcher
 from infra.vast.parallax import pg1_native_overlay_stage as overlay
 from infra.vast.parallax import pg1_native_source_gate as source_gate
 from infra.vast.parallax import pg1_native_worker as worker
 from infra.vast.parallax import pg1_science_ast_guard as science_guard
 from infra.vast.parallax.pg1_execution_capsule import CapsuleError
 from infra.vast.parallax.pg1_native_authority import ProductionAuthorizationStore
-from infra.vast.parallax.pg1_native_rehearsal import DeterministicAuthorizationStore
+from infra.vast.parallax.pg1_native_rehearsal import (
+    DeterministicAuthorizationStore,
+    compile_mechanical_contract,
+)
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -77,10 +81,17 @@ def _write_capsule(capsule: dict[str, Any], path: Path) -> None:
     path.write_text(json.dumps(capsule, sort_keys=True), encoding="utf-8")
 
 
-def _mechanical_command(capsule: dict[str, Any], capsule_path: Path, root: Path, failure: str) -> list[str]:
+def _mechanical_command(
+    capsule: dict[str, Any],
+    capsule_path: Path,
+    contract_path: Path,
+    root: Path,
+    failure: str,
+) -> list[str]:
     argv = capsule["contract"]["entrypoints"]["mechanical_rehearsal_argv"]
     replacements = {
         str(capsule_module.CAPSULE_RUNTIME_PATH): str(capsule_path),
+        str(capsule_module.MECHANICAL_CONTRACT_RUNTIME_PATH): str(contract_path),
         "${REHEARSAL_ROOT}": str(root),
         "${FAILURE}": failure,
     }
@@ -93,11 +104,18 @@ def _run_mechanical(
     capsule = _capsule(attempt_id)
     capsule_path = tmp_path / f"{attempt_id}.capsule.json"
     rehearsal_root = tmp_path / f"{attempt_id}.{failure}"
+    contract_path = tmp_path / f"{attempt_id}.mechanical.json"
     _write_capsule(capsule, capsule_path)
+    contract_path.write_text(
+        json.dumps(compile_mechanical_contract(capsule), sort_keys=True),
+        encoding="utf-8",
+    )
     environment = os.environ.copy()
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     completed = subprocess.run(
-        _mechanical_command(capsule, capsule_path, rehearsal_root, failure),
+        _mechanical_command(
+            capsule, capsule_path, contract_path, rehearsal_root, failure
+        ),
         cwd=ROOT,
         env=environment,
         check=False,
@@ -132,6 +150,27 @@ def test_arbitrary_attempts_traverse_exactly_seven_native_owners(
     assert result["h100_authority"] is False
 
 
+def test_preflight_graph_opens_no_protected_model_data_or_archive_body(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("preflight-zero-body-reads")
+    original = Path.open
+
+    def guarded(path: Path, *args: Any, **kwargs: Any):
+        resolved = path.resolve()
+        text = str(resolved)
+        if (
+            "/data/" in text
+            or "/models--" in text
+            or resolved.suffix in {".safetensors", ".bin", ".jpg", ".jpeg", ".png"}
+        ):
+            raise AssertionError(f"preflight attempted protected body read: {resolved}")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", guarded)
+    assert _graph(capsule)["call_trace"] == list(capsule_module.CONSUMER_ORDER)
+
+
 def test_legacy_hash_bound_modules_remain_exact_8bba643_bytes() -> None:
     for relative in LEGACY_RESTORED:
         baseline = subprocess.run(
@@ -158,10 +197,17 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
     assert "--execute" in consumers["critic"]["execution_argv"]
     assert consumers["source_gate"]["execution_argv"] == consumers["source_gate"]["preflight_argv"]
     assert consumers["overlay_stage"]["execution_argv"] == consumers["overlay_stage"]["preflight_argv"]
+    assert capsule["contract"]["entrypoints"]["production_argv"] == [
+        "python3", "-m", "infra.vast.parallax.pg1_native_launcher",
+        "--execute", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
+    ]
+    assert launcher.dispatch_command(capsule) == capsule["contract"]["entrypoints"][
+        "normal_controller_argv"
+    ]
     controller_source = inspect.getsource(controller.execute)
     for fixed_call in (
         "ProductionAuthorizationStore",
-        "ProductionBackend",
+        "ProductionStopper",
         "capsule_preflight_graph",
         "execute_job",
         "finalize_attempt",
@@ -251,61 +297,124 @@ def test_every_bound_science_input_and_path_tamper_fails(field: str, value: str)
 def test_production_authority_commands_are_fixed_conditional_s3_operations(tmp_path: Path) -> None:
     capsule = _capsule()
     authorization = ProductionAuthorizationStore.build_authorization(
-        capsule, authorization_id="operator-issued-73", instance_id=730001
+        capsule, instance_id=730001
     )
-    issue = ProductionAuthorizationStore.issue_command(capsule, tmp_path / "body")
+    data = capsule_module.canonical_bytes(authorization)
+    issue = ProductionAuthorizationStore.issue_command(
+        capsule, tmp_path / "body", data
+    )
     consume = ProductionAuthorizationStore.consume_command(
-        capsule, authorization, tmp_path / "marker"
+        capsule, authorization, tmp_path / "marker", b"marker"
     )
     load = ProductionAuthorizationStore.load_command(capsule, tmp_path / "target")
     owner = ProductionAuthorizationStore.owner_consume_command(
-        capsule, authorization, "critic", tmp_path / "owner-marker"
+        capsule, authorization, "critic", tmp_path / "owner-marker", b"owner"
     )
     verify = ProductionAuthorizationStore.verify_consume_command(
-        ProductionAuthorizationStore.consumed_key(capsule, authorization), "version-7"
+        ProductionAuthorizationStore.consumed_key(capsule, authorization),
+        "version-7",
+        tmp_path / "verified-marker",
     )
     for command in (issue, consume, load, owner, verify):
-        assert command[:4] == ["s3api", command[1], "--bucket", capsule_module.AUTHORIZATION_BUCKET]
+        assert command[:5] == [
+            "aws", "--profile", "fuelos", "--region", "us-east-1"
+        ]
+        assert command[5] == "s3api"
+        assert command[command.index("--bucket") + 1] == capsule_module.AUTHORIZATION_BUCKET
         assert capsule_module.AUTHORIZATION_PREFIX in command[command.index("--key") + 1]
         assert command[command.index("--expected-bucket-owner") + 1] == capsule_module.EXPECTED_BUCKET_OWNER
-    assert issue[-2:] == ["--if-none-match", "*"]
-    assert consume[-2:] == ["--if-none-match", "*"]
+    assert issue[issue.index("--if-none-match") + 1] == "*"
+    assert consume[consume.index("--if-none-match") + 1] == "*"
     assert "--if-none-match" not in load
-    assert owner[-2:] == ["--if-none-match", "*"]
+    assert owner[owner.index("--if-none-match") + 1] == "*"
     assert "--if-none-match" not in verify
+    for command in (issue, consume, owner):
+        for flag in (
+            "--checksum-algorithm", "--checksum-sha256", "--content-length",
+            "--content-type", "--server-side-encryption", "--metadata",
+        ):
+            assert flag in command
     assert authorization["contract"]["issuer"] == capsule_module.PRODUCTION_AUTHORIZATION_ISSUER
-    assert authorization["contract"]["store_uri"].startswith("s3://")
+    assert authorization["contract"]["authorization_id"] == capsule_module.production_authorization_id(capsule)
+    assert authorization["contract"]["issued_key"] == capsule_module.production_issued_key(capsule)
 
 
-def test_production_backend_commands_are_fixed_s3_stop_and_destroy() -> None:
+def test_production_backend_commands_are_fixed_s3_stop_and_destroy(tmp_path: Path) -> None:
     capsule = _capsule()
     backend = backend_module.ProductionBackend(capsule=capsule, instance_id=771991)
-    upload = backend.upload_command(Path("/workspace/parallax/terminal.json"), capsule["contract"]["attempt_identity"]["terminal_key"])
-    verify = backend.verify_command(capsule["contract"]["attempt_identity"]["terminal_key"], "version-7")
-    assert upload[:5] == ["aws", "s3api", "put-object", "--bucket", capsule_module.AUTHORIZATION_BUCKET]
-    assert verify[:5] == ["aws", "s3api", "head-object", "--bucket", capsule_module.AUTHORIZATION_BUCKET]
-    assert backend.stop_command() == ["vastai", "stop", "instance", "771991", "--raw"]
-    assert backend.destroy_command() == ["vastai", "destroy", "instance", "771991", "--raw"]
+    source = tmp_path / "terminal.json"
+    source.write_text('{"status":"tiny"}\n', encoding="utf-8")
+    key = capsule["contract"]["attempt_identity"]["terminal_key"]
+    upload = backend.upload_command(
+        kind="raw_terminal", source_path=source, object_key=key
+    )
+    verify = backend.download_command(key, "version-7", tmp_path / "download")
+    for command in (upload, verify):
+        assert command[:5] == [
+            "aws", "--profile", "fuelos", "--region", "us-east-1"
+        ]
+        assert command[5] == "s3api"
+        assert command[command.index("--bucket") + 1] == capsule_module.AUTHORIZATION_BUCKET
+    for flag in (
+        "--if-none-match", "--checksum-sha256", "--content-length",
+        "--content-type", "--server-side-encryption", "--metadata",
+    ):
+        assert flag in upload
+    assert "--version-id" in verify and "--checksum-mode" in verify
+    assert backend.stop_command("scoped-key") == [
+        "vastai", "stop", "instance", "771991", "--api-key", "scoped-key", "--raw"
+    ]
+    assert backend.destroy_command("scoped-key") == [
+        "vastai", "destroy", "instance", "771991", "--api-key", "scoped-key", "--raw"
+    ]
+
+
+def test_production_runtime_and_stopper_commands_are_fully_pinned(tmp_path: Path) -> None:
+    capsule = _capsule()
+    runtime = capsule["contract"]["production_runtime"]
+    assert runtime["aws"] == {
+        "executable": "aws", "profile": "fuelos", "region": "us-east-1",
+        "version": "aws-cli/2.33.2",
+    }
+    assert runtime["vast"]["version"] == "0.5.0"
+    assert runtime["vast"]["api_key_path"] == str(capsule_module.VAST_API_KEY_PATH)
+    assert launcher.aws_version_command() == [
+        "aws", "--profile", "fuelos", "--region", "us-east-1", "--version"
+    ]
+    stopper = backend_module.ProductionStopper(capsule=capsule)
+    stopper.bind_instance(441122)
+    assert stopper.primary_command("scoped-key") == [
+        "vastai", "stop", "instance", "441122", "--api-key", "scoped-key", "--raw"
+    ]
+    marker = b'{"tiny":"guardian"}'
+    fallback = stopper.fallback_command(tmp_path / "guardian.json", marker)
+    assert fallback[:5] == [
+        "aws", "--profile", "fuelos", "--region", "us-east-1"
+    ]
+    assert fallback[fallback.index("--key") + 1] == stopper.guardian_key()
+    assert "--if-none-match" in fallback and "--checksum-sha256" in fallback
 
 
 def test_deterministic_authorization_rejects_second_consume(tmp_path: Path) -> None:
     capsule = _capsule()
+    mechanical = compile_mechanical_contract(capsule)
     store = DeterministicAuthorizationStore(tmp_path / "authority")
-    authorization = store.issue(capsule)
-    receipt = store.consume(capsule, authorization)
-    assert receipt["status"] == "CONSUMED_EXACTLY_ONCE"
+    authorization = store.issue(capsule, mechanical)
+    receipt = store.consume(capsule, mechanical, authorization)
+    assert receipt["status"] == "MECHANICAL_CONSUMED_EXACTLY_ONCE"
     with pytest.raises(FileExistsError):
-        store.consume(capsule, authorization)
+        store.consume(capsule, mechanical, authorization)
 
 
 def test_deterministic_authorization_atomic_race_has_exactly_one_winner(tmp_path: Path) -> None:
     capsule = _capsule(ATTEMPT_IDS[1])
+    mechanical = compile_mechanical_contract(capsule)
     store = DeterministicAuthorizationStore(tmp_path / "authority")
-    authorization = store.issue(capsule)
+    authorization = store.issue(capsule, mechanical)
 
     def consume() -> str:
         try:
-            store.consume(capsule, authorization)
+            store.consume(capsule, mechanical, authorization)
             return "consumed"
         except FileExistsError:
             return "replay-rejected"
@@ -331,14 +440,64 @@ def test_forged_or_unbound_authorization_is_rejected(
     field: str, value: Any, tmp_path: Path
 ) -> None:
     capsule = _capsule()
-    store = DeterministicAuthorizationStore(tmp_path / field)
-    authorization = store.issue(capsule)
+    authorization = ProductionAuthorizationStore.build_authorization(
+        capsule, instance_id=778899
+    )
     authorization["contract"][field] = value
     authorization["content_address"]["digest"] = capsule_module.content_sha256(
         authorization["contract"]
     )
     with pytest.raises(CapsuleError):
         capsule_module.validate_execution_authorization(authorization, capsule)
+
+
+def test_production_validator_rejects_mechanical_authority_and_arbitrary_keys(
+    tmp_path: Path,
+) -> None:
+    capsule = _capsule()
+    mechanical = compile_mechanical_contract(capsule)
+    rehearsal = DeterministicAuthorizationStore(tmp_path / "authority").issue(
+        capsule, mechanical
+    )
+    with pytest.raises(CapsuleError):
+        capsule_module.validate_execution_authorization(rehearsal, capsule)
+    authorization = ProductionAuthorizationStore.build_authorization(
+        capsule, instance_id=778899
+    )
+    authorization["contract"]["issued_key"] = "caller/chosen.json"
+    authorization["content_address"]["digest"] = capsule_module.content_sha256(
+        authorization["contract"]
+    )
+    with pytest.raises(CapsuleError):
+        capsule_module.validate_execution_authorization(authorization, capsule)
+
+    authorization = ProductionAuthorizationStore.build_authorization(
+        capsule, instance_id=778899
+    )
+    marker = capsule_module.production_consumption_marker(capsule, authorization)
+    receipt = {
+        "schema": capsule_module.AUTHORIZATION_RECEIPT_SCHEMA,
+        "status": "CONSUMED_EXACTLY_ONCE",
+        "authorization_sha256": authorization["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "source_run_id": capsule["contract"]["source_identity"]["source_run_id"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "one_shot_consumed": True,
+        "h100_authority": True,
+        "issuer": authorization["contract"]["issuer"],
+        "issuer_backend": authorization["contract"]["issuer_backend"],
+        "issuer_account": authorization["contract"]["issuer_account"],
+        "store_uri": authorization["contract"]["store_uri"],
+        "consume_key": "unrelated/caller-selected-object.json",
+        "consume_version_id": "version-1",
+        "consume_etag": "etag-1",
+        "consume_checksum_sha256": "checksum-1",
+        "consume_marker_sha256": capsule_module.content_sha256(marker),
+    }
+    with pytest.raises(CapsuleError):
+        capsule_module.validate_authorization_receipt(
+            receipt, authorization, capsule
+        )
 
 
 @pytest.mark.parametrize("attempt_id", ATTEMPT_IDS)
@@ -351,17 +510,23 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
     assert result["owner_trace"] == list(capsule_module.CONSUMER_ORDER)
     assert result["attempt_run_id"] == attempt_id
     for field in (
-        "external_commands", "archive_body_reads", "model_body_reads",
-        "data_body_reads", "confirmation_items_read", "ml_imports",
+        "external_commands", "archive_body_reads",
+        "confirmation_items_read", "ml_imports",
         "h100_instances_created",
     ):
         assert result[field] == 0
     events = [json.loads(line)["event"] for line in (root / "events.jsonl").read_text().splitlines()]
-    assert events[-1] == "destroy_instance_after_verified_durability"
+    assert events[-1] == "destroy_after_exact_downloaded_durability"
 
 
 @pytest.mark.parametrize(
-    "failure", ("terminal_upload", "critic_execution", "audit_upload", "verification")
+    "failure",
+    (
+        "pre_setup", "model_body_mismatch", "tokenizer_asset_mismatch",
+        "task_manifest_mismatch", "task_image_mismatch", "terminal_upload",
+        "critic_execution", "audit_upload", "verification",
+        "primary_stop_failure", "fallback_stop_failure",
+    ),
 )
 def test_each_lifecycle_failure_stops_and_preserves_without_destroy(
     failure: str, tmp_path: Path
@@ -371,16 +536,22 @@ def test_each_lifecycle_failure_stops_and_preserves_without_destroy(
     )
     assert completed.returncode != 0
     result = json.loads((root / "rehearsal-result.json").read_text())
-    assert result["status"] == "FAILED_STOPPED_SCRATCH_PRESERVED"
-    assert result["stop_invoked"] is True
+    assert result["status"] == "FAILED_STOPPED_OR_EXHAUSTED_SCRATCH_PRESERVED"
     assert result["destroy_invoked"] is False
-    assert result["scratch_preserved"] is True
+    assert result["failure_pointer_preserved"] is True
     assert result["external_commands"] == result["h100_instances_created"] == 0
-    assert (root / "scratch" / "terminal.json").is_file()
-    assert (root / "scratch" / "scratch-pointer.json").is_file()
+    assert (root / "scratch" / "failure-stop-pointer.json").is_file()
     events = [json.loads(line)["event"] for line in (root / "events.jsonl").read_text().splitlines()]
-    assert events[-1] == "stop_instance_preserve_scratch"
-    assert "destroy_instance_after_verified_durability" not in events
+    if failure == "fallback_stop_failure":
+        assert result["stop_error"] == "CapsuleError"
+        assert events[-1] == "fallback_stop_failed"
+    elif failure == "primary_stop_failure":
+        assert result["stop"]["status"] == "FALLBACK_STOP_REQUEST_ACCEPTED"
+        assert events[-1] == "fallback_stop_accepted"
+    else:
+        assert result["stop"]["status"] == "PRIMARY_STOP_ACCEPTED"
+        assert events[-1] == "primary_stop_accepted"
+    assert "destroy_after_exact_downloaded_durability" not in events
 
 
 def test_success_order_is_terminal_and_scratch_then_critic_audit_then_destroy(tmp_path: Path) -> None:
@@ -390,21 +561,27 @@ def test_success_order_is_terminal_and_scratch_then_critic_audit_then_destroy(tm
     assert completed.returncode == 0, completed.stderr
     events = [json.loads(line)["event"] for line in (root / "events.jsonl").read_text().splitlines()]
     required = (
-        "raw_terminal_durable", "raw_terminal_verified",
-        "scratch_pointer_durable", "scratch_pointer_verified",
+        "runtime_hydration_verified_before_science",
+        "raw_terminal_durable", "raw_terminal_downloaded_verified",
+        "scratch_pointer_durable", "scratch_pointer_downloaded_verified",
         "critic_execution_started", "independent_critic_complete",
-        "critic_audit_durable", "critic_audit_verified",
-        "destroy_instance_after_verified_durability",
+        "critic_audit_durable", "critic_audit_downloaded_verified",
+        "destroy_after_exact_downloaded_durability",
     )
     assert [events.index(event) for event in required] == sorted(events.index(event) for event in required)
-    assert "stop_instance_preserve_scratch" not in events
+    assert "failure_pointer_preserved" not in events
 
 
-def test_capsule_alone_cannot_reach_native_job_cell_worker_or_critic() -> None:
-    capsule = _capsule()
+def test_production_owners_validate_authority_before_science_and_worker_is_stop_wrapped() -> None:
     for function in (job.execute, cell.run, worker.finalize_attempt, critic.run):
-        with pytest.raises((CapsuleError, TypeError, AttributeError)):
-            function(capsule=capsule, authorization=None, authorization_receipt=None)
+        source = inspect.getsource(function)
+        assert "validate_execution_authorization" in source
+        assert "validate_authorization_receipt" in source
+    worker_source = inspect.getsource(worker.finalize_attempt)
+    assert "ProductionStopper" in worker_source
+    assert "stopper.stop_preserve_scratch" in worker_source
+    assert worker_source.index("ProductionStopper") < worker_source.index("validate_consumer")
+    assert worker_source.index("failure=type(error).__name__") > worker_source.index("except Exception")
 
 
 def test_wrong_capsule_and_wrong_runtime_bytes_fail() -> None:
@@ -430,7 +607,7 @@ def test_scientific_ast_and_fixed_native_call_trace_match_8bba643() -> None:
     assert native["scientific_slice_sha256"] == baseline["files"][str(science_guard.CELL_PATH)]["protected_slices"]["run_from_lineage_rows"]
     assert native["controller_call_trace"] == [
         "load_issued", "consume", "capsule_preflight_graph", "execute_job",
-        "stop_preserve_scratch", "finalize_attempt",
+        "finalize_attempt", "stop_preserve_scratch",
     ]
     assert native["worker_call_trace"][-2:] == ["request_destroy", "stop_preserve_scratch"]
 

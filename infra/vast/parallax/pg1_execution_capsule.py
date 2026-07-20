@@ -19,18 +19,30 @@ from .artifacts import atomic_json, sha256_file
 
 CAPSULE_SCHEMA = "pg1-equal-token-native-execution-capsule/v3"
 CAPSULE_STATUS = "COMPILED_V3_AUTHORITY_FREE_EXECUTION_CONTRACT"
-AUTHORIZATION_SCHEMA = "pg1-native-execution-authorization/v1"
+AUTHORIZATION_SCHEMA = "pg1-native-production-execution-authorization/v2"
 AUTHORIZATION_STATUS = "AUTHORIZED_ONE_SHOT_EXECUTION"
-AUTHORIZATION_RECEIPT_SCHEMA = "pg1-native-execution-authorization-receipt/v1"
+AUTHORIZATION_RECEIPT_SCHEMA = "pg1-native-production-authorization-receipt/v2"
 PRODUCTION_AUTHORIZATION_ISSUER = "PG1_PRODUCTION_S3_CONDITIONAL_STORE_V1"
-REHEARSAL_AUTHORIZATION_ISSUER = "PG1_DETERMINISTIC_REHEARSAL_STORE_V1"
 AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
 AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
 EXPECTED_BUCKET_OWNER = "769063704696"
+AWS_PROFILE = "fuelos"
+AWS_REGION = "us-east-1"
+AWS_CLI_VERSION = "aws-cli/2.33.2"
+VAST_CLI_VERSION = "0.5.0"
+VAST_COMMAND_SCHEMA = "vastai-cli/0.5.0-stop-destroy-raw"
+VAST_API_KEY_PATH = Path("/run/secrets/pg1-native-vast-api-key")
+RUNTIME_IMAGE = (
+    "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:"
+    "f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+)
 SOURCE_RUN_ID = "parallax-pg1-primary-interface-s3-v1"
 BASELINE_COMMIT = "8bba643"
 STAGED_ROOT = Path("/workspace/parallax/source")
 CAPSULE_RUNTIME_PATH = Path("/run/parallax/pg1-execution-capsule.json")
+MECHANICAL_CONTRACT_RUNTIME_PATH = Path(
+    "/run/parallax/pg1-mechanical-rehearsal-contract.json"
+)
 AUTHORIZATION_RUNTIME_PATH = Path("/run/parallax/pg1-execution-authorization.json")
 AUTHORIZATION_RECEIPT_RUNTIME_PATH = Path(
     "/run/parallax/pg1-execution-authorization-receipt.json"
@@ -81,6 +93,8 @@ REGISTERED_CRITIC_PATH = Path(
 AUTHORITY_PATH = Path("infra/vast/parallax/pg1_native_authority.py")
 BACKEND_PATH = Path("infra/vast/parallax/pg1_native_backend.py")
 REHEARSAL_PATH = Path("infra/vast/parallax/pg1_native_rehearsal.py")
+LAUNCHER_PATH = Path("infra/vast/parallax/pg1_native_launcher.py")
+HYDRATION_PATH = Path("infra/vast/parallax/pg1_native_hydration.py")
 
 NATIVE_BINDINGS = (
     (
@@ -135,6 +149,8 @@ RUNTIME_PATHS = (
     AUTHORITY_PATH,
     BACKEND_PATH,
     REHEARSAL_PATH,
+    LAUNCHER_PATH,
+    HYDRATION_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -144,6 +160,7 @@ PHASE_ORDER = (
     "ONE_SHOT_EXECUTION_AUTHORIZATION_CONSUMED",
     "PROCESSOR_HYDRATION",
     "WEIGHT_HYDRATION",
+    "RUNTIME_HYDRATION_VERIFIED",
     "SCIENCE_STARTED",
     "RAW_TERMINAL_DURABLE",
     "SCRATCH_POINTER_DURABLE",
@@ -195,6 +212,43 @@ def canonical_bytes(value: Any) -> bytes:
 
 def content_sha256(value: Any) -> str:
     return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+def production_authorization_id(capsule: dict[str, Any]) -> str:
+    return (
+        "pg1-native-production:"
+        f"{capsule['content_address']['digest']}:"
+        f"{capsule['contract']['attempt_identity']['attempt_run_id']}"
+    )
+
+
+def production_issued_key(capsule: dict[str, Any]) -> str:
+    return (
+        f"{AUTHORIZATION_PREFIX}/issued/{capsule['content_address']['digest']}/"
+        f"{capsule['contract']['attempt_identity']['attempt_run_id']}.json"
+    )
+
+
+def production_consumed_key(
+    capsule: dict[str, Any], authorization: dict[str, Any]
+) -> str:
+    return (
+        f"{AUTHORIZATION_PREFIX}/consumed/{capsule['content_address']['digest']}/"
+        f"{capsule['contract']['attempt_identity']['attempt_run_id']}/"
+        f"{authorization['content_address']['digest']}.json"
+    )
+
+
+def production_consumption_marker(
+    capsule: dict[str, Any], authorization: dict[str, Any]
+) -> dict[str, Any]:
+    return {
+        "schema": "pg1-native-production-consumption-marker/v2",
+        "authorization_sha256": authorization["content_address"]["digest"],
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "issued_key": production_issued_key(capsule),
+    }
 
 
 def addressed(contract: dict[str, Any]) -> dict[str, Any]:
@@ -322,15 +376,27 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
     return argv
 
 
-def controller_rehearsal_argv(contract: dict[str, Any]) -> list[str]:
-    module, _ = _binding("controller")
+def production_argv(contract: dict[str, Any]) -> list[str]:
     return [
         "python3",
         "-m",
-        module,
+        "infra.vast.parallax.pg1_native_launcher",
+        "--execute",
+        "--capsule",
+        str(CAPSULE_RUNTIME_PATH),
+    ]
+
+
+def mechanical_rehearsal_argv(contract: dict[str, Any]) -> list[str]:
+    return [
+        "python3",
+        "-m",
+        "infra.vast.parallax.pg1_native_rehearsal",
         "--mechanical-rehearsal",
         "--capsule",
         str(CAPSULE_RUNTIME_PATH),
+        "--contract",
+        str(MECHANICAL_CONTRACT_RUNTIME_PATH),
         "--rehearsal-root",
         "${REHEARSAL_ROOT}",
         "--failure",
@@ -352,6 +418,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "authorization_boundary",
         "science_inputs",
         "canonical_paths",
+        "production_runtime",
         "entrypoints",
     } or contract.get("capsule_schema") != CAPSULE_SCHEMA:
         raise CapsuleError("canonical v3 contract field set changed")
@@ -451,6 +518,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "raw_terminal": "/workspace/parallax/terminal.json",
         "critic_output": "/workspace/parallax/independent-critic.json",
         "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
+        "failure_pointer": "/workspace/parallax/failure-stop-pointer.json",
+        "hydration_evidence": "/workspace/parallax/runtime-hydration.json",
     }
     if contract.get("canonical_paths") != expected_paths:
         raise CapsuleError("canonical native path set changed")
@@ -512,9 +581,38 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "h100_authority": False,
     }:
         raise CapsuleError("capsule authorization boundary changed")
+    if contract.get("production_runtime") != {
+        "image": RUNTIME_IMAGE,
+        "aws": {
+            "executable": "aws",
+            "version": AWS_CLI_VERSION,
+            "profile": AWS_PROFILE,
+            "region": AWS_REGION,
+        },
+        "vast": {
+            "executable": "vastai",
+            "version": VAST_CLI_VERSION,
+            "command_schema": VAST_COMMAND_SCHEMA,
+            "api_key_path": str(VAST_API_KEY_PATH),
+        },
+        "authority": {
+            "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
+            "bucket": AUTHORIZATION_BUCKET,
+            "prefix": AUTHORIZATION_PREFIX,
+            "expected_account": EXPECTED_BUCKET_OWNER,
+        },
+        "stop": {
+            "primary_attempts": 1,
+            "fallback_attempts": 1,
+            "fallback": "S3_CONDITIONAL_GUARDIAN_REQUEST_V1",
+        },
+    }:
+        raise CapsuleError("production runtime identity changed")
     if contract.get("entrypoints") != {
+        "production_argv": production_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
-        "mechanical_rehearsal_argv": controller_rehearsal_argv(contract),
+        "mechanical_rehearsal_argv": mechanical_rehearsal_argv(contract),
+        "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
@@ -579,7 +677,7 @@ def validate_execution_authorization(
         raise CapsuleError("execution authorization envelope changed")
     contract = authorization.get("contract")
     if (
-        authorization.get("schema_version") != 1
+        authorization.get("schema_version") != 2
         or authorization.get("status") != AUTHORIZATION_STATUS
         or not isinstance(contract, dict)
         or authorization.get("content_address")
@@ -594,15 +692,17 @@ def validate_execution_authorization(
             "one_shot",
             "h100_authority",
             "issuer",
+            "issuer_backend",
+            "issuer_account",
             "store_uri",
+            "issued_key",
             "instance_id",
         }
     ):
         raise CapsuleError("execution authorization schema or address changed")
     capsule_contract = capsule["contract"]
     if (
-        not isinstance(contract.get("authorization_id"), str)
-        or not contract["authorization_id"]
+        contract.get("authorization_id") != production_authorization_id(capsule)
         or contract.get("capsule_sha256") != capsule["content_address"]["digest"]
         or contract.get("source_run_id")
         != capsule_contract["source_identity"]["source_run_id"]
@@ -611,13 +711,12 @@ def validate_execution_authorization(
         or contract.get("scope") != "PG1_NATIVE_ONE_SHOT_EXECUTION"
         or contract.get("one_shot") is not True
         or contract.get("h100_authority") is not True
-        or contract.get("issuer")
-        not in {PRODUCTION_AUTHORIZATION_ISSUER, REHEARSAL_AUTHORIZATION_ISSUER}
-        or contract.get("store_uri") != (
-            f"s3://{AUTHORIZATION_BUCKET}/{AUTHORIZATION_PREFIX}"
-            if contract.get("issuer") == PRODUCTION_AUTHORIZATION_ISSUER
-            else "file://PG1_DETERMINISTIC_REHEARSAL_STORE"
-        )
+        or contract.get("issuer") != PRODUCTION_AUTHORIZATION_ISSUER
+        or contract.get("issuer_backend") != "S3_CONDITIONAL_CREATE_ISSUER_V2"
+        or contract.get("issuer_account") != EXPECTED_BUCKET_OWNER
+        or contract.get("store_uri")
+        != f"s3://{AUTHORIZATION_BUCKET}/{AUTHORIZATION_PREFIX}"
+        or contract.get("issued_key") != production_issued_key(capsule)
         or not isinstance(contract.get("instance_id"), int)
         or contract["instance_id"] <= 0
     ):
@@ -641,16 +740,28 @@ def validate_authorization_receipt(
         "one_shot_consumed": True,
         "h100_authority": True,
         "issuer": authorization["contract"]["issuer"],
+        "issuer_backend": authorization["contract"]["issuer_backend"],
+        "issuer_account": authorization["contract"]["issuer_account"],
         "store_uri": authorization["contract"]["store_uri"],
-        "consume_key": receipt.get("consume_key"),
+        "consume_key": production_consumed_key(capsule, authorization),
         "consume_version_id": receipt.get("consume_version_id"),
         "consume_etag": receipt.get("consume_etag"),
+        "consume_checksum_sha256": receipt.get("consume_checksum_sha256"),
+        "consume_marker_sha256": content_sha256(
+            production_consumption_marker(capsule, authorization)
+        ),
     }
     if (
         receipt != expected
         or not all(
             isinstance(receipt.get(field), str) and receipt[field]
-            for field in ("consume_key", "consume_version_id", "consume_etag")
+            for field in (
+                "consume_key",
+                "consume_version_id",
+                "consume_etag",
+                "consume_checksum_sha256",
+                "consume_marker_sha256",
+            )
         )
     ):
         raise CapsuleError("one-shot authorization receipt is absent, wrong, or reused")
@@ -815,6 +926,34 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
             "raw_terminal": "/workspace/parallax/terminal.json",
             "critic_output": "/workspace/parallax/independent-critic.json",
             "scratch_pointer": "/workspace/parallax/scratch-pointer.json",
+            "failure_pointer": "/workspace/parallax/failure-stop-pointer.json",
+            "hydration_evidence": "/workspace/parallax/runtime-hydration.json",
+        },
+        "production_runtime": {
+            "image": RUNTIME_IMAGE,
+            "aws": {
+                "executable": "aws",
+                "version": AWS_CLI_VERSION,
+                "profile": AWS_PROFILE,
+                "region": AWS_REGION,
+            },
+            "vast": {
+                "executable": "vastai",
+                "version": VAST_CLI_VERSION,
+                "command_schema": VAST_COMMAND_SCHEMA,
+                "api_key_path": str(VAST_API_KEY_PATH),
+            },
+            "authority": {
+                "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
+                "bucket": AUTHORIZATION_BUCKET,
+                "prefix": AUTHORIZATION_PREFIX,
+                "expected_account": EXPECTED_BUCKET_OWNER,
+            },
+            "stop": {
+                "primary_attempts": 1,
+                "fallback_attempts": 1,
+                "fallback": "S3_CONDITIONAL_GUARDIAN_REQUEST_V1",
+            },
         },
         "entrypoints": {},
     }
@@ -837,8 +976,10 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
             name, contract
         )
     contract["entrypoints"] = {
+        "production_argv": production_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
-        "mechanical_rehearsal_argv": controller_rehearsal_argv(contract),
+        "mechanical_rehearsal_argv": mechanical_rehearsal_argv(contract),
+        "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"

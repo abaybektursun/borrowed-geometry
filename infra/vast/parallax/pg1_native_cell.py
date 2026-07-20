@@ -314,6 +314,28 @@ def _validate_bound_inputs(capsule: dict[str, Any]) -> None:
         raise CapsuleError("capsule-bound fused model identity changed")
 
 
+def _validate_hydration_evidence(capsule: dict[str, Any]) -> dict[str, Any]:
+    path = Path(capsule["contract"]["canonical_paths"]["hydration_evidence"])
+    if not path.is_file():
+        raise CapsuleError("exact runtime hydration evidence is absent")
+    evidence = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        evidence.get("schema") != "pg1-native-runtime-hydration-evidence/v1"
+        or evidence.get("status")
+        != "GREEN_EXACT_RUNTIME_BODIES_VERIFIED_BEFORE_SCIENCE"
+        or evidence.get("capsule_sha256") != capsule["content_address"]["digest"]
+        or evidence.get("attempt_run_id")
+        != capsule["contract"]["attempt_identity"]["attempt_run_id"]
+        or evidence.get("science_started") is not False
+        or evidence.get("confirmation_items_read") != 0
+        or not evidence.get("model_files")
+        or not evidence.get("task_images")
+        or evidence.get("tokenizer_asset_count", 0) < 3
+    ):
+        raise CapsuleError("exact runtime hydration evidence changed")
+    return evidence
+
+
 def _run_science(
     *,
     capsule: dict[str, Any],
@@ -589,6 +611,7 @@ def run(
         capsule, authorization, authorization_receipt, owner="cell"
     )
     _validate_bound_inputs(capsule)
+    _validate_hydration_evidence(capsule)
     capsule_preflight(
         capsule,
         root=root,

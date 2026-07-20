@@ -216,8 +216,8 @@ def verify_native_equivalence(root: Path, baseline: dict[str, Any]) -> dict[str,
         "consume",
         "capsule_preflight_graph",
         "execute_job",
-        "stop_preserve_scratch",
         "finalize_attempt",
+        "stop_preserve_scratch",
     ]
     if controller_trace != expected_controller:
         raise ScienceAstError("native controller authorization/execution trace changed")

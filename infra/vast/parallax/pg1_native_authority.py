@@ -1,12 +1,9 @@
-"""Fixed production issuer and atomic PG1 one-shot authorization consumer.
-
-The production trust root is a single versioned S3 namespace.  Issuance and
-consumption both use conditional object creation; callers cannot substitute a
-store, issuer, bucket, key prefix, or command runner.
-"""
+"""Canonical production S3 issuer and atomic PG1 authorization consumer."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -18,31 +15,42 @@ from .pg1_execution_capsule import (
     AUTHORIZATION_PREFIX,
     AUTHORIZATION_RECEIPT_SCHEMA,
     AUTHORIZATION_STATUS,
+    AWS_PROFILE,
+    AWS_REGION,
     EXPECTED_BUCKET_OWNER,
     PRODUCTION_AUTHORIZATION_ISSUER,
     CapsuleError,
-    addressed,
+    canonical_bytes,
     content_sha256,
+    production_authorization_id,
+    production_consumed_key,
+    production_consumption_marker,
+    production_issued_key,
+    validate_authorization_receipt,
     validate_execution_authorization,
 )
 
 
+def _checksum(data: bytes) -> str:
+    return base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+
+
+def _aws_prefix() -> list[str]:
+    return ["aws", "--profile", AWS_PROFILE, "--region", AWS_REGION]
+
+
 class ProductionAuthorizationStore:
-    """S3-backed production authority; intentionally has no injectable seams."""
+    """Fixed production trust root; no caller-selected bucket, key, or runner."""
 
     @staticmethod
     def issued_key(capsule: dict[str, Any]) -> str:
-        return f"{AUTHORIZATION_PREFIX}/issued/{capsule['content_address']['digest']}.json"
+        return production_issued_key(capsule)
 
     @staticmethod
     def consumed_key(
         capsule: dict[str, Any], authorization: dict[str, Any]
     ) -> str:
-        return (
-            f"{AUTHORIZATION_PREFIX}/consumed/"
-            f"{capsule['content_address']['digest']}/"
-            f"{authorization['content_address']['digest']}.json"
-        )
+        return production_consumed_key(capsule, authorization)
 
     @classmethod
     def owner_key(
@@ -52,40 +60,83 @@ class ProductionAuthorizationStore:
             raise CapsuleError("unknown production execution owner")
         return f"{cls.consumed_key(capsule, authorization)}/owners/{owner}.json"
 
-    @classmethod
-    def issue_command(cls, capsule: dict[str, Any], body: Path) -> list[str]:
+    @staticmethod
+    def _put_command(
+        *, key: str, body: Path, data: bytes, metadata: dict[str, str]
+    ) -> list[str]:
         return [
-            "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
-            "--key", cls.issued_key(capsule),
-            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER, "--body", str(body),
-            "--content-type", "application/json", "--if-none-match", "*",
+            *_aws_prefix(), "s3api", "put-object",
+            "--bucket", AUTHORIZATION_BUCKET,
+            "--key", key,
+            "--body", str(body),
+            "--if-none-match", "*",
+            "--checksum-algorithm", "SHA256",
+            "--checksum-sha256", _checksum(data),
+            "--content-length", str(len(data)),
+            "--content-type", "application/json",
+            "--server-side-encryption", "AES256",
+            "--metadata", json.dumps(metadata, sort_keys=True, separators=(",", ":")),
+            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
         ]
+
+    @classmethod
+    def issue_command(
+        cls, capsule: dict[str, Any], body: Path, data: bytes
+    ) -> list[str]:
+        return cls._put_command(
+            key=cls.issued_key(capsule),
+            body=body,
+            data=data,
+            metadata={
+                "capsule-sha256": capsule["content_address"]["digest"],
+                "attempt-run-id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+                "object-kind": "production-authorization",
+            },
+        )
 
     @classmethod
     def load_command(cls, capsule: dict[str, Any], target: Path) -> list[str]:
         return [
-            "s3api", "get-object", "--bucket", AUTHORIZATION_BUCKET,
+            *_aws_prefix(), "s3api", "get-object",
+            "--bucket", AUTHORIZATION_BUCKET,
             "--key", cls.issued_key(capsule),
-            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER, str(target),
+            "--checksum-mode", "ENABLED",
+            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            str(target),
         ]
 
     @classmethod
     def consume_command(
-        cls, capsule: dict[str, Any], authorization: dict[str, Any], body: Path
+        cls,
+        capsule: dict[str, Any],
+        authorization: dict[str, Any],
+        body: Path,
+        data: bytes,
     ) -> list[str]:
-        return [
-            "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
-            "--key", cls.consumed_key(capsule, authorization),
-            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER, "--body", str(body),
-            "--content-type", "application/json", "--if-none-match", "*",
-        ]
+        return cls._put_command(
+            key=cls.consumed_key(capsule, authorization),
+            body=body,
+            data=data,
+            metadata={
+                "capsule-sha256": capsule["content_address"]["digest"],
+                "attempt-run-id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+                "authorization-sha256": authorization["content_address"]["digest"],
+                "object-kind": "production-authorization-consumption",
+            },
+        )
 
     @staticmethod
-    def verify_consume_command(consume_key: str, version_id: str) -> list[str]:
+    def verify_consume_command(
+        consume_key: str, version_id: str, target: Path
+    ) -> list[str]:
         return [
-            "s3api", "head-object", "--bucket", AUTHORIZATION_BUCKET,
-            "--key", consume_key, "--version-id", version_id,
+            *_aws_prefix(), "s3api", "get-object",
+            "--bucket", AUTHORIZATION_BUCKET,
+            "--key", consume_key,
+            "--version-id", version_id,
+            "--checksum-mode", "ENABLED",
             "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            str(target),
         ]
 
     @classmethod
@@ -95,22 +146,25 @@ class ProductionAuthorizationStore:
         authorization: dict[str, Any],
         owner: str,
         body: Path,
+        data: bytes,
     ) -> list[str]:
-        return [
-            "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
-            "--key", cls.owner_key(capsule, authorization, owner),
-            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
-            "--body", str(body), "--content-type", "application/json",
-            "--if-none-match", "*",
-        ]
+        return cls._put_command(
+            key=cls.owner_key(capsule, authorization, owner),
+            body=body,
+            data=data,
+            metadata={
+                "capsule-sha256": capsule["content_address"]["digest"],
+                "attempt-run-id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+                "authorization-sha256": authorization["content_address"]["digest"],
+                "execution-owner": owner,
+                "object-kind": "production-owner-consumption",
+            },
+        )
 
     @staticmethod
-    def _aws(*arguments: str) -> dict[str, Any]:
+    def _aws(command: list[str]) -> dict[str, Any]:
         completed = subprocess.run(
-            ["aws", *arguments],
-            check=True,
-            capture_output=True,
-            text=True,
+            command, check=True, capture_output=True, text=True
         )
         value = json.loads(completed.stdout or "{}")
         if not isinstance(value, dict):
@@ -119,13 +173,13 @@ class ProductionAuthorizationStore:
 
     @staticmethod
     def build_authorization(
-        capsule: dict[str, Any], *, authorization_id: str, instance_id: int
+        capsule: dict[str, Any], *, instance_id: int
     ) -> dict[str, Any]:
-        if not authorization_id or instance_id <= 0:
-            raise CapsuleError("production issuer requires explicit authority and instance")
+        if instance_id <= 0:
+            raise CapsuleError("production issuer requires a positive bound instance")
         capsule_contract = capsule["contract"]
         contract = {
-            "authorization_id": authorization_id,
+            "authorization_id": production_authorization_id(capsule),
             "capsule_sha256": capsule["content_address"]["digest"],
             "source_run_id": capsule_contract["source_identity"]["source_run_id"],
             "attempt_run_id": capsule_contract["attempt_identity"]["attempt_run_id"],
@@ -133,72 +187,95 @@ class ProductionAuthorizationStore:
             "one_shot": True,
             "h100_authority": True,
             "issuer": PRODUCTION_AUTHORIZATION_ISSUER,
+            "issuer_backend": "S3_CONDITIONAL_CREATE_ISSUER_V2",
+            "issuer_account": EXPECTED_BUCKET_OWNER,
             "store_uri": f"s3://{AUTHORIZATION_BUCKET}/{AUTHORIZATION_PREFIX}",
+            "issued_key": production_issued_key(capsule),
             "instance_id": instance_id,
         }
         authorization = {
-            "schema_version": 1,
+            "schema_version": 2,
             "status": AUTHORIZATION_STATUS,
             "content_address": {
-                "algorithm": "sha256",
-                "digest": content_sha256(contract),
+                "algorithm": "sha256", "digest": content_sha256(contract)
             },
             "contract": contract,
         }
-        validate_execution_authorization(authorization, capsule)
-        return authorization
+        return validate_execution_authorization(authorization, capsule)
 
-    def issue(
-        self, capsule: dict[str, Any], *, authorization_id: str, instance_id: int
-    ) -> dict[str, Any]:
-        """Atomically issue once. This is an operator path, never a capsule path."""
-
-        authorization = self.build_authorization(
-            capsule, authorization_id=authorization_id, instance_id=instance_id
-        )
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as handle:
-            json.dump(authorization, handle, sort_keys=True, separators=(",", ":"))
-            handle.write("\n")
+    def issue(self, capsule: dict[str, Any], *, instance_id: int) -> dict[str, Any]:
+        authorization = self.build_authorization(capsule, instance_id=instance_id)
+        data = canonical_bytes(authorization)
+        with tempfile.NamedTemporaryFile("wb") as handle:
+            handle.write(data)
             handle.flush()
-            response = self._aws(*self.issue_command(capsule, Path(handle.name)))
-        if not response.get("VersionId") or not response.get("ETag"):
-            raise CapsuleError("production authorization issuance lacks version evidence")
-        return authorization
+            response = self._aws(
+                self.issue_command(capsule, Path(handle.name), data)
+            )
+        fields = {
+            "version_id": str(response.get("VersionId", "")),
+            "etag": str(response.get("ETag", "")),
+            "checksum_sha256": str(response.get("ChecksumSHA256", "")),
+            "server_side_encryption": str(response.get("ServerSideEncryption", "")),
+        }
+        if (
+            not all(fields.values())
+            or fields["checksum_sha256"] != _checksum(data)
+            or fields["server_side_encryption"] != "AES256"
+        ):
+            raise CapsuleError("production issuance lacks exact S3 identity evidence")
+        return {
+            "authorization": authorization,
+            "issuance": {
+                "schema": "pg1-native-production-issuance-receipt/v2",
+                "key": self.issued_key(capsule),
+                **fields,
+            },
+        }
 
     def load_issued(self, capsule: dict[str, Any]) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix="pg1-authority-") as directory:
             target = Path(directory) / "authorization.json"
-            response = self._aws(*self.load_command(capsule, target))
-            if not response.get("VersionId") or not response.get("ETag"):
-                raise CapsuleError("trusted authorization read lacks object identity")
-            authorization = json.loads(target.read_text(encoding="utf-8"))
+            response = self._aws(self.load_command(capsule, target))
+            data = target.read_bytes()
+            authorization = json.loads(data)
         if not isinstance(authorization, dict):
             raise CapsuleError("trusted authorization object is not an object")
-        return validate_execution_authorization(authorization, capsule)
+        validate_execution_authorization(authorization, capsule)
+        if (
+            data != canonical_bytes(authorization)
+            or str(response.get("ChecksumSHA256", "")) != _checksum(data)
+            or str(response.get("ServerSideEncryption", "")) != "AES256"
+            or not response.get("VersionId")
+            or not response.get("ETag")
+        ):
+            raise CapsuleError("canonical authorization read lacks exact S3 evidence")
+        return authorization
 
     def consume(
         self, capsule: dict[str, Any], authorization: dict[str, Any]
     ) -> dict[str, Any]:
         validate_execution_authorization(authorization, capsule)
-        consume_key = self.consumed_key(capsule, authorization)
-        marker = {
-            "schema": "pg1-native-authorization-consumption-marker/v1",
-            "authorization_sha256": authorization["content_address"]["digest"],
-            "capsule_sha256": capsule["content_address"]["digest"],
-        }
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as handle:
-            json.dump(marker, handle, sort_keys=True, separators=(",", ":"))
-            handle.write("\n")
+        marker = production_consumption_marker(capsule, authorization)
+        data = canonical_bytes(marker)
+        with tempfile.NamedTemporaryFile("wb") as handle:
+            handle.write(data)
             handle.flush()
             response = self._aws(
-                *self.consume_command(capsule, authorization, Path(handle.name))
+                self.consume_command(capsule, authorization, Path(handle.name), data)
             )
         version_id = str(response.get("VersionId", ""))
         etag = str(response.get("ETag", ""))
-        if not version_id or not etag:
-            raise CapsuleError("atomic authorization consumption lacks version evidence")
+        checksum = str(response.get("ChecksumSHA256", ""))
+        if (
+            not version_id
+            or not etag
+            or checksum != _checksum(data)
+            or str(response.get("ServerSideEncryption", "")) != "AES256"
+        ):
+            raise CapsuleError("atomic authorization consumption lacks exact S3 evidence")
         contract = authorization["contract"]
-        return {
+        receipt = {
             "schema": AUTHORIZATION_RECEIPT_SCHEMA,
             "status": "CONSUMED_EXACTLY_ONCE",
             "authorization_sha256": authorization["content_address"]["digest"],
@@ -208,11 +285,46 @@ class ProductionAuthorizationStore:
             "one_shot_consumed": True,
             "h100_authority": True,
             "issuer": contract["issuer"],
+            "issuer_backend": contract["issuer_backend"],
+            "issuer_account": contract["issuer_account"],
             "store_uri": contract["store_uri"],
-            "consume_key": consume_key,
+            "consume_key": self.consumed_key(capsule, authorization),
             "consume_version_id": version_id,
             "consume_etag": etag,
+            "consume_checksum_sha256": checksum,
+            "consume_marker_sha256": content_sha256(marker),
         }
+        return validate_authorization_receipt(receipt, authorization, capsule)
+
+    def _verify_consumption(
+        self,
+        capsule: dict[str, Any],
+        authorization: dict[str, Any],
+        receipt: dict[str, Any],
+    ) -> None:
+        validate_authorization_receipt(receipt, authorization, capsule)
+        marker = production_consumption_marker(capsule, authorization)
+        expected_data = canonical_bytes(marker)
+        with tempfile.TemporaryDirectory(prefix="pg1-consume-") as directory:
+            target = Path(directory) / "consumed.json"
+            response = self._aws(
+                self.verify_consume_command(
+                    self.consumed_key(capsule, authorization),
+                    receipt["consume_version_id"],
+                    target,
+                )
+            )
+            observed_data = target.read_bytes()
+        if (
+            observed_data != expected_data
+            or str(response.get("VersionId", "")) != receipt["consume_version_id"]
+            or str(response.get("ETag", "")) != receipt["consume_etag"]
+            or str(response.get("ChecksumSHA256", ""))
+            != receipt["consume_checksum_sha256"]
+            or receipt["consume_checksum_sha256"] != _checksum(expected_data)
+            or str(response.get("ServerSideEncryption", "")) != "AES256"
+        ):
+            raise CapsuleError("canonical consumption marker body or identity changed")
 
     def consume_owner(
         self,
@@ -222,42 +334,34 @@ class ProductionAuthorizationStore:
         *,
         owner: str,
     ) -> dict[str, Any]:
-        """Atomically admit each downstream owner once after trusted consumption."""
-
-        from .pg1_execution_capsule import validate_authorization_receipt
-
-        validate_authorization_receipt(receipt, authorization, capsule)
-        head = self._aws(
-            *self.verify_consume_command(
-                receipt["consume_key"], receipt["consume_version_id"]
-            )
-        )
-        if (
-            str(head.get("VersionId", "")) != receipt["consume_version_id"]
-            or str(head.get("ETag", "")) != receipt["consume_etag"]
-        ):
-            raise CapsuleError("trusted base consumption receipt is absent or changed")
+        self._verify_consumption(capsule, authorization, receipt)
         marker = {
-            "schema": "pg1-native-owner-consumption-marker/v1",
+            "schema": "pg1-native-production-owner-marker/v2",
             "owner": owner,
             "authorization_sha256": authorization["content_address"]["digest"],
             "base_receipt_sha256": content_sha256(receipt),
         }
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as handle:
-            json.dump(marker, handle, sort_keys=True, separators=(",", ":"))
-            handle.write("\n")
+        data = canonical_bytes(marker)
+        with tempfile.NamedTemporaryFile("wb") as handle:
+            handle.write(data)
             handle.flush()
             response = self._aws(
-                *self.owner_consume_command(
-                    capsule, authorization, owner, Path(handle.name)
+                self.owner_consume_command(
+                    capsule, authorization, owner, Path(handle.name), data
                 )
             )
-        if not response.get("VersionId") or not response.get("ETag"):
-            raise CapsuleError(f"{owner} atomic admission lacks version evidence")
+        if (
+            not response.get("VersionId")
+            or not response.get("ETag")
+            or str(response.get("ChecksumSHA256", "")) != _checksum(data)
+            or str(response.get("ServerSideEncryption", "")) != "AES256"
+        ):
+            raise CapsuleError(f"{owner} atomic admission lacks exact S3 evidence")
         return {
             "status": "OWNER_CONSUMED_EXACTLY_ONCE",
             "owner": owner,
             "key": self.owner_key(capsule, authorization, owner),
             "version_id": str(response["VersionId"]),
             "etag": str(response["ETag"]),
+            "checksum_sha256": str(response["ChecksumSHA256"]),
         }

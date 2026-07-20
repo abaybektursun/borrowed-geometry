@@ -144,16 +144,16 @@ def execute(
     *, capsule: dict[str, Any]
 ) -> dict[str, Any]:
     from .pg1_native_authority import ProductionAuthorizationStore
-    from .pg1_native_backend import ProductionBackend
+    from .pg1_native_backend import ProductionStopper
     from .pg1_native_job import execute as execute_job
     from .pg1_native_worker import finalize_attempt
 
-    validate_consumer(capsule, "controller", Path(__file__).resolve())
-    store = ProductionAuthorizationStore()
-    authorization = store.load_issued(capsule)
-    instance_id = authorization["contract"]["instance_id"]
-    backend = ProductionBackend(capsule=capsule, instance_id=instance_id)
+    stopper = ProductionStopper(capsule=capsule)
     try:
+        validate_consumer(capsule, "controller", Path(__file__).resolve())
+        store = ProductionAuthorizationStore()
+        authorization = store.load_issued(capsule)
+        stopper.bind_instance(authorization["contract"]["instance_id"])
         authorization_receipt = store.consume(capsule, authorization)
         materialization_path = Path(
             capsule["contract"]["materialization"]["remote_receipt_path"]
@@ -171,16 +171,14 @@ def execute(
             authorization=authorization,
             authorization_receipt=authorization_receipt,
         )
+        final = finalize_attempt(
+            capsule=capsule,
+            authorization=authorization,
+            authorization_receipt=authorization_receipt,
+        )
     except Exception as error:
-        try:
-            backend.stop_preserve_scratch(failure=type(error).__name__)
-        finally:
-            raise
-    final = finalize_attempt(
-        capsule=capsule,
-        authorization=authorization,
-        authorization_receipt=authorization_receipt,
-    )
+        stopper.stop_preserve_scratch(failure=type(error).__name__)
+        raise
     return {
         "status": final["status"],
         "capsule_sha256": capsule["content_address"]["digest"],
@@ -202,26 +200,13 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--capsule-preflight", action="store_true")
     mode.add_argument("--execute", action="store_true")
-    mode.add_argument("--mechanical-rehearsal", action="store_true")
     parser.add_argument("--capsule", type=Path, required=True)
     parser.add_argument("--staged-root", type=Path)
     parser.add_argument("--materialization-receipt", type=Path)
-    parser.add_argument("--rehearsal-root", type=Path)
-    parser.add_argument(
-        "--failure",
-        choices=("none", "terminal_upload", "critic_execution", "audit_upload", "verification"),
-        default="none",
-    )
     args = parser.parse_args()
     capsule = load_capsule(args.capsule)
     if args.execute:
         result = execute(capsule=capsule)
-    elif args.mechanical_rehearsal:
-        if args.rehearsal_root is None:
-            raise CapsuleError("mechanical rehearsal requires its isolated root")
-        from .pg1_native_rehearsal import run
-
-        result = run(capsule=capsule, rehearsal_root=args.rehearsal_root, failure=args.failure)
     else:
         if args.staged_root is None or args.materialization_receipt is None:
             raise CapsuleError("controller preflight requires staged root and receipt")

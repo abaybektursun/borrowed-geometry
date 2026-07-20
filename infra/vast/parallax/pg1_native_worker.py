@@ -1,4 +1,4 @@
-"""Fixed PG1 terminal/critic durability and stop-before-destroy lifecycle."""
+"""PG1 exact durability, critic, and all-failure lifecycle owner."""
 
 from __future__ import annotations
 
@@ -63,8 +63,8 @@ def capsule_preflight(
             "scratch_key": attempt["scratch_key"],
             "critic_key": attempt["critic_key"],
             "critic_argv": critic_execution_argv(capsule["contract"]),
-            "failure_action": "STOP_INSTANCE_PRESERVE_SCRATCH_AND_RESULTS",
-            "destroy_after": "RAW_TERMINAL_SCRATCH_AND_CRITIC_DURABLE_AND_VERIFIED",
+            "failure_action": "IDEMPOTENT_PRIMARY_STOP_THEN_S3_GUARDIAN",
+            "destroy_after": "EXACT_DOWNLOADED_TERMINAL_SCRATCH_AND_CRITIC_VERIFIED",
             "automatic_retry": False,
         },
     )
@@ -78,22 +78,33 @@ def validate_durability_receipt(
     source_path: Path,
     object_key: str,
 ) -> dict[str, Any]:
+    expected_metadata = {
+        "attempt-run-id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "capsule-sha256": capsule["content_address"]["digest"],
+        "object-kind": kind,
+        "source-sha256": _sha256(source_path),
+    }
     expected = {
-        "schema": "pg1-native-durability-receipt/v1",
-        "status": "DURABLE_RECEIPT_RETURNED",
+        "schema": "pg1-native-durability-receipt/v2",
+        "status": "DURABLE_CONDITIONAL_CREATE_RETURNED",
         "kind": kind,
         "capsule_sha256": capsule["content_address"]["digest"],
         "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
         "object_key": object_key,
         "source_sha256": _sha256(source_path),
+        "checksum_sha256": receipt.get("checksum_sha256"),
+        "content_length": source_path.stat().st_size,
+        "content_type": "application/json",
+        "server_side_encryption": "AES256",
+        "metadata": expected_metadata,
         "version_id": receipt.get("version_id"),
         "etag": receipt.get("etag"),
     }
     if receipt != expected or not all(
         isinstance(receipt.get(field), str) and receipt[field]
-        for field in ("version_id", "etag")
+        for field in ("checksum_sha256", "version_id", "etag")
     ):
-        raise CapsuleError(f"{kind} durability receipt is absent or wrong")
+        raise CapsuleError(f"{kind} exact durability receipt is absent or wrong")
     return receipt
 
 
@@ -101,13 +112,15 @@ def validate_durability_verification(
     verification: dict[str, Any], receipt: dict[str, Any], *, kind: str
 ) -> dict[str, Any]:
     expected = {
-        "schema": "pg1-native-durability-verification/v1",
-        "status": "VERIFIED_DURABLE",
+        "schema": "pg1-native-durability-verification/v2",
+        "status": "VERIFIED_EXACT_DOWNLOADED_DURABLE_OBJECT",
         "kind": kind,
         "receipt_sha256": content_sha256(receipt),
+        "downloaded_sha256": receipt["source_sha256"],
+        "downloaded_bytes": receipt["content_length"],
     }
     if verification != expected:
-        raise CapsuleError(f"{kind} durability verification failed")
+        raise CapsuleError(f"{kind} downloaded durability verification failed")
     return verification
 
 
@@ -118,26 +131,28 @@ def finalize_attempt(
     authorization_receipt: dict[str, Any],
 ) -> dict[str, Any]:
     from .pg1_native_authority import ProductionAuthorizationStore
-    from .pg1_native_backend import ProductionBackend
+    from .pg1_native_backend import ProductionBackend, ProductionStopper
     from .pg1_native_critic import run as run_critic
 
-    validate_consumer(capsule, "worker", Path(__file__).resolve())
-    validate_execution_authorization(authorization, capsule)
-    validate_authorization_receipt(authorization_receipt, authorization, capsule)
-    ProductionAuthorizationStore().consume_owner(
-        capsule, authorization, authorization_receipt, owner="worker"
-    )
-    attempt = capsule["contract"]["attempt_identity"]
-    attempt_id = attempt["attempt_run_id"]
-    paths = capsule["contract"]["canonical_paths"]
-    raw_terminal_path = Path(paths["raw_terminal"])
-    critic_output_path = Path(paths["critic_output"])
-    scratch_pointer_path = Path(paths["scratch_pointer"])
-    backend = ProductionBackend(
-        capsule=capsule, instance_id=authorization["contract"]["instance_id"]
-    )
+    stopper = ProductionStopper(capsule=capsule)
     trace: list[str] = []
     try:
+        validate_consumer(capsule, "worker", Path(__file__).resolve())
+        validate_execution_authorization(authorization, capsule)
+        stopper.bind_instance(authorization["contract"]["instance_id"])
+        validate_authorization_receipt(authorization_receipt, authorization, capsule)
+        ProductionAuthorizationStore().consume_owner(
+            capsule, authorization, authorization_receipt, owner="worker"
+        )
+        attempt = capsule["contract"]["attempt_identity"]
+        attempt_id = attempt["attempt_run_id"]
+        paths = capsule["contract"]["canonical_paths"]
+        raw_terminal_path = Path(paths["raw_terminal"])
+        critic_output_path = Path(paths["critic_output"])
+        scratch_pointer_path = Path(paths["scratch_pointer"])
+        backend = ProductionBackend(
+            capsule=capsule, instance_id=authorization["contract"]["instance_id"]
+        )
         if (
             not raw_terminal_path.is_file()
             or critic_output_path.exists()
@@ -150,7 +165,7 @@ def finalize_attempt(
         atomic_json(
             scratch_pointer_path,
             {
-                "schema": "pg1-native-scratch-pointer/v1",
+                "schema": "pg1-native-scratch-pointer/v2",
                 "status": "SCRATCH_PRESERVED_UNTIL_VERIFIED_DESTROY",
                 "capsule_sha256": capsule["content_address"]["digest"],
                 "attempt_run_id": attempt_id,
@@ -221,7 +236,7 @@ def finalize_attempt(
             )
         )
         destroy_evidence = {
-            "schema": "pg1-native-destroy-evidence/v1",
+            "schema": "pg1-native-destroy-evidence/v2",
             "capsule_sha256": capsule["content_address"]["digest"],
             "attempt_run_id": attempt_id,
             "durability_verified": True,
@@ -238,10 +253,7 @@ def finalize_attempt(
             raise CapsuleError("native destroy receipt changed")
         trace.append("DESTROY_REQUESTED")
     except Exception as error:
-        try:
-            backend.stop_preserve_scratch(failure=type(error).__name__)
-        except Exception as stop_error:
-            raise CapsuleError("failure stop command also failed") from stop_error
+        stopper.stop_preserve_scratch(failure=type(error).__name__)
         raise
     return {
         "status": "GREEN_NATIVE_TERMINAL_CRITIC_DURABLE_DESTROY_REQUESTED",
