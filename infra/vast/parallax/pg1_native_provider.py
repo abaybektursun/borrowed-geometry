@@ -321,6 +321,7 @@ def wait_vast_terminal(
         raise CapsuleError("unsupported Vast terminal state")
     last_error: Exception | None = None
     consecutive_absences = 0
+    consecutive_terminal = 0
     for attempt in range(1, 10):
         try:
             observed = observe_vast_instance(context, api_key)
@@ -333,10 +334,19 @@ def wait_vast_terminal(
                         "consecutive_absences": consecutive_absences,
                     }
             elif observed is not None and observed["state"] in TERMINAL_STOP_STATES:
-                return observed
+                consecutive_terminal += 1
+                if consecutive_terminal >= 3:
+                    return {
+                        **observed,
+                        "terminal_state": "stopped",
+                        "consecutive_terminal_observations": consecutive_terminal,
+                    }
+            else:
+                consecutive_terminal = 0
         except Exception as error:
             last_error = error
             consecutive_absences = 0
+            consecutive_terminal = 0
         if attempt < 9:
             time.sleep(2)
     raise CapsuleError("Vast instance did not reach the bound terminal state") from last_error

@@ -1,3 +1,4 @@
+#!/usr/local/bin/python3
 """Stdlib-first supervised PG1 production bootstrap.
 
 No project module is imported until a trusted minimal stop context has been
@@ -29,6 +30,7 @@ PYTHON_EXECUTABLE = Path("/usr/local/bin/python3")
 AWS_EXECUTABLE = Path("/usr/local/bin/aws")
 CAPSULE_RUNTIME_PATH = Path("/run/parallax/pg1-execution-capsule.json")
 STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
+ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 STAGED_ROOT = Path("/workspace/parallax/source")
@@ -47,6 +49,56 @@ SUPERVISOR_POLL_SECONDS = 2
 
 class BootstrapError(RuntimeError):
     pass
+
+
+def _entry_contract(path: Path) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) != 0o400:
+        raise BootstrapError("bootstrap entry contract is absent or mutable")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise BootstrapError("bootstrap entry contract unreadable") from error
+    if (
+        not isinstance(value, dict)
+        or value.get("schema") != "pg1-native-entry-dispatch-contract/v1"
+        or value.get("kind")
+        not in {"PRODUCTION_AUTHORITY_BOUND", "MECHANICAL_NO_AUTHORITY"}
+        or value.get("may_mint_authorization") is not False
+    ):
+        raise BootstrapError("bootstrap entry contract kind changed")
+    return value
+
+
+def _mechanical_dispatch(contract: dict[str, Any], argv: list[str]) -> int:
+    if (
+        contract.get("kind") != "MECHANICAL_NO_AUTHORITY"
+        or contract.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
+        or contract.get("production_authority") is not False
+        or contract.get("bootstrap_argv") != argv
+        or not isinstance(contract.get("runtime_wiring"), dict)
+    ):
+        raise BootstrapError("mechanical bootstrap contract escaped its scope")
+    relative = "infra/vast/parallax/pg1_native_bootstrap.py"
+    expected = contract["runtime_wiring"].get(relative)
+    source = Path(__file__).resolve()
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    if expected != digest:
+        raise BootstrapError("executed bootstrap bytes differ from capsule wiring")
+    receipt = {
+        "schema": "pg1-native-exact-bootstrap-execution/v1",
+        "status": "EXACT_COPIED_BOOTSTRAP_BYTES_EXECUTED",
+        "capsule_sha256": contract["capsule_sha256"],
+        "attempt_run_id": contract["attempt_run_id"],
+        "bootstrap_path": str(source),
+        "bootstrap_sha256": digest,
+        "argv": argv,
+        "production_authority": False,
+        "may_mint_authorization": False,
+        "provider_calls": 0,
+    }
+    _atomic_json(Path(str(contract["receipt_path"])), receipt)
+    print(json.dumps(receipt, sort_keys=True))
+    return 0
 
 
 def _fixed_env() -> dict[str, str]:
@@ -170,66 +222,31 @@ def _untrusted_context_failure_pointer(error: BaseException) -> None:
 
 
 def _read_lifecycle(context: dict[str, Any]) -> dict[str, Any] | None:
-    if not FAILURE_POINTER_PATH.is_file():
-        return None
+    module = importlib.import_module("infra.vast.parallax.pg1_native_lifecycle")
     try:
-        value = json.loads(FAILURE_POINTER_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise BootstrapError("local lifecycle state is unreadable") from error
-    contract = context["contract"]
-    if (
-        not isinstance(value, dict)
-        or value.get("schema") != "pg1-native-local-lifecycle/v1"
-        or value.get("version") != 1
-        or value.get("capsule_sha256") != contract["capsule_sha256"]
-        or value.get("attempt_run_id") != contract["attempt_run_id"]
-        or value.get("instance_id") != contract["instance_id"]
-        or value.get("state") not in {
-            "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
-            "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
-        }
-        or isinstance(value.get("sequence"), bool)
-        or not isinstance(value.get("sequence"), int)
-        or value["sequence"] < 1
-    ):
-        raise BootstrapError("local lifecycle state identity changed")
-    return value
+        return module.read(FAILURE_POINTER_PATH, context)
+    except module.LifecycleCASFailure as error:
+        raise BootstrapError(str(error)) from error
 
 
 def _transition_lifecycle(
     context: dict[str, Any], state: str, *, reason: str
 ) -> dict[str, Any]:
-    prior = _read_lifecycle(context)
-    prior_state = prior.get("state") if prior is not None else None
-    allowed = {
-        None: {"ARMED", "FAILURE_STOP_REQUIRED"},
-        "ARMED": {"RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED"},
-        "RUNNING_HEARTBEAT": {"RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED"},
-        "FAILURE_STOP_REQUIRED": {"FAILURE_STOP_REQUIRED"},
-        "TERMINAL_STOPPED_PRESERVED": {"TERMINAL_STOPPED_PRESERVED"},
-        "TERMINAL_DESTROYED_DURABLE": {"TERMINAL_DESTROYED_DURABLE"},
-    }
-    if state not in allowed.get(prior_state, set()):
-        raise BootstrapError(f"forbidden lifecycle transition {prior_state!r}->{state}")
-    contract = context["contract"]
-    value = {
-        "schema": "pg1-native-local-lifecycle/v1",
-        "version": 1,
-        "state": state,
-        "sequence": 1 if prior is None else prior["sequence"] + 1,
-        "capsule_sha256": contract["capsule_sha256"],
-        "attempt_run_id": contract["attempt_run_id"],
-        "instance_id": contract["instance_id"],
-        "stop_context_sha256": context["content_address"]["digest"],
-        "previous_sha256": (
-            None if prior is None else hashlib.sha256(_canonical_bytes(prior)).hexdigest()
-        ),
-        "reason": reason,
-        "wall_time_unix": time.time(),
-        "terminal_receipt_sha256": None,
-    }
-    _atomic_json(FAILURE_POINTER_PATH, value)
-    return value
+    module = importlib.import_module("infra.vast.parallax.pg1_native_lifecycle")
+    for _attempt in range(8):
+        prior = _read_lifecycle(context)
+        try:
+            return module.transition(
+                FAILURE_POINTER_PATH,
+                context,
+                state,
+                reason=reason,
+                expected_sequence=0 if prior is None else int(prior["sequence"]),
+            )
+        except module.LifecycleCASFailure as error:
+            if "sequence mismatch" not in str(error):
+                raise BootstrapError(str(error)) from error
+    raise BootstrapError("bootstrap lifecycle CAS retry budget exhausted")
 
 
 def _pointer_first(context: dict[str, Any], failure: str) -> None:
@@ -706,6 +723,16 @@ def deploy(*, capsule: dict[str, Any], context: dict[str, Any]) -> dict[str, Any
 
 
 def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(argv if argv is not None else __import__("sys").argv[1:])
+    entry_parser = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+    entry_parser.add_argument("--entry-contract", type=Path)
+    entry_args, _unknown = entry_parser.parse_known_args(raw_argv)
+    if entry_args.entry_contract is None:
+        raise BootstrapError("bootstrap entry contract path is required")
+    dispatch = _entry_contract(entry_args.entry_contract)
+    actual_argv = [str(Path(__file__).resolve()), *raw_argv]
+    if dispatch["kind"] == "MECHANICAL_NO_AUTHORITY":
+        return _mechanical_dispatch(dispatch, actual_argv)
     try:
         context = _load_minimal_context(STOP_CONTEXT_RUNTIME_PATH)
     except BaseException as error:
@@ -728,23 +755,37 @@ def main(argv: list[str] | None = None) -> int:
         parser.add_argument("--deploy", action="store_true")
         parser.add_argument("--capsule", type=Path)
         parser.add_argument("--stop-context", type=Path)
-        args = parser.parse_args(argv)
+        parser.add_argument("--entry-contract", type=Path)
+        args = parser.parse_args(raw_argv)
         if (
             not args.deploy
             or args.capsule != CAPSULE_RUNTIME_PATH
             or args.stop_context != STOP_CONTEXT_RUNTIME_PATH
+            or args.entry_contract != ENTRY_CONTRACT_RUNTIME_PATH
         ):
             raise BootstrapError("production bootstrap argv changed")
         capsule = _load_minimal_capsule(args.capsule)
         if capsule["content_address"]["digest"] != context["contract"]["capsule_sha256"]:
             raise BootstrapError("minimal capsule and stop context identity changed")
         expected_bootstrap = [
-            str(PYTHON_EXECUTABLE), "-m",
-            "infra.vast.parallax.pg1_native_bootstrap", "--deploy", "--capsule",
+            str(BOOTSTRAP_SOURCE_ROOT / "infra/vast/parallax/pg1_native_bootstrap.py"),
+            "--deploy", "--capsule",
             str(CAPSULE_RUNTIME_PATH), "--stop-context", str(STOP_CONTEXT_RUNTIME_PATH),
+            "--entry-contract", str(ENTRY_CONTRACT_RUNTIME_PATH),
         ]
         if capsule["contract"]["entrypoints"].get("bootstrap_argv") != expected_bootstrap:
             raise BootstrapError("capsule bootstrap entrypoint changed")
+        if (
+            dispatch.get("kind") != "PRODUCTION_AUTHORITY_BOUND"
+            or dispatch.get("dispatch_scope") != "PRODUCTION_ENTRY_ONLY"
+            or dispatch.get("capsule_sha256") != capsule["content_address"]["digest"]
+            or dispatch.get("attempt_run_id")
+            != capsule["contract"]["attempt_identity"]["attempt_run_id"]
+            or dispatch.get("bootstrap_argv_sha256")
+            != hashlib.sha256(_canonical_bytes(expected_bootstrap)).hexdigest()
+            or actual_argv != expected_bootstrap
+        ):
+            raise BootstrapError("production bootstrap dispatch contract changed")
         deploy(capsule=capsule, context=context)
         receipt = _run_native_supervised(
             capsule, context, guardian, deadline=deadline

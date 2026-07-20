@@ -467,6 +467,12 @@ def _mechanical_deployment_layout(
     for absolute, mode_text in production["fixed_mount_modes"].items():
         target = layout / absolute.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
+        if absolute == "/run/parallax/pg1-native-entry-contract.json":
+            # The mechanical dispatcher is the provisioner for this distinct
+            # no-authority contract.  Materialize its final bytes below, then
+            # apply the same immutable mode production receives from its mount.
+            mounts[absolute] = mode_text
+            continue
         target.write_bytes(
             canonical_bytes(
                 {
@@ -481,18 +487,6 @@ def _mechanical_deployment_layout(
         mounts[absolute] = mode_text
     image_root = layout / production["immutable_image_source_root"].lstrip("/")
     stage_root = layout / production["bootstrap_source_root"].lstrip("/")
-    executable_relatives = {
-        str(
-            Path(production["outer_entry"]["path"]).relative_to(
-                Path(production["immutable_image_source_root"])
-            )
-        ),
-        str(
-            Path(production["external_deadman"]["path"]).relative_to(
-                Path(production["immutable_image_source_root"])
-            )
-        ),
-    }
     staged: list[dict[str, Any]] = []
     for relative_text, expected_sha256 in sorted(
         capsule["contract"]["runtime_wiring"].items()
@@ -505,9 +499,10 @@ def _mechanical_deployment_layout(
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, image)
         shutil.copyfile(image, target)
-        image_mode = 0o755 if relative_text in executable_relatives else 0o400
+        image_mode = 0o755 if relative_text == "infra/vast/parallax/pg1_native_deployment.py" else 0o400
+        staged_mode = 0o755 if relative_text == "infra/vast/parallax/pg1_native_bootstrap.py" else 0o400
         os.chmod(image, image_mode)
-        os.chmod(target, 0o400)
+        os.chmod(target, staged_mode)
         if sha256_file(image) != expected_sha256 or sha256_file(target) != expected_sha256:
             raise CapsuleError("mechanical deployment runtime staging changed")
         staged.append(
@@ -515,57 +510,67 @@ def _mechanical_deployment_layout(
                 "path": relative_text,
                 "sha256": expected_sha256,
                 "image_mode": f"{image_mode:04o}",
-                "staged_mode": "0400",
+                "staged_mode": f"{staged_mode:04o}",
             }
         )
     production_argv = list(capsule["contract"]["entrypoints"]["production_argv"])
-    analogue_root = layout / "path-rebased-analogue"
     rebased_argv = [
-        str(analogue_root / value.lstrip("/")) if value.startswith("/") else value
+        str(layout / value.lstrip("/")) if value.startswith("/") else value
         for value in production_argv
     ]
-    analogue_entry = Path(rebased_argv[0])
-    analogue_entry.parent.mkdir(parents=True, exist_ok=True)
-    execution_receipt = analogue_root / "mechanical-production-argv-executed.json"
-    analogue_source = (
-        "#!/usr/bin/env python3\n"
-        "import hashlib,json,os,sys\n"
-        f"EXPECTED={json.dumps(rebased_argv, sort_keys=True)!r}\n"
-        f"OUTPUT={str(execution_receipt)!r}\n"
-        "expected=json.loads(EXPECTED)\n"
-        "if sys.argv != expected: raise SystemExit(91)\n"
-        "value={'schema':'pg1-native-path-rebased-entry-execution/v1',"
-        "'status':'EXACT_REBASED_ARGV_EXECUTED','argv':sys.argv,"
-        "'cwd':os.getcwd(),'provider_calls':0}\n"
-        "data=(json.dumps(value,sort_keys=True,separators=(',',':'))+'\\n').encode()\n"
-        "with open(OUTPUT,'xb') as handle: handle.write(data); handle.flush(); os.fsync(handle.fileno())\n"
-    ).encode("utf-8")
-    analogue_entry.write_bytes(analogue_source)
-    os.chmod(analogue_entry, 0o755)
-    analogue_cwd = analogue_root / production["immutable_image_source_root"].lstrip("/")
-    analogue_cwd.mkdir(parents=True, exist_ok=True)
+    bootstrap_argv = [
+        str(layout / value.lstrip("/")) if value.startswith("/") else value
+        for value in capsule["contract"]["entrypoints"]["bootstrap_argv"]
+    ]
+    entry_contract_path = Path(rebased_argv[rebased_argv.index("--entry-contract") + 1])
+    bootstrap_argv[bootstrap_argv.index("--entry-contract") + 1] = str(entry_contract_path)
+    execution_receipt = layout / "mechanical-exact-bootstrap-executed.json"
+    mechanical_contract = {
+        "schema": "pg1-native-entry-dispatch-contract/v1",
+        "kind": "MECHANICAL_NO_AUTHORITY",
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "argv_sha256": hashlib.sha256(canonical_bytes(rebased_argv)).hexdigest(),
+        "argv": rebased_argv,
+        "rebase_root": str(layout),
+        "image_root": str(image_root),
+        "bootstrap_root": str(stage_root),
+        "runtime_wiring": capsule["contract"]["runtime_wiring"],
+        "bootstrap_argv": bootstrap_argv,
+        "receipt_path": str(execution_receipt),
+        "dispatch_scope": "EXACT_REBASED_BYTES_ONLY",
+        "production_authority": False,
+        "may_mint_authorization": False,
+    }
+    entry_contract_path.write_bytes(canonical_bytes(mechanical_contract))
+    os.chmod(
+        entry_contract_path,
+        int(production["fixed_mount_modes"]["/run/parallax/pg1-native-entry-contract.json"], 8),
+    )
+    exact_entry = Path(rebased_argv[0])
+    if sha256_file(exact_entry) != production["outer_entry"]["sha256"]:
+        raise CapsuleError("mechanical executable is not exact production provisioner bytes")
     completed = subprocess.run(
         rebased_argv,
         check=False,
         capture_output=True,
         text=True,
         timeout=30,
-        cwd=analogue_cwd,
+        cwd=image_root,
         env={
             "PATH": "/usr/local/bin:/usr/bin:/bin",
             "HOME": "/nonexistent",
             "LANG": "C.UTF-8",
             "LC_ALL": "C.UTF-8",
-            "PYTHONPATH": str(analogue_cwd),
+            "PYTHONPATH": str(image_root),
         },
     )
     if completed.returncode != 0 or not execution_receipt.is_file():
-        raise CapsuleError("mechanical path-rebased production argv did not execute")
+        raise CapsuleError(f"exact production provisioner/bootstrap bytes failed: {completed.stderr}")
     executed = json.loads(execution_receipt.read_text(encoding="utf-8"))
     if (
-        executed.get("status") != "EXACT_REBASED_ARGV_EXECUTED"
-        or executed.get("argv") != rebased_argv
-        or executed.get("cwd") != str(analogue_cwd)
+        executed.get("status") != "EXACT_COPIED_BOOTSTRAP_BYTES_EXECUTED"
+        or executed.get("argv") != bootstrap_argv
         or executed.get("provider_calls") != 0
     ):
         raise CapsuleError("mechanical path-rebased execution proof changed")
@@ -583,7 +588,8 @@ def _mechanical_deployment_layout(
             for source, target in zip(production_argv, rebased_argv, strict=True)
         ],
         "production_entry_sha256": production["outer_entry"]["sha256"],
-        "path_rebased_analogue_sha256": hashlib.sha256(analogue_source).hexdigest(),
+        "path_rebased_production_sha256": sha256_file(exact_entry),
+        "exact_bootstrap_sha256": executed["bootstrap_sha256"],
         "executed": True,
         "execution_returncode": completed.returncode,
         "execution_receipt_sha256": sha256_file(execution_receipt),

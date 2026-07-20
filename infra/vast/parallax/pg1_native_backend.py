@@ -7,7 +7,6 @@ import hashlib
 import json
 import os
 import tempfile
-import time
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +20,7 @@ from .pg1_execution_capsule import (
     content_sha256,
 )
 from .pg1_native_artifacts import TEARDOWN_SCHEMA
+from . import pg1_native_lifecycle as lifecycle
 from .pg1_native_provider import (
     aws_prefix,
     load_stop_context,
@@ -36,6 +36,7 @@ from .pg1_native_provider import (
 
 
 PRE_SCIENCE_TEARDOWN_SCHEMA = "pg1-native-pre-science-verified-teardown-evidence/v1"
+LIFECYCLE_PATH = Path("/workspace/parallax/failure-stop-pointer.json")
 
 
 def validate_destroy_evidence(
@@ -227,58 +228,26 @@ class ProductionStopper:
     def _run_json(command: list[str]) -> dict[str, Any]:
         return run_json(command)
 
-    def _pointer_value(
-        self, failure: str, *, prior: dict[str, Any] | None
-    ) -> dict[str, Any]:
-        return {
-            "schema": "pg1-native-local-lifecycle/v1",
-            "version": 1,
-            "state": "FAILURE_STOP_REQUIRED",
-            "sequence": 1 if prior is None else prior["sequence"] + 1,
-            "capsule_sha256": self.capsule_sha256,
-            "attempt_run_id": self.attempt_run_id,
-            "instance_id": self.instance_id,
-            "stop_context_sha256": self.context["content_address"]["digest"],
-            "previous_sha256": (
-                None
-                if prior is None
-                else hashlib.sha256(canonical_bytes(prior)).hexdigest()
-            ),
-            "reason": failure,
-            "wall_time_unix": time.time(),
-            "terminal_receipt_sha256": None,
-        }
-
     def _persist_pointer(self, failure: str) -> None:
-        prior: dict[str, Any] | None = None
-        if self.failure_pointer.is_file():
-            prior = json.loads(self.failure_pointer.read_text(encoding="utf-8"))
-            if (
-                not isinstance(prior, dict)
-                or prior.get("schema") != "pg1-native-local-lifecycle/v1"
-                or prior.get("version") != 1
-                or prior.get("capsule_sha256") != self.capsule_sha256
-                or prior.get("attempt_run_id") != self.attempt_run_id
-                or prior.get("instance_id") != self.instance_id
-                or prior.get("state") not in {
-                    "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
-                    "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
-                }
-                or isinstance(prior.get("sequence"), bool)
-                or not isinstance(prior.get("sequence"), int)
-                or prior["sequence"] < 1
-            ):
-                raise CapsuleError("failure pointer identity changed")
-            if prior["state"] in {
+        for _attempt in range(8):
+            prior = lifecycle.read(self.failure_pointer, self.context)
+            if prior is not None and prior["state"] in {
                 "FAILURE_STOP_REQUIRED", "TERMINAL_STOPPED_PRESERVED"
             }:
                 return
-            if prior["state"] == "TERMINAL_DESTROYED_DURABLE":
-                raise CapsuleError("cannot regress destroyed terminal lifecycle")
-        self.failure_pointer.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json(
-            self.failure_pointer, self._pointer_value(failure, prior=prior)
-        )
+            try:
+                lifecycle.transition(
+                    self.failure_pointer,
+                    self.context,
+                    "FAILURE_STOP_REQUIRED",
+                    reason=failure,
+                    expected_sequence=0 if prior is None else int(prior["sequence"]),
+                )
+                return
+            except lifecycle.LifecycleCASFailure as error:
+                if "sequence mismatch" not in str(error):
+                    raise CapsuleError(str(error)) from error
+        raise CapsuleError("stopper lifecycle CAS retry budget exhausted")
 
     def _prior(self) -> dict[str, Any] | None:
         if not self.state_path.is_file():
@@ -655,12 +624,16 @@ class ProductionBackend:
 
     def request_destroy(self, *, evidence: dict[str, Any]) -> dict[str, Any]:
         destroy_gate = validate_destroy_evidence(evidence, self.capsule)
+        lifecycle_path = LIFECYCLE_PATH
+        prior_lifecycle = lifecycle.read(lifecycle_path, self.context)
+        if prior_lifecycle is None:
+            raise CapsuleError("destroy requires the shared armed lifecycle")
         api_key = load_vast_key(self.context)
         mutation = run_vast_mutation(self.destroy_command(api_key))
         terminal = wait_vast_terminal(
             self.context, api_key, terminal_state="destroyed"
         )
-        return {
+        result = {
             "status": "DESTROY_VERIFIED_TERMINAL_AFTER_COMPLETE_DURABILITY",
             "capsule_sha256": self.capsule["content_address"]["digest"],
             "attempt_run_id": self.capsule["contract"]["attempt_identity"]["attempt_run_id"],
@@ -671,3 +644,17 @@ class ProductionBackend:
             "destroy_gate": destroy_gate,
             "final_durability_receipt_sha256": content_sha256(evidence),
         }
+        try:
+            lifecycle.transition(
+                lifecycle_path,
+                self.context,
+                "TERMINAL_DESTROYED_DURABLE",
+                reason="BACKEND_DESTROY_VERIFIED_AFTER_DURABILITY_GATE",
+                expected_sequence=int(prior_lifecycle["sequence"]),
+                terminal_receipt=result,
+            )
+        except lifecycle.LifecycleCASFailure as error:
+            current = lifecycle.read(lifecycle_path, self.context)
+            if current is None or current["state"] != "TERMINAL_DESTROYED_DURABLE":
+                raise CapsuleError("destroy lifecycle CAS failed after terminal proof") from error
+        return result

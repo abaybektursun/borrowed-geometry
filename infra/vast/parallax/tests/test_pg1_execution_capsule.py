@@ -4,6 +4,7 @@ import ast
 import copy
 import inspect
 import json
+import multiprocessing
 import os
 import subprocess
 import sys
@@ -17,13 +18,16 @@ from infra.vast.parallax import pg1_execution_capsule as capsule_module
 from infra.vast.parallax import pg1_native_backend as backend_module
 from infra.vast.parallax import pg1_native_bootstrap as bootstrap
 from infra.vast.parallax import pg1_native_cell as cell
+from infra.vast.parallax import pg1_native_control_deadman as control_deadman
 from infra.vast.parallax import pg1_native_controller as controller
 from infra.vast.parallax import pg1_native_critic as critic
 from infra.vast.parallax import pg1_native_deployment as deployment
 from infra.vast.parallax import pg1_native_deadman as deadman
 from infra.vast.parallax import pg1_native_job as job
 from infra.vast.parallax import pg1_native_launcher as launcher
+from infra.vast.parallax import pg1_native_launch_gateway as launch_gateway
 from infra.vast.parallax import pg1_native_guardian as guardian
+from infra.vast.parallax import pg1_native_lifecycle as lifecycle_module
 from infra.vast.parallax import pg1_native_provider as provider
 from infra.vast.parallax import pg1_native_vast_adapter as vast_adapter
 from infra.vast.parallax import pg1_native_overlay_stage as overlay
@@ -70,6 +74,53 @@ def _capsule(attempt_run_id: str = ATTEMPT_IDS[0]) -> dict[str, Any]:
 
 def _readdress(value: dict[str, Any]) -> dict[str, Any]:
     return capsule_module.addressed(copy.deepcopy(value["contract"]))
+
+
+def _gateway_packet(capsule: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema": "pg1-native-future-launch-packet/v1",
+        "kind": "PRODUCTION_CONTROL_PLANE_LAUNCH",
+        "status": "FUTURE_FRESH_NOT_AUTHORITY",
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "gateway_argv": capsule["contract"]["entrypoints"]["launch_gateway_argv"],
+        "offer_selector": "${PG1_VAST_OFFER_ID}",
+        "worker_image": "example.invalid/pg1@sha256:" + "a" * 64,
+        "worker_disk_gb": 80,
+        "worker_onstart_contract": launch_gateway.ONSTART_AFTER_ARM_CONTRACT,
+    }
+
+
+def _gateway_arm(capsule: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema": "pg1-native-external-control-deadman-lease/v1",
+        "status": "ARMED_BEFORE_WORKER_CREATE",
+        "sequence": 1,
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "transaction_path": str(launch_gateway.TRANSACTION),
+        "instance_id": None,
+        "destroy_authority": False,
+        "wall_time_unix": 1.0,
+        "etag": "arm-etag",
+        "version_id": "arm-version",
+    }
+
+
+def _lifecycle_race_writer(
+    path_text: str,
+    context: dict[str, Any],
+    target_state: str,
+    queue: Any,
+) -> None:
+    try:
+        value = lifecycle_module.transition(
+            Path(path_text), context, target_state,
+            reason=f"RACE_{target_state}", expected_sequence=1,
+        )
+        queue.put(("ok", value["state"], value["sequence"]))
+    except BaseException as error:
+        queue.put(("error", type(error).__name__, str(error)))
 
 
 def _fixture_receipt(
@@ -274,11 +325,14 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
         str(capsule_module.PRODUCTION_ENTRY_PATH),
         "--launch", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
         "--stop-context", str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+        "--entry-contract", str(capsule_module.ENTRY_CONTRACT_RUNTIME_PATH),
     ]
-    assert capsule["contract"]["entrypoints"]["deadman_argv"] == [
-        str(capsule_module.DEADMAN_IMAGE_PATH), "--deadman", "--stop-context",
-        str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
-    ]
+    assert capsule["contract"]["entrypoints"]["deadman_argv"] == (
+        capsule_module.deadman_argv(capsule["contract"])
+    )
+    assert capsule["contract"]["entrypoints"]["launch_gateway_argv"] == (
+        capsule_module.launch_gateway_argv(capsule["contract"])
+    )
     assert capsule["contract"]["entrypoints"]["native_launcher_argv"] == [
         str(capsule_module.PYTHON_EXECUTABLE), "-m",
         "infra.vast.parallax.pg1_native_launcher",
@@ -1054,7 +1108,7 @@ def test_guardian_transient_key_failure_recovers_without_real_sleep(
     clock = _GuardianClock()
     monkeypatch.setattr(guardian.time, "monotonic", clock.monotonic)
     monkeypatch.setattr(guardian.time, "sleep", clock.sleep)
-    keys: list[Any] = [CapsuleError("transient key"), "scoped", "scoped"]
+    keys: list[Any] = [CapsuleError("transient key"), *("scoped",) * 4]
 
     def load(_context: dict[str, Any]) -> str:
         value = keys.pop(0)
@@ -1065,6 +1119,8 @@ def test_guardian_transient_key_failure_recovers_without_real_sleep(
     observations = iter(
         [
             {"id": context["contract"]["instance_id"], "state": "running"},
+            {"id": context["contract"]["instance_id"], "state": "stopped"},
+            {"id": context["contract"]["instance_id"], "state": "stopped"},
             {"id": context["contract"]["instance_id"], "state": "stopped"},
         ]
     )
@@ -1202,24 +1258,18 @@ def test_local_failure_lifecycle_triggers_stop_during_s3_marker_outage(
     capsule = _capsule("local-stop-during-s3-outage-v1")
     context = _stop_context(capsule)
     _guardian_test_paths(tmp_path, monkeypatch)
-    lifecycle = {
-        "schema": "pg1-native-local-lifecycle/v1",
-        "version": 1,
-        "state": "FAILURE_STOP_REQUIRED",
-        "sequence": 3,
-        "capsule_sha256": context["contract"]["capsule_sha256"],
-        "attempt_run_id": context["contract"]["attempt_run_id"],
-        "instance_id": context["contract"]["instance_id"],
-        "stop_context_sha256": context["content_address"]["digest"],
-        "previous_sha256": "0" * 64,
-        "reason": "PLANTED_S3_OUTAGE",
-        "wall_time_unix": 1.0,
-        "terminal_receipt_sha256": None,
-    }
-    guardian.FAILURE_POINTER_PATH.write_text(json.dumps(lifecycle), encoding="utf-8")
+    lifecycle_module.transition(
+        guardian.FAILURE_POINTER_PATH,
+        context,
+        "FAILURE_STOP_REQUIRED",
+        reason="PLANTED_S3_OUTAGE",
+        expected_sequence=0,
+    )
     observations = iter(
         [
             {"id": context["contract"]["instance_id"], "state": "running"},
+            {"id": context["contract"]["instance_id"], "state": "stopped"},
+            {"id": context["contract"]["instance_id"], "state": "stopped"},
             {"id": context["contract"]["instance_id"], "state": "stopped"},
         ]
     )
@@ -1240,7 +1290,7 @@ def test_local_failure_lifecycle_triggers_stop_during_s3_marker_outage(
     monkeypatch.setattr(guardian.time, "sleep", lambda _seconds: None)
     result = guardian.guard(capsule=capsule, context=context)
     assert result["terminal_state"] == "stopped"
-    assert len(mutations) == 1
+    assert len(mutations) == 3
     assert "stop" in mutations[0]
 
 
@@ -1266,7 +1316,11 @@ def test_local_lifecycle_is_monotonic_and_guardian_ignores_nonfailure_states(
         context,
         "TERMINAL_STOPPED_PRESERVED",
         reason="test",
-        terminal_receipt={"receipt_durable": True, "terminal_state": "stopped"},
+        terminal_receipt={
+            "receipt_durable": True,
+            "terminal_state": "stopped",
+            "consecutive_terminal_observations": 3,
+        },
     )
     assert stopped["sequence"] == 4
     assert guardian._probe_local_pointer(context) is None
@@ -1274,7 +1328,7 @@ def test_local_lifecycle_is_monotonic_and_guardian_ignores_nonfailure_states(
         deployment._transition_lifecycle(
             context, "RUNNING_HEARTBEAT", reason="forbidden regression"
         )
-    with pytest.raises(deployment.DeploymentError, match="backend destroy gate"):
+    with pytest.raises(deployment.DeploymentError, match="destroy terminal requires"):
         deployment._transition_lifecycle(
             context,
             "TERMINAL_DESTROYED_DURABLE",
@@ -1289,9 +1343,337 @@ def test_local_lifecycle_is_monotonic_and_guardian_ignores_nonfailure_states(
             "receipt_durable": True,
             "terminal_state": "destroyed",
             "destroy_gate": "COMPLETE_ARTIFACT_DURABILITY",
+            "consecutive_absences": 3,
         },
     )
     assert destroyed["sequence"] == 5
+
+
+def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_create(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("gateway-arm-before-create-v1")
+    packet = _gateway_packet(capsule)
+    arm = _gateway_arm(capsule)
+    events: list[str] = []
+
+    class DeadmanProcess:
+        def poll(self) -> None:
+            return None
+
+    monkeypatch.setattr(launch_gateway, "_atomic", lambda *_args: None)
+    monkeypatch.setattr(
+        launch_gateway.subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: (events.append("deadman_started") or DeadmanProcess()),
+    )
+    monkeypatch.setattr(
+        launch_gateway,
+        "_wait_arm",
+        lambda *_args: (events.append("arm_verified") or arm),
+    )
+    original_construct = launch_gateway.worker_create_command
+
+    def construct(
+        packet_value: dict[str, Any],
+        capsule_value: dict[str, Any],
+        arm_value: dict[str, Any],
+    ) -> list[str]:
+        events.append("worker_command_constructed")
+        return original_construct(packet_value, capsule_value, arm_value)
+
+    monkeypatch.setattr(launch_gateway, "worker_create_command", construct)
+
+    def run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        events.append("worker_create_run")
+        onstart = command[command.index("--onstart-cmd") + 1]
+        assert str(capsule_module.PRODUCTION_ENTRY_PATH) in onstart
+        assert str(capsule_module.ENTRY_CONTRACT_RUNTIME_PATH) in onstart
+        assert "/run/parallax/pg1-external-deadman-arm.json" in onstart
+        assert "cd /opt/parallax/image/source" in onstart
+        assert "PYTHONPATH=/opt/parallax/image/source" in onstart
+        return subprocess.CompletedProcess(command, 0, '{"new_contract": 778899}', "")
+
+    monkeypatch.setattr(launch_gateway.subprocess, "run", run)
+    result = launch_gateway.launch(capsule, packet)
+    assert result["instance_id"] == 778899
+    assert events == [
+        "deadman_started", "arm_verified", "worker_command_constructed",
+        "worker_create_run",
+    ]
+
+    events.clear()
+    monkeypatch.setattr(
+        launch_gateway,
+        "_wait_arm",
+        lambda *_args: (_ for _ in ()).throw(
+            launch_gateway.LaunchGatewayError("planted missing durable ACK")
+        ),
+    )
+    with pytest.raises(launch_gateway.LaunchGatewayError, match="missing durable ACK"):
+        launch_gateway.launch(capsule, packet)
+    assert events == ["deadman_started"]
+
+
+def test_external_control_deadman_resets_three_observations_and_uses_no_worker_runtime(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("external-control-common-mode-v1")
+    transaction = tmp_path / "transaction.json"
+    transaction.write_text(
+        json.dumps(
+            {
+                "schema": "pg1-native-worker-launch-transaction/v1",
+                "sequence": 2,
+                "capsule_sha256": capsule["content_address"]["digest"],
+                "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+                "instance_id": 778899,
+                "status": "WORKER_CREATED_DEADMAN_BOUND",
+                "wall_time_unix": 0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    os.chmod(transaction, 0o400)
+    monkeypatch.setattr(control_deadman, "arm", lambda *_args: _gateway_arm(capsule))
+    monkeypatch.setattr(control_deadman, "_probe_s3", lambda _key: None)
+    monkeypatch.setattr(control_deadman, "_api_key", lambda: "control-plane-key")
+    monkeypatch.setattr(control_deadman.time, "sleep", lambda _seconds: None)
+    stop_intents: list[tuple[int, str | None]] = []
+    monkeypatch.setattr(
+        control_deadman, "persist_stop_intent",
+        lambda _capsule, _instance, sequence, prior_etag: (
+            stop_intents.append((sequence, prior_etag))
+            or {"etag": f"intent-etag-{sequence}"}
+        ),
+    )
+    states = iter(("stopped", "running", "stopped", "stopped", "stopped"))
+    stop_calls: list[list[str]] = []
+
+    def run(command: list[str]) -> subprocess.CompletedProcess[str]:
+        if command[1] == "show":
+            state = next(states)
+            return subprocess.CompletedProcess(
+                command, 0,
+                json.dumps([{"id": 778899, "actual_status": state}]), "",
+            )
+        assert command[1] == "stop"
+        stop_calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "{}", "")
+
+    monkeypatch.setattr(control_deadman, "_run", run)
+    result = control_deadman.run(capsule, transaction)
+    assert result["consecutive_terminal_observations"] == 3
+    assert len(stop_calls) == 1
+    assert stop_intents == [(1, None)]
+    assert all("control-plane-key" in command for command in stop_calls)
+    source = (ROOT / capsule_module.CONTROL_DEADMAN_PATH).read_text(encoding="utf-8")
+    assert "pg1_native_provider" not in source
+    assert "/run/secrets/pg1-native-vast-api-key" not in source
+    assert "/run/secrets/pg1-native-control-plane-vast-api-key" in source
+
+
+def test_lifecycle_multiprocess_lost_update_replay_and_terminal_absorption(
+    tmp_path: Path,
+) -> None:
+    capsule = _capsule("lifecycle-process-cas-v1")
+    context = _stop_context(capsule)
+    path = tmp_path / "lifecycle.json"
+    armed = lifecycle_module.transition(
+        path, context, "ARMED", reason="TEST_ARM", expected_sequence=0
+    )
+    assert armed["sequence"] == 1
+    process_context = multiprocessing.get_context("fork")
+    queue = process_context.Queue()
+    processes = [
+        process_context.Process(
+            target=_lifecycle_race_writer,
+            args=(str(path), context, state, queue),
+        )
+        for state in ("RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED")
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(10)
+        assert process.exitcode == 0
+    outcomes = [queue.get(timeout=2), queue.get(timeout=2)]
+    assert sorted(row[0] for row in outcomes) == ["error", "ok"]
+    assert "sequence mismatch" in next(row[2] for row in outcomes if row[0] == "error")
+    current = lifecycle_module.read(path, context)
+    assert current is not None and current["sequence"] == 2
+    if current["state"] == "RUNNING_HEARTBEAT":
+        current = lifecycle_module.transition(
+            path, context, "FAILURE_STOP_REQUIRED",
+            reason="TEST_FAILURE", expected_sequence=2,
+        )
+    terminal = lifecycle_module.transition(
+        path, context, "TERMINAL_STOPPED_PRESERVED",
+        reason="TEST_TERMINAL", expected_sequence=current["sequence"],
+        terminal_receipt={
+            "receipt_durable": True, "terminal_state": "stopped",
+            "consecutive_terminal_observations": 3,
+        },
+    )
+    replay = lifecycle_module.transition(
+        path, context, "TERMINAL_STOPPED_PRESERVED",
+        reason="REPLAY", expected_sequence=terminal["sequence"],
+        terminal_receipt={
+            "receipt_durable": True, "terminal_state": "stopped",
+            "consecutive_terminal_observations": 3,
+        },
+    )
+    assert replay == terminal
+    with pytest.raises(lifecycle_module.LifecycleCASFailure, match="forbidden"):
+        lifecycle_module.transition(
+            path, context, "FAILURE_STOP_REQUIRED",
+            reason="PLANTED_TERMINAL_REGRESSION", expected_sequence=terminal["sequence"],
+        )
+    assert lifecycle_module.reconcile(terminal, copy.deepcopy(terminal)) == terminal
+    split_brain = copy.deepcopy(terminal)
+    split_brain["self_sha256"] = "f" * 64
+    with pytest.raises(lifecycle_module.LifecycleCASFailure, match="split brain"):
+        lifecycle_module.reconcile(terminal, split_brain)
+
+
+def test_s3_conditions_conflict_reconcile_retry_and_terminal_no_regression(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("durable-lease-conflict-v1")
+    context = _stop_context(capsule)
+    local_path = tmp_path / "local.json"
+    armed = lifecycle_module.transition(
+        local_path, context, "ARMED", reason="ARM", expected_sequence=0
+    )
+    running = lifecycle_module.transition(
+        local_path, context, "RUNNING_HEARTBEAT",
+        reason="RUNNING", expected_sequence=1,
+    )
+    durable_payload = {
+        "schema": "pg1-native-external-deadman-lease/v2",
+        "status": armed["state"],
+        "version": armed["version"],
+        "sequence": 2,
+        "local_sequence": armed["sequence"],
+        "capsule_sha256": context["contract"]["capsule_sha256"],
+        "attempt_run_id": context["contract"]["attempt_run_id"],
+        "instance_id": context["contract"]["instance_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "local_lifecycle_sha256": armed["self_sha256"],
+        "local_lifecycle": armed,
+    }
+    assert deployment._reconcile_lease_conflict(
+        context, running, durable_payload
+    ) == running
+    terminal_path = tmp_path / "terminal.json"
+    lifecycle_module.transition(
+        terminal_path, context, "ARMED", reason="ARM", expected_sequence=0
+    )
+    failed = lifecycle_module.transition(
+        terminal_path, context, "FAILURE_STOP_REQUIRED",
+        reason="FAIL", expected_sequence=1,
+    )
+    terminal = lifecycle_module.transition(
+        terminal_path, context, "TERMINAL_STOPPED_PRESERVED",
+        reason="STOPPED", expected_sequence=failed["sequence"],
+        terminal_receipt={
+            "receipt_durable": True, "terminal_state": "stopped",
+            "consecutive_terminal_observations": 3,
+        },
+    )
+    terminal_payload = {**durable_payload, "sequence": 4,
+                        "local_sequence": terminal["sequence"],
+                        "local_lifecycle_sha256": terminal["self_sha256"],
+                        "local_lifecycle": terminal,
+                        "status": terminal["state"]}
+    assert deployment._reconcile_lease_conflict(
+        context, running, terminal_payload
+    ) == terminal
+
+    arm_receipt = tmp_path / "arm.json"
+    arm_receipt.write_text(json.dumps({"etag": "arm-etag"}), encoding="utf-8")
+    os.chmod(arm_receipt, 0o400)
+    monkeypatch.setattr(deployment, "EXTERNAL_ARM_RECEIPT_PATH", arm_receipt)
+    monkeypatch.setattr(deployment, "LEASE_CAS_RECEIPT_PATH", tmp_path / "lease-cas.json")
+    monkeypatch.setattr(
+        deployment, "_read_durable_lease",
+        lambda _context: (
+            durable_payload,
+            {"ETag": "durable-etag", "VersionId": "durable-version"},
+        ),
+    )
+    puts: list[list[str]] = []
+
+    def put(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        puts.append(command)
+        if len(puts) == 1:
+            return subprocess.CompletedProcess(command, 1, "", "conditional conflict")
+        checksum = command[command.index("--checksum-sha256") + 1]
+        return subprocess.CompletedProcess(
+            command, 0,
+            json.dumps(
+                {"ChecksumSHA256": checksum, "ServerSideEncryption": "AES256",
+                 "VersionId": "retry-version", "ETag": "retry-etag"}
+            ), "",
+        )
+
+    monkeypatch.setattr(deployment.subprocess, "run", put)
+    published = deployment._publish_lease(context, running)
+    assert published["reconciled_conflict"] is True
+    assert published["sequence"] == 3
+    assert puts[0][puts[0].index("--if-match") + 1] == "arm-etag"
+    assert puts[1][puts[1].index("--if-match") + 1] == "durable-etag"
+    body = tmp_path / "body.json"
+    body.write_text("{}", encoding="utf-8")
+    assert "--if-none-match" in control_deadman.arm_command(
+        capsule, body, prior_etag=None
+    )
+    assert "--if-match" in control_deadman.arm_command(
+        capsule, body, prior_etag="prior-etag"
+    )
+
+
+def test_backend_verified_destroy_advances_shared_destroyed_lifecycle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("backend-destroyed-lifecycle-v1")
+    context = _stop_context(capsule)
+    lifecycle_path = tmp_path / "lifecycle.json"
+    lifecycle_module.transition(
+        lifecycle_path, context, "ARMED", reason="ARMED", expected_sequence=0
+    )
+    monkeypatch.setattr(backend_module, "LIFECYCLE_PATH", lifecycle_path)
+    monkeypatch.setattr(backend_module, "load_vast_key", lambda _context: "scoped")
+    monkeypatch.setattr(
+        backend_module, "run_vast_mutation",
+        lambda _command: {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0},
+    )
+    monkeypatch.setattr(
+        backend_module, "wait_vast_terminal",
+        lambda *_args, **_kwargs: {
+            "id": context["contract"]["instance_id"], "state": "destroyed",
+            "consecutive_absences": 3,
+        },
+    )
+    evidence = {
+        "schema": backend_module.TEARDOWN_SCHEMA,
+        "status": "FINAL_DURABILITY_RECEIPT_DOWNLOADED_VERIFIED_FOR_TEARDOWN",
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "final_receipt_sha256": "a" * 64,
+        "receipt_durability_sha256": "b" * 64,
+        "receipt_verification_sha256": "c" * 64,
+        "teardown_authorized": True,
+    }
+    backend = backend_module.ProductionBackend(
+        capsule=capsule, instance_id=context["contract"]["instance_id"], context=context
+    )
+    result = backend.request_destroy(evidence=evidence)
+    assert result["consecutive_absences"] == 3
+    destroyed = lifecycle_module.read(lifecycle_path, context)
+    assert destroyed is not None
+    assert destroyed["state"] == "TERMINAL_DESTROYED_DURABLE"
+    assert destroyed["terminal_receipt_sha256"] == lifecycle_module.digest(result)
 
 
 def test_external_deadman_cli_failures_add_rest_and_never_exit_unverified(
@@ -1370,6 +1752,13 @@ def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_su
     capsule = _capsule("bootstrap-import-failure-v1")
     context = _stop_context(capsule)
     events: list[str] = []
+    monkeypatch.setattr(
+        bootstrap, "_entry_contract",
+        lambda _path: launch_gateway.production_entry_contract(capsule),
+    )
+    monkeypatch.setattr(
+        bootstrap, "__file__", capsule["contract"]["entrypoints"]["bootstrap_argv"][0]
+    )
 
     class Process:
         def poll(self) -> None:
@@ -1413,8 +1802,10 @@ def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_su
                 "--deploy",
                 "--capsule",
                 str(capsule_module.CAPSULE_RUNTIME_PATH),
-                "--stop-context",
-                str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+                    "--stop-context",
+                    str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+                    "--entry-contract",
+                    str(capsule_module.ENTRY_CONTRACT_RUNTIME_PATH),
             ]
         )
     assert events[:4] == ["ARMED", "RUNNING_HEARTBEAT", "guardian", "pointer"]
@@ -1428,6 +1819,13 @@ def test_bootstrap_guardian_spawn_and_argv_failures_transition_to_stop(
     capsule = _capsule(f"bootstrap-{failure}-failure-v1")
     context = _stop_context(capsule)
     events: list[str] = []
+    monkeypatch.setattr(
+        bootstrap, "_entry_contract",
+        lambda _path: launch_gateway.production_entry_contract(capsule),
+    )
+    monkeypatch.setattr(
+        bootstrap, "__file__", capsule["contract"]["entrypoints"]["bootstrap_argv"][0]
+    )
 
     class Process:
         def poll(self) -> None:
@@ -1466,9 +1864,12 @@ def test_bootstrap_guardian_spawn_and_argv_failures_transition_to_stop(
             or {"terminal_state": "stopped", "receipt_durable": True}
         ),
     )
-    argv = ["--deploy"] if failure == "argv" else [
+    argv = [
+        "--deploy", "--entry-contract", str(capsule_module.ENTRY_CONTRACT_RUNTIME_PATH)
+    ] if failure == "argv" else [
         "--deploy", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
         "--stop-context", str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+        "--entry-contract", str(capsule_module.ENTRY_CONTRACT_RUNTIME_PATH),
     ]
     with pytest.raises((RuntimeError, bootstrap.BootstrapError)):
         bootstrap.main(argv)

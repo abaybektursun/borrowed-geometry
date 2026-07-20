@@ -12,32 +12,37 @@ from __future__ import annotations
 
 import argparse
 import base64
+import fcntl
 import hashlib
 import json
 import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+try:
+    from . import pg1_native_lifecycle as lifecycle
+except ImportError:  # direct absolute production script
+    import pg1_native_lifecycle as lifecycle  # type: ignore[no-redef]
 
 
 PYTHON_EXECUTABLE = Path("/usr/local/bin/python3")
 AWS_EXECUTABLE = Path("/usr/local/bin/aws")
 CAPSULE_RUNTIME_PATH = Path("/run/parallax/pg1-execution-capsule.json")
 STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
+ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 LAYOUT_RECEIPT_PATH = Path("/run/parallax/pg1-native-deployment-layout.json")
 LIFECYCLE_PATH = Path("/workspace/parallax/failure-stop-pointer.json")
-DEADMAN_HEARTBEAT_PATH = Path("/workspace/parallax/pg1-native-deadman-heartbeat.json")
-DEADMAN_RESULT_PATH = Path("/workspace/parallax/pg1-native-deadman-result.json")
 GUARDIAN_RESULT_PATH = Path("/workspace/parallax/pg1-native-guardian-result.json")
-DEADMAN_IMAGE_PATH = (
-    IMMUTABLE_IMAGE_SOURCE_ROOT / "infra/vast/parallax/pg1_native_deadman.py"
-)
+EXTERNAL_ARM_RECEIPT_PATH = Path("/run/parallax/pg1-external-deadman-arm.json")
+LEASE_CAS_RECEIPT_PATH = Path("/run/parallax/pg1-lifecycle-lease-cas.json")
 GUARDIAN_IMAGE_PATH = (
     IMMUTABLE_IMAGE_SOURCE_ROOT / "infra/vast/parallax/pg1_native_guardian.py"
 )
@@ -45,7 +50,6 @@ AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
 AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
 EXPECTED_BUCKET_OWNER = "769063704696"
 PROVIDER_TIMEOUT_SECONDS = 30
-DEADMAN_READY_SECONDS = 30
 GUARDIAN_TIMEOUT_SECONDS = 10_800
 BOOTSTRAP_TIMEOUT_SECONDS = 10_800 + 600
 FIXED_DIRECTORIES = {
@@ -62,6 +66,8 @@ FIXED_MOUNTS = {
     Path("/run/parallax/aws/credentials"): 0o400,
     Path("/run/secrets/pg1-native-vast-api-key"): 0o400,
     Path("/run/parallax/runtime-image-digest"): 0o400,
+    EXTERNAL_ARM_RECEIPT_PATH: 0o400,
+    ENTRY_CONTRACT_RUNTIME_PATH: 0o400,
 }
 
 
@@ -95,6 +101,18 @@ def _sha256(path: Path) -> str:
 
 def _canonical_bytes(value: Any) -> bytes:
     return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def _atomic_json_path(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_text = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary = Path(temporary_text)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(_canonical_bytes(value)); handle.flush(); os.fsync(handle.fileno())
+        os.chmod(temporary, 0o400); os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _safe_relative(value: Any) -> Path:
@@ -162,31 +180,10 @@ def load_context_minimal() -> dict[str, Any]:
 
 
 def _read_lifecycle(context: dict[str, Any]) -> dict[str, Any] | None:
-    if not LIFECYCLE_PATH.is_file():
-        return None
     try:
-        value = json.loads(LIFECYCLE_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise DeploymentError("local lifecycle state is unreadable") from error
-    contract = context["contract"]
-    if (
-        not isinstance(value, dict)
-        or value.get("schema") != "pg1-native-local-lifecycle/v1"
-        or value.get("version") != 1
-        or value.get("capsule_sha256") != contract["capsule_sha256"]
-        or value.get("attempt_run_id") != contract["attempt_run_id"]
-        or value.get("instance_id") != contract["instance_id"]
-        or value.get("state")
-        not in {
-            "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
-            "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
-        }
-        or isinstance(value.get("sequence"), bool)
-        or not isinstance(value.get("sequence"), int)
-        or value["sequence"] < 1
-    ):
-        raise DeploymentError("local lifecycle state identity changed")
-    return value
+        return lifecycle.read(LIFECYCLE_PATH, context)
+    except lifecycle.LifecycleCASFailure as error:
+        raise DeploymentError(str(error)) from error
 
 
 def _transition_lifecycle(
@@ -198,197 +195,85 @@ def _transition_lifecycle(
 ) -> dict[str, Any]:
     """Atomically advance the attempt-bound monotonic lifecycle state."""
 
-    prior = _read_lifecycle(context)
-    prior_state = prior.get("state") if prior is not None else None
-    allowed = {
-        None: {"ARMED"},
-        "ARMED": {"RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED"},
-        "RUNNING_HEARTBEAT": {
-            "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
-            "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
-        },
-        "FAILURE_STOP_REQUIRED": {
-            "FAILURE_STOP_REQUIRED", "TERMINAL_STOPPED_PRESERVED",
-            "TERMINAL_DESTROYED_DURABLE",
-        },
-        "TERMINAL_STOPPED_PRESERVED": {
-            "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE"
-        },
-        "TERMINAL_DESTROYED_DURABLE": {"TERMINAL_DESTROYED_DURABLE"},
-    }
-    if state not in allowed.get(prior_state, set()):
-        raise DeploymentError(f"forbidden lifecycle transition {prior_state!r}->{state}")
-    if state == "TERMINAL_STOPPED_PRESERVED":
-        if (
-            not isinstance(terminal_receipt, dict)
-            or terminal_receipt.get("receipt_durable") is not True
-            or terminal_receipt.get("terminal_state") != "stopped"
-        ):
-            raise DeploymentError(
-                "TERMINAL_STOPPED_PRESERVED requires a durable verified STOP receipt"
+    for _attempt in range(8):
+        prior = _read_lifecycle(context)
+        expected = 0 if prior is None else int(prior["sequence"])
+        try:
+            return lifecycle.transition(
+                LIFECYCLE_PATH,
+                context,
+                state,
+                reason=reason,
+                expected_sequence=expected,
+                terminal_receipt=terminal_receipt,
             )
-    if state == "TERMINAL_DESTROYED_DURABLE":
-        if (
-            not isinstance(terminal_receipt, dict)
-            or terminal_receipt.get("receipt_durable") is not True
-            or terminal_receipt.get("terminal_state") != "destroyed"
-            or terminal_receipt.get("destroy_gate")
-            not in {
-                "COMPLETE_ARTIFACT_DURABILITY",
-                "PRE_SCIENCE_ZERO_BODY_DURABILITY",
-            }
-        ):
-            raise DeploymentError(
-                "TERMINAL_DESTROYED_DURABLE requires a durable backend destroy gate"
-            )
-    value = {
-        "schema": "pg1-native-local-lifecycle/v1",
-        "version": 1,
-        "state": state,
-        "sequence": 1 if prior is None else prior["sequence"] + 1,
-        "capsule_sha256": context["contract"]["capsule_sha256"],
-        "attempt_run_id": context["contract"]["attempt_run_id"],
-        "instance_id": context["contract"]["instance_id"],
-        "stop_context_sha256": context["content_address"]["digest"],
-        "previous_sha256": (
-            None if prior is None else hashlib.sha256(_canonical_bytes(prior)).hexdigest()
-        ),
-        "reason": reason,
-        "wall_time_unix": time.time(),
-        "terminal_receipt_sha256": (
-            None
-            if terminal_receipt is None
-            else hashlib.sha256(_canonical_bytes(terminal_receipt)).hexdigest()
-        ),
-    }
-    LIFECYCLE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_text = tempfile.mkstemp(
-        prefix=f".{LIFECYCLE_PATH.name}.", dir=LIFECYCLE_PATH.parent
-    )
-    temporary = Path(temporary_text)
-    try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(_canonical_bytes(value))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(temporary, 0o400)
-        os.replace(temporary, LIFECYCLE_PATH)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return value
+        except lifecycle.LifecycleCASFailure as error:
+            if "sequence mismatch" not in str(error):
+                raise DeploymentError(str(error)) from error
+    raise DeploymentError("local lifecycle CAS retry budget exhausted")
 
 
 def bootstrap_command(capsule: dict[str, Any]) -> list[str]:
     expected = [
-        str(PYTHON_EXECUTABLE), "-m", "infra.vast.parallax.pg1_native_bootstrap",
+        str(BOOTSTRAP_SOURCE_ROOT / "infra/vast/parallax/pg1_native_bootstrap.py"),
         "--deploy", "--capsule", str(CAPSULE_RUNTIME_PATH),
         "--stop-context", str(STOP_CONTEXT_RUNTIME_PATH),
+        "--entry-contract", str(ENTRY_CONTRACT_RUNTIME_PATH),
     ]
     if capsule["contract"]["entrypoints"].get("bootstrap_argv") != expected:
         raise DeploymentError("capsule bootstrap argv changed")
     return expected
 
 
-def deadman_command(capsule: dict[str, Any]) -> list[str]:
-    expected = [
-        str(DEADMAN_IMAGE_PATH),
-        "--deadman",
-        "--stop-context",
-        str(STOP_CONTEXT_RUNTIME_PATH),
-    ]
-    if capsule["contract"]["entrypoints"].get("deadman_argv") != expected:
-        raise DeploymentError("capsule external deadman argv changed")
-    return expected
-
-
-def _start_deadman(capsule: dict[str, Any]) -> subprocess.Popen[str]:
-    return subprocess.Popen(
-        deadman_command(capsule),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        cwd=str(IMMUTABLE_IMAGE_SOURCE_ROOT),
-        env=_fixed_env(),
-        start_new_session=True,
-        close_fds=True,
-        text=True,
-    )
-
-
-def _wait_deadman_armed(
-    context: dict[str, Any], process: subprocess.Popen[str]
+def _verify_external_deadman_arm(
+    capsule: dict[str, Any], context: dict[str, Any]
 ) -> dict[str, Any]:
-    deadline = time.monotonic() + DEADMAN_READY_SECONDS
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise DeploymentError("external deadman exited before arming")
-        if DEADMAN_HEARTBEAT_PATH.is_file():
-            try:
-                value = json.loads(DEADMAN_HEARTBEAT_PATH.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                value = None
-            contract = context["contract"]
-            if (
-                isinstance(value, dict)
-                and value.get("capsule_sha256") == contract["capsule_sha256"]
-                and value.get("attempt_run_id") == contract["attempt_run_id"]
-                and value.get("instance_id") == contract["instance_id"]
-                and value.get("destroy_authority") is False
-            ):
-                return value
-        time.sleep(0.25)
-    raise DeploymentError("external deadman did not arm before bootstrap")
+    if (
+        EXTERNAL_ARM_RECEIPT_PATH.is_symlink()
+        or not EXTERNAL_ARM_RECEIPT_PATH.is_file()
+        or stat.S_IMODE(EXTERNAL_ARM_RECEIPT_PATH.stat().st_mode) != 0o400
+    ):
+        raise DeploymentError("external control deadman arm receipt is absent")
+    try:
+        value = json.loads(EXTERNAL_ARM_RECEIPT_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise DeploymentError("external control deadman arm receipt unreadable") from error
+    attempt = capsule["contract"]["attempt_identity"]["attempt_run_id"]
+    if (
+        not isinstance(value, dict)
+        or value.get("schema") != "pg1-native-external-control-deadman-lease/v1"
+        or value.get("status") != "ARMED_BEFORE_WORKER_CREATE"
+        or value.get("capsule_sha256") != capsule["content_address"]["digest"]
+        or value.get("attempt_run_id") != attempt
+        or value.get("instance_id") is not None
+        or not value.get("etag")
+        or not value.get("version_id")
+        or value.get("destroy_authority") is not False
+        or context["contract"]["capsule_sha256"] != value["capsule_sha256"]
+    ):
+        raise DeploymentError("external control deadman arm identity changed")
+    return value
 
 
 def _lease_key(context: dict[str, Any]) -> str:
     contract = context["contract"]
     return (
-        f"{AUTHORIZATION_PREFIX}/deadman-leases/{contract['capsule_sha256']}/"
+        f"{AUTHORIZATION_PREFIX}/external-deadman-leases/{contract['capsule_sha256']}/"
         f"{contract['attempt_run_id']}.json"
     )
 
 
-def _publish_lease(
-    context: dict[str, Any], lifecycle: dict[str, Any]
-) -> dict[str, Any]:
+def _read_durable_lease(
+    context: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
     contract = context["contract"]
-    now = time.time()
-    payload = {
-        "schema": "pg1-native-external-deadman-lease/v1",
-        "status": lifecycle["state"],
-        "version": lifecycle["version"],
-        "sequence": lifecycle["sequence"],
-        "capsule_sha256": contract["capsule_sha256"],
-        "attempt_run_id": contract["attempt_run_id"],
-        "instance_id": contract["instance_id"],
-        "stop_context_sha256": context["content_address"]["digest"],
-        "local_lifecycle_sha256": hashlib.sha256(
-            _canonical_bytes(lifecycle)
-        ).hexdigest(),
-        "issued_unix": now,
-        "hard_stop_unix": now + GUARDIAN_TIMEOUT_SECONDS,
-        "heartbeat_stale_seconds": 30,
-        "destroy_authority": False,
-    }
-    data = _canonical_bytes(payload)
-    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
-    with tempfile.TemporaryDirectory(prefix="pg1-deadman-lease-") as directory:
-        body = Path(directory) / "lease.json"
-        body.write_bytes(data)
+    with tempfile.TemporaryDirectory(prefix="pg1-deadman-lease-reconcile-") as directory:
+        target = Path(directory) / "lease.json"
         command = [
             str(AWS_EXECUTABLE), "--profile", "fuelos", "--region", "us-east-1",
-            "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
-            "--key", _lease_key(context), "--body", str(body),
-            "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum,
-            "--content-length", str(len(data)), "--content-type", "application/json",
-            "--server-side-encryption", "AES256", "--metadata", json.dumps(
-                {
-                    "capsule-sha256": contract["capsule_sha256"],
-                    "attempt-run-id": contract["attempt_run_id"],
-                    "instance-id": str(contract["instance_id"]),
-                    "object-kind": "external-deadman-lease",
-                }, sort_keys=True, separators=(",", ":")
-            ), "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            "s3api", "get-object", "--bucket", AUTHORIZATION_BUCKET,
+            "--key", _lease_key(context), "--checksum-mode", "ENABLED",
+            "--expected-bucket-owner", EXPECTED_BUCKET_OWNER, str(target),
         ]
         try:
             completed = subprocess.run(
@@ -397,31 +282,198 @@ def _publish_lease(
                 env=_fixed_env(),
             )
         except subprocess.TimeoutExpired as error:
-            raise DeploymentError("external deadman lease upload timed out") from error
-    if completed.returncode != 0:
-        raise DeploymentError("external deadman lease upload failed")
-    try:
-        response = json.loads(completed.stdout or "")
-    except json.JSONDecodeError as error:
-        raise DeploymentError("external deadman lease response malformed") from error
+            raise DeploymentError("durable lease reconciliation timed out") from error
+        if completed.returncode != 0:
+            raise DeploymentError("durable lease reconciliation read failed")
+        try:
+            response = json.loads(completed.stdout or "")
+            data = target.read_bytes()
+            payload = json.loads(data)
+        except (OSError, json.JSONDecodeError) as error:
+            raise DeploymentError("durable lease reconciliation response malformed") from error
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    metadata = response.get("Metadata") if isinstance(response, dict) else None
     if (
-        not isinstance(response, dict)
+        not isinstance(payload, dict)
         or response.get("ChecksumSHA256") != checksum
         or response.get("ServerSideEncryption") != "AES256"
         or not response.get("VersionId")
         or not response.get("ETag")
+        or metadata
+        != {
+            "capsule-sha256": contract["capsule_sha256"],
+            "attempt-run-id": contract["attempt_run_id"],
+            "instance-id": str(contract["instance_id"]),
+            "object-kind": "external-control-deadman-lease",
+        }
     ):
-        raise DeploymentError("external deadman lease upload unverified")
-    return {**payload, "s3_version_id": str(response["VersionId"])}
+        raise DeploymentError("durable lease reconciliation identity changed")
+    return payload, response
+
+
+def _reconcile_lease_conflict(
+    context: dict[str, Any],
+    local_lifecycle: dict[str, Any],
+    durable_payload: dict[str, Any],
+) -> dict[str, Any]:
+    contract = context["contract"]
+    durable_lifecycle = durable_payload.get("local_lifecycle")
+    if (
+        durable_payload.get("schema") != "pg1-native-external-deadman-lease/v2"
+        or durable_payload.get("capsule_sha256") != contract["capsule_sha256"]
+        or durable_payload.get("attempt_run_id") != contract["attempt_run_id"]
+        or durable_payload.get("instance_id") != contract["instance_id"]
+        or durable_payload.get("stop_context_sha256")
+        != context["content_address"]["digest"]
+        or isinstance(durable_payload.get("sequence"), bool)
+        or not isinstance(durable_payload.get("sequence"), int)
+        or durable_payload["sequence"] < 2
+        or not isinstance(durable_lifecycle, dict)
+    ):
+        raise DeploymentError("durable lease conflict identity changed")
+    try:
+        lifecycle.validate(durable_lifecycle, context)
+        return lifecycle.reconcile(local_lifecycle, durable_lifecycle)
+    except lifecycle.LifecycleCASFailure as error:
+        raise DeploymentError(str(error)) from error
+
+
+def _publish_lease(
+    context: dict[str, Any], local_lifecycle: dict[str, Any]
+) -> dict[str, Any]:
+    contract = context["contract"]
+    lock_path = LEASE_CAS_RECEIPT_PATH.with_name(".pg1-lifecycle-lease-cas.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(lock_descriptor, fcntl.LOCK_EX)
+    try:
+        if LEASE_CAS_RECEIPT_PATH.is_file():
+            prior = json.loads(LEASE_CAS_RECEIPT_PATH.read_text(encoding="utf-8"))
+            prior_etag = str(prior["etag"])
+            lease_sequence = int(prior["lease_sequence"]) + 1
+            if int(local_lifecycle["sequence"]) < int(prior["local_sequence"]):
+                raise DeploymentError("durable lease update would regress local lifecycle")
+        else:
+            arm = json.loads(EXTERNAL_ARM_RECEIPT_PATH.read_text(encoding="utf-8"))
+            prior_etag = str(arm["etag"])
+            lease_sequence = 2
+        reconciled_conflict = False
+        for _cas_attempt in range(3):
+            now = time.time()
+            payload = {
+                "schema": "pg1-native-external-deadman-lease/v2",
+                "status": local_lifecycle["state"],
+                "version": local_lifecycle["version"],
+                "sequence": lease_sequence,
+                "local_sequence": local_lifecycle["sequence"],
+                "capsule_sha256": contract["capsule_sha256"],
+                "attempt_run_id": contract["attempt_run_id"],
+                "instance_id": contract["instance_id"],
+                "stop_context_sha256": context["content_address"]["digest"],
+                "local_lifecycle_sha256": local_lifecycle["self_sha256"],
+                "local_lifecycle": local_lifecycle,
+                "issued_unix": now,
+                "hard_stop_unix": now + GUARDIAN_TIMEOUT_SECONDS,
+                "heartbeat_stale_seconds": 30,
+                "destroy_authority": False,
+            }
+            data = _canonical_bytes(payload)
+            checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+            with tempfile.TemporaryDirectory(prefix="pg1-deadman-lease-") as directory:
+                body = Path(directory) / "lease.json"
+                body.write_bytes(data)
+                command = [
+                    str(AWS_EXECUTABLE), "--profile", "fuelos", "--region", "us-east-1",
+                    "s3api", "put-object", "--bucket", AUTHORIZATION_BUCKET,
+                    "--key", _lease_key(context), "--body", str(body),
+                    "--if-match", prior_etag,
+                    "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum,
+                    "--content-length", str(len(data)), "--content-type", "application/json",
+                    "--server-side-encryption", "AES256", "--metadata", json.dumps(
+                        {"capsule-sha256": contract["capsule_sha256"],
+                         "attempt-run-id": contract["attempt_run_id"],
+                         "instance-id": str(contract["instance_id"]),
+                         "object-kind": "external-control-deadman-lease"},
+                        sort_keys=True, separators=(",", ":")
+                    ), "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+                ]
+                try:
+                    completed = subprocess.run(
+                        command, check=False, capture_output=True, text=True,
+                        timeout=PROVIDER_TIMEOUT_SECONDS,
+                        cwd=str(IMMUTABLE_IMAGE_SOURCE_ROOT), env=_fixed_env(),
+                    )
+                except subprocess.TimeoutExpired as error:
+                    raise DeploymentError("external deadman lease upload timed out") from error
+            if completed.returncode != 0:
+                reconciled_conflict = True
+                durable_payload, durable_response = _read_durable_lease(context)
+                winner = _reconcile_lease_conflict(
+                    context, local_lifecycle, durable_payload
+                )
+                durable_lifecycle = durable_payload["local_lifecycle"]
+                durable_receipt = {
+                    "schema": "pg1-native-durable-lease-cas-receipt/v1",
+                    "lease_sequence": int(durable_payload["sequence"]),
+                    "local_sequence": int(durable_lifecycle["sequence"]),
+                    "local_lifecycle_sha256": durable_lifecycle["self_sha256"],
+                    "etag": str(durable_response["ETag"]),
+                    "version_id": str(durable_response["VersionId"]),
+                }
+                _atomic_json_path(LEASE_CAS_RECEIPT_PATH, durable_receipt)
+                if winner["self_sha256"] == durable_lifecycle["self_sha256"]:
+                    return {
+                        **durable_payload,
+                        "s3_version_id": str(durable_response["VersionId"]),
+                        "etag": str(durable_response["ETag"]),
+                        "reconciled_conflict": True,
+                    }
+                prior_etag = str(durable_response["ETag"])
+                lease_sequence = int(durable_payload["sequence"]) + 1
+                continue
+            try:
+                response = json.loads(completed.stdout or "")
+            except json.JSONDecodeError as error:
+                raise DeploymentError("external deadman lease response malformed") from error
+            if (
+                not isinstance(response, dict)
+                or response.get("ChecksumSHA256") != checksum
+                or response.get("ServerSideEncryption") != "AES256"
+                or not response.get("VersionId")
+                or not response.get("ETag")
+            ):
+                raise DeploymentError("external deadman lease upload unverified")
+            receipt = {
+                "schema": "pg1-native-durable-lease-cas-receipt/v1",
+                "lease_sequence": lease_sequence,
+                "local_sequence": int(local_lifecycle["sequence"]),
+                "local_lifecycle_sha256": local_lifecycle["self_sha256"],
+                "etag": str(response["ETag"]),
+                "version_id": str(response["VersionId"]),
+            }
+            _atomic_json_path(LEASE_CAS_RECEIPT_PATH, receipt)
+            return {
+                **payload, "s3_version_id": str(response["VersionId"]),
+                "etag": str(response["ETag"]),
+                "reconciled_conflict": reconciled_conflict,
+            }
+        raise DeploymentError("external deadman conditional lease CAS retries exhausted")
+    finally:
+        fcntl.flock(lock_descriptor, fcntl.LOCK_UN)
+        os.close(lock_descriptor)
 
 
 def _fallback_bootstrap_command() -> list[str]:
     """Still enter pointer-first bootstrap when source layout validation fails."""
 
     return [
-        str(PYTHON_EXECUTABLE), "-m", "infra.vast.parallax.pg1_native_bootstrap",
+        str(
+            (BOOTSTRAP_SOURCE_ROOT if BOOTSTRAP_SOURCE_ROOT.exists() else IMMUTABLE_IMAGE_SOURCE_ROOT)
+            / "infra/vast/parallax/pg1_native_bootstrap.py"
+        ),
         "--deploy", "--capsule", str(CAPSULE_RUNTIME_PATH),
         "--stop-context", str(STOP_CONTEXT_RUNTIME_PATH),
+        "--entry-contract", str(ENTRY_CONTRACT_RUNTIME_PATH),
     ]
 
 
@@ -496,7 +548,12 @@ def stage_exact_runtime(capsule: dict[str, Any]) -> dict[str, Any]:
                 shutil.copyfileobj(reader, writer, length=1024 * 1024)
                 writer.flush()
                 os.fsync(writer.fileno())
-            os.chmod(target, 0o400)
+            target_mode = (
+                0o755
+                if str(relative) == "infra/vast/parallax/pg1_native_bootstrap.py"
+                else 0o400
+            )
+            os.chmod(target, target_mode)
             if _sha256(target) != expected_sha256:
                 raise DeploymentError(f"staged deployment source changed: {relative}")
             rows.append(
@@ -504,7 +561,7 @@ def stage_exact_runtime(capsule: dict[str, Any]) -> dict[str, Any]:
                     "path": str(relative),
                     "sha256": expected_sha256,
                     "bytes": target.stat().st_size,
-                    "mode": "0400",
+                    "mode": f"{target_mode:04o}",
                 }
             )
     except Exception:
@@ -591,7 +648,12 @@ def validate_layout_receipt(capsule: dict[str, Any]) -> dict[str, Any]:
     for row in rows:
         if (
             set(row) != {"path", "sha256", "bytes", "mode"}
-            or row.get("mode") != "0400"
+            or row.get("mode")
+            != (
+                "0755"
+                if row.get("path") == "infra/vast/parallax/pg1_native_bootstrap.py"
+                else "0400"
+            )
             or not isinstance(row.get("bytes"), int)
             or row["bytes"] < 0
         ):
@@ -600,7 +662,7 @@ def validate_layout_receipt(capsule: dict[str, Any]) -> dict[str, Any]:
         if (
             target.is_symlink()
             or not target.is_file()
-            or stat.S_IMODE(target.stat().st_mode) != 0o400
+            or stat.S_IMODE(target.stat().st_mode) != int(row["mode"], 8)
             or target.stat().st_size != row["bytes"]
             or _sha256(target) != row["sha256"]
         ):
@@ -613,7 +675,6 @@ def _verify_absolute_entries(capsule: dict[str, Any]) -> None:
     expected = {
         IMMUTABLE_IMAGE_SOURCE_ROOT / "infra/vast/parallax/pg1_native_deployment.py":
             wiring["infra/vast/parallax/pg1_native_deployment.py"],
-        DEADMAN_IMAGE_PATH: wiring["infra/vast/parallax/pg1_native_deadman.py"],
     }
     for path, digest in expected.items():
         if (
@@ -627,7 +688,7 @@ def _verify_absolute_entries(capsule: dict[str, Any]) -> None:
 
 def _read_terminal_result(context: dict[str, Any]) -> dict[str, Any] | None:
     contract = context["contract"]
-    for path in (DEADMAN_RESULT_PATH, GUARDIAN_RESULT_PATH):
+    for path in (GUARDIAN_RESULT_PATH,):
         if not path.is_file():
             continue
         try:
@@ -641,6 +702,7 @@ def _read_terminal_result(context: dict[str, Any]) -> dict[str, Any] | None:
             or value.get("instance_id") != contract["instance_id"]
             or value.get("receipt_durable") is not True
             or value.get("terminal_state") != "stopped"
+            or value.get("consecutive_terminal_observations") != 3
         ):
             raise DeploymentError("supervised terminal result identity changed")
         return value
@@ -670,10 +732,10 @@ def _start_failure_bootstrap() -> subprocess.Popen[str]:
     )
 
 
-def _supervise_deadman_terminal(
-    context: dict[str, Any], process: subprocess.Popen[str] | None
+def _supervise_local_terminal(
+    context: dict[str, Any], process: subprocess.Popen[str] | None = None
 ) -> dict[str, Any]:
-    """Never expire unverified; restart the absolute deadman if necessary."""
+    """Local guardian fallback; the outside-worker deadman remains independent."""
 
     current = process
     failure_bootstrap: subprocess.Popen[str] | None = None
@@ -682,16 +744,12 @@ def _supervise_deadman_terminal(
         if result is not None:
             return result
         if current is None or current.poll() is not None:
-            try:
-                capsule = load_capsule_minimal()
-                current = _start_deadman(capsule)
-            except BaseException:
-                current = None
-                if failure_bootstrap is None or failure_bootstrap.poll() is not None:
-                    try:
-                        failure_bootstrap = _start_failure_bootstrap()
-                    except BaseException:
-                        failure_bootstrap = None
+            if failure_bootstrap is None or failure_bootstrap.poll() is not None:
+                try:
+                    failure_bootstrap = _start_failure_bootstrap()
+                    current = failure_bootstrap
+                except BaseException:
+                    current = None
         time.sleep(1)
 
 
@@ -699,21 +757,12 @@ def provision_and_launch(
     *,
     capsule: dict[str, Any] | None = None,
     context: dict[str, Any] | None = None,
-    deadman: subprocess.Popen[str] | None = None,
 ) -> int:
     capsule = load_capsule_minimal() if capsule is None else capsule
     context = load_context_minimal() if context is None else context
     _ensure_layout()
+    _verify_external_deadman_arm(capsule, context)
     _verify_absolute_entries(capsule)
-    if deadman is None:
-        lifecycle = _read_lifecycle(context)
-        if lifecycle is None:
-            lifecycle = _transition_lifecycle(
-                context, "ARMED", reason="PROVISIONER_ARMED_BEFORE_BOOTSTRAP"
-            )
-        deadman = _start_deadman(capsule)
-        _wait_deadman_armed(context, deadman)
-        _publish_lease(context, lifecycle)
     _verify_context_receipts(context)
     receipt = stage_exact_runtime(capsule)
     _write_receipt(receipt)
@@ -732,12 +781,10 @@ def provision_and_launch(
         text=True,
     )
     while process.poll() is None:
-        if deadman.poll() is not None and _read_terminal_result(context) is None:
-            raise DeploymentError("external deadman exited while bootstrap was live")
         time.sleep(1)
     if process.returncode != 0:
         raise DeploymentError("supervised bootstrap exited nonzero")
-    terminal = _supervise_deadman_terminal(context, deadman)
+    terminal = _supervise_local_terminal(context, process)
     stopped = _transition_lifecycle(
         context,
         "TERMINAL_STOPPED_PRESERVED",
@@ -748,30 +795,137 @@ def provision_and_launch(
     return 0
 
 
+def _load_entry_contract(path: Path) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) != 0o400:
+        raise DeploymentError("entry dispatch contract is absent or mutable")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise DeploymentError("entry dispatch contract is unreadable") from error
+    if (
+        not isinstance(value, dict)
+        or value.get("schema") != "pg1-native-entry-dispatch-contract/v1"
+        or value.get("kind")
+        not in {"PRODUCTION_AUTHORITY_BOUND", "MECHANICAL_NO_AUTHORITY"}
+        or value.get("may_mint_authorization") is not False
+    ):
+        raise DeploymentError("entry dispatch contract schema/kind changed")
+    return value
+
+
+def _mechanical_dispatch(
+    contract: dict[str, Any], invoked_argv: list[str]
+) -> int:
+    if (
+        contract.get("kind") != "MECHANICAL_NO_AUTHORITY"
+        or contract.get("dispatch_scope") != "EXACT_REBASED_BYTES_ONLY"
+        or contract.get("production_authority") is not False
+        or set(contract)
+        != {
+            "schema", "kind", "capsule_sha256", "attempt_run_id", "argv_sha256",
+            "argv", "rebase_root", "image_root", "bootstrap_root", "runtime_wiring",
+            "bootstrap_argv", "receipt_path", "dispatch_scope",
+            "production_authority", "may_mint_authorization",
+        }
+    ):
+        raise DeploymentError("mechanical dispatch cannot enter production scope")
+    if contract.get("argv") != invoked_argv or contract.get("argv_sha256") != hashlib.sha256(
+        _canonical_bytes(invoked_argv)
+    ).hexdigest():
+        raise DeploymentError("mechanical provisioner argv changed")
+    rebase_root = Path(str(contract["rebase_root"])).resolve()
+    image_root = Path(str(contract["image_root"])).resolve()
+    bootstrap_root = Path(str(contract["bootstrap_root"])).resolve()
+    if (
+        rebase_root not in image_root.parents
+        or rebase_root not in bootstrap_root.parents
+        or not isinstance(contract.get("runtime_wiring"), dict)
+    ):
+        raise DeploymentError("mechanical rebase escaped its contract root")
+    before: dict[str, str] = {}
+    for relative_text, expected in contract["runtime_wiring"].items():
+        relative = _safe_relative(relative_text)
+        image = image_root / relative
+        staged = bootstrap_root / relative
+        if image.is_symlink() or not image.is_file() or _sha256(image) != expected:
+            raise DeploymentError(f"mechanical exact image byte changed: {relative}")
+        if staged.is_symlink() or not staged.is_file() or _sha256(staged) != expected:
+            raise DeploymentError(f"mechanical exact bootstrap byte changed: {relative}")
+        before[relative_text] = expected
+    completed = subprocess.run(
+        list(contract["bootstrap_argv"]), check=False, capture_output=True, text=True,
+        timeout=30, cwd=str(bootstrap_root),
+        env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/nonexistent",
+             "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+             "PYTHONPATH": str(bootstrap_root)},
+    )
+    if completed.returncode != 0:
+        raise DeploymentError("exact copied bootstrap bytes exited nonzero")
+    for relative_text, expected in before.items():
+        if _sha256(image_root / _safe_relative(relative_text)) != expected:
+            raise DeploymentError("mechanical image bytes changed after dispatch")
+        if _sha256(bootstrap_root / _safe_relative(relative_text)) != expected:
+            raise DeploymentError("mechanical bootstrap bytes changed after dispatch")
+    receipt_path = Path(str(contract["receipt_path"])).resolve()
+    if rebase_root not in receipt_path.parents or not receipt_path.is_file():
+        raise DeploymentError("exact bootstrap execution receipt is absent")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if (
+        receipt.get("status") != "EXACT_COPIED_BOOTSTRAP_BYTES_EXECUTED"
+        or receipt.get("production_authority") is not False
+        or receipt.get("provider_calls") != 0
+    ):
+        raise DeploymentError("exact bootstrap execution receipt changed")
+    print(json.dumps(receipt, sort_keys=True))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
+    parser.add_argument("--launch", action="store_true")
+    parser.add_argument("--capsule", type=Path)
+    parser.add_argument("--stop-context", type=Path)
+    parser.add_argument("--entry-contract", type=Path)
+    args = parser.parse_args(argv)
+    if args.entry_contract is None:
+        raise DeploymentError("entry dispatch contract path is required")
+    entry_contract = _load_entry_contract(args.entry_contract)
+    actual_argv = [str(Path(__file__).resolve()), *(argv if argv is not None else sys.argv[1:])]
+    if entry_contract["kind"] == "MECHANICAL_NO_AUTHORITY":
+        return _mechanical_dispatch(entry_contract, actual_argv)
     context = load_context_minimal()
     capsule = load_capsule_minimal()
+    expected_argv = capsule["contract"]["entrypoints"]["production_argv"]
+    if (
+        args.entry_contract != ENTRY_CONTRACT_RUNTIME_PATH
+        or entry_contract.get("kind") != "PRODUCTION_AUTHORITY_BOUND"
+        or entry_contract.get("dispatch_scope") != "PRODUCTION_ENTRY_ONLY"
+        or entry_contract.get("capsule_sha256") != capsule["content_address"]["digest"]
+        or entry_contract.get("attempt_run_id")
+        != capsule["contract"]["attempt_identity"]["attempt_run_id"]
+        or entry_contract.get("argv_sha256")
+        != hashlib.sha256(_canonical_bytes(expected_argv)).hexdigest()
+        or entry_contract.get("bootstrap_argv_sha256")
+        != hashlib.sha256(
+            _canonical_bytes(capsule["contract"]["entrypoints"]["bootstrap_argv"])
+        ).hexdigest()
+        or expected_argv != actual_argv
+    ):
+        raise DeploymentError("production entry dispatch contract changed")
+    _verify_external_deadman_arm(capsule, context)
     lifecycle = _transition_lifecycle(
         context, "ARMED", reason="OUTER_ABSOLUTE_ENTRY_ARMED_BEFORE_CLI"
     )
-    deadman: subprocess.Popen[str] | None = None
     try:
         _verify_absolute_entries(capsule)
-        deadman = _start_deadman(capsule)
-        _wait_deadman_armed(context, deadman)
         _publish_lease(context, lifecycle)
-        parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
-        parser.add_argument("--launch", action="store_true")
-        parser.add_argument("--capsule", type=Path)
-        parser.add_argument("--stop-context", type=Path)
-        args = parser.parse_args(argv)
         if (
             not args.launch
             or args.capsule != CAPSULE_RUNTIME_PATH
             or args.stop_context != STOP_CONTEXT_RUNTIME_PATH
         ):
             raise DeploymentError("production deployment argv changed")
-        return provision_and_launch(capsule=capsule, context=context, deadman=deadman)
+        return provision_and_launch(capsule=capsule, context=context)
     except BaseException as error:
         failed = _transition_lifecycle(
             context, "FAILURE_STOP_REQUIRED", reason=type(error).__name__
@@ -786,7 +940,7 @@ def main(argv: list[str] | None = None) -> int:
             pass
         # The local lifecycle state makes STOP immediate even during S3 loss.
         # Keep the independent deadman alive until a durable terminal receipt.
-        terminal = _supervise_deadman_terminal(context, deadman)
+        terminal = _supervise_local_terminal(context)
         stopped = _transition_lifecycle(
             context,
             "TERMINAL_STOPPED_PRESERVED",

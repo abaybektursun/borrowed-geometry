@@ -39,8 +39,10 @@ AWS_CREDENTIALS_PATH = Path("/run/parallax/aws/credentials")
 VAST_API_KEY_PATH = Path("/run/secrets/pg1-native-vast-api-key")
 RUNTIME_IMAGE_RECEIPT_PATH = Path("/run/parallax/runtime-image-digest")
 STOP_CONTEXT_RUNTIME_PATH = Path("/run/parallax/pg1-native-stop-context.json")
+ENTRY_CONTRACT_RUNTIME_PATH = Path("/run/parallax/pg1-native-entry-contract.json")
 BOOTSTRAP_SOURCE_ROOT = Path("/opt/parallax/future-freeze/source")
 IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
+CONTROL_PLANE_SOURCE_ROOT = Path("/opt/parallax/control/source")
 DEPLOYMENT_LAYOUT_RECEIPT_PATH = Path(
     "/run/parallax/pg1-native-deployment-layout.json"
 )
@@ -117,9 +119,12 @@ ARTIFACTS_PATH = Path("infra/vast/parallax/pg1_native_artifacts.py")
 GUARDIAN_PATH = Path("infra/vast/parallax/pg1_native_guardian.py")
 BOOTSTRAP_PATH = Path("infra/vast/parallax/pg1_native_bootstrap.py")
 DEPLOYMENT_PATH = Path("infra/vast/parallax/pg1_native_deployment.py")
-DEADMAN_PATH = Path("infra/vast/parallax/pg1_native_deadman.py")
+LIFECYCLE_PATH = Path("infra/vast/parallax/pg1_native_lifecycle.py")
+CONTROL_DEADMAN_PATH = Path("infra/vast/parallax/pg1_native_control_deadman.py")
+LAUNCH_GATEWAY_PATH = Path("infra/vast/parallax/pg1_native_launch_gateway.py")
 PRODUCTION_ENTRY_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / DEPLOYMENT_PATH
-DEADMAN_IMAGE_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / DEADMAN_PATH
+CONTROL_DEADMAN_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / CONTROL_DEADMAN_PATH
+LAUNCH_GATEWAY_IMAGE_PATH = CONTROL_PLANE_SOURCE_ROOT / LAUNCH_GATEWAY_PATH
 
 NATIVE_BINDINGS = (
     (
@@ -182,7 +187,9 @@ RUNTIME_PATHS = (
     GUARDIAN_PATH,
     BOOTSTRAP_PATH,
     DEPLOYMENT_PATH,
-    DEADMAN_PATH,
+    LIFECYCLE_PATH,
+    CONTROL_DEADMAN_PATH,
+    LAUNCH_GATEWAY_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -419,15 +426,30 @@ def production_argv(contract: dict[str, Any]) -> list[str]:
         str(CAPSULE_RUNTIME_PATH),
         "--stop-context",
         str(STOP_CONTEXT_RUNTIME_PATH),
+        "--entry-contract",
+        str(ENTRY_CONTRACT_RUNTIME_PATH),
     ]
 
 
 def deadman_argv(contract: dict[str, Any]) -> list[str]:
     return [
-        str(DEADMAN_IMAGE_PATH),
-        "--deadman",
-        "--stop-context",
-        str(STOP_CONTEXT_RUNTIME_PATH),
+        str(CONTROL_DEADMAN_IMAGE_PATH),
+        "--control-deadman",
+        "--capsule",
+        "/run/parallax/control-plane/pg1-execution-capsule.json",
+        "--launch-transaction",
+        "/run/parallax/control-plane/pg1-worker-launch-transaction.json",
+    ]
+
+
+def launch_gateway_argv(contract: dict[str, Any]) -> list[str]:
+    return [
+        str(LAUNCH_GATEWAY_IMAGE_PATH),
+        "--launch",
+        "--capsule",
+        "/run/parallax/control-plane/pg1-execution-capsule.json",
+        "--packet",
+        "/run/parallax/control-plane/pg1-future-launch-packet.json",
     ]
 
 
@@ -471,14 +493,14 @@ def mechanical_bootstrap_argv(contract: dict[str, Any]) -> list[str]:
 
 def bootstrap_argv(contract: dict[str, Any]) -> list[str]:
     return [
-        str(PYTHON_EXECUTABLE),
-        "-m",
-        "infra.vast.parallax.pg1_native_bootstrap",
+        str(BOOTSTRAP_SOURCE_ROOT / BOOTSTRAP_PATH),
         "--deploy",
         "--capsule",
         str(CAPSULE_RUNTIME_PATH),
         "--stop-context",
         str(STOP_CONTEXT_RUNTIME_PATH),
+        "--entry-contract",
+        str(ENTRY_CONTRACT_RUNTIME_PATH),
     ]
 
 
@@ -765,15 +787,27 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "mode": "0755",
             },
             "external_deadman": {
-                "path": str(DEADMAN_IMAGE_PATH),
-                "sha256": wiring[str(DEADMAN_PATH)],
+                "path": str(CONTROL_DEADMAN_IMAGE_PATH),
+                "sha256": wiring[str(CONTROL_DEADMAN_PATH)],
                 "mode": "0755",
                 "destroy_authority": False,
+                "aws_config": "/run/parallax/control-plane/aws/config",
+                "aws_credentials": "/run/parallax/control-plane/aws/credentials",
+                "vast_key": "/run/secrets/pg1-native-control-plane-vast-api-key",
+                "terminal_observations": 3,
+            },
+            "launch_gateway": {
+                "path": str(LAUNCH_GATEWAY_IMAGE_PATH),
+                "sha256": wiring[str(LAUNCH_GATEWAY_PATH)],
+                "argv": launch_gateway_argv(contract),
+                "arms_deadman_before_worker_create": True,
+                "consumes_production_argv": True,
             },
             "local_lifecycle": {
                 "path": str(LOCAL_LIFECYCLE_PATH),
-                "schema": "pg1-native-local-lifecycle/v1",
-                "version": 1,
+                "schema": "pg1-native-local-lifecycle/v2",
+                "version": 2,
+                "cas": "fcntl-lock-expected-sequence-atomic-replace-fsync",
                 "states": [
                     "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
                     "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
@@ -785,7 +819,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
             "durable_lease": {
                 "bucket": AUTHORIZATION_BUCKET,
                 "lease_key_template": (
-                    f"{AUTHORIZATION_PREFIX}/deadman-leases/"
+                    f"{AUTHORIZATION_PREFIX}/external-deadman-leases/"
                     "{capsule_sha256}/{attempt_run_id}.json"
                 ),
                 "heartbeat_key_template": (
@@ -796,6 +830,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                     f"{AUTHORIZATION_PREFIX}/stop-guardian-receipts/"
                     "{capsule_sha256}/{attempt_run_id}.json"
                 ),
+                "conditional_create": "If-None-Match:*",
+                "conditional_update": "If-Match:canonical-etag",
             },
             "layout_receipt_path": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
             "bootstrap_argv": bootstrap_argv(contract),
@@ -813,6 +849,8 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
                 "/run/parallax/aws/credentials": "0400",
                 "/run/secrets/pg1-native-vast-api-key": "0400",
                 "/run/parallax/runtime-image-digest": "0400",
+                "/run/parallax/pg1-external-deadman-arm.json": "0400",
+                "/run/parallax/pg1-native-entry-contract.json": "0400",
             },
         },
     }:
@@ -822,6 +860,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
     if contract.get("entrypoints") != {
         "bootstrap_argv": bootstrap_argv(contract),
         "deadman_argv": deadman_argv(contract),
+        "launch_gateway_argv": launch_gateway_argv(contract),
         "production_argv": production_argv(contract),
         "native_launcher_argv": native_launcher_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
@@ -831,7 +870,12 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
         "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
-        "production_deadman": "infra.vast.parallax.pg1_native_deadman:run_deadman",
+        "production_control_deadman": (
+            "infra.vast.parallax.pg1_native_control_deadman:run"
+        ),
+        "production_launch_gateway": (
+            "infra.vast.parallax.pg1_native_launch_gateway:launch"
+        ),
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
@@ -1237,15 +1281,27 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "mode": "0755",
                 },
                 "external_deadman": {
-                    "path": str(DEADMAN_IMAGE_PATH),
-                    "sha256": runtime_wiring[str(DEADMAN_PATH)],
+                    "path": str(CONTROL_DEADMAN_IMAGE_PATH),
+                    "sha256": runtime_wiring[str(CONTROL_DEADMAN_PATH)],
                     "mode": "0755",
                     "destroy_authority": False,
+                    "aws_config": "/run/parallax/control-plane/aws/config",
+                    "aws_credentials": "/run/parallax/control-plane/aws/credentials",
+                    "vast_key": "/run/secrets/pg1-native-control-plane-vast-api-key",
+                    "terminal_observations": 3,
+                },
+                "launch_gateway": {
+                    "path": str(LAUNCH_GATEWAY_IMAGE_PATH),
+                    "sha256": runtime_wiring[str(LAUNCH_GATEWAY_PATH)],
+                    "argv": launch_gateway_argv({}),
+                    "arms_deadman_before_worker_create": True,
+                    "consumes_production_argv": True,
                 },
                 "local_lifecycle": {
                     "path": str(LOCAL_LIFECYCLE_PATH),
-                    "schema": "pg1-native-local-lifecycle/v1",
-                    "version": 1,
+                    "schema": "pg1-native-local-lifecycle/v2",
+                    "version": 2,
+                    "cas": "fcntl-lock-expected-sequence-atomic-replace-fsync",
                     "states": [
                         "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
                         "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
@@ -1257,7 +1313,7 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                 "durable_lease": {
                     "bucket": AUTHORIZATION_BUCKET,
                     "lease_key_template": (
-                        f"{AUTHORIZATION_PREFIX}/deadman-leases/"
+                        f"{AUTHORIZATION_PREFIX}/external-deadman-leases/"
                         "{capsule_sha256}/{attempt_run_id}.json"
                     ),
                     "heartbeat_key_template": (
@@ -1268,6 +1324,8 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                         f"{AUTHORIZATION_PREFIX}/stop-guardian-receipts/"
                         "{capsule_sha256}/{attempt_run_id}.json"
                     ),
+                    "conditional_create": "If-None-Match:*",
+                    "conditional_update": "If-Match:canonical-etag",
                 },
                 "layout_receipt_path": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
                 "bootstrap_argv": bootstrap_argv({}),
@@ -1285,6 +1343,8 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
                     "/run/parallax/aws/credentials": "0400",
                     "/run/secrets/pg1-native-vast-api-key": "0400",
                     "/run/parallax/runtime-image-digest": "0400",
+                    "/run/parallax/pg1-external-deadman-arm.json": "0400",
+                    "/run/parallax/pg1-native-entry-contract.json": "0400",
                 },
             },
         },
@@ -1313,6 +1373,7 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
     contract["entrypoints"] = {
         "bootstrap_argv": bootstrap_argv(contract),
         "deadman_argv": deadman_argv(contract),
+        "launch_gateway_argv": launch_gateway_argv(contract),
         "production_argv": production_argv(contract),
         "native_launcher_argv": native_launcher_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
@@ -1322,7 +1383,12 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
         "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
-        "production_deadman": "infra.vast.parallax.pg1_native_deadman:run_deadman",
+        "production_control_deadman": (
+            "infra.vast.parallax.pg1_native_control_deadman:run"
+        ),
+        "production_launch_gateway": (
+            "infra.vast.parallax.pg1_native_launch_gateway:launch"
+        ),
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
