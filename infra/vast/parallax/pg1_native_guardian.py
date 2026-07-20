@@ -1,8 +1,9 @@
 """Persistent tracked consumer for the canonical PG1 stop marker.
 
-Provider/key failures are retryable observations, never reasons for this
-guardian to disappear.  STOP is proved from a tracked show row.  DESTROY is
-proved only after three successful canonical listings omit the bound id.
+Provider/key failures are retryable observations, never reasons to destroy
+scratch.  This process has STOP authority only.  If the backend independently
+destroys after its complete durability gate, this guardian may observe that
+fact only after three successful canonical listings omit the bound id.
 """
 
 from __future__ import annotations
@@ -40,7 +41,6 @@ from .pg1_native_provider import (
     observe_vast_instance,
     run_json,
     run_vast_mutation,
-    vast_destroy_command,
     vast_stop_command,
 )
 from .pg1_native_vast_adapter import TERMINAL_STOP_STATES
@@ -51,8 +51,8 @@ FAILURE_POINTER_PATH = WORKSPACE_ROOT / "failure-stop-pointer.json"
 LOCK_PATH = WORKSPACE_ROOT / "pg1-native-guardian.lock"
 PENDING_RECEIPT_PATH = WORKSPACE_ROOT / "pg1-native-guardian-terminal.pending.json"
 RESULT_PATH = WORKSPACE_ROOT / "pg1-native-guardian-result.json"
-DESTROY_ABSENCE_OBSERVATIONS = 3
-STOP_ATTEMPTS_BEFORE_DESTROY = 3
+HEARTBEAT_PATH = WORKSPACE_ROOT / "pg1-native-guardian-heartbeat.json"
+TERMINAL_ABSENCE_OBSERVATIONS = 3
 ACTION_TIMEOUT_SECONDS = 300
 MAX_BACKOFF_SECONDS = 30
 
@@ -194,23 +194,128 @@ def _synthetic_marker(context: dict[str, Any], failure: str) -> dict[str, Any]:
 
 def _preserve_pointer(marker: dict[str, Any], context: dict[str, Any]) -> Path:
     if FAILURE_POINTER_PATH.is_file():
+        try:
+            prior = json.loads(FAILURE_POINTER_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise CapsuleError("guardian local lifecycle is unreadable") from error
+        contract = context["contract"]
+        if (
+            not isinstance(prior, dict)
+            or prior.get("schema") != "pg1-native-local-lifecycle/v1"
+            or prior.get("version") != 1
+            or prior.get("capsule_sha256") != contract["capsule_sha256"]
+            or prior.get("attempt_run_id") != contract["attempt_run_id"]
+            or prior.get("instance_id") != contract["instance_id"]
+            or prior.get("state") not in {
+                "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
+                "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
+            }
+            or isinstance(prior.get("sequence"), bool)
+            or not isinstance(prior.get("sequence"), int)
+            or prior["sequence"] < 1
+        ):
+            raise CapsuleError("guardian local lifecycle identity changed")
         digest = marker.get("failure_pointer_sha256")
-        if digest is not None and sha256_file(FAILURE_POINTER_PATH) != digest:
-            raise CapsuleError("guardian failure pointer body changed")
+        if (
+            prior["state"] == "FAILURE_STOP_REQUIRED"
+            and digest is not None
+            and sha256_file(FAILURE_POINTER_PATH) != digest
+        ):
+            raise CapsuleError("guardian failure lifecycle body changed")
+        if prior["state"].startswith("TERMINAL_"):
+            raise CapsuleError("guardian cannot regress terminal lifecycle")
+        if prior["state"] == "FAILURE_STOP_REQUIRED":
+            return FAILURE_POINTER_PATH
+        atomic_json(
+            FAILURE_POINTER_PATH,
+            {
+                "schema": "pg1-native-local-lifecycle/v1",
+                "version": 1,
+                "state": "FAILURE_STOP_REQUIRED",
+                "sequence": prior["sequence"] + 1,
+                "capsule_sha256": contract["capsule_sha256"],
+                "attempt_run_id": contract["attempt_run_id"],
+                "instance_id": contract["instance_id"],
+                "stop_context_sha256": context["content_address"]["digest"],
+                "previous_sha256": hashlib.sha256(canonical_bytes(prior)).hexdigest(),
+                "reason": str(marker["failure"]),
+                "wall_time_unix": time.time(),
+                "terminal_receipt_sha256": None,
+            },
+        )
         return FAILURE_POINTER_PATH
     atomic_json(
         FAILURE_POINTER_PATH,
         {
-            "schema": "pg1-native-guardian-failure-pointer/v2",
-            "status": "SCRATCH_AND_ARTIFACTS_PRESERVED_BEFORE_GUARDIAN_ACTION",
+            "schema": "pg1-native-local-lifecycle/v1",
+            "version": 1,
+            "state": "FAILURE_STOP_REQUIRED",
+            "sequence": 1,
             "capsule_sha256": context["contract"]["capsule_sha256"],
             "attempt_run_id": context["contract"]["attempt_run_id"],
             "instance_id": context["contract"]["instance_id"],
-            "artifact_manifest": marker["artifact_manifest"],
-            "failure": marker["failure"],
+            "stop_context_sha256": context["content_address"]["digest"],
+            "previous_sha256": None,
+            "reason": str(marker["failure"]),
+            "wall_time_unix": time.time(),
+            "terminal_receipt_sha256": None,
         },
     )
     return FAILURE_POINTER_PATH
+
+
+def _probe_local_pointer(context: dict[str, Any]) -> dict[str, Any] | None:
+    """Only FAILURE_STOP_REQUIRED is an immediate local STOP trigger."""
+
+    if not FAILURE_POINTER_PATH.is_file():
+        return None
+    try:
+        pointer = json.loads(FAILURE_POINTER_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise CapsuleError("local guardian pointer is unreadable") from error
+    contract = context["contract"]
+    if (
+        not isinstance(pointer, dict)
+        or pointer.get("schema") != "pg1-native-local-lifecycle/v1"
+        or pointer.get("version") != 1
+        or pointer.get("capsule_sha256") != contract["capsule_sha256"]
+        or pointer.get("attempt_run_id") != contract["attempt_run_id"]
+        or pointer.get("instance_id") != contract["instance_id"]
+        or pointer.get("state") not in {
+            "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
+            "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
+        }
+        or isinstance(pointer.get("sequence"), bool)
+        or not isinstance(pointer.get("sequence"), int)
+        or pointer["sequence"] < 1
+    ):
+        raise CapsuleError("local guardian pointer identity changed")
+    if pointer["state"] != "FAILURE_STOP_REQUIRED":
+        return None
+    marker = _synthetic_marker(
+        context, f"LOCAL_LIFECYCLE:{str(pointer.get('reason', 'UNKNOWN'))}"
+    )
+    marker["failure_pointer_sha256"] = sha256_file(FAILURE_POINTER_PATH)
+    return marker
+
+
+def _heartbeat(
+    context: dict[str, Any], *, status: str, events: int, stop_attempts: int
+) -> None:
+    atomic_json(
+        HEARTBEAT_PATH,
+        {
+            "schema": "pg1-native-local-guardian-heartbeat/v1",
+            "status": status,
+            "capsule_sha256": context["contract"]["capsule_sha256"],
+            "attempt_run_id": context["contract"]["attempt_run_id"],
+            "instance_id": context["contract"]["instance_id"],
+            "events": events,
+            "stop_attempts": stop_attempts,
+            "wall_time_unix": time.time(),
+            "destroy_authority": False,
+        },
+    )
 
 
 def _claim(context: dict[str, Any]) -> bool:
@@ -236,7 +341,7 @@ def _completion(context: dict[str, Any]) -> dict[str, Any] | None:
         or value.get("capsule_sha256") != context["contract"]["capsule_sha256"]
         or value.get("attempt_run_id") != context["contract"]["attempt_run_id"]
         or value.get("instance_id") != context["contract"]["instance_id"]
-        or value.get("terminal_state") not in {"stopped", "destroyed", "unverified"}
+        or value.get("terminal_state") != "stopped"
     ):
         raise CapsuleError("guardian completion identity changed")
     return value
@@ -337,7 +442,42 @@ def _persist_terminal(
         "receipt_durable": True,
     }
     atomic_json(RESULT_PATH, result)
+    _transition_stopped_preserved(context, result)
     return result
+
+
+def _transition_stopped_preserved(
+    context: dict[str, Any], receipt: dict[str, Any]
+) -> dict[str, Any]:
+    if (
+        receipt.get("receipt_durable") is not True
+        or receipt.get("terminal_state") != "stopped"
+    ):
+        raise CapsuleError("stopped lifecycle requires a durable STOP receipt")
+    try:
+        prior = json.loads(FAILURE_POINTER_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise CapsuleError("stopped lifecycle prior state is unreadable") from error
+    if prior.get("state") == "TERMINAL_STOPPED_PRESERVED":
+        return prior
+    if prior.get("state") != "FAILURE_STOP_REQUIRED":
+        raise CapsuleError("stopped lifecycle requires FAILURE_STOP_REQUIRED prior state")
+    value = {
+        "schema": "pg1-native-local-lifecycle/v1",
+        "version": 1,
+        "state": "TERMINAL_STOPPED_PRESERVED",
+        "sequence": prior["sequence"] + 1,
+        "capsule_sha256": context["contract"]["capsule_sha256"],
+        "attempt_run_id": context["contract"]["attempt_run_id"],
+        "instance_id": context["contract"]["instance_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "previous_sha256": hashlib.sha256(canonical_bytes(prior)).hexdigest(),
+        "reason": "PROVIDER_CONFIRMED_NONBILLABLE_STOP_SCRATCH_PRESERVED",
+        "wall_time_unix": time.time(),
+        "terminal_receipt_sha256": hashlib.sha256(canonical_bytes(receipt)).hexdigest(),
+    }
+    atomic_json(FAILURE_POINTER_PATH, value)
+    return value
 
 
 def _terminal_payload(
@@ -349,6 +489,8 @@ def _terminal_payload(
     events: list[dict[str, Any]],
     consecutive_absences: int,
 ) -> dict[str, Any]:
+    if terminal_state != "stopped":
+        raise CapsuleError("STOP-only guardian cannot infer DESTROY completion")
     return {
         "schema": "pg1-native-guardian-terminal-payload/v2",
         "status": status,
@@ -396,10 +538,15 @@ def _act(
     events: list[dict[str, Any]] = []
     failures = 0
     stop_attempts = 0
-    destroy_mode = False
     consecutive_absences = 0
     pending_payload: dict[str, Any] | None = None
     while time.monotonic() < deadline:
+        _heartbeat(
+            context,
+            status="STOP_ACTION_RETRYING",
+            events=len(events),
+            stop_attempts=stop_attempts,
+        )
         if pending_payload is not None:
             try:
                 return _persist_terminal(pending_payload, context)
@@ -427,16 +574,10 @@ def _act(
                         "consecutive_absences": consecutive_absences,
                     }
                 )
-                if consecutive_absences >= DESTROY_ABSENCE_OBSERVATIONS:
-                    pending_payload = _terminal_payload(
-                        marker,
-                        context,
-                        status="GUARDIAN_DESTROY_VERIFIED_REPEATED_ABSENCE",
-                        terminal_state="destroyed",
-                        events=events,
-                        consecutive_absences=consecutive_absences,
-                    )
-                    continue
+                # Absence is not teardown proof.  Only the backend's separate
+                # durability gate may establish a valid destroy completion.
+                # This STOP-only consumer therefore remains fail-loud and
+                # keeps retrying instead of manufacturing a terminal state.
             else:
                 consecutive_absences = 0
                 events.append(
@@ -452,28 +593,16 @@ def _act(
                         consecutive_absences=0,
                     )
                     continue
-            if destroy_mode:
-                mutation = run_vast_mutation(vast_destroy_command(instance_id, api_key))
-                events.append(
-                    {
-                        "action": "destroy",
-                        "status": "exit_zero_polling_for_absence",
-                        "exit_code": mutation["exit_code"],
-                    }
-                )
-            else:
-                stop_attempts += 1
-                if stop_attempts >= STOP_ATTEMPTS_BEFORE_DESTROY:
-                    destroy_mode = True
-                mutation = run_vast_mutation(vast_stop_command(instance_id, api_key))
-                events.append(
-                    {
-                        "action": "stop",
-                        "attempt": stop_attempts,
-                        "status": "exit_zero_polling_for_state",
-                        "exit_code": mutation["exit_code"],
-                    }
-                )
+            stop_attempts += 1
+            mutation = run_vast_mutation(vast_stop_command(instance_id, api_key))
+            events.append(
+                {
+                    "action": "stop",
+                    "attempt": stop_attempts,
+                    "status": "exit_zero_polling_for_state",
+                    "exit_code": mutation["exit_code"],
+                }
+            )
         except Exception as error:
             failures += 1
             events.append(
@@ -485,42 +614,14 @@ def _act(
             )
         _sleep_bounded(deadline, failures)
 
-    failure_payload = _terminal_payload(
-        marker,
+    _heartbeat(
         context,
-        status="GUARDIAN_DEADLINE_EXHAUSTED_FAIL_CLOSED",
-        terminal_state="unverified",
-        events=events,
-        consecutive_absences=consecutive_absences,
+        status="STOP_UNCONFIRMED_RESTART_REQUIRED",
+        events=len(events),
+        stop_attempts=stop_attempts,
     )
-    receipt_deadline = time.monotonic() + PROVIDER_TIMEOUT_SECONDS * 3
-    receipt_error: Exception | None = None
-    while time.monotonic() < receipt_deadline:
-        try:
-            return _persist_terminal(failure_payload, context)
-        except Exception as error:
-            receipt_error = error
-            _sleep_bounded(receipt_deadline, 1)
-    try:
-        assert receipt_error is not None
-        raise receipt_error
-    except Exception as error:
-        result = {
-            **failure_payload,
-            "schema": "pg1-native-guardian-result/v2",
-            "receipt_key": receipt_key(
-                context["contract"]["capsule_sha256"],
-                context["contract"]["attempt_run_id"],
-            ),
-            "receipt_version_id": None,
-            "receipt_etag": None,
-            "receipt_checksum_sha256": None,
-            "receipt_replayed_exact": False,
-            "receipt_durable": False,
-            "receipt_error": type(error).__name__,
-        }
-        atomic_json(RESULT_PATH, result)
-        return result
+    LOCK_PATH.unlink(missing_ok=True)
+    raise CapsuleError("guardian STOP remains unconfirmed; restart and retry required")
 
 
 def guard(*, capsule: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
@@ -533,6 +634,24 @@ def guard(*, capsule: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]
     events: list[dict[str, Any]] = []
     consecutive_absences = 0
     while time.monotonic() < watch_deadline:
+        _heartbeat(
+            context,
+            status="WATCHING_LOCAL_POINTER_AND_S3_MARKER",
+            events=len(events),
+            stop_attempts=0,
+        )
+        try:
+            local = _probe_local_pointer(context)
+            if local is not None:
+                return _act(
+                    local,
+                    context,
+                    deadline=time.monotonic() + ACTION_TIMEOUT_SECONDS,
+                )
+        except Exception as error:
+            events.append(
+                {"action": "local_pointer", "status": "retry", "error": type(error).__name__}
+            )
         try:
             probe = _probe_marker(context)
             if probe is not None:
@@ -554,19 +673,13 @@ def guard(*, capsule: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]
             observed = observe_vast_instance(context, api_key)
             if observed is None:
                 consecutive_absences += 1
-                if consecutive_absences >= DESTROY_ABSENCE_OBSERVATIONS:
-                    marker = _synthetic_marker(context, "INSTANCE_CONFIRMED_ABSENT")
-                    _preserve_pointer(marker, context)
-                    return _persist_terminal(
-                        _terminal_payload(
-                            marker,
-                            context,
-                            status="GUARDIAN_DESTROY_VERIFIED_REPEATED_ABSENCE",
-                            terminal_state="destroyed",
-                            events=events,
-                            consecutive_absences=consecutive_absences,
-                        ),
-                        context,
+                if consecutive_absences >= TERMINAL_ABSENCE_OBSERVATIONS:
+                    events.append(
+                        {
+                            "action": "show",
+                            "status": "absence_is_not_terminal_without_destroy_gate",
+                            "consecutive_absences": consecutive_absences,
+                        }
                     )
             else:
                 consecutive_absences = 0
@@ -615,7 +728,7 @@ def main() -> int:
     context = load_stop_context(args.stop_context, capsule=capsule)
     result = guard(capsule=capsule, context=context)
     print(json.dumps(result, sort_keys=True))
-    return 0 if result["terminal_state"] in {"stopped", "destroyed"} else 2
+    return 0
 
 
 if __name__ == "__main__":

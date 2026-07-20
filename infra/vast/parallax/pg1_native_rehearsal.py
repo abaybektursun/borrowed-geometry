@@ -9,6 +9,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import tarfile
 from pathlib import Path
 from typing import Any
@@ -449,7 +450,7 @@ def _payload_artifacts(root: Path, failure: str) -> tuple[Path, Path]:
 def _mechanical_deployment_layout(
     root: Path, capsule: dict[str, Any]
 ) -> dict[str, Any]:
-    """Tiny exact-path analogue of provisioner staging; never starts a command."""
+    """Stage exact bytes and execute the exact path-rebased outer argv analogue."""
 
     repository = Path(__file__).resolve().parents[3]
     layout = root / "fixed-layout"
@@ -480,6 +481,18 @@ def _mechanical_deployment_layout(
         mounts[absolute] = mode_text
     image_root = layout / production["immutable_image_source_root"].lstrip("/")
     stage_root = layout / production["bootstrap_source_root"].lstrip("/")
+    executable_relatives = {
+        str(
+            Path(production["outer_entry"]["path"]).relative_to(
+                Path(production["immutable_image_source_root"])
+            )
+        ),
+        str(
+            Path(production["external_deadman"]["path"]).relative_to(
+                Path(production["immutable_image_source_root"])
+            )
+        ),
+    }
     staged: list[dict[str, Any]] = []
     for relative_text, expected_sha256 in sorted(
         capsule["contract"]["runtime_wiring"].items()
@@ -492,13 +505,70 @@ def _mechanical_deployment_layout(
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, image)
         shutil.copyfile(image, target)
-        os.chmod(image, 0o400)
+        image_mode = 0o755 if relative_text in executable_relatives else 0o400
+        os.chmod(image, image_mode)
         os.chmod(target, 0o400)
         if sha256_file(image) != expected_sha256 or sha256_file(target) != expected_sha256:
             raise CapsuleError("mechanical deployment runtime staging changed")
         staged.append(
-            {"path": relative_text, "sha256": expected_sha256, "mode": "0400"}
+            {
+                "path": relative_text,
+                "sha256": expected_sha256,
+                "image_mode": f"{image_mode:04o}",
+                "staged_mode": "0400",
+            }
         )
+    production_argv = list(capsule["contract"]["entrypoints"]["production_argv"])
+    analogue_root = layout / "path-rebased-analogue"
+    rebased_argv = [
+        str(analogue_root / value.lstrip("/")) if value.startswith("/") else value
+        for value in production_argv
+    ]
+    analogue_entry = Path(rebased_argv[0])
+    analogue_entry.parent.mkdir(parents=True, exist_ok=True)
+    execution_receipt = analogue_root / "mechanical-production-argv-executed.json"
+    analogue_source = (
+        "#!/usr/bin/env python3\n"
+        "import hashlib,json,os,sys\n"
+        f"EXPECTED={json.dumps(rebased_argv, sort_keys=True)!r}\n"
+        f"OUTPUT={str(execution_receipt)!r}\n"
+        "expected=json.loads(EXPECTED)\n"
+        "if sys.argv != expected: raise SystemExit(91)\n"
+        "value={'schema':'pg1-native-path-rebased-entry-execution/v1',"
+        "'status':'EXACT_REBASED_ARGV_EXECUTED','argv':sys.argv,"
+        "'cwd':os.getcwd(),'provider_calls':0}\n"
+        "data=(json.dumps(value,sort_keys=True,separators=(',',':'))+'\\n').encode()\n"
+        "with open(OUTPUT,'xb') as handle: handle.write(data); handle.flush(); os.fsync(handle.fileno())\n"
+    ).encode("utf-8")
+    analogue_entry.write_bytes(analogue_source)
+    os.chmod(analogue_entry, 0o755)
+    analogue_cwd = analogue_root / production["immutable_image_source_root"].lstrip("/")
+    analogue_cwd.mkdir(parents=True, exist_ok=True)
+    completed = subprocess.run(
+        rebased_argv,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd=analogue_cwd,
+        env={
+            "PATH": "/usr/local/bin:/usr/bin:/bin",
+            "HOME": "/nonexistent",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8",
+            "PYTHONPATH": str(analogue_cwd),
+        },
+    )
+    if completed.returncode != 0 or not execution_receipt.is_file():
+        raise CapsuleError("mechanical path-rebased production argv did not execute")
+    executed = json.loads(execution_receipt.read_text(encoding="utf-8"))
+    if (
+        executed.get("status") != "EXACT_REBASED_ARGV_EXECUTED"
+        or executed.get("argv") != rebased_argv
+        or executed.get("cwd") != str(analogue_cwd)
+        or executed.get("provider_calls") != 0
+    ):
+        raise CapsuleError("mechanical path-rebased execution proof changed")
     receipt = {
         "schema": "pg1-native-mechanical-deployment-layout/v1",
         "status": "FIXED_LAYOUT_AND_EXACT_RUNTIME_STAGED_NO_PROVIDER",
@@ -506,7 +576,17 @@ def _mechanical_deployment_layout(
         "mounts": mounts,
         "runtime_files": staged,
         "runtime_file_count": len(staged),
-        "production_argv": capsule["contract"]["entrypoints"]["production_argv"],
+        "production_argv": production_argv,
+        "path_rebased_argv": rebased_argv,
+        "argv_equivalence": [
+            {"production": source, "path_rebased": target}
+            for source, target in zip(production_argv, rebased_argv, strict=True)
+        ],
+        "production_entry_sha256": production["outer_entry"]["sha256"],
+        "path_rebased_analogue_sha256": hashlib.sha256(analogue_source).hexdigest(),
+        "executed": True,
+        "execution_returncode": completed.returncode,
+        "execution_receipt_sha256": sha256_file(execution_receipt),
         "invoked_argv": capsule["contract"]["entrypoints"]["bootstrap_argv"],
         "next_argv": capsule["contract"]["entrypoints"]["native_launcher_argv"],
         "provider_calls": 0,
@@ -559,6 +639,7 @@ def run(
     bootstrap_trace = [
         "MECHANICAL_FIXED_LAYOUT_CREATED",
         "MECHANICAL_EXACT_RUNTIME_STAGED",
+        "MECHANICAL_REBASED_PRODUCTION_ARGV_EXECUTED",
         "MECHANICAL_PRODUCTION_ENTRYPOINT_INVOKED_BOOTSTRAP",
         "MECHANICAL_STOP_CONTEXT_VALIDATED", "MECHANICAL_GUARDIAN_STARTED",
         "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_NATIVE_ARGV_INVOKED",

@@ -44,6 +44,7 @@ IMMUTABLE_IMAGE_SOURCE_ROOT = Path("/opt/parallax/image/source")
 DEPLOYMENT_LAYOUT_RECEIPT_PATH = Path(
     "/run/parallax/pg1-native-deployment-layout.json"
 )
+LOCAL_LIFECYCLE_PATH = Path("/workspace/parallax/failure-stop-pointer.json")
 PROVIDER_TIMEOUT_SECONDS = 30
 GUARDIAN_POLL_SECONDS = 5
 GUARDIAN_TIMEOUT_SECONDS = 10_800
@@ -116,6 +117,9 @@ ARTIFACTS_PATH = Path("infra/vast/parallax/pg1_native_artifacts.py")
 GUARDIAN_PATH = Path("infra/vast/parallax/pg1_native_guardian.py")
 BOOTSTRAP_PATH = Path("infra/vast/parallax/pg1_native_bootstrap.py")
 DEPLOYMENT_PATH = Path("infra/vast/parallax/pg1_native_deployment.py")
+DEADMAN_PATH = Path("infra/vast/parallax/pg1_native_deadman.py")
+PRODUCTION_ENTRY_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / DEPLOYMENT_PATH
+DEADMAN_IMAGE_PATH = IMMUTABLE_IMAGE_SOURCE_ROOT / DEADMAN_PATH
 
 NATIVE_BINDINGS = (
     (
@@ -178,6 +182,7 @@ RUNTIME_PATHS = (
     GUARDIAN_PATH,
     BOOTSTRAP_PATH,
     DEPLOYMENT_PATH,
+    DEADMAN_PATH,
     *(row[2] for row in NATIVE_BINDINGS),
 )
 PHASE_ORDER = (
@@ -408,12 +413,19 @@ def consumer_execution_argv(name: str, contract: dict[str, Any]) -> list[str]:
 
 def production_argv(contract: dict[str, Any]) -> list[str]:
     return [
-        str(PYTHON_EXECUTABLE),
-        "-m",
-        "infra.vast.parallax.pg1_native_deployment",
+        str(PRODUCTION_ENTRY_PATH),
         "--launch",
         "--capsule",
         str(CAPSULE_RUNTIME_PATH),
+        "--stop-context",
+        str(STOP_CONTEXT_RUNTIME_PATH),
+    ]
+
+
+def deadman_argv(contract: dict[str, Any]) -> list[str]:
+    return [
+        str(DEADMAN_IMAGE_PATH),
+        "--deadman",
         "--stop-context",
         str(STOP_CONTEXT_RUNTIME_PATH),
     ]
@@ -735,8 +747,56 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         },
         "deployment": {
             "actual_future_entrypoint": production_argv(contract),
+            "external_deadman_argv": deadman_argv(contract),
             "immutable_image_source_root": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
             "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
+            "fixed_cwd": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+            "fixed_pythonpath": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+            "fixed_environment": {
+                "PATH": "/usr/local/bin:/usr/bin:/bin",
+                "HOME": "/nonexistent",
+                "LANG": "C.UTF-8",
+                "LC_ALL": "C.UTF-8",
+                "PYTHONPATH": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+            },
+            "outer_entry": {
+                "path": str(PRODUCTION_ENTRY_PATH),
+                "sha256": wiring[str(DEPLOYMENT_PATH)],
+                "mode": "0755",
+            },
+            "external_deadman": {
+                "path": str(DEADMAN_IMAGE_PATH),
+                "sha256": wiring[str(DEADMAN_PATH)],
+                "mode": "0755",
+                "destroy_authority": False,
+            },
+            "local_lifecycle": {
+                "path": str(LOCAL_LIFECYCLE_PATH),
+                "schema": "pg1-native-local-lifecycle/v1",
+                "version": 1,
+                "states": [
+                    "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
+                    "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
+                ],
+                "guardian_action_state": "FAILURE_STOP_REQUIRED",
+                "stopped_state": "TERMINAL_STOPPED_PRESERVED",
+                "destroyed_state": "TERMINAL_DESTROYED_DURABLE",
+            },
+            "durable_lease": {
+                "bucket": AUTHORIZATION_BUCKET,
+                "lease_key_template": (
+                    f"{AUTHORIZATION_PREFIX}/deadman-leases/"
+                    "{capsule_sha256}/{attempt_run_id}.json"
+                ),
+                "heartbeat_key_template": (
+                    f"{AUTHORIZATION_PREFIX}/deadman-heartbeats/"
+                    "{capsule_sha256}/{attempt_run_id}.json"
+                ),
+                "guardian_receipt_key_template": (
+                    f"{AUTHORIZATION_PREFIX}/stop-guardian-receipts/"
+                    "{capsule_sha256}/{attempt_run_id}.json"
+                ),
+            },
             "layout_receipt_path": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
             "bootstrap_argv": bootstrap_argv(contract),
             "fixed_layout_modes": {
@@ -761,6 +821,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         raise CapsuleError("required artifact inventory contract changed")
     if contract.get("entrypoints") != {
         "bootstrap_argv": bootstrap_argv(contract),
+        "deadman_argv": deadman_argv(contract),
         "production_argv": production_argv(contract),
         "native_launcher_argv": native_launcher_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
@@ -770,6 +831,7 @@ def validate_contract_schema(contract: dict[str, Any]) -> dict[str, Any]:
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
         "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
+        "production_deadman": "infra.vast.parallax.pg1_native_deadman:run_deadman",
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"
@@ -1157,8 +1219,56 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
             },
             "deployment": {
                 "actual_future_entrypoint": production_argv({}),
+                "external_deadman_argv": deadman_argv({}),
                 "immutable_image_source_root": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
                 "bootstrap_source_root": str(BOOTSTRAP_SOURCE_ROOT),
+                "fixed_cwd": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+                "fixed_pythonpath": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+                "fixed_environment": {
+                    "PATH": "/usr/local/bin:/usr/bin:/bin",
+                    "HOME": "/nonexistent",
+                    "LANG": "C.UTF-8",
+                    "LC_ALL": "C.UTF-8",
+                    "PYTHONPATH": str(IMMUTABLE_IMAGE_SOURCE_ROOT),
+                },
+                "outer_entry": {
+                    "path": str(PRODUCTION_ENTRY_PATH),
+                    "sha256": runtime_wiring[str(DEPLOYMENT_PATH)],
+                    "mode": "0755",
+                },
+                "external_deadman": {
+                    "path": str(DEADMAN_IMAGE_PATH),
+                    "sha256": runtime_wiring[str(DEADMAN_PATH)],
+                    "mode": "0755",
+                    "destroy_authority": False,
+                },
+                "local_lifecycle": {
+                    "path": str(LOCAL_LIFECYCLE_PATH),
+                    "schema": "pg1-native-local-lifecycle/v1",
+                    "version": 1,
+                    "states": [
+                        "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
+                        "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
+                    ],
+                    "guardian_action_state": "FAILURE_STOP_REQUIRED",
+                    "stopped_state": "TERMINAL_STOPPED_PRESERVED",
+                    "destroyed_state": "TERMINAL_DESTROYED_DURABLE",
+                },
+                "durable_lease": {
+                    "bucket": AUTHORIZATION_BUCKET,
+                    "lease_key_template": (
+                        f"{AUTHORIZATION_PREFIX}/deadman-leases/"
+                        "{capsule_sha256}/{attempt_run_id}.json"
+                    ),
+                    "heartbeat_key_template": (
+                        f"{AUTHORIZATION_PREFIX}/deadman-heartbeats/"
+                        "{capsule_sha256}/{attempt_run_id}.json"
+                    ),
+                    "guardian_receipt_key_template": (
+                        f"{AUTHORIZATION_PREFIX}/stop-guardian-receipts/"
+                        "{capsule_sha256}/{attempt_run_id}.json"
+                    ),
+                },
                 "layout_receipt_path": str(DEPLOYMENT_LAYOUT_RECEIPT_PATH),
                 "bootstrap_argv": bootstrap_argv({}),
                 "fixed_layout_modes": {
@@ -1202,6 +1312,7 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
     contract["artifact_contract"] = artifact_contract(contract["attempt_identity"])
     contract["entrypoints"] = {
         "bootstrap_argv": bootstrap_argv(contract),
+        "deadman_argv": deadman_argv(contract),
         "production_argv": production_argv(contract),
         "native_launcher_argv": native_launcher_argv(contract),
         "normal_controller_argv": consumer_execution_argv("controller", contract),
@@ -1211,6 +1322,7 @@ def compile_contract(root: Path, *, attempt_run_id: str) -> dict[str, Any]:
         "production_launcher": "infra.vast.parallax.pg1_native_launcher:execute",
         "production_bootstrap": "infra.vast.parallax.pg1_native_bootstrap:deploy",
         "production_guardian": "infra.vast.parallax.pg1_native_guardian:guard",
+        "production_deadman": "infra.vast.parallax.pg1_native_deadman:run_deadman",
         "production_backend": "infra.vast.parallax.pg1_native_backend:ProductionBackend",
         "production_authority_store": (
             "infra.vast.parallax.pg1_native_authority:ProductionAuthorizationStore"

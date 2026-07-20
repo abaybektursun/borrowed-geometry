@@ -3,8 +3,9 @@
 No project module is imported until a trusted minimal stop context has been
 parsed, a pointer has been preserved, and the guardian process has started.
 Setup/import/materialization failures publish the canonical marker through the
-fixed AWS path and keep supervising/restarting the guardian until its terminal
-receipt appears or the bounded supervisor deadline expires.
+fixed AWS path and keep supervising/restarting the guardian until a durable
+verified STOP terminal receipt appears.  A supervision deadline transitions
+to STOP-required and begins another bounded cycle; it never exits unverified.
 """
 
 from __future__ import annotations
@@ -34,6 +35,8 @@ STAGED_ROOT = Path("/workspace/parallax/source")
 WORKSPACE_ROOT = Path("/workspace/parallax")
 FAILURE_POINTER_PATH = WORKSPACE_ROOT / "failure-stop-pointer.json"
 GUARDIAN_RESULT_PATH = WORKSPACE_ROOT / "pg1-native-guardian-result.json"
+GUARDIAN_HEARTBEAT_PATH = WORKSPACE_ROOT / "pg1-native-guardian-heartbeat.json"
+BOOTSTRAP_HEARTBEAT_PATH = WORKSPACE_ROOT / "pg1-native-bootstrap-heartbeat.json"
 AUTHORIZATION_BUCKET = "pg-lineage-769063704696"
 AUTHORIZATION_PREFIX = "parallax/authorizations/pg1-native-v3"
 EXPECTED_BUCKET_OWNER = "769063704696"
@@ -139,6 +142,21 @@ def _write_exclusive(path: Path, value: dict[str, Any]) -> None:
         os.fsync(handle.fileno())
 
 
+def _atomic_json(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_text = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary = Path(temporary_text)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(_canonical_bytes(value))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, 0o400)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _untrusted_context_failure_pointer(error: BaseException) -> None:
     _write_exclusive(
         FAILURE_POINTER_PATH,
@@ -151,20 +169,73 @@ def _untrusted_context_failure_pointer(error: BaseException) -> None:
     )
 
 
-def _pointer_first(context: dict[str, Any], failure: str) -> None:
+def _read_lifecycle(context: dict[str, Any]) -> dict[str, Any] | None:
+    if not FAILURE_POINTER_PATH.is_file():
+        return None
+    try:
+        value = json.loads(FAILURE_POINTER_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise BootstrapError("local lifecycle state is unreadable") from error
     contract = context["contract"]
-    _write_exclusive(
-        FAILURE_POINTER_PATH,
-        {
-            "schema": "pg1-native-bootstrap-failure-pointer/v2",
-            "status": "POINTER_PRESERVED_BEFORE_PROJECT_IMPORTS",
-            "capsule_sha256": contract["capsule_sha256"],
-            "attempt_run_id": contract["attempt_run_id"],
-            "instance_id": contract["instance_id"],
-            "failure": failure,
-            "artifact_manifest": str(WORKSPACE_ROOT / "artifacts.manifest.json"),
-        },
-    )
+    if (
+        not isinstance(value, dict)
+        or value.get("schema") != "pg1-native-local-lifecycle/v1"
+        or value.get("version") != 1
+        or value.get("capsule_sha256") != contract["capsule_sha256"]
+        or value.get("attempt_run_id") != contract["attempt_run_id"]
+        or value.get("instance_id") != contract["instance_id"]
+        or value.get("state") not in {
+            "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
+            "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
+        }
+        or isinstance(value.get("sequence"), bool)
+        or not isinstance(value.get("sequence"), int)
+        or value["sequence"] < 1
+    ):
+        raise BootstrapError("local lifecycle state identity changed")
+    return value
+
+
+def _transition_lifecycle(
+    context: dict[str, Any], state: str, *, reason: str
+) -> dict[str, Any]:
+    prior = _read_lifecycle(context)
+    prior_state = prior.get("state") if prior is not None else None
+    allowed = {
+        None: {"ARMED", "FAILURE_STOP_REQUIRED"},
+        "ARMED": {"RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED"},
+        "RUNNING_HEARTBEAT": {"RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED"},
+        "FAILURE_STOP_REQUIRED": {"FAILURE_STOP_REQUIRED"},
+        "TERMINAL_STOPPED_PRESERVED": {"TERMINAL_STOPPED_PRESERVED"},
+        "TERMINAL_DESTROYED_DURABLE": {"TERMINAL_DESTROYED_DURABLE"},
+    }
+    if state not in allowed.get(prior_state, set()):
+        raise BootstrapError(f"forbidden lifecycle transition {prior_state!r}->{state}")
+    contract = context["contract"]
+    value = {
+        "schema": "pg1-native-local-lifecycle/v1",
+        "version": 1,
+        "state": state,
+        "sequence": 1 if prior is None else prior["sequence"] + 1,
+        "capsule_sha256": contract["capsule_sha256"],
+        "attempt_run_id": contract["attempt_run_id"],
+        "instance_id": contract["instance_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "previous_sha256": (
+            None if prior is None else hashlib.sha256(_canonical_bytes(prior)).hexdigest()
+        ),
+        "reason": reason,
+        "wall_time_unix": time.time(),
+        "terminal_receipt_sha256": None,
+    }
+    _atomic_json(FAILURE_POINTER_PATH, value)
+    return value
+
+
+def _pointer_first(context: dict[str, Any], failure: str) -> None:
+    """Compatibility wrapper: writing a pointer always means STOP is required."""
+
+    _transition_lifecycle(context, "FAILURE_STOP_REQUIRED", reason=failure)
 
 
 def _marker(context: dict[str, Any], failure: str) -> dict[str, Any]:
@@ -201,6 +272,14 @@ def _marker_key(context: dict[str, Any]) -> str:
     contract = context["contract"]
     return (
         f"{AUTHORIZATION_PREFIX}/stop-guardian/{contract['capsule_sha256']}/"
+        f"{contract['attempt_run_id']}.json"
+    )
+
+
+def _heartbeat_key(context: dict[str, Any]) -> str:
+    contract = context["contract"]
+    return (
+        f"{AUTHORIZATION_PREFIX}/deadman-heartbeats/{contract['capsule_sha256']}/"
         f"{contract['attempt_run_id']}.json"
     )
 
@@ -314,6 +393,56 @@ def _publish_marker(context: dict[str, Any], failure: str) -> dict[str, Any]:
     }
 
 
+def _publish_supervisor_heartbeat(
+    context: dict[str, Any], *, sequence: int, status: str
+) -> dict[str, Any]:
+    contract = context["contract"]
+    value = {
+        "schema": "pg1-native-bootstrap-supervisor-heartbeat/v1",
+        "status": status,
+        "sequence": sequence,
+        "capsule_sha256": contract["capsule_sha256"],
+        "attempt_run_id": contract["attempt_run_id"],
+        "instance_id": contract["instance_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "wall_time_unix": time.time(),
+        "destroy_authority": False,
+    }
+    _atomic_json(BOOTSTRAP_HEARTBEAT_PATH, value)
+    data = _canonical_bytes(value)
+    checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+    with tempfile.TemporaryDirectory(prefix="pg1-bootstrap-heartbeat-") as directory:
+        body = Path(directory) / "heartbeat.json"
+        body.write_bytes(data)
+        response = _run_json(
+            [
+                *_aws_prefix(), "s3api", "put-object",
+                "--bucket", AUTHORIZATION_BUCKET,
+                "--key", _heartbeat_key(context),
+                "--body", str(body),
+                "--checksum-algorithm", "SHA256",
+                "--checksum-sha256", checksum,
+                "--content-length", str(len(data)),
+                "--content-type", "application/json",
+                "--server-side-encryption", "AES256",
+                "--metadata", json.dumps(
+                    _expected_metadata(context, kind="bootstrap-supervisor-heartbeat"),
+                    sort_keys=True, separators=(",", ":")
+                ),
+                "--expected-bucket-owner", EXPECTED_BUCKET_OWNER,
+            ]
+        )
+    if (
+        not isinstance(response, dict)
+        or response.get("ChecksumSHA256") != checksum
+        or response.get("ServerSideEncryption") != "AES256"
+        or not response.get("VersionId")
+        or not response.get("ETag")
+    ):
+        raise BootstrapError("bootstrap supervisor heartbeat upload unverified")
+    return value
+
+
 def guardian_command(_capsule: dict[str, Any] | None = None) -> list[str]:
     return [
         str(PYTHON_EXECUTABLE),
@@ -354,27 +483,65 @@ def _terminal_receipt(context: dict[str, Any]) -> dict[str, Any] | None:
         or value.get("capsule_sha256") != contract["capsule_sha256"]
         or value.get("attempt_run_id") != contract["attempt_run_id"]
         or value.get("instance_id") != contract["instance_id"]
-        or value.get("terminal_state") not in {"stopped", "destroyed", "unverified"}
+        or value.get("terminal_state") != "stopped"
+        or value.get("receipt_durable") is not True
     ):
         raise BootstrapError("guardian terminal receipt identity changed")
     return value
 
 
 def _supervise_guardian(
-    guardian: subprocess.Popen[str],
+    guardian: subprocess.Popen[str] | None,
     context: dict[str, Any],
     *,
     deadline: float,
 ) -> dict[str, Any]:
     current = guardian
-    while time.monotonic() < deadline:
+    sequence = 0
+    guardian_started = time.monotonic()
+    while True:
         receipt = _terminal_receipt(context)
         if receipt is not None:
             return receipt
-        if current.poll() is not None:
+        sequence += 1
+        try:
+            _publish_supervisor_heartbeat(
+                context, sequence=sequence, status="SUPERVISING_LOCAL_GUARDIAN"
+            )
+        except BaseException:
+            # The external deadman treats a stale/missing S3 heartbeat as STOP.
+            pass
+        heartbeat_ok = False
+        if GUARDIAN_HEARTBEAT_PATH.is_file():
+            try:
+                heartbeat = json.loads(
+                    GUARDIAN_HEARTBEAT_PATH.read_text(encoding="utf-8")
+                )
+            except (OSError, json.JSONDecodeError):
+                heartbeat = None
+            contract = context["contract"]
+            heartbeat_ok = bool(
+                isinstance(heartbeat, dict)
+                and heartbeat.get("capsule_sha256") == contract["capsule_sha256"]
+                and heartbeat.get("attempt_run_id") == contract["attempt_run_id"]
+                and heartbeat.get("instance_id") == contract["instance_id"]
+                and heartbeat.get("destroy_authority") is False
+                and isinstance(heartbeat.get("wall_time_unix"), (int, float))
+                and time.time() - float(heartbeat["wall_time_unix"]) <= 30
+            )
+        if (
+            current is None
+            or current.poll() is not None
+            or (time.monotonic() - guardian_started > 30 and not heartbeat_ok)
+        ):
+            if current is not None and current.poll() is None:
+                current.terminate()
             current = _start_guardian()
-        time.sleep(min(float(SUPERVISOR_POLL_SECONDS), deadline - time.monotonic()))
-    raise BootstrapError("guardian supervisor deadline expired without terminal receipt")
+            guardian_started = time.monotonic()
+        if time.monotonic() >= deadline:
+            _pointer_first(context, "GUARDIAN_SUPERVISOR_DEADLINE_STOP_REQUIRED")
+            deadline = time.monotonic() + SUPERVISOR_TIMEOUT_SECONDS
+        time.sleep(float(SUPERVISOR_POLL_SECONDS))
 
 
 def _load_minimal_capsule(path: Path = CAPSULE_RUNTIME_PATH) -> dict[str, Any]:
@@ -474,13 +641,47 @@ def _run_native_supervised(
         text=True,
     )
     current_guardian = guardian
+    sequence = 0
+    guardian_started = time.monotonic()
     while process.poll() is None and time.monotonic() < deadline:
         receipt = _terminal_receipt(context)
-        if receipt is not None and receipt["terminal_state"] in {"stopped", "destroyed"}:
+        if receipt is not None and receipt["terminal_state"] == "stopped":
             process.terminate()
             raise BootstrapError("guardian reached terminal state while native process was live")
-        if current_guardian.poll() is not None:
+        sequence += 1
+        try:
+            _publish_supervisor_heartbeat(
+                context, sequence=sequence, status="NATIVE_RUNNING_GUARDIAN_SUPERVISED"
+            )
+        except BaseException:
+            pass
+        heartbeat_ok = False
+        if GUARDIAN_HEARTBEAT_PATH.is_file():
+            try:
+                heartbeat = json.loads(
+                    GUARDIAN_HEARTBEAT_PATH.read_text(encoding="utf-8")
+                )
+            except (OSError, json.JSONDecodeError):
+                heartbeat = None
+            heartbeat_ok = bool(
+                isinstance(heartbeat, dict)
+                and heartbeat.get("capsule_sha256")
+                == context["contract"]["capsule_sha256"]
+                and heartbeat.get("attempt_run_id")
+                == context["contract"]["attempt_run_id"]
+                and heartbeat.get("instance_id") == context["contract"]["instance_id"]
+                and heartbeat.get("destroy_authority") is False
+                and isinstance(heartbeat.get("wall_time_unix"), (int, float))
+                and time.time() - float(heartbeat["wall_time_unix"]) <= 30
+            )
+        if (
+            current_guardian.poll() is not None
+            or (time.monotonic() - guardian_started > 30 and not heartbeat_ok)
+        ):
+            if current_guardian.poll() is None:
+                current_guardian.terminate()
             current_guardian = _start_guardian()
+            guardian_started = time.monotonic()
         time.sleep(min(float(SUPERVISOR_POLL_SECONDS), deadline - time.monotonic()))
     if process.poll() is None:
         process.terminate()
@@ -510,10 +711,19 @@ def main(argv: list[str] | None = None) -> int:
     except BaseException as error:
         _untrusted_context_failure_pointer(error)
         raise
-    _pointer_first(context, "BOOTSTRAP_ARMED_BEFORE_PROJECT_IMPORTS")
-    guardian = _start_guardian()
     deadline = time.monotonic() + SUPERVISOR_TIMEOUT_SECONDS
+    guardian: subprocess.Popen[str] | None = None
     try:
+        if _read_lifecycle(context) is None:
+            _transition_lifecycle(
+                context, "ARMED", reason="BOOTSTRAP_ARMED_BEFORE_CLI"
+            )
+        _transition_lifecycle(
+            context,
+            "RUNNING_HEARTBEAT",
+            reason="BOOTSTRAP_POINTER_BOUNDARY_ENTERED",
+        )
+        guardian = _start_guardian()
         parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
         parser.add_argument("--deploy", action="store_true")
         parser.add_argument("--capsule", type=Path)
@@ -539,19 +749,24 @@ def main(argv: list[str] | None = None) -> int:
         receipt = _run_native_supervised(
             capsule, context, guardian, deadline=deadline
         )
-        if receipt["terminal_state"] not in {"stopped", "destroyed"}:
+        if receipt["terminal_state"] != "stopped":
             raise BootstrapError("guardian failed closed without verified terminal state")
         return 0
     except BaseException as error:
         _pointer_first(context, type(error).__name__)
         marker_error: BaseException | None = None
-        try:
-            _publish_marker(context, type(error).__name__)
-        except BaseException as candidate:
-            marker_error = candidate
+        for attempt in range(3):
+            try:
+                _publish_marker(context, type(error).__name__)
+                marker_error = None
+                break
+            except BaseException as candidate:
+                marker_error = candidate
+                if attempt < 2:
+                    time.sleep(float(attempt + 1))
         try:
             receipt = _supervise_guardian(guardian, context, deadline=deadline)
-            if receipt["terminal_state"] not in {"stopped", "destroyed"}:
+            if receipt["terminal_state"] != "stopped":
                 raise BootstrapError("guardian terminal state remained unverified")
         except BaseException as guardian_error:
             if marker_error is not None:

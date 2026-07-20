@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,104 @@ from .pg1_native_provider import (
     vast_stop_command,
     wait_vast_terminal,
 )
+
+
+PRE_SCIENCE_TEARDOWN_SCHEMA = "pg1-native-pre-science-verified-teardown-evidence/v1"
+
+
+def validate_destroy_evidence(
+    evidence: dict[str, Any], capsule: dict[str, Any]
+) -> str:
+    """Authorize destroy only after one of the two independently verified gates."""
+
+    capsule_sha256 = capsule["content_address"]["digest"]
+    attempt_run_id = capsule["contract"]["attempt_identity"]["attempt_run_id"]
+    final_digest_fields = {
+        "final_receipt_sha256",
+        "receipt_durability_sha256",
+        "receipt_verification_sha256",
+    }
+    if (
+        set(evidence)
+        == {
+            "schema", "status", "capsule_sha256", "attempt_run_id",
+            *final_digest_fields, "teardown_authorized",
+        }
+        and evidence.get("schema") == TEARDOWN_SCHEMA
+        and evidence.get("status")
+        == "FINAL_DURABILITY_RECEIPT_DOWNLOADED_VERIFIED_FOR_TEARDOWN"
+        and evidence.get("capsule_sha256") == capsule_sha256
+        and evidence.get("attempt_run_id") == attempt_run_id
+        and evidence.get("teardown_authorized") is True
+        and all(
+            isinstance(evidence.get(field), str)
+            and len(evidence[field]) == 64
+            and all(character in "0123456789abcdef" for character in evidence[field])
+            for field in final_digest_fields
+        )
+    ):
+        return "COMPLETE_ARTIFACT_DURABILITY"
+    zero_reads = {
+        "archive_body_reads": 0,
+        "model_body_reads": 0,
+        "data_body_reads": 0,
+        "confirmation_items_read": 0,
+    }
+    expected_kinds = {
+        "pre_science_terminal",
+        "pre_science_audit",
+        "deployment_layout_receipt",
+    }
+    verifications = evidence.get("verified_objects")
+    if (
+        set(evidence)
+        != {
+            "schema", "status", "capsule_sha256", "attempt_run_id",
+            "science_started", "protected_body_reads", "output_files",
+            "checkpoints", "verified_objects", "teardown_authorized",
+        }
+        or evidence.get("schema") != PRE_SCIENCE_TEARDOWN_SCHEMA
+        or evidence.get("status")
+        != "PRE_SCIENCE_TERMINAL_AUDIT_AND_LAYOUT_DOWNLOADED_VERIFIED_FOR_TEARDOWN"
+        or evidence.get("capsule_sha256") != capsule_sha256
+        or evidence.get("attempt_run_id") != attempt_run_id
+        or evidence.get("science_started") is not False
+        or evidence.get("protected_body_reads") != zero_reads
+        or evidence.get("output_files") != 0
+        or evidence.get("checkpoints") != 0
+        or evidence.get("teardown_authorized") is not True
+        or not isinstance(verifications, dict)
+        or set(verifications) != expected_kinds
+    ):
+        raise CapsuleError("destroy requires complete final or pre-science durability evidence")
+    for kind, verification in verifications.items():
+        if (
+            not isinstance(verification, dict)
+            or set(verification)
+            != {
+                "status", "kind", "receipt_sha256", "downloaded_sha256",
+                "downloaded_bytes",
+            }
+            or verification.get("status")
+            != "VERIFIED_EXACT_DOWNLOADED_DURABLE_OBJECT"
+            or verification.get("kind") != kind
+            or not isinstance(verification.get("receipt_sha256"), str)
+            or len(verification["receipt_sha256"]) != 64
+            or any(
+                character not in "0123456789abcdef"
+                for character in verification["receipt_sha256"]
+            )
+            or not isinstance(verification.get("downloaded_sha256"), str)
+            or len(verification["downloaded_sha256"]) != 64
+            or any(
+                character not in "0123456789abcdef"
+                for character in verification["downloaded_sha256"]
+            )
+            or not isinstance(verification.get("downloaded_bytes"), int)
+            or verification["downloaded_bytes"] <= 0
+        ):
+            raise CapsuleError("pre-science destroy verification is incomplete")
+    return "PRE_SCIENCE_ZERO_BODY_DURABILITY"
 
 
 def _sha256(path: Path) -> str:
@@ -128,47 +227,58 @@ class ProductionStopper:
     def _run_json(command: list[str]) -> dict[str, Any]:
         return run_json(command)
 
-    def _pointer_value(self, failure: str) -> dict[str, Any]:
-        paths = (
-            self.capsule.get("contract", {}).get("canonical_paths", {})
-            if isinstance(self.capsule, dict)
-            else {}
-        )
+    def _pointer_value(
+        self, failure: str, *, prior: dict[str, Any] | None
+    ) -> dict[str, Any]:
         return {
-            "schema": "pg1-native-failure-pointer/v3",
-            "status": "SCRATCH_AND_ARTIFACTS_PRESERVED_BEFORE_STOP",
+            "schema": "pg1-native-local-lifecycle/v1",
+            "version": 1,
+            "state": "FAILURE_STOP_REQUIRED",
+            "sequence": 1 if prior is None else prior["sequence"] + 1,
             "capsule_sha256": self.capsule_sha256,
             "attempt_run_id": self.attempt_run_id,
             "instance_id": self.instance_id,
-            "offer_id": self.context["contract"]["offer_id"],
-            "machine_id": self.context["contract"]["machine_id"],
-            "container_id": self.context["contract"]["container_id"],
-            "failure": failure,
-            "scratch_pointer": paths.get(
-                "scratch_pointer", "/workspace/parallax/scratch-pointer.json"
+            "stop_context_sha256": self.context["content_address"]["digest"],
+            "previous_sha256": (
+                None
+                if prior is None
+                else hashlib.sha256(canonical_bytes(prior)).hexdigest()
             ),
-            "artifact_manifest": paths.get(
-                "artifact_manifest", "/workspace/parallax/artifacts.manifest.json"
-            ),
-            "artifact_bundle": paths.get(
-                "artifact_bundle", "/workspace/parallax/artifacts.tar"
-            ),
-            "raw_terminal": paths.get("raw_terminal", "/workspace/parallax/terminal.json"),
+            "reason": failure,
+            "wall_time_unix": time.time(),
+            "terminal_receipt_sha256": None,
         }
 
     def _persist_pointer(self, failure: str) -> None:
-        expected = self._pointer_value(failure)
+        prior: dict[str, Any] | None = None
         if self.failure_pointer.is_file():
             prior = json.loads(self.failure_pointer.read_text(encoding="utf-8"))
             if (
-                prior.get("capsule_sha256") != self.capsule_sha256
+                not isinstance(prior, dict)
+                or prior.get("schema") != "pg1-native-local-lifecycle/v1"
+                or prior.get("version") != 1
+                or prior.get("capsule_sha256") != self.capsule_sha256
                 or prior.get("attempt_run_id") != self.attempt_run_id
                 or prior.get("instance_id") != self.instance_id
+                or prior.get("state") not in {
+                    "ARMED", "RUNNING_HEARTBEAT", "FAILURE_STOP_REQUIRED",
+                    "TERMINAL_STOPPED_PRESERVED", "TERMINAL_DESTROYED_DURABLE",
+                }
+                or isinstance(prior.get("sequence"), bool)
+                or not isinstance(prior.get("sequence"), int)
+                or prior["sequence"] < 1
             ):
                 raise CapsuleError("failure pointer identity changed")
-            return
+            if prior["state"] in {
+                "FAILURE_STOP_REQUIRED", "TERMINAL_STOPPED_PRESERVED"
+            }:
+                return
+            if prior["state"] == "TERMINAL_DESTROYED_DURABLE":
+                raise CapsuleError("cannot regress destroyed terminal lifecycle")
         self.failure_pointer.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json(self.failure_pointer, expected)
+        atomic_json(
+            self.failure_pointer, self._pointer_value(failure, prior=prior)
+        )
 
     def _prior(self) -> dict[str, Any] | None:
         if not self.state_path.is_file():
@@ -544,16 +654,7 @@ class ProductionBackend:
         ).stop_preserve_scratch(failure=failure)
 
     def request_destroy(self, *, evidence: dict[str, Any]) -> dict[str, Any]:
-        if (
-            evidence.get("schema") != TEARDOWN_SCHEMA
-            or evidence.get("status")
-            != "FINAL_DURABILITY_RECEIPT_DOWNLOADED_VERIFIED_FOR_TEARDOWN"
-            or evidence.get("capsule_sha256") != self.capsule["content_address"]["digest"]
-            or evidence.get("attempt_run_id")
-            != self.capsule["contract"]["attempt_identity"]["attempt_run_id"]
-            or evidence.get("teardown_authorized") is not True
-        ):
-            raise CapsuleError("destroy requires the complete final durability receipt")
+        destroy_gate = validate_destroy_evidence(evidence, self.capsule)
         api_key = load_vast_key(self.context)
         mutation = run_vast_mutation(self.destroy_command(api_key))
         terminal = wait_vast_terminal(
@@ -567,5 +668,6 @@ class ProductionBackend:
             "mutation_exit_code": mutation["exit_code"],
             "terminal_state": terminal["state"],
             "consecutive_absences": terminal["consecutive_absences"],
+            "destroy_gate": destroy_gate,
             "final_durability_receipt_sha256": content_sha256(evidence),
         }

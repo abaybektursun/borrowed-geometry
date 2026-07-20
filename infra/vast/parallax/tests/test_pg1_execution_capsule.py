@@ -20,6 +20,7 @@ from infra.vast.parallax import pg1_native_cell as cell
 from infra.vast.parallax import pg1_native_controller as controller
 from infra.vast.parallax import pg1_native_critic as critic
 from infra.vast.parallax import pg1_native_deployment as deployment
+from infra.vast.parallax import pg1_native_deadman as deadman
 from infra.vast.parallax import pg1_native_job as job
 from infra.vast.parallax import pg1_native_launcher as launcher
 from infra.vast.parallax import pg1_native_guardian as guardian
@@ -270,10 +271,13 @@ def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -
     assert consumers["source_gate"]["execution_argv"] == consumers["source_gate"]["preflight_argv"]
     assert consumers["overlay_stage"]["execution_argv"] == consumers["overlay_stage"]["preflight_argv"]
     assert capsule["contract"]["entrypoints"]["production_argv"] == [
-        str(capsule_module.PYTHON_EXECUTABLE), "-m",
-        "infra.vast.parallax.pg1_native_deployment",
+        str(capsule_module.PRODUCTION_ENTRY_PATH),
         "--launch", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
         "--stop-context", str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+    ]
+    assert capsule["contract"]["entrypoints"]["deadman_argv"] == [
+        str(capsule_module.DEADMAN_IMAGE_PATH), "--deadman", "--stop-context",
+        str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
     ]
     assert capsule["contract"]["entrypoints"]["native_launcher_argv"] == [
         str(capsule_module.PYTHON_EXECUTABLE), "-m",
@@ -721,6 +725,7 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
     assert result["bootstrap_trace"] == [
         "MECHANICAL_FIXED_LAYOUT_CREATED",
         "MECHANICAL_EXACT_RUNTIME_STAGED",
+        "MECHANICAL_REBASED_PRODUCTION_ARGV_EXECUTED",
         "MECHANICAL_PRODUCTION_ENTRYPOINT_INVOKED_BOOTSTRAP",
         "MECHANICAL_STOP_CONTEXT_VALIDATED", "MECHANICAL_GUARDIAN_STARTED",
         "MECHANICAL_RUNTIME_MATERIALIZED", "MECHANICAL_NATIVE_ARGV_INVOKED",
@@ -736,6 +741,13 @@ def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
         "entrypoints"
     ]["bootstrap_argv"]
     assert result["deployment"]["provider_calls"] == 0
+    assert result["deployment"]["executed"] is True
+    assert result["deployment"]["execution_returncode"] == 0
+    for row in result["deployment"]["argv_equivalence"]:
+        if row["production"].startswith("/"):
+            assert row["path_rebased"].endswith(row["production"])
+        else:
+            assert row["path_rebased"] == row["production"]
     assert set(result["deployment"]["mounts"]) == {
         str(path) for path in deployment.FIXED_MOUNTS
     }
@@ -1020,6 +1032,7 @@ def _guardian_test_paths(
     monkeypatch.setattr(guardian, "LOCK_PATH", tmp_path / "guardian.lock")
     monkeypatch.setattr(guardian, "PENDING_RECEIPT_PATH", tmp_path / "pending.json")
     monkeypatch.setattr(guardian, "RESULT_PATH", tmp_path / "result.json")
+    monkeypatch.setattr(guardian, "HEARTBEAT_PATH", tmp_path / "heartbeat.json")
 
 
 def _guardian_persist_fixture(
@@ -1073,7 +1086,7 @@ def test_guardian_transient_key_failure_recovers_without_real_sleep(
     assert clock.value > 0
 
 
-def test_guardian_destroy_requires_repeated_absence_without_real_sleep(
+def test_guardian_repeated_absence_never_manufactures_destroy_terminal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     capsule = _capsule("guardian-absence-v1")
@@ -1090,21 +1103,16 @@ def test_guardian_destroy_requires_repeated_absence_without_real_sleep(
         lambda _command: {"schema": "pg1-vast-mutation-exit/v1", "exit_code": 0},
     )
     monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
-    result = guardian._act(
-        guardian._synthetic_marker(context, "TEST_ABSENCE"),
-        context,
-        deadline=40,
-    )
-    assert result["terminal_state"] == "destroyed"
-    assert result["consecutive_absences"] == 3
-    assert [
-        row["consecutive_absences"]
-        for row in result["events"]
-        if row["action"] == "show" and row["status"] == "absent"
-    ] == [1, 2, 3]
+    with pytest.raises(CapsuleError, match="STOP remains unconfirmed"):
+        guardian._act(
+            guardian._synthetic_marker(context, "TEST_ABSENCE"),
+            context,
+            deadline=40,
+        )
+    assert not guardian.RESULT_PATH.exists()
 
 
-def test_guardian_nonzero_stop_retries_then_falls_back_to_destroy_absence(
+def test_guardian_three_failed_stops_never_bypass_backend_destroy_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     capsule = _capsule("guardian-stop-fallback-v1")
@@ -1136,17 +1144,18 @@ def test_guardian_nonzero_stop_retries_then_falls_back_to_destroy_absence(
 
     monkeypatch.setattr(guardian, "run_vast_mutation", mutate)
     monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
-    result = guardian._act(
-        guardian._synthetic_marker(context, "TEST_STOP_FALLBACK"),
-        context,
-        deadline=100,
-    )
-    assert result["terminal_state"] == "destroyed"
+    with pytest.raises(CapsuleError, match="STOP remains unconfirmed"):
+        guardian._act(
+            guardian._synthetic_marker(context, "TEST_STOP_FALLBACK"),
+            context,
+            deadline=100,
+        )
     assert mutations[:3] == ["stop", "stop", "stop"]
-    assert "destroy" in mutations[3:]
+    assert set(mutations) == {"stop"}
+    assert not guardian.RESULT_PATH.exists()
 
 
-def test_guardian_deadline_emits_fail_closed_terminal_receipt_without_real_sleep(
+def test_guardian_deadline_requires_restart_without_unverified_terminal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     capsule = _capsule("guardian-deadline-v1")
@@ -1161,15 +1170,183 @@ def test_guardian_deadline_emits_fail_closed_terminal_receipt_without_real_sleep
         lambda _context: (_ for _ in ()).throw(CapsuleError("rate limited")),
     )
     monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
-    result = guardian._act(
-        guardian._synthetic_marker(context, "TEST_DEADLINE"),
-        context,
-        deadline=20,
+    with pytest.raises(CapsuleError, match="STOP remains unconfirmed"):
+        guardian._act(
+            guardian._synthetic_marker(context, "TEST_DEADLINE"),
+            context,
+            deadline=20,
+        )
+    heartbeat = json.loads(guardian.HEARTBEAT_PATH.read_text(encoding="utf-8"))
+    assert heartbeat["status"] == "STOP_UNCONFIRMED_RESTART_REQUIRED"
+    assert not guardian.RESULT_PATH.exists()
+
+
+def test_failed_stop_cannot_destroy_without_complete_durability_gate() -> None:
+    capsule = _capsule("undurable-stop-destroy-gate-v1")
+    incomplete = {
+        "schema": backend_module.TEARDOWN_SCHEMA,
+        "status": "FINAL_DURABILITY_RECEIPT_DOWNLOADED_VERIFIED_FOR_TEARDOWN",
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "teardown_authorized": True,
+    }
+    with pytest.raises(CapsuleError, match="complete final or pre-science"):
+        backend_module.validate_destroy_evidence(incomplete, capsule)
+    assert "vast_destroy_command" not in inspect.getsource(guardian)
+    assert "vast_destroy_command" not in inspect.getsource(deadman)
+
+
+def test_local_failure_lifecycle_triggers_stop_during_s3_marker_outage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("local-stop-during-s3-outage-v1")
+    context = _stop_context(capsule)
+    _guardian_test_paths(tmp_path, monkeypatch)
+    lifecycle = {
+        "schema": "pg1-native-local-lifecycle/v1",
+        "version": 1,
+        "state": "FAILURE_STOP_REQUIRED",
+        "sequence": 3,
+        "capsule_sha256": context["contract"]["capsule_sha256"],
+        "attempt_run_id": context["contract"]["attempt_run_id"],
+        "instance_id": context["contract"]["instance_id"],
+        "stop_context_sha256": context["content_address"]["digest"],
+        "previous_sha256": "0" * 64,
+        "reason": "PLANTED_S3_OUTAGE",
+        "wall_time_unix": 1.0,
+        "terminal_receipt_sha256": None,
+    }
+    guardian.FAILURE_POINTER_PATH.write_text(json.dumps(lifecycle), encoding="utf-8")
+    observations = iter(
+        [
+            {"id": context["contract"]["instance_id"], "state": "running"},
+            {"id": context["contract"]["instance_id"], "state": "stopped"},
+        ]
     )
-    assert result["status"] == "GUARDIAN_DEADLINE_EXHAUSTED_FAIL_CLOSED"
-    assert result["terminal_state"] == "unverified"
+    mutations: list[list[str]] = []
+    monkeypatch.setattr(
+        guardian, "_probe_marker", lambda _context: (_ for _ in ()).throw(
+            CapsuleError("planted S3 outage")
+        )
+    )
+    monkeypatch.setattr(guardian, "load_vast_key", lambda _context: "scoped")
+    monkeypatch.setattr(guardian, "observe_vast_instance", lambda *_args: next(observations))
+    monkeypatch.setattr(
+        guardian,
+        "run_vast_mutation",
+        lambda command: (mutations.append(command) or {"exit_code": 0}),
+    )
+    monkeypatch.setattr(guardian, "_persist_terminal", _guardian_persist_fixture)
+    monkeypatch.setattr(guardian.time, "sleep", lambda _seconds: None)
+    result = guardian.guard(capsule=capsule, context=context)
+    assert result["terminal_state"] == "stopped"
+    assert len(mutations) == 1
+    assert "stop" in mutations[0]
+
+
+def test_local_lifecycle_is_monotonic_and_guardian_ignores_nonfailure_states(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule("monotonic-local-lifecycle-v1")
+    context = _stop_context(capsule)
+    lifecycle_path = tmp_path / "lifecycle.json"
+    monkeypatch.setattr(deployment, "LIFECYCLE_PATH", lifecycle_path)
+    armed = deployment._transition_lifecycle(context, "ARMED", reason="test")
+    running = deployment._transition_lifecycle(
+        context, "RUNNING_HEARTBEAT", reason="test"
+    )
+    monkeypatch.setattr(guardian, "FAILURE_POINTER_PATH", lifecycle_path)
+    assert guardian._probe_local_pointer(context) is None
+    failed = deployment._transition_lifecycle(
+        context, "FAILURE_STOP_REQUIRED", reason="test"
+    )
+    assert [armed["sequence"], running["sequence"], failed["sequence"]] == [1, 2, 3]
+    assert guardian._probe_local_pointer(context) is not None
+    stopped = deployment._transition_lifecycle(
+        context,
+        "TERMINAL_STOPPED_PRESERVED",
+        reason="test",
+        terminal_receipt={"receipt_durable": True, "terminal_state": "stopped"},
+    )
+    assert stopped["sequence"] == 4
+    assert guardian._probe_local_pointer(context) is None
+    with pytest.raises(deployment.DeploymentError, match="forbidden lifecycle transition"):
+        deployment._transition_lifecycle(
+            context, "RUNNING_HEARTBEAT", reason="forbidden regression"
+        )
+    with pytest.raises(deployment.DeploymentError, match="backend destroy gate"):
+        deployment._transition_lifecycle(
+            context,
+            "TERMINAL_DESTROYED_DURABLE",
+            reason="missing gate",
+            terminal_receipt={"receipt_durable": True, "terminal_state": "destroyed"},
+        )
+    destroyed = deployment._transition_lifecycle(
+        context,
+        "TERMINAL_DESTROYED_DURABLE",
+        reason="complete durability gate",
+        terminal_receipt={
+            "receipt_durable": True,
+            "terminal_state": "destroyed",
+            "destroy_gate": "COMPLETE_ARTIFACT_DURABILITY",
+        },
+    )
+    assert destroyed["sequence"] == 5
+
+
+def test_external_deadman_cli_failures_add_rest_and_never_exit_unverified(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capsule = _capsule("external-deadman-retry-v1")
+    context = _stop_context(capsule)
+    clock = _GuardianClock()
+    observations = [
+        {"state": "running"}, {"state": "running"}, {"state": "running"},
+        {"state": "running"}, {"state": "running"}, {"state": "stopped"},
+    ]
+
+    class Provider:
+        @staticmethod
+        def load_vast_key(_context: dict[str, Any]) -> str:
+            return "scoped"
+
+        @staticmethod
+        def observe_vast_instance(_context: dict[str, Any], _key: str) -> dict[str, Any]:
+            return observations.pop(0)
+
+        @staticmethod
+        def vast_stop_command(_instance_id: int, _key: str) -> list[str]:
+            return ["vastai", "stop"]
+
+        @staticmethod
+        def run_vast_mutation(_command: list[str]) -> None:
+            raise CapsuleError("planted CLI STOP failure")
+
+    rest_calls: list[tuple[int, str]] = []
+    monkeypatch.setattr(deadman, "_probe", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(deadman, "_local_failure_required", lambda _context: True)
+    monkeypatch.setattr(deadman, "_heartbeat", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        deadman.importlib, "import_module", lambda _name: Provider
+    )
+    monkeypatch.setattr(deadman.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(deadman.time, "sleep", clock.sleep)
+    monkeypatch.setattr(deadman, "ALTERNATE_STOP_AFTER_SECONDS", 30)
+    monkeypatch.setattr(
+        deadman, "_rest_stop",
+        lambda instance_id, key: (
+            rest_calls.append((instance_id, key)) or {"http_status": 200}
+        ),
+    )
+    monkeypatch.setattr(
+        deadman, "_put_receipt",
+        lambda _context, payload: {**payload, "receipt_durable": True},
+    )
+    result = deadman.run_deadman(context)
+    assert result["terminal_state"] == "stopped"
     assert result["receipt_durable"] is True
-    assert len(result["events"]) >= 2
+    assert rest_calls
+    assert result.get("terminal_state") != "unverified"
 
 
 def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_supervised(
@@ -1199,6 +1376,12 @@ def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_su
             return None
 
     monkeypatch.setattr(bootstrap, "_load_minimal_context", lambda _path: context)
+    monkeypatch.setattr(bootstrap, "_read_lifecycle", lambda _context: None)
+    monkeypatch.setattr(
+        bootstrap,
+        "_transition_lifecycle",
+        lambda _context, state, **_kwargs: (events.append(state) or {"state": state}),
+    )
     monkeypatch.setattr(
         bootstrap, "_pointer_first", lambda _context, _failure: events.append("pointer")
     )
@@ -1234,8 +1417,63 @@ def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_su
                 str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
             ]
         )
-    assert events[:3] == ["pointer", "guardian", "pointer"]
+    assert events[:4] == ["ARMED", "RUNNING_HEARTBEAT", "guardian", "pointer"]
     assert events[-2:] == ["marker", "supervised"]
+
+
+@pytest.mark.parametrize("failure", ("guardian_spawn", "argv"))
+def test_bootstrap_guardian_spawn_and_argv_failures_transition_to_stop(
+    failure: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    capsule = _capsule(f"bootstrap-{failure}-failure-v1")
+    context = _stop_context(capsule)
+    events: list[str] = []
+
+    class Process:
+        def poll(self) -> None:
+            return None
+
+    monkeypatch.setattr(bootstrap, "_load_minimal_context", lambda _path: context)
+    monkeypatch.setattr(bootstrap, "_read_lifecycle", lambda _context: None)
+    monkeypatch.setattr(
+        bootstrap,
+        "_transition_lifecycle",
+        lambda _context, state, **_kwargs: (events.append(state) or {"state": state}),
+    )
+    starts = 0
+
+    def start() -> Process:
+        nonlocal starts
+        starts += 1
+        if failure == "guardian_spawn" and starts == 1:
+            raise RuntimeError("planted guardian spawn failure")
+        return Process()
+
+    monkeypatch.setattr(bootstrap, "_start_guardian", start)
+    monkeypatch.setattr(
+        bootstrap, "_pointer_first", lambda _context, _failure: events.append("pointer")
+    )
+    monkeypatch.setattr(
+        bootstrap,
+        "_publish_marker",
+        lambda _context, _failure: (events.append("marker") or {"status": "durable"}),
+    )
+    monkeypatch.setattr(
+        bootstrap,
+        "_supervise_guardian",
+        lambda *_args, **_kwargs: (
+            events.append("supervised")
+            or {"terminal_state": "stopped", "receipt_durable": True}
+        ),
+    )
+    argv = ["--deploy"] if failure == "argv" else [
+        "--deploy", "--capsule", str(capsule_module.CAPSULE_RUNTIME_PATH),
+        "--stop-context", str(capsule_module.STOP_CONTEXT_RUNTIME_PATH),
+    ]
+    with pytest.raises((RuntimeError, bootstrap.BootstrapError)):
+        bootstrap.main(argv)
+    assert events[:2] == ["ARMED", "RUNNING_HEARTBEAT"]
+    assert events[-3:] == ["pointer", "marker", "supervised"]
 
 
 def test_production_provisioner_has_fixed_layout_and_no_mechanical_selector() -> None:
