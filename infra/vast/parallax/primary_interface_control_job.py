@@ -124,6 +124,59 @@ class PrimaryInterfaceJobError(RuntimeError):
     pass
 
 
+def capsule_preflight(
+    capsule: dict[str, Any],
+    staged_root: Path,
+    *,
+    allow_parameterized_fixture: bool = False,
+) -> dict[str, Any]:
+    """Own the PG1 primary-config binding before processor or weight hydration."""
+
+    from .artifacts import sha256_file
+    from .pg1_execution_capsule import (
+        CapsuleError,
+        PHASE_ORDER,
+        consumer_receipt,
+        runtime_sha256,
+        validate_consumer,
+        validate_staged_root,
+    )
+
+    validate_consumer(capsule, "job", Path(__file__))
+    staged_root = validate_staged_root(
+        staged_root, allow_parameterized_fixture=allow_parameterized_fixture
+    )
+    contract = capsule["contract"]
+    source_id = contract["source_identity"]["source_run_id"]
+    attempt_id = contract["attempt_identity"]["attempt_run_id"]
+    artifacts = contract["artifacts"]
+    if source_id != SOURCE_RUN_ID or source_id == attempt_id:
+        raise CapsuleError("job rejected conflated or wrong source/attempt identity")
+    if "primary_config" not in artifacts or "interface_config" in artifacts:
+        raise CapsuleError("job requires one primary_config and forbids interface_config")
+    config = artifacts["primary_config"]
+    if config["path"] != CONFIG_PATH:
+        raise CapsuleError("job rejected wrong primary_config path")
+    target = staged_root / config["path"]
+    expected_sha = runtime_sha256(contract, config["path"], config["sha256"])
+    if not target.is_file() or sha256_file(target) != expected_sha:
+        raise CapsuleError("job rejected wrong primary_config bytes")
+    if contract["phase_order"] != list(PHASE_ORDER) or contract["phase_order"].index(
+        "ALL_NATIVE_CONSUMER_PREFLIGHTS_GREEN"
+    ) > contract["phase_order"].index("PROCESSOR_HYDRATION"):
+        raise CapsuleError("job preflight moved after hydration")
+    return consumer_receipt(
+        capsule,
+        "job",
+        {
+            "config_label": "primary_config",
+            "config_path": config["path"],
+            "preflight_before_processor_hydration": True,
+            "preflight_before_weight_hydration": True,
+        },
+    )
+
+
 def legacy_compatible_source_contract(contract: dict[str, Any]) -> dict[str, Any]:
     """Derive the legacy config label from the one exact PG1 config binding.
 
@@ -187,9 +240,9 @@ def _overlay_identities(contract: dict[str, Any]) -> dict[str, str]:
 
 
 @contextmanager
-def _patched_legacy(contract: dict[str, Any]) -> Iterator[None]:
+def _patched_legacy(contract: dict[str, Any], *, attempt_run_id: str) -> Iterator[None]:
     replacements = {
-        "RUN_ID": RUN_ID,
+        "RUN_ID": attempt_run_id,
         "LINEAGE": LINEAGE,
         "SOURCE_CONTRACT_PATH": SOURCE_CONTRACT_PATH,
         "SOURCE_CONTRACT_SHA256": str(contract.get("source_contract_sha256", "")),
@@ -214,9 +267,11 @@ def _patched_legacy(contract: dict[str, Any]) -> Iterator[None]:
             setattr(legacy, name, value)
 
 
-def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
+def validate_contract(
+    contract: dict[str, Any], *, attempt_run_id: str = RUN_ID
+) -> dict[str, Any]:
     if (
-        contract.get("run_id") != RUN_ID
+        contract.get("run_id") != attempt_run_id
         or contract.get("lineage") != LINEAGE
         or contract.get("external_processor_gate") != {
             "path": EXTERNAL_PROCESSOR_TERMINAL_PATH,
@@ -243,7 +298,7 @@ def validate_contract(contract: dict[str, Any]) -> dict[str, Any]:
     if digest != OVERLAY_IDENTITIES[SOURCE_CONTRACT_PATH]:
         raise PrimaryInterfaceJobError("primary source-contract digest changed")
     _overlay_identities(contract)
-    with _patched_legacy(contract):
+    with _patched_legacy(contract, attempt_run_id=attempt_run_id):
         legacy.validate_contract(contract)
     return contract
 
@@ -292,21 +347,18 @@ def _external_processor_preflight(
 
 
 def _run_primary_control(
-    contract: dict[str, Any], tokenizer_result: dict[str, Any]
+    contract: dict[str, Any], tokenizer_result: dict[str, Any], *, capsule_path: Path
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     source = Path(contract["paths"]["source_root"])
     output_dir = Path(contract["paths"]["control_output_dir"])
     cache_root = Path(contract["paths"]["snapshot_root"]).parents[2]
-    compatible_source_contract = materialize_legacy_source_contract(
-        source=source,
-        runtime_root=Path(contract["paths"]["runtime_root"]),
-    )
     command = [
         sys.executable,
         "-m",
         "infra.vast.parallax.training_interface_control_primary_cell",
         "--root", str(source),
-        "--source-contract", str(compatible_source_contract),
+        "--capsule", str(capsule_path),
+        "--source-contract", str(source / SOURCE_CONTRACT_PATH),
         "--matrix", str(source / MATRIX_PATH),
         "--config", str(source / CONFIG_PATH),
         "--tokenizer-preflight", str(Path(contract["paths"]["tokenizer_preflight_output"])),
@@ -346,27 +398,92 @@ def _run_primary_control(
     return result, run
 
 
-def run(input_contract_path: Path, artifact_post_path: Path) -> dict[str, Any]:
+def run(
+    input_contract_path: Path,
+    artifact_post_path: Path,
+    *,
+    capsule: dict[str, Any] | None = None,
+    capsule_path: Path | None = None,
+) -> dict[str, Any]:
+    if capsule is None or capsule_path is None:
+        raise PrimaryInterfaceJobError("native PG1 job refuses execution without capsule")
     raw = json.loads(input_contract_path.read_text(encoding="utf-8"))
-    validate_contract(raw)
+    attempt_run_id = capsule["contract"]["attempt_identity"]["attempt_run_id"]
+    validate_contract(raw, attempt_run_id=attempt_run_id)
+    capsule_preflight(capsule, Path(raw["paths"]["source_root"]))
+    if capsule["contract"]["authority"]["h100_authority"] is not True:
+        raise PrimaryInterfaceJobError("v3 preflight capsule has no science authority")
     original_preflight = legacy._run_tokenizer_preflight
     original_control = legacy._run_control
+    original_source = legacy._verify_source
+
+    def capsule_source(contract: dict[str, Any]) -> dict[str, Any]:
+        try:
+            from .primary_interface_control_source_gate import capsule_preflight as source_gate
+        except ImportError:
+            from primary_interface_control_source_gate import capsule_preflight as source_gate
+
+        receipt = source_gate(capsule, Path(contract["paths"]["source_root"]))
+        return {
+            "status": "GREEN_EXACT_PRIMARY_CAPSULE_SOURCE",
+            "verified_artifacts": receipt["payload"]["source_artifact_labels"],
+            "source_contract_sha256": capsule["contract"]["source_identity"][
+                "source_contract_sha256"
+            ],
+            "capsule_sha256": receipt["capsule_sha256"],
+        }
+
+    def capsule_control(
+        contract: dict[str, Any], tokenizer_result: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        return _run_primary_control(
+            contract, tokenizer_result, capsule_path=capsule_path
+        )
+
     try:
-        with _patched_legacy(raw):
+        with _patched_legacy(raw, attempt_run_id=attempt_run_id):
+            legacy._verify_source = capsule_source
             legacy._run_tokenizer_preflight = _external_processor_preflight
-            legacy._run_control = _run_primary_control
+            legacy._run_control = capsule_control
             return legacy.run(input_contract_path, artifact_post_path)
     finally:
+        legacy._verify_source = original_source
         legacy._run_tokenizer_preflight = original_preflight
         legacy._run_control = original_control
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-contract", type=Path, required=True)
-    parser.add_argument("--artifact-post", type=Path, required=True)
+    parser.add_argument("--capsule-preflight", action="store_true")
+    parser.add_argument("--capsule", type=Path)
+    parser.add_argument("--staged-root", type=Path)
+    parser.add_argument("--input-contract", type=Path)
+    parser.add_argument("--artifact-post", type=Path)
     args = parser.parse_args()
-    packet = run(args.input_contract.resolve(), args.artifact_post.resolve())
+    if args.capsule_preflight:
+        if args.capsule is None or args.staged_root is None:
+            raise PrimaryInterfaceJobError("capsule preflight arguments are incomplete")
+        try:
+            from .pg1_execution_capsule import load_capsule
+        except ImportError:
+            from pg1_execution_capsule import load_capsule
+
+        receipt = capsule_preflight(load_capsule(args.capsule), args.staged_root)
+        print(json.dumps(receipt, sort_keys=True, separators=(",", ":")))
+        return 0
+    if args.capsule is None or args.input_contract is None or args.artifact_post is None:
+        raise PrimaryInterfaceJobError("native execution requires capsule and job contracts")
+    try:
+        from .pg1_execution_capsule import load_capsule
+    except ImportError:
+        from pg1_execution_capsule import load_capsule
+    capsule = load_capsule(args.capsule)
+    packet = run(
+        args.input_contract.resolve(),
+        args.artifact_post.resolve(),
+        capsule=capsule,
+        capsule_path=args.capsule.resolve(),
+    )
     print(json.dumps({"run_id": packet["run_id"], "status": packet["status"]}, sort_keys=True))
     return 0
 

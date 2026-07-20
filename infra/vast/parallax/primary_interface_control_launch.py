@@ -24,14 +24,17 @@ from .primary_interface_control_job import (
     RUN_ID,
     SOURCE_RUN_ID,
     SOURCE_CONTRACT_PATH,
+    capsule_preflight as capsule_job_preflight,
     validate_contract as validate_job_contract,
 )
 from .primary_interface_control_source_gate import (
+    capsule_preflight as capsule_source_preflight,
     expected_overlay_identities,
     validate_local as validate_primary_source,
 )
 from .primary_interface_control_worker import (
     EXPECTED_COMMAND,
+    capsule_preflight as capsule_worker_preflight,
     validate_contract as validate_worker_contract,
 )
 
@@ -84,6 +87,150 @@ FATAL_PROVIDER_BOOTSTRAP_SIGNATURES = (
 
 class PrimaryInterfaceLaunchError(RuntimeError):
     pass
+
+
+def capsule_preflight(capsule: dict[str, Any]) -> dict[str, Any]:
+    """Own the no-authority controller boundary for the native v3 graph."""
+
+    from .pg1_execution_capsule import (
+        CapsuleError,
+        CONSUMER_ORDER,
+        consumer_receipt,
+        validate_consumer,
+    )
+
+    validate_consumer(capsule, "controller", Path(__file__))
+    contract = capsule["contract"]
+    if len({contract["consumers"][name]["module"] for name in CONSUMER_ORDER}) != len(
+        CONSUMER_ORDER
+    ):
+        raise CapsuleError("controller rejected aliased native consumers")
+    if any(contract["authority"].get(name) is not False for name in (
+        "paid_authority",
+        "h100_authority",
+        "execution_freeze_present",
+    )):
+        raise CapsuleError("controller acquired forbidden authority")
+    return consumer_receipt(
+        capsule,
+        "controller",
+        {
+            "consumer_modules_distinct": True,
+            "remote_materialization_gate": "REQUIRED_SEPARATELY",
+            "paid_authority": False,
+            "h100_authority": False,
+        },
+    )
+
+
+def capsule_preflight_graph(
+    capsule: dict[str, Any],
+    staged_root: Path,
+    materialization_receipt: dict[str, Any],
+    *,
+    allow_parameterized_fixture: bool = False,
+) -> dict[str, Any]:
+    """Traverse every real owner in deployed order without reaching hydration."""
+
+    from . import audit_primary_interface_independent as critic
+    from . import primary_interface_control_overlay_stage as overlay
+    from . import training_interface_control_primary_cell as primary_cell
+    from .pg1_execution_capsule import (
+        CONSUMER_ORDER,
+        PRIMARY_CONFIG_PATH,
+        SOURCE_CONTRACT_PATH,
+        CapsuleError,
+        validate_staged_root,
+    )
+
+    root = validate_staged_root(
+        staged_root, allow_parameterized_fixture=allow_parameterized_fixture
+    )
+    receipts = [capsule_preflight(capsule)]
+    receipts.append(
+        capsule_source_preflight(
+            capsule,
+            root,
+            allow_parameterized_fixture=allow_parameterized_fixture,
+        )
+    )
+    receipts.append(
+        overlay.capsule_preflight(
+            capsule,
+            root,
+            materialization_receipt,
+            allow_parameterized_fixture=allow_parameterized_fixture,
+        )
+    )
+    receipts.append(
+        capsule_job_preflight(
+            capsule,
+            root,
+            allow_parameterized_fixture=allow_parameterized_fixture,
+        )
+    )
+    receipts.append(
+        primary_cell.run(
+            root=root,
+            source_contract=root / SOURCE_CONTRACT_PATH,
+            matrix=root / "unused-preflight-matrix",
+            config_path=root / PRIMARY_CONFIG_PATH,
+            tokenizer_preflight=root / "unused-tokenizer-preflight",
+            cache_root=root / "unused-cache",
+            task_root=root / "unused-task-root",
+            instance_id=0,
+            output_dir=root / "unused-preflight-output",
+            capsule=capsule,
+            preflight_only=True,
+            allow_parameterized_fixture=allow_parameterized_fixture,
+        )
+    )
+    receipts.append(
+        capsule_worker_preflight(
+            capsule,
+            root,
+            allow_parameterized_fixture=allow_parameterized_fixture,
+        )
+    )
+    receipts.append(
+        critic.capsule_preflight(
+            capsule,
+            expected_run_id=capsule["contract"]["attempt_identity"]["attempt_run_id"],
+            terminal_path=Path("/workspace/parallax/terminal.json"),
+            output_path=Path("/workspace/parallax/independent-critic.json"),
+        )
+    )
+    observed_order = [row["consumer"] for row in receipts]
+    digests = {row["capsule_sha256"] for row in receipts}
+    if observed_order != list(CONSUMER_ORDER) or digests != {
+        capsule["content_address"]["digest"]
+    }:
+        raise CapsuleError("native consumer call trace or capsule digest drifted")
+    return {
+        "status": "GREEN_NATIVE_V3_ALL_CONSUMERS_PREFLIGHT",
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "source_run_id": capsule["contract"]["source_identity"]["source_run_id"],
+        "attempt_run_id": capsule["contract"]["attempt_identity"]["attempt_run_id"],
+        "call_trace": observed_order,
+        "receipts": receipts,
+        "remote_archive_truth": (
+            "NOT_CLAIMED_PARAMETERIZED_FIXTURE"
+            if allow_parameterized_fixture
+            else "BOUND_TO_SEPARATE_REMOTE_RECEIPT"
+        ),
+        "archive_body_reads": 0,
+        "model_body_reads": 0,
+        "data_body_reads": 0,
+        "confirmation_items_read": 0,
+        "torch_imports": 0,
+        "transformers_imports": 0,
+        "cuda_operations": 0,
+        "hydration_operations": 0,
+        "science_operations": 0,
+        "claims_written": 0,
+        "automatic_retry": False,
+        "h100_authority": False,
+    }
 
 
 def _source_contract(root: Path) -> tuple[dict[str, Any], str, dict[str, str]]:
@@ -821,7 +968,26 @@ def _patched_legacy(root: Path) -> Iterator[None]:
             setattr(legacy, name, value)
 
 
-def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
+def run(
+    root: Path,
+    spec_path: Path,
+    freeze_path: Path,
+    *,
+    capsule_path: Path | None = None,
+    staged_root: Path | None = None,
+    materialization_receipt_path: Path | None = None,
+) -> dict[str, Any]:
+    if capsule_path is None or staged_root is None or materialization_receipt_path is None:
+        raise PrimaryInterfaceLaunchError("retired launcher has no capsule-preflight bypass")
+    from .pg1_execution_capsule import load_capsule
+
+    capsule = load_capsule(capsule_path)
+    materialization_receipt = json.loads(
+        materialization_receipt_path.read_text(encoding="utf-8")
+    )
+    capsule_preflight_graph(capsule, staged_root, materialization_receipt)
+    if capsule["contract"]["authority"]["h100_authority"] is not True:
+        raise PrimaryInterfaceLaunchError("v3 capsule carries no H100 authority")
     root = root.resolve()
     spec_path = spec_path.resolve()
     freeze_path = freeze_path.resolve()
@@ -854,11 +1020,46 @@ def run(root: Path, spec_path: Path, freeze_path: Path) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--spec", type=Path, required=True)
-    parser.add_argument("--freeze", type=Path, required=True)
+    parser.add_argument("--capsule-preflight", action="store_true")
+    parser.add_argument("--capsule", type=Path)
+    parser.add_argument("--staged-root", type=Path)
+    parser.add_argument("--materialization-receipt", type=Path)
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--spec", type=Path)
+    parser.add_argument("--freeze", type=Path)
     args = parser.parse_args()
-    packet = run(args.root, args.spec, args.freeze)
+    if args.capsule_preflight:
+        if args.capsule is None or args.staged_root is None or args.materialization_receipt is None:
+            raise PrimaryInterfaceLaunchError("capsule preflight arguments are incomplete")
+        from .pg1_execution_capsule import load_capsule
+
+        packet = capsule_preflight_graph(
+            load_capsule(args.capsule),
+            args.staged_root,
+            json.loads(args.materialization_receipt.read_text(encoding="utf-8")),
+        )
+        print(json.dumps(packet, sort_keys=True, separators=(",", ":")))
+        return 0
+    if any(
+        value is None
+        for value in (
+            args.root,
+            args.spec,
+            args.freeze,
+            args.capsule,
+            args.staged_root,
+            args.materialization_receipt,
+        )
+    ):
+        raise PrimaryInterfaceLaunchError("native controller arguments are incomplete")
+    packet = run(
+        args.root,
+        args.spec,
+        args.freeze,
+        capsule_path=args.capsule,
+        staged_root=args.staged_root,
+        materialization_receipt_path=args.materialization_receipt,
+    )
     print(json.dumps({"run_id": RUN_ID, "status": packet["status"]}, sort_keys=True))
     return 0 if packet["status"] in {
         "GREEN_PRIMARY_PG1_INTERFACE_CONTROL_EXECUTED",

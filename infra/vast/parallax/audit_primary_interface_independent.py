@@ -419,12 +419,74 @@ def build_audit(
     }
 
 
+def capsule_preflight(
+    capsule: dict[str, Any],
+    *,
+    expected_run_id: str,
+    terminal_path: Path,
+    output_path: Path,
+) -> dict[str, Any]:
+    """Bind the unchanged critic computation to the v3 attempt identity."""
+
+    from .pg1_execution_capsule import (
+        CapsuleError,
+        consumer_receipt,
+        critic_execution_argv,
+        validate_consumer,
+    )
+
+    validate_consumer(capsule, "critic", Path(__file__))
+    contract = capsule["contract"]
+    source_run_id = contract["source_identity"]["source_run_id"]
+    attempt_run_id = contract["attempt_identity"]["attempt_run_id"]
+    if expected_run_id != attempt_run_id or source_run_id == attempt_run_id:
+        raise CapsuleError("critic rejected wrong or conflated expected-run-id")
+    if terminal_path != Path("/workspace/parallax/terminal.json") or output_path != Path(
+        "/workspace/parallax/independent-critic.json"
+    ):
+        raise CapsuleError("critic rejected terminal/output path drift")
+    expected_argv = critic_execution_argv(contract)
+    if contract["consumers"]["critic"]["execution_argv"] != expected_argv:
+        raise CapsuleError("critic execution argv is not exact")
+    return consumer_receipt(
+        capsule,
+        "critic",
+        {
+            "expected_run_id": expected_run_id,
+            "terminal_path": str(terminal_path),
+            "output_path": str(output_path),
+            "execution_argv": expected_argv,
+            "terminal_body_reads": 0,
+            "post_terminal_invocation_bound": True,
+        },
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capsule-preflight", action="store_true")
+    parser.add_argument("--capsule", type=Path)
+    parser.add_argument("--staged-root", type=Path)
     parser.add_argument("--terminal", type=Path, required=True)
     parser.add_argument("--expected-run-id", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.capsule is not None:
+        from .pg1_execution_capsule import load_capsule
+
+        preflight = capsule_preflight(
+            load_capsule(args.capsule),
+            expected_run_id=args.expected_run_id,
+            terminal_path=args.terminal,
+            output_path=args.output,
+        )
+        if args.capsule_preflight:
+            if args.staged_root != Path("/workspace/parallax/source"):
+                raise IndependentPrimaryAuditError("critic staged-root path drift")
+            print(json.dumps(preflight, sort_keys=True, separators=(",", ":")))
+            return 0
+    elif args.capsule_preflight:
+        raise IndependentPrimaryAuditError("critic preflight requires capsule")
     terminal_path = args.terminal.resolve()
     critic_path = Path(__file__).resolve()
     audit = build_audit(

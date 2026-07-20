@@ -27,6 +27,93 @@ class PrimaryInterfaceOverlayError(RuntimeError):
     pass
 
 
+def capsule_preflight(
+    capsule: dict[str, Any],
+    staged_root: Path,
+    materialization_receipt: dict[str, Any],
+    *,
+    allow_parameterized_fixture: bool = False,
+) -> dict[str, Any]:
+    """Validate the exact deployed overlay boundary without staging anything."""
+
+    from .artifacts import sha256_file
+    from .pg1_execution_capsule import (
+        CapsuleError,
+        consumer_receipt,
+        runtime_sha256,
+        validate_consumer,
+        validate_staged_root,
+    )
+
+    validate_consumer(capsule, "overlay_stage", Path(__file__))
+    staged_root = validate_staged_root(
+        staged_root, allow_parameterized_fixture=allow_parameterized_fixture
+    )
+    contract = capsule["contract"]
+    expected_status = (
+        "GREEN_PARAMETERIZED_SOURCE_FIXTURE_V3"
+        if allow_parameterized_fixture
+        else "GREEN_EXACT_REMOTE_MATERIALIZATION_V3"
+    )
+    expected_truth = "NOT_CLAIMED" if allow_parameterized_fixture else "EXACT_REMOTE_REHEARSAL"
+    overlay_paths = {
+        row["path"]
+        for row in contract["artifacts"].values()
+        if row["origin"] == "exact_overlay"
+    }
+    mechanical_override_paths = sorted(contract["mechanical_overrides"])
+    if materialization_receipt != {
+        "status": expected_status,
+        "scope": (
+            "PARAMETERIZED_TRACKED_SOURCE_ONLY"
+            if allow_parameterized_fixture
+            else "EXACT_DEPLOYMENT_BUNDLE_PLUS_OVERLAYS_AND_NATIVE_V3_WIRING"
+        ),
+        "capsule_sha256": capsule["content_address"]["digest"],
+        "source_root": str(staged_root),
+        "bundle_receipt_sha256": contract["materialization"]["bundle_receipt_sha256"],
+        "overlay_receipt_sha256": contract["materialization"]["overlay_receipt_sha256"],
+        "overlay_paths": sorted(overlay_paths),
+        "mechanical_override_paths": mechanical_override_paths,
+        "native_runtime_sha256": contract["runtime_wiring"],
+        "archive_truth": expected_truth,
+        "confirmation_items_read": 0,
+        "claims_written": 0,
+        "h100_authority": False,
+    }:
+        raise CapsuleError("overlay stage rejected wrong materialization receipt")
+    verified = 0
+    for label, row in contract["artifacts"].items():
+        relative = Path(row["path"])
+        if "data" in relative.parts:
+            continue
+        target = staged_root / relative
+        expected_sha = runtime_sha256(contract, row["path"], row["sha256"])
+        if not target.is_file() or sha256_file(target) != expected_sha:
+            raise CapsuleError(f"overlay stage rejected wrong staged artifact: {label}")
+        verified += 1
+    for path, row in contract["mechanical_overrides"].items():
+        target = staged_root / path
+        if not target.is_file() or sha256_file(target) != row["runtime_sha256"]:
+            raise CapsuleError(f"overlay stage rejected wrong mechanical override: {path}")
+    for path, expected_sha in contract["runtime_wiring"].items():
+        target = staged_root / path
+        if not target.is_file() or sha256_file(target) != expected_sha:
+            raise CapsuleError(f"overlay stage rejected wrong native runtime source: {path}")
+    return consumer_receipt(
+        capsule,
+        "overlay_stage",
+        {
+            "materialization_status": expected_status,
+            "archive_truth": expected_truth,
+            "non_data_artifacts_verified": verified,
+            "overlay_paths_verified": len(overlay_paths),
+            "mechanical_overrides_verified": len(mechanical_override_paths),
+            "native_runtime_sources_verified": len(contract["runtime_wiring"]),
+        },
+    )
+
+
 def run(root: Path) -> dict[str, Any]:
     root = root.resolve()
     source = validate_local(root)
@@ -83,8 +170,26 @@ def run(root: Path) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--capsule-preflight", action="store_true")
+    parser.add_argument("--capsule", type=Path)
+    parser.add_argument("--staged-root", type=Path)
+    parser.add_argument("--materialization-receipt", type=Path)
+    parser.add_argument("--root", type=Path)
     args = parser.parse_args()
+    if args.capsule_preflight:
+        if args.capsule is None or args.staged_root is None or args.materialization_receipt is None:
+            raise PrimaryInterfaceOverlayError("capsule preflight arguments are incomplete")
+        from .pg1_execution_capsule import load_capsule
+
+        receipt = capsule_preflight(
+            load_capsule(args.capsule),
+            args.staged_root,
+            json.loads(args.materialization_receipt.read_text(encoding="utf-8")),
+        )
+        print(json.dumps(receipt, sort_keys=True, separators=(",", ":")))
+        return 0
+    if args.root is None:
+        raise PrimaryInterfaceOverlayError("root is required outside capsule preflight")
     result = run(args.root)
     print(json.dumps({"status": result["status"], "objects": result["object_count"]}))
     return 0

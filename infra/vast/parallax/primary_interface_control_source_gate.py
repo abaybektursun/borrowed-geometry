@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,61 @@ BUNDLE_RECEIPT = Path(
     "parallax_training_optimizer_scale_transfer_v1/receipt.json"
 )
 FREEZE_PATH = Path("studies/lineage/cross-lineage/config/parallax_execution_freeze_v111.json")
+
+
+def capsule_preflight(
+    capsule: dict[str, Any],
+    staged_root: Path,
+    *,
+    allow_parameterized_fixture: bool = False,
+) -> dict[str, Any]:
+    """Own the v3 source/attempt split before any hydration-capable code runs."""
+
+    from .pg1_execution_capsule import (
+        CapsuleError,
+        consumer_receipt,
+        safe_relative,
+        validate_consumer,
+        validate_staged_root,
+    )
+
+    validate_consumer(capsule, "source_gate", Path(__file__))
+    staged_root = validate_staged_root(
+        staged_root, allow_parameterized_fixture=allow_parameterized_fixture
+    )
+    contract = capsule["contract"]
+    source = contract["source_identity"]
+    attempt = contract["attempt_identity"]
+    if (
+        source["source_run_id"] != SOURCE_RUN_ID
+        or source["source_run_id"] == attempt["attempt_run_id"]
+    ):
+        raise CapsuleError("source gate rejected conflated or wrong source/attempt identity")
+    relative = safe_relative(source["source_contract_path"], label="source contract")
+    path = staged_root / relative
+    if not path.is_file() or sha256_file(path) != source["source_contract_sha256"]:
+        raise CapsuleError("source gate rejected wrong capsule/source path or bytes")
+    frozen = json.loads(path.read_text(encoding="utf-8"))
+    artifacts = frozen.get("artifacts")
+    if (
+        frozen.get("status") != "FROZEN"
+        or frozen.get("stage") != "training_interface_control"
+        or frozen.get("run_id") != source["source_run_id"]
+        or frozen.get("confirmation_items_read") != 0
+        or frozen.get("paid_authorization") is not False
+        or not isinstance(artifacts, dict)
+        or any("confirmation" in str(row.get("path", "")).lower() for row in artifacts.values())
+    ):
+        raise CapsuleError("source gate rejected identity or confirmation leakage")
+    return consumer_receipt(
+        capsule,
+        "source_gate",
+        {
+            "source_contract": str(relative),
+            "source_artifact_labels": len(artifacts),
+            "identity_relation": "VALID_DISTINCT_SOURCE_AND_ATTEMPT",
+        },
+    )
 
 
 def validate_closure(
@@ -186,3 +242,20 @@ def validate_local(root: Path) -> dict[str, Any]:
         "durable_provider": "amazon_s3",
         "vast_persistent_storage": "FORBIDDEN",
     }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capsule-preflight", action="store_true", required=True)
+    parser.add_argument("--capsule", type=Path, required=True)
+    parser.add_argument("--staged-root", type=Path, required=True)
+    args = parser.parse_args()
+    from .pg1_execution_capsule import load_capsule
+
+    receipt = capsule_preflight(load_capsule(args.capsule), args.staged_root)
+    print(json.dumps(receipt, sort_keys=True, separators=(",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
