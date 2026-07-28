@@ -228,7 +228,30 @@ tolerance. Two changes, both fail-loud:
 2. the aggregator now **refuses to pool** ladder shards (or text shards) measured on different
    GPU models — a hard assert, not a warning.
 
-And the plan changed to match: the entire multimodal ladder runs as **one job on one L40S**
-(`--rows all`, policy-grouped, size-1 checkpoint cache), and the text shards are pinned to A10G to
-match the shard already running. Hardware is now part of the instrument definition, which is where
-it belonged from the start.
+And the plan changed to match: the entire multimodal ladder runs on **L40S only** (policy-grouped,
+size-1 checkpoint cache), and the text shards are pinned to A10G to match the shard already
+running. Hardware is now part of the instrument definition, which is where it belonged from the
+start.
+
+### 5. The re-shell needed a key RESOLVER, not a key map
+
+The first policy re-shell died with *"437 update keys absent from the shell"*. The cause is a
+transformers-version rename that changes **internal nesting depth**: the policy checkpoint carries
+`vision_tower.vision_model.encoder.layers.N.…` while the shell built by the installed release
+exposes `vision_tower.encoder.layers.N.…`. The `canon` rule (drop path components equal to `model`)
+handles the `model.` nesting but not this.
+
+Replaced the exact-string map with a **compartment-restricted longest-suffix resolver**: match only
+within the update key's first path component (`vision_tower` / `multi_modal_projector` /
+`language_model` / `lm_head`), take the longest suffix resolving to exactly one live key, and RAISE
+on ambiguity or non-injectivity. The compartment restriction is load-bearing — without it the
+vision tower's `…encoder.layers.0.self_attn.k_proj.weight` collides with the LM's
+`layers.0.self_attn.k_proj.weight`.
+
+Writing the unit test for it caught a second, worse bug in my own fix: with a short enough suffix,
+a query for `…layers.9.self_attn.k_proj.weight` resolved to **layer 0**. That is a silent
+wrong-but-plausible install — precisely the failure this code path exists to prevent. The resolver
+now requires the **numeric address to survive the rename** (the ordered sequence of digit
+components must match), and the test asserts the layer-9 query returns `None`. The same resolver
+is now shared by the Arm-3 unit builder and the STITCH-0 SigLIP mapping, which had the identical
+latent bug.
