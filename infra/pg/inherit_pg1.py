@@ -184,7 +184,7 @@ def eval_pg1(model, proc, task, rows, device, ctx=None, batch_size=16, scramble_
     import numpy as np
     import torch
     ctx = ctx if ctx is not None else contextlib.nullcontext()
-    per_item, cand, ref = [], {}, {}
+    per_item, cand, ref, preds = [], {}, {}, []
     with ctx:
         for start in range(0, len(rows), batch_size):
             batch = rows[start:start + batch_size]
@@ -202,6 +202,7 @@ def eval_pg1(model, proc, task, rows, device, ctx=None, batch_size=16, scramble_
             dec = proc.batch_decode(gen[:, in_len:], skip_special_tokens=not task.keep_special)
             for r, pred in zip(batch, dec):
                 pred = pred.strip()
+                preds.append(pred)
                 if task.is_corpus:
                     i = len(cand)
                     cand[i] = [pred]
@@ -219,8 +220,11 @@ def eval_pg1(model, proc, task, rows, device, ctx=None, batch_size=16, scramble_
     from infra.pg.diff_metrics import bootstrap_ci
     arr = np.asarray(per_item, dtype=float)
     ci = bootstrap_ci(arr, stat="mean")
+    # `preds` is returned as well (LACUNA amendment, ADDITIVE — no existing caller reads it): the
+    # S1 answer-shuffle control rescores the SAME generations against permuted ground truth, which
+    # needs the raw decodes and costs no extra forward.
     return {"task": task.name, "score": float(arr.mean()), "ci95": [ci["lo"], ci["hi"]],
-            "n": len(per_item), "per_item": per_item, "corpus": False}
+            "n": len(per_item), "per_item": per_item, "corpus": False, "preds": preds}
 
 
 def ppl_gate(model, proc, device, n_seq=120, window=512):

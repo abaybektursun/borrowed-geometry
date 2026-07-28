@@ -168,9 +168,9 @@ def main():
                         "ci95": r["ci95"], "n": r["n"], "corpus": bool(r["corpus"]),
                         "elapsed_s": round(time.time() - t0, 1)}
                 cells.append(cell)
-                banks[f"{row}|{name}|{cond}"] = ({"corpus": True, "cand": r["cand"], "ref": r["ref"]}
-                                                 if r["corpus"] else
-                                                 {"corpus": False, "per_item": r["per_item"]})
+                banks[f"{row}|{name}|{cond}"] = (
+                    {"corpus": True, "cand": r["cand"], "ref": r["ref"]} if r["corpus"] else
+                    {"corpus": False, "per_item": r["per_item"], "preds": r["preds"]})
                 print(f"[LAC] {row:>14s} {name:>14s} {cond:>4s} score={r['score']:.4f} n={r['n']}",
                       flush=True)
                 _w()
