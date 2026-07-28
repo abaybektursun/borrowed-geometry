@@ -30,7 +30,7 @@ import time
 S3 = "s3://pg-lineage-769063704696"
 DATASET_REPO = "HuggingFaceVLA/libero"
 SUITE = "libero_spatial"
-HF_UNITS = {"U1": "lerobot/pi0_base", "U2": "lerobot/pi05_base"}
+HF_UNITS = {}   # every unit is now a local LIBERO-shaped checkpoint synced from S3 (see F0)
 
 
 def _sh(cmd, **kw):

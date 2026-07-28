@@ -32,6 +32,19 @@ EXPERT_INFIX = "paligemma_with_expert.gemma_expert."
 POLICY_VOCAB = 257152
 COPY_FILES = ("config.json", "policy_preprocessor.json", "policy_postprocessor.json")
 
+# LIBERO's own feature layout, copied from `lerobot/pi05_libero_finetuned` (the checkpoint the N5a
+# harness already runs). π0's published config carries the openpi 3-camera layout
+# (base_0_rgb / left_wrist_0_rgb / right_wrist_0_rgb, state 32), but `HuggingFaceVLA/libero`
+# supplies `observation.images.{image,image2}` with an 8-dim state and 7-dim action — so a forward
+# on a LIBERO batch raises "All image features are missing from the batch". EVERY unit is written
+# with this layout so U1–U4 differ ONLY in backbone weights, which is what the §2.3 estimand needs.
+LIBERO_INPUT_FEATURES = {
+    "observation.images.image": {"type": "VISUAL", "shape": [3, 256, 256]},
+    "observation.images.image2": {"type": "VISUAL", "shape": [3, 256, 256]},
+    "observation.state": {"type": "STATE", "shape": [8]},
+}
+LIBERO_OUTPUT_FEATURES = {"action": {"type": "ACTION", "shape": [7]}}
+
 
 def _canon(k):
     return ".".join(p for p in k.split(".") if p != "model")
@@ -117,6 +130,32 @@ def random_backbone_updates(policy_sd, seed):
     return _fill_from(src, policy_sd, emb, "random_backbone")
 
 
+def build_published(repo, outdir):
+    """Write a published policy (π0 or π0.5) to a local checkpoint dir with the LIBERO feature
+    layout. Weights are untouched — only the interface is normalised, so U1/U2 differ from U3/U4
+    in backbone identity alone."""
+    import json
+    import pathlib
+    import shutil
+    from huggingface_hub import HfApi, hf_hub_download, list_repo_files
+    outdir = pathlib.Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    for f in list_repo_files(repo):
+        if f.endswith((".safetensors", ".json")) and "/" not in f:
+            shutil.copy(hf_hub_download(repo, f), outdir / f)
+    cfgp = outdir / "config.json"
+    raw = json.loads(cfgp.read_text())
+    raw["input_features"] = LIBERO_INPUT_FEATURES
+    raw["output_features"] = LIBERO_OUTPUT_FEATURES
+    cfgp.write_text(json.dumps(raw, indent=2))
+    man = {"kind": f"published:{repo}", "outdir": str(outdir),
+           "features": "LIBERO layout (image/image2, state 8, action 7)",
+           "sha": HfApi().model_info(repo, revision="main").sha,
+           "files": sorted(p.name for p in outdir.iterdir())}
+    (outdir / "lacuna_unit_manifest.json").write_text(json.dumps(man, indent=2))
+    return man
+
+
 def build_unit(kind, outdir, seed=0, device="cpu"):
     """Write a lerobot checkpoint directory for U3 (`kind='pg1_backbone'`) or U4 (`kind='random'`).
 
@@ -149,7 +188,13 @@ def build_unit(kind, outdir, seed=0, device="cpu"):
     for f in COPY_FILES:
         if not (outdir / f).exists():
             shutil.copy(hf_hub_download(PI0_REPO, f), outdir / f)
+    cfgp = outdir / "config.json"
+    raw = json.loads(cfgp.read_text())
+    raw["input_features"] = LIBERO_INPUT_FEATURES
+    raw["output_features"] = LIBERO_OUTPUT_FEATURES
+    cfgp.write_text(json.dumps(raw, indent=2))
     man = {"kind": kind, "seed": int(seed), "outdir": str(outdir),
+           "features": "LIBERO layout (image/image2, state 8, action 7)",
            "n_backbone_installed": len(upd),
            "n_expert_keys": len(n_expert_before),
            "n_total_keys": len(sd),

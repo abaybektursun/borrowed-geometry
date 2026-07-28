@@ -93,12 +93,18 @@ def main():
     unit_dir = pathlib.Path("/work/units"); unit_dir.mkdir(parents=True, exist_ok=True)
 
     # ---- 1. BUILD --------------------------------------------------------------------------
-    paths = {"U1": "lerobot/pi0_base", "U2": "lerobot/pi05_base"}
-    for u, kind in (("U3", "pg1_backbone"), ("U4", "random")):
+    # ALL FOUR units are written as local checkpoint dirs with the LIBERO feature layout, so they
+    # differ only in backbone weights (§2.3). π0's published config carries the openpi 3-camera
+    # layout and a raw forward on a LIBERO batch raises "All image features are missing".
+    paths = {}
+    for u, spec in (("U1", ("published", "lerobot/pi0_base")),
+                    ("U2", ("published", "lerobot/pi05_base")),
+                    ("U3", ("built", "pg1_backbone")), ("U4", ("built", "random"))):
         if u not in units:
             continue
         d = unit_dir / u
-        man = LU.build_unit(kind, d, seed=a.seed)
+        man = (LU.build_published(spec[1], d) if spec[0] == "published"
+               else LU.build_unit(spec[1], d, seed=a.seed))
         paths[u] = str(d)
         res[u] = {"build": man}
         print(f"[F0] {u} built: {json.dumps(man, default=str)[:320]}", flush=True)
