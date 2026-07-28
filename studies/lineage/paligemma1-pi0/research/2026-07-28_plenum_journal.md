@@ -137,3 +137,27 @@ Two consistency bugs fell out of the same fix and were repaired with it: the Arm
 and the Arm-2 activation capture had to move to the same prompt form as the scored forward, or the
 donor residuals would have been captured on a token sequence one position off from the one they are
 written back into — a silently shifted transplant rather than a loud failure.
+
+## 2026-07-28 — which ΔW the FLOOR is matched to, and which way it biases
+
+`matched_dw` is LACUNA's R6, and LACUNA's AMENDMENT-1 pinned it to the **PG1→π0 LM ΔW** — the VLA
+hop — because LACUNA only ever scored policy rows against it. PLENUM scores 24 *fine-tunes* against
+the same floor, and an FT's ΔW is far smaller than the VLA hop's. Scoring a small perturbation
+against a floor calibrated to a large one is not neutral, so the direction has to be named before
+the grid is read rather than discovered afterwards.
+
+**Direction of the bias:** a floor calibrated to a *larger* perturbation sits *lower* than a
+properly matched one, which inflates S = (score − FLOOR)/(CEILING − FLOOR). Inflated S pushes cells
+toward `retained`. H_recipe predicts `consumed` for **134 of 168** cells and `retained` for only 34
+— so the frozen floor biases **against** the program's registered primary hypothesis. That is the
+conservative direction for the claim I would most like to make, and the uncomfortable direction for
+any "the recipe explains everything" reading.
+
+This is disclosed, not corrected away: the frozen floor stays primary for continuity with LACUNA's
+banked rows. A per-unit matched floor (matched to each unit's OWN ΔW) is the more faithful reading
+of the word "matched" in the estimand, and is run as a **disclosed sensitivity check** on a subset
+spanning the ‖ΔW‖ range if budget allows — with the subset named, not silently chosen.
+
+If the grid comes back with nearly every FT cell at `retained`, that is the signature of the floor
+being too low rather than of universal preservation, and it will be reported as an instrument
+limit — not as a finding.
