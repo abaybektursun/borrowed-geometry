@@ -245,10 +245,19 @@ banked read exactly there), so this VOID is faculty-scoped, not program-wide.
 ## 2026-07-28 — the grounding forced-choice floor OUTRANKS its ceiling
 
 Completing the RefCOCO band at n=1500: `pg1 = 0.2613` (CEILING), `matched_dw = 0.2693` (FLOOR),
-chance 0.25. The floor is **above** the ceiling. `power_gate` has a name for this — `inverted`,
-whose note reads "floor above ceiling (instrument bug)" — and it is exactly the right reading. The
-readout is not weak on grounding, it is noise: a Frobenius-matched random perturbation of PG1's LM
-ranks `<loc>` strings no worse than PG1 itself, because neither is ranking them on anything.
+chance 0.25 — the floor's POINT estimate is above the ceiling's.
+
+**Correction to a claim I made when this first landed.** I wrote that `power_gate` flags this
+`inverted`. Running the gate on the real banks, it does not: `inverted` is defined as
+`hi95 < 0`, and the measured gap is **−0.0080 with CI [−0.0393, +0.0240]**, which straddles zero.
+The gate's actual verdict is `passes=False, inverted=False` — "under-powered: no confirmatory
+weight for this task". The precise statement is therefore *the gap is indistinguishable from zero*,
+not *the floor beats the ceiling*. Same consequence for the program (the faculty is VOID on this
+readout), weaker and more accurate as a claim.
+
+The readout is not merely weak on grounding, it carries no signal: a Frobenius-matched random
+perturbation of PG1's LM ranks `<loc>` strings indistinguishably from PG1 itself, because neither
+is ranking them on anything.
 
 Two things this settles that a one-sided threshold would not have:
 - the gate has a ceiling as well as a floor, so "the null is too weak" and "the instrument is
@@ -269,7 +278,7 @@ it is now checked against data. Same shell, same items, same job structure, both
 
 | readout · RefCOCO | PG1 (CEILING) | matched-ΔW (FLOOR) | gap | N1 |
 |---|---|---|---|---|
-| forced choice | 0.2613 | 0.2693 | **−0.008** | inverted |
+| forced choice | 0.2613 | 0.2693 | **−0.008** [−0.039, +0.024] | under-powered |
 | generation | 0.2600 | 0.0000 | **+0.26** | passes |
 
 *Source: `results/plenum_mde3` and `results/plenum_mde_gen`, n=1500.*

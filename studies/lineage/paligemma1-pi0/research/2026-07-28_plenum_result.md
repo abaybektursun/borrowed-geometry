@@ -59,7 +59,8 @@ handled in continuation extraction, the CEILING itself sits on its own floor:
 | readout · task | PG1 (CEILING) | matched-ΔW (FLOOR) | chance | N1 power gate |
 |---|---|---|---|---|
 | forced choice · VQAv2 | 0.7747 (gray 0.7107) | 0.2220 | 0.25 | **passes** (gap ≈ 0.55) |
-| forced choice · RefCOCO | 0.261 (gray 0.250) | *pending* | 0.25 | **fails** — ceiling ≈ chance |
+| forced choice · RefCOCO | 0.2613 (gray 0.250) | 0.2693 | 0.25 | **fails** — gap −0.0080 [−0.0393, +0.0240] |
+| generation · RefCOCO | 0.2600 (gray 0.029) | 0.0000 | — | **passes** (gap +0.26) |
 
 *Source: `results/plenum_mde3`, n=1500, choice-seed 20260728; VQAv2 CEILING/FLOOR reproduce the
 LACUNA banked read exactly. Recompute from the artifact, not from this table.*
