@@ -120,9 +120,18 @@ def main():
                                              else "N1_power_gate"),
                                     "pointer": a.pointer}
             else:
-                records[cell_id] = {"verdict": lab["label"],
-                                    "scope": f"{a.half} half, forced choice, n={lab['n']}",
-                                    "pointer": a.pointer}
+                # A CEILING or FLOOR row scores S = 1 or 0 BY CONSTRUCTION — it defines the band it
+                # is scored against. Its raw accuracy is a real measurement, but its LABEL is not an
+                # independent finding, and the map must say so or a reader will count the band as
+                # evidence for itself.
+                band_role = ("defines the CEILING" if unit == CEIL_UNIT else
+                             "defines the FLOOR" if unit == FLOOR_UNIT else None)
+                scope = f"{a.half} half, forced choice, n={lab['n']}"
+                records[cell_id] = {
+                    "verdict": lab["label"] + (" (band row)" if band_role else ""),
+                    "scope": scope + (f" — {band_role}; S is definitional, not a finding"
+                                      if band_role else ""),
+                    "pointer": a.pointer}
     rep["cells"] = cells_out
 
     # ---- the MDE (§3.1): the 2×2 cross-survival pattern, classified mechanically -------------
