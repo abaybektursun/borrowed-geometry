@@ -334,3 +334,31 @@ delete the guard. Both times here the right response was to fix the guard's *fra
 exception (`lm_head` is tied, so it ships no tensor) and the comparison dtype (compare where the
 write happened) — and keep the check. A guard that has misfired once is not thereby shown to be
 worthless; it is shown to have been stated in the wrong units.
+
+## 2026-07-28 — U3c: the VL head IS reachable, so the pivot must not fire
+
+Dry-run 3, with the navigation corrected, resolves the question the pivot was written for:
+
+```
+paligemma_type : PaliGemmaForConditionalGenerationWithPiGemma
+accepts labels : True          backbone_layers : 18
+```
+
+The policy's PaliGemma half is reachable and its forward takes `labels`, so a VL supervision stream
+has a head to attach to. **The `cotrain_loader_infeasible` pivot is therefore not available** — the
+recipe-causality cell cannot be closed as VOID-feasibility, because feasibility is now measured
+rather than assumed.
+
+The run still failed, and on the OTHER leg: `KeyError: 'observation.language.tokens'` inside the
+ACTION loss. lerobot's own trainer feeds batches through the checkpoint's processor pipeline
+(`policy_preprocessor.json`) which tokenizes the instruction; my custom loop went straight from the
+DataLoader to `policy.forward`. That is a gap in my harness, not a property of the system.
+
+This is the second time in this program that a pre-registered pivot nearly absorbed one of my own
+bugs (the first: `get_backbone` returning a 3-tuple). The pattern is worth stating because it is
+the specific way a "completed map" goes wrong: a pivot exists to convert a genuine dead end into a
+terminal state, and every time it fires for a fixable reason, the map gains a cell that looks
+adjudicated and is not. **A pivot must be the last explanation considered, never the first.**
+
+The next run applies the checkpoint's processor and banks which processor entry points the installed
+lerobot actually exposes, so the following iteration is chosen from evidence instead of guessed.
