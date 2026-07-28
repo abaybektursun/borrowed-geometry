@@ -447,3 +447,37 @@ partial number suggested — the right direction for the claim to be tested agai
 Note also that the two MDE units sit far apart on this axis (`ft-refcoco-seg` 0.0745,
 `ft-vqav2` 0.0351, a 2.1× gap), so the MDE's within-unit split is not confounded with equal update
 magnitude — but it is also not a matched pair, and any reading of that 2×2 has to carry that.
+
+## 2026-07-28 — first complete grid shard (gen_b, 48/48): the roster is not an anti-diagonal
+
+Six fine-tunes × 4 tasks, generation readout, real-image condition (`results/plenum_gen_b`):
+
+| unit | vqav2 | textvqa | refcoco | coco |
+|---|---|---|---|---|
+| ft-gqa | 0.6562 | 0.2829 | 0.2349 | 0.4023 |
+| ft-infovqa | 0.6403 | 0.6227 | 0.2587 | 0.2573 |
+| ft-nlvr2 | 0.0734 | 0.0283 | 0.2805 | 0.2483 |
+| ft-ocrvqa | 0.5923 | 0.4772 | 0.2405 | 0.2033 |
+| ft-okvqa | 0.6691 | 0.5613 | 0.2516 | 0.3156 |
+| **ft-refcoco-seg** | **0.0000** | **0.0000** | **0.9084** | **0.0000** |
+
+PRELIMINARY — no band rows in this shard (FLOOR and CEILING live in shard A), so these are raw
+scores, not S, and no label is computed from them yet. Recorded now because the shape is already
+informative and I would rather register it before the rest lands than after.
+
+**Most of the roster keeps broad multi-faculty competence.** `ft-okvqa`, `ft-gqa`, `ft-infovqa` and
+`ft-ocrvqa` all sit in the 0.59–0.67 range on VQAv2 and hold non-trivial TextVQA, while their
+grounding sits at 0.23–0.26 — around PG1's own 0.2613. A strict H_recipe reading predicts each
+fine-tune retains its own faculty and loses the others; that is not what five of these six units do.
+
+**The collapse is concentrated in the format-specialists.** `ft-refcoco-seg` is 0.0000 on three of
+four tasks, and `ft-nlvr2` — trained to emit true/false over image *pairs* — reads 0.073 / 0.028 on
+the two string-matched VQA tasks while holding grounding and caption near the others. Both are
+consistent with the readout finding already established: what changes most is the **output format**,
+and generation scores it.
+
+So the MDE's clean anti-diagonal now looks like the behaviour of an extreme pair rather than the
+roster's rule — which is precisely the risk of adjudicating a law on two hand-picked units, and the
+reason the spec fans the same instrument over all 26. Whether that impression survives S-scaling
+against the real band, and whether forced choice narrows the gap for the specialists the way it did
+for `ft-refcoco-seg` on VQA (0.0000 → 0.5600), are both open and measured, not argued.
