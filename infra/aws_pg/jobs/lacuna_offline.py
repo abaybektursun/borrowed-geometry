@@ -228,10 +228,15 @@ def main():
     W = torch.randn(64, 32, generator=g).numpy()
     lowrank = np.outer(np.random.default_rng(1).standard_normal(64),
                        np.random.default_rng(2).standard_normal(32))
-    band = LC.srank_random_band((64, 32), n_draws=16, seed=3)
+    band = LC.srank_random_band((64, 32), n_draws=64, seed=3)
+    # the §6.2 rule is one-sided ("low-rank iff BELOW the band"), so the gate tests exactly that:
+    # a planted rank-1 ΔW must fall below p2.5, and fresh full-rank draws must not.
     assert LC.stable_rank(lowrank) < band["p2_5"], (LC.stable_rank(lowrank), band)
-    assert band["p2_5"] <= LC.stable_rank(np.random.default_rng(4).standard_normal((64, 32))) <= band["p97_5"]
+    fresh = [LC.stable_rank(np.random.default_rng(100 + i).standard_normal((64, 32)))
+             for i in range(8)]
+    assert min(fresh) >= band["p2_5"], (fresh, band)
     D["srank_band"] = {"lowrank": LC.stable_rank(lowrank), "band": band,
+                       "fresh_draws_min": float(min(fresh)), "fresh_draws_max": float(max(fresh)),
                        "real_matrix_srank": LC.stable_rank(W)}
     # subspace overlap: identical bases → 1, independent bases → inside the null band
     Q = np.linalg.qr(np.random.default_rng(5).standard_normal((64, 8)))[0]

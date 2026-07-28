@@ -1,0 +1,131 @@
+"""LACUNA Arm 3 — the U1–U4 unit constructors (spec §2.3; ledger entry "U3/U4 constructors, NEW").
+
+  U1  lerobot/pi0_base                                     (as published)
+  U2  lerobot/pi05_base                                    (as published)
+  U3  PG1 backbone + FRESH action expert, π0 architecture   ← state-dict surgery
+  U4  random-init VLM + FRESH action expert, π0 architecture ← the floor
+
+U3/U4 are written as ordinary lerobot checkpoint directories (config.json + model.safetensors +
+the pre/post-processor jsons copied from π0_base), so `lerobot-train --policy.path=<dir>` and
+`lerobot-eval --policy.path=<dir>` consume them with no special-casing anywhere downstream.
+
+Construction discipline:
+  * the FRESH expert is whatever `PI0Policy(config)` initialises — lerobot's own initialiser, not a
+    hand-rolled Gaussian, so "fresh" means what the library means by it;
+  * the backbone is then installed EXPLICITLY (PG1 for U3, an HF random-init PaliGemma for U4)
+    rather than relying on whatever `PI0Policy(config)` happens to do for the backbone — the unit's
+    identity must not depend on a library default that can change;
+  * a key-count + compartment gate runs on every write (the expert must be untouched by the
+    backbone install, and vice versa).
+
+No try/except (CLAUDE.md). Heavy imports inside functions.
+"""
+from __future__ import annotations
+
+PI0_REPO = "lerobot/pi0_base"
+PG1_REPO = "google/paligemma-3b-pt-224"
+PALI_PREFIX = "paligemma_with_expert.paligemma."
+EXPERT_PREFIX = "paligemma_with_expert.gemma_expert."
+POLICY_VOCAB = 257152
+COPY_FILES = ("config.json", "policy_preprocessor.json", "policy_postprocessor.json")
+
+
+def _canon(k):
+    return ".".join(p for p in k.split(".") if p != "model")
+
+
+def pg1_backbone_updates(policy_sd):
+    """{policy_key: tensor} installing PG1's VLM into the π0 `paligemma` compartment.
+
+    PG1 ties its head to `embed_tokens` and stores 257216 padded rows, while the policy carries a
+    separate 257152-row `lm_head`; the head is therefore PG1's embedding truncated to the policy's
+    width (the same 64 pad/`<image>` rows discussed in AMENDMENT-2, here on the OUTPUT side, where
+    they are unreachable logits)."""
+    import torch
+    from transformers import PaliGemmaForConditionalGeneration
+    pg = PaliGemmaForConditionalGeneration.from_pretrained(
+        PG1_REPO, torch_dtype=torch.float32, device_map="cpu", attn_implementation="eager")
+    src = {_canon(k): v.detach().cpu() for k, v in pg.state_dict().items()}
+    del pg
+    emb = src["language_model.embed_tokens.weight"]
+    upd = {}
+    for k in policy_sd:
+        if not k.startswith(PALI_PREFIX):
+            continue
+        c = _canon(k[len(PALI_PREFIX):])
+        if c == "lm_head.weight":
+            upd[k] = emb[:POLICY_VOCAB].clone()
+            continue
+        assert c in src, f"PG1 has no key for policy slot {k!r} (canonical {c!r})"
+        assert tuple(src[c].shape) == tuple(policy_sd[k].shape), \
+            f"{k}: PG1 {tuple(src[c].shape)} vs policy {tuple(policy_sd[k].shape)}"
+        upd[k] = src[c].clone()
+    assert len(upd) >= 600, f"only {len(upd)} backbone slots filled"
+    return upd
+
+
+def random_backbone_updates(policy_sd, seed):
+    """{policy_key: tensor} installing an HF RANDOM-INIT PaliGemma of the identical architecture —
+    the U4 floor. Uses `PaliGemmaForConditionalGeneration(config)`, i.e. the model class's own
+    initialiser at the real config, not a std-matched shuffle of trained weights."""
+    import torch
+    from transformers import AutoConfig, PaliGemmaForConditionalGeneration
+    torch.manual_seed(int(seed))
+    cfg = AutoConfig.from_pretrained(PG1_REPO)
+    rnd = PaliGemmaForConditionalGeneration(cfg)
+    src = {_canon(k): v.detach().cpu().float() for k, v in rnd.state_dict().items()}
+    del rnd
+    emb = src["language_model.embed_tokens.weight"]
+    upd = {}
+    for k in policy_sd:
+        if not k.startswith(PALI_PREFIX):
+            continue
+        c = _canon(k[len(PALI_PREFIX):])
+        upd[k] = (emb[:POLICY_VOCAB].clone() if c == "lm_head.weight" else src[c].clone())
+        assert tuple(upd[k].shape) == tuple(policy_sd[k].shape), k
+    return upd
+
+
+def build_unit(kind, outdir, seed=0, device="cpu"):
+    """Write a lerobot checkpoint directory for U3 (`kind='pg1_backbone'`) or U4 (`kind='random'`).
+
+    Returns the manifest (key counts, compartment gate results, the sha of every source)."""
+    import json
+    import pathlib
+    import shutil
+
+    import torch
+    from huggingface_hub import HfApi, hf_hub_download
+    from lerobot.policies.pi0.configuration_pi0 import PI0Config
+    from lerobot.policies.pi0.modeling_pi0 import PI0Policy
+
+    outdir = pathlib.Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    cfg = PI0Config.from_pretrained(PI0_REPO)
+    policy = PI0Policy(cfg)                       # lerobot's OWN init — this is the fresh expert
+    sd = {k: v.detach().cpu().float() for k, v in policy.state_dict().items()}
+    n_expert_before = {k: v.clone() for k, v in sd.items() if k.startswith(EXPERT_PREFIX)}
+    assert n_expert_before, "no gemma_expert compartment in the freshly built policy"
+
+    upd = (pg1_backbone_updates(sd) if kind == "pg1_backbone"
+           else random_backbone_updates(sd, seed))
+    sd.update(upd)
+    # compartment gate: the backbone install must not have touched the expert or the action heads
+    for k, v in n_expert_before.items():
+        assert torch.equal(sd[k], v), f"backbone install leaked into the expert at {k}"
+    missing, unexpected = policy.load_state_dict(sd, strict=True)
+    assert not missing and not unexpected, f"unit load not clean: {missing} {unexpected}"
+    policy.save_pretrained(outdir)
+    for f in COPY_FILES:
+        if not (outdir / f).exists():
+            shutil.copy(hf_hub_download(PI0_REPO, f), outdir / f)
+    man = {"kind": kind, "seed": int(seed), "outdir": str(outdir),
+           "n_backbone_installed": len(upd),
+           "n_expert_keys": len(n_expert_before),
+           "n_total_keys": len(sd),
+           "pi0_sha": HfApi().model_info(PI0_REPO, revision="main").sha,
+           "pg1_sha": (HfApi().model_info(PG1_REPO, revision="main").sha
+                       if kind == "pg1_backbone" else None),
+           "files": sorted(p.name for p in outdir.iterdir())}
+    (outdir / "lacuna_unit_manifest.json").write_text(json.dumps(man, indent=2))
+    return man

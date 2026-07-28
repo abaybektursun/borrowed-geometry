@@ -1,0 +1,172 @@
+"""LACUNA Arm 3 — F0 feasibility preflight (spec §6.3-F0, run BEFORE the freeze completes).
+
+Each unit must (1) BUILD, (2) run one train step on the real LIBERO dataset with a finite loss and
+a finite gradient, (3) survive one eval episode through lerobot's own harness (the EGL smoke). Any
+failure routes to a PRE-REGISTERED pivot, never to improvisation:
+  U3 unbuildable             → P-A3-1 (drop U3; contrast becomes U1/U2 vs U4; H_generic-VLM UNTESTABLE)
+  the FT harness fails at all → P-A3-2 (Arm 3 VOID; the matrix cell stays open, disclosed)
+
+P3 (positive control) also runs here: `lerobot/pi05_libero_finetuned` must be decisively non-floor
+on the same harness, else the harness itself is VOID and no Arm-3 number means anything.
+
+Banked incrementally — a crash in the eval leg keeps the build + train-step results.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.lacuna_a3_f0 --type g6e.8xlarge --no-weights \
+      --s3-prefix results/lacuna_a3_f0 --budget-min 180
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+S3 = "s3://pg-lineage-769063704696"
+DATASET_REPO = "HuggingFaceVLA/libero"
+POS_CONTROL = "lerobot/pi05_libero_finetuned"
+
+
+def _sh(cmd, **kw):
+    print(f"[F0] $ {cmd if isinstance(cmd, str) else ' '.join(cmd)}", flush=True)
+    return subprocess.run(cmd, check=True, **kw)
+
+
+def load_any_policy(path, device="cuda"):
+    """π0-family checkpoints load through PI0Policy, π0.5 through PI05Policy — decided by the
+    checkpoint's own config `type`, never by the caller guessing."""
+    import json as _json
+    import pathlib as _p
+    from huggingface_hub import hf_hub_download
+    cfgp = _p.Path(path) / "config.json"
+    raw = (_json.loads(cfgp.read_text()) if cfgp.exists()
+           else _json.loads(_p.Path(hf_hub_download(path, "config.json")).read_text()))
+    kind = raw.get("type")
+    if kind == "pi05":
+        from lerobot.policies.pi05.modeling_pi05 import PI05Policy as P
+    else:
+        from lerobot.policies.pi0.modeling_pi0 import PI0Policy as P
+    return P.from_pretrained(path).to(device), kind
+
+
+def main():
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--units", default="U1,U2,U3,U4")
+    ap.add_argument("--max-episodes", type=int, default=8,
+                    help="LIBERO episodes downloaded for the train-step test")
+    ap.add_argument("--eval-episodes", type=int, default=1)
+    ap.add_argument("--eval-task-ids", default="[0]")
+    ap.add_argument("--suite", default="libero_spatial")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--skip-pos-control", action="store_true")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    units = [u.strip() for u in a.units.split(",") if u.strip()]
+
+    from infra.aws_pg.jobs.n5a_pi0_libero_eval import _install
+    _install()                                   # lerobot[libero,pi] + EGL + the LIBERO config seed
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+
+    import lerobot
+    import torch
+    import transformers
+    from infra.pg import ctrliface_lerobot as CL
+    from infra.pg import lacuna_units as LU
+
+    t0 = time.time()
+    rep = {"object": "lacuna_a3_f0_v1", "units": units,
+           "lerobot": getattr(lerobot, "__version__", "?"),
+           "transformers": transformers.__version__, "torch": torch.__version__,
+           "gpu": torch.cuda.get_device_name(0), "dataset": DATASET_REPO, "pivot": None}
+    res = {}
+    rep["results"] = res
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+    _w()
+
+    unit_dir = pathlib.Path("/work/units"); unit_dir.mkdir(parents=True, exist_ok=True)
+
+    # ---- 1. BUILD --------------------------------------------------------------------------
+    paths = {"U1": "lerobot/pi0_base", "U2": "lerobot/pi05_base"}
+    for u, kind in (("U3", "pg1_backbone"), ("U4", "random")):
+        if u not in units:
+            continue
+        d = unit_dir / u
+        man = LU.build_unit(kind, d, seed=a.seed)
+        paths[u] = str(d)
+        res[u] = {"build": man}
+        print(f"[F0] {u} built: {json.dumps(man, default=str)[:320]}", flush=True)
+        _w()
+        _sh(["aws", "s3", "sync", str(d), f"{S3}/weights/lacuna_units/{u}/", "--region", "us-east-1"])
+    for u in units:
+        res.setdefault(u, {})["path"] = paths[u]
+    _w()
+
+    # ---- 2. ONE TRAIN STEP on the real dataset ---------------------------------------------
+    for u in units:
+        policy, kind = load_any_policy(paths[u], "cuda")
+        policy.train()
+        meta = CL.dataset_meta(DATASET_REPO)
+        dt = CL.build_delta_timestamps(policy, meta)
+        loader, n_ep, _f = CL.build_loader(DATASET_REPO, dt, batch_size=1, shuffle=False,
+                                           num_workers=0, seed=a.seed,
+                                           max_episodes=a.max_episodes)
+        batch = CL.to_device(next(iter(loader)), "cuda")
+        loss = CL.loss_fn_factory(policy)(batch)
+        loss.backward()
+        gnorm = float(sum((p_.grad.detach().float().norm() ** 2)
+                          for p_ in policy.parameters() if p_.grad is not None) ** 0.5)
+        finite = bool(torch.isfinite(loss).item()) and gnorm == gnorm
+        res[u]["train_step"] = {"policy_class": kind, "loss": float(loss.item()),
+                                "grad_norm": gnorm, "finite": finite, "n_episodes_used": n_ep}
+        print(f"[F0] {u} ({kind}) train step: loss={loss.item():.5f} |g|={gnorm:.4g}", flush=True)
+        assert finite, f"{u}: non-finite loss/grad — the unit is untrainable"
+        del policy, loader, batch, loss
+        torch.cuda.empty_cache()
+        _w()
+
+    # ---- 3. ONE EVAL EPISODE (the EGL smoke) through lerobot's own harness ------------------
+    binp = pathlib.Path(sys.executable).parent / "lerobot-eval"
+    base = [str(binp)] if binp.exists() else [sys.executable, "-m", "lerobot.scripts.eval"]
+
+    def _eval(tag, policy_path, episodes, task_ids):
+        d = out / f"eval_{tag}"
+        _sh(base + [f"--output_dir={d}", "--env.type=libero", f"--env.task={a.suite}",
+                    f"--env.task_ids={task_ids}", "--eval.batch_size=1",
+                    f"--eval.n_episodes={episodes}", f"--policy.path={policy_path}",
+                    "--policy.n_action_steps=10", "--env.max_parallel_tasks=1"],
+            env={**os.environ})
+        found = sorted(str(p) for p in d.rglob("*.json"))
+        agg = {}
+        for f in found:
+            j = json.loads(pathlib.Path(f).read_text())
+            if isinstance(j, dict):
+                agg[pathlib.Path(f).name] = j.get("aggregated", j)
+        return {"jsons": found, "aggregated": agg}
+
+    if not a.skip_pos_control:
+        res["P3_positive_control"] = _eval("pos", POS_CONTROL, 3, "[0,1,2]")
+        print(f"[F0] P3: {json.dumps(res['P3_positive_control']['aggregated'], default=str)[:600]}",
+              flush=True)
+        _w()
+
+    for u in units:
+        res[u]["eval_smoke"] = _eval(u.lower(), paths[u], a.eval_episodes, a.eval_task_ids)
+        print(f"[F0] {u} eval smoke ok", flush=True)
+        _w()
+
+    rep["f0_pass"] = True
+    rep["elapsed_s"] = round(time.time() - t0, 1)
+    _w()
+    print("LACUNA_A3_F0_OK", json.dumps({u: res[u].get("train_step") for u in units},
+                                        default=str), flush=True)
+
+
+if __name__ == "__main__":
+    main()
