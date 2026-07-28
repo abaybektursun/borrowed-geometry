@@ -547,6 +547,31 @@ the π0.5 rows is unchanged by the choice of floor. The control was worth runnin
 that the confound does not bite: worth stating plainly, because a control that comes back null is
 still the reason the primary can be trusted.
 
+### A hypothesis-to-kill: the embedding carries GENERATION, not RANKING
+
+Three independent observations line up, and the temptation to unify them is exactly why this is
+labelled a hypothesis rather than a finding.
+
+| π0.5 readout | own embedding | base / PG1 embedding | ratio |
+|---|---|---|---|
+| VQAv2 **generation** (mm shell) | 0.6958 | 0.0960 | **7.2×** |
+| wikitext **ppl** (text shell) | 4,134 | 5,607,542 | **1356×** |
+| RFP-cloze **forced-choice ranking** | 31.05 | 31.70 | **1.0×** |
+
+Readouts that require emitting tokens collapse when π0.5's co-trained embedding is replaced;
+a 4-way likelihood ranking over fixed candidates does not move at all. If that is the mechanism, it
+also explains the readout disagreement recorded above — π0.5 beats PG1 on generation VQA (0.696 vs
+0.521) yet loses on forced choice (0.499 vs 0.775) — because π0.5's advantage is substantially
+**carried by the embedding**, and ranking does not collect it.
+
+**This is a hypothesis-to-kill, not a result.** Every observation is consistent with it and none of
+them isolates it; no intervention has been run. The killing test is cheap and named: run the
+forced-choice mm readout on **R5b** (π0.5's decoder under PG1's embedding). H_embed-carries-generation
+predicts R5b's forced-choice ≈ R5's (both ≈ 0.499, since ranking is embedding-insensitive) even
+though their generation scores differ 7×. If R5b's forced choice instead collapses toward the floor,
+the embedding carries the capability itself and the generation/ranking split is not the mechanism.
+Recorded as the successor rather than run here.
+
 **Threat to the reuse reading, disclosed:** π0.5's web/VL co-training corpus is not public, so
 **VQAv2 contamination cannot be excluded** and would inflate the 0.696. The gray-image control
 bounds the pure-prior part (0.226), so the score is demonstrably image-dependent and not
