@@ -412,3 +412,38 @@ been written up.
 construction for grounding with real power — candidate boxes the model must *rank* rather than
 emit. The failed ranking construction here used 4 loc-strings; the reason it carries no signal is
 itself unexplained and is the open instrument question.
+
+## 2026-07-28 — census complete (24/24): the spectral band is UNFAILABLE, and is withdrawn
+
+The weight/geometry census finished over the whole roster. Two results.
+
+**1. N2 fires. The "low-rank ΔW" band must be withdrawn.** Over all **3024** LM matrices
+(24 units × 126):
+
+| | below the Frobenius-matched Gaussian band |
+|---|---|
+| ΔW (the update) | 3024 / 3024 — **100.0%** |
+| **BASE matrix (PG1 itself)** | 2928 / 3024 — **96.8%** |
+
+Nearly every *base* matrix is also below the band. So "the update is below the random band" is not
+a fact about fine-tuning; it is a fact about trained matrices, which are spectrally concentrated
+while a Gaussian of the same shape is not. §5 N2 pre-registered exactly this response — *"a band the
+BASE matrices also fail is withdrawn, census only"* — so the band is withdrawn and no low-rank
+claim is made from it.
+
+This is the LACUNA 2c lesson reproducing at 24× the scale (there: 123/126 base matrices below the
+band, on one unit). It is worth stating that this is the *pre-registered* outcome working: the
+control was mandatory precisely because the band had already fooled this program once, and it
+would have fooled it again — a 100% hit rate on the update is exactly the kind of clean number that
+reads as a finding.
+
+**2. Correction to a number I reported earlier.** From the partial census (9 units) I said the
+‖ΔW‖ predictor spans **5.7×**. Over the complete roster it spans **77.8×** — from `ft-rsvqa-lr`
+at 0.00208 to `ft-scicap` at 0.16182 (median 0.00732). The earlier figure was a partial-data
+artifact and the full range is an order of magnitude wider. The predictor is therefore a genuinely
+strong competitor for the law fit, which makes ΔLOO(membership | ‖ΔW‖) a harder test than the
+partial number suggested — the right direction for the claim to be tested against.
+
+Note also that the two MDE units sit far apart on this axis (`ft-refcoco-seg` 0.0745,
+`ft-vqav2` 0.0351, a 2.1× gap), so the MDE's within-unit split is not confounded with equal update
+magnitude — but it is also not a matched pair, and any reading of that 2×2 has to carry that.
