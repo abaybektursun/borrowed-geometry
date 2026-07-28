@@ -27,7 +27,13 @@ PRE_ROWS = ("stitch0_s1", "stitch0_s2", "gemma2b_qonly")
 CIDER_BOOT = 300
 
 
+LOCAL_ROOT = {"path": ""}
+
+
 def _pull(prefix, dst):
+    """Sync <prefix>/out/ from S3 — or, in --local-root mode, just point at the local copy."""
+    if LOCAL_ROOT["path"]:
+        return pathlib.Path(LOCAL_ROOT["path"]) / pathlib.Path(prefix).name
     dst = pathlib.Path(dst)
     dst.mkdir(parents=True, exist_ok=True)
     subprocess.run(["aws", "s3", "sync", f"{S3}/{prefix}/out/", str(dst), "--region", "us-east-1"],
@@ -86,11 +92,16 @@ def main():
     ap.add_argument("--n-boot", type=int, default=10000)
     ap.add_argument("--cider-boot", type=int, default=CIDER_BOOT)
     ap.add_argument("--halves", default="discovery,confirmation,full")
+    ap.add_argument("--local-root", default="",
+                    help="read <root>/<prefix>/ instead of S3 (offline dry-run of the analysis)")
+    ap.add_argument("--no-install", action="store_true", help="skip the pycocoevalcap shim")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    LOCAL_ROOT["path"] = a.local_root
 
-    from infra.aws_pg.jobs._inherit_shared import install_pg
-    install_pg()               # pycocoevalcap (CIDEr) is not in the AMI
+    if not a.no_install:
+        from infra.aws_pg.jobs._inherit_shared import install_pg
+        install_pg()           # pycocoevalcap (CIDEr) is not in the AMI
     import numpy as np
     from infra.pg import lacuna_core as LC
 
