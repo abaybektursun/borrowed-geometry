@@ -131,8 +131,13 @@ def install_unit(uid, model, proc, pg1_sd, device, seeds, workdir="/tmp/plenum_u
         ft_emb = sd.get("language_model.embed_tokens.weight")
         assert ft_emb is not None, f"{repo}: no embed_tokens in the fine-tune's own weights"
         import torch
-        assert torch.equal(emb.weight.detach().cpu().to(ft_emb.dtype), ft_emb), (
-            f"{repo}: the installed embedding does not equal the fine-tune's own table")
+        # Compare in the SHELL's dtype, not the checkpoint's. `install_canon` casts on write (the
+        # shell is bf16), so casting the shell's tensor BACK to the checkpoint dtype and demanding
+        # bit-equality would fail on a correct install — it asks for precision the write never
+        # promised. Casting the FT's table forward is exact: it is precisely what was written.
+        assert torch.equal(emb.weight.detach().cpu(), ft_emb.to(emb.weight.dtype)), (
+            f"{repo}: the installed embedding does not equal the fine-tune's own table "
+            f"(compared in the shell dtype {emb.weight.dtype})")
         info["lm_head"] = "tied to embed_tokens (verified by storage identity + value equality)"
         _delete_cache(repo)
         return {"unit": uid, "kind": "native_finetune", "repo": repo, "sha": sha, **info}

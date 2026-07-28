@@ -58,6 +58,12 @@ def main():
     conds = [c.strip() for c in a.conditions.split(",") if c.strip()]
     assert all(t in MM_TASKS for t in tasks_want), f"unknown task in {tasks_want}"
 
+    if a.readout == "generation":
+        # CIDEr (COCO captions) needs pycocoevalcap, which is NOT in the env AMI — the same call
+        # `lacuna_ladder` makes for the same reason. Only the generation readout scores a corpus
+        # task, so the forced-choice path does not pay for it.
+        from infra.aws_pg.jobs._inherit_shared import install_pg
+        install_pg()
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()                                     # before transformers (pg rule)
     import numpy as np
