@@ -66,4 +66,38 @@ fails the freeze if any cited symbol has moved). Resolved SHAs banked in
 
 **First jobs away (runbook §9 steps 3–5, launched 2026-07-28T00:1x UTC):**
 `lacuna_a2_bytes` (CPU r7i.4xlarge — the curiosity-first free shot, byte-compare first),
-`lacuna_preflight` (g6e.2xlarge — P1/P2/G2/G4/S1/S2), `lacuna_a2_geom` (g6e.2xlarge — 2d).
+`lacuna_preflight` (g6e.2xlarge — P1/P2/G2/G4/S1/S2), `lacuna_a2_geom` (g6e.2xlarge — 2d),
+`lacuna_a3_f0` (g6e.2xlarge — Arm-3 feasibility, run early on purpose: if Arm 3 is infeasible the
+budget should move to Arms 1–2 now, not after the ladder).
+
+---
+
+## 2026-07-28 · step 3 — the free shot lands (Arm 2a)
+
+**G2 passed digit-exact on the PG1 shell**: recomputed blank-image wikitext ppl
+**22.42582860877315** against the invcore-FUNC anchor 22.42583, |Δ| = 1.4e-6. The shell is the
+frozen instrument.
+
+**The vision tower is NOT byte-frozen — and its principal subspaces ARE preserved.** From
+`results/lacuna_a2_bytes` (recompute from the artifact; these are log values pending the final
+aggregate):
+
+| comparison | max\|Δ\| (stored fp32) | verdict |
+|---|---|---|
+| π0 vs PG1 vision tower (437 keys) | **0.9385** | **H_vision-frozen KILLED** |
+| π0.5 vs PG1 vision tower | **1.8994** | **H_vision-frozen KILLED** |
+| π0 top-k left-subspace overlap | median **0.6755** vs matched-rotation null p95 **0.0298** | **preserved** (≈23× the null) |
+
+Both confirmatory 2a hypotheses were pre-registered with the observation that kills each. The first
+died: the VLA hop *does* rewrite the vision tower, and π0.5 moves it about twice as far as π0 —
+consistent with π0.5's web/VL co-training touching more of the VLM, though that reading is a
+hypothesis-to-kill, not a finding. The second survives so far: what moved did not rotate the tower
+out of its own principal subspaces.
+
+This is exactly the cell the program was written to fill — 8A–8D, "planned day one, never
+measured". It cost one CPU instance.
+
+**Failure banked (fixed):** the first `lacuna_preflight` launch died at the CIDEr leg —
+`pycocoevalcap` is not in the pg AMI; the house shim is `_inherit_shared.install_pg()`. Added to
+every CIDEr-touching job and relaunched. The G2 gate had already passed before the crash, and the
+incremental write kept it.
