@@ -357,7 +357,95 @@ coverage arm — fills matrix cell 4A-cloze; no confirmatory weight (A10). S rep
 ```
 
 
-## 6. Verdicts
+## 6. Verdicts against the frozen hypotheses
 
-_See below._
+Every label below is the mechanical output of §6.1's gate order on the confirmation half. All
+preflight gates and all six controls PASSED; **G5 did not fire**, so the verdicts are adjudicated
+rather than scope-capped.
+
+### Arm 1 — the decision the program was built to make
+
+| frozen hypothesis | verdict | what decided it |
+|---|---|---|
+| **H_uniform** — the VLA hop consumed every non-action capability | **KILLED** | π0.5 is `retained` on VQAv2 (S = 1.000) and TextVQA (S = 0.781 [0.662, 0.918]), T2/T16 rejected |
+| **H_shell** — the re-shell is OOD, nothing is readable either way | **KILLED** | the *identical* shell, items and prompt yield 0.6938 VQAv2 and Δ_perception 0.4726 from π0.5; π0's 0.0 is therefore a property of **π0's weights** |
+| **H_selective** — VLA FT consumed free-standing text but not vision-language | **HOLDS for π0.5 ONLY** | π0 is `consumed` on all four tasks with Δ_perception = 0 |
+| **H_recipe-mm** — π0.5's web/VL co-training preserved what π0's naive FT did not | **SUPPORTED** | T3 paired π0.5 − π0 = **+0.6938** [0.6750, 0.7128], p = 1e-4, registered direction |
+| **H_install-binding** — the A-hop install is perception–language binding | **SUPPORTED** | T6 Δ_install = **0.5134** [0.4919, 0.5342] over the best pre-point (STITCH-0), i.e. the entire ceiling |
+
+**The program's §1.2 decision resolves to neither branch as posed.** Consumption of the multimodal
+faculty across the VLA hop is **recipe-dependent, not intrinsic** — and within π0.5 it is
+**faculty-selective**, in a monotone ordering:
+
+| S(π0.5), confirmation half | value | label |
+|---|---|---|
+| VQAv2 | **1.000** [1.000, 1.000] | retained (raw 0.6938 vs ceiling 0.5134 — *exceeds*) |
+| TextVQA | **0.781** [0.662, 0.918] | retained |
+| COCO-CIDEr | **0.073** [0.055, 0.098] | partial |
+| RefCOCO | **0.000** [0.000, 0.000] | consumed |
+
+The surviving unit is the **faculty**, not the modality. The ordering tracks the shape of π0.5's
+co-training data — VQA-style supervision is in the recipe, caption generation is not, and
+`<loc>`-token localisation is neither in the recipe nor expressible once the output distribution has
+moved off those tokens.
+
+### Arm 2 — the census
+
+| sub-arm | verdict |
+|---|---|
+| **2a H_vision-frozen** | **KILLED** for both policies — max\|Δ\| 0.9385 (π0) / 1.8994 (π0.5) in stored fp32 |
+| **2a H_vision-preserved** | **SUPPORTED** — top-k overlap 0.6755 / 0.4515 vs a matched-rotation null p95 of 0.0298; T9a/T9b rejected |
+| **2c H_fullrank-A** | frozen rule outputs `low-rank`, **but the rule is not diagnostic** — see below |
+| **2d geometry** | **`partial`**, P = 0.4515, T11 rejected (p = 2e-4); two independent ceilings agree to 0.0002 |
+| 2b, 2e, 2f | exploratory census, reported as such |
+
+**2c must be read with its control.** The frozen §6.2 rule ("low-rank iff median stable rank is
+below the Frobenius-matched random band") fires unanimously — 126/126 matrices, median srank 110.25
+vs a band of [508.9, 518.2] — and T10 is BH-rejected at p = 1e-202. But **123 of 126 BASE matrices
+are also below that band**: a Gaussian 2048² has stable rank ≈512 while every trained matrix is
+spectrally concentrated, so "below the band" means only "not Gaussian". Against the only meaningful
+reference the update is **1.331× *higher* stable rank than the weights it edits**. The frozen
+verdict is reported as computed and the rule is **not** retroactively swapped; the scientific
+reading follows the control: **this program does not support "the gemma→PG1 install is low-rank."**
+The same applies to the VLA hop (ratios 0.938 / 0.955).
+
+### Arm 3 — VOID by budget, with the feasibility question answered
+
+T12–T14 are **VOID**. Per §12 Arm 3 is the first cut when the compute cap binds, and it did: the
+account's on-demand quotas (32 vCPU G/VT, 16 vCPU standard) allow four concurrent GPU jobs, and
+Arms 1–2 consumed the wall-clock. What F0 **did** establish, and bank for a successor:
+
+- **U3 and U4 are buildable** — 604 backbone tensors installed, the 164-key expert compartment
+  verified untouched, 778 keys total, both written as lerobot checkpoints and synced to
+  `s3://…/weights/lacuna_units/`. Pivot **P-A3-1 is NOT triggered**: the state-dict surgery the spec
+  listed as NEW/absent now exists and works.
+- Three interface defects were found and fixed on the way (live-vs-checkpoint state-dict prefix,
+  both vocab-width slots, and π0's published openpi 3-camera layout vs LIBERO's `image`/`image2`),
+  so all four units now share one LIBERO-shaped interface and differ **only in backbone weights** —
+  which is what the §2.3 estimand requires and what the original plan did not have.
+- **P-A3-2 is NOT triggered either**: nothing established that the harness cannot work. The cell
+  stays **open**, not closed, and the successor starts from banked units rather than from scratch.
+
+### What the program does NOT claim
+
+- **Not** "the gemma→PG1 install is low-rank" — the null is unfailable (above).
+- **Not** "π0.5's backbone is a better-than-PG1 VQA model" — the ordering **reverses** under the
+  forced-choice readout (π0.5 0.4987 vs PG1 0.7747 at chance 0.25), so it is readout-dependent. What
+  survives both readouts is only: π0.5 retains substantial VQA function and π0 does not.
+- **Not** a contamination-free reuse claim — π0.5's co-training corpus is not public and VQAv2
+  contamination cannot be excluded. The gray control bounds the pure-prior contribution (0.2212),
+  so the score is demonstrably image-dependent, but image+question memorisation is untested here.
+- **Not** an Arm-3 savings result of any kind.
+
+### The IFF bar (`memory/project_success_criteria.md`)
+
+**Predictive** — yes for the recipe contrast: which faculty survives is predicted by whether that
+task's supervision is in the co-training recipe, and the ordering VQA > TextVQA > caption > loc is
+monotone in that. **Novel/surprising** — yes: a VLA fine-tune that leaves the VLM's VQA faculty
+*above* the base checkpoint on generation contradicts the uniform-degradation assumption, and the
+π0-vs-π0.5 split is not in the literature this program has verified. **Practical** — **NOT cleared**.
+The candidate practical claim (reuse π0.5's backbone as a VQA model) is exactly the one that fails
+readout-robustness, and the embedding result (−86% under PG1's table) is a constraint on reuse
+rather than a demonstrated win. **Verdict: predictive ∧ novel, practical NOT earned → the bar is
+NOT met; LACUNA is a map-completion + diagnostic result.**
 
