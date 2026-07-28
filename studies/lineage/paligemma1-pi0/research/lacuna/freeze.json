@@ -1,0 +1,275 @@
+{
+  "object": "lacuna_freeze_v1",
+  "utc": "2026-07-28T00:12:34Z",
+  "branch": "science/lacuna",
+  "commit": "c540b0959e59ce8bb4bd8d96280944429efbd0c5",
+  "worktree_dirty": false,
+  "dirty_files": [],
+  "spec_path": "studies/lineage/paligemma1-pi0/research/2026-07-27_lacuna_program_spec.md",
+  "spec_sha256": "9964d5d616f99da83873ce3d72d89bb3590b52e975bc9ffb5934dd35e6ac6214",
+  "spec_bytes": 41248,
+  "ledger_verified": [
+    {
+      "surface": "inherit_pg1.eval_pg1",
+      "file": "infra/pg/inherit_pg1.py",
+      "pattern": "^def eval_pg1\\(",
+      "verified": true,
+      "line": 177
+    },
+    {
+      "surface": "battery_tasks.bootstrap_S_ci",
+      "file": "infra/pg/battery_tasks.py",
+      "pattern": "^def bootstrap_S_ci\\(",
+      "verified": true,
+      "line": 61
+    },
+    {
+      "surface": "mm battery components",
+      "file": "infra/aws_pg/jobs/_cleave_shared.py",
+      "pattern": "MM_COMPONENTS = \\(\"vqav2\", \"coco_cider\"\\)",
+      "verified": true,
+      "line": 44
+    },
+    {
+      "surface": "make_battery_ctx",
+      "file": "infra/aws_pg/jobs/_stencil_shared.py",
+      "pattern": "^def make_battery_ctx\\(",
+      "verified": true,
+      "line": 214
+    },
+    {
+      "surface": "CIDEr-D via pycocoevalcap",
+      "file": "infra/pg/battery_tasks.py",
+      "pattern": "pycocoevalcap",
+      "verified": true,
+      "line": 150
+    },
+    {
+      "surface": "TextVQA scorer",
+      "file": "infra/pg/battery_tasks.py",
+      "pattern": "^def _textvqa_score\\(",
+      "verified": true,
+      "line": 349
+    },
+    {
+      "surface": "RefCOCO-loc scorer",
+      "file": "infra/pg/battery_tasks.py",
+      "pattern": "^def _refcoco_score\\(",
+      "verified": true,
+      "line": 271
+    },
+    {
+      "surface": "RefCOCO loc decode",
+      "file": "infra/pg/battery_tasks.py",
+      "pattern": "^def _decode_loc_box\\(",
+      "verified": true,
+      "line": 209
+    },
+    {
+      "surface": "own-embed extraction",
+      "file": "infra/aws_pg/jobs/ownembed_extract_gate.py",
+      "pattern": "^def load_embed_head\\(",
+      "verified": true,
+      "line": 54
+    },
+    {
+      "surface": "own-embed retention",
+      "file": "infra/aws_pg/jobs/ownembed_retention.py",
+      "pattern": "^def ",
+      "verified": true,
+      "line": 29
+    },
+    {
+      "surface": "cloze/MCQ policy shell",
+      "file": "infra/aws_pg/jobs/policy_content_readout.py",
+      "pattern": "^def _build_ownembed_model\\(",
+      "verified": true,
+      "line": 196
+    },
+    {
+      "surface": "matched-random-\u0394W null",
+      "file": "infra/aws_pg/jobs/policy_content_readout.py",
+      "pattern": "^def matched_dw_decoder\\(",
+      "verified": true,
+      "line": 76
+    },
+    {
+      "surface": "RFP reading task",
+      "file": "infra/aws_pg/jobs/read_from_passage_control.py",
+      "pattern": "^def reader_verdict\\(",
+      "verified": true,
+      "line": 53
+    },
+    {
+      "surface": "RFP item builder",
+      "file": "infra/pg/read_from_passage.py",
+      "pattern": "^def build_synth\\(",
+      "verified": true,
+      "line": 88
+    },
+    {
+      "surface": "w12 analytic matched-rotation null",
+      "file": "infra/pg/w8_weight_activation.py",
+      "pattern": "^def empirical_random_subspace_overlap\\(",
+      "verified": true,
+      "line": 94
+    },
+    {
+      "surface": "w12 subspace overlap",
+      "file": "infra/pg/w8_weight_activation.py",
+      "pattern": "^def subspace_overlap\\(",
+      "verified": true,
+      "line": 63
+    },
+    {
+      "surface": "invcore activation capture",
+      "file": "infra/aws_pg/jobs/invariant_core_func.py",
+      "pattern": "^class _InputCapture:",
+      "verified": true,
+      "line": 174
+    },
+    {
+      "surface": "invcore blank-image ppl",
+      "file": "infra/aws_pg/jobs/invariant_core_func.py",
+      "pattern": "^def _ppl_blankimg\\(",
+      "verified": true,
+      "line": 274
+    },
+    {
+      "surface": "invcore text-block locator",
+      "file": "infra/aws_pg/jobs/invariant_core_func.py",
+      "pattern": "^def _locate_text_block\\(",
+      "verified": true,
+      "line": 259
+    },
+    {
+      "surface": "ctrliface_lerobot bindings",
+      "file": "infra/pg/ctrliface_lerobot.py",
+      "pattern": "^def build_loader\\(",
+      "verified": true,
+      "line": 109
+    },
+    {
+      "surface": "lerobot-eval harness (N5a)",
+      "file": "infra/aws_pg/jobs/n5a_pi0_libero_eval.py",
+      "pattern": "^def _install\\(",
+      "verified": true,
+      "line": 35
+    },
+    {
+      "surface": "random decoder floor",
+      "file": "infra/aws_pg/jobs/vlat_retention.py",
+      "pattern": "^def _random_decoder_sd\\(",
+      "verified": true,
+      "line": 45
+    },
+    {
+      "surface": "PG1 decoder extraction",
+      "file": "infra/aws_pg/jobs/vlat_retention.py",
+      "pattern": "^def _extract_decoder\\(",
+      "verified": true,
+      "line": 60
+    },
+    {
+      "surface": "swap-back text shell",
+      "file": "infra/pg/vlat_swapback.py",
+      "pattern": "^def load_swapback_model\\(",
+      "verified": true,
+      "line": 90
+    },
+    {
+      "surface": "pi0 backbone remap",
+      "file": "infra/pg/pi0_port.py",
+      "pattern": "^def remap_backbone_lm\\(",
+      "verified": true,
+      "line": 18
+    },
+    {
+      "surface": "mm task builder",
+      "file": "infra/pg/projector_ablation.py",
+      "pattern": "^def build_tasks\\(",
+      "verified": true,
+      "line": 48
+    },
+    {
+      "surface": "streaming item loader",
+      "file": "infra/pg/projector_ablation.py",
+      "pattern": "^def load_eval_items\\(",
+      "verified": true,
+      "line": 165
+    },
+    {
+      "surface": "content hash key",
+      "file": "infra/pg/projector_ablation.py",
+      "pattern": "^def _content_hash\\(",
+      "verified": true,
+      "line": 159
+    },
+    {
+      "surface": "hash parity split",
+      "file": "infra/pg/w16_probes.py",
+      "pattern": "^def is_discovery\\(",
+      "verified": true,
+      "line": 210
+    },
+    {
+      "surface": "compute_baselines",
+      "file": "scripts/compute_baselines.py",
+      "pattern": "^def best_checkpoint\\(",
+      "verified": true,
+      "line": 25
+    },
+    {
+      "surface": "NEW lacuna_core",
+      "file": "infra/pg/lacuna_core.py",
+      "pattern": "^def label_row\\(",
+      "verified": true,
+      "line": 198
+    },
+    {
+      "surface": "NEW lacuna_shell re-shell",
+      "file": "infra/pg/lacuna_shell.py",
+      "pattern": "^def build_row_policy\\(",
+      "verified": true,
+      "line": 144
+    },
+    {
+      "surface": "NEW STITCH-0 builder",
+      "file": "infra/pg/lacuna_shell.py",
+      "pattern": "^def build_row_stitch0\\(",
+      "verified": true,
+      "line": 169
+    },
+    {
+      "surface": "NEW gray paired forward",
+      "file": "infra/pg/lacuna_shell.py",
+      "pattern": "^def gray_task\\(",
+      "verified": true,
+      "line": 273
+    },
+    {
+      "surface": "NEW question-only scorer",
+      "file": "infra/pg/lacuna_shell.py",
+      "pattern": "^def textonly_scores\\(",
+      "verified": true,
+      "line": 293
+    },
+    {
+      "surface": "NEW U3/U4 constructors",
+      "file": "infra/pg/lacuna_units.py",
+      "pattern": "^def build_unit\\(",
+      "verified": true,
+      "line": 89
+    }
+  ],
+  "n_ledger": 36,
+  "g0_green": true,
+  "resolved_shas": {
+    "pi0": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+    "pi05": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+    "pg1": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+    "gemma1": "9cf48e52b224239de00d483ec8eb84fb8d0f3a3a",
+    "siglip": "d04cf29fca7b6374f74d8bea1969314492266b5e"
+  },
+  "g0_theta_null_demo": 0.06862566115778052
+}
