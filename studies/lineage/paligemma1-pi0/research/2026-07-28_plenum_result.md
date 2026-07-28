@@ -51,9 +51,33 @@ the fix.
 
 *(filled from artifacts as arms land)*
 
-### 4.1 Arm 1 — the MDE and the law
+### 4.1 Arm 1 — an instrument result that lands before any unit result
 
-*pending*
+**The forced-choice readout has no power on grounding.** With the native prompt and the framing
+handled in continuation extraction, the CEILING itself sits on its own floor:
+
+| readout · task | PG1 (CEILING) | matched-ΔW (FLOOR) | chance | N1 power gate |
+|---|---|---|---|---|
+| forced choice · VQAv2 | 0.7747 (gray 0.7107) | 0.2220 | 0.25 | **passes** (gap ≈ 0.55) |
+| forced choice · RefCOCO | 0.261 (gray 0.250) | *pending* | 0.25 | **fails** — ceiling ≈ chance |
+
+*Source: `results/plenum_mde3`, n=1500, choice-seed 20260728; VQAv2 CEILING/FLOOR reproduce the
+LACUNA banked read exactly. Recompute from the artifact, not from this table.*
+
+PG1 localizes well under generation, so a ceiling at chance is a statement about the **readout**,
+not about PG1: ranking four 4-token `<loc>` strings by length-normalised logprob asks a different
+question than emitting a box, and it carries no signal. Every grounding forced-choice cell
+therefore terminates as **`VOID / N1_power_gate`** — for every unit, including the ceiling. This is
+the gate doing its job, and it is why the label is withheld rather than recorded as `consumed`:
+with the ceiling inside the band, `consumed` would have been true of PG1 too.
+
+The map anticipated this by carrying `behavior/{faculty}/forced_choice` and
+`behavior/{faculty}/generation` as separate probes, so grounding is read on generation, where both
+faculties have range. The aggregator routes each faculty to whichever readout passes N1, and that
+routing is mechanical, not chosen after the fact.
+
+**MDE and law: measurement in progress**, on the generation readout for grounding and forced choice
+for VQA. No pattern is claimed here yet.
 
 ### 4.2 Arm 2 — the feature layer
 
