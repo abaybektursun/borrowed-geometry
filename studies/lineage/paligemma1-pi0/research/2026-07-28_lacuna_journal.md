@@ -203,3 +203,32 @@ therefore quota-bound, not compute-bound: the ladder was re-cut from four shards
 policy-grouped job with a size-one checkpoint cache (π0 and π0.5 are ~13–14 GB each in fp32; both
 resident alongside the PG1 CPU snapshot would OOM a 2xlarge). No science changes — the rows, items
 and order are identical.
+
+### 4. The G2 gate caught a cross-shard confound the spec did not anticipate
+
+Chasing capacity put one ladder shard on an **L4** (`g6.2xlarge`) instead of the **L40S** the
+preflight used. G2 failed it:
+
+| hardware | recomputed blank-image wikitext ppl | vs the invcore anchor 22.42583 |
+|---|---|---|
+| L40S (`g6e.2xlarge`) | 22.42582860877315 | \|Δ\| = 1.4e-6 |
+| L4 (`g6.2xlarge`) | 22.419299582102997 | \|Δ\| = 6.5e-3, **relative 2.9e-4** |
+
+The shell is byte-identical in both runs; the difference is kernel-level. So **the anchor is
+hardware-dependent**, and an absolute 1e-3 gate rejects a correct shell on different silicon while
+a genuinely wrong shell moves ppl by orders of magnitude (the random-decoder floor is ~1e57).
+
+The gate was the wrong place to look, though. The real hazard is that **every ladder row is
+compared to every other row**, so a 3e-4 hardware shift sitting inside S, Δ_perception and
+Δ_install is a confound in the contrast itself — and sharding across whatever GPU had capacity
+would have introduced it silently, since each shard would have passed its own gate on a loosened
+tolerance. Two changes, both fail-loud:
+
+1. the G2 tolerance is **relative** (1e-3) and the **GPU name is banked with every job**;
+2. the aggregator now **refuses to pool** ladder shards (or text shards) measured on different
+   GPU models — a hard assert, not a warning.
+
+And the plan changed to match: the entire multimodal ladder runs as **one job on one L40S**
+(`--rows all`, policy-grouped, size-1 checkpoint cache), and the text shards are pinned to A10G to
+match the shard already running. Hardware is now part of the instrument definition, which is where
+it belonged from the start.
