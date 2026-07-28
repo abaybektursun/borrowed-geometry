@@ -512,6 +512,41 @@ RefCOCO added because "OCR and spatial-grounding faculties were unrepresented").
 {VQAv2, COCO} pair the result would have read as a flat contradiction — one task up, one task down —
 instead of a monotone faculty ordering across four.
 
+### The interface control answers a question the spec only listed as a threat
+
+`lacuna_ladder_pol` complete (exit 0). The R4b/R5b rows — the policy VLM under **PG1's** embedding
+table instead of its own — were added as AMENDMENT-A8 because the mm ladder had inherited PCR's
+own-vs-base-embed confound with no control. They do not read as a nuisance term:
+
+| row | VQAv2 real | VQAv2 gray |
+|---|---|---|
+| π0.5, **own** tied embedding | **0.69575** | 0.22558 |
+| π0.5, **PG1** embedding | **0.09600** | 0.02933 |
+| π0, own embedding | 0.0 | 0.0 |
+| π0, PG1 embedding | 0.0 | 0.0 |
+
+**Swapping π0.5's own embedding for PG1's destroys 86% of its retained VQA capability** (0.696 →
+0.096). For π0 the swap changes nothing — consistent with 2f, where π0's tied head differs from
+PG1's embedding by only 0.6% relative while π0.5's differs by **28.2%**.
+
+So the 28% embedding movement that the spec's threat table listed as something to *control away* is
+in fact **a load-bearing part of what π0.5 retained**. The decoder alone does not carry the
+capability; the co-trained embedding does much of the work. The practical form of this is concrete
+and testable: **a reuse recipe that transplants π0.5's decoder without its embedding table recovers
+about one seventh of the capability.**
+
+This also closes the interface-artifact question for π0 in the other direction: its floor cannot be
+blamed on the own-embed interface, because the PG1-embed variant floors identically.
+
+### The π0.5-matched floor: the confound was real, its effect is nil
+
+`matched_dw_pi05` — the sensitivity floor added pre-unblind because π0.5's LM ΔW is 2.2× π0's —
+scores **0.0 on all four tasks in both conditions**, exactly like the frozen π0-matched R6. A
+Frobenius-matched random perturbation destroys generation completely at either magnitude, so S for
+the π0.5 rows is unchanged by the choice of floor. The control was worth running and its result is
+that the confound does not bite: worth stating plainly, because a control that comes back null is
+still the reason the primary can be trusted.
+
 **Threat to the reuse reading, disclosed:** π0.5's web/VL co-training corpus is not public, so
 **VQAv2 contamination cannot be excluded** and would inflate the 0.696. The gray-image control
 bounds the pure-prior part (0.226), so the score is demonstrably image-dependent and not
