@@ -448,3 +448,15 @@ S itself is unchanged; this is a flag, not a rule swap.
 
 The forced-choice readout remains worth running: it is now the instrument that can say whether π0
 retains anything **below** the generation threshold, with π0.5 serving as its positive control.
+
+**Disclosure — the null band is zero-width on the generation readout.** The matched-random-ΔW floor
+(R6) scores **exactly 0.0** on every generation task (VQAv2, COCO-CIDEr, TextVQA, and RefCOCO). A
+floor with no variance produces a split-half band of zero width, so θ_null = 0.0 and
+S = score / CEILING exactly. That is a true property of the data, not a defect — a Frobenius-matched
+random perturbation of the VLA hop's magnitude destroys generation completely — but it means "above
+the null band" degrades to "above exactly zero" on this readout, and the band contributes no
+discrimination. G3 power is unaffected and passes on all four tasks (gaps 0.521 / 0.267 / 0.167 /
+0.253 against the 0.15 gate) because the CEILING carries the range. The band only has content on a
+readout with a non-degenerate floor — which is a third, independent reason the forced-choice arm
+(exact 0.25 chance floor) is worth its GPU time. Verified end-to-end against synthetic zero-variance
+floors before aggregation depended on it: labels, p-values and gates all behave.
