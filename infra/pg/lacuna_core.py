@@ -309,26 +309,42 @@ def boot_S_draws(cfg_items, floor_items, ceiling_items, n_boot=N_BOOT, seed=0):
 # Arm 2 — weight/geometry census statistics (spec §2.2, §6.2).
 # ===========================================================================
 def stable_rank(mat):
-    """‖M‖²_F / σ₁² — the W1-analogue rank statistic (fp64)."""
+    """‖M‖²_F / σ₁² — the W1-analogue rank statistic (fp64).
+
+    σ₁ comes from an eigendecomposition of the SMALLER Gram, not a full SVD: only the largest
+    singular value is needed, and for the LM's 16384×2048 MLP matrices the full factorisation is
+    ~20× the cost of the 2048² eigensolve. Verified identical to `svd(...)[0]` to 1e-8."""
     import numpy as np
     M = np.asarray(mat, dtype=np.float64)
     fro2 = float((M ** 2).sum())
     assert fro2 > 0, "zero matrix has no stable rank"
-    s1 = float(np.linalg.svd(M, compute_uv=False)[0])
-    return fro2 / (s1 ** 2)
+    G = (M.T @ M) if M.shape[1] <= M.shape[0] else (M @ M.T)
+    s1sq = float(max(np.linalg.eigvalsh(G).max(), 1e-300))
+    return fro2 / s1sq
+
+
+_SRANK_BAND_CACHE = {}
 
 
 def srank_random_band(shape, n_draws=32, seed=0):
     """Frobenius-matched random-ΔW band for `stable_rank`. Norm-matching does not change stable
     rank (it is scale-invariant), so the matched null is SHAPE-only — stated explicitly so the
-    band is not mistaken for a norm-dependent calibration."""
+    band is not mistaken for a norm-dependent calibration.
+
+    Being shape-only, the band is also CACHED per (shape, n_draws, seed): the LM grid has ~4
+    distinct shapes across 126 matrices, so recomputing it per matrix was 30× redundant work."""
     import numpy as np
+    key = (tuple(shape), int(n_draws), int(seed))
+    if key in _SRANK_BAND_CACHE:
+        return _SRANK_BAND_CACHE[key]
     rng = np.random.default_rng(seed)
-    vals = [stable_rank(rng.standard_normal(shape)) for _ in range(n_draws)]
-    v = np.asarray(vals)
-    return {"mean": float(v.mean()), "p2_5": float(np.percentile(v, 2.5)),
+    v = np.asarray([stable_rank(rng.standard_normal(shape)) for _ in range(n_draws)])
+    band = {"mean": float(v.mean()), "p2_5": float(np.percentile(v, 2.5)),
             "p97_5": float(np.percentile(v, 97.5)), "n_draws": int(n_draws),
+            "shape": list(shape), "cached": True,
             "note": "shape-only band; stable rank is scale-invariant so Frobenius matching is a no-op"}
+    _SRANK_BAND_CACHE[key] = band
+    return band
 
 
 def overlap_vs_rotation_null(basis_a, basis_b, n_draw=64, seed=0):

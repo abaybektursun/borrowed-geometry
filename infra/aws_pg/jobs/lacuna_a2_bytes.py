@@ -54,6 +54,32 @@ def canon(k):
     return ".".join(p for p in k.split(".") if p != "model")
 
 
+def _top_left(M, k):
+    """Top-k LEFT singular vectors of M (out, in) via the SMALLER Gram — identical to
+    `svd(M)[0][:, :k]` up to sign, but eigendecomposes a 2048² matrix instead of factorising a
+    16384×2048 one. The LM's MLP matrices make the difference between minutes and an hour."""
+    import numpy as np
+    A = np.asarray(M, dtype=np.float64)
+    out_d, in_d = A.shape
+    if in_d <= out_d:
+        w, V = np.linalg.eigh(A.T @ A)
+        idx = np.argsort(w)[::-1][:k]
+        s = np.sqrt(np.clip(w[idx], 1e-300, None))
+        return (A @ V[:, idx]) / s[None, :], float(np.sqrt(max(w.max(), 0.0)))
+    w, U = np.linalg.eigh(A @ A.T)
+    idx = np.argsort(w)[::-1][:k]
+    return U[:, idx], float(np.sqrt(max(w.max(), 0.0)))
+
+
+def _sigma1(M):
+    """Largest singular value via the smaller Gram (all `stable_rank` needs, since
+    srank = ‖M‖²_F / σ₁² — no full spectrum is required)."""
+    import numpy as np
+    A = np.asarray(M, dtype=np.float64)
+    G = (A.T @ A) if A.shape[1] <= A.shape[0] else (A @ A.T)
+    return float(np.sqrt(max(np.linalg.eigvalsh(G).max(), 0.0)))
+
+
 def _profile_pair(a, b, topk=TOPK, null_draws=NULL_DRAWS, seed=0):
     """Per-matrix comparison of two same-shape tensors in fp64: byte test, relative Frobenius,
     stable ranks, and top-k left/right subspace overlap vs the matched-rotation null."""
@@ -68,16 +94,18 @@ def _profile_pair(a, b, topk=TOPK, null_draws=NULL_DRAWS, seed=0):
     if A.ndim != 2 or min(A.shape) < 4:
         return out
     k = int(min(topk, min(A.shape) - 1))
-    Ua, Sa, Vta = np.linalg.svd(A, full_matrices=False)
-    Ub, Sb, Vtb = np.linalg.svd(B, full_matrices=False)
-    out["stable_rank_a"] = float((Sa ** 2).sum() / Sa[0] ** 2)
-    out["stable_rank_b"] = float((Sb ** 2).sum() / Sb[0] ** 2)
+    Ua, s1a = _top_left(A, k)
+    Ub, s1b = _top_left(B, k)
+    Va, _ = _top_left(A.T, k)
+    Vb, _ = _top_left(B.T, k)
+    out["stable_rank_a"] = float((A ** 2).sum() / s1a ** 2)
+    out["stable_rank_b"] = float((B ** 2).sum() / s1b ** 2)
     out["k"] = k
-    out["left"] = LC.overlap_vs_rotation_null(Ua[:, :k], Ub[:, :k], n_draw=null_draws, seed=seed)
-    out["right"] = LC.overlap_vs_rotation_null(Vta[:k].T, Vtb[:k].T, n_draw=null_draws, seed=seed + 1)
+    out["left"] = LC.overlap_vs_rotation_null(Ua, Ub, n_draw=null_draws, seed=seed)
+    out["right"] = LC.overlap_vs_rotation_null(Va, Vb, n_draw=null_draws, seed=seed + 1)
     if np.linalg.norm(d) > 0:
         # RAW out-of-span: energy of ΔW outside the top-k LEFT singular span of the BASE matrix.
-        P = Ua[:, :k]
+        P = Ua
         out["raw_out_of_span_topk"] = float(
             (np.linalg.norm(d - P @ (P.T @ d)) ** 2) / (np.linalg.norm(d) ** 2))
     return out
@@ -98,13 +126,12 @@ def _delta_census(base, upd, tag, topk=TOPK, seed=0):
             rows.append({"key": k, "shape": list(A.shape), "rel_frob": 0.0, "srank_delta": None,
                          "raw_out_of_span": None})
             continue
-        sv = np.linalg.svd(d, compute_uv=False)
-        Ua = np.linalg.svd(A, full_matrices=False)[0]
+        s1_d = _sigma1(d)
         kk = int(min(topk, min(A.shape) - 1))
-        P = Ua[:, :kk]
+        P, _ = _top_left(A, kk)
         rows.append({"key": k, "shape": list(A.shape),
                      "rel_frob": nd / max(float(np.linalg.norm(A)), 1e-300),
-                     "srank_delta": float((sv ** 2).sum() / sv[0] ** 2),
+                     "srank_delta": float((nd ** 2) / (s1_d ** 2)),
                      "srank_null": LC.srank_random_band(A.shape, n_draws=SRANK_DRAWS, seed=seed),
                      "raw_out_of_span": float((np.linalg.norm(d - P @ (P.T @ d)) ** 2) / nd ** 2),
                      "k_span": kk})
@@ -127,7 +154,7 @@ def main():
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--subarms", default="2a,2b,2c,2e,2f")
+    ap.add_argument("--subarms", default="2a,2b,2f,2c,2e")   # cheap+decisive before expensive
     ap.add_argument("--topk", type=int, default=TOPK)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -271,6 +298,8 @@ def main():
             _w()
 
     # ---- 2f — the embedding-table census (LACUNA addition) -------------------------------
+    # Runs BEFORE 2c/2e: it is one matrix subtraction and it decides whether the ladder's
+    # own-embed and PG1-embed rows can differ at all, while 2e is the expensive exploratory tail.
     if "2f" in want:
         emb = pg1["language_model.embed_tokens.weight"].double()
         res["2f"] = {"pg1_embed_rows": list(emb.shape)}
