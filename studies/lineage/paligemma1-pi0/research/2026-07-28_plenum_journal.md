@@ -1,0 +1,102 @@
+# PLENUM — execution journal
+
+Live from day one (`feedback_dispositional_journals`), appended at every milestone, never in batch.
+Spec: `2026-07-28_plenum_program_spec.md`. Branch `science/plenum`, worktree
+`../ntm-frozen-gemma-plenum`.
+
+---
+
+## 2026-07-28 — Arm 0 complete: the map is a data structure
+
+`infra/pg/plenum_map.py` + `scripts/plenum_map_render.py` + the frozen impossible enumeration.
+
+**1054 cells** = 34 unit rows × 31 probes. Frozen dispositions, written BEFORE measurement:
+99 structurally impossible, 218 rule-selected-out (§3.4), **737 expected**. `pending=0` is now a
+mechanical predicate over that structure, not a judgment in prose.
+
+Two properties the renderer enforces rather than trusting discipline to:
+- a MAP cell is verdict + scope + pointer, and a verdict containing a **digit raises** — the
+  mechanical form of the no-snapshot rule;
+- a `VOID` record without a named gate is **pending**, not terminal.
+
+## 2026-07-28 — G0 offline gate: two defects in my own instrument
+
+16 pure-logic checks pass. Two were found by the gate and fixed pre-freeze — recorded because a
+caught error is a win of the process, not an embarrassment to smooth over.
+
+**(1) `G_identity` could not fail.** Written as the bare inequality `same_seed_cos >
+cross_stream_cos`, it PASSES on `same=0.45 / cross=0.44` — a 0.01 margin of pure sampling noise.
+That is exactly the shape `feedback_one_sided_thresholds` names. The gate now requires
+DISCRIMINATION (margin ≥ 0.15) **and** SELF-CONSISTENCY (seeds agree with themselves ≥ 0.50), each
+able to fail on its own, and the G0 check now asserts both failure modes fire.
+
+**(2) The law's LOO had to drop a UNIT, not a row.** `savb.loo_r2` leaves out one row, which would
+let a unit's other five faculties predict its sixth — the model would score by memorising the unit
+mean, which is the claim under test. `loo_r2_grouped` drops the unit's whole block. On a synthetic
+grid built from pure unit effects it is strictly more conservative (R² **−0.13** vs row-LOO
+**+0.02**), which is the check that the grouping does something.
+
+The law instrument is gated in BOTH directions: it recovers a planted membership effect
+(ΔLOO 0.87, p_perm 0.002, CI excludes 0) and does **not** fire on a null membership predictor
+(p 0.80) or on pure noise (p 0.68).
+
+## 2026-07-28 — data-stage gate on pg CPU (exit=0)
+
+Real datasets + the real processor, everything except the model forward.
+- Forced choice builds valid sets on all four mm tasks. RefCOCO's "already correct" test is
+  geometric, not textual: a distractor box with IoU > 0.3 against gold is rejected and redrawn,
+  below the task scorer's own 0.5 threshold, or chance would not be the floor.
+- Candidate tokenization holds ONE `[prompt | continuation]` framing across all 4 candidates on 32
+  items × 4 tasks — the assertion `score_item` would otherwise raise on mid-GPU-run.
+- Roster re-derived from HF is exactly the frozen 24, both MDE units present.
+
+## 2026-07-28 — freeze: ledger, roster, recipes
+
+- **ledger** (§13 mechanized as importable symbols) caught my own error before any launch:
+  `grain_bsf` exports `BlockTopKSAE` / `train_block_sae`, not the `BlockSparseFeaturizer` I had
+  written. This is why the ledger is executable rather than an `ls`.
+- **recipes**: all 24 cards cite-verified claim-level. The check is real, not a rubber stamp —
+  **23 distinct evidence lines over 24 units** (the two A-OKVQA variants correctly share one), each
+  naming the actual fine-tuning dataset with its citation URL.
+
+## 2026-07-28 — pre-freeze amendment: H_similarity could not fail either
+
+Inspecting the sealed predictions BEFORE any grid job: the frozen similarity values are compressed
+into **[0.895, 1.000]** (mean-pooled gemma-2b embeddings are anisotropic), so the absolute rule
+`retained iff similarity ≥ 0.5` labelled **168/168 cells `retained`**. A hypothesis whose prediction
+is constant cannot lose.
+
+The *ordering* is informative — `ft-vqav2` peaks on vqa (0.986), `ft-refcoco-seg` peaks on
+grounding (0.986) — so the fix keeps the predictor and replaces the threshold with a **within-unit
+rank**: H_similarity predicts `retained` for the top-k faculties by similarity, k = the number of
+law-faculties in that unit's recipe. H_recipe and H_similarity now predict the SAME NUMBER of
+retained cells per unit and differ only in WHICH, so the contest is graded-similarity vs
+binary-membership at matched sparsity, with no base-rate advantage to either.
+
+The REGRESSION predictor is untouched: the law fit standardizes similarity per LOO fold, so the
+narrow range costs it nothing and ΔLOO(similarity) remains a real test.
+
+---
+
+## 2026-07-28 — MDE prediction, sealed BEFORE the 2×2 is unblinded
+
+§9 step 5. The MDE is `{ft-vqav2, ft-refcoco-seg} × {VQAv2, RefCOCO}` forced-choice, with `pg1` as
+CEILING and `matched_dw` as FLOOR, n=1500, choice-seed 20260728.
+
+**Registered prediction (mine, before seeing any cell): `anti_diagonal` — H_recipe.**
+`ft-vqav2` retains VQA and drops grounding; `ft-refcoco-seg` retains grounding and drops VQA.
+
+What each rival predicts on the same 2×2, mechanically (`plenum_core.mde_pattern`):
+| hypothesis | pattern | what I would see |
+|---|---|---|
+| H_recipe | `anti_diagonal` | d1·d2 < 0 — the within-unit splits point opposite ways |
+| H_fragility | `same_order` | d1·d2 > 0 — both units rank the two faculties identically |
+| H_magnitude | `uniform` | \|d1\|,\|d2\| < 0.15 — no within-unit split at all |
+| none | `unpatterned` | a legal, reportable outcome (§6: all four can lose) |
+
+**P1 rides this job for free.** LACUNA banked `pg1 | vqav2 | forced-choice | real = 0.7747`
+(n=1500, same choice-seed). My generalized `choices_for_task` must reproduce that number on the
+VQAv2 path, or the generalization changed the instrument. Banked floor `matched_dw = 0.2220` sits
+BELOW chance 0.25, so the floor bites and the N1 gap (≈0.553) clears POWER_MIN_GAP (0.15) with room.
+
+*Result appended below when the job lands — whatever lands.*

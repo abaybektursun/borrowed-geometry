@@ -102,7 +102,21 @@ CARD_TOKENS = {
     "vqav2": ["vqav2", "vqa v2"], "widgetcap": ["widget"],
 }
 
-SIM_RETAINED = 0.5      # pre-set convention for H_similarity's graded prediction, disclosed as such
+# PRE-FREEZE AMENDMENT (found by inspecting the sealed predictions before any grid job, 2026-07-28).
+# H_similarity was written with an ABSOLUTE threshold (`retained iff similarity ≥ 0.5`). Mean-pooled
+# gemma-2b cosines are anisotropic — every value landed in [0.895, 1.000] — so that rule labelled
+# 168/168 cells `retained` and could not fail. The ORDERING is informative (each fine-tune peaks on
+# its own faculty); the absolute scale is not.
+#
+# The rule is now a WITHIN-UNIT RANK: H_similarity predicts `retained` for the top-k faculties by
+# similarity, where k is the number of law-faculties in that unit's recipe — the same k H_recipe
+# predicts. The two hypotheses therefore predict the SAME NUMBER of retained cells per unit and
+# differ only in WHICH, which is the contest that was meant: graded similarity vs binary membership,
+# at matched sparsity, with no base-rate advantage to either.
+#
+# The REGRESSION predictor is unaffected: the law fit standardizes similarity per LOO fold, so the
+# narrow range costs it nothing and ΔLOO(similarity) remains a real test.
+SIM_RULE = "within-unit rank: top-k by similarity, k = |recipe ∩ law faculties|"
 # H_fragility's content: a UNIT-INDEPENDENT faculty ordering. The ordering is the HYPOTHESIS's
 # definition (what "intrinsic fragility" would mean on this battery), sealed pre-measurement. It is
 # NOT a threshold imported from LACUNA for adjudicating PLENUM — no PLENUM verdict is decided by
@@ -240,19 +254,23 @@ def main():
         preds = {}
         for uid in fit_units:
             u = ub[uid]
+            law_recipe = [f for f in PM.LAW_FACULTIES if f in u["recipe_faculties"]]
+            k = len(law_recipe)
+            sims = rep["similarity"].get(uid, {})
+            # top-k faculties by frozen similarity — the matched-sparsity competitor to membership
+            top_k = set(sorted(PM.LAW_FACULTIES, key=lambda f: -sims.get(f, -1.0))[:k]) if k else set()
             for f in PM.LAW_FACULTIES:
                 cell = f"{uid}|{f}"
                 mem = f in u["recipe_faculties"]
-                s = rep["similarity"].get(uid, {}).get(f)
                 preds[cell] = {
                     "H_recipe": "retained" if mem else "consumed",
                     "H_fragility": ("retained" if f in FRAGILITY_ORDER[:2] else
                                     "partial" if f in FRAGILITY_ORDER[2:4] else "consumed"),
-                    "H_similarity": (None if s is None else
-                                     "retained" if s >= SIM_RETAINED else "consumed"),
+                    "H_similarity": ("retained" if f in top_k else "consumed"),
                     "H_magnitude": "RULE:retained iff unit ‖ΔW‖_LM below the roster median "
                                    "(faculty-independent, applied by the aggregator)",
                     "PROGRAM": "retained" if mem else "consumed",   # H_recipe is the primary
+                    "_k": k, "_similarity": sims.get(f),
                 }
         rep["predictions"] = preds
         rep["prediction_rules"] = {
@@ -260,7 +278,7 @@ def main():
             "H_magnitude": "faculty-independent; retained iff ‖ΔW‖_LM below the roster median",
             "H_fragility": f"unit-independent ordering {list(FRAGILITY_ORDER)}; top-2 retained, "
                            f"middle-2 partial, bottom-2 consumed",
-            "H_similarity": f"retained iff frozen task-similarity ≥ {SIM_RETAINED}",
+            "H_similarity": SIM_RULE,
             "note": "sealed BEFORE the first grid job (§7); scored in plenum_prediction_score.json",
         }
         (out / "plenum_predictions.json").write_text(json.dumps(
