@@ -24,14 +24,29 @@ from __future__ import annotations
 
 PI0_REPO = "lerobot/pi0_base"
 PG1_REPO = "google/paligemma-3b-pt-224"
-PALI_PREFIX = "paligemma_with_expert.paligemma."
-EXPERT_PREFIX = "paligemma_with_expert.gemma_expert."
+# The SAFETENSORS keys are `paligemma_with_expert.…`, but a LIVE `PI0Policy`'s state_dict nests
+# them under `model.` (cf. `ctrliface_lerobot.BACKBONE_PATH`). Match on the substring and read the
+# prefix off the live object instead of assuming either spelling — F0 caught this the hard way.
+PALI_INFIX = "paligemma_with_expert.paligemma."
+EXPERT_INFIX = "paligemma_with_expert.gemma_expert."
 POLICY_VOCAB = 257152
 COPY_FILES = ("config.json", "policy_preprocessor.json", "policy_postprocessor.json")
 
 
 def _canon(k):
     return ".".join(p for p in k.split(".") if p != "model")
+
+
+def compartments(sd):
+    """(paligemma_keys, expert_keys) of a live-or-checkpoint π0 state-dict, spelling-agnostic."""
+    pal = [k for k in sd if PALI_INFIX in k]
+    exp = [k for k in sd if EXPERT_INFIX in k]
+    hint = {"n_keys": len(sd), "expert_like": [k for k in sd if "expert" in k][:6],
+            "paligemma_like": [k for k in sd if "paligemma" in k][:3],
+            "top_level": sorted({k.split(".")[0] for k in sd})[:12]}
+    assert pal, f"no paligemma compartment; {hint}"
+    assert exp, f"no gemma_expert compartment; {hint}"
+    return pal, exp
 
 
 def pg1_backbone_updates(policy_sd):
@@ -49,10 +64,8 @@ def pg1_backbone_updates(policy_sd):
     del pg
     emb = src["language_model.embed_tokens.weight"]
     upd = {}
-    for k in policy_sd:
-        if not k.startswith(PALI_PREFIX):
-            continue
-        c = _canon(k[len(PALI_PREFIX):])
+    for k in compartments(policy_sd)[0]:
+        c = _canon(k.split(PALI_INFIX, 1)[1])
         if c == "lm_head.weight":
             upd[k] = emb[:POLICY_VOCAB].clone()
             continue
@@ -77,10 +90,8 @@ def random_backbone_updates(policy_sd, seed):
     del rnd
     emb = src["language_model.embed_tokens.weight"]
     upd = {}
-    for k in policy_sd:
-        if not k.startswith(PALI_PREFIX):
-            continue
-        c = _canon(k[len(PALI_PREFIX):])
+    for k in compartments(policy_sd)[0]:
+        c = _canon(k.split(PALI_INFIX, 1)[1])
         upd[k] = (emb[:POLICY_VOCAB].clone() if c == "lm_head.weight" else src[c].clone())
         assert tuple(upd[k].shape) == tuple(policy_sd[k].shape), k
     return upd
@@ -104,8 +115,7 @@ def build_unit(kind, outdir, seed=0, device="cpu"):
     cfg = PI0Config.from_pretrained(PI0_REPO)
     policy = PI0Policy(cfg)                       # lerobot's OWN init — this is the fresh expert
     sd = {k: v.detach().cpu().float() for k, v in policy.state_dict().items()}
-    n_expert_before = {k: v.clone() for k, v in sd.items() if k.startswith(EXPERT_PREFIX)}
-    assert n_expert_before, "no gemma_expert compartment in the freshly built policy"
+    n_expert_before = {k: sd[k].clone() for k in compartments(sd)[1]}
 
     upd = (pg1_backbone_updates(sd) if kind == "pg1_backbone"
            else random_backbone_updates(sd, seed))

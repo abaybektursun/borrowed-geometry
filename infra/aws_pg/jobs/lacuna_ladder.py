@@ -25,6 +25,11 @@ import pathlib
 import time
 
 MM_TASKS = ("vqav2", "coco_captions", "textvqa", "refcoco")
+# DATA-AVAILABILITY AMENDMENT (2026-07-28, pre-unblind): the spec froze n=2,000 per non-VQA task,
+# but `lmms-lab/RefCOCO` testA — the standard REC eval split the battery uses — contains only
+# **1,975** unique items after content-hash dedup. 1,975 IS the whole split; the frozen 2,000 was
+# never available. Recorded here rather than silently truncating or silently over-requesting.
+N_CAP = {"refcoco": 1975}
 ALL_ROWS = ("gemma2b_qonly", "stitch0_s1", "stitch0_s2", "pg1", "pi0", "pi05",
             "pi0_pg1embed", "pi05_pg1embed", "matched_dw", "matched_dw_pi05", "rand_dec")
 # Rows whose purpose is the interface control only — VQAv2 alone (spec §5 own-vs-base-embed analogue).
@@ -83,7 +88,7 @@ def main():
     tasks = LS.mm_tasks()
     items, hashes = {}, {}
     for name in tasks_want:
-        n = a.n_vqa if name == "vqav2" else a.n_other
+        n = min(a.n_vqa if name == "vqav2" else a.n_other, N_CAP.get(name, 10 ** 9))
         r, h = IP.load_items(tasks[name], n)
         items[name], hashes[name] = r, h
         print(f"[LAC] items {name}: n={len(r)} uniq_hash={len(set(h))}", flush=True)
