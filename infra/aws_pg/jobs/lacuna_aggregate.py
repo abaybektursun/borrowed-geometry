@@ -60,23 +60,36 @@ def _cider(cand, ref, idx=None):
     return _cider_corpus(c, r)
 
 
-def cider_S(cfg, floor, ceil, keys, n_boot=CIDER_BOOT, seed=0):
-    """Item-paired bootstrap of S for the corpus metric: ONE resampled key list per draw, applied
-    to all three rows' candidate/reference banks."""
+def cider_S_multi(cfgs, floor, ceil, keys, n_boot=CIDER_BOOT, seed=0):
+    """Item-paired bootstrap of S for the corpus metric, for EVERY row at once.
+
+    One resampled key list per draw is shared by all rows AND by the floor/ceiling, so (a) the
+    floor and ceiling CIDEr are computed ONCE per draw instead of once per row — 2 + n_rows CIDEr
+    per draw instead of 3·n_rows — and (b) the draws are genuinely paired across rows, which is
+    what makes row-vs-row comparison of the corpus metric legitimate in the first place.
+    `cfgs` = {row: (cand, ref)}. Returns {row: S dict}."""
     import numpy as np
     from infra.pg.lacuna_core import s_point
     rng = np.random.default_rng(seed)
-    point = s_point(_cider(*cfg, keys), _cider(*floor, keys), _cider(*ceil, keys))
-    draws = []
+    f0, k0 = _cider(*floor, keys), _cider(*ceil, keys)
+    point = {r: s_point(_cider(*c, keys), f0, k0) for r, c in cfgs.items()}
+    draws = {r: [] for r in cfgs}
     for _ in range(n_boot):
         idx = [keys[i] for i in rng.integers(0, len(keys), len(keys))]
-        s = s_point(_cider(*cfg, idx), _cider(*floor, idx), _cider(*ceil, idx))
-        if s == s:
-            draws.append(s)
-    d = np.asarray(draws)
-    return {"S_point": point, "S_lo95": float(np.percentile(d, 2.5)),
-            "S_hi95": float(np.percentile(d, 97.5)), "n_boot_valid": int(d.size),
-            "draws": d.tolist()}
+        fb, kb = _cider(*floor, idx), _cider(*ceil, idx)
+        for r, c in cfgs.items():
+            s = s_point(_cider(*c, idx), fb, kb)
+            if s == s:
+                draws[r].append(s)
+    out = {}
+    for r in cfgs:
+        d = np.asarray(draws[r])
+        out[r] = {"S_point": point[r], "S_lo95": float(np.percentile(d, 2.5)),
+                  "S_hi95": float(np.percentile(d, 97.5)), "n_boot_valid": int(d.size),
+                  "raw_excess_over_ceiling": float(_cider(*cfgs[r], keys) - k0),
+                  "raw_mean": float(_cider(*cfgs[r], keys)), "raw_floor": f0, "raw_ceiling": k0,
+                  "draws": d.tolist()}
+    return out
 
 
 def main():
@@ -225,6 +238,7 @@ def main():
                 th = LC.theta_null(floor_scores, ceil_scores, n_boot=a.n_boot, seed=20260727)
                 hb["theta_null"] = th
             hb["rows"] = {}
+            corpus_todo = {}
             for row in sorted({c["row"] for c in cells}):
                 b_real, b_gray = bank(row, task, "real"), bank(row, task, "gray")
                 b_none = bank(row, task, "none")
@@ -237,10 +251,7 @@ def main():
                         continue
                     entry["cider"] = _cider(src["cand"], src["ref"], [str(k) for k in keys])
                     if hb["G3_power"]["passes"] and row not in (FLOOR_ROW, CEIL_ROW):
-                        sc = cider_S((src["cand"], src["ref"]), cf, cc, [str(k) for k in keys],
-                                     n_boot=a.cider_boot, seed=13)
-                        entry["S"] = {k: v for k, v in sc.items() if k != "draws"}
-                        entry["S_draws_n"] = len(sc["draws"])
+                        corpus_todo[row] = (src["cand"], src["ref"])
                     if b_gray is not None:
                         entry["cider_gray"] = _cider(b_gray["cand"], b_gray["ref"],
                                                      [str(k) for k in keys])
@@ -261,6 +272,12 @@ def main():
                     if src.get("preds"):
                         entry["has_preds"] = True
                 hb["rows"][row] = entry
+            if corpus and corpus_todo and hb["G3_power"]["passes"]:
+                sc = cider_S_multi(corpus_todo, cf, cc, [str(k) for k in keys],
+                                   n_boot=a.cider_boot, seed=13)
+                for row, s in sc.items():
+                    hb["rows"][row]["S"] = {k: v for k, v in s.items() if k != "draws"}
+                    hb["rows"][row]["S_draws_n"] = len(s["draws"])
             # labels (only after G3; G1/G2/G4 are job-level and checked above)
             if not corpus and hb["G3_power"]["passes"] and not hb["theta_null"]["saturated"]:
                 for row, e in hb["rows"].items():
