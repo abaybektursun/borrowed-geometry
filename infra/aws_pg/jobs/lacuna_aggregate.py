@@ -116,8 +116,17 @@ def main():
         row_info.update(m.get("row_info", {}))
         for k, v in b.items():
             if k == "item_hashes":
-                banks.setdefault("item_hashes", {}).update(v)
+                # cross-shard pairing tripwire: the rows live in different jobs, so if two shards
+                # streamed different items every paired contrast between them is meaningless. A
+                # silent `.update()` would hide exactly that.
+                prev = banks.setdefault("item_hashes", {})
+                for task, hs in v.items():
+                    assert task not in prev or prev[task] == hs, (
+                        f"{pfx}: item hashes for {task} differ from an earlier shard — the ladder "
+                        f"rows are NOT on the same items (n={len(hs)} vs {len(prev[task])})")
+                    prev[task] = hs
             else:
+                assert k not in banks, f"{pfx}: duplicate bank cell {k} across shards"
                 banks[k] = v
     assert "item_hashes" in banks, "no item hashes banked — cannot split"
     _w()
