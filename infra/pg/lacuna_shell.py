@@ -115,13 +115,23 @@ def pg1_baseline_sd(model):
 # ===========================================================================
 # The install path — one strict loader every row goes through.
 # ===========================================================================
+def _idx(key):
+    """The ordered sequence of numeric path components — the layer/block address."""
+    return tuple(p for p in key.split(".") if p.isdigit())
+
+
 def suffix_match(pool, key):
     """Longest suffix of `key` that hits exactly one member of `pool` (no compartment split —
-    only for single-compartment pools such as a vision-only state-dict). None if unresolvable."""
+    only for single-compartment pools such as a vision-only state-dict). None if unresolvable.
+
+    GUARD: the match must preserve the numeric address. Without it a suffix short enough to drop
+    the layer index silently mis-maps — a pool holding only `…layers.0.self_attn.k_proj.weight`
+    would answer the query `…layers.9.self_attn.k_proj.weight` with layer 0, which is exactly the
+    kind of wrong-but-plausible install this whole path exists to make impossible."""
     parts = key.split(".")
     for i in range(len(parts)):
         suf = ".".join(parts[i:])
-        m = [p for p in pool if p == suf or p.endswith("." + suf)]
+        m = [p for p in pool if (p == suf or p.endswith("." + suf)) and _idx(p) == _idx(key)]
         if len(m) == 1:
             return m[0]
         if len(m) > 1:
@@ -156,7 +166,9 @@ def resolve_keys(live_canon, update_keys, tag):
         hit = None
         for i in range(1, len(parts)):
             suf = ".".join(parts[i:])
-            m = [lk for lk in cands if lk == suf or lk.endswith("." + suf)]
+            # the numeric address must survive the rename (see `suffix_match`'s guard)
+            m = [lk for lk in cands
+                 if (lk == suf or lk.endswith("." + suf)) and _idx(lk) == _idx(ck)]
             if len(m) == 1:
                 hit = m[0]
                 break
