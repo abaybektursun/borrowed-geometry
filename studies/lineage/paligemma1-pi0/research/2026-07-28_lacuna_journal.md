@@ -648,11 +648,35 @@ have had: U1/U2 were coming from the Hub with one interface while U3/U4 were bui
 **All four units now share one LIBERO-shaped interface and differ only in backbone weights**, which
 is what §2.3 actually requires.
 
-**Where it stopped.** The training/eval legs did not complete. The last F0 attempt **wedged**: its
-log froze at 32 lines mid-`apt-get update` and stayed frozen for 2.16 h (log fresh, bytes frozen —
-the classic signature) before being killed. Combined with the quota reality (32 vCPU G / 16 vCPU
-standard = four concurrent GPU jobs, all of which Arms 1–2 needed), the grid was never affordable:
-**§12 designates Arm 3 the first cut when the cap binds, and it bound.**
+**Where it stopped, precisely.** Four further F0 attempts, each removing the previous blocker:
+
+| attempt | got to | blocker |
+|---|---|---|
+| f0b | builds ✓ | wedged 2.16 h mid-`apt-get update` (log fresh, bytes frozen) — killed |
+| f0c | — | `apt-get update` exit 100 (Ubuntu archive) |
+| f0d | builds ✓, **`_preprocess_images` PASSED** on a real LIBERO batch | `KeyError: observation.language.tokens` on a raw `policy.forward` |
+| f0e | builds ✓ | **`no LIBERO-Spatial episodes matched (task naming drift)`** |
+
+Two of these are worth keeping rather than deleting.
+
+**f0d reproduced the N5a trap in my own code.** A raw `LeRobotDataset` batch has no
+`observation.language.tokens` — lerobot's *training preprocessor* adds it — so the manual
+`policy.forward(batch)` leg is exactly the hand-rolled obs→action path the N5a journal spent five
+rollouts proving is a dead end, sitting in front of the `lerobot-train` smoke that actually matters.
+That leg is now opt-in with the reason recorded inline. (The camera-layout fix *did* work: image
+preprocessing passed, which was the prior blocker.)
+
+**f0e hit a documented property of the substrate, not a bug.** `HuggingFaceVLA/libero` carries **no
+per-episode suite tag** — independently recorded in this lineage by CTRLIFACE ("firewall at
+rollout-suites (combined `HuggingFaceVLA/libero` has no per-episode suite tag)"). So §2.3's
+population, *LIBERO-Spatial*, **is not expressible as an episode restriction on the dataset the spec
+names**. That is a defect in the frozen estimand's substrate assumption, discovered by execution,
+and it is the honest stopping point: the fix is a dataset-selection decision (a suite-specific
+mirror, or an explicitly re-scoped population = the combined suite), not a patch to make tonight.
+
+Combined with the quota reality (32 vCPU G / 16 vCPU standard = four concurrent GPU jobs, all of
+which Arms 1–2 needed), the grid was never affordable regardless: **§12 designates Arm 3 the first
+cut when the cap binds, and it bound.**
 
 **Verdict language, and what it deliberately is not.** T12–T14 are **VOID-by-budget**.
 **P-A3-2 is NOT triggered** — nothing established that the harness cannot work; the arm ran out of

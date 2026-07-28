@@ -434,6 +434,13 @@ Arms 1–2 consumed the wall-clock. What F0 **did** establish, and bank for a su
   which is what the §2.3 estimand requires and what the original plan did not have.
 - **P-A3-2 is NOT triggered either**: nothing established that the harness cannot work. The cell
   stays **open**, not closed, and the successor starts from banked units rather than from scratch.
+- **A defect in the frozen estimand's substrate, found by execution.** §2.3 names the population
+  *LIBERO-Spatial*, but `HuggingFaceVLA/libero` carries **no per-episode suite tag** — independently
+  recorded in this lineage by CTRLIFACE — so that population is **not expressible as an episode
+  restriction on the dataset the spec names**. The successor must first make a dataset-selection
+  decision: a suite-specific mirror, or an explicitly re-scoped population (the combined suite).
+  Recorded rather than patched, because silently training on the combined suite would answer a
+  different question than the one that was frozen.
 
 ### What the program does NOT claim
 
