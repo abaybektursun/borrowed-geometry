@@ -148,12 +148,15 @@ def main():
         meta[row] = info
         print(f"[LTX] {row}: {json.dumps(info, default=str)[:220]}", flush=True)
         b = {}
+        banks[row] = b               # bound BEFORE the axes (fleet lesson): a crash mid-row keeps
+        _w()                         # whichever axes already finished
         if "mcq" in axes:
             mc = TE.mmlu_choice_logits(model, tok, device, n_per_subject=n_per)
             b["mcq"] = {"per_item": mc["per_item"], "hash": mc["per_item_hash"],
                         "acc_pct": mc["acc_pct"], "n": mc["n"]}
             _acc.setdefault("mmlu_mcq", {})[row] = mc["acc_pct"]
             print(f"[LTX] {row} MMLU-MCQ={mc['acc_pct']:.2f} (n={mc['n']})", flush=True)
+            _w()
         if "cloze" in axes:
             cz = TE.mmlu_cloze(model, tok, device, n_per_subject=n_per)
             b["cloze"] = {"logprobs": cz["cloze_logprobs"], "ntoks": cz["cloze_ntoks"],
@@ -161,6 +164,7 @@ def main():
                           "acc_pct": cz["acc_pct"], "n": cz["n"]}
             _acc.setdefault("mmlu_cloze", {})[row] = cz["acc_pct"]
             print(f"[LTX] {row} MMLU-CLOZE={cz['acc_pct']:.2f} (n={cz['n']})", flush=True)
+            _w()
         if "rfp" in axes:
             rc = RFP.passage_cloze(model, tok, device, rfp_items, rfp_ex)
             rm = RFP.passage_choice_logits(model, tok, device, rfp_items, rfp_ex)
@@ -171,12 +175,12 @@ def main():
             _acc.setdefault("rfp_cloze", {})[row] = rc["acc_pct"]
             _acc.setdefault("rfp_mcq", {})[row] = rm["acc_pct"]
             print(f"[LTX] {row} RFP cloze={rc['acc_pct']:.2f} mcq={rm['acc_pct']:.2f}", flush=True)
+            _w()
         if "ppl" in axes:
             pp = TE.clean_text_perplexity(model, tok, device, max_tokens=a.ppl_max_tokens)
             b["ppl"] = {"ppl": pp["ppl"], "n_tokens": pp.get("n_tokens")}
             _acc.setdefault("wikitext_ppl", {})[row] = pp["ppl"]
             print(f"[LTX] {row} wikitext ppl={pp['ppl']:.4f}", flush=True)
-        banks[row] = b
         del model
         torch.cuda.empty_cache()
         rep["elapsed_s"] = round(time.time() - t0, 1)
