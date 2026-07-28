@@ -50,13 +50,31 @@ def main():
     from infra.pg import plenum_core as PC
     from infra.pg import plenum_map as PM
 
-    banks, hashes = {}, {}
+    banks, hashes, gold = {}, {}, {}
     for f in a.fc:
         b = _load(f)
         for k, v in b.items():
             if k == "item_hashes":
-                hashes.update(v)
-            elif k != "gold_idx":
+                # Shards are only poolable if they drew the SAME items in the SAME order. The
+                # frozen sample + choice seed should guarantee it; asserting it means a shard that
+                # silently drew a different sample (a changed --n, a dataset revision) cannot be
+                # merged into one grid as though it were the same population.
+                for task, hs in v.items():
+                    if task in hashes:
+                        assert hashes[task] == hs, (
+                            f"{f}: shard item sample for {task!r} differs from an earlier shard "
+                            f"(n={len(hs)} vs {len(hashes[task])}, first diff at "
+                            f"{next((i for i, (x, y) in enumerate(zip(hashes[task], hs)) if x != y), 'len')}) "
+                            f"— these shards are not poolable")
+                    else:
+                        hashes[task] = hs
+            elif k == "gold_idx":
+                for task, g in v.items():
+                    if task in gold:
+                        assert gold[task] == g, f"{f}: gold indices for {task!r} differ across shards"
+                    else:
+                        gold[task] = g
+            else:
                 assert k not in banks, f"duplicate bank key {k} across shards"
                 banks[k] = v
     rep = {"object": "plenum_aggregate_v1", "half": a.half, "n_banks": len(banks),
