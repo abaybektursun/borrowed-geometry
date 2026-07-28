@@ -63,12 +63,25 @@ def main():
     ap.add_argument("--suite", default="libero_spatial")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--skip-pos-control", action="store_true")
+    ap.add_argument("--skip-egl", action="store_true",
+                    help="skip the apt/EGL install and the eval legs — EGL is needed only for "
+                         "LIBERO RENDERING, so the build + train-step + lerobot-train legs can be "
+                         "tested without depending on the Ubuntu archive (which returned exit 100 "
+                         "on two consecutive attempts, 2026-07-28)")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     units = [u.strip() for u in a.units.split(",") if u.strip()]
 
-    from infra.aws_pg.jobs.n5a_pi0_libero_eval import _install
-    _install()                                   # lerobot[libero,pi] + EGL + the LIBERO config seed
+    if a.skip_egl:
+        # pip only: lerobot[libero,pi] pulls the maintainer-pinned transformers and the π0 policies.
+        # No apt, no EGL, no LIBERO config seed — those matter only for rendering.
+        import subprocess as _sp
+        _sh([sys.executable, "-m", "pip", "install", "-q",
+             "lerobot[libero,pi] @ git+https://github.com/huggingface/lerobot.git"])
+        _sp.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True)
+    else:
+        from infra.aws_pg.jobs.n5a_pi0_libero_eval import _install
+        _install()                               # lerobot[libero,pi] + EGL + the LIBERO config seed
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
 
@@ -180,6 +193,15 @@ def main():
             if isinstance(j, dict):
                 agg[pathlib.Path(f).name] = j.get("aggregated", j)
         return {"jsons": found, "aggregated": agg}
+
+    if a.skip_egl:
+        rep["eval_legs"] = "SKIPPED — --skip-egl (rendering needs the apt/EGL stack)"
+        rep["f0_pass"] = "partial: build + train-step + lerobot-train CLI only"
+        rep["elapsed_s"] = round(time.time() - t0, 1)
+        _w()
+        print("LACUNA_A3_F0_PARTIAL_OK", json.dumps(
+            {u: res[u].get("train_step") for u in units}, default=str), flush=True)
+        return
 
     if not a.skip_pos_control:
         res["P3_positive_control"] = _eval("pos", POS_CONTROL, 3, "[0,1,2]")
