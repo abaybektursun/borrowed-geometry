@@ -32,8 +32,8 @@ PG1_REPO = "google/paligemma-3b-pt-224"
 # their S3 copies — §4). u3c is written by PLENUM's own co-training job.
 S3_UNITS = "s3://pg-lineage-769063704696/weights/lacuna_units"
 POLICY_UNITS = {"pi0": "hf:lerobot/pi0_base", "pi05": "hf:lerobot/pi05_base",
-                "u3": f"{S3_UNITS}/u3", "u4": f"{S3_UNITS}/u4",
-                "u3c": f"{S3_UNITS}/u3c"}
+                "u3": f"{S3_UNITS}/U3", "u4": f"{S3_UNITS}/U4",
+                "u3c": f"{S3_UNITS}/U3c"}
 # §4 key-count gate: an FT is a fine-tune of PG1, so its VLM key inventory must match PG1's exactly.
 # A repo that does not is NOT a member of the population and must fail loudly rather than be
 # quietly evaluated as if it were.

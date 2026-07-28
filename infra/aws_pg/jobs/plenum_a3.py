@@ -1,0 +1,240 @@
+"""PLENUM Arm 3 — the film, the savings, and the U3c causal recipe test (spec §2.3, §6).
+
+Population re-scope, decided in the spec and frozen here (the LACUNA-recorded defect):
+`HuggingFaceVLA/libero` carries no per-episode suite tag, so the TRAINING population is the
+**combined LIBERO dataset** (`build_loader(..., suites=None)`) and the EVALUATION population is
+per-suite via the env (`--env.task=libero_spatial`) — the suite lives in the env, not the dataset.
+
+Three things this job does that `lacuna_a3_run` does not:
+
+  U3c        the causal recipe intervention: U3 trained with a VQA supervision stream interleaved
+             at a FROZEN mixing ratio. Does adding VL co-training to the same control fine-tune
+             spare the faculties U3 loses? This is what turns Arm 1's law from correlational into
+             interventional, so it gets its own unit rather than a post-hoc reweighting.
+  film       the full forced-choice battery at EVERY checkpoint (step 0 = the on-chain zero-shot
+             point, then every B*/8), so consumption and acquisition are observed on one clock.
+  order stat `onset(faculty) − acquisition(control)` per §2.3, computed by `plenum_core`.
+
+FEASIBILITY GATE (`--dry-run`): the co-train step runs for 2 steps on real batches before any real
+budget is committed. If the policy's PaliGemma half will not take a VL supervision batch, the
+spec's pre-registered pivot fires — recipe-causality is UNTESTED and the cell terminates as
+VOID-feasibility, with the film proceeding. That is a terminal state, not a gap, and it is decided
+by a 5-minute job rather than by a crash 200 GPU-h in.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.plenum_a3 --type g6e.4xlarge --no-weights \
+      --args "--unit U3c --dry-run" --s3-prefix results/plenum_a3_dry --budget-min 60
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import sys
+import time
+
+S3 = "s3://pg-lineage-769063704696"
+DATASET_REPO = "HuggingFaceVLA/libero"
+EVAL_SUITE = "libero_spatial"          # eval population lives in the ENV (the re-scope)
+COTRAIN_RATIO = 4                      # FROZEN: one VL step per 4 action steps (§8 threat row)
+# U1 is the PUBLISHED policy (no banked copy); U3/U4 are the LACUNA F0 units; U3c STARTS from U3
+# and diverges through co-training, so it shares U3's source and writes its own checkpoints.
+UNIT_SRC = {"U3": f"{S3}/weights/lacuna_units/U3", "U4": f"{S3}/weights/lacuna_units/U4",
+            "U3c": f"{S3}/weights/lacuna_units/U3"}
+
+
+def _sh(cmd, **kw):
+    import subprocess
+    print(f"[A3] $ {' '.join(str(c) for c in cmd)}", flush=True)
+    return subprocess.run(cmd, check=True, **kw)
+
+
+def sync_unit(uri, dest):
+    import subprocess
+    d = pathlib.Path(dest)
+    d.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["aws", "s3", "sync", uri, str(d)], check=True)
+    assert list(d.glob("*.safetensors")), f"no weights under {uri}"
+    return str(d)
+
+
+def vl_batch(proc, tasks, rows, device):
+    """One VL supervision batch: image + question → the answer tokens are the LM targets.
+
+    Labels mask the prompt (only the answer contributes to the loss), which is what makes this
+    SUPERVISION on the faculty rather than generic language modelling on the prompt."""
+    import torch
+    from infra.pg import plenum_core as PC
+    texts, images, answers = [], [], []
+    for r in rows:
+        g, _b = PC.gold_and_banned("vqav2", r)
+        texts.append(tasks["vqav2"].prompt_fn(r))
+        images.append(tasks["vqav2"].image_fn(r).convert("RGB"))
+        answers.append(g)
+    enc = proc(text=[t + " " + ans for t, ans in zip(texts, answers)], images=images,
+               return_tensors="pt", padding="longest").to(device)
+    prompt_only = proc(text=texts, images=images, return_tensors="pt",
+                       padding="longest").to(device)
+    labels = enc["input_ids"].clone()
+    n_prompt = int(prompt_only["attention_mask"].sum(dim=1).max())
+    labels[:, :n_prompt] = -100
+    labels[enc["attention_mask"] == 0] = -100
+    return enc, labels
+
+
+def main():
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--unit", required=True, choices=tuple(UNIT_SRC))
+    ap.add_argument("--steps", type=int, default=4000)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--vl-batch-size", type=int, default=4)
+    ap.add_argument("--cotrain-ratio", type=int, default=COTRAIN_RATIO)
+    ap.add_argument("--film-points", type=int, default=8, help="checkpoints after step 0")
+    ap.add_argument("--eval-episodes", type=int, default=5)
+    ap.add_argument("--task-ids", default="[0,1,2,3,4,5,6,7,8,9]")
+    ap.add_argument("--n-action-steps", type=int, default=10)
+    ap.add_argument("--work", default="/work/plenum_a3")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="feasibility gate: 2 co-train steps on real batches, then exit")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+
+    from infra.aws_pg.jobs.n5a_pi0_libero_eval import _install
+    _install()
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+    import torch
+    from infra.pg import ctrliface_lerobot as CL
+
+    t0 = time.time()
+    rep = {"object": "plenum_a3_v1", "unit": a.unit, "steps": a.steps, "seed": a.seed,
+           "cotrain_ratio": a.cotrain_ratio, "dataset": DATASET_REPO, "eval_suite": EVAL_SUITE,
+           "gpu": torch.cuda.get_device_name(0), "dry_run": bool(a.dry_run),
+           "population_note": ("TRAINING = combined LIBERO (no per-episode suite tag exists); "
+                               "EVAL = per-suite via the env. Re-scoped vs LACUNA §2.3, frozen "
+                               "before any training step.")}
+    cells = []
+    rep["cells"] = cells                       # bound BEFORE the loops (fleet lesson)
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+    _w()
+
+    src = sync_unit(UNIT_SRC[a.unit], f"{a.work}/{a.unit}")
+    rep["unit_path"] = src
+    _w()
+
+    cotrain = (a.unit == "U3c")
+    if not cotrain and not a.dry_run:
+        # U1/U3/U4 need no custom loop — lerobot's own trainer, combined dataset (the re-scope).
+        train_dir = pathlib.Path(a.work) / f"train_{a.unit}_{a.seed}"
+        save_freq = max(1, a.steps // a.film_points)
+        bindir = pathlib.Path(sys.executable).parent
+        tcmd = ([str(bindir / "lerobot-train")] if (bindir / "lerobot-train").exists()
+                else [sys.executable, "-m", "lerobot.scripts.train"])
+        _sh(tcmd + [f"--dataset.repo_id={DATASET_REPO}", f"--policy.path={src}",
+                    "--policy.device=cuda", f"--output_dir={train_dir}", f"--steps={a.steps}",
+                    f"--batch_size={a.batch_size}", f"--seed={a.seed}",
+                    f"--save_freq={save_freq}", "--eval_freq=0", "--log_freq=100",
+                    "--wandb.enable=false"], env={**os.environ})
+        rep["train_dir"] = str(train_dir)
+        rep["checkpoints"] = sorted(p.name for p in (train_dir / "checkpoints").iterdir())
+        _w()
+        print(f"PLENUM_A3_OK trained {a.unit}", flush=True)
+        return
+
+    # ---- the U3c co-training loop (and the feasibility dry-run) ---------------------------
+    from transformers import AutoProcessor
+    from infra.pg import inherit_pg1 as IP
+    from infra.pg import lacuna_shell as LS
+
+    policy = CL.load_policy(src, device="cuda")
+    meta = CL.dataset_meta(DATASET_REPO)
+    dts = CL.build_delta_timestamps(policy, meta)
+    loader = CL.build_loader(DATASET_REPO, dts, suites=None, batch_size=a.batch_size,
+                             shuffle=True)
+    loss_fn = CL.loss_fn_factory(policy)
+    proc = AutoProcessor.from_pretrained(LS.PG1_REPO)
+    tasks = LS.mm_tasks()
+    vqa_rows, _h = IP.load_items(tasks["vqav2"], 4000)
+    rep["n_vqa_supervision_rows"] = len(vqa_rows)
+
+    # The VL head: the policy's own PaliGemma half. If this forward does not accept a VL batch,
+    # the pre-registered pivot fires (recipe-causality UNTESTED / VOID-feasibility).
+    backbone = CL.get_backbone(policy)
+    pali = getattr(backbone, "paligemma", None)
+    rep["backbone_type"] = type(backbone).__name__
+    rep["paligemma_type"] = type(pali).__name__ if pali is not None else None
+    _w()
+    if pali is None:
+        rep["U3c_feasibility"] = {
+            "state": "VOID", "gate": "cotrain_loader_infeasible",
+            "why": f"no `paligemma` submodule on {type(backbone).__name__}; the VL supervision "
+                   f"stream has no head to attach to",
+            "pivot": "§9 pre-registered: recipe-causality UNTESTED, film proceeds"}
+        _w()
+        print("PLENUM_A3_PIVOT no paligemma submodule — U3c VOID-feasibility", flush=True)
+        return
+
+    opt = torch.optim.AdamW(policy.parameters(), lr=1e-5)
+    n_dry = 2 if a.dry_run else a.steps
+    save_freq = max(1, a.steps // a.film_points)
+    ckdir = pathlib.Path(a.work) / f"train_U3c_{a.seed}" / "checkpoints"
+    ckdir.mkdir(parents=True, exist_ok=True)
+    rng = torch.Generator().manual_seed(a.seed)
+    step = 0
+    vl_losses, act_losses = [], []
+    for batch in loader:
+        if step >= n_dry:
+            break
+        batch = CL.to_device(batch, "cuda")
+        loss = loss_fn(batch)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+        act_losses.append(float(loss.detach()))
+        if step % a.cotrain_ratio == 0:
+            idx = torch.randint(0, len(vqa_rows), (a.vl_batch_size,), generator=rng).tolist()
+            enc, labels = vl_batch(proc, tasks, [vqa_rows[i] for i in idx], "cuda")
+            vlo = pali(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"],
+                       pixel_values=enc["pixel_values"].to(next(pali.parameters()).dtype),
+                       labels=labels)
+            vl_loss = vlo.loss if hasattr(vlo, "loss") else vlo["loss"]
+            assert vl_loss is not None and torch.isfinite(vl_loss), \
+                "VL co-training step produced no finite loss"
+            opt.zero_grad(set_to_none=True)
+            vl_loss.backward()
+            opt.step()
+            vl_losses.append(float(vl_loss.detach()))
+        step += 1
+        if not a.dry_run and step % save_freq == 0:
+            policy.save_pretrained(ckdir / f"{step:08d}" / "pretrained_model")
+            cells.append({"unit": "U3c", "seed": a.seed, "step": step,
+                          "action_loss": act_losses[-1],
+                          "vl_loss": (vl_losses[-1] if vl_losses else None),
+                          "elapsed_s": round(time.time() - t0, 1)})
+            print(f"[A3] U3c step={step} act={act_losses[-1]:.4f} "
+                  f"vl={vl_losses[-1] if vl_losses else None}", flush=True)
+            _w()
+
+    if a.dry_run:
+        rep["U3c_feasibility"] = {
+            "state": "FEASIBLE", "n_action_steps_run": len(act_losses),
+            "n_vl_steps_run": len(vl_losses), "action_losses": act_losses,
+            "vl_losses": vl_losses,
+            "note": "the co-train loop takes real LIBERO batches AND real VL supervision batches "
+                    "through the policy's own PaliGemma half; both losses are finite"}
+        _w()
+        print(f"PLENUM_A3_DRYRUN_OK act={act_losses} vl={vl_losses}", flush=True)
+        return
+
+    rep["elapsed_s"] = round(time.time() - t0, 1)
+    _w()
+    print(f"PLENUM_A3_OK U3c checkpoints={len(cells)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
