@@ -449,6 +449,57 @@ S itself is unchanged; this is a flag, not a rule swap.
 The forced-choice readout remains worth running: it is now the instrument that can say whether π0
 retains anything **below** the generation threshold, with π0.5 serving as its positive control.
 
+### The forced-choice readout pays for itself: π0's image path is WORSE than useless
+
+`results/lacuna_mmcloze`, n = 1500, chance = 0.25.
+
+| row | real | gray | Δ_perception |
+|---|---|---|---|
+| PG1 | 0.7747 | 0.7107 | +0.0640 |
+| matched-random-ΔW (FLOOR) | 0.2220 | 0.1900 | +0.0320 |
+| **π0** | 0.3047 | **0.4087** | **−0.1040** |
+
+Three things the generation readout could not say:
+
+1. **The floor is at chance** (0.222 / 0.190 vs 0.25) — so on this readout the floor is a genuine,
+   non-degenerate reference, unlike the zero-variance generation floor.
+2. **π0 is ABOVE generic damage.** With a gray image it scores 0.409 against the matched-ΔW floor's
+   0.190. Something in π0 survives that a Frobenius-matched random perturbation of the same
+   magnitude destroys — the language prior is partially intact even though free generation is
+   rare-token gibberish. "π0 ≈ generic damage" is false.
+3. **π0's Δ_perception is NEGATIVE (−0.104).** The real image makes π0 *worse* than a blank one.
+   This is not "the image path is dead" (that reads Δ ≈ 0, as generation did); it is an image
+   pathway that actively injects noise into a partially-working language prior. The frozen readout
+   scored both conditions at 0.0 and was structurally incapable of distinguishing these.
+
+### π0.5's preservation is FACULTY-SELECTIVE, in a clean ordering
+
+| task | PG1 ceiling | π0.5 real | π0.5 gray | % of ceiling |
+|---|---|---|---|---|
+| VQAv2 (soft acc) | 0.5208 | **0.6958** | 0.2256 | **134%** |
+| TextVQA (ANLS) | 0.1673 | 0.1349 | 0.0684 | 81% |
+| COCO-CIDEr | 0.2671 | 0.0210 | 0.0007 | 7.9% |
+| RefCOCO (acc@.5) | 0.2527 | **0.0** | 0.0 | **0%** |
+
+Question-answering is **retained and improved**; captioning is **mostly lost**; referring-expression
+localization is **entirely lost**. This ordering tracks the shape of π0.5's co-training data rather
+than "multimodal capability" as a single thing — VQA-style supervision is in the recipe, caption
+generation is not, and `<loc>`-token localization is neither in the recipe nor expressible if the
+output distribution has moved off those tokens. Neither H_selective nor H_uniform, as posed,
+describes this: the unit that survives or dies is the **faculty**, not the modality.
+
+This is also the vindication of the pre-freeze battery widening (amendment 2026-07-27-b, TextVQA +
+RefCOCO added because "OCR and spatial-grounding faculties were unrepresented"). On the original
+{VQAv2, COCO} pair the result would have read as a flat contradiction — one task up, one task down —
+instead of a monotone faculty ordering across four.
+
+**Threat to the reuse reading, disclosed:** π0.5's web/VL co-training corpus is not public, so
+**VQAv2 contamination cannot be excluded** and would inflate the 0.696. The gray-image control
+bounds the pure-prior part (0.226), so the score is demonstrably image-dependent and not
+question→answer memorisation alone; but image+question memorisation is not excluded by any
+measurement here. Any practical "reuse π0.5's backbone as a VQA model" claim has to carry this
+caveat until it is tested on a benchmark postdating the checkpoint.
+
 **Disclosure — the null band is zero-width on the generation readout.** The matched-random-ΔW floor
 (R6) scores **exactly 0.0** on every generation task (VQAv2, COCO-CIDEr, TextVQA, and RefCOCO). A
 floor with no variance produces a split-half band of zero width, so θ_null = 0.0 and
