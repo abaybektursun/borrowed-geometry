@@ -142,6 +142,30 @@ anti-diagonal would have been written up.
 fit will be reported per readout, and a ΔLOO computed on generation alone will carry this
 format-specialization caveat explicitly.
 
+### 4.1c Census (24/24 units) — the spectral band is withdrawn under N2
+
+The weight/geometry census is **complete** over the roster. Its headline is a withdrawal, not a
+finding. Over all **3024** LM matrices (24 units × 126):
+
+| | below the Frobenius-matched Gaussian band |
+|---|---|
+| ΔW (the update) | 3024 / 3024 — **100.0%** |
+| **BASE matrix (PG1 itself)** | 2928 / 3024 — **96.8%** |
+
+Nearly every *base* matrix is also below the band, so "the update is below the random band" is a
+fact about **trained matrices** — which are spectrally concentrated where a same-shape Gaussian is
+not — and not about fine-tuning. §5 N2 pre-registered this response verbatim (*a band the BASE
+matrices also fail is withdrawn, census only*), so **the band is withdrawn and no low-rank claim is
+made from it.** This reproduces the LACUNA 2c lesson at 24× the scale, and it is the control
+working exactly as intended: 100% on the update is precisely the kind of clean number that reads as
+a result.
+
+The census's usable output is the law's ‖ΔW‖ predictor, which spans **77.8×** across the roster
+(`ft-rsvqa-lr` 0.00208 → `ft-scicap` 0.16182, median 0.00732) — a strong competitor, which makes
+ΔLOO(membership | ‖ΔW‖) a demanding test rather than a formality.
+
+*Source: `results/plenum_census3`. Census cells are EXPLORATORY (§7) and never enter a BH family.*
+
 ### 4.2 Arm 2 — the feature layer
 
 *pending*
