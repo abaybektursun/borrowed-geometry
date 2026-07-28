@@ -161,3 +161,51 @@ spanning the ‖ΔW‖ range if budget allows — with the subset named, not sil
 If the grid comes back with nearly every FT cell at `retained`, that is the signature of the floor
 being too low rather than of universal preservation, and it will be reported as an instrument
 limit — not as a finding.
+
+## 2026-07-28 — the fix that was worse than the bug
+
+`fc_prompt` v1 (strip the prompt's trailing newline) made the RefCOCO framing assertion pass. It
+also made the readout meaningless: **`PG1 | refcoco | real = 0.2593`** against a chance floor of
+**0.25**, and `gray = 0.2467`. PG1 localizes well; a ceiling at chance is not a fact about PG1, it
+is a fact about the instrument. That newline is PaliGemma's prompt/answer separator, so stripping
+it asks the model to continue `detect the man <loc…>` in a format it has never seen.
+
+This is the more dangerous failure mode of the two. The crash announced itself in 226 seconds. The
+"fix" would have produced a full grid of numbers, every RefCOCO cell at chance, and a tidy story —
+*grounding is uniformly consumed by every fine-tune* — that was entirely an artifact. It would have
+been consistent with H_fragility (grounding fragile everywhere) and would have looked like a
+finding.
+
+**What made it visible:** the CEILING row. `pg1` is in the grid precisely so that the top of the
+band is measured rather than assumed, and a ceiling sitting on the floor is a signal no amount of
+downstream statistics could have produced on its own. That is the argument for keeping band rows in
+the map even though their S is definitional.
+
+**The real fix** is in the continuation extraction, not the prompt. `score_item_fc` takes
+`cont = full[lcp : −trailing]`, which is *exactly* what `score_item` computes whenever its `lcs`
+equals `trailing` — so VQAv2 and TextVQA agree token-for-token and **P1 keeps checking the code
+actually in use**. It simply never requires a shared SUFFIX, which is what the merged newlines
+destroyed. Prompts stay native for all four tasks. For a newline-terminated prompt the continuation
+now legitimately begins with the separator token; that token follows an identical prefix in all four
+candidates, so it adds the same constant to each sum and cannot move the argmax.
+
+A G0 data check now proves the equivalence on real processor output and asserts that BOTH regimes
+actually occur — the agreement path and the newline-collision path. A check that covered only the
+first would have blessed v1.
+
+## 2026-07-28 — Arm 3: a pivot that fired for the wrong reason
+
+The U3c feasibility gate returned `VOID / cotrain_loader_infeasible`. It was wrong. My code did
+`getattr(CL.get_backbone(policy), "paligemma", None)`, but `get_backbone` returns a **3-tuple**
+`(module, layers, d)` whose module is the `language_model` deep inside — so the attribute lookup
+could only ever be `None`.
+
+Worth stating plainly: this would have recorded "recipe-causality UNTESTED" as a **terminal state**
+on the map, on the strength of my misreading a return type. A pre-registered pivot is supposed to
+absorb a genuine infeasibility; used carelessly it is a way to mark a cell done without measuring
+it, which is exactly how a "completed map" becomes dishonest. The gate now navigates to
+`model.paligemma_with_expert.paligemma` explicitly and asserts that path against the house
+`BACKBONE_PATH`, so a future refactor fails loud instead of silently voiding an arm.
+
+Also corrected: `CL.load_policy` hardcodes `PI05Policy`, but U3/U3c are PI0-architecture
+checkpoints; the loader now instantiates the class the checkpoint's own `config.json` names.
