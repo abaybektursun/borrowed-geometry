@@ -125,6 +125,22 @@ def main():
                                     "pointer": a.pointer}
     rep["cells"] = cells_out
 
+    # ---- the MDE (§3.1): the 2×2 cross-survival pattern, classified mechanically -------------
+    MDE_UNITS = ("ft-vqav2", "ft-refcoco-seg")
+    MDE_FACS = ("vqa", "grounding")
+    grid = {(c["unit"], c["faculty"]): c["S"] for c in cells_out
+            if c["unit"] in MDE_UNITS and c["faculty"] in MDE_FACS}
+    if len(grid) == 4:
+        rep["MDE"] = PC.mde_pattern(grid)
+        rep["MDE"]["grid_S"] = {f"{u}|{f}": v for (u, f), v in sorted(grid.items())}
+        rep["MDE"]["labels"] = {f"{c['unit']}|{c['faculty']}": c["label"] for c in cells_out
+                                if c["unit"] in MDE_UNITS and c["faculty"] in MDE_FACS}
+        rep["MDE"]["registered_prediction"] = "anti_diagonal (H_recipe) — journalled pre-unblind"
+        rep["MDE"]["prediction_hit"] = bool(rep["MDE"]["pattern"] == "anti_diagonal")
+    elif grid:
+        rep["MDE"] = {"incomplete": True, "n_cells": len(grid),
+                      "note": "the 2×2 is not complete; no pattern is claimed"}
+
     # ---- the law (§2.1, §6): ΔLOO over the 26 hop-children only -----------------------------
     if a.census and a.predictions:
         cen = _load(a.census)
