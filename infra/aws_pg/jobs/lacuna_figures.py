@@ -257,8 +257,13 @@ def fig_lm_census(byte_m, geom_m, out, prov):
         Ls = sorted(pl, key=int)
         xs = [int(L) for L in Ls]
         axes[2].plot(xs, [pl[L]["overlap"] for L in Ls], "o-", ms=3, color=C_REAL, label="base↔PG1")
-        axes[2].plot(xs, [pl[L]["ceiling"] for L in Ls], "^--", ms=3, color=C_CEIL,
-                     label="CEILING (base split-half)")
+        # v2 of the 2d job renamed `ceiling` → `ceiling_base` (it also banks PG1's own
+        # self-overlap as a second, independent ceiling); accept either spelling.
+        _ceil = [pl[L].get("ceiling_base", pl[L].get("ceiling")) for L in Ls]
+        axes[2].plot(xs, _ceil, "^--", ms=3, color=C_CEIL, label="CEILING (base split-half)")
+        if all("ceiling_pg1" in pl[L] for L in Ls):
+            axes[2].plot(xs, [pl[L]["ceiling_pg1"] for L in Ls], "^:", ms=2, color="#666",
+                         label="2nd ceiling (PG1 self-overlap)")
         axes[2].plot(xs, [pl[L]["floor"] for L in Ls], "v:", ms=3, color=C_FLOOR,
                      label="FLOOR (window-permuted)")
         pooled = geom_m.get("pooled", {})
