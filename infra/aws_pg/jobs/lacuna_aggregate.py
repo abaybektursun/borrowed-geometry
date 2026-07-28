@@ -275,9 +275,16 @@ def main():
             if corpus and corpus_todo and hb["G3_power"]["passes"]:
                 sc = cider_S_multi(corpus_todo, cf, cc, [str(k) for k in keys],
                                    n_boot=a.cider_boot, seed=13)
+                # The corpus FLOOR is exactly 0 CIDEr, so its null band is zero-width for the
+                # same reason the per-item bands are — θ_null = 0. Computing `p_above_band` here
+                # is what lets the corpus tests enter the BH family at all; without it T4/T5 were
+                # VOID purely because the corpus branch never produced a p, not because any gate
+                # had failed.
+                hb["theta_null_corpus"] = 0.0
                 for row, s in sc.items():
                     hb["rows"][row]["S"] = {k: v for k, v in s.items() if k != "draws"}
                     hb["rows"][row]["S_draws_n"] = len(s["draws"])
+                    hb["rows"][row]["p_above_band"] = LC.p_above_band(s["draws"], 0.0)
             # labels (only after G3; G1/G2/G4 are job-level and checked above)
             if not corpus and hb["G3_power"]["passes"] and not hb["theta_null"]["saturated"]:
                 for row, e in hb["rows"].items():
