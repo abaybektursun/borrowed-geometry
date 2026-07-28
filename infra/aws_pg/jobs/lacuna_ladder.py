@@ -35,6 +35,11 @@ ALL_ROWS = ("gemma2b_qonly", "stitch0_s1", "stitch0_s2", "pg1", "pi0", "pi05",
 # Rows whose purpose is the interface control only — VQAv2 alone (spec §5 own-vs-base-embed analogue).
 CONTROL_ROWS = {"pi0_pg1embed", "pi05_pg1embed"}
 PPL_ANCHOR = 22.42583          # invcore-FUNC reference; recomputed on every load, never quoted onward
+# Rows grouped so each policy's checkpoint is fetched ONCE and freed before the next (the cache
+# holds one). `--rows all` expands to this order.
+ROW_GROUPS = ("pg1", "matched_dw", "pi0", "pi0_pg1embed", "rand_dec",
+              "matched_dw_pi05", "pi05", "pi05_pg1embed",
+              "stitch0_s1", "stitch0_s2", "gemma2b_qonly")
 
 
 def main():
@@ -55,7 +60,8 @@ def main():
                     help="only for a rows=gemma2b_qonly shard (no PG1 shell is loaded there)")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    rows = [r.strip() for r in a.rows.split(",") if r.strip()]
+    rows = (list(ROW_GROUPS) if a.rows.strip() == "all"
+            else [r.strip() for r in a.rows.split(",") if r.strip()])
     tasks_want = [t.strip() for t in a.tasks.split(",") if t.strip()]
     conds = [c.strip() for c in a.conditions.split(",") if c.strip()]
     assert all(r in ALL_ROWS for r in rows), f"unknown row in {rows}"
@@ -129,11 +135,17 @@ def main():
             f"G2 FAIL: base ppl {val} ≠ anchor {PPL_ANCHOR} — the shell is not the frozen instrument"
     _w()
 
-    # policy weights are loaded ONCE and reused by the own-embed + pg1-embed rows
+    # Policy weights are ~13 GB in fp32 each, so the cache holds AT MOST ONE at a time and the
+    # caller is expected to group a policy's rows together (see ROW_GROUPS). Holding both π0 and
+    # π0.5 alongside the PG1 CPU snapshot would need ~33 GB of host RAM and OOMs a 2xlarge.
     pol_cache = {}
 
     def _policy(nm):
         if nm not in pol_cache:
+            for old in list(pol_cache):
+                del pol_cache[old]
+            import gc
+            gc.collect()
             sd, sha = LS.policy_full_sd(nm)
             pol_cache[nm] = (sd, sha)
             print(f"[LAC] fetched {nm} @{sha} ({len(sd)} tensors)", flush=True)
