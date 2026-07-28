@@ -11,6 +11,15 @@ Spec: [`2026-07-27_lacuna_program_spec.md`](2026-07-27_lacuna_program_spec.md) �
 on `science/lacuna` @ `c97f7b2`, tag `lacuna-freeze-program-2026-07-28`.
 Journal: [`2026-07-28_lacuna_journal.md`](2026-07-28_lacuna_journal.md).
 
+**Artifacts** (S3 `s3://pg-lineage-769063704696/results/`): `lacuna_agg_final` (the analysis every
+number here comes from) · `lacuna_ladder_ref` + `lacuna_ladder_pol` (the mm ladder, both L40S) ·
+`lacuna_text_{a,b,c,d}` (the text ladder, all A10G) · `lacuna_mmcloze` (forced-choice, post-hoc) ·
+`lacuna_a2_merged` (census 2a/2b/2c+control/2e/2f) · `lacuna_a2_geom2` (2d v2) ·
+`lacuna_preflight` (gates + controls) · `lacuna_offline` (G0) · `lacuna_a3_f0b` (Arm-3 F0) ·
+`lacuna_figs2` (F1–F4). Arm-3 units: `s3://…/weights/lacuna_units/{U3,U4}`.
+Figures F1–F4 are PNG+PDF under `lacuna_figs2/out/`; **F5 is absent by construction** — Arm 3 has no
+cells to plot.
+
 ---
 
 ## 1. The question
