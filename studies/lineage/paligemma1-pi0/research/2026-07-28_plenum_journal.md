@@ -481,3 +481,36 @@ roster's rule — which is precisely the risk of adjudicating a law on two hand-
 reason the spec fans the same instrument over all 26. Whether that impression survives S-scaling
 against the real band, and whether forced choice narrows the gap for the specialists the way it did
 for `ft-refcoco-seg` on VQA (0.0000 → 0.5600), are both open and measured, not argued.
+
+## 2026-07-28 — shard C (48/48): an H_magnitude-shaped signal, registered before the law fit
+
+| unit | vqav2 | textvqa | refcoco | coco | ‖ΔW‖_LM |
+|---|---|---|---|---|---|
+| ft-rsvqa-hr | 0.4147 | 0.0844 | 0.2663 | 0.1644 | 0.00479 |
+| ft-rsvqa-lr | 0.5250 | 0.1976 | 0.2461 | 0.2346 | **0.00208** (roster min) |
+| **ft-scicap** | **0.1503** | **0.0942** | **0.0000** | **0.0274** | **0.16182** (roster max) |
+| ft-science-qa | 0.5836 | 0.2108 | 0.2587 | 0.2629 | 0.00509 |
+| ft-screen2words | 0.5761 | 0.3060 | 0.0000 | 0.3281 | 0.01046 |
+| ft-stvqa | 0.5979 | **0.6752** | 0.2739 | 0.3014 | 0.00815 |
+
+Registering an observation that runs AGAINST my own registered hypothesis, before the fit that will
+adjudicate it: **the two largest-‖ΔW‖ units on the roster are the two most broadly degraded.**
+`ft-scicap` (‖ΔW‖ 0.16182, the maximum, 78× the minimum) is the worst unit seen so far on every
+faculty including its own; `ft-refcoco-seg` (0.07449, the runner-up) is 0.0000 on three of four.
+Meanwhile `ft-rsvqa-lr` at the roster minimum retains 0.525 VQA.
+
+That is the shape **H_magnitude** predicts — survival monotone in update size, faculty-independent —
+and it is not what H_recipe predicts. It is also exactly the confound the law fit exists to resolve,
+because the two readings are entangled here: `ft-scicap` and `ft-refcoco-seg` are also the most
+format-shifting recipes (figure-captioning and segmentation), so a generation readout will punish
+them twice over. ΔLOO(membership | ‖ΔW‖, similarity) is the pre-registered instrument for exactly
+this separation and it has not been run.
+
+Two consistency notes in the other direction, so the anecdote is not one-sided: `ft-stvqa` posts
+the highest TextVQA on the roster so far (0.6752) and scene-text VQA *is* its recipe; `ft-science-qa`
+and the two `rsvqa` units hold VQA at 0.41–0.58 with small updates. Recipe-consistent and
+magnitude-consistent evidence are both present in the same six units, which is why neither is
+claimed here.
+
+Recorded now rather than after the fit, so that "I expected H_recipe and the data leaned
+H_magnitude" is on the record with a timestamp before the number that decides it.
