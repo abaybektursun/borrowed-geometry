@@ -1,0 +1,437 @@
+"""PLENUM G0 — the offline gate: weight-free dry-runs of every NEW logic path (spec §9 step 2).
+
+`feedback_offline_gate_before_gpu`: the full decision surface runs on the control plane, on real
+logic and synthetic data, BEFORE a GPU minute is spent. LACUNA's own G0 found a frozen label rule
+that could not fire (AMENDMENT-5); this gate exists to find PLENUM's equivalent.
+
+Every check below names the observation that makes it report FAILURE (`feedback_signals_that_cannot_fail`),
+and the law's instrument gets BOTH directions: a PLANTED predictor it must recover, and a RANDOM
+predictor it must NOT fire on. A gate that can only pass is not a gate.
+
+    python -m infra.aws_pg.jobs.plenum_offline --out /tmp/plenum_offline
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+
+CHECKS = []
+
+
+def check(name):
+    def deco(fn):
+        CHECKS.append((name, fn))
+        return fn
+    return deco
+
+
+# ===========================================================================
+# 1. The MAP — the terminal-state predicate and the frozen impossible enumeration.
+# ===========================================================================
+@check("map/cell_algebra")
+def _map_algebra():
+    from infra.pg import plenum_map as PM
+    cells = PM.all_cells()
+    units, probes = PM.units(), PM.probes()
+    assert len(cells) == len(units) * len(probes), "the map is not a full cross product"
+    states = {c["frozen_state"] for c in cells}
+    assert states <= {"impossible", "rule_selected_out", "expected"}, states
+    n_exp = sum(1 for c in cells if c["frozen_state"] == "expected")
+    assert n_exp > 0, "nothing to measure"
+    # every non-expected cell carries a REASON — an unexplained terminal state is a gap in disguise
+    for c in cells:
+        if c["frozen_state"] != "expected":
+            assert c["reason"], f"{c['cell']}: {c['frozen_state']} without a reason"
+    return {"n_cells": len(cells), "n_units": len(units), "n_probes": len(probes),
+            "n_expected": n_exp,
+            "n_impossible": sum(1 for c in cells if c["frozen_state"] == "impossible"),
+            "n_rule_out": sum(1 for c in cells if c["frozen_state"] == "rule_selected_out")}
+
+
+@check("map/structural_impossibility")
+def _map_impossible():
+    """The known structural facts must land as `impossible`, and the ones that are NOT structural
+    must not. Both directions — a rule that calls everything impossible would 'complete' the map
+    trivially."""
+    from infra.pg import plenum_map as PM
+    idx = {c["cell"]: c for c in PM.all_cells()}
+    must_be_impossible = [
+        "gemma-2b|behavior/vqa/forced_choice",      # no vision tower
+        "gemma-2b|weights/vision/bytes",
+        "gemma-2b|weights/projector/bytes",
+        "pg1|behavior/control/task_native",         # no action expert
+        "ft-vqav2|weights/expert/bytes",
+    ]
+    must_be_possible = [
+        "gemma-2b|behavior/text_recall/mcq",        # a text model HAS text faculties
+        "gemma-2b|behavior/text_ppl/ppl",
+        "ft-vqav2|behavior/grounding/forced_choice",  # the cross-survival cell — must be MEASURED
+        "ft-refcoco-seg|behavior/vqa/forced_choice",
+        "pi05|behavior/control/task_native",
+        "pi0|weights/expert/bytes",
+    ]
+    for c in must_be_impossible:
+        assert idx[c]["frozen_state"] == "impossible", f"{c} should be structurally impossible"
+    for c in must_be_possible:
+        assert idx[c]["frozen_state"] == "expected", \
+            f"{c} must be MEASURED, not {idx[c]['frozen_state']} ({idx[c]['reason']})"
+    return {"checked_impossible": len(must_be_impossible), "checked_possible": len(must_be_possible)}
+
+
+@check("map/pending_is_real")
+def _map_pending():
+    """`pending=0` must be reachable AND must actually fire when a cell is missing or malformed."""
+    from infra.pg import plenum_map as PM
+    cells = PM.all_cells()
+    expected = [c for c in cells if c["frozen_state"] == "expected"]
+    full = {c["cell"]: {"verdict": "measured-ok", "scope": "dry-run", "pointer": "s3://x"}
+            for c in expected}
+    counts, pending = PM.render_counts(cells, full)
+    assert counts["pending"] == 0, f"a complete registry must give pending=0, got {counts['pending']}"
+    # drop one -> pending must be 1
+    partial = dict(full)
+    partial.pop(expected[0]["cell"])
+    counts2, pending2 = PM.render_counts(cells, partial)
+    assert counts2["pending"] == 1 and pending2 == [expected[0]["cell"]], \
+        "a missing cell did not register as pending — the completion predicate cannot fail"
+    # a record missing its pointer is NOT terminal (the no-snapshot rule has teeth)
+    partial2 = dict(full)
+    partial2[expected[0]["cell"]] = {"verdict": "x", "scope": "y"}
+    assert PM.render_counts(cells, partial2)[0]["pending"] == 1, \
+        "a record without an artifact pointer was accepted as measured"
+    # a VOID with a named gate IS terminal; without one it is not
+    v_ok = dict(full)
+    v_ok[expected[0]["cell"]] = {"state": "VOID", "gate": "G_identity"}
+    assert PM.render_counts(cells, v_ok)[0]["pending"] == 0, "a gated VOID must be terminal"
+    return {"n_expected": len(expected)}
+
+
+@check("map/verdicts_carry_no_numbers")
+def _map_no_numbers():
+    """§10: MAP cells are verdict+scope+pointer, never numbers. The renderer must REJECT a numeric
+    verdict — this is the mechanical form of the no-snapshot rule."""
+    import importlib
+    R = importlib.import_module("scripts.plenum_map_render")
+    R.check_records({"a|b": {"verdict": "consumed", "scope": "fc", "pointer": "s3://x"}})
+    for bad in ({"a|b": {"verdict": "S=0.42", "scope": "fc", "pointer": "s3://x"}},
+                {"a|b": {"verdict": "consumed", "scope": "fc"}},
+                {"a|b": {"state": "VOID"}}):
+        raised = False
+        try:
+            R.check_records(bad)
+        except AssertionError:
+            raised = True
+        assert raised, f"renderer accepted a malformed record: {bad}"
+    return {"rejected_forms": 3}
+
+
+# ===========================================================================
+# 2. Label rules — REPLAY the LACUNA known events (spec §9 step 2, §14 principle 13).
+# ===========================================================================
+@check("labels/replay_lacuna_known_events")
+def _labels_replay():
+    """The frozen v2 label rules must reproduce LACUNA's own adjudicated cases, including the
+    S>ceiling case that the `exceeds_ceiling` disclosure exists for."""
+    from infra.pg import lacuna_core as LC
+    n = 400
+    theta = 0.12
+    out = {}
+    # (a) a row AT the floor must emit `consumed` — the event AMENDMENT-5 was written for
+    at_floor = LC.label_row({"S_point": 0.05, "S_lo95": 0.00, "S_hi95": 0.20,
+                             "raw_excess_over_ceiling": -0.4}, theta)
+    assert at_floor["label"] == "consumed", at_floor
+    # (b) a row at the ceiling must emit `retained`
+    at_ceil = LC.label_row({"S_point": 0.95, "S_lo95": 0.88, "S_hi95": 1.00,
+                            "raw_excess_over_ceiling": -0.01}, theta)
+    assert at_ceil["label"] == "retained", at_ceil
+    # (c) a row inside the band but with a CI that cannot exclude retention is `partial`+underpowered
+    weak = LC.label_row({"S_point": 0.10, "S_lo95": 0.00, "S_hi95": 0.72,
+                         "raw_excess_over_ceiling": -0.2}, theta)
+    assert weak["label"] == "partial" and weak["underpowered"], weak
+    # (d) the S>CEILING case (LACUNA R5 VQAv2): S clamps at 1.0 and the excess must be DISCLOSED
+    over = LC.label_row({"S_point": 1.0, "S_lo95": 0.90, "S_hi95": 1.0,
+                         "raw_excess_over_ceiling": +0.08}, theta)
+    assert over["label"] == "retained" and over["exceeds_ceiling"], over
+    out["cases"] = {"at_floor": at_floor["label"], "at_ceiling": at_ceil["label"],
+                    "underpowered": weak["label"], "exceeds_ceiling": over["exceeds_ceiling"]}
+    # (e) the null band must SATURATE when the floor and ceiling are indistinguishable — the VOID
+    # branch that keeps `consumed` from becoming unfailable
+    import numpy as np
+    rng = np.random.default_rng(0)
+    same = rng.random(n)
+    sat = LC.theta_null(same, same.copy(), n_boot=500)
+    assert sat["saturated"], "a degenerate floor/ceiling pair did not saturate the null band"
+    good = LC.theta_null(rng.random(n) * 0.2, rng.random(n) * 0.2 + 0.8, n_boot=500)
+    assert not good["saturated"], "a healthy band was wrongly reported saturated"
+    out["theta_null"] = {"degenerate_saturates": sat["saturated"],
+                         "healthy_theta": round(good["theta_null"], 4)}
+    return out
+
+
+@check("labels/power_gate_both_directions")
+def _power_gate():
+    import numpy as np
+    from infra.pg import lacuna_core as LC
+    rng = np.random.default_rng(1)
+    lo = (rng.random(500) < 0.25).astype(float)
+    hi = (rng.random(500) < 0.80).astype(float)
+    assert LC.power_gate(lo, hi)["passes"], "a wide floor→ceiling gap failed the power gate"
+    assert not LC.power_gate(lo, lo.copy())["passes"], "a zero gap passed the power gate"
+    inv = LC.power_gate(hi, lo)                     # floor ABOVE ceiling = instrument bug
+    assert inv["inverted"] and not inv["passes"], inv
+    return {"ok": True}
+
+
+# ===========================================================================
+# 3. The law — planted-predictor recovery AND random-predictor rejection.
+# ===========================================================================
+def _synth_law(n_units=26, n_fac=6, effect=1.0, seed=0):
+    """A synthetic grid where survival IS recipe membership plus noise."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    facs = [f"f{i}" for i in range(n_fac)]
+    rows = []
+    for u in range(n_units):
+        own = {facs[u % n_fac]}
+        dw = float(rng.random())
+        rows.append({
+            "unit": f"u{u}", "dw_norm": dw, "recipe_faculties": own,
+            "similarity": {f: (1.0 if f in own else float(rng.random() * 0.5)) for f in facs},
+            "S": {f: float(np.clip(effect * (1.0 if f in own else 0.0)
+                                   + 0.15 * rng.standard_normal() + 0.2 * dw, 0, 1))
+                  for f in facs},
+        })
+    return rows, facs
+
+
+@check("law/planted_predictor_recovered")
+def _law_planted():
+    from infra.pg import plenum_core as PC
+    import numpy as np
+    rows, facs = _synth_law(effect=1.0, seed=3)
+    mem, dw, sim, y, grp, info = PC.predictor_matrix(rows, facs)
+    assert info["n_rows"] == 26 * 6, info
+    d = PC.delta_loo_grouped(np.column_stack([dw]), mem, y, grp, n_perm=400, seed=5)
+    assert d["delta"] > 0 and d["p_perm"] < 0.05, \
+        f"the law fit could not recover a PLANTED membership effect: {d}"
+    ci = PC.boot_delta_loo(np.column_stack([dw]), mem, y, grp, n_boot=200, seed=6)
+    assert ci["lo95"] > 0, f"planted effect CI does not exclude 0: {ci}"
+    return {"delta": round(d["delta"], 4), "p_perm": d["p_perm"], "ci_lo95": round(ci["lo95"], 4)}
+
+
+@check("law/random_predictor_rejected")
+def _law_null():
+    """The instrument-null: with NO membership effect, ΔLOO must not fire. This is the check that
+    makes a positive law result meaningful — without it, `ΔLOO>0` could not fail."""
+    from infra.pg import plenum_core as PC
+    import numpy as np
+    rows, facs = _synth_law(effect=0.0, seed=11)
+    mem, dw, sim, y, grp, _ = PC.predictor_matrix(rows, facs)
+    d = PC.delta_loo_grouped(np.column_stack([dw]), mem, y, grp, n_perm=400, seed=7)
+    assert d["p_perm"] > 0.05, f"a null membership predictor FIRED (p={d['p_perm']}) — false positive"
+    # and a pure-noise predictor with the real grid must also not fire
+    rng = np.random.default_rng(2)
+    noise = rng.standard_normal(y.size)
+    d2 = PC.delta_loo_grouped(np.column_stack([dw]), noise, y, grp, n_perm=400, seed=8)
+    assert d2["p_perm"] > 0.05, f"a pure-noise predictor FIRED (p={d2['p_perm']})"
+    return {"p_null_membership": d["p_perm"], "p_noise": d2["p_perm"]}
+
+
+@check("law/grouped_loo_beats_row_loo_leakage")
+def _law_grouping():
+    """Row-wise LOO leaks a unit's other faculties into its own prediction. The grouped fold must
+    give a STRICTLY more conservative R² on a grid built from unit-level means alone — if the two
+    agree, the grouping is not doing anything and the law's ΔLOO is not what §2.1 says it is."""
+    from infra.pg import plenum_core as PC
+    from infra.pg import savb
+    import numpy as np
+    rng = np.random.default_rng(4)
+    facs = [f"f{i}" for i in range(6)]
+    rows = []
+    for u in range(26):
+        base = float(rng.standard_normal())          # a pure UNIT effect, unpredictable from X
+        rows.append({"unit": f"u{u}", "dw_norm": float(rng.random()),
+                     "recipe_faculties": set(),
+                     "similarity": {f: float(rng.random()) for f in facs},
+                     "S": {f: base + 0.01 * rng.standard_normal() for f in facs}})
+    mem, dw, sim, y, grp, _ = PC.predictor_matrix(rows, facs)
+    X = np.column_stack([dw, sim])
+    r2_grouped, _ = PC.loo_r2_grouped(X, y, grp)
+    r2_row = savb.loo_r2(X, y)
+    assert r2_grouped < r2_row, \
+        f"grouped LOO ({r2_grouped:.3f}) is not more conservative than row LOO ({r2_row:.3f})"
+    return {"r2_grouped": round(r2_grouped, 4), "r2_row_loo": round(r2_row, 4)}
+
+
+@check("law/mde_classifier_splits_three_hypotheses")
+def _law_mde():
+    from infra.pg import plenum_core as PC
+    anti = PC.mde_pattern({("ft-vqav2", "vqa"): 0.9, ("ft-vqav2", "grounding"): 0.1,
+                           ("ft-refcoco-seg", "vqa"): 0.1, ("ft-refcoco-seg", "grounding"): 0.9})
+    same = PC.mde_pattern({("ft-vqav2", "vqa"): 0.9, ("ft-vqav2", "grounding"): 0.2,
+                           ("ft-refcoco-seg", "vqa"): 0.8, ("ft-refcoco-seg", "grounding"): 0.3})
+    unif = PC.mde_pattern({("ft-vqav2", "vqa"): 0.6, ("ft-vqav2", "grounding"): 0.62,
+                           ("ft-refcoco-seg", "vqa"): 0.55, ("ft-refcoco-seg", "grounding"): 0.5})
+    assert anti["supports"] == "H_recipe", anti
+    assert same["supports"] == "H_fragility", same
+    assert unif["supports"] == "H_magnitude", unif
+    return {"anti_diagonal": anti["pattern"], "same_order": same["pattern"],
+            "uniform": unif["pattern"]}
+
+
+# ===========================================================================
+# 4. The film's order statistic — including the UNDEFINED branch.
+# ===========================================================================
+@check("film/onset_statistic")
+def _film_onset():
+    from infra.pg import plenum_core as PC
+    steps = [0, 500, 1000, 1500, 2000]
+    # consumption first: faculty collapses at 500, control acquired at 1500
+    r = PC.onset_statistic(steps,
+                           {"vqa": [0.8, 0.3, 0.1, 0.05, 0.02]},
+                           [0.0, 0.0, 0.1, 0.5, 0.9])
+    assert r["per_faculty"]["vqa"]["reading"] == "consume_first", r
+    # install first: control acquired early, faculty holds then falls late
+    r2 = PC.onset_statistic(steps,
+                            {"vqa": [0.8, 0.8, 0.75, 0.7, 0.2]},
+                            [0.0, 0.6, 0.8, 0.9, 1.0])
+    assert r2["per_faculty"]["vqa"]["reading"] == "install_first", r2
+    # never collapses -> UNDEFINED, and an undefined term contributes no sign
+    r3 = PC.onset_statistic(steps, {"vqa": [0.8] * 5}, [0.0, 0.1, 0.5, 0.9, 1.0])
+    assert r3["per_faculty"]["vqa"]["delta"] is None, r3
+    assert r3["per_faculty"]["vqa"]["reading"] == "undefined" and r3["n_undefined"] == 1, r3
+    # control never acquired -> also undefined (the OTHER term failing)
+    r4 = PC.onset_statistic(steps, {"vqa": [0.8, 0.1, 0.1, 0.1, 0.1]}, [0.0] * 5)
+    assert r4["per_faculty"]["vqa"]["delta"] is None, r4
+    return {"consume_first": r["per_faculty"]["vqa"]["delta"],
+            "install_first": r2["per_faculty"]["vqa"]["delta"],
+            "undefined_paths": 2}
+
+
+# ===========================================================================
+# 5. SAE gates — each must FAIL on the input it exists to catch.
+# ===========================================================================
+@check("sae/gates_fail_when_they_should")
+def _sae_gates():
+    from infra.pg import plenum_core as PC
+    ok = PC.sae_gates(dead_frac=0.1, same_seed_cos=0.85, cross_stream_cos=0.40,
+                      behav_native=0.60, behav_patched=0.57)
+    assert ok["all_pass"], ok
+    dead = PC.sae_gates(0.9, 0.85, 0.40, 0.60, 0.57)
+    assert not dead["all_pass"] and dead["void_gate"] == "G_dead", dead
+    # the identity gate's real failure mode: seeds that match EVERY stream equally (no
+    # discrimination). The margin here is 0.01 — pure sampling noise. The pre-AMENDMENT gate PASSED
+    # this input, which is why the amendment exists; it must now FAIL.
+    ident = PC.sae_gates(0.1, 0.45, 0.44, 0.60, 0.57)
+    assert not ident["all_pass"] and ident["void_gate"] == "G_identity", ident
+    assert ident["G_identity"]["fails_on"] == "no_discrimination", ident
+    # the OTHER identity failure: a featurizer that does not reproduce itself across seeds, even
+    # though it "beats" a still-lower cross-stream match
+    selfd = PC.sae_gates(0.1, 0.30, 0.05, 0.60, 0.57)
+    assert not selfd["all_pass"] and \
+        selfd["G_identity"]["fails_on"] == "seeds_disagree_with_themselves", selfd
+    behav = PC.sae_gates(0.1, 0.85, 0.40, 0.60, 0.20)
+    assert not behav["all_pass"] and behav["void_gate"] == "G_behavior", behav
+    ef = PC.emergent_frac([0.9, 0.85, 0.2, 0.1], identity_floor=0.5)
+    assert abs(ef["emergent_frac"] - 0.5) < 1e-9, ef
+    return {"pass": ok["all_pass"], "void_gates_fired": ["G_dead", "G_identity", "G_behavior"]}
+
+
+# ===========================================================================
+# 6. Forced choice — the construction, on synthetic rows (no images, no model).
+# ===========================================================================
+@check("fc/choice_construction")
+def _fc_choices():
+    from infra.pg import plenum_core as PC
+    rows = [{"answers": [{"answer": a} for a in ([f"ans{i%7}"] * 3 + ["other"])]}
+            for i in range(60)]
+    ch = PC.choices_for_task("vqav2", rows, seed=1)
+    assert len(ch) == 60
+    for (cands, gold), r in zip(ch, rows):
+        assert len(cands) == PC.N_CAND and len(set(cands)) == PC.N_CAND, cands
+        banned = {a["answer"].strip().lower() for a in r["answers"]}
+        wrong = [c for i, c in enumerate(cands) if i != gold]
+        assert not (set(wrong) & banned), \
+            f"a distractor is an annotator answer — chance is no longer the floor: {wrong}"
+    return {"n_items": len(ch), "chance": PC.CHANCE}
+
+
+@check("fc/refcoco_geometric_exclusion")
+def _fc_refcoco():
+    """RefCOCO's 'already correct' test is IoU, not string equality. A distractor box overlapping
+    the gold above the threshold would be scored correct by the task's own scorer."""
+    from infra.pg import battery_tasks as BT
+    from infra.pg import plenum_core as PC
+    assert BT._iou((0, 0, .1, .1), (0, 0, .1, .1)) > 0.99
+    assert BT._iou((0, 0, .1, .1), (.5, .5, .6, .6)) == 0.0
+    # the task's own scorer counts IoU ≥ 0.5 as CORRECT, so the distractor cap must sit below it
+    assert PC.REFCOCO_MAX_DISTRACTOR_IOU < 0.5, "a distractor could be scored correct"
+
+    class _Img:                       # `_refcoco_gt_box` needs only `.size`
+        size = (100, 100)
+
+    # a RefCOCO-shaped population of well-separated 20×20 boxes on a 100×100 image
+    rows = [{"image": _Img(), "bbox": [(i % 5) * 20, (i // 5) * 20, 18, 18], "answer": "the thing"}
+            for i in range(25)]
+    ch = PC.choices_for_task("refcoco", rows, seed=2)
+    assert len(ch) == 25
+    gt = [BT._refcoco_gt_box(r) for r in rows]
+    for i, (cands, gold) in enumerate(ch):
+        assert len(cands) == PC.N_CAND and len(set(cands)) == PC.N_CAND, cands
+        assert cands[gold] == BT._refcoco_target(rows[i])
+        for k, c in enumerate(cands):
+            if k == gold:
+                continue
+            box = BT._decode_loc_box(c)
+            assert box is not None, f"distractor is not a decodable loc string: {c}"
+            iou = BT._iou(box, gt[i])
+            assert iou <= PC.REFCOCO_MAX_DISTRACTOR_IOU + 1e-6, \
+                f"item {i}: distractor IoU {iou:.3f} would be scored CORRECT — chance is not the floor"
+    return {"n_items": len(ch), "max_iou_allowed": PC.REFCOCO_MAX_DISTRACTOR_IOU}
+
+
+# ===========================================================================
+# 7. Prediction scoring + BH families.
+# ===========================================================================
+@check("predictions/scoring_table")
+def _pred_score():
+    from infra.pg import plenum_core as PC
+    sealed = {"a": "consumed", "b": "retained", "c": "partial"}
+    obs = {"a": "consumed", "b": "partial"}
+    r = PC.score_predictions(sealed, obs)
+    assert r["hit"] == 1 and r["miss"] == 1 and r["n_unmeasured"] == 1, r
+    assert abs(r["hit_rate"] - 0.5) < 1e-9, r
+    return {"hit": r["hit"], "miss": r["miss"], "unmeasured": r["n_unmeasured"]}
+
+
+@check("bh/families_exclude_void_and_disclose_m")
+def _bh():
+    from infra.pg import lacuna_core as LC
+    fam = {"t1": 0.001, "t2": 0.30, "t3": None, "t4": 0.02}
+    r = LC.bh_reject(fam, q=0.05)
+    assert r["m"] == 3 and r["void"] == ["t3"], r
+    assert "t1" in r["rejected"], r
+    none_r = LC.bh_reject({"t1": None}, q=0.05)
+    assert none_r["m"] == 0 and none_r["rejected"] == [], none_r
+    return {"m": r["m"], "void": r["void"], "rejected": r["rejected"]}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="/tmp/plenum_offline")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    rep = {"object": "plenum_offline_g0_v1", "checks": {}}
+    for name, fn in CHECKS:
+        rep["checks"][name] = fn()
+        print(f"[G0] {name:>52s}  OK  {json.dumps(rep['checks'][name], default=str)[:110]}",
+              flush=True)
+    rep["n_checks"] = len(CHECKS)
+    (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+    print(f"PLENUM_OFFLINE_OK {len(CHECKS)} checks", flush=True)
+
+
+if __name__ == "__main__":
+    main()

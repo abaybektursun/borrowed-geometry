@@ -1,0 +1,2016 @@
+{
+  "object": "plenum_map_impossible_v1",
+  "note": "Frozen BEFORE measurement (\u00a71.1): a cell may not be declared impossible after measurement begins.",
+  "n_cells_total": 1054,
+  "impossible": [
+    {
+      "cell": "gemma-2b|behavior/vqa/forced_choice",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/vqa/generation",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/ocr/forced_choice",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/ocr/generation",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/grounding/forced_choice",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/grounding/generation",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/caption/forced_choice",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/caption/generation",
+      "reason": "gemma-2b has no vision tower \u2014 the image faculties do not exist for it"
+    },
+    {
+      "cell": "gemma-2b|behavior/control/task_native",
+      "reason": "gemma-2b has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "gemma-2b|weights/vision/bytes",
+      "reason": "gemma-2b has no vision tower"
+    },
+    {
+      "cell": "gemma-2b|geometry/vision/srank",
+      "reason": "gemma-2b has no vision tower"
+    },
+    {
+      "cell": "gemma-2b|weights/projector/bytes",
+      "reason": "gemma-2b has no projector"
+    },
+    {
+      "cell": "gemma-2b|geometry/projector/srank",
+      "reason": "gemma-2b has no projector"
+    },
+    {
+      "cell": "gemma-2b|weights/expert/bytes",
+      "reason": "gemma-2b has no action expert"
+    },
+    {
+      "cell": "gemma-2b|geometry/expert/srank",
+      "reason": "gemma-2b has no action expert"
+    },
+    {
+      "cell": "stitch0|behavior/control/task_native",
+      "reason": "stitch0 has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "stitch0|weights/expert/bytes",
+      "reason": "stitch0 has no action expert"
+    },
+    {
+      "cell": "stitch0|geometry/expert/srank",
+      "reason": "stitch0 has no action expert"
+    },
+    {
+      "cell": "pg1|behavior/control/task_native",
+      "reason": "pg1 has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "pg1|weights/expert/bytes",
+      "reason": "pg1 has no action expert"
+    },
+    {
+      "cell": "pg1|geometry/expert/srank",
+      "reason": "pg1 has no action expert"
+    },
+    {
+      "cell": "ft-ai2d|behavior/control/task_native",
+      "reason": "ft-ai2d has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-ai2d|weights/expert/bytes",
+      "reason": "ft-ai2d has no action expert"
+    },
+    {
+      "cell": "ft-ai2d|geometry/expert/srank",
+      "reason": "ft-ai2d has no action expert"
+    },
+    {
+      "cell": "ft-aokvqa-da|behavior/control/task_native",
+      "reason": "ft-aokvqa-da has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-aokvqa-da|weights/expert/bytes",
+      "reason": "ft-aokvqa-da has no action expert"
+    },
+    {
+      "cell": "ft-aokvqa-da|geometry/expert/srank",
+      "reason": "ft-aokvqa-da has no action expert"
+    },
+    {
+      "cell": "ft-aokvqa-mc|behavior/control/task_native",
+      "reason": "ft-aokvqa-mc has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-aokvqa-mc|weights/expert/bytes",
+      "reason": "ft-aokvqa-mc has no action expert"
+    },
+    {
+      "cell": "ft-aokvqa-mc|geometry/expert/srank",
+      "reason": "ft-aokvqa-mc has no action expert"
+    },
+    {
+      "cell": "ft-coco35l|behavior/control/task_native",
+      "reason": "ft-coco35l has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-coco35l|weights/expert/bytes",
+      "reason": "ft-coco35l has no action expert"
+    },
+    {
+      "cell": "ft-coco35l|geometry/expert/srank",
+      "reason": "ft-coco35l has no action expert"
+    },
+    {
+      "cell": "ft-cococap|behavior/control/task_native",
+      "reason": "ft-cococap has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-cococap|weights/expert/bytes",
+      "reason": "ft-cococap has no action expert"
+    },
+    {
+      "cell": "ft-cococap|geometry/expert/srank",
+      "reason": "ft-cococap has no action expert"
+    },
+    {
+      "cell": "ft-docvqa|behavior/control/task_native",
+      "reason": "ft-docvqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-docvqa|weights/expert/bytes",
+      "reason": "ft-docvqa has no action expert"
+    },
+    {
+      "cell": "ft-docvqa|geometry/expert/srank",
+      "reason": "ft-docvqa has no action expert"
+    },
+    {
+      "cell": "ft-gqa|behavior/control/task_native",
+      "reason": "ft-gqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-gqa|weights/expert/bytes",
+      "reason": "ft-gqa has no action expert"
+    },
+    {
+      "cell": "ft-gqa|geometry/expert/srank",
+      "reason": "ft-gqa has no action expert"
+    },
+    {
+      "cell": "ft-infovqa|behavior/control/task_native",
+      "reason": "ft-infovqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-infovqa|weights/expert/bytes",
+      "reason": "ft-infovqa has no action expert"
+    },
+    {
+      "cell": "ft-infovqa|geometry/expert/srank",
+      "reason": "ft-infovqa has no action expert"
+    },
+    {
+      "cell": "ft-nlvr2|behavior/control/task_native",
+      "reason": "ft-nlvr2 has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-nlvr2|weights/expert/bytes",
+      "reason": "ft-nlvr2 has no action expert"
+    },
+    {
+      "cell": "ft-nlvr2|geometry/expert/srank",
+      "reason": "ft-nlvr2 has no action expert"
+    },
+    {
+      "cell": "ft-ocrvqa|behavior/control/task_native",
+      "reason": "ft-ocrvqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-ocrvqa|weights/expert/bytes",
+      "reason": "ft-ocrvqa has no action expert"
+    },
+    {
+      "cell": "ft-ocrvqa|geometry/expert/srank",
+      "reason": "ft-ocrvqa has no action expert"
+    },
+    {
+      "cell": "ft-okvqa|behavior/control/task_native",
+      "reason": "ft-okvqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-okvqa|weights/expert/bytes",
+      "reason": "ft-okvqa has no action expert"
+    },
+    {
+      "cell": "ft-okvqa|geometry/expert/srank",
+      "reason": "ft-okvqa has no action expert"
+    },
+    {
+      "cell": "ft-refcoco-seg|behavior/control/task_native",
+      "reason": "ft-refcoco-seg has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-refcoco-seg|weights/expert/bytes",
+      "reason": "ft-refcoco-seg has no action expert"
+    },
+    {
+      "cell": "ft-refcoco-seg|geometry/expert/srank",
+      "reason": "ft-refcoco-seg has no action expert"
+    },
+    {
+      "cell": "ft-rsvqa-hr|behavior/control/task_native",
+      "reason": "ft-rsvqa-hr has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-rsvqa-hr|weights/expert/bytes",
+      "reason": "ft-rsvqa-hr has no action expert"
+    },
+    {
+      "cell": "ft-rsvqa-hr|geometry/expert/srank",
+      "reason": "ft-rsvqa-hr has no action expert"
+    },
+    {
+      "cell": "ft-rsvqa-lr|behavior/control/task_native",
+      "reason": "ft-rsvqa-lr has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-rsvqa-lr|weights/expert/bytes",
+      "reason": "ft-rsvqa-lr has no action expert"
+    },
+    {
+      "cell": "ft-rsvqa-lr|geometry/expert/srank",
+      "reason": "ft-rsvqa-lr has no action expert"
+    },
+    {
+      "cell": "ft-scicap|behavior/control/task_native",
+      "reason": "ft-scicap has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-scicap|weights/expert/bytes",
+      "reason": "ft-scicap has no action expert"
+    },
+    {
+      "cell": "ft-scicap|geometry/expert/srank",
+      "reason": "ft-scicap has no action expert"
+    },
+    {
+      "cell": "ft-science-qa|behavior/control/task_native",
+      "reason": "ft-science-qa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-science-qa|weights/expert/bytes",
+      "reason": "ft-science-qa has no action expert"
+    },
+    {
+      "cell": "ft-science-qa|geometry/expert/srank",
+      "reason": "ft-science-qa has no action expert"
+    },
+    {
+      "cell": "ft-screen2words|behavior/control/task_native",
+      "reason": "ft-screen2words has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-screen2words|weights/expert/bytes",
+      "reason": "ft-screen2words has no action expert"
+    },
+    {
+      "cell": "ft-screen2words|geometry/expert/srank",
+      "reason": "ft-screen2words has no action expert"
+    },
+    {
+      "cell": "ft-stvqa|behavior/control/task_native",
+      "reason": "ft-stvqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-stvqa|weights/expert/bytes",
+      "reason": "ft-stvqa has no action expert"
+    },
+    {
+      "cell": "ft-stvqa|geometry/expert/srank",
+      "reason": "ft-stvqa has no action expert"
+    },
+    {
+      "cell": "ft-tallyqa|behavior/control/task_native",
+      "reason": "ft-tallyqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-tallyqa|weights/expert/bytes",
+      "reason": "ft-tallyqa has no action expert"
+    },
+    {
+      "cell": "ft-tallyqa|geometry/expert/srank",
+      "reason": "ft-tallyqa has no action expert"
+    },
+    {
+      "cell": "ft-textcaps|behavior/control/task_native",
+      "reason": "ft-textcaps has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-textcaps|weights/expert/bytes",
+      "reason": "ft-textcaps has no action expert"
+    },
+    {
+      "cell": "ft-textcaps|geometry/expert/srank",
+      "reason": "ft-textcaps has no action expert"
+    },
+    {
+      "cell": "ft-textvqa|behavior/control/task_native",
+      "reason": "ft-textvqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-textvqa|weights/expert/bytes",
+      "reason": "ft-textvqa has no action expert"
+    },
+    {
+      "cell": "ft-textvqa|geometry/expert/srank",
+      "reason": "ft-textvqa has no action expert"
+    },
+    {
+      "cell": "ft-vizwizvqa|behavior/control/task_native",
+      "reason": "ft-vizwizvqa has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-vizwizvqa|weights/expert/bytes",
+      "reason": "ft-vizwizvqa has no action expert"
+    },
+    {
+      "cell": "ft-vizwizvqa|geometry/expert/srank",
+      "reason": "ft-vizwizvqa has no action expert"
+    },
+    {
+      "cell": "ft-vqav2|behavior/control/task_native",
+      "reason": "ft-vqav2 has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-vqav2|weights/expert/bytes",
+      "reason": "ft-vqav2 has no action expert"
+    },
+    {
+      "cell": "ft-vqav2|geometry/expert/srank",
+      "reason": "ft-vqav2 has no action expert"
+    },
+    {
+      "cell": "ft-widgetcap|behavior/control/task_native",
+      "reason": "ft-widgetcap has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "ft-widgetcap|weights/expert/bytes",
+      "reason": "ft-widgetcap has no action expert"
+    },
+    {
+      "cell": "ft-widgetcap|geometry/expert/srank",
+      "reason": "ft-widgetcap has no action expert"
+    },
+    {
+      "cell": "matched_dw|behavior/control/task_native",
+      "reason": "matched_dw has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "matched_dw|weights/expert/bytes",
+      "reason": "matched_dw has no action expert"
+    },
+    {
+      "cell": "matched_dw|geometry/expert/srank",
+      "reason": "matched_dw has no action expert"
+    },
+    {
+      "cell": "rand_dec|behavior/control/task_native",
+      "reason": "rand_dec has no action expert \u2014 control is not defined"
+    },
+    {
+      "cell": "rand_dec|weights/expert/bytes",
+      "reason": "rand_dec has no action expert"
+    },
+    {
+      "cell": "rand_dec|geometry/expert/srank",
+      "reason": "rand_dec has no action expert"
+    }
+  ],
+  "rule_selected_out": [
+    {
+      "cell": "gemma-2b|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "gemma-2b|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "gemma-2b|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "gemma-2b|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "gemma-2b|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "stitch0|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "stitch0|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "stitch0|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "stitch0|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "stitch0|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "stitch0|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "stitch0|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "pg1|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "pg1|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-ai2d|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-ai2d|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-ai2d|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-ai2d|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-ai2d|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-ai2d|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-ai2d|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-aokvqa-da|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-aokvqa-da|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-aokvqa-da|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-aokvqa-da|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-aokvqa-da|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-aokvqa-da|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-aokvqa-da|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-aokvqa-mc|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-aokvqa-mc|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-aokvqa-mc|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-aokvqa-mc|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-aokvqa-mc|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-aokvqa-mc|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-aokvqa-mc|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-coco35l|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-coco35l|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-coco35l|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-coco35l|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-coco35l|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-coco35l|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-coco35l|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-cococap|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-cococap|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-cococap|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-cococap|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-cococap|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-cococap|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-cococap|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-docvqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-docvqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-docvqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-docvqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-docvqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-docvqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-docvqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-gqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-gqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-gqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-gqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-gqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-gqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-gqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-infovqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-infovqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-infovqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-infovqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-infovqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-infovqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-infovqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-nlvr2|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-nlvr2|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-nlvr2|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-nlvr2|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-nlvr2|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-nlvr2|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-nlvr2|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-ocrvqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-ocrvqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-ocrvqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-ocrvqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-ocrvqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-ocrvqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-ocrvqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-okvqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-okvqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-okvqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-okvqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-okvqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-okvqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-okvqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-refcoco-seg|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-refcoco-seg|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-refcoco-seg|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-refcoco-seg|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-refcoco-seg|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-refcoco-seg|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-refcoco-seg|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-rsvqa-hr|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-rsvqa-hr|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-rsvqa-hr|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-rsvqa-hr|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-rsvqa-hr|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-rsvqa-hr|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-rsvqa-hr|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-rsvqa-lr|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-rsvqa-lr|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-rsvqa-lr|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-rsvqa-lr|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-rsvqa-lr|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-rsvqa-lr|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-rsvqa-lr|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-scicap|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-scicap|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-scicap|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-scicap|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-scicap|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-scicap|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-scicap|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-science-qa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-science-qa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-science-qa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-science-qa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-science-qa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-science-qa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-science-qa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-screen2words|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-screen2words|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-screen2words|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-screen2words|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-screen2words|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-screen2words|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-screen2words|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-stvqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-stvqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-stvqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-stvqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-stvqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-stvqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-stvqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-tallyqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-tallyqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-tallyqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-tallyqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-tallyqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-tallyqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-tallyqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-textcaps|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-textcaps|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-textcaps|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-textcaps|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-textcaps|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-textcaps|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-textcaps|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-textvqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-textvqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-textvqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-textvqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-textvqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-textvqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-textvqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-vizwizvqa|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-vizwizvqa|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-vizwizvqa|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-vizwizvqa|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-vizwizvqa|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-vizwizvqa|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-vizwizvqa|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-vqav2|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-vqav2|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-vqav2|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-vqav2|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-vqav2|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-vqav2|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-vqav2|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-widgetcap|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-widgetcap|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "ft-widgetcap|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "ft-widgetcap|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "ft-widgetcap|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-widgetcap|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "ft-widgetcap|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "pi0|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "pi05|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "pi05|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "u3|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "u3|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "u3|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "u3|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u3|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u3|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u4|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "u4|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "u4|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "u4|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "u4|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u4|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u4|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u3c|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "u3c|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "u3c|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "u3c|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u3c|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "u3c|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "matched_dw|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "matched_dw|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "matched_dw|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "matched_dw|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "matched_dw|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "matched_dw|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "matched_dw|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "rand_dec|features/L9/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "rand_dec|features/L14/identity",
+      "reason": "\u00a72.2 names four feature streams (gemma-2b text, PG1, \u03c00.5, \u03c00); the SAE instrument is not fanned out over the roster"
+    },
+    {
+      "cell": "rand_dec|dynamics/film/onset",
+      "reason": "\u00a72.3 films U1/U3/U3c only \u2014 the checkpoint battery needs a training run"
+    },
+    {
+      "cell": "rand_dec|dynamics/relearn/curve",
+      "reason": "\u00a73.4: relearnability cells exist for the SAV-18; the rule adds none \u2014 the film supplies this program's dynamics layer"
+    },
+    {
+      "cell": "rand_dec|mechanism/locus/depth_patch",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "rand_dec|mechanism/swap/embedding",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    },
+    {
+      "cell": "rand_dec|mechanism/swap/projector",
+      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
+    }
+  ],
+  "expected": [
+    "gemma-2b|behavior/text_recall/mcq",
+    "gemma-2b|behavior/text_recall/cloze",
+    "gemma-2b|behavior/reading/mcq",
+    "gemma-2b|behavior/reading/cloze",
+    "gemma-2b|behavior/text_ppl/ppl",
+    "gemma-2b|weights/lm/bytes",
+    "gemma-2b|geometry/lm/srank",
+    "gemma-2b|weights/embedding/bytes",
+    "gemma-2b|geometry/embedding/srank",
+    "gemma-2b|features/L9/identity",
+    "gemma-2b|features/L14/identity",
+    "stitch0|behavior/vqa/forced_choice",
+    "stitch0|behavior/vqa/generation",
+    "stitch0|behavior/ocr/forced_choice",
+    "stitch0|behavior/ocr/generation",
+    "stitch0|behavior/grounding/forced_choice",
+    "stitch0|behavior/grounding/generation",
+    "stitch0|behavior/caption/forced_choice",
+    "stitch0|behavior/caption/generation",
+    "stitch0|behavior/text_recall/mcq",
+    "stitch0|behavior/text_recall/cloze",
+    "stitch0|behavior/reading/mcq",
+    "stitch0|behavior/reading/cloze",
+    "stitch0|behavior/text_ppl/ppl",
+    "stitch0|weights/lm/bytes",
+    "stitch0|geometry/lm/srank",
+    "stitch0|weights/vision/bytes",
+    "stitch0|geometry/vision/srank",
+    "stitch0|weights/projector/bytes",
+    "stitch0|geometry/projector/srank",
+    "stitch0|weights/embedding/bytes",
+    "stitch0|geometry/embedding/srank",
+    "pg1|behavior/vqa/forced_choice",
+    "pg1|behavior/vqa/generation",
+    "pg1|behavior/ocr/forced_choice",
+    "pg1|behavior/ocr/generation",
+    "pg1|behavior/grounding/forced_choice",
+    "pg1|behavior/grounding/generation",
+    "pg1|behavior/caption/forced_choice",
+    "pg1|behavior/caption/generation",
+    "pg1|behavior/text_recall/mcq",
+    "pg1|behavior/text_recall/cloze",
+    "pg1|behavior/reading/mcq",
+    "pg1|behavior/reading/cloze",
+    "pg1|behavior/text_ppl/ppl",
+    "pg1|weights/lm/bytes",
+    "pg1|geometry/lm/srank",
+    "pg1|weights/vision/bytes",
+    "pg1|geometry/vision/srank",
+    "pg1|weights/projector/bytes",
+    "pg1|geometry/projector/srank",
+    "pg1|weights/embedding/bytes",
+    "pg1|geometry/embedding/srank",
+    "pg1|features/L9/identity",
+    "pg1|features/L14/identity",
+    "pg1|mechanism/locus/depth_patch",
+    "pg1|mechanism/swap/embedding",
+    "pg1|mechanism/swap/projector",
+    "ft-ai2d|behavior/vqa/forced_choice",
+    "ft-ai2d|behavior/vqa/generation",
+    "ft-ai2d|behavior/ocr/forced_choice",
+    "ft-ai2d|behavior/ocr/generation",
+    "ft-ai2d|behavior/grounding/forced_choice",
+    "ft-ai2d|behavior/grounding/generation",
+    "ft-ai2d|behavior/caption/forced_choice",
+    "ft-ai2d|behavior/caption/generation",
+    "ft-ai2d|behavior/text_recall/mcq",
+    "ft-ai2d|behavior/text_recall/cloze",
+    "ft-ai2d|behavior/reading/mcq",
+    "ft-ai2d|behavior/reading/cloze",
+    "ft-ai2d|behavior/text_ppl/ppl",
+    "ft-ai2d|weights/lm/bytes",
+    "ft-ai2d|geometry/lm/srank",
+    "ft-ai2d|weights/vision/bytes",
+    "ft-ai2d|geometry/vision/srank",
+    "ft-ai2d|weights/projector/bytes",
+    "ft-ai2d|geometry/projector/srank",
+    "ft-ai2d|weights/embedding/bytes",
+    "ft-ai2d|geometry/embedding/srank",
+    "ft-aokvqa-da|behavior/vqa/forced_choice",
+    "ft-aokvqa-da|behavior/vqa/generation",
+    "ft-aokvqa-da|behavior/ocr/forced_choice",
+    "ft-aokvqa-da|behavior/ocr/generation",
+    "ft-aokvqa-da|behavior/grounding/forced_choice",
+    "ft-aokvqa-da|behavior/grounding/generation",
+    "ft-aokvqa-da|behavior/caption/forced_choice",
+    "ft-aokvqa-da|behavior/caption/generation",
+    "ft-aokvqa-da|behavior/text_recall/mcq",
+    "ft-aokvqa-da|behavior/text_recall/cloze",
+    "ft-aokvqa-da|behavior/reading/mcq",
+    "ft-aokvqa-da|behavior/reading/cloze",
+    "ft-aokvqa-da|behavior/text_ppl/ppl",
+    "ft-aokvqa-da|weights/lm/bytes",
+    "ft-aokvqa-da|geometry/lm/srank",
+    "ft-aokvqa-da|weights/vision/bytes",
+    "ft-aokvqa-da|geometry/vision/srank",
+    "ft-aokvqa-da|weights/projector/bytes",
+    "ft-aokvqa-da|geometry/projector/srank",
+    "ft-aokvqa-da|weights/embedding/bytes",
+    "ft-aokvqa-da|geometry/embedding/srank",
+    "ft-aokvqa-mc|behavior/vqa/forced_choice",
+    "ft-aokvqa-mc|behavior/vqa/generation",
+    "ft-aokvqa-mc|behavior/ocr/forced_choice",
+    "ft-aokvqa-mc|behavior/ocr/generation",
+    "ft-aokvqa-mc|behavior/grounding/forced_choice",
+    "ft-aokvqa-mc|behavior/grounding/generation",
+    "ft-aokvqa-mc|behavior/caption/forced_choice",
+    "ft-aokvqa-mc|behavior/caption/generation",
+    "ft-aokvqa-mc|behavior/text_recall/mcq",
+    "ft-aokvqa-mc|behavior/text_recall/cloze",
+    "ft-aokvqa-mc|behavior/reading/mcq",
+    "ft-aokvqa-mc|behavior/reading/cloze",
+    "ft-aokvqa-mc|behavior/text_ppl/ppl",
+    "ft-aokvqa-mc|weights/lm/bytes",
+    "ft-aokvqa-mc|geometry/lm/srank",
+    "ft-aokvqa-mc|weights/vision/bytes",
+    "ft-aokvqa-mc|geometry/vision/srank",
+    "ft-aokvqa-mc|weights/projector/bytes",
+    "ft-aokvqa-mc|geometry/projector/srank",
+    "ft-aokvqa-mc|weights/embedding/bytes",
+    "ft-aokvqa-mc|geometry/embedding/srank",
+    "ft-coco35l|behavior/vqa/forced_choice",
+    "ft-coco35l|behavior/vqa/generation",
+    "ft-coco35l|behavior/ocr/forced_choice",
+    "ft-coco35l|behavior/ocr/generation",
+    "ft-coco35l|behavior/grounding/forced_choice",
+    "ft-coco35l|behavior/grounding/generation",
+    "ft-coco35l|behavior/caption/forced_choice",
+    "ft-coco35l|behavior/caption/generation",
+    "ft-coco35l|behavior/text_recall/mcq",
+    "ft-coco35l|behavior/text_recall/cloze",
+    "ft-coco35l|behavior/reading/mcq",
+    "ft-coco35l|behavior/reading/cloze",
+    "ft-coco35l|behavior/text_ppl/ppl",
+    "ft-coco35l|weights/lm/bytes",
+    "ft-coco35l|geometry/lm/srank",
+    "ft-coco35l|weights/vision/bytes",
+    "ft-coco35l|geometry/vision/srank",
+    "ft-coco35l|weights/projector/bytes",
+    "ft-coco35l|geometry/projector/srank",
+    "ft-coco35l|weights/embedding/bytes",
+    "ft-coco35l|geometry/embedding/srank",
+    "ft-cococap|behavior/vqa/forced_choice",
+    "ft-cococap|behavior/vqa/generation",
+    "ft-cococap|behavior/ocr/forced_choice",
+    "ft-cococap|behavior/ocr/generation",
+    "ft-cococap|behavior/grounding/forced_choice",
+    "ft-cococap|behavior/grounding/generation",
+    "ft-cococap|behavior/caption/forced_choice",
+    "ft-cococap|behavior/caption/generation",
+    "ft-cococap|behavior/text_recall/mcq",
+    "ft-cococap|behavior/text_recall/cloze",
+    "ft-cococap|behavior/reading/mcq",
+    "ft-cococap|behavior/reading/cloze",
+    "ft-cococap|behavior/text_ppl/ppl",
+    "ft-cococap|weights/lm/bytes",
+    "ft-cococap|geometry/lm/srank",
+    "ft-cococap|weights/vision/bytes",
+    "ft-cococap|geometry/vision/srank",
+    "ft-cococap|weights/projector/bytes",
+    "ft-cococap|geometry/projector/srank",
+    "ft-cococap|weights/embedding/bytes",
+    "ft-cococap|geometry/embedding/srank",
+    "ft-docvqa|behavior/vqa/forced_choice",
+    "ft-docvqa|behavior/vqa/generation",
+    "ft-docvqa|behavior/ocr/forced_choice",
+    "ft-docvqa|behavior/ocr/generation",
+    "ft-docvqa|behavior/grounding/forced_choice",
+    "ft-docvqa|behavior/grounding/generation",
+    "ft-docvqa|behavior/caption/forced_choice",
+    "ft-docvqa|behavior/caption/generation",
+    "ft-docvqa|behavior/text_recall/mcq",
+    "ft-docvqa|behavior/text_recall/cloze",
+    "ft-docvqa|behavior/reading/mcq",
+    "ft-docvqa|behavior/reading/cloze",
+    "ft-docvqa|behavior/text_ppl/ppl",
+    "ft-docvqa|weights/lm/bytes",
+    "ft-docvqa|geometry/lm/srank",
+    "ft-docvqa|weights/vision/bytes",
+    "ft-docvqa|geometry/vision/srank",
+    "ft-docvqa|weights/projector/bytes",
+    "ft-docvqa|geometry/projector/srank",
+    "ft-docvqa|weights/embedding/bytes",
+    "ft-docvqa|geometry/embedding/srank",
+    "ft-gqa|behavior/vqa/forced_choice",
+    "ft-gqa|behavior/vqa/generation",
+    "ft-gqa|behavior/ocr/forced_choice",
+    "ft-gqa|behavior/ocr/generation",
+    "ft-gqa|behavior/grounding/forced_choice",
+    "ft-gqa|behavior/grounding/generation",
+    "ft-gqa|behavior/caption/forced_choice",
+    "ft-gqa|behavior/caption/generation",
+    "ft-gqa|behavior/text_recall/mcq",
+    "ft-gqa|behavior/text_recall/cloze",
+    "ft-gqa|behavior/reading/mcq",
+    "ft-gqa|behavior/reading/cloze",
+    "ft-gqa|behavior/text_ppl/ppl",
+    "ft-gqa|weights/lm/bytes",
+    "ft-gqa|geometry/lm/srank",
+    "ft-gqa|weights/vision/bytes",
+    "ft-gqa|geometry/vision/srank",
+    "ft-gqa|weights/projector/bytes",
+    "ft-gqa|geometry/projector/srank",
+    "ft-gqa|weights/embedding/bytes",
+    "ft-gqa|geometry/embedding/srank",
+    "ft-infovqa|behavior/vqa/forced_choice",
+    "ft-infovqa|behavior/vqa/generation",
+    "ft-infovqa|behavior/ocr/forced_choice",
+    "ft-infovqa|behavior/ocr/generation",
+    "ft-infovqa|behavior/grounding/forced_choice",
+    "ft-infovqa|behavior/grounding/generation",
+    "ft-infovqa|behavior/caption/forced_choice",
+    "ft-infovqa|behavior/caption/generation",
+    "ft-infovqa|behavior/text_recall/mcq",
+    "ft-infovqa|behavior/text_recall/cloze",
+    "ft-infovqa|behavior/reading/mcq",
+    "ft-infovqa|behavior/reading/cloze",
+    "ft-infovqa|behavior/text_ppl/ppl",
+    "ft-infovqa|weights/lm/bytes",
+    "ft-infovqa|geometry/lm/srank",
+    "ft-infovqa|weights/vision/bytes",
+    "ft-infovqa|geometry/vision/srank",
+    "ft-infovqa|weights/projector/bytes",
+    "ft-infovqa|geometry/projector/srank",
+    "ft-infovqa|weights/embedding/bytes",
+    "ft-infovqa|geometry/embedding/srank",
+    "ft-nlvr2|behavior/vqa/forced_choice",
+    "ft-nlvr2|behavior/vqa/generation",
+    "ft-nlvr2|behavior/ocr/forced_choice",
+    "ft-nlvr2|behavior/ocr/generation",
+    "ft-nlvr2|behavior/grounding/forced_choice",
+    "ft-nlvr2|behavior/grounding/generation",
+    "ft-nlvr2|behavior/caption/forced_choice",
+    "ft-nlvr2|behavior/caption/generation",
+    "ft-nlvr2|behavior/text_recall/mcq",
+    "ft-nlvr2|behavior/text_recall/cloze",
+    "ft-nlvr2|behavior/reading/mcq",
+    "ft-nlvr2|behavior/reading/cloze",
+    "ft-nlvr2|behavior/text_ppl/ppl",
+    "ft-nlvr2|weights/lm/bytes",
+    "ft-nlvr2|geometry/lm/srank",
+    "ft-nlvr2|weights/vision/bytes",
+    "ft-nlvr2|geometry/vision/srank",
+    "ft-nlvr2|weights/projector/bytes",
+    "ft-nlvr2|geometry/projector/srank",
+    "ft-nlvr2|weights/embedding/bytes",
+    "ft-nlvr2|geometry/embedding/srank",
+    "ft-ocrvqa|behavior/vqa/forced_choice",
+    "ft-ocrvqa|behavior/vqa/generation",
+    "ft-ocrvqa|behavior/ocr/forced_choice",
+    "ft-ocrvqa|behavior/ocr/generation",
+    "ft-ocrvqa|behavior/grounding/forced_choice",
+    "ft-ocrvqa|behavior/grounding/generation",
+    "ft-ocrvqa|behavior/caption/forced_choice",
+    "ft-ocrvqa|behavior/caption/generation",
+    "ft-ocrvqa|behavior/text_recall/mcq",
+    "ft-ocrvqa|behavior/text_recall/cloze",
+    "ft-ocrvqa|behavior/reading/mcq",
+    "ft-ocrvqa|behavior/reading/cloze",
+    "ft-ocrvqa|behavior/text_ppl/ppl",
+    "ft-ocrvqa|weights/lm/bytes",
+    "ft-ocrvqa|geometry/lm/srank",
+    "ft-ocrvqa|weights/vision/bytes",
+    "ft-ocrvqa|geometry/vision/srank",
+    "ft-ocrvqa|weights/projector/bytes",
+    "ft-ocrvqa|geometry/projector/srank",
+    "ft-ocrvqa|weights/embedding/bytes",
+    "ft-ocrvqa|geometry/embedding/srank",
+    "ft-okvqa|behavior/vqa/forced_choice",
+    "ft-okvqa|behavior/vqa/generation",
+    "ft-okvqa|behavior/ocr/forced_choice",
+    "ft-okvqa|behavior/ocr/generation",
+    "ft-okvqa|behavior/grounding/forced_choice",
+    "ft-okvqa|behavior/grounding/generation",
+    "ft-okvqa|behavior/caption/forced_choice",
+    "ft-okvqa|behavior/caption/generation",
+    "ft-okvqa|behavior/text_recall/mcq",
+    "ft-okvqa|behavior/text_recall/cloze",
+    "ft-okvqa|behavior/reading/mcq",
+    "ft-okvqa|behavior/reading/cloze",
+    "ft-okvqa|behavior/text_ppl/ppl",
+    "ft-okvqa|weights/lm/bytes",
+    "ft-okvqa|geometry/lm/srank",
+    "ft-okvqa|weights/vision/bytes",
+    "ft-okvqa|geometry/vision/srank",
+    "ft-okvqa|weights/projector/bytes",
+    "ft-okvqa|geometry/projector/srank",
+    "ft-okvqa|weights/embedding/bytes",
+    "ft-okvqa|geometry/embedding/srank",
+    "ft-refcoco-seg|behavior/vqa/forced_choice",
+    "ft-refcoco-seg|behavior/vqa/generation",
+    "ft-refcoco-seg|behavior/ocr/forced_choice",
+    "ft-refcoco-seg|behavior/ocr/generation",
+    "ft-refcoco-seg|behavior/grounding/forced_choice",
+    "ft-refcoco-seg|behavior/grounding/generation",
+    "ft-refcoco-seg|behavior/caption/forced_choice",
+    "ft-refcoco-seg|behavior/caption/generation",
+    "ft-refcoco-seg|behavior/text_recall/mcq",
+    "ft-refcoco-seg|behavior/text_recall/cloze",
+    "ft-refcoco-seg|behavior/reading/mcq",
+    "ft-refcoco-seg|behavior/reading/cloze",
+    "ft-refcoco-seg|behavior/text_ppl/ppl",
+    "ft-refcoco-seg|weights/lm/bytes",
+    "ft-refcoco-seg|geometry/lm/srank",
+    "ft-refcoco-seg|weights/vision/bytes",
+    "ft-refcoco-seg|geometry/vision/srank",
+    "ft-refcoco-seg|weights/projector/bytes",
+    "ft-refcoco-seg|geometry/projector/srank",
+    "ft-refcoco-seg|weights/embedding/bytes",
+    "ft-refcoco-seg|geometry/embedding/srank",
+    "ft-rsvqa-hr|behavior/vqa/forced_choice",
+    "ft-rsvqa-hr|behavior/vqa/generation",
+    "ft-rsvqa-hr|behavior/ocr/forced_choice",
+    "ft-rsvqa-hr|behavior/ocr/generation",
+    "ft-rsvqa-hr|behavior/grounding/forced_choice",
+    "ft-rsvqa-hr|behavior/grounding/generation",
+    "ft-rsvqa-hr|behavior/caption/forced_choice",
+    "ft-rsvqa-hr|behavior/caption/generation",
+    "ft-rsvqa-hr|behavior/text_recall/mcq",
+    "ft-rsvqa-hr|behavior/text_recall/cloze",
+    "ft-rsvqa-hr|behavior/reading/mcq",
+    "ft-rsvqa-hr|behavior/reading/cloze",
+    "ft-rsvqa-hr|behavior/text_ppl/ppl",
+    "ft-rsvqa-hr|weights/lm/bytes",
+    "ft-rsvqa-hr|geometry/lm/srank",
+    "ft-rsvqa-hr|weights/vision/bytes",
+    "ft-rsvqa-hr|geometry/vision/srank",
+    "ft-rsvqa-hr|weights/projector/bytes",
+    "ft-rsvqa-hr|geometry/projector/srank",
+    "ft-rsvqa-hr|weights/embedding/bytes",
+    "ft-rsvqa-hr|geometry/embedding/srank",
+    "ft-rsvqa-lr|behavior/vqa/forced_choice",
+    "ft-rsvqa-lr|behavior/vqa/generation",
+    "ft-rsvqa-lr|behavior/ocr/forced_choice",
+    "ft-rsvqa-lr|behavior/ocr/generation",
+    "ft-rsvqa-lr|behavior/grounding/forced_choice",
+    "ft-rsvqa-lr|behavior/grounding/generation",
+    "ft-rsvqa-lr|behavior/caption/forced_choice",
+    "ft-rsvqa-lr|behavior/caption/generation",
+    "ft-rsvqa-lr|behavior/text_recall/mcq",
+    "ft-rsvqa-lr|behavior/text_recall/cloze",
+    "ft-rsvqa-lr|behavior/reading/mcq",
+    "ft-rsvqa-lr|behavior/reading/cloze",
+    "ft-rsvqa-lr|behavior/text_ppl/ppl",
+    "ft-rsvqa-lr|weights/lm/bytes",
+    "ft-rsvqa-lr|geometry/lm/srank",
+    "ft-rsvqa-lr|weights/vision/bytes",
+    "ft-rsvqa-lr|geometry/vision/srank",
+    "ft-rsvqa-lr|weights/projector/bytes",
+    "ft-rsvqa-lr|geometry/projector/srank",
+    "ft-rsvqa-lr|weights/embedding/bytes",
+    "ft-rsvqa-lr|geometry/embedding/srank",
+    "ft-scicap|behavior/vqa/forced_choice",
+    "ft-scicap|behavior/vqa/generation",
+    "ft-scicap|behavior/ocr/forced_choice",
+    "ft-scicap|behavior/ocr/generation",
+    "ft-scicap|behavior/grounding/forced_choice",
+    "ft-scicap|behavior/grounding/generation",
+    "ft-scicap|behavior/caption/forced_choice",
+    "ft-scicap|behavior/caption/generation",
+    "ft-scicap|behavior/text_recall/mcq",
+    "ft-scicap|behavior/text_recall/cloze",
+    "ft-scicap|behavior/reading/mcq",
+    "ft-scicap|behavior/reading/cloze",
+    "ft-scicap|behavior/text_ppl/ppl",
+    "ft-scicap|weights/lm/bytes",
+    "ft-scicap|geometry/lm/srank",
+    "ft-scicap|weights/vision/bytes",
+    "ft-scicap|geometry/vision/srank",
+    "ft-scicap|weights/projector/bytes",
+    "ft-scicap|geometry/projector/srank",
+    "ft-scicap|weights/embedding/bytes",
+    "ft-scicap|geometry/embedding/srank",
+    "ft-science-qa|behavior/vqa/forced_choice",
+    "ft-science-qa|behavior/vqa/generation",
+    "ft-science-qa|behavior/ocr/forced_choice",
+    "ft-science-qa|behavior/ocr/generation",
+    "ft-science-qa|behavior/grounding/forced_choice",
+    "ft-science-qa|behavior/grounding/generation",
+    "ft-science-qa|behavior/caption/forced_choice",
+    "ft-science-qa|behavior/caption/generation",
+    "ft-science-qa|behavior/text_recall/mcq",
+    "ft-science-qa|behavior/text_recall/cloze",
+    "ft-science-qa|behavior/reading/mcq",
+    "ft-science-qa|behavior/reading/cloze",
+    "ft-science-qa|behavior/text_ppl/ppl",
+    "ft-science-qa|weights/lm/bytes",
+    "ft-science-qa|geometry/lm/srank",
+    "ft-science-qa|weights/vision/bytes",
+    "ft-science-qa|geometry/vision/srank",
+    "ft-science-qa|weights/projector/bytes",
+    "ft-science-qa|geometry/projector/srank",
+    "ft-science-qa|weights/embedding/bytes",
+    "ft-science-qa|geometry/embedding/srank",
+    "ft-screen2words|behavior/vqa/forced_choice",
+    "ft-screen2words|behavior/vqa/generation",
+    "ft-screen2words|behavior/ocr/forced_choice",
+    "ft-screen2words|behavior/ocr/generation",
+    "ft-screen2words|behavior/grounding/forced_choice",
+    "ft-screen2words|behavior/grounding/generation",
+    "ft-screen2words|behavior/caption/forced_choice",
+    "ft-screen2words|behavior/caption/generation",
+    "ft-screen2words|behavior/text_recall/mcq",
+    "ft-screen2words|behavior/text_recall/cloze",
+    "ft-screen2words|behavior/reading/mcq",
+    "ft-screen2words|behavior/reading/cloze",
+    "ft-screen2words|behavior/text_ppl/ppl",
+    "ft-screen2words|weights/lm/bytes",
+    "ft-screen2words|geometry/lm/srank",
+    "ft-screen2words|weights/vision/bytes",
+    "ft-screen2words|geometry/vision/srank",
+    "ft-screen2words|weights/projector/bytes",
+    "ft-screen2words|geometry/projector/srank",
+    "ft-screen2words|weights/embedding/bytes",
+    "ft-screen2words|geometry/embedding/srank",
+    "ft-stvqa|behavior/vqa/forced_choice",
+    "ft-stvqa|behavior/vqa/generation",
+    "ft-stvqa|behavior/ocr/forced_choice",
+    "ft-stvqa|behavior/ocr/generation",
+    "ft-stvqa|behavior/grounding/forced_choice",
+    "ft-stvqa|behavior/grounding/generation",
+    "ft-stvqa|behavior/caption/forced_choice",
+    "ft-stvqa|behavior/caption/generation",
+    "ft-stvqa|behavior/text_recall/mcq",
+    "ft-stvqa|behavior/text_recall/cloze",
+    "ft-stvqa|behavior/reading/mcq",
+    "ft-stvqa|behavior/reading/cloze",
+    "ft-stvqa|behavior/text_ppl/ppl",
+    "ft-stvqa|weights/lm/bytes",
+    "ft-stvqa|geometry/lm/srank",
+    "ft-stvqa|weights/vision/bytes",
+    "ft-stvqa|geometry/vision/srank",
+    "ft-stvqa|weights/projector/bytes",
+    "ft-stvqa|geometry/projector/srank",
+    "ft-stvqa|weights/embedding/bytes",
+    "ft-stvqa|geometry/embedding/srank",
+    "ft-tallyqa|behavior/vqa/forced_choice",
+    "ft-tallyqa|behavior/vqa/generation",
+    "ft-tallyqa|behavior/ocr/forced_choice",
+    "ft-tallyqa|behavior/ocr/generation",
+    "ft-tallyqa|behavior/grounding/forced_choice",
+    "ft-tallyqa|behavior/grounding/generation",
+    "ft-tallyqa|behavior/caption/forced_choice",
+    "ft-tallyqa|behavior/caption/generation",
+    "ft-tallyqa|behavior/text_recall/mcq",
+    "ft-tallyqa|behavior/text_recall/cloze",
+    "ft-tallyqa|behavior/reading/mcq",
+    "ft-tallyqa|behavior/reading/cloze",
+    "ft-tallyqa|behavior/text_ppl/ppl",
+    "ft-tallyqa|weights/lm/bytes",
+    "ft-tallyqa|geometry/lm/srank",
+    "ft-tallyqa|weights/vision/bytes",
+    "ft-tallyqa|geometry/vision/srank",
+    "ft-tallyqa|weights/projector/bytes",
+    "ft-tallyqa|geometry/projector/srank",
+    "ft-tallyqa|weights/embedding/bytes",
+    "ft-tallyqa|geometry/embedding/srank",
+    "ft-textcaps|behavior/vqa/forced_choice",
+    "ft-textcaps|behavior/vqa/generation",
+    "ft-textcaps|behavior/ocr/forced_choice",
+    "ft-textcaps|behavior/ocr/generation",
+    "ft-textcaps|behavior/grounding/forced_choice",
+    "ft-textcaps|behavior/grounding/generation",
+    "ft-textcaps|behavior/caption/forced_choice",
+    "ft-textcaps|behavior/caption/generation",
+    "ft-textcaps|behavior/text_recall/mcq",
+    "ft-textcaps|behavior/text_recall/cloze",
+    "ft-textcaps|behavior/reading/mcq",
+    "ft-textcaps|behavior/reading/cloze",
+    "ft-textcaps|behavior/text_ppl/ppl",
+    "ft-textcaps|weights/lm/bytes",
+    "ft-textcaps|geometry/lm/srank",
+    "ft-textcaps|weights/vision/bytes",
+    "ft-textcaps|geometry/vision/srank",
+    "ft-textcaps|weights/projector/bytes",
+    "ft-textcaps|geometry/projector/srank",
+    "ft-textcaps|weights/embedding/bytes",
+    "ft-textcaps|geometry/embedding/srank",
+    "ft-textvqa|behavior/vqa/forced_choice",
+    "ft-textvqa|behavior/vqa/generation",
+    "ft-textvqa|behavior/ocr/forced_choice",
+    "ft-textvqa|behavior/ocr/generation",
+    "ft-textvqa|behavior/grounding/forced_choice",
+    "ft-textvqa|behavior/grounding/generation",
+    "ft-textvqa|behavior/caption/forced_choice",
+    "ft-textvqa|behavior/caption/generation",
+    "ft-textvqa|behavior/text_recall/mcq",
+    "ft-textvqa|behavior/text_recall/cloze",
+    "ft-textvqa|behavior/reading/mcq",
+    "ft-textvqa|behavior/reading/cloze",
+    "ft-textvqa|behavior/text_ppl/ppl",
+    "ft-textvqa|weights/lm/bytes",
+    "ft-textvqa|geometry/lm/srank",
+    "ft-textvqa|weights/vision/bytes",
+    "ft-textvqa|geometry/vision/srank",
+    "ft-textvqa|weights/projector/bytes",
+    "ft-textvqa|geometry/projector/srank",
+    "ft-textvqa|weights/embedding/bytes",
+    "ft-textvqa|geometry/embedding/srank",
+    "ft-vizwizvqa|behavior/vqa/forced_choice",
+    "ft-vizwizvqa|behavior/vqa/generation",
+    "ft-vizwizvqa|behavior/ocr/forced_choice",
+    "ft-vizwizvqa|behavior/ocr/generation",
+    "ft-vizwizvqa|behavior/grounding/forced_choice",
+    "ft-vizwizvqa|behavior/grounding/generation",
+    "ft-vizwizvqa|behavior/caption/forced_choice",
+    "ft-vizwizvqa|behavior/caption/generation",
+    "ft-vizwizvqa|behavior/text_recall/mcq",
+    "ft-vizwizvqa|behavior/text_recall/cloze",
+    "ft-vizwizvqa|behavior/reading/mcq",
+    "ft-vizwizvqa|behavior/reading/cloze",
+    "ft-vizwizvqa|behavior/text_ppl/ppl",
+    "ft-vizwizvqa|weights/lm/bytes",
+    "ft-vizwizvqa|geometry/lm/srank",
+    "ft-vizwizvqa|weights/vision/bytes",
+    "ft-vizwizvqa|geometry/vision/srank",
+    "ft-vizwizvqa|weights/projector/bytes",
+    "ft-vizwizvqa|geometry/projector/srank",
+    "ft-vizwizvqa|weights/embedding/bytes",
+    "ft-vizwizvqa|geometry/embedding/srank",
+    "ft-vqav2|behavior/vqa/forced_choice",
+    "ft-vqav2|behavior/vqa/generation",
+    "ft-vqav2|behavior/ocr/forced_choice",
+    "ft-vqav2|behavior/ocr/generation",
+    "ft-vqav2|behavior/grounding/forced_choice",
+    "ft-vqav2|behavior/grounding/generation",
+    "ft-vqav2|behavior/caption/forced_choice",
+    "ft-vqav2|behavior/caption/generation",
+    "ft-vqav2|behavior/text_recall/mcq",
+    "ft-vqav2|behavior/text_recall/cloze",
+    "ft-vqav2|behavior/reading/mcq",
+    "ft-vqav2|behavior/reading/cloze",
+    "ft-vqav2|behavior/text_ppl/ppl",
+    "ft-vqav2|weights/lm/bytes",
+    "ft-vqav2|geometry/lm/srank",
+    "ft-vqav2|weights/vision/bytes",
+    "ft-vqav2|geometry/vision/srank",
+    "ft-vqav2|weights/projector/bytes",
+    "ft-vqav2|geometry/projector/srank",
+    "ft-vqav2|weights/embedding/bytes",
+    "ft-vqav2|geometry/embedding/srank",
+    "ft-widgetcap|behavior/vqa/forced_choice",
+    "ft-widgetcap|behavior/vqa/generation",
+    "ft-widgetcap|behavior/ocr/forced_choice",
+    "ft-widgetcap|behavior/ocr/generation",
+    "ft-widgetcap|behavior/grounding/forced_choice",
+    "ft-widgetcap|behavior/grounding/generation",
+    "ft-widgetcap|behavior/caption/forced_choice",
+    "ft-widgetcap|behavior/caption/generation",
+    "ft-widgetcap|behavior/text_recall/mcq",
+    "ft-widgetcap|behavior/text_recall/cloze",
+    "ft-widgetcap|behavior/reading/mcq",
+    "ft-widgetcap|behavior/reading/cloze",
+    "ft-widgetcap|behavior/text_ppl/ppl",
+    "ft-widgetcap|weights/lm/bytes",
+    "ft-widgetcap|geometry/lm/srank",
+    "ft-widgetcap|weights/vision/bytes",
+    "ft-widgetcap|geometry/vision/srank",
+    "ft-widgetcap|weights/projector/bytes",
+    "ft-widgetcap|geometry/projector/srank",
+    "ft-widgetcap|weights/embedding/bytes",
+    "ft-widgetcap|geometry/embedding/srank",
+    "pi0|behavior/vqa/forced_choice",
+    "pi0|behavior/vqa/generation",
+    "pi0|behavior/ocr/forced_choice",
+    "pi0|behavior/ocr/generation",
+    "pi0|behavior/grounding/forced_choice",
+    "pi0|behavior/grounding/generation",
+    "pi0|behavior/caption/forced_choice",
+    "pi0|behavior/caption/generation",
+    "pi0|behavior/text_recall/mcq",
+    "pi0|behavior/text_recall/cloze",
+    "pi0|behavior/reading/mcq",
+    "pi0|behavior/reading/cloze",
+    "pi0|behavior/text_ppl/ppl",
+    "pi0|behavior/control/task_native",
+    "pi0|weights/lm/bytes",
+    "pi0|geometry/lm/srank",
+    "pi0|weights/vision/bytes",
+    "pi0|geometry/vision/srank",
+    "pi0|weights/projector/bytes",
+    "pi0|geometry/projector/srank",
+    "pi0|weights/embedding/bytes",
+    "pi0|geometry/embedding/srank",
+    "pi0|weights/expert/bytes",
+    "pi0|geometry/expert/srank",
+    "pi0|features/L9/identity",
+    "pi0|features/L14/identity",
+    "pi0|dynamics/film/onset",
+    "pi0|mechanism/locus/depth_patch",
+    "pi0|mechanism/swap/embedding",
+    "pi0|mechanism/swap/projector",
+    "pi05|behavior/vqa/forced_choice",
+    "pi05|behavior/vqa/generation",
+    "pi05|behavior/ocr/forced_choice",
+    "pi05|behavior/ocr/generation",
+    "pi05|behavior/grounding/forced_choice",
+    "pi05|behavior/grounding/generation",
+    "pi05|behavior/caption/forced_choice",
+    "pi05|behavior/caption/generation",
+    "pi05|behavior/text_recall/mcq",
+    "pi05|behavior/text_recall/cloze",
+    "pi05|behavior/reading/mcq",
+    "pi05|behavior/reading/cloze",
+    "pi05|behavior/text_ppl/ppl",
+    "pi05|behavior/control/task_native",
+    "pi05|weights/lm/bytes",
+    "pi05|geometry/lm/srank",
+    "pi05|weights/vision/bytes",
+    "pi05|geometry/vision/srank",
+    "pi05|weights/projector/bytes",
+    "pi05|geometry/projector/srank",
+    "pi05|weights/embedding/bytes",
+    "pi05|geometry/embedding/srank",
+    "pi05|weights/expert/bytes",
+    "pi05|geometry/expert/srank",
+    "pi05|features/L9/identity",
+    "pi05|features/L14/identity",
+    "pi05|mechanism/locus/depth_patch",
+    "pi05|mechanism/swap/embedding",
+    "pi05|mechanism/swap/projector",
+    "u3|behavior/vqa/forced_choice",
+    "u3|behavior/vqa/generation",
+    "u3|behavior/ocr/forced_choice",
+    "u3|behavior/ocr/generation",
+    "u3|behavior/grounding/forced_choice",
+    "u3|behavior/grounding/generation",
+    "u3|behavior/caption/forced_choice",
+    "u3|behavior/caption/generation",
+    "u3|behavior/text_recall/mcq",
+    "u3|behavior/text_recall/cloze",
+    "u3|behavior/reading/mcq",
+    "u3|behavior/reading/cloze",
+    "u3|behavior/text_ppl/ppl",
+    "u3|behavior/control/task_native",
+    "u3|weights/lm/bytes",
+    "u3|geometry/lm/srank",
+    "u3|weights/vision/bytes",
+    "u3|geometry/vision/srank",
+    "u3|weights/projector/bytes",
+    "u3|geometry/projector/srank",
+    "u3|weights/embedding/bytes",
+    "u3|geometry/embedding/srank",
+    "u3|weights/expert/bytes",
+    "u3|geometry/expert/srank",
+    "u3|dynamics/film/onset",
+    "u4|behavior/vqa/forced_choice",
+    "u4|behavior/vqa/generation",
+    "u4|behavior/ocr/forced_choice",
+    "u4|behavior/ocr/generation",
+    "u4|behavior/grounding/forced_choice",
+    "u4|behavior/grounding/generation",
+    "u4|behavior/caption/forced_choice",
+    "u4|behavior/caption/generation",
+    "u4|behavior/text_recall/mcq",
+    "u4|behavior/text_recall/cloze",
+    "u4|behavior/reading/mcq",
+    "u4|behavior/reading/cloze",
+    "u4|behavior/text_ppl/ppl",
+    "u4|behavior/control/task_native",
+    "u4|weights/lm/bytes",
+    "u4|geometry/lm/srank",
+    "u4|weights/vision/bytes",
+    "u4|geometry/vision/srank",
+    "u4|weights/projector/bytes",
+    "u4|geometry/projector/srank",
+    "u4|weights/embedding/bytes",
+    "u4|geometry/embedding/srank",
+    "u4|weights/expert/bytes",
+    "u4|geometry/expert/srank",
+    "u3c|behavior/vqa/forced_choice",
+    "u3c|behavior/vqa/generation",
+    "u3c|behavior/ocr/forced_choice",
+    "u3c|behavior/ocr/generation",
+    "u3c|behavior/grounding/forced_choice",
+    "u3c|behavior/grounding/generation",
+    "u3c|behavior/caption/forced_choice",
+    "u3c|behavior/caption/generation",
+    "u3c|behavior/text_recall/mcq",
+    "u3c|behavior/text_recall/cloze",
+    "u3c|behavior/reading/mcq",
+    "u3c|behavior/reading/cloze",
+    "u3c|behavior/text_ppl/ppl",
+    "u3c|behavior/control/task_native",
+    "u3c|weights/lm/bytes",
+    "u3c|geometry/lm/srank",
+    "u3c|weights/vision/bytes",
+    "u3c|geometry/vision/srank",
+    "u3c|weights/projector/bytes",
+    "u3c|geometry/projector/srank",
+    "u3c|weights/embedding/bytes",
+    "u3c|geometry/embedding/srank",
+    "u3c|weights/expert/bytes",
+    "u3c|geometry/expert/srank",
+    "u3c|dynamics/film/onset",
+    "matched_dw|behavior/vqa/forced_choice",
+    "matched_dw|behavior/vqa/generation",
+    "matched_dw|behavior/ocr/forced_choice",
+    "matched_dw|behavior/ocr/generation",
+    "matched_dw|behavior/grounding/forced_choice",
+    "matched_dw|behavior/grounding/generation",
+    "matched_dw|behavior/caption/forced_choice",
+    "matched_dw|behavior/caption/generation",
+    "matched_dw|behavior/text_recall/mcq",
+    "matched_dw|behavior/text_recall/cloze",
+    "matched_dw|behavior/reading/mcq",
+    "matched_dw|behavior/reading/cloze",
+    "matched_dw|behavior/text_ppl/ppl",
+    "matched_dw|weights/lm/bytes",
+    "matched_dw|geometry/lm/srank",
+    "matched_dw|weights/vision/bytes",
+    "matched_dw|geometry/vision/srank",
+    "matched_dw|weights/projector/bytes",
+    "matched_dw|geometry/projector/srank",
+    "matched_dw|weights/embedding/bytes",
+    "matched_dw|geometry/embedding/srank",
+    "rand_dec|behavior/vqa/forced_choice",
+    "rand_dec|behavior/vqa/generation",
+    "rand_dec|behavior/ocr/forced_choice",
+    "rand_dec|behavior/ocr/generation",
+    "rand_dec|behavior/grounding/forced_choice",
+    "rand_dec|behavior/grounding/generation",
+    "rand_dec|behavior/caption/forced_choice",
+    "rand_dec|behavior/caption/generation",
+    "rand_dec|behavior/text_recall/mcq",
+    "rand_dec|behavior/text_recall/cloze",
+    "rand_dec|behavior/reading/mcq",
+    "rand_dec|behavior/reading/cloze",
+    "rand_dec|behavior/text_ppl/ppl",
+    "rand_dec|weights/lm/bytes",
+    "rand_dec|geometry/lm/srank",
+    "rand_dec|weights/vision/bytes",
+    "rand_dec|geometry/vision/srank",
+    "rand_dec|weights/projector/bytes",
+    "rand_dec|geometry/projector/srank",
+    "rand_dec|weights/embedding/bytes",
+    "rand_dec|geometry/embedding/srank"
+  ]
+}
