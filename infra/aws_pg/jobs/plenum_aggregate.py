@@ -42,6 +42,8 @@ def main():
                          "({unit}|{task}|{cond}), so they are kept in SEPARATE namespaces here "
                          "rather than merged — mixing them would silently compare a greedy-decode "
                          "score against a 4-way ranking as though they were one quantity.")
+    ap.add_argument("--cider-boot", type=int, default=200,
+                    help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
     ap.add_argument("--census", default=None)
     ap.add_argument("--predictions", default=None)
     ap.add_argument("--half", default="confirmation",
@@ -150,6 +152,44 @@ def main():
                                       "θ_null is undefined when CEILING ≤ FLOOR"}
                 continue
             bands[key] = LC.theta_null(fl, ce)
+        # ---- CORPUS tasks (COCO captions under generation): CIDEr has no per-item score, so the
+        # per-item path above cannot reach these cells and they would stay PENDING forever —
+        # silently blocking `pending=0` on a faculty the law needs. REUSED verbatim:
+        # `lacuna_aggregate.cider_S_multi`, the item-paired corpus bootstrap that computes the
+        # floor and ceiling ONCE per draw so the rows are genuinely paired.
+        for task in tasks:
+            fk = f"{FLOOR_UNIT}|{task}|real"
+            ck = f"{CEIL_UNIT}|{task}|real"
+            if not (banks.get(fk, {}).get("corpus") and banks.get(ck, {}).get("corpus")):
+                continue
+            from infra.aws_pg.jobs.lacuna_aggregate import cider_S_multi
+            m = masks[task]
+            all_keys = sorted(banks[ck]["cand"], key=lambda x: int(x))
+            keys = [k for k, keep in zip(all_keys, m) if keep]
+            cfgs = {u: (banks[f"{u}|{task}|real"]["cand"], banks[f"{u}|{task}|real"]["ref"])
+                    for u in units if banks.get(f"{u}|{task}|real", {}).get("corpus")}
+            res = cider_S_multi(cfgs, (banks[fk]["cand"], banks[fk]["ref"]),
+                                (banks[ck]["cand"], banks[ck]["ref"]), keys,
+                                n_boot=a.cider_boot, seed=7)
+            # θ_null = 0 for the corpus metric — the LACUNA precedent, and it is exact rather than
+            # conventional here: the achievable-damage floor scores exactly 0 CIDEr, so "inside the
+            # floor's band" means "scores nothing".
+            for u, s_ci in res.items():
+                lab = LC.label_row(s_ci, 0.0)
+                lab.update({"unit": u, "task": task, "readout": readout,
+                            "faculty": FACULTY_OF_TASK[task], "corpus": True,
+                            "acc_real": s_ci["raw_mean"], "n": len(keys),
+                            "band_saturated": False, "power_passes": True})
+                cells_out.append(lab)
+                band_role = ("defines the CEILING" if u == CEIL_UNIT else
+                             "defines the FLOOR" if u == FLOOR_UNIT else None)
+                records[PM.cell_id(u, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")] = {
+                    "verdict": lab["label"] + (" (band row)" if band_role else ""),
+                    "scope": (f"{a.half} half, {readout}, corpus CIDEr, n={len(keys)}"
+                              + (f" — {band_role}; S is definitional, not a finding"
+                                 if band_role else "")),
+                    "pointer": a.pointer}
+
         for unit in units:
             for task in tasks:
                 key = f"{readout}|{task}"
