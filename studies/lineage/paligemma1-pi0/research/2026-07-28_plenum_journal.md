@@ -261,3 +261,45 @@ The VQAv2 band on the same run is healthy and reproduces the banked read exactly
 contrast — one faculty's band alive, another's inverted, measured in the same job on the same
 shell — is the argument for having built the grid as one instrument fanned out rather than as four
 task-specific evaluations.
+
+## 2026-07-28 — generation has power exactly where forced choice was inverted
+
+The routing decision was made on a principle (the map carries both readouts as separate probes);
+it is now checked against data. Same shell, same items, same job structure, both bands measured:
+
+| readout · RefCOCO | PG1 (CEILING) | matched-ΔW (FLOOR) | gap | N1 |
+|---|---|---|---|---|
+| forced choice | 0.2613 | 0.2693 | **−0.008** | inverted |
+| generation | 0.2600 | 0.0000 | **+0.26** | passes |
+
+*Source: `results/plenum_mde3` and `results/plenum_mde_gen`, n=1500.*
+
+Under generation the floor is **exactly 0.0** — a Frobenius-matched random perturbation of PG1's LM
+emits nothing that decodes to a box at IoU ≥ 0.5 — and PG1's gray-image score is **0.029** against
+0.26 real, so Δ_perception ≈ 0.23 and image information demonstrably flows. That is the discriminator
+LACUNA could not get from a readout floored at exactly 0 for both conditions, and here it is alive
+on the faculty whose forced-choice band was noise.
+
+So the two readouts are not interchangeable and neither dominates: forced choice has the real
+chance floor that generation lacks on VQA-like faculties, and generation has range on grounding
+where the ranking construction has none. Routing per faculty is the honest resolution, and it is
+mechanical — the aggregator picks whichever band passes N1, not whichever gives a nicer answer.
+
+## 2026-07-28 — two API-contract errors, both caught by assertions
+
+Both would have produced plausible numbers if the assertions had been softer.
+
+**`lm_head` in the FT install.** My hybrid-guard demanded that every shell tensor be explicitly
+overwritten by the fine-tune's own weights, and failed the whole grid on `ft-refcoco-seg` with
+"1 shell tensor kept PG1 values (`lm_head.weight`)". The guard was right to look and wrong to
+demand a write: PaliGemma **ties** the head to `embed_tokens`, so a tied checkpoint ships no
+separate head tensor — which is exactly why `lacuna_shell.build_row_policy` already listed it in
+`allow_missing`. The exception is now discharged by **proof rather than assumption**: after
+`tie_weights()` the head must share storage with the embedding just written, and that embedding
+must equal the fine-tune's own table. A silently-failed tie leaves PG1's values in the head, which
+is precisely the hybrid the guard exists to catch — so the check got stronger, not weaker.
+
+**`build_loader` returns a 3-tuple** `(loader, n_episodes, filtered)`, not a bare DataLoader. The
+U3c gate now also asserts `filtered is False`, because the §2.3 re-scope requires the COMBINED
+training population and a silently suite-filtered loader would violate it without any visible
+symptom.
