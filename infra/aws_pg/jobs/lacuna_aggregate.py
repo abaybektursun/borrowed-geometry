@@ -1,0 +1,498 @@
+"""LACUNA aggregation + unblind (spec §6, §7, §11). CPU; reads ONLY banked per-item artifacts.
+
+Nothing here re-runs a model. Every band, gate, label, test and grid row is recomputed from the
+per-item banks the jobs wrote, so the analysis can be re-run, audited and re-run again after a
+critic pass without touching a GPU (`feedback_post_critic_artifact_desync`).
+
+Order is the frozen one (spec §6.1): G1 → G2 → G3 → G4 → labels → G5 → BH. Status flags are
+computed LAST from numbers already banked.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.lacuna_aggregate --type r7i.4xlarge --no-weights \
+      --args "--half confirmation" --s3-prefix results/lacuna_agg --budget-min 90
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import subprocess
+
+S3 = "s3://pg-lineage-769063704696"
+MM_TASKS = ("vqav2", "coco_captions", "textvqa", "refcoco")
+FLOOR_ROW = "matched_dw"
+CEIL_ROW = "pg1"
+POLICY_ROWS = ("pi0", "pi05")
+PRE_ROWS = ("stitch0_s1", "stitch0_s2", "gemma2b_qonly")
+CIDER_BOOT = 300
+
+
+def _pull(prefix, dst):
+    dst = pathlib.Path(dst)
+    dst.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["aws", "s3", "sync", f"{S3}/{prefix}/out/", str(dst), "--region", "us-east-1"],
+                   check=True, capture_output=True)
+    return dst
+
+
+def _load(d, name):
+    p = pathlib.Path(d) / name
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def _sub(arr, mask):
+    return [x for x, m in zip(arr, mask) if m]
+
+
+def _cider(cand, ref, idx=None):
+    from infra.pg.battery_tasks import _cider_corpus
+    if idx is None:
+        return _cider_corpus(cand, ref)
+    c = {i: cand[str(k)] if str(k) in cand else cand[k] for i, k in enumerate(idx)}
+    r = {i: ref[str(k)] if str(k) in ref else ref[k] for i, k in enumerate(idx)}
+    return _cider_corpus(c, r)
+
+
+def cider_S(cfg, floor, ceil, keys, n_boot=CIDER_BOOT, seed=0):
+    """Item-paired bootstrap of S for the corpus metric: ONE resampled key list per draw, applied
+    to all three rows' candidate/reference banks."""
+    import numpy as np
+    from infra.pg.lacuna_core import s_point
+    rng = np.random.default_rng(seed)
+    point = s_point(_cider(*cfg, keys), _cider(*floor, keys), _cider(*ceil, keys))
+    draws = []
+    for _ in range(n_boot):
+        idx = [keys[i] for i in rng.integers(0, len(keys), len(keys))]
+        s = s_point(_cider(*cfg, idx), _cider(*floor, idx), _cider(*ceil, idx))
+        if s == s:
+            draws.append(s)
+    d = np.asarray(draws)
+    return {"S_point": point, "S_lo95": float(np.percentile(d, 2.5)),
+            "S_hi95": float(np.percentile(d, 97.5)), "n_boot_valid": int(d.size),
+            "draws": d.tolist()}
+
+
+def main():
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--ladder-prefixes", default="lacuna_ladder_a,lacuna_ladder_b,lacuna_ladder_c")
+    ap.add_argument("--text-prefixes", default="lacuna_text_a,lacuna_text_b")
+    ap.add_argument("--bytes-prefix", default="lacuna_a2_bytes")
+    ap.add_argument("--geom-prefix", default="lacuna_a2_geom")
+    ap.add_argument("--preflight-prefix", default="lacuna_preflight")
+    ap.add_argument("--arm3-prefix", default="")
+    ap.add_argument("--work", default="/work/agg")
+    ap.add_argument("--n-boot", type=int, default=10000)
+    ap.add_argument("--cider-boot", type=int, default=CIDER_BOOT)
+    ap.add_argument("--halves", default="discovery,confirmation,full")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+
+    import numpy as np
+    from infra.pg import lacuna_core as LC
+
+    rep = {"object": "lacuna_aggregate_v1", "inputs": {}}
+    res = {"per_task": {}, "gates": {}, "tests": {}, "grid": {}}
+    rep["results"] = res
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+    _w()
+
+    # ---- pull every bank ---------------------------------------------------------------
+    work = pathlib.Path(a.work); work.mkdir(parents=True, exist_ok=True)
+    banks, cells, row_info = {}, [], {}
+    for pfx in [p.strip() for p in a.ladder_prefixes.split(",") if p.strip()]:
+        d = _pull(f"results/{pfx}", work / pfx)
+        m, b = _load(d, "metrics.json"), _load(d, "ladder_banks.json")
+        if m is None or b is None:
+            rep["inputs"][pfx] = "MISSING"
+            continue
+        rep["inputs"][pfx] = {"cells": len(m.get("cells", [])), "rows": m.get("rows")}
+        cells += m.get("cells", [])
+        row_info.update(m.get("row_info", {}))
+        for k, v in b.items():
+            if k == "item_hashes":
+                banks.setdefault("item_hashes", {}).update(v)
+            else:
+                banks[k] = v
+    assert "item_hashes" in banks, "no item hashes banked — cannot split"
+    _w()
+
+    text_banks, text_meta = {}, {}
+    for pfx in [p.strip() for p in a.text_prefixes.split(",") if p.strip()]:
+        d = _pull(f"results/{pfx}", work / pfx)
+        m, b = _load(d, "metrics.json"), _load(d, "lacuna_text_banks.json")
+        if m is None:
+            rep["inputs"][pfx] = "MISSING"
+            continue
+        rep["inputs"][pfx] = {"rows": m.get("rows"), "acc": m.get("acc")}
+        text_banks.update(b or {})
+        text_meta.update(m.get("meta", {}))
+    byte_m = _load(_pull(f"results/{a.bytes_prefix}", work / "bytes"), "metrics.json")
+    geom_m = _load(_pull(f"results/{a.geom_prefix}", work / "geom"), "metrics.json")
+    pre_m = _load(_pull(f"results/{a.preflight_prefix}", work / "pre"), "metrics.json")
+    arm3_m = (_load(_pull(f"results/{a.arm3_prefix}", work / "arm3"), "metrics.json")
+              if a.arm3_prefix else None)
+    _w()
+
+    # ---- G1 / G2 from the preflight ----------------------------------------------------
+    g = res["gates"]
+    g["G1_shell_identity"] = (pre_m or {}).get("controls", {}).get("P1_harness", {"passes": None})
+    g["G2_ppl_anchor"] = (pre_m or {}).get("controls", {}).get("G2_ppl_anchor", {"passes": None})
+    g["G4_shell_perception_preflight"] = (pre_m or {}).get("controls", {}).get(
+        "G4_shell_perception", {"passes": None})
+    g["S1_answer_shuffle"] = (pre_m or {}).get("controls", {}).get("S1_answer_shuffle")
+    g["S2_caption_permutation"] = (pre_m or {}).get("controls", {}).get("S2_caption_permutation")
+    g["P2_text_wiring"] = (pre_m or {}).get("controls", {}).get("P2_text_wiring", {"passes": None})
+    _w()
+
+    def bank(row, task, cond):
+        return banks.get(f"{row}|{task}|{cond}")
+
+    halves = [h.strip() for h in a.halves.split(",") if h.strip()]
+
+    # =====================================================================================
+    # Arm 1 — per task, per half
+    # =====================================================================================
+    for task in MM_TASKS:
+        hs = banks["item_hashes"].get(task)
+        if hs is None:
+            res["per_task"][task] = {"status": "NO ITEMS BANKED"}
+            continue
+        disc, conf = LC.parity_split(hs)
+        corpus = task == "coco_captions"
+        tblock = {"n_items": len(hs), "corpus": corpus, "halves": {}}
+        for half in halves:
+            mask = LC.mask_of(half, disc, conf)
+            keys = [i for i, m in enumerate(mask) if m]
+            hb = {"n": len(keys)}
+            fl, ce = bank(FLOOR_ROW, task, "real"), bank(CEIL_ROW, task, "real")
+            if fl is None or ce is None:
+                hb["status"] = f"missing floor/ceiling row for {task}"
+                tblock["halves"][half] = hb
+                continue
+            if corpus:
+                cf = (fl["cand"], fl["ref"])
+                cc = (ce["cand"], ce["ref"])
+                ck = [str(k) for k in keys]
+                gap = _cider(*cc, ck) - _cider(*cf, ck)
+                hb["G3_power"] = {"gap": gap, "min_gap": 0.15, "passes": bool(gap >= 0.15),
+                                  "note": "CIDEr score-scale equivalent of the 15pp gate"}
+                floor_scores = None
+            else:
+                floor_scores = _sub(fl["per_item"], mask)
+                ceil_scores = _sub(ce["per_item"], mask)
+                hb["G3_power"] = LC.power_gate(floor_scores, ceil_scores, n_boot=2000, seed=11)
+                th = LC.theta_null(floor_scores, ceil_scores, n_boot=a.n_boot, seed=20260727)
+                hb["theta_null"] = th
+            hb["rows"] = {}
+            for row in sorted({c["row"] for c in cells}):
+                b_real, b_gray = bank(row, task, "real"), bank(row, task, "gray")
+                b_none = bank(row, task, "none")
+                entry = {}
+                src = b_real or b_none
+                if src is None:
+                    continue
+                if corpus:
+                    if not src.get("corpus"):
+                        continue
+                    entry["cider"] = _cider(src["cand"], src["ref"], [str(k) for k in keys])
+                    if hb["G3_power"]["passes"] and row not in (FLOOR_ROW, CEIL_ROW):
+                        sc = cider_S((src["cand"], src["ref"]), cf, cc, [str(k) for k in keys],
+                                     n_boot=a.cider_boot, seed=13)
+                        entry["S"] = {k: v for k, v in sc.items() if k != "draws"}
+                        entry["S_draws_n"] = len(sc["draws"])
+                    if b_gray is not None:
+                        entry["cider_gray"] = _cider(b_gray["cand"], b_gray["ref"],
+                                                     [str(k) for k in keys])
+                        entry["delta_perception"] = entry["cider"] - entry["cider_gray"]
+                else:
+                    sc_real = _sub(src["per_item"], mask)
+                    entry["mean"] = LC.boot_mean_ci(sc_real, n_boot=2000, seed=17)
+                    if row not in (FLOOR_ROW,):
+                        sci = LC.boot_S_paired(sc_real, floor_scores, ceil_scores,
+                                               n_boot=a.n_boot, seed=19)
+                        draws = LC.boot_S_draws(sc_real, floor_scores, ceil_scores,
+                                                n_boot=a.n_boot, seed=19)
+                        entry["S"] = sci
+                        entry["p_above_band"] = LC.p_above_band(draws, hb["theta_null"]["theta_null"])
+                    if b_gray is not None:
+                        entry["delta_perception"] = LC.delta_perception(
+                            sc_real, _sub(b_gray["per_item"], mask), n_boot=a.n_boot, seed=23)
+                    if src.get("preds"):
+                        entry["has_preds"] = True
+                hb["rows"][row] = entry
+            # labels (only after G3; G1/G2/G4 are job-level and checked above)
+            if not corpus and hb["G3_power"]["passes"] and not hb["theta_null"]["saturated"]:
+                for row, e in hb["rows"].items():
+                    if "S" in e:
+                        e["label"] = LC.label_row(e["S"], hb["theta_null"]["theta_null"],
+                                                  e.get("delta_perception"))
+            elif corpus and hb["G3_power"]["passes"]:
+                for row, e in hb["rows"].items():
+                    if "S" in e:
+                        e["label"] = {"label": ("retained" if e["S"]["S_lo95"] >= 0.5 else
+                                                "partial" if e["S"]["S_hi95"] >= 0.05 else "consumed"),
+                                      "note": "corpus metric: no per-item null band; bands only",
+                                      **e["S"]}
+            tblock["halves"][half] = hb
+            print(f"[AGG] {task}/{half}: n={len(keys)} "
+                  f"G3={hb['G3_power']['passes']} rows={len(hb['rows'])}", flush=True)
+            _w()
+        res["per_task"][task] = tblock
+        _w()
+
+    # ---- N-controls -----------------------------------------------------------------
+    def _mean(row, task, cond="real", half="full"):
+        b = bank(row, task, cond)
+        if b is None or b.get("corpus"):
+            return None
+        hs = banks["item_hashes"][task]
+        d, c = LC.parity_split(hs)
+        return float(np.mean(_sub(b["per_item"], LC.mask_of(half, d, c))))
+
+    n1 = {t: {"floor": _mean(FLOOR_ROW, t), "ceiling": _mean(CEIL_ROW, t)} for t in MM_TASKS
+          if _mean(FLOOR_ROW, t) is not None}
+    for t, v in n1.items():
+        v["gap"] = v["ceiling"] - v["floor"]
+        v["null_too_weak"] = bool(v["gap"] < 0.15)
+    g["N1_matched_random_floor"] = n1
+    n2 = {t: {"rand_dec": _mean("rand_dec", t), "matched_dw": _mean(FLOOR_ROW, t)}
+          for t in MM_TASKS if _mean("rand_dec", t) is not None}
+    for t, v in n2.items():
+        v["ordering_ok"] = bool(v["rand_dec"] <= v["matched_dw"] + 0.02)
+    g["N2_random_decoder_ordering"] = n2
+    n3 = {t: {"stitch_s1": _mean("stitch0_s1", t), "stitch_s2": _mean("stitch0_s2", t),
+              "question_only": _mean("gemma2b_qonly", t, cond="none")}
+          for t in MM_TASKS}
+    for t, v in n3.items():
+        if v["stitch_s1"] is not None and v["question_only"] is not None:
+            v["seed_spread"] = (abs(v["stitch_s1"] - v["stitch_s2"])
+                                if v["stitch_s2"] is not None else None)
+            v["leak"] = bool(v["stitch_s1"] > v["question_only"] + 0.15)
+    g["N3_stitch_pre_point"] = n3
+    _w()
+
+    # =====================================================================================
+    # The confirmatory family (spec §7 + AMENDMENT-A7)
+    # =====================================================================================
+    HALF = "confirmation" if "confirmation" in halves else halves[-1]
+    T = {}
+
+    def _entry(task, row):
+        return (res["per_task"].get(task, {}).get("halves", {}).get(HALF, {})
+                .get("rows", {}).get(row))
+
+    def _gated(task):
+        h = res["per_task"].get(task, {}).get("halves", {}).get(HALF, {})
+        return bool(h.get("G3_power", {}).get("passes"))
+
+    for tid, task, row in (("T1", "vqav2", "pi0"), ("T2", "vqav2", "pi05"),
+                           ("T4", "coco_captions", "pi0"), ("T5", "coco_captions", "pi05"),
+                           ("T15", "textvqa", "pi0"), ("T16", "textvqa", "pi05"),
+                           ("T17", "refcoco", "pi0"), ("T18", "refcoco", "pi05")):
+        e = _entry(task, row)
+        T[tid] = {"what": f"S_{task}({row}) above the null band", "task": task, "row": row,
+                  "p": (e.get("p_above_band") if (e and _gated(task)) else None),
+                  "S": (e or {}).get("S"),
+                  "void_reason": (None if (e and _gated(task)) else
+                                  ("G3 power gate failed" if e else "row not measured"))}
+
+    # T3 / T14-style paired policy contrasts
+    for tid, task in (("T3", "vqav2"),):
+        b0, b5 = bank("pi0", task, "real"), bank("pi05", task, "real")
+        if b0 and b5 and not b0.get("corpus") and _gated(task):
+            hs = banks["item_hashes"][task]
+            d, c = LC.parity_split(hs)
+            m = LC.mask_of(HALF, d, c)
+            df = LC.boot_diff_ci(_sub(b5["per_item"], m), _sub(b0["per_item"], m),
+                                 n_boot=a.n_boot, seed=29)
+            T[tid] = {"what": "paired π0.5 − π0 on VQAv2 (registered direction: positive)",
+                      "p": df["p_le0"], **df}
+        else:
+            T[tid] = {"what": "paired π0.5 − π0 on VQAv2", "p": None,
+                      "void_reason": "rows missing or G3 failed"}
+
+    # T6 Δ_install
+    b_ce = bank(CEIL_ROW, "vqav2", "real")
+    pre_best, pre_name = None, None
+    for r in PRE_ROWS:
+        b = bank(r, "vqav2", "real") or bank(r, "vqav2", "none")
+        if b is None or b.get("corpus"):
+            continue
+        mval = float(np.mean(b["per_item"]))
+        if pre_best is None or mval > pre_best[0]:
+            pre_best, pre_name = (mval, b), r
+    if b_ce and pre_best:
+        hs = banks["item_hashes"]["vqav2"]
+        d, c = LC.parity_split(hs)
+        m = LC.mask_of(HALF, d, c)
+        df = LC.boot_diff_ci(_sub(b_ce["per_item"], m), _sub(pre_best[1]["per_item"], m),
+                             n_boot=a.n_boot, seed=31)
+        T["T6"] = {"what": f"Δ_install = acc(PG1) − max(pre-point) on VQAv2; best pre-point = {pre_name}",
+                   "pre_point_row": pre_name, "p": df["p_le0"], **df,
+                   "note": "LOWER BOUND on the install — the stitch retains PG1's embedding (A4)"}
+    else:
+        T["T6"] = {"what": "Δ_install", "p": None, "void_reason": "pre-point rows missing"}
+
+    # T7 / T8 Δ_perception
+    for tid, row in (("T7", "pi0"), ("T8", "pi05")):
+        e = _entry("vqav2", row)
+        dp = (e or {}).get("delta_perception")
+        T[tid] = {"what": f"Δ_perception({row}) > 0 on VQAv2",
+                  "p": (dp["p_le0"] if dp else None), **(dp or {}),
+                  "void_reason": (None if dp else "row/condition not measured")}
+
+    # T9 vision-overlap vs null (per policy) — a sign test over matrices, or terminal if byte-frozen
+    for tid, pol in (("T9a", "pi0"), ("T9b", "pi05")):
+        blk = ((byte_m or {}).get("results", {}).get("2a", {}) or {}).get(pol)
+        if blk is None:
+            T[tid] = {"what": f"vision subspace overlap({pol}) above the matched-rotation null",
+                      "p": None, "void_reason": "2a not run"}
+        elif blk.get("byte_frozen"):
+            T[tid] = {"what": f"vision tower {pol} vs PG1", "p": None,
+                      "verdict": "H_vision-frozen CONFIRMED (max|Δ| = 0 in stored dtype)",
+                      "void_reason": "terminal by the byte test — no subspace test is defined"}
+        else:
+            prof = blk.get("profile", {})
+            k = sum(1 for p in prof.values() if p["left"]["above_null"])
+            n = len(prof)
+            from math import comb
+            p = sum(comb(n, i) * (0.05 ** i) * (0.95 ** (n - i)) for i in range(k, n + 1)) if n else None
+            T[tid] = {"what": f"vision subspace overlap({pol}) above the matched-rotation null",
+                      "n_matrices": n, "n_above_null": k, "p": p,
+                      "median_overlap": blk.get("median_left_overlap"),
+                      "median_null_p95": blk.get("median_null_p95")}
+
+    # T10 srank-A vs the random band (sign test over matrices, one-sided BELOW = low-rank)
+    c2 = (byte_m or {}).get("results", {}).get("2c")
+    if c2:
+        per = [r for r in c2["per_matrix"] if r.get("srank_delta") is not None]
+        k = sum(1 for r in per if r["srank_delta"] < r["srank_null"]["p2_5"])
+        from math import comb
+        n = len(per)
+        p = sum(comb(n, i) * (0.025 ** i) * (0.975 ** (n - i)) for i in range(k, n + 1)) if n else None
+        T["T10"] = {"what": "gemma→PG1 LM ΔW is LOW-RANK (below the Frobenius-matched random band)",
+                    "n_matrices": n, "n_below_band": k, "p": p,
+                    "median_srank": c2["median_srank_delta"],
+                    "band": [c2["median_null_p2_5"], c2["median_null_p97_5"]],
+                    "fullrank_like": c2["fullrank_like"],
+                    "note": "H_fullrank-A is the registered hypothesis; this p tests its NEGATION, "
+                            "so a large p is the H_fullrank-A-consistent outcome"}
+    else:
+        T["T10"] = {"what": "srank-A", "p": None, "void_reason": "2c not run"}
+
+    # T11 geometry preservation P
+    if geom_m and geom_m.get("pooled"):
+        pl = geom_m["pooled"]
+        T["T11"] = {"what": "2d text-geometry overlap above the window-permuted floor",
+                    "p": (None if pl["band_void"] else pl["T11_p_le0"]),
+                    "P": pl["P"], "P_label": pl["P_label"],
+                    "void_reason": ("band has no range (CEILING−FLOOR lower-CI ≤ 0)"
+                                    if pl["band_void"] else None)}
+    else:
+        T["T11"] = {"what": "P(2d)", "p": None, "void_reason": "2d not run"}
+
+    # T12–T14 Arm 3
+    for tid, what in (("T12", "savings(π0) > 0"), ("T13", "savings(π0.5) > 0"),
+                      ("T14", "paired savings π0.5 − π0")):
+        blk = (arm3_m or {}).get("tests", {}).get(tid)
+        T[tid] = blk or {"what": what, "p": None,
+                         "void_reason": "Arm 3 not run / VOID (spec §12: first cut if the cap binds)"}
+
+    res["tests"] = T
+    res["bh"] = LC.bh_reject({k: v.get("p") for k, v in T.items()}, q=0.05)
+    print(f"[AGG] BH m={res['bh']['m']} rejected={res['bh']['rejected']} void={res['bh']['void']}",
+          flush=True)
+    _w()
+
+    # ---- G5 scope cap ------------------------------------------------------------------
+    labels = {}
+    dperc = {}
+    for pol in POLICY_ROWS:
+        labels[pol] = {}
+        for task in MM_TASKS:
+            e = _entry(task, pol)
+            if e and "label" in e:
+                labels[pol][task] = e["label"]["label"]
+        e = _entry("vqav2", pol)
+        dp = (e or {}).get("delta_perception")
+        dperc[pol] = (dp["lo95"] if isinstance(dp, dict) else -1.0)
+    g["G5_scope_cap"] = LC.scope_cap_g5(labels, dperc) if labels and all(labels.values()) else {
+        "g5_fired": False, "note": "not evaluable — some policy/task labels are missing or VOID"}
+    _w()
+
+    # ---- the text ladder (coverage; no confirmatory weight — A10) -----------------------
+    if text_banks:
+        tl = {"note": "coverage arm — fills matrix cell 4A-cloze; no confirmatory weight (A10). "
+                      "S reported against BOTH PG1 (lineage) and base gemma-2b (power)."}
+        for axis in ("mcq", "cloze", "rfp_cloze", "rfp_mcq"):
+            have = [r for r in text_banks if axis in (text_banks[r] or {})]
+            if not have or CEIL_ROW not in have:
+                continue
+            block = {"rows": {}}
+            for denom_name, denom_row in (("vs_pg1", "pg1"), ("vs_base", "base")):
+                if denom_row not in have or FLOOR_ROW not in have:
+                    continue
+                fl = text_banks[FLOOR_ROW][axis]["per_item"]
+                ce = text_banks[denom_row][axis]["per_item"]
+                pw = LC.power_gate(fl, ce, n_boot=2000, seed=37)
+                block[denom_name] = {"power": pw, "rows": {}}
+                if pw["passes"]:
+                    th = LC.theta_null(fl, ce, n_boot=4000, seed=20260727)
+                    block[denom_name]["theta_null"] = th
+                for r in have:
+                    pi = text_banks[r][axis]["per_item"]
+                    e = {"acc": float(np.mean(pi)),
+                         "ci": LC.boot_mean_ci(pi, n_boot=2000, seed=41)}
+                    if pw["passes"]:
+                        e["S"] = LC.boot_S_paired(pi, fl, ce, n_boot=4000, seed=43)
+                        if not block[denom_name]["theta_null"]["saturated"]:
+                            e["label"] = LC.label_row(
+                                e["S"], block[denom_name]["theta_null"]["theta_null"])
+                    block[denom_name]["rows"][r] = e
+            tl[axis] = block
+        tl["ppl"] = {r: (text_banks[r].get("ppl") or {}).get("ppl") for r in text_banks
+                     if "ppl" in (text_banks[r] or {})}
+        res["text_ladder"] = tl
+        _w()
+
+    # ---- the §11 grid, filled whatever landed ------------------------------------------
+    def _fmt(e, key="S"):
+        if not e or key not in e:
+            return "not measured"
+        s = e[key]
+        lab = e.get("label", {}).get("label", "")
+        return f"{s['S_point']:.3f} [{s['S_lo95']:.3f}, {s['S_hi95']:.3f}] {lab}".strip()
+
+    grid = {
+        "1_S_vqa_pi0": _fmt(_entry("vqav2", "pi0")),
+        "2_S_vqa_pi05": _fmt(_entry("vqav2", "pi05")),
+        "2b_S_textvqa_refcoco": {
+            "textvqa_pi0": _fmt(_entry("textvqa", "pi0")),
+            "textvqa_pi05": _fmt(_entry("textvqa", "pi05")),
+            "refcoco_pi0": _fmt(_entry("refcoco", "pi0")),
+            "refcoco_pi05": _fmt(_entry("refcoco", "pi05"))},
+        "3_delta_perception": {p: T.get(t, {}).get("diff") for t, p in (("T7", "pi0"), ("T8", "pi05"))},
+        "4_pi05_minus_pi0_mm": T.get("T3", {}).get("diff"),
+        "5_delta_install_T6": T.get("T6", {}).get("diff"),
+        "6_vision_byte_compare": {p: ((byte_m or {}).get("results", {}).get("2a", {})
+                                      .get(p, {}) or {}).get("global_max_abs_delta")
+                                  for p in POLICY_ROWS},
+        "7_srank_A_vs_band": T.get("T10", {}).get("median_srank"),
+        "8_P_2d_pooled": T.get("T11", {}).get("P"),
+        "9_savings": {t: T.get(t, {}).get("savings") for t in ("T12", "T13")},
+        "10_gates_fired": {k: (v.get("passes") if isinstance(v, dict) else v)
+                           for k, v in g.items()},
+    }
+    res["grid"] = grid
+    rep["headline_half"] = HALF
+    _w()
+    print("LACUNA_AGG_OK", json.dumps({"bh": res["bh"], "grid": grid}, default=str)[:3000],
+          flush=True)
+
+
+if __name__ == "__main__":
+    main()

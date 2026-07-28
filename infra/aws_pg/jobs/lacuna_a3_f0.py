@@ -131,6 +131,31 @@ def main():
         torch.cuda.empty_cache()
         _w()
 
+    # ---- 2b. the REAL training path: a 2-step `lerobot-train` on LIBERO-Spatial --------------
+    # The manual step above proves the unit is differentiable; this proves the harness the grid
+    # will actually use accepts the unit, the episode restriction, and writes a checkpoint.
+    bindir = pathlib.Path(sys.executable).parent
+    tcmd = ([str(bindir / "lerobot-train")] if (bindir / "lerobot-train").exists()
+            else [sys.executable, "-m", "lerobot.scripts.train"])
+    meta = CL.dataset_meta(DATASET_REPO)
+    eps = CL._episodes_for_suites(meta, ("spatial",))
+    assert eps, "no LIBERO-Spatial episodes matched (task naming drift)"
+    res["train_cli"] = {"n_spatial_episodes": len(eps)}
+    smoke_unit = "U3" if "U3" in units else units[0]
+    td = pathlib.Path("/work/train_smoke")
+    _sh(tcmd + [f"--dataset.repo_id={DATASET_REPO}",
+                f"--dataset.episodes={json.dumps(eps[:a.max_episodes])}",
+                f"--policy.path={paths[smoke_unit]}", "--policy.device=cuda",
+                f"--output_dir={td}", "--steps=2", "--batch_size=2", "--seed=0",
+                "--save_freq=2", "--eval_freq=0", "--log_freq=1", "--wandb.enable=false"],
+        env={**os.environ})
+    ck = td / "checkpoints" / "last" / "pretrained_model"
+    res["train_cli"].update({"unit": smoke_unit, "checkpoint_written": ck.exists(),
+                             "checkpoint": str(ck)})
+    assert ck.exists(), f"lerobot-train wrote no checkpoint at {ck}"
+    print(f"[F0] lerobot-train smoke OK ({smoke_unit}) → {ck}", flush=True)
+    _w()
+
     # ---- 3. ONE EVAL EPISODE (the EGL smoke) through lerobot's own harness ------------------
     binp = pathlib.Path(sys.executable).parent / "lerobot-eval"
     base = [str(binp)] if binp.exists() else [sys.executable, "-m", "lerobot.scripts.eval"]
