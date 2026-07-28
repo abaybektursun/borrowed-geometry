@@ -128,10 +128,15 @@ def _delta_census(base, upd, tag, topk=TOPK, seed=0):
             continue
         s1_d = _sigma1(d)
         kk = int(min(topk, min(A.shape) - 1))
-        P, _ = _top_left(A, kk)
+        P, s1_a = _top_left(A, kk)
+        s1_b = _sigma1(B)
         rows.append({"key": k, "shape": list(A.shape),
                      "rel_frob": nd / max(float(np.linalg.norm(A)), 1e-300),
                      "srank_delta": float((nd ** 2) / (s1_d ** 2)),
+                     # INTERPRETIVE CONTROL (added 2026-07-28, see the census note below): the
+                     # stable rank of the BASE and UPDATED matrices themselves, on the same band.
+                     "srank_base": float((A ** 2).sum() / max(s1_a ** 2, 1e-300)),
+                     "srank_upd": float((B ** 2).sum() / max(s1_b ** 2, 1e-300)),
                      "srank_null": LC.srank_random_band(A.shape, n_draws=SRANK_DRAWS, seed=seed),
                      "raw_out_of_span": float((np.linalg.norm(d - P @ (P.T @ d)) ** 2) / nd ** 2),
                      "k_span": kk})
@@ -139,8 +144,21 @@ def _delta_census(base, upd, tag, topk=TOPK, seed=0):
     med = float(np.median([r["srank_delta"] for r in live])) if live else None
     band_lo = float(np.median([r["srank_null"]["p2_5"] for r in live])) if live else None
     band_hi = float(np.median([r["srank_null"]["p97_5"] for r in live])) if live else None
+    med_base = float(np.median([r["srank_base"] for r in live])) if live else None
+    med_upd = float(np.median([r["srank_upd"] for r in live])) if live else None
+    # Is "below the Gaussian band" a property of the UPDATE, or of trained matrices in general?
+    # A Gaussian 2048² has stable rank ≈512 while any trained matrix is spectrally concentrated,
+    # so the frozen band is cleared by essentially any real ΔW. The ratio below is the
+    # interpretive control: srank(ΔW) / srank(W_base) ≈ 1 means the update is no more concentrated
+    # than the weights it edits, and "low-rank" is then a statement about trained matrices, not
+    # about the install. Reported BESIDE the frozen verdict, which stands as computed.
+    ratio = (None if not med_base else float(med / med_base))
     return {"tag": tag, "n_matrices": len(rows), "n_nonzero": len(live),
             "median_srank_delta": med, "median_null_p2_5": band_lo, "median_null_p97_5": band_hi,
+            "median_srank_base": med_base, "median_srank_updated": med_upd,
+            "srank_delta_over_base": ratio,
+            "n_base_below_band": int(sum(1 for r in live if r["srank_base"] < r["srank_null"]["p2_5"])),
+            "n_delta_below_band": int(sum(1 for r in live if r["srank_delta"] < r["srank_null"]["p2_5"])),
             "fullrank_like": (None if med is None else bool(band_lo <= med <= band_hi)),
             "below_band": (None if med is None else bool(med < band_lo)),
             "median_rel_frob": float(np.median([r["rel_frob"] for r in rows])) if rows else None,
