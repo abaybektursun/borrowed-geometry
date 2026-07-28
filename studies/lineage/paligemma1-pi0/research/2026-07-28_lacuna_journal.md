@@ -401,3 +401,50 @@ needs no parseable generation, and it yields a paired {real, gray} contrast that
 Scoring core reused verbatim from the house cloze instrument. If π0 sits at chance on both
 conditions, "nothing is readable" becomes a measurement on a readout that could have shown
 otherwise; if it beats chance with real > gray, image information flows and H_uniform is wrong.
+
+---
+
+## 2026-07-28 · π0.5 BEATS the PG1 ceiling — H_uniform and H_shell both die
+
+The next row of the same job, same shell, same items, same code path:
+
+| row | VQAv2 real | VQAv2 gray | Δ_perception |
+|---|---|---|---|
+| **R3 PG1 (CEILING)** | 0.52075 | 0.30925 | 0.2115 |
+| R4 π0 re-shell | 0.0 | 0.0 | 0.0 |
+| **R5 π0.5 re-shell** | **0.69575** | 0.22558 | **0.4702** |
+
+**π0.5 scores 0.696 against PG1's 0.521 — it exceeds its own CEILING by 0.175 — with an image
+effect more than twice PG1's.**
+
+Verified from the artifact before believing it. π0.5's real-image generations are canonical VQA
+answers: `yes` (746), `no` (718), `2` (148), `1`, `white`, `red`, `3`, `blue`, `black`, `0` — 879
+unique strings over 4,000 items, samples like `up`, `watch`, `bench`, `chopsticks`, `walking`. Under
+the **gray** image the same model collapses to `unanswerable` (377) and rambling non-answers ("The
+image is from the website www.", "The people in the background appear to be"). That is precisely
+what a model genuinely conditioning on the image looks like, and it is not something a broken
+forward can counterfeit. Install: 602/604 tensors, 0 untouched, compartments 437/2/163, sha
+`7de6639`.
+
+**What this settles.**
+
+- **H_uniform is KILLED.** The VLA hop did not consume every non-action capability: π0.5's
+  multimodal capability is intact and better than the PG1 checkpoint's on this readout.
+- **H_shell is KILLED — and for π0 as well.** The re-shell is not OOD: the *identical* shell, code
+  path, items and prompt yield canonical VQA from π0.5. So π0's hard 0.0 is a property of **π0's
+  weights**, not of the instrument. This is the control the spec could not pre-specify and G5 could
+  only have disclosed; the two-policy ladder produced it for free.
+- **H_recipe-mm is SUPPORTED in its registered direction** (π0.5 − π0 > 0), by the whole range of
+  the scale.
+- The program's answer to its own decision (§1.2) is therefore **neither branch as posed**:
+  consumption of the multimodal faculty is **recipe-dependent, not intrinsic to the VLA hop**.
+  Naive robot-data fine-tuning (π0) destroys it; web/VL co-training (π0.5) preserves it.
+
+**A methodological consequence, disclosed rather than patched away.** S = (x − FLOOR)/(CEILING −
+FLOOR) is clamped to [0, 1], so a row that BEATS the ceiling reports S = 1.0 and is
+indistinguishable from one that merely matches it — the saturation guard in the *upper* direction,
+which the spec only guarded below. `exceeds_ceiling` and the raw excess are now banked beside S.
+S itself is unchanged; this is a flag, not a rule swap.
+
+The forced-choice readout remains worth running: it is now the instrument that can say whether π0
+retains anything **below** the generation threshold, with π0.5 serving as its positive control.
