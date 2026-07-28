@@ -60,13 +60,27 @@ def _fill_from(src, policy_sd, emb, tag):
     from infra.pg.lacuna_shell import resolve_keys
     slots = compartments(policy_sd)[0]
     want = {k: _canon(k.split(PALI_INFIX, 1)[1]) for k in slots}
-    non_head = sorted({c for c in want.values() if c != "lm_head.weight"})
+    # VOCAB-WIDTH SLOTS. A live `PI0Policy` carries BOTH `lm_head.weight` and an
+    # `…language_model.embed_tokens.weight`, each 257152 rows, while the π0 SAFETENSORS drop
+    # embed_tokens (the openpi tied-embedding convention) and PG1's table is 257216. Both slots are
+    # therefore filled from PG1's embedding TRUNCATED to the policy's own width — the 64 dropped
+    # rows are PG1's `<image>` placeholder + padding, which the π0 architecture does not use (it
+    # splices image features rather than routing them through a placeholder token id).
+    def _is_vocab(c):
+        return c == "lm_head.weight" or c.endswith("embed_tokens.weight")
+
+    non_head = sorted({c for c in want.values() if not _is_vocab(c)})
     res = resolve_keys(set(src), non_head, tag)
     upd = {}
     for k, c in want.items():
-        upd[k] = emb[:POLICY_VOCAB].clone() if c == "lm_head.weight" else src[res[c]].clone()
-        assert tuple(upd[k].shape) == tuple(policy_sd[k].shape), \
-            f"{k}: source {tuple(upd[k].shape)} vs policy {tuple(policy_sd[k].shape)}"
+        tgt = tuple(policy_sd[k].shape)
+        if _is_vocab(c):
+            rows = tgt[0]
+            assert rows <= emb.shape[0], f"{k}: policy wants {rows} rows, source has {emb.shape[0]}"
+            upd[k] = emb[:rows].clone()
+        else:
+            upd[k] = src[res[c]].clone()
+        assert tuple(upd[k].shape) == tgt, f"{k}: source {tuple(upd[k].shape)} vs policy {tgt}"
     assert len(upd) >= 600, f"{tag}: only {len(upd)} backbone slots filled"
     return upd
 
