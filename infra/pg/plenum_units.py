@@ -105,13 +105,35 @@ def install_unit(uid, model, proc, pg1_sd, device, seeds, workdir="/tmp/plenum_u
     if uid.startswith("ft-"):
         slug = uid[len("ft-"):]
         sd, sha, repo = ft_state_dict(slug)
-        # the FT's OWN embedding table and head are part of its weights — nothing is allowed to
-        # remain PG1's, or the row would be a hybrid rather than the fine-tune
-        info = LS.install_canon(model, sd, f"ft/{slug}")
+        # The FT's OWN weights must fill every shell slot — nothing may remain PG1's, or the row
+        # is a hybrid rather than the fine-tune.
+        #
+        # `lm_head.weight` is the ONE legitimate exception, and it is not a loophole: PaliGemma
+        # TIES the head to `embed_tokens`, so a tied checkpoint does not ship a separate head
+        # tensor (this is why `lacuna_shell.build_row_policy` lists it in `allow_missing`). An
+        # earlier version of this guard demanded an explicit write for it and failed the whole
+        # grid on ft-refcoco-seg.
+        #
+        # The exception is discharged by PROOF rather than by assumption: after `tie_weights()`
+        # the head must share storage with the embedding we just wrote, and its values must equal
+        # the fine-tune's own table. If the tie silently did not happen, the head would still hold
+        # PG1's values and the row WOULD be the hybrid this guard exists to catch.
+        info = LS.install_canon(model, sd, f"ft/{slug}", allow_missing=("lm_head",))
         model.tie_weights()
         assert info["n_untouched"] == 0, (
             f"{repo}: {info['n_untouched']} shell tensors kept PG1 values "
             f"({info['untouched_examples']}) — this row would be a hybrid, not the fine-tune")
+        emb = model.get_input_embeddings()
+        head = model.get_output_embeddings()
+        assert head.weight.data_ptr() == emb.weight.data_ptr(), (
+            f"{repo}: lm_head is NOT tied to embed_tokens after install — the head still holds "
+            f"PG1's values and this row is a hybrid")
+        ft_emb = sd.get("language_model.embed_tokens.weight")
+        assert ft_emb is not None, f"{repo}: no embed_tokens in the fine-tune's own weights"
+        import torch
+        assert torch.equal(emb.weight.detach().cpu().to(ft_emb.dtype), ft_emb), (
+            f"{repo}: the installed embedding does not equal the fine-tune's own table")
+        info["lm_head"] = "tied to embed_tokens (verified by storage identity + value equality)"
         _delete_cache(repo)
         return {"unit": uid, "kind": "native_finetune", "repo": repo, "sha": sha, **info}
     if uid in POLICY_UNITS:

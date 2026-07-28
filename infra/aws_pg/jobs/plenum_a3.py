@@ -169,8 +169,13 @@ def main():
     policy = load_policy_for(src, "cuda")
     meta = CL.dataset_meta(DATASET_REPO)
     dts = CL.build_delta_timestamps(policy, meta)
-    loader = CL.build_loader(DATASET_REPO, dts, suites=None, batch_size=a.batch_size,
-                             shuffle=True)
+    # `build_loader` returns (loader, n_episodes, filtered) — not a bare DataLoader. suites=None
+    # is the PLENUM re-scope: train on the COMBINED LIBERO dataset, because no per-episode suite
+    # tag exists to express a suite-scoped training population (the LACUNA-recorded defect).
+    loader, n_ep, filtered = CL.build_loader(DATASET_REPO, dts, suites=None,
+                                             batch_size=a.batch_size, shuffle=True)
+    assert not filtered, "the training population must be the COMBINED dataset (§2.3 re-scope)"
+    rep["n_train_episodes"] = n_ep
     loss_fn = CL.loss_fn_factory(policy)
     proc = AutoProcessor.from_pretrained(LS.PG1_REPO)
     tasks = LS.mm_tasks()
