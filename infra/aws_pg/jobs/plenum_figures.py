@@ -74,9 +74,15 @@ def f2_law(out, agg, sealed):
     import matplotlib.pyplot as plt
     import numpy as np
     from matplotlib.patches import Patch
-    cells = agg.get("cells", [])
+    # One faculty can have cells under BOTH readouts. Plot the one the LAW uses for that faculty
+    # (the aggregator's mechanical routing), or the grid would silently show whichever readout
+    # happened to be written last — including a VOIDed one.
+    routing = agg.get("law_readout_per_faculty", {})
+    cells = [c for c in agg.get("cells", [])
+             if c.get("label") is not None
+             and (not routing or routing.get(c["faculty"]) == c.get("readout"))]
     if not cells:
-        return {"skipped": "no behavioural cells"}
+        return {"skipped": "no behavioural cells with a label"}
     units = sorted({c["unit"] for c in cells})
     facs = sorted({c["faculty"] for c in cells})
     S = np.full((len(units), len(facs)), np.nan)
@@ -101,7 +107,8 @@ def f2_law(out, agg, sealed):
     ax.set_yticks(range(len(units))); ax.set_yticklabels(units, fontsize=7)
     law = agg.get("law", {})
     d = law.get("delta_loo_membership", {})
-    ax.set_title("F2 — survival S (forced choice) with sealed PROGRAM predictions\n"
+    ro = ", ".join(f"{k}:{v}" for k, v in sorted(routing.items())) or "forced choice"
+    ax.set_title(f"F2 — survival S with sealed PROGRAM predictions  [readout per faculty: {ro}]\n"
                  f"ΔLOO(membership | ‖ΔW‖, similarity) = {d.get('delta', float('nan')):.4f}  "
                  f"p_perm = {d.get('p_perm', float('nan')):.4f}  "
                  f"H_recipe supported = {law.get('H_recipe_supported')}", fontsize=10)
