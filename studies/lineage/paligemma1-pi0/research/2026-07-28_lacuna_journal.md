@@ -330,6 +330,33 @@ adding `matched_dw_pi05` as a pre-unblind control: the frozen R6 is calibrated t
 scoring π0.5 against a floor built from a *smaller* perturbation is anti-conservative for it. The
 control was added before any ladder number existed; it is now measured to have been needed.
 
+### 2d (v2) — the rebuilt geometry instrument works, and the answer is PARTIAL
+
+`results/lacuna_a2_geom2`, exit 0. Every statistic is a half-vs-half overlap on random disjoint
+token halves of the same window (§the v1 correction above).
+
+| quantity | value |
+|---|---|
+| overlap(base ↔ PG1) | 0.3982 |
+| CEILING — base split-half self-overlap | 0.5584 |
+| **second ceiling — PG1's OWN self-overlap** | **0.5582** |
+| FLOOR — window-permuted pairing | 0.2663 |
+| **P = (ov − floor)/(ceiling − floor)** | **0.4515 → `partial`** |
+| band gap [lower-CI] | 0.2921 [0.2587] → **not VOID** |
+| `range_invalid` (the v1 failure signature) | **False** |
+| T11: overlap − floor [lower-CI], p | 0.1319 [0.1233], **p = 2e-4** |
+
+The instrument now passes checks v1 could not: P lands inside [0, 1], the band has real range, and
+**the two independently-computed ceilings agree to 0.0002** — base and PG1 have the same
+self-consistency level, so the ceiling is a genuine noise floor rather than a model-specific
+artifact. That agreement is the check that would have exposed v1 immediately, which is why it is
+banked.
+
+Reading: across the `gemma-2b → PG1` install, text-activation geometry is **partially preserved** —
+significantly above the permuted floor (p = 2e-4) but roughly midway to the same-model ceiling.
+Not `preserved` (≥0.75), not `rewritten` (<0.25). W8's PG2 "text geometry PRESERVED" is a
+verdict-level cross-reference across the generation firewall, not a number to compare against.
+
 ### 2a / 2f — the vision tower and the embedding interface
 
 | | π0 | π0.5 |
