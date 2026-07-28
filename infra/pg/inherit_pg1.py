@@ -211,8 +211,11 @@ def eval_pg1(model, proc, task, rows, device, ctx=None, batch_size=16, scramble_
     if task.is_corpus:
         from infra.pg.projector_ablation import _cider_boot
         score, lo, hi = _cider_boot(cand, ref, n_boot=cider_boot)
+        # `cand`/`ref` are returned as well (LACUNA amendment, ADDITIVE — no existing caller reads
+        # them): a corpus metric has no per-item score, so an item-PAIRED bootstrap across rows can
+        # only be built from the banked candidate/reference strings.
         return {"task": task.name, "score": score, "ci95": [lo, hi], "n": len(cand),
-                "per_item": None, "corpus": True}
+                "per_item": None, "corpus": True, "cand": cand, "ref": ref}
     from infra.pg.diff_metrics import bootstrap_ci
     arr = np.asarray(per_item, dtype=float)
     ci = bootstrap_ci(arr, stat="mean")

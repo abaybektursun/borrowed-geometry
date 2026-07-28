@@ -1,0 +1,185 @@
+"""LACUNA Arm 1 — THE LADDER. One shell, one battery, every lineage stage (spec §2.1, §3).
+
+Rows (spec §2.1; builders in `infra.pg.lacuna_shell`):
+  R1 gemma2b_qonly · R2 stitch0_s{seed} · R3 pg1 · R4 pi0 · R5 pi05 · R6 matched_dw · R7 rand_dec
+  (+ the interface controls R4b/R5b = the policy VLM under PG1's embedding table)
+
+Every multimodal row runs the battery PAIRED {real image, gray-128 image} on IDENTICAL items in
+identical order, so Δ_perception is a per-item paired contrast. Per-item scores (and, for the
+corpus task, the candidate/reference strings) are banked raw — every §6 gate, band, label and
+figure is recomputed from the bank by `lacuna_aggregate`, never from a number in this job's log.
+
+Incremental save (`feedback_fleet_incremental_save`): `rep["cells"]` is bound BEFORE the loop and
+metrics.json is rewritten after EVERY (row, task, condition), so a crash 6 hours in keeps the
+cells already measured.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.lacuna_ladder --type g6e.8xlarge --no-weights \
+      --args "--rows pg1,matched_dw --n-vqa 4000" --s3-prefix results/lacuna_ladder_a --budget-min 420
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import time
+
+MM_TASKS = ("vqav2", "coco_captions", "textvqa", "refcoco")
+ALL_ROWS = ("gemma2b_qonly", "stitch0_s1", "stitch0_s2", "pg1", "pi0", "pi05",
+            "pi0_pg1embed", "pi05_pg1embed", "matched_dw", "rand_dec")
+# Rows whose purpose is the interface control only — VQAv2 alone (spec §5 own-vs-base-embed analogue).
+CONTROL_ROWS = {"pi0_pg1embed", "pi05_pg1embed"}
+PPL_ANCHOR = 22.42583          # invcore-FUNC reference; recomputed on every load, never quoted onward
+
+
+def main():
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")     # the xet download wedge
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--rows", default=",".join(ALL_ROWS))
+    ap.add_argument("--tasks", default=",".join(MM_TASKS))
+    ap.add_argument("--n-vqa", type=int, default=4000)
+    ap.add_argument("--n-other", type=int, default=2000)
+    ap.add_argument("--conditions", default="real,gray")
+    ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--matched-dw-seed", type=int, default=20260727)
+    ap.add_argument("--rand-dec-seed", type=int, default=1337)
+    ap.add_argument("--skip-ppl-gate", action="store_true",
+                    help="only for a rows=gemma2b_qonly shard (no PG1 shell is loaded there)")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    rows = [r.strip() for r in a.rows.split(",") if r.strip()]
+    tasks_want = [t.strip() for t in a.tasks.split(",") if t.strip()]
+    conds = [c.strip() for c in a.conditions.split(",") if c.strip()]
+    assert all(r in ALL_ROWS for r in rows), f"unknown row in {rows}"
+    assert all(t in MM_TASKS for t in tasks_want), f"unknown task in {tasks_want}"
+
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+    import torch
+    from infra.pg import inherit_pg1 as IP
+    from infra.pg import lacuna_shell as LS
+
+    assert torch.cuda.is_available(), "lacuna_ladder needs GPU"
+    device = "cuda"
+    t0 = time.time()
+    rep = {"object": "lacuna_ladder_v1", "rows": rows, "tasks": tasks_want, "conditions": conds,
+           "n_vqa": a.n_vqa, "n_other": a.n_other, "torch": torch.__version__,
+           "gpu": torch.cuda.get_device_name(0),
+           "seeds": {"matched_dw": a.matched_dw_seed, "rand_dec": a.rand_dec_seed}}
+    cells, banks, gates = [], {}, {}
+    rep["cells"], rep["gates"] = cells, gates          # bound BEFORE the loops (fleet lesson)
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+        (out / "ladder_banks.json").write_text(json.dumps(banks, default=str))
+    _w()
+
+    # ---- items: ONE frozen sample per task, shared by every row and condition -----------
+    tasks = LS.mm_tasks()
+    items, hashes = {}, {}
+    for name in tasks_want:
+        n = a.n_vqa if name == "vqav2" else a.n_other
+        r, h = IP.load_items(tasks[name], n)
+        items[name], hashes[name] = r, h
+        print(f"[LAC] items {name}: n={len(r)} uniq_hash={len(set(h))}", flush=True)
+        assert len(set(h)) == len(h), f"{name}: duplicate content hashes after dedup"
+    rep["items"] = {k: {"n": len(v), "hash_head": hashes[k][:3]} for k, v in items.items()}
+    banks["item_hashes"] = hashes
+    _w()
+
+    # ---- R1 is a pure text forward — no PG1 shell involved ------------------------------
+    if "gemma2b_qonly" in rows:
+        for name in tasks_want:
+            sc = LS.textonly_scores(tasks[name], items[name], device, batch_size=a.batch_size)
+            cells.append({"row": "gemma2b_qonly", "task": name, "condition": "none",
+                          "corpus": sc["corpus"],
+                          "score": (None if sc["corpus"] else
+                                    float(sum(sc["per_item"]) / len(sc["per_item"])))})
+            banks[f"gemma2b_qonly|{name}|none"] = sc
+            print(f"[LAC] R1 {name}: {cells[-1]['score']}", flush=True)
+            _w()
+        rows = [r for r in rows if r != "gemma2b_qonly"]
+    if not rows:
+        rep["elapsed_s"] = time.time() - t0
+        _w(); print("LACUNA_LADDER_OK (text-only shard)", flush=True); return
+
+    # ---- the PG1 VLM shell + its native snapshot ----------------------------------------
+    model, proc = LS.load_pg1(device=device)
+    pg1_sd = LS.pg1_baseline_sd(model)
+    rep["shell"] = {"repo": LS.PG1_REPO, "n_state_keys": len(pg1_sd),
+                    "attn": "eager", "dtype": "bfloat16"}
+    if not a.skip_ppl_gate:
+        ppl = IP.ppl_gate(model, proc, device)
+        val = ppl["ppl"] if isinstance(ppl, dict) else float(ppl)
+        gates["G2_ppl_anchor"] = {"ppl": float(val), "anchor": PPL_ANCHOR,
+                                  "abs_diff": abs(float(val) - PPL_ANCHOR),
+                                  "passes": abs(float(val) - PPL_ANCHOR) < 1e-3}
+        print(f"[LAC] G2 base-ppl={val} anchor={PPL_ANCHOR}", flush=True)
+        assert gates["G2_ppl_anchor"]["passes"], \
+            f"G2 FAIL: base ppl {val} ≠ anchor {PPL_ANCHOR} — the shell is not the frozen instrument"
+    _w()
+
+    # policy weights are loaded ONCE and reused by the own-embed + pg1-embed rows
+    pol_cache = {}
+
+    def _policy(nm):
+        if nm not in pol_cache:
+            sd, sha = LS.policy_full_sd(nm)
+            pol_cache[nm] = (sd, sha)
+            print(f"[LAC] fetched {nm} @{sha} ({len(sd)} tensors)", flush=True)
+        return pol_cache[nm]
+
+    def build(row):
+        LS.restore_pg1(model, pg1_sd)
+        if row == "pg1":
+            return {"row": "pg1", "note": "native PG1 in shell (CEILING)"}
+        if row.startswith("stitch0_s"):
+            return LS.build_row_stitch0(model, int(row.split("_s")[1]), pg1_sd)
+        if row in ("pi0", "pi05"):
+            sd, sha = _policy(row)
+            return {**LS.build_row_policy(model, row, embed="own", full_sd=sd), "sha": sha}
+        if row.endswith("_pg1embed"):
+            nm = row[: -len("_pg1embed")]
+            sd, sha = _policy(nm)
+            return {**LS.build_row_policy(model, nm, embed="pg1", full_sd=sd), "sha": sha}
+        if row == "matched_dw":
+            sd, _ = _policy("pi0")
+            lm, _h, _c = LS.policy_vlm_sd("pi0", full_sd=sd)
+            target = {k[len("language_model."):]: v for k, v in lm.items()
+                      if k.startswith("language_model.")}
+            return LS.build_row_matched_dw(model, pg1_sd, target, a.matched_dw_seed)
+        if row == "rand_dec":
+            return LS.build_row_random_decoder(model, pg1_sd, a.rand_dec_seed)
+        raise RuntimeError(f"unknown row {row}")
+
+    for row in rows:
+        info = build(row)
+        rep.setdefault("row_info", {})[row] = info
+        print(f"[LAC] built {row}: {json.dumps(info, default=str)[:300]}", flush=True)
+        _w()
+        row_tasks = ["vqav2"] if row in CONTROL_ROWS else tasks_want
+        for name in row_tasks:
+            task = tasks[name]
+            for cond in conds:
+                t = task if cond == "real" else LS.gray_task(task)
+                r = IP.eval_pg1(model, proc, t, items[name], device, batch_size=a.batch_size)
+                cell = {"row": row, "task": name, "condition": cond, "score": r["score"],
+                        "ci95": r["ci95"], "n": r["n"], "corpus": bool(r["corpus"]),
+                        "elapsed_s": round(time.time() - t0, 1)}
+                cells.append(cell)
+                banks[f"{row}|{name}|{cond}"] = ({"corpus": True, "cand": r["cand"], "ref": r["ref"]}
+                                                 if r["corpus"] else
+                                                 {"corpus": False, "per_item": r["per_item"]})
+                print(f"[LAC] {row:>14s} {name:>14s} {cond:>4s} score={r['score']:.4f} n={r['n']}",
+                      flush=True)
+                _w()
+
+    rep["elapsed_s"] = time.time() - t0
+    _w()
+    print("LACUNA_LADDER_OK", json.dumps({c["row"] + "|" + c["task"] + "|" + c["condition"]:
+                                          c["score"] for c in cells}, default=str), flush=True)
+
+
+if __name__ == "__main__":
+    main()
