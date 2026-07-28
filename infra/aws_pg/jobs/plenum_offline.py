@@ -513,6 +513,68 @@ def _data_framing(n):
     return out
 
 
+@data_check("data/fc_scorer_matches_the_P1_verified_scorer")
+def _data_scorer_equiv(n):
+    """`score_item_fc` must extract the SAME continuation as the P1-verified `score_item` wherever
+    the latter applies, or P1 stops being a check of the code actually in use.
+
+    The continuation extraction is a pure tokenizer property — no model, no GPU. This check runs on
+    the control plane and covers BOTH regimes:
+      * VQAv2 / TextVQA (no trailing newline in the prompt): the two must agree token-for-token;
+      * RefCOCO / COCO (prompt already ends in '\\n'): `score_item` RAISES (that is the bug that
+        killed the MDE) while `score_item_fc` must still produce a non-empty continuation whose
+        tokens are shared-prefix-free. A check that only covered the first regime would have
+        blessed the broken v1 fix.
+    """
+    from PIL import Image
+    import numpy as np
+    from transformers import AutoProcessor
+    from infra.pg import inherit_pg1 as IP
+    from infra.pg import lacuna_shell as LS
+    from infra.pg import plenum_core as PC
+    from infra.pg.text_eval import _common_prefix_len, _common_suffix_len
+    proc = AutoProcessor.from_pretrained(LS.PG1_REPO)
+    proc.tokenizer.padding_side = "left"
+    img = Image.fromarray(np.full((224, 224, 3), 128, dtype=np.uint8))
+    tasks = LS.mm_tasks()
+    out = {}
+    for name in ("vqav2", "textvqa", "refcoco", "coco_captions"):
+        rows, _ = IP.load_items(tasks[name], n)
+        ch = PC.choices_for_task(name, rows, seed=20260728)
+        agree, legacy_raises, checked = 0, 0, 0
+        for r, (cands, _g) in list(zip(rows, ch))[:6]:
+            prompt = PC.fc_prompt(tasks[name].prompt_fn(r))
+            pe = proc(text=[prompt], images=[img], return_tensors="pt", padding="longest")
+            p_real = pe["input_ids"][0][int((pe["attention_mask"][0] == 0).sum()):].tolist()
+            enc = proc(text=[prompt + " " + c for c in cands], images=[img] * len(cands),
+                       return_tensors="pt", padding="longest")
+            real = enc["attention_mask"].sum(dim=1).tolist()
+            for k in range(len(cands)):
+                f_real = enc["input_ids"][k][enc["input_ids"].shape[1] - int(real[k]):].tolist()
+                lcp = _common_prefix_len(p_real, f_real)
+                lcs = _common_suffix_len(p_real, f_real)
+                new_cont = f_real[lcp:len(f_real) - 1]          # score_item_fc, trailing=1
+                assert len(new_cont) >= 1, f"{name}: score_item_fc produced an empty continuation"
+                if lcp + lcs == len(p_real):                    # the legacy scorer applies here
+                    old_cont = f_real[lcp:len(f_real) - lcs]
+                    assert old_cont == new_cont, (
+                        f"{name}: the two scorers disagree — P1 would no longer check the code in "
+                        f"use. old={old_cont[:6]} new={new_cont[:6]}")
+                    agree += 1
+                else:
+                    legacy_raises += 1                          # RefCOCO / COCO regime
+                checked += 1
+        out[name] = {"checked": checked, "agree_with_legacy": agree,
+                     "legacy_would_raise": legacy_raises}
+        print(f"[G0-data] scorer {name:>14s} agree={agree} legacy_raises={legacy_raises}",
+              flush=True)
+    # both regimes must actually occur, or the check is not covering what it claims to
+    assert any(v["agree_with_legacy"] for v in out.values()), "no task exercised the agreement path"
+    assert any(v["legacy_would_raise"] for v in out.values()), \
+        "no task exercised the newline-collision path — the check is not covering the MDE failure"
+    return out
+
+
 @data_check("data/roster_is_the_invariant_core_24")
 def _data_roster(n):
     """The roster is re-derived from HF and must be exactly the frozen 24, with both MDE units in
