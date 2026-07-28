@@ -98,8 +98,49 @@ The map anticipated this by carrying `behavior/{faculty}/forced_choice` and
 faculties have range. The aggregator routes each faculty to whichever readout passes N1, and that
 routing is mechanical, not chosen after the fact.
 
-**MDE and law: measurement in progress**, on the generation readout for grounding and forced choice
-for VQA. No pattern is claimed here yet.
+### 4.1b The MDE — prediction hit, verdict withheld
+
+The frozen 2×2 landed on generation as a **perfect anti-diagonal**, matching the prediction
+journalled before unblinding (d1 = +1.0, d2 = −1.0 → `H_recipe`; both bands healthy, N1 gaps +0.54
+and +0.26):
+
+| | VQAv2 | RefCOCO |
+|---|---|---|
+| `ft-vqav2` | 0.9313 retained *(exceeds ceiling)* | 0.0000 consumed |
+| `ft-refcoco-seg` | 0.0000 consumed | 0.9067 retained *(exceeds ceiling)* |
+
+H_fragility (same faculty ordering in both units) and H_magnitude (no within-unit split) are both
+contradicted on this readout.
+
+**The verdict is nonetheless withheld, because the second readout disagrees:**
+
+| unit · faculty | generation | forced choice |
+|---|---|---|
+| `ft-refcoco-seg` · vqa | 0.0000 → **consumed** | 0.5600, S=0.612 → **retained** |
+
+The same cell gets opposite labels. Asked a VQA question, `ft-refcoco-seg` emits `<loc>` tokens and
+scores exactly 0 on string match; asked to *rank* four candidate answers it picks the right one 56%
+of the time, against a 25% chance floor and PG1's 77%. The capability is substantially present —
+what the fine-tune changed is what the model **emits**. Every off-diagonal `0.0000` above is a
+format score, so `consumed` there means "no longer produces this format", not "no longer able".
+
+**Therefore: the MDE is NOT adjudicated and H_recipe is NOT supported by it.** The readout frozen
+as PRIMARY — forced choice, chosen precisely because generation's null band is zero-width — cannot
+supply the grounding column at all (N1 VOIDs it), so the only completable 2×2 is the one whose
+labels there is now direct evidence to distrust. Reporting support here would mean quoting the
+readout that agrees with the prediction while holding a measurement that contradicts it on the one
+cell where both readouts have power.
+
+Keeping `forced_choice` and `generation` as **separate probes** in the map is what made this
+visible; a single behavioural probe per faculty would have hidden the contradiction and the
+anti-diagonal would have been written up.
+
+*Source: `results/plenum_mde_gen2` (generation) and `results/plenum_mde3` + `plenum_mde4`
+(forced choice), n=1500, choice-seed 20260728.*
+
+**The law: measurement in progress** over the full 24-fine-tune roster. Given the above, any law
+fit will be reported per readout, and a ΔLOO computed on generation alone will carry this
+format-specialization caveat explicitly.
 
 ### 4.2 Arm 2 — the feature layer
 
