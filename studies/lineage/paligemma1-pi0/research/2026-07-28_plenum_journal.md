@@ -241,3 +241,23 @@ Two things I am NOT doing, and why:
 
 The forced-choice cells for VQAv2 remain the primary readout for that faculty (P1 reproduces the
 banked read exactly there), so this VOID is faculty-scoped, not program-wide.
+
+## 2026-07-28 — the grounding forced-choice floor OUTRANKS its ceiling
+
+Completing the RefCOCO band at n=1500: `pg1 = 0.2613` (CEILING), `matched_dw = 0.2693` (FLOOR),
+chance 0.25. The floor is **above** the ceiling. `power_gate` has a name for this — `inverted`,
+whose note reads "floor above ceiling (instrument bug)" — and it is exactly the right reading. The
+readout is not weak on grounding, it is noise: a Frobenius-matched random perturbation of PG1's LM
+ranks `<loc>` strings no worse than PG1 itself, because neither is ranking them on anything.
+
+Two things this settles that a one-sided threshold would not have:
+- the gate has a ceiling as well as a floor, so "the null is too weak" and "the instrument is
+  inverted" are distinguishable outcomes rather than one undifferentiated failure;
+- it is now impossible to report grounding as `consumed` for the fine-tunes. Whatever the FTs score
+  there, PG1 scores it too.
+
+The VQAv2 band on the same run is healthy and reproduces the banked read exactly
+(`pg1 0.7747 / 0.7107`), so the VOID is faculty-scoped, not a program-wide instrument failure. That
+contrast — one faculty's band alive, another's inverted, measured in the same job on the same
+shell — is the argument for having built the grid as one instrument fanned out rather than as four
+task-specific evaluations.
