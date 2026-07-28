@@ -209,3 +209,35 @@ it, which is exactly how a "completed map" becomes dishonest. The gate now navig
 
 Also corrected: `CL.load_policy` hardcodes `PI05Policy`, but U3/U3c are PI0-architecture
 checkpoints; the loader now instantiates the class the checkpoint's own `config.json` names.
+
+## 2026-07-28 — the forced-choice readout has no power on grounding (N1 fires)
+
+With the **native** prompt restored and the framing handled in the continuation extraction, PG1's
+RefCOCO forced-choice still comes back at **0.261** (n=1500) against a chance floor of **0.25**.
+The first run's 0.2593 was therefore not the newline artifact alone — the construction itself does
+not discriminate on this faculty.
+
+This is a real, reportable property of the instrument, and it is what the **N1 power gate** exists
+to catch (§5: "floor ≈ ceiling → power VOID"). PG1 localizes well under generation; a CEILING
+sitting on its own FLOOR is a statement about the readout, not about PG1. Ranking four 4-token
+`<loc>` strings by length-normalised logprob asks a different question than emitting a box, and the
+answer is that it carries no signal here.
+
+**What it costs and what it does not.** The §3.1 MDE was frozen as `{ft-vqav2, ft-refcoco-seg} ×
+{VQAv2, RefCOCO}` on forced choice. Grounding's forced-choice column is now VOID, so the 2×2 cannot
+run on that readout. It is *not* a dead end, for a reason that was built in rather than improvised:
+the map carries `behavior/{faculty}/forced_choice` and `behavior/{faculty}/generation` as
+**separate probes**, and §2.1 keeps generation as the reported-beside readout. The MDE therefore
+re-runs on generation, where both faculties have range — LACUNA measured real RefCOCO IoU and real
+VQAv2 soft-accuracy for PG1 — and the readout stays *uniform within the 2×2*, which is the property
+the comparison actually needs.
+
+Two things I am NOT doing, and why:
+- **not** swapping in a different faculty pair to rescue the anti-diagonal. Choosing which cells to
+  measure after seeing that one has no power is how a design becomes a story.
+- **not** quietly reporting the grounding forced-choice cells as `consumed`. Every unit is at chance
+  there, so `consumed` would be true of the CEILING too — the label would be an artifact of a dead
+  readout, and it is recorded as `VOID / N1_power_gate` instead.
+
+The forced-choice cells for VQAv2 remain the primary readout for that faculty (P1 reproduces the
+banked read exactly there), so this VOID is faculty-scoped, not program-wide.
