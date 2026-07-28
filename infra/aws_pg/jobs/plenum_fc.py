@@ -122,7 +122,8 @@ def main():
                 per_item, lps, nts = [], [], []
                 for i, (r, (cands, gold)) in enumerate(zip(items[name], choices[name])):
                     img = task.image_fn(r).convert("RGB") if cond == "real" else gray_img
-                    s, nt = score_item(model, proc, device, img, task.prompt_fn(r), cands)
+                    s, nt = score_item(model, proc, device, img,
+                                       PC.fc_prompt(task.prompt_fn(r)), cands)
                     lps.append(s); nts.append(nt)
                     mean_lp = np.asarray(s) / np.asarray(nt, dtype=float)
                     per_item.append(int(int(mean_lp.argmax()) == gold))

@@ -130,7 +130,10 @@ def main():
                 if sum(x.shape[0] for x in acc) >= n_rows:
                     break
                 img = vqa.image_fn(r).convert("RGB") if img_real else gray
-                enc = proc(text=[vqa.prompt_fn(r)], images=[img], return_tensors="pt").to(device)
+                # same prompt form the behavioural gate scores on, so the dictionary is
+                # trained on the distribution it is gated against
+                enc = proc(text=[PC.fc_prompt(vqa.prompt_fn(r))], images=[img],
+                           return_tensors="pt").to(device)
                 model(**{k: (v.to(torch.bfloat16) if k == "pixel_values" else v)
                          for k, v in enc.items()})
         for h in handles:
@@ -144,7 +147,7 @@ def main():
         native, patched = [], []
         for r, (cands, gold) in list(zip(items, choices))[:N_BEHAV]:
             img = vqa.image_fn(r).convert("RGB")
-            s, nt = score_item(model, proc, device, img, vqa.prompt_fn(r), cands)
+            s, nt = score_item(model, proc, device, img, PC.fc_prompt(vqa.prompt_fn(r)), cands)
             native.append(int(int((np.asarray(s) / np.asarray(nt, float)).argmax()) == gold))
         aeg = ae.to(device).eval()
 
@@ -157,7 +160,7 @@ def main():
         h = layers[site].register_forward_hook(hook)
         for r, (cands, gold) in list(zip(items, choices))[:N_BEHAV]:
             img = vqa.image_fn(r).convert("RGB")
-            s, nt = score_item(model, proc, device, img, vqa.prompt_fn(r), cands)
+            s, nt = score_item(model, proc, device, img, PC.fc_prompt(vqa.prompt_fn(r)), cands)
             patched.append(int(int((np.asarray(s) / np.asarray(nt, float)).argmax()) == gold))
         h.remove()
         aeg.to("cpu")

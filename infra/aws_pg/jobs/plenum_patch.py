@@ -141,8 +141,13 @@ def main():
     _w()
 
     def _enc(task, r, cands):
+        """The SAME encoding `score_item` builds — including `fc_prompt` (see plenum_core).
+
+        This must match exactly: the donor residuals are captured on this token sequence and are
+        written back into the sequence `score_item` forwards. A one-token difference between the two
+        would misalign every patched position and silently measure a shifted transplant."""
         img = tasks[task].image_fn(r).convert("RGB")
-        prompt = tasks[task].prompt_fn(r)
+        prompt = PC.fc_prompt(tasks[task].prompt_fn(r))
         enc = proc(text=[prompt + " " + c for c in cands], images=[img] * len(cands),
                    return_tensors="pt", padding="longest").to(device)
         return enc
@@ -153,7 +158,7 @@ def main():
         per_item = []
         for r, (cands, gold) in zip(items[task], choices[task]):
             s, nt = score_item(model, proc, device, tasks[task].image_fn(r).convert("RGB"),
-                               tasks[task].prompt_fn(r), cands)
+                               PC.fc_prompt(tasks[task].prompt_fn(r)), cands)
             mean_lp = np.asarray(s) / np.asarray(nt, dtype=float)
             per_item.append(int(int(mean_lp.argmax()) == gold))
         return np.asarray(per_item, dtype=float)
@@ -194,7 +199,7 @@ def main():
             donor = {L: v.to(device) for L, v in src.items()}
             handles = _write_hooks(layers, donor, pos)
             s, nt = score_item(model, proc, device, tasks[task].image_fn(r).convert("RGB"),
-                               tasks[task].prompt_fn(r), cands)
+                               PC.fc_prompt(tasks[task].prompt_fn(r)), cands)
             for h in handles:
                 h.remove()
             mean_lp = np.asarray(s) / np.asarray(nt, dtype=float)

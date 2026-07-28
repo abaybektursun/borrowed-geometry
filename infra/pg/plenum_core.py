@@ -64,6 +64,26 @@ def gold_and_banned(task_name, row):
     raise RuntimeError(f"no forced-choice construction for task {task_name!r}")
 
 
+def fc_prompt(prompt):
+    """The prompt as the FORCED-CHOICE readout must present it.
+
+    Found by the MDE (2026-07-28), which crashed on RefCOCO with `lcp=261 lcs=0`. PaliGemma's
+    processor appends its own trailing '\\n' after the text, and two of the four battery prompts
+    ALREADY end in one — `REFCOCO_PREFIX_FMT = "detect {expr}\\n"` and `COCO_PREFIX =
+    "caption en\\n"`. In the prompt-only encoding those two newlines are adjacent and tokenize
+    together; in the prompt+candidate encoding they are separated by the candidate, so they do not.
+    The shared SUFFIX that `score_item` requires therefore vanishes and its framing assertion fires.
+    VQAv2 and TextVQA prefixes carry no trailing newline, which is exactly why only RefCOCO broke.
+
+    The fix strips the prompt's own trailing newline, so the candidate is appended to a
+    newline-free prompt and the processor's single appended '\\n' is the shared suffix for both
+    encodings. This is a READOUT-FORMAT choice, not a per-unit one: it is applied identically to
+    every unit including the CEILING and the FLOOR, so S is computed inside one consistent frame.
+    The generation readout is untouched and keeps the native prompt.
+    """
+    return prompt.rstrip("\n")
+
+
 def choices_for_task(task_name, rows, seed):
     """[(candidates, gold_idx)] per row — gold + (N_CAND-1) IN-DISTRIBUTION distractors.
 

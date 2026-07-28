@@ -459,42 +459,58 @@ def _data_fc(n):
     return out
 
 
-@data_check("data/candidate_framing_is_tokenizer_stable")
+@data_check("data/candidate_framing_through_the_real_processor")
 def _data_framing(n):
-    """`score_item` asserts every candidate shares one [prompt | continuation] framing. That is a
-    TOKENIZER property, checkable with no model: PaliGemma appends a trailing '\\n', so a candidate
-    whose tokenization perturbs the shared prefix would raise mid-run
-    (`reference_paligemma_text_trailing_newline`)."""
+    """`score_item` asserts every candidate shares one [prompt | continuation] framing.
+
+    AMENDED 2026-07-28 after the MDE crashed on RefCOCO with `lcp=261 lcs=0`. The first version of
+    this check tokenized TEXT ONLY (`tok(prompt)`), which is not the path `score_item` takes: the
+    real path is `proc(text=…, images=…)`, which prepends 256 image tokens + BOS and appends a
+    trailing '\\n' (`reference_paligemma_text_trailing_newline`). A text-only check therefore passed
+    a construction that the real processor rejects — the gate was measuring the wrong object.
+
+    This version drives the ACTUAL processor with a real image, so it fails on the control plane
+    for the same reason the GPU job would. No model is loaded; the processor is enough.
+    """
+    from PIL import Image
+    import numpy as np
     from transformers import AutoProcessor
     from infra.pg import inherit_pg1 as IP
     from infra.pg import lacuna_shell as LS
     from infra.pg import plenum_core as PC
     from infra.pg.text_eval import _common_prefix_len, _common_suffix_len
     proc = AutoProcessor.from_pretrained(LS.PG1_REPO)
-    tok = proc.tokenizer
-    tok.padding_side = "left"
+    proc.tokenizer.padding_side = "left"
+    img = Image.fromarray(np.full((224, 224, 3), 128, dtype=np.uint8))
     tasks = LS.mm_tasks()
-    checked = 0
+    out, bad = {}, []
     for name in ("vqav2", "textvqa", "refcoco", "coco_captions"):
         rows, _ = IP.load_items(tasks[name], n)
         ch = PC.choices_for_task(name, rows, seed=20260728)
-        for r, (cands, _g) in list(zip(rows, ch))[:8]:
+        frames, n_ok = set(), 0
+        for r, (cands, _g) in list(zip(rows, ch))[:6]:
             prompt = tasks[name].prompt_fn(r)
-            p_ids = tok(prompt, add_special_tokens=False)["input_ids"]
-            frames = set()
-            for c in cands:
-                f_ids = tok(prompt + " " + c, add_special_tokens=False)["input_ids"]
-                lcp = _common_prefix_len(p_ids, f_ids)
-                lcs = _common_suffix_len(p_ids, f_ids)
-                assert lcp + lcs == len(p_ids), (
-                    f"{name}: candidate {c!r} breaks the [shared|sep] framing "
-                    f"(lcp={lcp} lcs={lcs} len={len(p_ids)}) — score_item would raise")
-                assert len(f_ids) - lcp - lcs >= 1, f"{name}: empty continuation for {c!r}"
-                frames.add((lcp, lcs))
-            assert len(frames) == 1, \
-                f"{name}: candidates disagree on framing {frames} — score_item would raise"
-            checked += 1
-    return {"items_checked": checked}
+            pe = proc(text=[prompt], images=[img], return_tensors="pt", padding="longest")
+            p_real = pe["input_ids"][0][int((pe["attention_mask"][0] == 0).sum()):].tolist()
+            enc = proc(text=[prompt + " " + c for c in cands], images=[img] * len(cands),
+                       return_tensors="pt", padding="longest")
+            real = enc["attention_mask"].sum(dim=1).tolist()
+            for k, c in enumerate(cands):
+                f_real = enc["input_ids"][k][enc["input_ids"].shape[1] - int(real[k]):].tolist()
+                lcp = _common_prefix_len(p_real, f_real)
+                lcs = _common_suffix_len(p_real, f_real)
+                if lcp + lcs != len(p_real):
+                    bad.append({"task": name, "cand": str(c)[:60], "lcp": lcp, "lcs": lcs,
+                                "len_prompt": len(p_real), "len_full": len(f_real),
+                                "prompt_tail": p_real[-4:], "full_tail": f_real[-4:],
+                                "prompt": prompt[:60]})
+                else:
+                    frames.add((lcp, lcs))
+                    n_ok += 1
+        out[name] = {"n_ok": n_ok, "distinct_frames": len(frames)}
+    assert not bad, ("the real processor breaks the [shared|sep] framing on "
+                     f"{len(bad)} candidates — score_item would raise. First 3: {bad[:3]}")
+    return out
 
 
 @data_check("data/roster_is_the_invariant_core_24")
