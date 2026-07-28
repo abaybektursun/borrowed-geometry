@@ -17,8 +17,10 @@ frozen rules *before* it is measured.
 
 ## 2. The instrument, and what it cost to make it honest
 
-Three defects were found and fixed before any verdict was read. They are recorded first because
-each one is a place where a result could have been produced that looked fine and meant nothing.
+Nine defects were found and fixed before any verdict was read — seven of them in this program's
+own instrument. They are recorded first because each is a place where a result could have been
+produced that looked fine and meant nothing. Two patterns recur and are worth naming as such:
+**thresholds that could not fail**, and **fixes worse than the bug they fixed**.
 
 | # | defect | how it would have lied | fix |
 |---|---|---|---|
@@ -26,7 +28,15 @@ each one is a place where a result could have been produced that looked fine and
 | 2 | the law's LOO dropped a ROW, not a UNIT | a unit's other five faculties predict its sixth — scores by memorising the unit mean, which is the claim under test | `loo_r2_grouped`; on a pure unit-effect grid it gives R² −0.13 where row-LOO gives +0.02 |
 | 3 | H_similarity used an absolute threshold | mean-pooled gemma-2b cosines are anisotropic (all in [0.895, 1.000]); the rule labelled 168/168 cells `retained` and could not lose | within-unit rank at matched sparsity to H_recipe — the two now differ only in WHICH faculty, on 44/168 cells |
 
-A fourth was found by the MDE itself and is in §3.
+| 4 | `theta_null` ASSERTS on a degenerate band | on a readout with no power it killed the entire aggregation instead of voiding one faculty | gates run BEFORE bands; a dead readout emits `VOID` + raw accuracy and computes **no label** |
+| 5 | the two readouts shared bank keys and a band | a greedy-decode score would have been divided by a 4-way-ranking floor — an S manufactured from a unit conversion | separate namespaces, separate bands, plus an assertion that both runs drew the same items |
+| 6 | corpus (CIDEr) cells were unreachable | 32 caption cells stay `pending` forever, silently blocking `pending=0` on a faculty the law needs | REUSED `lacuna_aggregate.cider_S_multi` (item-paired, floor/ceiling once per draw) |
+| 7 | the FT hybrid-guard demanded an explicit `lm_head` write | PaliGemma TIES the head, so the guard failed the entire grid on a correct checkpoint | exception discharged by PROOF — storage identity after `tie_weights()` **and** value equality with the fine-tune's own table |
+
+Two more were mis-read API contracts (`get_backbone` returns a 3-tuple; `build_loader` returns
+`(loader, n, filtered)`). The first nearly recorded "recipe-causality UNTESTED" as a **terminal map
+state** on the strength of my misreading a return type — which is precisely how a "completed map"
+becomes dishonest. The eighth and ninth are in §3.
 
 **Instrument checks that passed.** The law fit recovers a planted membership effect (ΔLOO 0.87,
 p_perm 0.002) and does **not** fire on a null membership predictor (p 0.80) or pure noise (p 0.68).
@@ -43,9 +53,21 @@ Then it crashed on RefCOCO: `lcp=261 lcs=0`. RefCOCO and COCO prompts already en
 PaliGemma's processor appends its own. Adjacent, they tokenize together; separated by a candidate,
 they do not — so the shared suffix the scorer requires vanishes. The G0 data gate had missed it by
 tokenizing text only, which is not the path the scorer takes; it now drives the real processor.
-`fc_prompt` strips the prompt's own trailing newline, uniformly across every unit including CEILING
-and FLOOR, and is a **no-op for VQAv2** — so P1 remains a valid check rather than being redefined by
-the fix.
+
+**The first fix was worse than the bug, and that is the more useful half of this section.** v1
+stripped the prompt's own trailing newline. The assertion passed — and PG1's RefCOCO score fell to
+**0.2593** against a chance floor of 0.25, because that newline is PaliGemma's prompt/answer
+separator. A crash announces itself; a readout silently reduced to chance does not, and it would
+have produced a full grid of numbers supporting a tidy false claim (*grounding is uniformly consumed
+by every fine-tune*) consistent with H_fragility.
+
+The shipped fix puts the repair in the **continuation extraction**, not the prompt: `score_item_fc`
+takes `cont = full[lcp : −trailing]`, which is exactly what the P1-verified `score_item` computes
+whenever its `lcs` equals `trailing`. VQAv2 and TextVQA therefore agree token-for-token — **P1 keeps
+checking the code actually in use** — while the shared-suffix requirement that the merged newlines
+destroyed is simply never imposed. Prompts stay native for all four tasks. A G0 check now proves the
+equivalence on real processor output and asserts that both regimes (agreement, and newline
+collision) actually occur; a check covering only the first would have blessed v1.
 
 ## 4. Results
 
