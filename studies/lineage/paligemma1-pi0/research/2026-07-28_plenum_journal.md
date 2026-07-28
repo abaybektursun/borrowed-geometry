@@ -514,3 +514,36 @@ claimed here.
 
 Recorded now rather than after the fit, so that "I expected H_recipe and the data leaned
 H_magnitude" is on the record with a timestamp before the number that decides it.
+
+## 2026-07-28 — 18 fine-tunes: the H_magnitude signal is directionally stable but extreme-driven
+
+Three generation shards complete (b, c, d) = **18 of 24** fine-tunes with a full four-task row, each
+joined to its census ‖ΔW‖_LM. Spearman of ‖ΔW‖ against mean generation score:
+
+| set | ρ | n |
+|---|---|---|
+| all | **−0.461** | 18 |
+| drop `ft-scicap` (max ‖ΔW‖) | −0.360 | 17 |
+| **drop top-2 extremes** | **−0.250** | 16 |
+| drop top-3 | −0.386 | 15 |
+| leave-one-out range | [−0.613, −0.360] — **all 18 negative** | 17 each |
+
+The **sign is stable** (no single unit flips it) but the **magnitude is substantially carried by the
+two extremes**: removing `ft-scicap` and `ft-refcoco-seg` takes ρ from −0.46 to −0.25, which at
+n=16 is not distinguishable from nothing. So the correct statement is *a consistently negative,
+modest association whose strength depends heavily on two units* — not a demonstration of
+H_magnitude, and I am explicitly not upgrading yesterday's impression into a finding on it.
+
+**A confound that makes the whole correlation potentially spurious, worth stating plainly.** This
+is the GENERATION readout, which we have already shown penalises format-shifting recipes
+(`ft-refcoco-seg`: 0.0000 generation vs 0.5600 forced choice on the same VQA cell). The two units
+driving ρ are the two most format-shifting recipes on the roster — figure-captioning and
+segmentation. A recipe that demands a large change in *output format* plausibly requires a large
+weight update **and** scores near zero under string-matched generation. That is a **common cause**
+(recipe distance), not a causal path from update magnitude to capability loss — and it would produce
+exactly this correlation with no magnitude effect whatsoever.
+
+Distinguishing them needs the forced-choice grid (in flight), which reads capability without
+requiring the format, and ΔLOO(membership | ‖ΔW‖, similarity), which is the pre-registered
+separator. Neither has run. Recording the confound now, while the number is still uncomfortable for
+both my registered hypothesis and its leading rival, rather than after one of them is resolved.
