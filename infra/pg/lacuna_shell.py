@@ -115,30 +115,81 @@ def pg1_baseline_sd(model):
 # ===========================================================================
 # The install path — one strict loader every row goes through.
 # ===========================================================================
+def resolve_keys(live_canon, update_keys, tag):
+    """{update_key: live_canonical_key} — a compartment-restricted longest-suffix match.
+
+    `canon` already unifies the `model.` nesting, but transformers versions also differ in
+    INTERNAL depth: a policy checkpoint carries
+    `vision_tower.vision_model.encoder.layers.0.…` while a shell built by a newer release may
+    expose `vision_tower.encoder.layers.0.…`. Matching on the exact canonical string therefore
+    fails on a rename that changes nothing about which tensor is meant.
+
+    The match is restricted to the update key's COMPARTMENT (its first path component:
+    `vision_tower` / `multi_modal_projector` / `language_model` / `lm_head`) and then takes the
+    LONGEST suffix that resolves to exactly one live key in that compartment. The compartment
+    restriction is what makes it safe: without it, the vision tower's
+    `…encoder.layers.0.self_attn.k_proj.weight` would collide with the LM's
+    `layers.0.self_attn.k_proj.weight`. Ambiguity and non-injectivity both RAISE.
+    """
+    out, ambiguous, missing = {}, [], []
+    for ck in update_keys:
+        if ck in live_canon:
+            out[ck] = ck
+            continue
+        parts = ck.split(".")
+        root = parts[0]
+        cands = [lk for lk in live_canon if lk.split(".")[0] == root]
+        hit = None
+        for i in range(1, len(parts)):
+            suf = ".".join(parts[i:])
+            m = [lk for lk in cands if lk == suf or lk.endswith("." + suf)]
+            if len(m) == 1:
+                hit = m[0]
+                break
+            if len(m) > 1:
+                ambiguous.append((ck, m[:3]))
+                break
+        if hit is None:
+            missing.append(ck)
+        else:
+            out[ck] = hit
+    assert not ambiguous, f"{tag}: ambiguous key resolution, e.g. {ambiguous[:3]}"
+    assert not missing, (
+        f"{tag}: {len(missing)} update keys have no shell counterpart, e.g. {missing[:4]}; "
+        f"live keys in that compartment: "
+        f"{sorted(k for k in live_canon if k.split('.')[0] == missing[0].split('.')[0])[:6]}")
+    assert len(set(out.values())) == len(out), \
+        f"{tag}: key resolution is not injective — two update keys hit the same shell tensor"
+    return out
+
+
 def install_canon(model, updates, tag, allow_missing=()):
     """Overwrite the shell's parameters from a {canonical_key: tensor} dict, strict.
 
-    Every update key must map onto exactly one live shell key; shapes must match exactly. Returns
-    the number of tensors written. This is the ONLY write path — so a row that silently failed to
-    install is impossible."""
+    Every update key must resolve to exactly one live shell key; shapes must match exactly.
+    Returns the number of tensors written. This is the ONLY write path — so a row that silently
+    failed to install is impossible."""
     import torch
     live = {canon(k): k for k in model.state_dict()}
     dev = next(model.parameters()).device
     sd = model.state_dict()
-    unknown = sorted(set(updates) - set(live))
-    assert not unknown, f"{tag}: {len(unknown)} update keys absent from the shell: {unknown[:6]}"
-    n = 0
+    resolved = resolve_keys(set(live), list(updates), tag)
+    n, renamed = 0, 0
     with torch.no_grad():
         for ck, v in updates.items():
-            real = live[ck]
+            lk = resolved[ck]
+            renamed += (lk != ck)
+            real = live[lk]
             tgt = sd[real]
             assert tuple(tgt.shape) == tuple(v.shape), \
                 f"{tag}: shape mismatch on {real}: shell={tuple(tgt.shape)} new={tuple(v.shape)}"
             tgt.copy_(v.to(device=dev, dtype=tgt.dtype))
             n += 1
-    missing = sorted(k for k in live if k not in updates and not any(k.startswith(a) for a in allow_missing))
+    touched = set(resolved.values())
+    missing = sorted(k for k in live
+                     if k not in touched and not any(k.startswith(a) for a in allow_missing))
     return {"n_installed": n, "n_shell_keys": len(live), "n_untouched": len(missing),
-            "untouched_examples": missing[:6]}
+            "n_suffix_resolved": renamed, "untouched_examples": missing[:6]}
 
 
 def build_row_policy(model, name, embed="own", full_sd=None):

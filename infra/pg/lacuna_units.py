@@ -49,6 +49,28 @@ def compartments(sd):
     return pal, exp
 
 
+def _fill_from(src, policy_sd, emb, tag):
+    """{policy_key: tensor} filling the π0 `paligemma` compartment from a source VLM state-dict.
+
+    Uses the SAME compartment-restricted longest-suffix resolver as the ladder shell
+    (`lacuna_shell.resolve_keys`): a policy checkpoint carries
+    `vision_tower.vision_model.encoder.…` while a shell built by a newer transformers release may
+    expose `vision_tower.encoder.…`, and an exact-string lookup fails on that rename even though
+    the tensors correspond one-to-one."""
+    from infra.pg.lacuna_shell import resolve_keys
+    slots = compartments(policy_sd)[0]
+    want = {k: _canon(k.split(PALI_INFIX, 1)[1]) for k in slots}
+    non_head = sorted({c for c in want.values() if c != "lm_head.weight"})
+    res = resolve_keys(set(src), non_head, tag)
+    upd = {}
+    for k, c in want.items():
+        upd[k] = emb[:POLICY_VOCAB].clone() if c == "lm_head.weight" else src[res[c]].clone()
+        assert tuple(upd[k].shape) == tuple(policy_sd[k].shape), \
+            f"{k}: source {tuple(upd[k].shape)} vs policy {tuple(policy_sd[k].shape)}"
+    assert len(upd) >= 600, f"{tag}: only {len(upd)} backbone slots filled"
+    return upd
+
+
 def pg1_backbone_updates(policy_sd):
     """{policy_key: tensor} installing PG1's VLM into the π0 `paligemma` compartment.
 
@@ -63,18 +85,7 @@ def pg1_backbone_updates(policy_sd):
     src = {_canon(k): v.detach().cpu() for k, v in pg.state_dict().items()}
     del pg
     emb = src["language_model.embed_tokens.weight"]
-    upd = {}
-    for k in compartments(policy_sd)[0]:
-        c = _canon(k.split(PALI_INFIX, 1)[1])
-        if c == "lm_head.weight":
-            upd[k] = emb[:POLICY_VOCAB].clone()
-            continue
-        assert c in src, f"PG1 has no key for policy slot {k!r} (canonical {c!r})"
-        assert tuple(src[c].shape) == tuple(policy_sd[k].shape), \
-            f"{k}: PG1 {tuple(src[c].shape)} vs policy {tuple(policy_sd[k].shape)}"
-        upd[k] = src[c].clone()
-    assert len(upd) >= 600, f"only {len(upd)} backbone slots filled"
-    return upd
+    return _fill_from(src, policy_sd, emb, "pg1_backbone")
 
 
 def random_backbone_updates(policy_sd, seed):
@@ -89,12 +100,7 @@ def random_backbone_updates(policy_sd, seed):
     src = {_canon(k): v.detach().cpu().float() for k, v in rnd.state_dict().items()}
     del rnd
     emb = src["language_model.embed_tokens.weight"]
-    upd = {}
-    for k in compartments(policy_sd)[0]:
-        c = _canon(k.split(PALI_INFIX, 1)[1])
-        upd[k] = (emb[:POLICY_VOCAB].clone() if c == "lm_head.weight" else src[c].clone())
-        assert tuple(upd[k].shape) == tuple(policy_sd[k].shape), k
-    return upd
+    return _fill_from(src, policy_sd, emb, "random_backbone")
 
 
 def build_unit(kind, outdir, seed=0, device="cpu"):
