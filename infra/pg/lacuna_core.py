@@ -358,11 +358,21 @@ def preservation_P(ov, floor, ceiling):
     return float((ov - floor) / denom)
 
 
-def band_label_P(p_point, p_lo, p_hi):
+def band_label_P(p_point, p_lo=None, p_hi=None):
     """§6.2 bands: preserved P ≥ 0.75 / rewritten P < 0.25 / partial otherwise (pre-set
-    convention, labelled as such). Uses the point estimate with the CI reported beside it."""
+    convention, labelled as such). Uses the point estimate with the CI reported beside it.
+
+    RANGE GUARD (added 2026-07-28 after the 2d-v1 instrument failure): P is only defined inside
+    [0, 1]. A P above 1 means the measured quantity EXCEEDED its own ceiling, i.e. the ceiling is
+    not a ceiling — v1 of the 2d job reported `preserved` at P = 4.6 because the label only ever
+    checked the lower side. `VOID-INVALID` is the branch that makes that observable instead of
+    silently flattering the result (`feedback_one_sided_thresholds`)."""
     if p_point != p_point:      # nan
         return "VOID"
+    if p_point > 1.0 + 1e-9:
+        return "VOID-INVALID (statistic above its own ceiling — the band is not a band)"
+    if p_point < -1e-9:
+        return "VOID-INVALID (statistic below its own floor — the floor is not a floor)"
     if p_point >= 0.75:
         return "preserved"
     if p_point < 0.25:
