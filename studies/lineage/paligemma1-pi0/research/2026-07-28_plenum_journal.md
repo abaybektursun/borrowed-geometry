@@ -100,3 +100,40 @@ VQAv2 path, or the generalization changed the instrument. Banked floor `matched_
 BELOW chance 0.25, so the floor bites and the N1 gap (≈0.553) clears POWER_MIN_GAP (0.15) with room.
 
 *Result appended below when the job lands — whatever lands.*
+
+## 2026-07-28 — MDE run 1: P1 passes exactly, then the instrument breaks on RefCOCO
+
+**P1 landed, digit-for-digit.** My generalized `choices_for_task` reproduced the LACUNA banked
+forced-choice read on the VQAv2 path: `pg1 | vqav2 | real = 0.7747` against the banked **0.7747**,
+and `gray = 0.7107` against the banked **0.7107**. The ppl anchor came back
+**22.42582860877315** against the 22.42583 reference. Generalizing the readout from one task to
+four did not change the instrument on the task where both can be compared.
+
+**Then the job crashed on the third cell** — `pg1 | refcoco | real` — with
+`AssertionError: prompt not [shared|sep]: lcp=261 lcs=0`.
+
+Root cause, read off the source rather than guessed: two of the four battery prompts **already end
+in a newline** — `REFCOCO_PREFIX_FMT = "detect {expr}\n"` and `COCO_PREFIX = "caption en\n"` —
+while PaliGemma's processor appends its own trailing `\n`. In the prompt-only encoding those two
+newlines are adjacent and tokenize as one unit; in the prompt+candidate encoding the candidate
+separates them, so they do not. The shared SUFFIX that `score_item`'s framing assertion requires
+therefore vanishes (`lcs=0`). VQAv2 and TextVQA prefixes carry no trailing newline, which is
+exactly why VQAv2 sailed through and RefCOCO did not.
+
+**Why the offline gate missed it — the more useful half of this entry.** The G0 data check
+tokenized TEXT ONLY (`tok(prompt)`), which is not the path `score_item` takes. The real path is
+`proc(text=…, images=…)`, which prepends 256 image tokens plus BOS and appends the newline. A
+text-only check cannot see a newline-merge that only happens in the processor's own framing, so the
+gate passed a construction the real processor rejects: **the gate was measuring the wrong object.**
+It now drives the actual processor with a real image and fails on the control plane for the same
+reason the GPU job would.
+
+**Fix:** `plenum_core.fc_prompt` strips the prompt's own trailing newline. This is a
+readout-format choice, applied identically to every unit including the CEILING and the FLOOR, so S
+is computed inside one consistent frame — and it is a **no-op for VQAv2**, which means P1 remains a
+valid check of the generalization rather than being redefined by the fix.
+
+Two consistency bugs fell out of the same fix and were repaired with it: the Arm-4 donor capture
+and the Arm-2 activation capture had to move to the same prompt form as the scored forward, or the
+donor residuals would have been captured on a token sequence one position off from the one they are
+written back into — a silently shifted transplant rather than a loud failure.
