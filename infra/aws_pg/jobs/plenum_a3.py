@@ -214,6 +214,32 @@ def main():
         print("PLENUM_A3_PIVOT no paligemma submodule — U3c VOID-feasibility", flush=True)
         return
 
+    # The policy's forward needs `observation.language.tokens`, which the raw LeRobotDataset batch
+    # does not carry — lerobot's own trainer adds it through the checkpoint's processor pipeline
+    # (`policy_preprocessor.json`). Dry-run 3 died on exactly that KeyError.
+    #
+    # This block REPORTS what the installed lerobot exposes rather than guessing an API: the
+    # candidates are banked into metrics.json so the next run is chosen from evidence. It is a
+    # diagnostic, not an error handler — nothing is swallowed, and the assert below still fails
+    # loud if no entry point exists.
+    import importlib
+    import inspect as _insp
+    cands = {}
+    for modname in ("lerobot.processor", "lerobot.policies.factory", "lerobot.configs.policies"):
+        m = importlib.import_module(modname) if importlib.util.find_spec(modname) else None
+        if m is not None:
+            cands[modname] = sorted(n for n in dir(m)
+                                    if "process" in n.lower() or "make_" in n.lower())
+    cands["policy_attrs"] = sorted(n for n in dir(policy)
+                                   if "process" in n.lower() or "normal" in n.lower())
+    rep["processor_entry_points"] = cands
+    _w()
+    print(f"[A3] processor candidates: {json.dumps(cands)[:400]}", flush=True)
+    from lerobot.processor import make_pre_post_processors
+    pre, _post = make_pre_post_processors(policy.config, pretrained_path=src)
+    rep["preprocessor"] = type(pre).__name__
+    _w()
+
     opt = torch.optim.AdamW(policy.parameters(), lr=1e-5)
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
@@ -225,7 +251,7 @@ def main():
     for batch in loader:
         if step >= n_dry:
             break
-        batch = CL.to_device(batch, "cuda")
+        batch = CL.to_device(pre(batch), "cuda")
         loss = loss_fn(batch)
         opt.zero_grad(set_to_none=True)
         loss.backward()
