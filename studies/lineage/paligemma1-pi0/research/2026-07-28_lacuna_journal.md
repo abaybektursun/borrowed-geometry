@@ -280,16 +280,42 @@ The frozen §6.2 rule reads: *low-rank iff median stable rank is below the Frobe
 random-ΔW band.* It is, unanimously. **H_fullrank-A — the registered expectation that the Gemma-1
 install hop replicates W1's full-rank PG2 verdict — does not survive its own pre-registered test.**
 
-**I am not yet asserting "the install is low-rank", because the null may be unfailable.** A Gaussian
-2048² has stable rank ≈512 (checked analytically: ‖M‖²_F/σ₁² ≈ mn/(√m+√n)² ≈ 512, which is exactly
-where the band sits), while *every* trained matrix is spectrally concentrated. If ordinary trained
-weights also fall far below that band, then "below it" means only "not Gaussian" and says nothing
-about the *update*. The control that decides this — stable rank of the BASE and UPDATED matrices on
-the identical band — was not in the instrument and is now running (`lacuna_a2_census3`). If
-srank(ΔW) ≈ srank(W_base), the verdict is a statement about trained matrices in general. The frozen
-verdict stands as computed either way; the control fixes what it *means*. (This is the
-"scrutinise the elegant result harder" rule doing work: 126/126 is the kind of clean number that
-invites belief.)
+**I did not assert "the install is low-rank", because the null looked unfailable.** A Gaussian 2048²
+has stable rank ≈512 (analytically ‖M‖²_F/σ₁² ≈ mn/(√m+√n)² ≈ 512 — exactly where the band sits),
+while *every* trained matrix is spectrally concentrated. So I ran the control the instrument lacked:
+the stable rank of the BASE and UPDATED matrices on the identical band (`lacuna_a2_census3`).
+
+### The control (2026-07-28) — the null IS unfailable, and the reading inverts
+
+| quantity (gemma-2b → PG1 LM, 126 matrices) | value |
+|---|---|
+| median srank(ΔW) | 110.25 |
+| median srank(**W_base**) | **82.83** |
+| median srank(W_updated) | 82.28 |
+| **srank(ΔW) / srank(W_base)** | **1.331** |
+| ΔW matrices below the Gaussian band | 126 / 126 |
+| **BASE matrices below the same band** | **123 / 126** |
+
+**The base weights are themselves below the band.** "126/126 ΔW below the Gaussian band" therefore
+carries no information about the update — it says "not Gaussian", which is equally true of the
+weights being edited. Against the only meaningful reference, the update is **1.331× *higher* stable
+rank than the matrices it edits** — the opposite of low-rank. The VLA hop reads the same way:
+π0−PG1 ratio **0.938**, π0.5−PG1 **0.955**, i.e. the policy ΔW has essentially the same stable rank
+as the weights themselves (122/126 base matrices below band there too).
+
+So the frozen §6.2 rule mechanically outputs `low-rank` and kills H_fullrank-A, **and that output is
+an artifact of a null the treatment cannot fail.** Both are reported: the rule's verdict as
+computed, and the control that shows the rule was not diagnostic. The rule is **not** retroactively
+swapped to flip the verdict (`feedback_no_post_unblind_rule_swap`) — what changes is the
+*interpretation*, which now follows the control: **this program does not support "the gemma→PG1
+install is low-rank".**
+
+This is the same failure family as `feedback_one_sided_thresholds`, one level up: not a floor with
+no ceiling, but a **null with no calibration against the object it is supposed to discriminate**.
+The Frobenius-matched Gaussian stable-rank band is not a usable "is this ΔW low-rank" test for
+trained networks, and any lineage result resting on it deserves the same control. Worth stating
+plainly because I had already written the naive reading down before running the control — the
+elegant number (126/126) is exactly the kind that earns belief before it earns scrutiny.
 
 ### 2e — the VLA hop, and why the π0.5-matched floor was necessary
 
