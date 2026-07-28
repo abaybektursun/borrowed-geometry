@@ -56,7 +56,7 @@ def main():
     hf_online_setup()                                     # before transformers (pg rule)
     import numpy as np
     import torch
-    from infra.aws_pg.jobs.lacuna_mmcloze import score_item     # the verified scorer, verbatim
+    from infra.pg.plenum_core import score_item_fc as score_item   # framing-robust; = score_item on VQAv2
     from infra.aws_pg.jobs.invariant_core_func import _blank_image
     from infra.pg import inherit_pg1 as IP
     from infra.pg import lacuna_shell as LS

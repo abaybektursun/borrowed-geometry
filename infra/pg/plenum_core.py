@@ -65,23 +65,77 @@ def gold_and_banned(task_name, row):
 
 
 def fc_prompt(prompt):
-    """The prompt as the FORCED-CHOICE readout must present it.
+    """The prompt the forced-choice readout presents — the NATIVE one, unchanged.
 
-    Found by the MDE (2026-07-28), which crashed on RefCOCO with `lcp=261 lcs=0`. PaliGemma's
-    processor appends its own trailing '\\n' after the text, and two of the four battery prompts
-    ALREADY end in one — `REFCOCO_PREFIX_FMT = "detect {expr}\\n"` and `COCO_PREFIX =
-    "caption en\\n"`. In the prompt-only encoding those two newlines are adjacent and tokenize
-    together; in the prompt+candidate encoding they are separated by the candidate, so they do not.
-    The shared SUFFIX that `score_item` requires therefore vanishes and its framing assertion fires.
-    VQAv2 and TextVQA prefixes carry no trailing newline, which is exactly why only RefCOCO broke.
+    HISTORY, kept because the wrong version of this function produced a measurement that looked
+    fine and meant nothing. v1 stripped the prompt's trailing newline to dodge a framing assertion
+    (see `score_item_fc`). It did dodge it — and it also destroyed the readout: `PG1 | refcoco`
+    came back at **0.2593** against a chance floor of 0.25. PaliGemma's '\\n' is the prompt/answer
+    SEPARATOR, so removing it asks the model to continue `detect the man <loc…>` in a format it was
+    never trained on. The crash was fixed and the instrument was broken, which is worse than the
+    crash: a crash announces itself.
 
-    The fix strips the prompt's own trailing newline, so the candidate is appended to a
-    newline-free prompt and the processor's single appended '\\n' is the shared suffix for both
-    encodings. This is a READOUT-FORMAT choice, not a per-unit one: it is applied identically to
-    every unit including the CEILING and the FLOOR, so S is computed inside one consistent frame.
-    The generation readout is untouched and keeps the native prompt.
+    The framing problem is now solved where it belongs — in the continuation extraction
+    (`score_item_fc`) — so the prompt stays native for every task.
     """
-    return prompt.rstrip("\n")
+    return prompt
+
+
+def score_item_fc(model, proc, device, image, prompt, cands, trailing=1):
+    """(summed logprob, ntok) per candidate — the forced-choice scorer, framing-robust.
+
+    Same estimand as `lacuna_mmcloze.score_item`, and PROVABLY the same arithmetic wherever that
+    one applies: it takes the continuation to be `full[lcp : -trailing]`, which is exactly what
+    `score_item` computes when its `lcs` equals `trailing`. On VQAv2 and TextVQA the two therefore
+    agree token-for-token, which is what keeps P1 (`pg1 | vqav2 | real = 0.7747`) a live check of
+    this code rather than a check of code it replaced.
+
+    What it does NOT do is require a shared SUFFIX between the prompt-only and prompt+candidate
+    encodings. That requirement is what broke on RefCOCO: `REFCOCO_PREFIX_FMT` and `COCO_PREFIX`
+    already end in '\\n', PaliGemma's processor appends another, and two adjacent newlines tokenize
+    as one unit while newlines separated by a candidate do not — so the suffix vanished (`lcs=0`)
+    even though nothing was wrong with the item.
+
+    For a newline-terminated prompt the continuation then legitimately begins with the separator
+    token. That token is shared by every candidate and sits after an identical prefix, so it
+    contributes the SAME constant to all four sums and cannot move the argmax.
+    """
+    import torch
+    from infra.pg.text_eval import _common_prefix_len, _score_cloze_window
+    tok = proc.tokenizer
+    orig = tok.padding_side
+    tok.padding_side = "left"
+    pe = proc(text=[prompt], images=[image], return_tensors="pt", padding="longest").to(device)
+    prompt_real = pe["input_ids"][0][int((pe["attention_mask"][0] == 0).sum()):].tolist()
+    enc = proc(text=[prompt + " " + c for c in cands], images=[image] * len(cands),
+               return_tensors="pt", padding="longest").to(device)
+    ids, am = enc["input_ids"], enc["attention_mask"]
+    real = am.sum(dim=1).tolist()
+    cont_ids, ntok, lcp0, tails = [], [], None, set()
+    for k in range(len(cands)):
+        full_real = ids[k][ids.shape[1] - int(real[k]):].tolist()
+        p = _common_prefix_len(prompt_real, full_real)
+        cont = full_real[p:len(full_real) - trailing]
+        assert len(cont) >= 1, f"empty continuation for candidate {k}"
+        if lcp0 is None:
+            lcp0 = p
+        else:
+            assert p == lcp0, f"candidates disagree on the shared prefix ({p} vs {lcp0})"
+        tails.add(tuple(full_real[len(full_real) - trailing:]))
+        cont_ids.append(cont)
+        ntok.append(len(cont))
+    assert len(tails) == 1, (
+        f"candidates do not share the {trailing}-token separator {tails} — `trailing` is wrong "
+        f"for this processor and the scored window would be misaligned")
+    K = max(ntok) + trailing + 1
+    with torch.inference_mode():
+        out = model(input_ids=ids, attention_mask=am,
+                    pixel_values=enc["pixel_values"].to(torch.bfloat16), logits_to_keep=K)
+        lw = torch.log_softmax(out.logits.float(), dim=-1)
+    sums = _score_cloze_window(lw, cont_ids, ntok, trailing=trailing)
+    tok.padding_side = orig
+    assert torch.isfinite(sums).all(), "non-finite candidate logprob"
+    return [float(x) for x in sums.tolist()], [int(m) for m in ntok]
 
 
 def choices_for_task(task_name, rows, seed):

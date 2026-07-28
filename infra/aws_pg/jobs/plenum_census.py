@@ -31,6 +31,15 @@ COMPONENTS = {
 }
 
 
+def _read_json(p):
+    p = str(p)
+    if p.startswith("s3://"):
+        import subprocess
+        return json.loads(subprocess.run(["aws", "s3", "cp", p, "-"], check=True,
+                                         capture_output=True, text=True).stdout)
+    return json.loads(pathlib.Path(p).read_text())
+
+
 def _sub(sd, prefix):
     return {k: v for k, v in sd.items() if k.startswith(prefix)}
 
@@ -41,6 +50,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--units", default="all-ft")
     ap.add_argument("--topk", type=int, default=32)
+    ap.add_argument("--resume", default=None,
+                    help="prior metrics.json (local or s3://); units already banked are skipped")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
@@ -53,13 +64,23 @@ def main():
 
     units = (PU.ft_units() if a.units == "all-ft"
              else [u.strip() for u in a.units.split(",") if u.strip()])
+    # RESUME rather than try/except. A 24-unit census pulls ~290 GB from HF and a single dropped
+    # connection killed run 1 after one unit. Wrapping the download would HIDE a real failure; a
+    # resumable job re-runs cheaply and still dies loudly on anything that is not transient.
+    done_cells, skip = [], set()
+    if a.resume:
+        prior = _read_json(a.resume)
+        done_cells = prior.get("cells", [])
+        skip = {c["unit"] for c in done_cells}
+        print(f"[CEN] resuming: {len(skip)} units already banked", flush=True)
     t0 = time.time()
     rep = {"object": "plenum_census_v1", "units": units, "topk": a.topk,
            "label": "EXPLORATORY census (§7) — never in a BH family",
            "n2_control": "every spectral row carries srank_base + n_base_below_band; a band the "
                          "BASE matrices also fail is withdrawn by the aggregator (§5 N2)"}
-    cells = []
+    cells = list(done_cells)
     rep["cells"] = cells                          # bound BEFORE the loop (fleet lesson)
+    rep["resumed_units"] = sorted(skip)
 
     def _w():
         (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
@@ -75,6 +96,8 @@ def main():
     _w()
 
     for uid in units:
+        if uid in skip:
+            continue
         assert uid.startswith("ft-"), f"{uid}: this job covers the FT roster (policies: a3 census)"
         slug = uid[len("ft-"):]
         sd, sha, repo = PU.ft_state_dict(slug)
