@@ -115,6 +115,20 @@ def pg1_baseline_sd(model):
 # ===========================================================================
 # The install path — one strict loader every row goes through.
 # ===========================================================================
+def suffix_match(pool, key):
+    """Longest suffix of `key` that hits exactly one member of `pool` (no compartment split —
+    only for single-compartment pools such as a vision-only state-dict). None if unresolvable."""
+    parts = key.split(".")
+    for i in range(len(parts)):
+        suf = ".".join(parts[i:])
+        m = [p for p in pool if p == suf or p.endswith("." + suf)]
+        if len(m) == 1:
+            return m[0]
+        if len(m) > 1:
+            return None
+    return None
+
+
 def resolve_keys(live_canon, update_keys, tag):
     """{update_key: live_canonical_key} — a compartment-restricted longest-suffix match.
 
@@ -242,10 +256,18 @@ def build_row_stitch0(model, seed, pg1_sd):
     sig_sd = canon_map({k: v.detach().cpu() for k, v in sig.state_dict().items()})
     want = [k for k in pg1_sd if k.startswith("vision_tower.")]
     assert len(want) == N_VISION_KEYS, f"PG1 shell has {len(want)} vision keys"
-    miss = [k for k in want if k[len("vision_tower."):] not in sig_sd]
-    assert not miss, f"SigLIP release is missing {len(miss)} PG1 vision keys: {miss[:5]}"
+    # The release exposes `vision_model.encoder.…` while the shell's tower may be
+    # `vision_tower.encoder.…` — same tensors, different nesting depth (see `resolve_keys`).
+    pool = set(sig_sd)
+    hits = {k: suffix_match(pool, k[len("vision_tower."):]) for k in want}
+    miss = [k for k, v in hits.items() if v is None]
+    assert not miss, (f"SigLIP release has no counterpart for {len(miss)} PG1 vision keys, e.g. "
+                      f"{miss[:4]}; release keys e.g. {sorted(pool)[:5]}")
+    assert len(set(hits.values())) == len(hits), "SigLIP key match is not injective"
     for k in want:
-        upd[k] = sig_sd[k[len("vision_tower."):]]
+        assert tuple(sig_sd[hits[k]].shape) == tuple(pg1_sd[k].shape), \
+            f"{k}: release {tuple(sig_sd[hits[k]].shape)} vs shell {tuple(pg1_sd[k].shape)}"
+        upd[k] = sig_sd[hits[k]]
     del sig, sig_sd
     # --- projector: Frobenius-matched Gaussian ----------------------------
     g = torch.Generator().manual_seed(int(seed))
