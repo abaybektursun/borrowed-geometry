@@ -24,7 +24,11 @@ import pathlib
 import time
 
 PPL_ANCHOR = 22.42583
-VLAT_ARTIFACT = "results/vlat/metrics.json"
+# `pg` ships ONLY `infra/` to the instance, so the VLAT artifact is read from its S3 copy.
+# Uploaded verbatim from results/vlat/metrics.json (sha256 966490d9…) — the anchors are READ from
+# the artifact, never transcribed into this file (baseline discipline).
+VLAT_ARTIFACT_S3 = "s3://pg-lineage-769063704696/artifacts/vlat/metrics.json"
+VLAT_ARTIFACT_SHA256 = "966490d983866d40de92bbc4bc798d582dda1db0089b5969187512d69f2c8420"
 
 
 def main():
@@ -115,7 +119,9 @@ def main():
     # ---- S1: answer-shuffle → chance (rescore the SAME generations) -----------------------
     rng = np.random.default_rng(a.shuffle_seed)
     s1 = {}
-    for name in ("vqav2", "textvqa", "refcoco"):
+    ctrl["S1_answer_shuffle"] = s1          # bound BEFORE the loop so a partial run is visible
+    S1_TASKS = ("vqav2", "textvqa", "refcoco")
+    for name in S1_TASKS:
         task = tasks[name]
         r_rows, _h = IP.load_items(task, a.n_shuffle)
         ev = IP.eval_pg1(model, proc, task, r_rows, device, batch_size=a.batch_size)
@@ -129,7 +135,8 @@ def main():
         print(f"[PRE] S1 {name}: true={ev['score']:.4f} shuffled={s1[name]['shuffled']:.4f}",
               flush=True)
         _w()
-    ctrl["S1_answer_shuffle"] = s1
+    # `all()` over an empty dict is True — a control that cannot fail. Require every task present.
+    assert len(s1) == len(S1_TASKS), f"S1 incomplete: {sorted(s1)} vs {list(S1_TASKS)}"
     assert all(v["collapsed"] for v in s1.values()), f"S1 FAIL — scoring does not track content: {s1}"
 
     # ---- S2: caption-target permutation → CIDEr collapse ----------------------------------
@@ -157,7 +164,14 @@ def main():
         from infra.pg import text_eval as TE
         from infra.pg.entities import ENTITIES
         L0 = ENTITIES["L0_g1"]
-        art = json.loads(pathlib.Path(VLAT_ARTIFACT).read_text())
+        import hashlib
+        import subprocess
+        lp = pathlib.Path("/tmp/vlat_metrics.json")
+        subprocess.run(["aws", "s3", "cp", VLAT_ARTIFACT_S3, str(lp), "--region", "us-east-1"],
+                       check=True, capture_output=True)
+        got = hashlib.sha256(lp.read_bytes()).hexdigest()
+        assert got == VLAT_ARTIFACT_SHA256, f"VLAT artifact sha mismatch: {got}"
+        art = json.loads(lp.read_text())
         anchor_mmlu = art["controls"]["positive_base"]["mmlu_acc_pct"]
         anchor_ppl = art["controls"]["positive_base"]["ppl"]
         tok = AutoTokenizer.from_pretrained(L0.repo_id, revision=L0.revision)
@@ -168,7 +182,7 @@ def main():
         pp = TE.clean_text_perplexity(g1, tok, device, max_tokens=120_000)
         ci = LC.boot_mean_ci(mc["per_item"], n_boot=4000, seed=3)
         ctrl["P2_text_wiring"] = {
-            "artifact": VLAT_ARTIFACT, "anchor_mmlu_acc_pct": anchor_mmlu, "anchor_ppl": anchor_ppl,
+            "artifact": VLAT_ARTIFACT_S3, "artifact_sha256": VLAT_ARTIFACT_SHA256, "anchor_mmlu_acc_pct": anchor_mmlu, "anchor_ppl": anchor_ppl,
             "recomputed_mmlu_acc_pct": mc["acc_pct"], "n": mc["n"],
             "recomputed_mmlu_ci95_pct": [100 * ci["lo95"], 100 * ci["hi95"]],
             "recomputed_ppl": pp["ppl"],
