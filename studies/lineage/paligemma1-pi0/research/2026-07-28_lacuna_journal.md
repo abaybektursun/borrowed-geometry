@@ -142,3 +142,26 @@ Whether that counts as *preserved* is exactly what the rebuilt ceiling decides.
 SigLIP-so400m release — median ‖Δ‖/‖W‖ **0.1912**, median top-k overlap **0.9325**. If the release
 is PG1's init (not byte-verifiable, hence the label), the VLM install moved the tower ~19% in
 relative Frobenius while leaving 93% of its top-k subspace in place.
+
+---
+
+## 2026-07-28 · step 4 — every preflight gate and control PASSES
+
+`results/lacuna_preflight`, exit 0, 280 s of GPU. Recompute from the artifact; the values below are
+the log.
+
+| gate | measured | verdict |
+|---|---|---|
+| **G2** shell identity by ppl | blank-image wikitext ppl **22.42582860877315** vs anchor 22.42583 (\|Δ\| = 1.4e-6) | PASS |
+| **P1** harness | July `_cleave_shared.mm_battery` vs the LACUNA read, same model, same items: VQA **0.5300 vs 0.5300** (Δ = 0.00000), CIDEr **0.398717 vs 0.398717** (Δ = 0.00000) | PASS — bit-identical |
+| **G4** the shell reads the image | Δ_perception(PG1) on VQAv2 = **0.2378**, lo95 **0.2006** (real 0.5556 / gray-128 0.3178) | PASS |
+| **S1** the scorers track content | VQAv2 0.5556→**0.1044**, TextVQA 0.1640→**0.0088**, RefCOCO 0.2550→**0.0283** under answer permutation | PASS (all three) |
+| **S2** the CIDEr pipeline | 0.3987 → **0.0148** under caption permutation | PASS |
+| **P2** text-battery wiring | recomputed base gemma-2b MMLU **41.49** [38.51, 44.39] contains the VLAT-artifact anchor **40.97**; ppl **13.672** vs anchor 13.7 (0.20%) | PASS |
+
+Two things worth stating plainly. First, **P1 came back bit-identical** — the July collateral read
+and the LACUNA ladder read are the same computation on the same items, so "the harness changed" is
+excluded as an explanation for anything downstream. Second, **the gray-128 forward still scores
+0.318 on VQAv2** against 0.556 with the real image: a blank image is emphatically *not* a no-image
+control, which is precisely why the spec kept R1 (question-only) as the pure-prior bound. Both
+numbers are reported wherever Δ_perception is.
