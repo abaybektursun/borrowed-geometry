@@ -63,6 +63,13 @@ def main():
     ap.add_argument("--suite", default="libero_spatial")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--skip-pos-control", action="store_true")
+    ap.add_argument("--manual-train-step", action="store_true",
+                    help="ALSO run a raw policy.forward(batch) on a LeRobotDataset batch. OFF by "
+                         "default: a raw batch has no `observation.language.tokens` (lerobot's "
+                         "training preprocessor adds it), so this leg reproduces exactly the "
+                         "hand-rolled obs→action path the N5a journal spent five rollouts proving "
+                         "is a dead end. `lerobot-train` is the path the grid actually uses and is "
+                         "therefore the feasibility test that counts.")
     ap.add_argument("--skip-egl", action="store_true",
                     help="skip the apt/EGL install and the eval legs — EGL is needed only for "
                          "LIBERO RENDERING, so the build + train-step + lerobot-train legs can be "
@@ -127,8 +134,8 @@ def main():
         res.setdefault(u, {})["path"] = paths[u]
     _w()
 
-    # ---- 2. ONE TRAIN STEP on the real dataset ---------------------------------------------
-    for u in units:
+    # ---- 2. ONE TRAIN STEP on the real dataset (OPT-IN — see --manual-train-step) ----------
+    for u in (units if a.manual_train_step else []):
         policy, kind = load_any_policy(paths[u], "cuda")
         policy.train()
         meta = CL.dataset_meta(DATASET_REPO)
