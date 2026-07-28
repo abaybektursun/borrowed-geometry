@@ -554,6 +554,34 @@ question→answer memorisation alone; but image+question memorisation is not exc
 measurement here. Any practical "reuse π0.5's backbone as a VQA model" claim has to carry this
 caveat until it is tested on a benchmark postdating the checkpoint.
 
+### Cell 4A-cloze — the gap the program was built to fill, and it is not a small one
+
+`lacuna_text_a` (A10G), full MMLU bank n = 14,042 and the RFP synthetic set. Raw accuracies; S and
+its bands need the floor row (`text_b`, queued).
+
+| readout | base gemma-2b | **PG1** | chance |
+|---|---|---|---|
+| MMLU **MCQ letters** | 40.91 | **27.36** | 25 |
+| MMLU **cloze content** | 41.62 | **33.80** | 25 |
+| RFP **cloze** (answer is IN the prompt) | 99.50 | **63.40** | 25 |
+| RFP **MCQ letters** | 42.25 | **26.85** | 25 |
+| wikitext ppl | 13.697 | — | — |
+
+**PG1's letter-selection is at chance on a task it demonstrably performs at 63% by cloze.** RFP
+needs no stored knowledge — the answer is in the passage — so this is not a knowledge-erasure
+effect and cannot be explained by forgetting: the *reading* works and the *letter readout* does not.
+The same split appears on MMLU (cloze 33.80 vs MCQ 27.36 against a ~25 chance level).
+
+This is REPRICE's letter-vs-content dissociation appearing at the **install** hop rather than at a
+fine-tuning hop, and it is exactly the measurement cell 4A-cloze was missing: every prior PG1 text
+number in this lineage (VLAT's S_text 0.182, MMLU 27.35) is on the MCQ axis, i.e. on the readout
+that is at chance here. The install does not erase PG1's text capability so much as break the
+instrument previously used to measure it.
+
+Two cautions kept attached: the text arm carries **no confirmatory weight** (amendment A10 — with
+PG1 as CEILING the band is ~3pp, far under G3), and these are raw accuracies until `text_b` supplies
+the random-decoder floor.
+
 **Disclosure — the null band is zero-width on the generation readout.** The matched-random-ΔW floor
 (R6) scores **exactly 0.0** on every generation task (VQAv2, COCO-CIDEr, TextVQA, and RefCOCO). A
 floor with no variance produces a split-half band of zero width, so θ_null = 0.0 and
