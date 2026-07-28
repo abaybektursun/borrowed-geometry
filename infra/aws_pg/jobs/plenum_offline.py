@@ -417,20 +417,132 @@ def _bh():
     return {"m": r["m"], "void": r["void"], "rejected": r["rejected"]}
 
 
+# ===========================================================================
+# 8. DATA STAGE — real datasets + the real processor, everything except the model forward.
+#    `feedback_offline_gate_before_gpu`: this is the half that needs the network, so it runs as a
+#    CPU pg job. A schema assumption that is wrong here would otherwise surface mid-GPU-run.
+# ===========================================================================
+DATA_CHECKS = []
+
+
+def data_check(name):
+    def deco(fn):
+        DATA_CHECKS.append((name, fn))
+        return fn
+    return deco
+
+
+@data_check("data/forced_choice_on_real_rows")
+def _data_fc(n):
+    """Build the forced choice on REAL rows of all four tasks. This is where a wrong row-schema
+    assumption dies cheaply instead of 3 hours into a GPU run."""
+    from infra.pg import inherit_pg1 as IP
+    from infra.pg import lacuna_shell as LS
+    from infra.pg import plenum_core as PC
+    tasks = LS.mm_tasks()
+    out = {}
+    for name in ("vqav2", "textvqa", "refcoco", "coco_captions"):
+        rows, hashes = IP.load_items(tasks[name], n)
+        assert len(set(hashes)) == len(hashes), f"{name}: duplicate content hashes"
+        ch = PC.choices_for_task(name, rows, seed=20260728)
+        assert len(ch) == len(rows), f"{name}: choice count mismatch"
+        for i, (cands, gold) in enumerate(ch):
+            assert len(cands) == PC.N_CAND and len(set(cands)) == PC.N_CAND, \
+                f"{name}[{i}]: degenerate candidate set {cands}"
+            g, banned = PC.gold_and_banned(name, rows[i])
+            assert cands[gold] == g, f"{name}[{i}]: gold index does not point at the gold"
+            wrong = {c for k, c in enumerate(cands) if k != gold}
+            assert not (wrong & set(banned)), \
+                f"{name}[{i}]: a distractor is a correct answer — chance is not the floor"
+        out[name] = {"n": len(rows), "example_cands": ch[0][0], "gold_idx": ch[0][1]}
+        print(f"[G0-data] {name:>14s} n={len(rows)} ok", flush=True)
+    return out
+
+
+@data_check("data/candidate_framing_is_tokenizer_stable")
+def _data_framing(n):
+    """`score_item` asserts every candidate shares one [prompt | continuation] framing. That is a
+    TOKENIZER property, checkable with no model: PaliGemma appends a trailing '\\n', so a candidate
+    whose tokenization perturbs the shared prefix would raise mid-run
+    (`reference_paligemma_text_trailing_newline`)."""
+    from transformers import AutoProcessor
+    from infra.pg import inherit_pg1 as IP
+    from infra.pg import lacuna_shell as LS
+    from infra.pg import plenum_core as PC
+    from infra.pg.text_eval import _common_prefix_len, _common_suffix_len
+    proc = AutoProcessor.from_pretrained(LS.PG1_REPO)
+    tok = proc.tokenizer
+    tok.padding_side = "left"
+    tasks = LS.mm_tasks()
+    checked = 0
+    for name in ("vqav2", "textvqa", "refcoco", "coco_captions"):
+        rows, _ = IP.load_items(tasks[name], n)
+        ch = PC.choices_for_task(name, rows, seed=20260728)
+        for r, (cands, _g) in list(zip(rows, ch))[:8]:
+            prompt = tasks[name].prompt_fn(r)
+            p_ids = tok(prompt, add_special_tokens=False)["input_ids"]
+            frames = set()
+            for c in cands:
+                f_ids = tok(prompt + " " + c, add_special_tokens=False)["input_ids"]
+                lcp = _common_prefix_len(p_ids, f_ids)
+                lcs = _common_suffix_len(p_ids, f_ids)
+                assert lcp + lcs == len(p_ids), (
+                    f"{name}: candidate {c!r} breaks the [shared|sep] framing "
+                    f"(lcp={lcp} lcs={lcs} len={len(p_ids)}) — score_item would raise")
+                assert len(f_ids) - lcp - lcs >= 1, f"{name}: empty continuation for {c!r}"
+                frames.add((lcp, lcs))
+            assert len(frames) == 1, \
+                f"{name}: candidates disagree on framing {frames} — score_item would raise"
+            checked += 1
+    return {"items_checked": checked}
+
+
+@data_check("data/roster_is_the_invariant_core_24")
+def _data_roster(n):
+    """The roster is re-derived from HF and must be exactly the frozen 24, with both MDE units in
+    it. A roster that drifted is a different population."""
+    from huggingface_hub import HfApi
+    from infra.pg.plenum_map import FT_REPO, FT_SLUGS
+    api = HfApi()
+    live = sorted(m.id for m in api.list_models(author="google", search="paligemma-3b-ft")
+                  if m.id.endswith("-224") and "-jax" not in m.id
+                  and m.id.startswith("google/paligemma-3b-ft-"))
+    want = sorted(FT_REPO.format(slug=s) for s in FT_SLUGS)
+    assert live == want, (f"roster drift: {len(live)} live vs {len(want)} frozen; "
+                          f"only-live={sorted(set(live)-set(want))[:4]} "
+                          f"only-frozen={sorted(set(want)-set(live))[:4]}")
+    for mde in ("vqav2", "refcoco-seg"):
+        assert FT_REPO.format(slug=mde) in live, f"the MDE needs {mde} in the roster"
+    shas = {r: api.model_info(r).sha for r in want}
+    return {"n": len(want), "shas": shas}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="/tmp/plenum_offline")
+    ap.add_argument("--stage", default="pure", choices=("pure", "data", "all"))
+    ap.add_argument("--n", type=int, default=64, help="real items per task in the data stage")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    rep = {"object": "plenum_offline_g0_v1", "checks": {}}
-    for name, fn in CHECKS:
-        rep["checks"][name] = fn()
-        print(f"[G0] {name:>52s}  OK  {json.dumps(rep['checks'][name], default=str)[:110]}",
-              flush=True)
-    rep["n_checks"] = len(CHECKS)
+    rep = {"object": "plenum_offline_g0_v1", "stage": a.stage, "checks": {}}
+    if a.stage in ("pure", "all"):
+        for name, fn in CHECKS:
+            rep["checks"][name] = fn()
+            print(f"[G0] {name:>52s}  OK  {json.dumps(rep['checks'][name], default=str)[:110]}",
+                  flush=True)
+    if a.stage in ("data", "all"):
+        import os
+        os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+        from infra.pg.diff_harvest import hf_online_setup
+        hf_online_setup()
+        for name, fn in DATA_CHECKS:
+            rep["checks"][name] = fn(a.n)
+            print(f"[G0] {name:>52s}  OK  {json.dumps(rep['checks'][name], default=str)[:110]}",
+                  flush=True)
+    rep["n_checks"] = len(rep["checks"])
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
-    print(f"PLENUM_OFFLINE_OK {len(CHECKS)} checks", flush=True)
+    print(f"PLENUM_OFFLINE_OK {rep['n_checks']} checks (stage={a.stage})", flush=True)
 
 
 if __name__ == "__main__":
