@@ -100,4 +100,45 @@ measured". It cost one CPU instance.
 **Failure banked (fixed):** the first `lacuna_preflight` launch died at the CIDEr leg —
 `pycocoevalcap` is not in the pg AMI; the house shim is `_inherit_shared.install_pg()`. Added to
 every CIDEr-touching job and relaunched. The G2 gate had already passed before the crash, and the
-incremental write kept it.
+incremental write kept it. A second launch died at P2: `pg` ships only `infra/` to the instance, so
+`results/vlat/metrics.json` isn't there — the anchors now come from an S3 copy of the artifact with
+its sha256 asserted in-run (still READ from the artifact, never transcribed).
+
+---
+
+## 2026-07-28 · the 2d instrument failed its own range check — rebuilt
+
+`lacuna_a2_geom` v1 finished exit 0 and reported **pooled P = 4.60, label `preserved`**. P is a
+normalised fraction; 4.60 is outside [0, 1]. The numbers say why: pooled overlap(base ↔ PG1) =
+**0.5953** against a "CEILING" of **0.3700** and a floor of 0.3075. **The measured quantity exceeded
+its own ceiling**, so the ceiling was not a ceiling and the normalisation was meaningless.
+
+Diagnosis: v1 built CEILING as base gemma-2b's FIRST versus SECOND *contiguous* half of each
+window's tokens. Those two halves are different **text** — different topics, different positions —
+so their activation subspaces differ for reasons that have nothing to do with instrument noise. The
+"ceiling" was measuring topic drift, and topic drift is larger than the base↔PG1 difference on the
+same tokens.
+
+Two things were wrong and both are fixed:
+
+1. **The instrument.** v2 matches all three statistics by construction: each window's token
+   positions are split at RANDOM into disjoint halves A and B, and every quantity is a half-vs-half
+   overlap — OV = overlap(base·A, PG1·B), CEILING = overlap(base·A, base·B), FLOOR =
+   overlap(base·A, PG1·B of a deranged window). PG1's own self-consistency overlap(PG1·A, PG1·B) is
+   banked as a second ceiling, so a broken ceiling shows up as a disagreement between two ceilings
+   rather than as a silent pass.
+2. **The label could not fail upward.** `band_label_P` only ever tested `P ≥ 0.75` → `preserved`.
+   With no upper range check, an impossible P of 4.6 read as the *best possible* verdict.
+   `VOID-INVALID` now fires whenever a statistic exceeds its own ceiling or falls below its own
+   floor, in the shared core rather than in one job (`feedback_one_sided_thresholds` — this is the
+   same failure shape the memory names, found again in new code).
+
+The v1 numbers are recorded here as a caught instrument failure and are **not** a result. What v1
+does license, because it needs no ceiling: base↔PG1 overlap (0.595) sits far above the
+window-permuted floor (0.308), lower-CI of the difference 0.261 — the geometry is not scrambled.
+Whether that counts as *preserved* is exactly what the rebuilt ceiling decides.
+
+**2b (assumption-gated exploratory), from the same census job:** PG1's vision tower vs the
+SigLIP-so400m release — median ‖Δ‖/‖W‖ **0.1912**, median top-k overlap **0.9325**. If the release
+is PG1's init (not byte-verifiable, hence the label), the VLM install moved the tower ~19% in
+relative Frobenius while leaving 93% of its top-k subspace in place.
