@@ -150,11 +150,14 @@ def main():
                           f"n={rr['n']}", flush=True)
                     _w()
                     continue
-                per_item, lps, nts = [], [], []
+                per_item, lps, nts, n_unscorable = [], [], [], 0
                 for i, (r, (cands, gold)) in enumerate(zip(items[name], choices[name])):
                     img = task.image_fn(r).convert("RGB") if cond == "real" else gray_img
                     s, nt = score_item(model, proc, device, img,
                                        PC.fc_prompt(task.prompt_fn(r)), cands)
+                    if s is None:      # framing does not hold for this item — counted, not hidden
+                        n_unscorable += 1
+                        continue
                     lps.append(s); nts.append(nt)
                     mean_lp = np.asarray(s) / np.asarray(nt, dtype=float)
                     per_item.append(int(int(mean_lp.argmax()) == gold))
@@ -164,6 +167,7 @@ def main():
                 acc = float(np.mean(per_item))
                 cells.append({"unit": uid, "task": name, "condition": cond, "readout":
                               "forced_choice", "acc": acc, "n": len(per_item),
+                              "n_unscorable": n_unscorable,
                               "chance": PC.CHANCE, "elapsed_s": round(time.time() - t0, 1)})
                 banks[f"{uid}|{name}|{cond}"] = {"per_item": per_item, "logprobs": lps,
                                                  "ntoks": nts}

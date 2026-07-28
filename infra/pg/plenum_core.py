@@ -111,9 +111,24 @@ def score_item_fc(model, proc, device, image, prompt, cands, trailing=1):
                return_tensors="pt", padding="longest").to(device)
     ids, am = enc["input_ids"], enc["attention_mask"]
     real = am.sum(dim=1).tolist()
+    rows = [ids[k][ids.shape[1] - int(real[k]):].tolist() for k in range(len(cands))]
+    # `trailing` stays FIXED at 1 whenever the candidates share their final token, which is the
+    # arithmetic `score_item` performs and the reason P1 (`pg1 | vqav2 | real = 0.7747`) reproduces
+    # exactly. Self-calibrating a maximal shared suffix would have been more general and would ALSO
+    # have silently changed VQAv2 scores on any item whose four candidates happen to share a
+    # penultimate token — trading away the one check that proves this code is the banked instrument.
+    #
+    # When the candidates do NOT share a final token the framing this scorer assumes does not hold
+    # for that item. That happens on COCO captions, where sentence-final punctuation merges with the
+    # processor's appended '\n' for some candidates and not others. Such an item is UNSCORABLE here,
+    # and the honest response is to return None so the caller counts and skips it — not to crash the
+    # run, and not to invent a continuation by guessing where the boundary was.
+    if len({r[-1] for r in rows}) != 1:
+        tok.padding_side = orig
+        return None, None
     cont_ids, ntok, lcp0, tails = [], [], None, set()
     for k in range(len(cands)):
-        full_real = ids[k][ids.shape[1] - int(real[k]):].tolist()
+        full_real = rows[k]
         p = _common_prefix_len(prompt_real, full_real)
         cont = full_real[p:len(full_real) - trailing]
         assert len(cont) >= 1, f"empty continuation for candidate {k}"
@@ -121,7 +136,7 @@ def score_item_fc(model, proc, device, image, prompt, cands, trailing=1):
             lcp0 = p
         else:
             assert p == lcp0, f"candidates disagree on the shared prefix ({p} vs {lcp0})"
-        tails.add(tuple(full_real[len(full_real) - trailing:]))
+        tails.add(tuple(full_real[len(full_real) - trailing:]))   # shared by construction
         cont_ids.append(cont)
         ntok.append(len(cont))
     assert len(tails) == 1, (
