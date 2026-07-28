@@ -165,3 +165,41 @@ excluded as an explanation for anything downstream. Second, **the gray-128 forwa
 0.318 on VQAv2** against 0.556 with the real image: a blank image is emphatically *not* a no-image
 control, which is precisely why the spec kept R1 (question-only) as the pure-prior bound. Both
 numbers are reported wherever Δ_perception is.
+
+---
+
+## 2026-07-28 · execution log — three defects, and a confound control added before unblinding
+
+**A confound found by audit, not by a failure — and fixed before any ladder number existed.** The
+frozen R6 is the matched-random-ΔW floor of the **PG1→π0** hop (AMENDMENT-A1), and the spec uses
+that one floor for *both* policies. But 2a had just shown π0.5 moved its vision tower about twice
+as far as π0 did (max|Δ| 1.90 vs 0.94). If π0.5's LM ΔW is likewise larger, scoring π0.5 against a
+floor calibrated to a *smaller* perturbation is **anti-conservative for π0.5** — a bigger
+perturbation is expected to do more damage, so a weaker-damage floor makes π0.5 look more
+`consumed` than a matched floor would, and T2/T5/T16/T18 all ride on that. Added
+`matched_dw_pi05`, the same construction matched to the PG1→π0.5 hop, as a **post-freeze,
+pre-unblind** control. The frozen R6 remains the primary; the π0.5-matched floor is reported beside
+it. (Pre-unblind matters: no ladder result had been scored when this was added.)
+
+**Three execution defects, all caught by fail-loud asserts rather than by wrong numbers:**
+
+1. **RefCOCO `testA` holds 1,975 unique items, not the frozen 2,000.** The loader asserts on a
+   short read instead of silently returning fewer, so this surfaced as a crash on the first ladder
+   launch rather than as a quietly smaller n. 1,975 *is* the whole split — the frozen 2,000 was
+   never available. Recorded as a data-availability amendment; no other task is affected.
+2. **A live `PI0Policy`'s state-dict nests the checkpoint namespace under `model.`** while the
+   safetensors do not, so the Arm-3 unit builder's compartment gate found no `gemma_expert` keys
+   and refused to build. The gate did exactly its job — a prefix-blind version would have written a
+   U3 with an *untouched* expert and called it "fresh". Compartment detection is now
+   spelling-agnostic and its assertion prints the key sample that disambiguates.
+3. **The AMI has no `pycocoevalcap`** and `pg` ships only `infra/` to the instance (so
+   `results/vlat/metrics.json` isn't there either). Both fixed: the house `install_pg()` shim, and
+   the VLAT anchors read from an S3 copy of the artifact with its sha256 asserted in-run.
+
+**Infrastructure note that shaped the plan.** The account's on-demand quotas are **32 vCPU for
+G/VT** and **16 vCPU for standard** — four small GPU jobs and one CPU job at a time — and
+`p5.4xlarge` (the P bucket, quota 128) was capacity-dry in every AZ on every attempt. Wall-clock is
+therefore quota-bound, not compute-bound: the ladder was re-cut from four shards into one
+policy-grouped job with a size-one checkpoint cache (π0 and π0.5 are ~13–14 GB each in fp32; both
+resident alongside the PG1 CPU snapshot would OOM a 2xlarge). No science changes — the rows, items
+and order are identical.
