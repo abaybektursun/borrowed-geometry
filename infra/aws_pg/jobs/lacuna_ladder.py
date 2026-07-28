@@ -26,7 +26,7 @@ import time
 
 MM_TASKS = ("vqav2", "coco_captions", "textvqa", "refcoco")
 ALL_ROWS = ("gemma2b_qonly", "stitch0_s1", "stitch0_s2", "pg1", "pi0", "pi05",
-            "pi0_pg1embed", "pi05_pg1embed", "matched_dw", "rand_dec")
+            "pi0_pg1embed", "pi05_pg1embed", "matched_dw", "matched_dw_pi05", "rand_dec")
 # Rows whose purpose is the interface control only — VQAv2 alone (spec §5 own-vs-base-embed analogue).
 CONTROL_ROWS = {"pi0_pg1embed", "pi05_pg1embed"}
 PPL_ANCHOR = 22.42583          # invcore-FUNC reference; recomputed on every load, never quoted onward
@@ -147,12 +147,22 @@ def main():
             nm = row[: -len("_pg1embed")]
             sd, sha = _policy(nm)
             return {**LS.build_row_policy(model, nm, embed="pg1", full_sd=sd), "sha": sha}
-        if row == "matched_dw":
-            sd, _ = _policy("pi0")
-            lm, _h, _c = LS.policy_vlm_sd("pi0", full_sd=sd)
+        if row.startswith("matched_dw"):
+            # POST-FREEZE, PRE-UNBLIND CONTROL (added 2026-07-28, no ladder result seen yet):
+            # the frozen R6 is matched to the PG1→π0 ΔW (AMENDMENT-A1) but also serves as π0.5's
+            # floor. The 2a byte test already shows π0.5 moved its vision tower ~2× further than
+            # π0 did, so if its LM ΔW is also larger, scoring π0.5 against a floor calibrated to a
+            # SMALLER perturbation is anti-conservative for it — it would make π0.5 look more
+            # `consumed` than a matched floor would. `matched_dw_pi05` is the same construction
+            # matched to the PG1→π0.5 ΔW; the frozen R6 stays the primary and this is reported
+            # beside it as a disclosed sensitivity check.
+            nm = "pi05" if row.endswith("_pi05") else "pi0"
+            sd, _ = _policy(nm)
+            lm, _h, _c = LS.policy_vlm_sd(nm, full_sd=sd)
             target = {k[len("language_model."):]: v for k, v in lm.items()
                       if k.startswith("language_model.")}
-            return LS.build_row_matched_dw(model, pg1_sd, target, a.matched_dw_seed)
+            return {**LS.build_row_matched_dw(model, pg1_sd, target, a.matched_dw_seed),
+                    "matched_to": f"PG1→{nm} LM ΔW"}
         if row == "rand_dec":
             return LS.build_row_random_decoder(model, pg1_sd, a.rand_dec_seed)
         raise RuntimeError(f"unknown row {row}")

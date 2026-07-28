@@ -24,6 +24,7 @@ FLOOR_ROW = "matched_dw"
 CEIL_ROW = "pg1"
 POLICY_ROWS = ("pi0", "pi05")
 PRE_ROWS = ("stitch0_s1", "stitch0_s2", "gemma2b_qonly")
+ALT_FLOOR_ROW = "matched_dw_pi05"      # the π0.5-matched floor (post-freeze, pre-unblind control)
 CIDER_BOOT = 300
 
 
@@ -259,6 +260,25 @@ def main():
                                                 "partial" if e["S"]["S_hi95"] >= 0.05 else "consumed"),
                                       "note": "corpus metric: no per-item null band; bands only",
                                       **e["S"]}
+            # sensitivity: rescore the π0.5 rows against the π0.5-MATCHED floor when it exists
+            alt = bank(ALT_FLOOR_ROW, task, "real")
+            if alt is not None and not corpus:
+                alt_scores = _sub(alt["per_item"], mask)
+                hb["alt_floor_pi05"] = {
+                    "floor_mean": float(np.mean(alt_scores)),
+                    "primary_floor_mean": float(np.mean(floor_scores)),
+                    "power": LC.power_gate(alt_scores, ceil_scores, n_boot=2000, seed=53),
+                    "theta_null": LC.theta_null(alt_scores, ceil_scores, n_boot=4000, seed=20260728),
+                    "rows": {}}
+                for row in ("pi05", "pi05_pg1embed"):
+                    b = bank(row, task, "real")
+                    if b is None or b.get("corpus"):
+                        continue
+                    sc = _sub(b["per_item"], mask)
+                    s = LC.boot_S_paired(sc, alt_scores, ceil_scores, n_boot=a.n_boot, seed=59)
+                    hb["alt_floor_pi05"]["rows"][row] = {
+                        "S": s,
+                        "label": LC.label_row(s, hb["alt_floor_pi05"]["theta_null"]["theta_null"])}
             tblock["halves"][half] = hb
             print(f"[AGG] {task}/{half}: n={len(keys)} "
                   f"G3={hb['G3_power']['passes']} rows={len(hb['rows'])}", flush=True)
