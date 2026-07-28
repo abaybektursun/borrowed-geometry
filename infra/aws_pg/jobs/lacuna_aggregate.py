@@ -430,13 +430,27 @@ def main():
         from math import comb
         n = len(per)
         p = sum(comb(n, i) * (0.025 ** i) * (0.975 ** (n - i)) for i in range(k, n + 1)) if n else None
+        base_med = c2.get("median_srank_base")
+        ratio = c2.get("srank_delta_over_base")
+        n_base_below = c2.get("n_base_below_band")
         T["T10"] = {"what": "gemma→PG1 LM ΔW is LOW-RANK (below the Frobenius-matched random band)",
                     "n_matrices": n, "n_below_band": k, "p": p,
                     "median_srank": c2["median_srank_delta"],
                     "band": [c2["median_null_p2_5"], c2["median_null_p97_5"]],
                     "fullrank_like": c2["fullrank_like"],
-                    "note": "H_fullrank-A is the registered hypothesis; this p tests its NEGATION, "
-                            "so a large p is the H_fullrank-A-consistent outcome"}
+                    # THE NULL IS UNFAILABLE — disclosed, not swapped.
+                    "median_srank_base": base_med, "srank_delta_over_base": ratio,
+                    "n_base_below_band": n_base_below,
+                    "null_is_diagnostic": (None if n_base_below is None
+                                           else bool(n_base_below < 0.5 * n)),
+                    "note": ("H_fullrank-A is the registered hypothesis and this p tests its "
+                             "NEGATION. READ WITH THE CONTROL: if n_base_below_band is also ~n, "
+                             "the Frobenius-matched GAUSSIAN band is cleared by ordinary trained "
+                             "weights, so 'below the band' means only 'not Gaussian' and carries "
+                             "no information about the UPDATE. The interpretable quantity is then "
+                             "srank(ΔW)/srank(W_base): >1 means the update is MORE spread than the "
+                             "matrices it edits. The frozen verdict is reported as computed; the "
+                             "scientific reading follows the control.")}
     else:
         T["T10"] = {"what": "srank-A", "p": None, "void_reason": "2c not run"}
 
