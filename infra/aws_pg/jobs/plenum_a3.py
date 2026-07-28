@@ -235,7 +235,11 @@ def main():
     rep["processor_entry_points"] = cands
     _w()
     print(f"[A3] processor candidates: {json.dumps(cands)[:400]}", flush=True)
-    from lerobot.processor import make_pre_post_processors
+    # Module chosen from the banked diagnostic, not guessed: `make_pre_post_processors` lives in
+    # `lerobot.policies.factory`. `lerobot.processor` exposes only the `make_default_*` family,
+    # which would build DEFAULT steps rather than the ones this checkpoint's
+    # policy_preprocessor.json specifies — a silently different preprocessing pipeline.
+    from lerobot.policies.factory import make_pre_post_processors
     pre, _post = make_pre_post_processors(policy.config, pretrained_path=src)
     rep["preprocessor"] = type(pre).__name__
     _w()
