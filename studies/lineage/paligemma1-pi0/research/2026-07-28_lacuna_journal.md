@@ -255,3 +255,96 @@ now requires the **numeric address to survive the rename** (the ordered sequence
 components must match), and the test asserts the layer-9 query returns `None`. The same resolver
 is now shared by the Arm-3 unit builder and the STITCH-0 SigLIP mapping, which had the identical
 latent bug.
+
+A third, related one from the Arm-3 builder: a **live** `PI0Policy` carries an
+`…language_model.embed_tokens.weight` (257152 rows) that the π0 **safetensors drop** (the openpi
+tied-embedding convention). Both vocab-width slots are now filled from PG1's table truncated to the
+policy's own width.
+
+---
+
+## 2026-07-28 · Arm 2 lands — a registered hypothesis dies, and a control I added is vindicated
+
+`results/lacuna_a2_bytes2`, exit 0, 1195 s of CPU. Recompute from the artifact.
+
+### 2c — H_fullrank-A is KILLED by the frozen rule (with the reading still open)
+
+| quantity | value |
+|---|---|
+| median stable rank of the `gemma-2b → PG1` LM ΔW (126 matrices) | **110.25** |
+| Frobenius-matched random-ΔW band (median over matrices) | **[508.9, 518.2]** |
+| matrices below **their own** band | **126 / 126** |
+| median ‖Δ‖/‖W‖ · median RAW out-of-span | 0.3153 · 0.9739 |
+
+The frozen §6.2 rule reads: *low-rank iff median stable rank is below the Frobenius-matched
+random-ΔW band.* It is, unanimously. **H_fullrank-A — the registered expectation that the Gemma-1
+install hop replicates W1's full-rank PG2 verdict — does not survive its own pre-registered test.**
+
+**I am not yet asserting "the install is low-rank", because the null may be unfailable.** A Gaussian
+2048² has stable rank ≈512 (checked analytically: ‖M‖²_F/σ₁² ≈ mn/(√m+√n)² ≈ 512, which is exactly
+where the band sits), while *every* trained matrix is spectrally concentrated. If ordinary trained
+weights also fall far below that band, then "below it" means only "not Gaussian" and says nothing
+about the *update*. The control that decides this — stable rank of the BASE and UPDATED matrices on
+the identical band — was not in the instrument and is now running (`lacuna_a2_census3`). If
+srank(ΔW) ≈ srank(W_base), the verdict is a statement about trained matrices in general. The frozen
+verdict stands as computed either way; the control fixes what it *means*. (This is the
+"scrutinise the elegant result harder" rule doing work: 126/126 is the kind of clean number that
+invites belief.)
+
+### 2e — the VLA hop, and why the π0.5-matched floor was necessary
+
+| contrast | median ‖Δ‖/‖W‖ | median srank(ΔW) | median RAW out-of-span |
+|---|---|---|---|
+| π0 − PG1 | 0.4372 | 77.2 | 0.9757 |
+| π0.5 − PG1 | **0.9423** | 78.6 | 0.9710 |
+| π0.5 − π0 | 0.9353 | 95.4 | 0.9683 |
+
+π0.5 moved the LM **more than twice as far** as π0 did. That is exactly the asymmetry that motivated
+adding `matched_dw_pi05` as a pre-unblind control: the frozen R6 is calibrated to π0's ΔW, and
+scoring π0.5 against a floor built from a *smaller* perturbation is anti-conservative for it. The
+control was added before any ladder number existed; it is now measured to have been needed.
+
+### 2a / 2f — the vision tower and the embedding interface
+
+| | π0 | π0.5 |
+|---|---|---|
+| vision max\|Δ\| (stored fp32) | 0.93854 | 1.89936 |
+| vision median ‖Δ‖/‖W‖ | 0.5215 | 1.0645 |
+| vision median top-k overlap (null p95 = 0.0298) | **0.6755** | **0.4515** |
+| own tied head vs PG1 embedding, rel ‖Δ‖_F | **0.0060** | **0.2818** |
+
+Neither tower is byte-frozen, both are far above the matched-rotation null, and π0.5 is again the
+one that moved further. The embedding census settles a question the spec flagged as a threat: π0's
+head is *essentially PG1's* (0.6% relative), so the own-embed and PG1-embed rows should coincide for
+it; π0.5's moved **28.2%**, so for π0.5 the interface control can actually differ. The spec's
+"π0.5's 27%-moved embedding" is now a measurement, not a recollection.
+
+---
+
+## 2026-07-28 · the policy rows floor — and the frozen readout cannot say why
+
+First π0 multimodal cells (`lacuna_ladder_pol`, L40S, G2 digit-exact **before** the install):
+**VQAv2 real 0.0, gray 0.0, COCO-CIDEr 0.0.** Exactly zero, not small.
+
+Checked against the artifact rather than assumed. The install is clean — 602 of 604 shell tensors
+written, **0 untouched**, compartments 437/2/163, own head [257152, 2048], 437 keys resolved by the
+suffix resolver, source sha pinned. The generations are not empty and not degenerate-constant:
+**3,942 unique strings over 4,000 items**, all non-empty, consisting of rare vocabulary
+("GraphicsUnit", "Савезне", "astéroïdes", "SneakyThrows"). That is a broken output *distribution*,
+and it agrees with the independent prior artifact — VLAT measured π0's wikitext ppl at 5.59e13.
+
+**The problem this creates is structural, not clerical.** Δ_perception is the spec's only
+discriminator between H_uniform (the capability was consumed) and H_shell (the re-shell forward is
+OOD). With real and gray both at a hard 0, Δ_perception is **identically zero** and adjudicates
+nothing; G5 would cap the verdict and the program's central question would end in "cannot tell".
+The frozen readout scores free generation, so it has no range at the floor — a limitation of the
+instrument, not of the data.
+
+**Added: a forced-choice multimodal readout** (`lacuna_mmcloze`, POST-HOC EXPLORATORY, outside the
+confirmatory family, changing no frozen verdict). Per item, score the gold answer and three
+in-distribution distractors as continuations of the same image+question prompt, length-normalised
+argmax. Its floor is **0.25 by construction** — exact chance, not a band that can saturate — it
+needs no parseable generation, and it yields a paired {real, gray} contrast that still has range.
+Scoring core reused verbatim from the house cloze instrument. If π0 sits at chance on both
+conditions, "nothing is readable" becomes a measurement on a readout that could have shown
+otherwise; if it beats chance with real > gray, image information flows and H_uniform is wrong.
