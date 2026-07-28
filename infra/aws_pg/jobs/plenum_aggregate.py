@@ -36,7 +36,12 @@ def _load(p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--fc", nargs="+", required=True, help="one or more fc_banks.json")
+    ap.add_argument("--fc", nargs="+", default=[], help="forced-choice fc_banks.json shards")
+    ap.add_argument("--gen", nargs="+", default=[],
+                    help="generation fc_banks.json shards. Both readouts key banks the same way "
+                         "({unit}|{task}|{cond}), so they are kept in SEPARATE namespaces here "
+                         "rather than merged — mixing them would silently compare a greedy-decode "
+                         "score against a 4-way ranking as though they were one quantity.")
     ap.add_argument("--census", default=None)
     ap.add_argument("--predictions", default=None)
     ap.add_argument("--half", default="confirmation",
@@ -50,35 +55,48 @@ def main():
     from infra.pg import plenum_core as PC
     from infra.pg import plenum_map as PM
 
-    banks, hashes, gold = {}, {}, {}
-    for f in a.fc:
-        b = _load(f)
-        for k, v in b.items():
-            if k == "item_hashes":
-                # Shards are only poolable if they drew the SAME items in the SAME order. The
-                # frozen sample + choice seed should guarantee it; asserting it means a shard that
-                # silently drew a different sample (a changed --n, a dataset revision) cannot be
-                # merged into one grid as though it were the same population.
-                for task, hs in v.items():
-                    if task in hashes:
-                        assert hashes[task] == hs, (
-                            f"{f}: shard item sample for {task!r} differs from an earlier shard "
-                            f"(n={len(hs)} vs {len(hashes[task])}, first diff at "
-                            f"{next((i for i, (x, y) in enumerate(zip(hashes[task], hs)) if x != y), 'len')}) "
-                            f"— these shards are not poolable")
-                    else:
-                        hashes[task] = hs
-            elif k == "gold_idx":
-                for task, g in v.items():
-                    if task in gold:
-                        assert gold[task] == g, f"{f}: gold indices for {task!r} differ across shards"
-                    else:
-                        gold[task] = g
-            else:
-                assert k not in banks, f"duplicate bank key {k} across shards"
-                banks[k] = v
-    rep = {"object": "plenum_aggregate_v1", "half": a.half, "n_banks": len(banks),
-           "readout": "forced_choice (PRIMARY, §2.1)"}
+    def load_banks(files):
+        """(banks, hashes, gold) for ONE readout namespace."""
+        banks, hashes, gold = {}, {}, {}
+        for f in files:
+            b = _load(f)
+            for k, v in b.items():
+                if k == "item_hashes":
+                    # Shards are only poolable if they drew the SAME items in the SAME order. The
+                    # frozen sample + choice seed should guarantee it; asserting it means a shard
+                    # that silently drew a different sample cannot be merged into one grid as
+                    # though it were the same population.
+                    for task, hs in v.items():
+                        if task in hashes:
+                            assert hashes[task] == hs, (
+                                f"{f}: shard item sample for {task!r} differs from an earlier "
+                                f"shard (n={len(hs)} vs {len(hashes[task])}) — not poolable")
+                        else:
+                            hashes[task] = hs
+                elif k == "gold_idx":
+                    for task, g in v.items():
+                        if task in gold:
+                            assert gold[task] == g, f"{f}: gold indices differ for {task!r}"
+                        else:
+                            gold[task] = g
+                else:
+                    assert k not in banks, f"duplicate bank key {k} across shards"
+                    banks[k] = v
+        return banks, hashes, gold
+
+    FC_B, FC_H, _g1 = load_banks(a.fc)
+    GEN_B, GEN_H, _g2 = load_banks(a.gen)
+    assert FC_B or GEN_B, "no banks supplied"
+    hashes = dict(GEN_H); hashes.update(FC_H)
+    for t in set(FC_H) & set(GEN_H):
+        assert FC_H[t] == GEN_H[t], (
+            f"{t}: the forced-choice and generation runs used DIFFERENT items — their cells are "
+            f"not two readouts of one population and must not share a band")
+    rep = {"object": "plenum_aggregate_v1", "half": a.half,
+           "n_banks": {"forced_choice": len(FC_B), "generation": len(GEN_B)},
+           "readout_policy": ("forced choice is PRIMARY (§2.1); a faculty whose forced-choice band "
+                              "fails the N1 power gate is read on generation instead, and its "
+                              "forced-choice cells terminate as VOID/N1_power_gate")}
     cells_out, records = [], {}
 
     # ---- discovery / confirmation split on the FULL content hashes (§2.1, REUSED) -----------
@@ -90,73 +108,121 @@ def main():
                                              "n_confirmation": int(sum(conf)),
                                              "n_used": int(masks[task].sum())}
 
-    def items(unit, task, cond):
+    def items(banks, unit, task, cond):
+        """Per-item scores for one cell, restricted to the analysis half. Corpus tasks (COCO
+        CIDEr under generation) have no per-item score, so they return None and are handled by
+        the corpus path rather than being silently coerced to zeros."""
         k = f"{unit}|{task}|{cond}"
-        if k not in banks:
+        if k not in banks or banks[k].get("corpus"):
             return None
         v = np.asarray(banks[k]["per_item"], dtype=float)
         m = masks[task]
         assert v.size == m.size, f"{k}: {v.size} items vs {m.size} hashes"
         return v[m]
 
-    # ---- per-cell S, labels, Δ_perception ---------------------------------------------------
-    tasks = sorted({k.split("|")[1] for k in banks})
-    units = sorted({k.split("|")[0] for k in banks})
+    # ---- per-cell S, labels, Δ_perception — ONCE PER READOUT ------------------------------
+    # The two readouts get their OWN band. A generation cell must never be scored against a
+    # forced-choice FLOOR/CEILING: they are different quantities on different scales, and sharing
+    # a band would manufacture an S out of a unit conversion.
     bands, power = {}, {}
-    for task in tasks:
-        fl, ce = items(FLOOR_UNIT, task, "real"), items(CEIL_UNIT, task, "real")
-        if fl is None or ce is None:
-            rep.setdefault("missing_band", []).append(task)
-            continue
-        power[task] = LC.power_gate(fl, ce)
-        bands[task] = LC.theta_null(fl, ce)
+
+    def run_readout(banks, readout):
+        if not banks:
+            return
+        tasks = sorted({k.split("|")[1] for k in banks})
+        units = sorted({k.split("|")[0] for k in banks})
+        for task in tasks:
+            fl = items(banks, FLOOR_UNIT, task, "real")
+            ce = items(banks, CEIL_UNIT, task, "real")
+            key = f"{readout}|{task}"
+            if fl is None or ce is None:
+                rep.setdefault("missing_band", []).append(key)
+                continue
+            # GATES FIRST (§6), and for a load-bearing reason: `theta_null` ASSERTS on a degenerate
+            # band ("CEILING ≤ FLOOR in most draws"). On a readout with no power — grounding under
+            # forced choice, where PG1 sits at chance — that assert would kill the entire
+            # aggregation instead of voiding one faculty. The power gate is computed from
+            # `boot_diff_ci`, which has no such precondition, so it can always be asked.
+            power[key] = LC.power_gate(fl, ce)
+            if not power[key]["passes"]:
+                bands[key] = {"theta_null": None, "saturated": False,
+                              "note": "band NOT computed — the readout failed the N1 power gate; "
+                                      "θ_null is undefined when CEILING ≤ FLOOR"}
+                continue
+            bands[key] = LC.theta_null(fl, ce)
+        for unit in units:
+            for task in tasks:
+                key = f"{readout}|{task}"
+                if key not in bands:
+                    continue
+                real = items(banks, unit, task, "real")
+                gray = items(banks, unit, task, "gray")
+                if real is None:
+                    continue
+                if not power[key]["passes"] or bands[key].get("saturated"):
+                    # Dead readout: emit the VOID record and bank the raw accuracy, but compute NO
+                    # label. Every unit including the CEILING sits in the band here, so a label
+                    # would be an artifact of the readout rather than a fact about the unit.
+                    cells_out.append({"unit": unit, "task": task, "readout": readout,
+                                      "faculty": FACULTY_OF_TASK[task],
+                                      "acc_real": float(real.mean()), "n": int(real.size),
+                                      "label": None, "S": None,
+                                      "power_passes": power[key]["passes"],
+                                      "band_saturated": bool(bands[key].get("saturated")),
+                                      "void_gate": ("null_band_saturated"
+                                                    if bands[key].get("saturated")
+                                                    else "N1_power_gate")})
+                    records[PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")] = {
+                        "state": "VOID", "scope": f"{a.half} half, {readout}",
+                        "gate": ("null_band_saturated" if bands[key].get("saturated")
+                                 else "N1_power_gate"),
+                        "pointer": a.pointer}
+                    continue
+                fl = items(banks, FLOOR_UNIT, task, "real")
+                ce = items(banks, CEIL_UNIT, task, "real")
+                s_ci = LC.boot_S_paired(real, fl, ce)
+                dperc = LC.delta_perception(real, gray) if gray is not None else None
+                lab = LC.label_row(s_ci, bands[key]["theta_null"], dperc)
+                lab["p_above_band"] = LC.p_above_band(
+                    LC.boot_S_draws(real, fl, ce), bands[key]["theta_null"])
+                lab.update({"unit": unit, "task": task, "readout": readout,
+                            "faculty": FACULTY_OF_TASK[task], "acc_real": float(real.mean()),
+                            "n": int(real.size), "band_saturated": bands[key]["saturated"],
+                            "power_passes": power[key]["passes"]})
+                cells_out.append(lab)
+                cell_id = PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")
+                if True:
+                    band_role = ("defines the CEILING" if unit == CEIL_UNIT else
+                                 "defines the FLOOR" if unit == FLOOR_UNIT else None)
+                    records[cell_id] = {
+                        "verdict": lab["label"] + (" (band row)" if band_role else ""),
+                        "scope": (f"{a.half} half, {readout}, n={lab['n']}"
+                                  + (f" — {band_role}; S is definitional, not a finding"
+                                     if band_role else "")),
+                        "pointer": a.pointer}
+
+    run_readout(FC_B, "forced_choice")
+    run_readout(GEN_B, "generation")
     rep["N1_power_gate"] = power
     rep["null_bands"] = bands
-
-    for unit in units:
-        for task in tasks:
-            if task not in bands:
-                continue
-            real, gray = items(unit, task, "real"), items(unit, task, "gray")
-            if real is None:
-                continue
-            fl, ce = items(FLOOR_UNIT, task, "real"), items(CEIL_UNIT, task, "real")
-            s_ci = LC.boot_S_paired(real, fl, ce)
-            dperc = LC.delta_perception(real, gray) if gray is not None else None
-            lab = LC.label_row(s_ci, bands[task]["theta_null"], dperc)
-            draws = LC.boot_S_draws(real, fl, ce)
-            lab["p_above_band"] = LC.p_above_band(draws, bands[task]["theta_null"])
-            lab.update({"unit": unit, "task": task, "faculty": FACULTY_OF_TASK[task],
-                        "acc_real": float(real.mean()), "n": int(real.size),
-                        "band_saturated": bands[task]["saturated"],
-                        "power_passes": power[task]["passes"]})
-            cells_out.append(lab)
-            cell_id = PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/forced_choice")
-            if bands[task]["saturated"] or not power[task]["passes"]:
-                records[cell_id] = {"state": "VOID", "scope": f"{a.half} half, forced choice",
-                                    "gate": ("null_band_saturated" if bands[task]["saturated"]
-                                             else "N1_power_gate"),
-                                    "pointer": a.pointer}
-            else:
-                # A CEILING or FLOOR row scores S = 1 or 0 BY CONSTRUCTION — it defines the band it
-                # is scored against. Its raw accuracy is a real measurement, but its LABEL is not an
-                # independent finding, and the map must say so or a reader will count the band as
-                # evidence for itself.
-                band_role = ("defines the CEILING" if unit == CEIL_UNIT else
-                             "defines the FLOOR" if unit == FLOOR_UNIT else None)
-                scope = f"{a.half} half, forced choice, n={lab['n']}"
-                records[cell_id] = {
-                    "verdict": lab["label"] + (" (band row)" if band_role else ""),
-                    "scope": scope + (f" — {band_role}; S is definitional, not a finding"
-                                      if band_role else ""),
-                    "pointer": a.pointer}
+    # Which readout carries each faculty's LAW outcome: forced choice unless its band died.
+    law_readout = {}
+    for c in cells_out:
+        f, ro = c["faculty"], c["readout"]
+        ok = c["power_passes"] and not c["band_saturated"] and c.get("label") is not None
+        if ro == "forced_choice" and ok:
+            law_readout[f] = "forced_choice"
+        elif f not in law_readout and ro == "generation" and ok:
+            law_readout[f] = "generation"
+    rep["law_readout_per_faculty"] = law_readout
     rep["cells"] = cells_out
 
     # ---- the MDE (§3.1): the 2×2 cross-survival pattern, classified mechanically -------------
     MDE_UNITS = ("ft-vqav2", "ft-refcoco-seg")
     MDE_FACS = ("vqa", "grounding")
     grid = {(c["unit"], c["faculty"]): c["S"] for c in cells_out
-            if c["unit"] in MDE_UNITS and c["faculty"] in MDE_FACS}
+            if c["unit"] in MDE_UNITS and c["faculty"] in MDE_FACS
+            and law_readout.get(c["faculty"]) == c["readout"]}
     if len(grid) == 4:
         rep["MDE"] = PC.mde_pattern(grid)
         rep["MDE"]["grid_S"] = {f"{u}|{f}": v for (u, f), v in sorted(grid.items())}
@@ -177,7 +243,8 @@ def main():
         ub = PM.unit_by_id()
         S_by = {}
         for c in cells_out:
-            S_by.setdefault(c["unit"], {})[c["faculty"]] = c["S"]
+            if law_readout.get(c["faculty"]) == c["readout"]:
+                S_by.setdefault(c["unit"], {})[c["faculty"]] = c["S"]
         fit_ids = [u["id"] for u in PM.units() if u["role"] == "fit"]
         rows, excluded = [], []
         for uid in fit_ids:
