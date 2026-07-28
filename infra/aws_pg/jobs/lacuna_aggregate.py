@@ -159,9 +159,14 @@ def main():
         if m is None:
             rep["inputs"][pfx] = "MISSING"
             continue
-        rep["inputs"][pfx] = {"rows": m.get("rows"), "acc": m.get("acc")}
+        rep["inputs"][pfx] = {"rows": m.get("rows"), "acc": m.get("acc"), "text_gpu": m.get("gpu")}
         text_banks.update(b or {})
         text_meta.update(m.get("meta", {}))
+    tgpus = sorted({v["text_gpu"] for v in rep["inputs"].values()
+                    if isinstance(v, dict) and v.get("text_gpu")})
+    rep["text_gpus"] = tgpus
+    assert len(tgpus) <= 1, (f"text shards ran on DIFFERENT GPUs {tgpus} — the text rows are not "
+                             f"comparable; re-run the odd shard on the majority hardware")
     byte_m = _load(_pull(f"results/{a.bytes_prefix}", work / "bytes"), "metrics.json")
     geom_m = _load(_pull(f"results/{a.geom_prefix}", work / "geom"), "metrics.json")
     pre_m = _load(_pull(f"results/{a.preflight_prefix}", work / "pre"), "metrics.json")
