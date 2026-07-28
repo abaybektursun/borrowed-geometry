@@ -123,7 +123,8 @@ def main():
         if m is None or b is None:
             rep["inputs"][pfx] = "MISSING"
             continue
-        rep["inputs"][pfx] = {"cells": len(m.get("cells", [])), "rows": m.get("rows")}
+        rep["inputs"][pfx] = {"cells": len(m.get("cells", [])), "rows": m.get("rows"),
+                              "gpu": m.get("gpu")}
         cells += m.get("cells", [])
         row_info.update(m.get("row_info", {}))
         for k, v in b.items():
@@ -141,6 +142,14 @@ def main():
                 assert k not in banks, f"{pfx}: duplicate bank cell {k} across shards"
                 banks[k] = v
     assert "item_hashes" in banks, "no item hashes banked — cannot split"
+    # HARDWARE-CONSISTENCY tripwire. Every ladder row is compared to every other, and the shell's
+    # own ppl anchor moves by ~3e-4 relative between an L40S and an L4 from kernel differences
+    # alone. Pooling rows measured on different silicon would put that shift inside every contrast.
+    gpus = {v.get("gpu") for v in rep["inputs"].values() if isinstance(v, dict) and v.get("gpu")}
+    rep["ladder_gpus"] = sorted(g for g in gpus if g)
+    assert len(rep["ladder_gpus"]) <= 1, (
+        f"ladder shards ran on DIFFERENT GPUs {rep['ladder_gpus']} — rows are not comparable; "
+        f"re-run the odd shard on the majority hardware")
     _w()
 
     text_banks, text_meta = {}, {}

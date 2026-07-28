@@ -35,6 +35,14 @@ ALL_ROWS = ("gemma2b_qonly", "stitch0_s1", "stitch0_s2", "pg1", "pi0", "pi05",
 # Rows whose purpose is the interface control only — VQAv2 alone (spec §5 own-vs-base-embed analogue).
 CONTROL_ROWS = {"pi0_pg1embed", "pi05_pg1embed"}
 PPL_ANCHOR = 22.42583          # invcore-FUNC reference; recomputed on every load, never quoted onward
+# The anchor is HARDWARE-DEPENDENT. The invcore/preflight value was measured on an L40S and
+# reproduces there to |Δ| = 1.4e-6; the same shell on an L4 (g6.2xlarge) gives 22.4192996, a
+# relative shift of 2.9e-4 from kernel-level differences alone. An absolute 1e-3 gate therefore
+# fails a CORRECT shell on different silicon, while a wrong shell moves ppl by orders of magnitude
+# (the random-decoder floor is ~1e57). The gate is relative at 1e-3, and the GPU NAME is banked so
+# the aggregator can refuse to pool rows measured on different hardware — which is the real risk
+# here, not the gate: every ladder row is compared to every other, so they must share silicon.
+PPL_REL_TOL = 1e-3
 # Rows grouped so each policy's checkpoint is fetched ONCE and freed before the next (the cache
 # holds one). `--rows all` expands to this order.
 ROW_GROUPS = ("pg1", "matched_dw", "pi0", "pi0_pg1embed", "rand_dec",
@@ -127,12 +135,16 @@ def main():
     if not a.skip_ppl_gate:
         ppl = IP.ppl_gate(model, proc, device)
         val = ppl["ppl"] if isinstance(ppl, dict) else float(ppl)
+        rel = abs(float(val) - PPL_ANCHOR) / PPL_ANCHOR
         gates["G2_ppl_anchor"] = {"ppl": float(val), "anchor": PPL_ANCHOR,
-                                  "abs_diff": abs(float(val) - PPL_ANCHOR),
-                                  "passes": abs(float(val) - PPL_ANCHOR) < 1e-3}
-        print(f"[LAC] G2 base-ppl={val} anchor={PPL_ANCHOR}", flush=True)
-        assert gates["G2_ppl_anchor"]["passes"], \
-            f"G2 FAIL: base ppl {val} ≠ anchor {PPL_ANCHOR} — the shell is not the frozen instrument"
+                                  "abs_diff": abs(float(val) - PPL_ANCHOR), "rel_diff": rel,
+                                  "rel_tol": PPL_REL_TOL, "gpu": torch.cuda.get_device_name(0),
+                                  "passes": rel < PPL_REL_TOL}
+        print(f"[LAC] G2 base-ppl={val} anchor={PPL_ANCHOR} rel={rel:.3e} "
+              f"gpu={torch.cuda.get_device_name(0)}", flush=True)
+        assert gates["G2_ppl_anchor"]["passes"], (
+            f"G2 FAIL: base ppl {val} vs anchor {PPL_ANCHOR} (rel {rel:.3e} ≥ {PPL_REL_TOL}) — "
+            f"the shell is not the frozen instrument")
     _w()
 
     # Policy weights are ~13 GB in fp32 each, so the cache holds AT MOST ONE at a time and the
