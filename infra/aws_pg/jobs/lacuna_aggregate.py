@@ -519,6 +519,21 @@ def main():
     _w()
 
     # ---- the text ladder (coverage; no confirmatory weight — A10) -----------------------
+    def _text_items(row, axis):
+        """Per-item 0/1 for a text axis. The MMLU-cloze axis banks (Σlogprob, ntok, gold) rather
+        than a decision, so that any length-normalisation λ stays a downstream recompute; λ=1 is
+        the banked default (`policy_content_readout.cloze_acc_lambda`)."""
+        b = (text_banks.get(row) or {}).get(axis)
+        if not b:
+            return None
+        if "per_item" in b:
+            return b["per_item"]
+        if "logprobs" in b:
+            from infra.aws_pg.jobs.policy_content_readout import cloze_acc_lambda
+            return [int(x) for x in cloze_acc_lambda(b["logprobs"], b["ntoks"],
+                                                     b["correct_idx"], lam=1.0)]
+        return None
+
     if text_banks:
         tl = {"note": "coverage arm — fills matrix cell 4A-cloze; no confirmatory weight (A10). "
                       "S reported against BOTH PG1 (lineage) and base gemma-2b (power)."}
@@ -530,15 +545,19 @@ def main():
             for denom_name, denom_row in (("vs_pg1", "pg1"), ("vs_base", "base")):
                 if denom_row not in have or FLOOR_ROW not in have:
                     continue
-                fl = text_banks[FLOOR_ROW][axis]["per_item"]
-                ce = text_banks[denom_row][axis]["per_item"]
+                fl = _text_items(FLOOR_ROW, axis)
+                ce = _text_items(denom_row, axis)
+                if fl is None or ce is None:
+                    continue
                 pw = LC.power_gate(fl, ce, n_boot=2000, seed=37)
                 block[denom_name] = {"power": pw, "rows": {}}
                 if pw["passes"]:
                     th = LC.theta_null(fl, ce, n_boot=4000, seed=20260727)
                     block[denom_name]["theta_null"] = th
                 for r in have:
-                    pi = text_banks[r][axis]["per_item"]
+                    pi = _text_items(r, axis)
+                    if pi is None or len(pi) != len(fl):
+                        continue
                     e = {"acc": float(np.mean(pi)),
                          "ci": LC.boot_mean_ci(pi, n_boot=2000, seed=41)}
                     if pw["passes"]:
