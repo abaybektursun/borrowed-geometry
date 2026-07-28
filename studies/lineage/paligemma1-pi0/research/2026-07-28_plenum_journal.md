@@ -362,3 +362,53 @@ adjudicated and is not. **A pivot must be the last explanation considered, never
 
 The next run applies the checkpoint's processor and banks which processor entry points the installed
 lerobot actually exposes, so the following iteration is chosen from evidence instead of guessed.
+
+## 2026-07-28 — the MDE: my prediction hit, and the result does not survive the second readout
+
+The 2×2 landed on generation as a **perfect anti-diagonal**, matching the prediction I journalled
+before unblinding (`anti_diagonal`, H_recipe; d1 = +1.0, d2 = −1.0):
+
+| | VQAv2 | RefCOCO |
+|---|---|---|
+| `ft-vqav2` | 0.9313 retained *(exceeds ceiling)* | 0.0000 consumed |
+| `ft-refcoco-seg` | 0.0000 consumed | 0.9067 retained *(exceeds ceiling)* |
+
+Both bands healthy (N1 gaps +0.54 and +0.26). H_fragility predicted the same faculty ordering in
+both units and is contradicted; H_magnitude predicted no within-unit split and is contradicted. On
+this readout, three of the four hypotheses lose and mine wins.
+
+**Which is exactly why it gets checked harder rather than banked.** The house rule is that an
+elegant result is a reason for more scrutiny, not less — the rank-≈10² "storage constant" and the
+"point of no return" were both elegant and both wrong. The check available here is the second
+readout, and it disagrees:
+
+| unit · faculty | generation | forced choice |
+|---|---|---|
+| `ft-refcoco-seg` · vqa | 0.0000 → **consumed** | 0.5600, S=0.612 → **retained** |
+
+**The same cell gets opposite labels.** Asked a VQA question, `ft-refcoco-seg` emits `<loc>` tokens
+and scores exactly 0 on string match. Asked to *rank* the same four candidate answers, it picks the
+right one 56% of the time — against a 25% chance floor and PG1's 77%. The VQA capability is
+substantially present; what the fine-tune changed is what the model *emits*.
+
+So the generation anti-diagonal is, at least in large part, **output-format specialization rather
+than capability destruction**, and `consumed` on that readout means "no longer produces this
+format", not "no longer able". Every off-diagonal 0.0000 in the table above is a format score.
+
+**Verdict: the MDE is NOT adjudicated, and H_recipe is not supported by it.** The readout frozen as
+PRIMARY (forced choice, chosen precisely because generation's null band is zero-width) cannot
+supply the grounding column at all — N1 VOIDs it — so the one 2×2 I can complete is the one whose
+labels I now have direct evidence to distrust. Reporting "H_recipe supported" here would mean
+quoting the readout that agrees with me while holding a measurement that contradicts it on the only
+cell where both readouts have power.
+
+This is LACUNA's own lesson landing again in a new place: *the two readouts disagree, so the
+capability reading is not supported*. It also retroactively justifies keeping both readouts as
+separate probes in the map instead of picking one — had the map carried a single behavioural
+probe per faculty, this contradiction would have been invisible and the anti-diagonal would have
+been written up.
+
+**What would actually settle it** (not run, named so it is not quietly dropped): a forced-choice
+construction for grounding with real power — candidate boxes the model must *rank* rather than
+emit. The failed ranking construction here used 4 loc-strings; the reason it carries no signal is
+itself unexplained and is the open instrument question.
