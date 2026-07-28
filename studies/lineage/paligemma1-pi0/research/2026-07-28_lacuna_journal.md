@@ -458,8 +458,9 @@ retains anything **below** the generation threshold, with π0.5 serving as its p
 | PG1 | 0.7747 | 0.7107 | +0.0640 |
 | matched-random-ΔW (FLOOR) | 0.2220 | 0.1900 | +0.0320 |
 | **π0** | 0.3047 | **0.4087** | **−0.1040** |
+| **π0.5** | **0.4987** | 0.4267 | **+0.0720** |
 
-Three things the generation readout could not say:
+Four things the generation readout could not say:
 
 1. **The floor is at chance** (0.222 / 0.190 vs 0.25) — so on this readout the floor is a genuine,
    non-degenerate reference, unlike the zero-variance generation floor.
@@ -470,7 +471,25 @@ Three things the generation readout could not say:
 3. **π0's Δ_perception is NEGATIVE (−0.104).** The real image makes π0 *worse* than a blank one.
    This is not "the image path is dead" (that reads Δ ≈ 0, as generation did); it is an image
    pathway that actively injects noise into a partially-working language prior. The frozen readout
-   scored both conditions at 0.0 and was structurally incapable of distinguishing these.
+   scored both conditions at 0.0 and was structurally incapable of distinguishing these. π0.5's
+   Δ is **+0.072**, slightly larger than PG1's own +0.064 — so the image pathway is *functional* in
+   π0.5 and *harmful* in π0, on the same readout, same items, same shell.
+
+4. **The two readouts DISAGREE on whether π0.5 beats PG1 — so that claim does not survive.**
+   On generation VQAv2, π0.5 is **above** PG1 (0.6958 vs 0.5208, +0.175). On forced choice, π0.5 is
+   well **below** PG1 (0.4987 vs 0.7747, −0.276). Same model, same items, same shell; the two
+   metrics reward different things — emitting the gold string versus ranking it above three
+   frequent distractors by normalised likelihood — and they order the two models oppositely.
+
+   **What survives readout choice** (and is therefore what the program may assert): π0.5 retains
+   substantial VQA function while π0 does not, on *both* readouts, both far above the
+   matched-random-ΔW floor; and π0.5's image pathway is functional while π0's is harmful.
+   **What does NOT survive**: "π0.5's backbone is a better-than-PG1 VQA model." That holds only on
+   the generation readout, so the practical-reuse reading I was tempted by after the first VQAv2
+   cell is **not supported** — and the forced-choice arm, added for an unrelated reason, is what
+   caught it. Reported as an instrument-dependence result in its own right: neither readout is
+   "the" measure of retained multimodal capability, and a single-readout retention claim in this
+   lineage should be treated as provisional.
 
 ### π0.5's preservation is FACULTY-SELECTIVE, in a clean ordering
 
