@@ -41,7 +41,9 @@ def main():
     ap.add_argument("--n-vqa", type=int, default=4000)
     ap.add_argument("--n-other", type=int, default=2000)
     ap.add_argument("--conditions", default="real,gray")
-    ap.add_argument("--batch-size", type=int, default=16)
+    # 32 is a pure THROUGHPUT knob (greedy decode is batch-invariant up to padding, and P1
+    # verified the harness reproduces the July read exactly). It fits a 24GB A10G fallback.
+    ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--matched-dw-seed", type=int, default=20260727)
     ap.add_argument("--rand-dec-seed", type=int, default=1337)
     ap.add_argument("--skip-ppl-gate", action="store_true",
